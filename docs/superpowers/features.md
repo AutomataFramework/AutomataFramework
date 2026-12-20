@@ -10,6 +10,12 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 
 | Journey | Test file | Test |
 | --- | --- | --- |
+| Replay a trip recorded before the move | `packages/extensions/tests/features/maps/baseline.test.ts` | "E11: the trip recorded on 466e9a72 replays unchanged" |
+| Check an extension name and its line | `packages/tools/tests/features/check/extensions.test.ts` | "E15: suggest the extension by name" |
+| Refuse unsafe checkpoints when the game opts in | `packages/shell/tests/features/retry-point/retry.test.ts` | "E14: Retry respects the game autosave hook and always rejects outcomes" |
+| Locate unlisted features in game files | `packages/tools/tests/features/check/extensions.test.ts` | "E16: name the missing extension at the reference" |
+| Check games without an extension installation | `packages/tools/tests/features/check/extensions.test.ts` | "E17: only games listing extensions require the package" |
+| Inspect a listed extension’s schema | `packages/tools/tests/features/check/extensions.test.ts` | "E19: content returns the extension schema" |
 | Load a game without opting into any extensions | `packages/core/tests/features/manifest/manifest.test.ts` | "E5: a game without extensions loads an empty list" |
 | Find a missing, repeated or unlisted extension before loading files | `packages/core/tests/features/extensions/extensions.test.ts` | "E6: mismatched extensions point to the name or list before reading content" |
 | Check extension content as it changes | `packages/core/tests/features/extensions/extensions.test.ts` | "extension schemas and every link check run on load and live edits" |
@@ -36,20 +42,20 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 
 | Journey | Test file | Test |
 | --- | --- | --- |
-| Earn an achievement once per save | `packages/core/tests/features/stats/stats.test.ts` | "B19: earning an achievement sets its flag and sends one notice per save" |
-| Read stat counts from qualities and items | `packages/core/tests/features/stats/stats.test.ts` | "B20: counts read one fact and leave state paths for the shell" |
-| Discover a place and keep it through a load | `packages/core/tests/features/maps/maps.test.ts` | "B21: discovery includes the reach boundary and survives a save and load" |
-| Free a full map’s pin slot | `packages/core/tests/features/maps/maps.test.ts` | "B22: eight rounded pins fill a map and removing one frees its slot" |
-| Reveal places from rules and edit pins with commands | `packages/core/tests/features/maps/maps.test.ts` | "only a rule can reveal a place while a player may add and remove pins" |
-| Refuse travel while dead, blocked or changing levels | `packages/core/tests/features/maps/maps.test.ts` | "B23: travel requires discovery, open conditions, life and an idle level queue" |
-| Replay a trip and correct late travel input | `packages/core/tests/features/maps/maps.test.ts` | "B23: a recorded trip changes levels and a late command reaches the same confirmed hash" |
-| Check graph ids and destination doors at registration | `packages/core/tests/features/maps/maps.test.ts` | "B24: map registration rejects missing graph places and doors" |
+| Earn an achievement once per save | `packages/extensions/tests/features/stats/stats.test.ts` | "B19: earning an achievement sets its flag and sends one notice per save" |
+| Read stat counts from qualities and items | `packages/extensions/tests/features/stats/stats.test.ts` | "B20: counts read one fact and leave state paths for the shell" |
+| Discover a place and keep it through a load | `packages/extensions/tests/features/maps/maps.test.ts` | "B21: discovery includes the reach boundary and survives a save and load" |
+| Free a full map’s pin slot | `packages/extensions/tests/features/maps/maps.test.ts` | "B22: eight rounded pins fill a map and removing one frees its slot" |
+| Reveal places from rules and edit pins with commands | `packages/extensions/tests/features/maps/maps.test.ts` | "only a rule can reveal a place while a player may add and remove pins" |
+| Refuse travel while dead, blocked or changing levels | `packages/extensions/tests/features/maps/maps.test.ts` | "B23: travel requires discovery, open conditions, life and an idle level queue" |
+| Replay a trip and correct late travel input | `packages/extensions/tests/features/maps/maps.test.ts` | "B23: a recorded trip changes levels and a late command reaches the same confirmed hash" |
+| Check graph ids and destination doors at registration | `packages/extensions/tests/features/maps/maps.test.ts` | "B24: map registration rejects missing graph places and doors" |
 | Locate bad map coordinates and doors | `packages/tools/tests/features/check/paths.test.ts` | "B24: check locates a place beyond the grid and a missing arrival door" |
 | Locate ambiguous stats and missing items | `packages/tools/tests/features/check/paths.test.ts` | "B20: check locates conflicting count sources and unknown items" |
 | Validate map and achievement action targets | `packages/tools/tests/features/check/paths.test.ts` | "check matches stats and map actions against their listed files" |
 | Drain markers and the listener outside the state hash | `packages/core/tests/features/audio/position.test.ts` | "B24: markers and the listener leave the hash unchanged and drain once" |
 | Place sounds by distance and side | `packages/core/tests/features/audio/position.test.ts` | "B25: sound pans to the view edges and falls linearly from near to far" |
-| Point a hit flash at the attacker and sound a defeat | `packages/core/tests/features/audio/position.test.ts` | "a directional rule hit flashes from the attacker and a defeat sounds at the target" |
+| Point a hit flash at the attacker and sound a defeat | `packages/extensions/tests/features/life/position.test.ts` | "a directional rule hit flashes from the attacker and a defeat sounds at the target" |
 | Measure left and centre sound levels in a browser | `packages/core/tests/features/audio/audio.spec.ts` | "B26: the left edge favours the left channel and an unplaced sound is centred" |
 | Stopping a video export between audio frames cancels the file | `packages/shell/tests/features/film/film.test.ts` | "Stop between audio buffers cancels the export" |
 | Decode both centred sounds at their own times in a saved replay video | `packages/shell/tests/journeys/save-replay.spec.ts` | "B27: a round replays to its hash and both placed sounds are centred in its saved video" |
@@ -79,24 +85,24 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Check that Select files live in public/screens/ | `packages/tools/tests/features/check/layout.test.ts` | "B65: check accepts Select in screens and names the fix in content" |
 | Explain how to fix a zero notice count | `packages/tools/tests/features/check/rules.test.ts` | "B7: check names the file and line of a zero notice count and suggests a positive count" |
 | Renew a looping sound mark while it is audible | `packages/core/tests/features/audio/audio.spec.ts` | "B66: a looping marked sound renews its mark on each audible tick without restarting" |
-| Arrive without searching again when a blocker changes on the final step | `packages/core/tests/features/paths/walk.test.ts` | "a blocker change mid-step does not search from the goal to itself" |
+| Arrive without searching again when a blocker changes on the final step | `packages/extensions/tests/features/paths/walk.test.ts` | "a blocker change mid-step does not search from the goal to itself" |
 
 ## Items, equipment, skills and trade
 
 | Journey | Test file | Test |
 | --- | --- | --- |
-| Limit an item stack and refuse an oversized withdrawal | `packages/core/tests/features/commands/commands.test.ts` | "B10: a stack accepts only the remaining space and taking too many changes nothing" |
-| Use a consumable or equip a tool | `packages/core/tests/features/items/items.test.ts` | "B11: using a held apple fires once and spends one, a tool equips and a coin does nothing" |
-| Preview a swap and remove worn gear | `packages/core/tests/features/items/items.test.ts` | "B12: the stat preview matches the swap and removing the last copy restores base stats" |
+| Limit an item stack and refuse an oversized withdrawal | `packages/extensions/tests/features/items/stack.test.ts` | "B10: a stack accepts only the remaining space and taking too many changes nothing" |
+| Use a consumable or equip a tool | `packages/extensions/tests/features/items/items.test.ts` | "B11: using a held apple fires once and spends one, a tool equips and a coin does nothing" |
+| Preview a swap and remove worn gear | `packages/extensions/tests/features/items/items.test.ts` | "B12: the stat preview matches the swap and removing the last copy restores base stats" |
 | Find and fix an invalid item | `packages/tools/tests/features/check/inventory.test.ts` | "B13: check locates duplicate items, an unknown slot and a zero stack with fixes" |
-| Load a save with equipment, learned skills and limited stock | `packages/core/tests/features/trade/replay.test.ts` | "B13: a mid-play save restores gear, skill costs and sold stock and ends at the replay hash" |
-| Unlock a skill after learning its prerequisites | `packages/core/tests/features/skills/skills.test.ts` | "B14: only an open skill can spend points and fire its trigger once" |
+| Load a save with equipment, learned skills and limited stock | `packages/extensions/tests/features/trade/replay.test.ts` | "B13: a mid-play save restores gear, skill costs and sold stock and ends at the replay hash" |
+| Unlock a skill after learning its prerequisites | `packages/extensions/tests/features/skills/skills.test.ts` | "B14: only an open skill can spend points and fire its trigger once" |
 | Find circular prerequisites and overlapping skills | `packages/tools/tests/features/check/inventory.test.ts` | "B15: check names both skills in a cycle and in a shared cell" |
-| Buy only when the entire purchase fits | `packages/core/tests/features/trade/trade.test.ts` | "B16: purchases require access, money, stock and room for the whole order" |
-| Sell items for the full price | `packages/core/tests/features/trade/trade.test.ts` | "a sale pays for every item or leaves both counts untouched" |
-| Craft an item from several ingredients | `packages/core/tests/features/trade/trade.test.ts` | "B17: crafting checks every ingredient and output space before taking anything" |
-| Open a shop in live play only | `packages/core/tests/features/trade/trade.test.ts` | "B18: a screen request keeps the hash and replay passes no screen on" |
-| Correct late menu commands in an online match | `packages/core/tests/features/trade/replay.test.ts` | "late trade, equipment and skill commands converge to the on-time confirmed hash" |
+| Buy only when the entire purchase fits | `packages/extensions/tests/features/trade/trade.test.ts` | "B16: purchases require access, money, stock and room for the whole order" |
+| Sell items for the full price | `packages/extensions/tests/features/trade/trade.test.ts` | "a sale pays for every item or leaves both counts untouched" |
+| Craft an item from several ingredients | `packages/extensions/tests/features/trade/trade.test.ts` | "B17: crafting checks every ingredient and output space before taking anything" |
+| Open a shop in live play only | `packages/extensions/tests/features/trade/trade.test.ts` | "B18: a screen request keeps the hash and replay passes no screen on" |
+| Correct late menu commands in an online match | `packages/extensions/tests/features/trade/replay.test.ts` | "late trade, equipment and skill commands converge to the on-time confirmed hash" |
 | Check the items, words and pictures used across files | `packages/tools/tests/features/check/inventory.test.ts` | "check resolves points, money, ingredients, messages and icons across files" |
 | Find a rule action that names a missing item, skill or recipe | `packages/tools/tests/features/check/inventory.test.ts` | "check verifies framework action names, positive counts and targets within the selected file" |
 
@@ -149,26 +155,26 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Offer a faced target first | `packages/core/tests/features/reach/reach.test.ts` | "A6: facing includes 45 degrees, then distance and lower id decide" |
 | Keep a target steady | `packages/core/tests/features/reach/reach.test.ts` | "A6: walking between targets holds for 12 ticks unless the choice leaves reach" |
 | Pull a nearby pickup into reach | `packages/core/tests/features/reach/reach.test.ts` | "A7: a pickup is taken on the same tick in play, replay and after loading mid-pull" |
-| Ignore hits for one second | `packages/core/tests/features/life/life.test.ts` | "A8: hits change neither health nor feedback during safety and land at tick 60" |
-| Recover health between hits | `packages/core/tests/features/life/life.test.ts` | "A9: healing waits 180 ticks after each hit and adds one every 60 ticks up to full" |
-| Respawn with full health | `packages/core/tests/features/life/life.test.ts` | "A10: a fatal hit counts once and respawns once after 150 ticks with safety" |
-| Resume a death countdown from a save | `packages/core/tests/features/life/life.test.ts` | "A10: a save during death and a replay give the same respawn tick" |
-| Queue a respawn during a door fade | `packages/core/tests/features/levels/levels.test.ts` | "A11: swap at +21, finish at +42 and run urgent changes first in request order" |
-| Wait a second before using another door | `packages/core/tests/features/levels/levels.test.ts` | "A12: a door stays shut through the fade and until doneAt plus 60" |
+| Ignore hits for one second | `packages/extensions/tests/features/life/life.test.ts` | "A8: hits change neither health nor feedback during safety and land at tick 60" |
+| Recover health between hits | `packages/extensions/tests/features/life/life.test.ts` | "A9: healing waits 180 ticks after each hit and adds one every 60 ticks up to full" |
+| Respawn with full health | `packages/extensions/tests/features/life/life.test.ts` | "A10: a fatal hit counts once and respawns once after 150 ticks with safety" |
+| Resume a death countdown from a save | `packages/extensions/tests/features/life/life.test.ts` | "A10: a save during death and a replay give the same respawn tick" |
+| Queue a respawn during a door fade | `packages/extensions/tests/features/levels/levels.test.ts` | "A11: swap at +21, finish at +42 and run urgent changes first in request order" |
+| Wait a second before using another door | `packages/extensions/tests/features/levels/levels.test.ts` | "A12: a door stays shut through the fade and until doneAt plus 60" |
 | Save a checkpoint and a completed level change | `packages/shell/tests/features/play/session.test.ts` | "A13: Use saves the lamp immediately, a door saves at completion and a dead player cannot autosave" |
-| Replay a death without reading a save | `packages/core/tests/features/levels/levels.test.ts` | "A14: a door, checkpoint, death and urgent respawn replay with empty saves" |
+| Replay a death without reading a save | `packages/extensions/tests/features/levels/levels.test.ts` | "A14: a door, checkpoint, death and urgent respawn replay with empty saves" |
 | Retry twice by touch, keys and gamepad | `packages/shell/tests/journeys/saves.spec.ts` | "Try again keeps the star and saves each loss at the checkpoint" |
 | Retry from a manually loaded game | `packages/shell/tests/features/play/session.test.ts` | "A15: Retry falls back to the loaded slot, then uses its own Autosave and forgets it on New game" |
-| Read signs once or on every visit | `packages/core/tests/features/levels/levels.test.ts` | "A16: a once sign survives save and load and an always sign repeats only on reentry" |
+| Read signs once or on every visit | `packages/extensions/tests/features/levels/levels.test.ts` | "A16: a once sign survives save and load and an always sign repeats only on reentry" |
 | Check linked doors | `packages/tools/tests/features/check/places.test.ts` | "check follows door links between rooms and points to the bad destination or arrival" |
-| Choose a branch and finish without a side goal | `packages/core/tests/features/goals/goals.test.ts` | "A17: completing a branch closes its rival and the optional goal cannot block the final goal" |
-| Load a saved goal chain | `packages/core/tests/features/goals/goals.test.ts` | "A18: goals completed by rules retain their statuses and hash through a mid-chain save and replay" |
+| Choose a branch and finish without a side goal | `packages/extensions/tests/features/goals/goals.test.ts` | "A17: completing a branch closes its rival and the optional goal cannot block the final goal" |
+| Load a saved goal chain | `packages/extensions/tests/features/goals/goals.test.ts` | "A18: goals completed by rules retain their statuses and hash through a mid-chain save and replay" |
 | Find a cycle in goal prerequisites | `packages/tools/tests/features/check/town.test.ts` | "A18: check names the goal, file, line and fix for a cycle through needsAny and needs" |
-| Follow a daily schedule | `packages/core/tests/features/brains/brains.test.ts` | "A19: the baker follows the schedule every hour across midnight" |
-| Keep a running want until another leads by 11 | `packages/core/tests/features/brains/brains.test.ts` | "A19: a lead of 10 keeps the running want and 11 switches, with file order breaking ties" |
-| React to a nearby player after a theft | `packages/core/tests/features/brains/brains.test.ts` | "A20: the remembered theft and squared three-step reach trigger scolding on the next tick" |
-| Resume a sequence and restart after an interruption | `packages/core/tests/features/brains/brains.test.ts` | "A21: a sequence resumes its running child and restarts from the root after a switch" |
-| Replay two townsfolk for 600 ticks | `packages/core/tests/features/brains/brains.test.ts` | "A21: two townsfolk replay 600 ticks and resume a saved wait with the same hash" |
+| Follow a daily schedule | `packages/extensions/tests/features/brains/brains.test.ts` | "A19: the baker follows the schedule every hour across midnight" |
+| Keep a running want until another leads by 11 | `packages/extensions/tests/features/brains/brains.test.ts` | "A19: a lead of 10 keeps the running want and 11 switches, with file order breaking ties" |
+| React to a nearby player after a theft | `packages/extensions/tests/features/brains/brains.test.ts` | "A20: the remembered theft and squared three-step reach trigger scolding on the next tick" |
+| Resume a sequence and restart after an interruption | `packages/extensions/tests/features/brains/brains.test.ts` | "A21: a sequence resumes its running child and restarts from the root after a switch" |
+| Replay two townsfolk for 600 ticks | `packages/extensions/tests/features/brains/brains.test.ts` | "A21: two townsfolk replay 600 ticks and resume a saved wait with the same hash" |
 | Play only the longest phone buzz in a visible frame with Buzz on | `packages/shell/tests/features/rumble/phone.test.ts` | "A22: the phone plays the longest buzz once and drops hidden and disabled requests" |
 | Keep the HUD and touch controls still during a hit | `packages/shell/tests/journeys/feel.spec.ts` | "moves only the canvas by" |
 | Lower shake, flash and the death tint | `packages/shell/tests/features/feel/feel.test.ts` | "A24: Less halves movement and light, None removes them, Hit flash controls only light" |
@@ -481,23 +487,23 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 
 | Journey | Test file | Test |
 | --- | --- | --- |
-| Find the cheapest grid route around walls | `packages/core/tests/features/paths/grid.test.ts` | "200 seeded pairs on a 20 by 11 grid match exhaustive costs with and without diagonals" |
-| Repeat a route when several cost the same | `packages/core/tests/features/paths/grid.test.ts` | "equal routes on an open grid give the same places every time" |
-| Keep diagonal steps clear of corners | `packages/core/tests/features/paths/grid.test.ts` | "a diagonal cannot squeeze between touching walls or skim a single closed cell" |
-| Ignore a position beyond the grid | `packages/core/tests/features/paths/grid.test.ts` | "positions outside any of the four grid edges return -1" |
-| Handle missing graph places | `packages/core/tests/features/paths/search.test.ts` | "a route with a start or goal outside the graph returns null" |
-| Follow weighted graph edges in the allowed direction | `packages/core/tests/features/paths/search.test.ts` | "graph routes use edge costs, file order, one-way edges and current closures" |
-| Bound the work of a route search | `packages/core/tests/features/paths/search.test.ts` | "a search opens exactly the limit of places, 4096 by default" |
-| Choose a route on either map | `packages/core/tests/features/paths/walk.test.ts` | "P6: the grid and graph both switch from the long way to the shortcut" |
-| Open a gate from a rule | `packages/core/tests/features/paths/walk.test.ts` | "P7: code and paths.block share one version and repeated values leave it alone" |
-| Finish the current step before turning | `packages/core/tests/features/paths/walk.test.ts` | "P8: opening mid-step changes the route exactly at the next place" |
-| Wait for a way to reopen | `packages/core/tests/features/paths/walk.test.ts` | "P9: closing the next step turns the walker back and a blocked walker waits without searching" |
-| Limit searches as gates change | `packages/core/tests/features/paths/walk.test.ts` | "P10: 600 ticks and two gate changes cost exactly three searches" |
-| Save and replay three walkers | `packages/core/tests/features/paths/walk.test.ts` | "P11: three walkers replay every route and resume a mid-step save across four gate changes" |
-| Send a townsperson to the market | `packages/core/tests/features/brains/walk.test.ts` | "P12: walk-to fails while the gate is closed and finishes at the market when it opens" |
+| Find the cheapest grid route around walls | `packages/extensions/tests/features/paths/grid.test.ts` | "200 seeded pairs on a 20 by 11 grid match exhaustive costs with and without diagonals" |
+| Repeat a route when several cost the same | `packages/extensions/tests/features/paths/grid.test.ts` | "equal routes on an open grid give the same places every time" |
+| Keep diagonal steps clear of corners | `packages/extensions/tests/features/paths/grid.test.ts` | "a diagonal cannot squeeze between touching walls or skim a single closed cell" |
+| Ignore a position beyond the grid | `packages/extensions/tests/features/paths/grid.test.ts` | "positions outside any of the four grid edges return -1" |
+| Handle missing graph places | `packages/extensions/tests/features/paths/search.test.ts` | "a route with a start or goal outside the graph returns null" |
+| Follow weighted graph edges in the allowed direction | `packages/extensions/tests/features/paths/search.test.ts` | "graph routes use edge costs, file order, one-way edges and current closures" |
+| Bound the work of a route search | `packages/extensions/tests/features/paths/search.test.ts` | "a search opens exactly the limit of places, 4096 by default" |
+| Choose a route on either map | `packages/extensions/tests/features/paths/walk.test.ts` | "P6: the grid and graph both switch from the long way to the shortcut" |
+| Open a gate from a rule | `packages/extensions/tests/features/paths/walk.test.ts` | "P7: code and paths.block share one version and repeated values leave it alone" |
+| Finish the current step before turning | `packages/extensions/tests/features/paths/walk.test.ts` | "P8: opening mid-step changes the route exactly at the next place" |
+| Wait for a way to reopen | `packages/extensions/tests/features/paths/walk.test.ts` | "P9: closing the next step turns the walker back and a blocked walker waits without searching" |
+| Limit searches as gates change | `packages/extensions/tests/features/paths/walk.test.ts` | "P10: 600 ticks and two gate changes cost exactly three searches" |
+| Save and replay three walkers | `packages/extensions/tests/features/paths/walk.test.ts` | "P11: three walkers replay every route and resume a mid-step save across four gate changes" |
+| Send a townsperson to the market | `packages/extensions/tests/features/brains/walk.test.ts` | "P12: walk-to fails while the gate is closed and finishes at the market when it opens" |
 | Locate mistakes in a paths file | `packages/tools/tests/features/check/paths.test.ts` | "P11: check locates a ragged row, a place on a wall and a missing graph endpoint" |
 | Check rule and brain destinations | `packages/tools/tests/features/check/paths.test.ts` | "check validates paths.block and nested walk-to against listed maps" |
-| Keep route calculations deterministic across engines | `packages/core/tests/features/paths/search.test.ts` | "paths source uses no roots, trigonometry or powers" |
+| Keep route calculations deterministic across engines | `packages/extensions/tests/features/paths/search.test.ts` | "paths source uses no roots, trigonometry or powers" |
 | Holding right moves the shape right and nothing else | `packages/2d/tests/move-a-shape.test.ts` | "holding right moves the shape right and nothing else" |
 | Touch beats pad beats keys in the same tick | `packages/core/tests/features/input/input.spec.ts` | "touch beats pad beats keys when two are used in the same tick" |
 | A pad that drops out is named, and comes back | `packages/core/tests/features/input/input.spec.ts` | "a pad that drops out is named, and comes back when it does" |

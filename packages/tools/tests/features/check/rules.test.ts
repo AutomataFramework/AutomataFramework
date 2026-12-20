@@ -8,7 +8,10 @@ function addFile(dir: string, id: string, change: Record<string, unknown> = {}):
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as { content: unknown[] }
   const path = `content/${id}.json`
   manifest.content.push({ id, path, kind: 'rules' })
-  writeFileSync(manifestPath, JSON.stringify(manifest))
+  writeFileSync(
+    manifestPath,
+    JSON.stringify({ ...manifest, extensions: ['life', 'levels', 'goals', 'paths', 'brains', 'items', 'maps'] }),
+  )
   // oxlint-disable-next-line no-thenable -- a rule’s "then" is an action list, never a function
   const rule = { id: 'gate', trigger: 'use', when: [], then: [{ type: 'addItem', name: 'key' }], ...change }
   writeFileSync(join(dir, 'public', path), JSON.stringify({ format: 1, id, kind: 'rules', rules: [rule] }, null, 2))
@@ -56,7 +59,10 @@ function checkAction(action: unknown, listed = false) {
       manifest.content.push({ id, kind, path: `content/${id}.json` })
       writeFileSync(join(dir, `public/content/${id}.json`), JSON.stringify({ format: 1, ...file }))
     }
-    writeFileSync(path, JSON.stringify(manifest))
+    writeFileSync(
+      path,
+      JSON.stringify({ ...manifest, extensions: ['life', 'levels', 'goals', 'paths', 'brains', 'items', 'maps'] }),
+    )
   }
   return cli(dir, ['check'])
 }

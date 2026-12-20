@@ -9,7 +9,7 @@ function town(kind: string, fields: Record<string, unknown>) {
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as { content: unknown[] }
   const path = 'content/town.json'
   manifest.content.push({ id: 'town', kind, path })
-  writeFileSync(manifestPath, JSON.stringify(manifest))
+  writeFileSync(manifestPath, JSON.stringify({ ...manifest, extensions: ['goals', 'brains', 'paths'] }))
   writeFileSync(join(dir, 'public', path), JSON.stringify({ format: 1, id: 'town', kind, ...fields }, null, 2))
   return dir
 }

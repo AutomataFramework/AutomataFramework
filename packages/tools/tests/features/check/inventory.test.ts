@@ -36,7 +36,10 @@ async function check(...files: { id: string; kind: string; [key: string]: unknow
     manifest.content.push({ id: file.id, kind: file.kind, path })
     writeFileSync(join(dir, 'public', path), JSON.stringify({ format: 1, ...file }, null, 2))
   }
-  writeFileSync(top, JSON.stringify(manifest))
+  writeFileSync(
+    top,
+    JSON.stringify({ ...manifest, extensions: ['items', 'skills', 'trade', 'stats', 'maps', 'levels', 'life'] }),
+  )
   return cli(dir, ['check'])
 }
 

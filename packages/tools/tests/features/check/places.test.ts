@@ -19,7 +19,7 @@ function check(change: Record<string, unknown>) {
     manifest.content.push({ kind: 'places', id: place.id, path: file })
     writeFileSync(join(dir, 'public', file), JSON.stringify({ format: 1, kind: 'places', ...place }, null, 2))
   }
-  writeFileSync(path, JSON.stringify(manifest))
+  writeFileSync(path, JSON.stringify({ ...manifest, extensions: ['life', 'levels'] }))
   return cli(dir, ['check'])
 }
 

@@ -1,3 +1,16 @@
 import type { Extension } from '@automataframework/core'
-
-export const goals: Extension = { name: 'goals' }
+import { goalsSchema } from '../features/goals/schema.ts'
+import { actions } from '../features/goals/actions.ts'
+import { z } from 'zod'
+import { check } from '../features/goals/check.ts'
+export * from '../features/goals/schema.ts'
+export * from '../features/goals/goals.ts'
+export const goals: Extension = {
+  check,
+  name: 'goals',
+  shows: { on: ['goal.changed'] },
+  hudItems: { goal: z.looseObject({ type: z.literal('goal') }) },
+  prefixes: ['goals.'],
+  kinds: { goals: goalsSchema },
+  actions,
+}

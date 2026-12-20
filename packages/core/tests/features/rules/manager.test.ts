@@ -14,7 +14,6 @@ import {
   createRuleMemory,
   createSaves,
   firedRules,
-  frameworkActionParams,
   rulesSchema,
   takeFeedback,
   flagOf,
@@ -309,7 +308,7 @@ test('A5: registered params reject the whole batch before firing and test only r
   manager.registerTrigger('use')
   manager.registerCondition('near', ({ subject, tick }) => subject === 'lamp' && tick === 5)
   const calls: unknown[] = []
-  manager.registerAction('life.hurt', (_, params) => calls.push(params), frameworkActionParams['life.hurt'])
+  manager.registerAction('life.hurt', (_, params) => calls.push(params), z.strictObject({ amount: z.int().positive() }))
   const hurt = (amount: number): Rule => ({
     ...gate,
     id: 'hurt',

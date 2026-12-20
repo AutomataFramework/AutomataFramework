@@ -26,17 +26,6 @@ const layers = [
   'rule-parameters',
   'rules',
   'commands',
-  'life',
-  'levels',
-  'goals',
-  'items',
-  'skills',
-  'trade',
-  'stats',
-  'paths-schema',
-  'maps',
-  'paths',
-  'brains',
   'rollback',
 ]
 

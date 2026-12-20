@@ -90,7 +90,7 @@ test('B65: check accepts Select in screens and names the fix in content', async 
       const manifest = read(path)
       const entry = { kind: 'select', id: 'pack', path: folder + '/pack.json' }
       manifest.content.push(entry)
-      writeFileSync(path, JSON.stringify(manifest))
+      writeFileSync(path, JSON.stringify({ ...manifest, extensions: ['items'] }))
       writeFileSync(
         join(dir, 'public', entry.path),
         JSON.stringify({

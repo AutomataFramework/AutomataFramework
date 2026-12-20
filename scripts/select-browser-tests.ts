@@ -64,7 +64,7 @@ const scope = '@automataframework/'
  * core, 2d and shell from `src/`, read create-automata's template, and the newcomer journey packs those packages.
  * `tests/sized-runs.test.ts` fails when a package names one it does not reach by this table and its `package.json`.
  */
-export const writtenReach: Record<string, string[]> = { tools: ['2d', 'shell', 'create-automata'] }
+export const writtenReach: Record<string, string[]> = { tools: ['2d', 'shell', 'create-automata', 'extensions'] }
 
 /** Every package each package reaches, itself included: its workspace dependencies, theirs, and the written row. */
 export function reaches(packages: Record<string, PackageJson>): Map<string, Set<string>> {

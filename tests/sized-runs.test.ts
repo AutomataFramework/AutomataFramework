@@ -59,3 +59,10 @@ test('the check sees both ways of naming a package', () => {
   expect(namedPackages(file, "const page = new URL('../../../../2d/src/index.ts', import.meta.url)")).toEqual(['2d'])
   expect(namedPackages(file, "import { world } from '../../../src/index.ts'")).toEqual(['core'])
 })
+
+test('tools reach the extension catalog and extensions reach core and the optional shell', () => {
+  const reach = reaches(packages)
+  expect(reach.get('tools')?.has('extensions')).toBe(true)
+  expect(reach.get('extensions')?.has('core')).toBe(true)
+  expect(reach.get('extensions')?.has('shell')).toBe(true)
+})

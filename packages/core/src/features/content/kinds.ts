@@ -1,6 +1,7 @@
 import { type ZodType, z } from 'zod'
 import { type Problem, type Result, fail, ok } from '../../lib/result.ts'
-import { type Path, parseJson } from './locate.ts'
+import type { Path } from '../extensions/extensions.ts'
+import { parseJson } from './locate.ts'
 import { problem } from './problems.ts'
 import type { Shape } from './say.ts'
 

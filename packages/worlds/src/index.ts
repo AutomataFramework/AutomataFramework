@@ -1,3 +1,6 @@
+import { brainLinks3D } from './features/brains-3d/links.ts'
+export { sees3D, hears3D, senseFacts3D } from './features/brains-3d/senses.ts'
+export { registerWalkAction3D } from './features/brains-3d/walk.ts'
 import type { LinkCheck } from '@automataframework/core'
 import { areaLinks3D } from './features/area-schema/links.ts'
 
@@ -16,5 +19,5 @@ export { environment3D, environmentSchema3D, type Environment3D } from './featur
 export { compileEnvironment3D } from './features/environment-compile/compile.ts'
 export const worldKinds3D = { environment3D: environmentSchema3D }
 export { worldComponents3D, fairGrow3D, type Area3D } from './features/area-schema/area.ts'
-export const worldLinks3D: readonly LinkCheck[] = [environmentCheck3D, areaLinks3D]
+export const worldLinks3D: readonly LinkCheck[] = [environmentCheck3D, brainLinks3D, areaLinks3D]
 export { worldQuestions3D } from './features/world-questions/questions.ts'

@@ -1,3 +1,4 @@
+import { deliveries } from '../features/brains-3d/resident.ts'
 import { test, expect, chromium, type Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -92,4 +93,19 @@ test('PHY-78 the nearer tree or wall owns each interior pixel on both backends',
   } finally {
     await browser.close()
   }
+})
+
+test('PHY-56 a townsperson walks around the closed gate and through the open gate', async ({ page }) => {
+  await open(page, 'deliveries')
+  await page.waitForFunction(() => !!window.deliveries)
+  const expected = [
+    ['quay', 'bypass', 'yard'],
+    ['quay', 'gate', 'yard'],
+  ]
+  async function checkRoutes() {
+    expect(await deliveries()).toEqual(expected)
+    expect(await page.evaluate(() => window.deliveries())).toEqual(expected)
+  }
+  await checkRoutes()
+  await checkRoutes()
 })

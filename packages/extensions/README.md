@@ -324,3 +324,18 @@ const hints: TipsFile = { format: 1, kind: 'tips', id: 'help', tips: [{ id: 'res
 const memory = createRuleMemory()
 showTip(hints, memory, 'rest', { tick: 5 })
 ```
+
+## Inventory and equipment
+
+```ts
+import { items, registerItemActions } from '@automataframework/extensions/items'
+import { itemsUi } from '@automataframework/extensions/ui/items'
+
+registerItemActions(manager, pack)
+startGame(game, { extensions: [items], ui: [itemsUi] })
+```
+
+List `items` in the manifest and use `commandRunner` with the same manager and rule memory.
+Point the play screen’s `select` at a Select file. Its `inventory` and `equipment` tabs each name
+the pack in `items`. Set `wheel.items` to that pack and optionally limit `wheel.kinds`.
+The wheel offers the first eight matching held items in file order.

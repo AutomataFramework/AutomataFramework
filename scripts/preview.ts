@@ -137,11 +137,16 @@ export async function buildStarter(to: string): Promise<void> {
 }
 
 async function build(to: string): Promise<void> {
-  const { buildTestGame } = await import('../packages/shell/tests/lib/test-game.ts')
+  const { buildTestGame, setRoundSeconds } = await import('../packages/shell/tests/lib/test-game.ts')
   const built = await buildTestGame()
   rmSync(to, { recursive: true, force: true })
   mkdirSync(to, { recursive: true })
   cpSync(built, to, { recursive: true })
+  const { addPack } = await import('../packages/shell/tests/lib/pack.ts')
+  const pack = join(to, 'items')
+  cpSync(built, pack, { recursive: true })
+  addPack(pack)
+  setRoundSeconds(pack)
   await buildStarter(join(to, 'starter'))
   console.log(`Built the test game into ${to}, and the starter's game into ${to}/starter`)
 }

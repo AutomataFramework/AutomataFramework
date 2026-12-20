@@ -1,3 +1,4 @@
+import { giveItem, registerItemActions, type ItemsFile } from '@automataframework/extensions/items'
 import { clear2D, drawCircle2D, drawRect2D, drawSet2D, drawText2D, shape2D, view2D } from '@automataframework/2d'
 import {
   type Game,
@@ -17,6 +18,7 @@ import {
   clamp,
   clearFiredRules,
   content,
+  commandRunner,
   createRuleManager,
   createRuleMemory,
   cue,
@@ -55,6 +57,7 @@ export function useColours(read: typeof colours) {
 type Level = { stars: [number, number][]; seconds: number }
 /** `episode` is the one played; `carried` is the stars caught in the episodes before it, handed on by `carry`. */
 type TestGameState = {
+  rules?: RuleMemory
   memory?: RuleMemory
   deaths?: number
   health?: number
@@ -248,6 +251,20 @@ function drawPlayers(state: State<TestGameState>): void {
   drawText2D(`${state.game.score}`, 12, 340, { size: 14, color: '#ffffff' })
 }
 
+export const showPack =
+  globalThis.location?.pathname.endsWith('/items/') || new URLSearchParams(globalThis.location?.search).has('pack')
+const inventory = showPack ? createRuleManager() : undefined
+let registered = false
+function pack() {
+  const file = content<ItemsFile>('items')
+  if (inventory && !registered) {
+    registerItemActions(inventory, file)
+    registered = true
+  }
+  const rules = createRuleMemory()
+  for (const item of file.items) giveItem(file, rules, item.id, item.stack)
+  return rules
+}
 // Only ?rules adds facts to the saved state. The usual test game's recordings keep their hashes.
 const rules = new URLSearchParams(globalThis.location?.search).has('rules') ? createRuleManager() : undefined
 rules?.registerTrigger('use')
@@ -264,12 +281,16 @@ const recording = (globalThis as { localRecording?: { start: Start; runs: [numbe
 export const game: Game<TestGameState> = {
   // Version 2: the stars and the players moved from the store into the world (the step above).
   version: 2,
+  ...(inventory
+    ? { command: commandRunner<TestGameState>(inventory, (state) => ({ memory: state.game.rules! })) }
+    : {}),
   init(start) {
     if (recording) Object.assign(recording, { start: structuredClone(start), runs: [] })
     if (rules) clearFiredRules()
     const level = content<Level>(start.episode === 'two' ? 'level-2' : 'level')
     return {
       ...('ownEvents' in globalThis ? { health: 100 } : {}),
+      ...(inventory ? { rules: pack() } : {}),
       ...(rules ? { memory: createRuleMemory() } : {}),
       episode: start.episode ?? 'one',
       // It starts knowing how many stars were caught in the episodes before it.

@@ -1,3 +1,5 @@
+import { badgeClock } from '../hud-show/show.ts'
+import { wheelInput } from '../wheel-input/wheel.ts'
 import type { Context, Game, State, RuleMemory } from '@automataframework/core'
 import { content, provide, runCommandsNow } from '@automataframework/core'
 import type { Events } from '../bus/bus.ts'
@@ -31,25 +33,18 @@ export function wireGame<GameState>(parts: {
       names.map((name) => ({ type: 'hud', name })),
     )
   let peeking = false
-  let spinning = false
-  let wheelSpeed = 1
   let pressed = new Set<number>()
-  function wheel(player?: number, options?: SelectFile['wheel']) {
-    if (!spinning && options) signal('wheel')
-    spinning = !!options
-    feed.wheel(player)
-    screens.holders.set('wheel', options?.play === 'hold')
-    wheelSpeed = options && options.play !== 'hold' ? (options.speed ?? 25) / 100 : 1
-  }
+  const wheel = wheelInput(feed, screens.holders, online, localPlayer, parts.select, () => signal('wheel'))
   view.listen((current, previous) => {
     if (current.kind === 'play' && previous?.kind === 'screen' && previous.paused) signal('resume', 'hud.peek')
     if (playing()) return
     screens.close()
-    wheel()
+    wheel.finish(false)
     peeking = false
     pressed.clear()
   })
   screens.open.listen((screen, previous) => {
+    if (screen) wheel.finish(false)
     if (!screen && playing()) signal(...(previous?.type === 'select' ? ['resume', 'hud.peek'] : ['resume']))
     session.reader?.inPlay(playing() && !screen)
     if (!screen) session.reader?.forget('game-screen')
@@ -84,8 +79,7 @@ export function wireGame<GameState>(parts: {
     if (peek && !peeking) signal('hud.peek')
     peeking = peek
     pressed = down
-    if (picked !== undefined && !screens.open.get()) wheel(picked, file?.wheel)
-    else wheel()
+    if (!screens.open.get()) wheel.read(picked, inputs)
   })
   return {
     ...screens,
@@ -94,7 +88,9 @@ export function wireGame<GameState>(parts: {
     frame: () => {
       if (!online() && playing() && session.reader && parts.select()) feed.frame(session.reader.read)
     },
-    speed: () => wheelSpeed,
+    badgeShare: badgeClock(parts.events),
+    wheel,
+    speed: wheel.speed,
     memory(player = owner()) {
       let value: unknown = session.state()
       const path = parts.page.ruleMemory ?? 'game.rules'

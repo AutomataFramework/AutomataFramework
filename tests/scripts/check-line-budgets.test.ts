@@ -30,6 +30,13 @@ test("core's content part has its own budget apart from the rest of core", () =>
   expect(over(plant(351, 'extensions/src/features/levels'))).toEqual(['extensions/levels'])
   expect(over(plant(81, 'shell/src/features/retry-point'))).toEqual(['shell/retry-point'])
   expect(over(plant(201, 'extensions/src/features/goals'))).toEqual(['extensions/goals'])
+  expect(over(plant(101, 'extensions/src/features/ui-item-tile'))).toEqual(['extensions/ui-item-tile'])
+  expect(over(plant(81, 'extensions/src/features/ui-wheel-place'))).toEqual(['extensions/ui-wheel-place'])
+  expect(over(plant(101, 'extensions/src/features/ui-quick-items'))).toEqual(['extensions/ui-quick-items'])
+  expect(over(plant(201, 'extensions/src/features/ui-item-wheel'))).toEqual(['extensions/ui-item-wheel'])
+  expect(over(plant(251, 'extensions/src/features/ui-inventory'))).toEqual(['extensions/ui-inventory'])
+  expect(over(plant(201, 'extensions/src/features/ui-equipment'))).toEqual(['extensions/ui-equipment'])
+  expect(over(plant(41, 'extensions/src/features/ui-items'))).toEqual(['extensions/ui-items'])
   expect(over(plant(301, 'extensions/src/features/items'))).toEqual(['extensions/items'])
   expect(over(plant(151, 'extensions/src/features/skills'))).toEqual(['extensions/skills'])
   expect(over(plant(301, 'extensions/src/features/trade'))).toEqual(['extensions/trade'])
@@ -217,6 +224,7 @@ test("the shell has all feature rows, in the table's order", () => {
     'shell/navigation-options',
     'shell/room-navigation',
     'shell/navigate',
+    'shell/wheel-input',
     'shell/game-port',
     'shell/debug-frame',
     'shell/debug-rows',

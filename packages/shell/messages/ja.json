@@ -395,5 +395,15 @@
   "soundBelow": "下方",
   "soundClose": "すぐ近く",
   "soundMore": "{name} +{count}",
-  "soundFrom": "{name}、{side}"
+  "soundFrom": "{name}、{side}",
+  "allKinds": "すべて",
+  "itemUse": "使う",
+  "itemDrop": "捨てる",
+  "quickItems": "クイックアイテム",
+  "equip": "装備する",
+  "unequip": "外す",
+  "emptySlot": "装備なし",
+  "worn": "装備中",
+  "itemCount": "{name} ×{count}",
+  "statChange": "{name} {from} → {to}"
 }

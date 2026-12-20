@@ -395,5 +395,15 @@
   "soundBelow": "below",
   "soundClose": "very close",
   "soundMore": "{name} +{count}",
-  "soundFrom": "{name}, {side}"
+  "soundFrom": "{name}, {side}",
+  "allKinds": "All",
+  "itemUse": "Use",
+  "itemDrop": "Drop",
+  "quickItems": "Quick items",
+  "equip": "Equip",
+  "unequip": "Take off",
+  "emptySlot": "Nothing worn",
+  "worn": "Worn",
+  "itemCount": "{name} ×{count}",
+  "statChange": "{name} {from} → {to}"
 }

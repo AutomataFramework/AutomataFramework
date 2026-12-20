@@ -21,6 +21,7 @@
     }
   },
   "ignoreIssues": {
+    "packages/extensions/package.json": ["optionalPeerDependencies"],
     "packages/shell/src/features/theme/classes.ts": ["exports"]
   }
 }

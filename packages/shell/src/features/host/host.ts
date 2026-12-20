@@ -65,7 +65,14 @@ export type GamePort = {
   file(kind: string, id: string): unknown
   /** Sends a command. In a held local game it runs at once. Otherwise it rides the next input. */
   command(name: string, params?: Command['params'], player?: number): void
-  select(): { id: string } | undefined
+  select(): { id: string; wheel?: { items: string; kinds?: string[] | undefined } | undefined } | undefined
+  badgeShare: ReturnType<typeof import('../hud-show/show.ts').badgeClock>
+  wheel: {
+    player: ReadableAtom<number | undefined>
+    tap(): void
+    finish(use: boolean): void
+    listen(aim: (x: number, y: number) => void, release: (player: number) => void): () => void
+  }
   card(): void
   selected: ReadableAtom<number>
   /** The game screen that shows now. */
@@ -173,6 +180,7 @@ export type Host = {
   setTapping(on: boolean): void
   /** The on-screen controls, where they are kept (in the editor, drafted); `touchDrawn` is where they are drawn. */
   touchControls: ReadableAtom<TouchControl[]>
+  touchShown: ReadableAtom<boolean>
   touchDrawn: ReadableAtom<TouchControl[]>
   /** The word or letter visible on each mounted button, keyed by action for the touch legend. */
   touchFaces: MapStore<Record<string, string>>

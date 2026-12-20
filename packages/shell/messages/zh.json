@@ -187,7 +187,7 @@
   "selectMenu": "选择",
   "noticeCount": "{words} ×{count}",
   "rowPosition": "第 {at} 行，共 {count} 行",
-  "inventory": "物品",
+  "inventory": "物品栏",
   "equipment": "装备",
   "skills": "技能",
   "map": "地图",
@@ -395,5 +395,15 @@
   "soundBelow": "下方",
   "soundClose": "很近",
   "soundMore": "{name} +{count}",
-  "soundFrom": "{name}、{side}"
+  "soundFrom": "{name}、{side}",
+  "allKinds": "全部",
+  "itemUse": "使用",
+  "itemDrop": "丢弃",
+  "quickItems": "快捷物品",
+  "equip": "装备",
+  "unequip": "卸下",
+  "emptySlot": "未装备",
+  "worn": "已装备",
+  "itemCount": "{name} ×{count}",
+  "statChange": "{name} {from} → {to}"
 }

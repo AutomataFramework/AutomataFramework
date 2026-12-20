@@ -18,6 +18,7 @@ export function wireReplay(parts: {
   clearHud(): void
   turning: ReadableAtom<boolean>
   /** The game lists the Game speed slider: else it runs at 100% whatever is kept. */
+  wheel?(): number
   offersSpeed: boolean
 }) {
   const { navigator, session, viewer, settings } = parts
@@ -48,6 +49,7 @@ export function wireReplay(parts: {
         replay: replaying() ? viewer.speed.get() : null,
         gameSpeed: parts.offersSpeed ? settings.get('gameSpeed') : 100,
         slow: session.slow(),
+        wheel: parts.wheel?.() ?? 1,
         lessMotion: settings.get('motion') !== 0,
         debug: session.debugSpeed.get(),
       }),

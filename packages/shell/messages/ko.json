@@ -395,5 +395,15 @@
   "soundBelow": "아래쪽",
   "soundClose": "매우 가까움",
   "soundMore": "{name} +{count}",
-  "soundFrom": "{name}, {side}"
+  "soundFrom": "{name}, {side}",
+  "allKinds": "전체",
+  "itemUse": "사용",
+  "itemDrop": "버리기",
+  "quickItems": "빠른 아이템",
+  "equip": "장착",
+  "unequip": "해제",
+  "emptySlot": "장비 없음",
+  "worn": "장착 중",
+  "itemCount": "{name} ×{count}",
+  "statChange": "{name} {from} → {to}"
 }

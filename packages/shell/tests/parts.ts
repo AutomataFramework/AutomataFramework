@@ -199,6 +199,7 @@ export const parts: Part[] = [
   { name: 'navigation-options', budget: 100, features: ['navigation-options'] },
   { name: 'room-navigation', budget: 150, features: ['room-navigation'] },
   { name: 'navigate', budget: 450, features: ['navigate'] },
+  { name: 'wheel-input', budget: 80, features: ['wheel-input'] },
   { name: 'game-port', budget: 120, features: ['game-port'] },
   // Split for step 8's debug window (owner, 2026-12-09 14:23 UTC: "Everywhere, if it goes over budget split it, do not
   // ask me"): the window's frame and where it sits are a part of their own below it.

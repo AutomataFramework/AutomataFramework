@@ -8,6 +8,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Addkey1Inputs */
 /** @typedef {{}} Addtohome2Inputs */
 /** @typedef {{}} Allback1Inputs */
+/** @typedef {{}} Allkinds1Inputs */
 /** @typedef {{}} Anybutton1Inputs */
 /** @typedef {{}} Anykey1Inputs */
 /** @typedef {{}} ArrowsInputs */
@@ -66,9 +67,11 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Earliersavekept2Inputs */
 /** @typedef {{}} EffectsInputs */
 /** @typedef {{}} EmptyInputs */
+/** @typedef {{}} Emptyslot1Inputs */
 /** @typedef {{}} Episodecomingsoon2Inputs */
 /** @typedef {{}} Episodedone1Inputs */
 /** @typedef {{}} Episodenotinedition3Inputs */
+/** @typedef {{}} EquipInputs */
 /** @typedef {{}} EquipmentInputs */
 /** @typedef {{}} Exportsave1Inputs */
 /** @typedef {{}} Flashingbody1Inputs */
@@ -128,6 +131,9 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Importsave1Inputs */
 /** @typedef {{}} Inuse1Inputs */
 /** @typedef {{}} InventoryInputs */
+/** @typedef {{ name: NonNullable<unknown>, count: NonNullable<unknown> }} Itemcount1Inputs */
+/** @typedef {{}} Itemdrop1Inputs */
+/** @typedef {{}} Itemuse1Inputs */
 /** @typedef {{}} Joinotherway2Inputs */
 /** @typedef {{}} Joinroom1Inputs */
 /** @typedef {{}} Keepit1Inputs */
@@ -270,6 +276,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Putback1Inputs */
 /** @typedef {{}} Putcontrolsback2Inputs */
 /** @typedef {{}} Quickhelp1Inputs */
+/** @typedef {{}} Quickitems1Inputs */
 /** @typedef {{}} Readablefont1Inputs */
 /** @typedef {{}} ReadyInputs */
 /** @typedef {{}} Readyask1Inputs */
@@ -357,6 +364,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Speedslow1Inputs */
 /** @typedef {{}} Startrefused1Inputs */
 /** @typedef {{ n: NonNullable<unknown> }} Startingin1Inputs */
+/** @typedef {{ name: NonNullable<unknown>, from: NonNullable<unknown>, to: NonNullable<unknown> }} Statchange1Inputs */
 /** @typedef {{}} StatsInputs */
 /** @typedef {{}} StayInputs */
 /** @typedef {{ left: NonNullable<unknown>, right: NonNullable<unknown>, up: NonNullable<unknown>, down: NonNullable<unknown> }} Stickkeys1Inputs */
@@ -385,6 +393,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Turnsidewaysbody2Inputs */
 /** @typedef {{}} Turntolandscape2Inputs */
 /** @typedef {{}} Turntoportrait2Inputs */
+/** @typedef {{}} UnequipInputs */
 /** @typedef {{}} UnpluggedInputs */
 /** @typedef {{}} Uselayout1Inputs */
 /** @typedef {{}} Videosavedhere2Inputs */
@@ -394,6 +403,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Watchreplay1Inputs */
 /** @typedef {{}} Whoisplaying2Inputs */
 /** @typedef {{}} WinInputs */
+/** @typedef {{}} WornInputs */
 /** @typedef {{}} YesInputs */
 /** @typedef {{}} YouInputs */
 /** @typedef {{}} Yourbuttons1Inputs */
@@ -489,6 +499,21 @@ const allback1 = /** @type {((inputs?: Allback1Inputs, options?: { locale?: "en"
 	return __en.allback1(inputs)
 });
 export { allback1 as "allBack" }
+/**
+* | output |
+* | --- |
+* | "All" |
+*
+* @param {Allkinds1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const allkinds1 = /** @type {((inputs?: Allkinds1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Allkinds1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.allkinds1(inputs)
+	return __en.allkinds1(inputs)
+});
+export { allkinds1 as "allKinds" }
 /**
 * | output |
 * | --- |
@@ -1342,6 +1367,21 @@ export const empty = /** @type {((inputs?: EmptyInputs, options?: { locale?: "en
 /**
 * | output |
 * | --- |
+* | "Nothing worn" |
+*
+* @param {Emptyslot1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const emptyslot1 = /** @type {((inputs?: Emptyslot1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Emptyslot1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.emptyslot1(inputs)
+	return __en.emptyslot1(inputs)
+});
+export { emptyslot1 as "emptySlot" }
+/**
+* | output |
+* | --- |
 * | "Coming soon. Check back later!" |
 *
 * @param {Episodecomingsoon2Inputs} inputs
@@ -1384,6 +1424,20 @@ const episodenotinedition3 = /** @type {((inputs?: Episodenotinedition3Inputs, o
 	return __en.episodenotinedition3(inputs)
 });
 export { episodenotinedition3 as "episodeNotInEdition" }
+/**
+* | output |
+* | --- |
+* | "Equip" |
+*
+* @param {EquipInputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+export const equip = /** @type {((inputs?: EquipInputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<EquipInputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.equip(inputs)
+	return __en.equip(inputs)
+});
 /**
 * | output |
 * | --- |
@@ -2265,6 +2319,51 @@ export const inventory = /** @type {((inputs?: InventoryInputs, options?: { loca
 	if (locale === "es") return __es.inventory(inputs)
 	return __en.inventory(inputs)
 });
+/**
+* | output |
+* | --- |
+* | "{name} ×{count}" |
+*
+* @param {Itemcount1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const itemcount1 = /** @type {((inputs: Itemcount1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Itemcount1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.itemcount1(inputs)
+	return __en.itemcount1(inputs)
+});
+export { itemcount1 as "itemCount" }
+/**
+* | output |
+* | --- |
+* | "Drop" |
+*
+* @param {Itemdrop1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const itemdrop1 = /** @type {((inputs?: Itemdrop1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Itemdrop1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.itemdrop1(inputs)
+	return __en.itemdrop1(inputs)
+});
+export { itemdrop1 as "itemDrop" }
+/**
+* | output |
+* | --- |
+* | "Use" |
+*
+* @param {Itemuse1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const itemuse1 = /** @type {((inputs?: Itemuse1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Itemuse1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.itemuse1(inputs)
+	return __en.itemuse1(inputs)
+});
+export { itemuse1 as "itemUse" }
 /**
 * | output |
 * | --- |
@@ -4373,6 +4472,21 @@ export { quickhelp1 as "quickHelp" }
 /**
 * | output |
 * | --- |
+* | "Quick items" |
+*
+* @param {Quickitems1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const quickitems1 = /** @type {((inputs?: Quickitems1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Quickitems1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.quickitems1(inputs)
+	return __en.quickitems1(inputs)
+});
+export { quickitems1 as "quickItems" }
+/**
+* | output |
+* | --- |
 * | "Dyslexia-friendly letters" |
 *
 * @param {Readablefont1Inputs} inputs
@@ -5662,6 +5776,21 @@ export { startingin1 as "startingIn" }
 /**
 * | output |
 * | --- |
+* | "{name} {from} → {to}" |
+*
+* @param {Statchange1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const statchange1 = /** @type {((inputs: Statchange1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Statchange1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.statchange1(inputs)
+	return __en.statchange1(inputs)
+});
+export { statchange1 as "statChange" }
+/**
+* | output |
+* | --- |
 * | "Stats" |
 *
 * @param {StatsInputs} inputs
@@ -6077,6 +6206,20 @@ export { turntoportrait2 as "turnToPortrait" }
 /**
 * | output |
 * | --- |
+* | "Take off" |
+*
+* @param {UnequipInputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+export const unequip = /** @type {((inputs?: UnequipInputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<UnequipInputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.unequip(inputs)
+	return __en.unequip(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "Unplugged" |
 *
 * @param {UnpluggedInputs} inputs
@@ -6206,6 +6349,20 @@ export const win = /** @type {((inputs?: WinInputs, options?: { locale?: "en" | 
 	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
 	if (locale === "es") return __es.win(inputs)
 	return __en.win(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Worn" |
+*
+* @param {WornInputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+export const worn = /** @type {((inputs?: WornInputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<WornInputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.worn(inputs)
+	return __en.worn(inputs)
 });
 /**
 * | output |

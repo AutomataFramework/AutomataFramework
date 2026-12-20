@@ -48,5 +48,12 @@
   "kick": "Patear",
   "chest": "Cofre",
   "sign": "Letrero",
-  "box": "Caja"
+  "box": "Caja",
+  "food": "Comida",
+  "loaf": "Pan",
+  "loafDescription": "Pan recién hecho. Úsalo para comer una rebanada.",
+  "charm": "Amuleto",
+  "charmStar": "Estrella",
+  "charmBoot": "Bota",
+  "power": "Poder"
 }

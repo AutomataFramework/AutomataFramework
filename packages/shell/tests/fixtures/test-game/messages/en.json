@@ -48,5 +48,12 @@
   "kick": "Kick",
   "chest": "Chest",
   "sign": "Sign",
-  "box": "Box"
+  "box": "Box",
+  "food": "Food",
+  "loaf": "Bread",
+  "loafDescription": "A fresh loaf. Use it to eat one slice.",
+  "charm": "Charm",
+  "charmStar": "Star",
+  "charmBoot": "Boot",
+  "power": "Power"
 }

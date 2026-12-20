@@ -37,7 +37,7 @@
     void tick().then(() => {
       if (!list?.isConnected) return
       const panel = card ? list.querySelector<HTMLElement>('[role=dialog]') : null
-      const first = (panel ?? list).querySelector<HTMLElement>('button:not(:disabled),input')
+      const first = (panel ?? list).querySelector<HTMLElement>('button:not(:disabled):not([inert] *),input')
       const target = !card && previous?.isConnected ? previous : (first ?? panel ?? list)
       target.focus()
       if (!card) previous = null
@@ -69,6 +69,7 @@
       <h1 class="font-bold m-0">{title}</h1>
     </header>
     <div
+      data-tab-bar
       class={['flex items-center gap-1 shrink-0', phone ? 'order-1 p-1 justify-evenly' : 'px-[10px] justify-between']}
     >
       {#if file}<TabStrip

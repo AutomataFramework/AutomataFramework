@@ -404,7 +404,7 @@ async function begin<GameState>(
     word: (name, inputs) => words.word(name, inputs),
     pauseWhenAway: pauseWhenAway(page),
     viewer,
-    speed: () => (online?.play.state ? 1 : setup.api.speed() * port.speed()),
+    speed: () => (online?.play.state ? 1 : setup.api.speed()),
     drawn: () => {
       setup.api.ready = true
       currentDevice.poll()
@@ -543,7 +543,10 @@ async function begin<GameState>(
   setup.api.hud = () => ({ values: navigator.hudValues.get(), sets: navigator.hudSets() })
   // Game speed counts only in a game that offers its slider; any other runs at 100%.
   const offersSpeed = lists(screens.values(), (item) => 'setting' in item && item.setting === 'gameSpeed')
-  Object.assign(setup.api, wireReplay({ navigator, session, viewer, settings, fit, clearHud, turning, offersSpeed }))
+  Object.assign(
+    setup.api,
+    wireReplay({ wheel: port.speed, navigator, session, viewer, settings, fit, clearHud, turning, offersSpeed }),
+  )
   await sound.loaded
   loading.finish()
   unmount(loadingScreen)

@@ -10,6 +10,7 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 
 | Journey | Test file | Test |
 | --- | --- | --- |
+| Filter and use items, swap equipment and pick from the wheel | `packages/shell/tests/journeys/items.spec.ts` | "B36–B40 and B78 · Inventory, Equipment and Quick items ${play}" |
 | Open Select, switch tabs and move through whole rows with touch, keys and a pad | `packages/shell/tests/journeys/extensions.spec.ts` | "V-1 · Select controls, focus and whole rows in ${language} at size ${textSize}" |
 | Keep counted notices clear of the player | `packages/shell/tests/features/parts/room.test.ts` | "B76 · the top lane gives way to a side, never below the player" |
 | Pause a blocked notice and retain stale items in the log | `packages/shell/tests/features/parts/parts.test.ts` | "B34 and B76 · counts restart, blocked time is free and stale items stay in the log" |

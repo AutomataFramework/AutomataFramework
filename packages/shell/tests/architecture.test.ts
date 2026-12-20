@@ -136,6 +136,7 @@ const layers = [
   'navigation-options',
   'room-navigation',
   'navigate',
+  'wheel-input',
   'game-port',
   'debug-frame',
   'debug-rows',

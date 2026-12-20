@@ -2,6 +2,10 @@
 
 Pass `openStage3D()` to the game shell as its stage opener. The stage tries WebGPU first and falls back to WebGL2. Each game keeps its own camera, drawing queue and render targets.
 
+The default `automataLook3D` uses a whole-pixel grid, one-pixel ink, five light levels and a **provisional** 56-colour palette. Set `"look3D": "plain"` in `automata.json` for continuous lighting at screen resolution under the graphics cap.
+
+For a package look, list the package in dependencies, set `look3D` to its name and pass its export to `openStage3D({ looks: [myLook] })`. Supply a WGSL fragment named `fragment` and a GLSL fragment with `main`. The stage declares `colourTarget`, `depthTarget`, `ownerTarget` and `frame`. Read whole texels at the fragment position. The frame supplies integer `size`, `near`, `far` and up to 64 extra floats in `values` (16 four-component vectors).
+
 Call these functions from the game's draw method.
 
 ```ts

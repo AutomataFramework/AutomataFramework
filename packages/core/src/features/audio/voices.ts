@@ -1,16 +1,5 @@
 import { clamp } from '../maths/numbers.ts'
-/** A seeded number from 0 up to (not including) 1, its seed kept here: the sound's own dice, never the game's. */
-export function seededRandom(seed: number): () => number {
-  let state = seed | 0
-  return () => {
-    state = (state + 0x6d2b79f5) | 0
-    let t = state
-    t = Math.imul(t ^ (t >>> 15), t | 1)
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-  }
-}
-
+export { seededRandom } from '../game/random.ts'
 /** The pitch spread an effect gets when the game names none: 5% higher or lower at most. */
 export const pitchSpread = 0.05
 

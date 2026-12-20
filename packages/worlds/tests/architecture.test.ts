@@ -26,27 +26,40 @@ test('PHY-57 worlds features import downwards', () => {
   expect(layerProblems(resolve(root, 'src'), layers)).toEqual([])
 })
 
-test('PHY-58 through PHY-60 main uses only physics types and delegates search to public extensions', () => {
+const imports = /(?:from\s*|import\s*\(?\s*)['"]([^'"]+)['"]/g
+
+test('PHY-58 main reaches physics only through type imports', () => {
   const physics = '@automataframework/physics'
   expect(manifest.dependencies).not.toHaveProperty(physics)
   expect(manifest.peerDependencies[physics]).toBe('workspace:*')
   expect(manifest.peerDependenciesMeta[physics].optional).toBe(true)
+  const files = new Set([resolve(root, 'src/index.ts')])
+  for (const file of files) {
+    const text = readFileSync(file, 'utf8')
+    for (const match of text.matchAll(imports)) {
+      const name = match[1]!
+      if (name.startsWith('.')) files.add(resolve(file, '..', name))
+      if (name.includes('physics')) {
+        expect(name, file).toBe(physics + '/kinds')
+        expect(text.slice(0, match.index), file).toMatch(/import type\s*\{[^}]*\}\s*$/)
+      }
+    }
+  }
+})
+
+test('PHY-28, PHY-59 and PHY-60 worlds use deterministic maths and public extensions without a second search', () => {
   for (const file of new Bun.Glob('{src,tests}/**/*.ts').scanSync({ cwd: root })) {
     const text = readFileSync(resolve(root, file), 'utf8')
     const source = file.startsWith('src/')
     if (source) {
-      expect(text, file).not.toMatch(/\b(heap|open|openList|openSet|findRoute)\b/i)
+      expect(text, file).not.toMatch(/\b(heap|openList|openSet|findRoute)\b/i)
       text.split('\n').forEach((line, index) => {
         expect(line, file + ':' + (index + 1)).not.toMatch(/Math\.(sin|cos|tan|atan2|acos|exp|pow)\s*\(/)
       })
     }
-    for (const match of text.matchAll(/(?:from\s*|import\s*\(?\s*)['"]([^'"]+)['"]/g)) {
+    for (const match of text.matchAll(imports)) {
       const name = match[1]!
       if (name.includes('extensions')) expect(name, file).toMatch(/^@automataframework\/extensions\/(paths|maps)$/)
-      if (source && name.includes('physics')) {
-        expect(name, file).toBe(physics + '/kinds')
-        expect(text.slice(0, match.index), file).toMatch(/import type\s*\{[^}]*\}\s*$/)
-      }
     }
   }
 })

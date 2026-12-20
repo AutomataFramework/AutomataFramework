@@ -368,3 +368,10 @@ test('each scene effects part has its own budget', () => {
     expect(over(plant(budget + 1, '3d/src/features/' + name))).toEqual(['3d/' + name])
   }
 })
+
+test('photo filters and flight have independent budgets', () => {
+  expect(over(plant(80, '3d/src/features/photo-filters'))).toEqual([])
+  expect(over(plant(81, '3d/src/features/photo-filters'))).toEqual(['3d/photo-filters'])
+  expect(over(plant(200, '3d/src/features/photo-camera'))).toEqual([])
+  expect(over(plant(201, '3d/src/features/photo-camera'))).toEqual(['3d/photo-camera'])
+})

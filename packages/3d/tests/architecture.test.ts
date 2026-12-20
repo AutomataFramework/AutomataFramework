@@ -19,8 +19,8 @@ function imports(path: string) {
   )
 }
 test('3D-1 and 3D-2 each part uses only earlier features', () => {
-  expect(parted['3d']).toHaveLength(48)
-  expect(layers.slice(layers.indexOf('spring-arm'), layers.indexOf('camera-scene') + 1)).toEqual([
+  expect(parted['3d']).toHaveLength(50)
+  expect(layers.slice(layers.indexOf('spring-arm'), layers.indexOf('photo-camera') + 1)).toEqual([
     'spring-arm',
     'aim-help',
     'camera-feel',
@@ -28,6 +28,8 @@ test('3D-1 and 3D-2 each part uses only earlier features', () => {
     'wall-fade',
     'orbit-camera',
     'camera-scene',
+    'photo-filters',
+    'photo-camera',
   ])
   expect(layers.indexOf('effects')).toBe(layers.indexOf('draw') + 1)
   expect(imports(join(source, 'features/effects/landing.ts')).filter((name) => name.startsWith('.'))).toEqual([
@@ -85,6 +87,8 @@ const sceneParts = new Set([
   'wall-fade',
   'orbit-camera',
   'camera-scene',
+  'photo-filters',
+  'photo-camera',
   'effect-schema',
   'effect-settings',
   'effect-scene',
@@ -166,8 +170,8 @@ const cameraParts = new Set([
   'rail',
   'rail-camera',
   'camera-blend',
-  'camera-scene',
   'camera-director',
+  'camera-scene',
   'photo-filters',
   'photo-camera',
 ])

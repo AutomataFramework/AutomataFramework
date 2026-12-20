@@ -168,6 +168,8 @@ export const parted: Record<string, Part[]> = {
     { name: 'wall-fade', budget: 120, features: ['wall-fade'] },
     { name: 'orbit-camera', budget: 250, features: ['orbit-camera'] },
     { name: 'camera-scene', budget: 150, features: ['camera-scene'] },
+    { name: 'photo-filters', budget: 80, features: ['photo-filters'] },
+    { name: 'photo-camera', budget: 200, features: ['photo-camera'] },
     { name: 'effect-schema', budget: 250, features: ['effect-schema'] },
     { name: 'effect-settings', budget: 120, features: ['effect-settings'] },
     { name: 'effect-scene', budget: 150, features: ['effect-scene'] },

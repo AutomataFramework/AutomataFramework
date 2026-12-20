@@ -18,8 +18,8 @@ export type Dialog = {
 /** A message name, or words written out and written again as a language's words arrive ("Back to English"). */
 export type Words = string | (() => string)
 
-/** The priority levels, lowest first. Only levels with a user exist; a higher one is one more name, after `question`. */
-const order = ['none', 'notice', 'question'] as const
+/** A return to full screen takes priority even over a pending question. */
+const order = ['none', 'notice', 'question', 'fullscreen'] as const
 /** How much a modal matters: a `question` goes on top of a `notice`, never the other way round. */
 export type ModalLevel = Exclude<(typeof order)[number], 'none'>
 type Waiting = { dialog: Dialog; done(answer: string): void }

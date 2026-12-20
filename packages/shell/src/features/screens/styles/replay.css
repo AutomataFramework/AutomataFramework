@@ -147,7 +147,10 @@
   position: absolute;
   top: calc(0.7em + var(--safe-top, 0px));
   right: calc(0.7em + 48px + 0.5em + var(--safe-right, 0px));
-  display: flex;
+  display: grid;
+  grid-template-columns: 48px 48px;
+  justify-content: end;
+  justify-items: end;
   gap: 0.5em;
 }
 .automata-shell .film-buttons .chip {
@@ -255,4 +258,79 @@
 }
 .automata-shell .film-bar.wrap .time {
   margin-left: auto;
+}
+.automata-shell.replaying .layer {
+  bottom: auto;
+  height: var(--replay-height, 100%);
+}
+.automata-shell.filming :is(.film-buttons, .cross) {
+  visibility: hidden;
+}
+.automata-shell .save-choice {
+  grid-row: 2;
+  grid-column: 1/-1;
+  width: max-content;
+  display: flex;
+  position: relative;
+  pointer-events: auto;
+  white-space: nowrap;
+  font-size: 0.82em;
+  border-radius: 12px;
+  background: var(--page);
+  box-shadow: 0 0 0 2px var(--words);
+}
+.automata-shell .save-choice button {
+  font: inherit;
+  min-width: 48px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 10px;
+  color: var(--words);
+  background: transparent;
+  display: grid;
+  place-items: center;
+}
+.automata-shell .save-choice [aria-pressed='true'] {
+  background: var(--words);
+  color: var(--page);
+}
+.automata-shell .save-choice button:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.automata-shell .save-choice .measure {
+  position: absolute;
+  width: max-content;
+  visibility: hidden;
+  padding: 0 20px;
+  right: 0;
+}
+.automata-shell .film-buttons > .chip:only-of-type {
+  grid-column: 2;
+}
+@container (min-width:600px) {
+  .automata-shell .film-buttons {
+    display: var(--save-layout, grid);
+  }
+}
+@container (min-width:900px) {
+  .automata-shell .film-buttons {
+    display: flex;
+  }
+}
+@container (min-width:600px) {
+  .automata-shell .film-saved {
+    top: calc(var(--safe-top, 0px) + 56px + 0.7em);
+    max-width: calc(100% - 2em);
+  }
+}
+
+@container (min-width:600px) and (max-width:899px) {
+  .automata-shell .film-saved {
+    top: calc(var(--safe-top, 0px) + 100px + 1.5em);
+    font-size: 0.85em;
+    padding: 0.25em 0.6em;
+    line-height: 1.25;
+  }
 }

@@ -279,8 +279,12 @@ draws the thing's marker and the buttons by the thumb. A game names two controls
 const chest = { x: 160, y: 90 }
 hint({ label: 'open', at: chest, thing: 'chest', hold: heldTicks('use') / ticksPerSecond, lit: state.game.lit === 0 })
 hint({ label: 'kick', at: chest, thing: 'chest', lit: state.game.lit === 1 })
-state.store.setKey('lit', nextLit(state.game.lit, [2], wasPressed('next'), heldTicks('next')))
+hint({ label: 'look', at: chest, thing: 'chest', lit: state.game.lit === 2 })
+state.store.setKey('lit', nextLit(state.game.lit, [3], wasPressed('next'), heldTicks('next')))
 ```
+
+On touch, Open sits closest to the thumb. Tap **…** to switch from Open and Kick to Look, then
+tap it again to return. Where only one action fits, **…** advances one action at a time.
 
 ### Game rules (Registry, Specification and Command)
 
@@ -620,3 +624,6 @@ beginning; effects asked for are dropped, not played late.
 
 A game can speak any of the framework's six languages. The steps are in the README of `@automataframework/tools`,
 under "Adding a language", where `automata check` says what is missing.
+
+A connected player blocked by a device card sends `turned: true` with empty controls. The round continues,
+and the player leaves and rejoins the active players as the card opens and closes.

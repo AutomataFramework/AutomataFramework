@@ -3,6 +3,7 @@
 /** @typedef {{}} AccessibilityInputs */
 /** @typedef {{ action: NonNullable<unknown> }} Actionback1Inputs */
 /** @typedef {{}} Addkey1Inputs */
+/** @typedef {{}} Addtohome2Inputs */
 /** @typedef {{}} Allback1Inputs */
 /** @typedef {{}} Anybutton1Inputs */
 /** @typedef {{}} Anykey1Inputs */
@@ -72,6 +73,10 @@
 /** @typedef {{}} Framecounter1Inputs */
 /** @typedef {{ fps: NonNullable<unknown>, lowest: NonNullable<unknown> }} Framesnow1Inputs */
 /** @typedef {{}} FullscreenInputs */
+/** @typedef {{}} Fullscreenback1Inputs */
+/** @typedef {{}} Fullscreenclick1Inputs */
+/** @typedef {{}} Fullscreenleft1Inputs */
+/** @typedef {{}} Fullscreentap1Inputs */
 /** @typedef {{}} Gamefull1Inputs */
 /** @typedef {{}} Gamemenu1Inputs */
 /** @typedef {{}} Gamespeed1Inputs */
@@ -280,11 +285,14 @@
 /** @typedef {{}} SaveInputs */
 /** @typedef {{}} Savebroughtin2Inputs */
 /** @typedef {{}} Savedamaged1Inputs */
+/** @typedef {{}} Savegameonly2Inputs */
 /** @typedef {{}} Savenotread2Inputs */
 /** @typedef {{}} Saveoverit2Inputs */
 /** @typedef {{}} Savepicture1Inputs */
 /** @typedef {{}} Savetoonew2Inputs */
 /** @typedef {{}} Savevideo1Inputs */
+/** @typedef {{}} Savewhat1Inputs */
+/** @typedef {{}} Savewholescreen2Inputs */
 /** @typedef {{}} Saveyourgame2Inputs */
 /** @typedef {{}} Savedplace1Inputs */
 /** @typedef {{}} SavesInputs */
@@ -303,6 +311,7 @@
 /** @typedef {{}} SettingsInputs */
 /** @typedef {{}} Shakestrength1Inputs */
 /** @typedef {{}} ShareInputs */
+/** @typedef {{}} Shareaction1Inputs */
 /** @typedef {{}} SignInputs */
 /** @typedef {{}} Singleplayer1Inputs */
 /** @typedef {{}} Sitsout1Inputs */
@@ -369,6 +378,10 @@ export const actionback1 = /** @type {(inputs: Actionback1Inputs) => LocalizedSt
 
 export const addkey1 = /** @type {(inputs: Addkey1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Add a key`)
+};
+
+export const addtohome2 = /** @type {(inputs: Addtohome2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`To play in full screen, tap Share, then Add to Home Screen. The game starts fresh there.`)
 };
 
 export const allback1 = /** @type {(inputs: Allback1Inputs) => LocalizedString} */ () => {
@@ -645,6 +658,22 @@ export const framesnow1 = /** @type {(inputs: Framesnow1Inputs) => LocalizedStri
 
 export const fullscreen = /** @type {(inputs: FullscreenInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Full screen`)
+};
+
+export const fullscreenback1 = /** @type {(inputs: Fullscreenback1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Back to full screen`)
+};
+
+export const fullscreenclick1 = /** @type {(inputs: Fullscreenclick1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Click to play in full screen`)
+};
+
+export const fullscreenleft1 = /** @type {(inputs: Fullscreenleft1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`This game plays in full screen`)
+};
+
+export const fullscreentap1 = /** @type {(inputs: Fullscreentap1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tap to play in full screen`)
 };
 
 export const gamefull1 = /** @type {(inputs: Gamefull1Inputs) => LocalizedString} */ () => {
@@ -1479,6 +1508,10 @@ export const savedamaged1 = /** @type {(inputs: Savedamaged1Inputs) => Localized
 	return /** @type {LocalizedString} */ (`This save is damaged.`)
 };
 
+export const savegameonly2 = /** @type {(inputs: Savegameonly2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Game only`)
+};
+
 export const savenotread2 = /** @type {(inputs: Savenotread2Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`That file isn't a save this game can use. Your saves are as they were.`)
 };
@@ -1497,6 +1530,14 @@ export const savetoonew2 = /** @type {(inputs: Savetoonew2Inputs) => LocalizedSt
 
 export const savevideo1 = /** @type {(inputs: Savevideo1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Save the video`)
+};
+
+export const savewhat1 = /** @type {(inputs: Savewhat1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`What to save`)
+};
+
+export const savewholescreen2 = /** @type {(inputs: Savewholescreen2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Whole screen`)
 };
 
 export const saveyourgame2 = /** @type {(inputs: Saveyourgame2Inputs) => LocalizedString} */ () => {
@@ -1568,6 +1609,10 @@ export const shakestrength1 = /** @type {(inputs: Shakestrength1Inputs) => Local
 };
 
 export const share = /** @type {(inputs: ShareInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Share`)
+};
+
+export const shareaction1 = /** @type {(inputs: Shareaction1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Share`)
 };
 

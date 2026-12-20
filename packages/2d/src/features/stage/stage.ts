@@ -110,6 +110,7 @@ export async function openStage2D(options: {
   }
   return {
     canvas,
+    background: () => provide(own, backgroundColor),
     /**
      * Shows the game in a box of this size: the part always seen whole inside `keep` (the whole box when left out)
      * and as big as it fits, the rest of the box filled as the game grows.

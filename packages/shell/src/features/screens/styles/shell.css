@@ -21,6 +21,7 @@
 
 /* Only the files that use utilities on purpose are read, so a word like `fixed` in another file's class is never one. */
 @source '../*.svelte';
+@source '../../hint-button/*.svelte';
 @source '../../credits/*.svelte';
 @source '../../resume-count/*.svelte';
 @source '../../signpost/*.svelte';
@@ -30,6 +31,8 @@
 @source '../../lobby/*.svelte';
 @source '../../row-notes/*.svelte';
 @source '../../feel/*.svelte';
+@source '../../save-buttons/*.svelte';
+@source '../../save-choice/*.svelte';
 @source '../../hud-bar/*.svelte';
 @source '../../slider/*.svelte';
 @source '../../root/*.svelte';

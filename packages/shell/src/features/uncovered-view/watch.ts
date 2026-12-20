@@ -1,9 +1,10 @@
+import { type ActionRow, barRoom } from '../hint-row/row.ts'
 import type { SafeBox } from '../safe-box/safe-box.ts'
-import { type Placed, type Rect, drawnBox } from '../touch-places/places.ts'
+import { type Placed, type Rect, drawnBox, gridPx } from '../touch-places/places.ts'
 import { outward, uncoveredBox } from './box.ts'
 
 /** The HUD fills the safe box. Take its chips only after spaceSlots has moved them. */
-function standing(hud: HTMLElement) {
+function standingChips(hud: HTMLElement) {
   const origin = hud.getBoundingClientRect()
   const chips: Rect[] = []
   let band = 0
@@ -23,18 +24,20 @@ function standing(hud: HTMLElement) {
 }
 
 export function watchUncovered(box: HTMLElement, publish: (box: SafeBox) => void) {
-  let hud: ReturnType<typeof standing> | undefined
+  let hud: ReturnType<typeof standingChips> | undefined
+  let row: ActionRow | undefined
   let previous = ''
   let searches = 0
   return {
+    row: () => row,
     searches: () => searches,
     placed(element: HTMLElement): void {
-      hud = standing(element)
+      if (!box.querySelector('.filming')) hud = standingChips(element)
     },
     clearHud(): void {
       hud = undefined
     },
-    update(safe: SafeBox, canvas: SafeBox, controls: Placed[]): void {
+    update(safe: SafeBox, canvas: SafeBox, controls: Placed[], touch = false): void {
       const x = canvas.left - safe.left
       const y = canvas.top - safe.top
       const picture = {
@@ -45,11 +48,16 @@ export function watchUncovered(box: HTMLElement, publish: (box: SafeBox) => void
       }
       const area = outward(picture)
       const boxes = controls.map((control) => drawnBox(control, safe))
-      if (hud) boxes.push(...hud.chips)
+
       const buttons = box.querySelector('.film-buttons')
       const saves = buttons ? buttons.getBoundingClientRect().bottom - box.getBoundingClientRect().top - safe.top : 0
       const bottom = Math.ceil(Math.max(hud?.band ?? 0, saves))
-      if (bottom > area.top) boxes.push({ ...area, bottom })
+      const standing = [...(hud?.chips ?? [])]
+      if (bottom > 0 && bottom + gridPx > area.top) standing.push({ ...area, top: Math.min(area.top, bottom), bottom })
+      const probe = touch && box.querySelector('.act-measure')
+      row = probe ? barRoom(safe, boxes, standing, probe.getBoundingClientRect().height) : undefined
+      if (row?.kept) boxes.push(...row.slots)
+      boxes.push(...standing)
       const key = JSON.stringify([safe.left, safe.top, picture, boxes])
       if (previous === key) return
       previous = key

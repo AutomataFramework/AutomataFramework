@@ -5,7 +5,7 @@
   import { shape } from '../theme/shape.ts'
   import type { Hud } from '../formats/formats.ts'
   import type { Host } from '../host/host.ts'
-  import { spaceSlots } from './slots.ts'
+  import { spaceSlots } from '../hud-slots/slots.ts'
   import PlayerChip from '../player-chip/PlayerChip.svelte'
   import Temporary from '../hud-bar/Temporary.svelte'
   import HudBar from '../hud-bar/HudBar.svelte'
@@ -42,7 +42,13 @@
   const share = (value: string): number => clamp(Number(value) || 0)
 </script>
 
-<div bind:clientWidth={width} bind:clientHeight={height} class="hud" use:spaceSlots={host.placedHud}>
+<div
+  aria-hidden={$filming ? true : undefined}
+  bind:clientWidth={width}
+  bind:clientHeight={height}
+  class="hud"
+  use:spaceSlots={host.placedHud}
+>
   {#each places as where (where)}
     <div class="slot {where}">
       {#each at(where) as { item, index } (index)}
@@ -97,13 +103,14 @@
       {/each}
     </div>
   {/each}
-  <!-- Put away while a video of the replay is made: Stop is the one way out then. -->
-  {#if !$filming}<button
-      class={['chip pausebtn', replaying && 'cross']}
-      aria-label={$t(replaying ? 'close' : 'pause')}
-      use:shape={{ corner: host.look.corners.small }}
-      onclick={() => (replaying ? host.replay.command('close') : host.send('pause'))}
-    >
-      <i></i><i></i>
-    </button>{/if}
+  <!-- Hide the cross but keep its box so the HUD stays in place while filming. -->
+  <button
+    data-film="out"
+    class={['chip pausebtn', replaying && 'cross']}
+    aria-label={$t(replaying ? 'close' : 'pause')}
+    use:shape={{ corner: host.look.corners.small }}
+    onclick={() => (replaying ? host.replay.command('close') : host.send('pause'))}
+  >
+    <i></i><i></i>
+  </button>
 </div>

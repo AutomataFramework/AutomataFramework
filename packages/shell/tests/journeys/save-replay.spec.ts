@@ -1,3 +1,4 @@
+import { required, leave } from '../lib/fullscreen.ts'
 // Step 8, criterion 11a: a replay saved as a video, or one moment of it as a picture (board 4b, placement A: a film
 // camera and a camera beside the cross). The test game's round runs out on its lose card (6 s, a walk), the
 // replay opens, and each button is pressed by touch, keys or a pad. The files are caught as the browser's downloads
@@ -93,9 +94,15 @@ for (const way of ways)
       // Paused half way: the picture is that moment, and the replay stays there, paused.
       await page.keyboard.press('Space')
       const at = (await replay(page)) as Replay
+      const choice = page.getByRole('button', { name: 'Game only' })
+      if (way === 'pad') await padPress(page, 9)
+      else if (way === 'keys') await choice.press('Enter')
+      else await choice.tap()
+      await expect(choice).toHaveAttribute('aria-pressed', 'true')
       const picture = page.waitForEvent('download')
       await pressSave(page, way, 'Save a picture of this moment')
       const file = await picture
+      await expect(page.locator('.film-saved')).toHaveText('Picture saved to this device: Game only')
       expect(file.suggestedFilename()).toMatch(/^[\w-]+[ _]\d{4}-\d\d-\d\d[ _]\d\d-\d\d[ _]\d+-\d\d\.png$/)
       const bytes = await bytesOf(file)
       // A PNG's own width and height, from its header.
@@ -119,7 +126,6 @@ for (const way of ways)
         [...bytes],
       )
       expect(drawn).toBeGreaterThan(50)
-      await expect(page.locator('.film-saved')).toHaveText('Picture saved to this device')
       expect((await replay(page))?.tick).toBe(at.tick)
       // The canvas holds only the game: the HUD, the cross, the buttons and the bar are the page's, over it.
       expect(await page.locator('canvas .hud, canvas .replay-bar, canvas .film-buttons').count()).toBe(0)
@@ -143,6 +149,7 @@ test('11a: the film camera makes the whole round a video: its size the canvas, a
       return
     }
     const { first, last } = (await replay(page)) as Replay
+    await page.getByRole('button', { name: 'Game only' }).click()
     // At the end, the camera's picture: the canvas alone at the moment the video's last frame must show.
     await expect.poll(async () => (await replay(page))?.tick, { timeout: 15_000 }).toBe(last)
     const picture = page.waitForEvent('download')
@@ -153,11 +160,13 @@ test('11a: the film camera makes the whole round a video: its size the canvas, a
     // While it saves: the saving bar with Stop; the line, the speeds, the two buttons and the cross are put away.
     await expect(page.locator('.film-bar')).toContainText('Saving the video')
     await expect(page.locator('.replay-bar .line, .replay-bar .speeds, .replay-bar button.play')).toHaveCount(0)
-    await expect(page.locator('.film-buttons')).toHaveCount(0)
-    await expect(page.locator('.hud button[aria-label="Close"]')).toHaveCount(0)
+    for (const selector of ['.film-buttons', '.save-choice', '.hud .cross']) {
+      // oxlint-disable-next-line no-await-in-loop -- each control keeps its box
+      await expect(page.locator(selector)).toHaveCSS('visibility', 'hidden')
+    }
     const file = await video
     expect(file.suggestedFilename()).toMatch(/^[\w-]+[ _]\d{4}-\d\d-\d\d[ _]\d\d-\d\d\.mp4$/)
-    await expect(page.locator('.film-saved')).toHaveText('Video saved to this device')
+    await expect(page.locator('.film-saved')).toHaveText('Video saved to this device: Game only')
     await expect(page.locator('.replay-bar .line')).toBeVisible()
     expect((await replay(page))?.tick).toBe(last)
     // Read back in the page: its track's size and frames, and how near its last and first frames are to the end.
@@ -248,16 +257,22 @@ for (const way of ['touch', 'keys', 'pad'] as Way[])
       test.skip(!(await canEncode(page)), 'no film camera where the browser cannot encode H.264')
       await page.keyboard.press('Space')
       const at = (await replay(page)) as Replay
+      const uncovered = () => page.evaluate(() => window['__automata'].view().uncovered)
+      const before = await uncovered()
       let saved = 0
       page.on('download', () => void (saved += 1))
       await pressSave(page, way, 'Save the video')
       await expect(page.locator('.film-bar')).toBeVisible()
+      expect(await uncovered()).toEqual(before)
+      await expect(page.locator('.hud')).toHaveAttribute('aria-hidden', 'true')
       if (way === 'touch') await page.getByRole('button', { name: 'Stop', exact: true }).tap()
       else if (way === 'pad') await padPress(page, 1)
       else await page.keyboard.press('Escape')
       await expect(page.locator('.film-bar')).toHaveCount(0)
       await expect(page.locator('.replay-bar .line')).toBeVisible()
       await page.waitForTimeout(1500)
+      expect(await uncovered()).toEqual(before)
+      if (way === 'keys') await expect(page.locator('.film-video')).toBeFocused()
       expect(saved).toBe(0)
       await expect(page.locator('.film-saved')).toHaveCount(0)
       expect((await replay(page))?.tick).toBe(at.tick)
@@ -300,8 +315,9 @@ for (const viewport of [
         await page.keyboard.press('Space')
         await page.locator('.film-buttons button').last().dispatchEvent('click')
         const sign = page.locator('.film-saved')
-        await expect(sign).toHaveText('Imagen guardada en este dispositivo')
+        await expect(sign).toHaveText('Imagen guardada en este dispositivo: Pantalla completa')
         const seen = await sign.evaluate((shown) => ({
+          choice: document.querySelector('.save-choice')!.getBoundingClientRect().toJSON() as DOMRect,
           sign: shown.getBoundingClientRect().toJSON() as DOMRect,
           game: document.querySelector('.automata-shell')?.getBoundingClientRect().toJSON() as DOMRect,
           buttons: [
@@ -314,6 +330,7 @@ for (const viewport of [
             Number(getComputedStyle(shown).zIndex) >
             (Number(getComputedStyle(document.querySelector('.automata-shell .replay-bar') as Element).zIndex) || 0),
         }))
+        expect(seen.choice.bottom).toBeLessThanOrEqual(seen.bar.top)
         if (seen.sign.bottom > seen.bar.top && seen.sign.top < seen.bar.bottom)
           expect(seen.over, 'the sign reaches the replay bar, so it must show over it').toBe(true)
         expect(seen.sign.left).toBeGreaterThanOrEqual(seen.game.left)
@@ -416,5 +433,38 @@ test('B27: a round replays to its hash and both placed sounds are centred in its
     }
   } finally {
     await copy.close()
+  }
+})
+
+test('G59 · leaving full screen pauses a replay and cancels a video without a download', async ({ page, served }) => {
+  await required(page, 'inside')
+  const round = await openReplay(page, served.built)
+  try {
+    await leave(page)
+    const card = page.getByRole('dialog')
+    await expect(card).toBeVisible()
+    const tick = async () => (await replay(page))!.tick
+    const before = await tick()
+    await page.keyboard.press('ArrowRight')
+    await page.waitForTimeout(250)
+    expect(await tick()).toBe(before)
+    await card.getByRole('button', { name: 'Back to full screen' }).click()
+    await expect.poll(tick).toBeGreaterThan(before)
+    if (!(await canEncode(page))) return
+    const downloads: Download[] = []
+    page.on('download', (download) => downloads.push(download))
+    await pressSave(page, 'touch', 'Save the video')
+    await expect(page.locator('.film-bar')).toBeVisible()
+    await leave(page)
+    await expect(card).toBeVisible()
+    await expect(page.locator('.film-bar')).toHaveCount(0)
+    const stopped = await tick()
+    await page.waitForTimeout(250)
+    expect(await tick()).toBe(stopped)
+    await card.getByRole('button', { name: 'Back to full screen' }).click()
+    await expect.poll(tick).toBeGreaterThan(stopped)
+    expect(downloads).toHaveLength(0)
+  } finally {
+    await round.close()
   }
 })

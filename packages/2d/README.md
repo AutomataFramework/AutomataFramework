@@ -3,6 +3,11 @@
 Drawing for 2D games. Draw calls are immediate: call them from `draw` and what you called is on the screen that
 frame. A game starts with `startGame` from `@automataframework/shell`. Formats may change.
 
+The stage returned by `openStage2D` exposes `background()`, the current renderer background
+as a hex colour. Whole screen captures fill the space around a fixed-aspect canvas with this colour.
+Pixel art grows by whole steps up to the displayed scale, limiting the longer side to 1920 pixels
+when the original fits that limit.
+
 ## Filling the screen
 
 A game fills the screen it is on, sideways and upright, with nothing stretched. `size` in `automata.json` is the part
@@ -40,8 +45,9 @@ The top row, including Pause or the replay buttons, counts as one full-width ban
 least 44 CSS pixels wide and tall fits, the result is the safe part of the picture even if covered.
 A temporary bar may overlap the rectangle. It shows for two seconds after its last change and stays
 visible while its value is at or below 25%. The bar appearing alone does not move the rectangle.
-The shell still measures changes to standing chips and slots while the bar shows. Touch action buttons
-may also overlap until G-1b adds their row.
+The shell still measures changes to standing chips and slots while the bar shows.
+On touch, games with a `use` action reserve the action row even with nothing in reach.
+A row over the corner controls reserves no extra space.
 
 Read either view only in `draw`, never in `update`: a game's rules must not see the screen, so a replay plays the same
 on every screen. With no shell, `run(game)` fills its window the same way.

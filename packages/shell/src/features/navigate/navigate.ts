@@ -317,15 +317,8 @@ export function createNavigator(options: NavigationOptions) {
   events.on('send', send)
   const hasTouch = 'ontouchstart' in window || globalThis.navigator.maxTouchPoints > 0
   window.addEventListener('blur', () => {
-    if (
-      !options.online?.play.state &&
-      options.pauseWhenAway !== false &&
-      playing &&
-      !failed &&
-      !hasTouch &&
-      !debugShowing()
-    )
-      send('pause')
+    if (hasTouch || !playing || failed || options.online?.play.state) return
+    if (options.pauseWhenAway !== false && !debugShowing()) send('pause')
   })
 
   // The pad on the screens, and a pad that goes away in play.
@@ -334,6 +327,7 @@ export function createNavigator(options: NavigationOptions) {
     // In play a held direction is the game's: the screens' repeat waits from the moment play stops.
     if (playing) options.pads.rest()
     const { commands, button } = options.pads.poll()
+    if (options.game.holders.held.get().includes('turn')) return void (commands.includes('press') && padPress('press'))
     const board = local?.poll()
     if (board) {
       if (board.read().start) send('start')
@@ -372,6 +366,7 @@ export function createNavigator(options: NavigationOptions) {
     view,
     counting: count.current,
     hudValues,
+    refreshHud,
     notice,
     /** False while the screen showing holds its skip (`skipAfter`). */
     canSkip: timed.canSkip,

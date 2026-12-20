@@ -53,7 +53,7 @@
       const whole = stage.getBoundingClientRect()
       const at = stage.closest('[data-automata=box]')?.querySelector(`.${safeClass}`)?.getBoundingClientRect() ?? whole
       // A marker can move off its thing. In a short box wait for the whole hint layer to leave.
-      if (at.height <= shortBoxHeight && stage.querySelector('.action-hints')) return hold(true)
+      if (at.height <= shortBoxHeight && stage.querySelector('.action-hints .bar')) return hold(true)
       const size = { wanted: Math.min(at.width - 1.4 * em, 26 * em), least: 16 * em, gap: 0.7 * em, high }
       const things = Array.from(stage.querySelectorAll(around), (one) => one.getBoundingClientRect())
       // A screen as tall as it is with nothing scrolled, and the pop-ups under it as tall as they were there last.
@@ -93,7 +93,7 @@
 {#snippet chip(player: number)}
   <PlayerChip {player} shape={look.playerMarks[player] ?? 'circle'} label={$t('player', { number: player + 1 })} />
 {/snippet}
-<div class="popups {ui.popups} {beside}" role="status" aria-live="polite" {@attach placed}>
+<div data-film="still" class="popups {ui.popups} {beside}" role="status" aria-live="polite" {@attach placed}>
   {#each $network ? [...$popups, $network] : $popups as popup (popup.id)}
     <div
       data-notice={popup.word}

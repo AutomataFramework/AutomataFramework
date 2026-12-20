@@ -48,7 +48,12 @@ before the next draw.
 A temporary bar can overlap for two seconds after its last change or as long as its value stays at or
 below 25%. The shell skips measurement only when newly visible bars shift their slots and nothing
 else resizes. It measures again when the HUD mounts, when the HUD, a slot or a standing chip changes
-size, and when a bar disappears. Touch action buttons can overlap until G-1b.
+size, and when a bar disappears.
+
+On touch, a game with a `use` action reserves the same row whether or not a thing is in reach.
+The first action sits nearest the thumb. Tap **…** for the next pair, or the next single action
+on short screens. If the row cannot fit, it covers the corner controls and reserves no extra space.
+Keys and gamepads keep their own row with **Next**.
 
 ## Temporary HUD bars
 
@@ -218,3 +223,26 @@ whose rows show is not shown.
 
 Fold a screen that has more than about eight rows, or that grows with the game (one row for each action, for
 example). Accessibility and Controls fold; Settings, Sound, Language, Colours, the saves and the menus do not.
+
+## Saving a replay
+
+Choose **Whole screen** to include the HUD, signs, captions and effects above the replay bar.
+**Game only** saves the canvas alone. The shell remembers the choice on this device.
+Tap either half, use Tab and Enter, or press Start on a gamepad to switch. The camera saves
+the current moment as a PNG. The film camera saves the round as an MP4 where encoding is
+available. On a gamepad use Y for a picture and X for a video.
+
+Both files leave out replay controls and save confirmations. Only pictures include momentary
+overlays such as pop-ups. Video advances one tick per frame with the recorded sound mix.
+Hiding the page suspends export. Stop, Escape, B or resizing the game cancels it.
+
+## Required full screen
+
+Set `"fullscreen": "required"` in `public/automata.json` and add the [Home Screen files](../tools/README.md#home-screen).
+One tap, click, Enter or Space starts the game in full screen, including when the page sets `pressToStart`.
+For an embedded game, give the frame `allow="fullscreen"`. A refused or unavailable request lets play continue.
+During development the shell skips the gate and writes a console note.
+
+Leaving full screen pauses local play or a running replay until the player returns. It cancels a video in progress.
+An online round continues with the player marked away. On iPhone Safari the shell offers a one-time Home Screen
+tip before the first game if no save exists. The installed game starts fresh because it has its own storage.

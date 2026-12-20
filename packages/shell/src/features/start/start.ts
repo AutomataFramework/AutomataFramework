@@ -31,19 +31,19 @@ import { type Credits, type PageFile, type Screen, type Theme, pauseWhenAway } f
 import { createFlow } from '../flow/flow.ts'
 import { createGraphics, levelsDiffer, pixelRatioCap } from '../graphics/graphics.ts'
 import { createLoading, pickTip } from '../loading/loading.ts'
-import Loading from '../loading/Loading.svelte'
+import { showLoading } from '../loading/show.ts'
 import { inFrame, quietBrowser } from '../page/gestures.ts'
 import { createFullscreen, fullscreenPart } from '../page/fullscreen.ts'
 import { deviceCanBuzz } from '../page/buzz.ts'
-import { drawsWithoutGraphicsCard } from '../page/gpu.ts'
+import { fullGate } from '../full-gate/full-gate.ts'
 import { guardPage } from '../page/guard.ts'
-import { waitForPress } from '../press-to-start/press-to-start.ts'
-import { openTopBar } from '../top-bar/top-bar.ts'
+import { firstSteps } from '../first-steps/first-steps.ts'
+import { placeTopBar } from '../top-bar/open.ts'
+import { createShownFrame } from '../shown-frame/shown.ts'
 import { watchSideways } from '../page/sideways.ts'
 import { watchVersion } from '../page/version.ts'
 import { createParts } from '../parts/parts.ts'
 import { createSafeStart } from '../startup/safe-start.ts'
-import { askFlashing, askLanguage, runSteps, tellSlowDevice, waitSideways } from '../startup/startup.ts'
 import { createPauseHolders, followSound } from '../pause-holders/holders.ts'
 import { wireGame } from '../game-port/game.ts'
 import { commandFeed } from '../play-input/commands.ts'
@@ -73,8 +73,8 @@ import { addLook } from '../screens/look.ts'
 import Shell from '../root/Shell.svelte'
 import { browserAsks, createSettings, levelStyle } from '../settings/settings.ts'
 import { connectSound } from '../sound/sound.ts'
-import { cssVars, hasFontFace, registerFonts } from '../theme/css.ts'
-import { lookOf, softLook } from '../theme/default.ts'
+import { hasFontFace, registerFonts } from '../theme/css.ts'
+import { lookOf } from '../theme/default.ts'
 import { openLanguages } from '../languages/languages.ts'
 import { createTouchState } from '../touch-controls/state.ts'
 import { type Messages, createWords, pageWords } from '../words/words.ts'
@@ -138,21 +138,6 @@ export function startGame<GameState>(
   })
   return { events, changeContent: api.changeContent }
 }
-
-/** The loading screen, in the shell's own look, over `into`: the first one, and one for an episode's files. */
-const showLoading = (into: HTMLElement, wait: ReturnType<typeof createLoading>) =>
-  mount(Loading, {
-    target: into,
-    props: {
-      progress: wait.progress,
-      tip: wait.tip,
-      word: wait.word,
-      look: wait.look,
-      vars: Object.entries(cssVars(softLook))
-        .map(([name, value]) => `${name}:${value}`)
-        .join(';'),
-    },
-  })
 
 async function begin<GameState>(
   game: Game<GameState>,
@@ -252,32 +237,19 @@ async function begin<GameState>(
   const readableFont = hasFontFace(document.fonts, look.fonts.readable)
 
   const box = openBox(root)
-  let barHeight = 0
-  if (page.topBar) {
-    // The bar's Full screen takes the bar with the game (and a strip placed outside it), so Mute and the way back stay.
-    const pageFullscreen = createFullscreen(fullscreenPart(root, options.strip))
-    const bar = openTopBar({
-      root,
-      source: page.topBar.source,
-      fullscreen: pageFullscreen,
-      muted: {
-        get: () => settings.get('mute'),
-        subscribe: (listener) => settings.subscribe((all) => listener(all.mute)),
-      },
-      setMuted: (on) => settings.set('mute', on),
-      word: (name) => words.word(name),
-      languageChanged: (listener) => settings.subscribe(() => listener()),
-    })
-    barHeight = bar.height
-    box.style.top = `${bar.height}px`
-  }
+  const parts = createParts()
+  const pageFullscreen = createFullscreen(fullscreenPart(root, options.strip))
+  const gate = fullGate(manifest.fullscreen === 'required', pageFullscreen, parts)
+  let waitingForPress = gate.gate || page.pressToStart === true
+  const barHeight = placeTopBar(root, box, pageFullscreen, page.topBar, settings, words)
   box.append(holder)
-  const browser = quietBrowser(box, document, { waitForPress: page.pressToStart === true })
+  const browser = quietBrowser(box, document, { waitForPress: waitingForPress })
   const readAsset = (path: string): Promise<Blob> => readBlob(path).finally(() => loading.done(path))
   const stage = await provide(setup.own, () =>
     openStage2D({ manifest, pixelArt: look.pixelArt, parent: box, read: readAsset }),
   )
-  const { fit, thumbs, safeBox, placedHud, clearHud } = fitStage(box, stage, root === document.body, setup.api)
+  const layout = fitStage(box, stage, root === document.body, setup.api)
+  const { fit, thumbs, safeBox, actionRow, placedHud, clearHud } = layout
   const graphics = createGraphics({
     setting: () => settings.get('graphics'),
     coarse: globalThis.matchMedia?.('(pointer: coarse)').matches === true,
@@ -298,11 +270,18 @@ async function begin<GameState>(
     flowFile.players && flowFile.players.most > 1
       ? localInput(flowFile.players, actions, bindings, pads, () => performance.now())
       : undefined
-  const parts = createParts()
   const address = ofKind<Address>('online')[0]
   const online =
     address && local
-      ? (await import('../room-session/session.ts')).roomSession(game, setup.own, manifest.id, local, parts, address)
+      ? (await import('../room-session/session.ts')).roomSession(
+          game,
+          setup.own,
+          manifest.id,
+          local,
+          parts,
+          address,
+          gate.back,
+        )
       : undefined
   if (online) Object.assign(setup.api, { online: online.inspect })
   const players = atom(local?.most ?? Math.max(1, bindings.length))
@@ -377,10 +356,11 @@ async function begin<GameState>(
   })
   setup.events.on('popup', ({ word, player }) => parts.say(word, undefined, undefined, player))
 
-  const fullscreen = createFullscreen(box)
+  const fullscreen = manifest.fullscreen === 'required' ? pageFullscreen : createFullscreen(box)
   setup.events.on('send', (event) => event === 'fullscreen' && fullscreen.toggle())
   // Under "Click to try" nothing is asked yet, the turn-sideways card included.
-  const sideways = watchSideways(manifest, page.turnSideways !== false, page.pressToStart === true)
+  const sideways = watchSideways(manifest, page.turnSideways !== false, true)
+  setup.api.device = () => ({ turn: sideways.asking.get(), gate: gate.gate && waitingForPress, back: gate.back.get() })
   // What lands on the controls banner is not a use of a device, nor a waiting action's new key.
   const banner = page.controlsBanner === true ? bannerHolder() : undefined
   const onStrip = (event: Event): boolean => banner?.onStrip(event) === true
@@ -393,7 +373,9 @@ async function begin<GameState>(
     ignore: onStrip,
   })
   if (page.buzz !== false)
-    setup.events.on('feedback', (items) => rumblePad(currentDevice.activePad(), items, settings.all()))
+    setup.events.on('feedback', (items) => {
+      if (!shown.clock.filming()) rumblePad(currentDevice.activePad(), items, settings.all())
+    })
   function menuPads(): (Gamepad | null)[] {
     const pad = local?.seats[local.selected.get()]?.pad
     return pad === undefined || !capture.capturing.get() ? pads() : pads().filter((one) => one?.index === pad)
@@ -411,7 +393,7 @@ async function begin<GameState>(
     changed: () => session.refreshSaves(),
     notice: (word) => navigator.notice.set(words.word(word)),
   })
-  const drawnTick = atom(0)
+
   const selects = new Map(ofKind<SelectFile>('select').map((file) => [file.id, file]))
   const gameScreens = createGameScreens({
     holders,
@@ -451,8 +433,8 @@ async function begin<GameState>(
       setup.api.ready = true
       currentDevice.poll()
       sound.frame()
-      port.frame()
-      drawnTick.set(host.hints.tick())
+      if (!gate.back.get()) port.frame()
+      shown.drawnTick.set(host.hints.tick())
     },
   })
   const port = wireGame({
@@ -465,7 +447,22 @@ async function begin<GameState>(
     view: navigator.view,
     select: () => selects.get(flowFile.screens[flow.place().at]?.select ?? ''),
   })
-  const access = createAccess({
+  const shown = createShownFrame({
+    own: setup.own,
+    tick: () => session.state().tick,
+    refreshHud: navigator.refreshHud,
+    emit: (lines) => setup.events.emit('feedback', lines),
+    captions(cues) {
+      if (settings.get('captions')) for (const cue of cues) access.show(words.word(cue.words), cue.side)
+    },
+    mute(on) {
+      access.clear()
+      sound.hidden(on || document.hidden)
+      if (!on) fit()
+    },
+  })
+  const access: ReturnType<typeof createAccess> = createAccess({
+    shown,
     own: setup.own,
     settings,
     actions,
@@ -478,7 +475,7 @@ async function begin<GameState>(
   })
   const host = makeHost({
     game: port,
-    drawnTick,
+    drawnTick: shown.drawnTick,
     device: currentDevice.device,
     local,
     online,
@@ -488,6 +485,7 @@ async function begin<GameState>(
     events: setup.events,
     look,
     picture: stage.canvas,
+    actionRow,
     placedHud,
     lookAt: (palette) => languages.look(lookOf(theme, palette)),
     readableFont,
@@ -515,7 +513,11 @@ async function begin<GameState>(
     sideways,
     sharpScreen: levelsDiffer(window.devicePixelRatio || 1),
     canBuzz: page.buzz !== false && deviceCanBuzz(),
-    film: (where) => createFilm({ game, session, stage, viewer, settings, sound, where, name: manifest.id }),
+    film: (where) => createFilm({ shown, game, session, stage, viewer, settings, sound, where, name: manifest.id }),
+  })
+  gate.back.listen((on) => {
+    holders.set('turn', on)
+    if (on) host.film.stop()
   })
   const shell = mount(Shell, {
     target: box,
@@ -561,7 +563,10 @@ async function begin<GameState>(
   setup.api.hud = () => ({ values: navigator.hudValues.get(), sets: navigator.hudSets() })
   // Game speed counts only in a game that offers its slider; any other runs at 100%.
   const offersSpeed = lists(screens.values(), (item) => 'setting' in item && item.setting === 'gameSpeed')
-  Object.assign(setup.api, wireReplay({ navigator, session, viewer, settings, fit, clearHud, offersSpeed }))
+  Object.assign(
+    setup.api,
+    wireReplay({ navigator, session, viewer, settings, fit, clearHud, turning: gate.back, offersSpeed }),
+  )
   await sound.loaded
   loading.finish()
   unmount(loadingScreen)
@@ -572,7 +577,6 @@ async function begin<GameState>(
   setup.events.on('send', (event) => (event === 'retry' || event === 'main-menu') && guard.clear())
 
   // The game's loop, held still by the debug window when it asks, and on its first frame until "Click to try".
-  let waitingForPress = page.pressToStart === true
   const debug = wireDebug({ holders, own: setup.own, session, waiting: () => waitingForPress })
   navigator.run()
 
@@ -589,43 +593,31 @@ async function begin<GameState>(
   followSound(navigator.view, holders, sound)
   document.addEventListener('visibilitychange', () => {
     navigator.hidden(document.hidden)
-    sound.hidden(document.hidden)
+    sound.hidden(document.hidden || shown.clock.filming())
     if (!document.hidden) void newVersion.check()
   })
   // A game that asks waits, its first frame dimmed, until a person presses "Click to try"; only then come the questions.
   if (waitingForPress) {
     setup.api.waiting = true
-    await waitForPress(box, (name) => words.word(name))
+    await gate.press(box, (name) => words.word(name), levelStyle(settings.all()).vars)
     browser.lockTouch()
     waitingForPress = false
     setup.api.waiting = false
-    sideways.release()
   }
-  // Before the first screen, one at a time and each only when needed: turn the phone sideways, the language, the
-  // flashing-lights warning, then "may run slowly". So none of them can ever show in play.
-  await runSteps([
-    setup.safe.step((dialog) => parts.ask(dialog), { box, device: currentDevice.device }),
-    waitSideways(sideways.asking),
-    askLanguage({
-      languages: manifest.languages,
-      settings,
-      show(screen) {
-        navigator.view.set({ kind: 'screen', screen })
-        setup.events.emit('screen', { name: screen.id })
-      },
-      picked: () =>
-        new Promise((done) => {
-          const heard = (event: string): void => {
-            if (event !== 'language-picked') return
-            setup.events.off('send', heard)
-            done()
-          }
-          setup.events.on('send', heard)
-        }),
-    }),
-    askFlashing({ on: page.flashingWarning !== false, settings, ask: (dialog) => parts.ask(dialog) }),
-    tellSlowDevice({ on: page.gpuWarning !== false, settings, ask: parts.ask, slow: drawsWithoutGraphicsCard }),
-  ])
+  await firstSteps({
+    safe: setup.safe.step(parts.ask, { box, device: currentDevice.device }),
+    sideways,
+    languages: manifest.languages,
+    settings,
+    events: setup.events,
+    page,
+    parts,
+    show(screen) {
+      navigator.view.set({ kind: 'screen', screen })
+      setup.events.emit('screen', { name: screen.id })
+    },
+    tip: gate.tip(store, manifest.id, session.holds),
+  })
   if (manifest.start === 'play') session.newGame()
   navigator.show()
   setup.safe.shown()

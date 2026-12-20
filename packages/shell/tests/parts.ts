@@ -36,10 +36,12 @@ export const parts: Part[] = [
   // New for step 10c (spec "The shell's parts"): where the touch controls sit, measured from the safe box's corners,
   // moved out of `touch`, which would not hold the change. Low in the list, so `access`'s "Help with buttons" may use it.
   { name: 'touch-places', budget: 200, features: ['touch-places'] },
+  { name: 'hint-row', budget: 50, features: ['hint-row'] },
   // Split out of `touch` for step 10c (critic C's I1; "if it goes over budget split it", owner 2026-12-09 14:23 UTC):
   // where a control the editor moves is kept, so it is drawn under the finger when the layout is shown smaller.
   { name: 'touch-drop', budget: 100, features: ['touch-drop'] },
-  { name: 'page', budget: 550, features: ['graphics', 'page', 'top-bar', 'press-to-start'] },
+  { name: 'page', budget: 550, features: ['graphics', 'page', 'top-bar'] },
+  { name: 'press-to-start', budget: 80, features: ['press-to-start'] },
   { name: 'input', budget: 600, features: ['remap', 'device'] },
   { name: 'rumble', budget: 100, features: ['rumble'] },
   // Split out of `page` for step 6's sound (owner card D2, 2026-12-09 02:22 UTC).
@@ -47,6 +49,9 @@ export const parts: Part[] = [
   // Split out of `screens` for step 8 (owner, 2026-12-09 14:23 UTC: "Everywhere, if it goes over budget split it, do
   // not ask me"): the drop-downs took `screens` to 631 of 600, so the rules for which rows show are a part of their own.
   { name: 'shows', budget: 100, features: ['shows'] },
+  { name: 'shown-frame', budget: 100, features: ['shown-frame'] },
+  { name: 'film-layer', budget: 220, features: ['film-layer'] },
+  { name: 'frame-copy', budget: 100, features: ['frame-copy'] },
   { name: 'speech', budget: 100, features: ['speech'] },
   { name: 'access', budget: 450, features: ['access'] },
   { name: 'feel', budget: 150, features: ['feel'] },
@@ -80,6 +85,7 @@ export const parts: Part[] = [
   { name: 'hud-count', budget: 100, features: ['hud-count'] },
   { name: 'clear-row', budget: 100, features: ['clear-row'] },
   { name: 'hud-bar', budget: 120, features: ['hud-bar'] },
+  { name: 'hud-slots', budget: 60, features: ['hud-slots'] },
   { name: 'hud', budget: 200, features: ['hud'] },
   // New for step 9 (spec "The shell's parts"): a changed content file taken live (the plugin and the game's port).
   { name: 'live', budget: 200, features: ['live'] },
@@ -107,6 +113,7 @@ export const parts: Part[] = [
   { name: 'hint-list', budget: 150, features: ['hint-list'] },
   { name: 'hint-markers', budget: 100, features: ['hint-markers'] },
   { name: 'hint-look', budget: 200, features: ['hint-look'] },
+  { name: 'hint-button', budget: 150, features: ['hint-button'] },
   { name: 'hints', budget: 250, features: ['action-hints'] },
   // New for step 7 (owner card D3, 2026-12-09 05:04 UTC): the language a player picks, its words and its letters.
   // The letters, split out of `languages` (200 -> two parts of 200; the fetching of words and fonts measured 311 lines
@@ -130,6 +137,8 @@ export const parts: Part[] = [
   { name: 'replay', budget: 250, features: ['replay'] },
   // New for step 8's saved video and picture (criterion 11a, owner 2026-12-09 16:14 to 17:07 UTC): a part of its own
   // rather than room taken from `replay`, which was 241 of 250.
+  { name: 'save-choice', budget: 60, features: ['save-choice'] },
+  { name: 'save-buttons', budget: 60, features: ['save-buttons'] },
   { name: 'film', budget: 300, features: ['film'] },
   { name: 'row-notes', budget: 60, features: ['row-notes'] },
   // `screens` (850) split for step 8 (D3, taken under the owner's overnight go, 2026-12-09): `screens` 600 and a new
@@ -190,5 +199,7 @@ export const parts: Part[] = [
   { name: 'facade', budget: 250, features: ['make-host'] },
   { name: 'load-files', budget: 150, features: ['load-files'] },
   { name: 'room-loader', budget: 100, features: ['room-loader'] },
+  { name: 'full-gate', budget: 150, features: ['full-gate'] },
+  { name: 'first-steps', budget: 80, features: ['first-steps'] },
   { name: 'start', budget: 700, features: ['start'] },
 ]

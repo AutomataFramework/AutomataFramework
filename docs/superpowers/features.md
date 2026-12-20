@@ -16,6 +16,13 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Add the Home Screen tags and web manifest | `packages/tools/tests/features/check/home-screen.test.ts` | "G48: check gives the missing Home Screen lines for either setting" |
 | Remove the Home Screen setup after dropping both settings | `packages/tools/tests/features/check/home-screen.test.ts` | "G48: check points to each leftover tag and file when both settings go" |
 | Match the web manifest to the game | `packages/tools/tests/features/check/home-screen.test.ts` | "G48: check locates mismatched orientation and display with replacements" |
+| Require full screen with an external controls strip | `packages/shell/tests/journeys/full-gate.spec.ts` | "G54 · the outside strip shares the full-screen target" |
+| Return to the menu after leaving full screen | `packages/shell/tests/journeys/full-gate.spec.ts` | "G55 · leaving over a menu restores the menu" |
+| Offer the Home Screen tip after the startup warnings | `packages/shell/tests/journeys/full-gate.spec.ts` | "G56 G60 · iPhone Safari asks last and only once" |
+| Play after a refused request | `packages/shell/tests/journeys/full-gate.spec.ts` | "G57 · refused gamepad entry continues for the visit" |
+| Keep the other player moving under a full-screen card | `packages/shell/tests/journeys/online.spec.ts` | "O11 and O15 · two browsers share a room and replay a confirmed match" |
+| Pause replay and cancel filming on exit | `packages/shell/tests/journeys/save-replay.spec.ts` | "G59 · leaving full screen pauses a replay and cancels a video without a download" |
+| Skip the gate during development | `packages/shell/tests/journeys/live-content.spec.ts` | "G60 · development skips required full screen with one note" |
 
 ## Stats, maps and directional feedback
 
@@ -89,7 +96,13 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 
 | Journey | Test file | Test |
 | --- | --- | --- |
+| Save the whole screen or the game alone | `packages/shell/tests/journeys/film-layer.spec.ts` | "G32, G33, G40–G42: a portrait picture includes the edges and counter, Game only persists and grows sharp pixels" |
+| Save a picture without moving the replay | `packages/shell/tests/journeys/film-layer.spec.ts` | "G31, G38, G45: the saved Spanish frame matches the replay above the bar" |
+| Grow a pixel-art game's saved file | `packages/shell/tests/features/film/shown.test.ts` | "G41: pixel art grows in whole steps, capped at 1920, and only video crops odd sizes" |
+| Show each tick’s HUD, signs, captions and effects in a saved video | `packages/shell/tests/journeys/film-layer.spec.ts` | "G34–G36, G39, G41, G43, G46: each filmed tick has its own HUD and effects, even across a hidden tab" |
+| Stay silent while a file is made | `packages/shell/tests/features/film/shown.test.ts` | "G36, G37, G39: tick waits, silent cues and the original sign, fade and death survive two exports" |
 | Read the uncovered part of the screen | `packages/2d/tests/features/stage/stage.spec.ts` | "G7: without a shell the view is whole, and a kept box rounds inward and clips again on fit" |
+| Touch actions stay in fixed slots, cycle in pairs or singly on short screens and keep the uncovered view stable in and out of reach | `packages/shell/tests/journeys/action-hints.spec.ts` | "G9–G14: fixed touch slots and clear view" |
 | Keep clear of bigger controls | `packages/shell/tests/journeys/uncovered-view.spec.ts` | "G5: bigger controls leave less room upright and sideways" |
 | Keep clear of moved controls | `packages/shell/tests/journeys/uncovered-view.spec.ts` | "G4: moving the stick to the bottom middle changes the clear rectangle" |
 | Keep the play area stable under menus | `packages/shell/tests/journeys/uncovered-view.spec.ts` | "G6: pause and resume keep the last measured play area" |

@@ -1,6 +1,6 @@
 import { atom, type ReadableAtom } from 'nanostores'
 
-export const pauseHolderNames = ['menu', 'select', 'screen', 'wheel', 'debug'] as const
+export const pauseHolderNames = ['menu', 'select', 'screen', 'wheel', 'debug', 'turn'] as const
 export type PauseHolder = (typeof pauseHolderNames)[number]
 export type PauseHolders = {
   held: ReadableAtom<readonly PauseHolder[]>

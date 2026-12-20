@@ -2,18 +2,26 @@ import { type Context, context, partOf } from '../context/context.ts'
 import { type Vector2D, distance2D } from '../maths/vector-2d.ts'
 import { clamp } from '../maths/numbers.ts'
 
-import type { SoundOptions } from './queue.ts'
-export type Listener2D = { position2D: Vector2D; width: number; facing?: number }
-export type Heard = Pick<SoundOptions, 'markKind' | 'danger' | 'lift'> & {
-  near: boolean
-  facing?: number
-  id: string
-  mark: string
-  position2D: Vector2D
-  pan: number
-  gain: number
-  seconds: number
+import type { Position } from '../stage/stage.ts'
+import { playSound as enqueue, type QueuedSound, type QueuedTrack, takeSounds as drain } from './queue.ts'
+export type SoundOptions = Omit<QueuedSound['options'], 'position2D'> & Partial<Position>
+export type Ask = QueuedTrack | { id: string; options: SoundOptions }
+export const takeSounds: (own?: Context) => Ask[] = drain
+export function playSound(id: string, options: SoundOptions = {}): void {
+  const request = options.position3D ? { ...options, position3D: { ...options.position3D } } : options
+  enqueue(id, request)
 }
+export type Listener2D = { position2D: Vector2D; width: number; facing?: number }
+export type Heard = Position &
+  Pick<SoundOptions, 'markKind' | 'danger' | 'lift'> & {
+    near: boolean
+    facing?: number
+    id: string
+    mark: string
+    pan: number
+    gain: number
+    seconds: number
+  }
 const key = Symbol('listener')
 const listenerOf = (own: Context) => partOf(key, (): { current?: Listener2D } => ({}), own)
 export function listenFrom2D(position2D: Vector2D, width: number, facing?: number): void {

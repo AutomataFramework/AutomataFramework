@@ -9,12 +9,15 @@ const levels = new Map([
   ['jpeg', 0],
   ['deflate', 0],
   ['pictures', 1],
-  ['index.ts', 2],
+  ['inspect-metrics', 2],
+  ['inspect', 3],
+  ['commands', 4],
+  ['index.ts', 5],
 ])
 const owner = (file: string) => file.replace(/^features\//, '').split('/')[0]!
 
-test('build-3d has two independent codecs below pictures and the entry', () => {
-  expect(layerProblems(source, ['jpeg', 'deflate', 'pictures'])).toEqual([])
+test('build-3d has independent codecs below pictures, inspection and commands', () => {
+  expect(layerProblems(source, ['jpeg', 'deflate', 'pictures', 'inspect-metrics', 'inspect', 'commands'])).toEqual([])
   expect(Object.keys(manifest.dependencies).toSorted()).toEqual([
     '@automataframework/3d',
     '@automataframework/core',

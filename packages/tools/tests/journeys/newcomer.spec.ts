@@ -277,7 +277,7 @@ test('a newcomer makes a game with one line, plays it, and puts it on a link', a
   // win screen show. No other setup.
   const installed = join(game, 'node_modules/@automataframework/tools/skills')
   const skills = readdirSync(installed).toSorted()
-  expect(skills).toHaveLength(4)
+  expect(skills).toHaveLength(5)
   for (const place of ['.agents/skills', '.claude/skills']) {
     expect(readdirSync(join(game, place)).toSorted()).toEqual(skills)
     for (const skill of skills)

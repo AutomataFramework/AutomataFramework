@@ -1,0 +1,62 @@
+import { join } from 'node:path'
+import type { Result } from '@automataframework/core'
+import { z } from 'zod'
+import { inspect, type Page } from '../inspect/capture.ts'
+import { inspectCompare } from '../inspect/compare.ts'
+
+type Io = { cwd: string; say(line: string): void; browser?(): Promise<Page> }
+const folder = z.string().regex(/^[\w-]+(?:\/[\w-]+)*\/?$/)
+const captureInput = z.object({
+  id: z.string().min(1).optional().describe('The plan or figure to inspect.'),
+  route: z
+    .string()
+    .regex(/^\/(?:[\w-]+\/)*$/)
+    .default('/')
+    .describe('The built game route, such as /figure/.'),
+  output: folder.default('shots/inspect').describe('Where to save pictures and reports in the game folder.'),
+})
+const compareInput = z.object({
+  a: folder.describe('The earlier inspection folder.'),
+  b: folder.describe('The later inspection folder.'),
+})
+
+function failure(error: unknown): Result<never> {
+  const message = error instanceof Error ? error.message : 'Check the inspection settings and try again.'
+  return { ok: false, problems: [{ file: '', line: 0, message, fix: '' }] }
+}
+
+export const commands3D = [
+  {
+    name: 'inspect',
+    tool: 'inspect_frames',
+    summary: 'Save native pictures and measure flicker at each camera station.',
+    input: captureInput,
+    async run({ id, route, output }: z.infer<typeof captureInput>, io: Io): Promise<Result<string[]>> {
+      if (!io.browser)
+        return failure(new Error('Run npx playwright-core install chromium in the game folder to install a browser.'))
+      const page = await io.browser()
+      try {
+        const frames = await inspect(page, io.cwd, route, output, id)
+        io.say('Saved ' + frames.join(', ') + ' in ' + output + '.')
+        return { ok: true, value: frames }
+      } catch (error) {
+        return failure(error)
+      }
+    },
+  },
+  {
+    name: 'inspect compare',
+    tool: 'inspect_compare',
+    summary: 'Name the differences between two inspection folders.',
+    input: compareInput,
+    async run({ a, b }: z.infer<typeof compareInput>, io: Io): Promise<Result<string[]>> {
+      try {
+        const changes = inspectCompare(join(io.cwd, a), join(io.cwd, b))
+        io.say(changes.join('\n') || 'No changes.')
+        return { ok: true, value: changes }
+      } catch (error) {
+        return failure(error)
+      }
+    },
+  },
+]

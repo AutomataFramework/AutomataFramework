@@ -25,6 +25,7 @@ The same data can go in hand-written JSON files and the game will play the same 
 - `.agents/skills/code-or-json/SKILL.md` to decide where to keep game data.
 - `.agents/skills/use-the-tools/SKILL.md` to check a change, try a move or take a picture.
 - `.agents/skills/find-an-example/SKILL.md` to find a small game that shows one feature.
+- `.agents/skills/inspect-before-showing/SKILL.md` before sharing a 3D picture or link.
 
 Both skills folders belong to the framework. Run `npm run check -- --fix` to put the skills back.
 This `AGENTS.md` belongs to the person making the game. They can change it freely.

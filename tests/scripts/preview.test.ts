@@ -6,6 +6,7 @@ import {
   bodyMarker,
   bodyWithLink,
   buildStarter,
+  buildPhysics,
   commentBody,
   marker,
   ourComment,
@@ -53,6 +54,16 @@ describe('commentBody', () => {
     const body = commentBody('https://pr-67-x.ruken-beta.workers.dev', '1a2b3c4d5e6f')
     expect(body).toContain('[Play the 2D game the starter makes](https://pr-67-x.ruken-beta.workers.dev/starter/)')
   })
+})
+
+test('the preview links to falling boxes with a relative module under physics', async () => {
+  expect(commentBody('https://preview.example/', '1234567')).toContain(
+    '[Watch the falling boxes](https://preview.example/physics/)',
+  )
+  const to = join(mkdtempSync(join(tmpdir(), 'preview-physics-')), 'physics')
+  await buildPhysics(to)
+  expect(readFileSync(join(to, 'index.html'), 'utf8')).toContain('src="./main.js"')
+  expect(existsSync(join(to, 'main.js'))).toBe(true)
 })
 
 describe('buildStarter', () => {

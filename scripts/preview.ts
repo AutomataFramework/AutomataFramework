@@ -61,6 +61,8 @@ export function commentBody(link: string, sha: string): string {
     '',
     `[Play the 2D game the starter makes](${link.replace(/\/$/, '')}/starter/)`,
     '',
+    `[Watch the falling boxes](${link.replace(/\/$/, '')}/physics/)`,
+    '',
     `Built from \`${sha.slice(0, 7)}\`. The link stays the same and plays the newest push.`,
   ].join('\n')
 }
@@ -136,6 +138,13 @@ export async function buildStarter(to: string): Promise<void> {
   rmSync(game, { recursive: true, force: true })
 }
 
+export async function buildPhysics(to: string) {
+  const { bundle } = await import('../tests/lib/bundle.ts')
+  const fixture = join(import.meta.dirname, '../packages/physics/tests/fixtures/falling-boxes')
+  await bundle(join(fixture, 'browser.ts'), to)
+  cpSync(join(fixture, 'index.html'), join(to, 'index.html'))
+}
+
 async function build(to: string): Promise<void> {
   const { buildTestGame, setRoundSeconds } = await import('../packages/shell/tests/lib/test-game.ts')
   const built = await buildTestGame()
@@ -168,6 +177,7 @@ async function build(to: string): Promise<void> {
   addMap(town)
   setRoundSeconds(town)
   await buildStarter(join(to, 'starter'))
+  await buildPhysics(join(to, 'physics'))
   console.log(`Built the test game into ${to}, and the starter's game into ${to}/starter`)
 }
 

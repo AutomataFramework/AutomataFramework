@@ -1,7 +1,16 @@
 export type { Stage3D } from './features/stage/stage.ts'
 export { openStage3D } from './features/stage/stage.ts'
 export { run3D } from './features/run/run.ts'
-export { clear3D, camera3D, light3D, drawModel3D, drawBox3D, drawPlane3D, drawCapsule3D } from './features/draw/draw.ts'
+export {
+  drawScene3D,
+  clear3D,
+  camera3D,
+  light3D,
+  drawModel3D,
+  drawBox3D,
+  drawPlane3D,
+  drawCapsule3D,
+} from './features/draw/draw.ts'
 export type { Placement3D, Light3D, Surface3D } from './features/surfaces/surfaces.ts'
 export type {
   GraphicsBackend3D,

@@ -19,7 +19,7 @@ function imports(path: string) {
   )
 }
 test('3D-1 and 3D-2 each part uses only earlier features', () => {
-  expect(parted['3d']).toHaveLength(57)
+  expect(parted['3d']).toHaveLength(62)
   expect(layers.slice(layers.indexOf('spring-arm'), layers.indexOf('camera-scene') + 1)).toEqual([
     'spring-arm',
     'aim-help',
@@ -103,7 +103,7 @@ const sceneParts = new Set([
   'light-areas',
   'retro-light',
 ])
-const bakeParts = new Set<string>()
+const bakeParts = new Set(['png', 'bake-sample', 'bake-splats', 'glb-write', 'bake'])
 const drawingParts = new Set([
   'backend',
   'webgpu-skin',
@@ -142,7 +142,7 @@ test('3D-6 and FIG-8 entry points stay inside their named layers', () => {
           file + ' imports ' + name,
         ).toBe(true)
       } else if (name.startsWith('node:')) expect(bakeParts.has(part)).toBe(true)
-      else if (scene) expect(['@automataframework/core', 'zod']).toContain(name)
+      else if (scene || bake) expect(['@automataframework/core', 'zod']).toContain(name)
     }
   }
 })
@@ -228,4 +228,12 @@ test('FIG-13 pose arithmetic and its transitive maths imports stay exact', () =>
       expect(read(file), relative(source, file)).not.toMatch(/\bMath\s*\.\s*(?!(?:sqrt|floor)\b)\w+/)
     for (const name of imports(file)) if (name.startsWith('.')) reachable.add(resolve(dirname(file), name))
   }
+})
+
+test('BAKE-10 bake sums use only portable Math operations', () => {
+  for (const part of bakeParts)
+    for (const file of files(join(source, 'features', part))) {
+      for (const [, member] of read(file).matchAll(/\bMath\s*\.\s*(\w+)/g))
+        expect(['sqrt', 'floor', 'fround', 'imul', 'PI'], file).toContain(member!)
+    }
 })

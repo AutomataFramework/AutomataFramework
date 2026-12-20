@@ -387,3 +387,10 @@ test('clips, pose and figures have separate line budgets', () => {
     expect(over(plant(budget + 1, '3d/src/features/' + part))).toEqual(['3d/' + part])
   }
 })
+
+test('each 3D bake part has 200 lines', () => {
+  for (const part of ['png', 'bake-sample', 'bake-splats', 'glb-write', 'bake']) {
+    expect(over(plant(200, '3d/src/features/' + part))).toEqual([])
+    expect(over(plant(201, '3d/src/features/' + part))).toEqual(['3d/' + part])
+  }
+})

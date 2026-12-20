@@ -17,6 +17,7 @@
       "@automataframework/worlds/play": ["./packages/worlds/src/play.ts"],
       "@automataframework/physics": ["./packages/physics/src/index.ts"],
       "@automataframework/physics/kinds": ["./packages/physics/src/kinds.ts"],
+      "@automataframework/3d/bake": ["./packages/3d/src/bake.ts"],
       "@automataframework/3d/scene": ["./packages/3d/src/scene.ts"],
       "@automataframework/shell/kit": ["./packages/shell/src/kit.ts"],
       "@automataframework/core/browser": ["./packages/core/src/browser.ts"],

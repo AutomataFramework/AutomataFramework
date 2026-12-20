@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'nod
 import { join, resolve } from 'node:path'
 import { cli, templateGame } from '../../lib/tools.ts'
 import { gate } from '../../../src/features/commands/check.ts'
-import { cameras3D } from '../../../../3d/src/scene.ts'
+import { cameras3D, orbitCamera3D } from '../../../../3d/src/scene.ts'
 import { cameras } from '../../../../3d/tests/fixtures/cameras/cameras.ts'
 
 function game(path = 'config/cameras.json') {
@@ -43,6 +43,12 @@ test('check sends misplaced camera settings back to public/config', async () => 
 
 for (const [block, field, value] of [
   ['orbit', 'distance', 0],
+  ['orbit', 'distance', -1],
+  ['orbit', 'distance', '5'],
+  ['orbit', 'unknown', 1],
+  ['orbit', 'turnSpeed', -1],
+  ['orbit', 'pitch', 95],
+  ['orbit', 'fieldOfView', 200],
   ['orbit', 'pitch', 90],
   ['orbit', 'yaw', -181],
   ['orbit', 'turnSpeed', 21],
@@ -66,6 +72,7 @@ for (const [block, field, value] of [
       const line = text.split('\n').findIndex((row) => row.includes('"' + field + '"')) + 1
       expect(problems[0]).toMatchObject({ file: 'public/' + path, line })
       expect(problems[0]!.message).toContain(field)
+      if (block === 'orbit') expect(() => orbitCamera3D(data[block])).toThrow(problems[0]!.message)
       expect(() => cameras3D(data)).toThrow(problems[0]!.message)
     } finally {
       rmSync(root, { recursive: true, force: true })

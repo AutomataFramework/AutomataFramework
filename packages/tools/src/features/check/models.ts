@@ -23,6 +23,7 @@ type SceneModule = {
   sceneKinds3D: Record<string, ZodType>
   effectKinds3D?: Record<string, ZodType>
   cameraCheck3D?: LinkCheck
+  cutsceneLinks3D?: LinkCheck
   cameraComponents3D?: Record<string, ZodType>
   effectComponents3D?: Record<string, ZodType>
   effectCheck3D?: LinkCheck
@@ -123,6 +124,7 @@ export async function scenesFor(cwd: string) {
   }
   const checks = [...(reader ? [reader.sceneCheck3D] : []), ...(worlds?.worldLinks3D ?? [])]
   if (reader?.cameraCheck3D) checks.push(reader.cameraCheck3D)
+  if (reader?.cutsceneLinks3D) checks.push(reader.cutsceneLinks3D)
   if (reader?.effectCheck3D) checks.push(reader.effectCheck3D)
   if (reader && (physics || worlds || reader.cameraComponents3D || reader.effectComponents3D))
     kinds.scene3D = reader.sceneKind3D({

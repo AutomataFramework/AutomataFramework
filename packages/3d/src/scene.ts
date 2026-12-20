@@ -23,21 +23,9 @@ export {
 } from './features/scene-resolve/resolve.ts'
 export { writeScene3D } from './features/scene-resolve/write.ts'
 export { sceneCheck3D } from './features/scene-check/check.ts'
-export {
-  cameras3D,
-  camerasKind3D,
-  type CameraSettings3D,
-  type CameraTarget3D,
-} from './features/camera-settings/settings.ts'
+export * from './features/camera-settings/settings.ts'
 export { controls3D, missingControls3D } from './features/controls/controls.ts'
-export {
-  forward3D,
-  yaw3D,
-  pitch3D,
-  angleBetween3D,
-  shorterTurn3D,
-  compassTurned3D,
-} from './features/camera-angles/angles.ts'
+export * from './features/camera-angles/angles.ts'
 export { readLook3D, lookTurns3D, type LookInput3D } from './features/look-input/look.ts'
 export { readSkin3D, type Skin3D, type SkinModel3D } from './features/gltf-skins/read.ts'
 export { readClips3D, type RawClip3D } from './features/gltf-clips/read.ts'
@@ -66,3 +54,7 @@ export { orbitShot3D, type OrbitCamera3D, type OrbitSettings3D } from './feature
 export * from './features/camera-blend/blend.ts'
 export * from './features/camera-director/director.ts'
 export * from './features/cutscene-camera/camera.ts'
+export * from './features/cutscene-steps/steps.ts'
+import { resolveScene3D } from './features/scene-resolve/resolve.ts'
+import { makeCutsceneLinks3D } from './features/cutscene-check/check.ts'
+export const cutsceneLinks3D = makeCutsceneLinks3D(resolveScene3D)

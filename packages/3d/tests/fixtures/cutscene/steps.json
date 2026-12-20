@@ -1,0 +1,31 @@
+{
+  "format": 1,
+  "kind": "sequence",
+  "id": "tour",
+  "skippable": true,
+  "steps": [
+    { "type": "call", "name": "camera.cut", "params": { "object": "mark" } },
+    {
+      "type": "call",
+      "name": "camera.move",
+      "params": {
+        "position3D": { "x": 7, "y": 8, "z": 9 },
+        "target3D": { "x": 3, "y": 4, "z": 5 },
+        "fieldOfView": 65,
+        "seconds": 1.5
+      }
+    },
+    {
+      "type": "call",
+      "name": "camera.orbit",
+      "params": { "around3D": { "x": 1, "y": 1, "z": 0 }, "degrees": 360, "seconds": 1 }
+    },
+    {
+      "type": "call",
+      "name": "camera.rail",
+      "params": { "rail": "track", "from": 0.25, "to": 1.75, "seconds": 1, "ease": "straight" }
+    },
+    { "type": "call", "name": "camera.blend", "params": { "camera": "balcony", "seconds": 0.5 } },
+    { "type": "call", "name": "camera.reset", "params": { "seconds": 0.5 } }
+  ]
+}

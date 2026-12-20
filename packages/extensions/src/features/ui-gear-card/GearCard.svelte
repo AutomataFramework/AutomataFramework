@@ -5,29 +5,37 @@
   let {
     item,
     worn,
-    changes,
+    children,
+    short,
+    preview,
     command,
   }: {
     item: Item
     worn: boolean
-    changes: { name: string; delta: number; from: number; to: number }[]
+    children: import('svelte').Snippet
+    short: boolean
+    preview: () => void
     command: (name: string, params: Record<string, string>) => void
   } = $props()
 </script>
 
-<article>
+<article class:short>
   <img src={assetUrl(item.icon)} width="28" height="28" alt="" />
   <strong
-    >{$t(item.name)}{#if worn}<small>✓ {$t('worn')}</small>{/if}</strong
+    >{$t(item.name)}{#if worn}<small role="img" aria-label={$t('worn')}>✓<span> {$t('worn')}</span></small>{/if}</strong
   >
-  {#if worn}<button onclick={() => command('equipment.unequip', { slot: item.slot! })}>{$t('unequip')}</button>
-  {:else}<button class="equip" onclick={() => command('equipment.equip', { id: item.id })}>{$t('equip')}</button>{/if}
-  {#each changes as change (change.name)}
-    <b
-      >{$t('statChange', { ...change, name: $t(change.name) })}
-      <em class:loss={change.delta < 0}>{change.delta > 0 ? '▲ +' : '▼ −'}{Math.abs(change.delta)}</em></b
+  {#if worn}<button
+      onfocus={preview}
+      onpointerenter={preview}
+      onclick={() => command('equipment.unequip', { slot: item.slot! })}>{$t('unequip')}</button
     >
-  {/each}
+  {:else}<button
+      class="equip"
+      onfocus={preview}
+      onpointerenter={preview}
+      onclick={() => command('equipment.equip', { id: item.id })}>{$t('equip')}</button
+    >{/if}
+  {#if !short}<div>{@render children()}</div>{/if}
 </article>
 
 <style>
@@ -53,13 +61,14 @@
     border: 2px solid var(--line);
     border-radius: 10px;
     margin-bottom: 10px;
-    overflow-wrap: anywhere;
+    container-type: inline-size;
   }
-  article b {
+  div {
     grid-column: 1/-1;
   }
   small {
     display: block;
+    white-space: nowrap;
     border: 1px solid;
     border-radius: 6px;
     padding: 2px 5px;
@@ -73,20 +82,34 @@
     background: var(--primary);
     color: var(--primary-words);
   }
-  em {
-    color: #006229;
-    background: white;
-    font-style: normal;
-    white-space: nowrap;
-    border-radius: 4px;
-  }
-  .loss {
-    color: #a01924;
-  }
 
-  @container (height<=260px) {
-    article {
-      padding: 4px 8px;
+  .short {
+    height: 44px;
+    padding: 0 0 0 4px;
+    gap: 4px;
+    border: 0;
+    white-space: nowrap;
+    scroll-snap-align: start;
+  }
+  .short small {
+    display: inline-block;
+    margin-left: 4px;
+    vertical-align: middle;
+  }
+  .short:last-child {
+    margin-bottom: 0;
+  }
+  @container (width < 20em) {
+    small span {
+      display: none;
+    }
+  }
+  @container (width < 15em) {
+    img {
+      width: 18px;
+    }
+    button {
+      padding: 0 4px;
     }
   }
 </style>

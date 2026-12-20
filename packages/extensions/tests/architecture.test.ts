@@ -41,6 +41,7 @@ const layers = [
   'ui-item-wheel',
   'ui-inventory',
   'ui-gear-card',
+  'ui-gear-list',
   'ui-equipment',
   ...features.map((name) => 'ui-' + name),
   'entries',

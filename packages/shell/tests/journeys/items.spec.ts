@@ -188,17 +188,34 @@ test('B40 · Spanish large type keeps the grid, card and gear controls apart', a
     await page.setViewportSize({ width: 360, height: 640 })
     await keep(page, { language: 'es', textSize: 2, contrast: 2, readableFont: true })
     addPack(copy.dir)
+    changeFile(copy.dir, 'items.json', (file) => {
+      const items = file.items as Record<string, unknown>[]
+      items.push({ ...items[2], id: 'other', stats: { power: 7 } })
+      return file
+    })
     await open(page, copy.url, '?pack&touch')
     await page.locator('.select-pair button').first().click()
     const grid = page.locator('[data-pack]')
     const filters = await grid.locator('nav').boundingBox()
     const bread = grid.getByRole('button', { name: /Pan ×5/ })
     expect((await bread.boundingBox())!.y).toBeGreaterThan(filters!.y + filters!.height)
+    const wholeName = async () => {
+      const star = grid.locator('section button span').filter({ hasText: 'Estrella' })
+      expect(
+        await star.evaluate((node) => {
+          const range = document.createRange()
+          range.selectNodeContents(node)
+          return range.getClientRects().length === 1 && node.scrollWidth <= node.clientWidth
+        }),
+      ).toBe(true)
+    }
+    await wholeName()
     await bread.click()
     await expect(grid.getByRole('button', { name: 'Soltar' })).toBeInViewport({ ratio: 1 })
     await page.setViewportSize({ width: 640, height: 183 })
     await frames(page)
     await expect(grid.getByRole('button', { name: 'Soltar' })).toBeInViewport({ ratio: 1 })
+    await wholeName()
     await expect(grid.getByRole('button', { name: 'Usar' })).toBeInViewport({ ratio: 1 })
     await page.keyboard.press('Escape')
     await page.setViewportSize({ width: 360, height: 640 })
@@ -214,9 +231,39 @@ test('B40 · Spanish large type keeps the grid, card and gear controls apart', a
     await frames(page)
     await equip.scrollIntoViewIfNeeded()
     await expect(equip).toBeInViewport({ ratio: 1 })
+    const candidates = grid.locator('article')
+    const wholeRows = async () => {
+      const list = await grid.locator('section > div').first().boundingBox()
+      const visible = await candidates.evaluateAll(
+        (nodes, rect) =>
+          nodes.map((node) => {
+            const row = node.getBoundingClientRect()
+            return [
+              Math.max(0, Math.min(rect.y + rect.height, row.bottom) - Math.max(rect.y, row.top)),
+              node.scrollWidth <= node.clientWidth,
+            ]
+          }),
+        list!,
+      )
+      expect(visible).toEqual([
+        [44, true],
+        [44, true],
+        [0, true],
+      ])
+      await expect(grid.getByRole('img', { name: 'Fila 1 de 3' })).toBeVisible()
+    }
+    await wholeRows()
+    await equip.focus()
+    await expect(grid.locator('header')).toContainText('2 → 5')
     const track = await grid.locator('.scroll-bar').boundingBox()
     const box = await equip.boundingBox()
     expect(track!.x - box!.x - box!.width).toBeGreaterThanOrEqual(8)
+    await page.setViewportSize({ width: 640, height: 212 })
+    await frames(page)
+    await wholeRows()
+    await candidates.last().locator('button').focus()
+    await expect(grid.locator('header')).toContainText('2 → 7')
+    await expect(grid.getByRole('img', { name: 'Fila 2 de 3' })).toBeVisible()
   } finally {
     await copy.close()
   }

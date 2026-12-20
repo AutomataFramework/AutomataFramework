@@ -124,7 +124,7 @@
   }
   section {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(max(5.7em, (100% - 24px) / 3), 1fr));
     gap: 12px;
     overflow: auto;
     max-height: 100%;
@@ -176,7 +176,8 @@
     min-width: 0;
   }
   .short section {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-height: min(100%, 120px);
+    grid-template-columns: repeat(auto-fill, minmax(max(6.7em, (100% - 12px) / 2), 1fr));
     gap: 12px;
   }
   .short [role='dialog'] {
@@ -198,6 +199,5 @@
     min-width: 0;
     max-height: 100%;
     overflow: auto;
-    overflow-wrap: anywhere;
   }
 </style>

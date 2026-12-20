@@ -288,7 +288,7 @@ export const game: Game<TestGameState> = {
   version: 2,
   holds: (state, seat) => !!state.game.talks?.open[seat],
   command(state, command, seat) {
-    if (inventory && state.game.rules)
+    if (inventory && state.game.rules && (command.name.startsWith('items.') || command.name.startsWith('equipment.')))
       return inventory.command(state.game.rules, command, { tick: state.tick, player: seat })
     const open = state.game.talks?.open
     const talk = open?.[seat]

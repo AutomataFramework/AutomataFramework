@@ -23,6 +23,7 @@ const extensionParts: Part[] = [
   { name: 'ui-item-wheel', budget: 200, features: ['ui-item-wheel'] },
   { name: 'ui-inventory', budget: 250, features: ['ui-inventory'] },
   { name: 'ui-gear-card', budget: 120, features: ['ui-gear-card'] },
+  { name: 'ui-gear-list', budget: 80, features: ['ui-gear-list'] },
   { name: 'ui-equipment', budget: 200, features: ['ui-equipment'] },
   { name: 'ui-items', budget: 40, features: ['ui-items'] },
 

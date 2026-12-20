@@ -34,7 +34,7 @@
     color: var(--button-words);
     line-height: 1.1;
     font-weight: 600;
-    overflow-wrap: anywhere;
+    text-align: center;
   }
   button:focus-visible,
   button[aria-pressed='true'] {

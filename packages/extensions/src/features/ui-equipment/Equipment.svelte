@@ -1,9 +1,9 @@
 <script lang="ts">
-  import GearCard from '../ui-gear-card/GearCard.svelte'
-  import { getHost, ScrollBar, type TabProps } from '@automataframework/shell/kit'
+  import GearList from '../ui-gear-list/GearList.svelte'
+  import { getHost, type TabProps } from '@automataframework/shell/kit'
   import { qualityOf } from '@automataframework/core'
   import { heldItems, equipChange, equippedIn, type ItemsFile } from '../items/items.ts'
-  import ItemTile from '../ui-item-tile/ItemTile.svelte'
+  let focused = $state<string>()
   let { tab, screen, short }: TabProps = $props()
   const { game, t, drawnTick, assetUrl } = getHost()
   const file = $derived(game.file('items', String(tab['items'])) as ItemsFile)
@@ -36,6 +36,11 @@
     revision++
   }
   const current = $derived(slots.find((slot) => slot.id === selected))
+  type Changes = NonNullable<typeof current>['choices'][number]['changes']
+  const preview = $derived(
+    current?.choices.find((row) => row.item.id === focused) ??
+      current?.choices.find((row) => row.item !== current.worn),
+  )
   const stats = $derived.by(() => {
     void revision
     void $drawnTick
@@ -48,30 +53,36 @@
   })
 </script>
 
+{#snippet comparison(changes: Changes)}
+  {#each changes as change (change.name)}
+    <b
+      >{$t('statChange', { ...change, name: $t(change.name) })}
+      <em class:loss={change.delta < 0}>{change.delta > 0 ? '▲ +' : '▼ −'}{Math.abs(change.delta)}</em></b
+    >
+  {/each}
+{/snippet}
 <main data-pack class:short>
   <aside>
     <nav>
       {#each slots as slot (slot.id)}
-        <button aria-pressed={selected === slot.id} onclick={() => (selected = slot.id)}>
+        <button
+          aria-label={short ? $t(slot.label) : undefined}
+          aria-pressed={selected === slot.id}
+          onclick={() => (selected = slot.id)}
+        >
           {#if slot.worn}<img src={assetUrl(slot.worn.icon)} width="28" height="28" alt="" />{:else}<i></i>{/if}
           <span>{$t(slot.label)}</span><strong>{slot.worn ? $t(slot.worn.name) : $t('emptySlot')}</strong>
         </button>
       {/each}
     </nav>
     <header>
-      {#each stats as stat (stat.label)}<b>{$t(stat.label)} {stat.value}</b>{/each}
+      {#if short && preview?.changes.length}{@render comparison(preview.changes)}{:else}
+        {#each stats as stat (stat.label)}<b>{$t(stat.label)} {stat.value}</b>{/each}{/if}
     </header>
     {#if current && !short}<h2>{$t(current.label)}</h2>{/if}
   </aside>
   {#if current}
-    <section>
-      <div use:ScrollBar={() => {}}>
-        {#each current.choices as { item, changes } (item.id)}
-          {@const worn = item === current.worn}
-          <GearCard {item} {worn} {changes} {command} />
-        {/each}
-      </div>
-    </section>
+    <GearList choices={current.choices} worn={current.worn} {command} {comparison} short={!!short} bind:focused />
   {/if}
 </main>
 
@@ -127,7 +138,7 @@
     justify-content: center;
     gap: 4px;
     padding: 10px 4px;
-    overflow-wrap: anywhere;
+
     position: relative;
   }
   i {
@@ -153,29 +164,32 @@
     outline: 3px solid var(--focus);
     outline-offset: 2px;
   }
-  section {
-    min-height: 0;
-    position: relative;
-    flex: 1;
+  em {
+    color: #006229;
+    background: white;
+    line-height: 1;
+    display: inline-block;
+    font-style: normal;
+    white-space: nowrap;
+    border-radius: 4px;
   }
-  div {
-    height: 100%;
-    overflow: auto;
-    scroll-padding: 10px;
-    padding: 10px 20px 10px 10px;
+  .loss {
+    color: #a01924;
   }
+
   .short {
     flex-direction: row;
     padding: 0 4px;
   }
   .short aside {
-    max-width: 35%;
+    width: 46%;
     padding-top: 10px;
   }
   .short nav button {
     flex-direction: row;
     padding: 0 8px;
   }
+  .short nav button[aria-pressed='false']:not(:only-child) span,
   .short nav strong {
     display: none;
   }

@@ -409,3 +409,29 @@ test('each 3D bake part has 200 lines', () => {
     expect(over(plant(201, '3d/src/features/' + part))).toEqual(['3d/' + part])
   }
 })
+
+test('RST-1 tools keep 3,000 lines across six parts and 60 for command packs', () => {
+  const root = plant(60, 'tools/src/features/command-packs')
+  const rows = counts(root).filter((row) => row.name.startsWith('tools/'))
+  const original = rows.filter((row) => row.name !== 'tools/command-packs')
+  expect(budgets['tools']).toBeUndefined()
+  expect(original.map((row) => row.name)).toEqual([
+    'tools/keys',
+    'tools/github',
+    'tools/check',
+    'tools/browser',
+    'tools/commands',
+    'tools/rest',
+  ])
+  expect(original.reduce((sum, row) => sum + row.budget, 0)).toBe(3000)
+  expect(rows.find((row) => row.name === 'tools/command-packs')).toEqual({
+    name: 'tools/command-packs',
+    budget: 60,
+    lines: 60,
+  })
+  expect(over(plant(61, 'tools/src/features/command-packs'))).toEqual(['tools/command-packs'])
+  for (const { name, budget } of original) {
+    const folder = name === 'tools/rest' ? 'tools/src/lib' : name.replace('tools/', 'tools/src/features/')
+    expect(over(plant(budget + 1, folder))).toEqual([name])
+  }
+})

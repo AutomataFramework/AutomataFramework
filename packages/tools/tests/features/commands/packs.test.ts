@@ -1,0 +1,119 @@
+import { afterEach, expect, spyOn, test } from 'bun:test'
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { chromium } from 'playwright-core'
+import * as resolver from '../../../src/lib/beside.ts'
+import { scenesFor } from '../../../src/features/check/models.ts'
+import { loadCommands } from '../../../src/index.ts'
+import { cli, mcp, toolNames } from '../../lib/tools.ts'
+
+const roots: string[] = []
+afterEach(() => {
+  for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true })
+})
+
+function game() {
+  const cwd = mkdtempSync(join(tmpdir(), 'packs-'))
+  roots.push(cwd)
+  const modules = join(cwd, 'node_modules')
+  mkdirSync(modules)
+  symlinkSync(join(import.meta.dirname, '../../../node_modules/zod'), join(modules, 'zod'))
+  return cwd
+}
+
+function install(cwd: string, name: string, entry: string, commands: string[]) {
+  const folder = join(cwd, 'node_modules/@automataframework', name, 'dist')
+  mkdirSync(folder, { recursive: true })
+  writeFileSync(
+    join(folder, entry + '.js'),
+    `
+    import { z } from 'zod'
+    export const commands3D = ${JSON.stringify(commands)}.map(name => ({
+      name, tool: name.includes(' ') ? name.replace(' ', '_') : name + '_frames',
+      summary: 'Try ' + name, input: z.object({ id: z.string().optional() }),
+      async run({ id }, io) {
+        if (['inspect', 'measure', 'asset prepare'].includes(name)) {
+          const page = await io.browser()
+          await page.close()
+        }
+        io.say(name + ' ' + id)
+        return { ok: true, value: null }
+      },
+    }))
+  `,
+  )
+}
+
+test('RST-2 each game lists and runs its own pack commands on the command line and MCP', async () => {
+  const empty = game()
+  const cwd = game()
+  const builtins = await loadCommands(empty)
+  const names = ['environment build', 'environment light', 'figure author']
+  install(cwd, 'build-3d', 'index', names.slice(0, 2))
+  install(cwd, 'characters-3d', 'author', names.slice(2))
+  const commands = await loadCommands(cwd)
+  expect(commands.map(({ name }) => name)).toEqual([...builtins.map(({ name }) => name), ...names])
+  expect((await cli(cwd, ['--help'])).said.split('\n').slice(1)).toEqual(
+    commands.map(({ name, summary }) => `  ${name}: ${summary}`),
+  )
+  expect(await toolNames(cwd)).toEqual([
+    ...builtins.map(({ tool }) => tool),
+    ...names.map((name) => name.replace(' ', '_')),
+  ])
+  expect(await cli(cwd, ['environment', 'build', 'yard'])).toEqual({ code: 0, said: 'environment build yard' })
+  expect(await cli(cwd, ['environment', 'light', '--id', 'yard'])).toEqual({ code: 0, said: 'environment light yard' })
+  expect(await mcp(cwd, 'environment_build', { id: 'yard' })).toEqual({ error: false, said: 'environment build yard' })
+  expect(await mcp(cwd, 'figure_author', { id: 'hero' })).toEqual({ error: false, said: 'figure author hero' })
+  expect(await toolNames(empty)).toEqual(builtins.map(({ tool }) => tool))
+  expect(await cli(empty, ['environment', 'build'])).toEqual({
+    code: 1,
+    said: 'Add @automataframework/build-3d to the game to use environment.',
+  })
+  expect(await cli(empty, ['figure', 'author'])).toEqual({
+    code: 1,
+    said: 'Add @automataframework/characters-3d to the game to use figure.',
+  })
+})
+
+test('RST-90 checks share the resolver and each interface looks up each pack once', async () => {
+  const cwd = game()
+  const lookup = spyOn(resolver, 'beside')
+  try {
+    await scenesFor(cwd)
+    expect(lookup.mock.calls.map(([, name, entry]) => [name, entry])).toEqual([
+      ['@automataframework/3d', 'bake'],
+      ['@automataframework/3d', 'scene'],
+      ['@automataframework/physics', 'kinds'],
+      ['@automataframework/worlds', 'index'],
+    ])
+    const expected: [string, string, string][] = [
+      [cwd, '@automataframework/build-3d', 'index'],
+      [cwd, '@automataframework/characters-3d', 'author'],
+    ]
+    lookup.mockClear()
+    await cli(cwd, [])
+    expect(lookup.mock.calls).toEqual(expected)
+    lookup.mockClear()
+    await toolNames(cwd)
+    expect(lookup.mock.calls).toEqual(expected)
+  } finally {
+    lookup.mockRestore()
+  }
+})
+
+test('RST-90 a missing browser gives one installation sentence for inspection, measurement and decoding', async () => {
+  const cwd = game()
+  install(cwd, 'build-3d', 'index', ['inspect', 'inspect compare', 'measure', 'asset prepare'])
+  const launch = spyOn(chromium, 'launch').mockRejectedValue(new Error('missing'))
+  try {
+    expect(await cli(cwd, ['inspect', 'compare', 'yard'])).toEqual({ code: 0, said: 'inspect compare yard' })
+    expect(launch).not.toHaveBeenCalled()
+    const said = 'Run npx playwright-core install chromium in the game folder to install a browser.'
+    expect(await cli(cwd, ['inspect'])).toEqual({ code: 1, said })
+    expect(await cli(cwd, ['measure'])).toEqual({ code: 1, said })
+    expect(await mcp(cwd, 'asset_prepare')).toEqual({ error: true, said })
+  } finally {
+    launch.mockRestore()
+  }
+})

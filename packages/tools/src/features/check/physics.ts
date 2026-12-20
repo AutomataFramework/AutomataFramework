@@ -1,7 +1,4 @@
-import { existsSync } from 'node:fs'
-import { createRequire } from 'node:module'
-import { join } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { beside } from '../../lib/beside.ts'
 import type { Path, Problem } from '@automataframework/core'
 import type { ZodType } from 'zod'
 
@@ -16,11 +13,4 @@ type PhysicsModule = {
     lineOf: (path: Path) => number,
   ): Problem[]
 }
-export async function physicsFor(cwd: string): Promise<PhysicsModule | undefined> {
-  const name = '@automataframework/physics'
-  const folders = createRequire(join(cwd, 'package.json')).resolve.paths(name) ?? []
-  const entry = folders
-    .flatMap((folder) => ['dist/kinds.js', 'src/kinds.ts'].map((path) => join(folder, name, path)))
-    .find((path) => existsSync(path))
-  if (entry) return import(pathToFileURL(entry).href)
-}
+export const physicsFor = (cwd: string) => beside<PhysicsModule>(cwd, '@automataframework/physics', 'kinds')

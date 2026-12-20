@@ -256,6 +256,9 @@ For timed effects, use `fade(at, out, hold, durationIn)`, `signpost(words, at, t
 where `at` is the current tick. You can also pass a `Feedback` object to `feedback`.
 `takeFeedback(own)` drains the newest 64 requests in order. They never enter the state hash.
 
+A `tip` request carries its ID, message key in `words`, tick in `at` and optional control action and player.
+Keep the game's rule memory in the save so the tips extension can remember which tips it showed.
+
 Start with `target = { id: null, until: 0 }` and save the result of
 `pickTarget(state, target, from, facing, things)` each tick. The default reach is 48 game units.
 A thing within 45 degrees of the facing direction wins, then the nearest, then the lowest id.

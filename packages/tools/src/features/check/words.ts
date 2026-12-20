@@ -142,10 +142,15 @@ export function wordProblems(
           })
     }
   }
+  const translations = new Map<string, string>()
+  for (const [key, path] of base) {
+    const text = words.get(path)?.[key]
+    if (typeof text === 'string') translations.set(key, text)
+  }
   const written = new Set(base.keys())
   for (const file of files)
     for (const extension of extensions) {
-      const issues = extension.check?.messages?.(file, written, first ?? 'en')
+      const issues = extension.check?.messages?.(file, written, first ?? 'en', translations)
       if (!issues?.length) continue
       const parsed = parseJson(file.text)
       for (const { path, message, fix } of issues)

@@ -122,3 +122,7 @@ choice counts and references to messages and speakers. It also checks the target
 List `sequences`, `talk` and `paths` in `automata.json` to check sequence files. The checker
 validates destinations, dialogue cards, message keys, skip restrictions and item grants.
 It also reports missing extensions at custom actions inside dialogue lines, choices and sequence steps.
+
+List `journal`, `tips` and `difficulty` as needed to check found things, tips and difficulty levels.
+`automata check` checks Journal tab references, message keys and rule parameters. A tip naming a
+control action needs that action in the controls file and `{button}` in its message.

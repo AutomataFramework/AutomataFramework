@@ -1,3 +1,1 @@
-import type { Extension } from '@automataframework/core'
-
-export const difficulty: Extension = { name: 'difficulty' }
+export * from '../features/difficulty/entry.ts'

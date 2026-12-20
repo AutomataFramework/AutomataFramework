@@ -21,7 +21,12 @@ export type Extension = {
     customActions?(
       file: ListedFile,
     ): Iterable<{ path: Path; action: { name: string; params?: Record<string, unknown> | undefined } }>
-    messages?(file: ListedFile, written: ReadonlySet<string>, language: string): PlacedProblem[]
+    messages?(
+      file: ListedFile,
+      written: ReadonlySet<string>,
+      language: string,
+      translations?: ReadonlyMap<string, string>,
+    ): PlacedProblem[]
     words?(file: ListedFile): Iterable<string>
   }
 }

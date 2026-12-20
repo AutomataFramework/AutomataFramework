@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Camera yard</title>
+  <style>
+    body {
+      margin: 0;
+      height: 100dvh;
+      overflow: hidden;
+      background: #17253c;
+      touch-action: none;
+    }
+    button {
+      position: fixed;
+      bottom: 6%;
+      z-index: 1;
+      border: 2px solid #ffe791;
+      border-radius: 50%;
+      width: 84px;
+      height: 84px;
+      background: #16263ec9;
+      color: white;
+      font: bold 16px system-ui;
+      touch-action: none;
+      user-select: none;
+    }
+    #move {
+      left: 6%;
+    }
+    #look {
+      right: 6%;
+    }
+  </style>
+  <body>
+    <button id="move">Move</button><button id="look">Look</button>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

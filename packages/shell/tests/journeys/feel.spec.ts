@@ -1,3 +1,5 @@
+import { writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { ratio, toRgb } from '../lib/contrast.ts'
 import type { Page } from '@playwright/test'
 import type { Feedback } from '@automataframework/core'
@@ -5,6 +7,7 @@ import {
   changeFile,
   expect,
   frames,
+  framed,
   open,
   openSection,
   ownCopy,
@@ -328,3 +331,163 @@ for (const [palette, contrast, good, bad] of [
     })
     expect(colours).toEqual([good, contrast === 2 ? '#ffea00' : '#8c5e00', bad])
   })
+
+for (const motion of [0, 1, 2])
+  test('B51 B52 B72 B73 B84: directional hit and still arc at motion ' + motion, async ({ page, game }) => {
+    await page.clock.install()
+    await start(page, game, { motion, contrast: motion })
+    await freeze(page)
+    await send(page, { ...flash, from2D: { x: 0, y: 0 } })
+    await expect(page.locator('.hit-arc')).toHaveCount(0)
+    await send(
+      page,
+      { ...flash, from2D: { x: -1, y: 0 } },
+      { type: 'hit', position2D: { x: 180, y: 140 } },
+      { type: 'hit', position2D: { x: 230, y: 140 }, defeat: true },
+    )
+    const edge = page.locator('.hit-flash')
+    if (motion === 2) await expect(edge).toHaveCount(0)
+    else {
+      await expect(edge).toHaveCSS('opacity', String(1 - motion / 2))
+      expect(
+        await edge.evaluate(
+          (node) => getComputedStyle(node).borderLeftColor !== getComputedStyle(node).borderRightColor,
+        ),
+      ).toBe(true)
+    }
+    const arc = page.locator('.hit-arc')
+    await expect(arc).toHaveAttribute('opacity', '1')
+    const paths = await page.locator('.hit-mark').evaluateAll((nodes) => nodes.map((node) => node.getAttribute('d')))
+    expect(new Set(paths).size).toBe(2)
+    if (motion !== 1) {
+      const bounds = await arc.evaluate(
+        (node) => node.closest('svg')!.getBoundingClientRect().toJSON() as { x: number; y: number; height: number },
+      )
+      const shot = await page.screenshot({ scale: 'css' })
+      const colours = await page.evaluate(
+        async ({ source, rect }) => {
+          const image = new Image()
+          image.src = source
+          await image.decode()
+          const canvas = document.createElement('canvas')
+          canvas.width = image.width
+          canvas.height = image.height
+          const pen = canvas.getContext('2d')!
+          pen.drawImage(image, 0, 0)
+          const x = Math.round(rect.x),
+            y = Math.floor(rect.y + rect.height / 2)
+          return Array.from(
+            { length: 24 },
+            (_, i) => Array.from(pen.getImageData(x + i, y, 1, 1).data.slice(0, 3)) as [number, number, number],
+          )
+        },
+        { source: 'data:image/png;base64,' + shot.toString('base64'), rect: bounds! },
+      )
+      const rim = colours.find((rgb) => rgb.every((channel) => channel === 255))
+      const core = colours.find(([r, g, b]) => r === 209 && g === 36 && b === 47)
+      expect(rim, JSON.stringify({ bounds, colours })).toBeDefined()
+      expect(core).toBeDefined()
+      expect(ratio(rim!, core!)).toBeGreaterThanOrEqual(3)
+      expect(ratio(rim!, colours[23]!)).toBeGreaterThanOrEqual(3)
+    }
+    await page.clock.runFor(320)
+    await expect(page.locator('.hit-mark')).toHaveCount(0)
+    await page.clock.runFor(280)
+    await expect(arc).toHaveAttribute('opacity', '1')
+    await page.clock.runFor(300)
+    await expect(arc).toHaveCount(0)
+  })
+test('B53 B74 B75 B81 B82 B83: marked sounds share a ring and keep danger ink', async ({ page, game }) => {
+  await page.clock.install()
+  await start(page, game, { soundMarks: true })
+  await freeze(page)
+  const hear = () =>
+    page.evaluate(() => {
+      const bus = (window as unknown as { ownEvents: { emit(event: string, items: unknown[]): void } }).ownEvents
+      bus.emit(
+        'heard',
+        ['Steps', 'Bell', 'Door', 'Voice', 'Beast'].map((mark, i) => ({
+          id: mark,
+          mark,
+          markKind: 'steps',
+          danger: i === 0,
+          near: false,
+          pan: 0,
+          gain: 1 - i / 10,
+          seconds: 1,
+          position2D: { x: 900, y: 178 },
+          facing: 0,
+        })),
+      )
+    })
+  await hear()
+  await expect(page.locator('.sound-mark')).toHaveCount(1)
+  await expect(page.locator('.sound-mark .diamond')).toBeVisible()
+  await expect(page.locator('.sound-mark .tooth').first()).toBeVisible()
+  await expect(page.locator('.ring .sound-name')).toHaveText('Steps +4')
+  await expect(page.locator('.ahead')).toBeVisible()
+  await expect(page.locator('.sound-mark')).toHaveCSS('pointer-events', 'none')
+  await expect(page.locator('.ring .sound-name')).toHaveCSS('padding', '3px 8px')
+  const wings = () =>
+    page.locator('.wing').evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-length')))
+  const before = await wings()
+  await page.evaluate(() => {
+    Object.assign(window, { showNotice: true })
+  })
+  await page.clock.runFor(100)
+  await expect(page.locator('[data-notice="stars"]')).toBeVisible()
+  expect(await wings()).toEqual(before)
+  await expect(page.locator('.ring .sound-name')).toHaveText('Steps +4')
+  await page.clock.runFor(600)
+  await hear()
+  await page.clock.runFor(600)
+  await expect(page.locator('.sound-mark')).toHaveCount(1)
+  await page.clock.runFor(500)
+  await expect(page.locator('.sound-mark')).toHaveCount(0)
+})
+
+test('B72 B53: both switches suppress their own marks', async ({ page, game }) => {
+  await start(page, game, { hitFlash: false })
+  await send(page, { ...flash, from2D: { x: 1, y: 0 } }, { type: 'hit', position2D: { x: 120, y: 110 } })
+  await page.evaluate(() => {
+    const bus = (window as unknown as { ownEvents: { emit(event: string, items: unknown[]): void } }).ownEvents
+    bus.emit('heard', [{ mark: 'Bell', gain: 1, seconds: 2, position2D: { x: 900, y: 178 } }])
+  })
+  await expect(page.locator('.hit-arc,.hit-mark,.hit-flash,.sound-mark')).toHaveCount(0)
+})
+
+test('B74: Select hides marks while the edge remains above the frame', async ({ page, served }) => {
+  const copy = await framed(served.built, {})
+  try {
+    await page.addInitScript(() =>
+      localStorage.setItem('automata:test-game:settings', JSON.stringify({ soundMarks: true })),
+    )
+    changeFile(copy.dir, 'automata.json', (file) => ({
+      ...file,
+      extensions: ['atlas'],
+      content: [...(file.content as unknown[]), { id: 'guide', kind: 'select', path: 'guide.json' }],
+    }))
+    writeFileSync(
+      join(copy.dir, 'guide.json'),
+      JSON.stringify({
+        format: 1,
+        id: 'guide',
+        kind: 'select',
+        tabs: [{ type: 'routes', id: 'river', label: 'stars' }],
+      }),
+    )
+    await open(page, copy.url, '?extension&feedback')
+    await page.getByRole('button', { name: 'Open routes' }).click()
+    await expect(page.locator('.game-screen')).toBeVisible()
+    await send(page, { ...flash, from2D: { x: 1, y: 0 } })
+    await page.evaluate(() =>
+      (window as unknown as { ownEvents: { emit(name: string, items: unknown[]): void } }).ownEvents.emit('heard', [
+        { mark: 'Bell', position2D: { x: 900, y: 178 }, seconds: 3, gain: 1 },
+      ]),
+    )
+    await expect(page.locator('.hit-flash')).toHaveCSS('z-index', '3')
+    await expect(page.locator('.ring,.hit-arc')).toHaveCount(0)
+  } finally {
+    await copy.close()
+  }
+})

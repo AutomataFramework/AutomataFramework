@@ -64,7 +64,7 @@ const presets: Record<PresetName, Part[]> = {
     // Only where the game has the font: a switch the player cannot see is never turned on.
     plain('readableFont', ({ now, readable }) => readable || now.readableFont),
   ],
-  hearing: [plain('captions', () => true)],
+  hearing: [plain('soundMarks', () => true), plain('captions', () => true)],
   buttons: [tap, plain('touch', ({ places, actions }) => biggest(places, actions))],
 }
 

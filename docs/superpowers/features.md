@@ -76,6 +76,13 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Decode both centred sounds at their own times in a saved replay video | `packages/shell/tests/journeys/save-replay.spec.ts` | "B27: a round replays to its hash and both placed sounds are centred in its saved video" |
 | Weight the four edges by hit direction | `packages/shell/tests/features/edge-pointer/edge-pointer.test.ts` | "B28: a left hit lights only the left side and an unknown direction lights every side" |
 | Point to an offscreen place from the safe edge | `packages/shell/tests/features/edge-pointer/edge-pointer.test.ts` | "B28: a marker stays inside or meets the safe edge along its direction" |
+| Keep the hit direction visible with reduced motion | `packages/shell/tests/journeys/feel.spec.ts` | "directional hit and still arc" |
+| Keep diagonal and ahead cues on their bearings | `packages/shell/tests/features/sound-marks/ring.test.ts` | "B74: diagonal and ahead marks keep their bearings and both wings" |
+| Share wing space with a nearby danger | `packages/shell/tests/features/sound-marks/ring.test.ts` | "B75: danger takes the first share of a 30 degree span" |
+| Hide marks behind Select and keep the hit edge visible | `packages/shell/tests/journeys/feel.spec.ts` | "B74: Select hides marks while the edge remains above the frame" |
+| Group nearby sounds and show a danger icon | `packages/shell/tests/journeys/feel.spec.ts` | "marked sounds share a ring and keep danger ink" |
+| Keep wings and tags when making room for a notice | `packages/shell/tests/features/sound-marks/ring.test.ts` | "B82: a smaller ring preserves wings and tags" |
+| Load optional art without holding up play | `packages/shell/tests/journeys/loading-tip.spec.ts` | "loading art is optional behind the tip" |
 | Choose a loading picture by level, episode and page | `packages/shell/tests/features/loading-art/loading-art.test.ts` | "B29: loading art prefers the saved level, the episode, the page, then nothing" |
 
 ## Menu commands and pause holders

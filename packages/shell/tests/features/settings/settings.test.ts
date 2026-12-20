@@ -169,6 +169,7 @@ test('settings written by the shell before Nano Stores (main ea60b9d) read back 
     flashSeen: false,
     gpuNoted: false,
     narrate: false,
+    soundMarks: false,
     captions: false,
     soundCues: false,
     presets: [],

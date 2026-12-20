@@ -2,6 +2,7 @@ import {
   type Context,
   type Popup,
   type Feedback,
+  type Heard,
   takeFeedback,
   takeBuzzes,
   takePopupDetails,
@@ -15,7 +16,6 @@ type Sliders = Pick<Settings, 'master' | 'music' | 'effects' | 'background' | 'm
 const offPlay = 0.3
 /** A sound file slower than this does not hold the game up: it plays from when it arrives, as the game asks again. */
 const longestWait = 6000
-/** The name of the time it took to play a frame's list. */
 const timing = 'automata sound'
 type SoundNow = ReturnType<ReturnType<typeof createAudio>['state']>
 const silent: SoundNow = { time: 0, tracks: { music: [], background: [] }, effects: 0 }
@@ -56,6 +56,7 @@ export function connectSound(parts: {
   arrived(path: string): void
   /** The page and the device let the game buzz. */
   canBuzz: boolean
+  heard?(items: Heard[]): void
   feedback(items: Feedback[]): void
   popup(item: Popup): void
 }) {
@@ -97,7 +98,8 @@ export function connectSound(parts: {
       const buzzes = takeBuzzes(parts.own)
       const popups = takePopupDetails(parts.own)
       const began = performance.now()
-      audio?.playQueued(parts.own)
+      const heard = audio?.playQueued(parts.own)
+      if (!now.hidden && heard?.length) parts.heard?.(heard)
       // Named, so a test or the browser's own tools can time it; only the newest is kept, an observer hears every one.
       performance.clearMeasures(timing)
       performance.measure(timing, { start: began })

@@ -82,31 +82,10 @@ function ring(pen: Pen, rect: DOMRect, inset: number, thickness: number, color: 
   pen.fill(path, 'evenodd')
 }
 
-// Cast the shadow of an opaque frame through its hole. Shift the source off the destination.
-function glow(pen: Pen, rect: DOMRect, style: CSSStyleDeclaration, density: number) {
-  const shadow = style.boxShadow
-  const color = shadow.match(/rgba?\([^)]+\)/)?.[0]
-  if (!color) return
-  const [, , blur = 0, spread = 0] = shadow.match(/[-.\d]+px/g)?.map(pixels) ?? []
-  const pad = blur * 3
-  const offset = rect.width + pad * 2
-  const path = new Path2D()
-  path.rect(rect.left - offset - pad, rect.top - pad, rect.width + pad * 2, rect.height + pad * 2)
-  path.rect(rect.left - offset + spread, rect.top + spread, rect.width - 2 * spread, rect.height - 2 * spread)
-  pen.shadowColor = color
-  // Only Apple ports of WebKit cap the CSS inset blur. Linux WebKit paints the full radius.
-  const webkit = /AppleWebKit/.test(navigator.userAgent) && !/Chrome/.test(navigator.userAgent)
-  const limit = webkit && /^(Mac|iPhone|iPad|iPod)/.test(navigator.platform) ? 128 : Infinity
-  pen.shadowBlur = Math.min(limit, blur) * density
-  pen.shadowOffsetX = offset * density
-  pen.fillStyle = 'black'
-  pen.fill(path, 'evenodd')
-}
-
-function box(pen: Pen, node: Element, style: CSSStyleDeclaration, density: number) {
+function box(pen: Pen, node: Element, style: CSSStyleDeclaration) {
   const bounds = node.getBoundingClientRect()
   if (!bounds.width || !bounds.height) return
-  if (effects.has(node)) return effect(pen, node, bounds, style, density)
+  if (effects.has(node)) return effect(pen, node, bounds, style)
   const { round } = Math
   const left = round(bounds.left)
   const top = round(bounds.top)
@@ -153,13 +132,31 @@ const effects = new WeakSet<Element>()
 export function filmed(node: HTMLElement) {
   effects.add(node)
 }
-function effect(pen: Pen, node: Element, rect: DOMRect, style: CSSStyleDeclaration, density: number) {
-  if (node.matches('.hit-flash')) return glow(pen, rect, style, density)
-  if (node.matches('.hit-edge')) {
+function effect(pen: Pen, node: Element, rect: DOMRect, style: CSSStyleDeclaration) {
+  if (node.matches('.hit-flash')) {
     const width = pixels(style.borderTopWidth)
-    ring(pen, rect, 0, width, style.borderTopColor)
-    const color = style.boxShadow.match(/rgba?\([^)]+\)/)?.[0]
-    if (color) ring(pen, rect, width, 2, color)
+    const { left, top, right, bottom } = rect
+    const sides = [style.borderTopColor, style.borderRightColor, style.borderBottomColor, style.borderLeftColor]
+    const corners = [
+      [left, top],
+      [right, top],
+      [right, bottom],
+      [left, bottom],
+    ]
+    const path = new Path2D()
+    path.rect(left, top, rect.width, rect.height)
+    path.rect(left + width, top + width, rect.width - 2 * width, rect.height - 2 * width)
+    pen.clip(path, 'evenodd')
+    sides.forEach((color, index) => {
+      const [x, y] = corners[index]!
+      const [endX, endY] = corners[(index + 1) % 4]!
+      pen.fillStyle = color
+      pen.beginPath()
+      pen.moveTo(x!, y!)
+      pen.lineTo(endX!, endY!)
+      pen.lineTo(left + rect.width / 2, top + rect.height / 2)
+      pen.fill()
+    })
     return
   }
   pen.translate(rect.left + rect.width / 2, rect.top + rect.height * 0.55)
@@ -191,7 +188,7 @@ export function paintLayer(root: Element, output: Pen, frame: DOMRect, density: 
     }
     if (node instanceof SVGGeometryElement) vector(pen, node, style)
     else {
-      if (node instanceof HTMLElement) box(pen, node, style, density)
+      if (node instanceof HTMLElement) box(pen, node, style)
       if (node instanceof HTMLCanvasElement) {
         const rect = node.getBoundingClientRect()
         pen.drawImage(node, rect.left, rect.top, rect.width, rect.height)

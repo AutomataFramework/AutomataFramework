@@ -22,6 +22,7 @@ export function createLoading() {
   }
   return {
     progress,
+    art: atom<string | undefined>(),
     /** The tip in the player's words, set once the page file is read; empty for none. The screen never waits on it. */
     tip: atom(''),
     /** "Loading", in the device's language until the player's is known, then in theirs, as the tip is. */

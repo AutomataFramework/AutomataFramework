@@ -401,6 +401,12 @@ a save or a replay. Sounds are named in the game's manifest.
 Ask for the music every step, from the state, not only when something changes: asking for the track that already
 plays does nothing, and after a load, a Continue or a retry the right track then plays by itself.
 
+For a directional cue, call `listenFrom2D(position2D, width, facing)` each tick. The optional facing is
+a clockwise turn in radians from screen up. Give `playSound` a `position2D`, a message key in `mark`,
+and optionally a `markKind` (steps, door, bell, voice, pickup or beast), `danger` and `lift` (above or below).
+The mixer returns these facts in `Heard` with the side, gain and whether the listener is within `reach.near`.
+Repeating a marked loop renews its cue without restarting playback.
+
 A sound that did not load plays nothing, keeps what plays and is named once in a warning. Before the person first
 touches or presses (browsers keep sound off until then), music and background sound wait and start from their
 beginning; effects asked for are dropped, not played late.

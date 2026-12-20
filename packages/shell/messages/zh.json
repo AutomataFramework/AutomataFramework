@@ -382,5 +382,18 @@
   "resumeIn": "{count}秒后继续",
   "creditsFaster": "按住加速",
   "sign": "路牌",
-  "checkpointReached": "已到达检查点"
+  "checkpointReached": "已到达检查点",
+  "soundMarks": "声音标记",
+  "sideLeft": "左",
+  "sideRight": "右",
+  "sideUp": "上",
+  "sideDown": "下",
+  "sideAhead": "前方",
+  "sideBehind": "后方",
+  "sideTwo": "{a}和{b}",
+  "soundAbove": "上方",
+  "soundBelow": "下方",
+  "soundClose": "很近",
+  "soundMore": "{name} +{count}",
+  "soundFrom": "{name}、{side}"
 }

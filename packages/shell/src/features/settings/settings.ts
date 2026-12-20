@@ -47,6 +47,7 @@ export type Settings = {
   /** Read menus aloud: each screen's title and each part as it takes the focus. */
   narrate: boolean
   /** Show sounds as words: a game's cues as a line of words on the screen. */
+  soundMarks: boolean
   captions: boolean
   /** Sound cues: a short sound for a game's cues and for moving, pressing and going back on the screens. */
   soundCues: boolean
@@ -145,6 +146,7 @@ const fits: { [Key in SettingName]: (value: unknown) => boolean } = {
   flashSeen: (v) => typeof v === 'boolean',
   gpuNoted: (v) => typeof v === 'boolean',
   narrate: (v) => typeof v === 'boolean',
+  soundMarks: (v) => typeof v === 'boolean',
   captions: (v) => typeof v === 'boolean',
   soundCues: (v) => typeof v === 'boolean',
   presets: (v) => strings(v) && v.every((name) => presetNames.includes(name as PresetName)),
@@ -223,6 +225,7 @@ export function createSettings(
     flashSeen: false,
     gpuNoted: false,
     narrate: false,
+    soundMarks: false,
     captions: false,
     soundCues: false,
     presets: [],

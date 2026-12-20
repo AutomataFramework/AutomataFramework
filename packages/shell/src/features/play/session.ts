@@ -186,7 +186,7 @@ export function createSession<GameState>(
   /** Loads a slot into the game (its world, episode and carry too), its episode's files read first; else the problem. */
   async function load(which: string): Promise<Result<true>> {
     const about = saves.aboutOf(which)
-    const files = await run.readOf(run.episodeOf(about))
+    const files = await run.readOf(run.episodeOf(about), false, () => saves.exportSlot(which))
     if (!files.ok) return files
     const read = take(which) ? { ok: true as const, value: current } : provide(own, () => saves.read(which))
     if (!read.ok) return read

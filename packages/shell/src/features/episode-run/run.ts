@@ -13,7 +13,7 @@ export type EpisodeOptions = {
   /** For a game in episodes: its episodes file and the edition this build plays. */
   episodes?: { file: Episodes; edition: Edition } | undefined
   /** Reads an episode's files if they are not read yet (`loadEpisode`), behind the loading screen; none: all are read. */
-  readEpisode?(episode: string, quietly?: boolean): Promise<Result<void>>
+  readEpisode?(episode: string, quietly?: boolean, save?: () => string): Promise<Result<void>>
 }
 
 type EpisodeSave = { episode?: string; carried?: unknown; plus?: NonNullable<Start['plus']> }
@@ -28,10 +28,10 @@ export function createEpisodeRun(options: EpisodeOptions) {
   let plus: Start['plus']
   // True while the episode about to be played is read: the loop steps nothing until its state is made.
   let reading = false
-  const readOf = async (which: string | undefined, quietly = false): Promise<Result<void>> => {
+  const readOf = async (which: string | undefined, quietly = false, save?: () => string): Promise<Result<void>> => {
     if (which === undefined || !options.readEpisode) return { ok: true, value: undefined }
     reading = !quietly
-    return options.readEpisode(which, quietly).finally(() => void (reading = false))
+    return options.readEpisode(which, quietly, save).finally(() => void (reading = false))
   }
   const following = () => (run && episode !== undefined ? nextAfter(run.file, episode) : undefined)
   const nextOpen = () => {

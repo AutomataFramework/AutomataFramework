@@ -1,5 +1,5 @@
 import { afterEach, expect, spyOn, test } from 'bun:test'
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { readdirSync, readFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { chromium } from 'playwright-core'
@@ -116,4 +116,27 @@ test('RST-90 a missing browser gives one installation sentence for inspection, m
   } finally {
     launch.mockRestore()
   }
+})
+
+test('RST-2 environment check reads the same plans without writing through CLI and MCP', async () => {
+  const cwd = game()
+  const modules = join(cwd, 'node_modules/@automataframework')
+  mkdirSync(modules)
+  symlinkSync(join(import.meta.dirname, '../../../../build-3d'), join(modules, 'build-3d'))
+  const folder = join(cwd, 'public')
+  mkdirSync(folder)
+  const source = readFileSync(join(import.meta.dirname, '../../../../../docs/examples/sectors3D.json'), 'utf8')
+  writeFileSync(join(folder, 'yard.json'), source)
+  const content = ['yard', 'missing'].map((id) => ({ id, kind: 'sectors3D', path: id + '.json' }))
+  writeFileSync(join(folder, 'automata.json'), JSON.stringify({ content }))
+  expect(await cli(cwd, ['environment', 'check', 'yard'])).toEqual({ code: 0, said: 'Checked yard.' })
+  expect(await mcp(cwd, 'environment_check', { id: 'yard' })).toEqual({
+    error: false,
+    said: 'Checked yard.\n[\n  "yard"\n]',
+  })
+  expect((await cli(cwd, ['environment', 'check'])).said).toContain('missing.json')
+  expect(readFileSync(join(folder, 'yard.json'), 'utf8')).toBe(source)
+  expect(readdirSync(folder).toSorted()).toEqual(['automata.json', 'yard.json'])
+  writeFileSync(join(folder, 'yard.json'), JSON.stringify({ ...JSON.parse(source), openings: [] }))
+  expect((await mcp(cwd, 'environment_check', { id: 'yard' })).said).toContain('walking route')
 })

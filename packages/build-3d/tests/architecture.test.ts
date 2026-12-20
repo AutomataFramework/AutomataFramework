@@ -11,13 +11,30 @@ const levels = new Map([
   ['pictures', 1],
   ['inspect-metrics', 2],
   ['inspect', 3],
+  ['plan-schema', 0],
+  ['plan-geometry', 1],
+  ['plan-compile', 2],
+  ['plan-check', 3],
   ['commands', 4],
   ['index.ts', 5],
 ])
 const owner = (file: string) => file.replace(/^features\//, '').split('/')[0]!
 
 test('build-3d has independent codecs below pictures, inspection and commands', () => {
-  expect(layerProblems(source, ['jpeg', 'deflate', 'pictures', 'inspect-metrics', 'inspect', 'commands'])).toEqual([])
+  expect(
+    layerProblems(source, [
+      'jpeg',
+      'deflate',
+      'pictures',
+      'inspect-metrics',
+      'inspect',
+      'plan-schema',
+      'plan-geometry',
+      'plan-compile',
+      'plan-check',
+      'commands',
+    ]),
+  ).toEqual([])
   expect(Object.keys(manifest.dependencies).toSorted()).toEqual([
     '@automataframework/3d',
     '@automataframework/core',
@@ -27,12 +44,17 @@ test('build-3d has independent codecs below pictures, inspection and commands', 
   for (const file of new Bun.Glob('**/*.ts').scanSync({ cwd: source })) {
     const path = resolve(source, file)
     const text = readFileSync(path, 'utf8')
-    expect(text, file).not.toMatch(/\b(document|window|navigator)\b|node:zlib/)
+    expect(
+      file.endsWith('plan-schema/schema.ts')
+        ? text.replace("z.enum(['open', 'step', 'door', 'window', 'partition'])", '')
+        : text,
+      file,
+    ).not.toMatch(/\b(document|window|navigator)\b|node:zlib/)
     const from = owner(file)
     expect(levels.has(from), file).toBe(true)
     const imports = new Set(scanner.scan(text).imports.map((item) => item.path))
     // Include type-only references, which the runtime scanner drops.
-    for (const match of text.matchAll(/(?:from\s*|import\s*\(?\s*)['"]([^'"]+)['"]/g)) imports.add(match[1]!)
+    for (const match of text.matchAll(/(?:(?<!['"])from\s*|import\s*\(?\s*)['"]([^'"]+)['"]/g)) imports.add(match[1]!)
     for (const name of imports) {
       expect(name, file).not.toMatch(/^(?:node:)?zlib(?:\/|$)/)
       if (!name.startsWith('.')) {

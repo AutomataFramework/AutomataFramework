@@ -1,3 +1,4 @@
+import { environmentCheck } from './environment.ts'
 import { join } from 'node:path'
 import type { Result } from '@automataframework/core'
 import { z } from 'zod'
@@ -59,4 +60,5 @@ export const commands3D = [
       }
     },
   },
+  environmentCheck,
 ]

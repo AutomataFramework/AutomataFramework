@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import { reference } from '../lib/fixture.ts'
-import { projection3D, transform3D, cell3D } from '../../src/scene.ts'
+import { projection3D, transform3D, multiply3D, cell3D } from '../../src/scene.ts'
 import { manifest } from '../fixtures/blockout/game.ts'
 test('3D-8 the nearer orange box wins in either order', async () => {
   const forward = await reference()
@@ -20,4 +20,16 @@ test('3D-11 both lenses store the same depth', () => {
 })
 test('grid picks the closest row count, taking the larger cell on a tie', () => {
   expect([160, 352, 528, 1170].map(cell3D)).toEqual([1, 2, 2, 4])
+})
+
+test('matrix multiplication may write into either input', () => {
+  const left = Float32Array.from({ length: 16 }, (_, index) => index + 1)
+  const right = Float32Array.from({ length: 16 }, (_, index) => 16 - index)
+  const expected = multiply3D(left, right)
+  const first = left.slice()
+  const second = right.slice()
+  expect(multiply3D(first, right, first)).toBe(first)
+  expect(first).toEqual(expected)
+  expect(multiply3D(left, second, second)).toBe(second)
+  expect(second).toEqual(expected)
 })

@@ -2,6 +2,7 @@ import {
   type GraphicsBackend3D,
   type Program3D,
   type Geometry3D,
+  type Texture3D,
   type SurfaceFrame3D,
   pack3D,
   write3D,
@@ -48,6 +49,7 @@ export function webgpuBackend3D(context: GPUCanvasContext, device: GPUDevice): G
   context.configure({ device, format: colourFormat, usage: RENDER_ATTACHMENT | COPY_SRC })
   const programs = new Map<Program3D, GPURenderPipeline>()
   const buffers = new Map<Geometry3D, GPUBuffer>()
+  const textures = new Map<Texture3D, GPUTexture>()
   const uniforms: GPUBuffer[] = []
   let width = 0,
     height = 0
@@ -147,6 +149,16 @@ export function webgpuBackend3D(context: GPUCanvasContext, device: GPUDevice): G
       buffer.destroy()
     }
   }
+  function resize(across: number, down: number) {
+    if (width === across && height === down) return
+    for (const previous of [colour, depth, owner, packed]) previous?.destroy()
+    canvas.width = width = across
+    canvas.height = height = down
+    colour = target(colourFormat)
+    owner = target(ownerFormat)
+    depth = target(depthFormat)
+    packed = target(colourFormat)
+  }
   return {
     name: 'webgpu',
     createProgram,
@@ -161,18 +173,11 @@ export function webgpuBackend3D(context: GPUCanvasContext, device: GPUDevice): G
         source.width,
         source.height,
       ])
-      return source
+      const handle = { ...source }
+      textures.set(handle, texture)
+      return handle
     },
-    resize(across, down) {
-      if (width === across && height === down) return
-      for (const previous of [colour, depth, owner, packed]) previous?.destroy()
-      canvas.width = width = across
-      canvas.height = height = down
-      colour = target(colourFormat)
-      owner = target(ownerFormat)
-      depth = target(depthFormat)
-      packed = target(colourFormat)
-    },
+    resize,
     drawSurfaces,
     drawLook: screen,
     readFrame: () => read(context.getCurrentTexture()),
@@ -183,6 +188,7 @@ export function webgpuBackend3D(context: GPUCanvasContext, device: GPUDevice): G
       return { ...size, colour: bytes, owner: new Uint16Array(labels.buffer), depth: unpack3D(distances) }
     },
     writeTargets(targets) {
+      resize(targets.width, targets.height)
       const geometry = createGeometry(points3D(targets))
       drawSurfaces({
         program: write3D,
@@ -193,6 +199,8 @@ export function webgpuBackend3D(context: GPUCanvasContext, device: GPUDevice): G
       buffers.delete(geometry)
     },
     release() {
+      for (const texture of textures.values()) texture.destroy()
+      textures.clear()
       context.unconfigure()
       device.destroy()
     },

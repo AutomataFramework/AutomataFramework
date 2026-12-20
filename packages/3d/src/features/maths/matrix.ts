@@ -3,13 +3,15 @@ export type Matrix4 = Float32Array<ArrayBuffer>
 export type Quaternion3D = Vector3D & { w: number }
 
 export function multiply3D(left: Matrix4, right: Matrix4, into = new Float32Array(16)) {
+  const result = into === left || into === right ? new Float32Array(16) : into
   for (let column = 0; column < 16; column += 4) {
     for (let row = 0; row < 4; row++) {
       let sum = 0
       for (let index = 0; index < 4; index++) sum += left[row + index * 4]! * right[column + index]!
-      into[column + row] = sum
+      result[column + row] = sum
     }
   }
+  if (result !== into) into.set(result)
   return into
 }
 

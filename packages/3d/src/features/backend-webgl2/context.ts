@@ -13,19 +13,27 @@ function compile(graphics: WebGL2RenderingContext, source: Program3D) {
   const program = graphics.createProgram()!
   function attach(kind: number, code: string) {
     const shader = graphics.createShader(kind)!
-    graphics.shaderSource(shader, '#version 300 es\nprecision highp float;\nprecision highp int;\n' + code)
-    graphics.compileShader(shader)
-    if (!graphics.getShaderParameter(shader, graphics.COMPILE_STATUS))
-      throw new Error(graphics.getShaderInfoLog(shader) ?? 'Shader failed')
-    graphics.attachShader(program, shader)
-    graphics.deleteShader(shader)
+    try {
+      graphics.shaderSource(shader, '#version 300 es\nprecision highp float;\nprecision highp int;\n' + code)
+      graphics.compileShader(shader)
+      if (!graphics.getShaderParameter(shader, graphics.COMPILE_STATUS))
+        throw new Error(graphics.getShaderInfoLog(shader) ?? 'Shader failed')
+      graphics.attachShader(program, shader)
+    } finally {
+      graphics.deleteShader(shader)
+    }
   }
-  attach(graphics.VERTEX_SHADER, source.vertex)
-  attach(graphics.FRAGMENT_SHADER, source.fragment)
-  graphics.linkProgram(program)
-  if (!graphics.getProgramParameter(program, graphics.LINK_STATUS))
-    throw new Error(graphics.getProgramInfoLog(program) ?? 'Link failed')
-  return program
+  try {
+    attach(graphics.VERTEX_SHADER, source.vertex)
+    attach(graphics.FRAGMENT_SHADER, source.fragment)
+    graphics.linkProgram(program)
+    if (!graphics.getProgramParameter(program, graphics.LINK_STATUS))
+      throw new Error(graphics.getProgramInfoLog(program) ?? 'Link failed')
+    return program
+  } catch (error) {
+    graphics.deleteProgram(program)
+    throw error
+  }
 }
 export function webgl2Backend3D(graphics: WebGL2RenderingContext): GraphicsBackend3D {
   const { canvas } = graphics
@@ -112,6 +120,20 @@ export function webgl2Backend3D(graphics: WebGL2RenderingContext): GraphicsBacke
     }
     return result
   }
+  function resize(across: number, down: number) {
+    if (width === across && height === down) return
+    canvas.width = width = across
+    canvas.height = height = down
+    graphics.viewport(0, 0, width, height)
+    for (const target of attachments.splice(0)) graphics.deleteTexture(target)
+    graphics.bindFramebuffer(framebuffer, surfaces)
+    colour = allocate(graphics.RGBA8, first)
+    allocate(graphics.R16UI, second)
+    depth = allocate(graphics.DEPTH_COMPONENT24, graphics.DEPTH_ATTACHMENT)
+    graphics.drawBuffers([first, second])
+    graphics.bindFramebuffer(framebuffer, spare)
+    allocate(graphics.RGBA8, first)
+  }
   return {
     name: 'webgl2',
     createGeometry,
@@ -134,20 +156,7 @@ export function webgl2Backend3D(graphics: WebGL2RenderingContext): GraphicsBacke
       graphics.texParameteri(texture, graphics.TEXTURE_MIN_FILTER, graphics.LINEAR)
       return source
     },
-    resize(across, down) {
-      if (width === across && height === down) return
-      canvas.width = width = across
-      canvas.height = height = down
-      graphics.viewport(0, 0, width, height)
-      for (const target of attachments.splice(0)) graphics.deleteTexture(target)
-      graphics.bindFramebuffer(framebuffer, surfaces)
-      colour = allocate(graphics.RGBA8, first)
-      allocate(graphics.R16UI, second)
-      depth = allocate(graphics.DEPTH_COMPONENT24, graphics.DEPTH_ATTACHMENT)
-      graphics.drawBuffers([first, second])
-      graphics.bindFramebuffer(framebuffer, spare)
-      allocate(graphics.RGBA8, first)
-    },
+    resize,
     drawSurfaces,
     drawLook: screen,
     async readFrame() {
@@ -170,6 +179,7 @@ export function webgl2Backend3D(graphics: WebGL2RenderingContext): GraphicsBacke
       return { width, height, colour: colours, depth: distances, owner }
     },
     writeTargets(targets) {
+      resize(targets.width, targets.height)
       const geometry = createGeometry(points3D(targets))
       drawSurfaces({ program: write3D, background: [0, 0, 0, 1], draws: [{ geometry, uniforms: new Float32Array() }] })
       graphics.deleteBuffer(buffers.get(geometry)!)

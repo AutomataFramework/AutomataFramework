@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import { readFileSync, readdirSync } from 'node:fs'
-import { dirname, join, relative, resolve } from 'node:path'
+import { dirname, join, relative, resolve, sep } from 'node:path'
 import { layerProblems } from '../../../tests/lib/layers.ts'
 import { parted } from '../../../scripts/check-line-budgets.ts'
 
@@ -44,7 +44,7 @@ test('3D-5 no cost to games using other packages', () => {
     }
   }
 })
-const feature = (file: string) => relative(source, file).split('/')[1] ?? ''
+const feature = (file: string) => relative(source, file).split(sep)[1] ?? ''
 
 test('3D-6 the scene entry and every pure feature stay in the first nine parts', () => {
   const pure = layers.slice(0, 9)

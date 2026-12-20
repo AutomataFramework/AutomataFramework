@@ -16,7 +16,7 @@ async function check() {
 }
 async function roundTrip() {
   const backend = await openBackend3D(document.createElement('canvas'))
-  backend.resize(3, 2)
+  backend.resize(1, 1)
   const colour = Uint8Array.from({ length: 24 }, (_, index) => index * 11)
   backend.writeTargets({
     width: 3,

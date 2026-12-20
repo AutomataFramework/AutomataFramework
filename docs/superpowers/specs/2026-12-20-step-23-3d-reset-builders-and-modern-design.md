@@ -17,7 +17,7 @@ this spec wins, and [What the reset supersedes](#what-the-reset-supersedes) list
 The owner's standing rule is that design questions are asked before a spec is written. The owner answered them as
 six locked decisions and one later direction, recorded in [Locked owner decisions](#locked-owner-decisions).
 What this spec had to decide beyond them is listed in [Decisions for the owner](#decisions-for-the-owner). Ten of
-those are the owner's to confirm: K2, K3, K4, K6, K9, K12, K14, K17, K19 and K21.
+those are the owner's to confirm: K2, K3, K4, K6, K9, K12, K14, K17, K21 and K24.
 
 ## Outcome
 
@@ -205,12 +205,21 @@ sentence M2's bake uses: "… was baked from an older … Run `automata environm
 
 **Made files are generated, never committed.** `public/built/` and `intake/` are in both starters' `gitignore` and
 in this repository's. A game makes its built files with `automata environment build`. This repository makes them in
-`scripts/preview.ts build`, before the examples are bundled, and in the browser test job before its tests. That
-build has a time budget: every example's made files together take 6 minutes or less on the CI runner, the path trace
-included, and R2-7 and each unit that adds an example report the real time (RST-86).
+`scripts/preview.ts build`, before the examples are bundled. That build has a time budget: every example's made
+files together take 6 minutes or less on the CI runner, the path trace included, and R2-7 and each unit that adds
+an example report the real time (RST-86).
+
+**Browser tests build their own made files, in a Playwright `globalSetup`.** It is wired in
+`playwright.config.ts`, so `.github/workflows/ci.yml` is not edited. It builds only the examples whose tests the
+current shard selected, read from the list of tests Playwright was given, and it uses one fixed test bake profile:
+the same seed, a low fixed sample count and a coarse probe grid, so it is the same bytes on every run. It is
+capped at 60 seconds a shard and fails in one sentence over that. The profile is for tests only. The preview
+build and a game's own build never use it.
 
 **If the path trace cannot fit that budget,** the way out is fixed here so nobody invents one. Only `light.bin` is
-then committed, beside its manifest, in the allowed folders below. `tests/no-content.test.ts` passes a tracked
+then committed, beside its manifest, in a folder of its own, `public/light/`, which the build reads in place of
+making it. `public/built/` stays untracked without exception. `tests/no-content.test.ts` allows `public/light/`
+under the example and sample folders for a hashed `light.bin` and its manifest only, and passes that tracked
 `light.bin` only when its first 32 bytes equal the hash CI computes from the plan, the shell and the anatomy it has
 just rebuilt. Every other made file stays generated. Taking that way out is said in the unit's report and needs the
 owner's go.
@@ -552,13 +561,17 @@ kinds. For a model it runs these steps.
 - `props`: everything else that is solid. The capsule collides with it. **The camera never does.**
 
 The spring arm and both cameras sweep with `mask: ['world']`. So a lamp post, a railing, a crate or a tree trunk
-between the camera and the player never pulls the camera in.
+between the camera and the player never pulls the camera in. **The collision sweep also skips `world` walls
+marked fadeable**, as #409's orbit sweep already does, and it does so on the shoulder camera as on the orbit
+camera. So the collision sweep stops at solid, unfadeable `world` only, and everything it skips, fadeable walls
+and props alike, belongs to the fade.
 
 **What hides the player is faded, by a second sweep.** A prop the camera ignores can still stand in front of the
 player, and the collision sweep can no longer see it. So a new part, `fade-sweep`, runs a separate sweep every
 frame: from the player's focus point to the camera's final place, with `mask: ['props']` plus the `world` bodies
 marked fadeable. A wall span is fadeable when the plan says `"fade": true`; partitions are by default. Its hits feed
-only the fade list, by owner. It never moves the camera, and the collision sweep never reads it. **Both the shoulder
+only the fade list, by owner, so it fades exactly the two things the collision sweep skips: fadeable `world`
+walls and blocking props. It never moves the camera, and the collision sweep never reads it. **Both the shoulder
 camera and the orbit camera call it**, and the fade pass #409 built draws the listed owners dithered. A prop between
 the camera and the player therefore fades and the camera stays where it was (RST-34).
 
@@ -747,6 +760,8 @@ The test lists the files git tracks, with `git ls-files`, and no longer walks th
 or `public/built/` on a developer's machine neither fails it nor hides anything, and a tracked file under
 either fails it. One more folder is allowed under a rule of its own: `packages/modern-3d/tables/` holds two
 lookup tables as `.bin` files, which pass only when the script that makes them writes the same bytes (RST-95).
+And if the way out for a slow path trace is ever taken, `public/light/` under a sample or example folder may hold
+a hashed `light.bin` and its manifest, and nothing else.
 
 A file in one of those folders passes only when all of these hold, and the test says which one failed:
 
@@ -875,19 +890,30 @@ proceduralLayer3D(entity: Entity, figure: Figure3D, ground: GroundQuery3D): Pose
   reset and settled for 30 silent steps. The game's hash is the same with cloth on, off or reset (RST-39).
 
 **Both surfaces, and the bake's format 2.** `authorFigure3D` binds every garment and hair vertex to four cloth
-particles with four weights, in its `cloth-bind` part, as two more vertex attributes beside the joints. A skinned
-mesh reads them as they are. A baked splat needs the same binding, and format 1 of the bake does not carry it. So
-the bake goes to **format 2**:
+particles with four weights, in its `cloth-bind` part, stored in the figure's files beside the joints. A baked
+splat needs the same binding, and format 1 of the bake does not carry it. So the bake gains **format 2**:
 
 - `bake-splats` records, for each splat, the triangle it was sampled from and its three barycentric weights. It
   blends that triangle's cloth bindings exactly as it already blends joints: the four heaviest particles, made to
-  sum to one with the deterministic sums. - `gltf-splats` writes and reads the two new attributes and the triangle
-  index. `splat-surface` uploads them. The bake's mark says `format: 2`. - A format 1 bake still draws, with no
-  cloth. `automata check` says so for a figure that has a garment: "keeper.splats.glb is a format 1 bake and has no
-  cloth. Run `automata bake` again." - The two base figures have no garment and so no binding. Their bakes stay
-  valid and `base-3d` is not re-prepared for this.
+  sum to one with the deterministic sums.
+- `gltf-splats` writes and reads the two new attributes and the triangle index.
+- **`automata bake` writes format 1 when the figure has no cloth binding, and format 2 only when it has one.** So
+  the base figures' bakes and every existing bake test keep their exact bytes, and `base-3d` is not re-prepared.
+- A format 1 bake of a figure that has a garment still draws, with no cloth, and `automata check` says so:
+  "keeper.splats.glb is a format 1 bake and has no cloth. Run `automata bake` again."
 
-A mesh figure and a splat figure of the same recipe then follow the same cloth (RST-88).
+**Who draws cloth.** M1's `mesh-surface` and `splat-surface` and their vertex layouts do not change by one line.
+A cloth-bound figure, mesh or splat, is drawn only by a look's own figure parts, through `native()`, with the
+look's own vertex layout that carries the binding:
+
+| Look | Cloth-bound meshes | Cloth-bound splats |
+|---|---|---|
+| Vintage | `figure-shaders` | `figure-splats` |
+| Modern, from Phase 1 | `skinned-pbr` | `skinned-splats` |
+
+**Cloth is not drawn under the plain look or M1's old Automata look.** There a clothed figure is drawn by M1's
+surfaces in its fitted rest shape, moving with its joints only. A mesh figure and a splat figure of the same
+recipe follow the same cloth under Vintage and under Modern (RST-43, RST-88).
 
 ### Two looks, kept apart
 
@@ -922,7 +948,8 @@ account(bytes: number): void
   colour, depth and `r16uint` owner targets M1 defines and hand them back through `targets()`, which
   `readTargets`, the owner tests (RST-68) and M4's frame hooks read. Modern's forward pass therefore has the
   owner target as one of its attachments at every tier: two targets at Low (colour, owner) and four at Medium
-  and above (colour, motion, normal with roughness, owner), 20 bytes a sample, inside WebGPU's promised 32.
+  and above (colour `rgba16float` 8, motion `rg16float` 4, normal with roughness `rgba8unorm` 8 by WebGPU's own count,
+  owner `r16uint` 2), 22 bytes a sample, inside WebGPU's promised 32.
   `R16UI` is a core colour format in WebGL2, so no extension is needed. Depth is stored whenever a hook or a
   reader is registered for the frame.
 - **Vertex data reaches a look as plain arrays.** `built-scene` joins `shell.glb`, `anatomy.glb` and `light.bin`
@@ -932,7 +959,7 @@ account(bytes: number): void
   declares its own attribute layout. M1's surfaces and their layouts do not change.
 - **Cloth offsets** are one `rgba32float` texture a figure, made and bound by the look through `native()` and
   read with `texelFetch` or `textureLoad`. A skinned vertex and a splat each carry four cloth particles and four
-  weights, described under [The 60 Hz procedural runtime](#the-60-hz-procedural-runtime).
+  weights in the look's own vertex buffers, never in M1's surfaces, described under [The 60 Hz procedural runtime](#the-60-hz-procedural-runtime).
 - **Everything a look allocates is accounted.** Each buffer and texture calls `account`, so the backend's count
   is true under both looks and RST-47 can hold it.
 - **No WebGL2 extension, in either look.** The test that fails on `getExtension` covers `vintage-3d` and
@@ -1028,22 +1055,30 @@ the frame to spare for 120 frames (K15).
 
 **The worst case always fits.** The caps are held by construction, not by hope. Features that would not fit
 together are put in groups of which a scene or a shot turns on one, and the tier table lists the whole active
-set. RST-48 asserts these exact sets.
+set. **The table is the worst case once Phase 8 has shipped.** A phase's own set holds only what that phase and
+the ones before it deliver, so it is the same or smaller, and RST-48 asserts the exact set phase by phase.
 
 | Tier | Passes at half size or more | Smaller passes | Compute groups |
 |---|---|---|---|
 | Low | forward with fog, water and tone mapping; present with FXAA and upscale; one hook pass (fade or photo). **3** | none. Exposure comes from the scene's light areas | none |
 | Medium | forward; the colour copy; clear things and water; temporal anti-aliasing; composite; one hook pass. **6** | bloom at 3 levels, 6 passes; screen-space god rays, 1; exposure reduction, 1. **8** | light clusters; one spare. **2** |
-| High | forward; ambient occlusion with contact shadows at half size; reflections; the colour copy; clear things and water; temporal upscale; composite; fade hook; photo hook or one shot effect; one spare. **10** | bloom at 4 levels, 8 passes, with flare and the exposure histogram folded into the chain; occlusion blur, 2; reflection resolve, 1; cloud apply, 1. **12** | light clusters; the single-pass depth pyramid; froxel fog with quarter-size clouds; probe global illumination; culling; particles. **6** |
+| High | forward; ambient occlusion with contact shadows at half size; reflections; the colour copy; clear things and water; temporal upscale; composite; fade hook; photo hook or one shot effect; one spare. **10** | bloom at 4 levels, 8 passes, with flare and the exposure histogram folded into the chain; occlusion blur, 2; reflection resolve, 1; cloud apply, 1. **12** | light clusters; the single-pass depth pyramid; froxel fog with quarter-size clouds and the sky's lookup tables; probe global illumination; culling; particles. **6** |
 
 The groups that make those sets true on a phone:
 
 - **Global illumination.** High runs probe global illumination. Screen-space global illumination is Ultra only.
   They are never stacked on a phone.
 - **Reflections.** A scene picks hierarchical-depth reflections or one planar reflection. High never runs both.
-- **Volumes.** Froxel fog and quarter-size clouds share one compute group.
+- **Reflections cost no compute.** Reflection probes are baked by `environment light` and only sampled. No pass
+  and no compute group updates one in a frame.
+- **Volumes.** Froxel fog, quarter-size clouds and the sky's lookup tables share one compute group. The tables
+  are refreshed inside it only when the sun or the weather moves.
 - **Shot effects.** Depth of field and motion blur run in photo mode and in cutscene shots, one at a time. Neither
-  runs during play at High.
+  runs during play at High. Each is one pass in the shot slot. Motion blur at High is a single-pass gather with
+  no tile reduction pass, so it adds no smaller pass and the 12 hold.
+- **One hook pass at Low and Medium.** The fade and photo filters would compete for it. So while photo mode is
+  on at Low or Medium, wall and prop fade is suspended, and it resumes when photo mode closes. High has a hook
+  pass for each.
 - **Subsurface.** At High it is wrapped light in the surface shader. The screen-space pass is Ultra only.
 - **Bloom and exposure.** Medium has 3 levels. High has 4, with flare and the histogram inside the chain. Low has
   neither and reads exposure from its light areas.
@@ -1392,7 +1427,7 @@ it.
 | `commands` | 250 | the command pack | `author` |
 | `rest` | 80 | the three entries | |
 
-**`packages/vintage-3d`**, 16 parts:
+**`packages/vintage-3d`**, 17 parts:
 
 | Part | Budget | Holds |
 |---|---|---|
@@ -1403,7 +1438,8 @@ it.
 | `sun-shadow` | 250 | the sun's map and contact pools |
 | `atmosphere` | 250 | sky, haze, rain, wet floors |
 | `scene-shaders` | 300 | the scene's shader pair |
-| `figure-shaders` | 200 | figures and props lit by probes |
+| `figure-shaders` | 200 | figures and props lit by probes, with cloth on a mesh |
+| `figure-splats` | 250 | splat figures with their cloth binding, drawn through `native()` |
 | `decals` | 200 | decals and signs on their surfaces |
 | `transparency` | 150 | glass and clear things, sorted far to near, depth tested and not written |
 | `edges` | 120 | the silhouette edge, read from the owner target |
@@ -1413,14 +1449,14 @@ it.
 | `look` | 150 | `vintageLook3D` |
 | `rest` | 60 | the entry |
 
-**`packages/modern-3d`**, 83 parts, by phase. Phase 1's budgets are locked by this spec. The budgets of Phases 2 to
+**`packages/modern-3d`**, 84 parts, by phase. Phase 1's budgets are locked by this spec. The budgets of Phases 2 to
 8 are planned estimates: each is confirmed or re-planned against Phase 1's real-device measurements before the
 phase's first unit opens, in a short note the owner approves (K20). A re-plan may split a part or add one. It never
 raises a budget that exists.
 
 | Phase | Parts and budgets | Lines |
 |---|---|---|
-| 1 | `render-graph` 300, `frame-targets` 200, `tier-table` 150, `dynamic-resolution` 150, `gpu-timing` 120, `material-settings` 200, `pbr-shaders` 300, `pbr-shaders-low` 250, `pbr-surface` 250, `skinned-pbr` 150, `lightmaps` 200, `irradiance-volumes` 200, `image-light` 250, `sun-sky` 200, `shadow-cascades` 300, `shadow-filter` 150, `light-clusters` 300, `forward-lights` 150, `height-fog` 120, `water` 300, `water-low` 150, `exposure` 150, `tone-map` 150, `bloom` 200, `motion-vectors` 150, `temporal-aa` 250, `fxaa` 100, `ambient-occlusion` 250, `look` 200, `rest` 60 | 5,900 |
+| 1 | `render-graph` 300, `frame-targets` 200, `tier-table` 150, `dynamic-resolution` 150, `gpu-timing` 120, `material-settings` 200, `pbr-shaders` 300, `pbr-shaders-low` 250, `pbr-surface` 250, `skinned-pbr` 150, `skinned-splats` 250, `lightmaps` 200, `irradiance-volumes` 200, `image-light` 250, `sun-sky` 200, `shadow-cascades` 300, `shadow-filter` 150, `light-clusters` 300, `forward-lights` 150, `height-fog` 120, `water` 300, `water-low` 150, `exposure` 150, `tone-map` 150, `bloom` 200, `motion-vectors` 150, `temporal-aa` 250, `fxaa` 100, `ambient-occlusion` 250, `look` 200, `rest` 60 | 6,150 |
 | 2 | `sky-atmosphere` 300, `time-of-day` 150, `froxel-fog` 300, `god-rays` 150, `clouds` 300, `weather` 250 | 1,450 |
 | 3 | `depth-pyramid` 150, `screen-reflections` 300, `reflection-probes` 250, `planar-reflections` 200, `specular-aa` 80, `screen-gi` 300, `probe-gi` 300, `bent-normals` 150 | 1,730 |
 | 4 | `detail-levels` 200, `impostors` 200, `gpu-culling` 300, `indirect-draws` 200, `meshlets` 300, `grass` 300, `wind` 150, `foliage` 200 | 1,850 |
@@ -1429,7 +1465,7 @@ raises a budget that exists.
 | 7 | `depth-of-field` 250, `motion-blur` 200, `physical-camera` 120, `colour-tables` 150, `lens-flare` 150, `temporal-upscale` 300, `smaa` 300, `smaa-tables` 100 | 1,570 |
 | 8 | `gpu-particles` 300, `skin-eyes` 250, `morph-targets` 200, `trace-structures` 300, `compute-trace` 300, `denoise` 250 | 1,600 |
 
-**Why those seven parts exist.** `pbr-shaders` and `water` hold the WebGPU shaders only. The WebGL2 Low set has its
+**Why seven of those parts exist.** `pbr-shaders` and `water` hold the WebGPU shaders only. The WebGL2 Low set has its
 own smaller shaders in `pbr-shaders-low` and `water-low`, so neither pair shares a 300-line part. `triplanar`,
 `anti-tiling` and `weathering` are parts of their own, not lines squeezed into `detail-maps` and `decals`. The
 lookup tables that area lights and SMAA need are data, not code: a script under `scripts/` makes them, seeded and
@@ -1462,12 +1498,12 @@ them and compares the bytes (RST-95).
 |---|---|---|---|
 | `build-3d` | 51 | 11,700 | 300 |
 | `characters-3d` | 26 | 5,130 | 300 |
-| `vintage-3d` | 16 | 3,230 | 300 |
-| `modern-3d` | 83 | 17,290 | 300 |
+| `vintage-3d` | 17 | 3,480 | 300 |
+| `modern-3d` | 84 | 17,540 | 300 |
 | `examples-3d` | 12 | 1,440 | 120 |
 | `base-3d` | 1 | 60 | 60 |
 | new parts in `tools`, `3d` and `worlds` | 12 | 1,860 | 250 |
-| In all | 201 | 40,710 | 300 |
+| In all | 203 | 41,210 | 300 |
 
 **Existing parts the reset changes, each inside its budget.** Each count is at the base commit. A second count in
 brackets is the same part after #409, measured from that pull request's head, because R1-8 and R1-9 build on it.
@@ -1480,13 +1516,12 @@ Every row's sum stays inside the budget on `main`, and no budget in this table c
 | `3d/backend-webgpu` | 281 (257) of 300 | 0 | nothing: `backend-native` builds its members from the device and context the opener holds |
 | `3d/backend-webgl2` | 255 (299) of 300 | 0 | nothing, for the same reason. It has one line free after #409, so no reset line may land in it |
 | `3d/webgpu-pipeline` (new in #409) | (74) of 100 | 0 | the reset's passes live in the look packages |
-| `3d/backend-open` | 23 of 60 | 6 | it attaches `native()` and `account` to the backend it opens |
+| `3d/backend-open` | 23 of 60 | 14 | it attaches `native()` and `account` to the backend it opens, and asks for the optional WebGPU features an adapter offers in `requestDevice()`: `timestamp-query`, and indirect multi-draw where offered |
 | `3d/draw` | 170 (187) of 200 | 6 | it hands a pipeline its draw list; the types move to `draw-list` |
 | `3d/bake-splats` | 81 of 200 | 30 | each splat's triangle, barycentric weights and blended cloth binding |
 | `3d/gltf-splats` | 87 of 150 | 25 | writing and reading the two attributes and the triangle index |
-| `3d/splat-surface` | 144 (150) of 300 | 30 | uploading the binding and reading the cloth texture |
-| `3d/mesh-surface` | 121 (127) of 250 | 20 | the two cloth attributes |
-| `3d/bake` | 110 of 200 | 10 | the mark's `format: 2` and the format 1 sentence |
+| `3d/splat-surface`, `3d/mesh-surface` | 144 (150) of 300, 121 (127) of 250 | 0 | nothing. Cloth is drawn by the looks' own figure parts, so M1's surfaces and layouts stay as they are |
+| `3d/bake` | 110 of 200 | 10 | format 2 only when a binding is present, and the format 1 sentence |
 | `3d/wall-fade` | 2 (28) of 120 | 40 | the fade list fed by `fade-sweep`, by owner |
 | `3d/fade` (new in #409) | (9) of 120 | 20 | the fade pass re-hosted on the pipeline's post-solid hook |
 | `3d/shoulder-camera` | 167 of 300 | 15 | it calls `fade-sweep` after it settles |
@@ -1548,7 +1583,7 @@ row marked **Gate** is where a milestone pauses for the owner's preview inspecti
 | R2-4 | R1-9, and the owner (K24) | Vintage's materials with `glow`, geometry, scene and figure shaders, glass and filtered textures, on the native grid |
 | R2-5 | R2-3, R2-4 | Vintage's point lights, the sun's shadow and contact pools |
 | R2-6 | R2-5 | Vintage's atmosphere, the silhouette edge, the palette with its anchored dither and the hybrid screen; `vintageLook3D` |
-| R2-7 | R2-2, R2-3 | `environment build`, the manifest with relative paths and the made-file checks; `public/built/` ignored and built in the preview build inside its time budget |
+| R2-7 | R2-2, R2-3 | `environment build`, the manifest with relative paths and the made-file checks; `public/built/` ignored and built in the preview build inside its time budget; the Playwright `globalSetup` and its test bake profile |
 | R2-8 | R2-6, R2-7, R1-7 | inspection works on a built plan in Vintage |
 | R2-9 | R2-8, R1-6 | the `/sectors/` and `/looks/` examples replace `/3d/` and `/beautify/` |
 | **Gate R2** | R2-9 | the owner looks at `/sectors/` and `/looks/` in all five atmospheres |
@@ -1581,7 +1616,7 @@ row marked **Gate** is where a milestone pauses for the owner's preview inspecti
 | R4-4 | R4-3 | `authorFigure3D`, the record and the mark; `figure author` and `figure record`; opt-in splats by `automata bake` |
 | R4-5 | R1-5 | the motion intent, gait, body motion, hands, faces and actions as one `PoseLayer3D`; `figure pose` |
 | R4-6 | R4-5 | `LivePair3D`, `Troupe3D` and speech |
-| R4-7 | R4-4, R4-5 | XPBD cloth and secondary motion, drawn on a mesh and on splats; the bake's format 2 |
+| R4-7 | R4-4, R4-5 | XPBD cloth and secondary motion, drawn under Vintage on a mesh and on splats (`figure-splats`); the bake's format 2 |
 | R4-8 | R4-6, R4-7, R3-9 | `/figure/` gains authored characters; `/pose/`, `/capsule/` and `/troupe/` rebuilt |
 | R4-9 | R4-8 | the two character skills, in both starters |
 | **Gate R4** | R4-8 | the owner looks at two authored characters walking, reaching and handing off |
@@ -1590,7 +1625,7 @@ row marked **Gate** is where a milestone pauses for the owner's preview inspecti
 
 | Unit | Waits on | Result |
 |---|---|---|
-| R5-1 | R1-9, R2-3 | Phase 1a: the render graph, targets, the tier table, dynamic resolution, timing, PBR, lightmaps and irradiance volumes |
+| R5-1 | R1-9, R2-3 | Phase 1a: the render graph, targets, the tier table, dynamic resolution, timing, PBR, skinned figures and splat figures with cloth, lightmaps and irradiance volumes |
 | R5-2 | R5-1 | Phase 1b: image and sky light, the sun, cascaded shadows, clustered and forward lights |
 | R5-3 | R5-2 | Phase 1c: height fog, water, exposure, tone mapping, bloom, motion vectors, temporal anti-aliasing, FXAA, ambient occlusion |
 | R5-4 | R5-3, R2-7 | lightmaps in `environment light`; `automata measure` |
@@ -1749,8 +1784,10 @@ marked both, software WebGPU. Browser tests read targets as numbers; none takes 
 - **RST-42.** Node: `Troupe3D` runs four actors through a committed script; each reaches each waypoint on its
   tick within 20 mm, and the state's hash at the end equals a committed hash. A speech cue of 0.8 at tick 120
   opens the mouth to 0.8 on tick 120 with sound muted.
-- **RST-43.** Browser, both backends: the cloth's offsets reach a mesh and a splat figure; with every offset
-  zero the frame equals the frame with cloth off. WebGL2 turns on no extension. The lattice never exceeds 256
+- **RST-43.** Browser, both backends: under `vintageLook3D`, and under `modernLook3D` once R5-1 is in, the cloth's
+  offsets reach a mesh and a splat figure through the look's own buffers made with `native()`; with every offset
+  zero the frame equals the frame with cloth off. Under the plain look the same figure draws with no cloth, and
+  `mesh-surface` and `splat-surface` are unchanged files. WebGL2 turns on no extension. The lattice never exceeds 256
   particles.
 - **RST-44.** Node: `automata bake` on an authored figure writes its splats, and M2's BAKE-16 passes on it: every
   splat follows its triangle through ten committed poses within `1 / 65536`.
@@ -1765,25 +1802,32 @@ marked both, software WebGPU. Browser tests read targets as numbers; none takes 
 - **RST-47.** Browser: switching the look keeps the camera, the scene and every entity, takes effect by the next
   frame, and frees the old pipeline's GPU memory (the backend's own count returns to within 1 MB of a fresh
   open).
-- **RST-48.** Node, and browser on WebGPU: a test builds the render graph for each tier with every feature the
-  matrix allows at that tier turned on in its worst allowed combination, and asserts the exact active set, by
-  name and count, with a colour copy counted as a pass and shadow passes counted apart:
+- **RST-48.** Node, and browser on WebGPU: a test builds the render graph for each tier with every feature that
+  has shipped turned on in its worst allowed combination, and asserts the exact active set, by name and count,
+  with a colour copy counted as a pass and shadow passes counted apart. The set for a phase names only what that
+  phase and the ones before it deliver. **At Phase 1:**
   - **Low:** forward; present; one hook pass. 3 passes at half size or more, 0 smaller, 0 compute groups, and 1
     shadow cascade.
   - **Medium:** forward; the colour copy; clear things and water; temporal anti-aliasing; composite; one hook
-    pass. 6. Smaller: bloom at 3 levels, 6 passes; god rays, 1; exposure, 1. 8. Compute: light clusters and one
-    spare. 2. Shadows: 2 cascades and no local atlas.
-  - **High:** forward; ambient occlusion with contact shadows; reflections; the colour copy; clear things and
-    water; temporal upscale; composite; the fade hook; the photo hook or one shot effect; one spare. 10.
-    Smaller: bloom at 4 levels, 8 passes, with flare and the exposure histogram inside it; occlusion blur, 2;
-    reflection resolve, 1; cloud apply, 1. 12. Compute: light clusters; the single-pass depth pyramid; froxel
-    fog with quarter-size clouds; probe global illumination; culling; particles. 6. Shadows: 3 cascades and 1
-    local atlas.
+    pass. 6. Smaller: bloom at 3 levels, 6 passes; exposure, 1. 7. Compute: light clusters. 1. Shadows: 2
+    cascades.
+  - **High:** forward; ambient occlusion at half size; the colour copy; clear things and water; temporal
+    anti-aliasing; composite; the fade hook; the photo hook. 8. Smaller: bloom at 4 levels, 8 passes, with the
+    exposure histogram inside it; occlusion blur, 2. 10. Compute: light clusters. 1. Shadows: 3 cascades.
+
+  **Each later phase adds only these, and the test's list grows with it:** Phase 2, god rays at Medium (8
+  smaller), cloud apply at High (11 smaller), and the one volumes group with the sky's tables (2 compute at
+  High). Phase 3, the reflections pass (9) and its resolve (12 smaller), the single-pass depth pyramid and probe
+  global illumination (4 compute). Phase 4, culling (5 compute). Phase 6, contact shadows inside the occlusion
+  pass, and the 1 local shadow atlas at High. Phase 7, temporal upscale in place of temporal anti-aliasing,
+  flare inside the bloom chain, and one shot effect sharing the photo hook's slot, with one pass left spare
+  (10). Phase 8, particles (6 compute). That ends at the table's High row: 10, 12 and 6.
 
   The test also asserts each exclusion: no screen-space global illumination and no screen-space subsurface pass
-  below Ultra; never both depth reflections and a planar reflection; no depth of field or motion blur outside a
-  photo or cutscene shot at High, and never both at once. It fails when a pass is added that the list does not
-  name.
+  below Ultra; never both depth reflections and a planar reflection; no pass or compute group that updates a
+  reflection probe; no depth of field or motion blur outside a photo or cutscene shot at High, never both at
+  once, and motion blur as one gather pass with no tile pass; and at Low and Medium, no fade pass in a frame
+  where photo mode is on. It fails when a pass is added that the list does not name.
 - **RST-49.** Browser, WebGPU: the forward pass at Medium and above begins once and writes its three targets;
   no pass loads a target it then clears; depth is stored only at tiers that read it (the test reads each pass's
   load and store operations).
@@ -1895,16 +1939,22 @@ marked both, software WebGPU. Browser tests read targets as numbers; none takes 
   on the other. Under each look and each backend, `targets()` gives colour, depth and an `r16uint` owner
   target, and a figure pixel and a wall pixel read back their owners. A buffer made through `native()` and
   accounted raises the backend's byte count by its size, and freeing it lowers it.
-- **RST-86.** Node: no file under `public/built/` or `intake/` is tracked by git anywhere in the repository.
-  `scripts/preview.ts build` makes every example's built files, and the job fails when that takes more than 6
-  minutes on the CI runner. The unit's report gives the time.
+- **RST-86.** Node and browser: no file under `public/built/` or `intake/` is tracked by git anywhere in the
+  repository. `scripts/preview.ts build` makes every example's built files, and the job fails when that takes
+  more than 6 minutes on the CI runner. Browser tests get theirs from a Playwright `globalSetup` wired in
+  `playwright.config.ts`, with no edit under `.github/`: it builds only the examples the shard's test list
+  selects, with the fixed test bake profile, writes the same bytes on two runs, and fails over 60 seconds a
+  shard. The unit's report gives both times. If the way out is taken, the tracked file is
+  `public/light/light.bin` with its manifest, and nothing else is tracked there.
 - **RST-87.** Node and browser: no two lightmap charts overlap, every chart has its two-texel gutter, and the
   atlas is the same bytes on two machines. On `/sectors/`, a crate against a lit wall and the wall beside it
   differ in brightness by less than 10 in 100 at four stations.
-- **RST-88.** Node and browser: for one recipe, the cloth offset of each splat equals the offset blended from
-  its source triangle's vertices within `1 / 65536` through ten committed poses. A format 1 bake of a figure
-  with a garment fails `automata check` with the sentence above, and still draws. The base figures' bakes are
-  unchanged bytes.
+- **RST-88.** Node and browser: `automata bake` writes format 1, with the bytes it writes today, for a figure
+  with no cloth binding, the two base figures among them, and format 2 only for a figure that has one. For one
+  clothed recipe, drawn through `vintageLook3D` and `modernLook3D` with buffers made by `native()`, the cloth
+  offset of each splat equals the offset blended from its source triangle's vertices within `1 / 65536` through
+  ten committed poses, and the mesh figure and the splat figure cover the same owner pixels within 2 in 100. A
+  format 1 bake of a figure with a garment fails `automata check` with the sentence above, and still draws.
 - **RST-89.** Browser, both backends, Vintage: a `glow` material at night is brighter than its lit neighbour; a
   decal's pixels lie on its wall and carry the wall's owner; a figure behind glass is tinted and a figure in
   front is not; a figure's edge pixels against a wall are one palette step darker; and the flicker number is 0
@@ -1927,7 +1977,7 @@ marked both, software WebGPU. Browser tests read targets as numbers; none takes 
   pixels are the asset's.
 - **RST-95.** Node: the table script, run twice and on two machines, writes the same bytes as the committed
   `.bin` tables. `tests/no-content.test.ts` allows `.bin` only at `packages/modern-3d/tables/` and, if the way
-  out in RST-86 is taken, a hashed `light.bin`.
+  out in RST-86 is taken, a hashed `light.bin` under `public/light/`.
 - **RST-96.** Node: the tracked prepared sounds of `sample-3d` are 12 MB or less together, and of each example
   2 MB or less. The test names the largest file when it fails.
 
@@ -1960,7 +2010,7 @@ marked both, software WebGPU. Browser tests read targets as numbers; none takes 
 | RST-35, RST-37, RST-38, RST-44 | R4-1 to R4-4 | Node |
 | RST-36, RST-40 | R4-5 | Node and browser |
 | RST-41, RST-42 | R4-6 | Node |
-| RST-39, RST-43 | R4-7 | Node and browser |
+| RST-39, RST-43 | R4-7, R5-1 | Node and browser |
 | RST-45 to RST-54 | R5-1 to R5-5 | Node and browser |
 | RST-55 to RST-58 | R5-9 | Device |
 | RST-59 | R5-10 to R5-16 | Device and browser |
@@ -1973,7 +2023,7 @@ marked both, software WebGPU. Browser tests read targets as numbers; none takes 
 | RST-85 | R1-9, R2-6, R5-5 | Node and browser |
 | RST-86 | R2-7 | Node |
 | RST-87 | R2-3, R5-4 | Node and browser |
-| RST-88 | R4-7 | Node and browser |
+| RST-88 | R4-7, R5-1 | Node and browser |
 | RST-89 | R2-4 to R2-6, R3-7 | Browser |
 | RST-90 | R1-1 | Node |
 | RST-91 | R1-3, R1-4 | Node |
@@ -2033,7 +2083,7 @@ Each is reversible before its unit is built. "Owner" marks the ten to confirm: K
 
 ## Risks
 
-- **This is a large reset.** 201 new parts and about 41,000 lines of budget. The units are ordered so each
+- **This is a large reset.** 203 new parts and about 41,000 lines of budget. The units are ordered so each
   milestone ships something a player can see, and the gates stop a wrong direction after one milestone, not five.
 - **The iPhone gates may not be runnable.** If no Pro Max or SE is at hand, the gates stay "not measured" and
   Modern's 60 frames a second is a design target, not a fact (K17).
@@ -2053,7 +2103,7 @@ Each is reversible before its unit is built. "Owner" marks the ten to confirm: K
   That is allowed by the format, and the gutter and the bake only need it to be the same everywhere.
 - **The baked path trace may be slow on a large plan.** It is seeded with a fixed sample count, so its time is
   known. Built files are made in the preview build inside 6 minutes (RST-86). R2-3 reports the time for Lantern
-  Yard, a plan may lower its probe density, and the one fixed way out is a committed, hashed `light.bin`.
+  Yard, a plan may lower its probe density, and the one fixed way out is a committed, hashed `light.bin` under `public/light/`.
 - **Later Modern phases are estimates.** Their pass caps and part budgets are re-confirmed against real phones
   before each opens (K20). A phase that cannot fit is re-planned, cut or moved to Ultra, and never ships late
   frames to keep a feature.

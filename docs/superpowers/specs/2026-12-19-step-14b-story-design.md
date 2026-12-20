@@ -15,6 +15,17 @@ here and listed under [Calls made in the revision](#calls-made-in-the-revision).
 step 14's last open pull request, #306, merged too. Every count and list below is `main` 03c0f706's, which holds
 all of step 14's U units.
 
+**Revised, 2026-12-19, after the owner approved the mockups (rev 5).** Four things changed, and this revision folds
+each in. The owner approved the step 14b mockups at rev 5, answered its three open calls, and the design review
+added build notes. They are in [What the approved mockups changed](#what-the-approved-mockups-changed), which holds
+wherever an older sentence in this spec disagrees with it. The owner chose one package for the game pieces,
+`@automataframework/extensions`: this step's five features and the parts that draw them are built there, and
+`Game.holds` and `Game.plus` stay in core. The `"show"` rules of the [extensions and HUD
+spec](2026-12-19-extensions-and-aaa-hud-design.md) replace step 14a's fixed show table and its planned
+`context-show` part. And unit Y-0 is merged on `main`, in pull request #323: `rule-parameters`, `access-rows`,
+`episode-run` and `speech` are parts of their own at `main` 4887a744, so "nothing is built" above is true of
+everything after Y-0.
+
 Sources: `docs/superpowers/roadmap-details.md` rows 14b, 14-talk, 14-director, 14-journal, 14-tips, 14-access,
 14-ngplus, 20-t and 20-q; `docs/queue.md` item 4; `docs/owner-rules.md` lines of 2026-12-01 16:34 UTC and
 2026-12-02 02:58 UTC (patterns of three kinds), 2026-12-08 13:10 UTC (a mockup before new UI), 2026-12-09 05:04 UTC
@@ -82,8 +93,8 @@ overruling it would change.
     makes, after the credits.
 14. **A tip.** It never stops play. One shows at a time. It leaves when the player does what it names, or after
     8 s.
-15. **The Journal's four tabs on a small phone.** The mockup draws two treatments and recommends the first: a strip
-    of four icons that shows the open tab's word, or a second drop-down.
+15. **The Journal's four tabs.** A strip of four icons at every width, with the word on the open one. The owner
+    approved it with rev 5 of the mockups, and the second drop-down is gone.
 
 Three combined public examples replace one example per row, for step 14b only, as steps 14 and 14a did.
 
@@ -123,7 +134,7 @@ Three combined public examples replace one example per row, for step 14b only, a
 |---|---|---|
 | Command | design | `talk.next`, `talk.choose`, `sequences.skip` and `difficulty.set` are each a `Command` on `PlayerInput.commands`, run by a registered rule action |
 | State | design | an open talk is a card and a line. A sequence's run is the step it is on. Each moves on by one rule, from plain data |
-| Strategy | design | how a step runs and how it finishes when skipped, one entry for each step type. The Journal's strip or drop-down, by width |
+| Strategy | design | how a step runs and how it finishes when skipped, one entry for each step type |
 | Observer | design | the shell's bus carries `feedback` and the new `say` to the parts that draw and the voice that reads |
 | Composite | design | the Journal is a Select tab with tabs of its own and answers the same three calls every tab does, so it nests with no special case |
 | Type Object | game | a card's, a step's, a found thing's, a tip's and a difficulty level's line in its content file |
@@ -1180,8 +1191,8 @@ This is decision 14. New part `tip-prompt`.
   does not run, since the tick stands still.
 - Where the words have `{button}` it draws the action's live face: a pad's picture, a key's cap, or on touch the
   word on that on-screen button.
-- It leaves when `host.game.pressed(action, player)` answers true, or after 480 ticks, 8 s, by step 14a's
-  `contextShows`. A tip with no action leaves after its time.
+- It leaves when `host.game.pressed(action, player)` answers true, or after 480 ticks, 8 s, which is its
+  overlay's `for` in the show rule. A tip with no action leaves after its time.
 - It is said once as it shows, with the kind `game`, as "Tip: Press E to talk", the button named in words.
 - A replay shows none, as it shows no notices. `round`'s `drain` passes a `line` on and drops a `tip`.
 - A tip with a `player` shows on that player's page only.
@@ -1203,16 +1214,15 @@ The `journal` tab of step 14a's Select menu. Its frame, new part `journal`, draw
   holds 300 lines starts with one line that says earlier lines are not kept.
 - **`journal-tips`.** The tips seen, in the file's order, each with its live button drawn where `{button}` is.
 - **Nothing yet.** Each tab has its own line for when it is empty.
-- **Small phones.** This is decision 15. At 480 px of width or more the inner tabs are a strip of icons with a
-  word under each. Under 480 px the mockup draws two treatments. In treatment A the strip stays a strip of four
-  icons under Select's own drop-down, and only the open tab shows its word. In treatment B the strip becomes a
-  second drop-down, as step 14a rules for Inventory's kinds. This spec builds A unless the owner picks B.
+- **Small phones.** This is decision 15. The inner tabs are a strip of four icons at every width, and the open
+  tab shows its word. In a short box they sit two to a row beside one compact row. A Journal with a tab turned
+  off shows three icons.
 - **Keys and pad.** The inner strip is a row of buttons. Left and right move along it and a press opens a tab.
   The shoulder buttons and the `[` and `]` keys keep stepping Select's own tabs.
 - **Back.** With a found thing's card open, Back closes the card. Otherwise it is Select's own Back.
 
-Treatment A asks one thing of `tab-strip`: a value `narrow`, which is `'drop-down'` when not given and `'icons'`
-for the Journal. Treatment B asks nothing of it.
+This asks one thing of `tab-strip`: a value `words`, which is `'all'` when not given and `'open'` for the
+Journal, where only the open tab shows its word.
 
 ### Accessibility extras
 
@@ -1390,7 +1400,7 @@ them, or in step 14a's forty-three. A script compared the lists before this spec
 keys are used again:
 `sizeSmall`, `sizeNormal` and `sizeBig` name the subtitle sizes, `countOf` says how many things are found,
 `holdTap` is the word on each row's switch, and `hintNext` and `hintChoose` are the controls strip's two hints.
-The Journal's drop-down in treatment B takes step 14a's `sections`.
+The Journal has no drop-down, and step 14a's `sections` key is gone.
 An example's own words (a speaker's name, a line, a tip, a level's name) live in that example's `messages/`.
 
 ## What step 20 adds
@@ -1410,6 +1420,108 @@ Step 20 builds on this step and changes none of its shapes.
 Until step 20, `automata check` refuses a `call` to a name under `camera.`, since the framework has none yet.
 Step 20 adds its names to the table that check reads and removes nothing.
 
+## What the approved mockups changed
+
+The owner approved the step 14b mockups on 2026-12-19, at rev 5: 26 boards over the thirteen surfaces, drawn to
+agree a direction and not checked pixel by pixel, under the owner's rule of the same day. The design review
+passed all thirteen. Where a sentence above disagrees with this section, this section holds. Small edge cases
+are build notes: each is fixed once in code and has a test, criteria C88 to C106, with no further mockup round.
+
+### Where each piece lives
+
+Core keeps only its own primitives. The owner chose one package for the game pieces,
+`@automataframework/extensions`, which a game lists in `automata.json` and imports. The seams are in the
+[extensions and HUD spec](2026-12-19-extensions-and-aaa-hud-design.md#the-extensions-package).
+
+| Piece | Package | Folder |
+|---|---|---|
+| the control hold (`Game.holds`, `setInputs`' second value, `seen` and `masked`), `Game.plus`, `Start.plus`, `Play.plus`, the save's two fields, the rule manager's `run`, the `line` and `tip` feedback lines | core | as this spec says |
+| `rule-parameters` | core | merged by Y-0. Its table of shapes leaves with the extensions spec's EX-1, and `actionCatalog` takes its place |
+| `talk`, `sequences`, `journal`, `tips`, `difficulty` | extensions | `src/features/<name>/`, with the subpaths `/talk`, `/sequences`, `/journal`, `/tips` and `/difficulty` |
+| `speech`, `access-rows`, `episode-run` | shell | merged by Y-0 |
+| `subtitles`, `story-overlays`, `plus-offer`, `story-start` and each Controls row's switch | shell | `src/features/<name>/` |
+| `dialogue-box` | extensions, `/ui/talk` | `src/features/ui-dialogue-box/` |
+| `journal`, `journal-goals`, `journal-found`, `journal-talk`, `journal-tips` | extensions, `/ui/journal` | `src/features/ui-journal/` and one folder for each inner tab |
+| `tip-prompt` | extensions, `/ui/tips` | `src/features/ui-tip-prompt/` |
+| `difficulty-row` | extensions, `/ui/difficulty` | `src/features/ui-difficulty-row/` |
+
+`Game.holds` and `Game.plus` stay in core because a game with no extension can use both, and because `step`,
+the saves and a recording read them. `talkHolds` and `sequenceHolds` are the extensions' own functions, which a
+game names in its `holds`. Subtitles stay in the shell: a `line` and a cue are core's, and a game with no talk
+can speak a line. Each `ui-` folder keeps the budget its part has in the [Shell](#shell) table. Each of the
+five features is one `Extension` with its kinds, its actions, its prefixes and its checks, and
+[What automata check says](#what-automata-check-says) is answered through `Extension.check`. `sequences` needs
+`talk` and `paths` listed. `journal`'s Goals tab needs `goals`.
+
+The talk box, the tip and the subtitles are overlays of the show rule, with `on` alone: a talk's line, a `tip`
+and a `line`. None is on the screen at rest, and none counts toward `uncoveredView2D()`. The tip's 8 s is its
+overlay's `for`, so `hud-show` gains no row for it.
+
+### The owner's three calls
+
+1. **The title on a computer stays "Select".** The wide strip already names every tab with a word. On a phone
+   the icons have no words, so the title names the open tab, such as "Journal".
+2. **"Change colour" is a row of its own.** In couch play it is a 44 px row directly under the open player's
+   heading, clear of the key boxes, at every size. Its swatch shows the player's mark shape as well as the
+   colour, so it reads in every palette. The heading stays one target that opens and closes.
+3. **The 1280 by 720 subtitle board keeps its touch pads.** It is the board that proves a subtitle clears the
+   pads. Boards with keys are the tip and example boards.
+
+### What carries over from step 14a's approved mockups
+
+- Icon tabs at every width. The Select tabs sit along the bottom on a phone. The Journal's four inner tabs are
+  icons, with the word on the open one. Decision 15 is settled as treatment A, and the second drop-down is gone.
+- Select and Pause as one joined control in short boxes, 89 by 44 px, 8 px from the top and the right.
+- 8 px of side padding, with 5 px above and below in a chip and a tip, and 3 px in a notice.
+- Short-box pads 8 px apart and 6 px from every edge, at step 14a's places.
+- Compact 44 px rows, with position dots where one row of several shows. In a short box the Journal's inner
+  tabs sit two to a row beside one compact row with dots.
+- Lists end on whole rows with a scroll bar and chevrons. No fade and no sliver. Most contrast never lowers a
+  contrast. The Controls list has no bottom fade.
+
+### Rules the review settled
+
+- **The speaker's name.** At 360 px of width the name is inline, as "Barquero:", at any length and at every text
+  size. From 480 px it may stand as a heading above the line.
+- **Where a subtitle sits.** Bottom centre. It moves up over the play area only when the pads leave no clear
+  place at the bottom. The rule is tested in the 640 by 212 box.
+- **A tip shows alone** means one tip at a time. A notice, such as "Found: Ferry log", may show with it.
+- **During a talk** only the talk box and Pause show. The stick, the buttons and Select step away. A choice that
+  is not open is dashed and says "Not available". In a short box the line and Next share one row.
+- **The tip sits at the top**, in the first clear place beside the HUD.
+- **Goals.** Each state has its own mark: a ring, a dashed ring with "Optional", a tick, and a dashed row for
+  "No longer open". None relies on colour.
+- **The talk log.** Oldest first, opened at its end, whole lines only. The player's own choices carry a reply
+  arrow and "You:".
+- **A marked save card** says "New Game+ 2" in bold before the details. In a short box it drops the picture and
+  sets two lines.
+- **The example pages** are drawn at 640 by 360 with the game's box at 640 by 212, the page's own short size.
+  There is no 640 by 183 page.
+
+### Build notes
+
+Each is fixed in code and tested once.
+
+- **Spanish, Bigger text, 640 by 183.** A subtitle or a tip may find no clear place beside the pads. It then
+  drops the oldest line, steps its size down one level, and then waits.
+- **A talk with choices in a short box** takes the full height. HUD chips it would cover are not drawn while it
+  shows, and Pause stays.
+- **The phone's bottom tab bar.** Six 44 px tabs need 296 px with their gaps. It fits at 360 px. Under 320 px
+  the gaps shrink before any tab does.
+- **The joined Select and Pause control.** The top-left chip row stops 8 px short of it at Bigger text.
+- **Dark notices at 3 px above and below.** Their words keep 4.5:1, and their white rim is 1.5 px at More and
+  at Most contrast.
+- **The save card at 183 px with Bigger text** shows one card at a time. The subtitle sample at 183 px scrolls
+  with its row.
+- **Not in the 26 boards, so covered by tests.** The "Read game text out loud" row, and Click or Tap to try on
+  the example pages, each have a browser test. A touch frame says "Tap".
+- **The 6 px edge rule on the 640 by 183 subtitle and cue board**, where the Y pad and the A pad's dashed ring
+  sit close to Pause.
+- **Talk box cases.** Two choices, a line long enough to scroll, and the second player's chip in couch play.
+- **Empty and reflowed tabs.** The Goals tab and the Talk tab each have their own line when empty. A Journal
+  with one inner tab turned off reflows its strip to three icons.
+- **Words.** The Spanish in the mockups is a draft for fit only. All six languages need a native read.
+
 ## Line budgets
 
 Counted at `main` 03c0f706 with `bun scripts/check-line-budgets.ts`. A part that would pass its budget is split,
@@ -1420,6 +1532,16 @@ A new core feature is added to the layer list in `packages/core/tests/architectu
 `scripts/check-line-budgets.ts`, in the same pull request. A new shell feature is added to the layer list in
 `packages/shell/tests/architecture.test.ts` and to one part in `packages/shell/tests/parts.ts`, in the same pull
 request. The architecture tests fail until both agree.
+
+**After the extensions spec and Y-0.** The tables below were written before the owner chose the extensions
+package and before Y-0 merged. They still give each part's budget and what it imports, and no budget is raised
+by the move. [Where each piece lives](#where-each-piece-lives) says which package each part is built in. At
+`main` 4887a744, `bun scripts/check-line-budgets.ts` counts the four parts Y-0 split: `core/rule-parameters` 65
+of 150, `shell/access-rows` 53 of 80, `shell/episode-run` 84 of 100 and `shell/speech` 16 of 100. It counts
+`core/rules` at 363 of 450, `shell/screens` at 560 of 600 and `shell/play` at 314 of 350, each with the room
+this spec planned. `talk`, `journal`, `tips`, `difficulty` and `sequences` are rows of `extensionParts` at the
+budgets below, and are not added to core's layer list or to `coreParts`. A shell part that draws one feature's
+screen is a `ui-` folder in the package, at the same budget, and is not added to the shell's layer list.
 
 Two kinds of name are in the lists below that are not in the real lists at 03c0f706.
 
@@ -1490,7 +1612,7 @@ New shell parts, lowest first. Each is one feature folder of the same name.
 
 | Part | Sits | Budget | Imports |
 |---|---|---|---|
-| `speech` | after `shows` (after step 14a's `context-show`), before `access` | 100 | none |
+| `speech` | after `shows` (after step 14a's `hud-show`), before `access` | 100 | none |
 | `access-rows` | after `resume-count` | 80 | `host`, `theme`, `player-chip` |
 | `subtitles` | after `access-rows` | 150 | `host`, `theme` |
 | `difficulty-row` | after `subtitles`, before `screens` | 80 | `host`, `theme`, `row-notes` |
@@ -1500,7 +1622,7 @@ New shell parts, lowest first. Each is one feature folder of the same name.
 | `journal-tips` | after `journal-talk` | 80 | `host`, `theme`, `hint-look`, `scroll-bar` |
 | `journal` | after `journal-tips`, before step 14a's `select-menu` | 120 | `tab-strip`, `game-formats`, `journal-goals`, `journal-found`, `journal-talk`, `journal-tips`, `host`, `theme` |
 | `dialogue-box` | after `select-menu` | 220 | `host`, `theme`, `hint-look`, `player-chip`, `scroll-bar` |
-| `tip-prompt` | after `dialogue-box` | 120 | `host`, `theme`, `hint-look`, `context-show` |
+| `tip-prompt` | after `dialogue-box` | 120 | `host`, `theme`, `hint-look`, `hud-show` |
 | `story-overlays` | after `tip-prompt`, before `play-overlays` | 60 | `subtitles`, `dialogue-box`, `tip-prompt`, `host` |
 | `plus-offer` | after `next-episode`, before `speed` | 80 | `formats`, `flow` |
 | `episode-run` | after `retry-point`, before `play` | 100 | `preload` |
@@ -1521,7 +1643,7 @@ The shell's whole layer list after this step.
 ```text
 formats, ~game-formats, words, bus, ~pause-holders, online-port, online-play, settings, seats, player-chip, theme,
 signal-colours, safe-box, ~edge-pointer, touch-arcs, touch-places, touch-drop, graphics, page, top-bar,
-press-to-start, remap, device, rumble, sound, shows, ~context-show, +speech, access, feel, level-fade, signpost,
+press-to-start, remap, device, rumble, sound, shows, ~hud-show, +speech, access, feel, level-fade, signpost,
 touch-aside, scroll-bar, modals, progress, ~notices, parts, error, ~loading-art, loading, local-input,
 room-session, host, frame-counter, startup, hud-count, clear-row, hud-bar, ~hit-marks, ~sound-marks, ~goal-line,
 ~goal-marks, ~minimap, ~select-button, hud, live, card-place, live-card, pad-pictures, banner-hints, hint-pages,
@@ -1584,12 +1706,17 @@ Parts step 14a's spec plans, which this step adds to once they exist.
 | Part | Step 14a's budget | Step 14b adds |
 |---|---|---|
 | `game-formats` | 200 | the `journal` tab type and `selectProblems`' two sentences (about 16) |
-| `context-show` | 80 | `tip: 480` (1) |
-| `tab-strip` | 100 | `narrow`, for treatment A (about 10). Nothing for treatment B |
+| `hud-show` | 120, the extensions and HUD spec's | nothing. The tip's 8 s is its overlay's own `for` |
+| `tab-strip` | 100 | `words`, for the Journal's strip (about 10) |
 | `select-menu` | 200 | the Journal's mount (about 6) |
 | `game-port` | 120 | `held`, `talk` and `pressed`, and the two members it is handed (about 24). Counted first. If it would pass 120, the reading of the hold and the talk is done in `story-start`, which sits above it |
 
 ## Mockups before any new UI
+
+**Approved.** The owner approved rev 5 of these mockups on 2026-12-19, as 26 boards over the thirteen surfaces,
+with step 14a's approved patterns carried over. The surfaces are ticked below. The cases the 26 boards do not
+draw are build notes, each with a test, in
+[What the approved mockups changed](#what-the-approved-mockups-changed).
 
 The design lane named in `AGENTS.md` draws each surface at real device sizes and the owner approves it before its
 unit starts: 360 by 640, 640 by 360 with the game's box at 640 by 212, the short frames 640 by 212 and 640 by
@@ -1597,30 +1724,31 @@ unit starts: 360 by 640, 640 by 360 with the game's box at 640 by 212, the short
 surface differs, in English and in the longest of the six languages, at the biggest text size, and beside a full
 set of on-screen game buttons.
 
-- [ ] 1. The talk box: a line with its speaker, Next with its live button, 2 and 4 choices with one not
+- [x] 1. The talk box: a line with its speaker, Next with its live button, 2 and 4 choices with one not
       available, a line long enough to scroll, and a second player's chip in couch play.
-- [ ] 2. Subtitles: one spoken line and two, a line with no speaker, and a cue's caption with its arrow in the
+- [x] 2. Subtitles: one spoken line and two, a line with no speaker, and a cue's caption with its arrow in the
       same look.
-- [ ] 3. The subtitle settings: the three rows and the sample line, at each size and each background, and with
+- [x] 3. The subtitle settings: the three rows and the sample line, at each size and each background, and with
       More contrast.
-- [ ] 4. The Journal tab in Select: the inner strip at 480 px and wider, both treatments under 480 px (A, four
-      icons, and B, a second drop-down), and a Journal with one inner tab turned off.
-- [ ] 5. Goals: to do now, done, an optional goal, a goal no longer open, and no goals yet.
-- [ ] 6. Found: two groups with their counts, a thing's card, and nothing found yet.
-- [ ] 7. Talk: lines of two speakers, a choice the player took, the line at the top of a full log, and nobody
+- [x] 4. The Journal tab in Select: the inner strip of four icons at every width, with the word on the open one,
+      and a Journal with one inner tab turned off.
+- [x] 5. Goals: to do now, done, an optional goal, a goal no longer open, and no goals yet.
+- [x] 6. Found: two groups with their counts, a thing's card, and nothing found yet.
+- [x] 7. Talk: lines of two speakers, a choice the player took, the line at the top of a full log, and nobody
       has spoken yet.
-- [ ] 8. The Tips tab: tips seen, each with its live button, and no tips yet.
-- [ ] 9. The tip on the screen: with a key, with a pad's button, on touch, with no button, and beside the full
+- [x] 8. The Tips tab: tips seen, each with its live button, and no tips yet.
+- [x] 9. The tip on the screen: with a key, with a pad's button, on touch, with no button, and beside the full
       on-screen buttons.
-- [ ] 10. The accessibility extras: the difficulty rows, the same rows dimmed in an online match with their
+- [x] 10. The accessibility extras: the difficulty rows, the same rows dimmed in an online match with their
       note, the switch on each Controls row, the same in couch play with the player list, and the "Read game text
       out loud" row.
-- [ ] 11. New Game+: the offer after the credits, and the main menu with its button.
-- [ ] 12. A marked save card, "New Game+ 2", in the short box and at the biggest text size.
-- [ ] 13. The three example pages, each with the top bar, Click or Tap to try and the controls strip.
+- [x] 11. New Game+: the offer after the credits, and the main menu with its button.
+- [x] 12. A marked save card, "New Game+ 2", in the short box and at the biggest text size.
+- [x] 13. The three example pages, each with the top bar, Click or Tap to try and the controls strip.
 
-The mockup also settles three points this spec leaves to it: the icon of each of the Journal's four tabs,
-whether the tip sits at the top or the bottom on touch, and where the speaker's name sits at the narrowest size.
+The mockups and their review settled the three points this spec left to them. The Journal's four tabs are a
+flag, a gem, a speech bubble and a bulb. The tip sits at the top on every device. At 360 px the speaker's name is
+inline before the line.
 
 ## The examples
 
@@ -1655,19 +1783,24 @@ Core and shell units that draw nothing new come first and do not wait for a mock
 
 | Unit | Repo | Waits on | Output | Criteria |
 |---|---|---|---|---|
-| Y-0 | Framework: core, shell | step 14a's K-0 | four splits with no change a player can see: `rule-parameters`, `access-rows`, `episode-run` and `speech` | C1 to C6 |
+| Y-0 | Framework: core, shell | step 14a's K-0 | four splits with no change a player can see: `rule-parameters`, `access-rows`, `episode-run` and `speech`. Merged on `main` in pull request #323 | C1 to C6, done |
 | Y-1 | Framework: core, tools | Y-0 | the control hold (`Game.holds`, `setInputs`, `seen` and `masked` in the context and the memento, `step` and `drawFrame`); the rule manager's `run` and `ruleAction`; the `line` feedback; `talk`, the `dialogue` kind, its five actions, its condition and its checks | C7 to C19, C78, C79 |
 | Y-2 | Framework: core, tools | Y-1, and step 14a's K-1 for `give` | `sequences`, the `sequence` kind, the step table, `registerStep`, skip, its two actions, its condition and its checks | C20 to C29 |
 | Y-3 | Framework: core, shell, tools | Y-0 | `journal`, `tips` and `difficulty` with their kinds, actions and checks; the `tip` feedback; the `journal` tab type and `selectProblems`' sentences | C30 to C37 |
 | Y-4 | Framework: core, shell, tools | Y-0 | `Game.plus`, `Start.plus`, `Play.plus` in `plays.ts`, the save's two fields and its version step; the session's finished save, `canStart` and `startNext`; `flowProblems`' sentence | C38 to C43, C80, C81 |
-| M-14b | mockup, design lane | this spec | the thirteen surfaces above, and the owner's approval | the owner's word |
+| M-14b | mockup, design lane | this spec | the thirteen surfaces above. Approved by the owner on 2026-12-19, rev 5 | done |
 | W-1 | Framework: shell | Y-1, M-14b | the port's `held`, `talk` and `pressed`; the keys' clause; `dialogue-box` and `story-overlays`; `subtitles`, its three settings, the `cue` event and the captions' move; the speech queue, the `say` event, `narrateGame` and the narrator's rule for a row that cannot be pressed; the strip's Next and Choose, in `banner-hints` and `strip` | C44 to C57, C82 to C86 |
 | W-2 | Framework: shell | Y-3, W-1, step 14a's V-1 | `journal` and its four inner parts; `tab-strip`'s `narrow`; `tip-prompt` | C58 to C65 |
 | W-3 | Framework: shell | Y-3, Y-4, M-14b | `difficulty-row` and `story-start`, with the port's `canPlus` and `difficulty` and the two facts in `Screen.svelte`; each Controls row's switch and `host.setTap`; `plus-offer` and the marked save card | C66 to C70, C87 |
 | Z-1 to Z-3 | Examples | the units each uses, published as preview packages | the three examples, one pull request each | C71 to C73 |
 | T-1 to T-3 | Site | its example merged | the three preview rows | C74 |
 
-Y-1, Y-3, Y-4 and M-14b can run beside one another once Y-0 is merged. Y-2 follows Y-1. Each unit ends with the
+Y-0 and M-14b are done. Y-1, Y-3 and Y-4 can run beside one another. Y-2 follows Y-1. Y-1 to Y-3 put `talk`,
+`sequences`, `journal`, `tips` and `difficulty` under `packages/extensions/`, so they wait on the
+[extensions and HUD spec](2026-12-19-extensions-and-aaa-hud-design.md#units)'s EX-0, and on EX-1 for
+`Extension.check`. Their core halves (the control hold, the rule manager's `run`, the two feedback lines and
+`Game.plus`) are core's and wait on neither. The W units wait on EX-2 and HUD-1 as well. Criteria C88 to C106
+came with the approved mockups, and each names its unit. Each unit ends with the
 feature map, the READMEs of the packages it changed, and the roadmap and queue rows brought up to date. Step 14b
 is done when every unit is merged and the owner has approved the real screenshots. Criteria C75 to C77 belong to
 no one unit and are checked at the end. Criteria C78 to C87 were added in the revision, and each names its unit.
@@ -1835,7 +1968,8 @@ Each is a named test, a measured number or a picture a reviewer reads.
   "Earlier lines are not kept".
 - C62. Tips lists the tips seen in the file's order, each with the button the action has now, and it changes
   when the action is remapped.
-- C63. Under 480 px the inner strip draws the treatment the owner approved, with every target 44 px or more.
+- C63. At every width the inner strip is four icons with the word on the open one, with every target 44 px or
+  more. No drop-down is drawn.
   Left and right move along it. The shoulder buttons and the `[` and `]` keys step Select's own tabs.
 - C64. One journey for each inner tab opens it and reads it by keys, by a gamepad and by touch.
 - C65. A tip shows once with its live button, is said once as "Tip: …" when `narrateGame` is on, and leaves on
@@ -1904,6 +2038,52 @@ Each is a named test, a measured number or a picture a reviewer reads.
   `new-game` and by a couch game's `start`. Nothing is sent on a load, the next episode, a retry or in an online
   match. The row is not drawn for a page that names no difficulty file.
 
+**What the approved mockups added (rev 5 and its review)**
+
+- C88. W-2. On a computer the Select panel's title is "Select" on every tab. On a phone it is the open tab's
+  name.
+- C89. W-3. In couch play "Change colour" is a row of its own under the open player's heading, 44 px or taller
+  at 360 by 640 and at 1280 by 720, clear of every key box. Its swatch draws the player's mark shape, and reads
+  in each of the palettes and in greyscale.
+- C90. W-1. At 1280 by 720 on touch a subtitle is at the bottom centre and overlaps no pad. In the 640 by 212
+  box, with pads that leave no clear place at the bottom, it sits over the play area above them. With room at
+  the bottom it never moves up.
+- C91. W-1. At 360 px of width the speaker's name is inline before the line, in English and Spanish, at Normal
+  and Bigger text, for a short name and a long one.
+- C92. W-2. Two tips fired on one tick show one after the other. A notice fired with the first tip shows beside
+  it.
+- C93. W-1 and W-2. In Spanish at Bigger text in a 640 by 183 box, a subtitle and a tip with no clear place
+  beside the pads each drop the oldest line, then step the size down one level, then wait. Neither covers a pad
+  or the player.
+- C94. W-1. In a short box a talk with choices takes the full height. No HUD chip is drawn under it, Pause is
+  drawn and works, and the chips come back when it closes.
+- C95. W-2. At 360 px the phone's six tabs are 44 px each with their gaps. At 300 px the gaps are smaller and
+  every tab is still 44 px.
+- C96. W-1. In a short box the joined Select and Pause control is 89 by 44 px, 8 px from the top and the right,
+  each half a 44 px target. At Bigger text the top-left chip row ends 8 px or more before it.
+- C97. W-2. A dark notice's words measure 4.5:1 or more on the drawn pixels at Normal, More and Most contrast.
+  At More and at Most its white rim is 1.5 px.
+- C98. W-3. At 183 px of height with Bigger text the saves list shows one whole card at a time, with position
+  dots. The subtitle sample scrolls with its row.
+- C99. W-1. A browser test turns on "Read game text out loud", plays a spoken line and finds it in the speech
+  queue once, with its speaker's name.
+- C100. Z-1 to Z-3. A browser test on each example page presses "Click to try" by mouse and "Tap to try" on a
+  touch frame, and the game starts.
+- C101. W-1. On the 640 by 183 board with a cue's caption, every pad, the A pad's dashed ring included, keeps
+  6 px or more from the box's edge and 8 px or more from Pause.
+- C102. W-1. A talk with two choices, a talk with a line long enough to scroll, and a second player's talk with
+  that player's chip each pass a shell test. The scrolled line keeps its choices in sight.
+- C103. W-2. The Goals tab and the Talk tab each show their own line when empty. A Journal with one inner tab
+  turned off shows a strip of three icons with no gap where the fourth was.
+- C104. W-1. While a talk shows, the stick, the action buttons and Select are not drawn, and Pause is. A choice
+  that is not open is dashed and says "Not available".
+- C105. Y-1 to Y-3. `talk`, `sequences`, `journal`, `tips` and `difficulty` are folders under
+  `packages/extensions/src/features/`, each at or under the budget this spec gives it. Core's `index.ts` exports
+  none of their names. `Game.holds` and `Game.plus` are core's.
+- C106. Y-1 to Y-3. `automata check` fails a `dialogue`, `sequence`, `found`, `tips` or `difficulty` file, and
+  a rule action under one of their prefixes, when its extension is not listed, with the file, the line and the
+  fix that names the extension to add.
+
 ## Verification
 
 Framework, from the repository root (Node 24, pnpm 10, Bun), for every unit:
@@ -1936,6 +2116,11 @@ repository and the two earlier specs.
 The owner's word of 2026-12-19 was "go with recommendations until I wake up". Every call below was made under it.
 None is the owner's own choice yet. The owner may keep or overrule each one, and nothing is built until the
 mockups are approved, so overruling any of them costs a change to this spec and no code.
+
+**Since then.** The owner approved rev 5 of the mockups on 2026-12-19 and answered its three open calls. Answer
+15a stands, and its other treatment, a second drop-down, is dropped. The owner also chose the extensions package
+and the `"show"` rules, which the [extensions and HUD spec](2026-12-19-extensions-and-aaa-hud-design.md)
+records. The other calls below stand.
 
 ### Three calls that narrow or set aside the owner's word
 
@@ -2059,9 +2244,11 @@ An independent audit read the first draft against `main` dce00a89. Each call bel
 
 ## Risks
 
-- **This step stands on a spec that is not built.** Step 14a's commands, notice, game port, `tab-strip` and
-  `audio` split are all planned and not merged. A change to any of them in review changes this spec. Y-0 waits
-  for K-0, and W-2 for V-1.
+- **This step stands on units that are not built.** Step 14a's commands, notice, game port and `audio` split
+  are merged, and so is Y-0. Its `tab-strip` is not, and neither are the extensions and HUD spec's EX-0 to EX-2
+  and HUD-1. A change to a seam in their review changes where a unit here puts its files. W-2 waits for V-1.
+- **Build notes stand in for boards.** Rev 5 drew 26 boards and left the edge cases to tests. A case no test
+  names can reach a player. C88 to C104 name every case the mockups and the review listed.
 - **Tight parts.** `navigate` (447 of 450), `root` (350 of 350), `play` (350 of 350), `screens` (597 of 600),
   `look` (547 of 550), `shows` (93 of 100), `strip` (97 of 100), `play-overlays` (65 of 80), `start`
   (667 of 700) and `play-input` have little room. `screens` and `play` are split before they gain a line.

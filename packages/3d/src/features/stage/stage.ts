@@ -21,6 +21,8 @@ import { plainLook3D } from '../plain-look/plain.ts'
 import { automataLook3D } from '../automata-look/automata.ts'
 
 export type Stage3D = Stage & {
+  quality(level: 1 | 2 | 3): void
+  quality3D(): 1 | 2 | 3
   project3D(point: Vector3D): Projected3D
   readTargets3D(): Promise<Targets3D>
   rendererName3D(): 'webgpu' | 'webgl2'
@@ -99,6 +101,10 @@ export function openStage3D({
         clearBox = next && { ...next }
       },
       resolution: () => shown.scale * ratio,
+      quality(level) {
+        drawing.quality = level
+      },
+      quality3D: () => drawing.quality,
       limitPixelRatio(next) {
         cap = next
         fit(...box)

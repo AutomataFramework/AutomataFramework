@@ -19,7 +19,7 @@ function imports(path: string) {
   )
 }
 test('3D-1 and 3D-2 each part uses only earlier features', () => {
-  expect(parted['3d']).toHaveLength(54)
+  expect(parted['3d']).toHaveLength(57)
   expect(layers.slice(layers.indexOf('spring-arm'), layers.indexOf('camera-scene') + 1)).toEqual([
     'spring-arm',
     'aim-help',
@@ -91,6 +91,7 @@ const sceneParts = new Set([
   'effect-scene',
   'effect-check',
   'light-areas',
+  'retro-light',
 ])
 const bakeParts = new Set<string>()
 const drawingParts = new Set([
@@ -100,6 +101,7 @@ const drawingParts = new Set([
   'backend-webgl2',
   'backend-open',
   'skin-shaders',
+  'light-shaders',
   'surfaces',
   'mesh-surface',
   'splat-surface',
@@ -111,6 +113,7 @@ const drawingParts = new Set([
   'draw',
   'effects',
   'figures',
+  'beautify',
   'stage',
   'run',
 ])
@@ -178,7 +181,7 @@ const cameraParts = new Set([
 test('CAM-3 and BFY-16 light areas and camera calculations have no platform trig or shared mutable state', () => {
   const problems: string[] = []
   for (const file of files(source).filter(
-    (path) => cameraParts.has(feature(path)) || feature(path) === 'light-areas',
+    (path) => cameraParts.has(feature(path)) || ['light-areas', 'retro-light'].includes(feature(path)),
   )) {
     const code = read(file)
     if (feature(file) !== 'camera-angles')
@@ -197,7 +200,8 @@ test('CAM-3 and BFY-16 light areas and camera calculations have no platform trig
       )
       if (
         writes ||
-        (feature(file) === 'light-areas' && /\b(?:Date|performance|Math\.random)\b/.test(line)) ||
+        (['light-areas', 'retro-light'].includes(feature(file)) &&
+          /\b(?:Date|performance|Math\.random)\b/.test(line)) ||
         /^(?:export )?(?:let|var)\b|\bMath\.(?:sin|cos|tan|atan2|acos|asin|exp|pow|hypot)\b/.test(line)
       )
         problems.push(`${relative(source, file)}:${index + 1} ${line}`)

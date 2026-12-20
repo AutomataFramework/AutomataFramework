@@ -62,6 +62,7 @@ export function commentBody(link: string, sha: string): string {
     '',
     `[Play the 2D game the starter makes](${base}/starter/)`,
     '',
+    `[Explore retro lighting](${base}/beautify/)`,
     `[Explore the 3D blockout](${base}/3d/)`,
     '',
     `[Play the 3D sample game](${base}/sample-3d/)`,
@@ -173,6 +174,12 @@ export async function buildWorld(to: string) {
 
 export async function build3D(to: string) {
   const { bundle } = await import('../tests/lib/bundle.ts')
+  const { roomFiles } = await import('../packages/3d/tests/fixtures/beautify/files.ts')
+  const rooms = join(import.meta.dirname, '../packages/3d/tests/fixtures/beautify')
+  const destination = join(to, 'beautify')
+  await bundle(join(rooms, 'browser.ts'), destination)
+  cpSync(join(rooms, 'index.html'), join(destination, 'index.html'))
+  for (const [name, data] of roomFiles()) writeFileSync(join(destination, name), data)
   const yard = join(import.meta.dirname, '../packages/3d/tests/fixtures/camera-yard')
   await bundle(join(yard, 'browser.ts'), join(to, 'camera'))
   cpSync(join(yard, 'index.html'), join(to, 'camera/index.html'))

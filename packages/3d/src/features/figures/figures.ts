@@ -64,8 +64,8 @@ export async function loadFigureDraws3D(backend: GraphicsBackend3D, options: Opt
 }
 export function drawFigure3D(
   figure: string,
-  pose: { matrices: readonly number[] },
-  { owner, color = 0xffffff }: { owner?: number; color?: number } = {},
+  pose: { root?: readonly number[]; matrices: readonly number[] },
+  { owner, material, color = 0xffffff }: { owner?: number; material?: string; color?: number } = {},
 ) {
   const prepared = draws().get(figure)
   if (!prepared) throw new Error(`List ${figure} as a figure3D file in automata.json.`)
@@ -77,9 +77,16 @@ export function drawFigure3D(
       for (let column = 0; column < 4; column++)
         joints[index * 12 + row * 4 + column] = pose.matrices[joint * 16 + column * 4 + row]!
   }
-  queueFigure3D(parts, joints, {
-    position3D: { x: 0, y: 0, z: 0 },
-    color: '#' + color.toString(16).padStart(6, '0'),
-    ...(owner !== undefined && { owner }),
-  })
+  const root = pose.root ?? pose.matrices
+  queueFigure3D(
+    parts,
+    joints,
+    { x: root[12]!, y: root[13]!, z: root[14]! },
+    {
+      ...(material && { material }),
+      position3D: { x: 0, y: 0, z: 0 },
+      color: '#' + color.toString(16).padStart(6, '0'),
+      ...(owner !== undefined && { owner }),
+    },
+  )
 }

@@ -1,0 +1,26 @@
+<!doctype html>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Beautify · Retro rooms</title>
+<style>
+  body {
+    margin: 0;
+    height: 100dvh;
+    overflow: hidden;
+    background: #131a30;
+  }
+</style>
+<script type="module">
+  import './main.js'
+  const { move } = await window.beautify(location.search === '?plain' ? 'plain' : 'automata')
+  let manual = false
+  window.walkTo = (x) => {
+    manual = true
+    move(x)
+  }
+  function walk(time) {
+    if (manual) return
+    move(-1.8 * Math.cos(time / 1500))
+    requestAnimationFrame(walk)
+  }
+  requestAnimationFrame(walk)
+</script>

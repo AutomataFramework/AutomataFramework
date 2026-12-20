@@ -1,3 +1,4 @@
+import { retroGLSL, retroWGSL } from '../light-shaders/retro.ts'
 import { skinGLSL, skinWGSL, skinInputs, attributes3D } from '../skin-shaders/skin.ts'
 import type { Skin3D } from '../gltf-skins/read.ts'
 import { type Model3D, vertices3D } from '../gltf-meshes/model.ts'
@@ -25,16 +26,17 @@ function source(skinned: boolean): ProgramSource3D {
     fragment: `
  uniform vec4 data[10];
  uniform sampler2D image; in vec2 uv; in vec3 factor;
+ ${retroGLSL}
  in vec3 direction;
  layout(location=0) out vec4 colour;
  layout(location=1) out uint owner;
  void main(){
- vec4 light=data[9];
- float lit=light.w+(1.-light.w)*max(dot(normalize(direction),light.xyz),0.);
+ float lit=retroLit(normalize(direction),data[9],data[7].xy);
  colour=vec4(data[8].rgb*factor*texture(image,uv).rgb,lit);
  owner=uint(data[8].w);
  }`,
     wgsl: `${skinned ? skinWGSL : ''}
+ ${retroWGSL}
  struct Draw{transform:mat4x4f,normals:mat4x4f,colour:vec4f,light:vec4f}
  @group(0) @binding(0) var<uniform> data:Draw;
  @group(0) @binding(1) var image:texture_2d<f32>;
@@ -47,8 +49,7 @@ function source(skinned: boolean): ProgramSource3D {
  }
  struct Result{@location(0) colour:vec4f,@location(1) owner:u32}
  @fragment fn fragment(point:Vertex)->Result{
- let light=data.light;
- let lit=light.w+(1.-light.w)*max(dot(normalize(point.direction),light.xyz),0.);
+ let lit=retroLit(normalize(point.direction),data.light,data.normals[3].xy);
  return Result(vec4f(data.colour.rgb*point.factor*textureSample(image,filtering,point.uv).rgb,lit),u32(data.colour.w));
  }`,
   }

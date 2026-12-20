@@ -21,6 +21,10 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 
 | Journey | Test file | Test |
 | --- | --- | --- |
+| Settle a spring with adjustable bounce | `packages/core/tests/features/maths/spring.test.ts` | "PHY-27 spring settles, bounces and repeats bit for bit" |
+| Hover over ramps and steps with a floating capsule | `packages/physics/tests/features/floating-capsule/hover.test.ts` | "PHY-31 slope follows the ramp and the nearest ray chooses the upper step" |
+| Accelerate, sprint and steer a capsule | `packages/physics/tests/features/movement/movement.test.ts` | "PHY-36 accelerate, stop, sprint and steer in the air" |
+| Walk and jump through the capsule course | `packages/physics/tests/journeys/capsule.spec.ts` | "PHY-41 walk and jump by stick and replay the capsule course" |
 | Watch the boxes fall and settle in the physics preview | `packages/physics/tests/journeys/physics.spec.ts` | "falling boxes settle on the floor and keep their owners" |
 | Choose which bodies and layers a cast can hit | `packages/physics/tests/features/queries/queries.test.ts` | "rays and balls hit the nearest solid surface by layer and body" |
 | Find the sensors around a point | `packages/physics/tests/features/queries/queries.test.ts` | "areas list each containing sensor once in name order" |
@@ -57,6 +61,7 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Change difficulty in a recorded game | `packages/extensions/tests/features/journal/story.test.ts` | "C33 replay and mid-play load keep the difficulty change on the same tick" |
 | Apply a late difficulty command online | `packages/extensions/tests/features/journal/story.test.ts` | "C33 late difficulty.set converges to the on-time confirmed hash" |
 | Skip the crossing without losing the ticket or dialogue | `packages/extensions/tests/features/sequences/sequences.test.ts` | "C25 skip at every ferry tick leaves the same facts, items, log and places" |
+| Walk a sequence's `move` in a 3D world | `packages/worlds/tests/features/walker-3d/walker.test.ts` | "CUT-20 a move climbs a ramp in 241 ticks" |
 | Check camera steps in a sequence | `packages/tools/tests/features/check/sequences.test.ts` | "CUT-3 check camera steps in a sequence" |
 | Check the extension needed for a gift | `packages/tools/tests/features/check/sequences.test.ts` | "A give step needs items listed" |
 | Resume online while the second player holds a button | `packages/shell/tests/features/online-port/holds.test.ts` | "A second player’s held button survives a recovery frame through both wire schemas" |

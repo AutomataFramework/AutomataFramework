@@ -1,3 +1,6 @@
+import type { z } from 'zod'
+import { colour, recipeSchema3D, validateRecipe } from '../appearance-schema/schema.ts'
+
 // Resurrect 64 in inspection order. Ties keep the first swatch.
 export const palette3D = Object.freeze(
   `2e222f 3e3546 625565 966c6c ab947a 694f62 7f708a 9babb2
@@ -45,4 +48,33 @@ export function nearestPalette3D(hex: string): string {
     }
   }
   return palette3D[nearest]!
+}
+
+export const appearanceSchema3D = recipeSchema3D.superRefine((recipe, context) => {
+  if (recipe.colours !== 'automata') return
+  function check(hex: string, ...path: string[]) {
+    if (colour.safeParse(hex).success && !palette3D.includes(hex.toLowerCase()))
+      context.addIssue({
+        code: 'custom',
+        path,
+        message: `${hex} is outside Resurrect 64. The nearest colour is ${nearestPalette3D(hex)}.`,
+      })
+  }
+  if (recipe.skin !== 'source') check(recipe.skin, 'skin')
+  for (const [name, hex] of Object.entries(recipe.garment.fabric)) check(hex, 'garment', 'fabric', name)
+  check(recipe.hair.base, 'hair', 'base')
+  check(recipe.hair.highlight, 'hair', 'highlight')
+})
+export const appearanceKinds3D = { appearance3D: appearanceSchema3D }
+
+export function validateAppearance3D(input: unknown, file = 'appearance3D.json') {
+  return validateRecipe(appearanceSchema3D, input, file)
+}
+
+export function appearance3D(data: z.input<typeof appearanceSchema3D>) {
+  const result = validateAppearance3D(data)
+  if (result.ok) return result.value
+  throw Object.assign(new Error(result.problems.map(({ message }) => message).join('\n')), {
+    problems: result.problems,
+  })
 }

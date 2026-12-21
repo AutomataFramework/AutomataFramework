@@ -543,7 +543,17 @@ test('build-3d/build budget', () => {
 })
 
 test('characters-3d counts each authoring part and the three entries separately', () => {
-  for (const [part, limit] of Object.entries({ 'appearance-schema': 250, palette: 80, commands: 250, rest: 80 })) {
+  const characterParts = {
+    'appearance-schema': 250,
+    palette: 80,
+    'body-shape': 250,
+    'face-shape': 200,
+    commands: 250,
+    rest: 80,
+  }
+  const rows = counts(process.cwd()).filter(({ name }) => name.startsWith('characters-3d/'))
+  expect(rows.map(({ name }) => name)).toEqual(Object.keys(characterParts).map((part) => 'characters-3d/' + part))
+  for (const [part, limit] of Object.entries(characterParts)) {
     const folder = 'characters-3d/src' + (part === 'rest' ? '' : '/features/' + part)
     expect(over(plant(limit, folder))).toEqual([])
     expect(over(plant(limit + 1, folder))).toEqual(['characters-3d/' + part])

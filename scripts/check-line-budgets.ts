@@ -117,6 +117,13 @@ export const parted: Record<string, Part[]> = {
     { name: 'rest', budget: 120, features: [] },
   ],
   'characters-3d': [
+    { name: 'motion-intent', budget: 150, features: ['motion-intent'] },
+    { name: 'gait', budget: 250, features: ['gait'] },
+    { name: 'body-motion', budget: 200, features: ['body-motion'] },
+    { name: 'hands', budget: 150, features: ['hands'] },
+    { name: 'face-motion', budget: 150, features: ['face-motion'] },
+    { name: 'actions', budget: 200, features: ['actions'] },
+    { name: 'motion-layer', budget: 150, features: ['motion-layer'] },
     { name: 'appearance-schema', budget: 250, features: ['appearance-schema'] },
     { name: 'palette', budget: 80, features: ['palette'] },
     { name: 'body-shape', budget: 250, features: ['body-shape'] },
@@ -354,6 +361,8 @@ export function counts(root: string): { name: string; lines: number; budget: num
   })
   return [
     ...whole,
+    { name: 'examples-3d/pose', lines: lines(join(root, 'packages/examples-3d/pose/src')), budget: 120 },
+    { name: 'examples-3d/capsule', lines: lines(join(root, 'packages/examples-3d/capsule/src')), budget: 120 },
     { name: 'examples-3d/figure', lines: lines(join(root, 'packages/examples-3d/figure/src')), budget: 120 },
     { name: 'examples-3d/world', lines: lines(join(root, 'packages/examples-3d/world/src')), budget: 120 },
     { name: 'examples-3d/looks', lines: lines(join(root, 'packages/examples-3d/looks/src')), budget: 120 },

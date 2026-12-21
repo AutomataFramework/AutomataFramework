@@ -2,7 +2,15 @@ import { test, expect } from 'bun:test'
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
-import { buildFigure, buildLooks, buildProps, buildSectors, buildWorld } from '../../scripts/preview.ts'
+import {
+  buildPose,
+  buildCapsule,
+  buildFigure,
+  buildLooks,
+  buildProps,
+  buildSectors,
+  buildWorld,
+} from '../../scripts/preview.ts'
 
 function checkModels(folder: string, expected: number) {
   let models = 0
@@ -34,7 +42,15 @@ function checkModels(folder: string, expected: number) {
   expect(models).toBe(expected)
 }
 
-const builds = { figure: buildFigure, looks: buildLooks, sectors: buildSectors, props: buildProps, world: buildWorld }
+const builds = {
+  pose: buildPose,
+  capsule: buildCapsule,
+  figure: buildFigure,
+  looks: buildLooks,
+  sectors: buildSectors,
+  props: buildProps,
+  world: buildWorld,
+}
 for (const [name, build] of Object.entries(builds))
   test(
     'RST-71 the ' + name + ' example stands alone and ships only full rigs',

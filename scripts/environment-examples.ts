@@ -36,8 +36,8 @@ export function prepareCrate(source = crateCache) {
 }
 
 // Direct example bundles can run without the preview or browser setup.
-export function prepareStudio(source: string, name: 'looks' | 'sectors' | 'world') {
-  const plan = name === 'sectors' ? 'hall' : name === 'world' ? 'harbour' : 'courtyard'
+export function prepareStudio(source: string, name: 'looks' | 'sectors' | 'world' | 'pose' | 'capsule') {
+  const plan = { sectors: 'hall', world: 'harbour', looks: 'courtyard', pose: 'course', capsule: 'course' }[name]
   if (existsSync(join(source, 'public/built', plan, 'manifest.json'))) return
   const result = buildEnvironment3D(source, plan)
   if (!result.ok) throw Error(result.problems[0]!.message)
@@ -84,7 +84,7 @@ export function buildExamples({
       !selected.some(
         (path) =>
           path.replaceAll('\\', '/').includes(folder + '/') ||
-          (name !== 'world' && path.endsWith('/' + name + '.spec.ts')) ||
+          (!['world', 'pose', 'capsule'].includes(name) && path.endsWith('/' + name + '.spec.ts')) ||
           readFileSync(path, 'utf8').includes('/' + name + '/'),
       )
     )

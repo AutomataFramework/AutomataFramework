@@ -1,0 +1,201 @@
+{
+  "format": 1,
+  "kind": "sectors3D",
+  "id": "course",
+  "seed": 31,
+  "start": "deck",
+  "reach": ["landing"],
+  "sectors": [
+    {
+      "id": "deck",
+      "region": "deck",
+      "use": "outside",
+      "walkable": true,
+      "loop2D": [
+        [0, 0],
+        [5, 0],
+        [5, 10],
+        [0, 10]
+      ],
+      "floor": 0,
+      "ceiling": 5,
+      "floorSlope2D": [0, 0],
+      "surfaces": {
+        "floor": {
+          "material": "wood"
+        },
+        "walls": {
+          "material": "plaster",
+          "condition": "weathered"
+        }
+      }
+    },
+    {
+      "id": "ramp",
+      "region": "ramp",
+      "use": "outside",
+      "walkable": true,
+      "loop2D": [
+        [5, 0],
+        [9, 0],
+        [9, 10],
+        [5, 10]
+      ],
+      "floor": 0,
+      "ceiling": 5,
+      "floorSlope2D": [0.125, 0],
+      "surfaces": {
+        "floor": {
+          "material": "cobble"
+        },
+        "walls": {
+          "material": "brick",
+          "condition": "weathered"
+        }
+      }
+    },
+    {
+      "id": "shelf",
+      "region": "shelf",
+      "use": "outside",
+      "walkable": true,
+      "loop2D": [
+        [9, 0],
+        [10, 0],
+        [10, 10],
+        [9, 10]
+      ],
+      "floor": 0.5,
+      "ceiling": 5,
+      "floorSlope2D": [0, 0],
+      "surfaces": {
+        "floor": {
+          "material": "wood"
+        },
+        "walls": {
+          "material": "plaster",
+          "condition": "weathered"
+        }
+      }
+    },
+    {
+      "id": "step-one",
+      "region": "step-one",
+      "use": "outside",
+      "walkable": true,
+      "loop2D": [
+        [10, 0],
+        [11, 0],
+        [11, 10],
+        [10, 10]
+      ],
+      "floor": 0.65,
+      "ceiling": 5,
+      "floorSlope2D": [0, 0],
+      "surfaces": {
+        "floor": {
+          "material": "cobble"
+        },
+        "walls": {
+          "material": "brick",
+          "condition": "weathered"
+        }
+      }
+    },
+    {
+      "id": "step-two",
+      "region": "step-two",
+      "use": "outside",
+      "walkable": true,
+      "loop2D": [
+        [11, 0],
+        [12, 0],
+        [12, 10],
+        [11, 10]
+      ],
+      "floor": 0.8,
+      "ceiling": 5,
+      "floorSlope2D": [0, 0],
+      "surfaces": {
+        "floor": {
+          "material": "cobble"
+        },
+        "walls": {
+          "material": "plaster",
+          "condition": "weathered"
+        }
+      }
+    },
+    {
+      "id": "landing",
+      "region": "landing",
+      "use": "outside",
+      "walkable": true,
+      "loop2D": [
+        [12, 0],
+        [18, 0],
+        [18, 10],
+        [12, 10]
+      ],
+      "floor": 0.95,
+      "ceiling": 5,
+      "floorSlope2D": [0, 0],
+      "surfaces": {
+        "floor": {
+          "material": "wood"
+        },
+        "walls": {
+          "material": "brick",
+          "condition": "weathered"
+        }
+      }
+    }
+  ],
+  "openings": [
+    {
+      "id": "pass-ramp",
+      "kind": "door",
+      "to": "ramp",
+      "a2D": [5, 0.25],
+      "b2D": [5, 9.75],
+      "height": 3.6,
+      "from": "deck"
+    },
+    {
+      "id": "pass-shelf",
+      "kind": "door",
+      "to": "shelf",
+      "a2D": [9, 0.25],
+      "b2D": [9, 9.75],
+      "height": 3.6,
+      "from": "ramp"
+    },
+    {
+      "id": "pass-step-one",
+      "kind": "step",
+      "to": "step-one",
+      "a2D": [10, 0.25],
+      "b2D": [10, 9.75],
+      "height": 3.6,
+      "from": "shelf"
+    },
+    {
+      "id": "pass-step-two",
+      "kind": "step",
+      "to": "step-two",
+      "a2D": [11, 0.25],
+      "b2D": [11, 9.75],
+      "height": 3.6,
+      "from": "step-one"
+    },
+    {
+      "id": "pass-landing",
+      "kind": "step",
+      "to": "landing",
+      "a2D": [12, 0.25],
+      "b2D": [12, 9.75],
+      "height": 3.6,
+      "from": "step-two"
+    }
+  ]
+}

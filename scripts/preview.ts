@@ -279,14 +279,8 @@ export async function buildStarter(to: string, template: 'template' | 'template-
   }
 }
 
-export async function buildPose(to: string) {
-  const { bundle } = await import('../tests/lib/bundle.ts')
-  const { files } = await import('../packages/3d/tests/fixtures/pose/files.ts')
-  const fixture = join(import.meta.dirname, '../packages/3d/tests/fixtures/pose')
-  await bundle(join(fixture, 'browser.ts'), to)
-  cpSync(join(fixture, 'index.html'), join(to, 'index.html'))
-  for (const [name, data] of files()) writeFileSync(join(to, name), data)
-}
+export const buildPose = (to: string) => buildStudio(to, 'pose')
+export const buildCapsule = (to: string) => buildStudio(to, 'capsule')
 
 export async function buildPhysics(to: string, course: 'falling-boxes' | 'capsule-course' = 'falling-boxes') {
   const { bundle } = await import('../tests/lib/bundle.ts')
@@ -300,7 +294,7 @@ export const buildFigure = (to: string) => buildStudio(to, 'figure')
 export const buildProps = (to: string) => buildStudio(to, 'props')
 export const buildLooks = (to: string) => buildStudio(to, 'looks')
 export const buildSectors = (to: string) => buildStudio(to, 'sectors')
-async function buildStudio(to: string, name: 'figure' | 'looks' | 'sectors' | 'world' | 'props') {
+async function buildStudio(to: string, name: 'pose' | 'capsule' | 'figure' | 'looks' | 'sectors' | 'world' | 'props') {
   const { bundle } = await import('../tests/lib/bundle.ts')
   const source = join(import.meta.dirname, '../packages/examples-3d', name)
   if (name !== 'figure' && name !== 'props') {
@@ -390,7 +384,7 @@ async function build(to: string): Promise<void> {
   await buildStarter(join(to, 'starter'))
   await buildPose(join(to, 'pose'))
   await buildPhysics(join(to, 'physics'))
-  await buildPhysics(join(to, 'capsule'), 'capsule-course')
+  await buildCapsule(join(to, 'capsule'))
   await buildWorld(join(to, 'world'))
   await build3D(to)
   console.log(`Built the test game into ${to}, and the starter's game into ${to}/starter`)

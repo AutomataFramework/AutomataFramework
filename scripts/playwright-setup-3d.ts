@@ -25,8 +25,8 @@ export function selectedFiles(config: Pick<FullConfig, 'rootDir'>, args = proces
 }
 
 export default async function setup(config: FullConfig) {
-  const selected = selectedFiles(config)
-  if (!selected || selected.some((path) => path.replaceAll('\\', '/').includes('/examples-3d/figure/')))
+  const selected = selectedFiles(config)?.map((path) => path.replaceAll('\\', '/'))
+  if (!selected || selected.some((path) => path.includes('/examples-3d/figure/')))
     await (await import('./figure-example.ts')).buildPair()
   if (!selected || selected.some((path) => path.endsWith('/props.spec.ts'))) {
     prepareCrate()

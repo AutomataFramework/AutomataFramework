@@ -1,0 +1,133 @@
+{
+  "format": 1,
+  "kind": "sectors3D",
+  "id": "harbour",
+  "seed": 31,
+  "start": "market",
+  "reach": ["pier"],
+  "sectors": [
+    {
+      "id": "market",
+      "region": "market",
+      "use": "outside",
+      "walkable": true,
+      "loop2D": [
+        [0, 0],
+        [7, 0],
+        [7, 10],
+        [0, 10]
+      ],
+      "floor": 0,
+      "ceiling": 4,
+      "floorSlope2D": [0, 0],
+      "surfaces": {
+        "floor": {
+          "material": "cobble"
+        },
+        "walls": {
+          "material": "brick",
+          "condition": "weathered"
+        }
+      }
+    },
+    {
+      "id": "quay",
+      "region": "quay",
+      "use": "outside",
+      "walkable": true,
+      "loop2D": [
+        [7, 0],
+        [11, 0],
+        [11, 10],
+        [7, 10]
+      ],
+      "floor": 0,
+      "ceiling": 4,
+      "floorSlope2D": [0.125, 0],
+      "surfaces": {
+        "floor": {
+          "material": "cobble"
+        },
+        "walls": {
+          "material": "plaster",
+          "condition": "weathered"
+        }
+      }
+    },
+    {
+      "id": "pier",
+      "region": "pier",
+      "use": "outside",
+      "walkable": true,
+      "loop2D": [
+        [11, 0],
+        [18, 0],
+        [18, 10],
+        [11, 10]
+      ],
+      "floor": 0.8,
+      "ceiling": 4,
+      "floorSlope2D": [0, 0],
+      "surfaces": {
+        "floor": {
+          "material": "wood"
+        },
+        "walls": {
+          "material": "brick",
+          "condition": "weathered"
+        }
+      }
+    },
+    {
+      "id": "basin",
+      "region": "pier",
+      "walkable": false,
+      "use": "outside",
+      "floor": 0,
+      "ceiling": 4,
+      "loop2D": [
+        [11, -8],
+        [18, -8],
+        [18, 0],
+        [11, 0]
+      ],
+      "surfaces": {
+        "floor": {
+          "material": "slate"
+        },
+        "walls": {
+          "material": "plaster"
+        }
+      }
+    }
+  ],
+  "openings": [
+    {
+      "id": "gate",
+      "kind": "door",
+      "to": "quay",
+      "a2D": [7, 1],
+      "b2D": [7, 9],
+      "height": 3,
+      "from": "market"
+    },
+    {
+      "id": "steps",
+      "kind": "step",
+      "to": "pier",
+      "a2D": [11, 1],
+      "b2D": [11, 9],
+      "height": 3,
+      "from": "quay"
+    },
+    {
+      "id": "mooring",
+      "kind": "window",
+      "from": "pier",
+      "to": "basin",
+      "a2D": [11.25, 0],
+      "b2D": [17.75, 0],
+      "height": 3.2
+    }
+  ]
+}

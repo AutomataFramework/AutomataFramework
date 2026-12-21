@@ -297,30 +297,22 @@ export async function buildPhysics(to: string, course: 'falling-boxes' | 'capsul
   cpSync(join(fixture, 'index.html'), join(to, 'index.html'))
 }
 
-export async function buildWorld(to: string) {
-  const { bundle } = await import('../tests/lib/bundle.ts')
-  const { compileSvelte } = await import('../packages/shell/tests/lib/compile-svelte.ts')
-  const { tree } = await import('../packages/worlds/tests/fixtures/harbour/tree.ts')
-  const fixture = join(import.meta.dirname, '../packages/worlds/tests/fixtures/harbour')
-  await bundle(join(fixture, 'browser.ts'), to, [compileSvelte])
-  writeFileSync(join(to, 'tree.glb'), tree())
-  cpSync(join(fixture, 'index.html'), join(to, 'index.html'))
-}
-
+export const buildWorld = (to: string) => buildStudio(to, 'world')
 export const buildFigure = (to: string) => buildStudio(to, 'figure')
 export const buildLooks = (to: string) => buildStudio(to, 'looks')
 async function buildStudio(to: string, name: string) {
   const { bundle } = await import('../tests/lib/bundle.ts')
   const source = join(import.meta.dirname, '../packages/examples-3d', name)
-  if (name === 'looks' && !existsSync(join(source, 'public/built/courtyard/manifest.json'))) {
+  const plan = name === 'world' ? 'harbour' : 'courtyard'
+  if (name !== 'figure' && !existsSync(join(source, 'public/built', plan, 'manifest.json'))) {
     const { buildEnvironment3D } = await import('./environment-examples.ts')
-    const result = buildEnvironment3D(source, 'courtyard')
+    const result = buildEnvironment3D(source, plan)
     if (!result.ok) throw Error(result.problems[0]!.message)
   }
   await bundle(join(source, 'src/main.ts'), to)
   cpSync(join(source, 'index.html'), join(to, 'index.html'))
   cpSync(join(source, 'public'), to, { recursive: true })
-  if (name === 'looks') cpSync(join(source, '../figure/public/figures'), join(to, 'figures'), { recursive: true })
+  if (name !== 'figure') cpSync(join(source, '../figure/public/figures'), join(to, 'figures'), { recursive: true })
   for (const { asset, splat } of automataBase3D)
     for (const path of [asset.path, splat]) cpSync(join(source, '../../base-3d', path), join(to, path))
 }

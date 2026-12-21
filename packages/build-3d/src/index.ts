@@ -37,3 +37,8 @@ export {
   isBuiltFresh3D,
   testBakeProfile3D,
 } from './features/build/build.ts'
+export { expression3D } from './features/expressions/read.ts'
+export { primitive3D, shapes3D, type Primitive3D } from './features/kit-primitives/geometry.ts'
+export { kitBuilder3D } from './features/kit-builder/build.ts'
+export { blueprintSchema3D, type Blueprint3D, type BlueprintNode3D } from './features/blueprint-schema/schema.ts'
+export { compileBlueprint3D } from './features/blueprint-compile/compile.ts'

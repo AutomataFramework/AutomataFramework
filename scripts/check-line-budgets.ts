@@ -148,6 +148,7 @@ export const parted: Record<string, Part[]> = {
     { name: 'pictures', budget: 250, features: ['pictures'] },
     { name: 'inspect-metrics', budget: 200, features: ['inspect-metrics'] },
     { name: 'inspect', budget: 300, features: ['inspect'] },
+    { name: 'expressions', budget: 250, features: ['expressions'] },
     { name: 'plan-schema', budget: 250, features: ['plan-schema'] },
     { name: 'plan-geometry', budget: 200, features: ['plan-geometry'] },
     { name: 'plan-compile', budget: 300, features: ['plan-compile'] },
@@ -156,6 +157,10 @@ export const parted: Record<string, Part[]> = {
     { name: 'surfaces', budget: 300, features: ['surfaces'] },
     { name: 'colliders', budget: 200, features: ['colliders'] },
     { name: 'nav', budget: 200, features: ['nav'] },
+    { name: 'kit-primitives', budget: 300, features: ['kit-primitives'] },
+    { name: 'kit-builder', budget: 250, features: ['kit-builder'] },
+    { name: 'blueprint-schema', budget: 250, features: ['blueprint-schema'] },
+    { name: 'blueprint-compile', budget: 300, features: ['blueprint-compile'] },
     { name: 'light-occlusion', budget: 250, features: ['light-occlusion'] },
     { name: 'light-sky', budget: 200, features: ['light-sky'] },
     { name: 'light-trace', budget: 300, features: ['light-trace'] },
@@ -336,6 +341,7 @@ export function counts(root: string): { name: string; lines: number; budget: num
   return [
     ...whole,
     { name: 'examples-3d/figure', lines: lines(join(root, 'packages/examples-3d/figure/src')), budget: 120 },
+    { name: 'examples-3d/world', lines: lines(join(root, 'packages/examples-3d/world/src')), budget: 120 },
     { name: 'examples-3d/looks', lines: lines(join(root, 'packages/examples-3d/looks/src')), budget: 120 },
     ...Object.entries(parted).flatMap(([packageName, packageParts]) => partRows(root, packageName, packageParts)),
   ]

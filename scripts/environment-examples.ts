@@ -47,7 +47,7 @@ export function buildExamples({
       !selected.some(
         (path) =>
           path.replaceAll('\\', '/').includes(folder + '/') ||
-          path.endsWith('/' + name + '.spec.ts') ||
+          (name !== 'world' && path.endsWith('/' + name + '.spec.ts')) ||
           readFileSync(path, 'utf8').includes('/' + name + '/'),
       )
     )

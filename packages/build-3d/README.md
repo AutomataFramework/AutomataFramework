@@ -95,3 +95,41 @@ The plan seed and entry id determine its points, so reordering entries keeps the
 Each entry takes 1 to 262144 points. The command checks the stored point centres against the sloped floor,
 holes and solid wall spans. It reports an error if it cannot fit the requested count.
 Only assets with class `foliage` or `soft` may set `surface`. Other placements keep their mesh.
+
+## Kit blueprints
+
+`compileBlueprint3D(blueprint, span, parameters, kits)` measures lengths in metres. The last two arguments
+default to an empty set of overrides and an empty list of other blueprints. Try this blueprint with a span of 3.
+
+```json
+{
+  "id": "posts",
+  "parameters": { "count": { "min": 2, "neutral": 3, "max": 12 } },
+  "body": [
+    { "kind": "let", "name": "spacing", "value": "span / (count - 1)" },
+    {
+      "kind": "repeat",
+      "name": "index",
+      "count": "count",
+      "body": [
+        {
+          "kind": "box",
+          "position3D": ["index * spacing", 0.5, 0],
+          "size3D": [0.1, 1, 0.1],
+          "material": "wood",
+          "tag": "structural"
+        }
+      ]
+    }
+  ]
+}
+```
+
+A block sees its parent's variables. A repeat index starts at zero. Use `forEach` with a name and values,
+`if` with a condition, body and optional else array, or `use` with a kit id, optional position3D and parameters.
+Each kit sees its own parameters and the measured span. Expressions support arithmetic, comparisons, a lazy
+conditional (`span > 1 ? 2 : 1`), min, max, clamp, abs, floor, ceil and round.
+
+Primitives are centred at their position. Depth runs along Z. Use thickness for bevels and hollow parts,
+segments for round sections and count for louvers and fasteners. A lathe profile gives radius fractions at evenly spaced depths. Each material group contains triangle
+positions, normals and metre-scale UVs. Part ranges count vertices and carry a structural or detail tag.

@@ -344,6 +344,8 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Draw environment pieces as meshes by default | `packages/worlds/tests/features/environment/compile.test.ts` | "RST-29 an omitted piece surface compiles as mesh" |
 | Rebake [courtyard light](../../packages/build-3d/README.md#baked-light) with `automata environment light yard` | `packages/tools/tests/features/commands/packs.test.ts` | "RST-2 environment light rebakes built geometry through CLI and MCP" |
 | Build [a sector shell](../examples/sectors3D.json) with separate lightmap charts | `packages/build-3d/tests/shell.test.ts` | "RST-87 every chart has two clear texels on all sides and packs identically" |
+| Compile [kit blueprints](../../packages/build-3d/README.md#kit-blueprints) into material groups | `packages/build-3d/tests/blueprints.test.ts` | "the same blueprint writes identical geometry in Node and Bun" |
+| Walk the harbour through a gate, up a slope and onto the pier | `packages/examples-3d/world/tests/world.spec.ts` | "RST-19, RST-67, RST-68 cross the harbour and return" |
 | Render the [Vintage courtyard](../../packages/vintage-3d/README.md) with meshes and splats | `packages/vintage-3d/tests/vintage-surfaces.spec.ts` | "RST-22, RST-85, RST-89 Vintage courtyard on both software backends" |
 | Move the sun across a column and select the nearest 32 lamps | `packages/vintage-3d/tests/vintage-lights-shadows.spec.ts` | "RST-22, RST-23, RST-24, RST-85 nearest lights, soft contacts and moving sun on both backends" |
 | Match window, door and perimeter vertices across the shell | `packages/build-3d/tests/shell.test.ts` | "RST-17 adjacent columns, floors and ceilings share every opening vertex" |

@@ -1,0 +1,51 @@
+{
+  "format": 1,
+  "id": "controls",
+  "kind": "controls",
+  "actions": [
+    {
+      "id": "look",
+      "label": "Look",
+      "kind": "stick",
+      "keys": ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"],
+      "pad": ["stick:right"],
+      "touch": false
+    },
+    {
+      "id": "look-drag",
+      "label": "Drag",
+      "kind": "stick",
+      "keys": [],
+      "pad": [],
+      "touch": false
+    },
+    {
+      "id": "look-mouse",
+      "label": "Mouse",
+      "kind": "stick",
+      "keys": [],
+      "pad": [],
+      "mouse": ["move", "scroll"],
+      "touch": false
+    },
+    {
+      "id": "drop",
+      "label": "Drop",
+      "kind": "button",
+      "keys": ["Space"],
+      "pad": ["button:0"]
+    },
+    {
+      "id": "reset",
+      "label": "Reset",
+      "kind": "button",
+      "keys": ["KeyR"],
+      "pad": ["button:1"]
+    }
+  ],
+  "players": [],
+  "touchLook": {
+    "drag": "look-drag",
+    "doubleTap": "reset"
+  }
+}

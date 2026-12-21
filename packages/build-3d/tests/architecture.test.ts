@@ -52,6 +52,7 @@ const layers = [
   'inspect-metrics',
   'inspect',
   'asset-brief',
+  'asset-place',
   'commands',
 ]
 const levels = new Map([...layers, 'index.ts'].map((name, index) => [name, index]))

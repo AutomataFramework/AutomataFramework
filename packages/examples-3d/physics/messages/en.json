@@ -1,0 +1,10 @@
+{
+  "howToPlay": "Drop crates and barrels onto the loading dock. Reset to try again.",
+  "startGallery": "Start",
+  "stickKeys": "{up} {left} {down} {right}",
+  "bodies": "Bodies",
+  "status": "Last",
+  "statusDrop": "Dropped",
+  "statusReset": "Restarted",
+  "statusFull": "Dock full"
+}

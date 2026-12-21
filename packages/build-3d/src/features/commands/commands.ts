@@ -1,3 +1,4 @@
+import { placementCommands } from '../asset-place/place.ts'
 import { assetBrief } from '../asset-brief/brief.ts'
 import { failure } from './failure.ts'
 import { assetReport } from '../asset-door/reports.ts'
@@ -79,6 +80,7 @@ export const commands3D = [
   },
   environmentLight,
   splatsScatter,
+  ...placementCommands,
   assetBrief,
   assetReport('inspect'),
   assetReport('budget'),

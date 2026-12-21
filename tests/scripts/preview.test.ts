@@ -60,15 +60,15 @@ describe('commentBody', () => {
   })
 })
 
-test('the preview links to falling boxes with a relative module under physics', async () => {
+test('the physics preview compiles the room and serves the shell with relative imports', async () => {
   expect(commentBody('https://preview.example/', '1234567')).toContain(
-    '[Watch the falling boxes](https://preview.example/physics/)',
+    '[Drop crates and barrels](https://preview.example/physics/)',
   )
   const to = join(mkdtempSync(join(tmpdir(), 'preview-physics-')), 'physics')
   await buildPhysics(to)
-  expect(readFileSync(join(to, 'index.html'), 'utf8')).toContain('src="./main.js"')
-  expect(existsSync(join(to, 'main.js'))).toBe(true)
-})
+  expect(readFileSync(join(to, 'index.html'), 'utf8')).toContain('./assets/')
+  expect(existsSync(join(to, 'built/room/colliders.json'))).toBe(true)
+}, 30000)
 
 function shellEntry(folder: string) {
   const html = readFileSync(join(folder, 'index.html'), 'utf8')

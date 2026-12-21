@@ -10,6 +10,7 @@ import {
   buildFigure,
   buildLooks,
   buildModern,
+  buildPhysics,
   buildTroupe,
   buildProps,
   buildSectors,
@@ -26,7 +27,9 @@ function checkModels(folder: string, expected: number) {
     if (entry.name.endsWith('.glb')) {
       const model = JSON.parse(data.toString('utf8', 20, 20 + data.readUInt32LE(12)))
       if (
-        /\/props\/(public\/)?built\/public\/models\/quay$/.test(entry.parentPath) &&
+        /\/(props\/(public\/)?built\/public\/models\/quay|physics\/(public\/)?models\/(crate|barrel))$/.test(
+          entry.parentPath,
+        ) &&
         ['model.glb', 'lod0.glb', 'lod1.glb'].includes(entry.name)
       ) {
         expect(model.skins).toBeUndefined()
@@ -56,6 +59,7 @@ const builds = {
   figure: buildFigure,
   looks: buildLooks,
   modern: buildModern,
+  physics: buildPhysics,
   troupe: buildTroupe,
   sectors: buildSectors,
   props: buildProps,
@@ -71,7 +75,7 @@ for (const [name, build] of Object.entries(builds))
       try {
         await build(join(root, name))
         if (name === 'figure') checkModels(join(import.meta.dirname, '../../packages/examples-3d'), 4)
-        checkModels(root, name === 'figure' ? 8 : 4)
+        checkModels(root, name === 'physics' ? 0 : name === 'figure' ? 8 : 4)
       } finally {
         rmSync(root, { recursive: true, force: true })
       }

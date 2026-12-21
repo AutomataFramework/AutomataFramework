@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "id": "page",
+  "kind": "page",
+  "flashingWarning": false,
+  "gpuWarning": false,
+  "turnSideways": false,
+  "topBar": {
+    "source": "https://github.com/AutomataFramework/AutomataFramework/tree/main/packages/examples-3d/physics"
+  },
+  "pressToStart": true,
+  "controlsBanner": true
+}

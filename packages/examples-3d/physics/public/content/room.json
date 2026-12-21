@@ -1,0 +1,143 @@
+{
+  "format": 1,
+  "id": "room",
+  "kind": "sectors3D",
+  "seed": 7,
+  "start": "bay",
+  "reach": [],
+  "sectors": [
+    {
+      "id": "bay",
+      "region": "hall",
+      "use": "interior",
+      "walkable": true,
+      "loop2D": [
+        [0, 3],
+        [12, 3],
+        [12, 17],
+        [0, 17]
+      ],
+      "floor": 0,
+      "ceiling": 8,
+      "surfaces": {
+        "floor": {
+          "material": "slate",
+          "condition": "weathered"
+        },
+        "ceiling": {
+          "material": "wood"
+        },
+        "walls": {
+          "material": "wood",
+          "condition": "pristine"
+        }
+      }
+    },
+    {
+      "id": "dock",
+      "region": "terrace",
+      "use": "interior",
+      "walkable": true,
+      "loop2D": [
+        [0, 0],
+        [12, 0],
+        [12, 3],
+        [0, 3]
+      ],
+      "floor": 0.55,
+      "ceiling": 8,
+      "surfaces": {
+        "floor": {
+          "material": "wood"
+        },
+        "ceiling": {
+          "material": "wood"
+        },
+        "walls": {
+          "material": "slate"
+        }
+      }
+    }
+  ],
+  "openings": [
+    {
+      "id": "span",
+      "from": "bay",
+      "to": "dock",
+      "kind": "open",
+      "a2D": [0.5, 3],
+      "b2D": [11.5, 3],
+      "height": 7
+    }
+  ],
+  "assets": [
+    {
+      "id": "crate-1",
+      "asset": "crate",
+      "sector": "bay",
+      "position2D": [5, 4.1],
+      "position3D": [5, 0, 4.1],
+      "camera": "props",
+      "turn": 8,
+      "class": "prop-small"
+    },
+    {
+      "id": "barrel-1",
+      "asset": "barrel",
+      "sector": "bay",
+      "position2D": [7, 4.25],
+      "position3D": [7, 0, 4.25],
+      "camera": "props",
+      "turn": 0,
+      "class": "prop-small"
+    },
+    {
+      "id": "crate-2",
+      "asset": "crate",
+      "sector": "dock",
+      "position2D": [6.65, 2.15],
+      "position3D": [6.65, 0.55, 2.15],
+      "camera": "props",
+      "turn": -10,
+      "class": "prop-small"
+    },
+    {
+      "id": "barrel-2",
+      "asset": "barrel",
+      "sector": "dock",
+      "position2D": [5.35, 2.1],
+      "position3D": [5.35, 0.55, 2.1],
+      "camera": "props",
+      "turn": 0,
+      "class": "prop-small"
+    },
+    {
+      "id": "crate-3",
+      "asset": "crate",
+      "sector": "bay",
+      "position2D": [5, 4.1],
+      "position3D": [5, 0, 4.1],
+      "camera": "props",
+      "turn": -6,
+      "class": "prop-small"
+    },
+    {
+      "id": "barrel-3",
+      "asset": "barrel",
+      "sector": "dock",
+      "position2D": [6.65, 2.15],
+      "position3D": [6.65, 0.55, 2.15],
+      "turn": 0,
+      "camera": "props",
+      "class": "prop-small"
+    }
+  ],
+  "stations": [
+    {
+      "id": "front",
+      "position3D": [6, 3, 11],
+      "lookAt3D": [6, 2, 3],
+      "lens": 42
+    }
+  ]
+}

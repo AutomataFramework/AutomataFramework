@@ -1,0 +1,21 @@
+{
+  "format": 1,
+  "id": "hud",
+  "kind": "hud",
+  "items": [
+    {
+      "type": "text",
+      "shows": "game.bodies",
+      "label": "bodies",
+      "where": "top-left"
+    },
+    {
+      "type": "text",
+      "shows": "game.status",
+      "as": "words",
+      "choices": ["statusDrop", "statusReset", "statusFull"],
+      "label": "status",
+      "where": "top"
+    }
+  ]
+}

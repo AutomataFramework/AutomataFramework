@@ -1,0 +1,16 @@
+{
+  "id": "pipe-run",
+  "snaps": ["edge", "wall"],
+  "parameters": { "depth": { "min": 0.05, "neutral": 0.08, "max": 0.4 } },
+  "body": [
+    {
+      "kind": "prism",
+      "material": "brass",
+      "size3D": ["depth", "depth", "span"],
+      "position3D": [0, 0.36, "depth/2"],
+      "tag": "detail",
+      "axis": "x",
+      "segments": 12
+    }
+  ]
+}

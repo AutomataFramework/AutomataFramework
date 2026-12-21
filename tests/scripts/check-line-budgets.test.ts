@@ -441,7 +441,14 @@ test('RST-1 tools keep 3,000 lines across six parts and 60 for command packs', (
   }
 })
 
-for (const folder of ['examples-3d/figure', 'examples-3d/looks', 'examples-3d/world', 'examples-3d/props'])
+for (const folder of [
+  'examples-3d/figure',
+  'examples-3d/looks',
+  'examples-3d/world',
+  'examples-3d/orbit',
+  'examples-3d/camera',
+  'examples-3d/props',
+])
   test(folder + ' counts only source up to 120 lines', () => {
     const root = plant(120, folder + '/src')
     plant(121, folder + '/tests', root)
@@ -596,3 +603,18 @@ test('build-3d/asset-source budget', () =>
 
 test('build-3d/asset-door budget', () =>
   expect(over(plant(201, 'build-3d/src/features/asset-door'))).toEqual(['build-3d/asset-door']))
+
+test('plan-decals budget', () =>
+  expect(over(plant(151, 'build-3d/src/features/plan-decals'))).toEqual(['build-3d/plan-decals']))
+
+test('materials budget', () =>
+  expect(over(plant(251, 'build-3d/src/features/materials'))).toEqual(['build-3d/materials']))
+
+test('anatomy-snap budget', () =>
+  expect(over(plant(251, 'build-3d/src/features/anatomy-snap'))).toEqual(['build-3d/anatomy-snap']))
+
+test('anatomy-pack budget', () =>
+  expect(over(plant(251, 'build-3d/src/features/anatomy-pack'))).toEqual(['build-3d/anatomy-pack']))
+
+test('anatomy-audit budget', () =>
+  expect(over(plant(251, 'build-3d/src/features/anatomy-audit'))).toEqual(['build-3d/anatomy-audit']))

@@ -1,12 +1,10 @@
+import { failure } from './failure.ts'
 import { existsSync, lstatSync, readFileSync, writeFileSync, renameSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Result } from '@automataframework/core'
 import { z } from 'zod'
 import { bakeLight3D } from '../light-probes/bake.ts'
 
-function failure(message: string): Result<never> {
-  return { ok: false, problems: [{ file: '', line: 0, message, fix: '' }] }
-}
 const missing = () => failure('Build the sector geometry before baking light.')
 
 const input = z.object({

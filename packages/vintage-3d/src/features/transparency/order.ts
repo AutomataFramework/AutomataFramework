@@ -14,7 +14,7 @@ export function farToNear3D<Item extends { centre: Vector3D }>(items: Item[], sh
 }
 export function prepareSurface3D(mesh: BuiltMesh3D) {
   const surface = packScene3D(mesh)
-  return { ...surface, glowRegion: surface.material.glow ? glowRegion3D(mesh.uv) : undefined }
+  return { owner: mesh.owner, ...surface, glowRegion: surface.material.glow ? glowRegion3D(mesh.uv) : undefined }
 }
 type Surface3D = ReturnType<typeof prepareSurface3D>
 export function passes3D(surfaces: Surface3D[], settings: VintageSettings3D) {
@@ -30,17 +30,19 @@ export function passes3D(surfaces: Surface3D[], settings: VintageSettings3D) {
       submit(command)
     }
     const clear: { centre: Vector3D; command: Command3D }[] = []
-    for (const { vertices, material, name, centre, glowRegion } of surfaces) {
+    for (const { vertices, material, name, centre, glowRegion, owner } of surfaces) {
+      const opacity = settings.opacity?.(owner) ?? 1
+      if (opacity <= 0) continue
       const data = uniforms3D()
       data.set(frame.projection)
       const image = name ? settings.textures?.[name] : undefined
-      data.set([...material.colour, material.transparent ? 0.22 : 1], 16)
+      data.set([...material.colour, (material.transparent ? 0.22 : 1) * opacity], 16)
       data.set([material.roughness, material.bump, material.glow, Number(!!image)], 20)
       data.set(daylight3D[settings.atmosphere], 24)
       data[27] = Number(settings.atmosphere === 'rain')
       if (glowRegion) data.set(glowRegion, 28)
-      const command = { shader: scene3D, vertices, image, data, blend: material.transparent }
-      if (material.transparent) clear.push({ centre, command })
+      const command = { shader: scene3D, vertices, image, data, blend: material.transparent || opacity < 1 }
+      if (command.blend) clear.push({ centre, command })
       else draw(command)
     }
     for (const batch of frame.solid.draws) draw(figure(batch, frame, width, height))

@@ -298,6 +298,8 @@ export async function buildPhysics(to: string, course: 'falling-boxes' | 'capsul
   cpSync(join(fixture, 'index.html'), join(to, 'index.html'))
 }
 
+export const buildCamera = (to: string) => buildStudio(to, 'camera')
+export const buildOrbit = (to: string) => buildStudio(to, 'orbit')
 export const buildWorld = (to: string) => buildStudio(to, 'world')
 export const buildFigure = (to: string) => buildStudio(to, 'figure')
 export const buildProps = (to: string) => buildStudio(to, 'props')
@@ -336,12 +338,8 @@ export async function build3D(to: string) {
   await bundle(join(rooms, 'browser.ts'), destination)
   cpSync(join(rooms, 'index.html'), join(destination, 'index.html'))
   for (const [name, data] of roomFiles()) writeFileSync(join(destination, name), data)
-  const yard = join(import.meta.dirname, '../packages/3d/tests/fixtures/camera-yard')
-  await bundle(join(yard, 'browser.ts'), join(to, 'camera'))
-  cpSync(join(yard, 'index.html'), join(to, 'camera/index.html'))
-  const orbit = join(import.meta.dirname, '../packages/3d/tests/fixtures/orbit-room')
-  await bundle(join(orbit, 'browser.ts'), join(to, 'orbit'))
-  cpSync(join(orbit, 'index.html'), join(to, 'orbit/index.html'))
+  await buildCamera(join(to, 'camera'))
+  await buildOrbit(join(to, 'orbit'))
   const blockout = join(to, '3d')
   await bundle(join(import.meta.dirname, '../packages/3d/tests/fixtures/blockout/browser.ts'), blockout)
   writeFileSync(

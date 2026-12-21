@@ -187,6 +187,8 @@ export function buildShell(plan: SectorsPlan3D) {
     id: plan.id,
     start: plan.start,
     reach: plan.reach,
+    anatomy: plan.anatomy ?? [],
+    decals: plan.decals ?? [],
     stations: plan.stations ?? [],
     failures,
     walls,

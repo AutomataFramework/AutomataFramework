@@ -66,7 +66,7 @@ const scope = '@automataframework/'
  */
 export const writtenReach: Record<string, string[]> = {
   'sample-3d': ['shell'], // The journey imports the shell's build and serve helpers.
-  'examples-3d': ['build-3d', 'worlds', 'extensions'],
+  'examples-3d': ['build-3d', 'worlds', 'extensions', 'physics'],
   'vintage-3d': ['base-3d', 'build-3d'], // Browser fixtures load both figures and compile a sector.
   '3d': ['core', 'shell', 'physics'],
   physics: ['core', '3d'],

@@ -44,3 +44,8 @@ export { blueprintSchema3D, type Blueprint3D, type BlueprintNode3D } from './fea
 export { compileBlueprint3D } from './features/blueprint-compile/compile.ts'
 export { prepareAsset3D } from './features/asset-door/prepare.ts'
 export { checkModels3D } from './features/asset-source/source.ts'
+export { materials3D, sampleMaterial3D } from './features/materials/sample.ts'
+export { measureSpan3D } from './features/anatomy-snap/span.ts'
+export { packAnatomy3D, kitLibrary3D } from './features/anatomy-pack/pack.ts'
+export { auditAnatomy3D } from './features/anatomy-audit/audit.ts'
+export { decalSpans3D } from './features/plan-decals/decals.ts'

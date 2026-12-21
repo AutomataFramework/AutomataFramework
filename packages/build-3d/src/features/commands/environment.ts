@@ -2,9 +2,11 @@ import { readFileSync, realpathSync } from 'node:fs'
 import { join, sep } from 'node:path'
 import { parseJson, type Problem, type Result } from '@automataframework/core'
 import { z } from 'zod'
+import { kitLibrary3D } from '../anatomy-pack/pack.ts'
+import { checkedAnatomy3D } from '../anatomy-audit/audit.ts'
 import { checkSectors3D } from '../plan-check/check.ts'
-
-const listing = z.object({ content: z.array(z.object({ id: z.string(), kind: z.string(), path: z.string() })) })
+import { pictureClasses } from '../plan-decals/decals.ts'
+import { listing } from '../build/build.ts'
 const input = z.object({ id: z.string().optional().describe('The sector plan to check.') })
 export const environmentCheck = {
   name: 'environment check',
@@ -53,6 +55,11 @@ export const environmentCheck = {
       if (source === undefined) continue
       const result = checkSectors3D(source, entry)
       if (!result.ok) problems.push(...result.problems)
+      else if (result.value.anatomy.length || result.value.decals.length) {
+        const pictures = pictureClasses(manifest.data.assets)
+        const audit = checkedAnatomy3D(result.value, entry.path, pictures, () => kitLibrary3D(io.cwd))
+        if (!audit.ok) problems.push(...audit.problems)
+      }
     }
     if (!ids.length)
       problems.push({

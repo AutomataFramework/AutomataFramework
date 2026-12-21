@@ -1,0 +1,49 @@
+{
+  "id": "fire-escape",
+  "snaps": ["edge", "opening"],
+  "parameters": { "depth": { "min": 0.05, "neutral": 0.3, "max": 0.4 } },
+  "body": [
+    {
+      "kind": "repeat",
+      "name": "i",
+      "count": 6,
+      "body": [
+        {
+          "kind": "box",
+          "material": "iron",
+          "size3D": ["span", 0.12, "depth"],
+          "position3D": [0, "i*.15+.06", "(5.5-i)*depth"],
+          "tag": "structural"
+        }
+      ]
+    },
+    {
+      "kind": "repeat",
+      "name": "step",
+      "count": 6,
+      "body": [
+        {
+          "kind": "box",
+          "material": "iron",
+          "tag": "structural",
+          "position3D": ["-1*(span/2-.04)", "step*.15+.62", "(5.5-step)*depth"],
+          "size3D": [0.04, 1, 0.032]
+        }
+      ]
+    },
+    {
+      "kind": "repeat",
+      "name": "step",
+      "count": 6,
+      "body": [
+        {
+          "kind": "box",
+          "material": "iron",
+          "tag": "structural",
+          "position3D": ["1*(span/2-.04)", "step*.15+.62", "(5.5-step)*depth"],
+          "size3D": [0.04, 1, 0.032]
+        }
+      ]
+    }
+  ]
+}

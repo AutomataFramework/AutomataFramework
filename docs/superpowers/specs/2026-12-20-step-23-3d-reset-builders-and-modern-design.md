@@ -38,13 +38,13 @@ those are the owner's to confirm: K2, K3, K4, K6, K9, K12, K14, K17, K21 and K24
 
 A companion spec,
 [ports and adapters, one configurable look and five public seams](2026-12-21-step-23-ports-adapters-unified-look-and-seams-design.md),
-amends this one and adds a refactor phase, RF-1 to RF-13, between R5-4 and R5-7. Where the two disagree, the
+amends this one and adds a refactor phase, RF-1 to RF-13, between R5-6 and R5-7. Where the two disagree, the
 companion wins. It is a draft until its design review and the owner's approval. It changes these places here:
 
 - **The palette.** Palette conversion moves into the art pipeline, and Vintage's display-stage palette pass is
   removed. RST-22, RST-26 and RST-77 are amended.
 - **The looks.** Vintage and Modern become the `"vintage"` and `"modern"` presets of one `LookSettings3D`.
-  RST-25, RST-45 and RST-46 are amended, and R5-5 is closed by RF-9.
+  RST-25, RST-45 and RST-46 are amended, and RF-9 moves R5-5 onto the presets.
 - **The grade.** The parametric grade, six filters and five moods are specified, and specular occlusion from
   ambient occlusion joins Phase 1. Colour lookup tables and `colour-tables` leave Phase 7. Motion blur stays
   there. RST-60 is amended.

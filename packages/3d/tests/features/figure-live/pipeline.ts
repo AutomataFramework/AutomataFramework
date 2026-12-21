@@ -14,6 +14,8 @@ export function outfitPipeline(tag: object) {
           throw Error('The figure or its tag changed.')
         if (!batch.geometry.skin?.length || !batch.geometry.vertices.length || batch.joints.length !== 12)
           throw Error('The pipeline needs the skinned triangle and its joint.')
+        if (batch.regionBuffer?.join() !== [0, batch.layer, 255].join())
+          throw Error('The pipeline needs each point’s region in draw order.')
         batches.push({ layer: batch.layer, mask: batch.layerMask })
       }
       plain.draw(frame, shot, hooks)

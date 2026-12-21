@@ -75,6 +75,12 @@ function triangle(container: Container, primitive: Primitive, matrix: Matrix4) {
     accessor(slot)
     attribute(required(attributes['_CLOTH_WEIGHTS']), ['VEC4'])
   }
+  const region = attributes['_REGION']
+  if (region !== undefined) {
+    const entry = source.accessors[region]
+    if (entry?.type !== 'SCALAR' || entry.componentType !== 5121 || entry.normalized || entry.count !== count)
+      throw new ModelError('has invalid _REGION data')
+  }
   const positions = attribute(position, ['VEC3']).slice()
   const normals = attributes.NORMAL === undefined ? [] : attribute(attributes.NORMAL, ['VEC3']).slice()
   const coordinates =
@@ -113,6 +119,7 @@ function triangle(container: Container, primitive: Primitive, matrix: Matrix4) {
     indices,
     material: appearance,
     attributes,
+    ...(region !== undefined && { regions: new Uint8Array(accessor(region)) }),
     ...(primitive.extras !== undefined && { extras: primitive.extras }),
   }
 }

@@ -37,6 +37,7 @@ export function splats(model: Model3D, skin: Skin3D | undefined, options: BakeOp
     colours = new Float32Array(count * 3)
   const joints = new Uint8Array(skin ? count * 4 : 0),
     weights = new Float32Array(joints.length)
+  const regions = model.meshes.some((mesh) => mesh.regions) ? new Uint8Array(count) : undefined
   const cloth = skin?.primitives.some((part) => part.cloth)
     ? {
         particles: new Uint8Array(count * 4),
@@ -55,6 +56,10 @@ export function splats(model: Model3D, skin: Skin3D | undefined, options: BakeOp
   let index = 0
   for (const { part, triangle, corners, shares, size, normal } of samples(model, skin, options)) {
     const mesh = model.meshes[part]!
+    if (regions && mesh.regions) {
+      const heaviest = shares.reduce((best, share, i) => (share > shares[best]! ? i : best), 0)
+      regions[index] = mesh.regions[corners[heaviest]!]!
+    }
     const blend = (values: number[], stride: number, axis: number) =>
       corners.reduce((sum, corner, i) => sum + values[corner * stride + axis]! * shares[i]!, 0)
     rotations.set(rotation(normal[0]!, normal[1]!, normal[2]!), index * 4)
@@ -102,5 +107,6 @@ export function splats(model: Model3D, skin: Skin3D | undefined, options: BakeOp
     joints,
     weights,
     ...(cloth && { cloth }),
+    ...(regions && { regions }),
   }
 }

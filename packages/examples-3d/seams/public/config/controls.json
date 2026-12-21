@@ -23,6 +23,13 @@
       "kind": "button",
       "keys": ["KeyS"],
       "pad": ["button:3"]
+    },
+    {
+      "id": "tint",
+      "label": "Tint",
+      "kind": "button",
+      "keys": ["KeyT"],
+      "pad": ["button:1"]
     }
   ],
   "players": []

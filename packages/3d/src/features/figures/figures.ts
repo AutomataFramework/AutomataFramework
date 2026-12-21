@@ -1,3 +1,4 @@
+import { regionBytes3D } from '../draw-list/figure.ts'
 import { figureLayer3D, layerMask3D } from '../draw-list/layers.ts'
 import { own3D } from '../bone-rows/lifetime.ts'
 import type { PreparedFigure3D } from '../figure-live/prepare.ts'
@@ -109,15 +110,16 @@ export async function loadFigureDraws3D(backend: GraphicsBackend3D, options: Opt
     )
       throw Error(path + ' has an invalid cloth lattice.')
     parts.forEach((geometry, index) => {
-      const { extras } = 'meshes' in file ? file.meshes[index]! : file.splats[index]!
+      const { extras, regions } = 'meshes' in file ? file.meshes[index]! : file.splats[index]!
       geometry.layer = figureLayer3D(
         extras && typeof extras === 'object' && 'automataLayer' in extras ? extras.automataLayer : undefined,
       )
+      const indices = 'meshes' in file ? file.meshes[index]!.indices : undefined
+      if (regions) geometry.regions = regionBytes3D(regions, indices)
       const binding = skin.primitives[index]!.cloth
       if (!binding || !particles.length) return
       if (binding.joints.some((i) => i >= particles.length))
         throw Error(path + ' references an unknown cloth particle.')
-      const indices = 'meshes' in file ? file.meshes[index]!.indices : undefined
       const attributes = new Float32Array((indices?.length ?? binding.joints.length / 4) * 8)
       for (let i = 0; i < attributes.length / 8; i++) {
         const start = (indices?.[i] ?? i) * 4

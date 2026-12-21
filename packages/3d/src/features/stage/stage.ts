@@ -52,7 +52,7 @@ export function openStage3D({
     const [width, height] = size
     const canvas = options.canvas ?? document.createElement('canvas')
     const requested = new URLSearchParams(globalThis.location?.search).get('look')
-    const pipelines = pipelineSwitch3D([automataLook3D, plainLook3D, ...looks], requested || manifest.look3D)
+    const pipelines = pipelineSwitch3D([...looks, automataLook3D, plainLook3D], requested || manifest.look3D)
     await Promise.all(looks.map((look) => 'prepare' in look && look.prepare?.(scene)))
     const backend = await openBackend3D(canvas)
     const { begin, drawing, list, load } = provide(own, () => drawing3D(backend))

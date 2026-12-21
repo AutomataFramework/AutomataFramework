@@ -25,8 +25,11 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Reuse one 6,144-byte buffer per pose across draws and frames. | `packages/3d/tests/features/bone-rows/rows.test.ts` | "RST-102 one upload per rows array per frame" |
 | Register a mesh and cloud after opening the stage, move them next frame and release their buffers on both backends. | `packages/3d/tests/journeys/figure-live.spec.ts` | "RST-106 and RST-107 live figure" |
 | Keep live geometry out of saves and coalesce repeated edits to each part. | `packages/3d/tests/features/figure-live/live.test.ts` | "RST-107 only the stage holds the copies" |
-| Draw two outfits of one figure through a custom pipeline with unsigned layer masks and per-draw tags. | `packages/3d/tests/journeys/outfits.spec.ts` | "RST-103 and RST-108 a public pipeline" |
-| Morph the butterfly in Paper Wings, hide and show its markings, and swap spots for bands. | `packages/examples-3d/seams/tests/seams.spec.ts` | "RST-121 Morph changes the wings" |
+| Draw two outfits through a custom pipeline with region bytes, unsigned layer masks and per-draw tags. | `packages/3d/tests/journeys/outfits.spec.ts` | "RST-103 and RST-108 a public pipeline" |
+| Carry region bytes through mesh and splat files, preserving bakes without regions. | `packages/3d/tests/features/glb-write/regions.test.ts` | "RST-104" |
+| Compare frames with missing, zero and nonzero regions in Vintage and Modern. | `packages/3d/tests/journeys/figure-live.spec.ts` | "RST-105 region parity" |
+| Tint Paper Wings by region, morph the butterfly, hide and show its markings, and swap spots for bands. | `packages/examples-3d/seams/tests/seams.spec.ts` | "RST-121 Morph changes the wings" |
+| Switch the Sun and Moon palettes with Tint in Plain, Automata and Modern. | `packages/examples-3d/seams/tests/seams.spec.ts` | "recolours Paper Wings and tracks layers" |
 | Bundle a game with either look on its own. | `packages/modern-3d/tests/look.test.ts` | "RST-45 single-look games never bundle the other renderer" |
 | Replay Lantern Yard under each look and check every tick. | `tests/looks/look.test.ts` | "RST-46 Lantern Yard hashes every tick independently of the selected look" |
 | Replay the same walk at three quality levels and change looks every 30 ticks. | `packages/tools/tests/journeys/look.spec.ts` | "RST-46 the Lantern Yard recording keeps every hash across tiers and switches" |

@@ -1,0 +1,73 @@
+{
+  "format": 1,
+  "id": "controls",
+  "kind": "controls",
+  "actions": [
+    {
+      "id": "move",
+      "label": "Scrub",
+      "kind": "stick",
+      "keys": ["KeyA", "KeyD", "KeyW", "KeyS"],
+      "pad": ["stick:left"]
+    },
+    {
+      "id": "look",
+      "label": "Look",
+      "kind": "stick",
+      "keys": ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"],
+      "pad": ["stick:right"],
+      "touch": false
+    },
+    {
+      "id": "look-drag",
+      "label": "Drag",
+      "kind": "stick",
+      "keys": [],
+      "pad": [],
+      "touch": false
+    },
+    {
+      "id": "look-mouse",
+      "label": "Mouse",
+      "kind": "stick",
+      "keys": [],
+      "pad": [],
+      "mouse": ["move", "scroll"],
+      "touch": false
+    },
+    {
+      "id": "recenter",
+      "label": "Reset",
+      "kind": "button",
+      "keys": ["KeyC"],
+      "pad": ["button:11"],
+      "touch": false
+    },
+    {
+      "id": "hold",
+      "label": "Hold",
+      "kind": "button",
+      "keys": ["Space"],
+      "pad": ["button:0"]
+    },
+    {
+      "id": "scene",
+      "label": "Scene",
+      "kind": "button",
+      "keys": ["KeyV"],
+      "pad": ["button:1"]
+    },
+    {
+      "id": "cue",
+      "label": "Cue",
+      "kind": "button",
+      "keys": ["KeyT"],
+      "pad": ["button:2"]
+    }
+  ],
+  "players": [],
+  "touchLook": {
+    "drag": "look-drag",
+    "doubleTap": "recenter"
+  }
+}

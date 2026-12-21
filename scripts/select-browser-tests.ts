@@ -300,7 +300,7 @@ function classify(file: string, packages: Record<string, PackageJson>): Reason |
   const [name = '', ...rest] = file.slice(testDir.length).split('/')
   if (!(name in packages)) return { kind: 'all', why: `${file} is not in a workspace package` }
   const inner = rest.join('/')
-  if (name === 'examples-3d' && /^(sectors|looks|modern|physics)\/(src\/|public\/|index\.html$)/.test(inner))
+  if (name === 'examples-3d' && /^(sectors|looks|modern|physics|troupe)\/(src\/|public\/|index\.html$)/.test(inner))
     return { kind: 'reach', name }
   if (rest[0] === 'src' && rest.length > 1) return { kind: 'reach', name }
   if (rest[0] === 'tests' && inner.endsWith('.ts') && !rest.includes('fixtures')) {

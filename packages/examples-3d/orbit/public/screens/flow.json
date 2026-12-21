@@ -1,0 +1,52 @@
+{
+  "format": 1,
+  "id": "flow",
+  "kind": "flow",
+  "start": "menu",
+  "screens": {
+    "menu": {
+      "screen": "menu",
+      "on": {
+        "new-game": "play",
+        "settings": "settings"
+      }
+    },
+    "play": {
+      "play": true,
+      "hud": "hud",
+      "on": {
+        "pause": "pause"
+      }
+    },
+    "pause": {
+      "screen": "pause",
+      "on": {
+        "back": "play",
+        "resume": "play",
+        "main-menu": "menu",
+        "settings": "settings"
+      }
+    },
+    "settings": {
+      "screen": "settings",
+      "on": {
+        "controls": "controls",
+        "sound": "sound"
+      }
+    },
+    "controls": {
+      "screen": "controls-screen",
+      "on": {
+        "move-controls": "move-controls"
+      }
+    },
+    "move-controls": {
+      "screen": "move-controls",
+      "on": {}
+    },
+    "sound": {
+      "screen": "sound",
+      "on": {}
+    }
+  }
+}

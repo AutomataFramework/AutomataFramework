@@ -1,3 +1,4 @@
+import { start, resume } from '../../camera/start.ts'
 import { test, expect, type Page } from '@playwright/test'
 import { join } from 'node:path'
 import { buildLooks } from '../../../../scripts/preview.ts'
@@ -51,12 +52,13 @@ for (const backend of ['webgl2', 'webgpu']) {
       })
     })
     const open = async (query: string) => {
-      await page.goto('http://localhost/looks/' + query)
+      await page.goto('http://localhost/looks/' + (query ? query + '&touch' : '?touch'))
+      await start(page, !query)
       await page.waitForFunction(() => !!(globalThis as Browser)['__automata3D'])
       expect(await page.evaluate(() => (globalThis as Browser)['__automata3D'].rendererName3D())).toBe(backend)
     }
     await open('')
-    const buttons = page.getByRole('button')
+    const buttons = page.locator('.touch .pad')
     async function sample() {
       return page.evaluate(async () => {
         await new Promise(requestAnimationFrame)
@@ -120,31 +122,31 @@ for (const backend of ['webgl2', 'webgpu']) {
     const values = [day.value]
     for (const name of ['Dusk', 'Night', 'Rain', 'Fog']) {
       // oxlint-disable-next-line no-await-in-loop
-      await buttons.first().tap()
+      await page.getByRole('button', { name: 'Sky', exact: true }).tap()
       // oxlint-disable-next-line no-await-in-loop
-      await expect(buttons.first()).toContainText(name)
+      await expect(page.locator('.chip.text')).toContainText(name)
       // oxlint-disable-next-line no-await-in-loop
       values.push((await sample()).value)
     }
     expect(new Set(values).size).toBe(5)
-    const canvas = page.locator('canvas')
+    const canvas = page.locator('canvas').first()
     await page.keyboard.down('ArrowRight')
     await page.waitForFunction(() => (globalThis as Browser)['__automata3D'].yaw() !== 0)
     await page.keyboard.up('ArrowRight')
-    await buttons.last().tap()
+    await page.getByRole('button', { name: 'Center', exact: true }).tap()
     await page.waitForFunction(() => (globalThis as Browser)['__automata3D'].yaw() === 0)
     const pad = (button: number) =>
       page.evaluate((value) => {
         ;(globalThis as Browser).button = value
       }, button)
     await page.keyboard.press('KeyA')
-    await expect(buttons.first()).toContainText('Day')
+    await expect(page.locator('.chip.text')).toContainText('Day')
     // Both bindings drive the same action. Sample the key release before the next press.
     await page.evaluate(() => new Promise(requestAnimationFrame))
     await pad(0)
-    await expect(buttons.first()).toContainText('Dusk')
+    await expect(page.locator('.chip.text')).toContainText('Dusk')
     await pad(-1)
-    await expect(page.locator('header')).toContainText('dusk')
+    await expect(page.locator('.chip.text')).toContainText('Dusk · Mesh')
     if (info.project.name === 'computer') await laptop(page)
     const yaw = () => page.evaluate(() => (globalThis as Browser)['__automata3D'].yaw())
     const touch = (type: string, clientX: number) =>
@@ -180,23 +182,24 @@ for (const backend of ['webgl2', 'webgpu']) {
     await page.waitForFunction(() => !!document.pointerLockElement)
     await page.keyboard.press('Escape')
     await page.waitForFunction(() => !document.pointerLockElement)
+    await resume(page)
     await page.keyboard.press('KeyP')
-    await expect(buttons.nth(1)).toHaveAttribute('aria-pressed', 'true')
-    await buttons.nth(2).tap()
-    await buttons.nth(3).tap()
-    await buttons.nth(4).tap()
-    await expect(page.locator('[aria-pressed=true]')).toHaveCount(4)
+    await expect(page.locator('.chip.text')).toContainText('Palette')
+    await page.getByRole('button', { name: 'Edges', exact: true }).tap()
+    await page.getByRole('button', { name: 'CRT', exact: true }).tap()
+    await page.getByRole('button', { name: 'Splat', exact: true }).tap()
+    await expect(page.locator('.chip.text')).toContainText('Palette · Edges · CRT · Splat')
     expect((await sample()).left).not.toBe(day.left)
     await open('?atmosphere=dusk&palette=resurrect64&edges=1&crt=1&surface=splat')
-    await expect(buttons.first()).toContainText('Dusk')
-    await expect(page.locator('[aria-pressed=true]')).toHaveCount(4)
+    await expect(page.locator('.chip.text')).toContainText('Dusk')
+    await expect(page.locator('.chip.text')).toContainText('Palette · Edges · CRT · Splat')
     expect(errors).toEqual([])
   })
 }
 
 async function laptop(page: Page) {
   expect(page.viewportSize()).toEqual({ width: 1280, height: 720 })
-  const canvas = page.locator('canvas')
+  const canvas = page.locator('canvas').first()
   const button = page.getByRole('button', { name: 'Palette' })
   const measure = () =>
     page.evaluate(async () => {
@@ -238,7 +241,9 @@ async function laptop(page: Page) {
   }
   expect(initial.figure).toBeGreaterThan(0.35)
   expect(Math.abs(palette.figure / initial.figure - 1)).toBeLessThan(0.05)
-  const screenshot = (await canvas.screenshot()).toString('base64')
+  const screenshot = (await canvas.screenshot({ style: '.touch,.chip {visibility:hidden!important}' })).toString(
+    'base64',
+  )
   const result = await page.evaluate(
     async ({ png, colours }) => {
       const img = new Image()

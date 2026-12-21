@@ -1,14 +1,12 @@
 import * as core from '@automataframework/core'
 import * as scene from '@automataframework/3d/scene'
 import * as studio from '@automataframework/3d'
-import { automataBase3D } from '@automataframework/base-3d'
 import { vintageBox3D, vintageLook3D } from '@automataframework/vintage-3d'
-import { playInput } from '../../../shell/src/features/play-input/input.ts'
+import { startGame } from '@automataframework/shell'
+import { studioShell } from '../../camera/src/stage.ts'
 import { readBuiltWorld3D, createWalker3D, walkerFor3D, settleWalker3D } from '../../../worlds/src/index.ts'
 import { followRoute2D, requestRoute } from '../../../extensions/src/entries/paths.ts'
 const at = (x: number, y: number, z: number) => ({ x, y, z })
-const parent = document.querySelector('main')!
-const button = document.querySelector('button')!
 const file = (name: string) => fetch('built/harbour/' + name)
 const { map, blockers, start, reach } = readBuiltWorld3D(
   await (await file('world.json')).json(),
@@ -23,10 +21,7 @@ function depart() {
   const goal = here === start ? reach[0]! : start
   if (!requestRoute(map, blockers, actor.walk, map.places.get(here)!, map.places.get(goal)!)) return
   here = goal
-  button.disabled = true
-  button.textContent = 'Walking to ' + goal + '…'
 }
-button.addEventListener('click', depart)
 const stride: scene.PoseLayer3D = ({ rotations }, rig) => {
   if (actor.walk.goal < 0) return
   for (const [i, joint] of rig.joints.entries()) {
@@ -38,7 +33,6 @@ const stride: scene.PoseLayer3D = ({ rotations }, rig) => {
     rotations.splice(i * 4, 4, c * x + s * w, c * y - s * z, c * z + s * y, c * w - s * x)
   }
 }
-const read = async (path: string) => (await fetch(path)).blob()
 const built = async (name: string) => new Uint8Array(await (await file(name)).arrayBuffer())
 const lightField = studio.readLightField3D(await built('light.bin'))
 const anatomy = await built('anatomy.glb')
@@ -50,24 +44,16 @@ const look = vintageLook3D({ lightField, time: () => core.secondsFromTicks(tick)
 look.update({
   sun: { sunKey: 'day', direction3D: at(-1, 0.79, 0.61), colour: [1, 0.9, 0.71], strength: 1.05, shadowRadius: 7 },
 })
-const own = core.createContext()
 const open = studio.openStage3D({ looks: [look], scene: { meshes: [...shell.meshes, ...fixtures] } })
-const manifest: core.Manifest = await (await fetch('automata.json')).json()
-manifest.assets = automataBase3D.map((f) => f.asset)
-const stage = await core.provide(own, () => open({ parent, pixelArt: false, read, manifest }))
-const controls: core.Controls = await (await fetch('controls.json')).json()
-controls.actions.push(...scene.controls3D.slice(1))
-const input = playInput(stage, controls, core.defaultBindings(controls))
-input.reader!.inPlay(true)
-onkeydown = (e) => e.key === 'Escape' && document.pointerLockElement && document.exitPointerLock()
 const lookSpeed = { x: 0, y: 0 }
 let yaw = 0,
   pitch = 0
 const id = 'automata-boy'
-const game: core.Game<number> = {
+const game: core.Game<{ status: string }> = {
   init(_, world) {
     scene.spawnFigure3D(world, id, { position3D: actor.position3D })
-    return 0
+    scene.stepFigures3D(world)
+    return { status: 'Walk to ' + reach[0] }
   },
   update(state) {
     tick++
@@ -76,10 +62,6 @@ const game: core.Game<number> = {
       const { walk, position2D, speed } = walkerFor3D(actor, map, blockers, 3)
       followRoute2D(map, blockers, walk, position2D, speed)
       settleWalker3D(actor, map)
-      if (actor.walk.goal < 0) {
-        button.disabled = false
-        button.textContent = 'Walk to ' + (here === start ? reach[0] : start)
-      }
     }
     const turns = scene.lookTurns3D(lookSpeed, scene.readLook3D(), scene.cameras3D().look, core.secondsFromTicks(1))
     for (const turn of Object.values(turns)) {
@@ -94,6 +76,7 @@ const game: core.Game<number> = {
       rotation3D: { x: 0, y: Math.sin(angle), z: 0, w: Math.cos(angle) },
     })
     scene.stepFigures3D(state.world, () => [stride])
+    state.game.status = actor.walk.goal >= 0 ? 'Walking to ' + here : 'Walk to ' + (here === start ? reach[0] : start)
     return state
   },
   draw({ world }) {
@@ -103,18 +86,4 @@ const game: core.Game<number> = {
     studio.drawFigure3D(id, [...world.query(scene.pose3D)][0]!.get(scene.pose3D)!, { owner: 60001 })
   },
 }
-let state = core.provide(own, () => core.newState(game, { players: 1, seed: 7 }))
-let previous = performance.now()
-function live(now: number) {
-  previous = Math.max(previous, now - 250)
-  for (; previous <= now; previous += 1000 / core.ticksPerSecond)
-    state = core.provide(own, () => core.step(game, state, input.real()))
-  stage.draw(game, state)
-  requestAnimationFrame(live)
-}
-stage.limitPixelRatio(1)
-onresize = () => stage.fit(parent.clientWidth, parent.clientHeight)
-dispatchEvent(new Event('resize'))
-live(previous)
-const targets = stage.readTargets3D
-Object.assign(globalThis, { __automata3D: { read: targets, yaw: () => yaw, position: () => actor.position3D } })
+startGame(game, studioShell(open, { yaw: () => yaw, position: () => actor.position3D }))

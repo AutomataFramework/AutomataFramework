@@ -1,14 +1,10 @@
 import * as core from '@automataframework/core'
 import * as studio from '@automataframework/3d'
-import { controls3D } from '@automataframework/3d/scene'
-import { automataBase3D } from '@automataframework/base-3d'
 import { vintageLook3D, vintageBox3D } from '@automataframework/vintage-3d'
-import { playInput } from '../../../shell/src/features/play-input/input.ts'
 import { readBuiltWorld3D } from '../../../worlds/src/index.ts'
 import * as physics from '../../../physics/src/index.ts'
 export const at = (x: number, y: number, z: number) => ({ x, y, z })
 const file = (name: string) => fetch('built/courtyard/' + name)
-const read = async (path: string) => (await fetch(path)).blob()
 export async function room(opacity: (id: string) => number) {
   const bytes = async (name: string) => new Uint8Array(await (await file(name)).arrayBuffer())
   const world = readBuiltWorld3D(await (await file('world.json')).json(), await (await file('colliders.json')).json())
@@ -48,16 +44,6 @@ export async function room(opacity: (id: string) => number) {
     sun: { sunKey: 'day', direction3D: at(-1, 0.79, 0.61), colour: [1, 0.9, 0.71], strength: 1.05, shadowRadius: 7 },
   })
   const open = studio.openStage3D({ looks: [look], scene: { meshes } })
-  const manifest: core.Manifest = await (await fetch('automata.json')).json()
-  manifest.assets = automataBase3D.map((f) => f.asset)
-  const own = core.createContext(),
-    parent = document.querySelector('main')!
-  const stage = await core.provide(own, () => open({ parent, pixelArt: false, read, manifest }))
-  const controls: core.Controls = await (await fetch('controls.json')).json()
-  controls.actions.push(...controls3D.slice(1))
-  const input = playInput(stage, controls, core.defaultBindings(controls))
-  input.reader!.inPlay(true)
-  onkeydown = (e) => e.key === 'Escape' && document.pointerLockElement && document.exitPointerLock()
   const engine = await physics.loadPhysics3D()
   function init() {
     physics.startPhysics3D(engine)
@@ -66,5 +52,5 @@ export async function room(opacity: (id: string) => number) {
       physics.addBody3D(id, { type: 'fixed', shapes: [{ shape: 'box', size3D, layer: 'props' }] }, position3D)
   }
   const fadeable = world.bodies.filter((item) => item.fadeable).map((item) => item.id)
-  return { own, parent, stage, input, init, fadeable }
+  return { open, init, fadeable }
 }

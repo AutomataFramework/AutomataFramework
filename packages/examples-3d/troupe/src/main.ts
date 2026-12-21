@@ -1,0 +1,120 @@
+import * as core from '@automataframework/core'
+import * as scene from '@automataframework/3d/scene'
+import * as studio from '@automataframework/3d'
+import * as cast from '@automataframework/characters-3d'
+import { vintageLook3D } from '@automataframework/vintage-3d'
+import { startGame } from '@automataframework/shell'
+import { sectorsKinds3D } from '../../../build-3d/src/features/plan-schema/schema.ts'
+const at = (x: number, y: number, z: number) => ({ x, y, z })
+const plaza = at(4.5, 0, 3.6)
+const script: cast.ActorScript3D[] = await (await fetch('content/quartet.json')).json()
+const built = async (name: string) => new Uint8Array(await (await fetch('built/courtyard/' + name)).arrayBuffer())
+const lightField = studio.readLightField3D(await built('light.bin'))
+const look = vintageLook3D({ lightField, bloom: false })
+const open = studio.openStage3D({
+  looks: [look],
+  scene: studio.readBuiltScene3D(await built('shell.glb'), { light: lightField }),
+})
+let stage: studio.Stage3D
+const settings = scene.cameras3D().look
+const camera = () => ({ yaw: 0, pitch: 0, speed: { x: 0, y: 0 } })
+const playback = () => ({ scene: 'Handoff', status: '0', hold: false })
+const initial = () => ({
+  ...camera(),
+  ...playback(),
+  pair: cast.livePair3D(plaza),
+  troupe: cast.troupe3D(script),
+})
+type Show = ReturnType<typeof initial>
+const active = (show: Show) => (show.scene === 'Handoff' ? show.pair : show.troupe)
+function poseShow(world: core.World, show: Show) {
+  cast.poseCast3D(world, active(show), () => 0)
+  const { tick } = active(show)
+  show.status = String(tick) + (tick === cast.contactTick3D ? ' · Cue' : '')
+}
+const game: core.Game<Show> = {
+  init(_, world) {
+    for (const id of ['automata-boy', 'automata-girl', 'automata-boy', 'automata-girl'])
+      scene.spawnFigure3D(world, id).add(cast.motion3D)
+    const show = initial()
+    poseShow(world, show)
+    return show
+  },
+  update(state) {
+    const { world, game: show } = state
+    const reset = core.wasPressed('recenter'),
+      change = core.wasPressed('scene')
+    if (reset) Object.assign(show, camera())
+    const turns = scene.lookTurns3D(show.speed, scene.readLook3D(), settings, core.secondsFromTicks(1))
+    for (const turn of Object.values(turns)) {
+      show.yaw += turn.x * 0.01745
+      show.pitch = core.clamp(show.pitch + turn.y * 0.01745, -0.4, 0.65)
+    }
+    const [x, y] = core.stick('move')
+    const cue = core.wasPressed('cue')
+    if (core.wasPressed('hold')) show.hold = !show.hold
+    if (x || cue) show.hold = true
+    let target = active(show).tick + (x ? Math.sign(x) : Number(!show.hold))
+    if (cue) target = cast.contactTick3D
+    if (change) show.scene = show.scene === 'Handoff' ? 'Ensemble' : 'Handoff'
+    if (reset || change || y < -0.6 || target > 240) {
+      target = 0
+      show.hold = false
+    }
+    if (target < active(show).tick || change || reset) {
+      show.pair = cast.livePair3D(plaza)
+      show.troupe = cast.troupe3D(script)
+      poseShow(world, show)
+    }
+    while (active(show).tick < target) {
+      if (show.scene === 'Handoff') cast.stepLivePair3D(show.pair)
+      else cast.stepTroupe3D(show.troupe)
+      poseShow(world, show)
+    }
+    return state
+  },
+  draw({ world, game: show }) {
+    const { actors } = active(show)
+    const aspect = stage.canvas.width / stage.canvas.height
+    const pair = actors.length === 2
+    const width = pair ? 2 * (plaza.x - actors[0]!.position3D.x) + 0.78 : 2.42
+    const radius = aspect > 2.4 ? 5.4 : Math.max(4.32, width / (0.65 * aspect) - 0.42)
+    const contactPools = actors.map(({ position3D }) => ({ position3D, radius: 0.44, strength: 0.78 }))
+    look.update({ contactPools })
+    const { x, z } = plaza
+    studio.camera3D({
+      fieldOfView: aspect < 1 ? Math.max(aspect < 0.8 ? 19.6 : 17.4, width * 7.45) : 36,
+      position3D: at(x + radius * core.sine(show.yaw), 1.94 + show.pitch * 3, z + radius * core.cosine(show.yaw)),
+      target3D: at(x, aspect > 2.4 || aspect < 1 ? 1.2 : 0.96, z),
+    })
+    const size = cast.parcelWidth3D
+    const parcel = { scale3D: at(size, size, size), color: '#ce8425', owner: 60100 }
+    if (pair) studio.drawBox3D({ ...parcel, position3D: show.pair.object3D })
+    const entities = [...world.query(scene.pose3D)]
+    actors.forEach((actor, i) => {
+      const entity = entities[i]!,
+        pose = entity.get(scene.pose3D)!
+      studio.drawFigure3D(entity.get(scene.rig3D)!.figure, pose, { owner: 60001 + i })
+      const mouth = actor.face.mouth
+      if (!mouth) return
+      const head = entity.get(scene.rig3D)!.joints.indexOf('head') * 16
+      const skin = new Float32Array(pose.matrices.slice(head, head + 16))
+      const lips = i % 2 ? at(-0.001, 1.434, 0.104) : at(0, 1.546, 0.131)
+      const position3D = scene.transform3D(skin, lips)
+      const cavity = { position3D, owner: 60200 + i }
+      studio.drawCapsule3D({ ...cavity, scale3D: at(0.055, 0.02 * mouth, 0.018), color: '#9e564a' })
+      studio.drawCapsule3D({ ...cavity, scale3D: at(0.046, 0.016 * mouth, 0.022), color: '#351522' })
+    })
+  },
+}
+startGame(game, {
+  extensions: [{ name: 'troupe', kinds: { ...scene.figureKinds3D, ...sectorsKinds3D } }],
+  stage: async (options) => {
+    const begin = look.open
+    let graphics: studio.GraphicsBackend3D
+    look.open = (backend, ...args) => begin((graphics = backend), ...args)
+    stage = await open(options)
+    Object.assign(globalThis, { __automata3D: { stage, bytes: () => graphics.gpuBytes() } })
+    return stage
+  },
+})

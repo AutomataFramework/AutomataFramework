@@ -1,3 +1,4 @@
+import { start, resume } from '../../camera/start.ts'
 import { test, expect } from '@playwright/test'
 import { join } from 'node:path'
 import { buildWorld } from '../../../../scripts/preview.ts'
@@ -43,14 +44,15 @@ test('RST-19, RST-67, RST-68 cross the harbour and return', async ({ page }, inf
       ],
     })
   })
-  await page.goto('http://localhost/world/')
+  await page.goto('http://localhost/world/?touch')
+  await start(page)
   await page.waitForFunction(() => !!(globalThis as Browser)['__automata3D'])
   const pixels = await page.evaluate(async () => {
     const { owner } = await (globalThis as Browser)['__automata3D'].read()
     return [owner.includes(60001), owner.some((id) => id >= 5 && id <= 8)]
   })
   expect(pixels).toEqual([true, true])
-  const canvas = page.locator('canvas')
+  const canvas = page.locator('canvas').first()
   const yaw = () => page.evaluate(() => (globalThis as Browser)['__automata3D'].yaw())
   const touch = (type: string, clientX: number) =>
     canvas.dispatchEvent(type, { pointerType: 'touch', pointerId: 5, clientX, clientY: 150 })
@@ -76,7 +78,8 @@ test('RST-19, RST-67, RST-68 cross the harbour and return', async ({ page }, inf
   await page.waitForFunction(() => !!document.pointerLockElement)
   await page.keyboard.press('Escape')
   await page.waitForFunction(() => !document.pointerLockElement)
-  const button = page.getByRole('button')
+  await resume(page)
+  const button = page.getByRole('button', { name: 'Walk', exact: true })
   const position = () => page.evaluate(() => (globalThis as Browser)['__automata3D'].position())
   const crossing = page.evaluate(async () => {
     const { position: feet } = (globalThis as Browser)['__automata3D']
@@ -102,15 +105,17 @@ test('RST-19, RST-67, RST-68 cross the harbour and return', async ({ page }, inf
     expect(point.x - previous).toBeGreaterThanOrEqual(0)
     expect(point.x - previous).toBeLessThan(1)
   }
-  await expect(button).toHaveText('Walk to market', { timeout: 60000 })
+  await expect(page.locator('.chip.text')).toContainText('Walk to market', { timeout: 60000 })
   expect(await position()).toMatchObject({ x: 14.5, y: 0.8 })
   await page.keyboard.press('KeyW')
-  await expect(button).toHaveText('Walk to pier', { timeout: 60000 })
+  await expect(page.locator('.chip.text')).toContainText('Walk to pier', { timeout: 60000 })
   expect(await position()).toMatchObject({ x: 3.5, y: 0 })
   await page.evaluate(() => {
     ;(globalThis as Browser).button = 0
   })
-  await expect(button).toBeDisabled()
+  await expect(page.locator('.chip.text')).toContainText('Walking to pier')
+  await button.tap()
+  await expect(page.locator('.chip.text')).toContainText('Walking to pier')
   await page.evaluate(() => {
     ;(globalThis as Browser).button = -1
   })

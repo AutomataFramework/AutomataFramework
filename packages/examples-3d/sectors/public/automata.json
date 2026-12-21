@@ -2,11 +2,24 @@
   "format": 1,
   "id": "sectors",
   "name": "Lantern Hall",
-  "size": [360, 360],
+  "size": [640, 360],
   "languages": ["en"],
-  "start": "play",
+  "start": "menu",
   "look3D": "vintage",
-  "assets": [],
+  "assets": [
+    {
+      "id": "automata-boy-body",
+      "kind": "model3D",
+      "role": "figure",
+      "path": "models/automata-boy.glb"
+    },
+    {
+      "id": "automata-girl-body",
+      "kind": "model3D",
+      "role": "figure",
+      "path": "models/automata-girl.glb"
+    }
+  ],
   "content": [
     {
       "id": "hall",
@@ -32,6 +45,57 @@
       "id": "automata-girl-splat",
       "kind": "figure3D",
       "path": "figures/automata-girl-splat.json"
+    },
+    {
+      "id": "controls",
+      "kind": "controls",
+      "path": "config/controls.json"
+    },
+    {
+      "id": "page",
+      "kind": "page",
+      "path": "config/page.json"
+    },
+    {
+      "id": "flow",
+      "kind": "flow",
+      "path": "screens/flow.json"
+    },
+    {
+      "id": "hud",
+      "kind": "hud",
+      "path": "screens/hud.json"
+    },
+    {
+      "id": "menu",
+      "kind": "screen",
+      "path": "screens/menu.json"
+    },
+    {
+      "id": "pause",
+      "kind": "screen",
+      "path": "screens/pause.json"
+    },
+    {
+      "id": "settings",
+      "kind": "screen",
+      "path": "screens/settings.json"
+    },
+    {
+      "id": "controls-screen",
+      "kind": "screen",
+      "path": "screens/controls-screen.json"
+    },
+    {
+      "id": "move-controls",
+      "kind": "screen",
+      "path": "screens/move-controls.json"
+    },
+    {
+      "id": "sound",
+      "kind": "screen",
+      "path": "screens/sound.json"
     }
-  ]
+  ],
+  "extensions": ["studio"]
 }

@@ -1,2 +1,4 @@
+import { startGame } from '@automataframework/shell'
 import { play } from '../../camera/src/play.ts'
-await play(true)
+const { game, options } = await play(true)
+startGame(game, options)

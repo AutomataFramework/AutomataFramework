@@ -3,16 +3,19 @@ import * as scene from '@automataframework/3d/scene'
 import * as studio from '@automataframework/3d'
 import { automataBase3D } from '@automataframework/base-3d'
 import { vintageBox3D, vintageLook3D, vintageInspection3D, type VintageSettings3D } from '@automataframework/vintage-3d'
-import { playInput } from '../../../shell/src/features/play-input/input.ts'
+import { startGame } from '@automataframework/shell'
+import { shortLandscape, studioShell } from '../../camera/src/stage.ts'
 const at = (x: number, y: number, z: number) => ({ x, y, z })
-const parent = document.querySelector('main')!
-const buttons = [...document.querySelectorAll('button')]
 const query = new URLSearchParams(location.search)
 const skies = ['day', 'dusk', 'night', 'rain', 'fog'] as const
 let sky = Math.max(0, skies.indexOf(query.get('atmosphere') as (typeof skies)[number]))
 type Point = [number, number, number]
 type Plan = { stations: { id: string; position3D: Point; lookAt3D: Point }[]; owners: Record<string, number> }
 const { stations, owners }: Plan = await (await fetch('built/hall/world.json')).json()
+let stage: studio.Stage3D
+let plain = query.get('look') === 'plain'
+let across = 0,
+  forward = 0
 let view = 0,
   palette = query.get('palette') === 'resurrect64'
 const feet = [at(4.05, 0, 2.25), at(5.07, 0, 2.1)]
@@ -23,32 +26,18 @@ type Fixture = [Parameters<typeof vintageBox3D>[0], ...Point, ...Point]
 const boxes: Fixture[] = await (await fetch('content/fixtures.json')).json()
 const fixtures = boxes.map(([m, x, y, z, w, h, d], i) => vintageBox3D(m, at(x, y, z), at(w, h, d), 1000 + i))
 const lamps = boxes.filter(([m]) => m === 'glow').map(([, x, y, z]) => at(x, y, z))
-let dirty = true
+let tick = 0
 const lessMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
-const look = vintageLook3D({ time: () => core.secondsFromTicks(state.tick), lessMotion })
-const own = core.createContext()
+const look = vintageLook3D({ time: () => core.secondsFromTicks(tick), lessMotion })
 const shaft = new Set([4, 5, 6, 7].map((i) => owners['terrace-' + i]))
 const builtScene = { meshes: [...shell.meshes.filter((mesh) => !shaft.has(mesh.owner)), ...fixtures] }
-const manifest: core.Manifest = await (await fetch('automata.json')).json()
-manifest.assets = automataBase3D.map((f) => f.asset)
-const options = { parent, pixelArt: false, read: (path: string) => fetch(path).then((r) => r.blob()), manifest }
-const stage = await core.provide(own, () => studio.openStage3D({ looks: [look], scene: builtScene })(options))
-const controls: core.Controls = await (await fetch('controls.json')).json()
-controls.actions.push(...scene.controls3D.slice(1))
-const input = playInput(stage, controls, core.defaultBindings(controls))
-input.reader!.inPlay(true)
-onkeydown = (e) => e.key === 'Escape' && document.pointerLockElement && document.exitPointerLock()
 const speed = { x: 0, y: 0 }
 let [yaw, pitch] = [0, 0]
 function select(index: number) {
-  dirty = true
   if (index === 0) sky = (sky + 1) % skies.length
   if (index === 1) view = (view + 1) % stations.length
-  if (index === 1 || index === 3) yaw = pitch = speed.x = speed.y = 0
+  if (index === 1 || index === 3) across = forward = yaw = pitch = speed.x = speed.y = 0
   if (index === 2) palette = !palette
-  buttons[0]!.textContent = skies[sky]! + ' ↻'
-  buttons[2]!.ariaPressed = String(palette)
-  document.querySelector('header')!.textContent = 'Lantern Hall · ' + stations[view]!.id
   look.update(lighting(sky, palette))
 }
 function lighting(index: number, indexed = false): Partial<VintageSettings3D> {
@@ -65,32 +54,44 @@ function lighting(index: number, indexed = false): Partial<VintageSettings3D> {
     pointLights: lamps.map((position3D) => ({ position3D, strength: lamp, radius: 5, colour: [1, 0.61, 0.24] })),
   }
 }
-buttons.forEach((button, i) => button.addEventListener('click', () => select(i)))
+function status() {
+  return [stations[view]!.id, skies[sky], plain ? 'Plain' : palette ? 'Resurrect 64' : 'Vintage'].join(' · ')
+}
 select(-1)
-const hall = (background?: boolean, name?: string): core.Game<number> => ({
+const hall = (background?: boolean, name?: string): core.Game<{ status: string }> => ({
   init(_, world) {
     for (const [i, { id }] of automataBase3D.entries()) scene.spawnFigure3D(world, id, { position3D: feet[i]! })
     scene.stepFigures3D(world)
-    return 0
+    return { status: status() }
   },
   update(state) {
-    for (const [i, action] of controls.actions.slice(0, 3).entries()) if (core.wasPressed(action.id)) select(i)
+    for (const [i, action] of ['atmosphere', 'view', 'palette'].entries()) if (core.wasPressed(action)) select(i)
+    if (core.wasPressed('style')) {
+      plain = !plain
+      stage.look(plain ? 'plain' : 'vintage')
+    }
+    const [right, ahead] = core.stick('move')
+    across = core.clamp(across + right * 0.02, -0.6, 0.6)
+    forward = core.clamp(forward + ahead * 0.02, -0.6, 0.6)
     const turns = scene.lookTurns3D(speed, scene.readLook3D(), scene.cameras3D().look, core.secondsFromTicks(1))
     for (const turn of Object.values(turns)) {
-      if (turn.x || turn.y) dirty = true
       yaw += (turn.x * Math.PI) / 180
       pitch = core.clamp(pitch + (turn.y * Math.PI) / 180, -0.32, 0.47)
     }
     if (core.wasPressed('recenter')) select(3)
+    tick = state.tick
+    state.game.status = status()
     return state
   },
   draw({ world }) {
     const live = background === undefined
     const station = live ? stations[view]! : (stations.find((s) => s.id === name) ?? stations[0]!)
-    const [a, b, c] = station.position3D
+    const [originX, b, originZ] = station.position3D
     const [x, y, z] = station.lookAt3D
-    const angle = Math.atan2(x - a, c - z) + (live ? yaw : 0)
-    const radius = core.length2D({ x: x - a, y: z - c })
+    const angle = Math.atan2(x - originX, originZ - z) + (live ? yaw + (shortLandscape() ? 0.14 : 0) : 0)
+    const radius = core.length2D({ x: x - originX, y: z - originZ })
+    const a = originX + (live ? across * Math.cos(angle) + forward * Math.sin(angle) : 0)
+    const c = originZ + (live ? across * Math.sin(angle) - forward * Math.cos(angle) : 0)
     const target3D = at(a + radius * Math.sin(angle), live ? y - pitch * radius : y, c - radius * Math.cos(angle))
     studio.camera3D({ position3D: at(a, b, c), target3D, near: 0.1, far: 35 })
     const poses = [...world.query(scene.pose3D)]
@@ -99,22 +100,17 @@ const hall = (background?: boolean, name?: string): core.Game<number> => ({
   },
 })
 const game = hall()
-let state = core.provide(own, () => core.newState(game, { players: 1, seed: 7 }))
-function animate() {
-  state = core.provide(own, () => core.step(game, state, input.real()))
-  if (dirty || sky === 3) stage.draw(game, state)
-  dirty = false
-  requestAnimationFrame(animate)
-}
-stage.limitPixelRatio(2)
-new ResizeObserver(() => {
-  stage.fit(parent.clientWidth, parent.clientHeight)
-  dirty = true
-}).observe(parent)
-animate()
 const views = skies.map((station, i) => ({ station: String(station), settings: lighting(i) }))
 views.push({ station: 'dusk-palette', settings: lighting(1, true) }, { station: 'terrace', settings: lighting(0) })
 const canvas = document.createElement('canvas')
-const inspect = vintageInspection3D({ ...options, canvas }, builtScene, views, hall, 60001)
-const tools = { inspect, read: stage.readTargets3D, yaw: () => yaw, rendererName3D: stage.rendererName3D }
-Object.assign(globalThis, { __automata3D: tools })
+const tools = { yaw: () => yaw }
+const open = studio.openStage3D({ looks: [look], scene: builtScene })
+startGame(
+  game,
+  studioShell(async (options) => {
+    const inspect = vintageInspection3D({ ...options, canvas }, builtScene, views, hall, 60001)
+    Object.assign(tools, { inspect })
+    stage = await open(options)
+    return stage
+  }, tools),
+)

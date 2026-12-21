@@ -1,20 +1,22 @@
 import { expect, type Page } from '@playwright/test'
 
-export async function start(page: Page) {
+export async function start(page: Page, firstVisit = true) {
   page.setDefaultTimeout(60000)
   const button = (name: string | RegExp) => page.getByRole('button', { name, exact: true })
   await button(/^(Tap|Click) to try$/).tap()
-  await button('Settings').tap()
-  // Keep the render targets stable during pixel reads, including on software renderers.
-  await button('Graphics: More').tap()
-  await page.waitForFunction(() => window['__automata'].graphics().level === 1)
-  await button('Controls').tap()
-  await expect(button('Move the on-screen buttons')).toBeVisible()
-  await page.locator('button.back').tap()
-  await button('Sound').tap()
-  await expect(page.getByText('Everything', { exact: true })).toBeVisible()
-  await page.locator('button.back').tap()
-  await page.locator('button.back').tap()
+  if (firstVisit) {
+    await button('Settings').press('Enter')
+    // Keep the render targets stable during pixel reads, including on software renderers.
+    await button('Graphics: More').press('Enter')
+    await page.waitForFunction(() => window['__automata'].graphics().level === 1)
+    await button('Controls').press('Enter')
+    await expect(button('Move the on-screen buttons')).toBeVisible()
+    await page.locator('button.back').press('Enter')
+    await button('Sound').press('Enter')
+    await expect(page.getByText('Everything', { exact: true })).toBeVisible()
+    await page.locator('button.back').press('Enter')
+    await page.locator('button.back').press('Enter')
+  }
   await button('Start').tap()
   await expect(page.locator('.chip.text').first()).toBeVisible()
   await expect(page.locator('.automata-controls-banner')).toBeVisible()

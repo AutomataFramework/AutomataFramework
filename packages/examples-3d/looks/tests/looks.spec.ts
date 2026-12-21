@@ -53,7 +53,7 @@ for (const backend of ['webgl2', 'webgpu']) {
     })
     const open = async (query: string) => {
       await page.goto('http://localhost/looks/' + (query ? query + '&touch' : '?touch'))
-      await start(page)
+      await start(page, !query)
       await page.waitForFunction(() => !!(globalThis as Browser)['__automata3D'])
       expect(await page.evaluate(() => (globalThis as Browser)['__automata3D'].rendererName3D())).toBe(backend)
     }

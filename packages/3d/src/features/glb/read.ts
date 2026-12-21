@@ -70,8 +70,11 @@ const schema = z.looseObject({
   materials: z
     .array(
       z.looseObject({
+        normalTexture: z.object({ index }).optional(),
+        occlusionTexture: z.object({ index }).optional(),
         pbrMetallicRoughness: z
           .object({
+            metallicRoughnessTexture: z.object({ index }).optional(),
             baseColorFactor: four.optional(),
             baseColorTexture: z.object({ index, texCoord: index.default(0), extensions }).optional(),
           })

@@ -12,3 +12,4 @@ export {
 export { vintageMaterials3D, vintageMaterial3D } from './features/material-shaders/material.ts'
 export { vintageLook3D } from './features/look/look.ts'
 export { vintageBox3D } from './features/look/box.ts'
+export { vintageInspection3D } from './features/look/inspect.ts'

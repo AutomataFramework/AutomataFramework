@@ -5,17 +5,10 @@ import type { ZodType } from 'zod'
 import { existsSync, readFileSync } from 'node:fs'
 import { beside } from '../../lib/beside.ts'
 import { join } from 'node:path'
-import {
-  type Content,
-  type LinkCheck,
-  type Manifest,
-  parseJson,
-  type Problem,
-  type Result,
-} from '@automataframework/core'
+import type { Content, LinkCheck, Manifest, Problem, Result } from '@automataframework/core'
+import { parseJson } from '@automataframework/core'
 
-type Asset = Manifest['assets'][number]
-type Reader = (asset: Asset, bytes: Uint8Array) => Result<unknown>
+type Reader = (asset: Manifest['assets'][number], bytes: Uint8Array) => Result<unknown>
 export type SceneModule = {
   sceneKind3D(options: { components: Record<string, ZodType> }): ZodType
   resolveScene3D(scene: unknown): unknown

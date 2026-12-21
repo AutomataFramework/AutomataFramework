@@ -1,10 +1,28 @@
-import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { quayCrate } from './quay-crate.ts'
+import { mkdirSync, writeFileSync, rmSync, existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { sourceHook } from './source-3d.ts'
 const hook = await sourceHook()
-const { buildEnvironment3D, testBakeProfile3D } = await import('../packages/build-3d/src/index.ts')
+const { prepareAsset3D, buildEnvironment3D, testBakeProfile3D } = await import('../packages/build-3d/src/index.ts')
 hook?.deregister()
 export { buildEnvironment3D }
+export function prepareCrate(source: string) {
+  const cwd = join(source, 'public/built')
+  const file = 'intake/quay.glb'
+  mkdirSync(join(cwd, 'intake'), { recursive: true })
+  writeFileSync(join(cwd, file), quayCrate())
+  try {
+    prepareAsset3D(cwd, {
+      file,
+      id: 'quay',
+      class: 'prop',
+      origin: 'made by hand',
+      clearance: '2026-12-20 Original example geometry and texture may ship commercially under MIT.',
+    })
+  } finally {
+    rmSync(join(cwd, file), { force: true })
+  }
+}
 
 export function buildExamples({
   packages = join(import.meta.dirname, '../packages'),

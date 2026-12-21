@@ -88,7 +88,7 @@ because the right example does not exist yet does not meet this rule.
 
 ### Target mockup frames
 
-The owner must approve three target mockup frames showing day, dusk and night at 512 × 288 with whole-number
+The owner must approve three target mockup frames showing day, dusk and night at 640 × 360 with whole-number
 enlargements for `/looks/` before R2-4 starts and for Lantern Yard before R5-7 starts. Obtain approval before
 the first commit of each unit. Create the frames during design and post them on the pull request for approval.
 Do not commit them. In every later visual audit and gate report, show each inspection picture beside its approved

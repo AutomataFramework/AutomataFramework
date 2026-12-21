@@ -158,6 +158,7 @@ export function commentBody(link: string, sha: string, route = '/'): string {
     '',
     `[View the figures](${base}/figure/) · [View splats](${base}/figure/?surface=splat)`,
     '',
+    `[Inspect the quay crate](${base}/props/)`,
     `[Explore Vintage looks](${base}/looks/)`,
     `[Explore retro lighting](${base}/beautify/)`,
     `[Explore the 3D blockout](${base}/3d/)`,
@@ -299,19 +300,26 @@ export async function buildPhysics(to: string, course: 'falling-boxes' | 'capsul
 
 export const buildWorld = (to: string) => buildStudio(to, 'world')
 export const buildFigure = (to: string) => buildStudio(to, 'figure')
+export const buildProps = (to: string) => buildStudio(to, 'props')
 export const buildLooks = (to: string) => buildStudio(to, 'looks')
 async function buildStudio(to: string, name: string) {
   const { bundle } = await import('../tests/lib/bundle.ts')
   const source = join(import.meta.dirname, '../packages/examples-3d', name)
+  if (name === 'props') {
+    const { prepareCrate } = await import('./environment-examples.ts')
+    if (!existsSync(join(source, 'public/built/public/models/quay/manifest.json'))) prepareCrate(source)
+  }
+  const environment = name === 'props' ? join(source, '../looks') : source
   const plan = name === 'world' ? 'harbour' : 'courtyard'
-  if (name !== 'figure' && !existsSync(join(source, 'public/built', plan, 'manifest.json'))) {
+  if (name !== 'figure' && !existsSync(join(environment, 'public/built', plan, 'manifest.json'))) {
     const { buildEnvironment3D } = await import('./environment-examples.ts')
-    const result = buildEnvironment3D(source, plan)
+    const result = buildEnvironment3D(environment, plan)
     if (!result.ok) throw Error(result.problems[0]!.message)
   }
   await bundle(join(source, 'src/main.ts'), to)
   cpSync(join(source, 'index.html'), join(to, 'index.html'))
   cpSync(join(source, 'public'), to, { recursive: true })
+  if (name === 'props') cpSync(join(environment, 'public'), to, { recursive: true, force: false })
   if (name !== 'figure') cpSync(join(source, '../figure/public/figures'), join(to, 'figures'), { recursive: true })
   for (const { asset, splat } of automataBase3D)
     for (const path of [asset.path, splat]) cpSync(join(source, '../../base-3d', path), join(to, path))
@@ -320,6 +328,7 @@ async function buildStudio(to: string, name: string) {
 export async function build3D(to: string) {
   await buildFigure(join(to, 'figure'))
   await buildLooks(join(to, 'looks'))
+  await buildProps(join(to, 'props'))
   const { bundle } = await import('../tests/lib/bundle.ts')
   const { roomFiles } = await import('../packages/3d/tests/fixtures/beautify/files.ts')
   const rooms = join(import.meta.dirname, '../packages/3d/tests/fixtures/beautify')
@@ -363,7 +372,8 @@ export async function buildSample(to: string) {
 }
 
 async function build(to: string): Promise<void> {
-  const { buildExamples } = await import('./environment-examples.ts')
+  const { buildExamples, prepareCrate } = await import('./environment-examples.ts')
+  prepareCrate(join(import.meta.dirname, '../packages/examples-3d/props'))
   const { built: environments, elapsed } = buildExamples()
   console.log('Preview built ' + environments + ' environments in ' + elapsed.toFixed(2) + ' ms.')
   const { buildTestGame, setRoundSeconds } = await import('../packages/shell/tests/lib/test-game.ts')

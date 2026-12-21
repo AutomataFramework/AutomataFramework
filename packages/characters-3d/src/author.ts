@@ -32,3 +32,8 @@ export function shapeBody3D(base: Base3D, body: Appearance3D['body']) {
     throw new Error(file + ' does not match the published base figure.')
   return sculptBody3D(base, body, file, bytes)
 }
+export { fitGarment3D } from './features/garment-fit/garment-fit.ts'
+export { bindCloth3D } from './features/cloth-bind/cloth-bind.ts'
+export { garmentColour3D } from './features/garment-pattern/garment-pattern.ts'
+export { buildHair3D } from './features/hair-build/hair-build.ts'
+export { buildAtlas3D } from './features/atlas/atlas.ts'

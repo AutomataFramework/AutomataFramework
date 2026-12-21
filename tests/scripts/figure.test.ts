@@ -18,6 +18,16 @@ test('RST-71 the figure example stands alone and ships only full rigs', async ()
         expect(/bendy|(?:from\s*|import\s*\(?\s*)['"][^'"]*\/tests\//i.test(data.toString())).toBe(false)
         if (entry.name.endsWith('.glb')) {
           const model = JSON.parse(data.toString('utf8', 20, 20 + data.readUInt32LE(12)))
+          if (
+            folder === source &&
+            entry.parentPath.endsWith('/props/public/built/public/models/quay') &&
+            entry.name === 'model.glb'
+          ) {
+            expect(model.skins).toBeUndefined()
+            expect(model.images[0].mimeType).toBe('image/png')
+            expect(model.meshes[0].primitives[0].attributes.POSITION).toBe(0)
+            continue
+          }
           if (folder === source && entry.name === 'shell.glb' && entry.parentPath.includes('/public/built/')) {
             expect(model.skins).toBeUndefined()
             expect(model.meshes.length).toBeGreaterThan(0)

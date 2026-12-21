@@ -34,13 +34,14 @@ export type Gate = {
 
 /** What stops a game going on a link: a mistake in its files, or a file that looks like it holds a key. */
 export async function gate(cwd: string, request?: BakeRequest): Promise<Gate> {
-  const { extensions, problems, inspect, content, listedModels } = await extensionsFor(cwd)
+  const { extensions, problems, inspect, content, listedAssets } = await extensionsFor(cwd)
   const scenes = await scenesFor(cwd, request)
   const kinds = { ...(await shellKindsFor(cwd, extensions)), ...scenes.kinds }
   const sectors = Array.isArray(content) && content.some((entry) => entry?.kind === 'sectors3D')
-  const folder = join(cwd, 'public/models')
-  const extra = existsSync(folder) && readdirSync(folder).some((name) => !listedModels.has('models/' + name))
-  const assets = extra || existsSync(join(cwd, 'public/textures'))
+  const assets = ['models', 'textures', 'sounds'].some((kind) => {
+    const root = join(cwd, 'public', kind)
+    return existsSync(root) && readdirSync(root).some((name) => !listedAssets.has(kind + '/' + name))
+  })
   if (sectors || assets) {
     type Builder = {
       checkAssets3D(cwd: string, listed: Set<string>): Problem[]
@@ -51,7 +52,7 @@ export async function gate(cwd: string, request?: BakeRequest): Promise<Gate> {
     if (builder?.checkBuiltEnvironment3D && (!assets || builder.checkAssets3D)) {
       Object.assign(kinds, builder.sectorsKinds3D)
       if (sectors && content) problems.push(...builder.checkBuiltEnvironment3D(cwd, content))
-      if (assets) problems.push(...builder.checkAssets3D(cwd, listedModels))
+      if (assets) problems.push(...builder.checkAssets3D(cwd, listedAssets))
     } else
       problems.push({
         file: 'automata.json',
@@ -104,9 +105,8 @@ export const describe = (gated: Gate): string[] =>
 /** The content files a loaded game lists, with their text, for the checks that name a line. */
 const contentFiles = (cwd: string, manifest: Manifest): Loaded[] =>
   manifest.content.map((entry) => {
-    const path = `public/${entry.path}`
-    const text = readFileSync(join(cwd, path), 'utf8')
-    return { path, kind: entry.kind, text, value: JSON.parse(text) as unknown }
+    const text = readFileSync(join(cwd, 'public', entry.path), 'utf8')
+    return { path: `public/${entry.path}`, kind: entry.kind, text, value: JSON.parse(text) as unknown }
   })
 
 export const check = {

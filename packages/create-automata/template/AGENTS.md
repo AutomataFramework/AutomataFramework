@@ -21,6 +21,9 @@ The same data can go in hand-written JSON files and the game will play the same 
 
 ## Open the skill that fits the change
 
+- `.agents/skills/brief-an-asset/SKILL.md` when asking someone to make a model, reference picture, texture or sound.
+- `.agents/skills/prepare-a-texture/SKILL.md` when an exported map, sign or decal needs to go into a game.
+- `.agents/skills/prepare-a-sound/SKILL.md` when a recording or exported sound needs to go into a game.
 - `.agents/skills/where-things-go/SKILL.md` to find a file or add one.
 - `.agents/skills/code-or-json/SKILL.md` to decide where to keep game data.
 - `.agents/skills/use-the-tools/SKILL.md` to check a change, try a move or take a picture.

@@ -65,3 +65,13 @@ test("it makes the agent guide, the skills in both places agents look, and the t
       expect(read(`${folderName}/skills/${skill}/SKILL.md`)).toContain(`name: ${skill}\n`)
   }
 })
+
+test('RST-83 both games ignore intake and built output', () => {
+  for (const source of [template, template + '-3d']) {
+    const folder = join(fresh(), 'example')
+    create(folder, source, '1.0.0')
+    const lines = readFileSync(join(folder, '.gitignore'), 'utf8').split('\n')
+    expect(lines).toContain('intake/')
+    expect(lines).toContain('public/built/')
+  }
+})

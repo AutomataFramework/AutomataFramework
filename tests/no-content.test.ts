@@ -1,15 +1,15 @@
-// Criterion 13: no generated content and no boilerplate in the packages. Art, sound and font files, and message
-// (words) files, do not belong in `packages/`. The exceptions are the shell's own words in English and Spanish, those
-// words compiled (`packages/shell/compiled/`), the shell's test game, whose words are test words, and the starter's one
-// English words file, which tells a new player what to do (owner, 2026-12-02: "Yes, allow that one file"). Step 7
-// adds the shell's own words in four more languages (owner, D2, 2026-12-09: "The framework ships them") and its one
-// font, Noto Sans, in `packages/shell/fonts/` (owner, D6, 2026-12-09: "Yes one font").
 import { execFileSync } from 'node:child_process'
 import { expect, test } from 'bun:test'
-import { readdirSync, statSync } from 'node:fs'
-import { join, relative } from 'node:path'
+import { readFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync, readdirSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { preparedProblems, soundBudgets } from './lib/prepared-content.ts'
+import { prepareAsset3D, writePng } from '../packages/build-3d/src/index.ts'
+import { writeWav } from '../packages/build-3d/src/features/wav/wav.ts'
+import { quayCrate } from '../scripts/quay-crate.ts'
+import { join } from 'node:path'
 
-const forbidden = /\.(png|jpe?g|gif|webp|avif|svg|ico|bmp|mp3|ogg|wav|flac|m4a|aac|opus|mid|ttf|otf|woff2?|eot)$/i
+const forbidden =
+  /\.(bin|glb|png|jpe?g|gif|webp|avif|svg|ico|bmp|mp3|ogg|wav|flac|m4a|aac|opus|mid|ttf|otf|woff2?|eot)$/i
 const words = /(^|\/)(messages|locales|i18n|translations)\/|\.(po|xlf|ftl)$/i
 const allowed = new Set([
   'packages/shell/messages/en.json',
@@ -28,32 +28,38 @@ const allowedFolders = [
   'packages/shell/tests/fixtures/test-game/',
 ]
 
-/** Which of these paths (relative to the repo, with `/`) do not belong in `packages/`. */
-export function contentProblems(paths: string[]): string[] {
-  return paths.filter(
-    (p) => !allowed.has(p) && !allowedFolders.some((f) => p.startsWith(f)) && (forbidden.test(p) || words.test(p)),
-  )
-}
-
-function walk(dir: string): string[] {
-  return readdirSync(dir).flatMap((name) => {
-    if (['node_modules', 'dist'].includes(name)) return []
-    const path = join(dir, name)
-    return statSync(path).isDirectory() ? walk(path) : [path]
+const fixtures = /^packages\/3d\/tests\/fixtures\/models\/(empty|extension|old|outside|short|wrong)\.glb$/
+const shell =
+  /^packages\/shell\/tests\/fixtures\/test-game\/public\/((axe|boot|coins|loaf|ore|spark)\.png|sounds\/(music-two|music|point|wind)\.wav)$/
+function contentProblems(paths: string[]): string[] {
+  return paths.filter((path) => {
+    if (/(^|\/)(intake|public\/built)\//.test(path)) return true
+    if (!path.startsWith('packages/')) return false
+    if (/\.(jpe?g|webp|mp3|ogg)$/i.test(path)) return true
+    if (fixtures.test(path) || shell.test(path)) return false
+    if (/^packages\/shell\/fonts\/[^/]+\.woff2$/.test(path)) return false
+    if (
+      /^packages\/(base-3d\/models|modern-3d\/tables|(sample-3d|examples-3d\/[^/]+)\/public\/(models|textures|sounds|light))\//.test(
+        path,
+      )
+    )
+      return false
+    return (
+      forbidden.test(path) ||
+      (words.test(path) && !allowed.has(path) && !allowedFolders.some((folder) => path.startsWith(folder)))
+    )
   })
 }
 
-test('no art, sound, font or words file sits under packages/', () => {
+test('RST-84 and RST-86 only tracked, prepared content ships', () => {
   const root = join(import.meta.dir, '..')
-  const files = walk(join(root, 'packages')).map((p) => relative(root, p).split('\\').join('/'))
-  // The sample build leaves its ignored output beside the sources. A forced git add still fails here.
-  const generated = 'packages/sample-3d/public/sounds/checkpoint.wav'
-  const tracked = execFileSync('git', ['ls-files', generated], { cwd: root, encoding: 'utf8' })
-  expect(contentProblems(files.filter((file) => file !== generated || tracked !== ''))).toEqual([])
+  const paths = execFileSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8' }).split('\0').filter(Boolean)
+  expect(contentProblems(paths).map((path) => 'Prepared: ' + path)).toEqual([])
+  expect(preparedProblems(paths, (path) => readFileSync(join(root, path)))).toEqual([])
 })
 
 test('planted files are caught, and the shell words are let through', () => {
-  const bad = ['packages/sample-3d/public/sounds/step.wav', 'packages/3d/messages/en.json']
+  const bad = ['packages/sample-3d/public/step.wav', 'packages/3d/messages/en.json']
   expect(contentProblems(['packages/sample-3d/messages/ko.json', ...bad])).toEqual(bad)
   const planted = [
     'packages/create-automata/template-3d/hero.png',
@@ -74,4 +80,102 @@ test('planted files are caught, and the shell words are let through', () => {
     'packages/core/src/index.ts',
   ]
   expect(contentProblems(planted)).toEqual([...planted.slice(0, 6), 'packages/shell/src/hero.png'])
+})
+
+test('RST-84 storage paths and RST-95 binary tables and light fields', () => {
+  const bad = [
+    'packages/game/intake/file',
+    'intake/source',
+    'other/public/built/output',
+    'packages/game/file.glb',
+    'packages/game/file.bin',
+    ...['jpg', 'webp', 'mp3', 'ogg'].map((ext) => 'packages/sample-3d/public/models/file.' + ext),
+  ]
+  expect(contentProblems(bad)).toEqual(bad)
+  const folder = 'packages/examples-3d/props/public/light/'
+  const bytes = Buffer.from('light')
+  const manifest = {
+    outputs: [{ path: 'light.bin', sha256: new Bun.CryptoHasher('sha256').update(bytes).digest('hex') }],
+  }
+  const paths = ['packages/modern-3d/tables/lookup.bin', folder + 'light.bin', folder + 'manifest.json']
+  expect(contentProblems(paths)).toEqual([])
+  const check = () =>
+    preparedProblems(paths, (path) => (path.endsWith('.json') ? Buffer.from(JSON.stringify(manifest)) : bytes))
+  expect(check()).toEqual([])
+  bytes[0] = 0
+  expect(check()).toContain('Listed: ' + folder + 'light.bin')
+})
+
+test('RST-84 listed, stripped and cleared models, pictures and sounds', async () => {
+  const cwd = mkdtempSync(join(tmpdir(), 'prepared-'))
+  try {
+    mkdirSync(join(cwd, 'intake'))
+    const options = { origin: 'made by hand', clearance: '2026-12-20 I may ship this commercially.' }
+    const samples = Float32Array.from({ length: 44100 }, (_, index) => 0.5 * Math.sin(index / 7))
+    for (const [kind, file, bytes] of [
+      ['prop', 'box.glb', quayCrate()],
+      ['albedo', 'wood.png', writePng({ width: 4, height: 4, pixels: new Uint8Array(64).fill(255) })],
+      ['emitter', 'bell.wav', writeWav({ sampleRate: 44100, channels: [samples] })],
+    ] as const) {
+      writeFileSync(join(cwd, 'intake', file), bytes)
+      // oxlint-disable-next-line no-await-in-loop -- the exports share one SOURCE.md ledger.
+      await prepareAsset3D(cwd, { ...options, class: kind, id: kind, file: 'intake/' + file })
+    }
+    const files = [
+      'SOURCE.md',
+      ...readdirSync(join(cwd, 'public'), { recursive: true, encoding: 'utf8' })
+        .filter((name) => name.includes('.'))
+        .map((name) => 'public/' + name),
+    ]
+    for (const root of ['packages/sample-3d/', 'packages/examples-3d/props/']) {
+      const paths = files.map((name) => root + name)
+      const check = (change = (data: Buffer) => data, file = 'SOURCE.md') =>
+        preparedProblems(paths, (path) => {
+          const data = readFileSync(join(cwd, path.slice(root.length)))
+          return path === root + file ? change(data) : data
+        })
+      expect(check()).toEqual([])
+      if (root.includes('examples')) continue
+      for (const alter of [
+        () => Buffer.alloc(0),
+        (data: Buffer) => Buffer.from(data.toString().replaceAll(options.clearance, '')),
+      ])
+        expect(check(alter)).toContain('Cleared: ' + root + 'public/models/prop/manifest.json')
+      for (const [path, tag] of [
+        ['models/prop/model.glb', 'extras'],
+        ['sounds/emitter/sound.wav', 'ID3 '],
+        ['textures/albedo/albedo.albedo.png', 'tEXt'],
+      ] as const) {
+        const file = 'public/' + path
+        const errors = check((data) => {
+          if (tag === 'extras') return Buffer.from(data.toString('latin1').replace('"meshes"', '"extras"'), 'latin1')
+          const chunk = Buffer.alloc(12)
+          chunk.write(tag, tag === 'ID3 ' ? 0 : 4)
+          const copy = Buffer.concat([data, chunk])
+          if (tag === 'ID3 ') copy.writeUInt32LE(copy.length - 8, 4)
+          return copy
+        }, file)
+        expect(errors).toContain('Stripped: ' + root + file)
+        expect(errors).toContain('Listed: ' + root + file)
+      }
+    }
+  } finally {
+    rmSync(cwd, { recursive: true, force: true })
+  }
+}, 30000)
+
+test('RST-96 sound budgets are separate and name the largest file', () => {
+  for (const [name, limit] of [
+    ['sample-3d', 12000000],
+    ['examples-3d/props', 2000000],
+  ] as const) {
+    const root = 'packages/' + name + '/public/sounds/'
+    const sizes = new Map([
+      [root + 'large.wav', limit],
+      ['packages/examples-3d/other/public/sounds/a.wav', 1],
+    ])
+    expect(soundBudgets(sizes)).toEqual([])
+    sizes.set(root + 'small.wav', 1)
+    expect(soundBudgets(sizes)[0]).toContain(root + 'large.wav')
+  }
 })

@@ -362,6 +362,8 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Match window, door and perimeter vertices across the shell | `packages/build-3d/tests/shell.test.ts` | "RST-17 adjacent columns, floors and ceilings share every opening vertex" |
 | Explore the sloped terrace and hall by touch, keys or gamepad and compare crate and wall brightness at four views | `packages/examples-3d/sectors/tests/sectors.spec.ts` | "RST-22, RST-67, RST-68, RST-87 explore Lantern Hall" |
 | Prepare and check a model through the CLI and MCP | `packages/tools/tests/features/commands/packs.test.ts` | "RST-2 and RST-83 prepare and check a model from both interfaces" |
+| Brief an asset and follow the export commands | `packages/tools/tests/features/commands/packs.test.ts` | "RST-82 run a brief through CLI and MCP and follow its commands" |
+| Check tracked asset provenance and metadata | `tests/no-content.test.ts` | "RST-84 listed, stripped and cleared models, pictures and sounds" |
 | Prepare textures, check seams and make Vintage copies | `packages/build-3d/tests/prepare-picture.test.ts` | "RST-77 wrapped steps and deterministic Vintage colours" |
 | Decode WebP and progressive JPEG with the installed browser | `packages/tools/tests/features/commands/packs.spec.ts` | "RST-81 WebP and progressive JPEG record browser versions and check exact bytes" |
 | Clean a model and fit its collision shape | `packages/build-3d/tests/asset.test.ts` | "RST-32 the fitted box contains all corners of the prepared crate" |

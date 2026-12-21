@@ -1,6 +1,14 @@
 import { sizes } from '../asset-read/read.ts'
 import { triangles } from '../asset-simplify/levels.ts'
 import type { Model3D } from '@automataframework/3d/scene'
+export const figureTriangles = 20000
+export function checkFigure(model: Model3D) {
+  check('figure triangles', triangles(model.meshes), figureTriangles)
+  for (const image of model.source.images) {
+    const bytes = Buffer.from(model.views[image.bufferView!]!)
+    check('figure texture side', Math.max(bytes.readUInt32BE(16), bytes.readUInt32BE(20)), sizes.figure)
+  }
+}
 const targets = {
   'prop-small': [1500, 400, 10],
   prop: [4000, 1000, 14],

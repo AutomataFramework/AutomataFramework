@@ -5,7 +5,7 @@ import { normalize } from '../loudness/measure.ts'
 import { shape } from '../sound-shape/shape.ts'
 import { readWav, writeWav, type AudioSamples } from '../wav/wav.ts'
 
-const classes = {
+export const classes = {
   emitter: { stereo: false, rate: 44100, target: -16, seconds: 6, bytes: 530000 },
   voice: { stereo: false, rate: 22050, target: -18, seconds: 20, bytes: 900000 },
   interface: { stereo: false, rate: 44100, target: -18, seconds: 2, bytes: 180000 },

@@ -190,6 +190,7 @@ export const parted: Record<string, Part[]> = {
     { name: 'asset-simplify', budget: 300, features: ['asset-simplify'] },
     { name: 'asset-impostor', budget: 250, features: ['asset-impostor'] },
     { name: 'asset-collision', budget: 250, features: ['asset-collision'] },
+    { name: 'asset-brief', budget: 250, features: ['asset-brief'] },
     { name: 'asset-budget', budget: 150, features: ['asset-budget'] },
     { name: 'picture-classes', budget: 250, features: ['picture-classes'] },
     { name: 'picture-tiling', budget: 120, features: ['picture-tiling'] },

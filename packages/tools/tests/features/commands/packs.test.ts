@@ -460,3 +460,37 @@ test('RST-76 and RST-77 CLI and MCP picture switches agree', async () => {
   const checked = await cli(cwd, ['check'])
   expect(checked.code, checked.said).toBe(0)
 })
+
+test('RST-82 run a brief through CLI and MCP and follow its commands', async () => {
+  const cwd = templateGame()
+  roots.push(cwd)
+  const modules = join(cwd, 'node_modules/@automataframework')
+  mkdirSync(modules, { recursive: true })
+  symlinkSync(join(import.meta.dirname, '../../../../build-3d'), join(modules, 'build-3d'))
+  const subject = 'a wooden crate'
+  const result = await cli(cwd, ['asset', 'brief', 'prop', 'box', '--subject', subject])
+  expect(result.code, result.said).toBe(0)
+  const response = await mcp(cwd, 'asset_brief', { class: 'prop', id: 'box', subject })
+  expect(response.error, response.said).toBe(false)
+  const brief = JSON.parse(readFileSync(join(cwd, 'intake/briefs/box.prop.json'), 'utf8'))
+  for (const text of [result.said, response.said]) expect(text).toContain(brief.deliver.file)
+  const { quayCrate } = await import('../../../../../scripts/quay-crate.ts')
+  mkdirSync(join(cwd, 'intake/models'))
+  writeFileSync(join(cwd, brief.deliver.file), quayCrate())
+  const { execFileSync } = await import('node:child_process')
+  const bin = join(import.meta.dirname, '../../../src/bin.ts')
+  for (const command of brief.then)
+    execFileSync('sh', ['-ec', 'automata() { bun "$BIN" "$@"; }\n' + command], {
+      cwd,
+      env: { ...process.env, BIN: bin, ORIGIN: 'made by hand', CLEARANCE: '2026-12-20 I may ship this commercially.' },
+    })
+  rmSync(join(cwd, 'public/models'), { recursive: true })
+  for (const folder of ['sounds', 'textures', 'models']) {
+    const path = join(cwd, 'public', folder)
+    mkdirSync(path, { recursive: true })
+    writeFileSync(join(path, 'stray'), '')
+    // oxlint-disable-next-line no-await-in-loop -- plant one stray file at a time in the same game.
+    expect((await cli(cwd, ['check'])).code).toBe(1)
+    rmSync(path, { recursive: true })
+  }
+}, 30000)

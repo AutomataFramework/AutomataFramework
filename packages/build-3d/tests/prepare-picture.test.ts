@@ -203,3 +203,36 @@ test('RST-81 platform audio returns separate float channels and releases the bro
   })
   expect(closed).toBe(true)
 })
+
+test('RST-83 checks each locally available cubemap face', async () => {
+  const cwd = mkdtempSync(join(tmpdir(), 'faces-'))
+  try {
+    mkdirSync(join(cwd, 'intake'))
+    const paths = Array.from({ length: 6 }, (_, index) => 'intake/' + index + '.png')
+    for (const path of paths)
+      writeFileSync(
+        join(cwd, path),
+        png(4, () => [70, 90, 110, 255]),
+      )
+    await prepareAsset3D(cwd, {
+      file: paths.join(','),
+      id: 'sky',
+      class: 'cubemap',
+      origin: 'made by hand',
+      clearance: '2026-12-20 I may ship this commercially.',
+    })
+    rmSync(join(cwd, paths[0]!))
+    expect(checkAssets3D(cwd, new Set())).toEqual([])
+    writeFileSync(join(cwd, paths[1]!), 'changed')
+    expect(checkAssets3D(cwd, new Set())).toHaveLength(1)
+    rmSync(join(cwd, 'intake'), { recursive: true })
+    expect(checkAssets3D(cwd, new Set())).toEqual([])
+    const file = join(cwd, 'public/textures/sky/cubemap.manifest.json')
+    const manifest = JSON.parse(readFileSync(file, 'utf8'))
+    delete manifest.clearance
+    writeFileSync(file, JSON.stringify(manifest))
+    expect(checkAssets3D(cwd, new Set())[0]?.message).toContain('sky has no clearance.')
+  } finally {
+    rmSync(cwd, { recursive: true, force: true })
+  }
+})

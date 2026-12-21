@@ -1,12 +1,15 @@
+import { checkSounds } from '../sound-classes/check.ts'
 import { unlinkSync } from 'node:fs'
-import { hash, settingsHash, checkPictures, retiredCopies } from '../picture-classes/manifest.ts'
+import { hash, pictureSource, settingsHash, checkPictures, retiredCopies } from '../picture-classes/manifest.ts'
 import { pictureInput } from '../picture-classes/input.ts'
 import type { preparePictures } from '../picture-vintage/prepare.ts'
 import { input, local, write, checkModels3D } from '../asset-source/source.ts'
 const provenance = input.pick({ origin: true, clearance: true })
 const picture = pictureInput.extend(provenance.shape)
 export function checkAssets3D(cwd: string, listed: Set<string>) {
-  return [...checkModels3D(cwd, listed), ...checkPictures((path) => local(cwd, path), provenance)]
+  const resolve = (path: string) => local(cwd, path)
+  const models = checkModels3D(cwd, listed)
+  return models.concat(checkPictures(resolve, provenance), checkSounds(resolve, listed, provenance))
 }
 export function savePictures(
   cwd: string,
@@ -18,7 +21,7 @@ export function savePictures(
   const { files, range, platformDecode } = result
   const manifest = {
     ...options,
-    source: { path: file, sha256: hash(Buffer.concat(sources)) },
+    source: pictureSource(file, sources),
     optionsHash: settingsHash({ ...options, platformDecode }),
     outputs: Array.from(files, ([path, bytes]) => ({ path, sha256: hash(bytes) })),
     range,

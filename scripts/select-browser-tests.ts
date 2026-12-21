@@ -67,6 +67,7 @@ const scope = '@automataframework/'
 export const writtenReach: Record<string, string[]> = {
   'sample-3d': ['shell'], // The journey imports the shell's build and serve helpers.
   'examples-3d': ['characters-3d', 'build-3d', 'worlds', 'extensions', 'physics'],
+  'modern-3d': ['base-3d', 'build-3d'], // Browser fixtures load both figures and compile a sector.
   'vintage-3d': ['base-3d', 'build-3d'], // Browser fixtures load both figures and compile a sector.
   '3d': ['core', 'shell', 'physics'],
   physics: ['core', '3d'],
@@ -299,7 +300,7 @@ function classify(file: string, packages: Record<string, PackageJson>): Reason |
   const [name = '', ...rest] = file.slice(testDir.length).split('/')
   if (!(name in packages)) return { kind: 'all', why: `${file} is not in a workspace package` }
   const inner = rest.join('/')
-  if (name === 'examples-3d' && /^(sectors|looks)\/(src\/|public\/|index\.html$)/.test(inner))
+  if (name === 'examples-3d' && /^(sectors|looks|modern)\/(src\/|public\/|index\.html$)/.test(inner))
     return { kind: 'reach', name }
   if (rest[0] === 'src' && rest.length > 1) return { kind: 'reach', name }
   if (rest[0] === 'tests' && inner.endsWith('.ts') && !rest.includes('fixtures')) {

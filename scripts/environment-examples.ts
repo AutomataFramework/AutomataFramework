@@ -38,9 +38,10 @@ export function prepareCrate(source = crateCache) {
 // Direct example bundles can run without the preview or browser setup.
 export function prepareStudio(
   source: string,
-  name: 'looks' | 'sectors' | 'world' | 'camera' | 'orbit' | 'pose' | 'capsule',
+  name: 'modern' | 'looks' | 'sectors' | 'world' | 'camera' | 'orbit' | 'pose' | 'capsule',
 ) {
   const plan = {
+    modern: 'hall',
     sectors: 'hall',
     world: 'harbour',
     looks: 'courtyard',

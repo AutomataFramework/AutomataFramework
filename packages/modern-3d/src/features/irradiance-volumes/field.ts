@@ -1,0 +1,40 @@
+import type { Vector3D } from '@automataframework/core'
+import { readLightField3D, type LightField3D } from '@automataframework/3d'
+export function irradianceVolume3D(source: Uint8Array | LightField3D, count: 4 | 9) {
+  const field = source instanceof Uint8Array ? readLightField3D(source) : source
+  if (count === 9) return field
+  const coefficients = field.coefficients.slice()
+  for (let i = 0; i < coefficients.length; i += 27) coefficients.fill(0, i + 12, i + 27)
+  return { ...field, coefficients }
+}
+export function probeBinding3D(field?: LightField3D) {
+  return (root: Vector3D, data: Float32Array) => {
+    const slots = [11, 12, 13, 14, 15, 16, 18, 19, 7]
+    for (const slot of slots) data.fill(0, slot * 4, slot * 4 + 3)
+    if (!field) {
+      data.set([4, 4, 4], 44)
+      return
+    }
+    const nearest = field.positions3D
+      .map(({ x, y, z }, index) => ({ index, distance: (x - root.x) ** 2 + (y - root.y) ** 2 + (z - root.z) ** 2 }))
+      .toSorted((a, b) => a.distance - b.distance)
+      .slice(0, 8)
+    const weights = nearest.map((point) => 1 / Math.max(1e-12, point.distance))
+    const sum = weights.reduce((a, b) => a + b, 0)
+    const key = Math.max(0, field.sunKeys.indexOf('day'))
+    for (const [i, { index }] of nearest.entries()) {
+      const start = (index * field.sunKeys.length + key) * 27
+      for (const [coefficient, slot] of slots.entries())
+        for (let channel = 0; channel < 3; channel++) {
+          const address = slot * 4 + channel
+          data[address] = data[address]! + (field.coefficients[start + coefficient * 3 + channel]! * weights[i]!) / sum
+        }
+    }
+  }
+}
+// Squared Lanczos weights sinc²(band / 3) suppress ringing near openings while preserving DC.
+export function windowedIrradiance3D(field: LightField3D) {
+  const first = 27 / (4 * Math.PI ** 2)
+  const coefficients = field.coefficients.map((v, i) => v * (i % 27 < 3 ? 1 : i % 27 < 12 ? first : first / 4))
+  return { ...field, coefficients }
+}

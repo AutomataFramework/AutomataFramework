@@ -31,6 +31,8 @@ export default async function setup(config: FullConfig) {
   if (!selected || selected.some((path) => path.endsWith('/props.spec.ts'))) {
     prepareCrate()
   }
+  if (selected?.some((path) => path.includes('/modern-3d/')))
+    selected.push(resolve(import.meta.dirname, '../packages/examples-3d/modern/tests/modern.spec.ts'))
   const { built, elapsed } = buildExamples({ tests: () => selected })
   console.log('Browser setup built ' + built + ' environments in ' + elapsed.toFixed(2) + ' ms.')
 }

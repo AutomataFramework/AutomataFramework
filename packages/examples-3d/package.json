@@ -7,6 +7,7 @@
     "@automataframework/base-3d": "workspace:*",
     "@automataframework/core": "workspace:*",
     "@automataframework/shell": "workspace:*",
+    "@automataframework/modern-3d": "workspace:*",
     "@automataframework/vintage-3d": "workspace:*"
   }
 }

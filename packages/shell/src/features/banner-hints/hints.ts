@@ -116,6 +116,7 @@ export function hintsFor(
         : [{ label: 'hintScreenButtons', inputs: [] }]
     const each = rows.map((row) => {
       if (pad) return { label: row.label, inputs: [padInput(row)] }
+      if (row.mouse && row.key === '–') return { label: row.label, inputs: [{ word: row.mouse }] }
       const mouse: HintInput[] = row.mouse ? [{ word: 'hintOr' }, { word: row.mouse }] : []
       return { label: row.label, inputs: [keyInput(row), ...mouse] }
     })

@@ -1,0 +1,119 @@
+import { cross3D, dot3D, type Vector3D } from '@automataframework/core'
+import { resultGLSL } from '../pbr-shaders-low/low.ts'
+import { type Shader3D, uniforms3D } from '../pbr-surface/vertices.ts'
+import { type ModernSettings3D, type FigureBatch3D } from '../material-settings/settings.ts'
+
+// Recover each model column from clip coordinates, including off-centre lenses.
+function modelColumn(projection: Float32Array, uniforms: Float32Array, column: number) {
+  const row = (i: number) => ({ x: projection[i]!, y: projection[i + 4]!, z: projection[i + 8]! })
+  const depth = projection[3] || projection[7] || projection[11] ? 3 : 2
+  const a = row(0),
+    b = row(1),
+    c = row(depth)
+  const x = cross3D(b, c),
+    y = cross3D(c, a),
+    z = cross3D(a, b)
+  const delta = (i: number) => uniforms[column + i]! - (column === 12 ? projection[12 + i]! : 0)
+  const component = (key: keyof Vector3D) =>
+    (x[key] * delta(0) + y[key] * delta(1) + z[key] * delta(depth)) / (dot3D(a, x) || 1)
+  return { x: component('x'), y: component('y'), z: component('z') }
+}
+export function origin3D(projection: Float32Array, { uniforms, joints }: FigureBatch3D) {
+  return joints ? { x: joints[3]!, y: joints[7]!, z: joints[11]! } : modelColumn(projection, uniforms, 12)
+}
+export function figureData3D(
+  batch: FigureBatch3D,
+  projection: Float32Array,
+  root: Vector3D,
+  settings: ModernSettings3D,
+  opacity: number,
+) {
+  const data = uniforms3D()
+  data.set(batch.uniforms)
+  data.set(projection)
+  for (const column of [0, 4, 8, 12]) {
+    const { x, y, z } = modelColumn(projection, batch.uniforms, column)
+    data.set([x, y, z, Number(column === 12)], 848 + column)
+  }
+  data.set([1, 1, 1, opacity], 40)
+  settings.bindProbes?.(root, data)
+  data.set(batch.joints ?? [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0], 80)
+  return data
+}
+export const skinGLSL = `
+layout(location=5) in vec4 indices;
+layout(location=6) in vec4 weights;
+layout(location=7) in vec4 particles;
+layout(location=8) in vec4 influence;
+mat4 skinMatrix(out vec3 offset){
+ mat4 m=mat4(0.);
+ offset=vec3(0.);
+ for(int i=0;i<4;i++){
+   int first=20+int(indices[i])*3;
+   for(int j=0;j<3;j++) m[j]+=d[first+j]*weights[i];
+   offset+=texelFetch(offsets,ivec2(int(particles[i]),0),0).xyz*influence[i];
+ }
+ m[3].w=1.;
+ return transpose(m);
+}
+out vec3 world; out vec3 axis;`
+export const figureGLSL = `
+in vec3 world; in vec3 axis;
+vec3 lighting(){
+ vec3 n=axis/max(length(axis),0.000001);
+ vec3 ambient=d[11].rgb*.28209479+.48860251*(d[12].rgb*n.y+d[13].rgb*n.z+d[14].rgb*n.x)
+ +1.09254843*(d[15].rgb*n.x*n.y+d[16].rgb*n.y*n.z+d[19].rgb*n.x*n.z)
+ +.31539156*d[18].rgb*(3.*n.z*n.z-1.)+.54627422*d[7].rgb*(n.x*n.x-n.y*n.y);
+ return .1+.48*max(vec3(0.),ambient);
+}`
+export const skinWGSL = `
+struct Skin { matrix:mat4x4f, delta:vec3f, prior:mat4x4f }
+fn skinMatrix(indices:vec4f,weights:vec4f,particles:vec4f,influence:vec4f)->Skin{
+ var m:mat4x4f; var last:mat4x4f; var delta:vec3f;
+ for(var i=0;i<4;i++){
+   let first=20+i32(indices[i])*3;
+   for(var j=0;j<3;j++){m[j]+=d[first+j]*weights[i];last[j]+=d[first+j+200]*weights[i];}
+   delta+=textureLoad(offsets,vec2i(i32(particles[i]),0),0).xyz*influence[i];
+ }
+ m[3].w=1.;
+ last[3].w=1.;
+ return Skin(transpose(m),delta,mat4x4f(d[412],d[413],d[414],d[415])*transpose(last));
+}
+fn lighting(world:vec3f,axis:vec3f)->vec3f{
+ let n=axis/max(length(axis),0.000001);
+ let ambient=d[11].rgb*.28209479+.48860251*(d[12].rgb*n.y+d[13].rgb*n.z+d[14].rgb*n.x)
+ +1.09254843*(d[15].rgb*n.x*n.y+d[16].rgb*n.y*n.z+d[19].rgb*n.x*n.z)
+ +.31539156*d[18].rgb*(3.*n.z*n.z-1.)+.54627422*d[7].rgb*(n.x*n.x-n.y*n.y);
+ return .1+.48*max(vec3f(0.),ambient);
+}`
+export const skinInputs3D = `@location(5) indices:vec4f,@location(6) weights:vec4f,@location(7) particles:vec4f,@location(8) influence:vec4f`
+export const mesh3D: Shader3D = {
+  layout: { widths: [3, 3, 2, 3, 2, 4, 4, 4, 4] },
+  vertex: `${skinGLSL}
+ layout(location=0) in vec3 position;
+ layout(location=1) in vec3 normal;
+ layout(location=2) in vec2 coordinates;
+ layout(location=3) in vec3 tint;
+ out vec2 uv; out vec3 pigment;
+ void main(){
+   vec3 delta;mat4 skin=skinMatrix(delta);
+   world=(mat4(d[212],d[213],d[214],d[215])*(skin*vec4(position,1.)+vec4(delta,0.))).xyz;
+   gl_Position=mat4(d[0],d[1],d[2],d[3])*vec4(world,1.);
+   uv=coordinates;
+   axis=mat3(d[4].xyz,d[5].xyz,d[6].xyz)*mat3(skin)*normal; pigment=tint*d[8].rgb;
+ }`,
+  fragment: `${resultGLSL}${figureGLSL}
+ in vec2 uv; in vec3 pigment;
+ void main(){colour=vec4(tone(shade(pigment*texture(picture,uv).rgb,0.,.52,normalize(axis),world,lighting(),0.)),d[10].w);owner=uint(d[8].w);}`,
+  wgsl: `${skinWGSL}
+ struct Point{@builtin(position) position:vec4f,@location(0) uv:vec2f,@location(1) pigment:vec3f,@location(2) world:vec3f,@location(3) axis:vec3f,@location(4) prior:vec3f}
+ @vertex fn vertex(@location(0) position:vec3f,@location(1) normal:vec3f,@location(2) uv:vec2f,@location(3) tint:vec3f,${skinInputs3D})->Point{
+   let skin=skinMatrix(indices,weights,particles,influence);
+   let world=mat4x4f(d[212],d[213],d[214],d[215])*(skin.matrix*vec4f(position,1.)+vec4f(skin.delta,0.));
+   let axis=mat3x3f(d[4].xyz,d[5].xyz,d[6].xyz)*(skin.matrix*vec4f(normal,0.)).xyz;
+   return Point(mat4x4f(d[0],d[1],d[2],d[3])*world,uv,tint*d[8].rgb,world.xyz,axis,(skin.prior*vec4f(position,1.)).xyz);
+ }
+ @fragment fn fragment(point:Point)->Result{
+   return surface(shade(point.pigment*textureSample(picture,filtering,point.uv).rgb,0.,.52,normalize(point.axis),point.world,lighting(point.world,point.axis),0.),d[10].w,point.world,point.prior,normalize(point.axis),.52,d[8].w);
+ }`,
+}

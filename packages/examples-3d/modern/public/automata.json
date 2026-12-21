@@ -1,0 +1,86 @@
+{
+  "format": 1,
+  "id": "modern",
+  "name": "Material gallery",
+  "size": [640, 360],
+  "languages": ["en"],
+  "start": "menu",
+  "look3D": "modern",
+  "assets": [
+    {
+      "id": "automata-boy-body",
+      "kind": "model3D",
+      "role": "figure",
+      "path": "models/automata-boy.glb"
+    },
+    {
+      "id": "automata-girl-body",
+      "kind": "model3D",
+      "role": "figure",
+      "path": "models/automata-girl.glb"
+    }
+  ],
+  "content": [
+    {
+      "id": "hall",
+      "kind": "sectors3D",
+      "path": "content/hall.json"
+    },
+    {
+      "id": "automata-boy",
+      "kind": "figure3D",
+      "path": "figures/automata-boy.json"
+    },
+    {
+      "id": "automata-boy-splat",
+      "kind": "figure3D",
+      "path": "figures/automata-boy-splat.json"
+    },
+    {
+      "id": "automata-girl",
+      "kind": "figure3D",
+      "path": "figures/automata-girl.json"
+    },
+    {
+      "id": "automata-girl-splat",
+      "kind": "figure3D",
+      "path": "figures/automata-girl-splat.json"
+    },
+    {
+      "id": "controls",
+      "kind": "controls",
+      "path": "config/controls.json"
+    },
+    {
+      "id": "page",
+      "kind": "page",
+      "path": "config/page.json"
+    },
+    {
+      "id": "flow",
+      "kind": "flow",
+      "path": "screens/flow.json"
+    },
+    {
+      "id": "hud",
+      "kind": "hud",
+      "path": "screens/hud.json"
+    },
+    {
+      "id": "menu",
+      "kind": "screen",
+      "path": "screens/menu.json"
+    },
+    {
+      "id": "pause",
+      "kind": "screen",
+      "path": "screens/pause.json"
+    },
+    {
+      "id": "settings",
+      "kind": "screen",
+      "path": "screens/settings.json"
+    }
+  ],
+  "extensions": ["gallery"]
+}

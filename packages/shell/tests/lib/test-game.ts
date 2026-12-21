@@ -75,6 +75,10 @@ export async function buildGame(root: string, outDir: string, configFile?: strin
     resolve: {
       alias: [
         ...debugAliases,
+        ...['modern-3d', 'base-3d', 'vintage-3d', 'characters-3d', 'worlds', 'physics'].map((name) => ({
+          find: new RegExp('^@automataframework/' + name + '$'),
+          replacement: at(name + '/src/index.ts'),
+        })),
         { find: '@automataframework/extensions', replacement: at('extensions/src/entries') },
         { find: '@automataframework/shell/kit', replacement: at('shell/src/kit.ts') },
         { find: /^@automataframework\/core\/browser$/, replacement: at('core/src/browser.ts') },

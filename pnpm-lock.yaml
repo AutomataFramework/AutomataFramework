@@ -121,6 +121,9 @@ importers:
       '@automataframework/core':
         specifier: workspace:*
         version: link:../core
+      '@automataframework/modern-3d':
+        specifier: workspace:*
+        version: link:../modern-3d
       '@automataframework/shell':
         specifier: workspace:*
         version: link:../shell
@@ -158,6 +161,15 @@ importers:
       vite:
         specifier: 8.4.0
         version: 8.4.0(@types/node@24.19.4)(jiti@2.7.0)(yaml@2.9.1)
+
+  packages/modern-3d:
+    dependencies:
+      '@automataframework/3d':
+        specifier: workspace:*
+        version: link:../3d
+      '@automataframework/core':
+        specifier: workspace:*
+        version: link:../core
 
   packages/physics:
     dependencies:

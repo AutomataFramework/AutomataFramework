@@ -252,6 +252,7 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
       '2d',
       '3d',
       'build-3d',
+      'characters-3d',
       'core',
       'examples-3d',
       'extensions',
@@ -265,6 +266,7 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
     expect(sorted('3d')).toEqual([
       '3d',
       'build-3d',
+      'characters-3d',
       'examples-3d',
       'physics',
       'sample-3d',
@@ -275,6 +277,7 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
     expect(sorted('physics')).toEqual([
       '3d',
       'build-3d',
+      'characters-3d',
       'examples-3d',
       'physics',
       'sample-3d',
@@ -286,6 +289,7 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
       '2d',
       '3d',
       'build-3d',
+      'characters-3d',
       'examples-3d',
       'extensions',
       'physics',
@@ -298,6 +302,7 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
     expect(sorted('shell')).toEqual([
       '3d',
       'build-3d',
+      'characters-3d',
       'examples-3d',
       'extensions',
       'physics',
@@ -310,6 +315,7 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
     expect(sorted('extensions')).toEqual([
       '3d',
       'build-3d',
+      'characters-3d',
       'examples-3d',
       'extensions',
       'physics',
@@ -319,6 +325,7 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
       'vintage-3d',
       'worlds',
     ])
+    expect(sorted('characters-3d')).toEqual(['characters-3d', 'sample-3d', 'tools'])
     expect(sorted('build-3d')).toEqual(['build-3d', 'sample-3d', 'tools', 'vintage-3d'])
     expect(sorted('create-automata')).toEqual(['create-automata', 'sample-3d', 'tools'])
     expect(sorted('worlds')).toEqual(['sample-3d', 'tools', 'worlds'])

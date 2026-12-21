@@ -95,3 +95,28 @@ The plan seed and entry id determine its points, so reordering entries keeps the
 Each entry takes 1 to 262144 points. The command checks the stored point centres against the sloped floor,
 holes and solid wall spans. It reports an error if it cannot fit the requested count.
 Only assets with class `foliage` or `soft` may set `surface`. Other placements keep their mesh.
+
+## Prepare a model
+
+Put a triangle GLB with embedded PNG or baseline JPEG maps in `intake/models/`. Supply your own dated
+clearance and choose the origin from `made by hand`, `recorded`, `licensed` or `generated`.
+
+```sh
+automata asset prepare intake/models/quay.glb quay --class prop --longest 1.2 \
+  --origin 'made by hand' --clearance '2026-12-20 I made this crate and may ship it commercially.'
+automata check
+```
+
+The MCP tool `asset_prepare` takes the same fields, with `file` and `id` for the two positional arguments.
+Use `--up z --units cm` for centimetre exports with vertical Z. The defaults are vertical Y and metres.
+Choose one of `--height`, `--longest` (both in metres) or `--scale` (a multiplier). Without one, the
+longest side must be between 0.05 and 50 metres.
+
+Choose `prop-small`, `prop`, `prop-large`, `structure`, `tree`, `foliage`, `soft` or `figure`. Figures need
+one skin with up to 64 named joints and four weights per vertex. State `--camera world` or `--camera props`
+for structures and models over three metres along all three axes. Foliage and soft assets default to no
+camera collision. Other small models default to `props`.
+
+Keep `SOURCE.md` and `public/models/<id>/` together. The check compares the fitted shape, camera, clearance
+and file hashes, including the original when present. Keep intake files local. Open `/props/` to orbit the
+quay crate and press A or tap **Show collision** to see its fitted box.

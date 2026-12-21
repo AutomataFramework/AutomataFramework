@@ -37,3 +37,5 @@ export {
   isBuiltFresh3D,
   testBakeProfile3D,
 } from './features/build/build.ts'
+export { prepareAsset3D } from './features/asset-door/prepare.ts'
+export { checkModels3D } from './features/asset-source/source.ts'

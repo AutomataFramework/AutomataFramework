@@ -326,6 +326,7 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
       'worlds',
     ])
     expect(sorted('characters-3d')).toEqual(['characters-3d', 'sample-3d', 'tools'])
+    expect(specsOf('examples-3d').some((path) => path.endsWith('props.spec.ts'))).toBe(true)
     expect(sorted('build-3d')).toEqual(['build-3d', 'examples-3d', 'sample-3d', 'tools', 'vintage-3d'])
     expect(sorted('create-automata')).toEqual(['create-automata', 'sample-3d', 'tools'])
     expect(sorted('worlds')).toEqual(['sample-3d', 'tools', 'worlds'])

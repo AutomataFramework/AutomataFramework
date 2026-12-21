@@ -28,6 +28,7 @@ const folder = (id: string) => 'public/built/' + id + '/'
 type Source = { entry: Entry; bytes: Buffer; plan: CompiledSectors3D }
 
 function read(root: string, path: string) {
+  if (!lstatSync(root).isDirectory()) throw Error()
   const target = realpathSync(join(root, path))
   if (!target.startsWith(realpathSync(root) + sep) || !target.endsWith('.json')) throw Error()
   return readFileSync(target)
@@ -37,7 +38,7 @@ function source(cwd: string, entry: Entry): Result<Source> {
   if (
     !/^[a-z][a-z0-9-]*$/.test(entry.id) ||
     !/^[\w.-]+(?:\/[\w.-]+)*\.json$/.test(entry.path) ||
-    entry.path.split('/').includes('..')
+    entry.path.split('/').some((segment) => segment === '.' || segment === '..')
   )
     throw Error()
   const bytes = read(join(cwd, 'public'), entry.path)

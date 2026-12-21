@@ -16,6 +16,7 @@ export function buildExamples({
   const candidates = [
     ...readdirSync(examples, { withFileTypes: true })
       .filter((item) => item.isDirectory() && item.name !== 'node_modules')
+      .toSorted((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
       .map((item) => ['examples-3d/' + item.name, item.name] as const),
     ['sample-3d', 'sample-3d'] as const,
     ['create-automata/template-3d', 'starter-3d'] as const,

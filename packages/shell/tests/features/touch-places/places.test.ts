@@ -370,3 +370,29 @@ test("a move button's push moves a control by whole px, off the drag's grid (cri
   const place = { from: 'left' as const, across: 76, up: 76, size: 1 }
   expect(moved(place, 84, 276, box, 1)).toEqual({ from: 'left', across: 84, up: 84, size: 1 })
 })
+
+test('narrow portrait presets keep every button clear of the left half without moving custom layouts', () => {
+  for (const paired of [false, true]) {
+    const actions = withButtons(6)
+    if (paired) {
+      actions[2]!.label = '←'
+      actions[3]!.label = '→'
+    }
+    for (const width of [320, 336, 356, 360]) {
+      const box = { width, height: 492 }
+      for (const level of [0, 1, 2]) {
+        const places = placesFor(actions, firstPlaces(actions, 'sideways', level), 'upright', width)
+        const pads = places.map((place, index): Placed => ({ kind: index ? 'button' : 'stick', place }))
+        expect(faults(pads, box, String(width))).toEqual([])
+        for (const pad of pads.slice(1)) expect(drawnBox(pad, box).left).toBeGreaterThan(width / 2)
+        if (paired) {
+          expect(places[2]!.up).toBe(places[3]!.up)
+          expect(places[2]!.across).toBeGreaterThan(places[3]!.across)
+        }
+      }
+    }
+    const custom = firstPlaces(actions, 'upright')
+    custom[1]!.across = 193
+    expect(placesFor(actions, custom, 'upright', 320)).toBe(custom)
+  }
+})

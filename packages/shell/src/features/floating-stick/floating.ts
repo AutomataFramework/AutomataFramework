@@ -20,3 +20,10 @@ export function stickHome(stick: Placed, box: Box): Spot {
   const { left, right, top, bottom } = drawnBox(stick, box)
   return { x: (left + right) / 2, y: (top + bottom) / 2, radius: (right - left) / 2 }
 }
+
+export function returnStick(stick: HTMLElement, from: { left: string; top: string }): void {
+  const to = getComputedStyle(stick)
+  if (!(Number.parseFloat(to.getPropertyValue('--mo')) >= 1)) return
+  const frames = { left: [from.left, to.left], top: [from.top, to.top] }
+  stick.animate(frames, { duration: 220, easing: 'cubic-bezier(0, 0, 0.58, 1)' })
+}

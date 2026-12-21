@@ -5,10 +5,9 @@
   import type { Host } from '../host/host.ts'
   import { fadeTo } from '../theme/moves.ts'
   import { fadeAfterMs, strengthOf } from './fade.ts'
-  import { controlMeant } from '../touch-places/nearest.ts'
-  import { stickHome, stickTakes } from '../floating-stick/floating.ts'
+  import { type Spot, controlMeant } from '../touch-places/nearest.ts'
+  import { returnStick, stickHome, stickTakes } from '../floating-stick/floating.ts'
   import { pxOf, sizeLevel } from '../touch-places/places.ts'
-  import type { Spot } from '../touch-places/nearest.ts'
   import { stickPush } from '../touch-places/push.ts'
   import { fitWord } from './word.ts'
 
@@ -175,10 +174,7 @@
     const from = { left: stick?.style.left ?? '', top: stick?.style.top ?? '' }
     floatAt = null
     await tick()
-    if (!stick || !(Number.parseFloat(getComputedStyle(stick).getPropertyValue('--mo')) >= 1)) return
-    const to = getComputedStyle(stick)
-    const frames = { left: [from.left, to.left], top: [from.top, to.top] }
-    stick.animate(frames, { duration: 220, easing: 'cubic-bezier(0, 0, 0.58, 1)' })
+    if (stick) returnStick(stick, from)
   }
   onMount(() => {
     const heard = {

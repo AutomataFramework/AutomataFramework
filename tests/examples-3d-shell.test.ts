@@ -77,6 +77,14 @@ test('games share the shell names for the keyboard and arrow keys', async () => 
   const { createWords } = await import('../packages/shell/src/features/words/words.ts')
   const shell = JSON.parse(readFileSync(join(root, '../shell/messages/en.json'), 'utf8'))
   const modern = JSON.parse(readFileSync(join(root, 'modern/messages/en.json'), 'utf8'))
+  expect(modern).not.toHaveProperty('deviceDesk')
+  expect(modern).not.toHaveProperty('arrows')
+  const custom = createWords(
+    { shell: messages(shell), game: messages({ deviceDesk: 'Desktop', arrows: 'Cursor keys' }) },
+    () => 'en',
+  )
+  expect(custom.word('deviceDesk')).toBe('Desktop')
+  expect(custom.word('arrows')).toBe('Cursor keys')
   const { word } = createWords({ shell: messages(shell), game: messages(modern) }, () => 'en')
   expect(word('deviceDesk')).toBe('Keyboard and mouse')
   expect(word('arrows')).toBe('Arrows')

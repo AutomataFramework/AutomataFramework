@@ -739,11 +739,14 @@ test('touch rings and their labels stay readable on white and Paint fits the sma
             colour: text.color,
             order: text.paintOrder,
             size: parseFloat(text.fontSize),
+            scale: new DOMMatrix(text.transform === 'none' ? undefined : text.transform).a,
           },
         }
       }),
     )
     expect(looks[2]!.label!.size).toBeLessThan(looks[1]!.label!.size)
+    expect(looks[3]!.label!.size).toBeLessThan(looks[2]!.label!.size)
+    for (const { label } of looks) if (label) expect(label.scale).toBeGreaterThanOrEqual(0.85)
     for (const { edge, label } of looks) {
       expect(edge).toContain('0px 0px 0px 2px')
       expect(ratio(onWhite(edge.match(/rgba?\([^)]+\)/)![0]), white)).toBeGreaterThanOrEqual(3)

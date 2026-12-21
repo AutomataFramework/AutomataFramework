@@ -59,10 +59,11 @@ export async function play(source: ReturnType<typeof course>) {
     const height = waving ? 1.35 : 0.9
     const position3D = {
       x: core.clamp(x + Math.sin(angle) * distance, 0.22, 17.78),
-      y: y + 1.52 - pitch * 3,
+      y: y + (waving ? height : 1.52) - pitch * 3,
       z: z + Math.cos(angle) * distance,
     }
-    const shift = waving ? (shortLandscape() ? 0.1 : -0.14) : shortLandscape() ? 0.92 : 0
+    const waveShift = innerWidth < 360 && navigator.maxTouchPoints ? 0.46 : shortLandscape() ? 0.1 : -0.14
+    const shift = waving ? waveShift : shortLandscape() ? 0.92 : 0
     studio.camera3D({
       position3D,
       target3D: { x: x + shift * Math.cos(angle), y: y + height, z: z - shift * Math.sin(angle) },

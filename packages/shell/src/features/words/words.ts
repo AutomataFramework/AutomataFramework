@@ -41,9 +41,7 @@ export function createWords(
   pack: (language: string) => Record<string, string> | undefined = () => undefined,
 ) {
   const find = (name: string, locale: string): Message | undefined => {
-    // Keep device names and arrow caps consistent between the banner and remapping screen.
-    const shared = name === 'deviceDesk' || name === 'arrows'
-    const own = shared && isMessage(entry(sources.shell, name)) ? undefined : entry(sources.game, name)
+    const own = entry(sources.game, name)
     if (isMessage(own)) return own
     const packed = entry(pack(locale), name)
     if (packed) return fill(packed)

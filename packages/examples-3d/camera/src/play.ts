@@ -11,11 +11,11 @@ export async function play(orbit: boolean) {
         ? {
             restTier: 'far',
             shoulder: 0.2,
-            headHeight: 1.1,
+            headHeight: orbit ? 1.4 : 1.1,
             tiers: { near: 1.4, middle: 2.6, far: 4 },
           }
         : { boxAcross: 0.12, boxAlong: 0.12, leadSeconds: 0.03 },
-    orbit: { distance: 4.6, pitch: -16 },
+    orbit: { distance: 4.6, pitch: 0, pitchHigh: 12 },
   })
   const shoulder = scene.createShoulderCamera3D(settings),
     around = scene.createOrbitCamera3D(settings)

@@ -1,14 +1,6 @@
 import { type Action, type Vector2D, clamp, distance2D } from '@automataframework/core'
 import { type TouchPlace, touchSizes } from '../settings/settings.ts'
-import {
-  type ArcLevel,
-  type BoxShape,
-  arcLevels,
-  largeUprightButtons,
-  uprightButtons,
-  shortButtons,
-  onArc,
-} from '../touch-arcs/arcs.ts'
+import { type ArcLevel, type BoxShape, arcLevels, buttonPlaces } from '../touch-arcs/arcs.ts'
 
 /** A stick and a button, in px across, at size level 1. Both stay over 44 px at the smallest size. */
 export const stickPx = 104
@@ -33,14 +25,11 @@ export function touchActions(actions: Action[]): Action[] {
 
 export type { BoxShape } from '../touch-arcs/arcs.ts'
 
-/**
- * Where the controls sit at size `level` (0 first, 2 the biggest): the stick from the left, the main button and the
- * others round it, as the box shape's drawn layout has them.
- */
+/** The stick starts on the left. Button positions are measured from the right. */
 export function firstPlaces(actions: Action[], shape: BoxShape = 'sideways', level = 0): TouchPlace[] {
   const { stick, main, others, arc } = arcLevels[shape][clamp(level, 0, 2)] as ArcLevel
-  const upright = level === 0 ? uprightButtons : largeUprightButtons
-  const buttons = shape === 'short' ? shortButtons : shape === 'upright' ? upright : onArc(arc)
+  const [, left, right] = actions.filter((action) => action.kind === 'button')
+  const buttons = buttonPlaces(shape, level, arc, left?.label === '←' && right?.label === '→')
   let button = 0
   return actions.map((action): TouchPlace => {
     if (action.kind === 'stick') return { from: 'left', across: stick[0], up: stick[1], size: stick[2] }
@@ -58,10 +47,24 @@ export const arcLevel = (actions: Action[], kept: TouchPlace[]): number | undefi
   )
 
 /** The kept places, or the drawn layout at their level for this box, or the first places when nothing is kept. */
-export function placesFor(actions: Action[], kept: TouchPlace[], shape: BoxShape = 'sideways'): TouchPlace[] {
-  if (kept.length !== actions.length) return firstPlaces(actions, shape)
-  const level = arcLevel(actions, kept)
-  return level === undefined ? kept : firstPlaces(actions, shape, level)
+export function placesFor(
+  actions: Action[],
+  kept: TouchPlace[],
+  shape: BoxShape = 'sideways',
+  width = Infinity,
+): TouchPlace[] {
+  const level = kept.length === actions.length ? arcLevel(actions, kept) : 0
+  if (level === undefined) return kept
+  const requested = firstPlaces(actions, shape, level)
+  const fits = (p: TouchPlace) => p.from === 'left' || p.across + (buttonPx * p.size) / 2 + 2 <= width / 2
+  if (shape !== 'upright' || !width || requested.every(fits)) return requested
+  const places = firstPlaces(actions, shape)
+  for (const place of places) {
+    if (place.from === 'left') continue
+    const limit = width / 2 - (buttonPx * place.size) / 2 - 2
+    place.across = place.size === 1 ? 48 : Math.min(place.across, limit)
+  }
+  return places
 }
 
 /** A control's width in px. */

@@ -1,3 +1,4 @@
+import { clamp, length2D } from '@automataframework/core'
 import { compactLabel, roomIn } from '../touch-places/word.ts'
 
 type Asked = { word: string; ring: number; looks: unknown[]; report(face?: string): void }
@@ -7,10 +8,17 @@ export function fitWord(node: HTMLElement, asked: Asked) {
   let now = asked
   const fit = (): void => {
     node.textContent = compactLabel(now.word)
-    const scale = () => roomIn(now.ring, node.offsetHeight) / node.offsetWidth
+    node.style.fontSize = ''
     node.className = 'word'
-    if (scale() < 1) node.className = 'compact'
-    node.style.transform = scale() < 1 ? `scaleX(${scale()})` : ''
+    if (roomIn(now.ring, node.offsetHeight) < node.offsetWidth) node.className = 'compact'
+    const ratio = roomIn(now.ring, node.offsetHeight) / Math.max(1, node.offsetWidth)
+    const scale = clamp(ratio, 0.85, 1)
+    if (ratio < scale && node.offsetWidth) {
+      const diagonal = length2D({ x: node.offsetWidth * scale, y: node.offsetHeight })
+      const size = Number.parseFloat(getComputedStyle(node).fontSize)
+      node.style.fontSize = Math.max(1, (size * (now.ring - 12)) / diagonal) + 'px'
+    }
+    node.style.transform = scale < 1 ? `scaleX(${scale})` : ''
     now.report(node.textContent)
   }
   fit()

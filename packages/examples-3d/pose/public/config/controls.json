@@ -4,8 +4,8 @@
   "kind": "controls",
   "actions": [
     { "id": "act", "label": "Reach", "kind": "button", "keys": ["Space"], "pad": ["button:0"] },
-    { "id": "forward", "label": "→", "kind": "button", "keys": ["KeyD"], "pad": ["button:1"] },
     { "id": "back", "label": "←", "kind": "button", "keys": ["KeyA"], "pad": ["button:2"] },
+    { "id": "forward", "label": "→", "kind": "button", "keys": ["KeyD"], "pad": ["button:1"] },
     { "id": "wave", "label": "Wave", "kind": "button", "keys": ["KeyW"], "pad": ["button:3"] },
     { "id": "gait", "label": "Gait", "kind": "button", "keys": ["KeyG"], "pad": ["button:4"] },
     {

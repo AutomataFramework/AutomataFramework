@@ -8,7 +8,7 @@ export function vintageInspection3D<State>(
   options: Parameters<OpenStage>[0] & { canvas: HTMLCanvasElement },
   scene: BuiltScene3D,
   views: Station[],
-  game: (background: boolean) => Game<State>,
+  game: (background: boolean, station?: string) => Game<State>,
   subject: number,
 ) {
   const settings = { ...vintageDefaults3D }
@@ -54,9 +54,9 @@ export function vintageInspection3D<State>(
       Object.assign(settings, vintageDefaults3D, view.settings, { time: () => 0 })
       const { stage, state } = (session ??= await open())
       stage.fit(640, 360, { left: request.offset, top: 0, width: 640, height: 360 })
-      if (request.layers) stage.draw(game(true), state)
+      if (request.layers) stage.draw(game(true, view.station), state)
       const background = request.layers ? (await stage.readTargets3D()).colour : undefined
-      stage.draw(game(false), state)
+      stage.draw(game(false, view.station), state)
       const { width, height, colour: pixels, owner: ownerIds, depth } = await stage.readTargets3D()
       const image = { width, height, pixels }
       if (!background) return image

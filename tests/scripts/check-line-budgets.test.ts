@@ -446,6 +446,7 @@ for (const folder of [
   'examples-3d/capsule',
   'examples-3d/figure',
   'examples-3d/looks',
+  'examples-3d/sectors',
   'examples-3d/world',
   'examples-3d/props',
 ])

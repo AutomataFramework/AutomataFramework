@@ -83,6 +83,12 @@ const chosenPackages = (manifest: Manifest) =>
   [...new Set(manifest.pairs.map((key) => key.split(' › ')[1]?.split('/')[0]))].toSorted()
 const specsOf = (name: string) => keys.filter((key) => key.includes(` › ${name}/`))
 
+test('hall content selects the three example profiles', () => {
+  const result = select(input(['packages/examples-3d/sectors/public/content/hall.json']))
+  expect(result.pairs).toEqual(specsOf('examples-3d'))
+  expect(result.pairs.filter((key) => key.endsWith('/sectors.spec.ts'))).toHaveLength(3)
+})
+
 function everything(manifest: Manifest) {
   expect(manifest.mode).toBe('all')
   expect(manifest.pairs).toEqual(keys)

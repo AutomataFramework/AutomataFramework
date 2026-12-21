@@ -44,8 +44,8 @@
         "tests/**/*.test.ts",
         "tests/**/*.spec.ts",
         "tests/features/figures/wave.ts",
-        "tests/fixtures/blockout/browser.ts",
-        "tests/fixtures/beautify/browser.ts",
+        "tests/lib/blockout/browser.ts",
+        "tests/lib/retro-rooms/browser.ts",
         "tests/fixtures/camera-yard/browser.ts",
         "tests/fixtures/orbit-room/browser.ts"
       ],

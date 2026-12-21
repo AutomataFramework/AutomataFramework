@@ -38,6 +38,7 @@
   "dependencies": {
     "@automataframework/3d": "workspace:*",
     "@automataframework/base-3d": "workspace:*",
+    "@automataframework/build-3d": "workspace:*",
     "@automataframework/core": "workspace:*",
     "zod": "4.6.6"
   },

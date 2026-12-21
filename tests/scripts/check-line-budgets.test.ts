@@ -553,6 +553,11 @@ test('characters-3d counts each authoring part and the three entries separately'
     palette: 80,
     'body-shape': 250,
     'face-shape': 200,
+    'garment-fit': 300,
+    'cloth-bind': 150,
+    'garment-pattern': 150,
+    'hair-build': 250,
+    atlas: 200,
     commands: 250,
     rest: 80,
   }

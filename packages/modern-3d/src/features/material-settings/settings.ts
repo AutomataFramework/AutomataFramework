@@ -1,6 +1,17 @@
 import type { BuiltMesh3D, DrawList3D, LightField3D, TextureSource3D } from '@automataframework/3d'
+import { directionalEnergy3D } from './energy.ts'
+import { uniforms3D } from '../pbr-shaders/vertices.ts'
 export type FigureBatch3D = DrawList3D['solid']['draws'][number]
+export type PointLight3D = {
+  position3D: import('@automataframework/core').Vector3D
+  colour: number[]
+  lumens: number
+  range: number
+  shadow?: boolean
+}
 export type ModernSettings3D = {
+  points?: PointLight3D[]
+  sun?: import('../sun-sky/sky.ts').Sun3D
   bindProbes?: (root: import('@automataframework/core').Vector3D, data: Float32Array) => void
   /** Feed measured rendering times back into resolution. Omit for manual frameTime samples. */
   adaptive?: boolean
@@ -18,6 +29,7 @@ export type ModernSettings3D = {
   splatLod: { nearPixels: number; farPixels: number; farStride: number; nearScale: number }
 }
 export type Material3D = {
+  directOnly?: boolean
   albedo: number[]
   roughness: number
   metallic: number
@@ -27,7 +39,7 @@ export type Material3D = {
   texture?: TextureSource3D
   normal?: TextureSource3D
 }
-function material(albedo: number[], roughness: number, metallic = 0, normalStrength = 0.3, emissive = 0): Material3D {
+function preset(albedo: number[], roughness: number, metallic = 0, normalStrength = 0.3, emissive = 0): Material3D {
   return { albedo, roughness, metallic, normalStrength, emissive }
 }
 function panels(base: Material3D, wood = false) {
@@ -46,16 +58,16 @@ function panels(base: Material3D, wood = false) {
   return { ...base, texture: { width, height: width, bytes }, normal: { width, height: width, bytes: normal } }
 }
 export const modernMaterials3D = {
-  brick: material([0.55, 0.14, 0.07], 0.85),
-  plaster: material([0.84, 0.74, 0.58], 0.9),
-  cobble: material([0.26, 0.29, 0.32], 0.79),
-  wood: panels(material([0.32, 0.135, 0.06], 0.56), true),
-  iron: material([0.56, 0.57, 0.58], 0.35, 1),
-  brass: material([0.94, 0.58, 0.19], 0.25, 1),
-  glass: material([0.39, 0.61, 0.7], 0.1),
-  slate: panels(material([0.09, 0.12, 0.15], 0.7)),
-  stone: material([0.43, 0.42, 0.38], 0.78),
-  glow: material([1, 0.62, 0.21], 0.4, 0, 0, 2),
+  brick: preset([0.55, 0.14, 0.07], 0.85),
+  plaster: preset([0.84, 0.74, 0.58], 0.9),
+  cobble: preset([0.26, 0.29, 0.32], 0.79),
+  wood: panels(preset([0.32, 0.135, 0.06], 0.56), true),
+  iron: preset([0.56, 0.57, 0.58], 0.35, 1),
+  brass: preset([0.94, 0.58, 0.19], 0.25, 1),
+  glass: preset([0.39, 0.61, 0.7], 0.1),
+  slate: panels(preset([0.09, 0.12, 0.15], 0.7)),
+  stone: preset([0.43, 0.42, 0.38], 0.78),
+  glow: preset([1, 0.62, 0.21], 0.4, 0, 0, 2),
 }
 export function modernMaterial3D(mesh: BuiltMesh3D, settings: ModernSettings3D) {
   const name = mesh.material ?? 'stone'
@@ -70,4 +82,14 @@ export function modernMaterial3D(mesh: BuiltMesh3D, settings: ModernSettings3D) 
     ...settings.materials?.[name],
     ...(settings.bakedMeshes?.has(mesh) && { baked: settings.bakedMeshes.get(mesh)! }),
   }
+}
+
+export function surfaceData3D(mesh: BuiltMesh3D, settings: ModernSettings3D) {
+  const material = modernMaterial3D(mesh, settings)
+  const data = uniforms3D()
+  data.set(directionalEnergy3D(material.roughness), 40)
+  data.set([...material.albedo, material.metallic], 16)
+  const mode = material.baked ? 0 : material.directOnly ? 2 : 1
+  data.set([material.roughness, material.normalStrength, material.emissive, mode], 20)
+  return { material, data }
 }

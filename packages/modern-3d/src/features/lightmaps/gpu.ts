@@ -3,7 +3,7 @@ import type { GraphicsBackend3D } from '@automataframework/3d'
 import { targetTextures3D, type Resources3D } from '../frame-targets/resources.ts'
 import { readTexture3D, unpackDepth3D } from '../frame-targets/read.ts'
 import { gpuDraw3D } from '../pbr-surface/draw.ts'
-import type { Command3D } from '../pbr-surface/vertices.ts'
+import type { Command3D } from '../pbr-shaders/vertices.ts'
 import { gpuScreen3D } from '../pbr-shaders/present.ts'
 import type { renderGraph3D } from '../render-graph/graph.ts'
 export function gpuPipeline3D(
@@ -12,11 +12,12 @@ export function gpuPipeline3D(
   context: GPUCanvasContext,
   resources: Resources3D,
   graph: ReturnType<typeof renderGraph3D>,
+  settings: import('../material-settings/settings.ts').ModernSettings3D,
   report?: (ms: number) => void,
 ) {
   const timer = passTimer3D(device, resources, report)
   const hdr = graph.formats.length === 4
-  const renderer = gpuDraw3D(device, resources, hdr)
+  const renderer = gpuDraw3D(device, resources, hdr, graph.tier, settings)
   const fetch = (texture: GPUTexture) => readTexture3D(backend, device, texture)
   const screen = gpuScreen3D(device, hdr)
   function resize(width: number, height: number, targets: Resources3D) {
@@ -25,9 +26,13 @@ export function gpuPipeline3D(
     const depth = target('depth24plus'),
       packed = target('rgba8unorm')
     let encoder: GPUCommandEncoder, pass: GPURenderPassEncoder | undefined
-    function begin() {
+    function begin(
+      commands: import('../pbr-shaders/vertices.ts').Command3D[],
+      eye: import('@automataframework/core').Vector3D,
+    ) {
       renderer.begin()
       encoder = device.createCommandEncoder()
+      renderer.shadows(encoder, commands, eye)
       pass = encoder.beginRenderPass({
         ...(timer && { timestampWrites: timer.writes }),
         colorAttachments: images.map((image, index) => ({

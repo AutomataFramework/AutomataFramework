@@ -21,7 +21,7 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 
 | Journey | Test file | Test |
 | --- | --- | --- |
-| Switch rendering tiers and walk from the bright bay into the hall | `packages/examples-3d/modern/tests/modern.spec.ts` | "Modern gallery" |
+| Switch tiers and compare sky reflections in Bay, local lantern light in Hall and cascaded shadows on the Sun terrace | `packages/examples-3d/modern/tests/modern.spec.ts` | "Modern gallery" |
 | Drag to look and double tap to recenter | `packages/3d/tests/features/touch-look.spec.ts` | "CAM-31 touch look and recenter" |
 | Keep the sprint field of view steady with Less motion | `packages/3d/tests/features/touch-look.spec.ts` | "CAM-32 Less motion during a sprint" |
 | Slow stick and drag turns over visible aim targets | `packages/3d/tests/features/aim-help/aim.test.ts` | "CAM-34 stronger aim help takes longer to cross a target" |

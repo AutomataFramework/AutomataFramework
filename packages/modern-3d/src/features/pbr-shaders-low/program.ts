@@ -1,0 +1,42 @@
+import type { Resources3D } from '../frame-targets/resources.ts'
+export function link3D(gl: WebGL2RenderingContext, resources: Resources3D, vertex: string, fragment: string) {
+  const program = resources.keep(gl.createProgram(), 0, (value) => gl.deleteProgram(value))
+  function attach(type: number, source: string) {
+    const shader = gl.createShader(type)!
+    gl.shaderSource(shader, '#version 300 es\nprecision highp float; precision highp int;\n' + source)
+    gl.compileShader(shader)
+    gl.attachShader(program, shader)
+    gl.deleteShader(shader)
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader)!)
+  }
+  attach(gl.VERTEX_SHADER, vertex)
+  attach(gl.FRAGMENT_SHADER, fragment)
+  gl.linkProgram(program)
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program)!)
+  return program
+}
+export function glScreen3D(gl: WebGL2RenderingContext, resources: Resources3D) {
+  const program = link3D(
+    gl,
+    resources,
+    `
+ out vec2 uv;
+ void main(){uv=vec2(gl_VertexID&1,gl_VertexID>>1)*2.;gl_Position=vec4(uv*2.-1.,0.,1.);}`,
+    `
+ in vec2 uv;uniform highp sampler2D image;uniform bool depth;out vec4 colour;
+ void main(){vec4 c=texture(image,uv);uint z=uint(round(c.r*16777215.));
+ colour=depth?vec4(uvec4(z&255u,(z>>8)&255u,z>>16,255u))/255.:c;}`,
+  )
+  return (image: WebGLTexture, to: WebGLFramebuffer | null, width: number, height: number, depth = false) => {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, to)
+    gl.viewport(0, 0, width, height)
+    gl.disable(gl.BLEND)
+    gl.disable(gl.DEPTH_TEST)
+    gl.useProgram(program)
+    gl.uniform1i(gl.getUniformLocation(program, 'depth'), Number(depth))
+    gl.activeTexture(gl.TEXTURE0)
+    gl.bindTexture(gl.TEXTURE_2D, image)
+    gl.bindVertexArray(null)
+    gl.drawArrays(gl.TRIANGLES, 0, 3)
+  }
+}

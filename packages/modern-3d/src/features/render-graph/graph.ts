@@ -24,6 +24,7 @@ export function renderGraph3D(
     ? ['rgba8unorm', 'r16uint']
     : ['rgba16float', 'rg16float', 'rgba8unorm', 'r16uint']
   return {
+    tier,
     full,
     smaller,
     compute: low ? [] : ['light-clusters'],

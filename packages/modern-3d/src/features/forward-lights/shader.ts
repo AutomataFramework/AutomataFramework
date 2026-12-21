@@ -1,0 +1,70 @@
+import { filterGLSL, filterWGSL } from '../shadow-filter/filter.ts'
+import { cellWGSL } from '../light-clusters/grid.ts'
+export const lightingWGSL = (limit: number) => `
+@group(1) @binding(0) var<uniform> lights:array<vec4f,${21 + limit * 2}>;
+${limit > 4 ? '@group(1) @binding(1) var<storage,read> grid:array<u32>;' : ''}
+@group(1) @binding(4) var skyMap:texture_cube<f32>;
+@group(1) @binding(5) var skySampler:sampler;
+${filterWGSL}
+${cellWGSL}
+fn illuminate(base:vec3f,m:f32,r:f32,n:vec3f,p:vec3f,ambient:vec3f,power:f32,sky:f32,bent:vec3f)->vec3f{
+ if(power==2.){return shade(base,m,r,n,p,ambient,1.);}
+ let v=normalize(d[9].xyz-p);
+ let f0=mix(vec3f(.04),base,m);
+ var result=ambient*base;
+ if(power>0.){
+ let index=clamp(dot(n,v),0.,1.)*19.;
+ let e=mix(energy(i32(index)),energy(min(19,i32(index)+1)),fract(index));
+ let loss=1.-e.x;
+ let reflectance=f0*e.x+(1.-f0)*e.y+f0*f0*loss/(1.-(1.-f0)*loss);
+ let reflection=textureSampleLevel(skyMap,skySampler,reflect(-v,n),r*lights[1].w).rgb*4.;
+ let irradiance=textureSampleLevel(skyMap,skySampler,bent,lights[1].w).rgb*4.;
+ result=(ambient+sky*irradiance)*(1.-reflectance)*base*(1.-m)+reflection*reflectance*sky;
+ result+=lights[1].rgb*sunlight(p,n)*direct(base,m,r,n,p,lights[0].xyz);
+ }else if(power<0.){
+ result+=lights[1].rgb*sunlight(p,n)*max(dot(n,lights[0].xyz),0.)*base*.45;
+ }
+ let cell=vec3i(floor((p-lights[20].xyz)*.5))+8;
+ for(var i=0u;i<u32(lights[0].w);i++){
+ ${limit > 4 ? `if(all(cell>=vec3i(0))&&all(cell<vec3i(16))&&(grid[cellIndex(cell)*${Math.ceil(limit / 32)}u+i/32u]&(1u<<(i%32u)))==0u){continue;}` : ''}
+ let point=lights[21u+2u*i];let colour=lights[22u+2u*i];
+ let ray=point.xyz-p;
+ let radius=length(ray);
+ if(radius<point.w){
+ let falloff=1.-radius*radius/(point.w*point.w);
+ let l=ray/max(radius,.001);
+ var brdf=base*max(0.,dot(n,l));
+ if(power>0.){brdf=direct(base,m,r,n,p,l);}
+ result+=colour.rgb*brdf*falloff*falloff/max(.04,radius*radius)*localShadow(-ray,i32(colour.w));
+ }}
+ return result;
+}`
+export const lightingGLSL = `
+uniform vec4 lights[29];
+uniform highp samplerCube skyMap;
+${filterGLSL}
+vec3 illuminate(vec3 base,float m,float r,vec3 n,vec3 p,vec3 ambient,float power,float sky,vec3 bent){
+ if(power==2.)return shade(base,m,r,n,p,ambient,1.);
+ vec3 v=normalize(d[9].xyz-p),f0=mix(vec3(.04),base,m),result=ambient*base;
+ if(power>0.){
+ float index=clamp(dot(n,v),0.,1.)*19.;
+ vec2 e=mix(energy(int(index)),energy(min(19,int(index)+1)),fract(index));
+ float loss=1.-e.x;
+ vec3 reflectance=f0*e.x+(1.-f0)*e.y+f0*f0*loss/(1.-(1.-f0)*loss);
+ vec3 reflection=textureLod(skyMap,reflect(-v,n),r*lights[1].w).rgb*4.;
+ vec3 irradiance=textureLod(skyMap,bent,lights[1].w).rgb*4.;
+ result=(ambient+sky*irradiance)*(1.-reflectance)*base*(1.-m)+reflection*reflectance*sky;
+ result+=lights[1].rgb*sunlight(p,n)*direct(base,m,r,n,p,lights[0].xyz);
+ }else if(power<0.)result+=lights[1].rgb*sunlight(p,n)*max(dot(n,lights[0].xyz),0.)*base*.45;
+ for(int i=0;i<int(lights[0].w);i++){
+ vec4 point=lights[21+2*i];
+ vec3 ray=point.xyz-p;
+ float radius=length(ray);
+ if(radius<point.w){
+ float falloff=1.-radius*radius/(point.w*point.w);
+ vec3 l=ray/max(radius,.001);
+ vec3 brdf=power>0.?direct(base,m,r,n,p,l):base*max(0.,dot(n,l));
+ result+=lights[22+2*i].rgb*brdf*falloff*falloff/max(.04,radius*radius);
+ }}
+ return result;
+}`

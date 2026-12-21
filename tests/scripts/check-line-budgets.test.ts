@@ -654,6 +654,12 @@ test('Modern parts stay within their individual budgets', () => {
     'skinned-splats': 250,
     lightmaps: 200,
     'irradiance-volumes': 200,
+    'image-light': 250,
+    'sun-sky': 200,
+    'shadow-cascades': 300,
+    'shadow-filter': 150,
+    'light-clusters': 300,
+    'forward-lights': 150,
     rest: 60,
   })) {
     const folder = 'modern-3d/src' + (part === 'rest' ? '' : '/features/' + part)

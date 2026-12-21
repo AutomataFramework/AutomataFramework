@@ -12,6 +12,7 @@ type Browser = typeof globalThis & {
     graphics(): { level: number }
   }
   __automata3D: {
+    points: { lumens: number }[]
     look: ReturnType<typeof modernPhase1aPipeline3D>
     read(): Promise<Targets3D>
     renderer(): string
@@ -31,6 +32,43 @@ async function routeGallery(page: Page, folder: string, backend: string) {
   )
   if (backend === 'webgl2')
     await page.addInitScript(() => Object.defineProperty(navigator, 'gpu', { value: undefined }))
+}
+async function lantern(page: Page) {
+  return page.evaluate(async () => {
+    const { read, points } = (globalThis as Browser)['__automata3D']
+    const lit = await read()
+    const point = points[0]!,
+      lumens = point.lumens
+    point.lumens = 0
+    await new Promise(requestAnimationFrame)
+    await new Promise(requestAnimationFrame)
+    const unlit = await read()
+    point.lumens = lumens
+    let warm = 0
+    for (const [i, id] of lit.owner.entries()) {
+      if ((id !== 1 && id !== 5) || id !== unlit.owner[i]) continue
+      const delta = (channel: number) => lit.colour[i * 4 + channel]! - unlit.colour[i * 4 + channel]!
+      if (delta(0) > 8 && delta(0) > delta(2)) warm++
+    }
+    return warm
+  })
+}
+async function terrace(page: Page) {
+  const patches = await page.evaluate(async () => {
+    const { read } = (globalThis as Browser)['__automata3D']
+    const { owner, colour, width, height } = await read()
+    let shadow = 0,
+      light = 0
+    for (const [i, id] of owner.entries()) {
+      if (id !== 3 || i % width < width * 0.5 || i < width * height * 0.5) continue
+      const red = colour[i * 4]!
+      if (red < 100) shadow++
+      if (red > 135) light++
+    }
+    return { shadow, light }
+  })
+  expect(patches.shadow).toBeGreaterThan(20)
+  expect(patches.light).toBeGreaterThan(100)
 }
 async function bayColours(page: Page) {
   return page.evaluate(async () => {
@@ -151,6 +189,13 @@ for (const backend of ['webgl2', 'webgpu'])
       })
     }
     const first = await sample()
+    const highlights = await page.evaluate(async () => {
+      const { owner, colour } = await (globalThis as Browser)['__automata3D'].read()
+      const green = []
+      for (const [i, id] of owner.entries()) if (id === 1010) green.push(colour[4 * i + 1]!)
+      return green.toSorted((a, b) => a - b)[Math.floor(green.length * 0.85)]!
+    })
+    expect(highlights).toBeGreaterThan(135)
     const medium = backend === 'webgpu' && info.project.name === 'computer' ? await bayColours(page) : undefined
     if (backend === 'webgpu') {
       const attachments = await page.evaluate(async () => {
@@ -160,7 +205,7 @@ for (const backend of ['webgl2', 'webgpu'])
         await new Promise(requestAnimationFrame)
         return host.forward
       })
-      expect(attachments).toEqual([4])
+      expect(attachments).toEqual([0, 0, 4])
     }
 
     if (info.project.name === 'computer') {
@@ -205,11 +250,18 @@ for (const backend of ['webgl2', 'webgpu'])
     const dark = await sample()
 
     expect(dark.mean).toBeLessThan(first.mean)
+    if (info.project.name === 'computer') {
+      expect(await lantern(page)).toBeGreaterThan(50)
+      await button('Walk').tap()
+      await page.waitForFunction(() => (globalThis as Browser)['__automata'].state().game.progress === 0)
+      await terrace(page)
+    }
     await button('Splat').tap()
     await page.waitForFunction(() => (globalThis as Browser)['__automata'].state().game.splat)
     await page.keyboard.press('t')
     if (backend === 'webgpu') await expect.poll(async () => (await game()).tier).toBe('high')
     expect((await sample()).count).toBeGreaterThan(50)
+    if (info.project.name === 'computer' && backend === 'webgpu') await terrace(page)
     const canvas = page.locator('canvas').first()
     await page.keyboard.down('ArrowRight')
     await page.waitForFunction(() => (globalThis as Browser)['__automata'].state().game.yaw !== 0)

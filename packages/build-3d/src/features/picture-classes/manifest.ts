@@ -1,0 +1,93 @@
+import { createHash } from 'node:crypto'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { z } from 'zod'
+import { pictureInput } from './input.ts'
+
+export const hash = (data: Uint8Array | string) => createHash('sha256').update(data).digest('hex')
+type Entry = {
+  id: string
+  class: string
+  origin: string
+  clearance: string
+  source: { sha256: string }
+  optionsHash: string
+  outputs: { sha256: string }[]
+}
+export function row(m: Entry, model = false) {
+  const outputs = model ? m.outputs.slice(0, 1) : m.outputs
+  return `| ${m.id} | ${m.class} | ${m.origin} | ${m.clearance} | ${m.source.sha256} | ${m.optionsHash} | ${outputs.map((output) => output.sha256).join(' ')} |`
+}
+export const settingsHash = (settings: object) => hash(JSON.stringify(settings, Object.keys(settings).toSorted()))
+const digest = z.string().regex(/^[a-f0-9]{64}$/)
+const output = z.object({ path: z.string().regex(/^[\w-]+(?:\.[\w-]+)*\.png$/), sha256: digest })
+
+export function checkPictures(
+  resolve: (path: string) => string,
+  provenance: z.ZodObject<{ origin: z.ZodType<string>; clearance: z.ZodString }>,
+) {
+  let file = 'textures'
+  try {
+    const root = resolve('public/textures')
+    if (!existsSync(root)) return []
+    const ledger = readFileSync(resolve('SOURCE.md'), 'utf8').split('\n')
+    const schema = pictureInput
+      .extend(provenance.shape)
+      .omit({ file: true })
+      .extend({
+        source: z.object({ path: pictureInput.shape.file, sha256: digest }),
+        optionsHash: digest,
+        outputs: z.array(output).min(2),
+        platformDecode: z.string().min(1).optional(),
+      })
+    for (const id of readdirSync(root)) {
+      file = 'textures/' + id
+      const folder = 'public/' + file + '/'
+      const names = readdirSync(resolve(folder))
+      const pending = new Set(names)
+      for (const name of names.filter((item) => item.endsWith('.manifest.json'))) {
+        const manifest = schema.parse(JSON.parse(readFileSync(resolve(folder + name), 'utf8')))
+        const { source, optionsHash, outputs, platformDecode, ...options } = manifest
+        if (options.id !== id || name !== options.class + '.manifest.json' || !ledger.includes(row(manifest)))
+          throw Error()
+        const paths = source.path.split(',').map(resolve)
+        if (
+          paths.every((path) => existsSync(path)) &&
+          hash(Buffer.concat(paths.map((path) => readFileSync(path)))) !== source.sha256
+        )
+          throw Error()
+        if (settingsHash({ ...options, platformDecode }) !== optionsHash) throw Error()
+        if ((source.path.endsWith('.webp') && !platformDecode) || !pending.delete(name)) throw Error()
+        for (const item of outputs)
+          if (!pending.delete(item.path) || hash(readFileSync(resolve(folder + item.path))) !== item.sha256)
+            throw Error()
+      }
+      if (pending.size || !names.length) throw Error()
+    }
+    return []
+  } catch {
+    return [{ file, line: 1, message: 'Prepare the changed or unlisted picture again with dated clearance.', fix: '' }]
+  }
+}
+
+export function retiredCopies(
+  resolve: (name: string) => string,
+  id: string,
+  kind: string,
+  files: Map<string, Uint8Array>,
+) {
+  const manifest = resolve(kind + '.manifest.json')
+  const vintage = id + '.vintage.png'
+  const previous = existsSync(manifest) ? z.array(output).parse(JSON.parse(readFileSync(manifest, 'utf8')).outputs) : []
+  if (files.has(vintage) && existsSync(resolve(vintage)) && !previous.some((item) => item.path === vintage))
+    throw Error('Choose a separate id for this Vintage copy.')
+  const owned = new RegExp('^' + id + '\\.' + kind + '(?:\\.[0-5])?(?:\\.q1|\\.vintage)?\\.png$')
+  const retired: string[] = []
+  for (const item of previous) {
+    if (files.has(item.path) || !(item.path === vintage || owned.test(item.path))) continue
+    const path = resolve(item.path)
+    if (!existsSync(path)) continue
+    if (hash(readFileSync(path)) !== item.sha256) throw Error('Move the changed copy before preparing again.')
+    retired.push(path)
+  }
+  return retired
+}

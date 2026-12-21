@@ -55,7 +55,7 @@ test('RST-75 and RST-81 strip WAV metadata and reproduce prepared bytes in Node 
   expect(bytes.length).toBe(44 + 4410 * 2)
   const script = `import {prepareSound} from '../src/features/sound-classes/prepare.ts'
  import {readFileSync} from 'node:fs'
- process.stdout.write(prepareSound(${JSON.stringify(options)},readFileSync(0)).data)`
+ process.stdout.write(prepareSound(${JSON.stringify(options)},readFileSync(0)).files.get('sound.wav'))`
   for (let run = 0; run < 2; run++)
     expect(
       execFileSync('node', ['--input-type=module', '-e', script], { cwd: import.meta.dir, input: source }),
@@ -131,8 +131,25 @@ test.each(['mp3', 'ogg'] as const)(
     const file = 'intake/tone.' + format
     const source = Buffer.from('ID3 private comment')
     const { cwd, manifest, read } = setup(source, file)
-    await expect(prepareSound3D(cwd, { ...options, file })).rejects.toThrow('install chromium')
+    const installation = 'Run npx playwright-core install chromium in the game folder to install a browser.'
+    await expect(prepareSound3D(cwd, { ...options, file })).rejects.toMatchObject({ message: installation })
+    await expect(Promise.resolve(prepareAsset3D(cwd, { ...options, file }))).rejects.toMatchObject({
+      message: installation,
+    })
     for (const path of ['public', 'SOURCE.md']) expect(existsSync(join(cwd, path))).toBe(false)
+    let closed = false
+    await prepareAsset3D(cwd, { ...options, file }, async () => ({
+      version: '125.0',
+      async evaluate<Value>() {
+        return { sampleRate: 48000, channels: [Array.from(tone(48000, 0.1))] } as Value
+      },
+      async close() {
+        closed = true
+      },
+    }))
+    expect(closed).toBe(true)
+    expect(manifest().browserVersion).toBe('125.0')
+    expect(readWav(read()).sampleRate).toBe(44100)
     await prepareSound3D(cwd, { ...options, file }, async (bytes, kind) => {
       expect(bytes).toEqual(source)
       expect(kind).toBe(format)

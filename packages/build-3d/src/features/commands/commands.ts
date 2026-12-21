@@ -84,18 +84,18 @@ export const commands3D = [
   {
     name: 'asset prepare',
     tool: 'asset_prepare',
-    summary: 'Prepare a model or sound and record its clearance.',
+    summary: 'Prepare a model, picture or sound and record its clearance.',
     input,
     async run(options: z.infer<typeof input>, io: Io): Promise<Result<string[]>> {
       try {
-        const path = prepareAsset3D(io.cwd, options)
+        const path = await prepareAsset3D(io.cwd, options, io.browser)
         io.say('Prepared ' + path + '.')
         return { ok: true, value: [path] }
       } catch (error) {
         return failure(
           error instanceof Error && error.constructor === Error && !('code' in error)
             ? error
-            : Error('Use an intake GLB with PNG or baseline JPEG textures, or a WAV, MP3 or Ogg sound.'),
+            : Error('Use a readable intake GLB, PNG, JPEG, WebP, WAV, MP3 or Ogg file.'),
         )
       }
     },

@@ -1,4 +1,5 @@
-import { createHash } from 'node:crypto'
+import { platformAudio, type OpenBrowser } from '../platform-decode/decode.ts'
+import { hash, settingsHash } from '../picture-classes/manifest.ts'
 import { z } from 'zod'
 import { normalize } from '../loudness/measure.ts'
 import { shape } from '../sound-shape/shape.ts'
@@ -20,7 +21,16 @@ export const soundFields = z.object({
 type Options = z.infer<typeof soundFields> & { id: string; origin: string; clearance: string }
 type Decoded = AudioSamples & { browserVersion: string }
 export type DecodeAudio = (bytes: Uint8Array, format: 'mp3' | 'ogg') => Promise<Decoded>
-const hash = (data: Uint8Array | string) => createHash('sha256').update(data).digest('hex')
+export async function decodeSound(
+  source: Uint8Array,
+  file: string,
+  browser?: OpenBrowser,
+  decodeAudio?: DecodeAudio,
+): Promise<Decoded> {
+  if (decodeAudio) return decodeAudio(source, file.endsWith('.mp3') ? 'mp3' : 'ogg')
+  const { channels, sampleRate, platformDecode } = await platformAudio(source, browser)
+  return { channels, sampleRate, browserVersion: platformDecode! }
+}
 function checkSeam({ channels, sampleRate }: AudioSamples) {
   for (const samples of channels) {
     let largest = 0
@@ -33,8 +43,6 @@ function checkSeam({ channels, sampleRate }: AudioSamples) {
 export function prepareSound(options: Options, source: Uint8Array, decoded?: Decoded) {
   const { file, id, ...settings } = options
   const { stereo, rate, target, seconds, bytes } = classes[settings.class]
-  if (!decoded && !file.endsWith('.wav'))
-    throw Error('Install a browser with pnpm exec playwright install chromium to decode MP3 or Ogg.')
   const audio = shape(decoded ?? readWav(source), rate, stereo, !!settings.loop, settings.crossfade)
   const frames = audio.channels[0]!.length
   const size = 44 + frames * audio.channels.length * 2
@@ -49,7 +57,7 @@ export function prepareSound(options: Options, source: Uint8Array, decoded?: Dec
     id,
     ...settings,
     source: { path: file, sha256: hash(source) },
-    optionsHash: hash(JSON.stringify(settings, Object.keys(settings).toSorted())),
+    optionsHash: settingsHash(settings),
     outputs: [{ path: 'sound.wav', sha256: hash(data) }],
     browserVersion: decoded?.browserVersion,
     before,
@@ -58,5 +66,5 @@ export function prepareSound(options: Options, source: Uint8Array, decoded?: Dec
     channels: audio.channels.length,
     frames,
   }
-  return { manifest, data }
+  return { manifest, files: new Map([['sound.wav', data]]) }
 }

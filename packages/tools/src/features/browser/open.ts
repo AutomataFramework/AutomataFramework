@@ -59,13 +59,14 @@ async function launch(env: Record<string, string | undefined>, say?: (line: stri
   return chromium.launch({ args })
 }
 
-type PackPage = Pick<Page, 'goto' | 'evaluate' | 'screenshot' | 'close'>
+type PackPage = { version: string } & Pick<Page, 'goto' | 'evaluate' | 'screenshot' | 'close'>
 
 export async function openPage(env: Record<string, string | undefined>): Promise<PackPage> {
   const browser = await launch(env)
   try {
     const page = await browser.newPage()
     return {
+      version: browser.version(),
       goto: page.goto.bind(page),
       evaluate: page.evaluate.bind(page),
       screenshot: () => page.screenshot(),

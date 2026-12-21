@@ -1,3 +1,4 @@
+import { filterWGSL } from '../shadow-filter/filter.ts'
 import { intersects3D } from '../light-clusters/bounds.ts'
 import type { Vector3D } from '@automataframework/core'
 import type { ModernSettings3D } from '../material-settings/settings.ts'
@@ -34,11 +35,12 @@ export function gpuLights3D(
     (value) => value.destroy(),
   )
   const grid = clusters3D(device, resources, lights)
+  const cube = gpuSky3D(device, resources, caps.cubeSize, lights.sun)
   const entries = [
     ...grid.entries,
     { binding: 2, resource: depth.createView({ dimension: '2d-array' }) },
     { binding: 3, resource: device.createSampler({ compare: 'less-equal', magFilter: 'linear', minFilter: 'linear' }) },
-    { binding: 4, resource: gpuSky3D(device, resources, caps.cubeSize, lights.sun) },
+    { binding: 4, resource: cube.view },
     {
       binding: 5,
       resource: device.createSampler({ magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear' }),
@@ -46,9 +48,9 @@ export function gpuLights3D(
   ]
   const code = lightingWGSL(caps.lights)
   const groups = new Map<GPURenderPipeline, GPUBindGroup>()
-  function bind(pass: GPURenderPassEncoder, pipeline: GPURenderPipeline) {
+  function bind(pass: GPURenderPassEncoder, pipeline: GPURenderPipeline, bindings = entries) {
     if (!groups.has(pipeline))
-      groups.set(pipeline, device.createBindGroup({ layout: pipeline.getBindGroupLayout(1), entries }))
+      groups.set(pipeline, device.createBindGroup({ layout: pipeline.getBindGroupLayout(1), entries: bindings }))
     pass.setBindGroup(1, groups.get(pipeline)!)
   }
   const pipelines = new Map<Shader3D, GPURenderPipeline>()
@@ -114,7 +116,7 @@ export function gpuLights3D(
   }
   function begin(encoder: GPUCommandEncoder, commands: Command3D[], eye: Vector3D) {
     cursors.clear()
-    const matrices = lights.update(eye)
+    const matrices = lights.update(eye, cube.update)
     grid.begin(encoder)
     const draws = commands.map(caster)
     for (let layer = 0; layer < layers; layer++) {
@@ -140,7 +142,16 @@ export function gpuLights3D(
       pass.end()
     }
   }
-  return { code, bind, begin }
+  const waterLight = {
+    code: `@group(1) @binding(0) var<uniform> lights:array<vec4f,${lights.data.length / 4}>;` + filterWGSL,
+    bind: (pass: GPURenderPassEncoder, pipeline: GPURenderPipeline) =>
+      bind(
+        pass,
+        pipeline,
+        entries.filter(({ binding }) => binding === 0 || binding === 2 || binding === 3),
+      ),
+  }
+  return { code, bind, begin, waterLight }
 }
 declare const GPUBufferUsage: Record<'UNIFORM' | 'COPY_DST', number>
 declare const GPUTextureUsage: Record<'TEXTURE_BINDING' | 'RENDER_ATTACHMENT', number>

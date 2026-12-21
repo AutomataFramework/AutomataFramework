@@ -1,17 +1,20 @@
 import { test, expect, type Page } from '@playwright/test'
 import { join } from 'node:path'
 import { buildModern } from '../../../../scripts/preview.ts'
+import { renderGraph3D, type ModernTier3D } from '../../../modern-3d/src/features/render-graph/graph.ts'
 import type { Targets3D } from '@automataframework/3d'
 import type { modernPhase1aPipeline3D } from '@automataframework/modern-3d'
 type Browser = typeof globalThis & {
   forward: number[]
+  passes: string[]
   button: number
   __automata: {
-    state(): { game: { progress: number; yaw: number; splat: boolean; tier: string } }
+    state(): { game: { progress: number; yaw: number; splat: boolean; tier: string; mood: string } }
     screen(): string
     graphics(): { level: number }
   }
   __automata3D: {
+    film: { lessMotion: boolean; time?: number }
     points: { lumens: number }[]
     look: ReturnType<typeof modernPhase1aPipeline3D>
     read(): Promise<Targets3D>
@@ -112,16 +115,24 @@ for (const backend of ['webgl2', 'webgpu'])
       if (message.type() === 'error' || /validation error|invalid shader/i.test(message.text()))
         errors.push(message.text())
     })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
     await routeGallery(page, folder, backend)
     await page.addInitScript(() => {
       const host = globalThis as Browser
       host.forward = []
+      host.passes = []
       const encoder = (host as Browser & { GPUCommandEncoder?: { prototype: GPUCommandEncoder } }).GPUCommandEncoder
         ?.prototype
       if (encoder) {
+        const compute = encoder.beginComputePass
+        encoder.beginComputePass = function (descriptor) {
+          host.passes.push(descriptor?.label ?? 'unnamed')
+          return compute.call(this, descriptor)
+        }
         const begin = encoder.beginRenderPass
         encoder.beginRenderPass = function (descriptor) {
           const colours = Array.from(descriptor.colorAttachments)
+          if (colours.length) host.passes.push(descriptor.label ?? 'unnamed')
           if (colours.some((entry) => entry?.loadOp !== 'clear' || entry.storeOp !== 'store'))
             throw Error('Unexpected colour load/store')
           const depth = descriptor.depthStencilAttachment
@@ -199,26 +210,51 @@ for (const backend of ['webgl2', 'webgpu'])
         }
       })
     }
+    if (info.project.name !== 'tablet') {
+      const chips = page.locator('.words-chip')
+      await expect(chips).toHaveCount(3)
+      await expect(chips).toHaveText([/View:\s*Bay/, /Tier:\s*(Low|Medium)/, /Mood:\s*Day/], { useInnerText: true })
+      await Promise.all(
+        ['Walk', 'Splat', 'Mood'].map(async (action) => {
+          const box = (await button(action).boundingBox())!
+          const covered = await chips.evaluateAll(
+            (items, rect) =>
+              items.some((item) => {
+                const { left, right, top, bottom } = item.getBoundingClientRect()
+                return left < rect.x + rect.width && right > rect.x && top < rect.y + rect.height && bottom > rect.y
+              }),
+            box,
+          )
+          expect(covered, action + ' overlaps the gallery HUD').toBe(false)
+        }),
+      )
+    }
+    // Low is a valid initial HUD choice even before the first rendered frame.
+    await page.waitForFunction(() => (globalThis as Browser)['__automata3D'].film.time !== undefined)
     const first = await sample()
     const highlights = await page.evaluate(async () => {
+      await new Promise(requestAnimationFrame)
       const { owner, colour } = await (globalThis as Browser)['__automata3D'].read()
       const green = []
       for (const [i, id] of owner.entries()) if (id === 1010) green.push(colour[4 * i + 1]!)
+      if (!green.length) throw Error('Missing metallic sphere in the rendered Bay')
       return green.toSorted((a, b) => a - b)[Math.floor(green.length * 0.85)]!
     })
     expect(highlights).toBeGreaterThan(135)
     const medium = backend === 'webgpu' && info.project.name === 'computer' ? await bayColours(page) : undefined
-    async function passes(expected: number[]) {
+    async function passes(tier: ModernTier3D, expected: number[]) {
       const attachments = await page.evaluate(async () => {
         const host = globalThis as Browser
         await new Promise(requestAnimationFrame)
-        host.forward.length = 0
+        host.forward.length = host.passes.length = 0
         await new Promise(requestAnimationFrame)
-        return host.forward
+        return { forward: host.forward, passes: host.passes }
       })
-      expect(attachments).toEqual(expected)
+      expect(attachments.forward).toEqual(expected)
+      const graph = renderGraph3D(tier, { fade: false, photo: false })
+      expect(attachments.passes.toSorted()).toEqual([...graph.full, ...graph.smaller, ...graph.compute].toSorted())
     }
-    if (backend === 'webgpu') await passes([0, 0, 4])
+    if (backend === 'webgpu') await passes('medium', [0, 0, 4])
 
     if (info.project.name === 'computer') {
       const samples = await page.evaluate(async () => {
@@ -268,6 +304,61 @@ for (const backend of ['webgl2', 'webgpu'])
       await page.waitForFunction(() => (globalThis as Browser)['__automata'].state().game.progress === 0)
       await terrace(page)
     }
+    if (info.project.name === 'computer') {
+      expect(await page.evaluate(() => (globalThis as Browser)['__automata3D'].film.lessMotion)).toBe(true)
+      const terraceSample = async () =>
+        page.evaluate(async () => {
+          await new Promise(requestAnimationFrame)
+          const { colour, owner, width, height } = await (globalThis as Browser)['__automata3D'].read()
+          let turquoise = 0,
+            sum = 0
+          for (let y = Math.floor(height * 0.55); y < height; y++)
+            for (let x = 0; x < width * 0.42; x++) {
+              const offset = 4 * (y * width + x)
+              if (colour[offset + 1]! > colour[offset]! + 25) turquoise++
+              sum += colour[offset]! + colour[offset + 1]! + colour[offset + 2]!
+            }
+          const head = Math.floor(owner.indexOf(60001) / width)
+          const span = Math.floor(owner.lastIndexOf(60001) / width) - head
+          function luminance(id: number, x: number, y: number) {
+            let total = 0,
+              samples = 0
+            for (const [i, value] of owner.entries()) {
+              if (
+                value !== id ||
+                Math.abs((i % width) - x) > span * 0.04 ||
+                Math.abs(Math.floor(i / width) - y) > span * 0.04
+              )
+                continue
+              total += 0.2126 * colour[i * 4]! + 0.7152 * colour[i * 4 + 1]! + 0.0722 * colour[i * 4 + 2]!
+              samples++
+            }
+            if (samples < 10) throw Error('Missing terrace patch for owner ' + id)
+            return total / samples
+          }
+          const chest = luminance(60001, width / 2, head + span * 0.28)
+          const floor = luminance(3, width * 0.7, height * 0.78)
+          return { turquoise, sum, chest, floor, bytes: (globalThis as Browser)['__automata3D'].look.bytes() }
+        })
+      const day = await terraceSample()
+      expect(day.turquoise).toBeGreaterThan(100)
+      async function changeMood(mood: string) {
+        await button('Mood').tap()
+        await expect.poll(async () => (await game()).mood).toBe(mood)
+      }
+      await changeMood('dusk')
+      expect((await terraceSample()).sum).not.toBe(day.sum)
+      await changeMood('night')
+      const night = await terraceSample()
+      expect(night.sum).toBeLessThan(day.sum)
+      expect(night.chest).toBeLessThan(day.chest / 4)
+      expect(night.chest).toBeLessThan(3 * night.floor)
+      expect(night.chest).toBeGreaterThan(0.2 * night.floor)
+      await changeMood('rain')
+      await changeMood('fog')
+      await changeMood('day')
+      expect((await terraceSample()).bytes).toBe(day.bytes)
+    }
     await button('Splat').tap()
     await page.waitForFunction(() => (globalThis as Browser)['__automata'].state().game.splat)
     expect((await sample()).count).toBeGreaterThan(50)
@@ -275,7 +366,7 @@ for (const backend of ['webgl2', 'webgpu'])
     if (backend === 'webgpu') await expect.poll(async () => (await game()).tier).toBe('high')
     expect((await sample()).count).toBeGreaterThan(50)
     if (info.project.name === 'computer' && backend === 'webgpu') {
-      await passes([0, 0, 0, 0, 4])
+      await passes('high', [0, 0, 0, 0, 4])
       await terrace(page)
     }
     const canvas = page.locator('canvas').first()
@@ -285,13 +376,15 @@ for (const backend of ['webgl2', 'webgpu'])
     await page.keyboard.press('c')
     await page.waitForFunction(() => (globalThis as Browser)['__automata'].state().game.yaw === 0)
     const pad = (index: number) =>
-      page.evaluate((value) => {
+      page.evaluate(async (value) => {
         ;(globalThis as Browser).button = value
+        await new Promise(requestAnimationFrame)
       }, index)
     await pad(2)
     await expect.poll(async () => (await game()).tier).toBe('low')
     await pad(-1)
     if (info.project.name === 'computer') {
+      if (backend === 'webgpu') await passes('low', [0, 2])
       // Read back the new Low pipeline before exercising touch input on the mesh.
       expect((await sample()).count).toBeGreaterThan(50)
       await page.keyboard.press('v')
@@ -299,20 +392,31 @@ for (const backend of ['webgl2', 'webgpu'])
       expect((await sample()).count).toBeGreaterThan(50)
     }
     const yaw = () => page.evaluate(() => (globalThis as Browser)['__automata'].state().game.yaw)
-    const touch = (type: string, clientX: number) =>
-      canvas.dispatchEvent(type, { pointerType: 'touch', pointerId: 5, clientX, clientY: 150 })
     async function drag() {
-      await touch('pointerdown', 80)
-      await touch('pointermove', 150)
-      await touch('pointerup', 150)
+      await canvas.evaluate(async (target) => {
+        for (const [type, clientX] of [
+          ['pointerdown', 80],
+          ['pointermove', 150],
+          ['pointerup', 150],
+        ] as const)
+          target.dispatchEvent(
+            new PointerEvent(type, {
+              bubbles: true,
+              cancelable: true,
+              pointerType: 'touch',
+              pointerId: 5,
+              clientX,
+              clientY: 150,
+            }),
+          )
+        await new Promise(requestAnimationFrame)
+      })
       await expect.poll(yaw).not.toBe(0)
     }
     await drag()
     await pad(11)
     await expect.poll(yaw).toBe(0)
     await pad(-1)
-    // Let the game sample the released reset button before the touch gesture.
-    await page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => done())))
     await drag()
     await canvas.evaluate(async (target) => {
       for (const type of ['pointerdown', 'pointerup', 'pointerdown', 'pointerup'])
@@ -336,6 +440,20 @@ for (const backend of ['webgl2', 'webgpu'])
     await page.keyboard.press('Escape')
     await page.waitForFunction(() => !document.pointerLockElement)
 
+    if (info.project.name === 'computer' && backend === 'webgl2') {
+      await page.setViewportSize({ width: 1280, height: 720 })
+      await page.keyboard.press('Shift')
+      const keys = page.locator('.automata-controls-banner .slide[aria-current=true]')
+      await expect(keys.locator('kbd').last()).toHaveText('Esc')
+      expect(
+        await keys.evaluate((strip) => {
+          const last = strip.querySelectorAll('kbd')
+          const cap = last[last.length - 1]!.getBoundingClientRect()
+          const view = strip.getBoundingClientRect()
+          return cap.right <= view.right && cap.bottom <= view.bottom && cap.left >= view.left
+        }),
+      ).toBe(true)
+    }
     if (await button('Pause').isVisible()) await button('Pause').click()
     await page.waitForFunction(() => (globalThis as Browser)['__automata'].screen() === 'pause')
     const memory = await page.evaluate(() => {

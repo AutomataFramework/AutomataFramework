@@ -5,15 +5,27 @@
   "items": [
     {
       "type": "text",
+      "shows": "game.mood",
+      "label": "mood",
+      "where": "top-right",
+      "as": "words",
+      "choices": ["day", "dusk", "night", "rain", "fog"]
+    },
+    {
+      "type": "text",
       "shows": "game.station",
       "label": "station",
-      "where": "top-left"
+      "where": "top-left",
+      "as": "words",
+      "choices": ["Bay", "Hall", "Sun"]
     },
     {
       "type": "text",
       "shows": "game.tier",
       "label": "tier",
-      "where": "top"
+      "where": "top",
+      "as": "words",
+      "choices": ["low", "medium", "high", "ultra"]
     }
   ]
 }

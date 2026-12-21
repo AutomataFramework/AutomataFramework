@@ -1,3 +1,6 @@
+import { pondVertexGLSL, pondGLSL } from '../water-low/pond.ts'
+import { fogGLSL } from '../height-fog/fog.ts'
+import { toneShader3D } from '../tone-map/shader.ts'
 export const headerGLSL = `
 uniform highp vec4 d[216];
 uniform highp sampler2D offsets;`
@@ -8,7 +11,9 @@ export const fragmentGLSL = `
 uniform highp sampler2D picture;
 uniform highp vec4 drawData[20];
 #define d drawData
-vec3 tone(vec3 x){return sqrt(clamp(x*(2.51*x+.03)/(x*(2.43*x+.59)+.14),0.,1.));}
+${toneShader3D(true)}
+${fogGLSL}
+vec3 finishColour(vec3 rgb,vec3 p){return tone(fog(rgb,d[9].xyz,p),gl_FragCoord.xy/film[6].zw);}
 vec2 energy(int i){vec4 pair=d[10+i/2];return i%2==1?pair.zw:pair.xy;}
 vec3 direct(vec3 base,float m,float r,vec3 n,vec3 p,vec3 l);
 vec3 shade(vec3 base,float m,float r,vec3 n,vec3 p,vec3 ambient,float power){
@@ -31,6 +36,7 @@ vec3 direct(vec3 base,float m,float r,vec3 n,vec3 p,vec3 l){
  return nl*(diffuse+single+multiple);
 }`
 export const sceneVertex = `
+${pondVertexGLSL}
 layout(location=0) in vec3 p;
 layout(location=1) in vec3 n;
 layout(location=2) in vec3 t;
@@ -39,12 +45,14 @@ layout(location=4) in vec2 lightUV;
 layout(location=5) in vec4 attributes;
 out vec3 world,axis,tangent;out vec2 uv,uv1;out vec4 sky;
 void main(){
- gl_Position=mat4(d[0],d[1],d[2],d[3])*vec4(p,1.);
- world=p;axis=n;tangent=t;uv=uv0;uv1=lightUV;sky=attributes;
+ world=d[6].x>0.?displace(p,uv0):p;
+ gl_Position=mat4(d[0],d[1],d[2],d[3])*vec4(world,1.);
+ axis=n;tangent=t;uv=uv0;uv1=lightUV;sky=attributes;
 }`
 export const sceneFragment =
   resultGLSL +
   `
+${pondGLSL}
 uniform highp sampler2D atlas,bumps;
 in vec3 world,axis,tangent;in vec2 uv,uv1;in vec4 sky;
 void main(){
@@ -53,6 +61,7 @@ void main(){
  vec4 lm=texture(atlas,uv1);
  float ao=d[5].w==0.?1.:.09+sky.x*(.55+.12*sky.z);
  vec3 base=d[4].rgb*texture(picture,uv).rgb;
- vec3 rgb=illuminate(base,d[4].w,d[5].x,n,world,lm.rgb*lm.a*8.*ao,d[5].w,sky.x,normalize(n+vec3(sky.yz,0.)*.5))+base*d[5].z;
- colour=vec4(tone(rgb),1.);owner=uint(round(sky.w));
+ vec3 rgb=illuminate(base,d[4].w,d[5].x,n,world,lm.rgb*lm.a*8.*ao,d[5].w,sky.x,ao,normalize(n+vec3(sky.yz,0.)*.5))+base*d[5].z;
+ if(d[6].x>0.)rgb=pond(uv,world);
+ colour=vec4(finishColour(rgb,world),1.);owner=uint(round(sky.w));
 }`

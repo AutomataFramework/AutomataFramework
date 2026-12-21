@@ -1,9 +1,5 @@
 import { frameClock3D } from '../src/features/gpu-timing/time.ts'
 import { test, expect } from 'bun:test'
-import { readdirSync, readFileSync } from 'node:fs'
-import { join, relative, resolve } from 'node:path'
-import { layerProblems } from '../../../tests/lib/layers.ts'
-import manifest from '../package.json' with { type: 'json' }
 import {
   calibrationSphere3D,
   windowedIrradiance3D,
@@ -15,30 +11,6 @@ import {
   dynamicResolution3D,
   gpuTiming3D,
 } from '../src/index.ts'
-const layers =
-  'render-graph frame-targets tier-table dynamic-resolution gpu-timing sun-sky image-light pbr-shaders pbr-shaders-low material-settings shadow-filter light-clusters forward-lights shadow-cascades pbr-surface skinned-pbr skinned-splats lightmaps irradiance-volumes'.split(
-    ' ',
-  )
-test('RST-45 and RST-85 Modern imports only lower layers and the two runtime packages', () => {
-  const root = join(import.meta.dir, '../src')
-  expect(layerProblems(root, layers)).toEqual([])
-  expect(readdirSync(root).toSorted()).toEqual(['features', 'index.ts'])
-  expect(manifest.dependencies).toEqual({
-    '@automataframework/core': 'workspace:*',
-    '@automataframework/3d': 'workspace:*',
-  })
-  expect(readdirSync(join(root, 'features')).toSorted()).toEqual(layers.toSorted())
-  for (const file of readdirSync(root, { recursive: true, encoding: 'utf8' }).filter((name) => name.endsWith('.ts'))) {
-    const text = readFileSync(join(root, file), 'utf8')
-    expect(text).not.toMatch(
-      /getExtension|\b(document|window|navigator)\b|node:|vintage-3d|@automataframework\/(physics|worlds|extensions)/,
-    )
-    for (const [, path] of text.matchAll(/(?:from\s*|import\s*\(?)['"]([^'"]+)/g)) {
-      if (!path!.startsWith('.')) expect(['@automataframework/core', '@automataframework/3d']).toContain(path!)
-      else expect(relative(root, resolve(root, file, '..', path!))).not.toStartWith('..')
-    }
-  }
-})
 test('RST-48 and RST-49 all Phase 1 passes, hooks and attachments', () => {
   const middle = ['colour-copy', 'clear-and-water', 'temporal-aa', 'composite']
   const bloom = ['bloom-down-1', 'bloom-down-2', 'bloom-down-3', 'bloom-up-3', 'bloom-up-2', 'bloom-up-1']

@@ -4,7 +4,7 @@ import { lights3D } from '../src/features/forward-lights/lights.ts'
 import { resources3D } from '../src/features/frame-targets/resources.ts'
 import { environment3D } from '../src/features/image-light/cube.ts'
 import { intersects3D } from '../src/features/light-clusters/bounds.ts'
-import { sunlight3D, sky3D } from '../src/features/sun-sky/sky.ts'
+import { moodSun3D, sunlight3D, sky3D } from '../src/features/sun-sky/sky.ts'
 import { directionalEnergy3D } from '../src/features/material-settings/energy.ts'
 import { cascade3D, pointView3D } from '../src/features/shadow-filter/matrices.ts'
 import type { Command3D } from '../src/features/pbr-shaders/vertices.ts'
@@ -84,4 +84,35 @@ test('RST-47 all cube faces and mips are accounted once and released once', () =
   resources.close()
   resources.close()
   expect([bytes, releases]).toEqual([0, 1])
+})
+
+test('sky uploads track changes to sun values and preserve the Day bake on return', () => {
+  const sun = structuredClone(moodSun3D.day)
+  const lights = lights3D('medium', { sun })
+  const cube = () => environment3D(8, lights.sun).faces.map(({ pixels }) => pixels)
+  const day = cube()
+  const uploads: number[] = []
+  const draw = () => lights.update(origin, (current) => uploads.push(current.ambient))
+  draw()
+  sun.direction = { ...sun.direction }
+  draw()
+  expect(uploads).toEqual([])
+  sun.direction.x *= -1
+  draw()
+  sun.kelvin = 4000
+  draw()
+  sun.lux = moodSun3D.night.lux
+  draw()
+  sun.ambient = moodSun3D.night.ambient!
+  draw()
+  draw()
+  expect(uploads).toEqual([1, 1, 1, moodSun3D.night.ambient!])
+  expect(lights.data[83]).toBeCloseTo(uploads[3]!)
+  for (const [index, pixels] of cube().entries()) {
+    expect(pixels).not.toEqual(day[index])
+  }
+  Object.assign(sun, moodSun3D.day)
+  draw()
+  expect(lights.data[83]).toBe(1)
+  expect(cube()).toEqual(day)
 })

@@ -58,11 +58,19 @@
       "pad": ["button:1"]
     },
     {
+      "id": "mood",
+      "label": "Mood",
+      "kind": "button",
+      "keys": ["KeyM"],
+      "pad": ["button:3"]
+    },
+    {
       "id": "tier",
       "label": "Tier",
       "kind": "button",
       "keys": ["KeyT"],
-      "pad": ["button:2"]
+      "pad": ["button:2"],
+      "touch": false
     }
   ],
   "players": [],

@@ -9,7 +9,7 @@ export function glPipeline3D(
   settings: import('../material-settings/settings.ts').ModernSettings3D,
 ) {
   const screen = glScreen3D(gl, resources)
-  const { upload, draw, shadows } = glDraw3D(gl, resources, settings)
+  const { upload, draw, shadows, begin: prepare } = glDraw3D(gl, resources, settings)
   const first = gl.COLOR_ATTACHMENT0,
     second = gl.COLOR_ATTACHMENT1
   function resize(width: number, height: number, targets: Resources3D) {
@@ -41,7 +41,9 @@ export function glPipeline3D(
     function begin(
       commands: import('../pbr-shaders/vertices.ts').Command3D[],
       eye: import('@automataframework/core').Vector3D,
+      data: Float32Array,
     ) {
+      prepare(data)
       shadows(commands, eye)
       const background = [0.84, 0.9, 0.95, 1]
       gl.bindFramebuffer(gl.FRAMEBUFFER, scene)

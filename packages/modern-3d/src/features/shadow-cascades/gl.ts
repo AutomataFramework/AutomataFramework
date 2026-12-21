@@ -30,7 +30,7 @@ export function glLights3D(
   gl.readBuffer(gl.NONE)
   const programs = new Map<Shader3D, WebGLProgram>()
   function begin(commands: Command3D[], eye: Vector3D) {
-    const matrix = lights.update(eye)[0]!
+    const matrix = lights.update(eye, cube.update)[0]!
     matrix[14] = matrix[14]! * 2 - 1
     for (const i of [2, 6, 10]) matrix[i] = matrix[i]! * 2
     gl.bindFramebuffer(gl.FRAMEBUFFER, frame)
@@ -62,7 +62,7 @@ export function glLights3D(
     gl.activeTexture(gl.TEXTURE4)
     gl.bindTexture(target, depth)
     gl.activeTexture(gl.TEXTURE5)
-    gl.bindTexture(gl.TEXTURE_CUBE_MAP, cube)
+    gl.bindTexture(gl.TEXTURE_CUBE_MAP, cube.texture)
   }
   function bind(program: WebGLProgram) {
     gl.uniform4fv(gl.getUniformLocation(program, 'lights[0]'), lights.data)

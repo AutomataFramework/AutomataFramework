@@ -5,19 +5,19 @@ import type { FramePipeline3D, FrameTargets3D } from '@automataframework/3d'
 import { modernTier3D } from '../tier-table/table.ts'
 import { renderGraph3D } from '../render-graph/graph.ts'
 import { resources3D } from '../frame-targets/resources.ts'
-import { surfaceData3D, type ModernSettings3D } from '../material-settings/settings.ts'
-import { sceneWGSL } from '../pbr-shaders/high.ts'
-import { sceneVertex, sceneFragment } from '../pbr-shaders-low/low.ts'
-import { poseHistory3D } from '../skinned-pbr/history.ts'
-import { sceneLayout3D, packScene3D, type Command3D } from '../pbr-shaders/vertices.ts'
+import type { ModernSettings3D } from '../material-settings/settings.ts'
+import { poseHistory3D } from '../motion-vectors/history.ts'
+import { cameraFrame3D } from '../temporal-aa/frame.ts'
+import { sceneCommands3D } from '../pbr-surface/scene.ts'
+import type { Command3D } from '../pbr-shaders/vertices.ts'
 import { figures3D } from '../skinned-splats/splats.ts'
 import { neutral3D } from '../lightmaps/atlas.ts'
 import { glPipeline3D } from '../lightmaps/gl.ts'
 import { gpuPipeline3D } from '../lightmaps/gpu.ts'
 import { irradianceVolume3D, probeBinding3D } from './field.ts'
-const shader = { layout: sceneLayout3D, vertex: sceneVertex, fragment: sceneFragment, wgsl: sceneWGSL }
 export function modernPhase1aPipeline3D(options: Partial<ModernSettings3D> = {}) {
   const settings = { splatLod: { nearPixels: 120, farPixels: 28, farStride: 5, nearScale: 1.16 }, ...options }
+  let camera: ReturnType<typeof cameraFrame3D>
   let history = poseHistory3D()
   let resources: ReturnType<typeof resources3D>, targets: typeof resources
   let renderer: ReturnType<typeof glPipeline3D> | ReturnType<typeof gpuPipeline3D>
@@ -81,23 +81,11 @@ export function modernPhase1aPipeline3D(options: Partial<ModernSettings3D> = {})
         if (options.lightField) settings.lightField = irradianceVolume3D(options.lightField, tier === 'low' ? 4 : 9)
         settings.bindProbes = options.bindProbes ?? probeBinding3D(settings.lightField)
         figure = figures3D(settings)
+        meshes = sceneCommands3D(scene?.meshes ?? [], settings, neutral3D, tier === 'low')
         history = poseHistory3D()
         previous = undefined
       }
       configure(initial)
-      meshes =
-        scene?.meshes.map((mesh) => {
-          const { material, data } = surfaceData3D(mesh, settings)
-          return {
-            shader,
-            vertices: packScene3D(mesh),
-            data,
-            image: material.texture,
-            atlas: material.baked ?? settings.lightmap ?? neutral3D,
-            normal: material.normal,
-            blend: false,
-          }
-        }) ?? []
     },
     resize(width, height) {
       across = width
@@ -108,6 +96,7 @@ export function modernPhase1aPipeline3D(options: Partial<ModernSettings3D> = {})
       width = Math.max(1, Math.round(width * scale))
       height = Math.max(1, Math.round(height * scale))
       targets.close()
+      camera = cameraFrame3D(settings, colour === 'rgba16float', width, height)
       surface = renderer.resize(width, height, targets)
       frameTargets = {
         width,
@@ -126,13 +115,15 @@ export function modernPhase1aPipeline3D(options: Partial<ModernSettings3D> = {})
       const remember = history()
       const solid = [...meshes, ...frame.solid.draws.map((batch) => figure(batch, frame, width, height))]
       const casters = solid.filter((command) => !command.atlas || !command.data[22])
-      const submit = surface.begin(casters, shot.position3D)
+      const { projection, data } = camera(frame.projection, shot.position3D)
+      const submit = surface.begin(casters, shot.position3D, data)
       const { x, y, z } = shot.position3D
       function draw(command: Command3D) {
-        command.data.set(frame.projection)
+        command.data.set(projection)
+        if (command.atlas && command.data[24]) command.data[25] = data[17]!
         command.data.set([x, y, z], 36)
         command.data.set(previous ?? frame.projection, 864)
-        if (command.figure && colour === 'rgba16float') remember(command.data)
+        if (command.cloth && colour === 'rgba16float') remember(command.data)
         submit(command)
       }
       for (const command of solid) draw(command)

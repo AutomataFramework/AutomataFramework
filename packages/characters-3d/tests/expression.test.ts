@@ -54,6 +54,7 @@ function actor() {
 
 test('RST-119 each curl moves only three joints, spread only the first joints and point keeps the index straight', () => {
   const { intent, solve, step, joint, close } = actor()
+  intent.left.grip = intent.right.grip = 0
   const rest = solve()
   const changes = (pose: typeof rest) =>
     Object.keys(rest)

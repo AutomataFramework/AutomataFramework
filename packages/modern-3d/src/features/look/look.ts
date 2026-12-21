@@ -34,7 +34,11 @@ export function modernLook3D(initial: ModernLookOptions3D = {}) {
     const previous = options.film
     Object.assign(options, changes)
     if (mood) {
-      options.sun = changes.sun ?? moodSun3D[mood]
+      const sky = moodSun3D[mood]
+      const outside = changes.film?.exterior ?? previous?.exterior
+      options.sun =
+        changes.sun ??
+        (outside && mood === 'day' ? { ...sky, direction: { x: -1, y: 0.79, z: 0.61 }, kelvin: 5300 } : sky)
       options.film = { ...previous, ...moods3D[mood], ...changes.film }
     }
     Object.assign(settings, changes)

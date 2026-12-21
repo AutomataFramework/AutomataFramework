@@ -1,6 +1,7 @@
-import { length3D, normalize3D, secondsFromTicks, subtract3D, type Vector3D, type World } from '@automataframework/core'
+import { normalize3D, subtract3D, type Vector3D, type World } from '@automataframework/core'
 import { stepFigures3D } from '@automataframework/3d/scene'
 import {
+  advanceMotion3D,
   motion3D,
   restFeet3D,
   restIntent3D,
@@ -9,7 +10,7 @@ import {
   type MotionIntent3D,
 } from '../motion-intent/intent.ts'
 import { proceduralLayer3D } from '../motion-layer/layer.ts'
-import { speech3D, type SpeechCue3D } from '../speech/speech.ts'
+import { viseme3D, type SpeechCue3D } from '../speech/speech.ts'
 
 export type ActorScript3D = {
   waypoints: readonly { tick: number; position3D: Vector3D; facing3D?: Vector3D }[]
@@ -38,19 +39,19 @@ export function stepTroupe3D(troupe: Troupe3D) {
     const next = waypoints.findIndex((point) => point.tick > tick)
     const start = waypoints[next < 0 ? waypoints.length - 1 : next - 1]!
     const end = waypoints[next]
-    actor.position3D = { ...start.position3D }
-    actor.speed = 0
+    const position = { ...start.position3D }
     if (end) {
       const delta = subtract3D(end.position3D, start.position3D)
+      if (!tick && (delta.x || delta.z)) actor.travel3D = normalize3D({ x: delta.x, y: 0, z: delta.z })
       const duration = end.tick - start.tick
       const progress = (tick - start.tick) / duration
-      for (const axis of ['x', 'y', 'z'] as const) actor.position3D[axis] += delta[axis] * progress
-      actor.speed = length3D(delta) / secondsFromTicks(duration)
-      if (actor.speed) actor.travel3D = normalize3D(delta)
+      for (const axis of ['x', 'y', 'z'] as const) position[axis] += delta[axis] * progress
     }
+    if (!tick) actor.position3D = position
+    advanceMotion3D(actor, position)
     actor.facing3D = { ...(start.facing3D ?? actor.travel3D) }
-    actor.phase = secondsFromTicks(tick)
-    actor.face.mouth = speech3D(speech, tick)
+    actor.face.blinkSeed = index + 1
+    Object.assign(actor.face, viseme3D(speech, tick))
     const cue = actions.find((action) => tick >= action.tick && tick < action.tick + action.duration)
     if (cue) actor.action = { kind: cue.kind, progress: (tick - cue.tick) / cue.duration }
     else delete actor.action
@@ -70,3 +71,5 @@ export function poseCast3D(world: World, { actors, tick }: Pick<Troupe3D, 'actor
     return [proceduralLayer3D(entity, figure, ground)]
   })
 }
+
+export { paintedFace3D } from './expression.ts'

@@ -1,4 +1,4 @@
-import { referenceEV3D } from '@automataframework/modern-3d'
+import { lightingMoods3D, lantern3D, contactPool3D } from '@automataframework/modern-3d'
 import { bothLooks } from '../../pose/src/looks.ts'
 import * as core from '@automataframework/core'
 import * as scene from '@automataframework/3d/scene'
@@ -14,6 +14,7 @@ let sky = Math.max(0, skies.indexOf(query.get('atmosphere') as (typeof skies)[nu
 const flags = ['', 'edges', 'crt', 'surface'].map((key, i) => query.get(key) === ['', '1', '1', 'splat'][i])
 const feet = [at(3.4, 0, 3.58), at(4.58, 0, 3.82)]
 const read = async (path: string) => (await fetch(path)).blob()
+const contactPools = feet.map((point) => contactPool3D(point))
 const built = async (name: string) => new Uint8Array(await (await read('built/courtyard/' + name)).arrayBuffer())
 const lightField = studio.readLightField3D(await built('light.bin'))
 const shell = studio.readBuiltScene3D(await built('shell.glb'), { light: lightField })
@@ -22,7 +23,12 @@ const boxes: Fixture[] = await (await fetch('content/fixtures.json')).json()
 const fixtures = boxes.map(([m, x, y, z, w, h, d], i) => vintageBox3D(m, at(x, y, z), at(w, h, d), 1000 + i))
 const lamps = boxes
   .filter(([m]) => m === 'glow')
+  .toSorted((a, b) => b[3] - a[3])
   .map(([, x, y, z]) => ({ position3D: at(x, y, z), radius: z > 4 ? 3.5 : 3.3, colour: [1, 0.61, 0.24] as const }))
+for (const {
+  position3D: { x, z },
+} of lamps)
+  if (z > 4) contactPools.push(contactPool3D(at(x, 0, z), 0.48))
 let tick = 0
 const lessMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
 const look = vintageLook3D({ time: () => core.secondsFromTicks(tick), lessMotion })
@@ -35,21 +41,18 @@ function select(index: number) {
   if (index === 0) sky = (sky + 1) % skies.length
   if (index === 4) yaw = pitch = speed.x = speed.y = 0
   if (index > 0 && index < 4) flags[index] = !flags[index]
-  if (index <= 0) {
-    for (const point of points) point.lumens = [240, 1200, 1800, 1450, 900][sky]!
-    void open.modern.update({ mood: skies[sky]! })
-  }
+  if (index <= 0) void open.modern.update({ mood: skies[sky]! })
   look.update({ ...lighting(sky), edges: !!flags[1], hybridScreen: !!flags[2] })
 }
 function lighting(index: number): Partial<VintageSettings3D> {
   const atmosphere = skies[index]!
-  const lamp = [0.14, 0.74, 0.98, 0.87, 0.56][index]!
+  const lamp = lightingMoods3D[atmosphere].exterior
   const strength = [1.05, 0.46, 0.08, 0.1, 0.2][index]!
   return {
     lightField,
     atmosphere,
-    contactPools: feet.map((position3D) => ({ position3D, radius: 0.58, strength: 0.67 })),
-    ambientStrength: index === 1 ? 0.78 : index === 2 ? 1.45 : 1,
+    contactPools,
+    ambientStrength: [1, 0.78, 3.7, 2.35, 1][index]!,
     sun: { sunKey: atmosphere, direction3D: at(-1, 0.79, 0.61), colour: [1, 0.9, 0.71], strength, shadowRadius: 7 },
     pointLights: lamps.map((light) => Object.assign({ strength: lamp }, light)),
   }
@@ -96,13 +99,15 @@ const courtyard = (background?: boolean): core.Game<{}> => ({
         studio.drawFigure3D(id + (live && flags[3] ? '-splat' : ''), poses[i]!.get(scene.pose3D)!, { owner: 60001 + i })
   },
 })
-const points = lamps.map(({ position3D, colour }) => ({ position3D, colour: [...colour], range: 5, lumens: 1800 }))
-const open = bothLooks(look, builtScene, { lightField, points, film: { manualEV100: referenceEV3D } })
+const points = lamps.map(({ position3D }) =>
+  lantern3D(position3D, 'exterior', position3D.z > 4 ? 4300 : 1300, 3.6, [1, 0.48, 0.16]),
+)
+const open = bothLooks(look, builtScene, { lightField, points, contactPools, film: { exterior: true } })
 select(-1)
 const game = courtyard()
 const views = skies.map((station, i) => ({ station: String(station), settings: lighting(i) }))
 const canvas = document.createElement('canvas')
-const tools = { yaw: () => yaw }
+const tools = { yaw: () => yaw, contactPools, points }
 startGame(
   game,
   studioShell(async (options) => {

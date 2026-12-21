@@ -8,6 +8,7 @@ import { outfitPipeline } from './pipeline.ts'
 const part = (layer: number, x: number) => ({
   ...mesh,
   layer,
+  regions: new Uint8Array([0, layer, 255]),
   positions: mesh.positions.map((value, i) => (i % 3 ? value : value + x)),
 })
 

@@ -1,6 +1,6 @@
 import { createContext, secondsFromTicks, release } from '@automataframework/core'
 import { readGlb3D, readRig3D, pose3D, poseFigure3D, jointWorld3D, type Figure3D } from '@automataframework/3d/scene'
-import { motion3D } from '../motion-intent/intent.ts'
+import { advanceMotion3D, motion3D } from '../motion-intent/intent.ts'
 import { proceduralLayer3D } from '../motion-layer/layer.ts'
 
 export function samplePose(id: string, bytes: Uint8Array) {
@@ -18,9 +18,7 @@ export function samplePose(id: string, bytes: Uint8Array) {
     const layer = proceduralLayer3D(entity, figure, () => 0)
     const frames = []
     for (let tick = 0; tick <= 120; tick++) {
-      intent.phase = secondsFromTicks(tick)
-      intent.speed = 1
-      intent.position3D.z = intent.phase
+      advanceMotion3D(intent, { x: 0, y: 0, z: secondsFromTicks(tick) })
       intent.action = { kind: 'wave', progress: tick / 120 }
       poseFigure3D(rig, [layer], new Float32Array(16), matrices)
       if (tick % 30 === 0) {

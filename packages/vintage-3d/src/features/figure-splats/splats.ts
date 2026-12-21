@@ -149,7 +149,7 @@ export function figures3D(settings: VintageSettings3D) {
       shader: splat ? splat3D : mesh3D,
       vertices: bindings.get(key)!,
       data,
-      image: geometry.texture,
+      image: settings.modelTextures?.[data[35]!] ?? geometry.texture,
       cloth: cloth ?? still3D,
       blend: !settings.ditherFades && opacity < 1,
     }

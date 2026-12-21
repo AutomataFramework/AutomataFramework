@@ -10,6 +10,10 @@ export type FigureBatch3D = Batch3D & {
   tag?: unknown
 }
 
+export function regionBytes3D(regions: Uint8Array, indices?: ArrayLike<number>) {
+  return indices ? Uint8Array.from(indices, (point) => regions[point]!) : new Uint8Array(regions)
+}
+
 export function isFigureBatch3D(batch: Batch3D): batch is FigureBatch3D {
   return (
     'figure' in batch &&

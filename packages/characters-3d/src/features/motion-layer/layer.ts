@@ -6,6 +6,7 @@ import { action } from '../actions/actions.ts'
 import { body } from '../body-motion/body.ts'
 import { hands } from '../hands/hands.ts'
 import { face } from '../face-motion/face.ts'
+import { cycle } from '../gait/cycle.ts'
 import { gait } from '../gait/gait.ts'
 
 export function proceduralLayer3D(entity: Entity, figure: Figure3D, ground: GroundQuery3D): PoseLayer3D {
@@ -16,9 +17,10 @@ export function proceduralLayer3D(entity: Entity, figure: Figure3D, ground: Grou
     root.set(frame.root)
     entity.get(pose3D)!.root = Array.from(root)
     const pose = action(intent, root)
-    body(frame, pose, feet.tick)
-    gait(frame, pose, feet, ground)
-    hands(frame, pose)
+    const stride = cycle(frame, pose, feet)
+    body(frame, pose, feet.tick, stride)
+    gait(frame, pose, feet, ground, stride)
+    hands(frame, pose, stride.run * stride.weight)
     face(frame, pose, feet)
     feet.tick++
   }

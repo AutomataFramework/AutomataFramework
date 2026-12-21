@@ -5,13 +5,13 @@ fn cascade(i:i32,p:vec3f,n:vec3f)->f32{
  let j=4+i*4;
  let texel=2.*lights[2][i]/lights[3].y;
  let slope=sqrt(max(0.,1.-pow(clamp(dot(n,lights[0].xyz),0.,1.),2.)));
- let q=mat4x4f(lights[j],lights[j+1],lights[j+2],lights[j+3])*vec4f(p+n*texel*slope*1.4,1);
+ let q=mat4x4f(lights[j],lights[j+1],lights[j+2],lights[j+3])*vec4f(p+n*texel*slope*.85,1);
  let uv=q.xy*vec2f(.5,-.5)+.5;
  let width=i32(lights[3].z);
  var total=0.;
  for(var y=0;y<width;y++){for(var x=0;x<width;x++){
  let offset=(vec2f(f32(x),f32(y))-.5*f32(width-1))/lights[3].y;
- total+=textureSampleCompareLevel(shadows,comparison,uv+offset,i,q.z-.18/lights[3].y);
+ total+=textureSampleCompareLevel(shadows,comparison,uv+offset,i,q.z-.11/lights[3].y);
  }}
  return total/f32(width*width);
 }
@@ -54,9 +54,9 @@ export const filterGLSL = `
 uniform highp sampler2DShadow shadows;
 float sunlight(vec3 p,vec3 n){
  float slope=sqrt(max(0.,1.-pow(clamp(dot(n,lights[0].xyz),0.,1.),2.)));
- vec4 q=mat4(lights[4],lights[5],lights[6],lights[7])*vec4(p+n*(2.8*lights[2].x/1024.)*slope,1.);
+ vec4 q=mat4(lights[4],lights[5],lights[6],lights[7])*vec4(p+n*(1.7*lights[2].x/1024.)*slope,1.);
  float total=0.;
  for(int y=0;y<2;y++)for(int x=0;x<2;x++)
- total+=texture(shadows,vec3(q.xy*.5+.5+(vec2(x,y)-.5)/1024.,q.z-.18/1024.));
+ total+=texture(shadows,vec3(q.xy*.5+.5+(vec2(x,y)-.5)/1024.,q.z-.11/1024.));
  return mix(total*.25,1.,smoothstep(.88,1.,distance(p,lights[20].xyz)/lights[2].x));
 }`

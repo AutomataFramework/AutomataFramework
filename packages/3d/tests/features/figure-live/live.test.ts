@@ -2,6 +2,7 @@ import { test, expect } from 'bun:test'
 import { createContext, provide, newState } from '@automataframework/core'
 import { registerFigure3D, updateFigure3D, releaseFigure3D } from '../../../src/scene.ts'
 import { bendy, heroFiles } from '../../lib/figure-fixture.ts'
+import { bake, options } from '../bake/fixture.ts'
 import { glb } from '../../lib/glb.ts'
 import { drawing3D } from '../../../src/features/draw/draw.ts'
 import { compose3D, isFigureBatch3D as sceneGuard } from '../../../src/scene.ts'
@@ -161,3 +162,75 @@ test('RST-108 manifest primitives carry their own layer in decoded order', async
   expect(hero.parts.map((geometry) => geometry.layer)).toEqual([0, 31])
   expect(hero.layerMask).toBe(0xffffffff)
 })
+
+test('RST-104 live region bytes follow indexed corners, copy updates and release their storage', () => {
+  const { own, backend, live } = setup()
+  provide(own, () => {
+    const frame = drawing3D(backend)
+    function batches() {
+      frame.begin()
+      drawFigure3D('bird', pose)
+      live.flush()
+      return frame.list(compose3D(origin), () => {}).solid.draws.filter(isFigureBatch3D)
+    }
+    const regions = new Uint8Array([0, 128, 255])
+    const short = new Uint8Array(2)
+    const register = () => registerFigure3D('bird', { ...mesh, regions: short }, rig)
+    expect(register).toThrow(RangeError)
+    expect(register).toThrow(/bird.*3.*regions.*2/)
+    registerFigure3D('bird', [{ ...mesh, indices: new Uint32Array([2, 0, 2]), regions }, cloud], rig)
+    regions.fill(7)
+    const before = batches()
+    expect(before[0]!.regionBuffer).toEqual(new Uint8Array([255, 0, 255]))
+    expect(before[1]!.regionBuffer).toBeUndefined()
+    expect(backend.gpuBytes()).toBe(331)
+    const update = () => updateFigure3D('bird', { part: 1, positions: move(cloud), regions: short })
+    expect(update).toThrow(RangeError)
+    expect(update).toThrow(/bird.*1.*regions.*2/)
+    expect(registry3D().figures.get('bird')!.parts[1]!.positions).toEqual(cloud.positions)
+    updateFigure3D('bird', { regions })
+    updateFigure3D('bird', { part: 1, regions: regions.subarray(0, 1) })
+    regions.fill(0)
+    const after = batches()
+    expect(after.map(({ regionBuffer }) => regionBuffer)).toEqual([new Uint8Array([7, 7, 7]), new Uint8Array([7])])
+    expect(after[0]!.regionBuffer).toBe(after[0]!.geometry.regions)
+    expect(backend.gpuBytes()).toBe(332)
+    updateFigure3D('bird', { positions: move(mesh) })
+    expect(batches()[0]!.regionBuffer).toBe(after[0]!.regionBuffer)
+    releaseFigure3D('bird')
+    expect(backend.gpuBytes()).toBe(0)
+    live.close()
+  })
+})
+
+for (const surface of ['mesh', 'splat'])
+  test('RST-104 manifest regions follow ' + surface + ' geometry order', async () => {
+    const own = createContext()
+    const { source, binary } = bendy()
+    const part = source.meshes[0]!.primitives[0]!
+    Reflect.deleteProperty(part, 'material')
+    const count = source.accessors[part.attributes.POSITION!]!.count
+    const regions = Buffer.alloc(count, 17)
+    regions.set([255, 128, 0])
+    const indices = Buffer.from([2, 0, 1, 0])
+    function add(byteOffset: number, size: number) {
+      const bufferView = source.bufferViews.push({ buffer: 0, byteOffset, byteLength: size }) - 1
+      return source.accessors.push({ bufferView, count: size, type: 'SCALAR', componentType: 5121 }) - 1
+    }
+    part.attributes['_REGION'] = add(binary.length, count)
+    Object.assign(part, { indices: add(binary.length + count, 3), extras: { automataLayer: 2 } })
+    const data = Buffer.concat([binary, regions, indices])
+    source.buffers[0]!.byteLength = data.length
+    const input = glb({ source, binary: data })
+    const files = heroFiles(surface).set('bendy.glb', input)
+    if (surface === 'splat') files.set('bendy.splat.glb', bake({ ...options, count: 101 }, input))
+    const read = async (path: string) => new Blob([new Uint8Array(files.get(path)!)])
+    await loadFigureDraws3D(referenceBackend3D(), { manifest: settings, read }, own)
+    const geometry = draws(own).get('hero')!.parts[0]!
+    expect(geometry.layer).toBe(2)
+    if (surface === 'mesh') expect(geometry.regions).toEqual(new Uint8Array([0, 255, 128]))
+    else {
+      expect(geometry.regions).toHaveLength(101)
+      expect(new Set(geometry.regions)).toEqual(new Set([0, 128, 255]))
+    }
+  })

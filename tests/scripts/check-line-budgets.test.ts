@@ -743,6 +743,13 @@ test('RST-120 the live figure and seams example fit their own source budgets', (
   const rows = counts(join(import.meta.dirname, '../..'))
   for (const [name, budget] of [
     ['3d/figure-live', 200],
+    ['3d/gltf-meshes', 250],
+    ['3d/gltf-splats', 150],
+    ['3d/glb-write', 200],
+    ['3d/bake-splats', 200],
+    ['3d/backend', 150],
+    ['3d/draw', 200],
+    ['3d/figures', 200],
     ['examples-3d/seams', 120],
     ['3d/rest', 100],
   ] as const) {

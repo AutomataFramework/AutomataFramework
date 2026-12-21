@@ -19,6 +19,11 @@ test.use({
 })
 for (const backend of ['webgl2', 'webgpu'])
   test('RST-103 and RST-108 a public pipeline draws only the selected layers on ' + backend, async ({ page }) => {
+    const errors: string[] = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    page.on('console', (message) => {
+      if (message.type() === 'error') errors.push(message.text())
+    })
     await page.route('http://localhost/', (route) =>
       route.fulfill({ contentType: 'text/html', body: '<!doctype html><body></body>' }),
     )
@@ -39,5 +44,6 @@ for (const backend of ['webgl2', 'webgpu'])
     expect(result.restored).toBe(true)
     expect(result.swapped).toBe(true)
     expect(result.together).toBe(true)
+    expect(errors).toEqual([])
     expect(result.rejected).toEqual([true, true, true, true])
   })

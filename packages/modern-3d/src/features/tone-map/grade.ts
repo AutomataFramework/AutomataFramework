@@ -1,3 +1,4 @@
+import { lightingMoods3D } from '../exposure/moods.ts'
 import { clamp } from '@automataframework/core'
 import type { HeightFog3D } from '../height-fog/fog.ts'
 export type Grade3D = Partial<
@@ -31,6 +32,7 @@ export const filters3D = {
   noir: { saturation: -1, contrast: 0.32 },
 } satisfies Record<string, Grade3D>
 function mood(
+  name: keyof typeof lightingMoods3D,
   filter: keyof typeof filters3D,
   grade: Grade3D,
   density: number,
@@ -38,16 +40,18 @@ function mood(
   falloff = 0.55,
   figureRim = 0,
 ) {
-  return { filter, grade, figureRim, fog: { density, colour, falloff } }
+  return { lighting: lightingMoods3D[name], filter, grade, figureRim, fog: { density, colour, falloff } }
 }
 export const moods3D = {
-  day: mood('natural', {}, 0, [0.58, 0.74, 0.96]),
-  dusk: mood('warm', { exposure: -0.45, brilliance: 0.38, vibrance: 0.24 }, 0.065, [1, 0.37, 0.18]),
-  night: mood('cool', { exposure: -1.9, temperature: -0.72, contrast: 0.16 }, 0.11, [0.05, 0.12, 0.36], 0.55, 0.7),
-  rain: mood('dramatic', { exposure: -0.6, saturation: -0.34, temperature: -0.3 }, 0.16, [0.19, 0.29, 0.36]),
-  fog: mood('natural', { brilliance: 0.5, saturation: -0.45 }, 0.35, [0.47, 0.59, 0.68], 1.65),
+  day: mood('day', 'natural', {}, 0, [0.58, 0.74, 0.96]),
+  dusk: mood('dusk', 'warm', { exposure: -0.45, brilliance: 0.38, vibrance: 0.24 }, 0.024, [0.42, 0.2, 0.12]),
+  night: mood('night', 'natural', { exposure: -1.9, lift: 0.02 }, 0.04, [0.022, 0.055, 0.16], 0.55, 0.08),
+  rain: mood('rain', 'dramatic', { exposure: -0.6, saturation: -0.34, temperature: -0.3 }, 0.16, [0.19, 0.29, 0.36]),
+  fog: mood('fog', 'natural', { brilliance: 0.5, saturation: -0.45 }, 0.21, [0.36, 0.46, 0.54], 1.65),
 }
 export type Film3D = {
+  lighting?: (typeof lightingMoods3D)[keyof typeof lightingMoods3D]
+  exterior?: boolean
   figureRim?: number
   grade?: Grade3D
   filter?: keyof typeof filters3D
@@ -72,7 +76,7 @@ export function filmData3D(film: Film3D = {}, exposure = 1) {
     unit(g.shadows),
     unit(g.whites),
     unit(g.blacks),
-    unit(g.temperature),
+    unit(g.temperature ?? (film.exterior && film.lighting === lightingMoods3D.day ? 0.11 : 0)),
     unit(g.tint),
     unit(g.vibrance),
     unit(g.saturation),
@@ -89,5 +93,7 @@ export function filmData3D(film: Film3D = {}, exposure = 1) {
     Math.max(0, fog.density),
     Math.max(0, fog.falloff),
   ])
+  const { emission = 1, bloom = 0.34, bounce = 0 } = film.lighting ?? {}
+  data.set([emission, bloom, bounce], 58)
   return data
 }

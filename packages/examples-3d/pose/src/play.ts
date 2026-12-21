@@ -53,7 +53,7 @@ export async function play(source: ReturnType<typeof course>) {
     tick = state.tick
     const { x, y, z } = position()
     look.update({ contactPools: [{ position3D: contact(), radius: 0.44, strength: 0.78 }] })
-    const angle = -yaw - 0.32
+    const angle = -yaw + (action() === 'reach' && aim.forward ? 1.05 : -0.32)
     const waving = action() === 'wave'
     const distance = waving ? 2.15 : 3.5
     const height = waving ? 1.35 : 0.9

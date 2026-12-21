@@ -7,6 +7,7 @@ export function bloomSizes3D(width: number, height: number, levels: number) {
     (_, index) => [Math.max(1, width >> (index + 1)), Math.max(1, height >> (index + 1))] as const,
   )
 }
+export const bloomLimit3D = 1.6
 const offsets = `
 fn tap(uv:vec2f,x:f32,y:f32)->vec3f{
  return textureSampleLevel(image,linear,uv+vec2f(x,y)/vec2f(textureDimensions(image)),0.).rgb;
@@ -16,7 +17,7 @@ let rgb=(tap(uv,0.,0.)*4.+tap(uv,-1.,-1.)+tap(uv,1.,-1.)+tap(uv,-1.,1.)+tap(uv,1
 const up = `
 let corners=tap(uv,-.5,-.5)+tap(uv,.5,-.5)+tap(uv,-.5,.5)+tap(uv,.5,.5);
 let sides=tap(uv,-1.,0.)+tap(uv,1.,0.)+tap(uv,0.,-1.)+tap(uv,0.,1.);
-let glow=(corners*2.+sides)/12.;`
+let glow=(tap(uv,0.,0.)*4.+corners*2.+sides)/16.;`
 export function bloom3D(
   device: GPUDevice,
   targets: Resources3D,
@@ -38,13 +39,13 @@ export function bloom3D(
     for (const [i, level] of pyramid.entries()) {
       const measure = i === 0 ? histogram : undefined
       const count = measure ? 'atomicAdd(&bins[u32(clamp((meter(rgb)+12.)*4.,0.,63.))],1u);' : ''
-      const output = i ? 'rgb' : 'rgb*smoothstep(.8,1.65,max(max(rgb.r,rgb.g),rgb.b))'
+      const output = i ? 'rgb' : `rgb*smoothstep(.8,1.65,peak)/(1.+peak/${bloomLimit3D})`
       pass(
         encoder,
         'bloom-down-' + (i + 1),
         level.down,
         { image },
-        down + count + `return vec4f(${output},1.);`,
+        down + 'let peak=max(max(rgb.r,rgb.g),rgb.b);' + count + `return vec4f(${output},1.);`,
         offsets + (measure ? histogramWGSL : ''),
         measure,
       )

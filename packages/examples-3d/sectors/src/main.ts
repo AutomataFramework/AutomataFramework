@@ -1,3 +1,4 @@
+import { lightingMoods3D, lantern3D, contactPool3D } from '@automataframework/modern-3d'
 import { bothLooks } from '../../pose/src/looks.ts'
 import * as core from '@automataframework/core'
 import * as scene from '@automataframework/3d/scene'
@@ -18,12 +19,16 @@ let across = 0,
   forward = 0
 let view = 0
 const feet = [at(4.05, 0, 2.25), at(5.07, 0, 2.1)]
+const crate = at(3.07, 0, 0.46)
+const contactPools = [...feet.map((point) => contactPool3D(point)), contactPool3D(crate, 1.04, 0.7, 1)]
 const built = async (name: string) => new Uint8Array(await (await fetch('built/hall/' + name)).arrayBuffer())
 const lightField = studio.readLightField3D(await built('light.bin'))
 const shell = studio.readBuiltScene3D(await built('shell.glb'), { light: lightField })
 type Fixture = [Parameters<typeof vintageBox3D>[0], ...Point, ...Point]
 const boxes: Fixture[] = await (await fetch('content/fixtures.json')).json()
 const fixtures = boxes.map(([m, x, y, z, w, h, d], i) => vintageBox3D(m, at(x, y, z), at(w, h, d), 1000 + i))
+// The back wall and ceiling limit sky visibility for the crate and its trim.
+for (const piece of fixtures.slice(0, 5)) piece.sky.fill(108)
 const lamps = boxes.filter(([m]) => m === 'glow').map(([, x, y, z]) => at(x, y, z))
 let tick = 0
 const lessMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -42,12 +47,12 @@ function select(index: number) {
 function lighting(index: number): Partial<VintageSettings3D> {
   const atmosphere = skies[index]!
   const strength = [1.05, 0.46, 0.08, 0.1, 0.2][index]!
-  const lamp = [0.85, 1, 2.4, 0.95, 0.8][index]!
+  const lamp = lightingMoods3D[atmosphere].interior
   return {
     lightField,
     ambientStrength: index === 2 ? 2.8 : 1,
     atmosphere,
-    contactPools: feet.map((position3D) => ({ position3D, radius: 0.58, strength: 0.67 })),
+    contactPools,
     sun: { sunKey: atmosphere, direction3D: at(-1, 0.79, 0.61), colour: [1, 0.9, 0.71], strength, shadowRadius: 7 },
     pointLights: lamps.map((position3D) => ({ position3D, strength: lamp, radius: 5, colour: [1, 0.61, 0.24] })),
   }
@@ -94,8 +99,8 @@ const hall = (background?: boolean, name?: string): core.Game<{}> => ({
       if (!background || i) studio.drawFigure3D(id, poses[i]!.get(scene.pose3D)!, { owner: 60001 + i })
   },
 })
-const points = lamps.map((position3D) => ({ position3D, colour: [1, 0.61, 0.24], range: 6, lumens: 3800 }))
-const open = bothLooks(look, builtScene, { lightField, points })
+const points = lamps.map((point) => lantern3D(point, 'interior', 11300, 4.6, [1, 0.52, 0.16]))
+const open = bothLooks(look, builtScene, { lightField, points, contactPools })
 select(-1)
 const game = hall()
 const views = skies.map((station, i) => ({ station: String(station), settings: lighting(i) }))

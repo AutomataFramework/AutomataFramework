@@ -1,4 +1,4 @@
-import { contactPool3D } from '@automataframework/modern-3d'
+import { contactPool3D, modernMaterials3D } from '@automataframework/modern-3d'
 import { bothLooks } from '../../pose/src/looks.ts'
 import { azimuth, elevation } from './orbit.ts'
 import * as core from '@automataframework/core'
@@ -28,7 +28,9 @@ let tick = 0
 const contactPools = [contactPool3D(feet[0]!), contactPool3D(feet[1]!, 1.34, 0.86, 1)]
 for (const [material, x, , z] of boxes)
   if (material === 'glow' && z > 4) contactPools.push(contactPool3D(at(x, 0, z), 0.48))
+const modelTextures = { 60002: modernMaterials3D.wood.texture! }
 const look = vintageLook3D({
+  modelTextures,
   lightField,
   time: () => core.secondsFromTicks(tick),
   lessMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -37,7 +39,7 @@ const look = vintageLook3D({
 const open = bothLooks(
   look,
   { meshes: [...shell.meshes, ...fixtures] },
-  { lightField, contactPools, mood: 'day', film: { exterior: true } },
+  { lightField, contactPools, modelTextures, mood: 'day', film: { exterior: true } },
 )
 const settings = scene.cameras3D().look
 const speed = { x: 0, y: 0 }

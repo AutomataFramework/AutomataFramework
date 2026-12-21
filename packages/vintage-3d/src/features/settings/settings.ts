@@ -44,6 +44,7 @@ export type VintageSettings3D = {
   /** Give selected mesh owners muted, vertically grained bark. */
   bark?: (owner: number) => boolean
   opacity?: (owner: number) => number
+  modelTextures?: Readonly<Record<number, TextureSource3D>>
   pointLights?: readonly PointLight3D[]
   contactPools?: readonly ContactPool3D[]
   sun?: Sun3D | undefined

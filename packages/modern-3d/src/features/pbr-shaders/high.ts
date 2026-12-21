@@ -66,13 +66,19 @@ struct Point{@builtin(position) clip:vec4f,@location(0) world:vec3f,@location(1)
  if(d[7].w>0.&&texel.a<.5){discard;}
  let base=d[4].rgb*texel.rgb;
  let baked=select(lm.rgb*lm.a*8.*ao,i.sky.xyz,d[5].w==3.);
- var rgb=illuminate(base,d[4].w,rough,n,i.world,baked,d[5].w,i.sky.x,ao,normalize(n+vec3f(i.sky.yz,0.)*.5));
+ var visibility=1.;
+ if(d[8].w>0.){
+ let edge=min(i.uv-d[7].xy,d[8].xy-i.uv);
+ visibility=smoothstep(.024,.07,min(edge.x,edge.y));
+ }
+ var rgb=illuminate(base,d[4].w,rough,n,i.world,baked,d[5].w,i.sky.x,ao,normalize(n+vec3f(i.sky.yz,0.)*.5),visibility);
+ rgb*=.55+.45*visibility;
  if(d[5].w==2.){
  let reflection=reflect(normalize(i.world-d[9].xyz),n).y;
- let spread=.05+rough*rough*.52;
- let strip=exp(-pow(abs(reflection-.81)/spread,2.))*.1/spread;
+ let spread=.045+.46*sqrt(rough);
+ let strip=exp(-pow(abs(reflection-.81)/spread,2.))*(.21*(1.-sqrt(rough))+.015)/spread;
  rgb+=vec3f(strip*smoothstep(.12,.28,n.y)*lights[20].w);
  }
- if(d[5].z>0.){rgb=rgb*.05+base*d[5].z*film[14].z*(.26+.74*max(0.,dot(n,normalize(d[9].xyz-i.world))));}
+ if(d[5].z>0.){rgb=rgb*.05+base*d[5].z*film[14].z*(.06+.94*pow(max(0.,dot(n,normalize(d[9].xyz-i.world))),3.));}
  return surface(${water ? 'pond(i.uv,i.world)' : 'rgb'},1.,i.world,i.world,n,rough,i.sky.w);
 }`

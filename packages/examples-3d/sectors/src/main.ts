@@ -99,7 +99,7 @@ const hall = (background?: boolean, name?: string): core.Game<{}> => ({
       if (!background || i) studio.drawFigure3D(id, poses[i]!.get(scene.pose3D)!, { owner: 60001 + i })
   },
 })
-const points = lamps.map((point) => lantern3D(point, 'interior', 2700, 6))
+const points = lamps.map((point) => lantern3D(point, 'interior', 11300, 4.6, [1, 0.52, 0.16]))
 const open = bothLooks(look, builtScene, { lightField, points, contactPools })
 select(-1)
 const game = hall()

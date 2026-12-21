@@ -1,3 +1,4 @@
+import { shellEdges } from '../ambient-occlusion/contact.ts'
 import { tile } from './tiles.ts'
 import type { FrameEffects3D } from '../temporal-aa/frame.ts'
 import type { BuiltMesh3D, FigureBatch3D, LightField3D, TextureSource3D } from '@automataframework/3d'
@@ -13,6 +14,8 @@ export type PointLight3D = {
 }
 export type ModernSettings3D = FrameEffects3D & {
   contactPools?: readonly import('../ambient-occlusion/contact.ts').ContactPool3D[]
+  splatSky?: number
+  modelTextures?: Readonly<Record<number, TextureSource3D>>
   points?: PointLight3D[]
   bindProbes?: (root: import('@automataframework/core').Vector3D, data: Float32Array) => void
   /** Feed measured rendering times back into resolution. Omit for manual frameTime samples. */
@@ -33,6 +36,7 @@ export type ModernSettings3D = FrameEffects3D & {
 }
 export type Material3D = {
   directOnly?: boolean
+  calibration?: boolean
   albedo: number[]
   roughness: number
   metallic: number
@@ -76,10 +80,11 @@ export function modernMaterial3D(mesh: BuiltMesh3D, settings: ModernSettings3D) 
 export function surfaceData3D(mesh: BuiltMesh3D, settings: ModernSettings3D) {
   const material = modernMaterial3D(mesh, settings)
   const data = uniforms3D()
+  if (mesh.lightmapRegion) shellEdges(mesh.uv, data)
   data.set(directionalEnergy3D(material.roughness), 40)
   data.set([...material.albedo, material.metallic], 16)
   if (material.repeat) data.set([...material.repeat.slice(0, 2), material.roughness - material.repeat[2]], 25)
-  const mode = material.baked ? 0 : material.directOnly ? 2 : 1
+  const mode = material.baked ? 0 : material.calibration ? 2 : material.directOnly ? 4 : 1
   data.set([material.roughness, material.normalStrength, material.emissive, mode], 20)
   return { material, data }
 }

@@ -54,7 +54,7 @@ const splat3D: Shader3D = {
  void main(){
    float coverage=1.-smoothstep(0.5,1.,dot(local,local));
    if(dot(local,local)>1.||(pigment.a<1.&&coverage*pigment.a<0.08)) discard;
-   colour=vec4(finishColour(illuminate(pigment.rgb,0.,.52,normalize(axis),world,lighting(),-1.,0.,1.,axis),world),pigment.a*d[10].w);owner=uint(d[8].w);
+   colour=vec4(finishColour(illuminate(pigment.rgb,0.,.52,normalize(axis),world,lighting(),-1.,d[11].w,1.,axis,1.),world),pigment.a*d[10].w);owner=uint(d[8].w);
  }`,
   wgsl: `${skinWGSL}
  struct Point{@builtin(position) position:vec4f,@location(0) local:vec2f,@location(1) pigment:vec4f,@location(2) world:vec3f,@location(3) axis:vec3f,@location(4) prior:vec3f}
@@ -94,7 +94,7 @@ const splat3D: Shader3D = {
  @fragment fn fragment(point:Point)->Result{
    let coverage=1.-smoothstep(0.5,1.,dot(point.local,point.local));
    if(dot(point.local,point.local)>1.||(point.pigment.a<1.&&coverage*point.pigment.a<0.08)){discard;}
-   return surface(illuminate(point.pigment.rgb,0.,.52,normalize(point.axis),point.world,lighting(point.world,point.axis),-1.,0.,1.,point.axis),point.pigment.a*d[10].w,point.world,point.prior,normalize(point.axis),.52,d[8].w);
+   return surface(illuminate(point.pigment.rgb,0.,.52,normalize(point.axis),point.world,lighting(point.world,point.axis),-1.,d[11].w,1.,point.axis,1.),point.pigment.a*d[10].w,point.world,point.prior,normalize(point.axis),.52,d[8].w);
  }`,
 }
 function splatLod3D(pixels: number, count: number, lod: ModernSettings3D['splatLod']) {
@@ -145,6 +145,7 @@ export function figures3D(settings: ModernSettings3D) {
     const root = origin3D(frame.projection, batch)
     const data = figureData3D(batch, frame.projection, root, settings, opacity)
 
+    if (splat && !batch.joints) data[47] = settings.splatSky ?? 0
     const matrix = frame.projection
     const depth = matrix[3]! * root.x + matrix[7]! * root.y + matrix[11]! * root.z + matrix[15]!
     const pixels = ((height * length3D({ x: matrix[1]!, y: matrix[5]!, z: matrix[9]! })) / Math.max(0.01, depth)) * 0.8
@@ -164,7 +165,7 @@ export function figures3D(settings: ModernSettings3D) {
       shader: splat ? splat3D : mesh3D,
       vertices: bindings.get(key)!,
       data,
-      image: albedo(geometry.texture),
+      image: albedo(settings.modelTextures?.[data[35]!] ?? geometry.texture),
       cloth: cloth ?? still3D,
       blend: opacity < 1,
     }

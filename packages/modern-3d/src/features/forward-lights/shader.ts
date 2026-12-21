@@ -1,3 +1,4 @@
+import { environmentWGSL, environmentGLSL } from '../image-light/shader.ts'
 import { filterGLSL, filterWGSL } from '../shadow-filter/filter.ts'
 import { cellWGSL } from '../light-clusters/grid.ts'
 import { contactShader, contactVectors } from '../ambient-occlusion/contact.ts'
@@ -9,24 +10,17 @@ ${limit > 4 ? '@group(1) @binding(1) var<storage,read> grid:array<u32>;' : ''}
 ${filterWGSL}
 ${cellWGSL}${contactShader(21 + limit * 2)}
 fn radiance(sampled:vec3f)->vec3f{return sampled*sampled*4.;}
-fn illuminate(base:vec3f,m:f32,r:f32,n:vec3f,p:vec3f,ambient:vec3f,power:f32,sky:f32,ao:f32,bent:vec3f)->vec3f{
- if(power==2.){return shade(base,m,r,n,p,ambient,1.)*lights[20].w;}
+fn illuminate(base:vec3f,m:f32,r:f32,n:vec3f,p:vec3f,ambient:vec3f,power:f32,sky:f32,ao:f32,bent:vec3f,visibility:f32)->vec3f{
+ let hemi=film[15].x*mix(vec3f(.74,.67,.61),vec3f(.88,1.,1.18),.5+.5*n.y);
  let v=normalize(d[9].xyz-p);
  let f0=mix(vec3f(.04),base,m);
  var result=ambient*base*lights[20].w*smoothstep(.19,.54,lights[20].w);
+ if(power==4.){return shade(base,m,r,n,p,ambient,1.)*lights[20].w;}
  if(power>=0.){
- let index=clamp(dot(n,v),0.,1.)*19.;
- let e=mix(energy(i32(index)),energy(min(19,i32(index)+1)),fract(index));
- let loss=1.-e.x;
- let reflectance=f0*e.x+(1.-f0)*e.y+f0*f0*loss/(1.-(1.-f0)*loss);
- let reflection=radiance(textureSampleLevel(skyMap,skySampler,reflect(-v,n),r*lights[1].w).rgb);
- let irradiance=radiance(textureSampleLevel(skyMap,skySampler,bent,lights[1].w).rgb);
- result=(ambient+sky*irradiance)*(1.-reflectance)*base*(1.-m)+reflection*reflectance*sky*clamp(ao+r,0.,1.);
- if(power==0.||power==3.){
- let bounce=ambient+max(vec3f(0.),.12-.5*ambient);
- result=(bounce*lights[20].w+film[15].x*max(0.,n.y)*vec3f(.68,.94,1.35))*(1.-reflectance)*base*(1.-m)+reflection*reflectance*m*.65;}
- result+=lights[1].rgb*sunlight(p,n)*direct(base,m,r,n,p,lights[0].xyz);
- }else if(power<0.){
+${environmentWGSL}
+ }else{
+ result+=base*(hemi+.12*(1.-lights[20].w)*radiance(textureSampleLevel(skyMap,skySampler,n,lights[1].w).rgb));
+ result+=base*sky*(1.+.8*n.y)*lights[20].w;
  result+=d[10].rgb*(.024+smoothstep(.08,.82,1.-abs(dot(n,v))));
  result+=lights[1].rgb*sunlight(p,n)*max(dot(n,lights[0].xyz),0.)*base*.45;
  }
@@ -50,22 +44,15 @@ uniform vec4 lights[${29 + contactVectors}];
 uniform highp samplerCube skyMap;
 ${filterGLSL}${contactShader(29, true)}
 vec3 radiance(vec3 sampled){return sampled*sampled*4.;}
-vec3 illuminate(vec3 base,float m,float r,vec3 n,vec3 p,vec3 ambient,float power,float sky,float ao,vec3 bent){
- if(power==2.)return shade(base,m,r,n,p,ambient,1.)*lights[20].w;
+vec3 illuminate(vec3 base,float m,float r,vec3 n,vec3 p,vec3 ambient,float power,float sky,float ao,vec3 bent,float visibility){
+ vec3 hemi=film[15].x*mix(vec3(.74,.67,.61),vec3(.88,1.,1.18),.5+.5*n.y);
  vec3 v=normalize(d[9].xyz-p),f0=mix(vec3(.04),base,m),result=ambient*base*lights[20].w*smoothstep(.19,.54,lights[20].w);
+ if(power==4.){return shade(base,m,r,n,p,ambient,1.)*lights[20].w;}
  if(power>=0.){
- float index=clamp(dot(n,v),0.,1.)*19.;
- vec2 e=mix(energy(int(index)),energy(min(19,int(index)+1)),fract(index));
- float loss=1.-e.x;
- vec3 reflectance=f0*e.x+(1.-f0)*e.y+f0*f0*loss/(1.-(1.-f0)*loss);
- vec3 reflection=radiance(textureLod(skyMap,reflect(-v,n),r*lights[1].w).rgb);
- vec3 irradiance=radiance(textureLod(skyMap,bent,lights[1].w).rgb);
- result=(ambient+sky*irradiance)*(1.-reflectance)*base*(1.-m)+reflection*reflectance*sky*clamp(ao+r,0.,1.);
- if(power==0.||power==3.){
- vec3 bounce=ambient+max(vec3(0.),.12-.5*ambient);
- result=(bounce*lights[20].w+film[15].x*max(0.,n.y)*vec3(.68,.94,1.35))*(1.-reflectance)*base*(1.-m)+reflection*reflectance*m*.65;}
- result+=lights[1].rgb*sunlight(p,n)*direct(base,m,r,n,p,lights[0].xyz);
- }else if(power<0.){
+${environmentGLSL}
+ }else{
+ result+=base*(hemi+.12*(1.-lights[20].w)*radiance(textureLod(skyMap,n,lights[1].w).rgb));
+ result+=base*sky*(1.+.8*n.y)*lights[20].w;
  result+=d[10].rgb*(.024+smoothstep(.08,.82,1.-abs(dot(n,v))));
  result+=lights[1].rgb*sunlight(p,n)*max(dot(n,lights[0].xyz),0.)*base*.45;
  }

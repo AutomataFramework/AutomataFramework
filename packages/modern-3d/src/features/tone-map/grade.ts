@@ -45,7 +45,7 @@ function mood(
 export const moods3D = {
   day: mood('day', 'natural', {}, 0, [0.58, 0.74, 0.96]),
   dusk: mood('dusk', 'warm', { exposure: -0.45, brilliance: 0.38, vibrance: 0.24 }, 0.024, [0.42, 0.2, 0.12]),
-  night: mood('night', 'cool', { exposure: -1.9, lift: 0.02 }, 0.04, [0.022, 0.055, 0.16], 0.55, 0.08),
+  night: mood('night', 'natural', { exposure: -1.9, lift: 0.02 }, 0.04, [0.022, 0.055, 0.16], 0.55, 0.08),
   rain: mood('rain', 'dramatic', { exposure: -0.6, saturation: -0.34, temperature: -0.3 }, 0.16, [0.19, 0.29, 0.36]),
   fog: mood('fog', 'natural', { brilliance: 0.5, saturation: -0.45 }, 0.21, [0.36, 0.46, 0.54], 1.65),
 }
@@ -76,7 +76,7 @@ export function filmData3D(film: Film3D = {}, exposure = 1) {
     unit(g.shadows),
     unit(g.whites),
     unit(g.blacks),
-    unit(g.temperature),
+    unit(g.temperature ?? (film.exterior && film.lighting === lightingMoods3D.day ? 0.11 : 0)),
     unit(g.tint),
     unit(g.vibrance),
     unit(g.saturation),
@@ -94,6 +94,6 @@ export function filmData3D(film: Film3D = {}, exposure = 1) {
     Math.max(0, fog.falloff),
   ])
   const { emission = 1, bloom = 0.34, bounce = 0 } = film.lighting ?? {}
-  data.set([emission, bloom, bounce * (film.exterior ? 0.66 : 1.12)], 58)
+  data.set([emission, bloom, bounce], 58)
   return data
 }

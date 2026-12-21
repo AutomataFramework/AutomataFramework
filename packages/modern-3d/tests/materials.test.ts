@@ -6,6 +6,8 @@ import {
   lantern3D,
   contactPool3D,
   calibrationBox3D,
+  calibrationRows3D,
+  type Material3D,
 } from '../src/index.ts'
 import { lights3D } from '../src/features/forward-lights/lights.ts'
 import { sceneCommands3D } from '../src/features/pbr-surface/scene.ts'
@@ -81,3 +83,15 @@ for (const tier of ['low', 'medium', 'high'] as const)
     lights.update(origin)
     expect(lights.data.at(-125)).toBe(0)
   })
+
+test('the Bay covers the squared roughness ramp with sky reflections on every sample', () => {
+  const materials: Record<string, Partial<Material3D>> = {}
+  const spheres = calibrationRows3D(origin, 1000, materials)
+  expect(spheres).toHaveLength(20)
+  for (const [index, sphere] of spheres.entries()) {
+    const material = materials[sphere.material!]!
+    expect(material.roughness).toBeCloseTo(0.05 + 0.95 * ((index % 10) / 9) ** 2)
+    expect(material.directOnly).toBeFalsy()
+    expect(sphere.sky.every((value) => value === 255)).toBe(true)
+  }
+})

@@ -30,14 +30,15 @@ export function vintageBox3D(
   ] as const) {
     for (const sign of [-1, 1]) {
       const direction = axis === 2 ? sign : -sign
+      const rotate = material === 'wood' && size[u]! > size[v]!
       for (const [x, y] of corners) {
         positions[i * 3 + axis] = origin[axis]! + (sign * size[axis]!) / 2
         positions[i * 3 + u] = origin[u]! + direction * (x - 0.5) * size[u]!
         positions[i * 3 + v] = origin[v]! + (y - 0.5) * size[v]!
         normals[i * 3 + axis] = sign
-        tangents[i * 3 + u] = direction
-        uv[i * 2] = x * size[u]!
-        uv[i * 2 + 1] = y * size[v]!
+        tangents[i * 3 + (rotate ? v : u)] = rotate ? 1 : direction
+        uv[i * 2] = rotate ? y * size[v]! : x * size[u]!
+        uv[i * 2 + 1] = rotate ? (1 - x) * size[u]! : y * size[v]!
         i++
       }
     }

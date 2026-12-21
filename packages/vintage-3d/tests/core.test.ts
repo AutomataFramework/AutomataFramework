@@ -106,3 +106,21 @@ test('yard and harbour posts preserve metres along every upright face', () => {
     }
   }
 })
+
+test('wood grain follows the longest side of each plank face without stretching', () => {
+  for (const size of [
+    { x: 1.2, y: 0.1, z: 1.05 },
+    { x: 0.08, y: 0.1, z: 0.8 },
+  ]) {
+    const mesh = vintageBox3D('wood', { x: 0, y: 0, z: 0 }, size, 1)
+    for (let start = 0; start < 36; start += 6) {
+      const normal = mesh.normals.subarray(start * 3, start * 3 + 3)
+      const sides = [size.x, size.y, size.z].filter((_, axis) => !normal[axis])
+      const face = mesh.uv.subarray(start * 2, start * 2 + 12)
+      expect(Math.max(...face.filter((_, i) => i % 2 === 0))).toBeCloseTo(Math.min(...sides))
+      expect(Math.max(...face.filter((_, i) => i % 2 === 1))).toBeCloseTo(Math.max(...sides))
+      const tangent = mesh.tangents.subarray(start * 3, start * 3 + 3)
+      expect([size.x, size.y, size.z][tangent.findIndex((v) => v !== 0)]).toBe(Math.min(...sides))
+    }
+  }
+})

@@ -42,12 +42,14 @@ export function tile(name: keyof typeof layout, base: Material3D): Material3D {
         v = (y + 0.5) / size
       const cloud = noise(u, v, 5) + 0.5 * noise(u, v, 12) + 0.25 * noise(u, v, 24)
       let grain = cloud
-      if (wood) grain = 0.5 * cloud + noise(u + 0.022 * cloud, v, 48, 4)
+      if (wood) grain = 0.52 * cloud + 1.55 * noise(u + 0.039 * cloud, v, 23, 3)
       if (name === 'iron') grain = noise(u, v, 20) + 0.6 * noise(u, v, 48)
       if (name === 'brass') grain = noise(u, v, 4, 48) + 0.4 * noise(u, v, 14, 20)
+      const fine =
+        name === 'brass' || name === 'iron' || name === 'plaster' ? noise(u, v, name === 'brass' ? 8 : 36, 40) : 0
       let tone = 0.85 + grain * 0.22,
         joint = 0,
-        depth = grain * (name === 'brass' ? 0.26 : 0.12)
+        depth = grain * (name === 'brass' ? 0.26 : 0.12) + fine * 0.09
       if (columns > 1) {
         const row = Math.floor(v * rows)
         const a = u * columns + (brick || name === 'stone' || cobble ? (row % 2) * 0.5 : 0),

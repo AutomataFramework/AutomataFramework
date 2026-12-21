@@ -67,14 +67,20 @@ void main(){
  vec4 texel=texture(picture,st);
  if(d[7].w>0.&&texel.a<.5)discard;
  vec3 base=d[4].rgb*texel.rgb;
- vec3 rgb=illuminate(base,d[4].w,rough,n,world,d[5].w==3.?sky.xyz:lm.rgb*lm.a*8.*ao,d[5].w,sky.x,ao,normalize(n+vec3(sky.yz,0.)*.5));
+ float visibility=1.;
+ if(d[8].w>0.){
+ vec2 edge=min(uv-d[7].xy,d[8].xy-uv);
+ visibility=smoothstep(.024,.07,min(edge.x,edge.y));
+ }
+ vec3 rgb=illuminate(base,d[4].w,rough,n,world,d[5].w==3.?sky.xyz:lm.rgb*lm.a*8.*ao,d[5].w,sky.x,ao,normalize(n+vec3(sky.yz,0.)*.5),visibility);
+ rgb*=.55+.45*visibility;
  if(d[5].w==2.){
  float reflection=reflect(normalize(world-d[9].xyz),n).y;
- float spread=.05+rough*rough*.52;
- float strip=exp(-pow(abs(reflection-.81)/spread,2.))*.1/spread;
+ float spread=.045+.46*sqrt(rough);
+ float strip=exp(-pow(abs(reflection-.81)/spread,2.))*(.21*(1.-sqrt(rough))+.015)/spread;
  rgb+=vec3(strip*smoothstep(.12,.28,n.y)*lights[20].w);
  }
- if(d[5].z>0.){rgb=rgb*.05+base*d[5].z*film[14].z*(.26+.74*max(0.,dot(n,normalize(d[9].xyz-world))));}
+ if(d[5].z>0.){rgb=rgb*.05+base*d[5].z*film[14].z*(.06+.94*pow(max(0.,dot(n,normalize(d[9].xyz-world))),3.));}
  if(d[6].x>0.)rgb=pond(uv,world);
  colour=vec4(finishColour(rgb,world),1.);owner=uint(round(sky.w));
 }`

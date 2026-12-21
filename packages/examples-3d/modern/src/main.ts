@@ -22,7 +22,7 @@ const contactPools = [modern.contactPool3D(at(4.5, 0, -0.62)), modern.contactPoo
 const water: modern.Water3D = { bounds: [1.15, -3.68, 3.32, -0.55], height: 0.2 }
 const lamp = { position3D: position, colour: [1, 0.5, 0.24] as const, strength: 0.9, radius: 4.2 }
 const vintage = vintageLook3D({ lightField, contactPools, pointLights: [lamp] })
-materials.glow = { ...materials.glow, emissive: 1.8 }
+materials.glow = { ...materials.glow, emissive: 1.35 }
 const sun = { ...modern.moodSun3D.day }
 const timing = (ms: number) => (path.ms = ms)
 const open = bothLooks(vintage, { meshes }, { lightField, materials, points, sun, film, water, timing, contactPools })
@@ -30,7 +30,6 @@ meshes.push(modern.calibrationSphere3D(position, 0.09, 'glow', 2000), modern.bas
 meshes.push(...modern.calibrationRows3D(at(4.5, 1.17, 0.52), 1000, materials))
 const path = { phase: -1, ms: 0, quality: undefined as 1 | 2 | 3 | undefined }
 let stage: studio.Stage3D
-const settings = scene.cameras3D().look
 const tier = () => modern.modernTier3D(stage.quality3D(), stage.rendererName3D() === 'webgpu')
 const moods = Object.keys(modern.moods3D) as (keyof typeof modern.moods3D)[]
 const view = { mood: moods[0]!, yaw: 0, pitch: 0, progress: 0, x: 0, splat: false, sun: false, box: false }
@@ -56,7 +55,7 @@ const game: core.Game<ReturnType<typeof initial>> = {
     }
     if (core.wasPressed('splat')) player.splat = !player.splat
     if (core.wasPressed('recenter')) player.yaw = player.pitch = player.speed.x = player.speed.y = 0
-    const turns = scene.lookTurns3D(player.speed, scene.readLook3D(), settings, core.secondsFromTicks(1))
+    const turns = scene.lookTurns3D(player.speed, scene.readLook3D(), scene.cameras3D().look, core.secondsFromTicks(1))
     for (const turn of Object.values(turns)) {
       player.yaw += (turn.x * Math.PI) / 180
       player.pitch = core.clamp(player.pitch + (turn.y * Math.PI) / 180, -0.32, 0.47)
@@ -79,6 +78,7 @@ const game: core.Game<ReturnType<typeof initial>> = {
     vintage.update({ atmosphere: mood })
     Object.assign(sun, modern.moodSun3D[mood])
     Object.assign(film, modern.moods3D[mood], { grade: mood === 'day' ? { sharpness: 0 } : modern.moods3D[mood].grade })
+    if (mood === 'night') film.grade = outside ? { exposure: -4.8, lift: 0.013 } : { exposure: -1, lift: 0.02 }
     film.time = core.secondsFromTicks(tick)
     film.lessMotion = !!core.motionLevel()
     film.jitter = outside || progress > 0 || mood !== 'day'

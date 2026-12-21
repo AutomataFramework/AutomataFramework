@@ -100,7 +100,7 @@ const courtyard = (background?: boolean): core.Game<{}> => ({
   },
 })
 const points = lamps.map(({ position3D }) =>
-  lantern3D(position3D, 'exterior', position3D.z > 4 ? 2900 : 1150, 4.4, [1, 0.48, 0.16]),
+  lantern3D(position3D, 'exterior', position3D.z > 4 ? 4300 : 1300, 3.6, [1, 0.48, 0.16]),
 )
 const open = bothLooks(look, builtScene, { lightField, points, contactPools, film: { exterior: true } })
 select(-1)

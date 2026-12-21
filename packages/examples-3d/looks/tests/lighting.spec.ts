@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { join } from 'node:path'
 import type { Stage3D, Targets3D } from '@automataframework/3d'
-import { buildLooks, buildModern, buildOrbit, buildProps } from '../../../../scripts/preview.ts'
+import { buildLooks, buildModern, buildOrbit, buildProps, buildSectors } from '../../../../scripts/preview.ts'
 import { options } from '../../camera/browser.ts'
 type Pools = { strength: number }[]
 type Browser = typeof globalThis & {
@@ -21,7 +21,7 @@ test.use({
   deviceScaleFactor: 1,
   isMobile: false,
 })
-const builds = { looks: buildLooks, props: buildProps, orbit: buildOrbit, modern: buildModern }
+const builds = { looks: buildLooks, props: buildProps, orbit: buildOrbit, modern: buildModern, sectors: buildSectors }
 async function measure(page: Page, owners: number[], comparison: 'day' | 'contact' | 'lamps' = 'day') {
   return page.evaluate(
     async ({ ids, mode }) => {
@@ -53,6 +53,12 @@ async function measure(page: Page, owners: number[], comparison: 'day' | 'contac
         )
       }
       return ids.map((id) => {
+        const highlights: number[] = []
+        let green = 0,
+          near = 0,
+          middle = 0,
+          nearCount = 0,
+          middleCount = 0
         let count = 0,
           sum = 0,
           warm = 0,
@@ -68,6 +74,22 @@ async function measure(page: Page, owners: number[], comparison: 'day' | 'contac
           if (owner[i] !== id) continue
           const light = value(colour, i)
           sum += light
+          if (id >= 1000 && id < 1010) highlights.push(light)
+          if (id >= 3000 && id < 4000) green += colour[4 * i + 1]! - Math.max(colour[4 * i]!, colour[4 * i + 2]!)
+          if (id === 1 && mode !== 'contact') {
+            // Equal-width patches at the same depth on the floor, excluding fixtures and feet.
+            const hall = location.pathname.startsWith('/sectors/')
+            const dx = Math.abs((i % width) / width - 0.5)
+            if (Math.abs(Math.floor(i / width) / height - (hall ? 0.81 : 0.88)) < 0.06) {
+              if (Math.abs(dx - (hall ? 0.233 : 0.32)) < 0.05) {
+                near += light
+                nearCount++
+              } else if (dx < 0.05) {
+                middle += light
+                middleCount++
+              }
+            }
+          }
           count++
           if (colour[i * 4]! >= 254) clipped++
           if (owner[i + 1] === id && owner[i + 6] === id && i % width < width - 6) {
@@ -99,6 +121,14 @@ async function measure(page: Page, owners: number[], comparison: 'day' | 'contac
           id,
           count,
           mean,
+          green: green / count,
+          poolRatio: nearCount && middleCount ? near / nearCount / (middle / middleCount) : 0,
+          // The brightest 5% spans the highlight even on the smallest projected sphere.
+          highlight:
+            highlights
+              .toSorted((a, b) => b - a)
+              .slice(0, Math.ceil(count * 0.05))
+              .reduce((total, x) => total + x, 0) / Math.ceil(count * 0.05),
           lightness: 116 * Math.cbrt(mean) - 16,
           detail: Math.sqrt(signal / count),
           noise: energy / signal,
@@ -151,18 +181,37 @@ for (const backend of ['webgl2', 'webgpu']) {
           return stage.quality3D()
         }, desired)
       const levels = backend === 'webgl2' ? ([1] as const) : ([1, 2, 3] as const)
+      if (name === 'sectors') {
+        await open('modern')
+        expect(await quality(backend === 'webgpu' ? 3 : 1)).toBe(backend === 'webgpu' ? 3 : 1)
+        const [day] = await measure(page, [1])
+        await tap('Sky')
+        await tap('Sky')
+        const [night] = await measure(page, [1])
+        expect(night!.mean).toBeGreaterThanOrEqual(0.12)
+        expect(night!.mean).toBeLessThan(day!.mean)
+        expect(night!.poolRatio).toBeGreaterThanOrEqual(1.3)
+        return
+      }
       if (name === 'modern') {
         await open('modern')
         const level = backend === 'webgpu' ? 3 : 1
         expect(await quality(level)).toBe(level)
+        const row = await measure(
+          page,
+          Array.from({ length: 10 }, (_, i) => 1000 + i),
+        )
+        for (const [i, sphere] of row.slice(1).entries())
+          expect(row[i]!.highlight, 'dielectric ' + sphere.id).toBeGreaterThan(sphere.highlight)
         await tap('Walk')
         await page.waitForFunction(() => (globalThis as Browser)['__automata'].state().game.progress === 1)
         await tap('Mood')
         await tap('Mood')
-        const [floor, metal, bulb] = await measure(page, [1, 1010, 2000], 'lamps')
+        const [floor, metal, bulb, figure] = await measure(page, [1, 1010, 2000, 60001], 'lamps')
         expect(floor!.mean).toBeGreaterThanOrEqual(0.12)
         expect(floor!.warm).toBeGreaterThan(100)
         expect(metal!.mean).toBeGreaterThan(0.015)
+        expect(figure!.mean).toBeGreaterThan(0.065)
         expect(bulb!.clipped).toBeLessThan(0.05)
         await page.evaluate(() => {
           ;(globalThis as Browser)['__automata3D'].path!.phase = 0
@@ -179,13 +228,22 @@ for (const backend of ['webgl2', 'webgpu']) {
         for (const level of levels) {
           // oxlint-disable-next-line no-await-in-loop -- reconfigure the same scene between measurements
           expect(await quality(level)).toBe(level)
-          const ids = name === 'orbit' ? [60001] : [60001, 60002, 1, 14, 18, 26]
+          const ids = name === 'orbit' ? [60001, 1, 3000, 3001, 3002] : [60001, 60002, 1, 14, 18, 26]
           // Use the same lit frame for surface detail, Day parity and the contact comparison.
           // oxlint-disable-next-line no-await-in-loop
           const rows = await measure(page, ids, 'contact')
           for (const base of rows.filter((row) => row.id >= 60001)) {
             expect(base.samples).toBeGreaterThan(2)
             expect(base.darkening, look + ' ' + level + ' ' + base.id).toBeGreaterThanOrEqual(0.15)
+          }
+          if (name === 'orbit' && look === 'modern') {
+            expect(rows[0]!.mean).toBeGreaterThan(1.5 * rows[1]!.mean)
+            expect(rows[0]!.mean).toBeGreaterThan(0.08)
+            for (const crown of rows.slice(2)) {
+              expect(crown.mean).toBeGreaterThan(0.03)
+              expect(crown.mean).toBeLessThan(0.1)
+              expect(crown.green).toBeGreaterThan(20)
+            }
           }
           if (name !== 'orbit') {
             const patches = rows.filter((row) => row.id < 60001)
@@ -198,7 +256,11 @@ for (const backend of ['webgl2', 'webgpu']) {
           await tap('Sky')
           const [night] = await measure(page, [1], look === 'modern' ? 'lamps' : 'day')
           expect(night!.mean).toBeGreaterThanOrEqual(0.12)
-          if (look === 'modern') expect(night!.warm).toBeGreaterThan(100)
+          if (look === 'modern') {
+            expect(night!.warm).toBeGreaterThan(100)
+            expect(night!.mean).toBeLessThan(day.at(-1)![0]!.mean)
+            expect(night!.poolRatio).toBeGreaterThanOrEqual(1.3)
+          }
           await tap('Sky')
           expect((await measure(page, [1]))[0]!.mean).toBeGreaterThanOrEqual(0.12)
         }

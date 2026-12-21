@@ -54,11 +54,18 @@ export function traceProbe(
   options: Settings,
   key: Settings['sunKeys'][number],
   index: number,
+  surface?: Vector3D,
+  directSun?: Float64Array,
 ) {
   const random = sampler(options.seed + Math.imul(index, 2654435761))
-  const result = new Float64Array(27)
+  const result = new Float64Array(surface ? 3 : 27)
   // Convolve incident radiance with the clamped cosine kernel once, at bake time.
   function project(ray: Vector3D, rgb: number[], weight: number) {
+    if (surface) {
+      const cosine = Math.max(0, dot3D(surface, ray))
+      for (let i = 0; i < 3; i++) result[i] = result[i]! + (rgb[i]! * weight * cosine) / Math.PI
+      return
+    }
     for (const [band, value] of harmonics3D(ray).entries()) {
       const factor = value * weight * Math.PI * (band === 0 ? 1 : band < 4 ? 2 / 3 : 1 / 4)
       for (let channel = 0; channel < 3; channel++) {
@@ -77,7 +84,8 @@ export function traceProbe(
         for (let channel = 0; channel < 3; channel++)
           radiance[channel] = radiance[channel]! + (rgb[channel]! * cosine * weight) / Math.PI
     }
-    source(normalize3D(key.direction), key.colour)
+    if (normal || !surface) source(normalize3D(key.direction), key.colour)
+    if (!normal) directSun?.set(result)
     for (const lamp of options.lamps) {
       const count = lamp.radius && !normal ? options.samples : 1
       for (let sample = 0; sample < count; sample++) {
@@ -101,6 +109,12 @@ export function traceProbe(
   }
   direct(position3D)
   for (let sample = 0; sample < options.samples; sample++) {
+    if (surface) {
+      const ray = normalize3D(add3D(surface, random()))
+      const rgb = gather(position3D, ray, 2)
+      for (let i = 0; i < 3; i++) result[i] = result[i]! + rgb[i]! / options.samples
+      continue
+    }
     const ray = random()
     project(ray, gather(position3D, ray, 2), (4 * Math.PI) / options.samples)
   }

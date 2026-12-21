@@ -58,10 +58,10 @@ in vec3 world,axis,tangent;in vec2 uv,uv1;in vec4 sky;
 void main(){
  vec2 delta=(texture(bumps,uv).xy*255.-128.)/127.*d[5].y;
  vec3 n=normalize(axis+tangent*delta.x+cross(axis,tangent)*delta.y);
- vec4 lm=texture(atlas,uv1);
+ vec4 lm=textureLod(atlas,uv1,0.);
  float ao=d[5].w==0.?1.:.09+sky.x*(.55+.12*sky.z);
  vec3 base=d[4].rgb*texture(picture,uv).rgb;
- vec3 rgb=illuminate(base,d[4].w,d[5].x,n,world,lm.rgb*lm.a*8.*ao,d[5].w,sky.x,ao,normalize(n+vec3(sky.yz,0.)*.5))+base*d[5].z;
+ vec3 rgb=illuminate(base,d[4].w,d[5].x,n,world,d[5].w==3.?sky.xyz:lm.rgb*lm.a*8.*ao,d[5].w,sky.x,ao,normalize(n+vec3(sky.yz,0.)*.5))+base*d[5].z;
  if(d[6].x>0.)rgb=pond(uv,world);
  colour=vec4(finishColour(rgb,world),1.);owner=uint(round(sky.w));
 }`

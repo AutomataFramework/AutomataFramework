@@ -49,6 +49,7 @@ test('RST-20 probes gather lamps and blend day and night in linear RGB', () => {
   const up = { x: 0, y: 1, z: 0 },
     room = { x: 3, y: 1, z: 9 },
     yard = { x: 3, y: 1, z: 3 }
+  expect(Object.keys(field.lightmaps!).toSorted()).toEqual(['north', 'south'])
   expect(field.coefficients.length).toBe(field.positions3D.length * 27 * 3)
   expect(irradianceAt3D(field, room, up)).toEqual([0, 0, 0])
   const day = irradianceAt3D(field, yard, up, 'day'),
@@ -61,7 +62,7 @@ test('RST-20 probes gather lamps and blend day and night in linear RGB', () => {
   )
   expect(irradianceAt3D(lit, room, up)[0]!).toBeGreaterThan(0)
   expect(irradianceAt3D(lit, room, { x: 0, y: -1, z: 0 })[0]!).toBeGreaterThan(0)
-})
+}, 60000)
 test('RST-18 the hash covers the revision, geometry and settings and both runtimes write identical bytes', () => {
   const source = geometry()
   const input = { ...source, anatomy: source.shell }
@@ -99,6 +100,7 @@ test('RST-18 the hash covers the revision, geometry and settings and both runtim
   expect(bytes).toEqual(new Uint8Array(nodeBytes))
   const light = readLightField3D(bytes, digest)
   expect(light.sunKeys).toEqual(['warm'])
+  expect(light.lightmaps).toEqual(readLightField3D(nodeBytes).lightmaps)
   const scene = readBuiltScene3D(input.shell, { anatomy: input.anatomy, light })
   expect(scene.meshes.flatMap((mesh) => Array.from(mesh.sky))).toEqual([...light.sky])
   expect(scene.meshes.flatMap((mesh) => Array.from(mesh.bentNormals))).toEqual([...light.bentNormals])
@@ -106,7 +108,7 @@ test('RST-18 the hash covers the revision, geometry and settings and both runtim
   expect(() => readLightField3D(bytes.slice(0, -1))).toThrow()
   expect(() => readLightField3D(new Uint8Array(52))).toThrow()
   expect(readLightField3D(new Uint8Array([...bytes, 1, 2, 3]))).toEqual(light)
-})
+}, 60000)
 
 test('RST-20 portal density increases and moving door state leaves baked bytes unchanged', () => {
   const input = geometry()

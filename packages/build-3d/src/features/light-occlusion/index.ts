@@ -71,38 +71,43 @@ export function lightOcclusion3D(scene: BuiltScene3D, assets: readonly Float32Ar
       })
     }
   const root = split(faces)
+  // Temporary vectors stay inside this synchronous cast and never escape in a hit.
+  const p = { x: 0, y: 0, z: 0 },
+    q = { ...p },
+    delta = { ...p }
   return function cast(origin: Vector3D, direction: Vector3D, limit = Infinity) {
     let distance = limit
     let hit: Face | undefined
+    let near: number, far: number
+    function intersects(low: number, high: number, step: number) {
+      if (step === 0) return low <= 0 && high >= 0
+      near = Math.max(near, (step > 0 ? low : high) / step)
+      far = Math.min(far, (step > 0 ? high : low) / step)
+      return near <= far
+    }
     function visit(branch: Branch) {
-      let near = 0,
-        far = distance
-      for (const axis of axes) {
-        const low = branch.min[axis] - origin[axis],
-          high = branch.max[axis] - origin[axis],
-          step = direction[axis]
-        if (step === 0) {
-          if (low > 0 || high < 0) return
-          continue
-        }
-        near = Math.max(near, (step > 0 ? low : high) / step)
-        far = Math.min(far, (step > 0 ? high : low) / step)
-        if (near > far) return
-      }
+      near = 0
+      far = distance
+      if (
+        !intersects(branch.min.x - origin.x, branch.max.x - origin.x, direction.x) ||
+        !intersects(branch.min.y - origin.y, branch.max.y - origin.y, direction.y) ||
+        !intersects(branch.min.z - origin.z, branch.max.z - origin.z, direction.z)
+      )
+        return
       if (!('faces' in branch)) {
         visit(branch.left)
         visit(branch.right)
         return
       }
       for (const face of branch.faces) {
-        const p = cross3D(direction, face.ac),
-          det = dot3D(face.ab, p)
+        cross3D(direction, face.ac, p)
+        const det = dot3D(face.ab, p)
         if (Math.abs(det) < 1e-12) continue
-        const delta = subtract3D(origin, face.a),
-          u = dot3D(delta, p) / det
+        subtract3D(origin, face.a, delta)
+        const u = dot3D(delta, p) / det
         if (u < -1e-10 || u > 1 + 1e-10) continue
-        const q = cross3D(delta, face.ab),
-          v = dot3D(direction, q) / det
+        cross3D(delta, face.ab, q)
+        const v = dot3D(direction, q) / det
         if (v < -1e-10 || u + v > 1 + 1e-10) continue
         const depth = dot3D(face.ac, q) / det
         if (depth > 1e-6 && (depth < distance || (depth === distance && hit && face.id < hit.id))) {

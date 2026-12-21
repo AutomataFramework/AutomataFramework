@@ -1,11 +1,12 @@
 import type { Vector3D } from '@automataframework/core'
 import { readLightField3D, type LightField3D } from '@automataframework/3d'
 export function irradianceVolume3D(source: Uint8Array | LightField3D, count: 4 | 9) {
-  const field = source instanceof Uint8Array ? readLightField3D(source) : source
+  const full = source instanceof Uint8Array ? readLightField3D(source) : source
+  const field = full.indirectCoefficients ? { ...full, coefficients: full.indirectCoefficients } : full
   if (count === 9) return field
   const coefficients = field.coefficients.slice()
   for (let i = 0; i < coefficients.length; i += 27) coefficients.fill(0, i + 12, i + 27)
-  return { ...field, coefficients }
+  return { ...field, coefficients, ...(field.indirectCoefficients && { indirectCoefficients: coefficients }) }
 }
 export function probeBinding3D(field?: LightField3D) {
   return (root: Vector3D, data: Float32Array) => {
@@ -35,6 +36,8 @@ export function probeBinding3D(field?: LightField3D) {
 // Squared Lanczos weights sinc²(band / 3) suppress ringing near openings while preserving DC.
 export function windowedIrradiance3D(field: LightField3D) {
   const first = 27 / (4 * Math.PI ** 2)
-  const coefficients = field.coefficients.map((v, i) => v * (i % 27 < 3 ? 1 : i % 27 < 12 ? first : first / 4))
-  return { ...field, coefficients }
+  const coefficients = (field.indirectCoefficients ?? field.coefficients).map(
+    (v, i) => v * (i % 27 < 3 ? 1 : i % 27 < 12 ? first : first / 4),
+  )
+  return { ...field, coefficients, ...(field.indirectCoefficients && { indirectCoefficients: coefficients }) }
 }

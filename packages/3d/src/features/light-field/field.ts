@@ -1,6 +1,8 @@
 import { normalize3D, subtract3D, dot3D, type Vector3D } from '@automataframework/core'
 
 export type LightField3D = {
+  indirectCoefficients?: Float32Array
+  lightmaps?: Record<string, Uint8Array>
   hash: Uint8Array
   sunKeys: string[]
   positions3D: Vector3D[]
@@ -26,7 +28,8 @@ const invalid = () => new Error('Invalid baked light data.')
 
 export function readLightField3D(bytes: Uint8Array, expectedHash?: Uint8Array): LightField3D {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.length)
-  if (bytes.length < 52 || view.getUint32(32) !== 0x4c495445 || view.getUint32(36, true) !== 1) throw invalid()
+  if (bytes.length < 52 || view.getUint32(32) !== 0x4c495445 || ![1, 2].includes(view.getUint32(36, true)))
+    throw invalid()
   const hash = new Uint8Array(bytes.subarray(0, 32))
   if (expectedHash && (expectedHash.length !== 32 || hash.some((value, index) => value !== expectedHash[index])))
     throw Error('The baked light is stale.')
@@ -57,7 +60,30 @@ export function readLightField3D(bytes: Uint8Array, expectedHash?: Uint8Array): 
   for (let index = 0; index < count; index++) coefficients[index] = number()
   const sky = bytes.subarray(offset, offset + vertices)
   const bentNormals = new Int8Array(bytes.buffer, bytes.byteOffset + offset + vertices, vertices * 2)
-  return { hash, sunKeys, positions3D, coefficients, sky, bentNormals }
+  const field = { hash, sunKeys, positions3D, coefficients, sky, bentNormals }
+  if (view.getUint32(36, true) === 1) return field
+  offset += vertices * 3
+  if (offset + count * 4 > bytes.length) throw invalid()
+  const indirectCoefficients = Float32Array.from({ length: count }, number)
+  function length() {
+    if (offset + 4 > bytes.length) throw invalid()
+    offset += 4
+    return view.getUint32(offset - 4, true)
+  }
+  function section() {
+    const size = length()
+    if (!size || offset + size > bytes.length) throw invalid()
+    offset += size
+    return bytes.subarray(offset - size, offset)
+  }
+  const lightmaps: Record<string, Uint8Array> = Object.create(null)
+  const regions = length()
+  for (let index = 0; index < regions; index++) {
+    const name = new TextDecoder('utf-8', { fatal: true }).decode(section())
+    if (Object.hasOwn(lightmaps, name)) throw invalid()
+    lightmaps[name] = section()
+  }
+  return { ...field, lightmaps, indirectCoefficients }
 }
 export function irradianceAt3D(
   field: LightField3D,

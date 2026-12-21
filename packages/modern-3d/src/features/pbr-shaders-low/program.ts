@@ -42,3 +42,33 @@ export function glScreen3D(gl: WebGL2RenderingContext, resources: Resources3D) {
     gl.drawArrays(gl.TRIANGLES, 0, 3)
   }
 }
+export function glTargets3D(gl: WebGL2RenderingContext, targets: Resources3D, width: number, height: number) {
+  const first = gl.COLOR_ATTACHMENT0,
+    second = gl.COLOR_ATTACHMENT1
+  function framebuffer() {
+    const value = targets.keep(gl.createFramebuffer(), 0, (item) => gl.deleteFramebuffer(item))
+    gl.bindFramebuffer(gl.FRAMEBUFFER, value)
+    return value
+  }
+  function attach(slot: number, format: number, filter: number = gl.NEAREST) {
+    const bytes = width * height * (format === gl.R16UI ? 2 : 4)
+    const texture = targets.keep(gl.createTexture(), bytes, (item) => gl.deleteTexture(item))
+    const target = gl.TEXTURE_2D
+    gl.bindTexture(target, texture)
+    gl.texStorage2D(target, 1, format, width, height)
+    gl.texParameteri(target, gl.TEXTURE_MIN_FILTER, filter)
+    gl.texParameteri(target, gl.TEXTURE_MAG_FILTER, filter)
+    gl.texParameteri(target, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+    gl.texParameteri(target, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, slot, target, texture, 0)
+    return texture
+  }
+  const packed = framebuffer()
+  attach(first, gl.RGBA8)
+  const scene = framebuffer()
+  const colour = attach(first, gl.RGBA8, gl.LINEAR)
+  const depth = attach(gl.DEPTH_ATTACHMENT, gl.DEPTH_COMPONENT24)
+  attach(second, gl.R16UI)
+
+  return { scene, packed, colour, depth }
+}

@@ -42,3 +42,14 @@ export function unpackDepth3D(bytes: Uint8Array) {
   }
   return depth
 }
+export function glOwners3D(gl: WebGL2RenderingContext, scene: WebGLFramebuffer, width: number, height: number) {
+  gl.bindFramebuffer(gl.FRAMEBUFFER, scene)
+  gl.readBuffer(gl.COLOR_ATTACHMENT1)
+  const labels = new Uint32Array(width * height * 4)
+  gl.readPixels(0, 0, width, height, gl.RGBA_INTEGER, gl.UNSIGNED_INT, labels)
+  const values = new Uint16Array(width * height)
+  for (let y = 0; y < height; y++)
+    for (let x = 0; x < width; x++) values[y * width + x] = labels[((height - y - 1) * width + x) * 4]!
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+  return values
+}

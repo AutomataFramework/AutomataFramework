@@ -14,6 +14,9 @@ type Browser = typeof globalThis & {
     graphics(): { level: number }
   }
   __automata3D: {
+    tier(): string
+    path: { phase: number; quality?: number }
+    stage: { quality(level: number): void }
     film: { lessMotion: boolean; time?: number }
     points: { lumens: number }[]
     look: ReturnType<typeof modernPhase1aPipeline3D>
@@ -499,3 +502,68 @@ for (const backend of ['webgl2', 'webgpu'])
       }
     }
   })
+
+for (const [backend, level] of [
+  ['webgl2', 1],
+  ['webgpu', 1],
+  ['webgpu', 2],
+  ['webgpu', 3],
+] as const)
+  test(
+    'RST-87 compare a probe-lit box with the lightmapped terrace at four stations ' + backend + ' ' + level,
+    async ({ page }, info) => {
+      const folder = info.outputPath('modern')
+      await buildModern(folder)
+      await routeGallery(page, folder, backend)
+      await page.setViewportSize({ width: 640, height: 360 })
+      await page.goto('http://localhost/modern/')
+      await page.getByRole('button', { name: /to try/ }).tap()
+      await page.getByRole('button', { name: 'Start', exact: true }).tap()
+      await page.waitForFunction(() => (globalThis as Browser)['__automata'].screen() === 'play')
+      const measurements = await page.evaluate(async (quality) => {
+        const view = (globalThis as Browser)['__automata3D']
+        view.path.quality = quality
+        view.stage.quality(quality)
+        // oxlint-disable-next-line unicorn/consistent-function-scoping -- runs inside the page
+        const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length
+        const stations = []
+        for (const phase of [0, 1 / 6, 1 / 3, 1 / 2]) {
+          view.path.phase = phase
+          // oxlint-disable-next-line no-await-in-loop -- each pose needs its own rendered frame
+          await new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())))
+          // oxlint-disable-next-line no-await-in-loop -- inspect before advancing the camera
+          const { width, height, owner, colour } = await view.read()
+          const box = [],
+            wall = []
+          for (let y = 0; y < height; y++) {
+            const row = owner.subarray(y * width, (y + 1) * width)
+            const first = row.indexOf(2002),
+              last = row.lastIndexOf(2002)
+            if (first < 0 || last - first < 16 || y < height * 0.55 || y > height * 0.68) continue
+            const span = last - first
+            for (let x = 0; x < width; x++) {
+              const slot = (y * width + x) * 4
+              const light = 0.2126 * colour[slot]! + 0.7152 * colour[slot + 1]! + 0.0722 * colour[slot + 2]!
+              const u = (x - first) / span
+              if (row[x] === 2002 && u > 0.3 && u < 0.7) box.push(light)
+              if (row[x] === 9 && u > -0.55 && u < -0.15) wall.push(light)
+            }
+          }
+          stations.push({ box: mean(box), wall: mean(wall), count: Math.min(box.length, wall.length) })
+        }
+        return { backend: view.renderer(), tier: view.tier(), stations }
+      }, level)
+      expect(measurements.backend).toBe(backend)
+      expect(measurements.tier).toBe(['low', 'medium', 'high'][level - 1])
+      console.log(
+        backend,
+        measurements.tier,
+        measurements.stations.map(({ box, wall }) => (100 * Math.abs(box - wall)) / wall),
+      )
+      for (const { box, wall, count } of measurements.stations) {
+        expect(count).toBeGreaterThan(50)
+        expect(wall).toBeGreaterThan(50)
+        expect(Math.abs(box - wall) / wall).toBeLessThan(0.1)
+      }
+    },
+  )

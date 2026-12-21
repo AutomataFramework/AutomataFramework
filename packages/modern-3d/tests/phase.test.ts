@@ -1,6 +1,9 @@
+import { sceneCommands3D } from '../src/features/pbr-surface/scene.ts'
+import { neutral3D } from '../src/features/lightmaps/atlas.ts'
 import { frameClock3D } from '../src/features/gpu-timing/time.ts'
 import { test, expect } from 'bun:test'
 import {
+  calibrationBox3D,
   calibrationSphere3D,
   windowedIrradiance3D,
   corridorLightmap3D,
@@ -154,4 +157,30 @@ test('corridor UVs stop at texel centres and shared slate only receives the assi
   }
   expect(modernMaterial3D(hall, settings).baked).toBe(atlas)
   expect(modernMaterial3D(terrace, settings).baked).toBeUndefined()
+})
+
+test('RST-87 small props sample the pivot and long props follow the light across the wall', () => {
+  const centre = { x: 0, y: 0, z: 0 }
+  const coefficients = new Float32Array(54)
+  coefficients[0] = 1
+  coefficients[27] = 3
+  const lightField = {
+    hash: new Uint8Array(32),
+    sunKeys: ['day'],
+    positions3D: [
+      { ...centre, x: -2 },
+      { ...centre, x: 2 },
+    ],
+    coefficients,
+    sky: new Uint8Array(),
+    bentNormals: new Int8Array(),
+  }
+  const meshes = [1, 4].map((size) => calibrationBox3D(centre, size, 'stone', 1))
+  const settings = { lightField, splatLod: { nearPixels: 120, farPixels: 28, farStride: 5, nearScale: 1.16 } }
+  const commands = sceneCommands3D(meshes, settings, neutral3D, true)
+  const reds = commands.map(({ vertices }) => vertices.filter((_, index) => index % 17 === 13))
+  expect(Math.min(...reds[0]!)).toBeGreaterThan(0)
+  expect(Math.min(...reds[0]!)).toEqual(Math.max(...reds[0]!))
+  expect(Math.min(...reds[1]!)).toBeLessThan(reds[0]![0]!)
+  expect(Math.max(...reds[1]!)).toBeGreaterThan(reds[0]![0]!)
 })

@@ -1,5 +1,5 @@
 {
-  "howToPlay": "Walk through the Hall to the pool. Change the light with Mood.",
+  "howToPlay": "Walk through the Hall to the pool, then to the box. Change the light with Mood.",
   "mood": "Mood",
   "stickKeys": "{up}{left}{down}{right}",
   "station": "View",
@@ -14,6 +14,7 @@
   "Bay": "Bay",
   "Hall": "Hall",
   "Sun": "Sun",
+  "Box": "Box",
   "low": "Low",
   "medium": "Medium",
   "high": "High",

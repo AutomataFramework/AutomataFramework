@@ -8,3 +8,4 @@ playwright-report/
 .svelte-check/
 **/public/built/
 intake/
+measurements/

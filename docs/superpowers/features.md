@@ -21,6 +21,9 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 
 | Journey | Test file | Test |
 | --- | --- | --- |
+| Compare a probe-lit box with the lightmapped wall at four stations in [/modern/](/modern/). | `packages/examples-3d/modern/tests/modern.spec.ts` | "RST-87 compare a probe-lit box with the lightmapped terrace at four stations" |
+| Bake regional lightmaps and check the gutters and PNG bytes. | `packages/build-3d/tests/lightmaps.test.ts` | "RST-87 regional RGBM charts have disjoint two-texel gutters and identical bytes in both runtimes" |
+| Run `automata measure /modern/ --local` or omit `--local` and open the printed address on a phone. Add `--heat` for ten minutes. | `packages/build-3d/tests/measure.test.ts` | "automata measure records a fixed tier and checks all six frame gates" |
 | Switch tiers to compare Bay reflections, Hall lantern bloom and Sun terrace shadows. Cycle Mood at the pool to see height fog, colour grading, foam and refracted light. Check FXAA, temporal anti-aliasing and High occlusion with Less motion. | `packages/examples-3d/modern/tests/modern.spec.ts` | "Modern gallery" |
 | Drag to look and double tap to recenter | `packages/3d/tests/features/touch-look.spec.ts` | "CAM-31 touch look and recenter" |
 | Keep the sprint field of view steady with Less motion | `packages/3d/tests/features/touch-look.spec.ts` | "CAM-32 Less motion during a sprint" |

@@ -685,3 +685,11 @@ test('Modern parts stay within their individual budgets', () => {
     expect(over(plant(limit + 1, folder))).toEqual(['modern-3d/' + part])
   }
 })
+
+test('build-3d lightmaps and measure have separate limits', () => {
+  for (const [name, budget] of Object.entries({ lightmaps: 250, measure: 200 })) {
+    const folder = 'build-3d/src/features/' + name
+    expect(over(plant(budget, folder))).toEqual([])
+    expect(over(plant(budget + 1, folder))).toEqual(['build-3d/' + name])
+  }
+})

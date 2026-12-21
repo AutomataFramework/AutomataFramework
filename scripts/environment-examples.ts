@@ -31,7 +31,7 @@ export function prepareCrate(cwd = crateCache) {
   } finally {
     rmSync(join(cwd, file), { force: true })
   }
-  const result = buildEnvironment3D(cwd, 'courtyard')
+  const result = buildEnvironment3D(cwd, 'courtyard', testBakeProfile3D)
   if (!result.ok) throw Error(result.problems[0]!.message)
 }
 
@@ -52,18 +52,19 @@ export function prepareStudio(
     pose: 'course',
     capsule: 'course',
   }[name]
-  const profile = process.env.TEST_WORKER_INDEX ? testBakeProfile3D : undefined
-  const result = buildEnvironment3D(source, plan, profile)
+  const result = buildEnvironment3D(source, plan, testBakeProfile3D)
   if (!result.ok) throw Error(result.problems[0]!.message)
 }
 
 export function buildExamples({
   packages = join(import.meta.dirname, '../packages'),
   tests,
+  preview = false,
   limit = tests ? 60_000 : 360_000,
   now = () => performance.now(),
   entries = (directory) => readdirSync(directory, { withFileTypes: true }),
 }: {
+  preview?: boolean
   packages?: string
   tests?: () => string[] | undefined
   limit?: number
@@ -104,7 +105,7 @@ export function buildExamples({
     )
       continue
     const before = now()
-    const result = buildEnvironment3D(cwd, undefined, tests ? testBakeProfile3D : undefined)
+    const result = buildEnvironment3D(cwd, undefined, tests || preview ? testBakeProfile3D : undefined)
     if (!result.ok) throw Error(name + ': ' + result.problems[0]!.message + ' ' + result.problems[0]!.fix)
     if (result.value.length) built++
     const duration = now() - before

@@ -224,6 +224,8 @@ export const parted: Record<string, Part[]> = {
     { name: 'light-occlusion', budget: 250, features: ['light-occlusion'] },
     { name: 'light-sky', budget: 200, features: ['light-sky'] },
     { name: 'light-trace', budget: 300, features: ['light-trace'] },
+    { name: 'lightmaps', budget: 250, features: ['lightmaps'] },
+    { name: 'measure', budget: 200, features: ['measure'] },
     { name: 'light-probes', budget: 200, features: ['light-probes'] },
     { name: 'asset-read', budget: 200, features: ['asset-read'] },
     { name: 'asset-quadrics', budget: 200, features: ['asset-quadrics'] },

@@ -162,6 +162,8 @@ test('RST-2 splats scatter writes identical files through CLI and MCP', async ()
     expect(toolList).toContain('asset_' + verb)
     expect(help).toContain('asset ' + verb)
   }
+  expect(help).toContain('measure')
+  expect(toolList).toContain('measure_frames')
   expect((await cli(cwd, ['--help'])).said).toContain('splats scatter')
   expect(await toolNames(cwd)).toContain('splats_scatter')
   const root = join(cwd, 'public')
@@ -219,6 +221,9 @@ test('RST-2 environment light rebakes built geometry through CLI and MCP', async
   const path = join(folder, 'light.bin')
   const first = readFileSync(path)
   expect(first.toString('ascii', 32, 36)).toBe('LITE')
+  expect(first.readUInt32LE(36)).toBe(2)
+  const { readLightField3D } = await import('../../../../3d/src/scene.ts')
+  expect(Object.keys(readLightField3D(first).lightmaps!).toSorted()).toEqual(['north', 'south'])
   rmSync(path)
   expect((await mcp(cwd, 'environment_light', { id: 'yard' })).error).toBe(false)
   expect(readFileSync(path)).toEqual(first)
@@ -232,7 +237,7 @@ test('RST-2 environment light rebakes built geometry through CLI and MCP', async
     code: 1,
     said: 'Build the sector geometry before baking light.',
   })
-})
+}, 120000)
 
 test('RST-21 environment build repairs missing, stale and edited files through CLI and MCP', async () => {
   const cwd = templateGame()

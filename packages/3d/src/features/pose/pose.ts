@@ -1,4 +1,4 @@
-import { trait, ticksPerSecond } from '@automataframework/core'
+import { trait, ticksPerSecond, sine, cosine, clamp } from '@automataframework/core'
 import { compose3D, multiply3D, type Matrix4 } from '../maths/matrix.ts'
 import { applyTrack3D, type Clip3D } from '../clips/clips.ts'
 import type { Rig3D } from '../rig/rig.ts'
@@ -68,4 +68,22 @@ export function jointWorld3D(rig: Rig3D, matrices: readonly number[], joint: str
   if (matrices.length < (index + 1) * 16) throw new Error('The pose has no complete matrix for ' + joint + '.')
   into.set(matrices.slice(index * 16, index * 16 + 16))
   return multiply3D(into, rig.joints[index]!.bind, into)
+}
+
+export function strideLayer3D(cycles: number): PoseLayer3D {
+  return ({ rotations }, { joints }) => {
+    const phase = cycles * 6.283185307179586
+    for (const [index, joint] of joints.entries()) {
+      const side = joint.name.endsWith('Left') ? 1 : -1
+      const swing = side * sine(phase)
+      const knee = 0.5 * clamp(side * cosine(phase))
+      const angles: Record<string, number> = { upperLeg: -0.44 * swing, lowerLeg: knee, upperArm: 0.28 * swing }
+      const angle = angles[joint.name.replace(/(Left|Right)$/, '')]
+      if (!angle) continue
+      const { x, y, z, w } = joint.rotation3D
+      const a = sine(angle / 2),
+        b = cosine(angle / 2)
+      rotations.splice(index * 4, 4, x * b + w * a, y * b - z * a, z * b + y * a, w * b - x * a)
+    }
+  }
 }

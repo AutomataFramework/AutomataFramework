@@ -21,3 +21,14 @@ export function sky3D(sun: ReturnType<typeof sunlight3D>, x: number, y: number, 
     (ground, i) => ground + above * ([0.18, 0.39, 0.76][i]! - ground) + horizon * 0.42 + glow * sun.colour[i]!,
   )
 }
+
+function light(x: number, y: number, z: number, kelvin: number, lux: number): Sun3D {
+  return { direction: { x, y, z }, kelvin, lux }
+}
+export const moodSun3D = {
+  day: light(-0.65, 1, -0.25, 5900, 95000),
+  dusk: light(-0.86, 0.38, -0.52, 3300, 54000),
+  night: light(0.6, 0.72, -0.45, 14000, 6400),
+  rain: light(-0.4, 1, 0.18, 9200, 11500),
+  fog: light(0.18, 1, -0.2, 7900, 8400),
+}

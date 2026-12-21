@@ -30,15 +30,21 @@ export const filters3D = {
   dramatic: { contrast: 0.36, shadows: -0.28, highlights: -0.2 },
   noir: { saturation: -1, contrast: 0.32 },
 } satisfies Record<string, Grade3D>
-function mood(filter: keyof typeof filters3D, grade: Grade3D, density: number, colour: HeightFog3D['colour']) {
-  return { filter, grade, fog: { density, colour, falloff: 0.42 } }
+function mood(
+  filter: keyof typeof filters3D,
+  grade: Grade3D,
+  density: number,
+  colour: HeightFog3D['colour'],
+  falloff = 0.55,
+) {
+  return { filter, grade, fog: { density, colour, falloff } }
 }
 export const moods3D = {
   day: mood('natural', {}, 0, [0.58, 0.74, 0.96]),
   dusk: mood('warm', { exposure: -0.45, brilliance: 0.38, vibrance: 0.24 }, 0.065, [1, 0.37, 0.18]),
   night: mood('cool', { exposure: -1.9, temperature: -0.72, contrast: 0.22 }, 0.11, [0.05, 0.12, 0.36]),
   rain: mood('dramatic', { exposure: -0.6, saturation: -0.34, temperature: -0.3 }, 0.16, [0.19, 0.29, 0.36]),
-  fog: mood('natural', { brilliance: 0.5, saturation: -0.45 }, 0.41, [0.63, 0.72, 0.78]),
+  fog: mood('natural', { brilliance: 0.5, saturation: -0.45 }, 0.35, [0.47, 0.59, 0.68], 1.65),
 }
 export type Film3D = {
   grade?: Grade3D
@@ -51,7 +57,7 @@ export type Film3D = {
   jitter?: boolean
 }
 const unit = (value = 0) => clamp(value, -1, 1)
-// Vectors 0–4 grade and lens, 5–6 fog and viewport, 7 eye, 8–11 clip transform, 12–13 water.
+// Vectors 0–4 grade and lens, 5–6 fog and viewport, 7 eye, 8–11 clip transform, 12–13 water, 14.xy NDC jitter.
 export function filmData3D(film: Film3D = {}, exposure = 1) {
   const g: Grade3D = { ...filters3D[film.filter ?? 'natural'], ...film.grade }
   const fog = film.fog ?? moods3D.day.fog

@@ -14,7 +14,7 @@ type Browser = typeof globalThis & {
     graphics(): { level: number }
   }
   __automata3D: {
-    film: { lessMotion: boolean }
+    film: { lessMotion: boolean; time?: number }
     points: { lumens: number }[]
     look: ReturnType<typeof modernPhase1aPipeline3D>
     read(): Promise<Targets3D>
@@ -210,11 +210,34 @@ for (const backend of ['webgl2', 'webgpu'])
         }
       })
     }
+    if (info.project.name !== 'tablet') {
+      const chips = page.locator('.words-chip')
+      await expect(chips).toHaveCount(3)
+      await expect(chips).toHaveText([/View:\s*Bay/, /Tier:\s*(Low|Medium)/, /Mood:\s*Day/], { useInnerText: true })
+      await Promise.all(
+        ['Walk', 'Splat', 'Mood'].map(async (action) => {
+          const box = (await button(action).boundingBox())!
+          const covered = await chips.evaluateAll(
+            (items, rect) =>
+              items.some((item) => {
+                const { left, right, top, bottom } = item.getBoundingClientRect()
+                return left < rect.x + rect.width && right > rect.x && top < rect.y + rect.height && bottom > rect.y
+              }),
+            box,
+          )
+          expect(covered, action + ' overlaps the gallery HUD').toBe(false)
+        }),
+      )
+    }
+    // Low is a valid initial HUD choice even before the first rendered frame.
+    await page.waitForFunction(() => (globalThis as Browser)['__automata3D'].film.time !== undefined)
     const first = await sample()
     const highlights = await page.evaluate(async () => {
+      await new Promise(requestAnimationFrame)
       const { owner, colour } = await (globalThis as Browser)['__automata3D'].read()
       const green = []
       for (const [i, id] of owner.entries()) if (id === 1010) green.push(colour[4 * i + 1]!)
+      if (!green.length) throw Error('Missing metallic sphere in the rendered Bay')
       return green.toSorted((a, b) => a - b)[Math.floor(green.length * 0.85)]!
     })
     expect(highlights).toBeGreaterThan(135)
@@ -392,6 +415,20 @@ for (const backend of ['webgl2', 'webgpu'])
     await page.keyboard.press('Escape')
     await page.waitForFunction(() => !document.pointerLockElement)
 
+    if (info.project.name === 'computer' && backend === 'webgl2') {
+      await page.setViewportSize({ width: 1280, height: 720 })
+      await page.keyboard.press('Shift')
+      const keys = page.locator('.automata-controls-banner .slide[aria-current=true]')
+      await expect(keys.locator('kbd').last()).toHaveText('Esc')
+      expect(
+        await keys.evaluate((strip) => {
+          const last = strip.querySelectorAll('kbd')
+          const cap = last[last.length - 1]!.getBoundingClientRect()
+          const view = strip.getBoundingClientRect()
+          return cap.right <= view.right && cap.bottom <= view.bottom && cap.left >= view.left
+        }),
+      ).toBe(true)
+    }
     if (await button('Pause').isVisible()) await button('Pause').click()
     await page.waitForFunction(() => (globalThis as Browser)['__automata'].screen() === 'pause')
     const memory = await page.evaluate(() => {

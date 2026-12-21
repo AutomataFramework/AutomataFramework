@@ -28,7 +28,7 @@ export function gpuPipeline3D(
     const images = graph.formats.map(target)
     const depth = target('depth24plus'),
       packed = target('rgba8unorm')
-    const post = post3D(device, targets, graph.tier, screen, images, depth)
+    const post = post3D(device, targets, graph.tier, screen, images, depth, renderer.waterLight)
     let encoder: GPUCommandEncoder, pass: GPURenderPassEncoder | undefined
     function begin(
       commands: import('../pbr-shaders/vertices.ts').Command3D[],

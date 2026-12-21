@@ -1,6 +1,7 @@
 import { filmData3D } from '../src/features/tone-map/grade.ts'
 import { expect, test } from 'bun:test'
-import { modernTiers3D, renderGraph3D, moods3D, filters3D, ev1003D } from '../src/index.ts'
+import { lights3D } from '../src/features/forward-lights/lights.ts'
+import { basin3D, moodSun3D, modernTiers3D, renderGraph3D, moods3D, filters3D, ev1003D } from '../src/index.ts'
 import { areaExposure3D } from '../src/features/exposure/meter.ts'
 import { bloomSizes3D } from '../src/features/bloom/chain.ts'
 import { cameraFrame3D } from '../src/features/temporal-aa/frame.ts'
@@ -109,6 +110,29 @@ test('prior joint and model transforms follow the owner across reordered draws',
   const moved = pose(2, 7)
   next(moved)
   expect([moved[880], moved[1660]]).toEqual([3, 4])
+})
+test('a mood change moves the shadow cascades and dims the incident sun in place', () => {
+  const sun = { ...moodSun3D.day }
+  const lights = lights3D('high', { sun })
+  const day = lights.update(eye)
+  const noon = lights.data[4]!
+  for (const mood of [moodSun3D.dusk, moodSun3D.night, moodSun3D.rain, moodSun3D.fog]) {
+    Object.assign(sun, mood)
+    expect(lights.update(eye)).not.toEqual(day)
+    expect(lights.data[4]!).toBeLessThan(noon)
+  }
+})
+test('the stone rim rises above the water on every side and slopes down to the floor', () => {
+  const mesh = basin3D({ bounds: [1, 2, 3, 4], height: 0.2 }, 42)
+  for (const [axis, low, high] of [
+    [0, 1, 3],
+    [2, 2, 4],
+  ] as const) {
+    const edge = mesh.positions.filter((_, index) => index % 3 === axis && mesh.positions[index - axis + 1]! > 0.2)
+    expect(Math.min(...edge)).toBeLessThan(low)
+    expect(Math.max(...edge)).toBeGreaterThan(high)
+  }
+  expect(mesh.positions.some((value, index) => index % 3 === 1 && value === 0)).toBe(true)
 })
 test('Low water spans the authored bounds with shore UVs', () => {
   const grid = pond3D({ bounds: [1, 2, 3, 4], height: 0.5 })

@@ -28,6 +28,8 @@ export function sceneCommands3D(
   if (!water || !low) return solid
   const data = uniforms3D()
   data.set([1, 0, ...(water.flow ?? [0.1, 0.04]), water.depth ?? 0.6], 24)
+  const [left, back, right, front] = water.bounds
+  data.set([right - left, front - back], 29)
   data[22] = 1
   const pond = { shader: waterShader, vertices: pond3D(water), data, atlas: neutral, blend: false }
   return [...solid, pond]

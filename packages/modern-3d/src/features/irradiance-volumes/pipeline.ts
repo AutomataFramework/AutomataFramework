@@ -122,7 +122,7 @@ export function modernPhase1aPipeline3D(options: Partial<ModernSettings3D> = {})
         command.data.set(projection)
         if (command.atlas && command.data[24]) command.data[25] = data[17]!
         command.data.set([x, y, z], 36)
-        command.data.set(previous ?? projection, 864)
+        command.data.set(previous ?? frame.projection, 864)
         if (command.cloth && colour === 'rgba16float') remember(command.data)
         submit(command)
       }
@@ -135,7 +135,7 @@ export function modernPhase1aPipeline3D(options: Partial<ModernSettings3D> = {})
       surface.finish()
       hooks.beforePresent(frameTargets)
       surface.present()
-      previous = projection
+      previous = frame.projection.slice()
       currentClock.end()
     },
     targets: () => frameTargets,

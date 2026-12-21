@@ -4,6 +4,7 @@ export function buffer3D(device: GPUDevice, resources: Resources3D, size: number
   const usage = GPUBufferUsage.COPY_DST | (storage ? GPUBufferUsage.STORAGE : GPUBufferUsage.UNIFORM)
   return resources.keep(device.createBuffer({ size, usage }), size, (value) => value.destroy())
 }
+export type ScreenLighting3D = { code: string; bind(pass: GPURenderPassEncoder, pipeline: GPURenderPipeline): void }
 type Inputs = Record<string, GPUTexture>
 export function screenPasses3D(device: GPUDevice, film: GPUBuffer) {
   const linear = device.createSampler({ minFilter: 'linear', magFilter: 'linear' })
@@ -16,6 +17,7 @@ export function screenPasses3D(device: GPUDevice, film: GPUBuffer) {
     body: string,
     helpers = '',
     storage?: GPUBuffer,
+    lighting?: ScreenLighting3D,
   ) => {
     const entries: GPUBindGroupEntry[] = []
     const declarations = Object.entries(inputs).map(([name, image], binding) => {
@@ -45,6 +47,7 @@ export function screenPasses3D(device: GPUDevice, film: GPUBuffer) {
  @vertex fn vertex(@builtin(vertex_index) i:u32)->Point{
  let uv=vec2f(f32(i&1u),f32(i>>1u))*2.;
  return Point(vec4f(uv*vec2f(2,-2)+vec2f(-1,1),0,1),uv);}
+ ${lighting?.code ?? ''}
  ${helpers}
  @fragment fn fragment(point:Point)->@location(0) vec4f{
  let uv=point.uv;
@@ -66,6 +69,7 @@ export function screenPasses3D(device: GPUDevice, film: GPUBuffer) {
     })
     pass.setPipeline(pipeline)
     pass.setBindGroup(0, device.createBindGroup({ layout: pipeline.getBindGroupLayout(0), entries }))
+    lighting?.bind(pass, pipeline)
     pass.draw(3)
     pass.end()
   }

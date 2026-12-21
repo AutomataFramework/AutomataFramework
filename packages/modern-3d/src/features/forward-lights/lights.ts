@@ -22,6 +22,12 @@ export function lights3D(tier: ModernTier3D, settings: Partial<ModernSettings3D>
   ])
   data.set([caps.cascades, caps.shadowSize, Math.sqrt(caps.pcf), slots.length], 12)
   function update(eye: Vector3D) {
+    Object.assign(sun, sunlight3D(settings.sun))
+    data.set([sun.x, sun.y, sun.z])
+    data.set(
+      sun.colour.map((channel) => channel * sun.power),
+      4,
+    )
     data.set([eye.x, eye.y, eye.z], 80)
     for (const [i, point] of points.entries()) {
       const { x, y, z } = point.position3D

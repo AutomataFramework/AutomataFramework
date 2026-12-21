@@ -10,11 +10,11 @@ export function toneShader3D(gl = false) {
  x*=exp2(detail+mix(film[1].x,film[0].w,mid)+film[1].y*mid*mid+film[1].z*(1.-mid)*(1.-mid));
  x=pow(max(vec3(0.),x+film[2].w),vec3(film[3].x))*film[3].y;
  if(film[4].x>.5){
-  vec3 inset=mat3(.842,.078,.079,.042,.879,.079,.042,.078,.88)*x;
+  vec3 inset=mat3(.842,.042,.042,.078,.879,.078,.079,.079,.88)*x;
   vec3 t=clamp((log2(max(inset,vec3(.00002)))+12.47)/16.5,vec3(0.),vec3(1.));
   vec3 t2=t*t;
   vec3 curve=15.5*t2*t2*t2-40.14*t2*t2*t+31.96*t2*t2-6.868*t2*t+.4298*t2+.1191*t-.00232;
-  x=mat3(1.197,-.098,-.099,-.052,1.151,-.099,-.052,-.098,1.15)*curve;
+  x=mat3(1.197,-.052,-.052,-.098,1.151,-.098,-.099,-.099,1.15)*curve;
  }else{
   x=sqrt(clamp(x*(2.51*x+.03)/(x*(2.43*x+.59)+.14),vec3(0.),vec3(1.)));
  }

@@ -14,7 +14,8 @@ let distanceToEye=distance(film[7].xyz,p);
 let radius=clamp(size.y*.32/distanceToEye,4.,64.);
 var visibility=0.;
 for(var slice=0;slice<3;slice++){
- let angle=1.04719755*f32(slice);
+ let rotation=fract(dot(vec2f(pixel),vec2f(.75487767,.56984029)));
+ let angle=1.04719755*(f32(slice)+rotation);
  let dir=vec2f(cos(angle),sin(angle))/size;
  let axis=normalize(cross(view,position(centre+dir,z)-p));
  let tangent=cross(axis,view);
@@ -32,12 +33,12 @@ for(var slice=0;slice<3;slice++){
  let range=length(delta);
  if(range>.002){
  let elevation=dot(delta,view)/range;
- horizon=max(horizon,mix(elevation,-1.,smoothstep(.3,1.2,range)));
+ horizon=max(horizon,mix(elevation,-1.,max(smoothstep(.16,.82,range),smoothstep(.42,1.1,f32(step*step)/16.))));
  }}
- let h=tilt+f32(side)*clamp(acos(clamp(horizon,-1.,1.))-f32(side)*tilt,0.,1.570796);
+ let h=f32(side)*min(acos(clamp(horizon,-1.,1.)),f32(side)*tilt+1.570796);
  visibility+=lengthN*(cosine+2.*h*sin(tilt)-cos(2.*h-tilt))*.25;
  }}
-return vec4f(clamp(visibility/3.,.18,1.),distanceToEye,0.,1.);`
+return vec4f(clamp(visibility/3.,0.,1.),distanceToEye,0.,1.);`
 function blur(axis: string) {
   return `
  let size=vec2i(textureDimensions(image));

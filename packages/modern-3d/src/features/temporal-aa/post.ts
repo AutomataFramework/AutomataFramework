@@ -1,7 +1,7 @@
 import { targetTextures3D, type Resources3D } from '../frame-targets/resources.ts'
 import { modernTiers3D } from '../tier-table/table.ts'
 import type { ModernTier3D } from '../render-graph/graph.ts'
-import type { ScreenPass3D } from '../render-graph/screen.ts'
+import type { ScreenPass3D, ScreenLighting3D } from '../render-graph/screen.ts'
 import { fxaa3D } from '../fxaa/edges.ts'
 import { wavesWGSL, waterWGSL } from '../water/surface.ts'
 import { occlusion3D, reprojectWGSL } from '../ambient-occlusion/gtao.ts'
@@ -15,6 +15,7 @@ export function post3D(
   pass: ScreenPass3D,
   images: GPUTexture[],
   depth: GPUTexture,
+  sunlight: ScreenLighting3D,
 ) {
   const image = images[0]!,
     velocity = images[1]!
@@ -40,14 +41,23 @@ export function post3D(
     toneShader3D() + sharpenWGSL + (histogram ? '@group(0) @binding(10) var<storage,read> bins:array<u32,65>;' : '')
   const composite = `
  let light=${meter ? 'textureLoad(meter,vec2i(0),0).x' : 'bitcast<f32>(bins[64])'};
- let radiance=sharpen(uv)+textureSampleLevel(glow,linear,uv,0.).rgb*.13;
+ let radiance=sharpen(uv)+textureSampleLevel(glow,linear,uv,0.).rgb*.34;
  return vec4f(tone(radiance*select(light,1.,film[4].w>0.),uv),1.);`
   return {
     finish(encoder: GPUCommandEncoder) {
       const occlusion = ao?.(encoder)
       if (occlusion) pass(encoder, 'colour-copy', copy, { image, velocity, occlusion }, reprojectWGSL)
       else pass(encoder, 'colour-copy', copy, { image }, 'return textureLoad(image,pixel,0);')
-      pass(encoder, 'clear-and-water', image, { image: copy, depth }, waterWGSL(caps.caustics), wavesWGSL(caps.waves))
+      pass(
+        encoder,
+        'clear-and-water',
+        image,
+        { image: copy, depth },
+        waterWGSL(caps.caustics),
+        wavesWGSL(caps.waves),
+        undefined,
+        sunlight,
+      )
       pass(encoder, 'temporal-aa', resolved, { image, velocity, history }, resolveWGSL)
       ;[history, resolved] = [resolved, history]
       glow = chain.run(encoder, history)

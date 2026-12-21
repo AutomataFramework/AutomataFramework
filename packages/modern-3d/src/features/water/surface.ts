@@ -34,16 +34,19 @@ let bounds=film[12];
 if(any(flat.xz<bounds.xy-.3)||any(flat.xz>bounds.zw+.3)){return original;}
 let source=flat.xz-displacement(flat.xz).xz;
 let wave=displacement(source);
-let p=eye+ray*((level+wave.y-eye.y)/ray.y);
+let shore=min(flat.xz-bounds.xy,bounds.zw-flat.xz);
+let fade=smoothstep(-.045,.26,min(shore.x,shore.y));
+let p=eye+ray*((level+wave.y*fade-eye.y)/ray.y);
 let edge=min(p.xz-bounds.xy,bounds.zw-p.xz);
-if(min(edge.x,edge.y)<0.||floorPoint.y>p.y||eye.y<=p.y){return original;}
+if(min(edge.x,edge.y)<-.09||floorPoint.y>p.y||eye.y<=p.y){return original;}
 let slope=vec2f(displacement(source+vec2f(.012,0)).y,displacement(source+vec2f(0,.012)).y)-wave.y;
-let n=normalize(vec3f(-slope.x,.012,-slope.y));
-let shore=min(edge.x,edge.y)+wave.y;
-let thickness=min(p.y-floorPoint.y,film[13].z*smoothstep(0.,.48,shore));
+let n=normalize(vec3f(-slope.x*fade,.012,-slope.y*fade));
+let thickness=min(distance(eye,floorPoint)-distance(eye,p),film[13].z);
+let sun=lights[1].rgb*sunlight(p,vec3f(0,1,0));
+let diffuse=vec3f(.14,.2,.27)+sun*max(0.,lights[0].y);
 let offset=n.xz*min(.06,thickness*.22);
 let sampleUV=clamp(uv+offset,vec2f(0),vec2f(1));
-let bentPixel=vec2i(sampleUV*vec2f(textureDimensions(depth)));
+let bentPixel=min(vec2i(sampleUV*vec2f(textureDimensions(depth))),vec2i(textureDimensions(depth))-1);
 let behind=position(sampleUV,textureLoad(depth,bentPixel,0));
 var bottom=textureSampleLevel(image,linear,select(uv,sampleUV,behind.y<p.y),0.).rgb;
 ${
@@ -51,14 +54,14 @@ ${
     ? `
 let cell=behind.xz*17.+wave.xz*28.+film[4].y;
 let focus=abs(sin(cell.x+sin(cell.y))+cos(cell.y+.4*sin(cell.x)));
-bottom+=vec3f(.36,.94,.83)*exp(-12.*focus-2.*thickness);`
+bottom+=sun*vec3f(.36,.94,.83)*exp(-12.*focus-2.*thickness);`
     : ''
 }
-let foam=1.-smoothstep(.012,.07,thickness+.014*sin(72.*p.x+45.*p.z));
+let foam=1.-smoothstep(.025,.12,thickness+.016*sin(54.*p.x+40.*p.z+film[4].y));
 let fresnel=.025+.85*pow(1.-clamp(dot(n,normalize(-ray)),0.,1.),5.);
 let tint=mix(vec3f(.09,.57,.53),vec3f(.005,.09,.18),1.-exp(-thickness*5.));
-let colour=mix(bottom,tint,1.-exp(-thickness*6.));
-let gleam=pow(max(0.,dot(reflect(normalize(ray),n),normalize(vec3f(-.5,.8,-.6)))),80.);
-let water=mix(colour,vec3f(.46,.71,.94),fresnel)+gleam*4.;
-return vec4f(fog(mix(water,vec3f(1.2),foam),eye,p),1.);`
+let colour=mix(bottom,tint*diffuse,1.-exp(-thickness*5.));
+let gleam=pow(max(0.,dot(reflect(normalize(ray),n),lights[0].xyz)),68.);
+let water=mix(colour,vec3f(.46,.71,.94)*diffuse,fresnel)+sun*gleam*5.;
+return vec4f(fog(mix(water,diffuse*.92,foam),eye,p),1.);`
 }

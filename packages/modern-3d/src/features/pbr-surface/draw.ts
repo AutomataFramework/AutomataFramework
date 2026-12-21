@@ -152,6 +152,7 @@ export function gpuDraw3D(
     upload: vertices,
     draw,
     shadows: lights.begin,
+    waterLight: lights.waterLight,
     begin() {
       index = 0
     },

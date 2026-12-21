@@ -16,7 +16,7 @@ fn cascade(i:i32,p:vec3f,n:vec3f)->f32{
  return total/f32(width*width);
 }
 fn sunlight(p:vec3f,n:vec3f)->f32{
- let distanceToEye=distance(p,d[9].xyz);
+ let distanceToEye=distance(p,lights[20].xyz);
  let count=i32(lights[3].x);
  for(var i=0;i<count;i++){
  let radius=lights[2][i];
@@ -58,5 +58,5 @@ float sunlight(vec3 p,vec3 n){
  float total=0.;
  for(int y=0;y<2;y++)for(int x=0;x<2;x++)
  total+=texture(shadows,vec3(q.xy*.5+.5+(vec2(x,y)-.5)/1024.,q.z-.18/1024.));
- return mix(total*.25,1.,smoothstep(.88,1.,distance(p,d[9].xyz)/lights[2].x));
+ return mix(total*.25,1.,smoothstep(.88,1.,distance(p,lights[20].xyz)/lights[2].x));
 }`

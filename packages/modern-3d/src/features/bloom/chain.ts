@@ -38,7 +38,7 @@ export function bloom3D(
     for (const [i, level] of pyramid.entries()) {
       const measure = i === 0 ? histogram : undefined
       const count = measure ? 'atomicAdd(&bins[u32(clamp((meter(rgb)+12.)*4.,0.,63.))],1u);' : ''
-      const output = i ? 'rgb' : 'max(rgb-1.,vec3f(0))'
+      const output = i ? 'rgb' : 'rgb*smoothstep(.8,1.65,max(max(rgb.r,rgb.g),rgb.b))'
       pass(
         encoder,
         'bloom-down-' + (i + 1),
@@ -59,7 +59,7 @@ export function bloom3D(
         'bloom-up-' + (i + 1),
         level.up,
         { image, detail: level.down },
-        up + finish + 'return vec4f(mix(textureSampleLevel(detail,linear,uv,0.).rgb,glow,.65),1.);',
+        up + finish + 'return vec4f(mix(textureSampleLevel(detail,linear,uv,0.).rgb,glow,.84),1.);',
         offsets + (resolve ? histogramWGSL : ''),
         resolve,
       )

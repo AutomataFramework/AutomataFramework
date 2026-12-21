@@ -16,7 +16,7 @@ export function cameraFrame3D(settings: FrameEffects3D, hdr: boolean, width: num
           ? 1
           : areaExposure3D(eye, sun?.lux ?? 100000, lightAreas)
     const data = filmData3D(film, exposure)
-    const projection = hdr && film.jitter !== false ? jitter3D(matrix, width, height, index) : matrix.slice()
+    const projection = hdr && film.jitter !== false ? jitter3D(matrix, width, height, index, data) : matrix.slice()
     data[25] = Number(index++ > 0)
     data.set([width, height], 26)
     data.set([eye.x, eye.y, eye.z, water?.height ?? 0], 28)

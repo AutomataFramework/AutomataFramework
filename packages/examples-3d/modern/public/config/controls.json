@@ -69,7 +69,8 @@
       "label": "Tier",
       "kind": "button",
       "keys": ["KeyT"],
-      "pad": ["button:2"]
+      "pad": ["button:2"],
+      "touch": false
     }
   ],
   "players": [],

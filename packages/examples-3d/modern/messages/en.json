@@ -1,9 +1,23 @@
 {
   "howToPlay": "Walk through the Hall to the pool. Change the light with Mood.",
   "mood": "Mood",
-  "stickKeys": "{up} {left} {down} {right}",
-  "station": "Station",
+  "stickKeys": "{up}{left}{down}{right}",
+  "station": "View",
   "surface": "Surface",
   "startGallery": "Start",
-  "tier": "Tier"
+  "tier": "Tier",
+  "day": "Day",
+  "dusk": "Dusk",
+  "night": "Night",
+  "rain": "Rain",
+  "fog": "Fog",
+  "Bay": "Bay",
+  "Hall": "Hall",
+  "Sun": "Sun",
+  "low": "Low",
+  "medium": "Medium",
+  "high": "High",
+  "ultra": "Ultra",
+  "deviceDesk": "Keys + mouse",
+  "arrows": "←↑↓→"
 }

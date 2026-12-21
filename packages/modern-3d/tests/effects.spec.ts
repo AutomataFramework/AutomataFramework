@@ -26,6 +26,13 @@ test('Modern shader pixels preserve detail, move history and scatter bright ligh
   expect(pixels.brilliant[0]!).toBeGreaterThan(pixels.neutral[0]!)
   expect(pixels.brilliant[1]!).toBeLessThan(pixels.neutral[1]!)
   expect(pixels.agx).not.toEqual(pixels.neutral)
+  for (let i = 0; i < 16; i += 4) {
+    const channels = pixels.greys.slice(i, i + 3)
+    expect(Math.max(...channels) - Math.min(...channels)).toBeLessThanOrEqual(1)
+    expect(channels[0]).toBeGreaterThan(0)
+  }
+  // Under successive Halton offsets the stationary point stays still, its moving neighbour does not.
+  expect(pixels.motion).toEqual(Array.from({ length: 4 }, () => [0, 255]))
   expect(pixels.sharp[0]).toBe(pixels.soft[0])
   expect(pixels.sharp[1]!).toBeGreaterThan(pixels.soft[1]!)
   expect(pixels.still).not.toEqual(pixels.moving)

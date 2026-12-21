@@ -305,10 +305,6 @@ export const buildLooks = (to: string) => buildStudio(to, 'looks')
 async function buildStudio(to: string, name: string) {
   const { bundle } = await import('../tests/lib/bundle.ts')
   const source = join(import.meta.dirname, '../packages/examples-3d', name)
-  if (name === 'props') {
-    const { prepareCrate } = await import('./environment-examples.ts')
-    if (!existsSync(join(source, 'public/built/public/models/quay/manifest.json'))) prepareCrate(source)
-  }
   const environment = name === 'props' ? join(source, '../looks') : source
   const plan = name === 'world' ? 'harbour' : 'courtyard'
   if (name !== 'figure' && !existsSync(join(environment, 'public/built', plan, 'manifest.json'))) {
@@ -319,7 +315,12 @@ async function buildStudio(to: string, name: string) {
   await bundle(join(source, 'src/main.ts'), to)
   cpSync(join(source, 'index.html'), join(to, 'index.html'))
   cpSync(join(source, 'public'), to, { recursive: true })
-  if (name === 'props') cpSync(join(environment, 'public'), to, { recursive: true, force: false })
+  if (name === 'props') {
+    const { prepareCrate, crateCache } = await import('./environment-examples.ts')
+    if (!existsSync(join(crateCache, 'public/built/public/models/quay/manifest.json'))) prepareCrate()
+    cpSync(join(crateCache, 'public'), to, { recursive: true })
+    cpSync(join(environment, 'public'), to, { recursive: true, force: false })
+  }
   if (name !== 'figure') cpSync(join(source, '../figure/public/figures'), join(to, 'figures'), { recursive: true })
   for (const { asset, splat } of automataBase3D)
     for (const path of [asset.path, splat]) cpSync(join(source, '../../base-3d', path), join(to, path))
@@ -373,7 +374,7 @@ export async function buildSample(to: string) {
 
 async function build(to: string): Promise<void> {
   const { buildExamples, prepareCrate } = await import('./environment-examples.ts')
-  prepareCrate(join(import.meta.dirname, '../packages/examples-3d/props'))
+  prepareCrate()
   const { built: environments, elapsed } = buildExamples()
   console.log('Preview built ' + environments + ' environments in ' + elapsed.toFixed(2) + ' ms.')
   const { buildTestGame, setRoundSeconds } = await import('../packages/shell/tests/lib/test-game.ts')

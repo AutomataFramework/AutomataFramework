@@ -6,7 +6,8 @@ const hook = await sourceHook()
 const { prepareAsset3D, buildEnvironment3D, testBakeProfile3D } = await import('../packages/build-3d/src/index.ts')
 hook?.deregister()
 export { buildEnvironment3D }
-export function prepareCrate(source: string) {
+export const crateCache = join(import.meta.dirname, '../node_modules/.cache/automata-props')
+export function prepareCrate(source = crateCache) {
   const cwd = join(source, 'public/built')
   const file = 'intake/quay.glb'
   mkdirSync(join(cwd, 'intake'), { recursive: true })

@@ -147,7 +147,12 @@ test('RST-2 splats scatter writes identical files through CLI and MCP', async ()
   mkdirSync(modules)
   symlinkSync(join(import.meta.dirname, '../../../../build-3d'), join(modules, 'build-3d'))
   expect((await cli(cwd, ['--help'])).said).toContain('asset prepare')
-  expect(await toolNames(cwd)).toContain('asset_prepare')
+  const toolList = await toolNames(cwd)
+  const help = (await cli(cwd, ['--help'])).said
+  for (const verb of ['prepare', 'inspect', 'budget']) {
+    expect(toolList).toContain('asset_' + verb)
+    expect(help).toContain('asset ' + verb)
+  }
   expect((await cli(cwd, ['--help'])).said).toContain('splats scatter')
   expect(await toolNames(cwd)).toContain('splats_scatter')
   const root = join(cwd, 'public')
@@ -333,6 +338,14 @@ test('RST-2 and RST-83 prepare and check a model from both interfaces', async ()
   const first = readFileSync(output)
   expect((await mcp(cwd, 'asset_prepare', { file, id, class: 'prop', origin, clearance })).error).toBe(false)
   expect(readFileSync(output)).toEqual(first)
+  await Promise.all(
+    ['inspect', 'budget'].map(async (verb) => {
+      const result = await cli(cwd, ['asset', verb, ...(verb === 'inspect' ? [id] : [])])
+      expect(result.code, result.said).toBe(0)
+      expect(result.said).toContain(verb === 'inspect' ? 'lod1' : 'textureBytes')
+      expect((await mcp(cwd, 'asset_' + verb, verb === 'inspect' ? { id } : {})).error).toBe(false)
+    }),
+  )
   const checked = await cli(cwd, ['check'])
   expect(checked.code, checked.said).toBe(0)
   writeFileSync(output, first.subarray(1))

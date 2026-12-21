@@ -40,11 +40,21 @@ export function quayCrate() {
       pixels.set([grain, grain, grain, 255], (128 * y + x) * 4)
     }
   const image = writePng({ width: 128, height: 128, pixels })
-  const data = [positions, uv, colours].map((values) => Buffer.from(new Float32Array(values).buffer))
+  // Split faces at their centres so the example exercises real edge collapses.
+  const data = [positions, uv, colours].map((values) => {
+    const stride = (values.length * 3) / positions.length
+    const result: number[] = []
+    for (let i = 0; i < values.length; i += 3 * stride) {
+      const corner = (j: number) => values.slice(i + j * stride, i + (j + 1) * stride)
+      const center = corner(0).map((value, j) => (value + corner(1)[j]! + corner(2)[j]!) / 3)
+      for (let j = 0; j < 3; j++) result.push(...corner(j), ...corner((j + 1) % 3), ...center)
+    }
+    return Buffer.from(new Float32Array(result).buffer)
+  })
   const accessors = ['VEC3', 'VEC2', 'VEC3'].map((type, bufferView) => ({
     type,
     bufferView,
-    count: positions.length / 3,
+    count: positions.length,
     componentType: 5126,
   }))
   data.push(Buffer.from(image))

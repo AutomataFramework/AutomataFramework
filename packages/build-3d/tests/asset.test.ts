@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { quayCrate } from '../../../scripts/quay-crate.ts'
 import { test, expect, afterEach } from 'bun:test'
 import { mkdtempSync, readFileSync, writeFileSync, rmSync, mkdirSync } from 'node:fs'
@@ -88,4 +89,61 @@ test('figure preparation preserves a readable skin', () => {
   const source = readFileSync(join(import.meta.dirname, '../../base-3d/models/automata-boy.glb'))
   const result = readGlb3D('figure', prepareModel(source, { class: 'figure', height: 2 }))
   expect(result.ok && readSkin3D(result.value, 'figure').ok).toBe(true)
+})
+
+test('RST-94 every atlas cell contains a cutout and depth, and both levels reproduce', () => {
+  const { cwd, options } = setup()
+  writeFileSync(join(cwd, options.file), quayCrate())
+  const settings = { ...options, units: 'm', up: 'y' }
+  const folder = join(cwd, prepareAsset3D(cwd, settings))
+  const read = (path: string) => readFileSync(join(folder, path))
+  const records = ['lod0.glb', 'lod1.glb', 'colour.png', 'normal-depth.png'].map(read)
+  expect(records[0]!.equals(records[1]!)).toBe(false)
+  for (const data of records.slice(2)) {
+    const { width, height, pixels } = readRgba3D(data)
+    expect([width, height]).toEqual([512, 512])
+    for (let i = 0; i < 16; i++) {
+      const start = 128 * (i % 4) + 512 * 128 * Math.floor(i / 4)
+      expect(pixels[start * 4 + 3]).toBe(0)
+      expect(pixels[(start + 64 * 513) * 4 + 3]).toBeGreaterThan(0)
+    }
+  }
+  const code = `import {sourceHook} from './scripts/source-3d.ts'
+  await sourceHook()
+  const {prepareAsset3D}=await import('./packages/build-3d/src/index.ts')
+  prepareAsset3D(${JSON.stringify(cwd)},${JSON.stringify(settings)})`
+  execFileSync('node', ['--input-type=module', '-e', code])
+  expect(
+    ['lod0.glb', 'lod1.glb', 'colour.png', 'normal-depth.png'].map(read).every((data, i) => data.equals(records[i]!)),
+  ).toBe(true)
+  writeFileSync(join(folder, 'colour.png'), records[3]!)
+  expect(checkModels3D(cwd)).toHaveLength(1)
+}, 30000)
+
+test('RST-32 a named plan counts repeated instances per sector and rejects missing sectors', async () => {
+  const { cwd, options } = setup()
+  prepareAsset3D(cwd, options)
+  const plan = JSON.parse(readFileSync(join(import.meta.dirname, '../../../docs/examples/sectors3D.json'), 'utf8'))
+  const entry = { kind: 'sectors3D', id: 'yard', path: 'yard.json' }
+  writeFileSync(join(cwd, 'public/automata.json'), JSON.stringify({ content: [entry] }))
+  plan.assets = ['first', 'second'].map((id) => ({ id, asset: 'crate', sector: 'yard', position2D: [1, 1] }))
+  const path = join(cwd, 'public/yard.json')
+  writeFileSync(path, JSON.stringify(plan))
+  const { assetReport } = await import('../src/features/asset-door/reports.ts')
+  const command = assetReport('budget')
+  const io = { cwd, say() {} }
+  const result = await command.run({ plan: 'yard' }, io)
+  if (!result.ok) throw Error(result.problems[0]!.message)
+  const rows = JSON.parse(result.value[0]!)
+  expect(rows).toHaveLength(8)
+  expect(rows[0]).toMatchObject({
+    sector: 'yard/yard',
+    tier: 'low',
+    triangles: 8,
+    textureBytes: 2 * 512 * 512 * 4 + 32 * 32 * 4,
+  })
+  expect(rows[4]).toMatchObject({ sector: 'yard/hall', triangles: 0, textureBytes: 0 })
+  plan.assets[0].sector = 'missing'
+  writeFileSync(path, JSON.stringify(plan))
+  expect((await command.run({ plan: 'yard' }, io)).ok).toBe(false)
 })

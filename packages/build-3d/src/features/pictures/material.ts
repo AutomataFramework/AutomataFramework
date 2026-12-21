@@ -44,7 +44,8 @@ export function materialPictures(model: Model3D, limit: number, store: (bytes: U
         }
         const parts = meshes.filter((_, j) => Object.values(roles[j]!).includes(index))
         if (parts.some((part) => !part.coordinates.length)) throw Error('Include texture coordinates for every map.')
-        cache.set(key, store(writePng(dilateGutter(image, uvCoverage(image, parts)))))
+        const alpha = image.pixels.some((value, offset) => offset % 4 === 3 && value !== 255)
+        cache.set(key, store(writePng(dilateGutter(image, uvCoverage(image, parts)), alpha)))
       }
       return { index: cache.get(key) }
     }

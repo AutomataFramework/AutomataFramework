@@ -165,3 +165,21 @@ camera collision. Other small models default to `props`.
 Keep `SOURCE.md` and `public/models/<id>/` together. The check compares the fitted shape, camera, clearance
 and file hashes, including the original when present. Keep intake files local. Open `/props/` to orbit the
 quay crate and press A or tap **Show collision** to see its fitted box.
+
+### Model detail and budgets
+
+For static models, preparation keeps the cleaned `model.glb` for collision and verification. Load
+`lod0.glb` nearby and `lod1.glb` at middle distance. The two 512 × 512 PNGs hold 16 views.
+`colour.png` carries base colour and coverage. `normal-depth.png` carries object-space normals and
+depth. Small props use the first 64 × 64 pixels of each 128 × 128 cell. The other classes use the full cell.
+
+Run `automata asset inspect quay` (`asset_inspect` with `id`) for dimensions, provenance, collision and limits.
+Run `automata asset budget courtyard` (`asset_budget` with `plan`) for sector totals. Omit the plan to check
+all plans, or the model library when there are no plans. Low counts the middle mesh. Higher tiers count
+the near mesh. Each placement adds triangles. Each distinct model adds its decoded textures and both
+atlases once per sector. The class allowance covers three RGBA maps at the class size and both atlases.
+
+In the stage, list the two meshes with `detailAssets3D`, register the colour atlas with `addImpostor3D`
+and pass the result of `selectDetail3D` to `drawModel3D` with the same owner at every distance.
+The middle mesh starts at 85% of the class far distance. Beyond that distance the nearest view faces
+the camera. On `/props/`, tap **Distance** or press D to cycle through the three distances.

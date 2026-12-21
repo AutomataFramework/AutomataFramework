@@ -62,7 +62,36 @@ function points({ source, accessor }: Omit<Model3D, 'meshes'>, primitive: Primit
           weights: read('WEIGHTS_0', 'VEC4', [5126, 5121, 5123]),
         }
       : {}
-  return { count: indices?.length ?? count, positions, rotations, scales, opacity, colours, matrix, ...skin }
+  const cloth = ['_CLOTH_PARTICLES', '_CLOTH_WEIGHTS', '_CLOTH_TRIANGLE'].some((key) => attributes[key] !== undefined)
+    ? {
+        joints: read('_CLOTH_PARTICLES', 'VEC4', [5121], false),
+        weights: read('_CLOTH_WEIGHTS', 'VEC4'),
+        triangles: read('_CLOTH_TRIANGLE', 'VEC4'),
+      }
+    : undefined
+  if (cloth)
+    for (let i = 0; i < cloth.triangles.length; i += 4) {
+      const triangle = cloth.triangles[i]!
+      let sum = 0
+      for (let j = 1; j <= 3; j++) {
+        const share = cloth.triangles[i + j]!
+        if (share < 0) throw new ModelError('has negative barycentric weights')
+        sum += share
+      }
+      if (!Number.isInteger(triangle) || triangle < 0 || Math.abs(sum - 1) > 1e-5)
+        throw new ModelError('has invalid cloth triangle data')
+    }
+  return {
+    count: indices?.length ?? count,
+    positions,
+    rotations,
+    scales,
+    opacity,
+    colours,
+    matrix,
+    ...skin,
+    ...(cloth && { cloth }),
+  }
 }
 export type Splats3D = NonNullable<ReturnType<typeof points>>
 export function readSplats3D(file: string, bytes: Uint8Array) {

@@ -48,7 +48,17 @@ export function writeGlb(
   data: ReturnType<typeof splats>,
   mark: (binary: Uint8Array) => unknown,
 ) {
-  return encode(data, skin && { skin, rig: skeleton(model, skin), joints: data.joints, weights: data.weights }, mark)
+  const extras = model.source.extras
+  const lattice =
+    data.cloth && extras && typeof extras === 'object' && 'automataCloth' in extras
+      ? { automataCloth: extras.automataCloth }
+      : undefined
+  return encode(
+    data,
+    skin && { skin, rig: skeleton(model, skin), joints: data.joints, weights: data.weights },
+    mark,
+    lattice,
+  )
 }
 type StaticSplats = Omit<ReturnType<typeof splats>, 'joints' | 'weights'>
 export function writeStaticSplats3D(data: StaticSplats): Uint8Array {
@@ -58,6 +68,7 @@ function encode(
   data: StaticSplats,
   binding?: { skin: Skin3D; rig: ReturnType<typeof skeleton>; joints: Uint8Array; weights: Float32Array },
   mark?: (binary: Uint8Array) => unknown,
+  extras?: unknown,
 ) {
   const pieces: Buffer[] = []
   const bufferViews: { buffer: number; byteOffset: number; byteLength: number }[] = []
@@ -88,6 +99,11 @@ function encode(
     [extension + ':SCALE']: add(data.scales, 'VEC3', 3),
     [extension + ':OPACITY']: add(data.opacity, 'SCALAR', 1),
     [extension + ':SH_DEGREE_0_COEF_0']: add(data.colours, 'VEC3', 3),
+    ...(data.cloth && {
+      _CLOTH_PARTICLES: add(data.cloth.particles, 'VEC4', 4),
+      _CLOTH_WEIGHTS: add(data.cloth.weights, 'VEC4', 4),
+      _CLOTH_TRIANGLE: add(data.cloth.triangles, 'VEC4', 4),
+    }),
     ...(binding ? { JOINTS_0: add(binding.joints, 'VEC4', 4), WEIGHTS_0: add(binding.weights, 'VEC4', 4) } : {}),
   }
   const { skin, rig } = binding ?? {}
@@ -108,6 +124,7 @@ function encode(
   const extensions = { [extension]: { kernel: 'ellipse', colorSpace: 'srgb_rec709_display' } }
   return pack(
     {
+      extras,
       asset: mark
         ? { version: '2.0', generator: 'automata bake', extras: { automataBake: mark(binary) } }
         : { version: '2.0', extras: { automataBake: { format: 1 } } },

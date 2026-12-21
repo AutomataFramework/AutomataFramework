@@ -337,6 +337,9 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | [Sculpt a skinned body and face](../../packages/characters-3d/README.md#sculpt-a-skinned-mesh-in-node) | `packages/characters-3d/tests/shape.test.ts` | "RST-38 a grounded skinned figure reaches its requested height" |
 | [Fit clothing and hair and paint one atlas](../../packages/characters-3d/README.md#fit-clothing-and-hair-in-node) | `packages/characters-3d/tests/outfit.test.ts` | "a custom skin replaces the source alongside the painted fabrics" |
 | [Author and bake two skinned characters](../../packages/characters-3d/README.md#author-a-figure) | `packages/characters-3d/tests/author.test.ts` | "RST-37 and RST-44" |
+| Replay a game with cloth and hair motion | `packages/characters-3d/tests/cloth.test.ts` | "RST-39 recorded play" |
+| Bake bound splats and compare ten poses | `packages/characters-3d/tests/cloth.test.ts` | "RST-43 and RST-88 bound splats" |
+| [Compare moving cloth in Vintage](../../packages/characters-3d/README.md#draw-cloth-in-vintage) | `packages/examples-3d/figure/tests/figure.spec.ts` | "RST-43 and RST-88 Vintage cloth" |
 | Walk, plant feet and perform eight gestures at 60 Hz | `packages/characters-3d/tests/motion.test.ts` | "RST-40 stance stays locked" |
 | Compare saved pose numbers in browsers | `packages/characters-3d/tests/motion.spec.ts` | "RST-36 compare the 240-tick walk" |
 | Reach and wave on a slope | `packages/examples-3d/pose/tests/pose.spec.ts` | "RST-67 and RST-68" |

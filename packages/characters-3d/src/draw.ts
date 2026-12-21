@@ -1,1 +1,5 @@
 export type { Appearance3D } from './features/appearance-schema/schema.ts'
+export { cloth3D } from './features/cloth/cloth.ts'
+export { clothDraw3D, clothGLSL3D, clothWGSL3D } from './features/cloth-draw/draw.ts'
+export { secondary3D } from './features/secondary/secondary.ts'
+export { distanceConstraint3D, collide3D } from './features/xpbd/xpbd.ts'

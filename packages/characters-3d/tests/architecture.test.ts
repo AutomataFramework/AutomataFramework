@@ -7,8 +7,10 @@ import manifest from '../package.json' with { type: 'json' }
 
 const source = resolve(import.meta.dir, '../src')
 const play = ['motion-intent', 'gait', 'body-motion', 'hands', 'face-motion', 'actions', 'motion-layer']
+const draw = ['xpbd', 'secondary', 'cloth', 'cloth-draw']
 const parts = [
   ...play,
+  ...draw,
   'appearance-schema',
   'palette',
   'body-shape',
@@ -21,7 +23,7 @@ const parts = [
   'author',
   'commands',
 ]
-const layers = [...parts, 'author.ts']
+const layers = [...parts, 'author.ts', 'draw.ts']
 const owner = (file: string) => file.replace(/^features\//, '').split('/')[0]!
 
 test('only author reaches recipe checks, sculpting and commands at runtime', () => {
@@ -29,7 +31,7 @@ test('only author reaches recipe checks, sculpting and commands at runtime', () 
   expect([...new Bun.Glob('features/*').scanSync({ cwd: source, onlyFiles: false })].map(owner).toSorted()).toEqual(
     parts.toSorted(),
   )
-  expect(layerProblems(source, [...layers, 'draw.ts'])).toEqual([])
+  expect(layerProblems(source, layers)).toEqual([])
   expect(Object.keys(manifest.dependencies).toSorted()).toEqual([
     '@automataframework/3d',
     '@automataframework/base-3d',
@@ -42,7 +44,8 @@ test('only author reaches recipe checks, sculpting and commands at runtime', () 
     const path = resolve(source, file)
     const text = readFileSync(path, 'utf8')
     const from = owner(file)
-    const author = layers.includes(from) && !play.includes(from)
+    const visual = draw.includes(from) || from === 'draw.ts'
+    const author = layers.includes(from) && !play.includes(from) && !visual
     expect([...layers, 'index.ts', 'draw.ts'], file).toContain(from)
     expect(text, file).not.toMatch(/\b(document|window|navigator)\b/)
     if (!author && from !== 'draw.ts')
@@ -60,7 +63,7 @@ test('only author reaches recipe checks, sculpting and commands at runtime', () 
         expect([...layers, 'index.ts', 'draw.ts'], file).toContain(to)
         if (!author && !runtime.has(name) && ['appearance-schema', 'index.ts'].includes(to)) continue
         if (from !== to) {
-          if (!author) expect(play, file).toContain(to)
+          if (!author) expect(visual ? draw : play, file).toContain(to)
           if (from === 'index.ts') continue
           expect(layers, file).toContain(to)
           expect(layers.indexOf(to), file).toBeLessThan(layers.indexOf(from))

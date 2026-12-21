@@ -1,3 +1,5 @@
+import { z } from 'zod'
+import type { Rig3D } from '../rig/rig.ts'
 import { partOf, type Context, type OpenStage, type Result } from '@automataframework/core'
 import type { Geometry3D, GraphicsBackend3D } from '../backend/backend.ts'
 import { queueFigure3D } from '../draw/draw.ts'
@@ -10,6 +12,27 @@ import { remapJoints3D } from '../rig/rig.ts'
 import { meshSurface3D } from '../mesh-surface/mesh.ts'
 import { splatSurface3D } from '../splat-surface/splat.ts'
 
+export const clothGLSL3D = 'texelFetch(offsets,ivec2(int(particles[i]),0),0).xyz*influence[i]'
+export const clothWGSL3D = 'textureLoad(offsets,vec2i(i32(particles[i]),0),0).xyz*influence[i]'
+
+const particle = z.object({
+  mesh: z.enum(['hair', 'garment', 'soft']),
+  pinned: z.boolean(),
+  neighbors: z.array(z.int().min(0).max(255)).max(8),
+  position: z.array(z.number()).length(3),
+  joints: z.array(z.int().min(0)).length(4),
+  weights: z.array(z.number().min(0).max(1)).length(4),
+})
+export type FigureCloth3D = {
+  particles: z.infer<typeof particle>[]
+  rig: Rig3D
+  order: number[]
+  attributes: Float32Array
+}
+const bindings = new WeakMap<Geometry3D, FigureCloth3D>()
+export function figureCloth3D(geometry: Geometry3D) {
+  return bindings.get(geometry)
+}
 const key = Symbol('figure draws')
 const draws = (into?: Context) => partOf(key, () => new Map<string, { parts: Geometry3D[]; order: number[] }>(), into)
 function checked<Value>(result: Result<Value>) {
@@ -57,6 +80,33 @@ export async function loadFigureDraws3D(backend: GraphicsBackend3D, options: Opt
       const renderer = (splats ??= splatSurface3D(backend))
       parts = file.splats.map((points, index) => renderer.prepareSkin(points, skin.primitives[index]!))
     }
+    const extras = file.source.extras
+    const lattice = extras && typeof extras === 'object' && 'automataCloth' in extras ? extras.automataCloth : []
+    const parsed = z.array(particle).max(256).safeParse(lattice)
+    if (!parsed.success) throw Error(path + ' has an invalid cloth lattice.')
+    const particles = parsed.data
+    if (
+      particles.some(
+        (item) => item.neighbors.some((i) => i >= particles.length) || item.joints.some((i) => i >= order.length),
+      )
+    )
+      throw Error(path + ' has an invalid cloth lattice.')
+    parts.forEach((geometry, index) => {
+      const binding = skin.primitives[index]!.cloth
+      if (!binding) return
+      if (particles.length && binding.joints.some((i) => i >= particles.length))
+        throw Error(path + ' references an unknown cloth particle.')
+      const indices = 'meshes' in file ? file.meshes[index]!.indices : undefined
+      const attributes = new Float32Array((indices?.length ?? binding.joints.length / 4) * 8)
+      for (let i = 0; i < attributes.length / 8; i++) {
+        const start = (indices?.[i] ?? i) * 4
+        for (let j = 0; j < 4; j++) {
+          attributes[i * 8 + j] = binding.joints[start + j]!
+          attributes[i * 8 + 4 + j] = binding.weights[start + j]!
+        }
+      }
+      bindings.set(geometry, { attributes, particles, rig, order })
+    })
     prepared.set(id, { parts, order })
   }
   giveFigures3D(figures, own)

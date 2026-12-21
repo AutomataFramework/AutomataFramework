@@ -1,14 +1,15 @@
 import { test, expect } from '@playwright/test'
 import { join } from 'node:path'
 import { buildFigure } from '../../../../scripts/preview.ts'
-import type { inspection3D } from '@automataframework/3d'
+import type { inspection3D, Stage3D } from '@automataframework/3d'
 
 type Studio = {
+  stage: Stage3D
   yaw(): number
   inspect: ReturnType<ReturnType<typeof inspection3D>['connect']>
   rendererName3D(): string
 }
-type Browser = typeof globalThis & { __automata3D: Studio; extensions: string[]; button: number }
+type Browser = typeof globalThis & { __automata3D: Studio; advance: () => void; extensions: string[]; button: number }
 
 test.use({
   browserName: 'chromium',
@@ -188,3 +189,83 @@ for (const backend of ['webgl2', 'webgpu'])
     expect(frame.compare.triangles).toBeGreaterThan(frame.mesh.triangles)
     expect(frame.compare.triangles).toBeLessThan(frame.splat.triangles)
   })
+
+for (const backend of ['webgl2', 'webgpu']) {
+  test('RST-43 and RST-88 Vintage cloth coverage and release on ' + backend, async ({ page }, info) => {
+    test.setTimeout(150000)
+    const folder = info.outputPath('figure')
+    await buildFigure(folder)
+    await page.route('http://localhost/**', (route) =>
+      route.fulfill({ path: join(folder, new URL(route.request().url()).pathname.slice(1) || 'index.html') }),
+    )
+    await page.addInitScript((renderer) => {
+      if (renderer === 'webgl2') Object.defineProperty(navigator, 'gpu', { value: undefined })
+      const host = globalThis as Browser
+      host.extensions = []
+      const original = WebGL2RenderingContext.prototype.getExtension
+      WebGL2RenderingContext.prototype.getExtension = new Proxy(original, {
+        apply(target, receiver, args) {
+          host.extensions.push(args[0])
+          return Reflect.apply(target, receiver, args)
+        },
+      })
+      const frames = new Map<number, FrameRequestCallback>()
+      let next = 0
+      window.requestAnimationFrame = (callback) => {
+        frames.set(++next, callback)
+        return next
+      }
+      window.cancelAnimationFrame = (id) => {
+        frames.delete(id)
+      }
+      host.advance = () => {
+        const current = [...frames.values()]
+        frames.clear()
+        for (const callback of current) callback(performance.now())
+      }
+    }, backend)
+    await page.goto('http://localhost/')
+    await page.waitForFunction(() => !!(globalThis as Browser)['__automata3D'], undefined, { polling: 100 })
+    const result = await page.evaluate(async () => {
+      const host = globalThis as Browser
+      const { stage } = host['__automata3D']
+      const buttons = [...document.querySelectorAll('button')]
+      const click = (label: string) => buttons.find((button) => button.textContent === label)!.click()
+      async function frame() {
+        host.advance()
+        const { owner, colour } = await stage.readTargets3D()
+        return { counts: [2, 3].map((id) => owner.filter((value) => value === id).length), colour }
+      }
+      click('Authored')
+      const mesh = await frame()
+      const next = await frame()
+      click('Splat')
+      const splat = await frame()
+      const later = await frame()
+      const name = stage.rendererName3D()
+      const live = stage.gpuBytes3D()
+      stage.release()
+      return {
+        name,
+        mesh: mesh.counts,
+        splat: splat.counts,
+        live,
+        released: stage.gpuBytes3D(),
+        extensions: host.extensions,
+        movement: [
+          mesh.colour.some((v, i) => v !== next.colour[i]),
+          splat.colour.some((v, i) => v !== later.colour[i]),
+        ],
+      }
+    })
+    expect(result.name).toBe(backend)
+    expect(result.extensions).toEqual([])
+    expect(result.live).toBeGreaterThan(0)
+    expect(result.released).toBe(0)
+    expect(result.movement).toEqual([true, true])
+    for (const [index, count] of result.mesh.entries()) {
+      expect(count).toBeGreaterThan(1000)
+      expect(Math.abs(result.splat[index]! / count - 1), JSON.stringify(result)).toBeLessThanOrEqual(0.02)
+    }
+  })
+}

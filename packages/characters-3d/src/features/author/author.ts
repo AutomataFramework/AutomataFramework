@@ -137,6 +137,19 @@ export function authorFigure3D(base: Base3D | PreparedFigure3D, appearance: Appe
     const binary = Buffer.concat(pieces)
     const output = packGlb3D(
       {
+        extras: {
+          automataCloth: cloth.particles.map(({ mesh, vertex, pinned, neighbors }) => {
+            const part = mesh === 'hair' ? hair : garment
+            return {
+              mesh,
+              pinned,
+              neighbors,
+              position: Array.from(part.positions.slice(vertex * 3, vertex * 3 + 3)),
+              joints: Array.from(part.joints.slice(vertex * 4, vertex * 4 + 4)),
+              weights: Array.from(part.weights.slice(vertex * 4, vertex * 4 + 4)),
+            }
+          }),
+        },
         asset: { version: '2.0', extras: { automataAuthor: record } },
         buffers: [{ byteLength }],
         bufferViews,

@@ -6,7 +6,7 @@ import { compose3D, type Matrix4 } from '../maths/matrix.ts'
 export type SkinModel3D = Model3D | (Omit<Model3D, 'meshes'> & { splats: Splats3D[] })
 export type Skin3D = {
   joints: { node: number; name: string; parent: number; inverseBind: Matrix4; ancestors: number[] }[]
-  primitives: { joints: number[]; weights: number[] }[]
+  primitives: { joints: number[]; weights: number[]; cloth?: { joints: number[]; weights: number[] } }[]
 }
 
 export function readSkin3D(model: SkinModel3D, file: string): Result<Skin3D> {
@@ -94,7 +94,25 @@ export function readSkin3D(model: SkinModel3D, file: string): Result<Skin3D> {
         )
       for (let offset = 0; offset < 4; offset++) weights[start + offset] = values[start + offset]! / sum
     }
-    primitives.push({ joints: points.slice(), weights })
+    const particles = 'attributes' in part ? read('_CLOTH_PARTICLES') : part.cloth?.joints
+    const influences = 'attributes' in part ? read('_CLOTH_WEIGHTS') : part.cloth?.weights
+    if (particles || influences) {
+      if (
+        !particles ||
+        !influences ||
+        particles.length !== weights.length ||
+        influences.length !== weights.length ||
+        particles.some((value) => !Number.isInteger(value) || value < 0 || value > 255) ||
+        influences.some((value) => !Number.isFinite(value) || value < 0 || value > 1)
+      )
+        return fail('has invalid cloth bindings')
+      for (let i = 0; i < weights.length; i += 4) {
+        const sum = influences[i]! + influences[i + 1]! + influences[i + 2]! + influences[i + 3]!
+        if (sum && Math.abs(sum - 1) > 1e-5) return fail('has invalid cloth weights')
+      }
+    }
+    const cloth = particles && influences?.some(Boolean) ? { joints: particles, weights: influences } : undefined
+    primitives.push({ joints: points.slice(), weights, ...(cloth && { cloth }) })
   }
   return { ok: true, value: { joints, primitives } }
 }

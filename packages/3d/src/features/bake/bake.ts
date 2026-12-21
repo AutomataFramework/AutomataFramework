@@ -8,7 +8,7 @@ import { splats } from '../bake-splats/splats.ts'
 import { writeGlb } from '../glb-write/write.ts'
 
 const sha256 = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex')
-function settings(bytes: Uint8Array, { seed, count, density, names }: BakeOptions3D) {
+function settings(bytes: Uint8Array, { seed, count, density, names }: BakeOptions3D, format: number) {
   const joints = names.joints
   const rig = {
     names: names.names,
@@ -20,7 +20,7 @@ function settings(bytes: Uint8Array, { seed, count, density, names }: BakeOption
           .map((key) => [key, joints[key]]),
       ),
   }
-  return { format: 1, source: sha256(bytes), seed, count, density: { face: density.face, hands: density.hands }, rig }
+  return { format, source: sha256(bytes), seed, count, density: { face: density.face, hands: density.hands }, rig }
 }
 const basename = (file: string) => file.split(/[\\/]/).at(-1)!
 export function bakeModel3D(file: string, bytes: Uint8Array, options: BakeOptions3D): Result<Uint8Array> {
@@ -49,7 +49,10 @@ export function bakeModel3D(file: string, bytes: Uint8Array, options: BakeOption
     const data = splats(model, skin, options)
     return {
       ok: true,
-      value: writeGlb(model, skin, data, (binary) => ({ ...settings(bytes, options), points: sha256(binary) })),
+      value: writeGlb(model, skin, data, (binary) => ({
+        ...settings(bytes, options, data.cloth ? 2 : 1),
+        points: sha256(binary),
+      })),
     }
   } catch (error) {
     if (!(error instanceof ModelError)) throw error
@@ -104,7 +107,12 @@ export function bakeProblems3D(
   const mark = readMark(baked)
   if (!mark)
     return problem('was changed by hand', 'It is a made file: run `automata bake` and change ' + name + ' instead.')
-  if (JSON.stringify(mark) !== JSON.stringify({ ...settings(bytes, options), points: mark.points }))
+  const bound = model.value.meshes.some(
+    ({ attributes }) =>
+      attributes['_CLOTH_WEIGHTS'] !== undefined && model.value.accessor(attributes['_CLOTH_WEIGHTS']).some(Boolean),
+  )
+  if (bound && mark.format === 1) return problem('is a format 1 bake and has no cloth', 'Run `automata bake` again.')
+  if (JSON.stringify(mark) !== JSON.stringify({ ...settings(bytes, options, bound ? 2 : 1), points: mark.points }))
     return problem('was baked from an older ' + name + ' or older settings')
   return []
 }

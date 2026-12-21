@@ -1,3 +1,5 @@
+import { clothDraw3D } from '@automataframework/characters-3d/draw'
+import { vintageLook3D } from '@automataframework/vintage-3d'
 import * as core from '@automataframework/core'
 import * as scene from '@automataframework/3d/scene'
 import * as studio from '@automataframework/3d'
@@ -10,7 +12,9 @@ const modes = ['mesh', 'splat', 'compare']
 const manifest: core.Manifest = await (await fetch('built/studio.json')).json()
 const own = core.createContext()
 const { pipeline, connect } = studio.inspection3D()
-const open = studio.openStage3D({ looks: [pipeline] })
+const wind = (tick: number) => 9 * Math.sin(tick * 0.07)
+const motion = clothDraw3D(() => state.tick, wind)
+const open = studio.openStage3D({ looks: [pipeline, vintageLook3D({ cloth: motion.cloth })] })
 const read = async (path: string) => (await fetch(path)).blob()
 const stage = await core.provide(own, () => open({ parent, pixelArt: false, read, manifest }))
 const controls: core.Controls = await (await fetch('controls.json')).json()
@@ -21,17 +25,12 @@ onkeydown = (e) => {
   if (e.key === 'Escape' && document.pointerLockElement) document.exitPointerLock()
 }
 onkeyup = (event) => event.code === 'Space' && event.preventDefault()
-let view = 0,
-  mode = 0,
-  yaw = 0,
-  pitch = 0,
-  hidden = false,
-  paused = false,
-  subject = 0,
-  pair = 0
-const speed = { x: 0, y: 0 },
-  settings = scene.cameras3D().look
+let { view, mode, yaw, pitch, subject, pair } = { view: 0, mode: 0, yaw: 0, pitch: 0, subject: 0, pair: 0 }
+let { hidden, paused } = { hidden: false, paused: false }
+const speed = { x: 0, y: 0 }
+const { look: settings } = scene.cameras3D()
 function select(next: number, camera = next === 2 ? 3 : view % 3) {
+  motion.reset()
   mode = next
   view = camera
   yaw = pitch = speed.x = speed.y = 0
@@ -42,6 +41,7 @@ function select(next: number, camera = next === 2 ? 3 : view % 3) {
 }
 const cycle = () => select(view === 2 ? 2 : mode % 2, (view + 1) % 4)
 function show(index: number) {
+  stage.look(index ? 'vintage' : 'plain')
   pair = index
   select(mode, view)
 }
@@ -117,4 +117,4 @@ const inspect = connect(stage, {
     stage.draw(game, state)
   },
 })
-Object.assign(globalThis, { __automata3D: { inspect, yaw: () => yaw, rendererName3D: stage.rendererName3D } })
+Object.assign(globalThis, { __automata3D: { inspect, yaw: () => yaw, rendererName3D: stage.rendererName3D, stage } })

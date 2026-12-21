@@ -357,6 +357,22 @@ test('RST-37 author, record, bake and reject edited figures in a game', async ()
   expect(await cli(cwd, ['check'])).toEqual({ code: 0, said: 'All good. The game is ready to play.' })
   const bake = await cli(cwd, ['bake', 'keeper-figure'])
   expect(bake.said).toContain('keeper.splat.glb')
+  const figurePath = join(folder, 'built/keeper.json')
+  const original = readFileSync(figurePath, 'utf8')
+  const splatPath = join(folder, 'built/keeper.splat.glb')
+  const bound = readFileSync(splatPath)
+  const header = JSON.parse(bound.toString('utf8', 20, 20 + bound.readUInt32LE(12)))
+  expect(header.asset.extras.automataBake.format).toBe(2)
+  writeFileSync(figurePath, JSON.stringify({ ...JSON.parse(original), surface: 'splat' }))
+  writeFileSync(
+    splatPath,
+    readFileSync(join(import.meta.dirname, '../../../../base-3d/models/automata-girl.splat.glb')),
+  )
+  const stale = await cli(cwd, ['check'])
+  expect(stale.code).toBe(1)
+  expect(stale.said).toContain('keeper.splat.glb is a format 1 bake and has no cloth. Run `automata bake` again.')
+  writeFileSync(splatPath, bound)
+  writeFileSync(figurePath, original)
   const model = join(folder, 'built/keeper.glb')
   const bytes = readFileSync(model)
   bytes[bytes.length - 1] = bytes[bytes.length - 1]! ^ 1

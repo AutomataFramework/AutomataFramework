@@ -1,7 +1,6 @@
-import { add3D, dot3D, normalize3D, length3D, subtract3D, type Vector3D } from '@automataframework/core'
-import { harmonics3D } from '@automataframework/3d/scene'
+import { dot3D, normalize3D, length3D, subtract3D, type Vector3D } from '@automataframework/core'
 import { z } from 'zod'
-import { along, type Occlusion3D } from '../light-occlusion/index.ts'
+import type { Occlusion3D } from '../light-occlusion/index.ts'
 
 const vector = z.object({ x: z.number(), y: z.number(), z: z.number() })
 const colour = z.tuple([z.number().nonnegative(), z.number().nonnegative(), z.number().nonnegative()])
@@ -34,17 +33,168 @@ export const settings = z.object({
 export type LightOptions3D = z.input<typeof settings>
 type Settings = z.output<typeof settings>
 
-function sampler(seed: number) {
-  function coordinate() {
-    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
-    return seed / 2147483648 - 1
-  }
-  return () => {
+function vector3D(): Vector3D {
+  return { x: 0, y: 0, z: 0 }
+}
+
+function next(value: number) {
+  return (Math.imul(value, 1664525) + 1013904223) | 0
+}
+
+export function probeTracer(
+  cast: Occlusion3D,
+  options: Settings,
+  key: Settings['sunKeys'][number],
+  surface?: Vector3D,
+) {
+  const result = new Float64Array(surface ? 3 : 27)
+  const basis = new Float64Array(9)
+  const sunRay = normalize3D(key.direction)
+  const primary = vector3D(),
+    bounce = vector3D(),
+    lampRay = vector3D()
+  const hit = { normal: vector3D(), position3D: vector3D(), distance: 0 }
+  const shadow = cast.shadow ?? ((origin: Vector3D, ray: Vector3D, limit: number) => !!cast(origin, ray, limit))
+  let seed = 0,
+    red = 0,
+    green = 0,
+    blue = 0
+  function random(ray: Vector3D, normal?: Vector3D) {
+    let state = seed
     for (;;) {
-      const point = { x: coordinate(), y: coordinate(), z: coordinate() }
-      const square = dot3D(point, point)
-      if (square > 0 && square <= 1) return normalize3D(point)
+      const first = next(state),
+        second = next(first)
+      state = next(second)
+      const x = first / 2147483648,
+        y = second / 2147483648,
+        sampleZ = state / 2147483648
+      const square = x * x + y * y + sampleZ * sampleZ
+      if (square > 1 || square === 0) continue
+      seed = state
+      const length = Math.sqrt(square)
+      ray.x = x / length
+      ray.y = y / length
+      ray.z = sampleZ / length
+      break
     }
+    if (normal) {
+      ray.x += normal.x
+      ray.y += normal.y
+      ray.z += normal.z
+      normalize3D(ray, ray)
+    }
+  }
+  function project(ray: Vector3D, r: number, g: number, b: number, weight: number) {
+    if (surface) {
+      const cosine = Math.max(0, dot3D(surface, ray))
+      result[0]! += (r * weight * cosine) / Math.PI
+      result[1]! += (g * weight * cosine) / Math.PI
+      result[2]! += (b * weight * cosine) / Math.PI
+      return
+    }
+    // Match harmonics3D in the runtime without allocating a basis for every ray.
+    const { x, y, z: directionZ } = ray
+    basis[0] = 0.2820947918
+    basis[1] = 0.4886025119 * y
+    basis[2] = 0.4886025119 * directionZ
+    basis[3] = 0.4886025119 * x
+    basis[4] = 1.0925484306 * x * y
+    basis[5] = 1.0925484306 * y * directionZ
+    basis[6] = 0.3153915653 * (3 * directionZ * directionZ - 1)
+    basis[7] = 1.0925484306 * x * directionZ
+    basis[8] = 0.5462742153 * (x * x - y * y)
+    for (let band = 0; band < basis.length; band++) {
+      const factor = basis[band]! * weight * Math.PI * (band === 0 ? 1 : band < 4 ? 2 / 3 : 1 / 4)
+      result[band * 3]! += r * factor
+      result[band * 3 + 1]! += g * factor
+      result[band * 3 + 2]! += b * factor
+    }
+  }
+  function source(
+    origin: Vector3D,
+    normal: Vector3D | undefined,
+    ray: Vector3D,
+    rgb: [number, number, number],
+    distance: number,
+    weight: number,
+  ) {
+    const cosine = normal ? dot3D(normal, ray) : 1
+    if (cosine <= 0 || shadow(origin, ray, distance)) return
+    if (!normal) project(ray, rgb[0], rgb[1], rgb[2], weight)
+    else {
+      red += (rgb[0] * cosine * weight) / Math.PI
+      green += (rgb[1] * cosine * weight) / Math.PI
+      blue += (rgb[2] * cosine * weight) / Math.PI
+    }
+  }
+  function direct(origin: Vector3D, normal?: Vector3D, directSun?: Float64Array) {
+    red = green = blue = 0
+    if (normal || !surface) source(origin, normal, sunRay, key.colour, Infinity, 1)
+    directSun?.set(result)
+    for (let i = 0; i < options.lamps.length; i++) {
+      const lamp = options.lamps[i]!
+      const count = lamp.radius && !normal ? options.samples : 1
+      for (let sample = 0; sample < count; sample++) {
+        if (lamp.radius) {
+          random(lampRay)
+          lampRay.x = lamp.position3D.x + lampRay.x * lamp.radius
+          lampRay.y = lamp.position3D.y + lampRay.y * lamp.radius
+          lampRay.z = lamp.position3D.z + lampRay.z * lamp.radius
+          subtract3D(lampRay, origin, lampRay)
+        } else subtract3D(lamp.position3D, origin, lampRay)
+        const distance = length3D(lampRay)
+        normalize3D(lampRay, lampRay)
+        source(origin, normal, lampRay, lamp.colour, distance, 1 / (count * Math.max(0.01, distance * distance)))
+      }
+    }
+  }
+  function sky(visible: boolean) {
+    red = visible ? key.sky[0] : 0
+    green = visible ? key.sky[1] : 0
+    blue = visible ? key.sky[2] : 0
+  }
+  function gather(origin: Vector3D, ray: Vector3D, remaining: number) {
+    if (!remaining) {
+      sky(ray.y > 0 && !shadow(origin, ray, Infinity))
+      return
+    }
+    const found = cast.closest ? (cast.closest(origin, ray, hit) ? hit : undefined) : cast(origin, ray)
+    if (!found) {
+      sky(ray.y > 0)
+      return
+    }
+    const { position3D, normal } = found
+    const point = hit.position3D
+    point.x = position3D.x + normal.x * 1e-5
+    point.y = position3D.y + normal.y * 1e-5
+    point.z = position3D.z + normal.z * 1e-5
+    direct(point, normal)
+    const r = red,
+      g = green,
+      b = blue
+    random(bounce, normal)
+    gather(point, bounce, remaining - 1)
+    red = 0.6 * (r + red)
+    green = 0.6 * (g + green)
+    blue = 0.6 * (b + blue)
+  }
+  // The caller consumes the result before tracing another texel.
+  return (position3D: Vector3D, index: number, directSun?: Float64Array) => {
+    // Flipping the sign bit commutes with the odd LCG multiplier. Signed
+    // coordinates then give the same [-1, 1) samples without unsigned conversion.
+    seed = (options.seed + Math.imul(index, 2654435761)) ^ 0x80000000
+    result.fill(0)
+    direct(position3D, undefined, directSun)
+    for (let sample = 0; sample < options.samples; sample++) {
+      random(primary, surface)
+      gather(position3D, primary, 2)
+      if (surface) {
+        result[0]! += red / options.samples
+        result[1]! += green / options.samples
+        result[2]! += blue / options.samples
+      } else project(primary, red, green, blue, (4 * Math.PI) / options.samples)
+    }
+    return result
   }
 }
 
@@ -57,66 +207,5 @@ export function traceProbe(
   surface?: Vector3D,
   directSun?: Float64Array,
 ) {
-  const random = sampler(options.seed + Math.imul(index, 2654435761))
-  const result = new Float64Array(surface ? 3 : 27)
-  // Convolve incident radiance with the clamped cosine kernel once, at bake time.
-  function project(ray: Vector3D, rgb: number[], weight: number) {
-    if (surface) {
-      const cosine = Math.max(0, dot3D(surface, ray))
-      for (let i = 0; i < 3; i++) result[i] = result[i]! + (rgb[i]! * weight * cosine) / Math.PI
-      return
-    }
-    for (const [band, value] of harmonics3D(ray).entries()) {
-      const factor = value * weight * Math.PI * (band === 0 ? 1 : band < 4 ? 2 / 3 : 1 / 4)
-      for (let channel = 0; channel < 3; channel++) {
-        const slot = band * 3 + channel
-        result[slot] = result[slot]! + rgb[channel]! * factor
-      }
-    }
-  }
-  function direct(origin: Vector3D, normal?: Vector3D) {
-    const radiance = [0, 0, 0]
-    function source(ray: Vector3D, rgb: number[], distance = Infinity, weight = 1) {
-      const cosine = normal ? dot3D(normal, ray) : 1
-      if (cosine <= 0 || cast(origin, ray, distance)) return
-      if (!normal) project(ray, rgb, weight)
-      else
-        for (let channel = 0; channel < 3; channel++)
-          radiance[channel] = radiance[channel]! + (rgb[channel]! * cosine * weight) / Math.PI
-    }
-    if (normal || !surface) source(normalize3D(key.direction), key.colour)
-    if (!normal) directSun?.set(result)
-    for (const lamp of options.lamps) {
-      const count = lamp.radius && !normal ? options.samples : 1
-      for (let sample = 0; sample < count; sample++) {
-        const target = lamp.radius ? along(lamp.position3D, random(), lamp.radius) : lamp.position3D
-        const delta = subtract3D(target, origin),
-          distance = length3D(delta)
-        source(normalize3D(delta), lamp.colour, distance, 1 / (count * Math.max(0.01, distance * distance)))
-      }
-    }
-    return radiance
-  }
-  function gather(origin: Vector3D, ray: Vector3D, remaining: number): number[] {
-    const hit = cast(origin, ray)
-    if (!hit) return ray.y > 0 ? key.sky : [0, 0, 0]
-    if (!remaining) return [0, 0, 0]
-    const point = along(hit.position3D, hit.normal, 1e-5)
-    const lighting = direct(point, hit.normal)
-    // Adding a uniform sphere direction to the normal gives cosine-weighted scattering.
-    const bounced = gather(point, normalize3D(add3D(hit.normal, random())), remaining - 1)
-    return lighting.map((value, channel) => 0.6 * (value + bounced[channel]!))
-  }
-  direct(position3D)
-  for (let sample = 0; sample < options.samples; sample++) {
-    if (surface) {
-      const ray = normalize3D(add3D(surface, random()))
-      const rgb = gather(position3D, ray, 2)
-      for (let i = 0; i < 3; i++) result[i] = result[i]! + rgb[i]! / options.samples
-      continue
-    }
-    const ray = random()
-    project(ray, gather(position3D, ray, 2), (4 * Math.PI) / options.samples)
-  }
-  return result
+  return probeTracer(cast, options, key, surface)(position3D, index, directSun)
 }

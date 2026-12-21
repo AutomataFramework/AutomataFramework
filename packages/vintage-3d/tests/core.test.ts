@@ -58,10 +58,12 @@ test('near splats retain full density while distant splats widen and decimate', 
   const near = splatLod3D(180, 20000, lod),
     dense = splatLod3D(180, 48000, lod),
     far = splatLod3D(20, 20000, lod)
-  expect(near.stride).toBe(1)
-  expect(dense.stride).toBe(1)
+  expect(near.keepRatio).toBe(1)
+  expect(dense.keepRatio).toBe(1)
   expect(dense.scale).toBeLessThan(near.scale)
-  expect(far.stride).toBe(lod.farStride)
+  expect(far.keepRatio).toBe(1 / lod.farStride)
+  const middle = splatLod3D(80, 20000, lod)
+  expect(middle.keepRatio).toBeLessThan(splatLod3D(80.01, 20000, lod).keepRatio)
   expect(far.scale).toBeGreaterThan(near.scale)
 })
 test('odd mip levels include the last texel and release accounting balances exactly once', () => {

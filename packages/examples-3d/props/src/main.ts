@@ -92,24 +92,18 @@ function eye() {
 function describe() {
   const position3D = eye()
   const detail = studio.selectDetail3D(crate, position3D, feet[1]!)
-  const status = detail.level
-  return status === 'impostor'
-    ? { status, used: detail.view! + 1, limit: crate.impostor.directions.length }
-    : { status, used: budget[status], limit: budget.limits[status] }
+  const { level: mesh } = detail
+  return { status: level === 2 ? 'far' : mesh, used: budget[mesh], limit: budget.limits[mesh] }
 }
-const atlas = await read(root + 'colour.png')
 startGame(
   game,
   studioShell(
-    async (options) => {
-      const own = core.context()
+    (options) => {
       const manifest = {
         ...options.manifest,
         assets: [...options.manifest.assets, ...studio.detailAssets3D(crate, root)],
       }
-      const stage = await open({ ...options, manifest })
-      await core.provide(own, () => studio.addImpostor3D(crate, atlas))
-      return stage
+      return open({ ...options, manifest })
     },
     { yaw: () => yaw },
   ),

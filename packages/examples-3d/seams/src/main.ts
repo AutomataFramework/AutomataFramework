@@ -1,3 +1,4 @@
+import { modernLook3D } from '@automataframework/modern-3d'
 import { vintageLook3D } from '@automataframework/vintage-3d'
 import { startGame } from '@automataframework/shell'
 import { motionLevel, partOf, wasPressed, type Game } from '@automataframework/core'
@@ -68,13 +69,15 @@ const key = Symbol()
 const masks = { both: 7, plain: 1, spots: 3, bands: 5 }
 const tag = { mask: 0 }
 const vintage = vintageLook3D({ bloom: false })
-const pipeline: studio.FramePipeline3D = {
-  ...vintage,
-  draw(frame, shot, hooks) {
-    for (const batch of frame.solid.draws)
-      if (studio.isFigureBatch3D(batch) && batch.tag === tag) tag.mask = batch.layerMask
-    vintage.draw(frame, shot, hooks)
-  },
+function trackLayers(look: studio.FramePipeline3D): studio.FramePipeline3D {
+  return {
+    ...look,
+    draw(frame, shot, hooks) {
+      for (const batch of frame.solid.draws)
+        if (studio.isFigureBatch3D(batch) && batch.tag === tag) tag.mask = batch.layerMask
+      look.draw(frame, shot, hooks)
+    },
+  }
 }
 const paperWings: Game<{ wings: string; marks: keyof typeof masks }> = {
   init: () => ({ wings: 'sun', marks: 'both' }),
@@ -102,4 +105,7 @@ const paperWings: Game<{ wings: string; marks: keyof typeof masks }> = {
     studio.drawFigure3D('wings', { matrices }, { owner: 7, layerMask: masks[game.marks], tag })
   },
 }
-startGame(paperWings, studioShell(studio.openStage3D({ looks: [pipeline] }), { tag }))
+startGame(
+  paperWings,
+  studioShell(studio.openStage3D({ looks: [trackLayers(vintage), trackLayers(modernLook3D())] }), { tag }),
+)

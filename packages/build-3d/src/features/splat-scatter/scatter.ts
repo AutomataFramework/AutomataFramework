@@ -1,5 +1,5 @@
 import { writeStaticSplats3D } from '@automataframework/3d/bake'
-import { cross3D, length3D, seededRandom, subtract3D, type Vector3D } from '@automataframework/core'
+import { clamp, cross3D, length3D, seededRandom, subtract3D, type Vector3D } from '@automataframework/core'
 import type { CompiledSectors3D } from '../plan-check/check.ts'
 import type { SectorsPlan3D } from '../plan-schema/schema.ts'
 import { contains2D } from '../plan-geometry/geometry.ts'
@@ -9,7 +9,7 @@ import { wallThickness } from '../colliders/build.ts'
 
 type Scatter = NonNullable<SectorsPlan3D['splats']>[number]
 type Span = ReturnType<typeof surfaceSpans3D>['spans'][number]
-type Point = [number, number, number]
+type Point = [number, number, number] & { crown?: { local: number[]; rotation: number[]; height: number } }
 export class ScatterError extends Error {}
 
 function stream(seed: number, id: string) {
@@ -69,6 +69,32 @@ function wallTest(plan: CompiledSectors3D) {
     })
 }
 
+const magnitude = (x: number, y: number, z: number) => length3D({ x, y, z })
+function crownShape(yaw: number) {
+  const cosine = Math.cos(yaw),
+    sine = Math.sin(yaw)
+  return (x: number, y: number, z: number) => {
+    const u = x * cosine + z * sine,
+      v = z * cosine - x * sine
+    return Math.min(
+      magnitude(u / 0.59, (y - 0.34) / 0.62, v / 0.56) - 1,
+      magnitude((u - 0.36) / 0.59, (y + 0.1) / 0.55, v / 0.53) - 1,
+      magnitude((u + 0.33) / 0.56, (y + 0.16) / 0.57, (v - 0.23) / 0.55) - 1,
+      magnitude((u + 0.14) / 0.61, (y + 0.13) / 0.54, (v + 0.34) / 0.59) - 1,
+    )
+  }
+}
+function outward(field: ReturnType<typeof crownShape>, x: number, y: number, z: number) {
+  const h = 0.001
+  const a = field(x + h, y, z) - field(x - h, y, z)
+  const b = field(x, y + h, z) - field(x, y - h, z)
+  const c = field(x, y, z + h) - field(x, y, z - h)
+  // The first covariance axis carries the normal of an isotropic splat.
+  const w = magnitude(a, b, c) + a
+  const length = magnitude(b, c, w)
+  return length ? [0, -c / length, b / length, w / length] : [0, 1, 0, 0]
+}
+
 function sampler(
   plan: CompiledSectors3D,
   source: Pick<SectorsPlan3D, 'seed' | 'assets'>,
@@ -96,12 +122,33 @@ function sampler(
     if (!asset || (asset.class ?? asset.asset) !== 'tree' || !contains2D(sector, asset.position2D))
       throw new ScatterError('Place the canopy on a tree inside its sector.')
     const [x, z] = asset.position2D
-    const centre = target3D ?? [x, floorAt(sector, asset.position2D) + radius, z]
-    const offset = () => radius * (2 * random() - 1)
-    return (): Point | undefined => {
-      const point = aboveFloor([centre[0] + offset(), centre[1] + offset(), centre[2] + offset()])
-      if (point && point.reduce((sum, value, index) => sum + (value - centre[index]!) ** 2, 0) <= radius * radius)
-        return point
+    const floor = floorAt(sector, asset.position2D)
+    const centre = target3D ?? [x, floor + radius, z]
+    const crown = crownShape(random() * 2 * Math.PI)
+    return () => {
+      const angle = random() * 2 * Math.PI
+      const height = random() * 2 - 1
+      const horizontal = Math.sqrt(1 - height * height)
+      const dx = horizontal * Math.cos(angle),
+        dz = horizontal * Math.sin(angle)
+      // All lobes contain the centre. Trace out to the last surface along this ray.
+      let low = 0,
+        high = 1
+      for (let step = 0; step < 12; step++) {
+        const mid = (low + high) / 2
+        if (crown(dx * mid, height * mid, dz * mid) < 0) low = mid
+        else high = mid
+      }
+      const point = aboveFloor([
+        centre[0] + dx * low * radius,
+        centre[1] + height * low * radius,
+        centre[2] + dz * low * radius,
+      ])
+      if (!point) return
+      const rotation = outward(crown, dx * low, height * low, dz * low)
+      const local: Point = [point[0] - x, point[1] - floor, point[2] - z]
+      point.crown = { local, rotation, height: height * low }
+      return point
     }
   }
   if (asset || target3D) throw new ScatterError('Use a tree and target3D only for a canopy.')
@@ -167,13 +214,13 @@ export function scatterSplats3D(plan: CompiledSectors3D, source: Pick<SectorsPla
       rotations[4 * index + 3] = 1
       scales.set([size, size, size], 3 * index)
       let tint = 0.82 + random() * 0.18
-      if (kind === 'canopy') {
-        const angle = (brush() - 0.5) * 1.2
-        rotations.set([0, 0, Math.sin(angle), Math.cos(angle)], 4 * index)
-        scales.set([size * (1.3 + brush()), size * 0.64, size * 1.15], 3 * index)
-        opacity[index] = 0.55 + brush() * 0.29
-        const height = (point[1] - (entry.target3D?.[1] ?? point[1])) / radius
-        tint *= 0.7 + brush() * 0.48 + height * 0.32
+      if (point.crown) {
+        positions.set(point.crown.local, 3 * index)
+        rotations.set(point.crown.rotation, 4 * index)
+        const leaf = clamp(size * (2.3 + brush() * 0.8), radius * 0.01, radius * 0.16)
+        scales.fill(leaf, 3 * index, 3 * index + 3)
+        opacity[index] = 1
+        tint *= 0.82 + brush() * 0.32 + point.crown.height * 0.32
       }
       colours.set(
         palette[kind].map((channel) => (channel * tint - 0.5) / 0.28209479177387814),

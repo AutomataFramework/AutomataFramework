@@ -141,6 +141,23 @@ Primitives are centred at their position. Depth runs along Z. Use thickness for 
 segments for round sections and count for louvers and fasteners. A lathe profile gives radius fractions at evenly spaced depths. Each material group contains triangle
 positions, normals and metre-scale UVs. Part ranges count vertices and carry a structural or detail tag.
 
+## Prepare a picture
+
+```sh
+automata asset prepare intake/textures/cobble.albedo.png cobble --class albedo --fit --tiling --vintage \
+  --origin 'made by hand' --clearance '2026-12-20 I painted these stones and may ship them commercially.'
+automata check
+```
+
+Choose `albedo`, `normal`, `orm`, `height`, `emissive`, `decal`, `sign` or `cubemap`. For a cubemap, supply a
+2 by 1 panorama or six comma-separated intake paths to equal square faces in axis order (+X, -X, +Y, -Y, +Z, -Z).
+Use `--flip-green` for inverted normal maps. Use `--fit` to round dimensions down to powers of two and
+`--tiling` to check wrapped edges. WebP and progressive JPEG need a browser.
+
+The command writes full and half-size PNGs and a manifest for each class in `public/textures/cobble/`.
+The albedo manifest reports the value range and the shares at both extremes. The optional `cobble.vintage.png`
+fits the 360-pixel short side of the Vintage grid. Add `--palette` to dither that copy to Resurrect 64.
+
 ## Prepare a model
 
 Put a triangle GLB with embedded PNG or baseline JPEG maps in `intake/models/`. Supply your own dated

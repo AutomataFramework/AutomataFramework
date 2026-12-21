@@ -190,3 +190,46 @@ test('RST-12 the built figure example produces identical pictures and measuremen
     rmSync(cwd, { recursive: true, force: true })
   }
 })
+
+test('RST-81 WebP and progressive JPEG record browser versions and check exact bytes', async ({ page }) => {
+  const cwd = templateGame()
+  try {
+    const modules = join(cwd, 'node_modules/@automataframework')
+    mkdirSync(modules, { recursive: true })
+    symlinkSync(join(import.meta.dirname, '../../../../build-3d'), join(modules, 'build-3d'))
+    mkdirSync(join(cwd, 'intake'), { recursive: true })
+    const webp = await page.evaluate(() => {
+      const canvas = document.createElement('canvas')
+      canvas.width = canvas.height = 16
+      const context = canvas.getContext('2d')!
+      context.fillStyle = '#804020'
+      context.fillRect(0, 0, 16, 16)
+      return canvas.toDataURL('image/webp').split(',')[1]!
+    })
+    // A 16 by 16 solid RGB swatch encoded with progressive scans.
+    const jpg =
+      '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wgARCAAQABADASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAX/xAAUAQEAAAAAAAAAAAAAAAAAAAAE/9oADAMBAAIQAxAAAAGMBv8A/8QAFBABAAAAAAAAAAAAAAAAAAAAIP/aAAgBAQABBQIf/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAwEBPwF//8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAgEBPwF//8QAFBABAAAAAAAAAAAAAAAAAAAAIP/aAAgBAQAGPwIf/8QAFBABAAAAAAAAAAAAAAAAAAAAIP/aAAgBAQABPyEf/9oADAMBAAIAAwAAABD3/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAwEBPxB//8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAgEBPxB//8QAFBABAAAAAAAAAAAAAAAAAAAAIP/aAAgBAQABPxAf/9k='
+    for (const [id, data] of Object.entries({ webp, jpg })) {
+      const file = 'intake/swatch.' + id
+      writeFileSync(join(cwd, file), Buffer.from(data, 'base64'))
+      // oxlint-disable-next-line no-await-in-loop -- both preparations update the same clearance ledger
+      const result = await mcp(
+        cwd,
+        'asset_prepare',
+        { file, id, class: 'albedo', origin: 'made by hand', clearance: '2026-12-20 I may ship it.' },
+        process.env,
+      )
+      expect(result.error, result.said).toBe(false)
+      const folder = join(cwd, 'public/textures', id)
+      const manifest = JSON.parse(readFileSync(join(folder, 'albedo.manifest.json'), 'utf8'))
+      expect(manifest.platformDecode).toMatch(/^\d+\./)
+      expect(manifest.outputs).toHaveLength(2)
+    }
+    const checked = await cli(cwd, ['check'])
+    expect(checked.code, checked.said).toBe(0)
+    writeFileSync(join(cwd, 'public/textures/webp/webp.albedo.png'), 'changed')
+    expect((await cli(cwd, ['check'])).code).toBe(1)
+  } finally {
+    rmSync(cwd, { recursive: true, force: true })
+  }
+})

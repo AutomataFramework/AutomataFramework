@@ -84,18 +84,18 @@ export const commands3D = [
   {
     name: 'asset prepare',
     tool: 'asset_prepare',
-    summary: 'Prepare a model and record its clearance.',
+    summary: 'Prepare a model or picture and record its clearance.',
     input,
     async run(options: z.infer<typeof input>, io: Io): Promise<Result<string[]>> {
       try {
-        const path = prepareAsset3D(io.cwd, options)
+        const path = await prepareAsset3D(io.cwd, options, io.browser)
         io.say('Prepared ' + path + '.')
         return { ok: true, value: [path] }
       } catch (error) {
         return failure(
           error instanceof Error && error.constructor === Error && !('code' in error)
             ? error
-            : Error('Use a readable intake GLB with PNG or baseline JPEG textures.'),
+            : Error('Use a readable intake GLB, PNG, JPEG or WebP file.'),
         )
       }
     },

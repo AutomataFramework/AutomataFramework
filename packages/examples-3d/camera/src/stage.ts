@@ -9,14 +9,16 @@ export function studioShell(open: (options: Parameters<OpenStage>[0]) => Promise
     stage: async (options: Parameters<OpenStage>[0]) => {
       const stage = await open(options)
       // A shell layout change can replace the targets between frames. Read immediately after drawing.
-      const pending: Array<(frame: Promise<Targets3D>) => void> = []
-      const read = () => new Promise<Targets3D>((resolve) => pending.push(resolve))
+      const pending = new Map<(frame: Promise<Targets3D>) => void, () => boolean>()
+      const read = (when = () => true) => new Promise<Targets3D>((resolve) => pending.set(resolve, when))
       const draw = stage.draw
       stage.draw = (game, state) => {
         draw(game, state)
-        if (pending.length) {
-          const frame = stage.readTargets3D()
-          for (const resolve of pending.splice(0)) resolve(frame)
+        let frame: Promise<Targets3D> | undefined
+        for (const [resolve, when] of pending) {
+          if (!when()) continue
+          pending.delete(resolve)
+          resolve((frame ??= stage.readTargets3D()))
         }
       }
       Object.assign(globalThis, {

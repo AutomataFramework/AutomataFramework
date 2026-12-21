@@ -47,12 +47,14 @@ export function passes3D(surfaces: Surface3D[], settings: VintageSettings3D) {
         continue
       }
       const image = name ? settings.textures?.[name] : undefined
-      data.set([...material.colour, (material.transparent ? 0.22 : 1) * opacity], 16)
+      const alpha = settings.ditherFades ? 1 : opacity
+      data[38] = settings.ditherFades ? 1 - opacity : 0
+      data.set([...material.colour, (material.transparent ? 0.22 : 1) * alpha], 16)
       data.set([material.roughness, material.bump, emission3D(material.glow, settings.atmosphere), Number(!!image)], 20)
       data.set(daylight3D[settings.atmosphere], 24)
       data[27] = Number(settings.atmosphere === 'rain')
       if (glowRegion) data.set(glowRegion, 28)
-      const command = { shader: scene3D, vertices, image, data, blend: material.transparent || opacity < 1 }
+      const command = { shader: scene3D, vertices, image, data, blend: material.transparent || alpha < 1 }
       if (command.blend) clear.push({ centre, command })
       else draw(command)
     }

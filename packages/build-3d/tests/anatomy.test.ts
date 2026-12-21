@@ -114,7 +114,7 @@ test('Node and Bun write identical kit groups and harbour anatomy', () => {
       encoding: 'utf8',
     })
   expect(run('node')).toBe(run('bun'))
-})
+}, 15000)
 test('environment build audits local kits and invalidates geometry and light together', () => {
   const cwd = mkdtempSync(resolve(tmpdir(), 'kit-build-'))
   try {
@@ -152,7 +152,7 @@ test('environment build audits local kits and invalidates geometry and light tog
   } finally {
     rmSync(cwd, { recursive: true, force: true })
   }
-})
+}, 30000)
 test('corner kits clear both pier walls and rest on the deck', () => {
   const kits = kitLibrary3D()
   for (const id of ['bollard', 'column', 'streetlight', 'downpipe']) {

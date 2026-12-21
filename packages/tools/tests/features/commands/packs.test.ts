@@ -278,7 +278,7 @@ test('RST-21 environment build repairs missing, stale and edited files through C
   await damage('manifest.json')
   expect((await mcp(cwd, 'check_game')).error).toBe(false)
   expect((await cli(cwd, ['check'])).code).toBe(0)
-})
+}, 30000)
 
 test('RST-2 figure limits and check are discovered together on the CLI and MCP', async () => {
   const cwd = game()

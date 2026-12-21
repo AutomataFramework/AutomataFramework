@@ -12,7 +12,6 @@ import {
   ticksFromSeconds,
   type PlayerInput,
 } from '@automataframework/core'
-import { startLoop } from '@automataframework/core/browser'
 import { openStage3D } from '../../../src/index.ts'
 import { bodyPosition3D, loadPhysics3D } from '../../../../physics/src/index.ts'
 import { cameraYard, manifest } from './game.ts'
@@ -112,8 +111,6 @@ async function start() {
   const draw = () => stage.draw(game, state)
   advance()
   draw()
-  if (location.search !== '?frames')
-    startLoop({ step: advance, draw, onError: (error) => globalThis.reportError(error) })
   Object.assign(window, {
     __automata3D: {
       get fieldOfView() {

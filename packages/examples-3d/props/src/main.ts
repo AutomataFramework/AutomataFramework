@@ -5,7 +5,7 @@ import * as studio from '@automataframework/3d'
 import { automataBase3D } from '@automataframework/base-3d'
 import { vintageBox3D, vintageLook3D } from '@automataframework/vintage-3d'
 import { startGame } from '@automataframework/shell'
-import { studioShell } from '../../camera/src/stage.ts'
+import { studioShell, shortLandscape } from '../../camera/src/stage.ts'
 const at = (x: number, y: number, z: number) => ({ x, y, z })
 const [placed] = await (await fetch('built/courtyard/assets.json')).json()
 const feet = [at(3, 0, 3.58), at(placed.position3D[0], placed.position3D[1], placed.position3D[2])]
@@ -44,11 +44,11 @@ function select(index: number) {
   else visible = !visible
 }
 
-const game: core.Game<{ status: string; collision: string }> = {
+const game: core.Game<{ status: string; used: number; limit: number; collision: string }> = {
   init(_, world) {
     scene.spawnFigure3D(world, automataBase3D[0]!.id, { position3D: feet[0]! })
     scene.stepFigures3D(world)
-    return { status: describe(), collision: 'Off' }
+    return { ...describe(), collision: 'collisionOff' }
   },
   update(state) {
     if (core.wasPressed('collision')) select(0)
@@ -60,13 +60,14 @@ const game: core.Game<{ status: string; collision: string }> = {
     if (core.wasPressed('detail')) select(1)
     if (core.wasPressed('recenter')) select(2)
     tick = state.tick
-    state.game.status = describe()
-    state.game.collision = visible ? 'On' : 'Off'
+    Object.assign(state.game, describe())
+    state.game.collision = visible ? 'collisionOn' : 'collisionOff'
     return state
   },
   draw({ world }) {
     const position3D = eye()
-    studio.camera3D({ position3D, target3D: at(4, 0.82, 3.7), near: 0.1, far: 35 })
+    const targetHeight = innerHeight > innerWidth ? 1.17 : shortLandscape() ? 1.01 : 0.9
+    studio.camera3D({ position3D, target3D: at(4, targetHeight, 3.7), near: 0.1, far: 35 })
     studio.drawFigure3D(automataBase3D[0]!.id, [...world.query(scene.pose3D)][0]!.get(scene.pose3D)!, { owner: 60001 })
     const detail = studio.selectDetail3D(crate, position3D, feet[1]!)
     studio.drawModel3D(detail.asset, { ...detail, owner: 60002 })
@@ -76,8 +77,10 @@ const game: core.Game<{ status: string; collision: string }> = {
 
 function eye() {
   const angle = yaw + azimuth
-  const radius = [2.95, 8.5, 15][level]!,
-    rise = elevation + pitch
+  const radius = [3.45, 8.5, 15][level]!
+  // Lift over the lamps, figure and shop roof when circling behind the crate.
+  const clearance = 1 - Math.cos(yaw)
+  const rise = core.clamp(3.8 * clearance, elevation + pitch, 0.95)
   const orbit = radius * Math.cos(rise)
   const position3D = at(4.45 + Math.sin(angle) * orbit, 0.5 + radius * Math.sin(rise), 3.82 + Math.cos(angle) * orbit)
   return position3D
@@ -85,9 +88,10 @@ function eye() {
 function describe() {
   const position3D = eye()
   const detail = studio.selectDetail3D(crate, position3D, feet[1]!)
-  const name = detail.level
-  const usage = budget[name] ? budget[name] + '/' + budget.limits[name] + ' tris' : 'view ' + (detail.view! + 1) + '/16'
-  return name + ' · ' + usage
+  const status = detail.level
+  return status === 'impostor'
+    ? { status, used: detail.view! + 1, limit: crate.impostor.directions.length }
+    : { status, used: budget[status], limit: budget.limits[status] }
 }
 const atlas = await read(root + 'colour.png')
 startGame(

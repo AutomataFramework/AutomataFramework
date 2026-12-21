@@ -149,6 +149,7 @@ export function scatterSplats3D(plan: CompiledSectors3D, source: Pick<SectorsPla
   return (entry: Scatter) => {
     const { count, kind, radius } = entry
     const random = stream(source.seed, entry.id)
+    const brush = stream(source.seed, entry.id + '/brush')
     const next = sampler(plan, source, spans, entry, random)
     const positions = new Float32Array(count * 3),
       rotations = new Float32Array(count * 4)
@@ -165,7 +166,15 @@ export function scatterSplats3D(plan: CompiledSectors3D, source: Pick<SectorsPla
       positions.set(point, 3 * index)
       rotations[4 * index + 3] = 1
       scales.set([size, size, size], 3 * index)
-      const tint = 0.82 + random() * 0.18
+      let tint = 0.82 + random() * 0.18
+      if (kind === 'canopy') {
+        const angle = (brush() - 0.5) * 1.2
+        rotations.set([0, 0, Math.sin(angle), Math.cos(angle)], 4 * index)
+        scales.set([size * (1.3 + brush()), size * 0.64, size * 1.15], 3 * index)
+        opacity[index] = 0.55 + brush() * 0.29
+        const height = (point[1] - (entry.target3D?.[1] ?? point[1])) / radius
+        tint *= 0.7 + brush() * 0.48 + height * 0.32
+      }
       colours.set(
         palette[kind].map((channel) => (channel * tint - 0.5) / 0.28209479177387814),
         3 * index,

@@ -65,6 +65,8 @@ const routes = Object.entries({
   'packages/physics/tests/fixtures/wall-and-trigger/': '/physics/',
   'packages/worlds/tests/fixtures/harbour/': '/world/',
   'packages/worlds/tests/fixtures/play-room/': '/world/',
+  'packages/3d/src/features/fade-sweep/': '/camera/',
+  'packages/3d/src/features/spring-arm/': '/camera/',
   'packages/3d/src/features/orbit-camera/': '/orbit/',
   'packages/3d/src/features/wall-fade/': '/orbit/',
   'packages/3d/src/features/camera': '/camera/',

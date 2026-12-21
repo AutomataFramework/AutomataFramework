@@ -88,6 +88,7 @@ function manifest(
     ...(plan.decals.length ? { pictures: hash(json(pictures)) } : {}),
     ...(plan.anatomy.length ? { kits: hash(json(kits)) } : {}),
     shellVersion: 3,
+    ...(plan.splats.some(({ kind }) => kind === 'canopy') ? { canopyVersion: 2 } : {}),
     id,
     profile: profile ? 'test' : 'default',
     revision: plan.revision,

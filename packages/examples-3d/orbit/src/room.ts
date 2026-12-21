@@ -36,7 +36,7 @@ export async function room(opacity: (id: string) => number) {
     box('pier' + x, 'wood', at(x, 2.5, -6.7), at(0.4, 5, 0.46))
     box('sconce' + x, 'brass', at(x, 2.4, -6.31), at(0.52, 0.8, 0.32))
     box('lamp' + x, 'glow', at(x, 2.4, -6.12), at(0.4, 0.65, 0.1))
-    box('panel' + x, 'iron', at(x, 4.4, -6.38), at(3, 0.23, 0.38))
+    if (x < 6) box('panel' + x, 'iron', at(x + 1.5, 4.4, -6.65), at(2.6, 0.23, 0.38))
   }
   const trees: { id: string; asset: string; position3D: [number, number, number] }[] = await (
     await file('assets.json')
@@ -52,6 +52,9 @@ export async function room(opacity: (id: string) => number) {
   }
   const look = vintageLook3D({
     lightField,
+    ditherFades: true,
+    bark: (owner) => owner >= 2000 && owner < 2000 + trees.length,
+    contactPools: trees.map(({ position3D }) => ({ position3D: at(...position3D), radius: 1.12, strength: 0.82 })),
     textures: { waymark: await waymark() },
     opacity: (owner) => opacity(owners.get(owner) ?? ''),
   })
@@ -65,7 +68,7 @@ export async function room(opacity: (id: string) => number) {
             strength: 1.5,
           }))
         : [],
-    sun: { sunKey: 'day', direction3D: at(-1, 0.79, 0.61), colour: [1, 0.9, 0.71], strength: 1.05, shadowRadius: 7 },
+    sun: { sunKey: 'day', direction3D: at(-1, 0.79, 0.61), colour: [1, 0.9, 0.71], strength: 0.62, shadowRadius: 7 },
   })
   const stage = studio.openStage3D({ looks: [look], scene: { meshes } })
   const assets = crowns.map(({ id, path }) => ({

@@ -38,6 +38,7 @@ export function figureData3D(
 ) {
   const data = uniforms3D()
   data.set(batch.uniforms)
+  data[37] = Number(settings.bark?.(data[35]!) ?? false)
   data[30] = Number(!!batch.geometry.cutout)
   data.set(projection)
   for (const column of [0, 4, 8, 12]) {
@@ -113,7 +114,16 @@ export const mesh3D: Shader3D = {
  }`,
   fragment: `${resultGLSL}${figureGLSL}
  in vec2 uv; in vec3 pigment;
- void main(){vec4 c=texture(picture,uv);if(d[7].z>0.&&c.a<.5)discard;colour=vec4(grade(lighting()*pigment*c.rgb,world),d[10].w);owner=uint(d[8].w);}`,
+ void main(){
+   vec4 c=texture(picture,uv);if(faded()||(d[7].z>0.&&c.a<.5))discard;
+   vec3 lit=lighting()*pigment*c.rgb;
+   if(d[9].y>0.){
+     float ridge=world.x*86.+world.z*61.+1.2*sin(world.y*4.+world.x*18.);
+     float grain=1.+0.095*sin(ridge)+0.045*sin(ridge*2.3+world.y*9.);
+     lit=mix(vec3(dot(lit,vec3(0.25,0.65,0.1))),lit,0.3)*grain;
+   }
+   colour=vec4(grade(lit,world),d[10].w);owner=uint(d[8].w);
+ }`,
   wgsl: `${skinWGSL}
  struct Point{@builtin(position) position:vec4f,@location(0) uv:vec2f,@location(1) pigment:vec3f,@location(2) world:vec3f,@location(3) axis:vec3f}
  @vertex fn vertex(@location(0) position:vec3f,@location(1) normal:vec3f,@location(2) uv:vec2f,@location(3) tint:vec3f,${skinInputs3D})->Point{
@@ -123,7 +133,14 @@ export const mesh3D: Shader3D = {
    return Point(mat4x4f(d[0],d[1],d[2],d[3])*world,uv,tint*d[8].rgb,world.xyz,axis);
  }
  @fragment fn fragment(point:Point)->Result{
-   let c=textureSample(picture,filtering,point.uv);if(d[7].z>0.&&c.a<.5){discard;}
-   return Result(vec4f(grade(lighting(point.world,point.axis)*point.pigment*c.rgb,point.world),d[10].w),u32(d[8].w));
+   let c=textureSample(picture,filtering,point.uv);if(faded(point.position)||(d[7].z>0.&&c.a<.5)){discard;}
+   let world=point.world;
+   var lit=lighting(world,point.axis)*point.pigment*c.rgb;
+   if(d[9].y>0.){
+     let ridge=world.x*86.+world.z*61.+1.2*sin(world.y*4.+world.x*18.);
+     let grain=1.+0.095*sin(ridge)+0.045*sin(ridge*2.3+world.y*9.);
+     lit=mix(vec3f(dot(lit,vec3f(0.25,0.65,0.1))),lit,0.3)*grain;
+   }
+   return Result(vec4f(grade(lit,world),d[10].w),u32(d[8].w));
  }`,
 }

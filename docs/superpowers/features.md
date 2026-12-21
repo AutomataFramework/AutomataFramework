@@ -62,7 +62,7 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Route through a 3D gate | `packages/worlds/tests/features/world-questions/questions.test.ts` | "PHY-73 the quay route uses the paths search through the gate" |
 | Travel from a 3D sector on the map | `packages/worlds/tests/features/round-trips/map.test.ts` | "PHY-77 map places are graph sectors and preserve travel" |
 | Place prepared assets and list their uses | `packages/build-3d/tests/place.test.ts` | "place on slopes and protect walls and holes" |
-| Drop crates and barrels in the physics preview | `packages/examples-3d/physics/tests/physics.spec.ts` | "Cargo drop" |
+| Drop crates and barrels with moving contact shadows | `packages/examples-3d/physics/tests/physics.spec.ts` | "Cargo drop" |
 | Watch the boxes fall and settle in the physics fixture | `packages/physics/tests/journeys/physics.spec.ts` | "falling boxes settle on the floor and keep their owners" |
 | Return to a 3D checkpoint after a fall and walk through a door | `packages/worlds/tests/journeys/play.spec.ts` | "PHY-53 return to the checkpoint and walk through the door" |
 | Replay every 3D area from a scene file or code | `packages/worlds/tests/features/world-play/replay.test.ts` | "PHY-52 saves at every area entry replay identically from JSON and code" |
@@ -367,9 +367,9 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Build the shell, trim, placed models and scattered canopies together | `packages/build-3d/tests/layers.test.ts` | "RST-18 and RST-21 all four layers reproduce and every output is checked" |
 | Keep hinged openings clear of trim and out of baked shadows | `packages/build-3d/tests/layers.test.ts` | "RST-30 moving kits clear the frame and never occlude baked light" |
 | Paint a prepared sign on a wall without changing its owner or depth | `packages/vintage-3d/tests/vintage-surfaces.spec.ts` | "RST-89 sign pixels keep wall depth and owner on" |
-| Walk past posts, railings and trees with a shoulder camera | `packages/examples-3d/camera/tests/camera.spec.ts` | "RST-13, RST-34, RST-67, RST-68 walk past props in camera" |
-| Orbit behind a fading partition | `packages/examples-3d/orbit/tests/orbit.spec.ts` | "RST-13, RST-34, RST-67, RST-68 walk past props in orbit" |
-| Walk the harbour through a gate, up a slope and onto the pier | `packages/examples-3d/world/tests/world.spec.ts` | "RST-19, RST-67, RST-68 cross the harbour and return" |
+| Walk past dithered posts, railings and trees at full shoulder distance and shorten the arm against a wall | `packages/examples-3d/camera/tests/camera.spec.ts` | "RST-13, RST-34, RST-67, RST-68 walk past props in camera" |
+| Orbit behind a dithered partition, clear both rows of props and stop the arm at a solid wall | `packages/examples-3d/orbit/tests/orbit.spec.ts` | "RST-13, RST-34, RST-67, RST-68 walk past props in orbit" |
+| Walk the harbour through a gate, up a slope and onto the pier on both renderers | `packages/examples-3d/world/tests/world.spec.ts` | "RST-19, RST-67, RST-68 cross the harbour and return" |
 | Render the [Vintage courtyard](../../packages/vintage-3d/README.md) with meshes and splats | `packages/vintage-3d/tests/vintage-surfaces.spec.ts` | "RST-22, RST-85, RST-89 Vintage courtyard on both software backends" |
 | Move the sun across a column and select the nearest 32 lamps | `packages/vintage-3d/tests/vintage-lights-shadows.spec.ts` | "RST-22, RST-23, RST-24, RST-85 nearest lights, soft contacts and moving sun on both backends" |
 | Match window, door and perimeter vertices across the shell | `packages/build-3d/tests/shell.test.ts` | "RST-17 adjacent columns, floors and ceilings share every opening vertex" |
@@ -384,7 +384,7 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Prepare two levels and 16 cutout views with depth | `packages/build-3d/tests/asset.test.ts` | "RST-94 every atlas cell contains a cutout and depth, and both levels reproduce" |
 | Inspect a model and check sector budgets through CLI and MCP | `packages/tools/tests/features/commands/packs.test.ts` | "RST-2 and RST-83 prepare and check a model from both interfaces" |
 | Start, adjust settings, pause and resume the eight Vintage 3D examples | `packages/examples-3d/looks/tests/looks.spec.ts` | "RST-67, RST-68 explore the Vintage courtyard" |
-| Orbit a prepared crate, cycle mesh and card distances, read budgets and toggle collision | `packages/examples-3d/props/tests/props.spec.ts` | "RST-67, RST-68 explore the quay crate" |
+| Inspect a prepared crate through a full turn, cycle mesh and card distances, read budgets and toggle collision | `packages/examples-3d/props/tests/props.spec.ts` | "RST-67, RST-68 explore the quay crate" |
 | Inspect a built Vintage plan at 640 × 360, shift one pixel and release the inspection stage | `packages/examples-3d/looks/tests/looks.spec.ts` | "RST-67, RST-68 explore the Vintage courtyard" |
 | Orbit the Vintage courtyard and check full-screen palette blocks and opening seams | `packages/examples-3d/looks/tests/looks.spec.ts` | "RST-67, RST-68 explore the Vintage courtyard" |
 | Check silhouette edges and the native palette at double size | `packages/vintage-3d/tests/vintage-atmospheres.spec.ts` | "RST-22, RST-26, RST-89 native palettes and crisp display on both backends" |

@@ -413,6 +413,7 @@ test('clips, pose and figures have separate line budgets', () => {
     ['figure-schema', 120],
     ['figure-read', 200],
     ['figure-check', 200],
+    ['figure-live', 200],
     ['figures', 200],
     ['beautify', 200],
     ['bone-rows', 150],
@@ -466,6 +467,7 @@ test('RST-1 tools keep 3,000 lines across six parts and 60 for command packs', (
 for (const folder of [
   'examples-3d/pose',
   'examples-3d/capsule',
+  'examples-3d/seams',
   'examples-3d/figure',
   'examples-3d/modern',
   'examples-3d/troupe',
@@ -714,5 +716,19 @@ test('build-3d lightmaps and measure have separate limits', () => {
     const folder = 'build-3d/src/features/' + name
     expect(over(plant(budget, folder))).toEqual([])
     expect(over(plant(budget + 1, folder))).toEqual(['build-3d/' + name])
+  }
+})
+
+test('RST-120 the live figure and seams example fit their own source budgets', () => {
+  const rows = counts(join(import.meta.dirname, '../..'))
+  for (const [name, budget] of [
+    ['3d/figure-live', 200],
+    ['examples-3d/seams', 120],
+    ['3d/rest', 100],
+  ] as const) {
+    const row = rows.find((entry) => entry.name === name)!
+    expect(row.budget).toBe(budget)
+    expect(row.lines).toBeGreaterThan(0)
+    expect(row.lines).toBeLessThanOrEqual(budget)
   }
 })

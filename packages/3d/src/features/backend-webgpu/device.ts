@@ -1,3 +1,5 @@
+import { keeper3D } from '../bone-rows/lifetime.ts'
+import { uniformPool3D } from '../webgpu-skin/uniforms.ts'
 import type { BoneRowPool3D } from '../bone-rows/pool.ts'
 import { pipeline } from '../webgpu-pipeline/pipeline.ts'
 import { skinBuffers3D } from '../webgpu-skin/buffers.ts'
@@ -23,7 +25,12 @@ function attachment(texture: GPUTexture, clearValue: GPUColor = [0, 0, 0, 0]): G
 }
 
 const wrap = (mode?: number) => (mode === 33071 ? 'clamp-to-edge' : mode === 33648 ? 'mirror-repeat' : 'repeat')
-export function webgpuBackend3D(context: GPUCanvasContext, device: GPUDevice, pool: BoneRowPool3D): GraphicsBackend3D {
+export function webgpuBackend3D(
+  context: GPUCanvasContext,
+  device: GPUDevice,
+  pool: BoneRowPool3D,
+  account: (bytes: number) => void,
+): GraphicsBackend3D {
   const { canvas } = context
   const { RENDER_ATTACHMENT, COPY_SRC, TEXTURE_BINDING, COPY_DST } = GPUTextureUsage
   context.configure({ device, format: colourFormat, usage: RENDER_ATTACHMENT | COPY_SRC })
@@ -32,7 +39,8 @@ export function webgpuBackend3D(context: GPUCanvasContext, device: GPUDevice, po
   const textures = new Map<Texture3D, GPUTexture>()
   const samplers = new Map<Texture3D, GPUSampler>()
   const skin = skinBuffers3D(device, GPUBufferUsage, pool)
-  const uniforms: GPUBuffer[] = []
+  const resources = keeper3D(account)
+  const uniforms = uniformPool3D(device, resources.keep)
   let width = 0,
     height = 0
   let colour: GPUTexture, owner: GPUTexture, depth: GPUTexture, packed: GPUTexture
@@ -57,11 +65,23 @@ export function webgpuBackend3D(context: GPUCanvasContext, device: GPUDevice, po
     device.queue.writeBuffer(buffer, 0, geometry.vertices)
     buffers.set(geometry, buffer)
     if (geometry.skin) skin.upload(geometry.skin)
+    if (geometry.live)
+      geometry.live.release = () => {
+        buffer.destroy()
+        buffers.delete(geometry)
+        if (geometry.skin) skin.release(geometry.skin)
+        if (geometry.texture) {
+          textures.get(geometry.texture)?.destroy()
+          textures.delete(geometry.texture)
+          samplers.delete(geometry.texture)
+        }
+      }
     return geometry
   }
   let scratch: GPUTexture | undefined
   const blends = new Map<Program3D, GPURenderPipeline>()
   function drawSurfaces(frame: SurfaceFrame3D | FadedFrame3D[number]) {
+    uniforms.begin()
     if ('background' in frame) pool.begin()
     const { program, draws } = frame
     const weight = 'weight' in frame ? frame.weight : undefined
@@ -86,18 +106,18 @@ export function webgpuBackend3D(context: GPUCanvasContext, device: GPUDevice, po
         pass.setBlendConstant([weight!, weight!, weight!, weight!])
         pass.setStencilReference(1)
       }
-      for (const [index, draw] of draws.entries()) {
+      for (const draw of draws) {
+        if (draw.geometry.live?.dirty) {
+          device.queue.writeBuffer(buffers.get(draw.geometry)!, 0, draw.geometry.vertices)
+          draw.geometry.live.dirty = false
+        }
         const active = draw.geometry.program ?? program
         const source = mode ? active.faded! : active
         const cache = blending ? blends : programs
         if (!cache.has(source)) cache.set(source, pipeline(device, source, mode))
         const selected = cache.get(source)!
         pass.setPipeline(selected)
-        const buffer = (uniforms[index] ??= device.createBuffer({
-          size: 160,
-          usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
-        }))
-        device.queue.writeBuffer(buffer, 0, draw.uniforms)
+        const buffer = uniforms.write(draw.uniforms, draw.joints)
         const texture = draw.geometry.texture
         const entries: GPUBindGroupEntry[] = [{ binding: 0, resource: { buffer } }]
         if (mode) entries.push({ binding: 4, resource: depth.createView() })
@@ -244,6 +264,7 @@ export function webgpuBackend3D(context: GPUCanvasContext, device: GPUDevice, po
       buffers.delete(geometry)
     },
     release() {
+      resources.close()
       pool.close()
       for (const texture of textures.values()) texture.destroy()
       textures.clear()

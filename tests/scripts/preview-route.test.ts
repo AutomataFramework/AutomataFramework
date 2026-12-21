@@ -43,6 +43,7 @@ describe('primaryRoute', () => {
       'core/tests/features/audio-3d': 'sample-3d',
       'extensions/src/features/camera-steps-3d': 'camera',
       'physics/src/features/floating-capsule': 'capsule',
+      '3d/tests/features/figure-live': 'seams',
       '3d/tests/features/figures': 'figure',
       '3d/src/features/beautify': 'looks',
       '3d/tests/fixtures/camera-yard': 'camera',
@@ -56,6 +57,7 @@ describe('primaryRoute', () => {
       expect(primaryRoute([`packages/${prefix}/index.ts`])).toBe(`/${route}/`)
     }
     for (const name of [
+      'seams',
       'figure',
       'sectors',
       'looks',

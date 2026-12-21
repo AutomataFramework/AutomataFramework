@@ -20,7 +20,11 @@ export async function openBackend3D(canvas: HTMLCanvasElement): Promise<Graphics
   if (device) {
     const context = canvas.getContext('webgpu')
     if (context && 'configure' in context)
-      return attachNative3D((pool) => webgpuBackend3D(context, device, pool), { kind: 'webgpu', device, context })
+      return attachNative3D((pool, account) => webgpuBackend3D(context, device, pool, account), {
+        kind: 'webgpu',
+        device,
+        context,
+      })
     device.destroy()
   }
   const context = canvas.getContext('webgl2', { antialias: false, alpha: false })

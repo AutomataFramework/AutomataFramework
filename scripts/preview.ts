@@ -27,6 +27,8 @@ const routes = Object.entries({
   'scripts/check-base-figure-3d.': '/figure/',
   'scripts/prepare-base-figure-3d.': '/figure/',
   'packages/create-automata/template-3d/': '/starter-3d/',
+  'packages/examples-3d/seams/': '/seams/',
+  'packages/3d/src/features/figure-live/': '/seams/',
   'packages/examples-3d/figure/': '/figure/',
   'packages/examples-3d/sectors/': '/sectors/',
   'packages/examples-3d/looks/': '/looks/',
@@ -156,6 +158,7 @@ export function commentBody(link: string, sha: string, route = '/'): string {
     '',
     `[View the figures](${base}/figure/) · [View splats](${base}/figure/?surface=splat)`,
     '',
+    `[Change a live figure](${base}/seams/)`,
     `[Inspect the quay crate](${base}/props/)`,
     `[Watch the troupe](${base}/troupe/)`,
     `[Explore Modern materials](${base}/modern/)`,
@@ -327,6 +330,10 @@ export async function buildPhysics(to: string) {
 export const buildCamera = (to: string) => buildStudio(to, 'camera')
 export const buildOrbit = (to: string) => buildStudio(to, 'orbit')
 export const buildWorld = (to: string) => buildStudio(to, 'world')
+export async function buildSeams(to: string) {
+  const { buildGame } = await import('../packages/shell/tests/lib/test-game.ts')
+  await buildGame(join(import.meta.dirname, '../packages/examples-3d/seams'), resolve(to), undefined, build3DAliases)
+}
 export const buildFigure = (to: string) => buildStudio(to, 'figure')
 export const buildProps = (to: string) => buildStudio(to, 'props')
 export const buildModern = (to: string) => buildStudio(to, 'modern')
@@ -371,6 +378,7 @@ async function buildStudio(
 }
 
 export async function build3D(to: string) {
+  await buildSeams(join(to, 'seams'))
   await buildFigure(join(to, 'figure'))
   await buildModern(join(to, 'modern'))
   await buildTroupe(join(to, 'troupe'))

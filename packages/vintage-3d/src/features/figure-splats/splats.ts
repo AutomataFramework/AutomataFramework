@@ -1,3 +1,4 @@
+import { derived3D } from '@automataframework/3d'
 import { clamp, length3D } from '@automataframework/core'
 import { figureCloth3D, type DrawList3D } from '@automataframework/3d'
 import type { FigureBatch3D, VintageSettings3D } from '../settings/settings.ts'
@@ -111,7 +112,8 @@ function interleave(
 }
 const identity = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0])
 export function figures3D(settings: VintageSettings3D) {
-  const cache = new WeakMap<object, Map<number, Vertices3D>>()
+  type Bindings = WeakMap<object, Map<number, Vertices3D>>
+  const cache = new WeakMap<Vertices3D, Bindings>()
   return (batch: FigureBatch3D, frame: DrawList3D, width: number, height: number, opacity = 1): Command3D => {
     const { geometry } = batch
     const splat = (geometry.program ?? frame.solid.program).pass === 'splat'
@@ -128,10 +130,13 @@ export function figures3D(settings: VintageSettings3D) {
     data.set([scale, 1.7 / width, 1.7 / height, clamp(pixels / settings.splatLod.nearPixels)], 68)
     const cloth = settings.cloth?.(batch)
     if (splat && figureCloth3D(geometry)) data[67] = 1
+    const bindings: Bindings = cache.get(geometry.vertices) ?? new WeakMap()
+    cache.set(geometry.vertices, bindings)
     const key = cloth?.attributes ?? geometry
-    const variants = cache.get(key) ?? new Map<number, Vertices3D>()
-    cache.set(key, variants)
-    if (!variants.has(stride)) variants.set(stride, interleave(geometry, splat, stride, cloth?.attributes))
+    const variants = bindings.get(key) ?? new Map<number, Vertices3D>()
+    bindings.set(key, variants)
+    if (!variants.has(stride))
+      variants.set(stride, derived3D(geometry.vertices, interleave(geometry, splat, stride, cloth?.attributes)))
     return {
       figure: !!batch.joints,
       rows: batch.joints ?? identity,

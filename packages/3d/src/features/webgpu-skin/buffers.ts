@@ -18,6 +18,10 @@ export function skinBuffers3D(device: GPUDevice, usage: Record<'VERTEX' | 'COPY_
       device.queue.writeBuffer(buffer, 0, data)
       attributes.set(data, buffer)
     },
+    release(data: Data) {
+      attributes.get(data)?.destroy()
+      attributes.delete(data)
+    },
     bind(pass: GPURenderPassEncoder, data: Data, rows: Data) {
       const buffer = pool.buffer(rows) as GPUBuffer
       pass.setVertexBuffer(1, attributes.get(data)!)

@@ -1,0 +1,15 @@
+{
+  "format": 1,
+  "id": "hud",
+  "kind": "hud",
+  "items": [
+    {
+      "type": "text",
+      "shows": "game.wings",
+      "label": "wings",
+      "where": "top-left",
+      "choices": ["sun", "moon"],
+      "as": "words"
+    }
+  ]
+}

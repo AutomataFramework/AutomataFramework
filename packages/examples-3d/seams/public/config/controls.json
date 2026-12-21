@@ -1,0 +1,15 @@
+{
+  "format": 1,
+  "id": "controls",
+  "kind": "controls",
+  "actions": [
+    {
+      "id": "morph",
+      "label": "Morph",
+      "kind": "button",
+      "keys": ["Space", "KeyM"],
+      "pad": ["button:0"]
+    }
+  ],
+  "players": []
+}

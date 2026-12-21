@@ -120,6 +120,8 @@ export const parted: Record<string, Part[]> = {
     { name: 'settings', budget: 150, features: ['settings'] },
     { name: 'material-shaders', budget: 250, features: ['material-shaders'] },
     { name: 'geometry', budget: 250, features: ['geometry'] },
+    { name: 'point-lights', budget: 250, features: ['point-lights'] },
+    { name: 'sun-shadow', budget: 250, features: ['sun-shadow'] },
     { name: 'scene-shaders', budget: 300, features: ['scene-shaders'] },
     { name: 'figure-shaders', budget: 200, features: ['figure-shaders'] },
     { name: 'figure-splats', budget: 250, features: ['figure-splats'] },

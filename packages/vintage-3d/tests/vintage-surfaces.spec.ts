@@ -1,15 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { join } from 'node:path'
 import { writeFileSync, mkdirSync } from 'node:fs'
-import { bundle } from '../../../tests/lib/bundle.ts'
-import example from '../../../docs/examples/sectors3D.json' with { type: 'json' }
-import {
-  buildSurfaces3D,
-  buildWorld3D,
-  compileSectors3D,
-  bakeLight3D,
-  type SectorsPlan3D,
-} from '../../build-3d/src/index.ts'
+import { courtyard } from './courtyard.ts'
 import type { Render } from './browser.ts'
 declare global {
   interface Window {
@@ -24,26 +16,9 @@ test.use({
   },
 })
 test('RST-22, RST-85, RST-89 Vintage courtyard on both software backends', async ({ context }) => {
-  const plan = structuredClone(example) as SectorsPlan3D
-  plan.sectors[0]!.surfaces.floor.material = 'cobble'
-  const result = compileSectors3D(plan)
-  if (!result.ok) throw Error(JSON.stringify(result.problems))
-  const { shell, owners } = buildSurfaces3D(result.value)
-  const light = bakeLight3D({ shell, world: buildWorld3D(result.value) }, { samples: 16 })
-  const script = await bundle(join(import.meta.dirname, 'browser.ts'))
+  const { open, owners } = await courtyard(context)
   async function check(kind: string) {
-    const page = await context.newPage()
-    await page.route('http://localhost/**', (route) => {
-      const path = new URL(route.request().url()).pathname
-      if (path === '/') return route.fulfill({ contentType: 'text/html', body: '<!doctype html><body></body>' })
-      if (path === '/shell.glb' || path === '/light.bin')
-        return route.fulfill({ body: Buffer.from(path === '/shell.glb' ? shell : light) })
-      return route.fulfill({ path: join(import.meta.dirname, '../../base-3d', path) })
-    })
-    await page.goto('http://localhost/')
-    if (kind === 'webgl2') await page.evaluate(() => Object.defineProperty(navigator, 'gpu', { value: undefined }))
-    await page.addScriptTag({ type: 'module', content: script })
-    await page.waitForFunction(() => !!window.renderVintage)
+    const page = await open(kind)
     async function shot(mode: 'splat' | 'mesh', variant: 'normal' | 'pane' | 'night' | 'gradient' = 'normal') {
       const frame = await page.evaluate(([surface, scene]) => window.renderVintage(surface, scene), [
         mode,

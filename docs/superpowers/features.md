@@ -338,6 +338,8 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Rebake [courtyard light](../../packages/build-3d/README.md#baked-light) with `automata environment light yard` | `packages/tools/tests/features/commands/packs.test.ts` | "RST-2 environment light rebakes built geometry through CLI and MCP" |
 | Build [a sector shell](../examples/sectors3D.json) with separate lightmap charts | `packages/build-3d/tests/shell.test.ts` | "RST-87 every chart has two clear texels on all sides and packs identically" |
 | Render the [Vintage courtyard](../../packages/vintage-3d/README.md) with meshes and splats | `packages/vintage-3d/tests/vintage-surfaces.spec.ts` | "RST-22, RST-85, RST-89 Vintage courtyard on both software backends" |
+| Move the sun across a column and select the nearest 32 lamps | `packages/vintage-3d/tests/vintage-lights-shadows.spec.ts` | "RST-22, RST-23, RST-24, RST-85 nearest lights, soft contacts and moving sun on both backends" |
+| Light mesh and splat figures at a doorway | `packages/vintage-3d/tests/vintage-lights-shadows.spec.ts` | "Vintage courtyard lanterns light both figures and the shop on both backends" |
 | Walk a compiled world through doors and steps | `packages/worlds/tests/features/built-world/world.test.ts` | "RST-19 a walker reaches each named sector across a door, sloped floor and step ramp" |
 | Explain how to install a missing browser | `packages/tools/tests/features/commands/packs.test.ts` | "RST-90 a missing browser gives one installation sentence for inspection, measurement and decoding" |
 | Every command works the same on the command line and as an MCP tool | `packages/tools/tests/features/commands/registry.test.ts` | "every command has a command-line test and an MCP test" |

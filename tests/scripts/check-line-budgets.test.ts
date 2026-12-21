@@ -512,6 +512,8 @@ test('Vintage parts stay within their individual budgets', () => {
     settings: 150,
     'material-shaders': 250,
     geometry: 250,
+    'point-lights': 250,
+    'sun-shadow': 250,
     'scene-shaders': 300,
     'figure-shaders': 200,
     'figure-splats': 250,

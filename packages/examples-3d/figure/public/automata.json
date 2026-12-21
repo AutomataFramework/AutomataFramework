@@ -4,7 +4,7 @@
   "name": "Figures",
   "size": [288, 288],
   "languages": ["en"],
-  "start": "play",
+  "start": "menu",
   "look3D": "plain",
   "assets": [
     {
@@ -40,6 +40,42 @@
       "kind": "figure3D",
       "id": "keeper-figure",
       "path": "built/keeper.json"
+    },
+    {
+      "id": "controls",
+      "kind": "controls",
+      "path": "config/controls.json"
+    },
+    {
+      "id": "page",
+      "kind": "page",
+      "path": "config/page.json"
+    },
+    {
+      "id": "flow",
+      "kind": "flow",
+      "path": "screens/flow.json"
+    },
+    {
+      "id": "hud",
+      "kind": "hud",
+      "path": "screens/hud.json"
+    },
+    {
+      "id": "menu",
+      "kind": "screen",
+      "path": "screens/menu.json"
+    },
+    {
+      "id": "pause",
+      "kind": "screen",
+      "path": "screens/pause.json"
+    },
+    {
+      "id": "settings",
+      "kind": "screen",
+      "path": "screens/settings.json"
     }
-  ]
+  ],
+  "extensions": ["figure"]
 }

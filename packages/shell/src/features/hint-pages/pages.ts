@@ -1,6 +1,6 @@
 import { tick } from 'svelte'
 
-/** Page the seated player's strip at hint boundaries. Keep hidden hints measurable across font and size changes. */
+/** Page the controls strip at hint boundaries. Keep hidden hints measurable across font and size changes. */
 export function pages(line: HTMLElement, changed: (before: boolean, after: boolean) => void) {
   let live = true
   let start = 0
@@ -28,7 +28,13 @@ export function pages(line: HTMLElement, changed: (before: boolean, after: boole
     start = history.length = 0
     measure()
   }
-  const observer = new ResizeObserver(reset)
+  // A taller hint changes the row height as we turn the page. Only a new width changes what fits.
+  let lastWidth = line.clientWidth
+  const observer = new ResizeObserver(() => {
+    if (line.clientWidth === lastWidth) return
+    lastWidth = line.clientWidth
+    reset()
+  })
   observer.observe(line)
   void document.fonts?.ready.then(() => live && reset())
   document.fonts?.addEventListener('loadingdone', reset)

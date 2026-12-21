@@ -1,0 +1,31 @@
+{
+  "format": 1,
+  "id": "hud",
+  "kind": "hud",
+  "items": [
+    {
+      "type": "text",
+      "shows": "game.pair",
+      "label": "pair",
+      "where": "top-left",
+      "choices": ["pairBare", "pairAuthored"],
+      "as": "words"
+    },
+    {
+      "type": "text",
+      "shows": "game.surface",
+      "label": "surface",
+      "where": "top-left",
+      "choices": ["surfaceMesh", "surfaceSplat", "surfaceCompare"],
+      "as": "words"
+    },
+    {
+      "type": "text",
+      "shows": "game.view",
+      "label": "view",
+      "where": "top",
+      "choices": ["viewFront", "viewAngle", "viewClose", "viewCompare"],
+      "as": "words"
+    }
+  ]
+}

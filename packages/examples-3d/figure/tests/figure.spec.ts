@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect, type Page } from '@playwright/test'
 import { bakeModel3D, packGlb3D } from '@automataframework/3d/bake'
 import type { vintageLook3D } from '@automataframework/vintage-3d'
 import type { clothDraw3D } from '@automataframework/characters-3d/draw'
@@ -10,6 +10,7 @@ import type { inspection3D, Stage3D } from '@automataframework/3d'
 
 type Studio = {
   redraw(): void
+  select(surface: 0 | 1): void
   vintage: ReturnType<typeof vintageLook3D>
   motion: ReturnType<typeof clothDraw3D>
   stage: Stage3D
@@ -17,7 +18,16 @@ type Studio = {
   inspect: ReturnType<ReturnType<typeof inspection3D>['connect']>
   rendererName3D(): string
 }
-type Browser = typeof globalThis & { __automata3D: Studio; advance: () => void; extensions: string[]; button: number }
+type Browser = typeof globalThis & {
+  __automata: {
+    state(): { tick: number; game: Record<string, string> }
+    feed(inputs: { down: string[]; sticks: Record<string, never> }[]): void
+  }
+  __automata3D: Studio
+  advance: () => void
+  extensions: string[]
+  button: number
+}
 
 test.use({
   browserName: 'chromium',
@@ -45,17 +55,50 @@ test.beforeAll(async () => {
     delete attributes['_CLOTH_PARTICLES']
     const result = bakeModel3D(id, packGlb3D(model, bytes.subarray(end + 8)), { names: rig, ...bake })
     if (!result.ok) throw Error(result.problems[0]!.message)
-    legacy.set('/built/' + id + '.splat.glb', Buffer.from(result.value))
+    legacy.set('/figure/built/' + id + '.splat.glb', Buffer.from(result.value))
   }
 })
 test.afterAll(() => {
   if (folder) rmSync(folder, { recursive: true, force: true })
 })
 test.beforeEach(async ({ page }) => {
-  await page.route('http://localhost/**', (route) =>
-    route.fulfill({ path: join(folder, new URL(route.request().url()).pathname.slice(1) || 'index.html') }),
+  await page.route('http://localhost/figure/**', (route) =>
+    route.fulfill({ path: join(folder, new URL(route.request().url()).pathname.slice(8) || 'index.html') }),
   )
 })
+const control = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: true })
+async function start(page: Page, query = '', settings = false) {
+  await page.goto('http://localhost/figure/' + query)
+  const enter = (name: string | RegExp) => (query ? control(page, name).press('Enter') : control(page, name).tap())
+  await enter(/^(Tap|Click) to try$/)
+  if (settings) {
+    await control(page, 'Settings').tap()
+    await control(page, /Back/).tap()
+  }
+  await enter('Start')
+  await page.waitForFunction(() => (globalThis as Browser)['__automata'].state().tick > 0)
+}
+async function checkPlacement(page: Page) {
+  const overlap = await page.evaluate(async () => {
+    await new Promise(requestAnimationFrame)
+    const { stage } = (globalThis as Browser)['__automata3D']
+    const { owner, width, height } = await stage.readTargets3D()
+    const canvas = stage.canvas.getBoundingClientRect()
+    const boxes = Array.from(document.querySelectorAll('button, .words-chip'), (button) =>
+      button.getBoundingClientRect(),
+    )
+    const seen = new Set<number>()
+    for (const [index, id] of owner.entries()) {
+      if (id !== 2 && id !== 3) continue
+      seen.add(id)
+      const x = canvas.left + (((index % width) + 0.5) * canvas.width) / width
+      const y = canvas.top + ((Math.floor(index / width) + 0.5) * canvas.height) / height
+      if (boxes.some((box) => box.left <= x && x < box.right && box.top <= y && y < box.bottom)) return { x, y, id }
+    }
+    return [...seen].toSorted()
+  })
+  expect(overlap).toEqual([2, 3])
+}
 for (const backend of ['webgl2', 'webgpu'])
   test('RST-68 figure controls and inspection on ' + backend, async ({ page }) => {
     test.setTimeout(240000)
@@ -70,13 +113,6 @@ for (const backend of ['webgl2', 'webgpu'])
           return Reflect.apply(target, receiver, args)
         },
       })
-      const schedule = window.requestAnimationFrame
-      // Drive live frames explicitly so software rendering cannot starve input events.
-      window.requestAnimationFrame = (callback) => {
-        if (callback.name !== 'live') return schedule(callback)
-        host.advance = () => callback(performance.now())
-        return 0
-      }
       host.button = -1
       Object.defineProperty(navigator, 'getGamepads', {
         value: () => [
@@ -93,71 +129,101 @@ for (const backend of ['webgl2', 'webgpu'])
         ],
       })
     }, backend)
-    const advance = () => page.evaluate(() => (globalThis as Browser).advance())
-    const header = page.locator('header')
-    const surface = (name: string) => page.getByRole('button', { name, exact: true })
+    page.setDefaultTimeout(60000)
+    const chip = (name: string) =>
+      expect(page.getByRole('group', { name, exact: true })).toBeVisible({ timeout: 30000 })
     async function open(query: string, name: string) {
-      await page.goto('http://localhost/' + query)
-      await page.waitForFunction(() => !!(globalThis as Browser)['__automata3D'])
-      await advance()
+      await start(page, query, !query)
       expect(await page.evaluate(() => (globalThis as Browser)['__automata3D'].rendererName3D())).toBe(backend)
-      await expect(surface(name)).toHaveAttribute('aria-pressed', 'true')
+      await chip('Surface: ' + name)
     }
+    await open('?look=vintage', 'Mesh')
+    const vintageGrid = await page.evaluate(async () => {
+      const { width, height } = await (globalThis as Browser)['__automata3D'].stage.readTargets3D()
+      return Math.min(width, height)
+    })
+    expect(vintageGrid).toBe(360)
     await open('?surface=splat', 'Splat')
     await open('?surface=compare', 'Compare')
-    await expect(header).toContainText('Mesh')
+    await chip('View: Mesh | Splat')
     await open('', 'Mesh')
+    await chip('View: Front')
+    await chip('Pair: Bare')
+    await checkPlacement(page)
     for (const box of await page
       .getByRole('button')
       .evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect().toJSON()))) {
       expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44)
       expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width)
     }
-    await surface('Authored').tap()
-    await expect(surface('Authored')).toHaveAttribute('aria-pressed', 'true')
+    await control(page, 'Pair').tap()
+    await chip('Pair: Authored')
+    await checkPlacement(page)
+    expect(await page.evaluate(() => (globalThis as Browser)['__automata'].state().game)).toEqual({
+      pair: 'pairAuthored',
+      surface: 'surfaceMesh',
+      view: 'viewFront',
+    })
     await page.keyboard.press('KeyB')
-    await advance()
-    await expect(surface('Bare')).toHaveAttribute('aria-pressed', 'true')
-    await surface('Splat').tap()
-    await expect(surface('Splat')).toHaveAttribute('aria-pressed', 'true')
+    await chip('Pair: Bare')
+    const keyboard = page.getByRole('group', { name: 'Keyboard and mouse' }).locator('.line')
+    await expect(keyboard).toHaveClass(/paged/, { timeout: 30000 })
+    const clipped = await keyboard.evaluate((line) => {
+      const box = line.getBoundingClientRect()
+      return Array.from(line.children)
+        .filter((hint) => {
+          const rect = hint.getBoundingClientRect()
+          return getComputedStyle(hint).visibility === 'visible' && (rect.left < box.left || rect.right > box.right)
+        })
+        .map((hint) => hint.textContent)
+    })
+    expect(clipped).toEqual([])
+    const canvas = page.locator('canvas').first()
+    await canvas.tap()
+    await control(page, 'Surface').tap()
+    await chip('Surface: Splat')
+    // The key and touch button share one action. Read the release before pressing it again.
+    const pressed = await page.evaluate(() => (globalThis as Browser)['__automata'].state().tick)
+    await page.waitForFunction((tick) => (globalThis as Browser)['__automata'].state().tick > tick, pressed)
     await page.keyboard.press('KeyV')
-    await advance()
-    await expect(surface('Compare')).toHaveAttribute('aria-pressed', 'true')
+    await chip('Surface: Compare')
+    await chip('View: Mesh | Splat')
     await page.keyboard.press('Space')
-    await advance()
-    await expect(header).toHaveText('Front')
-    await page.getByText('View ↻').tap()
-    await expect(header).toHaveText('Three-quarter')
-    const pad = (button: number) =>
+    await chip('View: Front')
+    await canvas.tap()
+    await control(page, 'View').tap()
+    await chip('View: Three-quarter')
+    const pad = (index: number) =>
       page.evaluate((value) => {
         ;(globalThis as Browser).button = value
-        ;(globalThis as Browser).advance()
-      }, button)
+      }, index)
     await pad(2)
-    await expect(surface('Authored')).toHaveAttribute('aria-pressed', 'true')
+    await chip('Pair: Authored')
     await pad(3)
-    await expect(header).toHaveText('Face & hands')
+    await chip('View: Face & hands')
     await pad(0)
-    await expect(surface('Splat')).toHaveAttribute('aria-pressed', 'true')
+    await chip('Surface: Splat')
     await pad(-1)
-    const canvas = page.locator('canvas')
-    const yaw = () => page.evaluate(() => (globalThis as Browser)['__automata3D'].yaw())
+    await page.keyboard.press('KeyR')
+    await chip('View: Mesh | Splat')
+    await page.keyboard.press('KeyV')
+    await chip('Surface: Mesh')
+    await chip('View: Front')
+    const centered = () => page.waitForFunction(() => (globalThis as Browser)['__automata3D'].yaw() === 0)
     const touch = (type: string, clientX: number) =>
       canvas.dispatchEvent(type, { pointerType: 'touch', pointerId: 5, clientX, clientY: 150 })
     async function drag() {
       await touch('pointerdown', 80)
       await touch('pointermove', 150)
       await touch('pointerup', 150)
-      await advance()
-      await expect.poll(yaw).not.toBe(0)
+      await page.waitForFunction(() => (globalThis as Browser)['__automata3D'].yaw() !== 0)
     }
     await drag()
     await page.keyboard.press('KeyC')
-    await advance()
-    await expect.poll(yaw).toBe(0)
+    await centered()
     await drag()
     await pad(11)
-    await expect.poll(yaw).toBe(0)
+    await centered()
     await pad(-1)
     await drag()
     await canvas.evaluate((target) => {
@@ -166,8 +232,7 @@ for (const backend of ['webgl2', 'webgpu'])
           new PointerEvent(type, { bubbles: true, pointerType: 'touch', pointerId: 6, clientX: 160, clientY: 200 }),
         )
     })
-    await advance()
-    await expect.poll(yaw).toBe(0)
+    await centered()
     // Headless pages reject native lock. Exercise the canvas listener and the browser change event.
     await canvas.evaluate((target) => {
       function lock(active: boolean) {
@@ -181,6 +246,8 @@ for (const backend of ['webgl2', 'webgpu'])
     await page.waitForFunction(() => !!document.pointerLockElement)
     await page.keyboard.press('Escape')
     await page.waitForFunction(() => !document.pointerLockElement)
+    if (await control(page, 'Pause').isVisible()) await control(page, 'Pause').click()
+    await control(page, 'Resume').waitFor()
     const frame = await page.evaluate(async () => {
       const host = globalThis as Browser
       const { inspect } = host['__automata3D']
@@ -252,47 +319,71 @@ for (const backend of ['webgl2', 'webgpu']) {
           return Reflect.apply(target, receiver, args)
         },
       })
-      const frames = new Map<number, FrameRequestCallback>()
-      let next = 0
-      window.requestAnimationFrame = (callback) => {
-        frames.set(++next, callback)
-        return next
-      }
-      window.cancelAnimationFrame = (id) => {
-        frames.delete(id)
-      }
-      host.advance = () => {
-        const current = [...frames.values()]
-        frames.clear()
-        for (const callback of current) callback(performance.now())
-      }
     }, backend)
-    await page.goto('http://localhost/')
-    await page.waitForFunction(() => !!(globalThis as Browser)['__automata3D'], undefined, { polling: 100 })
+    async function prepare() {
+      await start(page)
+      // Queue the shell's next frame after layout settles, then tick at 60 Hz.
+      await page.evaluate(
+        () =>
+          new Promise<void>((resolve) => {
+            const host = globalThis as Browser
+            const frames = new Map<number, FrameRequestCallback>()
+            let next = 0
+            const schedule = requestAnimationFrame
+            window.requestAnimationFrame = (callback) => {
+              frames.set(++next, callback)
+              return next
+            }
+            window.cancelAnimationFrame = (id) => {
+              frames.delete(id)
+            }
+            schedule((time) => {
+              // Keep the pre-shell cloth reference canvas. Its header and footer took 154 px, plus a 56 px phone row.
+              const { stage } = host['__automata3D']
+              stage.fit(innerWidth, innerHeight - (innerWidth <= 580 ? 210 : 154))
+              const draw = stage.draw
+              stage.draw = (game, state) => {
+                // Changing a localized chip can move the HUD between two captures.
+                stage.uncovered()
+                draw(game, state)
+              }
+              // Start just past a tick boundary so floating-point rounding cannot lose the first press.
+              let frame = 0
+              host.advance = () => {
+                const now = time + 1 + (++frame * 1000) / 60
+                const current = [...frames.values()]
+                frames.clear()
+                for (const callback of current) callback(now)
+              }
+              resolve()
+            })
+          }),
+      )
+    }
+    await prepare()
     const result = await page.evaluate(async () => {
       const host = globalThis as Browser
-      const { stage, motion, vintage, redraw } = host['__automata3D']
-      const buttons = [...document.querySelectorAll('button')]
-      const click = (label: string) => buttons.find((button) => button.textContent === label)!.click()
-      async function frame() {
+      const { stage, motion, vintage, redraw, select } = host['__automata3D']
+      async function frame(...down: string[]) {
+        host['__automata'].feed([{ down, sticks: {} }])
         host.advance()
         return stage.readTargets3D()
       }
-      click('Authored')
-      const mesh = await frame()
+      const mesh = await frame('pair')
+      if (host['__automata'].state().game.pair !== 'pairAuthored') throw Error('Missing authored pair')
       const next = await frame()
-      click('Splat')
-      const splat = await frame()
-      // Compare two freshly settled lattices at the same wind tick.
-      click('Mesh')
+      const splat = await frame('surface')
+      if (host['__automata'].state().game.surface !== 'surfaceSplat') throw Error('Missing authored splats')
+      // Settle each surface at the same wind tick without advancing the shell between draws.
+      select(0)
       redraw()
       const settled = await stage.readTargets3D()
-      click('Splat')
+      select(1)
       const later = await frame()
       const same = (a: typeof mesh, b: typeof mesh) =>
         a.colour.every((pixel, i) => pixel === b.colour[i]) && a.owner.every((id, i) => id === b.owner[i])
-      async function compare(mode: string) {
-        click(mode)
+      async function compare(surface: 0 | 1) {
+        select(surface)
         stage.look('plain')
         const fixed = same(await frame(), await frame())
         stage.look('vintage')
@@ -308,7 +399,7 @@ for (const backend of ['webgl2', 'webgpu']) {
         const zero = await frame()
         return { parity: same(off, zero), fixed, zero }
       }
-      const modes = [await compare('Mesh'), await compare('Splat')]
+      const modes = [await compare(0), await compare(1)]
       const parity = modes.map((mode) => mode.parity)
       const plain = modes.map((mode) => mode.fixed)
       const still = modes.map((mode) => mode.zero)
@@ -383,13 +474,11 @@ for (const backend of ['webgl2', 'webgpu']) {
       if (body) loaded.add(route.request().url())
       return body ? route.fulfill({ body }) : route.fallback()
     })
-    await page.reload()
-    await page.waitForFunction(() => !!(globalThis as Browser)['__automata3D'], undefined, { polling: 100 })
+    await prepare()
     const old = await page.evaluate(async () => {
       const host = globalThis as Browser
       const { stage } = host['__automata3D']
-      for (const label of ['Authored', 'Splat'])
-        [...document.querySelectorAll('button')].find((button) => button.textContent === label)!.click()
+      host['__automata'].feed([{ down: ['pair', 'surface'], sticks: {} }])
       host.advance()
       const first = await stage.readTargets3D()
       host.advance()

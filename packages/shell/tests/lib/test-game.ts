@@ -79,6 +79,7 @@ export async function buildGame(root: string, outDir: string, configFile?: strin
           find: new RegExp('^@automataframework/' + name + '$'),
           replacement: at(name + '/src/index.ts'),
         })),
+        { find: /^@automataframework\/characters-3d\/draw$/, replacement: at('characters-3d/src/draw.ts') },
         { find: '@automataframework/extensions', replacement: at('extensions/src/entries') },
         { find: '@automataframework/shell/kit', replacement: at('shell/src/kit.ts') },
         { find: /^@automataframework\/core\/browser$/, replacement: at('core/src/browser.ts') },

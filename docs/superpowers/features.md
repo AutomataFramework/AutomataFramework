@@ -41,7 +41,7 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Play rotation, scale and translation keys in a clip | `packages/3d/tests/features/clips/clips.test.ts` | "FIG-9 Wave follows the short arc, linear scale and stepped head keys" |
 | Bake figures and keep unchanged files | `packages/tools/tests/features/commands/bake.test.ts` | "bake: command line writes once and leaves unchanged files alone" |
 | Detect missing, outdated or edited splats | `packages/tools/tests/features/commands/bake.test.ts` | "BAKE-13 check detects missing, stale and edited output until rebaked" |
-| Compare bare and authored figures as meshes and splats | `packages/examples-3d/figure/tests/figure.spec.ts` | "RST-68" |
+| Use shell controls to compare bare and authored figures as meshes and splats | `packages/examples-3d/figure/tests/figure.spec.ts` | "RST-68" |
 | Compare the baked and mesh previews | `packages/3d/tests/journeys/baked-figure.spec.ts` | "BAKE-17 baked Wave covers the mesh on WebGL2 and WebGPU" |
 | Plant feet on a slope, reach and look at a box | `packages/3d/tests/journeys/pose.spec.ts` | "PHY-91" |
 | Draw the same animated figure as triangles or splats on both backends | `packages/3d/tests/journeys/figure.spec.ts` | "FIG-23 to FIG-27 software" |
@@ -799,6 +799,7 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | A click on the bar leaves no focus there, so Space plays the game | `packages/shell/tests/journeys/top-bar.spec.ts` | "a click on Mute or Full screen leaves no focus there, so Space plays the game and changes neither" |
 | A pad alone presses Click to try | `packages/shell/tests/journeys/top-bar.spec.ts` | "a pad alone presses Click to try: any button, counted once it is let go" |
 | A game shown on a web page can ask for a controls strip under it, which opens on the slide of the device in use | `packages/shell/tests/journeys/controls-banner.spec.ts` | "1, 5: asked for, the strip shows under the game on the slide of the device in use" |
+| Page through whole keyboard hints on narrow screens | `packages/shell/tests/journeys/controls-banner.spec.ts` | "Paged controls keep keyboard hints whole and reachable on a narrow screen" |
 | A game that does not ask has no strip and the whole page | `packages/shell/tests/journeys/controls-banner.spec.ts` | "1: not asked for, there is no strip and the game has the whole page" |
 | A game played in a part of a page has its strip in that part | `packages/shell/tests/journeys/controls-banner.spec.ts` | "1: a game played in a part of the page has its strip in that part, under the game" |
 | The strip sits under the game, never over it, at one height whatever the slide, screen or language | `packages/shell/tests/journeys/controls-banner.spec.ts` | "2, 3: under the game and never over it, at a fixed height that no slide, screen or language changes" |

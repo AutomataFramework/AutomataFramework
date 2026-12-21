@@ -11,8 +11,8 @@
   import { padPicture } from '../pad-pictures/pad-pictures.ts'
 
   /** The strip under the game: one slide per way to play, on the device in use, with the controls for where it is. */
-  let { host, device, place, height, box, waiting }: Props & { box: HTMLElement; waiting: ReadableAtom<boolean> } =
-    $props()
+  let { host, device, place, height, box, waiting, paginate }: Props & Extra = $props()
+  type Extra = { box: HTMLElement; waiting: ReadableAtom<boolean>; paginate: boolean }
   type Props = { host: Host; device: ReadableAtom<Device>; place: ReadableAtom<Place>; height: ReadableAtom<number> }
   // svelte-ignore state_referenced_locally
   const { t, controls, touchControls, touchFaces, settings } = host
@@ -202,7 +202,7 @@
   {@render arrow(-1)}
   <div class="slides" bind:this={scroller} onscroll={scrolled} onscrollend={settled}>
     {#each slides as slide (slide)}
-      {@const paged = !!host.local && slide === showing}
+      {@const paged = (host.local || (paginate && slide !== 'touch')) && slide === showing}
       <div
         class="slide"
         role="group"

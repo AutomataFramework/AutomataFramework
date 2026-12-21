@@ -1,6 +1,6 @@
 import { retroLit } from './reference-lights.ts'
 import { referenceLook } from './reference-looks.ts'
-import { cross3D, dot3D, normalize3D } from '@automataframework/core'
+import { clamp, cross3D, dot3D, normalize3D } from '@automataframework/core'
 import type { GraphicsBackend3D, Targets3D, Batch3D } from '../../src/features/backend/backend.ts'
 import { transform3D } from '../../src/scene.ts'
 
@@ -74,9 +74,10 @@ function ellipses({ width, height, colour, owner, depth }: Targets3D, { geometry
     const centre = transform3D(uniforms, vector(0))
     const distance = centre.z / centre.w
     const opacity = vertices[start + 15]!
-    if (centre.w <= 0 || distance < 0 || distance >= 1 || opacity < 0.5) continue
+    if (centre.w <= 0.12 || distance < 0 || distance >= 1 || opacity < 0.5) continue
     const horizontal = centre.x / centre.w,
       vertical = centre.y / centre.w
+    if (Math.abs(horizontal) > 1.35 || Math.abs(vertical) > 1.35) continue
     const x = ((1 + horizontal) * width) / 2,
       y = ((1 - vertical) * height) / 2
     const axes = [3, 6, 9].map((offset) => {
@@ -86,9 +87,18 @@ function ellipses({ width, height, colour, owner, depth }: Targets3D, { geometry
         y: ((vertical * axis.w - axis.y) * height) / (2 * centre.w),
       }
     })
-    const xx = axes.reduce((sum, axis) => sum + axis.x ** 2, 0)
-    const yy = axes.reduce((sum, axis) => sum + axis.y ** 2, 0)
-    const xy = axes.reduce((sum, axis) => sum + axis.x * axis.y, 0)
+    const rawX = axes.reduce((sum, axis) => sum + axis.x ** 2, 0)
+    const rawY = axes.reduce((sum, axis) => sum + axis.y ** 2, 0)
+    const rawCross = axes.reduce((sum, axis) => sum + axis.x * axis.y, 0)
+    const a = (4 * rawX) / width ** 2,
+      b = (4 * rawY) / height ** 2,
+      c = (4 * rawCross) / (width * height)
+    const largest = (a + b + Math.sqrt((a - b) ** 2 + 4 * c * c)) / 2
+    const floor = Math.min(0.35, 1.5 / Math.min(width, height))
+    const gain = clamp((0.35 ** 2 - floor ** 2) / Math.max(largest, 1e-20))
+    const xx = rawX * gain + Math.min(0.75, 0.175 * width) ** 2
+    const yy = rawY * gain + Math.min(0.75, 0.175 * height) ** 2
+    const xy = rawCross * gain
     const determinant = xx * yy - xy * xy
     if (determinant <= 0) continue
     const shortest = vector(3)
@@ -98,16 +108,16 @@ function ellipses({ width, height, colour, owner, depth }: Targets3D, { geometry
     const light = { x: uniforms[36]!, y: uniforms[37]!, z: uniforms[38]! }
     const lit = retroLit(uniforms[39]!, uniforms[28]!, sign * dot3D(direction, light), uniforms[29]!)
     // Interpolate local coordinates over the two triangles after subpixel snapping.
-    const horizontalRadius = 1.18 * Math.sqrt(xx)
-    const shear = (1.18 * xy) / Math.sqrt(xx)
-    const verticalRadius = 1.18 * Math.sqrt(determinant / xx)
+    const horizontalRadius = Math.sqrt(xx)
+    const shear = xy / Math.sqrt(xx)
+    const verticalRadius = Math.sqrt(determinant / xx)
     const left = snap(x - horizontalRadius),
       right = snap(x + horizontalRadius)
     const lowLeft = snap(y - shear + verticalRadius),
       lowRight = snap(y + shear + verticalRadius)
     const highLeft = snap(y - shear - verticalRadius),
       highRight = snap(y + shear - verticalRadius)
-    const down = 1.18 * Math.sqrt(yy)
+    const down = Math.sqrt(yy)
     for (let row = Math.max(0, Math.floor(y - down)); row < Math.min(height, y + down); row++)
       for (let column = Math.max(0, Math.floor(left)); column < Math.min(width, right); column++) {
         const index = row * width + column
@@ -118,8 +128,8 @@ function ellipses({ width, height, colour, owner, depth }: Targets3D, { geometry
         const span = delta > 0 ? lowLeft - highLeft : lowRight - highRight
         if (!span || left === right) continue
         const v = 1 - u - delta / span
-        const radius = 1.18 ** 2 * ((2 * u - 1) ** 2 + (2 * v - 1) ** 2)
-        if (opacity * Math.exp(-0.5 * radius) < 0.5) continue
+        const radius = (2 * u - 1) ** 2 + (2 * v - 1) ** 2
+        if (radius > 1 || opacity * Math.exp(-0.5 * radius) < 0.5) continue
         owner[index] = uniforms[35]!
         depth[index] = distance
         for (let channel = 0; channel < 3; channel++)

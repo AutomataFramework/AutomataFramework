@@ -51,7 +51,7 @@ test('RST-32 class and sector refusals give both numbers and instances share tex
     ),
   ).toThrow('102000000 but the limit is 100663296')
 })
-test('RST-94 distance chooses one nearest two-triangle card from the atlas', () => {
+test('RST-94 distance keeps real geometry and explicit cards retain atlas coordinates', () => {
   const base = { x: 0, y: 0, z: 0 }
   const impostor = {
     span: 2,
@@ -66,8 +66,8 @@ test('RST-94 distance chooses one nearest two-triangle card from the atlas', () 
   expect([select(0, 2), select(0, 10), select(0, 11), select(11, 0)]).toEqual([
     'box-lod0',
     'box-lod1',
-    'box-view-1',
-    'box-view-0',
+    'box-lod1',
+    'box-lod1',
   ])
   const vertices = cardVertices3D(impostor, 1)
   expect(vertices.length).toBe(66)
@@ -75,7 +75,7 @@ test('RST-94 distance chooses one nearest two-triangle card from the atlas', () 
   expect(vertices[28]).toBe(0.375)
 })
 
-test('RST-94 the quay approach is within twelve degrees of the first far card', () => {
+test('RST-94 the quay crate stays on meshes out to 100 metres', () => {
   const { far } = limits('prop')
   const model = {
     id: 'quay',
@@ -91,11 +91,11 @@ test('RST-94 the quay approach is within twelve degrees of the first far card', 
     'lod0',
     'lod1',
     'lod1',
-    'impostor',
+    'lod1',
   ])
-  const view = select(far + 0.001).view!
-  const axis = directions[view]!
-  expect(x * axis.x + y * axis.y + z * axis.z).toBeGreaterThanOrEqual(Math.cos((12 * Math.PI) / 180))
+  for (let distance = 1; distance <= 100; distance++) {
+    expect(select(distance).asset).toBe(distance <= far / 2 ? 'quay-lod0' : 'quay-lod1')
+  }
 })
 test('RST-94 wrapping a negative UV cannot sample past the last texel', () => {
   expect([-1e-17, -0.25, 0, 1, 1.25].map((value) => wrappedTexel(value, 128))).toEqual([127, 96, 0, 0, 32])

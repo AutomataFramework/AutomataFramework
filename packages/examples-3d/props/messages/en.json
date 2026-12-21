@@ -6,7 +6,7 @@
   "collisionLabel": "Box",
   "lod0": "Close · {used} of {limit} triangles",
   "lod1": "Middle · {used} of {limit} triangles",
-  "impostor": "Far · view {used} of {limit}",
+  "far": "Far · {used} of {limit} triangles",
   "collisionOn": "On",
   "collisionOff": "Off"
 }

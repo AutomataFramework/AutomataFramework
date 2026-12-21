@@ -50,36 +50,36 @@ export async function room(opacity: (id: string) => number) {
     await file('assets.json')
   ).json()
   const crowns: { id: string; on: string; path: string }[] = await (await file('splats.json')).json()
+  const placements = crowns.map(({ id, on }, index) => {
+    const tree = trees.find((item) => on === 'asset:' + item.id)!
+    return { id, tree: tree.id, position3D: at(...tree.position3D), owner: 3000 + index }
+  })
   function draw() {
     trees.forEach(({ id, asset, position3D }, index) =>
       studio.drawModel3D(asset, { position3D: at(...position3D), owner: 2000 + index, fade: opacity(id) }),
     )
-    crowns.forEach(({ id, on }, index) =>
-      studio.drawModel3D(id, { position3D: at(0, 0, 0), owner: 3000 + index, fade: opacity(on.slice(6)) }),
+    placements.forEach(({ id, tree, position3D, owner }) =>
+      studio.drawModel3D(id, { position3D, owner, fade: opacity(tree) }),
     )
   }
   const { textures, materials } = await waymark()
+  const scene = { meshes, opacity: (owner: number) => opacity(owners.get(owner) ?? '') }
   const look = vintageLook3D({
     lightField,
     ditherFades: true,
     bark: (owner) => owner >= 2000 && owner < 2000 + trees.length,
     contactPools: trees.map(({ position3D }) => ({ position3D: at(...position3D), radius: 1.12, strength: 0.82 })),
     textures,
-    opacity: (owner) => opacity(owners.get(owner) ?? ''),
+    opacity: scene.opacity,
   })
+  const lamps = world.sectors.length > 1 ? [-4, 0, 4].map((x) => at(x, 3, 1.8)) : []
+  const colour = [1, 0.83, 0.61] as const
   look.update({
-    pointLights:
-      world.sectors.length > 1
-        ? [-4, 0, 4].map((x) => ({
-            position3D: at(x, 3, 1.8),
-            colour: [1, 0.83, 0.61] as const,
-            radius: 6,
-            strength: 1.5,
-          }))
-        : [],
+    pointLights: lamps.map((position3D) => ({ position3D, colour, radius: 6, strength: 1.5 })),
     sun: { sunKey: 'day', direction3D: at(-1, 0.79, 0.61), colour: [1, 0.9, 0.71], strength: 0.62, shadowRadius: 7 },
   })
-  const stage = bothLooks(look, { meshes }, { lightField, materials })
+  const points = lamps.map((position3D) => ({ position3D, colour: [...colour], range: 6, lumens: 3600 }))
+  const stage = bothLooks(look, scene, { lightField, materials, points, film: { figureRim: 0.14 } })
   const assets = crowns.map(({ id, path }) => ({
     id,
     path: 'built/courtyard/' + path,

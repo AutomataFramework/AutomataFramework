@@ -1,3 +1,5 @@
+import { plainScene3D } from '../built-scene/plain.ts'
+import type { Batch3D } from '../backend/backend.ts'
 import type { GraphicsBackend3D } from '../backend/index.ts'
 import type { BuiltScene3D, DrawList3D, FrameTargets3D, QualityTier3D, Shot3D } from '../draw-list/list.ts'
 import type { FrameHooks3D } from '../frame-hooks/listener.ts'
@@ -21,12 +23,34 @@ export function framePipeline3D(look: Look3D): FramePipeline3D {
   let present: typeof source
   let backend: GraphicsBackend3D
   let targets: FrameTargets3D
+  const built: Batch3D[] = []
+  let opacity: BuiltScene3D['opacity']
   return {
     name: look.name,
     grid: look.grid,
-    open(graphics) {
+    open(graphics, scene) {
       backend = graphics
       present = backend.createProgram(source)
+      opacity = scene?.opacity
+      if (!scene?.meshes.length) return
+      const program = backend.createProgram(plainScene3D)
+      for (const { positions, normals, owner, material, lightmapRegion } of scene.meshes) {
+        const vertices = new Float32Array((positions.length / 3) * 11)
+        for (let i = 0; i < positions.length / 3; i++) {
+          vertices.set(positions.subarray(i * 3, i * 3 + 3), i * 11)
+          vertices.set(normals.subarray(i * 3, i * 3 + 3), i * 11 + 3)
+        }
+        const uniforms = new Float32Array(40)
+        uniforms.set(
+          material === 'wood' ? [0.75, 0.55, 0.38] : material === 'iron' ? [0.48, 0.55, 0.61] : [0.88, 0.85, 0.79],
+          16,
+        )
+        uniforms[23] = Number(!!lightmapRegion)
+        uniforms[35] = owner
+        const geometry = backend.createGeometry({ program, vertices, live: {} })
+        backend.account(vertices.byteLength)
+        built.push({ geometry, uniforms })
+      }
     },
     resize(width, height) {
       backend.resize(width, height)
@@ -41,8 +65,21 @@ export function framePipeline3D(look: Look3D): FramePipeline3D {
       }
     },
     targets: () => targets,
-    draw(frame, { near = 0.1, far = 400 }, hooks) {
-      backend.drawSurfaces(frame.solid)
+    draw(frame, { near = 0.1, far = 400, position3D }, hooks) {
+      for (const { uniforms } of built) {
+        uniforms.set(frame.projection)
+        uniforms.set([position3D.x, position3D.y, position3D.z], 20)
+        uniforms[19] = opacity?.(uniforms[35]!) ?? 1
+      }
+      function viewport({ geometry, uniforms }: Batch3D) {
+        if (geometry.program?.pass === 'splat') {
+          uniforms[30] = 1.5 / targets.width
+          uniforms[31] = 1.5 / targets.height
+        }
+      }
+      frame.solid.draws.forEach(viewport)
+      for (const group of frame.faded) group.draws.forEach(viewport)
+      backend.drawSurfaces(built.length ? { ...frame.solid, draws: [...built, ...frame.solid.draws] } : frame.solid)
       hooks.postSolid(targets, frame)
       hooks.beforePresent(targets)
       const { width, height } = targets
@@ -51,7 +88,14 @@ export function framePipeline3D(look: Look3D): FramePipeline3D {
       if (values && values.length > 64) throw new RangeError('A 3D look can supply at most 64 floats.')
       backend.drawLook(present, { ...uniforms, values })
     },
-    close() {},
+    close() {
+      for (const { geometry } of built) {
+        geometry.live?.release?.()
+        backend.account(-geometry.vertices.byteLength)
+      }
+      built.length = 0
+      opacity = undefined
+    },
   }
 }
 

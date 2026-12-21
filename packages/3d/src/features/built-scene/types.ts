@@ -12,4 +12,4 @@ export type BuiltMesh3D = {
   condition?: 'pristine' | 'weathered' | 'worn'
   owner: number
 }
-export type BuiltScene3D = { meshes: readonly BuiltMesh3D[] }
+export type BuiltScene3D = { meshes: readonly BuiltMesh3D[]; opacity?: (owner: number) => number }

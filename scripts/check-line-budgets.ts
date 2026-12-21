@@ -379,15 +379,15 @@ export const parted: Record<string, Part[]> = {
   shell: parts,
 }
 
-const counted = /\.(ts|svelte|js|json|html|yml)$/
+const counted = /\.(ts|svelte|js|json|html|yml|css)$/
 
-function lines(dir: string): number {
+function lines(dir: string, pattern = counted): number {
   if (!existsSync(dir)) return 0
   return readdirSync(dir).reduce((sum, name) => {
     if (['node_modules', 'dist'].includes(name)) return sum
     const path = join(dir, name)
-    if (statSync(path).isDirectory()) return sum + lines(path)
-    return counted.test(name) ? sum + readFileSync(path, 'utf8').split('\n').length - 1 : sum
+    if (statSync(path).isDirectory()) return sum + lines(path, pattern)
+    return pattern.test(name) ? sum + readFileSync(path, 'utf8').split('\n').length - 1 : sum
   }, 0)
 }
 
@@ -398,11 +398,17 @@ function partRows(
   packageParts: Part[],
 ): { name: string; lines: number; budget: number }[] {
   const source = join(root, 'packages', packageName, 'src')
-  const rows = packageParts.map((part) => ({
-    name: `${packageName}/${part.name}`,
-    lines: part.features.reduce((sum, feature) => sum + lines(join(source, 'features', feature)), 0),
-    budget: part.budget,
-  }))
+  const rows = packageParts.flatMap(({ name, features, budget, styleBudget }) => {
+    const total = (pattern: RegExp) =>
+      features.reduce((sum, feature) => sum + lines(join(source, 'features', feature), pattern), 0)
+    const row = { name: packageName + '/' + name, lines: total(counted), budget }
+    if (styleBudget === undefined) return [row]
+    const styles = total(/\.css$/)
+    return [
+      { ...row, lines: row.lines - styles },
+      { name: row.name + '-styles', lines: styles, budget: styleBudget },
+    ]
+  })
   const last = rows.at(-1)
   if (last) last.lines = lines(source) - rows.slice(0, -1).reduce((sum, row) => sum + row.lines, 0)
   return rows

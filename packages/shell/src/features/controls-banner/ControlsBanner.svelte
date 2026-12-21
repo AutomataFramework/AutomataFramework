@@ -18,9 +18,8 @@
   const { t, controls, touchControls, touchFaces, settings } = host
   // svelte-ignore state_referenced_locally
   const selected = host.local?.selected,
-    playing = host.local?.playing
-  // svelte-ignore state_referenced_locally
-  const pending = host.local?.pending,
+    playing = host.local?.playing,
+    pending = host.local?.pending,
     board = host.local?.board
   const arrows = { horizontal: '↔', vertical: '↕' }
   const legend = $derived(
@@ -259,6 +258,11 @@
   .tall .slide .paged {
     gap: 24px;
   }
+  @container (max-width: 420px) {
+    .tall .slide .line.paged {
+      gap: 12px;
+    }
+  }
   .paged .hint {
     flex: none;
     max-width: 100%;
@@ -464,7 +468,6 @@
     }
   }
   kbd.face {
-    box-sizing: border-box;
     min-width: 26px;
     height: 26px;
     padding: 0 6px;
@@ -484,6 +487,7 @@
     mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
   }
   kbd {
+    box-sizing: border-box;
     font: inherit;
     font-weight: 600;
     min-width: 1.6em;
@@ -509,11 +513,6 @@
   }
   .picture :global(.cut) {
     fill: #14141c;
-    font-family:
-      var(--automata-letters, 'Noto Sans'),
-      system-ui,
-      -apple-system,
-      'Segoe UI',
-      sans-serif;
+    font-family: inherit;
   }
 </style>

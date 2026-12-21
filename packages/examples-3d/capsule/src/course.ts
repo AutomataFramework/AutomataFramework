@@ -16,6 +16,7 @@ export async function course(mode: 'pose' | 'capsule') {
   const aim = { height: 1.32 }
   let gait = 0
   let position = at(3, 0, 5),
+    contact = position,
     phase = 0,
     action: '' | 'wave' | 'reach' | 'jump' = '',
     elapsed = 0
@@ -23,7 +24,7 @@ export async function course(mode: 'pose' | 'capsule') {
     init(_, world) {
       phase = gait = elapsed = 0
       action = ''
-      position = at(3, 0, 5)
+      contact = position = at(3, 0, 5)
       physics.startPhysics3D(engine)
       physics.addSceneBodies3D(built.scene)
       scene.spawnFigure3D(world, id).add(motion3D)
@@ -52,6 +53,7 @@ export async function course(mode: 'pose' | 'capsule') {
         { speed: gait === 2 ? 0.78 : 1.45 },
       )
       position = physics.capsuleFeet3D(capsule)
+      contact = physics.landingMark3D(capsule, physics.worldQuery3D())?.position3D ?? position
       const speed = Math.abs(physics.bodyVelocity3D('player').x)
       phase += core.secondsFromTicks(speed / 1.45)
       const { intent } = [...state.world.query(motion3D)][0]!.get(motion3D)!
@@ -89,5 +91,5 @@ export async function course(mode: 'pose' | 'capsule') {
       studio.drawFigure3D(id, [...world.query(scene.pose3D)][0]!.get(scene.pose3D)!, { owner: 60001 })
     },
   }
-  return { game, aim, position: () => position, action: () => action }
+  return { game, aim, position: () => position, contact: () => contact, action: () => action }
 }

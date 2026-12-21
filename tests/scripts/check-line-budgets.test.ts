@@ -22,6 +22,22 @@ test('a package at its budget passes and one line more fails', () => {
   expect(over(plant((budgets['2d'] ?? 0) + 1))).toEqual(['2d'])
 })
 
+test('stylesheets count toward the same budget as the code', () => {
+  const root = plant(120, 'examples-3d/figure/src')
+  writeFileSync(join(root, 'packages/examples-3d/figure/src/banner.css'), 'kbd { box-sizing: border-box; }\n')
+  expect(over(root)).toEqual(['examples-3d/figure'])
+})
+
+test('standalone shell styles count once and cannot exceed their own limit', () => {
+  const root = plant(120, 'shell/src/features/hud-bar')
+  const sheet = join(root, 'packages/shell/src/features/hud-bar/bar.css')
+  writeFileSync(sheet, 'x\n'.repeat(30))
+  expect(over(root)).toEqual([])
+  expect(counts(root).reduce((sum, row) => sum + row.lines, 0)).toBe(150)
+  writeFileSync(sheet, 'x\n'.repeat(31))
+  expect(over(root)).toEqual(['shell/hud-bar-styles'])
+})
+
 test("core's content part has its own budget apart from the rest of core", () => {
   expect(over(plant(251, 'sample-3d/src/features/view'))).toEqual(['sample-3d/view'])
   expect(over(plant(101, 'core/src/features/audio-3d'))).toEqual(['core/audio-3d'])
@@ -188,6 +204,7 @@ test("the shell has all feature rows, in the table's order", () => {
     'shell/hud-count',
     'shell/clear-row',
     'shell/hud-bar',
+    'shell/hud-bar-styles',
     'shell/hit-marks',
     'shell/ring-room',
     'shell/ring-wings',
@@ -225,9 +242,11 @@ test("the shell has all feature rows, in the table's order", () => {
     'shell/touch',
     'shell/capture',
     'shell/controls',
+    'shell/controls-styles',
     'shell/player-controls',
     'shell/save-picture',
     'shell/saves',
+    'shell/saves-styles',
     'shell/fold',
     'shell/replay',
     'shell/save-choice',
@@ -237,6 +256,7 @@ test("the shell has all feature rows, in the table's order", () => {
     'shell/slider',
     'shell/join',
     'shell/lobby',
+    'shell/lobby-styles',
     'shell/focus-moves',
     'shell/credits',
     'shell/resume-count',
@@ -244,6 +264,7 @@ test("the shell has all feature rows, in the table's order", () => {
     'shell/subtitle-room',
     'shell/subtitles',
     'shell/screens',
+    'shell/screens-styles',
     'shell/tab-strip',
     'shell/select-stack',
     'shell/select-menu',

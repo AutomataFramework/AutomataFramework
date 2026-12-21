@@ -1,17 +1,13 @@
+import type { TextureSource3D } from './texture.ts'
+export type { TextureSource3D } from './texture.ts'
 export type Targets3D = { width: number; height: number; colour: Uint8Array; depth: Float32Array; owner: Uint16Array }
 export type GeometryDescription3D = {
   vertices: Float32Array<ArrayBuffer>
+  live?: { dirty?: boolean; release?: () => void }
   skin?: Float32Array<ArrayBuffer>
   texture?: Texture3D
   cutout?: boolean
   program?: Program3D
-}
-export type TextureSource3D = {
-  width: number
-  height: number
-  wrapS?: number
-  wrapT?: number
-  bytes: Uint8Array<ArrayBuffer>
 }
 export type ProgramSource3D = {
   faded?: Program3D

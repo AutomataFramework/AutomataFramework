@@ -1,3 +1,4 @@
+import { derived3D } from '@automataframework/3d'
 import { clamp, length3D } from '@automataframework/core'
 import type { DrawList3D, TextureSource3D } from '@automataframework/3d'
 import type { FigureBatch3D, ModernSettings3D } from '../material-settings/settings.ts'
@@ -124,11 +125,12 @@ export function figures3D(settings: ModernSettings3D) {
     if (!source) return
     if (!textures.has(source)) {
       const bytes = source.bytes.map((value, i) => (i % 4 === 3 ? value : channels[value]!))
-      textures.set(source, { ...source, bytes })
+      textures.set(source, derived3D(source, { ...source, bytes }))
     }
     return textures.get(source)
   }
-  const cache = new WeakMap<object, Map<number, Vertices3D>>()
+  type Bindings = WeakMap<object, Map<number, Vertices3D>>
+  const cache = new WeakMap<Vertices3D, Bindings>()
   return (batch: FigureBatch3D, frame: DrawList3D, width: number, height: number, opacity = 1): Command3D => {
     const { geometry } = batch
     const splat = (geometry.program ?? frame.solid.program).pass === 'splat'
@@ -143,10 +145,13 @@ export function figures3D(settings: ModernSettings3D) {
       : { stride: 1, scale: 1 }
     data.set([scale, 1.7 / width, 1.7 / height, clamp(pixels / settings.splatLod.nearPixels)], 68)
     const cloth = settings.cloth?.(batch)
+    const bindings: Bindings = cache.get(geometry.vertices) ?? new WeakMap()
+    cache.set(geometry.vertices, bindings)
     const key = cloth?.attributes ?? geometry
-    const variants = cache.get(key) ?? new Map<number, Vertices3D>()
-    cache.set(key, variants)
-    if (!variants.has(stride)) variants.set(stride, interleave(geometry, splat, stride, cloth?.attributes))
+    const variants = bindings.get(key) ?? new Map<number, Vertices3D>()
+    bindings.set(key, variants)
+    if (!variants.has(stride))
+      variants.set(stride, derived3D(geometry.vertices, interleave(geometry, splat, stride, cloth?.attributes)))
     return {
       figure: !!batch.joints,
       rows: batch.joints ?? identity,

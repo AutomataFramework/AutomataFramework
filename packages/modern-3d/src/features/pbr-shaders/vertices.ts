@@ -30,7 +30,7 @@ export function attributes3D({ widths }: Layout3D): GPUVertexBufferLayout {
   return { arrayStride: offset, attributes }
 }
 export function glVertices3D(gl: WebGL2RenderingContext, resources: Resources3D) {
-  const splats = new Map<Vertices3D, WebGLTexture>()
+  const splats = new WeakMap<Vertices3D, WebGLTexture>()
   function bindSplats(points: Vertices3D) {
     gl.bindVertexArray(null)
     gl.activeTexture(gl.TEXTURE6)
@@ -42,21 +42,21 @@ export function glVertices3D(gl: WebGL2RenderingContext, resources: Resources3D)
     const height = Math.ceil(points.length / 4096)
     const padded = new Float32Array(height * 4096)
     padded.set(points)
-    const texture = resources.keep(gl.createTexture(), padded.byteLength, (value) => gl.deleteTexture(value))
+    const texture = resources.keep(gl.createTexture(), padded.byteLength, (value) => gl.deleteTexture(value), points)
     splats.set(points, texture)
     gl.bindTexture(gl.TEXTURE_2D, texture)
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST)
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST)
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, 1024, height, 0, gl.RGBA, gl.FLOAT, padded)
   }
-  const arrays = new Map<Vertices3D, WebGLVertexArrayObject>()
+  const arrays = new WeakMap<Vertices3D, WebGLVertexArrayObject>()
   return (vertices: Vertices3D, layout: Layout3D) => {
     if (layout.splats) return bindSplats(vertices)
     if (!arrays.has(vertices)) {
-      const buffer = resources.keep(gl.createBuffer(), vertices.byteLength, (value) => gl.deleteBuffer(value))
+      const buffer = resources.keep(gl.createBuffer(), vertices.byteLength, (value) => gl.deleteBuffer(value), vertices)
       gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
       gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW)
-      const array = resources.keep(gl.createVertexArray(), 0, (value) => gl.deleteVertexArray(value))
+      const array = resources.keep(gl.createVertexArray(), 0, (value) => gl.deleteVertexArray(value), vertices)
       arrays.set(vertices, array)
       gl.bindVertexArray(array)
       const { arrayStride, attributes } = attributes3D(layout)
@@ -69,7 +69,7 @@ export function glVertices3D(gl: WebGL2RenderingContext, resources: Resources3D)
   }
 }
 export function gpuVertices3D(device: GPUDevice, resources: Resources3D) {
-  const buffers = new Map<Vertices3D, GPUBuffer>()
+  const buffers = new WeakMap<Vertices3D, GPUBuffer>()
   return (vertices: Vertices3D, splats = false) => {
     if (!buffers.has(vertices)) {
       const buffer = resources.keep(
@@ -79,6 +79,7 @@ export function gpuVertices3D(device: GPUDevice, resources: Resources3D) {
         }),
         vertices.byteLength,
         (value) => value.destroy(),
+        vertices,
       )
       device.queue.writeBuffer(buffer, 0, vertices)
       buffers.set(vertices, buffer)

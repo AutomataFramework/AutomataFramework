@@ -1,0 +1,36 @@
+export type Lifetime3D = Set<() => void>
+// Packed adapter vertices, textures and poses follow the source that owns their buffers.
+const owners = new WeakMap<object, Lifetime3D>()
+export function own3D<Value extends object>(owner: Lifetime3D | undefined, value: Value) {
+  if (owner) owners.set(value, owner)
+  return value
+}
+export const lifetime3D = (value: object) => owners.get(value)
+export function derived3D<Value extends object>(source: object, value: Value) {
+  return own3D(owners.get(source), value)
+}
+export function dispose3D(owner: Lifetime3D) {
+  for (const release of [...owner].toReversed()) release()
+  owner.clear()
+}
+export function keeper3D(account: (bytes: number) => void) {
+  const releases = new Set<() => void>()
+  return {
+    keep<Value>(value: Value, bytes: number, release: (value: Value) => void, source?: object) {
+      if (bytes) account(bytes)
+      const owner = source && lifetime3D(source)
+      function free() {
+        releases.delete(free)
+        owner?.delete(free)
+        release(value)
+        if (bytes) account(-bytes)
+      }
+      releases.add(free)
+      owner?.add(free)
+      return value
+    },
+    close() {
+      dispose3D(releases)
+    },
+  }
+}

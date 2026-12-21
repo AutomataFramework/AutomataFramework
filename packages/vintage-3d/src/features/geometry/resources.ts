@@ -1,25 +1,7 @@
-import { boneRowPool3D, type GraphicsBackend3D, type TextureSource3D, type BuiltMesh3D } from '@automataframework/3d'
+import { resources3D, type TextureSource3D, type BuiltMesh3D } from '@automataframework/3d'
 import { vintageMaterial3D } from '../material-shaders/material.ts'
 
-export function resources3D(backend: GraphicsBackend3D) {
-  let pool: ReturnType<typeof boneRowPool3D> | undefined
-  const releases: (() => void)[] = []
-  return {
-    bones: () => (pool ??= boneRowPool3D(backend)),
-    keep<Value>(value: Value, bytes: number, release: (value: Value) => void) {
-      if (bytes) backend.account(bytes)
-      releases.push(() => {
-        release(value)
-        if (bytes) backend.account(-bytes)
-      })
-      return value
-    },
-    close() {
-      pool?.close()
-      while (releases.length) releases.pop()!()
-    },
-  }
-}
+export { resources3D }
 export type Resources3D = ReturnType<typeof resources3D>
 export type Pixels3D = TextureSource3D | { offsets: Float32Array<ArrayBuffer> }
 export const white3D = { width: 1, height: 1, bytes: new Uint8Array([255, 255, 255, 255]) }
@@ -54,7 +36,7 @@ export function mip3D(source: TextureSource3D) {
   return { width, height, bytes }
 }
 export function glImages3D(gl: WebGL2RenderingContext, resources: Resources3D) {
-  const cache = new Map<Pixels3D, WebGLTexture>()
+  const cache = new WeakMap<Pixels3D, WebGLTexture>()
   return (source: Pixels3D, unit: number) => {
     gl.activeTexture(gl.TEXTURE0 + unit)
     const target = gl.TEXTURE_2D
@@ -66,6 +48,7 @@ export function glImages3D(gl: WebGL2RenderingContext, resources: Resources3D) {
         gl.createTexture(),
         cloth ? source.offsets.byteLength : memory(source.width, source.height),
         (value) => gl.deleteTexture(value),
+        source,
       )
     gl.bindTexture(target, texture)
     if (!cached) {
@@ -88,7 +71,7 @@ export function glImages3D(gl: WebGL2RenderingContext, resources: Resources3D) {
   }
 }
 export function gpuImages3D(device: GPUDevice, resources: Resources3D) {
-  const cache = new Map<Pixels3D, GPUTexture>()
+  const cache = new WeakMap<Pixels3D, GPUTexture>()
   return (source: Pixels3D) => {
     const cloth = 'offsets' in source
     const [width, height] = cloth ? ([source.offsets.length / 4, 1] as const) : ([source.width, source.height] as const)
@@ -104,6 +87,7 @@ export function gpuImages3D(device: GPUDevice, resources: Resources3D) {
         }),
         cloth ? source.offsets.byteLength : memory(width, height),
         (value) => value.destroy(),
+        source,
       )
       cache.set(source, texture)
       if (!cloth) {
@@ -133,13 +117,13 @@ export function attributes3D({ widths, instances }: Layout3D): GPUVertexBufferLa
   return { arrayStride: offset, attributes, stepMode: instances ? 'instance' : 'vertex' }
 }
 export function glVertices3D(gl: WebGL2RenderingContext, resources: Resources3D) {
-  const arrays = new Map<Vertices3D, WebGLVertexArrayObject>()
+  const arrays = new WeakMap<Vertices3D, WebGLVertexArrayObject>()
   return (vertices: Vertices3D, layout: Layout3D) => {
     if (!arrays.has(vertices)) {
-      const buffer = resources.keep(gl.createBuffer(), vertices.byteLength, (value) => gl.deleteBuffer(value))
+      const buffer = resources.keep(gl.createBuffer(), vertices.byteLength, (value) => gl.deleteBuffer(value), vertices)
       gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
       gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW)
-      const array = resources.keep(gl.createVertexArray(), 0, (value) => gl.deleteVertexArray(value))
+      const array = resources.keep(gl.createVertexArray(), 0, (value) => gl.deleteVertexArray(value), vertices)
       arrays.set(vertices, array)
       gl.bindVertexArray(array)
       const { arrayStride, attributes } = attributes3D(layout)
@@ -153,13 +137,14 @@ export function glVertices3D(gl: WebGL2RenderingContext, resources: Resources3D)
   }
 }
 export function gpuVertices3D(device: GPUDevice, resources: Resources3D) {
-  const buffers = new Map<Vertices3D, GPUBuffer>()
+  const buffers = new WeakMap<Vertices3D, GPUBuffer>()
   return (vertices: Vertices3D) => {
     if (!buffers.has(vertices)) {
       const buffer = resources.keep(
         device.createBuffer({ size: vertices.byteLength, usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST }),
         vertices.byteLength,
         (value) => value.destroy(),
+        vertices,
       )
       device.queue.writeBuffer(buffer, 0, vertices)
       buffers.set(vertices, buffer)

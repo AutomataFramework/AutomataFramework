@@ -1,3 +1,5 @@
+import { own3D } from '../bone-rows/lifetime.ts'
+import type { PreparedFigure3D } from '../figure-live/prepare.ts'
 import { boneRows3D } from '../bone-rows/rows.ts'
 import { z } from 'zod'
 import type { Rig3D } from '../rig/rig.ts'
@@ -35,7 +37,7 @@ export function figureCloth3D(geometry: Geometry3D) {
   return bindings.get(geometry)
 }
 const key = Symbol('figure draws')
-const draws = (into?: Context) => partOf(key, () => new Map<string, { parts: Geometry3D[]; order: number[] }>(), into)
+export const draws = (into?: Context) => partOf(key, () => new Map<string, PreparedFigure3D>(), into)
 function checked<Value>(result: Result<Value>) {
   if (result.ok) return result.value
   const { message, fix } = result.problems[0]!
@@ -133,7 +135,7 @@ export function drawFigure3D(
   const prepared = draws().get(figure)
   if (!prepared) throw new Error(`List ${figure} as a figure3D file in automata.json.`)
   const { parts, order } = prepared
-  const joints = boneRows3D(order, pose.matrices)
+  const joints = own3D(prepared.lifetime, boneRows3D(order, pose.matrices))
   const root = pose.root ?? pose.matrices
   queueFigure3D(
     parts,

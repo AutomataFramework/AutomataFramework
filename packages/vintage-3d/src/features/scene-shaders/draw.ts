@@ -1,3 +1,4 @@
+import { uniformPool3D } from '@automataframework/3d'
 import { glShadow3D, gpuShadow3D } from '../sun-shadow/pass.ts'
 import {
   glVertices3D,
@@ -78,10 +79,9 @@ export function gpuDraw3D(device: GPUDevice, resources: Resources3D) {
   const vertices = gpuVertices3D(device, resources),
     image = gpuImages3D(device, resources)
   const shadow = gpuShadow3D(device, resources)
-  const uniforms: GPUBuffer[] = []
+  const uniforms = uniformPool3D(device, resources.keep)
   const samplers = new Map<number, GPUSampler>()
   const programs = new Map<Shader3D, GPURenderPipeline[]>()
-  let index = 0
   function draw(
     pass: GPURenderPassEncoder,
     { shader, vertices: points, data, rows, image: source = white3D, cloth, figure, blend }: Command3D,
@@ -120,12 +120,7 @@ export function gpuDraw3D(device: GPUDevice, resources: Resources3D) {
       })
       variants[variant] = pipeline
     }
-    const buffer = (uniforms[index++] ??= resources.keep(
-      device.createBuffer({ size: data.byteLength, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }),
-      data.byteLength,
-      (value) => value.destroy(),
-    ))
-    device.queue.writeBuffer(buffer, 0, data)
+    const buffer = uniforms.write(data, rows)
     const key = (source.wrapS ?? 10497) * 65536 + (source.wrapT ?? 10497)
     if (!samplers.has(key))
       samplers.set(
@@ -156,9 +151,8 @@ export function gpuDraw3D(device: GPUDevice, resources: Resources3D) {
     upload: vertices,
     draw,
     begin() {
-      index = 0
+      uniforms.begin()
     },
   }
 }
-declare const GPUBufferUsage: Record<'COPY_DST' | 'UNIFORM', number>
 declare const GPUColorWrite: { ALL: number }

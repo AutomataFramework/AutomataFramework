@@ -125,3 +125,31 @@ export function meshSurface3D(backend: GraphicsBackend3D) {
   }
   return { ...surface, prepareModel }
 }
+
+export const animatedMesh3D = animated
+export function meshVertices3D({
+  positions,
+  normals,
+  uvs,
+  colors,
+  indices,
+}: {
+  positions: Float32Array
+  normals: Float32Array
+  uvs?: Float32Array
+  colors?: Uint8Array
+  indices?: Uint32Array
+}) {
+  const count = indices?.length ?? positions.length / 3
+  const vertices = new Float32Array(count * 11)
+  for (let corner = 0; corner < count; corner++) {
+    const point = indices?.[corner] ?? corner
+    const start = corner * 11
+    vertices.set(positions.subarray(point * 3, point * 3 + 3), start)
+    vertices.set(normals.subarray(point * 3, point * 3 + 3), start + 3)
+    if (uvs) vertices.set(uvs.subarray(point * 2, point * 2 + 2), start + 6)
+    for (let channel = 0; channel < 3; channel++)
+      vertices[start + 8 + channel] = (colors?.[point * 4 + channel] ?? 255) / 255
+  }
+  return vertices
+}

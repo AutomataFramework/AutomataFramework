@@ -7,11 +7,27 @@ import { compose3D, multiply3D } from '../maths/matrix.ts'
 import { type Surface3D, place3D } from '../surfaces/surfaces.ts'
 
 // Store the shortest axis first. The other two define its facing in the projected image.
-function instances({ count, positions, scales, rotations, colours, opacity, matrix }: Splats3D) {
+function instances({
+  count,
+  positions,
+  scales,
+  rotations,
+  colours,
+  opacity,
+  matrix,
+}: {
+  count: number
+  matrix: Splats3D['matrix']
+  positions: ArrayLike<number>
+  rotations: ArrayLike<number>
+  scales: ArrayLike<number>
+  colours: number[] | Float32Array
+  opacity: ArrayLike<number>
+}) {
   const vertices = new Float32Array(count * 16)
   for (let index = 0; index < count; index++) {
     const start = index * 16
-    const vector = (values: number[], offset = index * 3) => ({
+    const vector = (values: ArrayLike<number>, offset = index * 3) => ({
       x: values[offset]!,
       y: values[offset + 1]!,
       z: values[offset + 2]!,
@@ -147,4 +163,27 @@ export function splatSurface3D(backend: GraphicsBackend3D) {
     })
   }
   return { ...surface, prepareSkin, prepareModel: (points: Splats3D) => surface.prepare(instances(points)) }
+}
+
+export const animatedCloud3D = animated
+export function cloudVertices3D({
+  positions,
+  rotations,
+  scales,
+  opacity,
+  colors,
+}: {
+  positions: Float32Array
+  rotations: Float32Array
+  scales: Float32Array
+  opacity: Float32Array
+  colors: Uint8Array
+}) {
+  const count = opacity.length
+  const channels = colors.length / count
+  const colours = new Float32Array(count * 3)
+  for (let point = 0; point < count; point++)
+    for (let channel = 0; channel < 3; channel++)
+      colours[point * 3 + channel] = colors[point * channels + channel]! / 255
+  return instances({ positions, rotations, scales, opacity, colours, count, matrix: compose3D({ x: 0, y: 0, z: 0 }) })
 }

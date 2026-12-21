@@ -34,7 +34,7 @@ function mip3D(source: TextureSource3D) {
   return { width, height, bytes }
 }
 export function glImages3D(gl: WebGL2RenderingContext, resources: Resources3D) {
-  const cache = new Map<Pixels3D, WebGLTexture>()
+  const cache = new WeakMap<Pixels3D, WebGLTexture>()
   return (source: Pixels3D, unit: number) => {
     gl.activeTexture(gl.TEXTURE0 + unit)
     const target = gl.TEXTURE_2D
@@ -46,6 +46,7 @@ export function glImages3D(gl: WebGL2RenderingContext, resources: Resources3D) {
         gl.createTexture(),
         cloth ? source.offsets.byteLength : memory(source.width, source.height),
         (value) => gl.deleteTexture(value),
+        source,
       )
     gl.bindTexture(target, texture)
     if (!cached) {
@@ -68,7 +69,7 @@ export function glImages3D(gl: WebGL2RenderingContext, resources: Resources3D) {
   }
 }
 export function gpuImages3D(device: GPUDevice, resources: Resources3D) {
-  const cache = new Map<Pixels3D, GPUTexture>()
+  const cache = new WeakMap<Pixels3D, GPUTexture>()
   return (source: Pixels3D) => {
     const cloth = 'offsets' in source
     const [width, height] = cloth ? ([source.offsets.length / 4, 1] as const) : ([source.width, source.height] as const)
@@ -84,6 +85,7 @@ export function gpuImages3D(device: GPUDevice, resources: Resources3D) {
         }),
         cloth ? source.offsets.byteLength : memory(width, height),
         (value) => value.destroy(),
+        source,
       )
       cache.set(source, texture)
       if (!cloth) {

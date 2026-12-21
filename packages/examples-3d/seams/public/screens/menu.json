@@ -1,0 +1,26 @@
+{
+  "format": 1,
+  "id": "menu",
+  "kind": "screen",
+  "title": "gameName",
+  "items": [
+    {
+      "type": "text",
+      "words": "howToPlay"
+    },
+    {
+      "type": "button",
+      "id": "new-game",
+      "label": "startShow",
+      "does": "new-game",
+      "main": true
+    },
+    {
+      "type": "button",
+      "id": "settings",
+      "does": "settings",
+      "label": "settings",
+      "opens": true
+    }
+  ]
+}

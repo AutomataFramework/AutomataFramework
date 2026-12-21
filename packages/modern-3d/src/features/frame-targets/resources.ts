@@ -1,23 +1,5 @@
-import { boneRowPool3D, type GraphicsBackend3D, type TextureSource3D } from '@automataframework/3d'
-export function resources3D(backend: GraphicsBackend3D) {
-  let pool: ReturnType<typeof boneRowPool3D> | undefined
-  const releases: (() => void)[] = []
-  return {
-    bones: () => (pool ??= boneRowPool3D(backend)),
-    keep<Value>(value: Value, bytes: number, release: (value: Value) => void) {
-      if (bytes) backend.account(bytes)
-      releases.push(() => {
-        release(value)
-        if (bytes) backend.account(-bytes)
-      })
-      return value
-    },
-    close() {
-      pool?.close()
-      while (releases.length) releases.pop()!()
-    },
-  }
-}
+import { resources3D, type TextureSource3D } from '@automataframework/3d'
+export { resources3D }
 export type Resources3D = ReturnType<typeof resources3D>
 export type Pixels3D = TextureSource3D | { offsets: Float32Array<ArrayBuffer> }
 export const white3D = { width: 1, height: 1, bytes: new Uint8Array([255, 255, 255, 255]) }

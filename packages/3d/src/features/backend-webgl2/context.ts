@@ -43,8 +43,7 @@ export function webgl2Backend3D(graphics: WebGL2RenderingContext, pool: BoneRowP
   const { canvas } = graphics
   const texture = graphics.TEXTURE_2D
   const framebuffer = graphics.FRAMEBUFFER
-  const first = graphics.COLOR_ATTACHMENT0
-  const second = graphics.COLOR_ATTACHMENT1
+  const { COLOR_ATTACHMENT0: first, COLOR_ATTACHMENT1: second } = graphics
   let scratch: WebGLFramebuffer | null = null
   const surfaces = graphics.createFramebuffer()
   const spare = graphics.createFramebuffer()
@@ -52,8 +51,8 @@ export function webgl2Backend3D(graphics: WebGL2RenderingContext, pool: BoneRowP
   const buffers = new Map<Geometry3D, WebGLBuffer>()
   const textures = new Map<Texture3D, WebGLTexture>()
   const attachments: WebGLTexture[] = []
-  let width = 0,
-    height = 0
+  let width = 0
+  let height = 0
   let colour: WebGLTexture, labelsTarget: WebGLTexture, depth: WebGLTexture
   graphics.disable(graphics.DITHER)
   graphics.disable(graphics.BLEND)
@@ -74,17 +73,26 @@ export function webgl2Backend3D(graphics: WebGL2RenderingContext, pool: BoneRowP
   createProgram(pack3D)
   createProgram(write3D)
   const skins = new Map<Geometry3D, WebGLBuffer>()
-  function createGeometry(geometry: Geometry3D) {
-    const buffer = graphics.createBuffer()!
+  function upload(data: Float32Array<ArrayBuffer>) {
+    const buffer = graphics.createBuffer()
     graphics.bindBuffer(graphics.ARRAY_BUFFER, buffer)
-    graphics.bufferData(graphics.ARRAY_BUFFER, geometry.vertices, graphics.STATIC_DRAW)
-    buffers.set(geometry, buffer)
-    if (geometry.skin) {
-      const attributes = graphics.createBuffer()!
-      graphics.bindBuffer(graphics.ARRAY_BUFFER, attributes)
-      graphics.bufferData(graphics.ARRAY_BUFFER, geometry.skin, graphics.STATIC_DRAW)
-      skins.set(geometry, attributes)
-    }
+    graphics.bufferData(graphics.ARRAY_BUFFER, data, graphics.STATIC_DRAW)
+    return buffer
+  }
+  function createGeometry(geometry: Geometry3D) {
+    buffers.set(geometry, upload(geometry.vertices))
+    if (geometry.skin) skins.set(geometry, upload(geometry.skin))
+    if (geometry.live)
+      geometry.live.release = () => {
+        for (const store of [buffers, skins]) {
+          graphics.deleteBuffer(store.get(geometry)!)
+          store.delete(geometry)
+        }
+        if (geometry.texture) {
+          graphics.deleteTexture(textures.get(geometry.texture)!)
+          textures.delete(geometry.texture)
+        }
+      }
     return geometry
   }
   const quad = createGeometry({ vertices: new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]) })
@@ -120,6 +128,10 @@ export function webgl2Backend3D(graphics: WebGL2RenderingContext, pool: BoneRowP
         graphics.vertexAttribPointer(7, 4, graphics.FLOAT, false, 32, 16)
       } else for (const slot of [6, 7]) graphics.disableVertexAttribArray(slot)
       graphics.bindBuffer(graphics.ARRAY_BUFFER, buffers.get(geometry)!)
+      if (geometry.live?.dirty) {
+        graphics.bufferSubData(graphics.ARRAY_BUFFER, 0, geometry.vertices)
+        geometry.live.dirty = false
+      }
       if (active.pass === 'splat') {
         for (let index = 0; index < 5; index++) {
           graphics.enableVertexAttribArray(index)
@@ -131,8 +143,7 @@ export function webgl2Backend3D(graphics: WebGL2RenderingContext, pool: BoneRowP
         graphics.vertexAttribPointer(5, 2, graphics.FLOAT, false, 8, 0)
         graphics.drawArraysInstanced(graphics.TRIANGLE_STRIP, 0, 4, geometry.vertices.length / 16)
         for (let index = 0; index < 5; index++) graphics.vertexAttribDivisor(index, 0)
-        graphics.disableVertexAttribArray(4)
-        graphics.disableVertexAttribArray(5)
+        for (const slot of [4, 5]) graphics.disableVertexAttribArray(slot)
         continue
       }
       if (geometry.texture) graphics.bindTexture(texture, textures.get(geometry.texture)!)
@@ -206,17 +217,8 @@ export function webgl2Backend3D(graphics: WebGL2RenderingContext, pool: BoneRowP
       const made = graphics.createTexture()!
       textures.set(source, made)
       graphics.bindTexture(texture, made)
-      graphics.texImage2D(
-        texture,
-        0,
-        graphics.RGBA8,
-        source.width,
-        source.height,
-        0,
-        graphics.RGBA,
-        graphics.UNSIGNED_BYTE,
-        source.bytes,
-      )
+      const { width: w, height: h, bytes: pixels } = source
+      graphics.texImage2D(texture, 0, graphics.RGBA8, w, h, 0, graphics.RGBA, graphics.UNSIGNED_BYTE, pixels)
       graphics.texParameteri(texture, graphics.TEXTURE_MIN_FILTER, graphics.LINEAR)
       graphics.texParameteri(texture, graphics.TEXTURE_WRAP_S, source.wrapS ?? graphics.REPEAT)
       graphics.texParameteri(texture, graphics.TEXTURE_WRAP_T, source.wrapT ?? graphics.REPEAT)

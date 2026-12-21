@@ -1,4 +1,4 @@
-import { normalize3D, cross3D, dot3D } from '@automataframework/core'
+import { normalize3D, cross3D, dot3D, subtract3D, type Vector3D } from '@automataframework/core'
 import { readFileSync, readdirSync, lstatSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 import type { CompiledSectors3D } from '../plan-check/check.ts'
@@ -40,12 +40,12 @@ export function kitLibrary3D(cwd?: string) {
 }
 export type Groups3D = ReturnType<typeof compileBlueprint3D>
 export function packAnatomy3D(plan: CompiledSectors3D, pictures: Record<string, string> = {}, kits = kitLibrary3D()) {
-  const { owners } = surfaceSpans3D(plan)
+  const { owners, spans: shell } = surfaceSpans3D(plan)
   let owner = Object.keys(owners).length
   const spans: Parameters<typeof writeShell>[0] = decalSpans3D(plan, owners, pictures)
   const bodies = []
   const entries = []
-  const instances = []
+  const instances: object[] = []
   for (const { id, on, kit, parameters } of plan.anatomy) {
     const blueprint = kits.find((item) => item.id === kit)
     const {
@@ -89,7 +89,7 @@ export function packAnatomy3D(plan: CompiledSectors3D, pictures: Record<string, 
       },
     )
     const origin = cornerOrigin?.(groups) ?? anchor
-    entries.push({ id, groups })
+    entries.push({ id, groups, moving: kit === 'door-leaf' || kit === 'shutters' })
     instances.push({ id, kit, origin, axis, width, height, parameters })
     if (owner >= 65535) throw Error('Too many anatomy owners.')
     owners['anatomy:' + id] = ++owner
@@ -149,5 +149,46 @@ export function packAnatomy3D(plan: CompiledSectors3D, pictures: Record<string, 
       }
     }
   }
-  return { entries, bodies, anatomy: writeShell(spans, undefined, owners, instances) }
+  return {
+    entries,
+    bodies,
+    shell,
+    get anatomy() {
+      return writeShell(recess(spans, shell), undefined, owners, instances)
+    },
+  }
+}
+
+type Spans = Parameters<typeof writeShell>[0]
+// Keep the solid and hull intact. Only the rendered triangles can be recessed.
+function recess(spans: Spans, shell: Spans) {
+  return spans.map((span) => {
+    if (!span.normals) return span
+    const points = span.points.slice()
+    for (let i = 0; i < points.length; i += 3) {
+      const triangle = points.slice(i, i + 3)
+      const parent = shell.find(({ points: surface, normal }) => {
+        if (!triangle.every((p) => Math.abs(dot3D(subtract3D(p, surface[0]!), normal)) < 1e-7)) return false
+        for (let j = 0; j < surface.length; j += 3) if (overlap(triangle, surface.slice(j, j + 3), normal)) return true
+        return false
+      })
+      if (parent)
+        for (const [index, p] of triangle.entries()) {
+          const { x, y, z } = parent.normal
+          points[i + index] = { x: p.x - 0.004 * x, y: p.y - 0.004 * y, z: p.z - 0.004 * z }
+        }
+    }
+    return { ...span, points }
+  })
+}
+function overlap(a: Vector3D[], b: Vector3D[], normal: Vector3D) {
+  return [a, b].every((face) =>
+    face.every((p, i) => {
+      const axis = cross3D(normal, subtract3D(face[(i + 1) % 3]!, p))
+      const project = (q: Vector3D) => dot3D(q, axis)
+      const left = a.map(project),
+        right = b.map(project)
+      return Math.max(...left) > Math.min(...right) + 1e-10 && Math.max(...right) > Math.min(...left) + 1e-10
+    }),
+  )
 }

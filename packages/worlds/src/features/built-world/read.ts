@@ -48,15 +48,33 @@ const worldFile = z.object({
   lightAreas: z.array(named.extend({ sectors: z.array(identifier), lightArea3D: z.object({ lighting: identifier }) })),
   stations: z.array(named),
 })
+const layer = z.enum(['world', 'props'])
 const hull = z.object({
   shape: z.literal('hull'),
-  layer: z.literal('world'),
+  layer,
   points3D: z.array(vector).min(4).max(64),
   ground: identifier.optional(),
 })
+const shape = z.discriminatedUnion('shape', [
+  hull,
+  z.object({
+    shape: z.literal('capsule'),
+    layer,
+    position3D: vector,
+    height: z.number().positive(),
+    radius: z.number().positive(),
+  }),
+  z.object({
+    shape: z.literal('box'),
+    layer,
+    position3D: vector,
+    size3D: vector,
+    rotation3D: vector.extend({ w: z.number() }),
+  }),
+])
 const colliderFile = z.object({
   revision,
-  bodies: z.array(z.object({ id: identifier, fadeable: z.boolean(), shapes: z.array(hull).min(1) })),
+  bodies: z.array(z.object({ id: identifier, fadeable: z.boolean(), shapes: z.array(shape).min(1) })),
 })
 function decode(value: unknown) {
   return typeof value === 'string' ? JSON.parse(value) : value

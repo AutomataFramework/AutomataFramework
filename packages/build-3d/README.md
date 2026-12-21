@@ -84,6 +84,17 @@ expanded vertex count, probe count and key count. Each key has a one-byte length
 come first, then 27 float32 values per probe per key in probe, key, harmonic, RGB order, all little-endian.
 Sky bytes and signed octahedral normal pairs follow in shell then anatomy order. Readers ignore trailing sections.
 
+## Building all four layers
+
+Run `automata environment check` to check the plan, kits, placements and scatter targets.
+Run `automata environment build` to write each plan to `public/built/<id>/`.
+The shell, world, colliders and baked light are always present. Trim and prepared signs add
+`anatomy.glb`. Placed models add `assets.json` and their camera collision shapes.
+Mark a placement `"moving": true` to keep its initial pose out of baked light, as for dropping cargo.
+Scatter entries add `splats.json` and one `<id>.splat.glb` per entry.
+Rebuilding removes retired layer files. The manifest records the prepared inputs and each output
+so `automata check` can flag stale or edited files.
+
 ## Scattering splats
 
 Copy the [grove plan](../../docs/examples/splat-scatter.json) to `public/grove.json` and list it in

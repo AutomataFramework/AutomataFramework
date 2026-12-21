@@ -1,3 +1,4 @@
+import { decal3D } from '../decals/decal.ts'
 import type { BuiltMesh3D, Shot3D, DrawList3D, FadedFrame3D } from '@automataframework/3d'
 import { dot3D, subtract3D, type Vector3D } from '@automataframework/core'
 import { air3D, emission3D } from '../atmosphere/atmosphere.ts'
@@ -29,12 +30,22 @@ export function passes3D(surfaces: Surface3D[], settings: VintageSettings3D) {
       applyAir(command)
       submit(command)
     }
+    const decals: Command3D[] = []
     const clear: { centre: Vector3D; command: Command3D }[] = []
     for (const { vertices, material, name, centre, glowRegion, owner } of surfaces) {
       const opacity = settings.opacity?.(owner) ?? 1
       if (opacity <= 0) continue
       const data = uniforms3D()
       data.set(frame.projection)
+      if (name?.startsWith('decal-')) {
+        const image = settings.textures?.[name.slice(6)] ?? settings.textures?.[name]
+        if (image) {
+          data.set(daylight3D[settings.atmosphere], 24)
+          data[19] = opacity
+          decals.push({ shader: decal3D, vertices, image, data, blend: true })
+        }
+        continue
+      }
       const image = name ? settings.textures?.[name] : undefined
       data.set([...material.colour, (material.transparent ? 0.22 : 1) * opacity], 16)
       data.set([material.roughness, material.bump, emission3D(material.glow, settings.atmosphere), Number(!!image)], 20)
@@ -56,6 +67,10 @@ export function passes3D(surfaces: Surface3D[], settings: VintageSettings3D) {
             })
       },
       finish(transparent: typeof draw) {
+        for (const command of decals) {
+          applyAir(command)
+          transparent(command)
+        }
         for (const { command } of farToNear3D(clear, shot)) {
           applyAir(command)
           transparent(command)

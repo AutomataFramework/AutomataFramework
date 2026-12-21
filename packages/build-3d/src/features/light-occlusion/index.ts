@@ -39,9 +39,21 @@ function split(faces: Face[]): Branch {
   return { min, max, left: split(faces.slice(0, middle)), right: split(faces.slice(middle)) }
 }
 export type Occlusion3D = ReturnType<typeof lightOcclusion3D>
-export function lightOcclusion3D(scene: BuiltScene3D) {
+function movingOwners(anatomy?: Uint8Array) {
+  const moving = new Set<number>()
+  if (anatomy) {
+    const file = Buffer.from(anatomy)
+    const { extras } = JSON.parse(file.toString('utf8', 20, 20 + file.readUInt32LE(12)))
+    for (const { id, kit } of extras?.instances ?? [])
+      if (kit === 'door-leaf' || kit === 'shutters') moving.add(extras.owners['anatomy:' + id])
+  }
+  return moving
+}
+export function lightOcclusion3D(scene: BuiltScene3D, assets: readonly Float32Array[] = [], anatomy?: Uint8Array) {
   const faces: Face[] = []
-  for (const { positions } of scene.meshes)
+  const moving = movingOwners(anatomy)
+  const fixed = scene.meshes.filter((mesh) => !moving.has(mesh.owner) && !mesh.material?.startsWith('decal-'))
+  for (const positions of [...fixed.map((mesh) => mesh.positions), ...assets])
     for (let index = 0; index < positions.length; index += 9) {
       const a = vertex3D(positions, index),
         b = vertex3D(positions, index + 3),

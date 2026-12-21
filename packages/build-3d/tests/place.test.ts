@@ -95,7 +95,11 @@ test('seeded crate and barrel stacks settle identically on both floors', async (
     const own = core.createContext()
     try {
       return core.provide(own, () => {
-        const game = simulation(engine, bodies)
+        const game = simulation(
+          engine,
+          bodies,
+          JSON.parse(readFileSync(join(cwd, 'public/built/room/assets.json'), 'utf8')),
+        )
         let state = core.newState(game, { players: 1, seed: 7 })
         for (let tick = 0; tick < 4 * core.ticksPerSecond; tick++) state = core.step(game, state, [])
         const positions = Array.from({ length: 6 }, (_, i) => physics.bodyPosition3D('load' + i))

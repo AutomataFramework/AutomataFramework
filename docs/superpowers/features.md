@@ -360,7 +360,10 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Build [a sector shell](../examples/sectors3D.json) with separate lightmap charts | `packages/build-3d/tests/shell.test.ts` | "RST-87 every chart has two clear texels on all sides and packs identically" |
 | Compile [kit blueprints](../../packages/build-3d/README.md#kit-blueprints) into material groups | `packages/build-3d/tests/blueprints.test.ts` | "the same blueprint writes identical geometry in Node and Bun" |
 | Snap trim to openings and audit the kit library | `packages/build-3d/tests/anatomy.test.ts` | "RST-28 opening frames follow both size and position" |
-| Walk past posts and railings with a shoulder camera | `packages/examples-3d/camera/tests/camera.spec.ts` | "RST-13, RST-34, RST-67, RST-68 walk past props in camera" |
+| Build the shell, trim, placed models and scattered canopies together | `packages/build-3d/tests/layers.test.ts` | "RST-18 and RST-21 all four layers reproduce and every output is checked" |
+| Keep hinged openings clear of trim and out of baked shadows | `packages/build-3d/tests/layers.test.ts` | "RST-30 moving kits clear the frame and never occlude baked light" |
+| Paint a prepared sign on a wall without changing its owner or depth | `packages/vintage-3d/tests/vintage-surfaces.spec.ts` | "RST-89 sign pixels keep wall depth and owner on" |
+| Walk past posts, railings and trees with a shoulder camera | `packages/examples-3d/camera/tests/camera.spec.ts` | "RST-13, RST-34, RST-67, RST-68 walk past props in camera" |
 | Orbit behind a fading partition | `packages/examples-3d/orbit/tests/orbit.spec.ts` | "RST-13, RST-34, RST-67, RST-68 walk past props in orbit" |
 | Walk the harbour through a gate, up a slope and onto the pier | `packages/examples-3d/world/tests/world.spec.ts` | "RST-19, RST-67, RST-68 cross the harbour and return" |
 | Render the [Vintage courtyard](../../packages/vintage-3d/README.md) with meshes and splats | `packages/vintage-3d/tests/vintage-surfaces.spec.ts` | "RST-22, RST-85, RST-89 Vintage courtyard on both software backends" |

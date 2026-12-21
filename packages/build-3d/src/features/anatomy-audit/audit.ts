@@ -1,3 +1,4 @@
+import { triangle3D, tooClose } from '../anatomy-snap/clearance.ts'
 import { z } from 'zod'
 import {
   cross3D,
@@ -56,7 +57,10 @@ function contains(faces: Face[], point: Vector3D) {
   }
   return winding !== 0
 }
-export function auditAnatomy3D(entries: { id: string; groups: Groups3D }[]) {
+export function auditAnatomy3D(
+  entries: { id: string; groups: Groups3D; moving?: boolean }[],
+  shell: { id: string; points: Vector3D[] }[] = [],
+) {
   const findings = new Set<string>()
   const faces: Face[] = []
   let part = 0
@@ -95,6 +99,19 @@ export function auditAnatomy3D(entries: { id: string; groups: Groups3D }[]) {
         }
         if ([...uses.values()].some((n) => n !== 2)) findings.add(id + ' has an open edge.')
       }
+  const moving = new Set(entries.filter((item) => item.moving).map((item) => item.id))
+  if (moving.size) {
+    const walls = shell.flatMap(({ id, points }) =>
+      Array.from({ length: points.length / 3 }, (_, i) => ({ id, ...triangle3D(points.slice(i * 3, i * 3 + 3)) })),
+    )
+    const obstacles = [...walls, ...faces]
+    for (const face of faces) {
+      if (!moving.has(face.id)) continue
+      for (const other of obstacles)
+        if (face.id !== other.id && tooClose(face, other))
+          findings.add(face.id + ' needs 15 mm clearance beside ' + other.id + '.')
+    }
+  }
   const solids = [...Map.groupBy(faces, (face) => face.part).values()]
   for (const solid of solids) {
     const first = solid[0]!
@@ -134,7 +151,7 @@ export function checkedAnatomy3D(
 ): Result<ReturnType<typeof packAnatomy3D>> {
   try {
     const value = packAnatomy3D(plan, pictures, typeof kits === 'function' ? kits() : kits)
-    const issues = auditAnatomy3D(value.entries)
+    const issues = auditAnatomy3D(value.entries, value.shell)
     if (!issues.length) return { ok: true, value }
     return {
       ok: false,

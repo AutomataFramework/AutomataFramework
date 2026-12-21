@@ -67,6 +67,7 @@ const placement = z
   .strictObject({
     id,
     asset: id,
+    moving: z.boolean().optional(),
     sector: id,
     position2D: point,
     position3D: position.optional(),

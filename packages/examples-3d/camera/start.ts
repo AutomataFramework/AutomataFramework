@@ -36,3 +36,21 @@ export async function resume(page: Page) {
   if (await button.isVisible()) await button.tap()
   await expect(page.getByRole('button', { name: 'Pause', exact: true })).toBeVisible()
 }
+
+export async function testPointerLock(page: Page) {
+  const canvas = page.locator('canvas').first()
+  // Headless pages reject native lock. Exercise the canvas listener and the browser change event.
+  await canvas.evaluate((target) => {
+    function lock(active: boolean) {
+      Object.defineProperty(document, 'pointerLockElement', { configurable: true, value: active ? target : null })
+      document.dispatchEvent(new Event('pointerlockchange'))
+    }
+    target.requestPointerLock = async () => lock(true)
+    document.exitPointerLock = () => lock(false)
+  })
+  await canvas.click()
+  await page.waitForFunction(() => !!document.pointerLockElement)
+  await page.keyboard.press('Escape')
+  await page.waitForFunction(() => !document.pointerLockElement)
+  await resume(page)
+}

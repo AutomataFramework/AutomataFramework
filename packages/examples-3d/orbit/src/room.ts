@@ -5,6 +5,14 @@ import { readBuiltWorld3D } from '../../../worlds/src/index.ts'
 import * as physics from '../../../physics/src/index.ts'
 export const at = (x: number, y: number, z: number) => ({ x, y, z })
 const file = (name: string) => fetch('built/courtyard/' + name)
+export async function waymark() {
+  const image = await createImageBitmap(await (await fetch('textures/waymark/waymark.vintage.png')).blob())
+  const { width, height } = image
+  const context = new OffscreenCanvas(width, height).getContext('2d')!
+  context.drawImage(image, 0, 0)
+  image.close()
+  return { width, height, bytes: new Uint8Array(context.getImageData(0, 0, width, height).data.buffer) }
+}
 export async function room(opacity: (id: string) => number) {
   const bytes = async (name: string) => new Uint8Array(await (await file(name)).arrayBuffer())
   const world = readBuiltWorld3D(await (await file('world.json')).json(), await (await file('colliders.json')).json())
@@ -30,7 +38,23 @@ export async function room(opacity: (id: string) => number) {
     box('lamp' + x, 'glow', at(x, 2.4, -6.12), at(0.4, 0.65, 0.1))
     box('panel' + x, 'iron', at(x, 4.4, -6.38), at(3, 0.23, 0.38))
   }
-  const look = vintageLook3D({ lightField, opacity: (owner) => opacity(owners.get(owner) ?? '') })
+  const trees: { id: string; asset: string; position3D: [number, number, number] }[] = await (
+    await file('assets.json')
+  ).json()
+  const crowns: { id: string; on: string; path: string }[] = await (await file('splats.json')).json()
+  function draw() {
+    trees.forEach(({ id, asset, position3D }, index) =>
+      studio.drawModel3D(asset, { position3D: at(...position3D), owner: 2000 + index, fade: opacity(id) }),
+    )
+    crowns.forEach(({ id, on }, index) =>
+      studio.drawModel3D(id, { position3D: at(0, 0, 0), owner: 3000 + index, fade: opacity(on.slice(6)) }),
+    )
+  }
+  const look = vintageLook3D({
+    lightField,
+    textures: { waymark: await waymark() },
+    opacity: (owner) => opacity(owners.get(owner) ?? ''),
+  })
   look.update({
     pointLights:
       world.sectors.length > 1
@@ -43,7 +67,15 @@ export async function room(opacity: (id: string) => number) {
         : [],
     sun: { sunKey: 'day', direction3D: at(-1, 0.79, 0.61), colour: [1, 0.9, 0.71], strength: 1.05, shadowRadius: 7 },
   })
-  const open = studio.openStage3D({ looks: [look], scene: { meshes } })
+  const stage = studio.openStage3D({ looks: [look], scene: { meshes } })
+  const assets = crowns.map(({ id, path }) => ({
+    id,
+    path: 'built/courtyard/' + path,
+    kind: 'model3D' as const,
+    surface: 'splat' as const,
+  }))
+  const open = (options: Parameters<typeof stage>[0]) =>
+    stage({ ...options, manifest: { ...options.manifest, assets: [...options.manifest.assets, ...assets] } })
   const engine = await physics.loadPhysics3D()
   function init() {
     physics.startPhysics3D(engine)
@@ -52,5 +84,5 @@ export async function room(opacity: (id: string) => number) {
       physics.addBody3D(id, { type: 'fixed', shapes: [{ shape: 'box', size3D, layer: 'props' }] }, position3D)
   }
   const fadeable = world.bodies.filter((item) => item.fadeable).map((item) => item.id)
-  return { open, init, fadeable }
+  return { open, init, fadeable, draw }
 }

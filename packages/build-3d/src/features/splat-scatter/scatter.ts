@@ -69,7 +69,13 @@ function wallTest(plan: CompiledSectors3D) {
     })
 }
 
-function sampler(plan: CompiledSectors3D, source: SectorsPlan3D, spans: Span[], entry: Scatter, random: () => number) {
+function sampler(
+  plan: CompiledSectors3D,
+  source: Pick<SectorsPlan3D, 'seed' | 'assets'>,
+  spans: Span[],
+  entry: Scatter,
+  random: () => number,
+) {
   const { kind, on, radius, target3D } = entry
   const asset = source.assets?.find((item) => on === 'asset:' + item.id)
   const wall =
@@ -137,7 +143,7 @@ const palette = {
   vista: [0.45, 0.57, 0.69],
 }
 
-export function scatterSplats3D(plan: CompiledSectors3D, source: SectorsPlan3D) {
+export function scatterSplats3D(plan: CompiledSectors3D, source: Pick<SectorsPlan3D, 'seed' | 'assets'>) {
   const { spans } = surfaceSpans3D(plan)
   const insideWall = wallTest(plan)
   return (entry: Scatter) => {

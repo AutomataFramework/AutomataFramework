@@ -9,16 +9,15 @@ import { bakeSky } from '../light-sky/sky.ts'
 import { settings, traceProbe, type LightOptions3D } from '../light-trace/trace.ts'
 
 type World = ReturnType<typeof buildWorld3D>
-export type LightInput3D = { world: World; shell: Uint8Array; anatomy?: Uint8Array }
-export function lightHash3D({ world, shell, anatomy }: LightInput3D, options: LightOptions3D = {}) {
-  return new Uint8Array(
-    createHash('sha256')
-      .update(world.revision)
-      .update(shell)
-      .update(anatomy ?? new Uint8Array())
-      .update(JSON.stringify(settings.parse(options)))
-      .digest(),
-  )
+export type LightInput3D = { world: World; shell: Uint8Array; anatomy?: Uint8Array; assets?: readonly Float32Array[] }
+export function lightHash3D({ world, shell, anatomy, assets = [] }: LightInput3D, options: LightOptions3D = {}) {
+  const digest = createHash('sha256')
+    .update(world.revision)
+    .update(shell)
+    .update(anatomy ?? new Uint8Array())
+    .update(JSON.stringify(settings.parse(options)))
+  for (const positions of assets) digest.update(positions)
+  return new Uint8Array(digest.digest())
 }
 
 function coordinates(values: number[], step: number) {
@@ -76,7 +75,7 @@ function grid(world: World, spacing: number) {
 export function bakeLight3D(input: LightInput3D, options: LightOptions3D = {}) {
   const config = settings.parse(options)
   const scene = readBuiltScene3D(input.shell, input.anatomy ? { anatomy: input.anatomy } : {})
-  const cast = lightOcclusion3D(scene)
+  const cast = lightOcclusion3D(scene, input.assets, input.anatomy)
   const { sky, bentNormals } = bakeSky(scene, cast)
   const positions = grid(input.world, config.spacing)
   const keys = config.sunKeys.map((key) => new TextEncoder().encode(key.name))

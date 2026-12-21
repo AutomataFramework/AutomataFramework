@@ -80,6 +80,9 @@ async function terrace(page: Page) {
 }
 async function bayColours(page: Page) {
   return page.evaluate(async () => {
+    // The first simulation tick sets the tier before the first frame reaches the targets.
+    await new Promise(requestAnimationFrame)
+    await new Promise(requestAnimationFrame)
     const { owner, colour } = await (globalThis as Browser)['__automata3D'].read()
     // Terrace back wall and the skinned figure, excluding foreground samples.
     return [8, 60001].map((id) => {

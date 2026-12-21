@@ -102,11 +102,12 @@ for (const backend of ['webgl2', 'webgpu'])
     const canvas = page.locator('canvas').first()
     await canvas.evaluate((target) => {
       const bounds = target.getBoundingClientRect()
-      const clientY = bounds.top + bounds.height / 2
+      // The floating movement stick owns the lower-left quadrant.
+      const clientY = bounds.top + bounds.height * 0.35
       for (const [type, portion] of [
-        ['pointerdown', 0.45],
-        ['pointermove', 0.6],
-        ['pointerup', 0.6],
+        ['pointerdown', 0.55],
+        ['pointermove', 0.7],
+        ['pointerup', 0.7],
       ] as const)
         target.dispatchEvent(
           new PointerEvent(type, {

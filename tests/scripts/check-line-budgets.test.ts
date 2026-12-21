@@ -441,7 +441,13 @@ test('RST-1 tools keep 3,000 lines across six parts and 60 for command packs', (
   }
 })
 
-for (const folder of ['examples-3d/figure', 'examples-3d/looks', 'examples-3d/sectors'])
+for (const folder of [
+  'examples-3d/figure',
+  'examples-3d/looks',
+  'examples-3d/sectors',
+  'examples-3d/world',
+  'examples-3d/props',
+])
   test(folder + ' counts only source up to 120 lines', () => {
     const root = plant(120, folder + '/src')
     plant(121, folder + '/tests', root)
@@ -569,3 +575,30 @@ test('characters-3d counts each authoring part and the three entries separately'
     expect(over(plant(limit + 1, folder))).toEqual(['characters-3d/' + part])
   }
 })
+
+test('expressions budget', () =>
+  expect(over(plant(251, 'build-3d/src/features/expressions'))).toEqual(['build-3d/expressions']))
+
+test('kit-primitives budget', () =>
+  expect(over(plant(301, 'build-3d/src/features/kit-primitives'))).toEqual(['build-3d/kit-primitives']))
+
+test('kit-builder budget', () =>
+  expect(over(plant(251, 'build-3d/src/features/kit-builder'))).toEqual(['build-3d/kit-builder']))
+
+test('blueprint-schema budget', () =>
+  expect(over(plant(251, 'build-3d/src/features/blueprint-schema'))).toEqual(['build-3d/blueprint-schema']))
+
+test('blueprint-compile budget', () =>
+  expect(over(plant(301, 'build-3d/src/features/blueprint-compile'))).toEqual(['build-3d/blueprint-compile']))
+
+test('build-3d/asset-read budget', () =>
+  expect(over(plant(201, 'build-3d/src/features/asset-read'))).toEqual(['build-3d/asset-read']))
+
+test('build-3d/asset-collision budget', () =>
+  expect(over(plant(251, 'build-3d/src/features/asset-collision'))).toEqual(['build-3d/asset-collision']))
+
+test('build-3d/asset-source budget', () =>
+  expect(over(plant(201, 'build-3d/src/features/asset-source'))).toEqual(['build-3d/asset-source']))
+
+test('build-3d/asset-door budget', () =>
+  expect(over(plant(201, 'build-3d/src/features/asset-door'))).toEqual(['build-3d/asset-door']))

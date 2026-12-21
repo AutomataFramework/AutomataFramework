@@ -22,6 +22,11 @@ function folders(path: string) {
 }
 
 describe('primaryRoute', () => {
+  test('a blueprint change with a playable harbour opens the world first', () => {
+    const route = primaryRoute(['packages/build-3d/src/index.ts', 'packages/examples-3d/world/src/main.ts'])
+    expect(route).toBe('/world/')
+    expect(bodyWithLink('Harbour', link, route)?.split('\n')[0]).toBe(headline(link, '/world/') + ' ' + bodyMarker)
+  })
   test('maps Step 23 packages and the active previews', () => {
     const routes = {
       'vintage-3d': 'looks',

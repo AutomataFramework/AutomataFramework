@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Harbour walk</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      height: 100dvh;
+      background: #111b28;
+      color: #f6f4ea;
+      font: 500 15px system-ui;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+    }
+    header,
+    footer,
+    nav {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 6px;
+    }
+    header {
+      padding: 12px;
+      background: #182637;
+      letter-spacing: 0.06em;
+      font-weight: 700;
+    }
+    main {
+      position: relative;
+      overflow: hidden;
+    }
+    footer {
+      flex-direction: column;
+      padding: 12px 0 16px;
+      gap: 10px;
+    }
+    nav {
+      flex-wrap: wrap;
+    }
+    button {
+      background: #ffce78;
+      border: 1px solid #7791a9;
+      color: #182637;
+      font: 600 15px system-ui;
+      padding: 0 12px;
+      min-height: 46px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #ffe1a8;
+    }
+    button:focus-visible {
+      outline: 3px solid #ffce78;
+      outline-offset: 2px;
+    }
+    small {
+      color: #c0d1e3;
+      font-size: 13px;
+      text-align: center;
+    }
+    @media (max-width: 380px) {
+      button {
+        padding: 0 9px;
+      }
+    }
+    @media (max-height: 450px) {
+      header,
+      footer {
+        padding: 4px;
+      }
+      small {
+        display: none;
+      }
+    }
+  </style>
+  <header aria-live="polite">Harbour walk</header>
+  <main></main>
+  <footer>
+    <nav aria-label="Harbour controls">
+      <button>Walk to pier</button>
+    </nav>
+    <small>W or pad A to walk · Drag or click to look · Esc to release</small>
+  </footer>
+  <script type="module" src="./main.js"></script>
+</html>

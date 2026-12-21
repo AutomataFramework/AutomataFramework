@@ -5,56 +5,43 @@ import { layerProblems } from '../../../tests/lib/layers.ts'
 import manifest from '../package.json' with { type: 'json' }
 
 const source = resolve(import.meta.dir, '../src')
-const levels = new Map([
-  ['jpeg', 0],
-  ['deflate', 0],
-  ['pictures', 1],
-  ['inspect-metrics', 2],
-  ['inspect', 3],
-  ['plan-schema', 0],
-  ['plan-geometry', 1],
-  ['plan-compile', 2],
-  ['plan-check', 3],
-  ['lightmap-unwrap', 4],
-  ['surfaces', 5],
-  ['colliders', 6],
-  ['nav', 7],
-  ['light-occlusion', 8],
-  ['light-sky', 9],
-  ['light-trace', 10],
-  ['light-probes', 11],
-  ['splat-scatter', 12],
-  ['build', 13],
-  ['commands', 14],
-  ['index.ts', 15],
-])
+const layers = [
+  'jpeg',
+  'deflate',
+  'pictures',
+  'expressions',
+  'plan-schema',
+  'plan-geometry',
+  'plan-compile',
+  'plan-check',
+  'lightmap-unwrap',
+  'surfaces',
+  'colliders',
+  'nav',
+  'kit-primitives',
+  'kit-builder',
+  'blueprint-schema',
+  'blueprint-compile',
+  'asset-read',
+  'asset-collision',
+  'asset-source',
+  'asset-door',
+  'splat-scatter',
+  'light-occlusion',
+  'light-sky',
+  'light-trace',
+  'light-probes',
+  'build',
+  'inspect-metrics',
+  'inspect',
+  'commands',
+]
+const levels = new Map([...layers, 'index.ts'].map((name, index) => [name, index]))
+levels.set('deflate', levels.get('jpeg')!)
 const owner = (file: string) => file.replace(/^features\//, '').split('/')[0]!
 
 test('build-3d has independent codecs below pictures, inspection and commands', () => {
-  expect(
-    layerProblems(source, [
-      'jpeg',
-      'deflate',
-      'pictures',
-      'inspect-metrics',
-      'inspect',
-      'plan-schema',
-      'plan-geometry',
-      'plan-compile',
-      'plan-check',
-      'lightmap-unwrap',
-      'surfaces',
-      'colliders',
-      'nav',
-      'light-occlusion',
-      'light-sky',
-      'light-trace',
-      'light-probes',
-      'splat-scatter',
-      'build',
-      'commands',
-    ]),
-  ).toEqual([])
+  expect(layerProblems(source, layers)).toEqual([])
   expect(Object.keys(manifest.dependencies).toSorted()).toEqual([
     '@automataframework/3d',
     '@automataframework/core',
@@ -69,7 +56,7 @@ test('build-3d has independent codecs below pictures, inspection and commands', 
         ? text.replace("z.enum(['open', 'step', 'door', 'window', 'partition'])", '')
         : text,
       file,
-    ).not.toMatch(/\b(document|window|navigator)\b|node:zlib/)
+    ).not.toMatch(/\b(document|window|navigator|eval)\b|\bnew\s+Function\b|\bFunction\s*\(|node:zlib/)
     const from = owner(file)
     expect(levels.has(from), file).toBe(true)
     const imports = new Set(scanner.scan(text).imports.map((item) => item.path))

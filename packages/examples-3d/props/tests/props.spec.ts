@@ -1,0 +1,129 @@
+import { test, expect } from '@playwright/test'
+import { join } from 'node:path'
+import { buildProps } from '../../../../scripts/preview.ts'
+import type { Targets3D } from '@automataframework/3d'
+
+type Browser = typeof globalThis & {
+  button: number
+  __automata3D: { read(): Promise<Targets3D>; yaw(): number; rendererName3D(): string }
+}
+test.use({
+  browserName: 'chromium',
+  hasTouch: true,
+  launchOptions: {
+    ...(process.env.AUTOMATA_CHROMIUM ? { executablePath: process.env.AUTOMATA_CHROMIUM } : {}),
+    args: ['--enable-unsafe-webgpu', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+  },
+})
+for (const backend of ['webgl2', 'webgpu']) {
+  test('RST-67, RST-68 explore the quay crate on ' + backend, async ({ page }, info) => {
+    test.setTimeout(150000)
+    const folder = info.outputPath('props')
+    await buildProps(folder)
+    const errors: string[] = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    await page.route('http://localhost/props/**', (route) =>
+      route.fulfill({ path: join(folder, new URL(route.request().url()).pathname.slice(7) || 'index.html') }),
+    )
+    if (backend === 'webgl2')
+      await page.addInitScript(() => Object.defineProperty(navigator, 'gpu', { value: undefined }))
+    await page.addInitScript(() => {
+      const host = globalThis as Browser
+      host.button = -1
+      Object.defineProperty(navigator, 'getGamepads', {
+        value: () => [
+          {
+            index: 0,
+            connected: true,
+            mapping: 'standard',
+            axes: [0, 0, 0, 0],
+            buttons: Array.from({ length: 16 }, (_, i) => ({
+              pressed: host.button === i,
+              value: Number(host.button === i),
+            })),
+          },
+        ],
+      })
+    })
+    const open = async (query: string) => {
+      await page.goto('http://localhost/props/' + query)
+      await page.waitForFunction(() => !!(globalThis as Browser)['__automata3D'])
+      expect(await page.evaluate(() => (globalThis as Browser)['__automata3D'].rendererName3D())).toBe(backend)
+    }
+    await open('')
+    const buttons = page.getByRole('button')
+    async function sample() {
+      return page.evaluate(async () => {
+        await new Promise(requestAnimationFrame)
+        const { owner, colour } = await (globalThis as Browser)['__automata3D'].read()
+        return {
+          left: owner.filter((id) => id === 60001).length,
+          right: owner.filter((id) => id === 60002).length,
+          wall: owner.filter((id) => id > 1 && id < 100).length,
+          value: colour.reduce((a, b) => a + b, 0),
+        }
+      })
+    }
+    for (const box of await buttons.evaluateAll((nodes) =>
+      nodes.map((el) => [el.getBoundingClientRect().width, el.getBoundingClientRect().height]),
+    ))
+      expect(Math.min(...box)).toBeGreaterThanOrEqual(44)
+    const day = await sample()
+    expect(Math.min(day.left, day.right, day.wall)).toBeGreaterThan(500)
+    await buttons.first().tap()
+    await expect(buttons.first()).toContainText('Hide')
+    expect((await sample()).value).not.toBe(day.value)
+    const canvas = page.locator('canvas')
+    await page.keyboard.down('ArrowRight')
+    await page.waitForFunction(() => (globalThis as Browser)['__automata3D'].yaw() !== 0)
+    await page.keyboard.up('ArrowRight')
+    await buttons.last().tap()
+    await page.waitForFunction(() => (globalThis as Browser)['__automata3D'].yaw() === 0)
+    const pad = (button: number) =>
+      page.evaluate((value) => {
+        ;(globalThis as Browser).button = value
+      }, button)
+    await page.keyboard.press('KeyA')
+    await expect(buttons.first()).toContainText('Show')
+    // Both bindings drive the same action. Sample the key release before the next press.
+    await page.evaluate(() => new Promise(requestAnimationFrame))
+    await pad(0)
+    await expect(buttons.first()).toContainText('Hide')
+    await pad(-1)
+    const yaw = () => page.evaluate(() => (globalThis as Browser)['__automata3D'].yaw())
+    const touch = (type: string, clientX: number) =>
+      canvas.dispatchEvent(type, { pointerType: 'touch', pointerId: 5, clientX, clientY: 150 })
+    async function drag() {
+      await touch('pointerdown', 80)
+      await touch('pointermove', 150)
+      await touch('pointerup', 150)
+      await expect.poll(yaw).not.toBe(0)
+    }
+    await drag()
+    await pad(11)
+    await expect.poll(yaw).toBe(0)
+    await pad(-1)
+    await drag()
+    await canvas.evaluate((target) => {
+      for (const type of ['pointerdown', 'pointerup', 'pointerdown', 'pointerup'])
+        target.dispatchEvent(
+          new PointerEvent(type, { bubbles: true, pointerType: 'touch', pointerId: 6, clientX: 160, clientY: 200 }),
+        )
+    })
+    await expect.poll(yaw).toBe(0)
+    // Headless pages reject native lock. Exercise the canvas listener and the browser change event.
+    await canvas.evaluate((target) => {
+      function lock(active: boolean) {
+        Object.defineProperty(document, 'pointerLockElement', { configurable: true, value: active ? target : null })
+        document.dispatchEvent(new Event('pointerlockchange'))
+      }
+      target.requestPointerLock = async () => lock(true)
+      document.exitPointerLock = () => lock(false)
+    })
+    await canvas.click()
+    await page.waitForFunction(() => !!document.pointerLockElement)
+    await page.keyboard.press('Escape')
+    await page.waitForFunction(() => !document.pointerLockElement)
+    expect(errors).toEqual([])
+  })
+}

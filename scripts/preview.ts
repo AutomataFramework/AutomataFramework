@@ -8,7 +8,7 @@
 //   node scripts/preview.ts comment          writes or updates the comment (GH_TOKEN, GITHUB_REPOSITORY, PR, SHA, LINK)
 //   node scripts/preview.ts body             puts the link atop the pull request's text (GH_TOKEN, GITHUB_REPOSITORY, PR, LINK)
 import { automataBase3D } from '../packages/base-3d/src/index.ts'
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
 /** The first line of the comment this job keeps, so the next push finds it. */
@@ -156,6 +156,7 @@ export function commentBody(link: string, sha: string, route = '/'): string {
     '',
     `[View the figures](${base}/figure/) · [View splats](${base}/figure/?surface=splat)`,
     '',
+    `[Inspect the quay crate](${base}/props/)`,
     `[Explore Vintage looks](${base}/looks/)`,
     `[Explore the hall and terrace](${base}/sectors/)`,
     '',
@@ -294,29 +295,27 @@ export async function buildPhysics(to: string, course: 'falling-boxes' | 'capsul
   cpSync(join(fixture, 'index.html'), join(to, 'index.html'))
 }
 
-export async function buildWorld(to: string) {
-  const { bundle } = await import('../tests/lib/bundle.ts')
-  const { compileSvelte } = await import('../packages/shell/tests/lib/compile-svelte.ts')
-  const { tree } = await import('../packages/worlds/tests/fixtures/harbour/tree.ts')
-  const fixture = join(import.meta.dirname, '../packages/worlds/tests/fixtures/harbour')
-  await bundle(join(fixture, 'browser.ts'), to, [compileSvelte])
-  writeFileSync(join(to, 'tree.glb'), tree())
-  cpSync(join(fixture, 'index.html'), join(to, 'index.html'))
-}
-
+export const buildWorld = (to: string) => buildStudio(to, 'world')
 export const buildFigure = (to: string) => buildStudio(to, 'figure')
+export const buildProps = (to: string) => buildStudio(to, 'props')
 export const buildLooks = (to: string) => buildStudio(to, 'looks')
 export const buildSectors = (to: string) => buildStudio(to, 'sectors')
-async function buildStudio(to: string, name: 'figure' | 'looks' | 'sectors') {
+async function buildStudio(to: string, name: 'figure' | 'looks' | 'sectors' | 'world' | 'props') {
   const { bundle } = await import('../tests/lib/bundle.ts')
   const source = join(import.meta.dirname, '../packages/examples-3d', name)
+  if (name === 'props') {
+    const { prepareCrate } = await import('./environment-examples.ts')
+    if (!existsSync(join(source, 'public/built/public/models/quay/manifest.json'))) prepareCrate(source)
+  }
+  const environment = name === 'props' ? join(source, '../looks') : source
   if (name !== 'figure') {
     const { prepareStudio } = await import('./environment-examples.ts')
-    prepareStudio(source, name)
+    prepareStudio(environment, name === 'props' ? 'looks' : name)
   }
   await bundle(join(source, 'src/main.ts'), to)
   cpSync(join(source, 'index.html'), join(to, 'index.html'))
   cpSync(join(source, 'public'), to, { recursive: true })
+  if (name === 'props') cpSync(join(environment, 'public'), to, { recursive: true, force: false })
   if (name !== 'figure') cpSync(join(source, '../figure/public/figures'), join(to, 'figures'), { recursive: true })
   for (const { asset, splat } of automataBase3D)
     for (const path of [asset.path, splat]) cpSync(join(source, '../../base-3d', path), join(to, path))
@@ -326,6 +325,7 @@ export async function build3D(to: string) {
   await buildFigure(join(to, 'figure'))
   await buildLooks(join(to, 'looks'))
   await buildSectors(join(to, 'sectors'))
+  await buildProps(join(to, 'props'))
   const { bundle } = await import('../tests/lib/bundle.ts')
   const yard = join(import.meta.dirname, '../packages/3d/tests/fixtures/camera-yard')
   await bundle(join(yard, 'browser.ts'), join(to, 'camera'))
@@ -348,7 +348,8 @@ export async function buildSample(to: string) {
 }
 
 async function build(to: string): Promise<void> {
-  const { buildExamples } = await import('./environment-examples.ts')
+  const { buildExamples, prepareCrate } = await import('./environment-examples.ts')
+  prepareCrate(join(import.meta.dirname, '../packages/examples-3d/props'))
   const { built: environments, elapsed } = buildExamples()
   console.log('Preview built ' + environments + ' environments in ' + elapsed.toFixed(2) + ' ms.')
   const { buildTestGame, setRoundSeconds } = await import('../packages/shell/tests/lib/test-game.ts')

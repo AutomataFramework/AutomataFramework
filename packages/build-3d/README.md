@@ -102,3 +102,66 @@ The plan seed and entry id determine its points, so reordering entries keeps the
 Each entry takes 1 to 262144 points. The command checks the stored point centres against the sloped floor,
 holes and solid wall spans. It reports an error if it cannot fit the requested count.
 Only assets with class `foliage` or `soft` may set `surface`. Other placements keep their mesh.
+
+## Kit blueprints
+
+`compileBlueprint3D(blueprint, span, parameters, kits)` measures lengths in metres. The last two arguments
+default to an empty set of overrides and an empty list of other blueprints. Try this blueprint with a span of 3.
+
+```json
+{
+  "id": "posts",
+  "parameters": { "count": { "min": 2, "neutral": 3, "max": 12 } },
+  "body": [
+    { "kind": "let", "name": "spacing", "value": "span / (count - 1)" },
+    {
+      "kind": "repeat",
+      "name": "index",
+      "count": "count",
+      "body": [
+        {
+          "kind": "box",
+          "position3D": ["index * spacing", 0.5, 0],
+          "size3D": [0.1, 1, 0.1],
+          "material": "wood",
+          "tag": "structural"
+        }
+      ]
+    }
+  ]
+}
+```
+
+A block sees its parent's variables. A repeat index starts at zero. Use `forEach` with a name and values,
+`if` with a condition, body and optional else array, or `use` with a kit id, optional position3D and parameters.
+Each kit sees its own parameters and the measured span. Expressions support arithmetic, comparisons, a lazy
+conditional (`span > 1 ? 2 : 1`), min, max, clamp, abs, floor, ceil and round.
+
+Primitives are centred at their position. Depth runs along Z. Use thickness for bevels and hollow parts,
+segments for round sections and count for louvers and fasteners. A lathe profile gives radius fractions at evenly spaced depths. Each material group contains triangle
+positions, normals and metre-scale UVs. Part ranges count vertices and carry a structural or detail tag.
+
+## Prepare a model
+
+Put a triangle GLB with embedded PNG or baseline JPEG maps in `intake/models/`. Supply your own dated
+clearance and choose the origin from `made by hand`, `recorded`, `licensed` or `generated`.
+
+```sh
+automata asset prepare intake/models/quay.glb quay --class prop --longest 1.2 \
+  --origin 'made by hand' --clearance '2026-12-20 I made this crate and may ship it commercially.'
+automata check
+```
+
+The MCP tool `asset_prepare` takes the same fields, with `file` and `id` for the two positional arguments.
+Use `--up z --units cm` for centimetre exports with vertical Z. The defaults are vertical Y and metres.
+Choose one of `--height`, `--longest` (both in metres) or `--scale` (a multiplier). Without one, the
+longest side must be between 0.05 and 50 metres.
+
+Choose `prop-small`, `prop`, `prop-large`, `structure`, `tree`, `foliage`, `soft` or `figure`. Figures need
+one skin with up to 64 named joints and four weights per vertex. State `--camera world` or `--camera props`
+for structures and models over three metres along all three axes. Foliage and soft assets default to no
+camera collision. Other small models default to `props`.
+
+Keep `SOURCE.md` and `public/models/<id>/` together. The check compares the fitted shape, camera, clearance
+and file hashes, including the original when present. Keep intake files local. Open `/props/` to orbit the
+quay crate and press A or tap **Show collision** to see its fitted box.

@@ -1,14 +1,32 @@
-import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { quayCrate } from './quay-crate.ts'
+import { mkdirSync, writeFileSync, rmSync, existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { sourceHook } from './source-3d.ts'
 const hook = await sourceHook()
-const { buildEnvironment3D, testBakeProfile3D } = await import('../packages/build-3d/src/index.ts')
+const { prepareAsset3D, buildEnvironment3D, testBakeProfile3D } = await import('../packages/build-3d/src/index.ts')
 hook?.deregister()
 export { buildEnvironment3D }
+export function prepareCrate(source: string) {
+  const cwd = join(source, 'public/built')
+  const file = 'intake/quay.glb'
+  mkdirSync(join(cwd, 'intake'), { recursive: true })
+  writeFileSync(join(cwd, file), quayCrate())
+  try {
+    prepareAsset3D(cwd, {
+      file,
+      id: 'quay',
+      class: 'prop',
+      origin: 'made by hand',
+      clearance: '2026-12-20 Original example geometry and texture may ship commercially under MIT.',
+    })
+  } finally {
+    rmSync(join(cwd, file), { force: true })
+  }
+}
 
 // Direct example bundles can run without the preview or browser setup.
-export function prepareStudio(source: string, name: 'looks' | 'sectors') {
-  const plan = name === 'sectors' ? 'hall' : 'courtyard'
+export function prepareStudio(source: string, name: 'looks' | 'sectors' | 'world') {
+  const plan = name === 'sectors' ? 'hall' : name === 'world' ? 'harbour' : 'courtyard'
   if (existsSync(join(source, 'public/built', plan, 'manifest.json'))) return
   const result = buildEnvironment3D(source, plan)
   if (!result.ok) throw Error(result.problems[0]!.message)
@@ -55,7 +73,7 @@ export function buildExamples({
       !selected.some(
         (path) =>
           path.replaceAll('\\', '/').includes(folder + '/') ||
-          path.endsWith('/' + name + '.spec.ts') ||
+          (name !== 'world' && path.endsWith('/' + name + '.spec.ts')) ||
           readFileSync(path, 'utf8').includes('/' + name + '/'),
       )
     )

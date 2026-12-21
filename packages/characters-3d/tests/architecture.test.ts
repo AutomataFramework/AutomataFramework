@@ -6,7 +6,18 @@ import { layerProblems } from '../../../tests/lib/layers.ts'
 import manifest from '../package.json' with { type: 'json' }
 
 const source = resolve(import.meta.dir, '../src')
-const play = ['motion-intent', 'gait', 'body-motion', 'hands', 'face-motion', 'actions', 'motion-layer']
+const play = [
+  'motion-intent',
+  'gait',
+  'body-motion',
+  'hands',
+  'face-motion',
+  'actions',
+  'motion-layer',
+  'speech',
+  'live-pair',
+  'troupe',
+]
 const parts = [
   ...play,
   'appearance-schema',

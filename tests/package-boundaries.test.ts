@@ -10,9 +10,10 @@ function specifiers(file: string, text: string): string[] {
   if (file.endsWith('.css'))
     return Array.from(text.matchAll(/@import\s+(?:url\(\s*)?['"]([^'"]+)['"]/g), (match) => match[1]!)
   if (file.endsWith('.svelte'))
-    return Array.from(text.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)).flatMap((match) =>
-      specifiers(file + '.ts', match[1]!),
+    return Array.from(text.matchAll(/<(script|style)\b[^>]*>([\s\S]*?)<\/\1>/g)).flatMap((match) =>
+      specifiers(file + (match[1] === 'style' ? '.css' : '.ts'), match[2]!),
     )
+  if (!/\.[cm]?[jt]s$/.test(file)) return []
   const { program, errors } = parseSync(file, text)
   if (errors.length) throw Error(file + ': ' + errors[0]!.message)
   const found: string[] = []
@@ -63,6 +64,19 @@ test('imports and re-exports cannot name another package’s source', () => {
     '@automataframework/extensions/src/entries/paths.ts',
     '@automataframework/worlds/src/index.ts',
   ])
+})
+
+test('Svelte scripts and styles both respect package boundaries, and data files are ignored', () => {
+  const folder = join(packages, 'shell/src')
+  const component = `
+    <script lang="ts">import { game } from '../../core/src/index.ts'</script>
+    <style>@import '@automataframework/other/src/theme.css';</style>
+  `
+  expect(violations(join(folder, 'Game.svelte'), component)).toEqual([
+    '../../core/src/index.ts',
+    '@automataframework/other/src/theme.css',
+  ])
+  expect(violations(join(folder, 'game.json'), '{"title": "Game"}')).toEqual([])
 })
 
 test('package source uses public entries across package boundaries', () => {

@@ -10,6 +10,7 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 
 | Journey | Test file | Test |
 | --- | --- | --- |
+| Prepare a sound for a seamless loop with a fixed duration | `packages/build-3d/tests/sound.test.ts` | "RST-80 check the seam and crossfade without shortening a loop" |
 | Decode a baseline JPEG and write the same PNG on either runtime | `packages/build-3d/tests/jpeg.test.ts` | "RST-91 Node and Bun produce identical pixels and PNG bytes" |
 | Paint the margin around a UV island | `packages/build-3d/tests/pictures.test.ts` | "a single UV texel paints exactly eight layers in all directions" |
 | Inspect each station through the command line and MCP | `packages/tools/tests/features/commands/packs.spec.ts` | "RST-12 and RST-90 the installed inspection pack saves repeatable native station pictures and reports" |
@@ -353,12 +354,17 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Rebake [courtyard light](../../packages/build-3d/README.md#baked-light) with `automata environment light yard` | `packages/tools/tests/features/commands/packs.test.ts` | "RST-2 environment light rebakes built geometry through CLI and MCP" |
 | Build [a sector shell](../examples/sectors3D.json) with separate lightmap charts | `packages/build-3d/tests/shell.test.ts` | "RST-87 every chart has two clear texels on all sides and packs identically" |
 | Compile [kit blueprints](../../packages/build-3d/README.md#kit-blueprints) into material groups | `packages/build-3d/tests/blueprints.test.ts` | "the same blueprint writes identical geometry in Node and Bun" |
+| Snap trim to openings and audit the kit library | `packages/build-3d/tests/anatomy.test.ts` | "RST-28 opening frames follow both size and position" |
+| Walk past posts and railings with a shoulder camera | `packages/examples-3d/camera/tests/camera.spec.ts` | "RST-13, RST-34, RST-67, RST-68 walk past props in camera" |
+| Orbit behind a fading partition | `packages/examples-3d/orbit/tests/orbit.spec.ts` | "RST-13, RST-34, RST-67, RST-68 walk past props in orbit" |
 | Walk the harbour through a gate, up a slope and onto the pier | `packages/examples-3d/world/tests/world.spec.ts` | "RST-19, RST-67, RST-68 cross the harbour and return" |
 | Render the [Vintage courtyard](../../packages/vintage-3d/README.md) with meshes and splats | `packages/vintage-3d/tests/vintage-surfaces.spec.ts` | "RST-22, RST-85, RST-89 Vintage courtyard on both software backends" |
 | Move the sun across a column and select the nearest 32 lamps | `packages/vintage-3d/tests/vintage-lights-shadows.spec.ts` | "RST-22, RST-23, RST-24, RST-85 nearest lights, soft contacts and moving sun on both backends" |
 | Match window, door and perimeter vertices across the shell | `packages/build-3d/tests/shell.test.ts` | "RST-17 adjacent columns, floors and ceilings share every opening vertex" |
 | Explore the sloped terrace and hall by touch, keys or gamepad and compare crate and wall brightness at four views | `packages/examples-3d/sectors/tests/sectors.spec.ts` | "RST-22, RST-67, RST-68, RST-87 explore Lantern Hall" |
 | Prepare and check a model through the CLI and MCP | `packages/tools/tests/features/commands/packs.test.ts` | "RST-2 and RST-83 prepare and check a model from both interfaces" |
+| Prepare textures, check seams and make Vintage copies | `packages/build-3d/tests/prepare-picture.test.ts` | "RST-77 wrapped steps and deterministic Vintage colours" |
+| Decode WebP and progressive JPEG with the installed browser | `packages/tools/tests/features/commands/packs.spec.ts` | "RST-81 WebP and progressive JPEG record browser versions and check exact bytes" |
 | Clean a model and fit its collision shape | `packages/build-3d/tests/asset.test.ts` | "RST-32 the fitted box contains all corners of the prepared crate" |
 | Preserve model bounds and UV seams while reducing triangles | `packages/build-3d/tests/levels.test.ts` | "RST-32 collapsed levels keep bounding extrema and both sides of UV seams" |
 | Prepare two levels and 16 cutout views with depth | `packages/build-3d/tests/asset.test.ts` | "RST-94 every atlas cell contains a cutout and depth, and both levels reproduce" |

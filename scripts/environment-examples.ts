@@ -36,12 +36,17 @@ export function prepareCrate(source = crateCache) {
 }
 
 // Direct example bundles can run without the preview or browser setup.
-export function prepareStudio(source: string, name: 'modern' | 'looks' | 'sectors' | 'world' | 'pose' | 'capsule') {
+export function prepareStudio(
+  source: string,
+  name: 'modern' | 'looks' | 'sectors' | 'world' | 'camera' | 'orbit' | 'pose' | 'capsule',
+) {
   const plan = {
     modern: 'hall',
     sectors: 'hall',
     world: 'harbour',
     looks: 'courtyard',
+    camera: 'courtyard',
+    orbit: 'courtyard',
     pose: 'course',
     capsule: 'course',
   }[name]
@@ -91,7 +96,7 @@ export function buildExamples({
       !selected.some(
         (path) =>
           path.replaceAll('\\', '/').includes(folder + '/') ||
-          (!['world', 'pose', 'capsule'].includes(name) && path.endsWith('/' + name + '.spec.ts')) ||
+          (!['world', 'camera', 'orbit', 'pose', 'capsule'].includes(name) && path.endsWith('/' + name + '.spec.ts')) ||
           readFileSync(path, 'utf8').includes('/' + name + '/'),
       )
     )

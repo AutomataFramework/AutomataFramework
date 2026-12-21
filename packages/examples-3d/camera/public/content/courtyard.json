@@ -1,0 +1,30 @@
+{
+  "format": 1,
+  "kind": "sectors3D",
+  "id": "courtyard",
+  "seed": 42,
+  "start": "court",
+  "reach": [],
+  "sectors": [
+    {
+      "id": "court",
+      "region": "court",
+      "use": "outside",
+      "walkable": true,
+      "loop2D": [
+        [-8, -7],
+        [6, -7],
+        [6, 7],
+        [-8, 7]
+      ],
+      "floor": 0,
+      "ceiling": 5,
+      "surfaces": { "floor": { "material": "cobble" }, "walls": { "material": "brick", "fade": false } }
+    }
+  ],
+  "openings": [],
+  "anatomy": [
+    { "id": "base", "kit": "skirting", "on": "edge:court/0" },
+    { "id": "trim", "kit": "cornice", "on": "edge:court/0" }
+  ]
+}

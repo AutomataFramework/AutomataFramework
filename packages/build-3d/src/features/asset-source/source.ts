@@ -2,7 +2,7 @@ import { limits, measure } from '../asset-budget/budget.ts'
 import { simplify } from '../asset-simplify/levels.ts'
 import { render } from '../asset-impostor/render.ts'
 import { isDeepStrictEqual } from 'node:util'
-import { createHash } from 'node:crypto'
+import { hash, row, settingsHash } from '../picture-classes/manifest.ts'
 import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { z } from 'zod'
@@ -30,7 +30,6 @@ export const input = z.object({
   scale: positive,
 })
 type Options = z.infer<typeof input>
-const hash = (data: Uint8Array | string) => createHash('sha256').update(data).digest('hex')
 export function local(cwd: string, path: string) {
   let target = cwd
   for (const part of path.split('/')) {
@@ -105,7 +104,7 @@ function describe(options: Options, sourceHash: string, bytes: Uint8Array) {
     id,
     ...settings,
     source: { path: file, sha256: sourceHash },
-    optionsHash: hash(JSON.stringify(settings, Object.keys(settings).toSorted())),
+    optionsHash: settingsHash(settings),
     ...detail,
     outputs: Object.entries(files).map(([path, data]) => ({ path, sha256: hash(data) })),
     ...fit,
@@ -114,25 +113,31 @@ function describe(options: Options, sourceHash: string, bytes: Uint8Array) {
   }
   return { manifest, files }
 }
-function row(m: ReturnType<typeof describe>['manifest']) {
-  return `| ${m.id} | ${m.class} | ${m.origin} | ${m.clearance} | ${m.source.sha256} | ${m.optionsHash} | ${m.outputs[0]!.sha256} |`
-}
 export function save(cwd: string, options: Options, source: Uint8Array, bytes: Uint8Array) {
   const { manifest, files } = describe(options, hash(source), bytes)
   const folder = 'public/models/' + options.id
+  return write(cwd, folder, 'manifest.json', manifest, new Map(Object.entries(files)))
+}
+export function write(
+  cwd: string,
+  folder: string,
+  name: string,
+  manifest: Parameters<typeof row>[0],
+  files: Map<string, Uint8Array>,
+) {
   const ledger = local(cwd, 'SOURCE.md')
   const prior = existsSync(ledger)
     ? readFileSync(ledger, 'utf8')
     : '| Asset | Class | Origin | Clearance | Source | Options | Prepared |\n|---|---|---|---|---|---|---|'
   const rows = prior.trimEnd().split('\n')
   const index = rows.findIndex(
-    (line) => line.startsWith('| ' + options.id + ' |') && line.split('|').length === 9 && line !== rows[0],
+    (line) => line.startsWith('| ' + manifest.id + ' | ' + manifest.class + ' |') && line.split('|').length === 9,
   )
-  rows[index < 0 ? rows.length : index] = row(manifest)
-  const outputs = Object.entries(files).map(([name, data]) => ({ path: local(cwd, folder + '/' + name), data }))
-  const file = local(cwd, folder + '/manifest.json')
+  rows[index < 0 ? rows.length : index] = row(manifest, name === 'manifest.json')
+  const outputs = Array.from(files, ([path, bytes]) => ({ path: local(cwd, folder + '/' + path), bytes }))
+  const file = local(cwd, folder + '/' + name)
   mkdirSync(join(cwd, folder), { recursive: true })
-  for (const { path, data } of outputs) writeFileSync(path, data)
+  for (const output of outputs) writeFileSync(output.path, output.bytes)
   writeFileSync(file, JSON.stringify(manifest, null, 2) + '\n')
   writeFileSync(ledger, rows.join('\n') + '\n')
   return folder
@@ -177,7 +182,7 @@ export function checkModels3D(cwd: string, listed = new Set<string>()): Problem[
         readFileSync(local(cwd, 'public/models/' + id + '/model.glb')),
       )
       if (!isDeepStrictEqual(m, JSON.parse(JSON.stringify(expected)))) throw Error(id + ' changed since preparation.')
-      if (!readFileSync(local(cwd, 'SOURCE.md'), 'utf8').split('\n').includes(row(expected)))
+      if (!readFileSync(local(cwd, 'SOURCE.md'), 'utf8').split('\n').includes(row(expected, true)))
         throw Error(id + ' needs its matching SOURCE.md row.')
     }
     return []

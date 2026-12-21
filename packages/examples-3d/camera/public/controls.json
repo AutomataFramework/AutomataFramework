@@ -1,0 +1,18 @@
+{
+  "format": 1,
+  "id": "camera",
+  "players": [{}],
+  "actions": [
+    {
+      "id": "walk",
+      "label": "Walk",
+      "kind": "button",
+      "keys": ["KeyW"],
+      "pad": ["button:0"]
+    }
+  ],
+  "touchLook": {
+    "drag": "look-drag",
+    "doubleTap": "recenter"
+  }
+}

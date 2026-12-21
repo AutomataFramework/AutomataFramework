@@ -1,0 +1,18 @@
+{
+  "id": "streetlight",
+  "snaps": ["floor", "corner"],
+  "parameters": { "depth": { "min": 0.05, "neutral": 0.15, "max": 0.4 } },
+  "body": [
+    {
+      "kind": "prism",
+      "material": "iron",
+      "size3D": ["depth", "depth", 2.8],
+      "position3D": [0, "2.8/2", 0],
+      "tag": "detail",
+      "axis": "y",
+      "segments": 12
+    },
+    { "kind": "box", "material": "glow", "size3D": [0.38, 0.46, 0.38], "position3D": [0, 3.03, 0], "tag": "detail" },
+    { "kind": "box", "material": "brass", "size3D": [0.46, 0.06, 0.46], "position3D": [0, 3.29, 0], "tag": "detail" }
+  ]
+}

@@ -15,8 +15,8 @@ const { map, blockers, start, reach } = readBuiltWorld3D(
   await (await file('colliders.json')).json(),
 )
 const actor = createWalker3D(map, start)
-let here = start,
-  tick = 0
+let here = start
+let tick = 0
 function depart() {
   if (actor.walk.goal >= 0) return
   walkerFor3D(actor, map, blockers, 3)
@@ -41,7 +41,8 @@ const stride: scene.PoseLayer3D = ({ rotations }, rig) => {
 const read = async (path: string) => (await fetch(path)).blob()
 const built = async (name: string) => new Uint8Array(await (await file(name)).arrayBuffer())
 const lightField = studio.readLightField3D(await built('light.bin'))
-const shell = studio.readBuiltScene3D(await built('shell.glb'), { light: lightField })
+const anatomy = await built('anatomy.glb')
+const shell = studio.readBuiltScene3D(await built('shell.glb'), { light: lightField, anatomy })
 type Fixture = [Parameters<typeof vintageBox3D>[0], number, number, number, number, number, number]
 const boxes: Fixture[] = await (await fetch('content/fixtures.json')).json()
 const fixtures = boxes.map(([m, x, y, z, w, h, d], i) => vintageBox3D(m, at(x, y, z), at(w, h, d), 1000 + i))
@@ -115,6 +116,5 @@ stage.limitPixelRatio(1)
 onresize = () => stage.fit(parent.clientWidth, parent.clientHeight)
 dispatchEvent(new Event('resize'))
 live(previous)
-Object.assign(globalThis, {
-  __automata3D: { read: stage.readTargets3D, yaw: () => yaw, position: () => actor.position3D },
-})
+const targets = stage.readTargets3D
+Object.assign(globalThis, { __automata3D: { read: targets, yaw: () => yaw, position: () => actor.position3D } })

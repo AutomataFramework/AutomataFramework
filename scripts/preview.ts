@@ -290,6 +290,8 @@ export async function buildPhysics(to: string, course: 'falling-boxes' | 'capsul
   cpSync(join(fixture, 'index.html'), join(to, 'index.html'))
 }
 
+export const buildCamera = (to: string) => buildStudio(to, 'camera')
+export const buildOrbit = (to: string) => buildStudio(to, 'orbit')
 export const buildWorld = (to: string) => buildStudio(to, 'world')
 export const buildFigure = (to: string) => buildStudio(to, 'figure')
 export const buildProps = (to: string) => buildStudio(to, 'props')
@@ -305,7 +307,10 @@ export async function buildModern(to: string) {
 }
 export const buildLooks = (to: string) => buildStudio(to, 'looks')
 export const buildSectors = (to: string) => buildStudio(to, 'sectors')
-async function buildStudio(to: string, name: 'pose' | 'capsule' | 'figure' | 'looks' | 'sectors' | 'world' | 'props') {
+async function buildStudio(
+  to: string,
+  name: 'camera' | 'orbit' | 'pose' | 'capsule' | 'figure' | 'looks' | 'sectors' | 'world' | 'props',
+) {
   const { bundle } = await import('../tests/lib/bundle.ts')
   const source = join(import.meta.dirname, '../packages/examples-3d', name)
   if (name !== 'figure' && name !== 'props') {
@@ -337,13 +342,8 @@ export async function build3D(to: string) {
   await buildLooks(join(to, 'looks'))
   await buildSectors(join(to, 'sectors'))
   await buildProps(join(to, 'props'))
-  const { bundle } = await import('../tests/lib/bundle.ts')
-  const yard = join(import.meta.dirname, '../packages/3d/tests/fixtures/camera-yard')
-  await bundle(join(yard, 'browser.ts'), join(to, 'camera'))
-  cpSync(join(yard, 'index.html'), join(to, 'camera/index.html'))
-  const orbit = join(import.meta.dirname, '../packages/3d/tests/fixtures/orbit-room')
-  await bundle(join(orbit, 'browser.ts'), join(to, 'orbit'))
-  cpSync(join(orbit, 'index.html'), join(to, 'orbit/index.html'))
+  await buildCamera(join(to, 'camera'))
+  await buildOrbit(join(to, 'orbit'))
   await buildSample(to)
   await buildStarter(join(to, 'starter-3d'), 'template-3d')
 }

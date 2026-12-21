@@ -449,6 +449,8 @@ for (const folder of [
   'examples-3d/looks',
   'examples-3d/sectors',
   'examples-3d/world',
+  'examples-3d/orbit',
+  'examples-3d/camera',
   'examples-3d/props',
 ])
   test(folder + ' counts only source up to 120 lines', () => {
@@ -621,6 +623,21 @@ test('build-3d/asset-source budget', () =>
 
 test('build-3d/asset-door budget', () =>
   expect(over(plant(201, 'build-3d/src/features/asset-door'))).toEqual(['build-3d/asset-door']))
+
+test('plan-decals budget', () =>
+  expect(over(plant(151, 'build-3d/src/features/plan-decals'))).toEqual(['build-3d/plan-decals']))
+
+test('materials budget', () =>
+  expect(over(plant(251, 'build-3d/src/features/materials'))).toEqual(['build-3d/materials']))
+
+test('anatomy-snap budget', () =>
+  expect(over(plant(251, 'build-3d/src/features/anatomy-snap'))).toEqual(['build-3d/anatomy-snap']))
+
+test('anatomy-pack budget', () =>
+  expect(over(plant(251, 'build-3d/src/features/anatomy-pack'))).toEqual(['build-3d/anatomy-pack']))
+
+test('anatomy-audit budget', () =>
+  expect(over(plant(251, 'build-3d/src/features/anatomy-audit'))).toEqual(['build-3d/anatomy-audit']))
 
 test('Modern parts stay within their individual budgets', () => {
   for (const [part, limit] of Object.entries({

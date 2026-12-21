@@ -1,0 +1,15 @@
+{
+  "id": "lintel",
+  "snaps": ["opening"],
+  "parameters": { "depth": { "min": 0.05, "neutral": 0.36, "max": 0.4 } },
+  "body": [
+    {
+      "kind": "beveledBox",
+      "material": "stone",
+      "size3D": ["span", 0.24, "depth"],
+      "position3D": [0, "height+.12", "depth/2"],
+      "tag": "detail",
+      "thickness": 0.012
+    }
+  ]
+}

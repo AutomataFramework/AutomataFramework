@@ -22,7 +22,8 @@
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "kits"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json"

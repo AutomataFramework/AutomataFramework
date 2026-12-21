@@ -20,7 +20,7 @@ function setup(side = 32) {
   const options = {
     file: 'intake/test.glb',
     id: 'crate',
-    class: 'prop',
+    class: 'prop' as const,
     origin: 'made by hand',
     clearance: '2026-12-20 I may ship this commercially.',
     up: 'z',
@@ -52,7 +52,7 @@ test('RST-27 and RST-83 check cameras, hashes, local intake and clearance', () =
   const { cwd, options } = setup()
   for (const changes of [{ class: 'structure' }, { scale: 4 }])
     expect(() => prepareAsset3D(cwd, { ...options, ...changes })).toThrow('--camera')
-  const settings = { ...options, class: 'structure', camera: 'world', height: 2 }
+  const settings = { ...options, class: 'structure' as const, camera: 'world', height: 2 }
   const folder = join(cwd, prepareAsset3D(cwd, settings))
   const file = join(folder, 'manifest.json')
   const manifest = JSON.parse(readFileSync(file, 'utf8'))

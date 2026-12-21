@@ -1,0 +1,15 @@
+{
+  "id": "ramp",
+  "snaps": ["edge", "opening"],
+  "parameters": { "depth": { "min": 0.05, "neutral": 0.3, "max": 0.4 } },
+  "body": [
+    {
+      "kind": "wedge",
+      "material": "stone",
+      "size3D": ["depth*6", 0.9, "span"],
+      "position3D": [0, 0.45, "depth*3"],
+      "tag": "structural",
+      "axis": "x"
+    }
+  ]
+}

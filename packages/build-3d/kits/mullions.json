@@ -1,0 +1,21 @@
+{
+  "id": "mullions",
+  "snaps": ["opening"],
+  "parameters": { "depth": { "min": 0.05, "neutral": 0.06, "max": 0.4 } },
+  "body": [
+    {
+      "kind": "repeat",
+      "name": "i",
+      "count": 3,
+      "body": [
+        {
+          "kind": "box",
+          "material": "brass",
+          "size3D": [0.04, "height", "depth"],
+          "position3D": ["span*(i-1)/4", "height/2", "depth/2"],
+          "tag": "detail"
+        }
+      ]
+    }
+  ]
+}

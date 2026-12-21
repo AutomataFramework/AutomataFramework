@@ -1,0 +1,15 @@
+{
+  "id": "gutter",
+  "snaps": ["edge", "wall"],
+  "parameters": { "depth": { "min": 0.05, "neutral": 0.16, "max": 0.4 } },
+  "body": [
+    {
+      "kind": "beveledBox",
+      "material": "iron",
+      "size3D": ["span", 0.12, "depth"],
+      "position3D": [0, "height-.2", "depth/2"],
+      "tag": "detail",
+      "thickness": 0.012
+    }
+  ]
+}

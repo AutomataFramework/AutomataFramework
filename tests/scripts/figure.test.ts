@@ -3,6 +3,8 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import {
+  buildCamera,
+  buildOrbit,
   buildPose,
   buildCapsule,
   buildFigure,
@@ -31,9 +33,13 @@ function checkModels(folder: string, expected: number) {
         expect(model.meshes[0].primitives[0].attributes.POSITION).toBe(0)
         continue
       }
-      if (entry.name === 'shell.glb' && entry.parentPath.includes('/built/')) {
+      if (['shell.glb', 'anatomy.glb'].includes(entry.name) && entry.parentPath.includes('/built/')) {
         expect(model.skins).toBeUndefined()
         expect(model.meshes.length).toBeGreaterThan(0)
+        if (entry.name === 'anatomy.glb') {
+          expect(model.extras.instances.length).toBeGreaterThan(0)
+          expect(model.meshes[0].primitives[0].attributes.TEXCOORD_1).toBeUndefined()
+        }
         continue
       }
       expect(model.skins[0].joints.length).toBeGreaterThanOrEqual(63)
@@ -52,6 +58,8 @@ const builds = {
   sectors: buildSectors,
   props: buildProps,
   world: buildWorld,
+  camera: buildCamera,
+  orbit: buildOrbit,
 }
 for (const [name, build] of Object.entries(builds))
   test(

@@ -74,7 +74,7 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Route through a 3D gate | `packages/worlds/tests/features/world-questions/questions.test.ts` | "PHY-73 the quay route uses the paths search through the gate" |
 | Travel from a 3D sector on the map | `packages/worlds/tests/features/round-trips/map.test.ts` | "PHY-77 map places are graph sectors and preserve travel" |
 | Place prepared assets and list their uses | `packages/build-3d/tests/place.test.ts` | "place on slopes and protect walls and holes" |
-| Drop crates and barrels with moving contact shadows | `packages/examples-3d/physics/tests/physics.spec.ts` | "Cargo drop" |
+| Drop crates and barrels with moving contact shadows and read the body count from Bodies: 6 to Bodies: 10 | `packages/examples-3d/physics/tests/physics.spec.ts` | "Cargo drop" |
 | Watch the boxes fall and settle in the physics fixture | `packages/physics/tests/journeys/physics.spec.ts` | "falling boxes settle on the floor and keep their owners" |
 | Return to a 3D checkpoint after a fall and walk through a door | `packages/worlds/tests/journeys/play.spec.ts` | "PHY-53 return to the checkpoint and walk through the door" |
 | Replay every 3D area from a scene file or code | `packages/worlds/tests/features/world-play/replay.test.ts` | "PHY-52 saves at every area entry replay identically from JSON and code" |
@@ -381,6 +381,7 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Build the shell, trim, placed models and scattered canopies together | `packages/build-3d/tests/layers.test.ts` | "RST-18 and RST-21 all four layers reproduce and every output is checked" |
 | Keep hinged openings clear of trim and out of baked shadows | `packages/build-3d/tests/layers.test.ts` | "RST-30 moving kits clear the frame and never occlude baked light" |
 | Paint a prepared sign on a wall without changing its owner or depth | `packages/vintage-3d/tests/vintage-surfaces.spec.ts` | "RST-89 sign pixels keep wall depth and owner on" |
+| Show only bound keyboard and gamepad hints in the camera yard and keep Drag in Controls | `packages/examples-3d/camera/tests/camera.spec.ts` | "RST-99: camera hides unbound hints but keeps Drag in Controls" |
 | Walk past dithered posts, railings and trees at full shoulder distance and shorten the arm against a wall | `packages/examples-3d/camera/tests/camera.spec.ts` | "RST-13, RST-34, RST-67, RST-68 walk past props in camera" |
 | Orbit behind a dithered partition, clear both rows of props and stop the arm at a solid wall | `packages/examples-3d/orbit/tests/orbit.spec.ts` | "RST-13, RST-34, RST-67, RST-68 walk past props in orbit" |
 | Walk the harbour through a gate, up a slope and onto the pier on both renderers | `packages/examples-3d/world/tests/world.spec.ts` | "RST-19, RST-67, RST-68 cross the harbour and return" |
@@ -817,6 +818,7 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | A click on the bar leaves no focus there, so Space plays the game | `packages/shell/tests/journeys/top-bar.spec.ts` | "a click on Mute or Full screen leaves no focus there, so Space plays the game and changes neither" |
 | A pad alone presses Click to try | `packages/shell/tests/journeys/top-bar.spec.ts` | "a pad alone presses Click to try: any button, counted once it is let go" |
 | A game shown on a web page can ask for a controls strip under it, which opens on the slide of the device in use | `packages/shell/tests/journeys/controls-banner.spec.ts` | "1, 5: asked for, the strip shows under the game on the slide of the device in use" |
+| Page hints on the first resize even when the width stays the same | `packages/shell/tests/journeys/controls-banner.spec.ts` | "RST-99: a paged line at its final width fits hints on the first resize" |
 | Page through whole keyboard hints on narrow screens | `packages/shell/tests/journeys/controls-banner.spec.ts` | "Paged controls keep keyboard hints whole and reachable on a narrow screen" |
 | A game that does not ask has no strip and the whole page | `packages/shell/tests/journeys/controls-banner.spec.ts` | "1: not asked for, there is no strip and the game has the whole page" |
 | A game played in a part of a page has its strip in that part | `packages/shell/tests/journeys/controls-banner.spec.ts` | "1: a game played in a part of the page has its strip in that part, under the game" |

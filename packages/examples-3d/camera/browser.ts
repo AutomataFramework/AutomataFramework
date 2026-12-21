@@ -20,7 +20,12 @@ export const options = {
     args: ['--enable-unsafe-webgpu', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
   },
 }
-export async function journey(name: 'camera' | 'orbit', page: Page, info: TestInfo, backend = 'webgl2') {
+export function padButton(page: Page, button: number) {
+  return page.evaluate((value) => {
+    ;(globalThis as Browser).button = value
+  }, button)
+}
+export async function openExample(name: 'camera' | 'orbit', page: Page, info: TestInfo, backend = 'webgl2') {
   test.setTimeout(240000)
   if (backend === 'webgpu' && info.project.name === 'computer') await page.setViewportSize({ width: 640, height: 360 })
   const folder = info.outputPath(name)
@@ -57,6 +62,11 @@ export async function journey(name: 'camera' | 'orbit', page: Page, info: TestIn
   await expect
     .poll(async () => errors[0] ?? page.evaluate(() => !!(globalThis as Browser)['__automata3D']), { timeout: 30000 })
     .toBe(true)
+  return errors
+}
+
+export async function journey(name: 'camera' | 'orbit', page: Page, info: TestInfo, backend = 'webgl2') {
+  const errors = await openExample(name, page, info, backend)
   if (name === 'orbit')
     await page.waitForFunction(() => (globalThis as Browser)['__automata3D'].camera.fades['court-2'] === 0)
   const pixels = await page.evaluate(async () => {
@@ -162,13 +172,9 @@ export async function journey(name: 'camera' | 'orbit', page: Page, info: TestIn
   await page.waitForFunction(() => !Object.keys((globalThis as Browser)['__automata3D'].camera.fades).length)
   const grove = { 'tree-0': [2000, 3000], 'tree-2': [2002, 3002] }
   const back = coverage(grove)
-  await page.evaluate(() => {
-    ;(globalThis as Browser).button = 0
-  })
+  await padButton(page, 0)
   await page.waitForFunction(() => (globalThis as Browser)['__automata3D'].position3D.x > -6.85)
-  await page.evaluate(() => {
-    ;(globalThis as Browser).button = -1
-  })
+  await padButton(page, -1)
   const trees = await walk('grove')
   expect(trees.faded).toEqual(expect.arrayContaining(Object.keys(grove)))
   expect(trees.lengths).toEqual([reach])

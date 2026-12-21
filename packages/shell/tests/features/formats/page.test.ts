@@ -31,6 +31,10 @@ test('a page file may ask for the controls banner with "controlsBanner": true', 
   expect((await loadGame(withPage({}), undefined, { kinds: shellKinds })).ok).toBe(true)
 })
 
+test('RST-100: a page file accepts "controlsBanner": "paged"', async () => {
+  expect((await loadGame(withPage({ controlsBanner: 'paged' }), undefined, { kinds: shellKinds })).ok).toBe(true)
+})
+
 test('"controlsBanner": "yes" is named with its file and line', async () => {
   const loaded = await loadGame(withPage({ controlsBanner: 'yes' }), undefined, { kinds: shellKinds })
   if (loaded.ok) throw new Error('a page file with "controlsBanner": "yes" should not load')

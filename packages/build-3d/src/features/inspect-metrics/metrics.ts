@@ -19,7 +19,7 @@ const renderCount = z.int().nonnegative()
 const byteArray = z.instanceof(Uint8Array)
 const inspectionLayers = z.object({
   owners: z.array(z.string().min(1)).nonempty(),
-  ownerIds: byteArray,
+  ownerIds: byteArray.or(z.instanceof(Uint16Array)),
   depth: byteArray,
   background: byteArray,
   figure: z.string().min(1),

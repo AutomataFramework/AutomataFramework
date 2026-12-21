@@ -12,7 +12,10 @@ import { gpuPipeline3D } from './gpu.ts'
 export function vintageCorePipeline3D(options: Partial<VintageSettings3D> = {}): FramePipeline3D {
   return pipeline3D({ ...vintageDefaults3D, ...options })
 }
-export function pipeline3D(settings: VintageSettings3D): FramePipeline3D {
+export function pipeline3D(
+  settings: VintageSettings3D,
+  counts?: { triangles: number; drawCalls: number },
+): FramePipeline3D {
   let resources: ReturnType<typeof resources3D>, targets: typeof resources
   let renderer: ReturnType<typeof glPipeline3D> | ReturnType<typeof gpuPipeline3D>
   let surface: ReturnType<typeof renderer.resize>
@@ -56,9 +59,22 @@ export function pipeline3D(settings: VintageSettings3D): FramePipeline3D {
       const solid: Command3D[] = []
       const pass = passes(frame, shot, frameTargets.width, frameTargets.height, (command) => solid.push(command))
       renderer.shadow(lights, solid)
-      const draw = surface.begin(
+      const submit = surface.begin(
         screenData3D(settings, time, gridOffset3D(frame.projection, frameTargets.width, frameTargets.height)),
       )
+      if (counts) counts.triangles = counts.drawCalls = 0
+      const draw = (command: Command3D) => {
+        if (counts) {
+          const {
+            vertices,
+            shader: { layout },
+          } = command
+          const count = vertices.length / layout.widths.reduce((sum, width) => sum + width, 0)
+          counts.triangles += layout.instances ? count * 2 : count / 3
+          counts.drawCalls++
+        }
+        submit(command)
+      }
       for (const command of solid) draw(command)
       frameTargets.drawFaded = pass.drawFaded
       hooks.postSolid(frameTargets, frame)

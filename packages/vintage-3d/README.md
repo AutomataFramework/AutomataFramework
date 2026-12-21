@@ -45,3 +45,17 @@ The optional effects default to off. Set `edges: true` to darken the inside of a
 Open `/looks/?atmosphere=dusk&palette=resurrect64&edges=1&crt=1&surface=splat` to try all four switches. Press A to cycle the weather, P for the palette, E for edges, T for the screen and V for splats. Drag, use the arrow keys or move the right stick to orbit. Click the canvas for mouse look and press Escape to release it. Press C to recenter.
 
 For readback, `postSolid` sees opaque surfaces and `beforePresent` sees glass and faded draws. Transparent surfaces preserve the depth and owner behind them. Assign separate owners to adjacent opaque panels when comparing interior pixels across backends.
+
+## Inspect a built plan
+
+The [courtyard example](../examples-3d/looks/src/main.ts) exposes
+`vintageInspection3D(options, scene, views, game, subject)` as `globalThis.__automata3D.inspect`.
+Pass stage options with a separate canvas, the built scene, and a list of `{ station, settings }` pairs.
+The game factory receives `true` for the background pass. Omit just the figure with owner ID `subject`
+in that pass. Keep the camera fixed and draw the other figures in both passes.
+
+Run `automata inspect --route /looks/` with the [build package](../build-3d/README.md) installed.
+The inspection stage draws at tick zero with seed 7. It shifts the projection right by the requested
+number of native pixels and reads 640 × 360 RGBA, 16-bit owners and linear depth. Counts cover the
+active sun and up to 32 point lights, plus geometry draws and triangles in the colour pass.
+The command releases the stage. Direct callers should call `release()` when finished.

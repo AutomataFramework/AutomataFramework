@@ -79,6 +79,9 @@ importers:
       '@automataframework/base-3d':
         specifier: workspace:*
         version: link:../base-3d
+      '@automataframework/build-3d':
+        specifier: workspace:*
+        version: link:../build-3d
       '@automataframework/core':
         specifier: workspace:*
         version: link:../core

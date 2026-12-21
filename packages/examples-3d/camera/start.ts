@@ -1,0 +1,36 @@
+import { expect, type Page } from '@playwright/test'
+
+export async function start(page: Page) {
+  page.setDefaultTimeout(60000)
+  const button = (name: string | RegExp) => page.getByRole('button', { name, exact: true })
+  await button(/^(Tap|Click) to try$/).tap()
+  await button('Settings').tap()
+  // Keep the render targets stable during pixel reads, including on software renderers.
+  await button('Graphics: More').tap()
+  await page.waitForFunction(() => window['__automata'].graphics().level === 1)
+  await button('Controls').tap()
+  await expect(button('Move the on-screen buttons')).toBeVisible()
+  await page.locator('button.back').tap()
+  await button('Sound').tap()
+  await expect(page.getByText('Everything', { exact: true })).toBeVisible()
+  await page.locator('button.back').tap()
+  await page.locator('button.back').tap()
+  await button('Start').tap()
+  await expect(page.locator('.chip.text').first()).toBeVisible()
+  await expect(page.locator('.automata-controls-banner')).toBeVisible()
+  if (page.viewportSize()?.width === 1280) {
+    const keyboard = page.getByRole('group', { name: 'Keyboard and mouse' }).locator('.line')
+    await page.evaluate(() => document.fonts.ready.then(() => true))
+    expect(await keyboard.evaluate((line) => line.scrollWidth - line.clientWidth)).toBe(0)
+  }
+  await button('Pause').tap()
+  const paused = await page.evaluate(() => window['__automata'].state().tick)
+  await button('Resume').tap()
+  await expect(button('Pause')).toBeVisible()
+  await page.waitForFunction((tick) => window['__automata'].state().tick > tick, paused)
+}
+export async function resume(page: Page) {
+  const button = page.getByRole('button', { name: 'Resume', exact: true })
+  if (await button.isVisible()) await button.tap()
+  await expect(page.getByRole('button', { name: 'Pause', exact: true })).toBeVisible()
+}

@@ -1,3 +1,4 @@
+import { start, resume } from '../../camera/start.ts'
 import { test, expect } from '@playwright/test'
 import { join } from 'node:path'
 import { buildSectors } from '../../../../scripts/preview.ts'
@@ -49,11 +50,11 @@ for (const backend of ['webgl2', 'webgpu']) {
         ],
       })
     })
-    await page.goto('http://localhost/sectors/')
+    await page.goto('http://localhost/sectors/?touch')
+    await start(page)
     await page.waitForFunction(() => !!(globalThis as Browser)['__automata3D'])
     expect(await page.evaluate(() => (globalThis as Browser)['__automata3D'].rendererName3D())).toBe(backend)
-    const buttons = page.getByRole('button')
-    const canvas = page.locator('canvas')
+    const canvas = page.locator('canvas').first()
     const sample = () =>
       page.evaluate(async () => {
         await new Promise(requestAnimationFrame)
@@ -85,7 +86,7 @@ for (const backend of ['webgl2', 'webgpu']) {
         }
       })
     const check = async (name: string) => {
-      await expect(page.locator('header')).toContainText(name)
+      await expect(page.locator('.chip.text')).toContainText(name)
       const picture = await sample()
       const portrait = page.viewportSize()!.height > page.viewportSize()!.width
       expect([picture.width, picture.height]).toEqual(portrait ? [360, 640] : [640, 360])
@@ -98,16 +99,24 @@ for (const backend of ['webgl2', 'webgpu']) {
       page.evaluate((value) => {
         ;(globalThis as Browser).button = value
       }, button)
+    // Keep the original 16:9 (or 9:16) render target inside the shell's top and bottom bars.
+    const { width, height } = page.viewportSize()!
+    const chrome = height - (await canvas.boundingBox())!.height
+    const renderSize = height > width ? { width: 360, height: 640 } : { width: 1280, height: 720 }
+    await page.setViewportSize({ ...renderSize, height: renderSize.height + Math.round(chrome) })
+    await expect
+      .poll(async () => [(await sample()).width, (await sample()).height])
+      .toEqual(height > width ? [360, 640] : [640, 360])
     await check('entrance')
-    await buttons.nth(1).tap()
+    await page.getByRole('button', { name: 'View', exact: true }).tap()
     await check('west-view')
     await page.keyboard.press('KeyV')
     await check('east-view')
     await pad(4)
     await check('gallery')
     await pad(-1)
-    await buttons.nth(1).tap()
-    await expect(page.locator('header')).toContainText('terrace')
+    await page.getByRole('button', { name: 'View', exact: true }).tap()
+    await expect(page.locator('.chip.text')).toContainText('terrace')
     const terrace = await page.evaluate(async () => {
       const { inspect, read } = (globalThis as Browser)['__automata3D']
       await new Promise(requestAnimationFrame)
@@ -126,8 +135,8 @@ for (const backend of ['webgl2', 'webgpu']) {
     expect(terrace.live).toBeGreaterThan(10000)
     expect(terrace.floor).toBeGreaterThan(30000)
     expect(terrace.shaft).toBeGreaterThan(3000)
-    await buttons.first().tap()
-    await expect(buttons.first()).toContainText('dusk')
+    await page.getByRole('button', { name: 'Sky', exact: true }).tap()
+    await expect(page.locator('.chip.text')).toContainText('dusk')
     const yaw = () => page.evaluate(() => (globalThis as Browser)['__automata3D'].yaw())
     const touch = (type: string, clientX: number) =>
       canvas.dispatchEvent(type, { pointerType: 'touch', pointerId: 5, clientX, clientY: 150 })
@@ -162,8 +171,13 @@ for (const backend of ['webgl2', 'webgpu']) {
     await page.waitForFunction(() => !!document.pointerLockElement)
     await page.keyboard.press('Escape')
     await page.waitForFunction(() => !document.pointerLockElement)
+    await resume(page)
     await page.keyboard.press('KeyP')
-    await expect(buttons.nth(2)).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.locator('.chip.text')).toContainText('Resurrect 64')
+    await page.keyboard.press('KeyT')
+    await expect(page.locator('.chip.text')).toContainText('Plain')
+    await page.keyboard.press('KeyT')
+    await expect(page.locator('.chip.text')).toContainText('Resurrect 64')
     expect(errors).toEqual([])
   })
 }

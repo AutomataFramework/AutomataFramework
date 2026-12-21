@@ -1,0 +1,6 @@
+{
+  "howToPlay": "Switch gait to walk, run or crouch. Turn with Back. Drag to aim your reach.",
+  "stickKeys": "{up} {left} {down} {right}",
+  "statusLabel": "Pose",
+  "startExample": "Start"
+}

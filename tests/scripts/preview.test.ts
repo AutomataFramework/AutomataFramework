@@ -70,6 +70,15 @@ test('the preview links to falling boxes with a relative module under physics', 
   expect(existsSync(join(to, 'main.js'))).toBe(true)
 })
 
+function shellEntry(folder: string) {
+  const html = readFileSync(join(folder, 'index.html'), 'utf8')
+  const entry = html.match(/src="(\.\/assets\/index-[\w-]+\.js)"/)?.[1]
+  expect(entry).toBeDefined()
+  const file = join(folder, entry!)
+  expect(existsSync(file)).toBe(true)
+  return file
+}
+
 test('the capsule preview has a relative entry and a play link', async () => {
   expect(commentBody('https://preview.example/', '1234567')).toContain(
     '[Play the capsule course](https://preview.example/capsule/)',
@@ -77,19 +86,16 @@ test('the capsule preview has a relative entry and a play link', async () => {
   const to = join(mkdtempSync(join(tmpdir(), 'preview-course-')), 'capsule')
   await buildCapsule(to)
   checkCourse(to)
-  expect(readFileSync(join(to, 'index.html'), 'utf8')).toContain('src="./main.js"')
-  expect(existsSync(join(to, 'main.js'))).toBe(true)
-})
+}, 30_000)
 test('the harbour preview includes its compiled shell and relative entry', async () => {
   expect(commentBody('https://preview.example/', '1234567')).toContain(
     '[Walk the harbour](https://preview.example/world/)',
   )
   const to = join(mkdtempSync(join(tmpdir(), 'preview-harbour-')), 'world')
   await buildWorld(to)
-  expect(readFileSync(join(to, 'index.html'), 'utf8')).toContain('src="./main.js"')
-  expect(readFileSync(join(to, 'main.js'), 'utf8')).toContain('harbour')
+  expect(readFileSync(shellEntry(to), 'utf8')).toContain('harbour')
   expect(readFileSync(join(to, 'built/harbour/shell.glb'), 'utf8').slice(0, 4)).toBe('glTF')
-})
+}, 30_000)
 describe('buildStarter', () => {
   test('builds the starter’s 2D game, with its name filled in, so the preview plays it under /starter/', async () => {
     const to = join(mkdtempSync(join(tmpdir(), 'preview-starter-')), 'starter')
@@ -191,7 +197,7 @@ test('3D-49 both 3D links lead to builds with relative imports', async () => {
   expect(existsSync(join(root, 'props/built/public/models/quay/model.glb'))).toBe(true)
   expect(readFileSync(join(root, 'modern/index.html'), 'utf8')).toContain('./assets/')
   expect(existsSync(join(root, 'modern/built/hall/light.bin'))).toBe(true)
-  expect(readFileSync(join(root, 'looks/index.html'), 'utf8')).toContain('./main.js')
+  for (const name of ['looks', 'sectors', 'props']) shellEntry(join(root, name))
   for (const file of ['manifest.json', 'shell.glb', 'light.bin'])
     expect(existsSync(join(root, 'looks/built/courtyard', file))).toBe(true)
   for (const name of ['3d', 'beautify']) {
@@ -201,11 +207,9 @@ test('3D-49 both 3D links lead to builds with relative imports', async () => {
   for (const file of ['manifest.json', 'shell.glb', 'light.bin'])
     expect(existsSync(join(root, 'sectors/built/hall', file))).toBe(true)
   expect(body).toContain('(https://preview.example/camera/)')
-  expect(readFileSync(join(root, 'camera/index.html'), 'utf8')).toContain('src="./main.js"')
-  expect(existsSync(join(root, 'camera/main.js'))).toBe(true)
+  shellEntry(join(root, 'camera'))
   expect(body).toContain('(https://preview.example/orbit/)')
-  expect(readFileSync(join(root, 'orbit/index.html'), 'utf8')).toContain('src="./main.js"')
-  expect(existsSync(join(root, 'orbit/main.js'))).toBe(true)
+  shellEntry(join(root, 'orbit'))
   expect(body).toContain('(https://preview.example/figure/)')
   expect(body).toContain('(https://preview.example/figure/?surface=splat)')
   expect(existsSync(join(root, '3d-figure'))).toBe(false)
@@ -224,12 +228,12 @@ test('the pose preview ships the full figure and its module', async () => {
   const to = join(mkdtempSync(join(tmpdir(), 'preview-pose-')), 'pose')
   await buildPose(to)
   checkCourse(to)
-  for (const file of ['index.html', 'main.js', 'built/course/shell.glb', 'models/automata-boy.glb'])
+  for (const file of ['index.html', 'built/course/shell.glb', 'models/automata-boy.glb'])
     expect(existsSync(join(to, file))).toBe(true)
-})
+}, 30_000)
 
 function checkCourse(folder: string) {
-  const script = readFileSync(join(folder, 'main.js'), 'utf8')
+  const script = readFileSync(shellEntry(folder), 'utf8')
   expect(script).not.toMatch(/bendy/i)
   expect(script).toContain('motion3D')
   expect(existsSync(join(folder, 'built/course/colliders.json'))).toBe(true)

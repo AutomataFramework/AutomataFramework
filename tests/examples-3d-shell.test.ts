@@ -1,0 +1,33 @@
+import { expect, test } from 'bun:test'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { join } from 'node:path'
+
+const root = join(import.meta.dirname, '../packages/examples-3d')
+for (const entry of readdirSync(root, { withFileTypes: true })) {
+  if (!entry.isDirectory() || entry.name === 'node_modules') continue
+  // Remove this exception when the figure work in #447 merges.
+  if (entry.name === 'figure') continue
+  test(entry.name + ' uses the public game shell', () => {
+    const folder = join(root, entry.name)
+    const read = (path: string) => readFileSync(join(folder, path), 'utf8')
+    const html = read('index.html')
+    expect(html.trimEnd().split('\n').length).toBeLessThanOrEqual(15)
+    expect(html).not.toMatch(/<(button|header|footer|nav)\b/i)
+    const main = read('src/main.ts')
+    expect(main).toMatch(/import\s*\{[^}]*\bstartGame\b[^}]*\}\s*from\s*['"]@automataframework\/shell['"]/)
+    expect(main).toMatch(/\bstartGame\s*\(/)
+    for (const file of readdirSync(join(folder, 'src'), { recursive: true, encoding: 'utf8' }))
+      if (file.endsWith('.ts')) expect(read(join('src', file))).not.toContain('shell/src/features/')
+    for (const path of [
+      'config/page',
+      'config/controls',
+      'screens/flow',
+      'screens/hud',
+      'screens/menu',
+      'screens/pause',
+      'screens/settings',
+    ]) {
+      expect(existsSync(join(folder, 'public', path + '.json')), path).toBe(true)
+    }
+  })
+}

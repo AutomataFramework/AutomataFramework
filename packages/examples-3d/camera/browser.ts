@@ -1,3 +1,4 @@
+import { start, resume } from './start.ts'
 import { test, expect, type Page, type TestInfo } from '@playwright/test'
 import { join } from 'node:path'
 import { buildCamera, buildOrbit } from '../../../scripts/preview.ts'
@@ -49,6 +50,7 @@ export async function journey(name: 'camera' | 'orbit', page: Page, info: TestIn
     })
   })
   await page.goto('http://localhost/' + name + '/')
+  await start(page)
   await expect
     .poll(async () => errors[0] ?? page.evaluate(() => !!(globalThis as Browser)['__automata3D']), { timeout: 30000 })
     .toBe(true)
@@ -59,7 +61,7 @@ export async function journey(name: 'camera' | 'orbit', page: Page, info: TestIn
     return [owner.includes(60001), owner.some((id) => id >= 2 && id <= 5)]
   })
   expect(pixels).toEqual([true, true])
-  const button = page.getByRole('button')
+  const button = page.getByRole('button', { name: 'Walk', exact: true })
   await button.tap()
   const report = await page.evaluate(async () => {
     const { camera, position3D } = (globalThis as Browser)['__automata3D']
@@ -83,7 +85,7 @@ export async function journey(name: 'camera' | 'orbit', page: Page, info: TestIn
     await page.keyboard.press('KeyC')
     await page.waitForFunction(() => (globalThis as Browser)['__automata3D'].camera.yaw === 0)
   }
-  const canvas = page.locator('canvas')
+  const canvas = page.locator('canvas').first()
   const yaw = () => page.evaluate(() => (globalThis as Browser)['__automata3D'].camera.yaw)
   const touch = (type: string, clientX: number) =>
     canvas.dispatchEvent(type, { pointerType: 'touch', pointerId: 5, clientX, clientY: 150 })
@@ -109,6 +111,7 @@ export async function journey(name: 'camera' | 'orbit', page: Page, info: TestIn
   await page.waitForFunction(() => !!document.pointerLockElement)
   await page.keyboard.press('Escape')
   await page.waitForFunction(() => !document.pointerLockElement)
+  await resume(page)
   await page.keyboard.press('KeyW')
   await page.waitForFunction(() => (globalThis as Browser)['__automata3D'].position3D.x <= -3.5)
   await page.evaluate(() => {

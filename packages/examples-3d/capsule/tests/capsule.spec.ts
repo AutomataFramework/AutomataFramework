@@ -1,3 +1,4 @@
+import { start } from '../../camera/start.ts'
 import { test, expect } from '@playwright/test'
 import { join } from 'node:path'
 import { buildCapsule } from '../../../../scripts/preview.ts'
@@ -14,6 +15,7 @@ test('RST-67 and RST-68 jump leaves the deck and lands again', async ({ page }, 
   )
   await page.addInitScript(() => Object.defineProperty(navigator, 'gpu', { value: undefined }))
   await page.goto('http://localhost/capsule/')
+  await start(page)
   type Host = typeof globalThis & { __automata3D: { position(): { y: number } } }
   await page.waitForFunction(() => !!(globalThis as Host)['__automata3D'])
   await page.keyboard.down('Space')

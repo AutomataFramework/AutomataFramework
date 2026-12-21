@@ -1,3 +1,5 @@
+import { startGame } from '@automataframework/shell'
 import { course } from '../../capsule/src/course.ts'
 import { play } from './play.ts'
-await play(course('pose'))
+const { game, options } = await play(course('pose'))
+startGame(game, options)

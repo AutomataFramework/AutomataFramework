@@ -311,16 +311,21 @@ async function buildStudio(
   to: string,
   name: 'camera' | 'orbit' | 'pose' | 'capsule' | 'figure' | 'looks' | 'sectors' | 'world' | 'props',
 ) {
-  const { bundle } = await import('../tests/lib/bundle.ts')
   const source = join(import.meta.dirname, '../packages/examples-3d', name)
   if (name !== 'figure' && name !== 'props') {
     const { prepareStudio } = await import('./environment-examples.ts')
     prepareStudio(source, name)
   }
-  if (name === 'figure') await (await import('./figure-example.ts')).buildPair()
-  await bundle(join(source, 'src/main.ts'), to)
-  cpSync(join(source, 'index.html'), join(to, 'index.html'))
-  cpSync(join(source, 'public'), to, { recursive: true })
+  if (name === 'figure') {
+    const { bundle } = await import('../tests/lib/bundle.ts')
+    await (await import('./figure-example.ts')).buildPair()
+    await bundle(join(source, 'src/main.ts'), to)
+    cpSync(join(source, 'index.html'), join(to, 'index.html'))
+    cpSync(join(source, 'public'), to, { recursive: true })
+  } else {
+    const { buildGame, oneAtATime } = await import('../packages/shell/tests/lib/test-game.ts')
+    await oneAtATime(join(source, 'node_modules/.automata-build-lock'), () => buildGame(source, resolve(to)))
+  }
   if (name === 'props') {
     const { prepareCrate, crateCache } = await import('./environment-examples.ts')
     if (
@@ -328,7 +333,7 @@ async function buildStudio(
       !existsSync(join(crateCache, 'public/built/public/models/quay/manifest.json'))
     )
       prepareCrate()
-    cpSync(join(crateCache, 'public'), to, { recursive: true })
+    cpSync(join(crateCache, 'public/built'), join(to, 'built'), { recursive: true })
     cpSync(join(source, '../looks/public/content/fixtures.json'), join(to, 'content/fixtures.json'))
   }
   if (name !== 'figure') cpSync(join(source, '../figure/public/figures'), join(to, 'figures'), { recursive: true })

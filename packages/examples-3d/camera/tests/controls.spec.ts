@@ -112,17 +112,25 @@ async function drag(page: Page, x: number, y: number) {
       return { move: studio.position?.().x ?? studio.yaw?.() ?? api.state().game.x, style: studio.stage.hud().look }
     })
   const initial = await value()
-  const origin = () =>
-    stick.evaluate((node) => {
-      const r = node.getBoundingClientRect()
-      return [r.x + r.width / 2, r.y + r.height / 2]
-    })
+  const box = await page.locator('.touch').boundingBox()
+  const disc = await stick.boundingBox()
+  if (!box || !disc) throw new Error('Missing stick or play box')
+  const expected = {
+    ...disc,
+    x: x - disc.width / 2,
+    y: Math.min(y - disc.height / 2, box.y + box.height - disc.height),
+  }
   await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] })
-  await expect.poll(origin).toEqual([x, y])
+  await expect.poll(() => stick.boundingBox()).toEqual(expected)
   await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + 164, y: y - 42 }] })
   await expect.poll(async () => (await value()).move).toBeGreaterThan(initial.move)
   await expect(stick).toHaveAttribute('data-held', '')
-  expect(await origin()).toEqual([x, y])
+  const held = await stick.boundingBox()
+  expect(held).toEqual(expected)
+  expect(held!.x).toBeGreaterThanOrEqual(box.x)
+  expect(held!.y).toBeGreaterThanOrEqual(box.y)
+  expect(held!.x + held!.width).toBeLessThanOrEqual(box.x + box.width)
+  expect(held!.y + held!.height).toBeLessThanOrEqual(box.y + box.height)
   expect((await value()).style).toBe(initial.style)
   await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
   await expect(stick).not.toHaveAttribute('data-held', '')

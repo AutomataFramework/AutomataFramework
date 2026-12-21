@@ -1,3 +1,4 @@
+import { clamp } from '@automataframework/core'
 import { type Spot, controlMeant } from '../touch-places/nearest.ts'
 import { drawnBox, type Placed, type Box } from '../touch-places/places.ts'
 
@@ -13,6 +14,10 @@ export function stickTakes([x, y]: [number, number], box: Box, home: Spot, contr
       true,
     ) === undefined
   )
+}
+
+export function stickPlace([x, y]: [number, number], radius: number, box: Box): [number, number] {
+  return [clamp(x, radius, box.width - radius), clamp(y, radius, box.height - radius)]
 }
 
 /** The returning disc can still be over the previous quadrant during a screen rotation. */

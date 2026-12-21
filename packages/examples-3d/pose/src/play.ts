@@ -59,7 +59,7 @@ export async function play(source: ReturnType<typeof course>) {
     const height = waving ? 1.35 : 0.9
     const position3D = {
       x: core.clamp(x + Math.sin(angle) * distance, 0.22, 17.78),
-      y: y + (waving ? height : 1.52) - pitch * 3,
+      y: Math.max(y + 0.25, y + (waving ? height : 1.52) - pitch * 3),
       z: z + Math.cos(angle) * distance,
     }
     const waveShift = innerWidth < 360 && navigator.maxTouchPoints ? 0.46 : shortLandscape() ? 0.1 : -0.14

@@ -6,7 +6,7 @@
   import { fadeTo } from '../theme/moves.ts'
   import { fadeAfterMs, strengthOf } from './fade.ts'
   import { type Spot, controlMeant } from '../touch-places/nearest.ts'
-  import { returnStick, stickHome, stickTakes } from '../floating-stick/floating.ts'
+  import { returnStick, stickHome, stickPlace, stickTakes } from '../floating-stick/floating.ts'
   import { pxOf, sizeLevel } from '../touch-places/places.ts'
   import { stickPush } from '../touch-places/push.ts'
   import { fitWord } from './word.ts'
@@ -29,6 +29,7 @@
   }
   onMount(() => letGo)
   const followed = new Map<number, { action: string; kind: 'button' | 'stick' }>()
+  let floatOrigin: [number, number]
   let floatAt: [number, number] | null = $state(null)
   const placement = $derived(editing ? null : { store: host.signBox, controls: $touchDrawn, floating: !!floatAt })
 
@@ -138,14 +139,15 @@
     if (event.isTrusted) box.setPointerCapture(event.pointerId)
     if (floats) {
       buttons[at]?.getAnimations().forEach((animation) => animation.cancel())
-      floatAt = point
+      floatOrigin = point
+      floatAt = stickPlace(point, home.radius, r)
     }
     followed.set(event.pointerId, control)
     holding.set(control.action, control.kind)
     if (control.kind === 'button') host.touchInput(control.action, true)
     else pushed(event)
   }
-  /** A followed finger on the stick pushes it from its middle: where it floats, else where it is drawn. */
+  /** An edge press moves the disc inward, but the thumb still starts at rest. */
   function pushed(event: PointerEvent): void {
     const control = followed.get(event.pointerId)
     const pad = pads().find((one) => one.classList.contains('stick'))
@@ -153,8 +155,8 @@
     if (control?.kind !== 'stick' || !pad || !r) return
     const middle = middleOf(pad.getBoundingClientRect())
     if (floatAt) {
-      middle.x = r.left + floatAt[0]
-      middle.y = r.top + floatAt[1]
+      middle.x = r.left + floatOrigin[0]
+      middle.y = r.top + floatOrigin[1]
     }
     stickAt(event, control.action, middle)
   }

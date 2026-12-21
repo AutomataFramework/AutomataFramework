@@ -58,7 +58,7 @@ test('RST-40 stance stays locked on the deck and legs reach the ramp and steps',
       const bind = rig.joints[index]!.bind
       const leg = rig.joints.find((j) => j.name === 'upperLegLeft')!.bind[13]! - bind[13]!
       const phase = (intent.phase + 0.25 + (side === 'Left' ? 0 : 0.5)) % 1
-      const edge = (phase < 0.6 * 0.21 ? -0.06 : 0.19) * leg
+      const edge = (phase < 0.6 * 0.21 ? -0.012 : 0.19) * leg
       const pivot = transform3D(new Float32Array(matrices.slice(index * 16, index * 16 + 16)), {
         x: bind[12]!,
         y: 0,

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { compose3D } from '@automataframework/3d/scene'
+import { compose3D, readGlb3D, readSkin3D, remapJoints3D } from '@automataframework/3d/scene'
 import {
   paintedFace3D,
   restFeet3D,
@@ -50,6 +50,33 @@ test('both run beats bend the elbows and curl the fingers with zero authored gri
   body.close()
 })
 
+function rightHeelHeight({ rig, matrices }: Body) {
+  const model = readGlb3D('base', bytes)
+  assert.ok(model.ok)
+  const surface = readSkin3D(model.value, 'base')
+  const mapping = remapJoints3D(rig, model.value, 'base')
+  assert.ok(surface.ok && mapping.ok)
+  const { joints, weights } = surface.value.primitives[0]!
+  const { positions } = model.value.meshes[0]!
+  let lowest = Infinity
+  for (let index = 0; index < positions.length; index += 3) {
+    const x = positions[index]!,
+      y = positions[index + 1]!,
+      z = positions[index + 2]!
+    if (x >= 0 || y > 0.1 || z >= 0) continue
+    let height = 0
+    for (let slot = 0; slot < 4; slot++) {
+      const influence = (index / 3) * 4 + slot
+      const row = mapping.value[joints[influence]!]! * 16 + 1
+      height +=
+        weights[influence]! *
+        (x * matrices[row]! + y * matrices[row + 4]! + z * matrices[row + 8]! + matrices[row + 12]!)
+    }
+    lowest = Math.min(lowest, height)
+  }
+  return lowest
+}
+
 test('walk contact holds the toes up while the front heel lands', () => {
   for (const phase of [0.5, 0.52]) {
     const body = walker(bytes)
@@ -59,7 +86,9 @@ test('walk contact holds the toes up while the front heel lands', () => {
     assert.ok(body.feet.right.down)
     assert.ok(body.joint('footRight')[2]! > body.joint('footLeft')[2]!)
     const pitch = Math.atan2(foot[6]!, foot[5]!)
-    assert.ok(pitch < -0.19 && pitch > -0.23)
+    assert.ok(pitch < -0.35 && pitch > -0.4)
+    const heel = rightHeelHeight(body)
+    assert.ok(Math.abs(heel) < 0.002, String(heel))
     body.close()
   }
 })

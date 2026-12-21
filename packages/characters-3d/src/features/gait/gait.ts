@@ -48,12 +48,13 @@ export function gait(frame: Frame3D, intent: MotionIntent3D, feet: MotionFeet3D,
     const rise = ahead !== null && floor !== null ? ahead - floor : 0
     const slope = rise > -0.06 && rise < 0.06 ? -angleOf(rise, 0.13) : 0
     const beat = phase / stance
-    const strike = 0.22 - 0.067 * run
+    const strike = 0.38 - 0.227 * run
     const roll = down
       ? -strike * (1 - smooth((beat - 0.05) / 0.16)) + 0.82 * smooth((beat - 0.68) / 0.32)
       : 0.82 - (0.82 + strike) * smooth((swing - 0.16) / 0.72)
     const pitch = slope + roll * weight
-    const edge = (roll < 0 ? -0.06 : 0.19) * leg
+    // The rounded heel meets the floor closer to the ankle at the steeper walking angle.
+    const edge = (roll < 0 ? -0.012 - 0.048 * run : 0.19) * leg
     const lift = sine(arcCosine(-1) * swing)
     const height = bind[13]!
     const drift = height * sine(pitch) + edge * (cosine(slope) - cosine(pitch))

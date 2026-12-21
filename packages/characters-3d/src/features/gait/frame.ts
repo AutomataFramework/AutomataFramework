@@ -67,6 +67,11 @@ export function frame3D(local: LocalPose3D, rig: Rig3D, position: Vector3D, yaw:
     limb,
     set,
     rotate,
+    flex(name: string, angle: number) {
+      const i = index(name)
+      const q = product(rotation(i), turn('z', angle))
+      local.rotations.splice(i * 4, 4, q.x, q.y, q.z, q.w)
+    },
     blendFromPose(names: string[], weight: number) {
       if (weight >= 1) return
       const saved = names.map((name) => [index(name), rotation(index(name))] as const)

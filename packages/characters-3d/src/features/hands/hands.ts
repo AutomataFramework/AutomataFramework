@@ -32,7 +32,17 @@ export function hands(frame: Frame3D, intent: MotionIntent3D, run: number) {
         y: -0.24 - 0.76 * strength,
         z: -1 + 0.56 * strength,
       }
+      const reaching = !left && intent.action?.kind === 'reach'
+      // Roll the upper arm into the reach while the clavicle stays level.
+      if (reaching) frame.rotate('upperArmRight', 'y', 0.76 * strength)
       frame.limb('Arm', 'hand', side, target, pole)
+      if (reaching) {
+        const settle = frame.blendFromPose(['handRight'], strength)
+        frame.reset('handRight')
+        frame.rotate('handRight', 'z', 0.29)
+        frame.rotate('handRight', 'x', -1.34)
+        settle?.()
+      }
       if (wave) {
         const beat = sine(25 * intent.action!.progress - 0.45)
         frame.rotate('head', 'z', -0.1 * strength)
@@ -44,7 +54,7 @@ export function hands(frame: Frame3D, intent: MotionIntent3D, run: number) {
       blend?.()
     }
     if (hand.orientation3D) frame.set('hand' + side, hand.orientation3D)
-    if (!hand.grip && !hand.fingers && !hand.spread) continue
+    if (!hand.grip && !hand.fingers && !hand.spread && (hand.target3D || !run)) continue
     const suffix = left ? '_l' : '_r'
     const spread = clamp(hand.spread ?? 0, -1, 1)
     const normal = spread && palmNormal(frame, side, suffix)
@@ -55,8 +65,8 @@ export function hands(frame: Frame3D, intent: MotionIntent3D, run: number) {
       const grip = hand.target3D ? hand.grip : hand.grip + run * (1 - hand.grip)
       const curl = clamp(hand.fingers?.[finger] ?? (grip - lag) / (1 - lag))
       if (!curl) continue
-      const angle = -sign * curl * (finger === 'thumb' ? 0.28 : 0.55)
-      for (const joint of [1, 2, 3]) frame.rotate(finger + '_0' + joint + suffix, 'z', angle)
+      const angle = curl * (finger === 'thumb' ? 0.28 : 0.82)
+      for (const joint of [1, 2, 3]) frame.flex(finger + '_0' + joint + suffix, angle)
     }
   }
 }

@@ -1,4 +1,4 @@
-import { subtract3D, type Vector3D, type World } from '@automataframework/core'
+import { normalize3D, subtract3D, type Vector3D, type World } from '@automataframework/core'
 import { stepFigures3D } from '@automataframework/3d/scene'
 import {
   advanceMotion3D,
@@ -42,6 +42,7 @@ export function stepTroupe3D(troupe: Troupe3D) {
     const position = { ...start.position3D }
     if (end) {
       const delta = subtract3D(end.position3D, start.position3D)
+      if (!tick && (delta.x || delta.z)) actor.travel3D = normalize3D({ x: delta.x, y: 0, z: delta.z })
       const duration = end.tick - start.tick
       const progress = (tick - start.tick) / duration
       for (const axis of ['x', 'y', 'z'] as const) position[axis] += delta[axis] * progress
@@ -70,3 +71,5 @@ export function poseCast3D(world: World, { actors, tick }: Pick<Troupe3D, 'actor
     return [proceduralLayer3D(entity, figure, ground)]
   })
 }
+
+export { paintedFace3D } from './expression.ts'

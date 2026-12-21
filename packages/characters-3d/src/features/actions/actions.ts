@@ -24,11 +24,10 @@ export function action(intent: MotionIntent3D, root: Matrix4) {
       break
     case 'reach': {
       const anticipation = smooth(p / 0.09) * (1 - smooth((p - 0.09) / 0.12))
-      result.lean += 0.36 * weight - 0.09 * anticipation
-      result.crouch += 0.12 * weight
-      result.shift -= 0.25 * weight
-      aim('right', 0.18, 1.22, 0.565, 0.1)
-      result.right.spread = 0.26 * weight
+      result.lean += 0.35 * weight - 0.09 * anticipation
+      const grasp = intent.right.target3D ? smooth((p - 0.29) / 0.12) * (1 - smooth((p - 0.59) / 0.1)) : 0
+      aim('right', 0.18, 1.22, 0.565, 0.08 + 0.72 * grasp)
+      result.right.spread = 0.26 * weight * (1 - grasp)
       break
     }
     case 'point':

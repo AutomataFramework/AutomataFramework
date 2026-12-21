@@ -11,7 +11,7 @@ export function face(frame: Frame3D, intent: MotionIntent3D, state: MotionFeet3D
     y += angleOf(delta.y, Math.sqrt(delta.x ** 2 + delta.z ** 2))
   }
   const seed = expression.blinkSeed ?? 0
-  const closing = (state.tick + seed * 53) % (213 + ((seed * 17) % 45))
+  const closing = (state.tick + seed * 85) % (213 + ((seed * 17) % 45))
   const blink = closing < 4 ? smoothMotion3D(closing / 4) : 1 - smoothMotion3D((closing - 4) / 7)
   const lid = (value: number) => clamp(clamp(value) + blink)
   const brow = (value: number) => clamp(value + intent.react * 0.5, -1, 1)

@@ -8,6 +8,10 @@ import { vintageLook3D } from '@automataframework/vintage-3d'
 import { startGame } from '@automataframework/shell'
 import { sectorsKinds3D } from '@automataframework/build-3d/kinds'
 const at = (x: number, y: number, z: number) => ({ x, y, z })
+const faces = [
+  { eye: at(0.048, 1.647, 0.12), lips: at(0, 1.567, 0.136), skinColor: '#ad7154' },
+  { eye: at(0.044, 1.505, 0.09), lips: at(-0.001, 1.434, 0.104), skinColor: '#ca9173' },
+]
 const plaza = at(4.5, 0, 3.6)
 const script: cast.ActorScript3D[] = await (await fetch('content/quartet.json')).json()
 const built = async (name: string) => new Uint8Array(await (await fetch('built/courtyard/' + name)).arrayBuffer())
@@ -93,19 +97,16 @@ const game: core.Game<Show> = {
     const parcel = { scale3D: at(size, size, size), color: '#ce8425', owner: 60100 }
     if (pair) studio.drawBox3D({ ...parcel, position3D: show.pair.object3D })
     const entities = [...world.query(scene.pose3D)]
-    actors.forEach((actor, i) => {
+    actors.forEach((_, i) => {
       const entity = entities[i]!,
         pose = entity.get(scene.pose3D)!
       studio.drawFigure3D(entity.get(scene.rig3D)!.figure, pose, { owner: 60001 + i })
-      const { mouth, jawDrop = mouth, round = 0 } = actor.face
-      if (!mouth) return
+      const { face } = entity.get(cast.motion3D)!.feet
+      if (!face.mouth && !face.lids.left && !face.lids.right) return
       const head = entity.get(scene.rig3D)!.joints.indexOf('head') * 16
       const skin = new Float32Array(pose.matrices.slice(head, head + 16))
-      const lips = i % 2 ? at(-0.001, 1.434, 0.104) : at(0, 1.546, 0.131)
-      const position3D = scene.transform3D(skin, lips)
-      const cavity = { position3D, owner: 60200 + i }
-      studio.drawCapsule3D({ ...cavity, scale3D: at(0.05 - round * 0.014, 0.016 * jawDrop, 0.018), color: '#9e564a' })
-      studio.drawCapsule3D({ ...cavity, scale3D: at(0.04 - round * 0.014, 0.012 * jawDrop, 0.021), color: '#69383b' })
+      for (const { mouth, ...part } of cast.paintedFace3D(skin, face, faces[i % 2]!))
+        studio.drawCapsule3D({ ...part, owner: (mouth ? 60200 : 60001) + i })
     })
   },
 }

@@ -29,7 +29,10 @@ export function gait(frame: Frame3D, intent: MotionIntent3D, feet: MotionFeet3D,
     const anchor = transform3D(frame.root, { x: bind[12]!, y: 0, z: bind[14]! })
     const swing = down ? 0 : (phase - stance) / (1 - stance)
     const reach = intent.action?.kind === 'reach' ? (intent.right.strength ?? 0) : 0
-    const advance = (stance / 2 - phase - 0.13 * run) * length + (offset - 0.25) * reach * leg * 0.7
+    const stagger = (offset ? 0.34 : -0.28) * reach * leg
+    anchor.x += forward.x * stagger
+    anchor.z += forward.z * stagger
+    const advance = (stance / 2 - phase - 0.13 * run) * length
     function along(distance: number) {
       return { x: anchor.x + direction.x * distance, y: anchor.y, z: anchor.z + direction.z * distance }
     }
@@ -45,9 +48,10 @@ export function gait(frame: Frame3D, intent: MotionIntent3D, feet: MotionFeet3D,
     const rise = ahead !== null && floor !== null ? ahead - floor : 0
     const slope = rise > -0.06 && rise < 0.06 ? -angleOf(rise, 0.13) : 0
     const beat = phase / stance
+    const strike = 0.22 - 0.067 * run
     const roll = down
-      ? -0.153 * (1 - smooth(beat / 0.21)) + 0.82 * smooth((beat - 0.68) / 0.32)
-      : 0.82 - 0.973 * smooth((swing - 0.16) / 0.72)
+      ? -strike * (1 - smooth((beat - 0.05) / 0.16)) + 0.82 * smooth((beat - 0.68) / 0.32)
+      : 0.82 - (0.82 + strike) * smooth((swing - 0.16) / 0.72)
     const pitch = slope + roll * weight
     const edge = (roll < 0 ? -0.06 : 0.19) * leg
     const lift = sine(arcCosine(-1) * swing)

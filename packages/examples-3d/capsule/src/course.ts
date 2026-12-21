@@ -83,8 +83,12 @@ export async function course(mode: 'pose' | 'capsule', direct?: (intent: MotionI
         const { x, y, z } = position
         const { x: across, z: forward } = intent.facing3D
         aim.forward = forward > 0
-        const target = at(x + 0.59 * across - 0.22 * forward, y + aim.height, z + 0.59 * forward + 0.22 * across)
-        intent.lookAt3D = target
+        const target = at(x + 0.565 * across - 0.22 * forward, y + aim.height, z + 0.565 * forward + 0.22 * across)
+        // Place the box against the palm, one hand length beyond the wrist.
+        intent.lookAt3D =
+          action === 'reach'
+            ? at(target.x + 0.105 * across + 0.046 * forward, target.y, target.z + 0.105 * forward - 0.046 * across)
+            : target
         if (action === 'reach') intent.right.target3D = target
       }
       direct?.(intent)
@@ -96,7 +100,8 @@ export async function course(mode: 'pose' | 'capsule', direct?: (intent: MotionI
       return state
     },
     draw({ world }) {
-      const target = [...world.query(motion3D)][0]!.get(motion3D)!.intent.right.target3D
+      const { intent } = [...world.query(motion3D)][0]!.get(motion3D)!
+      const target = intent.right.target3D && intent.lookAt3D
       if (target) studio.drawBox3D({ position3D: target, scale3D: at(0.1, 0.1, 0.1), color: '#ffce54', owner: 60002 })
       studio.drawFigure3D(id, [...world.query(scene.pose3D)][0]!.get(scene.pose3D)!, { owner: 60001 })
     },

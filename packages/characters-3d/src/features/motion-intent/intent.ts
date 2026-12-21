@@ -41,6 +41,7 @@ export type MotionIntent3D = {
   idle: number
   breath: number
   shift: number
+  shoulderDrop?: number
   lean: number
   crouch: number
   react: number
@@ -104,7 +105,7 @@ export function advanceMotion3D(intent: MotionIntent3D, position: Vector3D, legL
   const x = position.x - intent.position3D.x,
     z = position.z - intent.position3D.z
   const distance = Math.sqrt(x * x + z * z)
-  intent.position3D = position
+  intent.position3D = { x: position.x, y: position.y, z: position.z }
   intent.legLength = legLength
   intent.speed = distance / secondsFromTicks(1)
   if (!distance) return

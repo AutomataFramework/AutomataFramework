@@ -24,15 +24,17 @@ export function stepLivePair3D(pair: LivePair3D) {
   const tick = ++pair.tick
   const { x, y, z } = pair.grip3D
   const distance = tick < contactTick3D ? contactTick3D - tick : tick - contactTick3D
-  const gap = 0.48 + clamp((distance - 48) / 72) * 0.76
+  const gap = 0.45 + clamp((distance - 48) / 72) * 0.76
   const reach = smoothMotion3D((tick - 80) / 30) * (1 - smoothMotion3D((tick - 128) / 40))
   for (const [index, actor] of pair.actors.entries()) {
     const sign = index === 0 ? 1 : -1
     const position = { x: x - sign * gap, y: y - 1.18, z: z - 0.18 }
     if (!tick) actor.position3D = position
     advanceMotion3D(actor, position)
-    actor.facing3D = { x: sign, y: 0, z: 0 }
-    actor.lean = 0.085 * reach
+    actor.facing3D = { x: sign, y: 0, z: 0.19 * reach }
+    actor.lean = 0.035 * reach
+    actor.shoulderDrop = 0.16 * reach
+    actor.lookAt3D = { x: x + sign * gap, y: y + 0.32, z: position.z }
     actor.face.blinkSeed = index + 1
     const holds = index === Number(tick > contactTick3D)
     const offset = parcelWidth3D / 2 + 0.008

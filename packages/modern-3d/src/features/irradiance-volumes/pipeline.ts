@@ -89,16 +89,14 @@ export function modernPhase1aPipeline3D(options: Partial<ModernSettings3D> = {})
           const material = modernMaterial3D(mesh, settings)
           const data = uniforms3D()
           data.set(directionalEnergy3D(material.roughness), 40)
-          data.set(
-            [...material.albedo, material.metallic, material.roughness, material.normalStrength, material.emissive, 1],
-            16,
-          )
+          data.set([...material.albedo, material.metallic], 16)
+          data.set([material.roughness, material.normalStrength, material.emissive, material.baked ? 0 : 1], 20)
           return {
             shader,
             vertices: packScene3D(mesh),
             data,
             image: material.texture,
-            atlas: settings.lightmap ?? neutral3D,
+            atlas: material.baked ?? settings.lightmap ?? neutral3D,
             normal: material.normal,
             blend: false,
           }
@@ -125,7 +123,8 @@ export function modernPhase1aPipeline3D(options: Partial<ModernSettings3D> = {})
       }
     },
     draw(frame, shot, hooks) {
-      clock.begin()
+      const currentClock = clock
+      currentClock.begin()
       const { width, height } = frameTargets
       const remember = history()
       const submit = surface.begin()
@@ -148,7 +147,7 @@ export function modernPhase1aPipeline3D(options: Partial<ModernSettings3D> = {})
       hooks.beforePresent(frameTargets)
       surface.present()
       previous = frame.projection.slice()
-      clock.end()
+      currentClock.end()
     },
     targets: () => frameTargets,
     close() {

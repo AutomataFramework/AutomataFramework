@@ -34,7 +34,7 @@ export function gpuPipeline3D(
           view: image.createView(),
           loadOp: graph.loadOp,
           storeOp: 'store',
-          clearValue: index ? [0, 0, 0, 0] : [0.44, 0.65, 0.98, 1],
+          clearValue: index ? [0, 0, 0, 0] : hdr ? [0.44, 0.65, 0.98, 1] : [0.84, 0.9, 0.95, 1],
         })),
         depthStencilAttachment: {
           view: depth.createView(),

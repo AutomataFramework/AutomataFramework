@@ -157,6 +157,7 @@ test('hints in play: the screen buttons on touch; each action and Pause on the p
     { label: 'paint', inputs: [{ picture: 'button:0' }] },
     { label: 'hintPause', inputs: [{ picture: 'button:9' }] },
   ])
+  expect(hintsFor('desk', play, [{ ...move, key: '–' }])[0]?.inputs).toEqual([{ word: 'scrollTwoFingers' }])
   expect(hintsFor('desk', play, rows)).toEqual([
     { label: 'move', inputs: [{ word: 'arrows' }, { word: 'hintOr' }, { word: 'scrollTwoFingers' }] },
     { label: 'paint', inputs: [{ cap: 'Space' }, { word: 'hintOr' }, { word: 'clickRight' }] },

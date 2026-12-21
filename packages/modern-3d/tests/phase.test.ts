@@ -118,3 +118,30 @@ test('a slow pass affects the following frame, with CPU and optional GPU clocks'
     expect(scales.at(-1)).toBe(1)
   }
 })
+
+for (const next of ['medium', 'ultra'] as const)
+  test('CPU timing across High to ' + next + ' keeps page uptime out of the next frame', () => {
+    let time = 81000
+    const timing: number[] = []
+    const ultra = next === 'ultra'
+    const adjust = dynamicResolution3D('high', { webgpu: true, touch: false, ultra, log: () => {} })
+    const duration = ultra ? 9 : 25
+    for (let i = 1; i < (ultra ? 120 : 32); i++) expect(adjust(duration).tier).toBe('high')
+    const options = { now: () => time, timing: (ms: number) => timing.push(ms), adaptive: true, ultra }
+    let clock = frameClock3D(true, options, (ms) => {
+      expect(adjust(ms).tier).toBe(next)
+      clock = frameClock3D(true, options, () => {})
+    })
+    clock.begin()
+    time += duration
+    clock.end()
+    const original = clock
+    original.begin()
+    time += 7
+    clock.end()
+    original.end()
+    clock.begin()
+    time += 11
+    clock.end()
+    expect(timing).toEqual([duration, 7, 11])
+  })

@@ -47,7 +47,7 @@ void main(){
  vec2 delta=(texture(bumps,uv).xy*255.-128.)/127.*d[5].y;
  vec3 n=normalize(axis+tangent*delta.x+cross(axis,tangent)*delta.y);
  vec4 lm=texture(atlas,uv1);
- float ao=.09+sky.x*(.55+.12*sky.z);
+ float ao=d[5].w==0.?1.:.09+sky.x*(.55+.12*sky.z);
  vec3 base=d[4].rgb*texture(picture,uv).rgb;
  vec3 rgb=shade(base,d[4].w,d[5].x,n,world,lm.rgb*lm.a*8.*ao,d[5].w)+base*d[5].z;
  colour=vec4(tone(rgb),1.);owner=uint(round(sky.w));

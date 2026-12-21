@@ -64,7 +64,7 @@ vec3 lighting(){
  vec3 ambient=d[11].rgb*.28209479+.48860251*(d[12].rgb*n.y+d[13].rgb*n.z+d[14].rgb*n.x)
  +1.09254843*(d[15].rgb*n.x*n.y+d[16].rgb*n.y*n.z+d[19].rgb*n.x*n.z)
  +.31539156*d[18].rgb*(3.*n.z*n.z-1.)+.54627422*d[7].rgb*(n.x*n.x-n.y*n.y);
- return .025+.48*max(vec3(0.),ambient);
+ return .1+.48*max(vec3(0.),ambient);
 }`
 export const skinWGSL = `
 struct Skin { matrix:mat4x4f, delta:vec3f, prior:mat4x4f }
@@ -84,7 +84,7 @@ fn lighting(world:vec3f,axis:vec3f)->vec3f{
  let ambient=d[11].rgb*.28209479+.48860251*(d[12].rgb*n.y+d[13].rgb*n.z+d[14].rgb*n.x)
  +1.09254843*(d[15].rgb*n.x*n.y+d[16].rgb*n.y*n.z+d[19].rgb*n.x*n.z)
  +.31539156*d[18].rgb*(3.*n.z*n.z-1.)+.54627422*d[7].rgb*(n.x*n.x-n.y*n.y);
- return .025+.48*max(vec3f(0.),ambient);
+ return .1+.48*max(vec3f(0.),ambient);
 }`
 export const skinInputs3D = `@location(5) indices:vec4f,@location(6) weights:vec4f,@location(7) particles:vec4f,@location(8) influence:vec4f`
 export const mesh3D: Shader3D = {

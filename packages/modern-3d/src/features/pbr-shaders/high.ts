@@ -49,7 +49,7 @@ struct Point{@builtin(position) clip:vec4f,@location(0) world:vec3f,@location(1)
  let delta=(textureSample(bumps,filtering,i.uv).xy*255.-128.)/127.*d[5].y;
  let n=normalize(i.axis+i.tangent*delta.x+cross(i.axis,i.tangent)*delta.y);
  let lm=textureSample(atlas,filtering,clamp(i.uv1,vec2f(.0001),vec2f(.9999)));
- let ao=.09+i.sky.x*(.55+.12*i.sky.z);
+ let ao=select(1.,.09+i.sky.x*(.55+.12*i.sky.z),d[5].w>0.);
  let base=d[4].rgb*textureSample(picture,filtering,i.uv).rgb;
  let rgb=shade(base,d[4].w,d[5].x,n,i.world,lm.rgb*lm.a*8.*ao,d[5].w)+base*d[5].z;
  return surface(rgb,1.,i.world,i.world,n,d[5].x,i.sky.w);

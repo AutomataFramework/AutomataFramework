@@ -145,6 +145,18 @@ for (const backend of ['webgl2', 'webgpu'])
     if (info.project.name === 'computer') {
       const samples = await page.evaluate(async () => {
         const { colour, owner, width, height } = await (globalThis as Browser)['__automata3D'].read()
+        const canvas = document.querySelector('canvas')!.getBoundingClientRect()
+        const buttons = Array.from(document.querySelectorAll('button'), (element) => element.getBoundingClientRect())
+        const visible = new Set<number>()
+        for (const [i, id] of owner.entries()) {
+          if (id < 1000 || id >= 1020) continue
+          visible.add(id)
+          const x = canvas.left + (((i % width) + 0.5) * canvas.width) / width
+          const y = canvas.top + ((Math.floor(i / width) + 0.5) * canvas.height) / height
+          if (buttons.some((rect) => x > rect.left && x < rect.right && y > rect.top && y < rect.bottom))
+            throw Error('Touch control covers sample ' + id)
+        }
+        if (visible.size !== 20) throw Error('Missing calibration samples')
         let left = width,
           right = 0,
           top = height,
@@ -162,7 +174,7 @@ for (const backend of ['webgl2', 'webgpu'])
           return Array.from(colour.subarray(4 * pixel, 4 * pixel + 3))
         })
       })
-      for (const [i, expected] of [225, 223, 215, 200, 160].entries())
+      for (const [i, expected] of [219, 215, 204, 192, 148].entries())
         for (const value of samples[i]!) expect(Math.abs(value - expected)).toBeLessThanOrEqual(2)
     }
     expect(first.format).toBe(backend === 'webgpu' ? 'rgba16float' : 'rgba8unorm')

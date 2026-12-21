@@ -56,8 +56,7 @@ export function frameClock3D(
 ) {
   const adaptive = options.adaptive ?? options.ultra
   const now = options.now ?? (() => performance.now())
-  let elapsed: number | undefined,
-    start = 0
+  let elapsed: number | undefined, start: number | undefined
   function sample(ms: number) {
     options.timing?.(ms)
     if (adaptive) elapsed = ms
@@ -74,7 +73,10 @@ export function frameClock3D(
       if (enabled && cpu) start = now()
     },
     end() {
-      if (enabled && cpu) sample(now() - start)
+      if (start === undefined) return
+      const duration = now() - start
+      start = undefined
+      sample(duration)
     },
   }
 }

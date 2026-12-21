@@ -22,6 +22,7 @@ export type Material3D = {
   metallic: number
   normalStrength: number
   emissive: number
+  baked?: TextureSource3D
   texture?: TextureSource3D
   normal?: TextureSource3D
 }

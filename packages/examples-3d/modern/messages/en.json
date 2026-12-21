@@ -1,5 +1,6 @@
 {
   "howToPlay": "Compare the finishes. Walk into the hall to see the light change.",
+  "stickKeys": "{up} {left} {down} {right}",
   "station": "Station",
   "surface": "Surface",
   "startGallery": "Start",

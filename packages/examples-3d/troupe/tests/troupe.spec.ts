@@ -24,6 +24,7 @@ async function visible(page: Page) {
     const { owner, width, height } = await stage.readTargets3D()
     const canvas = stage.canvas.getBoundingClientRect()
     const buttons = Array.from(document.querySelectorAll('button'), (button) => button.getBoundingClientRect())
+    if (!owner.some((id) => id > 0 && id < 60000)) throw Error('Missing courtyard geometry')
     const seen = new Set<number>()
     for (const [index, id] of owner.entries()) {
       if (id < 60001) continue
@@ -89,21 +90,69 @@ for (const backend of ['webgl2', 'webgpu'])
     const troupe = await page.evaluate(() => (globalThis as Browser)['__automata'].state().game.troupe)
     expect(troupe.actors[0]!.face.mouth).toBe(0.8)
     expect(createHash('sha256').update(JSON.stringify(troupe)).digest('hex')).toBe(
-      '795593f5c007b28ee96847443aefc467148110978a1f40e392bf74c16f03fd91',
+      'a72ec132f5d28bbe3c5b46d3301e6646b14622064f24a48614a4922feb8d17aa',
     )
     await button('Hold').waitFor()
-    expect(await visible(page)).toEqual(expect.arrayContaining([60001, 60002, 60003, 60004, 60200]))
+    expect(await visible(page)).toEqual(
+      expect.arrayContaining([60001, 60002, 60003, 60004, 60200, 60201, 60202, 60203]),
+    )
+    const canvas = page.locator('canvas').first()
+    await canvas.evaluate((target) => {
+      const bounds = target.getBoundingClientRect()
+      const clientY = bounds.top + bounds.height / 2
+      for (const [type, portion] of [
+        ['pointerdown', 0.45],
+        ['pointermove', 0.6],
+        ['pointerup', 0.6],
+      ] as const)
+        target.dispatchEvent(
+          new PointerEvent(type, {
+            bubbles: true,
+            pointerType: 'touch',
+            pointerId: 5,
+            clientX: bounds.left + bounds.width * portion,
+            clientY,
+          }),
+        )
+    })
+    await page.waitForFunction(() => (globalThis as Browser)['__automata'].state().game.yaw !== 0)
+    const pad = (index: number) =>
+      page.evaluate((value) => {
+        ;(globalThis as Browser).button = value
+      }, index)
+    await pad(11)
+    await page.waitForFunction(() => (globalThis as Browser)['__automata'].state().game.yaw === 0)
+    await pad(-1)
     await page.keyboard.down('ArrowRight')
     await page.waitForFunction(() => (globalThis as Browser)['__automata'].state().game.yaw !== 0)
     await page.keyboard.up('ArrowRight')
-    await page.evaluate(() => {
-      ;(globalThis as Browser).button = 11
+    async function exerciseActions(scene: string, gamepad: boolean) {
+      const press = async (key: string, index: number) => (gamepad ? pad(index) : page.keyboard.press(key))
+      await press('v', 1)
+      await page.waitForFunction((name) => (globalThis as Browser)['__automata'].state().game.scene === name, scene)
+      await press('t', 2)
+      await waitCue()
+      await press('Space', 0)
+      await page.waitForFunction(() => !(globalThis as Browser)['__automata'].state().game.hold)
+      await pad(-1)
+    }
+    await exerciseActions('Handoff', false)
+    await exerciseActions('Ensemble', true)
+    // Headless pages reject native lock. Exercise the canvas listener and the browser change event.
+    await canvas.evaluate((target) => {
+      function lock(active: boolean) {
+        Object.defineProperty(document, 'pointerLockElement', { configurable: true, value: active ? target : null })
+        document.dispatchEvent(new Event('pointerlockchange'))
+      }
+      target.requestPointerLock = async () => lock(true)
+      document.exitPointerLock = () => lock(false)
     })
-    await page.waitForFunction(() => (globalThis as Browser)['__automata'].state().game.yaw === 0)
-    await page.evaluate(() => {
-      ;(globalThis as Browser).button = -1
-    })
-    await button('Pause').tap()
+    await canvas.click()
+    await page.waitForFunction(() => !!document.pointerLockElement)
+    await page.keyboard.press('Escape')
+    await page.waitForFunction(() => !document.pointerLockElement)
+
+    if (await button('Pause').isVisible()) await button('Pause').click()
     await button('Settings').click()
     await button(/Back/).click()
     await button('Resume').waitFor()

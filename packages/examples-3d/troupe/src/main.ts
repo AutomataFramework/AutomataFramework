@@ -10,20 +10,18 @@ const plaza = at(4.5, 0, 3.6)
 const script: cast.ActorScript3D[] = await (await fetch('content/quartet.json')).json()
 const built = async (name: string) => new Uint8Array(await (await fetch('built/courtyard/' + name)).arrayBuffer())
 const lightField = studio.readLightField3D(await built('light.bin'))
-const look = vintageLook3D({ lightField })
+const look = vintageLook3D({ lightField, bloom: false })
 const open = studio.openStage3D({
   looks: [look],
   scene: studio.readBuiltScene3D(await built('shell.glb'), { light: lightField }),
 })
 let stage: studio.Stage3D
 const settings = scene.cameras3D().look
+const camera = () => ({ yaw: 0, pitch: 0, speed: { x: 0, y: 0 } })
+const playback = () => ({ scene: 'Handoff', status: '0', hold: false })
 const initial = () => ({
-  scene: 'Handoff',
-  status: '0',
-  hold: false,
-  yaw: 0,
-  pitch: 0,
-  speed: { x: 0, y: 0 },
+  ...camera(),
+  ...playback(),
   pair: cast.livePair3D(plaza),
   troupe: cast.troupe3D(script),
 })
@@ -33,9 +31,6 @@ function poseShow(world: core.World, show: Show) {
   cast.poseCast3D(world, active(show), () => 0)
   const { tick } = active(show)
   show.status = String(tick) + (tick === cast.contactTick3D ? ' · Cue' : '')
-}
-function box(position3D: core.Vector3D, scale3D: core.Vector3D, color: string, owner: number) {
-  studio.drawBox3D({ position3D, scale3D, color, owner })
 }
 const game: core.Game<Show> = {
   init(_, world) {
@@ -49,7 +44,7 @@ const game: core.Game<Show> = {
     const { world, game: show } = state
     const reset = core.wasPressed('recenter'),
       change = core.wasPressed('scene')
-    if (reset) Object.assign(show, { yaw: 0, pitch: 0, speed: { x: 0, y: 0 } })
+    if (reset) Object.assign(show, camera())
     const turns = scene.lookTurns3D(show.speed, scene.readLook3D(), settings, core.secondsFromTicks(1))
     for (const turn of Object.values(turns)) {
       show.yaw += turn.x * 0.01745
@@ -81,14 +76,20 @@ const game: core.Game<Show> = {
   draw({ world, game: show }) {
     const { actors } = active(show)
     const aspect = stage.canvas.width / stage.canvas.height
-    const radius = Math.max(aspect > 2.4 ? 5.95 : 4.15, (actors.length === 2 ? 4.8 : 7.5) / aspect)
+    const pair = actors.length === 2
+    const width = pair ? 2 * (plaza.x - actors[0]!.position3D.x) + 0.78 : 2.42
+    const radius = aspect > 2.4 ? 5.4 : Math.max(4.32, width / (0.65 * aspect) - 0.42)
+    const contactPools = actors.map(({ position3D }) => ({ position3D, radius: 0.44, strength: 0.78 }))
+    look.update({ contactPools })
     const { x, z } = plaza
     studio.camera3D({
-      fieldOfView: 36,
-      position3D: at(x + radius * core.sine(show.yaw), 1.52 + show.pitch * 3, z + radius * core.cosine(show.yaw)),
-      target3D: at(x, aspect > 2.4 ? 1.24 : 0.96, z),
+      fieldOfView: aspect < 1 ? Math.max(aspect < 0.8 ? 19.6 : 17.4, width * 7.45) : 36,
+      position3D: at(x + radius * core.sine(show.yaw), 1.94 + show.pitch * 3, z + radius * core.cosine(show.yaw)),
+      target3D: at(x, aspect > 2.4 || aspect < 1 ? 1.2 : 0.96, z),
     })
-    if (actors.length === 2) box(show.pair.object3D, at(0.18, 0.18, 0.18), '#ffc32d', 60100)
+    const size = cast.parcelWidth3D
+    const parcel = { scale3D: at(size, size, size), color: '#ce8425', owner: 60100 }
+    if (pair) studio.drawBox3D({ ...parcel, position3D: show.pair.object3D })
     const entities = [...world.query(scene.pose3D)]
     actors.forEach((actor, i) => {
       const entity = entities[i]!,
@@ -99,7 +100,10 @@ const game: core.Game<Show> = {
       const head = entity.get(scene.rig3D)!.joints.indexOf('head') * 16
       const skin = new Float32Array(pose.matrices.slice(head, head + 16))
       const lips = i % 2 ? at(-0.001, 1.434, 0.104) : at(0, 1.546, 0.131)
-      box(scene.transform3D(skin, lips), at(0.055, 0.035 * mouth, 0.018), '#53192a', 60200 + i)
+      const position3D = scene.transform3D(skin, lips)
+      const cavity = { position3D, owner: 60200 + i }
+      studio.drawCapsule3D({ ...cavity, scale3D: at(0.055, 0.02 * mouth, 0.018), color: '#9e564a' })
+      studio.drawCapsule3D({ ...cavity, scale3D: at(0.046, 0.016 * mouth, 0.022), color: '#351522' })
     })
   },
 }

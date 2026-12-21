@@ -340,7 +340,8 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | [Fit clothing and hair and paint one atlas](../../packages/characters-3d/README.md#fit-clothing-and-hair-in-node) | `packages/characters-3d/tests/outfit.test.ts` | "a custom skin replaces the source alongside the painted fabrics" |
 | [Author and bake two skinned characters](../../packages/characters-3d/README.md#author-a-figure) | `packages/characters-3d/tests/author.test.ts` | "RST-37 and RST-44" |
 | Walk, plant feet and perform eight gestures at 60 Hz | `packages/characters-3d/tests/motion.test.ts` | "RST-40 stance stays locked" |
-| Pass a parcel and play a four-person script with silent speech | `packages/characters-3d/tests/troupe.test.ts` | RST-41 and RST-42 |
+| Pass a parcel | `packages/characters-3d/tests/troupe.test.ts` | "RST-41 hands clear the other torso throughout the pass and meet at the grip" |
+| Perform a four-person script with silent speech | `packages/characters-3d/tests/troupe.test.ts` | "RST-42 four actors hit their marks and speak on the shared clock without audio" |
 | Hold, scrub and switch scenes in [Plaza troupe](../../packages/examples-3d/troupe/) | `packages/examples-3d/troupe/tests/troupe.spec.ts` | "Plaza troupe" |
 | Compare saved pose numbers in browsers | `packages/characters-3d/tests/motion.spec.ts` | "RST-36 compare the 240-tick walk" |
 | Reach and wave on a slope | `packages/examples-3d/pose/tests/pose.spec.ts` | "RST-67 and RST-68" |

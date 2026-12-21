@@ -27,6 +27,7 @@ export function walker(bytes: Uint8Array, ground: GroundQuery3D = () => 0) {
     ...entity.get(motion3D)!,
     rig: figure.rig,
     world: own.world,
+    context: own,
     joint,
     matrices,
     close: () => release(own),

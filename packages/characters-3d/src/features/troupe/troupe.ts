@@ -1,10 +1,14 @@
-import type { World } from '@automataframework/core'
+import { length3D, normalize3D, secondsFromTicks, subtract3D, type Vector3D, type World } from '@automataframework/core'
 import { stepFigures3D } from '@automataframework/3d/scene'
-import { motion3D, restFeet3D, type GroundQuery3D } from '../motion-intent/intent.ts'
+import {
+  motion3D,
+  restFeet3D,
+  restIntent3D,
+  type GroundQuery3D,
+  type MotionAction3D,
+  type MotionIntent3D,
+} from '../motion-intent/intent.ts'
 import { proceduralLayer3D } from '../motion-layer/layer.ts'
-
-import { length3D, normalize3D, secondsFromTicks, subtract3D, type Vector3D } from '@automataframework/core'
-import { restIntent3D, type MotionAction3D, type MotionIntent3D } from '../motion-intent/intent.ts'
 import { speech3D, type SpeechCue3D } from '../speech/speech.ts'
 
 export type ActorScript3D = {

@@ -14,6 +14,7 @@ const tools = join(import.meta.dir, '../../..')
 const source = join(tools, 'skills')
 const starter = join(tools, '../create-automata')
 const template = join(starter, 'template')
+const templates = ['template', 'template-3d']
 const root = mkdtempSync(join(tmpdir(), 'starter-skills-'))
 afterAll(() => rmSync(root, { recursive: true, force: true }))
 function make(name: string) {
@@ -27,9 +28,12 @@ const read = (path: string) => readFileSync(join(game, path), 'utf8')
 const scripts = JSON.parse(read('package.json')).scripts as Record<string, string>
 const skills = [
   'brief-an-asset',
+  'build-an-environment',
   'code-or-json',
+  'dress-with-anatomy',
   'find-an-example',
   'inspect-before-showing',
+  'prepare-a-prop',
   'prepare-a-sound',
   'prepare-a-texture',
   'use-the-tools',
@@ -43,19 +47,22 @@ const files = (folder: string) =>
     .toSorted()
 const ready = 'All good. The game is ready to play.'
 
-test("the starter's skills are the tools' own, in both places", () => {
-  const hint = 'Run node scripts/sync-starter-skills.ts'
-  expect(files(source)).toEqual(skills.map((name) => `${name}/SKILL.md`))
+const skillFiles = files(source)
+function expectSkillCopies(folder: string) {
   for (const place of places) {
-    const folder = join(template, place)
-    expect(existsSync(folder), hint).toBe(true)
-    expect(files(folder), hint).toEqual(files(source))
-    for (const base of [template, join(starter, 'template-3d')])
-      for (const file of files(source))
-        expect(readFileSync(join(base, place, file)).equals(readFileSync(join(source, file))), `${file}: ${hint}`).toBe(
-          true,
-        )
+    for (const file of skillFiles) {
+      const path = join(folder, place, file)
+      expect(readFileSync(path), `${file}: Run node scripts/sync-starter-skills.ts`).toEqual(
+        readFileSync(join(source, file)),
+      )
+    }
   }
+}
+
+test("the starter's skills are the tools' own, in both places", () => {
+  expect(skillFiles).toEqual(skills.map((name) => `${name}/SKILL.md`))
+  for (const place of places) expect(files(join(template, place))).toEqual(skillFiles)
+  for (const base of templates) expectSkillCopies(join(starter, base))
 })
 
 function packed(cwd: string): string[] {
@@ -71,9 +78,11 @@ test('npm pack includes the guide, MCP settings and every skill in both starter 
   const fromTools = packed(tools)
   const fromStarter = packed(starter)
   for (const file of ['AGENTS.md', 'CLAUDE.md', '.mcp.json']) expect(fromStarter).toContain(`template/${file}`)
-  for (const file of files(source)) {
+  for (const file of skillFiles) {
     expect(fromTools).toContain(`skills/${file}`)
-    for (const place of places) expect(fromStarter).toContain(`template/${place}/${file}`)
+    for (const base of templates) {
+      for (const place of places) expect(fromStarter).toContain(`${base}/${place}/${file}`)
+    }
   }
 }, 35_000)
 
@@ -83,13 +92,27 @@ test('check: a game as made has every skill and is all good', async () => {
   expect(await mcp(game, 'check_game')).toEqual({ error: false, said: ready })
 })
 
+for (const base of templates)
+  test(`RST-69 check --fix restores changed skills in ${base}`, async () => {
+    const folder = join(root, 'repair-' + base)
+    create(folder, join(starter, base), '1.0.0')
+    const guide = readFileSync(join(folder, 'AGENTS.md'), 'utf8')
+    for (const file of skillFiles) expect(guide).toContain(`\`.agents/skills/${file}\``)
+    for (const place of places) {
+      for (const file of skillFiles) writeFileSync(join(folder, place, file), 'old')
+    }
+    expect((await cli(folder, ['check'])).code).toBe(1)
+    expect((await cli(folder, ['check', '--fix'])).code).toBe(0)
+    expectSkillCopies(folder)
+  })
+
 test('check: a game with no skills folder is not asked for any, and --fix gives it them', async () => {
   const folder = make('no-skills')
   for (const place of places) rmSync(join(folder, place), { recursive: true })
   expect(await cli(folder, ['check'])).toEqual({ code: 0, said: ready })
   for (const place of places) expect(existsSync(join(folder, place))).toBe(false)
   expect((await cli(folder, ['check', '--fix'])).code).toBe(0)
-  for (const place of places) expect(files(join(folder, place))).toEqual(files(source))
+  for (const place of places) expect(files(join(folder, place))).toEqual(skillFiles)
   expect(skillProblems(folder, false)).toEqual([])
 })
 
@@ -102,7 +125,7 @@ for (const place of places)
     const personal = join(folder, other, 'notes.md')
     writeFileSync(personal, 'keep')
     writeFileSync(join(folder, changed), 'old')
-    const missing = files(source).map((file) => `${place}/${file}`)
+    const missing = skillFiles.map((file) => `${place}/${file}`)
     expect(
       skillProblems(folder, false)
         .map(({ file }) => file)

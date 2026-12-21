@@ -21,6 +21,9 @@ The same data can go in hand-written JSON files and the game will play the same 
 
 ## Open the skill that fits the change
 
+- `.agents/skills/build-an-environment/SKILL.md` to lay out, light and inspect a 3D scene.
+- `.agents/skills/dress-with-anatomy/SKILL.md` to fit trim, decals and signs to a scene.
+- `.agents/skills/prepare-a-prop/SKILL.md` to bring a .glb model into a scene.
 - `.agents/skills/brief-an-asset/SKILL.md` when asking someone to make a model, reference picture, texture or sound.
 - `.agents/skills/prepare-a-texture/SKILL.md` when an exported map, sign or decal needs to go into a game.
 - `.agents/skills/prepare-a-sound/SKILL.md` when a recording or exported sound needs to go into a game.

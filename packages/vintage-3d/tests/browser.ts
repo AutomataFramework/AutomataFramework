@@ -67,25 +67,26 @@ async function render(
     atmosphere: dusk ? 'dusk' : variant === 'night' ? 'night' : 'day',
     contactPools: pools,
     ...(courtyard && {
+      ambientStrength: dusk ? 0.78 : 0.62,
       sun: {
         sunKey: dusk ? 'dusk' : 'day',
         direction3D: at(-1, 0.74, 0.49),
         colour: [1, 0.9, 0.72] as const,
-        strength: dusk ? 0.14 : 0.73,
+        strength: dusk ? 0.14 : 1.06,
         shadowRadius: 5,
       },
     }),
     pointLights:
       variant === 'dusk'
         ? [
-            { position3D: at(4, 1.76, 0.73), colour: [1, 0.5, 0.18], radius: 3.1, strength: 0.8 },
-            // Reflected lantern light from the stones in front of the doorway.
-            { position3D: at(4.1, 1.25, 2.8), colour: [1, 0.64, 0.31], radius: 2.55, strength: 0.42 },
+            { position3D: at(4, 1.76, 0.73), colour: [1, 0.5, 0.18], radius: 2.05, strength: 0.48 },
+            // Warm front fill keeps both faces readable against the backlit doorway.
+            { position3D: at(3.94, 1.82, 2.78), colour: [1, 0.8, 0.54], radius: 2.95, strength: 0.86 },
             ...[1.91, 6.09].map((x) => ({
               position3D: at(x, 1.1, 0.84),
               colour: [1, 0.48, 0.16] as const,
-              radius: 2.35,
-              strength: 0.68,
+              radius: 2,
+              strength: 0.52,
             })),
           ]
         : [],

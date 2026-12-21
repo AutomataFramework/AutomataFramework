@@ -79,6 +79,8 @@ async function measure() {
   const all = await draw()
   const gains = pointLights.map(({ position3D: { x, z } }) => all.red(x, z) - baseline.red(x, z))
   const pool = Array.from({ length: 45 }, (_, i) => baseline.red(-5 + i / 40, 0) - all.red(-5 + i / 40, 0))
+  pointLights.fill(far)
+  const overlap = (await draw()).red(6, 0)
   const used = backend.gpuBytes()
   look.resize(360, 640)
   const portrait = await draw()
@@ -93,6 +95,8 @@ async function measure() {
     east,
     west,
     alone,
+    overlap,
+    single: baseline.red(6, 0) + alone,
     gains,
     pool,
     opened,

@@ -35,6 +35,7 @@ export function lighting3D(settings: VintageSettings3D, focus: Vector3D) {
     daylight3D[atmosphere].map((value, i) => value * tint[i]!),
     404,
   )
+  data[407] = settings.ambientStrength ?? 1
   let start = 408
   for (const { position3D, radius, strength } of contactPools) {
     if (radius <= 0 || strength <= 0) continue
@@ -71,7 +72,7 @@ vec3 illuminate(vec3 world,vec3 normal,vec3 ambient,float weight){
     vec3 delta=(world-pool.xyz)*vec3(1.,4.,1.);
     contact*=1.-lights[i+1].x*(1.-smoothstep(0.,pool.w,length(delta)))*max(0.,n.y);
   }
-  return (ambient+direct+pointLights(world,n))*contact;
+  return (ambient*lights[101].w+direct+pointLights(world,n))*contact;
 }`
 export const lightingWGSL = `
 @group(0) @binding(4) var<uniform> lights:array<vec4f,${lightVectors}>;
@@ -100,5 +101,5 @@ fn illuminate(world:vec3f,normal:vec3f,ambient:vec3f,weight:f32)->vec3f{
     let delta=(world-pool.xyz)*vec3f(1.,4.,1.);
     contact*=1.-lights[i+1].x*(1.-smoothstep(0.,pool.w,length(delta)))*max(0.,n.y);
   }
-  return (ambient+direct+pointLights(world,n))*contact;
+  return (ambient*lights[101].w+direct+pointLights(world,n))*contact;
 }`

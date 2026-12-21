@@ -50,6 +50,8 @@ test('RST-24 sun projection keeps a ray on one texel and snaps sub-texel focus d
   const at = (x: number) => sunMatrix3D(vertical, { ...origin, x }, 8)
   expect(at(0.004)).toEqual(at(0))
   expect(Math.abs(at(0.016)[12]!)).toBe(2 / 1024)
+  expect(lighting3D(vintageDefaults3D, origin)[407]).toBe(1)
+  expect(lighting3D({ ...vintageDefaults3D, ambientStrength: 0 }, origin)[407]).toBe(0)
   const contactPools = [{ position3D: sun, radius: 2, strength: 0.5 }]
   expect(Array.from(lighting3D({ ...vintageDefaults3D, contactPools }, origin).slice(408, 417))).toEqual([
     2, 1, -1, 2, 0.5, 0, 0, 0, 0,
@@ -74,15 +76,28 @@ test('RST-85 shadow map and frame lighting release once with matching byte delta
     for (const key of Object.keys(globals)) Reflect.deleteProperty(globalThis, key)
   }
 })
+const singleVector =
+  /^(?:bool|float|int|uint|[biu]?vec[234]|[iu]?sampler(?:2D|3D|Cube|2DArray)|sampler(?:2D|Cube|2DArray)Shadow)$/
+const matrixType = /^mat([234])(?:x[234])?$/
 function uniformVectors(source: string) {
   let count = 0
   for (const [declaration] of source.matchAll(/\buniform\s+[^;]+;/g)) {
     const match = /^uniform\s+(?:(?:lowp|mediump|highp)\s+)?(\w+)\s+\w+\s*(?:\[\s*(\d+)\s*\])?\s*;$/.exec(declaration)
-    if (!match) throw Error('Uncounted uniform ' + declaration)
-    count += Number(match[2] ?? 1) * Number(/^mat(\d)/.exec(match[1]!)?.[1] ?? 1)
+    const type = match?.[1] ?? ''
+    const columns = matrixType.exec(type)?.[1]
+    if (!match || (!columns && !singleVector.test(type))) throw Error('Uncounted uniform ' + declaration)
+    count += Number(match[2] ?? 1) * Number(columns ?? 1)
   }
   return count
 }
+test('RST-23 matrix arrays count columns and unsupported uniform types fail closed', () => {
+  expect(uniformVectors('uniform mat4 view; uniform highp mat3x2 transforms[5];')).toBe(19)
+  expect(uniformVectors('uniform vec3 tint; uniform usampler2D ids; uniform samplerCubeShadow depth;')).toBe(3)
+  expect(() => uniformVectors('struct Light { vec3 colour; vec4 position; }; uniform Light lamps[32];')).toThrow(
+    'Uncounted uniform',
+  )
+  expect(() => uniformVectors('uniform mat5 invalid;')).toThrow('Uncounted uniform')
+})
 test('RST-23 all Vintage fragment programs fit the 224-vector WebGL2 minimum', () => {
   // Transparent and faded draws reuse the same programs, with blending enabled.
   for (const shader of [scene3D, mesh3D, splat3D]) {

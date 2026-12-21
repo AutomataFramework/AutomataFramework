@@ -36,6 +36,8 @@ test('RST-22, RST-23, RST-24, RST-85 nearest lights, soft contacts and moving su
     expect(result.kind).toBe(kind)
     expect(errors).toEqual([])
     expect(alone).toBeGreaterThan(30)
+    expect(result.overlap).toBeGreaterThan(result.single)
+    expect(result.overlap).toBeLessThan(255)
     expect(gains[0]).toBe(0)
     expect(gains).toHaveLength(33)
     expect(Math.min(...gains.slice(1))).toBeGreaterThan(30)
@@ -69,6 +71,32 @@ test('RST-22, RST-23, RST-24, RST-85 nearest lights, soft contacts and moving su
   expect(gl.length).toBe(640 * 360 * 4)
   expect(gl.every((value, index) => Math.abs(value - gpu[index]!) <= 5)).toBe(true)
 })
+
+const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length
+const p95 = (values: number[]) => values.toSorted((a, b) => a - b)[Math.ceil(values.length * 0.95) - 1]!
+function duskLighting(frame: { width: number; height: number; colour: string; owner: string }) {
+  const pixels = Buffer.from(frame.colour, 'base64')
+  const owners = new Uint16Array(Uint8Array.from(Buffer.from(frame.owner, 'base64')).buffer)
+  const plaster: number[] = [],
+    upper: number[] = [],
+    lantern: number[] = []
+  let clipped = 0
+  owners.forEach((owner, index) => {
+    if (owner !== 100 && owner !== 106) return
+    const start = index * 4
+    const red = pixels[start]!
+    const luma = 0.2126 * red + 0.7152 * pixels[start + 1]! + 0.0722 * pixels[start + 2]!
+    if (owner === 106) lantern.push(luma)
+    else {
+      plaster.push(luma)
+      if (index < (frame.width * frame.height) / 4) upper.push(luma)
+      if (red === 255) clipped++
+    }
+  })
+  expect(upper.length).toBeGreaterThan(1000)
+  expect(lantern.length).toBeGreaterThan(500)
+  return { plaster: mean(plaster), upper: p95(upper), lantern: mean(lantern), clipped: clipped / plaster.length }
+}
 
 test('Vintage courtyard lanterns light both figures and the shop on both backends', async ({ context }) => {
   const { open } = await courtyard(context)
@@ -111,6 +139,11 @@ test('Vintage courtyard lanterns light both figures and the shop on both backend
       [dusk, unlit],
       [splat, plain],
     ] as const) {
+      const light = duskLighting(lit)
+      if (process.env.VINTAGE_SHOTS) console.log(kind, light)
+      expect(light.plaster).toBeLessThan(light.lantern)
+      expect(light.upper).toBeLessThan(light.lantern)
+      expect(light.clipped).toBeLessThan(0.05)
       for (const i of [0, 1, 4]) expect(lit.stats[i]!.rgb[0]!).toBeGreaterThan(base.stats[i]!.rgb[0]!)
     }
     return dusk

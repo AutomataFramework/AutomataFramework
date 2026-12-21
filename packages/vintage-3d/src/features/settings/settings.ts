@@ -45,6 +45,7 @@ export type VintageSettings3D = {
   sun?: Sun3D
   time?: () => number
   lessMotion?: boolean
+  ambientStrength?: number
   atmosphere: Atmosphere3D
   palette: 'off' | 'resurrect64' | readonly string[]
   edges: boolean

@@ -97,15 +97,15 @@ const game: core.Game<Show> = {
       const entity = entities[i]!,
         pose = entity.get(scene.pose3D)!
       studio.drawFigure3D(entity.get(scene.rig3D)!.figure, pose, { owner: 60001 + i })
-      const mouth = actor.face.mouth
+      const { mouth, jawDrop = mouth, round = 0 } = actor.face
       if (!mouth) return
       const head = entity.get(scene.rig3D)!.joints.indexOf('head') * 16
       const skin = new Float32Array(pose.matrices.slice(head, head + 16))
       const lips = i % 2 ? at(-0.001, 1.434, 0.104) : at(0, 1.546, 0.131)
       const position3D = scene.transform3D(skin, lips)
       const cavity = { position3D, owner: 60200 + i }
-      studio.drawCapsule3D({ ...cavity, scale3D: at(0.055, 0.02 * mouth, 0.018), color: '#9e564a' })
-      studio.drawCapsule3D({ ...cavity, scale3D: at(0.046, 0.016 * mouth, 0.022), color: '#351522' })
+      studio.drawCapsule3D({ ...cavity, scale3D: at(0.05 - round * 0.014, 0.016 * jawDrop, 0.018), color: '#9e564a' })
+      studio.drawCapsule3D({ ...cavity, scale3D: at(0.04 - round * 0.014, 0.012 * jawDrop, 0.021), color: '#69383b' })
     })
   },
 }

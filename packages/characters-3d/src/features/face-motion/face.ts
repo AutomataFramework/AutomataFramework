@@ -1,5 +1,5 @@
 import { angleOf, clamp, subtract3D } from '@automataframework/core'
-import type { MotionIntent3D, MotionFeet3D } from '../motion-intent/intent.ts'
+import { smoothMotion3D, type MotionIntent3D, type MotionFeet3D } from '../motion-intent/intent.ts'
 import type { Frame3D } from '../gait/frame.ts'
 export function face(frame: Frame3D, intent: MotionIntent3D, state: MotionFeet3D) {
   const { lookAt3D, face: expression } = intent
@@ -10,8 +10,9 @@ export function face(frame: Frame3D, intent: MotionIntent3D, state: MotionFeet3D
     x += angleOf(delta.x * m[0]! + delta.z * m[2]!, delta.x * m[8]! + delta.z * m[10]!)
     y += angleOf(delta.y, Math.sqrt(delta.x ** 2 + delta.z ** 2))
   }
-  const closing = state.tick % 213
-  const blink = closing < 8 ? (closing * (8 - closing)) / 16 : 0
+  const seed = expression.blinkSeed ?? 0
+  const closing = (state.tick + seed * 53) % (213 + ((seed * 17) % 45))
+  const blink = closing < 4 ? smoothMotion3D(closing / 4) : 1 - smoothMotion3D((closing - 4) / 7)
   const lid = (value: number) => clamp(clamp(value) + blink)
   const brow = (value: number) => clamp(value + intent.react * 0.5, -1, 1)
   const lead = clamp(expression.eyeLead ?? 0)
@@ -26,6 +27,8 @@ export function face(frame: Frame3D, intent: MotionIntent3D, state: MotionFeet3D
     lids: { left: lid(lids?.left ?? expression.blink), right: lid(lids?.right ?? expression.blink) },
     browLift: { left: brow(browLift?.left ?? expression.brows), right: brow(browLift?.right ?? expression.brows) },
     brows: brow(expression.brows),
+    jawDrop: clamp(expression.jawDrop ?? expression.mouth),
+    round: clamp(expression.round ?? 0),
     mouth: clamp(expression.mouth, 0, 1),
   }
   for (const joint of ['neck', 'head']) {

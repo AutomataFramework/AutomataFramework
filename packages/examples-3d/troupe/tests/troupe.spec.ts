@@ -93,7 +93,7 @@ for (const backend of ['webgl2', 'webgpu'])
     const troupe = await page.evaluate(() => (globalThis as Browser)['__automata'].state().game.troupe)
     expect(troupe.actors[0]!.face.mouth).toBe(0.8)
     expect(createHash('sha256').update(JSON.stringify(troupe)).digest('hex')).toBe(
-      'a72ec132f5d28bbe3c5b46d3301e6646b14622064f24a48614a4922feb8d17aa',
+      '524f3080e581da71506bcba4ab8b3cb033cf736308f3ccb47fc997eab9da0dbe',
     )
     await button('Hold').waitFor()
     expect(await visible(page)).toEqual(

@@ -18,6 +18,9 @@ test('automata check requires 3D and any named look in dependencies', async () =
     game.dependencies['@automataframework/3d'] = '*'
     expect((await check('plain')).code).toBe(0)
     expect((await check('automata')).code).toBe(0)
+    expect((await check('modern')).said).toContain('needs @automataframework/modern-3d')
+    game.dependencies['@automataframework/modern-3d'] = '*'
+    expect((await check('modern')).code).toBe(0)
     expect((await check('test-look')).said).toContain('needs test-look')
     game.dependencies['test-look'] = '*'
     expect((await check('test-look')).code).toBe(0)

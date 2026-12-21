@@ -13,12 +13,14 @@
   "fog": "Fog",
   "Bay": "Bay",
   "Hall": "Hall",
-  "Sun": "Sun",
   "Box": "Box",
   "low": "Low",
   "medium": "Medium",
   "high": "High",
   "ultra": "Ultra",
   "deviceDesk": "Keys + mouse",
-  "arrows": "←↑↓→"
+  "arrows": "←↑↓→",
+  "Pool": "Pool",
+  "style": "Style",
+  "vintage": "Vintage"
 }

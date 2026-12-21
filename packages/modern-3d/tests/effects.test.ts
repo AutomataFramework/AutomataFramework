@@ -76,6 +76,11 @@ test('grade overrides, brilliance bounds, CAS strength and opt-in lens effects',
   expect(filmData3D({ ...film, lessMotion: true })[15]).toBe(0)
   expect(Object.keys(moods3D)).toEqual(['day', 'dusk', 'night', 'rain', 'fog'])
   expect(filmData3D(moods3D.fog)[23]).toBeGreaterThan(filmData3D(moods3D.rain)[23]!)
+  expect(
+    Object.entries(moods3D)
+      .filter(([, mood]) => mood.figureRim > 0)
+      .map(([name]) => name),
+  ).toEqual(['night'])
   expect(filmData3D(moods3D.dusk)[1]).toBeGreaterThan(0)
   expect(filmData3D(moods3D.night)[0]).toBeLessThan(filmData3D(moods3D.day)[0]!)
 })

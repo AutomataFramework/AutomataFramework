@@ -18,6 +18,7 @@ const folders = [
       .map((entry) => join('packages', name, entry.name, 'src'))
   }),
   'packages/create-automata/template/src',
+  'packages/create-automata/template-3d/src',
   'packages/shell/tests/fixtures/test-game/src',
 ]
 

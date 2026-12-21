@@ -7,7 +7,7 @@ import { dirname, extname, join, normalize } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { svelte } from '@sveltejs/vite-plugin-svelte'
 import tailwindcss from '@tailwindcss/vite'
-import { build } from 'vite'
+import { build, type Alias } from 'vite'
 import { debugAliases } from '../../vite.config.ts'
 import { automata } from '../../src/vite.ts'
 
@@ -65,7 +65,12 @@ export async function buildTestGame(): Promise<string> {
  * Builds a game folder into `outDir` as its own `npm run build` does, with the packages read from their source. With no
  * config file it takes the starter's own: relative paths and `automata()`.
  */
-export async function buildGame(root: string, outDir: string, configFile?: string): Promise<void> {
+export async function buildGame(
+  root: string,
+  outDir: string,
+  configFile?: string,
+  aliases: Alias[] = [],
+): Promise<void> {
   await build({
     root,
     configFile: configFile ?? false,
@@ -75,6 +80,7 @@ export async function buildGame(root: string, outDir: string, configFile?: strin
     resolve: {
       alias: [
         ...debugAliases,
+        ...aliases,
         ...['modern-3d', 'base-3d', 'vintage-3d', 'characters-3d', 'worlds', 'physics'].map((name) => ({
           find: new RegExp('^@automataframework/' + name + '$'),
           replacement: at(name + '/src/index.ts'),

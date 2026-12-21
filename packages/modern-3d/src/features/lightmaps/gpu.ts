@@ -1,3 +1,4 @@
+import { skyClear3D } from '../sun-sky/sky.ts'
 import { passTimer3D } from '../gpu-timing/time.ts'
 import type { GraphicsBackend3D } from '@automataframework/3d'
 import { targetTextures3D, type Resources3D } from '../frame-targets/resources.ts'
@@ -46,7 +47,7 @@ export function gpuPipeline3D(
           view: image.createView(),
           loadOp: graph.loadOp,
           storeOp: 'store',
-          clearValue: index ? [0, 0, 0, 0] : hdr ? [0.44, 0.65, 0.98, 1] : [0.84, 0.9, 0.95, 1],
+          clearValue: index ? [0, 0, 0, 0] : skyClear3D(data, hdr),
         })),
         depthStencilAttachment: {
           view: depth.createView(),

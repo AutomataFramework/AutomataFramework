@@ -28,6 +28,7 @@ fn illuminate(base:vec3f,m:f32,r:f32,n:vec3f,p:vec3f,ambient:vec3f,power:f32,sky
  result=bounce*lights[20].w*(1.-reflectance)*base*(1.-m);}
  result+=lights[1].rgb*sunlight(p,n)*direct(base,m,r,n,p,lights[0].xyz);
  }else if(power<0.){
+ result+=d[10].rgb*(.024+smoothstep(.08,.82,1.-abs(dot(n,v))));
  result+=lights[1].rgb*sunlight(p,n)*max(dot(n,lights[0].xyz),0.)*base*.45;
  }
  let cell=vec3i(floor((p-lights[20].xyz)*.5))+8;
@@ -65,7 +66,10 @@ vec3 illuminate(vec3 base,float m,float r,vec3 n,vec3 p,vec3 ambient,float power
  vec3 bounce=ambient+max(vec3(0.),.12-.5*ambient);
  result=bounce*lights[20].w*(1.-reflectance)*base*(1.-m);}
  result+=lights[1].rgb*sunlight(p,n)*direct(base,m,r,n,p,lights[0].xyz);
- }else if(power<0.)result+=lights[1].rgb*sunlight(p,n)*max(dot(n,lights[0].xyz),0.)*base*.45;
+ }else if(power<0.){
+ result+=d[10].rgb*(.024+smoothstep(.08,.82,1.-abs(dot(n,v))));
+ result+=lights[1].rgb*sunlight(p,n)*max(dot(n,lights[0].xyz),0.)*base*.45;
+ }
  for(int i=0;i<int(lights[0].w);i++){
  vec4 point=lights[21+2*i];
  vec3 ray=point.xyz-p;

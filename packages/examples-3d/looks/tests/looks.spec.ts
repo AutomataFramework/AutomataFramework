@@ -124,7 +124,7 @@ for (const backend of ['webgl2', 'webgpu']) {
       // oxlint-disable-next-line no-await-in-loop
       await page.getByRole('button', { name: 'Sky', exact: true }).tap()
       // oxlint-disable-next-line no-await-in-loop
-      await expect(page.locator('.chip.text')).toContainText(name)
+      await expect(page.locator('.chip.text').filter({ hasText: 'Sky:' })).toContainText(name)
       // oxlint-disable-next-line no-await-in-loop
       values.push((await sample()).value)
     }
@@ -140,13 +140,13 @@ for (const backend of ['webgl2', 'webgpu']) {
         ;(globalThis as Browser).button = value
       }, button)
     await page.keyboard.press('KeyA')
-    await expect(page.locator('.chip.text')).toContainText('Day')
+    await expect(page.locator('.chip.text').filter({ hasText: 'Sky:' })).toContainText('Day')
     // Both bindings drive the same action. Sample the key release before the next press.
     await page.evaluate(() => new Promise(requestAnimationFrame))
     await pad(0)
-    await expect(page.locator('.chip.text')).toContainText('Dusk')
+    await expect(page.locator('.chip.text').filter({ hasText: 'Sky:' })).toContainText('Dusk')
     await pad(-1)
-    await expect(page.locator('.chip.text')).toContainText('Dusk · Mesh')
+    await expect(page.locator('.chip.text').filter({ hasText: 'Body:' })).toContainText('Mesh')
     if (info.project.name === 'computer') await laptop(page)
     const yaw = () => page.evaluate(() => (globalThis as Browser)['__automata3D'].yaw())
     const touch = (type: string, clientX: number) =>
@@ -184,15 +184,15 @@ for (const backend of ['webgl2', 'webgpu']) {
     await page.waitForFunction(() => !document.pointerLockElement)
     await resume(page)
     await page.keyboard.press('KeyP')
-    await expect(page.locator('.chip.text')).toContainText('Palette')
+    await expect(page.locator('.chip.text').filter({ hasText: 'Body:' })).toContainText('Palette')
     await page.getByRole('button', { name: 'Edges', exact: true }).tap()
     await page.getByRole('button', { name: 'CRT', exact: true }).tap()
     await page.getByRole('button', { name: 'Splat', exact: true }).tap()
-    await expect(page.locator('.chip.text')).toContainText('Palette · Edges · CRT · Splat')
+    await expect(page.locator('.chip.text').filter({ hasText: 'Body:' })).toContainText('Palette · Edges · CRT · Splat')
     expect((await sample()).left).not.toBe(day.left)
     await open('?atmosphere=dusk&palette=resurrect64&edges=1&crt=1&surface=splat')
-    await expect(page.locator('.chip.text')).toContainText('Dusk')
-    await expect(page.locator('.chip.text')).toContainText('Palette · Edges · CRT · Splat')
+    await expect(page.locator('.chip.text').filter({ hasText: 'Sky:' })).toContainText('Dusk')
+    await expect(page.locator('.chip.text').filter({ hasText: 'Body:' })).toContainText('Palette · Edges · CRT · Splat')
     expect(errors).toEqual([])
   })
 }

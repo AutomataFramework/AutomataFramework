@@ -233,7 +233,10 @@ test('3D-49 both 3D links lead to builds with relative imports', async () => {
   expect(existsSync(join(root, 'sample-3d/models/oak.glb'))).toBe(true)
   expect(body).toContain('(https://preview.example/starter-3d/)')
   expect(readFileSync(join(root, 'starter-3d/index.html'), 'utf8')).toContain('src="./assets/')
-  expect(existsSync(join(root, 'starter-3d/automata.json'))).toBe(true)
+  for (const file of ['automata.json', 'figures/automata-boy.json', 'models/automata-boy.glb'])
+    expect(existsSync(join(root, 'starter-3d', file)), file).toBe(true)
+  for (const file of ['world.json', 'colliders.json', 'shell.glb', 'anatomy.glb', 'light.bin'])
+    expect(existsSync(join(root, 'starter-3d/built/room', file)), file).toBe(true)
 }, 60_000)
 
 test('the pose preview ships the full figure and its module', async () => {

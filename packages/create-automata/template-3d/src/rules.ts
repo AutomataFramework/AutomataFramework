@@ -14,25 +14,25 @@ import {
 } from '@automataframework/core'
 import { type Level, type Progress, goal, player } from './things.ts'
 
-// Leave room for the capsule's 16-pixel footprint on the floor plan.
-const right = 320 - 16
-const bottom = 180 - 16
+// Keep the figure and camera inside the courtyard.
+const right = 248
+const bottom = 156
 
-/** The white capsule moves with the WASD keys or a stick. */
+/** The figure moves with the WASD keys or a stick. */
 export function move(state: State<Progress>): void {
   state.world.query(position2D, player).updateEach(([at]) => {
-    // 3 pixels a tick along the stick; two keys at once go no faster than one.
+    // 2 pixels a tick along the stick; two keys at once go no faster than one.
     const [x, y] = stick('move')
     const direction = moveDirection3D(clampLength2D({ x, y }, 1), state.game.camera.yaw)
     if (x || y) state.game.facing3D = direction
-    add2D(at, scale2D({ x: direction.x, y: direction.z }, 3), at)
-    at.x = clamp(at.x, 0, right)
-    at.y = clamp(at.y, 0, bottom)
+    add2D(at, scale2D({ x: direction.x, y: direction.z }, 2), at)
+    at.x = clamp(at.x, 56, right)
+    at.y = clamp(at.y, 8, bottom)
   })
 }
 
 /**
- * On the yellow box: count it in the store, mark a checkpoint (the game saves itself there), then move it to its
+ * At the gold cube, count it in the store, mark a checkpoint (the game saves itself there), then move it to its
  * next spot, or win after the last one.
  */
 export function reach(state: State<Progress>): void {

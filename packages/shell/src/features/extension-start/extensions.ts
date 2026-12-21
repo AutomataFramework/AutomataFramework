@@ -1,10 +1,13 @@
-import type { Extension } from '@automataframework/core'
+import type { Extension, LoadOptions } from '@automataframework/core'
 import type { ShellExtension, ShellUi } from '../host/extensions.ts'
 import { shellKindsWith } from '../game-formats/formats.ts'
 
-export type ExtensionOptions = { extensions?: readonly Extension[]; ui?: readonly ShellExtension[] }
+export type ExtensionOptions = Pick<LoadOptions, 'kinds'> & {
+  extensions?: readonly Extension[]
+  ui?: readonly ShellExtension[]
+}
 
-export function extensionStart({ extensions = [], ui = [] }: ExtensionOptions) {
+export function extensionStart({ kinds, extensions = [], ui = [] }: ExtensionOptions) {
   const byName = new Map(ui.map((entry) => [entry.name, entry]))
   if (byName.size !== ui.length) throw new Error('Hand in each extension UI once.')
   for (const entry of ui)
@@ -38,5 +41,5 @@ export function extensionStart({ extensions = [], ui = [] }: ExtensionOptions) {
     screens: new Map(ui.flatMap((entry) => Object.entries(entry.screens ?? {}))),
     overlays: ui.flatMap((entry) => entry.overlays ?? []),
   }
-  return { ui: pieces, load: { extensions, kinds: shellKindsWith(checked) } }
+  return { ui: pieces, load: { extensions, kinds: { ...kinds, ...shellKindsWith(checked) } } }
 }

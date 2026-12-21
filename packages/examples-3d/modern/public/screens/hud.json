@@ -9,7 +9,7 @@
       "label": "station",
       "where": "top-left",
       "as": "words",
-      "choices": ["Bay", "Hall", "Sun", "Box"]
+      "choices": ["Bay", "Hall", "Pool", "Box"]
     },
     {
       "type": "text",
@@ -18,6 +18,14 @@
       "where": "top-left",
       "as": "words",
       "choices": ["day", "dusk", "night", "rain", "fog"]
+    },
+    {
+      "type": "text",
+      "shows": "stage.look",
+      "label": "style",
+      "where": "top",
+      "choices": ["vintage"],
+      "as": "words"
     },
     {
       "type": "text",

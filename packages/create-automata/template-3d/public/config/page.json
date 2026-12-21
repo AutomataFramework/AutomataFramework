@@ -1,0 +1,10 @@
+{
+  "format": 1,
+  "id": "page",
+  "kind": "page",
+  "flashingWarning": false,
+  "gpuWarning": false,
+  "turnSideways": false,
+  "pressToStart": true,
+  "controlsBanner": "paged"
+}

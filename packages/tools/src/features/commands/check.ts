@@ -1,5 +1,5 @@
 import type { BakeRequest } from '../check/bake.ts'
-import { scenesFor } from '../check/models.ts'
+import { scenesFor, coreText } from '../check/models.ts'
 import { beside } from '../../lib/beside.ts'
 import { extensionsFor, fileProblems } from '../check/extensions.ts'
 import { readFile } from 'node:fs/promises'
@@ -76,7 +76,7 @@ export async function gate(cwd: string, request?: BakeRequest): Promise<Gate> {
     const text = await readFile(join(cwd, 'public', path), 'utf8')
     inspect(path, text)
     scenes.inspect(path, text)
-    return text
+    return coreText(path, text)
   }
   const loaded = problems.length ? undefined : await loadGame(read, undefined, { kinds, extensions })
   if (loaded?.ok) problems.push(...scenes.problems(loaded.value))

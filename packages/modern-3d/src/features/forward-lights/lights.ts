@@ -5,7 +5,8 @@ import { cascade3D } from '../shadow-filter/matrices.ts'
 import { modernTiers3D } from '../tier-table/table.ts'
 import type { ModernTier3D } from '../render-graph/graph.ts'
 export function lights3D(tier: ModernTier3D, settings: Partial<ModernSettings3D>) {
-  const caps = modernTiers3D[tier]
+  const caps = { ...modernTiers3D[tier] }
+  if (typeof settings.shadowCascades === 'number') caps.cascades = Math.min(caps.cascades, settings.shadowCascades)
   const snapshot = () => settings.sun && { ...settings.sun, direction: { ...settings.sun.direction } }
   let previous = snapshot()
   const sun = sunlight3D(previous)

@@ -37,52 +37,42 @@ export async function cameraKindsFor(cwd: string): Promise<Record<string, ZodTyp
 }
 export async function modelProblems(cwd: string, value: Manifest, lineOf: (path: (string | number)[]) => number) {
   const problems: Problem[] = []
-  const environment = Array.isArray(value?.content)
-    ? value.content.findIndex((entry) => entry?.kind === 'environment3D')
-    : -1
-  if (environment >= 0 && !(await worldsFor(cwd))?.worldKinds3D.environment3D)
+  const entries = Array.isArray(value?.content) ? value.content : []
+  const environment = entries.findIndex((entry) => entry?.kind === 'environment3D')
+  function missing(index: number, what: string, packageName = '3d') {
     problems.push({
       file: 'automata.json',
-      line: lineOf(['content', environment, 'kind']),
-      message: 'This game lists an environment3D file.',
-      fix: 'Add @automataframework/worlds beside the game.',
+      line: lineOf(['content', index, 'kind']),
+      message: `This game lists ${what === 'environment3D' ? 'an' : 'a'} ${what} file.`,
+      fix: `Add @automataframework/${packageName} beside the game.`,
     })
-  const scene = Array.isArray(value?.content) ? value.content.findIndex((entry) => entry?.kind === 'scene3D') : -1
+  }
+  if (environment >= 0 && !(await worldsFor(cwd))?.worldKinds3D.environment3D)
+    missing(environment, 'environment3D', 'worlds')
+  const scene = entries.findIndex((entry) => entry?.kind === 'scene3D')
   const models = Array.isArray(value?.assets) && value.assets.some((asset) => asset?.kind === 'model3D')
-  if (typeof value?.look3D === 'string') {
+  const look = preset(value?.look3D)
+  if (typeof look === 'string') {
     const path = join(cwd, 'package.json')
     const parsed = existsSync(path) ? parseJson(readFileSync(path, 'utf8')) : undefined
     const dependencies = parsed?.ok
       ? (parsed.value as { dependencies?: Record<string, unknown> } | null)?.dependencies
       : undefined
-    const look = value.look3D
     const pack = ['vintage', 'modern'].includes(look) ? `@automataframework/${look}-3d` : look
     for (const name of new Set([package3D, ...(['plain', 'automata'].includes(look) ? [] : [pack])]))
       if (typeof dependencies?.[name] !== 'string')
         problems.push({
           file: 'automata.json',
           line: lineOf(['look3D']),
-          message: `The look "${value.look3D}" needs ${name}.`,
+          message: `The look "${look}" needs ${name}.`,
           fix: `Add ${name} to dependencies in package.json.`,
         })
   }
-  const figure = Array.isArray(value?.content) ? value.content.findIndex((entry) => entry?.kind === 'figure3D') : -1
+  const figure = entries.findIndex((entry) => entry?.kind === 'figure3D')
   if (scene < 0 && figure < 0 && !models) return problems
   const reader = await readerFor(cwd)
-  if (figure >= 0 && !reader?.figureKinds3D)
-    problems.push({
-      file: 'automata.json',
-      line: lineOf(['content', figure, 'kind']),
-      message: 'This game lists a figure3D file.',
-      fix: 'Add @automataframework/3d beside the game.',
-    })
-  if (scene >= 0 && !reader?.sceneKinds3D)
-    problems.push({
-      file: 'automata.json',
-      line: lineOf(['content', scene, 'kind']),
-      message: 'This game lists a scene3D file.',
-      fix: 'Add @automataframework/3d beside the game.',
-    })
+  if (figure >= 0 && !reader?.figureKinds3D) missing(figure, 'figure3D')
+  if (scene >= 0 && !reader?.sceneKinds3D) missing(scene, 'scene3D')
   if (!models) return problems
   const baker = await beside<Baker>(cwd, package3D, 'bake')
   const read = reader?.readModel3D
@@ -199,4 +189,13 @@ export async function scenesFor(cwd: string, request?: BakeRequest) {
       return [...checks.flatMap((check) => check.problems(input)), ...problems]
     },
   }
+}
+
+const preset = (look?: string | { preset: string }) => (typeof look === 'string' ? look : look?.preset)
+export function coreText(path: string, text: string) {
+  if (path !== 'automata.json') return text
+  const parsed = parseJson(text)
+  const value = parsed.ok ? (parsed.value as Manifest) : undefined
+  const name = preset(value?.look3D)
+  return name && typeof value?.look3D === 'object' ? JSON.stringify({ ...value, look3D: name }) : text
 }

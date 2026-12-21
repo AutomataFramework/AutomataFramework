@@ -19,7 +19,7 @@ function imports(path: string) {
   )
 }
 test('3D-1 and 3D-2 each part uses only earlier features', () => {
-  expect(parted['3d']).toHaveLength(79)
+  expect(parted['3d']).toHaveLength(82)
   expect(layers.slice(layers.indexOf('frame-hooks'), layers.indexOf('stage'))).toEqual([
     'frame-hooks',
     'frame-pipeline',
@@ -76,6 +76,9 @@ test('3D-5 no cost to games using other packages', () => {
 const feature = (file: string) => relative(source, file).split(sep)[1] ?? ''
 
 const sceneParts = new Set([
+  'grade',
+  'grade-shaders',
+  'look-settings',
   'maths',
   'two-bone',
   'scene-schema',
@@ -272,4 +275,13 @@ test('BAKE-10 bake sums use only portable Math operations', () => {
 
 test('RST-85 the renderer needs no WebGL2 extensions', () => {
   for (const file of files(source)) expect(read(file), relative(source, file)).not.toMatch(/\bgetExtension\b/)
+})
+
+test('RST-45 shared settings and grade data have no shader or renderer dependencies', () => {
+  for (const file of files(source)) {
+    for (const name of imports(file)) {
+      expect(name).not.toMatch(/(modern|vintage)-3d/)
+      if (['look-settings', 'grade'].includes(feature(file))) expect(name).not.toContain('shader')
+    }
+  }
 })

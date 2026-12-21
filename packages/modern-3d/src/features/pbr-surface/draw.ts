@@ -38,7 +38,7 @@ export function glDraw3D(gl: WebGL2RenderingContext, resources: Resources3D, set
       image(normal ?? normal3D, 3)
       gl.uniform1i(gl.getUniformLocation(program, 'bumps'), 3)
     }
-    image(source ?? white3D, 0)
+    image(source ?? white3D, 0, settings.textureFilter === 'nearest')
     gl.drawBuffers([gl.COLOR_ATTACHMENT0, blend ? gl.NONE : gl.COLOR_ATTACHMENT1])
     if (blend || shader.layout.splats) {
       gl.enable(gl.BLEND)
@@ -73,6 +73,7 @@ export function gpuDraw3D(
   const uniforms: GPUBuffer[] = []
   const samplers = new Map<number, GPUSampler>()
   const programs = new Map<Shader3D, GPURenderPipeline[]>()
+  let visibility: GPUTexture | undefined
   let index = 0
   function draw(pass: GPURenderPassEncoder, command: Command3D) {
     const { shader, vertices: points, data, rows, cloth, prior, normal, atlas, figure, blend } = command
@@ -115,22 +116,24 @@ export function gpuDraw3D(
       (value) => value.destroy(),
     ))
     device.queue.writeBuffer(buffer, 0, data)
-    const key = (source.wrapS ?? 10497) * 65536 + (source.wrapT ?? 10497)
+    const filter = settings.textureFilter === 'nearest' ? 'nearest' : 'linear'
+    const key = (filter === 'nearest' ? -1 : 1) * ((source.wrapS ?? 10497) * 65536 + (source.wrapT ?? 10497))
     if (!samplers.has(key))
       samplers.set(
         key,
         device.createSampler({
           addressModeU: wrap(source.wrapS),
           addressModeV: wrap(source.wrapT),
-          magFilter: 'linear',
-          minFilter: 'linear',
-          mipmapFilter: 'linear',
+          magFilter: filter,
+          minFilter: filter,
+          mipmapFilter: filter,
         }),
       )
     const entries: GPUBindGroupEntry[] = [
       { binding: 0, resource: { buffer } },
       { binding: 9, resource: { buffer: film } },
     ]
+    if (visibility) entries.push({ binding: 12, resource: visibility.createView() })
     if (atlas)
       entries.push(
         { binding: 4, resource: image(atlas) },
@@ -158,7 +161,8 @@ export function gpuDraw3D(
     draw,
     shadows: lights.begin,
     waterLight: lights.waterLight,
-    begin() {
+    begin(previous?: GPUTexture) {
+      visibility = previous
       index = 0
     },
   }

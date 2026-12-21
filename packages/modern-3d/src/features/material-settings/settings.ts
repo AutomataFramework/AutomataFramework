@@ -1,5 +1,5 @@
 import type { FrameEffects3D } from '../temporal-aa/frame.ts'
-import type { BuiltMesh3D, DrawList3D, LightField3D, TextureSource3D } from '@automataframework/3d'
+import type { BuiltMesh3D, DrawList3D, LightField3D, TextureSource3D, PhysicalLook3D } from '@automataframework/3d'
 import { directionalEnergy3D } from './energy.ts'
 import { uniforms3D } from '../pbr-shaders/vertices.ts'
 export type FigureBatch3D = DrawList3D['solid']['draws'][number]
@@ -10,25 +10,27 @@ export type PointLight3D = {
   range: number
   shadow?: boolean
 }
-export type ModernSettings3D = FrameEffects3D & {
-  points?: PointLight3D[]
-  bindProbes?: (root: import('@automataframework/core').Vector3D, data: Float32Array) => void
-  /** Feed measured rendering times back into resolution. Omit for manual frameTime samples. */
-  adaptive?: boolean
-  now?: () => number
-  timing?: (milliseconds: number) => void
-  touch?: boolean
-  ultra?: boolean
-  fallback?: () => void
-  log?: (step: string) => void
-  lightField?: LightField3D
-  lightmap?: TextureSource3D
-  bakedMeshes?: ReadonlyMap<BuiltMesh3D, TextureSource3D> | undefined
-  materials?: Record<string, Partial<Material3D>>
-  cloth?:
-    ((batch: FigureBatch3D) => { attributes: Float32Array; offsets: Float32Array<ArrayBuffer> } | undefined) | undefined
-  splatLod: { nearPixels: number; farPixels: number; farStride: number; nearScale: number }
-}
+export type ModernSettings3D = FrameEffects3D &
+  Partial<Pick<PhysicalLook3D, 'resolutionScale' | 'shadowCascades' | 'textureFilter'>> & {
+    points?: PointLight3D[]
+    bindProbes?: (root: import('@automataframework/core').Vector3D, data: Float32Array) => void
+    /** Feed measured rendering times back into resolution. Omit for manual frameTime samples. */
+    adaptive?: boolean
+    now?: () => number
+    timing?: (milliseconds: number) => void
+    touch?: boolean
+    ultra?: boolean
+    fallback?: () => void
+    log?: (step: string) => void
+    lightField?: LightField3D
+    lightmap?: TextureSource3D
+    bakedMeshes?: ReadonlyMap<BuiltMesh3D, TextureSource3D> | undefined
+    materials?: Record<string, Partial<Material3D>>
+    cloth?:
+      | ((batch: FigureBatch3D) => { attributes: Float32Array; offsets: Float32Array<ArrayBuffer> } | undefined)
+      | undefined
+    splatLod: { nearPixels: number; farPixels: number; farStride: number; nearScale: number }
+  }
 export type Material3D = {
   directOnly?: boolean
   albedo: number[]

@@ -6,6 +6,7 @@
     { "id": "atmosphere", "label": "Sky", "kind": "button", "keys": ["KeyA"], "pad": ["button:0"] },
     { "id": "edges", "label": "Edges", "kind": "button", "keys": ["KeyE"], "pad": ["button:2"] },
     { "id": "crt", "label": "CRT", "kind": "button", "keys": ["KeyT"], "pad": ["button:3"] },
+    { "id": "textures", "label": "Textures", "kind": "button", "keys": ["KeyP"], "pad": ["button:1"] },
     { "id": "surface", "label": "Splat", "kind": "button", "keys": ["KeyV"], "pad": ["button:4"] },
     {
       "id": "look",

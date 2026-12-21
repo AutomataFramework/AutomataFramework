@@ -1,11 +1,6 @@
 import { pipeline3D } from '../pipeline/pipeline.ts'
-import { vintageDefaults3D, type VintageSettings3D } from '../settings/settings.ts'
-
-export function vintageLook3D(options: Partial<VintageSettings3D> = {}) {
-  const settings = { ...vintageDefaults3D }
-  function update(changes: Partial<VintageSettings3D>) {
-    Object.assign(settings, changes)
-  }
-  update(options)
-  return { ...pipeline3D(settings), update }
+import { adapter3D } from '../adapter/adapter.ts'
+export function vintageLook3D(options: Parameters<typeof adapter3D>[0] = {}) {
+  const { settings, ...adapter } = adapter3D(options)
+  return { ...pipeline3D(settings), ...adapter }
 }

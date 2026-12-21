@@ -1,6 +1,6 @@
 import { pondVertexGLSL, pondGLSL } from '../water-low/pond.ts'
 import { fogGLSL } from '../height-fog/fog.ts'
-import { toneShader3D } from '../tone-map/shader.ts'
+import { toneGLSL3D } from '@automataframework/3d/scene'
 export const headerGLSL = `
 uniform highp vec4 d[24];
 uniform highp sampler2D offsets;`
@@ -11,7 +11,7 @@ export const fragmentGLSL = `
 uniform highp sampler2D picture;
 uniform highp vec4 drawData[20];
 #define d drawData
-${toneShader3D(true)}
+${toneGLSL3D('film')}
 ${fogGLSL}
 vec3 finishColour(vec3 rgb,vec3 p){return tone(fog(rgb,d[9].xyz,p),gl_FragCoord.xy/film[6].zw);}
 vec2 energy(int i){vec4 pair=d[10+i/2];return i%2==1?pair.zw:pair.xy;}

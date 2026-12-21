@@ -5,6 +5,7 @@ import {
   type LoadOptions,
   type Problem,
   loadGame,
+  parseJson,
 } from '@automataframework/core'
 import { type Flow, type Hud, type Screen } from '../formats/formats.ts'
 import { shellKinds } from '../game-formats/formats.ts'
@@ -52,9 +53,22 @@ export async function loadFiles(
   options: LoadOptions = {},
 ): Promise<{ ok: true; value: Files } | { ok: false; problems: Problem[] }> {
   // An episode's files are read when it is played (`loadEpisode`), the first one before the game is made.
-  const loaded = await loadGame(read, into, { kinds: shellKinds, ...options, later: true })
+  // Core only needs the preset name. Restore the stage-specific fields after schema validation.
+  let look: object | undefined
+  async function filesForCore(path: string) {
+    const text = await read(path)
+    if (path !== 'automata.json') return text
+    const parsed = parseJson(text)
+    if (!parsed.ok) return text
+    const value = parsed.value as { look3D?: { preset?: unknown } }
+    if (typeof value?.look3D?.preset !== 'string') return text
+    look = value.look3D
+    return JSON.stringify({ ...value, look3D: value.look3D.preset })
+  }
+  const loaded = await loadGame(filesForCore, into, { kinds: shellKinds, ...options, later: true })
   if (!loaded.ok) return loaded
   const { manifest, files } = loaded.value
+  if (look) Object.assign(manifest, { look3D: look })
   const ofKind = <Value>(kind: string): Value[] =>
     manifest.content.filter((entry) => entry.kind === kind).map((entry) => files[entry.id] as Value)
   const flow = ofKind<Flow>('flow')[0]

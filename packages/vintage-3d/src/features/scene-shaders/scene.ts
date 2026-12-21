@@ -6,6 +6,7 @@ import type { BoneRows3D, TextureSource3D } from '@automataframework/3d'
 import type { Shader3D } from '../sun-shadow/pass.ts'
 export { resultGLSL, type Shader3D }
 export type Command3D = {
+  nearest?: boolean
   shader: Shader3D
   vertices: Vertices3D
   data: Vertices3D

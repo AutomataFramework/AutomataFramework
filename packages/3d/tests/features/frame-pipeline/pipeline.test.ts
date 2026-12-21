@@ -92,3 +92,17 @@ test('only the last requested pipeline opens, with the same scene and current qu
   pipelines.close()
   expect(events).toEqual(['first1', 'close first', 'second2', 'close second'])
 })
+
+test('RST-113 a missing retro adapter leaves the physical pipeline selected', () => {
+  const modern = { ...framePipeline3D(plainLook3D), name: 'studio', lighting: 'physical' as const }
+  const pipelines = pipelineSwitch3D([modern, plainLook3D], 'modern')
+  pipelines.setLook3D({ mood: 'night', textures: 'palette' })
+  const before = pipelines.look3D()
+  expect(() => pipelines.look('vintage')).toThrow(
+    'The look asks for "retro" lighting, but the game did not hand in vintageLook3D. Pass it to openStage3D({ looks: [...] }).',
+  )
+  expect(pipelines.look3D()).toBe(before)
+  pipelines.look('plain')
+  pipelines.look('modern')
+  expect(pipelines.look3D()).toEqual(before)
+})

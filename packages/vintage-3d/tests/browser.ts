@@ -4,6 +4,7 @@ import {
   light3D,
   drawFigure3D,
   openStage3D,
+  lookSettings3D,
   readBuiltScene3D,
   readLightField3D,
   type GraphicsBackend3D,
@@ -72,7 +73,6 @@ async function setup(
     },
     lightField,
     textures: { print, ...textures },
-    atmosphere: dusk ? 'dusk' : variant === 'night' ? 'night' : 'day',
     contactPools: pools,
     ...(courtyard && {
       ambientStrength: dusk ? 0.78 : 0.62,
@@ -117,6 +117,9 @@ async function setup(
   }
   let solid: Promise<Targets3D> | undefined
   const open = openStage3D({
+    ...(!location.search && {
+      look: lookSettings3D('vintage', { mood: dusk ? 'dusk' : variant === 'night' ? 'night' : 'day' }),
+    }),
     looks: [look],
     scene,
     hooks: {

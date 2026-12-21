@@ -10,7 +10,7 @@ import { gpuSky3D } from '../image-light/cube.ts'
 import { clusters3D } from '../light-clusters/grid.ts'
 import { pointView3D } from '../shadow-filter/matrices.ts'
 import { attributes3D, type Shader3D, type Command3D } from '../pbr-shaders/vertices.ts'
-import { headerWGSL } from '../pbr-shaders/high.ts'
+import { headerWGSL, priorVisibilityWGSL } from '../pbr-shaders/high.ts'
 import type { gpuVertices3D } from '../pbr-shaders/vertices.ts'
 import type { gpuImages3D } from '../frame-targets/images.ts'
 export function gpuLights3D(
@@ -46,7 +46,7 @@ export function gpuLights3D(
       resource: device.createSampler({ magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear' }),
     },
   ]
-  const code = lightingWGSL(caps.lights)
+  const code = lightingWGSL(caps.lights, caps.specularOcclusion) + (caps.specularOcclusion ? priorVisibilityWGSL : '')
   const groups = new Map<GPURenderPipeline, GPUBindGroup>()
   function bind(pass: GPURenderPassEncoder, pipeline: GPURenderPipeline, bindings = entries) {
     if (!groups.has(pipeline))

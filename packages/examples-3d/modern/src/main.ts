@@ -17,13 +17,12 @@ const meshes = shell.meshes.filter((mesh) => mesh.owner !== owners['terrace-2'])
 meshes.push(modern.calibrationBox3D(at(8.6, 0.4, -2.5), 0.8, 'slate', 2002))
 const position = at(8.15, 1.45, 3.45)
 const points = [{ position3D: position, colour: [1, 0.36, 0.09], lumens: 1450, range: 2.6, shadow: true }]
-const sun = { ...modern.moodSun3D.day }
 const film: modern.Film3D = { manualEV100: modern.referenceEV3D } // Calibrate at fixed exposure without sharpening.
 const water: modern.Water3D = { bounds: [1.15, -3.68, 3.32, -0.55], height: 0.2 }
 const lamp = { position3D: position, colour: [1, 0.5, 0.24] as const, strength: 0.9, radius: 2.6 }
 const vintage = vintageLook3D({ lightField, pointLights: [lamp] })
 const timing = (ms: number) => (path.ms = ms)
-const open = bothLooks(vintage, { meshes }, { lightField, materials, points, sun, film, water, timing })
+const open = bothLooks(vintage, { meshes }, { lightField, materials, points, film, water, timing })
 meshes.push(modern.calibrationSphere3D(position, 0.09, 'glow', 2000), modern.basin3D(water, 2001))
 meshes.push(...modern.calibrationRows3D(at(4.5, 1.17, 0.52), 1000, materials))
 const id = automataBase3D[0].id
@@ -32,7 +31,7 @@ let stage: studio.Stage3D
 const settings = scene.cameras3D().look
 const tier = () => modern.modernTier3D(stage.quality3D(), stage.rendererName3D() === 'webgpu')
 const moods = Object.keys(modern.moods3D) as (keyof typeof modern.moods3D)[]
-const view = { mood: moods[0]!, yaw: 0, pitch: 0, progress: 0, x: 0, splat: false, sun: false, box: false }
+const view = { yaw: 0, pitch: 0, progress: 0, x: 0, splat: false, sun: false, box: false }
 const initial = () => ({ ...view, station: 'Bay', walking: false, speed: { x: 0, y: 0 } })
 const game: core.Game<ReturnType<typeof initial>> = {
   init(_, world) {
@@ -43,7 +42,10 @@ const game: core.Game<ReturnType<typeof initial>> = {
   update(state) {
     open.toggle()
     const { world, game: player } = state
-    if (core.wasPressed('mood')) player.mood = moods[(moods.indexOf(player.mood) + 1) % moods.length]!
+    if (core.wasPressed('mood')) {
+      const mood = moods[(moods.indexOf(stage.look3D().mood) + 1) % moods.length]!
+      stage.setLook3D({ mood, grade: mood === 'day' ? { sharpness: 0 } : {} })
+    }
     if (core.wasPressed('tier')) {
       path.quality = ([2, 3, 1] as const)[stage.quality3D() - 1]!
       stage.quality(path.quality)
@@ -73,13 +75,9 @@ const game: core.Game<ReturnType<typeof initial>> = {
     player.station = player.box ? 'Box' : z < 0 ? (player.sun ? 'Pool' : 'Bay') : 'Hall'
     return state
   },
-  draw({ world, tick, game: { mood, progress, x, yaw, pitch, splat, box, sun: outside } }) {
-    vintage.update({ atmosphere: mood })
-    Object.assign(sun, modern.moodSun3D[mood])
-    Object.assign(film, modern.moods3D[mood], { grade: mood === 'day' ? { sharpness: 0 } : modern.moods3D[mood].grade })
+  draw({ world, tick, game: { progress, x, yaw, pitch, splat, box, sun: outside } }) {
     film.time = core.secondsFromTicks(tick)
-    film.lessMotion = !!core.motionLevel()
-    film.jitter = outside || progress > 0 || mood !== 'day'
+    film.jitter = outside || progress > 0 || stage.look3D().mood !== 'day'
     const aspect = stage.canvas.width / stage.canvas.height
     const z = outside ? -2.8 + progress * 6.18 : 0.15 + progress * 3.23,
       centre = 4.5 + x + progress * (aspect > 2.4 ? 1.76 : 1.04)
@@ -105,13 +103,17 @@ startGame(game, {
   extensions: [{ name: 'gallery', kinds: { ...scene.figureKinds3D, ...sectorsKinds3D } }],
   stage: async (options) => {
     stage = await open(options)
+    if (open.active() === 'modern') stage.setLook3D({ grade: { sharpness: 0 } })
     const { limitPixelRatio, quality, readTargets3D: read, rendererName3D: renderer } = stage
     stage.limitPixelRatio = () => limitPixelRatio(modern.modernTiers3D[tier()].pixelRatio)
     stage.quality = (level) => {
       quality(path.quality ?? level)
       limitPixelRatio(modern.modernTiers3D[tier()].pixelRatio)
     }
-    stage.hud = () => (open.active() === 'modern' ? { tier: tier() } : { look: open.active() })
+    stage.hud = () => ({
+      mood: stage.look3D().mood,
+      ...(open.active() === 'modern' ? { tier: tier() } : { look: open.active() }),
+    })
     Object.assign(globalThis, { __automata3D: { look: open.modern, points, read, renderer, film, path, stage, tier } })
     return stage
   },

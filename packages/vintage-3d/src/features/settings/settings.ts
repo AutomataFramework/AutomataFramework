@@ -40,6 +40,8 @@ export type Sun3D = {
   shadowRadius?: number
 }
 export type VintageSettings3D = {
+  grade?: import('@automataframework/3d').Grade3D
+  textureFilter?: 'nearest' | 'bilinear'
   /** Replace alpha blending of camera fades with ordered coverage in colour, depth and owner. */
   ditherFades?: boolean
   /** Give selected mesh owners muted, vertically grained bark. */

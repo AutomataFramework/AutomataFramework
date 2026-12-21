@@ -153,3 +153,13 @@ test('Low water spans the authored bounds with shore UVs', () => {
   expect(Array.from(grid.slice(-17, -14))).toEqual([3, 0.5, 4])
   expect(Array.from(grid.slice(-8, -6))).toEqual([1, 1])
 })
+
+test('RST-115 only the two GTAO tiers attenuate specular light', () => {
+  expect(Object.values(modernTiers3D).map((tier) => tier.specularOcclusion)).toEqual([false, false, true, true])
+})
+
+test('Cascade overrides can lower the count but never exceed or rewrite the tier', () => {
+  expect(lights3D('low', { shadowCascades: 4 }).splits).toHaveLength(1)
+  expect(lights3D('high', { shadowCascades: 2 }).splits).toHaveLength(2)
+  expect(lights3D('high', { shadowCascades: 'tier' }).splits).toHaveLength(3)
+})

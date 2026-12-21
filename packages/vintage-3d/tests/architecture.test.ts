@@ -19,11 +19,12 @@ test('RST-85 Vintage uses only lower layers, core and 3d, without browser global
     'decals',
     'transparency',
     'edges',
+    'adapter',
     'hybrid-screen',
     'pipeline',
     'look',
   ]
-  expect([...layers, 'rest']).toHaveLength(16)
+  expect([...layers, 'rest']).toHaveLength(17)
   expect(readdirSync(resolve(source, 'features')).toSorted()).toEqual(layers.toSorted())
   expect(readdirSync(source).toSorted()).toEqual(['features', 'index.ts'])
   expect(layerProblems(source, layers)).toEqual([])
@@ -36,7 +37,7 @@ test('RST-85 Vintage uses only lower layers, core and 3d, without browser global
     const imports = scanner.scanImports(text).map((item) => item.path)
     for (const match of text.matchAll(/(?:from\s*|import\s*\(?\s*)['"]([^'"]+)['"]/g)) imports.push(match[1]!)
     for (const path of imports) {
-      if (!path.startsWith('.')) expect(packages, file).toContain(path)
+      if (!path.startsWith('.')) expect([...packages, '@automataframework/3d/scene'], file).toContain(path)
       else expect(relative(source, resolve(source, file, '..', path)), file).not.toStartWith('..')
     }
   }

@@ -5,6 +5,14 @@
   "items": [
     {
       "type": "text",
+      "shows": "stage.textures",
+      "label": "textures",
+      "where": "top",
+      "choices": ["source", "palette"],
+      "as": "words"
+    },
+    {
+      "type": "text",
       "shows": "stage.look",
       "label": "style",
       "where": "top-left",

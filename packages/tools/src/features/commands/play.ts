@@ -1,4 +1,4 @@
-import { readerFor } from '../check/models.ts'
+import { readerFor, coreText } from '../check/models.ts'
 import { existsSync, readFileSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -24,7 +24,7 @@ const problem = (file: string, message: string, fix: string): Result<never> => f
 
 /** The game's content files, then its code from `src/game.ts`, which runs in plain Node with no screen. */
 export async function loadCode(cwd: string): Promise<Result<Loaded>> {
-  const loaded = await loadGame((path) => readFile(join(cwd, 'public', path), 'utf8'))
+  const loaded = await loadGame(async (path) => coreText(path, await readFile(join(cwd, 'public', path), 'utf8')))
   if (!loaded.ok) return fail(loaded.problems.map((found) => ({ ...found, file: `public/${found.file}` })))
   const reader = await readerFor(cwd)
   const { manifest } = loaded.value

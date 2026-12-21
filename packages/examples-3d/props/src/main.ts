@@ -27,7 +27,6 @@ let tick = 0
 const look = vintageLook3D({
   lightField,
   time: () => core.secondsFromTicks(tick),
-  lessMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
   contactPools: feet.map((position3D, index) => ({
     position3D,
     radius: index === 1 ? 0.72 : 0.58,

@@ -1,5 +1,5 @@
 import { frameClock3D } from '../gpu-timing/time.ts'
-import { dynamicResolution3D } from '../dynamic-resolution/scale.ts'
+import { dynamicResolution3D, resolutionFeedback3D } from '../dynamic-resolution/scale.ts'
 import type { ModernTier3D } from '../render-graph/graph.ts'
 import type { FramePipeline3D, FrameTargets3D } from '@automataframework/3d'
 import { modernTier3D } from '../tier-table/table.ts'
@@ -25,30 +25,20 @@ export function pipeline3D(options: Partial<ModernSettings3D>) {
   let surface: ReturnType<typeof renderer.resize>, frameTargets: FrameTargets3D
   let meshes: Command3D[], figure: ReturnType<typeof figures3D>, previous: Float32Array | undefined
   let colour: FrameTargets3D['colour'], bytes: () => number
-  let resolution: ReturnType<typeof dynamicResolution3D>,
-    scale = 1
+  let scale = 1
   let configure: (tier: ModernTier3D) => void, active: ModernTier3D
-  let clock: ReturnType<typeof frameClock3D>,
-    fallen = false
+  let clock: ReturnType<typeof frameClock3D>
+  let lastScale: typeof settings.resolutionScale
   let across = 1,
     down = 1
-  function frameTime(milliseconds: number) {
-    const next = resolution(milliseconds)
-    if (next.vintage) {
-      if (!fallen) options.fallback?.()
-      fallen = true
-      return next
+  const { frameTime, reset } = resolutionFeedback3D(settings, (tier, factor) => {
+    scale = factor
+    if (tier !== active) {
+      resources.close()
+      configure(tier)
     }
-    if (next.scale !== scale || next.tier !== active) {
-      scale = next.scale
-      if (next.tier !== active) {
-        resources.close()
-        configure(next.tier)
-      }
-      pipeline.resize(across, down)
-    }
-    return next
-  }
+    pipeline.resize(across, down)
+  })
   const pipeline: FramePipeline3D & { bytes(): number; frameTime: typeof frameTime } = {
     name: 'modern',
     frameTime,
@@ -58,10 +48,9 @@ export function pipeline3D(options: Partial<ModernSettings3D>) {
       targets = resources3D(backend)
       bytes = backend.gpuBytes
       const native = backend.native()
-      fallen = false
       const cpu = native.kind === 'webgl2' || !native.device.features.has('timestamp-query')
       const initial = modernTier3D(quality, native.kind === 'webgpu')
-      resolution = dynamicResolution3D(initial, { ...options, webgpu: native.kind === 'webgpu' })
+      reset(initial, dynamicResolution3D(initial, { ...options, webgpu: native.kind === 'webgpu' }))
       scale = 1
       configure = (tier) => {
         dirty = false
@@ -91,13 +80,15 @@ export function pipeline3D(options: Partial<ModernSettings3D>) {
       configure(initial)
     },
     resize(width, height) {
+      lastScale = settings.resolutionScale
       across = width
       down = height
       const { canvas } = renderer
       if (canvas.width !== width) canvas.width = width
       if (canvas.height !== height) canvas.height = height
-      width = Math.max(1, Math.round(width * scale))
-      height = Math.max(1, Math.round(height * scale))
+      const factor = typeof settings.resolutionScale === 'number' ? settings.resolutionScale : scale
+      width = Math.max(1, Math.round(width * factor))
+      height = Math.max(1, Math.round(height * factor))
       targets.close()
       camera = cameraFrame3D(settings, colour === 'rgba16float', width, height)
       surface = renderer.resize(width, height, targets)
@@ -116,7 +107,7 @@ export function pipeline3D(options: Partial<ModernSettings3D>) {
         resources.close()
         configure(active)
         pipeline.resize(across, down)
-      }
+      } else if (lastScale !== settings.resolutionScale) pipeline.resize(across, down)
       const currentClock = clock
       currentClock.begin()
       const { width, height } = frameTargets

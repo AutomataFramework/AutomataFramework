@@ -13,7 +13,7 @@
     },
     {
       "type": "text",
-      "shows": "game.mood",
+      "shows": "stage.mood",
       "label": "mood",
       "where": "top-left",
       "as": "words",

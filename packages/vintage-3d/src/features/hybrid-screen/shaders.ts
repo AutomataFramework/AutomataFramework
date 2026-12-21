@@ -1,3 +1,5 @@
+import { toneGLSL3D, toneWGSL3D, sharpenGLSL3D, sharpenWGSL3D } from '@automataframework/3d/scene'
+const slot = { uniform: 'grade', group: 0, binding: 4 }
 import { edgesGLSL, edgesWGSL } from '../edges/edges.ts'
 import { weatherGLSL, weatherWGSL } from '../atmosphere/atmosphere.ts'
 export function screenShaders3D(pack: boolean) {
@@ -16,6 +18,7 @@ export function screenShaders3D(pack: boolean) {
      : `
  uniform highp usampler2D owners;
  uniform vec4 s[4];
+ ${toneGLSL3D('grade')}${sharpenGLSL3D('grade', 'image')}
  ${edgesGLSL}${weatherGLSL}
  vec3 nativeAt(ivec2 p){
    ivec2 size=textureSize(image,0);
@@ -49,6 +52,9 @@ export function screenShaders3D(pack: boolean) {
        base+=halo*0.051*(1.-base);
      }
    }
+   vec2 tap=vec2(uv.x,1.-uv.y);
+   if(grade[4].z>0.)base+=sharpen(tap)-textureLod(image,tap,0.).rgb;
+   base=tone(base,uv);
    if(s[0].w>0.){
      float line=cos(6.2831853*(grid.y-0.25));
      vec3 mask=cos(2.0943951*(floor(screen.x)+vec3(0.,1.,2.)));
@@ -72,9 +78,10 @@ export function screenShaders3D(pack: boolean) {
  }`
      : `
  @group(0) @binding(0) var image:texture_2d<f32>;
- @group(0) @binding(1) var filtering:sampler;
+ @group(0) @binding(1) var linear:sampler;
  @group(0) @binding(2) var owners:texture_2d<u32>;
  @group(0) @binding(3) var<uniform> s:array<vec4f,4>;
+ ${toneWGSL3D(slot)}${sharpenWGSL3D(slot, 'image')}
  ${edgesWGSL}${weatherWGSL}
  fn nativeAt(position:vec2i)->vec3f{
    let size=vec2i(textureDimensions(image));
@@ -99,12 +106,14 @@ export function screenShaders3D(pack: boolean) {
          let ring=f32(i/6);
          let angle=f32(i)*1.04719755+ring*0.4;
          let delta=vec2f(cos(angle),sin(angle))*(1.65+ring*2.85);
-         let c=textureSampleLevel(image,filtering,uv+delta/size,0.).rgb;
+         let c=textureSampleLevel(image,linear,uv+delta/size,0.).rgb;
          halo+=c*(1.-ring*0.21)*smoothstep(0.58,0.89,c.r)*smoothstep(0.16,0.42,c.r-c.b);
        }
        base+=halo*0.051*(1.-base);
      }
    }
+   if(grade[4].z>0.){base+=sharpen(uv)-textureSampleLevel(image,linear,uv,0.).rgb;}
+   base=tone(base,uv);
    if(s[0].w>0.){
      let line=cos(6.2831853*(grid.y-0.25));
      let mask=cos(2.0943951*(floor(pos.x)+vec3f(0.,1.,2.)));

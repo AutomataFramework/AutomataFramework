@@ -1,3 +1,4 @@
+import { gradeData3D } from '@automataframework/3d/scene'
 import type { Resources3D } from '../geometry/resources.ts'
 import { screenShaders3D } from './shaders.ts'
 import { link3D } from '../scene-shaders/draw.ts'
@@ -13,7 +14,9 @@ export function gridOffset3D(matrix: Float32Array, width: number, height: number
 export function screenData3D(settings: VintageSettings3D, time: number, offset: number[]) {
   const { atmosphere, edges, bloom, hybridScreen, lessMotion } = settings
   const { zenith, horizon } = skies3D[atmosphere]
-  const data = new Float32Array(4 * 4)
+  const data = new Float32Array(20 * 4)
+  gradeData3D(settings.grade ?? { sharpness: 0 }, { lessMotion: !!lessMotion, time }, data.subarray(16))
+  data[32] = -1
   data.set([0, +edges, +bloom, 0])
   data.set(
     [...zenith, atmosphere === 'dusk' ? -1 : Number(atmosphere === 'rain'), ...horizon, lessMotion ? 0 : time],
@@ -51,7 +54,9 @@ export function glScreen3D(gl: WebGL2RenderingContext, resources: Resources3D) {
       gl.activeTexture(gl.TEXTURE1)
       gl.bindTexture(gl.TEXTURE_2D, owner)
       gl.uniform1i(gl.getUniformLocation(program, 'owners'), 1)
-      gl.uniform4fv(gl.getUniformLocation(program, 's[0]'), data(width, height, !!destination))
+      const values = data(width, height, !!destination)
+      gl.uniform4fv(gl.getUniformLocation(program, 's[0]'), values.subarray(0, 16))
+      gl.uniform4fv(gl.getUniformLocation(program, 'grade[0]'), values.subarray(16))
     }
     gl.activeTexture(gl.TEXTURE0)
     gl.bindTexture(gl.TEXTURE_2D, image)
@@ -65,6 +70,11 @@ export function gpuScreen3D(device: GPUDevice, resources: Resources3D) {
   const buffer = resources.keep(
     device.createBuffer({ size, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }),
     size,
+    (value) => value.destroy(),
+  )
+  const grade = resources.keep(
+    device.createBuffer({ size: 256, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }),
+    256,
     (value) => value.destroy(),
   )
   const sampler = device.createSampler({ minFilter: 'linear', magFilter: 'linear' })
@@ -81,11 +91,14 @@ export function gpuScreen3D(device: GPUDevice, resources: Resources3D) {
     const pipeline = pipelines[Number(depth)]!
     const entries: GPUBindGroupEntry[] = [{ binding: 0, resource: image.createView() }]
     if (owner && data) {
-      device.queue.writeBuffer(buffer, 0, data(destination.width, destination.height, native))
+      const values = data(destination.width, destination.height, native)
+      device.queue.writeBuffer(buffer, 0, values.subarray(0, 16))
+      device.queue.writeBuffer(grade, 0, values.subarray(16))
       entries.push(
         { binding: 1, resource: sampler },
         { binding: 2, resource: owner.createView() },
         { binding: 3, resource: { buffer } },
+        { binding: 4, resource: { buffer: grade } },
       )
     }
     const encoder = device.createCommandEncoder()

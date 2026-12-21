@@ -2,8 +2,17 @@ import type { GraphicsBackend3D } from '../backend/index.ts'
 import type { BuiltScene3D, DrawList3D, FrameTargets3D, QualityTier3D, Shot3D } from '../draw-list/list.ts'
 import type { FrameHooks3D } from '../frame-hooks/listener.ts'
 import { chooseLook3D, program3D, type Look3D } from '../look/look.ts'
-
+import {
+  lookSettings3D,
+  lookPresets3D,
+  sharedLook3D,
+  type LookSettings3D,
+  type LookPreset3D,
+  type LookChanges3D,
+} from '../look-settings/settings.ts'
 export type FramePipeline3D = {
+  lighting?: LookSettings3D['lighting']
+  configure?(settings: LookSettings3D): void
   name: string
   grid?: Look3D['grid']
   suppressShake?(): boolean
@@ -55,7 +64,10 @@ export function framePipeline3D(look: Look3D): FramePipeline3D {
   }
 }
 
-export function pipelineSwitch3D(looks: readonly (Look3D | FramePipeline3D)[], initial: string | undefined) {
+export function pipelineSwitch3D(
+  looks: readonly (Look3D | FramePipeline3D)[],
+  initial: string | LookSettings3D | undefined,
+) {
   const shaders = looks.filter((look) => 'wgsl' in look)
   const pipelines = new Map<string, FramePipeline3D>()
   function choose(name = 'automata') {
@@ -66,13 +78,39 @@ export function pipelineSwitch3D(looks: readonly (Look3D | FramePipeline3D)[], i
     pipelines.set(name, pipeline)
     return pipeline
   }
-  let next = choose(initial)
+  let next: FramePipeline3D
+  let settings = lookSettings3D('vintage')
+  function apply(value: LookSettings3D) {
+    const { lighting } = value
+    const adapter = looks.find((entry): entry is FramePipeline3D => 'lighting' in entry && entry.lighting === lighting)
+    if (!adapter) {
+      const name = lighting === 'physical' ? 'modernLook3D' : 'vintageLook3D'
+      throw Error(
+        `The look asks for "${lighting}" lighting, but the game did not hand in ${name}. Pass it to openStage3D({ looks: [...] }).`,
+      )
+    }
+    adapter.configure?.(value)
+    next = adapter
+    settings = value
+  }
+  function setLook3D(change: LookPreset3D | LookChanges3D) {
+    apply(
+      typeof change === 'string' ? lookSettings3D(change, sharedLook3D(settings)) : lookSettings3D(settings, change),
+    )
+  }
+  function select(name: string) {
+    if (Object.hasOwn(lookPresets3D, name)) setLook3D(name as LookPreset3D)
+    else next = choose(name)
+  }
+  if (typeof initial === 'object') apply(lookSettings3D(initial))
+  else if (initial && Object.hasOwn(lookPresets3D, initial)) apply(lookSettings3D(initial as LookPreset3D))
+  else next = choose(initial)
   let current: FramePipeline3D | undefined
   let tier: QualityTier3D | undefined
   return {
-    look(name: string) {
-      next = choose(name)
-    },
+    look: select,
+    setLook3D,
+    look3D: () => settings,
     pending: (quality: QualityTier3D) => current !== next || tier !== quality,
     activate(backend: GraphicsBackend3D, scene: BuiltScene3D | null, quality: QualityTier3D) {
       current?.close()

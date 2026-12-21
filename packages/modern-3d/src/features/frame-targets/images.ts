@@ -35,7 +35,7 @@ function mip3D(source: TextureSource3D) {
 }
 export function glImages3D(gl: WebGL2RenderingContext, resources: Resources3D) {
   const cache = new Map<Pixels3D, WebGLTexture>()
-  return (source: Pixels3D, unit: number) => {
+  return (source: Pixels3D, unit: number, nearest = false) => {
     gl.activeTexture(gl.TEXTURE0 + unit)
     const target = gl.TEXTURE_2D
     const cached = cache.get(source)
@@ -48,10 +48,11 @@ export function glImages3D(gl: WebGL2RenderingContext, resources: Resources3D) {
         (value) => gl.deleteTexture(value),
       )
     gl.bindTexture(target, texture)
+    const min = nearest ? gl.NEAREST_MIPMAP_NEAREST : gl.LINEAR_MIPMAP_LINEAR
+    gl.texParameteri(target, gl.TEXTURE_MAG_FILTER, cloth || nearest ? gl.NEAREST : gl.LINEAR)
+    gl.texParameteri(target, gl.TEXTURE_MIN_FILTER, cloth ? gl.NEAREST : min)
     if (!cached) {
       cache.set(source, texture)
-      gl.texParameteri(target, gl.TEXTURE_MAG_FILTER, cloth ? gl.NEAREST : gl.LINEAR)
-      gl.texParameteri(target, gl.TEXTURE_MIN_FILTER, cloth ? gl.NEAREST : gl.LINEAR_MIPMAP_LINEAR)
       if (!cloth) {
         gl.texParameteri(target, gl.TEXTURE_WRAP_S, source.wrapS ?? gl.REPEAT)
         gl.texParameteri(target, gl.TEXTURE_WRAP_T, source.wrapT ?? gl.REPEAT)

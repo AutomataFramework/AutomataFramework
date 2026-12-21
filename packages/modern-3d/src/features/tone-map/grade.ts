@@ -42,7 +42,7 @@ function mood(
 export const moods3D = {
   day: mood('natural', {}, 0, [0.58, 0.74, 0.96]),
   dusk: mood('warm', { exposure: -0.45, brilliance: 0.38, vibrance: 0.24 }, 0.065, [1, 0.37, 0.18]),
-  night: mood('cool', { exposure: -1.9, temperature: -0.72, contrast: 0.22 }, 0.11, [0.05, 0.12, 0.36]),
+  night: mood('cool', { exposure: -1.9, temperature: -0.72, contrast: 0.16 }, 0.11, [0.05, 0.12, 0.36]),
   rain: mood('dramatic', { exposure: -0.6, saturation: -0.34, temperature: -0.3 }, 0.16, [0.19, 0.29, 0.36]),
   fog: mood('natural', { brilliance: 0.5, saturation: -0.45 }, 0.35, [0.47, 0.59, 0.68], 1.65),
 }

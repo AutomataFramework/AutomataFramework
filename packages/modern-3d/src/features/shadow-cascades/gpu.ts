@@ -35,11 +35,12 @@ export function gpuLights3D(
     (value) => value.destroy(),
   )
   const grid = clusters3D(device, resources, lights)
+  const cube = gpuSky3D(device, resources, caps.cubeSize, lights.sun)
   const entries = [
     ...grid.entries,
     { binding: 2, resource: depth.createView({ dimension: '2d-array' }) },
     { binding: 3, resource: device.createSampler({ compare: 'less-equal', magFilter: 'linear', minFilter: 'linear' }) },
-    { binding: 4, resource: gpuSky3D(device, resources, caps.cubeSize, lights.sun) },
+    { binding: 4, resource: cube.view },
     {
       binding: 5,
       resource: device.createSampler({ magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear' }),
@@ -115,7 +116,7 @@ export function gpuLights3D(
   }
   function begin(encoder: GPUCommandEncoder, commands: Command3D[], eye: Vector3D) {
     cursors.clear()
-    const matrices = lights.update(eye)
+    const matrices = lights.update(eye, cube.update)
     grid.begin(encoder)
     const draws = commands.map(caster)
     for (let layer = 0; layer < layers; layer++) {

@@ -47,12 +47,20 @@ export function gpuSky3D(device: GPUDevice, resources: Resources3D, size: number
     bytes,
     (value) => value.destroy(),
   )
-  for (const { face, width, level, pixels } of faces)
-    device.queue.writeTexture({ texture, mipLevel: level, origin: [0, 0, face] }, pixels, { bytesPerRow: width * 4 }, [
-      width,
-      width,
-    ])
-  return texture.createView({ dimension: 'cube' })
+  function upload(images: typeof faces) {
+    for (const { face, width, level, pixels } of images)
+      device.queue.writeTexture(
+        { texture, mipLevel: level, origin: [0, 0, face] },
+        pixels,
+        { bytesPerRow: width * 4 },
+        [width, width],
+      )
+  }
+  upload(faces)
+  return {
+    view: texture.createView({ dimension: 'cube' }),
+    update: (next: Sun) => upload(environment3D(size, next).faces),
+  }
 }
 export function glSky3D(gl: WebGL2RenderingContext, resources: Resources3D, sun: Sun) {
   const { faces, bytes, levels } = environment3D(64, sun)
@@ -60,21 +68,29 @@ export function glSky3D(gl: WebGL2RenderingContext, resources: Resources3D, sun:
   gl.activeTexture(gl.TEXTURE5)
   gl.bindTexture(gl.TEXTURE_CUBE_MAP, texture)
   gl.texStorage2D(gl.TEXTURE_CUBE_MAP, levels, gl.RGBA8, 64, 64)
-  for (const { face, width, level, pixels } of faces)
-    gl.texSubImage2D(
-      gl.TEXTURE_CUBE_MAP_POSITIVE_X + face,
-      level,
-      0,
-      0,
-      width,
-      width,
-      gl.RGBA,
-      gl.UNSIGNED_BYTE,
-      pixels,
-    )
+  function upload(images: typeof faces) {
+    for (const { face, width, level, pixels } of images)
+      gl.texSubImage2D(
+        gl.TEXTURE_CUBE_MAP_POSITIVE_X + face,
+        level,
+        0,
+        0,
+        width,
+        width,
+        gl.RGBA,
+        gl.UNSIGNED_BYTE,
+        pixels,
+      )
+  }
+  upload(faces)
   gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
   gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
   gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
-  return texture
+  function update(next: Sun) {
+    gl.activeTexture(gl.TEXTURE5)
+    gl.bindTexture(gl.TEXTURE_CUBE_MAP, texture)
+    upload(environment3D(64, next).faces)
+  }
+  return { texture, update }
 }
 declare const GPUTextureUsage: Record<'TEXTURE_BINDING' | 'COPY_DST', number>

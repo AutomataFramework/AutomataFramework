@@ -12,7 +12,7 @@ fn illuminate(base:vec3f,m:f32,r:f32,n:vec3f,p:vec3f,ambient:vec3f,power:f32,sky
  if(power==2.){return shade(base,m,r,n,p,ambient,1.);}
  let v=normalize(d[9].xyz-p);
  let f0=mix(vec3f(.04),base,m);
- var result=ambient*base;
+ var result=ambient*base*lights[20].w;
  if(power>0.){
  let index=clamp(dot(n,v),0.,1.)*19.;
  let e=mix(energy(i32(index)),energy(min(19,i32(index)+1)),fract(index));
@@ -47,7 +47,7 @@ ${filterGLSL}
 vec3 radiance(vec3 sampled){return sampled*sampled*4.;}
 vec3 illuminate(vec3 base,float m,float r,vec3 n,vec3 p,vec3 ambient,float power,float sky,float ao,vec3 bent){
  if(power==2.)return shade(base,m,r,n,p,ambient,1.);
- vec3 v=normalize(d[9].xyz-p),f0=mix(vec3(.04),base,m),result=ambient*base;
+ vec3 v=normalize(d[9].xyz-p),f0=mix(vec3(.04),base,m),result=ambient*base*lights[20].w;
  if(power>0.){
  float index=clamp(dot(n,v),0.,1.)*19.;
  vec2 e=mix(energy(int(index)),energy(min(19,int(index)+1)),fract(index));

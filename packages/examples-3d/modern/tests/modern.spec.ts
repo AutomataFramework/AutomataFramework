@@ -306,10 +306,10 @@ for (const backend of ['webgl2', 'webgpu'])
     }
     if (info.project.name === 'computer') {
       expect(await page.evaluate(() => (globalThis as Browser)['__automata3D'].film.lessMotion)).toBe(true)
-      const pool = async () =>
+      const terraceSample = async () =>
         page.evaluate(async () => {
           await new Promise(requestAnimationFrame)
-          const { colour, width, height } = await (globalThis as Browser)['__automata3D'].read()
+          const { colour, owner, width, height } = await (globalThis as Browser)['__automata3D'].read()
           let turquoise = 0,
             sum = 0
           for (let y = Math.floor(height * 0.55); y < height; y++)
@@ -318,21 +318,46 @@ for (const backend of ['webgl2', 'webgpu'])
               if (colour[offset + 1]! > colour[offset]! + 25) turquoise++
               sum += colour[offset]! + colour[offset + 1]! + colour[offset + 2]!
             }
-          return { turquoise, sum }
+          const head = Math.floor(owner.indexOf(60001) / width)
+          const span = Math.floor(owner.lastIndexOf(60001) / width) - head
+          function luminance(id: number, x: number, y: number) {
+            let total = 0,
+              samples = 0
+            for (const [i, value] of owner.entries()) {
+              if (
+                value !== id ||
+                Math.abs((i % width) - x) > span * 0.04 ||
+                Math.abs(Math.floor(i / width) - y) > span * 0.04
+              )
+                continue
+              total += 0.2126 * colour[i * 4]! + 0.7152 * colour[i * 4 + 1]! + 0.0722 * colour[i * 4 + 2]!
+              samples++
+            }
+            if (samples < 10) throw Error('Missing terrace patch for owner ' + id)
+            return total / samples
+          }
+          const chest = luminance(60001, width / 2, head + span * 0.28)
+          const floor = luminance(3, width * 0.7, height * 0.78)
+          return { turquoise, sum, chest, floor, bytes: (globalThis as Browser)['__automata3D'].look.bytes() }
         })
-      const day = await pool()
+      const day = await terraceSample()
       expect(day.turquoise).toBeGreaterThan(100)
       async function changeMood(mood: string) {
         await button('Mood').tap()
         await expect.poll(async () => (await game()).mood).toBe(mood)
       }
       await changeMood('dusk')
-      expect((await pool()).sum).not.toBe(day.sum)
+      expect((await terraceSample()).sum).not.toBe(day.sum)
       await changeMood('night')
-      expect((await pool()).sum).toBeLessThan(day.sum)
+      const night = await terraceSample()
+      expect(night.sum).toBeLessThan(day.sum)
+      expect(night.chest).toBeLessThan(day.chest / 4)
+      expect(night.chest).toBeLessThan(3 * night.floor)
+      expect(night.chest).toBeGreaterThan(0.2 * night.floor)
       await changeMood('rain')
       await changeMood('fog')
       await changeMood('day')
+      expect((await terraceSample()).bytes).toBe(day.bytes)
     }
     await button('Splat').tap()
     await page.waitForFunction(() => (globalThis as Browser)['__automata'].state().game.splat)

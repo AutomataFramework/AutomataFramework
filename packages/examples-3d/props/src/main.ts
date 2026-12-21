@@ -1,3 +1,4 @@
+import { contactPool3D } from '@automataframework/modern-3d'
 import { bothLooks } from '../../pose/src/looks.ts'
 import { azimuth, elevation } from './orbit.ts'
 import * as core from '@automataframework/core'
@@ -24,17 +25,20 @@ type Fixture = [Parameters<typeof vintageBox3D>[0], number, number, number, numb
 const boxes: Fixture[] = await (await fetch('content/fixtures.json')).json()
 const fixtures = boxes.map(([m, x, y, z, w, h, d], i) => vintageBox3D(m, at(x, y, z), at(w, h, d), 1000 + i))
 let tick = 0
+const contactPools = [contactPool3D(feet[0]!), contactPool3D(feet[1]!, 1.34, 0.86, 1)]
+for (const [material, x, , z] of boxes)
+  if (material === 'glow' && z > 4) contactPools.push(contactPool3D(at(x, 0, z), 0.48))
 const look = vintageLook3D({
   lightField,
   time: () => core.secondsFromTicks(tick),
   lessMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
-  contactPools: feet.map((position3D, index) => ({
-    position3D,
-    radius: index === 1 ? 0.72 : 0.58,
-    strength: index ? 0.8 : 0.67,
-  })),
+  contactPools,
 })
-const open = bothLooks(look, { meshes: [...shell.meshes, ...fixtures] }, { lightField })
+const open = bothLooks(
+  look,
+  { meshes: [...shell.meshes, ...fixtures] },
+  { lightField, contactPools, mood: 'day', film: { exterior: true } },
+)
 const settings = scene.cameras3D().look
 const speed = { x: 0, y: 0 }
 let yaw = 0,
@@ -105,6 +109,6 @@ startGame(
       }
       return open({ ...options, manifest })
     },
-    { yaw: () => yaw },
+    { yaw: () => yaw, contactPools },
   ),
 )

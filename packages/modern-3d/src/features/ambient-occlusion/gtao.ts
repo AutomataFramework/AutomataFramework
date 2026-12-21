@@ -31,9 +31,9 @@ for(var slice=0;slice<3;slice++){
  let q=vec2i(sampleUV*size);
  let delta=position((vec2f(q)+.5)/size,textureLoad(depth,q,0))-p;
  let range=length(delta);
- if(range>.002){
+ if(range>.002&&abs(dot(delta,view))<.68){
  let elevation=dot(delta,view)/range;
- horizon=max(horizon,mix(elevation,-1.,max(smoothstep(.16,.82,range),smoothstep(.42,1.1,f32(step*step)/16.))));
+ horizon=max(horizon,mix(elevation,-1.,max(smoothstep(.16,.68,range),smoothstep(.42,1.1,f32(step*step)/16.))));
  }}
  let h=f32(side)*min(acos(clamp(horizon,-1.,1.)),f32(side)*tilt+1.570796);
  visibility+=lengthN*(cosine+2.*h*sin(tilt)-cos(2.*h-tilt))*.25;
@@ -46,6 +46,7 @@ function blur(axis: string) {
  var sum=0.;var mass=0.;
  for(var i=-3;i<=3;i++){
  let sample=textureLoad(image,clamp(pixel+vec2i(${axis}),vec2i(0),size-1),0);
+ if(abs(sample.y-centre.y)>=.68){continue;}
  let weight=exp(-.24*f32(i*i)-abs(sample.y-centre.y)*18.);
  sum+=weight*sample.x;mass+=weight;
  }
@@ -76,5 +77,6 @@ export function occlusion3D(
 export const reprojectWGSL = `
 let prior=uv-textureLoad(velocity,pixel,0).xy;
 let sample=textureSampleLevel(occlusion,linear,prior,0.);
-let valid=film[6].y>0.&&all(prior>=vec2f(0))&&all(prior<=vec2f(1))&&sample.y>0.;
+let current=textureSampleLevel(occlusion,linear,uv,0.).y;
+let valid=abs(current-sample.y)<.68&&film[6].y>0.&&all(prior>=vec2f(0))&&all(prior<=vec2f(1))&&sample.y>0.;
 return vec4f(textureLoad(image,pixel,0).rgb*select(1.,sample.x,valid),1.);`

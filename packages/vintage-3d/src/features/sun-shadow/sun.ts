@@ -37,9 +37,9 @@ export function lighting3D(settings: VintageSettings3D, focus: Vector3D, time = 
   )
   data[407] = settings.ambientStrength ?? 1
   let start = 408
-  for (const { position3D, radius, strength } of contactPools) {
+  for (const { position3D, radius, strength, aspect = 1 } of contactPools) {
     if (radius <= 0 || strength <= 0) continue
-    data.set([position3D.x, position3D.y, position3D.z, radius, Math.min(1, strength)], start)
+    data.set([position3D.x, position3D.y, position3D.z, radius, Math.min(1, strength), aspect - 1], start)
     start += 8
     if (start === data.length) break
   }
@@ -65,14 +65,17 @@ vec3 illuminate(vec3 world,vec3 normal,vec3 ambient,float weight){
   vec3 n=normal/max(length(normal),0.000001);
   float cosine=max(0.,dot(n,lights[100].xyz));
   vec3 direct=lights[101].rgb*lights[100].w*cosine*weight*visibility(world,cosine);
-  float contact=1.;
+  float contact=0.;
   for(int i=102;i<${lightVectors};i+=2){
     vec4 pool=lights[i];
     if(pool.w<=0.)break;
-    vec3 delta=(world-pool.xyz)*vec3(1.,4.,1.);
-    contact*=1.-lights[i+1].x*(1.-smoothstep(0.,pool.w,length(delta)))*max(0.,n.y);
+    vec3 delta=world-pool.xyz;
+    vec2 local=delta.xz*vec2(1.,1.+lights[i+1].y)/pool.w;
+    float edge=max(0.,1.-dot(local,local));
+    float lift=delta.y/.024;
+    contact+=lights[i+1].x*edge*edge/(1.+lift*lift);
   }
-  return (ambient*lights[101].w+direct+pointLights(world,n))*contact;
+  return (ambient*lights[101].w+direct+pointLights(world,n))*(1.-min(.42,contact)*max(0.,n.y));
 }`
 export const lightingWGSL = `
 @group(0) @binding(4) var<uniform> lights:array<vec4f,${lightVectors}>;
@@ -94,12 +97,15 @@ fn illuminate(world:vec3f,normal:vec3f,ambient:vec3f,weight:f32)->vec3f{
   let n=normal/max(length(normal),0.000001);
   let cosine=max(0.,dot(n,lights[100].xyz));
   let direct=lights[101].rgb*lights[100].w*cosine*weight*visibility(world,cosine);
-  var contact=1.;
+  var contact=0.;
   for(var i=102;i<${lightVectors};i+=2){
     let pool=lights[i];
     if(pool.w<=0.){break;}
-    let delta=(world-pool.xyz)*vec3f(1.,4.,1.);
-    contact*=1.-lights[i+1].x*(1.-smoothstep(0.,pool.w,length(delta)))*max(0.,n.y);
+    let delta=world-pool.xyz;
+    let local=delta.xz*vec2f(1.,1.+lights[i+1].y)/pool.w;
+    let edge=max(0.,1.-dot(local,local));
+    let lift=delta.y/.024;
+    contact+=lights[i+1].x*edge*edge/(1.+lift*lift);
   }
-  return (ambient*lights[101].w+direct+pointLights(world,n))*contact;
+  return (ambient*lights[101].w+direct+pointLights(world,n))*(1.-min(.42,contact)*max(0.,n.y));
 }`

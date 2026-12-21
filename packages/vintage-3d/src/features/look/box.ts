@@ -1,7 +1,7 @@
 import type { BuiltMesh3D } from '@automataframework/3d'
 import type { Vector3D } from '@automataframework/core'
 import type { vintageMaterials3D } from '../material-shaders/material.ts'
-/** Metre-scale UVs, except tall wood faces fit one uninterrupted 1.9 m grain repeat. */
+/** Keep timber grain in metres even on tall uprights. */
 export function vintageBox3D(
   material: keyof typeof vintageMaterials3D,
   position3D: Vector3D,
@@ -37,7 +37,7 @@ export function vintageBox3D(
         normals[i * 3 + axis] = sign
         tangents[i * 3 + u] = direction
         uv[i * 2] = x * size[u]!
-        uv[i * 2 + 1] = material === 'wood' && v === 1 && size3D.y >= 1.9 ? 0.08 + y * 1.7 : y * size[v]!
+        uv[i * 2 + 1] = y * size[v]!
         i++
       }
     }

@@ -1,3 +1,5 @@
+import { contactPool3D } from '@automataframework/modern-3d'
+import { pose3D } from '@automataframework/3d/scene'
 import { bothLooks } from '../../pose/src/looks.ts'
 import * as core from '@automataframework/core'
 import * as studio from '@automataframework/3d'
@@ -64,11 +66,13 @@ export async function room(opacity: (id: string) => number) {
   }
   const { textures, materials } = await waymark()
   const scene = { meshes, opacity: (owner: number) => opacity(owners.get(owner) ?? '') }
+  const foot = contactPool3D(at(-3.5, 0, 0))
+  const contactPools = [foot, ...trees.map((tree) => contactPool3D(at(...tree.position3D), 1.12, 0.72))]
   const look = vintageLook3D({
     lightField,
     ditherFades: true,
     bark: (owner) => owner >= 2000 && owner < 2000 + trees.length,
-    contactPools: trees.map(({ position3D }) => ({ position3D: at(...position3D), radius: 1.12, strength: 0.82 })),
+    contactPools,
     textures,
     opacity: scene.opacity,
   })
@@ -78,15 +82,28 @@ export async function room(opacity: (id: string) => number) {
     pointLights: lamps.map((position3D) => ({ position3D, colour, radius: 6, strength: 1.5 })),
     sun: { sunKey: 'day', direction3D: at(-1, 0.79, 0.61), colour: [1, 0.9, 0.71], strength: 0.62, shadowRadius: 7 },
   })
-  const stage = bothLooks(look, scene, { lightField, materials })
+  const fill = [at(-3.6, 2.6, 1.8), at(4.6, 2.8, 1.8), at(-3.5, 3.5, -5.2)]
+  const points = fill.map((position3D) => ({ position3D, colour: [...colour], range: 6, lumens: 5100 }))
+  const stage = bothLooks(look, scene, { lightField, materials, contactPools, points, mood: 'day' })
   const assets = crowns.map(({ id, path }) => ({
     id,
     path: 'built/courtyard/' + path,
     kind: 'model3D' as const,
     surface: 'splat' as const,
   }))
-  const open = (options: Parameters<typeof stage>[0]) =>
-    stage({ ...options, manifest: { ...options.manifest, assets: [...options.manifest.assets, ...assets] } })
+  const open = async (options: Parameters<typeof stage>[0]) => {
+    const view = await stage({
+      ...options,
+      manifest: { ...options.manifest, assets: [...options.manifest.assets, ...assets] },
+    })
+    const render = view.draw
+    view.draw = (game, state) => {
+      const root = state.world.queryFirst(pose3D)?.get(pose3D)?.root
+      if (root) foot.position3D = at(root[12]!, root[13]!, root[14]!)
+      render(game, state)
+    }
+    return Object.assign(view, { contactPools })
+  }
   const engine = await physics.loadPhysics3D()
   function init() {
     physics.startPhysics3D(engine)

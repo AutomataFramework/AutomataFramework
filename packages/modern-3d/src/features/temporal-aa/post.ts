@@ -41,7 +41,7 @@ export function post3D(
     toneShader3D() + sharpenWGSL + (histogram ? '@group(0) @binding(10) var<storage,read> bins:array<u32,65>;' : '')
   const composite = `
  let light=${meter ? 'textureLoad(meter,vec2i(0),0).x' : 'bitcast<f32>(bins[64])'};
- let radiance=sharpen(uv)+textureSampleLevel(glow,linear,uv,0.).rgb*.34;
+ let radiance=sharpen(uv)+textureSampleLevel(glow,linear,uv,0.).rgb*film[14].w;
  return vec4f(tone(radiance*select(light,1.,film[4].w>0.),uv),1.);`
   return {
     finish(encoder: GPUCommandEncoder) {

@@ -44,7 +44,7 @@ export function calibrationSphere3D(centre: Vector3D, radius: number, material: 
 export function calibrationRows3D(
   centre: Vector3D,
   owner: number,
-  materials: Record<string, Partial<import('./settings.ts').Material3D>>,
+  materials: Record<string, Partial<import('../material-settings/settings.ts').Material3D>>,
 ) {
   return Array.from({ length: 20 }, (_, i) => {
     const [metallic, column] = [Number(i >= 10), i % 10] as const

@@ -30,7 +30,7 @@ export type PointLight3D = {
   cone?: { direction3D: Vector3D; innerCos: number; outerCos: number }
   flicker?: { amplitude: number; rate: number; seed: number }
 }
-export type ContactPool3D = { position3D: Vector3D; radius: number; strength: number }
+export type ContactPool3D = { position3D: Vector3D; radius: number; strength: number; aspect?: number }
 export type Sun3D = {
   sunKey: string
   direction3D: Vector3D

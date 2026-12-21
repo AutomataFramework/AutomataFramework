@@ -57,14 +57,24 @@ uniform highp sampler2D atlas,bumps;
 in vec3 world,axis,tangent;in vec2 uv,uv1;in vec4 sky;
 void main(){
  if(d[8].w>0.&&dot(axis,d[9].xyz-world)<0.)discard;
- vec2 delta=(texture(bumps,uv).xy*255.-128.)/127.*d[5].y;
- vec3 n=normalize(axis+tangent*delta.x+cross(axis,tangent)*delta.y);
+ vec2 st=d[6].y>0.?uv*d[6].yz:uv;
+ vec4 bump=texture(bumps,st);
+ float rough=d[6].y>0.?clamp(bump.a+d[6].w,.04,1.):d[5].x;
+ vec2 delta=(bump.xy*255.-128.)/127.*d[5].y;
+ vec3 n=normalize(axis+tangent*delta.x+cross(axis,tangent)*delta.y*(1.-2.*step(.5,d[8].w)*step(.001,axis.y)));
  vec4 lm=textureLod(atlas,uv1,0.);
  float ao=d[5].w==0.?1.:.09+sky.x*(.55+.12*sky.z);
- vec4 texel=texture(picture,uv);
+ vec4 texel=texture(picture,st);
  if(d[7].w>0.&&texel.a<.5)discard;
  vec3 base=d[4].rgb*texel.rgb;
- vec3 rgb=illuminate(base,d[4].w,d[5].x,n,world,d[5].w==3.?sky.xyz:lm.rgb*lm.a*8.*ao,d[5].w,sky.x,ao,normalize(n+vec3(sky.yz,0.)*.5))+base*d[5].z;
+ vec3 rgb=illuminate(base,d[4].w,rough,n,world,d[5].w==3.?sky.xyz:lm.rgb*lm.a*8.*ao,d[5].w,sky.x,ao,normalize(n+vec3(sky.yz,0.)*.5));
+ if(d[5].w==2.){
+ float reflection=reflect(normalize(world-d[9].xyz),n).y;
+ float spread=.05+rough*rough*.52;
+ float strip=exp(-pow(abs(reflection-.81)/spread,2.))*.1/spread;
+ rgb+=vec3(strip*smoothstep(.12,.28,n.y)*lights[20].w);
+ }
+ if(d[5].z>0.){rgb=rgb*.05+base*d[5].z*film[14].z*(.26+.74*max(0.,dot(n,normalize(d[9].xyz-world))));}
  if(d[6].x>0.)rgb=pond(uv,world);
  colour=vec4(finishColour(rgb,world),1.);owner=uint(round(sky.w));
 }`

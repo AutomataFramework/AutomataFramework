@@ -48,7 +48,7 @@ vec3 wet(vec3 lit,vec3 position,vec3 normal){
   vec3 view=normalize(d[18].xyz-position);
   float ripple=noiseAt(position.xz*vec2(18.,43.));
   float sheen=pow(1.-abs(view.y),3.)*(0.06+0.39*smoothstep(0.45,0.94,ripple));
-  return lit*0.63+(d[19].rgb+lit)*sheen;
+  return lit*(.63+.24*smoothstep(1.,2.,lights[101].w))+(d[19].rgb+lit)*sheen;
 }`
 export const wetWGSL = `
 fn wet(lit:vec3f,position:vec3f,normal:vec3f)->vec3f{
@@ -56,7 +56,7 @@ fn wet(lit:vec3f,position:vec3f,normal:vec3f)->vec3f{
   let view=normalize(d[18].xyz-position);
   let ripple=noiseAt(position.xz*vec2f(18.,43.));
   let sheen=pow(1.-abs(view.y),3.)*(0.06+0.39*smoothstep(0.45,0.94,ripple));
-  return lit*0.63+(d[19].rgb+lit)*sheen;
+  return lit*(.63+.24*smoothstep(1.,2.,lights[101].w))+(d[19].rgb+lit)*sheen;
 }`
 
 export const weatherGLSL = `
@@ -89,5 +89,5 @@ fn weather(c:vec4f,p:vec2i,size:vec2i,owner:u32)->vec3f{
 }`
 
 export function emission3D(glow: number, atmosphere: Atmosphere3D) {
-  return atmosphere === 'day' ? glow * 0.24 : glow
+  return atmosphere === 'day' ? glow * 0.42 : glow
 }

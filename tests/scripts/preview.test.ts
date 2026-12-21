@@ -183,6 +183,8 @@ test('3D-49 both 3D links lead to builds with relative imports', async () => {
   const body = commentBody('https://preview.example/', '1234567')
   const root = mkdtempSync(join(tmpdir(), 'preview-3d-'))
   await build3D(root)
+  expect(body).toContain('(https://preview.example/looks/)')
+  expect(readFileSync(join(root, 'looks/index.html'), 'utf8')).toContain('./main.js')
   expect(body).toContain('(https://preview.example/beautify/)')
   for (const file of ['index.html', 'main.js', 'hero.json', 'bendy.glb', 'robot.glb'])
     expect(existsSync(join(root, 'beautify', file))).toBe(true)

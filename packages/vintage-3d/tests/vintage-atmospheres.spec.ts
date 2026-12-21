@@ -1,0 +1,263 @@
+import { test, expect, type BrowserContext } from '@playwright/test'
+import { join } from 'node:path'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { courtyard } from './courtyard.ts'
+import { resurrect64 } from '../src/features/palette/palette.ts'
+import type { VintageSettings3D } from '../src/index.ts'
+import type { Studio } from './browser.ts'
+declare global {
+  interface Window {
+    setupVintage(mode: 'mesh', variant: 'dusk'): Promise<Studio>
+    studio: Studio
+  }
+}
+test.use({
+  launchOptions: {
+    ...(process.env.AUTOMATA_CHROMIUM ? { executablePath: process.env.AUTOMATA_CHROMIUM } : {}),
+    args: ['--enable-unsafe-webgpu', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+  },
+})
+type Options = Partial<VintageSettings3D> & { timeSeconds?: number; offset?: number; wide?: boolean }
+async function session(context: BrowserContext, kind: string) {
+  const { open, owners } = await courtyard(context)
+  const page = await open(kind)
+  const selected = await page.evaluate(async () => {
+    history.replaceState(null, '', '?look=vintage')
+    window.studio = await window.setupVintage('mesh', 'dusk')
+    return window.studio.backend.name
+  })
+  expect(selected).toBe(kind)
+  async function frame(name: string, options: Options = {}) {
+    const folder = process.env.VINTAGE_SHOTS
+    const result = await page.evaluate(
+      async ({ options: settings, capture }) => {
+        const { stage, pipeline, game, state, errors, backend } = window.studio
+        const { timeSeconds = 0, offset = 0, wide = false, ...changes } = settings
+        pipeline.update({ ...changes, time: () => timeSeconds })
+        const width = wide ? 1280 : 640,
+          height = wide ? 720 : 360
+        stage.fit(width, height, { left: offset, top: 0, width, height })
+        stage.draw(game, state)
+        const image = capture ? stage.canvas.toDataURL() : ''
+        const canvas = document.createElement('canvas')
+        canvas.width = width
+        canvas.height = height
+        const copy = canvas.getContext('2d')!
+        copy.drawImage(stage.canvas, 0, 0)
+        const display = copy.getImageData(0, 0, width, height).data
+        const native = await stage.readTargets3D()
+        const { colour, owner } = native
+        const means = [0, 0, 0]
+        let wrong = 0,
+          halo = 0
+        for (let y = 0; y < height; y++)
+          for (let x = 0; x < width; x++) {
+            const i = 4 * (y * width + x),
+              j = wide ? 4 * ((y >> 1) * 640 + (x >> 1)) : i
+            for (let c = 0; c < 3; c++) {
+              means[c]! += display[i + c]!
+              if (display[i + c] !== colour[j + c]) wrong++
+              if (!wide && c === 0 && owner[i / 4] !== 105 && owner[i / 4] !== 106 && display[i]! > colour[j]! + 10)
+                halo++
+            }
+          }
+        const handle = backend.native()
+        if (handle.kind === 'webgl2' && handle.gl.getError()) throw Error('WebGL error')
+        return {
+          image,
+          means: means.map((v) => v / (width * height)),
+          wrong,
+          halo,
+          still: changes.lessMotion ? new Uint8Array(display.buffer).toBase64() : undefined,
+          errors,
+          width: native.width,
+          height: native.height,
+          colour: colour.toBase64(),
+          owner: new Uint8Array(owner.buffer).toBase64(),
+        }
+      },
+      { options, capture: !!folder && !!name },
+    )
+    expect([result.width, result.height]).toEqual([640, 360])
+    expect(result.errors).toEqual([])
+    if (folder && name) {
+      mkdirSync(folder, { recursive: true })
+      writeFileSync(
+        join(folder, (kind === 'webgl2' ? '' : 'webgpu-') + name + (options.wide ? '-1280x720' : '-640x360') + '.png'),
+        Buffer.from(result.image.split(',')[1]!, 'base64'),
+      )
+    }
+    const colour = Buffer.from(result.colour, 'base64')
+    const owner = new Uint16Array(Uint8Array.from(Buffer.from(result.owner, 'base64')).buffer)
+    function mean(id?: number) {
+      let count = 0,
+        red = 0,
+        green = 0,
+        blue = 0,
+        clipped = 0
+      owner.forEach((value, i) => {
+        if (id !== undefined && value !== id) return
+        count++
+        red += colour[4 * i]!
+        green += colour[4 * i + 1]!
+        blue += colour[4 * i + 2]!
+        if (colour[4 * i] === 255) clipped++
+      })
+      return { luma: (0.2126 * red + 0.7152 * green + 0.0722 * blue) / count, warmth: (red - blue) / count, clipped }
+    }
+    if (folder && name) console.log(kind, name, mean(), mean(owners['yard-floor']))
+    return { ...result, colour, owner, mean }
+  }
+  async function close() {
+    const counts = await page.evaluate(async () => {
+      const { stage, game, state, backend } = window.studio
+      stage.look('plain')
+      stage.draw(game, state)
+      const plain = backend.gpuBytes()
+      stage.look('vintage')
+      stage.draw(game, state)
+      const { owner } = await stage.readTargets3D()
+      const reopened = backend.gpuBytes()
+      stage.release()
+      return [plain, reopened, backend.gpuBytes(), owner.includes(60001), owner.includes(100)]
+    })
+    expect(counts).toEqual([0, expect.any(Number), 0, true, true])
+    expect(counts[1]).toBeGreaterThan(0)
+    await page.close()
+  }
+  return { frame, close, floor: owners['yard-floor']! }
+}
+type Frame = Awaited<ReturnType<Awaited<ReturnType<typeof session>>['frame']>>
+const value = (picture: Frame, i: number) =>
+  3 * picture.colour[i]! + 6 * picture.colour[i + 1]! + picture.colour[i + 2]!
+function membership(frame: Frame, palette: readonly string[]) {
+  const allowed = new Set(palette.map((hex) => parseInt(hex.slice(1), 16)))
+  return frame.owner.every((_, i) => allowed.has(frame.colour.readUIntBE(i * 4, 3)))
+}
+function parity(a: Frame, b: Frame) {
+  const differences: Record<number, number> = {}
+  a.owner.forEach((id, i) => {
+    if ([1, -1, 640, -640].some((delta) => a.owner[i + delta] !== id)) return
+    if (id !== b.owner[i] || a.colour.readUIntBE(i * 4, 3) !== b.colour.readUIntBE(i * 4, 3))
+      differences[id] = (differences[id] ?? 0) + 1
+  })
+  if (process.env.VINTAGE_SHOTS) console.log(differences)
+  return Object.values(differences).reduce((sum, count) => sum + count, 0)
+}
+test('RST-22, RST-26, RST-89 native palettes and crisp display on both backends', async ({ context }) => {
+  async function check(kind: string) {
+    const { frame, close } = await session(context, kind)
+    const dusk = await frame('dusk')
+    expect(membership(dusk, resurrect64)).toBe(false)
+    expect(dusk.halo).toBeGreaterThan(100)
+    const clear = await frame('', { bloom: false, edges: false })
+    expect(clear.halo).toBe(0)
+    expect(clear.colour.equals(dusk.colour)).toBe(true)
+    const large = await frame('dusk', { wide: true, bloom: true })
+    expect(large.colour.equals(dusk.colour)).toBe(true)
+    const crt = await frame('dusk-crt', { wide: true, hybridScreen: true })
+    const edges = await frame('dusk-edges', { wide: true, hybridScreen: false, edges: true })
+    let darkened = 0
+    dusk.owner.forEach((id, i) => {
+      const edge = id >= 60001 && [1, -1, 640, -640].some((offset) => dusk.owner[i + offset] !== id)
+      const scale = edge ? 0.65 : 1
+      for (let c = 0; c < 3; c++)
+        if (Math.abs(edges.colour[4 * i + c]! - dusk.colour[4 * i + c]! * scale) > 1)
+          throw Error('Unexpected silhouette at ' + i)
+      if (edge && edges.colour[4 * i]! < dusk.colour[4 * i]!) darkened++
+    })
+    expect(darkened).toBeGreaterThan(300)
+    const palette = await frame('dusk-palette', { wide: true, palette: 'resurrect64', edges: false })
+    expect(membership(palette, resurrect64)).toBe(true)
+    expect(palette.wrong).toBe(0)
+    const masked = await frame('', { wide: true, hybridScreen: true })
+    for (const [before, after] of [
+      [large, crt],
+      [palette, masked],
+    ] as const) {
+      expect(after.means).not.toEqual(before.means)
+      expect(after.means.every((v, i) => Math.abs(before.means[i]! - v) <= 4)).toBe(true)
+    }
+    const outlined = await frame('', { edges: true, hybridScreen: false })
+    expect(membership(outlined, resurrect64)).toBe(true)
+    let steps = 0
+    palette.owner.forEach((id, i) => {
+      const change = value(palette, 4 * i) - value(outlined, 4 * i)
+      if (change === 0) return
+      if (id < 60001 || change < 0 || ![1, -1, 640, -640].some((offset) => palette.owner[i + offset] !== id))
+        throw Error('Unexpected palette step')
+      steps++
+    })
+    expect(steps).toBeGreaterThan(100)
+    const custom = ['#112233', '#eec388', '#883322']
+    expect(membership(await frame('', { palette: custom, edges: true }), custom)).toBe(true)
+    await close()
+    return palette
+  }
+  const gl = await check('webgl2')
+  const gpu = await check('webgpu')
+  expect(parity(gl, gpu)).toBeLessThan(100)
+})
+for (const kind of ['webgl2', 'webgpu'])
+  test('RST-25, RST-47, RST-60, RST-85 weather, motion and look switching on ' + kind, async ({ context }) => {
+    const { frame, close, floor } = await session(context, kind)
+    const day = await frame('day', { atmosphere: 'day' })
+    await frame('day', { wide: true })
+    const dusk = await frame('', { atmosphere: 'dusk' })
+    const night = await frame('night', { atmosphere: 'night' })
+    await frame('night', { wide: true })
+    const fog = await frame('fog', { atmosphere: 'fog', wide: true })
+    const rain = await frame('rain', { atmosphere: 'rain', wide: true })
+    expect(rain.mean(floor).luma).toBeLessThan(day.mean(floor).luma)
+    expect(night.mean(106).luma).toBeGreaterThan(night.mean(100).luma)
+    for (const picture of [night, dusk, rain]) expect(picture.mean(100).clipped).toBe(0)
+    expect(night.mean().luma).toBeLessThan(rain.mean().luma)
+    expect(rain.mean().luma).toBeLessThan(day.mean().luma)
+    expect(dusk.mean().luma).toBeLessThan(day.mean().luma)
+    expect(fog.mean().luma).toBeGreaterThan(day.mean().luma)
+    expect(dusk.mean().warmth).toBeGreaterThan(day.mean().warmth)
+    expect(day.mean().warmth).toBeGreaterThan(rain.mean().warmth)
+    expect(night.mean().warmth).toBeLessThan(rain.mean().warmth)
+    expect(fog.mean().warmth).toBeLessThan(day.mean().warmth)
+    const moving = await frame('', { timeSeconds: 0.3 })
+    expect(moving.colour.equals(rain.colour)).toBe(false)
+    const calm = await frame('', {
+      lessMotion: true,
+      hybridScreen: true,
+      pointLights: [
+        {
+          position3D: { x: 4, y: 1, z: 1 },
+          colour: [1, 0.6, 0.2],
+          radius: 3,
+          strength: 1,
+          flicker: { amplitude: 0.6, rate: 1, seed: 0 },
+        },
+      ],
+    })
+    const later = await frame('', { timeSeconds: 0.25, lessMotion: true })
+    expect(calm.still === later.still).toBe(true)
+    expect(calm.colour.equals(later.colour)).toBe(true)
+    expect(calm.means).toEqual(later.means)
+    await close()
+  })
+
+for (const kind of ['webgl2', 'webgpu'])
+  test('RST-89 still and sliding palette frames in every atmosphere on ' + kind, async ({ context }) => {
+    const { frame, close } = await session(context, kind)
+    async function check(atmosphere: VintageSettings3D['atmosphere']) {
+      const first = await frame('', { atmosphere, palette: 'resurrect64', edges: true })
+      const still = await frame('')
+      expect(still.colour.equals(first.colour), atmosphere).toBe(true)
+      const shifted = await frame('', { offset: 1 })
+      const changed = first.owner.filter(
+        (_, i) => i % 640 !== 639 && first.colour.readUInt32BE(i * 4) !== shifted.colour.readUInt32BE(i * 4 + 4),
+      )
+      expect(changed.length / (639 * 360), atmosphere).toBeLessThan(0.02)
+    }
+    await check('day')
+    await check('dusk')
+    await check('night')
+    await check('rain')
+    await check('fog')
+    await close()
+  })

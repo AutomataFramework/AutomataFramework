@@ -106,6 +106,9 @@ importers:
       '@automataframework/shell':
         specifier: workspace:*
         version: link:../shell
+      '@automataframework/vintage-3d':
+        specifier: workspace:*
+        version: link:../vintage-3d
 
   packages/extensions:
     dependencies:

@@ -339,6 +339,10 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Build [a sector shell](../examples/sectors3D.json) with separate lightmap charts | `packages/build-3d/tests/shell.test.ts` | "RST-87 every chart has two clear texels on all sides and packs identically" |
 | Render the [Vintage courtyard](../../packages/vintage-3d/README.md) with meshes and splats | `packages/vintage-3d/tests/vintage-surfaces.spec.ts` | "RST-22, RST-85, RST-89 Vintage courtyard on both software backends" |
 | Move the sun across a column and select the nearest 32 lamps | `packages/vintage-3d/tests/vintage-lights-shadows.spec.ts` | "RST-22, RST-23, RST-24, RST-85 nearest lights, soft contacts and moving sun on both backends" |
+| Explore the Vintage courtyard, orbit and switch figure surfaces | `packages/examples-3d/looks/tests/looks.spec.ts` | "RST-67, RST-68 explore the Vintage courtyard" |
+| Check silhouette edges and the native palette at double size | `packages/vintage-3d/tests/vintage-atmospheres.spec.ts` | "RST-22, RST-26, RST-89 native palettes and crisp display on both backends" |
+| Check palette stability in each atmosphere | `packages/vintage-3d/tests/vintage-atmospheres.spec.ts` | "RST-89 still and sliding palette frames in every atmosphere" |
+| Change weather, freeze motion and switch looks | `packages/vintage-3d/tests/vintage-atmospheres.spec.ts` | "RST-25, RST-47, RST-60, RST-85 weather, motion and look switching" |
 | Light mesh and splat figures at a doorway | `packages/vintage-3d/tests/vintage-lights-shadows.spec.ts` | "Vintage courtyard lanterns light both figures and the shop on both backends" |
 | Walk a compiled world through doors and steps | `packages/worlds/tests/features/built-world/world.test.ts` | "RST-19 a walker reaches each named sector across a door, sloped floor and step ramp" |
 | Explain how to install a missing browser | `packages/tools/tests/features/commands/packs.test.ts` | "RST-90 a missing browser gives one installation sentence for inspection, measurement and decoding" |

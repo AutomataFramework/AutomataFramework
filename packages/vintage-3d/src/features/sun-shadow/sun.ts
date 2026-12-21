@@ -23,10 +23,10 @@ export function sunMatrix3D(direction: Vector3D, focus: Vector3D, radius: number
   return matrix
 }
 
-export function lighting3D(settings: VintageSettings3D, focus: Vector3D) {
+export function lighting3D(settings: VintageSettings3D, focus: Vector3D, time = settings.time?.() ?? 0) {
   const { sun, pointLights = [], lessMotion, contactPools = [], atmosphere } = settings
   const data = new Float32Array(lightVectors * 4)
-  data.set(packLights3D(pointLights, focus, settings.time?.() ?? 0, lessMotion))
+  data.set(packLights3D(pointLights, focus, time, lessMotion))
   const direction = normalize3D(sun?.direction3D ?? { x: -0.58, y: 0.76, z: 0.45 })
   data.set(sunMatrix3D(direction, focus, sun?.shadowRadius ?? 8), 384)
   data.set([direction.x, direction.y, direction.z, sun?.strength ?? 0.43], 400)

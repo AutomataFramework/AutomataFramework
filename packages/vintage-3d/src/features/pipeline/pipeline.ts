@@ -4,11 +4,15 @@ import { resources3D, sceneLayout3D } from '../geometry/resources.ts'
 import { lighting3D } from '../sun-shadow/sun.ts'
 import type { Command3D } from '../scene-shaders/scene.ts'
 import { passes3D, prepareSurface3D } from '../transparency/order.ts'
+import { gridOffset3D } from '../palette/palette.ts'
+import { screenData3D } from '../hybrid-screen/screen.ts'
 import { glPipeline3D } from './gl.ts'
 import { gpuPipeline3D } from './gpu.ts'
 
 export function vintageCorePipeline3D(options: Partial<VintageSettings3D> = {}): FramePipeline3D {
-  const settings = { ...vintageDefaults3D, ...options }
+  return pipeline3D({ ...vintageDefaults3D, ...options })
+}
+export function pipeline3D(settings: VintageSettings3D): FramePipeline3D {
   let resources: ReturnType<typeof resources3D>, targets: typeof resources
   let renderer: ReturnType<typeof glPipeline3D> | ReturnType<typeof gpuPipeline3D>
   let surface: ReturnType<typeof renderer.resize>
@@ -21,8 +25,8 @@ export function vintageCorePipeline3D(options: Partial<VintageSettings3D> = {}):
       const native = backend.native()
       renderer =
         native.kind === 'webgl2'
-          ? glPipeline3D(native.gl, resources, settings.bloom)
-          : gpuPipeline3D(backend, native.device, native.context, resources, settings.bloom)
+          ? glPipeline3D(native.gl, resources)
+          : gpuPipeline3D(backend, native.device, native.context, resources)
       const meshes = scene?.meshes.map(prepareSurface3D) ?? []
       for (const mesh of meshes) renderer.upload(mesh.vertices, sceneLayout3D)
       passes = passes3D(meshes, settings)
@@ -44,16 +48,19 @@ export function vintageCorePipeline3D(options: Partial<VintageSettings3D> = {}):
       }
     },
     draw(frame, shot, hooks) {
-      const lights = lighting3D(settings, shot.target3D)
+      const time = settings.time?.() ?? 0
+      const lights = lighting3D(settings, shot.target3D, time)
       const solid: Command3D[] = []
       const pass = passes(frame, shot, frameTargets.width, frameTargets.height, (command) => solid.push(command))
       renderer.shadow(lights, solid)
-      const draw = surface.begin(frame.solid.background)
+      const draw = surface.begin(
+        screenData3D(settings, time, gridOffset3D(frame.projection, frameTargets.width, frameTargets.height)),
+      )
       for (const command of solid) draw(command)
-      surface.finish()
       frameTargets.drawFaded = pass.drawFaded
       hooks.postSolid(frameTargets, frame)
-      pass.finish(surface.begin, surface.finish)
+      pass.finish(draw)
+      surface.finish()
       hooks.beforePresent(frameTargets)
       surface.present()
     },

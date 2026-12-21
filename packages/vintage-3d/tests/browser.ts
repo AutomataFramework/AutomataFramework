@@ -12,12 +12,12 @@ import {
 } from '@automataframework/3d'
 import { spawnFigure3D, stepFigures3D, pose3D } from '@automataframework/3d/scene'
 import { automataBase3D } from '../../base-3d/src/index.ts'
-import { vintageCorePipeline3D, type ClothBinding3D } from '../src/index.ts'
+import { vintageLook3D, type ClothBinding3D } from '../src/index.ts'
 import { shop3D, slab3D } from './hall.ts'
 const at = (x: number, y: number, z: number) => ({ x, y, z })
 const bytes = async (path: string) => new Uint8Array(await (await fetch(path)).arrayBuffer())
 const encode = (values: Uint16Array | Float32Array) => new Uint8Array(values.buffer).toBase64()
-async function render(
+async function setup(
   mode: 'mesh' | 'splat',
   variant: 'normal' | 'pane' | 'night' | 'gradient' | 'day' | 'dusk' | 'unlit',
 ) {
@@ -51,7 +51,7 @@ async function render(
     print.bytes.set([red, i % 2 ? 230 : 30, 100, 255], i * 4)
   }
   const bindings = new Map<object, ClothBinding3D>()
-  const pipeline = vintageCorePipeline3D({
+  const pipeline = vintageLook3D({
     cloth(batch) {
       if (variant !== 'normal' || batch.uniforms[35] !== 60001) return
       const { geometry } = batch
@@ -128,7 +128,7 @@ async function render(
     size: [640, 360],
     languages: ['en'],
     start: 'play',
-    look3D: 'vintage',
+    look3D: location.search ? 'plain' : 'vintage',
     assets: automataBase3D.map((item) => item.asset),
     content: automataBase3D.map((item) => item.content),
   }
@@ -176,14 +176,36 @@ async function render(
     stage.draw(game, state)
     return variant === 'normal' || courtyard ? stage.canvas.toDataURL() : ''
   }
+  return {
+    stage,
+    draw,
+    pipeline,
+    backend: backend!,
+    counts,
+    order,
+    errors,
+    bindings,
+    pools,
+    game,
+    state,
+    hide() {
+      showFigures = false
+    },
+    solid: () => solid,
+  }
+}
+async function render(...args: Parameters<typeof setup>) {
+  const [, variant] = args
+  const { stage, draw, pipeline, backend, counts, order, errors, bindings, pools, game, state, hide, solid } =
+    await setup(...args)
   const native = draw(640, 360)
   const { colour, owner, depth, width, height } = await stage.readTargets3D()
-  const beforeGlass = await solid
+  const beforeGlass = await solid()
   const display = draw(1280, 720)
   let castPixels = 0,
     contactPixels = 0
   if (variant === 'day') {
-    showFigures = false
+    hide()
     stage.draw(game, state)
     const bare = await stage.readTargets3D()
     pools.length = 0
@@ -243,5 +265,6 @@ async function render(
   counts.push(backend!.gpuBytes())
   return result
 }
-Object.assign(window, { renderVintage: render })
+export type Studio = Awaited<ReturnType<typeof setup>>
+Object.assign(window, { renderVintage: render, setupVintage: setup })
 export type Render = typeof render

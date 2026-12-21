@@ -33,7 +33,7 @@ export function glDraw3D(gl: WebGL2RenderingContext, resources: Resources3D) {
   const programs = new Map<Shader3D, WebGLProgram>()
   const vertices = glVertices3D(gl, resources),
     image = glImages3D(gl, resources)
-  function draw({ shader, vertices: points, data, image: source, cloth, blend }: Command3D) {
+  function draw({ shader, vertices: points, data, image: source, cloth, figure, blend }: Command3D) {
     let program = programs.get(shader)
     if (!program) {
       program = link3D(
@@ -57,7 +57,12 @@ export function glDraw3D(gl: WebGL2RenderingContext, resources: Resources3D) {
     }
     if (blend || shader.layout.instances) {
       gl.enable(gl.BLEND)
-      gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
+      gl.blendFuncSeparate(
+        gl.SRC_ALPHA,
+        gl.ONE_MINUS_SRC_ALPHA,
+        blend || figure ? gl.ZERO : gl.ONE,
+        blend ? gl.ONE_MINUS_SRC_ALPHA : gl.ZERO,
+      )
     } else gl.disable(gl.BLEND)
     const count = points.length / shader.layout.widths.reduce((sum, width) => sum + width, 0)
     if (shader.layout.instances) gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, count)
@@ -76,11 +81,12 @@ export function gpuDraw3D(device: GPUDevice, resources: Resources3D) {
   let index = 0
   function draw(
     pass: GPURenderPassEncoder,
-    { shader, vertices: points, data, image: source = white3D, cloth, blend }: Command3D,
+    { shader, vertices: points, data, image: source = white3D, cloth, figure, blend }: Command3D,
   ) {
     const variants = programs.get(shader) ?? []
     programs.set(shader, variants)
-    let pipeline = variants[Number(blend)]
+    const variant = shader.layout.instances && !figure && !blend ? 2 : Number(blend)
+    let pipeline = variants[variant]
     if (!pipeline) {
       const module = device.createShaderModule({ code: headerWGSL + shader.wgsl })
       pipeline = device.createRenderPipeline({
@@ -98,7 +104,10 @@ export function gpuDraw3D(device: GPUDevice, resources: Resources3D) {
                   ...((blend || shader.layout.instances) && {
                     blend: {
                       color: { srcFactor: 'src-alpha', dstFactor: 'one-minus-src-alpha' },
-                      alpha: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' },
+                      alpha: {
+                        srcFactor: blend || figure ? 'zero' : 'one',
+                        dstFactor: blend ? 'one-minus-src-alpha' : 'zero',
+                      },
                     },
                   }),
                 },
@@ -106,7 +115,7 @@ export function gpuDraw3D(device: GPUDevice, resources: Resources3D) {
               ],
         },
       })
-      variants[Number(blend)] = pipeline
+      variants[variant] = pipeline
     }
     const buffer = (uniforms[index++] ??= resources.keep(
       device.createBuffer({ size: data.byteLength, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }),

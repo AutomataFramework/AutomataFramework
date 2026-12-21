@@ -441,14 +441,14 @@ test('RST-1 tools keep 3,000 lines across six parts and 60 for command packs', (
   }
 })
 
-test('the figure example counts only source up to 120 lines', () => {
-  const folder = 'examples-3d/figure'
-  const root = plant(120, folder + '/src')
-  plant(121, folder + '/tests', root)
-  plant(121, folder + '/public', root)
-  expect(over(root)).toEqual([])
-  expect(over(plant(121, folder + '/src', root))).toEqual([folder])
-})
+for (const folder of ['examples-3d/figure', 'examples-3d/looks'])
+  test(folder + ' counts only source up to 120 lines', () => {
+    const root = plant(120, folder + '/src')
+    plant(121, folder + '/tests', root)
+    plant(121, folder + '/public', root)
+    expect(over(root)).toEqual([])
+    expect(over(plant(121, folder + '/src', root))).toEqual([folder])
+  })
 
 test('sector compiler parts have separate budgets', () => {
   expect(over(plant(251, 'build-3d/src/features/plan-schema'))).toEqual(['build-3d/plan-schema'])
@@ -514,11 +514,16 @@ test('Vintage parts stay within their individual budgets', () => {
     geometry: 250,
     'point-lights': 250,
     'sun-shadow': 250,
+    atmosphere: 250,
     'scene-shaders': 300,
     'figure-shaders': 200,
     'figure-splats': 250,
     transparency: 150,
+    edges: 120,
+    palette: 150,
+    'hybrid-screen': 250,
     pipeline: 250,
+    look: 150,
     rest: 60,
   })) {
     const folder = 'vintage-3d/src' + (part === 'rest' ? '' : '/features/' + part)

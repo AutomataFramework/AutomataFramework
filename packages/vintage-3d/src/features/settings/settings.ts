@@ -9,9 +9,9 @@ export function nativeGrid3D(width: number, height: number) {
 
 export const daylight3D = {
   day: [1.08, 1.03, 0.96],
-  dusk: [1.02, 0.74, 0.64],
-  night: [0.27, 0.35, 0.52],
-  rain: [0.62, 0.69, 0.78],
+  dusk: [1.08, 0.76, 0.58],
+  night: [0.19, 0.29, 0.54],
+  rain: [0.5, 0.62, 0.78],
   fog: [0.82, 0.86, 0.88],
 }
 export type Atmosphere3D = keyof typeof daylight3D
@@ -42,7 +42,7 @@ export type Sun3D = {
 export type VintageSettings3D = {
   pointLights?: readonly PointLight3D[]
   contactPools?: readonly ContactPool3D[]
-  sun?: Sun3D
+  sun?: Sun3D | undefined
   time?: () => number
   lessMotion?: boolean
   ambientStrength?: number
@@ -52,7 +52,7 @@ export type VintageSettings3D = {
   hybridScreen: boolean
   bloom: boolean
   splatLod: { nearPixels: number; farPixels: number; farStride: number; nearScale: number }
-  lightField?: LightField3D
+  lightField?: LightField3D | undefined
   textures?: Readonly<Record<string, TextureSource3D>>
   cloth?: (batch: FigureBatch3D) => ClothBinding3D | undefined
 }

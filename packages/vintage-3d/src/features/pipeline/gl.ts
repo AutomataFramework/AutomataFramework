@@ -1,11 +1,12 @@
+import { glRead3D } from '../geometry/read.ts'
 import { cast3D } from '../sun-shadow/pass.ts'
 import type { Command3D } from '../scene-shaders/scene.ts'
 import type { Resources3D } from '../geometry/resources.ts'
 import { glDraw3D } from '../scene-shaders/draw.ts'
-import { glScreen3D, readScene3D } from '../scene-shaders/screen.ts'
+import { type Screen3D, glScreen3D, unpackDepth3D } from '../hybrid-screen/screen.ts'
 
-export function glPipeline3D(gl: WebGL2RenderingContext, resources: Resources3D, bloom: boolean) {
-  const screen = glScreen3D(gl, resources, bloom)
+export function glPipeline3D(gl: WebGL2RenderingContext, resources: Resources3D) {
+  const screen = glScreen3D(gl, resources)
   const { upload, draw, shadow } = glDraw3D(gl, resources)
   const first = gl.COLOR_ATTACHMENT0,
     second = gl.COLOR_ATTACHMENT1
@@ -33,25 +34,47 @@ export function glPipeline3D(gl: WebGL2RenderingContext, resources: Resources3D,
     const scene = framebuffer()
     const colour = attach(first, gl.RGBA8, gl.LINEAR)
     const depth = attach(gl.DEPTH_ATTACHMENT, gl.DEPTH_COMPONENT24)
-    attach(second, gl.R16UI)
-    function begin(background?: number[]) {
+    const owner = attach(second, gl.R16UI)
+    let data: Screen3D
+    function begin(screenData: Screen3D) {
+      data = screenData
+      const background = [0, 0, 0, 1]
       gl.bindFramebuffer(gl.FRAMEBUFFER, scene)
       gl.viewport(0, 0, width, height)
       gl.drawBuffers([first, second])
       gl.enable(gl.DEPTH_TEST)
       gl.depthFunc(gl.LESS)
       gl.depthMask(true)
-      if (!background) return draw
       gl.clearBufferfv(gl.COLOR, 0, background)
       gl.clearBufferuiv(gl.COLOR, 1, [0, 0, 0, 0])
       gl.clearBufferfv(gl.DEPTH, 0, [1])
-      return draw
+      return (command: Command3D) => {
+        if (command.blend) {
+          gl.bindFramebuffer(gl.FRAMEBUFFER, scene)
+          gl.enable(gl.DEPTH_TEST)
+        }
+        draw(command)
+      }
     }
     return {
       begin,
-      read: () => readScene3D(gl, screen, width, height, scene, packed, depth),
+      async read() {
+        screen(depth, packed, width, height)
+        const distances = unpackDepth3D(glRead3D(gl, width, height))
+        screen(colour, packed, width, height, owner, data)
+        const pixels = glRead3D(gl, width, height)
+        gl.bindFramebuffer(gl.FRAMEBUFFER, scene)
+        gl.readBuffer(gl.COLOR_ATTACHMENT1)
+        const labels = new Uint32Array(width * height * 4)
+        gl.readPixels(0, 0, width, height, gl.RGBA_INTEGER, gl.UNSIGNED_INT, labels)
+        const values = new Uint16Array(width * height)
+        for (let y = 0; y < height; y++)
+          for (let x = 0; x < width; x++) values[y * width + x] = labels[((height - y - 1) * width + x) * 4]!
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+        return { width, height, colour: pixels, owner: values, depth: distances }
+      },
       finish() {},
-      present: () => screen(colour, null, gl.drawingBufferWidth, gl.drawingBufferHeight),
+      present: () => screen(colour, null, gl.drawingBufferWidth, gl.drawingBufferHeight, owner, data),
     }
   }
   function renderShadow(lights: Float32Array<ArrayBuffer>, solid: Command3D[]) {

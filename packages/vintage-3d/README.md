@@ -4,12 +4,12 @@ Render a built scene and the stage’s mesh or splat draws on a native grid with
 
 ```ts
 import { openStage3D, readBuiltScene3D, readLightField3D } from '@automataframework/3d'
-import { vintageCorePipeline3D } from '@automataframework/vintage-3d'
+import { vintageLook3D } from '@automataframework/vintage-3d'
 
 const lightField = readLightField3D(lightBytes)
 const scene = readBuiltScene3D(shellBytes, { light: lightField })
 const feet = { x: 3.4, y: 0, z: 1.32 }
-const vintage = vintageCorePipeline3D({
+const vintage = vintageLook3D({
   lightField,
   atmosphere: 'dusk',
   ambientStrength: 0.78,
@@ -36,6 +36,10 @@ The sun direction points from the surface toward the sun. Set `sunKey` to the ba
 
 Vintage picks the 32 active lamps nearest the camera target. Equal distances use the lamp ID, then input order. Where lamps overlap, their combined light rolls off smoothly while preserving the colour ratios. A cone points out from the lamp. Set `innerCos` above `outerCos` for a soft boundary. For replayable flicker, supply `time: () => tick / ticksPerSecond` and a lamp's `flicker` with fractional `amplitude`, `rate` in cycles per second and `seed` in radians. Time defaults to zero. Set `lessMotion: true` to hold the original strength.
 
-Palette, silhouette edges and hybrid screen settings are reserved for the later presentation pass. They default to off.
+Change the look between frames with `vintage.update({ atmosphere: 'rain', lessMotion: true })`. The same call can replace the sun, lamps, light field and contact pools. Day has light haze, dusk has warm highlights and cool shadows, night has a navy sky, rain adds moving streaks and wet reflections, and fog reduces distant contrast. Less motion freezes the rain and turns off lamp and display flicker.
+
+The optional effects default to off. Set `edges: true` to darken the inside of a figure’s silhouette by one native pixel. Set `palette: 'resurrect64'` or supply 1 to 64 `#rrggbb` strings for ordered dithering and nearest scaling. The picture fits at the largest whole multiple, with the first palette colour filling any border. Below native size it uses nearest sampling. Set `hybridScreen: true` for scanlines and a colour mask. Native readback includes the weather, edges and palette. Bloom and the screen mask affect only the display.
+
+Open `/looks/?atmosphere=dusk&palette=resurrect64&edges=1&crt=1&surface=splat` to try all four switches. Press A to cycle the weather, P for the palette, E for edges, T for the screen and V for splats. Drag, use the arrow keys or move the right stick to orbit. Click the canvas for mouse look and press Escape to release it. Press C to recenter.
 
 For readback, `postSolid` sees opaque surfaces and `beforePresent` sees glass and faded draws. Transparent surfaces preserve the depth and owner behind them. Assign separate owners to adjacent opaque panels when comparing interior pixels across backends.

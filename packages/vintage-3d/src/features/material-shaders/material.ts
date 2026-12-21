@@ -13,7 +13,7 @@ export const vintageMaterials3D = {
   glass: finish(6, [0.4, 0.48, 0.51], 0.1, 0.02, 0, true),
   slate: finish(7, [0.31, 0.325, 0.345], 0.62, 0.28),
   stone: finish(8, [0.63, 0.6, 0.535], 0.85, 0.36),
-  glow: finish(9, [1, 0.54, 0.19], 0.4, 0, 0.88),
+  glow: finish(9, [1, 0.65, 0.21], 0.4, 0, 0.88),
 }
 export function vintageMaterial3D(name?: string, condition: BuiltMesh3D['condition'] = 'weathered') {
   const key = name && Object.hasOwn(vintageMaterials3D, name) ? (name as keyof typeof vintageMaterials3D) : 'stone'

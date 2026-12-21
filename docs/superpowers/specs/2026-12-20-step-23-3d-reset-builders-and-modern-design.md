@@ -34,6 +34,28 @@ six locked decisions and one later direction, recorded in [Locked owner decision
 What this spec had to decide beyond them is listed in [Decisions for the owner](#decisions-for-the-owner). Ten of
 those are the owner's to confirm: K2, K3, K4, K6, K9, K12, K14, K17, K21 and K24.
 
+## Amendments (2026-12-21)
+
+A companion spec,
+[ports and adapters, one configurable look and five public seams](2026-12-21-step-23-ports-adapters-unified-look-and-seams-design.md),
+amends this one and adds a refactor phase, RF-1 to RF-13, between R5-4 and R5-7. Where the two disagree, the
+companion wins. It is a draft until its design review and the owner's approval. It changes these places here:
+
+- **The palette.** Palette conversion moves into the art pipeline, and Vintage's display-stage palette pass is
+  removed. RST-22, RST-26 and RST-77 are amended.
+- **The looks.** Vintage and Modern become the `"vintage"` and `"modern"` presets of one `LookSettings3D`.
+  RST-25, RST-45 and RST-46 are amended, and R5-5 is closed by RF-9.
+- **The grade.** The parametric grade, six filters and five moods are specified, and specular occlusion from
+  ambient occlusion joins Phase 1. Colour lookup tables and `colour-tables` leave Phase 7. Motion blur stays
+  there. RST-60 is amended.
+- **Characters.** Stitched garment panels in layers replace the single shell, and secondary motion of at most
+  128 nodes replaces XPBD cloth. Finger, eye, lid and brow intents are added. RST-39 and RST-43 are amended.
+- **Seams.** A figure may have 128 joints. `_REGION`, `registerFigure3D`, `updateFigure3D` and a whole
+  `FigureBatch3D` are public.
+- **Previews.** RST-86 names the coarse bake profile that previews use.
+
+New criteria run from RST-97 to RST-121, and new decisions from K25 to K37.
+
 ## Outcome
 
 A person or a coding agent makes a 3D scene and its characters from plain JSON recipes and commands, with no editor

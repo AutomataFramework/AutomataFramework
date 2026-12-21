@@ -23,7 +23,9 @@ async function visible(page: Page) {
     const { stage } = (globalThis as Browser)['__automata3D']
     const { owner, width, height } = await stage.readTargets3D()
     const canvas = stage.canvas.getBoundingClientRect()
-    const buttons = Array.from(document.querySelectorAll('button'), (button) => button.getBoundingClientRect())
+    const buttons = Array.from(document.querySelectorAll('button, .words-chip'), (button) =>
+      button.getBoundingClientRect(),
+    )
     if (!owner.some((id) => id > 0 && id < 60000)) throw Error('Missing courtyard geometry')
     const seen = new Set<number>()
     for (const [index, id] of owner.entries()) {
@@ -32,8 +34,7 @@ async function visible(page: Page) {
       const x = canvas.left + (((index % width) + 0.5) * canvas.width) / width
       const y = canvas.top + ((Math.floor(index / width) + 0.5) * canvas.height) / height
       if (
-        innerWidth === 640 &&
-        innerHeight === 360 &&
+        ((innerWidth === 640 && innerHeight === 360) || innerWidth === 360) &&
         buttons.some((rect) => x > rect.left && x < rect.right && y > rect.top && y < rect.bottom)
       )
         throw Error('Control covers actor or prop ' + id)
@@ -78,13 +79,15 @@ for (const backend of ['webgl2', 'webgpu'])
     await button('Start').tap()
     await button('Cue').tap()
     const waitCue = () =>
-      page.waitForFunction(() => (globalThis as Browser)['__automata'].state().game.status === '120 · Cue')
+      page.waitForFunction(() => (globalThis as Browser)['__automata'].state().game.status === 'tickCue')
     await waitCue()
+    await expect(page.getByRole('group', { name: 'Tick: 120 · Cue' })).toBeVisible()
+    await expect(page.getByRole('group', { name: 'Scene: Handoff' })).toBeVisible()
     expect(await page.evaluate(() => (globalThis as Browser)['__automata3D'].stage.rendererName3D())).toBe(backend)
     expect(await visible(page)).toEqual(expect.arrayContaining([60001, 60002, 60100]))
     await button('Mute').tap()
     await button('Scene').tap()
-    await page.waitForFunction(() => (globalThis as Browser)['__automata'].state().game.scene === 'Ensemble')
+    await page.waitForFunction(() => (globalThis as Browser)['__automata'].state().game.scene === 'sceneEnsemble')
     await button('Cue').tap()
     await waitCue()
     const troupe = await page.evaluate(() => (globalThis as Browser)['__automata'].state().game.troupe)
@@ -136,8 +139,8 @@ for (const backend of ['webgl2', 'webgpu'])
       await page.waitForFunction(() => !(globalThis as Browser)['__automata'].state().game.hold)
       await pad(-1)
     }
-    await exerciseActions('Handoff', false)
-    await exerciseActions('Ensemble', true)
+    await exerciseActions('sceneHandoff', false)
+    await exerciseActions('sceneEnsemble', true)
     // Headless pages reject native lock. Exercise the canvas listener and the browser change event.
     await canvas.evaluate((target) => {
       function lock(active: boolean) {

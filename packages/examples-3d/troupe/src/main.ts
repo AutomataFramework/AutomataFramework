@@ -1,3 +1,4 @@
+import { clothDraw3D } from '@automataframework/characters-3d/draw'
 import * as core from '@automataframework/core'
 import * as scene from '@automataframework/3d/scene'
 import * as studio from '@automataframework/3d'
@@ -10,32 +11,30 @@ const plaza = at(4.5, 0, 3.6)
 const script: cast.ActorScript3D[] = await (await fetch('content/quartet.json')).json()
 const built = async (name: string) => new Uint8Array(await (await fetch('built/courtyard/' + name)).arrayBuffer())
 const lightField = studio.readLightField3D(await built('light.bin'))
-const look = vintageLook3D({ lightField, bloom: false })
-const open = studio.openStage3D({
-  looks: [look],
-  scene: studio.readBuiltScene3D(await built('shell.glb'), { light: lightField }),
-})
+let frame = 0
+const wind = (tick: number) => 12 * Math.sin(tick * 0.07)
+const motion = clothDraw3D(() => frame, wind)
+const look = vintageLook3D({ lightField, cloth: motion.cloth, bloom: false })
+const courtyard = studio.readBuiltScene3D(await built('shell.glb'), { light: lightField })
+const open = studio.openStage3D({ looks: [look], scene: courtyard })
 let stage: studio.Stage3D
 const settings = scene.cameras3D().look
 const camera = () => ({ yaw: 0, pitch: 0, speed: { x: 0, y: 0 } })
-const playback = () => ({ scene: 'Handoff', status: '0', hold: false })
-const initial = () => ({
-  ...camera(),
-  ...playback(),
-  pair: cast.livePair3D(plaza),
-  troupe: cast.troupe3D(script),
-})
+const playback = () => ({ scene: 'sceneHandoff', status: 'tickNumber', tick: 0, hold: false })
+const players = () => ({ pair: cast.livePair3D(plaza), troupe: cast.troupe3D(script) })
+const initial = () => ({ ...camera(), ...playback(), ...players() })
 type Show = ReturnType<typeof initial>
-const active = (show: Show) => (show.scene === 'Handoff' ? show.pair : show.troupe)
+const active = (show: Show) => (show.scene === 'sceneHandoff' ? show.pair : show.troupe)
 function poseShow(world: core.World, show: Show) {
   cast.poseCast3D(world, active(show), () => 0)
-  const { tick } = active(show)
-  show.status = String(tick) + (tick === cast.contactTick3D ? ' · Cue' : '')
+  show.tick = active(show).tick
+  show.status = show.tick === cast.contactTick3D ? 'tickCue' : 'tickNumber'
 }
 const game: core.Game<Show> = {
   init(_, world) {
-    for (const id of ['automata-boy', 'automata-girl', 'automata-boy', 'automata-girl'])
+    for (const id of ['watchman-figure', 'keeper-figure', 'watchman-figure', 'keeper-figure'])
       scene.spawnFigure3D(world, id).add(cast.motion3D)
+    motion.reset()
     const show = initial()
     poseShow(world, show)
     return show
@@ -56,24 +55,25 @@ const game: core.Game<Show> = {
     if (x || cue) show.hold = true
     let target = active(show).tick + (x ? Math.sign(x) : Number(!show.hold))
     if (cue) target = cast.contactTick3D
-    if (change) show.scene = show.scene === 'Handoff' ? 'Ensemble' : 'Handoff'
+    if (change) show.scene = show.scene === 'sceneHandoff' ? 'sceneEnsemble' : 'sceneHandoff'
     if (reset || change || y < -0.6 || target > 240) {
       target = 0
       show.hold = false
     }
     if (target < active(show).tick || change || reset) {
-      show.pair = cast.livePair3D(plaza)
-      show.troupe = cast.troupe3D(script)
+      motion.reset()
+      Object.assign(show, players())
       poseShow(world, show)
     }
     while (active(show).tick < target) {
-      if (show.scene === 'Handoff') cast.stepLivePair3D(show.pair)
+      if (show.scene === 'sceneHandoff') cast.stepLivePair3D(show.pair)
       else cast.stepTroupe3D(show.troupe)
       poseShow(world, show)
     }
     return state
   },
   draw({ world, game: show }) {
+    frame = show.tick
     const { actors } = active(show)
     const aspect = stage.canvas.width / stage.canvas.height
     const pair = actors.length === 2
@@ -83,9 +83,9 @@ const game: core.Game<Show> = {
     look.update({ contactPools })
     const { x, z } = plaza
     studio.camera3D({
-      fieldOfView: aspect < 1 ? Math.max(aspect < 0.8 ? 19.6 : 17.4, width * 7.45) : 36,
+      fieldOfView: aspect < 1 ? Math.max(aspect < 0.8 ? 22 : 17.4, width * 7.45) : 36,
       position3D: at(x + radius * core.sine(show.yaw), 1.94 + show.pitch * 3, z + radius * core.cosine(show.yaw)),
-      target3D: at(x, aspect > 2.4 || aspect < 1 ? 1.2 : 0.96, z),
+      target3D: at(x, aspect < 0.8 ? 1.26 : aspect > 2.4 || aspect < 1 ? 1.2 : 0.96, z),
     })
     const size = cast.parcelWidth3D
     const parcel = { scale3D: at(size, size, size), color: '#ce8425', owner: 60100 }

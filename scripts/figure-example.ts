@@ -5,31 +5,39 @@ import { sourceHook } from './source-3d.ts'
 import { processModels } from '../packages/tools/src/features/check/bake.ts'
 import type { Content } from '@automataframework/core'
 
-export async function buildPair() {
+let ready: Promise<Content['manifest']> | undefined
+export function buildPair() {
+  return (ready ??= preparePair())
+}
+
+async function preparePair() {
   const hook = await sourceHook()
   try {
-    const { authorGame3D } = await import('../packages/characters-3d/src/features/commands/commands.ts')
-    const reader = await import('../packages/3d/src/scene.ts')
-    const baker = await import('../packages/3d/src/bake.ts')
     const cwd = join(import.meta.dirname, '../packages/examples-3d/figure')
-    const io = { cwd, say() {} }
-    const result = authorGame3D(io)
-    if (!result.ok) throw Error(result.problems[0]!.message)
     const folder = join(cwd, 'public')
     const read = (path: string) => JSON.parse(readFileSync(join(folder, path), 'utf8'))
     const manifest: Content['manifest'] = read('automata.json')
-    const files: Content['files'] = {}
-    for (const { id, kind, path } of manifest.content) {
-      if (kind !== 'figure3D') continue
-      const figure = reader.figureKinds3D.figure3D.parse(read(path))
-      files[id] = figure
-      writeFileSync(
-        join(folder, path.replace('.json', '-splat.json')),
-        JSON.stringify({ ...figure, id: id + '-splat', surface: 'splat' }),
-      )
+    // Global setup prepares the pair before workers start. Direct preview builds prepare it once per process.
+    if (!process.env.TEST_WORKER_INDEX) {
+      const { authorGame3D } = await import('../packages/characters-3d/src/features/commands/commands.ts')
+      const reader = await import('../packages/3d/src/scene.ts')
+      const baker = await import('../packages/3d/src/bake.ts')
+      const io = { cwd, say() {} }
+      const result = authorGame3D(io)
+      if (!result.ok) throw Error(result.problems[0]!.message)
+      const files: Content['files'] = {}
+      for (const { id, kind, path } of manifest.content) {
+        if (kind !== 'figure3D') continue
+        const figure = reader.figureKinds3D.figure3D.parse(read(path))
+        files[id] = figure
+        writeFileSync(
+          join(folder, path.replace('.json', '-splat.json')),
+          JSON.stringify({ ...figure, id: id + '-splat', surface: 'splat' }),
+        )
+      }
+      const problems = processModels(cwd, { manifest, files }, reader, baker, io)
+      if (problems.length) throw Error(problems[0]!.message)
     }
-    const problems = processModels(cwd, { manifest, files }, reader, baker, io)
-    if (problems.length) throw Error(problems[0]!.message)
     const figures = manifest.content.filter((row) => row.kind === 'figure3D')
     const content = [...automataBase3D.map((f) => f.content), ...figures].flatMap((entry) => [
       entry,

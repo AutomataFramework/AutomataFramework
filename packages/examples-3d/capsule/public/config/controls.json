@@ -25,6 +25,14 @@
       "pad": ["button:2"]
     },
     {
+      "id": "move",
+      "kind": "stick",
+      "axis": "horizontal",
+      "label": "Move",
+      "keys": [],
+      "pad": ["stick:left"]
+    },
+    {
       "id": "look",
       "label": "Look",
       "kind": "stick",

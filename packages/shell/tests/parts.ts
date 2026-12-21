@@ -10,8 +10,9 @@
 // `lib/` (two type files) and anything else in `src` outside a feature folder is counted in the last part, `start`,
 // although every part may use `lib/`.
 
-/** One part of the shell: a run of neighbouring features in the layer list, with its own line budget. */
-export type Part = { name: string; budget: number; features: string[] }
+/** A separate style budget splits standalone CSS from a part without moving it away from the feature.
+ * One part of the shell: a run of neighbouring features in the layer list, with its own line budget. */
+export type Part = { name: string; budget: number; styleBudget?: number; features: string[] }
 
 /** The shell's parts, lowest first. A part uses only itself and the parts before it. */
 export const parts: Part[] = [
@@ -92,7 +93,7 @@ export const parts: Part[] = [
   // and its pictures) one below it.
   { name: 'hud-count', budget: 100, features: ['hud-count'] },
   { name: 'clear-row', budget: 100, features: ['clear-row'] },
-  { name: 'hud-bar', budget: 120, features: ['hud-bar'] },
+  { name: 'hud-bar', budget: 120, styleBudget: 30, features: ['hud-bar'] },
   { name: 'hit-marks', budget: 120, features: ['hit-marks'] },
   { name: 'ring-room', budget: 120, features: ['ring-room'] },
   { name: 'ring-wings', budget: 120, features: ['ring-wings'] },
@@ -147,13 +148,13 @@ export const parts: Part[] = [
   { name: 'floating-stick', budget: 50, features: ['floating-stick'] },
   { name: 'touch', budget: 460, features: ['touch-controls'] },
   { name: 'capture', budget: 200, features: ['capture'] },
-  { name: 'controls', budget: 400, features: ['controls-screen'] },
+  { name: 'controls', budget: 400, styleBudget: 140, features: ['controls-screen'] },
   { name: 'player-controls', budget: 160, features: ['player-controls'] },
   // Split out of `pieces`, `flow` and `start` for step 5's saves (owner card D4, 2026-12-08 19:41 UTC).
   // Split out of `saves` for step 10 (owner, 2026-12-09 14:23 UTC: "if it goes over budget split it"): the save's
   // picture is taken by play and drawn by the cards, and it imports nothing of the shell.
   { name: 'save-picture', budget: 100, features: ['save-picture'] },
-  { name: 'saves', budget: 350, features: ['saves-screen'] },
+  { name: 'saves', budget: 350, styleBudget: 65, features: ['saves-screen'] },
   // New for step 8 (D3, taken under the owner's overnight go, 2026-12-09): the drop-downs and a round's replay.
   { name: 'fold', budget: 150, features: ['fold'] },
   { name: 'replay', budget: 250, features: ['replay'] },
@@ -167,14 +168,14 @@ export const parts: Part[] = [
   // part `root` 350, which holds `Shell.svelte`, the frame around every screen.
   { name: 'slider', budget: 100, features: ['slider'] },
   { name: 'join', budget: 300, features: ['join'] },
-  { name: 'lobby', budget: 350, features: ['lobby'] },
+  { name: 'lobby', budget: 350, styleBudget: 260, features: ['lobby'] },
   { name: 'focus-moves', budget: 80, features: ['focus-moves'] },
   { name: 'credits', budget: 150, features: ['credits'] },
   { name: 'resume-count', budget: 100, features: ['resume-count'] },
   { name: 'access-rows', budget: 80, features: ['access-rows'] },
   { name: 'subtitle-room', budget: 80, features: ['subtitle-room'] },
   { name: 'subtitles', budget: 150, features: ['subtitles'] },
-  { name: 'screens', budget: 600, features: ['screens'] },
+  { name: 'screens', budget: 600, styleBudget: 1260, features: ['screens'] },
   { name: 'tab-strip', budget: 100, features: ['tab-strip'] },
   { name: 'select-stack', budget: 80, features: ['select-stack'] },
   { name: 'select-menu', budget: 200, features: ['select-menu'] },

@@ -10,7 +10,7 @@ import {
   poseSolverLayer3D,
 } from '@automataframework/3d/scene'
 import { figure } from '../../../../3d/tests/fixtures/pose-numbers/pose.ts'
-import { ramp, angle } from '../../../../3d/tests/fixtures/pose/ramp.ts'
+import { ramp, angle } from '../../../../3d/tests/fixtures/pose-numbers/ramp.ts'
 import { bendyFull } from '../../../../3d/tests/lib/figure-fixture.ts'
 import { glb } from '../../../../3d/tests/lib/glb.ts'
 test('PHY-90 Rapier falling-boxes ramp matches the analytic ground under both feet', async () => {

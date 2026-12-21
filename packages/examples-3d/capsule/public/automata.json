@@ -8,16 +8,10 @@
   "look3D": "vintage",
   "assets": [
     {
-      "id": "automata-boy-body",
       "kind": "model3D",
       "role": "figure",
-      "path": "models/automata-boy.glb"
-    },
-    {
-      "id": "automata-girl-body",
-      "kind": "model3D",
-      "role": "figure",
-      "path": "models/automata-girl.glb"
+      "id": "keeper-body",
+      "path": "built/keeper.glb"
     }
   ],
   "content": [
@@ -27,9 +21,9 @@
       "path": "content/course.json"
     },
     {
-      "id": "automata-boy",
       "kind": "figure3D",
-      "path": "figures/automata-boy.json"
+      "id": "keeper-figure",
+      "path": "built/keeper.json"
     },
     {
       "id": "controls",

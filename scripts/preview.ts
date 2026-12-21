@@ -56,10 +56,8 @@ const routes = Object.entries({
   'packages/3d/tests/fixtures/lit-rooms/': '/looks/',
   'packages/3d/tests/fixtures/models/': '/sectors/',
   'packages/3d/tests/fixtures/orbit-room/': '/orbit/',
-  'packages/3d/tests/fixtures/pose/': '/pose/',
   'packages/3d/tests/fixtures/pose-numbers/': '/pose/',
   'packages/3d/tests/fixtures/scenes/': '/sectors/',
-  'packages/physics/tests/fixtures/capsule-course/': '/capsule/',
   'packages/physics/tests/fixtures/capsule-ground/': '/capsule/',
   'packages/physics/tests/fixtures/falling-boxes/': '/physics/',
   'packages/physics/tests/fixtures/wall-and-trigger/': '/physics/',
@@ -286,6 +284,11 @@ export async function buildStarter(to: string, template: 'template' | 'template-
 export const buildPose = (to: string) => buildStudio(to, 'pose')
 export const buildCapsule = (to: string) => buildStudio(to, 'capsule')
 
+export async function buildCapsuleReplay() {
+  const { bundle } = await import('../tests/lib/bundle.ts')
+  return bundle(join(import.meta.dirname, '../packages/examples-3d/capsule/tests/course-replay.ts'))
+}
+
 export async function buildPhysics(to: string) {
   const { buildGame, oneAtATime } = await import('../packages/shell/tests/lib/test-game.ts')
   const { prepareStudio } = await import('./environment-examples.ts')
@@ -306,23 +309,14 @@ export const buildOrbit = (to: string) => buildStudio(to, 'orbit')
 export const buildWorld = (to: string) => buildStudio(to, 'world')
 export const buildFigure = (to: string) => buildStudio(to, 'figure')
 export const buildProps = (to: string) => buildStudio(to, 'props')
-export const buildModern = (to: string) => buildGallery(to, 'modern')
-export const buildTroupe = (to: string) => buildGallery(to, 'troupe')
-async function buildGallery(to: string, name: 'troupe' | 'modern') {
-  const { buildGame, oneAtATime } = await import('../packages/shell/tests/lib/test-game.ts')
-  const { prepareStudio } = await import('./environment-examples.ts')
-  const source = join(import.meta.dirname, '../packages/examples-3d', name)
-  prepareStudio(source, name)
-  await oneAtATime(join(source, 'node_modules/.automata-build-lock'), () => buildGame(source, resolve(to)))
-  cpSync(join(source, '../figure/public/figures'), join(to, 'figures'), { recursive: true })
-  for (const { asset, splat } of automataBase3D)
-    for (const path of [asset.path, splat]) cpSync(join(source, '../../base-3d', path), join(to, path))
-}
+export const buildModern = (to: string) => buildStudio(to, 'modern')
+export const buildTroupe = (to: string) => buildStudio(to, 'troupe')
 export const buildLooks = (to: string) => buildStudio(to, 'looks')
 export const buildSectors = (to: string) => buildStudio(to, 'sectors')
 async function buildStudio(
   to: string,
-  name: 'camera' | 'orbit' | 'pose' | 'capsule' | 'figure' | 'looks' | 'sectors' | 'world' | 'props',
+  name:
+    'modern' | 'troupe' | 'camera' | 'orbit' | 'pose' | 'capsule' | 'figure' | 'looks' | 'sectors' | 'world' | 'props',
 ) {
   const source = join(import.meta.dirname, '../packages/examples-3d', name)
   if (name !== 'figure' && name !== 'props') {
@@ -330,10 +324,11 @@ async function buildStudio(
     prepareStudio(source, name)
   }
   const { buildGame, oneAtATime } = await import('../packages/shell/tests/lib/test-game.ts')
+  const authored = ['figure', 'pose', 'capsule', 'troupe'].includes(name)
+  const pair = authored && (await (await import('./figure-example.ts')).buildPair())
   await oneAtATime(join(source, 'node_modules/.automata-build-lock'), async () => {
-    const studio = name === 'figure' && (await (await import('./figure-example.ts')).buildPair())
     await buildGame(source, resolve(to))
-    if (studio) writeFileSync(join(to, 'automata.json'), JSON.stringify(studio))
+    if (name === 'figure' && pair) writeFileSync(join(to, 'automata.json'), JSON.stringify(pair))
   })
   if (name === 'props') {
     const { prepareCrate, crateCache } = await import('./environment-examples.ts')
@@ -345,6 +340,10 @@ async function buildStudio(
     cpSync(join(crateCache, 'public/built/courtyard'), join(to, 'built/courtyard'), { recursive: true })
     cpSync(join(crateCache, 'public/models/quay'), join(to, 'built/public/models/quay'), { recursive: true })
     cpSync(join(source, '../looks/public/content/fixtures.json'), join(to, 'content/fixtures.json'))
+  }
+  if (pair && name !== 'figure') {
+    cpSync(join(source, '../figure/public/built'), join(to, 'built'), { recursive: true })
+    return
   }
   if (name !== 'figure') cpSync(join(source, '../figure/public/figures'), join(to, 'figures'), { recursive: true })
   for (const { asset, splat } of automataBase3D)

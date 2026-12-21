@@ -15,16 +15,31 @@ import {
   speech3D,
   type ActorScript3D,
 } from '../src/index.ts'
+import { appearance3D, authorFigure3D } from '../src/author.ts'
 import { walker } from './walk.ts'
 const plaza = { x: 4.5, y: 0, z: 3.6 }
 const script: ActorScript3D[] = JSON.parse(
   readFileSync(new URL('../../examples-3d/troupe/public/content/quartet.json', import.meta.url), 'utf8'),
 )
-test('RST-41 hands clear the other torso throughout the pass and meet at the grip', () => {
+const bases = ['boy', 'girl'].map((name) =>
+  readFileSync(new URL('../../base-3d/models/automata-' + name + '.glb', import.meta.url)),
+)
+function authored(name: string) {
+  const file = new URL('../../examples-3d/figure/public/content/' + name + '.json', import.meta.url)
+  const recipe = appearance3D(JSON.parse(readFileSync(file, 'utf8')))
+  const result = authorFigure3D(recipe.base, recipe)
+  if (!result.ok) throw Error(result.problems[0]!.message)
+  return result.value.bytes
+}
+test('RST-41 hands clear the other torso throughout the pass and meet at the grip', () => checkPass(bases))
+test('RST-41 and RST-42 Watchman and Keeper clear the parcel, heads and necks', { timeout: 30000 }, () => {
+  const pair = ['watchman', 'keeper'].map(authored)
+  checkPass(pair)
+  checkQuartet(pair)
+})
+function checkPass(figures: Uint8Array[]) {
   const pair = livePair3D(plaza)
-  const bodies = ['boy', 'girl'].map((name) =>
-    walker(readFileSync(new URL('../../base-3d/models/automata-' + name + '.glb', import.meta.url))),
-  )
+  const bodies = figures.map((bytes) => walker(bytes))
   try {
     for (let tick = 0; tick <= 240; tick++) {
       if (tick) stepLivePair3D(pair)
@@ -58,7 +73,7 @@ test('RST-41 hands clear the other torso throughout the pass and meet at the gri
   } finally {
     for (const body of bodies) body.close()
   }
-})
+}
 test('RST-42 four actors hit their marks and speak on the shared clock without audio', () => {
   const troupe = troupe3D(script)
   assert.equal(troupe.actors.length, 4)
@@ -97,11 +112,10 @@ test('speech holds the latest key and seeking backward forgets future keys', () 
   )
 })
 
-test('the quartet keeps both hands at least four centimetres off the head and neck', () => {
+test('the quartet keeps both hands at least four centimetres off the head and neck', () => checkQuartet(bases))
+function checkQuartet(figures: Uint8Array[]) {
   const troupe = troupe3D(script)
-  const bodies = ['boy', 'girl', 'boy', 'girl'].map((name) =>
-    walker(readFileSync(new URL('../../base-3d/models/automata-' + name + '.glb', import.meta.url))),
-  )
+  const bodies = [...figures, ...figures].map((bytes) => walker(bytes))
   try {
     for (let tick = 0; tick <= 240; tick++) {
       if (tick) stepTroupe3D(troupe)
@@ -138,7 +152,7 @@ test('the quartet keeps both hands at least four centimetres off the head and ne
   } finally {
     for (const body of bodies) body.close()
   }
-})
+}
 test('reject missing, late, fractional and unordered waypoint ticks', () => {
   for (const ticks of [[], [1], [0, 0], [0, 1.5], [0, 4, 3]])
     assert.throws(

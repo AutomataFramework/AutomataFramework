@@ -7,7 +7,9 @@
       "type": "text",
       "shows": "game.status",
       "label": "statusLabel",
-      "where": "top-left"
+      "where": "top-left",
+      "choices": ["statusIdle", "statusWalk", "statusJump"],
+      "as": "words"
     }
   ]
 }

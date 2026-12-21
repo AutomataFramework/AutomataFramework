@@ -96,9 +96,9 @@ const game: core.Game<ReturnType<typeof initial>> = {
     const bay = outside ? 2.72 : aspect > 2.4 ? 6.25 : core.clamp(4.5 / aspect, 4.78, 5.0)
     const radius = bay + (4.15 - bay) * progress
     studio.camera3D({
-      fieldOfView: 36,
+      fieldOfView: outside ? 56 - 20 * progress : 36,
       position3D: at(centre + radius * Math.sin(yaw), (outside ? 2.15 : 1.26) + pitch * 3, z + radius * Math.cos(yaw)),
-      target3D: at(centre, outside ? 0.72 : aspect > 2.4 ? 0.79 + progress * 0.29 : aspect < 1 ? 1.85 : 1.08, z),
+      target3D: at(centre, outside ? 1.12 : aspect > 2.4 ? 0.79 + progress * 0.29 : aspect < 1 ? 1.85 : 1.08, z),
     })
     const pose = world.queryFirst(scene.pose3D)!.get(scene.pose3D)!
     studio.drawFigure3D(id + (splat ? '-splat' : ''), pose, { owner: 60001 })

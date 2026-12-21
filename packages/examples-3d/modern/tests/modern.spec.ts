@@ -57,6 +57,14 @@ async function terrace(page: Page) {
   const patches = await page.evaluate(async () => {
     const { read } = (globalThis as Browser)['__automata3D']
     const { owner, colour, width, height } = await read()
+    const canvas = document.querySelector('canvas')!.getBoundingClientRect()
+    const head = owner.indexOf(60001)
+    const headY = canvas.top + (Math.floor(head / width) * canvas.height) / height
+    const tier = Array.from(document.querySelectorAll('[role="group"]')).find((group) =>
+      group.textContent?.includes('Tier'),
+    )
+    if (!tier || head < 0 || headY <= tier.getBoundingClientRect().bottom)
+      throw Error('Sun figure obscured by the tier label')
     let shadow = 0,
       light = 0
     for (const [i, id] of owner.entries()) {
@@ -197,7 +205,7 @@ for (const backend of ['webgl2', 'webgpu'])
     })
     expect(highlights).toBeGreaterThan(135)
     const medium = backend === 'webgpu' && info.project.name === 'computer' ? await bayColours(page) : undefined
-    if (backend === 'webgpu') {
+    async function passes(expected: number[]) {
       const attachments = await page.evaluate(async () => {
         const host = globalThis as Browser
         await new Promise(requestAnimationFrame)
@@ -205,8 +213,9 @@ for (const backend of ['webgl2', 'webgpu'])
         await new Promise(requestAnimationFrame)
         return host.forward
       })
-      expect(attachments).toEqual([0, 0, 4])
+      expect(attachments).toEqual(expected)
     }
+    if (backend === 'webgpu') await passes([0, 0, 4])
 
     if (info.project.name === 'computer') {
       const samples = await page.evaluate(async () => {
@@ -258,10 +267,14 @@ for (const backend of ['webgl2', 'webgpu'])
     }
     await button('Splat').tap()
     await page.waitForFunction(() => (globalThis as Browser)['__automata'].state().game.splat)
+    expect((await sample()).count).toBeGreaterThan(50)
     await page.keyboard.press('t')
     if (backend === 'webgpu') await expect.poll(async () => (await game()).tier).toBe('high')
     expect((await sample()).count).toBeGreaterThan(50)
-    if (info.project.name === 'computer' && backend === 'webgpu') await terrace(page)
+    if (info.project.name === 'computer' && backend === 'webgpu') {
+      await passes([0, 0, 0, 0, 4])
+      await terrace(page)
+    }
     const canvas = page.locator('canvas').first()
     await page.keyboard.down('ArrowRight')
     await page.waitForFunction(() => (globalThis as Browser)['__automata'].state().game.yaw !== 0)
@@ -275,6 +288,13 @@ for (const backend of ['webgl2', 'webgpu'])
     await pad(2)
     await expect.poll(async () => (await game()).tier).toBe('low')
     await pad(-1)
+    if (info.project.name === 'computer') {
+      // Read back the new Low pipeline before exercising touch input on the mesh.
+      expect((await sample()).count).toBeGreaterThan(50)
+      await page.keyboard.press('v')
+      await page.waitForFunction(() => !(globalThis as Browser)['__automata'].state().game.splat)
+      expect((await sample()).count).toBeGreaterThan(50)
+    }
     const yaw = () => page.evaluate(() => (globalThis as Browser)['__automata'].state().game.yaw)
     const touch = (type: string, clientX: number) =>
       canvas.dispatchEvent(type, { pointerType: 'touch', pointerId: 5, clientX, clientY: 150 })
@@ -288,12 +308,15 @@ for (const backend of ['webgl2', 'webgpu'])
     await pad(11)
     await expect.poll(yaw).toBe(0)
     await pad(-1)
+    // Let the game sample the released reset button before the touch gesture.
+    await page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => done())))
     await drag()
-    await canvas.evaluate((target) => {
+    await canvas.evaluate(async (target) => {
       for (const type of ['pointerdown', 'pointerup', 'pointerdown', 'pointerup'])
         target.dispatchEvent(
           new PointerEvent(type, { bubbles: true, pointerType: 'touch', pointerId: 6, clientX: 160, clientY: 200 }),
         )
+      await new Promise(requestAnimationFrame)
     })
     await expect.poll(yaw).toBe(0)
     // Headless pages reject native lock. Exercise the canvas listener and the browser change event.

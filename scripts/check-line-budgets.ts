@@ -116,6 +116,17 @@ export const parted: Record<string, Part[]> = {
     { name: 'command-packs', budget: 60, features: ['command-packs'] },
     { name: 'rest', budget: 120, features: [] },
   ],
+  'vintage-3d': [
+    { name: 'settings', budget: 150, features: ['settings'] },
+    { name: 'material-shaders', budget: 250, features: ['material-shaders'] },
+    { name: 'geometry', budget: 250, features: ['geometry'] },
+    { name: 'scene-shaders', budget: 300, features: ['scene-shaders'] },
+    { name: 'figure-shaders', budget: 200, features: ['figure-shaders'] },
+    { name: 'figure-splats', budget: 250, features: ['figure-splats'] },
+    { name: 'transparency', budget: 150, features: ['transparency'] },
+    { name: 'pipeline', budget: 250, features: ['pipeline'] },
+    { name: 'rest', budget: 60, features: [] },
+  ],
   'build-3d': [
     { name: 'jpeg', budget: 300, features: ['jpeg'] },
     { name: 'deflate', budget: 150, features: ['deflate'] },

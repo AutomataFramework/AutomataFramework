@@ -99,6 +99,7 @@ test('the test list really holds specs from every package, so the cases below me
     'sample-3d',
     'shell',
     'tools',
+    'vintage-3d',
     'worlds',
   ])
 })
@@ -107,7 +108,16 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
   test('a shell src file gives every 3d, examples-3d, physics, sample-3d, shell, tools and worlds spec and no core, 2d or art spec', () => {
     const manifest = select(input(['packages/shell/src/features/start/start.ts']))
     expect(manifest.mode).toBe('some')
-    expect(chosenPackages(manifest)).toEqual(['3d', 'examples-3d', 'physics', 'sample-3d', 'shell', 'tools', 'worlds'])
+    expect(chosenPackages(manifest)).toEqual([
+      '3d',
+      'examples-3d',
+      'physics',
+      'sample-3d',
+      'shell',
+      'tools',
+      'vintage-3d',
+      'worlds',
+    ])
     expect(manifest.pairs).toEqual(
       [
         ...specsOf('3d'),
@@ -116,6 +126,7 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
         ...specsOf('sample-3d'),
         ...specsOf('shell'),
         ...specsOf('tools'),
+        ...specsOf('vintage-3d'),
         ...specsOf('worlds'),
       ].toSorted(),
     )
@@ -133,6 +144,7 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
       'sample-3d',
       'shell',
       'tools',
+      'vintage-3d',
       'worlds',
     ])
     expect(manifest.pairs).toEqual(
@@ -144,6 +156,7 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
         ...specsOf('sample-3d'),
         ...specsOf('shell'),
         ...specsOf('tools'),
+        ...specsOf('vintage-3d'),
         ...specsOf('worlds'),
       ].toSorted(),
     )
@@ -157,6 +170,7 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
         ...specsOf('physics'),
         ...specsOf('sample-3d'),
         ...specsOf('tools'),
+        ...specsOf('vintage-3d'),
         ...specsOf('worlds'),
       ].toSorted(),
     )
@@ -178,6 +192,7 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
         ...specsOf('physics'),
         ...specsOf('sample-3d'),
         ...specsOf('tools'),
+        ...specsOf('vintage-3d'),
         ...specsOf('worlds'),
       ].toSorted(),
     )
@@ -244,10 +259,29 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
       'sample-3d',
       'shell',
       'tools',
+      'vintage-3d',
       'worlds',
     ])
-    expect(sorted('3d')).toEqual(['3d', 'build-3d', 'examples-3d', 'physics', 'sample-3d', 'tools', 'worlds'])
-    expect(sorted('physics')).toEqual(['3d', 'build-3d', 'examples-3d', 'physics', 'sample-3d', 'tools', 'worlds'])
+    expect(sorted('3d')).toEqual([
+      '3d',
+      'build-3d',
+      'examples-3d',
+      'physics',
+      'sample-3d',
+      'tools',
+      'vintage-3d',
+      'worlds',
+    ])
+    expect(sorted('physics')).toEqual([
+      '3d',
+      'build-3d',
+      'examples-3d',
+      'physics',
+      'sample-3d',
+      'tools',
+      'vintage-3d',
+      'worlds',
+    ])
     expect(sorted('2d')).toEqual([
       '2d',
       '3d',
@@ -258,6 +292,7 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
       'sample-3d',
       'shell',
       'tools',
+      'vintage-3d',
       'worlds',
     ])
     expect(sorted('shell')).toEqual([
@@ -269,6 +304,7 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
       'sample-3d',
       'shell',
       'tools',
+      'vintage-3d',
       'worlds',
     ])
     expect(sorted('extensions')).toEqual([
@@ -280,9 +316,10 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
       'sample-3d',
       'shell',
       'tools',
+      'vintage-3d',
       'worlds',
     ])
-    expect(sorted('build-3d')).toEqual(['build-3d', 'sample-3d', 'tools'])
+    expect(sorted('build-3d')).toEqual(['build-3d', 'sample-3d', 'tools', 'vintage-3d'])
     expect(sorted('create-automata')).toEqual(['create-automata', 'sample-3d', 'tools'])
     expect(sorted('worlds')).toEqual(['sample-3d', 'tools', 'worlds'])
     expect(sorted('tools')).toEqual(['sample-3d', 'tools'])

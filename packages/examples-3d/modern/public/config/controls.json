@@ -28,7 +28,7 @@
     },
     {
       "id": "look-mouse",
-      "label": "Mouse",
+      "label": "Aim",
       "kind": "stick",
       "keys": [],
       "pad": [],
@@ -71,6 +71,13 @@
       "keys": ["KeyT"],
       "pad": ["button:2"],
       "touch": false
+    },
+    {
+      "id": "switch-look",
+      "label": "Style",
+      "kind": "button",
+      "keys": ["KeyL"],
+      "pad": ["button:5"]
     }
   ],
   "players": [],

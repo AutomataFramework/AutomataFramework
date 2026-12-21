@@ -1,5 +1,7 @@
 import { filterGLSL, filterWGSL } from '../shadow-filter/filter.ts'
 import { cellWGSL } from '../light-clusters/grid.ts'
+// Give the two-bounce bake the same diffuse fill in deep shade on walls and probe-lit props.
+// Fade it out above the shadow range, before scaling all indirect light by the current sky.
 export const lightingWGSL = (limit: number) => `
 @group(1) @binding(0) var<uniform> lights:array<vec4f,${21 + limit * 2}>;
 ${limit > 4 ? '@group(1) @binding(1) var<storage,read> grid:array<u32>;' : ''}
@@ -21,7 +23,9 @@ fn illuminate(base:vec3f,m:f32,r:f32,n:vec3f,p:vec3f,ambient:vec3f,power:f32,sky
  let reflection=radiance(textureSampleLevel(skyMap,skySampler,reflect(-v,n),r*lights[1].w).rgb);
  let irradiance=radiance(textureSampleLevel(skyMap,skySampler,bent,lights[1].w).rgb);
  result=(ambient+sky*irradiance)*(1.-reflectance)*base*(1.-m)+reflection*reflectance*sky*clamp(ao+r,0.,1.);
- if(power==0.||power==3.){result=ambient*lights[20].w*(1.-reflectance)*base*(1.-m);}
+ if(power==0.||power==3.){
+ let bounce=ambient+max(vec3f(0.),.12-.5*ambient);
+ result=bounce*lights[20].w*(1.-reflectance)*base*(1.-m);}
  result+=lights[1].rgb*sunlight(p,n)*direct(base,m,r,n,p,lights[0].xyz);
  }else if(power<0.){
  result+=lights[1].rgb*sunlight(p,n)*max(dot(n,lights[0].xyz),0.)*base*.45;
@@ -57,7 +61,9 @@ vec3 illuminate(vec3 base,float m,float r,vec3 n,vec3 p,vec3 ambient,float power
  vec3 reflection=radiance(textureLod(skyMap,reflect(-v,n),r*lights[1].w).rgb);
  vec3 irradiance=radiance(textureLod(skyMap,bent,lights[1].w).rgb);
  result=(ambient+sky*irradiance)*(1.-reflectance)*base*(1.-m)+reflection*reflectance*sky*clamp(ao+r,0.,1.);
- if(power==0.||power==3.){result=ambient*lights[20].w*(1.-reflectance)*base*(1.-m);}
+ if(power==0.||power==3.){
+ vec3 bounce=ambient+max(vec3(0.),.12-.5*ambient);
+ result=bounce*lights[20].w*(1.-reflectance)*base*(1.-m);}
  result+=lights[1].rgb*sunlight(p,n)*direct(base,m,r,n,p,lights[0].xyz);
  }else if(power<0.)result+=lights[1].rgb*sunlight(p,n)*max(dot(n,lights[0].xyz),0.)*base*.45;
  for(int i=0;i<int(lights[0].w);i++){

@@ -1,3 +1,4 @@
+import { bothLooks } from '../../pose/src/looks.ts'
 import * as core from '@automataframework/core'
 import * as scene from '@automataframework/3d/scene'
 import * as studio from '@automataframework/3d'
@@ -35,6 +36,7 @@ function select(index: number) {
   if (index === 0) sky = (sky + 1) % skies.length
   if (index === 5) yaw = pitch = speed.x = speed.y = 0
   if (index > 0 && index < 5) flags[index] = !flags[index]
+  void open.modern.update({ mood: skies[sky]! })
   look.update({ ...lighting(sky, !!flags[1]), edges: !!flags[2], hybridScreen: !!flags[3] })
 }
 function lighting(index: number, palette = false): Partial<VintageSettings3D> {
@@ -60,14 +62,14 @@ function status() {
     ...(!flags[4] ? ['Mesh'] : []),
   ].join(' · ')
 }
-select(-1)
-const courtyard = (background?: boolean): core.Game<{ status: string }> => ({
+const courtyard = (background?: boolean): core.Game<{}> => ({
   init(_, world) {
     for (const [i, { id }] of automataBase3D.entries()) scene.spawnFigure3D(world, id, { position3D: feet[i]! })
     scene.stepFigures3D(world)
-    return { status: status() }
+    return {}
   },
   update(state) {
+    open.toggle()
     for (const [i, action] of ['atmosphere', 'palette', 'edges', 'crt', 'surface'].entries())
       if (core.wasPressed(action)) select(i)
     const turns = scene.lookTurns3D(speed, scene.readLook3D(), settings, core.secondsFromTicks(1))
@@ -77,7 +79,6 @@ const courtyard = (background?: boolean): core.Game<{ status: string }> => ({
     }
     if (core.wasPressed('recenter')) select(5)
     tick = state.tick
-    state.game.status = status()
     return state
   },
   draw({ world }) {
@@ -97,17 +98,21 @@ const courtyard = (background?: boolean): core.Game<{ status: string }> => ({
         studio.drawFigure3D(id + (live && flags[4] ? '-splat' : ''), poses[i]!.get(scene.pose3D)!, { owner: 60001 + i })
   },
 })
+const points = lamps.map(({ position3D, colour }) => ({ position3D, colour: [...colour], range: 5, lumens: 1800 }))
+const open = bothLooks(look, builtScene, { lightField, points })
+select(-1)
 const game = courtyard()
 const views = skies.map((station, i) => ({ station: String(station), settings: lighting(i) }))
 views.push({ station: 'dusk-palette', settings: lighting(1, true) })
 const canvas = document.createElement('canvas')
 const tools = { yaw: () => yaw }
-const open = studio.openStage3D({ looks: [look], scene: builtScene })
 startGame(
   game,
-  studioShell((options) => {
+  studioShell(async (options) => {
     const inspect = vintageInspection3D({ ...options, canvas }, builtScene, views, courtyard, 60001)
     Object.assign(tools, { inspect })
-    return open(options)
+    const stage = await open(options)
+    stage.hud = () => ({ status: 'skyStatus', details: status() })
+    return stage
   }, tools),
 )

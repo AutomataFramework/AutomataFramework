@@ -9,18 +9,27 @@ export function lights3D(tier: ModernTier3D, settings: Partial<ModernSettings3D>
   const snapshot = () => settings.sun && { ...settings.sun, direction: { ...settings.sun.direction } }
   let previous = snapshot()
   const sun = sunlight3D(previous)
-  const points = (settings.points ?? []).slice(0, caps.lights)
-  const slots = points.filter((point) => point.shadow).slice(0, caps.localShadows)
+  const slots: NonNullable<ModernSettings3D['points']> = []
   const splits = Array.from({ length: caps.cascades }, (_, i) => (tier === 'low' ? 16 : 8) * 2 ** i)
   const data = new Float32Array((21 + 2 * caps.lights) * 4)
   function writeSun() {
-    data.set([sun.x, sun.y, sun.z, points.length, ...sun.colour.map((c) => c * sun.power)])
+    data.set([sun.x, sun.y, sun.z, 0, ...sun.colour.map((c) => c * sun.power)])
     // The camera vector's spare component scales baked daylight, including the probe's ambient floor.
     data[83] = sun.ambient
   }
   writeSun()
   data.set([Math.log2(caps.cubeSize), ...splits], 7)
   data.set([caps.cascades, caps.shadowSize, Math.sqrt(caps.pcf), slots.length], 12)
+  function bindPoints() {
+    const points = settings.points ?? []
+    slots.length = 0
+    const count = Math.min(caps.lights, points.length)
+    for (let i = 0; i < count && slots.length < caps.localShadows; i++) if (points[i]!.shadow) slots.push(points[i]!)
+    data[3] = count
+    data[15] = slots.length
+    return points
+  }
+  bindPoints()
   function update(eye: Vector3D, uploadSky?: (sun: ReturnType<typeof sunlight3D>) => void) {
     const source = settings.sun
     if (
@@ -36,8 +45,10 @@ export function lights3D(tier: ModernTier3D, settings: Partial<ModernSettings3D>
       writeSun()
       uploadSky?.(sun)
     }
+    const points = bindPoints()
     data.set([eye.x, eye.y, eye.z], 80)
-    for (const [i, point] of points.entries()) {
+    for (let i = 0; i < data[3]!; i++) {
+      const point = points[i]!
       const { x, y, z } = point.position3D
       data.set(
         [x, y, z, point.range, ...point.colour.map((c) => (c * point.lumens) / (400 * Math.PI)), slots.indexOf(point)],

@@ -23,9 +23,10 @@ export type ModernSettings3D = FrameEffects3D & {
   log?: (step: string) => void
   lightField?: LightField3D
   lightmap?: TextureSource3D
-  bakedMeshes?: ReadonlyMap<BuiltMesh3D, TextureSource3D>
+  bakedMeshes?: ReadonlyMap<BuiltMesh3D, TextureSource3D> | undefined
   materials?: Record<string, Partial<Material3D>>
-  cloth?: (batch: FigureBatch3D) => { attributes: Float32Array; offsets: Float32Array<ArrayBuffer> } | undefined
+  cloth?:
+    ((batch: FigureBatch3D) => { attributes: Float32Array; offsets: Float32Array<ArrayBuffer> } | undefined) | undefined
   splatLod: { nearPixels: number; farPixels: number; farStride: number; nearScale: number }
 }
 export type Material3D = {

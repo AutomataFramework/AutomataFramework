@@ -27,6 +27,10 @@ export function sceneCommands3D(
   const solid = meshes.map((mesh): Command3D => {
     const { material, data } = surfaceData3D(mesh, settings)
     const vertices = packScene3D(mesh)
+    // Adjacent sectors share a wall plane, with one inward normal per side.
+    data[35] = Number(!!mesh.lightmapRegion)
+    const decal = mesh.material?.startsWith('decal-') ?? false
+    data[31] = Number(decal)
     if (mesh.lightmapRegion && material.baked) {
       for (let i = 0; i < mesh.sky.length; i++) {
         vertices[17 * i + 11]! *= 2048 / material.baked.width
@@ -51,6 +55,7 @@ export function sceneCommands3D(
       shader,
       vertices,
       data,
+      decal,
       image: material.texture,
       atlas: material.baked ?? settings.lightmap ?? neutral,
       normal: material.normal,
@@ -60,10 +65,14 @@ export function sceneCommands3D(
   const { water } = settings
   if (!water || !low) return solid
   const data = uniforms3D()
-  data.set([1, 0, ...(water.flow ?? [0.1, 0.04]), water.depth ?? 0.6], 24)
-  const [left, back, right, front] = water.bounds
-  data.set([right - left, front - back], 29)
+  data[24] = 1
   data[22] = 1
   const pond = { shader: waterShader, vertices: pond3D(water), data, atlas: neutral, blend: false }
   return [...solid, pond]
+}
+export function updatePond3D(draw: Float32Array, film: Float32Array) {
+  const left = film[48]!,
+    back = film[49]!
+  draw.set([film[17]!, film[52]!, film[53]!, film[54]!, film[50]! - left, film[51]! - back], 25)
+  draw.set([left, film[31]!, back], 32)
 }

@@ -5,9 +5,14 @@
   "items": [
     {
       "type": "text",
-      "shows": "game.status",
+      "shows": "stage.status",
       "label": "statusLabel",
-      "where": "top-left"
+      "where": "top-left",
+      "as": "words",
+      "choices": ["skyStatus"],
+      "gaps": {
+        "details": "stage.details"
+      }
     }
   ]
 }

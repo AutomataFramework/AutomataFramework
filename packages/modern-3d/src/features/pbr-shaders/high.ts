@@ -50,15 +50,18 @@ ${water ? pondVertexWGSL + pondWGSL : ''}
 @group(0) @binding(6) var atlasSampler:sampler;
 struct Point{@builtin(position) clip:vec4f,@location(0) world:vec3f,@location(1) axis:vec3f,@location(2) tangent:vec3f,@location(3) uv:vec2f,@location(4) uv1:vec2f,@location(5) sky:vec4f}
 @vertex fn vertex(@location(0) p:vec3f,@location(1) n:vec3f,@location(2) t:vec3f,@location(3) uv:vec2f,@location(4) uv1:vec2f,@location(5) sky:vec4f)->Point{
- let world=${water ? 'displace(p,uv)' : 'p'};
+ let world=${water ? 'displace(uv)' : 'p'};
  return Point(projection()*vec4f(world,1),world,n,t,uv,uv1,sky);
 }
 @fragment fn fragment(i:Point)->Result{
+ if(d[8].w>0.&&dot(i.axis,d[9].xyz-i.world)<0.){discard;}
  let delta=(textureSample(bumps,filtering,i.uv).xy*255.-128.)/127.*d[5].y;
  let n=normalize(i.axis+i.tangent*delta.x+cross(i.axis,i.tangent)*delta.y);
  let lm=textureSampleLevel(atlas,atlasSampler,i.uv1,0.);
  let ao=select(1.,.09+i.sky.x*(.55+.12*i.sky.z),d[5].w>0.);
- let base=d[4].rgb*textureSample(picture,filtering,i.uv).rgb;
+ let texel=textureSample(picture,filtering,i.uv);
+ if(d[7].w>0.&&texel.a<.5){discard;}
+ let base=d[4].rgb*texel.rgb;
  let baked=select(lm.rgb*lm.a*8.*ao,i.sky.xyz,d[5].w==3.);
  let rgb=illuminate(base,d[4].w,d[5].x,n,i.world,baked,d[5].w,i.sky.x,ao,normalize(n+vec3f(i.sky.yz,0.)*.5))+base*d[5].z;
  return surface(${water ? 'pond(i.uv,i.world)' : 'rgb'},1.,i.world,i.world,n,d[5].x,i.sky.w);

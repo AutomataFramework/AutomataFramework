@@ -71,7 +71,21 @@ export const writtenReach: Record<string, string[]> = {
   'vintage-3d': ['base-3d', 'build-3d'], // Browser fixtures load both figures and compile a sector.
   '3d': ['core', 'shell', 'physics'],
   physics: ['core', '3d'],
-  tools: ['2d', '3d', 'build-3d', 'characters-3d', 'shell', 'create-automata', 'extensions', 'physics', 'worlds'],
+  // The choose-a-look journey replays Lantern Yard through both public adapters.
+  tools: [
+    'sample-3d',
+    'modern-3d',
+    'vintage-3d',
+    '2d',
+    '3d',
+    'build-3d',
+    'characters-3d',
+    'shell',
+    'create-automata',
+    'extensions',
+    'physics',
+    'worlds',
+  ],
   // The shell points game authors to the UI entry for each missing piece.
   shell: ['extensions'],
 }

@@ -56,6 +56,13 @@
       "keys": ["KeyC"],
       "pad": ["button:11"],
       "touch": false
+    },
+    {
+      "id": "switch-look",
+      "label": "Style",
+      "kind": "button",
+      "keys": ["KeyL"],
+      "pad": ["button:5"]
     }
   ],
   "players": [],

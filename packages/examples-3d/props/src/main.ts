@@ -1,3 +1,4 @@
+import { bothLooks } from '../../pose/src/looks.ts'
 import { azimuth, elevation } from './orbit.ts'
 import * as core from '@automataframework/core'
 import * as scene from '@automataframework/3d/scene'
@@ -33,7 +34,7 @@ const look = vintageLook3D({
     strength: index ? 0.8 : 0.67,
   })),
 })
-const open = studio.openStage3D({ looks: [look], scene: { meshes: [...shell.meshes, ...fixtures] } })
+const open = bothLooks(look, { meshes: [...shell.meshes, ...fixtures] }, { lightField })
 const settings = scene.cameras3D().look
 const speed = { x: 0, y: 0 }
 let yaw = 0,
@@ -51,6 +52,7 @@ const game: core.Game<{ status: string; used: number; limit: number; collision: 
     return { ...describe(), collision: 'collisionOff' }
   },
   update(state) {
+    open.toggle()
     if (core.wasPressed('collision')) select(0)
     const turns = scene.lookTurns3D(speed, scene.readLook3D(), settings, core.secondsFromTicks(1))
     for (const turn of Object.values(turns)) {
@@ -66,8 +68,10 @@ const game: core.Game<{ status: string; used: number; limit: number; collision: 
   },
   draw({ world }) {
     const position3D = eye()
-    const targetHeight = innerHeight > innerWidth ? 1.17 : shortLandscape() ? 1.01 : 0.9
-    studio.camera3D({ position3D, target3D: at(4, targetHeight, 3.7), near: 0.1, far: 35 })
+    const portrait = innerHeight > innerWidth
+    const targetHeight = portrait ? 1.17 : shortLandscape() ? 1.01 : 0.9
+    const fieldOfView = portrait && level === 2 ? 42 : 50
+    studio.camera3D({ position3D, target3D: at(4, targetHeight, 3.7), fieldOfView, near: 0.1, far: 35 })
     studio.drawFigure3D(automataBase3D[0]!.id, [...world.query(scene.pose3D)][0]!.get(scene.pose3D)!, { owner: 60001 })
     const detail = studio.selectDetail3D(crate, position3D, feet[1]!)
     studio.drawModel3D(detail.asset, { ...detail, owner: 60002 })

@@ -52,6 +52,7 @@ export function openStage3D({
     const canvas = options.canvas ?? document.createElement('canvas')
     const requested = new URLSearchParams(globalThis.location?.search).get('look')
     const pipelines = pipelineSwitch3D([automataLook3D, plainLook3D, ...looks], requested || manifest.look3D)
+    await Promise.all(looks.map((look) => 'prepare' in look && look.prepare?.(scene)))
     const backend = await openBackend3D(canvas)
     const { begin, drawing, list, load } = provide(own, () => drawing3D(backend))
     const passes = frameHooks3D(hooks)
@@ -107,6 +108,7 @@ export function openStage3D({
       rendererName3D: rendererName,
       gpuBytes3D: () => backend.gpuBytes(),
       look: pipelines.look,
+      suppressShake: () => provide(own, () => !!look.suppressShake?.()),
       readTargets3D: () => look.targets().read(),
       project3D: (point) => (matrix ? project3D(matrix, view, point) : { ...middle }),
       background: () => drawing.background,
@@ -172,7 +174,7 @@ export function openStage3D({
         focalLength = focalLength3D(height, drawing.shot.fieldOfView)
         matrix = projection3D(drawing.shot, size, view)
         const projection = backend.name === 'webgl2' ? projection3D(drawing.shot, size, view, true) : matrix
-        look.draw(list(projection, counter.count), drawing.shot, passes)
+        provide(own, () => look.draw(list(projection, counter.count), drawing.shot, passes))
         counter.time('renderMs', now() - submitted)
         counter.frameDone()
       },

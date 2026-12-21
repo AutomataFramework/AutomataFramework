@@ -39,7 +39,7 @@ export function createSession<GameState>(
     game: Game<GameState>
     /** The game's own context: its inputs, its world and its renderer. */
     own: Context
-    stage: Pick<Stage, 'canvas' | 'pointAt' | 'timeUpdate' | 'draw' | 'seen' | 'rendererName'>
+    stage: Pick<Stage, 'canvas' | 'hud' | 'pointAt' | 'timeUpdate' | 'draw' | 'seen' | 'rendererName'>
     controls: Controls | undefined
     /** The reader keeps this one list; a remap changes what is in it, so the next tick already reads the new keys. */
     bindings: Bindings[]
@@ -224,6 +224,7 @@ export function createSession<GameState>(
     cannotKeep,
     refreshSaves,
     state: (): State<GameState> => current,
+    hudState: () => (stage.hud ? { ...current, stage: stage.hud() } : current),
     players,
     /** Ticks played in this playthrough. */
     played: (): number => played,

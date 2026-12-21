@@ -16,7 +16,7 @@ type Studio = {
   stage: Stage3D
   yaw(): number
   inspect: ReturnType<ReturnType<typeof inspection3D>['connect']>
-  rendererName3D(): string
+  modern: ReturnType<typeof import('@automataframework/modern-3d').modernLook3D>
 }
 type Browser = typeof globalThis & {
   __automata: {
@@ -134,7 +134,7 @@ for (const backend of ['webgl2', 'webgpu'])
       expect(page.getByRole('group', { name, exact: true })).toBeVisible({ timeout: 30000 })
     async function open(query: string, name: string) {
       await start(page, query, !query)
-      expect(await page.evaluate(() => (globalThis as Browser)['__automata3D'].rendererName3D())).toBe(backend)
+      expect(await page.evaluate(() => (globalThis as Browser)['__automata3D'].stage.rendererName3D())).toBe(backend)
       await chip('Surface: ' + name)
     }
     await open('?look=vintage', 'Mesh')
@@ -314,7 +314,7 @@ for (const backend of ['webgl2', 'webgpu'])
   })
 
 for (const backend of ['webgl2', 'webgpu']) {
-  test('RST-43 and RST-88 Vintage cloth coverage and release on ' + backend, async ({ page }) => {
+  test(`RST-43 and RST-88 cloth coverage and release in Vintage and Modern on ${backend}`, async ({ page }) => {
     test.setTimeout(240000)
     await page.addInitScript((renderer) => {
       if (renderer === 'webgl2') Object.defineProperty(navigator, 'gpu', { value: undefined })
@@ -371,7 +371,7 @@ for (const backend of ['webgl2', 'webgpu']) {
     await prepare()
     const result = await page.evaluate(async () => {
       const host = globalThis as Browser
-      const { stage, motion, vintage, redraw, select } = host['__automata3D']
+      const { stage, motion, vintage, modern, redraw, select } = host['__automata3D']
       async function frame(...down: string[]) {
         host['__automata'].feed([{ down, sticks: {} }])
         host.advance()
@@ -445,12 +445,37 @@ for (const backend of ['webgl2', 'webgpu']) {
         })
       }
       const masks = [...coverage(settled, splat), ...coverage(still[0]!, still[1]!)]
+      stage.quality(1)
+      stage.look('modern')
+      async function displaced(surface: 0 | 1) {
+        select(surface)
+        await modern.update({ cloth: () => undefined })
+        const off = await frame()
+        let shift = 0
+        await modern.update({
+          cloth(batch) {
+            const source = motion.cloth(batch)
+            if (source) for (let i = 0; i < source.offsets.length; i += 4) source.offsets.set([shift, 0, 0, 0], i)
+            return source
+          },
+        })
+        const zero = await frame()
+        shift = 0.14
+        const moved = await frame()
+        return { parity: same(off, zero), movement: !same(zero, moved), zero }
+      }
+      const solid = await displaced(0),
+        dots = await displaced(1)
+      const modernMasks = coverage(solid.zero, dots.zero)
+      const cloth = [solid, dots].map(({ parity: samePixels, movement }) => ({ parity: samePixels, movement }))
       const name = stage.rendererName3D()
       const live = stage.gpuBytes3D()
       stage.release()
       return {
         name,
         masks,
+        cloth,
+        modernMasks,
         parity,
         plain,
         live,
@@ -466,6 +491,9 @@ for (const backend of ['webgl2', 'webgpu']) {
     expect(result.extensions).toEqual([])
     expect(result.live).toBeGreaterThan(0)
     expect(result.released).toBe(0)
+    expect(result.cloth).toEqual(Array.from({ length: 2 }, () => ({ parity: true, movement: true })))
+    for (const mask of result.modernMasks)
+      expect.soft(mask.missed, JSON.stringify(result.modernMasks)).toBeLessThanOrEqual(0.02)
     expect(result.movement).toEqual([true, true])
     expect(result.parity).toEqual([true, true])
     expect(result.plain).toEqual([true, true])

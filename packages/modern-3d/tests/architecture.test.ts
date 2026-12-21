@@ -4,7 +4,7 @@ import { join, relative, resolve } from 'node:path'
 import { layerProblems } from '../../../tests/lib/layers.ts'
 import manifest from '../package.json' with { type: 'json' }
 const layers =
-  'frame-targets render-graph tier-table dynamic-resolution gpu-timing sun-sky image-light height-fog exposure tone-map motion-vectors fxaa water-low water bloom ambient-occlusion temporal-aa pbr-shaders pbr-shaders-low material-settings shadow-filter light-clusters forward-lights shadow-cascades pbr-surface skinned-pbr skinned-splats lightmaps irradiance-volumes'.split(
+  'frame-targets render-graph tier-table dynamic-resolution gpu-timing sun-sky image-light height-fog exposure tone-map motion-vectors fxaa water-low water bloom ambient-occlusion temporal-aa pbr-shaders pbr-shaders-low material-settings shadow-filter light-clusters forward-lights shadow-cascades pbr-surface skinned-pbr skinned-splats lightmaps irradiance-volumes look'.split(
     ' ',
   )
 test('RST-45 and RST-85 Modern imports only lower layers and the two runtime packages', () => {

@@ -22,7 +22,7 @@ export function studioShell(open: (options: Parameters<OpenStage>[0]) => Promise
         }
       }
       Object.assign(globalThis, {
-        __automata3D: { ...tools, read, rendererName3D: stage.rendererName3D },
+        __automata3D: { ...tools, stage, read, rendererName3D: stage.rendererName3D },
       })
       return stage
     },

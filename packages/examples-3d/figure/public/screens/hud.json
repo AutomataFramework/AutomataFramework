@@ -23,7 +23,7 @@
       "type": "text",
       "shows": "game.view",
       "label": "view",
-      "where": "top-right",
+      "where": "top",
       "choices": ["viewFront", "viewAngle", "viewClose", "viewCompare"],
       "as": "words"
     }

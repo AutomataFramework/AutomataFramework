@@ -1,3 +1,4 @@
+import { bothLooks } from '../../pose/src/looks.ts'
 import * as core from '@automataframework/core'
 import * as studio from '@automataframework/3d'
 import { vintageLook3D, vintageBox3D } from '@automataframework/vintage-3d'
@@ -9,9 +10,16 @@ export async function waymark() {
   const image = await createImageBitmap(await (await fetch('textures/waymark/waymark.vintage.png')).blob())
   const { width, height } = image
   const context = new OffscreenCanvas(width, height).getContext('2d')!
+  const read = () => new Uint8Array(context.getImageData(0, 0, width, height).data.buffer)
+  context.drawImage(image, 0, 0)
+  const textures = { waymark: { width, height, bytes: read() } }
+  // Vintage flips the decal in its shader. Modern samples the material in linear colour.
+  context.globalCompositeOperation = 'copy'
+  context.setTransform(1, 0, 0, -1, 0, height)
   context.drawImage(image, 0, 0)
   image.close()
-  return { width, height, bytes: new Uint8Array(context.getImageData(0, 0, width, height).data.buffer) }
+  const bytes = read().map((channel, index) => (index % 4 === 3 ? channel : 255 * (channel / 255) ** 2.2))
+  return { textures, materials: { 'decal-waymark': { texture: { width, height, bytes }, albedo: [1, 1, 1] } } }
 }
 export async function room(opacity: (id: string) => number) {
   const bytes = async (name: string) => new Uint8Array(await (await file(name)).arrayBuffer())
@@ -50,12 +58,13 @@ export async function room(opacity: (id: string) => number) {
       studio.drawModel3D(id, { position3D: at(0, 0, 0), owner: 3000 + index, fade: opacity(on.slice(6)) }),
     )
   }
+  const { textures, materials } = await waymark()
   const look = vintageLook3D({
     lightField,
     ditherFades: true,
     bark: (owner) => owner >= 2000 && owner < 2000 + trees.length,
     contactPools: trees.map(({ position3D }) => ({ position3D: at(...position3D), radius: 1.12, strength: 0.82 })),
-    textures: { waymark: await waymark() },
+    textures,
     opacity: (owner) => opacity(owners.get(owner) ?? ''),
   })
   look.update({
@@ -70,7 +79,7 @@ export async function room(opacity: (id: string) => number) {
         : [],
     sun: { sunKey: 'day', direction3D: at(-1, 0.79, 0.61), colour: [1, 0.9, 0.71], strength: 0.62, shadowRadius: 7 },
   })
-  const stage = studio.openStage3D({ looks: [look], scene: { meshes } })
+  const stage = bothLooks(look, { meshes }, { lightField, materials })
   const assets = crowns.map(({ id, path }) => ({
     id,
     path: 'built/courtyard/' + path,
@@ -87,5 +96,5 @@ export async function room(opacity: (id: string) => number) {
       physics.addBody3D(id, { type: 'fixed', shapes: [{ shape: 'box', size3D, layer: 'props' }] }, position3D)
   }
   const fadeable = world.bodies.filter((item) => item.fadeable).map((item) => item.id)
-  return { open, init, fadeable, draw }
+  return { open, toggle: stage.toggle, init, fadeable, draw }
 }

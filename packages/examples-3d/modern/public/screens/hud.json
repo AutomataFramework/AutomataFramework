@@ -5,23 +5,23 @@
   "items": [
     {
       "type": "text",
+      "shows": "game.station",
+      "label": "station",
+      "where": "top-left",
+      "as": "words",
+      "choices": ["Bay", "Hall", "Sun", "Box"]
+    },
+    {
+      "type": "text",
       "shows": "game.mood",
       "label": "mood",
-      "where": "top-right",
+      "where": "top-left",
       "as": "words",
       "choices": ["day", "dusk", "night", "rain", "fog"]
     },
     {
       "type": "text",
-      "shows": "game.station",
-      "label": "station",
-      "where": "top-left",
-      "as": "words",
-      "choices": ["Bay", "Hall", "Sun"]
-    },
-    {
-      "type": "text",
-      "shows": "game.tier",
+      "shows": "stage.tier",
       "label": "tier",
       "where": "top",
       "as": "words",

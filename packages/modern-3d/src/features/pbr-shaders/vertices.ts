@@ -7,6 +7,7 @@ export type Command3D = {
   data: Vertices3D
   image?: TextureSource3D | undefined
   cloth?: Pixels3D | undefined
+  decal?: boolean
   figure?: boolean
   normal?: TextureSource3D | undefined
   atlas?: TextureSource3D | undefined

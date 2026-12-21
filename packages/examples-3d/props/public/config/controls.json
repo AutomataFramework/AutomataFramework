@@ -12,7 +12,7 @@
     },
     {
       "id": "collision",
-      "label": "Collision",
+      "label": "Box",
       "kind": "button",
       "keys": ["KeyA"],
       "pad": ["button:0"]
@@ -48,6 +48,13 @@
       "kind": "button",
       "keys": ["KeyC"],
       "pad": ["button:11"]
+    },
+    {
+      "id": "switch-look",
+      "label": "Style",
+      "kind": "button",
+      "keys": ["KeyL"],
+      "pad": ["button:5"]
     }
   ],
   "players": [],

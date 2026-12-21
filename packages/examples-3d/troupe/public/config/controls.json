@@ -63,6 +63,13 @@
       "kind": "button",
       "keys": ["KeyT"],
       "pad": ["button:2"]
+    },
+    {
+      "id": "switch-look",
+      "label": "Style",
+      "kind": "button",
+      "keys": ["KeyL"],
+      "pad": ["button:5"]
     }
   ],
   "players": [],

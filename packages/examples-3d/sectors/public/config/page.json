@@ -9,5 +9,5 @@
     "source": "https://github.com/AutomataFramework/AutomataFramework/tree/main/packages/examples-3d/sectors"
   },
   "pressToStart": true,
-  "controlsBanner": true
+  "controlsBanner": "paged"
 }

@@ -30,6 +30,7 @@ const skills = [
   'author-a-character',
   'brief-an-asset',
   'build-an-environment',
+  'choose-a-look',
   'code-or-json',
   'direct-a-performance',
   'dress-with-anatomy',
@@ -302,5 +303,28 @@ test('nothing private, unfinished or local is in what a game is made with', () =
           ]
         : [],
     )
+  }
+})
+
+test('RST-69 and RST-82 both starters teach the public look adapters', () => {
+  const guide = read(skillPath('choose-a-look'))
+  for (const term of [
+    'vintageLook3D',
+    'modernLook3D',
+    'openStage3D',
+    'stage.look',
+    'modernTiers3D',
+    'moods3D',
+    'Less motion',
+    'RST-45',
+    'RST-46',
+    'RST-47',
+  ])
+    expect(guide).toContain(term)
+  expect(guide).not.toMatch(/apiKey|sdk/i)
+  for (const base of templates) {
+    const folder = join(starter, base)
+    expect(readFileSync(join(folder, 'AGENTS.md'), 'utf8')).toContain(skillPath('choose-a-look'))
+    for (const place of places) expect(readFileSync(join(folder, place, 'choose-a-look/SKILL.md'), 'utf8')).toBe(guide)
   }
 })

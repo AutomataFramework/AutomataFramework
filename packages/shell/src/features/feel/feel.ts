@@ -31,10 +31,10 @@ export function createFeel() {
         }
       }
     },
-    frame(now: number, tick: number, settings: Options) {
+    frame(now: number, tick: number, settings: Options, suppressShake = false) {
       const motion = 1 - settings.motion / 2
       const light = settings.hitFlash ? motion : 0
-      const distance = ((8 * remaining(now) ** 2 * settings.shakeStrength) / 100) * motion
+      const distance = suppressShake ? 0 : ((8 * remaining(now) ** 2 * settings.shakeStrength) / 100) * motion
       const angle = (now - shaken) * 0.15
       const fade = Math.max(0, 1 - (now - flashed) / 300)
       if (death && (tick < death.at || tick >= death.at + death.ticks)) death = undefined

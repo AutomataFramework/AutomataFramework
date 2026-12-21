@@ -6,7 +6,15 @@ import { worldQuery3D } from '@automataframework/physics'
 import { room, at } from '../../orbit/src/room.ts'
 export async function play(orbit: boolean) {
   const settings = scene.cameras3D({
-    shoulder: { shoulder: 0.2, headHeight: 1.1, tiers: { near: 1.4, middle: 2.6, far: 4 } },
+    shoulder:
+      orbit || new URLSearchParams(location.search).get('shoulder') === 'wide'
+        ? {
+            restTier: 'far',
+            shoulder: 0.2,
+            headHeight: 1.1,
+            tiers: { near: 1.4, middle: 2.6, far: 4 },
+          }
+        : { boxAcross: 0.12, boxAlong: 0.12, leadSeconds: 0.03 },
     orbit: { distance: 4.6, pitch: -16 },
   })
   const shoulder = scene.createShoulderCamera3D(settings),
@@ -15,12 +23,13 @@ export async function play(orbit: boolean) {
   const { open, toggle, init, fadeable, draw } = await room((id) => camera.fades[id] ?? 1)
   const position3D = at(-3.5, 0, 0)
   let direction = 0
-  function walk() {
-    direction = position3D.x < 0 ? 1 : -1
-  }
   const id = 'automata-boy'
   const game: core.Game<{ status: string }> = {
     init(_, world) {
+      direction = 0
+      Object.assign(position3D, at(-3.5, 0, 0))
+      Object.assign(shoulder, scene.createShoulderCamera3D(settings))
+      Object.assign(around, scene.createOrbitCamera3D(settings))
       init()
       scene.spawnFigure3D(world, id, { position3D })
       scene.stepFigures3D(world)
@@ -28,13 +37,13 @@ export async function play(orbit: boolean) {
     },
     update(state) {
       toggle()
-      if (core.wasPressed('walk') && !direction) walk()
+      if (core.wasPressed('walk') && !direction) direction = position3D.x < 0 ? 1 : -1
       position3D.x += direction * 0.035
       if (direction * position3D.x >= 3.5) {
         direction = 0
       }
       const entity = [...state.world.query(scene.pose3D)][0]!
-      const facing = (direction * Math.PI) / 4
+      const facing = !orbit && !direction ? Math.PI / 2 : (direction * Math.PI) / 4
       scene.placeFigure3D(entity, { position3D, rotation3D: { x: 0, y: Math.sin(facing), z: 0, w: Math.cos(facing) } })
       scene.stepFigures3D(state.world, () => [
         ({ rotations }, rig) => {

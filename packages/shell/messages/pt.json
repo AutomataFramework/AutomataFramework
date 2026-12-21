@@ -1,4 +1,5 @@
 {
+  "plain": "Simples",
   "$schema": "https://inlang.com/schema/inlang-message-format",
   "skip": "Toque ou aperte uma tecla para pular",
   "continue": "Continuar",

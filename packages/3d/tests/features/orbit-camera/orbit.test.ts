@@ -41,7 +41,7 @@ test('CAM-66 default shot and overrides from camera data', () => {
   expect(offset.x).toBe(0)
   expect(offset.y).toBeCloseTo(1.71)
   expect(offset.z).toBeCloseTo(4.698)
-  expect(shot.fieldOfView).toBe(75)
+  expect(shot.fieldOfView).toBe(56)
   const { camera, settings, input, run } = rig({
     distance: 7,
     pitch: -30,
@@ -55,7 +55,7 @@ test('CAM-66 default shot and overrides from camera data', () => {
   run()
   expect(camera.pivot3D.x).toBeGreaterThan(0)
   expect(camera.pivot3D.x).toBeLessThan(10)
-  expect(camera.pivot3D.y).toBe(1.5)
+  expect(camera.pivot3D.y).toBe(1.55)
   expect(camera).toMatchObject({ pitch: -30, yaw: 45, arm: { value: 7 } })
   expect(orbitShot3D(camera, settings).fieldOfView).toBe(55)
   expect(settings.orbit.turnSpeed).toBeCloseTo(57.296)

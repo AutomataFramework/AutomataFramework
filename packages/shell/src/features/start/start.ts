@@ -496,7 +496,7 @@ async function begin<GameState>(
     touch,
     has:
       page.buzz === false ? computed(currentDevice.has, (has) => ({ ...has, canRumblePad: false })) : currentDevice.has,
-    touchStick: controls?.touchStick ?? 'fixed',
+    touchStick: controls?.touchStick ?? 'floating',
     layouts: controls?.layouts ?? [],
     layoutBindings: (id) => layoutsBindings(controls, id) ?? settings.defaultBindings(),
     touchInput,

@@ -134,6 +134,12 @@ for (const backend of ['webgl2', 'webgpu'])
     await touch('pointermove', 150)
     await touch('pointerup', 150)
     await page.waitForFunction(() => (globalThis as Browser)['__automata'].state().game.yaw !== 0)
+    await page.keyboard.press('Space')
+    await count(7)
+    await page.keyboard.press('KeyC')
+    await page.waitForFunction(() => (globalThis as Browser)['__automata'].state().game.yaw === 0)
+    await count(7)
+    await status('Dropped')
     // Headless pages reject native lock. Exercise the canvas listener and the browser change event.
     await canvas.evaluate((target) => {
       function lock(active: boolean) {

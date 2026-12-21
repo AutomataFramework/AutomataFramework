@@ -1,19 +1,16 @@
-import { shownWord } from '../touch-places/word.ts'
+import { compactLabel, roomIn } from '../touch-places/word.ts'
 
 type Asked = { word: string; ring: number; looks: unknown[]; report(face?: string): void }
 
-/** Measure the word at each size before falling back to its initial. Keep the strip in sync after font changes. */
-export function wordOrLetter(node: HTMLElement, asked: Asked) {
+/** Fit the whole label inside the ring. Keep the strip in sync after font changes. */
+export function fitWord(node: HTMLElement, asked: Asked) {
   let now = asked
   const fit = (): void => {
-    node.textContent = now.word
-    const measure = () => shownWord(now.word, node.offsetWidth, node.offsetHeight, now.ring)
+    node.textContent = compactLabel(now.word)
+    const scale = () => roomIn(now.ring, node.offsetHeight) / node.offsetWidth
     node.className = 'word'
-    if (measure() !== now.word) {
-      node.className = 'compact'
-      node.textContent = measure()
-      if (node.textContent !== now.word) node.className = ''
-    }
+    if (scale() < 1) node.className = 'compact'
+    node.style.transform = scale() < 1 ? `scaleX(${scale()})` : ''
     now.report(node.textContent)
   }
   fit()

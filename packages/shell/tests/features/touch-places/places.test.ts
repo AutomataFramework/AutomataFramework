@@ -233,22 +233,19 @@ const heldSmaller = [
   '2, 360 by 640, +2: 1',
   '2, 360 by 699, +1: 1',
   '2, 360 by 699, +2: 1',
-  '2, 390 by 844, +1: 1',
-  '2, 390 by 844, +2: 1',
+  '2, 390 by 844, +2: 1.25',
   '2, 640 by 212, +2: 1.25',
   '3, 360 by 640, +1: 1',
   '3, 360 by 640, +2: 1',
   '3, 360 by 699, +1: 1',
   '3, 360 by 699, +2: 1',
-  '3, 390 by 844, +1: 1',
-  '3, 390 by 844, +2: 1',
+  '3, 390 by 844, +2: 1.25',
   '3, 640 by 212, +2: 1.25',
   '4, 360 by 640, +1: 1',
   '4, 360 by 640, +2: 1',
   '4, 360 by 699, +1: 1',
   '4, 360 by 699, +2: 1',
-  '4, 390 by 844, +1: 1',
-  '4, 390 by 844, +2: 1',
+  '4, 390 by 844, +2: 1.25',
   '4, 667 by 375, +2: 1.25',
   '4, 640 by 360, +2: 1.25',
   '4, 780 by 339, +2: 1.25',
@@ -260,8 +257,7 @@ const heldSmaller = [
   '5, 360 by 640, +2: 1',
   '5, 360 by 699, +1: 1',
   '5, 360 by 699, +2: 1',
-  '5, 390 by 844, +1: 1',
-  '5, 390 by 844, +2: 1',
+  '5, 390 by 844, +2: 1.25',
   '5, 667 by 375, +2: 1.25',
   '5, 640 by 360, +2: 1.25',
   '5, 780 by 339, +2: 1.25',
@@ -273,8 +269,7 @@ const heldSmaller = [
   '6, 360 by 640, +2: 1',
   '6, 360 by 699, +1: 1',
   '6, 360 by 699, +2: 1',
-  '6, 390 by 844, +1: 1',
-  '6, 390 by 844, +2: 1',
+  '6, 390 by 844, +2: 1.25',
   '6, 667 by 375, +2: 1.25',
   '6, 640 by 360, +2: 1.25',
   '6, 780 by 339, +2: 1.25',
@@ -332,6 +327,12 @@ test('upright, Jump and Run start below the layout editor panel (its top two thi
 
 test('the buttons sit on an arc round the main button: three on an inner ring, two farther out between them', () => {
   for (const shape of ['upright', 'sideways', 'short'] as const) {
+    if (shape === 'upright') {
+      for (const level of [0, 1, 2])
+        for (const place of firstPlaces(withButtons(6), shape, level).slice(1))
+          expect(drawnBox({ kind: 'button', place }, { width: 360, height: 492 }).left).toBeGreaterThanOrEqual(180)
+      continue
+    }
     if (shape === 'short') {
       expect(
         firstPlaces(withButtons(6), shape)

@@ -1,6 +1,14 @@
 import { type Action, type Vector2D, clamp, distance2D } from '@automataframework/core'
 import { type TouchPlace, touchSizes } from '../settings/settings.ts'
-import { type ArcLevel, type BoxShape, arcLevels, shortButtons, onArc } from '../touch-arcs/arcs.ts'
+import {
+  type ArcLevel,
+  type BoxShape,
+  arcLevels,
+  largeUprightButtons,
+  uprightButtons,
+  shortButtons,
+  onArc,
+} from '../touch-arcs/arcs.ts'
 
 /** A stick and a button, in px across, at size level 1. Both stay over 44 px at the smallest size. */
 export const stickPx = 104
@@ -31,7 +39,8 @@ export type { BoxShape } from '../touch-arcs/arcs.ts'
  */
 export function firstPlaces(actions: Action[], shape: BoxShape = 'sideways', level = 0): TouchPlace[] {
   const { stick, main, others, arc } = arcLevels[shape][clamp(level, 0, 2)] as ArcLevel
-  const buttons = shape === 'short' ? shortButtons : onArc(arc)
+  const upright = level === 0 ? uprightButtons : largeUprightButtons
+  const buttons = shape === 'short' ? shortButtons : shape === 'upright' ? upright : onArc(arc)
   let button = 0
   return actions.map((action): TouchPlace => {
     if (action.kind === 'stick') return { from: 'left', across: stick[0], up: stick[1], size: stick[2] }

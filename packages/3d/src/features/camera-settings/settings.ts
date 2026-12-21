@@ -23,12 +23,13 @@ const lookSchema = z.strictObject({
   slowDown: positive(1200),
 })
 const tiers = z
-  .strictObject({ near: positive(1.5), middle: positive(3.5), far: positive(6) })
+  .strictObject({ near: positive(0.95), middle: positive(1.35), far: positive(1.85) })
   .refine(({ near, middle, far }) => near < middle && middle < far, {
     message: 'must put near below middle and middle below far',
   })
 const shoulderSchema = z.strictObject({
-  fieldOfView: fieldOfView(60),
+  fieldOfView: fieldOfView(52),
+  restTier: z.enum(['middle', 'far']).default('middle'),
   tiers: tiers.prefault({}),
   pitchLow: pitch(-60),
   pitchHigh: pitch(70),
@@ -37,8 +38,8 @@ const shoulderSchema = z.strictObject({
   boxAcross: positive(0.8),
   boxAlong: positive(0.8),
   airBand: positive(1.2),
-  headHeight: positive(1.5),
-  shoulder: positive(0.6),
+  headHeight: positive(1.55),
+  shoulder: positive(0.44),
   leadSeconds: positive(0.2),
   leadMost: positive(1.2),
   armRadius: positive(0.3),
@@ -64,7 +65,7 @@ const orbitSchema = z.strictObject({
     .max(20)
     .default(2)
     .transform((speed) => speed * 57.29577951308232),
-  fieldOfView: fieldOfView(75),
+  fieldOfView: fieldOfView(56),
   pitchLow: pitch(-80),
   pitchHigh: pitch(-5),
 })

@@ -25,8 +25,7 @@ const short: ArcLevel = {
   others: 0.75,
   arc: { main: 80, inner: 100, outer: 156, from: -25, to: 55 },
 }
-// Upright, a 360 px phone has no room for a bigger stick beside a bigger arc: the stick keeps its size, 8 px nearer
-// the corner, and the arc starts a little above straight left to clear it (owner's card on the bigger-size mockup).
+// The larger upright layouts share staggered columns so the left half stays clear.
 const upright: ArcLevel = {
   stick: [68, 68, 1],
   main: 1.25,
@@ -61,11 +60,27 @@ export function onArc({ main, inner, outer, from, to }: Arc): [number, number][]
   }
   return [[main, main], ...rings.map(at)]
 }
+export const uprightButtons: [number, number][] = [
+  [56, 56],
+  [136, 48],
+  [136, 120],
+  [52, 140],
+  [136, 192],
+  [52, 212],
+]
+export const largeUprightButtons: [number, number][] = [
+  [68, 68],
+  [132, 158],
+  [48, 190],
+  [132, 250],
+  [48, 282],
+  [132, 342],
+]
 export const shortButtons: [number, number][] = [
   [52, 56],
   [130, 38],
   [186, 81],
   [140, 141],
   [255, 38],
-  [255, 126],
+  [255, 110],
 ]

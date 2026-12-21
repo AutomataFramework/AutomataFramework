@@ -24,7 +24,7 @@
       "shows": "stage.look",
       "label": "style",
       "where": "top",
-      "choices": ["vintage"],
+      "choices": ["plain", "vintage"],
       "as": "words"
     },
     {

@@ -66,7 +66,8 @@ export async function course(mode: 'pose' | 'capsule', direct?: (intent: MotionI
         action = core.wasPressed('wave') ? 'wave' : mode === 'pose' ? 'reach' : 'jump'
         elapsed = 0
       }
-      if (++elapsed > 110) action = ''
+      elapsed++
+      if (action === 'jump' ? capsule.grounded : elapsed > 110) action = ''
       delete intent.action
       delete intent.right.target3D
       delete intent.lookAt3D

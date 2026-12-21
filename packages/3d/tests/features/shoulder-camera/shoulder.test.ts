@@ -11,6 +11,8 @@ import {
   springToward,
 } from '@automataframework/core'
 import {
+  cameras3D,
+  shoulderShot3D,
   createShoulderCamera3D,
   forward3D,
   moveDirection3D,
@@ -175,4 +177,24 @@ test('CAM-23 up and right rotate with the camera', () => {
       expect(into.y).toBe(0)
     }
   }
+})
+
+test('the middle shoulder shot stays close in open space and clears raised floors even after a landing', () => {
+  const { camera, target, look, run } = rig()
+  expect(cameras3D().shoulder.tiers).toEqual({ near: 0.95, middle: 1.35, far: 1.85 })
+  run(120)
+  expect(camera.tier).toBe('middle')
+  expect(camera.length).toBe(1.35)
+  expect(camera.pivot3D).toEqual({ x: 0.44, y: 1.55, z: 0 })
+  expect(shoulderShot3D(camera).fieldOfView).toBe(52)
+  target.position3D.y = 2
+  look.stick.y = -1
+  target.landed = 12
+  for (let tick = 0; tick < 120; tick++) {
+    run()
+    expect(shoulderShot3D(camera).position3D.y).toBeGreaterThanOrEqual(2.25)
+  }
+  expect(camera.pitch).toBe(70)
+  camera.length = 6
+  expect(shoulderShot3D(camera).position3D.y).toBe(2.25)
 })

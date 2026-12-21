@@ -4,14 +4,25 @@
   "kind": "flow",
   "start": "menu",
   "screens": {
-    "menu": { "screen": "menu", "on": { "new-game": "play" } },
+    "menu": { "screen": "menu", "on": { "new-game": "play", "settings": "settings" } },
     "play": { "play": true, "hud": "hud", "on": { "pause": "pause", "win": "win" } },
     "pause": {
       "screen": "pause",
-      "on": { "resume": "play", "back": "play", "save": "save", "load": "saves", "main-menu": "menu" }
+      "on": {
+        "resume": "play",
+        "back": "play",
+        "save": "save",
+        "load": "saves",
+        "main-menu": "menu",
+        "settings": "settings"
+      }
     },
     "save": { "screen": "save", "on": {} },
     "saves": { "screen": "saves", "on": {} },
-    "win": { "screen": "win", "on": { "new-game": "play", "main-menu": "menu" } }
+    "win": { "screen": "win", "on": { "new-game": "play", "main-menu": "menu" } },
+    "settings": { "screen": "settings", "on": { "controls": "controls", "sound": "sound" } },
+    "controls": { "screen": "controls-screen", "on": { "move-controls": "move-controls" } },
+    "move-controls": { "screen": "move-controls", "on": {} },
+    "sound": { "screen": "sound", "on": {} }
   }
 }

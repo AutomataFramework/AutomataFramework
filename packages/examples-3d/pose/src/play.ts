@@ -53,13 +53,13 @@ export async function play(source: ReturnType<typeof course>) {
     tick = state.tick
     const { x, y, z } = position()
     look.update({ contactPools: [{ position3D: contact(), radius: 0.44, strength: 0.78 }] })
-    const angle = yaw - 0.32
+    const angle = -yaw - 0.32
     const waving = action() === 'wave'
-    const distance = waving ? 1.4 : 3.5
-    const height = waving ? 1.62 : 0.9
+    const distance = waving ? 2.15 : 3.5
+    const height = waving ? 1.35 : 0.9
     const position3D = {
       x: core.clamp(x + Math.sin(angle) * distance, 0.22, 17.78),
-      y: y + 1.52 + pitch * 3,
+      y: y + 1.52 - pitch * 3,
       z: z + Math.cos(angle) * distance,
     }
     const shift = waving ? (shortLandscape() ? 0.1 : -0.14) : shortLandscape() ? 0.92 : 0

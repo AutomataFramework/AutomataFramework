@@ -140,7 +140,7 @@ test('turned off, a preset leaves a setting the player changed after it as they 
   expect([off.textSize, off.contrast, off.narrate, off.presetKept]).toEqual([1, 0, false, {}])
 })
 
-test('Help with buttons on the arc as drawn: each box shape draws its own biggest arc (the bigger-size mockup)', () => {
+test('Help with buttons keeps the largest buttons to the right in portrait', () => {
   const six: Action[] = [
     actions[0] as Action,
     ...['a', 'b', 'c', 'd', 'e', 'f'].map((id): Action => ({ id, label: id, kind: 'button', keys: [], pad: [] })),
@@ -167,12 +167,12 @@ test('Help with buttons on the arc as drawn: each box shape draws its own bigges
     // Upright the stick keeps its size, 8 px nearer the corner; the main button 120 px, the others 80.
     expect(placesFor(six, touch, 'upright').map((p) => [p.across, p.up, p.size])).toEqual([
       [68, 68, 1],
-      [70, 70, 1.5],
-      [192, 81, 1],
-      [152, 160, 1],
-      [70, 192, 1],
-      [244, 156, 1],
-      [140, 251, 1],
+      [68, 68, 1.5],
+      [132, 158, 1],
+      [48, 190, 1],
+      [132, 250, 1],
+      [48, 282, 1],
+      [132, 342, 1],
     ])
     // An example's short frame keeps the first size.
     expect(placesFor(six, touch, 'short')).toEqual(firstPlaces(six, 'short'))

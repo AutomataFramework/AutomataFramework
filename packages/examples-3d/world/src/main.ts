@@ -14,7 +14,7 @@ const { map, blockers, start, reach } = readBuiltWorld3D(
   await (await file('world.json')).json(),
   await (await file('colliders.json')).json(),
 )
-const actor = createWalker3D(map, start)
+let actor = createWalker3D(map, start)
 let here = start
 let tick = 0
 function depart() {
@@ -58,6 +58,9 @@ let yaw = 0,
 const id = 'automata-boy'
 const game: core.Game<{ status: string }> = {
   init(_, world) {
+    actor = createWalker3D(map, start)
+    here = start
+    tick = yaw = pitch = lookSpeed.x = lookSpeed.y = 0
     scene.spawnFigure3D(world, id, { position3D: actor.position3D })
     scene.stepFigures3D(world)
     return { status: 'toPier' }
@@ -91,7 +94,7 @@ const game: core.Game<{ status: string }> = {
   draw({ world }) {
     const { x, y, z } = actor.position3D
     const rise = core.clamp((x - 11) / 3.5) * 1.2
-    const position3D = at(x + Math.sin(yaw) * 3.6, y + 1.48 + pitch * 3 + rise, z + Math.cos(yaw) * 3.6)
+    const position3D = at(x - Math.sin(yaw) * 3.6, y + 1.48 - pitch * 3 + rise, z + Math.cos(yaw) * 3.6)
     studio.camera3D({ position3D, target3D: at(x, y + 0.95, z), near: 0.1, far: 35 })
     studio.drawPlane3D({ position3D: at(14.5, 0.28, -4), scale3D: at(7, 1, 8), color: '#285f76', owner: 2000 })
     const time = core.secondsFromTicks(tick)
@@ -107,4 +110,4 @@ const game: core.Game<{ status: string }> = {
     studio.drawFigure3D(id, [...world.query(scene.pose3D)][0]!.get(scene.pose3D)!, { owner: 60001 })
   },
 }
-startGame(game, studioShell(open, { yaw: () => yaw, position: () => actor.position3D }))
+startGame(game, studioShell(open, { yaw: () => yaw, pitch: () => pitch, position: () => actor.position3D }))

@@ -45,7 +45,7 @@ export const splat3D: Shader3D = {
  in vec2 local;in vec4 pigment;
  void main(){
    float coverage=1.-smoothstep(0.5,1.,dot(local,local));
-   if(coverage*pigment.a<0.08) discard;
+   if(faded()||coverage*pigment.a<0.08) discard;
    colour=vec4(grade(lighting()*pigment.rgb,world),pigment.a*(0.78+0.22*coverage)*d[10].w);owner=uint(d[8].w);
  }`,
   wgsl: `${skinWGSL}
@@ -78,7 +78,7 @@ export const splat3D: Shader3D = {
  }
  @fragment fn fragment(point:Point)->Result{
    let coverage=1.-smoothstep(0.5,1.,dot(point.local,point.local));
-   if(coverage*point.pigment.a<0.08){discard;}
+   if(faded(point.position)||coverage*point.pigment.a<0.08){discard;}
    return Result(vec4f(grade(lighting(point.world,point.axis)*point.pigment.rgb,point.world),point.pigment.a*(0.78+0.22*coverage)*d[10].w),u32(d[8].w));
  }`,
 }
@@ -115,7 +115,8 @@ export function figures3D(settings: VintageSettings3D) {
     const { geometry } = batch
     const splat = (geometry.program ?? frame.solid.program).pass === 'splat'
     const root = origin3D(frame.projection, batch)
-    const data = figureData3D(batch, frame.projection, root, settings, opacity)
+    const data = figureData3D(batch, frame.projection, root, settings, settings.ditherFades ? 1 : opacity)
+    data[38] = settings.ditherFades ? 1 - opacity : 0
     if (batch.joints && opacity === 1 && !splat) data[43] = 0
     const matrix = frame.projection
     const depth = matrix[3]! * root.x + matrix[7]! * root.y + matrix[11]! * root.z + matrix[15]!
@@ -137,7 +138,7 @@ export function figures3D(settings: VintageSettings3D) {
       data,
       image: geometry.texture,
       cloth: cloth ?? still3D,
-      blend: opacity < 1,
+      blend: !settings.ditherFades && opacity < 1,
     }
   }
 }

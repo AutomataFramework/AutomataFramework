@@ -15,6 +15,7 @@ import {
   marker,
   ourComment,
   previewLink,
+  primaryRoute,
 } from '../../scripts/preview.ts'
 
 // What `wrangler versions upload --preview-alias pr-67` prints (wrangler 4.168.0), trimmed.
@@ -58,6 +59,11 @@ describe('commentBody', () => {
     const body = commentBody('https://pr-67-x.ruken-beta.workers.dev', '1a2b3c4d5e6f')
     expect(body).toContain('[Play the 2D game the starter makes](https://pr-67-x.ruken-beta.workers.dev/starter/)')
   })
+})
+
+test('the rebuilt camera leads for spring arm and fade sweeps', () => {
+  expect(primaryRoute(['packages/3d/src/features/spring-arm/arm.ts'])).toBe('/camera/')
+  expect(primaryRoute(['packages/3d/tests/features/fade-sweep/sweep.test.ts'])).toBe('/camera/')
 })
 
 test('the physics preview compiles the room and serves the shell with relative imports', async () => {
@@ -208,10 +214,12 @@ test('3D-49 both 3D links lead to builds with relative imports', async () => {
   }
   for (const file of ['manifest.json', 'shell.glb', 'light.bin'])
     expect(existsSync(join(root, 'sectors/built/hall', file))).toBe(true)
-  expect(body).toContain('(https://preview.example/camera/)')
-  shellEntry(join(root, 'camera'))
-  expect(body).toContain('(https://preview.example/orbit/)')
-  shellEntry(join(root, 'orbit'))
+  for (const name of ['camera', 'orbit']) {
+    expect(body).toContain('(https://preview.example/' + name + '/)')
+    shellEntry(join(root, name))
+    for (const file of ['world.json', 'colliders.json', 'anatomy.glb', 'splats.json', 'light.bin'])
+      expect(existsSync(join(root, name, 'built/courtyard', file))).toBe(true)
+  }
   expect(body).toContain('(https://preview.example/figure/)')
   expect(body).toContain('(https://preview.example/figure/?surface=splat)')
   expect(existsSync(join(root, '3d-figure'))).toBe(false)

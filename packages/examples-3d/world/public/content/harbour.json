@@ -142,8 +142,8 @@
       "on": "opening:gate"
     },
     {
-      "id": "window-frame",
-      "kit": "window-frame",
+      "id": "mooring-lintel",
+      "kit": "lintel",
       "on": "opening:mooring"
     },
     {
@@ -154,7 +154,7 @@
     {
       "id": "railing",
       "kit": "railing",
-      "on": "edge:pier/2"
+      "on": "edge:pier/0"
     },
     {
       "id": "bollard",

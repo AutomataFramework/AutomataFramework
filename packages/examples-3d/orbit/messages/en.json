@@ -2,5 +2,8 @@
   "howToPlay": "Walk through the room and watch the partitions fade.",
   "stickKeys": "{up} {left} {down} {right}",
   "statusLabel": "Orbit",
-  "startExample": "Start"
+  "startExample": "Start",
+  "statusReady": "Ready",
+  "statusWalking": "Walking",
+  "statusBack": "Walk back"
 }

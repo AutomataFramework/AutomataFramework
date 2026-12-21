@@ -52,7 +52,7 @@ export const scene3D: Shader3D = {
  void main(){
    vec3 base=mix(d[4].rgb,texture(picture,uv).rgb,d[5].w);
    vec3 lit=surface(uv,base,info,d[5],illuminate(world,axis,light.rgb,light.w));
-   if(dot(axis,d[18].xyz-world)<0.&&d[4].a==1.)discard;
+   if(faded()||(dot(axis,d[18].xyz-world)<0.&&d[4].a==1.))discard;
    colour=vec4(grade(wet(lit,world,axis),world),d[4].a);
    owner=uint(info.z);
  }`,
@@ -62,7 +62,7 @@ ${sceneVertexWGSL}
  @fragment fn fragment(point:Point)->Result{
    let base=mix(d[4].rgb,textureSample(picture,filtering,point.uv).rgb,d[5].w);
    let lit=surface(point.uv,base,point.info,d[5],illuminate(point.world,point.axis,point.light.rgb,point.light.w));
-   if(dot(point.axis,d[18].xyz-point.world)<0.&&d[4].a==1.){discard;}
+   if(faded(point.position)||(dot(point.axis,d[18].xyz-point.world)<0.&&d[4].a==1.)){discard;}
    return Result(vec4f(grade(wet(lit,point.world,point.axis),point.world),d[4].a),u32(point.info.z));
  }`,
 }

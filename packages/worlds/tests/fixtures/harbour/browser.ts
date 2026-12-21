@@ -8,7 +8,6 @@ import {
   createRuleMemory,
   type Manifest,
 } from '@automataframework/core'
-import { startLoop } from '@automataframework/core/browser'
 import { openStage3D, addModel3D, automataLook3D, drawScene3D, camera3D, clear3D } from '../../../../3d/src/index.ts'
 import { resolveScene3D } from '@automataframework/3d/scene'
 import { loadPhysics3D, bodyPosition3D } from '@automataframework/physics'
@@ -121,14 +120,12 @@ async function play() {
   }
   const draw = () => stage.draw(game, state)
   draw()
-  if (location.search === '?frames')
-    window.harbourFrame = async (seconds) => {
-      while (panel.hidden && state.tick < seconds * ticksPerSecond) advance()
-      draw()
-      await stage.readTargets3D()
-      return provide(own, () => bodyPosition3D('player').x)
-    }
-  else startLoop({ step: advance, draw, onError: (error) => globalThis.reportError(error) })
+  window.harbourFrame = async (seconds) => {
+    while (panel.hidden && state.tick < seconds * ticksPerSecond) advance()
+    draw()
+    await stage.readTargets3D()
+    return provide(own, () => bodyPosition3D('player').x)
+  }
 }
 if (depth) {
   stage.limitPixelRatio(1)

@@ -8,7 +8,6 @@ import {
   step,
   ticksFromSeconds,
 } from '@automataframework/core'
-import { startLoop } from '@automataframework/core/browser'
 import { openStage3D } from '../../../src/index.ts'
 import { bodyPosition3D, loadPhysics3D } from '../../../../physics/src/index.ts'
 import { orbitRoom, manifest } from './game.ts'
@@ -80,8 +79,6 @@ async function start() {
       z: provide(own, () => bodyPosition3D('player').z),
     }
   }
-  if (!mode && !options.has('frames'))
-    startLoop({ step: advance, draw, onError: (error) => globalThis.reportError(error) })
   window.orbitFrame = async (seconds) => {
     while (state.tick < ticksFromSeconds(seconds)) advance()
     draw()

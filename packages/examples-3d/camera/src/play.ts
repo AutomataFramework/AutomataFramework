@@ -24,7 +24,7 @@ export async function play(orbit: boolean) {
       init()
       scene.spawnFigure3D(world, id, { position3D })
       scene.stepFigures3D(world)
-      return { status: 'Ready' }
+      return { status: 'statusReady' }
     },
     update(state) {
       if (core.wasPressed('walk') && !direction) walk()
@@ -58,7 +58,7 @@ export async function play(orbit: boolean) {
       const controls = { target, fadeable, look: scene.readLook3D(), recenter: core.wasPressed('recenter') }
       if (orbit) scene.updateOrbitCamera3D(around, controls, worldQuery3D(), state.tick, settings)
       else scene.updateShoulderCamera3D(shoulder, controls, worldQuery3D(), state.tick, settings)
-      state.game.status = direction ? 'Walking' : position3D.x < 0 ? 'Ready' : 'Walk back'
+      state.game.status = direction ? 'statusWalking' : position3D.x < 0 ? 'statusReady' : 'statusBack'
       return state
     },
     draw({ world }) {

@@ -6,7 +6,7 @@ import type { Targets3D } from '@automataframework/3d'
 
 type Browser = typeof globalThis & {
   button: number
-  __automata3D: { read(): Promise<Targets3D>; yaw(): number; rendererName3D(): string }
+  __automata3D: { read(when?: () => boolean): Promise<Targets3D>; yaw(): number; rendererName3D(): string }
 }
 test.use({
   browserName: 'chromium',
@@ -18,7 +18,7 @@ test.use({
 })
 for (const backend of ['webgl2', 'webgpu']) {
   test('RST-67, RST-68 explore the quay crate on ' + backend, async ({ page }, info) => {
-    test.setTimeout(150000)
+    test.setTimeout(240000)
     const folder = info.outputPath('props')
     await buildProps(folder)
     const errors: string[] = []
@@ -74,11 +74,11 @@ for (const backend of ['webgl2', 'webgpu']) {
     expect(Math.min(day.left, day.right, day.wall)).toBeGreaterThan(500)
     // The game consumes queued keys and polls the gamepad on animation frames.
     const frame = () => page.evaluate(() => new Promise(requestAnimationFrame))
-    const header = page.getByRole('group', { name: 'Crate', exact: true })
-    const collision = page.getByRole('group', { name: 'Collision', exact: true })
-    await expect(header).toContainText('lod0 · 1152/4000')
+    const header = page.getByRole('group', { name: /^Crate: / })
+    const collision = page.getByRole('group', { name: /^Collision: / })
+    await expect(header).toContainText('lod0 · 1,152/4,000')
     await page.getByRole('button', { name: 'LOD', exact: true }).tap()
-    await expect(header).toContainText('lod1 · 1000/1000')
+    await expect(header).toContainText('lod1 · 1,000/1,000')
     const middle = await sample()
     expect(middle.right).toBeGreaterThan(500)
     await page.keyboard.press('KeyD')
@@ -94,7 +94,18 @@ for (const backend of ['webgl2', 'webgpu']) {
     expect((await sample()).value).not.toBe(day.value)
     const canvas = page.locator('canvas').first()
     await page.keyboard.down('ArrowRight')
-    await page.waitForFunction(() => (globalThis as Browser)['__automata3D'].yaw() !== 0)
+    const sweep = await page.evaluate(async () => {
+      const { yaw, read } = (globalThis as Browser)['__automata3D']
+      // Read the first frame to cross each 15-degree mark, including the return to the starting view.
+      return Promise.all(
+        Array.from({ length: 24 }, async (_, index) => {
+          const angle = ((index + 1) * Math.PI) / 12
+          const { owner } = await read(() => Math.abs(yaw()) >= angle)
+          return owner.includes(60002)
+        }),
+      )
+    })
+    expect(sweep).toEqual(Array(24).fill(true))
     await page.keyboard.up('ArrowRight')
     await page.getByRole('button', { name: 'Reset', exact: true }).tap()
     await page.waitForFunction(() => (globalThis as Browser)['__automata3D'].yaw() === 0)

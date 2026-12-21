@@ -48,6 +48,8 @@ export type Sun3D = {
   shadowRadius?: number
 }
 export type VintageSettings3D = {
+  /** Replace alpha blending of camera fades with ordered coverage in colour, depth and owner. */
+  ditherFades?: boolean
   opacity?: (owner: number) => number
   pointLights?: readonly PointLight3D[]
   contactPools?: readonly ContactPool3D[]

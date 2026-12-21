@@ -58,7 +58,7 @@ const game: core.Game<{ status: string }> = {
   init(_, world) {
     scene.spawnFigure3D(world, id, { position3D: actor.position3D })
     scene.stepFigures3D(world)
-    return { status: 'Walk to ' + reach[0] }
+    return { status: 'toPier' }
   },
   update(state) {
     tick++
@@ -81,7 +81,8 @@ const game: core.Game<{ status: string }> = {
       rotation3D: { x: 0, y: Math.sin(angle), z: 0, w: Math.cos(angle) },
     })
     scene.stepFigures3D(state.world, () => [stride])
-    state.game.status = actor.walk.goal >= 0 ? 'Walking to ' + here : 'Walk to ' + (here === start ? reach[0] : start)
+    state.game.status =
+      actor.walk.goal >= 0 ? (here === start ? 'walkingMarket' : 'walkingPier') : here === start ? 'toPier' : 'toMarket'
     return state
   },
   draw({ world }) {

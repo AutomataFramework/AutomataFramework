@@ -112,6 +112,19 @@ test('RST-33 the stream follows the plan seed and entry id, and a blocked target
   )
 })
 
+test('canopy strokes vary in tilt, width and opacity without moving between builds', () => {
+  const generate = scatter(sectorsSchema3D.parse({ ...example, assets: [tree] }))
+  const bytes = generate(canopy)
+  expect(bytes).toEqual(generate(canopy))
+  const result = readSplats3D('leaves.splat.glb', bytes)
+  if (!result.ok) throw Error(JSON.stringify(result.problems))
+  const { rotations, scales, opacity } = result.value.splats[0]!
+  const widths = scales.filter((_, index) => index % 3 === 0)
+  expect(Math.min(...widths)).toBeGreaterThan(scales[1]!)
+  for (const values of [widths, rotations.filter((_, index) => index % 4 === 2), opacity])
+    expect(new Set(values).size).toBeGreaterThan(8)
+})
+
 test('RST-33 ivy follows solid wall area and leaves the door and window clear', () => {
   const generate = scatter(sectorsSchema3D.parse(example))
   const ivy = { ...canopy, kind: 'ivy' as const, on: 'wall:yard-2', count: 4096 }

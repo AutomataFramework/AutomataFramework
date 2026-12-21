@@ -3,5 +3,10 @@
   "stickKeys": "{up} {left} {down} {right}",
   "statusLabel": "Crate",
   "startExample": "Start",
-  "collisionLabel": "Collision"
+  "collisionLabel": "Collision",
+  "lod0": "lod0 · {used}/{limit} tris",
+  "lod1": "lod1 · {used}/{limit} tris",
+  "impostor": "impostor · view {used}/{limit}",
+  "collisionOn": "On",
+  "collisionOff": "Off"
 }

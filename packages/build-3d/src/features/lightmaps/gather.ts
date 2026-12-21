@@ -1,10 +1,10 @@
 import { clamp } from '@automataframework/core'
 import type { BuiltMesh3D } from '@automataframework/3d/scene'
-import { along, vertex3D, type Occlusion3D } from '../light-occlusion/index.ts'
-import { traceProbe } from '../light-trace/trace.ts'
+import { vertex3D, type Occlusion3D } from '../light-occlusion/index.ts'
+import { probeTracer } from '../light-trace/trace.ts'
 import { writePng } from '../pictures/png.ts'
 
-type Settings = Parameters<typeof traceProbe>[2]
+type Settings = Parameters<typeof probeTracer>[1]
 const size = 2048
 function bounds(mesh: BuiltMesh3D) {
   let left = size,
@@ -21,10 +21,17 @@ function bounds(mesh: BuiltMesh3D) {
   }
   return { mesh, left: Math.round(left), top: Math.round(top), right: Math.ceil(right), bottom: Math.ceil(bottom) }
 }
+function channel(value: number, multiplier: number) {
+  return Math.min(255, Math.round((value * 255 * 255) / (8 * multiplier)))
+}
 function rgbm(rgb: Float64Array) {
-  const multiplier = clamp(Math.ceil((Math.max(...rgb) * 255) / 8), 1, 255)
-  const channel = (v: number) => Math.min(255, Math.round((v * 255 * 255) / (8 * multiplier)))
-  return channel(rgb[0]!) | (channel(rgb[1]!) << 8) | (channel(rgb[2]!) << 16) | (multiplier << 24)
+  const multiplier = clamp(Math.ceil((Math.max(rgb[0]!, rgb[1]!, rgb[2]!) * 255) / 8), 1, 255)
+  return (
+    channel(rgb[0]!, multiplier) |
+    (channel(rgb[1]!, multiplier) << 8) |
+    (channel(rgb[2]!, multiplier) << 16) |
+    (multiplier << 24)
+  )
 }
 
 function paint(
@@ -41,6 +48,18 @@ function paint(
   const normal = vertex3D(mesh.normals, 0)
   const step = config.samples <= 4 ? 12 : 1
   if (step > 1) config = { ...config, samples: 8 }
+  const trace = probeTracer(cast, config, key, normal)
+  const point = { x: 0, y: 0, z: 0 }
+  let start = 0
+  function coordinate(j: number, a: number, b: number) {
+    return positions[j]! * (1 - a - b) + a * positions[j + 3]! + b * positions[j + 6]!
+  }
+  function sample(a: number, b: number, index: number) {
+    point.x = coordinate(start, a, b) + normal.x * 1e-5
+    point.y = coordinate(start + 1, a, b) + normal.y * 1e-5
+    point.z = coordinate(start + 2, a, b) + normal.z * 1e-5
+    return rgbm(trace(point, index))
+  }
   const samples = new Map<number, number>()
   for (let i = 0; i < uv.length; i += 6) {
     const u = uv[i]! * size,
@@ -51,15 +70,7 @@ function paint(
       by = uv[i + 5]! * size - v
     const determinant = ax * by - ay * bx
     if (!determinant) continue
-    const start = (i / 2) * 3
-    function sample(a: number, b: number, index: number) {
-      function coordinate(axis: number) {
-        const j = start + axis
-        return positions[j]! * (1 - a - b) + a * positions[j + 3]! + b * positions[j + 6]!
-      }
-      const point = along({ x: coordinate(0), y: coordinate(1), z: coordinate(2) }, normal, 1e-5)
-      return rgbm(traceProbe(cast, point, config, key, index, normal))
-    }
+    start = (i / 2) * 3
     const x0 = Math.floor(u + Math.min(0, ax, bx)),
       x1 = Math.ceil(u + Math.max(0, ax, bx))
     const y0 = Math.floor(v + Math.min(0, ay, by)),

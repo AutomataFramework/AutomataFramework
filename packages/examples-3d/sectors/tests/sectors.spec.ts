@@ -5,6 +5,7 @@ import type { Targets3D } from '@automataframework/3d'
 type Browser = typeof globalThis & {
   button: number
   __automata3D: {
+    inspect: ReturnType<typeof import('@automataframework/vintage-3d').vintageInspection3D>
     read(): Promise<Targets3D>
     yaw(): number
     rendererName3D(): string
@@ -107,6 +108,24 @@ for (const backend of ['webgl2', 'webgpu']) {
     await pad(-1)
     await buttons.nth(1).tap()
     await expect(page.locator('header')).toContainText('terrace')
+    const terrace = await page.evaluate(async () => {
+      const { inspect, read } = (globalThis as Browser)['__automata3D']
+      await new Promise(requestAnimationFrame)
+      const { owners } = await (await fetch('built/hall/world.json')).json()
+      const floor = owners['terrace-floor']
+      const live = (await read()).owner.filter((id) => id === floor).length
+      const frame = await inspect.render({ station: 'terrace', layers: true, offset: 0 })
+      if (!('layers' in frame)) throw Error('Missing inspection layers')
+      const ids = frame.layers.ownerIds
+      const boxes: [string, number, number, number][] = await (await fetch('content/fixtures.json')).json()
+      const bottom =
+        1000 + boxes.findIndex(([material, x, y, z]) => material === 'slate' && x === 2 && y < 0 && z === -3)
+      inspect.release()
+      return { live, floor: ids.filter((id) => id === floor).length, shaft: ids.filter((id) => id === bottom).length }
+    })
+    expect(terrace.live).toBeGreaterThan(10000)
+    expect(terrace.floor).toBeGreaterThan(30000)
+    expect(terrace.shaft).toBeGreaterThan(3000)
     await buttons.first().tap()
     await expect(buttons.first()).toContainText('dusk')
     const yaw = () => page.evaluate(() => (globalThis as Browser)['__automata3D'].yaw())

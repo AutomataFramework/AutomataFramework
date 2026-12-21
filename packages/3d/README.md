@@ -4,7 +4,7 @@ Pass `openStage3D()` to the game shell as its stage opener. The stage tries WebG
 
 The default `automataLook3D` uses a whole-pixel grid, one-pixel ink, five light levels and a **provisional** 56-colour palette. Set `"look3D": "plain"` in `automata.json` for continuous lighting at screen resolution under the graphics cap.
 
-Open `/3d/?look=automata` or `/3d/?look=plain` to choose the initial look. Call `stage.look('plain')` or `stage.look('automata')` to switch on the next draw. The camera, scene and replay state stay in place.
+Open `/looks/` to explore Vintage lighting. In games with the built-in looks, choose the initial look with `look3D`. Call `stage.look('plain')` or `stage.look('automata')` to switch on the next draw. The camera, scene and replay state stay in place.
 
 For a package look, list the package in dependencies, set `look3D` to its name and pass its export to `openStage3D({ looks: [myLook] })`. Supply a WGSL fragment named `fragment` and a GLSL fragment with `main`. The stage declares `colourTarget`, `depthTarget`, `ownerTarget` and `frame`. Read whole texels at the fragment position. The frame supplies integer `size`, `near`, `far` and up to 64 extra floats in `values` (16 four-component vectors).
 
@@ -27,7 +27,7 @@ For tools, `stage.readTargets3D()` returns colour with lighting in alpha, depth 
 
 ## Try the starter
 
-Open `/3d/` on the pull request preview to see the blockout. Open `/starter-3d/` to play. Use the stick or arrow keys to guide the capsule to the box three times. The hint follows the box because the game calls `hint` each tick with a world position in `at`.
+Open `/sectors/` on the pull request preview to explore the hall and terrace. Open `/starter-3d/` to play. Use the stick or arrow keys to guide the capsule to the box three times. The hint follows the box because the game calls `hint` each tick with a world position in `at`.
 
 From a workspace checkout, run `node packages/create-automata/src/bin.ts my-game --3d` with Node 24. Without the flag, choose **3D** at the prompt. Scripts without a terminal default to 2D. Installing the generated game from npm requires a published version of this package that matches the starter.
 

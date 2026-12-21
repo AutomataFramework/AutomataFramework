@@ -9,7 +9,7 @@ import {
   stepFigures3D,
   spawnFigure3D,
 } from '../../../src/scene.ts'
-import { manifest } from '../blockout/game.ts'
+import { manifest } from '../../lib/blockout/game.ts'
 import { ramp, lift, angle } from './ramp.ts'
 const solver = createPoseSolver3D()
 let tick = 0

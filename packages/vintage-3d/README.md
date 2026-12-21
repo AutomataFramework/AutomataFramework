@@ -46,6 +46,12 @@ Open `/looks/?atmosphere=dusk&palette=resurrect64&edges=1&crt=1&surface=splat` t
 
 For readback, `postSolid` sees opaque surfaces and `beforePresent` sees glass and faded draws. Transparent surfaces preserve the depth and owner behind them. Assign separate owners to adjacent opaque panels when comparing interior pixels across backends.
 
+## Explore Lantern Hall
+
+Open [the hall and terrace](../examples-3d/sectors/src/main.ts) at `/sectors/`. Choose Next view, press V or use gamepad button 4 to move between four hall stations and the terrace. Drag to look around, press A to change the atmosphere and P to toggle the palette. The two windows and doorway overlook a sloping terrace with an opening in the floor.
+
+The example builds [the plan](../examples-3d/sectors/public/content/hall.json) into a shell and light field. The crate and the wood wall next to it share the lantern light. In daylight, luminous panels emit less light. Run `automata inspect --route /sectors/` to compare the five atmospheres and the indexed dusk view.
+
 ## Inspect a built plan
 
 The [courtyard example](../examples-3d/looks/src/main.ts) exposes

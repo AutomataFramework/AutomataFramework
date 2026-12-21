@@ -1,23 +1,16 @@
 import * as core from '@automataframework/core'
 import * as scene from '@automataframework/3d/scene'
 import * as studio from '@automataframework/3d'
-import { automataBase3D } from '@automataframework/base-3d'
 import { playInput } from '../../../shell/src/features/play-input/input.ts'
 const at = (x: number, y: number, z: number) => ({ x, y, z })
 const parent = document.querySelector('main')!
 const buttons = [...document.querySelectorAll('button')]
 const stations = ['duo-front', 'duo-angle', 'face-hands', 'compare']
 const modes = ['mesh', 'splat', 'compare']
-const recipes = automataBase3D.flatMap(({ content }) => [
-  content,
-  { ...content, id: content.id + '-splat', path: content.path.replace('.json', '-splat.json') },
-])
+const manifest: core.Manifest = await (await fetch('built/studio.json')).json()
 const own = core.createContext()
 const { pipeline, connect } = studio.inspection3D()
 const open = studio.openStage3D({ looks: [pipeline] })
-const manifest: core.Manifest = await (await fetch('automata.json')).json()
-manifest.assets = automataBase3D.map((f) => f.asset)
-manifest.content = recipes
 const read = async (path: string) => (await fetch(path)).blob()
 const stage = await core.provide(own, () => open({ parent, pixelArt: false, read, manifest }))
 const controls: core.Controls = await (await fetch('controls.json')).json()
@@ -27,40 +20,46 @@ input.reader!.inPlay(true)
 onkeydown = (e) => {
   if (e.key === 'Escape' && document.pointerLockElement) document.exitPointerLock()
 }
-onkeyup = (event) => {
-  if (event.code === 'Space') event.preventDefault()
-}
-let view = 0
-let mode = 0
-let yaw = 0
-let pitch = 0
-let hidden = false
-let paused = false
-let subject = 0
+onkeyup = (event) => event.code === 'Space' && event.preventDefault()
+let view = 0,
+  mode = 0,
+  yaw = 0,
+  pitch = 0,
+  hidden = false,
+  paused = false,
+  subject = 0,
+  pair = 0
 const speed = { x: 0, y: 0 },
   settings = scene.cameras3D().look
 function select(next: number, camera = next === 2 ? 3 : view % 3) {
   mode = next
   view = camera
-  yaw = speed.x = speed.y = 0
-  pitch = 0
+  yaw = pitch = speed.x = speed.y = 0
+  buttons.slice(4).forEach((button, i) => (button.ariaPressed = String(i === pair)))
   buttons.slice(0, 3).forEach((button, i) => (button.ariaPressed = String(i === mode)))
   const titles = ['Front', 'Three-quarter', 'Face & hands', 'Mesh ←  |  → Splat']
-  document.querySelector('header')!.textContent = titles[view]!
+  document.querySelector('span')!.textContent = titles[view]!
 }
 const cycle = () => select(view === 2 ? 2 : mode % 2, (view + 1) % 4)
-buttons.forEach((button, i) => button.addEventListener('click', i === 3 ? cycle : () => select(i)))
+function show(index: number) {
+  pair = index
+  select(mode, view)
+}
+buttons.forEach((button, i) =>
+  button.addEventListener('click', () => (i < 3 ? select(i) : i === 3 ? cycle() : show(i - 4))),
+)
 select(Math.max(0, modes.indexOf(new URLSearchParams(location.search).get('surface') ?? '')))
 const game: core.Game<number> = {
   init(_, world) {
     for (const x of [-0.55, 0.55])
-      for (const { id } of recipes) scene.spawnFigure3D(world, id, { position3D: { x, y: 0, z: 0 } })
+      for (const { id } of manifest.content) scene.spawnFigure3D(world, id, { position3D: { x, y: 0, z: 0 } })
     scene.stepFigures3D(world)
     return 0
   },
   update(state) {
     if (core.wasPressed('surface')) select((mode + 1) % 3)
     if (core.wasPressed('view')) cycle()
+    if (core.wasPressed('pair')) show(1 - pair)
     const turns = scene.lookTurns3D(speed, scene.readLook3D(), settings, core.secondsFromTicks(1))
     for (const turn of Object.values(turns)) {
       yaw += (turn.x * Math.PI) / 180
@@ -72,7 +71,7 @@ const game: core.Game<number> = {
   draw({ world }) {
     const close = view === 2
     const angle = yaw + (view === 1 ? 0.55 : 0)
-    const distance = close ? 1.21 : 2.65
+    const distance = close ? 1.21 : Math.max(2.65, (1.8 * parent.clientHeight) / parent.clientWidth)
     const focus = close ? -0.55 : 0
     const y = close ? 1.29 - subject * 0.05 : 0.88
     studio.clear3D('#52677e')
@@ -84,9 +83,9 @@ const game: core.Game<number> = {
     for (const [side, x] of [-0.55, 0.55].entries()) {
       if (close && side) continue
       studio.drawCapsule3D({ position3D: at(x, 0, 0), scale3D: at(0.68, 0.004, 0.44), color: '#182636', owner: 1 })
-      const index = view === 3 ? subject + side : (close ? subject : side * 2) + mode
-      const pose = poses[side * 4 + index]!.get(scene.pose3D)!
-      if (!hidden) studio.drawFigure3D(recipes[index]!.id, pose, { owner: 2 + side })
+      const index = pair * 4 + (view === 3 ? subject + side : (close ? subject : side * 2) + mode)
+      const pose = poses[side * manifest.content.length + index]!.get(scene.pose3D)!
+      if (!hidden) studio.drawFigure3D(manifest.content[index]!.id, pose, { owner: 2 + side })
     }
   },
 }
@@ -107,7 +106,8 @@ const inspect = connect(stage, {
   lights: 1,
   stations(id) {
     paused = true
-    subject = id === 'automata-girl' ? 2 : 0
+    pair = /^(keeper|watchman)/.test(id ?? '') ? 1 : 0
+    subject = /^(automata-girl|keeper)/.test(id ?? '') ? 2 : 0
     stage.fit(512, 288)
     return stations.flatMap((station) => modes.slice(0, 2).map((look) => ({ station, look })))
   },

@@ -4,7 +4,7 @@ import { drawScene3D } from '../../../src/index.ts'
 import { drawing3D } from '../../../src/features/draw/draw.ts'
 import { resolveScene3D, projection3D } from '../../../src/scene.ts'
 import { referenceBackend3D } from '../../lib/reference-backend.ts'
-import { manifest } from '../../fixtures/blockout/game.ts'
+import { manifest } from '../../lib/blockout/game.ts'
 import { statue } from '../splat-surface/statue.ts'
 
 test('one model draws both scene surfaces with owners in resolved order', async () => {

@@ -87,3 +87,7 @@ fn weather(c:vec4f,p:vec2i,size:vec2i,owner:u32)->vec3f{
   }
   return base;
 }`
+
+export function emission3D(glow: number, atmosphere: Atmosphere3D) {
+  return atmosphere === 'day' ? glow * 0.24 : glow
+}

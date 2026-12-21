@@ -1,6 +1,6 @@
 import type { BuiltMesh3D, Shot3D, DrawList3D, FadedFrame3D } from '@automataframework/3d'
 import { dot3D, subtract3D, type Vector3D } from '@automataframework/core'
-import { air3D } from '../atmosphere/atmosphere.ts'
+import { air3D, emission3D } from '../atmosphere/atmosphere.ts'
 import { daylight3D, type VintageSettings3D } from '../settings/settings.ts'
 import { glowRegion3D } from '../material-shaders/material.ts'
 import { packScene3D } from '../geometry/resources.ts'
@@ -37,7 +37,7 @@ export function passes3D(surfaces: Surface3D[], settings: VintageSettings3D) {
       data.set(frame.projection)
       const image = name ? settings.textures?.[name] : undefined
       data.set([...material.colour, (material.transparent ? 0.22 : 1) * opacity], 16)
-      data.set([material.roughness, material.bump, material.glow, Number(!!image)], 20)
+      data.set([material.roughness, material.bump, emission3D(material.glow, settings.atmosphere), Number(!!image)], 20)
       data.set(daylight3D[settings.atmosphere], 24)
       data[27] = Number(settings.atmosphere === 'rain')
       if (glowRegion) data.set(glowRegion, 28)

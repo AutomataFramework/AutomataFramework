@@ -1,7 +1,7 @@
 import { type Game, listenFrom3D, newState, playSound, takeListener3D, takeSounds } from '@automataframework/core'
 import { createAudio } from '@automataframework/core/browser'
 import { camera3D, openStage3D } from '../../../src/index.ts'
-import { manifest } from '../../fixtures/blockout/game.ts'
+import { manifest } from '../../lib/blockout/game.ts'
 import { heardSounds } from '../../../../shell/src/features/heard-sounds/heard.ts'
 import { mixDown, soundPlan } from '../../../../shell/src/features/mixdown/mixdown.ts'
 import { arrange } from '../../../../shell/src/features/ring-layout/layout.ts'

@@ -1,6 +1,6 @@
 import { run3D, drawBox3D, drawScene3D, camera3D } from '../../../src/index.ts'
 import { sceneKinds3D, resolveScene3D } from '../../../src/scene.ts'
-import { manifest } from '../../fixtures/blockout/game.ts'
+import { manifest } from '../../lib/blockout/game.ts'
 import { courtyard } from '../../fixtures/scenes/courtyard.ts'
 import data from '../../fixtures/scenes/courtyard.json' with { type: 'json' }
 function owners(values: Uint16Array) {

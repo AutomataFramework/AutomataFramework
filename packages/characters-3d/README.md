@@ -61,7 +61,7 @@ const atlas = buildAtlas3D(mesh, garment, hair, recipe)
 ```
 
 The shell follows the body normals at each section. Its lining closes around the hem, cuffs,
-neck, front opening and underarm vents. The fit tests cover the two packaged bodies and ten
+neck and front opening. A continuous fold joins each sleeve to the torso. The fit tests cover the two packaged bodies and ten
 poses. Check other poses for clipping. Hair strips start at the part and end along the guide.
 Optional pieces follow cubic curves in head space.
 
@@ -70,3 +70,32 @@ particle list. Each particle names its mesh and vertex. Use `atlas.coordinates.b
 `atlas.coordinates.garment` and `atlas.coordinates.hair` with the same 2,048 × 2,048 `atlas.png`.
 The builders leave the input UVs unchanged. Use `garmentColour3D(recipe.garment, u, v)`
 to sample the fabric before the atlas remaps its coordinates.
+
+## Author a figure
+
+List the [keeper recipe](../examples-3d/figure/public/content/keeper.json) as `appearance3D`
+with id `keeper` and path `content/keeper.json` in `public/automata.json`. Put the file at
+that path under `public`. With the character and 3D packages beside the game, run
+
+```sh
+automata figure author keeper
+automata figure record keeper
+automata check
+automata bake keeper-figure
+```
+
+Omit the id to author all recipes. The command registers `keeper-body` and `keeper-figure`
+and writes `built/keeper.glb` and `built/keeper.json` under `public`. The figure starts on
+the mesh. Baking adds `built/keeper.splat.glb`. Choose `"surface": "splat"` in a separate
+figure file using the same model to keep both surfaces available after rebuilding.
+
+In Node, call `authorFigure3D(recipe.base, recipe)` from the author entry. You can also pass
+`{ id: recipe.base, bytes }` as the first argument. The bytes must match the published base.
+On success, `result.value.bytes` holds the mesh. Pass those bytes or `result.value` to
+`authorRecord3D` to read the base id, SHA-256 hashes, format and mesh counts. The recipe hash
+covers the validated recipe with defaults applied. The game check rebuilds the mesh in memory
+to catch changes to its inputs or output.
+
+In the [figure example](../examples-3d/figure/), switch between Bare and Authored with B or
+gamepad button 2. Use V to change surfaces and Space to cycle views. Format 1 samples corners
+with matching skin weights together so splats follow the posed triangle. It carries no cloth motion.

@@ -34,7 +34,7 @@ test('automata measure records a fixed tier and checks all six frame gates', asy
       async browser() {
         return {
           async goto(url) {
-            const html = await (await fetch(url)).text()
+            const html = await (await fetch(url + '?mode=test')).text()
             const endpoint = /url='([^']+)'/.exec(html)![1]!
             const response = await fetch(new URL(endpoint, url), { method: 'POST', body: JSON.stringify(report) })
             expect(response.status).toBe(204)

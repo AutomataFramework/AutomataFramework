@@ -83,15 +83,8 @@ test('RST-18 the hash covers the revision, geometry and settings and both runtim
   expect(bytes.slice(0, 32)).toEqual(new Uint8Array(digest))
   expect(bytes).toEqual(bakeLight3D(input, options))
   const script = `
-    import { registerHooks } from 'node:module'
-    const entries = new Map([
-      ['@automataframework/core', '../../core/src/index.ts'],
-      ['@automataframework/3d/scene', '../../3d/src/scene.ts'],
-    ])
-    registerHooks({ resolve(name, context, next) {
-      const path = entries.get(name)
-      return next(path ? new URL(path, import.meta.url).href : name, context)
-    }})
+    import { sourceHook } from '../../../scripts/source-3d.ts'
+    await sourceHook()
     const build = await import('../src/index.ts')
     const plan = build.compileSectors3D(${JSON.stringify(example)}).value
     const shell = build.buildSurfaces3D(plan).shell

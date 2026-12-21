@@ -31,6 +31,7 @@ export function corridorLightmap3D(field: LightField3D, meshes: BuiltMesh3D[], x
 // The baker emits one Sub-filtered RGBA stream. Canvas would premultiply the RGBM multiplier.
 async function decode(png: Uint8Array) {
   const view = new DataView(png.buffer, png.byteOffset, png.length)
+  if (png.length < 45 || 41 + view.getUint32(33) > png.length) throw Error('Invalid RGBM PNG')
   const width = view.getUint32(16),
     height = view.getUint32(20),
     stride = width * 4
@@ -56,8 +57,7 @@ export async function regionLightmaps3D(field: LightField3D, meshes: readonly Bu
   const result = new Map<BuiltMesh3D, ReturnType<typeof lightmap3D>>()
   for (const mesh of meshes) {
     const atlas = maps.get(mesh.lightmapRegion ?? '')
-    if (!atlas) continue
-    result.set(mesh, atlas)
+    if (atlas) result.set(mesh, atlas)
   }
   return result
 }

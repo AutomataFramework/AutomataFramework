@@ -162,7 +162,7 @@ export const measureCommand = {
         },
         host,
         (request, response) => {
-          if (request.url === route) {
+          if (new URL(request.url ?? '/', 'http://game').pathname === route) {
             const html = readFileSync(index, 'utf8')
             response.writeHead(200, { 'content-type': 'text/html' }).end(html + driver(options, endpoint))
             return true

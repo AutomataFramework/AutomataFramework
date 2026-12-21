@@ -84,10 +84,11 @@ const game: core.Game<ReturnType<typeof initial>> = {
       centre = 4.5 + x + progress * (aspect > 2.4 ? 1.76 : 1.04)
     const bay = outside ? 2.72 : aspect > 2.4 ? 6.25 : core.clamp(4.5 / aspect, 4.78, 5.0)
     const radius = bay + (4.15 - bay) * progress
-    const offset = path.phase < 0 ? 0 : 1.2 * Math.cos(2 * Math.PI * path.phase)
+    const offset = path.phase < 0 ? 0 : 0.4 * Math.cos(2 * Math.PI * path.phase)
+    const lens = Math.min(42, (360 / Math.PI) * Math.atan(0.7 / aspect))
     studio.camera3D(
       box || path.phase >= 0
-        ? { position3D: at(5.5, 1.2, -2.5 + offset), target3D: at(8.6, 0.8, -2.5), fieldOfView: 42 }
+        ? { position3D: at(5.4, 1, -2 + offset), target3D: at(8.6, 0.5, -2.65), fieldOfView: lens }
         : {
             fieldOfView: outside ? 56 - 20 * progress : 36,
             position3D: at(

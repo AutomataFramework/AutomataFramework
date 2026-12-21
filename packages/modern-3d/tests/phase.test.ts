@@ -4,6 +4,7 @@ import { frameClock3D } from '../src/features/gpu-timing/time.ts'
 import { test, expect } from 'bun:test'
 import {
   calibrationBox3D,
+  regionLightmaps3D,
   calibrationSphere3D,
   windowedIrradiance3D,
   corridorLightmap3D,
@@ -176,6 +177,8 @@ test('RST-87 small props sample the pivot and long props follow the light across
     bentNormals: new Int8Array(),
   }
   const meshes = [1, 4].map((size) => calibrationBox3D(centre, size, 'stone', 1))
+  expect(Math.min(...meshes[0]!.uv)).toBe(0)
+  expect(Math.max(...meshes[0]!.uv)).toBe(1)
   const settings = { lightField, splatLod: { nearPixels: 120, farPixels: 28, farStride: 5, nearScale: 1.16 } }
   const commands = sceneCommands3D(meshes, settings, neutral3D, true)
   const reds = commands.map(({ vertices }) => vertices.filter((_, index) => index % 17 === 13))
@@ -183,4 +186,28 @@ test('RST-87 small props sample the pivot and long props follow the light across
   expect(Math.min(...reds[0]!)).toEqual(Math.max(...reds[0]!))
   expect(Math.min(...reds[1]!)).toBeLessThan(reds[0]![0]!)
   expect(Math.max(...reds[1]!)).toBeGreaterThan(reds[0]![0]!)
+})
+
+test('a truncated lightmap header or oversized image chunk reports an invalid RGBM PNG', async () => {
+  const png = new Uint8Array(45)
+  const header = new DataView(png.buffer)
+  header.setUint32(16, 1)
+  header.setUint32(20, 1)
+  png[25] = 6
+  header.setUint32(33, 5)
+  header.setUint32(37, 0x49444154)
+  const rejectLength = async (length: number) => {
+    const field = {
+      hash: new Uint8Array(32),
+      sunKeys: ['day'],
+      positions3D: [],
+      coefficients: new Float32Array(),
+      sky: new Uint8Array(),
+      bentNormals: new Int8Array(),
+      lightmaps: { hall: png.slice(0, length) },
+    }
+    await expect(regionLightmaps3D(field, [])).rejects.toThrow('Invalid RGBM PNG')
+  }
+  await rejectLength(12)
+  await rejectLength(png.length)
 })

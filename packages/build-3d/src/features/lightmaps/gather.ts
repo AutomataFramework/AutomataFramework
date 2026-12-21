@@ -1,3 +1,4 @@
+import { clamp } from '@automataframework/core'
 import type { BuiltMesh3D } from '@automataframework/3d/scene'
 import { along, vertex3D, type Occlusion3D } from '../light-occlusion/index.ts'
 import { traceProbe } from '../light-trace/trace.ts'
@@ -21,7 +22,7 @@ function bounds(mesh: BuiltMesh3D) {
   return { mesh, left: Math.round(left), top: Math.round(top), right: Math.ceil(right), bottom: Math.ceil(bottom) }
 }
 function rgbm(rgb: Float64Array) {
-  const multiplier = Math.max(1, Math.min(255, Math.ceil((Math.max(...rgb) * 255) / 8)))
+  const multiplier = clamp(Math.ceil((Math.max(...rgb) * 255) / 8), 1, 255)
   const channel = (v: number) => Math.min(255, Math.round((v * 255 * 255) / (8 * multiplier)))
   return channel(rgb[0]!) | (channel(rgb[1]!) << 8) | (channel(rgb[2]!) << 16) | (multiplier << 24)
 }
@@ -93,8 +94,8 @@ function paint(
       for (let x = left - ring; x < right + ring; x++) {
         const slot = y * width + x
         if (pixels[slot]) continue
-        const sourceX = Math.max(left - ring + 1, Math.min(right + ring - 2, x))
-        const sourceY = Math.max(top - ring + 1, Math.min(bottom + ring - 2, y))
+        const sourceX = clamp(x, left - ring + 1, right + ring - 2)
+        const sourceY = clamp(y, top - ring + 1, bottom + ring - 2)
         const nearest = pixels[sourceY * width + sourceX]
         if (nearest) {
           fill.push(slot, nearest)

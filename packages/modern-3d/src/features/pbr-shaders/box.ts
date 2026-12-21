@@ -17,7 +17,7 @@ export function calibrationBox3D(centre: Vector3D, size: number, material: strin
           normals.push(axis === face ? sign : 0)
           tangents.push(axis === across ? sign : 0)
         }
-        coordinates.push(u * size, v * size)
+        coordinates.push(0.5 + u * size, 0.5 + v * size)
       }
     }
   const uv = new Float32Array(coordinates)

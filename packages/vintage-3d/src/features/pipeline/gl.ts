@@ -33,7 +33,7 @@ export function glPipeline3D(gl: WebGL2RenderingContext, resources: Resources3D)
     attach(first, gl.RGBA8)
     const scene = framebuffer()
     const colour = attach(first, gl.RGBA8, gl.LINEAR)
-    const depth = attach(gl.DEPTH_ATTACHMENT, gl.DEPTH_COMPONENT24)
+    const depth = attach(gl.DEPTH_STENCIL_ATTACHMENT, gl.DEPTH24_STENCIL8)
     const owner = attach(second, gl.R16UI)
     let data: Screen3D
     function begin(screenData: Screen3D) {
@@ -47,7 +47,7 @@ export function glPipeline3D(gl: WebGL2RenderingContext, resources: Resources3D)
       gl.depthMask(true)
       gl.clearBufferfv(gl.COLOR, 0, background)
       gl.clearBufferuiv(gl.COLOR, 1, [0, 0, 0, 0])
-      gl.clearBufferfv(gl.DEPTH, 0, [1])
+      gl.clearBufferfi(gl.DEPTH_STENCIL, 0, 1, 0)
       return (command: Command3D) => {
         if (command.blend) {
           gl.bindFramebuffer(gl.FRAMEBUFFER, scene)

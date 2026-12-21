@@ -1,9 +1,17 @@
 import { test, expect } from '@playwright/test'
+import { bakeModel3D, packGlb3D } from '@automataframework/3d/bake'
+import type { vintageLook3D } from '@automataframework/vintage-3d'
+import type { clothDraw3D } from '@automataframework/characters-3d/draw'
+import { mkdtempSync, rmSync, readFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { buildFigure } from '../../../../scripts/preview.ts'
 import type { inspection3D, Stage3D } from '@automataframework/3d'
 
 type Studio = {
+  redraw(): void
+  vintage: ReturnType<typeof vintageLook3D>
+  motion: ReturnType<typeof clothDraw3D>
   stage: Stage3D
   yaw(): number
   inspect: ReturnType<ReturnType<typeof inspection3D>['connect']>
@@ -19,14 +27,38 @@ test.use({
     args: ['--enable-unsafe-webgpu', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
   },
 })
+let folder: string
+const legacy = new Map<string, Buffer>()
+test.beforeAll(async () => {
+  test.setTimeout(150000)
+  folder = mkdtempSync(join(tmpdir(), 'figure-'))
+  await buildFigure(folder)
+  for (const id of ['keeper', 'watchman']) {
+    const path = join(folder, 'built', id)
+    const bytes = readFileSync(path + '.glb')
+    const { rig, bake } = JSON.parse(readFileSync(path + '-splat.json', 'utf8'))
+    const end = 20 + bytes.readUInt32LE(12)
+    const model = JSON.parse(bytes.toString('utf8', 20, end))
+    delete model.extras
+    const attributes = model.meshes[0].primitives[0].attributes
+    delete attributes['_CLOTH_WEIGHTS']
+    delete attributes['_CLOTH_PARTICLES']
+    const result = bakeModel3D(id, packGlb3D(model, bytes.subarray(end + 8)), { names: rig, ...bake })
+    if (!result.ok) throw Error(result.problems[0]!.message)
+    legacy.set('/built/' + id + '.splat.glb', Buffer.from(result.value))
+  }
+})
+test.afterAll(() => {
+  if (folder) rmSync(folder, { recursive: true, force: true })
+})
+test.beforeEach(async ({ page }) => {
+  await page.route('http://localhost/**', (route) =>
+    route.fulfill({ path: join(folder, new URL(route.request().url()).pathname.slice(1) || 'index.html') }),
+  )
+})
 for (const backend of ['webgl2', 'webgpu'])
-  test('RST-68 figure controls and inspection on ' + backend, async ({ page }, info) => {
+  test('RST-68 figure controls and inspection on ' + backend, async ({ page }) => {
     test.setTimeout(150000)
-    const folder = info.outputPath('figure')
-    await buildFigure(folder)
-    await page.route('http://localhost/**', (route) =>
-      route.fulfill({ path: join(folder, new URL(route.request().url()).pathname.slice(1) || 'index.html') }),
-    )
     await page.addInitScript((renderer) => {
       const host = globalThis as Browser
       if (renderer === 'webgl2') Object.defineProperty(navigator, 'gpu', { value: undefined })
@@ -38,6 +70,10 @@ for (const backend of ['webgl2', 'webgpu'])
           return Reflect.apply(target, receiver, args)
         },
       })
+      // Give software readbacks a turn between live frames.
+      const schedule = window.requestAnimationFrame
+      window.requestAnimationFrame = (callback) =>
+        callback.name === 'live' ? window.setTimeout(() => callback(performance.now()), 100) : schedule(callback)
       host.button = -1
       Object.defineProperty(navigator, 'getGamepads', {
         value: () => [
@@ -191,13 +227,8 @@ for (const backend of ['webgl2', 'webgpu'])
   })
 
 for (const backend of ['webgl2', 'webgpu']) {
-  test('RST-43 and RST-88 Vintage cloth coverage and release on ' + backend, async ({ page }, info) => {
+  test('RST-43 and RST-88 Vintage cloth coverage and release on ' + backend, async ({ page }) => {
     test.setTimeout(150000)
-    const folder = info.outputPath('figure')
-    await buildFigure(folder)
-    await page.route('http://localhost/**', (route) =>
-      route.fulfill({ path: join(folder, new URL(route.request().url()).pathname.slice(1) || 'index.html') }),
-    )
     await page.addInitScript((renderer) => {
       if (renderer === 'webgl2') Object.defineProperty(navigator, 'gpu', { value: undefined })
       const host = globalThis as Browser
@@ -228,27 +259,79 @@ for (const backend of ['webgl2', 'webgpu']) {
     await page.waitForFunction(() => !!(globalThis as Browser)['__automata3D'], undefined, { polling: 100 })
     const result = await page.evaluate(async () => {
       const host = globalThis as Browser
-      const { stage } = host['__automata3D']
+      const { stage, motion, vintage, redraw } = host['__automata3D']
       const buttons = [...document.querySelectorAll('button')]
       const click = (label: string) => buttons.find((button) => button.textContent === label)!.click()
       async function frame() {
         host.advance()
-        const { owner, colour } = await stage.readTargets3D()
-        return { counts: [2, 3].map((id) => owner.filter((value) => value === id).length), colour }
+        return stage.readTargets3D()
       }
       click('Authored')
       const mesh = await frame()
       const next = await frame()
+      click('Mesh')
+      redraw()
+      const settled = await stage.readTargets3D()
       click('Splat')
+      // Redraw at the same solved pose and wind tick after the mode reset.
+      redraw()
+      const matched = await stage.readTargets3D()
       const splat = await frame()
       const later = await frame()
+      const same = (a: typeof mesh, b: typeof mesh) =>
+        a.colour.every((pixel, i) => pixel === b.colour[i]) && a.owner.every((id, i) => id === b.owner[i])
+      async function compare(mode: string) {
+        click(mode)
+        stage.look('plain')
+        const fixed = same(await frame(), await frame())
+        stage.look('vintage')
+        vintage.update({ cloth: () => undefined })
+        const off = await frame()
+        vintage.update({
+          cloth(batch) {
+            const source = motion.cloth(batch)
+            if (source) source.offsets.fill(0)
+            return source
+          },
+        })
+        const zero = await frame()
+        return { parity: same(off, zero), fixed, zero }
+      }
+      const modes = [await compare('Mesh'), await compare('Splat')]
+      const parity = modes.map((mode) => mode.parity)
+      const plain = modes.map((mode) => mode.fixed)
+      const still = modes.map((mode) => mode.zero)
+      function coverage(left: typeof mesh, right: typeof mesh) {
+        const { width, owner } = left
+        return [2, 3].map((id) => {
+          let union = 0,
+            errors = 0,
+            interior = 0,
+            holes = 0,
+            painted = 0
+          for (let i = 0; i < owner.length; i++) {
+            const a = owner[i] === id,
+              b = right.owner[i] === id
+            if (a || b) union++
+            if (a !== b) errors++
+            if (a && b && [0, 1, 2].some((axis) => left.colour[i * 4 + axis] !== right.colour[i * 4 + axis])) painted++
+            if (a && owner[i - 1] === id && owner[i + 1] === id && owner[i - width] === id && owner[i + width] === id) {
+              interior++
+              if (!b) holes++
+            }
+          }
+          return { interior, mismatch: errors / union, holes: holes / interior, painted }
+        })
+      }
+      const masks = [...coverage(settled, matched), ...coverage(still[0]!, still[1]!)]
       const name = stage.rendererName3D()
       const live = stage.gpuBytes3D()
       stage.release()
       return {
         name,
-        mesh: mesh.counts,
-        splat: splat.counts,
+        masks,
+        parity,
+        plain,
         live,
         released: stage.gpuBytes3D(),
         extensions: host.extensions,
@@ -263,9 +346,43 @@ for (const backend of ['webgl2', 'webgpu']) {
     expect(result.live).toBeGreaterThan(0)
     expect(result.released).toBe(0)
     expect(result.movement).toEqual([true, true])
-    for (const [index, count] of result.mesh.entries()) {
-      expect(count).toBeGreaterThan(1000)
-      expect(Math.abs(result.splat[index]! / count - 1), JSON.stringify(result)).toBeLessThanOrEqual(0.02)
+    expect(result.parity).toEqual([true, true])
+    expect(result.plain).toEqual([true, true])
+    for (const mask of result.masks) {
+      expect(mask.interior).toBeGreaterThan(1000)
+      expect(mask.mismatch, JSON.stringify(result)).toBeLessThanOrEqual(0.02)
+      expect(mask.holes, JSON.stringify(result)).toBeLessThanOrEqual(0.001)
+      expect(mask.painted).toBeGreaterThan(100)
     }
+    const loaded = new Set<string>()
+    await page.route('**/*.splat.glb', (route) => {
+      const body = legacy.get(new URL(route.request().url()).pathname)
+      if (body) loaded.add(route.request().url())
+      return body ? route.fulfill({ body }) : route.fallback()
+    })
+    await page.reload()
+    await page.waitForFunction(() => !!(globalThis as Browser)['__automata3D'], undefined, { polling: 100 })
+    const old = await page.evaluate(async () => {
+      const host = globalThis as Browser
+      const { stage } = host['__automata3D']
+      for (const label of ['Authored', 'Splat'])
+        [...document.querySelectorAll('button')].find((button) => button.textContent === label)!.click()
+      host.advance()
+      const first = await stage.readTargets3D()
+      host.advance()
+      const second = await stage.readTargets3D()
+      stage.release()
+      return {
+        owners: [...new Set(first.owner)],
+        still: first.colour.every((v, i) => v === second.colour[i]),
+        bytes: stage.gpuBytes3D(),
+        extensions: host.extensions,
+      }
+    })
+    expect(loaded.size).toBe(2)
+    expect(old.owners).toEqual(expect.arrayContaining([2, 3]))
+    expect(old.still).toBe(true)
+    expect(old.bytes).toBe(0)
+    expect(old.extensions).toEqual([])
   })
 }

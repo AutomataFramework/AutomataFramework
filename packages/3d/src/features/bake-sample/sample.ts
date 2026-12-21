@@ -83,31 +83,6 @@ export function* samples(model: Model3D, skin: Skin3D | undefined, options: Bake
     const triangle = result[slot]!
     const size = 1.274 * Math.sqrt(3) * Math.sqrt(total / (options.count * triangle.factor * Math.PI))
     const shares = [1 - root, root * (1 - third), root * third]
-    const primitive = skin?.primitives[triangle.part]
-    if (primitive && '_CLOTH_PARTICLES' in model.meshes[triangle.part]!.attributes) {
-      // A splat has one rest centre and four particle slots. Keep compatible corners.
-      const corner = triangle.corners[shares.reduce((best, share, i) => (share > shares[best]! ? i : best), 0)]!
-      const particles = (vertex: number) =>
-        primitive.cloth?.joints
-          .slice(vertex * 4, vertex * 4 + 4)
-          .filter((_, i) => primitive.cloth!.weights[vertex * 4 + i]) ?? []
-      const used = new Set(particles(corner))
-      let sum = 0
-      triangle.corners.forEach((other, i) => {
-        for (let influence = 0; influence < 4; influence++) {
-          const a = 4 * corner + influence,
-            b = 4 * other + influence
-          if (primitive.joints[a] !== primitive.joints[b] || primitive.weights[a] !== primitive.weights[b])
-            shares[i] = 0
-        }
-        const candidates = particles(other)
-        if (Boolean(used.size) !== Boolean(candidates.length) || new Set([...used, ...candidates]).size > 4)
-          shares[i] = 0
-        if (shares[i]) for (const particle of candidates) used.add(particle)
-        sum += shares[i]!
-      })
-      for (let i = 0; i < 3; i++) shares[i] = shares[i]! / sum
-    }
     yield { ...triangle, size, shares }
   }
 }

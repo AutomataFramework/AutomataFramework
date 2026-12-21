@@ -1,3 +1,7 @@
+import { sampleCenters3D } from '@automataframework/3d'
+import { vertices3D, type Mesh3D } from '../../3d/src/features/gltf-meshes/model.ts'
+import { attributes3D } from '../../3d/src/features/skin-shaders/skin.ts'
+import type { Skin3D } from '../../3d/src/features/gltf-skins/read.ts'
 import { compose3D, poseFigure3D, type Rig3D } from '@automataframework/3d/scene'
 type Mesh = { positions: ArrayLike<number>; joints: number[]; weights: number[] }
 export const poses: [string, number, number][] = [
@@ -49,4 +53,14 @@ export function skin(mesh: Mesh, transforms: number[]) {
     }
     return { x: point[0]!, y: point[1]!, z: point[2]! }
   })
+}
+
+export function centers(mesh: Mesh3D, primitive: Skin3D['primitives'][number], triangles: number[]) {
+  const vertices = vertices3D(mesh)
+  const binding = attributes3D(primitive, mesh.indices)
+  const cloth = attributes3D(primitive.cloth!, mesh.indices)
+  const indices = new Uint32Array(cloth.buffer)
+  for (let i = 0; i < cloth.length; i++) if (i % 8 < 4) cloth[i] = indices[i]!
+  return (rows: Float32Array, offsets = new Float32Array(1024)) =>
+    sampleCenters3D(vertices, binding, cloth, triangles, rows, offsets, new Float32Array(triangles.length))
 }

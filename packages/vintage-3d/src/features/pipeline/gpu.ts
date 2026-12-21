@@ -18,9 +18,9 @@ export function gpuPipeline3D(
   function resize(width: number, height: number, targets: Resources3D) {
     const target = targetTextures3D(device, targets, width, height)
     const colour = target('rgba8unorm'),
-      depth = target('depth24plus'),
-      owner = target('r16uint'),
       packed = target('rgba8unorm')
+    const depth = target('depth24plus-stencil8'),
+      owner = target('r16uint')
     let encoder: GPUCommandEncoder, pass: GPURenderPassEncoder | undefined
     let data: Screen3D
     function begin(screenData: Screen3D) {
@@ -45,6 +45,9 @@ export function gpuPipeline3D(
           depthClearValue: 1,
           depthLoadOp: loadOp,
           depthStoreOp: 'store',
+          stencilLoadOp: loadOp,
+          stencilStoreOp: 'store',
+          stencilClearValue: 0,
         },
       })
     }

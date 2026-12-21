@@ -26,6 +26,7 @@ export function passes3D(surfaces: Surface3D[], settings: VintageSettings3D) {
       command.data[39] = Number(settings.atmosphere === 'dusk')
     }
     function draw(command: Command3D) {
+      if (command.fitted) applyAir(command.fitted)
       applyAir(command)
       submit(command)
     }
@@ -55,6 +56,7 @@ export function passes3D(surfaces: Surface3D[], settings: VintageSettings3D) {
       },
       finish(transparent: typeof draw) {
         for (const { command } of farToNear3D(clear, shot)) {
+          if (command.fitted) applyAir(command.fitted)
           applyAir(command)
           transparent(command)
         }

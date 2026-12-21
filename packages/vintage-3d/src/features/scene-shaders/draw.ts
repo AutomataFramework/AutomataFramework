@@ -33,7 +33,7 @@ export function glDraw3D(gl: WebGL2RenderingContext, resources: Resources3D) {
   const programs = new Map<Shader3D, WebGLProgram>()
   const vertices = glVertices3D(gl, resources),
     image = glImages3D(gl, resources)
-  function draw({ shader, vertices: points, data, image: source, cloth, figure, blend }: Command3D) {
+  function draw({ shader, vertices: points, data, image: source, cloth, figure, blend, mask, fitted }: Command3D) {
     let program = programs.get(shader)
     if (!program) {
       program = link3D(
@@ -50,6 +50,11 @@ export function glDraw3D(gl: WebGL2RenderingContext, resources: Resources3D) {
     gl.uniform1i(gl.getUniformLocation(program, 'offsets'), 1)
     vertices(points, shader.layout)
     gl.depthMask(!blend)
+    if (mask && !shader.depthOnly) {
+      gl.enable(gl.STENCIL_TEST)
+      gl.stencilFunc(fitted ? gl.EQUAL : gl.ALWAYS, mask, 255)
+      gl.stencilOp(gl.KEEP, gl.KEEP, fitted ? gl.KEEP : gl.REPLACE)
+    }
     if (!shader.depthOnly) {
       image(source ?? white3D, 0)
       shadow.bind(program, data)
@@ -67,6 +72,7 @@ export function glDraw3D(gl: WebGL2RenderingContext, resources: Resources3D) {
     const count = points.length / shader.layout.widths.reduce((sum, width) => sum + width, 0)
     if (shader.layout.instances) gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, count)
     else gl.drawArrays(gl.TRIANGLES, 0, count)
+    if (mask) gl.disable(gl.STENCIL_TEST)
   }
   return { upload: vertices, draw, shadow }
 }
@@ -81,11 +87,12 @@ export function gpuDraw3D(device: GPUDevice, resources: Resources3D) {
   let index = 0
   function draw(
     pass: GPURenderPassEncoder,
-    { shader, vertices: points, data, image: source = white3D, cloth, figure, blend }: Command3D,
+    { shader, vertices: points, data, image: source = white3D, cloth, figure, blend, mask, fitted }: Command3D,
   ) {
     const variants = programs.get(shader) ?? []
     programs.set(shader, variants)
-    const variant = shader.layout.instances && !figure && !blend ? 2 : Number(blend)
+    const stencil = mask && !shader.depthOnly ? mask : 0
+    const variant = stencil ? (fitted ? 4 : 3) : shader.layout.instances && !figure && !blend ? 2 : Number(blend)
     let pipeline = variants[variant]
     if (!pipeline) {
       const module = device.createShaderModule({ code: headerWGSL + shader.wgsl })
@@ -93,7 +100,17 @@ export function gpuDraw3D(device: GPUDevice, resources: Resources3D) {
         layout: 'auto',
         vertex: { module, buffers: [attributes3D(shader.layout)] },
         primitive: { topology: shader.layout.instances ? 'triangle-strip' : 'triangle-list' },
-        depthStencil: { format: 'depth24plus', depthWriteEnabled: !blend, depthCompare: 'less' },
+        depthStencil: {
+          format: shader.depthOnly ? 'depth24plus' : 'depth24plus-stencil8',
+          depthWriteEnabled: !blend,
+          depthCompare: 'less',
+          ...(stencil
+            ? {
+                stencilFront: { compare: fitted ? 'equal' : 'always', passOp: fitted ? 'keep' : 'replace' },
+                stencilBack: { compare: fitted ? 'equal' : 'always', passOp: fitted ? 'keep' : 'replace' },
+              }
+            : {}),
+        },
         fragment: {
           module,
           targets: shader.depthOnly
@@ -140,6 +157,7 @@ export function gpuDraw3D(device: GPUDevice, resources: Resources3D) {
     if (!shader.depthOnly && !shader.layout.instances)
       entries.push({ binding: 1, resource: image(source) }, { binding: 2, resource: samplers.get(key)! })
     if (cloth) entries.push({ binding: 3, resource: image(cloth) })
+    if (stencil) pass.setStencilReference(stencil)
     pass.setPipeline(pipeline)
     pass.setBindGroup(0, device.createBindGroup({ layout: pipeline.getBindGroupLayout(0), entries }))
     pass.setVertexBuffer(0, vertices(points))

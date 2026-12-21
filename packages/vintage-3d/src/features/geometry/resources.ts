@@ -20,7 +20,9 @@ export function resources3D(backend: GraphicsBackend3D) {
 export type Resources3D = ReturnType<typeof resources3D>
 export type Pixels3D = TextureSource3D | { offsets: Float32Array<ArrayBuffer> }
 export const white3D = { width: 1, height: 1, bytes: new Uint8Array([255, 255, 255, 255]) }
-export const still3D = { offsets: new Float32Array(4) }
+export const still3D = { offsets: new Float32Array(1024) }
+const size3D = (source: { offsets: Float32Array }) =>
+  [Math.min(256, source.offsets.length / 4), Math.ceil(source.offsets.length / 1024)] as const
 function mipCount(width: number, height: number) {
   return Math.floor(Math.log2(Math.max(width, height))) + 1
 }
@@ -59,13 +61,8 @@ export function glImages3D(gl: WebGL2RenderingContext, resources: Resources3D) {
     const target = gl.TEXTURE_2D
     const cached = cache.get(source)
     const cloth = 'offsets' in source
-    const texture =
-      cached ??
-      resources.keep(
-        gl.createTexture(),
-        cloth ? source.offsets.byteLength : memory(source.width, source.height),
-        (value) => gl.deleteTexture(value),
-      )
+    const allocation = cloth ? source.offsets.byteLength : memory(source.width, source.height)
+    const texture = cached ?? resources.keep(gl.createTexture(), allocation, (value) => gl.deleteTexture(value))
     gl.bindTexture(target, texture)
     if (!cached) {
       cache.set(source, texture)
@@ -81,16 +78,16 @@ export function glImages3D(gl: WebGL2RenderingContext, resources: Resources3D) {
           if (width === 1 && height === 1) break
           level = mip3D(level)
         }
-      } else gl.texStorage2D(target, 1, gl.RGBA32F, source.offsets.length / 4, 1)
+      } else gl.texStorage2D(target, 1, gl.RGBA32F, ...size3D(source))
     }
-    if (cloth) gl.texSubImage2D(target, 0, 0, 0, source.offsets.length / 4, 1, gl.RGBA, gl.FLOAT, source.offsets)
+    if (cloth) gl.texSubImage2D(target, 0, 0, 0, ...size3D(source), gl.RGBA, gl.FLOAT, source.offsets)
   }
 }
 export function gpuImages3D(device: GPUDevice, resources: Resources3D) {
   const cache = new Map<Pixels3D, GPUTexture>()
   return (source: Pixels3D) => {
     const cloth = 'offsets' in source
-    const [width, height] = cloth ? ([source.offsets.length / 4, 1] as const) : ([source.width, source.height] as const)
+    const [width, height] = cloth ? size3D(source) : ([source.width, source.height] as const)
     let texture = cache.get(source)
     if (!texture) {
       const mipLevelCount = cloth ? 1 : mipCount(width, height)
@@ -116,7 +113,7 @@ export function gpuImages3D(device: GPUDevice, resources: Resources3D) {
         }
       }
     }
-    if (cloth) device.queue.writeTexture({ texture }, source.offsets, {}, [width, 1])
+    if (cloth) device.queue.writeTexture({ texture }, source.offsets, { bytesPerRow: width * 16 }, [width, height])
     return texture.createView()
   }
 }

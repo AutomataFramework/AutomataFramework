@@ -2,7 +2,7 @@ import type { FramePipeline3D, FrameTargets3D } from '@automataframework/3d'
 import { nativeGrid3D, vintageDefaults3D, type VintageSettings3D } from '../settings/settings.ts'
 import { resources3D, sceneLayout3D } from '../geometry/resources.ts'
 import { lighting3D } from '../sun-shadow/sun.ts'
-import type { Command3D } from '../scene-shaders/scene.ts'
+import { countDraw3D, type Command3D } from '../scene-shaders/scene.ts'
 import { passes3D, prepareSurface3D } from '../transparency/order.ts'
 import { gridOffset3D } from '../palette/palette.ts'
 import { screenData3D } from '../hybrid-screen/screen.ts'
@@ -16,7 +16,8 @@ export function pipeline3D(
   settings: VintageSettings3D,
   counts?: { triangles: number; drawCalls: number },
 ): FramePipeline3D {
-  let resources: ReturnType<typeof resources3D>, targets: typeof resources
+  type Resources = ReturnType<typeof resources3D>
+  let resources: Resources, targets: Resources
   let renderer: ReturnType<typeof glPipeline3D> | ReturnType<typeof gpuPipeline3D>
   let surface: ReturnType<typeof renderer.resize>
   let passes: ReturnType<typeof passes3D>, frameTargets: FrameTargets3D
@@ -64,18 +65,13 @@ export function pipeline3D(
       )
       if (counts) counts.triangles = counts.drawCalls = 0
       const draw = (command: Command3D) => {
-        if (counts) {
-          const {
-            vertices,
-            shader: { layout },
-          } = command
-          const count = vertices.length / layout.widths.reduce((sum, width) => sum + width, 0)
-          counts.triangles += layout.instances ? count * 2 : count / 3
-          counts.drawCalls++
-        }
+        if (counts) countDraw3D(command, counts)
         submit(command)
       }
-      for (const command of solid) draw(command)
+      for (const command of solid) {
+        if (command.fitted) draw(command.fitted)
+        draw(command)
+      }
       frameTargets.drawFaded = pass.drawFaded
       hooks.postSolid(frameTargets, frame)
       pass.finish(draw)

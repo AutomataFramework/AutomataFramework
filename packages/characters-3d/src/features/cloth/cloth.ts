@@ -1,4 +1,4 @@
-import { add3D, subtract3D, length3D, secondsFromTicks, type Vector3D } from '@automataframework/core'
+import { clamp, add3D, subtract3D, length3D, secondsFromTicks, type Vector3D } from '@automataframework/core'
 import type { FigureCloth3D } from '@automataframework/3d'
 import { collide3D, distanceConstraint3D, scaled3D, type Particle3D } from '../xpbd/xpbd.ts'
 import { secondary3D } from '../secondary/secondary.ts'
@@ -12,6 +12,14 @@ export function cloth3D({ particles, order, rig }: Pick<FigureCloth3D, 'particle
   if (particles.length > 256) throw RangeError('A cloth lattice needs at most 256 particles.')
   const offsets = new Float32Array(4 * particles.length)
   const rest = particles.map(({ position }) => ({ x: position[0]!, y: position[1]!, z: position[2]! }))
+  // Limit travel near the scalp while leaving long ends free to sway.
+  const crown = particles.reduce(
+    (highest, { mesh, pinned }, i) => (mesh === 'hair' && pinned && rest[i]!.y > highest ? rest[i]!.y : highest),
+    -Infinity,
+  )
+  const limits = particles.map(({ mesh }, i) =>
+    mesh === 'hair' ? clamp(0.55 * (crown - rest[i]!.y) ** 2, 0, 0.05) : 0.005,
+  )
   const points: Particle3D[] = particles.map(({ pinned }, i) => ({
     position: { ...rest[i]! },
     previous: { ...rest[i]! },
@@ -35,9 +43,10 @@ export function cloth3D({ particles, order, rig }: Pick<FigureCloth3D, 'particle
   )
   const bones = rig.joints.map(({ bind, name, parent }, i) => ({
     slot: order.indexOf(i),
-    parent,
+    // A root pelvis has no upstream segment. Its capsule is a sphere.
+    parent: parent < 0 && /hips|pelvis/i.test(name) ? i : parent,
     origin: { x: bind[12]!, y: bind[13]!, z: bind[14]! },
-    radius: /spine|pelvis/.test(name) ? 0.09 : /arm|thigh|neck/.test(name) ? 0.038 : 0,
+    radius: /spine|pelvis|hips/i.test(name) ? 0.09 : /arm|thigh|upperleg|neck/i.test(name) ? 0.038 : 0,
   }))
   const seconds = secondsFromTicks(1)
   let last = NaN
@@ -51,9 +60,11 @@ export function cloth3D({ particles, order, rig }: Pick<FigureCloth3D, 'particle
         if (weights[slot]) add3D(target, scaled3D(transform(rows, joint, rest[i]!), weights[slot]!), target)
       return target
     })
-    const positions = bones.map(({ slot, origin }) => transform(rows, slot, origin))
+    const positions = bones.map(({ slot, origin }) => (slot >= 0 ? transform(rows, slot, origin) : undefined))
     const capsules = bones.flatMap(({ parent, radius }, i) =>
-      parent >= 0 && radius ? [{ start: positions[parent]!, end: positions[i]!, radius }] : [],
+      parent >= 0 && radius && positions[parent] && positions[i]
+        ? [{ start: positions[parent]!, end: positions[i]!, radius }]
+        : [],
     )
     for (let iteration = reset ? -30 : 0; iteration <= 0; iteration++) {
       points.forEach((point, i) => {
@@ -76,7 +87,7 @@ export function cloth3D({ particles, order, rig }: Pick<FigureCloth3D, 'particle
         if (pinned) return
         const target = targets[i]!
         for (const capsule of capsules) collide3D(position, capsule)
-        const limit = particles[i]!.mesh === 'hair' ? 0.05 : 0.005
+        const limit = limits[i]!
         const delta = subtract3D(position, target)
         const distance = length3D(delta)
         if (distance > limit) add3D(target, scaled3D(delta, limit / distance), position)

@@ -74,9 +74,11 @@ export function gpuScreen3D(device: GPUDevice, resources: Resources3D) {
     })
   })
   return (image: GPUTexture, destination: GPUTexture, owner?: GPUTexture, data?: Screen3D, native = false) => {
-    const depth = image.format === 'depth24plus'
+    const depth = image.format.startsWith('depth')
     const pipeline = pipelines[Number(depth)]!
-    const entries: GPUBindGroupEntry[] = [{ binding: 0, resource: image.createView() }]
+    const entries: GPUBindGroupEntry[] = [
+      { binding: 0, resource: image.createView(depth ? { aspect: 'depth-only' } : {}) },
+    ]
     if (owner && data) {
       device.queue.writeBuffer(buffer, 0, data(destination.width, destination.height, native))
       entries.push(

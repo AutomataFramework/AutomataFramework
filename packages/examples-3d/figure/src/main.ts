@@ -12,18 +12,17 @@ const modes = ['mesh', 'splat', 'compare']
 const manifest: core.Manifest = await (await fetch('built/studio.json')).json()
 const own = core.createContext()
 const { pipeline, connect } = studio.inspection3D()
-const wind = (tick: number) => 9 * Math.sin(tick * 0.07)
+const wind = (tick: number) => 12 * Math.sin(tick * 0.07)
 const motion = clothDraw3D(() => state.tick, wind)
-const open = studio.openStage3D({ looks: [pipeline, vintageLook3D({ cloth: motion.cloth })] })
+const vintage = vintageLook3D({ cloth: motion.cloth })
+const open = studio.openStage3D({ looks: [pipeline, vintage] })
 const read = async (path: string) => (await fetch(path)).blob()
 const stage = await core.provide(own, () => open({ parent, pixelArt: false, read, manifest }))
 const controls: core.Controls = await (await fetch('controls.json')).json()
 controls.actions.push(...scene.controls3D.slice(1))
 const input = playInput(stage, controls, core.defaultBindings(controls))
 input.reader!.inPlay(true)
-onkeydown = (e) => {
-  if (e.key === 'Escape' && document.pointerLockElement) document.exitPointerLock()
-}
+onkeydown = (e) => (e.key === 'Escape' && document.pointerLockElement ? document.exitPointerLock() : undefined)
 onkeyup = (event) => event.code === 'Space' && event.preventDefault()
 let { view, mode, yaw, pitch, subject, pair } = { view: 0, mode: 0, yaw: 0, pitch: 0, subject: 0, pair: 0 }
 let { hidden, paused } = { hidden: false, paused: false }
@@ -31,8 +30,7 @@ const speed = { x: 0, y: 0 }
 const { look: settings } = scene.cameras3D()
 function select(next: number, camera = next === 2 ? 3 : view % 3) {
   motion.reset()
-  mode = next
-  view = camera
+  ;[mode, view] = [next, camera]
   yaw = pitch = speed.x = speed.y = 0
   buttons.slice(4).forEach((button, i) => (button.ariaPressed = String(i === pair)))
   buttons.slice(0, 3).forEach((button, i) => (button.ariaPressed = String(i === mode)))
@@ -117,4 +115,6 @@ const inspect = connect(stage, {
     stage.draw(game, state)
   },
 })
-Object.assign(globalThis, { __automata3D: { inspect, yaw: () => yaw, rendererName3D: stage.rendererName3D, stage } })
+const redraw = () => stage.draw(game, state)
+const studioView = { inspect, yaw: () => yaw, stage, vintage, motion, redraw }
+Object.assign(globalThis, { __automata3D: { ...studioView, rendererName3D: stage.rendererName3D } })

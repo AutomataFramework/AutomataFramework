@@ -12,6 +12,8 @@ export type Command3D = {
   image?: TextureSource3D | undefined
   cloth?: Pixels3D | undefined
   figure?: boolean
+  fitted?: Command3D | undefined
+  mask?: number
   blend: boolean
 }
 // 20 vectors of draw data, then 64 joints of three rows each, then the model transform.
@@ -63,4 +65,11 @@ export const scene3D: Shader3D = {
    if(dot(point.axis,d[18].xyz-point.world)<0.&&d[4].a==1.){discard;}
    return Result(vec4f(grade(wet(lit,point.world,point.axis),point.world),d[4].a),u32(point.info.z));
  }`,
+}
+export function countDraw3D(command: Command3D, counts: { triangles: number; drawCalls: number }) {
+  const { vertices } = command
+  const { layout } = command.shader
+  const count = vertices.length / layout.widths.reduce((sum, width) => sum + width, 0)
+  counts.triangles += layout.instances ? count * 2 : count / 3
+  counts.drawCalls++
 }

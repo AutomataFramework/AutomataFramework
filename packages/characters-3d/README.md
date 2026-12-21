@@ -118,6 +118,12 @@ Call `motion.reset()` after loading, seeking or switching looks. A discontinuous
 automatically. The next draw settles the lattice for 30 steps. Keep the controller outside
 `state.game`. Plain and Automata continue to draw with joint transforms alone.
 
+For a format 2 bake of an authored figure, keep the source GLB beside the splat file.
+Vintage uses the fitted surface for depth and silhouette coverage, then paints the visible
+splats over it. It interpolates each centre from the three posed corners so changes in skin
+and particle weights across a triangle do not pull the sample off the garment. This costs
+an extra draw per opaque figure and a per-frame upload of the sample centres.
+
 ## Walk and pose a figure
 
 Add `motion3D` to the entity returned by `spawnFigure3D`. Each tick, set the intent's world position,

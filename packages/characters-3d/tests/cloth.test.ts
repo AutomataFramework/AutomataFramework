@@ -16,7 +16,7 @@ import { bakeModel3D, bakeProblems3D } from '@automataframework/3d/bake'
 import { readGlb3D, readSkin3D, readRig3D, readSplats3D, boneNames3D } from '@automataframework/3d/scene'
 import { authorFigure3D, appearance3D } from '../src/author.ts'
 import { cloth3D } from '../src/draw.ts'
-import { matrices, poses } from './poses.ts'
+import { matrices, poses, centers } from './poses.ts'
 
 function checked<Value>(result: Result<Value>) {
   if (!result.ok) throw Error(result.problems[0]!.message)
@@ -106,11 +106,15 @@ test('RST-43 and RST-88 bound splats follow their source triangle through ten po
   const baked = checked(bakeModel3D('keeper.glb', bytes, options))
   assert.deepEqual(bakeProblems3D('keeper.glb', bytes, baked, options), [])
   const splats = checked(readSplats3D('bake', baked)).splats[0]!.cloth!
-  const mesh = checked(readSkin3D(source, 'keeper')).primitives[0]!.cloth!
+  const primitive = checked(readSkin3D(source, 'keeper')).primitives[0]!
+  const mesh = primitive.cloth!
+  const posed = centers(source.meshes[0]!, primitive, splats.triangles)
   const indices = source.meshes[0]!.indices
   for (const [tick, pose] of rows.slice(1).entries()) {
     const offsets = motion.step(pose, tick, 5)
     assert.ok(offsets.length <= 256 * 4)
+    const fitted = posed(pose)
+    const displaced = posed(pose, offsets)
     function sample(binding: typeof mesh, vertex: number, axis: number) {
       let sum = 0
       for (let i = vertex * 4; i < vertex * 4 + 4; i++)
@@ -125,10 +129,55 @@ test('RST-43 and RST-88 bound splats follow their source triangle through ten po
         let expected = 0
         for (let i = 0; i < 3; i++)
           expected += splats.triangles[point * 4 + 1 + i]! * sample(mesh, indices[start + i]!, axis)
-        squared += (sample(splats, point, axis) - expected) ** 2
+        squared += (displaced[point * 4 + axis]! - fitted[point * 4 + axis]! - expected) ** 2
       }
       maximum = Math.max(maximum, Math.sqrt(squared))
     }
     assert.ok(maximum <= 1 / 65536, 'offset drift ' + maximum)
+  }
+})
+
+test('RST-43 default humanoid capsules push cloth away only when both joints are present', () => {
+  const { source } = outfit()
+  const { joints } = checked(readRig3D(source, 'keeper', boneNames3D('humanoid')))
+  for (const name of ['hips', 'upperArmLeft', 'lowerArmRight', 'upperLegLeft']) {
+    const joint = joints.find((item) => item.name === name)!
+    assert.ok(joint, name)
+    const bind = joint.bind.slice()
+    bind[12] = bind[13] = bind[14] = 0
+    const end = bind.slice()
+    end[13] = 1
+    const rig = {
+      joints: [
+        { ...joint, name: 'root', parent: -1, bind },
+        { ...joint, parent: 0, bind: end },
+      ],
+    }
+    const particle = {
+      mesh: 'garment' as const,
+      pinned: false,
+      neighbors: [],
+      position: [name === 'hips' ? 0.08 : 0.03, 0.5, 0],
+      joints: [0, 0, 0, 0],
+      weights: [1, 0, 0, 0],
+    }
+    const simulate = (order: number[]) =>
+      cloth3D({ particles: [particle], rig, order }).step(
+        new Float32Array(order.flatMap(() => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0])),
+        0,
+      )
+    assert.ok(simulate([0, 1])[0]! > 0.004, name)
+    if (name === 'hips') {
+      assert.equal(joint.parent, -1)
+      const root = { joints: [{ ...joint, bind }] }
+      const near = { ...particle, position: [0.08, 0, 0] }
+      const sphere = cloth3D({ particles: [near], rig: root, order: [0] })
+      assert.ok(sphere.step(new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]), 0)[0]! > 0.004)
+    }
+    for (const order of [[0], [1]]) {
+      const offsets = simulate(order)
+      assert.equal(offsets[0], 0)
+      assert.ok(offsets.every(Number.isFinite))
+    }
   }
 })

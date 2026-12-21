@@ -388,10 +388,10 @@ const pageSchema = z.strictObject({
   /** Off unless true. The game's first frame waits, dimmed, under one big "Click to try" until a press. */
   pressToStart: z.boolean().optional(),
   /**
-   * Off unless true. A strip under the game with the controls for the device in use, for a game shown on a web page
-   * such as an example.
+   * Show controls for the current device under the game. "paged" groups keyboard and gamepad hints
+   * into pages at whole hint boundaries. Off by default.
    */
-  controlsBanner: z.boolean().optional(),
+  controlsBanner: z.union([z.boolean(), z.literal('paged')]).optional(),
   /** On unless false. On a device with a mouse, play pauses when the game's window is left (its `blur`). */
   pauseWhenAway: z.boolean().optional(),
   /** Off unless given. The names of the game's own words; the loading screen shows one of them, picked at random. */

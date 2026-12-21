@@ -210,7 +210,8 @@ get ready. Hold to leave. One place takes touch and the first key set shares the
 from pause to change seats. Continue offers saved places first. In Controls, keys stay with their
 key set and gamepad buttons stay with their player number. The Move row shows the assigned stick.
 With `"controlsBanner": true`, the strip shows the active player and device. On a narrow phone, use the
-arrows to read the remaining hints.
+arrows to read the remaining hints. Set `"controlsBanner": "paged"` to use those arrows for whole
+keyboard and gamepad hints in single-player games too.
 
 For example, with a stick labelled Move and a button labelled Jump, the touch strip pairs the
 stick symbol with Move and the button face with Jump.

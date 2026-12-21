@@ -36,7 +36,8 @@ export async function buildPair() {
       { ...entry, id: entry.id + '-splat', path: entry.path.replace('.json', '-splat.json') },
     ])
     const assets = [...manifest.assets, ...automataBase3D.map((f) => f.asset)]
-    writeFileSync(join(folder, 'built/studio.json'), JSON.stringify({ ...manifest, assets, content }))
+    const screens = manifest.content.filter(({ kind }) => kind !== 'appearance3D' && kind !== 'figure3D')
+    return { ...manifest, assets, content: [...content, ...screens] }
   } finally {
     hook?.deregister()
   }

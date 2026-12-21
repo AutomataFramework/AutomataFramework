@@ -1,0 +1,17 @@
+{
+  "howToPlay": "Switch pairs to see clothing and hair sway. Change the surface to compare meshes and splats. Drag to orbit or double-tap to center.",
+  "startShow": "Start",
+  "stickKeys": "{up} {left} {down} {right}",
+  "pair": "Pair",
+  "pairBare": "Bare",
+  "pairAuthored": "Authored",
+  "surface": "Surface",
+  "surfaceMesh": "Mesh",
+  "surfaceSplat": "Splat",
+  "surfaceCompare": "Compare",
+  "view": "View",
+  "viewFront": "Front",
+  "viewAngle": "Three-quarter",
+  "viewClose": "Face & hands",
+  "viewCompare": "Mesh | Splat"
+}

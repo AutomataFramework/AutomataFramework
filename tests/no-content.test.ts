@@ -31,6 +31,7 @@ const allowed = new Set([
   'packages/examples-3d/modern/messages/en.json',
   'packages/examples-3d/physics/messages/en.json',
   'packages/examples-3d/troupe/messages/en.json',
+  'packages/examples-3d/figure/messages/en.json',
 ])
 const allowedFolders = [
   'packages/sample-3d/messages/',
@@ -94,6 +95,7 @@ test('planted files are caught, and the shell words are let through', () => {
     'packages/examples-3d/modern/messages/en.json',
     'packages/examples-3d/physics/messages/en.json',
     'packages/examples-3d/troupe/messages/en.json',
+    'packages/examples-3d/figure/messages/en.json',
     'packages/shell/compiled/messages/en.js',
     'packages/shell/fonts/noto-sans-latin.woff2',
     'packages/shell/messages/pt.json',

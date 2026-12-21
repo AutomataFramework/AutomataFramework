@@ -327,16 +327,12 @@ async function buildStudio(
     const { prepareStudio } = await import('./environment-examples.ts')
     prepareStudio(source, name)
   }
-  if (name === 'figure') {
-    const { bundle } = await import('../tests/lib/bundle.ts')
-    await (await import('./figure-example.ts')).buildPair()
-    await bundle(join(source, 'src/main.ts'), to)
-    cpSync(join(source, 'index.html'), join(to, 'index.html'))
-    cpSync(join(source, 'public'), to, { recursive: true })
-  } else {
-    const { buildGame, oneAtATime } = await import('../packages/shell/tests/lib/test-game.ts')
-    await oneAtATime(join(source, 'node_modules/.automata-build-lock'), () => buildGame(source, resolve(to)))
-  }
+  const { buildGame, oneAtATime } = await import('../packages/shell/tests/lib/test-game.ts')
+  await oneAtATime(join(source, 'node_modules/.automata-build-lock'), async () => {
+    const studio = name === 'figure' && (await (await import('./figure-example.ts')).buildPair())
+    await buildGame(source, resolve(to))
+    if (studio) writeFileSync(join(to, 'automata.json'), JSON.stringify(studio))
+  })
   if (name === 'props') {
     const { prepareCrate, crateCache } = await import('./environment-examples.ts')
     if (

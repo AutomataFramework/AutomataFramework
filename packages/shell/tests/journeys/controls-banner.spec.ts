@@ -722,6 +722,46 @@ const longActions = [
   pad: [`button:${index}`],
 }))
 
+test('Paged controls keep keyboard hints whole and reachable on a narrow screen', async ({ page, served }) => {
+  const copy = await framed(served.built, { controlsBanner: 'paged' }, { actions: longActions })
+  try {
+    await page.setViewportSize({ width: 360, height: 640 })
+    await opened(page, copy.url)
+    await page.keyboard.press('Shift')
+    const line = strip(page).getByRole('group', { name: 'Keyboard and mouse' }).locator('.line')
+    const next = strip(page).getByRole('button', { name: 'Next' })
+    await expect(next).toBeEnabled()
+    const hints = line.locator('.hint')
+    await expect(hints).toHaveCount(longActions.length + 1)
+    const seen: string[] = []
+    async function readPage() {
+      const visible = await line.evaluate((element) => {
+        const box = element.getBoundingClientRect()
+        return Array.from(element.children)
+          .filter((hint) => getComputedStyle(hint).visibility !== 'hidden')
+          .map((hint) => {
+            const rect = hint.getBoundingClientRect()
+            if (rect.left < box.left || rect.right > box.right) throw Error('Clipped hint ' + hint.textContent)
+            return hint.textContent!
+          })
+      })
+      expect(visible.length).toBeGreaterThan(0)
+      seen.push(...visible)
+      if (seen.length <= longActions.length) {
+        await next.click()
+        await readPage()
+      }
+    }
+    await readPage()
+    expect(seen).toEqual(await hints.allTextContents())
+    await expect(next).toBeDisabled()
+    await strip(page).getByRole('button', { name: 'Previous' }).click()
+    await expect(next).toBeEnabled()
+  } finally {
+    await copy.close()
+  }
+})
+
 test('13: eight long Spanish actions on a 320 px page scroll inside their slide, and nothing overlaps', async ({
   page,
   served,

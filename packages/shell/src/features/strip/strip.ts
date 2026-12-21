@@ -94,5 +94,7 @@ export function openControlsBanner(parts: {
   const cover = new MutationObserver(() => waiting.set(covered()))
   cover.observe(box, { childList: true })
   waiting.listen((now) => void (now || cover.disconnect()))
-  mount(ControlsBanner, { target: holder, props: { host, device: parts.device, place, height, box, waiting } })
+  const paginate = page.controlsBanner === 'paged'
+  const props = { host, device: parts.device, place, height, box, waiting, paginate }
+  mount(ControlsBanner, { target: holder, props })
 }

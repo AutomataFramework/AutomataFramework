@@ -5,8 +5,6 @@ import { join } from 'node:path'
 const root = join(import.meta.dirname, '../packages/examples-3d')
 for (const entry of readdirSync(root, { withFileTypes: true })) {
   if (!entry.isDirectory() || entry.name === 'node_modules') continue
-  // Remove this exception when the figure work in #447 merges.
-  if (entry.name === 'figure') continue
   test(entry.name + ' uses the public game shell', () => {
     const folder = join(root, entry.name)
     const read = (path: string) => readFileSync(join(folder, path), 'utf8')

@@ -340,7 +340,7 @@ async function begin<GameState>(
     back: gate.back.get(),
   })
   // What lands on the controls banner is not a use of a device, nor a waiting action's new key.
-  const banner = page.controlsBanner === true ? bannerHolder() : undefined
+  const banner = page.controlsBanner ? bannerHolder() : undefined
   const onStrip = (event: Event): boolean => banner?.onStrip(event) === true
   const currentDevice = watchDevice({
     events: window,

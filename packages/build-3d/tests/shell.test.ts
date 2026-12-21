@@ -97,3 +97,29 @@ test('RST-87 every chart has two clear texels on all sides and packs identically
   expect(overflow.atlases[0]!.density).toBe(8)
   expect(overflow.atlases[0]!.charts.map((chart) => chart.id)).toEqual(['a', 'b'])
 })
+
+test('built meshes prefer primitive finish, accept material fallback and keep old files readable', () => {
+  const { shell: bytes } = shell()
+  const length = new DataView(bytes.buffer, bytes.byteOffset).getUint32(12, true)
+  const source = JSON.parse(new TextDecoder().decode(bytes.subarray(20, 20 + length)))
+  const primitive = source.meshes[0].primitives[0]
+  const entry = source.materials[primitive.material]
+  function read() {
+    const copy = bytes.slice()
+    const data = new TextEncoder().encode(JSON.stringify(source))
+    copy.fill(32, 20, 20 + length)
+    copy.set(data, 20)
+    return readBuiltScene3D(copy).meshes[0]!
+  }
+  primitive.extras.name = 'iron'
+  primitive.extras.condition = 'worn'
+  expect(read()).toMatchObject({ material: 'iron', condition: 'worn' })
+  delete primitive.extras.name
+  delete primitive.extras.condition
+  entry.name = 'wood'
+  entry.extras = { condition: 'pristine' }
+  expect(read()).toMatchObject({ material: 'wood', condition: 'pristine' })
+  delete primitive.material
+  expect(read()).not.toHaveProperty('material')
+  expect(read()).not.toHaveProperty('condition')
+})

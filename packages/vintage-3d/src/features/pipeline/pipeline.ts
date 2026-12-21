@@ -1,0 +1,60 @@
+import type { FramePipeline3D, FrameTargets3D } from '@automataframework/3d'
+import { nativeGrid3D, vintageDefaults3D, type VintageSettings3D } from '../settings/settings.ts'
+import { resources3D, sceneLayout3D } from '../geometry/resources.ts'
+import { passes3D, prepareSurface3D } from '../transparency/order.ts'
+import { glPipeline3D } from './gl.ts'
+import { gpuPipeline3D } from './gpu.ts'
+
+export function vintageCorePipeline3D(options: Partial<VintageSettings3D> = {}): FramePipeline3D {
+  const settings = { ...vintageDefaults3D, ...options }
+  let resources: ReturnType<typeof resources3D>, targets: typeof resources
+  let renderer: ReturnType<typeof glPipeline3D> | ReturnType<typeof gpuPipeline3D>
+  let surface: ReturnType<typeof renderer.resize>
+  let passes: ReturnType<typeof passes3D>, frameTargets: FrameTargets3D
+  return {
+    name: 'vintage',
+    open(backend, scene) {
+      resources = resources3D(backend)
+      targets = resources3D(backend)
+      const native = backend.native()
+      renderer =
+        native.kind === 'webgl2'
+          ? glPipeline3D(native.gl, resources, settings.bloom)
+          : gpuPipeline3D(backend, native.device, native.context, resources, settings.bloom)
+      const meshes = scene?.meshes.map(prepareSurface3D) ?? []
+      for (const mesh of meshes) renderer.upload(mesh.vertices, sceneLayout3D)
+      passes = passes3D(meshes, settings)
+    },
+    resize(across, down) {
+      const { width, height } = nativeGrid3D(across, down)
+      if (renderer.canvas.width !== across) renderer.canvas.width = across
+      if (renderer.canvas.height !== down) renderer.canvas.height = down
+      targets.close()
+      surface = renderer.resize(width, height, targets)
+      frameTargets = {
+        width,
+        height,
+        colour: 'rgba8unorm',
+        depth: 'depth24plus',
+        owner: 'r16uint',
+        read: surface.read,
+        drawFaded() {},
+      }
+    },
+    draw(frame, shot, hooks) {
+      const draw = surface.begin(frame.solid.background)
+      const pass = passes(frame, shot, frameTargets.width, frameTargets.height, draw)
+      surface.finish()
+      frameTargets.drawFaded = pass.drawFaded
+      hooks.postSolid(frameTargets, frame)
+      pass.finish(surface.begin, surface.finish)
+      hooks.beforePresent(frameTargets)
+      surface.present()
+    },
+    targets: () => frameTargets,
+    close() {
+      targets?.close()
+      resources?.close()
+    },
+  }
+}

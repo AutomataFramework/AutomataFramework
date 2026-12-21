@@ -69,7 +69,7 @@ const schema = z.looseObject({
     .default([]),
   materials: z
     .array(
-      z.object({
+      z.looseObject({
         pbrMetallicRoughness: z
           .object({
             baseColorFactor: four.optional(),

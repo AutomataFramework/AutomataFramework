@@ -3,7 +3,11 @@ import { z as zod } from 'zod'
 import { container3D, required, ModelError } from '../glb/read.ts'
 import type { BuiltMesh3D, BuiltScene3D } from './types.ts'
 
-const metadata = zod.object({
+const appearance = zod.object({
+  name: zod.string().optional(),
+  condition: zod.enum(['pristine', 'weathered', 'worn']).optional(),
+})
+const metadata = appearance.extend({
   ranges: zod.array(zod.object({ owner: zod.int().positive().max(65535), count: zod.int().positive().multipleOf(3) })),
 })
 function tangents(positions: Float32Array, uv: Float32Array) {
@@ -44,7 +48,12 @@ export function readBuiltScene3D(
         const vertices = required(source.accessors[required(attributes.POSITION)]).count
         if (order.some((index) => !Number.isInteger(index) || index < 0 || index >= vertices))
           throw new ModelError('Invalid vertex index.')
-        const { ranges } = metadata.parse(primitive.extras)
+        const extras = metadata.parse(primitive.extras)
+        const { ranges } = extras
+        const entry = source.materials[primitive.material ?? -1]
+        const fallback = appearance.safeParse(entry).data
+        const material = extras.name ?? fallback?.name
+        const condition = extras.condition ?? fallback?.condition ?? appearance.safeParse(entry?.extras).data?.condition
         if (ranges.reduce((sum, range) => sum + range.count, 0) !== order.length)
           throw new ModelError('Invalid owner ranges.')
         let first = 0
@@ -72,6 +81,8 @@ export function readBuiltScene3D(
             options.light?.bentNormals.slice(offset * 2, (offset + count) * 2) ?? new Int8Array(count * 2)
           if (!options.light) for (let index = 1; index < bentNormals.length; index += 2) bentNormals[index] = 127
           meshes.push({
+            ...(material !== undefined && { material }),
+            ...(condition && { condition }),
             positions,
             normals,
             uv,

@@ -288,6 +288,15 @@ importers:
         specifier: 4.6.6
         version: 4.6.6
 
+  packages/vintage-3d:
+    dependencies:
+      '@automataframework/3d':
+        specifier: workspace:*
+        version: link:../3d
+      '@automataframework/core':
+        specifier: workspace:*
+        version: link:../core
+
   packages/worlds:
     dependencies:
       '@automataframework/3d':

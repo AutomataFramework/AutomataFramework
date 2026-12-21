@@ -507,6 +507,24 @@ test('build-3d/light-probes budget', () => {
   expect(over(plant(201, 'build-3d/src/features/light-probes'))).toEqual(['build-3d/light-probes'])
 })
 
+test('Vintage parts stay within their individual budgets', () => {
+  for (const [part, limit] of Object.entries({
+    settings: 150,
+    'material-shaders': 250,
+    geometry: 250,
+    'scene-shaders': 300,
+    'figure-shaders': 200,
+    'figure-splats': 250,
+    transparency: 150,
+    pipeline: 250,
+    rest: 60,
+  })) {
+    const folder = 'vintage-3d/src' + (part === 'rest' ? '' : '/features/' + part)
+    expect(over(plant(limit, folder))).toEqual([])
+    expect(over(plant(limit + 1, folder))).toEqual(['vintage-3d/' + part])
+  }
+})
+
 test('3d/light-field budget', () => {
   expect(over(plant(200, '3d/src/features/light-field'))).toEqual([])
   expect(over(plant(201, '3d/src/features/light-field'))).toEqual(['3d/light-field'])

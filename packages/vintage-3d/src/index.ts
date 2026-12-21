@@ -1,0 +1,9 @@
+export { vintageCorePipeline3D } from './features/pipeline/pipeline.ts'
+export {
+  nativeGrid3D,
+  vintageDefaults3D,
+  type VintageSettings3D,
+  type Atmosphere3D,
+  type ClothBinding3D,
+} from './features/settings/settings.ts'
+export { vintageMaterials3D, vintageMaterial3D } from './features/material-shaders/material.ts'

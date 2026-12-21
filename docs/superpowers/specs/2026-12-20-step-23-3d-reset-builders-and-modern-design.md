@@ -14,6 +14,12 @@ K24 set inside units still stand.
 CRT and LCD screen became options that are off by default, and a recipe's colours became `custom` by default
 (K10). The owner also approved the `/looks/` target pictures (K24). No part, budget or criterion number changed.
 
+**Amended, 2026-12-20: example routes first.** The owner ruled that a milestone stands up its playable example
+route first, or alongside its first visible unit, so the first preview link of every visual pull request opens a
+live build of what that pull request changed. [Units](#units) now stands up `/looks/` in R2-6, R3's routes from
+R3-1 to R3-5, R4's in R4-5 and R4-6 with authored characters on `/figure/` from R4-4, and `/modern/` in R5-1. No
+part, budget or criterion number changed.
+
 Base: `main` at `f809dab60f39d2c1b6bc733536bfbd88a9fe19eb`. It builds on the audited
 [M1](2026-12-20-step-15-3d-stage-surfaces-look-scene-design.md),
 [M2](2026-12-20-step-15a-m2-figures-and-bake-design.md),
@@ -1284,22 +1290,28 @@ Escape to release it, through the one `look-input` reader #394 built. No example
 
 | Old route | Fate | New route | What it shows | Built in |
 |---|---|---|---|---|
-| `/3d-figure/` | replaced | `/figure/` | both base figures, mesh and opt-in splats, bare and authored | R1-6, R4-8 |
+| `/3d-figure/` | replaced | `/figure/` | both base figures, mesh and opt-in splats, bare and authored | R1-6, R4-4, R4-8 |
 | `/3d/` | retired | `/sectors/` | a two-sector hall and terrace: loops, a hole, a slope, three openings, baked light | R2-9 |
-| `/beautify/` | replaced | `/looks/` | one scene, the look toggle, day, dusk, night, rain and fog | R2-9, R5-6 |
-| `/world/` | replaced | `/world/` | the harbour as sectors: portals, the nav graph, a walker, anatomy on every edge | R3-9 |
-| `/camera/` | replaced | `/camera/` | the shoulder camera in a yard of posts, railings and trees that never pull it in | R3-9 |
-| `/orbit/` | rebuilt | `/orbit/` | the orbit camera in a sector room, with #409's whole-wall fade | R3-9 |
-| none | new | `/props/` | prepared assets: levels of detail, the impostor as a far card (blended from Modern Phase 4), collision shapes, budgets | R3-9 |
-| `/pose/` | replaced | `/pose/` | the procedural runtime on a real figure: gait on a slope and stairs, reach, look | R4-8 |
-| `/capsule/` | rebuilt | `/capsule/` | the floating capsule course as sectors, walked by a real figure | R4-8 |
-| none | new | `/troupe/` | a two-actor handoff and a four-actor ensemble with speech | R4-8 |
-| `/physics/` | rebuilt | `/physics/` | prepared crates and barrels falling in a sector room | R3-9 |
-| none | new | `/modern/` | the Modern phases, one station a feature, with the tier switch | R5-6 and each later phase |
+| `/beautify/` | replaced | `/looks/` | one scene, the look toggle, day, dusk, night, rain and fog | R2-6, R2-9, R5-6 |
+| `/world/` | replaced | `/world/` | the harbour as sectors: portals, the nav graph, a walker, anatomy on every edge | R3-1, R3-9 |
+| `/camera/` | replaced | `/camera/` | the shoulder camera in a yard of posts, railings and trees that never pull it in | R3-2, R3-9 |
+| `/orbit/` | rebuilt | `/orbit/` | the orbit camera in a sector room, with #409's whole-wall fade | R3-2, R3-9 |
+| none | new | `/props/` | prepared assets: levels of detail, the impostor as a far card (blended from Modern Phase 4), collision shapes, budgets | R3-3, R3-9 |
+| `/pose/` | replaced | `/pose/` | the procedural runtime on a real figure: gait on a slope and stairs, reach, look | R4-5, R4-8 |
+| `/capsule/` | rebuilt | `/capsule/` | the floating capsule course as sectors, walked by a real figure | R4-5, R4-8 |
+| none | new | `/troupe/` | a two-actor handoff and a four-actor ensemble with speech | R4-6, R4-8 |
+| `/physics/` | rebuilt | `/physics/` | prepared crates and barrels falling in a sector room | R3-5, R3-9 |
+| none | new | `/modern/` | the Modern phases, one station a feature, with the tier switch | R5-1, R5-6 and each later phase |
 | `/sample-3d/` | replaced | `/sample-3d/` | Lantern Yard | R5-7 |
 | `/starter-3d/` | rebuilt | `/starter-3d/` | what `create-automata` makes: one sector room, one base figure, both looks | R5-6 |
 
-An old route's fixture is deleted in the same unit that lands its replacement, so no caller is left on it. Unit
+**A route stands up before it is finished.** The first unit under **Built in** stands the route up: the example's
+folder, built by the preview build and playable, showing what that unit made. The last unit finishes it for its
+gate. A unit between them marks a step: authored characters on `/figure/` in R4-4, and `/looks/` ready for Gate R2
+in R2-9. [Units](#units) gives each step. From the unit that stands a route up, the preview build writes the new
+folder at that route.
+
+An old route's fixture is deleted in the unit that finishes its replacement, so no caller is left on it. Unit
 tests keep their small code-made fixtures.
 
 **Lantern Yard** keeps M6's design: light three lanterns, slip past the watchman at the gate, climb to the roof.
@@ -1380,6 +1392,13 @@ Before R5-7 starts, the owner approves the same three for Lantern Yard, and that
 in the design pass, posted on the pull request that asks for the approval, and are not
 committed. Each later visual audit puts its inspection picture beside its target, and a finding may be "this does
 not yet reach the target" (K24).
+
+**5. A milestone's example route stands up first.** On 2026-12-20 the owner ruled that a milestone stands up its
+target playable example route first, or alongside its first visible unit. The first link of every visual pull
+request then opens a live build of what that pull request changed. R2-4 and R2-5 merged before `/looks/` existed,
+so their first links were sent to `/figure/` with the marker line. From R2-6 on, the marker is for a change that
+touches several packages and names the route that shows the change. It is never used because the right route
+does not exist yet: the unit stands that route up. [Units](#units) names the unit that stands up each route.
 
 ### Parts, budgets and layers
 
@@ -1609,6 +1628,19 @@ Rules that hold the layers:
 Each unit is one pull request that can be checked alone. A unit starts when every unit it waits on is merged. A
 row marked **Gate** is where a milestone pauses for the owner's preview inspection.
 
+**Example routes come first.** A milestone stands up its example routes in or beside its first visible units, not
+in its last (the owner's rule of 2026-12-20). Three words in the tables carry it:
+
+- A unit that **stands up** a route lands that example's folder in `packages/examples-3d`, inside its 120 lines,
+  built by the preview build and playable. Its pull request's first link opens that route.
+- A unit that **adds to** a route shows its own work there and links there.
+- The unit that **finishes** a route completes it for the gate and deletes the old fixture.
+
+A unit that stands up a route also waits on what a built example needs: the `examples-3d` package (R1-6),
+`environment build` (R2-7) and, for a route drawn in Vintage, `vintageLook3D` (R2-6). A unit that makes a layer
+of the plan and shows it on a route teaches `environment build` to compile that layer, inside the `build` part's
+budget. R3-7 still joins the layers: one build order, light that sees anatomy and assets, and the decals.
+
 ### R1: foundations and the real figures
 
 | Unit | Waits on | Result |
@@ -1633,25 +1665,25 @@ row marked **Gate** is where a milestone pauses for the owner's preview inspecti
 | R2-3 | R2-2 | sky visibility, bent normals, the path trace, probes; `light-field`; `environment light` |
 | R2-4 | R1-9, and the owner (K24) | Vintage's materials with `glow`, geometry, scene and figure shaders, glass and filtered textures, on the native grid |
 | R2-5 | R2-3, R2-4 | Vintage's point lights, the sun's shadow and contact pools |
-| R2-6 | R2-5 | Vintage's atmosphere and grade, the display stage with its soft bloom, and the three options that are off by default: the silhouette edge, the palette pass with its anchored dither and the hybrid screen; `vintageLook3D` |
+| R2-6 | R2-5, R2-7, R1-6 | Vintage's atmosphere and grade, the display stage with its soft bloom, and the three options that are off by default: the silhouette edge, the palette pass with its anchored dither and the hybrid screen; `vintageLook3D`; stands up the live `/looks/` example (`packages/examples-3d/looks`, 120 lines or fewer) on one built scene, so this unit and every later `vintage-3d` pull request link `/looks/` first, with no marker sending them to `/figure/` |
 | R2-7 | R2-2, R2-3 | `environment build`, the manifest with relative paths and the made-file checks; `public/built/` ignored and built in the preview build inside its time budget; the Playwright `globalSetup` and its test bake profile |
 | R2-8 | R2-6, R2-7, R1-7 | inspection works on a built plan in Vintage |
-| R2-9 | R2-8, R1-6 | the `/sectors/` and `/looks/` examples replace `/3d/` and `/beautify/` |
+| R2-9 | R2-8, R1-6 | stands up the `/sectors/` example, finishes `/looks/` for the gate and retires the old `/3d/` and `/beautify/` fixtures |
 | **Gate R2** | R2-9 | the owner looks at `/sectors/` and `/looks/` in all five atmospheres |
 
 ### R3: anatomy, props and selective splats
 
 | Unit | Waits on | Result |
 |---|---|---|
-| R3-1 | R2-1 | expressions, primitives, the builder and blueprints |
-| R3-2 | R3-1, R2-2 | snapping, the first kits, `anatomy.glb`, the audit; `anatomy list` and `anatomy audit`; the plan's `decals` |
-| R3-3 | R1-3, R1-8 | `asset prepare` for models: read, clean, normalise, textures, collision and the stated camera layer; manifests and `SOURCE.md` rows |
-| R3-4 | R3-3 | levels of detail, the 16-view impostor and its far card, the budgets; `asset inspect` and `asset budget` |
-| R3-5 | R3-4, R2-2 | placements; `asset place` and `asset list` |
+| R3-1 | R2-1 | expressions, primitives, the builder and blueprints; stands up `/world/` as the harbour's sector plan with its portals, nav graph and walker, which needs nothing new from R3, so the milestone has a live route from its first unit |
+| R3-2 | R3-1, R2-2 | snapping, the first kits, `anatomy.glb`, the audit; `anatomy list` and `anatomy audit`; the plan's `decals`; adds the first kits to `/world/`'s edges and stands up `/camera/` and `/orbit/` with their posts and railings |
+| R3-3 | R1-3, R1-8 | `asset prepare` for models: read, clean, normalise, textures, collision and the stated camera layer; manifests and `SOURCE.md` rows; stands up `/props/` with the first prepared model and its collision shape |
+| R3-4 | R3-3 | levels of detail, the 16-view impostor and its far card, the budgets; `asset inspect` and `asset budget`; adds the levels, the far card and the budgets to `/props/` |
+| R3-5 | R3-4, R2-2 | placements; `asset place` and `asset list`; stands up `/physics/` with placed crates and barrels in a sector room |
 | R3-6 | R2-2 | `splats scatter` and the rule that only soft things are splats |
-| R3-7 | R3-2, R3-5, R3-6, R2-7, R3-10 | `environment build` compiles all four layers and the decals, light sees anatomy and assets, and Vintage draws decals and signs |
+| R3-7 | R3-2, R3-5, R3-6, R2-7, R3-10 | `environment build` compiles all four layers and the decals, light sees anatomy and assets, and Vintage draws decals and signs; adds the trees with their splat canopies to `/camera/` and moves the five R3 routes to the full build |
 | R3-8 | R3-7 | the three environment skills (`build-an-environment`, `dress-with-anatomy`, `prepare-a-prop`), in both starters |
-| R3-9 | R3-7, R2-9 | `/world/`, `/camera/`, `/orbit/`, `/props/` and `/physics/` rebuilt |
+| R3-9 | R3-7, R2-9 | finishes `/world/`, `/camera/`, `/orbit/`, `/props/` and `/physics/` for the gate and deletes their old fixtures |
 | R3-10 | R3-3 | `asset prepare` for pictures: the eight classes, the four rules, the Vintage copy; the platform decode |
 | R3-11 | R3-3 | `asset prepare` for sounds: the five classes, loudness, trim, mono and stereo, loops, budgets |
 | R3-12 | R3-10, R3-11 | `asset brief`; the storage rules in `automata check` and in `tests/no-content.test.ts`, which now lists files with `git ls-files`; the three asset skills |
@@ -1664,11 +1696,11 @@ row marked **Gate** is where a milestone pauses for the owner's preview inspecti
 | R4-1 | R1-5 | the `appearance3D` schema, limits, defaults and validation; `figure limits` and `figure check` |
 | R4-2 | R4-1 | body and face shape on the base mesh |
 | R4-3 | R4-2 | the garment's fit, cloth binding and pattern, hair, and the atlas |
-| R4-4 | R4-3 | `authorFigure3D`, the record and the mark; `figure author` and `figure record`; opt-in splats by `automata bake` |
-| R4-5 | R1-5 | the motion intent, gait, body motion, hands, faces and actions as one `PoseLayer3D`; `figure pose` |
-| R4-6 | R4-5 | `LivePair3D`, `Troupe3D` and speech |
-| R4-7 | R4-4, R4-5 | XPBD cloth and secondary motion, drawn under Vintage on a mesh and on splats (`figure-splats`); the bake's format 2 |
-| R4-8 | R4-6, R4-7, R3-9 | `/figure/` gains authored characters; `/pose/`, `/capsule/` and `/troupe/` rebuilt |
+| R4-4 | R4-3 | `authorFigure3D`, the record and the mark; `figure author` and `figure record`; opt-in splats by `automata bake`; adds the two authored characters to `/figure/` |
+| R4-5 | R1-5 | the motion intent, gait, body motion, hands, faces and actions as one `PoseLayer3D`; `figure pose`; stands up `/pose/` and `/capsule/`, walked by the base figures |
+| R4-6 | R4-5 | `LivePair3D`, `Troupe3D` and speech; stands up `/troupe/` with the handoff and the ensemble on the base figures |
+| R4-7 | R4-4, R4-5 | XPBD cloth and secondary motion, drawn under Vintage on a mesh and on splats (`figure-splats`); the bake's format 2; adds cloth to the authored characters on `/figure/` |
+| R4-8 | R4-6, R4-7, R3-9 | authored characters with their cloth walk `/pose/`, `/capsule/` and `/troupe/`; finishes those three and `/figure/` for the gate and deletes the old `/pose/` and `/capsule/` fixtures |
 | R4-9 | R4-8 | the two character skills, in both starters |
 | **Gate R4** | R4-8 | the owner looks at two authored characters walking, reaching and handing off |
 
@@ -1676,12 +1708,12 @@ row marked **Gate** is where a milestone pauses for the owner's preview inspecti
 
 | Unit | Waits on | Result |
 |---|---|---|
-| R5-1 | R1-9, R2-3 | Phase 1a: the render graph, targets, the tier table, dynamic resolution, timing, PBR, skinned figures and splat figures with cloth, lightmaps and irradiance volumes |
+| R5-1 | R1-9, R2-3 | Phase 1a: the render graph, targets, the tier table, dynamic resolution, timing, PBR, skinned figures and splat figures with cloth, lightmaps and irradiance volumes; stands up the live `/modern/` example (`packages/examples-3d/modern`, 120 lines or fewer) with its first station, so every Modern pull request from Phase 1 to Phase 8 links `/modern/` first |
 | R5-2 | R5-1 | Phase 1b: image and sky light, the sun, cascaded shadows, clustered and forward lights |
 | R5-3 | R5-2 | Phase 1c: height fog, water, exposure, tone mapping, bloom, motion vectors, temporal anti-aliasing, FXAA, ambient occlusion |
 | R5-4 | R5-3, R2-7 | lightmaps in `environment light`; `automata measure` |
 | R5-5 | R5-4 | `modernLook3D`, the live toggle in every example, the `choose-a-look` skill |
-| R5-6 | R5-5, R4-8 | `/looks/` and `/modern/` with both looks; the starter rebuilt |
+| R5-6 | R5-5, R4-8 | adds Modern and the look toggle to `/looks/`; finishes `/modern/` for Phase 1 with both looks and the tier switch; the starter rebuilt |
 | R5-7 | R5-6, and the owner (K12, K24) | Lantern Yard rebuilt |
 | R5-8 | R5-7 | every old fixture route, M1's flat look as an example look and its callers removed; the feature map updated |
 | R5-9 | R5-7, and the owner (K17) | the Phase 1 measurement on a real iPhone Pro Max and a real iPhone SE; the `measure-on-a-phone` skill |
@@ -1694,15 +1726,22 @@ row marked **Gate** is where a milestone pauses for the owner's preview inspecti
 | R5-15 | R5-14 | Phase 7: post and the camera |
 | R5-16 | R5-15 | Phase 8: effects, characters, tracing and sound |
 
+Each of R5-2 to R5-4 adds its stations to `/modern/`, which R5-1 stood up, and links there.
+
 Each of R5-10 to R5-16 ends at its own owner gate with the phase's measurement, adds a station to `/modern/`, and
 may be split into one pull request a part. Each opens only after its budget note is confirmed against the
 measurements so far (K20).
 
 **What runs beside what.** R1-1, R1-2 and R1-3 start together. R1-8 and R1-9 start as soon as #409 is merged.
-R2-4 waits only on R1-9 and its target pictures, so the Vintage shaders are built beside the sector compiler. R3-1 to R3-2, R3-3 to R3-5 and R3-6 are three lines of work
-side by side, and R3-10 and R3-11 run beside each other once R3-3 is in. R4-1 to R4-4 (the
-compiler) and R4-5 to R4-6 (the runtime) wait only on R1-5, so characters may start as soon as the figures
-land. The seven paused pull requests resume at once and wait on nothing here. **#409 lands before R1-8 and
+R2-4 waits only on R1-9 and its target pictures, so the Vintage shaders are built beside the sector compiler.
+R2-6 stands up `/looks/` on a built scene, so it also waits on R2-7 and R1-6, and both are merged. R3-1 to R3-2,
+R3-3 to R3-5 and R3-6 are three lines of work side by side, and R3-10 and R3-11 run beside each other once R3-3
+is in. The first two lines have a route from their first units: `/world/` in R3-1, `/camera/` and `/orbit/` in
+R3-2, `/props/` in R3-3 and `/physics/` in R3-5. R3-6 writes files only, because a canopy sits on a tree that
+R3-5 places, so R3-7 is the first unit to draw splats, on `/camera/`. R4-1 to R4-4 (the compiler) and R4-5 to
+R4-6 (the runtime) wait only on R1-5, so characters may start as soon as the figures land. Their routes add only
+what a built example needs, and all of that merges before Gate R2. The seven paused pull requests resume at once
+and wait on nothing here. **#409 lands before R1-8 and
 R1-9**, which build on its `webgpu-pipeline` and `fade` parts and on its edits to the backends, `stage` and
 `draw`. Nothing in the reset edits those files until it is in.
 

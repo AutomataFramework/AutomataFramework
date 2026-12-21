@@ -10,6 +10,14 @@
       "where": "top-left",
       "choices": ["sun", "moon"],
       "as": "words"
+    },
+    {
+      "type": "text",
+      "shows": "game.marks",
+      "label": "marks",
+      "where": "bottom-left",
+      "choices": ["both", "plain", "spots", "bands"],
+      "as": "words"
     }
   ]
 }

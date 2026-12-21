@@ -1,7 +1,7 @@
-import { derived3D } from '@automataframework/3d'
+import { type Batch3D, isFigureBatch3D, derived3D } from '@automataframework/3d'
 import { clamp, length3D } from '@automataframework/core'
 import type { DrawList3D, TextureSource3D } from '@automataframework/3d'
-import type { FigureBatch3D, ModernSettings3D } from '../material-settings/settings.ts'
+import type { ModernSettings3D } from '../material-settings/settings.ts'
 import { still3D } from '../frame-targets/resources.ts'
 import { resultGLSL } from '../pbr-shaders-low/low.ts'
 import { type Vertices3D, type Shader3D, type Command3D } from '../pbr-shaders/vertices.ts'
@@ -96,12 +96,7 @@ function linear(channel: number) {
   return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4
 }
 const channels = Uint8Array.from({ length: 256 }, (_, i) => Math.round(255 * linear(i / 255)))
-function interleave(
-  { vertices, skin }: FigureBatch3D['geometry'],
-  splat: boolean,
-  stride: number,
-  cloth?: Float32Array,
-) {
+function interleave({ vertices, skin }: Batch3D['geometry'], splat: boolean, stride: number, cloth?: Float32Array) {
   const width = splat ? 16 : 11,
     step = splat ? 32 : 29
   const result = new Float32Array(Math.ceil(vertices.length / width / stride) * step)
@@ -131,7 +126,7 @@ export function figures3D(settings: ModernSettings3D) {
   }
   type Bindings = WeakMap<object, Map<number, Vertices3D>>
   const cache = new WeakMap<Vertices3D, Bindings>()
-  return (batch: FigureBatch3D, frame: DrawList3D, width: number, height: number, opacity = 1): Command3D => {
+  return (batch: Batch3D, frame: DrawList3D, width: number, height: number, opacity = 1): Command3D => {
     const { geometry } = batch
     const splat = (geometry.program ?? frame.solid.program).pass === 'splat'
     const root = origin3D(frame.projection, batch)
@@ -144,7 +139,7 @@ export function figures3D(settings: ModernSettings3D) {
       ? splatLod3D(pixels, geometry.vertices.length / 16, settings.splatLod)
       : { stride: 1, scale: 1 }
     data.set([scale, 1.7 / width, 1.7 / height, clamp(pixels / settings.splatLod.nearPixels)], 68)
-    const cloth = settings.cloth?.(batch)
+    const cloth = isFigureBatch3D(batch) ? settings.cloth?.(batch) : undefined
     const bindings: Bindings = cache.get(geometry.vertices) ?? new WeakMap()
     cache.set(geometry.vertices, bindings)
     const key = cloth?.attributes ?? geometry

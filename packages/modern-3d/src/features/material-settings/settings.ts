@@ -1,8 +1,7 @@
 import type { FrameEffects3D } from '../temporal-aa/frame.ts'
-import type { BuiltMesh3D, DrawList3D, LightField3D, TextureSource3D } from '@automataframework/3d'
+import type { BuiltMesh3D, FigureBatch3D, LightField3D, TextureSource3D } from '@automataframework/3d'
 import { directionalEnergy3D } from './energy.ts'
 import { uniforms3D } from '../pbr-shaders/vertices.ts'
-export type FigureBatch3D = DrawList3D['solid']['draws'][number]
 export type PointLight3D = {
   position3D: import('@automataframework/core').Vector3D
   colour: number[]

@@ -1,14 +1,18 @@
 import { test, expect } from 'bun:test'
 import { createContext, provide, newState } from '@automataframework/core'
 import { registerFigure3D, updateFigure3D, releaseFigure3D } from '../../../src/scene.ts'
-import type { GraphicsBackend3D } from '../../../src/index.ts'
+import { bendy, heroFiles } from '../../lib/figure-fixture.ts'
+import { glb } from '../../lib/glb.ts'
+import { drawing3D } from '../../../src/features/draw/draw.ts'
+import { compose3D, isFigureBatch3D as sceneGuard } from '../../../src/scene.ts'
+import { drawBox3D, drawFigure3D, isFigureBatch3D, type GraphicsBackend3D } from '../../../src/index.ts'
 import { draws, loadFigureDraws3D } from '../../../src/features/figures/figures.ts'
 import { liveFigures3D } from '../../../src/features/figure-live/prepare.ts'
 import { registry3D } from '../../../src/features/figure-live/api.ts'
 import { referenceBackend3D } from '../../lib/reference-backend.ts'
 import { settings } from '../figures/game.ts'
 import { reader } from '../figures/files.ts'
-import { mesh, cloud, rig, move } from './parts.ts'
+import { mesh, cloud, rig, move, pose, origin } from './parts.ts'
 
 const wrong = () => updateFigure3D('bird', { positions: move(mesh), normals: new Float32Array(6) })
 function setup() {
@@ -101,4 +105,59 @@ test('RST-106 positions and normals remain independent even when registered from
     expect(first.vertices.slice(3, 6)).toEqual(mesh.positions.slice(0, 3))
     live.close()
   })
+})
+
+test('RST-103 and RST-108 figure defaults, overrides and tags belong to the queued draw', () => {
+  const { own, backend, live } = setup()
+  provide(own, () => {
+    const frame = drawing3D(backend)
+    const list = () => frame.list(compose3D(origin), () => {}).solid.draws
+    for (const layer of [-1, 32, 1.5, NaN])
+      expect(() => registerFigure3D('bird', { ...mesh, layer }, rig)).toThrow(
+        /^A figure layer must be a whole number from 0 to 31\.$/,
+      )
+    registerFigure3D('bird', [mesh, { ...cloud, layer: 31 }], rig)
+    for (const layerMask of [-1, 2 ** 32, 1.5, NaN]) {
+      const sentence = /^A figure layer mask must be a whole number from 0 to 4294967295\.$/
+      expect(() => updateFigure3D('bird', { layerMask })).toThrow(sentence)
+      expect(() => drawFigure3D('bird', pose, { layerMask })).toThrow(sentence)
+    }
+    frame.begin()
+    const tag = { label: 'wing' }
+    drawFigure3D('bird', pose, { tag })
+    updateFigure3D('bird', { layerMask: 1 })
+    drawFigure3D('bird', pose, { layerMask: 0x80000000 })
+    drawFigure3D('bird', pose)
+    drawFigure3D('bird', pose, { layerMask: 0 })
+    const batches = list().filter(isFigureBatch3D)
+    expect(batches.map(({ layer, layerMask }) => [layer, layerMask])).toEqual([
+      [0, 0xffffffff],
+      [31, 0xffffffff],
+      [31, 2 ** 31],
+      [0, 1],
+    ])
+    expect(batches[0]!.tag).toBe(tag)
+    expect(batches[1]!.tag).toBe(tag)
+    expect(batches[2]!.tag).toBeUndefined()
+    expect(batches.every(sceneGuard)).toBe(true)
+    frame.begin()
+    drawBox3D({ position3D: origin })
+    expect(isFigureBatch3D(list()[0]!)).toBe(false)
+    live.close()
+  })
+})
+
+test('RST-108 manifest primitives carry their own layer in decoded order', async () => {
+  const own = createContext()
+  const input = bendy()
+  const primitives = input.source.meshes[0]!.primitives
+  const part = primitives[0]!
+  Reflect.deleteProperty(part, 'material')
+  primitives.push(Object.assign({}, part, { extras: { automataLayer: 31 } }))
+  const files = heroFiles('mesh').set('bendy.glb', glb(input))
+  const read = async (path: string) => new Blob([new Uint8Array(files.get(path)!)])
+  await loadFigureDraws3D(referenceBackend3D(), { manifest: settings, read }, own)
+  const hero = draws(own).get('hero')!
+  expect(hero.parts.map((geometry) => geometry.layer)).toEqual([0, 31])
+  expect(hero.layerMask).toBe(0xffffffff)
 })

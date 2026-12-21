@@ -1,10 +1,11 @@
 import { partOf, type Context } from '@automataframework/core'
+import { layerMask3D } from '../draw-list/layers.ts'
 import type { Rig3D } from '../rig/rig.ts'
 import type { TextureSource3D } from '../backend/texture.ts'
 import { jointLimit3D } from '../bone-rows/rows.ts'
 
 /** Each point has four joint indices and four weights that add up to one. */
-export type FigurePoints3D = { joints: Uint16Array; weights: Float32Array }
+export type FigurePoints3D = { joints: Uint16Array; weights: Float32Array; layer?: number }
 export type FigureMesh3D = FigurePoints3D & {
   kind: 'mesh'
   positions: Float32Array
@@ -27,6 +28,7 @@ export type FigureCloud3D = FigurePoints3D & {
 export type FigurePart3D = FigureMesh3D | FigureCloud3D
 export type FigureUpdate3D = {
   part?: number
+  layerMask?: number
   positions?: Float32Array
   normals?: Float32Array
   rotations?: Float32Array
@@ -35,10 +37,11 @@ export type FigureUpdate3D = {
   colors?: Uint8Array
 }
 
-type Live = { parts: FigurePart3D[]; dirty: Set<number>; upload(index: number): void; release(): void }
+type Prepared = { draw: { layerMask: number }; upload(index: number): void; release(): void }
+type Live = Prepared & { parts: FigurePart3D[]; dirty: Set<number> }
 type Registry = {
   figures: Map<string, Live>
-  prepare?: (id: string, parts: FigurePart3D[], count: number) => Pick<Live, 'upload' | 'release'>
+  prepare?: (id: string, parts: FigurePart3D[], count: number) => Prepared
 }
 const key = Symbol('live figures')
 export const registry3D = (own?: Context) => partOf(key, (): Registry => ({ figures: new Map() }), own)
@@ -87,7 +90,7 @@ export function registerFigure3D(id: string, parts: FigurePart3D | readonly Figu
   figures.set(id, { parts: copies, dirty: new Set(), ...prepare(id, copies, count) })
 }
 export function updateFigure3D(id: string, changes: FigureUpdate3D): void {
-  const { parts, dirty } = figure(id)
+  const { parts, dirty, draw } = figure(id)
   const index = changes.part ?? 0
   const part = parts[index]
   if (!Number.isInteger(index) || !part) throw new RangeError(`Figure "${id}" has no part ${index}.`)
@@ -101,6 +104,7 @@ export function updateFigure3D(id: string, changes: FigureUpdate3D): void {
     length(id, name, target.length, values.length)
     writes.push(() => target.set(values))
   }
+  if (changes.layerMask !== undefined) draw.layerMask = layerMask3D(changes.layerMask)
   for (const write of writes) write()
   if (writes.length) dirty.add(index)
 }

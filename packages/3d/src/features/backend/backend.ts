@@ -1,31 +1,9 @@
+import type { Batch3D, Geometry3D, GeometryDescription3D, Program3D, ProgramSource3D, Texture3D } from './batch.ts'
+export type * from './batch.ts'
 import type { TextureSource3D } from './texture.ts'
 export type { TextureSource3D } from './texture.ts'
 export type Targets3D = { width: number; height: number; colour: Uint8Array; depth: Float32Array; owner: Uint16Array }
-export type GeometryDescription3D = {
-  vertices: Float32Array<ArrayBuffer>
-  live?: { dirty?: boolean; release?: () => void }
-  skin?: Float32Array<ArrayBuffer>
-  texture?: Texture3D
-  cutout?: boolean
-  program?: Program3D
-}
-export type ProgramSource3D = {
-  faded?: Program3D
-  skinned?: boolean
-  vertex: string
-  fragment: string
-  wgsl: string
-  pass: 'splat' | 'mesh' | 'write' | 'pack' | 'present'
-}
-export type Geometry3D = GeometryDescription3D
-export type Program3D = ProgramSource3D
-export type Texture3D = TextureSource3D
 export type LookUniforms3D = { near: number; far: number; values?: Float32Array | undefined }
-export type Batch3D = {
-  geometry: Geometry3D
-  joints?: Float32Array<ArrayBuffer> | undefined
-  uniforms: Float32Array<ArrayBuffer>
-}
 export type SurfaceFrame3D = { background: number[]; program: Program3D; draws: Batch3D[] }
 export type FadedFrame3D = { program: Program3D; draws: Batch3D[]; weight: number }[]
 export type GraphicsBackend3D = {

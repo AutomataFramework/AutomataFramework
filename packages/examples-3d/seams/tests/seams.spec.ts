@@ -24,14 +24,17 @@ test.afterAll(() => {
 })
 
 async function wings() {
-  const { read, stage } = (
-    globalThis as typeof globalThis & { __automata3D: { read(): Promise<Targets3D>; stage: Stage3D } }
+  const { read, stage, tag } = (
+    globalThis as typeof globalThis & {
+      __automata3D: { read(): Promise<Targets3D>; stage: Stage3D; tag: { mask: number } }
+    }
   )['__automata3D']
   const { owner, colour, width, height } = await read()
   const canvas = stage.canvas.getBoundingClientRect()
   const boxes = Array.from(document.querySelectorAll('button, .words-chip'), (element) =>
     element.getBoundingClientRect(),
   )
+  const dark: number[] = []
   let covered = 0
   let warm = 0,
     cool = 0,
@@ -42,13 +45,25 @@ async function wings() {
       if (colour[index * 4]! > colour[index * 4 + 2]!) warm++
       else cool++
       const row = Math.floor(index / width)
+      if (colour[index * 4]! + colour[index * 4 + 1]! + colour[index * 4 + 2]! < 210) dark.push(row)
       const x = canvas.left + (((index % width) + 0.5) * canvas.width) / width
       const y = canvas.top + ((row + 0.5) * canvas.height) / height
       if (boxes.some((box) => box.left <= x && x < box.right && box.top <= y && y < box.bottom)) covered++
       top = Math.min(row, top)
       bottom = Math.max(row, bottom)
     }
-  return { warm, cool, covered, height: bottom - top, backend: stage.rendererName3D() }
+  const middle = (top + bottom) / 2
+  return {
+    spots: dark.some((row) => row < middle),
+    bands: dark.some((row) => row > middle),
+    calls: stage.stats().calls.figure3D,
+    mask: tag.mask,
+    warm,
+    cool,
+    covered,
+    height: bottom - top,
+    backend: stage.rendererName3D(),
+  }
 }
 for (const backend of ['webgl2', 'webgpu'])
   for (const [width, height] of [
@@ -76,19 +91,27 @@ for (const backend of ['webgl2', 'webgpu'])
       await button('Start').tap()
       const chip = page.locator('.hud .words-chip')
       const morph = button('Morph')
-      async function check(phase: string) {
-        await expect(chip).toHaveText('Wings: ' + phase)
+      async function check(phase: string, marks = 'Both', mask = 7) {
+        await expect(chip).toHaveText(['Wings: ' + phase, 'Trim: ' + marks])
         await expect(morph).toBeVisible()
-        const hud = (await chip.boundingBox())!,
+        const hud = (await chip.first().boundingBox())!,
           control = (await morph.boundingBox())!
         expect(hud.y + hud.height).toBeLessThan(control.y)
         expect(control.x + control.width).toBeLessThanOrEqual(width)
         expect(control.y + control.height).toBeLessThanOrEqual(height)
         const pixels = await page.evaluate(wings)
-        expect(pixels.covered).toBe(0)
         expect(pixels.backend).toBe(backend)
         if (process.env.SEAMS_SHOTS)
-          await page.screenshot({ path: join(process.env.SEAMS_SHOTS, `${backend}-${width}x${height}-${phase}.png`) })
+          await page.screenshot({
+            path: join(process.env.SEAMS_SHOTS, `${backend}-${width}x${height}-${phase}-${marks}.png`),
+          })
+        expect(pixels.covered).toBe(0)
+        expect(pixels.mask).toBe(mask)
+        expect(pixels.calls).toBe(marks === 'Both' ? 3 : marks === 'None' ? 1 : 2)
+        if (phase === 'Moon') {
+          expect(pixels.spots).toBe(Boolean(mask & 2))
+          expect(pixels.bands).toBe(Boolean(mask & 4))
+        }
         return pixels
       }
       const before = await check('Sun')
@@ -97,7 +120,15 @@ for (const backend of ['webgl2', 'webgpu'])
       expect(before.warm).toBeGreaterThan(1000)
       expect(after.cool).toBeGreaterThan(1000)
       expect(after.height).toBeGreaterThan(before.height * 1.15)
+      await button('Trim').tap()
+      await check('Moon', 'None', 1)
+      await button('Trim').tap()
+      await check('Moon')
+      await button('Swap').tap()
+      await check('Moon', 'Spots', 3)
+      await button('Swap').tap()
+      await check('Moon', 'Bands', 5)
       await page.keyboard.press('KeyM')
-      await expect(chip).toHaveText('Wings: Sun')
+      await expect(chip.first()).toHaveText('Wings: Sun')
       expect(errors).toEqual([])
     })

@@ -157,9 +157,15 @@ const drawingParts = new Set([
 test('3D-6 and FIG-8 entry points stay inside their named layers', () => {
   expect([...sceneParts, ...bakeParts, ...drawingParts].toSorted()).toEqual(layers.toSorted())
   const portable = new Set(
-    ['bone-rows/rows', 'backend/texture', 'figure-live/api', 'figure-live/index'].map((file) =>
-      join(source, 'features', file + '.ts'),
-    ),
+    [
+      'bone-rows/rows',
+      'backend/texture',
+      'backend/batch',
+      'draw-list/figure',
+      'draw-list/layers',
+      'figure-live/api',
+      'figure-live/index',
+    ].map((file) => join(source, 'features', file + '.ts')),
   )
   for (const file of files(source)) {
     const part = feature(file)

@@ -2,15 +2,20 @@ import { loadModels3D, modelStore3D, type PreparedModel3D } from '../assets/load
 import { type OpenStage, length3D, subtract3D, motionLevel, partOf } from '@automataframework/core'
 import { type Shot3D, defaultShot3D } from '../camera/camera.ts'
 import { type GraphicsBackend3D, type Batch3D } from '../backend/backend.ts'
-import type { DrawList3D } from '../draw-list/list.ts'
+import type { DrawList3D, FigureBatch3D } from '../draw-list/list.ts'
 import type { ResolvedScene3D } from '../scene-resolve/resolve.ts'
 import { multiply3D, type Matrix4 } from '../maths/matrix.ts'
 import { type Placement3D, type Light3D, type LightSlot3D, channels3D } from '../surfaces/surfaces.ts'
 import { meshSurface3D } from '../mesh-surface/mesh.ts'
 import { shapes3D } from '../shapes/shapes.ts'
+type FigureDraw = {
+  root: Placement3D['position3D']
+  parts: Batch3D['geometry'][]
+  data: Pick<FigureBatch3D, 'figure' | 'joints' | 'layerMask' | 'tag'>
+}
 type Shape =
   | keyof typeof shapes3D
-  | { root: Placement3D['position3D']; parts: Batch3D['geometry'][]; joints: Float32Array<ArrayBuffer> }
+  | FigureDraw
   | { asset: string; world?: Matrix4; surface?: PreparedModel3D['preferred'] | undefined }
 const key = Symbol()
 const sunlight = { sunDirection3D: { x: 0.42, y: 0.82, z: 0.38 }, ambient: 0.38 }
@@ -59,13 +64,8 @@ export const drawBox3D = (placement: Placement3D) => queue('box', placement)
 export const drawPlane3D = (placement: Placement3D) => queue('plane', placement)
 export const drawCapsule3D = (placement: Placement3D) => queue('capsule', placement)
 
-export function queueFigure3D(
-  parts: Batch3D['geometry'][],
-  joints: Float32Array<ArrayBuffer>,
-  root: Placement3D['position3D'],
-  placement: Placement3D,
-) {
-  queue({ parts, joints, root }, placement)
+export function queueFigure3D(shape: FigureDraw, placement: Placement3D) {
+  queue(shape, placement)
 }
 export const drawModel3D = (asset: string, placement: Placement3D) => queue({ asset }, placement)
 
@@ -147,18 +147,22 @@ export function drawing3D(backend: GraphicsBackend3D) {
           drawing.slot?.(figure ? shape.root : placement.position3D, figure, placement.material, drawing.light) ??
           drawing.light
         function submit(prepared: Batch3D['geometry']) {
+          const layer = prepared.layer ?? 0
+          if (figure && !((shape.data.layerMask >>> layer) & 1)) return
           const batch = (pool[batches++] ??= { geometry: prepared, uniforms: new Float32Array(40) })
           batch.geometry = prepared
-          batch.joints = typeof shape !== 'string' && 'joints' in shape ? shape.joints : undefined
           surface.draw(batch, placement, projection, light, index + 1)
           if (typeof shape !== 'string' && 'world' in shape && shape.world)
             worldUniforms(shape.world, projection, batch.uniforms)
-          group.push(batch)
+          if (figure) {
+            const part: FigureBatch3D = { ...batch, ...shape.data, layer }
+            group.push(part)
+            count('figure3D')
+          } else group.push(batch)
         }
         if (typeof shape !== 'string') {
           if ('parts' in shape) {
             for (const part of shape.parts) submit(part)
-            count('figure3D')
             continue
           }
           const model = models.get(shape.asset)

@@ -105,7 +105,16 @@ function triangle(container: Container, primitive: Primitive, matrix: Matrix4) {
       normals[offset + 2] = direction.z
     }
   }
-  return { positions, normals, coordinates, colours, indices, material: appearance, attributes }
+  return {
+    positions,
+    normals,
+    coordinates,
+    colours,
+    indices,
+    material: appearance,
+    attributes,
+    ...(primitive.extras !== undefined && { extras: primitive.extras }),
+  }
 }
 export type Mesh3D = ReturnType<typeof triangle>
 export type Model3D = Container & { meshes: Mesh3D[] }

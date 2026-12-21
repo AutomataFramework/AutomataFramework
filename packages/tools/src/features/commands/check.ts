@@ -24,7 +24,6 @@ import { systemProblems } from '../check/systems.ts'
 import { type Loaded, wordProblems } from '../check/words.ts'
 import { type KeyHit, scanFolder } from '../keys/find-keys.ts'
 import type { Io } from './registry.ts'
-
 export type Gate = {
   extensions: Extension[]
   problems: Problem[]
@@ -40,23 +39,24 @@ export async function gate(cwd: string, request?: BakeRequest): Promise<Gate> {
   const kinds = { ...(await shellKindsFor(cwd, extensions)), ...scenes.kinds }
   const sectors = Array.isArray(content) && content.some((entry) => entry?.kind === 'sectors3D')
   const folder = join(cwd, 'public/models')
-  const models = existsSync(folder) && readdirSync(folder).some((name) => !listedModels.has('models/' + name))
-  if (sectors || models) {
+  const extra = existsSync(folder) && readdirSync(folder).some((name) => !listedModels.has('models/' + name))
+  const assets = extra || existsSync(join(cwd, 'public/textures'))
+  if (sectors || assets) {
     type Builder = {
-      checkModels3D(cwd: string, listed: Set<string>): Problem[]
+      checkAssets3D(cwd: string, listed: Set<string>): Problem[]
       sectorsKinds3D: Record<string, z.ZodType>
       checkBuiltEnvironment3D(cwd: string, content: Manifest['content']): Problem[]
     }
     const builder = await beside<Builder>(cwd, '@automataframework/build-3d', 'index')
-    if (builder?.checkBuiltEnvironment3D && (!models || builder.checkModels3D)) {
+    if (builder?.checkBuiltEnvironment3D && (!assets || builder.checkAssets3D)) {
       Object.assign(kinds, builder.sectorsKinds3D)
       if (sectors && content) problems.push(...builder.checkBuiltEnvironment3D(cwd, content))
-      if (models) problems.push(...builder.checkModels3D(cwd, listedModels))
+      if (assets) problems.push(...builder.checkAssets3D(cwd, listedModels))
     } else
       problems.push({
         file: 'automata.json',
         line: 1,
-        message: models ? 'This game has prepared models.' : 'This game lists a sectors3D file.',
+        message: assets ? 'This game has prepared assets.' : 'This game lists a sectors3D file.',
         fix: 'Add @automataframework/build-3d beside the game.',
       })
   }

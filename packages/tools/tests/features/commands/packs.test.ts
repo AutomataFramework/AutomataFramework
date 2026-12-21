@@ -375,3 +375,54 @@ test('RST-2 and RST-83 prepare and check a model from both interfaces', async ()
   writeFileSync(output, first.subarray(1))
   expect((await cli(cwd, ['check'])).code).toBe(1)
 })
+
+test('RST-76 and RST-77 CLI and MCP picture switches agree', async () => {
+  const cwd = templateGame()
+  roots.push(cwd)
+  const modules = join(cwd, 'node_modules/@automataframework')
+  mkdirSync(modules, { recursive: true })
+  symlinkSync(join(import.meta.dirname, '../../../../build-3d'), join(modules, 'build-3d'))
+  mkdirSync(join(cwd, 'intake'), { recursive: true })
+  const { writePng } = await import('../../../../build-3d/src/index.ts')
+  const file = 'intake/stone.png',
+    id = 'stone',
+    origin = 'made by hand',
+    clearance = '2026-12-20 I may ship it.'
+  const pixels = Uint8Array.from({ length: 12 * 12 * 4 }, (_, index) => [128, 128, 255, 255][index % 4]!)
+  writeFileSync(join(cwd, file), writePng({ width: 12, height: 12, pixels }))
+  const args = [
+    'asset',
+    'prepare',
+    file,
+    id,
+    '--origin',
+    origin,
+    '--clearance',
+    clearance,
+    '--class',
+    'normal',
+    '--fit',
+    '--tiling',
+    '--flip-green',
+  ]
+  const result = await cli(cwd, args)
+  expect(result.code, result.said).toBe(0)
+  const folder = join(cwd, 'public/textures/stone')
+  const manifest = JSON.parse(readFileSync(join(folder, 'normal.manifest.json'), 'utf8'))
+  expect(manifest).toMatchObject({ flipGreen: true, tiling: true, fit: true })
+  const prepared = await mcp(cwd, 'asset_prepare', {
+    file,
+    id,
+    class: 'albedo',
+    origin,
+    clearance,
+    fit: true,
+    tiling: true,
+    vintage: true,
+    palette: true,
+  })
+  expect(prepared.error, prepared.said).toBe(false)
+  expect(readdirSync(folder)).toContain('stone.vintage.png')
+  const checked = await cli(cwd, ['check'])
+  expect(checked.code, checked.said).toBe(0)
+})

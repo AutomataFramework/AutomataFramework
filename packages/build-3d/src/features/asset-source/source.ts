@@ -1,6 +1,8 @@
 import { isDeepStrictEqual } from 'node:util'
-import { createHash } from 'node:crypto'
-import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { hash, row, settingsHash, checkPictures, retiredCopies } from '../picture-classes/manifest.ts'
+import { pictureInput } from '../picture-classes/input.ts'
+import type { preparePictures } from '../picture-vintage/prepare.ts'
+import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, writeFileSync, unlinkSync } from 'node:fs'
 import { join } from 'node:path'
 import { z } from 'zod'
 import type { Problem } from '@automataframework/core'
@@ -27,7 +29,6 @@ export const input = z.object({
   scale: positive,
 })
 type Options = z.infer<typeof input>
-const hash = (data: Uint8Array | string) => createHash('sha256').update(data).digest('hex')
 export function local(cwd: string, path: string) {
   let target = cwd
   for (const part of path.split('/')) {
@@ -91,25 +92,58 @@ function describe(options: Options, sourceHash: string, bytes: Uint8Array) {
     stated: settings.camera !== undefined,
   }
 }
-function row(m: ReturnType<typeof describe>) {
-  return `| ${m.id} | ${m.class} | ${m.origin} | ${m.clearance} | ${m.source.sha256} | ${m.optionsHash} | ${m.outputs[0]!.sha256} |`
-}
 export function save(cwd: string, options: Options, source: Uint8Array, bytes: Uint8Array) {
   const manifest = describe(options, hash(source), bytes)
   const folder = 'public/models/' + options.id
+  return write(cwd, folder, 'manifest.json', manifest, new Map([['model.glb', bytes]]))
+}
+const provenance = input.pick({ origin: true, clearance: true })
+const picture = pictureInput.extend(provenance.shape)
+export function checkAssets3D(cwd: string, listed: Set<string>) {
+  return [...checkModels3D(cwd, listed), ...checkPictures((path) => local(cwd, path), provenance)]
+}
+export function savePictures(
+  cwd: string,
+  value: unknown,
+  sources: Buffer[],
+  result: Awaited<ReturnType<typeof preparePictures>>,
+) {
+  const { file, ...options } = picture.parse(value)
+  const { files, range, platformDecode } = result
+  const manifest = {
+    ...options,
+    source: { path: file, sha256: hash(Buffer.concat(sources)) },
+    optionsHash: settingsHash({ ...options, platformDecode }),
+    outputs: Array.from(files, ([path, bytes]) => ({ path, sha256: hash(bytes) })),
+    range,
+    platformDecode,
+  }
+  const folder = 'public/textures/' + options.id
+  const retired = retiredCopies((name) => local(cwd, folder + '/' + name), options.id, options.class, files)
+  write(cwd, folder, options.class + '.manifest.json', manifest, files)
+  for (const path of retired) unlinkSync(path)
+  return folder
+}
+function write(
+  cwd: string,
+  folder: string,
+  name: string,
+  manifest: Parameters<typeof row>[0],
+  files: Map<string, Uint8Array>,
+) {
   const ledger = local(cwd, 'SOURCE.md')
   const prior = existsSync(ledger)
     ? readFileSync(ledger, 'utf8')
     : '| Asset | Class | Origin | Clearance | Source | Options | Prepared |\n|---|---|---|---|---|---|---|'
   const rows = prior.trimEnd().split('\n')
   const index = rows.findIndex(
-    (line) => line.startsWith('| ' + options.id + ' |') && line.split('|').length === 9 && line !== rows[0],
+    (line) => line.startsWith('| ' + manifest.id + ' | ' + manifest.class + ' |') && line.split('|').length === 9,
   )
   rows[index < 0 ? rows.length : index] = row(manifest)
-  const output = local(cwd, folder + '/model.glb')
-  const file = local(cwd, folder + '/manifest.json')
+  const outputs = Array.from(files, ([path, bytes]) => ({ path: local(cwd, folder + '/' + path), bytes }))
+  const file = local(cwd, folder + '/' + name)
   mkdirSync(join(cwd, folder), { recursive: true })
-  writeFileSync(output, bytes)
+  for (const output of outputs) writeFileSync(output.path, output.bytes)
   writeFileSync(file, JSON.stringify(manifest, null, 2) + '\n')
   writeFileSync(ledger, rows.join('\n') + '\n')
   return folder

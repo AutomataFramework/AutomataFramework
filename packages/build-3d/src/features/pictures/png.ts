@@ -28,14 +28,14 @@ type IndexedPicture = {
 }
 
 /** Write opaque RGB from RGBA, or one byte per palette index with optional alpha per entry. */
-export function writePng(image: Picture | IndexedPicture): Uint8Array {
+export function writePng(image: Picture | IndexedPicture, alpha = false): Uint8Array {
   const { width, height } = image
   const indexed = 'indices' in image
   const pixels = indexed ? image.indices : image.pixels
   checkPixels({ width, height, pixels }, indexed ? 1 : 4)
   const chunks = [
     Buffer.from('89504e470d0a1a0a', 'hex'),
-    chunk('IHDR', Buffer.concat([word(width), word(height), Buffer.from([8, indexed ? 3 : 2, 0, 0, 0])])),
+    chunk('IHDR', Buffer.concat([word(width), word(height), Buffer.from([8, indexed ? 3 : alpha ? 6 : 2, 0, 0, 0])])),
   ]
   if (indexed) {
     const { palette, transparency } = image
@@ -49,7 +49,7 @@ export function writePng(image: Picture | IndexedPicture): Uint8Array {
       chunks.push(chunk('tRNS', transparency))
     }
   }
-  const channels = indexed ? 1 : 3
+  const channels = indexed ? 1 : alpha ? 4 : 3
   const rows = Buffer.alloc((width * channels + 1) * height)
   let target = 0,
     source = 0
@@ -60,7 +60,7 @@ export function writePng(image: Picture | IndexedPicture): Uint8Array {
         const left = x ? pixels[source - (indexed ? 1 : 4)]! : 0
         rows[target++] = pixels[source++]! - left
       }
-      if (!indexed) source++
+      if (!indexed && !alpha) source++
     }
   }
   return Buffer.concat([...chunks, chunk('IDAT', deflate(rows)), chunk('IEND', Buffer.alloc(0))])

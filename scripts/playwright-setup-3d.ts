@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import type { FullConfig, JSONReportSuite } from '@playwright/test/reporter'
 import { resolve } from 'node:path'
-import { buildExamples } from './environment-examples.ts'
+import { buildExamples, prepareCrate } from './environment-examples.ts'
 
 export function selectedFiles(config: Pick<FullConfig, 'rootDir'>, args = process.argv.slice(2)) {
   if (args.length === 1 && args[0] === 'test') return undefined
@@ -25,6 +25,11 @@ export function selectedFiles(config: Pick<FullConfig, 'rootDir'>, args = proces
 }
 
 export default function setup(config: FullConfig) {
-  const { built, elapsed } = buildExamples({ tests: () => selectedFiles(config) })
+  const selected = selectedFiles(config)
+  if (!selected || selected.some((path) => path.endsWith('/props.spec.ts'))) {
+    selected?.push(resolve(import.meta.dirname, '../packages/examples-3d/looks/tests/looks.spec.ts'))
+    prepareCrate(resolve(import.meta.dirname, '../packages/examples-3d/props'))
+  }
+  const { built, elapsed } = buildExamples({ tests: () => selected })
   console.log('Browser setup built ' + built + ' environments in ' + elapsed.toFixed(2) + ' ms.')
 }

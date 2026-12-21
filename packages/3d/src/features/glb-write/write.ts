@@ -2,7 +2,7 @@ import type { Model3D } from '../gltf-meshes/model.ts'
 import type { Skin3D } from '../gltf-skins/read.ts'
 import type { splats } from '../bake-splats/splats.ts'
 
-function skeleton(model: Model3D, skin: Skin3D) {
+export function skeleton(model: Model3D, skin: Skin3D) {
   const used = new Set(skin.joints.flatMap((joint) => [joint.node, ...joint.ancestors]))
   const indices = [...used].toSorted((a, b) => a - b)
   const slots = new Map(indices.map((node, index) => [node, index + 1]))
@@ -16,7 +16,7 @@ function skeleton(model: Model3D, skin: Skin3D) {
   })
   return { nodes, roots: [...roots].map(slot), joints: skin.joints.map((joint) => slot(joint.node)) }
 }
-function bounds(positions: Float32Array) {
+export function bounds(positions: Float32Array) {
   const min = [Infinity, Infinity, Infinity],
     max = [-Infinity, -Infinity, -Infinity]
   positions.forEach((value, index) => {
@@ -26,7 +26,7 @@ function bounds(positions: Float32Array) {
   })
   return { min, max }
 }
-function pack(json: unknown, binary: Buffer) {
+export function pack(json: unknown, binary: Buffer) {
   const text = Buffer.from(JSON.stringify(json))
   const length = text.length + ((4 - (text.length % 4)) % 4)
   const output = Buffer.alloc(28 + length + binary.length)

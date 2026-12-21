@@ -1,0 +1,163 @@
+import { readGlb3D, readSkin3D, type Model3D, type Skin3D } from '@automataframework/3d/scene'
+import { bounds3D, packGlb3D, skeleton3D, multiply3D } from '@automataframework/3d/bake'
+import { materialPictures } from '../pictures/material.ts'
+export const sizes = {
+  'prop-small': 512,
+  prop: 1024,
+  'prop-large': 2048,
+  structure: 2048,
+  tree: 1024,
+  foliage: 1024,
+  soft: 1024,
+  figure: 2048,
+}
+type Options = {
+  class: keyof typeof sizes
+  up?: string | undefined
+  units?: string | undefined
+  scale?: number | undefined
+  height?: number | undefined
+  longest?: number | undefined
+}
+function normalise(model: Model3D, options: Options) {
+  const rotate = (values: number[]) => {
+    if (options.up === 'z')
+      for (let i = 0; i < values.length; i += 3) {
+        const y = values[i + 1]!
+        values[i + 1] = values[i + 2]!
+        values[i + 2] = -y
+      }
+  }
+  for (const mesh of model.meshes) {
+    rotate(mesh.positions)
+    rotate(mesh.normals)
+  }
+  const { min, max } = bounds3D(new Float32Array(model.meshes.flatMap((mesh) => mesh.positions)))
+  const size = max.map((value, i) => value - min[i]!)
+  const longest = Math.max(...size)
+  const scale = options.height
+    ? options.height / size[1]!
+    : options.longest
+      ? options.longest / longest
+      : (options.scale ?? 1) * (options.units === 'cm' ? 0.01 : 1)
+  if (
+    !Number.isFinite(scale) ||
+    !longest ||
+    (!options.scale && !options.height && !options.longest && (longest * scale < 0.05 || longest * scale > 50))
+  )
+    throw Error('Set --height, --longest or --scale for this model.')
+  const pivot = min.map((value, i) => (i === 1 ? value : value + size[i]! / 2))
+  for (const mesh of model.meshes)
+    mesh.positions = mesh.positions.map((v, i) => Math.fround((v - pivot[i % 3]!) * scale))
+  const [x, y, z] = pivot as [number, number, number]
+  const axis = options.up === 'z' ? [0, 0, -1, 0, 0, 1, 0, 0] : [0, 1, 0, 0, 0, 0, 1, 0]
+  const matrix = [scale, 0, 0, 0, ...axis.map((v) => v * scale), -x * scale, -y * scale, -z * scale, 1]
+  const inverse = new Float32Array([
+    1 / scale,
+    0,
+    0,
+    0,
+    ...axis.map((v, i) => (options.up !== 'z' || (i !== 2 && i !== 5) ? v / scale : -v / scale)),
+    x,
+    ...(options.up === 'z' ? [-z, y] : [y, z]),
+    1,
+  ])
+  return { matrix, inverse }
+}
+
+export function prepareModel(bytes: Uint8Array, options: Options) {
+  const result = readGlb3D('Model', bytes)
+  if (!result.ok) throw Error('Export a triangle GLB with embedded PNG or baseline JPEG textures.')
+  const model = result.value
+  let skin: Skin3D | undefined
+  if (options.class === 'figure') {
+    const checked = readSkin3D(model, 'Figure')
+    if (!checked.ok || checked.value.joints.length > 64)
+      throw Error('Export one skin with at most 64 named joints and four weights per vertex.')
+    skin = checked.value
+  }
+  const transform = normalise(model, options)
+  return encode(model, sizes[options.class], transform, skin)
+}
+function encode(model: Model3D, limit: number, transform: ReturnType<typeof normalise>, skin?: Skin3D) {
+  const pieces: Buffer[] = [],
+    bufferViews: object[] = [],
+    accessors: object[] = [],
+    images: object[] = []
+  let byteOffset = 0
+  function view(data: Uint8Array) {
+    const length = data.byteLength
+    const index = bufferViews.push({ buffer: 0, byteOffset, byteLength: length }) - 1
+    const pad = (4 - (length % 4)) % 4
+    pieces.push(Buffer.from(data), Buffer.alloc(pad))
+    byteOffset += length + pad
+    return index
+  }
+  function add(values: number[], type: string, width: number, componentType = 5126, position = false) {
+    const data =
+      componentType === 5121
+        ? new Uint8Array(values)
+        : componentType === 5125
+          ? new Uint32Array(values)
+          : new Float32Array(values)
+    return (
+      accessors.push({
+        bufferView: view(new Uint8Array(data.buffer)),
+        type,
+        count: values.length / width,
+        componentType,
+        ...(position ? bounds3D(new Float32Array(values)) : {}),
+      }) - 1
+    )
+  }
+  const materials = materialPictures(
+    model,
+    limit,
+    (bytes) => images.push({ bufferView: view(bytes), mimeType: 'image/png' }) - 1,
+  )
+  const primitives = model.meshes.map(({ positions, normals, coordinates, colours, indices }, i) => {
+    const attributes: Record<string, number> = { POSITION: add(positions, 'VEC3', 3, 5126, true) }
+    if (normals.length) attributes.NORMAL = add(normals, 'VEC3', 3)
+    if (coordinates.length) attributes.TEXCOORD_0 = add(coordinates, 'VEC2', 2)
+    if (colours.length) {
+      const width = (colours.length * 3) / positions.length
+      attributes.COLOR_0 = add(colours, 'VEC' + width, width)
+    }
+    if (skin) {
+      attributes.JOINTS_0 = add(skin.primitives[i]!.joints, 'VEC4', 4, 5121)
+      attributes.WEIGHTS_0 = add(skin.primitives[i]!.weights, 'VEC4', 4)
+    }
+    return { attributes, indices: add(indices, 'SCALAR', 1, 5125), material: i }
+  })
+  const rig = skin && skeleton3D(model, skin)
+  const nodes: object[] = [{ mesh: 0, skin: skin ? 0 : undefined }]
+  const roots = [0]
+  let skins
+  if (skin && rig) {
+    const named = rig.nodes.map((node, index) => ({
+      ...node,
+      name: rig.joints.includes(index + 1) ? node.name : undefined,
+    }))
+    nodes.push(...named, { matrix: transform.matrix, children: rig.roots })
+    roots.push(nodes.length - 1)
+    const matrices = skin.joints.flatMap((j) => [...multiply3D(j.inverseBind, transform.inverse)])
+    skins = [{ joints: rig.joints, inverseBindMatrices: add(matrices, 'MAT4', 16) }]
+  }
+  return packGlb3D(
+    {
+      asset: { version: '2.0' },
+      buffers: [{ byteLength: byteOffset }],
+      bufferViews,
+      accessors,
+      meshes: [{ primitives }],
+      nodes,
+      skins,
+      scenes: [{ nodes: roots }],
+      scene: 0,
+      materials,
+      images,
+      textures: images.map((_, source) => ({ source })),
+    },
+    Buffer.concat(pieces),
+  )
+}

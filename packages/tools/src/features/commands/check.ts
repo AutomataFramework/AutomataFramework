@@ -3,7 +3,7 @@ import { scenesFor } from '../check/models.ts'
 import { beside } from '../../lib/beside.ts'
 import { extensionsFor, fileProblems } from '../check/extensions.ts'
 import { readFile } from 'node:fs/promises'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { type Extension, kindsOf, type Manifest, type Problem, coreKinds, loadGame } from '@automataframework/core'
 import { fail, ok } from '../../lib/result.ts'
@@ -37,23 +37,28 @@ export type Gate = {
 export async function gate(cwd: string, request?: BakeRequest): Promise<Gate> {
   // A game's own files live in its `public/` folder, so they are in the built game too.
   // The shell's kinds, read beside the game, are checked here as the running game checks them.
-  const { extensions, problems, inspect, content } = await extensionsFor(cwd)
+  const { extensions, problems, inspect, content, listedModels } = await extensionsFor(cwd)
   const scenes = await scenesFor(cwd, request)
   const kinds = { ...(await shellKindsFor(cwd, extensions)), ...scenes.kinds }
-  if (Array.isArray(content) && content.some((entry) => entry?.kind === 'sectors3D')) {
+  const sectors = Array.isArray(content) && content.some((entry) => entry?.kind === 'sectors3D')
+  const folder = join(cwd, 'public/models')
+  const models = existsSync(folder) && readdirSync(folder).some((name) => !listedModels.has('models/' + name))
+  if (sectors || models) {
     type Builder = {
+      checkModels3D(cwd: string, listed: Set<string>): Problem[]
       sectorsKinds3D: Record<string, z.ZodType>
       checkBuiltEnvironment3D(cwd: string, content: Manifest['content']): Problem[]
     }
     const builder = await beside<Builder>(cwd, '@automataframework/build-3d', 'index')
-    if (builder?.checkBuiltEnvironment3D) {
+    if (builder?.checkBuiltEnvironment3D && (!models || builder.checkModels3D)) {
       Object.assign(kinds, builder.sectorsKinds3D)
-      problems.push(...builder.checkBuiltEnvironment3D(cwd, content))
+      if (sectors && content) problems.push(...builder.checkBuiltEnvironment3D(cwd, content))
+      if (models) problems.push(...builder.checkModels3D(cwd, listedModels))
     } else
       problems.push({
         file: 'automata.json',
         line: 1,
-        message: 'This game lists a sectors3D file.',
+        message: models ? 'This game has prepared models.' : 'This game lists a sectors3D file.',
         fix: 'Add @automataframework/build-3d beside the game.',
       })
   }
@@ -102,19 +107,13 @@ const contentFiles = (cwd: string, manifest: Manifest): Loaded[] =>
     return { path, kind: entry.kind, text, value: JSON.parse(text) as unknown }
   })
 
-const top = (cwd: string): string => readFileSync(join(cwd, 'public/automata.json'), 'utf8')
-
 export const check = {
   summary: 'Look for mistakes in the game before it goes anywhere.',
   input: z.object({ fix: z.boolean().optional().describe('Put back any skill that was changed or is missing.') }),
-  /**
-   * Every content file, each in its folder (config/, screens/, content/), the theme's contrast, every word in every
-   * language, a flow that plays, keys, the skills, how the game starts and the systems' order.
-   */
   async run(input: { fix?: boolean | undefined }, io: Io) {
     const gated = await gate(io.cwd)
     const files = gated.manifest ? contentFiles(io.cwd, gated.manifest) : []
-    const manifestText = gated.manifest ? top(io.cwd) : ''
+    const manifestText = gated.manifest ? readFileSync(join(io.cwd, 'public/automata.json'), 'utf8') : ''
     const words = playerWords(io.env)
     const problems = [
       ...gated.problems.map(words.schema),

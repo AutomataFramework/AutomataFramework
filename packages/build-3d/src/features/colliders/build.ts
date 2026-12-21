@@ -3,6 +3,7 @@ import type { CompiledSectors3D } from '../plan-check/check.ts'
 import { floorAt } from '../plan-compile/compile.ts'
 import { point3D, wallCorners } from '../surfaces/spans.ts'
 import type { Point2D } from '../plan-schema/loops.ts'
+export const wallThickness = 0.02
 type Portal = CompiledSectors3D['portals'][number]
 function hull(points: Vector3D[], offset: Vector3D, ground?: string) {
   return {
@@ -54,7 +55,9 @@ export function buildColliders3D(plan: CompiledSectors3D) {
   for (const wall of plan.walls) {
     const { x, z } = inward(wall.a2D, wall.b2D)
     const fadeable = wall.fade || plan.portals.some((portal) => portal.fade && portal.wallIds.includes(wall.id))
-    const shapes = wall.spans.map((span) => hull(wallCorners(span), { x: -x * 0.02, y: 0, z: -z * 0.02 }))
+    const shapes = wall.spans.map((span) =>
+      hull(wallCorners(span), { x: -x * wallThickness, y: 0, z: -z * wallThickness }),
+    )
     if (shapes.length) bodies.push({ id: wall.id, fadeable, shapes })
   }
   for (const portal of plan.portals) {

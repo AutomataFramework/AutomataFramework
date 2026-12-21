@@ -76,3 +76,22 @@ resolved settings in schema order. After `LITE`, four little-endian unsigned 32-
 expanded vertex count, probe count and key count. Each key has a one-byte length and UTF-8 name. Float32 positions
 come first, then 27 float32 values per probe per key in probe, key, harmonic, RGB order, all little-endian.
 Sky bytes and signed octahedral normal pairs follow in shell then anatomy order. Readers ignore trailing sections.
+
+## Scattering splats
+
+Copy the [grove plan](../../docs/examples/splat-scatter.json) to `public/grove.json` and list it in
+`public/automata.json` under `content` as `{ "id": "grove", "kind": "sectors3D", "path": "grove.json" }`.
+Run `automata splats scatter grove` or call `splats_scatter` with `{ "id": "grove" }`.
+Omit the id to process all listed plans. Each entry writes `public/built/grove/<id>.splat.glb`.
+The plan seed and entry id determine its points, so reordering entries keeps the same files.
+
+- Attach a `canopy` to `asset:<id>` with class `tree`. Give its bough centre as `target3D` in world metres
+  or let it default to one radius above the tree's base.
+- Put `bush`, `moss` or `ivy` on `floor:<sector>`, `wall:<wall-id>` or `wall:<wall-id>-<span-index>`.
+  Wall and span indices start at zero. Growth follows surface area and leaves openings clear.
+- Use `sector:<id>` for `cloud` above the ceiling, `mist` near the floor or a `vista` beyond the plan's
+  greatest x coordinate. The radius sets the depth of the volume.
+
+Each entry takes 1 to 262144 points. The command checks the stored point centres against the sloped floor,
+holes and solid wall spans. It reports an error if it cannot fit the requested count.
+Only assets with class `foliage` or `soft` may set `surface`. Other placements keep their mesh.

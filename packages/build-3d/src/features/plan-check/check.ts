@@ -13,12 +13,11 @@ export function checkSectors3D(text: string, entry: Entry): Result<CompiledSecto
   if (!checked.ok)
     return {
       ok: false,
-      problems: checked.problems.map((problem) => ({
-        ...problem,
-        fix:
-          problem.fix ||
-          (problem.message.includes('"format"') ? 'Set "format" to 1.' : 'Use the value shown in the message.'),
-      })),
+      problems: checked.problems.map((problem) => {
+        if (problem.fix || problem.message.startsWith('"kind" should be ')) return problem
+        const fix = problem.message.includes('"format"') ? 'Set "format" to 1.' : 'Use the value shown in the message.'
+        return { ...problem, fix }
+      }),
     }
   if (!parsed.ok || entry.kind !== 'sectors3D')
     return {

@@ -19,14 +19,16 @@ let across = 0,
   forward = 0
 let view = 0
 const feet = [at(4.05, 0, 2.25), at(5.07, 0, 2.1)]
-const contactPools = feet.map((point) => contactPool3D(point))
-contactPools.push(contactPool3D(at(3.07, 0, 0.46), 1.04, 0.7, 1))
+const crate = at(3.07, 0, 0.46)
+const contactPools = [...feet.map((point) => contactPool3D(point)), contactPool3D(crate, 1.04, 0.7, 1)]
 const built = async (name: string) => new Uint8Array(await (await fetch('built/hall/' + name)).arrayBuffer())
 const lightField = studio.readLightField3D(await built('light.bin'))
 const shell = studio.readBuiltScene3D(await built('shell.glb'), { light: lightField })
 type Fixture = [Parameters<typeof vintageBox3D>[0], ...Point, ...Point]
 const boxes: Fixture[] = await (await fetch('content/fixtures.json')).json()
 const fixtures = boxes.map(([m, x, y, z, w, h, d], i) => vintageBox3D(m, at(x, y, z), at(w, h, d), 1000 + i))
+// The back wall and ceiling limit sky visibility for the crate and its trim.
+for (const piece of fixtures.slice(0, 5)) piece.sky.fill(108)
 const lamps = boxes.filter(([m]) => m === 'glow').map(([, x, y, z]) => at(x, y, z))
 let tick = 0
 const lessMotion = matchMedia('(prefers-reduced-motion: reduce)').matches

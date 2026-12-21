@@ -3,10 +3,15 @@ import { test, expect } from '@playwright/test'
 import { join } from 'node:path'
 import { buildPose, buildCapsule } from '../../../../scripts/preview.ts'
 import type { Targets3D } from '@automataframework/3d'
+import type { MotionFeet3D, MotionIntent3D } from '@automataframework/characters-3d'
 type Browser = typeof globalThis & {
+  __automata: {
+    state(): { entities: { motion3D: { intent: MotionIntent3D; feet: MotionFeet3D } }[] }
+  }
   button: number
   __automata3D: {
     read(): Promise<Targets3D>
+    rendererName3D(): string
     yaw(): number
     action(): string
     position(): { x: number; y: number; z: number }
@@ -20,8 +25,12 @@ test.use({
     args: ['--enable-unsafe-webgpu', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
   },
 })
-for (const route of ['/pose/', '/capsule/'])
-  test('RST-67 and RST-68 walk and act on ' + route, async ({ page }, info) => {
+for (const [route, backend] of [
+  ['/pose/', 'webgl2'],
+  ['/pose/', 'webgpu'],
+  ['/capsule/', 'webgl2'],
+] as const)
+  test('RST-67 and RST-68 walk and act on ' + route + ' ' + backend, async ({ page }, info) => {
     test.setTimeout(150000)
     const folder = info.outputPath('course')
     await (route === '/pose/' ? buildPose : buildCapsule)(folder)
@@ -33,7 +42,8 @@ for (const route of ['/pose/', '/capsule/'])
       }),
     )
 
-    await page.addInitScript(() => Object.defineProperty(navigator, 'gpu', { value: undefined }))
+    if (backend === 'webgl2')
+      await page.addInitScript(() => Object.defineProperty(navigator, 'gpu', { value: undefined }))
     await page.addInitScript(() => {
       const host = globalThis as Browser
       host.button = -1
@@ -55,6 +65,7 @@ for (const route of ['/pose/', '/capsule/'])
     await page.goto('http://localhost' + route + '?touch')
     await start(page)
     await page.waitForFunction(() => !!(globalThis as Browser)['__automata3D'])
+    expect(await page.evaluate(() => (globalThis as Browser)['__automata3D'].rendererName3D())).toBe(backend)
     const pixels = await page.evaluate(async () => {
       const { owner } = await (globalThis as Browser)['__automata3D'].read()
       return [owner.includes(60001), owner.some((id) => id >= 7 && id <= 30)]
@@ -95,6 +106,20 @@ for (const route of ['/pose/', '/capsule/'])
     await resume(page)
 
     if (route === '/pose/') {
+      await page.getByRole('button', { name: 'Wave', exact: true }).tap()
+      const wave = await page.waitForFunction(() => {
+        const motion = (globalThis as Browser)['__automata'].state().entities[0]!.motion3D
+        const cue = motion.intent.action
+        if (cue?.kind === 'wave' && cue.progress > 0.4 && !motion.feet.face.blink) return motion
+      })
+      const { intent, feet } = (await wave.jsonValue())!
+      expect(intent.right).toMatchObject({ fingers: { thumb: 0.5, ring: 1, pinky: 1 }, spread: 1 })
+      expect(feet.face.lids).toEqual({ left: 1, right: 0 })
+      expect(feet.face.browLift).toEqual({ left: -0.3, right: 0.9 })
+      expect(feet.face.eyeGaze.x).toBeLessThan(0)
+      expect(feet.face.eyeGaze.x).toBeCloseTo(feet.face.gaze.x * 0.45)
+      await info.attach('wave', { body: await page.screenshot(), contentType: 'image/png' })
+      await page.waitForFunction(() => !(globalThis as Browser)['__automata3D'].action())
       await page.getByRole('button', { name: 'Gait' }).tap()
       await expect(page.locator('.chip.text')).toContainText('Run')
       await page.keyboard.press('KeyG')

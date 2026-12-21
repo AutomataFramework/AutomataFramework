@@ -11,14 +11,36 @@ export function face(frame: Frame3D, intent: MotionIntent3D, state: MotionFeet3D
     y += angleOf(delta.y, Math.sqrt(delta.x ** 2 + delta.z ** 2))
   }
   const closing = state.tick % 213
+  const blink = closing < 8 ? (closing * (8 - closing)) / 16 : 0
+  const lid = (value: number) => clamp(clamp(value) + blink)
+  const brow = (value: number) => clamp(value + intent.react * 0.5, -1, 1)
+  const lead = clamp(expression.eyeLead ?? 0)
+  const yaw = clamp(x, -1.25, 1.25)
+  const pitch = clamp(y, -0.7, 0.7)
+  const eyeGaze = { x: yaw * lead, y: pitch * lead }
+  const { lids, browLift } = expression
   state.face = {
     gaze: { x, y },
-    blink: clamp(expression.blink + (closing < 8 ? (closing * (8 - closing)) / 16 : 0), 0, 1),
-    brows: clamp(expression.brows + intent.react * 0.5, -1, 1),
+    eyeGaze,
+    blink: clamp(expression.blink + blink, 0, 1),
+    lids: { left: lid(lids?.left ?? expression.blink), right: lid(lids?.right ?? expression.blink) },
+    browLift: { left: brow(browLift?.left ?? expression.brows), right: brow(browLift?.right ?? expression.brows) },
+    brows: brow(expression.brows),
     mouth: clamp(expression.mouth, 0, 1),
   }
   for (const joint of ['neck', 'head']) {
-    frame.rotate(joint, 'y', clamp(x, -1.25, 1.25) * 0.5)
-    frame.rotate(joint, 'x', -clamp(y, -0.7, 0.7) * 0.5)
+    frame.rotate(joint, 'y', yaw * (1 - lead) * 0.5)
+    frame.rotate(joint, 'x', -pitch * (1 - lead) * 0.5)
+  }
+  for (const side of ['left', 'right'] as const) {
+    const eye = 'eye_' + side[0]
+    const upper = 'lid_upper_' + side[0]
+    const arch = 'brow_' + side[0]
+    if (frame.has(eye)) {
+      frame.rotate(eye, 'y', eyeGaze.x)
+      frame.rotate(eye, 'x', -eyeGaze.y)
+    }
+    if (frame.has(upper)) frame.rotate(upper, 'x', state.face.lids[side] * 0.7)
+    if (frame.has(arch)) frame.rotate(arch, 'z', state.face.browLift[side] * (side === 'left' ? 0.25 : -0.25))
   }
 }

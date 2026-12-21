@@ -6,7 +6,7 @@ import * as studio from '@automataframework/3d'
 import { automataBase3D } from '@automataframework/base-3d'
 import * as modern from '@automataframework/modern-3d'
 import { startGame } from '@automataframework/shell'
-import { sectorsKinds3D } from '../../../build-3d/src/features/plan-schema/schema.ts'
+import { sectorsKinds3D } from '@automataframework/build-3d/kinds'
 const at = (x: number, y: number, z: number) => ({ x, y, z })
 const built = async (name: string) => new Uint8Array(await (await fetch('built/hall/' + name)).arrayBuffer())
 const lightField = modern.windowedIrradiance3D(studio.readLightField3D(await built('light.bin')))

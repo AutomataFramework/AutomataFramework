@@ -6,7 +6,7 @@ import * as studio from '@automataframework/3d'
 import * as cast from '@automataframework/characters-3d'
 import { vintageLook3D } from '@automataframework/vintage-3d'
 import { startGame } from '@automataframework/shell'
-import { sectorsKinds3D } from '../../../build-3d/src/features/plan-schema/schema.ts'
+import { sectorsKinds3D } from '@automataframework/build-3d/kinds'
 const at = (x: number, y: number, z: number) => ({ x, y, z })
 const plaza = at(4.5, 0, 3.6)
 const script: cast.ActorScript3D[] = await (await fetch('content/quartet.json')).json()

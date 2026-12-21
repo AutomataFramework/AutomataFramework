@@ -6,8 +6,8 @@ import * as studio from '@automataframework/3d'
 import { vintageBox3D, vintageLook3D } from '@automataframework/vintage-3d'
 import { startGame } from '@automataframework/shell'
 import { studioShell } from '../../camera/src/stage.ts'
-import { readBuiltWorld3D, createWalker3D, walkerFor3D, settleWalker3D } from '../../../worlds/src/index.ts'
-import { followRoute2D, requestRoute } from '../../../extensions/src/entries/paths.ts'
+import { readBuiltWorld3D, createWalker3D, walkerFor3D, settleWalker3D } from '@automataframework/worlds'
+import { followRoute2D, requestRoute } from '@automataframework/extensions/paths'
 const at = (x: number, y: number, z: number) => ({ x, y, z })
 const file = (name: string) => fetch('built/harbour/' + name)
 const { map, blockers, start, reach } = readBuiltWorld3D(

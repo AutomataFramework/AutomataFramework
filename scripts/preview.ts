@@ -260,6 +260,17 @@ async function putLinkInBody(): Promise<void> {
   console.log(`Put the link at the top of the pull request: ${link}`)
 }
 
+const build3DAliases = [
+  {
+    find: '@automataframework/build-3d/kinds',
+    replacement: join(import.meta.dirname, '../packages/build-3d/src/kinds.ts'),
+  },
+  {
+    find: '@automataframework/build-3d/plan',
+    replacement: join(import.meta.dirname, '../packages/build-3d/src/features/plan-schema/schema.ts'),
+  },
+]
+
 /**
  * Builds the game `create-automata` makes (the selected template, named "My game") into `to`, so the preview can play the
  * starter as a newcomer gets it. The copy sits under `node_modules` so its imports reach the packages' own source.
@@ -284,12 +295,7 @@ export async function buildStarter(to: string, template: 'template' | 'template-
       const { asset, content } = automataBase3D[0]
       for (const { path } of [asset, content]) cpSync(join(starter, '../base-3d', path), join(game, 'public', path))
     }
-    await buildGame(game, resolve(to), undefined, [
-      {
-        find: '@automataframework/build-3d/plan',
-        replacement: join(starter, '../build-3d/src/features/plan-schema/schema.ts'),
-      },
-    ])
+    await buildGame(game, resolve(to), undefined, build3DAliases)
   } finally {
     rmSync(folder, { recursive: true, force: true })
   }
@@ -341,7 +347,7 @@ async function buildStudio(
   const authored = ['figure', 'pose', 'capsule', 'troupe'].includes(name)
   const pair = authored && (await (await import('./figure-example.ts')).buildPair())
   await oneAtATime(join(source, 'node_modules/.automata-build-lock'), async () => {
-    await buildGame(source, resolve(to))
+    await buildGame(source, resolve(to), undefined, build3DAliases)
     if (name === 'figure' && pair) writeFileSync(join(to, 'automata.json'), JSON.stringify(pair))
   })
   if (name === 'props') {

@@ -11,7 +11,7 @@ const ownSource: Plugin = {
   resolveId(id) {
     const extension = /^@automataframework\/extensions\/(.+)$/.exec(id)
     if (extension) return `${packages}extensions/src/entries/${extension[1]}.ts`
-    const own = /^@automataframework\/([^/]+)(?:\/(browser|scene|kit|draw))?$/.exec(id)
+    const own = /^@automataframework\/([^/]+)(?:\/(browser|scene|kit|draw|kinds))?$/.exec(id)
     return own ? `${packages}${own[1]}/src/${own[2] ?? 'index'}.ts` : null
   },
 }

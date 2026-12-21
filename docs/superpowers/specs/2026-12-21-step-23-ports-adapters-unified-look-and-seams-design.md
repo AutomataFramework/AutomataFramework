@@ -7,9 +7,8 @@ grade, replaces the live cloth solver with stitched garment panels and light sec
 public seams so a game outside this repository can plug in its own renderer, rig, point data and costumes. It is
 ready for an independent design review and the owner's approval. No code is written before both.
 
-Base: `main` at `7b8bf62fe7412b4014145b585acd7981c40c567f`. `main` has since gained R4-9, the two character
-skills, at `11eafd1e`. R5-5 is being built and R5-6 follows it, and both land before this phase starts. Every
-count here is refreshed in RF-1, after R5-6. Where this spec and Step 23 disagree, this spec wins, and
+RF-1 uses `main` at `9b4d417a` after R5-5 and R5-6 as the budget baseline.
+Where this spec and Step 23 disagree, this spec wins, and
 [What this spec supersedes](#what-this-spec-supersedes) lists each place. Everything Step 23 says that is not
 listed there still stands, its gates and K-decisions among them.
 
@@ -54,8 +53,9 @@ Step 23 holds L1 to L7. These continue the list.
 
 ## What was checked
 
-Checked on 2026-12-21 against the repository at the base commit. Every count is from
-`bun scripts/check-line-budgets.ts` at that commit. Nothing was installed, and no browser or device was run.
+The original checks on 2026-12-21 used `7b8bf62fe7412b4014145b585acd7981c40c567f`.
+These observations describe that revision. See [Parts, budgets and layers](#parts-budgets-and-layers)
+for the RF-1 measurements.
 
 - **A figure can have 64 joints.** `readRig3D` in `3d/rig` refuses a 65th and tells the maker to remove joints.
   `3d/skin-shaders` declares `jointRows` as 192 `vec4`, three a joint, and `3d/webgpu-skin` makes a 3,072-byte
@@ -158,10 +158,9 @@ they import no renderer, look, palette or audio player. This phase edits none of
 export { sectorsKinds3D } from './features/plan-schema/schema.ts'
 ```
 
-The entry is three edits: the file `packages/build-3d/src/kinds.ts`, a `"./kinds"` row in the `exports` of
-`packages/build-3d/package.json`, and its path in the root `tsconfig.json`, beside the paths of
-`characters-3d/author` and `characters-3d/draw`. `tsconfig.build.json` already includes `src`, so the build
-emits it with no change.
+The entry has a row in `packages/build-3d/package.json`, a path in the root `tsconfig.json` and a Vite alias
+in `scripts/preview.ts`. The starter keeps using `@automataframework/build-3d/plan`.
+`tsconfig.build.json` already includes `src`, so the build emits `kinds.ts` with no change to that config.
 
 A test, `tests/package-boundaries.test.ts`, reads every import of every file under a `src/` folder of
 `packages/` and fails on a relative specifier that leaves its own package and on any specifier that names
@@ -897,12 +896,11 @@ is over 300, and a part that outgrows its budget is split and the unit says so.
 The phase adds 2,280 budget lines and removes 600 that exist, a net of 1,680. `modern-3d/tone-map` stays and
 shrinks.
 
-**Existing parts the phase changes, each inside its budget.** Each count is at the base commit, before R5-5 and
-R5-6. Those two units edit `3d/stage`, `3d/frame-pipeline`, `vintage-3d/look`, `modern-3d/look`, the starter and
-every example, so RF-1 measures those rows again after R5-6 and corrects this table in its own pull request. A
-row that then has no room is split, as the rule says.
+**Existing parts the phase changes, each inside its budget.** RF-1 ran `bun scripts/check-line-budgets.ts`
+on `9b4d417a` and again after the import changes. Only `build-3d/rest` grew, from 54 to 55 lines.
+Both tables give the counts after RF-1.
 
-| Part | At the base | The phase adds at most | Why |
+| Part | After RF-1 | Later units add at most | Why |
 |---|---|---|---|
 | `3d/rig` | 145 of 200 | 0 | the limit is `jointLimit3D`, and the sentence gives it |
 | `3d/skin-shaders` | 39 of 100 | 12 | `skinMatrix` reads the block |
@@ -916,15 +914,15 @@ row that then has no room is split, as the rule says.
 | `3d/draw-list` | 24 of 120 | 30 | `FigureBatch3D` and its guard |
 | `3d/draw` | 193 of 200 | 5 | `queueFigure3D` carries the mask and the tag |
 | `3d/figures` | 154 of 200 | 24 | layers, the mask, the tag, the 128-node lattice |
-| `3d/frame-pipeline` | 93 of 150, measured again at RF-1 | 20 | `lighting`, `configure`, choosing an adapter by lighting |
-| `3d/stage` | 266 of 300, measured again at RF-1 | 16 | `look3D` and `setLook3D` |
+| `3d/frame-pipeline` | 95 of 150 | 20 | `lighting`, `configure`, choosing an adapter by lighting |
+| `3d/stage` | 268 of 300 | 16 | `look3D` and `setLook3D` |
 | `3d/rest` | 91 of 100 | 7 | the new exports |
 | `build-3d/picture-vintage` | 76 of 150 | 0 | it loses its table and its quantising |
 | `build-3d/materials` | 20 of 250 | 50 | the palette copies of the plan's materials |
 | `build-3d/picture-classes` | 248 of 250 | 0 | nothing. The palette copy is written by `picture-palette` |
 | `build-3d/commands` | 298 of 300 | 0 | `--palette` hands its raw value to `readPalette3D`, and `light` reads `coarse` |
 | `build-3d/build` | 250 of 250 | 0 | the rename, line for line |
-| `build-3d/rest` | 54 of 80 | 6 | the `kinds` entry |
+| `build-3d/rest` | 55 of 80 | 0 | RF-1 added the `kinds` entry |
 | `characters-3d/motion-intent` | 50 of 150 | 30 | the finger and face fields |
 | `characters-3d/hands` | 22 of 150 | 30 | a curl a finger, and spread |
 | `characters-3d/face-motion` | 24 of 150 | 60 | eyes, each lid, each brow |
@@ -944,34 +942,34 @@ row that then has no room is split, as the rule says.
 | `vintage-3d/pipeline` | 250 of 250 | 0 | the palette resize branch leaves, and the pool's bind takes its lines |
 | `vintage-3d/figure-shaders` | 146 of 200 | 10 | the block |
 | `vintage-3d/figure-splats` | 144 of 250 | 10 | the block |
-| `vintage-3d/look` | 150 of 150, measured again at RF-1 | 0 | `vintageLook3D` calls `adapter` |
-| `modern-3d/tone-map` | 140 of 150 | 0 | the grade and both shader functions leave. `Film3D`, `filmData3D` and `moods3D` stay |
-| `modern-3d/temporal-aa` | 136 of 250 | 4 | it calls the two functions with its own slot |
-| `modern-3d/pbr-shaders-low` | 141 of 250 | 2 | it calls `toneGLSL3D` with its own uniform |
-| `modern-3d/pbr-shaders` | 207 of 300 | 14 | specular occlusion |
+| `vintage-3d/look` | 150 of 150 | 0 | `vintageLook3D` calls `adapter` |
+| `modern-3d/tone-map` | 142 of 150 | 0 | the grade and both shader functions leave. `Film3D`, `filmData3D` and `moods3D` stay |
+| `modern-3d/temporal-aa` | 137 of 250 | 4 | it calls the two functions with its own slot |
+| `modern-3d/pbr-shaders-low` | 144 of 250 | 2 | it calls `toneGLSL3D` with its own uniform |
+| `modern-3d/pbr-shaders` | 211 of 300 | 14 | specular occlusion |
 | `modern-3d/tier-table` | 69 of 150 | 3 | `specularOcclusion` by tier |
-| `modern-3d/skinned-pbr` | 120 of 150 | 8 | the two blocks |
-| `modern-3d/skinned-splats` | 144 of 250 | 8 | the two blocks |
-| `modern-3d/material-settings` | 186 of 200 | 0 | its `FigureBatch3D` alias leaves |
-| `modern-3d/look` | R5-5's, of 200, measured at RF-1 | 20 | `lighting` and `configure` |
+| `modern-3d/skinned-pbr` | 121 of 150 | 8 | the two blocks |
+| `modern-3d/skinned-splats` | 159 of 250 | 8 | the two blocks |
+| `modern-3d/material-settings` | 187 of 200 | 0 | its `FigureBatch3D` alias leaves |
+| `modern-3d/look` | 58 of 200 | 20 | `lighting` and `configure` |
 | `shell/banner-hints` | 158 of 160 | 0 | the dash branch becomes the omission |
 | `shell/hint-pages` | 62 of 100 | 0 | one value |
-| `create-automata/template-3d` | 435 of 700, measured again at RF-1 | 0 | RF-9: its look knobs move from the adapter's options into `look`, line for line |
+| `create-automata/template-3d` | 618 of 700 | 0 | RF-9: its look knobs move from the adapter's options into `look`, line for line |
 
 **Every example the phase touches, and none grows past 120.** An example's budget counts its `src/` folder only.
 Recipes, plans, manifests, messages and screens are JSON under `public/` and `messages/`, outside it. Everything
 new about panels, seams and layers is shown in `/seams/` or in those JSON files.
 
-| Example | `src/` at the base | Adds at most | Which units, and how |
+| Example | `src/` after RF-1 | Adds at most | Which units, and how |
 |---|---|---|---|
-| `camera`, `capsule`, `orbit`, `world` | 108, 100, 95, 107 of 120 | 0 | RF-1: import specifiers. RF-9: look knobs move from the adapter's options into `look`, line for line |
-| `modern` | 119 of 120 | 0 | RF-1 and RF-9, the same two edits |
-| `looks` | 113 of 120 | 0 | RF-8: the `palette` flag and the `dusk-palette` station leave, and its plan names a palette. RF-9: the freed lines hold the `textures` knob |
+| `camera`, `capsule`, `orbit`, `world` | 109, 100, 104, 110 of 120 | 0 | RF-1: import specifiers. RF-9: look knobs move from the adapter's options into `look`, line for line |
+| `modern` | 118 of 120 | 0 | RF-1 and RF-9, the same two edits |
+| `looks` | 119 of 120 | 0 | RF-8: the `palette` flag and the `dusk-palette` station leave, and its plan names a palette. RF-9: the freed lines hold the `textures` knob |
 | `figure` | 120 of 120 | 0 | RF-9, line for line. RF-10: its two recipes in `public/content` become format 2. RF-11: `clothDraw3D` keeps its name and its call |
-| `troupe` | 120 of 120 | 0 | RF-1 and RF-9, line for line. RF-10 and RF-11 as `figure` |
-| `pose` | 75 of 120 | 20 | RF-9, line for line. RF-12: one hand's fingers and one face set by intent |
-| `sectors`, `props` | 116, 114 of 120 | 0 | RF-9, line for line |
-| `physics` | 112 of 120 | 0 | RF-9, line for line. RF-2 edits `messages/en.json` only |
+| `troupe` | 119 of 120 | 0 | RF-1 and RF-9, line for line. RF-10 and RF-11 as `figure` |
+| `pose` | 108 of 120 | 12 | RF-9, line for line. RF-12: one hand's fingers and one face set by intent |
+| `sectors`, `props` | 118, 118 of 120 | 0 | RF-9, line for line |
+| `physics` | 113 of 120 | 0 | RF-9, line for line. RF-2 edits `messages/en.json` only |
 | `seams` | new | 120 | RF-7 stands it up. RF-5 and RF-6 add to it |
 
 `core`, `physics`, `worlds` and `sample-3d` are not in the tables, because the phase edits no file of theirs.
@@ -1226,14 +1224,15 @@ internal.
 - **Format 2 breaks every existing recipe.** The repository's own are rewritten in RF-10, with
   `docs/examples/appearance3D.json` and the `author-a-character` skill in the same pull request. A game outside
   it gets one sentence that names what to change (K27).
-- **RF-9 rewrites code that R5-5 and R5-6 have just landed.** That is the cost K37 accepts. The counts in this
-  spec were read before those two units, so RF-1 measures them again, and RST-114 holds the frames still.
+- **RF-9 rewrites code that R5-5 and R5-6 have just landed.** K37 accepts that cost. RF-1 measured the
+  parts after both units landed. RST-114 holds the frames still.
 - **Two shader dialects now share more code.** The tone function and the bone block are each written once and
   included by both adapters, so a fault in either shows under both looks. RST-101 and RST-114 run under both.
-- **`backend-webgl2`, `vintage-3d/pipeline` and three other parts have no free lines, and the `figure` and
-  `troupe` examples are at 120 of 120.** Each edit there must be line for line. A unit that cannot hold that
-  splits the part and says so. An example is never split and never raised: what does not fit goes to `/seams/`
-  or to a JSON file.
+- **Several parts are full**, including `build-3d/build` and `vintage-3d/pipeline`. An edit that needs
+  more lines must split the part and report the split.
+- **`figure` has no free lines, `troupe` has one and `pose` has twelve.** RF-12 must free eight lines in
+  `pose` if it needs all 20 originally planned. Examples stay within 120 lines. Move anything that does
+  not fit to `/seams/` or a JSON file.
 - **The 60-second preview bake is a limit, not a measurement.** RF-3's report gives the real times. If the
   examples outgrow it, a plan lowers its own density before the limit is raised.
 - **`tag` is `unknown`.** A game's pipeline must narrow it. That is deliberate, and the example shows one way.

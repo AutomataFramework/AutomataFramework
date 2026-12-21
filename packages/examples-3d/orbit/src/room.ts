@@ -2,8 +2,8 @@ import { bothLooks } from '../../pose/src/looks.ts'
 import * as core from '@automataframework/core'
 import * as studio from '@automataframework/3d'
 import { vintageLook3D, vintageBox3D } from '@automataframework/vintage-3d'
-import { readBuiltWorld3D } from '../../../worlds/src/index.ts'
-import * as physics from '../../../physics/src/index.ts'
+import { readBuiltWorld3D } from '@automataframework/worlds'
+import * as physics from '@automataframework/physics'
 export const at = (x: number, y: number, z: number) => ({ x, y, z })
 const file = (name: string) => fetch('built/courtyard/' + name)
 export async function waymark() {

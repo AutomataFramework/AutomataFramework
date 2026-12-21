@@ -59,6 +59,7 @@ const layers = [
 ]
 const levels = new Map([...layers, 'index.ts'].map((name, index) => [name, index]))
 levels.set('deflate', levels.get('jpeg')!)
+levels.set('kinds.ts', levels.get('plan-schema')! + 0.5)
 const owner = (file: string) => file.replace(/^features\//, '').split('/')[0]!
 
 test('build-3d has independent codecs below pictures, inspection and commands', () => {

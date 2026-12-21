@@ -1,5 +1,5 @@
 import { afterEach, expect, spyOn, test } from 'bun:test'
-import { readdirSync, readFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { cpSync, readdirSync, readFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { chromium } from 'playwright-core'
@@ -158,7 +158,7 @@ test('RST-2 splats scatter writes identical files through CLI and MCP', async ()
   expect((await cli(cwd, ['--help'])).said).toContain('asset prepare')
   const toolList = await toolNames(cwd)
   const help = (await cli(cwd, ['--help'])).said
-  for (const verb of ['prepare', 'inspect', 'budget']) {
+  for (const verb of ['prepare', 'inspect', 'budget', 'place', 'list']) {
     expect(toolList).toContain('asset_' + verb)
     expect(help).toContain('asset ' + verb)
   }
@@ -494,3 +494,24 @@ test('RST-82 run a brief through CLI and MCP and follow its commands', async () 
     rmSync(path, { recursive: true })
   }
 }, 30000)
+
+test('CLI and MCP place prepared cargo and report both sector uses', async () => {
+  const cwd = game()
+  const source = join(import.meta.dirname, '../../../../examples-3d/physics')
+  const modules = join(cwd, 'node_modules/@automataframework')
+  mkdirSync(modules)
+  symlinkSync(join(import.meta.dirname, '../../../../build-3d'), join(modules, 'build-3d'))
+  for (const file of ['SOURCE.md', 'public/models', 'public/content', 'public/automata.json'])
+    cpSync(join(source, file), join(cwd, file), { recursive: true })
+  const placed = await cli(cwd, ['asset', 'place', 'crate', 'room', 'bay', '--at', '4,6', '--turn', '45'])
+  expect(placed.code, placed.said).toBe(0)
+  expect(JSON.parse(placed.said)).toMatchObject({ turn: 45, position3D: [4, 0, 6], camera: 'props' })
+  const result = await mcp(cwd, 'asset_place', { id: 'barrel', plan: 'room', sector: 'dock', at: [3, 1] })
+  expect(result.error, result.said).toBe(false)
+  const room = JSON.parse(readFileSync(join(cwd, 'public/content/room.json'), 'utf8'))
+  expect(room.assets.at(-1).position3D).toEqual([3, 0.55, 1])
+  const list = await cli(cwd, ['asset', 'list'])
+  expect(list.code).toBe(0)
+  expect(list.said).toContain('room/dock')
+  expect((await mcp(cwd, 'asset_list')).said).toContain(list.said)
+})

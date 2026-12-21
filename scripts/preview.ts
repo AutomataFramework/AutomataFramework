@@ -166,7 +166,7 @@ export function commentBody(link: string, sha: string, route = '/'): string {
     `[Play the 3D game the starter makes](${base}/starter-3d/)`,
     '',
     `[See the pose solver](${base}/pose/)`,
-    `[Watch the falling boxes](${base}/physics/)`,
+    `[Drop crates and barrels](${base}/physics/)`,
     '',
     `[Play the camera yard](${base}/camera/)`,
     `[Play the orbit room](${base}/orbit/)`,
@@ -283,11 +283,20 @@ export async function buildStarter(to: string, template: 'template' | 'template-
 export const buildPose = (to: string) => buildStudio(to, 'pose')
 export const buildCapsule = (to: string) => buildStudio(to, 'capsule')
 
-export async function buildPhysics(to: string, course: 'falling-boxes' | 'capsule-course' = 'falling-boxes') {
-  const { bundle } = await import('../tests/lib/bundle.ts')
-  const fixture = join(import.meta.dirname, '../packages/physics/tests/fixtures', course)
-  await bundle(join(fixture, 'browser.ts'), to)
-  cpSync(join(fixture, 'index.html'), join(to, 'index.html'))
+export async function buildPhysics(to: string) {
+  const { buildGame, oneAtATime } = await import('../packages/shell/tests/lib/test-game.ts')
+  const { buildEnvironment3D } = await import('./environment-examples.ts')
+  const source = join(import.meta.dirname, '../packages/examples-3d/physics')
+  await oneAtATime(join(source, 'node_modules/.automata-build-lock'), async () => {
+    const result = buildEnvironment3D(source, 'room')
+    if (!result.ok) throw Error(result.problems[0]!.message)
+    await buildGame(source, resolve(to))
+    // The room is compiled into the game. Only the shell files need runtime loading.
+    const file = join(to, 'automata.json')
+    const manifest = JSON.parse(readFileSync(file, 'utf8'))
+    manifest.content = manifest.content.filter((entry: { kind: string }) => entry.kind !== 'sectors3D')
+    writeFileSync(file, JSON.stringify(manifest))
+  })
 }
 
 export const buildCamera = (to: string) => buildStudio(to, 'camera')

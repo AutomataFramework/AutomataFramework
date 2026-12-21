@@ -61,7 +61,9 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Brains in 3D follow the open harbour route | `packages/worlds/tests/journeys/world.spec.ts` | "PHY-56 a townsperson walks around the closed gate and through the open gate" |
 | Route through a 3D gate | `packages/worlds/tests/features/world-questions/questions.test.ts` | "PHY-73 the quay route uses the paths search through the gate" |
 | Travel from a 3D sector on the map | `packages/worlds/tests/features/round-trips/map.test.ts` | "PHY-77 map places are graph sectors and preserve travel" |
-| Watch the boxes fall and settle in the physics preview | `packages/physics/tests/journeys/physics.spec.ts` | "falling boxes settle on the floor and keep their owners" |
+| Place prepared assets and list their uses | `packages/build-3d/tests/place.test.ts` | "place on slopes and protect walls and holes" |
+| Drop crates and barrels in the physics preview | `packages/examples-3d/physics/tests/physics.spec.ts` | "Cargo drop" |
+| Watch the boxes fall and settle in the physics fixture | `packages/physics/tests/journeys/physics.spec.ts` | "falling boxes settle on the floor and keep their owners" |
 | Return to a 3D checkpoint after a fall and walk through a door | `packages/worlds/tests/journeys/play.spec.ts` | "PHY-53 return to the checkpoint and walk through the door" |
 | Replay every 3D area from a scene file or code | `packages/worlds/tests/features/world-play/replay.test.ts` | "PHY-52 saves at every area entry replay identically from JSON and code" |
 | Hear footsteps and feel hard landings in 3D | `packages/worlds/tests/features/landing-feel/feel.test.ts` | "PHY-42 and PHY-50 landings scale sound and rumble while dust expires" |

@@ -1,0 +1,64 @@
+{
+  "format": 1,
+  "id": "physics",
+  "name": "Cargo drop",
+  "size": [640, 360],
+  "languages": ["en"],
+  "start": "menu",
+  "assets": [
+    {
+      "id": "crate",
+      "kind": "model3D",
+      "path": "models/crate/lod0.glb",
+      "surface": "mesh"
+    },
+    {
+      "id": "barrel",
+      "kind": "model3D",
+      "path": "models/barrel/lod0.glb",
+      "surface": "mesh"
+    }
+  ],
+  "content": [
+    {
+      "id": "room",
+      "kind": "sectors3D",
+      "path": "content/room.json"
+    },
+    {
+      "id": "controls",
+      "kind": "controls",
+      "path": "config/controls.json"
+    },
+    {
+      "id": "page",
+      "kind": "page",
+      "path": "config/page.json"
+    },
+    {
+      "id": "flow",
+      "kind": "flow",
+      "path": "screens/flow.json"
+    },
+    {
+      "id": "hud",
+      "kind": "hud",
+      "path": "screens/hud.json"
+    },
+    {
+      "id": "menu",
+      "kind": "screen",
+      "path": "screens/menu.json"
+    },
+    {
+      "id": "pause",
+      "kind": "screen",
+      "path": "screens/pause.json"
+    },
+    {
+      "id": "settings",
+      "kind": "screen",
+      "path": "screens/settings.json"
+    }
+  ]
+}

@@ -69,6 +69,8 @@ const placement = z
     asset: id,
     sector: id,
     position2D: point,
+    position3D: position.optional(),
+    camera: z.enum(['world', 'props']).nullable().optional(),
     turn: number.optional(),
     class: z.enum(['prop-small', 'prop', 'prop-large', 'structure', 'tree', 'foliage', 'soft']).optional(),
     surface: z.enum(['mesh', 'splat']).optional(),

@@ -16,6 +16,10 @@
   },
   "type": "module",
   "exports": {
+    "./kinds": {
+      "types": "./dist/kinds.d.ts",
+      "import": "./dist/kinds.js"
+    },
     "./plan": {
       "types": "./dist/features/plan-schema/schema.d.ts",
       "import": "./dist/features/plan-schema/schema.js"

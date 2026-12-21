@@ -1,7 +1,7 @@
 import type { OpenStage } from '@automataframework/core'
 import { figureKinds3D } from '@automataframework/3d/scene'
 import type { Stage3D, Targets3D } from '@automataframework/3d'
-import { sectorsKinds3D } from '../../../build-3d/src/features/plan-schema/schema.ts'
+import { sectorsKinds3D } from '@automataframework/build-3d/kinds'
 
 export function studioShell(open: (options: Parameters<OpenStage>[0]) => Promise<Stage3D>, tools: object) {
   return {

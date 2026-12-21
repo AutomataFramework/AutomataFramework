@@ -2,7 +2,7 @@ import { studioShell } from './stage.ts'
 import * as core from '@automataframework/core'
 import * as studio from '@automataframework/3d'
 import * as scene from '@automataframework/3d/scene'
-import { worldQuery3D } from '../../../physics/src/index.ts'
+import { worldQuery3D } from '@automataframework/physics'
 import { room, at } from '../../orbit/src/room.ts'
 export async function play(orbit: boolean) {
   const settings = scene.cameras3D({

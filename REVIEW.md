@@ -5,6 +5,8 @@ independently of the implementation summary.
 
 ## Evidence
 
+- Under any `src/` in `packages/`, keep relative imports inside their package and use public entries for
+  other packages. Never import another package’s `src/`.
 - Name the reviewed commit and the commands that passed on it. State what you could not verify and why.
 - Trace callers and failure paths. Reproduce the change on the protected playable preview for that commit.
   Local testing is authorized. Explain what could break and confirm a regression would fail a test.

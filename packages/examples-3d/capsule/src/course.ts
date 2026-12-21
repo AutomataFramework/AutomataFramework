@@ -1,9 +1,9 @@
 import * as core from '@automataframework/core'
 import * as scene from '@automataframework/3d/scene'
 import * as studio from '@automataframework/3d'
-import * as physics from '../../../physics/src/index.ts'
-import { readBuiltWorld3D } from '../../../worlds/src/index.ts'
-import { motion3D, proceduralLayer3D } from '../../../characters-3d/src/index.ts'
+import * as physics from '@automataframework/physics'
+import { readBuiltWorld3D } from '@automataframework/worlds'
+import { motion3D, proceduralLayer3D } from '@automataframework/characters-3d'
 
 const at = (x: number, y: number, z: number) => ({ x, y, z })
 const read = async (file: string) => (await fetch('built/course/' + file + '.json')).json()

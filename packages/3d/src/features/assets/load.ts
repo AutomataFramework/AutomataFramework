@@ -4,12 +4,18 @@ import { splatSurface3D } from '../splat-surface/splat.ts'
 import type { GraphicsBackend3D, Geometry3D } from '../backend/backend.ts'
 import type { meshSurface3D } from '../mesh-surface/mesh.ts'
 import { readModel3D } from '../gltf-splats/read.ts'
-
+import { cardProgram3D, cardVertices3D, type Detail3D } from '../built-scene/card.ts'
 type SurfaceName = 'mesh' | 'splat'
 export type PreparedModel3D = { preferred: SurfaceName; mesh?: Geometry3D[]; splat?: Geometry3D[] }
 const key = Symbol()
 function store() {
-  return partOf(key, (): { add?: (id: string, model: Model3D) => void } => ({}))
+  return partOf(
+    key,
+    (): {
+      add?: (id: string, model: Model3D) => void
+      cards?: (model: Detail3D, bytes: Uint8Array<ArrayBuffer>) => void
+    } => ({}),
+  )
 }
 export function modelStore3D(backend: GraphicsBackend3D) {
   const models = new Map<string, PreparedModel3D>()
@@ -24,7 +30,33 @@ export function modelStore3D(backend: GraphicsBackend3D) {
     const mesh = model.meshes.map((part) => backend.createGeometry({ vertices: vertices3D(part), texture }))
     models.set(id, { preferred: 'mesh', mesh })
   }
+  store().cards = ({ id, impostor }, bytes) => {
+    const texture = backend.createTexture({ width: 512, height: 512, bytes })
+    const program = backend.createProgram(cardProgram3D)
+    for (let view = 0; view < 16; view++) {
+      const geometry = backend.createGeometry({
+        vertices: cardVertices3D(impostor, view),
+        texture,
+        program,
+        cutout: true,
+      })
+      models.set(id + '-view-' + view, { preferred: 'mesh', mesh: [geometry] })
+    }
+  }
   return models
+}
+export async function addImpostor3D(model: Detail3D, atlas: Blob) {
+  const { cards } = store()
+  if (!cards) throw Error('Open the 3D stage before adding an impostor.')
+  const bitmap = await createImageBitmap(atlas, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })
+  try {
+    if (bitmap.width !== 512 || bitmap.height !== 512) throw Error('Supply a 512 by 512 impostor atlas.')
+    const context = new OffscreenCanvas(512, 512).getContext('2d')!
+    context.drawImage(bitmap, 0, 0)
+    cards(model, new Uint8Array(context.getImageData(0, 0, 512, 512).data.buffer))
+  } finally {
+    bitmap.close()
+  }
 }
 export function addModel3D(id: string, model: Model3D) {
   const { add } = store()

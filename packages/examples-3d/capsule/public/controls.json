@@ -1,0 +1,32 @@
+{
+  "format": 1,
+  "id": "capsule",
+  "players": [{}],
+  "actions": [
+    {
+      "id": "act",
+      "label": "Jump",
+      "kind": "button",
+      "keys": ["Space"],
+      "pad": ["button:0"]
+    },
+    {
+      "id": "forward",
+      "label": "Forward",
+      "kind": "button",
+      "keys": ["KeyD"],
+      "pad": ["button:1"]
+    },
+    {
+      "id": "back",
+      "label": "Back",
+      "kind": "button",
+      "keys": ["KeyA"],
+      "pad": ["button:2"]
+    }
+  ],
+  "touchLook": {
+    "drag": "look-drag",
+    "doubleTap": "recenter"
+  }
+}

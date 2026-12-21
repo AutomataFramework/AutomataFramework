@@ -37,6 +37,7 @@ export function figureData3D(
 ) {
   const data = uniforms3D()
   data.set(batch.uniforms)
+  data[30] = Number(!!batch.geometry.cutout)
   data.set(projection)
   for (const column of [0, 4, 8, 12]) {
     const { x, y, z } = modelColumn(projection, batch.uniforms, column)
@@ -111,7 +112,7 @@ export const mesh3D: Shader3D = {
  }`,
   fragment: `${resultGLSL}${figureGLSL}
  in vec2 uv; in vec3 pigment;
- void main(){colour=vec4(grade(lighting()*pigment*texture(picture,uv).rgb,world),d[10].w);owner=uint(d[8].w);}`,
+ void main(){vec4 c=texture(picture,uv);if(d[7].z>0.&&c.a<.5)discard;colour=vec4(grade(lighting()*pigment*c.rgb,world),d[10].w);owner=uint(d[8].w);}`,
   wgsl: `${skinWGSL}
  struct Point{@builtin(position) position:vec4f,@location(0) uv:vec2f,@location(1) pigment:vec3f,@location(2) world:vec3f,@location(3) axis:vec3f}
  @vertex fn vertex(@location(0) position:vec3f,@location(1) normal:vec3f,@location(2) uv:vec2f,@location(3) tint:vec3f,${skinInputs3D})->Point{
@@ -121,6 +122,7 @@ export const mesh3D: Shader3D = {
    return Point(mat4x4f(d[0],d[1],d[2],d[3])*world,uv,tint*d[8].rgb,world.xyz,axis);
  }
  @fragment fn fragment(point:Point)->Result{
-   return Result(vec4f(grade(lighting(point.world,point.axis)*point.pigment*textureSample(picture,filtering,point.uv).rgb,point.world),d[10].w),u32(d[8].w));
+   let c=textureSample(picture,filtering,point.uv);if(d[7].z>0.&&c.a<.5){discard;}
+   return Result(vec4f(grade(lighting(point.world,point.axis)*point.pigment*c.rgb,point.world),d[10].w),u32(d[8].w));
  }`,
 }

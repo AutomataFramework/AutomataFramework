@@ -6,7 +6,7 @@ export function quayCrate() {
   const positions: number[] = [],
     uv: number[] = [],
     colours: number[] = []
-  const timber = [1, 0.74, 0.45],
+  const timber = [0.58, 0.38, 0.21],
     iron = [0.24, 0.31, 0.36]
   function plank(x: number, y: number, z: number, w: number, h: number, d: number, tint = timber, angle = 0) {
     const box = vintageBox3D('wood', { x: 0, y: 0, z: 0 }, { x: w, y: h, z: d }, 1)
@@ -20,7 +20,7 @@ export function quayCrate() {
       colours.push(...tint)
     }
   }
-  for (let i = 0; i < 6; i++) plank(0, 0.15 + i * 0.14, 0, 1.09, 0.136, 0.93, [0.81 - (i % 2) * 0.09, 0.46, 0.23])
+  for (let i = 0; i < 6; i++) plank(0, 0.15 + i * 0.14, 0, 1.09, 0.136, 0.93, [0.49 - (i % 2) * 0.07, 0.26, 0.13])
   for (const side of [-1, 1]) {
     plank(0, 0.5 + side * 0.45, 0, 1.2, 0.1, 1.05)
     for (const end of [-1, 1]) {
@@ -36,7 +36,7 @@ export function quayCrate() {
   const pixels = new Uint8Array(128 * 128 * 4)
   for (let y = 0; y < 128; y++)
     for (let x = 0; x < 128; x++) {
-      const grain = 205 + Math.round(16 * Math.sin(y * 3 + Math.sin(x / 13)) + ((17 * x + 43 * y) % 23))
+      const grain = 202 + Math.round(24 * Math.sin(y * 0.72 + Math.sin(x / 13)) + ((17 * x + 43 * y) % 19))
       pixels.set([grain, grain, grain, 255], (128 * y + x) * 4)
     }
   const image = writePng({ width: 128, height: 128, pixels })

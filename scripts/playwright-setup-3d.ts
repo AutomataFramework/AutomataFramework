@@ -26,8 +26,10 @@ export function selectedFiles(config: Pick<FullConfig, 'rootDir'>, args = proces
 
 export default function setup(config: FullConfig) {
   const selected = selectedFiles(config)
-  if (!selected || selected.some((path) => path.endsWith('/props.spec.ts')))
+  if (!selected || selected.some((path) => path.endsWith('/props.spec.ts'))) {
+    selected?.push(resolve(import.meta.dirname, '../packages/examples-3d/looks/tests/looks.spec.ts'))
     prepareCrate(resolve(import.meta.dirname, '../packages/examples-3d/props'))
+  }
   const { built, elapsed } = buildExamples({ tests: () => selected })
   console.log('Browser setup built ' + built + ' environments in ' + elapsed.toFixed(2) + ' ms.')
 }

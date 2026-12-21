@@ -7,7 +7,7 @@ import { playInput } from '../../../shell/src/features/play-input/input.ts'
 const at = (x: number, y: number, z: number) => ({ x, y, z })
 const parent = document.querySelector('main')!
 const buttons = [...document.querySelectorAll('button')]
-const feet = [at(3.24, 0, 3.58), at(4.45, 0, 3.82)]
+const feet = [at(3, 0, 3.58), at(4.45, 0, 3.82)]
 const {
   collision: {
     size: [width, height, depth],
@@ -27,7 +27,7 @@ const look = vintageLook3D({
   lightField,
   time: () => core.secondsFromTicks(tick),
   lessMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
-  contactPools: feet.map((position3D) => ({ position3D, radius: 0.58, strength: 0.67 })),
+  contactPools: feet.map((position3D, index) => ({ position3D, radius: index === 1 ? 0.72 : 0.58, strength: 0.67 })),
 })
 const own = core.createContext()
 const open = studio.openStage3D({ looks: [look], scene: { meshes: [...shell.meshes, ...fixtures] } })

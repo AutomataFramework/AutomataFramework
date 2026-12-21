@@ -73,6 +73,17 @@
       color: #c0d1e3;
       font-size: 13px;
     }
+    .touch {
+      display: none;
+    }
+    @media (pointer: coarse) {
+      .touch {
+        display: inline;
+      }
+      .mouse {
+        display: none;
+      }
+    }
     @media (max-width: 380px) {
       button {
         padding: 0 9px;
@@ -94,7 +105,10 @@
     <nav aria-label="Courtyard controls">
       <button aria-pressed="false">Show collision (A)</button><button>Center</button>
     </nav>
-    <small>Drag to orbit · Click canvas to look · Esc to release</small>
+    <small
+      >Drag to orbit · <span class="mouse">Click canvas to look · Esc to release</span
+      ><span class="touch">Double-tap to center</span></small
+    >
   </footer>
   <script type="module" src="./main.js"></script>
 </html>

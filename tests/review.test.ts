@@ -30,7 +30,7 @@ test('the owner reviews each milestone and approves target frames before work st
   expect(rules).toContain('direct preview links and inspection pictures')
   expect(rules).toContain('No unit of the next milestone may merge until the owner')
   expect(rules).toContain('owner must approve three target mockup frames')
-  expect(rules).toContain('day, dusk and night at 512 × 288')
+  expect(rules).toContain('day, dusk and night at 640 × 360')
   expect(rules).toContain('for `/looks/` before R2-4')
   expect(rules).toContain('for Lantern Yard before R5-7')
   expect(rules).toContain('each inspection picture beside its approved target')

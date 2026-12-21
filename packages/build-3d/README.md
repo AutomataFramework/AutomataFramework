@@ -29,18 +29,25 @@ automata inspect compare shots/before shots/after
 Each station and look gets a folder with `native.png`, `upscaled.png` and `inspect.json`. The default output is
 `shots/inspect`. Compare whole runs using the top-level report or compare two individual view folders.
 
+For the built Vintage courtyard, run `automata inspect --route /looks/ --output shots/courtyard`.
+Each of day, dusk, night, rain, fog and dusk-palette has a `vintage/` folder. The native picture is
+640 × 360 and the 3× picture is 1,920 × 1,080. Compare two runs with `automata inspect compare` and
+the two output directories.
+
 ### Connect a game
 
 Expose an `Inspection3D` object as `globalThis.__automata3D.inspect` when the built game is ready.
 
-- `stations(id)` selects the requested recipe, pauses the simulation at a repeatable tick and returns its
+- `stations(id)` selects the requested recipe, chooses a repeatable tick and returns its
   `{ station, look }` pairs. Use letters, digits, underscores and hyphens, starting with a letter or digit.
 - `render({ station, look, offset, layers })` sets that camera and look and resolves to the native RGBA
   picture. Offset is absolute. Move the image right by that many native pixels. Draw afresh on every call.
 - When `layers` is true, include a `layers` object with the owner names in `owners`, the subject name in
-  `figure`, and one byte per pixel in both `ownerIds` (indices into owners) and `depth` (linear, near 0 to far 255).
+  `figure`, and one owner index and one depth byte per pixel. Use `Uint8Array` or `Uint16Array` for `ownerIds`
+  and linear depth from near 0 to far 255 for `depth`.
   Include `background` RGBA bytes rendered without the figure, plus counts for `lights` in view, `triangles`
-  and `drawCalls`. All byte buffers are row-major Uint8Array values.
+  and `drawCalls`. Store buffers in row order. Use `Uint8Array` for RGBA and depth.
+- The command calls the optional `release()` after the last station or if capture fails.
 
 The histogram uses rounded Rec. 709 luma. Value and depth bands start at 0, 85 and 170. Palette share counts
 pixels matching Resurrect 64. Silhouette contrast is the mean absolute luma difference against the background

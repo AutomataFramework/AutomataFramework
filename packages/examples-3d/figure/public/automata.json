@@ -6,6 +6,40 @@
   "languages": ["en"],
   "start": "play",
   "look3D": "plain",
-  "assets": [],
-  "content": []
+  "assets": [
+    {
+      "kind": "model3D",
+      "role": "figure",
+      "id": "watchman-body",
+      "path": "built/watchman.glb"
+    },
+    {
+      "kind": "model3D",
+      "role": "figure",
+      "id": "keeper-body",
+      "path": "built/keeper.glb"
+    }
+  ],
+  "content": [
+    {
+      "kind": "appearance3D",
+      "id": "watchman",
+      "path": "content/watchman.json"
+    },
+    {
+      "kind": "figure3D",
+      "id": "watchman-figure",
+      "path": "built/watchman.json"
+    },
+    {
+      "kind": "appearance3D",
+      "id": "keeper",
+      "path": "content/keeper.json"
+    },
+    {
+      "kind": "figure3D",
+      "id": "keeper-figure",
+      "path": "built/keeper.json"
+    }
+  ]
 }

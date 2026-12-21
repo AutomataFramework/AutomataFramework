@@ -16,6 +16,7 @@ const parts = [
   'garment-pattern',
   'hair-build',
   'atlas',
+  'author',
   'commands',
 ]
 const layers = [...parts, 'author.ts']
@@ -48,7 +49,7 @@ test('only author reaches recipe checks, sculpting and commands at runtime', () 
     const imports = new Set(runtime)
     for (const match of text.matchAll(/(?:from\s*|import\s*\(?\s*)['"]([^'"]+)['"]/g)) imports.add(match[1]!)
     for (const name of imports) {
-      if (name.startsWith('node:')) expect(['atlas', 'commands', 'author.ts'], file).toContain(from)
+      if (name.startsWith('node:')) expect(['atlas', 'author', 'commands', 'author.ts'], file).toContain(from)
       else if (name === '@automataframework/build-3d') expect(author, file).toBe(true)
       else if (!name.startsWith('.'))
         expect(name, file).toMatch(/^(?:@automataframework\/(?:core|3d|base-3d)|zod)(?:\/|$)/)

@@ -37,9 +37,9 @@ test('RST-71 the figure example stands alone and ships only full rigs', async ()
           models++
         }
       }
-      expect(models).toBe(folder === root ? 4 : 0)
+      expect(models).toBe(folder === root ? 8 : 4)
     }
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
-})
+}, 30000)

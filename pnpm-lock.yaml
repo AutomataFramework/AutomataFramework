@@ -71,6 +71,21 @@ importers:
         specifier: 4.6.6
         version: 4.6.6
 
+  packages/characters-3d:
+    dependencies:
+      '@automataframework/3d':
+        specifier: workspace:*
+        version: link:../3d
+      '@automataframework/base-3d':
+        specifier: workspace:*
+        version: link:../base-3d
+      '@automataframework/core':
+        specifier: workspace:*
+        version: link:../core
+      zod:
+        specifier: 4.6.6
+        version: 4.6.6
+
   packages/core:
     dependencies:
       koota:

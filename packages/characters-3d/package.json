@@ -1,0 +1,47 @@
+{
+  "name": "@automataframework/characters-3d",
+  "version": "0.0.1",
+  "description": "Define and check appearance recipes for 3D characters.",
+  "license": "MIT",
+  "author": "McThayDT",
+  "homepage": "https://automataframework.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AutomataFramework/AutomataFramework.git",
+    "directory": "packages/characters-3d"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./author": {
+      "types": "./dist/author.d.ts",
+      "import": "./dist/author.js"
+    },
+    "./draw": {
+      "types": "./dist/draw.d.ts",
+      "import": "./dist/draw.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json"
+  },
+  "dependencies": {
+    "@automataframework/3d": "workspace:*",
+    "@automataframework/base-3d": "workspace:*",
+    "@automataframework/core": "workspace:*",
+    "zod": "4.6.6"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

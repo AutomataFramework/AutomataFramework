@@ -536,3 +536,11 @@ test('build-3d/build budget', () => {
   expect(over(plant(250, 'build-3d/src/features/build'))).toEqual([])
   expect(over(plant(251, 'build-3d/src/features/build'))).toEqual(['build-3d/build'])
 })
+
+test('characters-3d counts each authoring part and the three entries separately', () => {
+  for (const [part, limit] of Object.entries({ 'appearance-schema': 250, palette: 80, commands: 250, rest: 80 })) {
+    const folder = 'characters-3d/src' + (part === 'rest' ? '' : '/features/' + part)
+    expect(over(plant(limit, folder))).toEqual([])
+    expect(over(plant(limit + 1, folder))).toEqual(['characters-3d/' + part])
+  }
+})

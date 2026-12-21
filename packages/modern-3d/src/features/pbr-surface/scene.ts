@@ -41,6 +41,7 @@ export function sceneCommands3D(
 ) {
   const solid = meshes.map((mesh): Command3D => {
     const { material, data } = surfaceData3D(mesh, settings)
+    data[39] = 1
     const vertices = packScene3D(mesh)
     // Adjacent sectors share a wall plane, with one inward normal per side.
     data[35] = Number(!!mesh.lightmapRegion)

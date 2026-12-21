@@ -1,5 +1,5 @@
 import { plainScene3D } from '../built-scene/plain.ts'
-import type { Batch3D } from '../backend/backend.ts'
+import type { Batch3D, Program3D } from '../backend/backend.ts'
 import type { GraphicsBackend3D } from '../backend/index.ts'
 import type { BuiltScene3D, DrawList3D, FrameTargets3D, QualityTier3D, Shot3D } from '../draw-list/list.ts'
 import type { FrameHooks3D } from '../frame-hooks/listener.ts'
@@ -17,6 +17,9 @@ export type FramePipeline3D = {
   close(): void
 }
 
+// One built-scene program per backend, shared by looks and quality tiers.
+const scenePrograms = new WeakMap<GraphicsBackend3D, Program3D>()
+
 export function framePipeline3D(look: Look3D): FramePipeline3D {
   // The backend caches programs by source identity until the stage releases it.
   const source = program3D(look)
@@ -33,7 +36,11 @@ export function framePipeline3D(look: Look3D): FramePipeline3D {
       present = backend.createProgram(source)
       opacity = scene?.opacity
       if (!scene?.meshes.length) return
-      const program = backend.createProgram(plainScene3D)
+      let program = scenePrograms.get(backend)
+      if (!program) {
+        program = backend.createProgram(plainScene3D)
+        scenePrograms.set(backend, program)
+      }
       for (const { positions, normals, owner, material, lightmapRegion } of scene.meshes) {
         const vertices = new Float32Array((positions.length / 3) * 11)
         for (let i = 0; i < positions.length / 3; i++) {
@@ -71,14 +78,15 @@ export function framePipeline3D(look: Look3D): FramePipeline3D {
         uniforms.set([position3D.x, position3D.y, position3D.z], 20)
         uniforms[19] = opacity?.(uniforms[35]!) ?? 1
       }
-      function viewport({ geometry, uniforms }: Batch3D) {
-        if (geometry.program?.pass === 'splat') {
+      function viewport({ draws, program }: Pick<DrawList3D['solid'], 'draws' | 'program'>) {
+        for (const { geometry, uniforms } of draws) {
+          if ((geometry.program ?? program).pass !== 'splat') continue
           uniforms[30] = 1.5 / targets.width
           uniforms[31] = 1.5 / targets.height
         }
       }
-      frame.solid.draws.forEach(viewport)
-      for (const group of frame.faded) group.draws.forEach(viewport)
+      viewport(frame.solid)
+      frame.faded.forEach(viewport)
       backend.drawSurfaces(built.length ? { ...frame.solid, draws: [...built, ...frame.solid.draws] } : frame.solid)
       hooks.postSolid(targets, frame)
       hooks.beforePresent(targets)

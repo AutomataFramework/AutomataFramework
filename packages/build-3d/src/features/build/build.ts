@@ -89,7 +89,7 @@ function manifest(
     ...(plan.anatomy.length ? { kits: hash(json(kits)) } : {}),
     shellVersion: 4,
     ...(palette && { palette: hash(json(palette)) }),
-    ...(plan.splats.some(({ kind }) => kind === 'canopy') ? { canopyVersion: 2 } : {}),
+    ...(plan.splats.some(({ kind }) => kind === 'canopy') ? { canopyVersion: 3 } : {}),
     id,
     profile: profile ? 'coarse' : 'default',
     revision: plan.revision,

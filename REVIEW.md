@@ -72,6 +72,32 @@ Use the finding format above with the inspection picture as evidence for each fi
 - **Detail density, signage and storytelling.** Look for signs, marks, wear and small objects that tell who uses
   the place. Flag walls with only a bare material and corners left empty by accident.
 
+### 3D interactive and craft gates
+
+Play each affected route live. Static scripted pictures alone cannot clear these gates.
+Block on any failure, including visible craft defects that predate the change.
+
+- **Motion.** For every rendering or camera change, turn slowly through 360° at 12–24 angles and sweep
+  from near to far. Keep the player visible throughout. Measure and bound per-pixel temporal variance
+  on foliage and characters. Reject screen-filling artifacts and automatic swaps to distant billboards.
+- **Looks.** Check `plain`, `vintage` and `modern` on every affected route. Require built environments in
+  Plain. Unit-test `modernMaterials3D` for real texture and normal maps on every textured Vintage built
+  material. Compare matching Day floor and wall samples across Modern and Vintage (ΔL* ≤ 15).
+  Require readable Night and Rain floors (mean linear value ≥ 0.12) and visible lantern light pools.
+- **Grounding.** Check Low, Medium and High. Require ≥ 15% contact darkening within 5 cm of the base
+  of every figure and freestanding prop relative to the surrounding surface.
+- **Touch.** Default to a floating stick that snaps to a press anywhere in the bottom-left quarter and
+  stays anchored until release. No right-side action may capture that press. On the brightest floor,
+  even when faded, require ≥ 4.5:1 label-to-backing and ≥ 3:1 backing-to-scene contrast.
+  Reject single-letter fallbacks for truncated labels.
+- **Characters.** Clothe gameplay showcase figures, model shoes and reject A-pose idles. Reserve bare
+  mannequins for the body showcase. Before sign-off, match Chromium renders side by side with camera-aligned
+  hair turnarounds, garment flats and action key poses. Drive locomotion phase by distance travelled.
+  Check reach, wave and jump from behind and at ¾ angles. No skin may break through garments.
+- **Shell.** Match device labels, Recenter, Move and Style wording, reset key, HUD chip formatting and
+  top-bar presence across routes. Move, pause, return to the main menu and start again. Verify that
+  player position, camera and controls return to their initial state.
+
 ### Milestone pause
 
 At the end of R1, R2, R3, R4 and each phase of R5, the last unit posts direct preview links and inspection pictures.

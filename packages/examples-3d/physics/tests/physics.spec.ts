@@ -18,6 +18,7 @@ test.use({
 })
 function sample(page: Page) {
   return page.evaluate(async () => {
+    await new Promise(requestAnimationFrame)
     const { owner, width, height } = await (globalThis as Browser)['__automata3D'].read()
     const canvas = document.querySelector('canvas')!.getBoundingClientRect()
     const controls = [...document.querySelectorAll('button')].map((button) => button.getBoundingClientRect())
@@ -85,6 +86,8 @@ for (const backend of ['webgl2', 'webgpu'])
     await button(/Back/).tap()
     await button('Start').tap()
     await page.waitForFunction(() => (globalThis as Browser)['__automata'].screen() === 'play')
+    // The shell enters play before the resized render targets receive their first frame.
+    await page.waitForFunction(() => (globalThis as Browser)['__automata'].state().tick > 0)
     const first = await sample(page)
     expect(await page.evaluate(() => (globalThis as Browser)['__automata3D'].renderer())).toBe(backend)
     await page.waitForFunction(() => (globalThis as Browser)['__automata'].state().tick >= 150)

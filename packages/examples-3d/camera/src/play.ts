@@ -1,3 +1,4 @@
+import { studioShell } from './stage.ts'
 import * as core from '@automataframework/core'
 import * as studio from '@automataframework/3d'
 import * as scene from '@automataframework/3d/scene'
@@ -11,30 +12,25 @@ export async function play(orbit: boolean) {
   const shoulder = scene.createShoulderCamera3D(settings),
     around = scene.createOrbitCamera3D(settings)
   const camera = orbit ? around : shoulder
-  const { own, parent, stage, input, init, fadeable } = await room((id) => camera.fades[id] ?? 1)
+  const { open, init, fadeable } = await room((id) => camera.fades[id] ?? 1)
   const position3D = at(-3.5, 0, 0)
-  const button = document.querySelector('button')!
   let direction = 0
   function walk() {
     direction = position3D.x < 0 ? 1 : -1
-    button.disabled = true
-    button.textContent = 'Walking…'
   }
-  button.addEventListener('click', walk)
   const id = 'automata-boy'
-  const game: core.Game<number> = {
+  const game: core.Game<{ status: string }> = {
     init(_, world) {
       init()
       scene.spawnFigure3D(world, id, { position3D })
-      return 0
+      scene.stepFigures3D(world)
+      return { status: 'Ready' }
     },
     update(state) {
       if (core.wasPressed('walk') && !direction) walk()
       position3D.x += direction * 0.035
       if (direction * position3D.x >= 3.5) {
         direction = 0
-        button.disabled = false
-        button.textContent = 'Walk back'
       }
       const entity = [...state.world.query(scene.pose3D)][0]!
       const facing = (direction * Math.PI) / 4
@@ -62,6 +58,7 @@ export async function play(orbit: boolean) {
       const controls = { target, fadeable, look: scene.readLook3D(), recenter: core.wasPressed('recenter') }
       if (orbit) scene.updateOrbitCamera3D(around, controls, worldQuery3D(), state.tick, settings)
       else scene.updateShoulderCamera3D(shoulder, controls, worldQuery3D(), state.tick, settings)
+      state.game.status = direction ? 'Walking' : position3D.x < 0 ? 'Ready' : 'Walk back'
       return state
     },
     draw({ world }) {
@@ -69,18 +66,5 @@ export async function play(orbit: boolean) {
       studio.drawFigure3D(id, [...world.query(scene.pose3D)][0]!.get(scene.pose3D)!, { owner: 60001 })
     },
   }
-  let state = core.provide(own, () => core.newState(game, { players: 1, seed: 7 }))
-  let previous = performance.now()
-  function live(now: number) {
-    previous = Math.max(previous, now - 250)
-    for (; previous <= now; previous += 1000 / core.ticksPerSecond)
-      state = core.provide(own, () => core.step(game, state, input.real()))
-    stage.draw(game, state)
-    requestAnimationFrame(live)
-  }
-  stage.limitPixelRatio(1)
-  onresize = () => stage.fit(parent.clientWidth, parent.clientHeight)
-  dispatchEvent(new Event('resize'))
-  live(previous)
-  Object.assign(globalThis, { __automata3D: { read: stage.readTargets3D, camera, position3D } })
+  return { game, options: studioShell(open, { camera, position3D }) }
 }

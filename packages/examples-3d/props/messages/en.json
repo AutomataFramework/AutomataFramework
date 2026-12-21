@@ -1,0 +1,7 @@
+{
+  "howToPlay": "Change distance to compare detail. Show the collision box.",
+  "stickKeys": "{up} {left} {down} {right}",
+  "statusLabel": "Crate",
+  "startExample": "Start",
+  "collisionLabel": "Collision"
+}

@@ -1,3 +1,4 @@
+import { start, resume } from '../../camera/start.ts'
 import { test, expect } from '@playwright/test'
 import { join } from 'node:path'
 import { buildProps } from '../../../../scripts/preview.ts'
@@ -46,12 +47,13 @@ for (const backend of ['webgl2', 'webgpu']) {
       })
     })
     const open = async (query: string) => {
-      await page.goto('http://localhost/props/' + query)
+      await page.goto('http://localhost/props/' + (query ? query + '&touch' : '?touch'))
+      await start(page)
       await page.waitForFunction(() => !!(globalThis as Browser)['__automata3D'])
       expect(await page.evaluate(() => (globalThis as Browser)['__automata3D'].rendererName3D())).toBe(backend)
     }
     await open('')
-    const buttons = page.getByRole('button')
+    const buttons = page.locator('.touch .pad')
     async function sample() {
       return page.evaluate(async () => {
         await new Promise(requestAnimationFrame)
@@ -72,9 +74,10 @@ for (const backend of ['webgl2', 'webgpu']) {
     expect(Math.min(day.left, day.right, day.wall)).toBeGreaterThan(500)
     // The game consumes queued keys and polls the gamepad on animation frames.
     const frame = () => page.evaluate(() => new Promise(requestAnimationFrame))
-    const header = page.locator('header')
+    const header = page.getByRole('group', { name: 'Crate', exact: true })
+    const collision = page.getByRole('group', { name: 'Collision', exact: true })
     await expect(header).toContainText('lod0 · 1152/4000')
-    await buttons.nth(1).tap()
+    await page.getByRole('button', { name: 'LOD', exact: true }).tap()
     await expect(header).toContainText('lod1 · 1000/1000')
     const middle = await sample()
     expect(middle.right).toBeGreaterThan(500)
@@ -84,16 +87,16 @@ for (const backend of ['webgl2', 'webgpu']) {
     const far = await sample()
     expect(far.right).toBeGreaterThan(500)
     expect(far.right).toBeLessThan(middle.right)
-    await buttons.nth(1).tap()
+    await page.getByRole('button', { name: 'LOD', exact: true }).tap()
     await expect(header).toContainText('lod0')
-    await buttons.first().tap()
-    await expect(buttons.first()).toContainText('Hide')
+    await page.getByRole('button', { name: 'Collision', exact: true }).tap()
+    await expect(collision).toContainText('On')
     expect((await sample()).value).not.toBe(day.value)
-    const canvas = page.locator('canvas')
+    const canvas = page.locator('canvas').first()
     await page.keyboard.down('ArrowRight')
     await page.waitForFunction(() => (globalThis as Browser)['__automata3D'].yaw() !== 0)
     await page.keyboard.up('ArrowRight')
-    await buttons.last().tap()
+    await page.getByRole('button', { name: 'Reset', exact: true }).tap()
     await page.waitForFunction(() => (globalThis as Browser)['__automata3D'].yaw() === 0)
     const pad = (button: number) =>
       page.evaluate((value) => {
@@ -101,7 +104,7 @@ for (const backend of ['webgl2', 'webgpu']) {
       }, button)
     await page.keyboard.press('KeyA')
     await frame()
-    await expect(buttons.first()).toContainText('Show')
+    await expect(collision).toContainText('Off')
     // Both bindings drive the same action. Sample the key release before the next press.
     await frame()
     await pad(2)
@@ -111,7 +114,7 @@ for (const backend of ['webgl2', 'webgpu']) {
     await frame()
     await pad(0)
     await frame()
-    await expect(buttons.first()).toContainText('Hide')
+    await expect(collision).toContainText('On')
     await pad(-1)
     const yaw = () => page.evaluate(() => (globalThis as Browser)['__automata3D'].yaw())
     const touch = (type: string, clientX: number) =>
@@ -147,6 +150,7 @@ for (const backend of ['webgl2', 'webgpu']) {
     await page.waitForFunction(() => !!document.pointerLockElement)
     await page.keyboard.press('Escape')
     await page.waitForFunction(() => !document.pointerLockElement)
+    await resume(page)
     expect(errors).toEqual([])
   })
 }

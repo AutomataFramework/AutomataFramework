@@ -374,6 +374,7 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Preserve model bounds and UV seams while reducing triangles | `packages/build-3d/tests/levels.test.ts` | "RST-32 collapsed levels keep bounding extrema and both sides of UV seams" |
 | Prepare two levels and 16 cutout views with depth | `packages/build-3d/tests/asset.test.ts` | "RST-94 every atlas cell contains a cutout and depth, and both levels reproduce" |
 | Inspect a model and check sector budgets through CLI and MCP | `packages/tools/tests/features/commands/packs.test.ts` | "RST-2 and RST-83 prepare and check a model from both interfaces" |
+| Start, adjust settings, pause and resume the eight Vintage 3D examples | `packages/examples-3d/looks/tests/looks.spec.ts` | "RST-67, RST-68 explore the Vintage courtyard" |
 | Orbit a prepared crate, cycle mesh and card distances, read budgets and toggle collision | `packages/examples-3d/props/tests/props.spec.ts` | "RST-67, RST-68 explore the quay crate" |
 | Inspect a built Vintage plan at 640 × 360, shift one pixel and release the inspection stage | `packages/examples-3d/looks/tests/looks.spec.ts` | "RST-67, RST-68 explore the Vintage courtyard" |
 | Orbit the Vintage courtyard and check full-screen palette blocks and opening seams | `packages/examples-3d/looks/tests/looks.spec.ts` | "RST-67, RST-68 explore the Vintage courtyard" |

@@ -1,10 +1,14 @@
+import { start } from '../../camera/start.ts'
 import { test, expect } from '@playwright/test'
 import { join } from 'node:path'
 import { buildCapsule } from '../../../../scripts/preview.ts'
 test.use({
   browserName: 'chromium',
   hasTouch: true,
-  launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] },
+  launchOptions: {
+    ...(process.env.AUTOMATA_CHROMIUM ? { executablePath: process.env.AUTOMATA_CHROMIUM } : {}),
+    args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+  },
 })
 test('RST-67 and RST-68 jump leaves the deck and lands again', async ({ page }, info) => {
   const folder = info.outputPath('capsule')
@@ -14,6 +18,7 @@ test('RST-67 and RST-68 jump leaves the deck and lands again', async ({ page }, 
   )
   await page.addInitScript(() => Object.defineProperty(navigator, 'gpu', { value: undefined }))
   await page.goto('http://localhost/capsule/')
+  await start(page)
   type Host = typeof globalThis & { __automata3D: { position(): { y: number } } }
   await page.waitForFunction(() => !!(globalThis as Host)['__automata3D'])
   await page.keyboard.down('Space')

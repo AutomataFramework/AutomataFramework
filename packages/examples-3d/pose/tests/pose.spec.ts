@@ -1,3 +1,4 @@
+import { start, resume } from '../../camera/start.ts'
 import { test, expect } from '@playwright/test'
 import { join } from 'node:path'
 import { buildPose, buildCapsule } from '../../../../scripts/preview.ts'
@@ -51,14 +52,15 @@ for (const route of ['/pose/', '/capsule/'])
         ],
       })
     })
-    await page.goto('http://localhost' + route)
+    await page.goto('http://localhost' + route + '?touch')
+    await start(page)
     await page.waitForFunction(() => !!(globalThis as Browser)['__automata3D'])
     const pixels = await page.evaluate(async () => {
       const { owner } = await (globalThis as Browser)['__automata3D'].read()
       return [owner.includes(60001), owner.some((id) => id >= 7 && id <= 30)]
     })
     expect(pixels).toEqual([true, true])
-    const canvas = page.locator('canvas')
+    const canvas = page.locator('canvas').first()
     const yaw = () => page.evaluate(() => (globalThis as Browser)['__automata3D'].yaw())
     const touch = (type: string, clientX: number) =>
       canvas.dispatchEvent(type, { pointerType: 'touch', pointerId: 5, clientX, clientY: 150 })
@@ -90,10 +92,19 @@ for (const route of ['/pose/', '/capsule/'])
     await page.waitForFunction(() => !!document.pointerLockElement)
     await page.keyboard.press('Escape')
     await page.waitForFunction(() => !document.pointerLockElement)
+    await resume(page)
 
+    if (route === '/pose/') {
+      await page.getByRole('button', { name: 'Gait' }).tap()
+      await expect(page.locator('.chip.text')).toContainText('Run')
+      await page.keyboard.press('KeyG')
+      await expect(page.locator('.chip.text')).toContainText('Crouch')
+      await page.keyboard.press('KeyG')
+      await expect(page.locator('.chip.text')).toContainText('Walk')
+    }
     const action = () => page.evaluate(() => (globalThis as Browser)['__automata3D'].action())
     const expected = route === '/pose/' ? 'reach' : 'jump'
-    await page.locator('#act').tap()
+    await page.getByRole('button', { name: route === '/pose/' ? 'Reach' : 'Jump', exact: true }).tap()
     await expect.poll(action).toBe(expected)
     await expect.poll(action, { timeout: 20000 }).toBe('')
     await page.keyboard.press('Space')

@@ -1,0 +1,36 @@
+{
+  "format": 1,
+  "id": "settings",
+  "kind": "screen",
+  "title": "settings",
+  "back": true,
+  "items": [
+    {
+      "type": "steps",
+      "id": "graphics",
+      "label": "graphics",
+      "setting": "graphics",
+      "levels": ["graphicsAuto", "graphicsLow", "graphicsMedium", "graphicsHigh"]
+    },
+    {
+      "type": "switch",
+      "id": "frame-counter",
+      "label": "frameCounter",
+      "setting": "frameCounter"
+    },
+    {
+      "type": "button",
+      "id": "controls",
+      "label": "controls",
+      "does": "controls",
+      "opens": true
+    },
+    {
+      "type": "button",
+      "id": "sound",
+      "label": "sound",
+      "does": "sound",
+      "opens": true
+    }
+  ]
+}

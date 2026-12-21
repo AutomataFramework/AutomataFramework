@@ -1,14 +1,15 @@
+import { limits, measure } from '../asset-budget/budget.ts'
+import { simplify } from '../asset-simplify/levels.ts'
+import { render } from '../asset-impostor/render.ts'
 import { isDeepStrictEqual } from 'node:util'
-import { hash, row, settingsHash, checkPictures, retiredCopies } from '../picture-classes/manifest.ts'
-import { pictureInput } from '../picture-classes/input.ts'
-import type { preparePictures } from '../picture-vintage/prepare.ts'
-import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, writeFileSync, unlinkSync } from 'node:fs'
+import { hash, row, settingsHash } from '../picture-classes/manifest.ts'
+import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { z } from 'zod'
 import type { Problem } from '@automataframework/core'
 import { readGlb3D, readSkin3D } from '@automataframework/3d/scene'
 import { cameraLayer, fitCollision } from '../asset-collision/fit.ts'
-import { sizes } from '../asset-read/read.ts'
+import { encode, sizes } from '../asset-read/read.ts'
 
 const identifier = z.string().regex(/^[a-zA-Z0-9_-]+$/)
 const positive = z.coerce.number().positive().optional()
@@ -81,50 +82,43 @@ function describe(options: Options, sourceHash: string, bytes: Uint8Array) {
     if (!skin.ok || skin.value.joints.length > 64) throw Error('Prepare the skin again.')
   }
   const fit = fitCollision(model.meshes)
-  return {
+  const files: Record<string, Uint8Array> = { 'model.glb': bytes }
+  function levels() {
+    if (settings.class === 'figure') return
+    const max = limits(settings.class)
+    const near = simplify(model.meshes, max.lod0),
+      middle = simplify(near, max.lod1)
+    const budget = measure(settings.class, model, near, middle)
+    const { impostor, files: atlases } = render(
+      { ...model, meshes: near },
+      fit.size,
+      settings.class === 'prop-small' ? 64 : 128,
+    )
+    files['lod0.glb'] = near === model.meshes ? bytes : encode({ ...model, meshes: near }, max.side)
+    files['lod1.glb'] = middle === near ? files['lod0.glb'] : encode({ ...model, meshes: middle }, max.side)
+    Object.assign(files, atlases)
+    return { budget, impostor }
+  }
+  const detail = levels()
+  const manifest = {
     id,
     ...settings,
     source: { path: file, sha256: sourceHash },
-    optionsHash: hash(JSON.stringify(settings, Object.keys(settings).toSorted())),
-    outputs: [{ path: 'model.glb', sha256: hash(bytes) }],
+    optionsHash: settingsHash(settings),
+    ...detail,
+    outputs: Object.entries(files).map(([path, data]) => ({ path, sha256: hash(data) })),
     ...fit,
     camera: cameraLayer(settings.class, fit.size, settings.camera),
     stated: settings.camera !== undefined,
   }
+  return { manifest, files }
 }
 export function save(cwd: string, options: Options, source: Uint8Array, bytes: Uint8Array) {
-  const manifest = describe(options, hash(source), bytes)
+  const { manifest, files } = describe(options, hash(source), bytes)
   const folder = 'public/models/' + options.id
-  return write(cwd, folder, 'manifest.json', manifest, new Map([['model.glb', bytes]]))
+  return write(cwd, folder, 'manifest.json', manifest, new Map(Object.entries(files)))
 }
-const provenance = input.pick({ origin: true, clearance: true })
-const picture = pictureInput.extend(provenance.shape)
-export function checkAssets3D(cwd: string, listed: Set<string>) {
-  return [...checkModels3D(cwd, listed), ...checkPictures((path) => local(cwd, path), provenance)]
-}
-export function savePictures(
-  cwd: string,
-  value: unknown,
-  sources: Buffer[],
-  result: Awaited<ReturnType<typeof preparePictures>>,
-) {
-  const { file, ...options } = picture.parse(value)
-  const { files, range, platformDecode } = result
-  const manifest = {
-    ...options,
-    source: { path: file, sha256: hash(Buffer.concat(sources)) },
-    optionsHash: settingsHash({ ...options, platformDecode }),
-    outputs: Array.from(files, ([path, bytes]) => ({ path, sha256: hash(bytes) })),
-    range,
-    platformDecode,
-  }
-  const folder = 'public/textures/' + options.id
-  const retired = retiredCopies((name) => local(cwd, folder + '/' + name), options.id, options.class, files)
-  write(cwd, folder, options.class + '.manifest.json', manifest, files)
-  for (const path of retired) unlinkSync(path)
-  return folder
-}
-function write(
+export function write(
   cwd: string,
   folder: string,
   name: string,
@@ -139,7 +133,7 @@ function write(
   const index = rows.findIndex(
     (line) => line.startsWith('| ' + manifest.id + ' | ' + manifest.class + ' |') && line.split('|').length === 9,
   )
-  rows[index < 0 ? rows.length : index] = row(manifest)
+  rows[index < 0 ? rows.length : index] = row(manifest, name === 'manifest.json')
   const outputs = Array.from(files, ([path, bytes]) => ({ path: local(cwd, folder + '/' + path), bytes }))
   const file = local(cwd, folder + '/' + name)
   mkdirSync(join(cwd, folder), { recursive: true })
@@ -158,11 +152,6 @@ export function checkModels3D(cwd: string, listed = new Set<string>()): Problem[
       file = 'models/' + id + '/manifest.json'
       if (!identifier.safeParse(id).success) throw Error('Remove the unlisted model file.')
       const path = local(cwd, 'public/' + file)
-      if (
-        !existsSync(path) ||
-        readdirSync(join(root, id)).some((name) => !['model.glb', 'manifest.json'].includes(name))
-      )
-        throw Error('Prepare every file under models.')
       const m = JSON.parse(readFileSync(path, 'utf8'))
       if (!m.clearance?.trim()) throw Error(id + ' needs dated clearance with --clearance.')
       if (!('camera' in m)) throw Error(id + ' needs a camera layer.')
@@ -176,9 +165,24 @@ export function checkModels3D(cwd: string, listed = new Set<string>()): Problem[
             .string()
             .regex(/^[a-f0-9]{64}$/)
             .parse(m.source.sha256)
-      const expected = describe(options, sourceHash, readFileSync(local(cwd, 'public/models/' + id + '/model.glb')))
+      const names = readdirSync(join(root, id)).filter((name) => name !== 'manifest.json')
+      if (
+        names.length !== m.outputs.length ||
+        names.some((name) => {
+          const digest = hash(readFileSync(local(cwd, 'public/models/' + id + '/' + name)))
+          return !m.outputs.some(
+            (entry: { path: string; sha256: string }) => entry.path === name && entry.sha256 === digest,
+          )
+        })
+      )
+        throw Error('Prepare every file under models.')
+      const { manifest: expected } = describe(
+        options,
+        sourceHash,
+        readFileSync(local(cwd, 'public/models/' + id + '/model.glb')),
+      )
       if (!isDeepStrictEqual(m, JSON.parse(JSON.stringify(expected)))) throw Error(id + ' changed since preparation.')
-      if (!readFileSync(local(cwd, 'SOURCE.md'), 'utf8').split('\n').includes(row(expected)))
+      if (!readFileSync(local(cwd, 'SOURCE.md'), 'utf8').split('\n').includes(row(expected, true)))
         throw Error(id + ' needs its matching SOURCE.md row.')
     }
     return []

@@ -27,7 +27,7 @@ type IndexedPicture = {
   transparency?: Uint8Array
 }
 
-/** Write opaque RGB from RGBA, or one byte per palette index with optional alpha per entry. */
+/** Write RGB or RGBA from RGBA, or one byte per palette index with optional alpha per entry. */
 export function writePng(image: Picture | IndexedPicture, alpha = false): Uint8Array {
   const { width, height } = image
   const indexed = 'indices' in image

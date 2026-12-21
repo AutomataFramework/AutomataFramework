@@ -442,6 +442,8 @@ test('RST-1 tools keep 3,000 lines across six parts and 60 for command packs', (
 })
 
 for (const folder of [
+  'examples-3d/pose',
+  'examples-3d/capsule',
   'examples-3d/figure',
   'examples-3d/looks',
   'examples-3d/sectors',
@@ -555,6 +557,13 @@ test('build-3d/build budget', () => {
 
 test('characters-3d counts each authoring part and the three entries separately', () => {
   const characterParts = {
+    'motion-intent': 150,
+    gait: 250,
+    'body-motion': 200,
+    hands: 150,
+    'face-motion': 150,
+    actions: 200,
+    'motion-layer': 150,
     'appearance-schema': 250,
     palette: 80,
     'body-shape': 250,
@@ -595,9 +604,17 @@ test('blueprint-compile budget', () =>
 test('build-3d/asset-read budget', () =>
   expect(over(plant(201, 'build-3d/src/features/asset-read'))).toEqual(['build-3d/asset-read']))
 
+test('build-3d/asset-quadrics budget', () =>
+  expect(over(plant(201, 'build-3d/src/features/asset-quadrics'))).toEqual(['build-3d/asset-quadrics']))
+test('build-3d/asset-simplify budget', () =>
+  expect(over(plant(301, 'build-3d/src/features/asset-simplify'))).toEqual(['build-3d/asset-simplify']))
+test('build-3d/asset-impostor budget', () =>
+  expect(over(plant(251, 'build-3d/src/features/asset-impostor'))).toEqual(['build-3d/asset-impostor']))
 test('build-3d/asset-collision budget', () =>
   expect(over(plant(251, 'build-3d/src/features/asset-collision'))).toEqual(['build-3d/asset-collision']))
 
+test('build-3d/asset-budget budget', () =>
+  expect(over(plant(151, 'build-3d/src/features/asset-budget'))).toEqual(['build-3d/asset-budget']))
 test('build-3d/asset-source budget', () =>
   expect(over(plant(201, 'build-3d/src/features/asset-source'))).toEqual(['build-3d/asset-source']))
 

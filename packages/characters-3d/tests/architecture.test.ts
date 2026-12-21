@@ -6,7 +6,9 @@ import { layerProblems } from '../../../tests/lib/layers.ts'
 import manifest from '../package.json' with { type: 'json' }
 
 const source = resolve(import.meta.dir, '../src')
+const play = ['motion-intent', 'gait', 'body-motion', 'hands', 'face-motion', 'actions', 'motion-layer']
 const parts = [
+  ...play,
   'appearance-schema',
   'palette',
   'body-shape',
@@ -40,7 +42,7 @@ test('only author reaches recipe checks, sculpting and commands at runtime', () 
     const path = resolve(source, file)
     const text = readFileSync(path, 'utf8')
     const from = owner(file)
-    const author = layers.includes(from)
+    const author = layers.includes(from) && !play.includes(from)
     expect([...layers, 'index.ts', 'draw.ts'], file).toContain(from)
     expect(text, file).not.toMatch(/\b(document|window|navigator)\b/)
     if (!author && from !== 'draw.ts')
@@ -58,7 +60,8 @@ test('only author reaches recipe checks, sculpting and commands at runtime', () 
         expect([...layers, 'index.ts', 'draw.ts'], file).toContain(to)
         if (!author && !runtime.has(name) && ['appearance-schema', 'index.ts'].includes(to)) continue
         if (from !== to) {
-          expect(author, file).toBe(true)
+          if (!author) expect(play, file).toContain(to)
+          if (from === 'index.ts') continue
           expect(layers, file).toContain(to)
           expect(layers.indexOf(to), file).toBeLessThan(layers.indexOf(from))
         }

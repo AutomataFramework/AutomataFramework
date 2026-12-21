@@ -3,6 +3,7 @@ export type GeometryDescription3D = {
   vertices: Float32Array<ArrayBuffer>
   skin?: Float32Array<ArrayBuffer>
   texture?: Texture3D
+  cutout?: boolean
   program?: Program3D
 }
 export type TextureSource3D = {

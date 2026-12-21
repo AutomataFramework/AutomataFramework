@@ -1,6 +1,7 @@
+import { savePictures } from './picture-source.ts'
 import { readFileSync } from 'node:fs'
 import type { z } from 'zod'
-import { input as modelInput, local, savePictures } from '../asset-source/source.ts'
+import { input as modelInput, local } from '../asset-source/source.ts'
 import { pictureInput } from '../picture-classes/input.ts'
 import { preparePictures } from '../picture-vintage/prepare.ts'
 import type { OpenBrowser } from '../platform-decode/decode.ts'

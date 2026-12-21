@@ -13,8 +13,9 @@ type Entry = {
   optionsHash: string
   outputs: { sha256: string }[]
 }
-export function row(m: Entry) {
-  return `| ${m.id} | ${m.class} | ${m.origin} | ${m.clearance} | ${m.source.sha256} | ${m.optionsHash} | ${m.outputs.map((output) => output.sha256).join(' ')} |`
+export function row(m: Entry, model = false) {
+  const outputs = model ? m.outputs.slice(0, 1) : m.outputs
+  return `| ${m.id} | ${m.class} | ${m.origin} | ${m.clearance} | ${m.source.sha256} | ${m.optionsHash} | ${outputs.map((output) => output.sha256).join(' ')} |`
 }
 export const settingsHash = (settings: object) => hash(JSON.stringify(settings, Object.keys(settings).toSorted()))
 const digest = z.string().regex(/^[a-f0-9]{64}$/)

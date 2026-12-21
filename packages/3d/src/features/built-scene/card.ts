@@ -13,7 +13,7 @@ export function selectDetail3D(model: Detail3D, eye: Vector3D, base: Vector3D) {
   const distance = length3D(offset),
     far = budget.limits.far
   if (distance <= far) {
-    const level = distance <= far * 0.85 ? 'lod0' : 'lod1'
+    const level = distance <= far * 0.5 ? 'lod0' : 'lod1'
     return { level, asset: id + '-' + level, position3D: base }
   }
   const { directions } = impostor
@@ -32,6 +32,7 @@ export function selectDetail3D(model: Detail3D, eye: Vector3D, base: Vector3D) {
     b = Math.cos(yaw)
   return {
     level: 'impostor',
+    view,
     asset: id + '-view-' + view,
     position3D: { x: center.x + shift * offset.x, y: center.y + shift * offset.y, z: center.z + shift * offset.z },
     scale3D: { x: scale, y: scale, z: scale },

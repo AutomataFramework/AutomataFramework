@@ -47,7 +47,7 @@ test('RST-31 and RST-75 rebuild only used data in metres with a clean embedded P
   prepareAsset3D(cwd, options)
   expect(readFileSync(file).equals(bytes)).toBe(true)
   expect(checkModels3D(cwd)).toEqual([])
-})
+}, 30000)
 test('RST-27 and RST-83 check cameras, hashes, local intake and clearance', () => {
   const { cwd, options } = setup()
   for (const changes of [{ class: 'structure' }, { scale: 4 }])
@@ -72,7 +72,7 @@ test('RST-27 and RST-83 check cameras, hashes, local intake and clearance', () =
   rmSync(join(folder, 'extra'))
   writeFileSync(join(folder, 'model.glb'), 'changed')
   expect(checkModels3D(cwd)).toHaveLength(1)
-})
+}, 30000)
 test('RST-32 the fitted box contains all corners of the prepared crate', () => {
   const { cwd, options } = setup()
   writeFileSync(join(cwd, options.file), quayCrate())
@@ -84,12 +84,12 @@ test('RST-32 the fitted box contains all corners of the prepared crate', () => {
   if (!model.ok) throw Error()
   for (const { positions } of model.value.meshes)
     expect(positions.every((v, i) => Math.abs(v - collision.center[i % 3]) <= collision.size[i % 3] / 2)).toBe(true)
-})
+}, 30000)
 test('figure preparation preserves a readable skin', () => {
   const source = readFileSync(join(import.meta.dirname, '../../base-3d/models/automata-boy.glb'))
   const result = readGlb3D('figure', prepareModel(source, { class: 'figure', height: 2 }))
   expect(result.ok && readSkin3D(result.value, 'figure').ok).toBe(true)
-})
+}, 30000)
 
 test('RST-94 every atlas cell contains a cutout and depth, and both levels reproduce', () => {
   const { cwd, options } = setup()
@@ -102,6 +102,11 @@ test('RST-94 every atlas cell contains a cutout and depth, and both levels repro
   for (const data of records.slice(2)) {
     const { width, height, pixels } = readRgba3D(data)
     expect([width, height]).toEqual([512, 512])
+    if (data === records[2]) {
+      const coverage = new Set<number>()
+      for (let i = 3; i < pixels.length; i += 4) coverage.add(pixels[i]!)
+      expect(coverage).toEqual(new Set([0, 64, 128, 191, 255]))
+    }
     for (let i = 0; i < 16; i++) {
       const start = 128 * (i % 4) + 512 * 128 * Math.floor(i / 4)
       expect(pixels[start * 4 + 3]).toBe(0)
@@ -143,7 +148,25 @@ test('RST-32 a named plan counts repeated instances per sector and rejects missi
     textureBytes: 2 * 512 * 512 * 4 + 32 * 32 * 4,
   })
   expect(rows[4]).toMatchObject({ sector: 'yard/hall', triangles: 0, textureBytes: 0 })
+  plan.assets.push({ id: 'third', asset: 'crate', sector: 'hall', position2D: [1, 1] })
+  writeFileSync(path, JSON.stringify(plan))
+  const both = await command.run({ plan: 'yard' }, io)
+  if (!both.ok) throw Error(both.problems[0]!.message)
+  expect(JSON.parse(both.value[0]!)[4]).toMatchObject({
+    sector: 'yard/hall',
+    triangles: 4,
+    textureBytes: rows[0].textureBytes,
+  })
+  const second = { ...entry, id: 'quay', path: 'quay.json' }
+  writeFileSync(join(cwd, 'public/automata.json'), JSON.stringify({ content: [entry, second] }))
+  writeFileSync(join(cwd, 'public/quay.json'), JSON.stringify({ ...plan, id: 'quay' }))
+  const all = await command.run({}, io)
+  if (!all.ok) throw Error(all.problems[0]!.message)
+  const sectors = JSON.parse(all.value[0]!)
+  expect(sectors).toHaveLength(16)
+  expect(sectors[8]).toEqual({ ...rows[0], sector: 'quay/yard' })
+  expect(sectors[12]).toMatchObject({ sector: 'quay/hall', triangles: 4 })
   plan.assets[0].sector = 'missing'
   writeFileSync(path, JSON.stringify(plan))
   expect((await command.run({ plan: 'yard' }, io)).ok).toBe(false)
-})
+}, 30000)

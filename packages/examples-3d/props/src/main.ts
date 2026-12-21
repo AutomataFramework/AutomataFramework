@@ -1,3 +1,4 @@
+import { azimuth, elevation } from './orbit.ts'
 import * as core from '@automataframework/core'
 import * as scene from '@automataframework/3d/scene'
 import * as studio from '@automataframework/3d'
@@ -78,9 +79,9 @@ const game: core.Game<number> = {
     return state
   },
   draw({ world }) {
-    const angle = yaw + 0.29
-    const radius = [3.3, 3.85, 4.25][level]!,
-      rise = 0.32 + pitch
+    const angle = yaw + azimuth
+    const radius = [2.95, 8.5, 15][level]!,
+      rise = elevation + pitch
     const orbit = radius * Math.cos(rise)
     const position3D = at(4.45 + Math.sin(angle) * orbit, 0.5 + radius * Math.sin(rise), 3.82 + Math.cos(angle) * orbit)
     studio.camera3D({ position3D, target3D: at(4, 0.82, 3.7), near: 0.1, far: 35 })
@@ -88,7 +89,9 @@ const game: core.Game<number> = {
     const detail = studio.selectDetail3D(crate, position3D, feet[1]!)
     studio.drawModel3D(detail.asset, { ...detail, owner: 60002 })
     const name = detail.level
-    const usage = budget[name] ? budget[name] + '/' + budget.limits[name] + ' triangles' : '1 of 16 views'
+    const usage = budget[name]
+      ? budget[name] + '/' + budget.limits[name] + ' triangles'
+      : 'view ' + (detail.view! + 1) + '/16'
     document.querySelector('header')!.textContent = 'Crate · ' + name + ' · ' + usage
     if (visible) for (const edge of edges) studio.drawBox3D({ ...edge, color: '#48ffdc', owner: 60003 })
   },

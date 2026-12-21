@@ -34,7 +34,6 @@ function report(cwd: string, options: { id?: string | undefined; plan?: string |
   const budget = (id: string) => {
     const record = model(id).budget
     if (!record) throw Error('Missing model budget for ' + id + '.')
-    records.set(id, record)
     return record
   }
   const listing = local(cwd, 'public/automata.json')

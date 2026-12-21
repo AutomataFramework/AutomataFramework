@@ -27,7 +27,6 @@ export function selectedFiles(config: Pick<FullConfig, 'rootDir'>, args = proces
 export default function setup(config: FullConfig) {
   const selected = selectedFiles(config)
   if (!selected || selected.some((path) => path.endsWith('/props.spec.ts'))) {
-    selected?.push(resolve(import.meta.dirname, '../packages/examples-3d/looks/tests/looks.spec.ts'))
     prepareCrate()
   }
   const { built, elapsed } = buildExamples({ tests: () => selected })

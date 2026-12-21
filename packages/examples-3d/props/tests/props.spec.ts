@@ -80,7 +80,7 @@ for (const backend of ['webgl2', 'webgpu']) {
     expect(middle.right).toBeGreaterThan(500)
     await page.keyboard.press('KeyD')
     await frame()
-    await expect(header).toContainText('impostor · 1 of 16 views')
+    await expect(header).toContainText('impostor · view 8/16')
     const far = await sample()
     expect(far.right).toBeGreaterThan(500)
     expect(far.right).toBeLessThan(middle.right)

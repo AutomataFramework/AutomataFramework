@@ -305,11 +305,10 @@ export const buildLooks = (to: string) => buildStudio(to, 'looks')
 async function buildStudio(to: string, name: string) {
   const { bundle } = await import('../tests/lib/bundle.ts')
   const source = join(import.meta.dirname, '../packages/examples-3d', name)
-  const environment = name === 'props' ? join(source, '../looks') : source
   const plan = name === 'world' ? 'harbour' : 'courtyard'
-  if (name !== 'figure' && !existsSync(join(environment, 'public/built', plan, 'manifest.json'))) {
+  if (name !== 'figure' && name !== 'props' && !existsSync(join(source, 'public/built', plan, 'manifest.json'))) {
     const { buildEnvironment3D } = await import('./environment-examples.ts')
-    const result = buildEnvironment3D(environment, plan)
+    const result = buildEnvironment3D(source, plan)
     if (!result.ok) throw Error(result.problems[0]!.message)
   }
   await bundle(join(source, 'src/main.ts'), to)
@@ -317,9 +316,13 @@ async function buildStudio(to: string, name: string) {
   cpSync(join(source, 'public'), to, { recursive: true })
   if (name === 'props') {
     const { prepareCrate, crateCache } = await import('./environment-examples.ts')
-    if (!existsSync(join(crateCache, 'public/built/public/models/quay/manifest.json'))) prepareCrate()
+    if (
+      !existsSync(join(crateCache, 'public/built/courtyard/manifest.json')) ||
+      !existsSync(join(crateCache, 'public/built/public/models/quay/manifest.json'))
+    )
+      prepareCrate()
     cpSync(join(crateCache, 'public'), to, { recursive: true })
-    cpSync(join(environment, 'public'), to, { recursive: true, force: false })
+    cpSync(join(source, '../looks/public/content/fixtures.json'), join(to, 'content/fixtures.json'))
   }
   if (name !== 'figure') cpSync(join(source, '../figure/public/figures'), join(to, 'figures'), { recursive: true })
   for (const { asset, splat } of automataBase3D)

@@ -181,5 +181,5 @@ atlases once per sector. The class allowance covers three RGBA maps at the class
 
 In the stage, list the two meshes with `detailAssets3D`, register the colour atlas with `addImpostor3D`
 and pass the result of `selectDetail3D` to `drawModel3D` with the same owner at every distance.
-The middle mesh starts at 85% of the class far distance. Beyond that distance the nearest view faces
+The middle mesh starts at 50% of the class far distance. Beyond that distance the nearest view faces
 the camera. On `/props/`, tap **Distance** or press D to cycle through the three distances.

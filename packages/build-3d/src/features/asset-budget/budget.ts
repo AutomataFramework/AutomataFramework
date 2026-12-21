@@ -2,13 +2,13 @@ import { sizes } from '../asset-read/read.ts'
 import { triangles } from '../asset-simplify/levels.ts'
 import type { Model3D } from '@automataframework/3d/scene'
 const targets = {
-  'prop-small': [1500, 400, 4],
-  prop: [4000, 1000, 4.1],
-  'prop-large': [12000, 3000, 12],
-  structure: [20000, 5000, 20],
-  tree: [6000, 1500, 14],
-  foliage: [3000, 800, 6],
-  soft: [3000, 800, 6],
+  'prop-small': [1500, 400, 10],
+  prop: [4000, 1000, 14],
+  'prop-large': [12000, 3000, 24],
+  structure: [20000, 5000, 40],
+  tree: [6000, 1500, 24],
+  foliage: [3000, 800, 14],
+  soft: [3000, 800, 14],
 } as const
 export type Kind = keyof typeof targets
 export function limits(kind: Kind) {

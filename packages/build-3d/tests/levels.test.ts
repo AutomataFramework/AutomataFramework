@@ -1,3 +1,5 @@
+import { directions, wrappedTexel } from '../src/features/asset-impostor/render.ts'
+import { azimuth, elevation } from '../../examples-3d/props/src/orbit.ts'
 import { expect, test } from 'bun:test'
 import { readGlb3D } from '@automataframework/3d/scene'
 import { bounds3D } from '@automataframework/3d/bake'
@@ -71,4 +73,30 @@ test('RST-94 distance chooses one nearest two-triangle card from the atlas', () 
   expect(vertices.length).toBe(66)
   expect(vertices[6]).toBe(0.25)
   expect(vertices[28]).toBe(0.375)
+})
+
+test('RST-94 the quay approach is within twelve degrees of the first far card', () => {
+  const { far } = limits('prop')
+  const model = {
+    id: 'quay',
+    size: [1.2, 1, 1.05],
+    budget: { limits: { far } },
+    impostor: { directions, span: 2, side: 128 },
+  }
+  const x = Math.sin(azimuth) * Math.cos(elevation),
+    y = Math.sin(elevation),
+    z = Math.cos(azimuth) * Math.cos(elevation)
+  const select = (r: number) => selectDetail3D(model, { x: x * r, y: 0.5 + y * r, z: z * r }, { x: 0, y: 0, z: 0 })
+  expect([select(2.95).level, select(8.5).level, select(far - 0.001).level, select(15).level]).toEqual([
+    'lod0',
+    'lod1',
+    'lod1',
+    'impostor',
+  ])
+  const view = select(far + 0.001).view!
+  const axis = directions[view]!
+  expect(x * axis.x + y * axis.y + z * axis.z).toBeGreaterThanOrEqual(Math.cos((12 * Math.PI) / 180))
+})
+test('RST-94 wrapping a negative UV cannot sample past the last texel', () => {
+  expect([-1e-17, -0.25, 0, 1, 1.25].map((value) => wrappedTexel(value, 128))).toEqual([127, 96, 0, 0, 32])
 })

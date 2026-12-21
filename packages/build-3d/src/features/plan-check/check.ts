@@ -1,7 +1,7 @@
 import { checkFile, parseJson, type Entry, type Path, type Problem, type Result } from '@automataframework/core'
 import { sectorsSchema3D, type SectorsPlan3D } from '../plan-schema/schema.ts'
 import { trianglesOverlap, triangulate2D, type Triangle2D } from '../plan-geometry/geometry.ts'
-import { buildShell, meshSector, floorAt, ceilingAt, standingHeight } from '../plan-compile/compile.ts'
+import { splitPerimeter, buildShell, meshSector, floorAt, ceilingAt, standingHeight } from '../plan-compile/compile.ts'
 
 export type CompiledSectors3D = Omit<ReturnType<typeof buildShell>, 'failures'> & {
   sectors: ReturnType<typeof meshSector>[]
@@ -66,7 +66,7 @@ export function checkSectors3D(text: string, entry: Entry): Result<CompiledSecto
   for (const [index, s] of plan.sectors.entries()) {
     const path = ['sectors', index]
     try {
-      meshes.push(triangulate2D(s))
+      meshes.push(triangulate2D(splitPerimeter(s, shell.portals)))
     } catch {
       issue([...path, 'loop2D'], 'The floor cannot be divided into triangles.', 'Move the loop points farther apart.')
       meshes.push([])

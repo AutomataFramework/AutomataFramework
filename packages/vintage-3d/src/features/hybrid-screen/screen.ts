@@ -4,18 +4,21 @@ import { link3D } from '../scene-shaders/draw.ts'
 
 import { palette3D } from '../palette/palette.ts'
 import { skies3D } from '../atmosphere/atmosphere.ts'
-import type { VintageSettings3D } from '../settings/settings.ts'
+import { paletteScale3D, type VintageSettings3D } from '../settings/settings.ts'
 export function screenData3D(settings: VintageSettings3D, time: number, offset: number[]) {
   const { atmosphere, edges, bloom, hybridScreen, lessMotion } = settings
   const table = palette3D(settings.palette)
   const { zenith, horizon } = skies3D[atmosphere]
   const data = new Float32Array(68 * 4)
   data.set([table.length / 4, +edges, +bloom, 0])
-  data.set([...zenith, Number(atmosphere === 'rain'), ...horizon, lessMotion ? 0 : time], 4)
+  data.set(
+    [...zenith, atmosphere === 'dusk' ? -1 : Number(atmosphere === 'rain'), ...horizon, lessMotion ? 0 : time],
+    4,
+  )
   data.set(table, 16)
   return (width: number, height: number, native: boolean) => {
     data[3] = Number(!native && hybridScreen)
-    data[2] = native ? -1 : +bloom
+    data[2] = native ? -1 : table.length ? -paletteScale3D(height) : +bloom
     data.set([width, height, ...offset], 12)
     return data
   }

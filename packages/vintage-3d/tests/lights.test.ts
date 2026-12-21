@@ -108,3 +108,12 @@ test('RST-23 all Vintage fragment programs fit the 224-vector WebGL2 minimum', (
   }
   for (const pack of [true, false]) expect(uniformVectors(screenShaders3D(pack).fragment)).toBeLessThanOrEqual(224)
 })
+
+test('night changes the sky and sun fill while retaining amber lamp colour', () => {
+  const settings = { ...vintageDefaults3D, pointLights: [lamp] }
+  const day = lighting3D({ ...settings, atmosphere: 'day' }, origin)
+  const night = lighting3D({ ...settings, atmosphere: 'night' }, origin)
+  expect(night.subarray(4, 8)).toEqual(day.subarray(4, 8))
+  expect(night[404]).toBeLessThan(night[406]!)
+  expect(day[404]).toBeGreaterThan(day[406]!)
+})

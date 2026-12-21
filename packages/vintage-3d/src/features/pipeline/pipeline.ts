@@ -17,7 +17,8 @@ export function pipeline3D(settings: VintageSettings3D): FramePipeline3D {
   let renderer: ReturnType<typeof glPipeline3D> | ReturnType<typeof gpuPipeline3D>
   let surface: ReturnType<typeof renderer.resize>
   let passes: ReturnType<typeof passes3D>, frameTargets: FrameTargets3D
-  return {
+  let palette = false
+  const pipeline: FramePipeline3D = {
     name: 'vintage',
     open(backend, scene) {
       resources = resources3D(backend)
@@ -32,7 +33,8 @@ export function pipeline3D(settings: VintageSettings3D): FramePipeline3D {
       passes = passes3D(meshes, settings)
     },
     resize(across, down) {
-      const { width, height } = nativeGrid3D(across, down)
+      palette = settings.palette !== 'off'
+      const { width, height } = nativeGrid3D(across, down, palette)
       if (renderer.canvas.width !== across) renderer.canvas.width = across
       if (renderer.canvas.height !== down) renderer.canvas.height = down
       targets.close()
@@ -48,6 +50,7 @@ export function pipeline3D(settings: VintageSettings3D): FramePipeline3D {
       }
     },
     draw(frame, shot, hooks) {
+      if (palette !== (settings.palette !== 'off')) pipeline.resize(renderer.canvas.width, renderer.canvas.height)
       const time = settings.time?.() ?? 0
       const lights = lighting3D(settings, shot.target3D, time)
       const solid: Command3D[] = []
@@ -70,4 +73,5 @@ export function pipeline3D(settings: VintageSettings3D): FramePipeline3D {
       resources?.close()
     },
   }
+  return pipeline
 }

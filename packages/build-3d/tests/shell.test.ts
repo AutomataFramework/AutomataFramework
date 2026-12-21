@@ -123,3 +123,36 @@ test('built meshes prefer primitive finish, accept material fallback and keep ol
   expect(read()).not.toHaveProperty('material')
   expect(read()).not.toHaveProperty('condition')
 })
+
+test('RST-17 adjacent columns, floors and ceilings share every opening vertex', () => {
+  const { owners, shell: bytes } = shell()
+  const { meshes } = readBuiltScene3D(bytes)
+  const edges = new Set<string>()
+  for (const mesh of meshes) {
+    if (!['hall-0', 'hall-floor', 'hall-ceiling'].some((key) => mesh.owner === owners[key])) continue
+    const p = mesh.positions
+    for (let i = 0; i < p.length; i += 3) {
+      const j = i % 9 === 6 ? i - 6 : i + 3
+      if (p[i + 2] !== 6 || p[j + 2] !== 6) continue
+      const a = [p[i], p[i + 1]],
+        b = [p[j], p[j + 1]]
+      edges.add([a, b].toSorted().join(':'))
+    }
+  }
+  for (const [x, levels] of [
+    [1, [0, 2, 4]],
+    [3, [0, 2, 4]],
+    [4, [0, 1, 3, 4]],
+    [6, [0, 1, 3, 4]],
+  ] as const) {
+    for (const [index, y] of levels.slice(1).entries())
+      expect(edges.has(x + ',' + levels[index] + ':' + x + ',' + y)).toBe(true)
+    expect(edges.has(x + ',0:' + x + ',4')).toBe(false)
+  }
+  for (const y of [0, 4]) {
+    const stops = [0, 1, 3, 4, 6, 8]
+    for (const [index, x] of stops.slice(1).entries())
+      expect(edges.has(stops[index] + ',' + y + ':' + x + ',' + y)).toBe(true)
+    expect(edges.has('0,' + y + ':8,' + y)).toBe(false)
+  }
+})

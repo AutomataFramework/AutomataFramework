@@ -21,7 +21,7 @@ function canonical(value: unknown): unknown {
     )
   return value
 }
-type Cut = { start: number; end: number; bottom: number; top: number }
+type Cut = { left: Point2D; right: Point2D; start: number; end: number; bottom: number; top: number }
 type Edge = { id: string; sector: Sector3D; a2D: Point2D; b2D: Point2D; cuts: Cut[] }
 function distance(a: Point2D, b: Point2D) {
   return length2D({ x: a[0] - b[0], y: a[1] - b[1] })
@@ -38,20 +38,39 @@ function shares(first: Edge, other: Edge) {
 }
 function split({ sector, a2D, b2D, cuts }: Edge) {
   const length = distance(a2D, b2D)
-  const stops = [...new Set([0, length, ...cuts.flatMap((c) => [c.start, c.end])])].toSorted((a, b) => a - b)
-  function at(offset: number): Point2D {
-    if (offset === length) return b2D
-    return [a2D[0] + ((b2D[0] - a2D[0]) * offset) / length, a2D[1] + ((b2D[1] - a2D[1]) * offset) / length]
+  const columns = new Map<number, Point2D>([
+    [0, a2D],
+    [length, b2D],
+  ])
+  for (const cut of cuts) {
+    columns.set(cut.start, cut.left)
+    columns.set(cut.end, cut.right)
   }
+  // Keep the collision hulls and lightmap charts intact. Split the two
+  // vertical sides independently so sloping floors can end in a wedge.
+  function levels(offset: number, bottom: number, top: number) {
+    const heights = cuts.flatMap((c) => (c.start === offset || c.end === offset ? [c.bottom, c.top] : []))
+    return [...new Set(heights)].filter((y) => y > bottom && y < top).toSorted((a, b) => a - b)
+  }
+  const stops = [...columns.keys()].toSorted((a, b) => a - b)
   const spans = []
   for (const [index, start] of stops.slice(0, -1).entries()) {
     const end = stops[index + 1]!
-    const a = at(start),
-      b = at(end)
+    const a = columns.get(start)!,
+      b = columns.get(end)!
     let bottomA = floorAt(sector, a),
       bottomB = floorAt(sector, b)
     function span(topA: number, topB: number) {
-      return { a2D: a, b2D: b, bottomA, bottomB, topA, topB }
+      return {
+        a2D: a,
+        b2D: b,
+        bottomA,
+        bottomB,
+        topA,
+        topB,
+        levelsA: levels(start, bottomA, topA),
+        levelsB: levels(end, bottomB, topB),
+      }
     }
     for (const cut of cuts
       .filter((c) => c.start <= start && c.end >= end)
@@ -82,7 +101,14 @@ function place(opening: Opening3D, walls: Edge[]) {
   const cuts = [from, to].map((w) => {
     const a = distance(w.a2D, a2D),
       b = distance(w.a2D, b2D)
-    return { start: Math.min(a, b), end: Math.max(a, b), bottom, top }
+    return {
+      left: a < b ? a2D : b2D,
+      right: a < b ? b2D : a2D,
+      start: Math.min(a, b),
+      end: Math.max(a, b),
+      bottom,
+      top,
+    }
   })
   if (
     [from, to].some((wall, index) =>
@@ -175,4 +201,16 @@ export function meshSector(sector: Sector3D, pieces: Triangle2D[]) {
     triangle.map((point2D) => ({ point2D, floor: floorAt(sector, point2D), ceiling: ceilingAt(sector, point2D) })),
   )
   return { ...sector, triangles }
+}
+
+export function splitPerimeter(sector: Sector3D, portals: ReturnType<typeof buildShell>['portals']) {
+  const corners = portals.flatMap((p) => (p.from === sector.id || p.to === sector.id ? [p.a2D, p.b2D] : []))
+  function divide(loop: Point2D[]) {
+    return edges(loop).flatMap(([a, b]) => {
+      const points = new Map<number, Point2D>([[0, a]])
+      for (const p of corners) if (onSegment(a, b, p) && distance(b, p) > 0) points.set(distance(a, p), p)
+      return [...points].toSorted(([x], [y]) => x - y).map(([, point]) => point)
+    })
+  }
+  return { loop2D: divide(sector.loop2D), holes2D: sector.holes2D?.map(divide) }
 }

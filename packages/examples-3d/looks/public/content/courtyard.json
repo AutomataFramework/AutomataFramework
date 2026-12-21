@@ -36,15 +36,7 @@
           "material": "brick",
           "condition": "weathered"
         }
-      },
-      "holes2D": [
-        [
-          [1.04, 1.1],
-          [1.04, 1.43],
-          [1.37, 1.43],
-          [1.37, 1.1]
-        ]
-      ]
+      }
     },
     {
       "id": "hall",
@@ -65,7 +57,7 @@
           "condition": "weathered"
         },
         "walls": {
-          "material": "wood",
+          "material": "plaster",
           "condition": "weathered"
         },
         "ceiling": {
@@ -125,15 +117,15 @@
       "id": "left",
       "region": "left",
       "use": "interior",
-      "walkable": true,
+      "walkable": false,
       "loop2D": [
         [1.28, -0.4],
         [2.58, -0.4],
         [2.58, 0],
         [1.28, 0]
       ],
-      "floor": 0,
-      "ceiling": 3.1,
+      "floor": 0.61,
+      "ceiling": 2,
       "surfaces": {
         "floor": {
           "material": "wood",
@@ -144,7 +136,7 @@
           "condition": "weathered"
         },
         "ceiling": {
-          "material": "wood"
+          "material": "iron"
         }
       }
     },
@@ -152,15 +144,15 @@
       "id": "right",
       "region": "right",
       "use": "interior",
-      "walkable": true,
+      "walkable": false,
       "loop2D": [
         [5.34, -0.4],
         [6.64, -0.4],
         [6.64, 0],
         [5.34, 0]
       ],
-      "floor": 0,
-      "ceiling": 3.1,
+      "floor": 0.61,
+      "ceiling": 2,
       "surfaces": {
         "floor": {
           "material": "wood",
@@ -171,7 +163,7 @@
           "condition": "weathered"
         },
         "ceiling": {
-          "material": "wood"
+          "material": "iron"
         }
       }
     },
@@ -179,15 +171,15 @@
       "id": "far",
       "region": "far",
       "use": "interior",
-      "walkable": true,
+      "walkable": false,
       "loop2D": [
         [7.35, -0.4],
         [8.65, -0.4],
         [8.65, 0],
         [7.35, 0]
       ],
-      "floor": 0,
-      "ceiling": 3.1,
+      "floor": 0.61,
+      "ceiling": 2,
       "surfaces": {
         "floor": {
           "material": "wood",
@@ -198,7 +190,7 @@
           "condition": "weathered"
         },
         "ceiling": {
-          "material": "wood"
+          "material": "iron"
         }
       }
     },
@@ -206,15 +198,15 @@
       "id": "lantern",
       "region": "lantern",
       "use": "interior",
-      "walkable": true,
+      "walkable": false,
       "loop2D": [
         [3.7, -2.25],
         [4.3, -2.25],
         [4.3, -2],
         [3.7, -2]
       ],
-      "floor": 0,
-      "ceiling": 3.1,
+      "floor": 1.38,
+      "ceiling": 1.9,
       "surfaces": {
         "floor": {
           "material": "wood",
@@ -225,7 +217,7 @@
           "condition": "weathered"
         },
         "ceiling": {
-          "material": "wood"
+          "material": "iron"
         }
       }
     }
@@ -236,9 +228,9 @@
       "kind": "door",
       "from": "yard",
       "to": "hall",
-      "a2D": [3.42, 0],
-      "b2D": [4.58, 0],
-      "height": 2.18
+      "a2D": [3.15, 0],
+      "b2D": [4.85, 0],
+      "height": 2.4
     },
     {
       "id": "west",
@@ -265,7 +257,7 @@
       "to": "left",
       "a2D": [1.355, 0],
       "b2D": [1.705, 0],
-      "sill": 0.61,
+      "sill": 0.0,
       "height": 0.66
     },
     {
@@ -275,7 +267,7 @@
       "to": "left",
       "a2D": [1.355, 0],
       "b2D": [1.705, 0],
-      "sill": 1.33,
+      "sill": 0.73,
       "height": 0.66
     },
     {
@@ -285,7 +277,7 @@
       "to": "left",
       "a2D": [1.755, 0],
       "b2D": [2.105, 0],
-      "sill": 0.61,
+      "sill": 0.0,
       "height": 0.66
     },
     {
@@ -295,7 +287,7 @@
       "to": "left",
       "a2D": [1.755, 0],
       "b2D": [2.105, 0],
-      "sill": 1.33,
+      "sill": 0.73,
       "height": 0.66
     },
     {
@@ -303,9 +295,9 @@
       "kind": "window",
       "from": "yard",
       "to": "left",
-      "a2D": [2.1550000000000002, 0],
-      "b2D": [2.5050000000000003, 0],
-      "sill": 0.61,
+      "a2D": [2.155, 0],
+      "b2D": [2.505, 0],
+      "sill": 0.0,
       "height": 0.66
     },
     {
@@ -313,9 +305,9 @@
       "kind": "window",
       "from": "yard",
       "to": "left",
-      "a2D": [2.1550000000000002, 0],
-      "b2D": [2.5050000000000003, 0],
-      "sill": 1.33,
+      "a2D": [2.155, 0],
+      "b2D": [2.505, 0],
+      "sill": 0.73,
       "height": 0.66
     },
     {
@@ -325,7 +317,7 @@
       "to": "right",
       "a2D": [5.415, 0],
       "b2D": [5.765, 0],
-      "sill": 0.61,
+      "sill": 0.0,
       "height": 0.66
     },
     {
@@ -335,7 +327,7 @@
       "to": "right",
       "a2D": [5.415, 0],
       "b2D": [5.765, 0],
-      "sill": 1.33,
+      "sill": 0.73,
       "height": 0.66
     },
     {
@@ -345,7 +337,7 @@
       "to": "right",
       "a2D": [5.815, 0],
       "b2D": [6.165, 0],
-      "sill": 0.61,
+      "sill": 0.0,
       "height": 0.66
     },
     {
@@ -355,7 +347,7 @@
       "to": "right",
       "a2D": [5.815, 0],
       "b2D": [6.165, 0],
-      "sill": 1.33,
+      "sill": 0.73,
       "height": 0.66
     },
     {
@@ -364,8 +356,8 @@
       "from": "yard",
       "to": "right",
       "a2D": [6.215, 0],
-      "b2D": [6.5649999999999995, 0],
-      "sill": 0.61,
+      "b2D": [6.565, 0],
+      "sill": 0.0,
       "height": 0.66
     },
     {
@@ -374,8 +366,8 @@
       "from": "yard",
       "to": "right",
       "a2D": [6.215, 0],
-      "b2D": [6.5649999999999995, 0],
-      "sill": 1.33,
+      "b2D": [6.565, 0],
+      "sill": 0.73,
       "height": 0.66
     },
     {
@@ -384,8 +376,8 @@
       "from": "yard",
       "to": "far",
       "a2D": [7.425, 0],
-      "b2D": [7.7749999999999995, 0],
-      "sill": 0.61,
+      "b2D": [7.775, 0],
+      "sill": 0.0,
       "height": 0.66
     },
     {
@@ -394,8 +386,8 @@
       "from": "yard",
       "to": "far",
       "a2D": [7.425, 0],
-      "b2D": [7.7749999999999995, 0],
-      "sill": 1.33,
+      "b2D": [7.775, 0],
+      "sill": 0.73,
       "height": 0.66
     },
     {
@@ -405,7 +397,7 @@
       "to": "far",
       "a2D": [7.825, 0],
       "b2D": [8.175, 0],
-      "sill": 0.61,
+      "sill": 0.0,
       "height": 0.66
     },
     {
@@ -415,7 +407,7 @@
       "to": "far",
       "a2D": [7.825, 0],
       "b2D": [8.175, 0],
-      "sill": 1.33,
+      "sill": 0.73,
       "height": 0.66
     },
     {
@@ -425,7 +417,7 @@
       "to": "far",
       "a2D": [8.225, 0],
       "b2D": [8.575, 0],
-      "sill": 0.61,
+      "sill": 0.0,
       "height": 0.66
     },
     {
@@ -435,7 +427,7 @@
       "to": "far",
       "a2D": [8.225, 0],
       "b2D": [8.575, 0],
-      "sill": 1.33,
+      "sill": 0.73,
       "height": 0.66
     },
     {
@@ -445,7 +437,7 @@
       "to": "lantern",
       "a2D": [3.8, -2],
       "b2D": [4.2, -2],
-      "sill": 1.38,
+      "sill": 0.0,
       "height": 0.52
     }
   ]

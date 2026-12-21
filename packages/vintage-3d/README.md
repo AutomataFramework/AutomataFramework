@@ -1,6 +1,6 @@
 # @automataframework/vintage-3d
 
-Render a built scene and the stage’s mesh or splat draws on a native grid with 360 pixels on the short side. The display uses bilinear reconstruction and a soft bloom.
+Render a built scene and the stage’s mesh or splat draws. True colour uses a native grid with 360 pixels on the short side. The display uses bilinear reconstruction and a soft bloom.
 
 ```ts
 import { openStage3D, readBuiltScene3D, readLightField3D } from '@automataframework/3d'
@@ -38,7 +38,9 @@ Vintage picks the 32 active lamps nearest the camera target. Equal distances use
 
 Change the look between frames with `vintage.update({ atmosphere: 'rain', lessMotion: true })`. The same call can replace the sun, lamps, light field and contact pools. Day has light haze, dusk has warm highlights and cool shadows, night has a navy sky, rain adds moving streaks and wet reflections, and fog reduces distant contrast. Less motion freezes the rain and turns off lamp and display flicker.
 
-The optional effects default to off. Set `edges: true` to darken the inside of a figure’s silhouette by one native pixel. Set `palette: 'resurrect64'` or supply 1 to 64 `#rrggbb` strings for ordered dithering and nearest scaling. The picture fits at the largest whole multiple, with the first palette colour filling any border. Below native size it uses nearest sampling. Set `hybridScreen: true` for scanlines and a colour mask. Native readback includes the weather, edges and palette. Bloom and the screen mask affect only the display.
+For a fixture, append a `vintageBox3D(material, position3D, size3D, owner)` mesh to the scene before opening it. Position is the centre and size is in metres. The courtyard uses the centres of its `glow` boxes as lamp positions.
+
+The optional effects default to off. Set `edges: true` to darken the inside of a figure’s silhouette by one native pixel. Set `palette: 'resurrect64'` or supply 1 to 64 `#rrggbb` strings for ordered dithering and nearest scaling. Palette mode rounds the display height divided by 360 to the nearest integer, with a minimum scale of one. It rounds the native dimensions up to cover the entire display. A 1280 × 580 canvas uses 640 × 290 native pixels and 2 × 2 display blocks. Set `hybridScreen: true` for scanlines and a colour mask. Native readback includes the weather, edges and palette. Bloom and the screen mask affect only the display.
 
 Open `/looks/?atmosphere=dusk&palette=resurrect64&edges=1&crt=1&surface=splat` to try all four switches. Press A to cycle the weather, P for the palette, E for edges, T for the screen and V for splats. Drag, use the arrow keys or move the right stick to orbit. Click the canvas for mouse look and press Escape to release it. Press C to recenter.
 

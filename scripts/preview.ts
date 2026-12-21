@@ -8,7 +8,7 @@
 //   node scripts/preview.ts comment          writes or updates the comment (GH_TOKEN, GITHUB_REPOSITORY, PR, SHA, LINK)
 //   node scripts/preview.ts body             puts the link atop the pull request's text (GH_TOKEN, GITHUB_REPOSITORY, PR, LINK)
 import { automataBase3D } from '../packages/base-3d/src/index.ts'
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
 /** The first line of the comment this job keeps, so the next push finds it. */
@@ -312,6 +312,11 @@ export const buildLooks = (to: string) => buildStudio(to, 'looks')
 async function buildStudio(to: string, name: string) {
   const { bundle } = await import('../tests/lib/bundle.ts')
   const source = join(import.meta.dirname, '../packages/examples-3d', name)
+  if (name === 'looks' && !existsSync(join(source, 'public/built/courtyard/manifest.json'))) {
+    const { buildEnvironment3D } = await import('./environment-examples.ts')
+    const result = buildEnvironment3D(source, 'courtyard')
+    if (!result.ok) throw Error(result.problems[0]!.message)
+  }
   await bundle(join(source, 'src/main.ts'), to)
   cpSync(join(source, 'index.html'), join(to, 'index.html'))
   cpSync(join(source, 'public'), to, { recursive: true })

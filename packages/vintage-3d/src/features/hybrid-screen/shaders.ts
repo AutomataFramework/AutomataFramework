@@ -31,13 +31,7 @@ export function screenShaders3D(pack: boolean) {
    vec2 size=vec2(textureSize(image,0));
    vec2 uv=screen/s[3].xy;
    vec2 grid=uv*size;
-   float scale=floor(min(s[3].x/size.x,s[3].y/size.y));
-   if(s[0].x>0.&&scale>=1.){
-     grid=(screen-floor((s[3].xy-size*scale)*0.5))/scale;
-     if(any(lessThan(grid,vec2(0)))||any(greaterThanEqual(grid,size))){
-       pixel=vec4(s[4].rgb/255.,1.);return;
-     }
-   }
+   if(s[0].x>0.){grid=screen/(-s[0].z);}
    vec3 base;
    if(s[0].x>0.||s[0].z<0.)base=nativeAt(ivec2(grid));
    else{
@@ -46,14 +40,15 @@ export function screenShaders3D(pack: boolean) {
               mix(nativeAt(p+ivec2(0,1)),nativeAt(p+ivec2(1)),f.x),f.y);
      if(s[0].z>0.){
        vec3 halo=vec3(0.);
-       for(int i=0;i<20;i++){
-         float angle=float(i)*2.4;
-         vec2 delta=vec2(cos(angle),sin(angle))*(1.+0.53*float(i));
+       for(int i=0;i<24;i++){
+         float ring=float(i/6);
+         float angle=float(i)*1.04719755+ring*0.4;
+         vec2 delta=vec2(cos(angle),sin(angle))*(1.65+ring*2.85);
          vec2 at=uv+delta/size;
          vec3 c=textureLod(image,vec2(at.x,1.-at.y),0.).rgb;
-         halo+=c*smoothstep(0.69,0.94,c.r)*smoothstep(0.12,0.42,c.r-c.b);
+         halo+=c*(1.-ring*0.21)*smoothstep(0.58,0.89,c.r)*smoothstep(0.16,0.42,c.r-c.b);
        }
-       base+=halo*0.032*(1.-base);
+       base+=halo*0.051*(1.-base);
      }
    }
    if(s[0].w>0.){
@@ -94,11 +89,7 @@ export function screenShaders3D(pack: boolean) {
    let size=vec2f(textureDimensions(image));
    let uv=pos.xy/s[3].xy;
    var grid=uv*size;
-   let scale=floor(min(s[3].x/size.x,s[3].y/size.y));
-   if(s[0].x>0.&&scale>=1.){
-     grid=(pos.xy-floor((s[3].xy-size*scale)*0.5))/scale;
-     if(any(grid<vec2f(0))||any(grid>=size)){return vec4f(s[4].rgb/255.,1.);}
-   }
+   if(s[0].x>0.){grid=pos.xy/(-s[0].z);}
    var base:vec3f;
    if(s[0].x>0.||s[0].z<0.){base=nativeAt(vec2i(grid));}
    else{
@@ -107,13 +98,14 @@ export function screenShaders3D(pack: boolean) {
               mix(nativeAt(p+vec2i(0,1)),nativeAt(p+vec2i(1)),f.x),f.y);
      if(s[0].z>0.){
        var halo=vec3f(0.);
-       for(var i=0;i<20;i++){
-         let angle=f32(i)*2.4;
-         let delta=vec2f(cos(angle),sin(angle))*(1.+0.53*f32(i));
+       for(var i=0;i<24;i++){
+         let ring=f32(i/6);
+         let angle=f32(i)*1.04719755+ring*0.4;
+         let delta=vec2f(cos(angle),sin(angle))*(1.65+ring*2.85);
          let c=textureSampleLevel(image,filtering,uv+delta/size,0.).rgb;
-         halo+=c*smoothstep(0.69,0.94,c.r)*smoothstep(0.12,0.42,c.r-c.b);
+         halo+=c*(1.-ring*0.21)*smoothstep(0.58,0.89,c.r)*smoothstep(0.16,0.42,c.r-c.b);
        }
-       base+=halo*0.032*(1.-base);
+       base+=halo*0.051*(1.-base);
      }
    }
    if(s[0].w>0.){

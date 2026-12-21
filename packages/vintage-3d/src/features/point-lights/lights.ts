@@ -44,7 +44,7 @@ vec3 pointLights(vec3 world,vec3 n){
     float falloff=1.-smoothstep(0.,lamp.w,distanceToLight);
     float axis=length(cone.xyz);
     if(axis>0.)falloff*=smoothstep(cone.w,max(cone.w+0.00001,axis-2.),-dot(ray,cone.xyz)/axis);
-    total+=power.rgb*power.w*falloff*max(0.,0.2+0.8*dot(n,ray));
+    total+=power.rgb*power.w*falloff*(1.+max(0.,d[18].w-0.3)*2.1*falloff)*max(0.,0.2+0.8*dot(n,ray));
   }
   float peak=max(total.r,max(total.g,total.b));
   float knee=d[18].w; float ratio=knee/max(knee,peak);
@@ -64,7 +64,7 @@ fn pointLights(world:vec3f,n:vec3f)->vec3f{
     var falloff=1.-smoothstep(0.,lamp.w,distanceToLight);
     let axis=length(cone.xyz);
     if(axis>0.){falloff*=smoothstep(cone.w,max(cone.w+0.00001,axis-2.),-dot(ray,cone.xyz)/axis);}
-    total+=power.rgb*power.w*falloff*max(0.,0.2+0.8*dot(n,ray));
+    total+=power.rgb*power.w*falloff*(1.+max(0.,d[18].w-0.3)*2.1*falloff)*max(0.,0.2+0.8*dot(n,ray));
   }
   let peak=max(total.r,max(total.g,total.b));
   let knee=d[18].w; let ratio=knee/max(knee,peak);

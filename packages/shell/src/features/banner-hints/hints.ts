@@ -72,10 +72,6 @@ export const keyInput = (row: ControlRow): HintInput =>
       ? { cap: row.key, axis: true }
       : { cap: row.key }
 
-/** A row's pad input as a picture; with none, the row's own words ("Pad 9", "Left stick up"), "–" when it has none. */
-const padInput = (row: ControlRow): HintInput =>
-  padPicture(row.padInput) ? { picture: row.padInput } : { cap: row.padInput === '' || row.pad === '' ? '–' : row.pad }
-
 const caps = (...texts: string[]): HintInput[] => texts.map((cap) => ({ cap }))
 const drawn = (...inputs: string[]): HintInput[] => inputs.map((picture) => ({ picture }))
 
@@ -114,8 +110,9 @@ export function hintsFor(
       return touch.length
         ? touch.map(({ label, face }) => ({ label, face, inputs: [] }))
         : [{ label: 'hintScreenButtons', inputs: [] }]
-    const each = rows.map((row) => {
-      if (pad) return { label: row.label, inputs: [padInput(row)] }
+    const bound = rows.filter((row) => (pad ? row.padInput : row.key !== '–' || row.mouse))
+    const each = bound.map((row) => {
+      if (pad) return { label: row.label, inputs: padPicture(row.padInput) ? drawn(row.padInput) : caps(row.pad) }
       if (row.mouse && row.key === '–') return { label: row.label, inputs: [{ word: row.mouse }] }
       const mouse: HintInput[] = row.mouse ? [{ word: 'hintOr' }, { word: row.mouse }] : []
       return { label: row.label, inputs: [keyInput(row), ...mouse] }

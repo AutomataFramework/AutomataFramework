@@ -1,5 +1,7 @@
 // The controls banner: a game shown on a web page can ask, in its `page` file, for a strip under it with the controls
 // for the device in the player's hands and the screen they are on: a carousel, one slide per way to play.
+import { join } from 'node:path'
+import { bundle } from '../../../../tests/lib/bundle.ts'
 import { ratio, toRgb } from '../lib/contrast.ts'
 import type { Locator, Page } from '@playwright/test'
 import {
@@ -721,6 +723,41 @@ const longActions = [
   keys: [`Digit${index + 1}`],
   pad: [`button:${index}`],
 }))
+
+test('RST-99: a paged line at its final width fits hints on the first resize', async ({ page }) => {
+  const code = await bundle(join(import.meta.dirname, '../../src/features/hint-pages/pages.ts'))
+  await page.setContent('<div style="display:flex;width:120px"><span>Walk W</span><span>Pause Esc</span></div>')
+  const result = await page.evaluate(async (source) => {
+    const url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }))
+    const { pages }: typeof import('../../src/features/hint-pages/pages.ts') = await import(url)
+    const line = document.querySelector('div')!
+    for (const hint of line.querySelectorAll('span')) hint.style.flex = '0 0 80px'
+    // Deliver one callback before the font promise or a component update can measure the line.
+    let resize: () => void
+    window.ResizeObserver = class extends ResizeObserver {
+      constructor(callback: ResizeObserverCallback) {
+        super(callback)
+        resize = () => callback([], this)
+      }
+    }
+    const states: boolean[][] = []
+    const pager = pages(line, (before, after) => states.push([before, after]))
+    resize!()
+    const first = line.innerText
+    pager.turn(1)
+    const second = line.innerText
+    pager.destroy()
+    return { first, second, states }
+  }, code)
+  expect(result).toEqual({
+    first: 'Walk W',
+    second: 'Pause Esc',
+    states: [
+      [false, true],
+      [true, false],
+    ],
+  })
+})
 
 test('Paged controls keep keyboard hints whole and reachable on a narrow screen', async ({ page, served }) => {
   const copy = await framed(served.built, { controlsBanner: 'paged' }, { actions: longActions })

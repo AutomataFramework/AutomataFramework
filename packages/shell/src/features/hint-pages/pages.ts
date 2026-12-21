@@ -29,7 +29,7 @@ export function pages(line: HTMLElement, changed: (before: boolean, after: boole
     measure()
   }
   // A taller hint changes the row height as we turn the page. Only a new width changes what fits.
-  let lastWidth = line.clientWidth
+  let lastWidth = -1
   const observer = new ResizeObserver(() => {
     if (line.clientWidth === lastWidth) return
     lastWidth = line.clientWidth

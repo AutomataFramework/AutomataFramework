@@ -247,11 +247,22 @@ test('a game with no controls file shows the screen hint on touch and Pause on t
   expect(hintsFor('desk', play, [])).toEqual([{ label: 'hintPause', inputs: [{ cap: 'Esc' }] }])
 })
 
-test('an action left with no key and no pad input shows "–", never an empty chip', () => {
-  const empty: ControlRow = { ...paint, key: '–', pad: '–', padInput: '', mouse: '' }
-  expect(hintsFor('pad', play, [empty])[0]).toEqual({ label: 'paint', inputs: [{ cap: '–' }] })
-  expect(hintsFor('desk', play, [empty])[0]).toEqual({ label: 'paint', inputs: [{ cap: '–' }] })
-  // A pad input with no picture shows its words.
+test('play omits unbound actions only on the slide without a binding', () => {
+  const drag = { ...move, label: 'drag', key: '–', mouse: '', pad: '–', padInput: '' }
+  const mouse = { ...drag, label: 'mouse', mouse: 'scrollTwoFingers' }
+  const pad = { ...drag, label: 'pad', pad: 'Left stick', padInput: 'stick:left' }
+  const actions = [drag, mouse, pad]
+  expect(hintsFor('desk', play, actions)).toEqual([
+    { label: 'mouse', inputs: [{ word: 'scrollTwoFingers' }] },
+    { label: 'hintPause', inputs: [{ cap: 'Esc' }] },
+  ])
+  expect(hintsFor('pad', play, actions)).toEqual([
+    { label: 'pad', inputs: [{ picture: 'stick:left' }] },
+    { label: 'hintPause', inputs: [{ picture: 'button:9' }] },
+  ])
+})
+
+test('a pad binding without a picture shows its words', () => {
   const back = { ...paint, padInput: 'button:8', pad: 'Pad 9' }
   expect(hintsFor('pad', play, [back])[0]).toEqual({ label: 'paint', inputs: [{ cap: 'Pad 9' }] })
   // A bound stick push has no picture: it shows the row's own words, never its id (I5).

@@ -1,6 +1,6 @@
 import type { surface } from '../garment-fit/garment-fit.ts'
 
-type Surface = ReturnType<typeof surface>
+type Surface = Pick<ReturnType<typeof surface>, 'positions' | 'pins'>
 export function bindCloth3D(garment: Surface, hair: Surface) {
   const particles: { vertex: number; mesh: 'garment' | 'hair'; pinned: boolean; neighbors: number[] }[] = []
   function bind(mesh: 'garment' | 'hair', { positions, pins }: Surface, limit: number) {

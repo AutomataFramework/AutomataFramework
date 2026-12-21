@@ -112,13 +112,14 @@ test('RST-43 and RST-88 bound splats follow their source triangle through ten po
   const baked = checked(bakeModel3D('keeper.glb', bytes, options))
   assert.deepEqual(bakeProblems3D('keeper.glb', bytes, baked, options), [])
   const splats = checked(readSplats3D('bake', baked)).splats[0]!.cloth!
-  const primitive = checked(readSkin3D(source, 'keeper')).primitives[0]!
-  const mesh = primitive.cloth!
-  const indices = source.meshes[0]!.indices
+  const { primitives } = checked(readSkin3D(source, 'keeper'))
+  const corners = source.meshes.flatMap(({ indices }, part) =>
+    indices.map((vertex) => ({ vertex, binding: primitives[part]!.cloth })),
+  )
   for (const [tick, pose] of rows.slice(1).entries()) {
     const offsets = motion.step(pose, tick, 5)
     assert.ok(offsets.length <= 128 * 4)
-    function sample(binding: typeof mesh, vertex: number, axis: number) {
+    function sample(binding: NonNullable<(typeof primitives)[number]['cloth']>, vertex: number, axis: number) {
       let sum = 0
       for (let i = vertex * 4; i < vertex * 4 + 4; i++)
         sum += offsets[binding.joints[i]! * 4 + axis]! * binding.weights[i]!
@@ -130,8 +131,10 @@ test('RST-43 and RST-88 bound splats follow their source triangle through ten po
       let squared = 0
       for (let axis = 0; axis < 3; axis++) {
         let expected = 0
-        for (let i = 0; i < 3; i++)
-          expected += splats.triangles[point * 4 + 1 + i]! * sample(mesh, indices[start + i]!, axis)
+        for (let i = 0; i < 3; i++) {
+          const { binding, vertex } = corners[start + i]!
+          if (binding) expected += splats.triangles[point * 4 + 1 + i]! * sample(binding, vertex, axis)
+        }
         squared += (sample(splats, point, axis) - expected) ** 2
       }
       maximum = Math.max(maximum, Math.sqrt(squared))

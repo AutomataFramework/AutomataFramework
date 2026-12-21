@@ -9,71 +9,52 @@ import {
   buildAtlas3D,
   bindCloth3D,
   fitGarment3D,
+  stitchGarment3D,
+  drapeGarment3D,
+  buildOutfit3D,
   shapeBody3D,
   defaultAppearance3D,
 } from '../src/author.ts'
+import { intersections } from './intersections.ts'
 
-type Body = ReturnType<typeof shapeBody3D>
-const cell = (value: number) => Math.floor(value * 40)
-function intersections(body: Body, transforms: number[], slope: number) {
-  const points = skin(body, transforms).map(({ x, y, z }) => ({ x: x + slope * z, y, z }))
-  const bins = new Map<number, number[]>()
-
-  for (let i = 0; i < body.indices.length; i += 3) {
-    const ys = body.indices.slice(i, i + 3).map((index) => cell(points[index]!.y))
-    for (let j = Math.min(...ys); j <= Math.max(...ys); j++) {
-      if (!bins.has(j)) bins.set(j, [])
-      bins.get(j)!.push(i)
-    }
-  }
-  return (x: number, y: number, z: number) => {
-    x += slope * z
-    const hits: number[] = []
-    for (const i of bins.get(cell(y)) ?? []) {
-      const a = points[body.indices[i]!]!,
-        b = points[body.indices[i + 1]!]!,
-        c = points[body.indices[i + 2]!]!
-      const det = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)
-      if (!det) continue
-      const u = ((x - a.x) * (c.y - a.y) - (y - a.y) * (c.x - a.x)) / det
-      const v = ((b.x - a.x) * (y - a.y) - (b.y - a.y) * (x - a.x)) / det
-      if (u >= 0 && v >= 0 && u + v <= 1) hits.push(a.z + u * (b.z - a.z) + v * (c.z - a.z))
-    }
-    return (hits.filter((value) => value > z).length % 2) + (hits.filter((value) => value < z).length % 2)
-  }
-}
 for (const base of ['automata-boy', 'automata-girl'] as const) {
   const recipe = defaultAppearance3D(base)
   const body = shapeBody3D(base, recipe.body)
-  for (const closure of ['zip', 'open'] as const)
-    test('RST-38 ' + base + ' ' + closure, () => {
-      const garment = fitGarment3D(body, { ...recipe.garment, closure })
+  for (const closed of [true, false])
+    test('RST-116 and RST-38 ' + base + (closed ? ' closed' : ' open'), () => {
+      const item = structuredClone(recipe.outfit[0]!)
+      if (!closed) {
+        item.seams!.pop()
+        item.panels[0]!.around[0] += 0.025
+        item.panels[1]!.around[1] -= 0.025
+      }
+      const grid = fitGarment3D(body, item)
+      const vertices = item.panels.reduce((sum, panel) => sum + panel.nu * panel.nv, 0)
+      assert.equal(grid.positions.length / 3, vertices)
+      const stitched = stitchGarment3D(grid, item.seams)
+      const garment = drapeGarment3D(body, stitched)
+      assert.equal(
+        garment.positions.length / 3,
+        vertices - item.seams!.reduce((count, seam) => count + grid.edges.get(seam.join[0])!.length, 0),
+      )
+      assert.equal(garment.free.size, closed ? 8 : 10)
+      assert.equal(garment.trim.length, item.panels[0]!.nv)
+      assert.ok(garment.trim.every((i) => garment.pins.includes(i)))
       assert.ok(garment.coordinates.every((value) => value >= 0 && value <= 1))
+      assert.notDeepEqual(garment.positions, stitched.positions)
       const edges = new Map<string, number>()
       for (const [i, a] of garment.indices.entries()) {
         const b = garment.indices[i % 3 === 2 ? i - 2 : i + 1]!
-        if (a % 2 !== b % 2) {
-          assert.ok(garment.coordinates[2 * a + 1]! <= 0.74)
-          assert.ok(garment.coordinates[2 * b + 1]! <= 0.74)
-        }
         const key = [a, b].toSorted().join()
         edges.set(key, (edges.get(key) ?? 0) + 1)
       }
-      assert.deepEqual(new Set(edges.values()), new Set([2]))
-      for (const { landmark, ease } of recipe.garment.sections) {
-        const height = body.rig.joints.find((joint) => joint.name === landmark)!.bind[13]!
-        const anchors = garment.anchors.filter((anchor) => Math.abs(anchor.y - height) < 1e-6)
-        assert.ok(anchors.length > 10)
-        for (const { vertex, x, y, z } of anchors) {
-          const offset = vertex * 3
-          const distance = Math.hypot(
-            garment.positions[offset]! - x,
-            garment.positions[offset + 1]! - y,
-            garment.positions[offset + 2]! - z,
-          )
-          assert.ok(Math.abs(distance - ease) < 0.001)
+      for (const row of garment.free.values())
+        for (let i = 1; i < row.length; i++) {
+          const key = [row[i - 1], row[i]].toSorted().join()
+          assert.equal(edges.get(key), 1)
+          edges.delete(key)
         }
-      }
+      assert.deepEqual(new Set(edges.values()), new Set([2]))
       for (const pose of poses) {
         const transforms = matrices(body, pose)
         // Vote over six directions because the published meshes have open seams.
@@ -94,7 +75,7 @@ for (const base of ['automata-boy', 'automata-girl'] as const) {
       }
     })
   test('RST-37 ' + base + ' binds strips and fabric and paints one atlas', { timeout: 30_000 }, () => {
-    const garment = fitGarment3D(body, recipe.garment)
+    const garment = buildOutfit3D(body, recipe.outfit)
     const plain = buildHair3D(body, recipe.hair)
     const hair = buildHair3D(body, {
       ...recipe.hair,
@@ -152,37 +133,35 @@ for (const base of ['automata-boy', 'automata-girl'] as const) {
     assert.equal(
       createHash('sha256').update(bytes).digest('hex'),
       base === 'automata-boy'
-        ? '467506fafa0908d67e8b3e9d64af085a706ee700ce1004c426e30578f30377a3'
-        : 'ae8923e1d4c491ec210a985cd1e4998e783bb5271c3703f20efb5c9d5e4becd1',
+        ? '114d1e942ec7d7f650bfe053ede3aac96e22eac137d61b2d1fbf93b05b5da068'
+        : 'e1ec593a6aa57bdd0fa77a9e82146cef1f3c430ae7e6754a4a56dc7ffcd24a76',
     )
   })
 }
-test('all three patterns and five fabric colours', () => {
-  const garment = defaultAppearance3D('automata-boy').garment
-  const { shell, trim, lining, legs, shoes } = garment.fabric
+test('all three patterns and three fabric colours', () => {
+  const garment = defaultAppearance3D('automata-boy').outfit[0]!
+  const { shell, trim, lining } = garment.fabric
   for (const pattern of ['solid', 'stripe', 'sash'] as const) {
     const colour = (u: number, v: number) => garmentColour3D({ ...garment, pattern }, u, v)
     assert.equal(colour(0.2, 0.21), pattern === 'stripe' ? trim : shell)
-    assert.equal(colour(0.46, 0.26), pattern === 'sash' ? trim : shell)
-    assert.deepEqual(
-      [0.8, 0.9, 0.98].map((v) => colour(0.2, v)),
-      [lining, legs, shoes],
-    )
+    assert.equal(colour(0.39, 0.26), pattern === 'sash' ? trim : shell)
+    assert.equal(colour(0.2, 0.98), lining)
+    assert.equal(garmentColour3D({ ...garment, pattern }, 0, 0.45, ['u0']), trim)
   }
 })
 
 test('a custom skin replaces the source alongside the painted fabrics', { timeout: 30_000 }, () => {
   const recipe = defaultAppearance3D('automata-boy')
   recipe.skin = '#123456'
-  recipe.garment.pattern = 'sash'
-  recipe.garment.closure = 'open'
+  recipe.outfit[0]!.pattern = 'sash'
+  recipe.outfit[0]!.seams!.pop()
   const body = shapeBody3D(recipe.base, { ...recipe.body, height: 174, shoulders: 0.65 })
-  const garment = fitGarment3D(body, recipe.garment)
+  const garment = buildOutfit3D(body, recipe.outfit)
   const hair = buildHair3D(body, recipe.hair)
   const bytes = Buffer.from(buildAtlas3D(body, garment, hair, recipe).png)
   const chunks: string[] = []
   const colours = new Set(
-    [recipe.skin, recipe.hair.base, recipe.hair.highlight, ...Object.values(recipe.garment.fabric)].map((value) =>
+    [recipe.skin, recipe.hair.base, recipe.hair.highlight, ...Object.values(recipe.outfit[0]!.fabric)].map((value) =>
       parseInt(value.slice(1), 16),
     ),
   )
@@ -205,4 +184,39 @@ test('a custom skin replaces the source alongside the painted fabrics', { timeou
   }
   assert.deepEqual(chunks, ['IHDR', 'IDAT', 'IEND'])
   assert.equal(colours.size, 0)
+})
+
+test('RST-116 a single cuff weld removes one column and shares every normal', () => {
+  const recipe = defaultAppearance3D('automata-girl')
+  const body = shapeBody3D(recipe.base, recipe.body)
+  const item = recipe.outfit[0]!
+  item.panels = [
+    {
+      id: 'cuff',
+      on: 'arm-right',
+      nu: 11,
+      nv: 7,
+      around: [0, 1],
+      along: [
+        { at: 0.6, ease: 0.012 },
+        { at: 0.8, ease: 0.014 },
+      ],
+    },
+  ]
+  item.seams = [{ id: 'join', join: ['cuff.u0', 'cuff.u1'], trim: true }]
+  const grid = fitGarment3D(body, item)
+  assert.equal(grid.positions.length, 3 * 11 * 7)
+  assert.equal(grid.indices.length, 6 * 10 * 6)
+  assert.equal(grid.links.length, 10 * 7 + 11 * 6)
+  const stitched = stitchGarment3D(grid, item.seams)
+  assert.equal(stitched.positions.length, 3 * 10 * 7)
+  assert.deepEqual([...stitched.free.keys()], ['cuff.v0', 'cuff.v1'])
+  for (let row = 0; row < 7; row++) {
+    const left = stitched.remap[11 * row]!
+    assert.equal(left, stitched.remap[11 * row + 10])
+    assert.equal(stitched.trim[row], left)
+    assert.ok(stitched.pins.includes(left))
+    const normal = stitched.normals.slice(3 * left, 3 * left + 3)
+    assert.ok(Math.abs(Math.hypot(...normal) - 1) < 1e-6)
+  }
 })

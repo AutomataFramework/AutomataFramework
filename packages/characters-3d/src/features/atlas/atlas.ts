@@ -45,7 +45,7 @@ function sourceSkin(body: BodyMesh) {
 type Surface = ReturnType<typeof surface>
 export function buildAtlas3D(
   body: BodyMesh,
-  garment: Surface,
+  outfit: { layers: Surface[] },
   hair: Surface,
   recipe: Appearance3D,
   palette?: readonly string[],
@@ -62,37 +62,38 @@ export function buildAtlas3D(
     image.pixels.set(rgba, 4 * (size * y + x))
   }
   const skin = recipe.skin === 'source' ? sourceSkin(body) : undefined
-  const legs: number[] = [],
-    shoes: number[] = []
-  const level = (name: string) => body.rig.joints.find((joint) => joint.name === name)!.bind[13]!
-  const ankle = level('foot_l') + 0.025,
-    waist = level('pelvis')
-  for (let i = 0; i < body.indices.length; i += 3) {
-    const triangle = body.indices.slice(i, i + 3)
-    const y = triangle.reduce((sum, index) => sum + body.positions[index * 3 + 1]!, 0) / 3
-    if (
-      y < waist &&
-      triangle.every(
-        (index) => !/hand|arm|thumb|index|middle|ring|pinky/.test(body.rig.joints[body.joints[index * 4]!]!.name),
-      )
-    )
-      (y < ankle ? shoes : legs).push(...triangle)
+  const panels = recipe.outfit.flatMap((garment) =>
+    garment.panels.map((panel) => {
+      const prefix = panel.id + '.'
+      const trim = (garment.seams ?? [])
+        .flatMap((seam) => (seam.trim ? seam.join : []))
+        .filter((edge) => edge.startsWith(prefix))
+        .map((edge) => edge.slice(prefix.length))
+      return { garment, panel, trim }
+    }),
+  )
+  const across = Math.ceil(Math.sqrt(panels.length))
+  const width = Math.floor(tile / across)
+  const inset = Math.min(10, Math.floor(width / 6))
+  const fabric: number[] = []
+  for (const [index, { garment: item, panel, trim }] of panels.entries()) {
+    const left = tile + (index % across) * width,
+      top = Math.floor(index / across) * width
+    const span = width - 2 * inset
+    for (let y = 0; y < width; y++)
+      for (let x = 0; x < width; x++)
+        paint(left + x, top + y, garmentColour3D(item, (x - inset) / span, (y - inset) / span, trim))
+    for (let row = 0; row < panel.nv; row++)
+      for (let col = 0; col < panel.nu; col++)
+        fabric.push(
+          (left + inset + (span * col) / (panel.nu - 1)) / size,
+          (top + inset + (span * row) / (panel.nv - 1)) / size,
+        )
   }
-  const mask = (indices: number[]) =>
-    uvCoverage({ width: tile, height: tile }, [{ indices, coordinates: body.coordinates }])
-  const pants = mask(legs),
-    boots = mask(shoes)
   for (let y = 0; y < tile; y++) {
     if (skin) image.pixels.set(skin.pixels.subarray(y * tile * 4, (y + 1) * tile * 4), y * size * 4)
     for (let x = 0; x < tile; x++) {
-      const index = y * tile + x
-      if (boots[index] || pants[index] || !skin)
-        paint(
-          x,
-          y,
-          boots[index] ? recipe.garment.fabric.shoes : pants[index] ? recipe.garment.fabric.legs : recipe.skin,
-        )
-      paint(tile + x, y, garmentColour3D(recipe.garment, (x - 10) / (tile - 20), (y - 10) / (tile - 20)))
+      if (!skin) paint(x, y, recipe.skin)
       paint(x, tile + y, Math.abs(x - tile * 0.35 + y * 0.14) < 60 ? recipe.hair.highlight : recipe.hair.base)
     }
   }
@@ -100,12 +101,17 @@ export function buildAtlas3D(
     mesh.coordinates.map((value, i) => ((i % 2 ? y : x) + 10 + value * (tile - 20)) / size)
   const coordinates = {
     body: body.coordinates.map((value) => value / 2),
-    garment: remap(garment, tile, 0),
+    garment: fabric,
     hair: remap(hair, 0, tile),
   }
+  let offset = 0
   const coverage = uvCoverage(image, [
     { indices: body.indices, coordinates: coordinates.body },
-    { indices: garment.indices, coordinates: coordinates.garment },
+    ...outfit.layers.map(({ indices, coordinates: local }) => {
+      const start = offset
+      offset += local.length
+      return { indices, coordinates: fabric.slice(start, offset) }
+    }),
     // Every lock and cubic piece spans the same UV square.
     {
       indices: hair.indices.slice(0, ((hair.pins[2] ?? hair.positions.length / 3) / 2 - 1) * 6),

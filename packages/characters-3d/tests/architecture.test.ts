@@ -21,16 +21,21 @@ const play = [
 ]
 const parts = [
   ...play,
+  'outfit-schema',
   'appearance-schema',
   'palette',
   'body-shape',
   'face-shape',
+  'garment-panels',
   'garment-fit',
+  'garment-seams',
   'cloth-bind',
   ...draw,
+  'garment-drape',
   'garment-pattern',
   'hair-build',
   'atlas',
+  'outfit',
   'author',
   'commands',
 ]

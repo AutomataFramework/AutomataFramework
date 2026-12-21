@@ -1,42 +1,9 @@
 import { parseJson, type Path, type Problem } from '@automataframework/core'
 import { z } from 'zod'
 import { type Base3D, baseSchema3D, controls, controlLimits3D, neutrals } from './controls.ts'
-
-const id = z.string().regex(/^[a-z][a-z0-9-]*$/, 'Use a lowercase name starting with a letter.')
-export const colour = z.string().regex(/^#[0-9a-f]{6}$/i, 'Write the colour as #rrggbb.')
+import { id, colour, outfit } from '../outfit-schema/schema.ts'
+export { colour }
 const share = z.number().min(0).max(1)
-const landmark = z.enum(['pelvis', 'spine_01', 'spine_02', 'spine_03', 'spine_04', 'spine_05', 'neck_01'])
-const section = z.strictObject({ landmark, ease: z.number().nonnegative() })
-const sections = z
-  .array(section)
-  .min(3)
-  .superRefine((items, context) => {
-    let previous = -1
-    for (const [index, item] of items.entries()) {
-      const order = landmark.options.indexOf(item.landmark)
-      if (
-        order <= previous ||
-        (index === 0 && order !== 0) ||
-        (index === items.length - 1 && item.landmark !== 'neck_01')
-      )
-        context.addIssue({
-          code: 'custom',
-          path: [index, 'landmark'],
-          message: 'Start at pelvis, go up the spine in order and end at neck_01.',
-        })
-      previous = order
-    }
-  })
-const garment = z.strictObject({
-  id,
-  closure: z.enum(['open', 'zip']),
-  pattern: z.enum(['solid', 'stripe', 'sash']),
-  hem: z.number().nonnegative(),
-  thickness: z.number().positive(),
-  sleeve: share,
-  sections,
-  fabric: z.strictObject({ shell: colour, lining: colour, trim: colour, legs: colour, shoes: colour }),
-})
 const point = z.tuple([z.number(), z.number(), z.number()])
 const piece = z.strictObject({ guide: z.tuple([point, point, point, point]), width: z.number().positive() })
 const hair = z.strictObject({
@@ -50,8 +17,8 @@ const hair = z.strictObject({
   highlight: colour,
 })
 
-export const recipeSchema3D = z.strictObject({
-  format: z.literal(1),
+const fields = z.strictObject({
+  format: z.literal(2),
   id,
   kind: z.literal('appearance3D'),
   base: baseSchema3D,
@@ -65,15 +32,21 @@ export const recipeSchema3D = z.strictObject({
     ])
     .default('custom'),
   ...controls,
-  garment,
+  outfit,
   hair,
 })
+export const recipeSchema3D = z
+  .custom<z.input<typeof fields>>(
+    (value) => !(value && typeof value === 'object' && 'format' in value && value.format === 1),
+    { path: ['format'], message: 'Use format 2 and replace garment with an outfit list.' },
+  )
+  .pipe(fields)
 export type Appearance3D = z.output<typeof recipeSchema3D>
 
 export function defaultAppearance3D(base: Base3D): Appearance3D {
   const limits = controlLimits3D(base)
   return recipeSchema3D.parse({
-    format: 1,
+    format: 2,
     kind: 'appearance3D',
     id: 'keeper',
     base,
@@ -81,20 +54,43 @@ export function defaultAppearance3D(base: Base3D): Appearance3D {
     skin: 'source',
     body: neutrals(limits.body),
     face: neutrals(limits.face),
-    garment: {
-      id: 'signal',
-      closure: 'zip',
-      pattern: 'stripe',
-      hem: 0.03,
-      thickness: 0.006,
-      sleeve: 0.67,
-      sections: [
-        { landmark: 'pelvis', ease: 0.015 },
-        { landmark: 'spine_04', ease: 0.025 },
-        { landmark: 'neck_01', ease: 0.01 },
-      ],
-      fabric: { shell: '#484a77', lining: '#ffffff', trim: '#f9c22b', legs: '#313638', shoes: '#2e222f' },
-    },
+    outfit: [
+      {
+        id: 'signal',
+        slot: 'torso',
+        worn: true,
+        thickness: 0.008,
+        pattern: 'stripe',
+        fabric: { shell: '#484a77', lining: '#ffffff', trim: '#f9c22b' },
+        panels: ['front', 'back', 'chest', 'shoulders'].map((name, index) => {
+          const centre = (index % 2) / 2,
+            width = index < 2 ? 0.25 : 0.18
+          return {
+            id: name,
+            on: 'torso',
+            around: [centre - width, centre + width],
+            nu: 25,
+            nv: 24,
+            along:
+              index < 2
+                ? [
+                    { at: 'pelvis', ease: 0.01 },
+                    { at: 'spine_04', ease: 0.01 },
+                  ]
+                : [
+                    { at: 'spine_04', ease: 0.01 },
+                    { at: 'neck_01', ease: 0.017 },
+                  ],
+          }
+        }),
+        seams: [
+          { id: 'chest', join: ['front.v1', 'chest.v0'] },
+          { id: 'shoulders', join: ['back.v1', 'shoulders.v0'] },
+          { id: 'left', join: ['front.u1', 'back.u0'], trim: true },
+          { id: 'right', join: ['back.u1', 'front.u0'] },
+        ],
+      },
+    ],
     hair: {
       id: 'crest',
       part: -0.35,
@@ -131,11 +127,15 @@ export function validateRecipe(schema: typeof recipeSchema3D, input: unknown, fi
   }
   for (const issue of result.error.issues) {
     const path = issue.path as Path
-    if (issue.code === 'unrecognized_keys') {
+    if (issue.code === 'custom' && path[0] === 'format')
+      problems.push({ file, path, line: lineOf(path), message: issue.message, fix: '' })
+    else if (issue.code === 'unrecognized_keys') {
       for (const key of issue.keys) report([...path, key], 'is an unknown field.', 'Remove it.')
     } else if (issue.input === undefined && issue.code !== 'custom') report(path, 'is missing.', 'Add it.')
     else if (issue.code === 'invalid_union' && path[0] === 'colours')
       report(path, 'must be custom, resurrect64 or a palette file.')
+    else if (issue.code === 'invalid_union' && path[0] === 'outfit')
+      report(path, 'needs a spine landmark or a share from 0 to 1.')
     else if (issue.code === 'invalid_union') report(path, 'must be source or a colour written as #rrggbb.')
     else if (issue.code === 'too_small' || issue.code === 'too_big') {
       const small = issue.code === 'too_small'

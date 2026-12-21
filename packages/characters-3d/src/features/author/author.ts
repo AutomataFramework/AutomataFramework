@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { automataBase3D } from '@automataframework/base-3d'
 import type { Base3D } from '../appearance-schema/controls.ts'
-import type { Appearance3D } from '../appearance-schema/schema.ts'
+import { validateRecipe, type Appearance3D } from '../appearance-schema/schema.ts'
 import { sculptBody3D } from '../body-shape/body.ts'
 
 import type { Result } from '@automataframework/core'
@@ -11,9 +11,8 @@ import { z } from 'zod'
 import { baseSchema3D } from '../appearance-schema/controls.ts'
 import { schemaFor } from '../palette/palette.ts'
 import { shapeFace3D } from '../face-shape/face.ts'
-import { fitGarment3D } from '../garment-fit/garment-fit.ts'
+import { buildOutfit3D, outfitLayers3D } from '../outfit/outfit.ts'
 import { buildHair3D } from '../hair-build/hair-build.ts'
-import { bindCloth3D } from '../cloth-bind/cloth-bind.ts'
 import { buildAtlas3D } from '../atlas/atlas.ts'
 
 const hash = (data: Uint8Array | string) => createHash('sha256').update(data).digest('hex')
@@ -66,32 +65,28 @@ export function authorFigure3D(
 ): Result<AuthoredFigure3D> {
   try {
     let palette: readonly string[] | undefined
-    const recipe = schemaFor(directory, (value) => {
+    const schema = schemaFor(directory, (value) => {
       palette = value
-    }).parse(appearance)
+    })
+    const checked = validateRecipe(schema, appearance, appearance.id + '.json')
+    if (!checked.ok) return checked
+    const recipe = checked.value
     const id = typeof base === 'string' ? base : base.id
     if (recipe.base !== id) throw Error('The recipe and base do not match.')
     const shaped = shapeBody3D(base, recipe.body)
     const { baseSha256 } = shaped
     const body = shapeFace3D(shaped, recipe.face)
-    const garment = fitGarment3D(body, recipe.garment)
+    const garment = buildOutfit3D(body, recipe.outfit)
     const hair = buildHair3D(body, recipe.hair)
-    const cloth = bindCloth3D(garment, hair)
     const { coordinates, png } = buildAtlas3D(body, garment, hair, recipe, palette)
-    const parts = [body, garment, hair]
-    let vertices = 0
-    const indices = parts.flatMap((part) => {
-      const offset = vertices
-      vertices += part.positions.length / 3
-      return part.indices.map((index) => offset + index)
-    })
+    const { parts, particles, mask, covered } = outfitLayers3D(body, garment, hair, recipe.outfit, coordinates)
     const record: AuthorRecord3D = {
       base: id,
       baseSha256,
       recipeSha256: hash(JSON.stringify(typeof recipe.colours === 'object' ? { recipe, palette } : recipe)),
       format: 1,
-      vertices,
-      triangles: indices.length / 3,
+      vertices: parts.reduce((total, { mesh }) => total + mesh.positions.length / 3, 0),
+      triangles: parts.reduce((total, { mesh }) => total + mesh.indices.length / 3, 0),
     }
     const pieces: Buffer[] = []
     const bufferViews: { buffer: number; byteOffset: number; byteLength: number }[] = []
@@ -107,28 +102,25 @@ export function authorFigure3D(
     function add(array: Uint8Array | Float32Array | Uint32Array, width: number) {
       const componentType = array instanceof Float32Array ? 5126 : array instanceof Uint32Array ? 5125 : 5121
       const type = width === 16 ? 'MAT4' : width === 1 ? 'SCALAR' : 'VEC' + width
-      const limits = !accessors.length && array instanceof Float32Array ? bounds3D(array) : {}
+      const limits = width === 3 && array instanceof Float32Array ? bounds3D(array) : {}
       return (
         accessors.push({ bufferView: view(array), componentType, count: array.length / width, type, ...limits }) - 1
       )
     }
-    const combine = (key: 'positions' | 'normals' | 'joints' | 'weights') =>
-      parts.flatMap((part) => Array.from(part[key]))
-    const binding = (key: '_CLOTH_PARTICLES' | '_CLOTH_WEIGHTS') => [
-      ...new Uint8Array(body.joints.length),
-      ...cloth.garment[key],
-      ...cloth.hair[key],
-    ]
-    const attributes = {
-      POSITION: add(new Float32Array(combine('positions')), 3),
-      NORMAL: add(new Float32Array(combine('normals')), 3),
-      TEXCOORD_0: add(new Float32Array([...coordinates.body, ...coordinates.garment, ...coordinates.hair]), 2),
-      JOINTS_0: add(new Uint8Array(combine('joints')), 4),
-      WEIGHTS_0: add(new Float32Array(combine('weights')), 4),
-      _CLOTH_PARTICLES: add(new Uint8Array(binding('_CLOTH_PARTICLES')), 4),
-      _CLOTH_WEIGHTS: add(new Float32Array(binding('_CLOTH_WEIGHTS')), 4),
-    }
-    const primitive = { attributes, indices: add(new Uint32Array(indices), 1), material: 0 }
+    const primitives = parts.map(({ mesh, extras, uv, binding }) => ({
+      attributes: {
+        POSITION: add(mesh.positions, 3),
+        NORMAL: add(mesh.normals, 3),
+        TEXCOORD_0: add(new Float32Array(uv), 2),
+        JOINTS_0: add(new Uint8Array(mesh.joints), 4),
+        WEIGHTS_0: add(new Float32Array(mesh.weights), 4),
+        _CLOTH_PARTICLES: add(binding['_CLOTH_PARTICLES'], 4),
+        _CLOTH_WEIGHTS: add(binding['_CLOTH_WEIGHTS'], 4),
+      },
+      indices: add(new Uint32Array(mesh.indices), 1),
+      material: 0,
+      extras,
+    }))
     const { joints } = body.rig
     const children = (parent: number) => joints.flatMap((joint, i) => (joint.parent === parent ? [i + 1] : []))
     const nodes = joints.map(({ name, position3D, rotation3D, scale3D }, i) => ({
@@ -145,8 +137,9 @@ export function authorFigure3D(
     const output = packGlb3D(
       {
         extras: {
-          automataCovered: garment.covered,
-          automataCloth: cloth.particles.map(({ mesh, vertex, pinned, neighbors }) => {
+          automataCovered: covered,
+          automataLayerMask: mask,
+          automataCloth: particles.map(({ mesh, vertex, pinned, neighbors }) => {
             const part = mesh === 'hair' ? hair : garment
             return {
               mesh,
@@ -162,7 +155,7 @@ export function authorFigure3D(
         buffers: [{ byteLength }],
         bufferViews,
         accessors,
-        meshes: [{ primitives: [primitive] }],
+        meshes: [{ primitives }],
         nodes: [{ mesh: 0, skin: 0 }, ...nodes],
         skins: [{ joints: joints.map((_, i) => i + 1), inverseBindMatrices }],
         scenes: [{ nodes: [0, ...children(-1)] }],

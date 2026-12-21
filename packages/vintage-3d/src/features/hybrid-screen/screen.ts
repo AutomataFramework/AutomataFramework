@@ -2,23 +2,26 @@ import type { Resources3D } from '../geometry/resources.ts'
 import { screenShaders3D } from './shaders.ts'
 import { link3D } from '../scene-shaders/draw.ts'
 
-import { palette3D } from '../palette/palette.ts'
 import { skies3D } from '../atmosphere/atmosphere.ts'
-import { paletteScale3D, type VintageSettings3D } from '../settings/settings.ts'
+import type { VintageSettings3D } from '../settings/settings.ts'
+// Project the lens shift onto the native grid. Row three is the unit view
+// direction, orthogonal to the centred image axes.
+export function gridOffset3D(matrix: Float32Array, width: number, height: number) {
+  const shift = (row: number) => [0, 4, 8].reduce((sum, i) => sum + matrix[i + row]! * matrix[i + 3]!, 0)
+  return [Math.round((shift(0) * width) / 2), Math.round((-shift(1) * height) / 2)]
+}
 export function screenData3D(settings: VintageSettings3D, time: number, offset: number[]) {
   const { atmosphere, edges, bloom, hybridScreen, lessMotion } = settings
-  const table = palette3D(settings.palette)
   const { zenith, horizon } = skies3D[atmosphere]
-  const data = new Float32Array(68 * 4)
-  data.set([table.length / 4, +edges, +bloom, 0])
+  const data = new Float32Array(4 * 4)
+  data.set([0, +edges, +bloom, 0])
   data.set(
     [...zenith, atmosphere === 'dusk' ? -1 : Number(atmosphere === 'rain'), ...horizon, lessMotion ? 0 : time],
     4,
   )
-  data.set(table, 16)
   return (width: number, height: number, native: boolean) => {
     data[3] = Number(!native && hybridScreen)
-    data[2] = native ? -1 : table.length ? -paletteScale3D(width, height) : +bloom
+    data[2] = native ? -1 : +bloom
     data.set([width, height, ...offset], 12)
     return data
   }
@@ -58,7 +61,7 @@ export function glScreen3D(gl: WebGL2RenderingContext, resources: Resources3D) {
   }
 }
 export function gpuScreen3D(device: GPUDevice, resources: Resources3D) {
-  const size = 68 * 16
+  const size = 4 * 16
   const buffer = resources.keep(
     device.createBuffer({ size, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }),
     size,

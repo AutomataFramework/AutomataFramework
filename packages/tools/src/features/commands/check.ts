@@ -31,7 +31,6 @@ export type Gate = {
   manifest: Manifest | undefined
   known: Set<string>
 }
-
 /** What stops a game going on a link: a mistake in its files, or a file that looks like it holds a key. */
 export async function gate(cwd: string, request?: BakeRequest): Promise<Gate> {
   const { extensions, problems, inspect, content, listedAssets } = await extensionsFor(cwd)
@@ -64,11 +63,12 @@ export async function gate(cwd: string, request?: BakeRequest): Promise<Gate> {
   if (Array.isArray(content) && content.some((entry) => entry?.kind === 'appearance3D')) {
     type Author = {
       appearanceKinds3D: Record<string, z.ZodType>
+      appearanceKindsFor3D?(directory: string): Record<string, z.ZodType>
       checkAuthored3D(cwd: string, content: Manifest['content']): Problem[]
     }
     const author = await beside<Author>(cwd, '@automataframework/characters-3d', 'author')
     if (author?.checkAuthored3D) {
-      Object.assign(kinds, author.appearanceKinds3D)
+      Object.assign(kinds, author.appearanceKindsFor3D?.(join(cwd, 'public')) ?? author.appearanceKinds3D)
       problems.push(...author.checkAuthored3D(cwd, content))
     }
   }

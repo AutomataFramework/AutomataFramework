@@ -30,7 +30,7 @@ Each station and look gets a folder with `native.png`, `upscaled.png` and `inspe
 `shots/inspect`. Compare whole runs using the top-level report or compare two individual view folders.
 
 For the built Vintage courtyard, run `automata inspect --route /looks/ --output shots/courtyard`.
-Each of day, dusk, night, rain, fog and dusk-palette has a `vintage/` folder. The native picture is
+Each of day, dusk, night, rain and fog has a `vintage/` folder. The native picture is
 640 × 360 and the 3× picture is 1,920 × 1,080. Compare two runs with `automata inspect compare` and
 the two output directories.
 
@@ -171,8 +171,17 @@ Use `--flip-green` for inverted normal maps. Use `--fit` to round dimensions dow
 `--tiling` to check wrapped edges. WebP and progressive JPEG need a browser.
 
 The command writes full and half-size PNGs and a manifest for each class in `public/textures/cobble/`.
-The albedo manifest reports the value range and the shares at both extremes. The optional `cobble.vintage.png`
-fits the 360-pixel short side of the Vintage grid. Add `--palette` to dither that copy to Resurrect 64.
+The albedo manifest reports the value range and the shares at both extremes. Use `--vintage` for a pre-filtered `cobble.vintage.png`
+with a short side of at most 360 pixels. Use `--palette resurrect64` or `--palette intake/ink.json` for
+`cobble.palette.png` at the same density. Either flag works alone. The palette file contains an array of
+1 to 256 unique `#rrggbb` colours or an object with a `colours` array. Conversion uses Oklab distances and
+a repeating 4 × 4 dither anchored to the texture.
+
+Set `"palette": "resurrect64"` or `"palette": "content/ink.json"` on a sectors plan. Palette files for
+plans live under `public/`. Run `automata environment build` for a copy of each used material in
+`public/built/<id>/materials/<name>.palette.png`. Pass decoded RGBA textures keyed by material to
+`materialTextures3D({ textures: 'palette', source, palette })` from `@automataframework/3d`. Supply its
+`textures` to Vintage and its `materials` to Modern. Missing copies fall back to their source textures.
 
 ## Prepare a model
 

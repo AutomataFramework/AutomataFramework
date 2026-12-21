@@ -14,6 +14,6 @@ export const input = modelInput.extend({
 export async function preparePicture(cwd: string, value: z.infer<typeof input>, browser?: OpenBrowser) {
   const options = pictureInput.parse({ ...value, flipGreen: value.flipGreen ?? value['flip-green'] })
   const sources = options.file.split(',').map((path) => readFileSync(local(cwd, path)))
-  const result = await preparePictures(sources, options, browser)
+  const result = await preparePictures(sources, options, browser, cwd)
   return savePictures(cwd, { ...value, ...options }, sources, result)
 }

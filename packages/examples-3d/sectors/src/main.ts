@@ -16,8 +16,7 @@ const { stations, owners }: Plan = await (await fetch('built/hall/world.json')).
 let stage: studio.Stage3D
 let across = 0,
   forward = 0
-let view = 0,
-  palette = query.get('palette') === 'resurrect64'
+let view = 0
 const feet = [at(4.05, 0, 2.25), at(5.07, 0, 2.1)]
 const built = async (name: string) => new Uint8Array(await (await fetch('built/hall/' + name)).arrayBuffer())
 const lightField = studio.readLightField3D(await built('light.bin'))
@@ -37,11 +36,10 @@ function select(index: number) {
   if (index === 0) sky = (sky + 1) % skies.length
   if (index === 1) view = (view + 1) % stations.length
   if (index === 1 || index === 3) across = forward = yaw = pitch = speed.x = speed.y = 0
-  if (index === 2) palette = !palette
   void open.modern.update({ mood: skies[sky]! })
-  look.update(lighting(sky, palette))
+  look.update(lighting(sky))
 }
-function lighting(index: number, indexed = false): Partial<VintageSettings3D> {
+function lighting(index: number): Partial<VintageSettings3D> {
   const atmosphere = skies[index]!
   const strength = [1.05, 0.46, 0.08, 0.1, 0.2][index]!
   const lamp = [0.85, 1, 2.4, 0.95, 0.8][index]!
@@ -50,14 +48,12 @@ function lighting(index: number, indexed = false): Partial<VintageSettings3D> {
     ambientStrength: index === 2 ? 2.8 : 1,
     atmosphere,
     contactPools: feet.map((position3D) => ({ position3D, radius: 0.58, strength: 0.67 })),
-    palette: indexed ? 'resurrect64' : 'off',
     sun: { sunKey: atmosphere, direction3D: at(-1, 0.79, 0.61), colour: [1, 0.9, 0.71], strength, shadowRadius: 7 },
     pointLights: lamps.map((position3D) => ({ position3D, strength: lamp, radius: 5, colour: [1, 0.61, 0.24] })),
   }
 }
 function status() {
-  const style =
-    open.active() === 'modern' ? 'Modern' : open.active() === 'plain' ? 'Plain' : palette ? 'Resurrect 64' : 'Vintage'
+  const style = open.active() === 'modern' ? 'Modern' : open.active() === 'plain' ? 'Plain' : 'Vintage'
   return [stations[view]!.id, skies[sky], style].join(' · ')
 }
 const hall = (background?: boolean, name?: string): core.Game<{}> => ({
@@ -68,7 +64,7 @@ const hall = (background?: boolean, name?: string): core.Game<{}> => ({
   },
   update(state) {
     open.toggle()
-    for (const [i, action] of ['atmosphere', 'view', 'palette'].entries()) if (core.wasPressed(action)) select(i)
+    for (const [i, action] of ['atmosphere', 'view'].entries()) if (core.wasPressed(action)) select(i)
     if (core.wasPressed('style')) stage.look(open.active() === 'plain' ? 'vintage' : 'plain')
     const [right, ahead] = core.stick('move')
     across = core.clamp(across + right * 0.02, -0.6, 0.6)
@@ -103,7 +99,7 @@ const open = bothLooks(look, builtScene, { lightField, points })
 select(-1)
 const game = hall()
 const views = skies.map((station, i) => ({ station: String(station), settings: lighting(i) }))
-views.push({ station: 'dusk-palette', settings: lighting(1, true) }, { station: 'terrace', settings: lighting(0) })
+views.push({ station: 'terrace', settings: lighting(0) })
 const canvas = document.createElement('canvas')
 const tools = { yaw: () => yaw }
 startGame(

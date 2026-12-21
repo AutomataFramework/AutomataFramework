@@ -3,6 +3,7 @@
   "kind": "sectors3D",
   "id": "courtyard",
   "seed": 7,
+  "palette": "resurrect64",
   "start": "yard",
   "reach": ["hall", "terrace"],
   "stations": [

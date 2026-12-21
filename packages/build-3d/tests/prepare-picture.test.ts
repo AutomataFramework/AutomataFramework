@@ -7,7 +7,6 @@ import { readRgba3D } from '@automataframework/3d/bake'
 import { writePng, prepareAsset3D, checkAssets3D } from '../src/index.ts'
 import { preparePictures } from '../src/features/picture-vintage/prepare.ts'
 import { jpeg } from './fixture.ts'
-import { resurrect64 } from '../../vintage-3d/src/features/palette/palette.ts'
 import { deflate } from '../src/features/deflate/deflate.ts'
 
 function png(width: number, colour: (index: number) => number[], alpha = false, height = width) {
@@ -116,21 +115,13 @@ test('RST-77 wrapped steps and deterministic Vintage colours', async () => {
   const settings = { class: 'albedo', id: 'tile', tiling: true, vintage: true } as const
   await expect(preparePictures([tile(0)], settings)).rejects.toThrow('left and right')
   await preparePictures([tile(16)], settings)
-  await Promise.all(
-    [false, true].map(async (palette) => {
-      const run = async () => (await preparePictures([plain], { ...settings, palette })).files.get('tile.vintage.png')!
-      const bytes = await run()
-      expect(await run()).toEqual(bytes)
-      const { pixels } = readRgba3D(bytes)
-      const colours = new Set<string>()
-      for (let i = 0; i < pixels.length; i += 4)
-        colours.add('#' + Buffer.from(pixels.subarray(i, i + 3)).toString('hex'))
-      if (palette) {
-        expect(colours.size).toBeGreaterThan(1)
-        for (const value of colours) expect(resurrect64).toContain(value)
-      } else expect([...colours]).toEqual(['#7d5a37'])
-    }),
-  )
+  const large = png(512, colour)
+  const { files } = await preparePictures([large], { ...settings, palette: 'resurrect64' })
+  const copy = readRgba3D(files.get('tile.vintage.png')!)
+  expect([copy.width, copy.height]).toEqual([360, 360])
+  expect(copy.pixels).toEqual(readRgba3D(png(360, colour)).pixels)
+  const converted = readRgba3D(files.get('tile.palette.png')!)
+  expect([converted.width, converted.height]).toEqual([copy.width, copy.height])
 })
 test('RST-81 clean missing browser and two independent Node runs', async () => {
   const cwd = mkdtempSync(join(tmpdir(), 'textures-'))

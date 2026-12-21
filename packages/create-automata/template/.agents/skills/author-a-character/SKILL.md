@@ -38,12 +38,12 @@ Set `sleeve` from 0 at the upper arm to 1 at the hand.
 
 In `hair`, set `part` from −1 to 1, `taper` from 0 to 1 and `locks` to a positive whole number.
 Give `guide` at least two rows of `[angle, width, drop]`. Angle runs from 0 at the front to 1 at the back.
-Keep width and drop at least zero. For extra `pieces`, give each a positive `width` and a `guide`
-of four points in head space.
+Keep width and drop nonnegative. Each extra piece needs a positive `width` and four head-space points in `guide`.
 
-Keep `skin` as `source` or use a colour written as `#rrggbb`. Choose the five `garment.fabric` colours
-`shell`, `lining`, `trim`, `legs` and `shoes`, then `hair.base` and `hair.highlight`.
-The default for `colours` is `custom`. Set it to `automata` to require Resurrect 64.
+Set `skin` to `source` or `#rrggbb`. Set `garment.fabric` colours for `shell`, `lining`, `trim`, `legs` and `shoes`.
+Set `hair.base` and `hair.highlight`. For `colours`, use `custom` (default), `resurrect64` (formerly `automata`)
+or `{ "palette": "content/<name>.json" }` with 1 to 256 distinct `#rrggbb` colours under `public/`.
+A palette applies to the whole atlas, including source skin.
 Run `automata figure check keeper`. It suggests the nearest swatch without changing the recipe.
 
 ## Build and inspect

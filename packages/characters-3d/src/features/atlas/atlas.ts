@@ -1,5 +1,5 @@
 import { inflateSync } from 'node:zlib'
-import { downscale, dilateGutter, uvCoverage, writePng } from '@automataframework/build-3d'
+import { convertPicture3D, downscale, dilateGutter, uvCoverage, writePng } from '@automataframework/build-3d'
 import type { Appearance3D } from '../appearance-schema/schema.ts'
 import type { BodyMesh, surface } from '../garment-fit/garment-fit.ts'
 import { garmentColour3D } from '../garment-pattern/garment-pattern.ts'
@@ -43,7 +43,13 @@ function sourceSkin(body: BodyMesh) {
 }
 
 type Surface = ReturnType<typeof surface>
-export function buildAtlas3D(body: BodyMesh, garment: Surface, hair: Surface, recipe: Appearance3D) {
+export function buildAtlas3D(
+  body: BodyMesh,
+  garment: Surface,
+  hair: Surface,
+  recipe: Appearance3D,
+  palette?: readonly string[],
+) {
   const image = { width: size, height: size, pixels: new Uint8Array(size * size * 4) }
   const swatches = new Map<string, number[]>()
   function paint(x: number, y: number, colour: string) {
@@ -106,5 +112,6 @@ export function buildAtlas3D(body: BodyMesh, garment: Surface, hair: Surface, re
       coordinates: coordinates.hair,
     },
   ])
-  return { coordinates, png: writePng(dilateGutter(image, coverage)) }
+  const atlas = dilateGutter(image, coverage)
+  return { coordinates, png: writePng(palette ? convertPicture3D(atlas, palette, { dither: false }) : atlas) }
 }

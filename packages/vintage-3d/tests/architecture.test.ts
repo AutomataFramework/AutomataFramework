@@ -19,12 +19,11 @@ test('RST-85 Vintage uses only lower layers, core and 3d, without browser global
     'decals',
     'transparency',
     'edges',
-    'palette',
     'hybrid-screen',
     'pipeline',
     'look',
   ]
-  expect([...layers, 'rest']).toHaveLength(17)
+  expect([...layers, 'rest']).toHaveLength(16)
   expect(readdirSync(resolve(source, 'features')).toSorted()).toEqual(layers.toSorted())
   expect(readdirSync(source).toSorted()).toEqual(['features', 'index.ts'])
   expect(layerProblems(source, layers)).toEqual([])
@@ -33,7 +32,7 @@ test('RST-85 Vintage uses only lower layers, core and 3d, without browser global
   const scanner = new Bun.Transpiler({ loader: 'ts' })
   for (const file of new Bun.Glob('**/*').scanSync({ cwd: source, onlyFiles: true })) {
     const text = readFileSync(resolve(source, file), 'utf8')
-    expect(text, file).not.toMatch(/getExtension|\b(?:document|window|navigator)\b/)
+    expect(text, file).not.toMatch(/quantise|getExtension|\b(?:document|window|navigator)\b/)
     const imports = scanner.scanImports(text).map((item) => item.path)
     for (const match of text.matchAll(/(?:from\s*|import\s*\(?\s*)['"]([^'"]+)['"]/g)) imports.push(match[1]!)
     for (const path of imports) {

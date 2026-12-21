@@ -5,18 +5,24 @@ description: Use when choosing Vintage or Modern for a 3D game, setting the ligh
 
 # Choose a look
 
-Choose Vintage for a low-resolution picture with optional edges and a fixed palette.
+Choose Vintage for a low-resolution picture with optional silhouette edges.
+Both looks can use palette art. Set `"palette": "resurrect64"` on a sectors plan and run
+`automata environment build` to get `public/built/<id>/materials/<name>.palette.png`.
+Pass decoded RGBA pictures by material name to `materialTextures3D({ textures: 'palette', source, palette })`
+from the 3D package. Give its `textures` to Vintage and its `materials` to Modern.
+Missing copies use the source. Choose `textures: 'source'` to use the originals.
 Choose Modern for rough or shiny surfaces, baked light and live shadows.
 Use the same built scene, light field and camera for both.
 
 ```ts
-import { openStage3D } from '@automataframework/3d'
+import { materialTextures3D, openStage3D } from '@automataframework/3d'
 import { vintageLook3D } from '@automataframework/vintage-3d'
 import { modernLook3D, modernTiers3D, moods3D } from '@automataframework/modern-3d'
 import { motionLevel } from '@automataframework/core'
 
-const vintage = vintageLook3D({ lightField, atmosphere: 'day' })
-const modern = modernLook3D({ lightField, mood: 'day', lessMotion: () => motionLevel() > 0 })
+const art = materialTextures3D({ textures: 'palette', source, palette })
+const vintage = vintageLook3D({ lightField, atmosphere: 'day', textures: art.textures })
+const modern = modernLook3D({ lightField, materials: art.materials, mood: 'day', lessMotion: () => motionLevel() > 0 })
 const open = openStage3D({ looks: [vintage, modern], scene })
 const stage = await open(options)
 stage.look('modern')

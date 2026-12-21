@@ -98,6 +98,7 @@ export const sectorsSchema3D = z
     format: z.literal(1),
     id,
     kind: z.literal('sectors3D'),
+    palette: z.string().min(1).optional(),
     seed: z.int(),
     start: id,
     reach: z.array(id),

@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { parts } from '../../packages/shell/tests/parts.ts'
-import { budgets, counts } from '../../scripts/check-line-budgets.ts'
+import { budgets, counts, parted } from '../../scripts/check-line-budgets.ts'
 
 /** Plants a file of `lines` lines in `packages/<sub>` under `root` (a new one when not given), and returns the root. */
 function plant(lines: number, sub = '2d/src', root = mkdtempSync(join(tmpdir(), 'budget-'))): string {
@@ -553,7 +553,6 @@ test('Vintage parts stay within their individual budgets', () => {
     'figure-splats': 250,
     transparency: 150,
     edges: 120,
-    palette: 150,
     'hybrid-screen': 250,
     pipeline: 250,
     look: 150,
@@ -650,6 +649,10 @@ test('build-3d/asset-budget budget', () =>
 test('build-3d/asset-source budget', () =>
   expect(over(plant(201, 'build-3d/src/features/asset-source'))).toEqual(['build-3d/asset-source']))
 
+test('RST-120 picture conversion replaces the Vintage palette part', () => {
+  expect(over(plant(151, 'build-3d/src/features/picture-palette'))).toEqual(['build-3d/picture-palette'])
+  expect(parted['vintage-3d']!.some((part) => part.name === 'palette')).toBe(false)
+})
 test('build-3d/asset-door budget', () =>
   expect(over(plant(201, 'build-3d/src/features/asset-door'))).toEqual(['build-3d/asset-door']))
 

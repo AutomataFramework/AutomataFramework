@@ -33,8 +33,10 @@ function read(root: string, path: string) {
 function check(cwd: string, path = '.'): Result<string[]> {
   const ids: string[] = []
   const problems: Problem[] = []
-  function recipe(source: string, file: string, expected?: string) {
-    const result = validateAppearance3D(source, file)
+  function recipe(folder: string, file: string, expected?: string) {
+    const source = read(folder, file)
+    const directory = !expected && file.startsWith('public/') ? inside(folder, 'public') : folder
+    const result = validateAppearance3D(source, file, directory)
     if (!result.ok) problems.push(...result.problems)
     else if (expected !== undefined && expected !== result.value.id) {
       const parsed = parseJson(source)
@@ -49,7 +51,7 @@ function check(cwd: string, path = '.'): Result<string[]> {
   let file = path
   try {
     const root = realpathSync(cwd)
-    if (path.endsWith('.json')) recipe(read(root, path), path)
+    if (path.endsWith('.json')) recipe(root, path)
     else {
       const id =
         /^[a-z][a-z0-9-]*$/.test(path) && !statSync(join(root, path), { throwIfNoEntry: false }) ? path : undefined
@@ -73,7 +75,7 @@ function check(cwd: string, path = '.'): Result<string[]> {
       for (const [index, entry] of manifest.data.content.entries()) {
         if (entry.kind !== 'appearance3D' || (id && id !== entry.id)) continue
         try {
-          recipe(read(folder, entry.path), entry.path, entry.id)
+          recipe(folder, entry.path, entry.id)
         } catch {
           problems.push({
             file,
@@ -112,10 +114,10 @@ const failure = (file: string, message: string): Problem => ({
   fix: 'Run `automata figure author`.',
 })
 function compile(folder: string, entry: { id: string; path: string }) {
-  const result = validateAppearance3D(read(folder, entry.path), entry.path)
+  const result = validateAppearance3D(read(folder, entry.path), entry.path, folder)
   if (!result.ok) return result
   if (result.value.id !== entry.id) throw Error()
-  return authorFigure3D(result.value.base, result.value)
+  return authorFigure3D(result.value.base, result.value, folder)
 }
 export function checkAuthored3D(cwd: string, content: Manifest['content']): Problem[] {
   return content

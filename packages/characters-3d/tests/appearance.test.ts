@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { resurrect64 } from '@automataframework/build-3d'
 import { automataBase3D } from '@automataframework/base-3d'
 import { boneNames3D, readGlb3D, readRig3D } from '@automataframework/3d/scene'
 import {
@@ -26,7 +27,7 @@ test('RST-35 the published recipe matches the spec and keeps custom colours by d
   expect(checked).toMatchObject({ ...recipe, colours: 'custom', body: { ...recipe.body, headTilt: 0 } })
   expect(validateAppearance3D(example)).toEqual({ ok: true, value: checked })
   expect(appearanceKinds3D.appearance3D.parse(recipe)).toEqual(checked)
-  expect(appearance3D({ ...recipe, colours: 'automata' }).colours).toBe('automata')
+  expect(appearance3D({ ...recipe, colours: 'automata' }).colours).toBe('resurrect64')
 })
 
 for (const { id, asset } of automataBase3D) {
@@ -117,13 +118,7 @@ test('RST-35 all colour slots opt into the nearest Resurrect 64 suggestion toget
 })
 
 test('the palette equals all 64 inspection colours in order', () => {
-  const metrics = readFileSync(join(import.meta.dir, '../../build-3d/src/features/inspect-metrics/metrics.ts'), 'utf8')
-  expect(palette3D).toEqual(
-    metrics
-      .split('`')[1]!
-      .split(/\s+/)
-      .map((hex) => '#' + hex),
-  )
+  expect(palette3D).toEqual(resurrect64)
   expect(new Set(palette3D).size).toBe(64)
   for (const hex of palette3D) expect(nearestPalette3D(hex.toUpperCase())).toBe(hex)
   expect(() => nearestPalette3D('red')).toThrow()

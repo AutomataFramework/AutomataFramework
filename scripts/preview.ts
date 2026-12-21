@@ -304,6 +304,11 @@ export async function buildStarter(to: string, template: 'template' | 'template-
 export const buildPose = (to: string) => buildStudio(to, 'pose')
 export const buildCapsule = (to: string) => buildStudio(to, 'capsule')
 
+export async function buildTextureProbe() {
+  const { bundle } = await import('../tests/lib/bundle.ts')
+  return bundle(join(import.meta.dirname, '../packages/examples-3d/looks/tests/textures.ts'))
+}
+
 export async function buildCapsuleReplay() {
   const { bundle } = await import('../tests/lib/bundle.ts')
   return bundle(join(import.meta.dirname, '../packages/examples-3d/capsule/tests/course-replay.ts'))

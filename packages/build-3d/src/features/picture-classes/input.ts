@@ -11,5 +11,5 @@ export const pictureInput = z.object({
   flipGreen: flag,
   'flip-green': flag,
   vintage: flag,
-  palette: flag,
+  palette: z.string().min(1).optional(),
 })

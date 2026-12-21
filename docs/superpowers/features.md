@@ -393,7 +393,12 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Prepare and check a model through the CLI and MCP | `packages/tools/tests/features/commands/packs.test.ts` | "RST-2 and RST-83 prepare and check a model from both interfaces" |
 | Brief an asset and follow the export commands | `packages/tools/tests/features/commands/packs.test.ts` | "RST-82 run a brief through CLI and MCP and follow its commands" |
 | Check tracked asset provenance and metadata | `tests/no-content.test.ts` | "RST-84 listed, stripped and cleared models, pictures and sounds" |
-| Prepare textures, check seams and make Vintage copies | `packages/build-3d/tests/prepare-picture.test.ts` | "RST-77 wrapped steps and deterministic Vintage colours" |
+| Validate palettes and find the nearest colour in Oklab | `packages/build-3d/tests/picture-palette.test.ts` | "RST-109 Oklab distance, first tie, ordered dither and alpha" |
+| Constrain a character atlas to a custom palette | `packages/characters-3d/tests/palette.test.ts` | "RST-110 custom colours constrain every authored texel and give identical figure bytes" |
+| Bind the same palette art under both looks | `packages/examples-3d/looks/tests/looks.spec.ts` | "RST-111 both looks bind the same material bytes" |
+| Prepare separate pre-filtered and palette textures | `packages/build-3d/tests/picture-palette.test.ts` | "RST-77 asset preparation keeps the Vintage copy separate from deterministic palette copies" |
+| Compare the hall across backends in portrait and landscape | `packages/examples-3d/sectors/tests/sectors.spec.ts` | "RST-22 the true-colour hall agrees off edges in both orientations" |
+| Prepare textures and check seams | `packages/build-3d/tests/prepare-picture.test.ts` | "RST-77 wrapped steps and deterministic Vintage colours" |
 | Decode WebP and progressive JPEG with the installed browser | `packages/tools/tests/features/commands/packs.spec.ts` | "RST-81 WebP and progressive JPEG record browser versions and check exact bytes" |
 | Clean a model and fit its collision shape | `packages/build-3d/tests/asset.test.ts` | "RST-32 the fitted box contains all corners of the prepared crate" |
 | Preserve model bounds and UV seams while reducing triangles | `packages/build-3d/tests/levels.test.ts` | "RST-32 collapsed levels keep bounding extrema and both sides of UV seams" |
@@ -402,9 +407,9 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Start, adjust settings, pause and resume the eight Vintage 3D examples | `packages/examples-3d/looks/tests/looks.spec.ts` | "RST-67, RST-68 explore the Vintage courtyard" |
 | Inspect a prepared crate through a full turn, cycle mesh and card distances, read budgets and toggle collision | `packages/examples-3d/props/tests/props.spec.ts` | "RST-67, RST-68 explore the quay crate" |
 | Inspect a built Vintage plan at 640 × 360, shift one pixel and release the inspection stage | `packages/examples-3d/looks/tests/looks.spec.ts` | "RST-67, RST-68 explore the Vintage courtyard" |
-| Orbit the Vintage courtyard and check full-screen palette blocks and opening seams | `packages/examples-3d/looks/tests/looks.spec.ts` | "RST-67, RST-68 explore the Vintage courtyard" |
-| Check silhouette edges and the native palette at double size | `packages/vintage-3d/tests/vintage-atmospheres.spec.ts` | "RST-22, RST-26, RST-89 native palettes and crisp display on both backends" |
-| Check palette stability in each atmosphere | `packages/vintage-3d/tests/vintage-atmospheres.spec.ts` | "RST-89 still and sliding palette frames in every atmosphere" |
+| Orbit the Vintage courtyard and check scaling and opening seams | `packages/examples-3d/looks/tests/looks.spec.ts` | "RST-67, RST-68 explore the Vintage courtyard" |
+| Check three passes, silhouette edges and hybrid screen brightness | `packages/vintage-3d/tests/vintage-atmospheres.spec.ts` | "RST-22, RST-26, RST-89 true colour, silhouettes and hybrid display on both backends" |
+| Check frame stability in each atmosphere | `packages/vintage-3d/tests/vintage-atmospheres.spec.ts` | "RST-89 still and sliding frames in every atmosphere" |
 | Change weather, freeze motion and switch looks | `packages/vintage-3d/tests/vintage-atmospheres.spec.ts` | "RST-25, RST-47, RST-60, RST-85 weather, motion and look switching" |
 | Light mesh and splat figures at a doorway | `packages/vintage-3d/tests/vintage-lights-shadows.spec.ts` | "Vintage courtyard lanterns light both figures and the shop on both backends" |
 | Walk a compiled world through doors and steps | `packages/worlds/tests/features/built-world/world.test.ts` | "RST-19 a walker reaches each named sector across a door, sloped floor and step ramp" |

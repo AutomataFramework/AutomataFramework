@@ -11,9 +11,7 @@ const at = (x: number, y: number, z: number) => ({ x, y, z })
 const query = new URLSearchParams(location.search)
 const skies = ['day', 'dusk', 'night', 'rain', 'fog'] as const
 let sky = Math.max(0, skies.indexOf(query.get('atmosphere') as (typeof skies)[number]))
-const flags = ['', 'palette', 'edges', 'crt', 'surface'].map(
-  (key, i) => query.get(key) === ['', 'resurrect64', '1', '1', 'splat'][i],
-)
+const flags = ['', 'edges', 'crt', 'surface'].map((key, i) => query.get(key) === ['', '1', '1', 'splat'][i])
 const feet = [at(3.4, 0, 3.58), at(4.58, 0, 3.82)]
 const read = async (path: string) => (await fetch(path)).blob()
 const built = async (name: string) => new Uint8Array(await (await read('built/courtyard/' + name)).arrayBuffer())
@@ -35,15 +33,15 @@ let yaw = 0,
   pitch = 0
 function select(index: number) {
   if (index === 0) sky = (sky + 1) % skies.length
-  if (index === 5) yaw = pitch = speed.x = speed.y = 0
-  if (index > 0 && index < 5) flags[index] = !flags[index]
+  if (index === 4) yaw = pitch = speed.x = speed.y = 0
+  if (index > 0 && index < 4) flags[index] = !flags[index]
   if (index <= 0) {
     for (const point of points) point.lumens = [240, 1200, 1800, 1450, 900][sky]!
     void open.modern.update({ mood: skies[sky]! })
   }
-  look.update({ ...lighting(sky, !!flags[1]), edges: !!flags[2], hybridScreen: !!flags[3] })
+  look.update({ ...lighting(sky), edges: !!flags[1], hybridScreen: !!flags[2] })
 }
-function lighting(index: number, palette = false): Partial<VintageSettings3D> {
+function lighting(index: number): Partial<VintageSettings3D> {
   const atmosphere = skies[index]!
   const lamp = [0.14, 0.74, 0.98, 0.87, 0.56][index]!
   const strength = [1.05, 0.46, 0.08, 0.1, 0.2][index]!
@@ -52,15 +50,14 @@ function lighting(index: number, palette = false): Partial<VintageSettings3D> {
     atmosphere,
     contactPools: feet.map((position3D) => ({ position3D, radius: 0.58, strength: 0.67 })),
     ambientStrength: index === 1 ? 0.78 : index === 2 ? 1.45 : 1,
-    palette: palette ? 'resurrect64' : 'off',
     sun: { sunKey: atmosphere, direction3D: at(-1, 0.79, 0.61), colour: [1, 0.9, 0.71], strength, shadowRadius: 7 },
     pointLights: lamps.map((light) => Object.assign({ strength: lamp }, light)),
   }
 }
 function status() {
-  const effects = open.active() === 'vintage' ? flags.slice(1, 4) : []
-  const surface = flags[4] ? 'splat' : 'mesh'
-  const suffix = ['Palette', 'Edges', 'Crt'].filter((_, i) => effects[i]).join('')
+  const effects = open.active() === 'vintage' ? flags.slice(1, 3) : []
+  const surface = flags[3] ? 'splat' : 'mesh'
+  const suffix = ['Edges', 'Crt'].filter((_, i) => effects[i]).join('')
   return { look: open.active(), sky: skies[sky]!, surface: surface + (shortLandscape() ? '' : suffix) }
 }
 const courtyard = (background?: boolean): core.Game<{}> => ({
@@ -71,14 +68,14 @@ const courtyard = (background?: boolean): core.Game<{}> => ({
   },
   update(state) {
     open.toggle()
-    for (const [i, action] of ['atmosphere', 'palette', 'edges', 'crt', 'surface'].entries())
+    for (const [i, action] of ['atmosphere', 'edges', 'crt', 'surface'].entries())
       if (core.wasPressed(action)) select(i)
     const turns = scene.lookTurns3D(speed, scene.readLook3D(), settings, core.secondsFromTicks(1))
     for (const turn of Object.values(turns)) {
       yaw += (turn.x * Math.PI) / 180
       pitch = core.clamp(pitch + (turn.y * Math.PI) / 180, -0.32, 0.47)
     }
-    if (core.wasPressed('recenter')) select(5)
+    if (core.wasPressed('recenter')) select(4)
     tick = state.tick
     return state
   },
@@ -96,7 +93,7 @@ const courtyard = (background?: boolean): core.Game<{}> => ({
     const poses = [...world.query(scene.pose3D)]
     for (const [i, { id }] of automataBase3D.entries())
       if (!background || i)
-        studio.drawFigure3D(id + (live && flags[4] ? '-splat' : ''), poses[i]!.get(scene.pose3D)!, { owner: 60001 + i })
+        studio.drawFigure3D(id + (live && flags[3] ? '-splat' : ''), poses[i]!.get(scene.pose3D)!, { owner: 60001 + i })
   },
 })
 const points = lamps.map(({ position3D, colour }) => ({ position3D, colour: [...colour], range: 5, lumens: 1800 }))
@@ -104,7 +101,6 @@ const open = bothLooks(look, builtScene, { lightField, points, film: { manualEV1
 select(-1)
 const game = courtyard()
 const views = skies.map((station, i) => ({ station: String(station), settings: lighting(i) }))
-views.push({ station: 'dusk-palette', settings: lighting(1, true) })
 const canvas = document.createElement('canvas')
 const tools = { yaw: () => yaw }
 startGame(

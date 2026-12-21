@@ -1,8 +1,8 @@
-import { limits, measure } from '../asset-budget/budget.ts'
+import { checkFigure, limits, measure } from '../asset-budget/budget.ts'
 import { simplify } from '../asset-simplify/levels.ts'
 import { render } from '../asset-impostor/render.ts'
 import { isDeepStrictEqual } from 'node:util'
-import { hash, row, settingsHash } from '../picture-classes/manifest.ts'
+import { hash, row, settingsHash, missingClearance } from '../picture-classes/manifest.ts'
 import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { z } from 'zod'
@@ -78,6 +78,7 @@ function describe(options: Options, sourceHash: string, bytes: Uint8Array) {
     if (offset !== png.length) throw Error('Remove extra PNG data.')
   }
   if (settings.class === 'figure') {
+    checkFigure(model)
     const skin = readSkin3D(model, id)
     if (!skin.ok || skin.value.joints.length > 64) throw Error('Prepare the skin again.')
   }
@@ -133,7 +134,7 @@ export function write(
   const index = rows.findIndex(
     (line) => line.startsWith('| ' + manifest.id + ' | ' + manifest.class + ' |') && line.split('|').length === 9,
   )
-  rows[index < 0 ? rows.length : index] = row(manifest, name === 'manifest.json')
+  rows[index < 0 ? rows.length : index] = row(manifest)
   const outputs = Array.from(files, ([path, bytes]) => ({ path: local(cwd, folder + '/' + path), bytes }))
   const file = local(cwd, folder + '/' + name)
   mkdirSync(join(cwd, folder), { recursive: true })
@@ -153,7 +154,7 @@ export function checkModels3D(cwd: string, listed = new Set<string>()): Problem[
       if (!identifier.safeParse(id).success) throw Error('Remove the unlisted model file.')
       const path = local(cwd, 'public/' + file)
       const m = JSON.parse(readFileSync(path, 'utf8'))
-      if (!m.clearance?.trim()) throw Error(id + ' needs dated clearance with --clearance.')
+      if (!m.clearance?.trim()) throw Error(missingClearance(id))
       if (!('camera' in m)) throw Error(id + ' needs a camera layer.')
       const settings = { ...m, id, file: m.source.path }
       if (!m.stated) delete settings.camera
@@ -182,7 +183,7 @@ export function checkModels3D(cwd: string, listed = new Set<string>()): Problem[
         readFileSync(local(cwd, 'public/models/' + id + '/model.glb')),
       )
       if (!isDeepStrictEqual(m, JSON.parse(JSON.stringify(expected)))) throw Error(id + ' changed since preparation.')
-      if (!readFileSync(local(cwd, 'SOURCE.md'), 'utf8').split('\n').includes(row(expected, true)))
+      if (!readFileSync(local(cwd, 'SOURCE.md'), 'utf8').split('\n').includes(row(expected)))
         throw Error(id + ' needs its matching SOURCE.md row.')
     }
     return []

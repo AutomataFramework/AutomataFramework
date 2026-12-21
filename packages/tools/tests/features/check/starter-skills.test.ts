@@ -25,7 +25,16 @@ const game = make('square-hunt')
 const commands = await loadCommands(game)
 const read = (path: string) => readFileSync(join(game, path), 'utf8')
 const scripts = JSON.parse(read('package.json')).scripts as Record<string, string>
-const skills = ['code-or-json', 'find-an-example', 'inspect-before-showing', 'use-the-tools', 'where-things-go']
+const skills = [
+  'brief-an-asset',
+  'code-or-json',
+  'find-an-example',
+  'inspect-before-showing',
+  'prepare-a-sound',
+  'prepare-a-texture',
+  'use-the-tools',
+  'where-things-go',
+]
 const skillPath = (name: string) => `.agents/skills/${name}/SKILL.md`
 const guidance = ['AGENTS.md', ...skills.map(skillPath)]
 const files = (folder: string) =>

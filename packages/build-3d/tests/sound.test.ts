@@ -195,3 +195,30 @@ test('WAV decodes unsigned 8-bit, signed 16/24/32-bit and IEEE float samples', (
     expect(() => readWav(bytes.subarray(0, -1))).toThrow('WAV')
   }
 })
+
+test('RST-83 checks sound storage and accepts a clone without intake', async () => {
+  const { checkAssets3D } = await import('../src/index.ts')
+  const { cwd } = setup(writeWav({ sampleRate: 44100, channels: [tone()] }))
+  const check = () => checkAssets3D(cwd, new Set())
+  expect(() => prepareAsset3D(cwd, { ...options, longest: 1 })).toThrow()
+  await prepareAsset3D(cwd, options)
+  expect(check()).toEqual([])
+  writeFileSync(join(cwd, options.file), 'changed')
+  expect(check()).toHaveLength(1)
+  rmSync(join(cwd, options.file))
+  expect(check()).toEqual([])
+  const path = join(cwd, 'public/sounds/tone/manifest.json')
+  const manifest = JSON.parse(readFileSync(path, 'utf8'))
+  writeFileSync(path, JSON.stringify({ ...manifest, clearance: '' }))
+  expect(check()[0]?.message).toBe(
+    'tone has no clearance. Run `automata asset prepare` again with `--clearance`, or remove it.',
+  )
+  writeFileSync(path, JSON.stringify(manifest))
+  const sound = join(cwd, 'public/sounds/tone/sound.wav')
+  const bytes = readFileSync(sound)
+  bytes[50] = bytes[50]! ^ 1
+  writeFileSync(sound, bytes)
+  expect(check()).toHaveLength(1)
+  writeFileSync(sound, Buffer.alloc(530001))
+  expect(check()[0]?.message).toContain('budget')
+})

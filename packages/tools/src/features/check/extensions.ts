@@ -29,7 +29,7 @@ export async function extensionsFor(cwd: string, readCatalog = catalogFor) {
   const result = {
     extensions,
     problems,
-    listedModels: new Set<string>(),
+    listedAssets: new Set<string>(),
     content: undefined as Manifest['content'] | undefined,
     inspect(file: string, text: string) {
       if (!Array.isArray(result.content) || file === 'automata.json') return
@@ -91,9 +91,10 @@ export async function extensionsFor(cwd: string, readCatalog = catalogFor) {
   result.content = manifest?.content
   if (Array.isArray(manifest?.assets))
     for (const asset of manifest.assets)
-      if (asset?.kind === 'model3D' && typeof asset.path === 'string') {
-        result.listedModels.add(asset.path)
-        if (asset.role === 'figure') result.listedModels.add(asset.path.replace(/\.glb$/, '.splat.glb'))
+      if (asset?.kind === 'sound' && typeof asset.path === 'string') result.listedAssets.add(asset.path)
+      else if (asset?.kind === 'model3D' && typeof asset.path === 'string') {
+        result.listedAssets.add(asset.path)
+        if (asset.role === 'figure') result.listedAssets.add(asset.path.replace(/\.glb$/, '.splat.glb'))
       }
   problems.push(...(await modelProblems(cwd, manifest, parsed.lineOf)))
   const names = manifest?.extensions ?? []

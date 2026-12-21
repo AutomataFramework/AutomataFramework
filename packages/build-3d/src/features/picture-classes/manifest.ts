@@ -2,7 +2,14 @@ import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { z } from 'zod'
 import { pictureInput } from './input.ts'
-
+import { pictureLimit } from './classes.ts'
+export const pictureSource = (path: string, sources: Buffer[]) => ({
+  path,
+  sha256: hash(Buffer.concat(sources)),
+  faces: sources.length > 1 ? sources.map(hash) : undefined,
+})
+export const missingClearance = (id: string) =>
+  id + ' has no clearance. Run `automata asset prepare` again with `--clearance`, or remove it.'
 export const hash = (data: Uint8Array | string) => createHash('sha256').update(data).digest('hex')
 type Entry = {
   id: string
@@ -13,8 +20,8 @@ type Entry = {
   optionsHash: string
   outputs: { sha256: string }[]
 }
-export function row(m: Entry, model = false) {
-  const outputs = model ? m.outputs.slice(0, 1) : m.outputs
+export function row(m: Entry) {
+  const outputs = m.outputs
   return `| ${m.id} | ${m.class} | ${m.origin} | ${m.clearance} | ${m.source.sha256} | ${m.optionsHash} | ${outputs.map((output) => output.sha256).join(' ')} |`
 }
 export const settingsHash = (settings: object) => hash(JSON.stringify(settings, Object.keys(settings).toSorted()))
@@ -29,12 +36,12 @@ export function checkPictures(
   try {
     const root = resolve('public/textures')
     if (!existsSync(root)) return []
-    const ledger = readFileSync(resolve('SOURCE.md'), 'utf8').split('\n')
+    const ledger = resolve('SOURCE.md')
     const schema = pictureInput
       .extend(provenance.shape)
       .omit({ file: true })
       .extend({
-        source: z.object({ path: pictureInput.shape.file, sha256: digest }),
+        source: z.object({ path: pictureInput.shape.file, sha256: digest, faces: z.array(digest).optional() }),
         optionsHash: digest,
         outputs: z.array(output).min(2),
         platformDecode: z.string().min(1).optional(),
@@ -45,11 +52,23 @@ export function checkPictures(
       const names = readdirSync(resolve(folder))
       const pending = new Set(names)
       for (const name of names.filter((item) => item.endsWith('.manifest.json'))) {
-        const manifest = schema.parse(JSON.parse(readFileSync(resolve(folder + name), 'utf8')))
+        const raw = JSON.parse(readFileSync(resolve(folder + name), 'utf8'))
+        if (!raw.clearance?.trim()) return [{ file, line: 1, message: missingClearance(id), fix: '' }]
+        const manifest = schema.parse(raw)
         const { source, optionsHash, outputs, platformDecode, ...options } = manifest
-        if (options.id !== id || name !== options.class + '.manifest.json' || !ledger.includes(row(manifest)))
+        if (
+          options.id !== id ||
+          name !== options.class + '.manifest.json' ||
+          !readFileSync(ledger, 'utf8').split('\n').includes(row(manifest))
+        )
           throw Error()
         const paths = source.path.split(',').map(resolve)
+        if (
+          paths.length > 1 &&
+          (source.faces?.length !== paths.length ||
+            paths.some((path, index) => existsSync(path) && hash(readFileSync(path)) !== source.faces?.[index]))
+        )
+          throw Error()
         if (
           paths.every((path) => existsSync(path)) &&
           hash(Buffer.concat(paths.map((path) => readFileSync(path)))) !== source.sha256
@@ -57,9 +76,12 @@ export function checkPictures(
           throw Error()
         if (settingsHash({ ...options, platformDecode }) !== optionsHash) throw Error()
         if ((source.path.endsWith('.webp') && !platformDecode) || !pending.delete(name)) throw Error()
-        for (const item of outputs)
-          if (!pending.delete(item.path) || hash(readFileSync(resolve(folder + item.path))) !== item.sha256)
-            throw Error()
+        for (const item of outputs) {
+          const data = readFileSync(resolve(folder + item.path))
+          if (!pending.delete(item.path) || hash(data) !== item.sha256) throw Error()
+          if (Math.max(data.readUInt32BE(16), data.readUInt32BE(20)) > pictureLimit(options.class))
+            return [{ file, line: 1, message: id + ' exceeds its picture budget.', fix: '' }]
+        }
       }
       if (pending.size || !names.length) throw Error()
     }

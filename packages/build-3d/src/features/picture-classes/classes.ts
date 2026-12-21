@@ -33,11 +33,13 @@ export function resize(image: Picture, width: number, height: number) {
   return { width, height, pixels }
 }
 
+export const pictureLimit = (kind: string) => (['normal', 'albedo', 'orm'].includes(kind) ? 2048 : 1024)
+
 export async function classify(data: Buffer, options: Settings, browser?: OpenBrowser) {
   const { image, alpha, spaces, platformDecode } = await decodePicture(data, browser)
   const { width, height, pixels } = image
   const kind = options.class
-  const limit = ['normal', 'albedo', 'orm'].includes(kind) ? 2048 : 1024
+  const limit = pictureLimit(kind)
   if (Math.max(width, height) > limit) throw Error('Reduce the longest ' + kind + ' side to ' + limit + ' pixels.')
   const w = power(width),
     h = power(height)

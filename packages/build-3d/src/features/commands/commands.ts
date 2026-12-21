@@ -1,3 +1,4 @@
+import { assetBrief } from '../asset-brief/brief.ts'
 import { failure } from './failure.ts'
 import { assetReport } from '../asset-door/reports.ts'
 import { input, prepareAsset3D } from '../asset-door/prepare.ts'
@@ -78,6 +79,7 @@ export const commands3D = [
   },
   environmentLight,
   splatsScatter,
+  assetBrief,
   assetReport('inspect'),
   assetReport('budget'),
   {

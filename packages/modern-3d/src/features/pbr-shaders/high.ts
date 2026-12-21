@@ -1,4 +1,4 @@
-import { toneShader3D } from '../tone-map/shader.ts'
+import { toneWGSL3D } from '@automataframework/3d/scene'
 import { fogWGSL } from '../height-fog/fog.ts'
 import { velocityWGSL } from '../motion-vectors/velocity.ts'
 import { pondVertexWGSL, pondWGSL } from '../water-low/pond.ts'
@@ -8,7 +8,7 @@ const creaseRadius = ${hdr ? '.06' : '.10'};
 @group(0) @binding(1) var picture:texture_2d<f32>;
 @group(0) @binding(2) var filtering:sampler;
 @group(0) @binding(3) var offsets:texture_2d<f32>;
-${toneShader3D()}
+${toneWGSL3D({ uniform: 'film', group: 0, binding: 9 })}
 ${fogWGSL}
 ${velocityWGSL}
 ${shadow ? '@group(0) @binding(7) var<uniform> lightView:mat4x4f;' : ''}
@@ -89,4 +89,19 @@ struct Point{@builtin(position) clip:vec4f,@location(0) world:vec3f,@location(1)
  }
  if(d[5].z>0.){rgb=rgb*.05+base*d[5].z*film[14].z*(.06+.94*pow(max(0.,dot(n,normalize(d[9].xyz-i.world))),3.));}
  return surface(${water ? 'pond(i.uv,i.world)' : 'rgb'},1.,i.world,i.world,n,max(.004,rough),i.sky.w);
+}`
+const specularOcclusionWGSL = `
+fn specularOcclusion(nv:f32,roughness:f32,ao:f32)->f32{
+ return saturate(pow(nv+ao,exp2(-16.*roughness-1.))-1.+ao);
+}`
+export const priorVisibilityWGSL =
+  specularOcclusionWGSL +
+  `
+@group(0) @binding(12) var previousAO:texture_2d<f32>;
+fn visibilityAt(p:vec3f,nv:f32,r:f32)->f32{
+ let clip=mat4x4f(d[24],d[25],d[26],d[27])*vec4f(p,1);
+ let uv=clip.xy/max(.0001,clip.w)*vec2f(.5,-.5)+.5;
+ let sample=textureSampleLevel(previousAO,skySampler,uv,0.);
+ let valid=film[6].y>0.&&clip.w>0.&&all(uv>=vec2f(0))&&all(uv<=vec2f(1))&&sample.y>0.;
+ return specularOcclusion(nv,r,select(1.,sample.x,valid));
 }`

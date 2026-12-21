@@ -89,7 +89,7 @@ const withTint = (look: studio.FramePipeline3D): studio.FramePipeline3D => ({
   },
 })
 const builtIns = [studio.plainLook3D, studio.automataLook3D].map(studio.framePipeline3D)
-const looks = [vintageLook3D({ bloom: false }), modernLook3D(), ...builtIns].map(withTint)
+const looks = [vintageLook3D(), modernLook3D(), ...builtIns].map(withTint)
 const paperWings: Game<{ wings: string; tint: string; marks: keyof typeof masks }> = {
   init: () => ({ wings: 'sun', tint: 'off', marks: 'both' }),
   update(state) {

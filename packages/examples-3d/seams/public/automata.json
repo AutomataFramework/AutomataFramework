@@ -5,7 +5,7 @@
   "size": [288, 288],
   "languages": ["en"],
   "start": "menu",
-  "look3D": "vintage",
+  "look3D": { "preset": "vintage", "bloom": false },
   "extensions": ["studio"],
   "assets": [],
   "content": [

@@ -19,15 +19,14 @@ const lightField = studio.readLightField3D(await built('light.bin'))
 let frame = 0
 const wind = (tick: number) => 12 * Math.sin(tick * 0.07)
 const motion = clothDraw3D(() => frame, wind)
-const look = vintageLook3D({ lightField, cloth: motion.cloth, bloom: false })
+const look = vintageLook3D({ lightField, cloth: motion.cloth })
 const courtyard = studio.readBuiltScene3D(await built('shell.glb'), { light: lightField })
 const open = bothLooks(look, courtyard, { lightField, cloth: motion.cloth })
 let stage: studio.Stage3D
 const settings = scene.cameras3D().look
 const camera = () => ({ yaw: 0, pitch: 0, speed: { x: 0, y: 0 } })
-const playback = () => ({ scene: 'sceneHandoff', status: 'tickNumber', tick: 0, hold: false })
 const players = () => ({ pair: cast.livePair3D(plaza), troupe: cast.troupe3D(script) })
-const initial = () => ({ ...camera(), ...playback(), ...players() })
+const initial = () => ({ ...camera(), ...players(), scene: 'sceneHandoff', status: 'tickNumber', tick: 0, hold: false })
 type Show = ReturnType<typeof initial>
 const active = (show: Show) => (show.scene === 'sceneHandoff' ? show.pair : show.troupe)
 function poseShow(world: core.World, show: Show) {
@@ -45,7 +44,7 @@ const game: core.Game<Show> = {
     return show
   },
   update(state) {
-    open.toggle()
+    if (open.toggle() === 'vintage') stage.setLook3D({ bloom: false })
     const { world, game: show } = state
     const reset = core.wasPressed('recenter'),
       change = core.wasPressed('scene')
@@ -114,6 +113,7 @@ startGame(game, {
   extensions: [{ name: 'troupe', kinds: { ...scene.figureKinds3D, ...sectorsKinds3D } }],
   stage: async (options) => {
     stage = await open(options)
+    if (open.active() === 'vintage') stage.setLook3D({ bloom: false })
     Object.assign(globalThis, { __automata3D: { stage, bytes: stage.gpuBytes3D } })
     return stage
   },

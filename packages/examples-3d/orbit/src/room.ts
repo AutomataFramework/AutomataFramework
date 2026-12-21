@@ -84,7 +84,7 @@ export async function room(opacity: (id: string) => number) {
   })
   const fill = [at(-3.6, 2.6, 1.8), at(4.6, 2.8, 1.8), at(-3.5, 3.5, -5.2)]
   const points = fill.map((position3D) => ({ position3D, colour: [...colour], range: 6, lumens: 5100 }))
-  const stage = bothLooks(look, scene, { lightField, materials, contactPools, points, splatSky: 0.13, mood: 'day' })
+  const stage = bothLooks(look, scene, { lightField, materials, contactPools, points, splatSky: 0.18 })
   const assets = crowns.map(({ id, path }) => ({
     id,
     path: 'built/courtyard/' + path,

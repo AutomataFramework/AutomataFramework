@@ -35,7 +35,7 @@ function mip3D(source: TextureSource3D) {
 }
 export function glImages3D(gl: WebGL2RenderingContext, resources: Resources3D) {
   const cache = new WeakMap<Pixels3D, WebGLTexture>()
-  return (source: Pixels3D, unit: number) => {
+  return (source: Pixels3D, unit: number, nearest = false) => {
     gl.activeTexture(gl.TEXTURE0 + unit)
     const target = gl.TEXTURE_2D
     const cached = cache.get(source)
@@ -49,10 +49,11 @@ export function glImages3D(gl: WebGL2RenderingContext, resources: Resources3D) {
         source,
       )
     gl.bindTexture(target, texture)
+    const min = nearest ? gl.NEAREST_MIPMAP_NEAREST : gl.LINEAR_MIPMAP_LINEAR
+    gl.texParameteri(target, gl.TEXTURE_MAG_FILTER, cloth || nearest ? gl.NEAREST : gl.LINEAR)
+    gl.texParameteri(target, gl.TEXTURE_MIN_FILTER, cloth ? gl.NEAREST : min)
     if (!cached) {
       cache.set(source, texture)
-      gl.texParameteri(target, gl.TEXTURE_MAG_FILTER, cloth ? gl.NEAREST : gl.LINEAR)
-      gl.texParameteri(target, gl.TEXTURE_MIN_FILTER, cloth ? gl.NEAREST : gl.LINEAR_MIPMAP_LINEAR)
       if (!cloth) {
         gl.texParameteri(target, gl.TEXTURE_WRAP_S, source.wrapS ?? gl.REPEAT)
         gl.texParameteri(target, gl.TEXTURE_WRAP_T, source.wrapT ?? gl.REPEAT)
@@ -101,5 +102,25 @@ export function gpuImages3D(device: GPUDevice, resources: Resources3D) {
     }
     if (cloth) device.queue.writeTexture({ texture }, source.offsets, {}, [width, 1])
     return texture.createView()
+  }
+}
+const wrap = (mode?: number) => (mode === 33071 ? 'clamp-to-edge' : mode === 33648 ? 'mirror-repeat' : 'repeat')
+export function gpuSampler3D(device: GPUDevice) {
+  const samplers = new Map<number, GPUSampler>()
+  return (source: TextureSource3D, nearest: boolean) => {
+    const filter = nearest ? 'nearest' : 'linear'
+    const key = (filter === 'nearest' ? -1 : 1) * ((source.wrapS ?? 10497) * 65536 + (source.wrapT ?? 10497))
+    if (!samplers.has(key))
+      samplers.set(
+        key,
+        device.createSampler({
+          addressModeU: wrap(source.wrapS),
+          addressModeV: wrap(source.wrapT),
+          magFilter: filter,
+          minFilter: filter,
+          mipmapFilter: filter,
+        }),
+      )
+    return samplers.get(key)!
   }
 }

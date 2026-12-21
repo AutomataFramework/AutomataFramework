@@ -18,6 +18,7 @@ export function vintageInspection3D<State>(
   const pipeline = pipeline3D(settings, counts)
   const look: FramePipeline3D = {
     ...pipeline,
+    name: 'inspection',
     resize() {},
     open(graphics, built, tier) {
       backend = graphics
@@ -32,11 +33,11 @@ export function vintageInspection3D<State>(
   }
   async function open() {
     const own = createContext()
-    const manifest = { ...options.manifest, size: [640, 360] as [number, number], grows: 'both' as const }
+    const size: [number, number] = [640, 360]
+    const manifest = { ...options.manifest, look3D: look.name, size, grows: 'both' as const }
     const start = openStage3D({ scene, looks: [look] })
     const stage = await provide(own, () => start({ ...options, manifest }))
     try {
-      stage.look(look.name)
       const state = provide(own, () => newState(game(false), { players: 1, seed: 7 }))
       return { stage, state }
     } catch (error) {
@@ -46,7 +47,7 @@ export function vintageInspection3D<State>(
   }
   let session: Awaited<ReturnType<typeof open>> | undefined
   return {
-    stations: () => views.map(({ station }) => ({ station, look: look.name })),
+    stations: () => views.map(({ station }) => ({ station, look: pipeline.name })),
     async render(request: { station: string; offset: number; layers: boolean }) {
       const view = views.find(({ station }) => station === request.station)
       if (!view) throw RangeError('Unknown Vintage station.')

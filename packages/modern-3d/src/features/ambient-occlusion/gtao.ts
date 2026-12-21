@@ -70,13 +70,14 @@ export function occlusion3D(
     horizontal = allocate('rg16float')
   let previous = allocate('rg16float'),
     current = allocate('rg16float')
-  return (encoder: GPUCommandEncoder) => {
+  function draw(encoder: GPUCommandEncoder) {
     pass(encoder, 'ambient-occlusion', raw, { depth, normals }, horizons, worldWGSL)
     pass(encoder, 'blur-x', horizontal, { image: raw }, blur('i,0'))
     pass(encoder, 'blur-y', current, { image: horizontal }, blur('0,i'))
     ;[previous, current] = [current, previous]
     return current
   }
+  return Object.assign(draw, { previous: () => previous })
 }
 export const reprojectWGSL = `
 let prior=uv-textureLoad(velocity,pixel,0).xy;

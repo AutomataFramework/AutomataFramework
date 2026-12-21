@@ -36,7 +36,7 @@ export function glDraw3D(gl: WebGL2RenderingContext, resources: Resources3D) {
   const programs = new Map<Shader3D, WebGLProgram>()
   const vertices = glVertices3D(gl, resources),
     image = glImages3D(gl, resources)
-  function draw({ shader, vertices: points, data, rows, image: source, cloth, figure, blend }: Command3D) {
+  function draw({ shader, nearest, vertices: points, data, rows, image: source, cloth, figure, blend }: Command3D) {
     let program = programs.get(shader)
     if (!program) {
       program = link3D(
@@ -56,6 +56,12 @@ export function glDraw3D(gl: WebGL2RenderingContext, resources: Resources3D) {
     gl.depthMask(!blend)
     if (!shader.depthOnly) {
       image(source ?? white3D, 0)
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, nearest ? gl.NEAREST : gl.LINEAR)
+      gl.texParameteri(
+        gl.TEXTURE_2D,
+        gl.TEXTURE_MIN_FILTER,
+        nearest ? gl.NEAREST_MIPMAP_NEAREST : gl.LINEAR_MIPMAP_LINEAR,
+      )
       shadow.bind(program, data)
       gl.drawBuffers([gl.COLOR_ATTACHMENT0, blend ? gl.NONE : gl.COLOR_ATTACHMENT1])
     }
@@ -84,7 +90,7 @@ export function gpuDraw3D(device: GPUDevice, resources: Resources3D) {
   const programs = new Map<Shader3D, GPURenderPipeline[]>()
   function draw(
     pass: GPURenderPassEncoder,
-    { shader, vertices: points, data, rows, image: source = white3D, cloth, figure, blend }: Command3D,
+    { shader, nearest, vertices: points, data, rows, image: source = white3D, cloth, figure, blend }: Command3D,
   ) {
     const variants = programs.get(shader) ?? []
     programs.set(shader, variants)
@@ -121,16 +127,17 @@ export function gpuDraw3D(device: GPUDevice, resources: Resources3D) {
       variants[variant] = pipeline
     }
     const buffer = uniforms.write(data, rows)
-    const key = (source.wrapS ?? 10497) * 65536 + (source.wrapT ?? 10497)
+    const filter = nearest ? 'nearest' : 'linear'
+    const key = (filter === 'nearest' ? -1 : 1) * ((source.wrapS ?? 10497) * 65536 + (source.wrapT ?? 10497))
     if (!samplers.has(key))
       samplers.set(
         key,
         device.createSampler({
           addressModeU: wrap(source.wrapS),
           addressModeV: wrap(source.wrapT),
-          magFilter: 'linear',
-          minFilter: 'linear',
-          mipmapFilter: 'linear',
+          magFilter: filter,
+          minFilter: filter,
+          mipmapFilter: filter,
         }),
       )
     const entries: GPUBindGroupEntry[] = [{ binding: 0, resource: { buffer } }]

@@ -1,6 +1,6 @@
 import { tile } from './tiles.ts'
 import type { FrameEffects3D } from '../temporal-aa/frame.ts'
-import type { BuiltMesh3D, FigureBatch3D, LightField3D, TextureSource3D } from '@automataframework/3d'
+import type { BuiltMesh3D, FigureBatch3D, LightField3D, TextureSource3D, PhysicalLook3D } from '@automataframework/3d'
 import { directionalEnergy3D } from '../image-light/energy.ts'
 import { uniforms3D } from '../pbr-shaders/vertices.ts'
 export type PointLight3D = {
@@ -11,28 +11,30 @@ export type PointLight3D = {
   lamp?: 'exterior' | 'interior'
   shadow?: boolean
 }
-export type ModernSettings3D = FrameEffects3D & {
-  contactPools?: readonly import('../ambient-occlusion/contact.ts').ContactPool3D[]
-  splatSky?: number
-  modelTextures?: Readonly<Record<number, TextureSource3D>>
-  points?: PointLight3D[]
-  bindProbes?: (root: import('@automataframework/core').Vector3D, data: Float32Array) => void
-  /** Feed measured rendering times back into resolution. Omit for manual frameTime samples. */
-  adaptive?: boolean
-  now?: () => number
-  timing?: (milliseconds: number) => void
-  touch?: boolean
-  ultra?: boolean
-  fallback?: () => void
-  log?: (step: string) => void
-  lightField?: LightField3D
-  lightmap?: TextureSource3D
-  bakedMeshes?: ReadonlyMap<BuiltMesh3D, TextureSource3D> | undefined
-  materials?: Record<string, Partial<Material3D>>
-  cloth?:
-    ((batch: FigureBatch3D) => { attributes: Float32Array; offsets: Float32Array<ArrayBuffer> } | undefined) | undefined
-  splatLod: { nearPixels: number; farPixels: number; farStride: number; nearScale: number }
-}
+export type ModernSettings3D = FrameEffects3D &
+  Partial<Pick<PhysicalLook3D, 'resolutionScale' | 'shadowCascades' | 'textureFilter'>> & {
+    contactPools?: readonly import('../ambient-occlusion/contact.ts').ContactPool3D[]
+    splatSky?: number
+    modelTextures?: Readonly<Record<number, TextureSource3D>>
+    points?: PointLight3D[]
+    bindProbes?: (root: import('@automataframework/core').Vector3D, data: Float32Array) => void
+    /** Feed measured rendering times back into resolution. Omit for manual frameTime samples. */
+    adaptive?: boolean
+    now?: () => number
+    timing?: (milliseconds: number) => void
+    touch?: boolean
+    ultra?: boolean
+    fallback?: () => void
+    log?: (step: string) => void
+    lightField?: LightField3D
+    lightmap?: TextureSource3D
+    bakedMeshes?: ReadonlyMap<BuiltMesh3D, TextureSource3D> | undefined
+    materials?: Record<string, Partial<Material3D>>
+    cloth?:
+      | ((batch: FigureBatch3D) => { attributes: Float32Array; offsets: Float32Array<ArrayBuffer> } | undefined)
+      | undefined
+    splatLod: { nearPixels: number; farPixels: number; farStride: number; nearScale: number }
+  }
 export type Material3D = {
   directOnly?: boolean
   calibration?: boolean

@@ -6,7 +6,7 @@ import { fxaa3D } from '../fxaa/edges.ts'
 import { wavesWGSL, waterWGSL } from '../water/surface.ts'
 import { occlusion3D, reprojectWGSL } from '../ambient-occlusion/gtao.ts'
 import { bloom3D } from '../bloom/chain.ts'
-import { toneShader3D, sharpenWGSL } from '../tone-map/shader.ts'
+import { toneWGSL3D, sharpenWGSL3D } from '@automataframework/3d/scene'
 import { resolveWGSL } from './resolve.ts'
 export function post3D(
   device: GPUDevice,
@@ -22,6 +22,7 @@ export function post3D(
   const caps = modernTiers3D[tier]
   if (!caps.hdr)
     return {
+      visibility: undefined,
       finish() {},
       present(encoder: GPUCommandEncoder, to: GPUTexture) {
         pass(encoder, 'present', to, { image }, 'return vec4f(smoothEdge(uv),1.);', fxaa3D())
@@ -38,12 +39,15 @@ export function post3D(
     glow: GPUTexture
   const { meter, histogram } = chain
   const helpers =
-    toneShader3D() + sharpenWGSL + (histogram ? '@group(0) @binding(10) var<storage,read> bins:array<u32,65>;' : '')
+    toneWGSL3D({ uniform: 'film', group: 0, binding: 9 }) +
+    sharpenWGSL3D({ uniform: 'film', group: 0, binding: 9 }, 'image') +
+    (histogram ? '@group(0) @binding(10) var<storage,read> bins:array<u32,65>;' : '')
   const composite = `
  let light=${meter ? 'textureLoad(meter,vec2i(0),0).x' : 'bitcast<f32>(bins[64])'};
  let radiance=sharpen(uv)+textureSampleLevel(glow,linear,uv,0.).rgb*film[14].w;
  return vec4f(tone(radiance*select(light,1.,film[4].w>0.),uv),1.);`
   return {
+    visibility: ao?.previous,
     finish(encoder: GPUCommandEncoder) {
       const occlusion = ao?.(encoder)
       if (occlusion) pass(encoder, 'colour-copy', copy, { image, velocity, occlusion }, reprojectWGSL)

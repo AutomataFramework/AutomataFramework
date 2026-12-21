@@ -23,8 +23,20 @@ import { cell3D, type Look3D } from '../look/look.ts'
 import { pipelineSwitch3D, type FramePipeline3D } from '../frame-pipeline/pipeline.ts'
 import { plainLook3D } from '../plain-look/plain.ts'
 import { automataLook3D } from '../automata-look/automata.ts'
-
+import {
+  lookSettings3D,
+  type LookSettings3D,
+  type LookPreset3D,
+  type LookChanges3D,
+} from '../look-settings/settings.ts'
+type ManifestLook = LookChanges3D & { preset: LookPreset3D }
+type Options = Parameters<OpenStage>[0]
+type StageOptions = Omit<Options, 'manifest'> & {
+  manifest: Omit<Options['manifest'], 'look3D'> & { look3D?: string | ManifestLook | undefined }
+}
 export type Stage3D = Stage & {
+  look3D(): LookSettings3D
+  setLook3D(change: LookPreset3D | LookChanges3D): void
   look(name: string): void
   quality(level: 1 | 2 | 3): void
   quality3D(): 1 | 2 | 3
@@ -36,28 +48,36 @@ export type Stage3D = Stage & {
 }
 export function openStage3D({
   looks = [],
+  look: initial,
   scene = null,
   hooks,
   now = () => performance.now(),
 }: {
+  look?: LookPreset3D | LookSettings3D
   looks?: readonly (Look3D | FramePipeline3D)[]
   scene?: BuiltScene3D | null
   hooks?: Partial<FrameHooks3D>
   now?: () => number
 } = {}) {
-  return async function open(options: Parameters<OpenStage>[0]): Promise<Stage3D> {
+  return async function open(options: StageOptions): Promise<Stage3D> {
     const own = context()
     const { parent, manifest } = options
-    const { size, grows = 'both' } = manifest
+    const { look3D, ...assets } = manifest
+    const { size, grows = 'both' } = assets
     const [width, height] = size
     const canvas = options.canvas ?? document.createElement('canvas')
     const requested = new URLSearchParams(globalThis.location?.search).get('look')
-    const pipelines = pipelineSwitch3D([...looks, automataLook3D, plainLook3D], requested || manifest.look3D)
+    let selected = initial ?? look3D
+    if (typeof selected === 'object' && 'preset' in selected) {
+      const { preset, ...changes } = selected
+      selected = lookSettings3D(preset, changes)
+    }
+    const pipelines = pipelineSwitch3D([...looks, automataLook3D, plainLook3D], requested || selected)
     await Promise.all(looks.map((look) => 'prepare' in look && look.prepare?.(scene)))
     const backend = await openBackend3D(canvas)
     const { begin, drawing, list, load } = provide(own, () => drawing3D(backend))
     const passes = frameHooks3D(hooks)
-    let look = await loadFigureDraws3D(backend, options, own)
+    let look = await loadFigureDraws3D(backend, { ...options, manifest: assets }, own)
       .then(load)
       .then(() => pipelines.activate(backend, scene, drawing.quality))
       .catch((error: unknown) => {
@@ -110,6 +130,8 @@ export function openStage3D({
       rendererName3D: rendererName,
       gpuBytes3D: () => backend.gpuBytes(),
       look: pipelines.look,
+      look3D: pipelines.look3D,
+      setLook3D: pipelines.setLook3D,
       suppressShake: () => provide(own, () => !!look.suppressShake?.()),
       readTargets3D: () => look.targets().read(),
       project3D: (point) => (matrix ? project3D(matrix, view, point) : { ...middle }),

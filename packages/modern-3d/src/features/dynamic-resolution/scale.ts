@@ -44,3 +44,40 @@ export function dynamicResolution3D(
     return { tier, scale, vintage, pixelRatio: modernTiers3D[tier].pixelRatio }
   }
 }
+export function resolutionFeedback3D(
+  options: { resolutionScale?: number | 'dynamic'; fallback?: () => void },
+  report: (tier: ModernTier3D, scale: number) => void,
+) {
+  let active: ModernTier3D,
+    scale = 1,
+    fallen = false
+  let resolution: ReturnType<typeof dynamicResolution3D>
+  function reset(tier: ModernTier3D, measure: typeof resolution) {
+    active = tier
+    resolution = measure
+    scale = 1
+    fallen = false
+  }
+  function frameTime(milliseconds: number) {
+    if (typeof options.resolutionScale === 'number')
+      return {
+        tier: active,
+        scale: options.resolutionScale,
+        vintage: false,
+        pixelRatio: modernTiers3D[active].pixelRatio,
+      }
+    const next = resolution(milliseconds)
+    if (next.vintage) {
+      if (!fallen) options.fallback?.()
+      fallen = true
+      return next
+    }
+    if (next.scale !== scale || next.tier !== active) {
+      scale = next.scale
+      active = next.tier
+      report(active, scale)
+    }
+    return next
+  }
+  return { reset, frameTime }
+}

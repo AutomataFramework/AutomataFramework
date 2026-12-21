@@ -84,6 +84,17 @@ test('grade overrides, brilliance bounds, CAS strength and opt-in lens effects',
   expect(filmData3D(moods3D.dusk)[1]).toBeGreaterThan(0)
   expect(filmData3D(moods3D.night)[0]).toBeLessThan(filmData3D(moods3D.day)[0]!)
 })
+test('RST-25 shared grading preserves the outdoor meter and neutral Night bounce', () => {
+  const outside = { ...moods3D.day, exterior: true }
+  expect(filmData3D(outside)[7]).toBeCloseTo(0.11)
+  expect(filmData3D({ ...outside, grade: { temperature: 0 } })[7]).toBe(0)
+  const night = filmData3D(moods3D.night)
+  expect(night[0]).toBeCloseTo(2 ** -1.9)
+  expect(night[7]).toBe(0)
+  expect(night[11]).toBeCloseTo(0.02)
+  expect(Array.from(night.slice(58, 61))).toEqual(Array.from(new Float32Array([1, 0.25, 0.226])))
+  expect(filmData3D({ ...moods3D.night, exterior: true })[60]).toBe(night[60])
+})
 test('RST-60 Less motion stops jitter and keeps history until a resize', () => {
   const matrix = new Float32Array(16)
   matrix[15] = 1
@@ -152,4 +163,14 @@ test('Low water spans the authored bounds with shore UVs', () => {
   expect(Array.from(grid.slice(0, 3))).toEqual([1, 0.5, 2])
   expect(Array.from(grid.slice(-17, -14))).toEqual([3, 0.5, 4])
   expect(Array.from(grid.slice(-8, -6))).toEqual([1, 1])
+})
+
+test('RST-115 only the two GTAO tiers attenuate specular light', () => {
+  expect(Object.values(modernTiers3D).map((tier) => tier.specularOcclusion)).toEqual([false, false, true, true])
+})
+
+test('Cascade overrides can lower the count but never exceed or rewrite the tier', () => {
+  expect(lights3D('low', { shadowCascades: 4 }).splits).toHaveLength(1)
+  expect(lights3D('high', { shadowCascades: 2 }).splits).toHaveLength(2)
+  expect(lights3D('high', { shadowCascades: 'tier' }).splits).toHaveLength(3)
 })

@@ -17,13 +17,16 @@ test.use({
     args: ['--enable-unsafe-webgpu', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
   },
 })
-type Options = Partial<VintageSettings3D> & { timeSeconds?: number; offset?: number; wide?: boolean }
+type Options = Partial<
+  Pick<VintageSettings3D, 'atmosphere' | 'edges' | 'hybridScreen' | 'grade' | 'lessMotion' | 'bloom' | 'pointLights'>
+> & { timeSeconds?: number; offset?: number; wide?: boolean }
 async function session(context: BrowserContext, kind: string) {
   const { open, owners } = await courtyard(context)
   const page = await open(kind)
   const selected = await page.evaluate(async () => {
     history.replaceState(null, '', '?look=vintage')
     window.studio = await window.setupVintage('mesh', 'dusk')
+    window.studio.stage.setLook3D({ mood: 'dusk' })
     return window.studio.backend.name
   })
   expect(selected).toBe(kind)
@@ -33,7 +36,9 @@ async function session(context: BrowserContext, kind: string) {
       async ({ options: settings, capture }) => {
         const { stage, pipeline, game, state, errors, backend } = window.studio
         const { timeSeconds = 0, offset = 0, wide = false, ...changes } = settings
-        pipeline.update({ ...changes, time: () => timeSeconds })
+        const { atmosphere, pointLights, ...knobs } = changes
+        stage.setLook3D({ ...knobs, ...(atmosphere && { mood: atmosphere }) })
+        pipeline.update({ ...(pointLights && { pointLights }), time: () => timeSeconds })
         const width = wide ? 1280 : 640,
           height = wide ? 720 : 360
         stage.fit(width, height, { left: offset, top: 0, width, height })
@@ -224,7 +229,7 @@ test('RST-22, RST-26, RST-89 true colour, silhouettes and hybrid display on both
   expect(parity(gl, gpu)).toBeLessThan(100)
 })
 for (const kind of ['webgl2', 'webgpu'])
-  test('RST-25, RST-47, RST-60, RST-85 weather, motion and look switching on ' + kind, async ({ context }) => {
+  test('RST-25, RST-47, RST-60, RST-85, RST-114 weather, motion and look switching on ' + kind, async ({ context }) => {
     const { frame, close, floor } = await session(context, kind)
     const day = await frame('day', { atmosphere: 'day' })
     await frame('day', { wide: true })
@@ -263,6 +268,13 @@ for (const kind of ['webgl2', 'webgpu'])
     expect(calm.still === later.still).toBe(true)
     expect(calm.colour.equals(later.colour)).toBe(true)
     expect(calm.means).toEqual(later.means)
+    const grade = { grain: 0.7, sharpness: 0.4, vignette: 0.5 }
+    const graded = await frame('', { grade, lessMotion: false })
+    expect(graded.passes).toBe(3)
+    const quiet = await frame('', { grade, lessMotion: true })
+    const stillGrade = await frame('', { grade: { ...grade, grain: 0 }, lessMotion: true })
+    expect(quiet.colour.equals(stillGrade.colour)).toBe(true)
+    expect(quiet.mean().luma).toBeLessThan(calm.mean().luma)
     await close()
   })
 

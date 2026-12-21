@@ -108,7 +108,11 @@ for (const backend of ['webgl2', 'webgpu'])
             })
             const { game, tick } = host['__automata'].state()
             if (!owner.some((id) => id > 0)) throw Error('No visible scene')
-            if (Object.keys(game).some((key) => /^(look|tier|exposure|history)$/i.test(key)))
+            if (
+              Object.keys(game).some((key) =>
+                /^(look|look3D|preset|tier|exposure|history|grade|lighting|textures|filter|mood)$/i.test(key),
+              )
+            )
               throw Error('Rendering in game state')
             // The gallery wall, hall floor and market wall with its sign keep their built owner IDs.
             const surface = example === 'modern' ? 4 : example === 'sectors' ? 1 : example === 'world' ? 5 : 0
@@ -165,7 +169,7 @@ for (const backend of ['webgl2', 'webgpu'])
         const snapshot = () =>
           page.evaluate(() => {
             const { game, entities } = window['__automata'].state()
-            return { game: { ...game, mood: undefined }, entities }
+            return { game, entities }
           })
         const before = await snapshot()
         await toggle.tap()

@@ -23,6 +23,11 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | --- | --- | --- |
 | Draw 128 joints and the unpruned 87-joint figure within one pixel in plain, Vintage and Modern. | `packages/3d/tests/journeys/bone-rows.spec.ts` | "RST-101 every vertex follows its joints" |
 | Reuse one 6,144-byte buffer per pose across draws and frames. | `packages/3d/tests/features/bone-rows/rows.test.ts` | "RST-102 one upload per rows array per frame" |
+| Change presets, keep shared controls and reject invalid settings. | `packages/3d/tests/features/look/settings.test.ts` | "RST-112 frozen presets validate every change before switching lighting" |
+| Check the five grade vectors and the filters shared by both looks. | `packages/3d/tests/features/look/settings.test.ts` | "RST-114 filters, mood grades and the five packed vectors" |
+| Replay the courtyard at three tiers and switch textures and lighting every 30 ticks. | `packages/examples-3d/looks/tests/presets.spec.ts` | "RST-25 RST-46 courtyard moods, textures and replay" |
+| Compare all seventeen controls against the neutral frame on both backends. | `packages/modern-3d/tests/effects.spec.ts` | "RST-114 neutral and individual" |
+| Compare specular light in a crevice and in the open. | `packages/modern-3d/tests/effects.spec.ts` | "RST-115 Modern shader pixels preserve detail, move history and scatter bright light" |
 | Register a mesh and cloud after opening the stage, move them next frame and release their buffers on both backends. | `packages/3d/tests/journeys/figure-live.spec.ts` | "RST-106 and RST-107 live figure" |
 | Keep live geometry out of saves and coalesce repeated edits to each part. | `packages/3d/tests/features/figure-live/live.test.ts` | "RST-107 only the stage holds the copies" |
 | Draw two outfits through a custom pipeline with region bytes, unsigned layer masks and per-draw tags. | `packages/3d/tests/journeys/outfits.spec.ts` | "RST-103 and RST-108 a public pipeline" |
@@ -33,7 +38,7 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Bundle a game with either look on its own. | `packages/modern-3d/tests/look.test.ts` | "RST-45 single-look games never bundle the other renderer" |
 | Replay Lantern Yard under each look and check every tick. | `tests/looks/look.test.ts` | "RST-46 Lantern Yard hashes every tick independently of the selected look" |
 | Replay the same walk at three quality levels and change looks every 30 ticks. | `packages/tools/tests/journeys/look.spec.ts` | "RST-46 the Lantern Yard recording keeps every hash across tiers and switches" |
-| Keep the camera, figures and wall, check Less motion and release graphics memory on each switch. | `packages/tools/tests/journeys/look.spec.ts` | "RST-47 RST-60 RST-85 switch on the next frame and release both looks on ${backend}" |
+| Keep the camera, figures and wall, check Less motion and release graphics memory on each switch. | `packages/tools/tests/journeys/look.spec.ts` | "RST-113 RST-47 RST-60 RST-85 switch on the next frame and release both looks on ${backend}" |
 | Walk to three goals in [/starter-3d/](/starter-3d/) and keep the same camera and figure when switching styles. | `packages/tools/tests/journeys/starter-3d.spec.ts` | "RST-47 switch styles and reach all three goals in the 3D starter on ${backend}" |
 | Match the Modern sky to the fog and grade in all five moods while preserving Day. | `packages/modern-3d/tests/lighting.test.ts` | "sky preserves Day calibration and follows the fog and grade in every mood" |
 | Reuse the same sky mipmaps when returning to a mood. | `packages/modern-3d/tests/lighting.test.ts` | "sky cube mipmaps survive a mood cycle and distinguish resolution and sunlight" |
@@ -424,7 +429,7 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Orbit the Vintage courtyard and check scaling and opening seams | `packages/examples-3d/looks/tests/looks.spec.ts` | "RST-67, RST-68 explore the Vintage courtyard" |
 | Check three passes, silhouette edges and hybrid screen brightness | `packages/vintage-3d/tests/vintage-atmospheres.spec.ts` | "RST-22, RST-26, RST-89 true colour, silhouettes and hybrid display on both backends" |
 | Check frame stability in each atmosphere | `packages/vintage-3d/tests/vintage-atmospheres.spec.ts` | "RST-89 still and sliding frames in every atmosphere" |
-| Change weather, freeze motion and switch looks | `packages/vintage-3d/tests/vintage-atmospheres.spec.ts` | "RST-25, RST-47, RST-60, RST-85 weather, motion and look switching" |
+| Change weather, freeze motion and switch looks | `packages/vintage-3d/tests/vintage-atmospheres.spec.ts` | "RST-25, RST-47, RST-60, RST-85, RST-114 weather, motion and look switching" |
 | Light mesh and splat figures at a doorway | `packages/vintage-3d/tests/vintage-lights-shadows.spec.ts` | "Vintage courtyard lanterns light both figures and the shop on both backends" |
 | Walk a compiled world through doors and steps | `packages/worlds/tests/features/built-world/world.test.ts` | "RST-19 a walker reaches each named sector across a door, sloped floor and step ramp" |
 | Explain how to install a missing browser | `packages/tools/tests/features/commands/packs.test.ts` | "RST-90 a missing browser gives one installation sentence for inspection, measurement and decoding" |

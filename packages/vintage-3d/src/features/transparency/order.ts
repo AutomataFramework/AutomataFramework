@@ -23,6 +23,7 @@ export function passes3D(surfaces: Surface3D[], settings: VintageSettings3D) {
   return (frame: DrawList3D, shot: Shot3D, width: number, height: number, submit: (command: Command3D) => void) => {
     const air = air3D(settings.atmosphere, shot.position3D)
     function applyAir(command: Command3D) {
+      command.nearest = settings.textureFilter === 'nearest'
       command.data.set(air, 72)
       command.data[39] = Number(settings.atmosphere === 'dusk')
     }

@@ -1,0 +1,201 @@
+import { expect, test } from '@playwright/test'
+import { join } from 'node:path'
+import { readFileSync } from 'node:fs'
+import { buildLooks } from '../../../../scripts/preview.ts'
+import type { Stage3D, Targets3D } from '@automataframework/3d'
+import type * as core from '@automataframework/core'
+
+type Host = typeof globalThis & {
+  __automata3D: {
+    stage: Stage3D
+    read(): Promise<Targets3D>
+    step: typeof core.step
+    newState: typeof core.newState
+    hash: typeof core.hashState
+  }
+}
+test.use({
+  hasTouch: true,
+  viewport: { width: 640, height: 360 },
+  deviceScaleFactor: 1,
+  launchOptions: {
+    ...(process.env.AUTOMATA_CHROMIUM ? { executablePath: process.env.AUTOMATA_CHROMIUM } : {}),
+    args: ['--enable-unsafe-webgpu', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+  },
+})
+for (const backend of ['webgl2', 'webgpu']) {
+  test('RST-25 RST-46 courtyard moods, textures and replay on ' + backend, async ({ page }, info) => {
+    test.setTimeout(180000)
+    const folder = info.outputPath('looks')
+    await buildLooks(folder)
+    await page.route('http://localhost/looks/**', (route) =>
+      route.fulfill({ path: join(folder, new URL(route.request().url()).pathname.slice(7) || 'index.html') }),
+    )
+    const manifest = JSON.parse(readFileSync(join(folder, 'automata.json'), 'utf8'))
+    await page.route('http://localhost/looks/automata.json', (route) =>
+      route.fulfill({
+        json: { ...manifest, look3D: { preset: 'vintage', textureFilter: 'nearest' } },
+      }),
+    )
+    if (backend === 'webgl2')
+      await page.addInitScript(() => Object.defineProperty(navigator, 'gpu', { value: undefined }))
+    const errors: string[] = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    page.on('console', (message) => {
+      if (/invalid shader|validation error/i.test(message.text())) errors.push(message.text())
+    })
+    await page.goto('http://localhost/looks/?touch')
+    const button = (name: RegExp | string) => page.getByRole('button', { name, exact: true })
+    await button(/to try/).tap()
+    await button('Start').tap()
+    await page.waitForFunction(() => window['__automata'].screen() === 'play')
+    expect(
+      await page.evaluate(() => {
+        const { stage } = (globalThis as Host)['__automata3D']
+        if (stage.look3D().textureFilter !== 'nearest') throw Error('The manifest override was lost.')
+        stage.setLook3D({ textureFilter: 'bilinear' })
+        stage.quality(1)
+        return stage.rendererName3D()
+      }),
+    ).toBe(backend)
+    const chips = page.locator('.words-chip')
+    await expect(chips).toHaveCount(4)
+    const row = await chips.evaluateAll((elements) =>
+      elements.map((element) => {
+        const { top, height, left, right } = element.getBoundingClientRect()
+        return { label: element.getAttribute('aria-label'), top, height, left, right }
+      }),
+    )
+    expect(row.map((chip) => chip.label)).toEqual(['Style: Vintage', 'Sky: Day', 'Body: Mesh', 'Art: Source'])
+    for (const [index, chip] of row.entries()) {
+      expect(chip.top).toBe(row[0]!.top)
+      expect(chip.height).toBe(row[0]!.height)
+      expect(chip.left).toBeGreaterThan(row[index - 1]?.right ?? 0)
+      expect(chip.right).toBeLessThan(640)
+    }
+    await button('Splat').tap()
+    await expect(page.getByRole('group', { name: 'Body: Splat' })).toBeVisible()
+    // Sample the touch release before using the keyboard binding for the same action.
+    await page.evaluate(() => new Promise(requestAnimationFrame))
+    await page.keyboard.press('v')
+    await expect(page.getByRole('group', { name: 'Body: Mesh' })).toBeVisible()
+    async function sample() {
+      return page.evaluate(async () => {
+        const { stage, read } = (globalThis as Host)['__automata3D']
+        const { colour, owner } = await read()
+        let light = 0,
+          warmth = 0,
+          floor = 0,
+          count = 0
+        for (const [i, id] of owner.entries()) {
+          const red = colour[i * 4]!,
+            green = colour[i * 4 + 1]!,
+            blue = colour[i * 4 + 2]!
+          const value = red + green + blue
+          light += value
+          warmth += red - blue
+          if (id === 1) {
+            floor += value
+            count++
+          }
+        }
+        return {
+          light: light / owner.length,
+          warmth: warmth / owner.length,
+          floor: floor / count,
+          mood: stage.look3D().mood,
+        }
+      })
+    }
+    async function check() {
+      const day = await sample()
+      expect(day.mood).toBe('day')
+      let rainLight = 0
+      for (const [mood, value, hue] of [
+        ['dusk', -1, 1],
+        ['night', -1, -1],
+        ['rain', 1, -1],
+        ['fog', 1, -1],
+      ] as const) {
+        // oxlint-disable-next-line no-await-in-loop -- advance the same sky one station at a time
+        await button('Sky').tap()
+        // oxlint-disable-next-line no-await-in-loop
+        const frame = await sample()
+        expect(frame.mood).toBe(mood)
+        expect(Math.sign(frame.light - day.light), mood).toBe(value)
+        expect(Math.sign(frame.warmth - day.warmth), mood).toBe(hue)
+        if (mood === 'rain') {
+          // Overcast fill brightens the shaded paving while cooling the courtyard.
+          expect(frame.floor).toBeGreaterThan(day.floor)
+          expect(frame.warmth).toBeLessThan(day.warmth - 20)
+          rainLight = frame.light
+        }
+        if (mood === 'fog') expect(frame.light).toBeGreaterThan(rainLight)
+      }
+      await button('Sky').tap()
+      await button('Textures').tap()
+      await expect(page.getByRole('group', { name: 'Art: Palette' })).toBeAttached()
+      expect((await sample()).light).not.toEqual(day.light)
+      await button('Textures').tap()
+    }
+    await check()
+    await button('Style').tap()
+    await check()
+    const runs = await page.evaluate(() => {
+      const { stage, newState, step, hash } = (globalThis as Host)['__automata3D']
+      return new Promise<string[][]>((resolve, reject) => {
+        const draw = stage.draw
+        stage.draw = (game, state) => {
+          stage.draw = draw
+          draw(
+            {
+              ...game,
+              draw() {
+                try {
+                  function run(preset: 'vintage' | 'modern', tier: 1 | 2 | 3, switching = false) {
+                    stage.quality(tier)
+                    stage.setLook3D(preset)
+                    const hashes: string[] = []
+                    let current = newState(game, { seed: 7, players: 1 })
+                    for (let tick = 0; tick < 91; tick++) {
+                      const down = switching && tick % 30 === 0 ? ['switch-look', 'textures'] : []
+                      current = step(game, current, [{ down, sticks: { look: [0.1, 0] } }])
+                      if (Object.keys(current.game as object).length) throw Error('Visual state leaked into the game')
+                      if (tick % 30 === 0) {
+                        if (switching) {
+                          const retro = tick % 60 === 0
+                          const { lighting, textures } = stage.look3D()
+                          if (
+                            lighting !== (retro ? 'retro' : 'physical') ||
+                            textures !== (retro ? 'palette' : 'source')
+                          )
+                            throw Error('Replay missed a switch.')
+                        }
+                        draw(game, current)
+                      }
+                      hashes.push(hash(current))
+                    }
+                    return hashes
+                  }
+                  resolve([
+                    run('vintage', 1),
+                    run('modern', 1),
+                    run('modern', 2),
+                    run('modern', 3),
+                    run('modern', 1, true),
+                  ])
+                } catch (error) {
+                  reject(error)
+                }
+              },
+            },
+            state,
+          )
+        }
+      })
+    })
+    expect(runs[0]).toHaveLength(91)
+    for (const run of runs) expect(run).toEqual(runs[0])
+    expect(errors).toEqual([])
+  })
+}

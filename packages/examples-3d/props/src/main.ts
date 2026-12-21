@@ -33,13 +33,12 @@ const look = vintageLook3D({
   modelTextures,
   lightField,
   time: () => core.secondsFromTicks(tick),
-  lessMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
   contactPools,
 })
 const open = bothLooks(
   look,
   { meshes: [...shell.meshes, ...fixtures] },
-  { lightField, contactPools, modelTextures, mood: 'day', film: { exterior: true } },
+  { lightField, contactPools, modelTextures, film: { exterior: true } },
 )
 const settings = scene.cameras3D().look
 const speed = { x: 0, y: 0 }

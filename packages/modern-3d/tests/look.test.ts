@@ -6,9 +6,10 @@ import { bundle } from '../../../tests/lib/bundle.ts'
 
 test('RST-45 single-look games never bundle the other renderer', async () => {
   await Promise.all(
-    ['vintage', 'modern'].map(async (name) => {
+    ['vintage', 'modern', 'plain'].map(async (name) => {
       const other = name === 'modern' ? 'vintage' : 'modern'
-      const root = join(import.meta.dir, '../../' + name + '-3d/src')
+      const pack = name === 'plain' ? '3d' : name + '-3d'
+      const root = join(import.meta.dir, '../../' + pack + '/src')
       for (const file of new Bun.Glob('**/*.ts').scanSync({ cwd: root }))
         expect(readFileSync(join(root, file), 'utf8'), file).not.toContain(other + '-3d')
       const modules: string[] = []
@@ -18,9 +19,9 @@ test('RST-45 single-look games never bundle the other renderer', async () => {
           resolveId: (id) => (id === 'game.ts' ? id : null),
           load: (id) =>
             id === 'game.ts'
-              ? `import { ${name}Look3D } from '@automataframework/${name}-3d'
+              ? `import { ${name}Look3D } from '@automataframework/${pack}'
         import { openStage3D } from '@automataframework/3d'
-        export const open = openStage3D({ looks: [${name}Look3D()] })`
+        export const open = openStage3D({ looks: [${name}Look3D${name === 'plain' ? '' : '()'}] })`
               : null,
           generateBundle(_, output) {
             for (const item of Object.values(output))
@@ -28,7 +29,9 @@ test('RST-45 single-look games never bundle the other renderer', async () => {
           },
         },
       ])
-      expect(modules.some((path) => path.includes('/' + name + '-3d/'))).toBe(true)
+      expect(modules.some((path) => path.includes('/' + pack + '/'))).toBe(true)
+      if (name === 'plain')
+        expect(modules.filter((path) => /grade-shaders|vintage-3d|modern-3d/.test(path))).toEqual([])
       expect(modules.filter((path) => path.includes('/' + other + '-3d/'))).toEqual([])
     }),
   )

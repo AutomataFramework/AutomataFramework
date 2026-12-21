@@ -56,7 +56,9 @@ test('RST-46 the Lantern Yard recording keeps every hash across tiers and switch
   expect(errors).toEqual([])
 })
 for (const backend of ['webgl2', 'webgpu'])
-  test(`RST-47 RST-60 RST-85 switch on the next frame and release both looks on ${backend}`, async ({ page }) => {
+  test(`RST-113 RST-47 RST-60 RST-85 switch on the next frame and release both looks on ${backend}`, async ({
+    page,
+  }) => {
     test.setTimeout(120000)
     if (backend === 'webgl2')
       await page.addInitScript(() => Object.defineProperty(navigator, 'gpu', { value: undefined }))
@@ -67,6 +69,9 @@ for (const backend of ['webgl2', 'webgpu'])
       return driver.switchFrames()
     })
     expect(errors).toEqual([])
+    expect(result.missing).toBe(
+      'The look asks for "physical" lighting, but the game did not hand in modernLook3D. Pass it to openStage3D({ looks: [...] }).',
+    )
     expect(result.native).toEqual({ kind: backend, counts: [0, 512, 0] })
     expect(new Set(result.edits).size).toBe(4)
     expect(result.closed).toBe(0)

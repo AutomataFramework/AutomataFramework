@@ -595,9 +595,17 @@ test('blueprint-compile budget', () =>
 test('build-3d/asset-read budget', () =>
   expect(over(plant(201, 'build-3d/src/features/asset-read'))).toEqual(['build-3d/asset-read']))
 
+test('build-3d/asset-quadrics budget', () =>
+  expect(over(plant(201, 'build-3d/src/features/asset-quadrics'))).toEqual(['build-3d/asset-quadrics']))
+test('build-3d/asset-simplify budget', () =>
+  expect(over(plant(301, 'build-3d/src/features/asset-simplify'))).toEqual(['build-3d/asset-simplify']))
+test('build-3d/asset-impostor budget', () =>
+  expect(over(plant(251, 'build-3d/src/features/asset-impostor'))).toEqual(['build-3d/asset-impostor']))
 test('build-3d/asset-collision budget', () =>
   expect(over(plant(251, 'build-3d/src/features/asset-collision'))).toEqual(['build-3d/asset-collision']))
 
+test('build-3d/asset-budget budget', () =>
+  expect(over(plant(151, 'build-3d/src/features/asset-budget'))).toEqual(['build-3d/asset-budget']))
 test('build-3d/asset-source budget', () =>
   expect(over(plant(201, 'build-3d/src/features/asset-source'))).toEqual(['build-3d/asset-source']))
 

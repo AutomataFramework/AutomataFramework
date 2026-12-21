@@ -15,28 +15,28 @@ const materials: Record<string, Partial<modern.Material3D>> = await (await fetch
 const { owners } = await (await fetch('built/hall/world.json')).json()
 const meshes = shell.meshes.filter((mesh) => mesh.owner !== owners['terrace-2'])
 meshes.push(modern.calibrationBox3D(at(8.6, 0.4, -2.5), 0.8, 'slate', 2002))
-const position = at(8.15, 1.45, 3.45)
-const points = [{ position3D: position, colour: [1, 0.36, 0.09], lumens: 1450, range: 2.6, shadow: true }]
-const sun = { ...modern.moodSun3D.day }
-const film: modern.Film3D = { manualEV100: modern.referenceEV3D } // Calibrate at fixed exposure without sharpening.
+const position = at(7.76, 1.45, 3.45)
+const points = [{ ...modern.lantern3D(position, 'interior', 2300, 4.2, [1, 0.36, 0.09]), shadow: true }]
+const film: modern.Film3D = {}
+const contactPools = [modern.contactPool3D(at(4.5, 0, -0.62)), modern.contactPool3D(at(8.6, 0, -2.5), 1)]
 const water: modern.Water3D = { bounds: [1.15, -3.68, 3.32, -0.55], height: 0.2 }
-const lamp = { position3D: position, colour: [1, 0.5, 0.24] as const, strength: 0.9, radius: 2.6 }
-const vintage = vintageLook3D({ lightField, pointLights: [lamp] })
+const lamp = { position3D: position, colour: [1, 0.5, 0.24] as const, strength: 0.9, radius: 4.2 }
+const vintage = vintageLook3D({ lightField, contactPools, pointLights: [lamp] })
+materials.glow = { ...materials.glow, emissive: 1.35 }
+const sun = { ...modern.moodSun3D.day }
 const timing = (ms: number) => (path.ms = ms)
-const open = bothLooks(vintage, { meshes }, { lightField, materials, points, sun, film, water, timing })
+const open = bothLooks(vintage, { meshes }, { lightField, materials, points, sun, film, water, timing, contactPools })
 meshes.push(modern.calibrationSphere3D(position, 0.09, 'glow', 2000), modern.basin3D(water, 2001))
 meshes.push(...modern.calibrationRows3D(at(4.5, 1.17, 0.52), 1000, materials))
-const id = automataBase3D[0].id
 const path = { phase: -1, ms: 0, quality: undefined as 1 | 2 | 3 | undefined }
 let stage: studio.Stage3D
-const settings = scene.cameras3D().look
 const tier = () => modern.modernTier3D(stage.quality3D(), stage.rendererName3D() === 'webgpu')
 const moods = Object.keys(modern.moods3D) as (keyof typeof modern.moods3D)[]
 const view = { mood: moods[0]!, yaw: 0, pitch: 0, progress: 0, x: 0, splat: false, sun: false, box: false }
 const initial = () => ({ ...view, station: 'Bay', walking: false, speed: { x: 0, y: 0 } })
 const game: core.Game<ReturnType<typeof initial>> = {
   init(_, world) {
-    scene.spawnFigure3D(world, id, { position3D: at(4.5, 0, -0.62) })
+    scene.spawnFigure3D(world, automataBase3D[0].id, { position3D: at(4.5, 0, -0.62) })
     scene.stepFigures3D(world)
     return initial()
   },
@@ -55,7 +55,7 @@ const game: core.Game<ReturnType<typeof initial>> = {
     }
     if (core.wasPressed('splat')) player.splat = !player.splat
     if (core.wasPressed('recenter')) player.yaw = player.pitch = player.speed.x = player.speed.y = 0
-    const turns = scene.lookTurns3D(player.speed, scene.readLook3D(), settings, core.secondsFromTicks(1))
+    const turns = scene.lookTurns3D(player.speed, scene.readLook3D(), scene.cameras3D().look, core.secondsFromTicks(1))
     for (const turn of Object.values(turns)) {
       player.yaw += (turn.x * Math.PI) / 180
       player.pitch = core.clamp(player.pitch + (turn.y * Math.PI) / 180, -0.32, 0.47)
@@ -66,17 +66,19 @@ const game: core.Game<ReturnType<typeof initial>> = {
     player.progress = core.clamp(player.progress + (player.walking ? 1 : -1) / 48)
     const z = (player.sun ? -2.8 : -0.62) + player.progress * (player.sun ? 6.18 : 4)
     const position3D = at(4.5 + player.x + 2.5 * player.progress ** 2, 0, z)
+    contactPools[0]!.position3D = position3D
     scene.placeFigure3D(world.queryFirst(scene.pose3D)!, { position3D })
-    scene.stepFigures3D(world, () =>
-      player.progress > 0 && player.progress < 1 ? [scene.strideLayer3D(3 * player.progress)] : [],
-    )
+    const walking = player.progress > 0 && player.progress < 1
+    scene.stepFigures3D(world, () => (walking ? [scene.strideLayer3D(3 * player.progress)] : []))
     player.station = player.box ? 'Box' : z < 0 ? (player.sun ? 'Pool' : 'Bay') : 'Hall'
     return state
   },
   draw({ world, tick, game: { mood, progress, x, yaw, pitch, splat, box, sun: outside } }) {
+    lamp.strength = modern.lightingMoods3D[mood].interior
     vintage.update({ atmosphere: mood })
     Object.assign(sun, modern.moodSun3D[mood])
     Object.assign(film, modern.moods3D[mood], { grade: mood === 'day' ? { sharpness: 0 } : modern.moods3D[mood].grade })
+    if (mood === 'night') film.grade = outside ? { exposure: -4.8, lift: 0.013 } : { exposure: -1, lift: 0.02 }
     film.time = core.secondsFromTicks(tick)
     film.lessMotion = !!core.motionLevel()
     film.jitter = outside || progress > 0 || mood !== 'day'
@@ -97,8 +99,8 @@ const game: core.Game<ReturnType<typeof initial>> = {
             target3D: at(centre, outside ? 1.12 : aspect > 2.4 ? 0.79 + progress * 0.29 : aspect < 1 ? 1.85 : 1.08, z),
           },
     )
-    const pose = world.queryFirst(scene.pose3D)!.get(scene.pose3D)!
-    studio.drawFigure3D(id + (splat ? '-splat' : ''), pose, { owner: 60001 })
+    const id = automataBase3D[0].id + (splat ? '-splat' : '')
+    studio.drawFigure3D(id, world.queryFirst(scene.pose3D)!.get(scene.pose3D)!, { owner: 60001 })
   },
 }
 startGame(game, {

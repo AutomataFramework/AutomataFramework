@@ -107,7 +107,7 @@ export const mesh3D: Shader3D = {
  }`,
   fragment: `${resultGLSL}${figureGLSL}
  in vec2 uv; in vec3 pigment;
- void main(){colour=vec4(finishColour(illuminate(pigment*texture(picture,uv).rgb,0.,.52,normalize(axis),world,lighting(),-1.,0.,1.,axis),world),d[10].w);owner=uint(d[8].w);}`,
+ void main(){colour=vec4(finishColour(illuminate(pigment*texture(picture,uv).rgb,0.,.52,normalize(axis),world,lighting(),-1.,0.,1.,axis,1.),world),d[10].w);owner=uint(d[8].w);}`,
   wgsl: `${skinWGSL}
  struct Point{@builtin(position) position:vec4f,@location(0) uv:vec2f,@location(1) pigment:vec3f,@location(2) world:vec3f,@location(3) axis:vec3f,@location(4) prior:vec3f}
  @vertex fn vertex(@location(0) position:vec3f,@location(1) normal:vec3f,@location(2) uv:vec2f,@location(3) tint:vec3f,${skinInputs3D})->Point{
@@ -117,6 +117,6 @@ export const mesh3D: Shader3D = {
    return Point(projection()*world,uv,tint*d[8].rgb,world.xyz,axis,(skin.prior*vec4f(position,1.)).xyz);
  }
  @fragment fn fragment(point:Point)->Result{
-   return surface(illuminate(point.pigment*textureSample(picture,filtering,point.uv).rgb,0.,.52,normalize(point.axis),point.world,lighting(point.world,point.axis),-1.,0.,1.,point.axis),d[10].w,point.world,point.prior,normalize(point.axis),.52,d[8].w);
+   return surface(illuminate(point.pigment*textureSample(picture,filtering,point.uv).rgb,0.,.52,normalize(point.axis),point.world,lighting(point.world,point.axis),-1.,0.,1.,point.axis,1.),d[10].w,point.world,point.prior,normalize(point.axis),.52,d[8].w);
  }`,
 }

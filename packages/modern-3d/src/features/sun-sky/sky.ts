@@ -18,9 +18,9 @@ export function sky3D(sun: ReturnType<typeof sunlight3D>, x: number, y: number, 
   const above = 0.5 + 0.5 * Math.tanh(height / (0.04 + roughness * roughness))
   const width = 0.003 + spread
   const glow = (0.008 / width) * Math.exp((x * sun.x + y * sun.y + z * sun.z - 1) / width) * sun.power
+  const zenith = sun.power < 0.1 ? [0.19, 0.38, 0.76] : [0.34, 0.4, 0.5]
   return [0.08, 0.065, 0.052].map(
-    (ground, i) =>
-      (ground + above * ([0.18, 0.39, 0.76][i]! - ground) + horizon * 0.42) * sun.ambient + glow * sun.colour[i]!,
+    (ground, i) => (ground + above * (zenith[i]! - ground) + horizon * 0.42) * sun.ambient + glow * sun.colour[i]!,
   )
 }
 
@@ -31,8 +31,8 @@ function light(x: number, y: number, z: number, kelvin: number, lux: number, amb
 export const moodSun3D = {
   day: light(-0.65, 1, -0.25, 5900, 95000, 1),
   dusk: light(-0.86, 0.38, -0.52, 3300, 54000, 0.45),
-  night: light(0.6, 0.72, -0.45, 14000, 6400, 0.145),
-  rain: light(-0.4, 1, 0.18, 9200, 11500, 0.26),
+  night: light(0.6, 0.72, -0.45, 14000, 6400, 0.26),
+  rain: light(-0.4, 1, 0.18, 9200, 11500, 0.46),
   fog: light(0.18, 1, -0.2, 7900, 8400, 0.45),
 }
 

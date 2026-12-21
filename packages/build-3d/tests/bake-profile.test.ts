@@ -77,3 +77,17 @@ test('RST-86 coarse and default bakes share shell UVs, atlas dimensions and two-
   }
   expect(await rebake(coarse)).toEqual(await rebake())
 }, 60000)
+
+test('metre UVs invalidate an otherwise intact version 4 shell', () => {
+  const { cwd, file, manifest, bake } = yard()
+  expect(bake(coarse).ok).toBe(true)
+  const record = manifest()
+  expect(record.shellVersion).toBe(5)
+  record.shellVersion = 4
+  delete record.sha256
+  record.sha256 = hash(JSON.stringify(record) + '\n')
+  writeFileSync(file('manifest.json'), JSON.stringify(record) + '\n')
+  expect(build.isBuiltFresh3D(cwd, content, coarse)).toBe(false)
+  expect(bake(coarse)).toEqual({ ok: true, value: ['yard'] })
+  expect(manifest().shellVersion).toBe(5)
+})

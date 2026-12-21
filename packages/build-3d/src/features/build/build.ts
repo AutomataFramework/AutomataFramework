@@ -87,7 +87,7 @@ function manifest(
     format: 1,
     ...(plan.decals.length ? { pictures: hash(json(pictures)) } : {}),
     ...(plan.anatomy.length ? { kits: hash(json(kits)) } : {}),
-    shellVersion: 4,
+    shellVersion: 5,
     ...(palette && { palette: hash(json(palette)) }),
     ...(plan.splats.some(({ kind }) => kind === 'canopy') ? { canopyVersion: 3 } : {}),
     id,
@@ -123,7 +123,7 @@ function inspect(cwd: string, input: Source, profile: Profile) {
     const { sha256, ...record } = JSON.parse(raw)
     if (hash(json(record)) !== sha256 || raw !== json({ ...record, sha256 })) return problem(path, edited)
     if (
-      record.shellVersion !== 4 ||
+      record.shellVersion !== 5 ||
       record.revision !== plan.revision ||
       record.sources[0].sha256 !== hash(input.bytes)
     )

@@ -1,3 +1,4 @@
+import { contactVectors, packContacts } from '../ambient-occlusion/contact.ts'
 import type { Vector3D } from '@automataframework/core'
 import type { ModernSettings3D } from '../material-settings/settings.ts'
 import { sunlight3D } from '../sun-sky/sky.ts'
@@ -11,10 +12,9 @@ export function lights3D(tier: ModernTier3D, settings: Partial<ModernSettings3D>
   const sun = sunlight3D(previous)
   const slots: NonNullable<ModernSettings3D['points']> = []
   const splits = Array.from({ length: caps.cascades }, (_, i) => (tier === 'low' ? 16 : 8) * 2 ** i)
-  const data = new Float32Array((21 + 2 * caps.lights) * 4)
+  const data = new Float32Array((21 + contactVectors + 2 * caps.lights) * 4)
   function writeSun() {
     data.set([sun.x, sun.y, sun.z, 0, ...sun.colour.map((c) => c * sun.power)])
-    // The camera vector's spare component scales baked daylight, including the probe's ambient floor.
     data[83] = sun.ambient
   }
   writeSun()
@@ -46,14 +46,15 @@ export function lights3D(tier: ModernTier3D, settings: Partial<ModernSettings3D>
       uploadSky?.(sun)
     }
     const points = bindPoints()
+    packContacts(data, settings.contactPools)
     data.set([eye.x, eye.y, eye.z], 80)
     for (let i = 0; i < data[3]!; i++) {
       const point = points[i]!
       const { x, y, z } = point.position3D
-      data.set(
-        [x, y, z, point.range, ...point.colour.map((c) => (c * point.lumens) / (400 * Math.PI)), slots.indexOf(point)],
-        84 + i * 8,
-      )
+      const gain = point.lamp ? (settings.film?.lighting?.[point.lamp] ?? 1) : 1
+      const power = (point.lumens * gain) / (400 * Math.PI)
+      const colour = point.colour.map((channel) => channel * power)
+      data.set([x, y, z, point.range, ...colour, slots.indexOf(point)], 84 + i * 8)
     }
     return splits.map((radius, i) => {
       const matrix = cascade3D(eye, sun, radius, caps.shadowSize)

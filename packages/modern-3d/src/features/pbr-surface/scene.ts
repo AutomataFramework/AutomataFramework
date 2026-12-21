@@ -1,3 +1,4 @@
+import { shellCorners } from '../ambient-occlusion/corners.ts'
 import { irradianceAt3D, type BuiltMesh3D, type TextureSource3D } from '@automataframework/3d'
 import { surfaceData3D, type ModernSettings3D } from '../material-settings/settings.ts'
 import { sceneWGSL } from '../pbr-shaders/high.ts'
@@ -39,12 +40,12 @@ export function sceneCommands3D(
   neutral: TextureSource3D,
   low: boolean,
 ) {
+  const corners = shellCorners(meshes)
   const solid = meshes.map((mesh): Command3D => {
     const { material, data } = surfaceData3D(mesh, settings)
     data[39] = 1
     const vertices = packScene3D(mesh)
-    // Adjacent sectors share a wall plane, with one inward normal per side.
-    data[35] = Number(!!mesh.lightmapRegion)
+    corners(mesh, data)
     const decal = mesh.material?.startsWith('decal-') ?? false
     data[31] = Number(decal)
     if (mesh.lightmapRegion && material.baked) {

@@ -53,7 +53,11 @@ export function passes3D(surfaces: Surface3D[], settings: VintageSettings3D) {
       data.set([material.roughness, material.bump, emission3D(material.glow, settings.atmosphere), Number(!!image)], 20)
       data.set(daylight3D[settings.atmosphere], 24)
       data[27] = Number(settings.atmosphere === 'rain')
-      if (glowRegion) data.set(glowRegion, 28)
+      if (glowRegion) {
+        data.set(glowRegion, 28)
+        // Emissive panels use the bump slot for the amount of reflected daylight.
+        data[21] = settings.atmosphere === 'day' ? 0.24 : 1
+      }
       const command = { shader: scene3D, vertices, image, data, blend: material.transparent || alpha < 1 }
       if (command.blend) clear.push({ centre, command })
       else draw(command)

@@ -34,7 +34,7 @@ function capabilities(index: number) {
     pcf: pick(4, 9, 16, 16),
     bakedAO: true,
     gtao: pick('off', 'off', 'half', 'full'),
-    contactShadows: index >= 2,
+    contactShadows: true,
     fresnel: true,
     multiScatterGGX: true,
     normalMaps: true,

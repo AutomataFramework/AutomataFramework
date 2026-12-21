@@ -27,8 +27,7 @@ function make(
   axis: Vector3D,
 ) {
   const normal = normalize3D(cross3D(subtract3D(points[1]!, points[0]!), subtract3D(points[2]!, points[0]!)))
-  const vertical = cross3D(normal, axis)
-  const uv = points.flatMap((point) => [dot3D(point, axis), dot3D(point, vertical)])
+  const uv = points.flatMap((point) => (normal.y === 0 ? [dot3D(point, axis), point.y] : [point.x, point.z]))
   return {
     id,
     owner,
@@ -57,8 +56,7 @@ export function surfaceSpans3D(plan: CompiledSectors3D) {
         const vertices = triangle.map((vertex) => point3D(vertex.point2D, vertex[side]))
         return side === 'floor' ? vertices.toReversed() : vertices
       })
-      const slope = side === 'floor' ? sector.floorSlope2D : sector.ceilingSlope2D
-      spans.push(make(id, owner(id), sector, surface, points, normalize3D({ x: 1, y: slope?.[0] ?? 0, z: 0 })))
+      spans.push(make(id, owner(id), sector, surface, points, { x: 1, y: 0, z: 0 }))
     }
   }
   for (const wall of plan.walls) {

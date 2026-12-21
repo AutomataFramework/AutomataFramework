@@ -31,17 +31,19 @@ function checkModels(folder: string, expected: number) {
   expect(models).toBe(expected)
 }
 
-test('RST-71 the examples contain no test figures', () => {
-  checkModels(join(import.meta.dirname, '../../packages/examples-3d'), 0)
-})
 const builds = { figure: buildFigure, looks: buildLooks, sectors: buildSectors, props: buildProps, world: buildWorld }
 for (const [name, build] of Object.entries(builds))
-  test('RST-71 the ' + name + ' example stands alone and ships only full rigs', async () => {
-    const root = mkdtempSync(join(tmpdir(), 'figure-'))
-    try {
-      await build(join(root, name))
-      checkModels(root, 4)
-    } finally {
-      rmSync(root, { recursive: true, force: true })
-    }
-  })
+  test(
+    'RST-71 the ' + name + ' example stands alone and ships only full rigs',
+    async () => {
+      const root = mkdtempSync(join(tmpdir(), 'figure-'))
+      try {
+        await build(join(root, name))
+        if (name === 'figure') checkModels(join(import.meta.dirname, '../../packages/examples-3d'), 4)
+        checkModels(root, name === 'figure' ? 8 : 4)
+      } finally {
+        rmSync(root, { recursive: true, force: true })
+      }
+    },
+    30000,
+  )

@@ -4,7 +4,6 @@ import type { Problem } from '@automataframework/core'
 // - `config/`: how the game is set up: its controls, the page around it and its look.
 // - `screens/`: what the player sees and moves between: screens, the flow between them and the HUD.
 // - `content/`: what the game is made of: levels, episodes, credits and every kind a game makes itself.
-// Pattern: Convention over configuration: a kind's folder is fixed, so nobody has to choose one.
 
 export type Folder = 'config' | 'screens' | 'content'
 
@@ -42,7 +41,7 @@ const lineOf = (text: string, path: string): number => {
 export function layoutProblems(text: string, listed: readonly { id: string; kind: string; path: string }[]): Problem[] {
   return listed.flatMap(({ id, kind, path }) => {
     const folder = folderFor(kind)
-    if (path.startsWith(`${folder}/`) || (kind === 'figure3D' && path.startsWith('figures/'))) return []
+    if (path.startsWith(`${folder}/`) || (kind === 'figure3D' && /^(figures|built)\//.test(path))) return []
     const name = path.split('/').at(-1) ?? path
     const top = path.includes('/') ? (path.split('/')[0] as string) : ''
     const where = top in holds ? `${top}/, which holds ${holds[top as Folder]}` : `public/${path}`

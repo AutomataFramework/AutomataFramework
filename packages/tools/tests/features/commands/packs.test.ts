@@ -272,8 +272,13 @@ test('RST-2 figure limits and check are discovered together on the CLI and MCP',
   const modules = join(cwd, 'node_modules/@automataframework')
   mkdirSync(modules)
   symlinkSync(join(import.meta.dirname, '../../../../characters-3d'), join(modules, 'characters-3d'))
-  expect(await toolNames(cwd)).toEqual([...before, 'figure_limits', 'figure_check'])
-  expect((await loadCommands(cwd)).slice(-2).map(({ name }) => name)).toEqual(['figure limits', 'figure check'])
+  expect(await toolNames(cwd)).toEqual([...before, 'figure_limits', 'figure_check', 'figure_author', 'figure_record'])
+  expect((await loadCommands(cwd)).slice(-4).map(({ name }) => name)).toEqual([
+    'figure limits',
+    'figure check',
+    'figure author',
+    'figure record',
+  ])
   const limits = await cli(cwd, ['figure', 'limits', '--base', 'automata-girl'])
   expect(limits.code).toBe(0)
   expect(JSON.parse(limits.said).body.height.neutral).toBe(164)
@@ -312,6 +317,38 @@ test('RST-2 figure limits and check are discovered together on the CLI and MCP',
   expect((await cli(cwd, ['figure', 'check'])).code).toBe(1)
   expect((await mcp(cwd, 'figure_check', { path: '../outside.json' })).error).toBe(true)
 })
+
+test('RST-37 author, record, bake and reject edited figures in a game', async () => {
+  const cwd = templateGame()
+  roots.push(cwd)
+  const modules = join(cwd, 'node_modules/@automataframework')
+  mkdirSync(modules, { recursive: true })
+  for (const name of ['3d', 'characters-3d'])
+    symlinkSync(join(import.meta.dirname, '../../../../', name), join(modules, name))
+  const folder = join(cwd, 'public')
+  const manifest = join(folder, 'automata.json')
+  const gameFiles = JSON.parse(readFileSync(manifest, 'utf8'))
+  gameFiles.content.push({ kind: 'appearance3D', id: 'keeper', path: 'content/keeper.json' })
+  writeFileSync(manifest, JSON.stringify(gameFiles))
+  const recipe = join(folder, 'content/keeper.json')
+  const source = readFileSync(join(import.meta.dirname, '../../../../../docs/examples/appearance3D.json'), 'utf8')
+  writeFileSync(recipe, source)
+  expect(await cli(cwd, ['figure', 'author', 'keeper'])).toEqual({ code: 0, said: 'Authored keeper.' })
+  const record = await cli(cwd, ['figure', 'record', 'keeper'])
+  expect(JSON.parse(record.said).base).toBe('automata-girl')
+  expect(await mcp(cwd, 'figure_record', { id: 'keeper' })).toEqual({ error: false, said: record.said })
+  expect(await cli(cwd, ['check'])).toEqual({ code: 0, said: 'All good. The game is ready to play.' })
+  const bake = await cli(cwd, ['bake', 'keeper-figure'])
+  expect(bake.said).toContain('keeper.splat.glb')
+  const model = join(folder, 'built/keeper.glb')
+  const bytes = readFileSync(model)
+  bytes[bytes.length - 1] = bytes[bytes.length - 1]! ^ 1
+  writeFileSync(model, bytes)
+  expect((await cli(cwd, ['check'])).said).toContain('no longer matches')
+  expect((await mcp(cwd, 'figure_author')).error).toBe(false)
+  writeFileSync(recipe, source.replace('"height": 164', '"height": 165'))
+  expect((await cli(cwd, ['check'])).said).toContain('no longer matches')
+}, 60000)
 
 test('RST-2 and RST-83 prepare and check a model from both interfaces', async () => {
   const cwd = templateGame()

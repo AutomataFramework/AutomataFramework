@@ -312,6 +312,7 @@ async function buildStudio(to: string, name: 'figure' | 'looks' | 'sectors' | 'w
     const { prepareStudio } = await import('./environment-examples.ts')
     prepareStudio(environment, name === 'props' ? 'looks' : name)
   }
+  if (name === 'figure') await (await import('./figure-example.ts')).buildPair()
   await bundle(join(source, 'src/main.ts'), to)
   cpSync(join(source, 'index.html'), join(to, 'index.html'))
   cpSync(join(source, 'public'), to, { recursive: true })

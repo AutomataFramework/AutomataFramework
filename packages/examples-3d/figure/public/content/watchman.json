@@ -1,0 +1,66 @@
+{
+  "format": 1,
+  "id": "watchman",
+  "kind": "appearance3D",
+  "base": "automata-boy",
+  "seed": 1,
+  "skin": "source",
+  "body": {
+    "height": 179,
+    "frame": 0.5,
+    "muscle": 0.4,
+    "shoulders": 0.65,
+    "hips": 0.5,
+    "posture": 0.6
+  },
+  "face": {
+    "width": 0.5,
+    "jaw": 0.4,
+    "eyeSize": 0.6,
+    "eyeTilt": 0.7,
+    "browArch": 0.4,
+    "lips": 0.5
+  },
+  "garment": {
+    "id": "guard",
+    "closure": "zip",
+    "pattern": "sash",
+    "hem": 0.03,
+    "thickness": 0.004,
+    "sleeve": 0.9,
+    "sections": [
+      {
+        "landmark": "pelvis",
+        "ease": 0.009
+      },
+      {
+        "landmark": "spine_04",
+        "ease": 0.011
+      },
+      {
+        "landmark": "neck_01",
+        "ease": 0.01
+      }
+    ],
+    "fabric": {
+      "shell": "#126960",
+      "lining": "#ffffff",
+      "trim": "#ffb467",
+      "legs": "#263344",
+      "shoes": "#2e222f"
+    }
+  },
+  "hair": {
+    "id": "crop",
+    "part": 0.25,
+    "taper": 0.16,
+    "locks": 21,
+    "guide": [
+      [0, 1, 0.28],
+      [0.6, 1.08, 0.46],
+      [1, 1, 0.62]
+    ],
+    "base": "#352627",
+    "highlight": "#bc673f"
+  }
+}

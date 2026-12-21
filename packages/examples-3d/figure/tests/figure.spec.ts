@@ -71,6 +71,10 @@ for (const backend of ['webgl2', 'webgpu'])
       expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44)
       expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width)
     }
+    await surface('Authored').tap()
+    await expect(surface('Authored')).toHaveAttribute('aria-pressed', 'true')
+    await page.keyboard.press('KeyB')
+    await expect(surface('Bare')).toHaveAttribute('aria-pressed', 'true')
     await surface('Splat').tap()
     await expect(surface('Splat')).toHaveAttribute('aria-pressed', 'true')
     await page.keyboard.press('KeyV')
@@ -83,6 +87,8 @@ for (const backend of ['webgl2', 'webgpu'])
       page.evaluate((value) => {
         ;(globalThis as Browser).button = value
       }, button)
+    await pad(2)
+    await expect(surface('Authored')).toHaveAttribute('aria-pressed', 'true')
     await pad(3)
     await expect(header).toHaveText('Face & hands')
     await pad(0)
@@ -151,9 +157,18 @@ for (const backend of ['webgl2', 'webgpu'])
         splat: await render(1, 0),
         close: await render(4, 0),
         compare: await render(6, 0),
+        authored: await (async () => {
+          inspect.stations('keeper')
+          const mesh = await render(0, 0)
+          const close = await render(4, 0)
+          inspect.stations('watchman')
+          return [mesh, close, await render(1, 0)]
+        })(),
         extensions: host.extensions,
       }
     })
+    for (const image of frame.authored) expect(image.owners).toContain(2)
+    expect(frame.authored[0]!.triangles).toBeGreaterThan(frame.mesh.triangles)
     expect(frame.close.owners).toContain(2)
     expect(frame.close.owners).not.toContain(3)
     expect(frame.extensions).toEqual([])

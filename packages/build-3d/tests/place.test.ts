@@ -108,3 +108,25 @@ test('seeded crate and barrel stacks settle identically on both floors', async (
   }
   expect(play()).toEqual(play())
 }, 30000)
+
+test('reject a crate whose footprint surrounds the entire sector', async () => {
+  const { run, room, file } = setup()
+  const plan = room()
+  plan.assets = []
+  plan.openings = []
+  plan.sectors = [
+    {
+      ...plan.sectors[0],
+      loop2D: [
+        [0, 0],
+        [0.5, 0],
+        [0.5, 0.5],
+        [0, 0.5],
+      ],
+    },
+  ]
+  writeFileSync(file, JSON.stringify(plan))
+  const result = await run('place', { id: 'crate', plan: 'room', sector: 'bay', turn: 30 })
+  expect(result.ok).toBe(false)
+  expect(room().assets).toEqual([])
+})

@@ -38,9 +38,10 @@ export function prepareCrate(source = crateCache) {
 // Direct example bundles can run without the preview or browser setup.
 export function prepareStudio(
   source: string,
-  name: 'modern' | 'looks' | 'sectors' | 'world' | 'camera' | 'orbit' | 'pose' | 'capsule',
+  name: 'physics' | 'modern' | 'looks' | 'sectors' | 'world' | 'camera' | 'orbit' | 'pose' | 'capsule',
 ) {
   const plan = {
+    physics: 'room',
     modern: 'hall',
     sectors: 'hall',
     world: 'harbour',
@@ -50,8 +51,9 @@ export function prepareStudio(
     pose: 'course',
     capsule: 'course',
   }[name]
-  if (existsSync(join(source, 'public/built', plan, 'manifest.json'))) return
-  const result = buildEnvironment3D(source, plan)
+  if (name !== 'physics' && existsSync(join(source, 'public/built', plan, 'manifest.json'))) return
+  const profile = name === 'physics' && process.env.TEST_WORKER_INDEX ? testBakeProfile3D : undefined
+  const result = buildEnvironment3D(source, plan, profile)
   if (!result.ok) throw Error(result.problems[0]!.message)
 }
 

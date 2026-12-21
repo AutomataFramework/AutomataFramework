@@ -12,6 +12,8 @@
     {
       "type": "text",
       "shows": "game.status",
+      "as": "words",
+      "choices": ["statusDrop", "statusReset", "statusFull"],
       "label": "status",
       "where": "top"
     }

@@ -7,7 +7,6 @@ import { hash, row } from '../picture-classes/manifest.ts'
 import { floorAt } from '../plan-compile/compile.ts'
 import { insideLoop, loopsMeet, type Point2D } from '../plan-schema/loops.ts'
 import { sectors3D, type SectorsPlan3D } from '../plan-schema/schema.ts'
-
 const identifier = z.string().regex(/^[a-z][a-z0-9-]*$/)
 const coordinate = z.coerce.number().optional()
 const place = z.object({
@@ -47,12 +46,11 @@ export function validatePlacements3D(cwd: string, plan: SectorsPlan3D) {
     const [width, , depth] = size
     const [x, depthAt] = item.position2D
     const angle = ((item.turn ?? 0) * Math.PI) / 180
-    const c = Math.cos(angle),
-      s = Math.sin(angle)
+    const [c, s] = [Math.cos(angle), Math.sin(angle)]
     const corner = (a: number, b: number): Point2D => [x + (a * c + b * s) / 2, depthAt + (b * c - a * s) / 2]
     const corners = [corner(-width, -depth), corner(width, -depth), corner(width, depth), corner(-width, depth)]
     if (
-      !insideLoop(sector.loop2D, item.position2D) ||
+      !insideLoop(sector.loop2D, corners[0]!) ||
       loopsMeet(corners, sector.loop2D) ||
       sector.holes2D?.some(
         (hole) => insideLoop(hole, item.position2D) || insideLoop(corners, hole[0]!) || loopsMeet(hole, corners),
@@ -115,9 +113,11 @@ function list(cwd: string) {
     if (!existsSync(folder)) return []
     return readdirSync(folder, { withFileTypes: true })
       .filter((entry) => entry.isDirectory())
+      .toSorted((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
       .flatMap(({ name }) => {
         const root = 'public/' + kind + '/' + name + '/'
         return readdirSync(local(cwd, root))
+          .toSorted()
           .filter((file) => /(^|\.)manifest\.json$/.test(file))
           .map((file) => {
             const record = read(local(cwd, root + file))

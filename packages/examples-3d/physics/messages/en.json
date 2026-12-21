@@ -3,5 +3,8 @@
   "startGallery": "Start",
   "stickKeys": "{up} {left} {down} {right}",
   "bodies": "Bodies",
-  "status": "Action"
+  "status": "Last",
+  "statusDrop": "Dropped",
+  "statusReset": "Restarted",
+  "statusFull": "Dock full"
 }

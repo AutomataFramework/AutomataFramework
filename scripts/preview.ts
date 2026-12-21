@@ -285,11 +285,10 @@ export const buildCapsule = (to: string) => buildStudio(to, 'capsule')
 
 export async function buildPhysics(to: string) {
   const { buildGame, oneAtATime } = await import('../packages/shell/tests/lib/test-game.ts')
-  const { buildEnvironment3D } = await import('./environment-examples.ts')
+  const { prepareStudio } = await import('./environment-examples.ts')
   const source = join(import.meta.dirname, '../packages/examples-3d/physics')
   await oneAtATime(join(source, 'node_modules/.automata-build-lock'), async () => {
-    const result = buildEnvironment3D(source, 'room')
-    if (!result.ok) throw Error(result.problems[0]!.message)
+    prepareStudio(source, 'physics')
     await buildGame(source, resolve(to))
     // The room is compiled into the game. Only the shell files need runtime loading.
     const file = join(to, 'automata.json')

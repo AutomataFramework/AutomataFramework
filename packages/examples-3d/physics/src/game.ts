@@ -7,7 +7,7 @@ import barrel from '../public/models/barrel/manifest.json' with { type: 'json' }
 export const at = (x = 0, y = 0, z = 0) => ({ x, y, z })
 type Fixed = { id: string; shapes: physics.ShapeDescription3D[] }
 const settings = scene.cameras3D().look
-const initial = () => ({ bodies: 0, status: 'Drop', yaw: 0, pitch: 0, speed: { x: 0, y: 0 } })
+const initial = () => ({ bodies: 0, status: 'statusDrop', yaw: 0, pitch: 0, speed: { x: 0, y: 0 } })
 type State = ReturnType<typeof initial>
 export const cargo = (index: number) => room.assets[index % room.assets.length]!
 function drop(game: State) {
@@ -26,13 +26,13 @@ function drop(game: State) {
     z: 0,
     w: Math.cos(angle),
   })
-  game.status = 'Drop'
+  game.status = 'statusDrop'
 }
 function reset(game: State) {
   while (game.bodies) physics.removeBody3D('load' + --game.bodies)
   Object.assign(game, initial())
   while (game.bodies < room.assets.length) drop(game)
-  game.status = 'Reset'
+  game.status = 'statusReset'
 }
 export function simulation(engine: physics.PhysicsEngine3D, bodies: Fixed[]): core.Game<State> {
   return {
@@ -48,7 +48,7 @@ export function simulation(engine: physics.PhysicsEngine3D, bodies: Fixed[]): co
       if (core.wasPressed('reset')) reset(game)
       if (core.wasPressed('drop')) {
         if (game.bodies < 10) drop(game)
-        if (game.bodies === 10) game.status = 'Full'
+        if (game.bodies === 10) game.status = 'statusFull'
       }
       const turns = scene.lookTurns3D(game.speed, scene.readLook3D(), settings, core.secondsFromTicks(1))
       for (const turn of Object.values(turns)) {

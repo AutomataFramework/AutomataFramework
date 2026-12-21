@@ -7,6 +7,7 @@ type Pools = { strength: number }[]
 type Browser = typeof globalThis & {
   __automata: { state(): { game: { progress: number } } }
   __automata3D: {
+    camera: { yaw: number }
     stage: Stage3D & { setQuality?: Stage3D['quality']; contactPools?: Pools }
     read(): Promise<Targets3D>
     path?: { quality: number; phase: number }
@@ -22,9 +23,14 @@ test.use({
   isMobile: false,
 })
 const builds = { looks: buildLooks, props: buildProps, orbit: buildOrbit, modern: buildModern, sectors: buildSectors }
-async function measure(page: Page, owners: number[], comparison: 'day' | 'contact' | 'lamps' = 'day') {
+async function measure(
+  page: Page,
+  owners: number[],
+  comparison: 'day' | 'contact' | 'lamps' = 'day',
+  joins: [number, number, 'x' | 'y'][] = [],
+) {
   return page.evaluate(
-    async ({ ids, mode }) => {
+    async ({ ids, mode, joints }) => {
       const view = (globalThis as Browser)['__automata3D']
       const settle = async (frames: number) => {
         for (let i = 0; i < frames; i++) {
@@ -52,9 +58,31 @@ async function measure(page: Page, owners: number[], comparison: 'day' | 'contac
           0.2126 * linear[pixels[4 * i]!]! + 0.7152 * linear[pixels[4 * i + 1]!]! + 0.0722 * linear[pixels[4 * i + 2]!]!
         )
       }
+      const lightness = (i: number) => 116 * Math.cbrt(value(colour, i)) - 16
+      // Compare both sides of the joint with the same owners five pixels inward.
+      function seam(left: number, right: number, step: number) {
+        let samples = 0,
+          difference = 0
+        for (let i = 6 * step; i < owner.length - 5 * step; i++) {
+          if (step === 1 && (i % width < 6 || i % width >= width - 5)) continue
+          if (
+            owner[i - step] !== left ||
+            owner[i] !== right ||
+            owner[i - 6 * step] !== left ||
+            owner[i + 5 * step] !== right
+          )
+            continue
+          difference += lightness(i - 6 * step) + lightness(i + 5 * step) - lightness(i - step) - lightness(i)
+          samples++
+        }
+        if (samples < 15) throw Error('Missing joint ' + left + ' / ' + right)
+        return difference / (2 * samples)
+      }
+      const differences = joints.map(([left, right, axis]) => seam(left, right, axis === 'x' ? 1 : width))
       return ids.map((id) => {
         const highlights: number[] = []
-        let green = 0,
+        let crushed = 0,
+          green = 0,
           near = 0,
           middle = 0,
           nearCount = 0,
@@ -74,6 +102,7 @@ async function measure(page: Page, owners: number[], comparison: 'day' | 'contac
           if (owner[i] !== id) continue
           const light = value(colour, i)
           sum += light
+          if (light < 0.012) crushed++
           if (id >= 1000 && id < 1010) highlights.push(light)
           if (id >= 3000 && id < 4000) green += colour[4 * i + 1]! - Math.max(colour[4 * i]!, colour[4 * i + 2]!)
           if (id === 1 && mode !== 'contact') {
@@ -117,6 +146,13 @@ async function measure(page: Page, owners: number[], comparison: 'day' | 'contac
         }
         if (!count) throw Error('Missing surface ' + id)
         const mean = sum / count
+        const sorted = highlights.toSorted((a, b) => b - a)
+        const brightest = sorted.slice(0, Math.ceil(count * 0.05))
+        const highlight = brightest.reduce((total, x) => total + x, 0) / Math.max(1, brightest.length)
+        const peak = 116 * Math.cbrt(highlight)
+        const median = 116 * Math.cbrt(sorted[Math.floor(count / 2)] ?? 0)
+        // Area at half maximum above the sphere’s median lightness.
+        const half = (116 * Math.cbrt(sorted[0] ?? 0) + median) / 2
         return {
           id,
           count,
@@ -124,11 +160,11 @@ async function measure(page: Page, owners: number[], comparison: 'day' | 'contac
           green: green / count,
           poolRatio: nearCount && middleCount ? near / nearCount / (middle / middleCount) : 0,
           // The brightest 5% spans the highlight even on the smallest projected sphere.
-          highlight:
-            highlights
-              .toSorted((a, b) => b - a)
-              .slice(0, Math.ceil(count * 0.05))
-              .reduce((total, x) => total + x, 0) / Math.ceil(count * 0.05),
+          highlight,
+          contrast: peak - median,
+          area: sorted.filter((x) => 116 * Math.cbrt(x) > half).length / count,
+          crushed: crushed / count,
+          differences,
           lightness: 116 * Math.cbrt(mean) - 16,
           detail: Math.sqrt(signal / count),
           noise: energy / signal,
@@ -139,7 +175,7 @@ async function measure(page: Page, owners: number[], comparison: 'day' | 'contac
         }
       })
     },
-    { ids: owners, mode: comparison },
+    { ids: owners, mode: comparison, joints: joins },
   )
 }
 function textured(rows: Awaited<ReturnType<typeof measure>>) {
@@ -201,8 +237,11 @@ for (const backend of ['webgl2', 'webgpu']) {
           page,
           Array.from({ length: 10 }, (_, i) => 1000 + i),
         )
-        for (const [i, sphere] of row.slice(1).entries())
+        for (const [i, sphere] of row.slice(1).entries()) {
           expect(row[i]!.highlight, 'dielectric ' + sphere.id).toBeGreaterThan(sphere.highlight)
+          expect(row[i]!.contrast - sphere.contrast).toBeGreaterThan(1.5)
+          expect(sphere.area).toBeGreaterThan(row[i]!.area)
+        }
         await tap('Walk')
         await page.waitForFunction(() => (globalThis as Browser)['__automata'].state().game.progress === 1)
         await tap('Mood')
@@ -219,7 +258,17 @@ for (const backend of ['webgl2', 'webgpu']) {
         await tap('Mood')
         await tap('Mood')
         await tap('Mood')
-        textured(await measure(page, [2002, 9, 3]))
+        // Shaded floor, vertical corner and sunlit wall base.
+        const box = await measure(page, [2002, 9, 3], 'day', [
+          [8, 3, 'y'],
+          [8, 9, 'x'],
+          [9, 3, 'y'],
+        ])
+        textured(box)
+        const [floorJoin, corner, base] = box[0]!.differences
+        expect(floorJoin!).toBeGreaterThan(4)
+        expect(corner!).toBeGreaterThan(3)
+        expect(base!).toBeLessThan(16)
         return
       }
       async function check(look: string) {
@@ -231,7 +280,7 @@ for (const backend of ['webgl2', 'webgpu']) {
           const ids = name === 'orbit' ? [60001, 1, 3000, 3001, 3002] : [60001, 60002, 1, 14, 18, 26]
           // Use the same lit frame for surface detail, Day parity and the contact comparison.
           // oxlint-disable-next-line no-await-in-loop
-          const rows = await measure(page, ids, 'contact')
+          const rows = await measure(page, ids, 'contact', name !== 'orbit' && look === 'modern' ? [[5, 1, 'y']] : [])
           for (const base of rows.filter((row) => row.id >= 60001)) {
             expect(base.samples).toBeGreaterThan(2)
             expect(base.darkening, look + ' ' + level + ' ' + base.id).toBeGreaterThanOrEqual(0.15)
@@ -239,15 +288,33 @@ for (const backend of ['webgl2', 'webgpu']) {
           if (name === 'orbit' && look === 'modern') {
             expect(rows[0]!.mean).toBeGreaterThan(1.5 * rows[1]!.mean)
             expect(rows[0]!.mean).toBeGreaterThan(0.08)
-            for (const crown of rows.slice(2)) {
-              expect(crown.mean).toBeGreaterThan(0.03)
+            const turn = (yaw: number) =>
+              page.evaluate((angle) => {
+                ;(globalThis as Browser)['__automata3D'].camera.yaw = angle
+              }, yaw)
+            // oxlint-disable-next-line no-await-in-loop -- sample the same quality at both angles
+            await turn(45)
+            // oxlint-disable-next-line no-await-in-loop
+            const angled = await measure(page, ids, 'day', [
+              [1, 3, 'x'],
+              [6, 10, 'x'],
+            ])
+            // oxlint-disable-next-line no-await-in-loop
+            await turn(0)
+            for (const joint of angled[1]!.differences) expect(Math.abs(joint)).toBeLessThan(3)
+            for (const crown of [...rows.slice(2), ...angled.slice(2)]) {
+              expect(crown.mean).toBeGreaterThan(0.04)
               expect(crown.mean).toBeLessThan(0.1)
               expect(crown.green).toBeGreaterThan(20)
+              expect(crown.crushed, 'near-black fraction for crown ' + crown.id).toBeLessThan(level === 3 ? 0.01 : 0.04)
             }
           }
           if (name !== 'orbit') {
             const patches = rows.filter((row) => row.id < 60001)
-            if (look === 'modern') textured(patches)
+            if (look === 'modern') {
+              textured(patches)
+              expect(Math.abs(patches[0]!.differences[0]!)).toBeLessThan(3)
+            }
             day.push(patches)
           }
         }

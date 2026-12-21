@@ -84,7 +84,7 @@ export function pipeline3D(options: Partial<ModernSettings3D>) {
         if (options.lightField) settings.lightField = irradianceVolume3D(options.lightField, tier === 'low' ? 4 : 9)
         else delete settings.lightField
         settings.bindProbes = options.bindProbes ?? probeBinding3D(settings.lightField)
-        figure = figures3D(settings)
+        figure = figures3D(settings, tier === 'high' || tier === 'ultra')
         meshes = sceneCommands3D(scene?.meshes ?? [], settings, neutral3D, tier === 'low')
         history = poseHistory3D()
         previous = undefined

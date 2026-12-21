@@ -68,17 +68,24 @@ void main(){
  if(d[7].w>0.&&texel.a<.5)discard;
  vec3 base=d[4].rgb*texel.rgb;
  float visibility=1.;
+ // Only a crease facing away from the sun can close a shadow bias gap.
  if(d[8].w>0.){
- vec2 edge=min(uv-d[7].xy,d[8].xy-uv);
- visibility=smoothstep(.024,.07,min(edge.x,edge.y));
+ vec2 sun=lights[0].xz;
+ vec2 wall=vec2(dot(lights[0].xyz,tangent),lights[0].y);
+ vec2 direction=mix(wall,sun,step(.001,abs(axis.y)));
+ vec2 edge=min(uv-d[7].xy+step(0.,direction),d[8].xy-uv+step(0.,-direction));
+ visibility=smoothstep(.026,.06,min(edge.x,edge.y));
  }
  vec3 rgb=illuminate(base,d[4].w,rough,n,world,d[5].w==3.?sky.xyz:lm.rgb*lm.a*8.*ao,d[5].w,sky.x,ao,normalize(n+vec3(sky.yz,0.)*.5),visibility);
- rgb*=.55+.45*visibility;
+ rgb*=.72+.28*visibility;
+ // Studio softbox. Spread the lobe along the perceptual roughness ramp.
  if(d[5].w==2.){
- float reflection=reflect(normalize(world-d[9].xyz),n).y;
- float spread=.045+.46*sqrt(rough);
- float strip=exp(-pow(abs(reflection-.81)/spread,2.))*(.21*(1.-sqrt(rough))+.015)/spread;
- rgb+=vec3(strip*smoothstep(.12,.28,n.y)*lights[20].w);
+ vec3 eye=normalize(d[9].xyz-world);
+ vec3 halfVector=normalize(eye+normalize(vec3(-.5,.8,.6)));
+ float progress=sqrt(max(0.,(rough-.05)/.95));
+ float width=.145+.32*progress;
+ float lobe=exp((dot(halfVector,n)-1.)/(width*width));
+ rgb+=vec3(lobe*(.04-.024*progress)/(width*width)*lights[20].w);
  }
  if(d[5].z>0.){rgb=rgb*.05+base*d[5].z*film[14].z*(.06+.94*pow(max(0.,dot(n,normalize(d[9].xyz-world))),3.));}
  if(d[6].x>0.)rgb=pond(uv,world);

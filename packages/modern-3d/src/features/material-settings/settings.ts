@@ -1,4 +1,3 @@
-import { shellEdges } from '../ambient-occlusion/contact.ts'
 import { tile } from './tiles.ts'
 import type { FrameEffects3D } from '../temporal-aa/frame.ts'
 import type { BuiltMesh3D, FigureBatch3D, LightField3D, TextureSource3D } from '@automataframework/3d'
@@ -80,7 +79,6 @@ export function modernMaterial3D(mesh: BuiltMesh3D, settings: ModernSettings3D) 
 export function surfaceData3D(mesh: BuiltMesh3D, settings: ModernSettings3D) {
   const material = modernMaterial3D(mesh, settings)
   const data = uniforms3D()
-  if (mesh.lightmapRegion) shellEdges(mesh.uv, data)
   data.set(directionalEnergy3D(material.roughness), 40)
   data.set([...material.albedo, material.metallic], 16)
   if (material.repeat) data.set([...material.repeat.slice(0, 2), material.roughness - material.repeat[2]], 25)

@@ -40,19 +40,3 @@ export function contactShader(start: number, gl = false) {
         .replaceAll(/(vec[234]|float) (\w+)=/g, 'let $2=')
         .replace('vec2(', 'vec2f(')
 }
-
-// Shell UVs are in metres. The narrow receiver strip closes the gap left by the shadow bias.
-export function shellEdges(uv: Float32Array, data: Float32Array) {
-  let left = Infinity,
-    bottom = Infinity,
-    right = -Infinity,
-    top = -Infinity
-  for (let i = 0; i < uv.length; i += 2) {
-    left = Math.min(left, uv[i]!)
-    right = Math.max(right, uv[i]!)
-    bottom = Math.min(bottom, uv[i + 1]!)
-    top = Math.max(top, uv[i + 1]!)
-  }
-  data.set([left, bottom], 28)
-  data.set([right, top], 32)
-}

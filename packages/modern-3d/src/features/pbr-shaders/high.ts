@@ -67,18 +67,25 @@ struct Point{@builtin(position) clip:vec4f,@location(0) world:vec3f,@location(1)
  let base=d[4].rgb*texel.rgb;
  let baked=select(lm.rgb*lm.a*8.*ao,i.sky.xyz,d[5].w==3.);
  var visibility=1.;
+ // Only a crease facing away from the sun can close a shadow bias gap.
  if(d[8].w>0.){
- let edge=min(i.uv-d[7].xy,d[8].xy-i.uv);
- visibility=smoothstep(.024,.07,min(edge.x,edge.y));
+ let sun=lights[0].xz;
+ let wall=vec2f(dot(lights[0].xyz,i.tangent),lights[0].y);
+ let direction=mix(wall,sun,step(.001,abs(i.axis.y)));
+ let edge=min(i.uv-d[7].xy+step(vec2f(0.),direction),d[8].xy-i.uv+step(vec2f(0.),-direction));
+ visibility=smoothstep(.026,.06,min(edge.x,edge.y));
  }
  var rgb=illuminate(base,d[4].w,rough,n,i.world,baked,d[5].w,i.sky.x,ao,normalize(n+vec3f(i.sky.yz,0.)*.5),visibility);
- rgb*=.55+.45*visibility;
+ rgb*=.72+.28*visibility;
+ // Studio softbox. Spread the lobe along the perceptual roughness ramp.
  if(d[5].w==2.){
- let reflection=reflect(normalize(i.world-d[9].xyz),n).y;
- let spread=.045+.46*sqrt(rough);
- let strip=exp(-pow(abs(reflection-.81)/spread,2.))*(.21*(1.-sqrt(rough))+.015)/spread;
- rgb+=vec3f(strip*smoothstep(.12,.28,n.y)*lights[20].w);
+ let eye=normalize(d[9].xyz-i.world);
+ let halfVector=normalize(eye+normalize(vec3f(-.5,.8,.6)));
+ let progress=sqrt(max(0.,(rough-.05)/.95));
+ let width=.145+.32*progress;
+ let lobe=exp((dot(halfVector,n)-1.)/(width*width));
+ rgb+=vec3f(lobe*(.04-.024*progress)/(width*width)*lights[20].w);
  }
  if(d[5].z>0.){rgb=rgb*.05+base*d[5].z*film[14].z*(.06+.94*pow(max(0.,dot(n,normalize(d[9].xyz-i.world))),3.));}
- return surface(${water ? 'pond(i.uv,i.world)' : 'rgb'},1.,i.world,i.world,n,rough,i.sky.w);
+ return surface(${water ? 'pond(i.uv,i.world)' : 'rgb'},1.,i.world,i.world,n,max(.004,rough),i.sky.w);
 }`

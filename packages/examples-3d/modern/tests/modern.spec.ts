@@ -298,7 +298,8 @@ for (const backend of ['webgl2', 'webgpu'])
           return Array.from(colour.subarray(4 * pixel, 4 * pixel + 3))
         })
       })
-      for (const [i, expected] of [219, 215, 204, 192, 148].entries())
+      // Centreline through the 18% grey reference sphere, including its studio highlight.
+      for (const [i, expected] of [145, 151, 122, 97, 69].entries())
         for (const value of samples[i]!) expect(Math.abs(value - expected)).toBeLessThanOrEqual(2)
     }
     expect(first.format).toBe(backend === 'webgpu' ? 'rgba16float' : 'rgba8unorm')

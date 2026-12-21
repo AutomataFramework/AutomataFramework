@@ -77,6 +77,7 @@ async function wings() {
     spots: dark.some((row) => row < middle),
     bands: dark.some((row) => row > middle),
     calls: stage.stats().calls.figure3D,
+    look: stage.look3D(),
     mask: tag.mask,
     paints: tag.paints,
     warm,
@@ -141,6 +142,7 @@ for (const backend of ['webgl2', 'webgpu'])
         }
         const pixels = await page.evaluate(wings)
         expect(pixels.backend).toBe(backend)
+        expect(pixels.look).toMatchObject({ lighting: 'retro', bloom: false })
         if (process.env.SEAMS_SHOTS)
           await page.screenshot({
             path: join(process.env.SEAMS_SHOTS, `${backend}-${width}x${height}-${phase}-${marks}-${tint}.png`),

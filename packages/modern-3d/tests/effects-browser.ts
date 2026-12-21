@@ -3,7 +3,8 @@ import { buffer3D, screenPasses3D } from '../src/features/render-graph/screen.ts
 import { readTexture3D } from '../src/features/frame-targets/read.ts'
 import { resources3D, targetTextures3D } from '../src/features/frame-targets/resources.ts'
 import { filmData3D, type Film3D } from '../src/features/tone-map/grade.ts'
-import { toneShader3D, sharpenWGSL } from '../src/features/tone-map/shader.ts'
+import { toneWGSL3D, sharpenWGSL3D } from '@automataframework/3d/scene'
+import { priorVisibilityWGSL } from '../src/features/pbr-shaders/high.ts'
 import { fogWGSL } from '../src/features/height-fog/fog.ts'
 import { reprojectWGSL } from '../src/features/ambient-occlusion/gtao.ts'
 import { velocityWGSL } from '../src/features/motion-vectors/velocity.ts'
@@ -49,10 +50,21 @@ export async function effects() {
     return label === 'grey-ramp' ? Array.from(bytes.slice(0, 16)) : [bytes[0]!, bytes[160]!]
   }
   async function grade(settings: Film3D) {
-    return sample('tone', settings, 'return vec4f(tone(vec3f(select(.04,.8,pixel.x==4)),uv),1.);', toneShader3D())
+    return sample(
+      'tone',
+      settings,
+      'return vec4f(tone(vec3f(select(.04,.8,pixel.x==4)),uv),1.);',
+      toneWGSL3D({ uniform: 'film', group: 0, binding: 9 }),
+    )
   }
   const sharp = (sharpness: number) =>
-    sample('cas', { grade: { sharpness } }, 'return vec4f(sharpen(uv),1.);', sharpenWGSL, { image })
+    sample(
+      'cas',
+      { grade: { sharpness } },
+      'return vec4f(sharpen(uv),1.);',
+      sharpenWGSL3D({ uniform: 'film', group: 0, binding: 9 }, 'image'),
+      { image },
+    )
   const wave = (time: number) => sample('wave', { time }, 'return vec4f(.5+displacement(uv).y*5.);', wavesWGSL(6))
   const frame = cameraFrame3D({ film: { lessMotion: true } }, true, 9, 9)
   const identity = new Float32Array(16)
@@ -76,13 +88,31 @@ export async function effects() {
       ),
     )
   }
+  // Shift the previous projection by one texel so the centre samples the crevice at column three.
+  const visibility = (previousAO: GPUTexture) =>
+    sample(
+      'crevice',
+      {},
+      `d[24]=vec4f(1,0,0,0);d[25]=vec4f(0,1,0,0);d[26]=vec4f(0,0,1,0);d[27]=vec4f(-2./9.,0,0,1);
+    let p=vec3f((uv-.5)*vec2f(2,-2),0.);
+    return vec4f(.8*visibilityAt(p,.6,.3));`,
+      'var<private> d:array<vec4f,28>;' +
+        priorVisibilityWGSL.replace(/@group.*previousAO:.*;/, '').replace('skySampler', 'linear'),
+      { previousAO },
+    )
+  const white = texture('rg16float')
+  const clear = device.createCommandEncoder()
+  pass(clear, 'unoccluded', white, {}, 'return vec4f(1.);')
+  device.queue.submit([clear.finish()])
   const results = {
+    crevice: await visibility(history),
+    open: await visibility(white),
     motion: await Promise.all(motion),
     greys: await sample(
       'grey-ramp',
       { toneMap: 'AgX' },
       'let grey=vec4f(.18,.8,1.,16.)[min(pixel.x,3)];return vec4f(tone(vec3f(grey),uv),1.);',
-      toneShader3D(),
+      toneWGSL3D({ uniform: 'film', group: 0, binding: 9 }),
     ),
     neutral: await grade({}),
     brilliant: await grade({ grade: { brilliance: 1 } }),

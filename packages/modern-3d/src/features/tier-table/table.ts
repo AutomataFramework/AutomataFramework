@@ -33,6 +33,7 @@ function capabilities(index: number) {
     cascadeBlending: true,
     pcf: pick(4, 9, 16, 16),
     bakedAO: true,
+    specularOcclusion: index >= 2,
     gtao: pick('off', 'off', 'half', 'full'),
     contactShadows: true,
     fresnel: true,

@@ -54,7 +54,10 @@ const splat3D: Shader3D = {
  void main(){
    float coverage=1.-smoothstep(0.5,1.,dot(local,local));
    if(dot(local,local)>1.||(pigment.a<1.&&coverage*pigment.a<0.08)) discard;
-   colour=vec4(finishColour(illuminate(pigment.rgb,0.,.52,normalize(axis),world,lighting(),-1.,d[11].w,1.,axis,1.),world),pigment.a*d[10].w);owner=uint(d[8].w);
+   vec3 n=normalize(axis);
+   vec3 rgb=illuminate(pigment.rgb,0.,.52,n,world,lighting(),-1.,d[11].w,1.,axis,1.);
+   vec3 through=pigment.rgb*d[12].w*max(0.,-n.y)*lights[20].w;
+   colour=vec4(finishColour(rgb+through,world),pigment.a*d[10].w);owner=uint(d[8].w);
  }`,
   wgsl: `${skinWGSL}
  struct Point{@builtin(position) position:vec4f,@location(0) local:vec2f,@location(1) pigment:vec4f,@location(2) world:vec3f,@location(3) axis:vec3f,@location(4) prior:vec3f}
@@ -131,7 +134,7 @@ function interleave({ vertices, skin }: Batch3D['geometry'], splat: boolean, clo
   return result
 }
 const identity = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0])
-export function figures3D(settings: ModernSettings3D, translucentLeaves: boolean) {
+export function figures3D(settings: ModernSettings3D) {
   const textures = new WeakMap<TextureSource3D, TextureSource3D>()
   function albedo(source?: TextureSource3D) {
     if (!source) return
@@ -151,7 +154,7 @@ export function figures3D(settings: ModernSettings3D, translucentLeaves: boolean
 
     if (splat && !batch.joints) {
       data[47] = settings.splatSky ?? 0
-      data[51] = translucentLeaves ? 0.8 * data[47]! : 0
+      data[51] = 0.8 * data[47]!
     }
     const matrix = frame.projection
     const depth = matrix[3]! * root.x + matrix[7]! * root.y + matrix[11]! * root.z + matrix[15]!

@@ -15,7 +15,7 @@ export async function uploads(look: 'vintage' | 'modern', textures: 'source' | '
   const brick = { width, height, bytes: new Uint8Array(ctx.getImageData(0, 0, width, height).data.buffer) }
   const source = (byte: number) => ({ width, height, bytes: new Uint8Array(width * height * 4).fill(byte) })
   const selected = materialTextures3D({
-    textures,
+    textures: 'source',
     source: { brick: source(103), stone: source(201) },
     palette: { brick },
   })
@@ -24,8 +24,8 @@ export async function uploads(look: 'vintage' | 'modern', textures: 'source' | '
   }
   const pipeline =
     look === 'vintage'
-      ? vintageLook3D({ textures: selected.textures })
-      : modernLook3D({ materials: selected.materials })
+      ? vintageLook3D({ textures: selected.textures, palette: { brick } })
+      : modernLook3D({ materials: selected.materials, palette: { brick } })
   const own = createContext()
   const game: Game<number> = {
     init: () => 0,
@@ -70,7 +70,7 @@ export async function uploads(look: 'vintage' | 'modern', textures: 'source' | '
           languages: ['en'],
           size: [320, 180],
           start: 'play',
-          look3D: look,
+          look3D: { preset: look, textures },
           content: [],
           assets: [],
         },

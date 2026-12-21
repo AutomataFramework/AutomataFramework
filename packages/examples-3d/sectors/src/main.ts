@@ -31,8 +31,7 @@ const fixtures = boxes.map(([m, x, y, z, w, h, d], i) => vintageBox3D(m, at(x, y
 for (const piece of fixtures.slice(0, 5)) piece.sky.fill(108)
 const lamps = boxes.filter(([m]) => m === 'glow').map(([, x, y, z]) => at(x, y, z))
 let tick = 0
-const lessMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
-const look = vintageLook3D({ time: () => core.secondsFromTicks(tick), lessMotion })
+const look = vintageLook3D({ time: () => core.secondsFromTicks(tick) })
 const shaft = new Set([4, 5, 6, 7].map((i) => owners['terrace-' + i]))
 const builtScene = { meshes: [...shell.meshes.filter((mesh) => !shaft.has(mesh.owner)), ...fixtures] }
 const speed = { x: 0, y: 0 }
@@ -41,7 +40,7 @@ function select(index: number) {
   if (index === 0) sky = (sky + 1) % skies.length
   if (index === 1) view = (view + 1) % stations.length
   if (index === 1 || index === 3) across = forward = yaw = pitch = speed.x = speed.y = 0
-  void open.modern.update({ mood: skies[sky]! })
+  if (open.active() !== 'plain') stage.setLook3D({ mood: skies[sky]! })
   look.update(lighting(sky))
 }
 function lighting(index: number): Partial<VintageSettings3D> {
@@ -51,7 +50,6 @@ function lighting(index: number): Partial<VintageSettings3D> {
   return {
     lightField,
     ambientStrength: index === 2 ? 2.8 : 1,
-    atmosphere,
     contactPools,
     sun: { sunKey: atmosphere, direction3D: at(-1, 0.79, 0.61), colour: [1, 0.9, 0.71], strength, shadowRadius: 7 },
     pointLights: lamps.map((position3D) => ({ position3D, strength: lamp, radius: 5, colour: [1, 0.61, 0.24] })),
@@ -101,9 +99,11 @@ const hall = (background?: boolean, name?: string): core.Game<{}> => ({
 })
 const points = lamps.map((point) => lantern3D(point, 'interior', 11300, 4.6, [1, 0.52, 0.16]))
 const open = bothLooks(look, builtScene, { lightField, points, contactPools })
-select(-1)
 const game = hall()
-const views = skies.map((station, i) => ({ station: String(station), settings: lighting(i) }))
+const views: { station: string; settings: Partial<VintageSettings3D> }[] = skies.map((station, i) => ({
+  station,
+  settings: { ...lighting(i), atmosphere: station },
+}))
 views.push({ station: 'terrace', settings: lighting(0) })
 const canvas = document.createElement('canvas')
 const tools = { yaw: () => yaw }
@@ -113,6 +113,7 @@ startGame(
     const inspect = vintageInspection3D({ ...options, canvas }, builtScene, views, hall, 60001)
     Object.assign(tools, { inspect })
     stage = await open(options)
+    select(-1)
     stage.hud = () => ({ status: 'viewStatus', details: status() })
     return stage
   }, tools),

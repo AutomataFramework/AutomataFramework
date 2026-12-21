@@ -16,22 +16,13 @@ export async function play(source: ReturnType<typeof course>) {
   let tick = 0
   const motion = clothDraw3D(() => tick, wind)
   const look = vintageLook3D({ lightField, cloth: motion.cloth })
-  look.update({
-    sun: {
-      sunKey: 'day',
-      direction3D: { x: -1, y: 0.79, z: 0.61 },
-      colour: [1, 0.9, 0.71],
-      strength: 1.05,
-      shadowRadius: 7,
-    },
-  })
+  const direction3D = { x: -1, y: 0.79, z: 0.61 }
+  look.update({ sun: { sunKey: 'day', direction3D, colour: [1, 0.9, 0.71], strength: 1.05, shadowRadius: 7 } })
   const open = bothLooks(look, { meshes: shell.meshes }, { lightField, cloth: motion.cloth })
   const speed = { x: 0, y: 0 }
   let yaw = 0,
     pitch = 0
-  const init = game.init,
-    update = game.update,
-    draw = game.draw
+  const { init, update, draw } = game
   game.init = (start, world) => {
     yaw = pitch = speed.x = speed.y = 0
     aim.height = 1.32

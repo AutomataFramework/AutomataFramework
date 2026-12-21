@@ -31,6 +31,7 @@ export async function walk() {
       const { play, hashes } = record(yard)
       const runs = replay(yard, play, (state, name, tier) => {
         stage.look(name)
+        if (name === 'vintage') stage.setLook3D({ hybridScreen: true })
         stage.quality(tier)
         stage.draw(yard, state)
       })
@@ -48,10 +49,25 @@ export async function switchFrames() {
   }
   const native = await allocation()
   const own = createContext()
-  let reduced = false,
-    time = 0
-  const vintage = vintageLook3D({ hybridScreen: true, time: () => time })
-  const modern = modernLook3D({ lessMotion: () => reduced, film: { grade: { grain: 1 }, manualEV100: 14 } })
+  let time = 0
+  const vintage = vintageLook3D({ time: () => time })
+  const modern = modernLook3D({ film: { manualEV100: 14 } })
+  let opens = 0
+  for (const adapter of [modern, vintage]) {
+    const originalOpen = adapter.open
+    adapter.open = (...args) => {
+      opens++
+      originalOpen(...args)
+    }
+  }
+  const alone = openStage3D({ looks: [vintage], look: 'modern' })
+  const missing = await provide(own, () => alone({ parent, manifest: settings, pixelArt: false, read })).then(
+    (stage) => {
+      stage.release()
+      return ''
+    },
+    (error: Error) => error.message,
+  )
   const wall = vintageBox3D('brick', { x: 0, y: 1, z: -0.65 }, { x: 10, y: 6, z: 0.1 }, 4302)
   const scene = { meshes: [wall] }
   let active: FrameTargets3D
@@ -77,9 +93,15 @@ export async function switchFrames() {
     canvas.drawImage(stage.canvas, 0, 0, copy.width, copy.height)
     return canvas.getImageData(0, 0, copy.width, copy.height).data.reduce((sum, value) => sum + value, 0)
   }
-  async function frame(name: string) {
-    stage.look(name)
+  async function frame(name: 'modern' | 'vintage') {
+    stage.setLook3D(name)
     const colour = pixels()
+    const count = opens
+    stage.setLook3D({ grade: { vignette: 0.4, grain: 1, sharpness: 0.5 } })
+    pixels()
+    stage.setLook3D({ grade: { sharpness: 0 } })
+    pixels()
+    if (opens !== count) throw Error('A grade edit reopened the pipeline.')
     const targets = name === 'vintage' ? vintage.targets() : modern.targets()
     if (targets !== active || entity !== state.world.queryFirst(pose3D) || scene.meshes[0] !== wall)
       throw Error('Changed scene or stale targets')
@@ -99,26 +121,28 @@ export async function switchFrames() {
   }
   const frames = [await frame('vintage'), await frame('modern'), await frame('vintage'), await frame('modern')]
   const water = { bounds: [-2, -0.5, 2, 3] as [number, number, number, number], height: 0.25 }
-  await modern.update({ mood: 'day', water, film: { manualEV100: 14 } })
+  stage.setLook3D({ mood: 'day' })
+  await modern.update({ water, film: { manualEV100: 14 } })
   const day = pixels()
   const original = modern.targets()
   await modern.update({ water: { ...water, height: 0.6 } })
   const raised = pixels()
-  await modern.update({ atmosphere: 'night' })
+  stage.setLook3D({ mood: 'night' })
   const night = pixels()
   await modern.update({ points: [{ position3D: { x: 1, y: 1, z: 1 }, range: 5, colour: [1, 0.5, 0.2], lumens: 1200 }] })
   const lit = pixels()
   if (original !== modern.targets()) throw Error('Live edits replaced the render targets')
-  await modern.update({ mood: 'day', points: [], water: undefined })
+  stage.setLook3D({ mood: 'day' })
+  await modern.update({ points: [], water: undefined })
   stage.quality(2)
   function motion(less: boolean) {
-    reduced = less
-    vintage.update({ lessMotion: less })
+    stage.setLook3D({ lessMotion: less, grade: { grain: 1, vignette: 0.2 } })
     const samples = []
     for (const name of ['modern', 'vintage']) {
       stage.look(name)
+      if (name === 'vintage') stage.setLook3D({ hybridScreen: true })
       time = 0
-      void modern.update({ film: { time, manualEV100: 14, grade: { grain: 1 } } })
+      void modern.update({ film: { time, manualEV100: 14 } })
       pixels()
       const before = pixels()
       if (name === 'modern') {
@@ -128,7 +152,7 @@ export async function switchFrames() {
         if (shake.x !== (less ? 0 : 8)) throw Error('Unexpected camera shake')
       }
       time = 0.321
-      void modern.update({ film: { time, manualEV100: 14, grade: { grain: 1 } } })
+      void modern.update({ film: { time, manualEV100: 14 } })
       samples.push([before, pixels()])
     }
     return samples
@@ -137,5 +161,5 @@ export async function switchFrames() {
   const still = motion(true)
   stage.release()
   release(own)
-  return { frames, native, moving, still, edits: [day, raised, night, lit], closed: stage.gpuBytes3D() }
+  return { missing, frames, native, moving, still, edits: [day, raised, night, lit], closed: stage.gpuBytes3D() }
 }

@@ -4,7 +4,6 @@ import type { GraphicsBackend3D } from '@automataframework/3d'
 import { targetTextures3D, type Resources3D } from '../frame-targets/resources.ts'
 import { readTexture3D, unpackDepth3D } from '../frame-targets/read.ts'
 import { gpuDraw3D } from '../pbr-surface/draw.ts'
-import type { Command3D } from '../pbr-shaders/vertices.ts'
 import { buffer3D, screenPasses3D } from '../render-graph/screen.ts'
 import { post3D } from '../temporal-aa/post.ts'
 import { depthWGSL } from '../pbr-shaders/present.ts'
@@ -37,7 +36,7 @@ export function gpuPipeline3D(
       data: Float32Array<ArrayBuffer>,
     ) {
       device.queue.writeBuffer(film, 0, data)
-      renderer.begin()
+      renderer.begin(post.visibility?.())
       encoder = device.createCommandEncoder()
       renderer.shadows(encoder, commands, eye)
       pass = encoder.beginRenderPass({
@@ -56,7 +55,7 @@ export function gpuPipeline3D(
           depthStoreOp: graph.depthStoreOp,
         },
       })
-      return (command: Command3D) => renderer.draw(pass!, command)
+      return (command: (typeof commands)[number]) => renderer.draw(pass!, command)
     }
     function finish() {
       if (!pass) return

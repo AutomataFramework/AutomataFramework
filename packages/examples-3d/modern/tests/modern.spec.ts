@@ -9,14 +9,14 @@ type Browser = typeof globalThis & {
   passes: string[]
   button: number
   __automata: {
-    state(): { game: { progress: number; yaw: number; splat: boolean; mood: string } }
+    state(): { game: { progress: number; yaw: number; splat: boolean } }
     screen(): string
     graphics(): { level: number }
   }
   __automata3D: {
     tier(): string
     path: { phase: number; quality?: number }
-    stage: { quality(level: number): void }
+    stage: import('@automataframework/3d').Stage3D
     film: { lessMotion: boolean; time?: number }
     points: { lumens: number }[]
     look: ReturnType<typeof modernPhase1aPipeline3D>
@@ -188,7 +188,6 @@ for (const backend of ['webgl2', 'webgpu'])
     await expect(button('Full screen')).toBeVisible()
     await expect(button('Walk')).toBeVisible()
     const tierName = () => page.evaluate(() => (globalThis as Browser)['__automata3D'].tier())
-    const game = () => page.evaluate(() => (globalThis as Browser)['__automata'].state().game)
     await expect.poll(tierName).toBe(backend === 'webgpu' ? 'medium' : 'low')
     async function sample() {
       return page.evaluate(async () => {
@@ -316,7 +315,7 @@ for (const backend of ['webgl2', 'webgpu'])
       await terrace(page)
     }
     if (info.project.name === 'computer') {
-      expect(await page.evaluate(() => (globalThis as Browser)['__automata3D'].film.lessMotion)).toBe(true)
+      expect(await page.evaluate(() => (globalThis as Browser)['__automata3D'].stage.look3D().lessMotion)).toBe(true)
       const terraceSample = async () =>
         page.evaluate(async () => {
           await new Promise(requestAnimationFrame)
@@ -355,7 +354,9 @@ for (const backend of ['webgl2', 'webgpu'])
       expect(day.turquoise).toBeGreaterThan(100)
       async function changeMood(mood: string) {
         await button('Mood').tap()
-        await expect.poll(async () => (await game()).mood).toBe(mood)
+        await expect
+          .poll(() => page.evaluate(() => (globalThis as Browser)['__automata3D'].stage.look3D().mood))
+          .toBe(mood)
       }
       await changeMood('dusk')
       expect((await terraceSample()).sum).not.toBe(day.sum)
@@ -429,10 +430,13 @@ for (const backend of ['webgl2', 'webgpu'])
     await pad(-1)
     await drag()
     await canvas.evaluate(async (target) => {
+      // The floating stick owns the lower left quadrant in landscape.
+      const box = target.getBoundingClientRect()
+      const clientX = box.left + box.width * 0.55
+      const clientY = box.top + box.height * 0.4
+      const tap = { bubbles: true, cancelable: true, pointerType: 'touch', pointerId: 6, clientX, clientY }
       for (const type of ['pointerdown', 'pointerup', 'pointerdown', 'pointerup'])
-        target.dispatchEvent(
-          new PointerEvent(type, { bubbles: true, pointerType: 'touch', pointerId: 6, clientX: 160, clientY: 200 }),
-        )
+        if (!target.dispatchEvent(new PointerEvent(type, tap))) throw Error('Canvas double tap intercepted')
       await new Promise(requestAnimationFrame)
     })
     await expect.poll(yaw).toBe(0)

@@ -15,18 +15,19 @@ async function built(name: string) {
 
 let vintage: ReturnType<typeof vintageLook3D>
 let stage: Stage3D
-let look: string
+const look = () => (stage.look3D().lighting === 'physical' ? 'modern' : 'vintage')
 
 startGame(
   {
     ...game,
     update(state, input) {
-      if (wasPressed('switch-look')) stage.look(look === 'modern' ? 'vintage' : 'modern')
+      if (wasPressed('switch-look')) stage.setLook3D(look() === 'modern' ? 'vintage' : 'modern')
       return game.update(state, input)
     },
     draw(state) {
+      const lessMotion = !!motionLevel()
+      if (lessMotion !== stage.look3D().lessMotion) stage.setLook3D({ lessMotion })
       vintage.update({
-        lessMotion: !!motionLevel(),
         contactPools: [{ position3D: state.game.previous, radius: 0.58, strength: 0.67 }],
       })
       game.draw?.(state)
@@ -43,16 +44,10 @@ startGame(
         anatomy: await built('anatomy.glb'),
       })
       vintage = vintageLook3D({ lightField })
-      const modern = modernLook3D({ lightField, mood: 'day', lessMotion: () => !!motionLevel() })
+      const modern = modernLook3D({ lightField })
       const open = openStage3D({ scene, looks: [vintage, modern] })
       stage = await provide(own, () => open(options))
-      look = new URLSearchParams(location.search).get('look') || options.manifest.look3D || 'vintage'
-      const select = stage.look
-      stage.look = (name) => {
-        select(name)
-        look = name
-      }
-      stage.hud = () => ({ look })
+      stage.hud = () => ({ look: look() })
       return stage
     },
   },

@@ -352,6 +352,7 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Render the [Vintage courtyard](../../packages/vintage-3d/README.md) with meshes and splats | `packages/vintage-3d/tests/vintage-surfaces.spec.ts` | "RST-22, RST-85, RST-89 Vintage courtyard on both software backends" |
 | Move the sun across a column and select the nearest 32 lamps | `packages/vintage-3d/tests/vintage-lights-shadows.spec.ts` | "RST-22, RST-23, RST-24, RST-85 nearest lights, soft contacts and moving sun on both backends" |
 | Match window, door and perimeter vertices across the shell | `packages/build-3d/tests/shell.test.ts` | "RST-17 adjacent columns, floors and ceilings share every opening vertex" |
+| Explore the sloped terrace and hall by touch, keys or gamepad and compare crate and wall brightness at four views | `packages/examples-3d/sectors/tests/sectors.spec.ts` | "RST-22, RST-67, RST-68, RST-87 explore Lantern Hall" |
 | Prepare and check a model through the CLI and MCP | `packages/tools/tests/features/commands/packs.test.ts` | "RST-2 and RST-83 prepare and check a model from both interfaces" |
 | Clean a model and fit its collision shape | `packages/build-3d/tests/asset.test.ts` | "RST-32 the fitted box contains all corners of the prepared crate" |
 | Orbit a prepared crate and toggle its collision box | `packages/examples-3d/props/tests/props.spec.ts` | "RST-67, RST-68 explore the quay crate" |

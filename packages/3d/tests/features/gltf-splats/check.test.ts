@@ -3,7 +3,7 @@ import { readFileSync, mkdtempSync, mkdirSync, symlinkSync, rmSync, writeFileSyn
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { main } from '../../../../tools/src/features/commands/registry.ts'
-import { manifest } from '../../fixtures/blockout/game.ts'
+import { manifest } from '../../lib/blockout/game.ts'
 import { referenceBackend3D } from '../../lib/reference-backend.ts'
 import { meshSurface3D } from '../../../src/index.ts'
 import { loadModels3D } from '../../../src/features/assets/load.ts'

@@ -16,7 +16,7 @@ import {
   viewOf,
 } from '@automataframework/core'
 import { referenceBackend3D } from '../../lib/reference-backend.ts'
-import { manifest } from '../../fixtures/blockout/game.ts'
+import { manifest } from '../../lib/blockout/game.ts'
 import { camera3D, openStage3D } from '../../../src/index.ts'
 import { thingsOf } from '../../../../shell/src/features/hint-list/things.ts'
 import { markerSpots } from '../../../../shell/src/features/hint-markers/markers.ts'

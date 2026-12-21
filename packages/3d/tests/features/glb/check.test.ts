@@ -3,7 +3,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, symlinkSync, rmSync } from 'node
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { main } from '../../../../tools/src/features/commands/registry.ts'
-import { manifest } from '../../fixtures/blockout/game.ts'
+import { manifest } from '../../lib/blockout/game.ts'
 import { glb } from '../../lib/glb.ts'
 
 const asset = { id: 'crate', kind: 'model3D', path: 'crate.glb' }

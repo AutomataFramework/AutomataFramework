@@ -134,6 +134,7 @@ export async function inspect(page: Page, root: string, route: string, output: s
       }, id)
       const parsed = stations.safeParse(views)
       if (!parsed.success) throw new Error('Provide inspection stations and looks with simple names in the built game.')
+      const release = () => page.evaluate(() => (globalThis as Game)['__automata3D']?.inspect?.release?.(), undefined)
       try {
         for (const view of parsed.data) {
           const key = view.station + '/' + view.look
@@ -141,9 +142,11 @@ export async function inspect(page: Page, root: string, route: string, output: s
           // oxlint-disable-next-line no-await-in-loop -- one camera serves all stations
           frames.set(key, await capture(page, view, root, output + '/' + key))
         }
-      } finally {
-        await page.evaluate(() => (globalThis as Game)['__automata3D']?.inspect?.release?.(), undefined)
+      } catch (error) {
+        await release().catch(() => undefined)
+        throw error
       }
+      await release()
     })
     save(root, output, 'inspect.json', JSON.stringify({ frames: Object.fromEntries(frames) }, null, 2) + '\n')
     return [...frames.keys()]

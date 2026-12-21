@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import { retroLight3D, type RetroLight3D } from '../../../src/scene.ts'
-import { lighting } from '../../fixtures/beautify/rooms.ts'
+import { lighting } from '../../lib/retro-rooms/rooms.ts'
 const frame: RetroLight3D = {
   mode: 'retro',
   sun: 1,

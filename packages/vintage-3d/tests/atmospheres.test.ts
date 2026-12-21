@@ -1,7 +1,7 @@
 import { test, expect } from 'bun:test'
 import { metrics } from '../../build-3d/src/features/inspect-metrics/metrics.ts'
 import { vintageLook3D, vintageDefaults3D } from '../src/index.ts'
-import { skies3D } from '../src/features/atmosphere/atmosphere.ts'
+import { emission3D, skies3D } from '../src/features/atmosphere/atmosphere.ts'
 import { palette3D } from '../src/features/palette/palette.ts'
 test('RST-22 all 64 palette entries agree with inspection and custom colours validate before drawing', () => {
   const table = palette3D('resurrect64')
@@ -38,4 +38,10 @@ test('RST-25 amber dusk, navy night, slate rain and pale fog deepen aerial persp
   const light = (sky: typeof day) => sky.horizon[1]!
   expect([night, rain, dusk, day, fog].toSorted((a, b) => light(a) - light(b))).toEqual([night, dusk, rain, fog, day])
   expect([day, dusk, night, rain, fog].toSorted((a, b) => warmth(a) - warmth(b))).toEqual([night, rain, day, fog, dusk])
+})
+
+test('RST-89 daylight softens luminous panels and leaves unlit metal alone', () => {
+  expect(emission3D(1, 'day')).toBeGreaterThan(0)
+  expect(emission3D(1, 'day')).toBeLessThan(emission3D(1, 'night'))
+  expect(emission3D(0, 'night')).toBe(0)
 })

@@ -1,0 +1,169 @@
+import { test, expect } from '@playwright/test'
+import { join } from 'node:path'
+import { buildSectors } from '../../../../scripts/preview.ts'
+import type { Targets3D } from '@automataframework/3d'
+type Browser = typeof globalThis & {
+  button: number
+  __automata3D: {
+    inspect: ReturnType<typeof import('@automataframework/vintage-3d').vintageInspection3D>
+    read(): Promise<Targets3D>
+    yaw(): number
+    rendererName3D(): string
+  }
+}
+test.use({
+  browserName: 'chromium',
+  hasTouch: true,
+  launchOptions: {
+    ...(process.env.AUTOMATA_CHROMIUM ? { executablePath: process.env.AUTOMATA_CHROMIUM } : {}),
+    args: ['--enable-unsafe-webgpu', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+  },
+})
+for (const backend of ['webgl2', 'webgpu']) {
+  test('RST-22, RST-67, RST-68, RST-87 explore Lantern Hall on ' + backend, async ({ page }, info) => {
+    test.setTimeout(150000)
+    const folder = info.outputPath('sectors')
+    await buildSectors(folder)
+    const errors: string[] = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    await page.route('http://localhost/sectors/**', (route) =>
+      route.fulfill({ path: join(folder, new URL(route.request().url()).pathname.slice(9) || 'index.html') }),
+    )
+    if (backend === 'webgl2')
+      await page.addInitScript(() => Object.defineProperty(navigator, 'gpu', { value: undefined }))
+    await page.addInitScript(() => {
+      const host = globalThis as Browser
+      host.button = -1
+      Object.defineProperty(navigator, 'getGamepads', {
+        value: () => [
+          {
+            index: 0,
+            connected: true,
+            mapping: 'standard',
+            axes: [0, 0, 0, 0],
+            buttons: Array.from({ length: 16 }, (_, i) => ({
+              pressed: host.button === i,
+              value: Number(host.button === i),
+            })),
+          },
+        ],
+      })
+    })
+    await page.goto('http://localhost/sectors/')
+    await page.waitForFunction(() => !!(globalThis as Browser)['__automata3D'])
+    expect(await page.evaluate(() => (globalThis as Browser)['__automata3D'].rendererName3D())).toBe(backend)
+    const buttons = page.getByRole('button')
+    const canvas = page.locator('canvas')
+    const sample = () =>
+      page.evaluate(async () => {
+        await new Promise(requestAnimationFrame)
+        const { width, height, owner, colour } = await (globalThis as Browser)['__automata3D'].read()
+        const { owners } = await (await fetch('built/hall/world.json')).json()
+        const wall = owners['hall-0']
+        // Compare the crate body with wall pixels on the same rows within 36 native pixels.
+        const neighbours = new Set<number>()
+        const crate: number[] = []
+        owner.forEach((id, i) => {
+          if (id !== 1000) return
+          crate.push(i)
+          for (let offset = -36; offset <= 36; offset++)
+            if (owner[i + offset] === wall && Math.floor(i / width) === Math.floor((i + offset) / width))
+              neighbours.add(i + offset)
+        })
+        const mean = (indices: number[]) =>
+          indices.reduce(
+            (sum, i) => sum + 0.2126 * colour[4 * i]! + 0.7152 * colour[4 * i + 1]! + 0.0722 * colour[4 * i + 2]!,
+            0,
+          ) / indices.length
+        return {
+          width,
+          height,
+          crate: mean(crate),
+          wall: mean([...neighbours]),
+          count: neighbours.size,
+          figure: owner.filter((id) => id === 60001).length,
+        }
+      })
+    const check = async (name: string) => {
+      await expect(page.locator('header')).toContainText(name)
+      const picture = await sample()
+      const portrait = page.viewportSize()!.height > page.viewportSize()!.width
+      expect([picture.width, picture.height]).toEqual(portrait ? [360, 640] : [640, 360])
+      expect(picture.figure).toBeGreaterThan(500)
+      expect(picture.count).toBeGreaterThan(100)
+      expect(picture.wall).toBeGreaterThan(20)
+      expect(Math.abs(picture.crate / picture.wall - 1)).toBeLessThan(0.1)
+    }
+    const pad = (button: number) =>
+      page.evaluate((value) => {
+        ;(globalThis as Browser).button = value
+      }, button)
+    await check('entrance')
+    await buttons.nth(1).tap()
+    await check('west-view')
+    await page.keyboard.press('KeyV')
+    await check('east-view')
+    await pad(4)
+    await check('gallery')
+    await pad(-1)
+    await buttons.nth(1).tap()
+    await expect(page.locator('header')).toContainText('terrace')
+    const terrace = await page.evaluate(async () => {
+      const { inspect, read } = (globalThis as Browser)['__automata3D']
+      await new Promise(requestAnimationFrame)
+      const { owners } = await (await fetch('built/hall/world.json')).json()
+      const floor = owners['terrace-floor']
+      const live = (await read()).owner.filter((id) => id === floor).length
+      const frame = await inspect.render({ station: 'terrace', layers: true, offset: 0 })
+      if (!('layers' in frame)) throw Error('Missing inspection layers')
+      const ids = frame.layers.ownerIds
+      const boxes: [string, number, number, number][] = await (await fetch('content/fixtures.json')).json()
+      const bottom =
+        1000 + boxes.findIndex(([material, x, y, z]) => material === 'slate' && x === 2 && y < 0 && z === -3)
+      inspect.release()
+      return { live, floor: ids.filter((id) => id === floor).length, shaft: ids.filter((id) => id === bottom).length }
+    })
+    expect(terrace.live).toBeGreaterThan(10000)
+    expect(terrace.floor).toBeGreaterThan(30000)
+    expect(terrace.shaft).toBeGreaterThan(3000)
+    await buttons.first().tap()
+    await expect(buttons.first()).toContainText('dusk')
+    const yaw = () => page.evaluate(() => (globalThis as Browser)['__automata3D'].yaw())
+    const touch = (type: string, clientX: number) =>
+      canvas.dispatchEvent(type, { pointerType: 'touch', pointerId: 5, clientX, clientY: 150 })
+    async function drag() {
+      await touch('pointerdown', 80)
+      await touch('pointermove', 150)
+      await touch('pointerup', 150)
+      await expect.poll(yaw).not.toBe(0)
+    }
+    await drag()
+    await pad(11)
+    await expect.poll(yaw).toBe(0)
+    await pad(-1)
+    await drag()
+    await canvas.evaluate((target) => {
+      for (const type of ['pointerdown', 'pointerup', 'pointerdown', 'pointerup'])
+        target.dispatchEvent(
+          new PointerEvent(type, { bubbles: true, pointerType: 'touch', pointerId: 6, clientX: 160, clientY: 200 }),
+        )
+    })
+    await expect.poll(yaw).toBe(0)
+    // Headless pages reject native lock. Exercise the canvas listener and the browser change event.
+    await canvas.evaluate((target) => {
+      function lock(active: boolean) {
+        Object.defineProperty(document, 'pointerLockElement', { configurable: true, value: active ? target : null })
+        document.dispatchEvent(new Event('pointerlockchange'))
+      }
+      target.requestPointerLock = async () => lock(true)
+      document.exitPointerLock = () => lock(false)
+    })
+    await canvas.click()
+    await page.waitForFunction(() => !!document.pointerLockElement)
+    await page.keyboard.press('Escape')
+    await page.waitForFunction(() => !document.pointerLockElement)
+    await page.keyboard.press('KeyP')
+    await expect(buttons.nth(2)).toHaveAttribute('aria-pressed', 'true')
+    expect(errors).toEqual([])
+  })
+}

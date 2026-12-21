@@ -13,7 +13,7 @@ import { figure, root, wave, numbers } from '../../fixtures/pose-numbers/pose.ts
 import { matches } from '../../fixtures/pose-numbers/expected.ts'
 import { glb } from '../../lib/glb.ts'
 import { newState, snapshot, restore } from '@automataframework/core'
-import { blockout } from '../../fixtures/blockout/game.ts'
+import { blockout } from '../../lib/blockout/game.ts'
 import { bendy, bendyHeavy } from '../../lib/figure-fixture.ts'
 
 const bytes = glb(bendy())

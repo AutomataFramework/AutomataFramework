@@ -3,7 +3,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, symlinkSync, rmSync } from 'node
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { main } from '../../../../tools/src/features/commands/registry.ts'
-import { manifest } from '../../../../3d/tests/fixtures/blockout/game.ts'
+import { manifest } from '../../../../3d/tests/lib/blockout/game.ts'
 import { glb } from '../../../../3d/tests/lib/glb.ts'
 import { harbour } from '../../fixtures/harbour/harbour.ts'
 async function check(data: unknown, installed = true) {

@@ -79,6 +79,13 @@ Keep independent work moving.
 Use the first link in the pull request body or preview comment. The “View deployment” button always opens `/`.
 If a pull request comes from a fork, record in the review that it gets no preview.
 
+### Example route first
+
+Stand up a milestone's target playable example route first, or alongside its first visible unit (owner rule,
+2026-12-20). The first preview link of every visual pull request then opens a live build of what that pull
+request changed. Check that it does. A route marker that sends the link to an unrelated route, such as `/figure/`,
+because the right example does not exist yet does not meet this rule.
+
 ### Target mockup frames
 
 The owner must approve three target mockup frames showing day, dusk and night at 512 × 288 with whole-number

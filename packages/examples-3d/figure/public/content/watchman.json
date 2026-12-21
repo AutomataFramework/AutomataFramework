@@ -607,7 +607,7 @@
         {
           "kind": "collar",
           "panels": ["front-left", "back", "front-right"],
-          "stand": 0.032,
+          "stand": 0.02,
           "fall": 0.062,
           "point": 0.035,
           "spread": 0.08

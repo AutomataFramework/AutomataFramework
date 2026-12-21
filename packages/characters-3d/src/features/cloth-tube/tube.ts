@@ -70,8 +70,11 @@ const compass = Array.from({ length: columns }, (_, column) => {
 function outline({ center, right, front }: Frame3D, soup: Soup, bound: (point: Section, world: Vector3D) => Section) {
   const normal = cross3D(right, front)
   const points: Section[] = []
+  const height = ({ x, y, z }: Vector3D) =>
+    (x - center.x) * normal.x + (y - center.y) * normal.y + (z - center.z) * normal.z
   for (const { corners } of soup) {
-    const heights = corners.map((corner) => dot3D(subtract3D(corner, center), normal))
+    const heights = [height(corners[0]!), height(corners[1]!), height(corners[2]!)] as const
+    if (heights[0] < 0 === heights[1] < 0 && heights[1] < 0 === heights[2] < 0) continue
     for (let i = 0; i < 3; i++) {
       const a = heights[i]!,
         b = heights[(i + 1) % 3]!

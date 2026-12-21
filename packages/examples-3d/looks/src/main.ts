@@ -37,9 +37,7 @@ function select(index: number) {
   if (index === 0) sky = (sky + 1) % skies.length
   if (index === 4) yaw = pitch = speed.x = speed.y = 0
   if (index > 0 && index < 4) flags[index] = !flags[index]
-  const mood = skies[sky]!
-  const grade = mood === 'rain' && open.active() === 'modern' ? { gain: 0.74 } : { sharpness: 0 }
-  if (index <= 0 && open.active() !== 'plain') stage.setLook3D({ mood, grade })
+  if (index <= 0 && open.active() !== 'plain') stage.setLook3D({ mood: skies[sky]! })
   look.update(lighting(sky))
   if (open.active() === 'vintage') stage.setLook3D({ edges: !!flags[1], hybridScreen: !!flags[2] })
 }
@@ -50,7 +48,7 @@ function lighting(index: number): Partial<VintageSettings3D> {
   return {
     lightField,
     contactPools,
-    ambientStrength: [1.45, 0.78, 3.7, 2.15, 1][index]!,
+    ambientStrength: [1, 0.78, 3.7, 2.35, 1][index]!,
     sun: { sunKey: atmosphere, direction3D: at(-1, 0.79, 0.61), colour: [1, 0.9, 0.71], strength, shadowRadius: 7 },
     pointLights: lamps.map((light) => Object.assign({ strength: lamp }, light)),
   }
@@ -60,8 +58,7 @@ function status() {
   const surface = flags[3] ? 'splat' : 'mesh'
   const suffix = ['Edges', 'Crt'].filter((_, i) => effects[i]).join('')
   const { textures } = stage.look3D()
-  const body = shortLandscape() ? {} : { surface: surface + suffix }
-  return { textures, look: open.active(), sky: skies[sky]!, ...body }
+  return { textures, look: open.active(), sky: skies[sky]!, surface: surface + (shortLandscape() ? '' : suffix) }
 }
 const courtyard = (background?: boolean): core.Game<{}> => ({
   init(_, world) {
@@ -89,7 +86,7 @@ const courtyard = (background?: boolean): core.Game<{}> => ({
     const angle = (live ? yaw : 0) - 0.035
     const position3D = at(4 + Math.sin(angle) * 3.43, 1.36 + 3 * (live ? pitch : 0), 3.7 + Math.cos(angle) * 3.43)
     const shift = live && shortLandscape() ? 1.3 : live && innerWidth < 400 ? -0.24 : 0
-    const height = live && innerHeight > innerWidth ? (innerWidth < 400 ? 1.95 : 0.76) : 0.97
+    const height = live && innerHeight > innerWidth ? 0.76 : 0.97
     const target3D = at(4 + shift * Math.cos(angle), height, 3.7 - shift * Math.sin(angle))
     studio.camera3D({ position3D, target3D, near: 0.1, far: 35 })
     const poses = [...world.query(scene.pose3D)]

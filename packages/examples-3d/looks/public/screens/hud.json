@@ -5,14 +5,6 @@
   "items": [
     {
       "type": "text",
-      "shows": "stage.textures",
-      "label": "textures",
-      "where": "top",
-      "choices": ["source", "palette"],
-      "as": "words"
-    },
-    {
-      "type": "text",
       "shows": "stage.look",
       "label": "style",
       "where": "top-left",
@@ -33,6 +25,14 @@
       "label": "surface",
       "where": "top-left",
       "choices": ["mesh", "meshEdges", "meshCrt", "meshEdgesCrt", "splat", "splatEdges", "splatCrt", "splatEdgesCrt"],
+      "as": "words"
+    },
+    {
+      "type": "text",
+      "shows": "stage.textures",
+      "label": "textures",
+      "where": "top-left",
+      "choices": ["source", "palette"],
       "as": "words"
     }
   ]

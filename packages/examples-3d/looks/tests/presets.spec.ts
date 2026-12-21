@@ -58,6 +58,27 @@ for (const backend of ['webgl2', 'webgpu']) {
         return stage.rendererName3D()
       }),
     ).toBe(backend)
+    const chips = page.locator('.words-chip')
+    await expect(chips).toHaveCount(4)
+    const row = await chips.evaluateAll((elements) =>
+      elements.map((element) => {
+        const { top, height, left, right } = element.getBoundingClientRect()
+        return { label: element.getAttribute('aria-label'), top, height, left, right }
+      }),
+    )
+    expect(row.map((chip) => chip.label)).toEqual(['Style: Vintage', 'Sky: Day', 'Body: Mesh', 'Art: Source'])
+    for (const [index, chip] of row.entries()) {
+      expect(chip.top).toBe(row[0]!.top)
+      expect(chip.height).toBe(row[0]!.height)
+      expect(chip.left).toBeGreaterThan(row[index - 1]?.right ?? 0)
+      expect(chip.right).toBeLessThan(640)
+    }
+    await button('Splat').tap()
+    await expect(page.getByRole('group', { name: 'Body: Splat' })).toBeVisible()
+    // Sample the touch release before using the keyboard binding for the same action.
+    await page.evaluate(() => new Promise(requestAnimationFrame))
+    await page.keyboard.press('v')
+    await expect(page.getByRole('group', { name: 'Body: Mesh' })).toBeVisible()
     async function sample() {
       return page.evaluate(async () => {
         const { stage, read } = (globalThis as Host)['__automata3D']
@@ -89,10 +110,11 @@ for (const backend of ['webgl2', 'webgpu']) {
     async function check() {
       const day = await sample()
       expect(day.mood).toBe('day')
+      let rainLight = 0
       for (const [mood, value, hue] of [
         ['dusk', -1, 1],
         ['night', -1, -1],
-        ['rain', -1, -1],
+        ['rain', 1, -1],
         ['fog', 1, -1],
       ] as const) {
         // oxlint-disable-next-line no-await-in-loop -- advance the same sky one station at a time
@@ -102,7 +124,13 @@ for (const backend of ['webgl2', 'webgpu']) {
         expect(frame.mood).toBe(mood)
         expect(Math.sign(frame.light - day.light), mood).toBe(value)
         expect(Math.sign(frame.warmth - day.warmth), mood).toBe(hue)
-        if (mood === 'rain') expect(frame.floor).toBeLessThan(day.floor)
+        if (mood === 'rain') {
+          // Overcast fill brightens the shaded paving while cooling the courtyard.
+          expect(frame.floor).toBeGreaterThan(day.floor)
+          expect(frame.warmth).toBeLessThan(day.warmth - 20)
+          rainLight = frame.light
+        }
+        if (mood === 'fog') expect(frame.light).toBeGreaterThan(rainLight)
       }
       await button('Sky').tap()
       await button('Textures').tap()

@@ -10,6 +10,7 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 
 | Journey | Test file | Test |
 | --- | --- | --- |
+| Prepare a sound for a seamless loop with a fixed duration | `packages/build-3d/tests/sound.test.ts` | "RST-80 check the seam and crossfade without shortening a loop" |
 | Decode a baseline JPEG and write the same PNG on either runtime | `packages/build-3d/tests/jpeg.test.ts` | "RST-91 Node and Bun produce identical pixels and PNG bytes" |
 | Paint the margin around a UV island | `packages/build-3d/tests/pictures.test.ts` | "a single UV texel paints exactly eight layers in all directions" |
 | Inspect each station through the command line and MCP | `packages/tools/tests/features/commands/packs.spec.ts` | "RST-12 and RST-90 the installed inspection pack saves repeatable native station pictures and reports" |

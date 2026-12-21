@@ -81,7 +81,7 @@ export const commands3D = [
   {
     name: 'asset prepare',
     tool: 'asset_prepare',
-    summary: 'Prepare a model and record its clearance.',
+    summary: 'Prepare a model or sound and record its clearance.',
     input,
     async run(options: z.infer<typeof input>, io: Io): Promise<Result<string[]>> {
       try {
@@ -92,7 +92,7 @@ export const commands3D = [
         return failure(
           error instanceof Error && error.constructor === Error && !('code' in error)
             ? error
-            : Error('Use a readable intake GLB with PNG or baseline JPEG textures.'),
+            : Error('Use an intake GLB with PNG or baseline JPEG textures, or a WAV, MP3 or Ogg sound.'),
         )
       }
     },

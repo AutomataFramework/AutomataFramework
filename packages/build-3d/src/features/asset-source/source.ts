@@ -91,22 +91,28 @@ function describe(options: Options, sourceHash: string, bytes: Uint8Array) {
     stated: settings.camera !== undefined,
   }
 }
-function row(m: ReturnType<typeof describe>) {
+type AssetRecord = Pick<ReturnType<typeof describe>, 'id' | 'clearance' | 'source' | 'optionsHash' | 'outputs'> & {
+  class: string
+  origin: string
+}
+function row(m: AssetRecord) {
   return `| ${m.id} | ${m.class} | ${m.origin} | ${m.clearance} | ${m.source.sha256} | ${m.optionsHash} | ${m.outputs[0]!.sha256} |`
 }
 export function save(cwd: string, options: Options, source: Uint8Array, bytes: Uint8Array) {
   const manifest = describe(options, hash(source), bytes)
-  const folder = 'public/models/' + options.id
+  return saveAsset(cwd, 'public/models/' + options.id, manifest, bytes)
+}
+export function saveAsset(cwd: string, folder: string, manifest: AssetRecord, bytes: Uint8Array) {
   const ledger = local(cwd, 'SOURCE.md')
   const prior = existsSync(ledger)
     ? readFileSync(ledger, 'utf8')
     : '| Asset | Class | Origin | Clearance | Source | Options | Prepared |\n|---|---|---|---|---|---|---|'
   const rows = prior.trimEnd().split('\n')
   const index = rows.findIndex(
-    (line) => line.startsWith('| ' + options.id + ' |') && line.split('|').length === 9 && line !== rows[0],
+    (line) => line.startsWith('| ' + manifest.id + ' |') && line.split('|').length === 9 && line !== rows[0],
   )
   rows[index < 0 ? rows.length : index] = row(manifest)
-  const output = local(cwd, folder + '/model.glb')
+  const output = local(cwd, folder + '/' + manifest.outputs[0]!.path)
   const file = local(cwd, folder + '/manifest.json')
   mkdirSync(join(cwd, folder), { recursive: true })
   writeFileSync(output, bytes)

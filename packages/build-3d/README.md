@@ -165,3 +165,20 @@ camera collision. Other small models default to `props`.
 Keep `SOURCE.md` and `public/models/<id>/` together. The check compares the fitted shape, camera, clearance
 and file hashes, including the original when present. Keep intake files local. Open `/props/` to orbit the
 quay crate and press A or tap **Show collision** to see its fitted box.
+
+## Prepare a sound
+
+Put your recording in `intake/sounds/` and supply your own dated clearance. For a looping world sound, run
+
+```sh
+automata asset prepare intake/sounds/hum.wav hum --class emitter --loop \
+  --origin recorded --clearance '2026-12-20 I recorded this hum and may ship it commercially.'
+```
+
+If the seam clicks, add `--crossfade 50` to blend the ends over 50 milliseconds. Leave off both flags for
+one-shot sounds. Use `emitter`, `voice` or `interface` for mono output and `ambience` or `music` for stereo.
+Keep `public/sounds/hum/sound.wav`, its adjacent `manifest.json` and the matching `SOURCE.md` row together.
+The manifest reports loudness and true peak before and after applying gain.
+
+For MP3 and Ogg intake, pass a browser decoder as the third argument to `prepareSound3D(cwd, options, decodeAudio)`.
+The decoder receives the source bytes and format and returns the sample rate, floating-point channels and browser version.

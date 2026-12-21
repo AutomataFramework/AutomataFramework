@@ -44,3 +44,4 @@ export { blueprintSchema3D, type Blueprint3D, type BlueprintNode3D } from './fea
 export { compileBlueprint3D } from './features/blueprint-compile/compile.ts'
 export { prepareAsset3D } from './features/asset-door/prepare.ts'
 export { checkModels3D } from './features/asset-source/source.ts'
+export { prepareSound3D } from './features/asset-door/prepare-sound.ts'

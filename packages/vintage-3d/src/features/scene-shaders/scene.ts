@@ -2,7 +2,7 @@ import { gradeGLSL, gradeWGSL, wetGLSL, wetWGSL } from '../atmosphere/atmosphere
 import { resultGLSL } from '../sun-shadow/headers.ts'
 import { materialGLSL, materialWGSL } from '../material-shaders/material.ts'
 import { sceneLayout3D, type Vertices3D, type Pixels3D } from '../geometry/resources.ts'
-import type { TextureSource3D } from '@automataframework/3d'
+import type { BoneRows3D, TextureSource3D } from '@automataframework/3d'
 import type { Shader3D } from '../sun-shadow/pass.ts'
 export { resultGLSL, type Shader3D }
 export type Command3D = {
@@ -11,11 +11,12 @@ export type Command3D = {
   data: Vertices3D
   image?: TextureSource3D | undefined
   cloth?: Pixels3D | undefined
+  rows?: BoneRows3D
   figure?: boolean
   blend: boolean
 }
-// 20 vectors of draw data, then 64 joints of three rows each, then the model transform.
-export const uniforms3D = () => new Float32Array(216 * 4)
+// 20 vectors of draw data, then the model transform.
+export const uniforms3D = () => new Float32Array(24 * 4)
 export const sceneVertexWGSL = ` struct Point{@builtin(position) position:vec4f,@location(0) uv:vec2f,@location(1) light:vec4f,@location(3) world:vec3f,@location(4) axis:vec3f,@location(2) @interpolate(flat) info:vec4f}
  @vertex fn vertex(@location(0) position:vec3f,@location(1) normal:vec3f,@location(2) tangent:vec3f,
  @location(3) metres:vec2f,@location(4) sky:vec3f,@location(5) ids:vec3f)->Point{

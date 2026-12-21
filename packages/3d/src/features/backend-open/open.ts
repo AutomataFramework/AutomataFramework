@@ -20,10 +20,10 @@ export async function openBackend3D(canvas: HTMLCanvasElement): Promise<Graphics
   if (device) {
     const context = canvas.getContext('webgpu')
     if (context && 'configure' in context)
-      return attachNative3D(webgpuBackend3D(context, device), { kind: 'webgpu', device, context })
+      return attachNative3D((pool) => webgpuBackend3D(context, device, pool), { kind: 'webgpu', device, context })
     device.destroy()
   }
   const context = canvas.getContext('webgl2', { antialias: false, alpha: false })
-  if (context) return attachNative3D(webgl2Backend3D(context), { kind: 'webgl2', gl: context })
+  if (context) return attachNative3D((pool) => webgl2Backend3D(context, pool), { kind: 'webgl2', gl: context })
   throw new Error('This game needs 3D graphics. Try another browser or turn on hardware acceleration.')
 }

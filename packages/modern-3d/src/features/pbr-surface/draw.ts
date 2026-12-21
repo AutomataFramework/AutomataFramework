@@ -15,16 +15,17 @@ export function glDraw3D(gl: WebGL2RenderingContext, resources: Resources3D, set
   const vertices = glVertices3D(gl, resources),
     image = glImages3D(gl, resources)
   const lights = glLights3D(gl, resources, settings, vertices, image)
-  function draw({ shader, vertices: points, data, image: source, cloth, normal, atlas, blend }: Command3D) {
+  function draw({ shader, vertices: points, data, rows, image: source, cloth, normal, atlas, blend }: Command3D) {
     let program = programs.get(shader)
     if (!program) {
       program = link3D(gl, resources, headerGLSL + shader.vertex, fragmentGLSL + lightingGLSL + shader.fragment)
       programs.set(shader, program)
     }
     gl.useProgram(program)
+    if (rows) gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, resources.bones().buffer(rows))
     lights.bind(program)
     gl.uniform4fv(gl.getUniformLocation(program, 'film[0]'), film)
-    gl.uniform4fv(gl.getUniformLocation(program, 'd[0]'), data.subarray(0, 864))
+    gl.uniform4fv(gl.getUniformLocation(program, 'd[0]'), data.subarray(0, 96))
     gl.uniform4fv(gl.getUniformLocation(program, 'drawData[0]'), data.subarray(0, 80))
     image(cloth ?? still3D, 1)
     gl.uniform1i(gl.getUniformLocation(program, 'offsets'), 1)
@@ -73,10 +74,9 @@ export function gpuDraw3D(
   const samplers = new Map<number, GPUSampler>()
   const programs = new Map<Shader3D, GPURenderPipeline[]>()
   let index = 0
-  function draw(
-    pass: GPURenderPassEncoder,
-    { shader, vertices: points, data, image: source = white3D, cloth, normal, atlas, figure, blend }: Command3D,
-  ) {
+  function draw(pass: GPURenderPassEncoder, command: Command3D) {
+    const { shader, vertices: points, data, rows, cloth, prior, normal, atlas, figure, blend } = command
+    const source: NonNullable<Command3D['image']> = command.image ?? white3D
     const variants = programs.get(shader) ?? []
     programs.set(shader, variants)
     const variant = shader.layout.splats && !figure && !blend ? 2 : Number(blend)
@@ -139,6 +139,11 @@ export function gpuDraw3D(
       )
     if (!shader.layout.splats)
       entries.push({ binding: 1, resource: image(source) }, { binding: 2, resource: samplers.get(key)! })
+    if (rows) {
+      const bones = resources.bones()
+      entries.push({ binding: 10, resource: { buffer: bones.buffer(rows) as GPUBuffer } })
+      entries.push({ binding: 11, resource: { buffer: bones.buffer(prior ?? rows) as GPUBuffer } })
+    }
     if (cloth) entries.push({ binding: 3, resource: image(cloth) })
     if (shader.layout.splats) entries.push({ binding: 8, resource: { buffer: vertices(points, true) } })
     pass.setPipeline(pipeline)

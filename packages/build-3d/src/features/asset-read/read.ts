@@ -1,4 +1,4 @@
-import { readGlb3D, readSkin3D, type Model3D, type Skin3D } from '@automataframework/3d/scene'
+import { jointLimit3D, readGlb3D, readSkin3D, type Model3D, type Skin3D } from '@automataframework/3d/scene'
 import { bounds3D, packGlb3D, skeleton3D, multiply3D } from '@automataframework/3d/bake'
 import { materialPictures } from '../pictures/material.ts'
 export const sizes = {
@@ -72,8 +72,9 @@ export function prepareModel(bytes: Uint8Array, options: Options) {
   let skin: Skin3D | undefined
   if (options.class === 'figure') {
     const checked = readSkin3D(model, 'Figure')
-    if (!checked.ok || checked.value.joints.length > 64)
-      throw Error('Export one skin with at most 64 named joints and four weights per vertex.')
+    if (!checked.ok) throw Error('Export one skin with named joints and four weights per vertex.')
+    if (checked.value.joints.length > jointLimit3D)
+      throw Error(`The figure has ${checked.value.joints.length} joints and can have ${jointLimit3D}.`)
     skin = checked.value
   }
   const transform = normalise(model, options)

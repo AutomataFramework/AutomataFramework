@@ -65,11 +65,11 @@ export async function effects() {
         'motion',
         {},
         `
-    d[216]=vec4f(1,0,0,0);d[217]=vec4f(0,1,0,0);d[218]=vec4f(0,0,1,0);d[219]=vec4f(0,0,0,1);
+    d[24]=vec4f(1,0,0,0);d[25]=vec4f(0,1,0,0);d[26]=vec4f(0,0,1,0);d[27]=vec4f(0,0,0,1);
     let p=vec3f(.23,-.31,.5);
     let delta=velocity(p,p-vec3f(select(0.,.5,pixel.x==4),0,0));
     return vec4f(select(1.,0.,all(delta==vec2f(0))));`,
-        `var<private> d:array<vec4f,220>;
+        `var<private> d:array<vec4f,28>;
     fn projection()->mat4x4f{return mat4x4f(film[8],film[9],film[10],film[11]);}` + velocityWGSL,
         {},
         data,

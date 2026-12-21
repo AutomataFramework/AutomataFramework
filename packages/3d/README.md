@@ -59,3 +59,9 @@ for (const entity of world.query(rig3D, pose3D)) {
   drawFigure3D(entity.get(rig3D)!.figure, entity.get(pose3D)!)
 }
 ```
+
+A figure can use up to 128 joints on WebGL2 and WebGPU. The renderer keeps every joint, including those with no vertex weights.
+
+For a custom pipeline, call `boneRowPool3D(backend)` once and `pool.begin()` before the first pass each frame. Pass the same `batch.joints` array to `pool.buffer` for all parts and passes of a figure. Keep the array unchanged until the next frame. Call `pool.close()` when releasing the pipeline.
+
+`boneRows3D(order, matrices, into?)` packs the first three rows of each column-major pose matrix in skin order. Each row becomes a column of a shader `mat3x4`. Use `boneRowsGLSL` with the WebGL2 block named `BoneRows` or `boneRowsWGSL(group, binding)` with a free WebGPU binding. Each pooled buffer holds 128 × 48 bytes.

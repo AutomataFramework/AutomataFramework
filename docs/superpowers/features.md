@@ -21,6 +21,8 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 
 | Journey | Test file | Test |
 | --- | --- | --- |
+| Draw 128 joints and the unpruned 87-joint figure within one pixel in plain, Vintage and Modern. | `packages/3d/tests/journeys/bone-rows.spec.ts` | "RST-101 every vertex follows its joints" |
+| Reuse one 6,144-byte buffer per pose across draws and frames. | `packages/3d/tests/features/bone-rows/rows.test.ts` | "RST-102 one upload per rows array per frame" |
 | Bundle a game with either look on its own. | `packages/modern-3d/tests/look.test.ts` | "RST-45 single-look games never bundle the other renderer" |
 | Replay Lantern Yard under each look and check every tick. | `tests/looks/look.test.ts` | "RST-46 Lantern Yard hashes every tick independently of the selected look" |
 | Replay the same walk at three quality levels and change looks every 30 ticks. | `packages/tools/tests/journeys/look.spec.ts` | "RST-46 the Lantern Yard recording keeps every hash across tiers and switches" |

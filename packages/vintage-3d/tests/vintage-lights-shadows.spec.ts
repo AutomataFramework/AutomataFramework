@@ -55,7 +55,7 @@ test('RST-22, RST-23, RST-24, RST-85 nearest lights, soft contacts and moving su
     expect(sized - opened).toBe(640 * 360 * 14)
     expect(wide - sized).toBe(160 * 360 * 14)
     expect(restored).toBe(sized)
-    expect(used - restored).toBe(gpu ? 2 * 216 * 16 + 4 : 20)
+    expect(used - restored).toBe(gpu ? 2 * 24 * 16 + 4 : 20)
     expect(closed).toBe(0)
     expect(result.portrait).toEqual([360, 640, true])
     expect(changes.filter((v) => v > 0).toSorted()).toEqual(

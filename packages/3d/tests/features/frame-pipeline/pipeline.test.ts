@@ -17,7 +17,7 @@ const contexts: Native3D[] = [
 ]
 for (const native of contexts)
   test('RST-85 native handles, byte balance and three target readback for ' + native.kind, async () => {
-    const backend = attachNative3D({ ...referenceBackend3D(), name: native.kind }, native)
+    const backend = attachNative3D(() => ({ ...referenceBackend3D(), name: native.kind }), native)
     expect(backend.native()).toBe(native)
     backend.account(256)
     backend.account(32)
@@ -64,7 +64,7 @@ for (const native of contexts)
   })
 
 test('only the last requested pipeline opens, with the same scene and current quality', () => {
-  const backend = attachNative3D(referenceBackend3D(), contexts[0]!)
+  const backend = attachNative3D(referenceBackend3D, contexts[0]!)
   const scene = { meshes: [] }
   const events: string[] = []
   function look(name: string) {

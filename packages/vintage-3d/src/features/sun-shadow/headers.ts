@@ -3,7 +3,7 @@ import { lightingGLSL, lightingWGSL } from './sun.ts'
 // Draw vector 9.z stores the fraction removed, zero outside a dithered fade.
 const thresholds = '0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5'
 export const headerGLSL = `
-uniform highp vec4 d[216];
+uniform highp vec4 d[24];
 uniform highp sampler2D offsets;
 `
 export const fragmentGLSL = `
@@ -22,7 +22,7 @@ export const resultGLSL = `
 layout(location=0) out vec4 colour;
 layout(location=1) out uint owner;`
 export const headerWGSL = `
-@group(0) @binding(0) var<uniform> d:array<vec4f,216>;
+@group(0) @binding(0) var<uniform> d:array<vec4f,24>;
 @group(0) @binding(1) var picture:texture_2d<f32>;
 @group(0) @binding(2) var filtering:sampler;
 @group(0) @binding(3) var offsets:texture_2d<f32>;

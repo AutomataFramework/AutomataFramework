@@ -20,7 +20,7 @@ export const splat3D: Shader3D = {
  void main(){
    vec3 delta;mat4 skin=skinMatrix(delta);
    mat4 transform=mat4(d[0],d[1],d[2],d[3]);
-   mat4 model=mat4(d[212],d[213],d[214],d[215]);
+   mat4 model=mat4(d[20],d[21],d[22],d[23]);
    world=(model*(skin*vec4(position,1.)+vec4(delta,0.))).xyz;
    vec4 p=transform*vec4(world,1.);
    mat4 m=transform*model*skin;
@@ -55,7 +55,7 @@ export const splat3D: Shader3D = {
  @location(2) major:vec3f,@location(3) minor:vec3f,@location(4) tint:vec4f,${skinInputs3D})->Point{
    let skin=skinMatrix(indices,weights,particles,influence);
    let transform=mat4x4f(d[0],d[1],d[2],d[3]);
-   let model=mat4x4f(d[212],d[213],d[214],d[215]);
+   let model=mat4x4f(d[20],d[21],d[22],d[23]);
    let world=model*(skin.matrix*vec4f(position,1.)+vec4f(skin.delta,0.));
    let p=transform*world;
    let m=transform*model*skin.matrix;
@@ -109,6 +109,7 @@ function interleave(
   }
   return result
 }
+const identity = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0])
 export function figures3D(settings: VintageSettings3D) {
   const cache = new WeakMap<object, Map<number, Vertices3D>>()
   return (batch: FigureBatch3D, frame: DrawList3D, width: number, height: number, opacity = 1): Command3D => {
@@ -133,6 +134,7 @@ export function figures3D(settings: VintageSettings3D) {
     if (!variants.has(stride)) variants.set(stride, interleave(geometry, splat, stride, cloth?.attributes))
     return {
       figure: !!batch.joints,
+      rows: batch.joints ?? identity,
       shader: splat ? splat3D : mesh3D,
       vertices: variants.get(stride)!,
       data,

@@ -3,7 +3,7 @@ import { fogWGSL } from '../height-fog/fog.ts'
 import { velocityWGSL } from '../motion-vectors/velocity.ts'
 import { pondVertexWGSL, pondWGSL } from '../water-low/pond.ts'
 export const headerWGSL = (hdr: boolean, shadow = false) => `
-@group(0) @binding(0) var<uniform> d:array<vec4f,416>;
+@group(0) @binding(0) var<uniform> d:array<vec4f,32>;
 @group(0) @binding(1) var picture:texture_2d<f32>;
 @group(0) @binding(2) var filtering:sampler;
 @group(0) @binding(3) var offsets:texture_2d<f32>;

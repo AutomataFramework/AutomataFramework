@@ -1,3 +1,4 @@
+import type { BoneRowPool3D } from '../bone-rows/pool.ts'
 import {
   type GraphicsBackend3D,
   type LookUniforms3D,
@@ -31,13 +32,14 @@ function compile(graphics: WebGL2RenderingContext, source: Program3D) {
     graphics.linkProgram(program)
     if (!graphics.getProgramParameter(program, graphics.LINK_STATUS))
       throw new Error(graphics.getProgramInfoLog(program) ?? 'Link failed')
+    if (source.skinned) graphics.uniformBlockBinding(program, graphics.getUniformBlockIndex(program, 'BoneRows'), 0)
     return program
   } catch (error) {
     graphics.deleteProgram(program)
     throw error
   }
 }
-export function webgl2Backend3D(graphics: WebGL2RenderingContext): GraphicsBackend3D {
+export function webgl2Backend3D(graphics: WebGL2RenderingContext, pool: BoneRowPool3D): GraphicsBackend3D {
   const { canvas } = graphics
   const texture = graphics.TEXTURE_2D
   const framebuffer = graphics.FRAMEBUFFER
@@ -87,6 +89,7 @@ export function webgl2Backend3D(graphics: WebGL2RenderingContext): GraphicsBacke
   }
   const quad = createGeometry({ vertices: new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]) })
   function drawSurfaces({ program, background, draws }: SurfaceFrame3D) {
+    pool.begin()
     graphics.bindFramebuffer(framebuffer, surfaces)
     graphics.enable(graphics.DEPTH_TEST)
     const writing = program.pass === 'write'
@@ -107,7 +110,7 @@ export function webgl2Backend3D(graphics: WebGL2RenderingContext): GraphicsBacke
       if (writing) graphics.uniform2f(graphics.getUniformLocation(linked, 'size'), width, height)
       else graphics.uniform4fv(graphics.getUniformLocation(linked, 'data[0]'), uniforms)
       if (joints) {
-        graphics.uniform4fv(graphics.getUniformLocation(linked, 'jointRows[0]'), joints)
+        graphics.bindBufferBase(graphics.UNIFORM_BUFFER, 0, pool.buffer(joints))
         graphics.bindBuffer(graphics.ARRAY_BUFFER, skins.get(geometry)!)
         for (const slot of [6, 7]) {
           graphics.enableVertexAttribArray(slot)
@@ -115,10 +118,7 @@ export function webgl2Backend3D(graphics: WebGL2RenderingContext): GraphicsBacke
         }
         graphics.vertexAttribIPointer(6, 4, graphics.UNSIGNED_INT, 32, 0)
         graphics.vertexAttribPointer(7, 4, graphics.FLOAT, false, 32, 16)
-      } else {
-        graphics.disableVertexAttribArray(6)
-        graphics.disableVertexAttribArray(7)
-      }
+      } else for (const slot of [6, 7]) graphics.disableVertexAttribArray(slot)
       graphics.bindBuffer(graphics.ARRAY_BUFFER, buffers.get(geometry)!)
       if (active.pass === 'splat') {
         for (let index = 0; index < 5; index++) {
@@ -287,13 +287,12 @@ export function webgl2Backend3D(graphics: WebGL2RenderingContext): GraphicsBacke
       buffers.delete(geometry)
     },
     release() {
+      pool.close()
       for (const buffer of skins.values()) graphics.deleteBuffer(buffer)
       for (const buffer of buffers.values()) graphics.deleteBuffer(buffer)
       for (const program of programs.values()) graphics.deleteProgram(program)
       for (const target of [...textures.values(), ...attachments]) graphics.deleteTexture(target)
-      graphics.deleteFramebuffer(surfaces)
-      graphics.deleteFramebuffer(scratch)
-      graphics.deleteFramebuffer(spare)
+      for (const target of [surfaces, scratch, spare]) graphics.deleteFramebuffer(target)
     },
   }
 }

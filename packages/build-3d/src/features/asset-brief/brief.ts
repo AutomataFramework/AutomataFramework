@@ -1,3 +1,4 @@
+import { jointLimit3D } from '@automataframework/3d/scene'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { z } from 'zod'
 import type { Result } from '@automataframework/core'
@@ -57,7 +58,7 @@ function rules(options: Options) {
   if (mesh.success) {
     const longest = options.longest ?? (kind === 'figure' ? 1.75 : 0.8)
     const rig = [
-      'neutral pose with arms away from body, at most 64 joints and four weights per point',
+      `neutral pose with arms away from body, at most ${jointLimit3D} joints and four weights per point`,
       'pelvis, spine_01, spine_02, spine_03, neck_01, head',
       'clavicle, upperarm, lowerarm, hand, thigh, calf, foot and ball each with _l and _r suffixes',
     ]

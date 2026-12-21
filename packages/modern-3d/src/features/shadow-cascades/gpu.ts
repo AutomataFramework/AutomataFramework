@@ -98,6 +98,10 @@ export function gpuLights3D(
           { binding: 3, resource: image(cloth) },
         ]
       : []
+    if (command.rows) {
+      const buffer = resources.bones().buffer(command.rows) as GPUBuffer
+      bindings.push({ binding: 10, resource: { buffer } }, { binding: 11, resource: { buffer } })
+    }
     const buffer = vertices(command.vertices, shader.layout.splats)
     if (shader.layout.splats) bindings.push({ binding: 8, resource: { buffer } })
     const count = command.vertices.length / shader.layout.widths.reduce((sum, width) => sum + width, 0)

@@ -40,12 +40,13 @@ export function glLights3D(
     gl.clearBufferfv(gl.DEPTH, 0, [1])
     gl.enable(gl.POLYGON_OFFSET_FILL)
     gl.polygonOffset(1, 1)
-    for (const { shader, vertices: points, data, cloth } of commands) {
+    for (const { shader, vertices: points, data, cloth, rows } of commands) {
       if (!programs.has(shader))
         programs.set(shader, link3D(gl, resources, headerGLSL + shader.vertex, 'void main(){}'))
       const program = programs.get(shader)!
       gl.useProgram(program)
-      const uniforms = data.slice(0, 864)
+      if (rows) gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, resources.bones().buffer(rows))
+      const uniforms = data.slice(0, 96)
       uniforms.set(matrix)
       if (shader.layout.splats) uniforms.set([1.7 / size, 1.7 / size], 69)
       gl.uniform4fv(gl.getUniformLocation(program, 'd[0]'), uniforms)

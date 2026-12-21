@@ -120,6 +120,7 @@ export function pipeline3D(options: Partial<ModernSettings3D>) {
       const currentClock = clock
       currentClock.begin()
       const { width, height } = frameTargets
+      resources.bones().begin()
       const remember = history()
       const solid = [...meshes, ...frame.solid.draws.map((batch) => figure(batch, frame, width, height))]
       const casters = solid.filter((command) => !command.atlas || (!command.decal && !command.data[22]))
@@ -130,8 +131,8 @@ export function pipeline3D(options: Partial<ModernSettings3D>) {
         command.data.set(projection)
         if (command.atlas && command.data[24]) updatePond3D(command.data, data)
         command.data.set([x, y, z], 36)
-        command.data.set(previous ?? frame.projection, 864)
-        if (command.cloth && colour === 'rgba16float') remember(command.data)
+        command.data.set(previous ?? frame.projection, 96)
+        if (command.rows && colour === 'rgba16float') command.prior = remember(command.data, command.rows)
         submit(command)
       }
       for (const command of solid) draw(command)

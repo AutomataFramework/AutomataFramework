@@ -415,6 +415,7 @@ test('clips, pose and figures have separate line budgets', () => {
     ['figure-check', 200],
     ['figures', 200],
     ['beautify', 200],
+    ['bone-rows', 150],
     ['skin-shaders', 100],
     ['light-shaders', 150],
     ['webgpu-skin', 100],

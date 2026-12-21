@@ -38,6 +38,10 @@
       "entry": ["src/{index,kinds}.ts", "tests/**/*.test.ts"],
       "project": ["src/**/*.ts", "tests/**/*.ts"]
     },
+    "packages/modern-3d": {
+      "entry": ["src/index.ts", "tests/**/*.test.ts", "tests/**/*.spec.ts"],
+      "project": ["src/**/*.ts", "tests/**/*.ts"]
+    },
     "packages/3d": {
       "entry": [
         "src/{index,scene,bake}.ts",

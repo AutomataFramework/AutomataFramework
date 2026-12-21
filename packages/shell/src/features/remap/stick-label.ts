@@ -4,7 +4,7 @@ import { keyName } from './remap.ts'
 type Word = (name: string, gaps?: Record<string, unknown>) => string
 
 export function stickLabel({ axis }: Action, keys: string[], word: Word): string {
-  if (axis && !keys.length) return '–'
+  if (!keys.length) return '–'
   const [first, second, up, down] = keys.map((key) => (key ? keyName(key) : '–'))
   const codes = keys.join()
   if (axis === 'horizontal')

@@ -1,0 +1,252 @@
+import { test, expect } from '@playwright/test'
+import { join } from 'node:path'
+import { buildModern } from '../../../../scripts/preview.ts'
+import type { Targets3D } from '@automataframework/3d'
+import type { modernPhase1aPipeline3D } from '@automataframework/modern-3d'
+type Browser = typeof globalThis & {
+  forward: number[]
+  button: number
+  __automata: {
+    state(): { game: { progress: number; yaw: number; splat: boolean; tier: string } }
+    screen(): string
+    graphics(): { level: number }
+  }
+  __automata3D: {
+    look: ReturnType<typeof modernPhase1aPipeline3D>
+    read(): Promise<Targets3D>
+    renderer(): string
+  }
+}
+test.use({
+  browserName: 'chromium',
+  hasTouch: true,
+  launchOptions: {
+    ...(process.env.AUTOMATA_CHROMIUM ? { executablePath: process.env.AUTOMATA_CHROMIUM } : {}),
+    args: ['--enable-unsafe-webgpu', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+  },
+})
+for (const backend of ['webgl2', 'webgpu'])
+  test('Modern gallery ' + backend, async ({ page }, info) => {
+    test.setTimeout(240000)
+    page.setDefaultTimeout(60000)
+    const folder = info.outputPath('modern')
+    await buildModern(folder)
+    const errors: string[] = []
+    page.on('pageerror', (error) => {
+      errors.push(error.message)
+    })
+    page.on('console', (message) => {
+      if (message.type() === 'error' || /validation error|invalid shader/i.test(message.text()))
+        errors.push(message.text())
+    })
+    await page.route('http://localhost/modern/**', (route) =>
+      route.fulfill({ path: join(folder, new URL(route.request().url()).pathname.slice(8) || 'index.html') }),
+    )
+    if (backend === 'webgl2')
+      await page.addInitScript(() => Object.defineProperty(navigator, 'gpu', { value: undefined }))
+    await page.addInitScript(() => {
+      const host = globalThis as Browser
+      host.forward = []
+      const encoder = (host as Browser & { GPUCommandEncoder?: { prototype: GPUCommandEncoder } }).GPUCommandEncoder
+        ?.prototype
+      if (encoder) {
+        const begin = encoder.beginRenderPass
+        encoder.beginRenderPass = function (descriptor) {
+          const colours = Array.from(descriptor.colorAttachments)
+          if (colours.some((entry) => entry?.loadOp !== 'clear' || entry.storeOp !== 'store'))
+            throw Error('Unexpected colour load/store')
+          const depth = descriptor.depthStencilAttachment
+          if (depth) {
+            if (depth.depthLoadOp !== 'clear' || depth.depthStoreOp !== 'store')
+              throw Error('Expected cleared depth for readback')
+            host.forward.push(colours.length)
+          }
+          return begin.call(this, descriptor)
+        }
+      }
+      host.button = -1
+      Object.defineProperty(navigator, 'getGamepads', {
+        value: () => [
+          {
+            index: 0,
+            connected: true,
+            mapping: 'standard',
+            axes: [0, 0, 0, 0],
+            buttons: Array.from({ length: 16 }, (_, i) => ({
+              pressed: host.button === i,
+              value: Number(host.button === i),
+            })),
+          },
+        ],
+      })
+    })
+    await page.addInitScript(() => {
+      WebGL2RenderingContext.prototype.getExtension = () => {
+        throw Error('Extension requested')
+      }
+    })
+    if (info.project.name === 'computer') await page.setViewportSize({ width: 640, height: 360 })
+    await page.goto('http://localhost/modern/')
+    await page.waitForFunction(() => !!(globalThis as Browser)['__automata3D'])
+    expect(await page.evaluate(() => (globalThis as Browser)['__automata3D'].renderer())).toBe(backend)
+    const button = (name: string | RegExp) => page.getByRole('button', { name, exact: true })
+    await button(/^(Tap|Click) to try$/).tap()
+    await button('Settings').tap()
+    const more = button('Graphics: More')
+    await more.tap()
+    await page.waitForFunction(() => (globalThis as Browser)['__automata'].graphics().level === 1)
+    await more.tap()
+    await page.waitForFunction(() => (globalThis as Browser)['__automata'].graphics().level === 2)
+    await button(/Back/).tap()
+    await button('Start').tap()
+    await page.waitForFunction(() => (globalThis as Browser)['__automata'].screen() === 'play')
+    await expect(page.locator('.automata-controls-banner')).toBeVisible()
+    await expect(button('Mute')).toBeVisible()
+    await expect(button('Full screen')).toBeVisible()
+    await expect(button('Walk')).toBeVisible()
+    const game = () => page.evaluate(() => (globalThis as Browser)['__automata'].state().game)
+    await expect.poll(async () => (await game()).tier).toBe(backend === 'webgpu' ? 'medium' : 'low')
+    async function sample() {
+      return page.evaluate(async () => {
+        await new Promise(requestAnimationFrame)
+        const { look, read } = (globalThis as Browser)['__automata3D']
+        const { owner, colour, width, height } = await read()
+        let sum = 0,
+          count = 0
+        for (const [i, id] of owner.entries())
+          if (id === 60001) {
+            count++
+            sum += colour[i * 4]! + colour[i * 4 + 1]! + colour[i * 4 + 2]!
+          }
+        return {
+          count,
+          mean: sum / count,
+          wall: owner.filter((id) => id > 0 && id < 1000).length,
+          reference: owner.filter((id) => id === 1004).length,
+          width,
+          height,
+          format: look.targets().colour,
+          bytes: look.bytes(),
+        }
+      })
+    }
+    const first = await sample()
+    if (backend === 'webgpu') {
+      const attachments = await page.evaluate(async () => {
+        const host = globalThis as Browser
+        await new Promise(requestAnimationFrame)
+        host.forward.length = 0
+        await new Promise(requestAnimationFrame)
+        return host.forward
+      })
+      expect(attachments).toEqual([4])
+    }
+
+    if (info.project.name === 'computer') {
+      const samples = await page.evaluate(async () => {
+        const { colour, owner, width, height } = await (globalThis as Browser)['__automata3D'].read()
+        let left = width,
+          right = 0,
+          top = height,
+          bottom = 0
+        for (const [i, id] of owner.entries())
+          if (id === 1004) {
+            left = Math.min(left, i % width)
+            right = Math.max(right, i % width)
+            top = Math.min(top, Math.floor(i / width))
+            bottom = Math.max(bottom, Math.floor(i / width))
+          }
+        return [0.2, 0.35, 0.5, 0.65, 0.8].map((t) => {
+          const pixel = Math.round((top + bottom) / 2) * width + Math.round(left + (right - left) * t)
+          if (owner[pixel] !== 1004) throw Error('Reference sphere hidden')
+          return Array.from(colour.subarray(4 * pixel, 4 * pixel + 3))
+        })
+      })
+      for (const [i, expected] of [225, 223, 215, 200, 160].entries())
+        for (const value of samples[i]!) expect(Math.abs(value - expected)).toBeLessThanOrEqual(2)
+    }
+    expect(first.format).toBe(backend === 'webgpu' ? 'rgba16float' : 'rgba8unorm')
+    expect(Math.min(first.count, first.wall, first.reference)).toBeGreaterThan(20)
+    await button('Walk').tap()
+    await page.waitForFunction(() => (globalThis as Browser)['__automata'].state().game.progress === 1)
+    const dark = await sample()
+
+    expect(dark.mean).toBeLessThan(first.mean)
+    await button('Splat').tap()
+    await page.waitForFunction(() => (globalThis as Browser)['__automata'].state().game.splat)
+    await page.keyboard.press('t')
+    if (backend === 'webgpu') await expect.poll(async () => (await game()).tier).toBe('high')
+    expect((await sample()).count).toBeGreaterThan(50)
+    const canvas = page.locator('canvas').first()
+    await page.keyboard.down('ArrowRight')
+    await page.waitForFunction(() => (globalThis as Browser)['__automata'].state().game.yaw !== 0)
+    await page.keyboard.up('ArrowRight')
+    await page.keyboard.press('c')
+    await page.waitForFunction(() => (globalThis as Browser)['__automata'].state().game.yaw === 0)
+    const pad = (index: number) =>
+      page.evaluate((value) => {
+        ;(globalThis as Browser).button = value
+      }, index)
+    await pad(2)
+    await expect.poll(async () => (await game()).tier).toBe('low')
+    await pad(-1)
+    const yaw = () => page.evaluate(() => (globalThis as Browser)['__automata'].state().game.yaw)
+    const touch = (type: string, clientX: number) =>
+      canvas.dispatchEvent(type, { pointerType: 'touch', pointerId: 5, clientX, clientY: 150 })
+    async function drag() {
+      await touch('pointerdown', 80)
+      await touch('pointermove', 150)
+      await touch('pointerup', 150)
+      await expect.poll(yaw).not.toBe(0)
+    }
+    await drag()
+    await pad(11)
+    await expect.poll(yaw).toBe(0)
+    await pad(-1)
+    await drag()
+    await canvas.evaluate((target) => {
+      for (const type of ['pointerdown', 'pointerup', 'pointerdown', 'pointerup'])
+        target.dispatchEvent(
+          new PointerEvent(type, { bubbles: true, pointerType: 'touch', pointerId: 6, clientX: 160, clientY: 200 }),
+        )
+    })
+    await expect.poll(yaw).toBe(0)
+    // Headless pages reject native lock. Exercise the canvas listener and the browser change event.
+    await canvas.evaluate((target) => {
+      function lock(active: boolean) {
+        Object.defineProperty(document, 'pointerLockElement', { configurable: true, value: active ? target : null })
+        document.dispatchEvent(new Event('pointerlockchange'))
+      }
+      target.requestPointerLock = async () => lock(true)
+      document.exitPointerLock = () => lock(false)
+    })
+    await canvas.click()
+    await page.waitForFunction(() => !!document.pointerLockElement)
+    await page.keyboard.press('Escape')
+    await page.waitForFunction(() => !document.pointerLockElement)
+
+    if (await button('Pause').isVisible()) await button('Pause').click()
+    await page.waitForFunction(() => (globalThis as Browser)['__automata'].screen() === 'pause')
+    const memory = await page.evaluate(() => {
+      const { look } = (globalThis as Browser)['__automata3D']
+      const { width, height } = look.targets()
+      const before = look.bytes()
+      look.resize(80, 60)
+      const small = look.bytes()
+      look.resize(width, height)
+      const after = look.bytes()
+      for (let i = 0; i < 8; i++) look.frameTime(28)
+      const reduced = look.targets().width
+      for (let i = 0; i < 36; i++) look.frameTime(9)
+      const recovered = look.targets().width
+      look.close()
+      look.close()
+      return { width, before, small, after, reduced, recovered, closed: look.bytes() }
+    })
+    expect(memory.before).toBeGreaterThan(memory.small)
+    expect(memory.after).toBe(memory.before)
+    expect(memory.reduced).toBeLessThan(memory.width)
+    expect(memory.recovered).toBe(memory.width)
+    expect(memory.closed).toBe(0)
+    expect(errors).toEqual([])
+  })

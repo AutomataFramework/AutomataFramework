@@ -443,6 +443,7 @@ test('RST-1 tools keep 3,000 lines across six parts and 60 for command packs', (
 
 for (const folder of [
   'examples-3d/figure',
+  'examples-3d/modern',
   'examples-3d/looks',
   'examples-3d/sectors',
   'examples-3d/world',
@@ -603,3 +604,26 @@ test('build-3d/asset-source budget', () =>
 
 test('build-3d/asset-door budget', () =>
   expect(over(plant(201, 'build-3d/src/features/asset-door'))).toEqual(['build-3d/asset-door']))
+
+test('Modern parts stay within their individual budgets', () => {
+  for (const [part, limit] of Object.entries({
+    'render-graph': 300,
+    'frame-targets': 200,
+    'tier-table': 150,
+    'dynamic-resolution': 150,
+    'gpu-timing': 120,
+    'material-settings': 200,
+    'pbr-shaders': 300,
+    'pbr-shaders-low': 250,
+    'pbr-surface': 250,
+    'skinned-pbr': 150,
+    'skinned-splats': 250,
+    lightmaps: 200,
+    'irradiance-volumes': 200,
+    rest: 60,
+  })) {
+    const folder = 'modern-3d/src' + (part === 'rest' ? '' : '/features/' + part)
+    expect(over(plant(limit, folder))).toEqual([])
+    expect(over(plant(limit + 1, folder))).toEqual(['modern-3d/' + part])
+  }
+})

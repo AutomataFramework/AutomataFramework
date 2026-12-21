@@ -1,0 +1,46 @@
+import { ticksPerSecond } from '@automataframework/core'
+import type { ModernTier3D } from '../render-graph/graph.ts'
+import { modernTiers3D } from '../tier-table/table.ts'
+export function dynamicResolution3D(
+  initial: ModernTier3D,
+  options: { ultra?: boolean; touch?: boolean; webgpu?: boolean; log?: (message: string) => void } = {},
+) {
+  let tier = initial,
+    scale = 1,
+    late = 0,
+    clear = 0,
+    headroom = 0,
+    vintage = false
+  const logged = new Set<string>()
+  function report(step: string) {
+    if (!logged.has(step)) {
+      logged.add(step)
+      if (options.log) options.log(step)
+      else console.debug('Modern resolution fallback', step)
+    }
+  }
+  return (milliseconds: number) => {
+    const minimum = modernTiers3D[tier].minimumScale
+    late = milliseconds > 1000 / ticksPerSecond ? late + 1 : 0
+    clear = milliseconds < 14 ? clear + 1 : 0
+    headroom = milliseconds <= 2000 / 3 / ticksPerSecond && scale === 1 ? headroom + 1 : 0
+    if (!vintage && late >= 4) {
+      late = 0
+      if (scale > minimum) {
+        scale = Math.max(minimum, scale - 0.05)
+        report('scale')
+      } else if (tier === 'low') {
+        vintage = true
+        report('vintage')
+      } else {
+        tier = ({ ultra: 'high', high: 'medium', medium: 'low' } as const)[tier]
+        report(tier)
+      }
+    } else if (clear >= 12) {
+      scale = Math.min(1, scale + 0.05)
+      clear = 0
+    }
+    if (tier === 'high' && options.webgpu && options.touch === false && options.ultra && headroom >= 120) tier = 'ultra'
+    return { tier, scale, vintage, pixelRatio: modernTiers3D[tier].pixelRatio }
+  }
+}

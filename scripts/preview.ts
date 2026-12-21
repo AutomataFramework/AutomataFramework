@@ -157,6 +157,7 @@ export function commentBody(link: string, sha: string, route = '/'): string {
     `[View the figures](${base}/figure/) · [View splats](${base}/figure/?surface=splat)`,
     '',
     `[Inspect the quay crate](${base}/props/)`,
+    `[Explore Modern materials](${base}/modern/)`,
     `[Explore Vintage looks](${base}/looks/)`,
     `[Explore the hall and terrace](${base}/sectors/)`,
     '',
@@ -298,6 +299,16 @@ export async function buildPhysics(to: string, course: 'falling-boxes' | 'capsul
 export const buildWorld = (to: string) => buildStudio(to, 'world')
 export const buildFigure = (to: string) => buildStudio(to, 'figure')
 export const buildProps = (to: string) => buildStudio(to, 'props')
+export async function buildModern(to: string) {
+  const { buildGame, oneAtATime } = await import('../packages/shell/tests/lib/test-game.ts')
+  const { prepareStudio } = await import('./environment-examples.ts')
+  const source = join(import.meta.dirname, '../packages/examples-3d/modern')
+  prepareStudio(source, 'modern')
+  await oneAtATime(join(source, 'node_modules/.automata-build-lock'), () => buildGame(source, resolve(to)))
+  cpSync(join(source, '../figure/public/figures'), join(to, 'figures'), { recursive: true })
+  for (const { asset, splat } of automataBase3D)
+    for (const path of [asset.path, splat]) cpSync(join(source, '../../base-3d', path), join(to, path))
+}
 export const buildLooks = (to: string) => buildStudio(to, 'looks')
 export const buildSectors = (to: string) => buildStudio(to, 'sectors')
 async function buildStudio(to: string, name: 'figure' | 'looks' | 'sectors' | 'world' | 'props') {
@@ -324,6 +335,7 @@ async function buildStudio(to: string, name: 'figure' | 'looks' | 'sectors' | 'w
 
 export async function build3D(to: string) {
   await buildFigure(join(to, 'figure'))
+  await buildModern(join(to, 'modern'))
   await buildLooks(join(to, 'looks'))
   await buildSectors(join(to, 'sectors'))
   await buildProps(join(to, 'props'))

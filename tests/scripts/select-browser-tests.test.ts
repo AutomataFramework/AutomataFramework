@@ -102,6 +102,7 @@ test('the test list really holds specs from every package, so the cases below me
     'art',
     'core',
     'examples-3d',
+    'modern-3d',
     'physics',
     'sample-3d',
     'shell',
@@ -118,6 +119,7 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
     expect(chosenPackages(manifest)).toEqual([
       '3d',
       'examples-3d',
+      'modern-3d',
       'physics',
       'sample-3d',
       'shell',
@@ -129,6 +131,7 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
       [
         ...specsOf('3d'),
         ...specsOf('examples-3d'),
+        ...specsOf('modern-3d'),
         ...specsOf('physics'),
         ...specsOf('sample-3d'),
         ...specsOf('shell'),
@@ -147,6 +150,7 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
       '2d',
       '3d',
       'examples-3d',
+      'modern-3d',
       'physics',
       'sample-3d',
       'shell',
@@ -159,6 +163,7 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
         ...specsOf('2d'),
         ...specsOf('3d'),
         ...specsOf('examples-3d'),
+        ...specsOf('modern-3d'),
         ...specsOf('physics'),
         ...specsOf('sample-3d'),
         ...specsOf('shell'),
@@ -174,6 +179,7 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
       [
         ...specsOf('3d'),
         ...specsOf('examples-3d'),
+        ...specsOf('modern-3d'),
         ...specsOf('physics'),
         ...specsOf('sample-3d'),
         ...specsOf('tools'),
@@ -196,6 +202,7 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
       [
         ...specsOf('3d'),
         ...specsOf('examples-3d'),
+        ...specsOf('modern-3d'),
         ...specsOf('physics'),
         ...specsOf('sample-3d'),
         ...specsOf('tools'),
@@ -263,6 +270,7 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
       'core',
       'examples-3d',
       'extensions',
+      'modern-3d',
       'physics',
       'sample-3d',
       'shell',
@@ -275,6 +283,7 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
       'build-3d',
       'characters-3d',
       'examples-3d',
+      'modern-3d',
       'physics',
       'sample-3d',
       'tools',
@@ -286,6 +295,7 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
       'build-3d',
       'characters-3d',
       'examples-3d',
+      'modern-3d',
       'physics',
       'sample-3d',
       'tools',
@@ -299,6 +309,7 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
       'characters-3d',
       'examples-3d',
       'extensions',
+      'modern-3d',
       'physics',
       'sample-3d',
       'shell',
@@ -312,6 +323,7 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
       'characters-3d',
       'examples-3d',
       'extensions',
+      'modern-3d',
       'physics',
       'sample-3d',
       'shell',
@@ -325,6 +337,7 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
       'characters-3d',
       'examples-3d',
       'extensions',
+      'modern-3d',
       'physics',
       'sample-3d',
       'shell',
@@ -334,7 +347,15 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
     ])
     expect(sorted('characters-3d')).toEqual(['characters-3d', 'sample-3d', 'tools'])
     expect(specsOf('examples-3d').some((path) => path.endsWith('props.spec.ts'))).toBe(true)
-    expect(sorted('build-3d')).toEqual(['build-3d', 'characters-3d', 'examples-3d', 'sample-3d', 'tools', 'vintage-3d'])
+    expect(sorted('build-3d')).toEqual([
+      'build-3d',
+      'characters-3d',
+      'examples-3d',
+      'modern-3d',
+      'sample-3d',
+      'tools',
+      'vintage-3d',
+    ])
     expect(sorted('create-automata')).toEqual(['create-automata', 'sample-3d', 'tools'])
     expect(sorted('worlds')).toEqual(['examples-3d', 'sample-3d', 'tools', 'worlds'])
     expect(sorted('tools')).toEqual(['sample-3d', 'tools'])

@@ -1,0 +1,120 @@
+import * as core from '@automataframework/core'
+import * as scene from '@automataframework/3d/scene'
+import * as studio from '@automataframework/3d'
+import { automataBase3D } from '@automataframework/base-3d'
+import * as modern from '@automataframework/modern-3d'
+import { startGame } from '@automataframework/shell'
+import { sectorsKinds3D } from '../../../build-3d/src/features/plan-schema/schema.ts'
+const at = (x: number, y: number, z: number) => ({ x, y, z })
+const read = async (path: string) => (await fetch(path)).blob()
+const built = async (name: string) => new Uint8Array(await (await read('built/hall/' + name)).arrayBuffer())
+const lightField = studio.readLightField3D(await built('light.bin'))
+const shell = studio.readBuiltScene3D(await built('shell.glb'), { light: lightField })
+const materials: Record<string, Partial<modern.Material3D>> = {}
+const spheres = Array.from({ length: 20 }, (_, i) => {
+  const metallic = Number(i >= 10),
+    column = i % 10,
+    name = 'sample' + i
+  materials[name] = { metallic, roughness: (column + 1) / 10, albedo: metallic ? [1, 0.52, 0.15] : [1, 1, 1] }
+  const x = 4.5 + (column < 5 ? -1 : 1) * (0.65 + 0.39 * (column < 5 ? 4 - column : column - 5))
+  return modern.calibrationSphere3D(at(x, 0.48 + metallic * 0.47, 0.52), 0.18, name, 1000 + i)
+})
+const look = modern.modernPhase1aPipeline3D({ lightField, materials })
+const { owners } = JSON.parse(await (await read('built/hall/world.json')).text())
+const meshes = shell.meshes.filter((mesh) => mesh.owner !== owners['terrace-2'])
+const open = studio.openStage3D({ looks: [look], scene: { meshes: meshes.concat(spheres) } })
+
+const id = automataBase3D[0]!.id
+const settings = scene.cameras3D().look
+let stage: Awaited<ReturnType<typeof open>>
+function stride(progress: number): scene.PoseLayer3D {
+  return ({ rotations }, { joints }) => {
+    const phase = progress * Math.PI * 6
+    for (const [index, joint] of joints.entries()) {
+      const side = joint.name.endsWith('Left') ? 1 : -1
+      const swing = side * Math.sin(phase)
+      const angle = joint.name.startsWith('upperLeg')
+        ? -0.44 * swing
+        : joint.name.startsWith('lowerLeg')
+          ? 0.5 * Math.max(0, side * Math.cos(phase))
+          : joint.name.startsWith('upperArm')
+            ? 0.28 * swing
+            : 0
+      if (!angle) continue
+      const { x, y, z, w } = joint.rotation3D
+      const a = Math.sin(angle / 2),
+        b = Math.cos(angle / 2)
+      rotations.splice(index * 4, 4, x * b + w * a, y * b - z * a, z * b + y * a, w * b - x * a)
+    }
+  }
+}
+const initial = () => ({
+  station: 'Bay',
+  tier: '',
+  walking: false,
+  splat: false,
+  yaw: 0,
+  pitch: 0,
+  progress: 0,
+  x: 0,
+  speed: { x: 0, y: 0 },
+})
+const game: core.Game<ReturnType<typeof initial>> = {
+  init(_, world) {
+    scene.spawnFigure3D(world, id, { position3D: at(4.5, 0, -0.62) })
+    scene.stepFigures3D(world)
+    return initial()
+  },
+  update(state) {
+    const { world, game: player } = state
+    if (core.wasPressed('tier')) stage.quality(([2, 3, 1] as const)[stage.quality3D() - 1]!)
+    if (core.wasPressed('walk')) player.walking = !player.walking
+    if (core.wasPressed('splat')) player.splat = !player.splat
+    if (core.wasPressed('recenter')) player.yaw = player.pitch = player.speed.x = player.speed.y = 0
+    const turns = scene.lookTurns3D(player.speed, scene.readLook3D(), settings, core.secondsFromTicks(1))
+    for (const turn of Object.values(turns)) {
+      player.yaw += (turn.x * Math.PI) / 180
+      player.pitch = core.clamp(player.pitch + (turn.y * Math.PI) / 180, -0.32, 0.47)
+    }
+    const [x, y] = core.stick('move')
+    player.x = core.clamp(player.x + x * 0.035, -0.68, 0.68)
+    if (y) player.walking = y > 0
+    player.progress = core.clamp(player.progress + (player.walking ? 1 : -1) / 48)
+    const z = -0.62 + player.progress * 4
+    scene.placeFigure3D(world.queryFirst(scene.pose3D)!, { position3D: at(4.5 + player.x, 0, z) })
+    scene.stepFigures3D(world, () => (player.progress > 0 && player.progress < 1 ? [stride(player.progress)] : []))
+    player.station = z < 0 ? 'Bay' : 'Hall'
+    player.tier = modern.modernTier3D(stage.quality3D(), stage.rendererName3D() === 'webgpu')
+    return state
+  },
+  draw({ world, game: { progress, x, yaw, pitch, splat } }) {
+    const z = 0.15 + progress * 3.23
+    const radius = core.clamp((3.4 * stage.canvas.height) / stage.canvas.width, 3.35, 4.3)
+    studio.camera3D({
+      position3D: at(4.5 + x + radius * Math.sin(yaw), 1.26 + pitch * 3, z + radius * Math.cos(yaw)),
+      target3D: at(4.5 + x, 0.85 + progress * 0.19, z),
+    })
+    studio.drawFigure3D(id + (splat ? '-splat' : ''), world.queryFirst(scene.pose3D)!.get(scene.pose3D)!, {
+      owner: 60001,
+    })
+  },
+}
+const kinds = { ...scene.figureKinds3D, ...sectorsKinds3D }
+startGame(game, {
+  extensions: [{ name: 'gallery', kinds }],
+  stage: async (options) => {
+    stage = await open(options)
+    const { limitPixelRatio, quality } = stage
+    const fit = () => {
+      const tier = modern.modernTier3D(stage.quality3D(), stage.rendererName3D() === 'webgpu')
+      limitPixelRatio(modern.modernTiers3D[tier].pixelRatio)
+    }
+    stage.limitPixelRatio = fit
+    stage.quality = (level) => {
+      quality(level)
+      fit()
+    }
+    Object.assign(globalThis, { __automata3D: { look, read: stage.readTargets3D, renderer: stage.rendererName3D } })
+    return stage
+  },
+})

@@ -1,0 +1,67 @@
+import { passTimer3D } from '../gpu-timing/time.ts'
+import type { GraphicsBackend3D } from '@automataframework/3d'
+import { targetTextures3D, type Resources3D } from '../frame-targets/resources.ts'
+import { readTexture3D, unpackDepth3D } from '../frame-targets/read.ts'
+import { gpuDraw3D } from '../pbr-surface/draw.ts'
+import type { Command3D } from '../pbr-surface/vertices.ts'
+import { gpuScreen3D } from '../pbr-shaders/present.ts'
+import type { renderGraph3D } from '../render-graph/graph.ts'
+export function gpuPipeline3D(
+  backend: GraphicsBackend3D,
+  device: GPUDevice,
+  context: GPUCanvasContext,
+  resources: Resources3D,
+  graph: ReturnType<typeof renderGraph3D>,
+  report?: (ms: number) => void,
+) {
+  const timer = passTimer3D(device, resources, report)
+  const hdr = graph.formats.length === 4
+  const renderer = gpuDraw3D(device, resources, hdr)
+  const fetch = (texture: GPUTexture) => readTexture3D(backend, device, texture)
+  const screen = gpuScreen3D(device, hdr)
+  function resize(width: number, height: number, targets: Resources3D) {
+    const target = targetTextures3D(device, targets, width, height)
+    const images = graph.formats.map(target)
+    const depth = target('depth24plus'),
+      packed = target('rgba8unorm')
+    let encoder: GPUCommandEncoder, pass: GPURenderPassEncoder | undefined
+    function begin() {
+      renderer.begin()
+      encoder = device.createCommandEncoder()
+      pass = encoder.beginRenderPass({
+        ...(timer && { timestampWrites: timer.writes }),
+        colorAttachments: images.map((image, index) => ({
+          view: image.createView(),
+          loadOp: graph.loadOp,
+          storeOp: 'store',
+          clearValue: index ? [0, 0, 0, 0] : [0.44, 0.65, 0.98, 1],
+        })),
+        depthStencilAttachment: {
+          view: depth.createView(),
+          depthClearValue: 1,
+          depthLoadOp: 'clear',
+          depthStoreOp: graph.depthStoreOp,
+        },
+      })
+      return (command: Command3D) => renderer.draw(pass!, command)
+    }
+    function finish() {
+      if (!pass) return
+      pass.end()
+      pass = undefined
+      const readTime = timer?.resolve(encoder)
+      device.queue.submit([encoder.finish()])
+      void readTime?.()
+    }
+    async function read() {
+      finish()
+      screen(depth, packed)
+      const depthBytes = fetch(packed)
+      screen(images[0]!, packed)
+      const [colour, labels, distances] = await Promise.all([fetch(packed), fetch(images.at(-1)!), depthBytes])
+      return { width, height, colour, owner: new Uint16Array(labels.buffer), depth: unpackDepth3D(distances) }
+    }
+    return { begin, finish, read, present: () => screen(images[0]!, context.getCurrentTexture()) }
+  }
+  return { resize, canvas: context.canvas, upload: renderer.upload }
+}

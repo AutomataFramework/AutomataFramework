@@ -3,6 +3,9 @@ import type { Matrix4 } from '../maths/matrix.ts'
 export type { Shot3D } from '../camera/camera.ts'
 
 export type { BuiltMesh3D, BuiltScene3D } from '../built-scene/types.ts'
+export type { Batch3D } from '../backend/backend.ts'
+
+export { isFigureBatch3D, type FigureBatch3D } from './figure.ts'
 export type QualityTier3D = 1 | 2 | 3
 
 /** Batches are borrowed from the stage until its next draw. */

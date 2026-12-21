@@ -1,3 +1,4 @@
+import { figureLayer3D } from '../draw-list/layers.ts'
 import type { Context } from '@automataframework/core'
 import type { Geometry3D } from '../backend/backend.ts'
 import type { GraphicsBackend3D } from '../backend/index.ts'
@@ -7,7 +8,7 @@ import { meshVertices3D, animatedMesh3D } from '../mesh-surface/mesh.ts'
 import { cloudVertices3D, animatedCloud3D } from '../splat-surface/splat.ts'
 import { registry3D } from './api.ts'
 
-export type PreparedFigure3D = { parts: Geometry3D[]; order: number[]; lifetime?: Lifetime3D }
+export type PreparedFigure3D = { parts: Geometry3D[]; order: number[]; layerMask: number; lifetime?: Lifetime3D }
 export function liveFigures3D(own: Context, backend: GraphicsBackend3D, draws: Map<string, PreparedFigure3D>) {
   const registry = registry3D(own)
   registry.prepare = (id, inputs, count) => {
@@ -29,6 +30,7 @@ export function liveFigures3D(own: Context, backend: GraphicsBackend3D, draws: M
     })
     try {
       for (const [index, part] of inputs.entries()) {
+        const layer = figureLayer3D(part.layer)
         const mesh = part.kind === 'mesh'
         const program = backend.createProgram(mesh ? animatedMesh3D : animatedCloud3D)
         const texture =
@@ -40,6 +42,7 @@ export function liveFigures3D(own: Context, backend: GraphicsBackend3D, draws: M
         const vertices = pack[index]!()
         const skin = attributes3D(part, mesh ? part.indices : undefined)
         const geometry = backend.createGeometry({ program, vertices, skin, live: {}, ...(texture && { texture }) })
+        geometry.layer = layer
         const bytes = vertices.byteLength + skin.byteLength + (texture ? texture.bytes.byteLength : 0)
         backend.account(bytes)
         lifetime.add(() => {
@@ -52,9 +55,11 @@ export function liveFigures3D(own: Context, backend: GraphicsBackend3D, draws: M
       release()
       throw error
     }
-    draws.set(id, { parts, order: Array.from({ length: count }, (_, index) => index), lifetime })
+    const draw = { parts, order: [...Array(count).keys()], lifetime, layerMask: 0xffffffff }
+    draws.set(id, draw)
     return {
       release,
+      draw,
       upload(index) {
         const geometry = parts[index]!
         geometry.vertices = pack[index]!()

@@ -1,0 +1,23 @@
+import type { BoneRows3D } from '../bone-rows/rows.ts'
+import type { Batch3D } from '../backend/batch.ts'
+
+export type FigureBatch3D = Batch3D & {
+  figure: string
+  joints: BoneRows3D
+  regionBuffer?: Uint8Array<ArrayBuffer>
+  layer: number
+  layerMask: number
+  tag?: unknown
+}
+
+export function isFigureBatch3D(batch: Batch3D): batch is FigureBatch3D {
+  return (
+    'figure' in batch &&
+    typeof batch.figure === 'string' &&
+    !!batch.joints &&
+    'layer' in batch &&
+    typeof batch.layer === 'number' &&
+    'layerMask' in batch &&
+    typeof batch.layerMask === 'number'
+  )
+}

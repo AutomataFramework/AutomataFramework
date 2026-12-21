@@ -9,6 +9,11 @@ design review and the owner's approval. No code is written before both.
 spec and every default in [Decisions for the owner](#decisions-for-the-owner). The gates that K12, K14, K17 and
 K24 set inside units still stand.
 
+**Amended, 2026-12-20.** The owner changed Vintage's default to a realistic PS2- and PSP-era look on a native
+640 × 360 grid, in true colour with bilinear filtering. The silhouette edge, the Resurrect 64 palette pass and the
+CRT and LCD screen became options that are off by default, and a recipe's colours became `custom` by default
+(K10). The owner also approved the `/looks/` target pictures (K24). No part, budget or criterion number changed.
+
 Base: `main` at `f809dab60f39d2c1b6bc733536bfbd88a9fe19eb`. It builds on the audited
 [M1](2026-12-20-step-15-3d-stage-surfaces-look-scene-design.md),
 [M2](2026-12-20-step-15a-m2-figures-and-bake-design.md),
@@ -32,9 +37,9 @@ door that cleans, checks and budgets them. A character is one of two real base f
 and it moves by a procedural runtime at 60 ticks a second. An agent renders native frames headlessly and audits
 their visual craft before a human sees anything.
 
-Every scene draws in two looks that a player can switch between while playing. Vintage is the rich Automata look
-on a native 512 × 288 grid. Modern is a physically based renderer with global illumination, designed to hold 60 frames a
-second on the newest iPhone Pro Max at High and on the newest iPhone SE at Low. That is a target this spec
+Every scene draws in two looks that a player can switch between while playing. Vintage is a realistic PS2- and
+PSP-era retro look on a native 640 × 360 grid, with an optional 64-colour palette pass. Modern is a physically
+based renderer with global illumination, designed to hold 60 frames a second on the newest iPhone Pro Max at High and on the newest iPhone SE at Low. That is a target this spec
 budgets for, and it becomes a fact only when the real-device gates measure it (K17). Neither look ever touches the
 game's state, so a replay is the same under both.
 
@@ -116,7 +121,7 @@ no reference code is copied: every part below is written fresh against this repo
 | The surface compiler | Floors and ceilings triangulate, walls split at openings into upper, lower and middle spans, and every surface gets a material and UVs in metres | Layer 1's surfaces |
 | The vertex-light baker | Sixteen fixed rays in two rings give one sky-visibility byte a vertex, camera-free and deterministic, bound to the scene by a hash | Vintage's baked light, extended with irradiance probes |
 | The anatomy compiler | A blueprint language (`let`, `if`, `repeat`, `forEach`, `use`, and primitives such as beveled box, frame, panel with hole, lathe, tube, louvre bank and fasteners) compiles to batched mesh groups, and an audit refuses coplanar and overlapping faces | Layer 2's kits, blueprints and audit |
-| The reference renderer | Procedural materials, sky-visibility light, up to 32 point lights, a baked sun shadow map with contact pools, day, dusk, night, rain and fog, a 64-colour palette applied after lighting on the native grid, and a hybrid screen reconstruction | the Vintage look |
+| The reference renderer | Procedural materials, sky-visibility light, up to 32 point lights, a baked sun shadow map with contact pools, day, dusk, night, rain and fog, a 64-colour palette applied after lighting on the native grid, and a hybrid screen reconstruction | the Vintage look, with the palette and the screen reconstruction kept as options that are off by default |
 | The character authoring compiler | A version 1 `Appearance` JSON with `body`, `face`, `garment` and `hair`, limits for every control, strict validation with no silent clamp, and a provenance record of source and recipe hashes | the recipe and the compiler's contract |
 | The independent 60 Hz player | A motion intent solved into a pose each tick, foot planting, two-bone limbs, XPBD cloth after the pose, two-actor scenes, scripted ensembles and a speech channel of ticks and mouth values | the procedural runtime |
 | The headless inspection tools | Native frames rendered without a window, with colour counts and palette membership measured | `automata inspect` |
@@ -150,7 +155,7 @@ preview route or in an example again (RST-71).
 | M2 E5: a JPEG texture is refused | A baseline JPEG is decoded by the framework's own decoder (K4). WebP and progressive JPEG go through the pinned platform decode (K21) |
 | M2-8: figures named `automata-base-female` and `automata-base-male`, with clips | `automata-girl` and `automata-boy`, with no clips: R1-5 |
 | M6: retro and modern lighting mixed in one picture by area | The look decides the whole frame. An area may carry a lighting for each look |
-| M6-5 modern lighting with four lamps, M6-6 the grade and the retro screen | Modern Mode's clustered lights and post chain; Vintage's atmosphere and hybrid screen |
+| M6-5 modern lighting with four lamps, M6-6 the grade and the retro screen | Modern Mode's clustered lights and post chain; Vintage's atmosphere with its grade, and its optional hybrid screen |
 | M6's `lighting` switch in the sample, a recorded input | The look toggle, a presentation setting that is never recorded |
 | M6-19 the final figures in Lantern Yard | R5-7, which rebuilds the whole game |
 | M1's `automataLook3D` and M6-4's flat retro light as what examples show | `vintageLook3D`. The old look stays for the tests that pin it and is deleted when its last caller moves (R5-8) |
@@ -298,10 +303,11 @@ command is both or neither (RST-2). A pack's command is named `<group> <verb>` a
 **Headless native-frame inspection.** `automata inspect` opens the game's own build in the tools' headless browser,
 puts the camera at each `station` the recipe lists, and for each look writes:
 
-- the native frame as a PNG (512 × 288 for Vintage, the tier's internal size for Modern) and a copy grown by a
-  whole number, the longer side at most 1,920, as the pixel-art rule for saved files asks;
+- the native frame as a PNG (640 × 360 for Vintage, the tier's internal size for Modern) and a copy grown by a
+  whole number, the longer side at most 1,920, as the pixel-art rule for saved files asks. Vintage's copy is
+  grown three times, to 1,920 × 1,080;
 - `inspect.json` with numbers a craft audit can use: the value histogram and its three-band split, the count of
-  distinct colours and how many are in the palette, the share of the frame each owner covers, the figure's
+  distinct colours and, when a palette is on, how many are in it, the share of the frame each owner covers, the figure's
   silhouette contrast against what is behind it, the share of pure black and pure white, the depth split into
   near, middle and far, the lights in view, and the triangles and draw calls;
 - a **flicker number** in the same file. With the camera and the game held still for 30 frames, it is the share
@@ -399,6 +405,8 @@ The provenance that was a block inside the file is therefore stated in a public 
 
 **Size.** A 2,048 × 2,048 PNG of painted skin is several megabytes. R1-5 reports each file's size, and the
 package's unpacked size must stay under 24 MB (RST-10). At Quality 1 a look uploads the next mip down, 1,024.
+The two committed bakes stay at M2's default of 20,000 points. A denser bake for close-up splats, described under
+[Layer 4](#layer-4-selective-splats-splats), is counted inside the same 24 MB.
 
 **No box figure in any example.** Every example and Lantern Yard draws `automata-boy` or `automata-girl`, bare or
 authored. RST-71 scans every example's source and built output for the test figure's names.
@@ -610,6 +618,15 @@ Splats are for soft, organic and painterly volume, and nothing else.
 
 A figure may also opt in with `"surface": "splat"` in its figure file, baked by `automata bake` as M2 built it.
 
+**A splat figure is painted, and its detail follows its distance.** The bake's default stays M2's 20,000 points,
+so M2's and R1's tests and the two committed bakes do not change by a byte. Vintage's `figure-splats` is a
+normal-aware, painterly splat painter: each splat is lit and turned by the normal of the triangle it was sampled from,
+so a figure reads as brushed form and not as a cloud of dots. Its scale and density follow the figure's size on
+the screen. A figure near the camera draws its densest level with small splats, and a figure meant for close-ups
+may raise its bake's `count`, up to 48,000 points at that near level. Farther away the painter falls back to
+coarser levels: fewer splats, each scaled up to cover the same area. Any denser bake that `base-3d` ships is
+inside its 24 MB cap (RST-10).
+
 **Splats are never forced on hard things, by construction.** Sectors, openings and anatomy have no `surface` field
 at all: they are always meshes. An asset has one only in the classes `foliage` and `soft`. A `sectors3D` file
 therefore cannot express a splat wall, floor, building or hard prop, and M3's `environment3D` pieces lose the
@@ -679,8 +696,10 @@ Every picture is also held to the same four rules:
   edge named. It is never repaired silently.
 
 **The Vintage copy.** `--vintage` also writes `<id>.vintage.png`: the albedo box-filtered to the look's texel
-density, quantised to Resurrect 64 and dithered with the same ordered table the look uses. A Vintage material
-may name it in place of its procedural sample, so a prepared sign or a hand-painted wall keeps to the palette.
+density, with its true colour kept. A Vintage material may name it in place of its procedural sample, so a
+prepared sign or a hand-painted wall is filtered once and does not shimmer. With `--palette` as well, the copy is
+then quantised to Resurrect 64 and dithered with the same ordered table the look's palette pass uses. That is a
+64-colour copy, the same bytes on every run, for a game that turns the palette pass on (RST-77).
 
 #### Sounds (`.wav`, `.mp3`, `.ogg`)
 
@@ -837,9 +856,9 @@ A character is a content file of kind `appearance3D`. In code it is the same dat
   control at neutral with a complete outfit. `automata figure limits` prints the same table.
 - **`validateAppearance3D`** is strict. An unknown field, a missing field or a number outside its limits is a
   `Problem` with its line. Nothing is clamped silently. A recipe must keep a complete outfit.
-- **Colours.** With `"colours": "automata"`, the default, every colour must be one of the 64 of Resurrect 64, the
-  palette Vintage draws in, and the sentence names the nearest one. With `"colours": "custom"`, any `#rrggbb` is
-  allowed (K10).
+- **Colours.** With `"colours": "custom"`, the default, any `#rrggbb` is allowed. `"colours": "automata"` opts
+  into Resurrect 64, the palette of Vintage's optional palette pass: every colour must then be one of the 64, and
+  a colour outside them is refused in a sentence that names the nearest of the 64 (K10).
 
 #### The compiler
 
@@ -934,6 +953,8 @@ recipe follow the same cloth under Vintage and under Modern (RST-43, RST-88).
 
 `figure-splats` and `skinned-splats` reuse M1's exported splat sorting and packing as they are. Each adds only its
 own vertex layout, the cloth read and its shader pair in WGSL and GLSL, which is what lets each fit in 250 lines.
+In `figure-splats` that shader pair is also the painter of [Layer 4](#layer-4-selective-splats-splats): it lights
+each splat from its normal and sets its scale and density by level of detail, inside the same 250 lines.
 
 ### Two looks, kept apart
 
@@ -1002,26 +1023,30 @@ account(bytes: number): void
 
 #### Look A: Vintage
 
-The rich Automata look, on a native grid, replacing the flat M1 and M6-4 look in every example.
+A realistic PS2- and PSP-era retro look, on a native grid, replacing the flat M1 and M6-4 look in every example.
+By default it draws true, naturalistic colour with bilinear filtering. The hard pixel look is three options, each
+off by default: the silhouette edge, the colour palette pass and the hybrid screen.
 
 | Stage | What it does |
 |---|---|
-| Native grid | 512 × 288 in landscape, the same cells turned in portrait. Everything below happens at that size |
-| Materials | every material of the shared table is sampled in the shader from its UVs in metres: colour, a bump and a roughness, with the three conditions. A material may name a prepared picture's Vintage copy in place of its procedural colour |
-| Baked sky light | each vertex's sky-visibility byte, coloured by the current sky and weather; figures and props take the irradiance probes |
+| Native grid | 640 × 360 in landscape and 360 × 640 in portrait: a 16:9 grid. On any other ratio the grid matches the display's shape around 360 rows on its short side. Everything up to the display stage happens at that size |
+| Materials | every material of the shared table, `brick`, `plaster`, `cobble`, `wood`, `iron`, `brass`, `glass` and more, is sampled in the shader from its UVs in metres: colour, a bump and a roughness, with detail at more than one scale and the three conditions, `pristine`, `weathered` and `worn`. A material may name a prepared picture's Vintage copy in place of its procedural colour |
+| Baked sky light | each vertex's sky-visibility byte and bent normal, coloured by the current sky and weather; figures and props take the irradiance probes |
 | Point lights | up to 32 at once, per pixel, each with a radius, a colour, a strength and an optional downward cone. That is 96 uniform vectors, inside the 224 a WebGL2 fragment stage promises |
-| Emissive | a material's `glow` is added after lighting and before the palette, so lit windows, lamp glass and glowing signs stay bright at night and bleed a little in the hybrid screen |
+| Emissive | a material's `glow` is added after lighting and before the grade, so lit windows, lamp glass and glowing signs stay bright at night and spread into the display stage's soft additive bloom |
 | Decals and signs | the plan's `decals` are drawn on their wall or floor after the surfaces and before glass: posters, painted signs, stains, numbers. Each is a prepared `decal` or `sign` picture's Vintage copy |
 | Glass and transparency | opaque first, then decals, then glass and other clear things far to near, with depth tested and not written. A window shows the room behind it, tinted |
-| The sun | one cast shadow map from the sun, so shadows fall as real diagonals across floors and walls, with contact pools under props and figures |
-| Atmosphere | `day`, `dusk`, `night`, `rain` and `fog`: sky colour, haze by distance, rain streaks, wet floors that darken and shine |
-| Silhouette edge | where the owner target changes from a figure to anything else, the figure's edge pixel is darkened one palette step, so a character about 50 pixels tall reads as a shape. It is read from the owner target and costs no pass |
-| Texture filtering | a prepared picture is pre-filtered to the grid's texel density before it is quantised, and sampled from the mip that matches one texel a pixel, so textures do not shimmer |
-| Palette | Resurrect 64 applied after lighting, on the native grid, with an ordered dither. The dither table is anchored to the native grid and to the surface's own texels, never to the screen position of a moving thing, so a still camera gives a still picture and a walking figure does not crawl |
-| Hybrid screen | a CRT and LCD reconstruction from the native frame to the display: scanline and mask structure, a little bloom between cells, crisp at whole multiples. Off gives clean whole-number pixels |
+| The sun | one cast shadow map from the sun, read soft, so shadows fall as real diagonals across floors and walls, with soft radial contact pools under props and figures |
+| Atmosphere | `day`, `dusk`, `night`, `rain` and `fog`: sky colour, haze by distance, rain streaks, wet floors that darken and shine, and each one's naturalistic colour grade. Nothing clamps the graded frame to a fixed palette, and nothing dithers it |
+| Texture filtering | bilinear, with mipmaps. A prepared picture is pre-filtered to the grid's texel density and sampled from the mip that matches one texel a pixel, so textures do not shimmer |
+| Silhouette edge (`edges`, default `false`) | off, no outline is drawn, so a realistic figure reads cleanly with no hard pixel line round it. A game may turn it on: where the `r16uint` owner target changes from a figure to anything else, the figure's one-pixel edge is darkened one step, a palette step when the palette is on. It is read from the owner target and costs no pass |
+| Colour palette pass (`palette`, default `'off'`) | `palette` is `'off'`, `'resurrect64'` or a game's own list of colours. On, every surface and frame colour is converted to Resurrect 64, or to the game's palette, after lighting on the native grid with an ordered dither. The dither table is anchored to the native grid and to the surface's own texels, never to the screen position of a moving thing, so a still camera gives a still picture and a walking figure does not crawl |
+| Display | the native frame is scaled to the display with bilinear filtering and a soft additive bloom with halation, as a PS2 picture had. With `palette` on and `hybridScreen` off, it is scaled by crisp whole-number nearest pixels and nothing is blended, so every display pixel keeps an exact palette colour |
+| Hybrid screen (`hybridScreen`, default `false`) | an optional CRT and LCD reconstruction from the native frame to the display: scanline and mask structure, crisp at whole multiples. Its mean colour stays within 4 of 255 of the same frame with it off |
 
-Vintage costs three passes: the sun's shadow, the native scene, and the reconstruction. It runs the same at every
-quality tier and on both backends, and it is the look a device falls back to if Modern cannot hold its budget.
+Vintage costs three passes: the sun's shadow, the native scene, and the display stage, which holds the scaling,
+the bloom and, when it is on, the reconstruction. It runs the same at every quality tier and on both backends,
+and it is the look a device falls back to if Modern cannot hold its budget.
 
 #### Look B: Modern
 
@@ -1347,9 +1372,12 @@ posts the direct preview links and the inspection pictures, and no unit of the n
 owner has looked and said to go on. Work that the pause does not touch continues.
 
 **4. A target picture comes before a look is built.** A look built with no target has nothing to be judged against.
-Before R2-4 starts, the owner approves three target mockup frames for `/looks/`, at the native 512 × 288 with their
-whole-number enlargements: day, dusk and night. Before R5-7 starts, the owner approves the same three for Lantern
-Yard. They are made in the design pass, posted on the pull request that asks for the approval, and are not
+Before R2-4 starts, the owner approves three target mockup frames for `/looks/`, at the native 640 × 360 with their
+2× enlargements and previews of the optional palette and CRT screen: day, dusk and night. On 2026-12-20, before
+R2-4 began, the owner reviewed and approved the second version of that set: the PS2- and PSP-era look with the real
+`automata-boy` and `automata-girl` meshes at day, dusk and night, and the optional Resurrect 64 palette pass.
+Before R5-7 starts, the owner approves the same three for Lantern Yard, and that gate still stands. They are made
+in the design pass, posted on the pull request that asks for the approval, and are not
 committed. Each later visual audit puts its inspection picture beside its target, and a finding may be "this does
 not yet reach the target" (K24).
 
@@ -1395,7 +1423,7 @@ it.
 | `asset-place` | 150 | placements and their checks |
 | `picture-classes` | 250 | the eight picture classes: channels, colour space, power of two, caps |
 | `picture-tiling` | 120 | the seam check |
-| `picture-vintage` | 150 | the palette copy and its dither |
+| `picture-vintage` | 150 | the Vintage copy: the pre-filter, and the optional palette quantising with its dither |
 | `loudness` | 200 | BS.1770 loudness and the true peak |
 | `sound-shape` | 300 | trim, mixing down, the resampler, the crossfade |
 | `sound-classes` | 200 | the five sound classes, loop checks and budgets |
@@ -1451,7 +1479,7 @@ it.
 
 | Part | Budget | Holds |
 |---|---|---|
-| `settings` | 150 | the atmosphere presets and the screen's settings |
+| `settings` | 150 | the atmosphere presets with their grades, and the look's settings: `edges`, `palette` and `hybridScreen`, each off by default |
 | `material-shaders` | 250 | the procedural material chunk with `glow`, in WGSL and GLSL |
 | `geometry` | 250 | packing built surfaces and anatomy with their light |
 | `point-lights` | 250 | choosing 32, their uniforms, flicker |
@@ -1459,12 +1487,12 @@ it.
 | `atmosphere` | 250 | sky, haze, rain, wet floors |
 | `scene-shaders` | 300 | the scene's shader pair |
 | `figure-shaders` | 200 | figures and props lit by probes, with cloth on a mesh |
-| `figure-splats` | 250 | splat figures with their cloth binding, drawn through `native()` |
+| `figure-splats` | 250 | splat figures with their cloth binding, painted from their normals at a scale and density set by level of detail, drawn through `native()` |
 | `decals` | 200 | decals and signs on their surfaces |
 | `transparency` | 150 | glass and clear things, sorted far to near, depth tested and not written |
-| `edges` | 120 | the silhouette edge, read from the owner target |
-| `palette` | 150 | the 64 colours and the dither anchored to the native grid |
-| `hybrid-screen` | 250 | the reconstruction |
+| `edges` | 120 | the optional silhouette edge, read from the owner target; off by default |
+| `palette` | 150 | the optional palette pass: Resurrect 64 or a game's own palette, and the dither anchored to the native grid; off by default |
+| `hybrid-screen` | 250 | the display stage: bilinear scaling with the soft bloom and halation, crisp whole-number pixels under a palette, and the optional CRT and LCD reconstruction |
 | `pipeline` | 250 | the frame's order and targets |
 | `look` | 150 | `vintageLook3D` |
 | `rest` | 60 | the entry |
@@ -1605,7 +1633,7 @@ row marked **Gate** is where a milestone pauses for the owner's preview inspecti
 | R2-3 | R2-2 | sky visibility, bent normals, the path trace, probes; `light-field`; `environment light` |
 | R2-4 | R1-9, and the owner (K24) | Vintage's materials with `glow`, geometry, scene and figure shaders, glass and filtered textures, on the native grid |
 | R2-5 | R2-3, R2-4 | Vintage's point lights, the sun's shadow and contact pools |
-| R2-6 | R2-5 | Vintage's atmosphere, the silhouette edge, the palette with its anchored dither and the hybrid screen; `vintageLook3D` |
+| R2-6 | R2-5 | Vintage's atmosphere and grade, the display stage with its soft bloom, and the three options that are off by default: the silhouette edge, the palette pass with its anchored dither and the hybrid screen; `vintageLook3D` |
 | R2-7 | R2-2, R2-3 | `environment build`, the manifest with relative paths and the made-file checks; `public/built/` ignored and built in the preview build inside its time budget; the Playwright `globalSetup` and its test bake profile |
 | R2-8 | R2-6, R2-7, R1-7 | inspection works on a built plan in Vintage |
 | R2-9 | R2-8, R1-6 | the `/sectors/` and `/looks/` examples replace `/3d/` and `/beautify/` |
@@ -1743,16 +1771,20 @@ marked both, software WebGPU. Browser tests read targets as numbers; none takes 
   one in a closed room.
 - **RST-21.** Node: `automata check` says the right sentence when a built file is missing, when the plan changed
   after the build, and when one byte of a built file was changed by hand. After a build it says none.
-- **RST-22.** Browser, both backends: Vintage draws the `/sectors/` hall on a 512 × 288 grid. Every pixel of the
-  frame after the palette stage is one of the 64 colours. The two backends agree off edge pixels.
+- **RST-22.** Browser, both backends: Vintage draws the `/sectors/` hall on a 640 × 360 native grid in landscape
+  and 360 × 640 in portrait. With the default, `palette: 'off'`, the frame is true PS2- and PSP-era naturalistic
+  colour with bilinear filtering: it holds colours outside the 64 and no ordered dither. With
+  `palette: 'resurrect64'`, every pixel of the frame after the palette pass is one of the 64 Resurrect 64
+  colours. WebGL2 and WebGPU agree off edge pixels, with the palette off and on.
 - **RST-23.** Browser: a 33rd point light is not drawn and the 32 nearest are. The fragment stage declares at
   most 224 uniform vectors (a Node test counts them). No WebGL2 extension is turned on.
 - **RST-24.** Browser: with the sun low, a column's cast shadow lies along the sun's direction on the floor
   within 2 pixels, and it moves when the sun key changes.
 - **RST-25.** Browser: each of `day`, `dusk`, `night`, `rain` and `fog` changes the frame's mean value and hue
   in the direction a committed table says, and `rain` darkens the floor.
-- **RST-26.** Browser: with the hybrid screen off, each native pixel is a whole block of display pixels. With it
-  on, the picture's mean colour is within 4 of 255 of the same frame with it off.
+- **RST-26.** Browser: with `hybridScreen` off and `palette` on, each native pixel is a whole block of display
+  pixels, scaled by crisp whole-number nearest pixels, and every display pixel is a palette colour. With
+  `hybridScreen` on, the picture's mean colour is within 4 of 255 of the same frame with it off.
 
 **R3, anatomy, props and selective splats**
 
@@ -1785,8 +1817,9 @@ marked both, software WebGPU. Browser tests read targets as numbers; none takes 
 
 - **RST-35.** Node: the recipe in this spec is accepted. Each of these is refused with its line: an unknown
   field, a missing field, `height` outside its limits, two sections out of order, fewer than three sections, a
-  colour outside the 64 under `automata` colours (the sentence names the nearest), a guide with one point.
-  Nothing is clamped.
+  colour outside the 64 in a recipe that says `"colours": "automata"` (the sentence names the nearest of the 64),
+  a guide with one point. The same colour is accepted under the default, `"colours": "custom"`. Nothing is
+  clamped.
 - **RST-36.** Node and browser: the procedural layer, given a committed intent for 240 ticks, writes the same
   pose numbers in JavaScriptCore and in every browser the projects run, compared with `Object.is` against a
   committed list. The `.` entry names no `Math.` member but `sqrt` and `floor`.
@@ -1924,8 +1957,9 @@ marked both, software WebGPU. Browser tests read targets as numbers; none takes 
   unit length; a `normal` marked sRGB; an `orm` whose three channels are the same; a `decal` with no clear
   texel. With `--fit` the 1,000 picture comes out 512.
 - **RST-77.** Node: `--tiling` passes a code-made tile and refuses the same tile shifted by half with a hard
-  edge, naming the edge. `--vintage` writes a copy whose every texel is one of the 64 colours, and two runs give
-  the same bytes.
+  edge, naming the edge. `--vintage` writes a copy pre-filtered to Vintage's texel density with its colours not
+  quantised. With `--palette` as well, every texel of the copy is one of the 64 Resurrect 64 colours, dithered.
+  Two runs of each give the same bytes.
 - **RST-78.** Node: an `emitter` prepared from a stereo source is mono; one whose sides cancel is refused. An
   `ambience` is stereo. Each comes out at its class's rate as 16-bit PCM.
 - **RST-79.** Node: a code-made tone at -6 LUFS comes out within 0.5 of its class's target, with a true peak of
@@ -1983,8 +2017,9 @@ marked both, software WebGPU. Browser tests read targets as numbers; none takes 
   format 1 bake of a figure with a garment fails `automata check` with the sentence above, and still draws.
 - **RST-89.** Browser, both backends, Vintage: a `glow` material at night is brighter than its lit neighbour; a
   decal's pixels lie on its wall and carry the wall's owner; a figure behind glass is tinted and a figure in
-  front is not; a figure's edge pixels against a wall are one palette step darker; and the flicker number is 0
-  with the camera still and under 2 in 100 on the slide, on `/looks/` in all five atmospheres.
+  front is not; with the optional `edges` on, a figure's edge pixels against a wall are darkened one step, and
+  with the default, `edges: false`, no hard one-pixel outline is drawn; and the flicker number is 0 with the
+  camera still and under 2 in 100 on the slide, on `/looks/` in all five atmospheres.
 - **RST-90.** Node: one function finds a package beside a game, and the three checks and `command-packs` call
   it. The command line and the MCP server list the same commands, packs included, and both await the list once.
   With no browser installed, `inspect`, `measure` and the platform decode each fail in one sentence that says
@@ -1996,8 +2031,8 @@ marked both, software WebGPU. Browser tests read targets as numbers; none takes 
   scaled, within `1 / 65536`.
 - **RST-92.** Node: with a stubbed fetch, `primaryRoute` pages through `pulls/{pr}/files` and picks the route; a
   failed fetch fails in one sentence. The unit's diff holds no file under `.github/`.
-- **RST-93.** Owner: the three target pictures for `/looks/` are approved before R2-4's first commit, and the
-  three for Lantern Yard before R5-7's. Each gate's report shows the inspection pictures beside them.
+- **RST-93.** Owner: the three target pictures for `/looks/`, at 640 × 360, are approved before R2-4's first
+  commit, as they were on 2026-12-20, and the three for Lantern Yard before R5-7's. Each gate's report shows the inspection pictures beside them.
 - **RST-94.** Node and browser: a prepared asset's impostor is two 512 × 512 atlases of 16 views, the same bytes
   on two machines. On `/props/`, beyond its class's far distance an asset is drawn as one card whose owner
   pixels are the asset's.
@@ -2072,7 +2107,8 @@ this approval does not stand in for any of them:
 - **K12:** each prop source still needs its written clearance and a stated spend before it is used.
 - **K14:** the settings row still needs its mockup approved at real device sizes.
 - **K17:** each measurement gate still needs the two real phones, or is written "not measured".
-- **K24:** each set of target pictures is still approved when shown, before R2-4 and before R5-7.
+- **K24:** each set of target pictures is still approved when shown. The `/looks/` set was approved on 2026-12-20,
+  before R2-4 began. Lantern Yard's set still waits, before R5-7.
 
 | # | Decision | Why | To overrule |
 |---|---|---|---|
@@ -2085,7 +2121,7 @@ this approval does not stand in for any of them:
 | K7 | Built scenes are `.glb` files and one `light.bin`, not custom mesh formats | The readers and the deterministic writer exist, and any viewer or modelling tool can open the result | Write one packed binary a scene for faster loads |
 | K8 | A new kind, `sectors3D`, sits beside M3's `environment3D`, which stays for the games that use it | M3's file accepts exactly format 1, and box sectors with crafted pieces still work for a blockout | Retire `environment3D` once every example is rebuilt |
 | K9 | The look decides the whole frame. M6's mixing of retro and modern lighting by area in one picture is dropped; an area carries one lighting for each look | L5 asks for a live toggle with the looks kept apart. It is also the 2026-12-02 rule, held at the package level | **Owner:** keep mixed areas inside Modern as a later phase |
-| K10 | A recipe's colours must be in Resurrect 64 by default; `"colours": "custom"` lifts that | Vintage draws in those 64, so a palette colour stays true in both looks | Make `custom` the default |
+| K10 | A recipe's colours are `"custom"` by default: any `#rrggbb` is allowed. `"colours": "automata"` opts into Resurrect 64 and refuses a colour outside the 64, naming the nearest | Vintage draws true colour by default and its palette pass is optional, so a recipe is held to the 64 only when its maker asks | Make `automata` the default |
 | K11 | Cloth, secondary motion and every temporal buffer are outside `state.game` and are reset after a load | Zero visual state in the game's state. Cloth decides nothing in play | Put cloth in the state for a game whose rules read it |
 | K12 | Lantern Yard's prop sources need the owner's written clearance, recorded in a `SOURCE.md`, as the base figures do. Until then the kits make each prop | The repository holds no cleared prop, and generating one may cost money | **Owner:** supply or approve the prop files and say what may be spent |
 | K13 | The examples live in a private workspace package, `packages/examples-3d`, and move to the Examples repository by M6's checklist | They must build from the workspace with no publish, as the sample does | Build them only in the Examples repository |
@@ -2099,7 +2135,7 @@ this approval does not stand in for any of them:
 | K21 | WebP, progressive JPEG, MP3 and Ogg are decoded by the pinned headless browser the tools already ship. The manifest records its version, and such an asset is held by its output hashes | Writing four more decoders is thousands of lines, and a dependency needs the owner's leave. The browser is already there and pinned. The cost is that these four are exact for one pinned browser, not for every machine | **Owner:** choose. The design review recommends the smaller first version: intake in PNG, baseline JPEG and WAV only, with the platform decode left out until it is wanted. This spec keeps the platform decode, behind `Io.browser`, because makers export WebP, MP3 and Ogg often. Either way no decoding dependency joins without leave |
 | K22 | A prepared sound is 16-bit PCM WAV. A compressed copy for delivery is a later part. This repository tracks at most 12 MB of prepared sound for Lantern Yard and 2 MB an example | WAV plays in every browser, is exact, and needs no encoder. The class budgets and the repository's cap keep it small, and git history keeps every version of a binary for good | Add an encoder dependency and prepare a compressed copy |
 | K23 | An asset with no clearance sentence fails `automata check` in every game, not only in this repository | The owner's direction rejects unlicensed files, and a check has no warning level | Hold clearance only in this repository's `no-content` test |
-| K24 | The owner approves three target mockup frames, day, dusk and night, at 512 × 288, for `/looks/` before R2-4 and for Lantern Yard before R5-7 | The design review found the craft rubric had nothing to be measured against. A target picture is the cheapest way to agree on a look before a shader is written | **Owner:** approve each set when shown, or say that the gates alone are enough |
+| K24 | The owner approves three target mockup frames, day, dusk and night, at 640 × 360 with 2× enlargements and previews of the optional palette and CRT screen, for `/looks/` before R2-4 and for Lantern Yard before R5-7. The `/looks/` set, in its second version, was approved on 2026-12-20; Lantern Yard's gate still stands | The design review found the craft rubric had nothing to be measured against. A target picture is the cheapest way to agree on a look before a shader is written | **Owner:** approve each set when shown, or say that the gates alone are enough |
 
 ## Boundaries
 

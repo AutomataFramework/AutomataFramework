@@ -73,6 +73,19 @@
         padding: 0 9px;
       }
     }
+    footer nav:last-of-type {
+      position: absolute;
+      top: 4px;
+      right: 12px;
+    }
+    header {
+      min-height: 54px;
+    }
+    @media (max-width: 580px) {
+      footer nav:last-of-type {
+        position: static;
+      }
+    }
     @media (max-height: 450px) {
       header,
       footer {
@@ -83,12 +96,13 @@
       }
     }
   </style>
-  <header aria-live="polite"></header>
+  <header><span aria-live="polite"></span></header>
   <main></main>
   <footer>
     <nav aria-label="Figure controls">
       <button>Mesh</button><button>Splat</button><button>Compare</button><button>View ↻</button>
     </nav>
+    <nav aria-label="Figures"><button>Bare</button><button>Authored</button></nav>
     <small>Drag to orbit · Double-tap or C to center</small>
   </footer>
   <script type="module" src="./main.js"></script>

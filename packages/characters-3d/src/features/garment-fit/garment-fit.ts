@@ -1,4 +1,4 @@
-import { length3D } from '@automataframework/core'
+import { clamp, length3D } from '@automataframework/core'
 import type { Appearance3D } from '../appearance-schema/schema.ts'
 import { smoothNormals3D } from '../body-shape/body.ts'
 import type { shapeFace3D } from '../face-shape/face.ts'
@@ -107,7 +107,7 @@ export function fitGarment3D(body: BodyMesh, garment: Appearance3D['garment']) {
       joints.push(...body.joints.slice(nearest * 4, nearest * 4 + 4))
       weights.push(...body.weights.slice(nearest * 4, nearest * 4 + 4))
     }
-    const u = 0.5 + (x - center) * 0.95,
+    const u = clamp(0.5 + (x - center) * 0.95, 0, 1),
       v = (top - y) / (top - Math.min(bottom, cuff))
     coordinates.push(u, v * 0.74, u, 0.79 + v * 0.04)
     return index

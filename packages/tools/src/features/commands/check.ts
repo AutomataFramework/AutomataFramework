@@ -35,8 +35,6 @@ export type Gate = {
 
 /** What stops a game going on a link: a mistake in its files, or a file that looks like it holds a key. */
 export async function gate(cwd: string, request?: BakeRequest): Promise<Gate> {
-  // A game's own files live in its `public/` folder, so they are in the built game too.
-  // The shell's kinds, read beside the game, are checked here as the running game checks them.
   const { extensions, problems, inspect, content } = await extensionsFor(cwd)
   const scenes = await scenesFor(cwd, request)
   const kinds = { ...(await shellKindsFor(cwd, extensions)), ...scenes.kinds }
@@ -57,7 +55,17 @@ export async function gate(cwd: string, request?: BakeRequest): Promise<Gate> {
         fix: 'Add @automataframework/build-3d beside the game.',
       })
   }
-  const known = new Set([...Object.keys(coreKinds), ...Object.keys(kinds), ...Object.keys(kindsOf(extensions))])
+  if (Array.isArray(content) && content.some((entry) => entry?.kind === 'appearance3D')) {
+    type Author = {
+      appearanceKinds3D: Record<string, z.ZodType>
+      checkAuthored3D(cwd: string, content: Manifest['content']): Problem[]
+    }
+    const author = await beside<Author>(cwd, '@automataframework/characters-3d', 'author')
+    if (author?.checkAuthored3D) {
+      Object.assign(kinds, author.appearanceKinds3D)
+      problems.push(...author.checkAuthored3D(cwd, content))
+    }
+  }
   const loaded = problems.length
     ? undefined
     : await loadGame(
@@ -72,11 +80,10 @@ export async function gate(cwd: string, request?: BakeRequest): Promise<Gate> {
       )
   if (loaded?.ok) problems.push(...scenes.problems(loaded.value))
   if (loaded && !loaded.ok && !problems.length) problems.push(...loaded.problems)
-  const manifest = loaded?.ok && !problems.length ? loaded.value.manifest : undefined
   return {
     extensions,
-    known,
-    manifest,
+    known: new Set([...Object.keys(coreKinds), ...Object.keys(kinds), ...Object.keys(kindsOf(extensions))]),
+    manifest: loaded?.ok && !problems.length ? loaded.value.manifest : undefined,
     keys: scanFolder(cwd),
     problems: problems.map((found) => Object.assign({}, found, { file: 'public/' + found.file })),
   }
@@ -102,19 +109,13 @@ const contentFiles = (cwd: string, manifest: Manifest): Loaded[] =>
     return { path, kind: entry.kind, text, value: JSON.parse(text) as unknown }
   })
 
-const top = (cwd: string): string => readFileSync(join(cwd, 'public/automata.json'), 'utf8')
-
 export const check = {
   summary: 'Look for mistakes in the game before it goes anywhere.',
   input: z.object({ fix: z.boolean().optional().describe('Put back any skill that was changed or is missing.') }),
-  /**
-   * Every content file, each in its folder (config/, screens/, content/), the theme's contrast, every word in every
-   * language, a flow that plays, keys, the skills, how the game starts and the systems' order.
-   */
   async run(input: { fix?: boolean | undefined }, io: Io) {
     const gated = await gate(io.cwd)
     const files = gated.manifest ? contentFiles(io.cwd, gated.manifest) : []
-    const manifestText = gated.manifest ? top(io.cwd) : ''
+    const manifestText = gated.manifest ? readFileSync(join(io.cwd, 'public/automata.json'), 'utf8') : ''
     const words = playerWords(io.env)
     const problems = [
       ...gated.problems.map(words.schema),

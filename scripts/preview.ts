@@ -317,6 +317,7 @@ async function buildStudio(to: string, name: string) {
     const result = buildEnvironment3D(source, 'courtyard')
     if (!result.ok) throw Error(result.problems[0]!.message)
   }
+  if (name === 'figure') await (await import('./figure-example.ts')).buildPair()
   await bundle(join(source, 'src/main.ts'), to)
   cpSync(join(source, 'index.html'), join(to, 'index.html'))
   cpSync(join(source, 'public'), to, { recursive: true })

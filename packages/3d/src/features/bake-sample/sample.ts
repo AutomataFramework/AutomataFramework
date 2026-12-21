@@ -74,6 +74,23 @@ export function* samples(model: Model3D, skin: Skin3D | undefined, options: Bake
       third = random()
     const triangle = result[slot]!
     const size = 1.274 * Math.sqrt(3) * Math.sqrt(total / (options.count * triangle.factor * Math.PI))
-    yield { ...triangle, size, shares: [1 - root, root * (1 - third), root * third] }
+    const shares = [1 - root, root * (1 - third), root * third]
+    const primitive = skin?.primitives[triangle.part]
+    if (primitive && '_CLOTH_PARTICLES' in model.meshes[triangle.part]!.attributes) {
+      // Format 1 has one rest centre. Blend only corners with identical skin transforms.
+      const corner = triangle.corners[shares.reduce((best, share, i) => (share > shares[best]! ? i : best), 0)]!
+      let sum = 0
+      triangle.corners.forEach((other, i) => {
+        for (let influence = 0; influence < 4; influence++) {
+          const a = 4 * corner + influence,
+            b = 4 * other + influence
+          if (primitive.joints[a] !== primitive.joints[b] || primitive.weights[a] !== primitive.weights[b])
+            shares[i] = 0
+        }
+        sum += shares[i]!
+      })
+      for (let i = 0; i < 3; i++) shares[i] = shares[i]! / sum
+    }
+    yield { ...triangle, size, shares }
   }
 }

@@ -1,6 +1,8 @@
-import { readFileSync, realpathSync, statSync } from 'node:fs'
+import { authorFigure3D, authorRecord3D } from '../author/author.ts'
+import { randomUUID } from 'node:crypto'
+import { mkdirSync, renameSync, writeFileSync, rmSync, readFileSync, realpathSync, statSync } from 'node:fs'
 import { isAbsolute, join, relative, resolve, sep } from 'node:path'
-import { parseJson, type Problem, type Result } from '@automataframework/core'
+import { parseJson, type Manifest, type Problem, type Result } from '@automataframework/core'
 import { z } from 'zod'
 import { baseSchema3D, controlLimits3D } from '../appearance-schema/controls.ts'
 import { validateAppearance3D } from '../palette/palette.ts'
@@ -99,6 +101,86 @@ function check(cwd: string, path = '.'): Result<string[]> {
   return problems.length ? { ok: false, problems } : { ok: true, value: ids }
 }
 
+const identifier = z.string().regex(/^[a-z][a-z0-9-]*$/)
+const authorInput = z.object({ id: identifier.optional() })
+const recordInput = z.object({ id: identifier })
+const failure = (file: string, message: string): Problem => ({
+  file,
+  line: 1,
+  message,
+  fix: 'Run `automata figure author`.',
+})
+function compile(folder: string, entry: { id: string; path: string }) {
+  const result = validateAppearance3D(read(folder, entry.path), entry.path)
+  if (!result.ok) return result
+  if (result.value.id !== entry.id) throw Error()
+  return authorFigure3D(result.value.base, result.value)
+}
+export function checkAuthored3D(cwd: string, content: Manifest['content']): Problem[] {
+  return content
+    .filter((entry) => entry?.kind === 'appearance3D')
+    .flatMap((entry) => {
+      const file = 'built/' + entry.id + '.glb'
+      try {
+        const folder = inside(realpathSync(cwd), 'public')
+        const result = compile(folder, entry)
+        if (!result.ok) return result.problems
+        if (readFileSync(inside(folder, file)).equals(result.value.bytes)) return []
+      } catch {
+        return [failure(file, 'Cannot read the recipe or authored figure.')]
+      }
+      return [failure(file, 'The authored figure no longer matches its base and recipe.')]
+    })
+}
+function save(folder: string, name: string, data: string | Uint8Array) {
+  const temporary = join(folder, randomUUID())
+  try {
+    writeFileSync(temporary, data, { flag: 'wx' })
+    renameSync(temporary, join(folder, name))
+  } finally {
+    rmSync(temporary, { force: true })
+  }
+}
+export function authorGame3D(io: Io, id?: string): Result<null> {
+  const file = 'automata.json'
+  try {
+    const folder = inside(realpathSync(io.cwd), 'public')
+    const manifest = JSON.parse(read(folder, file)) as Manifest
+    const entries = manifest.content.filter((entry) => entry.kind === 'appearance3D' && (!id || id === entry.id))
+    if (!entries.length) return { ok: false, problems: [failure(file, 'No matching appearance is listed.')] }
+    const built = join(folder, 'built')
+    mkdirSync(built, { recursive: true })
+    if (realpathSync(built) !== built) throw Error()
+    let changed = false
+    manifest.assets ??= []
+    for (const entry of entries) {
+      const result = compile(folder, entry)
+      if (!result.ok) return result
+      const name = entry.id
+      const figure = { kind: 'figure3D', id: name + '-figure', path: 'built/' + name + '.json' }
+      const asset = { kind: 'model3D', id: name + '-body', path: 'built/' + name + '.glb', role: 'figure' } as const
+      function register<Row extends { id: string; path: string; kind: string }>(list: Row[], item: Row) {
+        const prior = list.find((row) => row.id === item.id || row.path === item.path)
+        if (prior && (prior.id !== item.id || prior.path !== item.path || prior.kind !== item.kind)) throw Error()
+        if (!prior) {
+          list.push(item)
+          changed = true
+        }
+      }
+      register(manifest.content, figure)
+      register(manifest.assets, asset)
+      save(built, name + '.glb', result.value.bytes)
+      const mesh = { format: 1, kind: figure.kind, id: figure.id, model: asset.id, surface: 'mesh' }
+      save(built, name + '.json', JSON.stringify(mesh, null, 2) + '\n')
+      io.say('Authored ' + name + '.')
+    }
+    if (changed) save(folder, file, JSON.stringify(manifest, null, 2) + '\n')
+    return { ok: true, value: null }
+  } catch {
+    return { ok: false, problems: [failure(file, 'Check the recipe ids and writable output paths in public.')] }
+  }
+}
+
 export const commands3D = [
   {
     name: 'figure limits',
@@ -120,6 +202,31 @@ export const commands3D = [
       const result = check(io.cwd, path)
       if (result.ok) io.say('Checked ' + result.value.join(', ') + '.')
       return result
+    },
+  },
+  {
+    name: 'figure author',
+    tool: 'figure_author',
+    summary: 'Build one or all appearance recipes as skinned figures.',
+    input: authorInput,
+    async run({ id }: z.infer<typeof authorInput>, io: Io) {
+      return authorGame3D(io, id)
+    },
+  },
+  {
+    name: 'figure record',
+    tool: 'figure_record',
+    summary: 'Print the source hashes and mesh counts of an authored figure.',
+    input: recordInput,
+    async run({ id }: z.infer<typeof recordInput>, io: Io) {
+      const file = 'public/built/' + id + '.glb'
+      try {
+        const record = authorRecord3D(readFileSync(inside(realpathSync(io.cwd), file)))
+        io.say(JSON.stringify(record, null, 2))
+        return { ok: true as const, value: null }
+      } catch {
+        return { ok: false as const, problems: [failure(file, 'Cannot read the authored figure.')] }
+      }
     },
   },
 ]

@@ -62,6 +62,17 @@ test('image light broadens the sun peak and conserves a white reflector across t
     }
   }
 })
+test('dark sky texels retain ground colour within half a square-root encoding step', () => {
+  const sun = sunlight3D()
+  const cube = environment3D(64, sun)
+  const ground = cube.faces.find(({ face, level }) => face === 3 && level === 0)!
+  const length = Math.sqrt(1 + 2 / 64 ** 2)
+  const colour = sky3D(sun, 1 / (64 * length), -1 / length, -1 / (64 * length), 0)
+  for (const [channel, value] of colour.entries()) {
+    const encoded = ground.pixels[4 * (32 * 64 + 32) + channel]!
+    expect(Math.abs(4 * (encoded / 255) ** 2 - value)).toBeLessThan(0.0024)
+  }
+})
 test('RST-47 all cube faces and mips are accounted once and released once', () => {
   let bytes = 0,
     releases = 0

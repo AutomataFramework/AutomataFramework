@@ -25,7 +25,10 @@ export function environment3D(size: number, sun: Sun) {
             [-u, -v, -1],
           ][face]!
           const rgb = sky3D(sun, x! / length, y! / length, z! / length, level / (levels - 1))
-          pixels.set([...rgb.map((value) => Math.min(255, Math.round(value * 63.75))), 255], 4 * (row * width + column))
+          pixels.set(
+            [...rgb.map((value) => Math.min(255, Math.round(Math.sqrt(value / 4) * 255))), 255],
+            4 * (row * width + column),
+          )
         }
       faces.push({ face, width, level, pixels })
     }
@@ -70,6 +73,8 @@ export function glSky3D(gl: WebGL2RenderingContext, resources: Resources3D, sun:
       pixels,
     )
   gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
+  gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+  gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
   return texture
 }
 declare const GPUTextureUsage: Record<'TEXTURE_BINDING' | 'COPY_DST', number>

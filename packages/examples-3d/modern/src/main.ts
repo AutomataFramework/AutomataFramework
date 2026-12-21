@@ -10,7 +10,7 @@ const fetchBlob = async (path: string) => (await fetch(path)).blob()
 const built = async (name: string) => new Uint8Array(await (await fetchBlob('built/hall/' + name)).arrayBuffer())
 const lightField = modern.windowedIrradiance3D(studio.readLightField3D(await built('light.bin')))
 const shell = studio.readBuiltScene3D(await built('shell.glb'), { light: lightField })
-const materials: Record<string, Partial<modern.Material3D>> = {}
+const materials: Record<string, Partial<modern.Material3D>> = { glow: { albedo: [1, 0.36, 0.09], emissive: 1 } }
 const spheres = Array.from({ length: 20 }, (_, i) => {
   const [metallic, column] = [Number(i >= 10), i % 10] as const
   const name = 'sample' + i

@@ -7,6 +7,7 @@ ${limit > 4 ? '@group(1) @binding(1) var<storage,read> grid:array<u32>;' : ''}
 @group(1) @binding(5) var skySampler:sampler;
 ${filterWGSL}
 ${cellWGSL}
+fn radiance(sampled:vec3f)->vec3f{return sampled*sampled*4.;}
 fn illuminate(base:vec3f,m:f32,r:f32,n:vec3f,p:vec3f,ambient:vec3f,power:f32,sky:f32,bent:vec3f)->vec3f{
  if(power==2.){return shade(base,m,r,n,p,ambient,1.);}
  let v=normalize(d[9].xyz-p);
@@ -17,8 +18,8 @@ fn illuminate(base:vec3f,m:f32,r:f32,n:vec3f,p:vec3f,ambient:vec3f,power:f32,sky
  let e=mix(energy(i32(index)),energy(min(19,i32(index)+1)),fract(index));
  let loss=1.-e.x;
  let reflectance=f0*e.x+(1.-f0)*e.y+f0*f0*loss/(1.-(1.-f0)*loss);
- let reflection=textureSampleLevel(skyMap,skySampler,reflect(-v,n),r*lights[1].w).rgb*4.;
- let irradiance=textureSampleLevel(skyMap,skySampler,bent,lights[1].w).rgb*4.;
+ let reflection=radiance(textureSampleLevel(skyMap,skySampler,reflect(-v,n),r*lights[1].w).rgb);
+ let irradiance=radiance(textureSampleLevel(skyMap,skySampler,bent,lights[1].w).rgb);
  result=(ambient+sky*irradiance)*(1.-reflectance)*base*(1.-m)+reflection*reflectance*sky;
  result+=lights[1].rgb*sunlight(p,n)*direct(base,m,r,n,p,lights[0].xyz);
  }else if(power<0.){
@@ -35,7 +36,7 @@ fn illuminate(base:vec3f,m:f32,r:f32,n:vec3f,p:vec3f,ambient:vec3f,power:f32,sky
  let l=ray/max(radius,.001);
  var brdf=base*max(0.,dot(n,l));
  if(power>0.){brdf=direct(base,m,r,n,p,l);}
- result+=colour.rgb*brdf*falloff*falloff/max(.04,radius*radius)*localShadow(-ray,i32(colour.w));
+ result+=colour.rgb*brdf*falloff*falloff/max(.04,radius*radius)*localShadow(-ray,n,i32(colour.w));
  }}
  return result;
 }`
@@ -43,6 +44,7 @@ export const lightingGLSL = `
 uniform vec4 lights[29];
 uniform highp samplerCube skyMap;
 ${filterGLSL}
+vec3 radiance(vec3 sampled){return sampled*sampled*4.;}
 vec3 illuminate(vec3 base,float m,float r,vec3 n,vec3 p,vec3 ambient,float power,float sky,vec3 bent){
  if(power==2.)return shade(base,m,r,n,p,ambient,1.);
  vec3 v=normalize(d[9].xyz-p),f0=mix(vec3(.04),base,m),result=ambient*base;
@@ -51,8 +53,8 @@ vec3 illuminate(vec3 base,float m,float r,vec3 n,vec3 p,vec3 ambient,float power
  vec2 e=mix(energy(int(index)),energy(min(19,int(index)+1)),fract(index));
  float loss=1.-e.x;
  vec3 reflectance=f0*e.x+(1.-f0)*e.y+f0*f0*loss/(1.-(1.-f0)*loss);
- vec3 reflection=textureLod(skyMap,reflect(-v,n),r*lights[1].w).rgb*4.;
- vec3 irradiance=textureLod(skyMap,bent,lights[1].w).rgb*4.;
+ vec3 reflection=radiance(textureLod(skyMap,reflect(-v,n),r*lights[1].w).rgb);
+ vec3 irradiance=radiance(textureLod(skyMap,bent,lights[1].w).rgb);
  result=(ambient+sky*irradiance)*(1.-reflectance)*base*(1.-m)+reflection*reflectance*sky;
  result+=lights[1].rgb*sunlight(p,n)*direct(base,m,r,n,p,lights[0].xyz);
  }else if(power<0.)result+=lights[1].rgb*sunlight(p,n)*max(dot(n,lights[0].xyz),0.)*base*.45;

@@ -53,12 +53,14 @@ export function gpuLights3D(
   }
   const pipelines = new Map<Shader3D, GPURenderPipeline>()
   const buffers = new Map<number, GPUBuffer[]>()
-  let cursor = 0
+  const cursors = new Map<number, number>()
   function uniform(data: Float32Array<ArrayBuffer>) {
     const bytes = data.byteLength
     const pool = buffers.get(bytes) ?? []
     buffers.set(bytes, pool)
-    const buffer = (pool[cursor++] ??= resources.keep(
+    const cursor = cursors.get(bytes) ?? 0
+    cursors.set(bytes, cursor + 1)
+    const buffer = (pool[cursor] ??= resources.keep(
       device.createBuffer({ size: bytes, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }),
       bytes,
       (value) => value.destroy(),
@@ -111,7 +113,7 @@ export function gpuLights3D(
     }
   }
   function begin(encoder: GPUCommandEncoder, commands: Command3D[], eye: Vector3D) {
-    cursor = 0
+    cursors.clear()
     const matrices = lights.update(eye)
     grid.begin(encoder)
     const draws = commands.map(caster)

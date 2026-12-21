@@ -30,15 +30,25 @@ fn sunlight(p:vec3f,n:vec3f)->f32{
  }}
  return 1.;
 }
-fn localShadow(ray:vec3f,slot:i32)->f32{
+fn localShadow(delta:vec3f,n:vec3f,slot:i32)->f32{
  if(slot<0){return 1.;}
+ let stepUV=8./lights[3].y;
+ let texel=2.*stepUV*max(max(abs(delta.x),abs(delta.y)),abs(delta.z));
+ let ray=delta+n*texel;
  let a=abs(ray);
  let axis=select(select(2,1,a.y>a.z),0,a.x>=max(a.y,a.z));
  let face=axis*2+select(0,1,ray[axis]<0.);
  let depth=max(.031,a[axis]);
  let tile=vec2f(f32(face),f32(slot%4));
  let uv=vec2f(ray[(axis+1)%3],-ray[(axis+2)%3])*(.5/depth)+.5;
- return textureSampleCompareLevel(shadows,comparison,(tile+clamp(uv,vec2f(.002),vec2f(.998)))/8.,i32(lights[3].x)+slot/4,1.-.03/(depth*.994));
+ let inset=vec2f(.5*stepUV);
+ let reference=1.-.03/max(.03,depth-.35*texel);
+ var total=0.;
+ for(var y=-1;y<=1;y++){for(var x=-1;x<=1;x++){
+ let tap=clamp(uv+vec2f(f32(x),f32(y))*stepUV,inset,1.-inset);
+ total+=textureSampleCompareLevel(shadows,comparison,(tile+tap)/8.,i32(lights[3].x)+slot/4,reference);
+ }}
+ return total/9.;
 }`
 export const filterGLSL = `
 uniform highp sampler2DShadow shadows;

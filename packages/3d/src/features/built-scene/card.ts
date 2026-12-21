@@ -14,22 +14,13 @@ export function selectDetail3D(model: Detail3D, eye: Vector3D, base: Vector3D) {
   return { level, asset: id + '-' + level, position3D: base }
 }
 export function cardVertices3D({ side, span }: Detail3D['impostor'], view: number) {
-  const vertex = (u: number, v: number) => [
-    (u - 0.5) * span,
-    (0.5 - v) * span,
-    0,
-    0,
-    0,
-    1,
-    ((view % 4) * 128 + u * side) / 512,
-    (Math.floor(view / 4) * 128 + v * side) / 512,
-    1,
-    1,
-    1,
-  ]
-  const first = vertex(0, 0),
-    opposite = vertex(1, 1)
-  return new Float32Array([...first, ...vertex(0, 1), ...opposite, ...opposite, ...vertex(1, 0), ...first])
+  const vertex = (u: number, v: number) => {
+    const x = ((view % 4) * 128 + u * side) / 512
+    const y = (Math.floor(view / 4) * 128 + v * side) / 512
+    return [(u - 0.5) * span, (0.5 - v) * span, 0, 0, 0, 1, x, y, 1, 1, 1]
+  }
+  const quad = [0, 1, 3, 3, 2, 0]
+  return new Float32Array(quad.flatMap((index) => vertex(index >> 1, index & 1)))
 }
 export const cardProgram3D = {
   pass: 'mesh' as const,

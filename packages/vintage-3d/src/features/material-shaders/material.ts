@@ -39,6 +39,19 @@ float noiseAt(vec2 p) {
   return mix(mix(hashCell(i),hashCell(i+vec2(1,0)),f.x),
              mix(hashCell(i+vec2(0,1)),hashCell(i+vec2(1)),f.x),f.y);
 }
+
+float pattern(float id,vec2 uv,float footprint){
+  if(id==10.||id==13.){
+    float period=1.4;
+    if(id==13.){period=.36;}
+    vec2 p=uv/period;
+    return 1.-.28*max(stripePeriodic(p.x,period,footprint),stripePeriodic(p.y,period,footprint))*bandLimit(footprint,period);
+  }
+  if(id==15.){return 1.+.11*cos(uv.y*62.83185)*bandLimit(footprint,.1);}
+  if(id==16.||id==17.){return 1.+.09*sin(uv.x*180.)*sin(uv.y*180.)*bandLimit(footprint,.034);}
+  if(id==11.||id==12.){return 1.+.22*(noiseAt(uv*11.)-.5)*bandLimit(footprint,.09);}
+  return 1.;
+}
 vec3 surface(vec2 uv,vec3 base,vec4 info,vec4 finishData,vec3 light) {
   float id=info.x, wear=info.y;
   float footprint=length(fwidth(uv));
@@ -52,6 +65,7 @@ vec3 surface(vec2 uv,vec3 base,vec4 info,vec4 finishData,vec3 light) {
   if(finishData.w>0.)return base*light;
   float grime=noiseAt(uv*1.65)*0.65+noiseAt(uv*6.)*0.35;
   float grain=(noiseAt(uv*62.)-0.5)*bandLimit(footprint,1./62.);
+  if(id>=10.){base*=pattern(id,uv,footprint);}
   if(id==2.){
     vec2 p=(uv+vec2(grime,grain)*0.012)/vec2(0.265,0.215);
     float nearest=4.,second=4.,third=4.,stone=0.;
@@ -89,7 +103,7 @@ vec3 surface(vec2 uv,vec3 base,vec4 info,vec4 finishData,vec3 light) {
   float dirt=wear*(0.52-grime)*0.47;
   vec3 worn=base*(1.+grain*0.16+relief*finishData.y-dirt)-vec3(0.03,0.01,0.)*wear;
   float shine=(1.-finishData.x)*smoothstep(0.6,1.,grime)*0.16;
-  if(id==4.||id==7.){
+  if(id==4.||id==7.||id==14.||id==18.||id==19.){
     // Metre UVs foreshorten at grazing angles. Compare projected area with squared edge lengths.
     float grazing=1.-2.*abs(dx.x*dy.y-dx.y*dy.x)/max(1e-10,dot(dx,dx)+dot(dy,dy));
     shine+=(1.-finishData.x)*(0.04+0.26*grazing+0.065*noiseAt(uv*vec2(4.,24.)));
@@ -121,6 +135,19 @@ fn noiseAt(p:vec2f)->f32 {
   return mix(mix(hashCell(i),hashCell(i+vec2f(1,0)),f.x),
              mix(hashCell(i+vec2f(0,1)),hashCell(i+vec2f(1)),f.x),f.y);
 }
+
+fn pattern(id:f32,uv:vec2f,footprint:f32)->f32{
+  if(id==10.||id==13.){
+    var period=1.4;
+    if(id==13.){period=.36;}
+    var p=uv/period;
+    return 1.-.28*max(stripePeriodic(p.x,period,footprint),stripePeriodic(p.y,period,footprint))*bandLimit(footprint,period);
+  }
+  if(id==15.){return 1.+.11*cos(uv.y*62.83185)*bandLimit(footprint,.1);}
+  if(id==16.||id==17.){return 1.+.09*sin(uv.x*180.)*sin(uv.y*180.)*bandLimit(footprint,.034);}
+  if(id==11.||id==12.){return 1.+.22*(noiseAt(uv*11.)-.5)*bandLimit(footprint,.09);}
+  return 1.;
+}
 fn surface(uv:vec2f,pigment:vec3f,info:vec4f,finishData:vec4f,light:vec3f)->vec3f {
   var base=pigment;
   let id=info.x; let wear=info.y;
@@ -135,6 +162,7 @@ fn surface(uv:vec2f,pigment:vec3f,info:vec4f,finishData:vec4f,light:vec3f)->vec3
   if(finishData.w>0.){return base*light;}
   let grime=noiseAt(uv*1.65)*0.65+noiseAt(uv*6.)*0.35;
   let grain=(noiseAt(uv*62.)-0.5)*bandLimit(footprint,1./62.);
+  if(id>=10.){base*=pattern(id,uv,footprint);}
   if(id==2.){
     let p=(uv+vec2f(grime,grain)*0.012)/vec2f(0.265,0.215);
     var nearest=4.;var second=4.;var third=4.;var stone=0.;
@@ -172,7 +200,7 @@ fn surface(uv:vec2f,pigment:vec3f,info:vec4f,finishData:vec4f,light:vec3f)->vec3
   let dirt=wear*(0.52-grime)*0.47;
   let worn=base*(1.+grain*0.16+relief*finishData.y-dirt)-vec3f(0.03,0.01,0.)*wear;
   var shine=(1.-finishData.x)*smoothstep(0.6,1.,grime)*0.16;
-  if(id==4.||id==7.){
+  if(id==4.||id==7.||id==14.||id==18.||id==19.){
     let grazing=1.-2.*abs(dx.x*dy.y-dx.y*dy.x)/max(1e-10,dot(dx,dx)+dot(dy,dy));
     shine+=(1.-finishData.x)*(0.04+0.26*grazing+0.065*noiseAt(uv*vec2f(4.,24.)));
   }

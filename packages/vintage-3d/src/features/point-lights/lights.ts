@@ -1,3 +1,4 @@
+import { occlusionGLSL, occlusionWGSL } from '../occlusion/shaders.ts'
 import { dot3D, normalize3D, subtract3D, type Vector3D } from '@automataframework/core'
 import type { PointLight3D } from '../settings/settings.ts'
 
@@ -31,7 +32,7 @@ export function packLights3D(lights: readonly PointLight3D[], focus: Vector3D, t
 // Scale RGB together. The peak stays linear up to the knee and approaches
 // twice the knee smoothly, reserving headroom for sky and sun.
 
-export const pointLightsGLSL = `
+export const pointLightsGLSL = `${occlusionGLSL}
 vec3 pointLights(vec3 world,vec3 n){
   vec3 total=vec3(0.);
   for(int i=0;i<96;i+=3){
@@ -39,7 +40,7 @@ vec3 pointLights(vec3 world,vec3 n){
     if(lamp.w<=0.)break;
     vec3 delta=lamp.xyz-world;
     float distanceToLight=length(delta);
-    if(distanceToLight>=lamp.w)continue;
+    if(distanceToLight>=lamp.w||blocked(world+.002*n,lamp.xyz))continue;
     vec3 ray=delta/max(distanceToLight,0.00001);
     float falloff=1.-dot(delta,delta)/(lamp.w*lamp.w);
     float axis=length(cone.xyz);
@@ -51,7 +52,7 @@ vec3 pointLights(vec3 world,vec3 n){
   return total*(ratio*(2.-ratio));
 }`
 
-export const pointLightsWGSL = `
+export const pointLightsWGSL = `${occlusionWGSL}
 fn pointLights(world:vec3f,n:vec3f)->vec3f{
   var total=vec3f(0.);
   for(var i=0;i<96;i+=3){
@@ -59,7 +60,7 @@ fn pointLights(world:vec3f,n:vec3f)->vec3f{
     if(lamp.w<=0.){break;}
     let delta=lamp.xyz-world;
     let distanceToLight=length(delta);
-    if(distanceToLight>=lamp.w){continue;}
+    if(distanceToLight>=lamp.w||blocked(world+.002*n,lamp.xyz)){continue;}
     let ray=delta/max(distanceToLight,0.00001);
     var falloff=1.-dot(delta,delta)/(lamp.w*lamp.w);
     let axis=length(cone.xyz);

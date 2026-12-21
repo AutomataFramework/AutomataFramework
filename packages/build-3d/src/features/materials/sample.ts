@@ -11,11 +11,15 @@ export function sampleMaterial3D(name: string, condition: 'pristine' | 'weathere
   const column = u * 2 + row * 0.5
   const mortar = name === 'brick' && (v * 5 - row < 0.06 || column - Math.floor(column) < 0.03)
   const grain = Math.imul(Math.floor(u * 64), 1597334677) ^ Math.imul(Math.floor(v * 64), 3812015801)
+  const period = name === 'tile' ? 0.36 : name === 'concrete' ? 1.4 : 0
+  const joint = (value: number) => Math.abs(value - Math.round(value / period) * period) < 0.006
+  const seam = period && (joint(u) || joint(v)) ? 0.72 : 1
+  const rib = name === 'shutter' ? 1 + 0.11 * Math.cos(v * Math.PI * 20) : 1
   const shade = 1 + ((grain & 255) / 255 - 0.5) * base.bump * (0.15 + base.wear * 0.2)
   return {
     ...base,
-    colour: base.colour.map((value) => (mortar ? 0.5 : value * shade)),
-    metallic: Number(name === 'iron' || name === 'brass'),
+    colour: base.colour.map((value) => (mortar ? 0.5 : value * shade * seam * rib)),
+    metallic: Number(['iron', 'brass', 'steel', 'shutter', 'chrome', 'copper'].includes(name)),
   }
 }
 

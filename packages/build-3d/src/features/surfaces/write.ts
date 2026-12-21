@@ -15,7 +15,12 @@ function pack(json: unknown, binary: Buffer) {
   binary.copy(output, 28 + length)
   return new Uint8Array(output)
 }
-export function writeShell(spans: Span[], charts: Map<string, number[]>, owners: Record<string, number>) {
+export function writeShell(
+  spans: (Span & { normals?: number[]; tag?: string })[],
+  charts: Map<string, number[]> | undefined,
+  owners: Record<string, number>,
+  instances?: unknown,
+) {
   const parts: Buffer[] = []
   const bufferViews: { buffer: number; byteLength: number; byteOffset: number }[] = []
   const accessors: object[] = []
@@ -52,9 +57,11 @@ export function writeShell(spans: Span[], charts: Map<string, number[]>, owners:
     const { material: name, condition } = group[0]!
     const material = materials.length
     materials.push({ name, extras: { condition } })
-    const ranges = group.map(({ owner, id, region, points }) => ({ owner, id, region, count: points.length }))
+    const ranges = group.map(({ owner, id, region, points, tag }) => ({ tag, owner, id, region, count: points.length }))
     const positions = group.flatMap((span) => span.points.flatMap(({ x, y, z }) => [x, y, z]))
-    const normals = group.flatMap(({ points, normal }) => points.flatMap(() => [normal.x, normal.y, normal.z]))
+    const normals = group.flatMap(
+      ({ points, normal, normals: supplied }) => supplied ?? points.flatMap(() => [normal.x, normal.y, normal.z]),
+    )
     const attributes = {
       POSITION: add(positions, 3, true),
       NORMAL: add(normals, 3),
@@ -62,10 +69,12 @@ export function writeShell(spans: Span[], charts: Map<string, number[]>, owners:
         group.flatMap((span) => span.uv),
         2,
       ),
-      TEXCOORD_1: add(
-        group.flatMap((span) => charts.get(span.id)!),
-        2,
-      ),
+      ...(charts && {
+        TEXCOORD_1: add(
+          group.flatMap((span) => charts.get(span.id)!),
+          2,
+        ),
+      }),
     }
     return {
       material,
@@ -85,7 +94,7 @@ export function writeShell(spans: Span[], charts: Map<string, number[]>, owners:
       nodes: [{ mesh: 0 }],
       meshes: [{ primitives }],
       materials,
-      extras: { owners },
+      extras: { owners, instances },
       accessors,
       bufferViews,
       buffers: [{ byteLength }],

@@ -1,0 +1,15 @@
+{
+  "id": "window-frame",
+  "snaps": ["opening"],
+  "parameters": { "depth": { "min": 0.05, "neutral": 0.14, "max": 0.4 } },
+  "body": [
+    {
+      "kind": "frame",
+      "material": "wood",
+      "size3D": ["span", "height", "depth"],
+      "position3D": [0, "height/2", "depth/2"],
+      "tag": "detail",
+      "thickness": 0.08
+    }
+  ]
+}

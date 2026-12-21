@@ -1,3 +1,6 @@
+import { pictureClasses } from '../plan-decals/decals.ts'
+import { kitLibrary3D } from '../anatomy-pack/pack.ts'
+import { checkedAnatomy3D } from '../anatomy-audit/audit.ts'
 import { createHash, randomUUID } from 'node:crypto'
 import {
   existsSync,
@@ -20,12 +23,21 @@ import { bakeLight3D, lightHash3D } from '../light-probes/bake.ts'
 
 export const testBakeProfile3D = Object.freeze({ seed: 7, samples: 2, spacing: 8 })
 type Profile = typeof testBakeProfile3D | undefined
-const listing = z.object({ content: z.array(z.object({ id: z.string(), kind: z.string(), path: z.string() })) })
-const names = ['world.json', 'shell.glb', 'colliders.json', 'light.bin']
+export const listing = z.object({
+  assets: z.array(z.object({ id: z.string(), class: z.string().optional() })).optional(),
+  content: z.array(z.object({ id: z.string(), kind: z.string(), path: z.string() })),
+})
+const baseNames = ['world.json', 'shell.glb', 'colliders.json', 'light.bin']
 const hash = (bytes: Uint8Array | string) => createHash('sha256').update(bytes).digest('hex')
 const json = (value: unknown) => JSON.stringify(value) + '\n'
 const folder = (id: string) => 'public/built/' + id + '/'
-type Source = { entry: Entry; bytes: Buffer; plan: CompiledSectors3D }
+type Source = {
+  entry: Entry
+  bytes: Buffer
+  plan: CompiledSectors3D
+  pictures: Record<string, string>
+  kits: ReturnType<typeof kitLibrary3D>
+}
 
 function read(root: string, path: string) {
   if (!lstatSync(root).isDirectory()) throw Error()
@@ -43,16 +55,24 @@ function source(cwd: string, entry: Entry): Result<Source> {
     throw Error()
   const bytes = read(join(cwd, 'public'), entry.path)
   const checked = checkSectors3D(bytes.toString(), entry)
-  return checked.ok ? { ok: true, value: { entry, bytes, plan: checked.value } } : checked
+  if (!checked.ok) return checked
+  const plan = checked.value
+  const pictures = plan.decals.length
+    ? pictureClasses(listing.parse(JSON.parse(read(join(cwd, 'public'), 'automata.json').toString())).assets)
+    : {}
+  const kits = plan.anatomy.length ? kitLibrary3D(cwd) : []
+  return { ok: true, value: { entry, bytes, plan, pictures, kits } }
 }
 
 function manifest(
-  { entry: { id, path }, bytes, plan }: Source,
+  { entry: { id, path }, bytes, plan, pictures, kits }: Source,
   outputs: { path: string; sha256: string }[],
   profile: Profile,
 ) {
   const record = {
     format: 1,
+    ...(plan.decals.length ? { pictures: hash(json(pictures)) } : {}),
+    ...(plan.anatomy.length ? { kits: hash(json(kits)) } : {}),
     shellVersion: 2,
     id,
     profile: profile ? 'test' : 'default',
@@ -69,6 +89,7 @@ function problem(file: string, reason: string): Problem {
 
 function inspect(cwd: string, input: Source, profile: Profile) {
   const { entry, plan } = input
+  const names = plan.anatomy.length || plan.decals.length ? [...baseNames, 'anatomy.glb'] : baseNames
   const base = folder(entry.id)
   const path = base + 'manifest.json'
   const stale = 'was baked from an older public/' + entry.path
@@ -102,7 +123,11 @@ function inspect(cwd: string, input: Source, profile: Profile) {
     const outputs = names.map((name) => bytes(base + name))
     for (const [index, data] of outputs.entries())
       if (hash(data) !== record.outputs[index].sha256) return problem(base + names[index], edited)
-    const expected = lightHash3D({ world: buildWorld3D(plan), shell: outputs[1]! }, profile)
+    const anatomy = outputs[4]
+    const expected = lightHash3D(
+      { world: buildWorld3D(plan), shell: outputs[1]!, ...(anatomy && { anatomy }) },
+      profile,
+    )
     if (!outputs[3]!.subarray(0, 32).equals(expected)) return problem(base + 'light.bin', stale)
   } catch (error) {
     return problem(file, (error as NodeJS.ErrnoException).code === 'ENOENT' ? 'is missing' : edited)
@@ -154,7 +179,19 @@ function write(cwd: string, input: Source, profile: Profile) {
   const save = outputWriter(cwd, plan.id)
   const world = buildWorld3D(plan)
   const { shell } = buildSurfaces3D(plan)
-  const files = [json(world), shell, json(buildColliders3D(plan)), bakeLight3D({ world, shell }, profile)]
+  const names = [...baseNames],
+    colliders = buildColliders3D(plan)
+  const geometry: { world: typeof world; shell: Uint8Array; anatomy?: Uint8Array } = { world, shell }
+  if (plan.anatomy.length || plan.decals.length) {
+    const result = checkedAnatomy3D(plan, input.entry.path, input.pictures, input.kits)
+    if (!result.ok) return result
+    geometry.anatomy = result.value.anatomy
+    colliders.bodies.push(...result.value.bodies)
+    names.push('anatomy.glb')
+  }
+  const files: (string | Uint8Array)[] = [json(world), shell, json(colliders), bakeLight3D(geometry, profile)]
+  if (geometry.anatomy) files.push(geometry.anatomy)
+  else rmSync(join(cwd, folder(plan.id), 'anatomy.glb'), { force: true })
   const outputs = files.map((data, index) => save(names[index]!, data))
   save('manifest.json', manifest(input, outputs, profile))
 }
@@ -165,6 +202,9 @@ export function withSectorPlans(
   run: (input: Source) => Result<string[]>,
 ): Result<string[]> {
   let file = 'automata.json'
+  function refuse(message: string, fix: string): Result<never> {
+    return { ok: false, problems: [{ file, line: 1, message, fix }] }
+  }
   try {
     const root = join(cwd, 'public')
     if (!lstatSync(root).isDirectory() || !lstatSync(join(root, file)).isFile()) throw Error()
@@ -180,18 +220,7 @@ export function withSectorPlans(
       if (!input.ok) return input
       inputs.push(input.value)
     }
-    if (!inputs.length)
-      return {
-        ok: false,
-        problems: [
-          {
-            file,
-            line: 1,
-            message: 'No matching sector plan is listed.',
-            fix: 'List a sectors3D file and use its id.',
-          },
-        ],
-      }
+    if (!inputs.length) return refuse('No matching sector plan is listed.', 'List a sectors3D file and use its id.')
     const built: string[] = []
     for (const input of inputs) {
       file = folder(input.plan.id).slice(7)
@@ -201,24 +230,15 @@ export function withSectorPlans(
     }
     return { ok: true, value: built }
   } catch {
-    return {
-      ok: false,
-      problems: [
-        {
-          file,
-          line: 1,
-          message: 'Cannot build the environment.',
-          fix: 'Check the plan list, input files and write access inside public.',
-        },
-      ],
-    }
+    return refuse('Cannot build the environment.', 'Check the plan list, input files and write access inside public.')
   }
 }
 
 export function buildEnvironment3D(cwd: string, id?: string, profile?: Profile): Result<string[]> {
   return withSectorPlans(cwd, id, (input) => {
     if (!inspect(cwd, input, profile)) return { ok: true, value: [] }
-    write(cwd, input, profile)
+    const failure = write(cwd, input, profile)
+    if (failure) return failure
     return { ok: true, value: [input.plan.id] }
   })
 }

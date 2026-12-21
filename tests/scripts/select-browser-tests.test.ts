@@ -342,6 +342,8 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
     ])
     expect(sorted('characters-3d')).toEqual(['characters-3d', 'examples-3d', 'sample-3d', 'tools'])
     expect(specsOf('examples-3d').some((path) => path.endsWith('props.spec.ts'))).toBe(true)
+    for (const name of ['camera', 'orbit'])
+      expect(specsOf('examples-3d').filter((path) => path.endsWith('/' + name + '.spec.ts'))).toHaveLength(3)
     expect(sorted('build-3d')).toEqual(['build-3d', 'characters-3d', 'examples-3d', 'sample-3d', 'tools', 'vintage-3d'])
     expect(sorted('create-automata')).toEqual(['create-automata', 'sample-3d', 'tools'])
     expect(sorted('worlds')).toEqual(['examples-3d', 'sample-3d', 'tools', 'worlds'])

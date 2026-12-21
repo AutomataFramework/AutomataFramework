@@ -1,0 +1,22 @@
+{
+  "id": "shutters",
+  "snaps": ["opening"],
+  "parameters": { "depth": { "min": 0.05, "neutral": 0.14, "max": 0.4 } },
+  "body": [
+    {
+      "kind": "repeat",
+      "name": "i",
+      "count": 2,
+      "body": [
+        {
+          "kind": "louverBank",
+          "material": "wood",
+          "size3D": ["span*.48", "height", "depth"],
+          "position3D": ["span*(i-.5)*.5", "height/2", "depth/2"],
+          "tag": "detail",
+          "count": 9
+        }
+      ]
+    }
+  ]
+}

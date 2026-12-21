@@ -1,0 +1,22 @@
+{
+  "format": 1,
+  "id": "orbit",
+  "name": "Orbit room",
+  "size": [360, 360],
+  "languages": ["en"],
+  "start": "play",
+  "look3D": "vintage",
+  "assets": [],
+  "content": [
+    {
+      "id": "courtyard",
+      "kind": "sectors3D",
+      "path": "content/courtyard.json"
+    },
+    {
+      "id": "automata-boy",
+      "kind": "figure3D",
+      "path": "figures/automata-boy.json"
+    }
+  ]
+}

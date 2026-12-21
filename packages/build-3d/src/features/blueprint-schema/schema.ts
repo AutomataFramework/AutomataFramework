@@ -16,6 +16,7 @@ const primitive = z
     material: id,
     tag: z.enum(['structural', 'detail']),
     size3D: triple,
+    axis: z.enum(['x', 'y', 'z']).optional(),
     position3D: triple.optional(),
     count: expression.optional(),
     segments: expression.optional(),
@@ -62,5 +63,10 @@ const body: z.ZodType<BlueprintNode3D[]> = z.lazy(() =>
     )
     .max(4096),
 )
-export const blueprintSchema3D = z.strictObject({ id, parameters: z.record(name, parameter), body })
+export const blueprintSchema3D = z.strictObject({
+  id,
+  snaps: z.array(z.enum(['edge', 'opening', 'wall', 'corner', 'floor'])).optional(),
+  parameters: z.record(name, parameter),
+  body,
+})
 export type Blueprint3D = z.infer<typeof blueprintSchema3D>

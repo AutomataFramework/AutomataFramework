@@ -69,7 +69,7 @@ const courtyard = (background?: boolean): core.Game<{}> => ({
   },
   update(state) {
     if (open.toggle() === 'vintage') select(-1)
-    if (core.wasPressed('textures'))
+    if (open.active() !== 'plain' && core.wasPressed('textures'))
       stage.setLook3D({ textures: stage.look3D().textures === 'source' ? 'palette' : 'source' })
     for (const [i, action] of ['atmosphere', 'edges', 'crt', 'surface'].entries())
       if (core.wasPressed(action)) select(i)

@@ -28,6 +28,10 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Replay the courtyard at three tiers and switch textures and lighting every 30 ticks. | `packages/examples-3d/looks/tests/presets.spec.ts` | "RST-25 RST-46 courtyard moods, textures and replay" |
 | Compare all seventeen controls against the neutral frame on both backends. | `packages/modern-3d/tests/effects.spec.ts` | "RST-114 neutral and individual" |
 | Compare specular light in a crevice and in the open. | `packages/modern-3d/tests/effects.spec.ts` | "RST-115 Modern shader pixels preserve detail, move history and scatter bright light" |
+| Register a mesh and cloud after opening the stage, move them next frame and release their buffers on both backends. | `packages/3d/tests/journeys/figure-live.spec.ts` | "RST-106 and RST-107 live figure" |
+| Keep live geometry out of saves and coalesce repeated edits to each part. | `packages/3d/tests/features/figure-live/live.test.ts` | "RST-107 only the stage holds the copies" |
+| Draw two outfits of one figure through a custom pipeline with unsigned layer masks and per-draw tags. | `packages/3d/tests/journeys/outfits.spec.ts` | "RST-103 and RST-108 a public pipeline" |
+| Morph the butterfly in Paper Wings, hide and show its markings, and swap spots for bands. | `packages/examples-3d/seams/tests/seams.spec.ts` | "RST-121 Morph changes the wings" |
 | Bundle a game with either look on its own. | `packages/modern-3d/tests/look.test.ts` | "RST-45 single-look games never bundle the other renderer" |
 | Replay Lantern Yard under each look and check every tick. | `tests/looks/look.test.ts` | "RST-46 Lantern Yard hashes every tick independently of the selected look" |
 | Replay the same walk at three quality levels and change looks every 30 ticks. | `packages/tools/tests/journeys/look.spec.ts` | "RST-46 the Lantern Yard recording keeps every hash across tiers and switches" |
@@ -372,7 +376,7 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Perform a four-person script with silent speech | `packages/characters-3d/tests/troupe.test.ts` | "RST-42 four actors hit their marks and speak on the shared clock without audio" |
 | Hold, scrub and switch scenes with the clothed cast in [Plaza troupe](../../packages/examples-3d/troupe/) | `packages/examples-3d/troupe/tests/troupe.spec.ts` | "Plaza troupe" |
 | Compare saved pose numbers in browsers | `packages/characters-3d/tests/motion.spec.ts` | "RST-36 compare the 240-tick walk" |
-| Reach and wave on a slope with Watchman | `packages/examples-3d/pose/tests/pose.spec.ts` | "RST-67 and RST-68" |
+| Reach on a slope and wave with curled fingers and a sideways glance | `packages/examples-3d/pose/tests/pose.spec.ts` | "RST-67 and RST-68" |
 | Jump and climb steps with Keeper’s floating capsule | `packages/examples-3d/capsule/tests/capsule.spec.ts` | "RST-67 and RST-68" |
 | Read provenance and catch edited figures | `packages/tools/tests/features/commands/packs.test.ts` | "RST-37 author, record, bake and reject edited figures in a game" |
 | List figure controls and check appearances | `packages/tools/tests/features/commands/packs.test.ts` | "RST-2 figure limits and check are discovered together on the CLI and MCP" |

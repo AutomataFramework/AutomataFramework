@@ -223,6 +223,8 @@ test('3D-49 both 3D links lead to builds with relative imports', async () => {
   expect(body).toContain('(https://preview.example/figure/)')
   expect(body).toContain('(https://preview.example/figure/?surface=splat)')
   expect(existsSync(join(root, '3d-figure'))).toBe(false)
+  expect(body).toContain('(https://preview.example/seams/)')
+  shellEntry(join(root, 'seams'))
   shellEntry(join(root, 'figure'))
   for (const id of ['keeper', 'watchman'])
     for (const suffix of ['.json', '-splat.json', '.glb', '.splat.glb'])

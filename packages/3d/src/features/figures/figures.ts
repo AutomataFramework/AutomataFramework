@@ -1,3 +1,6 @@
+import { figureLayer3D, layerMask3D } from '../draw-list/layers.ts'
+import { own3D } from '../bone-rows/lifetime.ts'
+import type { PreparedFigure3D } from '../figure-live/prepare.ts'
 import { boneRows3D } from '../bone-rows/rows.ts'
 import { z } from 'zod'
 import type { Rig3D } from '../rig/rig.ts'
@@ -35,7 +38,7 @@ export function figureCloth3D(geometry: Geometry3D) {
   return bindings.get(geometry)
 }
 const key = Symbol('figure draws')
-const draws = (into?: Context) => partOf(key, () => new Map<string, { parts: Geometry3D[]; order: number[] }>(), into)
+export const draws = (into?: Context) => partOf(key, () => new Map<string, PreparedFigure3D>(), into)
 function checked<Value>(result: Result<Value>) {
   if (result.ok) return result.value
   const { message, fix } = result.problems[0]!
@@ -93,8 +96,9 @@ export async function loadFigureDraws3D(backend: GraphicsBackend3D, options: Opt
       const renderer = (splats ??= splatSurface3D(backend))
       parts = file.splats.map((points, index) => renderer.prepareSkin(points, skin.primitives[index]!))
     }
-    const extras = file.source.extras
-    const lattice = extras && typeof extras === 'object' && 'automataCloth' in extras ? extras.automataCloth : []
+    const modelExtras = file.source.extras
+    const lattice =
+      modelExtras && typeof modelExtras === 'object' && 'automataCloth' in modelExtras ? modelExtras.automataCloth : []
     const parsed = z.array(particle).max(256).safeParse(lattice)
     if (!parsed.success) throw Error(path + ' has an invalid cloth lattice.')
     const particles = parsed.data
@@ -105,6 +109,10 @@ export async function loadFigureDraws3D(backend: GraphicsBackend3D, options: Opt
     )
       throw Error(path + ' has an invalid cloth lattice.')
     parts.forEach((geometry, index) => {
+      const { extras } = 'meshes' in file ? file.meshes[index]! : file.splats[index]!
+      geometry.layer = figureLayer3D(
+        extras && typeof extras === 'object' && 'automataLayer' in extras ? extras.automataLayer : undefined,
+      )
       const binding = skin.primitives[index]!.cloth
       if (!binding || !particles.length) return
       if (binding.joints.some((i) => i >= particles.length))
@@ -120,7 +128,7 @@ export async function loadFigureDraws3D(backend: GraphicsBackend3D, options: Opt
       }
       bindings.set(geometry, { attributes, particles, rig, order })
     })
-    prepared.set(id, { parts, order })
+    prepared.set(id, { parts, order, layerMask: 0xffffffff })
   }
   giveFigures3D(figures, own)
   return { manifest, read, figureModels }
@@ -128,17 +136,17 @@ export async function loadFigureDraws3D(backend: GraphicsBackend3D, options: Opt
 export function drawFigure3D(
   figure: string,
   pose: { root?: readonly number[]; matrices: readonly number[] },
-  { owner, material, color = 0xffffff }: { owner?: number; material?: string; color?: number } = {},
+  options: { owner?: number; material?: string; color?: number; layerMask?: number; tag?: unknown } = {},
 ) {
   const prepared = draws().get(figure)
   if (!prepared) throw new Error(`List ${figure} as a figure3D file in automata.json.`)
   const { parts, order } = prepared
-  const joints = boneRows3D(order, pose.matrices)
+  const { owner, material, color = 0xffffff, layerMask = prepared.layerMask, tag } = options
+  const mask = layerMask3D(layerMask)
+  const joints = own3D(prepared.lifetime, boneRows3D(order, pose.matrices))
   const root = pose.root ?? pose.matrices
   queueFigure3D(
-    parts,
-    joints,
-    { x: root[12]!, y: root[13]!, z: root[14]! },
+    { parts, root: { x: root[12]!, y: root[13]!, z: root[14]! }, data: { figure, joints, layerMask: mask, tag } },
     {
       ...(material && { material }),
       position3D: { x: 0, y: 0, z: 0 },

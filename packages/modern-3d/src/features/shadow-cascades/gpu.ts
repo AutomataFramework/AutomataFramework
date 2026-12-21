@@ -1,3 +1,4 @@
+import { uniformPool3D } from '@automataframework/3d'
 import { filterWGSL } from '../shadow-filter/filter.ts'
 import { intersects3D } from '../light-clusters/bounds.ts'
 import type { Vector3D } from '@automataframework/core'
@@ -54,22 +55,7 @@ export function gpuLights3D(
     pass.setBindGroup(1, groups.get(pipeline)!)
   }
   const pipelines = new Map<Shader3D, GPURenderPipeline>()
-  const buffers = new Map<number, GPUBuffer[]>()
-  const cursors = new Map<number, number>()
-  function uniform(data: Float32Array<ArrayBuffer>) {
-    const bytes = data.byteLength
-    const pool = buffers.get(bytes) ?? []
-    buffers.set(bytes, pool)
-    const cursor = cursors.get(bytes) ?? 0
-    cursors.set(bytes, cursor + 1)
-    const buffer = (pool[cursor] ??= resources.keep(
-      device.createBuffer({ size: bytes, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }),
-      bytes,
-      (value) => value.destroy(),
-    ))
-    device.queue.writeBuffer(buffer, 0, data)
-    return { buffer }
-  }
+  const uniforms = uniformPool3D(device, resources.keep)
   function caster(command: Command3D) {
     const { shader, data, cloth } = command
     if (!pipelines.has(shader)) {
@@ -94,7 +80,7 @@ export function gpuLights3D(
     if (shader.layout.splats) pose.set([1.7 / size, 1.7 / size], 69)
     const bindings: GPUBindGroupEntry[] = cloth
       ? [
-          { binding: 0, resource: uniform(pose) },
+          { binding: 0, resource: { buffer: uniforms.write(pose, command.rows) } },
           { binding: 3, resource: image(cloth) },
         ]
       : []
@@ -119,7 +105,7 @@ export function gpuLights3D(
     }
   }
   function begin(encoder: GPUCommandEncoder, commands: Command3D[], eye: Vector3D) {
-    cursors.clear()
+    uniforms.begin()
     const matrices = lights.update(eye, cube.update)
     grid.begin(encoder)
     const draws = commands.map(caster)
@@ -130,7 +116,7 @@ export function gpuLights3D(
         depthStencilAttachment: { view, depthClearValue: 1, depthLoadOp: 'clear', depthStoreOp: 'store' },
       })
       function draw(matrix: Float32Array<ArrayBuffer>, batch = draws) {
-        const binding = uniform(matrix)
+        const binding = { buffer: uniforms.write(matrix) }
         for (const submit of batch) submit(pass, binding)
       }
       if (layer < cascades) draw(matrices[layer]!)
@@ -157,5 +143,4 @@ export function gpuLights3D(
   }
   return { code, bind, begin, waterLight }
 }
-declare const GPUBufferUsage: Record<'UNIFORM' | 'COPY_DST', number>
 declare const GPUTextureUsage: Record<'TEXTURE_BINDING' | 'RENDER_ATTACHMENT', number>

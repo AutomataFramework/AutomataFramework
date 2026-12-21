@@ -66,6 +66,12 @@ export function frame3D(local: LocalPose3D, rig: Rig3D, position: Vector3D, yaw:
     limb,
     set,
     rotate,
+    has: (name: string) => index(name) >= 0,
+    rotateAround(name: string, axis: Vector3D, angle: number) {
+      const scale = sine(angle / 2)
+      const q = { x: axis.x * scale, y: axis.y * scale, z: axis.z * scale, w: cosine(angle / 2) }
+      set(name, product(q, orientation(index(name))))
+    },
     bind: (name: string) => rig.joints[index(name)]!.bind,
     move: (axis: number, by: number) => {
       const i = index('hips') * 3 + axis

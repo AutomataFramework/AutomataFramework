@@ -1,9 +1,9 @@
-import { boneRowsGLSL, boneRowsWGSL, clothGLSL3D, clothWGSL3D } from '@automataframework/3d'
+import { type Batch3D, boneRowsGLSL, boneRowsWGSL, clothGLSL3D, clothWGSL3D } from '@automataframework/3d'
 import { gradeGLSL, gradeWGSL } from '../atmosphere/atmosphere.ts'
 import { irradianceAt3D, type LightField3D } from '@automataframework/3d'
 import { cross3D, dot3D, type Vector3D } from '@automataframework/core'
 import { resultGLSL, type Shader3D, uniforms3D } from '../scene-shaders/scene.ts'
-import { daylight3D, type VintageSettings3D, type FigureBatch3D } from '../settings/settings.ts'
+import { daylight3D, type VintageSettings3D } from '../settings/settings.ts'
 
 // Recover each model column from clip coordinates, including off-centre lenses.
 function modelColumn(projection: Float32Array, uniforms: Float32Array, column: number) {
@@ -20,7 +20,7 @@ function modelColumn(projection: Float32Array, uniforms: Float32Array, column: n
     (x[key] * delta(0) + y[key] * delta(1) + z[key] * delta(depth)) / (dot3D(a, x) || 1)
   return { x: component('x'), y: component('y'), z: component('z') }
 }
-export function origin3D(projection: Float32Array, { uniforms, joints }: FigureBatch3D) {
+export function origin3D(projection: Float32Array, { uniforms, joints }: Batch3D) {
   return joints ? { x: joints[3]!, y: joints[7]!, z: joints[11]! } : modelColumn(projection, uniforms, 12)
 }
 export function probe3D(field: LightField3D | undefined, position: Vector3D, normal: Vector3D, key: string) {
@@ -30,7 +30,7 @@ export function probe3D(field: LightField3D | undefined, position: Vector3D, nor
   )
 }
 export function figureData3D(
-  batch: FigureBatch3D,
+  batch: Batch3D,
   projection: Float32Array,
   root: Vector3D,
   settings: VintageSettings3D,

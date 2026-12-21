@@ -10,42 +10,45 @@ with the appearance id. Read the joint positions every 30 ticks through a two-se
 
 ## Move one actor
 
-Use the figure id to spawn the actor once. In this example, `scene` comes from @automataframework/3d/scene
-and `cast` from @automataframework/characters-3d.
+Use `scene` from @automataframework/3d/scene and `cast` from @automataframework/characters-3d. Spawn once.
 
 ```ts
 const actor = scene.spawnFigure3D(world, 'keeper-figure')
 actor.add(cast.motion3D)
 ```
 
-On each game tick, read `actor.get(cast.motion3D)!.intent`. Set `position3D` at the feet in world metres.
-Give `facing3D` the direction the actor faces and `travel3D` the direction of travel. Set `speed` in metres
-per second and advance `phase` by one per stride. For a floating capsule, use `capsuleFeet3D` from
-@automataframework/physics and the actual speed after moving. Shape the pose with `idle`, `breath`,
-`shift`, `lean`, `crouch` and `react`.
+Each tick, set `actor.get(cast.motion3D)!.intent`. Put `position3D` at the feet in world metres.
+Set directions `facing3D` and `travel3D`, then `speed` in m/s. Advance `phase` by one per stride.
+After moving a capsule, use `capsuleFeet3D` from @automataframework/physics and the actual speed.
+Shape the pose with `idle`, `breath`, `shift`, `lean`, `crouch` and `react`.
 
-To reach for a handle, set `intent.lookAt3D` and `intent.right.target3D` to the handle's world position.
-Either hand, `left` or `right`, takes a `target3D`, an optional `orientation3D` quaternion and a `grip`
-from 0 for open to 1 for closed. Set `intent.action` to `{ kind: 'reach', progress: 0.5 }` at mid-reach.
-Move `progress` from 0 to 1. Choose `wave`, `reach`, `point`, `guard`, `recoil`, `balance`, `fall` or `recover`.
-Clear the action and targets when done.
+Set `intent.lookAt3D` and `intent.right.target3D` to the handle's world position for a reach.
+Set `intent.action` to `{ kind: 'reach', progress: 0.5 }` at mid-reach. Move `progress` from 0 to 1.
+Choose `wave`, `reach`, `point`, `guard`, `recoil`, `balance`, `fall` or `recover`. Clear actions and targets after use.
 
-Pass a `ground` function that takes a world point and returns the floor height there in metres, or `null`
-over a gap. Use `() => 0` only for a flat floor at zero. On steps and slopes, query under each foot and toe.
-Leave the actor's own collider out of the query. After setting the intent, step the figures once per tick.
+Each hand takes a `target3D`, an optional `orientation3D` quaternion and `grip` from 0 (open) to 1 (closed).
+Override grip in `fingers` for any of `thumb`, `index`, `middle`, `ring` and `pinky`, such as `{ ring: 1, pinky: 1 }`.
+Set `spread` from -1 (together) to 1 (fanned). Point keeps the right index straight.
+
+On `intent.face`, set `lids` (0 open to 1 closed) and `browLift` (-1 lowered to 1 raised) by side.
+Both take pairs like `{ left: 1, right: 0 }` and default to `blink` and `brows`. Automatic blinks close both lids.
+Set `eyeLead` from 0 (default) to 1 for the eyes' share of gaze. Even without facial joints, read `eyeGaze`,
+`lids` and `browLift` on `feet.face`.
+
+Pass `ground` a world point. Return floor height in metres or `null` over gaps. Use `() => 0` only on flat ground.
+Query beneath each foot and toe, excluding the actor's collider. Step once per tick after setting intent.
 
 ```ts
 scene.stepFigures3D(world, (entity, figure) => [cast.proceduralLayer3D(entity, figure, ground)])
 ```
 
-Save the actor's `motion3D` with the world. Its `feet` hold the planted positions, tick and face.
+Save the actor's `motion3D` with the world. Read foot plants, tick and the solved face from `feet`.
 Draw the solved `pose3D` with `drawFigure3D` from @automataframework/3d. Keep the steps out of draw.
 
 ## Pass a parcel
 
-Spawn two figures in order and add `motion3D` to each. Make the pair with `livePair3D(centre)`.
-Call `poseCast3D(world, pair, ground)` at tick zero. Each following tick, call `stepLivePair3D(pair)`,
-then pose the cast again. This already steps the figures.
+Spawn two figures with `motion3D` in order. Call `livePair3D(centre)`, then `poseCast3D(world, pair, ground)` at tick 0.
+Each tick after that, call `stepLivePair3D(pair)` then pose the cast again. This already steps the figures.
 
 Draw the parcel at `pair.object3D` with side length `parcelWidth3D`. Stop at `contactTick3D`, tick 120.
 Check that the parcel is centred at `pair.grip3D` with the giver's right hand and receiver's left on opposite sides.
@@ -68,9 +71,8 @@ Start at tick 0. Give each later waypoint a larger whole tick and a position. Ad
 away from the direction of travel. Repeat a position to wait. The first active action wins if two overlap.
 Pose the troupe at tick zero. Then call `stepTroupe3D(troupe)` and `poseCast3D(world, troupe, ground)` each tick.
 
-For a single actor, set `intent.face.mouth` with `speech3D(cues, tick)`. The troupe does this for you.
-Each mouth value holds until the next cue. Use 0 to close and 1 to open fully. Draw the mouth with the head
-and play the voice separately. Read `feet.face` for the final gaze, blink, brows and mouth.
+Set `intent.face.mouth` with `speech3D(cues, tick)` for a solo actor. The troupe handles this for you.
+Values hold until the next cue, from 0 closed to 1 open. Draw the mouth with the head and play voice separately.
 
 To rewind, make the pair or troupe again, pose tick zero to reset the feet and step through every tick to the cue.
 Keep the script, spawn order, ground and inputs the same. Replay with cloth on, off and reset every 60 ticks.

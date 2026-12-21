@@ -48,3 +48,5 @@ export { surfaceMaterial3D, surfaceMaterials3D } from './features/built-scene/ma
 export * from './features/grade/grade.ts'
 export * from './features/grade-shaders/shaders.ts'
 export * from './features/look-settings/settings.ts'
+export * from './features/figure-live/index.ts'
+export { isFigureBatch3D, type FigureBatch3D } from './features/draw-list/figure.ts'

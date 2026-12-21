@@ -54,6 +54,7 @@ export function modernLook3D(initial: ModernLookOptions3D = {}) {
     settings.sun = options.sun ?? moodSun3D[mood]
     settings.film = {
       ...atmosphere,
+      filter: 'natural',
       lessMotion,
       toneMap,
       grade: { ...filters3D[atmosphere.filter], ...atmosphere.grade, ...filters3D[filter], ...grade },

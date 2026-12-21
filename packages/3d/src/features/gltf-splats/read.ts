@@ -90,6 +90,7 @@ function points({ source, accessor }: Omit<Model3D, 'meshes'>, primitive: Primit
     colours,
     matrix,
     ...skin,
+    ...(primitive.extras !== undefined && { extras: primitive.extras }),
     ...(cloth && { cloth }),
   }
 }

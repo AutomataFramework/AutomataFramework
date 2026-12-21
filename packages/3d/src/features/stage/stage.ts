@@ -14,7 +14,8 @@ import {
 import { type Projected3D, focalLength3D, projection3D, project3D, projectWithDepth3D } from '../camera/camera.ts'
 import type { Targets3D } from '../backend/backend.ts'
 import { openBackend3D } from '../backend-open/open.ts'
-import { loadFigureDraws3D } from '../figures/figures.ts'
+import { liveFigures3D } from '../figure-live/prepare.ts'
+import { draws, loadFigureDraws3D } from '../figures/figures.ts'
 import { drawing3D } from '../draw/draw.ts'
 import type { BuiltScene3D } from '../draw-list/list.ts'
 import { frameHooks3D, listenFromShot3D, type FrameHooks3D } from '../frame-hooks/listener.ts'
@@ -83,6 +84,7 @@ export function openStage3D({
         backend.release()
         throw error
       })
+    const live = liveFigures3D(own, backend, draws(own))
     const counter = createStats(now)
     if (!options.canvas) {
       canvas.style.position = 'absolute'
@@ -188,6 +190,7 @@ export function openStage3D({
         provide(own, () => {
           begin()
           drawFrame(game, state)
+          live.flush()
           listenFromShot3D(drawing.shot)
         })
         const submitted = now()
@@ -201,6 +204,7 @@ export function openStage3D({
         counter.frameDone()
       },
       release() {
+        live.close()
         pipelines.close()
         backend.release()
         if (!options.canvas) canvas.remove()

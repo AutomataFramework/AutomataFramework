@@ -1,10 +1,9 @@
 import { wasPressed, motionLevel } from '@automataframework/core'
 import { openStage3D, type BuiltScene3D, type FramePipeline3D } from '@automataframework/3d'
 import { modernLook3D, type ModernLookOptions3D } from '@automataframework/modern-3d'
-import type { vintageLook3D } from '@automataframework/vintage-3d'
 
 export function bothLooks(
-  vintage: ReturnType<typeof vintageLook3D>,
+  vintage: FramePipeline3D,
   scene: BuiltScene3D | null,
   settings: ModernLookOptions3D,
   ...extra: FramePipeline3D[]

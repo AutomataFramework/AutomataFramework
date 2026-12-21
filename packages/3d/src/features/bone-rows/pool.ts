@@ -1,3 +1,4 @@
+import { lifetime3D, type Lifetime3D } from './lifetime.ts'
 import type { GraphicsBackend3D, Native3D } from '../backend/index.ts'
 import { jointLimit3D, type BoneRows3D } from './rows.ts'
 
@@ -19,7 +20,24 @@ export function boneRowPool3D(backend: GraphicsBackend3D): BoneRowPool3D {
 }
 
 export function nativePool3D(native: Native3D, account: (change: number) => void): BoneRowPool3D {
-  const slots: Buffer3D[] = []
+  const shared = new Set<() => void>()
+  const groups = new Map<Lifetime3D, { buffers: Buffer3D[]; used: number; close(): void }>()
+  function group(owner: Lifetime3D) {
+    const buffers: Buffer3D[] = []
+    function close() {
+      for (const buffer of buffers) {
+        if (native.kind === 'webgpu') (buffer as GPUBuffer).destroy()
+        else native.gl.deleteBuffer(buffer)
+        account(-bytes)
+      }
+      groups.delete(owner)
+      owner.delete(close)
+    }
+    owner.add(close)
+    const slots = { buffers, used: 0, close }
+    groups.set(owner, slots)
+    return slots
+  }
   const uploaded = new Map<BoneRows3D, Buffer3D>()
   function allocate() {
     let buffer: Buffer3D
@@ -35,12 +53,17 @@ export function nativePool3D(native: Native3D, account: (change: number) => void
     return buffer
   }
   return {
-    begin: () => uploaded.clear(),
+    begin() {
+      uploaded.clear()
+      for (const slots of groups.values()) slots.used = 0
+    },
     buffer(rows) {
       const cached = uploaded.get(rows)
       if (cached) return cached
       if (rows.byteLength > bytes || rows.length % 12) throw new RangeError('Invalid bone row count.')
-      const buffer = (slots[uploaded.size] ??= allocate())
+      const owner = lifetime3D(rows) ?? shared
+      const slots = groups.get(owner) ?? group(owner)
+      const buffer = (slots.buffers[slots.used++] ??= allocate())
       if (native.kind === 'webgpu') native.device.queue.writeBuffer(buffer as GPUBuffer, 0, rows)
       else {
         const { gl } = native
@@ -52,12 +75,7 @@ export function nativePool3D(native: Native3D, account: (change: number) => void
     },
     close() {
       uploaded.clear()
-      for (const buffer of slots) {
-        if (native.kind === 'webgpu') (buffer as GPUBuffer).destroy()
-        else native.gl.deleteBuffer(buffer)
-        account(-bytes)
-      }
-      slots.length = 0
+      for (const slots of groups.values()) slots.close()
     },
   }
 }

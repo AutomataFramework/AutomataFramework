@@ -1,3 +1,4 @@
+import { uniformPool3D } from '@automataframework/3d'
 import { glVertices3D, gpuVertices3D, attributes3D, type Command3D, type Shader3D } from '../pbr-shaders/vertices.ts'
 import { still3D, white3D, type Resources3D } from '../frame-targets/resources.ts'
 import { glImages3D, gpuImages3D, normal3D } from '../frame-targets/images.ts'
@@ -70,11 +71,10 @@ export function gpuDraw3D(
   const lights = gpuLights3D(device, resources, tier, settings, vertices, image)
 
   const atlasSampler = device.createSampler({ magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear' })
-  const uniforms: GPUBuffer[] = []
+  const uniforms = uniformPool3D(device, resources.keep)
   const samplers = new Map<number, GPUSampler>()
   const programs = new Map<Shader3D, GPURenderPipeline[]>()
   let visibility: GPUTexture | undefined
-  let index = 0
   function draw(pass: GPURenderPassEncoder, command: Command3D) {
     const { shader, vertices: points, data, rows, cloth, prior, normal, atlas, figure, blend } = command
     const source: NonNullable<Command3D['image']> = command.image ?? white3D
@@ -110,12 +110,7 @@ export function gpuDraw3D(
       })
       variants[variant] = pipeline
     }
-    const buffer = (uniforms[index++] ??= resources.keep(
-      device.createBuffer({ size: data.byteLength, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }),
-      data.byteLength,
-      (value) => value.destroy(),
-    ))
-    device.queue.writeBuffer(buffer, 0, data)
+    const buffer = uniforms.write(data, rows)
     const filter = settings.textureFilter === 'nearest' ? 'nearest' : 'linear'
     const key = (filter === 'nearest' ? -1 : 1) * ((source.wrapS ?? 10497) * 65536 + (source.wrapT ?? 10497))
     if (!samplers.has(key))
@@ -163,9 +158,8 @@ export function gpuDraw3D(
     waterLight: lights.waterLight,
     begin(previous?: GPUTexture) {
       visibility = previous
-      index = 0
+      uniforms.begin()
     },
   }
 }
-declare const GPUBufferUsage: Record<'COPY_DST' | 'UNIFORM', number>
 declare const GPUColorWrite: { ALL: number }

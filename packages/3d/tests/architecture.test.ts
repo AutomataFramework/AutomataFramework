@@ -19,7 +19,7 @@ function imports(path: string) {
   )
 }
 test('3D-1 and 3D-2 each part uses only earlier features', () => {
-  expect(parted['3d']).toHaveLength(82)
+  expect(parted['3d']).toHaveLength(83)
   expect(layers.slice(layers.indexOf('frame-hooks'), layers.indexOf('stage'))).toEqual([
     'frame-hooks',
     'frame-pipeline',
@@ -148,6 +148,7 @@ const drawingParts = new Set([
   'draw-list',
   'draw',
   'effects',
+  'figure-live',
   'figures',
   'fade',
   'beautify',
@@ -158,10 +159,20 @@ const drawingParts = new Set([
 ])
 test('3D-6 and FIG-8 entry points stay inside their named layers', () => {
   expect([...sceneParts, ...bakeParts, ...drawingParts].toSorted()).toEqual(layers.toSorted())
-  const rows = join(source, 'features/bone-rows/rows.ts')
+  const portable = new Set(
+    [
+      'bone-rows/rows',
+      'backend/texture',
+      'backend/batch',
+      'draw-list/figure',
+      'draw-list/layers',
+      'figure-live/api',
+      'figure-live/index',
+    ].map((file) => join(source, 'features', file + '.ts')),
+  )
   for (const file of files(source)) {
     const part = feature(file)
-    const scene = file === rows || file === join(source, 'scene.ts') || sceneParts.has(part)
+    const scene = portable.has(file) || file === join(source, 'scene.ts') || sceneParts.has(part)
     const bake = file === join(source, 'bake.ts') || bakeParts.has(part)
     if (scene || bake) expect(read(file)).not.toMatch(/\b(?:document|window|navigator)\b|GPU|WebGL/)
     for (const name of imports(file)) {
@@ -169,7 +180,7 @@ test('3D-6 and FIG-8 entry points stay inside their named layers', () => {
         const path = resolve(dirname(file), name)
         const target = feature(path)
         expect(
-          path === rows ||
+          portable.has(path) ||
             sceneParts.has(target) ||
             (bake && bakeParts.has(target)) ||
             (!scene && !bake && drawingParts.has(target)),

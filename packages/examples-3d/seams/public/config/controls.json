@@ -1,0 +1,29 @@
+{
+  "format": 1,
+  "id": "controls",
+  "kind": "controls",
+  "actions": [
+    {
+      "id": "morph",
+      "label": "Morph",
+      "kind": "button",
+      "keys": ["Space", "KeyM"],
+      "pad": ["button:0"]
+    },
+    {
+      "id": "marks",
+      "label": "Trim",
+      "kind": "button",
+      "keys": ["KeyH"],
+      "pad": ["button:2"]
+    },
+    {
+      "id": "swap",
+      "label": "Swap",
+      "kind": "button",
+      "keys": ["KeyS"],
+      "pad": ["button:3"]
+    }
+  ],
+  "players": []
+}

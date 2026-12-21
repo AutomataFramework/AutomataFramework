@@ -1,5 +1,5 @@
 import type { Vector3D } from '@automataframework/core'
-import type { DrawList3D, LightField3D, TextureSource3D } from '@automataframework/3d'
+import type { FigureBatch3D, LightField3D, TextureSource3D } from '@automataframework/3d'
 
 export function nativeGrid3D(width: number, height: number) {
   if (!(width > 0 && height > 0 && Number.isFinite(width + height))) throw RangeError('Invalid display size.')
@@ -15,7 +15,6 @@ export const daylight3D = {
   fog: [0.82, 0.86, 0.88],
 }
 export type Atmosphere3D = keyof typeof daylight3D
-export type FigureBatch3D = DrawList3D['solid']['draws'][number]
 export type ClothBinding3D = {
   /** Four particle indices and four weights per expanded vertex or splat. */
   attributes: Float32Array

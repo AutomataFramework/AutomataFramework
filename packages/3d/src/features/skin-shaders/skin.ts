@@ -1,7 +1,9 @@
 import { boneRowsGLSL, boneRowsWGSL } from '../bone-rows/pool.ts'
-import type { Skin3D } from '../gltf-skins/read.ts'
 
-export function attributes3D({ joints, weights }: Skin3D['primitives'][number], indices?: number[]) {
+export function attributes3D(
+  { joints, weights }: { joints: ArrayLike<number>; weights: ArrayLike<number> },
+  indices?: ArrayLike<number>,
+) {
   const data = new Float32Array((indices?.length ?? joints.length / 4) * 8)
   const integers = new Uint32Array(data.buffer)
   for (let point = 0; point < data.length / 8; point++) {

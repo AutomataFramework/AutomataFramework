@@ -3,23 +3,25 @@ import type { DrawList3D } from '@automataframework/3d'
 import type { FigureBatch3D, ModernSettings3D } from '../material-settings/settings.ts'
 import { still3D } from '../frame-targets/resources.ts'
 import { resultGLSL } from '../pbr-shaders-low/low.ts'
-import { type Vertices3D, type Shader3D, type Command3D } from '../pbr-surface/vertices.ts'
-import { figureGLSL, skinGLSL, skinWGSL, skinInputs3D, mesh3D, origin3D, figureData3D } from '../skinned-pbr/mesh.ts'
+import { type Vertices3D, type Shader3D, type Command3D } from '../pbr-shaders/vertices.ts'
+import { figureGLSL, skinGLSL, skinWGSL, mesh3D, origin3D, figureData3D } from '../skinned-pbr/mesh.ts'
 
 // Project the three covariance axes through the perspective divide. A small
 // pixel footprint keeps grazing ellipses from disappearing between samples.
 const splat3D: Shader3D = {
-  layout: { widths: [3, 3, 3, 3, 4, 4, 4, 4, 4], instances: true },
+  layout: { widths: [3, 3, 3, 3, 4, 4, 4, 4, 4], splats: true },
   vertex: `${skinGLSL}
- layout(location=0) in vec3 position;
- layout(location=1) in vec3 normal;
- layout(location=2) in vec3 major;
- layout(location=3) in vec3 minor;
- layout(location=4) in vec4 tint;
+ uniform highp sampler2D splatData;
+ vec4 attributeAt(int offset){
+   int slot=(gl_VertexID/6)*8+offset;
+   return texelFetch(splatData,ivec2(slot%1024,slot/1024),0);
+ }
  out vec2 local; out vec4 pigment;
  vec2 slope(vec4 v,vec4 p){return v.xy-p.xy*(v.w/p.w);}
  void main(){
-   vec3 delta;mat4 skin=skinMatrix(delta);
+   vec4 first=attributeAt(0),second=attributeAt(1),third=attributeAt(2),tint=attributeAt(3);
+   vec3 position=first.xyz,normal=vec3(first.w,second.xy),major=vec3(second.zw,third.x),minor=third.yzw;
+   vec3 delta;mat4 skin=skinMatrix(delta,attributeAt(4),attributeAt(5),attributeAt(6),attributeAt(7));
    mat4 transform=mat4(d[0],d[1],d[2],d[3]);
    mat4 model=mat4(d[212],d[213],d[214],d[215]);
    world=(model*(skin*vec4(position,1.)+vec4(delta,0.))).xyz;
@@ -32,7 +34,8 @@ const splat3D: Shader3D = {
    float detail=smoothstep(0.006,0.014,length(major))*d[17].w;
    vec2 pixel=d[17].yz*p.w*(1.-0.4*(d[17].w-detail));
    float l=sqrt(dot(x,x)+pixel.x*pixel.x),k=dot(x,y)/max(l,1e-8);
-   local=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.;
+   int corner=min(gl_VertexID%6,6-gl_VertexID%6);
+   local=vec2(corner&1,corner>>1)*2.-1.;
    vec2 ellipse=vec2(l*local.x,k*local.x+sqrt(max(0.,dot(y,y)+pixel.y*pixel.y-k*k))*local.y);
    gl_Position=p+vec4(ellipse,0.,0.);
    axis=mat3(skin)*(dot(normal,normal)>0.?normal:cross(major,minor));
@@ -44,15 +47,18 @@ const splat3D: Shader3D = {
  void main(){
    float coverage=1.-smoothstep(0.5,1.,dot(local,local));
    if(coverage*pigment.a<0.08) discard;
-   colour=vec4(tone(shade(pigment.rgb,0.,.52,normalize(axis),world,lighting(),0.)),pigment.a*(0.78+0.22*coverage)*d[10].w);owner=uint(d[8].w);
+   colour=vec4(tone(illuminate(pigment.rgb,0.,.52,normalize(axis),world,lighting(),-1.,0.,axis)),pigment.a*(0.78+0.22*coverage)*d[10].w);owner=uint(d[8].w);
  }`,
   wgsl: `${skinWGSL}
  struct Point{@builtin(position) position:vec4f,@location(0) local:vec2f,@location(1) pigment:vec4f,@location(2) world:vec3f,@location(3) axis:vec3f,@location(4) prior:vec3f}
  fn slope(v:vec4f,p:vec4f)->vec2f{return v.xy-p.xy*(v.w/p.w);}
- @vertex fn vertex(@builtin(vertex_index) index:u32,@location(0) position:vec3f,@location(1) normal:vec3f,
- @location(2) major:vec3f,@location(3) minor:vec3f,@location(4) tint:vec4f,${skinInputs3D})->Point{
-   let skin=skinMatrix(indices,weights,particles,influence);
-   let transform=mat4x4f(d[0],d[1],d[2],d[3]);
+ @group(0) @binding(8) var<storage,read> splatData:array<vec4f>;
+ @vertex fn vertex(@builtin(vertex_index) index:u32)->Point{
+   let slot=(index/6u)*8u;
+   let first=splatData[slot];let second=splatData[slot+1u];let third=splatData[slot+2u];let tint=splatData[slot+3u];
+   let position=first.xyz;let normal=vec3f(first.w,second.xy);let major=vec3f(second.zw,third.x);let minor=third.yzw;
+   let skin=skinMatrix(splatData[slot+4u],splatData[slot+5u],splatData[slot+6u],splatData[slot+7u]);
+   let transform=projection();
    let model=mat4x4f(d[212],d[213],d[214],d[215]);
    let world=model*(skin.matrix*vec4f(position,1.)+vec4f(skin.delta,0.));
    let p=transform*world;
@@ -64,7 +70,8 @@ const splat3D: Shader3D = {
    let detail=smoothstep(0.006,0.014,length(major))*d[17].w;
    let pixel=d[17].yz*p.w*(1.-0.4*(d[17].w-detail));
    let l=sqrt(dot(x,x)+pixel.x*pixel.x);let k=dot(x,y)/max(l,1e-8);
-   let local=vec2f(f32(index&1u),f32(index>>1u))*2.-1.;
+   let corner=min(index%6u,6u-index%6u);
+   let local=vec2f(f32(corner&1u),f32(corner>>1u))*2.-1.;
    let ellipse=vec2f(l*local.x,k*local.x+sqrt(max(0.,dot(y,y)+pixel.y*pixel.y-k*k))*local.y);
    var axis=(skin.matrix*vec4f(select(cross(major,minor),normal,dot(normal,normal)>0.),0.)).xyz;
    if(b.x*c.y<b.y*c.x){axis=-axis;}
@@ -74,7 +81,7 @@ const splat3D: Shader3D = {
  @fragment fn fragment(point:Point)->Result{
    let coverage=1.-smoothstep(0.5,1.,dot(point.local,point.local));
    if(coverage*point.pigment.a<0.08){discard;}
-   return surface(shade(point.pigment.rgb,0.,.52,normalize(point.axis),point.world,lighting(point.world,point.axis),0.),point.pigment.a*(0.78+0.22*coverage)*d[10].w,point.world,point.prior,normalize(point.axis),.52,d[8].w);
+   return surface(illuminate(point.pigment.rgb,0.,.52,normalize(point.axis),point.world,lighting(point.world,point.axis),-1.,0.,point.axis),point.pigment.a*(0.78+0.22*coverage)*d[10].w,point.world,point.prior,normalize(point.axis),.52,d[8].w);
  }`,
 }
 function splatLod3D(pixels: number, count: number, lod: ModernSettings3D['splatLod']) {

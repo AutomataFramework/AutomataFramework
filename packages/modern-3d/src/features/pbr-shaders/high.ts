@@ -2,16 +2,18 @@ export const toneWGSL = `
 fn tone(x:vec3f)->vec3f{
  return sqrt(clamp(x*(2.51*x+.03)/(x*(2.43*x+.59)+.14),vec3f(0),vec3f(1)));
 }`
-export const headerWGSL = (hdr: boolean) => `
+export const headerWGSL = (hdr: boolean, shadow = false) => `
 @group(0) @binding(0) var<uniform> d:array<vec4f,416>;
 @group(0) @binding(1) var picture:texture_2d<f32>;
 @group(0) @binding(2) var filtering:sampler;
 @group(0) @binding(3) var offsets:texture_2d<f32>;
 ${toneWGSL}
+${shadow ? '@group(0) @binding(7) var<uniform> lightView:mat4x4f;' : ''}
+fn projection()->mat4x4f{return ${shadow ? 'lightView' : 'mat4x4f(d[0],d[1],d[2],d[3])'};}
 struct Result{@location(0) colour:vec4f,${hdr ? '@location(1) velocity:vec2f,@location(2) normal:vec4f,' : ''}@location(${hdr ? 3 : 1}) owner:u32}
 fn surface(rgb:vec3f,a:f32,world:vec3f,prior:vec3f,n:vec3f,r:f32,id:f32)->Result{
  let p=vec4f(world,1);
- let now=mat4x4f(d[0],d[1],d[2],d[3])*p;
+ let now=projection()*p;
  let prev=mat4x4f(d[216],d[217],d[218],d[219])*vec4f(prior,1);
  return Result(vec4f(${hdr ? 'rgb' : 'tone(rgb)'},a),${hdr ? '(now.xy/now.w-prev.xy/prev.w)*.5,vec4f(n*.5+.5,r),' : ''}u32(round(id)));
 }
@@ -20,8 +22,10 @@ fn energy(i:i32)->vec2f{
 }
 fn shade(base:vec3f,m:f32,r:f32,n:vec3f,p:vec3f,ambient:vec3f,power:f32)->vec3f{
  if(power==0.){return ambient*mix(base,vec3f(.04),m);}
+ return ambient*mix(base,mix(vec3f(.04),base,m),m)+power*direct(base,m,r,n,p,normalize(vec3f(-.5,.8,.6)));
+}
+fn direct(base:vec3f,m:f32,r:f32,n:vec3f,p:vec3f,l:vec3f)->vec3f{
  let v=normalize(d[9].xyz-p);
- let l=normalize(vec3f(-.5,.8,.6));
  let h=normalize(v+l);
  let nv=max(.001,dot(n,v));let nl=max(0.,dot(n,l));let nh=max(0.,dot(n,h));
  let f0=mix(vec3f(.04),base,m);
@@ -36,7 +40,7 @@ fn shade(base:vec3f,m:f32,r:f32,n:vec3f,p:vec3f,ambient:vec3f,power:f32)->vec3f{
  let multiple=f0*f0*loss/(1.-(1.-f0)*loss);
  let reflected=f0*e.x+(1.-f0)*e.y+multiple;
  let diffuse=max(vec3f(0),1.-reflected)*(1.-m)*base;
- return ambient*mix(base,f0,m)+power*nl*(diffuse+single+multiple);
+ return nl*(diffuse+single+multiple);
 }`
 export const sceneWGSL = `
 @group(0) @binding(4) var atlas:texture_2d<f32>;
@@ -44,7 +48,7 @@ export const sceneWGSL = `
 @group(0) @binding(6) var atlasSampler:sampler;
 struct Point{@builtin(position) clip:vec4f,@location(0) world:vec3f,@location(1) axis:vec3f,@location(2) tangent:vec3f,@location(3) uv:vec2f,@location(4) uv1:vec2f,@location(5) sky:vec4f}
 @vertex fn vertex(@location(0) p:vec3f,@location(1) n:vec3f,@location(2) t:vec3f,@location(3) uv:vec2f,@location(4) uv1:vec2f,@location(5) sky:vec4f)->Point{
- return Point(mat4x4f(d[0],d[1],d[2],d[3])*vec4f(p,1),p,n,t,uv,uv1,sky);
+ return Point(projection()*vec4f(p,1),p,n,t,uv,uv1,sky);
 }
 @fragment fn fragment(i:Point)->Result{
  let delta=(textureSample(bumps,filtering,i.uv).xy*255.-128.)/127.*d[5].y;
@@ -52,6 +56,6 @@ struct Point{@builtin(position) clip:vec4f,@location(0) world:vec3f,@location(1)
  let lm=textureSample(atlas,atlasSampler,i.uv1);
  let ao=select(1.,.09+i.sky.x*(.55+.12*i.sky.z),d[5].w>0.);
  let base=d[4].rgb*textureSample(picture,filtering,i.uv).rgb;
- let rgb=shade(base,d[4].w,d[5].x,n,i.world,lm.rgb*lm.a*8.*ao,d[5].w)+base*d[5].z;
+ let rgb=illuminate(base,d[4].w,d[5].x,n,i.world,lm.rgb*lm.a*8.*ao,d[5].w,i.sky.x,normalize(n+vec3f(i.sky.yz,0.)*.5))+base*d[5].z;
  return surface(rgb,1.,i.world,i.world,n,d[5].x,i.sky.w);
 }`

@@ -16,7 +16,7 @@ import {
   gpuTiming3D,
 } from '../src/index.ts'
 const layers =
-  'render-graph frame-targets tier-table dynamic-resolution gpu-timing material-settings pbr-shaders pbr-shaders-low pbr-surface skinned-pbr skinned-splats lightmaps irradiance-volumes'.split(
+  'render-graph frame-targets tier-table dynamic-resolution gpu-timing sun-sky image-light pbr-shaders pbr-shaders-low material-settings shadow-filter light-clusters forward-lights shadow-cascades pbr-surface skinned-pbr skinned-splats lightmaps irradiance-volumes'.split(
     ' ',
   )
 test('RST-45 and RST-85 Modern imports only lower layers and the two runtime packages', () => {

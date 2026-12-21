@@ -1,39 +1,32 @@
-import { glVertices3D, gpuVertices3D, attributes3D, type Command3D, type Shader3D } from './vertices.ts'
+import { glVertices3D, gpuVertices3D, attributes3D, type Command3D, type Shader3D } from '../pbr-shaders/vertices.ts'
 import { still3D, white3D, type Resources3D } from '../frame-targets/resources.ts'
 import { glImages3D, gpuImages3D, normal3D } from '../frame-targets/images.ts'
 import { headerGLSL, fragmentGLSL } from '../pbr-shaders-low/low.ts'
 import { headerWGSL } from '../pbr-shaders/high.ts'
-export function link3D(gl: WebGL2RenderingContext, resources: Resources3D, vertex: string, fragment: string) {
-  const program = resources.keep(gl.createProgram(), 0, (value) => gl.deleteProgram(value))
-  function attach(type: number, source: string) {
-    const shader = gl.createShader(type)!
-    gl.shaderSource(shader, '#version 300 es\nprecision highp float; precision highp int;\n' + source)
-    gl.compileShader(shader)
-    gl.attachShader(program, shader)
-    gl.deleteShader(shader)
-    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader)!)
-  }
-  attach(gl.VERTEX_SHADER, vertex)
-  attach(gl.FRAGMENT_SHADER, fragment)
-  gl.linkProgram(program)
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program)!)
-  return program
-}
-export function glDraw3D(gl: WebGL2RenderingContext, resources: Resources3D) {
+import { link3D } from '../pbr-shaders-low/program.ts'
+import { glLights3D } from '../shadow-cascades/gl.ts'
+import { gpuLights3D } from '../shadow-cascades/gpu.ts'
+import { lightingGLSL } from '../forward-lights/shader.ts'
+import type { ModernSettings3D } from '../material-settings/settings.ts'
+import type { ModernTier3D } from '../render-graph/graph.ts'
+export function glDraw3D(gl: WebGL2RenderingContext, resources: Resources3D, settings: ModernSettings3D) {
   const programs = new Map<Shader3D, WebGLProgram>()
   const vertices = glVertices3D(gl, resources),
     image = glImages3D(gl, resources)
+  const lights = glLights3D(gl, resources, settings, vertices, image)
   function draw({ shader, vertices: points, data, image: source, cloth, normal, atlas, blend }: Command3D) {
     let program = programs.get(shader)
     if (!program) {
-      program = link3D(gl, resources, headerGLSL + shader.vertex, fragmentGLSL + shader.fragment)
+      program = link3D(gl, resources, headerGLSL + shader.vertex, fragmentGLSL + lightingGLSL + shader.fragment)
       programs.set(shader, program)
     }
     gl.useProgram(program)
+    lights.bind(program)
     gl.uniform4fv(gl.getUniformLocation(program, 'd[0]'), data.subarray(0, 864))
     gl.uniform4fv(gl.getUniformLocation(program, 'drawData[0]'), data.subarray(0, 80))
     image(cloth ?? still3D, 1)
     gl.uniform1i(gl.getUniformLocation(program, 'offsets'), 1)
+    if (shader.layout.splats) gl.uniform1i(gl.getUniformLocation(program, 'splatData'), 6)
     vertices(points, shader.layout)
     gl.depthMask(!blend)
     if (atlas) {
@@ -44,20 +37,26 @@ export function glDraw3D(gl: WebGL2RenderingContext, resources: Resources3D) {
     }
     image(source ?? white3D, 0)
     gl.drawBuffers([gl.COLOR_ATTACHMENT0, blend ? gl.NONE : gl.COLOR_ATTACHMENT1])
-    if (blend || shader.layout.instances) {
+    if (blend || shader.layout.splats) {
       gl.enable(gl.BLEND)
       gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, blend ? gl.ONE_MINUS_SRC_ALPHA : gl.ZERO)
     } else gl.disable(gl.BLEND)
     const count = points.length / shader.layout.widths.reduce((sum, width) => sum + width, 0)
-    if (shader.layout.instances) gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, count)
-    else gl.drawArrays(gl.TRIANGLES, 0, count)
+    gl.drawArrays(gl.TRIANGLES, 0, shader.layout.splats ? count * 6 : count)
   }
-  return { upload: vertices, draw }
+  return { upload: vertices, draw, shadows: lights.begin }
 }
 const wrap = (mode?: number) => (mode === 33071 ? 'clamp-to-edge' : mode === 33648 ? 'mirror-repeat' : 'repeat')
-export function gpuDraw3D(device: GPUDevice, resources: Resources3D, hdr: boolean) {
+export function gpuDraw3D(
+  device: GPUDevice,
+  resources: Resources3D,
+  hdr: boolean,
+  tier: ModernTier3D,
+  settings: ModernSettings3D,
+) {
   const vertices = gpuVertices3D(device, resources),
     image = gpuImages3D(device, resources)
+  const lights = gpuLights3D(device, resources, tier, settings, vertices, image)
 
   const atlasSampler = device.createSampler({ magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear' })
   const uniforms: GPUBuffer[] = []
@@ -70,21 +69,20 @@ export function gpuDraw3D(device: GPUDevice, resources: Resources3D, hdr: boolea
   ) {
     const variants = programs.get(shader) ?? []
     programs.set(shader, variants)
-    const variant = shader.layout.instances && !figure && !blend ? 2 : Number(blend)
+    const variant = shader.layout.splats && !figure && !blend ? 2 : Number(blend)
     let pipeline = variants[variant]
     if (!pipeline) {
-      const module = device.createShaderModule({ code: headerWGSL(hdr) + shader.wgsl })
+      const module = device.createShaderModule({ code: headerWGSL(hdr) + lights.code + shader.wgsl })
       pipeline = device.createRenderPipeline({
         layout: 'auto',
-        vertex: { module, buffers: [attributes3D(shader.layout)] },
-        primitive: { topology: shader.layout.instances ? 'triangle-strip' : 'triangle-list' },
+        vertex: { module, buffers: shader.layout.splats ? [] : [attributes3D(shader.layout)] },
         depthStencil: { format: 'depth24plus', depthWriteEnabled: !blend, depthCompare: 'less' },
         fragment: {
           module,
           targets: [
             {
               format: hdr ? 'rgba16float' : 'rgba8unorm',
-              ...((blend || shader.layout.instances) && {
+              ...((blend || shader.layout.splats) && {
                 blend: {
                   color: { srcFactor: 'src-alpha', dstFactor: 'one-minus-src-alpha' },
                   alpha: {
@@ -126,19 +124,21 @@ export function gpuDraw3D(device: GPUDevice, resources: Resources3D, hdr: boolea
         { binding: 5, resource: image(normal ?? normal3D) },
         { binding: 6, resource: atlasSampler },
       )
-    if (!shader.layout.instances)
+    if (!shader.layout.splats)
       entries.push({ binding: 1, resource: image(source) }, { binding: 2, resource: samplers.get(key)! })
     if (cloth) entries.push({ binding: 3, resource: image(cloth) })
+    if (shader.layout.splats) entries.push({ binding: 8, resource: { buffer: vertices(points, true) } })
     pass.setPipeline(pipeline)
+    lights.bind(pass, pipeline)
     pass.setBindGroup(0, device.createBindGroup({ layout: pipeline.getBindGroupLayout(0), entries }))
-    pass.setVertexBuffer(0, vertices(points))
+    if (!shader.layout.splats) pass.setVertexBuffer(0, vertices(points))
     const count = points.length / shader.layout.widths.reduce((sum, width) => sum + width, 0)
-    if (shader.layout.instances) pass.draw(4, count)
-    else pass.draw(count)
+    pass.draw(shader.layout.splats ? count * 6 : count)
   }
   return {
     upload: vertices,
     draw,
+    shadows: lights.begin,
     begin() {
       index = 0
     },

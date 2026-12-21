@@ -1,15 +1,15 @@
 import { frameClock3D } from '../gpu-timing/time.ts'
-import { directionalEnergy3D } from '../material-settings/energy.ts'
 import { dynamicResolution3D } from '../dynamic-resolution/scale.ts'
 import type { ModernTier3D } from '../render-graph/graph.ts'
 import type { FramePipeline3D, FrameTargets3D } from '@automataframework/3d'
 import { modernTier3D } from '../tier-table/table.ts'
 import { renderGraph3D } from '../render-graph/graph.ts'
 import { resources3D } from '../frame-targets/resources.ts'
-import { modernMaterial3D, type ModernSettings3D } from '../material-settings/settings.ts'
+import { surfaceData3D, type ModernSettings3D } from '../material-settings/settings.ts'
 import { sceneWGSL } from '../pbr-shaders/high.ts'
 import { sceneVertex, sceneFragment } from '../pbr-shaders-low/low.ts'
-import { sceneLayout3D, packScene3D, poseHistory3D, uniforms3D, type Command3D } from '../pbr-surface/vertices.ts'
+import { poseHistory3D } from '../skinned-pbr/history.ts'
+import { sceneLayout3D, packScene3D, type Command3D } from '../pbr-shaders/vertices.ts'
 import { figures3D } from '../skinned-splats/splats.ts'
 import { neutral3D } from '../lightmaps/atlas.ts'
 import { glPipeline3D } from '../lightmaps/gl.ts'
@@ -68,13 +68,14 @@ export function modernPhase1aPipeline3D(options: Partial<ModernSettings3D> = {})
         colour = tier === 'low' ? 'rgba8unorm' : 'rgba16float'
         renderer =
           native.kind === 'webgl2'
-            ? glPipeline3D(native.gl, resources)
+            ? glPipeline3D(native.gl, resources, settings)
             : gpuPipeline3D(
                 backend,
                 native.device,
                 native.context,
                 resources,
                 renderGraph3D(tier, { readDepth: true }),
+                settings,
                 clock.report,
               )
         if (options.lightField) settings.lightField = irradianceVolume3D(options.lightField, tier === 'low' ? 4 : 9)
@@ -86,11 +87,7 @@ export function modernPhase1aPipeline3D(options: Partial<ModernSettings3D> = {})
       configure(initial)
       meshes =
         scene?.meshes.map((mesh) => {
-          const material = modernMaterial3D(mesh, settings)
-          const data = uniforms3D()
-          data.set(directionalEnergy3D(material.roughness), 40)
-          data.set([...material.albedo, material.metallic], 16)
-          data.set([material.roughness, material.normalStrength, material.emissive, material.baked ? 0 : 1], 20)
+          const { material, data } = surfaceData3D(mesh, settings)
           return {
             shader,
             vertices: packScene3D(mesh),
@@ -127,7 +124,9 @@ export function modernPhase1aPipeline3D(options: Partial<ModernSettings3D> = {})
       currentClock.begin()
       const { width, height } = frameTargets
       const remember = history()
-      const submit = surface.begin()
+      const solid = [...meshes, ...frame.solid.draws.map((batch) => figure(batch, frame, width, height))]
+      const casters = solid.filter((command) => !command.atlas || !command.data[22])
+      const submit = surface.begin(casters, shot.position3D)
       const { x, y, z } = shot.position3D
       function draw(command: Command3D) {
         command.data.set(frame.projection)
@@ -136,8 +135,7 @@ export function modernPhase1aPipeline3D(options: Partial<ModernSettings3D> = {})
         if (command.figure && colour === 'rgba16float') remember(command.data)
         submit(command)
       }
-      for (const mesh of meshes) draw(mesh)
-      for (const batch of frame.solid.draws) draw(figure(batch, frame, width, height))
+      for (const command of solid) draw(command)
       frameTargets.drawFaded = (objects) => {
         for (const object of objects)
           for (const batch of object.draws) draw(figure(batch, frame, width, height, object.weight))

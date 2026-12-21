@@ -10,9 +10,13 @@ uniform highp vec4 drawData[20];
 #define d drawData
 vec3 tone(vec3 x){return sqrt(clamp(x*(2.51*x+.03)/(x*(2.43*x+.59)+.14),0.,1.));}
 vec2 energy(int i){vec4 pair=d[10+i/2];return i%2==1?pair.zw:pair.xy;}
+vec3 direct(vec3 base,float m,float r,vec3 n,vec3 p,vec3 l);
 vec3 shade(vec3 base,float m,float r,vec3 n,vec3 p,vec3 ambient,float power){
  if(power==0.)return ambient*mix(base,vec3(.04),m);
- vec3 v=normalize(d[9].xyz-p),l=normalize(vec3(-.5,.8,.6)),h=normalize(v+l);
+ return ambient*mix(base,mix(vec3(.04),base,m),m)+power*direct(base,m,r,n,p,normalize(vec3(-.5,.8,.6)));
+}
+vec3 direct(vec3 base,float m,float r,vec3 n,vec3 p,vec3 l){
+ vec3 v=normalize(d[9].xyz-p),h=normalize(v+l);
  float nv=max(.001,dot(n,v)),nl=max(0.,dot(n,l)),nh=max(0.,dot(n,h));
  vec3 f0=mix(vec3(.04),base,m),f=f0+(1.-f0)*pow(1.-clamp(dot(v,h),0.,1.),5.);
  float a=max(.0001,r*r*r*r),k=nh*nh*(a-1.)+1.;
@@ -24,7 +28,7 @@ vec3 shade(vec3 base,float m,float r,vec3 n,vec3 p,vec3 ambient,float power){
  vec3 multiple=f0*f0*loss/(1.-(1.-f0)*loss);
  vec3 reflected=f0*e.x+(1.-f0)*e.y+multiple;
  vec3 diffuse=max(vec3(0),1.-reflected)*(1.-m)*base;
- return ambient*mix(base,f0,m)+power*nl*(diffuse+single+multiple);
+ return nl*(diffuse+single+multiple);
 }`
 export const sceneVertex = `
 layout(location=0) in vec3 p;
@@ -49,6 +53,6 @@ void main(){
  vec4 lm=texture(atlas,uv1);
  float ao=d[5].w==0.?1.:.09+sky.x*(.55+.12*sky.z);
  vec3 base=d[4].rgb*texture(picture,uv).rgb;
- vec3 rgb=shade(base,d[4].w,d[5].x,n,world,lm.rgb*lm.a*8.*ao,d[5].w)+base*d[5].z;
+ vec3 rgb=illuminate(base,d[4].w,d[5].x,n,world,lm.rgb*lm.a*8.*ao,d[5].w,sky.x,normalize(n+vec3(sky.yz,0.)*.5))+base*d[5].z;
  colour=vec4(tone(rgb),1.);owner=uint(round(sky.w));
 }`

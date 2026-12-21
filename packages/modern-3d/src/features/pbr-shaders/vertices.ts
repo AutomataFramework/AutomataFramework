@@ -15,33 +15,40 @@ export type Command3D = {
 // 20 vectors of draw data, then 64 joints of three rows each, then the model transform.
 // WebGPU also takes the last projection, joint rows and model for motion vectors.
 export const uniforms3D = () => new Float32Array(416 * 4)
-export function poseHistory3D() {
-  let previous = new Map<number, Float32Array>()
-  return () => {
-    const last = previous
-    previous = new Map()
-    return (data: Float32Array) => {
-      const owner = data[35]!
-      const pose = data.slice(80, 864)
-      data.set(last.get(owner) ?? pose, 880)
-      previous.set(owner, pose)
-    }
-  }
-}
-export type Layout3D = { widths: number[]; instances?: boolean }
+export type Layout3D = { widths: number[]; splats?: boolean }
 export type Vertices3D = Float32Array<ArrayBuffer>
-export function attributes3D({ widths, instances }: Layout3D): GPUVertexBufferLayout {
+export function attributes3D({ widths }: Layout3D): GPUVertexBufferLayout {
   let offset = 0
   const attributes = widths.map((width, shaderLocation) => {
     const attribute = { shaderLocation, offset, format: ('float32x' + width) as GPUVertexFormat }
     offset += width * 4
     return attribute
   })
-  return { arrayStride: offset, attributes, stepMode: instances ? 'instance' : 'vertex' }
+  return { arrayStride: offset, attributes }
 }
 export function glVertices3D(gl: WebGL2RenderingContext, resources: Resources3D) {
+  const splats = new Map<Vertices3D, WebGLTexture>()
+  function bindSplats(points: Vertices3D) {
+    gl.bindVertexArray(null)
+    gl.activeTexture(gl.TEXTURE6)
+    const existing = splats.get(points)
+    if (existing) {
+      gl.bindTexture(gl.TEXTURE_2D, existing)
+      return
+    }
+    const height = Math.ceil(points.length / 4096)
+    const padded = new Float32Array(height * 4096)
+    padded.set(points)
+    const texture = resources.keep(gl.createTexture(), padded.byteLength, (value) => gl.deleteTexture(value))
+    splats.set(points, texture)
+    gl.bindTexture(gl.TEXTURE_2D, texture)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST)
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, 1024, height, 0, gl.RGBA, gl.FLOAT, padded)
+  }
   const arrays = new Map<Vertices3D, WebGLVertexArrayObject>()
   return (vertices: Vertices3D, layout: Layout3D) => {
+    if (layout.splats) return bindSplats(vertices)
     if (!arrays.has(vertices)) {
       const buffer = resources.keep(gl.createBuffer(), vertices.byteLength, (value) => gl.deleteBuffer(value))
       gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
@@ -53,7 +60,6 @@ export function glVertices3D(gl: WebGL2RenderingContext, resources: Resources3D)
       for (const { shaderLocation, offset } of attributes) {
         gl.enableVertexAttribArray(shaderLocation)
         gl.vertexAttribPointer(shaderLocation, layout.widths[shaderLocation]!, gl.FLOAT, false, arrayStride, offset)
-        if (layout.instances) gl.vertexAttribDivisor(shaderLocation, 1)
       }
     }
     gl.bindVertexArray(arrays.get(vertices)!)
@@ -61,10 +67,13 @@ export function glVertices3D(gl: WebGL2RenderingContext, resources: Resources3D)
 }
 export function gpuVertices3D(device: GPUDevice, resources: Resources3D) {
   const buffers = new Map<Vertices3D, GPUBuffer>()
-  return (vertices: Vertices3D) => {
+  return (vertices: Vertices3D, splats = false) => {
     if (!buffers.has(vertices)) {
       const buffer = resources.keep(
-        device.createBuffer({ size: vertices.byteLength, usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST }),
+        device.createBuffer({
+          size: vertices.byteLength,
+          usage: (splats ? GPUBufferUsage.STORAGE : GPUBufferUsage.VERTEX) | GPUBufferUsage.COPY_DST,
+        }),
         vertices.byteLength,
         (value) => value.destroy(),
       )
@@ -75,7 +84,7 @@ export function gpuVertices3D(device: GPUDevice, resources: Resources3D) {
   }
 }
 
-declare const GPUBufferUsage: Record<'VERTEX' | 'COPY_DST', number>
+declare const GPUBufferUsage: Record<'STORAGE' | 'VERTEX' | 'COPY_DST', number>
 export const sceneLayout3D = { widths: [3, 3, 3, 2, 2, 4] }
 export function packScene3D(mesh: BuiltMesh3D) {
   const vertices = new Float32Array(mesh.sky.length * 17)

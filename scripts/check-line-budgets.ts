@@ -141,6 +141,12 @@ export const parted: Record<string, Part[]> = {
     { name: 'rest', budget: 80, features: [] },
   ],
   'modern-3d': [
+    { name: 'image-light', budget: 250, features: ['image-light'] },
+    { name: 'sun-sky', budget: 200, features: ['sun-sky'] },
+    { name: 'shadow-cascades', budget: 300, features: ['shadow-cascades'] },
+    { name: 'shadow-filter', budget: 150, features: ['shadow-filter'] },
+    { name: 'light-clusters', budget: 300, features: ['light-clusters'] },
+    { name: 'forward-lights', budget: 150, features: ['forward-lights'] },
     { name: 'render-graph', budget: 300, features: ['render-graph'] },
     { name: 'frame-targets', budget: 200, features: ['frame-targets'] },
     { name: 'tier-table', budget: 150, features: ['tier-table'] },

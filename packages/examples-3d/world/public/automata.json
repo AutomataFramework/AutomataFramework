@@ -1,0 +1,22 @@
+{
+  "format": 1,
+  "id": "world",
+  "name": "Vintage harbour",
+  "size": [360, 360],
+  "languages": ["en"],
+  "start": "play",
+  "look3D": "vintage",
+  "assets": [],
+  "content": [
+    {
+      "id": "harbour",
+      "kind": "sectors3D",
+      "path": "content/harbour.json"
+    },
+    {
+      "id": "automata-boy",
+      "kind": "figure3D",
+      "path": "figures/automata-boy.json"
+    }
+  ]
+}

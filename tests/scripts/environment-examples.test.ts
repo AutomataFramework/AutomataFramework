@@ -154,3 +154,13 @@ test('RST-86 made files and intake are untracked everywhere', () => {
       expect.arrayContaining([file === '.gitignore' ? '**/public/built/' : 'public/built/', 'intake/']),
     )
 })
+
+test('the harbour setup follows the example and ignores unrelated world specs', () => {
+  const packages = temporary()
+  const world = game(packages, 'examples-3d/world')
+  const spec = join(packages, 'world.spec.ts')
+  writeFileSync(spec, '')
+  expect(buildExamples({ packages, tests: () => [spec] }).built).toBe(0)
+  expect(buildExamples({ packages, tests: () => [join(world, 'tests/world.spec.ts')] }).built).toBe(1)
+  expect(isBuiltFresh3D(world, content, testBakeProfile3D)).toBe(true)
+})

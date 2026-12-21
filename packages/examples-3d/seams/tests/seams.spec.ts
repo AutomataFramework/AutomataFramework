@@ -26,9 +26,10 @@ test.afterAll(() => {
 async function wings() {
   const { read, stage, tag } = (
     globalThis as typeof globalThis & {
-      __automata3D: { read(): Promise<Targets3D>; stage: Stage3D; tag: { mask: number } }
+      __automata3D: { read(): Promise<Targets3D>; stage: Stage3D; tag: { mask: number; paints: number } }
     }
   )['__automata3D']
+  await read()
   const { owner, colour, width, height } = await read()
   const canvas = stage.canvas.getBoundingClientRect()
   const boxes = Array.from(document.querySelectorAll('button, .words-chip'), (element) =>
@@ -58,6 +59,7 @@ async function wings() {
     bands: dark.some((row) => row > middle),
     calls: stage.stats().calls.figure3D,
     mask: tag.mask,
+    paints: tag.paints,
     warm,
     cool,
     covered,
@@ -91,21 +93,55 @@ for (const backend of ['webgl2', 'webgpu'])
       await button('Start').tap()
       const chip = page.locator('.hud .words-chip')
       const morph = button('Morph')
+      let tint = 'Off'
+      let paints = 0
       async function check(phase: string, marks = 'Both', mask = 7) {
-        await expect(chip).toHaveText(['Wings: ' + phase, 'Trim: ' + marks])
+        await expect(chip).toHaveText(['Wings: ' + phase, 'Trim: ' + marks, 'Tint: ' + tint])
         await expect(morph).toBeVisible()
         const hud = (await chip.first().boundingBox())!,
           control = (await morph.boundingBox())!
         expect(hud.y + hud.height).toBeLessThan(control.y)
         expect(control.x + control.width).toBeLessThanOrEqual(width)
         expect(control.y + control.height).toBeLessThanOrEqual(height)
+        const controls = await page.locator('button:visible, .hud .words-chip').evaluateAll((elements) =>
+          elements.map((element) => {
+            const { left, top, right, bottom, width: size, height: tall } = element.getBoundingClientRect()
+            return {
+              left,
+              top,
+              right,
+              bottom,
+              x: left + size / 2,
+              y: top + tall / 2,
+              radius: element.matches('button.pad') ? size / 2 : 0,
+            }
+          }),
+        )
+        for (const [index, box] of controls.entries()) {
+          expect(box.left).toBeGreaterThanOrEqual(0)
+          expect(box.top).toBeGreaterThanOrEqual(0)
+          expect(box.right).toBeLessThanOrEqual(width)
+          expect(box.bottom).toBeLessThanOrEqual(height)
+          for (const other of controls.slice(index + 1)) {
+            if (box.radius && other.radius)
+              expect(Math.hypot(box.x - other.x, box.y - other.y)).toBeGreaterThanOrEqual(box.radius + other.radius)
+            else
+              expect(
+                box.right <= other.left ||
+                  other.right <= box.left ||
+                  box.bottom <= other.top ||
+                  other.bottom <= box.top,
+              ).toBe(true)
+          }
+        }
         const pixels = await page.evaluate(wings)
         expect(pixels.backend).toBe(backend)
         if (process.env.SEAMS_SHOTS)
           await page.screenshot({
-            path: join(process.env.SEAMS_SHOTS, `${backend}-${width}x${height}-${phase}-${marks}.png`),
+            path: join(process.env.SEAMS_SHOTS, `${backend}-${width}x${height}-${phase}-${marks}-${tint}.png`),
           })
         expect(pixels.covered).toBe(0)
+        expect(pixels.paints).toBe(paints)
         expect(pixels.mask).toBe(mask)
         expect(pixels.calls).toBe(marks === 'Both' ? 3 : marks === 'None' ? 1 : 2)
         if (phase === 'Moon') {
@@ -116,10 +152,16 @@ for (const backend of ['webgl2', 'webgpu'])
       }
       const before = await check('Sun')
       await morph.tap()
+      paints++
       const after = await check('Moon')
       expect(before.warm).toBeGreaterThan(1000)
       expect(after.cool).toBeGreaterThan(1000)
       expect(after.height).toBeGreaterThan(before.height * 1.15)
+      await button('Tint').tap()
+      tint = 'On'
+      paints += 3
+      const tinted = await check('Moon')
+      expect(tinted.warm).toBeGreaterThan(after.warm + 1000)
       await button('Trim').tap()
       await check('Moon', 'None', 1)
       await button('Trim').tap()
@@ -128,7 +170,24 @@ for (const backend of ['webgl2', 'webgpu'])
       await check('Moon', 'Spots', 3)
       await button('Swap').tap()
       await check('Moon', 'Bands', 5)
+      await morph.tap()
+      paints++
+      await check('Sun', 'Bands', 5)
+      await button('Tint').tap()
+      tint = 'Off'
+      paints += 2
+      await check('Sun', 'Bands', 5)
+      await button('Trim').tap()
+      await check('Sun', 'None', 1)
+      await button('Trim').tap()
+      paints++
+      await check('Sun')
       await page.keyboard.press('KeyM')
-      await expect(chip.first()).toHaveText('Wings: Sun')
+      await expect(chip.first()).toHaveText('Wings: Moon')
+      await page.keyboard.press('KeyT')
+      await expect(chip.last()).toHaveText('Tint: On')
+      const keyboard = await page.evaluate(wings)
+      expect(keyboard.paints).toBe(paints + 4)
+      expect(keyboard.warm).toBeGreaterThan(after.warm + 1000)
       expect(errors).toEqual([])
     })

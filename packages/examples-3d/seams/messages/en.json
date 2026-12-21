@@ -1,5 +1,5 @@
 {
-  "howToPlay": "Morph changes the wings. Trim hides or shows both patterns. Swap switches between spots and bands.",
+  "howToPlay": "Morph changes the wings. Tint recolours them. Trim hides or shows both patterns. Swap switches between spots and bands.",
   "startShow": "Start",
   "wings": "Wings",
   "sun": "Sun",
@@ -8,5 +8,8 @@
   "both": "Both",
   "plain": "None",
   "spots": "Spots",
-  "bands": "Bands"
+  "bands": "Bands",
+  "tint": "Tint",
+  "off": "Off",
+  "on": "On"
 }

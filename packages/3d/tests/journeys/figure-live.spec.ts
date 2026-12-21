@@ -18,7 +18,7 @@ test.use({
 })
 for (const backend of ['webgl2', 'webgpu'])
   for (const look of ['plain', 'vintage', 'modern'])
-    test(`RST-106 and RST-107 live figure on ${backend} with ${look}`, async ({ page }) => {
+    test(`RST-106 and RST-107 live figure and RST-105 region parity on ${backend} with ${look}`, async ({ page }) => {
       const data = files('mesh')
       const errors: string[] = []
       page.on('pageerror', (error) => errors.push(error.message))
@@ -62,6 +62,7 @@ for (const backend of ['webgl2', 'webgpu'])
       expect(result.rowCharges).toBe(1)
       expect(Math.abs(result.released)).toBeLessThanOrEqual(1024)
       expect(result.owners).toEqual([0, 28, 29])
+      expect(result.identical).toEqual([true, true])
       expect(result.closed).toBe(0)
       expect(errors).toEqual([])
     })

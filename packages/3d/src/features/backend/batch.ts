@@ -1,6 +1,7 @@
 import type { TextureSource3D } from './texture.ts'
 export type GeometryDescription3D = {
   layer?: number
+  regions?: Uint8Array<ArrayBuffer>
   vertices: Float32Array<ArrayBuffer>
   live?: { dirty?: boolean; release?: () => void }
   skin?: Float32Array<ArrayBuffer>

@@ -22,12 +22,13 @@ async function exercise(name: string) {
   const binding = { attributes: new Float32Array(24), offsets: new Float32Array(4) }
   const cloth = ({ geometry }: DrawList3D['solid']['draws'][number]) =>
     geometry.program?.pass === 'mesh' ? binding : undefined
-  const pipeline =
+  const makePipeline = () =>
     name === 'modern'
       ? modernLook3D({ cloth, film: { jitter: false } })
       : name === 'vintage'
         ? vintageCorePipeline3D({ cloth })
         : framePipeline3D(plainLook3D)
+  const pipeline = makePipeline()
   const charges: number[] = []
   let rows = 0,
     uploads = 0
@@ -71,14 +72,16 @@ async function exercise(name: string) {
       pipeline.draw(frame, shot, hooks)
     },
   }
-  const stage = await provide(own, () =>
-    openStage3D({ looks: [probe] })({
-      parent: document.body,
-      pixelArt: false,
-      manifest: { ...settings, look3D: 'probe' },
-      read: async (path) => (await fetch(path)).blob(),
-    }),
-  )
+  const open = (context: typeof own, look: FramePipeline3D) =>
+    provide(context, () =>
+      openStage3D({ looks: [look] })({
+        parent: document.body,
+        pixelArt: false,
+        manifest: { ...settings, look3D: look.name },
+        read: async (path) => (await fetch(path)).blob(),
+      }),
+    )
+  const stage = await open(own, probe)
   stage.limitPixelRatio(1)
   let separate = false
   const game: Game<number> = {
@@ -157,6 +160,39 @@ async function exercise(name: string) {
   const { owner } = await stage.readTargets3D()
   const owners = [...new Set(owner)].toSorted()
   stage.release()
+  // Compare first frames so temporal history and adaptive exposure are identical.
+  async function firstFrame(region?: number) {
+    const context = createContext()
+    const renderer = await open(context, makePipeline())
+    renderer.limitPixelRatio(1)
+    provide(context, () => {
+      registerFigure3D(
+        'bird',
+        region === undefined ? mesh : { ...mesh, regions: new Uint8Array([0, region, region]) },
+        rig,
+      )
+      registerFigure3D('mist', region === undefined ? cloud : { ...cloud, regions: new Uint8Array([region]) }, rig)
+    })
+    renderer.draw(
+      game,
+      provide(context, () => newState(game, { players: 1, seed: 1 })),
+    )
+    const targets = await renderer.readTargets3D()
+    if (
+      renderer.rendererName3D() !== stage.rendererName3D() ||
+      !targets.owner.includes(28) ||
+      !targets.owner.includes(29)
+    )
+      throw Error('Expected the mesh and cloud on the selected backend.')
+    renderer.release()
+    return targets
+  }
+  const plain = await firstFrame()
+  const identical = [await firstFrame(0), await firstFrame(255)].map((result) =>
+    (['owner', 'depth', 'colour'] as const).every(
+      (key) => plain[key].length === result[key].length && plain[key].every((value, i) => value === result[key][i]),
+    ),
+  )
   return {
     backend: stage.rendererName3D(),
     refusals,
@@ -171,6 +207,7 @@ async function exercise(name: string) {
     attributes,
     released,
     owners,
+    identical,
     closed: bytes(),
   }
 }

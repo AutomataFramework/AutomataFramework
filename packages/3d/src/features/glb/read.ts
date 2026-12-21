@@ -110,7 +110,23 @@ function chunks(bytes: Uint8Array) {
     offset += length
     return part
   }
-  const parsed = schema.parse(JSON.parse(new TextDecoder('utf8', { fatal: true }).decode(chunk(0x4e4f534a))))
+  const json: unknown = JSON.parse(new TextDecoder('utf8', { fatal: true }).decode(chunk(0x4e4f534a)))
+  const result = schema.safeParse(json)
+  if (!result.success) {
+    const meshes = schema.pick({ meshes: true }).safeParse(json)
+    const invalid = new Set(
+      result.error.issues.filter(({ path }) => path[0] === 'accessors').map(({ path }) => path[1]),
+    )
+    if (
+      meshes.success &&
+      meshes.data.meshes.some(({ primitives }) =>
+        primitives.some(({ attributes }) => '_REGION' in attributes && invalid.has(attributes['_REGION'])),
+      )
+    )
+      throw new ModelError('has invalid _REGION data')
+    throw result.error
+  }
+  const parsed = result.data
   const binary = offset < bytes.length ? chunk(0x004e4942) : new Uint8Array()
   if (offset !== bytes.length) throw new ModelError('has unexpected extra data')
   return { parsed, binary }

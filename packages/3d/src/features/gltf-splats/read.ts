@@ -31,9 +31,9 @@ function points({ source, accessor }: Omit<Model3D, 'meshes'>, primitive: Primit
   }
   function read(name: string, type: string, formats = [5126], normalize: boolean | 'either' = true) {
     const slot = required(attributes[name])
-    const entry = required(source.accessors[slot])
+    const entry = source.accessors[slot]
     if (
-      entry.type !== type ||
+      entry?.type !== type ||
       entry.count !== count ||
       !formats.includes(entry.componentType) ||
       (entry.componentType !== 5126 && normalize !== 'either' && entry.normalized !== normalize)
@@ -90,6 +90,7 @@ function points({ source, accessor }: Omit<Model3D, 'meshes'>, primitive: Primit
     colours,
     matrix,
     ...skin,
+    ...(attributes['_REGION'] !== undefined && { regions: new Uint8Array(read('_REGION', 'SCALAR', [5121], false)) }),
     ...(primitive.extras !== undefined && { extras: primitive.extras }),
     ...(cloth && { cloth }),
   }

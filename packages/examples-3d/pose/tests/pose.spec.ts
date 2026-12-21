@@ -1,0 +1,116 @@
+import { test, expect } from '@playwright/test'
+import { join } from 'node:path'
+import { buildPose, buildCapsule } from '../../../../scripts/preview.ts'
+import type { Targets3D } from '@automataframework/3d'
+type Browser = typeof globalThis & {
+  button: number
+  __automata3D: {
+    read(): Promise<Targets3D>
+    yaw(): number
+    action(): string
+    position(): { x: number; y: number; z: number }
+  }
+}
+test.use({
+  browserName: 'chromium',
+  hasTouch: true,
+  launchOptions: {
+    ...(process.env.AUTOMATA_CHROMIUM ? { executablePath: process.env.AUTOMATA_CHROMIUM } : {}),
+    args: ['--enable-unsafe-webgpu', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+  },
+})
+for (const route of ['/pose/', '/capsule/'])
+  test('RST-67 and RST-68 walk and act on ' + route, async ({ page }, info) => {
+    test.setTimeout(150000)
+    const folder = info.outputPath('course')
+    await (route === '/pose/' ? buildPose : buildCapsule)(folder)
+    const errors: string[] = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    await page.route('http://localhost' + route + '**', (request) =>
+      request.fulfill({
+        path: join(folder, new URL(request.request().url()).pathname.slice(route.length) || 'index.html'),
+      }),
+    )
+
+    await page.addInitScript(() => Object.defineProperty(navigator, 'gpu', { value: undefined }))
+    await page.addInitScript(() => {
+      const host = globalThis as Browser
+      host.button = -1
+      Object.defineProperty(navigator, 'getGamepads', {
+        value: () => [
+          {
+            index: 0,
+            connected: true,
+            mapping: 'standard',
+            axes: [0, 0, 0, 0],
+            buttons: Array.from({ length: 16 }, (_, i) => ({
+              pressed: host.button === i,
+              value: Number(host.button === i),
+            })),
+          },
+        ],
+      })
+    })
+    await page.goto('http://localhost' + route)
+    await page.waitForFunction(() => !!(globalThis as Browser)['__automata3D'])
+    const pixels = await page.evaluate(async () => {
+      const { owner } = await (globalThis as Browser)['__automata3D'].read()
+      return [owner.includes(60001), owner.some((id) => id >= 7 && id <= 30)]
+    })
+    expect(pixels).toEqual([true, true])
+    const canvas = page.locator('canvas')
+    const yaw = () => page.evaluate(() => (globalThis as Browser)['__automata3D'].yaw())
+    const touch = (type: string, clientX: number) =>
+      canvas.dispatchEvent(type, { pointerType: 'touch', pointerId: 5, clientX, clientY: 150 })
+    async function drag() {
+      await touch('pointerdown', 80)
+      await touch('pointermove', 150)
+      await touch('pointerup', 150)
+      await expect.poll(yaw).not.toBe(0)
+    }
+    await drag()
+    await page.keyboard.press('KeyC')
+    await expect.poll(yaw).toBe(0)
+    // Headless Chromium can deny the native request. Only simulate the resulting state after a real denial.
+    await canvas.evaluate((target) => {
+      function change(locked: boolean) {
+        Object.defineProperty(document, 'pointerLockElement', { configurable: true, value: locked ? target : null })
+        document.dispatchEvent(new Event('pointerlockchange'))
+      }
+      document.addEventListener(
+        'pointerlockerror',
+        () => {
+          document.exitPointerLock = () => change(false)
+          change(true)
+        },
+        { once: true },
+      )
+    })
+    await canvas.click()
+    await page.waitForFunction(() => !!document.pointerLockElement)
+    await page.keyboard.press('Escape')
+    await page.waitForFunction(() => !document.pointerLockElement)
+
+    const action = () => page.evaluate(() => (globalThis as Browser)['__automata3D'].action())
+    const expected = route === '/pose/' ? 'reach' : 'jump'
+    await page.locator('#act').tap()
+    await expect.poll(action).toBe(expected)
+    await expect.poll(action, { timeout: 20000 }).toBe('')
+    await page.keyboard.press('Space')
+    await expect.poll(action).toBe(expected)
+    await expect.poll(action, { timeout: 20000 }).toBe('')
+    await page.evaluate(() => {
+      ;(globalThis as Browser).button = 0
+    })
+    await expect.poll(action).toBe(expected)
+    await page.evaluate(() => {
+      ;(globalThis as Browser).button = -1
+    })
+    await page.keyboard.down('KeyD')
+    await page.waitForFunction(() => (globalThis as Browser)['__automata3D'].position().x > 10.3, undefined, {
+      timeout: 90000,
+    })
+    await page.keyboard.up('KeyD')
+    expect(await page.evaluate(() => (globalThis as Browser)['__automata3D'].position().y)).toBeGreaterThan(0.5)
+    expect(errors).toEqual([])
+  })

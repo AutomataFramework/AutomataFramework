@@ -441,7 +441,14 @@ test('RST-1 tools keep 3,000 lines across six parts and 60 for command packs', (
   }
 })
 
-for (const folder of ['examples-3d/figure', 'examples-3d/looks', 'examples-3d/world', 'examples-3d/props'])
+for (const folder of [
+  'examples-3d/pose',
+  'examples-3d/capsule',
+  'examples-3d/figure',
+  'examples-3d/looks',
+  'examples-3d/world',
+  'examples-3d/props',
+])
   test(folder + ' counts only source up to 120 lines', () => {
     const root = plant(120, folder + '/src')
     plant(121, folder + '/tests', root)
@@ -549,6 +556,13 @@ test('build-3d/build budget', () => {
 
 test('characters-3d counts each authoring part and the three entries separately', () => {
   const characterParts = {
+    'motion-intent': 150,
+    gait: 250,
+    'body-motion': 200,
+    hands: 150,
+    'face-motion': 150,
+    actions: 200,
+    'motion-layer': 150,
     'appearance-schema': 250,
     palette: 80,
     'body-shape': 250,

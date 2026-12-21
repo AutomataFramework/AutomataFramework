@@ -337,6 +337,10 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | [Sculpt a skinned body and face](../../packages/characters-3d/README.md#sculpt-a-skinned-mesh-in-node) | `packages/characters-3d/tests/shape.test.ts` | "RST-38 a grounded skinned figure reaches its requested height" |
 | [Fit clothing and hair and paint one atlas](../../packages/characters-3d/README.md#fit-clothing-and-hair-in-node) | `packages/characters-3d/tests/outfit.test.ts` | "a custom skin replaces the source alongside the painted fabrics" |
 | [Author and bake two skinned characters](../../packages/characters-3d/README.md#author-a-figure) | `packages/characters-3d/tests/author.test.ts` | "RST-37 and RST-44" |
+| Walk, plant feet and perform eight gestures at 60 Hz | `packages/characters-3d/tests/motion.test.ts` | "RST-40 stance stays locked" |
+| Compare saved pose numbers in browsers | `packages/characters-3d/tests/motion.spec.ts` | "RST-36 compare the 240-tick walk" |
+| Reach and wave on a slope | `packages/examples-3d/pose/tests/pose.spec.ts` | "RST-67 and RST-68" |
+| Jump and climb steps with a floating capsule | `packages/examples-3d/capsule/tests/capsule.spec.ts` | "RST-67 and RST-68" |
 | Read provenance and catch edited figures | `packages/tools/tests/features/commands/packs.test.ts` | "RST-37 author, record, bake and reject edited figures in a game" |
 | List figure controls and check appearances | `packages/tools/tests/features/commands/packs.test.ts` | "RST-2 figure limits and check are discovered together on the CLI and MCP" |
 | Check [a sector plan](../examples/sectors3D.json) with `automata environment check yard` | `packages/tools/tests/features/commands/packs.test.ts` | "RST-2 environment check reads the same plans without writing through CLI and MCP" |

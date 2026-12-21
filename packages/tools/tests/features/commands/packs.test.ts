@@ -272,12 +272,20 @@ test('RST-2 figure limits and check are discovered together on the CLI and MCP',
   const modules = join(cwd, 'node_modules/@automataframework')
   mkdirSync(modules)
   symlinkSync(join(import.meta.dirname, '../../../../characters-3d'), join(modules, 'characters-3d'))
-  expect(await toolNames(cwd)).toEqual([...before, 'figure_limits', 'figure_check', 'figure_author', 'figure_record'])
-  expect((await loadCommands(cwd)).slice(-4).map(({ name }) => name)).toEqual([
+  expect(await toolNames(cwd)).toEqual([
+    ...before,
+    'figure_limits',
+    'figure_check',
+    'figure_author',
+    'figure_record',
+    'figure_pose',
+  ])
+  expect((await loadCommands(cwd)).slice(-5).map(({ name }) => name)).toEqual([
     'figure limits',
     'figure check',
     'figure author',
     'figure record',
+    'figure pose',
   ])
   const limits = await cli(cwd, ['figure', 'limits', '--base', 'automata-girl'])
   expect(limits.code).toBe(0)
@@ -334,6 +342,10 @@ test('RST-37 author, record, bake and reject edited figures in a game', async ()
   const source = readFileSync(join(import.meta.dirname, '../../../../../docs/examples/appearance3D.json'), 'utf8')
   writeFileSync(recipe, source)
   expect(await cli(cwd, ['figure', 'author', 'keeper'])).toEqual({ code: 0, said: 'Authored keeper.' })
+  const pose = await cli(cwd, ['figure', 'pose', 'keeper'])
+  expect(pose.code).toBe(0)
+  expect(JSON.parse(pose.said).frames[2]).toMatchObject({ tick: 60, joints: { handRight: expect.any(Array) } })
+  expect(await mcp(cwd, 'figure_pose', { id: 'keeper' })).toEqual({ error: false, said: pose.said })
   const record = await cli(cwd, ['figure', 'record', 'keeper'])
   expect(JSON.parse(record.said).base).toBe('automata-girl')
   expect(await mcp(cwd, 'figure_record', { id: 'keeper' })).toEqual({ error: false, said: record.said })

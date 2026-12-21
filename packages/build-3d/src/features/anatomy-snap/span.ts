@@ -31,9 +31,14 @@ export function measureSpan3D(plan: CompiledSectors3D, on: string) {
   const slope = portal ? 0 : sx * axis.x + sz * axis.z
   const normal = kind === 'floor' ? normalize3D({ x: -sx, y: 1, z: -sz }) : { x: -axis.z, y: 0, z: axis.x }
   const cornerOrigin = (groups: readonly { positions: readonly number[] }[]) => {
-    const loop = sector.loop2D
-    const index = loop.findIndex(([x, z]) => x === a[0] && z === a[1])
-    const previous = loop.at(index - 1)!
+    let previous: Point2D | undefined
+    for (const loop of [sector.loop2D, ...(sector.holes2D ?? [])]) {
+      const index = loop.findIndex(([x, z]) => x === a[0] && z === a[1])
+      if (index < 0) continue
+      previous = loop.at(index - 1)
+      break
+    }
+    if (!previous) throw Error('Missing corner ' + on + '.')
     const incoming = normalize3D({ x: a[0] - previous[0], y: 0, z: a[1] - previous[1] })
     // The sum of the inward normals projects equally onto both wall normals.
     const projection = 1 + incoming.x * axis.x + incoming.z * axis.z
@@ -41,7 +46,7 @@ export function measureSpan3D(plan: CompiledSectors3D, on: string) {
     let radius = 0
     for (const { positions } of groups)
       for (let i = 0; i < positions.length; i += 3)
-        radius = Math.max(radius, Math.hypot(positions[i]!, positions[i + 2]!))
+        radius = Math.max(radius, length2D({ x: positions[i]!, y: positions[i + 2]! }))
     const distance = (radius + 0.12) / projection
     const x = a[0] + (normal.x - incoming.z) * distance
     const z = a[1] + (normal.z + incoming.x) * distance

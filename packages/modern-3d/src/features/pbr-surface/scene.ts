@@ -1,3 +1,4 @@
+import { shellCorners } from '../ambient-occlusion/corners.ts'
 import { irradianceAt3D, type BuiltMesh3D, type TextureSource3D } from '@automataframework/3d'
 import { surfaceData3D, type ModernSettings3D } from '../material-settings/settings.ts'
 import { sceneWGSL } from '../pbr-shaders/high.ts'
@@ -16,7 +17,22 @@ function spansTwoMetres(positions: Float32Array) {
   }
   return false
 }
-const shader = { layout: sceneLayout3D, vertex: sceneVertex, fragment: sceneFragment, wgsl: sceneWGSL() }
+const bayer = '0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5'
+const fragment = sceneFragment.replace(
+  'void main(){',
+  `void main(){
+ if(d[9].w<.99){
+ const int rank[16]=int[16](${bayer});ivec2 cell=ivec2(gl_FragCoord.xy)&3;
+ if(d[9].w*16.<float(rank[cell.x+4*cell.y])+.5)discard;}`,
+)
+const wgsl = sceneWGSL().replace(
+  '@fragment fn fragment(i:Point)->Result{',
+  `@fragment fn fragment(i:Point)->Result{
+ if(d[9].w<.99){
+ let rank=array<i32,16>(${bayer});let cell=vec2i(i.clip.xy)&vec2i(3);
+ if(d[9].w*16.<f32(rank[cell.x+4*cell.y])+.5){discard;}}`,
+)
+const shader = { layout: sceneLayout3D, vertex: sceneVertex, fragment, wgsl }
 const waterShader = { ...shader, wgsl: sceneWGSL(true) }
 export function sceneCommands3D(
   meshes: readonly BuiltMesh3D[],
@@ -24,11 +40,12 @@ export function sceneCommands3D(
   neutral: TextureSource3D,
   low: boolean,
 ) {
+  const corners = shellCorners(meshes)
   const solid = meshes.map((mesh): Command3D => {
     const { material, data } = surfaceData3D(mesh, settings)
+    data[39] = 1
     const vertices = packScene3D(mesh)
-    // Adjacent sectors share a wall plane, with one inward normal per side.
-    data[35] = Number(!!mesh.lightmapRegion)
+    corners(mesh, data)
     const decal = mesh.material?.startsWith('decal-') ?? false
     data[31] = Number(decal)
     if (mesh.lightmapRegion && material.baked) {
@@ -51,20 +68,14 @@ export function sceneCommands3D(
         )
       }
     }
-    return {
-      shader,
-      vertices,
-      data,
-      decal,
-      image: material.texture,
-      atlas: material.baked ?? settings.lightmap ?? neutral,
-      normal: material.normal,
-      blend: false,
-    }
+    const { texture: image, baked, normal } = material
+    const atlas = baked ?? settings.lightmap ?? neutral
+    return { shader, vertices, data, decal, image, atlas, normal, blend: false }
   })
   const { water } = settings
   if (!water || !low) return solid
   const data = uniforms3D()
+  data[39] = 1
   data[24] = 1
   data[22] = 1
   const pond = { shader: waterShader, vertices: pond3D(water), data, atlas: neutral, blend: false }

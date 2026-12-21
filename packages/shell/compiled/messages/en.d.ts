@@ -290,6 +290,7 @@
 /** @typedef {{ host: NonNullable<unknown> }} Picturesavedtohost3Inputs */
 /** @typedef {{}} Pinchin1Inputs */
 /** @typedef {{}} Pinchout1Inputs */
+/** @typedef {{}} PlainInputs */
 /** @typedef {{}} Playagain1Inputs */
 /** @typedef {{}} Playnextepisode2Inputs */
 /** @typedef {{}} Playreplay1Inputs */
@@ -763,6 +764,7 @@ export const picturesavedhere2: (inputs: Picturesavedhere2Inputs) => LocalizedSt
 export const picturesavedtohost3: (inputs: Picturesavedtohost3Inputs) => LocalizedString;
 export const pinchin1: (inputs: Pinchin1Inputs) => LocalizedString;
 export const pinchout1: (inputs: Pinchout1Inputs) => LocalizedString;
+export const plain: (inputs: PlainInputs) => LocalizedString;
 export const playagain1: (inputs: Playagain1Inputs) => LocalizedString;
 export const playnextepisode2: (inputs: Playnextepisode2Inputs) => LocalizedString;
 export const playreplay1: (inputs: Playreplay1Inputs) => LocalizedString;
@@ -1335,6 +1337,7 @@ export type Picturesavedtohost3Inputs = {
 };
 export type Pinchin1Inputs = {};
 export type Pinchout1Inputs = {};
+export type PlainInputs = {};
 export type Playagain1Inputs = {};
 export type Playnextepisode2Inputs = {};
 export type Playreplay1Inputs = {};

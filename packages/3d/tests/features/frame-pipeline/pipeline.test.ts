@@ -106,3 +106,84 @@ test('RST-113 a missing retro adapter leaves the physical pipeline selected', ()
   pipelines.look('modern')
   expect(pipelines.look3D()).toEqual(before)
 })
+
+test('Plain uploads built meshes once, refreshes opacity and releases every buffer on switch', () => {
+  const backend = attachNative3D(referenceBackend3D, contexts[0]!)
+  const createProgram = backend.createProgram
+  let programs = 0
+  backend.createProgram = (source) => {
+    if (source.pass === 'mesh') programs++
+    return createProgram(source)
+  }
+  let uploads = 0,
+    releases = 0
+  backend.createGeometry = (geometry) => {
+    uploads++
+    if (geometry.live)
+      geometry.live.release = () => {
+        releases++
+      }
+    return geometry
+  }
+  const mesh = {
+    owner: 7,
+    positions: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]),
+    normals: new Float32Array(9),
+    tangents: new Float32Array(9),
+    uv: new Float32Array(6),
+    lightmapUV: new Float32Array(6),
+    sky: new Uint8Array(3),
+    bentNormals: new Int8Array(6),
+  }
+  let alpha = 1
+  const scene = { meshes: [mesh], opacity: (owner: number) => (owner === 7 ? alpha : 1) }
+  const pipelines = pipelineSwitch3D([plainLook3D, automataLook3D], 'plain')
+  const frame = provide(createContext(), () => drawing3D(backend))
+  const shot = frame.drawing.shot
+  const list = frame.list(projection3D(shot, settings.size, { left: 0, top: 0, right: 320, bottom: 180 }), () => {})
+  const seen: number[] = []
+  backend.drawSurfaces = ({ draws }) => {
+    expect(draws).toHaveLength(1)
+    expect(draws[0]!.uniforms[35]).toBe(7)
+    seen.push(draws[0]!.uniforms[19]!)
+  }
+  const initial = uploads
+  const initialPrograms = programs
+  const pipeline = pipelines.activate(backend, scene, 1)
+  pipeline.resize(...settings.size)
+  for (const value of [1, 0.5, 0]) {
+    alpha = value
+    pipeline.draw(list, shot, { postSolid() {}, beforePresent() {} })
+  }
+  expect(seen).toEqual([1, 0.5, 0])
+  expect(uploads - initial).toBe(1)
+  expect(backend.gpuBytes()).toBe(3 * 11 * 4)
+  pipelines.look('automata')
+  pipelines.activate(backend, null, 1)
+  expect(releases).toBe(1)
+  expect(backend.gpuBytes()).toBe(0)
+  pipelines.look('plain')
+  pipelines.activate(backend, scene, 1)
+  expect(programs - initialPrograms).toBe(1)
+  pipelines.close()
+  expect(releases).toBe(2)
+  expect(backend.gpuBytes()).toBe(0)
+})
+
+test('Plain sets the pixel floor for splats inheriting solid and faded programs', () => {
+  const backend = attachNative3D(referenceBackend3D, contexts[0]!)
+  const pipeline = framePipeline3D(plainLook3D)
+  const frame = provide(createContext(), () => drawing3D(backend))
+  const shot = frame.drawing.shot
+  const list = frame.list(projection3D(shot, settings.size, { left: 0, top: 0, right: 320, bottom: 180 }), () => {})
+  const program = { ...list.solid.program, pass: 'splat' as const }
+  const solid = { geometry: { vertices: new Float32Array() }, uniforms: new Float32Array(40) }
+  const faded = { ...solid, uniforms: new Float32Array(40) }
+  list.solid = { ...list.solid, program, draws: [solid] }
+  list.faded.push({ program, draws: [faded], distance: 2, owner: 1, weight: 0.5 })
+  pipeline.open(backend, null, 1)
+  pipeline.resize(256, 128)
+  pipeline.draw(list, shot, { postSolid() {}, beforePresent() {} })
+  for (const { uniforms } of [solid, faded]) expect(Array.from(uniforms.slice(30, 32))).toEqual([1.5 / 256, 1.5 / 128])
+  pipeline.close()
+})

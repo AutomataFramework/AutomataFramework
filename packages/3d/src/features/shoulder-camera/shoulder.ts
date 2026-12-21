@@ -41,8 +41,9 @@ export type ShoulderCamera3D = ReturnType<typeof createShoulderCamera3D>
 
 export function createShoulderCamera3D({ shoulder }: typeof defaults = defaults) {
   return {
-    tier: 'far' as SpringArm3D['tier'],
-    length: shoulder.tiers.far,
+    tier: shoulder.restTier as SpringArm3D['tier'],
+    length: shoulder.tiers[shoulder.restTier],
+    floorY: 0,
     velocity: 0,
     aimStrength: 0.5,
     yaw: 0,
@@ -156,6 +157,15 @@ export function updateShoulderCamera3D(
 ): void {
   turn(camera, input, tick, settings, query)
   follow(camera, input.target, settings)
+  const { target } = input
+  if (target.grounded) camera.floorY = target.position3D.y
+  else {
+    const ground = query?.ground(camera.pivot3D, settings.shoulder.tiers.far + settings.shoulder.headHeight, {
+      mask: settings.shoulder.armMask,
+      skip: [target.body],
+    })
+    if (ground) camera.floorY = ground.position3D.y
+  }
   const backward = scale3D(forward3D(camera.yaw, camera.pitch), -1)
   springArm3D(camera, camera.pivot3D, backward, input.target, query, settings.shoulder, input.fadeable)
   updateFeel3D(camera, input.target, input.widen ?? 0, settings.shoulder)
@@ -168,5 +178,6 @@ export function shoulderShot3D(camera: ShoulderCamera3D, settings = defaults, mo
   const target3D = { ...camera.pivot3D }
   const position3D = subtract3D(target3D, scale3D(forward3D(camera.yaw, camera.pitch), camera.length))
   if (!motion) position3D.y += camera.dip.value
+  position3D.y = Math.max(camera.floorY + 0.25, position3D.y)
   return { position3D, target3D, fieldOfView: settings.shoulder.fieldOfView + (motion ? 0 : camera.widen.value) }
 }

@@ -6,7 +6,7 @@ import { environment3D } from '../src/features/image-light/cube.ts'
 import { intersects3D } from '../src/features/light-clusters/bounds.ts'
 import { moodSun3D, sunlight3D, sky3D, skyClear3D } from '../src/features/sun-sky/sky.ts'
 import { filmData3D, moods3D } from '../src/features/tone-map/grade.ts'
-import { directionalEnergy3D } from '../src/features/material-settings/energy.ts'
+import { directionalEnergy3D } from '../src/features/image-light/energy.ts'
 import { cascade3D, pointView3D } from '../src/features/shadow-filter/matrices.ts'
 import type { Command3D } from '../src/features/pbr-shaders/vertices.ts'
 const origin = { x: 0, y: 0, z: 0 }

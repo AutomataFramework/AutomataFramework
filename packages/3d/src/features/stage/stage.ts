@@ -72,7 +72,7 @@ export function openStage3D({
       const { preset, ...changes } = selected
       selected = lookSettings3D(preset, changes)
     }
-    const pipelines = pipelineSwitch3D([automataLook3D, plainLook3D, ...looks], requested || selected)
+    const pipelines = pipelineSwitch3D([...looks, automataLook3D, plainLook3D], requested || selected)
     await Promise.all(looks.map((look) => 'prepare' in look && look.prepare?.(scene)))
     const backend = await openBackend3D(canvas)
     const { begin, drawing, list, load } = provide(own, () => drawing3D(backend))

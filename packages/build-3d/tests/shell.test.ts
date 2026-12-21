@@ -38,6 +38,10 @@ test('RST-17 indexed shell preserves holes, slopes and both wall cuts through th
     }
     expect(Math.abs(area - 31)).toBeLessThan(1 / 65536)
     for (let index = 0; index < positions.length; index += 3) {
+      expect(Array.from(mesh.uv.subarray((index / 3) * 2, (index / 3) * 2 + 2))).toEqual([
+        positions[index]!,
+        positions[index + 2]!,
+      ])
       const distance = positions[index + 2]! - 6
       expect(positions[index + 1]).toBe(side === 'floor' ? distance / 8 : 4 + distance / 4)
       expect(Math.sign(normals[index + 1]!)).toBe(side === 'floor' ? 1 : -1)

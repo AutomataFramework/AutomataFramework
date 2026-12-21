@@ -150,28 +150,31 @@ async function session(context: BrowserContext, kind: string) {
   }
   async function close() {
     const counts = await page.evaluate(async () => {
-      const { stage, game, state, backend } = window.studio
+      const { stage, game, state, backend, released, plainVertices, counts: opened } = window.studio
       stage.look('plain')
-      // Measure after Vintage closes, before Plain allocates its own bone rows.
-      let plain = -1
-      stage.draw(
-        {
-          ...game,
-          draw(snapshot) {
-            plain = backend.gpuBytes()
-            game.draw?.(snapshot)
-          },
-        },
-        state,
-      )
+      stage.draw(game, state)
+      // Plain owns the built scene after the switch. Check each renderer at the handoff.
+      const plain = backend.gpuBytes()
+      const vintageReleased = released.at(-1)
       stage.look('vintage')
       stage.draw(game, state)
       const { owner } = await stage.readTargets3D()
       const reopened = backend.gpuBytes()
       stage.release()
-      return [plain, reopened, backend.gpuBytes(), owner.includes(60001), owner.includes(100)]
+      // The shared backend retains its draw buffers until stage release.
+      const geometryBytes = plainVertices * 11 * Float32Array.BYTES_PER_ELEMENT
+      return [
+        vintageReleased,
+        reopened,
+        backend.gpuBytes(),
+        owner.includes(60001),
+        owner.includes(100),
+        plain,
+        plain - opened.at(-2)! - geometryBytes,
+      ]
     })
-    expect(counts).toEqual([0, expect.any(Number), 0, true, true])
+    expect(counts).toEqual([0, expect.any(Number), 0, true, true, expect.any(Number), 0])
+    expect(counts[5]).toBeGreaterThan(0)
     expect(counts[1]).toBeGreaterThan(0)
     await page.close()
   }

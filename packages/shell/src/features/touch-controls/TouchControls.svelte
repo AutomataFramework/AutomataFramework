@@ -1,16 +1,15 @@
 <script lang="ts">
   import { aside } from '../touch-aside/aside.ts'
-  import { waapi } from 'animejs/waapi'
   import { getContext, onMount, tick } from 'svelte'
   import { SvelteMap } from 'svelte/reactivity'
   import type { Host } from '../host/host.ts'
-  import { easeOf, fadeTo } from '../theme/moves.ts'
+  import { fadeTo } from '../theme/moves.ts'
   import { fadeAfterMs, strengthOf } from './fade.ts'
-  import { nearbyControl, stickPlace, stickTakes } from '../floating-stick/floating.ts'
+  import { type Spot, controlMeant } from '../touch-places/nearest.ts'
+  import { returnStick, stickHome, stickPlace, stickTakes } from '../floating-stick/floating.ts'
   import { pxOf, sizeLevel } from '../touch-places/places.ts'
-  import type { Spot } from '../touch-places/nearest.ts'
   import { stickPush } from '../touch-places/push.ts'
-  import { wordOrLetter } from './word.ts'
+  import { fitWord } from './word.ts'
 
   /** `editing` is the move-and-resize panel: a drag moves a control instead of pressing it. */
   let { editing = false }: { editing?: boolean } = $props()
@@ -20,20 +19,17 @@
 
   let box: HTMLElement | undefined = $state()
   let pushes: Record<string, [number, number]> = $state({})
-  // What a finger holds now. When the controls go away (a menu opens, the game ends, a key hides them) the finger is
-  // lifted where no control hears it, so each one is let go here instead: a held stick never keeps walking. A turned
-  // phone moves every control from under its finger: each is let go once, and that finger is heard no more.
   const holding = new SvelteMap<string, 'button' | 'stick'>()
   function letGo(): void {
     for (const [action, kind] of holding) host.touchInput(action, kind === 'stick' ? [0, 0] : false)
     holding.clear()
     followed.clear()
+    floatAt = null
     pushes = {}
   }
   onMount(() => letGo)
-  // Fingers that missed every control but meant one, or brought the floating stick, by their pointer; and where the
-  // floating stick sits now, in the box's pixels.
   const followed = new Map<number, { action: string; kind: 'button' | 'stick' }>()
+  let floatOrigin: [number, number]
   let floatAt: [number, number] | null = $state(null)
   const placement = $derived(editing ? null : { store: host.signBox, controls: $touchDrawn, floating: !!floatAt })
 
@@ -60,7 +56,6 @@
     }
   })
   const strength = $derived(strengthOf($settings.touchOpacity / 100, faded ? fadeAfterMs : 0, editing))
-  // The first button is the main one: drawn lighter, as the arc mockup draws it.
   const main = $derived($touchDrawn.findIndex((one) => one.kind === 'button'))
   $effect(() => {
     if (box) fadeTo(box, strength)
@@ -119,29 +114,40 @@
   function landed(event: PointerEvent): void {
     if (host.game.wheel.player.get() !== undefined) return
     const pressed = event.target instanceof Element ? event.target.closest(pressable) : null
-    if (editing || !box || event.pointerType !== 'touch' || (pressed && !pressed.matches('button.pad.stick'))) return
+    if (editing || !box || event.pointerType !== 'touch' || (pressed && !pressed.matches('button.pad'))) return
     const r = box.getBoundingClientRect()
     const point: [number, number] = [event.clientX - r.left, event.clientY - r.top]
     if (point[0] < 0 || point[1] < 0 || point[0] > r.width || point[1] > r.height) return
-    const all = pads().map((pad) => middleOf(pad.getBoundingClientRect(), r))
+    const buttons = pads()
+    const all = buttons.map((pad) => middleOf(pad.getBoundingClientRect(), r))
     const controls = host.touchControls.get()
     const at = controls.findIndex((control) => control.kind === 'stick')
+    const stick = $touchDrawn[at]
+    if (stick && host.touchStick === 'floating') all[at] = stickHome(stick, r)
     const home = host.touchStick === 'floating' ? all[at] : undefined
     const floats = home && stickTakes(point, r, home, all)
-    const control = controls[floats ? at : (nearbyControl(point, r, all, home) ?? -1)]
-    if (!control || (pressed && !floats && control.kind === 'stick')) return
-    event.preventDefault()
-    if (pressed) {
+    if (floatAt && pressed === buttons[at]) return event.stopPropagation()
+    if (!floats && pressed) return
+    const control = controls[floats ? at : (controlMeant(point, all) ?? -1)]
+    if (!control || (home && !floats && control.kind === 'stick')) return
+    if (control.kind === 'stick' && holding.has(control.action)) {
       event.stopPropagation()
-      if (pressed.hasPointerCapture(event.pointerId)) box.setPointerCapture(event.pointerId)
+      return
     }
-    if (floats && home) floatAt = stickPlace(point, r, home.radius)
+    event.preventDefault()
+    event.stopPropagation()
+    if (event.isTrusted) box.setPointerCapture(event.pointerId)
+    if (floats) {
+      buttons[at]?.getAnimations().forEach((animation) => animation.cancel())
+      floatOrigin = point
+      floatAt = stickPlace(point, home.radius, r)
+    }
     followed.set(event.pointerId, control)
     holding.set(control.action, control.kind)
     if (control.kind === 'button') host.touchInput(control.action, true)
     else pushed(event)
   }
-  /** A followed finger on the stick pushes it from its middle: where it floats, else where it is drawn. */
+  /** An edge press moves the disc inward, but the thumb still starts at rest. */
   function pushed(event: PointerEvent): void {
     const control = followed.get(event.pointerId)
     const pad = pads().find((one) => one.classList.contains('stick'))
@@ -149,8 +155,8 @@
     if (control?.kind !== 'stick' || !pad || !r) return
     const middle = middleOf(pad.getBoundingClientRect())
     if (floatAt) {
-      middle.x = r.left + floatAt[0]
-      middle.y = r.top + floatAt[1]
+      middle.x = r.left + floatOrigin[0]
+      middle.y = r.top + floatOrigin[1]
     }
     stickAt(event, control.action, middle)
   }
@@ -164,16 +170,13 @@
       if (control.kind === 'stick' && floatAt) void slideHome()
     }
   }
-  /** The floating stick goes home, sliding on anime.js, or there at once with Less motion. */
+  /** The floating stick goes home, sliding, or there at once with Less motion. */
   async function slideHome(): Promise<void> {
     const stick = pads().find((pad) => pad.classList.contains('stick'))
     const from = { left: stick?.style.left ?? '', top: stick?.style.top ?? '' }
     floatAt = null
     await tick()
-    if (!stick || !(Number.parseFloat(getComputedStyle(stick).getPropertyValue('--mo')) >= 1)) return
-    const to = getComputedStyle(stick)
-    const frames = { left: [from.left, to.left], top: [from.top, to.top] }
-    waapi.animate(stick, { ...frames, duration: 220, ease: easeOf('ease'), onComplete: (slide) => void slide.revert() })
+    if (stick) returnStick(stick, from)
   }
   onMount(() => {
     const heard = {
@@ -240,7 +243,7 @@
       {:else}
         <span
           aria-hidden="true"
-          use:wordOrLetter={{
+          use:fitWord={{
             word: $t(control.label),
             ring: px,
             looks: [$settings.textSize, $settings.readableFont],

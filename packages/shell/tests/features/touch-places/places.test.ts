@@ -233,22 +233,19 @@ const heldSmaller = [
   '2, 360 by 640, +2: 1',
   '2, 360 by 699, +1: 1',
   '2, 360 by 699, +2: 1',
-  '2, 390 by 844, +1: 1',
-  '2, 390 by 844, +2: 1',
+  '2, 390 by 844, +2: 1.25',
   '2, 640 by 212, +2: 1.25',
   '3, 360 by 640, +1: 1',
   '3, 360 by 640, +2: 1',
   '3, 360 by 699, +1: 1',
   '3, 360 by 699, +2: 1',
-  '3, 390 by 844, +1: 1',
-  '3, 390 by 844, +2: 1',
+  '3, 390 by 844, +2: 1.25',
   '3, 640 by 212, +2: 1.25',
   '4, 360 by 640, +1: 1',
   '4, 360 by 640, +2: 1',
   '4, 360 by 699, +1: 1',
   '4, 360 by 699, +2: 1',
-  '4, 390 by 844, +1: 1',
-  '4, 390 by 844, +2: 1',
+  '4, 390 by 844, +2: 1.25',
   '4, 667 by 375, +2: 1.25',
   '4, 640 by 360, +2: 1.25',
   '4, 780 by 339, +2: 1.25',
@@ -260,8 +257,7 @@ const heldSmaller = [
   '5, 360 by 640, +2: 1',
   '5, 360 by 699, +1: 1',
   '5, 360 by 699, +2: 1',
-  '5, 390 by 844, +1: 1',
-  '5, 390 by 844, +2: 1',
+  '5, 390 by 844, +2: 1.25',
   '5, 667 by 375, +2: 1.25',
   '5, 640 by 360, +2: 1.25',
   '5, 780 by 339, +2: 1.25',
@@ -273,8 +269,7 @@ const heldSmaller = [
   '6, 360 by 640, +2: 1',
   '6, 360 by 699, +1: 1',
   '6, 360 by 699, +2: 1',
-  '6, 390 by 844, +1: 1',
-  '6, 390 by 844, +2: 1',
+  '6, 390 by 844, +2: 1.25',
   '6, 667 by 375, +2: 1.25',
   '6, 640 by 360, +2: 1.25',
   '6, 780 by 339, +2: 1.25',
@@ -332,6 +327,12 @@ test('upright, Jump and Run start below the layout editor panel (its top two thi
 
 test('the buttons sit on an arc round the main button: three on an inner ring, two farther out between them', () => {
   for (const shape of ['upright', 'sideways', 'short'] as const) {
+    if (shape === 'upright') {
+      for (const level of [0, 1, 2])
+        for (const place of firstPlaces(withButtons(6), shape, level).slice(1))
+          expect(drawnBox({ kind: 'button', place }, { width: 360, height: 492 }).left).toBeGreaterThanOrEqual(180)
+      continue
+    }
     if (shape === 'short') {
       expect(
         firstPlaces(withButtons(6), shape)
@@ -368,4 +369,30 @@ test("a move button's push moves a control by whole px, off the drag's grid (cri
   const box = { width: 640, height: 360 }
   const place = { from: 'left' as const, across: 76, up: 76, size: 1 }
   expect(moved(place, 84, 276, box, 1)).toEqual({ from: 'left', across: 84, up: 84, size: 1 })
+})
+
+test('narrow portrait presets keep every button clear of the left half without moving custom layouts', () => {
+  for (const paired of [false, true]) {
+    const actions = withButtons(6)
+    if (paired) {
+      actions[2]!.label = '←'
+      actions[3]!.label = '→'
+    }
+    for (const width of [320, 336, 356, 360]) {
+      const box = { width, height: 492 }
+      for (const level of [0, 1, 2]) {
+        const places = placesFor(actions, firstPlaces(actions, 'sideways', level), 'upright', width)
+        const pads = places.map((place, index): Placed => ({ kind: index ? 'button' : 'stick', place }))
+        expect(faults(pads, box, String(width))).toEqual([])
+        for (const pad of pads.slice(1)) expect(drawnBox(pad, box).left).toBeGreaterThan(width / 2)
+        if (paired) {
+          expect(places[2]!.up).toBe(places[3]!.up)
+          expect(places[2]!.across).toBeGreaterThan(places[3]!.across)
+        }
+      }
+    }
+    const custom = firstPlaces(actions, 'upright')
+    custom[1]!.across = 193
+    expect(placesFor(actions, custom, 'upright', 320)).toBe(custom)
+  }
 })

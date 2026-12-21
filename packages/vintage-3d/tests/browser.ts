@@ -103,8 +103,13 @@ async function setup(
   const counts: number[] = [],
     order: string[] = [],
     errors: string[] = []
+  const released: number[] = []
   const look: FramePipeline3D = {
     ...pipeline,
+    close() {
+      pipeline.close()
+      released.push(backend.gpuBytes())
+    },
     open(graphics, world, tier) {
       backend = graphics
       const native = backend.native()
@@ -189,6 +194,8 @@ async function setup(
   }
   return {
     stage,
+    released,
+    plainVertices: meshes.reduce((sum, mesh) => sum + mesh.positions.length / 3, 0),
     draw,
     pipeline,
     backend: backend!,

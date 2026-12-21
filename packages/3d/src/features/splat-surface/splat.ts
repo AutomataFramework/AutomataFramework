@@ -39,7 +39,7 @@ function instances({
     const axes = multiply3D(matrix, compose3D(vector(positions), rotation, vector(scales)))
     const squaredLength = (offset: number) => axes[offset]! ** 2 + axes[offset + 1]! ** 2 + axes[offset + 2]! ** 2
     let shortest = 0
-    for (const offset of [4, 8]) if (squaredLength(offset) < squaredLength(shortest)) shortest = offset
+    for (const offset of [4, 8]) if (squaredLength(offset) < squaredLength(shortest) * 0.99999) shortest = offset
     vertices.set(axes.subarray(12, 15), start)
     for (let axis = 0; axis < 3; axis++) {
       const offset = (shortest + 4 * axis) % 12
@@ -69,7 +69,7 @@ ${skinned ? skinGLSL : ''}
  uniform vec4 data[10];
  ${retroGLSL}
  out vec2 local;out vec4 pigment;out float lit;
- vec2 slope(vec4 d,vec4 p){return d.xy-p.xy*(d.w/p.w);}
+ vec2 slope(vec4 d,vec2 ndc){return d.xy-ndc*d.w;}
  void main(){
  ${
    skinned
@@ -80,11 +80,18 @@ ${skinned ? skinGLSL : ''}
  }
  mat4 m=mat4(data[0],data[1],data[2],data[3]);
  vec4 p=m*${skinned ? 'skin*' : ''}vec4(centre,1.);
- vec2 u=slope(m*vec4(a,0.),p),v=slope(m*vec4(b,0.),p),w=slope(m*vec4(c,0.),p);
+ if(p.w<=0.12||p.z< -p.w||any(greaterThan(abs(p.xy),vec2(1.35*p.w)))){gl_Position=vec4(2.,2.,2.,1.);return;}
+ vec2 ndc=clamp(p.xy/p.w,vec2(-1.35),vec2(1.35));
+ vec2 u=slope(m*vec4(a,0.),ndc),v=slope(m*vec4(b,0.),ndc),w=slope(m*vec4(c,0.),ndc);
  vec3 x=vec3(u.x,v.x,w.x),y=vec3(u.y,v.y,w.y);
- float l=length(x),k=dot(x,y)/max(l,1e-20);
- local=corner*1.18;
- vec2 delta=vec2(l*local.x,k*local.x+sqrt(max(0.,dot(y,y)-k*k))*local.y);
+ vec2 pixel=min(data[7].zw,vec2(.35))*p.w;
+ float xx=dot(x,x); float yy=dot(y,y); float xy=dot(x,y);
+ float largest=.5*(xx+yy+length(vec2(xx-yy,2.*xy)));
+ float gain=clamp((.35*.35*p.w*p.w-max(pixel.x*pixel.x,pixel.y*pixel.y))/max(largest,1e-20),0.,1.);
+ float l=sqrt(xx*gain+pixel.x*pixel.x);
+ float k=xy*gain/max(l,1e-8);
+ local=corner;
+ vec2 delta=vec2(l*local.x,k*local.x+sqrt(max(0.,yy*gain+pixel.y*pixel.y-k*k))*local.y);
  gl_Position=p+vec4(delta,0.,0.);
  vec3 axis=dot(a,a)>0.?a:cross(b,c);
  vec3 n=mat3(data[4].xyz,data[5].xyz,data[6].xyz)*axis;
@@ -100,7 +107,7 @@ ${skinned ? skinGLSL : ''}
  layout(location=0) out vec4 colour;layout(location=1) out uint owner;
  void main(){
  ${fading ? 'if(gl_FragCoord.z>=texelFetch(sceneDepth,ivec2(gl_FragCoord.xy),0).r) discard;' : ''}
- if(pigment.a*exp(-0.5*dot(local,local))<0.5)discard;
+ if(dot(local,local)>1.||pigment.a*exp(-0.5*dot(local,local))<0.5)discard;
  colour=vec4(pigment.rgb*data[8].rgb,lit);owner=uint(data[8].w);
  }`,
     wgsl: `${skinned ? skinWGSL : ''}
@@ -108,7 +115,7 @@ ${skinned ? skinGLSL : ''}
  struct Draw{transform:mat4x4f,normals:mat4x4f,colour:vec4f,light:vec4f}
  @group(0) @binding(0) var<uniform> data:Draw;
  struct Vertex{@invariant @builtin(position) position:vec4f,@location(0) local:vec2f,@location(1) pigment:vec4f,@location(2) lit:f32}
- fn slope(d:vec4f,p:vec4f)->vec2f{return d.xy-p.xy*(d.w/p.w);}
+ fn slope(d:vec4f,ndc:vec2f)->vec2f{return d.xy-ndc*d.w;}
  @vertex fn vertex(${skinned ? skinInputs : ''}@builtin(vertex_index) index:u32,@location(0) centre:vec3f,@location(1) rawa:vec3f,
  @location(2) rawb:vec3f,@location(3) rawc:vec3f,@location(4) tint:vec4f)->Vertex{
  ${
@@ -120,15 +127,21 @@ ${skinned ? skinGLSL : ''}
  }
  let m=data.transform;
  let p=m*${skinned ? 'skin*' : ''}vec4f(centre,1.);
- let u=slope(m*vec4f(a,0.),p);
- let v=slope(m*vec4f(b,0.),p);
- let w=slope(m*vec4f(c,0.),p);
+ if(p.w<=0.12||p.z<0.||any(abs(p.xy)>vec2f(1.35*p.w))){return Vertex(vec4f(2.,2.,2.,1.),vec2f(0.),vec4f(0.),0.);}
+ let ndc=clamp(p.xy/p.w,vec2f(-1.35),vec2f(1.35));
+ let u=slope(m*vec4f(a,0.),ndc);
+ let v=slope(m*vec4f(b,0.),ndc);
+ let w=slope(m*vec4f(c,0.),ndc);
  let x=vec3f(u.x,v.x,w.x);
  let y=vec3f(u.y,v.y,w.y);
- let l=length(x);
- let k=dot(x,y)/max(l,1e-20);
- let local=vec2f(f32(index&1u),f32(index>>1u))*2.36-vec2f(1.18);
- let delta=vec2f(l*local.x,k*local.x+sqrt(max(0.,dot(y,y)-k*k))*local.y);
+ let pixel=min(data.normals[3].zw,vec2f(.35))*p.w;
+ let xx=dot(x,x); let yy=dot(y,y); let xy=dot(x,y);
+ let largest=.5*(xx+yy+length(vec2f(xx-yy,2.*xy)));
+ let gain=clamp((.35*.35*p.w*p.w-max(pixel.x*pixel.x,pixel.y*pixel.y))/max(largest,1e-20),0.,1.);
+ let l=sqrt(xx*gain+pixel.x*pixel.x);
+ let k=xy*gain/max(l,1e-8);
+ let local=vec2f(f32(index&1u),f32(index>>1u))*2.-vec2f(1.);
+ let delta=vec2f(l*local.x,k*local.x+sqrt(max(0.,yy*gain+pixel.y*pixel.y-k*k))*local.y);
  let axis=select(cross(b,c),a,dot(a,a)>0.);
  var n=(data.normals*vec4f(axis,0.)).xyz;
  if(dot(n,n)>0.){n=normalize(n);}
@@ -140,7 +153,7 @@ ${skinned ? skinGLSL : ''}
  ${fading ? '@group(0) @binding(4) var sceneDepth:texture_depth_2d;' : ''}
  @fragment fn fragment(point:Vertex)->Result{
  ${fading ? 'if(point.position.z>=textureLoad(sceneDepth,vec2i(point.position.xy),0)){discard;}' : ''}
- if(point.pigment.a*exp(-0.5*dot(point.local,point.local))<0.5){discard;}
+ if(dot(point.local,point.local)>1.||point.pigment.a*exp(-0.5*dot(point.local,point.local))<0.5){discard;}
  return Result(vec4f(point.pigment.rgb*data.colour.rgb,point.lit),u32(data.colour.w));
  }`,
   }

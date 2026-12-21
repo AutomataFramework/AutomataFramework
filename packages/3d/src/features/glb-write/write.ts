@@ -54,13 +54,13 @@ export function writeGlb(
       ? { automataCloth: extras.automataCloth }
       : undefined
   return encode(
-    data,
+    model.meshes.length === 1 && data.regions ? { ...data, extras: model.meshes[0]!.extras } : data,
     skin && { skin, rig: skeleton(model, skin), joints: data.joints, weights: data.weights },
     mark,
     lattice,
   )
 }
-type StaticSplats = Omit<ReturnType<typeof splats>, 'joints' | 'weights'>
+type StaticSplats = Omit<ReturnType<typeof splats>, 'joints' | 'weights'> & { extras?: unknown }
 export function writeStaticSplats3D(data: StaticSplats): Uint8Array {
   return encode(data)
 }
@@ -71,16 +71,19 @@ function encode(
   extras?: unknown,
 ) {
   const pieces: Buffer[] = []
-  const bufferViews: { buffer: number; byteOffset: number; byteLength: number }[] = []
+  const bufferViews: { buffer: number; byteOffset: number; byteLength: number; byteStride?: number }[] = []
   const accessors: { bufferView: number; componentType: number; count: number; type: string }[] = []
   let byteOffset = 0
   function add(values: Float32Array | Uint8Array, type: string, width: number) {
-    const bytes = Buffer.alloc(values.byteLength)
     const floats = values instanceof Float32Array
+    // Each vertex attribute must start on a four-byte boundary.
+    const padded = !floats && width === 1
+    const bytes = Buffer.alloc(padded ? values.length * 4 : values.byteLength)
     if (floats) values.forEach((value, index) => bytes.writeFloatLE(value, index * 4))
+    else if (padded) values.forEach((value, index) => bytes.writeUInt8(value, index * 4))
     else bytes.set(values)
     const bufferView = bufferViews.length
-    bufferViews.push({ buffer: 0, byteOffset, byteLength: bytes.length })
+    bufferViews.push({ buffer: 0, byteOffset, byteLength: bytes.length, ...(padded && { byteStride: 4 }) })
     pieces.push(bytes)
     byteOffset += bytes.length
     accessors.push({
@@ -92,6 +95,8 @@ function encode(
     })
     return bufferView
   }
+  if (data.regions && data.regions.length * 3 !== data.positions.length)
+    throw new RangeError('Expected one region per point.')
   const extension = 'KHR_gaussian_splatting'
   const attributes = {
     POSITION: add(data.positions, 'VEC3', 3),
@@ -99,6 +104,7 @@ function encode(
     [extension + ':SCALE']: add(data.scales, 'VEC3', 3),
     [extension + ':OPACITY']: add(data.opacity, 'SCALAR', 1),
     [extension + ':SH_DEGREE_0_COEF_0']: add(data.colours, 'VEC3', 3),
+    ...(data.regions && { _REGION: add(data.regions, 'SCALAR', 1) }),
     ...(data.cloth && {
       _CLOTH_PARTICLES: add(data.cloth.particles, 'VEC4', 4),
       _CLOTH_WEIGHTS: add(data.cloth.weights, 'VEC4', 4),
@@ -133,7 +139,7 @@ function encode(
       buffers: [{ byteLength: binary.length }],
       bufferViews,
       accessors,
-      meshes: [{ primitives: [{ mode: 0, attributes, extensions }] }],
+      meshes: [{ primitives: [{ mode: 0, attributes, extensions, extras: data.extras }] }],
       nodes: [{ mesh: 0, skin: skin ? 0 : undefined }, ...(rig?.nodes ?? [])],
       scenes: [{ nodes: [0, ...(rig?.roots ?? [])] }],
       scene: 0,

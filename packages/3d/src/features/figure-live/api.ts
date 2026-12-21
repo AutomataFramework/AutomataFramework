@@ -3,9 +3,8 @@ import { layerMask3D } from '../draw-list/layers.ts'
 import type { Rig3D } from '../rig/rig.ts'
 import type { TextureSource3D } from '../backend/texture.ts'
 import { jointLimit3D } from '../bone-rows/rows.ts'
-
 /** Each point has four joint indices and four weights that add up to one. */
-export type FigurePoints3D = { joints: Uint16Array; weights: Float32Array; layer?: number }
+export type FigurePoints3D = { joints: Uint16Array; weights: Float32Array; regions?: Uint8Array; layer?: number }
 export type FigureMesh3D = FigurePoints3D & {
   kind: 'mesh'
   positions: Float32Array
@@ -26,18 +25,19 @@ export type FigureCloud3D = FigurePoints3D & {
   colors: Uint8Array
 }
 export type FigurePart3D = FigureMesh3D | FigureCloud3D
-export type FigureUpdate3D = {
+export type FigureUpdate3D = Partial<
+  Pick<FigureCloud3D, 'regions' | 'positions' | 'rotations' | 'scales' | 'opacity' | 'colors'>
+> & {
   part?: number
   layerMask?: number
-  positions?: Float32Array
   normals?: Float32Array
-  rotations?: Float32Array
-  scales?: Float32Array
-  opacity?: Float32Array
-  colors?: Uint8Array
 }
-
-type Prepared = { draw: { layerMask: number }; upload(index: number): void; release(): void }
+type Prepared = {
+  draw: { layerMask: number }
+  upload(index: number): void
+  regions(index: number, values: Uint8Array): void
+  release(): void
+}
 type Live = Prepared & { parts: FigurePart3D[]; dirty: Set<number> }
 type Registry = {
   figures: Map<string, Live>
@@ -64,15 +64,14 @@ export function registerFigure3D(id: string, parts: FigurePart3D | readonly Figu
   if (!inputs.length) throw Error(`Figure "${id}" needs at least one part.`)
   const copies = inputs.map((input) => {
     const part = Object.assign({}, input)
-    for (const [name, value] of Object.entries(input)) {
-      if (ArrayBuffer.isView(value)) Object.assign(part, { [name]: structuredClone(value) })
-    }
-    if (part.kind === 'mesh' && part.texture) part.texture = structuredClone(part.texture)
+    for (const [name, value] of Object.entries(input))
+      if (typeof value === 'object' && name !== 'regions') Reflect.set(part, name, structuredClone(value))
     const points = part.positions.length / 3
     if (!Number.isInteger(points) || !points) throw Error(`Figure "${id}" needs three coordinates per point.`)
     if (part.joints.some((joint) => joint >= count)) throw Error(`Figure "${id}" uses a joint outside its rig.`)
     length(id, 'joints', points * 4, part.joints.length)
     length(id, 'weights', points * 4, part.weights.length)
+    if (part.regions) length(id, 'regions', points, part.regions.length)
     if (part.kind === 'mesh') {
       length(id, 'normals', points * 3, part.normals.length)
       if (part.uvs) length(id, 'uvs', points * 2, part.uvs.length)
@@ -90,7 +89,7 @@ export function registerFigure3D(id: string, parts: FigurePart3D | readonly Figu
   figures.set(id, { parts: copies, dirty: new Set(), ...prepare(id, copies, count) })
 }
 export function updateFigure3D(id: string, changes: FigureUpdate3D): void {
-  const { parts, dirty, draw } = figure(id)
+  const { parts, dirty, draw, regions } = figure(id)
   const index = changes.part ?? 0
   const part = parts[index]
   if (!Number.isInteger(index) || !part) throw new RangeError(`Figure "${id}" has no part ${index}.`)
@@ -104,7 +103,9 @@ export function updateFigure3D(id: string, changes: FigureUpdate3D): void {
     length(id, name, target.length, values.length)
     writes.push(() => target.set(values))
   }
+  if (changes.regions) length(id, 'regions', part.positions.length / 3, changes.regions.length)
   if (changes.layerMask !== undefined) draw.layerMask = layerMask3D(changes.layerMask)
+  if (changes.regions) regions(index, changes.regions)
   for (const write of writes) write()
   if (writes.length) dirty.add(index)
 }

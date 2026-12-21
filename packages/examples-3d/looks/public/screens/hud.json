@@ -16,7 +16,7 @@
       "shows": "stage.look",
       "label": "style",
       "where": "top-left",
-      "choices": ["vintage", "modern"],
+      "choices": ["plain", "vintage", "modern"],
       "as": "words"
     },
     {

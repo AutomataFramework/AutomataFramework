@@ -156,6 +156,7 @@ export function drawing3D(backend: GraphicsBackend3D) {
             worldUniforms(shape.world, projection, batch.uniforms)
           if (figure) {
             const part: FigureBatch3D = { ...batch, ...shape.data, layer }
+            if (prepared.regions) part.regionBuffer = prepared.regions
             group.push(part)
             count('figure3D')
           } else group.push(batch)

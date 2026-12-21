@@ -15,7 +15,7 @@ import { moodSun3D } from '../sun-sky/sky.ts'
 export type ModernLookOptions3D = Partial<
   Omit<ModernSettings3D, 'resolutionScale' | 'shadowCascades' | 'textureFilter' | 'film'>
 > & {
-  film?: Pick<NonNullable<ModernSettings3D['film']>, 'time' | 'jitter' | 'manualEV100'>
+  film?: Pick<NonNullable<ModernSettings3D['film']>, 'time' | 'jitter' | 'manualEV100' | 'exterior'>
   palette?: Readonly<Record<string, TextureSource3D>>
 }
 export function modernLook3D(initial: ModernLookOptions3D = {}) {
@@ -51,9 +51,15 @@ export function modernLook3D(initial: ModernLookOptions3D = {}) {
     look = value
     const { mood, shadowCascades, resolutionScale, textureFilter, lessMotion, toneMap, filter, grade } = value
     const atmosphere = moods3D[mood]
-    settings.sun = options.sun ?? moodSun3D[mood]
+    const sky = moodSun3D[mood]
+    settings.sun =
+      options.sun ??
+      (options.film?.exterior && mood === 'day'
+        ? { ...sky, direction: { x: -1, y: 0.79, z: 0.61 }, kelvin: 5300 }
+        : sky)
     settings.film = {
       ...atmosphere,
+      ...options.film,
       filter: 'natural',
       lessMotion,
       toneMap,
@@ -65,10 +71,14 @@ export function modernLook3D(initial: ModernLookOptions3D = {}) {
   }
   function update(changes: ModernLookOptions3D) {
     const toggleWater = 'water' in changes && !!changes.water !== !!options.water
+    const previous = options.film
+    const exterior = changes.film?.exterior ?? previous?.exterior
     Object.assign(options, changes)
+    if (changes.film && previous) options.film = { ...previous, ...changes.film }
     const { film, ...sceneChanges } = changes
     Object.assign(settings, sceneChanges)
     if (film) Object.assign((settings.film ??= {}), film)
+    if (look && previous?.exterior !== exterior) configure(look)
     if ('materials' in changes || 'palette' in changes) materials()
     if ('lightField' in changes || 'bakedMeshes' in changes) return prepare(scene)
     if (toggleWater || 'lightmap' in changes || 'bindProbes' in changes) rebuild()

@@ -291,6 +291,7 @@
 /** @typedef {{ host: NonNullable<unknown> }} Picturesavedtohost3Inputs */
 /** @typedef {{}} Pinchin1Inputs */
 /** @typedef {{}} Pinchout1Inputs */
+/** @typedef {{}} PlainInputs */
 /** @typedef {{}} Playagain1Inputs */
 /** @typedef {{}} Playnextepisode2Inputs */
 /** @typedef {{}} Playreplay1Inputs */
@@ -1637,6 +1638,10 @@ export const pinchin1 = /** @type {(inputs: Pinchin1Inputs) => LocalizedString} 
 
 export const pinchout1 = /** @type {(inputs: Pinchout1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Separar los dedos`)
+};
+
+export const plain = /** @type {(inputs: PlainInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Simple`)
 };
 
 export const playagain1 = /** @type {(inputs: Playagain1Inputs) => LocalizedString} */ () => {

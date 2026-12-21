@@ -9,7 +9,7 @@
       "label": "statusLabel",
       "where": "top-left",
       "as": "words",
-      "choices": ["lod0", "lod1", "impostor"],
+      "choices": ["lod0", "lod1", "far"],
       "gaps": {
         "used": "game.used",
         "limit": "game.limit"

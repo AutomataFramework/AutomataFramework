@@ -13,6 +13,14 @@ export function dispose3D(owner: Lifetime3D) {
   for (const release of [...owner].toReversed()) release()
   owner.clear()
 }
+export function replaceable3D<Value extends object>(owner: Lifetime3D, create: () => Value) {
+  const variants: Lifetime3D = new Set()
+  owner.add(() => dispose3D(variants))
+  return () => {
+    dispose3D(variants)
+    return own3D(variants, create())
+  }
+}
 export function keeper3D(account: (bytes: number) => void) {
   const releases = new Set<() => void>()
   return {

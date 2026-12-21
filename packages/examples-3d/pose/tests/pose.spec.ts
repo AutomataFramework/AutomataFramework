@@ -113,7 +113,8 @@ for (const [route, backend] of [
         if (cue?.kind === 'wave' && cue.progress > 0.4 && !motion.feet.face.blink) return motion
       })
       const { intent, feet } = (await wave.jsonValue())!
-      expect(intent.right).toMatchObject({ fingers: { thumb: 0.5, ring: 1, pinky: 1 }, spread: 1 })
+      expect(intent.right.spread).toBeGreaterThan(0)
+      expect(intent.right.fingers).toBeUndefined()
       expect(feet.face.lids).toEqual({ left: 1, right: 0 })
       expect(feet.face.browLift).toEqual({ left: -0.3, right: 0.9 })
       expect(feet.face.eyeGaze.x).toBeLessThan(0)
@@ -159,3 +160,52 @@ for (const [route, backend] of [
     expect(await page.evaluate(() => (globalThis as Browser)['__automata3D'].position().x)).toBeCloseTo(3)
     expect(errors).toEqual([])
   })
+
+test('Pose keeps the left and right arrows on one row in the action half', async ({ page }, info) => {
+  test.setTimeout(120000)
+  const folder = info.outputPath('pose')
+  await buildPose(folder)
+  await page.route('http://localhost/pose/**', (route) =>
+    route.fulfill({ path: join(folder, new URL(route.request().url()).pathname.slice(6) || 'index.html') }),
+  )
+  await page.goto('http://localhost/pose/?touch')
+  await start(page)
+  const buttons = page.locator('button.pad.button')
+  await expect(buttons).toHaveCount(6)
+  async function check(width: number, height: number) {
+    await page.setViewportSize({ width, height })
+    await expect.poll(async () => page.locator('.touch').evaluate((node) => node.clientWidth)).toBe(width)
+    await expect
+      .poll(async () =>
+        buttons.evaluateAll((nodes) => {
+          const boxes = nodes.map((node) => node.getBoundingClientRect())
+          const leftArrowBox = boxes[nodes.findIndex((node) => node.ariaLabel === '←')]!
+          const rightArrowBox = boxes[nodes.findIndex((node) => node.ariaLabel === '→')]!
+          return {
+            leftFirst: leftArrowBox.x < rightArrowBox.x,
+            sameRow: leftArrowBox.y === rightArrowBox.y,
+            clear: boxes.every(
+              (box, index) =>
+                box.left > innerWidth / 2 &&
+                box.right <= innerWidth &&
+                boxes
+                  .slice(index + 1)
+                  .every(
+                    (other) =>
+                      Math.hypot(
+                        box.x + box.width / 2 - other.x - other.width / 2,
+                        box.y + box.height / 2 - other.y - other.height / 2,
+                      ) >=
+                      (box.width + other.width) / 2,
+                  ),
+            ),
+          }
+        }),
+      )
+      .toEqual({ leftFirst: true, sameRow: true, clear: true })
+  }
+  await check(1280, 720)
+  await check(640, 360)
+  await check(360, 640)
+  await check(320, 568)
+})

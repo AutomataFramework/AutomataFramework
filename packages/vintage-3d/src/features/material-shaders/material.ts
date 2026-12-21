@@ -16,6 +16,18 @@ export function glowRegion3D(uv: Float32Array) {
 
 // Use the same integer lattice on both devices. Filter out detail below a pixel.
 export const materialGLSL = `
+float bandLimit(float p,float period){
+ return smoothstep(0.,1.,clamp(1.6-3.2*p/period,0.,1.));
+}
+float stripeIntegral(float x,float width){
+ return floor(x)*width+min(fract(x),width);
+}
+float stripePeriodic(float x,float period,float p){
+ float width=.012/period;
+ float span=max(.0001,p/period);
+ float end=x+.5*(width+span);
+ return (stripeIntegral(end,width)-stripeIntegral(end-span,width))/span;
+}
 float hashCell(vec2 cell) {
   uvec2 p=uvec2(ivec2(cell));
   uint h=p.x*1597334677u+p.y*3812015801u;
@@ -34,12 +46,12 @@ vec3 surface(vec2 uv,vec3 base,vec4 info,vec4 finishData,vec3 light) {
   if(finishData.z>0.){
     vec2 local=(uv-d[7].xy)*d[7].zw;
     float core=1.-smoothstep(0.,1.6,dot(local,local));
-    vec3 lit=base*(light+finishData.z)*mix(vec3(1.),vec3(1.,1.12,1.18),core);
+    vec3 lit=base*(light*finishData.y+finishData.z)*mix(vec3(1.),vec3(1.,1.12,1.18),core);
     return lit/max(1.,max(lit.r,max(lit.g,lit.b)))*mix(0.89,1.,core);
   }
   if(finishData.w>0.)return base*light;
   float grime=noiseAt(uv*1.65)*0.65+noiseAt(uv*6.)*0.35;
-  float grain=(noiseAt(uv*62.)-0.5)*(1.-smoothstep(0.008,0.035,footprint));
+  float grain=(noiseAt(uv*62.)-0.5)*bandLimit(footprint,1./62.);
   if(id==2.){
     vec2 p=(uv+vec2(grime,grain)*0.012)/vec2(0.265,0.215);
     float nearest=4.,second=4.,third=4.,stone=0.;
@@ -59,20 +71,21 @@ vec3 surface(vec2 uv,vec3 base,vec4 info,vec4 finishData,vec3 light) {
     base=mix(vec3(0.2,0.205,0.2),base*(0.96+0.27*stone-0.32*nearest),crown);
   }
   bool brick=id==0., wood=id==3.;
-  vec2 size=brick?vec2(0.32,0.13):wood?vec2(0.19,1.9):vec2(0.65,0.34);
+  vec2 size=brick?vec2(0.44,0.14):wood?vec2(0.18,1.9):vec2(0.65,0.34);
   vec2 cell=(uv+vec2(grime*0.014,grain*0.004))/size;
   cell.x+=fract(floor(cell.y)*0.5)*0.5;
   vec2 border=(0.5-abs(fract(cell)-0.5))*size;
   float seam=min(border.x,border.y);
-  float joint=1.-smoothstep(0.002,0.009+footprint*0.55,seam);
+  float detail=bandLimit(footprint,min(size.x,size.y));
+  float joint=max(stripePeriodic(cell.x,size.x,footprint),stripePeriodic(cell.y,size.y,footprint))*detail;
   float block=hashCell(floor(cell))-0.5;
   float relief=grain*0.25;
   if(brick||wood||id==7.||id==8.) {
-    base*=1.+block*0.26;
-    relief+=0.55*(smoothstep(0.,0.023,seam)-0.82);
+    base*=1.+block*0.26*detail;
+    relief+=0.55*detail*(smoothstep(0.,0.023,seam)-0.82);
     base=mix(base,brick?vec3(0.64,0.56,0.45):base*0.62,joint*0.76);
   }
-  if(wood) base*=0.75+0.42*noiseAt(vec2(uv.x*73.+grime*4.,uv.y*3.));
+  if(wood) base*=0.96+bandLimit(footprint,1./73.)*0.42*(noiseAt(vec2(uv.x*73.+grime*4.,uv.y*3.))-.5);
   float dirt=wear*(0.52-grime)*0.47;
   vec3 worn=base*(1.+grain*0.16+relief*finishData.y-dirt)-vec3(0.03,0.01,0.)*wear;
   float shine=(1.-finishData.x)*smoothstep(0.6,1.,grime)*0.16;
@@ -85,6 +98,18 @@ vec3 surface(vec2 uv,vec3 base,vec4 info,vec4 finishData,vec3 light) {
 }`
 
 export const materialWGSL = `
+fn bandLimit(p:f32,period:f32)->f32{
+ return smoothstep(0.,1.,clamp(1.6-3.2*p/period,0.,1.));
+}
+fn stripeIntegral(x:f32,width:f32)->f32{
+ return floor(x)*width+min(fract(x),width);
+}
+fn stripePeriodic(x:f32,period:f32,p:f32)->f32{
+ let width=.012/period;
+ let span=max(.0001,p/period);
+ let end=x+.5*(width+span);
+ return (stripeIntegral(end,width)-stripeIntegral(end-span,width))/span;
+}
 fn hashCell(cell:vec2f)->f32 {
   let p=vec2u(vec2i(cell));
   var h=p.x*1597334677u+p.y*3812015801u;
@@ -104,12 +129,12 @@ fn surface(uv:vec2f,pigment:vec3f,info:vec4f,finishData:vec4f,light:vec3f)->vec3
   if(finishData.z>0.){
     let local=(uv-d[7].xy)*d[7].zw;
     let core=1.-smoothstep(0.,1.6,dot(local,local));
-    let lit=base*(light+finishData.z)*mix(vec3f(1.),vec3f(1.,1.12,1.18),core);
+    let lit=base*(light*finishData.y+finishData.z)*mix(vec3f(1.),vec3f(1.,1.12,1.18),core);
     return lit/max(1.,max(lit.r,max(lit.g,lit.b)))*mix(0.89,1.,core);
   }
   if(finishData.w>0.){return base*light;}
   let grime=noiseAt(uv*1.65)*0.65+noiseAt(uv*6.)*0.35;
-  let grain=(noiseAt(uv*62.)-0.5)*(1.-smoothstep(0.008,0.035,footprint));
+  let grain=(noiseAt(uv*62.)-0.5)*bandLimit(footprint,1./62.);
   if(id==2.){
     let p=(uv+vec2f(grime,grain)*0.012)/vec2f(0.265,0.215);
     var nearest=4.;var second=4.;var third=4.;var stone=0.;
@@ -129,20 +154,21 @@ fn surface(uv:vec2f,pigment:vec3f,info:vec4f,finishData:vec4f,light:vec3f)->vec3
   }
   let brick=id==0.; let wood=id==3.;
   var size=vec2f(0.65,0.34);
-  if(brick){size=vec2f(0.32,0.13);}else if(wood){size=vec2f(0.19,1.9);}
+  if(brick){size=vec2f(0.44,0.14);}else if(wood){size=vec2f(0.18,1.9);}
   var cell=(uv+vec2f(grime*0.014,grain*0.004))/size;
   cell.x+=fract(floor(cell.y)*0.5)*0.5;
   let border=(0.5-abs(fract(cell)-0.5))*size;
   let seam=min(border.x,border.y);
-  let joint=1.-smoothstep(0.002,0.009+footprint*0.55,seam);
+  let detail=bandLimit(footprint,min(size.x,size.y));
+  let joint=max(stripePeriodic(cell.x,size.x,footprint),stripePeriodic(cell.y,size.y,footprint))*detail;
   let block=hashCell(floor(cell))-0.5;
   var relief=grain*0.25;
   if(brick||wood||id==7.||id==8.) {
-    base*=1.+block*0.26;
-    relief+=0.55*(smoothstep(0.,0.023,seam)-0.82);
+    base*=1.+block*0.26*detail;
+    relief+=0.55*detail*(smoothstep(0.,0.023,seam)-0.82);
     base=mix(base,select(base*0.62,vec3f(0.64,0.56,0.45),brick),joint*0.76);
   }
-  if(wood){base*=0.75+0.42*noiseAt(vec2f(uv.x*73.+grime*4.,uv.y*3.));}
+  if(wood){base*=0.96+bandLimit(footprint,1./73.)*0.42*(noiseAt(vec2f(uv.x*73.+grime*4.,uv.y*3.))-.5);}
   let dirt=wear*(0.52-grime)*0.47;
   let worn=base*(1.+grain*0.16+relief*finishData.y-dirt)-vec3f(0.03,0.01,0.)*wear;
   var shine=(1.-finishData.x)*smoothstep(0.6,1.,grime)*0.16;

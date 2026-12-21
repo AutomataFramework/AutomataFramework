@@ -29,6 +29,11 @@
     right: calc(0.7em + 56px);
     padding-right: calc(28px + 8px);
   }
+  .automata-shell .hud .slot.top-left:has(> :nth-child(3)) {
+    top: 4px;
+    gap: 4px;
+    font-size: 0.82em;
+  }
   .automata-shell .hud .slot.top-left {
     flex-direction: row;
   }
@@ -157,14 +162,11 @@
   stroke-width: 2px;
 }
 
-/* --- on-screen controls: light, half see-through, the only round parts, kept clear of the notch and home bar --- */
 .automata-shell .touch {
   position: absolute;
   inset: var(--safe-top, 0px) var(--safe-right, 0px) var(--safe-bottom, 0px) var(--safe-left, 0px);
   pointer-events: none;
 }
-/* The editor's grid: a faint line every 8 px from the safe box's bottom corners (the left half from the left, the
-   right half from the right), which a moved control's middle snaps to. */
 .automata-shell .touch .grid {
   position: absolute;
   inset: 0;
@@ -192,10 +194,10 @@
   align-items: center;
   justify-content: center;
 }
-/* The stick and the buttons are see-through rings, so the game shows through (the arc mockup); the main one lighter. */
+/* Dark backing keeps white labels readable over sunlit scenes. */
 .automata-shell button.pad.stick,
 .automata-shell button.pad.button {
-  background: rgba(0, 0, 0, 0.32);
+  background: rgba(15, 23, 42, 0.9);
   --ring-edge: 2px;
   border: 2px solid white;
   box-shadow: 0 0 0 var(--ring-edge) black;
@@ -213,11 +215,12 @@
   font-size: 1.3em;
 }
 .automata-shell button.pad.button.main {
-  background: rgba(255, 255, 255, 0.26);
+  background: rgba(15, 23, 42, 0.94);
   border-width: 3px;
 }
-/* A button's whole word, when it fits inside the ring, is drawn smaller than a lone letter and never wraps. */
+/* Keep the full label on one line. */
 .automata-shell button.pad.button span[aria-hidden] {
+  text-shadow: 0 1px 2px black;
   -webkit-text-stroke: 4px black;
   paint-order: stroke fill;
 }

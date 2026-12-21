@@ -39,6 +39,10 @@ for (const backend of ['webgl2', 'webgpu'])
     const touch = await page.context().newCDPSession(page)
     await touch.send('Input.dispatchTouchEvent', {
       type: 'touchStart',
+      touchPoints: [{ x: box!.x + box!.width / 2, y: box!.y + box!.height / 2 }],
+    })
+    await touch.send('Input.dispatchTouchEvent', {
+      type: 'touchMove',
       touchPoints: [{ x: box!.x + box!.width * 0.92, y: box!.y + box!.height / 2 }],
     })
     await page.waitForFunction(() => (globalThis as Browser)['__automata3D'].position().x > 3.5)

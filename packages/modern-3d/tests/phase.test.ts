@@ -181,6 +181,7 @@ test('RST-87 small props sample the pivot and long props follow the light across
   expect(Math.max(...meshes[0]!.uv)).toBe(1)
   const settings = { lightField, splatLod: { nearPixels: 120, farPixels: 28, farStride: 5, nearScale: 1.16 } }
   const commands = sceneCommands3D(meshes, settings, neutral3D, true)
+  expect(commands.map(({ data }) => data[39])).toEqual([1, 1])
   const reds = commands.map(({ vertices }) => vertices.filter((_, index) => index % 17 === 13))
   expect(Math.min(...reds[0]!)).toBeGreaterThan(0)
   expect(Math.min(...reds[0]!)).toEqual(Math.max(...reds[0]!))

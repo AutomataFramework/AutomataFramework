@@ -3,6 +3,7 @@ import { fogWGSL } from '../height-fog/fog.ts'
 import { velocityWGSL } from '../motion-vectors/velocity.ts'
 import { pondVertexWGSL, pondWGSL } from '../water-low/pond.ts'
 export const headerWGSL = (hdr: boolean, shadow = false) => `
+const creaseRadius = ${hdr ? '.06' : '.10'};
 @group(0) @binding(0) var<uniform> d:array<vec4f,32>;
 @group(0) @binding(1) var picture:texture_2d<f32>;
 @group(0) @binding(2) var filtering:sampler;
@@ -55,16 +56,39 @@ struct Point{@builtin(position) clip:vec4f,@location(0) world:vec3f,@location(1)
 }
 @fragment fn fragment(i:Point)->Result{
  if(d[8].w>0.&&dot(i.axis,d[9].xyz-i.world)<0.){discard;}
- let delta=(textureSample(bumps,filtering,i.uv).xy*255.-128.)/127.*d[5].y;
- let n=normalize(i.axis+i.tangent*delta.x+cross(i.axis,i.tangent)*delta.y);
+ let st=select(i.uv,i.uv*d[6].yz,d[6].y>0.);
+ let bump=textureSample(bumps,filtering,st);
+ let rough=select(d[5].x,clamp(bump.a+d[6].w,.04,1.),d[6].y>0.);
+ let delta=(bump.xy*255.-128.)/127.*d[5].y;
+ let n=normalize(i.axis+i.tangent*delta.x+cross(i.axis,i.tangent)*delta.y*(1.-2.*step(.5,d[8].w)*step(.001,i.axis.y)));
  let lm=textureSampleLevel(atlas,atlasSampler,i.uv1,0.);
  let ao=select(1.,.09+i.sky.x*(.55+.12*i.sky.z),d[5].w>0.);
- let texel=textureSample(picture,filtering,i.uv);
+ let texel=textureSample(picture,filtering,st);
  if(d[7].w>0.&&texel.a<.5){discard;}
  let base=d[4].rgb*texel.rgb;
  let baked=select(lm.rgb*lm.a*8.*ao,i.sky.xyz,d[5].w==3.);
- let rgb=illuminate(base,d[4].w,d[5].x,n,i.world,baked,d[5].w,i.sky.x,ao,normalize(n+vec3f(i.sky.yz,0.)*.5))+base*d[5].z;
- return surface(${water ? 'pond(i.uv,i.world)' : 'rgb'},1.,i.world,i.world,n,d[5].x,i.sky.w);
+ var visibility=1.;
+ // Only a crease facing away from the sun can close a shadow bias gap.
+ if(d[8].w>0.){
+ let sun=lights[0].xz;
+ let wall=vec2f(dot(lights[0].xyz,i.tangent),lights[0].y);
+ let direction=mix(wall,sun,step(.001,abs(i.axis.y)));
+ let edge=min(i.uv-d[7].xy+step(vec2f(0.),direction),d[8].xy-i.uv+step(vec2f(0.),-direction));
+ visibility=smoothstep(.026,creaseRadius,min(edge.x,edge.y));
+ }
+ var rgb=illuminate(base,d[4].w,rough,n,i.world,baked,d[5].w,i.sky.x,ao,normalize(n+vec3f(i.sky.yz,0.)*.5),visibility);
+ rgb*=.72+.28*visibility;
+ // Studio softbox. Spread the lobe along the perceptual roughness ramp.
+ if(d[5].w==2.){
+ let eye=normalize(d[9].xyz-i.world);
+ let halfVector=normalize(eye+normalize(vec3f(-.5,.8,.6)));
+ let progress=sqrt(max(0.,(rough-.05)/.95));
+ let width=.145+.32*progress;
+ let lobe=exp((dot(halfVector,n)-1.)/(width*width));
+ rgb+=vec3f(lobe*(.04-.024*progress)/(width*width)*lights[20].w);
+ }
+ if(d[5].z>0.){rgb=rgb*.05+base*d[5].z*film[14].z*(.06+.94*pow(max(0.,dot(n,normalize(d[9].xyz-i.world))),3.));}
+ return surface(${water ? 'pond(i.uv,i.world)' : 'rgb'},1.,i.world,i.world,n,max(.004,rough),i.sky.w);
 }`
 const specularOcclusionWGSL = `
 fn specularOcclusion(nv:f32,roughness:f32,ao:f32)->f32{

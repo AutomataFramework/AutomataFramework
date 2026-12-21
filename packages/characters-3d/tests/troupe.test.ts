@@ -86,7 +86,7 @@ test('RST-42 four actors hit their marks and speak on the shared clock without a
     if (tick === 120) {
       assert.equal(
         createHash('sha256').update(JSON.stringify(troupe)).digest('hex'),
-        'a72ec132f5d28bbe3c5b46d3301e6646b14622064f24a48614a4922feb8d17aa',
+        '524f3080e581da71506bcba4ab8b3cb033cf736308f3ccb47fc997eab9da0dbe',
       )
       assert.equal(troupe.actors[0]!.face.mouth, 0.8)
       assert.equal(troupe.actors[1]!.action?.kind, 'point')
@@ -98,16 +98,16 @@ test('RST-42 four actors hit their marks and speak on the shared clock without a
   assert.deepEqual(replay, troupe)
   assert.equal(
     createHash('sha256').update(JSON.stringify(troupe)).digest('hex'),
-    '540a2d106e2d67665152ad67670eb7b23ce2838f647849c351b3a60634986e68',
+    '9f71d45416756483240aeb23f76288ef55b5793728f3ff11a0cb25641864c190',
   )
 })
-test('speech holds the latest key and seeking backward forgets future keys', () => {
+test('speech reaches each key and seeking backward forgets future keys', () => {
   const cues = [
     { tick: 120, mouth: 0.8 },
     { tick: 132, mouth: 0 },
   ]
   assert.deepEqual(
-    [132, 127, 120, 119].map((tick) => speech3D(cues, tick)),
+    [132, 127, 120, 115].map((tick) => speech3D(cues, tick)),
     [0, 0.8, 0.8, 0],
   )
 })

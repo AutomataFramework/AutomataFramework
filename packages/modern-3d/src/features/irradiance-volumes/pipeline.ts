@@ -1,7 +1,7 @@
 import { frameClock3D } from '../gpu-timing/time.ts'
 import { dynamicResolution3D, resolutionFeedback3D } from '../dynamic-resolution/scale.ts'
 import type { ModernTier3D } from '../render-graph/graph.ts'
-import type { FramePipeline3D, FrameTargets3D } from '@automataframework/3d'
+import type { BuiltScene3D, FramePipeline3D, FrameTargets3D } from '@automataframework/3d'
 import { modernTier3D } from '../tier-table/table.ts'
 import { renderGraph3D } from '../render-graph/graph.ts'
 import { resources3D } from '../frame-targets/resources.ts'
@@ -17,6 +17,7 @@ import { gpuPipeline3D } from '../lightmaps/gpu.ts'
 import { irradianceVolume3D, probeBinding3D } from './field.ts'
 export function pipeline3D(options: Partial<ModernSettings3D>) {
   let dirty = false
+  let scene: BuiltScene3D | null
   const settings = { splatLod: { nearPixels: 120, farPixels: 28, farStride: 5, nearScale: 1.16 }, ...options }
   let camera: ReturnType<typeof cameraFrame3D>
   let history = poseHistory3D()
@@ -43,7 +44,8 @@ export function pipeline3D(options: Partial<ModernSettings3D>) {
     name: 'modern',
     frameTime,
     bytes: () => bytes(),
-    open(backend, scene, quality) {
+    open(backend, built, quality) {
+      scene = built
       resources = resources3D(backend)
       targets = resources3D(backend)
       bytes = backend.gpuBytes
@@ -113,15 +115,15 @@ export function pipeline3D(options: Partial<ModernSettings3D>) {
       const { width, height } = frameTargets
       resources.bones().begin()
       const remember = history()
+      scene?.meshes.forEach(({ owner }, i) => (meshes[i]!.data[39] = scene?.opacity?.(owner) ?? 1))
       const solid = [...meshes, ...frame.solid.draws.map((batch) => figure(batch, frame, width, height))]
       const casters = solid.filter((command) => !command.atlas || (!command.decal && !command.data[22]))
       const { projection, data } = camera(frame.projection, shot.position3D)
       const submit = surface.begin(casters, shot.position3D, data)
-      const { x, y, z } = shot.position3D
       function draw(command: Command3D) {
         command.data.set(projection)
         if (command.atlas && command.data[24]) updatePond3D(command.data, data)
-        command.data.set([x, y, z], 36)
+        command.data.set([shot.position3D.x, shot.position3D.y, shot.position3D.z], 36)
         command.data.set(previous ?? frame.projection, 96)
         if (command.rows && colour === 'rgba16float') command.prior = remember(command.data, command.rows)
         submit(command)

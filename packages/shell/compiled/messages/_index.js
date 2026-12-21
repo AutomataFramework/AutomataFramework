@@ -293,6 +293,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{ host: NonNullable<unknown> }} Picturesavedtohost3Inputs */
 /** @typedef {{}} Pinchin1Inputs */
 /** @typedef {{}} Pinchout1Inputs */
+/** @typedef {{}} PlainInputs */
 /** @typedef {{}} Playagain1Inputs */
 /** @typedef {{}} Playnextepisode2Inputs */
 /** @typedef {{}} Playreplay1Inputs */
@@ -4788,6 +4789,20 @@ const pinchout1 = /** @type {((inputs?: Pinchout1Inputs, options?: { locale?: "e
 	return __en.pinchout1(inputs)
 });
 export { pinchout1 as "pinchOut" }
+/**
+* | output |
+* | --- |
+* | "Plain" |
+*
+* @param {PlainInputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+export const plain = /** @type {((inputs?: PlainInputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<PlainInputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.plain(inputs)
+	return __en.plain(inputs)
+});
 /**
 * | output |
 * | --- |

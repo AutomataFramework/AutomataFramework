@@ -31,10 +31,10 @@ test('CAM-21 and CAM-22 only full motion shows sprint widening and a hard landin
   advance()
   expect(camera.dip.value).toBe(-0.25)
   const full = shoulderShot3D(camera)
-  expect(full.fieldOfView).toBe(60 + camera.widen.value)
+  expect(full.fieldOfView).toBe(52 + camera.widen.value)
   for (const level of [1, 2] as const) {
     const reduced = shoulderShot3D(camera, undefined, level)
-    expect(reduced.fieldOfView).toBe(60)
+    expect(reduced.fieldOfView).toBe(52)
     expect(reduced.position3D.y).toBeCloseTo(full.position3D.y + 0.25)
   }
   target.landed = 0

@@ -1,3 +1,4 @@
+import { plainMeshes3D } from '../mesh-surface/plain.ts'
 import type { GraphicsBackend3D } from '../backend/index.ts'
 import type { BuiltScene3D, DrawList3D, FrameTargets3D, QualityTier3D, Shot3D } from '../draw-list/list.ts'
 import type { FrameHooks3D } from '../frame-hooks/listener.ts'
@@ -30,12 +31,14 @@ export function framePipeline3D(look: Look3D): FramePipeline3D {
   let present: typeof source
   let backend: GraphicsBackend3D
   let targets: FrameTargets3D
+  const meshes = plainMeshes3D()
   return {
     name: look.name,
     grid: look.grid,
-    open(graphics) {
+    open(graphics, scene) {
       backend = graphics
       present = backend.createProgram(source)
+      meshes.open(backend, scene)
     },
     resize(width, height) {
       backend.resize(width, height)
@@ -50,8 +53,18 @@ export function framePipeline3D(look: Look3D): FramePipeline3D {
       }
     },
     targets: () => targets,
-    draw(frame, { near = 0.1, far = 400 }, hooks) {
-      backend.drawSurfaces(frame.solid)
+    draw(frame, { near = 0.1, far = 400, position3D }, hooks) {
+      const built = meshes.draw(frame.projection, position3D)
+      function viewport({ draws, program }: Pick<DrawList3D['solid'], 'draws' | 'program'>) {
+        for (const { geometry, uniforms } of draws) {
+          if ((geometry.program ?? program).pass !== 'splat') continue
+          uniforms[30] = 1.5 / targets.width
+          uniforms[31] = 1.5 / targets.height
+        }
+      }
+      viewport(frame.solid)
+      frame.faded.forEach(viewport)
+      backend.drawSurfaces(built.length ? { ...frame.solid, draws: [...built, ...frame.solid.draws] } : frame.solid)
       hooks.postSolid(targets, frame)
       hooks.beforePresent(targets)
       const { width, height } = targets
@@ -60,7 +73,7 @@ export function framePipeline3D(look: Look3D): FramePipeline3D {
       if (values && values.length > 64) throw new RangeError('A 3D look can supply at most 64 floats.')
       backend.drawLook(present, { ...uniforms, values })
     },
-    close() {},
+    close: meshes.close,
   }
 }
 

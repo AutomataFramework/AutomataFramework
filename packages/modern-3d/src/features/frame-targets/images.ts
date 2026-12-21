@@ -104,3 +104,23 @@ export function gpuImages3D(device: GPUDevice, resources: Resources3D) {
     return texture.createView()
   }
 }
+const wrap = (mode?: number) => (mode === 33071 ? 'clamp-to-edge' : mode === 33648 ? 'mirror-repeat' : 'repeat')
+export function gpuSampler3D(device: GPUDevice) {
+  const samplers = new Map<number, GPUSampler>()
+  return (source: TextureSource3D, nearest: boolean) => {
+    const filter = nearest ? 'nearest' : 'linear'
+    const key = (filter === 'nearest' ? -1 : 1) * ((source.wrapS ?? 10497) * 65536 + (source.wrapT ?? 10497))
+    if (!samplers.has(key))
+      samplers.set(
+        key,
+        device.createSampler({
+          addressModeU: wrap(source.wrapS),
+          addressModeV: wrap(source.wrapT),
+          magFilter: filter,
+          minFilter: filter,
+          mipmapFilter: filter,
+        }),
+      )
+    return samplers.get(key)!
+  }
+}

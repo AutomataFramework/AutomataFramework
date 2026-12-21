@@ -297,7 +297,8 @@ for (const backend of ['webgl2', 'webgpu'])
           return Array.from(colour.subarray(4 * pixel, 4 * pixel + 3))
         })
       })
-      for (const [i, expected] of [219, 215, 204, 192, 148].entries())
+      // Centreline through the 18% grey reference sphere, including its studio highlight.
+      for (const [i, expected] of [145, 151, 122, 97, 69].entries())
         for (const value of samples[i]!) expect(Math.abs(value - expected)).toBeLessThanOrEqual(2)
     }
     expect(first.format).toBe(backend === 'webgpu' ? 'rgba16float' : 'rgba8unorm')
@@ -429,10 +430,13 @@ for (const backend of ['webgl2', 'webgpu'])
     await pad(-1)
     await drag()
     await canvas.evaluate(async (target) => {
+      // The floating stick owns the lower left quadrant in landscape.
+      const box = target.getBoundingClientRect()
+      const clientX = box.left + box.width * 0.55
+      const clientY = box.top + box.height * 0.4
+      const tap = { bubbles: true, cancelable: true, pointerType: 'touch', pointerId: 6, clientX, clientY }
       for (const type of ['pointerdown', 'pointerup', 'pointerdown', 'pointerup'])
-        target.dispatchEvent(
-          new PointerEvent(type, { bubbles: true, pointerType: 'touch', pointerId: 6, clientX: 160, clientY: 200 }),
-        )
+        if (!target.dispatchEvent(new PointerEvent(type, tap))) throw Error('Canvas double tap intercepted')
       await new Promise(requestAnimationFrame)
     })
     await expect.poll(yaw).toBe(0)

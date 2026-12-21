@@ -4,7 +4,5 @@
   "style": "Style",
   "vintage": "Vintage",
   "modern": "Modern",
-  "stickKeys": "{up}{left}{down}{right}",
-  "deviceDesk": "Keys + mouse",
-  "arrows": "←↑↓→"
+  "stickKeys": "{up}{left}{down}{right}"
 }

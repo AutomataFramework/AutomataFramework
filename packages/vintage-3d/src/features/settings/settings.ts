@@ -30,7 +30,7 @@ export type PointLight3D = {
   cone?: { direction3D: Vector3D; innerCos: number; outerCos: number }
   flicker?: { amplitude: number; rate: number; seed: number }
 }
-export type ContactPool3D = { position3D: Vector3D; radius: number; strength: number }
+export type ContactPool3D = { position3D: Vector3D; radius: number; strength: number; aspect?: number }
 export type Sun3D = {
   sunKey: string
   direction3D: Vector3D
@@ -46,6 +46,7 @@ export type VintageSettings3D = {
   /** Give selected mesh owners muted, vertically grained bark. */
   bark?: (owner: number) => boolean
   opacity?: (owner: number) => number
+  modelTextures?: Readonly<Record<number, TextureSource3D>>
   pointLights?: readonly PointLight3D[]
   contactPools?: readonly ContactPool3D[]
   sun?: Sun3D | undefined

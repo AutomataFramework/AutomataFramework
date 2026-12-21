@@ -37,7 +37,9 @@ Modern matches the light field's baked maps to the scene by region. Supply `bake
 
 The switch keeps the mood, pictures, texture filter, grade, filter and Less motion.
 Read `stage.look3D().mood` for the current sky. Pick day, dusk, night, rain or fog. Modern adds the sun,
-fog and grade from `moods3D`. A filter adds a parametric grade. Your own controls win.
+fog and grade from `moods3D`. For an outdoor scene, pass `film: { exterior: true }` to `modernLook3D`
+to meter the light outdoors. Night already has cool sky light and warm lanterns. Its filter is neutral.
+A filter adds a parametric grade. Your own controls win.
 
 ```ts
 stage.setLook3D({ filter: 'warm', grade: { exposure: -0.25, vibrance: 0.2, vignette: 0.15 } })

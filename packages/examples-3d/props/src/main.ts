@@ -1,3 +1,4 @@
+import { contactPool3D, modernMaterials3D } from '@automataframework/modern-3d'
 import { bothLooks } from '../../pose/src/looks.ts'
 import { azimuth, elevation } from './orbit.ts'
 import * as core from '@automataframework/core'
@@ -24,16 +25,21 @@ type Fixture = [Parameters<typeof vintageBox3D>[0], number, number, number, numb
 const boxes: Fixture[] = await (await fetch('content/fixtures.json')).json()
 const fixtures = boxes.map(([m, x, y, z, w, h, d], i) => vintageBox3D(m, at(x, y, z), at(w, h, d), 1000 + i))
 let tick = 0
+const contactPools = [contactPool3D(feet[0]!), contactPool3D(feet[1]!, 1.34, 0.86, 1)]
+for (const [material, x, , z] of boxes)
+  if (material === 'glow' && z > 4) contactPools.push(contactPool3D(at(x, 0, z), 0.48))
+const modelTextures = { 60002: modernMaterials3D.wood.texture! }
 const look = vintageLook3D({
+  modelTextures,
   lightField,
   time: () => core.secondsFromTicks(tick),
-  contactPools: feet.map((position3D, index) => ({
-    position3D,
-    radius: index === 1 ? 0.72 : 0.58,
-    strength: index ? 0.8 : 0.67,
-  })),
+  contactPools,
 })
-const open = bothLooks(look, { meshes: [...shell.meshes, ...fixtures] }, { lightField })
+const open = bothLooks(
+  look,
+  { meshes: [...shell.meshes, ...fixtures] },
+  { lightField, contactPools, modelTextures, film: { exterior: true } },
+)
 const settings = scene.cameras3D().look
 const speed = { x: 0, y: 0 }
 let yaw = 0,
@@ -91,25 +97,19 @@ function eye() {
 function describe() {
   const position3D = eye()
   const detail = studio.selectDetail3D(crate, position3D, feet[1]!)
-  const status = detail.level
-  return status === 'impostor'
-    ? { status, used: detail.view! + 1, limit: crate.impostor.directions.length }
-    : { status, used: budget[status], limit: budget.limits[status] }
+  const { level: mesh } = detail
+  return { status: level === 2 ? 'far' : mesh, used: budget[mesh], limit: budget.limits[mesh] }
 }
-const atlas = await read(root + 'colour.png')
 startGame(
   game,
   studioShell(
-    async (options) => {
-      const own = core.context()
+    (options) => {
       const manifest = {
         ...options.manifest,
         assets: [...options.manifest.assets, ...studio.detailAssets3D(crate, root)],
       }
-      const stage = await open({ ...options, manifest })
-      await core.provide(own, () => studio.addImpostor3D(crate, atlas))
-      return stage
+      return open({ ...options, manifest })
     },
-    { yaw: () => yaw },
+    { yaw: () => yaw, contactPools },
   ),
 )

@@ -28,7 +28,7 @@ const target = {
   grounded: true,
   landed: 0,
 }
-const mark = (x = 0, z = -10, id = 'mark'): AimTarget3D => ({ id, position3D: { x: 0.6 + x, y: 1.5, z }, radius: 1 })
+const mark = (x = 0, z = -10, id = 'mark'): AimTarget3D => ({ id, position3D: { x: 0.44 + x, y: 1.55, z }, radius: 1 })
 function rig(aimTargets: AimTarget3D[], strength = 1, query: WorldQuery3D | null = null) {
   const camera = { ...createShoulderCamera3D(), pitch: 0, aimStrength: strength }
   const look = { stick: { x: 0, y: 0 }, drag: { x: 0, y: 0 }, mouse: { x: 0, y: 0 } }

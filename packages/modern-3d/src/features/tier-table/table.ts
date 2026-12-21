@@ -35,7 +35,7 @@ function capabilities(index: number) {
     bakedAO: true,
     specularOcclusion: index >= 2,
     gtao: pick('off', 'off', 'half', 'full'),
-    contactShadows: index >= 2,
+    contactShadows: true,
     fresnel: true,
     multiScatterGGX: true,
     normalMaps: true,

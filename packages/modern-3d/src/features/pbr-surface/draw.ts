@@ -1,7 +1,7 @@
 import { uniformPool3D } from '@automataframework/3d'
 import { glVertices3D, gpuVertices3D, attributes3D, type Command3D, type Shader3D } from '../pbr-shaders/vertices.ts'
 import { still3D, white3D, type Resources3D } from '../frame-targets/resources.ts'
-import { glImages3D, gpuImages3D, normal3D } from '../frame-targets/images.ts'
+import { glImages3D, gpuImages3D, gpuSampler3D, normal3D } from '../frame-targets/images.ts'
 import { headerGLSL, fragmentGLSL } from '../pbr-shaders-low/low.ts'
 import { headerWGSL } from '../pbr-shaders/high.ts'
 import { link3D } from '../pbr-shaders-low/program.ts'
@@ -57,7 +57,6 @@ export function glDraw3D(gl: WebGL2RenderingContext, resources: Resources3D, set
     },
   }
 }
-const wrap = (mode?: number) => (mode === 33071 ? 'clamp-to-edge' : mode === 33648 ? 'mirror-repeat' : 'repeat')
 export function gpuDraw3D(
   device: GPUDevice,
   resources: Resources3D,
@@ -72,7 +71,7 @@ export function gpuDraw3D(
 
   const atlasSampler = device.createSampler({ magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear' })
   const uniforms = uniformPool3D(device, resources.keep)
-  const samplers = new Map<number, GPUSampler>()
+  const sampler = gpuSampler3D(device)
   const programs = new Map<Shader3D, GPURenderPipeline[]>()
   let visibility: GPUTexture | undefined
   function draw(pass: GPURenderPassEncoder, command: Command3D) {
@@ -111,19 +110,6 @@ export function gpuDraw3D(
       variants[variant] = pipeline
     }
     const buffer = uniforms.write(data, rows)
-    const filter = settings.textureFilter === 'nearest' ? 'nearest' : 'linear'
-    const key = (filter === 'nearest' ? -1 : 1) * ((source.wrapS ?? 10497) * 65536 + (source.wrapT ?? 10497))
-    if (!samplers.has(key))
-      samplers.set(
-        key,
-        device.createSampler({
-          addressModeU: wrap(source.wrapS),
-          addressModeV: wrap(source.wrapT),
-          magFilter: filter,
-          minFilter: filter,
-          mipmapFilter: filter,
-        }),
-      )
     const entries: GPUBindGroupEntry[] = [
       { binding: 0, resource: { buffer } },
       { binding: 9, resource: { buffer: film } },
@@ -136,7 +122,10 @@ export function gpuDraw3D(
         { binding: 6, resource: atlasSampler },
       )
     if (!shader.layout.splats)
-      entries.push({ binding: 1, resource: image(source) }, { binding: 2, resource: samplers.get(key)! })
+      entries.push(
+        { binding: 1, resource: image(source) },
+        { binding: 2, resource: sampler(source, settings.textureFilter === 'nearest') },
+      )
     if (rows) {
       const bones = resources.bones()
       entries.push({ binding: 10, resource: { buffer: bones.buffer(rows) as GPUBuffer } })

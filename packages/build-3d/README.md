@@ -221,10 +221,10 @@ all plans, or the model library when there are no plans. Low counts the middle m
 the near mesh. Each placement adds triangles. Each distinct model adds its decoded textures and both
 atlases once per sector. The class allowance covers three RGBA maps at the class size and both atlases.
 
-In the stage, list the two meshes with `detailAssets3D`, register the colour atlas with `addImpostor3D`
-and pass the result of `selectDetail3D` to `drawModel3D` with the same owner at every distance.
-The middle mesh starts at 50% of the class far distance. Beyond that distance the nearest view faces
-the camera. On `/props/`, tap **Distance** or press D to cycle through the three distances.
+List both meshes with `detailAssets3D` and pass the result of `selectDetail3D` to `drawModel3D`
+with the same owner at every distance. The stage uses `lod0` up to half the class far distance
+and `lod1` beyond that point, including at Far. On `/props/`, tap **LOD** or press D to cycle
+through the three distances.
 
 ## Prepare a sound
 

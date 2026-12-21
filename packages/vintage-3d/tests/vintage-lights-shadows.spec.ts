@@ -46,12 +46,24 @@ test('RST-22, RST-23, RST-24, RST-85 nearest lights, soft contacts and moving su
       expect(Math.abs(shadow.tip - 128)).toBeLessThanOrEqual(2)
       expect(shadow.opposite).toBe(0)
     }
-    expect(pool[0]).toBeGreaterThan(pool[20]! + 30)
+    // The two overlapping pools saturate at 42%. Check its full quadratic profile
+    // at pixel centres, allowing two code values for haze and RGB rounding.
+    expect(Math.abs(pool[0]! - 66)).toBeLessThanOrEqual(1)
+    for (const [index, drop] of pool.entries()) {
+      const distanceSquared = ((index + 0.5) ** 2 + 0.25) / 40 ** 2
+      const darkness = Math.min(0.42, 0.6 * Math.max(0, 1 - distanceSquared) ** 2)
+      expect(Math.abs(drop - (pool[0]! * darkness) / 0.42)).toBeLessThanOrEqual(2)
+    }
     expect(pool[20]).toBeGreaterThan(30)
     expect(pool[40]).toBe(0)
-    expect(pool.slice(1).every((v, i) => v <= pool[i]! && pool[i]! - v <= 6)).toBe(true)
+    const single = result.singlePool
+    expect(single[0]).toBe(pool[0])
+    expect(single[20]).toBeGreaterThan(30)
+    expect(single[40]).toBe(0)
+    expect(single.slice(1).every((v, i) => v <= single[i]! && single[i]! - v <= 6)).toBe(true)
     const gpu = kind === 'webgpu'
-    expect(opened).toBe(1024 ** 2 * 4 + 2 * 36 * 17 * 4 + (gpu ? (134 + 68) * 16 : 0))
+    // Only the light and screen uniforms are allocated before the first draw.
+    expect(opened).toBe(1024 ** 2 * 4 + 2 * 36 * 17 * 4 + (gpu ? (134 + 4) * 16 : 0))
     expect(sized - opened).toBe(640 * 360 * 14)
     expect(wide - sized).toBe(160 * 360 * 14)
     expect(restored).toBe(sized)

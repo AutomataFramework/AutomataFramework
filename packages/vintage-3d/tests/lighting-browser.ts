@@ -75,10 +75,14 @@ async function measure() {
   pointLights.push(far)
   const alone = (await draw()).red(6, 0) - baseline.red(6, 0)
   for (const z of [-3, -2, 2, 3]) for (let x = -3.5; x <= 3.5; x++) pointLights.push(lamp(x, z))
-  contactPools.push({ position3D: at(-5, 0, 0), radius: 1, strength: 0.6 })
+  const contact = { position3D: at(-5, 0, 0), radius: 1, strength: 0.42 }
+  contactPools.push(contact)
+  const singlePool = await draw()
+  contactPools.push({ ...contact, strength: 0.18 })
   const all = await draw()
   const gains = pointLights.map(({ position3D: { x, z } }) => all.red(x, z) - baseline.red(x, z))
-  const pool = Array.from({ length: 45 }, (_, i) => baseline.red(-5 + i / 40, 0) - all.red(-5 + i / 40, 0))
+  const profile = (sample: typeof all) =>
+    Array.from({ length: 45 }, (_, i) => baseline.red(-5 + i / 40, 0) - sample.red(-5 + i / 40, 0))
   pointLights.fill(far)
   const overlap = (await draw()).red(6, 0)
   const used = backend.gpuBytes()
@@ -98,7 +102,8 @@ async function measure() {
     overlap,
     single: baseline.red(6, 0) + alone,
     gains,
-    pool,
+    pool: profile(all),
+    singlePool: profile(singlePool),
     opened,
     sized,
     wide,

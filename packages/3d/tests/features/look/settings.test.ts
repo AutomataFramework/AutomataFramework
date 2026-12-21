@@ -73,7 +73,7 @@ test('RST-114 filters, mood grades and the five packed vectors', () => {
   expect(moodGrades3D).toEqual({
     day: { filter: 'natural', grade: {} },
     dusk: { filter: 'warm', grade: { exposure: -0.45, brilliance: 0.38, vibrance: 0.24 } },
-    night: { filter: 'cool', grade: { exposure: -1.9, temperature: -0.72, contrast: 0.16 } },
+    night: { filter: 'natural', grade: { exposure: -1.9, lift: 0.02 } },
     rain: { filter: 'dramatic', grade: { exposure: -0.6, saturation: -0.34, temperature: -0.3 } },
     fog: { filter: 'natural', grade: { brilliance: 0.5, saturation: -0.45 } },
   })

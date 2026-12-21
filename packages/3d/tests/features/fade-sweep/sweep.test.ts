@@ -11,7 +11,10 @@ import {
 } from '../../../src/scene.ts'
 import { wall, world3D } from '../../lib/world.ts'
 
-const settings = cameras3D({ orbit: { pitch: 0 }, shoulder: { restPitch: 0 } })
+const settings = cameras3D({
+  orbit: { pitch: 0 },
+  shoulder: { restPitch: 0, restTier: 'far', tiers: { near: 1.5, middle: 3.5, far: 6 } },
+})
 const zero = { x: 0, y: 0, z: 0 }
 const input = {
   look: { stick: zero, drag: zero, mouse: zero },

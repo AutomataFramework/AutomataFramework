@@ -757,6 +757,20 @@ export const paused: ((inputs?: PausedInputs, options?: {
 /**
 * | output |
 * | --- |
+* | "Plain" |
+*
+* @param {PlainInputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+export const plain: ((inputs?: PlainInputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<PlainInputs, {
+    locale?: "en" | "es";
+}, {}>;
+/**
+* | output |
+* | --- |
 * | "Player {number}" |
 *
 * @param {PlayerInputs} inputs
@@ -1606,6 +1620,7 @@ export type Picturesavedtohost3Inputs = {
 };
 export type Pinchin1Inputs = {};
 export type Pinchout1Inputs = {};
+export type PlainInputs = {};
 export type Playagain1Inputs = {};
 export type Playnextepisode2Inputs = {};
 export type Playreplay1Inputs = {};

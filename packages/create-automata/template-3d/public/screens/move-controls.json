@@ -1,0 +1,8 @@
+{
+  "format": 1,
+  "id": "move-controls",
+  "kind": "screen",
+  "layout": "panel",
+  "title": "moveButtons",
+  "items": [{ "type": "list", "from": "touch" }]
+}

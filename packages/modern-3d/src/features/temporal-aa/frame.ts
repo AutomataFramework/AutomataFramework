@@ -12,12 +12,15 @@ export function cameraFrame3D(settings: FrameEffects3D, hdr: boolean, width: num
     const exposure =
       film.manualEV100 !== undefined
         ? 2 ** (referenceEV3D - film.manualEV100)
-        : hdr
-          ? 1
-          : areaExposure3D(eye, sun?.lux ?? 100000, lightAreas)
+        : film.lighting
+          ? areaExposure3D(eye, film.exterior ? film.lighting.outdoorLux : film.lighting.lux, lightAreas)
+          : hdr
+            ? 1
+            : areaExposure3D(eye, sun?.lux ?? 100000, lightAreas)
     const data = filmData3D(film, exposure)
     const projection =
       hdr && !film.lessMotion && film.jitter !== false ? jitter3D(matrix, width, height, index, data) : matrix.slice()
+    if (film.lighting) data[19] = 1
     data[25] = Number(index++ > 0)
     data.set([width, height], 26)
     data.set([eye.x, eye.y, eye.z, water?.height ?? 0], 28)

@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { directionalEnergy3D } from '../src/features/material-settings/energy.ts'
+import { directionalEnergy3D } from '../src/features/image-light/energy.ts'
 import { headerWGSL } from '../src/features/pbr-shaders/high.ts'
 import { fragmentGLSL } from '../src/features/pbr-shaders-low/low.ts'
 test.use({

@@ -49,6 +49,7 @@ export function simulation(engine: physics.PhysicsEngine3D, bodies: Fixed[], ass
         if (game.bodies < 10) drop(game)
         if (game.bodies === 10) game.status = 'statusFull'
       }
+      if (core.wasPressed('recenter')) game.yaw = game.pitch = game.speed.x = game.speed.y = 0
       const turns = scene.lookTurns3D(game.speed, scene.readLook3D(), settings, core.secondsFromTicks(1))
       for (const turn of Object.values(turns)) {
         game.yaw = core.clamp(game.yaw + turn.x * 0.017, -0.38, 0.38)

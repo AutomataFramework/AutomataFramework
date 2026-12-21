@@ -58,10 +58,12 @@ test('near splats retain full density while distant splats widen and decimate', 
   const near = splatLod3D(180, 20000, lod),
     dense = splatLod3D(180, 48000, lod),
     far = splatLod3D(20, 20000, lod)
-  expect(near.stride).toBe(1)
-  expect(dense.stride).toBe(1)
+  expect(near.keepRatio).toBe(1)
+  expect(dense.keepRatio).toBe(1)
   expect(dense.scale).toBeLessThan(near.scale)
-  expect(far.stride).toBe(lod.farStride)
+  expect(far.keepRatio).toBe(1 / lod.farStride)
+  const middle = splatLod3D(80, 20000, lod)
+  expect(middle.keepRatio).toBeLessThan(splatLod3D(80.01, 20000, lod).keepRatio)
   expect(far.scale).toBeGreaterThan(near.scale)
 })
 test('odd mip levels include the last texel and release accounting balances exactly once', () => {
@@ -95,12 +97,30 @@ test('lantern fixtures expose six outward faces at the light position', () => {
   }
 })
 
-test('yard and harbour posts keep each upright face inside one wood grain repeat', () => {
+test('yard and harbour posts preserve metres along every upright face', () => {
   for (const y of [2.5, 2.7, 5]) {
     const mesh = vintageBox3D('wood', { x: 0, y: y / 2, z: 0 }, { x: 0.24, y, z: 0.24 }, 1000)
     for (let index = 0; index < mesh.positions.length / 3; index++) {
       if (mesh.normals[3 * index + 1]) continue
-      expect(mesh.uv[2 * index + 1]).toBeCloseTo(mesh.positions[3 * index + 1] ? 1.78 : 0.08)
+      expect(mesh.uv[2 * index + 1]).toBeCloseTo(mesh.positions[3 * index + 1]!)
+    }
+  }
+})
+
+test('wood grain follows the longest side of each plank face without stretching', () => {
+  for (const size of [
+    { x: 1.2, y: 0.1, z: 1.05 },
+    { x: 0.08, y: 0.1, z: 0.8 },
+  ]) {
+    const mesh = vintageBox3D('wood', { x: 0, y: 0, z: 0 }, size, 1)
+    for (let start = 0; start < 36; start += 6) {
+      const normal = mesh.normals.subarray(start * 3, start * 3 + 3)
+      const sides = [size.x, size.y, size.z].filter((_, axis) => !normal[axis])
+      const face = mesh.uv.subarray(start * 2, start * 2 + 12)
+      expect(Math.max(...face.filter((_, i) => i % 2 === 0))).toBeCloseTo(Math.min(...sides))
+      expect(Math.max(...face.filter((_, i) => i % 2 === 1))).toBeCloseTo(Math.max(...sides))
+      const tangent = mesh.tangents.subarray(start * 3, start * 3 + 3)
+      expect([size.x, size.y, size.z][tangent.findIndex((v) => v !== 0)]).toBe(Math.min(...sides))
     }
   }
 })

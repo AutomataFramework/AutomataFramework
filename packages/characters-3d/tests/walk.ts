@@ -9,7 +9,7 @@ import {
   pose3D,
   type Figure3D,
 } from '@automataframework/3d/scene'
-import { motion3D, proceduralLayer3D, type GroundQuery3D } from '../src/index.ts'
+import { advanceMotion3D, motion3D, proceduralLayer3D, type GroundQuery3D } from '../src/index.ts'
 export function walker(bytes: Uint8Array, ground: GroundQuery3D = () => 0) {
   const model = readGlb3D('base', bytes)
   if (!model.ok) throw Error()
@@ -38,9 +38,7 @@ export function numbers(bytes: Uint8Array) {
   const { intent, step, joint, close } = walker(bytes)
   const samples = []
   for (let tick = 0; tick < 240; tick++) {
-    intent.speed = 1
-    intent.phase = tick / 60
-    intent.position3D.z = tick / 60
+    advanceMotion3D(intent, { x: 0, y: 0, z: tick / 60 })
     intent.action = { kind: 'wave', progress: (tick % 120) / 120 }
     intent.lookAt3D = { x: 0.8, y: 1.2, z: 3 }
     step()

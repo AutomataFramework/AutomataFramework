@@ -1,5 +1,5 @@
 import { clamp, length3D } from '@automataframework/core'
-import type { DrawList3D } from '@automataframework/3d'
+import { figureCloth3D, type DrawList3D } from '@automataframework/3d'
 import type { FigureBatch3D, VintageSettings3D } from '../settings/settings.ts'
 import { still3D, type Vertices3D } from '../geometry/resources.ts'
 import { resultGLSL, type Shader3D, type Command3D } from '../scene-shaders/scene.ts'
@@ -27,7 +27,10 @@ export const splat3D: Shader3D = {
    vec2 a=slope(m*vec4(normal,0.),p);
    vec2 b=slope(m*vec4(major,0.),p);
    vec2 c=slope(m*vec4(minor,0.),p);
-   vec3 x=vec3(a.x,b.x,c.x)*d[17].x,y=vec3(a.y,b.y,c.y)*d[17].x;
+   vec2 aspect=vec2(d[17].z/d[17].y,1.);
+   float facing=abs(b.x*c.y-b.y*c.x)*aspect.x/max(dot(b*aspect,b*aspect)+dot(c*aspect,c*aspect),1e-12);
+   float radius=d[17].x*mix(1.,mix(0.55,1.,smoothstep(0.06,0.35,facing)),d[16].w);
+   vec3 x=vec3(a.x,b.x,c.x)*radius,y=vec3(a.y,b.y,c.y)*radius;
    float detail=smoothstep(0.006,0.014,length(major))*d[17].w;
    vec2 pixel=d[17].yz*p.w*(1.-0.4*(d[17].w-detail));
    float l=sqrt(dot(x,x)+pixel.x*pixel.x),k=dot(x,y)/max(l,1e-8);
@@ -59,7 +62,10 @@ export const splat3D: Shader3D = {
    let a=slope(m*vec4f(normal,0.),p);
    let b=slope(m*vec4f(major,0.),p);
    let c=slope(m*vec4f(minor,0.),p);
-   let x=vec3f(a.x,b.x,c.x)*d[17].x; let y=vec3f(a.y,b.y,c.y)*d[17].x;
+   let aspect=vec2f(d[17].z/d[17].y,1.);
+   let facing=abs(b.x*c.y-b.y*c.x)*aspect.x/max(dot(b*aspect,b*aspect)+dot(c*aspect,c*aspect),1e-12);
+   let radius=d[17].x*mix(1.,mix(0.55,1.,smoothstep(0.06,0.35,facing)),d[16].w);
+   let x=vec3f(a.x,b.x,c.x)*radius; let y=vec3f(a.y,b.y,c.y)*radius;
    let detail=smoothstep(0.006,0.014,length(major))*d[17].w;
    let pixel=d[17].yz*p.w*(1.-0.4*(d[17].w-detail));
    let l=sqrt(dot(x,x)+pixel.x*pixel.x);let k=dot(x,y)/max(l,1e-8);
@@ -119,6 +125,7 @@ export function figures3D(settings: VintageSettings3D) {
       : { stride: 1, scale: 1 }
     data.set([scale, 1.7 / width, 1.7 / height, clamp(pixels / settings.splatLod.nearPixels)], 68)
     const cloth = settings.cloth?.(batch)
+    if (splat && figureCloth3D(geometry)) data[67] = 1
     const key = cloth?.attributes ?? geometry
     const variants = cache.get(key) ?? new Map<number, Vertices3D>()
     cache.set(key, variants)

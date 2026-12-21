@@ -1,3 +1,4 @@
+import { clothGLSL3D, clothWGSL3D } from '@automataframework/3d'
 import { gradeGLSL, gradeWGSL } from '../atmosphere/atmosphere.ts'
 import { irradianceAt3D, type LightField3D } from '@automataframework/3d'
 import { cross3D, dot3D, type Vector3D } from '@automataframework/core'
@@ -64,7 +65,7 @@ mat4 skinMatrix(out vec3 offset){
  for(int i=0;i<4;i++){
    int first=20+int(indices[i])*3;
    for(int j=0;j<3;j++) m[j]+=d[first+j]*weights[i];
-   offset+=texelFetch(offsets,ivec2(int(particles[i]),0),0).xyz*influence[i];
+   offset+=${clothGLSL3D};
  }
  m[3].w=1.;
  return transpose(m);
@@ -84,7 +85,7 @@ fn skinMatrix(indices:vec4f,weights:vec4f,particles:vec4f,influence:vec4f)->Skin
  for(var i=0;i<4;i++){
    let first=20+i32(indices[i])*3;
    for(var j=0;j<3;j++){m[j]+=d[first+j]*weights[i];}
-   delta+=textureLoad(offsets,vec2i(i32(particles[i]),0),0).xyz*influence[i];
+   delta+=${clothWGSL3D};
  }
  m[3].w=1.;
  return Skin(transpose(m),delta);

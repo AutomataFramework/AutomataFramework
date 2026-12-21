@@ -37,6 +37,13 @@ export function splats(model: Model3D, skin: Skin3D | undefined, options: BakeOp
     colours = new Float32Array(count * 3)
   const joints = new Uint8Array(skin ? count * 4 : 0),
     weights = new Float32Array(joints.length)
+  const cloth = skin?.primitives.some((part) => part.cloth)
+    ? {
+        particles: new Uint8Array(count * 4),
+        weights: new Float32Array(count * 4),
+        triangles: new Float32Array(count * 4),
+      }
+    : undefined
   const images = new Map<number, ReturnType<typeof readPng>>()
   for (const {
     material: { texture },
@@ -46,7 +53,7 @@ export function splats(model: Model3D, skin: Skin3D | undefined, options: BakeOp
     images.set(texture.index, readPng(texture.bytes))
   }
   let index = 0
-  for (const { part, corners, shares, size, normal } of samples(model, skin, options)) {
+  for (const { part, triangle, corners, shares, size, normal } of samples(model, skin, options)) {
     const mesh = model.meshes[part]!
     const blend = (values: number[], stride: number, axis: number) =>
       corners.reduce((sum, corner, i) => sum + values[corner * stride + axis]! * shares[i]!, 0)
@@ -75,7 +82,25 @@ export function splats(model: Model3D, skin: Skin3D | undefined, options: BakeOp
         weights[index * 4 + slot] = entry.weight
       }
     }
+    if (cloth) {
+      cloth.triangles.set([triangle, ...shares], index * 4)
+      const source = skin!.primitives[part]!.cloth
+      if (source)
+        for (const [slot, entry] of influence(source, corners, shares).entries()) {
+          cloth.particles[index * 4 + slot] = entry.joint
+          cloth.weights[index * 4 + slot] = entry.weight
+        }
+    }
     index++
   }
-  return { positions, rotations, scales, opacity: new Float32Array(count).fill(1), colours, joints, weights }
+  return {
+    positions,
+    rotations,
+    scales,
+    opacity: new Float32Array(count).fill(1),
+    colours,
+    joints,
+    weights,
+    ...(cloth && { cloth }),
+  }
 }

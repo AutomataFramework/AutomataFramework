@@ -15,8 +15,8 @@ function checked<Value>(result: Result<Value>) {
 }
 const hash = (data: Uint8Array | string) => createHash('sha256').update(data).digest('hex')
 const fingerprints = {
-  keeper: '5bb4f12411f10d23bc7cd38bb5e8c58c9e9b164e820e3f92a90f419a21893ab6',
-  watchman: 'e1c5862368565ffd4a273695461d6d1c0615efa041b11e26e7087c01ea54dc1e',
+  keeper: '49d6d5d2398fb9abd63043129c49f5c471171677e05d9ae3cac58d5a8b9a51e0',
+  watchman: 'a6c8200a4a94c90ef20a4410087dfa78b8851354eecdb5db0e55e5c04a8cbd76',
 }
 for (const [id, fingerprint] of Object.entries(fingerprints)) {
   test('RST-37 and RST-44 ' + id + ' compiles deterministically and follows ten poses', { timeout: 60000 }, () => {
@@ -68,6 +68,30 @@ for (const [id, fingerprint] of Object.entries(fingerprints)) {
     const rig = checked(readRig3D(model, id, boneNames3D('own')))
     const triangles = [...samples(model, binding, options)]
     assert.equal(triangles.length, options.count)
+    const samples3D = baked.splats[0]!.cloth!
+    for (const [index, { corners, shares }] of triangles.entries()) {
+      const at = index * 4
+      for (const [input, output] of [
+        [primitive, weights.primitives[0]!],
+        [primitive.cloth!, samples3D],
+      ] as const) {
+        const sums = new Map<number, number>()
+        corners.forEach((corner, i) => {
+          for (let slot = corner * 4; slot < corner * 4 + 4; slot++) {
+            const joint = input.joints[slot]!
+            const value = shares[i]! * input.weights[slot]!
+            if (value) sums.set(joint, (sums.get(joint) ?? 0) + value)
+          }
+        })
+        const top = [...sums].toSorted(([a, x], [b, y]) => y - x || a - b).slice(0, 4)
+        const total = top.reduce((sum, [, value]) => sum + value, 0)
+        for (let slot = 0; slot < 4; slot++) {
+          const pair = top[slot]
+          if (pair) assert.equal(output.joints[at + slot], pair[0])
+          assert.ok(Math.abs(output.weights[at + slot]! - (pair ? pair[1] / total : 0)) < 1e-6)
+        }
+      }
+    }
     for (const pose of poses.slice(1)) {
       const transforms = matrices({ rig }, pose)
       const vertices = skin({ ...primitive, positions: mesh.positions }, transforms)

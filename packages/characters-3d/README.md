@@ -97,8 +97,36 @@ covers the validated recipe with defaults applied. The game check rebuilds the m
 to catch changes to its inputs or output.
 
 In the [figure example](../examples-3d/figure/), switch between Bare and Authored with B or
-gamepad button 2. Use V to change surfaces and Space to cycle views. Format 1 samples corners
-with matching skin weights together so splats follow the posed triangle. It carries no cloth motion.
+gamepad button 2. Use V to change surfaces and Space to cycle views. A format 2 bake stores the source
+triangle, barycentric weights and four particle influences for each splat. Figures without a binding
+still bake as format 1. Older bakes draw in the fitted pose. Run `automata bake` to add motion.
+
+## Draw cloth in Vintage
+
+Create one controller per stage. Set its clock to the game tick being drawn. Use a distinct owner
+for each figure. The controller samples the solved joint rows and advances once per tick.
+
+```ts
+import { clothDraw3D } from '@automataframework/characters-3d/draw'
+import { vintageLook3D } from '@automataframework/vintage-3d'
+
+const motion = clothDraw3D(() => state.tick)
+const look = vintageLook3D({ cloth: motion.cloth })
+```
+
+Call `motion.reset()` after loading, seeking or switching looks. A discontinuous tick resets
+automatically. The next draw settles the lattice for 30 steps. Keep the controller outside
+`state.game`. Plain and Automata continue to draw with joint transforms alone.
+
+Authored figures share up to 128 garment and hair nodes. Each vertex has at most two
+active weights. A tick updates the springs once and pushes each free node out of its
+nearest bind-space capsule. There is no self-collision. Vintage uploads one RGBA
+displacement per node. Mesh vertices and splats read those displacements on the GPU.
+
+Format 2 splats carry their skeleton and bindings, so an actor using only that bake can
+draw without loading a separate triangle mesh. A bake skips body triangles fully covered
+by the garment. Where corner joint weights differ, a sample can use only compatible
+corners to keep its baked centre attached to the posed surface.
 
 ## Walk and pose a figure
 

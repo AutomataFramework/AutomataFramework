@@ -25,7 +25,13 @@ export { plainLook3D } from './features/plain-look/plain.ts'
 export { automataLook3D } from './features/automata-look/automata.ts'
 export { drawLandingMark3D } from './features/effects/landing.ts'
 export { drawPuff3D } from './features/effects/puff.ts'
-export { drawFigure3D } from './features/figures/figures.ts'
+export {
+  drawFigure3D,
+  clothGLSL3D,
+  clothWGSL3D,
+  figureCloth3D,
+  type FigureCloth3D,
+} from './features/figures/figures.ts'
 export * from './features/beautify/index.ts'
 export type { FadedFrame3D } from './features/backend/backend.ts'
 export { readBuiltScene3D } from './features/built-scene/read.ts'

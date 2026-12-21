@@ -2,7 +2,8 @@ import { checkFile, type LoadedManifest, type Result } from '@automataframework/
 import { boneNames3D } from '../bone-names/names.ts'
 import { bindClip3D, type Clip3D } from '../clips/clips.ts'
 import { readClips3D } from '../gltf-clips/read.ts'
-import { readPrimitives3D, type Model3D } from '../gltf-meshes/model.ts'
+import type { SkinModel3D } from '../gltf-skins/read.ts'
+import { readPrimitives3D } from '../gltf-meshes/model.ts'
 import { readRig3D, type Rig3D } from '../rig/rig.ts'
 import { figureKinds3D, type FigureFile3D } from '../figure-schema/schema.ts'
 
@@ -20,7 +21,7 @@ function failure(file: string, message: string, fix: string): Result<never> {
 }
 export function readFigure3D(
   file: FigureFile3D,
-  models: Readonly<Record<string, Model3D>>,
+  models: Readonly<Record<string, SkinModel3D>>,
   paths: Readonly<Record<string, string>>,
 ): Result<Figure3D> {
   const { id, surface, model } = file
@@ -57,9 +58,10 @@ const unreadable = (path: string) =>
 export async function loadFigures3D(
   manifest: Pick<LoadedManifest, 'assets' | 'content'>,
   read: (path: string) => Promise<Uint8Array>,
+  standalone?: (path: string) => Promise<SkinModel3D | undefined>,
 ): Promise<Result<Figures3D>> {
   const figures = new Map<string, Figure3D>()
-  const models: Record<string, Model3D> = Object.create(null)
+  const models: Record<string, SkinModel3D> = Object.create(null)
   const paths = Object.fromEntries(
     manifest.assets.filter((asset) => asset.kind === 'model3D').map((asset) => [asset.id, asset.path]),
   )
@@ -90,6 +92,17 @@ export async function loadFigures3D(
       .filter((key) => Object.hasOwn(paths, key))
       .map(async (key) => {
         const path = paths[key]!
+        if (
+          files.some((file) => file.model === key) &&
+          files.every((file) => file.model !== key || file.surface === 'splat')
+        ) {
+          const baked = path.replace(/\.glb$/, '.splat.glb')
+          const points = await standalone?.(baked)
+          if (points) {
+            models[key] = points
+            return
+          }
+        }
         const data = await bytes(path)
         if (!data) return unreadable(path)
         const result = readPrimitives3D(path, data, 4, () => true)

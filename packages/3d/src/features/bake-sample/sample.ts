@@ -26,7 +26,7 @@ function factors(skin: Skin3D, { names, density }: BakeOptions3D) {
     return 1
   })
 }
-type Triangle = { part: number; corners: number[]; normal: number[]; factor: number; end: number }
+type Triangle = { triangle: number; part: number; corners: number[]; normal: number[]; factor: number; end: number }
 export function triangles(model: Model3D, skin: Skin3D | undefined, options: BakeOptions3D) {
   const regions = skin ? factors(skin, options) : []
   const result: Triangle[] = []
@@ -35,6 +35,13 @@ export function triangles(model: Model3D, skin: Skin3D | undefined, options: Bak
   const parts = model.meshes
     .map((mesh, part) => ({ part, slot: order.indexOf(mesh.attributes) }))
     .toSorted((a, b) => a.slot - b.slot)
+  const extras = model.source.extras
+  const covered = new Set(
+    extras && typeof extras === 'object' && 'automataCovered' in extras && Array.isArray(extras.automataCovered)
+      ? extras.automataCovered
+      : [],
+  )
+  let triangle = 0
   for (const { part } of parts) {
     const { positions, indices } = model.meshes[part]!
     const weights = skin?.primitives[part]
@@ -45,7 +52,8 @@ export function triangles(model: Model3D, skin: Skin3D | undefined, options: Bak
         value += weights.weights[slot]! * regions[weights.joints[slot]!]!
       return value
     }
-    for (let start = 0; start < indices.length; start += 3) {
+    for (let start = 0; start < indices.length; start += 3, triangle++) {
+      if (weights?.cloth && covered.has(triangle)) continue
       const corners = indices.slice(start, start + 3)
       const edge = (corner: number, axis: number) =>
         positions[3 * corners[corner]! + axis]! - positions[3 * corners[0]! + axis]!
@@ -57,7 +65,14 @@ export function triangles(model: Model3D, skin: Skin3D | undefined, options: Bak
       if (!length) continue
       const factor = corners.reduce((sum, index) => sum + density(index), 0) / 3
       total += (length / 2) * factor
-      result.push({ part, corners, normal: [x / length, y / length, z / length], factor, end: total })
+      result.push({
+        triangle,
+        part,
+        corners,
+        normal: [x / length, y / length, z / length],
+        factor,
+        end: total,
+      })
     }
   }
   if (!total) throw new ModelError('has no triangles with area')
@@ -73,12 +88,17 @@ export function* samples(model: Model3D, skin: Skin3D | undefined, options: Bake
     const root = Math.sqrt(random()),
       third = random()
     const triangle = result[slot]!
-    const size = 1.274 * Math.sqrt(3) * Math.sqrt(total / (options.count * triangle.factor * Math.PI))
+    let size = 1.274 * Math.sqrt(3) * Math.sqrt(total / (options.count * triangle.factor * Math.PI))
     const shares = [1 - root, root * (1 - third), root * third]
     const primitive = skin?.primitives[triangle.part]
     if (primitive && '_CLOTH_PARTICLES' in model.meshes[triangle.part]!.attributes) {
-      // Format 1 has one rest centre. Blend only corners with identical skin transforms.
+      // A splat has one rest centre and four particle slots. Keep compatible corners.
       const corner = triangle.corners[shares.reduce((best, share, i) => (share > shares[best]! ? i : best), 0)]!
+      const particles = (vertex: number) =>
+        primitive.cloth?.joints
+          .slice(vertex * 4, vertex * 4 + 4)
+          .filter((_, i) => primitive.cloth!.weights[vertex * 4 + i]) ?? []
+      const used = new Set(particles(corner))
       let sum = 0
       triangle.corners.forEach((other, i) => {
         for (let influence = 0; influence < 4; influence++) {
@@ -87,8 +107,15 @@ export function* samples(model: Model3D, skin: Skin3D | undefined, options: Bake
           if (primitive.joints[a] !== primitive.joints[b] || primitive.weights[a] !== primitive.weights[b])
             shares[i] = 0
         }
+        const candidates = particles(other)
+        if (Boolean(used.size) !== Boolean(candidates.length) || new Set([...used, ...candidates]).size > 4)
+          shares[i] = 0
+        if (shares[i]) for (const particle of candidates) used.add(particle)
         sum += shares[i]!
       })
+      // Corner projection concentrates samples. Compensate for the lost area
+      // in proportion to the discarded barycentric mass.
+      size *= Math.sqrt(1 + (1 - sum) / 2)
       for (let i = 0; i < 3; i++) shares[i] = shares[i]! / sum
     }
     yield { ...triangle, size, shares }

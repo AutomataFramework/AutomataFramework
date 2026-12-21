@@ -29,6 +29,7 @@ export type Stage3D = Stage & {
   quality3D(): 1 | 2 | 3
   project3D(point: Vector3D): Projected3D
   readTargets3D(): Promise<Targets3D>
+  gpuBytes3D(): number
   rendererName3D(): 'webgpu' | 'webgl2'
   release(): void
 }
@@ -104,6 +105,7 @@ export function openStage3D({
       fit,
       rendererName,
       rendererName3D: rendererName,
+      gpuBytes3D: () => backend.gpuBytes(),
       look: pipelines.look,
       readTargets3D: () => look.targets().read(),
       project3D: (point) => (matrix ? project3D(matrix, view, point) : { ...middle }),

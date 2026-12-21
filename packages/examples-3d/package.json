@@ -5,6 +5,7 @@
   "dependencies": {
     "@automataframework/3d": "workspace:*",
     "@automataframework/base-3d": "workspace:*",
+    "@automataframework/characters-3d": "workspace:*",
     "@automataframework/core": "workspace:*",
     "@automataframework/shell": "workspace:*",
     "@automataframework/modern-3d": "workspace:*",

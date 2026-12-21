@@ -67,6 +67,14 @@ function triangle(container: Container, primitive: Primitive, matrix: Matrix4) {
     accessor(slot)
     attribute(required(attributes.WEIGHTS_0), ['VEC4'], [5121, 5123, 5126])
   }
+  if ('_CLOTH_PARTICLES' in attributes || '_CLOTH_WEIGHTS' in attributes) {
+    const slot = required(attributes['_CLOTH_PARTICLES'])
+    const entry = required(source.accessors[slot])
+    if (entry.type !== 'VEC4' || entry.componentType !== 5121 || entry.normalized || entry.count !== count)
+      throw new ModelError('needs four particle indices per vertex')
+    accessor(slot)
+    attribute(required(attributes['_CLOTH_WEIGHTS']), ['VEC4'])
+  }
   const positions = attribute(position, ['VEC3']).slice()
   const normals = attributes.NORMAL === undefined ? [] : attribute(attributes.NORMAL, ['VEC3']).slice()
   const coordinates =

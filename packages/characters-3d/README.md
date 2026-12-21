@@ -45,3 +45,28 @@ Each body edit starts from the packaged GLB and checks its published SHA-256. Re
 for separate face edits. The result contains positions in metres, normals, triangle indices,
 texture coordinates, the source material and a rig with four joint and weight slots per vertex.
 Neutral controls preserve the prepared positions and joint transforms exactly.
+
+## Fit clothing and hair in Node
+
+Use the same checked recipe and sculpted mesh for all four calls.
+
+```ts
+import { bindCloth3D, buildAtlas3D, buildHair3D, fitGarment3D } from '@automataframework/characters-3d/author'
+
+const recipe = defaultAppearance3D(base)
+const garment = fitGarment3D(mesh, recipe.garment)
+const hair = buildHair3D(mesh, recipe.hair)
+const cloth = bindCloth3D(garment, hair)
+const atlas = buildAtlas3D(mesh, garment, hair, recipe)
+```
+
+The shell follows the body normals at each section. Its lining closes around the hem, cuffs,
+neck, front opening and underarm vents. The fit tests cover the two packaged bodies and ten
+poses. Check other poses for clipping. Hair strips start at the part and end along the guide.
+Optional pieces follow cubic curves in head space.
+
+Use the four indices and weights in each of `cloth.garment` and `cloth.hair` with the shared
+particle list. Each particle names its mesh and vertex. Use `atlas.coordinates.body`,
+`atlas.coordinates.garment` and `atlas.coordinates.hair` with the same 2,048 × 2,048 `atlas.png`.
+The builders leave the input UVs unchanged. Use `garmentColour3D(recipe.garment, u, v)`
+to sample the fabric before the atlas remaps its coordinates.

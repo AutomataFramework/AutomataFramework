@@ -6,7 +6,18 @@ import { layerProblems } from '../../../tests/lib/layers.ts'
 import manifest from '../package.json' with { type: 'json' }
 
 const source = resolve(import.meta.dir, '../src')
-const parts = ['appearance-schema', 'palette', 'body-shape', 'face-shape', 'commands']
+const parts = [
+  'appearance-schema',
+  'palette',
+  'body-shape',
+  'face-shape',
+  'garment-fit',
+  'cloth-bind',
+  'garment-pattern',
+  'hair-build',
+  'atlas',
+  'commands',
+]
 const layers = [...parts, 'author.ts']
 const owner = (file: string) => file.replace(/^features\//, '').split('/')[0]!
 
@@ -19,6 +30,7 @@ test('only author reaches recipe checks, sculpting and commands at runtime', () 
   expect(Object.keys(manifest.dependencies).toSorted()).toEqual([
     '@automataframework/3d',
     '@automataframework/base-3d',
+    '@automataframework/build-3d',
     '@automataframework/core',
     'zod',
   ])
@@ -36,7 +48,8 @@ test('only author reaches recipe checks, sculpting and commands at runtime', () 
     const imports = new Set(runtime)
     for (const match of text.matchAll(/(?:from\s*|import\s*\(?\s*)['"]([^'"]+)['"]/g)) imports.add(match[1]!)
     for (const name of imports) {
-      if (name.startsWith('node:')) expect(['commands', 'author.ts'], file).toContain(from)
+      if (name.startsWith('node:')) expect(['atlas', 'commands', 'author.ts'], file).toContain(from)
+      else if (name === '@automataframework/build-3d') expect(author, file).toBe(true)
       else if (!name.startsWith('.'))
         expect(name, file).toMatch(/^(?:@automataframework\/(?:core|3d|base-3d)|zod)(?:\/|$)/)
       else {

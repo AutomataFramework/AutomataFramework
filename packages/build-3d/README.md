@@ -29,18 +29,25 @@ automata inspect compare shots/before shots/after
 Each station and look gets a folder with `native.png`, `upscaled.png` and `inspect.json`. The default output is
 `shots/inspect`. Compare whole runs using the top-level report or compare two individual view folders.
 
+For the built Vintage courtyard, run `automata inspect --route /looks/ --output shots/courtyard`.
+Each of day, dusk, night, rain, fog and dusk-palette has a `vintage/` folder. The native picture is
+640 × 360 and the 3× picture is 1,920 × 1,080. Compare two runs with `automata inspect compare` and
+the two output directories.
+
 ### Connect a game
 
 Expose an `Inspection3D` object as `globalThis.__automata3D.inspect` when the built game is ready.
 
-- `stations(id)` selects the requested recipe, pauses the simulation at a repeatable tick and returns its
+- `stations(id)` selects the requested recipe, chooses a repeatable tick and returns its
   `{ station, look }` pairs. Use letters, digits, underscores and hyphens, starting with a letter or digit.
 - `render({ station, look, offset, layers })` sets that camera and look and resolves to the native RGBA
   picture. Offset is absolute. Move the image right by that many native pixels. Draw afresh on every call.
 - When `layers` is true, include a `layers` object with the owner names in `owners`, the subject name in
-  `figure`, and one byte per pixel in both `ownerIds` (indices into owners) and `depth` (linear, near 0 to far 255).
+  `figure`, and one owner index and one depth byte per pixel. Use `Uint8Array` or `Uint16Array` for `ownerIds`
+  and linear depth from near 0 to far 255 for `depth`.
   Include `background` RGBA bytes rendered without the figure, plus counts for `lights` in view, `triangles`
-  and `drawCalls`. All byte buffers are row-major Uint8Array values.
+  and `drawCalls`. Store buffers in row order. Use `Uint8Array` for RGBA and depth.
+- The command calls the optional `release()` after the last station or if capture fails.
 
 The histogram uses rounded Rec. 709 luma. Value and depth bands start at 0, 85 and 170. Palette share counts
 pixels matching Resurrect 64. Silhouette contrast is the mean absolute luma difference against the background
@@ -95,3 +102,28 @@ The plan seed and entry id determine its points, so reordering entries keeps the
 Each entry takes 1 to 262144 points. The command checks the stored point centres against the sloped floor,
 holes and solid wall spans. It reports an error if it cannot fit the requested count.
 Only assets with class `foliage` or `soft` may set `surface`. Other placements keep their mesh.
+
+## Prepare a model
+
+Put a triangle GLB with embedded PNG or baseline JPEG maps in `intake/models/`. Supply your own dated
+clearance and choose the origin from `made by hand`, `recorded`, `licensed` or `generated`.
+
+```sh
+automata asset prepare intake/models/quay.glb quay --class prop --longest 1.2 \
+  --origin 'made by hand' --clearance '2026-12-20 I made this crate and may ship it commercially.'
+automata check
+```
+
+The MCP tool `asset_prepare` takes the same fields, with `file` and `id` for the two positional arguments.
+Use `--up z --units cm` for centimetre exports with vertical Z. The defaults are vertical Y and metres.
+Choose one of `--height`, `--longest` (both in metres) or `--scale` (a multiplier). Without one, the
+longest side must be between 0.05 and 50 metres.
+
+Choose `prop-small`, `prop`, `prop-large`, `structure`, `tree`, `foliage`, `soft` or `figure`. Figures need
+one skin with up to 64 named joints and four weights per vertex. State `--camera world` or `--camera props`
+for structures and models over three metres along all three axes. Foliage and soft assets default to no
+camera collision. Other small models default to `props`.
+
+Keep `SOURCE.md` and `public/models/<id>/` together. The check compares the fitted shape, camera, clearance
+and file hashes, including the original when present. Keep intake files local. Open `/props/` to orbit the
+quay crate and press A or tap **Show collision** to see its fitted box.

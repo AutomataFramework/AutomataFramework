@@ -146,6 +146,8 @@ test('RST-2 splats scatter writes identical files through CLI and MCP', async ()
   const modules = join(cwd, 'node_modules/@automataframework')
   mkdirSync(modules)
   symlinkSync(join(import.meta.dirname, '../../../../build-3d'), join(modules, 'build-3d'))
+  expect((await cli(cwd, ['--help'])).said).toContain('asset prepare')
+  expect(await toolNames(cwd)).toContain('asset_prepare')
   expect((await cli(cwd, ['--help'])).said).toContain('splats scatter')
   expect(await toolNames(cwd)).toContain('splats_scatter')
   const root = join(cwd, 'public')
@@ -347,3 +349,29 @@ test('RST-37 author, record, bake and reject edited figures in a game', async ()
   writeFileSync(recipe, source.replace('"height": 164', '"height": 165'))
   expect((await cli(cwd, ['check'])).said).toContain('no longer matches')
 }, 60000)
+
+test('RST-2 and RST-83 prepare and check a model from both interfaces', async () => {
+  const cwd = templateGame()
+  roots.push(cwd)
+  const modules = join(cwd, 'node_modules/@automataframework')
+  mkdirSync(modules, { recursive: true })
+  symlinkSync(join(import.meta.dirname, '../../../../build-3d'), join(modules, 'build-3d'))
+  const { quayCrate } = await import('../../../../../scripts/quay-crate.ts')
+  mkdirSync(join(cwd, 'intake'), { recursive: true })
+  const file = 'intake/box.glb',
+    id = 'box',
+    origin = 'made by hand',
+    clearance = '2026-12-20 I may ship this commercially.'
+  writeFileSync(join(cwd, file), quayCrate())
+  expect(
+    await cli(cwd, ['asset', 'prepare', file, id, '--class', 'prop', '--origin', origin, '--clearance', clearance]),
+  ).toEqual({ code: 0, said: 'Prepared public/models/box.' })
+  const output = join(cwd, 'public/models/box/model.glb')
+  const first = readFileSync(output)
+  expect((await mcp(cwd, 'asset_prepare', { file, id, class: 'prop', origin, clearance })).error).toBe(false)
+  expect(readFileSync(output)).toEqual(first)
+  const checked = await cli(cwd, ['check'])
+  expect(checked.code, checked.said).toBe(0)
+  writeFileSync(output, first.subarray(1))
+  expect((await cli(cwd, ['check'])).code).toBe(1)
+})

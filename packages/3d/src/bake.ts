@@ -1,3 +1,6 @@
 export { bakeModel3D, bakeProblems3D } from './features/bake/bake.ts'
 export type { BakeOptions3D, RigNames3D } from './features/bake-sample/sample.ts'
-export { writeStaticSplats3D, pack as packGlb3D, bounds as bounds3D } from './features/glb-write/write.ts'
+export { writeStaticSplats3D } from './features/glb-write/write.ts'
+export { readRgba3D } from './features/png/read.ts'
+export { pack as packGlb3D, skeleton as skeleton3D, bounds as bounds3D } from './features/glb-write/write.ts'
+export { multiply3D } from './features/maths/matrix.ts'

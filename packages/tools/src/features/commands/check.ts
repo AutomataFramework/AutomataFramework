@@ -3,7 +3,7 @@ import { scenesFor } from '../check/models.ts'
 import { beside } from '../../lib/beside.ts'
 import { extensionsFor, fileProblems } from '../check/extensions.ts'
 import { readFile } from 'node:fs/promises'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { type Extension, kindsOf, type Manifest, type Problem, coreKinds, loadGame } from '@automataframework/core'
 import { fail, ok } from '../../lib/result.ts'
@@ -35,23 +35,28 @@ export type Gate = {
 
 /** What stops a game going on a link: a mistake in its files, or a file that looks like it holds a key. */
 export async function gate(cwd: string, request?: BakeRequest): Promise<Gate> {
-  const { extensions, problems, inspect, content } = await extensionsFor(cwd)
+  const { extensions, problems, inspect, content, listedModels } = await extensionsFor(cwd)
   const scenes = await scenesFor(cwd, request)
   const kinds = { ...(await shellKindsFor(cwd, extensions)), ...scenes.kinds }
-  if (Array.isArray(content) && content.some((entry) => entry?.kind === 'sectors3D')) {
+  const sectors = Array.isArray(content) && content.some((entry) => entry?.kind === 'sectors3D')
+  const folder = join(cwd, 'public/models')
+  const models = existsSync(folder) && readdirSync(folder).some((name) => !listedModels.has('models/' + name))
+  if (sectors || models) {
     type Builder = {
+      checkModels3D(cwd: string, listed: Set<string>): Problem[]
       sectorsKinds3D: Record<string, z.ZodType>
       checkBuiltEnvironment3D(cwd: string, content: Manifest['content']): Problem[]
     }
     const builder = await beside<Builder>(cwd, '@automataframework/build-3d', 'index')
-    if (builder?.checkBuiltEnvironment3D) {
+    if (builder?.checkBuiltEnvironment3D && (!models || builder.checkModels3D)) {
       Object.assign(kinds, builder.sectorsKinds3D)
-      problems.push(...builder.checkBuiltEnvironment3D(cwd, content))
+      if (sectors && content) problems.push(...builder.checkBuiltEnvironment3D(cwd, content))
+      if (models) problems.push(...builder.checkModels3D(cwd, listedModels))
     } else
       problems.push({
         file: 'automata.json',
         line: 1,
-        message: 'This game lists a sectors3D file.',
+        message: models ? 'This game has prepared models.' : 'This game lists a sectors3D file.',
         fix: 'Add @automataframework/build-3d beside the game.',
       })
   }
@@ -66,18 +71,13 @@ export async function gate(cwd: string, request?: BakeRequest): Promise<Gate> {
       problems.push(...author.checkAuthored3D(cwd, content))
     }
   }
-  const loaded = problems.length
-    ? undefined
-    : await loadGame(
-        async (path) => {
-          const text = await readFile(join(cwd, 'public', path), 'utf8')
-          inspect(path, text)
-          scenes.inspect(path, text)
-          return text
-        },
-        undefined,
-        { kinds, extensions },
-      )
+  async function read(path: string) {
+    const text = await readFile(join(cwd, 'public', path), 'utf8')
+    inspect(path, text)
+    scenes.inspect(path, text)
+    return text
+  }
+  const loaded = problems.length ? undefined : await loadGame(read, undefined, { kinds, extensions })
   if (loaded?.ok) problems.push(...scenes.problems(loaded.value))
   if (loaded && !loaded.ok && !problems.length) problems.push(...loaded.problems)
   return {

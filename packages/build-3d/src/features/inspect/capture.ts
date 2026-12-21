@@ -18,6 +18,7 @@ const name = z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_-]*$/)
 const stations = z.array(z.object({ station: name, look: name })).nonempty()
 type View = z.infer<typeof stations>[number]
 export type Inspection3D = {
+  release?(): void
   stations(id?: string): View[] | Promise<View[]>
   render(view: View & { offset: number; layers: boolean }): Promise<Picture & { layers?: Layers }>
 }
@@ -39,7 +40,10 @@ async function frame(page: Page, view: View, offset: number, layers = false) {
         layers: extra
           ? {
               ...extra,
-              ownerIds: encode(extra.ownerIds),
+              ownerIds: encode(
+                new Uint8Array(extra.ownerIds.buffer, extra.ownerIds.byteOffset, extra.ownerIds.byteLength),
+              ),
+              wide: extra.ownerIds instanceof Uint16Array,
               background: encode(extra.background),
               depth: encode(extra.depth),
             }
@@ -55,7 +59,7 @@ async function frame(page: Page, view: View, offset: number, layers = false) {
     pixels: decode(data.pixels),
     layers: extra && {
       ...extra,
-      ownerIds: decode(extra.ownerIds),
+      ownerIds: extra.wide ? new Uint16Array(Uint8Array.from(decode(extra.ownerIds)).buffer) : decode(extra.ownerIds),
       depth: decode(extra.depth),
       background: decode(extra.background),
     },
@@ -130,11 +134,15 @@ export async function inspect(page: Page, root: string, route: string, output: s
       }, id)
       const parsed = stations.safeParse(views)
       if (!parsed.success) throw new Error('Provide inspection stations and looks with simple names in the built game.')
-      for (const view of parsed.data) {
-        const key = view.station + '/' + view.look
-        if (frames.has(key)) throw new Error('Use each station and look pair only once.')
-        // oxlint-disable-next-line no-await-in-loop -- one camera serves all stations
-        frames.set(key, await capture(page, view, root, output + '/' + key))
+      try {
+        for (const view of parsed.data) {
+          const key = view.station + '/' + view.look
+          if (frames.has(key)) throw new Error('Use each station and look pair only once.')
+          // oxlint-disable-next-line no-await-in-loop -- one camera serves all stations
+          frames.set(key, await capture(page, view, root, output + '/' + key))
+        }
+      } finally {
+        await page.evaluate(() => (globalThis as Game)['__automata3D']?.inspect?.release?.(), undefined)
       }
     })
     save(root, output, 'inspect.json', JSON.stringify({ frames: Object.fromEntries(frames) }, null, 2) + '\n')

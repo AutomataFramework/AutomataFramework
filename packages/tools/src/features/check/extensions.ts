@@ -29,6 +29,7 @@ export async function extensionsFor(cwd: string, readCatalog = catalogFor) {
   const result = {
     extensions,
     problems,
+    listedModels: new Set<string>(),
     content: undefined as Manifest['content'] | undefined,
     inspect(file: string, text: string) {
       if (!Array.isArray(result.content) || file === 'automata.json') return
@@ -88,6 +89,12 @@ export async function extensionsFor(cwd: string, readCatalog = catalogFor) {
   if (!parsed.ok) return result
   const manifest = parsed.value as Manifest
   result.content = manifest?.content
+  if (Array.isArray(manifest?.assets))
+    for (const asset of manifest.assets)
+      if (asset?.kind === 'model3D' && typeof asset.path === 'string') {
+        result.listedModels.add(asset.path)
+        if (asset.role === 'figure') result.listedModels.add(asset.path.replace(/\.glb$/, '.splat.glb'))
+      }
   problems.push(...(await modelProblems(cwd, manifest, parsed.lineOf)))
   const names = manifest?.extensions ?? []
   if (!Array.isArray(names) || !names.every((name) => typeof name === 'string')) return result

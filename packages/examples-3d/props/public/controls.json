@@ -1,0 +1,7 @@
+{
+  "format": 1,
+  "id": "props",
+  "players": [{}],
+  "actions": [{ "id": "collision", "label": "Collision", "kind": "button", "keys": ["KeyA"], "pad": ["button:0"] }],
+  "touchLook": { "drag": "look-drag", "doubleTap": "recenter" }
+}

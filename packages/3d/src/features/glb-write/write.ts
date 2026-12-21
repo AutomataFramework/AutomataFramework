@@ -2,7 +2,7 @@ import type { Model3D } from '../gltf-meshes/model.ts'
 import type { Skin3D } from '../gltf-skins/read.ts'
 import type { splats } from '../bake-splats/splats.ts'
 
-function skeleton(model: Model3D, skin: Skin3D) {
+export function skeleton(model: Model3D, skin: Skin3D) {
   const used = new Set(skin.joints.flatMap((joint) => [joint.node, ...joint.ancestors]))
   const indices = [...used].toSorted((a, b) => a - b)
   const slots = new Map(indices.map((node, index) => [node, index + 1]))

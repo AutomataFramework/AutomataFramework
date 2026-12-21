@@ -1,3 +1,4 @@
+import { input, prepareAsset3D } from '../asset-door/prepare.ts'
 import { splatsScatter } from './splats.ts'
 import { buildEnvironment3D } from '../build/build.ts'
 import { environmentLight } from './light.ts'
@@ -77,4 +78,23 @@ export const commands3D = [
   },
   environmentLight,
   splatsScatter,
+  {
+    name: 'asset prepare',
+    tool: 'asset_prepare',
+    summary: 'Prepare a model and record its clearance.',
+    input,
+    async run(options: z.infer<typeof input>, io: Io): Promise<Result<string[]>> {
+      try {
+        const path = prepareAsset3D(io.cwd, options)
+        io.say('Prepared ' + path + '.')
+        return { ok: true, value: [path] }
+      } catch (error) {
+        return failure(
+          error instanceof Error && error.constructor === Error && !('code' in error)
+            ? error
+            : Error('Use a readable intake GLB with PNG or baseline JPEG textures.'),
+        )
+      }
+    },
+  },
 ]

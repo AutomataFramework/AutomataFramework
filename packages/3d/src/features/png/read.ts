@@ -15,6 +15,13 @@ function predictor(filter: number, left: number, above: number, corner: number) 
 }
 
 export function readPng(bytes: Uint8Array) {
+  return decode(bytes, false)
+}
+export function readRgba3D(bytes: Uint8Array) {
+  const { width, height, rgb: pixels } = decode(bytes, true)
+  return { width, height, pixels }
+}
+function decode(bytes: Uint8Array, alpha: boolean) {
   const data = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.length)
   if (data[0] === 255 && data[1] === 216) throw new ModelError('is a JPEG')
   const invalid = new ModelError('is not a valid PNG')
@@ -31,8 +38,9 @@ export function readPng(bytes: Uint8Array) {
   if (data[28]) throw new ModelError('is interlaced')
   const type = data[25]!
   const channels = [1, 0, 3, 1, 2, 0, 4][type]
-  if (!width || !height || !channels || data[26] || data[27]) throw invalid
+  if (!width || !height || width * height > 67108864 || !channels || data[26] || data[27]) throw invalid
   const pieces: Buffer[] = []
+  let transparency: Buffer | undefined
   let palette: Buffer | undefined
   for (let offset = 8; ;) {
     if (offset + 12 > data.length) throw invalid
@@ -41,6 +49,7 @@ export function readPng(bytes: Uint8Array) {
     const name = data.toString('ascii', offset + 4, offset + 8)
     const part = data.subarray(offset + 8, end)
     if (name === 'IEND') break
+    if (name === 'tRNS') transparency = part
     if (name === 'PLTE') palette = part
     if (name === 'IDAT') pieces.push(part)
     offset = end + 4
@@ -53,7 +62,7 @@ export function readPng(bytes: Uint8Array) {
     throw invalid
   }
   if (rows.length !== stride * height) throw invalid
-  const rgb = new Uint8Array(width * height * 3)
+  const rgb = new Uint8Array(width * height * (alpha ? 4 : 3))
   let output = 0
   for (let row = 0; row < rows.length; row += stride) {
     for (let index = row + 1; index < row + stride; index++) {
@@ -73,6 +82,13 @@ export function readPng(bytes: Uint8Array) {
         if (value === undefined) throw invalid
         rgb[output++] = value
       }
+      if (alpha)
+        rgb[output++] =
+          type === 3
+            ? (transparency?.[rows[index]!] ?? 255)
+            : channels === 2 || channels === 4
+              ? rows[index + channels - 1]!
+              : 255
     }
   }
   return { width, height, rgb }

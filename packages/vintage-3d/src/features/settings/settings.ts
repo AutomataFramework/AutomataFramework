@@ -48,6 +48,7 @@ export type Sun3D = {
   shadowRadius?: number
 }
 export type VintageSettings3D = {
+  opacity?: (owner: number) => number
   pointLights?: readonly PointLight3D[]
   contactPools?: readonly ContactPool3D[]
   sun?: Sun3D | undefined

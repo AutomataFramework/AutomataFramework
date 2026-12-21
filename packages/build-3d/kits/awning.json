@@ -1,0 +1,15 @@
+{
+  "id": "awning",
+  "snaps": ["opening"],
+  "parameters": { "depth": { "min": 0.05, "neutral": 0.4, "max": 0.4 } },
+  "body": [
+    {
+      "kind": "beveledBox",
+      "material": "wood",
+      "size3D": ["span", 0.09, "depth"],
+      "position3D": [0, "height+.05", "depth/2"],
+      "tag": "detail",
+      "thickness": 0.012
+    }
+  ]
+}

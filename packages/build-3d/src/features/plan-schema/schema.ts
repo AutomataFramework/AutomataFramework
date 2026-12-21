@@ -129,7 +129,7 @@ export const sectorsSchema3D = z
       .optional(),
   })
   .superRefine((plan, context) => {
-    for (const key of ['sectors', 'openings', 'assets', 'splats'] as const) {
+    for (const key of ['sectors', 'openings', 'anatomy', 'decals', 'assets', 'splats'] as const) {
       const seen = new Set<string>()
       for (const [index, item] of (plan[key] ?? []).entries()) {
         if (seen.has(item.id))

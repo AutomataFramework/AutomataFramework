@@ -1,7 +1,9 @@
+import { failure } from './failure.ts'
 import { assetReport } from '../asset-door/reports.ts'
 import { input, prepareAsset3D } from '../asset-door/prepare.ts'
 import { splatsScatter } from './splats.ts'
-import { buildEnvironment3D } from '../build/build.ts'
+import { anatomyAudit, anatomyList } from '../anatomy-audit/audit.ts'
+import { buildEnvironment3D, withSectorPlans } from '../build/build.ts'
 import { environmentLight } from './light.ts'
 import { environmentCheck } from './environment.ts'
 import { join } from 'node:path'
@@ -25,11 +27,6 @@ const compareInput = z.object({
   a: folder.describe('The earlier inspection folder.'),
   b: folder.describe('The later inspection folder.'),
 })
-
-function failure(error: unknown): Result<never> {
-  const message = error instanceof Error ? error.message : 'Check the inspection settings and try again.'
-  return { ok: false, problems: [{ file: '', line: 0, message, fix: '' }] }
-}
 
 export const commands3D = [
   {
@@ -66,6 +63,8 @@ export const commands3D = [
     },
   },
   environmentCheck,
+  anatomyList,
+  anatomyAudit(withSectorPlans),
   {
     name: 'environment build',
     tool: 'environment_build',

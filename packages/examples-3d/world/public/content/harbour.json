@@ -129,5 +129,42 @@
       "b2D": [17.75, 0],
       "height": 3.2
     }
+  ],
+  "anatomy": [
+    {
+      "id": "lintel",
+      "kit": "lintel",
+      "on": "opening:steps"
+    },
+    {
+      "id": "door-frame",
+      "kit": "door-frame",
+      "on": "opening:gate"
+    },
+    {
+      "id": "window-frame",
+      "kit": "window-frame",
+      "on": "opening:mooring"
+    },
+    {
+      "id": "curb",
+      "kit": "curb",
+      "on": "edge:market/3"
+    },
+    {
+      "id": "railing",
+      "kit": "railing",
+      "on": "edge:pier/2"
+    },
+    {
+      "id": "bollard",
+      "kit": "bollard",
+      "on": "corner:pier/1"
+    },
+    {
+      "id": "cornice",
+      "kit": "cornice",
+      "on": "edge:market/0"
+    }
   ]
 }

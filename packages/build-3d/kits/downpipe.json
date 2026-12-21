@@ -1,0 +1,16 @@
+{
+  "id": "downpipe",
+  "snaps": ["floor", "corner"],
+  "parameters": { "depth": { "min": 0.05, "neutral": 0.15, "max": 0.4 } },
+  "body": [
+    {
+      "kind": "prism",
+      "material": "brass",
+      "size3D": ["depth", "depth", "height"],
+      "position3D": [0, "height/2", 0],
+      "tag": "detail",
+      "axis": "y",
+      "segments": 12
+    }
+  ]
+}

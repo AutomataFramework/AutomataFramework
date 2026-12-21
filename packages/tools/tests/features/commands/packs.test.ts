@@ -129,6 +129,15 @@ test('RST-2 environment check reads the same plans without writing through CLI a
   writeFileSync(join(folder, 'yard.json'), source)
   const content = ['yard', 'missing'].map((id) => ({ id, kind: 'sectors3D', path: id + '.json' }))
   writeFileSync(join(folder, 'automata.json'), JSON.stringify({ content }))
+  expect(await toolNames(cwd)).toEqual(expect.arrayContaining(['anatomy_list', 'anatomy_audit']))
+  const kits = await cli(cwd, ['anatomy', 'list'])
+  expect(kits.said).toContain('window-frame')
+  expect((await mcp(cwd, 'anatomy_list')).said).toContain(kits.said)
+  expect(await cli(cwd, ['anatomy', 'audit', 'yard'])).toEqual({ code: 0, said: 'Audited yard.' })
+  expect(await mcp(cwd, 'anatomy_audit', { id: 'yard' })).toEqual({
+    error: false,
+    said: 'Audited yard.\n[\n  "yard"\n]',
+  })
   expect(await cli(cwd, ['environment', 'check', 'yard'])).toEqual({ code: 0, said: 'Checked yard.' })
   expect(await mcp(cwd, 'environment_check', { id: 'yard' })).toEqual({
     error: false,

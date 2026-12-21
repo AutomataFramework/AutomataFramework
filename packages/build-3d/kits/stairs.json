@@ -1,0 +1,21 @@
+{
+  "id": "stairs",
+  "snaps": ["edge", "opening"],
+  "parameters": { "depth": { "min": 0.05, "neutral": 0.3, "max": 0.4 } },
+  "body": [
+    {
+      "kind": "repeat",
+      "name": "i",
+      "count": 6,
+      "body": [
+        {
+          "kind": "box",
+          "material": "stone",
+          "size3D": ["span", 0.12, "depth"],
+          "position3D": [0, "i*.15+.06", "(5.5-i)*depth"],
+          "tag": "structural"
+        }
+      ]
+    }
+  ]
+}

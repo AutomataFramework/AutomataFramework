@@ -1,0 +1,64 @@
+{
+  "format": 1,
+  "kind": "sectors3D",
+  "id": "courtyard",
+  "seed": 42,
+  "start": "court",
+  "reach": [],
+  "sectors": [
+    {
+      "id": "court",
+      "region": "court",
+      "use": "interior",
+      "walkable": true,
+      "loop2D": [
+        [-8, -7],
+        [8, -7],
+        [8, 3],
+        [-8, 3]
+      ],
+      "floor": 0,
+      "ceiling": 5,
+      "surfaces": {
+        "floor": { "material": "wood" },
+        "ceiling": { "material": "plaster" },
+        "walls": { "material": "plaster", "fade": false }
+      }
+    },
+    {
+      "id": "gallery",
+      "region": "court",
+      "use": "interior",
+      "walkable": true,
+      "loop2D": [
+        [-8, 3],
+        [8, 3],
+        [8, 8],
+        [-8, 8]
+      ],
+      "floor": 0,
+      "ceiling": 5,
+      "surfaces": {
+        "floor": { "material": "wood" },
+        "ceiling": { "material": "plaster" },
+        "walls": { "material": "plaster", "fade": false }
+      }
+    }
+  ],
+  "openings": [
+    {
+      "id": "screen",
+      "kind": "partition",
+      "a2D": [-8, 3],
+      "b2D": [-7, 3],
+      "height": 2,
+      "fade": true,
+      "from": "court",
+      "to": "gallery"
+    }
+  ],
+  "anatomy": [
+    { "id": "base", "kit": "skirting", "on": "edge:court/0" },
+    { "id": "trim", "kit": "cornice", "on": "edge:court/0" }
+  ]
+}

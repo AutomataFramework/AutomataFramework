@@ -1,0 +1,15 @@
+{
+  "id": "skirting",
+  "snaps": ["edge", "wall"],
+  "parameters": { "depth": { "min": 0.05, "neutral": 0.06, "max": 0.4 } },
+  "body": [
+    {
+      "kind": "beveledBox",
+      "material": "wood",
+      "size3D": ["span", 0.18, "depth"],
+      "position3D": [0, 0.09, "depth/2"],
+      "tag": "detail",
+      "thickness": 0.012
+    }
+  ]
+}

@@ -9,6 +9,7 @@ export function compileBlueprint3D(
   span: number,
   parameters: Values = {},
   kits: readonly unknown[] = [],
+  measured: Values = {},
 ) {
   if (!Number.isFinite(span) || span <= 0) throw Error('Measure a positive span.')
   const root = blueprintSchema3D.parse(blueprint)
@@ -25,7 +26,7 @@ export function compileBlueprint3D(
   function use(kit: Blueprint3D, inputs: Values, origin: Point3D, depth: number) {
     if (active.has(kit.id)) throw Error('Recursive kit: ' + kit.id)
     active.add(kit.id)
-    const scope: Values = { span }
+    const scope: Values = { height: 2, ...measured, span }
     for (const key of Object.keys(inputs))
       if (!Object.hasOwn(kit.parameters, key)) throw Error('Unknown parameter: ' + key)
     for (const [key, limits] of Object.entries(kit.parameters)) {
@@ -92,6 +93,7 @@ export function compileBlueprint3D(
         position,
         node.material,
         node.tag,
+        node.axis,
       )
     }
   }

@@ -98,14 +98,15 @@ export function retiredCopies(
   files: Map<string, Uint8Array>,
 ) {
   const manifest = resolve(kind + '.manifest.json')
-  const vintage = id + '.vintage.png'
+  const copies = [id + '.vintage.png', id + '.palette.png']
   const previous = existsSync(manifest) ? z.array(output).parse(JSON.parse(readFileSync(manifest, 'utf8')).outputs) : []
-  if (files.has(vintage) && existsSync(resolve(vintage)) && !previous.some((item) => item.path === vintage))
-    throw Error('Choose a separate id for this Vintage copy.')
-  const owned = new RegExp('^' + id + '\\.' + kind + '(?:\\.[0-5])?(?:\\.q1|\\.vintage)?\\.png$')
+  for (const copy of copies)
+    if (files.has(copy) && existsSync(resolve(copy)) && !previous.some((item) => item.path === copy))
+      throw Error('Choose a separate id for this picture copy.')
+  const owned = new RegExp('^' + id + '\\.' + kind + '(?:\\.[0-5])?(?:\\.q1|\\.vintage|\\.palette)?\\.png$')
   const retired: string[] = []
   for (const item of previous) {
-    if (files.has(item.path) || !(item.path === vintage || owned.test(item.path))) continue
+    if (files.has(item.path) || !(copies.includes(item.path) || owned.test(item.path))) continue
     const path = resolve(item.path)
     if (!existsSync(path)) continue
     if (hash(readFileSync(path)) !== item.sha256) throw Error('Move the changed copy before preparing again.')

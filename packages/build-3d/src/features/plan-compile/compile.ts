@@ -185,6 +185,7 @@ export function buildShell(plan: SectorsPlan3D) {
     .digest('hex')
   return {
     id: plan.id,
+    ...(plan.palette && { palette: plan.palette }),
     start: plan.start,
     reach: plan.reach,
     seed: plan.seed,

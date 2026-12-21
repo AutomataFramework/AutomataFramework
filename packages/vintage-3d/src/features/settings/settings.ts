@@ -1,16 +1,8 @@
 import type { Vector3D } from '@automataframework/core'
 import type { DrawList3D, LightField3D, TextureSource3D } from '@automataframework/3d'
 
-export function paletteScale3D(width: number, height: number) {
-  const shortSide = Math.min(width, height)
-  return Math.max(1, Math.round(shortSide / 360))
-}
-export function nativeGrid3D(width: number, height: number, palette = false) {
+export function nativeGrid3D(width: number, height: number) {
   if (!(width > 0 && height > 0 && Number.isFinite(width + height))) throw RangeError('Invalid display size.')
-  if (palette) {
-    const scale = paletteScale3D(width, height)
-    return { width: Math.ceil(width / scale), height: Math.ceil(height / scale) }
-  }
   const scale = 360 / Math.min(width, height)
   return { width: Math.round(width * scale), height: Math.round(height * scale) }
 }
@@ -60,7 +52,6 @@ export type VintageSettings3D = {
   lessMotion?: boolean
   ambientStrength?: number
   atmosphere: Atmosphere3D
-  palette: 'off' | 'resurrect64' | readonly string[]
   edges: boolean
   hybridScreen: boolean
   bloom: boolean
@@ -71,7 +62,6 @@ export type VintageSettings3D = {
 }
 export const vintageDefaults3D: VintageSettings3D = {
   atmosphere: 'day',
-  palette: 'off',
   edges: false,
   hybridScreen: false,
   bloom: true,

@@ -1,3 +1,4 @@
+import { materialCopies, prepareMaterialFolder } from '../materials/sample.ts'
 import { readPlan, type PlanSource, withSectorPlans } from '../plan-check/files.ts'
 import { validatePlacements3D } from '../asset-place/place.ts'
 import { scatterSplats3D } from '../splat-scatter/scatter.ts'
@@ -18,7 +19,6 @@ export { withSectorPlans }
 export const coarseBakeProfile3D = Object.freeze({ seed: 7, samples: 2, spacing: 8 })
 type Profile = typeof coarseBakeProfile3D | undefined
 const baseNames = ['world.json', 'shell.glb', 'colliders.json', 'light.bin']
-
 const json = (value: unknown) => JSON.stringify(value) + '\n'
 const folder = (id: string) => 'public/built/' + id + '/'
 type LayerPlan = Pick<PlanSource, 'plan' | 'pictures'>
@@ -54,7 +54,8 @@ function layers(cwd: string, source: LayerPlan) {
   if (plan.anatomy.length || plan.decals.length) names.push('anatomy.glb')
   if (placed.assets.length) names.push('assets.json')
   if (splats.length) names.push('splats.json', ...splats.map((item) => item.path))
-  return { kits, ...placed, splats, names }
+  const { copies, palette } = materialCopies(cwd, plan)
+  return { kits, ...placed, splats, copies, palette, names: [...names, ...copies.keys()] }
 }
 
 export function checkLayers3D(cwd: string, { plan, pictures }: LayerPlan, file: string): Problem[] {
@@ -77,9 +78,8 @@ function layerProblem(file: string, error: unknown): Problem {
       : 'Check the prepared models, kits and pictures.'
   return { file, line: 1, message, fix: 'Check the plan and prepare its assets again.' }
 }
-
 function manifest(
-  { entry: { id, path }, bytes, plan, pictures, kits, sources }: Source,
+  { entry: { id, path }, bytes, plan, pictures, kits, sources, palette }: Source,
   outputs: { path: string; sha256: string }[],
   profile: Profile,
 ) {
@@ -88,6 +88,7 @@ function manifest(
     ...(plan.decals.length ? { pictures: hash(json(pictures)) } : {}),
     ...(plan.anatomy.length ? { kits: hash(json(kits)) } : {}),
     shellVersion: 4,
+    ...(palette && { palette: hash(json(palette)) }),
     ...(plan.splats.some(({ kind }) => kind === 'canopy') ? { canopyVersion: 2 } : {}),
     id,
     profile: profile ? 'coarse' : 'default',
@@ -97,14 +98,12 @@ function manifest(
   }
   return json({ ...record, sha256: hash(json(record)) })
 }
-
 function problem(file: string, reason: string): Problem {
   return { file: file.slice(7), line: 1, message: file + ' ' + reason + '.', fix: 'Run `automata environment build`.' }
 }
 
 function inspect(cwd: string, input: Source, profile: Profile) {
-  const { entry, plan } = input
-  const { names, geometry } = input
+  const { entry, plan, names, geometry } = input
   const base = folder(entry.id)
   const path = base + 'manifest.json'
   const stale = 'was baked from an older public/' + entry.path
@@ -113,6 +112,7 @@ function inspect(cwd: string, input: Source, profile: Profile) {
   try {
     for (const directory of ['public', 'public/built', base.slice(0, -1)])
       if (!lstatSync(join(cwd, directory)).isDirectory()) return problem(path, 'is missing')
+    if (input.copies.size && !lstatSync(join(cwd, base, 'materials')).isDirectory()) return problem(path, edited)
     function bytes(name: string) {
       file = name
       const target = join(cwd, name)
@@ -167,7 +167,6 @@ export function checkBuiltEnvironment3D(cwd: string, content: readonly Entry[], 
       }
     })
 }
-
 export function isBuiltFresh3D(cwd: string, content: readonly Entry[], profile?: Profile) {
   return checkBuiltEnvironment3D(cwd, content, profile).length === 0
 }
@@ -220,6 +219,8 @@ function write(cwd: string, input: Source, profile: Profile) {
     files.push(json(splats), ...plan.splats.map(scatter))
   }
   const directory = join(cwd, folder(plan.id))
+  prepareMaterialFolder(directory, input.copies)
+  for (const render of input.copies.values()) files.push(render())
   for (const name of readdirSync(directory))
     if (
       (['anatomy.glb', 'assets.json', 'splats.json'].includes(name) || name.endsWith('.splat.glb')) &&
@@ -229,7 +230,6 @@ function write(cwd: string, input: Source, profile: Profile) {
   const outputs = files.map((data, index) => save(names[index]!, data))
   save('manifest.json', manifest(input, outputs, profile))
 }
-
 function prepare(cwd: string, source: PlanSource): Result<Source> {
   try {
     return { ok: true, value: { ...source, ...layers(cwd, source) } }

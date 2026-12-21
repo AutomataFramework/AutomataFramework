@@ -2,11 +2,12 @@ import { start, resume } from '../../camera/start.ts'
 import { test, expect } from '@playwright/test'
 import { join } from 'node:path'
 import { buildSectors } from '../../../../scripts/preview.ts'
-import type { Targets3D } from '@automataframework/3d'
+import type { Stage3D, Targets3D } from '@automataframework/3d'
 type Browser = typeof globalThis & {
   button: number
   __automata3D: {
     inspect: ReturnType<typeof import('@automataframework/vintage-3d').vintageInspection3D>
+    stage: Stage3D
     read(): Promise<Targets3D>
     yaw(): number
     rendererName3D(): string
@@ -104,9 +105,11 @@ for (const backend of ['webgl2', 'webgpu']) {
     const chrome = height - (await canvas.boundingBox())!.height
     const renderSize = height > width ? { width: 360, height: 640 } : { width: 1280, height: 720 }
     await page.setViewportSize({ ...renderSize, height: renderSize.height + Math.round(chrome) })
-    await expect
-      .poll(async () => [(await sample()).width, (await sample()).height])
-      .toEqual(height > width ? [360, 640] : [640, 360])
+    // Wait for layout before the first frame check. Read both dimensions from that same frame.
+    await page.waitForFunction((size) => {
+      const element = document.querySelector('canvas')
+      return element?.clientWidth === size.width && element.clientHeight === size.height
+    }, renderSize)
     await check('entrance')
     await page.getByRole('button', { name: 'View', exact: true }).tap()
     await check('west-view')
@@ -172,12 +175,71 @@ for (const backend of ['webgl2', 'webgpu']) {
     await page.keyboard.press('Escape')
     await page.waitForFunction(() => !document.pointerLockElement)
     await resume(page)
-    await page.keyboard.press('KeyP')
-    await expect(page.locator('.chip.text')).toContainText('Resurrect 64')
+    await expect(page.locator('.chip.text')).toContainText('Vintage')
     await page.keyboard.press('KeyT')
     await expect(page.locator('.chip.text')).toContainText('Plain')
     await page.keyboard.press('KeyT')
-    await expect(page.locator('.chip.text')).toContainText('Resurrect 64')
+    await expect(page.locator('.chip.text')).toContainText('Vintage')
     expect(errors).toEqual([])
   })
 }
+
+test('RST-22 the true-colour hall agrees off edges in both orientations', async ({ context }, info) => {
+  test.setTimeout(150000)
+  const folder = info.outputPath('sectors')
+  await buildSectors(folder)
+  async function sample(backend: string) {
+    const page = await context.newPage()
+    await page.route('http://localhost/sectors/**', (route) =>
+      route.fulfill({ path: join(folder, new URL(route.request().url()).pathname.slice(9) || 'index.html') }),
+    )
+    if (backend === 'webgl2')
+      await page.addInitScript(() => Object.defineProperty(navigator, 'gpu', { value: undefined }))
+    await page.goto('http://localhost/sectors/?touch')
+    await page.getByRole('button', { name: /^(Tap|Click) to try$/ }).tap()
+    await page.getByRole('button', { name: 'Start', exact: true }).tap()
+    await page.waitForFunction(() => !!(globalThis as Browser)['__automata3D'])
+    async function frame(width: number, height: number) {
+      const result = await page.evaluate(
+        async (size) => {
+          const tools = (globalThis as Browser)['__automata3D']
+          tools.stage.limitPixelRatio(1)
+          tools.stage.fit(size.width, size.height)
+          const native = await tools.read()
+          return {
+            backend: tools.rendererName3D(),
+            width: native.width,
+            height: native.height,
+            colour: native.colour.toBase64(),
+            owner: new Uint8Array(native.owner.buffer).toBase64(),
+          }
+        },
+        { width, height },
+      )
+      expect([result.width, result.height]).toEqual([width, height])
+      expect(result.backend).toBe(backend)
+      const colour = Buffer.from(result.colour, 'base64')
+      const owner = new Uint16Array(Uint8Array.from(Buffer.from(result.owner, 'base64')).buffer)
+      expect(new Set(owner.map((_, i) => colour.readUInt16BE(i * 4))).size).toBeGreaterThan(256)
+      return { width, colour, owner }
+    }
+    const landscape = await frame(640, 360)
+    const portrait = await frame(360, 640)
+    await page.close()
+    return { landscape, portrait }
+  }
+  const gl = await sample('webgl2')
+  const gpu = await sample('webgpu')
+  for (const orientation of ['landscape', 'portrait'] as const) {
+    const { owner, width, colour } = gl[orientation]
+    const other = gpu[orientation]
+    const neighbours = [-1, 1, -width, width]
+    let different = 0
+    owner.forEach((id, i) => {
+      if (neighbours.some((delta) => owner[i + delta] !== id)) return
+      if (other.owner[i] !== id || [0, 1, 2].some((c) => Math.abs(colour[4 * i + c]! - other.colour[4 * i + c]!) > 1))
+        different++
+    })
+    expect(different, orientation).toBeLessThan(100)
+  }
+})

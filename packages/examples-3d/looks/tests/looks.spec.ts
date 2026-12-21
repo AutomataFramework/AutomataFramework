@@ -1,9 +1,17 @@
+import type { uploads } from './textures.ts'
+import { readFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { readRgba3D } from '@automataframework/3d/bake'
 import { start, resume } from '../../camera/start.ts'
 import { test, expect, type Page } from '@playwright/test'
 import { join } from 'node:path'
-import { buildLooks } from '../../../../scripts/preview.ts'
+import { buildLooks, buildTextureProbe } from '../../../../scripts/preview.ts'
 import type { Targets3D } from '@automataframework/3d'
-import { resurrect64 } from '../../../vintage-3d/src/features/palette/palette.ts'
+declare global {
+  interface Window {
+    uploads: typeof uploads
+  }
+}
 type Browser = typeof globalThis & {
   button: number
   __automata3D: {
@@ -21,18 +29,28 @@ test.use({
     args: ['--enable-unsafe-webgpu', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
   },
 })
+async function courtyard(page: Page, folder: string, backend: string) {
+  await buildLooks(folder)
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.route('http://localhost/looks/**', (route) =>
+    route.fulfill({ path: join(folder, new URL(route.request().url()).pathname.slice(7) || 'index.html') }),
+  )
+  if (backend === 'webgl2')
+    await page.addInitScript(() => Object.defineProperty(navigator, 'gpu', { value: undefined }))
+  const open = async (query: string) => {
+    await page.goto('http://localhost/looks/' + (query ? query + '&touch' : '?touch'))
+    await start(page)
+    await page.waitForFunction(() => !!(globalThis as Browser)['__automata3D'])
+    expect(await page.evaluate(() => (globalThis as Browser)['__automata3D'].rendererName3D())).toBe(backend)
+  }
+  return { errors, open }
+}
 for (const backend of ['webgl2', 'webgpu']) {
   test('RST-67, RST-68 explore the Vintage courtyard on ' + backend, async ({ page }, info) => {
     test.setTimeout(150000)
     const folder = info.outputPath('looks')
-    await buildLooks(folder)
-    const errors: string[] = []
-    page.on('pageerror', (error) => errors.push(error.message))
-    await page.route('http://localhost/looks/**', (route) =>
-      route.fulfill({ path: join(folder, new URL(route.request().url()).pathname.slice(7) || 'index.html') }),
-    )
-    if (backend === 'webgl2')
-      await page.addInitScript(() => Object.defineProperty(navigator, 'gpu', { value: undefined }))
+    const { errors, open } = await courtyard(page, folder, backend)
     await page.addInitScript(() => {
       const host = globalThis as Browser
       host.button = -1
@@ -51,12 +69,6 @@ for (const backend of ['webgl2', 'webgpu']) {
         ],
       })
     })
-    const open = async (query: string) => {
-      await page.goto('http://localhost/looks/' + (query ? query + '&touch' : '?touch'))
-      await start(page, !query)
-      await page.waitForFunction(() => !!(globalThis as Browser)['__automata3D'])
-      expect(await page.evaluate(() => (globalThis as Browser)['__automata3D'].rendererName3D())).toBe(backend)
-    }
     await open('')
     const buttons = page.locator('.touch .pad')
     async function sample() {
@@ -105,7 +117,7 @@ for (const backend of ['webgl2', 'webgpu']) {
         }
       })
       expect(inspection).toMatchObject({
-        stations: ['day', 'dusk', 'night', 'rain', 'fog', 'dusk-palette'],
+        stations: ['day', 'dusk', 'night', 'rain', 'fog'],
         width: 640,
         height: 360,
         same: true,
@@ -183,24 +195,28 @@ for (const backend of ['webgl2', 'webgpu']) {
     await page.keyboard.press('Escape')
     await page.waitForFunction(() => !document.pointerLockElement)
     await resume(page)
-    await page.keyboard.press('KeyP')
-    await expect(page.locator('.chip.text').filter({ hasText: 'Body:' })).toContainText('Palette')
     await page.getByRole('button', { name: 'Edges', exact: true }).tap()
     await page.getByRole('button', { name: 'CRT', exact: true }).tap()
     await page.getByRole('button', { name: 'Splat', exact: true }).tap()
-    await expect(page.locator('.chip.text').filter({ hasText: 'Body:' })).toContainText('Palette · Edges · CRT · Splat')
+    await expect(page.locator('.chip.text').filter({ hasText: 'Body:' })).toContainText('Edges · CRT · Splat')
     expect((await sample()).left).not.toBe(day.left)
-    await open('?atmosphere=dusk&palette=resurrect64&edges=1&crt=1&surface=splat')
+    expect(errors).toEqual([])
+  })
+  test('RST-68 the courtyard link restores the sky and effects on ' + backend, async ({ page }, info) => {
+    test.setTimeout(150000)
+    const { errors, open } = await courtyard(page, info.outputPath('looks'), backend)
+    await open('?atmosphere=dusk&edges=1&crt=1&surface=splat')
     await expect(page.locator('.chip.text').filter({ hasText: 'Sky:' })).toContainText('Dusk')
-    await expect(page.locator('.chip.text').filter({ hasText: 'Body:' })).toContainText('Palette · Edges · CRT · Splat')
+    await expect(page.locator('.chip.text').filter({ hasText: 'Body:' })).toContainText('Edges · CRT · Splat')
     expect(errors).toEqual([])
   })
 }
+const hash = (data: Uint8Array) => createHash('sha256').update(data).digest('hex')
 
 async function laptop(page: Page) {
   expect(page.viewportSize()).toEqual({ width: 1280, height: 720 })
   const canvas = page.locator('canvas').first()
-  const button = page.getByRole('button', { name: 'Palette' })
+  const button = page.getByRole('button', { name: 'Edges', exact: true })
   const measure = () =>
     page.evaluate(async () => {
       await new Promise(requestAnimationFrame)
@@ -233,53 +249,90 @@ async function laptop(page: Page) {
     })
   const initial = await measure()
   await button.tap()
-  const palette = await measure()
-  for (const frame of [initial, palette]) {
+  const outlined = await measure()
+  for (const frame of [initial, outlined]) {
     expect(frame.windowPixels).toBeGreaterThan(2000)
     expect(frame.holes).toBe(0)
     expect(frame.sparks).toBe(0)
   }
   expect(initial.figure).toBeGreaterThan(0.35)
-  expect(Math.abs(palette.figure / initial.figure - 1)).toBeLessThan(0.05)
+  expect(Math.abs(outlined.figure / initial.figure - 1)).toBeLessThan(0.05)
   const screenshot = (await canvas.screenshot({ style: '.touch,.chip {visibility:hidden!important}' })).toString(
     'base64',
   )
-  const result = await page.evaluate(
-    async ({ png, colours }) => {
-      const img = new Image()
-      img.src = 'data:image/png;base64,' + png
-      await img.decode()
-      const output = document.createElement('canvas')
-      const width = (output.width = img.width),
-        height = (output.height = img.height)
-      const ctx = output.getContext('2d')!
-      ctx.drawImage(img, 0, 0)
-      const pixels = ctx.getImageData(0, 0, width, height).data
-      const allowed = new Set(colours.map((c) => parseInt(c.slice(1), 16)))
-      const rgb = (i: number) => pixels[4 * i]! * 65536 + pixels[4 * i + 1]! * 256 + pixels[4 * i + 2]!
-      let invalid = 0,
-        split = 0
-      const borders = [new Set<number>(), new Set<number>(), new Set<number>(), new Set<number>()]
-      for (let y = 0; y < height; y++)
-        for (let x = 0; x < width; x++) {
-          const colour = rgb(y * width + x)
-          if (!allowed.has(colour)) invalid++
-          if (rgb((y & ~1) * width + (x & ~1)) !== colour) split++
-          if (x === 0) borders[0]!.add(colour)
-          if (x === width - 1) borders[1]!.add(colour)
-          if (y === 0) borders[2]!.add(colour)
-          if (y === height - 1) borders[3]!.add(colour)
-        }
-      return { width, height, invalid, split, borders: borders.map((row) => row.size) }
-    },
-    { png: screenshot, colours: resurrect64 },
-  )
+  const result = await page.evaluate(async (png) => {
+    const img = new Image()
+    img.src = 'data:image/png;base64,' + png
+    await img.decode()
+    const output = document.createElement('canvas')
+    const width = (output.width = img.width),
+      height = (output.height = img.height)
+    const ctx = output.getContext('2d')!
+    ctx.drawImage(img, 0, 0)
+    const pixels = ctx.getImageData(0, 0, width, height).data
+    const colours = new Set<number>()
+    const rgb = (i: number) => pixels[4 * i]! * 65536 + pixels[4 * i + 1]! * 256 + pixels[4 * i + 2]!
+    let split = 0
+    const borders = [new Set<number>(), new Set<number>(), new Set<number>(), new Set<number>()]
+    for (let y = 0; y < height; y++)
+      for (let x = 0; x < width; x++) {
+        const colour = rgb(y * width + x)
+        colours.add(colour)
+        if (rgb((y & ~1) * width + (x & ~1)) !== colour) split++
+        if (x === 0) borders[0]!.add(colour)
+        if (x === width - 1) borders[1]!.add(colour)
+        if (y === 0) borders[2]!.add(colour)
+        if (y === height - 1) borders[3]!.add(colour)
+      }
+    // The dusk sky is a vertical gradient. There is no horizontal palette dither.
+    const sky = [0, 1, 2, 3].map((y) => rgb(y * width))
+    return { width, height, colours: colours.size, split, sky, borders: borders.map((row) => row.size) }
+  }, screenshot)
   expect(result.width).toBe(1280)
   expect(result.height).toBeGreaterThan(540)
   expect(result.height).toBeLessThan(620)
-  expect([palette.width, palette.height]).toEqual([640, Math.ceil(result.height / 2)])
-  expect(result.invalid).toBe(0)
-  expect(result.split).toBe(0)
-  expect(Math.min(...result.borders)).toBeGreaterThan(1)
+  expect([outlined.width, outlined.height]).toEqual([initial.width, 360])
+  expect(result.colours).toBeGreaterThan(256)
+  expect(result.split).toBeGreaterThan(1000)
+  const [left, right, top, bottom] = result.borders
+  expect(Math.min(left!, right!, bottom!)).toBeGreaterThan(1)
+  expect(top).toBe(1)
+  expect(new Set(result.sky).size).toBeGreaterThan(1)
+  expect(result.sky[0]).toBeGreaterThan(0)
   await button.tap()
 }
+
+for (const backend of ['webgl2', 'webgpu'])
+  test('RST-111 both looks bind the same material bytes on ' + backend, async ({ page }) => {
+    const root = join(import.meta.dirname, '../public/built/courtyard')
+    await page.route('http://localhost/**', (route) => {
+      const path = new URL(route.request().url()).pathname
+      return path === '/'
+        ? route.fulfill({ contentType: 'text/html', body: '<!doctype html><body></body>' })
+        : route.fulfill({ path: join(root, path) })
+    })
+    await page.goto('http://localhost/')
+    if (backend === 'webgl2') await page.evaluate(() => Object.defineProperty(navigator, 'gpu', { value: undefined }))
+    await page.addScriptTag({ type: 'module', content: await buildTextureProbe() })
+    await page.waitForFunction(() => !!window.uploads)
+    const { pixels } = readRgba3D(readFileSync(join(root, 'materials/brick.palette.png')))
+    const converted = hash(pixels),
+      source = hash(new Uint8Array(pixels.length).fill(103)),
+      fallback = hash(new Uint8Array(pixels.length).fill(201))
+    async function check(look: 'modern' | 'vintage', mode: 'source' | 'palette') {
+      const {
+        backend: actual,
+        drawn,
+        hashes,
+      } = await page.evaluate(([style, textures]) => window.uploads(style, textures), [look, mode] as const)
+      expect(actual).toBe(backend)
+      expect(drawn).toBe(true)
+      expect(hashes).toContain(fallback)
+      expect(hashes).toContain(mode === 'palette' ? converted : source)
+      expect(hashes).not.toContain(mode === 'palette' ? source : converted)
+    }
+    await check('vintage', 'palette')
+    await check('modern', 'palette')
+    await check('vintage', 'source')
+    await check('modern', 'source')
+  })

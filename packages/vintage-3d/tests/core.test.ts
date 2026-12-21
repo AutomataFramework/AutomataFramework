@@ -7,25 +7,17 @@ import { probe3D } from '../src/features/figure-shaders/mesh.ts'
 import { farToNear3D } from '../src/features/transparency/order.ts'
 test('Vintage preserves aspect on a 360 short side with natural colour and bloom', () => {
   expect(nativeGrid3D(1280, 720)).toEqual({ width: 640, height: 360 })
-  expect(nativeGrid3D(1280, 580, true)).toEqual({ width: 640, height: 290 })
-  expect(nativeGrid3D(1281, 581, true)).toEqual({ width: 641, height: 291 })
-  expect(nativeGrid3D(1280, 720, true)).toEqual({ width: 640, height: 360 })
   expect(nativeGrid3D(360, 640)).toEqual({ width: 360, height: 640 })
   expect(nativeGrid3D(1024, 768)).toEqual({ width: 480, height: 360 })
   expect(nativeGrid3D(393, 852)).toEqual({ width: 360, height: 780 })
   expect(() => nativeGrid3D(0, 1)).toThrow()
   expect(vintageDefaults3D).toMatchObject({
-    palette: 'off',
     edges: false,
     hybridScreen: false,
     bloom: true,
     atmosphere: 'day',
   })
-})
-test('palette scaling uses the short side in portrait and landscape', () => {
-  expect(nativeGrid3D(360, 640, true)).toEqual({ width: 360, height: 640 })
-  expect(nativeGrid3D(786, 1400, true)).toEqual({ width: 393, height: 700 })
-  expect(nativeGrid3D(1280, 578, true)).toEqual({ width: 640, height: 289 })
+  expect(nativeGrid3D(1280, 580)).toEqual({ width: 794, height: 360 })
 })
 test('ten finishes and three wear levels share stable material indices', () => {
   const names = ['brick', 'plaster', 'cobble', 'wood', 'iron', 'brass', 'glass', 'slate', 'stone', 'glow']

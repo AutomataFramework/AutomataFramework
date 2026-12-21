@@ -2,7 +2,7 @@ import { test, expect, type BrowserContext } from '@playwright/test'
 import { join } from 'node:path'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { courtyard } from './courtyard.ts'
-import { resurrect64 } from '../src/features/palette/palette.ts'
+import { resurrect64 } from '../../build-3d/src/index.ts'
 import type { VintageSettings3D } from '../src/index.ts'
 import type { Studio } from './browser.ts'
 declare global {
@@ -37,7 +37,29 @@ async function session(context: BrowserContext, kind: string) {
         const width = wide ? 1280 : 640,
           height = wide ? 720 : 360
         stage.fit(width, height, { left: offset, top: 0, width, height })
-        stage.draw(game, state)
+        const nativeHandle = backend.native()
+        const targets = new Set<WebGLFramebuffer | null>()
+        let passes = 0
+        const gl = nativeHandle.kind === 'webgl2' ? nativeHandle.gl : undefined
+        const bind = gl?.bindFramebuffer
+        if (gl && bind)
+          gl.bindFramebuffer = function (point, target) {
+            targets.add(target)
+            return bind.call(this, point, target)
+          }
+        const proto = nativeHandle.kind === 'webgpu' ? GPUCommandEncoder.prototype : undefined
+        const begin = proto?.beginRenderPass
+        if (proto && begin)
+          proto.beginRenderPass = function (descriptor) {
+            passes++
+            return begin.call(this, descriptor)
+          }
+        try {
+          stage.draw(game, state)
+        } finally {
+          if (gl && bind) gl.bindFramebuffer = bind
+          if (proto && begin) proto.beginRenderPass = begin
+        }
         const image = capture ? stage.canvas.toDataURL() : ''
         const canvas = document.createElement('canvas')
         canvas.width = width
@@ -56,7 +78,18 @@ async function session(context: BrowserContext, kind: string) {
               j = wide ? 4 * ((y >> 1) * 640 + (x >> 1)) : i
             for (let c = 0; c < 3; c++) {
               means[c]! += display[i + c]!
-              if (display[i + c] !== colour[j + c]) wrong++
+              if (wide && changes.bloom === false && x > 0 && x < width - 1 && y > 0 && y < height - 1) {
+                const right = x % 2 ? 4 : -4,
+                  down = y % 2 ? 2560 : -2560
+                const base = j + c
+                const expected =
+                  (9 * colour[base]! +
+                    3 * colour[base + right]! +
+                    3 * colour[base + down]! +
+                    colour[base + right + down]!) /
+                  16
+                if (Math.abs(display[i + c]! - expected) > 1) wrong++
+              }
               if (!wide && c === 0 && owner[i / 4] !== 105 && owner[i / 4] !== 106 && display[i]! > colour[j]! + 10)
                 halo++
             }
@@ -64,6 +97,7 @@ async function session(context: BrowserContext, kind: string) {
         const handle = backend.native()
         if (handle.kind === 'webgl2' && handle.gl.getError()) throw Error('WebGL error')
         return {
+          passes: gl ? targets.size : passes,
           image,
           means: means.map((v) => v / (width * height)),
           wrong,
@@ -80,6 +114,7 @@ async function session(context: BrowserContext, kind: string) {
     )
     expect([result.width, result.height]).toEqual([640, 360])
     expect(result.errors).toEqual([])
+    expect(result.passes).toBe(3)
     if (folder && name) {
       mkdirSync(folder, { recursive: true })
       writeFileSync(
@@ -128,8 +163,6 @@ async function session(context: BrowserContext, kind: string) {
   return { frame, close, floor: owners['yard-floor']! }
 }
 type Frame = Awaited<ReturnType<Awaited<ReturnType<typeof session>>['frame']>>
-const value = (picture: Frame, i: number) =>
-  3 * picture.colour[i]! + 6 * picture.colour[i + 1]! + picture.colour[i + 2]!
 function membership(frame: Frame, palette: readonly string[]) {
   const allowed = new Set(palette.map((hex) => parseInt(hex.slice(1), 16)))
   return frame.owner.every((_, i) => allowed.has(frame.colour.readUIntBE(i * 4, 3)))
@@ -138,13 +171,13 @@ function parity(a: Frame, b: Frame) {
   const differences: Record<number, number> = {}
   a.owner.forEach((id, i) => {
     if ([1, -1, 640, -640].some((delta) => a.owner[i + delta] !== id)) return
-    if (id !== b.owner[i] || a.colour.readUIntBE(i * 4, 3) !== b.colour.readUIntBE(i * 4, 3))
+    if (id !== b.owner[i] || [0, 1, 2].some((c) => Math.abs(a.colour[i * 4 + c]! - b.colour[i * 4 + c]!) > 1))
       differences[id] = (differences[id] ?? 0) + 1
   })
   if (process.env.VINTAGE_SHOTS) console.log(differences)
   return Object.values(differences).reduce((sum, count) => sum + count, 0)
 }
-test('RST-22, RST-26, RST-89 native palettes and crisp display on both backends', async ({ context }) => {
+test('RST-22, RST-26, RST-89 true colour, silhouettes and hybrid display on both backends', async ({ context }) => {
   async function check(kind: string) {
     const { frame, close } = await session(context, kind)
     const dusk = await frame('dusk')
@@ -167,32 +200,11 @@ test('RST-22, RST-26, RST-89 native palettes and crisp display on both backends'
       if (edge && edges.colour[4 * i]! < dusk.colour[4 * i]!) darkened++
     })
     expect(darkened).toBeGreaterThan(300)
-    const palette = await frame('dusk-palette', { wide: true, palette: 'resurrect64', edges: false })
-    expect(membership(palette, resurrect64)).toBe(true)
-    expect(palette.wrong).toBe(0)
-    const masked = await frame('', { wide: true, hybridScreen: true })
-    for (const [before, after] of [
-      [large, crt],
-      [palette, masked],
-    ] as const) {
-      expect(after.means).not.toEqual(before.means)
-      expect(after.means.every((v, i) => Math.abs(before.means[i]! - v) <= 4)).toBe(true)
-    }
-    const outlined = await frame('', { edges: true, hybridScreen: false })
-    expect(membership(outlined, resurrect64)).toBe(true)
-    let steps = 0
-    palette.owner.forEach((id, i) => {
-      const change = value(palette, 4 * i) - value(outlined, 4 * i)
-      if (change === 0) return
-      if (id < 60001 || change < 0 || ![1, -1, 640, -640].some((offset) => palette.owner[i + offset] !== id))
-        throw Error('Unexpected palette step')
-      steps++
-    })
-    expect(steps).toBeGreaterThan(100)
-    const custom = ['#112233', '#eec388', '#883322']
-    expect(membership(await frame('', { palette: custom, edges: true }), custom)).toBe(true)
+    expect((await frame('', { wide: true, bloom: false, edges: false })).wrong).toBe(0)
+    expect(crt.means).not.toEqual(large.means)
+    expect(crt.means.every((v, i) => Math.abs(large.means[i]! - v) <= 4)).toBe(true)
     await close()
-    return palette
+    return dusk
   }
   const gl = await check('webgl2')
   const gpu = await check('webgpu')
@@ -242,10 +254,10 @@ for (const kind of ['webgl2', 'webgpu'])
   })
 
 for (const kind of ['webgl2', 'webgpu'])
-  test('RST-89 still and sliding palette frames in every atmosphere on ' + kind, async ({ context }) => {
+  test('RST-89 still and sliding frames in every atmosphere on ' + kind, async ({ context }) => {
     const { frame, close } = await session(context, kind)
     async function check(atmosphere: VintageSettings3D['atmosphere']) {
-      const first = await frame('', { atmosphere, palette: 'resurrect64', edges: true })
+      const first = await frame('', { atmosphere, edges: true })
       const still = await frame('')
       expect(still.colour.equals(first.colour), atmosphere).toBe(true)
       const shifted = await frame('', { offset: 1 })

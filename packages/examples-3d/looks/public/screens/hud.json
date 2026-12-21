@@ -24,24 +24,7 @@
       "shows": "stage.surface",
       "label": "surface",
       "where": "top-left",
-      "choices": [
-        "mesh",
-        "meshPalette",
-        "meshEdges",
-        "meshPaletteEdges",
-        "meshCrt",
-        "meshPaletteCrt",
-        "meshEdgesCrt",
-        "meshPaletteEdgesCrt",
-        "splat",
-        "splatPalette",
-        "splatEdges",
-        "splatPaletteEdges",
-        "splatCrt",
-        "splatPaletteCrt",
-        "splatEdgesCrt",
-        "splatPaletteEdgesCrt"
-      ],
+      "choices": ["mesh", "meshEdges", "meshCrt", "meshEdgesCrt", "splat", "splatEdges", "splatCrt", "splatEdgesCrt"],
       "as": "words"
     }
   ]

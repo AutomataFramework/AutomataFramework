@@ -57,7 +57,13 @@ export const recipeSchema3D = z.strictObject({
   base: baseSchema3D,
   seed: z.int(),
   skin: z.union([z.literal('source'), colour]),
-  colours: z.enum(['custom', 'automata']).default('custom'),
+  colours: z
+    .union([
+      z.enum(['custom', 'resurrect64']),
+      z.literal('automata').transform(() => 'resurrect64' as const),
+      z.strictObject({ palette: z.string().min(1) }),
+    ])
+    .default('custom'),
   ...controls,
   garment,
   hair,
@@ -128,6 +134,8 @@ export function validateRecipe(schema: typeof recipeSchema3D, input: unknown, fi
     if (issue.code === 'unrecognized_keys') {
       for (const key of issue.keys) report([...path, key], 'is an unknown field.', 'Remove it.')
     } else if (issue.input === undefined && issue.code !== 'custom') report(path, 'is missing.', 'Add it.')
+    else if (issue.code === 'invalid_union' && path[0] === 'colours')
+      report(path, 'must be custom, resurrect64 or a palette file.')
     else if (issue.code === 'invalid_union') report(path, 'must be source or a colour written as #rrggbb.')
     else if (issue.code === 'too_small' || issue.code === 'too_big') {
       const small = issue.code === 'too_small'

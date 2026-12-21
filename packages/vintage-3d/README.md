@@ -40,17 +40,19 @@ Change the look between frames with `vintage.update({ atmosphere: 'rain', lessMo
 
 For a fixture, append a `vintageBox3D(material, position3D, size3D, owner)` mesh to the scene before opening it. Position is the centre and size is in metres. The courtyard uses the centres of its `glow` boxes as lamp positions.
 
-The optional effects default to off. Set `edges: true` to darken the inside of a figure’s silhouette by one native pixel. Set `palette: 'resurrect64'` or supply 1 to 64 `#rrggbb` strings for ordered dithering and nearest scaling. Palette mode rounds the shorter display dimension divided by 360 to the nearest integer, with a minimum scale of one. It rounds the native dimensions up to cover the entire display. A 1280 × 580 canvas uses 640 × 290 native pixels and 2 × 2 display blocks. Set `hybridScreen: true` for scanlines and a colour mask. Native readback includes the weather, edges and palette. Bloom and the screen mask affect only the display.
+Vintage draws in true colour and scales the native grid with bilinear filtering. The shorter side stays at 360 pixels. Set `edges: true` to darken the inner pixel of a figure’s silhouette to 65% of its colour. Set `hybridScreen: true` for scanlines and a colour mask. Both switches default to off. Native readback includes weather and edges. Bloom and the screen mask affect only the display.
 
-Open `/looks/?atmosphere=dusk&palette=resurrect64&edges=1&crt=1&surface=splat` to try all four switches. Press A to cycle the weather, P for the palette, E for edges, T for the screen and V for splats. Drag, use the arrow keys or move the right stick to orbit. Click the canvas for mouse look and press Escape to release it. Press C to recenter.
+[Prepare palette textures](../build-3d/README.md#prepare-a-picture) before opening either look. Lighting and weather can change their colours on screen.
+
+Open `/looks/?atmosphere=dusk&edges=1&crt=1&surface=splat` to try the effects. Press A to cycle the weather, E for edges, T for the screen and V for splats. Drag, use the arrow keys or move the right stick to orbit. Click the canvas for mouse look and press Escape to release it. Press C to recenter.
 
 For readback, `postSolid` sees opaque surfaces and `beforePresent` sees glass and faded draws. Transparent surfaces preserve the depth and owner behind them. Assign separate owners to adjacent opaque panels when comparing interior pixels across backends.
 
 ## Explore Lantern Hall
 
-Open [the hall and terrace](../examples-3d/sectors/src/main.ts) at `/sectors/`. Choose Next view, press V or use gamepad button 4 to move between four hall stations and the terrace. Drag to look around, press A to change the atmosphere and P to toggle the palette. The two windows and doorway overlook a sloping terrace with an opening in the floor.
+Open [the hall and terrace](../examples-3d/sectors/src/main.ts) at `/sectors/`. Choose Next view, press V or use gamepad button 4 to move between four hall stations and the terrace. Drag to look around and press A to change the atmosphere. The two windows and doorway overlook a sloping terrace with an opening in the floor.
 
-The example builds [the plan](../examples-3d/sectors/public/content/hall.json) into a shell and light field. The crate and the wood wall next to it share the lantern light. In daylight, luminous panels emit less light. Run `automata inspect --route /sectors/` to compare the five atmospheres and the indexed dusk view.
+The example builds [the plan](../examples-3d/sectors/public/content/hall.json) into a shell and light field. The crate and the wood wall next to it share the lantern light. In daylight, luminous panels emit less light. Run `automata inspect --route /sectors/` to compare the five atmospheres and the terrace.
 
 ## Inspect a built plan
 

@@ -9,6 +9,7 @@ const layers = [
   'jpeg',
   'deflate',
   'pictures',
+  'picture-palette',
   'wav',
   'platform-decode',
   'expressions',

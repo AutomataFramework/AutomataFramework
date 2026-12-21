@@ -1,5 +1,4 @@
 import { edgesGLSL, edgesWGSL } from '../edges/edges.ts'
-import { paletteGLSL, paletteWGSL } from '../palette/palette.ts'
 import { weatherGLSL, weatherWGSL } from '../atmosphere/atmosphere.ts'
 export function screenShaders3D(pack: boolean) {
   return {
@@ -16,24 +15,23 @@ export function screenShaders3D(pack: boolean) {
  }`
      : `
  uniform highp usampler2D owners;
- uniform vec4 s[68];
- ${edgesGLSL}${paletteGLSL}${weatherGLSL}
+ uniform vec4 s[4];
+ ${edgesGLSL}${weatherGLSL}
  vec3 nativeAt(ivec2 p){
    ivec2 size=textureSize(image,0);
    p=clamp(p,ivec2(0),size-1);
    ivec2 q=ivec2(p.x,size.y-1-p.y);
    uint id=labelAt(q);
    vec4 c=texelFetch(image,q,0);
-   return quantise(weather(c,p-ivec2(s[3].zw),size,id),p-ivec2(s[3].zw),silhouette(q,id,c.a));
+   return weather(c,p-ivec2(s[3].zw),size,id)*(silhouette(q,id,c.a)?0.65:1.);
  }
  void main(){
    vec2 screen=vec2(gl_FragCoord.x,s[3].y-gl_FragCoord.y);
    vec2 size=vec2(textureSize(image,0));
    vec2 uv=screen/s[3].xy;
    vec2 grid=uv*size;
-   if(s[0].x>0.){grid=screen/(-s[0].z);}
    vec3 base;
-   if(s[0].x>0.||s[0].z<0.)base=nativeAt(ivec2(grid));
+   if(s[0].z<0.)base=nativeAt(ivec2(grid));
    else{
      ivec2 p=ivec2(floor(grid-0.5));vec2 f=fract(grid-0.5);
      base=mix(mix(nativeAt(p),nativeAt(p+ivec2(1,0)),f.x),
@@ -76,22 +74,21 @@ export function screenShaders3D(pack: boolean) {
  @group(0) @binding(0) var image:texture_2d<f32>;
  @group(0) @binding(1) var filtering:sampler;
  @group(0) @binding(2) var owners:texture_2d<u32>;
- @group(0) @binding(3) var<uniform> s:array<vec4f,68>;
- ${edgesWGSL}${paletteWGSL}${weatherWGSL}
+ @group(0) @binding(3) var<uniform> s:array<vec4f,4>;
+ ${edgesWGSL}${weatherWGSL}
  fn nativeAt(position:vec2i)->vec3f{
    let size=vec2i(textureDimensions(image));
    let p=clamp(position,vec2i(0),size-1);
    let id=labelAt(p);
    let c=textureLoad(image,p,0);
-   return quantise(weather(c,p-vec2i(s[3].zw),size,id),p-vec2i(s[3].zw),silhouette(p,id,c.a));
+   return weather(c,p-vec2i(s[3].zw),size,id)*select(1.,0.65,silhouette(p,id,c.a));
  }
  @fragment fn fragment(@builtin(position) pos:vec4f)->@location(0) vec4f{
    let size=vec2f(textureDimensions(image));
    let uv=pos.xy/s[3].xy;
-   var grid=uv*size;
-   if(s[0].x>0.){grid=pos.xy/(-s[0].z);}
+   let grid=uv*size;
    var base:vec3f;
-   if(s[0].x>0.||s[0].z<0.){base=nativeAt(vec2i(grid));}
+   if(s[0].z<0.){base=nativeAt(vec2i(grid));}
    else{
      let p=vec2i(floor(grid-0.5));let f=fract(grid-0.5);
      base=mix(mix(nativeAt(p),nativeAt(p+vec2i(1,0)),f.x),

@@ -325,6 +325,15 @@ test('RST-2 figure limits and check are discovered together on the CLI and MCP',
   writeFileSync(join(folder, 'automata.json'), JSON.stringify({ content }))
   expect(await cli(cwd, ['figure', 'check', 'public/keeper.json'])).toEqual({ code: 0, said: 'Checked keeper.' })
   expect(await cli(cwd, ['figure', 'check', 'keeper'])).toEqual({ code: 0, said: 'Checked keeper.' })
+  const ink = join(folder, 'ink.json')
+  writeFileSync(ink, JSON.stringify(source.match(/#[0-9a-f]{6}/g)))
+  writeFileSync(file, JSON.stringify({ ...JSON.parse(source), colours: { palette: 'ink.json' } }))
+  for (const path of ['public/keeper.json', 'keeper']) {
+    // oxlint-disable-next-line no-await-in-loop
+    expect(await cli(cwd, ['figure', 'check', path])).toEqual({ code: 0, said: 'Checked keeper.' })
+  }
+  rmSync(ink)
+  writeFileSync(file, source)
   expect((await cli(cwd, ['figure', 'check'])).said).toContain('friend.json')
   const friend = join(folder, 'friend.json')
   writeFileSync(friend, source)
@@ -468,6 +477,16 @@ test('RST-76 and RST-77 CLI and MCP picture switches agree', async () => {
   const folder = join(cwd, 'public/textures/stone')
   const manifest = JSON.parse(readFileSync(join(folder, 'normal.manifest.json'), 'utf8'))
   expect(manifest).toMatchObject({ flipGreen: true, tiling: true, fit: true })
+  const converted = await cli(cwd, [
+    ...args.slice(0, args.indexOf('normal')),
+    'albedo',
+    '--fit',
+    '--palette',
+    'resurrect64',
+  ])
+  expect(converted.code, converted.said).toBe(0)
+  expect(readdirSync(folder)).not.toContain('stone.vintage.png')
+  const copy = readFileSync(join(folder, 'stone.palette.png'))
   const prepared = await mcp(cwd, 'asset_prepare', {
     file,
     id,
@@ -477,10 +496,11 @@ test('RST-76 and RST-77 CLI and MCP picture switches agree', async () => {
     fit: true,
     tiling: true,
     vintage: true,
-    palette: true,
+    palette: 'resurrect64',
   })
   expect(prepared.error, prepared.said).toBe(false)
   expect(readdirSync(folder)).toContain('stone.vintage.png')
+  expect(readFileSync(join(folder, 'stone.palette.png'))).toEqual(copy)
   const checked = await cli(cwd, ['check'])
   expect(checked.code, checked.said).toBe(0)
 })

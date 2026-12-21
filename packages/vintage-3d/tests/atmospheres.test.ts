@@ -2,10 +2,9 @@ import { test, expect } from 'bun:test'
 import { metrics } from '../../build-3d/src/features/inspect-metrics/metrics.ts'
 import { vintageLook3D, vintageDefaults3D } from '../src/index.ts'
 import { emission3D, skies3D } from '../src/features/atmosphere/atmosphere.ts'
-import { palette3D } from '../src/features/palette/palette.ts'
-test('RST-22 all 64 palette entries agree with inspection and custom colours validate before drawing', () => {
-  const table = palette3D('resurrect64')
-  const pixels = Uint8Array.from(table, (v, i) => (i % 4 === 3 ? 255 : v))
+import { resurrect64 } from '../../build-3d/src/index.ts'
+test('RST-22 inspection still recognises all 64 art colours', () => {
+  const pixels = Uint8Array.from(resurrect64.flatMap((hex) => Array.from(Buffer.from(hex.slice(1) + 'ff', 'hex'))))
   const ids = new Uint8Array(64)
   const result = metrics(
     { pixels, width: 64, height: 1 },
@@ -22,14 +21,8 @@ test('RST-22 all 64 palette entries agree with inspection and custom colours val
   )
   expect(result.paletteColours).toBe(64)
   expect(result.distinctColours).toBe(64)
-  expect([...palette3D(['#abcDeF', '#000000'])]).toEqual([171, 205, 239, 1, 0, 0, 0, 1])
-  const look = vintageLook3D()
-  expect(look.name).toBe('vintage')
-  expect(vintageDefaults3D).toMatchObject({ palette: 'off', edges: false, hybridScreen: false })
-  for (const palette of [[], ['#123'], ['#12345678'], ['#12345Z'], ['112233'], Array(65).fill('#999999')]) {
-    expect(() => look.update({ palette })).toThrow()
-    expect(() => vintageLook3D({ palette })).toThrow()
-  }
+  expect(vintageLook3D().name).toBe('vintage')
+  expect(vintageDefaults3D).not.toHaveProperty('palette')
 })
 test('RST-25 amber dusk, navy night, slate rain and pale fog deepen aerial perspective', () => {
   const { day, dusk, night, rain, fog } = skies3D

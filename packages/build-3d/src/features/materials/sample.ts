@@ -1,11 +1,11 @@
+import type { CompiledSectors3D } from '../plan-check/check.ts'
+import { loadPalette3D, convertPicture3D } from '../picture-palette/palette.ts'
+import { writePng } from '../pictures/png.ts'
+import { join } from 'node:path'
+import { existsSync, lstatSync, mkdirSync, readdirSync, unlinkSync } from 'node:fs'
 import { surfaceMaterial3D, surfaceMaterials3D } from '@automataframework/3d/scene'
 export const materials3D = surfaceMaterials3D
-export function sampleMaterial3D(
-  name: keyof typeof materials3D,
-  condition: 'pristine' | 'weathered' | 'worn',
-  u: number,
-  v: number,
-) {
+export function sampleMaterial3D(name: string, condition: 'pristine' | 'weathered' | 'worn', u: number, v: number) {
   const base = surfaceMaterial3D(name, condition)
   const row = Math.floor(v * 5)
   const column = u * 2 + row * 0.5
@@ -17,4 +17,43 @@ export function sampleMaterial3D(
     colour: base.colour.map((value) => (mortar ? 0.5 : value * shade)),
     metallic: Number(name === 'iron' || name === 'brass'),
   }
+}
+
+export function materialCopies(cwd: string, plan: CompiledSectors3D) {
+  const copies = new Map<string, () => Uint8Array>()
+  if (!plan.palette) return { copies }
+  const palette = loadPalette3D(plan.palette, join(cwd, 'public'))
+  const width = 64
+  for (const sector of plan.sectors)
+    for (const surface of Object.values(sector.surfaces)) {
+      if (!surface) continue
+      const { material, condition = 'weathered' } = surface
+      const name = 'materials/' + material + '.palette.png'
+      if (copies.has(name)) continue
+      copies.set(name, () => {
+        const pixels = new Uint8Array(width * width * 4).fill(255)
+        for (let i = 0; i < width * width; i++) {
+          const sample = sampleMaterial3D(
+            material,
+            condition,
+            ((i % width) + 0.5) / width,
+            (Math.floor(i / width) + 0.5) / width,
+          )
+          pixels.set(
+            sample.colour.map((channel) => Math.round(Math.min(1, channel) * 255)),
+            4 * i,
+          )
+        }
+        return writePng(convertPicture3D({ width, height: width, pixels }, palette))
+      })
+    }
+  return { copies, palette }
+}
+export function prepareMaterialFolder(directory: string, copies: ReturnType<typeof materialCopies>['copies']) {
+  const folder = join(directory, 'materials')
+  if (!existsSync(folder) && !copies.size) return
+  if (!existsSync(folder)) mkdirSync(folder)
+  if (!lstatSync(folder).isDirectory()) throw Error('Use a local materials folder.')
+  for (const file of readdirSync(folder))
+    if (/^[a-z][a-z0-9-]*\.palette\.png$/.test(file) && !copies.has('materials/' + file)) unlinkSync(join(folder, file))
 }

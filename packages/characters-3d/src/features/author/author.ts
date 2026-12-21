@@ -9,7 +9,7 @@ import type { Result } from '@automataframework/core'
 import { bounds3D, packGlb3D } from '@automataframework/3d/bake'
 import { z } from 'zod'
 import { baseSchema3D } from '../appearance-schema/controls.ts'
-import { appearanceSchema3D } from '../palette/palette.ts'
+import { schemaFor } from '../palette/palette.ts'
 import { shapeFace3D } from '../face-shape/face.ts'
 import { fitGarment3D } from '../garment-fit/garment-fit.ts'
 import { buildHair3D } from '../hair-build/hair-build.ts'
@@ -59,9 +59,16 @@ export function authorRecord3D(figure: AuthoredFigure3D | Uint8Array): AuthorRec
   return mark.parse(JSON.parse(data.toString('utf8', 20, 20 + data.readUInt32LE(12))).asset.extras.automataAuthor)
 }
 
-export function authorFigure3D(base: Base3D | PreparedFigure3D, appearance: Appearance3D): Result<AuthoredFigure3D> {
+export function authorFigure3D(
+  base: Base3D | PreparedFigure3D,
+  appearance: Appearance3D,
+  directory?: string,
+): Result<AuthoredFigure3D> {
   try {
-    const recipe = appearanceSchema3D.parse(appearance)
+    let palette: readonly string[] | undefined
+    const recipe = schemaFor(directory, (value) => {
+      palette = value
+    }).parse(appearance)
     const id = typeof base === 'string' ? base : base.id
     if (recipe.base !== id) throw Error('The recipe and base do not match.')
     const shaped = shapeBody3D(base, recipe.body)
@@ -70,7 +77,7 @@ export function authorFigure3D(base: Base3D | PreparedFigure3D, appearance: Appe
     const garment = fitGarment3D(body, recipe.garment)
     const hair = buildHair3D(body, recipe.hair)
     const cloth = bindCloth3D(garment, hair)
-    const { coordinates, png } = buildAtlas3D(body, garment, hair, recipe)
+    const { coordinates, png } = buildAtlas3D(body, garment, hair, recipe, palette)
     const parts = [body, garment, hair]
     let vertices = 0
     const indices = parts.flatMap((part) => {
@@ -81,7 +88,7 @@ export function authorFigure3D(base: Base3D | PreparedFigure3D, appearance: Appe
     const record: AuthorRecord3D = {
       base: id,
       baseSha256,
-      recipeSha256: hash(JSON.stringify(recipe)),
+      recipeSha256: hash(JSON.stringify(typeof recipe.colours === 'object' ? { recipe, palette } : recipe)),
       format: 1,
       vertices,
       triangles: indices.length / 3,

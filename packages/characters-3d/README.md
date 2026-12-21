@@ -17,8 +17,10 @@ Omitted extra controls use their neutral values. Height runs from 140 to 210 cm,
 height of 176 cm for the boy and 164 cm for the girl. Head tilt runs from −30 to 30 degrees.
 Every other body and face control runs from 0 to 1. Values outside those limits fail validation.
 
-Colours default to `custom`. Set `"colours": "automata"` to require Resurrect 64 and see the closest
-swatch for each colour outside the palette. The checker leaves the recipe unchanged.
+Colours default to `custom`. Set `"colours": "resurrect64"` to require Resurrect 64. The old `automata`
+name still works. To use your own palette, set `"colours": { "palette": "content/ink.json" }` and list
+1 to 256 distinct `#rrggbb` colours in `public/content/ink.json`. The checker suggests the nearest
+swatch for each colour outside the palette. The compiler converts the whole atlas, including source skin.
 
 ```sh
 automata figure limits --base automata-girl

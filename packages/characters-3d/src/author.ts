@@ -3,6 +3,7 @@ export { type Appearance3D, defaultAppearance3D } from './features/appearance-sc
 export {
   appearance3D,
   appearanceKinds3D,
+  appearanceKindsFor3D,
   appearanceSchema3D,
   nearestPalette3D,
   palette3D,

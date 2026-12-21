@@ -138,7 +138,13 @@ for (const backend of ['webgl2', 'webgpu'])
               if (example === 'world' && blue < 20) throw Error('Missing waymark')
               if (example === 'modern' && warm < samples / 2) throw Error('Missing warm wood')
             }
-            return { tick, backend: stage.rendererName3D(), size: Math.min(width, height) }
+            return {
+              tick,
+              backend: stage.rendererName3D(),
+              size: Math.min(width, height),
+              colour: colour.reduce((sum, value) => sum + value, 0),
+              figures: new Set(owner.filter((id) => id === 60001 || id === 60002)).size,
+            }
           },
           checkDay ? name : '',
         )
@@ -154,6 +160,39 @@ for (const backend of ['webgl2', 'webgpu'])
       await page.keyboard.press(name === 'sectors' ? 'KeyB' : 'KeyL')
       await expect.poll(async () => (await measure()).size, { timeout: 20000 }).toBe(first.size)
       expect((await measure()).tick).toBeGreaterThan(first.tick)
+      if (name === 'modern' || name === 'looks') {
+        const mood = button(name === 'modern' ? 'Mood' : 'Sky')
+        const snapshot = () =>
+          page.evaluate(() => {
+            const { game, entities } = window['__automata'].state()
+            return { game: { ...game, mood: undefined }, entities }
+          })
+        const before = await snapshot()
+        await toggle.tap()
+        const frames = { vintage: new Set<number>(), modern: new Set<number>() }
+        async function checkSky(label: string, style: keyof typeof frames) {
+          await expect(page.locator('.words-chip').filter({ hasText: /Mood:|Sky:/ })).toContainText(label)
+          const frame = await measure()
+          expect(frame.size).toBe(style === 'vintage' ? 360 : first.size)
+          expect(frame.figures).toBe(name === 'looks' ? 2 : 1)
+          expect(await snapshot()).toEqual(before)
+          expect(await page.evaluate(overlaps)).toEqual([])
+          frames[style].add(frame.colour)
+        }
+        async function compare(label: string, from: keyof typeof frames) {
+          await checkSky(label, from)
+          await toggle.tap()
+          await checkSky(label, from === 'vintage' ? 'modern' : 'vintage')
+          await mood.tap()
+        }
+        await compare('Day', 'vintage')
+        await compare('Dusk', 'modern')
+        await compare('Night', 'vintage')
+        await compare('Rain', 'modern')
+        await compare('Fog', 'vintage')
+        expect(frames.vintage.size).toBe(5)
+        expect(frames.modern.size).toBe(5)
+      }
       await page.setViewportSize({ width: 360, height: 640 })
       await page.waitForFunction(() => {
         const canvas = document.querySelector('canvas')!

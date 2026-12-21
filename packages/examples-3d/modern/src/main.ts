@@ -11,27 +11,25 @@ const at = (x: number, y: number, z: number) => ({ x, y, z })
 const built = async (name: string) => new Uint8Array(await (await fetch('built/hall/' + name)).arrayBuffer())
 const lightField = modern.windowedIrradiance3D(studio.readLightField3D(await built('light.bin')))
 const shell = studio.readBuiltScene3D(await built('shell.glb'), { light: lightField })
-const materials: Record<string, Partial<modern.Material3D>> = { glow: { albedo: [1, 0.36, 0.09], emissive: 14 } }
-const spheres = modern.calibrationRows3D(at(4.5, 1.17, 0.52), 1000, materials)
+const materials: Record<string, Partial<modern.Material3D>> = await (await fetch('content/materials.json')).json()
 const { owners } = await (await fetch('built/hall/world.json')).json()
 const meshes = shell.meshes.filter((mesh) => mesh.owner !== owners['terrace-2'])
 meshes.push(modern.calibrationBox3D(at(8.6, 0.4, -2.5), 0.8, 'slate', 2002))
-materials.stone = { albedo: [0.23, 0.215, 0.18] }
-materials.wood = { albedo: [0.52, 0.245, 0.1] }
-materials.slate = { albedo: [0.23, 0.27, 0.32] }
 const position = at(8.15, 1.45, 3.45)
 const points = [{ position3D: position, colour: [1, 0.36, 0.09], lumens: 1450, range: 2.6, shadow: true }]
 const sun = { ...modern.moodSun3D.day }
 const film: modern.Film3D = { manualEV100: modern.referenceEV3D } // Calibrate at fixed exposure without sharpening.
 const water: modern.Water3D = { bounds: [1.15, -3.68, 3.32, -0.55], height: 0.2 }
+const lamp = { position3D: position, colour: [1, 0.5, 0.24] as const, strength: 0.9, radius: 2.6 }
+const vintage = vintageLook3D({ lightField, pointLights: [lamp] })
 const timing = (ms: number) => (path.ms = ms)
-const vintage = vintageLook3D({ lightField })
 const open = bothLooks(vintage, { meshes }, { lightField, materials, points, sun, film, water, timing })
-meshes.push(modern.calibrationSphere3D(position, 0.09, 'glow', 2000), ...spheres, modern.basin3D(water, 2001))
-const id = automataBase3D[0]!.id
-const settings = scene.cameras3D().look
+meshes.push(modern.calibrationSphere3D(position, 0.09, 'glow', 2000), modern.basin3D(water, 2001))
+meshes.push(...modern.calibrationRows3D(at(4.5, 1.17, 0.52), 1000, materials))
+const id = automataBase3D[0].id
 const path = { phase: -1, ms: 0, quality: undefined as 1 | 2 | 3 | undefined }
 let stage: studio.Stage3D
+const settings = scene.cameras3D().look
 const tier = () => modern.modernTier3D(stage.quality3D(), stage.rendererName3D() === 'webgpu')
 const moods = Object.keys(modern.moods3D) as (keyof typeof modern.moods3D)[]
 const view = { mood: moods[0]!, yaw: 0, pitch: 0, progress: 0, x: 0, splat: false, sun: false, box: false }
@@ -46,9 +44,12 @@ const game: core.Game<ReturnType<typeof initial>> = {
     open.toggle()
     const { world, game: player } = state
     if (core.wasPressed('mood')) player.mood = moods[(moods.indexOf(player.mood) + 1) % moods.length]!
-    if (core.wasPressed('tier')) stage.quality(([2, 3, 1] as const)[stage.quality3D() - 1]!)
+    if (core.wasPressed('tier')) {
+      path.quality = ([2, 3, 1] as const)[stage.quality3D() - 1]!
+      stage.quality(path.quality)
+    }
     if (core.wasPressed('walk')) {
-      player.box = player.station === 'Sun'
+      player.box = player.station === 'Pool'
       player.sun = player.progress === 1
       player.walking = !player.walking && player.station === 'Bay'
     }
@@ -69,7 +70,7 @@ const game: core.Game<ReturnType<typeof initial>> = {
     scene.stepFigures3D(world, () =>
       player.progress > 0 && player.progress < 1 ? [scene.strideLayer3D(3 * player.progress)] : [],
     )
-    player.station = player.box ? 'Box' : z < 0 ? (player.sun ? 'Sun' : 'Bay') : 'Hall'
+    player.station = player.box ? 'Box' : z < 0 ? (player.sun ? 'Pool' : 'Bay') : 'Hall'
     return state
   },
   draw({ world, tick, game: { mood, progress, x, yaw, pitch, splat, box, sun: outside } }) {
@@ -85,17 +86,14 @@ const game: core.Game<ReturnType<typeof initial>> = {
     const bay = outside ? 2.72 : aspect > 2.4 ? 6.25 : core.clamp(4.5 / aspect, 4.78, 5.0)
     const radius = bay + (4.15 - bay) * progress
     const offset = path.phase < 0 ? 0 : 0.4 * Math.cos(2 * Math.PI * path.phase)
+    const height = (outside ? 2.15 : 1.26) + pitch * 3
     const lens = Math.min(42, (360 / Math.PI) * Math.atan(0.7 / aspect))
     studio.camera3D(
       box || path.phase >= 0
         ? { position3D: at(5.4, 1, -2 + offset), target3D: at(8.6, 0.5, -2.65), fieldOfView: lens }
         : {
             fieldOfView: outside ? 56 - 20 * progress : 36,
-            position3D: at(
-              centre + radius * Math.sin(yaw),
-              (outside ? 2.15 : 1.26) + pitch * 3,
-              z + radius * Math.cos(yaw),
-            ),
+            position3D: at(centre + radius * Math.sin(yaw), height, z + radius * Math.cos(yaw)),
             target3D: at(centre, outside ? 1.12 : aspect > 2.4 ? 0.79 + progress * 0.29 : aspect < 1 ? 1.85 : 1.08, z),
           },
     )
@@ -113,7 +111,7 @@ startGame(game, {
       quality(path.quality ?? level)
       limitPixelRatio(modern.modernTiers3D[tier()].pixelRatio)
     }
-    stage.hud = () => ({ tier: tier() })
+    stage.hud = () => (open.active() === 'modern' ? { tier: tier() } : { look: open.active() })
     Object.assign(globalThis, { __automata3D: { look: open.modern, points, read, renderer, film, path, stage, tier } })
     return stage
   },

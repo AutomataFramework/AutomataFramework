@@ -1,11 +1,11 @@
 # __TITLE__
 
-Walk the white capsule onto the yellow box three times to win.
+Reach the gold cube three times to win. Style switches between Vintage and Modern.
 
 The person making this game may be new to code. Explain what changed in plain words.
 Ask before deleting a file, adding a package or running `npm run link`, which makes the whole folder public.
 
-Run `npm install` once in this folder. Run `npm run check` after each change.
+Run `npm install` once to copy the base figure and build the room. After editing the room, run `npm run prepare`. Run `npm run check` after each change.
 Finish when it says “All good. The game is ready to play.”
 
 ## Where to work

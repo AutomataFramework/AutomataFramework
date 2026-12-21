@@ -130,3 +130,15 @@ test('replacing live point lights reassigns shadow slots and removes stale light
   lights.update(origin)
   expect([lights.data[3], lights.data[15]]).toEqual([0, 0])
 })
+
+test('sky cube mipmaps survive a mood cycle and distinguish resolution and sunlight', () => {
+  const day = sunlight3D(moodSun3D.day)
+  const first = environment3D(8, day)
+  for (const mood of Object.values(moodSun3D)) environment3D(8, sunlight3D(mood))
+  expect(environment3D(8, structuredClone(day))).toBe(first)
+  expect(environment3D(16, day)).not.toBe(first)
+  for (const change of [{ x: -day.x }, { power: 0 }, { ambient: 0 }, { colour: [1, 0, 0] }])
+    expect(environment3D(8, { ...day, ...change })).not.toBe(first)
+  for (let i = 0; i < 15; i++) environment3D(8, { ...day, power: 100 + i })
+  expect(environment3D(8, day)).not.toBe(first)
+})

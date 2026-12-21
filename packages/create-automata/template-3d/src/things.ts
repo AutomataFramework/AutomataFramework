@@ -5,13 +5,14 @@ import { trait, type Vector3D } from '@automataframework/core'
 export type Progress = {
   reached: number
   camera: ShoulderCamera3D
+  distance: number
   previous: Vector3D
   facing3D: Vector3D
 }
-/** What `public/content/level.json` holds: each spot the yellow box goes to, in order. */
+/** What `public/content/level.json` holds: each spot the gold cube goes to, in order. */
 export type Level = { goals: [number, number][] }
 
-/** The white capsule the player walks. */
+/** The base figure the player walks. */
 export const player = trait('player')
-/** The yellow box to reach. Each time it is reached, it jumps to its next spot. */
+/** The gold cube to reach. Each time it is reached, it jumps to its next spot. */
 export const goal = trait('goal')

@@ -55,9 +55,9 @@ export async function modelProblems(cwd: string, value: Manifest, lineOf: (path:
     const dependencies = parsed?.ok
       ? (parsed.value as { dependencies?: Record<string, unknown> } | null)?.dependencies
       : undefined
-    const required = ['@automataframework/3d']
-    if (!['plain', 'automata'].includes(value.look3D)) required.push(value.look3D)
-    for (const name of new Set(required))
+    const look = value.look3D
+    const pack = ['vintage', 'modern'].includes(look) ? `@automataframework/${look}-3d` : look
+    for (const name of new Set([package3D, ...(['plain', 'automata'].includes(look) ? [] : [pack])]))
       if (typeof dependencies?.[name] !== 'string')
         problems.push({
           file: 'automata.json',

@@ -16,6 +16,10 @@
   },
   "type": "module",
   "exports": {
+    "./plan": {
+      "types": "./dist/features/plan-schema/schema.d.ts",
+      "import": "./dist/features/plan-schema/schema.js"
+    },
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"

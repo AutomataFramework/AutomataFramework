@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "prepare": "node figure.js && automata environment build room",
     "dev": "vite",
     "build": "vite build",
     "check": "automata check",
@@ -18,6 +19,10 @@
   "dependencies": {
     "@automataframework/2d": "__VERSION__",
     "@automataframework/3d": "__VERSION__",
+    "@automataframework/base-3d": "__VERSION__",
+    "@automataframework/build-3d": "__VERSION__",
+    "@automataframework/modern-3d": "__VERSION__",
+    "@automataframework/vintage-3d": "__VERSION__",
     "@automataframework/core": "__VERSION__",
     "@automataframework/shell": "__VERSION__",
     "@automataframework/tools": "__VERSION__"

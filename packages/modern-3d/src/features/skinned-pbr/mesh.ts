@@ -35,7 +35,8 @@ export function figureData3D(
     const { x, y, z } = modelColumn(projection, batch.uniforms, column)
     data.set([x, y, z, Number(column === 12)], 848 + column)
   }
-  data.set([1, 1, 1, opacity], 40)
+  const rim = batch.joints ? (settings.film?.figureRim ?? 0) : 0
+  data.set([0.46 * rim, 0.72 * rim, rim, opacity], 40)
   settings.bindProbes?.(root, data)
   data.set(batch.joints ?? [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0], 80)
   return data

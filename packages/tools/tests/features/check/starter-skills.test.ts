@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import * as drawing from '../../../../2d/src/index.ts'
 import * as core from '@automataframework/core'
+import { install3D } from '../../lib/install-3d.ts'
 import { create } from '../../../../create-automata/src/index.ts'
 import { places, skillProblems } from '../../../src/features/check/skills.ts'
 import { loadCommands } from '../../../src/features/commands/registry.ts'
@@ -102,6 +103,7 @@ for (const base of templates)
   test(`RST-69 check --fix restores changed skills in ${base}`, async () => {
     const folder = join(root, 'repair-' + base)
     create(folder, join(starter, base), '1.0.0')
+    if (base === 'template-3d') await install3D(folder)
     const guide = readFileSync(join(folder, 'AGENTS.md'), 'utf8')
     for (const file of skillFiles) expect(guide).toContain(`\`.agents/skills/${file}\``)
     for (const place of places) {
@@ -116,6 +118,7 @@ for (const base of templates)
   test(`RST-69 check names and repairs missing and changed character skills in ${base}`, async () => {
     const folder = join(root, 'characters-' + base)
     create(folder, join(starter, base), '1.0.0')
+    if (base === 'template-3d') await install3D(folder)
     for (const place of places) {
       rmSync(join(folder, place, 'author-a-character/SKILL.md'))
       writeFileSync(join(folder, place, 'direct-a-performance/SKILL.md'), 'old')

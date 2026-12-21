@@ -1,12 +1,20 @@
-import { camera3D, clear3D, drawBox3D, drawCapsule3D, drawPlane3D } from '@automataframework/3d'
+import { camera3D, drawBox3D, drawFigure3D } from '@automataframework/3d'
 import {
   cameras3D,
+  pose3D,
+  spawnFigure3D,
+  stepFigures3D,
+  placeFigure3D,
+  strideLayer3D,
   createShoulderCamera3D,
   updateShoulderCamera3D,
   shoulderShot3D,
   readLook3D,
 } from '@automataframework/3d/scene'
 import {
+  angleOf,
+  sine,
+  cosine,
   motionLevel,
   wasPressed,
   ticksPerSecond,
@@ -17,16 +25,28 @@ import {
   position2D,
   set,
 } from '@automataframework/core'
+import { automataBase3D } from '@automataframework/base-3d'
 import { move, reach } from './rules.ts'
 import { type Level, type Progress, goal, player } from './things.ts'
 
-// Keep the first box visible beyond the capsule.
-const settings = cameras3D({ shoulder: { shoulder: 1.5, headHeight: 2, restPitch: -15 } })
+const figure = automataBase3D[0].id
+const settings = cameras3D({
+  shoulder: {
+    shoulder: 0.42,
+    headHeight: 1,
+    restPitch: -12,
+    tiers: { far: 3.6, middle: 2.5 },
+    boxAcross: 0.15,
+    boxAlong: 0.15,
+    leadSeconds: 0.05,
+  },
+})
 
 function spawn(state: State<Progress>): void {
   const [x, y] = content<Level>('level').goals[0] ?? [160, 90]
   state.world.spawn(goal, position2D({ x, y }))
-  state.world.spawn(player, position2D({ x: 20, y: 20 }))
+  state.world.spawn(player, position2D({ x: 128, y: 134 }))
+  spawnFigure3D(state.world, figure)
   state.game.previous = place(state, player, 0)
   follow(state)
 }
@@ -45,6 +65,12 @@ function follow(state: State<Progress>): void {
     y: 0,
     z: (position3D.z - state.game.previous.z) * ticksPerSecond,
   }
+  const halfTurn = angleOf(facing3D.x, facing3D.z) / 2
+  const rotation3D = { x: 0, y: sine(halfTurn), z: 0, w: cosine(halfTurn) }
+  placeFigure3D(state.world.queryFirst(pose3D)!, { position3D, rotation3D })
+  const speed = Math.hypot(velocity3D.x, velocity3D.z)
+  state.game.distance += speed / ticksPerSecond
+  stepFigures3D(state.world, () => (speed ? [strideLayer3D(state.game.distance)] : []))
   state.game.previous = position3D
   updateShoulderCamera3D(
     camera,
@@ -66,17 +92,16 @@ function showGoal(state: State<Progress>): void {
 export const game: Game<Progress> = {
   init: () => ({
     reached: 0,
-    camera: { ...createShoulderCamera3D(settings), yaw: 90, compassYaw: 90 },
-    facing3D: { x: 1, y: 0, z: 0 },
+    camera: createShoulderCamera3D(settings),
+    distance: 0,
+    facing3D: { x: 0, y: 0, z: -1 },
     previous: { x: 0, y: 0, z: 0 },
   }),
   update: (state) => state,
   draw(state) {
-    clear3D('#25344c')
     camera3D(shoulderShot3D(state.game.camera, settings, motionLevel()))
-    drawPlane3D({ position3D: { x: 0, y: 0, z: 0 }, scale3D: { x: 14, y: 1, z: 8 }, color: '#4986bc', owner: 1 })
-    drawBox3D({ position3D: place(state, goal, 0.5), color: '#ffd23f', owner: 2 })
-    drawCapsule3D({ position3D: place(state, player, 1), color: '#ffffff', owner: 3 })
+    drawFigure3D(figure, state.world.queryFirst(pose3D)!.get(pose3D)!, { owner: 60001 })
+    drawBox3D({ position3D: place(state, goal, 0.5), color: '#ffd23f', owner: 60002 })
   },
   systems: {
     start: [set('spawn', [spawn])],

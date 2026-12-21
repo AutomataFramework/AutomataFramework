@@ -2,7 +2,18 @@ import { length3D } from '@automataframework/core'
 import type { Resources3D } from '../frame-targets/resources.ts'
 import { sky3D, type sunlight3D } from '../sun-sky/sky.ts'
 type Sun = ReturnType<typeof sunlight3D>
+// Keep CPU pixels across look switches. Only the active cube owns a GPU texture.
+const skies = new Map<string, ReturnType<typeof generate>>()
 export function environment3D(size: number, sun: Sun) {
+  const key = [size, sun.x, sun.y, sun.z, sun.ambient, sun.power, ...sun.colour].join(',')
+  const cube = skies.get(key) ?? generate(size, sun)
+  skies.delete(key)
+  skies.set(key, cube)
+  // Five moods at the three supported resolutions, bounded for animated suns too.
+  if (skies.size > 15) skies.delete(skies.keys().next().value!)
+  return cube
+}
+function generate(size: number, sun: Sun) {
   const levels = 1 + Math.log2(size)
   let bytes = 0
   const faces = []

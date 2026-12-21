@@ -2,11 +2,15 @@
   "format": 1,
   "id": "__ID__",
   "name": "__TITLE__",
-  "size": [320, 180],
+  "size": [640, 360],
+  "look3D": "vintage",
   "languages": ["en"],
   "start": "menu",
   "kinds": [{ "kind": "level", "path": "content/kinds/level.json" }],
   "content": [
+    { "id": "room", "kind": "sectors3D", "path": "content/room.json" },
+    { "id": "automata-boy", "kind": "figure3D", "path": "figures/automata-boy.json" },
+    { "id": "page", "kind": "page", "path": "config/page.json" },
     { "id": "level", "kind": "level", "path": "content/level.json" },
     { "id": "controls", "kind": "controls", "path": "config/controls.json" },
     { "id": "flow", "kind": "flow", "path": "screens/flow.json" },
@@ -17,5 +21,5 @@
     { "id": "saves", "kind": "screen", "path": "screens/saves.json" },
     { "id": "win", "kind": "screen", "path": "screens/win.json" }
   ],
-  "assets": []
+  "assets": [{ "id": "automata-boy-body", "kind": "model3D", "role": "figure", "path": "models/automata-boy.glb" }]
 }

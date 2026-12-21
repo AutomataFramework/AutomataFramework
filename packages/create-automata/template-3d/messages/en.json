@@ -1,4 +1,10 @@
 {
-  "howToPlay": "Walk the white capsule to the yellow box three times.",
-  "target": "Goal"
+  "howToPlay": "Reach the gold cube three times. Drag to turn. Use Style to change the light.",
+  "target": "Goal",
+  "style": "Style",
+  "vintage": "Vintage",
+  "modern": "Modern",
+  "stickKeys": "{up}{left}{down}{right}",
+  "deviceDesk": "Keys + mouse",
+  "arrows": "←↑↓→"
 }

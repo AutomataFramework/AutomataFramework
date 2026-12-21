@@ -1,11 +1,17 @@
 import { quayCrate } from './quay-crate.ts'
-import { mkdirSync, writeFileSync, rmSync, existsSync, readFileSync, readdirSync } from 'node:fs'
+import { cpSync, mkdirSync, writeFileSync, rmSync, existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { sourceHook } from './source-3d.ts'
 const hook = await sourceHook()
 const { prepareAsset3D, buildEnvironment3D, testBakeProfile3D } = await import('../packages/build-3d/src/index.ts')
 hook?.deregister()
-export { buildEnvironment3D }
+export { buildEnvironment3D, testBakeProfile3D }
+export function starterRoom(packages: string) {
+  const source = join(packages, 'create-automata/template-3d/public')
+  const cache = join(packages, '../node_modules/.cache/automata-starter-3d')
+  for (const path of ['automata.json', 'content/room.json']) cpSync(join(source, path), join(cache, 'public', path))
+  return cache
+}
 export const crateCache = join(import.meta.dirname, '../node_modules/.cache/automata-props')
 export function prepareCrate(cwd = crateCache) {
   // Extend the open approach beyond the last camera stop, keeping the shop frontage intact.
@@ -105,7 +111,8 @@ export function buildExamples({
     )
       continue
     const before = now()
-    const result = buildEnvironment3D(cwd, undefined, tests || preview ? testBakeProfile3D : undefined)
+    const source = name === 'starter-3d' ? starterRoom(packages) : cwd
+    const result = buildEnvironment3D(source, undefined, tests || preview ? testBakeProfile3D : undefined)
     if (!result.ok) throw Error(name + ': ' + result.problems[0]!.message + ' ' + result.problems[0]!.fix)
     if (result.value.length) built++
     const duration = now() - before

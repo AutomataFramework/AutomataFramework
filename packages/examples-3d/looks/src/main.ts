@@ -1,3 +1,4 @@
+import { referenceEV3D } from '@automataframework/modern-3d'
 import { bothLooks } from '../../pose/src/looks.ts'
 import * as core from '@automataframework/core'
 import * as scene from '@automataframework/3d/scene'
@@ -36,7 +37,10 @@ function select(index: number) {
   if (index === 0) sky = (sky + 1) % skies.length
   if (index === 5) yaw = pitch = speed.x = speed.y = 0
   if (index > 0 && index < 5) flags[index] = !flags[index]
-  void open.modern.update({ mood: skies[sky]! })
+  if (index <= 0) {
+    for (const point of points) point.lumens = [240, 1200, 1800, 1450, 900][sky]!
+    void open.modern.update({ mood: skies[sky]! })
+  }
   look.update({ ...lighting(sky, !!flags[1]), edges: !!flags[2], hybridScreen: !!flags[3] })
 }
 function lighting(index: number, palette = false): Partial<VintageSettings3D> {
@@ -53,14 +57,11 @@ function lighting(index: number, palette = false): Partial<VintageSettings3D> {
     pointLights: lamps.map((light) => Object.assign({ strength: lamp }, light)),
   }
 }
-const effects = ['Palette', 'Edges', 'CRT', 'Splat']
 function status() {
-  const skyName = skies[sky]!
-  return [
-    skyName[0]!.toUpperCase() + skyName.slice(1),
-    ...effects.filter((_, i) => flags[i + 1]),
-    ...(!flags[4] ? ['Mesh'] : []),
-  ].join(' · ')
+  const effects = open.active() === 'vintage' ? flags.slice(1, 4) : []
+  const surface = flags[4] ? 'splat' : 'mesh'
+  const suffix = ['Palette', 'Edges', 'Crt'].filter((_, i) => effects[i]).join('')
+  return { look: open.active(), sky: skies[sky]!, surface: surface + (shortLandscape() ? '' : suffix) }
 }
 const courtyard = (background?: boolean): core.Game<{}> => ({
   init(_, world) {
@@ -85,7 +86,7 @@ const courtyard = (background?: boolean): core.Game<{}> => ({
     const live = background === undefined
     const angle = (live ? yaw : 0) - 0.035
     const position3D = at(4 + Math.sin(angle) * 3.43, 1.36 + 3 * (live ? pitch : 0), 3.7 + Math.cos(angle) * 3.43)
-    const shift = live && shortLandscape() ? 1.3 : 0
+    const shift = live && shortLandscape() ? 1.3 : live && innerWidth < 400 ? -0.24 : 0
     const target3D = at(
       4 + shift * Math.cos(angle),
       live && innerHeight > innerWidth ? 0.76 : 0.97,
@@ -99,7 +100,7 @@ const courtyard = (background?: boolean): core.Game<{}> => ({
   },
 })
 const points = lamps.map(({ position3D, colour }) => ({ position3D, colour: [...colour], range: 5, lumens: 1800 }))
-const open = bothLooks(look, builtScene, { lightField, points })
+const open = bothLooks(look, builtScene, { lightField, points, film: { manualEV100: referenceEV3D } })
 select(-1)
 const game = courtyard()
 const views = skies.map((station, i) => ({ station: String(station), settings: lighting(i) }))
@@ -112,7 +113,7 @@ startGame(
     const inspect = vintageInspection3D({ ...options, canvas }, builtScene, views, courtyard, 60001)
     Object.assign(tools, { inspect })
     const stage = await open(options)
-    stage.hud = () => ({ status: 'skyStatus', details: status() })
+    stage.hud = status
     return stage
   }, tools),
 )

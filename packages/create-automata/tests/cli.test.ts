@@ -5,6 +5,7 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { install3D } from '../../tools/tests/lib/install-3d.ts'
 import { cli } from '../../tools/tests/lib/tools.ts'
 import { type Choice, main } from '../src/bin.ts'
 
@@ -101,7 +102,9 @@ test('3D-47 the flag skips the question and the terminal accepts 3D', async () =
     expect(run.shown).toHaveLength(args.length === 1 ? 1 : 0)
     expect(run.lines[0]).toContain('Made my-game, a 3D game.')
     const folder = join(cwd, 'my-game')
-    expect(readFileSync(join(folder, 'src/main.ts'), 'utf8')).toContain('stage: openStage3D()')
+    expect(readFileSync(join(folder, 'src/main.ts'), 'utf8')).toContain(
+      'openStage3D({ scene, looks: [vintage, modern] })',
+    )
     const { dependencies } = JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8'))
     const controls = JSON.parse(readFileSync(join(folder, 'public/config/controls.json'), 'utf8'))
     expect(controls.actions.map(({ id }: { id: string }) => id)).toEqual([
@@ -110,17 +113,21 @@ test('3D-47 the flag skips the question and the terminal accepts 3D', async () =
       'look-drag',
       'look-mouse',
       'recenter',
+      'switch-look',
     ])
     for (const folderName of ['.agents', '.claude']) {
       expect(readFileSync(join(folder, folderName, 'skills/build-a-piece/SKILL.md'), 'utf8')).toContain(
         'name: build-a-piece',
       )
     }
-    expect(dependencies['@automataframework/3d']).toBe(dependencies['@automataframework/core'])
+    for (const name of ['3d', 'base-3d', 'build-3d', 'modern-3d', 'vintage-3d'])
+      expect(dependencies['@automataframework/' + name]).toBe(dependencies['@automataframework/core'])
+    // oxlint-disable-next-line no-await-in-loop -- prepare each generated game as installation does
+    await install3D(folder)
     // oxlint-disable-next-line no-await-in-loop -- check each generated game
     expect((await cli(folder, ['check'])).code).toBe(0)
   }
-})
+}, 120000)
 
 test('with no terminal it makes a 2D game and asks nothing; --2d says the same with no question', async () => {
   for (const [args, terminal] of [

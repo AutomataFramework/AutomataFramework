@@ -70,7 +70,7 @@ async function terrace(page: Page) {
       group.textContent?.includes('Tier'),
     )
     if (!tier || head < 0 || headY <= tier.getBoundingClientRect().bottom)
-      throw Error('Sun figure obscured by the tier label')
+      throw Error('Pool figure obscured by the tier label')
     let shadow = 0,
       light = 0
     for (const [i, id] of owner.entries()) {
@@ -105,7 +105,7 @@ async function bayColours(page: Page) {
   })
 }
 for (const backend of ['webgl2', 'webgpu'])
-  test('Modern gallery ' + backend, async ({ page, browser }, info) => {
+  test(`Modern gallery ${backend}`, async ({ page, browser }, info) => {
     test.setTimeout(240000)
     page.setDefaultTimeout(60000)
     const folder = info.outputPath('modern')
@@ -217,9 +217,11 @@ for (const backend of ['webgl2', 'webgpu'])
     if (info.project.name !== 'tablet') {
       const chips = page.locator('.words-chip')
       await expect(chips).toHaveCount(3)
-      await expect(chips).toHaveText([/View:\s*Bay/, /Mood:\s*Day/, /Tier:\s*(Low|Medium)/], { useInnerText: true })
+      await expect(chips).toHaveText([/View:\s*Bay/, /Mood:\s*Day/, /Tier:\s*(Low|Medium)/], {
+        useInnerText: true,
+      })
       await Promise.all(
-        ['Walk', 'Splat', 'Mood', 'Style'].map(async (action) => {
+        ['Walk', 'Splat', 'Mood', 'Style', 'Tier'].map(async (action) => {
           const box = (await button(action).boundingBox())!
           const covered = await chips.evaluateAll(
             (items, rect) =>

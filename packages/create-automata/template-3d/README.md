@@ -1,36 +1,28 @@
 # __TITLE__
 
-A little 3D game made with Automata Framework: walk the white capsule onto the yellow box, three times.
+Walk to the gold cube three times to win. Use the left stick or WASD to move. Drag or use the arrow keys to turn.
+Double-tap or press C to face forward. Tap Style or press L to switch between Vintage and Modern.
 
-- `npm run dev` plays it on your computer.
-- `npm run check` looks for mistakes.
-- `npm run link` puts it on a link anyone can open. Everything in this folder becomes public on GitHub.
+## Play and edit
 
-`AGENTS.md` is a guide for anyone helping you change the game. Edit it to explain your own rules.
-It points to four short guides on files, game data, tools and examples.
+1. Run `npm install`. It copies one base figure and builds the room.
+2. Run `npm run dev`. Add `?look=vintage` or `?look=modern` to the local address to choose a starting style.
+3. Edit `public/content/room.json` to change the walls and floor. Run `npm run prepare` to rebuild the room.
+4. Run `npm run check` after each change. Use `npm run build` to make a playable copy in `dist/`.
+
+Keep the room plan in version control. The generated files in `public/built/` and the copies made by
+`figure.js` are rebuilt on install. Make a separate copy before editing the base figure.
 
 ## Where things are
 
-- `src/game.ts` is the game: what is there at the start, and the list of rules the framework runs.
-- `src/things.ts` names the things in the game (the capsule and box) and the game's own numbers.
-- `src/rules.ts` is the rules: how the white capsule moves, and what happens when it reaches the yellow box.
-- `public/` holds the game's files, each in one of three folders. Change them and play again.
-  - `public/config/` is how the game is set up: the controls (and, when you add them, the page around the game and
-    its look).
-  - `public/screens/` is what the player sees and moves between: the menu, pause, win, the HUD and the flow
-    between them.
-  - `public/content/` is what the game is made of: the level, and later more levels, episodes and credits.
-  - `npm run check` says when a file is in the wrong folder, and where it goes.
+- `src/main.ts` opens the room in both styles and starts the shell.
+- `src/game.ts` places the figure and cube and follows the figure with a shoulder camera.
+- `src/rules.ts` moves the player, saves a checkpoint at each goal and checks for a win.
+- `src/things.ts` names the player, the goal and what goes in a save.
+- `public/content/level.json` lists the three goals on a flat floor plan. Each 24 pixels is one world unit.
+- `public/config/controls.json` lists the keys and buttons. The menus and HUD live in `public/screens/`.
+- `messages/en.json` holds the game's words. To add a language, list it in `public/automata.json` and add a
+  matching message file with the same keys.
 
-The rules use a flat floor plan. In `src/game.ts`, `place` maps each position to the 3D floor and places a hint above the box.
-
-`public/screens/hud.json` is what shows over the game while it plays. Today it holds only the pause button; add a
-line to it to show a number, such as `{ "type": "text", "shows": "game.reached", "label": "reached", "where": "top" }`,
-and put the word `"reached": "Reached"` in `messages/en.json` so it shows in plain words.
-
-The game's own words go in `messages/`, one file for each language, such as `messages/en.json`. It already holds
-`howToPlay`, the line on the menu that says what to do: change it when the game changes.
-
-To add a language, list it in `public/automata.json` (`"languages": ["en", "ja"]`) and add its file with the same
-words, such as `messages/ja.json`. The menus and the letters already come in English (`en`), Spanish (`es`),
-Portuguese (`pt`), Japanese (`ja`), Chinese (`zh`) and Korean (`ko`). `npm run check` names a word that is missing.
+`AGENTS.md` is a guide for anyone helping you change the game. Edit it to explain your own rules.
+Running `npm run link` makes the project public. Check what you are sharing first.

@@ -275,7 +275,21 @@ export async function buildStarter(to: string, template: 'template' | 'template-
     const starter = join(import.meta.dirname, '..', 'packages', 'create-automata')
     const { version } = JSON.parse(readFileSync(join(starter, 'package.json'), 'utf8'))
     create(game, join(starter, template), version)
-    await buildGame(game, resolve(to))
+    if (template === 'template-3d') {
+      const { starterRoom, buildEnvironment3D, testBakeProfile3D } = await import('./environment-examples.ts')
+      const room = starterRoom(join(starter, '..'))
+      const result = buildEnvironment3D(room, 'room', testBakeProfile3D)
+      if (!result.ok) throw Error(result.problems[0]!.message)
+      cpSync(join(room, 'public/built'), join(game, 'public/built'), { recursive: true })
+      const { asset, content } = automataBase3D[0]
+      for (const { path } of [asset, content]) cpSync(join(starter, '../base-3d', path), join(game, 'public', path))
+    }
+    await buildGame(game, resolve(to), undefined, [
+      {
+        find: '@automataframework/build-3d/plan',
+        replacement: join(starter, '../build-3d/src/features/plan-schema/schema.ts'),
+      },
+    ])
   } finally {
     rmSync(folder, { recursive: true, force: true })
   }

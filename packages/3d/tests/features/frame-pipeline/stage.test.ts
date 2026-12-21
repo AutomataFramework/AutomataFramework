@@ -1,0 +1,31 @@
+import { expect, mock, test } from 'bun:test'
+import { newState } from '@automataframework/core'
+import { framePipeline3D, openStage3D, plainLook3D, type FramePipeline3D } from '../../../src/index.ts'
+import { blockout, manifest } from '../../lib/blockout/game.ts'
+import { referenceBackend3D } from '../../lib/reference-backend.ts'
+
+mock.module('../../../src/features/backend-open/open.ts', () => ({ openBackend3D: referenceBackend3D }))
+
+async function render(looks: FramePipeline3D[]) {
+  const stage = await openStage3D({ looks })({
+    manifest: { ...manifest, look3D: 'plain' },
+    parent: {} as HTMLElement,
+    canvas: { style: {} } as HTMLCanvasElement,
+    pixelArt: false,
+    read: async () => new Blob(),
+  })
+  const game = blockout()
+  stage.draw(game, newState(game, { players: 1, seed: 1 }))
+  const targets = await stage.readTargets3D()
+  stage.release()
+  return targets
+}
+
+test('a game can wrap Plain without changing what the built-in look draws', async () => {
+  const plain = framePipeline3D(plainLook3D)
+  const draw = mock(plain.draw)
+  const original = await render([])
+  expect(original.owner).toContain(5)
+  expect(await render([{ ...plain, draw }])).toEqual(original)
+  expect(draw).toHaveBeenCalledTimes(1)
+})

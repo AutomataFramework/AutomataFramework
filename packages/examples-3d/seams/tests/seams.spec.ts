@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
@@ -22,6 +22,25 @@ test.beforeAll(async () => {
 test.afterAll(() => {
   if (folder) rmSync(folder, { recursive: true, force: true })
 })
+
+async function start(page: Page, backend: string, width: number, height: number, query = '') {
+  const errors: string[] = []
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text())
+  })
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.setViewportSize({ width, height })
+  if (backend === 'webgl2')
+    await page.addInitScript(() => Object.defineProperty(navigator, 'gpu', { value: undefined }))
+  await page.route('http://localhost/seams/**', (route) =>
+    route.fulfill({ path: join(folder, new URL(route.request().url()).pathname.slice(7) || 'index.html') }),
+  )
+  await page.goto('http://localhost/seams/' + query)
+  const button = (name: string | RegExp) => page.getByRole('button', { name, exact: true })
+  await button(/^(Tap|Click) to try$/).tap()
+  await button('Start').tap()
+  return { errors, button }
+}
 
 async function wings() {
   const { read, stage, tag } = (
@@ -76,21 +95,7 @@ for (const backend of ['webgl2', 'webgpu'])
     [360, 640],
   ] as const)
     test(`RST-121 Morph changes the wings on ${backend} at ${width}x${height}`, async ({ page }) => {
-      const errors: string[] = []
-      page.on('console', (message) => {
-        if (message.type() === 'error') errors.push(message.text())
-      })
-      page.on('pageerror', (error) => errors.push(error.message))
-      await page.setViewportSize({ width, height })
-      if (backend === 'webgl2')
-        await page.addInitScript(() => Object.defineProperty(navigator, 'gpu', { value: undefined }))
-      await page.route('http://localhost/seams/**', (route) =>
-        route.fulfill({ path: join(folder, new URL(route.request().url()).pathname.slice(7) || 'index.html') }),
-      )
-      await page.goto('http://localhost/seams/')
-      const button = (name: string | RegExp) => page.getByRole('button', { name, exact: true })
-      await button(/^(Tap|Click) to try$/).tap()
-      await button('Start').tap()
+      const { errors, button } = await start(page, backend, width, height)
       const chip = page.locator('.hud .words-chip')
       const morph = button('Morph')
       let tint = 'Off'
@@ -193,31 +198,33 @@ for (const backend of ['webgl2', 'webgpu'])
     })
 
 for (const backend of ['webgl2', 'webgpu']) {
-  test('Modern draws Paper Wings and tracks layers on ' + backend, async ({ page }) => {
-    const errors: string[] = []
-    page.on('pageerror', (error) => errors.push(error.message))
-    page.on('console', (message) => {
-      if (message.type() === 'error') errors.push(message.text())
+  for (const look of ['plain', 'automata', 'modern'])
+    test(look + ' recolours Paper Wings and tracks layers on ' + backend, async ({ page }) => {
+      const { errors, button } = await start(page, backend, 640, 480, '?look=' + look)
+      await expect(button('Trim')).toBeVisible()
+      async function check(phase: string, tint: string, paints: number) {
+        await expect(page.locator('.hud .words-chip')).toHaveText(['Wings: ' + phase, 'Trim: Both', 'Tint: ' + tint])
+        const pixels = await page.evaluate(wings)
+        expect(pixels).toMatchObject({ backend, mask: 7, calls: 3, paints, covered: 0 })
+        return pixels
+      }
+      const sun = await check('Sun', 'Off', 0)
+      expect(sun.warm).toBeGreaterThan(1000)
+      await button('Tint').tap()
+      const tintedSun = await check('Sun', 'On', 3)
+      expect(tintedSun.cool).toBeGreaterThan(sun.cool + 1000)
+      await button('Tint').tap()
+      expect((await check('Sun', 'Off', 6)).warm).toBeGreaterThan(tintedSun.warm + 1000)
+      await button('Morph').tap()
+      const moon = await check('Moon', 'Off', 7)
+      expect(moon.cool).toBeGreaterThan(sun.cool + 1000)
+      await button('Tint').tap()
+      const tintedMoon = await check('Moon', 'On', 10)
+      expect(tintedMoon.warm).toBeGreaterThan(moon.warm + 1000)
+      await button('Trim').tap()
+      await expect.poll(() => page.evaluate(wings)).toMatchObject({ mask: 1, calls: 1, paints: 10 })
+      await button('Morph').tap()
+      await expect.poll(async () => (await page.evaluate(wings)).cool).toBeGreaterThan(1000)
+      expect(errors).toEqual([])
     })
-    await page.setViewportSize({ width: 640, height: 480 })
-    if (backend === 'webgl2')
-      await page.addInitScript(() => Object.defineProperty(navigator, 'gpu', { value: undefined }))
-    await page.route('http://localhost/seams/**', (route) =>
-      route.fulfill({ path: join(folder, new URL(route.request().url()).pathname.slice(7) || 'index.html') }),
-    )
-    await page.goto('http://localhost/seams/?look=modern')
-    const button = (name: string | RegExp) => page.getByRole('button', { name, exact: true })
-    await button(/^(Tap|Click) to try$/).tap()
-    await button('Start').tap()
-    await expect(button('Trim')).toBeVisible()
-    const before = await page.evaluate(wings)
-    expect(before.backend).toBe(backend)
-    expect(before.warm).toBeGreaterThan(1000)
-    expect(before.mask).toBe(7)
-    await button('Trim').tap()
-    await expect.poll(() => page.evaluate(wings)).toMatchObject({ mask: 1, calls: 1 })
-    await button('Morph').tap()
-    await expect.poll(async () => (await page.evaluate(wings)).cool).toBeGreaterThan(1000)
-    expect(errors).toEqual([])
-  })
 }

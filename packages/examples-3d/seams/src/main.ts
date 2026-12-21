@@ -88,15 +88,15 @@ const withTint = (look: studio.FramePipeline3D): studio.FramePipeline3D => ({
     look.draw(frame, shot, hooks)
   },
 })
-const looks = [vintageLook3D({ bloom: false }), modernLook3D()].map(withTint)
+const builtIns = [studio.plainLook3D, studio.automataLook3D].map(studio.framePipeline3D)
+const looks = [vintageLook3D({ bloom: false }), modernLook3D(), ...builtIns].map(withTint)
 const paperWings: Game<{ wings: string; tint: string; marks: keyof typeof masks }> = {
   init: () => ({ wings: 'sun', tint: 'off', marks: 'both' }),
   update(state) {
     if (wasPressed('morph')) state.game.wings = state.game.wings === 'sun' ? 'moon' : 'sun'
     if (wasPressed('tint')) state.game.tint = state.game.tint === 'off' ? 'on' : 'off'
-    const { marks } = state.game
-    if (wasPressed('marks')) state.game.marks = marks === 'plain' ? 'both' : 'plain'
-    if (wasPressed('swap')) state.game.marks = marks === 'spots' ? 'bands' : 'spots'
+    if (wasPressed('marks')) state.game.marks = state.game.marks === 'plain' ? 'both' : 'plain'
+    if (wasPressed('swap')) state.game.marks = state.game.marks === 'spots' ? 'bands' : 'spots'
     return state
   },
   draw({ game, tick }) {

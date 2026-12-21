@@ -83,7 +83,7 @@ export const commands3D = [
   {
     name: 'asset prepare',
     tool: 'asset_prepare',
-    summary: 'Prepare a model or picture and record its clearance.',
+    summary: 'Prepare a model, picture or sound and record its clearance.',
     input,
     async run(options: z.infer<typeof input>, io: Io): Promise<Result<string[]>> {
       try {
@@ -94,7 +94,7 @@ export const commands3D = [
         return failure(
           error instanceof Error && error.constructor === Error && !('code' in error)
             ? error
-            : Error('Use a readable intake GLB, PNG, JPEG or WebP file.'),
+            : Error('Use a readable intake GLB, PNG, JPEG, WebP, WAV, MP3 or Ogg file.'),
         )
       }
     },

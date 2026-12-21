@@ -200,3 +200,21 @@ In the stage, list the two meshes with `detailAssets3D`, register the colour atl
 and pass the result of `selectDetail3D` to `drawModel3D` with the same owner at every distance.
 The middle mesh starts at 50% of the class far distance. Beyond that distance the nearest view faces
 the camera. On `/props/`, tap **Distance** or press D to cycle through the three distances.
+
+## Prepare a sound
+
+Put your recording in `intake/sounds/` and supply your own dated clearance. For a looping world sound, run
+
+```sh
+automata asset prepare intake/sounds/hum.wav hum --class emitter --loop \
+  --origin recorded --clearance '2026-12-20 I recorded this hum and may ship it commercially.'
+```
+
+If the seam clicks, add `--crossfade 50` to blend the ends over 50 milliseconds. Leave off both flags for
+one-shot sounds. Use `emitter`, `voice` or `interface` for mono output and `ambience` or `music` for stereo.
+Keep `public/sounds/hum/sound.wav`, its adjacent `manifest.json` and the matching `SOURCE.md` row together.
+The manifest reports loudness and true peak before and after applying gain.
+
+The command decodes MP3 and Ogg in the installed browser and records its version. To supply a custom decoder,
+call `prepareSound3D(cwd, options, decodeAudio)`.
+The decoder receives the source bytes and format and returns the sample rate, floating-point channels and browser version.

@@ -16,8 +16,13 @@ for (const entry of readdirSync(root, { withFileTypes: true })) {
     const main = read('src/main.ts')
     expect(main).toMatch(/import\s*\{[^}]*\bstartGame\b[^}]*\}\s*from\s*['"]@automataframework\/shell['"]/)
     expect(main).toMatch(/\bstartGame\s*\(/)
-    for (const file of readdirSync(join(folder, 'src'), { recursive: true, encoding: 'utf8' }))
-      if (file.endsWith('.ts')) expect(read(join('src', file))).not.toContain('shell/src/features/')
+    expect(existsSync(join(folder, 'messages/en.json'))).toBe(true)
+    for (const file of readdirSync(join(folder, 'src'), { recursive: true, encoding: 'utf8' })) {
+      if (!file.endsWith('.ts')) continue
+      const source = read(join('src', file))
+      expect(source).not.toContain('shell/src/features/')
+      expect(source).not.toMatch(/\bcreateElement\s*\(\s*['"](button|header|footer|nav)['"]/i)
+    }
     for (const path of [
       'config/page',
       'config/controls',

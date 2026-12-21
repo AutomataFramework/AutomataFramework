@@ -27,7 +27,7 @@ For tools, `stage.readTargets3D()` returns colour with lighting in alpha, depth 
 
 ## Try the starter
 
-Open `/sectors/` on the pull request preview to explore the hall and terrace. Open `/starter-3d/` to play. Use the stick or arrow keys to guide the capsule to the box three times. The hint follows the box because the game calls `hint` each tick with a world position in `at`.
+Open `/sectors/` on the pull request preview to explore the hall and terrace. Open `/starter-3d/` to play. A shoulder camera follows the base figure through a sector room. Use the stick or arrow keys to reach the gold cube three times. The hint follows the cube because the game calls `hint` each tick with a world position in `at`.
 
 From a workspace checkout, run `node packages/create-automata/src/bin.ts my-game --3d` with Node 24. Without the flag, choose **3D** at the prompt. Scripts without a terminal default to 2D. Installing the generated game from npm requires a published version of this package that matches the starter.
 

@@ -35,3 +35,35 @@ export const moodSun3D = {
   rain: light(-0.4, 1, 0.18, 9200, 11500, 0.26),
   fog: light(0.18, 1, -0.2, 7900, 8400, 0.45),
 }
+
+// HDR goes through the composite shader. Low clears straight to the display target.
+export function skyClear3D(data: Float32Array, hdr: boolean): [number, number, number, number] {
+  const fog = data[23]! > 0
+  const exposure = data[0]!,
+    temperature = data[7]!,
+    tint = data[8]!,
+    saturation = data[10]!
+  const red = fog ? data[20]! : 0.44
+  const green = fog ? data[21]! : 0.65
+  const blue = fog ? data[22]! : 0.98
+  if (hdr) return [red, green, blue, 1]
+  if (!fog && exposure === 1 && !temperature && !tint && !saturation) return [0.84, 0.9, 0.95, 1]
+
+  const r = red * exposure * (1 + 0.36 * temperature)
+  const g = green * exposure * (1 - 0.28 * tint)
+  const b = blue * exposure * (1 - 0.36 * temperature)
+  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b
+  const mid = luminance / (luminance + 0.18)
+  const gain = 2 ** (data[1]! * (0.68 - mid) * 1.8 + data[4]! * (1 - mid) + data[3]! * mid)
+  function tone(value: number) {
+    const x = value * gain
+    const aces = (x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14)
+    return (Math.pow(clamp(aces), 1 / 2.2) - 0.5) * (1 + data[2]!) + 0.5
+  }
+  const redTone = tone(r),
+    greenTone = tone(g),
+    blueTone = tone(b)
+  const grey = 0.2126 * redTone + 0.7152 * greenTone + 0.0722 * blueTone
+  const saturate = (value: number) => clamp(value + (value - grey) * saturation)
+  return [saturate(redTone), saturate(greenTone), saturate(blueTone), 1]
+}

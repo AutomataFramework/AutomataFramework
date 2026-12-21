@@ -13,6 +13,7 @@ import {
 } from '@automataframework/3d/scene'
 import {
   angleOf,
+  length2D,
   sine,
   cosine,
   motionLevel,
@@ -68,7 +69,7 @@ function follow(state: State<Progress>): void {
   const halfTurn = angleOf(facing3D.x, facing3D.z) / 2
   const rotation3D = { x: 0, y: sine(halfTurn), z: 0, w: cosine(halfTurn) }
   placeFigure3D(state.world.queryFirst(pose3D)!, { position3D, rotation3D })
-  const speed = Math.hypot(velocity3D.x, velocity3D.z)
+  const speed = length2D({ x: velocity3D.x, y: velocity3D.z })
   state.game.distance += speed / ticksPerSecond
   stepFigures3D(state.world, () => (speed ? [strideLayer3D(state.game.distance)] : []))
   state.game.previous = position3D
@@ -101,7 +102,7 @@ export const game: Game<Progress> = {
   draw(state) {
     camera3D(shoulderShot3D(state.game.camera, settings, motionLevel()))
     drawFigure3D(figure, state.world.queryFirst(pose3D)!.get(pose3D)!, { owner: 60001 })
-    drawBox3D({ position3D: place(state, goal, 0.5), color: '#ffd23f', owner: 60002 })
+    drawBox3D({ position3D: place(state, goal, 0.5), color: '#ffac12', owner: 60002 })
   },
   systems: {
     start: [set('spawn', [spawn])],

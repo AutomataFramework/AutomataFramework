@@ -1,3 +1,4 @@
+import { skyClear3D } from '../sun-sky/sky.ts'
 import { glRead3D, glOwners3D, unpackDepth3D } from '../frame-targets/read.ts'
 import type { Resources3D } from '../frame-targets/resources.ts'
 import { glScreen3D, glTargets3D } from '../pbr-shaders-low/program.ts'
@@ -20,14 +21,13 @@ export function glPipeline3D(
     ) {
       prepare(data)
       shadows(commands, eye)
-      const background = [0.84, 0.9, 0.95, 1]
       gl.bindFramebuffer(gl.FRAMEBUFFER, scene)
       gl.viewport(0, 0, width, height)
       gl.drawBuffers([first, second])
       gl.enable(gl.DEPTH_TEST)
       gl.depthFunc(gl.LESS)
       gl.depthMask(true)
-      gl.clearBufferfv(gl.COLOR, 0, background)
+      gl.clearBufferfv(gl.COLOR, 0, skyClear3D(data, false))
       gl.clearBufferuiv(gl.COLOR, 1, [0, 0, 0, 0])
       gl.clearBufferfv(gl.DEPTH, 0, [1])
       return draw

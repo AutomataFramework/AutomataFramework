@@ -1,6 +1,6 @@
 import { afterAll, expect, test } from 'bun:test'
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import * as drawing from '../../../../2d/src/index.ts'
@@ -99,40 +99,60 @@ test('check: a game as made has every skill and is all good', async () => {
   expect(await mcp(game, 'check_game')).toEqual({ error: false, said: ready })
 })
 
-for (const base of templates)
-  test(`RST-69 check --fix restores changed skills in ${base}`, async () => {
-    const folder = join(root, 'repair-' + base)
-    create(folder, join(starter, base), '1.0.0')
-    if (base === 'template-3d') await install3D(folder)
-    const guide = readFileSync(join(folder, 'AGENTS.md'), 'utf8')
-    for (const file of skillFiles) expect(guide).toContain(`\`.agents/skills/${file}\``)
-    for (const place of places) {
-      for (const file of skillFiles) writeFileSync(join(folder, place, file), 'old')
+// Share a pristine, fully built room. Each repair gets its own writable copy.
+const room = join(root, 'room')
+let installed: Promise<void> | undefined
+async function repairGame(base: string, name: string) {
+  const folder = join(root, name + '-' + base)
+  if (base === 'template-3d') {
+    if (!installed) {
+      create(room, join(starter, base), '1.0.0')
+      installed = install3D(room)
     }
-    expect((await cli(folder, ['check'])).code).toBe(1)
-    expect((await cli(folder, ['check', '--fix'])).code).toBe(0)
-    expectSkillCopies(folder)
-  })
+    await installed
+    cpSync(room, folder, { recursive: true, verbatimSymlinks: true })
+  } else create(folder, join(starter, base), '1.0.0')
+  return folder
+}
 
 for (const base of templates)
-  test(`RST-69 check names and repairs missing and changed character skills in ${base}`, async () => {
-    const folder = join(root, 'characters-' + base)
-    create(folder, join(starter, base), '1.0.0')
-    if (base === 'template-3d') await install3D(folder)
-    for (const place of places) {
-      rmSync(join(folder, place, 'author-a-character/SKILL.md'))
-      writeFileSync(join(folder, place, 'direct-a-performance/SKILL.md'), 'old')
-    }
-    const result = await cli(folder, ['check'])
-    expect(result.code).toBe(1)
-    for (const place of places) {
-      expect(result.said).toContain(`${place}/author-a-character/SKILL.md, line 1: This skill is missing.`)
-      expect(result.said).toContain(`${place}/direct-a-performance/SKILL.md, line 1: This skill was changed`)
-    }
-    expect((await cli(folder, ['check', '--fix'])).code).toBe(0)
-    expectSkillCopies(folder)
-    expect(await cli(folder, ['check'])).toEqual({ code: 0, said: ready })
-  })
+  test(
+    `RST-69 check --fix restores changed skills in ${base}`,
+    async () => {
+      const folder = await repairGame(base, 'repair')
+      const guide = readFileSync(join(folder, 'AGENTS.md'), 'utf8')
+      for (const file of skillFiles) expect(guide).toContain(`\`.agents/skills/${file}\``)
+      for (const place of places) {
+        for (const file of skillFiles) writeFileSync(join(folder, place, file), 'old')
+      }
+      expect((await cli(folder, ['check'])).code).toBe(1)
+      expect((await cli(folder, ['check', '--fix'])).code).toBe(0)
+      expectSkillCopies(folder)
+    },
+    base === 'template-3d' ? 30_000 : undefined,
+  )
+
+for (const base of templates)
+  test(
+    `RST-69 check names and repairs missing and changed character skills in ${base}`,
+    async () => {
+      const folder = await repairGame(base, 'characters')
+      for (const place of places) {
+        rmSync(join(folder, place, 'author-a-character/SKILL.md'))
+        writeFileSync(join(folder, place, 'direct-a-performance/SKILL.md'), 'old')
+      }
+      const result = await cli(folder, ['check'])
+      expect(result.code).toBe(1)
+      for (const place of places) {
+        expect(result.said).toContain(`${place}/author-a-character/SKILL.md, line 1: This skill is missing.`)
+        expect(result.said).toContain(`${place}/direct-a-performance/SKILL.md, line 1: This skill was changed`)
+      }
+      expect((await cli(folder, ['check', '--fix'])).code).toBe(0)
+      expectSkillCopies(folder)
+      expect(await cli(folder, ['check'])).toEqual({ code: 0, said: ready })
+    },
+    base === 'template-3d' ? 30_000 : undefined,
+  )
 
 test('check: a game with no skills folder is not asked for any, and --fix gives it them', async () => {
   const folder = make('no-skills')

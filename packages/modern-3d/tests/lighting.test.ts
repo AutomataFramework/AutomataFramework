@@ -4,7 +4,8 @@ import { lights3D } from '../src/features/forward-lights/lights.ts'
 import { resources3D } from '../src/features/frame-targets/resources.ts'
 import { environment3D } from '../src/features/image-light/cube.ts'
 import { intersects3D } from '../src/features/light-clusters/bounds.ts'
-import { moodSun3D, sunlight3D, sky3D } from '../src/features/sun-sky/sky.ts'
+import { moodSun3D, sunlight3D, sky3D, skyClear3D } from '../src/features/sun-sky/sky.ts'
+import { filmData3D, moods3D } from '../src/features/tone-map/grade.ts'
 import { directionalEnergy3D } from '../src/features/material-settings/energy.ts'
 import { cascade3D, pointView3D } from '../src/features/shadow-filter/matrices.ts'
 import type { Command3D } from '../src/features/pbr-shaders/vertices.ts'
@@ -141,4 +142,38 @@ test('sky cube mipmaps survive a mood cycle and distinguish resolution and sunli
     expect(environment3D(8, { ...day, ...change })).not.toBe(first)
   for (let i = 0; i < 15; i++) environment3D(8, { ...day, power: 100 + i })
   expect(environment3D(8, day)).not.toBe(first)
+})
+
+test('sky preserves Day calibration and follows the fog and grade in every mood', () => {
+  const day = filmData3D(moods3D.day)
+  expect(skyClear3D(day, false)).toEqual([0.84, 0.9, 0.95, 1])
+  expect(skyClear3D(day, true)).toEqual([0.44, 0.65, 0.98, 1])
+  for (const hdr of [false, true]) {
+    const colours = new Set<string>()
+    function sky(mood: keyof typeof moods3D) {
+      const data = filmData3D(moods3D[mood])
+      const colour = skyClear3D(data, hdr)
+      if (hdr) expect(colour).toEqual([data[20]!, data[21]!, data[22]!, 1])
+      expect(colour[3]).toBe(1)
+      colours.add(colour.join())
+      return colour
+    }
+    const dusk = sky('dusk'),
+      night = sky('night'),
+      rain = sky('rain'),
+      fog = sky('fog')
+    expect(colours.size).toBe(4)
+    expect(dusk[0]).toBeGreaterThan(dusk[1])
+    expect(dusk[1]).toBeGreaterThan(dusk[2])
+    for (const colour of [night, rain, fog]) {
+      expect(colour[0]).toBeLessThan(colour[1])
+      expect(colour[1]).toBeLessThan(colour[2])
+    }
+    expect(night[2]).toBeLessThan(0.5)
+    expect(night[0]).toBeLessThan(0.12)
+    expect(fog[0]).toBeGreaterThan(rain[0])
+    expect(fog[2] - fog[0]).toBeLessThan(0.25)
+  }
+  const dim = filmData3D({ grade: { exposure: -2 } })
+  expect(skyClear3D(dim, false)[0]).toBeLessThan(0.5)
 })

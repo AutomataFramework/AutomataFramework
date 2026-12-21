@@ -8,7 +8,7 @@
 //   node scripts/preview.ts comment          writes or updates the comment (GH_TOKEN, GITHUB_REPOSITORY, PR, SHA, LINK)
 //   node scripts/preview.ts body             puts the link atop the pull request's text (GH_TOKEN, GITHUB_REPOSITORY, PR, LINK)
 import { automataBase3D } from '../packages/base-3d/src/index.ts'
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
 /** The first line of the comment this job keeps, so the next push finds it. */
@@ -48,19 +48,17 @@ const routes = Object.entries({
   'packages/vintage-3d/': '/looks/',
   'packages/modern-3d/': '/modern/',
   'packages/3d/tests/fixtures/aim-range/': '/camera/',
-  'packages/3d/tests/fixtures/beautify/': '/beautify/',
-  'packages/3d/tests/fixtures/blockout/': '/3d/',
   'packages/3d/tests/fixtures/camera-yard/': '/camera/',
   'packages/3d/tests/fixtures/cameras/': '/camera/',
-  'packages/3d/tests/fixtures/effects/': '/beautify/',
+  'packages/3d/tests/fixtures/effects/': '/looks/',
   'packages/3d/tests/fixtures/figure-game/': '/figure/',
   'packages/3d/tests/fixtures/figures/': '/figure/',
-  'packages/3d/tests/fixtures/lit-rooms/': '/beautify/',
-  'packages/3d/tests/fixtures/models/': '/3d/',
+  'packages/3d/tests/fixtures/lit-rooms/': '/looks/',
+  'packages/3d/tests/fixtures/models/': '/sectors/',
   'packages/3d/tests/fixtures/orbit-room/': '/orbit/',
   'packages/3d/tests/fixtures/pose/': '/pose/',
   'packages/3d/tests/fixtures/pose-numbers/': '/pose/',
-  'packages/3d/tests/fixtures/scenes/': '/3d/',
+  'packages/3d/tests/fixtures/scenes/': '/sectors/',
   'packages/physics/tests/fixtures/capsule-course/': '/capsule/',
   'packages/physics/tests/fixtures/capsule-ground/': '/capsule/',
   'packages/physics/tests/fixtures/falling-boxes/': '/physics/',
@@ -73,15 +71,15 @@ const routes = Object.entries({
   'packages/3d/src/features/shoulder-camera/': '/camera/',
   'packages/3d/src/features/pose': '/pose/',
   'packages/3d/src/features/figures/': '/figure/',
-  'packages/3d/src/features/beautify/': '/beautify/',
+  'packages/3d/src/features/beautify/': '/looks/',
   'packages/physics/src/features/floating-capsule/': '/capsule/',
   'packages/extensions/src/features/camera-steps-3d/': '/camera/',
   'packages/core/src/features/audio-3d/': '/sample-3d/',
-  'packages/core/src/features/maths/vector-3d.ts': '/3d/',
+  'packages/core/src/features/maths/vector-3d.ts': '/sectors/',
 })
 
 const defaults = new Map([
-  ['3d', '/3d/'],
+  ['3d', '/sectors/'],
   ['physics', '/physics/'],
   ['worlds', '/world/'],
   ['examples-3d', '/figure/'],
@@ -159,8 +157,7 @@ export function commentBody(link: string, sha: string, route = '/'): string {
     `[View the figures](${base}/figure/) · [View splats](${base}/figure/?surface=splat)`,
     '',
     `[Explore Vintage looks](${base}/looks/)`,
-    `[Explore retro lighting](${base}/beautify/)`,
-    `[Explore the 3D blockout](${base}/3d/)`,
+    `[Explore the hall and terrace](${base}/sectors/)`,
     '',
     `[Play the 3D sample game](${base}/sample-3d/)`,
     '',
@@ -309,18 +306,18 @@ export async function buildWorld(to: string) {
 
 export const buildFigure = (to: string) => buildStudio(to, 'figure')
 export const buildLooks = (to: string) => buildStudio(to, 'looks')
-async function buildStudio(to: string, name: string) {
+export const buildSectors = (to: string) => buildStudio(to, 'sectors')
+async function buildStudio(to: string, name: 'figure' | 'looks' | 'sectors') {
   const { bundle } = await import('../tests/lib/bundle.ts')
   const source = join(import.meta.dirname, '../packages/examples-3d', name)
-  if (name === 'looks' && !existsSync(join(source, 'public/built/courtyard/manifest.json'))) {
-    const { buildEnvironment3D } = await import('./environment-examples.ts')
-    const result = buildEnvironment3D(source, 'courtyard')
-    if (!result.ok) throw Error(result.problems[0]!.message)
+  if (name !== 'figure') {
+    const { prepareStudio } = await import('./environment-examples.ts')
+    prepareStudio(source, name)
   }
   await bundle(join(source, 'src/main.ts'), to)
   cpSync(join(source, 'index.html'), join(to, 'index.html'))
   cpSync(join(source, 'public'), to, { recursive: true })
-  if (name === 'looks') cpSync(join(source, '../figure/public/figures'), join(to, 'figures'), { recursive: true })
+  if (name !== 'figure') cpSync(join(source, '../figure/public/figures'), join(to, 'figures'), { recursive: true })
   for (const { asset, splat } of automataBase3D)
     for (const path of [asset.path, splat]) cpSync(join(source, '../../base-3d', path), join(to, path))
 }
@@ -328,34 +325,14 @@ async function buildStudio(to: string, name: string) {
 export async function build3D(to: string) {
   await buildFigure(join(to, 'figure'))
   await buildLooks(join(to, 'looks'))
+  await buildSectors(join(to, 'sectors'))
   const { bundle } = await import('../tests/lib/bundle.ts')
-  const { roomFiles } = await import('../packages/3d/tests/fixtures/beautify/files.ts')
-  const rooms = join(import.meta.dirname, '../packages/3d/tests/fixtures/beautify')
-  const destination = join(to, 'beautify')
-  await bundle(join(rooms, 'browser.ts'), destination)
-  cpSync(join(rooms, 'index.html'), join(destination, 'index.html'))
-  for (const [name, data] of roomFiles()) writeFileSync(join(destination, name), data)
   const yard = join(import.meta.dirname, '../packages/3d/tests/fixtures/camera-yard')
   await bundle(join(yard, 'browser.ts'), join(to, 'camera'))
   cpSync(join(yard, 'index.html'), join(to, 'camera/index.html'))
   const orbit = join(import.meta.dirname, '../packages/3d/tests/fixtures/orbit-room')
   await bundle(join(orbit, 'browser.ts'), join(to, 'orbit'))
   cpSync(join(orbit, 'index.html'), join(to, 'orbit/index.html'))
-  const blockout = join(to, '3d')
-  await bundle(join(import.meta.dirname, '../packages/3d/tests/fixtures/blockout/browser.ts'), blockout)
-  writeFileSync(
-    join(blockout, 'index.html'),
-    `<!doctype html>
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>3D blockout</title>
-<style>body { margin: 0; height: 100dvh; overflow: hidden }</style>
-<script type="module">
-  import './main.js'
-  const stage = await window.blockout.start()
-  stage.fit(innerWidth, innerHeight)
-</script>
-`,
-  )
   await buildSample(to)
   await buildStarter(join(to, 'starter-3d'), 'template-3d')
 }

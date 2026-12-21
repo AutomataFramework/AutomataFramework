@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import { reference } from '../lib/fixture.ts'
 import { projection3D, transform3D, multiply3D, cell3D } from '../../src/scene.ts'
-import { manifest } from '../fixtures/blockout/game.ts'
+import { manifest } from '../lib/blockout/game.ts'
 test('3D-8 the nearer orange box wins in either order', async () => {
   const forward = await reference()
   const backward = await reference(true)

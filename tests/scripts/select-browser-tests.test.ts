@@ -49,6 +49,7 @@ const pairs: Pair[] = files.flatMap((file) => {
   else if (
     file === '3d/tests/features/stage.spec.ts' ||
     file === '3d/tests/features/shoulder.spec.ts' ||
+    file.startsWith('examples-3d/') ||
     file.startsWith('sample-3d/tests/journeys/') ||
     file.startsWith('worlds/tests/journeys/') ||
     file === 'physics/tests/journeys/physics.spec.ts' ||
@@ -80,6 +81,12 @@ function input(changed: string[], more: Partial<Input> = {}): Input {
 const chosenPackages = (manifest: Manifest) =>
   [...new Set(manifest.pairs.map((key) => key.split(' › ')[1]?.split('/')[0]))].toSorted()
 const specsOf = (name: string) => keys.filter((key) => key.includes(` › ${name}/`))
+
+test('hall content selects the three example profiles', () => {
+  const result = select(input(['packages/examples-3d/sectors/public/content/hall.json']))
+  expect(result.pairs).toEqual(specsOf('examples-3d'))
+  expect(result.pairs.filter((key) => key.endsWith('/sectors.spec.ts'))).toHaveLength(3)
+})
 
 function everything(manifest: Manifest) {
   expect(manifest.mode).toBe('all')

@@ -6,6 +6,14 @@ const { buildEnvironment3D, testBakeProfile3D } = await import('../packages/buil
 hook?.deregister()
 export { buildEnvironment3D }
 
+// Direct example bundles can run without the preview or browser setup.
+export function prepareStudio(source: string, name: 'looks' | 'sectors') {
+  const plan = name === 'sectors' ? 'hall' : 'courtyard'
+  if (existsSync(join(source, 'public/built', plan, 'manifest.json'))) return
+  const result = buildEnvironment3D(source, plan)
+  if (!result.ok) throw Error(result.problems[0]!.message)
+}
+
 export function buildExamples({
   packages = join(import.meta.dirname, '../packages'),
   tests,

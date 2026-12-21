@@ -9,8 +9,7 @@ const parent = document.querySelector('main')!
 const buttons = [...document.querySelectorAll('button')]
 const query = new URLSearchParams(location.search)
 const skies = ['day', 'dusk', 'night', 'rain', 'fog'] as const
-const found = skies.findIndex((name) => name === query.get('atmosphere'))
-let sky = Math.max(0, found)
+let sky = Math.max(0, skies.indexOf(query.get('atmosphere') as (typeof skies)[number]))
 const flags = ['', 'palette', 'edges', 'crt', 'surface'].map(
   (key, i) => query.get(key) === ['', 'resurrect64', '1', '1', 'splat'][i],
 )
@@ -56,13 +55,13 @@ function select(index: number) {
 }
 function lighting(index: number, palette = false): Partial<VintageSettings3D> {
   const atmosphere = skies[index]!
-  const lamp = [0.14, 0.74, 1.14, 0.87, 0.56][index]!
+  const lamp = [0.14, 0.74, 0.98, 0.87, 0.56][index]!
   const strength = [1.05, 0.46, 0.08, 0.1, 0.2][index]!
   return {
     lightField,
     atmosphere,
     contactPools: feet.map((position3D) => ({ position3D, radius: 0.58, strength: 0.67 })),
-    ambientStrength: index === 1 ? 0.78 : 1,
+    ambientStrength: index === 1 ? 0.78 : index === 2 ? 1.45 : 1,
     palette: palette ? 'resurrect64' : 'off',
     sun: { sunKey: atmosphere, direction3D: at(-1, 0.79, 0.61), colour: [1, 0.9, 0.71], strength, shadowRadius: 7 },
     pointLights: lamps.map((light) => Object.assign({ strength: lamp }, light)),
@@ -91,7 +90,8 @@ const courtyard = (background?: boolean): core.Game<number> => ({
     const live = background === undefined
     const angle = (live ? yaw : 0) - 0.035
     const position3D = at(4 + Math.sin(angle) * 3.43, 1.36 + 3 * (live ? pitch : 0), 3.7 + Math.cos(angle) * 3.43)
-    studio.camera3D({ position3D, target3D: at(4, 0.97, 3.7), near: 0.1, far: 35 })
+    const target3D = at(4, live && innerHeight > innerWidth ? 0.76 : 0.97, 3.7)
+    studio.camera3D({ position3D, target3D, near: 0.1, far: 35 })
     const poses = [...world.query(scene.pose3D)]
     for (const [i, { id }] of automataBase3D.entries())
       if (!background || i)

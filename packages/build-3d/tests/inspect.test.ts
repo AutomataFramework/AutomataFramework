@@ -136,3 +136,29 @@ test('a bad station cannot write outside the inspection folder and still closes 
     rmSync(cwd, { recursive: true, force: true })
   }
 })
+
+test('a failed release preserves the original capture error', async () => {
+  const cwd = mkdtempSync(join(tmpdir(), 'capture-'))
+  try {
+    mkdirSync(join(cwd, 'dist'))
+    writeFileSync(join(cwd, 'dist/index.html'), '')
+    let calls = 0
+    const page = {
+      async goto() {},
+      async evaluate<Value>() {
+        if (++calls === 1) return [{ station: 'hall', look: 'vintage' }] as Value
+        throw Error(calls === 2 ? 'capture failed' : 'release failed')
+      },
+      async close() {},
+    }
+    const result = await commands3D[0]!.run({ route: '/', output: 'shots' } as never, {
+      cwd,
+      say: () => {},
+      browser: async () => page,
+    })
+    expect(calls).toBe(3)
+    expect(result).toMatchObject({ ok: false, problems: [{ message: 'capture failed' }] })
+  } finally {
+    rmSync(cwd, { recursive: true, force: true })
+  }
+})

@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test'
 import { join } from 'node:path'
 import { bundle } from '../../../../tests/lib/bundle.ts'
 
-const entry = join(import.meta.dirname, '../fixtures/blockout/browser.ts')
+const entry = join(import.meta.dirname, '../lib/blockout/browser.ts')
 let built: Promise<string> | undefined
 const code = () => (built ??= bundle(entry))
 

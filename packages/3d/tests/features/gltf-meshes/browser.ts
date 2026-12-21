@@ -1,5 +1,5 @@
 import { run3D, drawModel3D, camera3D, light3D } from '../../../src/index.ts'
-import { manifest } from '../../fixtures/blockout/game.ts'
+import { manifest } from '../../lib/blockout/game.ts'
 import { compare } from '../../lib/fixture.ts'
 const weight = (pixel: number) => Math.min(1, Math.max(0, (pixel + 0.5 - 24) / 16))
 async function render() {

@@ -23,7 +23,7 @@ export function corridorLightmap3D(field: LightField3D, meshes: BuiltMesh3D[], x
   }
   for (const mesh of meshes)
     for (let i = 0; i < mesh.positions.length / 3; i++) {
-      mesh.lightmapUV[2 * i] = (0.5 + ((width - 1) * mesh.positions[3 * i + 2]!) / length) / width
+      mesh.lightmapUV[2 * i] = (0.5 + (width - 1) * clamp(mesh.positions[3 * i + 2]! / length)) / width
       mesh.lightmapUV[2 * i + 1] = 0.5
     }
   return lightmap3D(width, 1, bytes)

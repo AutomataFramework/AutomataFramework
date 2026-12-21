@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect, type Page } from '@playwright/test'
 import { join } from 'node:path'
 import { buildModern } from '../../../../scripts/preview.ts'
 import type { Targets3D } from '@automataframework/3d'
@@ -25,8 +25,32 @@ test.use({
     args: ['--enable-unsafe-webgpu', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
   },
 })
+async function routeGallery(page: Page, folder: string, backend: string) {
+  await page.route('http://localhost/modern/**', (route) =>
+    route.fulfill({ path: join(folder, new URL(route.request().url()).pathname.slice(8) || 'index.html') }),
+  )
+  if (backend === 'webgl2')
+    await page.addInitScript(() => Object.defineProperty(navigator, 'gpu', { value: undefined }))
+}
+async function bayColours(page: Page) {
+  return page.evaluate(async () => {
+    const { owner, colour } = await (globalThis as Browser)['__automata3D'].read()
+    // Terrace back wall and the skinned figure, excluding foreground samples.
+    return [8, 60001].map((id) => {
+      const sums = [0, 0, 0]
+      let count = 0
+      for (const [i, value] of owner.entries())
+        if (value === id) {
+          count++
+          for (let channel = 0; channel < 3; channel++) sums[channel] = sums[channel]! + colour[4 * i + channel]!
+        }
+      if (count < 100) throw Error('Missing Bay owner ' + id)
+      return sums.map((sum) => sum / count)
+    })
+  })
+}
 for (const backend of ['webgl2', 'webgpu'])
-  test('Modern gallery ' + backend, async ({ page }, info) => {
+  test('Modern gallery ' + backend, async ({ page, browser }, info) => {
     test.setTimeout(240000)
     page.setDefaultTimeout(60000)
     const folder = info.outputPath('modern')
@@ -39,11 +63,7 @@ for (const backend of ['webgl2', 'webgpu'])
       if (message.type() === 'error' || /validation error|invalid shader/i.test(message.text()))
         errors.push(message.text())
     })
-    await page.route('http://localhost/modern/**', (route) =>
-      route.fulfill({ path: join(folder, new URL(route.request().url()).pathname.slice(8) || 'index.html') }),
-    )
-    if (backend === 'webgl2')
-      await page.addInitScript(() => Object.defineProperty(navigator, 'gpu', { value: undefined }))
+    await routeGallery(page, folder, backend)
     await page.addInitScript(() => {
       const host = globalThis as Browser
       host.forward = []
@@ -131,6 +151,7 @@ for (const backend of ['webgl2', 'webgpu'])
       })
     }
     const first = await sample()
+    const medium = backend === 'webgpu' && info.project.name === 'computer' ? await bayColours(page) : undefined
     if (backend === 'webgpu') {
       const attachments = await page.evaluate(async () => {
         const host = globalThis as Browser
@@ -261,4 +282,24 @@ for (const backend of ['webgl2', 'webgpu'])
     expect(memory.recovered).toBe(memory.width)
     expect(memory.closed).toBe(0)
     expect(errors).toEqual([])
+    if (medium) {
+      const low = await browser.newPage({ hasTouch: true, viewport: { width: 640, height: 360 } })
+      try {
+        await routeGallery(low, folder, 'webgl2')
+        await low.goto('http://localhost/modern/')
+        await low.getByRole('button', { name: /^(Tap|Click) to try$/ }).tap()
+        await low.getByRole('button', { name: 'Start', exact: true }).tap()
+        await low.waitForFunction(() => (globalThis as Browser)['__automata'].state().game.tier === 'low')
+        expect(await low.evaluate(() => (globalThis as Browser)['__automata3D'].renderer())).toBe('webgl2')
+        const colours = await bayColours(low)
+        for (const [index, rgb] of colours.entries())
+          for (const [channel, value] of rgb.entries())
+            expect(
+              Math.abs(value - medium[index]![channel]!),
+              'Bay RGB ' + index + ' channel ' + channel,
+            ).toBeLessThanOrEqual(3)
+      } finally {
+        await low.close()
+      }
+    }
   })

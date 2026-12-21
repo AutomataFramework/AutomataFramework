@@ -8,7 +8,7 @@ import { sectorsKinds3D } from '../../../build-3d/src/features/plan-schema/schem
 const at = (x: number, y: number, z: number) => ({ x, y, z })
 const read = async (path: string) => (await fetch(path)).blob()
 const built = async (name: string) => new Uint8Array(await (await read('built/hall/' + name)).arrayBuffer())
-const lightField = studio.readLightField3D(await built('light.bin'))
+const lightField = modern.windowedIrradiance3D(studio.readLightField3D(await built('light.bin')))
 const shell = studio.readBuiltScene3D(await built('shell.glb'), { light: lightField })
 const materials: Record<string, Partial<modern.Material3D>> = {}
 const spheres = Array.from({ length: 20 }, (_, i) => {
@@ -19,13 +19,14 @@ const spheres = Array.from({ length: 20 }, (_, i) => {
   const x = 4.5 + (column < 5 ? -1 : 1) * (0.65 + 0.39 * (column < 5 ? 4 - column : column - 5))
   return modern.calibrationSphere3D(at(x, 1.17 + metallic * 0.43, 0.52), 0.18, name, 1000 + i)
 })
-const interior = shell.meshes.filter((m) => m.material === 'wood' || m.material === 'slate')
-const baked = modern.corridorLightmap3D(lightField, interior, 4.5, 8)
-materials.wood = { baked, albedo: [0.2, 0.09, 0.04] }
-materials.slate = { baked, albedo: [0.23, 0.27, 0.32] }
-const look = modern.modernPhase1aPipeline3D({ lightField, materials })
 const { owners } = JSON.parse(await (await read('built/hall/world.json')).text())
 const meshes = shell.meshes.filter((mesh) => mesh.owner !== owners['terrace-2'])
+const interior = meshes.filter((m) => m.positions.every((v, i) => i % 3 !== 2 || (v >= 0 && v <= 8)))
+const baked = modern.corridorLightmap3D(lightField, interior, 4.5, 8)
+const bakedMeshes = new Map(interior.map((mesh) => [mesh, baked]))
+materials.wood = { albedo: [0.2, 0.09, 0.04] }
+materials.slate = { albedo: [0.23, 0.27, 0.32] }
+const look = modern.modernPhase1aPipeline3D({ lightField, materials, bakedMeshes })
 const open = studio.openStage3D({ looks: [look], scene: { meshes: meshes.concat(spheres) } })
 const id = automataBase3D[0]!.id
 const settings = scene.cameras3D().look
@@ -103,9 +104,8 @@ const game: core.Game<ReturnType<typeof initial>> = {
     studio.drawFigure3D(id + (splat ? '-splat' : ''), pose, { owner: 60001 })
   },
 }
-const kinds = { ...scene.figureKinds3D, ...sectorsKinds3D }
 startGame(game, {
-  extensions: [{ name: 'gallery', kinds }],
+  extensions: [{ name: 'gallery', kinds: { ...scene.figureKinds3D, ...sectorsKinds3D } }],
   stage: async (options) => {
     stage = await open(options)
     const { limitPixelRatio, quality } = stage

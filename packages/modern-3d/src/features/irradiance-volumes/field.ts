@@ -7,7 +7,6 @@ export function irradianceVolume3D(source: Uint8Array | LightField3D, count: 4 |
   for (let i = 0; i < coefficients.length; i += 27) coefficients.fill(0, i + 12, i + 27)
   return { ...field, coefficients }
 }
-
 export function probeBinding3D(field?: LightField3D) {
   return (root: Vector3D, data: Float32Array) => {
     const slots = [11, 12, 13, 14, 15, 16, 18, 19, 7]
@@ -32,4 +31,10 @@ export function probeBinding3D(field?: LightField3D) {
         }
     }
   }
+}
+// Squared Lanczos weights sinc²(band / 3) suppress ringing near openings while preserving DC.
+export function windowedIrradiance3D(field: LightField3D) {
+  const first = 27 / (4 * Math.PI ** 2)
+  const coefficients = field.coefficients.map((v, i) => v * (i % 27 < 3 ? 1 : i % 27 < 12 ? first : first / 4))
+  return { ...field, coefficients }
 }

@@ -41,6 +41,7 @@ fn shade(base:vec3f,m:f32,r:f32,n:vec3f,p:vec3f,ambient:vec3f,power:f32)->vec3f{
 export const sceneWGSL = `
 @group(0) @binding(4) var atlas:texture_2d<f32>;
 @group(0) @binding(5) var bumps:texture_2d<f32>;
+@group(0) @binding(6) var atlasSampler:sampler;
 struct Point{@builtin(position) clip:vec4f,@location(0) world:vec3f,@location(1) axis:vec3f,@location(2) tangent:vec3f,@location(3) uv:vec2f,@location(4) uv1:vec2f,@location(5) sky:vec4f}
 @vertex fn vertex(@location(0) p:vec3f,@location(1) n:vec3f,@location(2) t:vec3f,@location(3) uv:vec2f,@location(4) uv1:vec2f,@location(5) sky:vec4f)->Point{
  return Point(mat4x4f(d[0],d[1],d[2],d[3])*vec4f(p,1),p,n,t,uv,uv1,sky);
@@ -48,7 +49,7 @@ struct Point{@builtin(position) clip:vec4f,@location(0) world:vec3f,@location(1)
 @fragment fn fragment(i:Point)->Result{
  let delta=(textureSample(bumps,filtering,i.uv).xy*255.-128.)/127.*d[5].y;
  let n=normalize(i.axis+i.tangent*delta.x+cross(i.axis,i.tangent)*delta.y);
- let lm=textureSample(atlas,filtering,clamp(i.uv1,vec2f(.0001),vec2f(.9999)));
+ let lm=textureSample(atlas,atlasSampler,i.uv1);
  let ao=select(1.,.09+i.sky.x*(.55+.12*i.sky.z),d[5].w>0.);
  let base=d[4].rgb*textureSample(picture,filtering,i.uv).rgb;
  let rgb=shade(base,d[4].w,d[5].x,n,i.world,lm.rgb*lm.a*8.*ao,d[5].w)+base*d[5].z;

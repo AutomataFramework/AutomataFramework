@@ -12,6 +12,7 @@ export type ModernSettings3D = {
   log?: (step: string) => void
   lightField?: LightField3D
   lightmap?: TextureSource3D
+  bakedMeshes?: ReadonlyMap<BuiltMesh3D, TextureSource3D>
   materials?: Record<string, Partial<Material3D>>
   cloth?: (batch: FigureBatch3D) => { attributes: Float32Array; offsets: Float32Array<ArrayBuffer> } | undefined
   splatLod: { nearPixels: number; farPixels: number; farStride: number; nearScale: number }
@@ -67,5 +68,6 @@ export function modernMaterial3D(mesh: BuiltMesh3D, settings: ModernSettings3D) 
     roughness: Math.min(1, base.roughness + wear),
     normalStrength: base.normalStrength + wear,
     ...settings.materials?.[name],
+    ...(settings.bakedMeshes?.has(mesh) && { baked: settings.bakedMeshes.get(mesh)! }),
   }
 }

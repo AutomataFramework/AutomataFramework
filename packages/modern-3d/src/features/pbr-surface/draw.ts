@@ -59,6 +59,7 @@ export function gpuDraw3D(device: GPUDevice, resources: Resources3D, hdr: boolea
   const vertices = gpuVertices3D(device, resources),
     image = gpuImages3D(device, resources)
 
+  const atlasSampler = device.createSampler({ magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear' })
   const uniforms: GPUBuffer[] = []
   const samplers = new Map<number, GPUSampler>()
   const programs = new Map<Shader3D, GPURenderPipeline[]>()
@@ -119,7 +120,12 @@ export function gpuDraw3D(device: GPUDevice, resources: Resources3D, hdr: boolea
         }),
       )
     const entries: GPUBindGroupEntry[] = [{ binding: 0, resource: { buffer } }]
-    if (atlas) entries.push({ binding: 4, resource: image(atlas) }, { binding: 5, resource: image(normal ?? normal3D) })
+    if (atlas)
+      entries.push(
+        { binding: 4, resource: image(atlas) },
+        { binding: 5, resource: image(normal ?? normal3D) },
+        { binding: 6, resource: atlasSampler },
+      )
     if (!shader.layout.instances)
       entries.push({ binding: 1, resource: image(source) }, { binding: 2, resource: samplers.get(key)! })
     if (cloth) entries.push({ binding: 3, resource: image(cloth) })

@@ -4,7 +4,17 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
 import { layerProblems } from '../../../tests/lib/layers.ts'
 import manifest from '../package.json' with { type: 'json' }
-import { modernTier3D, modernTiers3D, renderGraph3D, dynamicResolution3D, gpuTiming3D } from '../src/index.ts'
+import {
+  calibrationSphere3D,
+  windowedIrradiance3D,
+  corridorLightmap3D,
+  modernMaterial3D,
+  modernTier3D,
+  modernTiers3D,
+  renderGraph3D,
+  dynamicResolution3D,
+  gpuTiming3D,
+} from '../src/index.ts'
 const layers =
   'render-graph frame-targets tier-table dynamic-resolution gpu-timing material-settings pbr-shaders pbr-shaders-low pbr-surface skinned-pbr skinned-splats lightmaps irradiance-volumes'.split(
     ' ',
@@ -145,3 +155,31 @@ for (const next of ['medium', 'ultra'] as const)
     clock.end()
     expect(timing).toEqual([duration, 7, 11])
   })
+
+test('corridor UVs stop at texel centres and shared slate only receives the assigned bake', () => {
+  const centre = { x: 0, y: 0, z: 0 }
+  const hall = calibrationSphere3D(centre, 2, 'slate', 1)
+  const terrace = calibrationSphere3D(centre, 2, 'slate', 8)
+  const field = {
+    hash: new Uint8Array(32),
+    sunKeys: ['day'],
+    positions3D: [centre],
+    coefficients: new Float32Array(27).fill(1),
+    sky: new Uint8Array(),
+    bentNormals: new Int8Array(),
+  }
+  const filtered = windowedIrradiance3D(field)
+  expect(filtered.coefficients[0]).toBe(1)
+  expect(filtered.coefficients[12]).toBeGreaterThan(0)
+  expect(filtered.coefficients[12]).toBeLessThan(filtered.coefficients[3]!)
+  expect(field.coefficients[12]).toBe(1)
+  const atlas = corridorLightmap3D(filtered, [hall], 0, 1)
+  expect(Math.min(...hall.lightmapUV)).toBe(0.5 / atlas.width)
+  expect(Math.max(...hall.lightmapUV)).toBe(1 - 0.5 / atlas.width)
+  const settings = {
+    bakedMeshes: new Map([[hall, atlas]]),
+    splatLod: { nearPixels: 120, farPixels: 28, farStride: 5, nearScale: 1.16 },
+  }
+  expect(modernMaterial3D(hall, settings).baked).toBe(atlas)
+  expect(modernMaterial3D(terrace, settings).baked).toBeUndefined()
+})

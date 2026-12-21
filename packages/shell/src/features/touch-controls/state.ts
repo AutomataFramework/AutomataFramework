@@ -37,8 +37,6 @@ export function createTouchState(
   safeBox: ReadableAtom<Box>,
 ) {
   const onTouch = touchActions(actions)
-  // A screen held upright, sideways, or sideways in a short box starts its controls in its own places; turning it moves
-  // them. The box is the safe box the controls sit in, known even while they are not drawn: a top bar can sit above it.
   const portrait = globalThis.matchMedia?.('(orientation: portrait)')
   const upright = atom(portrait?.matches === true)
   portrait?.addEventListener?.('change', (event) => upright.set(event.matches))
@@ -57,21 +55,19 @@ export function createTouchState(
   )
   const change = (index: number, how: (place: TouchPlace) => TouchPlace): void =>
     draft.change((kept) => {
-      const all = [...placesFor(onTouch, kept.touch, shape.get())]
+      const all = [...placesFor(onTouch, kept.touch, shape.get(), box.get().width)]
       const place = all[index]
       if (place) all[index] = how(place)
       return { ...kept, touch: all }
     })
-  // Shown at first on a touch screen; hidden by keys or a pad, shown again by a touch. `?touch` keeps them shown
-  // through keys and pads too, so a game made at a computer can be tried with them.
   const pinned = wantsTouch(location.search)
   const shown = atom(pinned || globalThis.matchMedia?.('(pointer: coarse)').matches === true)
   const setShown = shown.set.bind(shown)
   shown.set = (on) => setShown(on || pinned)
   window.addEventListener('pointerdown', (e) => e.pointerType === 'touch' && shown.set(true), { capture: true })
   window.addEventListener('keydown', () => shown.set(false), { capture: true })
-  const controls = computed([settings.store, draft.store, shape], (all, drafted, boxShape) => {
-    const at = placesFor(onTouch, (drafted ?? all).touch, boxShape)
+  const controls = computed([settings.store, draft.store, shape, box], (all, drafted, boxShape, { width }) => {
+    const at = placesFor(onTouch, (drafted ?? all).touch, boxShape, width)
     return onTouch.map((action, index) => ({
       action: action.id,
       axis: action.axis,

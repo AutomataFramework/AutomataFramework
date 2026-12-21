@@ -1,3 +1,4 @@
+import { modernLook3D } from '@automataframework/modern-3d'
 import { vintageLook3D } from '@automataframework/vintage-3d'
 import { startGame } from '@automataframework/shell'
 import { motionLevel, partOf, wasPressed, type Game } from '@automataframework/core'
@@ -70,9 +71,8 @@ const paint = (regions: ArrayLike<number>, palette: number[]) =>
   new Uint8Array(Array.from(regions, (region) => rgba(palette[region]!)).flat())
 const natural = [0xfff7cf, 0xffdf77, 0xff9345, 0xe94b63, 0x97ffdb, 0x29bde2, 0x6764df, 0x382755, 0xffedbc]
 const tinted = [0xfff7cf, 0xbaff91, 0x31d49c, 0x138492, 0xffdf92, 0xff6e89, 0xc7499d, 0x282044, 0xfaffab]
-const vintage = vintageLook3D({ bloom: false })
-const pipeline: studio.FramePipeline3D = {
-  ...vintage,
+const withTint = (look: studio.FramePipeline3D): studio.FramePipeline3D => ({
+  ...look,
   draw(frame, shot, hooks) {
     for (const batch of frame.solid.draws) {
       if (!studio.isFigureBatch3D(batch) || batch.tag !== tag || !batch.regionBuffer) continue
@@ -82,13 +82,13 @@ const pipeline: studio.FramePipeline3D = {
       if (previous?.regions === regions && previous.tint === tag.tint) continue
       painted.set(geometry, { regions, tint: tag.tint })
       if (!previous && tag.tint === 'off') continue
-      const colors = paint(regions, tag.tint === 'on' ? tinted : natural)
-      studio.updateFigure3D(batch.figure, { part, colors })
+      studio.updateFigure3D(batch.figure, { part, colors: paint(regions, tag.tint === 'on' ? tinted : natural) })
       tag.paints++
     }
-    vintage.draw(frame, shot, hooks)
+    look.draw(frame, shot, hooks)
   },
-}
+})
+const looks = [vintageLook3D({ bloom: false }), modernLook3D()].map(withTint)
 const paperWings: Game<{ wings: string; tint: string; marks: keyof typeof masks }> = {
   init: () => ({ wings: 'sun', tint: 'off', marks: 'both' }),
   update(state) {
@@ -117,4 +117,4 @@ const paperWings: Game<{ wings: string; tint: string; marks: keyof typeof masks 
     studio.drawFigure3D('wings', { matrices }, { owner: 7, layerMask: masks[game.marks], tag })
   },
 }
-startGame(paperWings, studioShell(studio.openStage3D({ looks: [pipeline] }), { tag }))
+startGame(paperWings, studioShell(studio.openStage3D({ looks }), { tag }))

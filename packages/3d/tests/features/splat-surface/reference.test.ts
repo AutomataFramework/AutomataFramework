@@ -39,8 +39,9 @@ test('a rotated ellipse uses centre depth, faces the camera and discards faint p
   backend.drawSurfaces({ background: [0, 0, 0, 1], program: surface.program, draws: [batch] })
   const { depth, owner, colour } = await backend.readTargets()
   const middle = 220
-  expect(depth[middle + 5 * 21]).toBe(0.5)
-  expect(owner[middle + 5 * 21]).toBe(3)
+  expect(depth[middle + 3 * 21]).toBe(0.5)
+  expect(owner[middle + 3 * 21]).toBe(3)
+  expect(owner[middle + 4 * 21]).toBe(0)
   expect(owner[middle + 5]).toBe(0)
   expect(Array.from(colour.slice(middle * 4, middle * 4 + 4))).toEqual([255, 0, 0, 255])
 })
@@ -68,4 +69,32 @@ test('quantized rotation preserves disc radii and a zero thickness disc stays li
   const { owner, colour } = await backend.readTargets()
   expect(owner[220]).toBe(4)
   expect(colour[220 * 4 + 3]).toBe(255)
+})
+
+test('near and offscreen centres disappear and a close sphere stays within its projected cap', async () => {
+  const backend = referenceBackend3D()
+  backend.resize(200, 200)
+  const surface = splatSurface3D(backend)
+  const geometry = surface.prepareModel({
+    count: 1,
+    matrix: compose3D(origin),
+    positions: [0, 0, 0],
+    scales: [2, 2, 2],
+    rotations: [0, 0, 0, 1],
+    opacity: [1],
+    colours: [1, 1, 1],
+  })
+  const batch = { geometry, uniforms: new Float32Array(40) }
+  async function pixels(x: number, w: number) {
+    const projection = compose3D(origin)
+    projection[15] = w
+    surface.draw(batch, { position3D: { x, y: 0, z: 0.05 } }, projection, light, 3)
+    backend.drawSurfaces({ background: [0, 0, 0, 1], program: surface.program, draws: [batch] })
+    return (await backend.readTargets()).owner.filter((value) => value === 3).length
+  }
+  expect(await pixels(0, 0.10048)).toBe(0)
+  expect(await pixels(0.28, 0.2)).toBe(0)
+  const count = await pixels(0, 0.2)
+  expect(count).toBeGreaterThan(3700)
+  expect(count).toBeLessThan(3900)
 })

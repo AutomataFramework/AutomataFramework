@@ -1,4 +1,5 @@
-import type { RenderMixed } from './browser.ts'
+import { glb, splatFile } from '../../lib/glb.ts'
+import type { Footprint, RenderMixed } from './browser.ts'
 import { test, expect } from '@playwright/test'
 import { join } from 'node:path'
 import { bundle } from '../../../../../tests/lib/bundle.ts'
@@ -9,6 +10,7 @@ import type { Targets3D } from '../../../src/index.ts'
 declare global {
   interface Window {
     renderMixed: RenderMixed
+    footprint: Footprint
   }
 }
 const decode = (data: string) => Uint8Array.from(Buffer.from(data, 'base64')).buffer
@@ -68,6 +70,14 @@ test('3D-24 and 3D-25 mixed depth, owners and one-word switch', async ({ context
     await render(1, 'splat')
     await render(2, 'mesh')
     await render(3, 'splat')
+    const single = glb(splatFile([0, 0, 0], false, true))
+    await page.route('**/dual.glb', (route) => route.fulfill({ body: single }))
+    const footprint = await page.evaluate(() => window.footprint())
+    expect(footprint.near).toBe(0)
+    expect(footprint.behind).toBe(0)
+    expect(footprint.outside).toBe(0)
+    expect(footprint.close).toBeGreaterThan(0.03)
+    expect(footprint.close).toBeLessThan(0.1)
     await page.close()
   }
   await check('webgl2')

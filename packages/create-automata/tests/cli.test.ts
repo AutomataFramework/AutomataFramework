@@ -125,7 +125,8 @@ test('3D-47 the flag skips the question and the terminal accepts 3D', async () =
     // oxlint-disable-next-line no-await-in-loop -- prepare each generated game as installation does
     await install3D(folder)
     // oxlint-disable-next-line no-await-in-loop -- check each generated game
-    expect((await cli(folder, ['check'])).code).toBe(0)
+    const checked = await cli(folder, ['check'])
+    expect(checked.code, checked.said).toBe(0)
   }
 }, 120000)
 

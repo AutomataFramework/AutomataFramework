@@ -21,6 +21,7 @@ import {
 } from '../src/index.ts'
 import { readBuiltWorld3D } from '../../worlds/src/index.ts'
 import { bakeSky } from '../src/features/light-sky/sky.ts'
+import { hash as manifestHash } from '../src/features/picture-classes/manifest.ts'
 import { resize } from '../src/features/picture-classes/classes.ts'
 const folder = (cwd: string) => join(cwd, 'public/built/courtyard')
 const snapshot = (cwd: string) =>
@@ -29,6 +30,36 @@ const snapshot = (cwd: string) =>
       .toSorted()
       .map((name) => [name, readFileSync(join(folder(cwd), name))]),
   )
+const manifestJson = (value: unknown) => JSON.stringify(value) + '\n'
+function copyCourtyard(cwd: string) {
+  for (const item of ['automata.json', 'content', 'models', 'textures'])
+    cpSync(join(import.meta.dir, '../../examples-3d/camera/public', item), join(cwd, 'public', item), {
+      recursive: true,
+    })
+}
+
+test('a valid version 2 canopy manifest is stale and rebuilds with tree-local crowns', () => {
+  const cwd = mkdtempSync(join(tmpdir(), 'canopy-'))
+  try {
+    copyCourtyard(cwd)
+    const content = [{ id: 'courtyard', kind: 'sectors3D', path: 'content/courtyard.json' }]
+    const check = () => checkBuiltEnvironment3D(cwd, content, coarseBakeProfile3D)
+    const build = () => buildEnvironment3D(cwd, undefined, coarseBakeProfile3D)
+    expect(build().ok).toBe(true)
+    const path = join(folder(cwd), 'manifest.json')
+    const manifest = JSON.parse(readFileSync(path, 'utf8'))
+    delete manifest.sha256
+    manifest.canopyVersion = 2
+    writeFileSync(path, manifestJson({ ...manifest, sha256: manifestHash(manifestJson(manifest)) }))
+    expect(check()).toMatchObject([{ file: 'built/courtyard/manifest.json' }])
+    expect(build()).toEqual({ ok: true, value: ['courtyard'] })
+    expect(JSON.parse(readFileSync(path, 'utf8')).canopyVersion).toBe(3)
+    expect(check()).toEqual([])
+  } finally {
+    rmSync(cwd, { force: true, recursive: true })
+  }
+}, 30000)
+
 test('RST-18 and RST-21 all four layers reproduce and every output is checked', () => {
   const root = mkdtempSync(join(tmpdir(), 'layers-'))
   try {
@@ -37,11 +68,8 @@ test('RST-18 and RST-21 all four layers reproduce and every output is checked', 
     const content = [{ id: 'courtyard', kind: 'sectors3D', path: 'content/courtyard.json' }]
     const check = () => checkBuiltEnvironment3D(a, content, coarseBakeProfile3D)
     const build = () => buildEnvironment3D(a, undefined, coarseBakeProfile3D)
-    for (const cwd of [a, b])
-      for (const item of ['automata.json', 'content', 'models', 'textures'])
-        cpSync(join(import.meta.dir, '../../examples-3d/camera/public', item), join(cwd, 'public', item), {
-          recursive: true,
-        })
+    copyCourtyard(a)
+    copyCourtyard(b)
     expect(build()).toEqual({ ok: true, value: ['courtyard'] })
     expect(check()).toEqual([])
     const first = snapshot(a)

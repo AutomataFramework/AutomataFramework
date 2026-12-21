@@ -70,7 +70,8 @@ test('RST-33 stored centres clear sloped floors, walls and holes for every kind'
     expect(bytes).toEqual(generate(entry))
     const cloud = points(bytes)
     expect(cloud.length).toBe(entry.count)
-    for (const [x, y, z] of cloud) {
+    for (const [a, b, c] of cloud) {
+      const [x, y, z] = entry.kind === 'canopy' ? ([a + 1, b + 1.125, c + 1] as const) : ([a, b, c] as const)
       if (entry.kind === 'vista') {
         expect(x).toBeGreaterThan(8.02)
         expect(y).toBeGreaterThan(1)
@@ -100,7 +101,9 @@ test('RST-33 the stream follows the plan seed and entry id, and a blocked target
   const bytes = generate(canopy)
   expect(bytes).not.toEqual(generate({ ...canopy, id: 'other' }))
   expect(bytes).not.toEqual(scatter({ ...plan, seed: plan.seed + 1 })(canopy))
-  for (const [x, y, z] of points(bytes)) {
+  for (const [dx, y, dz] of points(bytes)) {
+    const x = dx + 0.1,
+      z = dz + 5.9
     expect(Math.hypot(x - 0.1, y - 1, z - 5.9)).toBeLessThanOrEqual(1)
     expect(z < 5.98 || (z < 6 && x > 1 && x < 3 && y < 2)).toBe(true)
   }
@@ -112,16 +115,32 @@ test('RST-33 the stream follows the plan seed and entry id, and a blocked target
   )
 })
 
-test('canopy strokes vary in tilt, width and opacity without moving between builds', () => {
+test('canopy spheres are opaque with varied outward normals and deterministic radii', () => {
   const generate = scatter(sectorsSchema3D.parse({ ...example, assets: [tree] }))
   const bytes = generate(canopy)
   expect(bytes).toEqual(generate(canopy))
   const result = readSplats3D('leaves.splat.glb', bytes)
   if (!result.ok) throw Error(JSON.stringify(result.problems))
-  const { rotations, scales, opacity } = result.value.splats[0]!
+  const { rotations, scales, opacity, positions } = result.value.splats[0]!
   const widths = scales.filter((_, index) => index % 3 === 0)
-  expect(Math.min(...widths)).toBeGreaterThan(scales[1]!)
-  for (const values of [widths, rotations.filter((_, index) => index % 4 === 2), opacity])
+  expect(opacity.every((value) => value === 1)).toBe(true)
+  expect(scales.every((value, i) => value === widths[Math.floor(i / 3)])).toBe(true)
+  expect(Math.max(...widths)).toBeLessThanOrEqual(0.16)
+  for (let i = 0; i < widths.length; i++) {
+    const y = rotations[i * 4 + 1]!,
+      z = rotations[i * 4 + 2]!,
+      w = rotations[i * 4 + 3]!
+    const nx = 1 - 2 * (y * y + z * z),
+      ny = 2 * w * z,
+      nz = -2 * w * y
+    const dot = nx * positions[i * 3]! + ny * (positions[i * 3 + 1]! - 1) + nz * positions[i * 3 + 2]!
+    expect(dot).toBeGreaterThan(0)
+  }
+  for (const values of [
+    widths,
+    rotations.filter((_, index) => index % 4 === 2),
+    rotations.filter((_, index) => index % 4 === 1),
+  ])
     expect(new Set(values).size).toBeGreaterThan(8)
 })
 

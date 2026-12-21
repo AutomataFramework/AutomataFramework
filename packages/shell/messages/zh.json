@@ -1,4 +1,5 @@
 {
+  "plain": "简洁",
   "$schema": "https://inlang.com/schema/inlang-message-format",
   "skip": "轻点或按任意键跳过",
   "continue": "继续游戏",

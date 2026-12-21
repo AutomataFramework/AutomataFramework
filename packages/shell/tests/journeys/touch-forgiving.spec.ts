@@ -52,7 +52,7 @@ const move = {
   keys: ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'],
   pad: ['stick:left', 'dpad'],
 }
-async function gameWithRun(built: string, touchStick?: 'floating') {
+async function gameWithRun(built: string, touchStick?: 'floating' | 'fixed') {
   const copy = await ownCopy(built)
   changeFile(copy.dir, 'config/controls.json', (file) => ({
     ...file,
@@ -171,7 +171,7 @@ test('13: a finger 12 px past Jump jumps; where two rings meet the nearer button
   served,
   browserName,
 }) => {
-  const copy = await gameWithRun(served.built)
+  const copy = await gameWithRun(served.built, 'fixed')
   try {
     await play(page, copy.url)
     const [, jumpAt] = await circles(page)
@@ -380,11 +380,11 @@ test('15, the arc: the stick and buttons are see-through rings, the main one lig
         }
       }),
     )
-    const stick = { main: false, fill: 'rgba(0, 0, 0, 0.32)', ring: '2px rgb(255, 255, 255)' }
+    const stick = { main: false, fill: 'rgba(15, 23, 42, 0.9)', ring: '2px rgb(255, 255, 255)' }
     const small = { ...stick, knob: '' }
     expect(looks).toEqual([
       { ...stick, knob: '44% rgba(255, 255, 255, 0.55)' },
-      { main: true, fill: 'rgba(255, 255, 255, 0.26)', ring: '3px rgb(255, 255, 255)', knob: '' },
+      { main: true, fill: 'rgba(15, 23, 42, 0.94)', ring: '3px rgb(255, 255, 255)', knob: '' },
       small,
       small,
       small,
@@ -526,13 +526,13 @@ test('14: a floating stick comes to the thumb, walks the square, and goes home w
   served,
   browserName,
 }) => {
-  const copy = await gameWithRun(served.built, 'floating')
+  const copy = await gameWithRun(served.built)
   try {
     await play(page, copy.url)
     test.skip(!(await isTouch(page)), 'this profile has no touch screen')
     const box = await page.locator('.automata-shell .touch').evaluate((touch) => touch.getBoundingClientRect().toJSON())
     const [home] = await circles(page)
-    const thumb = { x: box.left + box.width * 0.25, y: box.top + box.height * 0.45 }
+    const thumb = { x: box.left + box.width * 0.25, y: box.top + box.height * 0.57 }
     // On the picture, right of the square: a picture finger there would walk the square to it.
     expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.tagName, thumb)).toBe('CANVAS')
     const square = (await players(page))[0]
@@ -576,7 +576,7 @@ test('14: a floating stick comes to the thumb, walks the square, and goes home w
   }
 })
 
-test('10-stick: 40 px above home in a small phone picture, a still thumb rests and a right push walks straight', async ({
+test('10-stick: 30 px above home in a small phone picture, a still thumb rests and a right push walks straight', async ({
   page,
   served,
   browserName,
@@ -590,19 +590,19 @@ test('10-stick: 40 px above home in a small phone picture, a still thumb rests a
     const [home] = await circles(page)
     if (!home) throw new Error('Expected the stick')
     const finger = await fingers(page, browserName)
-    // A real finger on the drawn stick still pushes from home.
+    // A press on the drawn disc also starts at rest at the new origin.
     if (browserName === 'chromium') {
       const [before] = await players(page)
       await finger.press(2, { x: home.x + 20, y: home.y })
       await ticks(page, 5)
-      expect((await players(page))[0]?.x).toBeGreaterThan(before?.x ?? 0)
-      expect((await circles(page))[0]).toEqual(home)
+      expect((await players(page))[0]?.x).toBe(before?.x)
+      expect((await circles(page))[0]?.x).toBe(home.x + 20)
       await finger.lift(2)
       await ticks(page, 2)
     }
     const [start] = await players(page)
     if (!start) throw new Error('Expected the first player')
-    const thumb = { x: home.x, y: home.y - 40 }
+    const thumb = { x: home.x, y: home.y - 30 }
     await finger.press(1, thumb)
     await ticks(page, 10)
     expect((await players(page))[0]).toMatchObject({ x: start.x, y: start.y })
@@ -714,8 +714,10 @@ test('touch rings and their labels stay readable on white and Paint fits the sma
     await page.clock.runFor(700)
     await expect(page.locator('.touch')).toHaveCSS('opacity', '1')
     const legend = page.locator('.slide').first().locator('.line')
-    await expect(legend.locator('kbd')).toHaveText(['◎', 'Jump', 'Paint', 'S'])
+    await expect(legend.locator('kbd')).toHaveText(['◎', 'Jump', 'Paint', 'Spellcasting'])
     await expect(legend.locator('.hint > span')).toHaveText(['Move', 'S · Spellcasting'])
+    await page.clock.runFor(2500)
+    await expect(page.locator('.touch')).toHaveCSS('opacity', '0.86')
     await checkTouchContrast(page, 'rgb(255, 255, 255)')
     await checkTouchContrast(page, 'rgb(156, 138, 106)')
     await checkTouchContrast(page, 'rgb(16, 24, 32)')
@@ -723,7 +725,7 @@ test('touch rings and their labels stay readable on white and Paint fits the sma
     const buttons = page.locator('.touch .pad')
     await expect(buttons).toHaveCount(4)
     await expect(buttons.nth(2)).toHaveText('Paint')
-    await expect(buttons.last()).toHaveText('S')
+    await expect(buttons.last()).toHaveText('Spellcasting')
     const looks = await buttons.evaluateAll((pads) =>
       pads.map((pad) => {
         const style = getComputedStyle(pad)
@@ -737,11 +739,14 @@ test('touch rings and their labels stay readable on white and Paint fits the sma
             colour: text.color,
             order: text.paintOrder,
             size: parseFloat(text.fontSize),
+            scale: new DOMMatrix(text.transform === 'none' ? undefined : text.transform).a,
           },
         }
       }),
     )
     expect(looks[2]!.label!.size).toBeLessThan(looks[1]!.label!.size)
+    expect(looks[3]!.label!.size).toBeLessThan(looks[2]!.label!.size)
+    for (const { label } of looks) if (label) expect(label.scale).toBeGreaterThanOrEqual(0.85)
     for (const { edge, label } of looks) {
       expect(edge).toContain('0px 0px 0px 2px')
       expect(ratio(onWhite(edge.match(/rgba?\([^)]+\)/)![0]), white)).toBeGreaterThanOrEqual(3)
@@ -942,7 +947,7 @@ for (const axis of ['horizontal', 'vertical', undefined] as const)
     const keys = axis ? move.keys.slice(vertical ? 2 : 0, vertical ? 4 : 2) : move.keys
     const copy = await framed(served.built, { controlsBanner: true }, { actions: [{ ...move, axis, keys }, jump] })
     try {
-      if (vertical) changeFile(copy.dir, 'config/controls.json', (file) => ({ ...file, touchStick: 'floating' }))
+      if (!vertical) changeFile(copy.dir, 'config/controls.json', (file) => ({ ...file, touchStick: 'fixed' }))
       await open(page, copy.url, '?touch')
       const ring = page.locator('button.pad.stick')
       await expect(ring.locator('svg')).toHaveCount(axis ? 1 : 0)
@@ -959,7 +964,7 @@ for (const axis of ['horizontal', 'vertical', undefined] as const)
       const finger = await fingers(page, browserName)
       const box = await page.locator('.automata-shell .touch').boundingBox()
       if (!box) throw new Error('Missing touch surface')
-      const at = vertical ? { x: box.x + box.width / 4, y: box.y + box.height * 0.45 } : home
+      const at = vertical ? { x: box.x + box.width / 4, y: box.y + box.height * 0.57 } : home
       // Synthetic WebKit touches cannot capture a pointer. Start in the forgiving area just outside the disc.
       const start = browserName === 'webkit' && !vertical ? { x: at.x, y: at.y - home.radius - 8 } : at
       await finger.press(1, start)

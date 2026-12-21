@@ -1,4 +1,4 @@
-import { type Vector3D, dot3D, subtract3D, length2D, length3D } from '@automataframework/core'
+import { type Vector3D, subtract3D, length3D } from '@automataframework/core'
 
 export type Detail3D = {
   id: string
@@ -7,37 +7,11 @@ export type Detail3D = {
   impostor: { directions: Vector3D[]; span: number; side: number }
 }
 export function selectDetail3D(model: Detail3D, eye: Vector3D, base: Vector3D) {
-  const { id, size, impostor, budget } = model
+  const { id, size, budget } = model
   const center = { ...base, y: base.y + size[1]! / 2 }
-  const offset = subtract3D(eye, center)
-  const distance = length3D(offset),
-    far = budget.limits.far
-  if (distance <= far) {
-    const level = distance <= far * 0.5 ? 'lod0' : 'lod1'
-    return { level, asset: id + '-' + level, position3D: base }
-  }
-  const { directions } = impostor
-  const view = directions.reduce(
-    (best, axis, i) => (dot3D(axis, offset) > dot3D(directions[best]!, offset) ? i : best),
-    0,
-  )
-  // Bring the card inside the near face of the bounding sphere. Its projected size stays fixed.
-  const shift = Math.min(0.45, impostor.span / (2 * distance))
-  const scale = 1 - shift
-  const yaw = Math.atan2(offset.x, offset.z) / 2
-  const pitch = -Math.atan2(offset.y, length2D({ x: offset.x, y: offset.z })) / 2
-  const x = Math.sin(pitch),
-    y = Math.sin(yaw),
-    a = Math.cos(pitch),
-    b = Math.cos(yaw)
-  return {
-    level: 'impostor',
-    view,
-    asset: id + '-view-' + view,
-    position3D: { x: center.x + shift * offset.x, y: center.y + shift * offset.y, z: center.z + shift * offset.z },
-    scale3D: { x: scale, y: scale, z: scale },
-    rotation3D: { x: x * b, y: y * a, z: -x * y, w: a * b },
-  }
+  const distance = length3D(subtract3D(eye, center))
+  const level = distance <= budget.limits.far * 0.5 ? 'lod0' : 'lod1'
+  return { level, asset: id + '-' + level, position3D: base }
 }
 export function cardVertices3D({ side, span }: Detail3D['impostor'], view: number) {
   const vertex = (u: number, v: number) => [
@@ -53,14 +27,9 @@ export function cardVertices3D({ side, span }: Detail3D['impostor'], view: numbe
     1,
     1,
   ]
-  return new Float32Array([
-    ...vertex(0, 0),
-    ...vertex(0, 1),
-    ...vertex(1, 1),
-    ...vertex(1, 1),
-    ...vertex(1, 0),
-    ...vertex(0, 0),
-  ])
+  const first = vertex(0, 0),
+    opposite = vertex(1, 1)
+  return new Float32Array([...first, ...vertex(0, 1), ...opposite, ...opposite, ...vertex(1, 0), ...first])
 }
 export const cardProgram3D = {
   pass: 'mesh' as const,

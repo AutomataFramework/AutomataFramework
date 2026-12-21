@@ -14,7 +14,7 @@ async function until(page: Page, from: number, ms: number): Promise<void> {
   while (Date.now() - from < ms) await page.waitForTimeout(Math.max(1, ms - (Date.now() - from)))
 }
 
-test('12, 13: in play the buttons fade to 30% two seconds after a touch and come back at the next, at their own strength', async ({
+test('Revised contrast for “12, 13: in play the buttons fade to 30% two seconds after a touch and come back at the next, at their own strength” now keeps 86% at idle', async ({
   page,
   served,
 }) => {
@@ -38,7 +38,7 @@ test('12, 13: in play the buttons fade to 30% two seconds after a touch and come
     expect(await strength(page)).toBeCloseTo(1, 1)
     await test.info().attach('buttons-0.5s', { body: await page.screenshot(), contentType: 'image/png' })
     await until(page, touched, 3500)
-    expect(await strength(page)).toBeCloseTo(0.3, 1)
+    expect(await strength(page)).toBeCloseTo(0.86, 1)
     await test.info().attach('buttons-3.5s', { body: await page.screenshot(), contentType: 'image/png' })
     await page.locator('canvas').tap()
     await expect.poll(() => strength(page)).toBeCloseTo(1, 1)

@@ -191,3 +191,33 @@ for (const backend of ['webgl2', 'webgpu'])
       expect(keyboard.warm).toBeGreaterThan(after.warm + 1000)
       expect(errors).toEqual([])
     })
+
+for (const backend of ['webgl2', 'webgpu']) {
+  test('Modern draws Paper Wings and tracks layers on ' + backend, async ({ page }) => {
+    const errors: string[] = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    page.on('console', (message) => {
+      if (message.type() === 'error') errors.push(message.text())
+    })
+    await page.setViewportSize({ width: 640, height: 480 })
+    if (backend === 'webgl2')
+      await page.addInitScript(() => Object.defineProperty(navigator, 'gpu', { value: undefined }))
+    await page.route('http://localhost/seams/**', (route) =>
+      route.fulfill({ path: join(folder, new URL(route.request().url()).pathname.slice(7) || 'index.html') }),
+    )
+    await page.goto('http://localhost/seams/?look=modern')
+    const button = (name: string | RegExp) => page.getByRole('button', { name, exact: true })
+    await button(/^(Tap|Click) to try$/).tap()
+    await button('Start').tap()
+    await expect(button('Trim')).toBeVisible()
+    const before = await page.evaluate(wings)
+    expect(before.backend).toBe(backend)
+    expect(before.warm).toBeGreaterThan(1000)
+    expect(before.mask).toBe(7)
+    await button('Trim').tap()
+    await expect.poll(() => page.evaluate(wings)).toMatchObject({ mask: 1, calls: 1 })
+    await button('Morph').tap()
+    await expect.poll(async () => (await page.evaluate(wings)).cool).toBeGreaterThan(1000)
+    expect(errors).toEqual([])
+  })
+}

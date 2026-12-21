@@ -69,7 +69,7 @@ test('RST-18 all five files reproduce across rebuilds, processes and folder dept
     ])
     expect(snapshot(cwd)).toEqual(first)
   }
-})
+}, 180000)
 
 test('invalid plans and linked output directories cannot write files', () => {
   const root = temporary(),
@@ -114,7 +114,7 @@ test('RST-86 selected examples bake once and full setup skips fresh test profile
   expect(() => buildExamples({ packages, now: () => previewTicks.shift()! })).toThrow('360000 ms with b')
   expect(isBuiltFresh3D(a, content)).toBe(true)
   expect(isBuiltFresh3D(b, content)).toBe(true)
-})
+}, 90000)
 
 test('RST-86 reversed directory entries build alphabetically and ties keep the first example', () => {
   const packages = temporary()

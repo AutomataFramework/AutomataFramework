@@ -7,9 +7,8 @@ const appearance = zod.object({
   name: zod.string().optional(),
   condition: zod.enum(['pristine', 'weathered', 'worn']).optional(),
 })
-const metadata = appearance.extend({
-  ranges: zod.array(zod.object({ owner: zod.int().positive().max(65535), count: zod.int().positive().multipleOf(3) })),
-})
+const rangeSchema = zod.object({ owner: zod.int().positive().max(65535), count: zod.int().positive().multipleOf(3) })
+const metadata = appearance.extend({ ranges: rangeSchema.extend({ region: zod.string().optional() }).array() })
 function tangents(positions: Float32Array, uv: Float32Array) {
   const values = new Float32Array(positions.length)
   for (let index = 0; index < positions.length; index += 9) {
@@ -48,8 +47,7 @@ export function readBuiltScene3D(
         const vertices = required(source.accessors[required(attributes.POSITION)]).count
         if (order.some((index) => !Number.isInteger(index) || index < 0 || index >= vertices))
           throw new ModelError('Invalid vertex index.')
-        const extras = metadata.parse(primitive.extras)
-        const { ranges } = extras
+        const { ranges, ...extras } = metadata.parse(primitive.extras)
         const entry = source.materials[primitive.material ?? -1]
         const fallback = appearance.safeParse(entry).data
         const material = extras.name ?? fallback?.name
@@ -57,7 +55,7 @@ export function readBuiltScene3D(
         if (ranges.reduce((sum, range) => sum + range.count, 0) !== order.length)
           throw new ModelError('Invalid owner ranges.')
         let first = 0
-        for (const { owner, count } of ranges) {
+        for (const { owner, count, region } of ranges) {
           function expand(name: string, width: number) {
             const slot = required(attributes[name])
             const description = required(source.accessors[slot])
@@ -74,8 +72,7 @@ export function readBuiltScene3D(
           const positions = expand('POSITION', 3),
             normals = expand('NORMAL', 3),
             uv = expand('TEXCOORD_0', 2)
-          const lightmapUV =
-            isShell || attributes.TEXCOORD_1 !== undefined ? expand('TEXCOORD_1', 2) : new Float32Array(count * 2)
+          const mapped = isShell || attributes.TEXCOORD_1 !== undefined
           const sky = options.light?.sky.slice(offset, offset + count) ?? new Uint8Array(count).fill(255)
           const bentNormals =
             options.light?.bentNormals.slice(offset * 2, (offset + count) * 2) ?? new Int8Array(count * 2)
@@ -86,7 +83,9 @@ export function readBuiltScene3D(
             positions,
             normals,
             uv,
-            lightmapUV,
+            ...(isShell && region && { lightmapRegion: region }),
+            ...(!isShell && { probePivot3D: 'vertices' as const }),
+            lightmapUV: mapped ? expand('TEXCOORD_1', 2) : new Float32Array(count * 2),
             sky,
             bentNormals,
             owner,

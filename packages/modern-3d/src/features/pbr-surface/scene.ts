@@ -1,9 +1,21 @@
-import type { BuiltMesh3D, TextureSource3D } from '@automataframework/3d'
+import { irradianceAt3D, type BuiltMesh3D, type TextureSource3D } from '@automataframework/3d'
 import { surfaceData3D, type ModernSettings3D } from '../material-settings/settings.ts'
 import { sceneWGSL } from '../pbr-shaders/high.ts'
 import { sceneVertex, sceneFragment } from '../pbr-shaders-low/low.ts'
 import { sceneLayout3D, packScene3D, uniforms3D, type Command3D } from '../pbr-shaders/vertices.ts'
 import { pond3D } from '../water-low/pond.ts'
+function spansTwoMetres(positions: Float32Array) {
+  for (let axis = 0; axis < 3; axis++) {
+    let low = Infinity,
+      high = -Infinity
+    for (let i = axis; i < positions.length; i += 3) {
+      low = Math.min(low, positions[i]!)
+      high = Math.max(high, positions[i]!)
+      if (high - low > 2) return true
+    }
+  }
+  return false
+}
 const shader = { layout: sceneLayout3D, vertex: sceneVertex, fragment: sceneFragment, wgsl: sceneWGSL() }
 const waterShader = { ...shader, wgsl: sceneWGSL(true) }
 export function sceneCommands3D(
@@ -14,9 +26,30 @@ export function sceneCommands3D(
 ) {
   const solid = meshes.map((mesh): Command3D => {
     const { material, data } = surfaceData3D(mesh, settings)
+    const vertices = packScene3D(mesh)
+    if (mesh.lightmapRegion && material.baked) {
+      for (let i = 0; i < mesh.sky.length; i++) {
+        vertices[17 * i + 11]! *= 2048 / material.baked.width
+        vertices[17 * i + 12]! *= 2048 / material.baked.height
+      }
+    }
+    if (mesh.probePivot3D && settings.lightField) {
+      const pivot = mesh.probePivot3D === 'vertices' || spansTwoMetres(mesh.positions) ? undefined : mesh.probePivot3D
+      data[23] = 3
+      for (let i = 0; i < mesh.sky.length; i++) {
+        const j = i * 3
+        const normal = { x: mesh.normals[j]!, y: mesh.normals[j + 1]!, z: mesh.normals[j + 2]! }
+        const point = pivot ?? { x: mesh.positions[j]!, y: mesh.positions[j + 1]!, z: mesh.positions[j + 2]! }
+        const rgb = irradianceAt3D(settings.lightField, point, normal)
+        vertices.set(
+          rgb.map((value) => value / Math.PI),
+          i * 17 + 13,
+        )
+      }
+    }
     return {
       shader,
-      vertices: packScene3D(mesh),
+      vertices,
       data,
       image: material.texture,
       atlas: material.baked ?? settings.lightmap ?? neutral,

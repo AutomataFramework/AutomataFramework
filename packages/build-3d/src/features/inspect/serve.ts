@@ -1,6 +1,6 @@
 import { once } from 'node:events'
 import { readFileSync, realpathSync } from 'node:fs'
-import { createServer } from 'node:http'
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { extname, join, sep } from 'node:path'
 
@@ -17,13 +17,20 @@ const types: Record<string, string> = {
   '.woff2': 'font/woff2',
 }
 
-export async function serve(folder: string, visit: (origin: string) => Promise<void>) {
+export async function serve(
+  folder: string,
+  visit: (origin: string) => Promise<void>,
+  host = '127.0.0.1',
+  intercept?: (request: IncomingMessage, response: ServerResponse) => boolean,
+) {
   const root = realpathSync(folder) + sep
   const server = createServer((request, response) => {
     try {
+      if (request.headers.host !== address) throw Error()
+      if (intercept?.(request, response)) return
       const path = decodeURIComponent(new URL(request.url ?? '/', 'http://game').pathname)
       const file = realpathSync(join(root, path, path.endsWith('/') ? 'index.html' : ''))
-      if (file.startsWith(root) && request.headers.host === address) {
+      if (file.startsWith(root)) {
         const bytes = readFileSync(file)
         response.writeHead(200, { 'content-type': types[extname(file)] ?? 'application/octet-stream' }).end(bytes)
         return
@@ -33,9 +40,9 @@ export async function serve(folder: string, visit: (origin: string) => Promise<v
     }
     response.writeHead(404).end()
   })
-  server.listen(0, '127.0.0.1')
+  server.listen(0, host)
   await once(server, 'listening')
-  const address = '127.0.0.1:' + (server.address() as AddressInfo).port
+  const address = host + ':' + (server.address() as AddressInfo).port
   try {
     await visit('http://' + address)
   } finally {

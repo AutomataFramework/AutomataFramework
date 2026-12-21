@@ -6,6 +6,7 @@ import { input, prepareAsset3D } from '../asset-door/prepare.ts'
 import { splatsScatter } from './splats.ts'
 import { anatomyAudit, anatomyList } from '../anatomy-audit/audit.ts'
 import { buildEnvironment3D, withSectorPlans } from '../build/build.ts'
+import { measureCommand } from '../measure/measure.ts'
 import { environmentLight } from './light.ts'
 import { environmentCheck } from './environment.ts'
 import { join } from 'node:path'
@@ -79,6 +80,7 @@ export const commands3D = [
     },
   },
   environmentLight,
+  measureCommand,
   splatsScatter,
   ...placementCommands,
   assetBrief,

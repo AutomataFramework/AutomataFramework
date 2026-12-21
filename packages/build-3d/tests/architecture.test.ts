@@ -48,10 +48,12 @@ const layers = [
   'light-occlusion',
   'light-sky',
   'light-trace',
+  'lightmaps',
   'light-probes',
   'build',
   'inspect-metrics',
   'inspect',
+  'measure',
   'asset-brief',
   'commands',
 ]

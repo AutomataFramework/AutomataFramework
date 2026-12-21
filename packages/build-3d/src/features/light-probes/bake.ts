@@ -1,3 +1,4 @@
+import { bakeAtlases } from '../lightmaps/gather.ts'
 import { createHash } from 'node:crypto'
 import { readBuiltScene3D } from '@automataframework/3d/scene'
 import { clamp, type Vector3D } from '@automataframework/core'
@@ -84,7 +85,7 @@ export function bakeLight3D(input: LightInput3D, options: LightOptions3D = {}) {
   bytes.set(lightHash3D(input, config))
   const view = new DataView(bytes.buffer)
   view.setUint32(32, 0x4c495445)
-  view.setUint32(36, 1, true)
+  view.setUint32(36, 2, true)
   view.setUint32(40, sky.length, true)
   view.setUint32(44, positions.length, true)
   view.setUint32(48, keys.length, true)
@@ -103,11 +104,35 @@ export function bakeLight3D(input: LightInput3D, options: LightOptions3D = {}) {
     write(y)
     write(z)
   }
+  const indirect = Buffer.alloc(positions.length * keys.length * 108)
+  let cursor = 0
+  const sun = new Float64Array(27)
   for (const [index, point] of positions.entries())
     for (const key of config.sunKeys) {
-      for (const value of traceProbe(cast, point, config, key, index)) write(value)
+      const coefficients = traceProbe(cast, point, config, key, index, undefined, sun)
+      // Sparse preview probes need enough directions to light a whole prop consistently.
+      const diffuse =
+        config.samples <= 4 && config.spacing >= 8
+          ? traceProbe(cast, point, { ...config, samples: 64 }, key, index, undefined, sun)
+          : coefficients
+      for (const [slot, value] of coefficients.entries()) {
+        write(value)
+        indirect.writeFloatLE(diffuse[slot]! - sun[slot]!, cursor)
+        cursor += 4
+      }
     }
   bytes.set(sky, offset)
   bytes.set(new Uint8Array(bentNormals.buffer), offset + sky.length)
+  return new Uint8Array(Buffer.concat([bytes, indirect, bakeAtlases(scene.meshes, cast, config)]))
+}
+
+// A long-running command host may repair several damaged outputs from the same unchanged inputs.
+// Keep only the most recent production bake. Explicit lighting commands always retrace.
+let previous: Uint8Array | undefined
+export function buildLight3D(input: LightInput3D, profile?: LightOptions3D) {
+  if (profile) return bakeLight3D(input, profile)
+  if (previous && lightHash3D(input).every((byte, index) => previous![index] === byte)) return previous
+  const bytes = bakeLight3D(input)
+  previous = bytes.length <= 16 * 1024 * 1024 ? bytes : undefined
   return bytes
 }

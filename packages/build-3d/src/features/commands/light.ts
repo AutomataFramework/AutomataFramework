@@ -4,17 +4,13 @@ import { existsSync, lstatSync, readFileSync, writeFileSync, renameSync, rmSync 
 import { join } from 'node:path'
 import type { Result } from '@automataframework/core'
 import { z } from 'zod'
+import { testBakeProfile3D } from '../build/build.ts'
 import { bakeLight3D } from '../light-probes/bake.ts'
 
 const missing = () => failure('Build the sector geometry before baking light.')
 
-const input = z.object({
-  id: z
-    .string()
-    .regex(/^[a-z][a-z0-9-]*$/)
-    .optional()
-    .describe('The built sector plan to light.'),
-})
+const planId = z.string().regex(/^[a-z][a-z0-9-]*$/)
+const input = z.object({ id: planId.optional().describe('The built sector plan to light.') })
 export const environmentLight = {
   name: 'environment light',
   tool: 'environment_light',
@@ -34,7 +30,7 @@ export const environmentLight = {
             .map((entry: { id: string }) => entry.id)
       if (!ids.length) return missing()
       for (const name of ids) {
-        if (!input.shape.id.unwrap().safeParse(name).success) return missing()
+        if (!planId.safeParse(name).success) return missing()
         const folder = join(built, name)
         if (!lstatSync(folder).isDirectory()) return missing()
         function read(file: string) {
@@ -48,7 +44,10 @@ export const environmentLight = {
         const anatomy = existsSync(join(folder, 'anatomy.glb')) ? read('anatomy.glb') : undefined
         const placed = existsSync(join(folder, 'assets.json')) ? JSON.parse(read('assets.json').toString()) : []
         const { geometry: assets } = validatePlacements3D(io.cwd, { sectors: world.sectors, assets: placed })
-        const bytes = bakeLight3D({ world, shell, assets, ...(anatomy ? { anatomy } : {}) })
+        const test =
+          existsSync(join(folder, 'manifest.json')) && JSON.parse(read('manifest.json').toString()).profile === 'test'
+        const geometry = { world, shell, assets, ...(anatomy && { anatomy }) }
+        const bytes = bakeLight3D(geometry, test ? testBakeProfile3D : undefined)
         const temporary = join(folder, 'light.bin.tmp')
         writeFileSync(temporary, bytes, { flag: 'wx' })
         try {

@@ -12,7 +12,7 @@ import { local } from '../asset-source/source.ts'
 import { buildSurfaces3D } from '../surfaces/spans.ts'
 import { buildColliders3D } from '../colliders/build.ts'
 import { buildWorld3D } from '../nav/world.ts'
-import { bakeLight3D, lightHash3D, type LightInput3D } from '../light-probes/bake.ts'
+import { buildLight3D, lightHash3D, type LightInput3D } from '../light-probes/bake.ts'
 
 export { withSectorPlans }
 export const testBakeProfile3D = Object.freeze({ seed: 7, samples: 2, spacing: 8 })
@@ -87,7 +87,7 @@ function manifest(
     format: 1,
     ...(plan.decals.length ? { pictures: hash(json(pictures)) } : {}),
     ...(plan.anatomy.length ? { kits: hash(json(kits)) } : {}),
-    shellVersion: 3,
+    shellVersion: 4,
     ...(plan.splats.some(({ kind }) => kind === 'canopy') ? { canopyVersion: 2 } : {}),
     id,
     profile: profile ? 'test' : 'default',
@@ -123,7 +123,7 @@ function inspect(cwd: string, input: Source, profile: Profile) {
     const { sha256, ...record } = JSON.parse(raw)
     if (hash(json(record)) !== sha256 || raw !== json({ ...record, sha256 })) return problem(path, edited)
     if (
-      record.shellVersion !== 3 ||
+      record.shellVersion !== 4 ||
       record.revision !== plan.revision ||
       record.sources[0].sha256 !== hash(input.bytes)
     )
@@ -211,7 +211,7 @@ function write(cwd: string, input: Source, profile: Profile) {
     json(world),
     shell,
     json({ ...colliders, bodies: [...colliders.bodies, ...bodies] }),
-    bakeLight3D(geometry, profile),
+    buildLight3D(geometry, profile),
   ]
   if (geometry.anatomy) files.push(geometry.anatomy)
   if (assets.length) files.push(json(assets))

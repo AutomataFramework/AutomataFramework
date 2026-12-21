@@ -376,7 +376,7 @@ export async function buildSample(to: string) {
 async function build(to: string): Promise<void> {
   const { buildExamples, prepareCrate } = await import('./environment-examples.ts')
   prepareCrate()
-  const { built: environments, elapsed } = buildExamples()
+  const { built: environments, elapsed } = buildExamples({ preview: true })
   console.log('Preview built ' + environments + ' environments in ' + elapsed.toFixed(2) + ' ms.')
   const { buildTestGame, setRoundSeconds } = await import('../packages/shell/tests/lib/test-game.ts')
   const built = await buildTestGame()

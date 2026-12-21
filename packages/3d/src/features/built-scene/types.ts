@@ -3,6 +3,8 @@ export type BuiltMesh3D = {
   normals: Float32Array
   tangents: Float32Array
   uv: Float32Array
+  probePivot3D?: import('@automataframework/core').Vector3D | 'vertices'
+  lightmapRegion?: string
   lightmapUV: Float32Array
   sky: Uint8Array
   bentNormals: Int8Array

@@ -5,7 +5,12 @@ import type { Targets3D } from '@automataframework/3d'
 import { resurrect64 } from '../../../vintage-3d/src/features/palette/palette.ts'
 type Browser = typeof globalThis & {
   button: number
-  __automata3D: { read(): Promise<Targets3D>; yaw(): number; rendererName3D(): string }
+  __automata3D: {
+    inspect: ReturnType<typeof import('@automataframework/vintage-3d').vintageInspection3D>
+    read(): Promise<Targets3D>
+    yaw(): number
+    rendererName3D(): string
+  }
 }
 test.use({
   browserName: 'chromium',
@@ -70,6 +75,48 @@ for (const backend of ['webgl2', 'webgpu']) {
       expect(Math.min(...box)).toBeGreaterThanOrEqual(44)
     const day = await sample()
     expect(Math.min(day.left, day.right, day.wall)).toBeGreaterThan(500)
+    await test.step('Inspect the built plan without changing the live courtyard', async () => {
+      const inspection = await page.evaluate(async () => {
+        const { inspect } = (globalThis as Browser)['__automata3D']
+        const draw = (offset: number) => inspect.render({ station: 'day', offset, layers: true })
+        const first = await draw(0)
+        const shifted = await draw(1)
+        const still = await draw(0)
+        if (!('layers' in first && 'layers' in shifted)) throw Error('Missing inspection layers.')
+        const layers = first.layers
+        const differences = layers.ownerIds.reduce(
+          (sum, id, i) => sum + Number(i % first.width !== first.width - 1 && shifted.layers.ownerIds[i + 1] !== id),
+          0,
+        )
+        return {
+          stations: inspect.stations().map((view) => view.station),
+          width: first.width,
+          height: first.height,
+          differences,
+          same: still.pixels.every((value, i) => value === first.pixels[i]),
+          figure: layers.ownerIds.filter((id) => id === 60001).length,
+          contrast: layers.background.some((value, i) => value !== first.pixels[i]),
+          lights: layers.lights,
+          triangles: layers.triangles,
+          drawCalls: layers.drawCalls,
+          bytes: inspect.release(),
+        }
+      })
+      expect(inspection).toMatchObject({
+        stations: ['day', 'dusk', 'night', 'rain', 'fog', 'dusk-palette'],
+        width: 640,
+        height: 360,
+        same: true,
+        contrast: true,
+        lights: 6,
+        bytes: 0,
+      })
+      expect(inspection.figure).toBeGreaterThan(500)
+      expect(inspection.differences).toBeLessThan(100)
+      expect(inspection.triangles).toBeGreaterThan(inspection.drawCalls)
+      expect(inspection.drawCalls).toBeGreaterThan(0)
+      expect(await sample()).toEqual(day)
+    })
     const values = [day.value]
     for (const name of ['Dusk', 'Night', 'Rain', 'Fog']) {
       // oxlint-disable-next-line no-await-in-loop

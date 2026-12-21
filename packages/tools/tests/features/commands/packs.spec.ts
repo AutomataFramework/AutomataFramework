@@ -55,11 +55,14 @@ test('RST-12 and RST-90 the installed inspection pack saves repeatable native st
             throw Error('Wrong camera sequence')
           frame++
           const width = 512, height = 288, size = width * height
-          const pixels = new Uint8Array(size * 4), ownerIds = new Uint8Array(size)
+          const pixels = new Uint8Array(size * 4), wide = station === 'back'
+          const ownerIds = wide ? new Uint16Array(size) : new Uint8Array(size)
+          const owners = Array(wide ? 258 : 2).fill('sky')
+          owners[owners.length - 1] = 'hero'
           pixels.fill(255,offset * 4,offset * 4 + 4)
-          ownerIds[offset] = 1
+          ownerIds[offset] = owners.length - 1
           return {width,height,pixels,layers: layers && {
-            owners:['sky','hero'],figure:'hero',background:new Uint8Array(size*4),ownerIds,depth:new Uint8Array(size),
+            owners,figure:'hero',background:new Uint8Array(size*4),ownerIds,depth:new Uint8Array(size),
             lights:1,triangles:station === 'front' ? 21 : 30,drawCalls:2,
           }}
         }

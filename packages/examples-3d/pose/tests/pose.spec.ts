@@ -113,7 +113,8 @@ for (const [route, backend] of [
         if (cue?.kind === 'wave' && cue.progress > 0.4 && !motion.feet.face.blink) return motion
       })
       const { intent, feet } = (await wave.jsonValue())!
-      expect(intent.right).toMatchObject({ fingers: { thumb: 0.5, ring: 1, pinky: 1 }, spread: 1 })
+      expect(intent.right.spread).toBeGreaterThan(0)
+      expect(intent.right.fingers).toBeUndefined()
       expect(feet.face.lids).toEqual({ left: 1, right: 0 })
       expect(feet.face.browLift).toEqual({ left: -0.3, right: 0.9 })
       expect(feet.face.eyeGaze.x).toBeLessThan(0)

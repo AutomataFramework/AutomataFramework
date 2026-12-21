@@ -29,6 +29,9 @@ export function frame3D(local: LocalPose3D, rig: Rig3D, position: Vector3D, yaw:
   function orientation(i: number): Quaternion3D {
     return i < 0 ? rootTurn : product(orientation(parent(i)), rotation(i))
   }
+  function bindTurn(i: number): Quaternion3D {
+    return i < 0 ? rootTurn : product(bindTurn(parent(i)), rig.joints[i]!.rotation3D)
+  }
   function matrix(i: number): typeof root {
     return i < 0
       ? root
@@ -51,10 +54,8 @@ export function frame3D(local: LocalPose3D, rig: Rig3D, position: Vector3D, yaw:
       tip = end + side
     const change = twoBone3D(place(a), place(b), place(tip), target, transform3D(root, pole, 0))
     const lower = product(change.lower, orientation(index(b)))
-    const before = orientation(index(tip))
     set(a, product(change.upper, orientation(index(a))))
     set(b, lower)
-    return before
   }
   function rotate(name: string, axis: keyof Vector3D, angle: number) {
     const q = turn(axis, angle)
@@ -66,6 +67,30 @@ export function frame3D(local: LocalPose3D, rig: Rig3D, position: Vector3D, yaw:
     limb,
     set,
     rotate,
+    flex(name: string, angle: number) {
+      const i = index(name)
+      const q = product(rotation(i), turn('z', angle))
+      local.rotations.splice(i * 4, 4, q.x, q.y, q.z, q.w)
+    },
+    blendFromPose(names: string[], weight: number) {
+      if (weight >= 1) return
+      const saved = names.map((name) => [index(name), rotation(index(name))] as const)
+      return () => {
+        for (const [i, start] of saved) {
+          const end = rotation(i)
+          const dot = start.x * end.x + start.y * end.y + start.z * end.z + start.w * end.w
+          const amount = dot < 0 ? -weight : weight
+          const mix = (a: number, b: number) => (1 - weight) * a + amount * b
+          const x = mix(start.x, end.x),
+            y = mix(start.y, end.y),
+            z = mix(start.z, end.z),
+            w = mix(start.w, end.w)
+          const length = Math.sqrt(x * x + y * y + z * z + w * w)
+          local.rotations.splice(4 * i, 4, x / length, y / length, z / length, w / length)
+        }
+      }
+    },
+    reset: (name: string) => set(name, bindTurn(index(name))),
     has: (name: string) => index(name) >= 0,
     rotateAround(name: string, axis: Vector3D, angle: number) {
       const scale = sine(angle / 2)

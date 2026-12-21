@@ -14,6 +14,7 @@ export { readLook3D, lookTurns3D, type LookInput3D } from './features/look-input
 export { readSkin3D, type Skin3D, type SkinModel3D } from './features/gltf-skins/read.ts'
 export { readClips3D, type RawClip3D } from './features/gltf-clips/read.ts'
 export { boneNames3D, humanoidBoneNames3D, type BoneNames3D } from './features/bone-names/names.ts'
+export { jointLimit3D } from './features/bone-rows/rows.ts'
 export { rig3D, readRig3D, remapJoints3D, type RigJoint3D, type Rig3D } from './features/rig/rig.ts'
 export { bindClip3D, type Clip3D, type ClipTrack3D } from './features/clips/clips.ts'
 export { strideLayer3D, pose3D, clips3D, poseFigure3D, clipLayer3D, jointWorld3D } from './features/pose/pose.ts'

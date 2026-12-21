@@ -14,6 +14,8 @@ const packages = join(import.meta.dir, '..', 'packages')
 const dimensionFree: Record<string, string> = {
   LedgerLine: 'A spending record in the art ledger.',
   Matrix4: 'The number specifies the matrix size.',
+  boneRowsGLSL: 'GLSL declaration of the fixed mat3x4 buffer layout.',
+  boneRowsWGSL: 'WGSL declaration of the same buffer layout.',
   // Both 2D and 3D implement the same renderer strategy.
   Stage: 'Renderer-independent stage',
   createStats: 'shared frame counter',

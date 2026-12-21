@@ -14,6 +14,8 @@ export function link3D(gl: WebGL2RenderingContext, resources: Resources3D, verte
   attach(gl.FRAGMENT_SHADER, fragment)
   gl.linkProgram(program)
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program)!)
+  const bones = gl.getUniformBlockIndex(program, 'BoneRows')
+  if (bones !== gl.INVALID_INDEX) gl.uniformBlockBinding(program, bones, 0)
   return program
 }
 export function glScreen3D(gl: WebGL2RenderingContext, resources: Resources3D) {

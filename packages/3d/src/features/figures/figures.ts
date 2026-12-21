@@ -1,3 +1,4 @@
+import { boneRows3D } from '../bone-rows/rows.ts'
 import { z } from 'zod'
 import type { Rig3D } from '../rig/rig.ts'
 import { partOf, type Context, type OpenStage, type Result } from '@automataframework/core'
@@ -132,13 +133,7 @@ export function drawFigure3D(
   const prepared = draws().get(figure)
   if (!prepared) throw new Error(`List ${figure} as a figure3D file in automata.json.`)
   const { parts, order } = prepared
-  const joints = new Float32Array(order.length * 12)
-  for (const [index, joint] of order.entries()) {
-    if (pose.matrices.length < (joint + 1) * 16) throw new Error(`The pose for ${figure} is missing joint ${joint}.`)
-    for (let row = 0; row < 3; row++)
-      for (let column = 0; column < 4; column++)
-        joints[index * 12 + row * 4 + column] = pose.matrices[joint * 16 + column * 4 + row]!
-  }
+  const joints = boneRows3D(order, pose.matrices)
   const root = pose.root ?? pose.matrices
   queueFigure3D(
     parts,

@@ -58,6 +58,7 @@ export function pipeline3D(
       const lights = lighting3D(settings, shot.target3D, time)
       const solid: Command3D[] = []
       const pass = passes(frame, shot, frameTargets.width, frameTargets.height, (command) => solid.push(command))
+      resources.bones().begin()
       renderer.shadow(lights, solid)
       const submit = surface.begin(
         screenData3D(settings, time, gridOffset3D(frame.projection, frameTargets.width, frameTargets.height)),
@@ -65,10 +66,8 @@ export function pipeline3D(
       if (counts) counts.triangles = counts.drawCalls = 0
       const draw = (command: Command3D) => {
         if (counts) {
-          const {
-            vertices,
-            shader: { layout },
-          } = command
+          const { vertices, shader } = command
+          const { layout } = shader
           const count = vertices.length / layout.widths.reduce((sum, width) => sum + width, 0)
           counts.triangles += layout.instances ? count * 2 : count / 3
           counts.drawCalls++

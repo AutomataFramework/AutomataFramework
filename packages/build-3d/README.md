@@ -191,7 +191,7 @@ Choose one of `--height`, `--longest` (both in metres) or `--scale` (a multiplie
 longest side must be between 0.05 and 50 metres.
 
 Choose `prop-small`, `prop`, `prop-large`, `structure`, `tree`, `foliage`, `soft` or `figure`. Figures need
-one skin with up to 64 named joints and four weights per vertex. State `--camera world` or `--camera props`
+one skin with up to 128 named joints and four weights per vertex. State `--camera world` or `--camera props`
 for structures and models over three metres along all three axes. Foliage and soft assets default to no
 camera collision. Other small models default to `props`.
 

@@ -2,7 +2,7 @@ import { pondVertexGLSL, pondGLSL } from '../water-low/pond.ts'
 import { fogGLSL } from '../height-fog/fog.ts'
 import { toneShader3D } from '../tone-map/shader.ts'
 export const headerGLSL = `
-uniform highp vec4 d[216];
+uniform highp vec4 d[24];
 uniform highp sampler2D offsets;`
 export const resultGLSL = `
 layout(location=0) out vec4 colour;

@@ -1,9 +1,11 @@
-import type { GraphicsBackend3D, TextureSource3D, BuiltMesh3D } from '@automataframework/3d'
+import { boneRowPool3D, type GraphicsBackend3D, type TextureSource3D, type BuiltMesh3D } from '@automataframework/3d'
 import { vintageMaterial3D } from '../material-shaders/material.ts'
 
 export function resources3D(backend: GraphicsBackend3D) {
+  let pool: ReturnType<typeof boneRowPool3D> | undefined
   const releases: (() => void)[] = []
   return {
+    bones: () => (pool ??= boneRowPool3D(backend)),
     keep<Value>(value: Value, bytes: number, release: (value: Value) => void) {
       if (bytes) backend.account(bytes)
       releases.push(() => {
@@ -13,6 +15,7 @@ export function resources3D(backend: GraphicsBackend3D) {
       return value
     },
     close() {
+      pool?.close()
       while (releases.length) releases.pop()!()
     },
   }
@@ -21,9 +24,7 @@ export type Resources3D = ReturnType<typeof resources3D>
 export type Pixels3D = TextureSource3D | { offsets: Float32Array<ArrayBuffer> }
 export const white3D = { width: 1, height: 1, bytes: new Uint8Array([255, 255, 255, 255]) }
 export const still3D = { offsets: new Float32Array(4) }
-function mipCount(width: number, height: number) {
-  return Math.floor(Math.log2(Math.max(width, height))) + 1
-}
+const mipCount = (width: number, height: number) => Math.floor(Math.log2(Math.max(width, height))) + 1
 function memory(width: number, height: number) {
   let bytes = 0
   for (let levels = mipCount(width, height); levels > 0; levels--) {

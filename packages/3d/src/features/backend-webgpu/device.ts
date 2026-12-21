@@ -1,3 +1,4 @@
+import type { BoneRowPool3D } from '../bone-rows/pool.ts'
 import { pipeline } from '../webgpu-pipeline/pipeline.ts'
 import { skinBuffers3D } from '../webgpu-skin/buffers.ts'
 import {
@@ -22,7 +23,7 @@ function attachment(texture: GPUTexture, clearValue: GPUColor = [0, 0, 0, 0]): G
 }
 
 const wrap = (mode?: number) => (mode === 33071 ? 'clamp-to-edge' : mode === 33648 ? 'mirror-repeat' : 'repeat')
-export function webgpuBackend3D(context: GPUCanvasContext, device: GPUDevice): GraphicsBackend3D {
+export function webgpuBackend3D(context: GPUCanvasContext, device: GPUDevice, pool: BoneRowPool3D): GraphicsBackend3D {
   const { canvas } = context
   const { RENDER_ATTACHMENT, COPY_SRC, TEXTURE_BINDING, COPY_DST } = GPUTextureUsage
   context.configure({ device, format: colourFormat, usage: RENDER_ATTACHMENT | COPY_SRC })
@@ -30,7 +31,7 @@ export function webgpuBackend3D(context: GPUCanvasContext, device: GPUDevice): G
   const buffers = new Map<Geometry3D, GPUBuffer>()
   const textures = new Map<Texture3D, GPUTexture>()
   const samplers = new Map<Texture3D, GPUSampler>()
-  const skin = skinBuffers3D(device, GPUBufferUsage)
+  const skin = skinBuffers3D(device, GPUBufferUsage, pool)
   const uniforms: GPUBuffer[] = []
   let width = 0,
     height = 0
@@ -61,6 +62,7 @@ export function webgpuBackend3D(context: GPUCanvasContext, device: GPUDevice): G
   let scratch: GPUTexture | undefined
   const blends = new Map<Program3D, GPURenderPipeline>()
   function drawSurfaces(frame: SurfaceFrame3D | FadedFrame3D[number]) {
+    if ('background' in frame) pool.begin()
     const { program, draws } = frame
     const weight = 'weight' in frame ? frame.weight : undefined
     const background = 'background' in frame ? frame.background : undefined
@@ -99,7 +101,7 @@ export function webgpuBackend3D(context: GPUCanvasContext, device: GPUDevice): G
         const texture = draw.geometry.texture
         const entries: GPUBindGroupEntry[] = [{ binding: 0, resource: { buffer } }]
         if (mode) entries.push({ binding: 4, resource: depth.createView() })
-        if (draw.joints) entries.push(skin.bind(pass, index, draw.geometry.skin!, draw.joints))
+        if (draw.joints) entries.push(skin.bind(pass, draw.geometry.skin!, draw.joints))
         if (texture)
           entries.push(
             { binding: 1, resource: textures.get(texture)!.createView() },
@@ -242,6 +244,7 @@ export function webgpuBackend3D(context: GPUCanvasContext, device: GPUDevice): G
       buffers.delete(geometry)
     },
     release() {
+      pool.close()
       for (const texture of textures.values()) texture.destroy()
       textures.clear()
       samplers.clear()

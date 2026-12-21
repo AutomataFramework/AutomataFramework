@@ -7,6 +7,8 @@ import { join } from 'node:path'
 import { readGlb3D, readSkin3D } from '@automataframework/3d/scene'
 import { readRgba3D } from '@automataframework/3d/bake'
 import { prepareAsset3D, checkModels3D } from '../src/index.ts'
+import { bendyFull87, checked } from '../../3d/tests/lib/figure-fixture.ts'
+import { glb } from '../../3d/tests/lib/glb.ts'
 import { intakeModel } from './asset-model.ts'
 import { prepareModel } from '../src/features/asset-read/read.ts'
 const roots: string[] = []
@@ -85,6 +87,12 @@ test('RST-32 the fitted box contains all corners of the prepared crate', () => {
   for (const { positions } of model.value.meshes)
     expect(positions.every((v, i) => Math.abs(v - collision.center[i % 3]) <= collision.size[i % 3] / 2)).toBe(true)
 }, 30000)
+test('RST-102 figure preparation keeps every joint of the 87-joint fixture', () => {
+  const bytes = prepareModel(glb(bendyFull87()), { class: 'figure', height: 2 })
+  const skin = checked(readSkin3D(checked(readGlb3D('figure', bytes)), 'figure'))
+  expect(skin.joints).toHaveLength(87)
+})
+
 test('figure preparation preserves a readable skin', () => {
   const source = readFileSync(join(import.meta.dirname, '../../base-3d/models/automata-boy.glb'))
   const result = readGlb3D('figure', prepareModel(source, { class: 'figure', height: 2 }))

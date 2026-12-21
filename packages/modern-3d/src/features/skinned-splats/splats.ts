@@ -23,7 +23,7 @@ const splat3D: Shader3D = {
    vec3 position=first.xyz,normal=vec3(first.w,second.xy),major=vec3(second.zw,third.x),minor=third.yzw;
    vec3 delta;mat4 skin=skinMatrix(delta,attributeAt(4),attributeAt(5),attributeAt(6),attributeAt(7));
    mat4 transform=mat4(d[0],d[1],d[2],d[3]);
-   mat4 model=mat4(d[212],d[213],d[214],d[215]);
+   mat4 model=mat4(d[20],d[21],d[22],d[23]);
    world=(model*(skin*vec4(position,1.)+vec4(delta,0.))).xyz;
    vec4 p=transform*vec4(world,1.);
    mat4 m=transform*model*skin;
@@ -59,7 +59,7 @@ const splat3D: Shader3D = {
    let position=first.xyz;let normal=vec3f(first.w,second.xy);let major=vec3f(second.zw,third.x);let minor=third.yzw;
    let skin=skinMatrix(splatData[slot+4u],splatData[slot+5u],splatData[slot+6u],splatData[slot+7u]);
    let transform=projection();
-   let model=mat4x4f(d[212],d[213],d[214],d[215]);
+   let model=mat4x4f(d[20],d[21],d[22],d[23]);
    let world=model*(skin.matrix*vec4f(position,1.)+vec4f(skin.delta,0.));
    let p=transform*world;
    let m=transform*model*skin.matrix;
@@ -117,6 +117,7 @@ function interleave(
   }
   return result
 }
+const identity = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0])
 export function figures3D(settings: ModernSettings3D) {
   const textures = new WeakMap<TextureSource3D, TextureSource3D>()
   function albedo(source?: TextureSource3D) {
@@ -148,6 +149,7 @@ export function figures3D(settings: ModernSettings3D) {
     if (!variants.has(stride)) variants.set(stride, interleave(geometry, splat, stride, cloth?.attributes))
     return {
       figure: !!batch.joints,
+      rows: batch.joints ?? identity,
       shader: splat ? splat3D : mesh3D,
       vertices: variants.get(stride)!,
       data,

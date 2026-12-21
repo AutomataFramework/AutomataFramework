@@ -39,7 +39,7 @@ const wgsl =
  result[0]=total/512.;
 }`
 const rows = Array.from({ length: 20 }, (_, i) => {
-  const data = new Float32Array(416 * 4)
+  const data = new Float32Array(32 * 4)
   data[0] = (1 + (i % 10)) / 10
   data[1] = Math.floor(i / 10)
   data.set(directionalEnergy3D(data[0]!), 40)
@@ -79,7 +79,7 @@ test('RST-51 white furnace keeps energy across the roughness sweep on WebGL2 and
         layout: 'auto',
         compute: { module: device.createShaderModule({ code: wgslSource }) },
       })
-      const input = device.createBuffer({ size: 416 * 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST })
+      const input = device.createBuffer({ size: 32 * 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST })
       const output = device.createBuffer({ size: 4, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC })
       const read = device.createBuffer({
         size: 4 * values.length,

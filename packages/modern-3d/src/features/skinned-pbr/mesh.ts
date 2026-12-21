@@ -1,3 +1,4 @@
+import { boneRowsGLSL, boneRowsWGSL } from '@automataframework/3d'
 import { cross3D, dot3D, type Vector3D } from '@automataframework/core'
 import { resultGLSL } from '../pbr-shaders-low/low.ts'
 import { type Shader3D, uniforms3D } from '../pbr-shaders/vertices.ts'
@@ -33,12 +34,11 @@ export function figureData3D(
   data.set(projection)
   for (const column of [0, 4, 8, 12]) {
     const { x, y, z } = modelColumn(projection, batch.uniforms, column)
-    data.set([x, y, z, Number(column === 12)], 848 + column)
+    data.set([x, y, z, Number(column === 12)], 80 + column)
   }
   const rim = batch.joints ? (settings.film?.figureRim ?? 0) : 0
   data.set([0.46 * rim, 0.72 * rim, rim, opacity], 40)
   settings.bindProbes?.(root, data)
-  data.set(batch.joints ?? [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0], 80)
   return data
 }
 const jointAttributes = `
@@ -46,13 +46,12 @@ layout(location=5) in vec4 indices;
 layout(location=6) in vec4 weights;
 layout(location=7) in vec4 particles;
 layout(location=8) in vec4 influence;`
-export const skinGLSL = `
+export const skinGLSL = `${boneRowsGLSL}
 mat4 skinMatrix(out vec3 offset,vec4 indices,vec4 weights,vec4 particles,vec4 influence){
  mat4 m=mat4(0.);
  offset=vec3(0.);
  for(int i=0;i<4;i++){
-   int first=20+int(indices[i])*3;
-   for(int j=0;j<3;j++) m[j]+=d[first+j]*weights[i];
+   for(int j=0;j<3;j++) m[j]+=boneRows[int(indices[i])][j]*weights[i];
    offset+=texelFetch(offsets,ivec2(int(particles[i]),0),0).xyz*influence[i];
  }
  m[3].w=1.;
@@ -69,17 +68,19 @@ vec3 lighting(){
  return .1+.48*max(vec3(0.),ambient);
 }`
 export const skinWGSL = `
+${boneRowsWGSL(0, 10)}
+${boneRowsWGSL(0, 11).replace('boneRows', 'priorRows')}
 struct Skin { matrix:mat4x4f, delta:vec3f, prior:mat4x4f }
 fn skinMatrix(indices:vec4f,weights:vec4f,particles:vec4f,influence:vec4f)->Skin{
  var m:mat4x4f; var last:mat4x4f; var delta:vec3f;
  for(var i=0;i<4;i++){
-   let first=20+i32(indices[i])*3;
-   for(var j=0;j<3;j++){m[j]+=d[first+j]*weights[i];last[j]+=d[first+j+200]*weights[i];}
+   let joint=u32(indices[i]);
+   for(var j=0;j<3;j++){m[j]+=boneRows[joint][j]*weights[i];last[j]+=priorRows[joint][j]*weights[i];}
    delta+=textureLoad(offsets,vec2i(i32(particles[i]),0),0).xyz*influence[i];
  }
  m[3].w=1.;
  last[3].w=1.;
- return Skin(transpose(m),delta,mat4x4f(d[412],d[413],d[414],d[415])*transpose(last));
+ return Skin(transpose(m),delta,mat4x4f(d[28],d[29],d[30],d[31])*transpose(last));
 }
 fn lighting(world:vec3f,axis:vec3f)->vec3f{
  let n=axis/max(length(axis),0.000001);
@@ -99,7 +100,7 @@ export const mesh3D: Shader3D = {
  out vec2 uv; out vec3 pigment;
  void main(){
    vec3 delta;mat4 skin=skinMatrix(delta,indices,weights,particles,influence);
-   world=(mat4(d[212],d[213],d[214],d[215])*(skin*vec4(position,1.)+vec4(delta,0.))).xyz;
+   world=(mat4(d[20],d[21],d[22],d[23])*(skin*vec4(position,1.)+vec4(delta,0.))).xyz;
    gl_Position=mat4(d[0],d[1],d[2],d[3])*vec4(world,1.);
    uv=coordinates;
    axis=mat3(d[4].xyz,d[5].xyz,d[6].xyz)*mat3(skin)*normal; pigment=tint*d[8].rgb;
@@ -111,7 +112,7 @@ export const mesh3D: Shader3D = {
  struct Point{@builtin(position) position:vec4f,@location(0) uv:vec2f,@location(1) pigment:vec3f,@location(2) world:vec3f,@location(3) axis:vec3f,@location(4) prior:vec3f}
  @vertex fn vertex(@location(0) position:vec3f,@location(1) normal:vec3f,@location(2) uv:vec2f,@location(3) tint:vec3f,${skinInputs3D})->Point{
    let skin=skinMatrix(indices,weights,particles,influence);
-   let world=mat4x4f(d[212],d[213],d[214],d[215])*(skin.matrix*vec4f(position,1.)+vec4f(skin.delta,0.));
+   let world=mat4x4f(d[20],d[21],d[22],d[23])*(skin.matrix*vec4f(position,1.)+vec4f(skin.delta,0.));
    let axis=mat3x3f(d[4].xyz,d[5].xyz,d[6].xyz)*(skin.matrix*vec4f(normal,0.)).xyz;
    return Point(projection()*world,uv,tint*d[8].rgb,world.xyz,axis,(skin.prior*vec4f(position,1.)).xyz);
  }

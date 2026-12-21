@@ -104,21 +104,25 @@ test('RST-60 Less motion stops jitter and keeps history until a resize', () => {
   expect(matrix[12]).toBe(0)
 })
 const pose = (id: number, x: number) => {
-  const data = new Float32Array(1664)
+  const data = new Float32Array(128)
   data[35] = id
-  data[80] = x
-  data[860] = x + 1
-  return data
+  data[92] = x + 1
+  const rows = new Float32Array(128 * 12)
+  rows[127 * 12 + 3] = x
+  return [data, rows] as const
 }
 test('prior joint and model transforms follow the owner across reordered draws', () => {
   const history = poseHistory3D()
   const start = history()
-  start(pose(1, 2))
-  start(pose(2, 3))
+  start(...pose(1, 2))
+  const initial = pose(2, 3)
+  expect(start(...initial)).toBe(initial[1])
+  initial[1].fill(0)
   const next = history()
   const moved = pose(2, 7)
-  next(moved)
-  expect([moved[880], moved[1660]]).toEqual([3, 4])
+  const prior = next(...moved)
+  expect(next(...moved)).toBe(prior)
+  expect([prior[127 * 12 + 3], moved[0][124]]).toEqual([3, 4])
 })
 test('a mood change moves the shadow cascades and dims the incident sun in place', () => {
   const sun = { ...moodSun3D.day }

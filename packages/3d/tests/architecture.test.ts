@@ -19,7 +19,7 @@ function imports(path: string) {
   )
 }
 test('3D-1 and 3D-2 each part uses only earlier features', () => {
-  expect(parted['3d']).toHaveLength(78)
+  expect(parted['3d']).toHaveLength(79)
   expect(layers.slice(layers.indexOf('frame-hooks'), layers.indexOf('stage'))).toEqual([
     'frame-hooks',
     'frame-pipeline',
@@ -125,6 +125,7 @@ const sceneParts = new Set([
 const bakeParts = new Set(['png', 'bake-sample', 'bake-splats', 'glb-write', 'bake'])
 const drawingParts = new Set([
   'backend',
+  'bone-rows',
   'webgpu-skin',
   'webgpu-pipeline',
   'backend-webgpu',
@@ -154,16 +155,21 @@ const drawingParts = new Set([
 ])
 test('3D-6 and FIG-8 entry points stay inside their named layers', () => {
   expect([...sceneParts, ...bakeParts, ...drawingParts].toSorted()).toEqual(layers.toSorted())
+  const rows = join(source, 'features/bone-rows/rows.ts')
   for (const file of files(source)) {
     const part = feature(file)
-    const scene = file === join(source, 'scene.ts') || sceneParts.has(part)
+    const scene = file === rows || file === join(source, 'scene.ts') || sceneParts.has(part)
     const bake = file === join(source, 'bake.ts') || bakeParts.has(part)
     if (scene || bake) expect(read(file)).not.toMatch(/\b(?:document|window|navigator)\b|GPU|WebGL/)
     for (const name of imports(file)) {
       if (name.startsWith('.')) {
-        const target = feature(resolve(dirname(file), name))
+        const path = resolve(dirname(file), name)
+        const target = feature(path)
         expect(
-          sceneParts.has(target) || (bake && bakeParts.has(target)) || (!scene && !bake && drawingParts.has(target)),
+          path === rows ||
+            sceneParts.has(target) ||
+            (bake && bakeParts.has(target)) ||
+            (!scene && !bake && drawingParts.has(target)),
           file + ' imports ' + name,
         ).toBe(true)
       } else if (name.startsWith('node:')) expect(bakeParts.has(part)).toBe(true)

@@ -49,10 +49,10 @@ test('FIG-17 checks the skin and clip against the model', async () => {
   await reject('no skin', (source) => {
     Reflect.deleteProperty(source.nodes[0]!, 'skin')
   })
-  await reject('65 joints', (source) => {
+  await reject('129 joints', (source) => {
     const skin = source.skins[0]!
     Reflect.deleteProperty(skin, 'inverseBindMatrices')
-    for (let i = 7; i < 65; i++)
+    for (let i = 7; i < 129; i++)
       skin.joints.push(source.nodes.push({ name: 'extra' + i, children: [], scale: [1, 1, 1] }) - 1)
   })
   await reject('no clip named', (source) => {

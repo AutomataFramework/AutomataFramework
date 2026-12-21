@@ -5,6 +5,8 @@ export { run3D } from './features/run/run.ts'
 export * from './features/draw/index.ts'
 export type { Placement3D, Light3D, DrawLight3D, Surface3D } from './features/surfaces/surfaces.ts'
 export * from './features/backend/index.ts'
+export * from './features/bone-rows/rows.ts'
+export { boneRowsGLSL, boneRowsWGSL, boneRowPool3D, type BoneRowPool3D } from './features/bone-rows/pool.ts'
 export { openBackend3D } from './features/backend-open/open.ts'
 export { meshSurface3D } from './features/mesh-surface/mesh.ts'
 export type {

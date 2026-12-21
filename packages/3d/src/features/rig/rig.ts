@@ -1,3 +1,4 @@
+import { jointLimit3D } from '../bone-rows/rows.ts'
 import { trait, cross3D, dot3D, length3D, type Vector3D, type Result } from '@automataframework/core'
 import { compose3D, multiply3D, type Matrix4, type Quaternion3D } from '../maths/matrix.ts'
 import { readSkin3D, type SkinModel3D } from '../gltf-skins/read.ts'
@@ -85,10 +86,10 @@ function namedSkin(model: SkinModel3D, file: string, names: BoneNames3D) {
   const skin = readSkin3D(model, file)
   if (!skin.ok) return skin
   const joints = skin.value.joints
-  if (joints.length > 64)
+  if (joints.length > jointLimit3D)
     return failure(
       file,
-      'has ' + joints.length + ' joints and a figure can have 64',
+      'has ' + joints.length + ' joints and a figure can have ' + jointLimit3D,
       'Remove the joints that move no point, such as twist and IK joints.',
     )
   const seen = new Map<string, string>()

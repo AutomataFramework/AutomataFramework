@@ -26,6 +26,8 @@ export function link3D(gl: WebGL2RenderingContext, resources: Resources3D, verte
   attach(gl.FRAGMENT_SHADER, fragment)
   gl.linkProgram(program)
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program)!)
+  const bones = gl.getUniformBlockIndex(program, 'BoneRows')
+  if (bones !== gl.INVALID_INDEX) gl.uniformBlockBinding(program, bones, 0)
   return program
 }
 export function glDraw3D(gl: WebGL2RenderingContext, resources: Resources3D) {
@@ -33,7 +35,7 @@ export function glDraw3D(gl: WebGL2RenderingContext, resources: Resources3D) {
   const programs = new Map<Shader3D, WebGLProgram>()
   const vertices = glVertices3D(gl, resources),
     image = glImages3D(gl, resources)
-  function draw({ shader, vertices: points, data, image: source, cloth, figure, blend }: Command3D) {
+  function draw({ shader, vertices: points, data, rows, image: source, cloth, figure, blend }: Command3D) {
     let program = programs.get(shader)
     if (!program) {
       program = link3D(
@@ -45,6 +47,7 @@ export function glDraw3D(gl: WebGL2RenderingContext, resources: Resources3D) {
       programs.set(shader, program)
     }
     gl.useProgram(program)
+    if (rows) gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, resources.bones().buffer(rows))
     gl.uniform4fv(gl.getUniformLocation(program, 'd[0]'), data)
     image(cloth ?? still3D, 1)
     gl.uniform1i(gl.getUniformLocation(program, 'offsets'), 1)
@@ -81,7 +84,7 @@ export function gpuDraw3D(device: GPUDevice, resources: Resources3D) {
   let index = 0
   function draw(
     pass: GPURenderPassEncoder,
-    { shader, vertices: points, data, image: source = white3D, cloth, figure, blend }: Command3D,
+    { shader, vertices: points, data, rows, image: source = white3D, cloth, figure, blend }: Command3D,
   ) {
     const variants = programs.get(shader) ?? []
     programs.set(shader, variants)
@@ -139,6 +142,7 @@ export function gpuDraw3D(device: GPUDevice, resources: Resources3D) {
     if (!shader.depthOnly) entries.push(...shadow.entries)
     if (!shader.depthOnly && !shader.layout.instances)
       entries.push({ binding: 1, resource: image(source) }, { binding: 2, resource: samplers.get(key)! })
+    if (rows) entries.push({ binding: 6, resource: { buffer: resources.bones().buffer(rows) as GPUBuffer } })
     if (cloth) entries.push({ binding: 3, resource: image(cloth) })
     pass.setPipeline(pipeline)
     pass.setBindGroup(0, device.createBindGroup({ layout: pipeline.getBindGroupLayout(0), entries }))

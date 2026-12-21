@@ -74,9 +74,9 @@ test('FIG-2 invalid skin data names the file, cause and repair', () => {
   refuse(/weights/, (mesh) => {
     mesh.accessor(mesh.meshes[0]!.attributes.WEIGHTS_0!).fill(0, 0, 4)
   })
-  refuse(/65 joints/, ({ source }) => {
+  refuse(/^hero\.glb has 129 joints and a figure can have 128\.$/, ({ source }) => {
     delete source.skins[0]!.inverseBindMatrices
-    for (let index = 7; index < 65; index++)
+    for (let index = 7; index < 129; index++)
       source.skins[0]!.joints.push(source.nodes.push({ name: 'extra' + index, children: [] }) - 1)
   })
 })
@@ -93,7 +93,7 @@ test('fixture variants retain the weighted skeleton and extra joints for prepara
     const { joints, weights } = skin.primitives[0]!
     expect(new Set(joints.filter((_, index) => weights[index]! > 0)).size).toBe(active)
     expect(Buffer.from(mesh.meshes[0]!.material.texture!.bytes).readUInt32BE(16)).toBe(size)
-    expect(readRig3D(mesh, file).ok).toBe(total <= 64)
+    expect(checked(readRig3D(mesh, file)).joints).toHaveLength(total)
   }
 })
 

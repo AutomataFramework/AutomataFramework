@@ -1,5 +1,5 @@
 import { clamp, length3D } from '@automataframework/core'
-import type { DrawList3D } from '@automataframework/3d'
+import type { DrawList3D, TextureSource3D } from '@automataframework/3d'
 import type { FigureBatch3D, ModernSettings3D } from '../material-settings/settings.ts'
 import { still3D } from '../frame-targets/resources.ts'
 import { resultGLSL } from '../pbr-shaders-low/low.ts'
@@ -90,6 +90,11 @@ function splatLod3D(pixels: number, count: number, lod: ModernSettings3D['splatL
   const scale = lod.nearScale * Math.sqrt(stride) * (1 + 0.14 * distance) * clamp(Math.sqrt(20000 / count), 0.8, 1)
   return { stride, scale }
 }
+// Both glTF base-colour pictures and decoded splats arrive in sRGB. Keep tint and coverage linear.
+function linear(channel: number) {
+  return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4
+}
+const channels = Uint8Array.from({ length: 256 }, (_, i) => Math.round(255 * linear(i / 255)))
 function interleave(
   { vertices, skin }: FigureBatch3D['geometry'],
   splat: boolean,
@@ -102,6 +107,7 @@ function interleave(
   const indices = skin && new Uint32Array(skin.buffer, skin.byteOffset, skin.length)
   for (let index = 0, target = 0; index < vertices.length / width; index += stride, target += step) {
     result.set(vertices.subarray(index * width, (index + 1) * width), target)
+    if (splat) for (let i = target + 12; i < target + 15; i++) result[i] = linear(result[i]!)
     const start = target + step - 16
     if (skin && indices) {
       result.set(indices.subarray(index * 8, index * 8 + 4), start)
@@ -112,6 +118,15 @@ function interleave(
   return result
 }
 export function figures3D(settings: ModernSettings3D) {
+  const textures = new WeakMap<TextureSource3D, TextureSource3D>()
+  function albedo(source?: TextureSource3D) {
+    if (!source) return
+    if (!textures.has(source)) {
+      const bytes = source.bytes.map((value, i) => (i % 4 === 3 ? value : channels[value]!))
+      textures.set(source, { ...source, bytes })
+    }
+    return textures.get(source)
+  }
   const cache = new WeakMap<object, Map<number, Vertices3D>>()
   return (batch: FigureBatch3D, frame: DrawList3D, width: number, height: number, opacity = 1): Command3D => {
     const { geometry } = batch
@@ -136,7 +151,7 @@ export function figures3D(settings: ModernSettings3D) {
       shader: splat ? splat3D : mesh3D,
       vertices: variants.get(stride)!,
       data,
-      image: geometry.texture,
+      image: albedo(geometry.texture),
       cloth: cloth ?? still3D,
       blend: opacity < 1,
     }

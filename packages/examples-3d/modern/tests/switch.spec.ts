@@ -93,25 +93,56 @@ for (const backend of ['webgl2', 'webgpu'])
       await button(/^(Tap|Click) to try$/).tap()
       await button('Start').tap()
       await page.waitForFunction(() => (globalThis as Browser)['__automata'].state().tick > 1)
-      const measure = () =>
-        page.evaluate(async () => {
-          const host = globalThis as Browser
-          const { stage } = host['__automata3D']
-          const { owner, width, height } = await new Promise<Targets3D>((resolve) => {
-            const draw = stage.draw
-            stage.draw = (game, state) => {
-              stage.draw = draw
-              draw(game, state)
-              resolve(stage.readTargets3D())
+      const measure = (checkDay = false) =>
+        page.evaluate(
+          async (example) => {
+            const host = globalThis as Browser
+            const { stage } = host['__automata3D']
+            const { owner, colour, width, height } = await new Promise<Targets3D>((resolve) => {
+              const draw = stage.draw
+              stage.draw = (game, state) => {
+                stage.draw = draw
+                draw(game, state)
+                resolve(stage.readTargets3D())
+              }
+            })
+            const { game, tick } = host['__automata'].state()
+            if (!owner.some((id) => id > 0)) throw Error('No visible scene')
+            if (Object.keys(game).some((key) => /^(look|tier|exposure|history)$/i.test(key)))
+              throw Error('Rendering in game state')
+            // The gallery wall, hall floor and market wall with its sign keep their built owner IDs.
+            const surface = example === 'modern' ? 4 : example === 'sectors' ? 1 : example === 'world' ? 5 : 0
+            if (example === 'world' || example === 'looks') {
+              let skin = 0
+              for (const [i, id] of owner.entries())
+                if (id === 60001 && colour[4 * i]! > colour[4 * i + 2]! + 35) skin++
+              if (skin < 100) throw Error('Missing warm figure tones')
             }
-          })
-          const { game, tick } = host['__automata'].state()
-          if (!owner.some((id) => id > 0)) throw Error('No visible scene')
-          if (Object.keys(game).some((key) => /^(look|tier|exposure|history)$/i.test(key)))
-            throw Error('Rendering in game state')
-          return { tick, backend: stage.rendererName3D(), size: Math.min(width, height) }
-        })
-      const first = await measure()
+            if (surface) {
+              let samples = 0,
+                dark = 0,
+                blue = 0,
+                warm = 0
+              for (const [i, id] of owner.entries()) {
+                if (id !== surface) continue
+                const red = colour[i * 4]!,
+                  green = colour[i * 4 + 1]!,
+                  ink = colour[i * 4 + 2]!
+                samples++
+                if (Math.max(red, green, ink) < 16) dark++
+                if (ink > red + 25) blue++
+                if (red > 35 && red > green + 10) warm++
+              }
+              if (samples < 100 || dark > samples * 0.005)
+                throw Error(example + ' dark surface pixels ' + dark + '/' + samples)
+              if (example === 'world' && blue < 20) throw Error('Missing waymark')
+              if (example === 'modern' && warm < samples / 2) throw Error('Missing warm wood')
+            }
+            return { tick, backend: stage.rendererName3D(), size: Math.min(width, height) }
+          },
+          checkDay ? name : '',
+        )
+      const first = await measure(true)
       expect(first.backend).toBe(backend)
       expect(first.size).toBeLessThan(360)
       const toggle = button(name === 'sectors' ? 'Light' : 'Style')
@@ -119,10 +150,22 @@ for (const backend of ['webgl2', 'webgpu'])
       expect(await page.evaluate(overlaps)).toEqual([])
       await toggle.tap()
       await expect.poll(async () => (await measure()).size, { timeout: 20000 }).toBe(360)
+      expect(await page.evaluate(overlaps)).toEqual([])
       await page.keyboard.press(name === 'sectors' ? 'KeyB' : 'KeyL')
       await expect.poll(async () => (await measure()).size, { timeout: 20000 }).toBe(first.size)
       expect((await measure()).tick).toBeGreaterThan(first.tick)
       await page.setViewportSize({ width: 360, height: 640 })
+      await page.waitForFunction(() => {
+        const canvas = document.querySelector('canvas')!
+        return canvas.clientHeight > canvas.clientWidth
+      })
+      await measure(true)
+      await expect(toggle).toBeVisible()
+      if (name === 'props') {
+        await expect(page.locator('.words-chip')).toHaveCount(2)
+        await expect(button('Box')).toBeVisible()
+      }
+      expect(await page.evaluate(overlaps)).toEqual([])
       await toggle.tap()
       await expect.poll(async () => (await measure()).size, { timeout: 20000 }).toBe(360)
       expect(await page.evaluate(overlaps)).toEqual([])

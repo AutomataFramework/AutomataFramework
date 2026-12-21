@@ -122,7 +122,7 @@ export function pipeline3D(options: Partial<ModernSettings3D>) {
       const { width, height } = frameTargets
       const remember = history()
       const solid = [...meshes, ...frame.solid.draws.map((batch) => figure(batch, frame, width, height))]
-      const casters = solid.filter((command) => !command.atlas || !command.data[22])
+      const casters = solid.filter((command) => !command.atlas || (!command.decal && !command.data[22]))
       const { projection, data } = camera(frame.projection, shot.position3D)
       const submit = surface.begin(casters, shot.position3D, data)
       const { x, y, z } = shot.position3D

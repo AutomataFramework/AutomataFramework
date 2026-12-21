@@ -12,7 +12,7 @@
     },
     {
       "id": "collision",
-      "label": "Collision",
+      "label": "Box",
       "kind": "button",
       "keys": ["KeyA"],
       "pad": ["button:0"]

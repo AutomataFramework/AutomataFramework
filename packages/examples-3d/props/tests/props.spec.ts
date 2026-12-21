@@ -89,7 +89,7 @@ for (const backend of ['webgl2', 'webgpu']) {
     expect(far.right).toBeLessThan(middle.right)
     await page.getByRole('button', { name: 'LOD', exact: true }).tap()
     await expect(header).toContainText('Close')
-    await page.getByRole('button', { name: 'Collision', exact: true }).tap()
+    await page.getByRole('button', { name: 'Box', exact: true }).tap()
     await expect(collision).toContainText('On')
     expect((await sample()).value).not.toBe(day.value)
     const canvas = page.locator('canvas').first()

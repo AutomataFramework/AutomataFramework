@@ -14,6 +14,7 @@ export async function waymark() {
   context.drawImage(image, 0, 0)
   const textures = { waymark: { width, height, bytes: read() } }
   // Vintage flips the decal in its shader. Modern samples the material in linear colour.
+  context.globalCompositeOperation = 'copy'
   context.setTransform(1, 0, 0, -1, 0, height)
   context.drawImage(image, 0, 0)
   image.close()

@@ -29,6 +29,8 @@ export function sceneCommands3D(
     const vertices = packScene3D(mesh)
     // Adjacent sectors share a wall plane, with one inward normal per side.
     data[35] = Number(!!mesh.lightmapRegion)
+    const decal = mesh.material?.startsWith('decal-') ?? false
+    data[31] = Number(decal)
     if (mesh.lightmapRegion && material.baked) {
       for (let i = 0; i < mesh.sky.length; i++) {
         vertices[17 * i + 11]! *= 2048 / material.baked.width
@@ -53,6 +55,7 @@ export function sceneCommands3D(
       shader,
       vertices,
       data,
+      decal,
       image: material.texture,
       atlas: material.baked ?? settings.lightmap ?? neutral,
       normal: material.normal,

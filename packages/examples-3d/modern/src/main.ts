@@ -17,12 +17,12 @@ const { owners } = await (await fetch('built/hall/world.json')).json()
 const meshes = shell.meshes.filter((mesh) => mesh.owner !== owners['terrace-2'])
 meshes.push(modern.calibrationBox3D(at(8.6, 0.4, -2.5), 0.8, 'slate', 2002))
 materials.stone = { albedo: [0.23, 0.215, 0.18] }
-materials.wood = { albedo: [0.2, 0.09, 0.04] }
+materials.wood = { albedo: [0.52, 0.245, 0.1] }
 materials.slate = { albedo: [0.23, 0.27, 0.32] }
 const position = at(8.15, 1.45, 3.45)
 const points = [{ position3D: position, colour: [1, 0.36, 0.09], lumens: 1450, range: 2.6, shadow: true }]
 const sun = { ...modern.moodSun3D.day }
-const film: modern.Film3D = { manualEV100: modern.referenceEV3D }
+const film: modern.Film3D = { manualEV100: modern.referenceEV3D } // Calibrate at fixed exposure without sharpening.
 const water: modern.Water3D = { bounds: [1.15, -3.68, 3.32, -0.55], height: 0.2 }
 const timing = (ms: number) => (path.ms = ms)
 const vintage = vintageLook3D({ lightField })
@@ -75,7 +75,7 @@ const game: core.Game<ReturnType<typeof initial>> = {
   draw({ world, tick, game: { mood, progress, x, yaw, pitch, splat, box, sun: outside } }) {
     vintage.update({ atmosphere: mood })
     Object.assign(sun, modern.moodSun3D[mood])
-    Object.assign(film, modern.moods3D[mood])
+    Object.assign(film, modern.moods3D[mood], { grade: mood === 'day' ? { sharpness: 0 } : modern.moods3D[mood].grade })
     film.time = core.secondsFromTicks(tick)
     film.lessMotion = !!core.motionLevel()
     film.jitter = outside || progress > 0 || mood !== 'day'

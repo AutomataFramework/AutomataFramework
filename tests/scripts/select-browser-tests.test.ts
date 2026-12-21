@@ -50,6 +50,7 @@ const pairs: Pair[] = files.flatMap((file) => {
     file === '3d/tests/features/stage.spec.ts' ||
     file === '3d/tests/features/shoulder.spec.ts' ||
     file.startsWith('sample-3d/tests/journeys/') ||
+    file.startsWith('characters-3d/') ||
     file.startsWith('examples-3d/') ||
     file.startsWith('worlds/tests/journeys/') ||
     file === 'physics/tests/journeys/physics.spec.ts' ||
@@ -100,6 +101,7 @@ test('the test list really holds specs from every package, so the cases below me
     '2d',
     '3d',
     'art',
+    'characters-3d',
     'core',
     'examples-3d',
     'modern-3d',
@@ -113,11 +115,12 @@ test('the test list really holds specs from every package, so the cases below me
 })
 
 describe('sized: a change runs the specs that reach it (AC1)', () => {
-  test('a shell src file gives every 3d, examples-3d, physics, sample-3d, shell, tools and worlds spec and no core, 2d or art spec', () => {
+  test('a shell src file gives every 3d, characters-3d, examples-3d, physics, sample-3d, shell, tools and worlds spec and no core, 2d or art spec', () => {
     const manifest = select(input(['packages/shell/src/features/start/start.ts']))
     expect(manifest.mode).toBe('some')
     expect(chosenPackages(manifest)).toEqual([
       '3d',
+      'characters-3d',
       'examples-3d',
       'modern-3d',
       'physics',
@@ -130,6 +133,7 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
     expect(manifest.pairs).toEqual(
       [
         ...specsOf('3d'),
+        ...specsOf('characters-3d'),
         ...specsOf('examples-3d'),
         ...specsOf('modern-3d'),
         ...specsOf('physics'),
@@ -143,12 +147,13 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
     expect(manifest.why.join('\n')).toContain('packages/shell/src/features/start/start.ts')
   })
 
-  test('a 2d src file gives every 2d, 3d, examples-3d, physics, sample-3d, shell, tools and worlds spec and no core or art spec', () => {
+  test('a 2d src file gives every 2d, 3d, characters-3d, examples-3d, physics, sample-3d, shell, tools and worlds spec and no core or art spec', () => {
     const manifest = select(input(['packages/2d/src/index.ts']))
     expect(manifest.mode).toBe('some')
     expect(chosenPackages(manifest)).toEqual([
       '2d',
       '3d',
+      'characters-3d',
       'examples-3d',
       'modern-3d',
       'physics',
@@ -162,6 +167,7 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
       [
         ...specsOf('2d'),
         ...specsOf('3d'),
+        ...specsOf('characters-3d'),
         ...specsOf('examples-3d'),
         ...specsOf('modern-3d'),
         ...specsOf('physics'),
@@ -174,10 +180,11 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
     )
   })
 
-  test('a 3d source change selects the 3d, examples-3d, physics, sample-3d, tools and worlds browser specs', () => {
+  test('a 3d source change selects the 3d, characters-3d, examples-3d, physics, sample-3d, tools and worlds browser specs', () => {
     expect(select(input(['packages/3d/src/index.ts'])).pairs).toEqual(
       [
         ...specsOf('3d'),
+        ...specsOf('characters-3d'),
         ...specsOf('examples-3d'),
         ...specsOf('modern-3d'),
         ...specsOf('physics'),
@@ -197,10 +204,11 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
     }
   })
 
-  test('physics changes select the 3D, examples-3d, physics, sample-3d, tools and worlds journeys', () => {
+  test('physics changes select the 3D, characters-3d, examples-3d, physics, sample-3d, tools and worlds journeys', () => {
     expect(select(input(['packages/physics/src/index.ts'])).pairs).toEqual(
       [
         ...specsOf('3d'),
+        ...specsOf('characters-3d'),
         ...specsOf('examples-3d'),
         ...specsOf('modern-3d'),
         ...specsOf('physics'),
@@ -345,7 +353,7 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
       'vintage-3d',
       'worlds',
     ])
-    expect(sorted('characters-3d')).toEqual(['characters-3d', 'sample-3d', 'tools'])
+    expect(sorted('characters-3d')).toEqual(['characters-3d', 'examples-3d', 'sample-3d', 'tools'])
     expect(specsOf('examples-3d').some((path) => path.endsWith('props.spec.ts'))).toBe(true)
     expect(sorted('build-3d')).toEqual([
       'build-3d',

@@ -1,0 +1,78 @@
+import * as core from '@automataframework/core'
+import * as scene from '@automataframework/3d/scene'
+import * as studio from '@automataframework/3d'
+import * as physics from '../../../physics/src/index.ts'
+import { readBuiltWorld3D } from '../../../worlds/src/index.ts'
+import { motion3D, proceduralLayer3D } from '../../../characters-3d/src/index.ts'
+
+const at = (x: number, y: number, z: number) => ({ x, y, z })
+const read = async (file: string) => (await fetch('built/course/' + file + '.json')).json()
+export async function course(mode: 'pose' | 'capsule') {
+  const engine = await physics.loadPhysics3D()
+  const built = readBuiltWorld3D(await read('world'), await read('colliders'))
+  const ground = ({ x, y, z }: core.Vector3D) =>
+    physics.worldQuery3D().ground(at(x, y + 0.6, z), 1, { skip: ['player'] })?.position3D.y ?? null
+  const id = 'automata-boy'
+  const aim = { height: 1.32 }
+  let position = at(3, 0, 5),
+    phase = 0,
+    action = '',
+    elapsed = 0
+  const game: core.Game<physics.FloatingCapsule3D> = {
+    init(_, world) {
+      physics.startPhysics3D(engine)
+      physics.addSceneBodies3D(built.scene)
+      scene.spawnFigure3D(world, id).add(motion3D)
+      return physics.addFloatingCapsule3D('player', at(3, 1.1, 5), { heightTolerance: 0.02 })
+    },
+    update(state) {
+      const capsule = state.game
+      const direction = Number(core.isDown('forward')) - Number(core.isDown('back'))
+      physics.updateFloatingCapsule3D(capsule)
+      const jumpPressed = mode === 'capsule' && core.wasPressed('act')
+      physics.moveFloatingCapsule3D(
+        capsule,
+        {
+          direction3D: at(direction, 0, 0),
+          jumpPressed,
+          jumpHeld: mode === 'capsule' && core.isDown('act'),
+          sprint: false,
+        },
+        state.tick,
+        { speed: 1.45 },
+      )
+      position = physics.capsuleFeet3D(capsule)
+      const speed = Math.abs(physics.bodyVelocity3D('player').x)
+      phase += core.secondsFromTicks(speed / 1.45)
+      const { intent } = [...state.world.query(motion3D)][0]!.get(motion3D)!
+      intent.speed = speed
+      intent.position3D = position
+      intent.phase = phase
+      if (direction) intent.facing3D = intent.travel3D = at(direction, 0, 0)
+      if (core.wasPressed('act') || core.wasPressed('wave')) {
+        action = core.wasPressed('wave') ? 'wave' : mode === 'pose' ? 'reach' : 'jump'
+        elapsed = 0
+      }
+      if (++elapsed > 110) action = ''
+      delete intent.action
+      delete intent.right.target3D
+      delete intent.lookAt3D
+      if (action === 'reach' || action === 'wave') {
+        intent.action = { kind: action, progress: elapsed / 111 }
+        const { x, y, z } = position
+        const { x: across, z: forward } = intent.facing3D
+        const target = at(x + 0.34 * across - 0.22 * forward, y + aim.height, z + 0.34 * forward + 0.22 * across)
+        intent.lookAt3D = target
+        if (action === 'reach') intent.right.target3D = target
+      }
+      scene.stepFigures3D(state.world, (entity, figure) => [proceduralLayer3D(entity, figure, ground)])
+      return state
+    },
+    draw({ world }) {
+      const target = [...world.query(motion3D)][0]!.get(motion3D)!.intent.right.target3D
+      if (target) studio.drawBox3D({ position3D: target, scale3D: at(0.1, 0.1, 0.1), color: '#ffce54', owner: 60002 })
+      studio.drawFigure3D(id, [...world.query(scene.pose3D)][0]!.get(scene.pose3D)!, { owner: 60001 })
+    },
+  }
+  return { game, aim, position: () => position, action: () => action }
+}

@@ -21,7 +21,7 @@
       "project": ["src/**/*.ts", "tests/**/*.ts", "make-assets.ts", "vite.config.ts"]
     },
     "packages/characters-3d": {
-      "entry": ["src/{index,draw,author}.ts", "tests/**/*.test.ts"],
+      "entry": ["src/{index,draw,author}.ts", "tests/**/*.test.ts", "tests/**/*.spec.ts", "tests/motion-page.ts"],
       "project": ["src/**/*.ts", "tests/**/*.ts"]
     },
     "packages/worlds": {

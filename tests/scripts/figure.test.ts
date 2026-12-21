@@ -2,7 +2,16 @@ import { test, expect } from 'bun:test'
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
-import { buildFigure, buildLooks, buildModern, buildProps, buildSectors, buildWorld } from '../../scripts/preview.ts'
+import {
+  buildPose,
+  buildCapsule,
+  buildFigure,
+  buildLooks,
+  buildModern,
+  buildProps,
+  buildSectors,
+  buildWorld,
+} from '../../scripts/preview.ts'
 
 function checkModels(folder: string, expected: number) {
   let models = 0
@@ -13,7 +22,10 @@ function checkModels(folder: string, expected: number) {
     expect(/bendy|(?:from\s*|import\s*\(?\s*)['"][^'"]*\/tests\//i.test(data.toString())).toBe(false)
     if (entry.name.endsWith('.glb')) {
       const model = JSON.parse(data.toString('utf8', 20, 20 + data.readUInt32LE(12)))
-      if (/\/props\/(public\/)?built\/public\/models\/quay$/.test(entry.parentPath) && entry.name === 'model.glb') {
+      if (
+        /\/props\/(public\/)?built\/public\/models\/quay$/.test(entry.parentPath) &&
+        ['model.glb', 'lod0.glb', 'lod1.glb'].includes(entry.name)
+      ) {
         expect(model.skins).toBeUndefined()
         expect(model.images[0].mimeType).toBe('image/png')
         expect(model.meshes[0].primitives[0].attributes.POSITION).toBe(0)
@@ -32,6 +44,8 @@ function checkModels(folder: string, expected: number) {
 }
 
 const builds = {
+  pose: buildPose,
+  capsule: buildCapsule,
   figure: buildFigure,
   looks: buildLooks,
   modern: buildModern,

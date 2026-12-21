@@ -338,6 +338,10 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | [Sculpt a skinned body and face](../../packages/characters-3d/README.md#sculpt-a-skinned-mesh-in-node) | `packages/characters-3d/tests/shape.test.ts` | "RST-38 a grounded skinned figure reaches its requested height" |
 | [Fit clothing and hair and paint one atlas](../../packages/characters-3d/README.md#fit-clothing-and-hair-in-node) | `packages/characters-3d/tests/outfit.test.ts` | "a custom skin replaces the source alongside the painted fabrics" |
 | [Author and bake two skinned characters](../../packages/characters-3d/README.md#author-a-figure) | `packages/characters-3d/tests/author.test.ts` | "RST-37 and RST-44" |
+| Walk, plant feet and perform eight gestures at 60 Hz | `packages/characters-3d/tests/motion.test.ts` | "RST-40 stance stays locked" |
+| Compare saved pose numbers in browsers | `packages/characters-3d/tests/motion.spec.ts` | "RST-36 compare the 240-tick walk" |
+| Reach and wave on a slope | `packages/examples-3d/pose/tests/pose.spec.ts` | "RST-67 and RST-68" |
+| Jump and climb steps with a floating capsule | `packages/examples-3d/capsule/tests/capsule.spec.ts` | "RST-67 and RST-68" |
 | Read provenance and catch edited figures | `packages/tools/tests/features/commands/packs.test.ts` | "RST-37 author, record, bake and reject edited figures in a game" |
 | List figure controls and check appearances | `packages/tools/tests/features/commands/packs.test.ts` | "RST-2 figure limits and check are discovered together on the CLI and MCP" |
 | Check [a sector plan](../examples/sectors3D.json) with `automata environment check yard` | `packages/tools/tests/features/commands/packs.test.ts` | "RST-2 environment check reads the same plans without writing through CLI and MCP" |
@@ -356,7 +360,10 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Explore the sloped terrace and hall by touch, keys or gamepad and compare crate and wall brightness at four views | `packages/examples-3d/sectors/tests/sectors.spec.ts` | "RST-22, RST-67, RST-68, RST-87 explore Lantern Hall" |
 | Prepare and check a model through the CLI and MCP | `packages/tools/tests/features/commands/packs.test.ts` | "RST-2 and RST-83 prepare and check a model from both interfaces" |
 | Clean a model and fit its collision shape | `packages/build-3d/tests/asset.test.ts` | "RST-32 the fitted box contains all corners of the prepared crate" |
-| Orbit a prepared crate and toggle its collision box | `packages/examples-3d/props/tests/props.spec.ts` | "RST-67, RST-68 explore the quay crate" |
+| Preserve model bounds and UV seams while reducing triangles | `packages/build-3d/tests/levels.test.ts` | "RST-32 collapsed levels keep bounding extrema and both sides of UV seams" |
+| Prepare two levels and 16 cutout views with depth | `packages/build-3d/tests/asset.test.ts` | "RST-94 every atlas cell contains a cutout and depth, and both levels reproduce" |
+| Inspect a model and check sector budgets through CLI and MCP | `packages/tools/tests/features/commands/packs.test.ts` | "RST-2 and RST-83 prepare and check a model from both interfaces" |
+| Orbit a prepared crate, cycle mesh and card distances, read budgets and toggle collision | `packages/examples-3d/props/tests/props.spec.ts` | "RST-67, RST-68 explore the quay crate" |
 | Inspect a built Vintage plan at 640 × 360, shift one pixel and release the inspection stage | `packages/examples-3d/looks/tests/looks.spec.ts` | "RST-67, RST-68 explore the Vintage courtyard" |
 | Orbit the Vintage courtyard and check full-screen palette blocks and opening seams | `packages/examples-3d/looks/tests/looks.spec.ts` | "RST-67, RST-68 explore the Vintage courtyard" |
 | Check silhouette edges and the native palette at double size | `packages/vintage-3d/tests/vintage-atmospheres.spec.ts` | "RST-22, RST-26, RST-89 native palettes and crisp display on both backends" |

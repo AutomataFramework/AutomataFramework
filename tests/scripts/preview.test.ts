@@ -9,6 +9,7 @@ import {
   buildWorld,
   buildStarter,
   buildPose,
+  buildCapsule,
   buildPhysics,
   commentBody,
   marker,
@@ -74,7 +75,8 @@ test('the capsule preview has a relative entry and a play link', async () => {
     '[Play the capsule course](https://preview.example/capsule/)',
   )
   const to = join(mkdtempSync(join(tmpdir(), 'preview-course-')), 'capsule')
-  await buildPhysics(to, 'capsule-course')
+  await buildCapsule(to)
+  checkCourse(to)
   expect(readFileSync(join(to, 'index.html'), 'utf8')).toContain('src="./main.js"')
   expect(existsSync(join(to, 'main.js'))).toBe(true)
 })
@@ -221,5 +223,17 @@ test('the pose preview ships the full figure and its module', async () => {
   expect(commentBody('https://preview.example/', '1234567')).toContain('https://preview.example/pose/')
   const to = join(mkdtempSync(join(tmpdir(), 'preview-pose-')), 'pose')
   await buildPose(to)
-  for (const file of ['index.html', 'main.js', 'hero.json', 'bendy.glb']) expect(existsSync(join(to, file))).toBe(true)
+  checkCourse(to)
+  for (const file of ['index.html', 'main.js', 'built/course/shell.glb', 'models/automata-boy.glb'])
+    expect(existsSync(join(to, file))).toBe(true)
 })
+
+function checkCourse(folder: string) {
+  const script = readFileSync(join(folder, 'main.js'), 'utf8')
+  expect(script).not.toMatch(/bendy/i)
+  expect(script).toContain('motion3D')
+  expect(existsSync(join(folder, 'built/course/colliders.json'))).toBe(true)
+  const bytes = readFileSync(join(folder, 'models/automata-boy.glb'))
+  const model = JSON.parse(bytes.toString('utf8', 20, 20 + bytes.readUInt32LE(12)))
+  expect(model.skins[0].joints).toHaveLength(63)
+}

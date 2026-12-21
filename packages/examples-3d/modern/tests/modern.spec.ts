@@ -9,7 +9,7 @@ type Browser = typeof globalThis & {
   passes: string[]
   button: number
   __automata: {
-    state(): { game: { progress: number; yaw: number; splat: boolean; tier: string; mood: string } }
+    state(): { game: { progress: number; yaw: number; splat: boolean; mood: string } }
     screen(): string
     graphics(): { level: number }
   }
@@ -187,8 +187,9 @@ for (const backend of ['webgl2', 'webgpu'])
     await expect(button('Mute')).toBeVisible()
     await expect(button('Full screen')).toBeVisible()
     await expect(button('Walk')).toBeVisible()
+    const tierName = () => page.evaluate(() => (globalThis as Browser)['__automata3D'].tier())
     const game = () => page.evaluate(() => (globalThis as Browser)['__automata'].state().game)
-    await expect.poll(async () => (await game()).tier).toBe(backend === 'webgpu' ? 'medium' : 'low')
+    await expect.poll(tierName).toBe(backend === 'webgpu' ? 'medium' : 'low')
     async function sample() {
       return page.evaluate(async () => {
         await new Promise(requestAnimationFrame)
@@ -216,9 +217,9 @@ for (const backend of ['webgl2', 'webgpu'])
     if (info.project.name !== 'tablet') {
       const chips = page.locator('.words-chip')
       await expect(chips).toHaveCount(3)
-      await expect(chips).toHaveText([/View:\s*Bay/, /Tier:\s*(Low|Medium)/, /Mood:\s*Day/], { useInnerText: true })
+      await expect(chips).toHaveText([/View:\s*Bay/, /Mood:\s*Day/, /Tier:\s*(Low|Medium)/], { useInnerText: true })
       await Promise.all(
-        ['Walk', 'Splat', 'Mood'].map(async (action) => {
+        ['Walk', 'Splat', 'Mood', 'Style'].map(async (action) => {
           const box = (await button(action).boundingBox())!
           const covered = await chips.evaluateAll(
             (items, rect) =>
@@ -370,7 +371,7 @@ for (const backend of ['webgl2', 'webgpu'])
     await page.waitForFunction(() => (globalThis as Browser)['__automata'].state().game.splat)
     expect((await sample()).count).toBeGreaterThan(50)
     await page.keyboard.press('t')
-    if (backend === 'webgpu') await expect.poll(async () => (await game()).tier).toBe('high')
+    if (backend === 'webgpu') await expect.poll(tierName).toBe('high')
     expect((await sample()).count).toBeGreaterThan(50)
     if (info.project.name === 'computer' && backend === 'webgpu') {
       await passes('high', [0, 0, 0, 0, 4])
@@ -388,7 +389,7 @@ for (const backend of ['webgl2', 'webgpu'])
         await new Promise(requestAnimationFrame)
       }, index)
     await pad(2)
-    await expect.poll(async () => (await game()).tier).toBe('low')
+    await expect.poll(tierName).toBe('low')
     await pad(-1)
     if (info.project.name === 'computer') {
       if (backend === 'webgpu') await passes('low', [0, 2])
@@ -491,7 +492,7 @@ for (const backend of ['webgl2', 'webgpu'])
         await low.goto('http://localhost/modern/')
         await low.getByRole('button', { name: /^(Tap|Click) to try$/ }).tap()
         await low.getByRole('button', { name: 'Start', exact: true }).tap()
-        await low.waitForFunction(() => (globalThis as Browser)['__automata'].state().game.tier === 'low')
+        await low.waitForFunction(() => (globalThis as Browser)['__automata3D'].tier() === 'low')
         expect(await low.evaluate(() => (globalThis as Browser)['__automata3D'].renderer())).toBe('webgl2')
         const colours = await bayColours(low)
         for (const [index, rgb] of colours.entries())

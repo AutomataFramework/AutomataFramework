@@ -1,3 +1,4 @@
+import { bothLooks } from '../../pose/src/looks.ts'
 import { clothDraw3D } from '@automataframework/characters-3d/draw'
 import * as core from '@automataframework/core'
 import * as scene from '@automataframework/3d/scene'
@@ -16,7 +17,7 @@ const wind = (tick: number) => 12 * Math.sin(tick * 0.07)
 const motion = clothDraw3D(() => frame, wind)
 const look = vintageLook3D({ lightField, cloth: motion.cloth, bloom: false })
 const courtyard = studio.readBuiltScene3D(await built('shell.glb'), { light: lightField })
-const open = studio.openStage3D({ looks: [look], scene: courtyard })
+const open = bothLooks(look, courtyard, { lightField, cloth: motion.cloth })
 let stage: studio.Stage3D
 const settings = scene.cameras3D().look
 const camera = () => ({ yaw: 0, pitch: 0, speed: { x: 0, y: 0 } })
@@ -40,6 +41,7 @@ const game: core.Game<Show> = {
     return show
   },
   update(state) {
+    open.toggle()
     const { world, game: show } = state
     const reset = core.wasPressed('recenter'),
       change = core.wasPressed('scene')
@@ -110,11 +112,8 @@ const game: core.Game<Show> = {
 startGame(game, {
   extensions: [{ name: 'troupe', kinds: { ...scene.figureKinds3D, ...sectorsKinds3D } }],
   stage: async (options) => {
-    const begin = look.open
-    let graphics: studio.GraphicsBackend3D
-    look.open = (backend, ...args) => begin((graphics = backend), ...args)
     stage = await open(options)
-    Object.assign(globalThis, { __automata3D: { stage, bytes: () => graphics.gpuBytes() } })
+    Object.assign(globalThis, { __automata3D: { stage, bytes: stage.gpuBytes3D } })
     return stage
   },
 })

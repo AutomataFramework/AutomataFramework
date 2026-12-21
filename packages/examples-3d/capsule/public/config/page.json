@@ -9,5 +9,5 @@
     "source": "https://github.com/AutomataFramework/AutomataFramework/tree/main/packages/examples-3d/capsule"
   },
   "pressToStart": true,
-  "controlsBanner": true
+  "controlsBanner": "paged"
 }

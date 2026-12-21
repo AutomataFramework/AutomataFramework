@@ -7,7 +7,13 @@ import type { Host } from '../host/host.ts'
 type Setup = { own: Context; api: Api; setStage(stage: Stage): void }
 
 export function stageHints(stage: Stage, { own, api }: Setup, tick: () => number): Host['hints'] {
-  return { own, tick, view: () => api.view(), toPage: (place) => stage.toPage(place) }
+  return {
+    own,
+    tick,
+    suppressShake: () => !!stage.suppressShake?.(),
+    view: () => api.view(),
+    toPage: (place) => stage.toPage(place),
+  }
 }
 
 export async function prepareStage(

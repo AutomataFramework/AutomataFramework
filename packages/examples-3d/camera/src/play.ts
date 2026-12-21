@@ -12,7 +12,7 @@ export async function play(orbit: boolean) {
   const shoulder = scene.createShoulderCamera3D(settings),
     around = scene.createOrbitCamera3D(settings)
   const camera = orbit ? around : shoulder
-  const { open, init, fadeable, draw } = await room((id) => camera.fades[id] ?? 1)
+  const { open, toggle, init, fadeable, draw } = await room((id) => camera.fades[id] ?? 1)
   const position3D = at(-3.5, 0, 0)
   let direction = 0
   function walk() {
@@ -27,6 +27,7 @@ export async function play(orbit: boolean) {
       return { status: 'statusReady' }
     },
     update(state) {
+      toggle()
       if (core.wasPressed('walk') && !direction) walk()
       position3D.x += direction * 0.035
       if (direction * position3D.x >= 3.5) {

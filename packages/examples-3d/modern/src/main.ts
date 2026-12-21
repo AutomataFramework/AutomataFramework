@@ -1,3 +1,5 @@
+import { vintageLook3D } from '@automataframework/vintage-3d'
+import { bothLooks } from '../../pose/src/looks.ts'
 import * as core from '@automataframework/core'
 import * as scene from '@automataframework/3d/scene'
 import * as studio from '@automataframework/3d'
@@ -13,7 +15,6 @@ const materials: Record<string, Partial<modern.Material3D>> = { glow: { albedo: 
 const spheres = modern.calibrationRows3D(at(4.5, 1.17, 0.52), 1000, materials)
 const { owners } = await (await fetch('built/hall/world.json')).json()
 const meshes = shell.meshes.filter((mesh) => mesh.owner !== owners['terrace-2'])
-const bakedMeshes = await modern.regionLightmaps3D(lightField, meshes)
 meshes.push(modern.calibrationBox3D(at(8.6, 0.4, -2.5), 0.8, 'slate', 2002))
 materials.stone = { albedo: [0.23, 0.215, 0.18] }
 materials.wood = { albedo: [0.2, 0.09, 0.04] }
@@ -23,20 +24,18 @@ const points = [{ position3D: position, colour: [1, 0.36, 0.09], lumens: 1450, r
 const sun = { ...modern.moodSun3D.day }
 const film: modern.Film3D = { manualEV100: modern.referenceEV3D }
 const water: modern.Water3D = { bounds: [1.15, -3.68, 3.32, -0.55], height: 0.2 }
-const timing = (ms: number) => {
-  path.ms = ms
-}
-const look = modern.modernPhase1aPipeline3D({ lightField, materials, bakedMeshes, points, sun, film, water, timing })
+const timing = (ms: number) => (path.ms = ms)
+const vintage = vintageLook3D({ lightField })
+const open = bothLooks(vintage, { meshes }, { lightField, materials, points, sun, film, water, timing })
 meshes.push(modern.calibrationSphere3D(position, 0.09, 'glow', 2000), ...spheres, modern.basin3D(water, 2001))
-const open = studio.openStage3D({ looks: [look], scene: { meshes } })
 const id = automataBase3D[0]!.id
 const settings = scene.cameras3D().look
 const path = { phase: -1, ms: 0, quality: undefined as 1 | 2 | 3 | undefined }
-let stage: Awaited<ReturnType<typeof open>>
+let stage: studio.Stage3D
 const tier = () => modern.modernTier3D(stage.quality3D(), stage.rendererName3D() === 'webgpu')
 const moods = Object.keys(modern.moods3D) as (keyof typeof modern.moods3D)[]
 const view = { mood: moods[0]!, yaw: 0, pitch: 0, progress: 0, x: 0, splat: false, sun: false, box: false }
-const initial = () => ({ ...view, station: 'Bay', tier: 'low', walking: false, speed: { x: 0, y: 0 } })
+const initial = () => ({ ...view, station: 'Bay', walking: false, speed: { x: 0, y: 0 } })
 const game: core.Game<ReturnType<typeof initial>> = {
   init(_, world) {
     scene.spawnFigure3D(world, id, { position3D: at(4.5, 0, -0.62) })
@@ -44,6 +43,7 @@ const game: core.Game<ReturnType<typeof initial>> = {
     return initial()
   },
   update(state) {
+    open.toggle()
     const { world, game: player } = state
     if (core.wasPressed('mood')) player.mood = moods[(moods.indexOf(player.mood) + 1) % moods.length]!
     if (core.wasPressed('tier')) stage.quality(([2, 3, 1] as const)[stage.quality3D() - 1]!)
@@ -70,10 +70,10 @@ const game: core.Game<ReturnType<typeof initial>> = {
       player.progress > 0 && player.progress < 1 ? [scene.strideLayer3D(3 * player.progress)] : [],
     )
     player.station = player.box ? 'Box' : z < 0 ? (player.sun ? 'Sun' : 'Bay') : 'Hall'
-    player.tier = tier()
     return state
   },
   draw({ world, tick, game: { mood, progress, x, yaw, pitch, splat, box, sun: outside } }) {
+    vintage.update({ atmosphere: mood })
     Object.assign(sun, modern.moodSun3D[mood])
     Object.assign(film, modern.moods3D[mood])
     film.time = core.secondsFromTicks(tick)
@@ -113,7 +113,8 @@ startGame(game, {
       quality(path.quality ?? level)
       limitPixelRatio(modern.modernTiers3D[tier()].pixelRatio)
     }
-    Object.assign(globalThis, { __automata3D: { look, points, read, renderer, film, path, stage, tier } })
+    stage.hud = () => ({ tier: tier() })
+    Object.assign(globalThis, { __automata3D: { look: open.modern, points, read, renderer, film, path, stage, tier } })
     return stage
   },
 })

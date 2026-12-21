@@ -26,7 +26,14 @@
       "mouse": ["move", "scroll"],
       "touch": false
     },
-    { "id": "recenter", "label": "Reset", "kind": "button", "keys": ["KeyC"], "pad": ["button:11"] }
+    { "id": "recenter", "label": "Reset", "kind": "button", "keys": ["KeyC"], "pad": ["button:11"] },
+    {
+      "id": "switch-look",
+      "label": "Light",
+      "kind": "button",
+      "keys": ["KeyB"],
+      "pad": ["button:5"]
+    }
   ],
   "players": [],
   "touchLook": { "drag": "look-drag", "doubleTap": "recenter" }

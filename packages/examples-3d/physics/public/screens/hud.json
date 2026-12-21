@@ -5,9 +5,14 @@
   "items": [
     {
       "type": "text",
-      "shows": "game.bodies",
+      "shows": "stage.status",
       "label": "bodies",
-      "where": "top-left"
+      "where": "top-left",
+      "as": "words",
+      "choices": ["bodyCount"],
+      "gaps": {
+        "details": "game.bodies"
+      }
     },
     {
       "type": "text",

@@ -79,7 +79,7 @@ test('grade overrides, brilliance bounds, CAS strength and opt-in lens effects',
   expect(filmData3D(moods3D.dusk)[1]).toBeGreaterThan(0)
   expect(filmData3D(moods3D.night)[0]).toBeLessThan(filmData3D(moods3D.day)[0]!)
 })
-test('RST-60 Less motion keeps jitter and history, reset by a new target size', () => {
+test('RST-60 Less motion stops jitter and keeps history until a resize', () => {
   const matrix = new Float32Array(16)
   matrix[15] = 1
   const settings = { film: { lessMotion: true, grade: { grain: 1 } } }
@@ -87,8 +87,12 @@ test('RST-60 Less motion keeps jitter and history, reset by a new target size', 
   const first = frame(matrix, eye),
     second = frame(matrix, eye)
   expect([first.data[15], first.data[25], second.data[25]]).toEqual([0, 0, 1])
-  expect(first.projection[13]).toBeCloseTo(-1 / 600, 6)
-  expect(second.projection[12]).toBeCloseTo(-0.005, 6)
+  expect(first.projection).toEqual(matrix)
+  expect(second.projection).toEqual(matrix)
+  settings.film.lessMotion = false
+  const moving = cameraFrame3D(settings, true, 100, 200)
+  expect(moving(matrix, eye).projection[13]).toBeCloseTo(-1 / 600, 6)
+  expect(moving(matrix, eye).projection[12]).toBeCloseTo(-0.005, 6)
   expect(halton3D(3, 3)).toBeCloseTo(1 / 9)
   expect(cameraFrame3D(settings, true, 50, 100)(matrix, eye).data[25]).toBe(0)
   expect(cameraFrame3D(settings, false, 100, 200)(matrix, eye).projection).toEqual(matrix)

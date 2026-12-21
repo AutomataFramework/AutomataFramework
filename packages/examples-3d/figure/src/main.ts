@@ -1,3 +1,4 @@
+import { bothLooks } from '../../pose/src/looks.ts'
 import { clothDraw3D } from '@automataframework/characters-3d/draw'
 import { vintageLook3D } from '@automataframework/vintage-3d'
 import * as core from '@automataframework/core'
@@ -15,10 +16,10 @@ const { pipeline, connect } = studio.inspection3D()
 const wind = (tick: number) => 12 * Math.sin(tick * 0.07)
 const motion = clothDraw3D(() => current.tick, wind)
 const vintage = vintageLook3D({ cloth: motion.cloth })
+const open = bothLooks(vintage, null, { cloth: motion.cloth }, pipeline)
 let { view, mode, yaw, pitch, subject, pair } = { view: 0, mode: 0, yaw: 0, pitch: 0, subject: 0, pair: 0 }
 let { inspecting, hidden } = { inspecting: false, hidden: false }
 const speed = { x: 0, y: 0 }
-const { look: settings } = scene.cameras3D()
 function select(next: number, camera = next === 2 ? 3 : view % 3) {
   motion.reset()
   ;[mode, view] = [next, camera]
@@ -34,7 +35,6 @@ function status() {
 const game: core.Game<ReturnType<typeof status>> = {
   init(_, world) {
     pair = view = 0
-    stage.look(query.get('look') || 'plain')
     select(Math.max(0, modes.indexOf(query.get('surface') ?? '')))
     for (const x of [-0.55, 0.55])
       for (const id of figures) scene.spawnFigure3D(world, id, { position3D: { x, y: 0, z: 0 } })
@@ -42,14 +42,15 @@ const game: core.Game<ReturnType<typeof status>> = {
     return status()
   },
   update(state) {
+    open.toggle()
     if (core.wasPressed('surface')) select((mode + 1) % 3)
     if (core.wasPressed('view')) select(view === 2 ? 2 : mode % 2, (view + 1) % 4)
     if (core.wasPressed('pair')) {
       pair = 1 - pair
-      stage.look(pair ? 'vintage' : 'plain')
+      if (open.active() !== 'modern') stage.look(pair ? 'vintage' : 'plain')
       select(mode, view)
     }
-    const turns = scene.lookTurns3D(speed, scene.readLook3D(), settings, core.secondsFromTicks(1))
+    const turns = scene.lookTurns3D(speed, scene.readLook3D(), scene.cameras3D().look, core.secondsFromTicks(1))
     for (const turn of Object.values(turns)) {
       yaw += (turn.x * Math.PI) / 180
       pitch = core.clamp(pitch + (turn.y * Math.PI) / 180, -0.35, 0.45)
@@ -60,14 +61,13 @@ const game: core.Game<ReturnType<typeof status>> = {
   },
   draw(state) {
     current = state
-    const close = view === 2
     const angle = yaw + (view === 1 ? 0.55 : 0)
     const { top, bottom, left, right } = stage.view().uncovered
     const room = core.clamp(bottom - top, 1, right - left)
-    const distance = (close ? 1.21 : 2.65) * (inspecting ? 1 : Math.max(1, 246 / room))
-    const focus = close ? -0.55 : 0
+    const distance = (view === 2 ? 1.21 : 2.65) * (inspecting ? 1 : Math.max(1, 246 / room))
+    const focus = view === 2 ? -0.55 : 0
     const offset = inspecting ? 0 : ((top + bottom - 288) * distance) / 618
-    const y = (close ? 1.29 - subject * 0.05 : 0.88) + offset
+    const y = (view === 2 ? 1.29 - subject * 0.05 : 0.88) + offset
     studio.clear3D('#52677e')
     studio.light3D({ ambient: 0.52, sunDirection3D: at(-0.55, 0.72, 0.8) })
     const position3D = at(focus + Math.sin(angle) * distance, y + distance * (pitch + 0.1), Math.cos(angle) * distance)
@@ -75,9 +75,9 @@ const game: core.Game<ReturnType<typeof status>> = {
     studio.drawBox3D({ position3D: at(0, -0.09, 0), scale3D: at(3, 0.18, 1.65), color: '#34445b', owner: 1 })
     const poses = [...state.world.query(scene.pose3D)]
     for (const [side, x] of [-0.55, 0.55].entries()) {
-      if (close && side) continue
+      if (view === 2 && side) continue
       studio.drawCapsule3D({ position3D: at(x, 0, 0), scale3D: at(0.68, 0.004, 0.44), color: '#182636', owner: 1 })
-      const index = pair * 4 + (view === 3 ? subject + side : (close ? subject : side * 2) + mode)
+      const index = pair * 4 + (view === 3 ? subject + side : (view === 2 ? subject : side * 2) + mode)
       const pose = poses[side * figures.length + index]!.get(scene.pose3D)!
       if (!hidden) studio.drawFigure3D(figures[index]!, pose, { owner: 2 + side })
     }
@@ -87,7 +87,7 @@ startGame(game, {
   extensions: [{ name: 'figure', kinds: scene.figureKinds3D }],
   stage: async (options) => {
     figures = options.manifest.content.filter(({ kind }) => kind === 'figure3D').map(({ id }) => id)
-    stage = await studio.openStage3D({ looks: [pipeline, vintage] })(options)
+    stage = await open(options)
     const redraw = () => stage.draw(game, current)
     const inspect = connect(stage, {
       owners: ['sky', 'stage', 'left', 'right'],
@@ -106,8 +106,8 @@ startGame(game, {
         redraw()
       },
     })
-    const { rendererName3D } = stage
-    const tools = { inspect, yaw: () => yaw, stage, vintage, motion, redraw, select, rendererName3D }
+    const modern = open.modern
+    const tools = { inspect, yaw: () => yaw, stage, vintage, modern, motion, redraw, select }
     return {
       ...stage,
       fit: (...args) => !inspecting && stage.fit(...args),

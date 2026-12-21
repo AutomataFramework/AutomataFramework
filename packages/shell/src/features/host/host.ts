@@ -224,6 +224,7 @@ export type Host = {
   touchInput(action: string, value: boolean | [number, number]): void
   /** Step 10a: the game's own context (its hints, how long `next` is held), its newest tick, and how it is shown now. */
   hints: {
+    suppressShake?(): boolean
     toPage: Stage['toPage']
     own: Context
     tick(): number

@@ -116,3 +116,17 @@ test('sky uploads track changes to sun values and preserve the Day bake on retur
   expect(lights.data[83]).toBe(1)
   expect(cube()).toEqual(day)
 })
+
+test('replacing live point lights reassigns shadow slots and removes stale lights', () => {
+  const settings = { points: [point] }
+  const lights = lights3D('high', settings)
+  lights.update(origin)
+  const next = { ...point, lumens: 1200 }
+  settings.points = [{ ...point, shadow: false }, next]
+  lights.update(origin)
+  expect(lights.slots).toEqual([next])
+  expect([lights.data[3], lights.data[15], lights.data[91], lights.data[99]]).toEqual([2, 1, -1, 0])
+  settings.points = []
+  lights.update(origin)
+  expect([lights.data[3], lights.data[15]]).toEqual([0, 0])
+})

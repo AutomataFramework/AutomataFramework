@@ -45,7 +45,7 @@ layout(location=4) in vec2 lightUV;
 layout(location=5) in vec4 attributes;
 out vec3 world,axis,tangent;out vec2 uv,uv1;out vec4 sky;
 void main(){
- world=d[6].x>0.?displace(p,uv0):p;
+ world=d[6].x>0.?displace(uv0):p;
  gl_Position=mat4(d[0],d[1],d[2],d[3])*vec4(world,1.);
  axis=n;tangent=t;uv=uv0;uv1=lightUV;sky=attributes;
 }`
@@ -56,6 +56,7 @@ ${pondGLSL}
 uniform highp sampler2D atlas,bumps;
 in vec3 world,axis,tangent;in vec2 uv,uv1;in vec4 sky;
 void main(){
+ if(d[8].w>0.&&dot(axis,d[9].xyz-world)<0.)discard;
  vec2 delta=(texture(bumps,uv).xy*255.-128.)/127.*d[5].y;
  vec3 n=normalize(axis+tangent*delta.x+cross(axis,tangent)*delta.y);
  vec4 lm=textureLod(atlas,uv1,0.);

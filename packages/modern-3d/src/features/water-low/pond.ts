@@ -28,7 +28,8 @@ vec3 wave(vec2 p,vec2 dir,float k,float amplitude){
  float phase=k*dot(p,dir)-sqrt(9.81*k)*d[6].y;
  return amplitude*vec3(dir.x*cos(phase),sin(phase),dir.y*cos(phase));
 }
-vec3 displace(vec3 p,vec2 uv){
+vec3 displace(vec2 uv){
+ vec3 p=d[8].xyz+vec3(uv.x*d[7].y,0.,uv.y*d[7].z);
  vec2 edge=min(uv,1.-uv)*d[7].yz;
  float fade=smoothstep(0.,.22,min(edge.x,edge.y));
  vec2 q=p.xz-d[6].zw*d[6].y;
@@ -39,7 +40,8 @@ fn wave(p:vec2f,dir:vec2f,k:f32,amplitude:f32)->vec3f{
  let phase=k*dot(p,dir)-sqrt(9.81*k)*d[6].y;
  return amplitude*vec3f(dir.x*cos(phase),sin(phase),dir.y*cos(phase));
 }
-fn displace(p:vec3f,uv:vec2f)->vec3f{
+fn displace(uv:vec2f)->vec3f{
+ let p=d[8].xyz+vec3f(uv.x*d[7].y,0.,uv.y*d[7].z);
  let edge=min(uv,1.-uv)*d[7].yz;
  let fade=smoothstep(0.,.22,min(edge.x,edge.y));
  let q=p.xz-d[6].zw*d[6].y;

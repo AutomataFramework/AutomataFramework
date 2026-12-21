@@ -21,6 +21,12 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 
 | Journey | Test file | Test |
 | --- | --- | --- |
+| Bundle a game with either look on its own. | `packages/modern-3d/tests/look.test.ts` | "RST-45 single-look games never bundle the other renderer" |
+| Replay Lantern Yard under each look and check every tick. | `tests/looks/look.test.ts` | "RST-46 Lantern Yard hashes every tick independently of the selected look" |
+| Replay the same walk at three quality levels and change looks every 30 ticks. | `packages/tools/tests/journeys/look.spec.ts` | "RST-46 the Lantern Yard recording keeps every hash across tiers and switches" |
+| Keep the camera, figures and wall, check Less motion and release graphics memory on each switch. | `packages/tools/tests/journeys/look.spec.ts` | "RST-47 RST-60 RST-85 switch on the next frame and release both looks on ${backend}" |
+| Change looks in all twelve examples, including [/looks/?look=modern](/looks/?look=modern). | `packages/examples-3d/modern/tests/switch.spec.ts` | "RST-46 and RST-47 switch a running example by touch and keyboard in ${name} on ${backend}" |
+| Set up Vintage and Modern with the guide in either starter. | `packages/tools/tests/features/check/starter-skills.test.ts` | "RST-69 and RST-82 both starters teach the public look adapters" |
 | Compare a probe-lit box with the lightmapped wall at four stations in [/modern/](/modern/). | `packages/examples-3d/modern/tests/modern.spec.ts` | "RST-87 compare a probe-lit box with the lightmapped terrace at four stations" |
 | Bake regional lightmaps and check the gutters and PNG bytes. | `packages/build-3d/tests/lightmaps.test.ts` | "RST-87 regional RGBM charts have disjoint two-texel gutters and identical bytes in both runtimes" |
 | Run `automata measure /modern/ --local` or omit `--local` and open the printed address on a phone. Add `--heat` for ten minutes. | `packages/build-3d/tests/measure.test.ts` | "automata measure records a fixed tier and checks all six frame gates" |
@@ -347,7 +353,7 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | [Author and bake two skinned characters](../../packages/characters-3d/README.md#author-a-figure) | `packages/characters-3d/tests/author.test.ts` | "RST-37 and RST-44" |
 | Replay a game with cloth and hair motion | `packages/characters-3d/tests/cloth.test.ts` | "RST-39 recorded play" |
 | Bake bound splats and compare ten poses | `packages/characters-3d/tests/cloth.test.ts` | "RST-43 and RST-88 bound splats" |
-| [Compare moving cloth in Vintage](../../packages/characters-3d/README.md#draw-cloth-in-vintage) | `packages/examples-3d/figure/tests/figure.spec.ts` | "RST-43 and RST-88 Vintage cloth" |
+| [Compare moving cloth in both looks](../../packages/characters-3d/README.md#draw-cloth-in-vintage) | `packages/examples-3d/figure/tests/figure.spec.ts` | "RST-43 and RST-88 cloth coverage and release in Vintage and Modern on ${backend}" |
 | Walk, plant feet and perform eight gestures at 60 Hz | `packages/characters-3d/tests/motion.test.ts` | "RST-40 stance stays locked" |
 | Pass a parcel | `packages/characters-3d/tests/troupe.test.ts` | "RST-41 hands clear the other torso throughout the pass and meet at the grip" |
 | Perform a four-person script with silent speech | `packages/characters-3d/tests/troupe.test.ts` | "RST-42 four actors hit their marks and speak on the shared clock without audio" |

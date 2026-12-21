@@ -1,3 +1,4 @@
+import { bothLooks } from '../../pose/src/looks.ts'
 import * as core from '@automataframework/core'
 import * as scene from '@automataframework/3d/scene'
 import * as studio from '@automataframework/3d'
@@ -13,7 +14,6 @@ type Point = [number, number, number]
 type Plan = { stations: { id: string; position3D: Point; lookAt3D: Point }[]; owners: Record<string, number> }
 const { stations, owners }: Plan = await (await fetch('built/hall/world.json')).json()
 let stage: studio.Stage3D
-let plain = query.get('look') === 'plain'
 let across = 0,
   forward = 0
 let view = 0,
@@ -38,6 +38,7 @@ function select(index: number) {
   if (index === 1) view = (view + 1) % stations.length
   if (index === 1 || index === 3) across = forward = yaw = pitch = speed.x = speed.y = 0
   if (index === 2) palette = !palette
+  void open.modern.update({ mood: skies[sky]! })
   look.update(lighting(sky, palette))
 }
 function lighting(index: number, indexed = false): Partial<VintageSettings3D> {
@@ -55,21 +56,20 @@ function lighting(index: number, indexed = false): Partial<VintageSettings3D> {
   }
 }
 function status() {
-  return [stations[view]!.id, skies[sky], plain ? 'Plain' : palette ? 'Resurrect 64' : 'Vintage'].join(' · ')
+  const style =
+    open.active() === 'modern' ? 'Modern' : open.active() === 'plain' ? 'Plain' : palette ? 'Resurrect 64' : 'Vintage'
+  return [stations[view]!.id, skies[sky], style].join(' · ')
 }
-select(-1)
-const hall = (background?: boolean, name?: string): core.Game<{ status: string }> => ({
+const hall = (background?: boolean, name?: string): core.Game<{}> => ({
   init(_, world) {
     for (const [i, { id }] of automataBase3D.entries()) scene.spawnFigure3D(world, id, { position3D: feet[i]! })
     scene.stepFigures3D(world)
-    return { status: status() }
+    return {}
   },
   update(state) {
+    open.toggle()
     for (const [i, action] of ['atmosphere', 'view', 'palette'].entries()) if (core.wasPressed(action)) select(i)
-    if (core.wasPressed('style')) {
-      plain = !plain
-      stage.look(plain ? 'plain' : 'vintage')
-    }
+    if (core.wasPressed('style')) stage.look(open.active() === 'plain' ? 'vintage' : 'plain')
     const [right, ahead] = core.stick('move')
     across = core.clamp(across + right * 0.02, -0.6, 0.6)
     forward = core.clamp(forward + ahead * 0.02, -0.6, 0.6)
@@ -80,7 +80,6 @@ const hall = (background?: boolean, name?: string): core.Game<{ status: string }
     }
     if (core.wasPressed('recenter')) select(3)
     tick = state.tick
-    state.game.status = status()
     return state
   },
   draw({ world }) {
@@ -99,18 +98,21 @@ const hall = (background?: boolean, name?: string): core.Game<{ status: string }
       if (!background || i) studio.drawFigure3D(id, poses[i]!.get(scene.pose3D)!, { owner: 60001 + i })
   },
 })
+const points = lamps.map((position3D) => ({ position3D, colour: [1, 0.61, 0.24], range: 6, lumens: 3800 }))
+const open = bothLooks(look, builtScene, { lightField, points })
+select(-1)
 const game = hall()
 const views = skies.map((station, i) => ({ station: String(station), settings: lighting(i) }))
 views.push({ station: 'dusk-palette', settings: lighting(1, true) }, { station: 'terrace', settings: lighting(0) })
 const canvas = document.createElement('canvas')
 const tools = { yaw: () => yaw }
-const open = studio.openStage3D({ looks: [look], scene: builtScene })
 startGame(
   game,
   studioShell(async (options) => {
     const inspect = vintageInspection3D({ ...options, canvas }, builtScene, views, hall, 60001)
     Object.assign(tools, { inspect })
     stage = await open(options)
+    stage.hud = () => ({ status: 'viewStatus', details: status() })
     return stage
   }, tools),
 )

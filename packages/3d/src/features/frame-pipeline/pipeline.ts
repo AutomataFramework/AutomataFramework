@@ -6,6 +6,8 @@ import { chooseLook3D, program3D, type Look3D } from '../look/look.ts'
 export type FramePipeline3D = {
   name: string
   grid?: Look3D['grid']
+  suppressShake?(): boolean
+  prepare?(scene: BuiltScene3D | null): Promise<void>
   open(backend: GraphicsBackend3D, scene: BuiltScene3D | null, quality: QualityTier3D): void
   draw(frame: DrawList3D, shot: Shot3D, hooks: FrameHooks3D): void
   targets(): FrameTargets3D

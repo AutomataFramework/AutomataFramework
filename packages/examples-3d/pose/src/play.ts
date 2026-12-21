@@ -1,3 +1,4 @@
+import { bothLooks } from './looks.ts'
 import { clothDraw3D } from '@automataframework/characters-3d/draw'
 import { studioShell, shortLandscape } from '../../camera/src/stage.ts'
 import * as core from '@automataframework/core'
@@ -24,7 +25,7 @@ export async function play(source: ReturnType<typeof course>) {
       shadowRadius: 7,
     },
   })
-  const open = studio.openStage3D({ looks: [look], scene: { meshes: shell.meshes } })
+  const open = bothLooks(look, { meshes: shell.meshes }, { lightField, cloth: motion.cloth })
   const speed = { x: 0, y: 0 }
   let yaw = 0,
     pitch = 0
@@ -38,6 +39,7 @@ export async function play(source: ReturnType<typeof course>) {
     return init(start, world)
   }
   game.update = (state, inputs) => {
+    open.toggle()
     const turns = scene.lookTurns3D(speed, scene.readLook3D(), scene.cameras3D().look, core.secondsFromTicks(1))
     for (const turn of Object.values(turns)) {
       yaw += (turn.x * Math.PI) / 180

@@ -8,14 +8,15 @@ import { resources3D } from '../frame-targets/resources.ts'
 import type { ModernSettings3D } from '../material-settings/settings.ts'
 import { poseHistory3D } from '../motion-vectors/history.ts'
 import { cameraFrame3D } from '../temporal-aa/frame.ts'
-import { sceneCommands3D } from '../pbr-surface/scene.ts'
+import { sceneCommands3D, updatePond3D } from '../pbr-surface/scene.ts'
 import type { Command3D } from '../pbr-shaders/vertices.ts'
 import { figures3D } from '../skinned-splats/splats.ts'
 import { neutral3D } from '../lightmaps/atlas.ts'
 import { glPipeline3D } from '../lightmaps/gl.ts'
 import { gpuPipeline3D } from '../lightmaps/gpu.ts'
 import { irradianceVolume3D, probeBinding3D } from './field.ts'
-export function modernPhase1aPipeline3D(options: Partial<ModernSettings3D> = {}) {
+export function pipeline3D(options: Partial<ModernSettings3D>) {
+  let dirty = false
   const settings = { splatLod: { nearPixels: 120, farPixels: 28, farStride: 5, nearScale: 1.16 }, ...options }
   let camera: ReturnType<typeof cameraFrame3D>
   let history = poseHistory3D()
@@ -63,6 +64,7 @@ export function modernPhase1aPipeline3D(options: Partial<ModernSettings3D> = {})
       resolution = dynamicResolution3D(initial, { ...options, webgpu: native.kind === 'webgpu' })
       scale = 1
       configure = (tier) => {
+        dirty = false
         clock = frameClock3D(cpu, options, frameTime)
         active = tier
         colour = tier === 'low' ? 'rgba8unorm' : 'rgba16float'
@@ -79,6 +81,7 @@ export function modernPhase1aPipeline3D(options: Partial<ModernSettings3D> = {})
                 clock.report,
               )
         if (options.lightField) settings.lightField = irradianceVolume3D(options.lightField, tier === 'low' ? 4 : 9)
+        else delete settings.lightField
         settings.bindProbes = options.bindProbes ?? probeBinding3D(settings.lightField)
         figure = figures3D(settings)
         meshes = sceneCommands3D(scene?.meshes ?? [], settings, neutral3D, tier === 'low')
@@ -109,6 +112,11 @@ export function modernPhase1aPipeline3D(options: Partial<ModernSettings3D> = {})
       }
     },
     draw(frame, shot, hooks) {
+      if (dirty) {
+        resources.close()
+        configure(active)
+        pipeline.resize(across, down)
+      }
       const currentClock = clock
       currentClock.begin()
       const { width, height } = frameTargets
@@ -120,7 +128,7 @@ export function modernPhase1aPipeline3D(options: Partial<ModernSettings3D> = {})
       const { x, y, z } = shot.position3D
       function draw(command: Command3D) {
         command.data.set(projection)
-        if (command.atlas && command.data[24]) command.data[25] = data[17]!
+        if (command.atlas && command.data[24]) updatePond3D(command.data, data)
         command.data.set([x, y, z], 36)
         command.data.set(previous ?? frame.projection, 864)
         if (command.cloth && colour === 'rgba16float') remember(command.data)
@@ -144,5 +152,5 @@ export function modernPhase1aPipeline3D(options: Partial<ModernSettings3D> = {})
       resources?.close()
     },
   }
-  return pipeline
+  return { pipeline, settings, rebuild: () => (dirty = true) }
 }

@@ -683,6 +683,7 @@ test('Modern parts stay within their individual budgets', () => {
     'skinned-splats': 250,
     lightmaps: 200,
     'irradiance-volumes': 200,
+    look: 200,
     'height-fog': 120,
     water: 300,
     'water-low': 150,

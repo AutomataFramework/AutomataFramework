@@ -1,3 +1,4 @@
+import { bothLooks } from '../../pose/src/looks.ts'
 import { azimuth, elevation } from './orbit.ts'
 import * as core from '@automataframework/core'
 import * as scene from '@automataframework/3d/scene'
@@ -33,7 +34,7 @@ const look = vintageLook3D({
     strength: index ? 0.8 : 0.67,
   })),
 })
-const open = studio.openStage3D({ looks: [look], scene: { meshes: [...shell.meshes, ...fixtures] } })
+const open = bothLooks(look, { meshes: [...shell.meshes, ...fixtures] }, { lightField })
 const settings = scene.cameras3D().look
 const speed = { x: 0, y: 0 }
 let yaw = 0,
@@ -51,6 +52,7 @@ const game: core.Game<{ status: string; used: number; limit: number; collision: 
     return { ...describe(), collision: 'collisionOff' }
   },
   update(state) {
+    open.toggle()
     if (core.wasPressed('collision')) select(0)
     const turns = scene.lookTurns3D(speed, scene.readLook3D(), settings, core.secondsFromTicks(1))
     for (const turn of Object.values(turns)) {

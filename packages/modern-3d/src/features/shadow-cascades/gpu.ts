@@ -24,7 +24,7 @@ export function gpuLights3D(
   const lights = lights3D(tier, settings)
   const { caps, slots } = lights
   const { shadowSize: size, cascades } = caps
-  const layers = cascades + Math.ceil(slots.length / 4)
+  const layers = cascades + caps.atlases
   const depth = resources.keep(
     device.createTexture({
       size: [size, size, layers],
@@ -119,7 +119,7 @@ export function gpuLights3D(
     const matrices = lights.update(eye, cube.update)
     grid.begin(encoder)
     const draws = commands.map(caster)
-    for (let layer = 0; layer < layers; layer++) {
+    for (let layer = 0; layer < cascades + Math.ceil(slots.length / 4); layer++) {
       const view = depth.createView({ dimension: '2d', baseArrayLayer: layer, arrayLayerCount: 1 })
       const pass = encoder.beginRenderPass({
         colorAttachments: [],

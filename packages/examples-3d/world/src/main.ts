@@ -1,3 +1,4 @@
+import { bothLooks } from '../../pose/src/looks.ts'
 import { waymark } from '../../orbit/src/room.ts'
 import * as core from '@automataframework/core'
 import * as scene from '@automataframework/3d/scene'
@@ -41,15 +42,16 @@ const shell = studio.readBuiltScene3D(await built('shell.glb'), { light: lightFi
 type Fixture = [Parameters<typeof vintageBox3D>[0], number, number, number, number, number, number]
 const boxes: Fixture[] = await (await fetch('content/fixtures.json')).json()
 const fixtures = boxes.map(([m, x, y, z, w, h, d], i) => vintageBox3D(m, at(x, y, z), at(w, h, d), 1000 + i))
+const { textures, materials } = await waymark()
 const look = vintageLook3D({
   lightField,
-  textures: { waymark: await waymark() },
+  textures,
   time: () => core.secondsFromTicks(tick),
 })
 look.update({
   sun: { sunKey: 'day', direction3D: at(-1, 0.79, 0.61), colour: [1, 0.9, 0.71], strength: 1.05, shadowRadius: 7 },
 })
-const open = studio.openStage3D({ looks: [look], scene: { meshes: [...shell.meshes, ...fixtures] } })
+const open = bothLooks(look, { meshes: [...shell.meshes, ...fixtures] }, { lightField, materials })
 const lookSpeed = { x: 0, y: 0 }
 let yaw = 0,
   pitch = 0
@@ -61,6 +63,7 @@ const game: core.Game<{ status: string }> = {
     return { status: 'toPier' }
   },
   update(state) {
+    open.toggle()
     tick++
     if (core.wasPressed('walk')) depart()
     if (actor.walk.goal >= 0) {

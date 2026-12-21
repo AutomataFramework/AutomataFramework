@@ -75,7 +75,7 @@ for (const backend of ['webgl2', 'webgpu']) {
     // The game consumes queued keys and polls the gamepad on animation frames.
     const frame = () => page.evaluate(() => new Promise(requestAnimationFrame))
     const header = page.getByRole('group', { name: /^Crate: / })
-    const collision = page.getByRole('group', { name: /^Collision: / })
+    const collision = page.getByRole('group', { name: /^Box: / })
     await expect(header).toContainText('Close · 1,152 of 4,000 triangles')
     await page.getByRole('button', { name: 'LOD', exact: true }).tap()
     await expect(header).toContainText('Middle · 1,000 of 1,000 triangles')

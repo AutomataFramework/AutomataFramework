@@ -6,5 +6,6 @@
   "status": "Last",
   "statusDrop": "Dropped",
   "statusReset": "Restarted",
-  "statusFull": "Dock full"
+  "statusFull": "Dock full",
+  "bodyCount": "{details}"
 }

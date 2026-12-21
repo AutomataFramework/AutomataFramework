@@ -1,3 +1,4 @@
+import { bothLooks } from '../../pose/src/looks.ts'
 import * as studio from '@automataframework/3d'
 import * as physics from '@automataframework/physics'
 import { vintageLook3D } from '@automataframework/vintage-3d'
@@ -12,15 +13,14 @@ const assets: Parameters<typeof simulation>[2] = await (await file('assets.json'
 const bench = [4, 5, 6, 7, 8].map((x) => ({ position3D: at(x, 0, 3), radius: 1.1, strength: 0.64 }))
 const contactPools = [...bench]
 const look = vintageLook3D({ lightField, pointLights: [lamp], ambientStrength: 1.45, contactPools })
-let memory: () => number
-const activate = look.open
-look.open = (backend, ...args) => {
-  memory = () => backend.gpuBytes()
-  activate(backend, ...args)
-}
-const open = studio.openStage3D({ scene, looks: [look] })
+const open = bothLooks(look, scene, { lightField })
 let stage: Awaited<ReturnType<typeof open>>
 const game = simulation(await physics.loadPhysics3D(), (await (await file('colliders.json')).json()).bodies, assets)
+const update = game.update
+game.update = (state, inputs) => {
+  open.toggle()
+  return update(state, inputs)
+}
 game.draw = ({ game: { bodies, yaw, pitch } }) => {
   const aspect = stage.canvas.width / stage.canvas.height
   const radius = aspect > 2.5 ? 10.6 : aspect < 1 ? Math.max(6.25, 4.25 / aspect) : 8.4
@@ -44,8 +44,9 @@ game.draw = ({ game: { bodies, yaw, pitch } }) => {
 startGame(game, {
   stage: async (options) => {
     stage = await open({ ...options, manifest: { ...options.manifest, look3D: 'vintage' } })
-    const { readTargets3D: read, rendererName3D: renderer, release } = stage
-    Object.assign(globalThis, { __automata3D: { read, renderer, memory, release } })
+    const { readTargets3D: read, rendererName3D: renderer, release, gpuBytes3D: memory } = stage
+    stage.hud = () => ({ status: 'bodyCount' })
+    Object.assign(globalThis, { __automata3D: { read, renderer, memory, release, stage } })
     return stage
   },
 })

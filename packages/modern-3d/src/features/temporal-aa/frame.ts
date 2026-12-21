@@ -4,7 +4,7 @@ import { type Film3D, filmData3D } from '../tone-map/grade.ts'
 import { areaExposure3D, referenceEV3D, type LightArea3D } from '../exposure/meter.ts'
 import type { Water3D } from '../water-low/pond.ts'
 import { jitter3D } from './resolve.ts'
-export type FrameEffects3D = { film?: Film3D; water?: Water3D; lightAreas?: LightArea3D[]; sun?: Sun3D }
+export type FrameEffects3D = { film?: Film3D; water?: Water3D | undefined; lightAreas?: LightArea3D[]; sun?: Sun3D }
 export function cameraFrame3D(settings: FrameEffects3D, hdr: boolean, width: number, height: number) {
   let index = 0
   return (matrix: Float32Array, eye: Vector3D) => {
@@ -16,7 +16,8 @@ export function cameraFrame3D(settings: FrameEffects3D, hdr: boolean, width: num
           ? 1
           : areaExposure3D(eye, sun?.lux ?? 100000, lightAreas)
     const data = filmData3D(film, exposure)
-    const projection = hdr && film.jitter !== false ? jitter3D(matrix, width, height, index, data) : matrix.slice()
+    const projection =
+      hdr && !film.lessMotion && film.jitter !== false ? jitter3D(matrix, width, height, index, data) : matrix.slice()
     data[25] = Number(index++ > 0)
     data.set([width, height], 26)
     data.set([eye.x, eye.y, eye.z, water?.height ?? 0], 28)

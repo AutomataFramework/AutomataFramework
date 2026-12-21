@@ -20,7 +20,7 @@
     events: Events
     picture: HTMLElement
     settings: Settings
-    hints: { tick(): number; view(): { scale: number } }
+    hints: { suppressShake?(): boolean; tick(): number; view(): { scale: number } }
     playing: boolean
     overMenu: boolean
   } = $props()
@@ -40,7 +40,7 @@
     const release = shown?.holds(() => feel.held())
     let pending = 0
     function draw() {
-      const next = feel.frame(now(), hints.tick(), settings)
+      const next = feel.frame(now(), hints.tick(), settings, hints.suppressShake?.())
       frame = next
       const { x, y } = next
       const scale = x || y ? hints.view().scale : 0

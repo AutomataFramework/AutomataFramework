@@ -16,6 +16,9 @@ export type Stage = {
   uncovered(box?: Rectangle): void
   seen(): Rectangle
   resolution(): number
+  suppressShake?(): boolean
+  /** Display-only values for HUD paths starting with stage. */
+  hud?(): Record<string, string | number>
   look?(name: string): void
   quality?(level: 1 | 2 | 3): void
   limitPixelRatio(cap: number): void

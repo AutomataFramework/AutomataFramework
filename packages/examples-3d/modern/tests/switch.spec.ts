@@ -1,0 +1,130 @@
+import { expect, test } from '@playwright/test'
+import { rmSync } from 'node:fs'
+import { join } from 'node:path'
+import type { Stage3D, Targets3D } from '@automataframework/3d'
+import {
+  buildLooks,
+  buildSectors,
+  buildWorld,
+  buildCamera,
+  buildOrbit,
+  buildProps,
+  buildPhysics,
+  buildPose,
+  buildCapsule,
+  buildTroupe,
+  buildFigure,
+  buildModern,
+} from '../../../../scripts/preview.ts'
+
+type Browser = typeof globalThis & {
+  __automata3D: { stage: Stage3D }
+  __automata: { state(): { game: object; tick: number } }
+}
+test.use({
+  browserName: 'chromium',
+  hasTouch: true,
+  deviceScaleFactor: 1,
+  viewport: { width: 640, height: 360 },
+  launchOptions: {
+    ...(process.env.AUTOMATA_CHROMIUM ? { executablePath: process.env.AUTOMATA_CHROMIUM } : {}),
+    args: ['--enable-unsafe-webgpu', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+  },
+})
+const examples = {
+  looks: buildLooks,
+  sectors: buildSectors,
+  world: buildWorld,
+  camera: buildCamera,
+  orbit: buildOrbit,
+  props: buildProps,
+  physics: buildPhysics,
+  pose: buildPose,
+  capsule: buildCapsule,
+  troupe: buildTroupe,
+  figure: buildFigure,
+  modern: buildModern,
+}
+test.afterEach(() => {
+  rmSync(test.info().outputPath('game'), { recursive: true, force: true })
+})
+function overlaps() {
+  const boxes = Array.from(document.querySelectorAll('.touch .pad,.words-chip'), (element) => ({
+    circle: element.matches('.pad'),
+    text: element.textContent,
+    box: element.getBoundingClientRect(),
+  }))
+  const hits = []
+  for (const [index, a] of boxes.entries())
+    for (const b of boxes.slice(index + 1)) {
+      const x = a.box,
+        y = b.box
+      const dx = Math.abs(x.left + x.width / 2 - y.left - y.width / 2)
+      const dy = Math.abs(x.top + x.height / 2 - y.top - y.height / 2)
+      const overlap =
+        a.circle && b.circle
+          ? Math.hypot(dx, dy) + 0.5 < (x.width + y.width) / 2
+          : dx < (x.width + y.width) / 2 && dy < (x.height + y.height) / 2
+      if (overlap) hits.push([a.text, b.text])
+    }
+  return hits
+}
+for (const backend of ['webgl2', 'webgpu'])
+  for (const [name, build] of Object.entries(examples))
+    test(`RST-46 and RST-47 switch a running example by touch and keyboard in ${name} on ${backend}`, async ({
+      page,
+    }, info) => {
+      test.setTimeout(120000)
+      const folder = info.outputPath('game')
+      await build(folder)
+      const errors: string[] = []
+      page.on('pageerror', (error) => errors.push(error.message))
+      page.on('console', (message) => {
+        if (/validation error|invalid shader/i.test(message.text())) errors.push(message.text())
+      })
+      await page.route('http://localhost/**', (route) => {
+        const file = new URL(route.request().url()).pathname.slice(1)
+        return route.fulfill({ path: join(folder, file || 'index.html') })
+      })
+      if (backend === 'webgl2')
+        await page.addInitScript(() => Object.defineProperty(navigator, 'gpu', { value: undefined }))
+      await page.goto('http://localhost/?look=modern&touch')
+      const button = (title: string | RegExp) => page.getByRole('button', { name: title, exact: true })
+      await button(/^(Tap|Click) to try$/).tap()
+      await button('Start').tap()
+      await page.waitForFunction(() => (globalThis as Browser)['__automata'].state().tick > 1)
+      const measure = () =>
+        page.evaluate(async () => {
+          const host = globalThis as Browser
+          const { stage } = host['__automata3D']
+          const { owner, width, height } = await new Promise<Targets3D>((resolve) => {
+            const draw = stage.draw
+            stage.draw = (game, state) => {
+              stage.draw = draw
+              draw(game, state)
+              resolve(stage.readTargets3D())
+            }
+          })
+          const { game, tick } = host['__automata'].state()
+          if (!owner.some((id) => id > 0)) throw Error('No visible scene')
+          if (Object.keys(game).some((key) => /^(look|tier|exposure|history)$/i.test(key)))
+            throw Error('Rendering in game state')
+          return { tick, backend: stage.rendererName3D(), size: Math.min(width, height) }
+        })
+      const first = await measure()
+      expect(first.backend).toBe(backend)
+      expect(first.size).toBeLessThan(360)
+      const toggle = button(name === 'sectors' ? 'Light' : 'Style')
+      await expect(toggle).toBeVisible()
+      expect(await page.evaluate(overlaps)).toEqual([])
+      await toggle.tap()
+      await expect.poll(async () => (await measure()).size, { timeout: 20000 }).toBe(360)
+      await page.keyboard.press(name === 'sectors' ? 'KeyB' : 'KeyL')
+      await expect.poll(async () => (await measure()).size, { timeout: 20000 }).toBe(first.size)
+      expect((await measure()).tick).toBeGreaterThan(first.tick)
+      await page.setViewportSize({ width: 360, height: 640 })
+      await toggle.tap()
+      await expect.poll(async () => (await measure()).size, { timeout: 20000 }).toBe(360)
+      expect(await page.evaluate(overlaps)).toEqual([])
+      expect(errors).toEqual([])
+    })

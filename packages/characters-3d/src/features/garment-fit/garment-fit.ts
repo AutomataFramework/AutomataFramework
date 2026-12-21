@@ -177,9 +177,18 @@ export function fitGarment3D(body: BodyMesh, garment: Appearance3D['garment']) {
   function boundary(a: number, b: number) {
     if (!boundaries.delete(b + ',' + a)) boundaries.set(a + ',' + b, [a, b])
   }
+  const covered: number[] = []
   const levels = [...new Set([Math.min(bottom, cuff), bottom, ...sections.map((section) => section.y)])]
   for (let i = 0; i < body.indices.length; i += 3) {
     const triangle = body.indices.slice(i, i + 3).map((index) => source[index]!)
+    if (
+      triangle.every((p) => p.y > bottom + p.arm * (cuff - bottom) && p.y < top) &&
+      (garment.closure !== 'open' ||
+        triangle.every((p) => p.z <= 0) ||
+        triangle.every((p) => p.x > center + 0.012) ||
+        triangle.every((p) => p.x < center - 0.012))
+    )
+      covered.push(i / 3)
     const fabric = clip(triangle, (p) => p.y - bottom - p.arm * (cuff - bottom))
     if (fabric.length < 3) continue
     for (let row = 1; row < levels.length; row++) {
@@ -236,5 +245,5 @@ export function fitGarment3D(body: BodyMesh, garment: Appearance3D['garment']) {
     for (const vertex of [a, b]) coordinates[vertex * 2 + 3] = coordinates[vertex * 2 + 1]!
     indices.push(b, a, a + 1, b, a + 1, b + 1)
   }
-  return { ...surface(positions, indices, coordinates, joints, weights, pins), anchors }
+  return { ...surface(positions, indices, coordinates, joints, weights, pins), anchors, covered }
 }

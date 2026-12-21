@@ -30,7 +30,7 @@ export function bindCloth3D(garment: Surface, hair: Surface) {
       const closest = candidates
         .map(({ vertex, index }) => ({ index, distance: distance(vertex, i) }))
         .toSorted((a, b) => a.distance - b.distance)
-        .slice(0, 4)
+        .slice(0, 2)
       const factors = closest.map((item) => 1 / (item.distance + 1e-10))
       const sum = factors.reduce((a, b) => a + b, 0)
       for (let j = 0; j < 4; j++) {
@@ -40,10 +40,10 @@ export function bindCloth3D(garment: Surface, hair: Surface) {
     }
     for (const { vertex, index } of candidates) {
       const neighbors = particles[index]!.neighbors
-      for (const other of particleIndices.subarray(vertex * 4, vertex * 4 + 4))
+      for (const other of particleIndices.subarray(vertex * 4, vertex * 4 + 2))
         if (other !== index) neighbors.push(other)
     }
     return { _CLOTH_PARTICLES: particleIndices, _CLOTH_WEIGHTS: particleWeights }
   }
-  return { particles, garment: bind('garment', garment, 176), hair: bind('hair', hair, 80) }
+  return { particles, garment: bind('garment', garment, 80), hair: bind('hair', hair, 48) }
 }

@@ -1,5 +1,5 @@
 import { clamp, length3D } from '@automataframework/core'
-import { sampleCenters3D, figureCloth3D, type DrawList3D } from '@automataframework/3d'
+import { figureCloth3D, type DrawList3D } from '@automataframework/3d'
 import type { FigureBatch3D, VintageSettings3D } from '../settings/settings.ts'
 import { still3D, type Vertices3D } from '../geometry/resources.ts'
 import { resultGLSL, type Shader3D, type Command3D } from '../scene-shaders/scene.ts'
@@ -21,10 +21,7 @@ export const splat3D: Shader3D = {
    vec3 delta;mat4 skin=skinMatrix(delta);
    mat4 transform=mat4(d[0],d[1],d[2],d[3]);
    mat4 model=mat4(d[212],d[213],d[214],d[215]);
-   vec3 center=(skin*vec4(position,1.)).xyz+delta;
-   int point=gl_InstanceID*int(d[16].w);
-   if(d[16].w>0.)center=texelFetch(offsets,ivec2(point%256,1+point/256),0).xyz;
-   world=(model*vec4(center,1.)).xyz;
+   world=(model*(skin*vec4(position,1.)+vec4(delta,0.))).xyz;
    vec4 p=transform*vec4(world,1.);
    mat4 m=transform*model*skin;
    vec2 a=slope(m*vec4(normal,0.),p);
@@ -32,7 +29,7 @@ export const splat3D: Shader3D = {
    vec2 c=slope(m*vec4(minor,0.),p);
    vec2 aspect=vec2(d[17].z/d[17].y,1.);
    float facing=abs(b.x*c.y-b.y*c.x)*aspect.x/max(dot(b*aspect,b*aspect)+dot(c*aspect,c*aspect),1e-12);
-   float radius=d[17].x*mix(1.,mix(0.3,1.,smoothstep(0.08,0.43,facing)),min(1.,d[16].w));
+   float radius=d[17].x*mix(1.,mix(0.55,1.,smoothstep(0.06,0.35,facing)),d[16].w);
    vec3 x=vec3(a.x,b.x,c.x)*radius,y=vec3(a.y,b.y,c.y)*radius;
    float detail=smoothstep(0.006,0.014,length(major))*d[17].w;
    vec2 pixel=d[17].yz*p.w*(1.-0.4*(d[17].w-detail));
@@ -49,21 +46,17 @@ export const splat3D: Shader3D = {
  void main(){
    float coverage=1.-smoothstep(0.5,1.,dot(local,local));
    if(coverage*pigment.a<0.08) discard;
-   float opacity=d[16].w>0.?0.38*exp(-3.*dot(local,local)):0.78+0.22*coverage;
-   colour=vec4(grade(lighting()*pigment.rgb,world),pigment.a*opacity*d[10].w);owner=uint(d[8].w);
+   colour=vec4(grade(lighting()*pigment.rgb,world),pigment.a*(0.78+0.22*coverage)*d[10].w);owner=uint(d[8].w);
  }`,
   wgsl: `${skinWGSL}
  struct Point{@builtin(position) position:vec4f,@location(0) local:vec2f,@location(1) pigment:vec4f,@location(2) world:vec3f,@location(3) axis:vec3f}
  fn slope(v:vec4f,p:vec4f)->vec2f{return v.xy-p.xy*(v.w/p.w);}
- @vertex fn vertex(@builtin(vertex_index) index:u32,@builtin(instance_index) instance:u32,@location(0) position:vec3f,@location(1) normal:vec3f,
+ @vertex fn vertex(@builtin(vertex_index) index:u32,@location(0) position:vec3f,@location(1) normal:vec3f,
  @location(2) major:vec3f,@location(3) minor:vec3f,@location(4) tint:vec4f,${skinInputs3D})->Point{
    let skin=skinMatrix(indices,weights,particles,influence);
    let transform=mat4x4f(d[0],d[1],d[2],d[3]);
    let model=mat4x4f(d[212],d[213],d[214],d[215]);
-   var center=(skin.matrix*vec4f(position,1.)).xyz+skin.delta;
-   let point=i32(instance)*i32(d[16].w);
-   if(d[16].w>0.){center=textureLoad(offsets,vec2i(point%256,1+point/256),0).xyz;}
-   let world=model*vec4f(center,1.);
+   let world=model*(skin.matrix*vec4f(position,1.)+vec4f(skin.delta,0.));
    let p=transform*world;
    let m=transform*model*skin.matrix;
    let a=slope(m*vec4f(normal,0.),p);
@@ -71,7 +64,7 @@ export const splat3D: Shader3D = {
    let c=slope(m*vec4f(minor,0.),p);
    let aspect=vec2f(d[17].z/d[17].y,1.);
    let facing=abs(b.x*c.y-b.y*c.x)*aspect.x/max(dot(b*aspect,b*aspect)+dot(c*aspect,c*aspect),1e-12);
-   let radius=d[17].x*mix(1.,mix(0.3,1.,smoothstep(0.08,0.43,facing)),min(1.,d[16].w));
+   let radius=d[17].x*mix(1.,mix(0.55,1.,smoothstep(0.06,0.35,facing)),d[16].w);
    let x=vec3f(a.x,b.x,c.x)*radius; let y=vec3f(a.y,b.y,c.y)*radius;
    let detail=smoothstep(0.006,0.014,length(major))*d[17].w;
    let pixel=d[17].yz*p.w*(1.-0.4*(d[17].w-detail));
@@ -86,8 +79,7 @@ export const splat3D: Shader3D = {
  @fragment fn fragment(point:Point)->Result{
    let coverage=1.-smoothstep(0.5,1.,dot(point.local,point.local));
    if(coverage*point.pigment.a<0.08){discard;}
-   let opacity=select(0.78+0.22*coverage,0.38*exp(-3.*dot(point.local,point.local)),d[16].w>0.);
-   return Result(vec4f(grade(lighting(point.world,point.axis)*point.pigment.rgb,point.world),point.pigment.a*opacity*d[10].w),u32(d[8].w));
+   return Result(vec4f(grade(lighting(point.world,point.axis)*point.pigment.rgb,point.world),point.pigment.a*(0.78+0.22*coverage)*d[10].w),u32(d[8].w));
  }`,
 }
 export function splatLod3D(pixels: number, count: number, lod: VintageSettings3D['splatLod']) {
@@ -118,9 +110,6 @@ function interleave(
   return result
 }
 export function figures3D(settings: VintageSettings3D) {
-  const fittedVertices = new WeakMap<object, Vertices3D>()
-  const centers = new WeakMap<object, Map<number, { offsets: Float32Array<ArrayBuffer> }>>()
-  let mask = 0
   const cache = new WeakMap<object, Map<number, Vertices3D>>()
   return (batch: FigureBatch3D, frame: DrawList3D, width: number, height: number, opacity = 1): Command3D => {
     const { geometry } = batch
@@ -136,45 +125,7 @@ export function figures3D(settings: VintageSettings3D) {
       : { stride: 1, scale: 1 }
     data.set([scale, 1.7 / width, 1.7 / height, clamp(pixels / settings.splatLod.nearPixels)], 68)
     const cloth = settings.cloth?.(batch)
-    const surface = splat ? figureCloth3D(geometry)?.surface : undefined
-    let fitted: Command3D | undefined
-    let texture = cloth ?? still3D
-    // The fitted shell supplies the coverage and depth of the garment. Paint
-    // the visible samples over it, clipping discs at the silhouette.
-    if (surface && batch.joints && opacity === 1) {
-      mask = (mask % 255) + 1
-      const { geometry: mesh, attributes, triangles } = surface
-      if (!fittedVertices.has(mesh)) fittedVertices.set(mesh, interleave(mesh, false, 1, attributes))
-      fitted = {
-        shader: mesh3D,
-        vertices: fittedVertices.get(mesh)!,
-        data: data.slice(),
-        image: mesh.texture,
-        cloth: texture,
-        blend: false,
-        figure: true,
-        mask,
-      }
-      fitted.data[43] = 0
-      const instances = centers.get(geometry) ?? new Map<number, { offsets: Float32Array<ArrayBuffer> }>()
-      centers.set(geometry, instances)
-      const owner = batch.uniforms[35]!
-      const size = 1024 * (1 + Math.ceil(triangles.length / 1024))
-      const samples = instances.get(owner) ?? { offsets: new Float32Array(size) }
-      instances.set(owner, samples)
-      samples.offsets.set(texture.offsets)
-      sampleCenters3D(
-        mesh.vertices,
-        mesh.skin!,
-        attributes,
-        triangles,
-        batch.joints,
-        texture.offsets,
-        samples.offsets.subarray(1024),
-      )
-      texture = samples
-      data[67] = stride
-    }
+    if (splat && figureCloth3D(geometry)) data[67] = 1
     const key = cloth?.attributes ?? geometry
     const variants = cache.get(key) ?? new Map<number, Vertices3D>()
     cache.set(key, variants)
@@ -185,9 +136,7 @@ export function figures3D(settings: VintageSettings3D) {
       vertices: variants.get(stride)!,
       data,
       image: geometry.texture,
-      cloth: texture,
-      fitted,
-      ...(fitted ? { mask } : {}),
+      cloth: cloth ?? still3D,
       blend: opacity < 1,
     }
   }

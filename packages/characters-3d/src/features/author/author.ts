@@ -138,6 +138,7 @@ export function authorFigure3D(base: Base3D | PreparedFigure3D, appearance: Appe
     const output = packGlb3D(
       {
         extras: {
+          automataCovered: garment.covered,
           automataCloth: cloth.particles.map(({ mesh, vertex, pinned, neighbors }) => {
             const part = mesh === 'hair' ? hair : garment
             return {

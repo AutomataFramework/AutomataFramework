@@ -5,18 +5,18 @@ import { parted } from '../../../scripts/check-line-budgets.ts'
 import { layerProblems } from '../../../tests/lib/layers.ts'
 import manifest from '../package.json' with { type: 'json' }
 
+const draw = ['xpbd', 'secondary', 'cloth', 'cloth-draw']
 const source = resolve(import.meta.dir, '../src')
 const play = ['motion-intent', 'gait', 'body-motion', 'hands', 'face-motion', 'actions', 'motion-layer']
-const draw = ['xpbd', 'secondary', 'cloth', 'cloth-draw']
 const parts = [
   ...play,
-  ...draw,
   'appearance-schema',
   'palette',
   'body-shape',
   'face-shape',
   'garment-fit',
   'cloth-bind',
+  ...draw,
   'garment-pattern',
   'hair-build',
   'atlas',

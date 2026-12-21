@@ -118,11 +118,15 @@ Call `motion.reset()` after loading, seeking or switching looks. A discontinuous
 automatically. The next draw settles the lattice for 30 steps. Keep the controller outside
 `state.game`. Plain and Automata continue to draw with joint transforms alone.
 
-For a format 2 bake of an authored figure, keep the source GLB beside the splat file.
-Vintage uses the fitted surface for depth and silhouette coverage, then paints the visible
-splats over it. It interpolates each centre from the three posed corners so changes in skin
-and particle weights across a triangle do not pull the sample off the garment. This costs
-an extra draw per opaque figure and a per-frame upload of the sample centres.
+Authored figures share up to 128 garment and hair nodes. Each vertex has at most two
+active weights. A tick updates the springs once and pushes each free node out of its
+nearest bind-space capsule. There is no self-collision. Vintage uploads one RGBA
+displacement per node. Mesh vertices and splats read those displacements on the GPU.
+
+Format 2 splats carry their skeleton and bindings, so an actor using only that bake can
+draw without loading a separate triangle mesh. A bake skips body triangles fully covered
+by the garment. Where corner joint weights differ, a sample can use only compatible
+corners to keep its baked centre attached to the posed surface.
 
 ## Walk and pose a figure
 

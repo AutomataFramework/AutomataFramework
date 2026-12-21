@@ -1,4 +1,3 @@
-export { sampleCenters3D } from './features/gltf-splats/centers.ts'
 export { selectDetail3D, detailAssets3D, boxEdges3D } from './features/built-scene/card.ts'
 export { addImpostor3D, addModel3D } from './features/assets/load.ts'
 export * from './features/stage/index.ts'

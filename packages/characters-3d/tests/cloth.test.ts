@@ -16,7 +16,7 @@ import { bakeModel3D, bakeProblems3D } from '@automataframework/3d/bake'
 import { readGlb3D, readSkin3D, readRig3D, readSplats3D, boneNames3D } from '@automataframework/3d/scene'
 import { authorFigure3D, appearance3D } from '../src/author.ts'
 import { cloth3D } from '../src/draw.ts'
-import { matrices, poses, centers } from './poses.ts'
+import { matrices, poses } from './poses.ts'
 
 function checked<Value>(result: Result<Value>) {
   if (!result.ok) throw Error(result.problems[0]!.message)
@@ -25,7 +25,7 @@ function checked<Value>(result: Result<Value>) {
 const read = (path: string) => readFileSync(new URL(path, import.meta.url))
 const options = { count: 20000, seed: 1, density: { face: 4, hands: 3 }, names: { names: 'humanoid' as const } }
 const recipe = appearance3D(JSON.parse(read('../../examples-3d/figure/public/content/keeper.json').toString()))
-function outfit() {
+function prepareOutfit() {
   const { bytes } = checked(authorFigure3D(recipe.base, recipe))
   const source = checked(readGlb3D('keeper.glb', bytes))
   const rig = checked(readRig3D(source, 'keeper.glb', boneNames3D('own')))
@@ -41,6 +41,12 @@ function outfit() {
     )
   })
   return { source, bytes, motion, rows }
+}
+let cached: ReturnType<typeof prepareOutfit> | undefined
+function outfit() {
+  const value = (cached ??= prepareOutfit())
+  value.motion.reset()
+  return value
 }
 test(
   'RST-39 recorded play has identical hashes with motion on, off and reset every 60 ticks',
@@ -108,13 +114,10 @@ test('RST-43 and RST-88 bound splats follow their source triangle through ten po
   const splats = checked(readSplats3D('bake', baked)).splats[0]!.cloth!
   const primitive = checked(readSkin3D(source, 'keeper')).primitives[0]!
   const mesh = primitive.cloth!
-  const posed = centers(source.meshes[0]!, primitive, splats.triangles)
   const indices = source.meshes[0]!.indices
   for (const [tick, pose] of rows.slice(1).entries()) {
     const offsets = motion.step(pose, tick, 5)
-    assert.ok(offsets.length <= 256 * 4)
-    const fitted = posed(pose)
-    const displaced = posed(pose, offsets)
+    assert.ok(offsets.length <= 128 * 4)
     function sample(binding: typeof mesh, vertex: number, axis: number) {
       let sum = 0
       for (let i = vertex * 4; i < vertex * 4 + 4; i++)
@@ -129,7 +132,7 @@ test('RST-43 and RST-88 bound splats follow their source triangle through ten po
         let expected = 0
         for (let i = 0; i < 3; i++)
           expected += splats.triangles[point * 4 + 1 + i]! * sample(mesh, indices[start + i]!, axis)
-        squared += (displaced[point * 4 + axis]! - fitted[point * 4 + axis]! - expected) ** 2
+        squared += (sample(splats, point, axis) - expected) ** 2
       }
       maximum = Math.max(maximum, Math.sqrt(squared))
     }

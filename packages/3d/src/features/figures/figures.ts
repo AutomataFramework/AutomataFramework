@@ -28,7 +28,6 @@ export type FigureCloth3D = {
   rig: Rig3D
   order: number[]
   attributes: Float32Array
-  surface?: { geometry: Geometry3D; attributes: Float32Array; triangles: number[] }
 }
 const bindings = new WeakMap<Geometry3D, FigureCloth3D>()
 export function figureCloth3D(geometry: Geometry3D) {
@@ -52,15 +51,25 @@ export async function loadFigureDraws3D(backend: GraphicsBackend3D, options: Opt
     return result
   }
   const bytes = async (path: string) => new Uint8Array(await (await read(path)).arrayBuffer())
-  const figures = checked(await loadFigures3D(manifest, bytes))
+  // A format 2 bake already contains the skeleton. Reuse its decoded points
+  // when opening a splat-only actor. Legacy bakes can need clips from the source.
+  const standalone = new Map<string, ReturnType<typeof readSplats3D>>()
+  const figures = checked(
+    await loadFigures3D(manifest, bytes, async (path) => {
+      const data = await bytes(path).catch(() => undefined)
+      if (!data) return
+      const file = readSplats3D(path, data)
+      standalone.set(path, file)
+      if (file.ok && file.value.splats.some((part) => part.cloth)) return file.value
+    }),
+  )
   const prepared = draws(own)
   let meshes: ReturnType<typeof meshSurface3D> | undefined
   let splats: ReturnType<typeof splatSurface3D> | undefined
-  const surfaces = new Map<string, Geometry3D[]>()
   const figureModels = new Set<string>()
-  for (const { id, model: modelId, rig, surface, names } of figures.values()) {
-    figureModels.add(modelId)
-    const original = manifest.assets.find((asset) => asset.id === modelId)!.path
+  for (const { id, model, rig, surface, names } of figures.values()) {
+    figureModels.add(model)
+    const original = manifest.assets.find((asset) => asset.id === model)!.path
     const path = surface === 'mesh' ? original : original.replace(/\.glb$/, '.splat.glb')
     // oxlint-disable-next-line no-await-in-loop
     const data = await bytes(path).catch((error: unknown) => {
@@ -70,15 +79,15 @@ export async function loadFigureDraws3D(backend: GraphicsBackend3D, options: Opt
         `${id} has "surface": "splat", but ${path} is not there. Run \`automata bake\`, or set "surface": "mesh" in ${figurePath}.`,
       )
     })
-    const file = surface === 'mesh' ? checked(readGlb3D(path, data)) : checked(readSplats3D(path, data))
+    const file =
+      surface === 'mesh' ? checked(readGlb3D(path, data)) : checked(standalone.get(path) ?? readSplats3D(path, data))
     const order = checked(remapJoints3D(rig, file, path, names))
     const skin = checked(readSkin3D(file, path))
     let parts: Geometry3D[]
     if ('meshes' in file) {
       meshes ??= meshSurface3D(backend)
       // oxlint-disable-next-line no-await-in-loop
-      parts = surfaces.get(original) ?? (await meshes.prepareModel(file, path, skin))
-      surfaces.set(original, parts)
+      parts = await meshes.prepareModel(file, path, skin)
     } else {
       const renderer = (splats ??= splatSurface3D(backend))
       parts = file.splats.map((points, index) => renderer.prepareSkin(points, skin.primitives[index]!))
@@ -94,37 +103,21 @@ export async function loadFigureDraws3D(backend: GraphicsBackend3D, options: Opt
       )
     )
       throw Error(path + ' has an invalid cloth lattice.')
-    let fitted: FigureCloth3D['surface']
-    if ('splats' in file && particles.length && file.splats[0]?.cloth) {
-      // A bound splat needs its source triangle for exact skinned interpolation.
-      // oxlint-disable-next-line no-await-in-loop
-      const model = checked(readGlb3D(original, await bytes(original)))
-      const sourceSkin = checked(readSkin3D(model, original))
-      meshes ??= meshSurface3D(backend)
-      // oxlint-disable-next-line no-await-in-loop
-      const sourceParts = surfaces.get(original) ?? (await meshes.prepareModel(model, original, sourceSkin))
-      surfaces.set(original, sourceParts)
-      const binding = sourceSkin.primitives[0]?.cloth
-      if (binding && sourceParts.length === 1) {
-        const geometry = sourceParts[0]!
-        const triangles = file.splats[0].cloth.triangles
-        if (triangles.some((value, i) => i % 4 === 0 && value * 33 >= geometry.vertices.length))
-          throw Error(path + ' has an invalid source triangle.')
-        fitted = {
-          geometry,
-          attributes: bindings.get(geometry)?.attributes ?? expanded(binding, model.meshes[0]!.indices),
-          triangles,
-        }
-      }
-    }
     parts.forEach((geometry, index) => {
       const binding = skin.primitives[index]!.cloth
       if (!binding || !particles.length) return
       if (binding.joints.some((i) => i >= particles.length))
         throw Error(path + ' references an unknown cloth particle.')
       const indices = 'meshes' in file ? file.meshes[index]!.indices : undefined
-      const attributes = expanded(binding, indices)
-      bindings.set(geometry, { attributes, particles, rig, order, ...(fitted && { surface: fitted }) })
+      const attributes = new Float32Array((indices?.length ?? binding.joints.length / 4) * 8)
+      for (let i = 0; i < attributes.length / 8; i++) {
+        const start = (indices?.[i] ?? i) * 4
+        for (let j = 0; j < 4; j++) {
+          attributes[i * 8 + j] = binding.joints[start + j]!
+          attributes[i * 8 + 4 + j] = binding.weights[start + j]!
+        }
+      }
+      bindings.set(geometry, { attributes, particles, rig, order })
     })
     prepared.set(id, { parts, order })
   }
@@ -158,16 +151,4 @@ export function drawFigure3D(
       ...(owner !== undefined && { owner }),
     },
   )
-}
-
-function expanded(binding: { joints: number[]; weights: number[] }, indices?: number[]) {
-  const attributes = new Float32Array((indices?.length ?? binding.joints.length / 4) * 8)
-  for (let i = 0; i < attributes.length / 8; i++) {
-    const start = (indices?.[i] ?? i) * 4
-    for (let j = 0; j < 4; j++) {
-      attributes[i * 8 + j] = binding.joints[start + j]!
-      attributes[i * 8 + 4 + j] = binding.weights[start + j]!
-    }
-  }
-  return attributes
 }

@@ -7,7 +7,7 @@ import { bakeModel3D } from '@automataframework/3d/bake'
 import { readGlb3D, readSkin3D, readSplats3D, readRig3D, boneNames3D } from '@automataframework/3d/scene'
 import { samples } from '../../3d/src/features/bake-sample/sample.ts'
 import { authorFigure3D, authorRecord3D, appearance3D } from '../src/author.ts'
-import { poses, matrices, skin, centers } from './poses.ts'
+import { poses, matrices, skin } from './poses.ts'
 
 function checked<Value>(result: Result<Value>) {
   if (!result.ok) throw Error(result.problems[0]!.message)
@@ -15,8 +15,8 @@ function checked<Value>(result: Result<Value>) {
 }
 const hash = (data: Uint8Array | string) => createHash('sha256').update(data).digest('hex')
 const fingerprints = {
-  keeper: 'f3fc9d688d15f5c13a9b7d2df432404869647c247f5d6d2cd92100c62121e632',
-  watchman: 'f7ad77ab3d7f73967aa5cedbbb01886c54b968f55ea2b44a628dfefb38605ebb',
+  keeper: '49d6d5d2398fb9abd63043129c49f5c471171677e05d9ae3cac58d5a8b9a51e0',
+  watchman: 'a6c8200a4a94c90ef20a4410087dfa78b8851354eecdb5db0e55e5c04a8cbd76',
 }
 for (const [id, fingerprint] of Object.entries(fingerprints)) {
   test('RST-37 and RST-44 ' + id + ' compiles deterministically and follows ten poses', { timeout: 60000 }, () => {
@@ -69,11 +69,8 @@ for (const [id, fingerprint] of Object.entries(fingerprints)) {
     const triangles = [...samples(model, binding, options)]
     assert.equal(triangles.length, options.count)
     const samples3D = baked.splats[0]!.cloth!
-    const posed = centers(mesh, primitive, samples3D.triangles)
-    let interior = 0
     for (const [index, { corners, shares }] of triangles.entries()) {
       const at = index * 4
-      if (samples3D.triangles.slice(at + 1, at + 4).every((value) => value > 0)) interior++
       for (const [input, output] of [
         [primitive, weights.primitives[0]!],
         [primitive.cloth!, samples3D],
@@ -95,23 +92,15 @@ for (const [id, fingerprint] of Object.entries(fingerprints)) {
         }
       }
     }
-    assert.ok(interior > options.count * 0.99)
     for (const pose of poses.slice(1)) {
       const transforms = matrices({ rig }, pose)
       const vertices = skin({ ...primitive, positions: mesh.positions }, transforms)
-      const points = posed(
-        Float32Array.from(
-          rig.joints.flatMap((_, i) =>
-            Array.from({ length: 12 }, (_value, slot) => transforms[i * 16 + (slot % 4) * 4 + Math.floor(slot / 4)]!),
-          ),
-        ),
-      )
-      assert.equal(points.length, options.count * 4)
+      const points = skin({ ...weights.primitives[0]!, positions: baked.splats[0]!.positions }, transforms)
+      assert.equal(points.length, options.count)
       let maximum = 0
       for (const [index, { corners, shares }] of triangles.entries()) {
         const delta = (axis: 'x' | 'y' | 'z') =>
-          points[index * 4 + 'xyz'.indexOf(axis)]! -
-          corners.reduce((sum, corner, i) => sum + shares[i]! * vertices[corner]![axis], 0)
+          points[index]![axis] - corners.reduce((sum, corner, i) => sum + shares[i]! * vertices[corner]![axis], 0)
         maximum = Math.max(maximum, Math.hypot(delta('x'), delta('y'), delta('z')))
       }
       assert.ok(maximum <= 1 / 65536, pose.join() + ' drift ' + maximum)

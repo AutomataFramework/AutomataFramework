@@ -31,3 +31,9 @@ export { lightOcclusion3D, type Occlusion3D } from './features/light-occlusion/i
 export { skyAt3D } from './features/light-sky/sky.ts'
 export type { LightOptions3D } from './features/light-trace/trace.ts'
 export { bakeLight3D, lightHash3D, type LightInput3D } from './features/light-probes/bake.ts'
+export {
+  buildEnvironment3D,
+  checkBuiltEnvironment3D,
+  isBuiltFresh3D,
+  testBakeProfile3D,
+} from './features/build/build.ts'

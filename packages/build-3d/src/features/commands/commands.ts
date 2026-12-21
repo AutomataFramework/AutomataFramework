@@ -1,3 +1,4 @@
+import { buildEnvironment3D } from '../build/build.ts'
 import { environmentLight } from './light.ts'
 import { environmentCheck } from './environment.ts'
 import { join } from 'node:path'
@@ -62,5 +63,16 @@ export const commands3D = [
     },
   },
   environmentCheck,
+  {
+    name: 'environment build',
+    tool: 'environment_build',
+    summary: 'Build sector geometry, colliders and light.',
+    input: z.object({ id: z.string().optional().describe('The sector plan to build.') }),
+    async run({ id }: { id?: string | undefined }, io: Io) {
+      const result = buildEnvironment3D(io.cwd, id)
+      if (result.ok) io.say(result.value.length ? 'Built ' + result.value.join(', ') + '.' : 'Already built.')
+      return result
+    },
+  },
   environmentLight,
 ]

@@ -6,7 +6,7 @@ import { chromium } from 'playwright-core'
 import * as resolver from '../../../src/lib/beside.ts'
 import { scenesFor } from '../../../src/features/check/models.ts'
 import { loadCommands } from '../../../src/index.ts'
-import { cli, mcp, toolNames } from '../../lib/tools.ts'
+import { cli, mcp, toolNames, templateGame } from '../../lib/tools.ts'
 
 const roots: string[] = []
 afterEach(() => {
@@ -177,4 +177,50 @@ test('RST-2 environment light rebakes built geometry through CLI and MCP', async
     code: 1,
     said: 'Build the sector geometry before baking light.',
   })
+})
+
+test('RST-21 environment build repairs missing, stale and edited files through CLI and MCP', async () => {
+  const cwd = templateGame()
+  roots.push(cwd)
+  const manifest = join(cwd, 'public/automata.json')
+  const listing = JSON.parse(readFileSync(manifest, 'utf8'))
+  listing.content.push({ kind: 'sectors3D', id: 'yard', path: 'content/yard.json' })
+  writeFileSync(manifest, JSON.stringify(listing))
+  const plan = join(cwd, 'public/content/yard.json')
+  const source = readFileSync(join(import.meta.dirname, '../../../../../docs/examples/sectors3D.json'), 'utf8')
+  writeFileSync(plan, source)
+  expect((await cli(cwd, ['check'])).said).toContain('Add @automataframework/build-3d beside the game.')
+  const modules = join(cwd, 'node_modules/@automataframework')
+  mkdirSync(modules, { recursive: true })
+  symlinkSync(join(import.meta.dirname, '../../../../build-3d'), join(modules, 'build-3d'))
+  const folder = join(cwd, 'public/built/yard')
+  async function fails(reason: string) {
+    const result = await cli(cwd, ['check'])
+    expect(result.code).toBe(1)
+    expect(result.said).toContain('public/built/yard/' + reason + '. Run `automata environment build`.')
+  }
+  await fails('manifest.json is missing')
+  expect((await cli(cwd, ['environment', 'build', 'yard'])).code).toBe(0)
+  expect(await cli(cwd, ['check'])).toEqual({ code: 0, said: 'All good. The game is ready to play.' })
+  rmSync(join(folder, 'shell.glb'))
+  await fails('shell.glb is missing')
+  expect((await mcp(cwd, 'environment_build', { id: 'yard' })).error).toBe(false)
+  writeFileSync(plan, source + '\n')
+  await fails('manifest.json was baked from an older public/content/yard.json')
+  expect((await cli(cwd, ['environment', 'build'])).code).toBe(0)
+  async function damage(file: string) {
+    const path = join(folder, file)
+    const data = readFileSync(path)
+    data[data.length - 1] = data[data.length - 1]! ^ 1
+    writeFileSync(path, data)
+    await fails(file + ' was changed by hand')
+    expect((await mcp(cwd, 'environment_build')).error).toBe(false)
+  }
+  await damage('world.json')
+  await damage('colliders.json')
+  await damage('shell.glb')
+  await damage('light.bin')
+  await damage('manifest.json')
+  expect((await mcp(cwd, 'check_game')).error).toBe(false)
+  expect((await cli(cwd, ['check'])).code).toBe(0)
 })

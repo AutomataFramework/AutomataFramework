@@ -511,3 +511,8 @@ test('3d/light-field budget', () => {
   expect(over(plant(200, '3d/src/features/light-field'))).toEqual([])
   expect(over(plant(201, '3d/src/features/light-field'))).toEqual(['3d/light-field'])
 })
+
+test('build-3d/build budget', () => {
+  expect(over(plant(250, 'build-3d/src/features/build'))).toEqual([])
+  expect(over(plant(251, 'build-3d/src/features/build'))).toEqual(['build-3d/build'])
+})

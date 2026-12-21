@@ -133,6 +133,7 @@ export const parted: Record<string, Part[]> = {
     { name: 'light-occlusion', budget: 250, features: ['light-occlusion'] },
     { name: 'light-sky', budget: 200, features: ['light-sky'] },
     { name: 'light-trace', budget: 300, features: ['light-trace'] },
+    { name: 'build', budget: 250, features: ['build'] },
     { name: 'light-probes', budget: 200, features: ['light-probes'] },
     { name: 'commands', budget: 300, features: ['commands'] },
     { name: 'rest', budget: 80, features: [] },

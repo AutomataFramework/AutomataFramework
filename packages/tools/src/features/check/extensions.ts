@@ -25,14 +25,14 @@ export async function extensionsFor(cwd: string, readCatalog = catalogFor) {
   const catalog = await readCatalog(cwd)
   const extensions: Extension[] = []
   const problems: Problem[] = []
-  let manifest: Manifest | undefined
   let missing = catalog
   const result = {
     extensions,
     problems,
+    content: undefined as Manifest['content'] | undefined,
     inspect(file: string, text: string) {
-      if (!Array.isArray(manifest?.content) || file === 'automata.json') return
-      const kind = manifest.content.find((entry) => entry?.path === file)?.kind
+      if (!Array.isArray(result.content) || file === 'automata.json') return
+      const kind = result.content.find((entry) => entry?.path === file)?.kind
       if (typeof kind !== 'string') return
       const parsed = parseJson(text)
       if (!parsed.ok) return
@@ -86,7 +86,8 @@ export async function extensionsFor(cwd: string, readCatalog = catalogFor) {
   }
   const parsed = parseJson(text)
   if (!parsed.ok) return result
-  manifest = parsed.value as Manifest
+  const manifest = parsed.value as Manifest
+  result.content = manifest?.content
   problems.push(...(await modelProblems(cwd, manifest, parsed.lineOf)))
   const names = manifest?.extensions ?? []
   if (!Array.isArray(names) || !names.every((name) => typeof name === 'string')) return result

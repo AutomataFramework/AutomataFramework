@@ -63,6 +63,11 @@ With the [courtyard plan](../../docs/examples/sectors3D.json) built in `public/b
 `automata environment light yard` to replace only `light.bin`. Omit the id to bake each listed sector plan.
 The command reads `world.json`, `shell.glb` and optional static `anatomy.glb`. Keep moving parts out of both meshes.
 
+Previews and browser tests use `coarseBakeProfile3D` with 2 samples and 8-metre probe spacing.
+The light command keeps that profile when the built manifest records `"coarse"`. Otherwise it uses
+the default 64 samples and 2-metre spacing. Run `automata environment build yard` before shipping.
+It always uses the default profile. `automata check` rejects coarse builds and old `"test"` manifests.
+
 ```ts
 import { bakeLight3D, lightHash3D } from '@automataframework/build-3d'
 import { irradianceAt3D, readBuiltScene3D, readLightField3D } from '@automataframework/3d/scene'

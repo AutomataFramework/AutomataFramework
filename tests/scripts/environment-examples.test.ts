@@ -12,7 +12,7 @@ import {
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { buildEnvironment3D, isBuiltFresh3D, testBakeProfile3D } from '../../packages/build-3d/src/index.ts'
+import { buildEnvironment3D, isBuiltFresh3D, coarseBakeProfile3D } from '../../packages/build-3d/src/index.ts'
 import { selectedFiles } from '../../scripts/playwright-setup-3d.ts'
 import { buildExamples } from '../../scripts/environment-examples.ts'
 
@@ -83,7 +83,7 @@ test('invalid plans and linked output directories cannot write files', () => {
   expect(existsSync(join(root, 'yard'))).toBe(false)
 })
 
-test('RST-86 selected examples bake once and full setup skips fresh test profiles', () => {
+test('RST-86 selected examples bake once and full setup skips fresh coarse profiles', () => {
   const packages = temporary()
   const a = game(packages, 'examples-3d/a'),
     b = game(packages, 'examples-3d/b')
@@ -99,7 +99,7 @@ test('RST-86 selected examples bake once and full setup skips fresh test profile
   expect(cold.built).toBe(1)
   expect(cold.elapsed).toBeLessThan(60_000)
   expect(existsSync(folder(a))).toBe(false)
-  expect(isBuiltFresh3D(b, content, testBakeProfile3D)).toBe(true)
+  expect(isBuiltFresh3D(b, content, coarseBakeProfile3D)).toBe(true)
   const first = snapshot(b)
   expect(buildExamples({ packages, tests }).built).toBe(0)
   rmSync(folder(b), { recursive: true })
@@ -110,8 +110,11 @@ test('RST-86 selected examples bake once and full setup skips fresh test profile
   expect(() => buildExamples({ packages, tests: () => undefined, now: () => ticks.shift()! })).toThrow(
     '60000 ms with b',
   )
-  const previewTicks = [0, 0, 1, 1, 360_000, 360_001]
-  expect(() => buildExamples({ packages, now: () => previewTicks.shift()! })).toThrow('360000 ms with b')
+  const previewTicks = [0, 0, 1, 1, 60_000, 60_001]
+  expect(() => buildExamples({ packages, preview: true, now: () => previewTicks.shift()! })).toThrow('60000 ms with b')
+  expect(snapshot(b)).toEqual(first)
+  const defaultTicks = [0, 0, 1, 1, 360_000, 360_001]
+  expect(() => buildExamples({ packages, now: () => defaultTicks.shift()! })).toThrow('360000 ms with b')
   expect(isBuiltFresh3D(a, content)).toBe(true)
   expect(isBuiltFresh3D(b, content)).toBe(true)
 }, 90000)
@@ -162,5 +165,5 @@ test('the harbour setup follows the example and ignores unrelated world specs', 
   writeFileSync(spec, '')
   expect(buildExamples({ packages, tests: () => [spec] }).built).toBe(0)
   expect(buildExamples({ packages, tests: () => [join(world, 'tests/world.spec.ts')] }).built).toBe(1)
-  expect(isBuiltFresh3D(world, content, testBakeProfile3D)).toBe(true)
+  expect(isBuiltFresh3D(world, content, coarseBakeProfile3D)).toBe(true)
 })

@@ -3,9 +3,9 @@ import { cpSync, mkdirSync, writeFileSync, rmSync, existsSync, readFileSync, rea
 import { join } from 'node:path'
 import { sourceHook } from './source-3d.ts'
 const hook = await sourceHook()
-const { prepareAsset3D, buildEnvironment3D, testBakeProfile3D } = await import('../packages/build-3d/src/index.ts')
+const { prepareAsset3D, buildEnvironment3D, coarseBakeProfile3D } = await import('../packages/build-3d/src/index.ts')
 hook?.deregister()
-export { buildEnvironment3D, testBakeProfile3D }
+export { buildEnvironment3D, coarseBakeProfile3D }
 export function starterRoom(packages: string) {
   const source = join(packages, 'create-automata/template-3d/public')
   const cache = join(packages, '../node_modules/.cache/automata-starter-3d')
@@ -37,8 +37,9 @@ export function prepareCrate(cwd = crateCache) {
   } finally {
     rmSync(join(cwd, file), { force: true })
   }
-  const result = buildEnvironment3D(cwd, 'courtyard', testBakeProfile3D)
+  const result = buildEnvironment3D(cwd, 'courtyard', coarseBakeProfile3D)
   if (!result.ok) throw Error(result.problems[0]!.message)
+  return result.value.length > 0
 }
 
 // Direct example bundles can run without the preview or browser setup.
@@ -58,7 +59,7 @@ export function prepareStudio(
     pose: 'course',
     capsule: 'course',
   }[name]
-  const result = buildEnvironment3D(source, plan, testBakeProfile3D)
+  const result = buildEnvironment3D(source, plan, coarseBakeProfile3D)
   if (!result.ok) throw Error(result.problems[0]!.message)
 }
 
@@ -66,7 +67,7 @@ export function buildExamples({
   packages = join(import.meta.dirname, '../packages'),
   tests,
   preview = false,
-  limit = tests ? 60_000 : 360_000,
+  limit = tests || preview ? 60_000 : 360_000,
   now = () => performance.now(),
   entries = (directory) => readdirSync(directory, { withFileTypes: true }),
 }: {
@@ -90,6 +91,12 @@ export function buildExamples({
   let slowest = '',
     longest = -1,
     built = 0
+  if (preview && existsSync(join(examples, 'props'))) {
+    const before = now()
+    if (prepareCrate()) built++
+    slowest = 'props'
+    longest = now() - before
+  }
   let selected: string[] | undefined | null = null
   for (const [folder, name] of candidates) {
     const cwd = join(packages, folder)
@@ -112,7 +119,7 @@ export function buildExamples({
       continue
     const before = now()
     const source = name === 'starter-3d' ? starterRoom(packages) : cwd
-    const result = buildEnvironment3D(source, undefined, tests || preview ? testBakeProfile3D : undefined)
+    const result = buildEnvironment3D(source, undefined, tests || preview ? coarseBakeProfile3D : undefined)
     if (!result.ok) throw Error(name + ': ' + result.problems[0]!.message + ' ' + result.problems[0]!.fix)
     if (result.value.length) built++
     const duration = now() - before

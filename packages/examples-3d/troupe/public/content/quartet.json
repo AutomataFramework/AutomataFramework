@@ -1,0 +1,70 @@
+[
+  {
+    "waypoints": [
+      { "tick": 0, "position3D": { "x": 2.803, "y": 0, "z": 2.32 } },
+      { "tick": 84, "position3D": { "x": 3.12, "y": 0, "z": 3.42 }, "facing3D": { "x": 0, "y": 0, "z": 1 } },
+      { "tick": 168, "position3D": { "x": 3.12, "y": 0, "z": 3.42 } },
+      { "tick": 240, "position3D": { "x": 2.803, "y": 0, "z": 2.32 }, "facing3D": { "x": 0, "y": 0, "z": 1 } }
+    ],
+    "actions": [{ "tick": 86, "duration": 68, "kind": "guard" }],
+    "speech": [
+      { "tick": 96, "mouth": 0.6 },
+      { "tick": 102, "mouth": 0.1 },
+      { "tick": 108, "mouth": 0.8 },
+      { "tick": 114, "mouth": 0.25 },
+      { "tick": 120, "mouth": 0.8 },
+      { "tick": 126, "mouth": 0 }
+    ]
+  },
+  {
+    "waypoints": [
+      { "tick": 0, "position3D": { "x": 3.934, "y": 0, "z": 2.72 } },
+      { "tick": 84, "position3D": { "x": 4.04, "y": 0, "z": 3.82 }, "facing3D": { "x": 0, "y": 0, "z": 1 } },
+      { "tick": 168, "position3D": { "x": 4.04, "y": 0, "z": 3.82 } },
+      { "tick": 240, "position3D": { "x": 3.934, "y": 0, "z": 2.72 }, "facing3D": { "x": 0, "y": 0, "z": 1 } }
+    ],
+    "actions": [{ "tick": 90, "duration": 68, "kind": "wave" }],
+    "speech": [
+      { "tick": 108, "mouth": 0.6 },
+      { "tick": 114, "mouth": 0.1 },
+      { "tick": 120, "mouth": 0.8 },
+      { "tick": 126, "mouth": 0.25 },
+      { "tick": 132, "mouth": 0.8 },
+      { "tick": 138, "mouth": 0 }
+    ]
+  },
+  {
+    "waypoints": [
+      { "tick": 0, "position3D": { "x": 5.066, "y": 0, "z": 2.72 } },
+      { "tick": 84, "position3D": { "x": 4.96, "y": 0, "z": 3.82 }, "facing3D": { "x": 0, "y": 0, "z": 1 } },
+      { "tick": 168, "position3D": { "x": 4.96, "y": 0, "z": 3.82 } },
+      { "tick": 240, "position3D": { "x": 5.066, "y": 0, "z": 2.72 }, "facing3D": { "x": 0, "y": 0, "z": 1 } }
+    ],
+    "actions": [{ "tick": 94, "duration": 68, "kind": "guard" }],
+    "speech": [
+      { "tick": 120, "mouth": 0.6 },
+      { "tick": 126, "mouth": 0.1 },
+      { "tick": 132, "mouth": 0.8 },
+      { "tick": 138, "mouth": 0.25 },
+      { "tick": 144, "mouth": 0.8 },
+      { "tick": 150, "mouth": 0 }
+    ]
+  },
+  {
+    "waypoints": [
+      { "tick": 0, "position3D": { "x": 6.197, "y": 0, "z": 2.32 } },
+      { "tick": 84, "position3D": { "x": 5.88, "y": 0, "z": 3.42 }, "facing3D": { "x": 0, "y": 0, "z": 1 } },
+      { "tick": 168, "position3D": { "x": 5.88, "y": 0, "z": 3.42 } },
+      { "tick": 240, "position3D": { "x": 6.197, "y": 0, "z": 2.32 }, "facing3D": { "x": 0, "y": 0, "z": 1 } }
+    ],
+    "actions": [{ "tick": 98, "duration": 68, "kind": "wave" }],
+    "speech": [
+      { "tick": 132, "mouth": 0.6 },
+      { "tick": 138, "mouth": 0.1 },
+      { "tick": 144, "mouth": 0.8 },
+      { "tick": 150, "mouth": 0.25 },
+      { "tick": 156, "mouth": 0.8 },
+      { "tick": 162, "mouth": 0 }
+    ]
+  }
+]

@@ -105,3 +105,30 @@ test('an outside release pauses once, a delayed change after leaving play never 
   expect(game.lost()).toBe(1)
   game.reader.stop()
 })
+
+test('denied lock tracks only the held primary pointer until capture ends, without doubling locked travel', async () => {
+  const game = setup()
+  game.reader.inPlay(true)
+  const send = (type: string, clientX: number, clientY: number, pointerId = 7, buttons = 1) =>
+    game.surface.dispatchEvent(
+      Object.assign(new Event(type), { pointerType: 'mouse', pointerId, button: 0, buttons, clientX, clientY }),
+    )
+  send('pointerdown', 10, 20)
+  await Promise.resolve()
+  send('pointermove', 999, 999, 8)
+  send('pointermove', 30, 10)
+  send('pointermove', 90, 0)
+  expect(game.read()).toEqual([0.8, -0.2])
+  send('lostpointercapture', 90, 0)
+  send('pointermove', 120, 55)
+  expect(game.read()).toEqual([0, 0])
+  send('pointerdown', 10, 20)
+  send('pointermove', 110, 20, 7, 0)
+  expect(game.read()).toEqual([0, 0])
+  send('pointerdown', 10, 20)
+  game.lock()
+  send('pointermove', 60, 120)
+  game.move(50, 100)
+  expect(game.read()).toEqual([0.5, 1])
+  game.reader.stop()
+})

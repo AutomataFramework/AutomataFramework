@@ -37,8 +37,11 @@ for (const [shape, width, height] of [
       const clear = uncoveredBox(rectangle(0, 0, width, height), boxes)
       for (const box of boxes) expect(gapBetween(clear, box)).toBeGreaterThanOrEqual(8)
       expect(clear.top).toBe(68)
-      if (shape === 'upright')
-        expect(clear).toEqual(rectangle(0, 68, width, Math.min(...pads.map((pad) => pad.top)) - 8))
+      if (shape === 'upright') {
+        const above = rectangle(0, 68, width, Math.min(...pads.map((pad) => pad.top)) - 8)
+        const beside = rectangle(0, 68, width / 2, pads[0]!.top - 8)
+        expect(clear).toEqual(level === 0 ? above : beside)
+      }
       if (shape === 'short')
         expect(clear).toEqual(
           rectangle((pads[0]?.right ?? 0) + 8, 68, Math.min(...pads.slice(1).map((pad) => pad.left)) - 8, height),

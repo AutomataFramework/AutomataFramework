@@ -1,4 +1,5 @@
 {
+  "plain": "シンプル",
   "$schema": "https://inlang.com/schema/inlang-message-format",
   "skip": "タップかキーでスキップ",
   "continue": "つづきから",

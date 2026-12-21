@@ -1,57 +1,46 @@
 import { expect, test } from 'bun:test'
-import { nearbyControl, stickPlace, stickTakes } from '../../../src/features/floating-stick/floating.ts'
+import { stickPlace, stickTakes } from '../../../src/features/floating-stick/floating.ts'
+import { stickPush } from '../../../src/features/touch-places/push.ts'
 
-// A sideways small phone's box: the stick's home low on the left, Jump low on the right.
-const box = { width: 667, height: 375 }
-const home = { x: 100, y: 292, radius: 52 }
-const jump = { x: 600, y: 244, radius: 40 }
-
-test('the stick takes a finger on the half of the box its home is in, never on the other half', () => {
-  expect(stickTakes([200, 150], box, home, [home, jump])).toBe(true)
-  expect(stickTakes([332, 150], box, home, [home, jump])).toBe(true)
-  expect(stickTakes([334, 150], box, home, [home, jump])).toBe(false)
-  expect(stickTakes([500, 150], box, home, [home, jump])).toBe(false)
-  // A stick whose home is on the right takes the right half.
-  const right = { ...home, x: 560 }
-  expect(stickTakes([500, 60], box, right, [right])).toBe(true)
-  expect(stickTakes([200, 60], box, right, [right])).toBe(false)
+test('every home quadrant takes edge and centre presses even on short stages', () => {
+  for (const box of [
+    { width: 640, height: 212 },
+    { width: 360, height: 492 },
+  ]) {
+    for (const x of [66, box.width - 66])
+      for (const y of [64, box.height - 64]) {
+        const home = { x, y, radius: 39 }
+        for (const across of [0, box.width / 2 - 1, box.width / 2, box.width - 1])
+          for (const down of [0, box.height / 2 - 1, box.height / 2, box.height - 1]) {
+            expect(stickTakes([across, down], box, home, [home])).toBe(
+              across < box.width / 2 === x < box.width / 2 && down < box.height / 2 === y < box.height / 2,
+            )
+          }
+        expect(stickTakes([x, y], box, home, [home])).toBe(true)
+        expect(stickTakes([-1, y], box, home, [home])).toBe(false)
+      }
+  }
 })
 
-test('the stick never takes a finger in a control’s ring, or outside the box', () => {
-  // A button on the left half: 30 px past its edge is in its ring (40 px), 45 px past is clear of it.
-  const button = { x: 250, y: 100, radius: 40 }
-  expect(stickTakes([250, 170], box, home, [home, button])).toBe(false)
-  expect(stickTakes([250, 185], box, home, [home, button])).toBe(true)
-  // The home's own ring belongs to the stick's near miss, not to a float.
-  expect(stickTakes([100, 200], box, home, [home])).toBe(false)
-  expect(stickTakes([-5, 150], box, home, [home])).toBe(false)
-  expect(stickTakes([200, 380], box, home, [home])).toBe(false)
+test('only the visible action disc can claim a tap in the stick quadrant', () => {
+  const box = { width: 360, height: 492 }
+  const home = { x: 76, y: 416, radius: 52 }
+  const style = { x: 178, y: 364, radius: 30 }
+  expect(stickTakes([126, 364], box, home, [home, style])).toBe(true)
+  expect(stickTakes([150, 364], box, home, [home, style])).toBe(false)
+  expect(stickPush(200, 0, 52)).toEqual([1, 0])
 })
 
-test('40 px off home floats in a short picture but stays a near miss in a larger box', () => {
-  const picture = { width: 360, height: 202 }
-  const stick = { x: 66, y: 138, radius: 39 }
-  const thumb: [number, number] = [66, 98]
-  expect(stickTakes(thumb, picture, stick, [stick])).toBe(true)
-  expect(stickTakes(thumb, box, stick, [stick])).toBe(false)
-  expect(stickTakes([66, 99], picture, stick, [stick])).toBe(false)
-  expect(stickTakes([66, 138], picture, stick, [stick])).toBe(false)
-  // Even on the stick's half a button keeps its full near-miss ring.
-  const button = { x: 126, y: 98, radius: 30 }
-  expect(stickTakes(thumb, picture, stick, [stick, button])).toBe(false)
-  expect(nearbyControl(thumb, picture, [stick, button], stick)).toBe(1)
-  expect(nearbyControl(thumb, picture, [stick, button])).toBe(0)
-  expect(stickTakes([181, 98], picture, stick, [stick])).toBe(false)
+test('the floating disc stays inside every edge and follows interior presses exactly', () => {
+  const box = { width: 640, height: 212 }
+  expect(stickPlace([224, 182], 39, box)).toEqual([224, 173])
+  expect(stickPlace([200, 150], 39, box)).toEqual([200, 150])
+  expect(stickPlace([3, 4], 39, box)).toEqual([39, 39])
+  expect(stickPlace([639, 4], 39, box)).toEqual([601, 39])
+  expect(stickPlace([3, 211], 39, box)).toEqual([39, 173])
+  expect(stickPlace([639, 211], 39, box)).toEqual([601, 173])
 })
 
-test('the stick comes under the finger, kept whole inside the box at each corner', () => {
-  expect(stickPlace([200, 150], box, 52)).toEqual([200, 150])
-  expect(stickPlace([3, 4], box, 52)).toEqual([52, 52])
-  expect(stickPlace([660, 4], box, 52)).toEqual([615, 52])
-  expect(stickPlace([3, 370], box, 52)).toEqual([52, 323])
-  expect(stickPlace([660, 370], box, 52)).toEqual([615, 323])
-})
-
-test('in a box smaller than the stick, it hugs the top left corner (a choice)', () => {
-  expect(stickPlace([50, 50], { width: 100, height: 100 }, 52)).toEqual([52, 52])
+test('a box smaller than the disc keeps its top left in view', () => {
+  expect(stickPlace([50, 50], 52, { width: 100, height: 100 })).toEqual([52, 52])
 })

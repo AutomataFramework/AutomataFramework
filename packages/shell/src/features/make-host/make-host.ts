@@ -79,7 +79,7 @@ export function makeHost(parts: {
   placedHud: Host['placedHud']
   picture: HTMLElement
   canBuzz: boolean
-  /** The controls file's `touchStick`: a stick that stays put (`fixed`, when it says nothing) or comes to the thumb. */
+  /** The controls file's `touchStick`: a stick that stays put (`fixed`) or comes to the thumb. */
   touchStick?: Host['touchStick'] | undefined
   /** Saves the replay, through where files go. */
   film(files: Files): Film
@@ -213,7 +213,7 @@ export function makeHost(parts: {
     touchShown: touch.shown,
     touchDrawn: touch.drawn,
     touchFaces: map<Record<string, string>>({}),
-    touchStick: parts.touchStick ?? 'fixed',
+    touchStick: parts.touchStick ?? 'floating',
     touchPick: touch.pick,
     moveTouch: touch.move,
     nudgeTouch: touch.nudge,

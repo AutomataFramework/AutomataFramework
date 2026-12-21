@@ -27,16 +27,13 @@ import {
   set,
 } from '@automataframework/core'
 import { automataBase3D } from '@automataframework/base-3d'
+import { roomQuery } from './room.ts'
 import { move, reach } from './rules.ts'
 import { type Level, type Progress, goal, player } from './things.ts'
 
 const figure = automataBase3D[0].id
 const settings = cameras3D({
   shoulder: {
-    shoulder: 0.42,
-    headHeight: 1,
-    restPitch: -12,
-    tiers: { far: 3.6, middle: 2.5 },
     boxAcross: 0.15,
     boxAlong: 0.15,
     leadSeconds: 0.05,
@@ -80,7 +77,7 @@ function follow(state: State<Progress>): void {
       recenter: wasPressed('recenter'),
       target: { body: 'player', position3D, velocity3D, facing3D, grounded: true, landed: 0 },
     },
-    null,
+    roomQuery,
     state.tick,
     settings,
   )

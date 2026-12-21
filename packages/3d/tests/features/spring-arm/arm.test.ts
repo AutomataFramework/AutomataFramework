@@ -3,7 +3,7 @@ import { secondsFromTicks, type WorldQuery3D } from '@automataframework/core'
 import { cameras3D, springArm3D, type SpringArm3D } from '../../../src/scene.ts'
 import { wall, world3D } from '../../lib/world.ts'
 
-const { shoulder } = cameras3D()
+const { shoulder } = cameras3D({ shoulder: { restTier: 'far', tiers: { near: 1.5, middle: 3.5, far: 6 } } })
 const backward3D = { x: 0, y: 0, z: 1 }
 const open = world3D([])
 const far = (): SpringArm3D => ({ tier: 'far', length: 6, velocity: 0 })
@@ -63,4 +63,15 @@ test('CAM-13 ignores the target and other layers and resets to far without a que
   expect(step(arm, world3D([wall('player', -0.5), wall('prop', 1, 'actors')]))).toEqual(far())
   expect(step(arm, world3D([wall('hall', 0.5)])).length).toBe(shoulder.armLeast)
   expect(step(arm, null)).toEqual(far())
+})
+
+test('a standalone arm with explicit extra reach recovers that reach after a wall clears', () => {
+  const arm = far()
+  const defaults = cameras3D().shoulder
+  const move = (query: WorldQuery3D) =>
+    springArm3D(arm, { x: 0, y: 0, z: 0 }, backward3D, { body: 'player' }, query, defaults)
+  expect(move(world3D([wall('hall', 4)])).length).toBeCloseTo(3.4)
+  for (let tick = 0; tick < 120; tick++) move(open)
+  expect(arm.length).toBeCloseTo(6, 6)
+  expect(arm.tier).toBe('far')
 })

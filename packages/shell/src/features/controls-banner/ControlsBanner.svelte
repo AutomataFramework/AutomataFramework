@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { initial } from '../touch-places/word.ts'
+  import { compactLabel } from '../touch-places/word.ts'
   import { pages } from '../hint-pages/pages.ts'
   import { keyName } from '../remap/remap.ts'
   import PlayerChip from '../player-chip/PlayerChip.svelte'
@@ -25,7 +25,7 @@
   const legend = $derived(
     $touchControls.map(({ action, label, kind, axis }) => ({
       label,
-      face: kind === 'stick' ? (axis ? arrows[axis] : '◎') : ($touchFaces[action] ?? initial($t(label))),
+      face: kind === 'stick' ? (axis ? arrows[axis] : '◎') : ($touchFaces[action] ?? compactLabel($t(label))),
     })),
   )
   const player = $derived($board ? $pending?.index : $selected)
@@ -140,7 +140,7 @@
     <span class="hint">
       {#if hint.face && !$waiting}
         {@const arrow = hint.face === arrows.horizontal || hint.face === arrows.vertical}
-        <kbd class="face" aria-hidden={arrow || hint.face === '◎' || label.startsWith(`${hint.face} · `)}>
+        <kbd class="face" aria-hidden={arrow || hint.face === '◎' || label.endsWith(` · ${hint.face}`)}>
           {#if arrow}
             <svg viewBox="0 0 24 24" width="1.15em" height="1.15em" aria-hidden="true">
               <path

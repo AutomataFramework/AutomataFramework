@@ -1,11 +1,17 @@
 import { expect, test } from '@playwright/test'
 import { journey, openExample, options, padButton } from '../browser.ts'
 test.use(options)
-test('RST-13, RST-34, RST-67, RST-68 walk past props in camera', async ({ page }, info) =>
-  journey('camera', page, info))
-test('RST-13, RST-34 walk past trees on WebGPU in camera', async ({ page }, info) =>
-  journey('camera', page, info, 'webgpu'))
-
+test.describe('wide arm sweeps behind both rows of occluders', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      if (location.pathname === '/camera/') history.replaceState(null, '', '?shoulder=wide')
+    })
+  })
+  test('RST-13, RST-34, RST-67, RST-68 walk past props in camera', async ({ page }, info) =>
+    journey('camera', page, info))
+  test('RST-13, RST-34 walk past trees on WebGPU in camera', async ({ page }, info) =>
+    journey('camera', page, info, 'webgpu'))
+})
 test('RST-99: camera hides unbound hints but keeps Drag in Controls', async ({ page }, info) => {
   const errors = await openExample('camera', page, info)
   const banner = page.locator('.automata-controls-banner')

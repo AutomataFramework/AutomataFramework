@@ -5,7 +5,7 @@ import * as studio from '@automataframework/3d'
 import { automataBase3D } from '@automataframework/base-3d'
 import { vintageBox3D, vintageLook3D } from '@automataframework/vintage-3d'
 import { startGame } from '@automataframework/shell'
-import { studioShell } from '../../camera/src/stage.ts'
+import { studioShell, shortLandscape } from '../../camera/src/stage.ts'
 const at = (x: number, y: number, z: number) => ({ x, y, z })
 const [placed] = await (await fetch('built/courtyard/assets.json')).json()
 const feet = [at(3, 0, 3.58), at(placed.position3D[0], placed.position3D[1], placed.position3D[2])]
@@ -66,7 +66,8 @@ const game: core.Game<{ status: string; used: number; limit: number; collision: 
   },
   draw({ world }) {
     const position3D = eye()
-    studio.camera3D({ position3D, target3D: at(4, 0.9, 3.7), near: 0.1, far: 35 })
+    const targetHeight = innerHeight > innerWidth ? 1.17 : shortLandscape() ? 1.01 : 0.9
+    studio.camera3D({ position3D, target3D: at(4, targetHeight, 3.7), near: 0.1, far: 35 })
     studio.drawFigure3D(automataBase3D[0]!.id, [...world.query(scene.pose3D)][0]!.get(scene.pose3D)!, { owner: 60001 })
     const detail = studio.selectDetail3D(crate, position3D, feet[1]!)
     studio.drawModel3D(detail.asset, { ...detail, owner: 60002 })

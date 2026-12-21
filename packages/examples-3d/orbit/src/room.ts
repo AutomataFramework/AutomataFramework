@@ -26,11 +26,7 @@ export async function room(opacity: (id: string) => number) {
     const owner = 1000 + props.length
     owners.set(owner, id)
     props.push({ id, position3D, size3D })
-    const mesh = vintageBox3D(m, position3D, size3D, owner)
-    if (m === 'wood') {
-      for (let i = 1; i < mesh.uv.length; i += 2) mesh.uv[i] = 0.08 + (mesh.uv[i]! * 1.7) / size3D.y
-    }
-    meshes.push(mesh)
+    meshes.push(vintageBox3D(m, position3D, size3D, owner))
   }
   box('post', 'wood', at(-2, 1.25, 1.6), at(0.28, 2.5, 0.28))
   box('rail', 'brass', at(0, 1.65, 1.6), at(2, 0.14, 0.16))
@@ -57,6 +53,7 @@ export async function room(opacity: (id: string) => number) {
   const look = vintageLook3D({
     lightField,
     ditherFades: true,
+    bark: (owner) => owner >= 2000 && owner < 2000 + trees.length,
     contactPools: trees.map(({ position3D }) => ({ position3D: at(...position3D), radius: 1.12, strength: 0.82 })),
     textures: { waymark: await waymark() },
     opacity: (owner) => opacity(owners.get(owner) ?? ''),

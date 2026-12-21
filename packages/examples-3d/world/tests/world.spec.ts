@@ -115,6 +115,13 @@ for (const backend of ['webgl2', 'webgpu'])
     }
     await expect(page.locator('.chip.text')).toContainText('Walk to market', { timeout: 60000 })
     expect(await position()).toMatchObject({ x: 14.5, y: 0.8 })
+    // The railing on edge:pier/0 is anatomy owner 25, including both posts and top rail.
+    const [railing, water] = await page.evaluate(async () => {
+      const { owner } = await (globalThis as Browser)['__automata3D'].read()
+      return [owner.filter((id) => id === 25).length, owner.filter((id) => id === 2000).length] as const
+    })
+    expect(railing).toBeGreaterThan(100)
+    expect(water).toBeGreaterThan(100)
     await page.keyboard.press('KeyW')
     await expect(page.locator('.chip.text')).toContainText('Walk to pier', { timeout: 60000 })
     expect(await position()).toMatchObject({ x: 3.5, y: 0 })

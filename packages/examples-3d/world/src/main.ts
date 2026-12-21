@@ -87,8 +87,20 @@ const game: core.Game<{ status: string }> = {
   },
   draw({ world }) {
     const { x, y, z } = actor.position3D
-    const position3D = at(x + Math.sin(yaw) * 3.6, y + 1.48 + pitch * 3, z + Math.cos(yaw) * 3.6)
+    const rise = core.clamp((x - 11) / 3.5) * 1.2
+    const position3D = at(x + Math.sin(yaw) * 3.6, y + 1.48 + pitch * 3 + rise, z + Math.cos(yaw) * 3.6)
     studio.camera3D({ position3D, target3D: at(x, y + 0.95, z), near: 0.1, far: 35 })
+    studio.drawPlane3D({ position3D: at(14.5, 0.28, -4), scale3D: at(7, 1, 8), color: '#285f76', owner: 2000 })
+    const time = core.secondsFromTicks(tick)
+    for (let i = 0; i < 12; i++) {
+      const wave = Math.sin(i * 11 + time)
+      studio.drawPlane3D({
+        position3D: at(11.6 + ((i * 2.73) % 5.8) + wave * 0.08, 0.29, -1.25 - i * 0.31),
+        scale3D: at(0.6 + wave * 0.35, 1, 0.07),
+        color: i % 3 ? '#427e96' : '#739dae',
+        owner: 2000,
+      })
+    }
     studio.drawFigure3D(id, [...world.query(scene.pose3D)][0]!.get(scene.pose3D)!, { owner: 60001 })
   },
 }

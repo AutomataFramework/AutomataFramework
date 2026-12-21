@@ -102,3 +102,13 @@ test('lantern fixtures expose six outward faces at the light position', () => {
     if (normal) expect(Math.sign(offset)).toBe(normal)
   }
 })
+
+test('yard and harbour posts keep each upright face inside one wood grain repeat', () => {
+  for (const y of [2.5, 2.7, 5]) {
+    const mesh = vintageBox3D('wood', { x: 0, y: y / 2, z: 0 }, { x: 0.24, y, z: 0.24 }, 1000)
+    for (let index = 0; index < mesh.positions.length / 3; index++) {
+      if (mesh.normals[3 * index + 1]) continue
+      expect(mesh.uv[2 * index + 1]).toBeCloseTo(mesh.positions[3 * index + 1] ? 1.78 : 0.08)
+    }
+  }
+})

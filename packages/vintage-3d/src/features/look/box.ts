@@ -1,8 +1,7 @@
 import type { BuiltMesh3D } from '@automataframework/3d'
 import type { Vector3D } from '@automataframework/core'
 import type { vintageMaterials3D } from '../material-shaders/material.ts'
-
-/** A solid fixture with metre-scale UVs on each face, centred at position3D. */
+/** Metre-scale UVs, except tall wood faces fit one uninterrupted 1.9 m grain repeat. */
 export function vintageBox3D(
   material: keyof typeof vintageMaterials3D,
   position3D: Vector3D,
@@ -37,7 +36,8 @@ export function vintageBox3D(
         positions[i * 3 + v] = origin[v]! + (y - 0.5) * size[v]!
         normals[i * 3 + axis] = sign
         tangents[i * 3 + u] = direction
-        uv.set([x * size[u]!, y * size[v]!], i * 2)
+        uv[i * 2] = x * size[u]!
+        uv[i * 2 + 1] = material === 'wood' && v === 1 && size3D.y >= 1.9 ? 0.08 + y * 1.7 : y * size[v]!
         i++
       }
     }

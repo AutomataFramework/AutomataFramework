@@ -4,9 +4,9 @@
   "statusLabel": "Crate",
   "startExample": "Start",
   "collisionLabel": "Collision",
-  "lod0": "lod0 · {used}/{limit} tris",
-  "lod1": "lod1 · {used}/{limit} tris",
-  "impostor": "impostor · view {used}/{limit}",
+  "lod0": "Close · {used} of {limit} triangles",
+  "lod1": "Middle · {used} of {limit} triangles",
+  "impostor": "Far · view {used} of {limit}",
   "collisionOn": "On",
   "collisionOff": "Off"
 }

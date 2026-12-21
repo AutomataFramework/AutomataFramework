@@ -8,7 +8,7 @@ ${limit > 4 ? '@group(1) @binding(1) var<storage,read> grid:array<u32>;' : ''}
 ${filterWGSL}
 ${cellWGSL}
 fn radiance(sampled:vec3f)->vec3f{return sampled*sampled*4.;}
-fn illuminate(base:vec3f,m:f32,r:f32,n:vec3f,p:vec3f,ambient:vec3f,power:f32,sky:f32,bent:vec3f)->vec3f{
+fn illuminate(base:vec3f,m:f32,r:f32,n:vec3f,p:vec3f,ambient:vec3f,power:f32,sky:f32,ao:f32,bent:vec3f)->vec3f{
  if(power==2.){return shade(base,m,r,n,p,ambient,1.);}
  let v=normalize(d[9].xyz-p);
  let f0=mix(vec3f(.04),base,m);
@@ -20,7 +20,7 @@ fn illuminate(base:vec3f,m:f32,r:f32,n:vec3f,p:vec3f,ambient:vec3f,power:f32,sky
  let reflectance=f0*e.x+(1.-f0)*e.y+f0*f0*loss/(1.-(1.-f0)*loss);
  let reflection=radiance(textureSampleLevel(skyMap,skySampler,reflect(-v,n),r*lights[1].w).rgb);
  let irradiance=radiance(textureSampleLevel(skyMap,skySampler,bent,lights[1].w).rgb);
- result=(ambient+sky*irradiance)*(1.-reflectance)*base*(1.-m)+reflection*reflectance*sky;
+ result=(ambient+sky*irradiance)*(1.-reflectance)*base*(1.-m)+reflection*reflectance*sky*clamp(ao+r,0.,1.);
  result+=lights[1].rgb*sunlight(p,n)*direct(base,m,r,n,p,lights[0].xyz);
  }else if(power<0.){
  result+=lights[1].rgb*sunlight(p,n)*max(dot(n,lights[0].xyz),0.)*base*.45;
@@ -45,7 +45,7 @@ uniform vec4 lights[29];
 uniform highp samplerCube skyMap;
 ${filterGLSL}
 vec3 radiance(vec3 sampled){return sampled*sampled*4.;}
-vec3 illuminate(vec3 base,float m,float r,vec3 n,vec3 p,vec3 ambient,float power,float sky,vec3 bent){
+vec3 illuminate(vec3 base,float m,float r,vec3 n,vec3 p,vec3 ambient,float power,float sky,float ao,vec3 bent){
  if(power==2.)return shade(base,m,r,n,p,ambient,1.);
  vec3 v=normalize(d[9].xyz-p),f0=mix(vec3(.04),base,m),result=ambient*base;
  if(power>0.){
@@ -55,7 +55,7 @@ vec3 illuminate(vec3 base,float m,float r,vec3 n,vec3 p,vec3 ambient,float power
  vec3 reflectance=f0*e.x+(1.-f0)*e.y+f0*f0*loss/(1.-(1.-f0)*loss);
  vec3 reflection=radiance(textureLod(skyMap,reflect(-v,n),r*lights[1].w).rgb);
  vec3 irradiance=radiance(textureLod(skyMap,bent,lights[1].w).rgb);
- result=(ambient+sky*irradiance)*(1.-reflectance)*base*(1.-m)+reflection*reflectance*sky;
+ result=(ambient+sky*irradiance)*(1.-reflectance)*base*(1.-m)+reflection*reflectance*sky*clamp(ao+r,0.,1.);
  result+=lights[1].rgb*sunlight(p,n)*direct(base,m,r,n,p,lights[0].xyz);
  }else if(power<0.)result+=lights[1].rgb*sunlight(p,n)*max(dot(n,lights[0].xyz),0.)*base*.45;
  for(int i=0;i<int(lights[0].w);i++){

@@ -47,7 +47,7 @@ const splat3D: Shader3D = {
  void main(){
    float coverage=1.-smoothstep(0.5,1.,dot(local,local));
    if(coverage*pigment.a<0.08) discard;
-   colour=vec4(tone(illuminate(pigment.rgb,0.,.52,normalize(axis),world,lighting(),-1.,0.,axis)),pigment.a*(0.78+0.22*coverage)*d[10].w);owner=uint(d[8].w);
+   colour=vec4(finishColour(illuminate(pigment.rgb,0.,.52,normalize(axis),world,lighting(),-1.,0.,1.,axis),world),pigment.a*(0.78+0.22*coverage)*d[10].w);owner=uint(d[8].w);
  }`,
   wgsl: `${skinWGSL}
  struct Point{@builtin(position) position:vec4f,@location(0) local:vec2f,@location(1) pigment:vec4f,@location(2) world:vec3f,@location(3) axis:vec3f,@location(4) prior:vec3f}
@@ -81,7 +81,7 @@ const splat3D: Shader3D = {
  @fragment fn fragment(point:Point)->Result{
    let coverage=1.-smoothstep(0.5,1.,dot(point.local,point.local));
    if(coverage*point.pigment.a<0.08){discard;}
-   return surface(illuminate(point.pigment.rgb,0.,.52,normalize(point.axis),point.world,lighting(point.world,point.axis),-1.,0.,point.axis),point.pigment.a*(0.78+0.22*coverage)*d[10].w,point.world,point.prior,normalize(point.axis),.52,d[8].w);
+   return surface(illuminate(point.pigment.rgb,0.,.52,normalize(point.axis),point.world,lighting(point.world,point.axis),-1.,0.,1.,point.axis),point.pigment.a*(0.78+0.22*coverage)*d[10].w,point.world,point.prior,normalize(point.axis),.52,d[8].w);
  }`,
 }
 function splatLod3D(pixels: number, count: number, lod: ModernSettings3D['splatLod']) {

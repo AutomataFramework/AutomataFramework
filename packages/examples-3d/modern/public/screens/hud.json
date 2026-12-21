@@ -3,6 +3,7 @@
   "id": "hud",
   "kind": "hud",
   "items": [
+    { "type": "text", "shows": "game.mood", "label": "mood", "where": "top-right" },
     {
       "type": "text",
       "shows": "game.station",

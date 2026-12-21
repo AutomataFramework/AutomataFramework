@@ -11,16 +11,7 @@ const built = async (name: string) => new Uint8Array(await (await fetchBlob('bui
 const lightField = modern.windowedIrradiance3D(studio.readLightField3D(await built('light.bin')))
 const shell = studio.readBuiltScene3D(await built('shell.glb'), { light: lightField })
 const materials: Record<string, Partial<modern.Material3D>> = { glow: { albedo: [1, 0.36, 0.09], emissive: 1 } }
-const spheres = Array.from({ length: 20 }, (_, i) => {
-  const [metallic, column] = [Number(i >= 10), i % 10] as const
-  const name = 'sample' + i
-  const albedo = metallic ? [1, 0.52, 0.15] : [1, 1, 1]
-  materials[name] = { directOnly: !metallic, metallic, roughness: (column + 1) / 10, albedo }
-  const x = 4.5 + (column < 5 ? -1 : 1) * (0.65 + 0.39 * (column < 5 ? 4 - column : column - 5))
-  const sphere = modern.calibrationSphere3D(at(x, 1.17 + metallic * 0.43, 0.52), 0.18, name, 1000 + i)
-  if (metallic) sphere.sky.fill(255)
-  return sphere
-})
+const spheres = modern.calibrationRows3D(at(4.5, 1.17, 0.52), 1000, materials)
 const { owners } = JSON.parse(await (await fetchBlob('built/hall/world.json')).text())
 const meshes = shell.meshes.filter((mesh) => mesh.owner !== owners['terrace-2'])
 const interior = meshes.filter((m) => m.positions.every((v, i) => i % 3 !== 2 || (v >= 0 && v <= 8)))
@@ -32,7 +23,9 @@ const position = at(8.15, 1.45, 3.45)
 const points = [{ position3D: position, colour: [1, 0.36, 0.09], lumens: 1450, range: 2.6, shadow: true }]
 meshes.push(modern.calibrationSphere3D(position, 0.09, 'glow', 2000))
 const sun = { direction: at(-0.65, 1, -0.25), kelvin: 5900, lux: 95000 }
-const look = modern.modernPhase1aPipeline3D({ lightField, materials, bakedMeshes, points, sun })
+const film: modern.Film3D = { manualEV100: modern.referenceEV3D }
+const water: modern.Water3D = { bounds: [1, -4.95, 4.2, -0.22], height: 0.21 }
+const look = modern.modernPhase1aPipeline3D({ lightField, materials, bakedMeshes, points, sun, film, water })
 const open = studio.openStage3D({ looks: [look], scene: { meshes: meshes.concat(spheres) } })
 const id = automataBase3D[0]!.id
 const settings = scene.cameras3D().look
@@ -55,7 +48,8 @@ function stride(progress: number): scene.PoseLayer3D {
     }
   }
 }
-const view = { yaw: 0, pitch: 0, progress: 0, x: 0, splat: false, sun: false }
+const moods = Object.keys(modern.moods3D) as (keyof typeof modern.moods3D)[]
+const view = { mood: moods[0]!, yaw: 0, pitch: 0, progress: 0, x: 0, splat: false, sun: false }
 const initial = () => ({ ...view, station: 'Bay', tier: '', walking: false, speed: { x: 0, y: 0 } })
 const game: core.Game<ReturnType<typeof initial>> = {
   init(_, world) {
@@ -65,6 +59,7 @@ const game: core.Game<ReturnType<typeof initial>> = {
   },
   update(state) {
     const { world, game: player } = state
+    if (core.wasPressed('mood')) player.mood = moods[(moods.indexOf(player.mood) + 1) % moods.length]!
     if (core.wasPressed('tier')) stage.quality(([2, 3, 1] as const)[stage.quality3D() - 1]!)
     if (core.wasPressed('walk')) {
       player.sun = player.progress === 1
@@ -89,7 +84,11 @@ const game: core.Game<ReturnType<typeof initial>> = {
     player.tier = tier()
     return state
   },
-  draw({ world, game: { progress, x, yaw, pitch, splat, sun: outside } }) {
+  draw({ world, tick, game: { mood, progress, x, yaw, pitch, splat, sun: outside } }) {
+    Object.assign(film, modern.moods3D[mood])
+    film.time = core.secondsFromTicks(tick)
+    film.lessMotion = !!core.motionLevel()
+    film.jitter = outside || progress > 0 || mood !== 'day'
     const aspect = stage.canvas.width / stage.canvas.height
     const z = outside ? -2.8 + progress * 6.18 : 0.15 + progress * 3.23,
       centre = 4.5 + x + progress * (aspect > 2.4 ? 1.76 : 1.04)
@@ -114,7 +113,7 @@ startGame(game, {
       quality(level)
       limitPixelRatio(modern.modernTiers3D[tier()].pixelRatio)
     }
-    Object.assign(globalThis, { __automata3D: { look, points, read, renderer } })
+    Object.assign(globalThis, { __automata3D: { look, points, read, renderer, film } })
     return stage
   },
 })

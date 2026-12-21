@@ -10,6 +10,7 @@ import { lightingGLSL } from '../forward-lights/shader.ts'
 import type { ModernSettings3D } from '../material-settings/settings.ts'
 import type { ModernTier3D } from '../render-graph/graph.ts'
 export function glDraw3D(gl: WebGL2RenderingContext, resources: Resources3D, settings: ModernSettings3D) {
+  let film: Float32Array
   const programs = new Map<Shader3D, WebGLProgram>()
   const vertices = glVertices3D(gl, resources),
     image = glImages3D(gl, resources)
@@ -22,6 +23,7 @@ export function glDraw3D(gl: WebGL2RenderingContext, resources: Resources3D, set
     }
     gl.useProgram(program)
     lights.bind(program)
+    gl.uniform4fv(gl.getUniformLocation(program, 'film[0]'), film)
     gl.uniform4fv(gl.getUniformLocation(program, 'd[0]'), data.subarray(0, 864))
     gl.uniform4fv(gl.getUniformLocation(program, 'drawData[0]'), data.subarray(0, 80))
     image(cloth ?? still3D, 1)
@@ -44,12 +46,20 @@ export function glDraw3D(gl: WebGL2RenderingContext, resources: Resources3D, set
     const count = points.length / shader.layout.widths.reduce((sum, width) => sum + width, 0)
     gl.drawArrays(gl.TRIANGLES, 0, shader.layout.splats ? count * 6 : count)
   }
-  return { upload: vertices, draw, shadows: lights.begin }
+  return {
+    upload: vertices,
+    draw,
+    shadows: lights.begin,
+    begin(data: Float32Array) {
+      film = data
+    },
+  }
 }
 const wrap = (mode?: number) => (mode === 33071 ? 'clamp-to-edge' : mode === 33648 ? 'mirror-repeat' : 'repeat')
 export function gpuDraw3D(
   device: GPUDevice,
   resources: Resources3D,
+  film: GPUBuffer,
   hdr: boolean,
   tier: ModernTier3D,
   settings: ModernSettings3D,
@@ -117,7 +127,10 @@ export function gpuDraw3D(
           mipmapFilter: 'linear',
         }),
       )
-    const entries: GPUBindGroupEntry[] = [{ binding: 0, resource: { buffer } }]
+    const entries: GPUBindGroupEntry[] = [
+      { binding: 0, resource: { buffer } },
+      { binding: 9, resource: { buffer: film } },
+    ]
     if (atlas)
       entries.push(
         { binding: 4, resource: image(atlas) },

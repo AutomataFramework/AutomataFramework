@@ -40,3 +40,20 @@ export function calibrationSphere3D(centre: Vector3D, radius: number, material: 
     material,
   }
 }
+
+export function calibrationRows3D(
+  centre: Vector3D,
+  owner: number,
+  materials: Record<string, Partial<import('./settings.ts').Material3D>>,
+) {
+  return Array.from({ length: 20 }, (_, i) => {
+    const [metallic, column] = [Number(i >= 10), i % 10] as const
+    const name = 'sample' + i
+    const albedo = metallic ? [1, 0.52, 0.15] : [1, 1, 1]
+    materials[name] = { directOnly: !metallic, metallic, roughness: (column + 1) / 10, albedo }
+    const x = centre.x + (column < 5 ? -1 : 1) * (0.65 + 0.39 * (column < 5 ? 4 - column : column - 5))
+    const sphere = calibrationSphere3D({ x, y: centre.y + metallic * 0.43, z: centre.z }, 0.18, name, owner + i)
+    if (metallic) sphere.sky.fill(255)
+    return sphere
+  })
+}

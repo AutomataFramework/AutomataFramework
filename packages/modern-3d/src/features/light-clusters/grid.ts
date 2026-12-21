@@ -30,7 +30,7 @@ export function clusters3D(
   const group = device.createBindGroup({ layout: pipeline.getBindGroupLayout(0), entries })
   function begin(encoder: GPUCommandEncoder) {
     upload()
-    const pass = encoder.beginComputePass()
+    const pass = encoder.beginComputePass({ label: 'light-clusters' })
     pass.setPipeline(pipeline)
     pass.setBindGroup(0, group)
     pass.dispatchWorkgroups(4, 4, 4)

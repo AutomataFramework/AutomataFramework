@@ -1,3 +1,4 @@
+import { fxaa3D } from '../fxaa/edges.ts'
 import type { Resources3D } from '../frame-targets/resources.ts'
 export function link3D(gl: WebGL2RenderingContext, resources: Resources3D, vertex: string, fragment: string) {
   const program = resources.keep(gl.createProgram(), 0, (value) => gl.deleteProgram(value))
@@ -24,8 +25,9 @@ export function glScreen3D(gl: WebGL2RenderingContext, resources: Resources3D) {
  void main(){uv=vec2(gl_VertexID&1,gl_VertexID>>1)*2.;gl_Position=vec4(uv*2.-1.,0.,1.);}`,
     `
  in vec2 uv;uniform highp sampler2D image;uniform bool depth;out vec4 colour;
+ ${fxaa3D(true)}
  void main(){vec4 c=texture(image,uv);uint z=uint(round(c.r*16777215.));
- colour=depth?vec4(uvec4(z&255u,(z>>8)&255u,z>>16,255u))/255.:c;}`,
+ colour=depth?vec4(uvec4(z&255u,(z>>8)&255u,z>>16,255u))/255.:vec4(smoothEdge(uv),1.);}`,
   )
   return (image: WebGLTexture, to: WebGLFramebuffer | null, width: number, height: number, depth = false) => {
     gl.bindFramebuffer(gl.FRAMEBUFFER, to)

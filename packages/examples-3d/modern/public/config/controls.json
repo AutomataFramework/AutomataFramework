@@ -58,6 +58,13 @@
       "pad": ["button:1"]
     },
     {
+      "id": "mood",
+      "label": "Mood",
+      "kind": "button",
+      "keys": ["KeyM"],
+      "pad": ["button:3"]
+    },
+    {
       "id": "tier",
       "label": "Tier",
       "kind": "button",

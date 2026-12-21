@@ -1,5 +1,6 @@
 {
-  "howToPlay": "Compare the finishes. Use Walk to visit the Hall and the sunlit terrace.",
+  "howToPlay": "Walk through the Hall to the pool. Change the light with Mood.",
+  "mood": "Mood",
   "stickKeys": "{up} {left} {down} {right}",
   "station": "Station",
   "surface": "Surface",

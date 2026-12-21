@@ -1,3 +1,4 @@
+import type { FrameEffects3D } from '../temporal-aa/frame.ts'
 import type { BuiltMesh3D, DrawList3D, LightField3D, TextureSource3D } from '@automataframework/3d'
 import { directionalEnergy3D } from './energy.ts'
 import { uniforms3D } from '../pbr-shaders/vertices.ts'
@@ -9,9 +10,8 @@ export type PointLight3D = {
   range: number
   shadow?: boolean
 }
-export type ModernSettings3D = {
+export type ModernSettings3D = FrameEffects3D & {
   points?: PointLight3D[]
-  sun?: import('../sun-sky/sky.ts').Sun3D
   bindProbes?: (root: import('@automataframework/core').Vector3D, data: Float32Array) => void
   /** Feed measured rendering times back into resolution. Omit for manual frameTime samples. */
   adaptive?: boolean

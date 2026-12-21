@@ -3,11 +3,11 @@ import * as scene from '@automataframework/3d/scene'
 import * as studio from '@automataframework/3d'
 import * as physics from '@automataframework/physics'
 import { readBuiltWorld3D } from '@automataframework/worlds'
-import { motion3D, proceduralLayer3D } from '@automataframework/characters-3d'
+import { motion3D, proceduralLayer3D, type MotionIntent3D } from '@automataframework/characters-3d'
 
 const at = (x: number, y: number, z: number) => ({ x, y, z })
 const read = async (file: string) => (await fetch('built/course/' + file + '.json')).json()
-export async function course(mode: 'pose' | 'capsule') {
+export async function course(mode: 'pose' | 'capsule', direct?: (intent: MotionIntent3D) => void) {
   const engine = await physics.loadPhysics3D()
   const built = readBuiltWorld3D(await read('world'), await read('colliders'))
   const ground = ({ x, y, z }: core.Vector3D) =>
@@ -78,6 +78,7 @@ export async function course(mode: 'pose' | 'capsule') {
         intent.lookAt3D = target
         if (action === 'reach') intent.right.target3D = target
       }
+      direct?.(intent)
       scene.stepFigures3D(state.world, (entity, figure) => [proceduralLayer3D(entity, figure, ground)])
       const stride =
         mode === 'pose' ? ['statusWalk', 'statusRun', 'statusCrouch'][gait]! : direction ? 'statusWalk' : 'statusIdle'

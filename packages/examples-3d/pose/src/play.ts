@@ -54,15 +54,18 @@ export async function play(source: ReturnType<typeof course>) {
     const { x, y, z } = position()
     look.update({ contactPools: [{ position3D: contact(), radius: 0.44, strength: 0.78 }] })
     const angle = yaw - 0.32
+    const waving = action() === 'wave'
+    const distance = waving ? 1.4 : 3.5
+    const height = waving ? 1.62 : 0.9
     const position3D = {
-      x: core.clamp(x + Math.sin(angle) * 3.5, 0.22, 17.78),
+      x: core.clamp(x + Math.sin(angle) * distance, 0.22, 17.78),
       y: y + 1.52 + pitch * 3,
-      z: z + Math.cos(angle) * 3.5,
+      z: z + Math.cos(angle) * distance,
     }
-    const shift = shortLandscape() ? 0.92 : 0
+    const shift = waving ? (shortLandscape() ? 0.1 : -0.14) : shortLandscape() ? 0.92 : 0
     studio.camera3D({
       position3D,
-      target3D: { x: x + shift * Math.cos(angle), y: y + 0.9, z: z - shift * Math.sin(angle) },
+      target3D: { x: x + shift * Math.cos(angle), y: y + height, z: z - shift * Math.sin(angle) },
       near: 0.1,
       far: 35,
     })

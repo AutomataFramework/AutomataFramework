@@ -367,7 +367,7 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Perform a four-person script with silent speech | `packages/characters-3d/tests/troupe.test.ts` | "RST-42 four actors hit their marks and speak on the shared clock without audio" |
 | Hold, scrub and switch scenes with the clothed cast in [Plaza troupe](../../packages/examples-3d/troupe/) | `packages/examples-3d/troupe/tests/troupe.spec.ts` | "Plaza troupe" |
 | Compare saved pose numbers in browsers | `packages/characters-3d/tests/motion.spec.ts` | "RST-36 compare the 240-tick walk" |
-| Reach and wave on a slope with Watchman | `packages/examples-3d/pose/tests/pose.spec.ts` | "RST-67 and RST-68" |
+| Reach on a slope and wave with curled fingers and a sideways glance | `packages/examples-3d/pose/tests/pose.spec.ts` | "RST-67 and RST-68" |
 | Jump and climb steps with Keeper’s floating capsule | `packages/examples-3d/capsule/tests/capsule.spec.ts` | "RST-67 and RST-68" |
 | Read provenance and catch edited figures | `packages/tools/tests/features/commands/packs.test.ts` | "RST-37 author, record, bake and reject edited figures in a game" |
 | List figure controls and check appearances | `packages/tools/tests/features/commands/packs.test.ts` | "RST-2 figure limits and check are discovered together on the CLI and MCP" |

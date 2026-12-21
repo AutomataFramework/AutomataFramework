@@ -5,14 +5,6 @@
   "items": [
     {
       "type": "text",
-      "shows": "game.pair",
-      "label": "pair",
-      "where": "top-left",
-      "choices": ["pairBare", "pairAuthored"],
-      "as": "words"
-    },
-    {
-      "type": "text",
       "shows": "game.surface",
       "label": "surface",
       "where": "top-left",
@@ -21,9 +13,17 @@
     },
     {
       "type": "text",
+      "shows": "game.pair",
+      "label": "pair",
+      "where": "top-left",
+      "choices": ["pairBare", "pairAuthored"],
+      "as": "words"
+    },
+    {
+      "type": "text",
       "shows": "game.view",
       "label": "view",
-      "where": "top",
+      "where": "top-right",
       "choices": ["viewFront", "viewAngle", "viewClose", "viewCompare"],
       "as": "words"
     }

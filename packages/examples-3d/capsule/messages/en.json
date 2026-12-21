@@ -2,5 +2,8 @@
   "howToPlay": "Climb the steps and jump across the ledges.",
   "stickKeys": "{up} {left} {down} {right}",
   "statusLabel": "Capsule",
-  "startExample": "Start"
+  "startExample": "Start",
+  "statusIdle": "Idle",
+  "statusWalk": "Walk",
+  "statusJump": "Jump"
 }

@@ -91,7 +91,7 @@ test('the capsule preview has a relative entry and a play link', async () => {
   )
   const to = join(mkdtempSync(join(tmpdir(), 'preview-course-')), 'capsule')
   await buildCapsule(to)
-  checkCourse(to)
+  checkCourse(to, 'keeper')
 }, 30_000)
 test('the harbour preview includes its compiled shell and relative entry', async () => {
   expect(commentBody('https://preview.example/', '1234567')).toContain(
@@ -226,7 +226,7 @@ test('3D-49 both 3D links lead to builds with relative imports', async () => {
   shellEntry(join(root, 'figure'))
   for (const id of ['keeper', 'watchman'])
     for (const suffix of ['.json', '-splat.json', '.glb', '.splat.glb'])
-      expect(existsSync(join(root, 'figure/built', id + suffix))).toBe(true)
+      for (const route of ['figure', 'troupe']) expect(existsSync(join(root, route, 'built', id + suffix))).toBe(true)
   expect(body).toContain('(https://preview.example/sectors/)')
   expect(body).toContain('[Play the 3D sample game](https://preview.example/sample-3d/)')
   expect(readFileSync(join(root, 'sample-3d/index.html'), 'utf8')).toContain('src="./assets/')
@@ -240,17 +240,21 @@ test('the pose preview ships the full figure and its module', async () => {
   expect(commentBody('https://preview.example/', '1234567')).toContain('https://preview.example/pose/')
   const to = join(mkdtempSync(join(tmpdir(), 'preview-pose-')), 'pose')
   await buildPose(to)
-  checkCourse(to)
-  for (const file of ['index.html', 'built/course/shell.glb', 'models/automata-boy.glb'])
+  checkCourse(to, 'watchman')
+  for (const file of ['index.html', 'built/course/shell.glb', 'built/watchman.glb'])
     expect(existsSync(join(to, file))).toBe(true)
 }, 30_000)
 
-function checkCourse(folder: string) {
+function checkCourse(folder: string, actor: string) {
   const script = readFileSync(shellEntry(folder), 'utf8')
   expect(script).not.toMatch(/bendy/i)
   expect(script).toContain('motion3D')
   expect(existsSync(join(folder, 'built/course/colliders.json'))).toBe(true)
-  const bytes = readFileSync(join(folder, 'models/automata-boy.glb'))
+  const bytes = readFileSync(join(folder, 'built', actor + '.glb'))
+  const manifest = JSON.parse(readFileSync(join(folder, 'automata.json'), 'utf8'))
+  expect(manifest.content).toContainEqual({ kind: 'figure3D', id: actor + '-figure', path: 'built/' + actor + '.json' })
+  expect(existsSync(join(folder, 'built', actor + '.splat.glb'))).toBe(true)
   const model = JSON.parse(bytes.toString('utf8', 20, 20 + bytes.readUInt32LE(12)))
   expect(model.skins[0].joints).toHaveLength(63)
+  expect(model.meshes[0].primitives[0].attributes['_CLOTH_PARTICLES']).toBeDefined()
 }

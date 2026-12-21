@@ -3,5 +3,9 @@
   "stickKeys": "{up} {left} {down} {right}",
   "scene": "Scene",
   "startShow": "Start",
-  "status": "Tick"
+  "status": "Tick",
+  "sceneHandoff": "Handoff",
+  "sceneEnsemble": "Ensemble",
+  "tickNumber": "{tick}",
+  "tickCue": "{tick} · Cue"
 }

@@ -27,7 +27,7 @@ import {
 import { figure, wave } from '../../fixtures/pose-numbers/pose.ts'
 import { bendy, bendyFull } from '../../lib/figure-fixture.ts'
 import { glb } from '../../lib/glb.ts'
-import { intent, ramp, angle, target3D } from '../../fixtures/pose/ramp.ts'
+import { intent, ramp, angle, target3D, lift } from '../../fixtures/pose-numbers/ramp.ts'
 
 const { rig, clips } = figure(glb(bendyFull()))
 const root = compose3D({ x: 0, y: 1.25, z: 0 })
@@ -198,4 +198,27 @@ test('PHY-89 spring transitions, replay and JSON save preserve pose bits and has
   const first = run(false)
   expect(run(false)).toEqual(first)
   expect(run(true)).toEqual(first)
+})
+
+test('PHY-91 the solver raises the wrist and gaze without moving either planted foot', () => {
+  const solver = createPoseSolver3D()
+  const matrices: number[] = []
+  const joint = (name: string) => jointWorld3D(rig, matrices, name, new Float32Array(16))
+  let tick = 0
+  function advance(goal: number) {
+    while (tick < goal) {
+      const layer = poseSolverLayer3D(lift(++tick).pose, ramp, solver, { ankleHeight: 0.07 })
+      poseFigure3D(rig, [layer], compose3D({ x: 0, y: 1.32, z: 0 }), matrices)
+    }
+    return {
+      handHeight: joint('handRight')[13]!,
+      facingUp: joint('head')[9]!,
+      feet: ['footLeft', 'footRight'].map((name) => joint(name)[13]!),
+    }
+  }
+  const start = advance(30)
+  const end = advance(180)
+  expect(end.handHeight - start.handHeight).toBeGreaterThan(1)
+  expect(end.facingUp - start.facingUp).toBeGreaterThan(0.2)
+  for (const [index, height] of start.feet.entries()) expect(end.feet[index]).toBeCloseTo(height, 2)
 })

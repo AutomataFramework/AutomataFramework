@@ -47,8 +47,8 @@ describe('primaryRoute', () => {
       '3d/src/features/beautify': 'looks',
       '3d/tests/fixtures/camera-yard': 'camera',
       '3d/tests/fixtures/orbit-room': 'orbit',
-      '3d/tests/fixtures/pose': 'pose',
-      'physics/tests/fixtures/capsule-course': 'capsule',
+      '3d/tests/fixtures/pose-numbers': 'pose',
+      'physics/tests/fixtures/capsule-ground': 'capsule',
       'physics/tests/fixtures/falling-boxes': 'physics',
       'worlds/tests/fixtures/harbour': 'world',
     }
@@ -102,7 +102,8 @@ describe('primaryRoute', () => {
       primaryRoute(['README.md', 'packages/2d/src/game.ts', 'packages/create-automata/template/src/main.ts']),
     ).toBe('/')
     expect(primaryRoute(['scripts/check-base-figure-3d.ts'])).toBe('/figure/')
-    expect(primaryRoute(['packages/3d/package.json', 'packages/3d/tests/fixtures/pose/browser.ts'])).toBe('/pose/')
+    expect(primaryRoute(['packages/3d/package.json', 'packages/examples-3d/pose/tests/reach.spec.ts'])).toBe('/pose/')
+    expect(primaryRoute(['packages/examples-3d/capsule/tests/replay.spec.ts'])).toBe('/capsule/')
     const changed = ['packages/sample-3d/src/game.ts', 'packages/vintage-3d/src/index.ts']
     expect(primaryRoute(changed, `Text\r\n${override}\r\nMore`)).toBe('/camera/')
     expect(primaryRoute(changed, `Mention ${override}`)).toBe(primaryRoute(changed))

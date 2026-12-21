@@ -12,28 +12,32 @@ export async function course(mode: 'pose' | 'capsule') {
   const built = readBuiltWorld3D(await read('world'), await read('colliders'))
   const ground = ({ x, y, z }: core.Vector3D) =>
     physics.worldQuery3D().ground(at(x, y + 0.6, z), 1, { skip: ['player'] })?.position3D.y ?? null
-  const id = 'automata-boy'
+  const id = mode === 'pose' ? 'watchman-figure' : 'keeper-figure'
   const aim = { height: 1.32 }
   let gait = 0
   let position = at(3, 0, 5),
     phase = 0,
-    action = '',
+    action: '' | 'wave' | 'reach' | 'jump' = '',
     elapsed = 0
   const game: core.Game<physics.FloatingCapsule3D & { status: string }> = {
     init(_, world) {
+      phase = gait = elapsed = 0
+      action = ''
+      position = at(3, 0, 5)
       physics.startPhysics3D(engine)
       physics.addSceneBodies3D(built.scene)
       scene.spawnFigure3D(world, id).add(motion3D)
       scene.stepFigures3D(world)
       return Object.assign(
-        { status: 'Idle' },
+        { status: 'statusIdle' },
         physics.addFloatingCapsule3D('player', at(3, 1.1, 5), { heightTolerance: 0.02 }),
       )
     },
     update(state) {
       const capsule = state.game
       if (mode === 'pose' && core.wasPressed('gait')) gait = (gait + 1) % 3
-      const direction = Number(core.isDown('forward')) - Number(core.isDown('back'))
+      const keys = Number(core.isDown('forward')) - Number(core.isDown('back'))
+      const direction = keys || core.stick('move')[0]
       physics.updateFloatingCapsule3D(capsule)
       const jumpPressed = mode === 'capsule' && core.wasPressed('act')
       physics.moveFloatingCapsule3D(
@@ -55,7 +59,7 @@ export async function course(mode: 'pose' | 'capsule') {
       intent.speed = speed
       intent.position3D = position
       intent.phase = phase
-      if (direction) intent.facing3D = intent.travel3D = at(direction, 0, 0)
+      if (direction) intent.facing3D = intent.travel3D = at(Math.sign(direction), 0, 0)
       if (core.wasPressed('act') || core.wasPressed('wave')) {
         action = core.wasPressed('wave') ? 'wave' : mode === 'pose' ? 'reach' : 'jump'
         elapsed = 0
@@ -68,12 +72,15 @@ export async function course(mode: 'pose' | 'capsule') {
         intent.action = { kind: action, progress: elapsed / 111 }
         const { x, y, z } = position
         const { x: across, z: forward } = intent.facing3D
-        const target = at(x + 0.34 * across - 0.22 * forward, y + aim.height, z + 0.34 * forward + 0.22 * across)
+        const target = at(x + 0.59 * across - 0.22 * forward, y + aim.height, z + 0.59 * forward + 0.22 * across)
         intent.lookAt3D = target
         if (action === 'reach') intent.right.target3D = target
       }
       scene.stepFigures3D(state.world, (entity, figure) => [proceduralLayer3D(entity, figure, ground)])
-      capsule.status = action || (mode === 'pose' ? ['Walk', 'Run', 'Crouch'][gait]! : direction ? 'Walk' : 'Idle')
+      const stride =
+        mode === 'pose' ? ['statusWalk', 'statusRun', 'statusCrouch'][gait]! : direction ? 'statusWalk' : 'statusIdle'
+      const labels = { reach: 'statusReach', wave: 'statusWave', jump: 'statusJump' }
+      capsule.status = action ? labels[action] : stride
       return state
     },
     draw({ world }) {

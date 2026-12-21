@@ -156,8 +156,11 @@ for (const backend of ['webgl2', 'webgpu'])
       expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44)
       expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width)
     }
+    const view = page.getByRole('group', { name: 'View: Front' })
+    const before = await view.boundingBox()
     await control(page, 'Pair').tap()
     await chip('Pair: Authored')
+    expect(await view.boundingBox()).toEqual(before)
     await checkPlacement(page)
     expect(await page.evaluate(() => (globalThis as Browser)['__automata'].state().game)).toEqual({
       pair: 'pairAuthored',
@@ -168,6 +171,11 @@ for (const backend of ['webgl2', 'webgpu'])
     await chip('Pair: Bare')
     const keyboard = page.getByRole('group', { name: 'Keyboard and mouse' }).locator('.line')
     await expect(keyboard).toHaveClass(/paged/, { timeout: 30000 })
+    await Promise.all(
+      ['Surface', 'View', 'Pair'].map((label) =>
+        expect(keyboard.locator('.hint').filter({ hasText: label })).toBeVisible(),
+      ),
+    )
     const clipped = await keyboard.evaluate((line) => {
       const box = line.getBoundingClientRect()
       return Array.from(line.children)

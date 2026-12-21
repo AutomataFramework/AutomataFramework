@@ -7,13 +7,20 @@
       "type": "text",
       "shows": "game.scene",
       "label": "scene",
-      "where": "top-left"
+      "where": "top-left",
+      "choices": ["sceneHandoff", "sceneEnsemble"],
+      "as": "words"
     },
     {
       "type": "text",
       "shows": "game.status",
       "label": "status",
-      "where": "top"
+      "where": "top",
+      "choices": ["tickNumber", "tickCue"],
+      "gaps": {
+        "tick": "game.tick"
+      },
+      "as": "words"
     }
   ]
 }

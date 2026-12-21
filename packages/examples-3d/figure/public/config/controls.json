@@ -4,6 +4,27 @@
   "kind": "controls",
   "actions": [
     {
+      "id": "surface",
+      "label": "Surface",
+      "kind": "button",
+      "keys": ["KeyV"],
+      "pad": ["button:0"]
+    },
+    {
+      "id": "view",
+      "label": "View",
+      "kind": "button",
+      "keys": ["KeyR", "Space"],
+      "pad": ["button:3"]
+    },
+    {
+      "id": "pair",
+      "label": "Pair",
+      "kind": "button",
+      "keys": ["KeyB"],
+      "pad": ["button:2"]
+    },
+    {
       "id": "look",
       "label": "Look",
       "kind": "stick",
@@ -35,27 +56,6 @@
       "keys": ["KeyC"],
       "pad": ["button:11"],
       "touch": false
-    },
-    {
-      "id": "surface",
-      "label": "Surface",
-      "kind": "button",
-      "keys": ["KeyV"],
-      "pad": ["button:0"]
-    },
-    {
-      "id": "view",
-      "label": "View",
-      "kind": "button",
-      "keys": ["Space", "KeyR"],
-      "pad": ["button:3"]
-    },
-    {
-      "id": "pair",
-      "label": "Pair",
-      "kind": "button",
-      "keys": ["KeyB"],
-      "pad": ["button:2"]
     }
   ],
   "players": [],

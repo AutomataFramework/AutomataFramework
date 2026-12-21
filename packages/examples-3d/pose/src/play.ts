@@ -1,3 +1,4 @@
+import { clothDraw3D } from '@automataframework/characters-3d/draw'
 import { studioShell, shortLandscape } from '../../camera/src/stage.ts'
 import * as core from '@automataframework/core'
 import * as scene from '@automataframework/3d/scene'
@@ -5,12 +6,15 @@ import * as studio from '@automataframework/3d'
 import { vintageLook3D } from '@automataframework/vintage-3d'
 import type { course } from '../../capsule/src/course.ts'
 
+const wind = (tick: number) => 12 * Math.sin(tick * 0.07)
 const built = async (name: string) => new Uint8Array(await (await fetch('built/course/' + name)).arrayBuffer())
 export async function play(source: ReturnType<typeof course>) {
   const { game, aim, position, action } = await source
   const lightField = studio.readLightField3D(await built('light.bin'))
   const shell = studio.readBuiltScene3D(await built('shell.glb'), { light: lightField })
-  const look = vintageLook3D({ lightField })
+  let tick = 0
+  const motion = clothDraw3D(() => tick, wind)
+  const look = vintageLook3D({ lightField, cloth: motion.cloth })
   look.update({
     sun: {
       sunKey: 'day',
@@ -33,11 +37,13 @@ export async function play(source: ReturnType<typeof course>) {
       pitch = core.clamp(pitch + (turn.y * Math.PI) / 180, -0.25, 0.5)
     }
     if (core.wasPressed('recenter')) yaw = pitch = speed.x = speed.y = 0
-    aim.height = 1.32 + pitch * 0.55
+    aim.height = 1.32 + pitch * 0.85
     return update(state, inputs)
   }
   game.draw = (state) => {
+    tick = state.tick
     const { x, y, z } = position()
+    look.update({ contactPools: [{ position3D: position(), radius: 0.44, strength: 0.78 }] })
     const angle = yaw - 0.32
     const position3D = {
       x: core.clamp(x + Math.sin(angle) * 3.5, 0.22, 17.78),

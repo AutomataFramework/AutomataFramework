@@ -1,0 +1,8 @@
+@media (max-width: 420px) {
+  .automata-controls-banner.tall .slide .line.paged {
+    gap: 12px;
+  }
+  .automata-controls-banner.tall .line.paged kbd {
+    box-sizing: border-box;
+  }
+}

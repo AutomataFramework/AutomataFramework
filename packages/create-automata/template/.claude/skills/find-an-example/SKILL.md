@@ -31,3 +31,15 @@ Each small game shows one thing. Read its README, then open main.ts.
 | Show signposts, pull in pickups, target nearby things and count down on resume | `core/signs-and-fair-play` |
 | Track goals, give characters daily schedules and remember player choices | `core/a-day-in-town` |
 | Find grid and graph routes around gates and walk along a path | `core/find-the-way` |
+
+## Make and move a 3D character
+
+Open the [3D examples](https://github.com/AutomataFramework/AutomataFramework/tree/main/packages/examples-3d)
+in the framework. These paths start at the top of that repository.
+
+- Compare a mesh and splats in `packages/examples-3d/figure/src/main.ts`.
+  Start with `packages/examples-3d/figure/public/content/keeper.json`.
+- Try a reach or a wave in `packages/examples-3d/pose/src/main.ts`.
+  See how the feet follow the ground in `packages/examples-3d/capsule/src/course.ts`.
+- Pass a parcel in `packages/examples-3d/troupe/src/main.ts`.
+  Time four actors' moves and speech in `packages/examples-3d/troupe/public/content/quartet.json`.

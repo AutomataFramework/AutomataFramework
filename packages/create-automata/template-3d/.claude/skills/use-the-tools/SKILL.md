@@ -47,7 +47,9 @@ With @automataframework/build-3d, use these commands to build and inspect a scen
 | `automata inspect compare` | `inspect_compare` | Compare two inspections. |
 | `automata measure` | `measure_frames` | Measure frame times on a route. |
 
-With @automataframework/characters-3d, use these commands to make a figure.
+With @automataframework/characters-3d, follow `.agents/skills/author-a-character/SKILL.md` to make a figure.
+Use `.agents/skills/direct-a-performance/SKILL.md` to move it. Use the appearance id for `automata figure author keeper`
+and `automata figure pose keeper`. To bake splats, use the figure id as in `automata bake keeper-figure`.
 
 | Command | MCP tool | When to use it |
 | --- | --- | --- |

@@ -4,8 +4,8 @@ import { beautify3D, drawScene3D, light3D } from '../../../src/index.ts'
 import { drawing3D } from '../../../src/features/draw/draw.ts'
 import { projection3D, readEffects3D, resolveScene3D } from '../../../src/scene.ts'
 import { referenceBackend3D } from '../../lib/reference-backend.ts'
-import { lighting } from '../../fixtures/beautify/rooms.ts'
-import { manifest } from '../../fixtures/blockout/game.ts'
+import { lighting } from '../../lib/retro-rooms/rooms.ts'
+import { manifest } from '../../lib/blockout/game.ts'
 import { statue } from '../splat-surface/statue.ts'
 
 test('BFY-28 scene light follows parent transforms and resets with the frame', async () => {

@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import { loadGame, parseJson } from '@automataframework/core'
 import { loadFigures3D, figureCheck3D, figureKinds3D, figureModelProblems3D } from '../../../src/scene.ts'
-import { manifest } from '../../fixtures/blockout/game.ts'
+import { manifest } from '../../lib/blockout/game.ts'
 import { bendyFigure } from '../../fixtures/figures/bendy.ts'
 import { bendy, checked } from '../../lib/figure-fixture.ts'
 import { glb, splatFile } from '../../lib/glb.ts'

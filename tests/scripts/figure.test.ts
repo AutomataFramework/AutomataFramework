@@ -2,44 +2,51 @@ import { test, expect } from 'bun:test'
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
-import { buildFigure } from '../../scripts/preview.ts'
+import { buildFigure, buildLooks, buildProps, buildSectors, buildWorld } from '../../scripts/preview.ts'
 
-test('RST-71 the figure example stands alone and ships only full rigs', async () => {
-  const root = mkdtempSync(join(tmpdir(), 'figure-'))
-  try {
-    await buildFigure(root)
-    const source = join(import.meta.dirname, '../../packages/examples-3d')
-    for (const folder of [source, root]) {
-      let models = 0
-      for (const entry of readdirSync(folder, { recursive: true, withFileTypes: true })) {
-        if (!entry.isFile() || entry.parentPath.split('/').includes('node_modules')) continue
-        const data = readFileSync(join(entry.parentPath, entry.name))
-        expect(entry.name).not.toMatch(/bendy/i)
-        expect(/bendy|(?:from\s*|import\s*\(?\s*)['"][^'"]*\/tests\//i.test(data.toString())).toBe(false)
-        if (entry.name.endsWith('.glb')) {
-          const model = JSON.parse(data.toString('utf8', 20, 20 + data.readUInt32LE(12)))
-          if (
-            folder === source &&
-            entry.parentPath.endsWith('/props/public/built/public/models/quay') &&
-            entry.name === 'model.glb'
-          ) {
-            expect(model.skins).toBeUndefined()
-            expect(model.images[0].mimeType).toBe('image/png')
-            expect(model.meshes[0].primitives[0].attributes.POSITION).toBe(0)
-            continue
-          }
-          if (folder === source && entry.name === 'shell.glb' && entry.parentPath.includes('/public/built/')) {
-            expect(model.skins).toBeUndefined()
-            expect(model.meshes.length).toBeGreaterThan(0)
-            continue
-          }
-          expect(model.skins[0].joints.length).toBeGreaterThanOrEqual(63)
-          models++
-        }
+function checkModels(folder: string, expected: number) {
+  let models = 0
+  for (const entry of readdirSync(folder, { recursive: true, withFileTypes: true })) {
+    if (!entry.isFile() || entry.parentPath.split('/').includes('node_modules')) continue
+    const data = readFileSync(join(entry.parentPath, entry.name))
+    expect(entry.name).not.toMatch(/bendy/i)
+    expect(/bendy|(?:from\s*|import\s*\(?\s*)['"][^'"]*\/tests\//i.test(data.toString())).toBe(false)
+    if (entry.name.endsWith('.glb')) {
+      const model = JSON.parse(data.toString('utf8', 20, 20 + data.readUInt32LE(12)))
+      if (
+        /\/props\/(public\/)?built\/public\/models\/quay$/.test(entry.parentPath) &&
+        ['model.glb', 'lod0.glb', 'lod1.glb'].includes(entry.name)
+      ) {
+        expect(model.skins).toBeUndefined()
+        expect(model.images[0].mimeType).toBe('image/png')
+        expect(model.meshes[0].primitives[0].attributes.POSITION).toBe(0)
+        continue
       }
-      expect(models).toBe(folder === root ? 4 : 0)
+      if (entry.name === 'shell.glb' && entry.parentPath.includes('/built/')) {
+        expect(model.skins).toBeUndefined()
+        expect(model.meshes.length).toBeGreaterThan(0)
+        continue
+      }
+      expect(model.skins[0].joints.length).toBeGreaterThanOrEqual(63)
+      models++
     }
-  } finally {
-    rmSync(root, { recursive: true, force: true })
   }
-})
+  expect(models).toBe(expected)
+}
+
+const builds = { figure: buildFigure, looks: buildLooks, sectors: buildSectors, props: buildProps, world: buildWorld }
+for (const [name, build] of Object.entries(builds))
+  test(
+    'RST-71 the ' + name + ' example stands alone and ships only full rigs',
+    async () => {
+      const root = mkdtempSync(join(tmpdir(), 'figure-'))
+      try {
+        await build(join(root, name))
+        if (name === 'figure') checkModels(join(import.meta.dirname, '../../packages/examples-3d'), 4)
+        checkModels(root, name === 'figure' ? 8 : 4)
+      } finally {
+        rmSync(root, { recursive: true, force: true })
+      }
+    },
+    30000,
+  )

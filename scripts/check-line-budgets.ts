@@ -126,6 +126,7 @@ export const parted: Record<string, Part[]> = {
     { name: 'garment-pattern', budget: 150, features: ['garment-pattern'] },
     { name: 'hair-build', budget: 250, features: ['hair-build'] },
     { name: 'atlas', budget: 200, features: ['atlas'] },
+    { name: 'author', budget: 250, features: ['author'] },
     { name: 'commands', budget: 250, features: ['commands'] },
     { name: 'rest', budget: 80, features: [] },
   ],
@@ -356,6 +357,7 @@ export function counts(root: string): { name: string; lines: number; budget: num
     { name: 'examples-3d/figure', lines: lines(join(root, 'packages/examples-3d/figure/src')), budget: 120 },
     { name: 'examples-3d/world', lines: lines(join(root, 'packages/examples-3d/world/src')), budget: 120 },
     { name: 'examples-3d/looks', lines: lines(join(root, 'packages/examples-3d/looks/src')), budget: 120 },
+    { name: 'examples-3d/sectors', lines: lines(join(root, 'packages/examples-3d/sectors/src')), budget: 120 },
     { name: 'examples-3d/props', lines: lines(join(root, 'packages/examples-3d/props/src')), budget: 120 },
     ...Object.entries(parted).flatMap(([packageName, packageParts]) => partRows(root, packageName, packageParts)),
   ]

@@ -5,7 +5,7 @@ import { join, resolve } from 'node:path'
 import { loadGame } from '@automataframework/core'
 import { main } from '../../../../tools/src/features/commands/registry.ts'
 import { sceneCheck3D, sceneKinds3D, resolveScene3D } from '../../../src/scene.ts'
-import { manifest } from '../../fixtures/blockout/game.ts'
+import { manifest } from '../../lib/blockout/game.ts'
 import { glb, splatFile } from '../../lib/glb.ts'
 
 const entry = { id: 'yard', kind: 'scene3D', path: 'content/yard.json' }

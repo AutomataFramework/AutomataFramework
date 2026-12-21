@@ -1,0 +1,78 @@
+{
+  "format": 1,
+  "id": "keeper",
+  "kind": "appearance3D",
+  "base": "automata-girl",
+  "seed": 1,
+  "skin": "source",
+  "body": {
+    "height": 164,
+    "frame": 0.5,
+    "muscle": 0.4,
+    "shoulders": 0.5,
+    "hips": 0.5,
+    "posture": 0.6
+  },
+  "face": {
+    "width": 0.5,
+    "jaw": 0.4,
+    "eyeSize": 0.6,
+    "eyeTilt": 0.7,
+    "browArch": 0.4,
+    "lips": 0.5
+  },
+  "garment": {
+    "id": "signal",
+    "closure": "zip",
+    "pattern": "stripe",
+    "hem": 0.03,
+    "thickness": 0.004,
+    "sleeve": 0.67,
+    "sections": [
+      {
+        "landmark": "pelvis",
+        "ease": 0.009
+      },
+      {
+        "landmark": "spine_04",
+        "ease": 0.011
+      },
+      {
+        "landmark": "neck_01",
+        "ease": 0.01
+      }
+    ],
+    "fabric": {
+      "shell": "#484a77",
+      "lining": "#ffffff",
+      "trim": "#f9c22b",
+      "legs": "#313638",
+      "shoes": "#2e222f"
+    }
+  },
+  "hair": {
+    "id": "crest",
+    "part": -0.35,
+    "taper": 0.19,
+    "locks": 19,
+    "guide": [
+      [0, 1, 0.35],
+      [0.32, 1.1, 0.41],
+      [0.55, 1.19, 1.48],
+      [1, 1.12, 1.73]
+    ],
+    "pieces": [
+      {
+        "guide": [
+          [0.3, 0.2, 0.4],
+          [0.2, 0.1, 1.1],
+          [-0.7, 0.25, 1.2],
+          [-1, 0.63, 0.55]
+        ],
+        "width": 0.24
+      }
+    ],
+    "base": "#652e49",
+    "highlight": "#e48b69"
+  }
+}

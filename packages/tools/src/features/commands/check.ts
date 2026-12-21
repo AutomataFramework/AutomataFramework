@@ -35,8 +35,6 @@ export type Gate = {
 
 /** What stops a game going on a link: a mistake in its files, or a file that looks like it holds a key. */
 export async function gate(cwd: string, request?: BakeRequest): Promise<Gate> {
-  // A game's own files live in its `public/` folder, so they are in the built game too.
-  // The shell's kinds, read beside the game, are checked here as the running game checks them.
   const { extensions, problems, inspect, content, listedModels } = await extensionsFor(cwd)
   const scenes = await scenesFor(cwd, request)
   const kinds = { ...(await shellKindsFor(cwd, extensions)), ...scenes.kinds }
@@ -62,26 +60,30 @@ export async function gate(cwd: string, request?: BakeRequest): Promise<Gate> {
         fix: 'Add @automataframework/build-3d beside the game.',
       })
   }
-  const known = new Set([...Object.keys(coreKinds), ...Object.keys(kinds), ...Object.keys(kindsOf(extensions))])
-  const loaded = problems.length
-    ? undefined
-    : await loadGame(
-        async (path) => {
-          const text = await readFile(join(cwd, 'public', path), 'utf8')
-          inspect(path, text)
-          scenes.inspect(path, text)
-          return text
-        },
-        undefined,
-        { kinds, extensions },
-      )
+  if (Array.isArray(content) && content.some((entry) => entry?.kind === 'appearance3D')) {
+    type Author = {
+      appearanceKinds3D: Record<string, z.ZodType>
+      checkAuthored3D(cwd: string, content: Manifest['content']): Problem[]
+    }
+    const author = await beside<Author>(cwd, '@automataframework/characters-3d', 'author')
+    if (author?.checkAuthored3D) {
+      Object.assign(kinds, author.appearanceKinds3D)
+      problems.push(...author.checkAuthored3D(cwd, content))
+    }
+  }
+  async function read(path: string) {
+    const text = await readFile(join(cwd, 'public', path), 'utf8')
+    inspect(path, text)
+    scenes.inspect(path, text)
+    return text
+  }
+  const loaded = problems.length ? undefined : await loadGame(read, undefined, { kinds, extensions })
   if (loaded?.ok) problems.push(...scenes.problems(loaded.value))
   if (loaded && !loaded.ok && !problems.length) problems.push(...loaded.problems)
-  const manifest = loaded?.ok && !problems.length ? loaded.value.manifest : undefined
   return {
     extensions,
-    known,
-    manifest,
+    known: new Set([...Object.keys(coreKinds), ...Object.keys(kinds), ...Object.keys(kindsOf(extensions))]),
+    manifest: loaded?.ok && !problems.length ? loaded.value.manifest : undefined,
     keys: scanFolder(cwd),
     problems: problems.map((found) => Object.assign({}, found, { file: 'public/' + found.file })),
   }

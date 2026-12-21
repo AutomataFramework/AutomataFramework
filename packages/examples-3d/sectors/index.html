@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lantern Hall</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      height: 100dvh;
+      background: #111b28;
+      color: #f6f4ea;
+      font: 500 15px system-ui;
+      display: grid;
+      place-items: center;
+    }
+    header,
+    footer,
+    nav {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 6px;
+    }
+    header {
+      padding: 12px;
+      background: #182637;
+      letter-spacing: 0.06em;
+      font-weight: 700;
+    }
+    main {
+      position: relative;
+      width: round(down, min(100vw, 177.77778dvh), 16px);
+      aspect-ratio: 16 / 9;
+      overflow: hidden;
+    }
+    @media (orientation: portrait) {
+      main {
+        width: round(down, min(100vw, 56.25dvh), 9px);
+        aspect-ratio: 9 / 16;
+      }
+    }
+    header,
+    footer {
+      position: absolute;
+      z-index: 1;
+      background: #111b28dc;
+      border-radius: 12px;
+    }
+    header {
+      top: 0;
+    }
+    footer {
+      bottom: 0;
+      flex-direction: column;
+      padding: 8px;
+      gap: 10px;
+    }
+    nav {
+      flex-wrap: wrap;
+    }
+    button {
+      background: #293a50;
+      border: 1px solid #7791a9;
+      color: inherit;
+      font: 600 15px system-ui;
+      padding: 0 9px;
+      min-height: 46px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    button:first-child {
+      text-transform: capitalize;
+    }
+    button:hover,
+    button:focus {
+      background: #3b5169;
+    }
+    button:active {
+      background: #516c87;
+    }
+    button:focus-visible {
+      outline: 3px solid #ffce78;
+      outline-offset: 2px;
+    }
+    button[aria-pressed='true'] {
+      color: #102123;
+      background: #86ead1;
+      border-color: #86ead1;
+    }
+    button:last-child {
+      border-color: #9caec2;
+      background: transparent;
+      border-radius: 24px;
+    }
+    small {
+      color: #c0d1e3;
+      font-size: 13px;
+    }
+    @media (max-width: 380px) {
+      button {
+        padding: 0 9px;
+      }
+    }
+    @media (max-height: 450px) {
+      header,
+      footer {
+        padding: 4px;
+      }
+      small {
+        display: none;
+      }
+    }
+  </style>
+  <header aria-live="polite">Lantern Hall</header>
+  <main></main>
+  <footer>
+    <nav aria-label="Hall controls">
+      <button title="Atmosphere (A)">Day</button><button title="Next view (V)">Next view</button>
+      <button title="Palette (P)">Palette</button><button title="Recenter (C)">Center</button>
+    </nav>
+    <small>Drag to look · Click canvas to look · Esc to release</small>
+  </footer>
+  <script type="module" src="./main.js"></script>
+</html>

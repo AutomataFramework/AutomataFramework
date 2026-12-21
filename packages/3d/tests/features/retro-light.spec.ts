@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test'
 import { join } from 'node:path'
 import { readFileSync } from 'node:fs'
 import { bundle } from '../../../../tests/lib/bundle.ts'
-import { roomFiles } from '../fixtures/beautify/files.ts'
+import { roomFiles } from '../lib/retro-rooms/files.ts'
 import { retroLit } from '../lib/reference-lights.ts'
 import { open } from './page.ts'
 test.use({
@@ -12,7 +12,7 @@ test.use({
     args: ['--enable-unsafe-webgpu', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
   },
 })
-const fixture = join(import.meta.dirname, '../fixtures/beautify')
+const fixture = join(import.meta.dirname, '../lib/retro-rooms')
 async function capture(page: Page) {
   return page.evaluate(async () => {
     const stage = await window.blockout.start()
@@ -63,16 +63,22 @@ for (const backend of ['webgl2', 'webgpu'] as const) {
       const files = roomFiles()
       const code = await bundle(join(fixture, 'browser.ts'))
       await page.route('http://localhost/**', (route) => {
-        const name = new URL(route.request().url()).pathname.slice('/beautify/'.length)
+        const name = new URL(route.request().url()).pathname.slice(1)
         if (!name)
-          return route.fulfill({ contentType: 'text/html', body: readFileSync(join(fixture, 'index.html'), 'utf8') })
-        if (name === 'main.js') return route.fulfill({ contentType: 'text/javascript', body: code })
+          return route.fulfill({
+            contentType: 'text/html',
+            body: '<!doctype html><style>body{margin:0;height:100vh}</style>',
+          })
         return route.fulfill({ body: files.get(name)! })
       })
       if (backend === 'webgl2')
         await page.addInitScript(() => Object.defineProperty(navigator, 'gpu', { value: undefined }))
-      await page.goto('http://localhost/beautify/?look=' + look)
-      await page.waitForFunction(() => !!window['__automata3D'] && !!window.walkTo)
+      await page.goto('http://localhost/')
+      await page.addScriptTag({ type: 'module', content: code })
+      await page.waitForFunction(() => !!window.beautify)
+      await page.evaluate(async (name) => {
+        window.walkTo = (await window.beautify(name)).move
+      }, look)
       const result = await page.evaluate(async () => {
         const stage = window['__automata3D']
         const quality = ([1, 2, 3] as const).map((level) => {

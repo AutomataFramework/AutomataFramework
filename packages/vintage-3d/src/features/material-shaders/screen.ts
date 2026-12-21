@@ -52,7 +52,7 @@ export function screenShaders3D(pack: boolean, bloom: boolean) {
         let stepSize=1./vec2f(textureDimensions(image));
         for(var i=0;i<12;i++){
           let angle=f32(i)*2.4;
-          let delta=vec2f(cos(angle),sin(angle))*(1.+0.4*f32(i));
+          let delta=vec2f(cos(angle),-sin(angle))*(1.+0.4*f32(i));
           let c=textureSample(image,filtering,point.uv+stepSize*delta).rgb;
           halo+=c*smoothstep(0.86,1.,max(c.r,max(c.g,c.b)));
         }

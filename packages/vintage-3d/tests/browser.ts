@@ -68,7 +68,7 @@ async function render(mode: 'mesh' | 'splat', variant: 'normal' | 'pane' | 'nigh
     scene,
     hooks: {
       postSolid(targets) {
-        if (variant === 'pane') solid ??= targets.read()
+        if (variant === 'pane' || variant === 'normal') solid ??= targets.read()
         order.push('solid')
       },
       beforePresent() {
@@ -167,6 +167,8 @@ async function render(mode: 'mesh' | 'splat', variant: 'normal' | 'pane' | 'nigh
     errors,
     kind: handle.kind,
     shifted,
+    exposedWindow:
+      beforeGlass && owner.some((id, index) => id === 105 && colour[index * 4] === beforeGlass.colour[index * 4]),
     beforeGlass: beforeGlass?.colour[4 * (140 * 640 + 246)],
     counts,
     native,

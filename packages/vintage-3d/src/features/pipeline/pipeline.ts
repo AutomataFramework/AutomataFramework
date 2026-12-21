@@ -1,7 +1,7 @@
 import type { FramePipeline3D, FrameTargets3D } from '@automataframework/3d'
 import { nativeGrid3D, vintageDefaults3D, type VintageSettings3D } from '../settings/settings.ts'
-import { resources3D, packScene3D, sceneLayout3D } from '../geometry/resources.ts'
-import { passes3D } from '../transparency/order.ts'
+import { resources3D, sceneLayout3D } from '../geometry/resources.ts'
+import { passes3D, prepareSurface3D } from '../transparency/order.ts'
 import { glPipeline3D } from './gl.ts'
 import { gpuPipeline3D } from './gpu.ts'
 
@@ -21,7 +21,7 @@ export function vintageCorePipeline3D(options: Partial<VintageSettings3D> = {}):
         native.kind === 'webgl2'
           ? glPipeline3D(native.gl, resources, settings.bloom)
           : gpuPipeline3D(backend, native.device, native.context, resources, settings.bloom)
-      const meshes = scene?.meshes.map(packScene3D) ?? []
+      const meshes = scene?.meshes.map(prepareSurface3D) ?? []
       for (const mesh of meshes) renderer.upload(mesh.vertices, sceneLayout3D)
       passes = passes3D(meshes, settings)
     },

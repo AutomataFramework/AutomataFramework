@@ -1,6 +1,7 @@
-import type { Shot3D, DrawList3D, FadedFrame3D } from '@automataframework/3d'
+import type { BuiltMesh3D, Shot3D, DrawList3D, FadedFrame3D } from '@automataframework/3d'
 import { dot3D, subtract3D, type Vector3D } from '@automataframework/core'
 import { daylight3D, type VintageSettings3D } from '../settings/settings.ts'
+import { glowRegion3D } from '../material-shaders/material.ts'
 import { packScene3D } from '../geometry/resources.ts'
 import { scene3D, uniforms3D, type Command3D } from '../scene-shaders/scene.ts'
 import { figures3D } from '../figure-splats/splats.ts'
@@ -10,18 +11,23 @@ export function farToNear3D<Item extends { centre: Vector3D }>(items: Item[], sh
   const forward = subtract3D(shot.target3D, shot.position3D)
   return items.toSorted((a, b) => dot3D(forward, subtract3D(b.centre, a.centre)))
 }
-type Surface3D = ReturnType<typeof packScene3D>
+export function prepareSurface3D(mesh: BuiltMesh3D) {
+  const surface = packScene3D(mesh)
+  return { ...surface, glowRegion: surface.material.glow ? glowRegion3D(mesh.uv) : undefined }
+}
+type Surface3D = ReturnType<typeof prepareSurface3D>
 export function passes3D(surfaces: Surface3D[], settings: VintageSettings3D) {
   const figure = figures3D(settings)
   return (frame: DrawList3D, shot: Shot3D, width: number, height: number, draw: (command: Command3D) => void) => {
     const clear: { centre: Vector3D; command: Command3D }[] = []
-    for (const { vertices, material, name, centre } of surfaces) {
+    for (const { vertices, material, name, centre, glowRegion } of surfaces) {
       const data = uniforms3D()
       data.set(frame.projection)
       const image = name ? settings.textures?.[name] : undefined
-      data.set([...material.colour, material.transparent ? 0.41 : 1], 16)
+      data.set([...material.colour, material.transparent ? 0.22 : 1], 16)
       data.set([material.roughness, material.bump, material.glow, Number(!!image)], 20)
       data.set(daylight3D[settings.atmosphere], 24)
+      if (glowRegion) data.set(glowRegion, 28)
       const command = { shader: scene3D, vertices, image, data, blend: material.transparent }
       if (material.transparent) clear.push({ centre, command })
       else draw(command)

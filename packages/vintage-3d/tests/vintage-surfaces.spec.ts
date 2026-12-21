@@ -69,7 +69,10 @@ test('RST-22, RST-85, RST-89 Vintage courtyard on both software backends', async
       expect(frame.order).toEqual(
         variant === 'normal' ? [...sequence, ...sequence, ...sequence] : [...sequence, ...sequence],
       )
-      if (variant === 'normal') expect(frame.shifted).toBeGreaterThan(2000)
+      if (variant === 'normal') {
+        expect(frame.shifted).toBeGreaterThan(2000)
+        expect(frame.exposedWindow, kind + ' glass must cover every window pixel').toBe(false)
+      }
       expect([frame.width, frame.height]).toEqual([640, 360])
       expect(frame.counts[1]).toBeGreaterThan(0)
       expect(frame.counts[2]).toBeGreaterThan(frame.counts[1]!)
@@ -85,6 +88,24 @@ test('RST-22, RST-85, RST-89 Vintage courtyard on both software backends', async
       if (variant !== 'gradient') {
         expect(owner[140 * 640 + 246]).toBe(60001)
         expect(owner[140 * 640 + 410]).toBe(60002)
+      }
+      if (variant === 'normal' || variant === 'night') {
+        // The glass leaves its backing's owner intact. Check every sample so a
+        // clipped highlight cannot hide in a panel-wide average.
+        const amber = (index: number, margin: number) => {
+          const start = index * 4
+          return colour[start]! > colour[start + 1]! + margin && colour[start + 1]! > colour[start + 2]! + margin
+        }
+        expect(frame.stats[3]!.count).toBeGreaterThan(500)
+        expect(frame.stats[2]!.count).toBeGreaterThan(10000)
+        expect(
+          owner.every((id, i) => id !== 106 || amber(i, 40)),
+          kind + ' lantern',
+        ).toBe(true)
+        expect(
+          owner.every((id, i) => id !== 105 || amber(i, 0)),
+          kind + ' glazed windows',
+        ).toBe(true)
       }
       for (const actor of frame.stats.slice(0, 2)) expect(actor.count).toBeGreaterThan(2000)
       return { owner, depth, colour, stats: frame.stats, beforeGlass: frame.beforeGlass }

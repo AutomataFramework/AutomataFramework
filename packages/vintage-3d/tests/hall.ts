@@ -42,7 +42,8 @@ export function shop3D(pane: boolean, gradient: boolean) {
   for (const x of [1.58, 5.76]) {
     panel('wood', x - 0.09, 0.55, 0.07, 0.84, 1.55)
     panel('glow', x, 0.64, 0.08, 0.66, 1.37, 105)
-    panel('glass', x, 0.64, 0.09, 0.66, 1.37)
+    // Overlap the rebate so the inset light cannot peek around the glass at an angle.
+    panel('glass', x - 0.01, 0.63, 0.09, 0.68, 1.39)
     for (const offset of [0.2, 0.43]) panel('iron', x + offset, 0.64, 0.12, 0.036, 1.37)
     for (const offset of [0.4, 0.96]) panel('iron', x, 0.64 + offset, 0.13, 0.66, 0.04)
     panel('stone', x - 0.15, 0.5, 0.15, 0.96, 0.12)

@@ -6,18 +6,33 @@ function finish(id: number, colour: number[], roughness: number, bump: number, g
 export const vintageMaterials3D = {
   brick: finish(0, [0.65, 0.335, 0.225], 0.89, 0.42),
   plaster: finish(1, [0.84, 0.76, 0.62], 0.91, 0.12),
-  cobble: finish(2, [0.51, 0.49, 0.46], 0.76, 0.58),
+  cobble: finish(2, [0.45, 0.46, 0.465], 0.76, 0.58),
   wood: finish(3, [0.44, 0.26, 0.145], 0.72, 0.25),
-  iron: finish(4, [0.23, 0.24, 0.25], 0.39, 0.21),
+  iron: finish(4, [0.245, 0.24, 0.225], 0.39, 0.21),
   brass: finish(5, [0.85, 0.61, 0.285], 0.25, 0.12),
-  glass: finish(6, [0.29, 0.61, 0.76], 0.1, 0.02, 0, true),
-  slate: finish(7, [0.26, 0.31, 0.38], 0.62, 0.28),
+  glass: finish(6, [0.4, 0.48, 0.51], 0.1, 0.02, 0, true),
+  slate: finish(7, [0.31, 0.325, 0.345], 0.62, 0.28),
   stone: finish(8, [0.63, 0.6, 0.535], 0.85, 0.36),
   glow: finish(9, [1, 0.54, 0.19], 0.4, 0, 0.88),
 }
 export function vintageMaterial3D(name?: string, condition: BuiltMesh3D['condition'] = 'weathered') {
   const key = name && Object.hasOwn(vintageMaterials3D, name) ? (name as keyof typeof vintageMaterials3D) : 'stone'
   return { ...vintageMaterials3D[key], wear: { pristine: 0, weathered: 1, worn: 2 }[condition] }
+}
+
+// Centre and inverse half-extents in metre UVs, shared by every triangle of a luminous panel.
+export function glowRegion3D(uv: Float32Array) {
+  let left = Infinity,
+    right = -Infinity,
+    bottom = Infinity,
+    top = -Infinity
+  for (let i = 0; i < uv.length; i += 2) {
+    left = Math.min(left, uv[i]!)
+    right = Math.max(right, uv[i]!)
+    bottom = Math.min(bottom, uv[i + 1]!)
+    top = Math.max(top, uv[i + 1]!)
+  }
+  return [(left + right) / 2, (bottom + top) / 2, 2 / (right - left || 1), 2 / (top - bottom || 1)]
 }
 
 // Use the same integer lattice on both devices. Filter out detail below a pixel.
@@ -36,11 +51,36 @@ float noiseAt(vec2 p) {
 vec3 surface(vec2 uv,vec3 base,vec4 info,vec4 finishData,vec3 light) {
   float id=info.x, wear=info.y;
   float footprint=length(fwidth(uv));
-  if(finishData.w>0.)return base*(light+finishData.z);
+  vec2 dx=dFdx(uv),dy=dFdy(uv);
+  if(finishData.z>0.){
+    vec2 local=(uv-d[7].xy)*d[7].zw;
+    float core=1.-smoothstep(0.,1.6,dot(local,local));
+    vec3 lit=base*(light+finishData.z)*mix(vec3(1.),vec3(1.,1.12,1.18),core);
+    return lit/max(1.,max(lit.r,max(lit.g,lit.b)))*mix(0.89,1.,core);
+  }
+  if(finishData.w>0.)return base*light;
   float grime=noiseAt(uv*1.65)*0.65+noiseAt(uv*6.)*0.35;
   float grain=(noiseAt(uv*62.)-0.5)*(1.-smoothstep(0.008,0.035,footprint));
+  if(id==2.){
+    vec2 p=(uv+vec2(grime,grain)*0.012)/vec2(0.265,0.215);
+    float nearest=4.,second=4.,third=4.,stone=0.;
+    for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){
+      vec2 cell=floor(p)+vec2(x,y);
+      float seed=hashCell(cell);
+      vec2 centre=cell+0.22+0.56*vec2(seed,fract(seed*31.));
+      float gap=length(p-centre);
+      if(gap<nearest){third=second;second=nearest;nearest=gap;stone=seed;}
+      else if(gap<second){third=second;second=gap;}
+      else third=min(third,gap);
+    }
+    // The third closest centre rounds the junction where three stones meet.
+    float corner=max(0.,1.-(third-second)*3.);
+    float edge=second-nearest-0.1*corner*corner;
+    float crown=smoothstep(0.012,0.135+min(0.07,footprint*1.5),edge);
+    base=mix(vec3(0.2,0.205,0.2),base*(0.96+0.27*stone-0.32*nearest),crown);
+  }
   bool brick=id==0., wood=id==3.;
-  vec2 size=brick?vec2(0.32,0.13):wood?vec2(0.19,1.9):id==2.?vec2(0.27,0.21):vec2(0.65,0.34);
+  vec2 size=brick?vec2(0.32,0.13):wood?vec2(0.19,1.9):vec2(0.65,0.34);
   vec2 cell=(uv+vec2(grime*0.014,grain*0.004))/size;
   cell.x+=fract(floor(cell.y)*0.5)*0.5;
   vec2 border=(0.5-abs(fract(cell)-0.5))*size;
@@ -48,7 +88,7 @@ vec3 surface(vec2 uv,vec3 base,vec4 info,vec4 finishData,vec3 light) {
   float joint=1.-smoothstep(0.002,0.009+footprint*0.55,seam);
   float block=hashCell(floor(cell))-0.5;
   float relief=grain*0.25;
-  if(brick||wood||id==2.||id==7.||id==8.) {
+  if(brick||wood||id==7.||id==8.) {
     base*=1.+block*0.26;
     relief+=0.55*(smoothstep(0.,0.023,seam)-0.82);
     base=mix(base,brick?vec3(0.64,0.56,0.45):base*0.62,joint*0.76);
@@ -57,7 +97,12 @@ vec3 surface(vec2 uv,vec3 base,vec4 info,vec4 finishData,vec3 light) {
   float dirt=wear*(0.52-grime)*0.47;
   vec3 worn=base*(1.+grain*0.16+relief*finishData.y-dirt)-vec3(0.03,0.01,0.)*wear;
   float shine=(1.-finishData.x)*smoothstep(0.6,1.,grime)*0.16;
-  return (worn+shine)*light+base*finishData.z;
+  if(id==4.||id==7.){
+    // Metre UVs foreshorten at grazing angles. Compare projected area with squared edge lengths.
+    float grazing=1.-2.*abs(dx.x*dy.y-dx.y*dy.x)/max(1e-10,dot(dx,dx)+dot(dy,dy));
+    shine+=(1.-finishData.x)*(0.04+0.26*grazing+0.065*noiseAt(uv*vec2(4.,24.)));
+  }
+  return (worn+shine)*light;
 }`
 
 export const materialWGSL = `
@@ -76,12 +121,36 @@ fn surface(uv:vec2f,pigment:vec3f,info:vec4f,finishData:vec4f,light:vec3f)->vec3
   var base=pigment;
   let id=info.x; let wear=info.y;
   let footprint=length(fwidth(uv));
-  if(finishData.w>0.){return base*(light+finishData.z);}
+  let dx=dpdx(uv); let dy=dpdy(uv);
+  if(finishData.z>0.){
+    let local=(uv-d[7].xy)*d[7].zw;
+    let core=1.-smoothstep(0.,1.6,dot(local,local));
+    let lit=base*(light+finishData.z)*mix(vec3f(1.),vec3f(1.,1.12,1.18),core);
+    return lit/max(1.,max(lit.r,max(lit.g,lit.b)))*mix(0.89,1.,core);
+  }
+  if(finishData.w>0.){return base*light;}
   let grime=noiseAt(uv*1.65)*0.65+noiseAt(uv*6.)*0.35;
   let grain=(noiseAt(uv*62.)-0.5)*(1.-smoothstep(0.008,0.035,footprint));
+  if(id==2.){
+    let p=(uv+vec2f(grime,grain)*0.012)/vec2f(0.265,0.215);
+    var nearest=4.;var second=4.;var third=4.;var stone=0.;
+    for(var y=-1;y<=1;y++){for(var x=-1;x<=1;x++){
+      let cell=floor(p)+vec2f(f32(x),f32(y));
+      let seed=hashCell(cell);
+      let centre=cell+0.22+0.56*vec2f(seed,fract(seed*31.));
+      let gap=length(p-centre);
+      if(gap<nearest){third=second;second=nearest;nearest=gap;stone=seed;}
+      else if(gap<second){third=second;second=gap;}
+      else{third=min(third,gap);}
+    }}
+    let corner=max(0.,1.-(third-second)*3.);
+    let edge=second-nearest-0.1*corner*corner;
+    let crown=smoothstep(0.012,0.135+min(0.07,footprint*1.5),edge);
+    base=mix(vec3f(0.2,0.205,0.2),base*(0.96+0.27*stone-0.32*nearest),crown);
+  }
   let brick=id==0.; let wood=id==3.;
   var size=vec2f(0.65,0.34);
-  if(brick){size=vec2f(0.32,0.13);}else if(wood){size=vec2f(0.19,1.9);}else if(id==2.){size=vec2f(0.27,0.21);}
+  if(brick){size=vec2f(0.32,0.13);}else if(wood){size=vec2f(0.19,1.9);}
   var cell=(uv+vec2f(grime*0.014,grain*0.004))/size;
   cell.x+=fract(floor(cell.y)*0.5)*0.5;
   let border=(0.5-abs(fract(cell)-0.5))*size;
@@ -89,7 +158,7 @@ fn surface(uv:vec2f,pigment:vec3f,info:vec4f,finishData:vec4f,light:vec3f)->vec3
   let joint=1.-smoothstep(0.002,0.009+footprint*0.55,seam);
   let block=hashCell(floor(cell))-0.5;
   var relief=grain*0.25;
-  if(brick||wood||id==2.||id==7.||id==8.) {
+  if(brick||wood||id==7.||id==8.) {
     base*=1.+block*0.26;
     relief+=0.55*(smoothstep(0.,0.023,seam)-0.82);
     base=mix(base,select(base*0.62,vec3f(0.64,0.56,0.45),brick),joint*0.76);
@@ -97,6 +166,10 @@ fn surface(uv:vec2f,pigment:vec3f,info:vec4f,finishData:vec4f,light:vec3f)->vec3
   if(wood){base*=0.75+0.42*noiseAt(vec2f(uv.x*73.+grime*4.,uv.y*3.));}
   let dirt=wear*(0.52-grime)*0.47;
   let worn=base*(1.+grain*0.16+relief*finishData.y-dirt)-vec3f(0.03,0.01,0.)*wear;
-  let shine=(1.-finishData.x)*smoothstep(0.6,1.,grime)*0.16;
-  return (worn+shine)*light+base*finishData.z;
+  var shine=(1.-finishData.x)*smoothstep(0.6,1.,grime)*0.16;
+  if(id==4.||id==7.){
+    let grazing=1.-2.*abs(dx.x*dy.y-dx.y*dy.x)/max(1e-10,dot(dx,dx)+dot(dy,dy));
+    shine+=(1.-finishData.x)*(0.04+0.26*grazing+0.065*noiseAt(uv*vec2f(4.,24.)));
+  }
+  return (worn+shine)*light;
 }`

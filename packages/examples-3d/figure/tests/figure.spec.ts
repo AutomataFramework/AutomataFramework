@@ -50,9 +50,10 @@ test.beforeAll(async () => {
     const end = 20 + bytes.readUInt32LE(12)
     const model = JSON.parse(bytes.toString('utf8', 20, end))
     delete model.extras
-    const attributes = model.meshes[0].primitives[0].attributes
-    delete attributes['_CLOTH_WEIGHTS']
-    delete attributes['_CLOTH_PARTICLES']
+    for (const { attributes } of model.meshes[0].primitives) {
+      delete attributes['_CLOTH_WEIGHTS']
+      delete attributes['_CLOTH_PARTICLES']
+    }
     const result = bakeModel3D(id, packGlb3D(model, bytes.subarray(end + 8)), { names: rig, ...bake })
     if (!result.ok) throw Error(result.problems[0]!.message)
     legacy.set('/figure/built/' + id + '.splat.glb', Buffer.from(result.value))

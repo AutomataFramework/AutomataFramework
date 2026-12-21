@@ -345,7 +345,7 @@ test('RST-2 figure limits and check are discovered together on the CLI and MCP',
   writeFileSync(file, wrong)
   const invalid = await cli(cwd, ['figure', 'check'])
   expect(invalid.code).toBe(1)
-  expect(invalid.said).toContain('keeper.json, line 8')
+  expect(invalid.said).toContain('keeper.json, line 9')
   expect(invalid.said).toContain('body.height')
   expect(await mcp(cwd, 'figure_check')).toEqual({ error: true, said: invalid.said })
   expect(readFileSync(file, 'utf8')).toBe(wrong)

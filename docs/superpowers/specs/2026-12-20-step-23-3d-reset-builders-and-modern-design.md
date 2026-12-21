@@ -844,40 +844,15 @@ So a raw export, a file with metadata left in, and a file nobody cleared each fa
 
 A character is a content file of kind `appearance3D`. In code it is the same data passed to `appearance3D(data)`.
 
-```json
-{
-  "format": 1,
-  "id": "keeper",
-  "kind": "appearance3D",
-  "base": "automata-girl",
-  "seed": 1,
-  "skin": "source",
-  "body": { "height": 164, "frame": 0.5, "muscle": 0.4, "shoulders": 0.5, "hips": 0.5, "posture": 0.6 },
-  "face": { "width": 0.5, "jaw": 0.4, "eyeSize": 0.6, "eyeTilt": 0.7, "browArch": 0.4, "lips": 0.5 },
-  "garment": {
-    "id": "signal", "closure": "zip", "pattern": "stripe", "hem": 0.03, "thickness": 0.006, "sleeve": 0.67,
-    "sections": [
-      { "landmark": "pelvis", "ease": 0.015 },
-      { "landmark": "spine_04", "ease": 0.025 },
-      { "landmark": "neck_01", "ease": 0.01 }
-    ],
-    "fabric": { "shell": "#484a77", "lining": "#ffffff", "trim": "#f9c22b", "legs": "#313638", "shoes": "#2e222f" }
-  },
-  "hair": {
-    "id": "crest", "part": -0.35, "taper": 0.4, "locks": 9,
-    "guide": [[0, 1, 0.35], [0.6, 1.2, 0.68], [1, 1.1, 0.75]],
-    "pieces": [{ "guide": [[0.3, 0.2, 0.4], [0.2, 0.1, 1.1], [-0.7, 0.25, 1.2], [-1, 0.63, 0.55]], "width": 0.24 }],
-    "base": "#45293f", "highlight": "#966c6c"
-  }
-}
-```
+See the [complete format 2 recipe](../../examples/appearance3D.json) and the
+[stitched panel amendment](2026-12-21-step-23-ports-adapters-unified-look-and-seams-design.md#garments-layers-and-motion).
 
 | Section | Holds |
 |---|---|
 | `base`, `seed`, `skin` | which base figure; a whole number; `source` to keep the figure's own skin tones, or a colour |
 | `body` | about twenty controls from 0 to 1 (frame, muscle, shoulders, hips, legs, arms, neck, hands, feet, posture, age and more), with `height` in centimetres and `headTilt` in degrees |
 | `face` | about eighteen controls from 0 to 1 (width, jaw, chin, cheeks, bridge, nose, lips, brows, eye size, spacing and tilt, asymmetry) |
-| `garment` | a closed outer shell fitted against the body: three or more `sections` rising from `pelvis` through the spine joints to `neck_01`, each with an `ease` in metres; a `closure` of `open` or `zip`; a `pattern` of `solid`, `stripe` or `sash`; `hem` and `thickness` in metres; `sleeve` as a share of the arm; five `fabric` colours |
+| `outfit` | 1 to 30 garments listed from skin out, each with a slot, fabric, panels and optional seams |
 | `hair` | a `guide` of triples (the half turn from forehead to nape, width as a share of the skull's radius, drop from the crown in head heights), a `part`, a `taper`, a count of `locks`, optional cubic `pieces`, and two colours |
 
 - **`controlLimits3D(base)`** returns each control's least, neutral and most. `defaultAppearance3D(base)` is every

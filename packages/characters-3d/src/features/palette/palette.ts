@@ -19,7 +19,7 @@ export function schemaFor(directory = '.', use?: (palette: Palette3D) => void) {
     }
     use?.(palette)
     const paletteName = typeof recipe.colours === 'string' ? 'Resurrect 64' : recipe.colours.palette
-    function check(hex: string, ...path: string[]) {
+    function check(hex: string, ...path: (string | number)[]) {
       if (colour.safeParse(hex).success && !palette.includes(hex.toLowerCase()))
         context.addIssue({
           code: 'custom',
@@ -28,7 +28,8 @@ export function schemaFor(directory = '.', use?: (palette: Palette3D) => void) {
         })
     }
     if (recipe.skin !== 'source') check(recipe.skin, 'skin')
-    for (const [name, hex] of Object.entries(recipe.garment.fabric)) check(hex, 'garment', 'fabric', name)
+    for (const [index, garment] of recipe.outfit.entries())
+      for (const [name, hex] of Object.entries(garment.fabric)) check(hex, 'outfit', index, 'fabric', name)
     check(recipe.hair.base, 'hair', 'base')
     check(recipe.hair.highlight, 'hair', 'highlight')
   })

@@ -18,7 +18,12 @@ test(
       const recipe = defaultAppearance3D('automata-boy')
       recipe.colours = { palette: 'ink.json' }
       const colours = [
-        ...new Set([...Object.values(recipe.garment.fabric), recipe.hair.base, recipe.hair.highlight, '#ffffff']),
+        ...new Set([
+          ...recipe.outfit.flatMap((item) => Object.values(item.fabric)),
+          recipe.hair.base,
+          recipe.hair.highlight,
+          '#ffffff',
+        ]),
       ]
       writeFileSync(join(folder, 'ink.json'), JSON.stringify(colours))
       const file = join(folder, 'figure.json')

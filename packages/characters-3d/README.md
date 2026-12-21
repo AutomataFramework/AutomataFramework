@@ -7,7 +7,7 @@ The play and draw entries expose the `Appearance3D` type without loading the aut
 import { defaultAppearance3D, validateAppearance3D } from '@automataframework/characters-3d/author'
 
 const keeper = defaultAppearance3D('automata-girl')
-keeper.garment.fabric.shell = '#227788'
+keeper.outfit[0]!.fabric.shell = '#227788'
 const result = validateAppearance3D(keeper)
 if (!result.ok) console.error(result.problems)
 ```
@@ -53,24 +53,31 @@ Neutral controls preserve the prepared positions and joint transforms exactly.
 Use the same checked recipe and sculpted mesh for all four calls.
 
 ```ts
-import { bindCloth3D, buildAtlas3D, buildHair3D, fitGarment3D } from '@automataframework/characters-3d/author'
+import { bindCloth3D, buildAtlas3D, buildHair3D, buildOutfit3D } from '@automataframework/characters-3d/author'
 
 const recipe = defaultAppearance3D(base)
-const garment = fitGarment3D(mesh, recipe.garment)
+const garment = buildOutfit3D(mesh, recipe.outfit)
 const hair = buildHair3D(mesh, recipe.hair)
 const cloth = bindCloth3D(garment, hair)
 const atlas = buildAtlas3D(mesh, garment, hair, recipe)
 ```
 
-The shell follows the body normals at each section. Its lining closes around the hem, cuffs,
-neck and front opening. A continuous fold joins each sleeve to the torso. The fit tests cover the two packaged bodies and ten
-poses. Check other poses for clipping. Hair strips start at the part and end along the guide.
+An appearance uses format 2. List garments from the skin out in `outfit`. Each panel wraps a
+body region between two turns, starting from the front at zero. Stations along the spine or limb
+set the gap in metres. Named seams weld matching rows or columns and can carry trim. A free edge
+can form a cuff, hem or open front. Static drape runs 120 iterations with seams and first rows pinned.
+Check new poses for clipping. Hair strips start at the part and end along the guide.
 Optional pieces follow cubic curves in head space.
+
+The mesh has one primitive per layer. Body and hair use layers 0 and 31. Garments use layers
+1 through 30 in list order. The default mask shows the body, hair and each `worn` garment.
+Only one garment per `slot` can be worn. To swap layer 2 for layer 3 in a draw, pass
+`{ layerMask: ((mask & ~(1 << 2)) | (1 << 3)) >>> 0 }` to `drawFigure3D`.
 
 Use the four indices and weights in each of `cloth.garment` and `cloth.hair` with the shared
 particle list. Each particle names its mesh and vertex. Use `atlas.coordinates.body`,
 `atlas.coordinates.garment` and `atlas.coordinates.hair` with the same 2,048 × 2,048 `atlas.png`.
-The builders leave the input UVs unchanged. Use `garmentColour3D(recipe.garment, u, v)`
+The builders leave the input UVs unchanged. Use `garmentColour3D(recipe.outfit[0]!, u, v)`
 to sample the fabric before the atlas remaps its coordinates.
 
 ## Author a figure
@@ -126,8 +133,7 @@ nearest bind-space capsule. There is no self-collision. Vintage uploads one RGBA
 displacement per node. Mesh vertices and splats read those displacements on the GPU.
 
 Format 2 splats carry their skeleton and bindings, so an actor using only that bake can
-draw without loading a separate triangle mesh. A bake skips body triangles fully covered
-by the garment. Where corner joint weights differ, a sample can use only compatible
+draw without loading a separate triangle mesh. A bake captures the default outfit as one surface. Where corner joint weights differ, a sample can use only compatible
 corners to keep its baked centre attached to the posed surface.
 
 ## Walk and pose a figure

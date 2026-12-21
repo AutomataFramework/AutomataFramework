@@ -1,11 +1,14 @@
 import type { Vector3D } from '@automataframework/core'
 import type { DrawList3D, LightField3D, TextureSource3D } from '@automataframework/3d'
 
-export const paletteScale3D = (height: number) => Math.max(1, Math.round(height / 360))
+export function paletteScale3D(width: number, height: number) {
+  const shortSide = Math.min(width, height)
+  return Math.max(1, Math.round(shortSide / 360))
+}
 export function nativeGrid3D(width: number, height: number, palette = false) {
   if (!(width > 0 && height > 0 && Number.isFinite(width + height))) throw RangeError('Invalid display size.')
   if (palette) {
-    const scale = paletteScale3D(height)
+    const scale = paletteScale3D(width, height)
     return { width: Math.ceil(width / scale), height: Math.ceil(height / scale) }
   }
   const scale = 360 / Math.min(width, height)

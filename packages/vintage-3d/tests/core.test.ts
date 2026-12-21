@@ -22,6 +22,11 @@ test('Vintage preserves aspect on a 360 short side with natural colour and bloom
     atmosphere: 'day',
   })
 })
+test('palette scaling uses the short side in portrait and landscape', () => {
+  expect(nativeGrid3D(360, 640, true)).toEqual({ width: 360, height: 640 })
+  expect(nativeGrid3D(786, 1400, true)).toEqual({ width: 393, height: 700 })
+  expect(nativeGrid3D(1280, 578, true)).toEqual({ width: 640, height: 289 })
+})
 test('ten finishes and three wear levels share stable material indices', () => {
   const names = ['brick', 'plaster', 'cobble', 'wood', 'iron', 'brass', 'glass', 'slate', 'stone', 'glow']
   expect(Object.keys(vintageMaterials3D)).toEqual(names)

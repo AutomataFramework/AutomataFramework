@@ -18,7 +18,7 @@ export function screenData3D(settings: VintageSettings3D, time: number, offset: 
   data.set(table, 16)
   return (width: number, height: number, native: boolean) => {
     data[3] = Number(!native && hybridScreen)
-    data[2] = native ? -1 : table.length ? -paletteScale3D(height) : +bloom
+    data[2] = native ? -1 : table.length ? -paletteScale3D(width, height) : +bloom
     data.set([width, height, ...offset], 12)
     return data
   }

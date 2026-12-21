@@ -30,7 +30,7 @@ export function packLights3D(lights: readonly PointLight3D[], focus: Vector3D, t
 
 // Scale RGB together. The peak stays linear up to the knee and approaches
 // twice the knee smoothly, reserving headroom for sky and sun.
-const knee = 0.3
+
 export const pointLightsGLSL = `
 vec3 pointLights(vec3 world,vec3 n){
   vec3 total=vec3(0.);
@@ -44,10 +44,10 @@ vec3 pointLights(vec3 world,vec3 n){
     float falloff=1.-smoothstep(0.,lamp.w,distanceToLight);
     float axis=length(cone.xyz);
     if(axis>0.)falloff*=smoothstep(cone.w,max(cone.w+0.00001,axis-2.),-dot(ray,cone.xyz)/axis);
-    total+=power.rgb*power.w*falloff*max(0.,0.2+0.8*dot(n,ray));
+    total+=power.rgb*power.w*falloff*(1.+max(0.,d[18].w-0.3)*2.1*falloff)*max(0.,0.2+0.8*dot(n,ray));
   }
   float peak=max(total.r,max(total.g,total.b));
-  float ratio=${knee}/max(${knee},peak);
+  float knee=d[18].w; float ratio=knee/max(knee,peak);
   return total*(ratio*(2.-ratio));
 }`
 
@@ -64,9 +64,9 @@ fn pointLights(world:vec3f,n:vec3f)->vec3f{
     var falloff=1.-smoothstep(0.,lamp.w,distanceToLight);
     let axis=length(cone.xyz);
     if(axis>0.){falloff*=smoothstep(cone.w,max(cone.w+0.00001,axis-2.),-dot(ray,cone.xyz)/axis);}
-    total+=power.rgb*power.w*falloff*max(0.,0.2+0.8*dot(n,ray));
+    total+=power.rgb*power.w*falloff*(1.+max(0.,d[18].w-0.3)*2.1*falloff)*max(0.,0.2+0.8*dot(n,ray));
   }
   let peak=max(total.r,max(total.g,total.b));
-  let ratio=${knee}/max(${knee},peak);
+  let knee=d[18].w; let ratio=knee/max(knee,peak);
   return total*(ratio*(2.-ratio));
 }`

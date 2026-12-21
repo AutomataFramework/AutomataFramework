@@ -1,3 +1,4 @@
+import { gradeGLSL, gradeWGSL } from '../atmosphere/atmosphere.ts'
 import { irradianceAt3D, type LightField3D } from '@automataframework/3d'
 import { cross3D, dot3D, type Vector3D } from '@automataframework/core'
 import { resultGLSL, type Shader3D, uniforms3D } from '../scene-shaders/scene.ts'
@@ -68,14 +69,14 @@ mat4 skinMatrix(out vec3 offset){
  return transpose(m);
 }
 out vec3 world; out vec3 axis;`
-export const figureGLSL = `
+export const figureGLSL = `${gradeGLSL}
 in vec3 world; in vec3 axis;
 vec3 lighting(){
  vec3 n=axis/max(length(axis),0.000001);
  vec3 ambient=d[n.x<0.?12:11].rgb*n.x*n.x+d[n.y<0.?14:13].rgb*n.y*n.y+d[n.z<0.?16:15].rgb*n.z*n.z;
  return illuminate(world,n,ambient*d[10].rgb,d[7].x)+d[7].y;
 }`
-export const skinWGSL = `
+export const skinWGSL = `${gradeWGSL}
 struct Skin { matrix:mat4x4f, delta:vec3f }
 fn skinMatrix(indices:vec4f,weights:vec4f,particles:vec4f,influence:vec4f)->Skin{
  var m:mat4x4f; var delta:vec3f;
@@ -110,7 +111,7 @@ export const mesh3D: Shader3D = {
  }`,
   fragment: `${resultGLSL}${figureGLSL}
  in vec2 uv; in vec3 pigment;
- void main(){colour=vec4(lighting()*pigment*texture(picture,uv).rgb,d[10].w);owner=uint(d[8].w);}`,
+ void main(){colour=vec4(grade(lighting()*pigment*texture(picture,uv).rgb,world),d[10].w);owner=uint(d[8].w);}`,
   wgsl: `${skinWGSL}
  struct Point{@builtin(position) position:vec4f,@location(0) uv:vec2f,@location(1) pigment:vec3f,@location(2) world:vec3f,@location(3) axis:vec3f}
  @vertex fn vertex(@location(0) position:vec3f,@location(1) normal:vec3f,@location(2) uv:vec2f,@location(3) tint:vec3f,${skinInputs3D})->Point{
@@ -120,6 +121,6 @@ export const mesh3D: Shader3D = {
    return Point(mat4x4f(d[0],d[1],d[2],d[3])*world,uv,tint*d[8].rgb,world.xyz,axis);
  }
  @fragment fn fragment(point:Point)->Result{
-   return Result(vec4f(lighting(point.world,point.axis)*point.pigment*textureSample(picture,filtering,point.uv).rgb,d[10].w),u32(d[8].w));
+   return Result(vec4f(grade(lighting(point.world,point.axis)*point.pigment*textureSample(picture,filtering,point.uv).rgb,point.world),d[10].w),u32(d[8].w));
  }`,
 }

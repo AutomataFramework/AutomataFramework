@@ -43,7 +43,7 @@ export const splat3D: Shader3D = {
  void main(){
    float coverage=1.-smoothstep(0.5,1.,dot(local,local));
    if(coverage*pigment.a<0.08) discard;
-   colour=vec4(lighting()*pigment.rgb,pigment.a*(0.78+0.22*coverage)*d[10].w);owner=uint(d[8].w);
+   colour=vec4(grade(lighting()*pigment.rgb,world),pigment.a*(0.78+0.22*coverage)*d[10].w);owner=uint(d[8].w);
  }`,
   wgsl: `${skinWGSL}
  struct Point{@builtin(position) position:vec4f,@location(0) local:vec2f,@location(1) pigment:vec4f,@location(2) world:vec3f,@location(3) axis:vec3f}
@@ -73,7 +73,7 @@ export const splat3D: Shader3D = {
  @fragment fn fragment(point:Point)->Result{
    let coverage=1.-smoothstep(0.5,1.,dot(point.local,point.local));
    if(coverage*point.pigment.a<0.08){discard;}
-   return Result(vec4f(lighting(point.world,point.axis)*point.pigment.rgb,point.pigment.a*(0.78+0.22*coverage)*d[10].w),u32(d[8].w));
+   return Result(vec4f(grade(lighting(point.world,point.axis)*point.pigment.rgb,point.world),point.pigment.a*(0.78+0.22*coverage)*d[10].w),u32(d[8].w));
  }`,
 }
 export function splatLod3D(pixels: number, count: number, lod: VintageSettings3D['splatLod']) {
@@ -110,6 +110,7 @@ export function figures3D(settings: VintageSettings3D) {
     const splat = (geometry.program ?? frame.solid.program).pass === 'splat'
     const root = origin3D(frame.projection, batch)
     const data = figureData3D(batch, frame.projection, root, settings, opacity)
+    if (batch.joints && opacity === 1 && !splat) data[43] = 0
     const matrix = frame.projection
     const depth = matrix[3]! * root.x + matrix[7]! * root.y + matrix[11]! * root.z + matrix[15]!
     const pixels = ((height * length3D({ x: matrix[1]!, y: matrix[5]!, z: matrix[9]! })) / Math.max(0.01, depth)) * 0.8
@@ -123,6 +124,7 @@ export function figures3D(settings: VintageSettings3D) {
     cache.set(key, variants)
     if (!variants.has(stride)) variants.set(stride, interleave(geometry, splat, stride, cloth?.attributes))
     return {
+      figure: !!batch.joints,
       shader: splat ? splat3D : mesh3D,
       vertices: variants.get(stride)!,
       data,

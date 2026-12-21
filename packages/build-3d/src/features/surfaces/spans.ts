@@ -67,10 +67,16 @@ export function surfaceSpans3D(plan: CompiledSectors3D) {
     const axis = normalize3D(subtract3D(point3D(wall.b2D, 0), point3D(wall.a2D, 0)))
     for (const [index, span] of wall.spans.entries()) {
       const [a, b, c, d] = wallCorners(span)
-      const points = [
-        ...(span.topB > span.bottomB ? [a!, b!, c!] : []),
-        ...(span.topA > span.bottomA ? [a!, c!, d!] : []),
-      ]
+      const points: Vector3D[] = []
+      function fan(origin: Vector3D, bottom: Vector3D, levels: number[], top: Vector3D) {
+        let previous = bottom
+        for (const point of [...levels.map((y) => ({ ...bottom, y })), top]) {
+          if (point.y !== previous.y) points.push(origin, previous, point)
+          previous = point
+        }
+      }
+      fan(a!, b!, span.levelsB, c!)
+      fan(c!, d!, span.levelsA.toReversed(), a!)
       spans.push(make(wall.id + '-' + index, number, sector, sector.surfaces.walls, points, axis))
     }
   }

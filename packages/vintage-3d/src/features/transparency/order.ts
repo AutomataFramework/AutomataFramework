@@ -1,5 +1,6 @@
 import type { BuiltMesh3D, Shot3D, DrawList3D, FadedFrame3D } from '@automataframework/3d'
 import { dot3D, subtract3D, type Vector3D } from '@automataframework/core'
+import { air3D } from '../atmosphere/atmosphere.ts'
 import { daylight3D, type VintageSettings3D } from '../settings/settings.ts'
 import { glowRegion3D } from '../material-shaders/material.ts'
 import { packScene3D } from '../geometry/resources.ts'
@@ -18,7 +19,16 @@ export function prepareSurface3D(mesh: BuiltMesh3D) {
 type Surface3D = ReturnType<typeof prepareSurface3D>
 export function passes3D(surfaces: Surface3D[], settings: VintageSettings3D) {
   const figure = figures3D(settings)
-  return (frame: DrawList3D, shot: Shot3D, width: number, height: number, draw: (command: Command3D) => void) => {
+  return (frame: DrawList3D, shot: Shot3D, width: number, height: number, submit: (command: Command3D) => void) => {
+    const air = air3D(settings.atmosphere, shot.position3D)
+    function applyAir(command: Command3D) {
+      command.data.set(air, 72)
+      command.data[39] = Number(settings.atmosphere === 'dusk')
+    }
+    function draw(command: Command3D) {
+      applyAir(command)
+      submit(command)
+    }
     const clear: { centre: Vector3D; command: Command3D }[] = []
     for (const { vertices, material, name, centre, glowRegion } of surfaces) {
       const data = uniforms3D()
@@ -27,6 +37,7 @@ export function passes3D(surfaces: Surface3D[], settings: VintageSettings3D) {
       data.set([...material.colour, material.transparent ? 0.22 : 1], 16)
       data.set([material.roughness, material.bump, material.glow, Number(!!image)], 20)
       data.set(daylight3D[settings.atmosphere], 24)
+      data[27] = Number(settings.atmosphere === 'rain')
       if (glowRegion) data.set(glowRegion, 28)
       const command = { shader: scene3D, vertices, image, data, blend: material.transparent }
       if (material.transparent) clear.push({ centre, command })
@@ -42,11 +53,11 @@ export function passes3D(surfaces: Surface3D[], settings: VintageSettings3D) {
               command: figure(batch, frame, width, height, object.weight),
             })
       },
-      finish(begin: () => typeof draw, finish: () => void) {
-        if (!clear.length) return
-        const transparent = begin()
-        for (const { command } of farToNear3D(clear, shot)) transparent(command)
-        finish()
+      finish(transparent: typeof draw) {
+        for (const { command } of farToNear3D(clear, shot)) {
+          applyAir(command)
+          transparent(command)
+        }
       },
     }
   }

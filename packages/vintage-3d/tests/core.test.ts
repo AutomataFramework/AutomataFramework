@@ -1,12 +1,15 @@
 import { expect, test } from 'bun:test'
 import type { GraphicsBackend3D, LightField3D } from '@automataframework/3d'
-import { nativeGrid3D, vintageDefaults3D, vintageMaterial3D, vintageMaterials3D } from '../src/index.ts'
+import { vintageBox3D, nativeGrid3D, vintageDefaults3D, vintageMaterial3D, vintageMaterials3D } from '../src/index.ts'
 import { resources3D, mip3D } from '../src/features/geometry/resources.ts'
 import { splatLod3D } from '../src/features/figure-splats/splats.ts'
 import { probe3D } from '../src/features/figure-shaders/mesh.ts'
 import { farToNear3D } from '../src/features/transparency/order.ts'
 test('Vintage preserves aspect on a 360 short side with natural colour and bloom', () => {
   expect(nativeGrid3D(1280, 720)).toEqual({ width: 640, height: 360 })
+  expect(nativeGrid3D(1280, 580, true)).toEqual({ width: 640, height: 290 })
+  expect(nativeGrid3D(1281, 581, true)).toEqual({ width: 641, height: 291 })
+  expect(nativeGrid3D(1280, 720, true)).toEqual({ width: 640, height: 360 })
   expect(nativeGrid3D(360, 640)).toEqual({ width: 360, height: 640 })
   expect(nativeGrid3D(1024, 768)).toEqual({ width: 480, height: 360 })
   expect(nativeGrid3D(393, 852)).toEqual({ width: 360, height: 780 })
@@ -18,6 +21,11 @@ test('Vintage preserves aspect on a 360 short side with natural colour and bloom
     bloom: true,
     atmosphere: 'day',
   })
+})
+test('palette scaling uses the short side in portrait and landscape', () => {
+  expect(nativeGrid3D(360, 640, true)).toEqual({ width: 360, height: 640 })
+  expect(nativeGrid3D(786, 1400, true)).toEqual({ width: 393, height: 700 })
+  expect(nativeGrid3D(1280, 578, true)).toEqual({ width: 640, height: 289 })
 })
 test('ten finishes and three wear levels share stable material indices', () => {
   const names = ['brick', 'plaster', 'cobble', 'wood', 'iron', 'brass', 'glass', 'slate', 'stone', 'glow']
@@ -79,4 +87,18 @@ test('odd mip levels include the last texel and release accounting balances exac
   resources.close()
   resources.close()
   expect(changes).toEqual([192, 64, -64, -192])
+})
+
+test('lantern fixtures expose six outward faces at the light position', () => {
+  const mesh = vintageBox3D('glow', { x: 3, y: 2, z: 1 }, { x: 0.25, y: 0.5, z: 0.25 }, 1024)
+  expect(mesh.material).toBe('glow')
+  expect(mesh.owner).toBe(1024)
+  expect(mesh.positions.length).toBe(108)
+  const centre = [3, 2, 1]
+  for (const [i, normal] of mesh.normals.entries()) {
+    const axis = i % 3
+    const offset = mesh.positions[i]! - centre[axis]!
+    expect(Math.abs(offset)).toBe(axis === 1 ? 0.25 : 0.125)
+    if (normal) expect(Math.sign(offset)).toBe(normal)
+  }
 })

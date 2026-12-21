@@ -8,7 +8,7 @@
 //   node scripts/preview.ts comment          writes or updates the comment (GH_TOKEN, GITHUB_REPOSITORY, PR, SHA, LINK)
 //   node scripts/preview.ts body             puts the link atop the pull request's text (GH_TOKEN, GITHUB_REPOSITORY, PR, LINK)
 import { automataBase3D } from '../packages/base-3d/src/index.ts'
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
 /** The first line of the comment this job keeps, so the next push finds it. */
@@ -158,6 +158,7 @@ export function commentBody(link: string, sha: string, route = '/'): string {
     '',
     `[View the figures](${base}/figure/) · [View splats](${base}/figure/?surface=splat)`,
     '',
+    `[Explore Vintage looks](${base}/looks/)`,
     `[Explore retro lighting](${base}/beautify/)`,
     `[Explore the 3D blockout](${base}/3d/)`,
     '',
@@ -306,18 +307,27 @@ export async function buildWorld(to: string) {
   cpSync(join(fixture, 'index.html'), join(to, 'index.html'))
 }
 
-export async function buildFigure(to: string) {
+export const buildFigure = (to: string) => buildStudio(to, 'figure')
+export const buildLooks = (to: string) => buildStudio(to, 'looks')
+async function buildStudio(to: string, name: string) {
   const { bundle } = await import('../tests/lib/bundle.ts')
-  const source = join(import.meta.dirname, '../packages/examples-3d/figure')
+  const source = join(import.meta.dirname, '../packages/examples-3d', name)
+  if (name === 'looks' && !existsSync(join(source, 'public/built/courtyard/manifest.json'))) {
+    const { buildEnvironment3D } = await import('./environment-examples.ts')
+    const result = buildEnvironment3D(source, 'courtyard')
+    if (!result.ok) throw Error(result.problems[0]!.message)
+  }
   await bundle(join(source, 'src/main.ts'), to)
   cpSync(join(source, 'index.html'), join(to, 'index.html'))
   cpSync(join(source, 'public'), to, { recursive: true })
+  if (name === 'looks') cpSync(join(source, '../figure/public/figures'), join(to, 'figures'), { recursive: true })
   for (const { asset, splat } of automataBase3D)
     for (const path of [asset.path, splat]) cpSync(join(source, '../../base-3d', path), join(to, path))
 }
 
 export async function build3D(to: string) {
   await buildFigure(join(to, 'figure'))
+  await buildLooks(join(to, 'looks'))
   const { bundle } = await import('../tests/lib/bundle.ts')
   const { roomFiles } = await import('../packages/3d/tests/fixtures/beautify/files.ts')
   const rooms = join(import.meta.dirname, '../packages/3d/tests/fixtures/beautify')

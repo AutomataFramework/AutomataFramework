@@ -5,7 +5,7 @@ import { caster3D, gpuShadow3D } from '../src/features/sun-shadow/pass.ts'
 import { lighting3D, sunMatrix3D } from '../src/features/sun-shadow/sun.ts'
 import { fragmentGLSL } from '../src/features/sun-shadow/headers.ts'
 import { resources3D } from '../src/features/geometry/resources.ts'
-import { screenShaders3D } from '../src/features/material-shaders/screen.ts'
+import { screenShaders3D } from '../src/features/hybrid-screen/shaders.ts'
 import { scene3D } from '../src/features/scene-shaders/scene.ts'
 import { mesh3D } from '../src/features/figure-shaders/mesh.ts'
 import { splat3D } from '../src/features/figure-splats/splats.ts'
@@ -106,7 +106,14 @@ test('RST-23 all Vintage fragment programs fit the 224-vector WebGL2 minimum', (
     expect(vectors).toBeLessThanOrEqual(224)
     expect(uniformVectors(caster3D(shader).fragment)).toBeLessThanOrEqual(224)
   }
-  for (const pack of [true, false])
-    for (const bloom of [true, false])
-      expect(uniformVectors(screenShaders3D(pack, bloom).fragment)).toBeLessThanOrEqual(224)
+  for (const pack of [true, false]) expect(uniformVectors(screenShaders3D(pack).fragment)).toBeLessThanOrEqual(224)
+})
+
+test('night changes the sky and sun fill while retaining amber lamp colour', () => {
+  const settings = { ...vintageDefaults3D, pointLights: [lamp] }
+  const day = lighting3D({ ...settings, atmosphere: 'day' }, origin)
+  const night = lighting3D({ ...settings, atmosphere: 'night' }, origin)
+  expect(night.subarray(4, 8)).toEqual(day.subarray(4, 8))
+  expect(night[404]).toBeLessThan(night[406]!)
+  expect(day[404]).toBeGreaterThan(day[406]!)
 })

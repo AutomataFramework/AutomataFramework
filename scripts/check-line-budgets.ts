@@ -130,11 +130,16 @@ export const parted: Record<string, Part[]> = {
     { name: 'geometry', budget: 250, features: ['geometry'] },
     { name: 'point-lights', budget: 250, features: ['point-lights'] },
     { name: 'sun-shadow', budget: 250, features: ['sun-shadow'] },
+    { name: 'atmosphere', budget: 250, features: ['atmosphere'] },
     { name: 'scene-shaders', budget: 300, features: ['scene-shaders'] },
     { name: 'figure-shaders', budget: 200, features: ['figure-shaders'] },
     { name: 'figure-splats', budget: 250, features: ['figure-splats'] },
     { name: 'transparency', budget: 150, features: ['transparency'] },
+    { name: 'edges', budget: 120, features: ['edges'] },
+    { name: 'palette', budget: 150, features: ['palette'] },
+    { name: 'hybrid-screen', budget: 250, features: ['hybrid-screen'] },
     { name: 'pipeline', budget: 250, features: ['pipeline'] },
+    { name: 'look', budget: 150, features: ['look'] },
     { name: 'rest', budget: 60, features: [] },
   ],
   'build-3d': [
@@ -331,6 +336,7 @@ export function counts(root: string): { name: string; lines: number; budget: num
   return [
     ...whole,
     { name: 'examples-3d/figure', lines: lines(join(root, 'packages/examples-3d/figure/src')), budget: 120 },
+    { name: 'examples-3d/looks', lines: lines(join(root, 'packages/examples-3d/looks/src')), budget: 120 },
     ...Object.entries(parted).flatMap(([packageName, packageParts]) => partRows(root, packageName, packageParts)),
   ]
 }

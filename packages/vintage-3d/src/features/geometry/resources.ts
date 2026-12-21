@@ -74,8 +74,13 @@ export function glImages3D(gl: WebGL2RenderingContext, resources: Resources3D) {
       if (!cloth) {
         gl.texParameteri(target, gl.TEXTURE_WRAP_S, source.wrapS ?? gl.REPEAT)
         gl.texParameteri(target, gl.TEXTURE_WRAP_T, source.wrapT ?? gl.REPEAT)
-        gl.texImage2D(target, 0, gl.RGBA8, source.width, source.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, source.bytes)
-        gl.generateMipmap(target)
+        let level = source
+        for (let index = 0; ; index++) {
+          const { width, height, bytes } = level
+          gl.texImage2D(target, index, gl.RGBA8, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, bytes)
+          if (width === 1 && height === 1) break
+          level = mip3D(level)
+        }
       } else gl.texStorage2D(target, 1, gl.RGBA32F, source.offsets.length / 4, 1)
     }
     if (cloth) gl.texSubImage2D(target, 0, 0, 0, source.offsets.length / 4, 1, gl.RGBA, gl.FLOAT, source.offsets)

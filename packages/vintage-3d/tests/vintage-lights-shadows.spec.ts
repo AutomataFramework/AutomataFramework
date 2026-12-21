@@ -51,7 +51,7 @@ test('RST-22, RST-23, RST-24, RST-85 nearest lights, soft contacts and moving su
     expect(pool[40]).toBe(0)
     expect(pool.slice(1).every((v, i) => v <= pool[i]! && pool[i]! - v <= 6)).toBe(true)
     const gpu = kind === 'webgpu'
-    expect(opened).toBe(1024 ** 2 * 4 + 2 * 36 * 17 * 4 + (gpu ? 134 * 16 : 0))
+    expect(opened).toBe(1024 ** 2 * 4 + 2 * 36 * 17 * 4 + (gpu ? (134 + 68) * 16 : 0))
     expect(sized - opened).toBe(640 * 360 * 14)
     expect(wide - sized).toBe(160 * 360 * 14)
     expect(restored).toBe(sized)

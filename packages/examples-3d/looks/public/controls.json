@@ -1,0 +1,46 @@
+{
+  "format": 1,
+  "id": "looks",
+  "players": [{}],
+  "actions": [
+    {
+      "id": "atmosphere",
+      "label": "Atmosphere",
+      "kind": "button",
+      "keys": ["KeyA"],
+      "pad": ["button:0"]
+    },
+    {
+      "id": "palette",
+      "label": "Palette",
+      "kind": "button",
+      "keys": ["KeyP"],
+      "pad": ["button:1"]
+    },
+    {
+      "id": "edges",
+      "label": "Edges",
+      "kind": "button",
+      "keys": ["KeyE"],
+      "pad": ["button:2"]
+    },
+    {
+      "id": "crt",
+      "label": "Crt",
+      "kind": "button",
+      "keys": ["KeyT"],
+      "pad": ["button:3"]
+    },
+    {
+      "id": "surface",
+      "label": "Surface",
+      "kind": "button",
+      "keys": ["KeyV"],
+      "pad": ["button:4"]
+    }
+  ],
+  "touchLook": {
+    "drag": "look-drag",
+    "doubleTap": "recenter"
+  }
+}

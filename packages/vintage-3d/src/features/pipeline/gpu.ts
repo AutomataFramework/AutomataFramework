@@ -3,7 +3,7 @@ import type { GraphicsBackend3D } from '@automataframework/3d'
 import { targetTextures3D, type Resources3D } from '../geometry/resources.ts'
 import { readTexture3D } from '../geometry/read.ts'
 import { gpuDraw3D } from '../scene-shaders/draw.ts'
-import { gpuScreen3D, unpackDepth3D } from '../scene-shaders/screen.ts'
+import { type Screen3D, gpuScreen3D, unpackDepth3D } from '../hybrid-screen/screen.ts'
 import type { Command3D } from '../scene-shaders/scene.ts'
 
 export function gpuPipeline3D(
@@ -11,9 +11,8 @@ export function gpuPipeline3D(
   device: GPUDevice,
   context: GPUCanvasContext,
   resources: Resources3D,
-  bloom: boolean,
 ) {
-  const screen = gpuScreen3D(device, bloom)
+  const screen = gpuScreen3D(device, resources)
   const renderer = gpuDraw3D(device, resources)
   const fetch = (texture: GPUTexture) => readTexture3D(backend, device, texture)
   function resize(width: number, height: number, targets: Resources3D) {
@@ -22,14 +21,23 @@ export function gpuPipeline3D(
       depth = target('depth24plus'),
       owner = target('r16uint'),
       packed = target('rgba8unorm')
-    let encoder: GPUCommandEncoder, pass: GPURenderPassEncoder
-    function begin(background?: number[]) {
-      const loadOp = background ? 'clear' : 'load'
+    let encoder: GPUCommandEncoder, pass: GPURenderPassEncoder | undefined
+    let data: Screen3D
+    function begin(screenData: Screen3D) {
+      data = screenData
+
       renderer.begin()
+      start('clear')
+      return (command: Command3D) => {
+        if (!pass) start('load')
+        renderer.draw(pass!, command)
+      }
+    }
+    function start(loadOp: GPULoadOp) {
       encoder = device.createCommandEncoder()
       pass = encoder.beginRenderPass({
         colorAttachments: [
-          { view: colour.createView(), loadOp, clearValue: background ?? [0, 0, 0, 0], storeOp: 'store' },
+          { view: colour.createView(), loadOp, clearValue: [0, 0, 0, 1], storeOp: 'store' },
           { view: owner.createView(), loadOp, storeOp: 'store' },
         ],
         depthStencilAttachment: {
@@ -39,18 +47,22 @@ export function gpuPipeline3D(
           depthStoreOp: 'store',
         },
       })
-      return (command: Command3D) => renderer.draw(pass, command)
     }
     function finish() {
+      if (!pass) return
       pass.end()
+      pass = undefined
       device.queue.submit([encoder.finish()])
     }
     async function read() {
+      finish()
       screen(depth, packed)
-      const [pixels, labels, distances] = await Promise.all([fetch(colour), fetch(owner), fetch(packed)])
+      const depthBytes = fetch(packed)
+      screen(colour, packed, owner, data, true)
+      const [pixels, labels, distances] = await Promise.all([fetch(packed), fetch(owner), depthBytes])
       return { width, height, colour: pixels, owner: new Uint16Array(labels.buffer), depth: unpackDepth3D(distances) }
     }
-    return { begin, finish, read, present: () => screen(colour, context.getCurrentTexture()) }
+    return { begin, finish, read, present: () => screen(colour, context.getCurrentTexture(), owner, data) }
   }
   function shadow(lights: Float32Array<ArrayBuffer>, solid: Command3D[]) {
     renderer.begin()

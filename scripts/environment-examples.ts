@@ -4,6 +4,7 @@ import { sourceHook } from './source-3d.ts'
 const hook = await sourceHook()
 const { buildEnvironment3D, testBakeProfile3D } = await import('../packages/build-3d/src/index.ts')
 hook?.deregister()
+export { buildEnvironment3D }
 
 export function buildExamples({
   packages = join(import.meta.dirname, '../packages'),

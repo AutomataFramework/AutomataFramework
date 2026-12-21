@@ -53,6 +53,7 @@ function manifest(
 ) {
   const record = {
     format: 1,
+    shellVersion: 2,
     id,
     profile: profile ? 'test' : 'default',
     revision: plan.revision,
@@ -85,7 +86,12 @@ function inspect(cwd: string, input: Source, profile: Profile) {
     const raw = bytes(path).toString()
     const { sha256, ...record } = JSON.parse(raw)
     if (hash(json(record)) !== sha256 || raw !== json({ ...record, sha256 })) return problem(path, edited)
-    if (record.revision !== plan.revision || record.sources[0].sha256 !== hash(input.bytes)) return problem(path, stale)
+    if (
+      record.shellVersion !== 2 ||
+      record.revision !== plan.revision ||
+      record.sources[0].sha256 !== hash(input.bytes)
+    )
+      return problem(path, stale)
     if (record.profile !== (profile ? 'test' : 'default')) return problem(path, stale)
     if (
       raw !== manifest(input, record.outputs, profile) ||

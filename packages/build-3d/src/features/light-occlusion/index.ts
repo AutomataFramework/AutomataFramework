@@ -132,8 +132,7 @@ export function lightOcclusion3D(scene: BuiltScene3D, assets: readonly Float32Ar
       invY = 1 / dy,
       invZ = 1 / dz
     const parallel = dx === 0 || dy === 0 || dz === 0
-    let farLimit = limit,
-      distance = limit,
+    let distance = limit,
       hit = -1,
       count = 1
     stack[0] = 0
@@ -160,8 +159,9 @@ export function lightOcclusion3D(scene: BuiltScene3D, assets: readonly Float32Ar
       const nearZ = dz === 0 ? -Infinity : Math.min(z0, z1),
         farZ = dz === 0 ? Infinity : Math.max(z0, z1)
       const near = Math.max(nearX, nearY, nearZ, 0)
-      const far = Math.min(farX, farY, farZ, farLimit)
-      if (near > far) continue
+      const far = Math.min(farX, farY, farZ, distance)
+      // Reciprocal rounding can separate coincident slab edges. Pad only the box test.
+      if (near > far * (1 + 4 * Number.EPSILON)) continue
       const start = nodes[node + 6]!,
         end = nodes[node + 7]!
       if (end > 0) {
@@ -195,8 +195,6 @@ export function lightOcclusion3D(scene: BuiltScene3D, assets: readonly Float32Ar
         const id = triangles[i + 9]!
         if (depth > 1e-6 && (depth < distance || (depth === distance && id < hit))) {
           if (!into) return true
-          // Allow rounding in the reciprocal slab test when another leaf ties this hit.
-          farLimit = depth * (1 + 4 * Number.EPSILON)
           distance = depth
           hit = id
         }

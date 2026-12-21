@@ -59,6 +59,7 @@ async function measure(
         )
       }
       const lightness = (i: number) => 116 * Math.cbrt(value(colour, i)) - 16
+      const corner = { peak: 0, rows: 0 }
       // Compare both sides of the joint with the same owners five pixels inward.
       function seam(left: number, right: number, step: number) {
         let samples = 0,
@@ -72,6 +73,12 @@ async function measure(
             owner[i + 5 * step] !== right
           )
             continue
+          // A thin leak on Box wall 9 can escape the seam average. Skip the floor junction.
+          if (left === 8 && right === 9 && i % width < width - 9 && owner[i + 9] === 9 && owner[i + width] !== 3) {
+            corner.rows++
+            const wall = lightness(i + 9)
+            for (let x = 3; x <= 8; x++) corner.peak = Math.max(corner.peak, lightness(i + x) - wall)
+          }
           difference += lightness(i - 6 * step) + lightness(i + 5 * step) - lightness(i - step) - lightness(i)
           samples++
         }
@@ -165,6 +172,7 @@ async function measure(
           area: sorted.filter((x) => 116 * Math.cbrt(x) > half).length / count,
           crushed: crushed / count,
           differences,
+          corner,
           lightness: 116 * Math.cbrt(mean) - 16,
           detail: Math.sqrt(signal / count),
           noise: energy / signal,
@@ -269,6 +277,10 @@ for (const backend of ['webgl2', 'webgpu']) {
         expect(floorJoin!).toBeGreaterThan(4)
         expect(corner!).toBeGreaterThan(3)
         expect(base!).toBeLessThan(16)
+        if (level !== 1) expect(await quality(1)).toBe(1)
+        const low = level === 1 ? box : await measure(page, [9], 'day', [[8, 9, 'x']])
+        expect(low[0]!.corner.rows).toBeGreaterThan(150)
+        expect(low[0]!.corner.peak).toBeLessThanOrEqual(1.5)
         return
       }
       async function check(look: string) {

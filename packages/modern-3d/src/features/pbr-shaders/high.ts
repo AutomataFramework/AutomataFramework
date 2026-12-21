@@ -3,6 +3,7 @@ import { fogWGSL } from '../height-fog/fog.ts'
 import { velocityWGSL } from '../motion-vectors/velocity.ts'
 import { pondVertexWGSL, pondWGSL } from '../water-low/pond.ts'
 export const headerWGSL = (hdr: boolean, shadow = false) => `
+const creaseRadius = ${hdr ? '.06' : '.10'};
 @group(0) @binding(0) var<uniform> d:array<vec4f,32>;
 @group(0) @binding(1) var picture:texture_2d<f32>;
 @group(0) @binding(2) var filtering:sampler;
@@ -73,7 +74,7 @@ struct Point{@builtin(position) clip:vec4f,@location(0) world:vec3f,@location(1)
  let wall=vec2f(dot(lights[0].xyz,i.tangent),lights[0].y);
  let direction=mix(wall,sun,step(.001,abs(i.axis.y)));
  let edge=min(i.uv-d[7].xy+step(vec2f(0.),direction),d[8].xy-i.uv+step(vec2f(0.),-direction));
- visibility=smoothstep(.026,.06,min(edge.x,edge.y));
+ visibility=smoothstep(.026,creaseRadius,min(edge.x,edge.y));
  }
  var rgb=illuminate(base,d[4].w,rough,n,i.world,baked,d[5].w,i.sky.x,ao,normalize(n+vec3f(i.sky.yz,0.)*.5),visibility);
  rgb*=.72+.28*visibility;

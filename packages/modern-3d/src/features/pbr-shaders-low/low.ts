@@ -74,7 +74,7 @@ void main(){
  vec2 wall=vec2(dot(lights[0].xyz,tangent),lights[0].y);
  vec2 direction=mix(wall,sun,step(.001,abs(axis.y)));
  vec2 edge=min(uv-d[7].xy+step(0.,direction),d[8].xy-uv+step(0.,-direction));
- visibility=smoothstep(.026,.06,min(edge.x,edge.y));
+ visibility=smoothstep(.026,.10,min(edge.x,edge.y));
  }
  vec3 rgb=illuminate(base,d[4].w,rough,n,world,d[5].w==3.?sky.xyz:lm.rgb*lm.a*8.*ao,d[5].w,sky.x,ao,normalize(n+vec3(sky.yz,0.)*.5),visibility);
  rgb*=.72+.28*visibility;

@@ -116,6 +116,29 @@ test('RST-86 selected examples bake once and full setup skips fresh test profile
   expect(isBuiltFresh3D(b, content)).toBe(true)
 })
 
+test('RST-86 reversed directory entries build alphabetically and ties keep the first example', () => {
+  const packages = temporary()
+  const a = game(packages, 'examples-3d/a')
+  const b = game(packages, 'examples-3d/b')
+  const entries = (directory: string) => {
+    expect(directory).toBe(join(packages, 'examples-3d'))
+    return ['b', 'a'].map((name) => ({ name, isDirectory: () => true }))
+  }
+  const ticks = [0, 0, 1, 1, 3, 3]
+  const order: string[] = []
+  function now() {
+    for (const cwd of [a, b]) {
+      if (!order.includes(cwd) && existsSync(join(folder(cwd), 'manifest.json'))) order.push(cwd)
+    }
+    return ticks.shift()!
+  }
+  const run = () => buildExamples({ packages, entries, tests: () => undefined, limit: 1, now })
+  expect(run).toThrow('1 ms with b')
+  expect(order).toEqual([a, b])
+  ticks.push(0, 0, 1, 1, 2, 2)
+  expect(run).toThrow('1 ms with a')
+})
+
 test('RST-86 made files and intake are untracked everywhere', () => {
   expect(
     execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' })

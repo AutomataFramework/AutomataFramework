@@ -10,11 +10,18 @@ export function buildExamples({
   tests,
   limit = tests ? 60_000 : 360_000,
   now = () => performance.now(),
-}: { packages?: string; tests?: () => string[] | undefined; limit?: number; now?: () => number } = {}) {
+  entries = (directory) => readdirSync(directory, { withFileTypes: true }),
+}: {
+  packages?: string
+  tests?: () => string[] | undefined
+  limit?: number
+  now?: () => number
+  entries?: (directory: string) => { name: string; isDirectory(): boolean }[]
+} = {}) {
   const start = now()
   const examples = join(packages, 'examples-3d')
   const candidates = [
-    ...readdirSync(examples, { withFileTypes: true })
+    ...entries(examples)
       .filter((item) => item.isDirectory() && item.name !== 'node_modules')
       .toSorted((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
       .map((item) => ['examples-3d/' + item.name, item.name] as const),

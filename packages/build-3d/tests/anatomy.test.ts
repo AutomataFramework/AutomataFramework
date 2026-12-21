@@ -8,7 +8,7 @@ import harbour from '../../examples-3d/world/public/content/harbour.json' with {
 import {
   auditAnatomy3D,
   buildEnvironment3D,
-  testBakeProfile3D,
+  coarseBakeProfile3D,
   checkBuiltEnvironment3D,
   compileBlueprint3D,
   compileSectors3D,
@@ -131,7 +131,7 @@ test('environment build audits local kits and invalidates geometry and light tog
         JSON.stringify({ id: 'cap', parameters: {}, body: repeat ? [node, node] : [node] }),
       )
     }
-    const run = () => buildEnvironment3D(cwd, 'yard', testBakeProfile3D)
+    const run = () => buildEnvironment3D(cwd, 'yard', coarseBakeProfile3D)
     const output = (file: string) => readFileSync(resolve(cwd, 'public/built/yard', file))
     save(0.1)
     expect(run()).toEqual({ ok: true, value: ['yard'] })
@@ -139,7 +139,7 @@ test('environment build audits local kits and invalidates geometry and light tog
     const initial = output('anatomy.glb'),
       light = output('light.bin')
     save(0.2)
-    expect(checkBuiltEnvironment3D(cwd, content, testBakeProfile3D)).toHaveLength(1)
+    expect(checkBuiltEnvironment3D(cwd, content, coarseBakeProfile3D)).toHaveLength(1)
     expect(run().ok).toBe(true)
     expect(output('anatomy.glb')).not.toEqual(initial)
     expect(output('light.bin')).not.toEqual(light)

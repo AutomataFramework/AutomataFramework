@@ -4,7 +4,7 @@ import { existsSync, lstatSync, readFileSync, writeFileSync, renameSync, rmSync 
 import { join } from 'node:path'
 import type { Result } from '@automataframework/core'
 import { z } from 'zod'
-import { testBakeProfile3D } from '../build/build.ts'
+import { coarseBakeProfile3D } from '../build/build.ts'
 import { bakeLight3D } from '../light-probes/bake.ts'
 
 const missing = () => failure('Build the sector geometry before baking light.')
@@ -44,10 +44,10 @@ export const environmentLight = {
         const anatomy = existsSync(join(folder, 'anatomy.glb')) ? read('anatomy.glb') : undefined
         const placed = existsSync(join(folder, 'assets.json')) ? JSON.parse(read('assets.json').toString()) : []
         const { geometry: assets } = validatePlacements3D(io.cwd, { sectors: world.sectors, assets: placed })
-        const test =
-          existsSync(join(folder, 'manifest.json')) && JSON.parse(read('manifest.json').toString()).profile === 'test'
+        const coarse =
+          existsSync(join(folder, 'manifest.json')) && JSON.parse(read('manifest.json').toString()).profile === 'coarse'
         const geometry = { world, shell, assets, ...(anatomy && { anatomy }) }
-        const bytes = bakeLight3D(geometry, test ? testBakeProfile3D : undefined)
+        const bytes = bakeLight3D(geometry, coarse ? coarseBakeProfile3D : undefined)
         const temporary = join(folder, 'light.bin.tmp')
         writeFileSync(temporary, bytes, { flag: 'wx' })
         try {

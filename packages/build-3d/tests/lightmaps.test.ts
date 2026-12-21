@@ -8,7 +8,7 @@ import {
   buildSurfaces3D,
   buildWorld3D,
   compileSectors3D,
-  testBakeProfile3D,
+  coarseBakeProfile3D,
   type SectorsPlan3D,
 } from '../src/index.ts'
 import { settings, traceProbe } from '../src/features/light-trace/trace.ts'
@@ -18,16 +18,16 @@ test('RST-87 regional RGBM charts have disjoint two-texel gutters and identical 
   if (!plan.ok) throw Error()
   const { shell, atlases } = buildSurfaces3D(plan.value, ['north'])
   const input = { world: buildWorld3D(plan.value), shell }
-  const bytes = bakeLight3D(input, testBakeProfile3D)
+  const bytes = bakeLight3D(input, coarseBakeProfile3D)
   const field = readLightField3D(bytes)
-  expect(field.lightmaps).toEqual(readLightField3D(bakeLight3D(input, testBakeProfile3D)).lightmaps)
+  expect(field.lightmaps).toEqual(readLightField3D(bakeLight3D(input, coarseBakeProfile3D)).lightmaps)
   const script = `
     import {sourceHook} from './scripts/source-3d.ts'
     await sourceHook()
     const build=await import('./packages/build-3d/src/index.ts')
     const plan=build.compileSectors3D(${JSON.stringify(example)}).value
     const {shell}=build.buildSurfaces3D(plan,['north'])
-    process.stdout.write(build.bakeLight3D({shell,world:build.buildWorld3D(plan)},build.testBakeProfile3D))`
+    process.stdout.write(build.bakeLight3D({shell,world:build.buildWorld3D(plan)},build.coarseBakeProfile3D))`
   const other = execFileSync('node', ['--input-type=module', '-e', script])
   expect(readLightField3D(new Uint8Array(other)).lightmaps).toEqual(field.lightmaps)
   expect(Object.keys(field.lightmaps!).toSorted()).toEqual(['north', 'south'])

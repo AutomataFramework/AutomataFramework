@@ -276,9 +276,9 @@ export async function buildStarter(to: string, template: 'template' | 'template-
     const { version } = JSON.parse(readFileSync(join(starter, 'package.json'), 'utf8'))
     create(game, join(starter, template), version)
     if (template === 'template-3d') {
-      const { starterRoom, buildEnvironment3D, testBakeProfile3D } = await import('./environment-examples.ts')
+      const { starterRoom, buildEnvironment3D, coarseBakeProfile3D } = await import('./environment-examples.ts')
       const room = starterRoom(join(starter, '..'))
-      const result = buildEnvironment3D(room, 'room', testBakeProfile3D)
+      const result = buildEnvironment3D(room, 'room', coarseBakeProfile3D)
       if (!result.ok) throw Error(result.problems[0]!.message)
       cpSync(join(room, 'public/built'), join(game, 'public/built'), { recursive: true })
       const { asset, content } = automataBase3D[0]
@@ -388,8 +388,7 @@ export async function buildSample(to: string) {
 }
 
 async function build(to: string): Promise<void> {
-  const { buildExamples, prepareCrate } = await import('./environment-examples.ts')
-  prepareCrate()
+  const { buildExamples } = await import('./environment-examples.ts')
   const { built: environments, elapsed } = buildExamples({ preview: true })
   console.log('Preview built ' + environments + ' environments in ' + elapsed.toFixed(2) + ' ms.')
   const { buildTestGame, setRoundSeconds } = await import('../packages/shell/tests/lib/test-game.ts')

@@ -260,7 +260,10 @@ test('RST-21 environment build repairs missing, stale and edited files through C
     expect(result.said).toContain('public/built/yard/' + reason + '. Run `automata environment build`.')
   }
   await fails('manifest.json is missing')
+  expect((await cli(cwd, ['environment', 'build', 'yard', '--profile', 'coarse'])).code).toBe(1)
+  expect((await cli(cwd, ['environment', 'build', 'yard', '--samples', '2'])).code).toBe(1)
   expect((await cli(cwd, ['environment', 'build', 'yard'])).code).toBe(0)
+  expect(JSON.parse(readFileSync(join(folder, 'manifest.json'), 'utf8')).profile).toBe('default')
   expect(await cli(cwd, ['check'])).toEqual({ code: 0, said: 'All good. The game is ready to play.' })
   rmSync(join(folder, 'shell.glb'))
   await fails('shell.glb is missing')

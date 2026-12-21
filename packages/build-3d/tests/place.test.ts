@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import * as core from '@automataframework/core'
 import * as physics from '../../physics/src/index.ts'
 import { simulation } from '../../examples-3d/physics/src/game.ts'
-import { buildEnvironment3D, prepareAsset3D, testBakeProfile3D, writePng } from '../src/index.ts'
+import { buildEnvironment3D, prepareAsset3D, coarseBakeProfile3D, writePng } from '../src/index.ts'
 import { placementCommands } from '../src/features/asset-place/place.ts'
 import { writeWav } from '../src/features/wav/wav.ts'
 const source = join(import.meta.dir, '../../examples-3d/physics')
@@ -88,7 +88,7 @@ test('list prepared pictures, models and sounds with ledger clearance and uses',
 })
 test('seeded crate and barrel stacks settle identically on both floors', async () => {
   const { cwd } = setup()
-  expect(buildEnvironment3D(cwd, 'room', testBakeProfile3D).ok).toBe(true)
+  expect(buildEnvironment3D(cwd, 'room', coarseBakeProfile3D).ok).toBe(true)
   const { bodies } = JSON.parse(readFileSync(join(cwd, 'public/built/room/colliders.json'), 'utf8'))
   const engine = await physics.loadPhysics3D()
   function play() {

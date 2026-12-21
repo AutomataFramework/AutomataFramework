@@ -8,7 +8,7 @@ import example from '../../../docs/examples/sectors3D.json' with { type: 'json' 
 import {
   buildEnvironment3D,
   checkBuiltEnvironment3D,
-  testBakeProfile3D,
+  coarseBakeProfile3D,
   buildSurfaces3D,
   packAnatomy3D,
   auditAnatomy3D,
@@ -35,8 +35,8 @@ test('RST-18 and RST-21 all four layers reproduce and every output is checked', 
     const a = join(root, 'first'),
       b = join(root, 'second/deeper')
     const content = [{ id: 'courtyard', kind: 'sectors3D', path: 'content/courtyard.json' }]
-    const check = () => checkBuiltEnvironment3D(a, content, testBakeProfile3D)
-    const build = () => buildEnvironment3D(a, undefined, testBakeProfile3D)
+    const check = () => checkBuiltEnvironment3D(a, content, coarseBakeProfile3D)
+    const build = () => buildEnvironment3D(a, undefined, coarseBakeProfile3D)
     for (const cwd of [a, b])
       for (const item of ['automata.json', 'content', 'models', 'textures'])
         cpSync(join(import.meta.dir, '../../examples-3d/camera/public', item), join(cwd, 'public', item), {
@@ -68,7 +68,7 @@ test('RST-18 and RST-21 all four layers reproduce and every output is checked', 
     expect(snapshot(a)).toEqual(first)
     execFileSync(process.execPath, [
       '-e',
-      `import {buildEnvironment3D,testBakeProfile3D} from './packages/build-3d/src/index.ts';if(!buildEnvironment3D(process.argv[1],undefined,testBakeProfile3D).ok)process.exit(1)`,
+      `import {buildEnvironment3D,coarseBakeProfile3D} from './packages/build-3d/src/index.ts';if(!buildEnvironment3D(process.argv[1],undefined,coarseBakeProfile3D).ok)process.exit(1)`,
       b,
     ])
     expect(snapshot(b)).toEqual(first)
@@ -86,7 +86,7 @@ test('RST-18 and RST-21 all four layers reproduce and every output is checked', 
     expect(hit()).toBeDefined()
     const staticHash = lightHash3D(
       { world: json('world.json'), shell, anatomy, assets: validatePlacements3D(a, plan).geometry },
-      testBakeProfile3D,
+      coarseBakeProfile3D,
     )
     expect(first['light.bin']!.subarray(0, 32).equals(staticHash)).toBe(true)
     for (const item of plan.assets) item.moving = true
@@ -100,7 +100,7 @@ test('RST-18 and RST-21 all four layers reproduce and every output is checked', 
         shell: moving['shell.glb']!,
         anatomy: moving['anatomy.glb']!,
       },
-      testBakeProfile3D,
+      coarseBakeProfile3D,
     )
     expect(moving['light.bin']!.subarray(0, 32).equals(hash)).toBe(true)
     const changed = JSON.parse(moving['colliders.json']!.toString())

@@ -35,7 +35,7 @@ export {
   buildEnvironment3D,
   checkBuiltEnvironment3D,
   isBuiltFresh3D,
-  testBakeProfile3D,
+  coarseBakeProfile3D,
 } from './features/build/build.ts'
 export { expression3D } from './features/expressions/read.ts'
 export { primitive3D, shapes3D, type Primitive3D } from './features/kit-primitives/geometry.ts'

@@ -15,8 +15,8 @@ import { buildWorld3D } from '../nav/world.ts'
 import { buildLight3D, lightHash3D, type LightInput3D } from '../light-probes/bake.ts'
 
 export { withSectorPlans }
-export const testBakeProfile3D = Object.freeze({ seed: 7, samples: 2, spacing: 8 })
-type Profile = typeof testBakeProfile3D | undefined
+export const coarseBakeProfile3D = Object.freeze({ seed: 7, samples: 2, spacing: 8 })
+type Profile = typeof coarseBakeProfile3D | undefined
 const baseNames = ['world.json', 'shell.glb', 'colliders.json', 'light.bin']
 
 const json = (value: unknown) => JSON.stringify(value) + '\n'
@@ -90,7 +90,7 @@ function manifest(
     shellVersion: 4,
     ...(plan.splats.some(({ kind }) => kind === 'canopy') ? { canopyVersion: 2 } : {}),
     id,
-    profile: profile ? 'test' : 'default',
+    profile: profile ? 'coarse' : 'default',
     revision: plan.revision,
     sources: [{ path: 'public/' + path, sha256: hash(bytes) }, ...sources],
     outputs,
@@ -130,7 +130,7 @@ function inspect(cwd: string, input: Source, profile: Profile) {
       return problem(path, stale)
     if (json(record.sources.slice(1)) !== json(input.sources))
       return problem(path, 'was baked from older prepared assets')
-    if (record.profile !== (profile ? 'test' : 'default')) return problem(path, stale)
+    if (record.profile !== (profile ? 'coarse' : 'default')) return problem(path, stale)
     if (
       raw !== manifest(input, record.outputs, profile) ||
       record.outputs.length !== names.length ||

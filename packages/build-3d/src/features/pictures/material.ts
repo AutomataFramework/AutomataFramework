@@ -4,7 +4,6 @@ import { decodeJpeg } from '../jpeg/decode.ts'
 import { downscale } from './picture.ts'
 import { dilateGutter, uvCoverage } from './gutter.ts'
 import { writePng } from './png.ts'
-
 export function materialPictures(model: Model3D, limit: number, store: (bytes: Uint8Array) => number) {
   const { source, views, meshes } = model
   function decode(index: number) {
@@ -44,7 +43,13 @@ export function materialPictures(model: Model3D, limit: number, store: (bytes: U
         }
         const parts = meshes.filter((_, j) => Object.values(roles[j]!).includes(index))
         if (parts.some((part) => !part.coordinates.length)) throw Error('Include texture coordinates for every map.')
-        cache.set(key, store(writePng(dilateGutter(image, uvCoverage(image, parts)))))
+        let alpha = false
+        for (let offset = 3; offset < image.pixels.length; offset += 4)
+          if (image.pixels[offset] !== 255) {
+            alpha = true
+            break
+          }
+        cache.set(key, store(writePng(dilateGutter(image, uvCoverage(image, parts)), alpha)))
       }
       return { index: cache.get(key) }
     }

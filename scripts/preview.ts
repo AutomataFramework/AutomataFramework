@@ -279,14 +279,8 @@ export async function buildStarter(to: string, template: 'template' | 'template-
   }
 }
 
-export async function buildPose(to: string) {
-  const { bundle } = await import('../tests/lib/bundle.ts')
-  const { files } = await import('../packages/3d/tests/fixtures/pose/files.ts')
-  const fixture = join(import.meta.dirname, '../packages/3d/tests/fixtures/pose')
-  await bundle(join(fixture, 'browser.ts'), to)
-  cpSync(join(fixture, 'index.html'), join(to, 'index.html'))
-  for (const [name, data] of files()) writeFileSync(join(to, name), data)
-}
+export const buildPose = (to: string) => buildStudio(to, 'pose')
+export const buildCapsule = (to: string) => buildStudio(to, 'capsule')
 
 export async function buildPhysics(to: string, course: 'falling-boxes' | 'capsule-course' = 'falling-boxes') {
   const { bundle } = await import('../tests/lib/bundle.ts')
@@ -302,23 +296,30 @@ export const buildFigure = (to: string) => buildStudio(to, 'figure')
 export const buildProps = (to: string) => buildStudio(to, 'props')
 export const buildLooks = (to: string) => buildStudio(to, 'looks')
 export const buildSectors = (to: string) => buildStudio(to, 'sectors')
-async function buildStudio(to: string, name: 'figure' | 'looks' | 'sectors' | 'world' | 'props' | 'camera' | 'orbit') {
+async function buildStudio(
+  to: string,
+  name: 'camera' | 'orbit' | 'pose' | 'capsule' | 'figure' | 'looks' | 'sectors' | 'world' | 'props',
+) {
   const { bundle } = await import('../tests/lib/bundle.ts')
   const source = join(import.meta.dirname, '../packages/examples-3d', name)
-  if (name === 'props') {
-    const { prepareCrate } = await import('./environment-examples.ts')
-    if (!existsSync(join(source, 'public/built/public/models/quay/manifest.json'))) prepareCrate(source)
-  }
-  const environment = name === 'props' ? join(source, '../looks') : source
-  if (name !== 'figure') {
+  if (name !== 'figure' && name !== 'props') {
     const { prepareStudio } = await import('./environment-examples.ts')
-    prepareStudio(environment, name === 'props' ? 'looks' : name)
+    prepareStudio(source, name)
   }
   if (name === 'figure') await (await import('./figure-example.ts')).buildPair()
   await bundle(join(source, 'src/main.ts'), to)
   cpSync(join(source, 'index.html'), join(to, 'index.html'))
   cpSync(join(source, 'public'), to, { recursive: true })
-  if (name === 'props') cpSync(join(environment, 'public'), to, { recursive: true, force: false })
+  if (name === 'props') {
+    const { prepareCrate, crateCache } = await import('./environment-examples.ts')
+    if (
+      !existsSync(join(crateCache, 'public/built/courtyard/manifest.json')) ||
+      !existsSync(join(crateCache, 'public/built/public/models/quay/manifest.json'))
+    )
+      prepareCrate()
+    cpSync(join(crateCache, 'public'), to, { recursive: true })
+    cpSync(join(source, '../looks/public/content/fixtures.json'), join(to, 'content/fixtures.json'))
+  }
   if (name !== 'figure') cpSync(join(source, '../figure/public/figures'), join(to, 'figures'), { recursive: true })
   for (const { asset, splat } of automataBase3D)
     for (const path of [asset.path, splat]) cpSync(join(source, '../../base-3d', path), join(to, path))
@@ -347,7 +348,7 @@ export async function buildSample(to: string) {
 
 async function build(to: string): Promise<void> {
   const { buildExamples, prepareCrate } = await import('./environment-examples.ts')
-  prepareCrate(join(import.meta.dirname, '../packages/examples-3d/props'))
+  prepareCrate()
   const { built: environments, elapsed } = buildExamples()
   console.log('Preview built ' + environments + ' environments in ' + elapsed.toFixed(2) + ' ms.')
   const { buildTestGame, setRoundSeconds } = await import('../packages/shell/tests/lib/test-game.ts')
@@ -383,7 +384,7 @@ async function build(to: string): Promise<void> {
   await buildStarter(join(to, 'starter'))
   await buildPose(join(to, 'pose'))
   await buildPhysics(join(to, 'physics'))
-  await buildPhysics(join(to, 'capsule'), 'capsule-course')
+  await buildCapsule(join(to, 'capsule'))
   await buildWorld(join(to, 'world'))
   await build3D(to)
   console.log(`Built the test game into ${to}, and the starter's game into ${to}/starter`)

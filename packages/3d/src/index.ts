@@ -1,4 +1,5 @@
-export { addModel3D } from './features/assets/load.ts'
+export { selectDetail3D, detailAssets3D, boxEdges3D } from './features/built-scene/card.ts'
+export { addImpostor3D, addModel3D } from './features/assets/load.ts'
 export * from './features/stage/index.ts'
 export { run3D } from './features/run/run.ts'
 export * from './features/draw/index.ts'

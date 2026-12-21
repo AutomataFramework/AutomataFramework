@@ -1,4 +1,5 @@
 import { failure } from './failure.ts'
+import { assetReport } from '../asset-door/reports.ts'
 import { input, prepareAsset3D } from '../asset-door/prepare.ts'
 import { splatsScatter } from './splats.ts'
 import { anatomyAudit, anatomyList } from '../anatomy-audit/audit.ts'
@@ -77,6 +78,8 @@ export const commands3D = [
   },
   environmentLight,
   splatsScatter,
+  assetReport('inspect'),
+  assetReport('budget'),
   {
     name: 'asset prepare',
     tool: 'asset_prepare',

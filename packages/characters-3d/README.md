@@ -99,3 +99,24 @@ to catch changes to its inputs or output.
 In the [figure example](../examples-3d/figure/), switch between Bare and Authored with B or
 gamepad button 2. Use V to change surfaces and Space to cycle views. Format 1 samples corners
 with matching skin weights together so splats follow the posed triangle. It carries no cloth motion.
+
+## Walk and pose a figure
+
+Add `motion3D` to the entity returned by `spawnFigure3D`. Each tick, set the intent's world position,
+facing and travel vectors, speed in metres per second and phase in cycles. Advance phase by one per
+stride. Supply a ground function returning the floor height in metres or `null` over empty space.
+
+```ts
+const { intent } = actor.get(motion3D)!
+intent.position3D = position3D
+intent.speed = 1
+intent.phase = secondsFromTicks(tick)
+stepFigures3D(world, (entity, figure) => [proceduralLayer3D(entity, figure, ground)])
+```
+
+Keep the feet with the entity when saving. They hold the world-space plants, tick and resolved face
+channels. The base rigs turn the head and neck. A face renderer can read gaze, blink, brows and mouth
+from `feet.face`. Set a hand's `target3D` in world space and `grip` from zero (open) to one (closed).
+
+After authoring, run `automata figure pose keeper` or call `figure_pose` with the appearance id.
+It reports joint positions every 30 ticks during a two-second walk and wave.

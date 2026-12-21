@@ -79,7 +79,7 @@ export function prepareModel(bytes: Uint8Array, options: Options) {
   const transform = normalise(model, options)
   return encode(model, sizes[options.class], transform, skin)
 }
-function encode(model: Model3D, limit: number, transform: ReturnType<typeof normalise>, skin?: Skin3D) {
+export function encode(model: Model3D, limit: number, transform?: ReturnType<typeof normalise>, skin?: Skin3D) {
   const pieces: Buffer[] = [],
     bufferViews: object[] = [],
     accessors: object[] = [],
@@ -133,7 +133,7 @@ function encode(model: Model3D, limit: number, transform: ReturnType<typeof norm
   const nodes: object[] = [{ mesh: 0, skin: skin ? 0 : undefined }]
   const roots = [0]
   let skins
-  if (skin && rig) {
+  if (skin && rig && transform) {
     const named = rig.nodes.map((node, index) => ({
       ...node,
       name: rig.joints.includes(index + 1) ? node.name : undefined,

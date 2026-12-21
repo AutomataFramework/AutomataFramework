@@ -156,7 +156,12 @@ test('RST-2 splats scatter writes identical files through CLI and MCP', async ()
   mkdirSync(modules)
   symlinkSync(join(import.meta.dirname, '../../../../build-3d'), join(modules, 'build-3d'))
   expect((await cli(cwd, ['--help'])).said).toContain('asset prepare')
-  expect(await toolNames(cwd)).toContain('asset_prepare')
+  const toolList = await toolNames(cwd)
+  const help = (await cli(cwd, ['--help'])).said
+  for (const verb of ['prepare', 'inspect', 'budget']) {
+    expect(toolList).toContain('asset_' + verb)
+    expect(help).toContain('asset ' + verb)
+  }
   expect((await cli(cwd, ['--help'])).said).toContain('splats scatter')
   expect(await toolNames(cwd)).toContain('splats_scatter')
   const root = join(cwd, 'public')
@@ -281,12 +286,20 @@ test('RST-2 figure limits and check are discovered together on the CLI and MCP',
   const modules = join(cwd, 'node_modules/@automataframework')
   mkdirSync(modules)
   symlinkSync(join(import.meta.dirname, '../../../../characters-3d'), join(modules, 'characters-3d'))
-  expect(await toolNames(cwd)).toEqual([...before, 'figure_limits', 'figure_check', 'figure_author', 'figure_record'])
-  expect((await loadCommands(cwd)).slice(-4).map(({ name }) => name)).toEqual([
+  expect(await toolNames(cwd)).toEqual([
+    ...before,
+    'figure_limits',
+    'figure_check',
+    'figure_author',
+    'figure_record',
+    'figure_pose',
+  ])
+  expect((await loadCommands(cwd)).slice(-5).map(({ name }) => name)).toEqual([
     'figure limits',
     'figure check',
     'figure author',
     'figure record',
+    'figure pose',
   ])
   const limits = await cli(cwd, ['figure', 'limits', '--base', 'automata-girl'])
   expect(limits.code).toBe(0)
@@ -343,6 +356,10 @@ test('RST-37 author, record, bake and reject edited figures in a game', async ()
   const source = readFileSync(join(import.meta.dirname, '../../../../../docs/examples/appearance3D.json'), 'utf8')
   writeFileSync(recipe, source)
   expect(await cli(cwd, ['figure', 'author', 'keeper'])).toEqual({ code: 0, said: 'Authored keeper.' })
+  const pose = await cli(cwd, ['figure', 'pose', 'keeper'])
+  expect(pose.code).toBe(0)
+  expect(JSON.parse(pose.said).frames[2]).toMatchObject({ tick: 60, joints: { handRight: expect.any(Array) } })
+  expect(await mcp(cwd, 'figure_pose', { id: 'keeper' })).toEqual({ error: false, said: pose.said })
   const record = await cli(cwd, ['figure', 'record', 'keeper'])
   expect(JSON.parse(record.said).base).toBe('automata-girl')
   expect(await mcp(cwd, 'figure_record', { id: 'keeper' })).toEqual({ error: false, said: record.said })
@@ -379,8 +396,16 @@ test('RST-2 and RST-83 prepare and check a model from both interfaces', async ()
   const first = readFileSync(output)
   expect((await mcp(cwd, 'asset_prepare', { file, id, class: 'prop', origin, clearance })).error).toBe(false)
   expect(readFileSync(output)).toEqual(first)
+  await Promise.all(
+    ['inspect', 'budget'].map(async (verb) => {
+      const result = await cli(cwd, ['asset', verb, ...(verb === 'inspect' ? [id] : [])])
+      expect(result.code, result.said).toBe(0)
+      expect(result.said).toContain(verb === 'inspect' ? 'lod1' : 'textureBytes')
+      expect((await mcp(cwd, 'asset_' + verb, verb === 'inspect' ? { id } : {})).error).toBe(false)
+    }),
+  )
   const checked = await cli(cwd, ['check'])
   expect(checked.code, checked.said).toBe(0)
   writeFileSync(output, first.subarray(1))
   expect((await cli(cwd, ['check'])).code).toBe(1)
-})
+}, 30000)

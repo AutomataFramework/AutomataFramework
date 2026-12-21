@@ -1,3 +1,4 @@
+import { samplePose } from '../author/pose.ts'
 import { authorFigure3D, authorRecord3D } from '../author/author.ts'
 import { randomUUID } from 'node:crypto'
 import { mkdirSync, renameSync, writeFileSync, rmSync, readFileSync, realpathSync, statSync } from 'node:fs'
@@ -103,7 +104,7 @@ function check(cwd: string, path = '.'): Result<string[]> {
 
 const identifier = z.string().regex(/^[a-z][a-z0-9-]*$/)
 const authorInput = z.object({ id: identifier.optional().describe('Build only this appearance id.') })
-const recordInput = z.object({ id: identifier.describe('Read the record for this appearance id.') })
+const recordInput = z.object({ id: identifier.describe('Choose an authored appearance id.') })
 const failure = (file: string, message: string): Problem => ({
   file,
   line: 1,
@@ -226,6 +227,21 @@ export const commands3D = [
         return { ok: true as const, value: null }
       } catch {
         return { ok: false as const, problems: [failure(file, 'Cannot read the authored figure.')] }
+      }
+    },
+  },
+  {
+    name: 'figure pose',
+    tool: 'figure_pose',
+    summary: 'Print joint positions every 30 ticks during a two-second walk and wave.',
+    input: recordInput,
+    async run({ id }: z.infer<typeof recordInput>, io: Io) {
+      const file = 'public/built/' + id + '.glb'
+      try {
+        io.say(samplePose(id, readFileSync(inside(realpathSync(io.cwd), file))))
+        return { ok: true as const, value: null }
+      } catch {
+        return { ok: false as const, problems: [failure(file, 'Cannot pose the authored figure.')] }
       }
     },
   },

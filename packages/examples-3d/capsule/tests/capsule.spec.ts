@@ -5,7 +5,10 @@ import { buildCapsule } from '../../../../scripts/preview.ts'
 test.use({
   browserName: 'chromium',
   hasTouch: true,
-  launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] },
+  launchOptions: {
+    ...(process.env.AUTOMATA_CHROMIUM ? { executablePath: process.env.AUTOMATA_CHROMIUM } : {}),
+    args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+  },
 })
 test('RST-67 and RST-68 jump leaves the deck and lands again', async ({ page }, info) => {
   const folder = info.outputPath('capsule')

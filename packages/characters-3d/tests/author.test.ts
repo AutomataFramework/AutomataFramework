@@ -15,8 +15,8 @@ function checked<Value>(result: Result<Value>) {
 }
 const hash = (data: Uint8Array | string) => createHash('sha256').update(data).digest('hex')
 const fingerprints = {
-  keeper: 'f7f7fda8d44d7f2edb6aa59c5e5088b82b549e977bc30c3bb97d3e181b772a87',
-  watchman: 'ccdc1b4aa6dadce56cf09d733d8cab4a30007620037f654cd975b4b81fc84885',
+  keeper: '5bb4f12411f10d23bc7cd38bb5e8c58c9e9b164e820e3f92a90f419a21893ab6',
+  watchman: 'e1c5862368565ffd4a273695461d6d1c0615efa041b11e26e7087c01ea54dc1e',
 }
 for (const [id, fingerprint] of Object.entries(fingerprints)) {
   test('RST-37 and RST-44 ' + id + ' compiles deterministically and follows ten poses', { timeout: 60000 }, () => {

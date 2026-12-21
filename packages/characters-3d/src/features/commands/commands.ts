@@ -102,8 +102,8 @@ function check(cwd: string, path = '.'): Result<string[]> {
 }
 
 const identifier = z.string().regex(/^[a-z][a-z0-9-]*$/)
-const authorInput = z.object({ id: identifier.optional() })
-const recordInput = z.object({ id: identifier })
+const authorInput = z.object({ id: identifier.optional().describe('Build only this appearance id.') })
+const recordInput = z.object({ id: identifier.describe('Read the record for this appearance id.') })
 const failure = (file: string, message: string): Problem => ({
   file,
   line: 1,

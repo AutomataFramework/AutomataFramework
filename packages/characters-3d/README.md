@@ -61,7 +61,7 @@ const atlas = buildAtlas3D(mesh, garment, hair, recipe)
 ```
 
 The shell follows the body normals at each section. Its lining closes around the hem, cuffs,
-neck, front opening and underarm vents. The fit tests cover the two packaged bodies and ten
+neck and front opening. A continuous fold joins each sleeve to the torso. The fit tests cover the two packaged bodies and ten
 poses. Check other poses for clipping. Hair strips start at the part and end along the guide.
 Optional pieces follow cubic curves in head space.
 

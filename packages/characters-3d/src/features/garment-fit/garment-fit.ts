@@ -81,10 +81,17 @@ export function fitGarment3D(body: BodyMesh, garment: Appearance3D['garment']) {
     const index = positions.length / 3
     ids.set(key, index)
     let nearest = 0,
-      best = Infinity
+      best = Infinity,
+      opposing = Infinity
     for (let i = 0; i < source.length; i++) {
       const other = source[i]!
       const distance = (other.x - x) ** 2 + (other.y - y) ** 2 + (other.z - z) ** 2
+      if (
+        distance < opposing &&
+        nx * other.nx + ny * other.ny + nz * other.nz < -0.25 &&
+        nx * (other.x - x) + ny * (other.y - y) + nz * (other.z - z) > -0.005
+      )
+        opposing = distance
       if (distance < best) {
         best = distance
         nearest = i
@@ -96,20 +103,61 @@ export function fitGarment3D(body: BodyMesh, garment: Appearance3D['garment']) {
     )
     const low = sections[upper - 1]!,
       high = sections[upper]!
-    const ease = low.ease + Math.max(0, (y - low.y) / (high.y - low.y)) * (high.ease - low.ease)
-    if (sections.some((section) => Math.abs(section.y - y) < 1e-7)) {
+    let ease = low.ease + Math.max(0, (y - low.y) / (high.y - low.y)) * (high.ease - low.ease)
+    const anchored = sections.some((section) => Math.abs(section.y - y) < 1e-7)
+    if (anchored) {
       pins.push(index)
       anchors.push({ vertex: index, x, y, z })
-    }
+    } else ease = clamp(0.42 * Math.sqrt(opposing), Math.min(0.002, ease), ease)
     const length = length3D({ x: nx, y: ny, z: nz }) || 1
+    const shoulder = joint(x > center ? 'upperarm_l' : 'upperarm_r')
+    const chest = joint('spine_04')[13]!
+    const middle = shoulder[12]!
+    const front = shoulder[14]!
+    const dx = Math.abs(x - middle)
+    const dz = z - front
+    // The armpit narrows below even the lining thickness. Fold the cloth down
+    // into the gap, spreading the front and back panels around the crease.
+    const fold = anchored
+      ? 0
+      : clamp((y - chest) / 0.032, 0, 1) *
+        clamp((shoulder[13]! - y) / 0.046, 0, 1) *
+        clamp((0.048 - dx) / 0.022, 0, 1) *
+        clamp((0.093 - Math.abs(dz)) / 0.035, 0, 1)
+    const pull = fold * clamp((0.06 - Math.abs(dz)) / 0.022, 0, 1)
+    // Bind the bottom of the fold to the chest so it stays put when the arm turns.
+    if (pull > 0.45) {
+      let closest = Infinity
+      for (const [i, other] of source.entries()) {
+        if (other.arm) continue
+        const d = (other.x - middle) ** 2 + (other.y - chest) ** 2 + (other.z - z) ** 2
+        if (d < closest) {
+          closest = d
+          nearest = i
+        }
+      }
+    }
     for (const depth of [ease, Math.max(ease * 0.25, ease - garment.thickness)]) {
-      positions.push(x + (nx * depth) / length, y + (ny * depth) / length, z + (nz * depth) / length)
+      const outerX = x + (nx * depth) / length
+      const outerY = y + (ny * depth) / length
+      const foldX = middle + (x - middle) * 0.1 + (x > center ? 0.004 : -0.004)
+      const foldY = chest + 0.003 + (y - chest) * 0.03 + depth * 0.25
+      positions.push(
+        outerX + (foldX - outerX) * pull,
+        outerY + (foldY - outerY) * pull,
+        z + (nz * depth) / length + fold * clamp(dz * 1.2, -0.04, 0.04),
+      )
       joints.push(...body.joints.slice(nearest * 4, nearest * 4 + 4))
       weights.push(...body.weights.slice(nearest * 4, nearest * 4 + 4))
     }
     const u = clamp(0.5 + (x - center) * 0.95, 0, 1),
       v = (top - y) / (top - Math.min(bottom, cuff))
-    coordinates.push(u, v * 0.74, u, 0.79 + v * 0.04)
+    coordinates.push(
+      u,
+      v * 0.74,
+      u,
+      dx < 0.085 && y > chest - 0.03 && y < shoulder[13]! + 0.02 ? v * 0.74 : 0.79 + v * 0.04,
+    )
     return index
   }
   const used = new Set<string>()
@@ -129,30 +177,9 @@ export function fitGarment3D(body: BodyMesh, garment: Appearance3D['garment']) {
   function boundary(a: number, b: number) {
     if (!boundaries.delete(b + ',' + a)) boundaries.set(a + ',' + b, [a, b])
   }
-  // Leave a vent where the sleeve and torso would occupy the same space.
-  const clearance = 3 * Math.max(...sections.map((section) => section.ease))
-  const vent = new Set(
-    source.filter(
-      (point) =>
-        point.y >= bottom &&
-        point.y <= top &&
-        source.some((other) => {
-          if (Math.abs(other.y - point.y) > clearance) return false
-          const x = other.x - point.x,
-            y = other.y - point.y,
-            z = other.z - point.z
-          return (
-            x * x + y * y + z * z < clearance * clearance &&
-            point.nx * x + point.ny * y + point.nz * z > -0.005 &&
-            point.nx * other.nx + point.ny * other.ny + point.nz * other.nz < -0.25
-          )
-        }),
-    ),
-  )
   const levels = [...new Set([Math.min(bottom, cuff), bottom, ...sections.map((section) => section.y)])]
   for (let i = 0; i < body.indices.length; i += 3) {
     const triangle = body.indices.slice(i, i + 3).map((index) => source[index]!)
-    if (triangle.some((point) => vent.has(point))) continue
     const fabric = clip(triangle, (p) => p.y - bottom - p.arm * (cuff - bottom))
     if (fabric.length < 3) continue
     for (let row = 1; row < levels.length; row++) {
@@ -204,6 +231,10 @@ export function fitGarment3D(body: BodyMesh, garment: Appearance3D['garment']) {
   }
   for (let i = 0; i < indices.length; i += 6)
     for (let j = 0; j < 3; j++) boundary(indices[i + j]!, indices[i + ((j + 1) % 3)]!)
-  for (const [a, b] of boundaries.values()) indices.push(b, a, a + 1, b, a + 1, b + 1)
+  // Keep both sides of each cut on the same fabric tile.
+  for (const [a, b] of boundaries.values()) {
+    for (const vertex of [a, b]) coordinates[vertex * 2 + 3] = coordinates[vertex * 2 + 1]!
+    indices.push(b, a, a + 1, b, a + 1, b + 1)
+  }
   return { ...surface(positions, indices, coordinates, joints, weights, pins), anchors }
 }

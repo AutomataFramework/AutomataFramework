@@ -26,7 +26,7 @@ export function selectedFiles(config: Pick<FullConfig, 'rootDir'>, args = proces
 
 export default async function setup(config: FullConfig) {
   const selected = selectedFiles(config)
-  if (!selected || selected.some((path) => path.includes('/examples-3d/figure/')))
+  if (!selected || selected.some((path) => path.replaceAll('\\', '/').includes('/examples-3d/figure/')))
     await (await import('./figure-example.ts')).buildPair()
   const { built, elapsed } = buildExamples({ tests: () => selected })
   console.log('Browser setup built ' + built + ' environments in ' + elapsed.toFixed(2) + ' ms.')

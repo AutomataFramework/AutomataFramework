@@ -52,6 +52,10 @@ for (const base of ['automata-boy', 'automata-girl'] as const) {
       const edges = new Map<string, number>()
       for (const [i, a] of garment.indices.entries()) {
         const b = garment.indices[i % 3 === 2 ? i - 2 : i + 1]!
+        if (a % 2 !== b % 2) {
+          assert.ok(garment.coordinates[2 * a + 1]! <= 0.74)
+          assert.ok(garment.coordinates[2 * b + 1]! <= 0.74)
+        }
         const key = [a, b].toSorted().join()
         edges.set(key, (edges.get(key) ?? 0) + 1)
       }
@@ -148,8 +152,8 @@ for (const base of ['automata-boy', 'automata-girl'] as const) {
     assert.equal(
       createHash('sha256').update(bytes).digest('hex'),
       base === 'automata-boy'
-        ? '81daf257407c48a57d68cb40d0b2df2efb999f93a13c8258b93f979e5a26407a'
-        : 'd4d4c5e66baa4c977fbfdc4b43c02dbe5785c2f5fb8decd9c3ccd8a70c47431b',
+        ? '467506fafa0908d67e8b3e9d64af085a706ee700ce1004c426e30578f30377a3'
+        : 'ae8923e1d4c491ec210a985cd1e4998e783bb5271c3703f20efb5c9d5e4becd1',
     )
   })
 }

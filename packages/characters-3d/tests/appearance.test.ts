@@ -110,6 +110,48 @@ test('RST-35 errors point to the field or the nearest parent of a missing field'
   )
 })
 
+test('RST-144 a tailored garment names real panels and keeps boot trims on the feet', () => {
+  const boots = {
+    id: 'boots',
+    slot: 'feet',
+    worn: true,
+    thickness: 0.004,
+    cut: 'tailored',
+    weave: 'leather',
+    pattern: 'solid',
+    fabric: { shell: '#4d3325', lining: '#241a14', trim: '#6b4a33' },
+    panels: [
+      {
+        id: 'upper',
+        on: 'foot-left',
+        around: [-0.5, 0.5],
+        nu: 9,
+        nv: 9,
+        along: [0, 1].map((at) => ({ at, ease: 0.006 })),
+      },
+    ],
+    trims: [{ kind: 'laces', panel: 'upper', rows: 5 }],
+  }
+  const wear = (change: object) => ({ ...recipe, outfit: [{ ...boots, ...change }] })
+  const hair = { ...recipe.hair, lift: 0.3, wave: 0.5, flick: -0.2, sweep: 0.4, shag: 0.6 }
+  expect(validateAppearance3D({ ...wear({}), hair }).ok).toBe(true)
+  refused({ ...recipe, hair: { ...hair, lift: 0.7 } }, 'hair.lift', '"lift"')
+  refused(wear({ trims: [{ kind: 'laces', panel: 'tongue', rows: 5 }] }), 'outfit.0.trims.0.panel', '"tongue"')
+  refused(wear({ cut: 'close' }), 'outfit.0.trims.0.panel', '"panel"')
+  const [upper] = boots.panels
+  const along = [
+    { at: 'crotch', ease: 0.01 },
+    { at: 'spine_01', ease: 0.01 },
+  ]
+  refused(wear({ panels: [{ ...upper, on: 'torso', along }] }), 'outfit.0.trims.0.panel', '"panel"')
+  refused(wear({ panels: [{ ...upper, on: 'head' }], trims: [] }), 'outfit.0.panels.0.on', '"on"')
+  refused(
+    wear({ cut: 'close', panels: [{ ...upper, on: 'sling-left', along }], trims: [] }),
+    'outfit.0.panels.0.on',
+    '"on"',
+  )
+})
+
 test('RST-35 all colour slots opt into the nearest Resurrect 64 suggestion together', () => {
   const hex = '#fffefe'
   const fabric = Object.fromEntries(Object.keys(recipe.outfit[0].fabric).map((key) => [key, hex]))

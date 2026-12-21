@@ -92,7 +92,9 @@ for (const base of ['automata-boy', 'automata-girl'] as const) {
       ],
     })
     assert.ok(hair.indices.length > plain.indices.length)
-    assert.equal(plain.pins.length, 2 * recipe.hair.locks)
+    // Sixteen strips line the scalp under two layers of locks, each pinned across its root.
+    assert.equal(plain.pins.length, 5 * (16 + 2 * recipe.hair.locks))
+    assert.equal(hair.pins.length, plain.pins.length + 5)
     const cloth = bindCloth3D(garment, hair)
     assert.ok(cloth.particles.length <= 256)
     for (const name of ['hair', 'garment'] as const) {
@@ -122,19 +124,20 @@ for (const base of ['automata-boy', 'automata-girl'] as const) {
     const bytes = Buffer.from(atlas.png)
     assert.equal(bytes.readUInt32BE(16), 2048)
     assert.equal(bytes.readUInt32BE(20), 2048)
-    for (const [name, uv] of Object.entries(atlas.coordinates)) {
-      assert.ok(
-        uv.every(
-          (value, i) => value >= 0 && value <= 1 && value > 0.5 === (i % 2 ? name === 'hair' : name === 'garment'),
-        ),
-      )
-    }
+    // Skin and hair share the left half, and the clothes fill the right half.
+    for (const [name, uv] of Object.entries(atlas.coordinates))
+      for (let i = 0; i < uv.length; i += 2) {
+        const [u, v] = [uv[i]!, uv[i + 1]!]
+        assert.ok(u >= 0 && u <= 1 && v >= 0 && v <= 1)
+        assert.equal(u > 0.5, name === 'garment')
+        if (name !== 'garment') assert.equal(v > 0.5, name === 'hair')
+      }
     assert.deepEqual(buildAtlas3D(body, garment, hair, recipe).png, atlas.png)
     assert.equal(
       createHash('sha256').update(bytes).digest('hex'),
       base === 'automata-boy'
-        ? '114d1e942ec7d7f650bfe053ede3aac96e22eac137d61b2d1fbf93b05b5da068'
-        : 'e1ec593a6aa57bdd0fa77a9e82146cef1f3c430ae7e6754a4a56dc7ffcd24a76',
+        ? '1f17b86dda6b5bb9ecf5d2dd00e1ad754e4c5802124257058225fc3e6273182d'
+        : '994b25c006e99c88e6d1f80eb63175aed6e748a3f9d52bee4bf74f7724fde296',
     )
   })
 }
@@ -161,9 +164,7 @@ test('a custom skin replaces the source alongside the painted fabrics', { timeou
   const bytes = Buffer.from(buildAtlas3D(body, garment, hair, recipe).png)
   const chunks: string[] = []
   const colours = new Set(
-    [recipe.skin, recipe.hair.base, recipe.hair.highlight, ...Object.values(recipe.outfit[0]!.fabric)].map((value) =>
-      parseInt(value.slice(1), 16),
-    ),
+    [recipe.skin, ...Object.values(recipe.outfit[0]!.fabric)].map((value) => parseInt(value.slice(1), 16)),
   )
   for (let i = 8; i < bytes.length;) {
     const end = i + 8 + bytes.readUInt32BE(i)

@@ -36,7 +36,7 @@ export function surface(
 
 const scale = ({ x, y, z }: Vector3D, k: number) => ({ x: x * k, y: y * k, z: z * k })
 const mix = (a: Vector3D, b: Vector3D, t: number) => add3D(a, scale(subtract3D(b, a), t))
-export const point3D = (values: Float32Array, offset: number) => ({
+export const point3D = (values: ArrayLike<number>, offset: number) => ({
   x: values[offset]!,
   y: values[offset + 1]!,
   z: values[offset + 2]!,

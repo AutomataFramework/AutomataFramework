@@ -92,9 +92,11 @@ test('RST-108 draw a default outfit, hide a layer and swap a belt', async () => 
           .solid.draws.filter(isFigureBatch3D)
           .map((draw) => draw.layer)
       }
-      assert.deepEqual(layers(), [0, 1, 2, 3, 4, 31])
-      assert.deepEqual(layers(0x8000000f), [0, 1, 2, 3, 31])
-      assert.deepEqual(layers(0x8000002f), [0, 1, 2, 3, 5, 31])
+      assert.deepEqual(layers(), [0, 1, 2, 3, 4, 5, 31])
+      assert.deepEqual(layers(0x8000001f), [0, 1, 2, 3, 4, 31])
+      assert.deepEqual(layers(0x8000005f), [0, 1, 2, 3, 4, 6, 31])
+      // Taking off the jacket brings back the skin it hid.
+      assert.deepEqual(layers(0xc000002f), [0, 1, 2, 3, 5, 30, 31])
       assert.deepEqual(layers(0), [])
     })
   } finally {

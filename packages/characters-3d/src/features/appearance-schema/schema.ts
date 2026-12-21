@@ -13,6 +13,11 @@ const hair = z.strictObject({
   locks: z.int().positive(),
   guide: z.array(z.tuple([share, z.number().nonnegative(), z.number().nonnegative()])).min(2),
   pieces: z.array(piece).optional(),
+  lift: z.number().min(0).max(0.6).optional(),
+  wave: share.optional(),
+  flick: z.number().min(-0.5).max(0.5).optional(),
+  sweep: share.optional(),
+  shag: share.optional(),
   base: colour,
   highlight: colour,
 })

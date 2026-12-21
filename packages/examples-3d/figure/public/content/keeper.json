@@ -26,107 +26,193 @@
       "id": "trousers",
       "slot": "legs",
       "worn": true,
-      "thickness": 0.006,
+      "thickness": 0.004,
+      "cut": "tailored",
+      "hang": 0.3,
+      "weave": "twill",
       "pattern": "solid",
       "fabric": {
-        "shell": "#313638",
-        "lining": "#221d36",
-        "trim": "#f9c22b"
+        "shell": "#404538",
+        "lining": "#2b2f26",
+        "trim": "#535a49"
       },
       "panels": [
         {
-          "id": "left",
-          "on": "leg-left",
-          "around": [0, 1],
-          "nu": 17,
-          "nv": 16,
+          "id": "hips-left",
+          "on": "torso",
+          "around": [0, 0.5],
+          "nu": 25,
+          "nv": 12,
           "along": [
             {
-              "at": 0.18,
-              "ease": 0.014
+              "at": "crotch",
+              "ease": 0.01
             },
             {
-              "at": 0.52,
-              "ease": 0.012
-            },
-            {
-              "at": 1,
-              "ease": 0.008
+              "at": "spine_01",
+              "ease": 0.008,
+              "drop": -0.05
             }
           ]
         },
         {
-          "id": "right",
-          "on": "leg-right",
-          "around": [0, 1],
-          "nu": 17,
-          "nv": 16,
+          "id": "hips-right",
+          "on": "torso",
+          "around": [0, -0.5],
+          "nu": 25,
+          "nv": 12,
           "along": [
             {
-              "at": 0.18,
-              "ease": 0.014
+              "at": "crotch",
+              "ease": 0.01
             },
             {
-              "at": 0.52,
-              "ease": 0.012
-            },
-            {
-              "at": 1,
-              "ease": 0.008
+              "at": "spine_01",
+              "ease": 0.008,
+              "drop": -0.05
             }
           ]
         },
         {
-          "id": "hip-left",
+          "id": "outer-left",
           "on": "leg-left",
           "around": [-0.12, 0.62],
-          "nu": 21,
-          "nv": 8,
+          "nu": 25,
+          "nv": 40,
           "along": [
             {
               "at": 0,
-              "ease": 0.017
+              "ease": 0.01
             },
             {
-              "at": 0.215,
-              "ease": 0.018
+              "at": 0.45,
+              "ease": 0.02
+            },
+            {
+              "at": 0.92,
+              "ease": 0.025
             }
           ]
         },
         {
-          "id": "hip-right",
+          "id": "outer-right",
           "on": "leg-right",
-          "around": [-0.62, 0.12],
-          "nu": 21,
-          "nv": 8,
+          "around": [0.12, -0.62],
+          "nu": 25,
+          "nv": 40,
           "along": [
             {
               "at": 0,
-              "ease": 0.017
+              "ease": 0.01
             },
             {
-              "at": 0.215,
-              "ease": 0.018
+              "at": 0.45,
+              "ease": 0.02
+            },
+            {
+              "at": 0.92,
+              "ease": 0.025
+            }
+          ]
+        },
+        {
+          "id": "inner-left",
+          "on": "leg-left",
+          "around": [0.62, 0.88],
+          "nu": 9,
+          "nv": 40,
+          "along": [
+            {
+              "at": 0,
+              "ease": 0.01
+            },
+            {
+              "at": 0.45,
+              "ease": 0.02
+            },
+            {
+              "at": 0.92,
+              "ease": 0.025
+            }
+          ]
+        },
+        {
+          "id": "inner-right",
+          "on": "leg-right",
+          "around": [-0.62, -0.88],
+          "nu": 9,
+          "nv": 40,
+          "along": [
+            {
+              "at": 0,
+              "ease": 0.01
+            },
+            {
+              "at": 0.45,
+              "ease": 0.02
+            },
+            {
+              "at": 0.92,
+              "ease": 0.025
             }
           ]
         }
       ],
       "seams": [
         {
-          "id": "left",
-          "join": ["left.u0", "left.u1"]
-        },
-        {
-          "id": "right",
-          "join": ["right.u0", "right.u1"]
-        },
-        {
-          "id": "rise",
-          "join": ["hip-left.u0", "hip-right.u1"]
+          "id": "fly",
+          "join": ["hips-left.u0", "hips-right.u0"]
         },
         {
           "id": "seat",
-          "join": ["hip-left.u1", "hip-right.u0"]
+          "join": ["hips-left.u1", "hips-right.u1"]
+        },
+        {
+          "id": "fork-left",
+          "join": ["hips-left.v0", "outer-left.v0"],
+          "stitched": false
+        },
+        {
+          "id": "fork-right",
+          "join": ["hips-right.v0", "outer-right.v0"],
+          "stitched": false
+        },
+        {
+          "id": "crotch",
+          "join": ["inner-left.v0", "inner-right.v0"],
+          "stitched": false
+        },
+        {
+          "id": "inseam-left",
+          "join": ["outer-left.u1", "inner-left.u0"]
+        },
+        {
+          "id": "inseam-right",
+          "join": ["outer-right.u1", "inner-right.u0"]
+        },
+        {
+          "id": "front-left",
+          "join": ["inner-left.u1", "outer-left.u0"],
+          "stitched": false
+        },
+        {
+          "id": "front-right",
+          "join": ["inner-right.u1", "outer-right.u0"],
+          "stitched": false
+        }
+      ],
+      "trims": [
+        {
+          "kind": "cuff",
+          "panels": ["outer-left", "inner-left"],
+          "height": 0.042,
+          "lift": 0.007
+        },
+        {
+          "kind": "cuff",
+          "panels": ["outer-right", "inner-right"],
+          "height": 0.042,
+          "lift": 0.007
         }
       ]
     },
@@ -134,138 +220,150 @@
       "id": "boots",
       "slot": "feet",
       "worn": true,
-      "thickness": 0.006,
+      "thickness": 0.004,
+      "cut": "tailored",
+      "weave": "leather",
       "pattern": "solid",
       "fabric": {
-        "shell": "#2e222f",
-        "lining": "#854754",
-        "trim": "#f9c22b"
+        "shell": "#8f5d38",
+        "lining": "#3a2719",
+        "trim": "#6e4528"
       },
       "panels": [
         {
-          "id": "left",
+          "id": "upper-left",
           "on": "foot-left",
-          "around": [0, 1],
-          "nu": 17,
-          "nv": 16,
+          "around": [-0.5, 0.5],
+          "nu": 33,
+          "nv": 34,
           "along": [
             {
               "at": 0,
-              "ease": 0.018
+              "ease": 0.006
             },
             {
               "at": 1,
-              "ease": 0.018
+              "ease": 0.006
             }
           ]
         },
         {
-          "id": "right",
+          "id": "upper-right",
           "on": "foot-right",
-          "around": [0, 1],
-          "nu": 17,
-          "nv": 16,
+          "around": [-0.5, 0.5],
+          "nu": 33,
+          "nv": 34,
           "along": [
             {
               "at": 0,
-              "ease": 0.018
+              "ease": 0.006
             },
             {
               "at": 1,
-              "ease": 0.018
-            }
-          ]
-        },
-        {
-          "id": "cuff-left",
-          "on": "leg-left",
-          "around": [0, 1],
-          "nu": 17,
-          "nv": 7,
-          "along": [
-            {
-              "at": 0.85,
-              "ease": 0.021
-            },
-            {
-              "at": 1,
-              "ease": 0.022
-            }
-          ]
-        },
-        {
-          "id": "cuff-right",
-          "on": "leg-right",
-          "around": [0, 1],
-          "nu": 17,
-          "nv": 7,
-          "along": [
-            {
-              "at": 0.85,
-              "ease": 0.021
-            },
-            {
-              "at": 1,
-              "ease": 0.022
+              "ease": 0.006
             }
           ]
         }
       ],
       "seams": [
         {
-          "id": "left",
-          "join": ["left.u0", "left.u1"]
+          "id": "heel-left",
+          "join": ["upper-left.u0", "upper-left.u1"]
         },
         {
-          "id": "right",
-          "join": ["right.u0", "right.u1"]
+          "id": "heel-right",
+          "join": ["upper-right.u0", "upper-right.u1"]
+        }
+      ],
+      "trims": [
+        {
+          "kind": "sole",
+          "panel": "upper-left",
+          "height": 0.024
         },
         {
-          "id": "cuff-left",
-          "join": ["cuff-left.u0", "cuff-left.u1"],
-          "trim": true
+          "kind": "toe-cap",
+          "panel": "upper-left",
+          "length": 0.075
         },
         {
-          "id": "cuff-right",
-          "join": ["cuff-right.u0", "cuff-right.u1"],
-          "trim": true
+          "kind": "laces",
+          "panel": "upper-left",
+          "rows": 5
+        },
+        {
+          "kind": "sole",
+          "panel": "upper-right",
+          "height": 0.024
+        },
+        {
+          "kind": "toe-cap",
+          "panel": "upper-right",
+          "length": 0.075
+        },
+        {
+          "kind": "laces",
+          "panel": "upper-right",
+          "rows": 5
         }
       ]
     },
     {
-      "id": "signal",
-      "slot": "torso",
+      "id": "knit",
+      "slot": "shirt",
       "worn": true,
-      "thickness": 0.006,
-      "pattern": "stripe",
+      "thickness": 0.004,
+      "cut": "tailored",
+      "hang": 0.5,
+      "weave": "knit",
+      "pattern": "solid",
       "fabric": {
-        "shell": "#484a77",
-        "lining": "#e48b69",
-        "trim": "#f9c22b"
+        "shell": "#e5d6b8",
+        "lining": "#b7a88b",
+        "trim": "#f0e4c9"
       },
       "panels": [
         {
-          "id": "front",
+          "id": "front-left",
           "on": "torso",
-          "around": [-0.25, 0.25],
+          "around": [0, 0.25],
           "nu": 17,
-          "nv": 18,
+          "nv": 26,
           "along": [
             {
-              "at": "pelvis",
-              "ease": 0.037
+              "at": "spine_01",
+              "ease": 0.004
             },
             {
               "at": "spine_02",
-              "ease": 0.014
-            },
-            {
-              "at": "spine_04",
-              "ease": 0.022
+              "ease": 0.009
             },
             {
               "at": "neck_01",
-              "ease": 0.012
+              "ease": 0.007,
+              "drop": 0.028
+            }
+          ]
+        },
+        {
+          "id": "front-right",
+          "on": "torso",
+          "around": [0, -0.25],
+          "nu": 17,
+          "nv": 26,
+          "along": [
+            {
+              "at": "spine_01",
+              "ease": 0.004
+            },
+            {
+              "at": "spine_02",
+              "ease": 0.009
+            },
+            {
+              "at": "neck_01",
+              "ease": 0.007,
+              "drop": 0.028
             }
           ]
         },
@@ -273,20 +371,138 @@
           "id": "back",
           "on": "torso",
           "around": [0.25, 0.75],
-          "nu": 17,
-          "nv": 18,
+          "nu": 33,
+          "nv": 26,
           "along": [
             {
-              "at": "pelvis",
-              "ease": 0.037
+              "at": "spine_01",
+              "ease": 0.004
             },
             {
               "at": "spine_02",
-              "ease": 0.014
+              "ease": 0.009
+            },
+            {
+              "at": "neck_01",
+              "ease": 0.007,
+              "drop": 0.028
+            }
+          ]
+        }
+      ],
+      "seams": [
+        {
+          "id": "side-left",
+          "join": ["front-left.u1", "back.u0"]
+        },
+        {
+          "id": "side-right",
+          "join": ["front-right.u1", "back.u1"]
+        },
+        {
+          "id": "front",
+          "join": ["front-left.u0", "front-right.u0"],
+          "stitched": false
+        }
+      ],
+      "trims": [
+        {
+          "kind": "seam",
+          "panel": "front-left",
+          "from": [0, 0.965],
+          "to": [1, 0.965]
+        },
+        {
+          "kind": "seam",
+          "panel": "front-right",
+          "from": [0, 0.965],
+          "to": [1, 0.965]
+        },
+        {
+          "kind": "seam",
+          "panel": "back",
+          "from": [0, 0.965],
+          "to": [1, 0.965]
+        }
+      ]
+    },
+    {
+      "id": "jacket",
+      "slot": "coat",
+      "worn": true,
+      "thickness": 0.004,
+      "cut": "tailored",
+      "hang": 0.14,
+      "weave": "canvas",
+      "pattern": "solid",
+      "fabric": {
+        "shell": "#363c5e",
+        "lining": "#272b45",
+        "trim": "#4a5179"
+      },
+      "panels": [
+        {
+          "id": "front-left",
+          "on": "torso",
+          "around": [0, 0.25],
+          "nu": 17,
+          "nv": 32,
+          "along": [
+            {
+              "at": "pelvis",
+              "ease": 0.022,
+              "turn": [0.06, 0.25]
             },
             {
               "at": "spine_04",
+              "ease": 0.018,
+              "turn": [0.055, 0.25]
+            },
+            {
+              "at": "neck_01",
+              "ease": 0.012,
+              "turn": [0.1, 0.25]
+            }
+          ]
+        },
+        {
+          "id": "front-right",
+          "on": "torso",
+          "around": [0, -0.25],
+          "nu": 17,
+          "nv": 32,
+          "along": [
+            {
+              "at": "pelvis",
+              "ease": 0.022,
+              "turn": [-0.06, -0.25]
+            },
+            {
+              "at": "spine_04",
+              "ease": 0.018,
+              "turn": [-0.055, -0.25]
+            },
+            {
+              "at": "neck_01",
+              "ease": 0.012,
+              "turn": [-0.1, -0.25]
+            }
+          ]
+        },
+        {
+          "id": "back",
+          "on": "torso",
+          "around": [0.25, 0.75],
+          "nu": 33,
+          "nv": 32,
+          "along": [
+            {
+              "at": "pelvis",
               "ease": 0.022
+            },
+            {
+              "at": "spine_04",
+              "ease": 0.018
             },
             {
               "at": "neck_01",
@@ -295,44 +511,52 @@
           ]
         },
         {
-          "id": "left",
+          "id": "sleeve-left",
           "on": "arm-left",
-          "around": [0, 1],
-          "nu": 17,
-          "nv": 16,
+          "around": [0.75, 1.75],
+          "nu": 25,
+          "nv": 40,
           "along": [
             {
-              "at": 0.17,
+              "at": 0,
+              "ease": 0.012
+            },
+            {
+              "at": 0.12,
+              "ease": 0.017
+            },
+            {
+              "at": 0.5,
               "ease": 0.02
             },
             {
-              "at": 0.37,
-              "ease": 0.011
-            },
-            {
-              "at": 0.67,
-              "ease": 0.015
+              "at": 0.74,
+              "ease": 0.02
             }
           ]
         },
         {
-          "id": "right",
+          "id": "sleeve-right",
           "on": "arm-right",
-          "around": [0, 1],
-          "nu": 17,
-          "nv": 16,
+          "around": [-0.75, -1.75],
+          "nu": 25,
+          "nv": 40,
           "along": [
             {
-              "at": 0.17,
+              "at": 0,
+              "ease": 0.012
+            },
+            {
+              "at": 0.12,
+              "ease": 0.017
+            },
+            {
+              "at": 0.5,
               "ease": 0.02
             },
             {
-              "at": 0.37,
-              "ease": 0.011
-            },
-            {
-              "at": 0.67,
-              "ease": 0.015
+              "at": 0.74,
+              "ease": 0.02
             }
           ]
         }
@@ -340,124 +564,314 @@
       "seams": [
         {
           "id": "side-left",
-          "join": ["front.u1", "back.u0"],
-          "trim": true
+          "join": ["front-left.u1", "back.u0"]
         },
         {
           "id": "side-right",
-          "join": ["back.u1", "front.u0"],
-          "trim": true
+          "join": ["front-right.u1", "back.u1"]
         },
         {
-          "id": "left",
-          "join": ["left.u0", "left.u1"]
+          "id": "underarm-left",
+          "join": ["sleeve-left.u0", "sleeve-left.u1"]
         },
         {
-          "id": "right",
-          "join": ["right.u0", "right.u1"]
+          "id": "underarm-right",
+          "join": ["sleeve-right.u0", "sleeve-right.u1"]
+        }
+      ],
+      "trims": [
+        {
+          "kind": "collar",
+          "panels": ["front-left", "back", "front-right"],
+          "stand": 0.036,
+          "fall": 0.058,
+          "point": 0.035,
+          "spread": 0.5
+        },
+        {
+          "kind": "placket",
+          "panel": "front-left",
+          "edge": "u0",
+          "width": 0.03,
+          "from": 0.02,
+          "to": 0.9,
+          "buttons": 0
+        },
+        {
+          "kind": "placket",
+          "panel": "front-right",
+          "edge": "u0",
+          "width": 0.03,
+          "from": 0.02,
+          "to": 0.9,
+          "buttons": 0
+        },
+        {
+          "kind": "cuff",
+          "panels": ["sleeve-left"],
+          "height": 0.06,
+          "lift": 0.009
+        },
+        {
+          "kind": "cuff",
+          "panels": ["sleeve-right"],
+          "height": 0.06,
+          "lift": 0.009
+        },
+        {
+          "kind": "pocket",
+          "panel": "front-left",
+          "at": [0.52, 0.62],
+          "size": [0.085, 0.1],
+          "style": "flap"
+        },
+        {
+          "kind": "pocket",
+          "panel": "front-right",
+          "at": [0.52, 0.62],
+          "size": [0.085, 0.1],
+          "style": "flap"
+        },
+        {
+          "kind": "pocket",
+          "panel": "front-left",
+          "at": [0.62, 0.24],
+          "size": [0.016, 0.11],
+          "style": "welt",
+          "tilt": 0.3
+        },
+        {
+          "kind": "pocket",
+          "panel": "front-right",
+          "at": [0.62, 0.24],
+          "size": [0.016, 0.11],
+          "style": "welt",
+          "tilt": -0.3
+        },
+        {
+          "kind": "seam",
+          "panel": "front-left",
+          "from": [0.3, 0],
+          "to": [0.42, 0.72]
+        },
+        {
+          "kind": "seam",
+          "panel": "front-right",
+          "from": [0.3, 0],
+          "to": [0.42, 0.72]
+        },
+        {
+          "kind": "seam",
+          "panel": "sleeve-left",
+          "from": [0, 0.17],
+          "to": [1, 0.17]
+        },
+        {
+          "kind": "seam",
+          "panel": "sleeve-right",
+          "from": [0, 0.17],
+          "to": [1, 0.17]
+        },
+        {
+          "kind": "seam",
+          "panel": "back",
+          "from": [0, 0.8],
+          "to": [1, 0.8]
+        },
+        {
+          "kind": "seam",
+          "panel": "back",
+          "from": [0.3, 0],
+          "to": [0.3, 0.8]
+        },
+        {
+          "kind": "seam",
+          "panel": "back",
+          "from": [0.7, 0],
+          "to": [0.7, 0.8]
+        },
+        {
+          "kind": "cuff",
+          "panels": ["front-left"],
+          "height": 0.032,
+          "lift": 0.0035,
+          "edge": "v0"
+        },
+        {
+          "kind": "cuff",
+          "panels": ["back"],
+          "height": 0.032,
+          "lift": 0.0035,
+          "edge": "v0"
+        },
+        {
+          "kind": "cuff",
+          "panels": ["front-right"],
+          "height": 0.032,
+          "lift": 0.0035,
+          "edge": "v0"
         }
       ]
     },
     {
-      "id": "girdle",
-      "slot": "belt",
+      "id": "belt",
+      "slot": "waist",
       "worn": true,
-      "thickness": 0.006,
+      "thickness": 0.004,
+      "cut": "tailored",
+      "hang": 0.3,
+      "weave": "leather",
       "pattern": "solid",
       "fabric": {
-        "shell": "#722d49",
-        "lining": "#f9c22b",
-        "trim": "#f9c22b"
+        "shell": "#4a3a2e",
+        "lining": "#2e241c",
+        "trim": "#a08a5c"
       },
       "panels": [
         {
           "id": "band",
           "on": "torso",
-          "around": [0, 1],
-          "nu": 32,
-          "nv": 6,
+          "around": [0.5, 1.5],
+          "nu": 64,
+          "nv": 7,
           "along": [
             {
               "at": "spine_01",
-              "ease": 0.033
+              "ease": 0.010499999999999999,
+              "drop": -0.012
             },
             {
-              "at": "spine_02",
-              "ease": 0.026
+              "at": "spine_01",
+              "ease": 0.0155,
+              "drop": -0.016
+            },
+            {
+              "at": "spine_01",
+              "ease": 0.0155,
+              "drop": -0.044
+            },
+            {
+              "at": "spine_01",
+              "ease": 0.010499999999999999,
+              "drop": -0.048
             }
           ]
         }
       ],
       "seams": [
         {
-          "id": "clasp",
+          "id": "loop",
           "join": ["band.u0", "band.u1"],
-          "trim": true
+          "stitched": false
+        }
+      ],
+      "trims": [
+        {
+          "kind": "buckle",
+          "panel": "band",
+          "at": [0.5, 0.5],
+          "size": [0.05, 0.044],
+          "lift": 0.003
+        },
+        {
+          "kind": "pocket",
+          "panel": "band",
+          "at": [0.55, 0.5],
+          "size": [0.012, 0.042],
+          "style": "patch"
         }
       ]
     },
     {
-      "id": "silver",
-      "slot": "belt",
+      "id": "spare-belt",
+      "slot": "waist",
       "worn": false,
-      "thickness": 0.006,
+      "thickness": 0.004,
+      "cut": "tailored",
+      "hang": 0.3,
+      "weave": "leather",
       "pattern": "solid",
       "fabric": {
-        "shell": "#394a50",
-        "lining": "#c1cbd7",
-        "trim": "#ffffff"
+        "shell": "#7a4e2f",
+        "lining": "#4c301d",
+        "trim": "#c2a05a"
       },
       "panels": [
         {
           "id": "band",
           "on": "torso",
-          "around": [0, 1],
-          "nu": 32,
-          "nv": 6,
+          "around": [0.5, 1.5],
+          "nu": 64,
+          "nv": 7,
           "along": [
             {
               "at": "spine_01",
-              "ease": 0.033
+              "ease": 0.010499999999999999,
+              "drop": -0.012
             },
             {
-              "at": "spine_02",
-              "ease": 0.026
+              "at": "spine_01",
+              "ease": 0.0155,
+              "drop": -0.016
+            },
+            {
+              "at": "spine_01",
+              "ease": 0.0155,
+              "drop": -0.044
+            },
+            {
+              "at": "spine_01",
+              "ease": 0.010499999999999999,
+              "drop": -0.048
             }
           ]
         }
       ],
       "seams": [
         {
-          "id": "clasp",
+          "id": "loop",
           "join": ["band.u0", "band.u1"],
-          "trim": true
+          "stitched": false
+        }
+      ],
+      "trims": [
+        {
+          "kind": "buckle",
+          "panel": "band",
+          "at": [0.5, 0.5],
+          "size": [0.05, 0.044],
+          "lift": 0.003
+        },
+        {
+          "kind": "pocket",
+          "panel": "band",
+          "at": [0.55, 0.5],
+          "size": [0.012, 0.042],
+          "style": "patch"
         }
       ]
     }
   ],
   "hair": {
-    "id": "crest",
-    "part": -0.35,
-    "taper": 0.19,
-    "locks": 19,
+    "id": "layered-bob",
+    "part": 0.35,
+    "taper": 0.94,
+    "locks": 20,
     "guide": [
-      [0, 1, 0.35],
-      [0.32, 1.1, 0.41],
-      [0.55, 1.19, 1.48],
-      [1, 1.12, 1.73]
+      [0, 1.04, 0.42],
+      [0.2, 1.08, 0.48],
+      [0.4, 1.14, 0.64],
+      [0.5, 1.18, 0.84],
+      [0.58, 1.2, 1.1],
+      [0.75, 1.18, 1.16],
+      [1, 1.12, 1.18]
     ],
-    "pieces": [
-      {
-        "guide": [
-          [0.3, 0.2, 0.4],
-          [0.2, 0.1, 1.1],
-          [-0.7, 0.25, 1.2],
-          [-1, 0.63, 0.55]
-        ],
-        "width": 0.24
-      }
-    ],
-    "base": "#652e49",
-    "highlight": "#e48b69"
+    "lift": 0.22,
+    "wave": 0.38,
+    "flick": 0.24,
+    "sweep": 0.55,
+    "shag": 0.4,
+    "base": "#4c1e29",
+    "highlight": "#8c414b"
   }
 }

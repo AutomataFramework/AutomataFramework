@@ -66,13 +66,51 @@ An appearance uses format 2. List garments from the skin out in `outfit`. Each p
 body region between two turns, starting from the front at zero. Stations along the spine or limb
 set the gap in metres. Named seams weld matching rows or columns and can carry trim. A free edge
 can form a cuff, hem or open front. Static drape runs 120 iterations with seams and first rows pinned.
-Check new poses for clipping. Hair strips start at the part and end along the guide.
+Check new poses for clipping.
+
+### Tailored garments
+
+Set `"cut": "tailored"` on a garment to cut it on a smooth form around the body instead of the skin itself.
+`hang` limits how fast cloth narrows below a wide part of the body. A lower value hangs straighter.
+`weave` paints `plain`, `canvas`, `twill`, `knit` or `leather`. A tailored panel also accepts these fields.
+
+- `crotch` as a torso station, to join trousers at a fork.
+- `drop` on a station, to move it down in metres. A negative value moves it up.
+- `turn` on a station, to open or close the front at that height.
+- `sling-left` or `sling-right` as `on`, for a strap over that shoulder. Set its `width` in metres.
+- `foot-left` or `foot-right` as `on`, for a closed boot. The panel runs from the shaft to the toe.
+
+Set `"stitched": false` on a seam to weld it without painting stitches. Add details in `trims`.
+
+| Trim | What it adds |
+| --- | --- |
+| `collar` | A stand and a fall around the necklines of three panels. `spread` turns it up. |
+| `placket`, `button`, `buckle` | A closing strip with buttons, one button or a framed buckle. |
+| `cuff` | A rolled band at the end of a sleeve or leg, with an optional buttoned `tab`. |
+| `pocket` | A `welt`, `patch`, `flap` or `cargo` pocket. |
+| `seam` | A stitched line between two points on a panel. |
+| `sole`, `toe-cap`, `laces` | A sole and welt, a toe cap with a heel counter, and a tongue with laces. |
+
+Leather stays rigid while cloth moves. The [watchman](../examples-3d/figure/public/content/watchman.json)
+and [keeper](../examples-3d/figure/public/content/keeper.json) recipes use every one of these parts.
+
+### Hair
+
+Hair starts with a cap on the scalp that ends on a natural hairline. Dark strips line it. Two layers of
+folded locks then run from the part to the guide. `lift` raises the roots, `sweep` opens the
+forehead beside the part, `wave` bends the locks, `flick` turns the tips and `shag` varies their length.
 Optional pieces follow cubic curves in head space.
+
+### Layers
 
 The mesh has one primitive per layer. Body and hair use layers 0 and 31. Garments use layers
 1 through 30 in list order. The default mask shows the body, hair and each `worn` garment.
 Only one garment per `slot` can be worn. To swap layer 2 for layer 3 in a draw, pass
 `{ layerMask: ((mask & ~(1 << 2)) | (1 << 3)) >>> 0 }` to `drawFigure3D`.
+
+Skin that worn tailored garments hide moves to layer 30, which is off by default. This keeps it from
+showing through a bent sleeve or knee. Turn on `1 << 30` when you take such a garment off without
+putting a similar one on. A recipe with 30 garments keeps all its skin on layer 0.
 
 Use the four indices and weights in each of `cloth.garment` and `cloth.hair` with the shared
 particle list. Each particle names its mesh and vertex. Use `atlas.coordinates.body`,

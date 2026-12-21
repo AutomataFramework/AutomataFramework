@@ -107,8 +107,12 @@ export function authorFigure3D(
         accessors.push({ bufferView: view(array), componentType, count: array.length / width, type, ...limits }) - 1
       )
     }
-    const primitives = parts.map(({ mesh, extras, uv, binding }) => ({
-      attributes: {
+    // Seen and covered skin are two sets of triangles over the same vertices.
+    const written = new Map<Float32Array, Record<string, number>>()
+    function attributes({ mesh, uv, binding }: (typeof parts)[number]) {
+      const known = written.get(mesh.positions)
+      if (known) return known
+      const result = {
         POSITION: add(mesh.positions, 3),
         NORMAL: add(mesh.normals, 3),
         TEXCOORD_0: add(new Float32Array(uv), 2),
@@ -116,10 +120,15 @@ export function authorFigure3D(
         WEIGHTS_0: add(new Float32Array(mesh.weights), 4),
         _CLOTH_PARTICLES: add(binding['_CLOTH_PARTICLES'], 4),
         _CLOTH_WEIGHTS: add(binding['_CLOTH_WEIGHTS'], 4),
-      },
-      indices: add(new Uint32Array(mesh.indices), 1),
+      }
+      written.set(mesh.positions, result)
+      return result
+    }
+    const primitives = parts.map((part) => ({
+      attributes: attributes(part),
+      indices: add(new Uint32Array(part.mesh.indices), 1),
       material: 0,
-      extras,
+      extras: part.extras,
     }))
     const { joints } = body.rig
     const children = (parent: number) => joints.flatMap((joint, i) => (joint.parent === parent ? [i + 1] : []))

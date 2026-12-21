@@ -15,8 +15,8 @@ function checked<Value>(result: Result<Value>) {
 }
 const hash = (data: Uint8Array | string) => createHash('sha256').update(data).digest('hex')
 const fingerprints = {
-  keeper: '82d24c307730e958e8d57ff802ccadf9903ae9f040d6b7f2bc55ffb32d7196fa',
-  watchman: 'b5e5a9e22160b7a3806a6c9385aac7af393faf07dd61db7f573a6f9d52b84abd',
+  keeper: '61ce6a815fadb145b6214cfa0492bbfa949043fcc662c8ce996b6d2525bc0acb',
+  watchman: '3c1e92ccdaf7e6ce66856affff074f0f042a6ed55ea3f4cb0584bb705097a48c',
 }
 for (const [id, fingerprint] of Object.entries(fingerprints)) {
   test('RST-37 and RST-44 ' + id + ' compiles deterministically and follows ten poses', { timeout: 60000 }, () => {
@@ -42,10 +42,11 @@ for (const [id, fingerprint] of Object.entries(fingerprints)) {
       [
         { automataLayer: 0, automataSlot: 'body' },
         ...recipe.outfit.map(({ slot }, index) => ({ automataLayer: index + 1, automataSlot: slot })),
+        { automataLayer: 30, automataSlot: 'covered' },
         { automataLayer: 31, automataSlot: 'hair' },
       ],
     )
-    assert.equal(json.extras.automataLayerMask, 0x8000001f)
+    assert.equal(json.extras.automataLayerMask, 0x8000003f)
     assert.ok(json.meshes[0].primitives.every((part: { material: number }) => part.material === 0))
     const atlas = Buffer.from(mesh.material.texture!.bytes)
     assert.deepEqual([atlas.readUInt32BE(16), atlas.readUInt32BE(20)], [2048, 2048])

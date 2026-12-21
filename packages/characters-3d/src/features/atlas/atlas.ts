@@ -2,7 +2,11 @@ import { inflateSync } from 'node:zlib'
 import { convertPicture3D, downscale, dilateGutter, uvCoverage, writePng } from '@automataframework/build-3d'
 import type { Appearance3D } from '../appearance-schema/schema.ts'
 import type { BodyMesh, surface } from '../garment-fit/garment-fit.ts'
-import { garmentColour3D } from '../garment-pattern/garment-pattern.ts'
+import { clamp } from '@automataframework/core'
+import type { Patch3D } from '../garment-patch/patch.ts'
+import { litColour3D, patchLight3D } from '../garment-pattern/weave.ts'
+import { hairTone3D } from '../hair-texture/texture.ts'
+import { margin, packPatches3D } from './pack.ts'
 
 const size = 2048
 const tile = 1024
@@ -42,59 +46,76 @@ function sourceSkin(body: BodyMesh) {
   return downscale({ width: size, height: size, pixels }, tile)
 }
 
+const channels = (hex: string) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16))
+
+/** Mean skin colour of the forehead and crown, which the hairline fades into. */
+function scalpColour(body: BodyMesh, pixels: Uint8Array) {
+  const head = body.rig.joints.findIndex(({ name }) => name === 'head')
+  const chosen: number[] = []
+  let crown = -Infinity
+  for (let i = 1; i < body.positions.length; i += 3) crown = Math.max(crown, body.positions[i]!)
+  for (let i = 0; i < body.positions.length / 3; i++)
+    if (body.joints[4 * i] === head && body.positions[3 * i + 1]! > crown - 0.08) chosen.push(i)
+  return [0, 1, 2].map((channel) => {
+    const values = chosen.map((i) => {
+      const [x, y] = [0, 1].map((axis) => Math.min(tile - 1, Math.floor(body.coordinates[2 * i + axis]! * tile)))
+      return pixels[4 * (y! * tile + x!) + channel]!
+    })
+    return values.reduce((sum, value) => sum + value, 0) / values.length
+  })
+}
+
 type Surface = ReturnType<typeof surface>
 export function buildAtlas3D(
   body: BodyMesh,
-  outfit: { layers: Surface[] },
+  outfit: { layers: (Pick<Surface, 'indices'> & { patches: Patch3D[]; joints: number[] })[] },
   hair: Surface,
   recipe: Appearance3D,
   palette?: readonly string[],
 ) {
   const image = { width: size, height: size, pixels: new Uint8Array(size * size * 4) }
-  const swatches = new Map<string, number[]>()
-  function paint(x: number, y: number, colour: string) {
-    let rgba = swatches.get(colour)
-    if (!rgba) {
-      const rgb = parseInt(colour.slice(1), 16)
-      rgba = [rgb >> 16, (rgb >> 8) & 255, rgb & 255, 255]
-      swatches.set(colour, rgba)
-    }
-    image.pixels.set(rgba, 4 * (size * y + x))
+  function paint(x: number, y: number, colour: string, light = 0) {
+    const at = 4 * (size * y + x)
+    image.pixels.set(litColour3D(parseInt(colour.slice(1), 16), light), at)
+    image.pixels[at + 3] = 255
   }
   const skin = recipe.skin === 'source' ? sourceSkin(body) : undefined
-  const panels = recipe.outfit.flatMap((garment) =>
-    garment.panels.map((panel) => {
-      const prefix = panel.id + '.'
-      const trim = (garment.seams ?? [])
-        .flatMap((seam) => (seam.trim ? seam.join : []))
-        .filter((edge) => edge.startsWith(prefix))
-        .map((edge) => edge.slice(prefix.length))
-      return { garment, panel, trim }
-    }),
-  )
-  const across = Math.ceil(Math.sqrt(panels.length))
-  const width = Math.floor(tile / across)
-  const inset = Math.min(10, Math.floor(width / 6))
+  const patches = outfit.layers.flatMap((layer) => layer.patches)
+  const slots = packPatches3D(patches, tile, size)
   const fabric: number[] = []
-  for (const [index, { garment: item, panel, trim }] of panels.entries()) {
-    const left = tile + (index % across) * width,
-      top = Math.floor(index / across) * width
-    const span = width - 2 * inset
-    for (let y = 0; y < width; y++)
-      for (let x = 0; x < width; x++)
-        paint(left + x, top + y, garmentColour3D(item, (x - inset) / span, (y - inset) / span, trim))
-    for (let row = 0; row < panel.nv; row++)
-      for (let col = 0; col < panel.nu; col++)
+  for (const [index, patch] of patches.entries()) {
+    const slot = slots[index]!
+    const texel = patch.width / slot.width
+    for (let y = -margin; y < slot.height + margin; y++)
+      for (let x = -margin; x < slot.width + margin; x++) {
+        const u = clamp((x + 0.5) / slot.width),
+          v = clamp((y + 0.5) / slot.height)
+        paint(tile + slot.x + x, slot.y + y, patch.paint.colour(u, v), patchLight3D(patch, u, v, texel, index))
+      }
+    for (let row = 0; row < patch.nv; row++)
+      for (let column = 0; column < patch.nu; column++)
         fabric.push(
-          (left + inset + (span * col) / (panel.nu - 1)) / size,
-          (top + inset + (span * row) / (panel.nv - 1)) / size,
+          (tile + slot.x + (slot.width * column) / (patch.nu - 1)) / size,
+          (slot.y + (slot.height * row) / (patch.nv - 1)) / size,
         )
   }
+  const bright = channels(recipe.hair.highlight)
+  const under = skin ? scalpColour(body, skin.pixels) : channels(recipe.skin)
+  const hairColour = channels(recipe.hair.base).map((base, i) => ({ base, shine: bright[i]!, skin: under[i]! }))
   for (let y = 0; y < tile; y++) {
     if (skin) image.pixels.set(skin.pixels.subarray(y * tile * 4, (y + 1) * tile * 4), y * size * 4)
     for (let x = 0; x < tile; x++) {
       if (!skin) paint(x, y, recipe.skin)
-      paint(x, tile + y, Math.abs(x - tile * 0.35 + y * 0.14) < 60 ? recipe.hair.highlight : recipe.hair.base)
+      const [shine, light, bare] = hairTone3D((x - 10) / (tile - 20), clamp((y - 10) / (tile - 20)))
+      hairColour.forEach((channel, i) => {
+        image.pixels[4 * (size * (tile + y) + x) + i] = Math.min(
+          255,
+          Math.round(
+            (channel.base + (channel.shine - channel.base) * shine) * light * (1 - bare) + channel.skin * bare,
+          ),
+        )
+      })
+      image.pixels[4 * (size * (tile + y) + x) + 3] = 255
     }
   }
   const remap = (mesh: Surface, x: number, y: number) =>
@@ -107,16 +128,12 @@ export function buildAtlas3D(
   let offset = 0
   const coverage = uvCoverage(image, [
     { indices: body.indices, coordinates: coordinates.body },
-    ...outfit.layers.map(({ indices, coordinates: local }) => {
+    ...outfit.layers.map(({ indices, joints }) => {
       const start = offset
-      offset += local.length
+      offset += joints.length / 2
       return { indices, coordinates: fabric.slice(start, offset) }
     }),
-    // Every lock and cubic piece spans the same UV square.
-    {
-      indices: hair.indices.slice(0, ((hair.pins[2] ?? hair.positions.length / 3) / 2 - 1) * 6),
-      coordinates: coordinates.hair,
-    },
+    { indices: [0, 1, 2, 0, 2, 3], coordinates: [0, 0.5, 0.5, 0.5, 0.5, 1, 0, 1] },
   ])
   const atlas = dilateGutter(image, coverage)
   return { coordinates, png: writePng(palette ? convertPicture3D(atlas, palette, { dither: false }) : atlas) }

@@ -1,9 +1,9 @@
 import type { surface } from '../garment-fit/garment-fit.ts'
 
-type Surface = Pick<ReturnType<typeof surface>, 'positions' | 'pins'>
+type Surface = Pick<ReturnType<typeof surface>, 'positions' | 'pins'> & { rigid?: number[] }
 export function bindCloth3D(garment: Surface, hair: Surface) {
   const particles: { vertex: number; mesh: 'garment' | 'hair'; pinned: boolean; neighbors: number[] }[] = []
-  function bind(mesh: 'garment' | 'hair', { positions, pins }: Surface, limit: number) {
+  function bind(mesh: 'garment' | 'hair', { positions, pins, rigid = [] }: Surface, limit: number) {
     const start = particles.length
     const distance = (a: number, b: number) =>
       (positions[a * 3]! - positions[b * 3]!) ** 2 +
@@ -43,6 +43,13 @@ export function bindCloth3D(garment: Surface, hair: Surface) {
       for (const other of particleIndices.subarray(vertex * 4, vertex * 4 + 2))
         if (other !== index) neighbors.push(other)
     }
+    // Stiff parts hang on one pinned node, which never moves.
+    const still = candidates.find(({ vertex }) => pinned.has(vertex))
+    if (still)
+      for (const vertex of rigid) {
+        particleIndices.fill(still.index, vertex * 4, vertex * 4 + 4)
+        particleWeights.set([1, 0, 0, 0], vertex * 4)
+      }
     return { _CLOTH_PARTICLES: particleIndices, _CLOTH_WEIGHTS: particleWeights }
   }
   return { particles, garment: bind('garment', garment, 80), hair: bind('hair', hair, 48) }

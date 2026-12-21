@@ -49,7 +49,8 @@ export function packAnatomy3D(plan: CompiledSectors3D, pictures: Record<string, 
   for (const { id, on, kit, parameters } of plan.anatomy) {
     const blueprint = kits.find((item) => item.id === kit)
     const {
-      origin,
+      origin: anchor,
+      cornerOrigin,
       axis,
       region,
       width,
@@ -87,6 +88,7 @@ export function packAnatomy3D(plan: CompiledSectors3D, pictures: Record<string, 
         normalZ: surfaceNormal.z,
       },
     )
+    const origin = cornerOrigin?.(groups) ?? anchor
     entries.push({ id, groups })
     instances.push({ id, kit, origin, axis, width, height, parameters })
     if (owner >= 65535) throw Error('Too many anatomy owners.')

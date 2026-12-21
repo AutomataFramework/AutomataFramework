@@ -153,3 +153,24 @@ test('environment build audits local kits and invalidates geometry and light tog
     rmSync(cwd, { recursive: true, force: true })
   }
 })
+test('corner kits clear both pier walls and rest on the deck', () => {
+  const kits = kitLibrary3D()
+  for (const id of ['bollard', 'column', 'streetlight', 'downpipe']) {
+    const kit = kits.find((item) => item.id === id)!
+    for (const limit of ['min', 'neutral', 'max'] as const) {
+      const plan = structuredClone(harbour) as SectorsPlan3D
+      plan.anatomy = [
+        { id: kit.id, kit: kit.id, on: 'corner:pier/1', parameters: { depth: kit.parameters.depth![limit] } },
+      ]
+      const { entries } = packAnatomy3D(compile(plan))
+      expect(auditAnatomy3D(entries)).toEqual([])
+      const points = entries[0]!.groups.flatMap((group) => group.positions)
+      const coordinate = (axis: number) => points.filter((_, i) => i % 3 === axis)
+      expect(Math.max(...coordinate(0))).toBeLessThanOrEqual(17.98)
+      expect(Math.min(...coordinate(0))).toBeGreaterThan(11)
+      expect(Math.min(...coordinate(2))).toBeGreaterThanOrEqual(0.02)
+      expect(Math.max(...coordinate(2))).toBeLessThan(10)
+      expect(Math.min(...coordinate(1))).toBeCloseTo(0.8, 5)
+    }
+  }
+})

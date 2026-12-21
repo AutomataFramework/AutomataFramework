@@ -30,7 +30,25 @@ export function measureSpan3D(plan: CompiledSectors3D, on: string) {
   const [sx, sz] = sector.floorSlope2D ?? [0, 0]
   const slope = portal ? 0 : sx * axis.x + sz * axis.z
   const normal = kind === 'floor' ? normalize3D({ x: -sx, y: 1, z: -sz }) : { x: -axis.z, y: 0, z: axis.x }
+  const cornerOrigin = (groups: readonly { positions: readonly number[] }[]) => {
+    const loop = sector.loop2D
+    const index = loop.findIndex(([x, z]) => x === a[0] && z === a[1])
+    const previous = loop.at(index - 1)!
+    const incoming = normalize3D({ x: a[0] - previous[0], y: 0, z: a[1] - previous[1] })
+    // The sum of the inward normals projects equally onto both wall normals.
+    const projection = 1 + incoming.x * axis.x + incoming.z * axis.z
+    if (projection < 1e-8) throw Error('Cannot inset ' + on + '.')
+    let radius = 0
+    for (const { positions } of groups)
+      for (let i = 0; i < positions.length; i += 3)
+        radius = Math.max(radius, Math.hypot(positions[i]!, positions[i + 2]!))
+    const distance = (radius + 0.12) / projection
+    const x = a[0] + (normal.x - incoming.z) * distance
+    const z = a[1] + (normal.z + incoming.x) * distance
+    return { x, y: floorAt(sector, [x, z]), z }
+  }
   return {
+    cornerOrigin: kind === 'corner' ? cornerOrigin : undefined,
     width,
     height: portal?.height ?? ceilingAt(sector, middle) - base,
     sill: (portal?.bottom ?? base) - base,

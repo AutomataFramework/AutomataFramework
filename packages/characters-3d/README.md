@@ -30,3 +30,18 @@ Without a path, the last command checks every `appearance3D` file listed in `pub
 You can also pass a listed id or a game folder. Pass JSON text and a filename to
 `validateAppearance3D(text, file)` to get line numbers. For a recipe defined in code,
 `appearance3D(data)` returns the checked appearance or throws an error with the same `problems`.
+
+## Sculpt a skinned mesh in Node
+
+```ts
+import { defaultAppearance3D, shapeBody3D, shapeFace3D } from '@automataframework/characters-3d/author'
+
+const { base, body, face } = defaultAppearance3D('automata-boy')
+const figure = shapeBody3D(base, { ...body, height: 174, shoulders: 0.65 })
+const mesh = shapeFace3D(figure, { ...face, jaw: 0.6, eyeTilt: 0.4 })
+```
+
+Each body edit starts from the packaged GLB and checks its published SHA-256. Reuse the body
+for separate face edits. The result contains positions in metres, normals, triangle indices,
+texture coordinates, the source material and a rig with four joint and weight slots per vertex.
+Neutral controls preserve the prepared positions and joint transforms exactly.

@@ -1,14 +1,20 @@
 import { expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { relative, resolve } from 'node:path'
+import { parted } from '../../../scripts/check-line-budgets.ts'
 import { layerProblems } from '../../../tests/lib/layers.ts'
 import manifest from '../package.json' with { type: 'json' }
 
 const source = resolve(import.meta.dir, '../src')
-const layers = ['palette', 'appearance-schema', 'commands', 'author.ts']
+const parts = ['appearance-schema', 'palette', 'body-shape', 'face-shape', 'commands']
+const layers = [...parts, 'author.ts']
 const owner = (file: string) => file.replace(/^features\//, '').split('/')[0]!
 
-test('only author reaches the appearance schema, palette and command pack', () => {
+test('only author reaches recipe checks, sculpting and commands at runtime', () => {
+  expect(parted['characters-3d']!.map(({ name }) => name)).toEqual([...parts, 'rest'])
+  expect([...new Bun.Glob('features/*').scanSync({ cwd: source, onlyFiles: false })].map(owner).toSorted()).toEqual(
+    parts.toSorted(),
+  )
   expect(layerProblems(source, [...layers, 'draw.ts'])).toEqual([])
   expect(Object.keys(manifest.dependencies).toSorted()).toEqual([
     '@automataframework/3d',
@@ -30,7 +36,7 @@ test('only author reaches the appearance schema, palette and command pack', () =
     const imports = new Set(runtime)
     for (const match of text.matchAll(/(?:from\s*|import\s*\(?\s*)['"]([^'"]+)['"]/g)) imports.add(match[1]!)
     for (const name of imports) {
-      if (name.startsWith('node:')) expect(['commands', 'author', 'author.ts'], file).toContain(from)
+      if (name.startsWith('node:')) expect(['commands', 'author.ts'], file).toContain(from)
       else if (!name.startsWith('.'))
         expect(name, file).toMatch(/^(?:@automataframework\/(?:core|3d|base-3d)|zod)(?:\/|$)/)
       else {

@@ -3,7 +3,7 @@ import { isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { parseJson, type Problem, type Result } from '@automataframework/core'
 import { z } from 'zod'
 import { baseSchema3D, controlLimits3D } from '../appearance-schema/controls.ts'
-import { validateAppearance3D } from '../appearance-schema/schema.ts'
+import { validateAppearance3D } from '../palette/palette.ts'
 
 type Io = { cwd: string; say(line: string): void }
 const limitsInput = z.object({

@@ -119,6 +119,8 @@ export const parted: Record<string, Part[]> = {
   'characters-3d': [
     { name: 'appearance-schema', budget: 250, features: ['appearance-schema'] },
     { name: 'palette', budget: 80, features: ['palette'] },
+    { name: 'body-shape', budget: 250, features: ['body-shape'] },
+    { name: 'face-shape', budget: 200, features: ['face-shape'] },
     { name: 'commands', budget: 250, features: ['commands'] },
     { name: 'rest', budget: 80, features: [] },
   ],

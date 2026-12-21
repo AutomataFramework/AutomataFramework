@@ -1,3 +1,4 @@
+import { decal3D } from '../src/features/decals/decal.ts'
 import { expect, test } from 'bun:test'
 import { vintageDefaults3D, type PointLight3D } from '../src/index.ts'
 import { packLights3D } from '../src/features/point-lights/lights.ts'
@@ -100,7 +101,7 @@ test('RST-23 matrix arrays count columns and unsupported uniform types fail clos
 })
 test('RST-23 all Vintage fragment programs fit the 224-vector WebGL2 minimum', () => {
   // Transparent and faded draws reuse the same programs, with blending enabled.
-  for (const shader of [scene3D, mesh3D, splat3D]) {
+  for (const shader of [scene3D, mesh3D, splat3D, decal3D]) {
     const vectors = uniformVectors(fragmentGLSL + shader.fragment)
     expect(vectors).toBeGreaterThanOrEqual(96)
     expect(vectors).toBeLessThanOrEqual(224)

@@ -12,7 +12,7 @@ export async function play(orbit: boolean) {
   const shoulder = scene.createShoulderCamera3D(settings),
     around = scene.createOrbitCamera3D(settings)
   const camera = orbit ? around : shoulder
-  const { open, init, fadeable } = await room((id) => camera.fades[id] ?? 1)
+  const { open, init, fadeable, draw } = await room((id) => camera.fades[id] ?? 1)
   const position3D = at(-3.5, 0, 0)
   let direction = 0
   function walk() {
@@ -63,6 +63,7 @@ export async function play(orbit: boolean) {
     },
     draw({ world }) {
       studio.camera3D(orbit ? scene.orbitShot3D(around, settings) : scene.shoulderShot3D(shoulder, settings))
+      draw()
       studio.drawFigure3D(id, [...world.query(scene.pose3D)][0]!.get(scene.pose3D)!, { owner: 60001 })
     },
   }

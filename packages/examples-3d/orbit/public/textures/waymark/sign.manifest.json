@@ -1,0 +1,26 @@
+{
+  "id": "waymark",
+  "class": "sign",
+  "vintage": true,
+  "origin": "made by hand",
+  "clearance": "2026-12-21 Original harbour artwork may ship commercially under MIT.",
+  "source": {
+    "path": "intake/waymark.png",
+    "sha256": "2fa4fc9b038707f4500cdeb14c92a078b21e8456ea1f8bb001ebfaa4d142bae7"
+  },
+  "optionsHash": "c141d589f7e13e2cfad374908ac8f8ee867e53bdc80c57964f9186390798f9aa",
+  "outputs": [
+    {
+      "path": "waymark.sign.png",
+      "sha256": "109b2bff58324d63c36c871d5280f54b0c979b15289a40e3ed59562026ae1940"
+    },
+    {
+      "path": "waymark.sign.q1.png",
+      "sha256": "6df09a40d517a15ea05bad3af61552482fffd11339b1e1b80d4cbae5fa67717f"
+    },
+    {
+      "path": "waymark.vintage.png",
+      "sha256": "109b2bff58324d63c36c871d5280f54b0c979b15289a40e3ed59562026ae1940"
+    }
+  ]
+}

@@ -1,3 +1,4 @@
+import { validatePlacements3D } from '../asset-place/place.ts'
 import { failure } from './failure.ts'
 import { existsSync, lstatSync, readFileSync, writeFileSync, renameSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
@@ -45,7 +46,9 @@ export const environmentLight = {
         if (world.id !== name || !/^[a-f0-9]{64}$/.test(world.revision)) return missing()
         const shell = read('shell.glb')
         const anatomy = existsSync(join(folder, 'anatomy.glb')) ? read('anatomy.glb') : undefined
-        const bytes = bakeLight3D({ world, shell, ...(anatomy ? { anatomy } : {}) })
+        const placed = existsSync(join(folder, 'assets.json')) ? JSON.parse(read('assets.json').toString()) : []
+        const { geometry: assets } = validatePlacements3D(io.cwd, { sectors: world.sectors, assets: placed })
+        const bytes = bakeLight3D({ world, shell, assets, ...(anatomy ? { anatomy } : {}) })
         const temporary = join(folder, 'light.bin.tmp')
         writeFileSync(temporary, bytes, { flag: 'wx' })
         try {

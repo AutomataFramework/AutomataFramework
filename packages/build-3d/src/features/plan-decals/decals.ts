@@ -2,9 +2,6 @@ import { length2D, normalize3D } from '@automataframework/core'
 import type { CompiledSectors3D } from '../plan-check/check.ts'
 import { floorAt, ceilingAt } from '../plan-compile/compile.ts'
 import { cross, insideLoop, edges, onSegment, loopsMeet, type Point2D } from '../plan-schema/loops.ts'
-export function pictureClasses(assets?: { id: string; class?: string | undefined }[]) {
-  return Object.fromEntries((assets ?? []).map((item) => [item.id, item.class ?? '']))
-}
 export function decalSpans3D(
   plan: CompiledSectors3D,
   owners: Record<string, number>,

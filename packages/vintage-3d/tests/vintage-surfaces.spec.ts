@@ -136,3 +136,28 @@ test('RST-22, RST-85, RST-89 Vintage courtyard on both software backends', async
     expect(errors).toBeLessThan(100)
   }
 })
+
+for (const backend of ['webgl2', 'webgpu'])
+  test('RST-89 sign pixels keep wall depth and owner on ' + backend, async ({ context }) => {
+    const { open, owners } = await courtyard(context)
+    const page = await open(backend)
+    const report = await page.evaluate(async (wall) => {
+      const bare = await window.renderVintage('mesh', 'normal')
+      const sign = await window.renderVintage('mesh', 'sign')
+      const before = Uint8Array.fromBase64(bare.colour),
+        after = Uint8Array.fromBase64(sign.colour)
+      const owner = new Uint16Array(Uint8Array.fromBase64(sign.owner).buffer)
+      const changes = owner.filter((_, i) => Math.abs(before[i * 4]! - after[i * 4]!) > 20)
+      return {
+        kind: sign.kind,
+        errors: [...bare.errors, ...sign.errors],
+        sameOwner: sign.owner === bare.owner,
+        sameDepth: sign.depth === bare.depth,
+        changed: changes.length,
+        wallOnly: changes.every((id) => id === wall),
+      }
+    }, owners['yard-0'])
+    expect(report).toMatchObject({ kind: backend, errors: [], sameOwner: true, sameDepth: true, wallOnly: true })
+    expect(report.changed).toBeGreaterThan(100)
+    await page.close()
+  })

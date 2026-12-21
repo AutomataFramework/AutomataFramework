@@ -43,6 +43,7 @@ const layers = [
   'sound-classes',
   'asset-source',
   'asset-door',
+  'asset-place',
   'splat-scatter',
   'light-occlusion',
   'light-sky',
@@ -52,7 +53,6 @@ const layers = [
   'inspect-metrics',
   'inspect',
   'asset-brief',
-  'asset-place',
   'commands',
 ]
 const levels = new Map([...layers, 'index.ts'].map((name, index) => [name, index]))

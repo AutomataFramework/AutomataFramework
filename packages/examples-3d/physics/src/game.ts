@@ -1,7 +1,7 @@
 import * as core from '@automataframework/core'
 import * as physics from '@automataframework/physics'
 import * as scene from '@automataframework/3d/scene'
-import room from '../public/content/room.json' with { type: 'json' }
+import type room from '../public/content/room.json'
 import crate from '../public/models/crate/manifest.json' with { type: 'json' }
 import barrel from '../public/models/barrel/manifest.json' with { type: 'json' }
 export const at = (x = 0, y = 0, z = 0) => ({ x, y, z })
@@ -9,36 +9,35 @@ type Fixed = { id: string; shapes: physics.ShapeDescription3D[] }
 const settings = scene.cameras3D().look
 const initial = () => ({ bodies: 0, status: 'statusDrop', yaw: 0, pitch: 0, speed: { x: 0, y: 0 } })
 type State = ReturnType<typeof initial>
-export const cargo = (index: number) => room.assets[index % room.assets.length]!
-function drop(game: State) {
-  const index = game.bodies++
-  const { asset, position3D, turn } = cargo(index)
-  const [x, y, z] = position3D
-  const angle = (turn * Math.PI) / 360
-  const shapes: physics.ShapeDescription3D[] =
-    asset === 'crate'
-      ? [{ shape: 'box', size3D: at(...crate.collision.size), position3D: at(...crate.collision.center), bounce: 0.52 }]
-      : barrel.collision.hulls.map((points3D) => ({ shape: 'hull', points3D, bounce: 0.48 }))
-  const height = index < 4 ? 1.6 : index < 6 ? 2.95 : 4.15
-  physics.addBody3D('load' + index, { type: 'dynamic', lockRotation: true, shapes }, at(x, y! + height, z), {
-    x: 0,
-    y: Math.sin(angle),
-    z: 0,
-    w: Math.cos(angle),
-  })
-  game.status = 'statusDrop'
-}
-function reset(game: State) {
-  while (game.bodies) physics.removeBody3D('load' + --game.bodies)
-  Object.assign(game, initial())
-  while (game.bodies < room.assets.length) drop(game)
-  game.status = 'statusReset'
-}
-export function simulation(engine: physics.PhysicsEngine3D, bodies: Fixed[]): core.Game<State> {
+type Cargo = typeof room.assets
+export function simulation(engine: physics.PhysicsEngine3D, bodies: Fixed[], assets: Cargo): core.Game<State> {
+  const { size, center } = crate.collision
+  const box = { shape: 'box' as const, size3D: at(...size), position3D: at(...center), bounce: 0.52 }
+  function drop(game: State) {
+    const index = game.bodies++
+    const { asset, position3D, turn } = assets[index % assets.length]!
+    const [x, y, z] = position3D
+    const angle = (turn * Math.PI) / 360
+    const shapes: physics.ShapeDescription3D[] =
+      asset === 'crate' ? [box] : barrel.collision.hulls.map((points3D) => ({ shape: 'hull', points3D, bounce: 0.48 }))
+    const height = index < 4 ? 1.6 : index < 6 ? 2.95 : 4.15
+    const rotation = { ...at(0, Math.sin(angle)), w: Math.cos(angle) }
+    const body = { type: 'dynamic' as const, lockRotation: true, shapes }
+    physics.addBody3D('load' + index, body, at(x, y! + height, z), rotation)
+    game.status = 'statusDrop'
+  }
+  function reset(game: State) {
+    while (game.bodies) physics.removeBody3D('load' + --game.bodies)
+    Object.assign(game, initial())
+    while (game.bodies < assets.length) drop(game)
+    game.status = 'statusReset'
+  }
+
   return {
     init() {
       physics.startPhysics3D(engine)
-      for (const { id, shapes } of bodies) physics.addBody3D(id, { type: 'fixed', shapes }, at())
+      for (const { id, shapes } of bodies)
+        if (!assets.some((item) => item.id === id)) physics.addBody3D(id, { type: 'fixed', shapes }, at())
       const game = initial()
       reset(game)
       return game

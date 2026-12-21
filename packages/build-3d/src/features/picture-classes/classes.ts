@@ -17,8 +17,8 @@ export function resize(image: Picture, width: number, height: number) {
     for (let x = 0; x < width; x++) {
       const left = x * dx,
         top = y * dy,
-        right = (x + 1) * dx,
-        bottom = (y + 1) * dy
+        right = Math.min(image.width, (x + 1) * dx),
+        bottom = Math.min(image.height, (y + 1) * dy)
       for (let channel = 0; channel < 4; channel++) {
         let sum = 0
         for (let row = Math.floor(top); row < bottom; row++)

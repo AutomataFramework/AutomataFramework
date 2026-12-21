@@ -16,6 +16,7 @@ test('RST-85 Vintage uses only lower layers, core and 3d, without browser global
     'scene-shaders',
     'figure-shaders',
     'figure-splats',
+    'decals',
     'transparency',
     'edges',
     'palette',
@@ -23,7 +24,7 @@ test('RST-85 Vintage uses only lower layers, core and 3d, without browser global
     'pipeline',
     'look',
   ]
-  expect([...layers, 'rest']).toHaveLength(16)
+  expect([...layers, 'rest']).toHaveLength(17)
   expect(readdirSync(resolve(source, 'features')).toSorted()).toEqual(layers.toSorted())
   expect(readdirSync(source).toSorted()).toEqual(['features', 'index.ts'])
   expect(layerProblems(source, layers)).toEqual([])

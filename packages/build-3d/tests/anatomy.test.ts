@@ -52,7 +52,7 @@ test('RST-30 all kits close at minimum, neutral and maximum', () => {
       const values = Object.fromEntries(Object.entries(kit.parameters).map(([key, value]) => [key, value[limit]]))
       expect(auditAnatomy3D([{ id: kit.id, groups: compileBlueprint3D(kit, 2, values) }])).toEqual([])
     }
-  const packed = packAnatomy3D(compile(harbour as SectorsPlan3D))
+  const packed = packAnatomy3D(compile(harbour as SectorsPlan3D), { waymark: 'sign' })
   expect(packed.bodies.length).toBeGreaterThan(0)
   for (const body of packed.bodies)
     for (const shape of body.shapes) {
@@ -107,7 +107,7 @@ test('Node and Bun write identical kit groups and harbour anatomy', () => {
  const {createHash}=await import('node:crypto')
  const hash=createHash('sha256')
  for(const kit of b.kitLibrary3D())hash.update(JSON.stringify(b.compileBlueprint3D(kit,2)))
- console.log(hash.update(b.packAnatomy3D(b.compileSectors3D(plan).value).anatomy).digest('hex'))`
+ console.log(hash.update(b.packAnatomy3D(b.compileSectors3D(plan).value,{waymark:"sign"}).anatomy).digest('hex'))`
   const run = (name: string) =>
     execFileSync(name, ['--input-type=module', '-e', source], {
       cwd: resolve(import.meta.dirname, '../../..'),
@@ -162,7 +162,7 @@ test('corner kits clear both pier walls and rest on the deck', () => {
       plan.anatomy = [
         { id: kit.id, kit: kit.id, on: 'corner:pier/1', parameters: { depth: kit.parameters.depth![limit] } },
       ]
-      const { entries } = packAnatomy3D(compile(plan))
+      const { entries } = packAnatomy3D(compile(plan), { waymark: 'sign' })
       expect(auditAnatomy3D(entries)).toEqual([])
       const points = entries[0]!.groups.flatMap((group) => group.positions)
       const coordinate = (axis: number) => points.filter((_, i) => i % 3 === axis)

@@ -176,6 +176,7 @@ export const parted: Record<string, Part[]> = {
     { name: 'scene-shaders', budget: 300, features: ['scene-shaders'] },
     { name: 'figure-shaders', budget: 200, features: ['figure-shaders'] },
     { name: 'figure-splats', budget: 250, features: ['figure-splats'] },
+    { name: 'decals', budget: 200, features: ['decals'] },
     { name: 'transparency', budget: 150, features: ['transparency'] },
     { name: 'edges', budget: 120, features: ['edges'] },
     { name: 'palette', budget: 150, features: ['palette'] },

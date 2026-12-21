@@ -166,5 +166,14 @@
       "kit": "cornice",
       "on": "edge:market/0"
     }
+  ],
+  "decals": [
+    {
+      "id": "pier-sign",
+      "picture": "waymark",
+      "on": "wall:market-0",
+      "at2D": [3.5, 3.12],
+      "size2D": [2.3, 1.15]
+    }
   ]
 }

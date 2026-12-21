@@ -1,4 +1,4 @@
-import { start, resume } from './start.ts'
+import { start, testPointerLock } from './start.ts'
 import { test, expect, type Page, type TestInfo } from '@playwright/test'
 import { join } from 'node:path'
 import { buildCamera, buildOrbit } from '../../../scripts/preview.ts'
@@ -6,6 +6,7 @@ import type { Targets3D } from '@automataframework/3d'
 type Browser = typeof globalThis & {
   button: number
   __automata3D: {
+    rendererName3D(): string
     read(): Promise<Targets3D>
     camera: { yaw: number; length?: number; arm?: { value: number }; fades: Record<string, number> }
     position3D: { x: number }
@@ -19,8 +20,9 @@ export const options = {
     args: ['--enable-unsafe-webgpu', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
   },
 }
-export async function journey(name: 'camera' | 'orbit', page: Page, info: TestInfo) {
-  test.setTimeout(120000)
+export async function journey(name: 'camera' | 'orbit', page: Page, info: TestInfo, backend = 'webgl2') {
+  test.setTimeout(backend === 'webgpu' ? 240000 : 120000)
+  if (backend === 'webgpu' && info.project.name === 'computer') await page.setViewportSize({ width: 640, height: 360 })
   const folder = info.outputPath(name)
   await (name === 'camera' ? buildCamera : buildOrbit)(folder)
   const errors: string[] = []
@@ -30,7 +32,8 @@ export async function journey(name: 'camera' | 'orbit', page: Page, info: TestIn
       path: join(folder, new URL(route.request().url()).pathname.slice(name.length + 2) || 'index.html'),
     }),
   )
-  await page.addInitScript(() => Object.defineProperty(navigator, 'gpu', { value: undefined }))
+  if (backend === 'webgl2')
+    await page.addInitScript(() => Object.defineProperty(navigator, 'gpu', { value: undefined }))
   await page.addInitScript(() => {
     const host = globalThis as Browser
     host.button = -1
@@ -58,25 +61,32 @@ export async function journey(name: 'camera' | 'orbit', page: Page, info: TestIn
     await page.waitForFunction(() => (globalThis as Browser)['__automata3D'].camera.fades['court-2'] === 0)
   const pixels = await page.evaluate(async () => {
     const { owner } = await (globalThis as Browser)['__automata3D'].read()
-    return [owner.includes(60001), owner.some((id) => id >= 2 && id <= 5)]
+    return [
+      owner.includes(60001),
+      owner.some((id) => id >= 2 && id <= 5),
+      owner.filter((id) => id >= 3000 && id < 3003).length > 60,
+      (globalThis as Browser)['__automata3D'].rendererName3D(),
+    ]
   })
-  expect(pixels).toEqual([true, true])
+  expect(pixels).toEqual([true, true, true, backend])
   const button = page.getByRole('button', { name: 'Walk', exact: true })
   await button.tap()
-  const report = await page.evaluate(async () => {
-    const { camera, position3D } = (globalThis as Browser)['__automata3D']
-    const faded = new Set<string>(),
-      lengths = new Set<number>()
-    while (position3D.x < 3.49) {
-      for (const [id, weight] of Object.entries(camera.fades)) if (weight < 1) faded.add(id)
-      lengths.add(camera.length ?? camera.arm!.value)
-      // oxlint-disable-next-line no-await-in-loop
-      await new Promise(requestAnimationFrame)
-    }
-    return { faded: [...faded], lengths: [...lengths] }
-  })
+  const walk = (forward: boolean) =>
+    page.evaluate(async (outbound) => {
+      const { camera, position3D } = (globalThis as Browser)['__automata3D']
+      const faded = new Set<string>(),
+        lengths = new Set<number>()
+      while (outbound ? position3D.x < 3.49 : position3D.x > -3.5) {
+        for (const [id, weight] of Object.entries(camera.fades)) if (weight < 1) faded.add(id)
+        lengths.add(camera.length ?? camera.arm!.value)
+        // oxlint-disable-next-line no-await-in-loop
+        await new Promise(requestAnimationFrame)
+      }
+      return { faded: [...faded], lengths: [...lengths] }
+    }, forward)
+  const report = await walk(true)
   expect(report.lengths).toEqual([name === 'camera' ? 4 : 4.6])
-  expect(report.faded).toEqual(expect.arrayContaining(['post', 'rail', 'column']))
+  expect(report.faded).toEqual(expect.arrayContaining(['post', 'rail', 'column', 'tree-1']))
   if (name === 'camera') {
     await page.evaluate(() => {
       ;(globalThis as Browser)['__automata3D'].camera.yaw = -90
@@ -89,31 +99,15 @@ export async function journey(name: 'camera' | 'orbit', page: Page, info: TestIn
   const yaw = () => page.evaluate(() => (globalThis as Browser)['__automata3D'].camera.yaw)
   const touch = (type: string, clientX: number) =>
     canvas.dispatchEvent(type, { pointerType: 'touch', pointerId: 5, clientX, clientY: 150 })
-  async function drag() {
-    await touch('pointerdown', 80)
-    await touch('pointermove', 150)
-    await touch('pointerup', 150)
-    await expect.poll(yaw).not.toBe(0)
-  }
-  await drag()
+  await touch('pointerdown', 80)
+  await touch('pointermove', 150)
+  await touch('pointerup', 150)
+  await expect.poll(yaw).not.toBe(0)
   await page.keyboard.press('KeyC')
   await expect.poll(yaw).toBe(0)
-  // Headless pages reject native lock. Exercise the canvas listener and the browser change event.
-  await canvas.evaluate((target) => {
-    function lock(active: boolean) {
-      Object.defineProperty(document, 'pointerLockElement', { configurable: true, value: active ? target : null })
-      document.dispatchEvent(new Event('pointerlockchange'))
-    }
-    target.requestPointerLock = async () => lock(true)
-    document.exitPointerLock = () => lock(false)
-  })
-  await canvas.click()
-  await page.waitForFunction(() => !!document.pointerLockElement)
-  await page.keyboard.press('Escape')
-  await page.waitForFunction(() => !document.pointerLockElement)
-  await resume(page)
+  await testPointerLock(page)
   await page.keyboard.press('KeyW')
-  await page.waitForFunction(() => (globalThis as Browser)['__automata3D'].position3D.x <= -3.5)
+  expect((await walk(false)).faded).toEqual(expect.arrayContaining(['tree-1', 'column', 'rail', 'post']))
   await page.evaluate(() => {
     ;(globalThis as Browser).button = 0
   })

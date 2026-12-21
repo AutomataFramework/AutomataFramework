@@ -18,6 +18,18 @@
       "kind": "model3D",
       "role": "figure",
       "path": "models/automata-girl.glb"
+    },
+    {
+      "id": "waymark",
+      "kind": "image",
+      "path": "textures/waymark/waymark.vintage.png",
+      "class": "sign"
+    },
+    {
+      "id": "tree",
+      "kind": "model3D",
+      "surface": "mesh",
+      "path": "models/tree/lod0.glb"
     }
   ],
   "content": [

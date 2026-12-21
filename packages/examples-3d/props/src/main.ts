@@ -7,7 +7,8 @@ import { vintageBox3D, vintageLook3D } from '@automataframework/vintage-3d'
 import { startGame } from '@automataframework/shell'
 import { studioShell } from '../../camera/src/stage.ts'
 const at = (x: number, y: number, z: number) => ({ x, y, z })
-const feet = [at(3, 0, 3.58), at(4.45, 0, 3.82)]
+const [placed] = await (await fetch('built/courtyard/assets.json')).json()
+const feet = [at(3, 0, 3.58), at(placed.position3D[0], placed.position3D[1], placed.position3D[2])]
 const root = 'built/public/models/quay/'
 const crate = await (await fetch(root + 'manifest.json')).json()
 const budget = crate.budget

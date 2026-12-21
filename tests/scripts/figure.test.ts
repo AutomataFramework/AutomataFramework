@@ -26,6 +26,23 @@ function checkModels(folder: string, expected: number) {
     expect(/bendy|(?:from\s*|import\s*\(?\s*)['"][^'"]*\/tests\//i.test(data.toString())).toBe(false)
     if (entry.name.endsWith('.glb')) {
       const model = JSON.parse(data.toString('utf8', 20, 20 + data.readUInt32LE(12)))
+      if (/\/(camera|orbit)\/(public\/)?models\/tree$/.test(entry.parentPath)) {
+        expect(['model.glb', 'lod0.glb', 'lod1.glb']).toContain(entry.name)
+        expect(model.skins).toBeUndefined()
+        expect(model.meshes[0].primitives[0].attributes).toEqual({ POSITION: 0, COLOR_0: 1 })
+        continue
+      }
+      if (
+        /\/(camera|orbit)\/(public\/)?built\/courtyard$/.test(entry.parentPath) &&
+        /^crown-[012]\.splat\.glb$/.test(entry.name)
+      ) {
+        expect(model.skins).toBeUndefined()
+        const points = model.meshes[0].primitives[0]
+        expect(points.mode).toBe(0)
+        expect(points.extensions.KHR_gaussian_splatting.kernel).toBe('ellipse')
+        expect(model.accessors[points.attributes.POSITION].count).toBe(700)
+        continue
+      }
       if (
         /\/(props\/(public\/)?built\/public\/models\/quay|physics\/(public\/)?models\/(crate|barrel))$/.test(
           entry.parentPath,

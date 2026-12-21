@@ -157,6 +157,12 @@ test.each(['mp3', 'ogg'] as const)(
     })
     const record = manifest()
     expect(record.browserVersion).toBe('123.4')
+    const { checkAssets3D } = await import('../src/index.ts')
+    expect(checkAssets3D(cwd, new Set())).toEqual([])
+    for (const browserVersion of [undefined, '   ']) {
+      writeFileSync(join(cwd, 'public/sounds/tone/manifest.json'), JSON.stringify({ ...record, browserVersion }))
+      expect(checkAssets3D(cwd, new Set())).toHaveLength(1)
+    }
     expect(read().includes('ID3')).toBe(false)
     const ledger = readFileSync(join(cwd, 'SOURCE.md'), 'utf8')
     for (const item of [

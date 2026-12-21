@@ -19,7 +19,7 @@ const bytes = async (path: string) => new Uint8Array(await (await fetch(path)).a
 const encode = (values: Uint16Array | Float32Array) => new Uint8Array(values.buffer).toBase64()
 async function setup(
   mode: 'mesh' | 'splat',
-  variant: 'normal' | 'pane' | 'night' | 'gradient' | 'day' | 'dusk' | 'unlit',
+  variant: 'normal' | 'pane' | 'night' | 'gradient' | 'sign' | 'day' | 'dusk' | 'unlit',
 ) {
   WebGL2RenderingContext.prototype.getExtension = () => {
     throw Error('Unexpected extension')
@@ -29,6 +29,14 @@ async function setup(
   const courtyard = variant === 'day' || variant === 'dusk' || variant === 'unlit'
   const dusk = variant === 'dusk' || variant === 'unlit'
   const meshes = [...built.meshes, ...shop3D(variant === 'pane', variant === 'gradient')]
+  const textures: Record<string, typeof print> = {}
+  if (variant === 'sign') {
+    const signed = readBuiltScene3D(await bytes('shell.glb'), { anatomy: await bytes('anatomy.glb') })
+    meshes.push(...signed.meshes.slice(built.meshes.length))
+    const ink = new Uint8Array(32 * 16 * 4)
+    for (let y = 2; y < 14; y++) for (let x = 2; x < 30; x++) ink.set([255, 208, 15, 255], 4 * (32 * y + x))
+    textures.waymark = { width: 32, height: 16, bytes: ink, wrapS: 33071 }
+  }
   if (courtyard) {
     // Open the west side so the low sun reaches the floor.
     for (const mesh of built.meshes)
@@ -63,7 +71,7 @@ async function setup(
       return bindings.get(geometry)
     },
     lightField,
-    textures: { print },
+    textures: { print, ...textures },
     atmosphere: dusk ? 'dusk' : variant === 'night' ? 'night' : 'day',
     contactPools: pools,
     ...(courtyard && {

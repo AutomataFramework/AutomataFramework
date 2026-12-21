@@ -78,6 +78,7 @@
       "position2D": [5, 4.1],
       "position3D": [5, 0, 4.1],
       "camera": "props",
+      "moving": true,
       "turn": 8,
       "class": "prop-small"
     },
@@ -88,6 +89,7 @@
       "position2D": [7, 4.25],
       "position3D": [7, 0, 4.25],
       "camera": "props",
+      "moving": true,
       "turn": 0,
       "class": "prop-small"
     },
@@ -98,6 +100,7 @@
       "position2D": [6.65, 2.15],
       "position3D": [6.65, 0.55, 2.15],
       "camera": "props",
+      "moving": true,
       "turn": -10,
       "class": "prop-small"
     },
@@ -108,6 +111,7 @@
       "position2D": [5.35, 2.1],
       "position3D": [5.35, 0.55, 2.1],
       "camera": "props",
+      "moving": true,
       "turn": 0,
       "class": "prop-small"
     },
@@ -118,6 +122,7 @@
       "position2D": [5, 4.1],
       "position3D": [5, 0, 4.1],
       "camera": "props",
+      "moving": true,
       "turn": -6,
       "class": "prop-small"
     },
@@ -129,6 +134,7 @@
       "position3D": [6.65, 0.55, 2.15],
       "turn": 0,
       "camera": "props",
+      "moving": true,
       "class": "prop-small"
     }
   ],

@@ -341,10 +341,11 @@ async function buildStudio(
     const { prepareCrate, crateCache } = await import('./environment-examples.ts')
     if (
       !existsSync(join(crateCache, 'public/built/courtyard/manifest.json')) ||
-      !existsSync(join(crateCache, 'public/built/public/models/quay/manifest.json'))
+      !existsSync(join(crateCache, 'public/models/quay/manifest.json'))
     )
       prepareCrate()
-    cpSync(join(crateCache, 'public/built'), join(to, 'built'), { recursive: true })
+    cpSync(join(crateCache, 'public/built/courtyard'), join(to, 'built/courtyard'), { recursive: true })
+    cpSync(join(crateCache, 'public/models/quay'), join(to, 'built/public/models/quay'), { recursive: true })
     cpSync(join(source, '../looks/public/content/fixtures.json'), join(to, 'content/fixtures.json'))
   }
   if (name !== 'figure') cpSync(join(source, '../figure/public/figures'), join(to, 'figures'), { recursive: true })

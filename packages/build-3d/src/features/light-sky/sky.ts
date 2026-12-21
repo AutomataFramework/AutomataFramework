@@ -29,6 +29,22 @@ export function skyAt3D(cast: Occlusion3D, position3D: Vector3D) {
     bentNormals: bent.map(Math.round),
   }
 }
+// A short perpendicular ray measures the remaining gap to the adjoining plane.
+function cornerLight(cast: Occlusion3D, point: Vector3D, normal: Vector3D) {
+  const directions =
+    Math.abs(normal.y) < 0.1
+      ? [
+          { x: 0, y: 1, z: 0 },
+          { x: 0, y: -1, z: 0 },
+        ]
+      : rays.slice(0, 8).map(({ x, z }) => normalize3D({ x, y: 0, z }))
+  let gap = 0.18
+  for (const direction of directions) {
+    const hit = cast(point, direction, gap)
+    if (hit && Math.abs(hit.normal.y - normal.y) > 0.8) gap = hit.distance
+  }
+  return 1 - 0.03 * (1 - gap / 0.18) ** 2
+}
 export function bakeSky(scene: BuiltScene3D, cast: Occlusion3D) {
   const vertices = scene.meshes.reduce((sum, mesh) => sum + mesh.positions.length / 3, 0)
   const sky = new Uint8Array(vertices),
@@ -45,8 +61,10 @@ export function bakeSky(scene: BuiltScene3D, cast: Occlusion3D) {
         point.y += (target.y - point.y) * 1e-5
         point.z += (target.z - point.z) * 1e-5
       }
-      const sample = skyAt3D(cast, along(point, vertex3D(normals, index), 1e-5))
-      sky[offset] = sample.sky
+      const normal = vertex3D(normals, index),
+        origin = along(point, normal, 1e-5)
+      const sample = skyAt3D(cast, origin)
+      sky[offset] = Math.round(sample.sky * cornerLight(cast, origin, normal))
       bentNormals.set(sample.bentNormals, offset++ * 2)
     }
   return { sky, bentNormals }

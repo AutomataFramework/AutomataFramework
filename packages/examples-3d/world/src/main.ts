@@ -1,3 +1,4 @@
+import { waymark } from '../../orbit/src/room.ts'
 import * as core from '@automataframework/core'
 import * as scene from '@automataframework/3d/scene'
 import * as studio from '@automataframework/3d'
@@ -40,7 +41,11 @@ const shell = studio.readBuiltScene3D(await built('shell.glb'), { light: lightFi
 type Fixture = [Parameters<typeof vintageBox3D>[0], number, number, number, number, number, number]
 const boxes: Fixture[] = await (await fetch('content/fixtures.json')).json()
 const fixtures = boxes.map(([m, x, y, z, w, h, d], i) => vintageBox3D(m, at(x, y, z), at(w, h, d), 1000 + i))
-const look = vintageLook3D({ lightField, time: () => core.secondsFromTicks(tick) })
+const look = vintageLook3D({
+  lightField,
+  textures: { waymark: await waymark() },
+  time: () => core.secondsFromTicks(tick),
+})
 look.update({
   sun: { sunKey: 'day', direction3D: at(-1, 0.79, 0.61), colour: [1, 0.9, 0.71], strength: 1.05, shadowRadius: 7 },
 })

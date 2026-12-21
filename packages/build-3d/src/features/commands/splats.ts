@@ -1,7 +1,6 @@
 import { parseJson, type Result } from '@automataframework/core'
 import { z } from 'zod'
 import { outputWriter, withSectorPlans } from '../build/build.ts'
-import type { SectorsPlan3D } from '../plan-schema/schema.ts'
 import { ScatterError, scatterSplats3D } from '../splat-scatter/scatter.ts'
 
 const input = z.object({ id: z.string().optional().describe('The sector plan to scatter.') })
@@ -13,12 +12,10 @@ export const splatsScatter = {
   async run({ id }: z.infer<typeof input>, io: { cwd: string; say(line: string): void }): Promise<Result<string[]>> {
     const result = withSectorPlans(io.cwd, id, ({ entry, plan, bytes }) => {
       const parsed = parseJson(bytes.toString())
-      if (!parsed.ok) throw Error()
-      const source = parsed.value as SectorsPlan3D
-      if (!source.splats?.length) return { ok: true, value: [] }
-      const scatter = scatterSplats3D(plan, source)
+      if (!plan.splats?.length) return { ok: true, value: [] }
+      const scatter = scatterSplats3D(plan, plan)
       const files = []
-      for (const [index, item] of source.splats.entries()) {
+      for (const [index, item] of plan.splats.entries()) {
         try {
           files.push({ name: item.id + '.splat.glb', data: scatter(item) })
         } catch (error) {
@@ -28,7 +25,7 @@ export const splatsScatter = {
             problems: [
               {
                 file: entry.path,
-                line: parsed.lineOf(['splats', index, 'on']),
+                line: parsed.ok ? parsed.lineOf(['splats', index, 'on']) : 1,
                 message: 'Cannot scatter ' + item.id + '.',
                 fix: error.message,
               },

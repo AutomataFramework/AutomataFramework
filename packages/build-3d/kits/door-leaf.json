@@ -6,7 +6,7 @@
     {
       "kind": "beveledBox",
       "material": "wood",
-      "size3D": ["span", "height", "depth"],
+      "size3D": ["span-.2", "height-.2", "depth"],
       "position3D": [0, "height/2", "depth/2"],
       "tag": "detail",
       "thickness": 0.01

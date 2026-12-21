@@ -1,12 +1,13 @@
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import type { Result } from '@automataframework/core'
-import { listing } from '../build/build.ts'
+import { listing } from '../plan-schema/listing.ts'
 import { z } from 'zod'
 import { input, local } from '../asset-source/source.ts'
 import { hash, row } from '../picture-classes/manifest.ts'
 import { floorAt } from '../plan-compile/compile.ts'
-import { insideLoop, loopsMeet, type Point2D } from '../plan-schema/loops.ts'
-import { sectors3D, type SectorsPlan3D } from '../plan-schema/schema.ts'
+import { sectorOf, checkFootprint } from '../plan-compile/footprint.ts'
+import { placeModel3D, placedMeshes3D } from '../asset-collision/placed.ts'
+import { sectors3D, sectorsSchema3D, type SectorsPlan3D } from '../plan-schema/schema.ts'
 const identifier = z.string().regex(/^[a-z][a-z0-9-]*$/)
 const coordinate = z.coerce.number().optional()
 const place = z.object({
@@ -24,47 +25,44 @@ function model(cwd: string, name: string) {
   const root = 'public/models/' + identifier.parse(name) + '/'
   const path = local(cwd, root + 'manifest.json')
   if (!existsSync(path)) throw Error('Prepare ' + name + ' first.')
-  const record = read(path)
+  const manifest = readFileSync(path),
+    bytes = readFileSync(local(cwd, root + 'model.glb'))
+  const record = JSON.parse(manifest.toString())
+  const sources = [
+    { path: root + 'manifest.json', sha256: hash(manifest) },
+    { path: root + 'model.glb', sha256: hash(bytes) },
+  ]
   const output = record.outputs?.find((item: { path: string }) => item.path === 'model.glb')
-  if (!output || output.sha256 !== hash(readFileSync(local(cwd, root + 'model.glb'))))
-    throw Error('Prepare ' + name + ' again.')
+  if (!output || output.sha256 !== sources[1]!.sha256) throw Error('Prepare ' + name + ' again.')
   const kind = input.shape.class.parse(record.class)
   if (record.id !== name || kind === 'figure') throw Error('Choose a prepared prop or plant.')
   const size = z.number().positive()
   const camera = input.shape.camera.unwrap().nullable().parse(record.camera)
-  return { class: kind, camera, size: z.tuple([size, size, size]).parse(record.size) }
-}
-function sectorOf(plan: SectorsPlan3D, name: string) {
-  const sector = plan.sectors.find((item) => item.id === name)
-  if (!sector) throw Error('Missing sector ' + name + '.')
-  return sector
-}
-export function validatePlacements3D(cwd: string, plan: SectorsPlan3D) {
-  for (const item of sectors3D(plan).assets ?? []) {
-    const sector = sectorOf(plan, item.sector)
-    const { size, camera, class: kind } = model(cwd, item.asset)
-    const [width, , depth] = size
-    const [x, depthAt] = item.position2D
-    const angle = ((item.turn ?? 0) * Math.PI) / 180
-    const [c, s] = [Math.cos(angle), Math.sin(angle)]
-    const corner = (a: number, b: number): Point2D => [x + (a * c + b * s) / 2, depthAt + (b * c - a * s) / 2]
-    const corners = [corner(-width, -depth), corner(width, -depth), corner(width, depth), corner(-width, depth)]
-    if (
-      !insideLoop(sector.loop2D, corners[0]!) ||
-      loopsMeet(corners, sector.loop2D) ||
-      sector.holes2D?.some(
-        (hole) => insideLoop(hole, item.position2D) || insideLoop(corners, hole[0]!) || loopsMeet(hole, corners),
-      )
-    )
-      throw Error('Move ' + item.id + ' inside ' + sector.id + ' and clear of walls and holes.')
-    const point = item.position3D
-    if (
-      (item.class !== undefined && item.class !== kind) ||
-      (item.camera !== undefined && item.camera !== camera) ||
-      (point && (point[0] !== x || point[2] !== depthAt || point[1] !== floorAt(sector, item.position2D)))
-    )
-      throw Error('Place ' + item.id + ' again to match its model and floor.')
+  return {
+    sources,
+    parts: placedMeshes3D(bytes),
+    collision: record.collision,
+    class: kind,
+    camera,
+    size: z.tuple([size, size, size]).parse(record.size),
   }
+}
+export function validatePlacements3D(cwd: string, plan: Pick<SectorsPlan3D, 'assets' | 'sectors'>) {
+  if ('kind' in plan) sectorsSchema3D.parse(plan)
+  const models = new Map<string, ReturnType<typeof model>>()
+  const bodies: { id: string; fadeable: boolean; shapes: ReturnType<typeof placeModel3D>['shapes'] }[] = [],
+    geometry: Float32Array[] = []
+  const assets = (plan.assets ?? []).map((item) => {
+    const prepared = models.get(item.asset) ?? model(cwd, item.asset)
+    models.set(item.asset, prepared)
+    const position3D = checkFootprint(plan, item, prepared)
+    const { camera, class: kind } = prepared
+    const placed = placeModel3D(prepared, position3D, item.turn)
+    if (!item.moving) geometry.push(...placed.meshes)
+    if (camera) bodies.push({ id: item.id, fadeable: camera === 'props', shapes: placed.shapes })
+    return Object.assign({}, item, { position3D, camera, class: kind })
+  })
+  return { assets, bodies, geometry, sources: [...models.values()].flatMap((item) => item.sources) }
 }
 function plans(cwd: string, name?: string) {
   const file = local(cwd, 'public/automata.json')

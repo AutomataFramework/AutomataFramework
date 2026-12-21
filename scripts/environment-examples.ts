@@ -7,18 +7,16 @@ const { prepareAsset3D, buildEnvironment3D, testBakeProfile3D } = await import('
 hook?.deregister()
 export { buildEnvironment3D }
 export const crateCache = join(import.meta.dirname, '../node_modules/.cache/automata-props')
-export function prepareCrate(source = crateCache) {
-  const cwd = join(source, 'public/built')
+export function prepareCrate(cwd = crateCache) {
   // Extend the open approach beyond the last camera stop, keeping the shop frontage intact.
   const looks = join(import.meta.dirname, '../packages/examples-3d/looks/public')
   const plan = JSON.parse(readFileSync(join(looks, 'content/courtyard.json'), 'utf8'))
   for (const sector of plan.sectors) for (const point of sector.loop2D) if (point[1] === 8) point[1] = 22
   for (const opening of plan.openings) if (opening.kind === 'open' && opening.b2D[1] === 8) opening.b2D[1] = 22
-  mkdirSync(join(source, 'public/content'), { recursive: true })
-  writeFileSync(join(source, 'public/content/courtyard.json'), JSON.stringify(plan))
-  writeFileSync(join(source, 'public/automata.json'), readFileSync(join(looks, 'automata.json')))
-  const result = buildEnvironment3D(source, 'courtyard')
-  if (!result.ok) throw Error(result.problems[0]!.message)
+  plan.assets = [{ id: 'quay-1', asset: 'quay', position2D: [4.45, 3.82], sector: 'yard' }]
+  mkdirSync(join(cwd, 'public/content'), { recursive: true })
+  writeFileSync(join(cwd, 'public/content/courtyard.json'), JSON.stringify(plan))
+  writeFileSync(join(cwd, 'public/automata.json'), readFileSync(join(looks, 'automata.json')))
   const file = 'intake/quay.glb'
   mkdirSync(join(cwd, 'intake'), { recursive: true })
   writeFileSync(join(cwd, file), quayCrate())
@@ -33,6 +31,8 @@ export function prepareCrate(source = crateCache) {
   } finally {
     rmSync(join(cwd, file), { force: true })
   }
+  const result = buildEnvironment3D(cwd, 'courtyard')
+  if (!result.ok) throw Error(result.problems[0]!.message)
 }
 
 // Direct example bundles can run without the preview or browser setup.
@@ -52,8 +52,7 @@ export function prepareStudio(
     pose: 'course',
     capsule: 'course',
   }[name]
-  if (name !== 'physics' && existsSync(join(source, 'public/built', plan, 'manifest.json'))) return
-  const profile = name === 'physics' && process.env.TEST_WORKER_INDEX ? testBakeProfile3D : undefined
+  const profile = process.env.TEST_WORKER_INDEX ? testBakeProfile3D : undefined
   const result = buildEnvironment3D(source, plan, profile)
   if (!result.ok) throw Error(result.problems[0]!.message)
 }

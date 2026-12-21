@@ -33,6 +33,7 @@ export function checkSounds(
       const audio = readWav(data)
       if (
         manifest.id !== id ||
+        (/\.(mp3|ogg)$/i.test(source.path) && !z.string().trim().min(1).safeParse(manifest.browserVersion).success) ||
         !/^[a-f0-9]{64}$/.test(source.sha256) ||
         (existsSync(intake) && hash(readFileSync(intake)) !== source.sha256) ||
         outputs.length !== 1 ||

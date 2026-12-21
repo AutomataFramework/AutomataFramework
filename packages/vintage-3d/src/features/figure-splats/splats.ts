@@ -3,11 +3,11 @@ import type { DrawList3D } from '@automataframework/3d'
 import type { FigureBatch3D, VintageSettings3D } from '../settings/settings.ts'
 import { still3D, type Vertices3D } from '../geometry/resources.ts'
 import { resultGLSL, type Shader3D, type Command3D } from '../scene-shaders/scene.ts'
-import { skinGLSL, skinWGSL, skinInputs3D, mesh3D, origin3D, figureData3D } from '../figure-shaders/mesh.ts'
+import { figureGLSL, skinGLSL, skinWGSL, skinInputs3D, mesh3D, origin3D, figureData3D } from '../figure-shaders/mesh.ts'
 
 // Project the three covariance axes through the perspective divide. A small
 // pixel footprint keeps grazing ellipses from disappearing between samples.
-const splat3D: Shader3D = {
+export const splat3D: Shader3D = {
   layout: { widths: [3, 3, 3, 3, 4, 4, 4, 4, 4], instances: true },
   vertex: `${skinGLSL}
  layout(location=0) in vec3 position;
@@ -20,8 +20,10 @@ const splat3D: Shader3D = {
  void main(){
    vec3 delta;mat4 skin=skinMatrix(delta);
    mat4 transform=mat4(d[0],d[1],d[2],d[3]);
-   vec4 p=transform*(skin*vec4(position,1.)+vec4(delta,0.));
-   mat4 m=transform*skin;
+   mat4 model=mat4(d[212],d[213],d[214],d[215]);
+   world=(model*(skin*vec4(position,1.)+vec4(delta,0.))).xyz;
+   vec4 p=transform*vec4(world,1.);
+   mat4 m=transform*model*skin;
    vec2 a=slope(m*vec4(normal,0.),p);
    vec2 b=slope(m*vec4(major,0.),p);
    vec2 c=slope(m*vec4(minor,0.),p);
@@ -32,26 +34,28 @@ const splat3D: Shader3D = {
    local=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.;
    vec2 ellipse=vec2(l*local.x,k*local.x+sqrt(max(0.,dot(y,y)+pixel.y*pixel.y-k*k))*local.y);
    gl_Position=p+vec4(ellipse,0.,0.);
-   vec3 axis=mat3(skin)*(dot(normal,normal)>0.?normal:cross(major,minor));
+   axis=mat3(skin)*(dot(normal,normal)>0.?normal:cross(major,minor));
    if(b.x*c.y<b.y*c.x)axis=-axis;
-   pigment=vec4(tint.rgb*d[8].rgb*lighting(mat3(d[4].xyz,d[5].xyz,d[6].xyz)*axis),tint.a);
+   axis=mat3(d[4].xyz,d[5].xyz,d[6].xyz)*axis; pigment=vec4(tint.rgb*d[8].rgb,tint.a);
  }`,
-  fragment: `${resultGLSL}
+  fragment: `${resultGLSL}${figureGLSL}
  in vec2 local;in vec4 pigment;
  void main(){
    float coverage=1.-smoothstep(0.5,1.,dot(local,local));
    if(coverage*pigment.a<0.08) discard;
-   colour=vec4(pigment.rgb,pigment.a*(0.78+0.22*coverage)*d[10].w);owner=uint(d[8].w);
+   colour=vec4(lighting()*pigment.rgb,pigment.a*(0.78+0.22*coverage)*d[10].w);owner=uint(d[8].w);
  }`,
   wgsl: `${skinWGSL}
- struct Point{@builtin(position) position:vec4f,@location(0) local:vec2f,@location(1) pigment:vec4f}
+ struct Point{@builtin(position) position:vec4f,@location(0) local:vec2f,@location(1) pigment:vec4f,@location(2) world:vec3f,@location(3) axis:vec3f}
  fn slope(v:vec4f,p:vec4f)->vec2f{return v.xy-p.xy*(v.w/p.w);}
  @vertex fn vertex(@builtin(vertex_index) index:u32,@location(0) position:vec3f,@location(1) normal:vec3f,
  @location(2) major:vec3f,@location(3) minor:vec3f,@location(4) tint:vec4f,${skinInputs3D})->Point{
    let skin=skinMatrix(indices,weights,particles,influence);
    let transform=mat4x4f(d[0],d[1],d[2],d[3]);
-   let p=transform*(skin.matrix*vec4f(position,1.)+vec4f(skin.delta,0.));
-   let m=transform*skin.matrix;
+   let model=mat4x4f(d[212],d[213],d[214],d[215]);
+   let world=model*(skin.matrix*vec4f(position,1.)+vec4f(skin.delta,0.));
+   let p=transform*world;
+   let m=transform*model*skin.matrix;
    let a=slope(m*vec4f(normal,0.),p);
    let b=slope(m*vec4f(major,0.),p);
    let c=slope(m*vec4f(minor,0.),p);
@@ -63,13 +67,13 @@ const splat3D: Shader3D = {
    let ellipse=vec2f(l*local.x,k*local.x+sqrt(max(0.,dot(y,y)+pixel.y*pixel.y-k*k))*local.y);
    var axis=(skin.matrix*vec4f(select(cross(major,minor),normal,dot(normal,normal)>0.),0.)).xyz;
    if(b.x*c.y<b.y*c.x){axis=-axis;}
-   let light=lighting(mat3x3f(d[4].xyz,d[5].xyz,d[6].xyz)*axis);
-   return Point(p+vec4f(ellipse,0.,0.),local,vec4f(tint.rgb*d[8].rgb*light,tint.a));
+   axis=mat3x3f(d[4].xyz,d[5].xyz,d[6].xyz)*axis;
+   return Point(p+vec4f(ellipse,0.,0.),local,vec4f(tint.rgb*d[8].rgb,tint.a),world.xyz,axis);
  }
  @fragment fn fragment(point:Point)->Result{
    let coverage=1.-smoothstep(0.5,1.,dot(point.local,point.local));
    if(coverage*point.pigment.a<0.08){discard;}
-   return Result(vec4f(point.pigment.rgb,point.pigment.a*(0.78+0.22*coverage)*d[10].w),u32(d[8].w));
+   return Result(vec4f(lighting(point.world,point.axis)*point.pigment.rgb,point.pigment.a*(0.78+0.22*coverage)*d[10].w),u32(d[8].w));
  }`,
 }
 export function splatLod3D(pixels: number, count: number, lod: VintageSettings3D['splatLod']) {
@@ -105,7 +109,7 @@ export function figures3D(settings: VintageSettings3D) {
     const { geometry } = batch
     const splat = (geometry.program ?? frame.solid.program).pass === 'splat'
     const root = origin3D(frame.projection, batch)
-    const data = figureData3D(batch, root, settings, opacity)
+    const data = figureData3D(batch, frame.projection, root, settings, opacity)
     const matrix = frame.projection
     const depth = matrix[3]! * root.x + matrix[7]! * root.y + matrix[11]! * root.z + matrix[15]!
     const pixels = ((height * length3D({ x: matrix[1]!, y: matrix[5]!, z: matrix[9]! })) / Math.max(0.01, depth)) * 0.8

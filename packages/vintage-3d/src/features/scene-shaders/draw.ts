@@ -1,3 +1,4 @@
+import { glShadow3D, gpuShadow3D } from '../sun-shadow/pass.ts'
 import {
   glVertices3D,
   gpuVertices3D,
@@ -8,7 +9,8 @@ import {
   white3D,
   type Resources3D,
 } from '../geometry/resources.ts'
-import { headerGLSL, headerWGSL, type Command3D, type Shader3D } from './scene.ts'
+import { fragmentGLSL, headerGLSL, headerWGSL } from '../sun-shadow/headers.ts'
+import type { Command3D, Shader3D } from './scene.ts'
 
 export function link3D(gl: WebGL2RenderingContext, resources: Resources3D, vertex: string, fragment: string) {
   const program = resources.keep(gl.createProgram(), 0, (value) => gl.deleteProgram(value))
@@ -27,23 +29,32 @@ export function link3D(gl: WebGL2RenderingContext, resources: Resources3D, verte
   return program
 }
 export function glDraw3D(gl: WebGL2RenderingContext, resources: Resources3D) {
+  const shadow = glShadow3D(gl, resources)
   const programs = new Map<Shader3D, WebGLProgram>()
   const vertices = glVertices3D(gl, resources),
     image = glImages3D(gl, resources)
   function draw({ shader, vertices: points, data, image: source, cloth, blend }: Command3D) {
     let program = programs.get(shader)
     if (!program) {
-      program = link3D(gl, resources, headerGLSL + shader.vertex, headerGLSL + shader.fragment)
+      program = link3D(
+        gl,
+        resources,
+        headerGLSL + shader.vertex,
+        (shader.depthOnly ? '' : fragmentGLSL) + shader.fragment,
+      )
       programs.set(shader, program)
     }
     gl.useProgram(program)
     gl.uniform4fv(gl.getUniformLocation(program, 'd[0]'), data)
-    image(source ?? white3D, 0)
     image(cloth ?? still3D, 1)
     gl.uniform1i(gl.getUniformLocation(program, 'offsets'), 1)
     vertices(points, shader.layout)
     gl.depthMask(!blend)
-    gl.drawBuffers([gl.COLOR_ATTACHMENT0, blend ? gl.NONE : gl.COLOR_ATTACHMENT1])
+    if (!shader.depthOnly) {
+      image(source ?? white3D, 0)
+      shadow.bind(program, data)
+      gl.drawBuffers([gl.COLOR_ATTACHMENT0, blend ? gl.NONE : gl.COLOR_ATTACHMENT1])
+    }
     if (blend || shader.layout.instances) {
       gl.enable(gl.BLEND)
       gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
@@ -52,12 +63,13 @@ export function glDraw3D(gl: WebGL2RenderingContext, resources: Resources3D) {
     if (shader.layout.instances) gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, count)
     else gl.drawArrays(gl.TRIANGLES, 0, count)
   }
-  return { upload: vertices, draw }
+  return { upload: vertices, draw, shadow }
 }
 const wrap = (mode?: number) => (mode === 33071 ? 'clamp-to-edge' : mode === 33648 ? 'mirror-repeat' : 'repeat')
 export function gpuDraw3D(device: GPUDevice, resources: Resources3D) {
   const vertices = gpuVertices3D(device, resources),
     image = gpuImages3D(device, resources)
+  const shadow = gpuShadow3D(device, resources)
   const uniforms: GPUBuffer[] = []
   const samplers = new Map<number, GPUSampler>()
   const programs = new Map<Shader3D, GPURenderPipeline[]>()
@@ -78,18 +90,20 @@ export function gpuDraw3D(device: GPUDevice, resources: Resources3D) {
         depthStencil: { format: 'depth24plus', depthWriteEnabled: !blend, depthCompare: 'less' },
         fragment: {
           module,
-          targets: [
-            {
-              format: 'rgba8unorm',
-              ...((blend || shader.layout.instances) && {
-                blend: {
-                  color: { srcFactor: 'src-alpha', dstFactor: 'one-minus-src-alpha' },
-                  alpha: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' },
+          targets: shader.depthOnly
+            ? []
+            : [
+                {
+                  format: 'rgba8unorm',
+                  ...((blend || shader.layout.instances) && {
+                    blend: {
+                      color: { srcFactor: 'src-alpha', dstFactor: 'one-minus-src-alpha' },
+                      alpha: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' },
+                    },
+                  }),
                 },
-              }),
-            },
-            { format: 'r16uint', writeMask: blend ? 0 : GPUColorWrite.ALL },
-          ],
+                { format: 'r16uint', writeMask: blend ? 0 : GPUColorWrite.ALL },
+              ],
         },
       })
       variants[Number(blend)] = pipeline
@@ -113,7 +127,8 @@ export function gpuDraw3D(device: GPUDevice, resources: Resources3D) {
         }),
       )
     const entries: GPUBindGroupEntry[] = [{ binding: 0, resource: { buffer } }]
-    if (!shader.layout.instances)
+    if (!shader.depthOnly) entries.push(...shadow.entries)
+    if (!shader.depthOnly && !shader.layout.instances)
       entries.push({ binding: 1, resource: image(source) }, { binding: 2, resource: samplers.get(key)! })
     if (cloth) entries.push({ binding: 3, resource: image(cloth) })
     pass.setPipeline(pipeline)
@@ -124,6 +139,7 @@ export function gpuDraw3D(device: GPUDevice, resources: Resources3D) {
     else pass.draw(count)
   }
   return {
+    shadow,
     upload: vertices,
     draw,
     begin() {

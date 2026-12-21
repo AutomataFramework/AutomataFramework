@@ -60,3 +60,51 @@ export function shop3D(pane: boolean, gradient: boolean) {
   if (gradient) panel('print', 3.5, 0.86, 2.65, 1, 0.3, 107)
   return meshes
 }
+
+export function slab3D(
+  x: number,
+  y: number,
+  z: number,
+  width: number,
+  height: number,
+  depth: number,
+  material: string,
+  owner: number,
+): BuiltMesh3D {
+  const positions: number[] = [],
+    normals: number[] = [],
+    uv: number[] = []
+  function face(axis: number, sign: number) {
+    const across = (axis + 1) % 3,
+      down = (axis + 2) % 3
+    const size = [width, height, depth]
+    for (const [u, v] of [
+      [0, 0],
+      [1, 0],
+      [1, 1],
+      [0, 0],
+      [1, 1],
+      [0, 1],
+    ] as const) {
+      const corner = [x, y, z]
+      corner[axis] = corner[axis]! + (sign > 0 ? size[axis]! : 0)
+      corner[across] = corner[across]! + u * size[across]!
+      corner[down] = corner[down]! + v * size[down]!
+      positions.push(...corner)
+      normals.push(...size.map((_, i) => (i === axis ? sign : 0)))
+      uv.push(u * size[across]!, v * size[down]!)
+    }
+  }
+  for (const axis of [0, 1, 2]) for (const sign of [-1, 1]) face(axis, sign)
+  return {
+    owner,
+    material,
+    positions: new Float32Array(positions),
+    normals: new Float32Array(normals),
+    uv: new Float32Array(uv),
+    sky: new Uint8Array(36).fill(255),
+    bentNormals: new Int8Array(72).map((_, i) => (i % 2 ? 127 : 0)),
+    tangents: new Float32Array(108),
+    lightmapUV: new Float32Array(72),
+  }
+}

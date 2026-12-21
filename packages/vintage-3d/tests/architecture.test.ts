@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { resolve, relative } from 'node:path'
 import { layerProblems } from '../../../tests/lib/layers.ts'
 import manifest from '../package.json' with { type: 'json' }
@@ -10,12 +10,16 @@ test('RST-85 Vintage uses only lower layers, core and 3d, without browser global
     'settings',
     'material-shaders',
     'geometry',
+    'point-lights',
+    'sun-shadow',
     'scene-shaders',
     'figure-shaders',
     'figure-splats',
     'transparency',
     'pipeline',
   ]
+  expect(readdirSync(resolve(source, 'features')).toSorted()).toEqual(layers.toSorted())
+  expect(readdirSync(source).toSorted()).toEqual(['features', 'index.ts'])
   expect(layerProblems(source, layers)).toEqual([])
   const packages = ['@automataframework/3d', '@automataframework/core']
   expect(Object.keys(manifest.dependencies).toSorted()).toEqual(packages)

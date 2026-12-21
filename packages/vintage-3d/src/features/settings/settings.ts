@@ -1,3 +1,4 @@
+import type { Vector3D } from '@automataframework/core'
 import type { DrawList3D, LightField3D, TextureSource3D } from '@automataframework/3d'
 
 export function nativeGrid3D(width: number, height: number) {
@@ -21,7 +22,30 @@ export type ClothBinding3D = {
   /** One row of RGBA displacements, refreshed each draw. */
   offsets: Float32Array<ArrayBuffer>
 }
+export type PointLight3D = {
+  id?: string
+  position3D: Vector3D
+  radius: number
+  colour: readonly [number, number, number]
+  strength: number
+  cone?: { direction3D: Vector3D; innerCos: number; outerCos: number }
+  flicker?: { amplitude: number; rate: number; seed: number }
+}
+export type ContactPool3D = { position3D: Vector3D; radius: number; strength: number }
+export type Sun3D = {
+  sunKey: string
+  direction3D: Vector3D
+  colour: readonly [number, number, number]
+  strength: number
+  shadowRadius?: number
+}
 export type VintageSettings3D = {
+  pointLights?: readonly PointLight3D[]
+  contactPools?: readonly ContactPool3D[]
+  sun?: Sun3D
+  time?: () => number
+  lessMotion?: boolean
+  ambientStrength?: number
   atmosphere: Atmosphere3D
   palette: 'off' | 'resurrect64' | readonly string[]
   edges: boolean

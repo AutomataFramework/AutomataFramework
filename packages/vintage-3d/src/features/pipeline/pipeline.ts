@@ -1,6 +1,8 @@
 import type { FramePipeline3D, FrameTargets3D } from '@automataframework/3d'
 import { nativeGrid3D, vintageDefaults3D, type VintageSettings3D } from '../settings/settings.ts'
 import { resources3D, sceneLayout3D } from '../geometry/resources.ts'
+import { lighting3D } from '../sun-shadow/sun.ts'
+import type { Command3D } from '../scene-shaders/scene.ts'
 import { passes3D, prepareSurface3D } from '../transparency/order.ts'
 import { glPipeline3D } from './gl.ts'
 import { gpuPipeline3D } from './gpu.ts'
@@ -42,8 +44,12 @@ export function vintageCorePipeline3D(options: Partial<VintageSettings3D> = {}):
       }
     },
     draw(frame, shot, hooks) {
+      const lights = lighting3D(settings, shot.target3D)
+      const solid: Command3D[] = []
+      const pass = passes(frame, shot, frameTargets.width, frameTargets.height, (command) => solid.push(command))
+      renderer.shadow(lights, solid)
       const draw = surface.begin(frame.solid.background)
-      const pass = passes(frame, shot, frameTargets.width, frameTargets.height, draw)
+      for (const command of solid) draw(command)
       surface.finish()
       frameTargets.drawFaded = pass.drawFaded
       hooks.postSolid(frameTargets, frame)

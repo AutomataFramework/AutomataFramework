@@ -1,3 +1,4 @@
+import { cast3D } from '../sun-shadow/pass.ts'
 import type { GraphicsBackend3D } from '@automataframework/3d'
 import { targetTextures3D, type Resources3D } from '../geometry/resources.ts'
 import { readTexture3D } from '../geometry/read.ts'
@@ -51,5 +52,9 @@ export function gpuPipeline3D(
     }
     return { begin, finish, read, present: () => screen(colour, context.getCurrentTexture()) }
   }
-  return { upload: renderer.upload, resize, canvas: context.canvas }
+  function shadow(lights: Float32Array<ArrayBuffer>, solid: Command3D[]) {
+    renderer.begin()
+    renderer.shadow.render(lights, (pass) => cast3D(solid, lights, false, (command) => renderer.draw(pass, command)))
+  }
+  return { upload: renderer.upload, resize, canvas: context.canvas, shadow }
 }

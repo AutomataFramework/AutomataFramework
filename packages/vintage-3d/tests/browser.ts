@@ -3,7 +3,6 @@ import {
   camera3D,
   light3D,
   drawFigure3D,
-  drawCapsule3D,
   openStage3D,
   readBuiltScene3D,
   readLightField3D,
@@ -14,17 +13,38 @@ import {
 import { spawnFigure3D, stepFigures3D, pose3D } from '@automataframework/3d/scene'
 import { automataBase3D } from '../../base-3d/src/index.ts'
 import { vintageCorePipeline3D, type ClothBinding3D } from '../src/index.ts'
-import { shop3D } from './hall.ts'
+import { shop3D, slab3D } from './hall.ts'
 const at = (x: number, y: number, z: number) => ({ x, y, z })
 const bytes = async (path: string) => new Uint8Array(await (await fetch(path)).arrayBuffer())
 const encode = (values: Uint16Array | Float32Array) => new Uint8Array(values.buffer).toBase64()
-async function render(mode: 'mesh' | 'splat', variant: 'normal' | 'pane' | 'night' | 'gradient') {
+async function render(
+  mode: 'mesh' | 'splat',
+  variant: 'normal' | 'pane' | 'night' | 'gradient' | 'day' | 'dusk' | 'unlit',
+) {
   WebGL2RenderingContext.prototype.getExtension = () => {
     throw Error('Unexpected extension')
   }
   const lightField = readLightField3D(await bytes('light.bin'))
   const built = readBuiltScene3D(await bytes('shell.glb'), { light: lightField })
-  const scene = { meshes: [...built.meshes, ...shop3D(variant === 'pane', variant === 'gradient')] }
+  const courtyard = variant === 'day' || variant === 'dusk' || variant === 'unlit'
+  const dusk = variant === 'dusk' || variant === 'unlit'
+  const meshes = [...built.meshes, ...shop3D(variant === 'pane', variant === 'gradient')]
+  if (courtyard) {
+    // Open the west side so the low sun reaches the floor.
+    for (const mesh of built.meshes)
+      if (mesh.positions.every((value, i) => i % 3 !== 0 || Math.abs(value) < 0.001))
+        meshes.splice(meshes.indexOf(mesh), 1)
+    meshes.push(
+      slab3D(-0.12, 0, 0, 0.12, 0.8, 6, 'brick', 113),
+      slab3D(1.74, 0, 1.33, 0.36, 2.6, 0.36, 'stone', 110),
+      slab3D(1.65, 0, 1.24, 0.54, 0.18, 0.54, 'slate', 111),
+      slab3D(1.7, 0.18, 1.29, 0.44, 0.12, 0.44, 'stone', 112),
+    )
+  }
+  const scene = { meshes }
+  const feet = [at(3.4, 0, 1.32), at(4.6, 0, 1.88)]
+  const pools = feet.map((position3D) => ({ position3D, radius: 0.55, strength: 0.56 }))
+  if (courtyard) pools.push({ position3D: at(1.92, 0, 1.51), radius: 0.78, strength: 0.7 })
   const print = { width: 1024, height: 8, bytes: new Uint8Array(1024 * 8 * 4), wrapS: 33071 }
   for (let i = 0; i < 8192; i++) {
     const red = 48 + Math.floor((i % 1024) / 8)
@@ -44,7 +64,32 @@ async function render(mode: 'mesh' | 'splat', variant: 'normal' | 'pane' | 'nigh
     },
     lightField,
     textures: { print },
-    atmosphere: variant === 'night' ? 'night' : 'day',
+    atmosphere: dusk ? 'dusk' : variant === 'night' ? 'night' : 'day',
+    contactPools: pools,
+    ...(courtyard && {
+      ambientStrength: dusk ? 0.78 : 0.62,
+      sun: {
+        sunKey: dusk ? 'dusk' : 'day',
+        direction3D: at(-1, 0.74, 0.49),
+        colour: [1, 0.9, 0.72] as const,
+        strength: dusk ? 0.14 : 1.06,
+        shadowRadius: 5,
+      },
+    }),
+    pointLights:
+      variant === 'dusk'
+        ? [
+            { position3D: at(4, 1.76, 0.73), colour: [1, 0.5, 0.18], radius: 2.05, strength: 0.48 },
+            // Warm front fill keeps both faces readable against the backlit doorway.
+            { position3D: at(3.94, 1.82, 2.78), colour: [1, 0.8, 0.54], radius: 2.95, strength: 0.86 },
+            ...[1.91, 6.09].map((x) => ({
+              position3D: at(x, 1.1, 0.84),
+              colour: [1, 0.48, 0.16] as const,
+              radius: 2,
+              strength: 0.52,
+            })),
+          ]
+        : [],
   })
   let backend: GraphicsBackend3D
   const counts: number[] = [],
@@ -101,25 +146,25 @@ async function render(mode: 'mesh' | 'splat', variant: 'normal' | 'pane' | 'nigh
     }),
   )
   counts.push(backend!.gpuBytes())
+  let showFigures = true
   const game: Game<number> = {
     init(_, world) {
-      for (const [index, { id }] of automataBase3D.entries())
-        spawnFigure3D(world, id, { position3D: at(index ? 4.6 : 3.4, 0, index ? 1.88 : 1.32) })
+      for (const [index, { id }] of automataBase3D.entries()) spawnFigure3D(world, id, { position3D: feet[index]! })
       stepFigures3D(world)
       return 0
     },
     update: (state) => state,
     draw({ world }) {
-      camera3D({ position3D: at(4.23, 1.26, 4.37), target3D: at(4, 0.86, 1.6), near: 0.2, far: 20 })
+      camera3D({
+        position3D: courtyard ? at(3.92, 1.91, 4.68) : at(4.23, 1.26, 4.37),
+        target3D: courtyard ? at(4, 0.81, 1.52) : at(4, 0.86, 1.6),
+        near: 0.2,
+        far: 20,
+      })
       light3D({ ambient: 0.5, sunDirection3D: at(-0.55, 0.72, 0.8) })
+      if (!showFigures) return
       const poses = [...world.query(pose3D)]
       for (const [index, { id }] of automataBase3D.entries()) {
-        drawCapsule3D({
-          position3D: at(index ? 4.6 : 3.4, 0.005, index ? 1.88 : 1.32),
-          scale3D: at(0.64, 0.005, 0.4),
-          color: '#4b4140',
-          owner: 99,
-        })
         drawFigure3D(id, poses[index]!.get(pose3D)!, { owner: 60001 + index })
       }
     },
@@ -129,12 +174,27 @@ async function render(mode: 'mesh' | 'splat', variant: 'normal' | 'pane' | 'nigh
   function draw(width: number, height: number) {
     stage.fit(width, height)
     stage.draw(game, state)
-    return variant === 'normal' ? stage.canvas.toDataURL() : ''
+    return variant === 'normal' || courtyard ? stage.canvas.toDataURL() : ''
   }
   const native = draw(640, 360)
   const { colour, owner, depth, width, height } = await stage.readTargets3D()
   const beforeGlass = await solid
   const display = draw(1280, 720)
+  let castPixels = 0,
+    contactPixels = 0
+  if (variant === 'day') {
+    showFigures = false
+    stage.draw(game, state)
+    const bare = await stage.readTargets3D()
+    pools.length = 0
+    stage.draw(game, state)
+    const clear = await stage.readTargets3D()
+    owner.forEach((id, i) => {
+      if (id !== bare.owner[i] || id === 0 || Math.floor(i / 640) < 210) return
+      if (bare.colour[i * 4]! > colour[i * 4]! + 8) castPixels++
+      if (clear.colour[i * 4]! > bare.colour[i * 4]! + 8 && i % 640 > 160) contactPixels++
+    })
+  }
   let shifted = 0
   if (variant === 'normal') {
     for (const binding of bindings.values()) binding.offsets[0] = 0.35
@@ -167,6 +227,8 @@ async function render(mode: 'mesh' | 'splat', variant: 'normal' | 'pane' | 'nigh
     errors,
     kind: handle.kind,
     shifted,
+    castPixels,
+    contactPixels,
     exposedWindow:
       beforeGlass && owner.some((id, index) => id === 105 && colour[index * 4] === beforeGlass.colour[index * 4]),
     beforeGlass: beforeGlass?.colour[4 * (140 * 640 + 246)],

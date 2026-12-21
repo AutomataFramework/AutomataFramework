@@ -1,10 +1,12 @@
+import { cast3D } from '../sun-shadow/pass.ts'
+import type { Command3D } from '../scene-shaders/scene.ts'
 import type { Resources3D } from '../geometry/resources.ts'
 import { glDraw3D } from '../scene-shaders/draw.ts'
 import { glScreen3D, readScene3D } from '../scene-shaders/screen.ts'
 
 export function glPipeline3D(gl: WebGL2RenderingContext, resources: Resources3D, bloom: boolean) {
   const screen = glScreen3D(gl, resources, bloom)
-  const { upload, draw } = glDraw3D(gl, resources)
+  const { upload, draw, shadow } = glDraw3D(gl, resources)
   const first = gl.COLOR_ATTACHMENT0,
     second = gl.COLOR_ATTACHMENT1
   function resize(width: number, height: number, targets: Resources3D) {
@@ -52,5 +54,9 @@ export function glPipeline3D(gl: WebGL2RenderingContext, resources: Resources3D,
       present: () => screen(colour, null, gl.drawingBufferWidth, gl.drawingBufferHeight),
     }
   }
-  return { upload, resize, canvas: gl.canvas }
+  function renderShadow(lights: Float32Array<ArrayBuffer>, solid: Command3D[]) {
+    shadow.begin(lights)
+    cast3D(solid, lights, true, draw)
+  }
+  return { upload, resize, canvas: gl.canvas, shadow: renderShadow }
 }

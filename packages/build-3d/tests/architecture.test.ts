@@ -23,9 +23,10 @@ const levels = new Map([
   ['light-sky', 9],
   ['light-trace', 10],
   ['light-probes', 11],
-  ['build', 12],
-  ['commands', 13],
-  ['index.ts', 14],
+  ['splat-scatter', 12],
+  ['build', 13],
+  ['commands', 14],
+  ['index.ts', 15],
 ])
 const owner = (file: string) => file.replace(/^features\//, '').split('/')[0]!
 
@@ -49,6 +50,7 @@ test('build-3d has independent codecs below pictures, inspection and commands', 
       'light-sky',
       'light-trace',
       'light-probes',
+      'splat-scatter',
       'build',
       'commands',
     ]),

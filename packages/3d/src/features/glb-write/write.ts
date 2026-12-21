@@ -48,6 +48,17 @@ export function writeGlb(
   data: ReturnType<typeof splats>,
   mark: (binary: Uint8Array) => unknown,
 ) {
+  return encode(data, skin && { skin, rig: skeleton(model, skin), joints: data.joints, weights: data.weights }, mark)
+}
+type StaticSplats = Omit<ReturnType<typeof splats>, 'joints' | 'weights'>
+export function writeStaticSplats3D(data: StaticSplats): Uint8Array {
+  return encode(data)
+}
+function encode(
+  data: StaticSplats,
+  binding?: { skin: Skin3D; rig: ReturnType<typeof skeleton>; joints: Uint8Array; weights: Float32Array },
+  mark?: (binary: Uint8Array) => unknown,
+) {
   const pieces: Buffer[] = []
   const bufferViews: { buffer: number; byteOffset: number; byteLength: number }[] = []
   const accessors: { bufferView: number; componentType: number; count: number; type: string }[] = []
@@ -77,9 +88,9 @@ export function writeGlb(
     [extension + ':SCALE']: add(data.scales, 'VEC3', 3),
     [extension + ':OPACITY']: add(data.opacity, 'SCALAR', 1),
     [extension + ':SH_DEGREE_0_COEF_0']: add(data.colours, 'VEC3', 3),
-    ...(skin ? { JOINTS_0: add(data.joints, 'VEC4', 4), WEIGHTS_0: add(data.weights, 'VEC4', 4) } : {}),
+    ...(binding ? { JOINTS_0: add(binding.joints, 'VEC4', 4), WEIGHTS_0: add(binding.weights, 'VEC4', 4) } : {}),
   }
-  const rig = skin && skeleton(model, skin)
+  const { skin, rig } = binding ?? {}
   const skins =
     skin && rig
       ? [
@@ -97,7 +108,9 @@ export function writeGlb(
   const extensions = { [extension]: { kernel: 'ellipse', colorSpace: 'srgb_rec709_display' } }
   return pack(
     {
-      asset: { version: '2.0', generator: 'automata bake', extras: { automataBake: mark(binary) } },
+      asset: mark
+        ? { version: '2.0', generator: 'automata bake', extras: { automataBake: mark(binary) } }
+        : { version: '2.0', extras: { automataBake: { format: 1 } } },
       extensionsUsed: [extension],
       extensionsRequired: [extension],
       buffers: [{ byteLength: binary.length }],

@@ -122,18 +122,15 @@ export function isBuiltFresh3D(cwd: string, content: readonly Entry[], profile?:
   return checkBuiltEnvironment3D(cwd, content, profile).length === 0
 }
 
-function write(cwd: string, input: Source, profile: Profile) {
-  const { plan } = input
-  const base = folder(plan.id)
-  const world = buildWorld3D(plan)
-  const { shell } = buildSurfaces3D(plan)
-  const files = [json(world), shell, json(buildColliders3D(plan)), bakeLight3D({ world, shell }, profile)]
+export function outputWriter(cwd: string, id: string) {
+  const base = folder(id)
   for (const directory of ['public/built', base.slice(0, -1)]) {
     const path = join(cwd, directory)
     if (!existsSync(path)) mkdirSync(path)
     if (!lstatSync(path).isDirectory()) throw Error()
   }
-  function save(path: string, data: string | Uint8Array) {
+  return function save(name: string, data: string | Uint8Array) {
+    const path = base + name
     const target = join(cwd, path)
     const temporary = target + '.' + randomUUID()
     try {
@@ -144,11 +141,23 @@ function write(cwd: string, input: Source, profile: Profile) {
     }
     return { path, sha256: hash(data) }
   }
-  const outputs = files.map((data, index) => save(base + names[index], data))
-  save(base + 'manifest.json', manifest(input, outputs, profile))
 }
 
-export function buildEnvironment3D(cwd: string, id?: string, profile?: Profile): Result<string[]> {
+function write(cwd: string, input: Source, profile: Profile) {
+  const { plan } = input
+  const save = outputWriter(cwd, plan.id)
+  const world = buildWorld3D(plan)
+  const { shell } = buildSurfaces3D(plan)
+  const files = [json(world), shell, json(buildColliders3D(plan)), bakeLight3D({ world, shell }, profile)]
+  const outputs = files.map((data, index) => save(names[index]!, data))
+  save('manifest.json', manifest(input, outputs, profile))
+}
+
+export function withSectorPlans(
+  cwd: string,
+  id: string | undefined,
+  run: (input: Source) => Result<string[]>,
+): Result<string[]> {
   let file = 'automata.json'
   try {
     const root = join(cwd, 'public')
@@ -180,9 +189,9 @@ export function buildEnvironment3D(cwd: string, id?: string, profile?: Profile):
     const built: string[] = []
     for (const input of inputs) {
       file = folder(input.plan.id).slice(7)
-      if (!inspect(cwd, input, profile)) continue
-      write(cwd, input, profile)
-      built.push(input.plan.id)
+      const result = run(input)
+      if (!result.ok) return result
+      built.push(...result.value)
     }
     return { ok: true, value: built }
   } catch {
@@ -198,4 +207,12 @@ export function buildEnvironment3D(cwd: string, id?: string, profile?: Profile):
       ],
     }
   }
+}
+
+export function buildEnvironment3D(cwd: string, id?: string, profile?: Profile): Result<string[]> {
+  return withSectorPlans(cwd, id, (input) => {
+    if (!inspect(cwd, input, profile)) return { ok: true, value: [] }
+    write(cwd, input, profile)
+    return { ok: true, value: [input.plan.id] }
+  })
 }

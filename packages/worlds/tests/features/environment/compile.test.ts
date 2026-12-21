@@ -29,12 +29,14 @@ test('PHY-66 and PHY-69 the scene resolves with physics alone and preserves surf
     components: { body3D: { type: 'fixed', shapes: [{ ground: 'stone' }] } },
   })
   expect(Object.keys(built.models)).toEqual(['harbour/bench'])
+})
+test('RST-29 an omitted piece surface compiles as mesh', () => {
   const plain = compileEnvironment3D({
     ...harbour,
     map: undefined,
     pieces: { ...harbour.pieces, oak: { model: 'tree-oak' } },
   })
-  expect(plain.scene.objects.find((item) => item.id === 'tree')).not.toHaveProperty('surface')
+  expect(plain.scene.objects.find((item) => item.id === 'tree')).toMatchObject({ surface: 'mesh' })
   expect(plain.map).toBeNull()
 })
 test('PHY-67 a door blocks both edges in graph order', () => {

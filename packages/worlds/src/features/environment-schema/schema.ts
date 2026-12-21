@@ -34,7 +34,10 @@ const asset = z.strictObject({ model: id, surface, collider: z.array(collider).o
 const piece = z.unknown().transform((value, context) => {
   const schema = value && typeof value === 'object' && 'parts' in value ? crafted : asset
   const parsed = schema.safeParse(value)
-  if (parsed.success) return parsed.data
+  if (parsed.success) {
+    if ('model' in parsed.data) parsed.data.surface ??= 'mesh'
+    return parsed.data
+  }
   for (const issue of parsed.error.issues)
     context.addIssue({
       code: 'custom',

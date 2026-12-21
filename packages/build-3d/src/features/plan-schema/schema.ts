@@ -63,6 +63,33 @@ const opening = z.strictObject({
   fade: z.boolean().optional(),
 })
 const on = z.string().min(1)
+const placement = z
+  .strictObject({
+    id,
+    asset: id,
+    sector: id,
+    position2D: point,
+    turn: number.optional(),
+    class: z.enum(['prop-small', 'prop', 'prop-large', 'structure', 'tree', 'foliage', 'soft']).optional(),
+    surface: z.enum(['mesh', 'splat']).optional(),
+  })
+  .superRefine((item, context) => {
+    if (item.surface !== undefined && item.class !== 'soft' && item.class !== 'foliage')
+      context.addIssue({
+        code: 'custom',
+        path: ['surface'],
+        message: 'Only foliage and soft assets can choose a surface.',
+        params: { sentence: true, fix: 'Remove the surface field.' },
+      })
+  })
+const scatter = z.strictObject({
+  id,
+  on,
+  radius: number.positive(),
+  count: z.int().positive().max(262144),
+  kind: z.enum(['canopy', 'bush', 'moss', 'ivy', 'cloud', 'mist', 'vista']),
+  target3D: position.optional(),
+})
 export const sectorsSchema3D = z
   .strictObject({
     format: z.literal(1),
@@ -83,12 +110,8 @@ export const sectorsSchema3D = z
         }),
       )
       .optional(),
-    assets: z
-      .array(z.strictObject({ id, asset: id, sector: id, position2D: point, turn: number.optional() }))
-      .optional(),
-    splats: z
-      .array(z.strictObject({ id, kind: id, on, radius: number.positive(), count: z.int().positive() }))
-      .optional(),
+    assets: z.array(placement).optional(),
+    splats: z.array(scatter).optional(),
     decals: z
       .array(
         z.strictObject({
@@ -106,9 +129,9 @@ export const sectorsSchema3D = z
       .optional(),
   })
   .superRefine((plan, context) => {
-    for (const key of ['sectors', 'openings'] as const) {
+    for (const key of ['sectors', 'openings', 'assets', 'splats'] as const) {
       const seen = new Set<string>()
-      for (const [index, item] of plan[key].entries()) {
+      for (const [index, item] of (plan[key] ?? []).entries()) {
         if (seen.has(item.id))
           context.addIssue({
             code: 'custom',

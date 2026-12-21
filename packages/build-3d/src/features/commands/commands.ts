@@ -1,3 +1,4 @@
+import { splatsScatter } from './splats.ts'
 import { buildEnvironment3D } from '../build/build.ts'
 import { environmentLight } from './light.ts'
 import { environmentCheck } from './environment.ts'
@@ -75,4 +76,5 @@ export const commands3D = [
     },
   },
   environmentLight,
+  splatsScatter,
 ]

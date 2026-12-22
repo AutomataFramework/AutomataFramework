@@ -17,6 +17,7 @@ const schema = z.strictObject({
     .optional(),
   bake: z
     .strictObject({
+      interpolateBindings: z.boolean().optional(),
       seed: z.int().default(1),
       count: z.int().min(100).max(262144).default(20000),
       density: z.strictObject({ face: density.default(4), hands: density.default(3) }).prefault({}),

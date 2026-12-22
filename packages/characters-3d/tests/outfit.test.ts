@@ -13,8 +13,10 @@ import {
   drapeGarment3D,
   buildOutfit3D,
   shapeBody3D,
+  shapeFace3D,
   defaultAppearance3D,
 } from '../src/author.ts'
+import { bodyRegions3D, dyeSkin3D } from '../src/features/skin-paint/skin.ts'
 import { intersections } from './intersections.ts'
 
 for (const base of ['automata-boy', 'automata-girl'] as const) {
@@ -153,38 +155,106 @@ test('all three patterns and three fabric colours', () => {
   }
 })
 
-test('a custom skin replaces the source alongside the painted fabrics', { timeout: 30_000 }, () => {
-  const recipe = defaultAppearance3D('automata-boy')
-  recipe.skin = '#123456'
-  recipe.outfit[0]!.pattern = 'sash'
-  recipe.outfit[0]!.seams!.pop()
-  const body = shapeBody3D(recipe.base, { ...recipe.body, height: 174, shoulders: 0.65 })
-  const garment = buildOutfit3D(body, recipe.outfit)
-  const hair = buildHair3D(body, recipe.hair)
-  const bytes = Buffer.from(buildAtlas3D(body, garment, hair, recipe).png)
-  const chunks: string[] = []
-  const colours = new Set(
-    [recipe.skin, ...Object.values(recipe.outfit[0]!.fabric)].map((value) => parseInt(value.slice(1), 16)),
-  )
-  for (let i = 8; i < bytes.length;) {
-    const end = i + 8 + bytes.readUInt32BE(i)
-    const name = bytes.toString('ascii', i + 4, i + 8)
-    chunks.push(name)
-    if (name === 'IDAT') {
-      const rows = inflateSync(bytes.subarray(i + 8, end))
-      const stride = 2048 * 3 + 1
-      for (let row = 0; row < rows.length; row += stride) {
-        assert.equal(rows[row], 1)
-        for (let pixel = row + 1; pixel < row + stride; pixel += 3) {
-          if (pixel > row + 3) for (let j = pixel; j < pixel + 3; j++) rows[j] = rows[j]! + rows[j - 3]!
-          colours.delete(rows.readUIntBE(pixel, 3))
-        }
-      }
-    }
-    i = end + 4
+test('warm crease shadow and lower lid receive the full dye', () => {
+  for (const base of ['automata-boy', 'automata-girl'] as const) {
+    const body = shapeBody3D(base, defaultAppearance3D(base).body)
+    const pixels = new Uint8Array(1024 * 1024 * 4).fill(180)
+    const boy = base === 'automata-boy'
+    const at = 4 * (boy ? 215 * 1024 + 375 : 612 * 1024 + 609)
+    pixels.set(boy ? [0x51, 0x1a, 0x0f] : [191, 163, 142], at)
+    dyeSkin3D(body, bodyRegions3D(body, body.faceFrame.reference), pixels, 1024, [120, 40, 54])
+    assert.deepEqual(Array.from(pixels.subarray(at, at + 3)), boy ? [28, 9, 12] : [113, 38, 51])
   }
-  assert.deepEqual(chunks, ['IHDR', 'IDAT', 'IEND'])
-  assert.equal(colours.size, 0)
+})
+
+test('a custom skin preserves facial paint and shading alongside the painted fabrics', { timeout: 30_000 }, () => {
+  for (const base of ['automata-boy', 'automata-girl'] as const)
+    for (const dye of ['#123456', '#ffddbb']) {
+      const recipe = defaultAppearance3D(base)
+      recipe.skin = dye
+      recipe.outfit[0]!.pattern = 'sash'
+      recipe.outfit[0]!.seams!.pop()
+      const body = shapeFace3D(
+        shapeBody3D(recipe.base, { ...recipe.body, height: 190, headTilt: 10, shoulders: 0.65 }),
+        dye === '#123456' ? { ...recipe.face, jaw: 0.6 } : recipe.face,
+      )
+      const garment = buildOutfit3D(body, recipe.outfit)
+      const hair = buildHair3D(body, recipe.hair)
+      const bytes = Buffer.from(buildAtlas3D(body, garment, hair, recipe).png)
+      const chunks: string[] = []
+      const skinTone = base === 'automata-girl' && dye === '#ffddbb' ? '#f5b985' : recipe.skin
+      const colours = new Set(
+        [skinTone, ...Object.values(recipe.outfit[0]!.fabric)].map((value) => parseInt(value.slice(1), 16)),
+      )
+      for (let i = 8; i < bytes.length;) {
+        const end = i + 8 + bytes.readUInt32BE(i)
+        const name = bytes.toString('ascii', i + 4, i + 8)
+        chunks.push(name)
+        if (name === 'IDAT') {
+          const rows = inflateSync(bytes.subarray(i + 8, end))
+          const stride = 2048 * 3 + 1
+          for (let row = 0; row < rows.length; row += stride) {
+            assert.equal(rows[row], 1)
+            for (let pixel = row + 1; pixel < row + stride; pixel += 3) {
+              if (pixel > row + 3) for (let j = pixel; j < pixel + 3; j++) rows[j] = rows[j]! + rows[j - 3]!
+              colours.delete(rows.readUIntBE(pixel, 3))
+            }
+          }
+          const pixel = (x: number, y: number) => rows.readUIntBE(y * stride + 1 + x * 3, 3)
+          function lip(colour: number, original: number, cheek: number) {
+            const red = original >> 16,
+              green = (original >> 8) & 255,
+              blue = original & 255
+            const luma = 0.3 * red + 0.6 * green + 0.1 * blue
+            const dyed = Math.min(255, Math.round((luma * parseInt(skinTone.slice(3, 5), 16)) / 180))
+            const blend = (((colour >> 8) & 255) - green) / (dyed - green)
+            assert.ok(
+              Math.abs(blend - (base === 'automata-girl' ? 0.44 : 0.4)) < 0.035,
+              'lip core blends with the complexion',
+            )
+            assert.notEqual(colour, cheek, 'lip retains contrast')
+          }
+          // Fixed source texels on the published face, sampled after atlas packing.
+          if (base === 'automata-girl') {
+            assert.equal(pixel(225, 423), 0xd4d4c8, 'sclera')
+            assert.equal(pixel(601, 620), 0x351b00, 'amber iris')
+            assert.equal(pixel(502, 1002), 0x3f2309, 'brown iris')
+            assert.equal(pixel(602, 622), 0x2f1603, 'iris')
+            assert.equal(pixel(500, 860), 0x060804, 'lashes')
+            assert.equal(pixel(492, 908), 0x68432a, 'brow')
+            assert.equal(pixel(602, 613), 0xe5e8ec, 'eye highlight')
+            assert.equal(pixel(499, 1006), 0xe1dfe5, 'outer sclera')
+            assert.notEqual(pixel(495, 1002), 0xaf8b71, 'lower lid takes the dye')
+            assert.notEqual(pixel(799, 66), 0x8b5940, 'inner corner takes the dye')
+            assert.notEqual(pixel(256, 401), 0x925f40, 'lid takes the dye')
+            lip(pixel(174, 377), 0xc48e75, pixel(204, 419))
+            assert.notEqual(pixel(204, 419), 0xdea688, 'cheek takes the dye')
+            assert.notEqual(pixel(204, 419), pixel(271, 386), 'forehead keeps its highlight')
+          } else {
+            assert.equal(pixel(637, 707), 0xece2de, 'sclera')
+            assert.equal(pixel(155, 290), 0x50270f, 'lower amber iris')
+            assert.equal(pixel(154, 292), 0x582d12, 'brown iris')
+            assert.equal(pixel(161, 294), 0x1b1310, 'iris')
+            assert.equal(pixel(5, 935), 0x040102, 'lashes')
+            assert.equal(pixel(378, 225), 0x241107, 'brow')
+            assert.equal(pixel(160, 291), 0xd9d6da, 'eye highlight')
+            assert.equal(pixel(632, 716), 0xd6d2d1, 'outer sclera')
+            assert.equal(pixel(258, 795), 0x4d2715, 'upper brow')
+            assert.equal(pixel(269, 646), 0x200703, 'outer brow tail')
+            assert.notEqual(pixel(323, 1003), 0x955544, 'lower lid takes the dye')
+            assert.notEqual(pixel(377, 205), 0x9c684e, 'inner corner takes the dye')
+            assert.notEqual(pixel(667, 369), 0x5d2d1b, 'under-brow crease takes the dye')
+            assert.notEqual(pixel(663, 364), 0x5b2d1d, 'lid takes the dye')
+            lip(pixel(745, 891), 0xa15e4c, pixel(63, 235))
+            assert.notEqual(pixel(63, 235), 0xc68768, 'cheek takes the dye')
+            assert.notEqual(pixel(63, 235), pixel(354, 261), 'forehead keeps its highlight')
+          }
+        }
+        i = end + 4
+      }
+      assert.deepEqual(chunks, ['IHDR', 'IDAT', 'IEND'])
+      assert.equal(colours.size, 0)
+    }
 })
 
 test('RST-116 a single cuff weld removes one column and shares every normal', () => {

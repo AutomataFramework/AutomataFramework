@@ -8,7 +8,11 @@ import { splats } from '../bake-splats/splats.ts'
 import { writeGlb } from '../glb-write/write.ts'
 
 const sha256 = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex')
-function settings(bytes: Uint8Array, { seed, count, density, names }: BakeOptions3D, format: number) {
+function settings(
+  bytes: Uint8Array,
+  { seed, count, density, names, interpolateBindings }: BakeOptions3D,
+  format: number,
+) {
   const joints = names.joints
   const rig = {
     names: names.names,
@@ -20,7 +24,15 @@ function settings(bytes: Uint8Array, { seed, count, density, names }: BakeOption
           .map((key) => [key, joints[key]]),
       ),
   }
-  return { format, source: sha256(bytes), seed, count, density: { face: density.face, hands: density.hands }, rig }
+  return {
+    format,
+    ...(interpolateBindings && { interpolateBindings }),
+    source: sha256(bytes),
+    seed,
+    count,
+    density: { face: density.face, hands: density.hands },
+    rig,
+  }
 }
 const basename = (file: string) => file.split(/[\\/]/).at(-1)!
 export function bakeModel3D(file: string, bytes: Uint8Array, options: BakeOptions3D): Result<Uint8Array> {

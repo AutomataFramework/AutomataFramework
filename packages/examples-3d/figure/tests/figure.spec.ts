@@ -528,7 +528,8 @@ for (const backend of ['webgl2', 'webgpu']) {
       expect.soft(mask.missed, JSON.stringify(result)).toBeLessThanOrEqual(0.02)
       expect.soft(mask.mismatch, JSON.stringify(result)).toBeLessThanOrEqual(0.15)
       expect.soft(mask.holes, JSON.stringify(result)).toBeLessThanOrEqual(0.001)
-      expect.soft(mask.difference).toBeGreaterThanOrEqual(25)
+      expect.soft(mask.difference).toBeGreaterThanOrEqual(10)
+      expect.soft(mask.difference).toBeLessThanOrEqual(30)
     }
     const loaded = new Set<string>()
     await page.route('**/*.splat.glb', (route) => {

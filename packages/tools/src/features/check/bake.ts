@@ -4,7 +4,8 @@ import { readFileSync, writeFileSync, existsSync, realpathSync, renameSync, rmSy
 import { dirname, join, relative } from 'node:path'
 import type { SceneModule } from './models.ts'
 
-type Options = { count: number; seed: number; density: { face: number; hands: number }; names: { names: string } }
+type Sampling = { count: number; seed: number; density: { face: number; hands: number } }
+type Options = Sampling & { interpolateBindings?: boolean | undefined; names: { names: string } }
 type Figure = { model: string; surface: string; bake: Omit<Options, 'names'>; rig: Options['names'] }
 export type Baker = {
   bakeModel3D(file: string, bytes: Uint8Array, options: Options): Result<Uint8Array>

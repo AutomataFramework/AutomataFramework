@@ -64,7 +64,10 @@ function deform({ geometry, joints, uniforms }: Batch3D): Batch3D {
   }
   return { geometry: { ...geometry, vertices }, uniforms }
 }
-function ellipses({ width, height, colour, owner, depth }: Targets3D, { geometry: { vertices }, uniforms }: Batch3D) {
+function ellipses(
+  { width, height, colour, owner, depth }: Targets3D,
+  { geometry: { vertices, skin }, uniforms }: Batch3D,
+) {
   for (let start = 0; start < vertices.length; start += 16) {
     const vector = (offset: number) => ({
       x: vertices[start + offset]!,
@@ -74,7 +77,7 @@ function ellipses({ width, height, colour, owner, depth }: Targets3D, { geometry
     const centre = transform3D(uniforms, vector(0))
     const distance = centre.z / centre.w
     const opacity = vertices[start + 15]!
-    if (centre.w <= 0.12 || distance < 0 || distance >= 1 || opacity < 0.5) continue
+    if (centre.w <= 0.12 || distance < 0 || distance >= 1 || opacity < (skin ? 0.08 : 0.5)) continue
     const horizontal = centre.x / centre.w,
       vertical = centre.y / centre.w
     if (Math.abs(horizontal) > 1.35 || Math.abs(vertical) > 1.35) continue
@@ -129,7 +132,9 @@ function ellipses({ width, height, colour, owner, depth }: Targets3D, { geometry
         if (!span || left === right) continue
         const v = 1 - u - delta / span
         const radius = (2 * u - 1) ** 2 + (2 * v - 1) ** 2
-        if (radius > 1 || opacity * Math.exp(-0.5 * radius) < 0.5) continue
+        const edge = clamp(2 * radius - 1)
+        const coverage = 1 - edge * edge * (3 - 2 * edge)
+        if (radius > 1 || (skin ? opacity * coverage < 0.08 : opacity * Math.exp(-0.5 * radius) < 0.5)) continue
         owner[index] = uniforms[35]!
         depth[index] = distance
         for (let channel = 0; channel < 3; channel++)

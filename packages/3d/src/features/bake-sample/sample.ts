@@ -1,10 +1,18 @@
+import * as visibility from '../bake-visibility/visibility.ts'
+import { normalize3D } from '@automataframework/core'
 import { boneNames3D } from '../bone-names/names.ts'
 import type { Skin3D } from '../gltf-skins/read.ts'
 import type { Model3D } from '../gltf-meshes/model.ts'
 import { ModelError } from '../glb/read.ts'
 
 export type RigNames3D = { names: 'humanoid' | 'own'; joints?: Record<string, string> }
-export type BakeOptions3D = { seed: number; count: number; density: { face: number; hands: number }; names: RigNames3D }
+export type BakeOptions3D = {
+  interpolateBindings?: boolean | undefined
+  seed: number
+  count: number
+  density: { face: number; hands: number }
+  names: RigNames3D
+}
 function generator(seed: number) {
   return () => {
     seed = (seed + 0x6d2b79f5) | 0
@@ -26,9 +34,30 @@ function factors(skin: Skin3D, { names, density }: BakeOptions3D) {
     return 1
   })
 }
-type Triangle = { triangle: number; part: number; corners: number[]; normal: number[]; factor: number; end: number }
+export function authoredRegions(model: Model3D) {
+  const extras = model.source.extras
+  return (
+    model.meshes.length > 0 &&
+    model.meshes.every((mesh) => Boolean(mesh.regions)) &&
+    !!extras &&
+    typeof extras === 'object' &&
+    'automataRegions' in extras &&
+    extras.automataRegions === 1
+  )
+}
+
+type Triangle = {
+  border: visibility.Border
+  triangle: number
+  part: number
+  corners: number[]
+  normal: number[]
+  factor: number
+  end: number
+}
 export function triangles(model: Model3D, skin: Skin3D | undefined, options: BakeOptions3D) {
   const regions = skin ? factors(skin, options) : []
+  const hidden = authoredRegions(model) ? visibility.garmentIndex(model) : undefined
   const result: Triangle[] = []
   let total = 0
   const order = model.source.meshes.flatMap((mesh) => mesh.primitives.map((primitive) => primitive.attributes))
@@ -44,8 +73,13 @@ export function triangles(model: Model3D, skin: Skin3D | undefined, options: Bak
   let triangle = 0
   for (const { part } of parts) {
     const { positions, indices } = model.meshes[part]!
+    const garment = visibility.outfitSlot(model.meshes[part]!)
+    const detail = garment === 'shirt' || garment === 'strap' ? 1.8 : 1
+    const tags = hidden && model.meshes[part]!.regions
+    const edges = tags && visibility.boundaries(model.meshes[part]!)
     const weights = skin?.primitives[part]
     function density(index: number) {
+      if (tags) return detail / (0.82 * visibility.spacing(tags[index]!, options.density) ** 2)
       if (!weights) return 1
       let value = 0
       for (let slot = index * 4; slot < index * 4 + 4; slot++)
@@ -64,61 +98,96 @@ export function triangles(model: Model3D, skin: Skin3D | undefined, options: Bak
         z = cross(0, 1)
       const length = Math.sqrt(x * x + y * y + z * z)
       if (!length) continue
-      const factor = corners.reduce((sum, index) => sum + density(index), 0) / 3
+      const region = tags?.[corners[0]!] ?? 0
+      const border = edges && (region >= 16 || region === 5) ? edges(corners) : []
+      const normal = [x / length, y / length, z / length]
+
+      if (
+        hidden &&
+        region >= 16 &&
+        hidden(
+          visibility.samplePoint(positions, corners, [1 / 3, 1 / 3, 1 / 3]),
+          { x: normal[0]!, y: normal[1]!, z: normal[2]! },
+          region,
+          !!border.length,
+        )
+      )
+        continue
+      const factor = corners.reduce((sum, index) => sum + density(index), 0) / 3 / (border.length ? 0.6 ** 2 : 1)
       total += (length / 2) * factor
-      result.push({
-        triangle,
-        part,
-        corners,
-        normal: [x / length, y / length, z / length],
-        factor,
-        end: total,
-      })
+      result.push({ triangle, part, corners, normal, border, factor, end: total })
     }
   }
   if (!total) throw new ModelError('has no triangles with area')
-  return { result, total }
+  return { result, total, hidden }
 }
-export function* samples(model: Model3D, skin: Skin3D | undefined, options: BakeOptions3D) {
-  const { result, total } = triangles(model, skin, options)
+export function* samples(
+  model: Model3D,
+  skin: Skin3D | undefined,
+  options: BakeOptions3D,
+  { result, total, hidden } = triangles(model, skin, options),
+) {
+  const authored = authoredRegions(model)
   const random = generator(options.seed)
-  let slot = 0
-  for (let index = 0; index < options.count; index++) {
-    const place = ((index + random()) / options.count) * total
-    while (slot < result.length - 1 && result[slot]!.end <= place) slot++
-    const root = Math.sqrt(random()),
-      third = random()
-    const triangle = result[slot]!
-    let size = 1.274 * Math.sqrt(3) * Math.sqrt(total / (options.count * triangle.factor * Math.PI))
-    const shares = [1 - root, root * (1 - third), root * third]
-    const primitive = skin?.primitives[triangle.part]
-    if (primitive && '_CLOTH_PARTICLES' in model.meshes[triangle.part]!.attributes) {
-      // A splat has one rest centre and four particle slots. Keep compatible corners.
-      const corner = triangle.corners[shares.reduce((best, share, i) => (share > shares[best]! ? i : best), 0)]!
-      const particles = (vertex: number) =>
-        primitive.cloth?.joints
-          .slice(vertex * 4, vertex * 4 + 4)
-          .filter((_, i) => primitive.cloth!.weights[vertex * 4 + i]) ?? []
-      const used = new Set(particles(corner))
-      let sum = 0
-      triangle.corners.forEach((other, i) => {
-        for (let influence = 0; influence < 4; influence++) {
-          const a = 4 * corner + influence,
-            b = 4 * other + influence
-          if (primitive.joints[a] !== primitive.joints[b] || primitive.weights[a] !== primitive.weights[b])
+  const distribute =
+    authored && options.interpolateBindings && visibility.spread(random, 0.003 * Math.sqrt(total / options.count))
+  let remaining = options.count
+  for (let pass = 0; remaining; pass++) {
+    if (pass >= 32) throw new ModelError('has no triangles with area visible')
+    const batch = remaining
+    let slot = 0
+    for (let index = 0; index < batch; index++) {
+      const place = ((index + random()) / batch) * total
+      while (slot < result.length - 1 && result[slot]!.end <= place) slot++
+      const triangle = result[slot]!
+      // Normalise the native sample count to the requested budget without changing regional ratios.
+      let size = authored
+        ? 0.94 * Math.sqrt(total / (options.count * triangle.factor * 0.82))
+        : 1.274 * Math.sqrt(3) * Math.sqrt(total / (options.count * triangle.factor * Math.PI))
+      const mesh = model.meshes[triangle.part]!
+      const root = distribute ? 0 : Math.sqrt(random()),
+        third = distribute ? 0 : random()
+      const shares = distribute
+        ? distribute(mesh.positions, triangle.corners, size)
+        : [1 - root, root * (1 - third), root * third]
+      const primitive = skin?.primitives[triangle.part]
+      if (!distribute && primitive && '_CLOTH_PARTICLES' in model.meshes[triangle.part]!.attributes) {
+        // A splat has one rest centre and four particle slots. Keep compatible corners.
+        const corner = triangle.corners[shares.reduce((best, share, i) => (share > shares[best]! ? i : best), 0)]!
+        const particles = (vertex: number) =>
+          primitive.cloth?.joints
+            .slice(vertex * 4, vertex * 4 + 4)
+            .filter((_, i) => primitive.cloth!.weights[vertex * 4 + i]) ?? []
+        const used = new Set(particles(corner))
+        let sum = 0
+        triangle.corners.forEach((other, i) => {
+          for (let influence = 0; influence < 4; influence++) {
+            const a = 4 * corner + influence,
+              b = 4 * other + influence
+            if (primitive.joints[a] !== primitive.joints[b] || primitive.weights[a] !== primitive.weights[b])
+              shares[i] = 0
+          }
+          const candidates = particles(other)
+          if (Boolean(used.size) !== Boolean(candidates.length) || new Set([...used, ...candidates]).size > 4)
             shares[i] = 0
-        }
-        const candidates = particles(other)
-        if (Boolean(used.size) !== Boolean(candidates.length) || new Set([...used, ...candidates]).size > 4)
-          shares[i] = 0
-        if (shares[i]) for (const particle of candidates) used.add(particle)
-        sum += shares[i]!
-      })
-      // Corner projection concentrates samples. Compensate for the lost area
-      // in proportion to the discarded barycentric mass.
-      size *= Math.sqrt(1 + (1 - sum) / 2)
-      for (let i = 0; i < 3; i++) shares[i] = shares[i]! / sum
+          if (shares[i]) for (const particle of candidates) used.add(particle)
+          sum += shares[i]!
+        })
+        // Corner projection concentrates samples. Compensate for the lost area
+        // in proportion to the discarded barycentric mass.
+        if (!authored) size *= Math.sqrt(1 + (1 - sum) / 2)
+        for (let i = 0; i < 3; i++) shares[i] = shares[i]! / sum
+      }
+      const region = mesh.regions?.[triangle.corners[0]!] ?? 0
+      if (hidden && region !== 5 && (region < 16 || visibility.outfitSlot(mesh) === 'shirt')) {
+        const [x, y, z] = triangle.normal
+        const normal = mesh.normals.length
+          ? normalize3D(visibility.samplePoint(mesh.normals, triangle.corners, shares))
+          : { x: x!, y: y!, z: z! }
+        if (hidden(visibility.samplePoint(mesh.positions, triangle.corners, shares), normal, region, true)) continue
+      }
+      remaining--
+      yield { ...triangle, size, shares }
     }
-    yield { ...triangle, size, shares }
   }
 }

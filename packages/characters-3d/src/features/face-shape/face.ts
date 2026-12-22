@@ -8,7 +8,7 @@ type ShapedBody3D = ReturnType<typeof sculptBody3D>
 type Face = Appearance3D['face']
 
 // Landmarks in millimetres on the two published meshes, measured before resizing or tilting the head.
-const landmarks = {
+export const landmarks = {
   'automata-boy': { centre: 0.00485, nose: 1580, front: 138, eye: 37, mouth: -34, chin: -78 },
   'automata-girl': { centre: -1.204, nose: 1467, front: 109, eye: 34, mouth: -33, chin: -71 },
 }
@@ -74,11 +74,10 @@ function displacement(base: ShapedBody3D['base'], face: Face) {
   }
 }
 
-export function shapeFace3D(body: ShapedBody3D, input: Face) {
+export function shapeFace3D(mesh: ShapedBody3D, input: Face): ShapedBody3D {
   const face = controls.face.parse(input)
-  const { faceFrame, ...mesh } = body
   if (Object.values(face).every((value) => value === 0.5)) return mesh
-  const { reference, turn, headScale } = faceFrame
+  const { reference, turn, headScale } = mesh.faceFrame
   const rotation = compose3D({ x: 0, y: 0, z: 0 }, turn)
   const offset = displacement(mesh.base, face)
   const positions = mesh.positions.slice()

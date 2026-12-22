@@ -435,7 +435,7 @@ test('clips, pose and figures have separate line budgets', () => {
 })
 
 test('each 3D bake part has 200 lines', () => {
-  for (const part of ['png', 'bake-sample', 'bake-splats', 'glb-write', 'bake']) {
+  for (const part of ['png', 'bake-visibility', 'bake-sample', 'bake-splats', 'glb-write', 'bake']) {
     expect(over(plant(200, '3d/src/features/' + part))).toEqual([])
     expect(over(plant(201, '3d/src/features/' + part))).toEqual(['3d/' + part])
   }
@@ -628,6 +628,7 @@ test('characters-3d counts each authoring part and the three entries separately'
     'hair-texture': 80,
     scalp: 250,
     'hair-build': 250,
+    'skin-paint': 100,
     atlas: 200,
     'body-cover': 150,
     outfit: 150,

@@ -1,6 +1,6 @@
 import { type Batch3D, isFigureBatch3D, derived3D } from '@automataframework/3d'
 import { clamp, length3D } from '@automataframework/core'
-import { figureCloth3D, type DrawList3D } from '@automataframework/3d'
+import type { DrawList3D } from '@automataframework/3d'
 import type { VintageSettings3D } from '../settings/settings.ts'
 import { still3D, type Vertices3D } from '../geometry/resources.ts'
 import { resultGLSL, type Shader3D, type Command3D } from '../scene-shaders/scene.ts'
@@ -33,7 +33,7 @@ export const splat3D: Shader3D = {
    vec2 c=slope(m*vec4(minor,0.),ndc);
    vec2 aspect=vec2(d[17].z/d[17].y,1.);
    float facing=abs(b.x*c.y-b.y*c.x)*aspect.x/max(dot(b*aspect,b*aspect)+dot(c*aspect,c*aspect),1e-12);
-   float radius=d[17].x*mix(1.,mix(0.55,1.,smoothstep(0.06,0.35,facing)),d[16].w);
+   float radius=abs(d[17].x)*(d[17].x<0.?mix(0.55,1.,smoothstep(0.06,0.35,facing)):1.);
    vec3 x=vec3(a.x,b.x,c.x)*radius,y=vec3(a.y,b.y,c.y)*radius;
    vec2 pixel=min(d[17].yz,vec2(.35))*p.w;
    float xx=dot(x,x); float yy=dot(y,y); float xy=dot(x,y);
@@ -52,8 +52,8 @@ export const splat3D: Shader3D = {
  in vec2 local;in vec4 pigment;
  void main(){
    float coverage=1.-smoothstep(0.5,1.,dot(local,local));
-   if(faded()||dot(local,local)>1.||(pigment.a<1.&&coverage*pigment.a<0.08)) discard;
-   colour=vec4(grade(lighting()*pigment.rgb,world),pigment.a*d[10].w);owner=uint(d[8].w);
+   if(faded()||dot(local,local)>1.||coverage*pigment.a<0.08) discard;
+   colour=vec4(grade(lighting()*pigment.rgb,world),d[10].w);owner=uint(d[8].w);
  }`,
   wgsl: `${skinWGSL}
  struct Point{@builtin(position) position:vec4f,@location(0) local:vec2f,@location(1) pigment:vec4f,@location(2) world:vec3f,@location(3) axis:vec3f}
@@ -74,7 +74,7 @@ export const splat3D: Shader3D = {
    let c=slope(m*vec4f(minor,0.),ndc);
    let aspect=vec2f(d[17].z/d[17].y,1.);
    let facing=abs(b.x*c.y-b.y*c.x)*aspect.x/max(dot(b*aspect,b*aspect)+dot(c*aspect,c*aspect),1e-12);
-   let radius=d[17].x*mix(1.,mix(0.55,1.,smoothstep(0.06,0.35,facing)),d[16].w);
+   let radius=abs(d[17].x)*select(1.,mix(0.55,1.,smoothstep(0.06,0.35,facing)),d[17].x<0.);
    let x=vec3f(a.x,b.x,c.x)*radius; let y=vec3f(a.y,b.y,c.y)*radius;
    let pixel=min(d[17].yz,vec2f(.35))*p.w;
    let xx=dot(x,x); let yy=dot(y,y); let xy=dot(x,y);
@@ -91,15 +91,15 @@ export const splat3D: Shader3D = {
  }
  @fragment fn fragment(point:Point)->Result{
    let coverage=1.-smoothstep(0.5,1.,dot(point.local,point.local));
-   if(faded(point.position)||dot(point.local,point.local)>1.||(point.pigment.a<1.&&coverage*point.pigment.a<0.08)){discard;}
-   return Result(vec4f(grade(lighting(point.world,point.axis)*point.pigment.rgb,point.world),point.pigment.a*d[10].w),u32(d[8].w));
+   if(faded(point.position)||dot(point.local,point.local)>1.||coverage*point.pigment.a<0.08){discard;}
+   return Result(vec4f(grade(lighting(point.world,point.axis)*point.pigment.rgb,point.world),d[10].w),u32(d[8].w));
  }`,
 }
-export function splatLod3D(pixels: number, count: number, lod: VintageSettings3D['splatLod']) {
+export function splatLod3D(pixels: number, count: number, lod: VintageSettings3D['splatLod'], regional = false) {
   const distance = clamp((lod.nearPixels - pixels) / Math.max(1, lod.nearPixels - lod.farPixels))
   const keepRatio = 1 / Math.max(1, 1 + distance * (lod.farStride - 1))
-  const scale =
-    lod.nearScale * Math.sqrt(1 / keepRatio) * (1 + 0.14 * distance) * clamp(Math.sqrt(20000 / count), 0.8, 1)
+  const density = regional ? 1 : clamp(Math.sqrt(20000 / count), 0.8, 1)
+  const scale = (regional ? 1 : lod.nearScale) * Math.sqrt(1 / keepRatio) * (1 + 0.14 * distance) * density
   return { keepRatio, scale }
 }
 function interleave({ vertices, skin }: Batch3D['geometry'], splat: boolean, cloth?: Float32Array) {
@@ -133,11 +133,10 @@ export function figures3D(settings: VintageSettings3D) {
     const depth = matrix[3]! * root.x + matrix[7]! * root.y + matrix[11]! * root.z + matrix[15]!
     const pixels = ((height * length3D({ x: matrix[1]!, y: matrix[5]!, z: matrix[9]! })) / Math.max(0.01, depth)) * 0.8
     const { keepRatio, scale } = splat
-      ? splatLod3D(pixels, geometry.vertices.length / 16, settings.splatLod)
+      ? splatLod3D(pixels, geometry.vertices.length / 16, settings.splatLod, !!geometry.regions)
       : { keepRatio: 1, scale: 1 }
-    data.set([scale, 1.5 / width, 1.5 / height, keepRatio], 68)
+    data.set([geometry.regions ? -scale : scale, 1.5 / width, 1.5 / height, keepRatio], 68)
     const cloth = isFigureBatch3D(batch) ? settings.cloth?.(batch) : undefined
-    if (splat && figureCloth3D(geometry)) data[67] = 1
     const bindings: Bindings = cache.get(geometry.vertices) ?? new WeakMap()
     cache.set(geometry.vertices, bindings)
     const key = cloth?.attributes ?? geometry

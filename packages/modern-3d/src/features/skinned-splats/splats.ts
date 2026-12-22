@@ -34,7 +34,10 @@ const splat3D: Shader3D = {
    vec2 a=slope(m*vec4(normal,0.),ndc);
    vec2 b=slope(m*vec4(major,0.),ndc);
    vec2 c=slope(m*vec4(minor,0.),ndc);
-   vec3 x=vec3(a.x,b.x,c.x)*d[17].x,y=vec3(a.y,b.y,c.y)*d[17].x;
+   vec2 aspect=vec2(d[17].z/d[17].y,1.);
+   float facing=abs(b.x*c.y-b.y*c.x)*aspect.x/max(dot(b*aspect,b*aspect)+dot(c*aspect,c*aspect),1e-12);
+   float radius=abs(d[17].x)*(d[17].x<0.?mix(0.55,1.,smoothstep(0.06,0.35,facing)):1.);
+   vec3 x=vec3(a.x,b.x,c.x)*radius,y=vec3(a.y,b.y,c.y)*radius;
    vec2 pixel=min(d[17].yz,vec2(.35))*p.w;
    float xx=dot(x,x); float yy=dot(y,y); float xy=dot(x,y);
    float largest=.5*(xx+yy+length(vec2(xx-yy,2.*xy)));
@@ -53,11 +56,11 @@ const splat3D: Shader3D = {
  in vec2 local;in vec4 pigment;
  void main(){
    float coverage=1.-smoothstep(0.5,1.,dot(local,local));
-   if(dot(local,local)>1.||(pigment.a<1.&&coverage*pigment.a<0.08)) discard;
+   if(dot(local,local)>1.||coverage*pigment.a<0.08) discard;
    vec3 n=normalize(axis);
    vec3 rgb=illuminate(pigment.rgb,0.,.52,n,world,lighting(),-1.,d[11].w,1.,axis,1.);
    vec3 through=pigment.rgb*d[12].w*max(0.,-n.y)*lights[20].w;
-   colour=vec4(finishColour(rgb+through,world),pigment.a*d[10].w);owner=uint(d[8].w);
+   colour=vec4(finishColour(rgb+through,world),d[10].w);owner=uint(d[8].w);
  }`,
   wgsl: `${skinWGSL}
  struct Point{@builtin(position) position:vec4f,@location(0) local:vec2f,@location(1) pigment:vec4f,@location(2) world:vec3f,@location(3) axis:vec3f,@location(4) prior:vec3f}
@@ -79,7 +82,10 @@ const splat3D: Shader3D = {
    let a=slope(m*vec4f(normal,0.),ndc);
    let b=slope(m*vec4f(major,0.),ndc);
    let c=slope(m*vec4f(minor,0.),ndc);
-   let x=vec3f(a.x,b.x,c.x)*d[17].x; let y=vec3f(a.y,b.y,c.y)*d[17].x;
+   let aspect=vec2f(d[17].z/d[17].y,1.);
+   let facing=abs(b.x*c.y-b.y*c.x)*aspect.x/max(dot(b*aspect,b*aspect)+dot(c*aspect,c*aspect),1e-12);
+   let radius=abs(d[17].x)*select(1.,mix(0.55,1.,smoothstep(0.06,0.35,facing)),d[17].x<0.);
+   let x=vec3f(a.x,b.x,c.x)*radius; let y=vec3f(a.y,b.y,c.y)*radius;
    let pixel=min(d[17].yz,vec2f(.35))*p.w;
    let xx=dot(x,x); let yy=dot(y,y); let xy=dot(x,y);
    let largest=.5*(xx+yy+length(vec2f(xx-yy,2.*xy)));
@@ -96,19 +102,19 @@ const splat3D: Shader3D = {
  }
  @fragment fn fragment(point:Point)->Result{
    let coverage=1.-smoothstep(0.5,1.,dot(point.local,point.local));
-   if(dot(point.local,point.local)>1.||(point.pigment.a<1.&&coverage*point.pigment.a<0.08)){discard;}
+   if(dot(point.local,point.local)>1.||coverage*point.pigment.a<0.08){discard;}
    let n=normalize(point.axis);
    let rgb=illuminate(point.pigment.rgb,0.,.52,n,point.world,lighting(point.world,point.axis),-1.,d[11].w,1.,point.axis,1.);
    // Thin leaves transmit a fraction of the sky on their downward-facing side.
    let through=point.pigment.rgb*d[12].w*max(0.,-n.y)*lights[20].w;
-   return surface(rgb+through,point.pigment.a*d[10].w,point.world,point.prior,n,select(.52,0.,d[12].w>0.),d[8].w);
+   return surface(rgb+through,d[10].w,point.world,point.prior,n,select(.52,0.,d[12].w>0.),d[8].w);
  }`,
 }
-function splatLod3D(pixels: number, count: number, lod: ModernSettings3D['splatLod']) {
+function splatLod3D(pixels: number, count: number, lod: ModernSettings3D['splatLod'], regional = false) {
   const distance = clamp((lod.nearPixels - pixels) / Math.max(1, lod.nearPixels - lod.farPixels))
   const keepRatio = 1 / Math.max(1, 1 + distance * (lod.farStride - 1))
-  const scale =
-    lod.nearScale * Math.sqrt(1 / keepRatio) * (1 + 0.14 * distance) * clamp(Math.sqrt(20000 / count), 0.8, 1)
+  const density = regional ? 1 : clamp(Math.sqrt(20000 / count), 0.8, 1)
+  const scale = (regional ? 1 : lod.nearScale) * Math.sqrt(1 / keepRatio) * (1 + 0.14 * distance) * density
   return { keepRatio, scale }
 }
 // Both glTF base-colour pictures and decoded splats arrive in sRGB. Keep tint and coverage linear.
@@ -160,9 +166,9 @@ export function figures3D(settings: ModernSettings3D) {
     const depth = matrix[3]! * root.x + matrix[7]! * root.y + matrix[11]! * root.z + matrix[15]!
     const pixels = ((height * length3D({ x: matrix[1]!, y: matrix[5]!, z: matrix[9]! })) / Math.max(0.01, depth)) * 0.8
     const { keepRatio, scale } = splat
-      ? splatLod3D(pixels, geometry.vertices.length / 16, settings.splatLod)
+      ? splatLod3D(pixels, geometry.vertices.length / 16, settings.splatLod, !!geometry.regions)
       : { keepRatio: 1, scale: 1 }
-    data.set([scale, 1.5 / width, 1.5 / height, keepRatio], 68)
+    data.set([geometry.regions ? -scale : scale, 1.5 / width, 1.5 / height, keepRatio], 68)
     const cloth = isFigureBatch3D(batch) ? settings.cloth?.(batch) : undefined
     const bindings: Bindings = cache.get(geometry.vertices) ?? new WeakMap()
     cache.set(geometry.vertices, bindings)

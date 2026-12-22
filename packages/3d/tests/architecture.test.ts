@@ -19,7 +19,7 @@ function imports(path: string) {
   )
 }
 test('3D-1 and 3D-2 each part uses only earlier features', () => {
-  expect(parted['3d']).toHaveLength(83)
+  expect(parted['3d']).toHaveLength(84)
   expect(layers.slice(layers.indexOf('frame-hooks'), layers.indexOf('stage'))).toEqual([
     'frame-hooks',
     'frame-pipeline',
@@ -125,7 +125,7 @@ const sceneParts = new Set([
   'light-areas',
   'retro-light',
 ])
-const bakeParts = new Set(['png', 'bake-sample', 'bake-splats', 'glb-write', 'bake'])
+const bakeParts = new Set(['png', 'bake-visibility', 'bake-sample', 'bake-splats', 'glb-write', 'bake'])
 const drawingParts = new Set([
   'backend',
   'bone-rows',

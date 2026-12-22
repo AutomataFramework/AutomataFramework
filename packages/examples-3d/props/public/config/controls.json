@@ -44,7 +44,7 @@
     },
     {
       "id": "recenter",
-      "label": "Reset",
+      "label": "Center",
       "kind": "button",
       "keys": ["KeyC"],
       "pad": ["button:11"]

@@ -5,6 +5,14 @@
   "items": [
     {
       "type": "text",
+      "shows": "stage.surface",
+      "label": "surface",
+      "where": "top-left",
+      "choices": ["mesh", "meshEdges", "meshCrt", "meshEdgesCrt", "splat", "splatEdges", "splatCrt", "splatEdgesCrt"],
+      "as": "words"
+    },
+    {
+      "type": "text",
       "shows": "stage.look",
       "label": "style",
       "where": "top-left",
@@ -17,14 +25,6 @@
       "label": "statusLabel",
       "where": "top-left",
       "choices": ["day", "dusk", "night", "rain", "fog"],
-      "as": "words"
-    },
-    {
-      "type": "text",
-      "shows": "stage.surface",
-      "label": "surface",
-      "where": "top-left",
-      "choices": ["mesh", "meshEdges", "meshCrt", "meshEdgesCrt", "splat", "splatEdges", "splatCrt", "splatEdgesCrt"],
       "as": "words"
     },
     {

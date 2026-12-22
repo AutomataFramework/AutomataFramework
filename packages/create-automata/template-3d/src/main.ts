@@ -5,7 +5,7 @@ import { sectorsKinds3D } from '@automataframework/build-3d/plan'
 import { modernLook3D } from '@automataframework/modern-3d'
 import { vintageLook3D } from '@automataframework/vintage-3d'
 import { startGame } from '@automataframework/shell'
-import { game } from './game.ts'
+import { game, goalContact } from './game.ts'
 
 async function built(name: string) {
   const response = await fetch('built/room/' + name)
@@ -28,7 +28,7 @@ startGame(
       const lessMotion = !!motionLevel()
       if (lessMotion !== stage.look3D().lessMotion) stage.setLook3D({ lessMotion })
       vintage.update({
-        contactPools: [{ position3D: state.game.previous, radius: 0.58, strength: 0.67 }],
+        contactPools: [{ position3D: state.game.previous, radius: 0.58, strength: 0.67 }, goalContact(state)],
       })
       game.draw?.(state)
     },

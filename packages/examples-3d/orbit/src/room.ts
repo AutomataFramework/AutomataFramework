@@ -76,13 +76,13 @@ export async function room(opacity: (id: string) => number) {
     textures,
     opacity: scene.opacity,
   })
-  const lamps = world.sectors.length > 1 ? [-4, 0, 4].map((x) => at(x, 3, 1.8)) : []
+  const lamps = world.sectors.length > 1 ? [-4, 0, 4].flatMap((x) => [at(x, 3, 1.8), at(x, 3, 4.2)]) : []
   const colour = [1, 0.83, 0.61] as const
   look.update({
     pointLights: lamps.map((position3D) => ({ position3D, colour, radius: 6, strength: 1.5 })),
     sun: { sunKey: 'day', direction3D: at(-1, 0.79, 0.61), colour: [1, 0.9, 0.71], strength: 0.62, shadowRadius: 7 },
   })
-  const fill = [at(-3.6, 2.6, 1.8), at(4.6, 2.8, 1.8), at(-3.5, 3.5, -5.2)]
+  const fill = [at(-3.6, 1.65, 0.92), at(4.6, 2.8, 1.8), at(-3.5, 3.5, -5.2)]
   const points = fill.map((position3D) => ({ position3D, colour: [...colour], range: 6, lumens: 5100 }))
   const stage = bothLooks(look, scene, { lightField, materials, contactPools, points, splatSky: 0.18 })
   const assets = crowns.map(({ id, path }) => ({

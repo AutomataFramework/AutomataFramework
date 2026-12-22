@@ -3,7 +3,6 @@ import { bothLooks } from '../../pose/src/looks.ts'
 import * as core from '@automataframework/core'
 import * as scene from '@automataframework/3d/scene'
 import * as studio from '@automataframework/3d'
-import { automataBase3D } from '@automataframework/base-3d'
 import { vintageBox3D, vintageLook3D, vintageInspection3D, type VintageSettings3D } from '@automataframework/vintage-3d'
 import { startGame } from '@automataframework/shell'
 import { studioShell, shortLandscape } from '../../camera/src/stage.ts'
@@ -12,6 +11,7 @@ const query = new URLSearchParams(location.search)
 const skies = ['day', 'dusk', 'night', 'rain', 'fog'] as const
 let sky = Math.max(0, skies.indexOf(query.get('atmosphere') as (typeof skies)[number]))
 const flags = ['', 'edges', 'crt', 'surface'].map((key, i) => query.get(key) === ['', '1', '1', 'splat'][i])
+const figures = ['watchman-figure', 'keeper-figure']
 const feet = [at(3.4, 0, 3.58), at(4.58, 0, 3.82)]
 const read = async (path: string) => (await fetch(path)).blob()
 const contactPools = feet.map((point) => contactPool3D(point))
@@ -54,15 +54,15 @@ function lighting(index: number): Partial<VintageSettings3D> {
   }
 }
 function status() {
-  const effects = open.active() === 'vintage' ? flags.slice(1, 3) : []
+  const effects = !shortLandscape() && open.active() === 'vintage' ? flags.slice(1, 3) : []
   const surface = flags[3] ? 'splat' : 'mesh'
   const suffix = ['Edges', 'Crt'].filter((_, i) => effects[i]).join('')
   const { textures } = stage.look3D()
-  return { textures, look: open.active(), sky: skies[sky]!, surface: surface + (shortLandscape() ? '' : suffix) }
+  return { textures, look: open.active(), sky: skies[sky]!, surface: surface + suffix }
 }
 const courtyard = (background?: boolean): core.Game<{}> => ({
   init(_, world) {
-    for (const [i, { id }] of automataBase3D.entries()) scene.spawnFigure3D(world, id, { position3D: feet[i]! })
+    for (const [i, id] of figures.entries()) scene.spawnFigure3D(world, id, { position3D: feet[i]! })
     scene.stepFigures3D(world)
     return {}
   },
@@ -75,7 +75,7 @@ const courtyard = (background?: boolean): core.Game<{}> => ({
     const turns = scene.lookTurns3D(speed, scene.readLook3D(), settings, core.secondsFromTicks(1))
     for (const turn of Object.values(turns)) {
       yaw += (turn.x * Math.PI) / 180
-      pitch = core.clamp(pitch + (turn.y * Math.PI) / 180, -0.32, 0.47)
+      pitch = core.clamp(pitch + (turn.y * Math.PI) / 180, -0.47, 0.32)
     }
     if (core.wasPressed('recenter')) select(4)
     tick = state.tick
@@ -83,14 +83,14 @@ const courtyard = (background?: boolean): core.Game<{}> => ({
   },
   draw({ world }) {
     const live = background === undefined
-    const angle = (live ? yaw : 0) - 0.035
-    const position3D = at(4 + Math.sin(angle) * 3.43, 1.36 + 3 * (live ? pitch : 0), 3.7 + Math.cos(angle) * 3.43)
-    const shift = live && shortLandscape() ? 1.3 : live && innerWidth < 400 ? -0.24 : 0
-    const height = live && innerHeight > innerWidth ? 0.76 : 0.97
+    const angle = (live ? -yaw : 0) - 0.035
+    const position3D = at(4 + Math.sin(angle) * 3.43, 1.36 - 3 * (live ? pitch : 0), 3.7 + Math.cos(angle) * 3.43)
+    const shift = live && shortLandscape() ? 1.3 : live && innerWidth < 400 ? -0.44 : 0
+    const height = live && innerWidth < 400 ? 1.58 : live && innerHeight > innerWidth ? 0.76 : 0.97
     const target3D = at(4 + shift * Math.cos(angle), height, 3.7 - shift * Math.sin(angle))
     studio.camera3D({ position3D, target3D, near: 0.1, far: 35 })
     const poses = [...world.query(scene.pose3D)]
-    for (const [i, { id }] of automataBase3D.entries())
+    for (const [i, id] of figures.entries())
       if (!background || i)
         studio.drawFigure3D(id + (live && flags[3] ? '-splat' : ''), poses[i]!.get(scene.pose3D)!, { owner: 60001 + i })
   },

@@ -5,10 +5,10 @@
   "items": [
     {
       "type": "text",
-      "shows": "game.surface",
-      "label": "surface",
+      "shows": "game.view",
+      "label": "view",
       "where": "top-left",
-      "choices": ["surfaceMesh", "surfaceSplat", "surfaceCompare"],
+      "choices": ["viewFront", "viewAngle", "viewClose", "viewCompare"],
       "as": "words"
     },
     {
@@ -21,10 +21,10 @@
     },
     {
       "type": "text",
-      "shows": "game.view",
-      "label": "view",
+      "shows": "game.surface",
+      "label": "surface",
       "where": "top",
-      "choices": ["viewFront", "viewAngle", "viewClose", "viewCompare"],
+      "choices": ["surfaceMesh", "surfaceSplat", "surfaceCompare"],
       "as": "words"
     }
   ]

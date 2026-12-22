@@ -3,7 +3,6 @@ import { bothLooks } from '../../pose/src/looks.ts'
 import * as core from '@automataframework/core'
 import * as scene from '@automataframework/3d/scene'
 import * as studio from '@automataframework/3d'
-import { automataBase3D } from '@automataframework/base-3d'
 import { vintageBox3D, vintageLook3D, vintageInspection3D, type VintageSettings3D } from '@automataframework/vintage-3d'
 import { startGame } from '@automataframework/shell'
 import { shortLandscape, studioShell } from '../../camera/src/stage.ts'
@@ -19,6 +18,7 @@ let stage: studio.Stage3D
 let across = 0,
   forward = 0,
   view = 0
+const figures = ['watchman-figure', 'keeper-figure']
 const feet = [at(4.05, 0, 2.25), at(5.07, 0, 2.1)]
 const contactPools = [...feet.map((point) => contactPool3D(point)), contactPool3D(at(3.07, 0, 0.46), 1.04, 0.7, 1)]
 const built = async (name: string) => new Uint8Array(await (await fetch('built/hall/' + name)).arrayBuffer())
@@ -62,7 +62,7 @@ function status() {
 }
 const hall = (background?: boolean, name?: string): core.Game<{}> => ({
   init(_, world) {
-    for (const [i, { id }] of automataBase3D.entries()) scene.spawnFigure3D(world, id, { position3D: feet[i]! })
+    for (const [i, id] of figures.entries()) scene.spawnFigure3D(world, id, { position3D: feet[i]! })
     scene.stepFigures3D(world)
     return {}
   },
@@ -76,7 +76,7 @@ const hall = (background?: boolean, name?: string): core.Game<{}> => ({
     const turns = scene.lookTurns3D(speed, scene.readLook3D(), scene.cameras3D().look, core.secondsFromTicks(1))
     for (const turn of Object.values(turns)) {
       yaw += (turn.x * Math.PI) / 180
-      pitch = core.clamp(pitch + (turn.y * Math.PI) / 180, -0.32, 0.47)
+      pitch = core.clamp(pitch + (turn.y * Math.PI) / 180, -0.47, 0.32)
     }
     if (core.wasPressed('recenter')) select(3)
     tick = state.tick
@@ -91,10 +91,10 @@ const hall = (background?: boolean, name?: string): core.Game<{}> => ({
     const radius = core.length2D({ x: x - originX, y: z - originZ })
     const a = originX + (live ? across * Math.cos(angle) + forward * Math.sin(angle) : 0)
     const c = originZ + (live ? across * Math.sin(angle) - forward * Math.cos(angle) : 0)
-    const target3D = at(a + radius * Math.sin(angle), live ? y - pitch * radius : y, c - radius * Math.cos(angle))
+    const target3D = at(a + radius * Math.sin(angle), live ? y + pitch * radius : y, c - radius * Math.cos(angle))
     studio.camera3D({ position3D: at(a, b, c), target3D, near: 0.1, far: 35 })
     const poses = [...world.query(scene.pose3D)]
-    for (const [i, { id }] of automataBase3D.entries())
+    for (const [i, id] of figures.entries())
       if (!background || i) studio.drawFigure3D(id, poses[i]!.get(scene.pose3D)!, { owner: 60001 + i })
   },
 })

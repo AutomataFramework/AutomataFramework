@@ -187,14 +187,22 @@ export async function journey(name: 'camera' | 'orbit', page: Page, info: TestIn
     })
   await expect.poll(length, { timeout: 15000 }).toBeLessThan(reach)
   await page.waitForFunction(() => !Object.keys((globalThis as Browser)['__automata3D'].camera.fades).length)
-  const partition = name === 'orbit' ? coverage({ 'gallery-0': [7, 9] }) : undefined
-  await page.evaluate(() => {
-    const { position3D, camera } = (globalThis as Browser)['__automata3D']
-    position3D.z = 0
-    camera.yaw = 0
-  })
+  // Let the arm extend clear of the east wall before turning through the partition.
+  // Otherwise the sweep starts fading it while it is still behind the near plane.
+  await page.evaluate(
+    (yaw) => {
+      const { position3D, camera } = (globalThis as Browser)['__automata3D']
+      position3D.z = 0
+      camera.yaw = yaw
+    },
+    name === 'orbit' ? 90 : 0,
+  )
   await expect.poll(length, { timeout: 30000 }).toBeCloseTo(reach, 3)
-  if (partition) {
+  if (name === 'orbit') {
+    const partition = coverage({ 'gallery-0': [7, 9] })
+    await page.evaluate(() => {
+      ;(globalThis as Browser)['__automata3D'].camera.yaw = 0
+    })
     await check(partition)
     await page.waitForFunction(() => (globalThis as Browser)['__automata3D'].camera.fades['gallery-0'] === 0)
     await page.evaluate(() => {

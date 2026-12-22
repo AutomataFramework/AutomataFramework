@@ -99,6 +99,7 @@ test('the harbour preview includes its compiled shell and relative entry', async
   )
   const to = join(mkdtempSync(join(tmpdir(), 'preview-harbour-')), 'world')
   await buildWorld(to)
+  checkActors(to, ['watchman'])
   expect(readFileSync(shellEntry(to), 'utf8')).toContain('harbour')
   expect(readFileSync(join(to, 'built/harbour/shell.glb'), 'utf8').slice(0, 4)).toBe('glTF')
 }, 30_000)
@@ -220,6 +221,8 @@ test('3D-49 both 3D links lead to builds with relative imports', async () => {
     for (const file of ['world.json', 'colliders.json', 'anatomy.glb', 'splats.json', 'light.bin'])
       expect(existsSync(join(root, name, 'built/courtyard', file))).toBe(true)
   }
+  for (const route of ['camera', 'orbit', 'props', 'looks', 'modern', 'sectors'])
+    checkActors(join(root, route), ['looks', 'sectors'].includes(route) ? ['watchman', 'keeper'] : ['watchman'])
   expect(body).toContain('(https://preview.example/figure/)')
   expect(body).toContain('(https://preview.example/figure/?surface=splat)')
   expect(existsSync(join(root, '3d-figure'))).toBe(false)
@@ -262,4 +265,21 @@ function checkCourse(folder: string, actor: string) {
   const model = JSON.parse(bytes.toString('utf8', 20, 20 + bytes.readUInt32LE(12)))
   expect(model.skins[0].joints).toHaveLength(63)
   expect(model.meshes[0].primitives[0].attributes['_CLOTH_PARTICLES']).toBeDefined()
+}
+
+function checkActors(folder: string, actors: string[]) {
+  const manifest = JSON.parse(readFileSync(join(folder, 'automata.json'), 'utf8'))
+  expect(
+    manifest.assets
+      .filter((asset: { role: string }) => asset.role === 'figure')
+      .map((asset: { id: string }) => asset.id),
+  ).toEqual(actors.map((id) => id + '-body'))
+  for (const actor of actors) {
+    expect(manifest.content).toContainEqual({
+      kind: 'figure3D',
+      id: actor + '-figure',
+      path: 'built/' + actor + '.json',
+    })
+    for (const suffix of ['.json', '.glb']) expect(existsSync(join(folder, 'built', actor + suffix))).toBe(true)
+  }
 }

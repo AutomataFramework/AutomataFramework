@@ -1,5 +1,3 @@
-/* The parts that are not screens: the HUD over the game, the on-screen controls and the frame counter. */
-/* --- the HUD --- */
 .automata-shell .hud {
   position: absolute;
   inset: var(--safe-top, 0px) var(--safe-right, 0px) var(--safe-bottom, 0px) var(--safe-left, 0px);
@@ -29,13 +27,16 @@
     right: calc(0.7em + 56px);
     padding-right: calc(28px + 8px);
   }
-  .automata-shell .hud .slot.top-left:has(> :nth-child(3)) {
+  .automata-shell .hud .slot.top-left {
+    flex-direction: row;
+  }
+}
+@container (max-height: 420px) and (min-width: 520px) {
+  .automata-shell .hud:has(~ .touch):has(.top-left > .words-chip ~ .words-chip) .slot:is(.top-left, .top) {
+    flex-direction: row;
     top: 4px;
     gap: 4px;
     font-size: 0.82em;
-  }
-  .automata-shell .hud .slot.top-left {
-    flex-direction: row;
   }
 }
 .automata-shell .slot.top-left {
@@ -153,7 +154,6 @@
     top: calc(0.7em + 2.2em + 0.4em);
   }
 }
-/* The HUD's chips are drawn by `shape` like a screen's parts, and filled here. */
 .automata-shell .chip > .shape .body {
   fill: var(--page);
 }

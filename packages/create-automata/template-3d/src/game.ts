@@ -83,6 +83,10 @@ function follow(state: State<Progress>): void {
   )
 }
 
+export function goalContact(state: State<Progress>) {
+  return { position3D: place(state, goal, 0), radius: 1.05, strength: 0.9 }
+}
+
 function showGoal(state: State<Progress>): void {
   hint({ label: 'target', at: place(state, goal, 1.4) })
 }
@@ -99,7 +103,13 @@ export const game: Game<Progress> = {
   draw(state) {
     camera3D(shoulderShot3D(state.game.camera, settings, motionLevel()))
     drawFigure3D(figure, state.world.queryFirst(pose3D)!.get(pose3D)!, { owner: 60001 })
-    drawBox3D({ position3D: place(state, goal, 0.5), color: '#ffac12', owner: 60002 })
+    drawBox3D({
+      position3D: place(state, goal, 0.5),
+      rotation3D: { x: 0, y: sine(0.2), z: 0, w: cosine(0.2) },
+      material: 'brass',
+      color: '#c87219',
+      owner: 60002,
+    })
   },
   systems: {
     start: [set('spawn', [spawn])],

@@ -23,7 +23,7 @@ export async function play(orbit: boolean) {
   const { open, toggle, init, fadeable, draw } = await room((id) => camera.fades[id] ?? 1)
   const position3D = at(-3.5, 0, 0)
   let direction = 0
-  const id = 'automata-boy'
+  const id = 'watchman-figure'
   const game: core.Game<{ status: string }> = {
     init(_, world) {
       direction = 0
@@ -72,7 +72,9 @@ export async function play(orbit: boolean) {
       return state
     },
     draw({ world }) {
-      studio.camera3D(orbit ? scene.orbitShot3D(around, settings) : scene.shoulderShot3D(shoulder, settings))
+      const shot = orbit ? scene.orbitShot3D(around, settings) : scene.shoulderShot3D(shoulder, settings)
+      shot.position3D.y = Math.max(0.3, shot.position3D.y)
+      studio.camera3D(shot)
       draw()
       studio.drawFigure3D(id, [...world.query(scene.pose3D)][0]!.get(scene.pose3D)!, { owner: 60001 })
     },

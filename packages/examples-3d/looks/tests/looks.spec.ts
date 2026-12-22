@@ -198,7 +198,7 @@ for (const backend of ['webgl2', 'webgpu']) {
     await page.getByRole('button', { name: 'Edges', exact: true }).tap()
     await page.getByRole('button', { name: 'CRT', exact: true }).tap()
     await page.getByRole('button', { name: 'Splat', exact: true }).tap()
-    await expect(page.locator('.chip.text').filter({ hasText: 'Body:' })).toContainText('Edges · CRT · Splat')
+    await checkEffects(page)
     expect((await sample()).left).not.toBe(day.left)
     expect(errors).toEqual([])
   })
@@ -207,10 +207,47 @@ for (const backend of ['webgl2', 'webgpu']) {
     const { errors, open } = await courtyard(page, info.outputPath('looks'), backend)
     await open('?atmosphere=dusk&edges=1&crt=1&surface=splat')
     await expect(page.locator('.chip.text').filter({ hasText: 'Sky:' })).toContainText('Dusk')
-    await expect(page.locator('.chip.text').filter({ hasText: 'Body:' })).toContainText('Edges · CRT · Splat')
+    await checkEffects(page)
     expect(errors).toEqual([])
   })
 }
+async function checkEffects(page: Page) {
+  const body = page.getByRole('group', { name: 'Body: Edges · CRT · Splat', exact: true })
+  await expect(body).toBeVisible()
+  await expect(body).toContainText('Edges · CRT · Splat')
+  const pause = await page.getByRole('button', { name: 'Pause', exact: true }).boundingBox()
+  const chip = await body.boundingBox()
+  expect(chip!.x + chip!.width).toBeLessThan(pause!.x)
+}
+
+test('the courtyard HUD clears the stick and buttons on a landscape phone', async ({ page }, info) => {
+  await page.setViewportSize({ width: 844, height: 390 })
+  const { open } = await courtyard(page, info.outputPath('looks'), 'webgl2')
+  await open('')
+  const chips = page.locator('.words-chip')
+  await expect(chips).toHaveCount(4)
+  await expect(page.locator('.pad.stick')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Pause', exact: true })).toBeVisible()
+  expect(
+    await chips.evaluateAll((items) => {
+      const controls = Array.from(document.querySelectorAll('button, .pad'), (node) => node.getBoundingClientRect())
+      return items
+        .filter((item) => {
+          const box = item.getBoundingClientRect()
+          return controls.some(
+            (other) =>
+              other.width &&
+              other.height &&
+              box.left < other.right &&
+              box.right > other.left &&
+              box.top < other.bottom &&
+              box.bottom > other.top,
+          )
+        })
+        .map((item) => item.textContent)
+    }),
+  ).toEqual([])
+})
 const hash = (data: Uint8Array) => createHash('sha256').update(data).digest('hex')
 
 async function laptop(page: Page) {

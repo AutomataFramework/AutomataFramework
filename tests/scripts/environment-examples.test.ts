@@ -13,8 +13,14 @@ import {
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { buildEnvironment3D, isBuiltFresh3D, coarseBakeProfile3D } from '../../packages/build-3d/src/index.ts'
-import { selectedFiles } from '../../scripts/playwright-setup-3d.ts'
+import { needsPair, selectedFiles } from '../../scripts/playwright-setup-3d.ts'
 import { buildExamples } from '../../scripts/environment-examples.ts'
+
+for (const route of ['camera', 'orbit'])
+  test(route + ' prepares the pair even when its journey runs alone', () => {
+    const file = join(import.meta.dirname, '../../packages/examples-3d', route, 'tests', route + '.spec.ts')
+    expect(needsPair(file)).toBe(true)
+  })
 
 const roots: string[] = []
 afterEach(() => {

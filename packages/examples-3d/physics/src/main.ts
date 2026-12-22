@@ -26,7 +26,7 @@ game.draw = ({ game: { bodies, yaw, pitch } }) => {
   const radius = aspect > 2.5 ? 10.6 : aspect < 1 ? Math.max(6.25, 4.25 / aspect) : 8.4
   studio.camera3D({
     fieldOfView: 43,
-    position3D: at(6 + radius * Math.sin(yaw), 4.8 + pitch * 6, 3 + radius * Math.cos(yaw)),
+    position3D: at(6 - radius * Math.sin(yaw), 4.8 - pitch * 6, 3 + radius * Math.cos(yaw)),
     target3D: at(6, aspect > 2.5 ? 2.85 : aspect < 1 ? 1.9 : 2.45, 3),
   })
   contactPools.length = bench.length

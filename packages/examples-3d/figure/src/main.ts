@@ -53,7 +53,7 @@ const game: core.Game<ReturnType<typeof status>> = {
     const turns = scene.lookTurns3D(speed, scene.readLook3D(), scene.cameras3D().look, core.secondsFromTicks(1))
     for (const turn of Object.values(turns)) {
       yaw += (turn.x * Math.PI) / 180
-      pitch = core.clamp(pitch + (turn.y * Math.PI) / 180, -0.35, 0.45)
+      pitch = core.clamp(pitch + (turn.y * Math.PI) / 180, -0.45, 0.35)
     }
     if (core.wasPressed('recenter')) select(mode, view)
     state.game = status()
@@ -61,16 +61,16 @@ const game: core.Game<ReturnType<typeof status>> = {
   },
   draw(state) {
     current = state
-    const angle = yaw + (view === 1 ? 0.55 : 0)
+    const angle = -yaw + (view === 1 ? 0.55 : 0)
     const { top, bottom, left, right } = stage.view().uncovered
     const room = core.clamp(bottom - top, 1, right - left)
     const distance = (view === 2 ? 1.21 : 2.65) * (inspecting ? 1 : Math.max(1, 246 / room))
-    const focus = view === 2 ? -0.55 : 0
-    const offset = inspecting ? 0 : ((top + bottom - 288) * distance) / 618
-    const y = (view === 2 ? 1.29 - subject * 0.05 : 0.88) + offset
+    const y = (view === 2 ? 1.29 - subject * 0.05 : 0.88) + (inspecting ? 0 : ((top + bottom - 288) * distance) / 618)
     studio.clear3D('#52677e')
     studio.light3D({ ambient: 0.52, sunDirection3D: at(-0.55, 0.72, 0.8) })
-    const position3D = at(focus + Math.sin(angle) * distance, y + distance * (pitch + 0.1), Math.cos(angle) * distance)
+    const focus = view === 2 ? -0.55 : 0,
+      eye = Math.max(0.3, y + distance * (0.1 - pitch))
+    const position3D = at(focus + Math.sin(angle) * distance, eye, Math.cos(angle) * distance)
     studio.camera3D({ position3D, target3D: at(focus, y, 0), near: 0.2, far: 12 })
     studio.drawBox3D({ position3D: at(0, -0.09, 0), scale3D: at(3, 0.18, 1.65), color: '#34445b', owner: 1 })
     const poses = [...state.world.query(scene.pose3D)]

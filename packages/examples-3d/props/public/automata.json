@@ -8,23 +8,17 @@
   "look3D": "vintage",
   "assets": [
     {
-      "id": "automata-boy-body",
+      "id": "watchman-body",
       "kind": "model3D",
       "role": "figure",
-      "path": "models/automata-boy.glb"
-    },
-    {
-      "id": "automata-girl-body",
-      "kind": "model3D",
-      "role": "figure",
-      "path": "models/automata-girl.glb"
+      "path": "built/watchman.glb"
     }
   ],
   "content": [
     {
-      "id": "automata-boy",
+      "id": "watchman-figure",
       "kind": "figure3D",
-      "path": "figures/automata-boy.json"
+      "path": "built/watchman.json"
     },
     {
       "id": "controls",

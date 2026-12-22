@@ -3,7 +3,6 @@ import { bothLooks } from '../../pose/src/looks.ts'
 import * as core from '@automataframework/core'
 import * as scene from '@automataframework/3d/scene'
 import * as studio from '@automataframework/3d'
-import { automataBase3D } from '@automataframework/base-3d'
 import * as modern from '@automataframework/modern-3d'
 import { startGame } from '@automataframework/shell'
 import { sectorsKinds3D } from '@automataframework/build-3d/kinds'
@@ -35,7 +34,7 @@ const view = { yaw: 0, pitch: 0, progress: 0, x: 0, splat: false, sun: false, bo
 const initial = () => ({ ...view, station: 'Bay', walking: false, speed: { x: 0, y: 0 } })
 const game: core.Game<ReturnType<typeof initial>> = {
   init(_, world) {
-    scene.spawnFigure3D(world, automataBase3D[0].id, { position3D: at(4.5, 0, -0.62) })
+    scene.spawnFigure3D(world, 'watchman-figure', { position3D: at(4.5, 0, -0.62) })
     scene.stepFigures3D(world)
     return initial()
   },
@@ -63,7 +62,7 @@ const game: core.Game<ReturnType<typeof initial>> = {
     const turns = scene.lookTurns3D(player.speed, scene.readLook3D(), scene.cameras3D().look, core.secondsFromTicks(1))
     for (const turn of Object.values(turns)) {
       player.yaw += (turn.x * Math.PI) / 180
-      player.pitch = core.clamp(player.pitch + (turn.y * Math.PI) / 180, -0.32, 0.47)
+      player.pitch = core.clamp(player.pitch + (turn.y * Math.PI) / 180, -0.47, 0.32)
     }
     const [x, y] = core.stick('move')
     player.x = core.clamp(player.x + x * 0.035, -0.68, 0.68)
@@ -86,18 +85,18 @@ const game: core.Game<ReturnType<typeof initial>> = {
     const bay = outside ? 2.72 : aspect > 2.4 ? 6.25 : core.clamp(4.5 / aspect, 4.78, 5.0)
     const radius = bay + (4.15 - bay) * progress
     const offset = path.phase < 0 ? 0 : 0.4 * Math.cos(2 * Math.PI * path.phase)
-    const height = (outside ? 2.15 : 1.26) + pitch * 3
+    const height = (outside ? 2.15 : 1.26) - pitch * 3
     const lens = Math.min(42, (360 / Math.PI) * Math.atan(0.7 / aspect))
     studio.camera3D(
       box || path.phase >= 0
         ? { position3D: at(5.4, 1, -2 + offset), target3D: at(8.6, 0.5, -2.65), fieldOfView: lens }
         : {
             fieldOfView: outside ? 56 - 20 * progress : 36,
-            position3D: at(centre + radius * Math.sin(yaw), height, z + radius * Math.cos(yaw)),
+            position3D: at(centre - radius * Math.sin(yaw), height, z + radius * Math.cos(yaw)),
             target3D: at(centre, outside ? 1.12 : aspect > 2.4 ? 0.79 + progress * 0.29 : aspect < 1 ? 1.85 : 1.08, z),
           },
     )
-    const id = automataBase3D[0].id + (splat ? '-splat' : '')
+    const id = 'watchman-figure' + (splat ? '-splat' : '')
     studio.drawFigure3D(id, world.queryFirst(scene.pose3D)!.get(scene.pose3D)!, { owner: 60001 })
   },
 }

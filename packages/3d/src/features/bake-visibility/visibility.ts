@@ -157,7 +157,7 @@ export function spread(random: () => number, cell: number) {
 
 export function spacing(region: number, density: { face: number; hands: number }) {
   if (region === 4 || (region >= 8 && region <= 10))
-    return (region === 8 ? 0.00062 : region === 9 ? 0.001 : 0.002) * Math.sqrt(4 / density.face)
+    return (region === 8 || region === 9 ? 0.0016 : 0.002) * Math.sqrt(4 / density.face)
   if (region >= 16) return 0.0029
   if (region === 2 || region === 3) return 0.0032 * Math.sqrt(3 / density.hands)
   return region === 5 ? 0.0028 : region === 1 ? 0.0032 : 0.0042
@@ -166,4 +166,25 @@ export function spacing(region: number, density: { face: number; hands: number }
 export function outfitSlot(mesh: Mesh3D) {
   const { extras } = mesh
   return extras && typeof extras === 'object' && 'automataSlot' in extras ? extras.automataSlot : undefined
+}
+
+// Invert the UV triangle at texel centres to retain the exact skin binding of painted details.
+export function* eyeTexels(mesh: Mesh3D, corners: number[], width: number, height: number) {
+  const uv = (axis: number, size: number) =>
+    corners.map((i) => mesh.coordinates[2 * i + axis]! * size) as [number, number, number]
+  const xs = uv(0, width),
+    ys = uv(1, height)
+  const [x, b, c] = xs,
+    [y, e, f] = ys
+  const determinant = (b - x) * (f - y) - (c - x) * (e - y)
+  if (!determinant) return
+  for (let row = clamp(Math.floor(lower(...ys)), 0, height); row < clamp(upper(...ys), 0, height); row++) {
+    for (let col = clamp(Math.floor(lower(...xs)), 0, width); col < clamp(upper(...xs), 0, width); col++) {
+      const dx = col + 0.5 - x,
+        dy = row + 0.5 - y
+      const u = (dx * (f - y) - dy * (c - x)) / determinant,
+        v = (dy * (b - x) - dx * (e - y)) / determinant
+      if (u >= 0 && v >= 0 && u + v <= 1) yield { shares: [1 - u - v, u, v], offset: 3 * (row * width + col) }
+    }
+  }
 }

@@ -1,9 +1,9 @@
-import { outfitSlot, samplePoint, type Border } from '../bake-visibility/visibility.ts'
+import { eyeTexels, outfitSlot, samplePoint, type Border } from '../bake-visibility/visibility.ts'
 import { clamp, dot3D, subtract3D, normalize3D } from '@automataframework/core'
 import type { Model3D } from '../gltf-meshes/model.ts'
 import type { Skin3D } from '../gltf-skins/read.ts'
 import { readPng } from '../png/read.ts'
-import { authoredRegions, samples, type BakeOptions3D } from '../bake-sample/sample.ts'
+import { authoredRegions, samples, triangles, type BakeOptions3D } from '../bake-sample/sample.ts'
 import { ModelError } from '../glb/read.ts'
 
 function pixel(value: number, size: number, mode: number) {
@@ -90,8 +90,37 @@ export function splats(model: Model3D, skin: Skin3D | undefined, options: BakeOp
     if (texture.mimeType === 'image/jpeg') throw new ModelError('is a JPEG')
     images.set(texture.index, readPng(texture.bytes))
   }
+  const surface = triangles(model, skin, options)
+  type Sample = (typeof surface.result)[number] & { shares: number[]; size: number }
+  const eyes = new Map<boolean, Sample & { brightness: number }>()
+  if (authored && options.interpolateBindings && count >= 2)
+    for (const face of surface.result) {
+      const mesh = model.meshes[face.part]!
+      if (!face.corners.some((i) => mesh.regions![i] === 8)) continue
+      const texture = mesh.material.texture
+      const image = texture && images.get(texture.index)
+      if (!image) continue
+      const side = mesh.positions[face.corners[0]! * 3]! > 0
+      for (const { shares, offset } of eyeTexels(mesh, face.corners, image.width, image.height)) {
+        // A specular peak is brighter than its iris neighbourhood. White sclera alone is not a peak.
+        const stride = 6 * image.width
+        const surround = [-6, 6, -stride, stride].reduce((sum, d) => sum + (image.rgb[offset + d + 1] ?? 255), 0)
+        const brightness = image.rgb[offset]! + image.rgb[offset + 1]! + image.rgb[offset + 2]! - 0.6 * surround
+        if (brightness > (eyes.get(side)?.brightness ?? 400))
+          eyes.set(side, { ...face, shares, size: 0.00195, brightness })
+      }
+    }
+  const coat = authored && model.meshes.find((mesh) => outfitSlot(mesh) === 'coat')
+  const top = coat
+    ? coat.positions.reduce((high, value, i) => (i % 3 === 1 && value > high ? value : high), -Infinity)
+    : 0
   let index = 0
-  for (const { part, triangle, corners, shares, size: radius, normal, border } of samples(model, skin, options)) {
+  for (const point of samples(model, skin, options, surface)) {
+    const sampled = model.meshes[point.part]!
+    const side = sampled.positions[3 * point.corners[0]!]! > 0
+    const highlight = sampled.regions?.[point.corners[0]!] === 8 ? eyes.get(side) : undefined
+    if (highlight) eyes.delete(side)
+    const { part, triangle, corners, shares, size: radius, normal, border } = highlight ?? point
     const mesh = model.meshes[part]!
     if (regions && mesh.regions) {
       const heaviest = shares.reduce((best, share, i) => (share > shares[best]! ? i : best), 0)
@@ -107,12 +136,19 @@ export function splats(model: Model3D, skin: Skin3D | undefined, options: BakeOp
       direction && (direction.x || direction.y || direction.z)
         ? rotation(direction.x, direction.y, direction.z)
         : rotation(normal[0]!, normal[1]!, normal[2]!)
-    const shirt = authored && outfitSlot(mesh) === 'shirt'
-    const size = shirt ? radius * 1.22 : radius
+    const garment = authored && outfitSlot(mesh)
+    const shirt = garment === 'shirt'
+    const collar = mesh === coat && blend(mesh.positions, 3, 1) > top - 0.05
+    let size = radius
+    if (authored && regions?.[index] === 8 && !highlight) size *= 0.81
+    else if (shirt) size *= 1.25
+    else if (border.length) size *= 1.08
+    else if (collar) size *= 1.4
+    const overlap = shirt ? 0.0026 : garment === 'coat' ? 0.0025 : 0.0016
     const aligned = border.length
-      ? footprint(border, samplePoint(mesh.positions, corners, shares), orientation, size, shirt ? 0.0022 : 0.0011)
+      ? footprint(border, samplePoint(mesh.positions, corners, shares), orientation, size, overlap)
       : undefined
-    rotations.set(aligned?.rotation ?? orientation, index * 4)
+    rotations.set(highlight ? rotation(0, 0, 1) : (aligned?.rotation ?? orientation), index * 4)
     scales.set(aligned?.scales ?? [size, size, size / 10], index * 3)
     const { texture, factor } = mesh.material
     const image = texture && images.get(texture.index)
@@ -124,12 +160,14 @@ export function splats(model: Model3D, skin: Skin3D | undefined, options: BakeOp
     }
     for (let axis = 0; axis < 3; axis++) {
       positions[index * 3 + axis] = blend(mesh.positions, 3, axis)
+      if (highlight && direction)
+        positions[index * 3 + axis]! += 0.0003 * [direction.x, direction.y, direction.z][axis]!
       const vertex = mesh.colours.length
         ? blend(mesh.colours, (mesh.colours.length * 3) / mesh.positions.length, axis)
         : 1
       const value = ((image?.rgb[offset + axis] ?? 255) / 255) * factor[axis]! * vertex
       const byte = Math.floor(value * 255 + 0.5)
-      colours[index * 3 + axis] = (byte / 255 - 0.5) / coefficient
+      colours[index * 3 + axis] = ((highlight ? 1 : byte / 255) - 0.5) / coefficient
     }
     if (skin) {
       for (const [slot, entry] of influence(skin.primitives[part]!, corners, shares).entries()) {

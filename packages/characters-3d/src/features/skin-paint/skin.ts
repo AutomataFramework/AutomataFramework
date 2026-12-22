@@ -29,15 +29,14 @@ function smooth(value: number) {
   return t * t * (3 - 2 * t)
 }
 function faceMask(body: BodyMesh, regions: Uint8Array, size: number, pixels: Uint8Array) {
-  const { indices } = body
-  const { reference } = body.faceFrame
   const values: number[] = []
+  const { reference } = body.faceFrame
   const brow = new Float32Array(size * size)
   const boy = body.base === 'automata-boy'
   const { centre, nose, mouth, eye } = landmarks[body.base]
-  const mask = new Float32Array(size * size)
-  for (let i = 0; i < indices.length; i += 3) {
-    const vertices = indices.slice(i, i + 3)
+  const mask = new Float32Array(brow.length)
+  for (let i = 0; i < body.indices.length; i += 3) {
+    const vertices = body.indices.slice(i, i + 3)
     if (!vertices.some((vertex) => regions[vertex]! >= 4)) continue
     const uv = (axis: number) => vertices.map((vertex) => body.coordinates[2 * vertex + axis]! * size)
     const [xs, ys] = [uv(0), uv(1)]
@@ -67,14 +66,16 @@ function faceMask(body: BodyMesh, regions: Uint8Array, size: number, pixels: Uin
         const [red, green, blue] = [pixels[at]!, pixels[at + 1]!, pixels[at + 2]!]
         const value = light(red, green, blue)
         if (vertices.every((vertex) => regions[vertex] === 4)) values.push(value)
-        const arch = (boy ? 66 : 70) - 0.006 * (x - 45) ** 2
-        brow[index] = smooth((9 - Math.abs(y - arch)) / 5) * smooth((32 - Math.abs(x - 42)) / 6)
-        const lid = Math.abs(y - eye - 4) + 0.018 * (x - 42) ** 2
-        const lash = 1 - smooth((value - 38) / 20) * smooth((red - blue - 15) / 18)
-        const opening = Math.max(smooth((14 - lid) / 4), lash * smooth((24 - lid) / 5))
+        const arch = boy ? 68 - 0.004 * (x - 55) ** 2 : 70 - 0.008 * (x - 47) ** 2
+        const hair = smooth(((boy ? 53 : 50) - red + green) / 10)
+        const reach = (boy ? 38 : 32) - Math.abs(x - (boy ? 49 : 45))
+        brow[index] = hair * smooth(((boy ? 13 : 10) - Math.abs(y - arch)) / 5) * smooth(reach / 5)
+        const lid = Math.abs(y - eye - 3) + (boy ? 0.013 : 0.017) * (x - 43) ** 2
+        const paint = 1 - smooth((value - 50) / 22) * smooth((red - blue - 40) / 15)
+        const opening = paint * smooth(((boy ? 25 : 24) - lid) / 5)
         const bow = 2 * smooth(1 - Math.abs(x - 7) / 7)
         const lip = smooth((32 - x) / 12) * smooth((14 + bow - Math.abs(y - mouth + (boy ? 6 : 1))) / 8)
-        mask[index] = Math.max(opening, 0.6 * lip)
+        mask[index] = Math.max(opening, (boy ? 0.6 : 0.56) * lip)
       }
   }
   values.sort((a, b) => a - b)
@@ -88,7 +89,7 @@ export function dyeSkin3D(body: BodyMesh, regions: Uint8Array, pixels: Uint8Arra
   for (let i = 0; i < mask.length; i++) {
     const at = i * 4
     const luma = light(pixels[at]!, pixels[at + 1]!, pixels[at + 2]!)
-    const amount = 1 - Math.max(mask[i]!, brow[i]! * smooth((0.78 - luma / skin) / 0.22))
+    const amount = 1 - Math.max(mask[i]!, brow[i]! * smooth((0.75 - luma / skin) / 0.18))
     for (let channel = 0; channel < 3; channel++) {
       const source = pixels[at + channel]!
       const target = Math.min(255, Math.round((luma / 180) * tone[channel]!))

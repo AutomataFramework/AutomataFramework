@@ -195,7 +195,10 @@ test('a custom skin preserves facial paint and shading alongside the painted fab
             const luma = 0.3 * red + 0.6 * green + 0.1 * blue
             const dyed = Math.min(255, Math.round((luma * parseInt(skinTone.slice(3, 5), 16)) / 180))
             const blend = (((colour >> 8) & 255) - green) / (dyed - green)
-            assert.ok(blend > 0.35 && blend < 0.45, 'lip core blends with the complexion')
+            assert.ok(
+              Math.abs(blend - (base === 'automata-girl' ? 0.44 : 0.4)) < 0.035,
+              'lip core blends with the complexion',
+            )
             assert.notEqual(colour, cheek, 'lip retains contrast')
           }
           // Fixed source texels on the published face, sampled after atlas packing.
@@ -206,6 +209,8 @@ test('a custom skin preserves facial paint and shading alongside the painted fab
             assert.equal(pixel(492, 908), 0x68432a, 'brow')
             assert.equal(pixel(602, 613), 0xe5e8ec, 'eye highlight')
             assert.equal(pixel(499, 1006), 0xe1dfe5, 'outer sclera')
+            assert.notEqual(pixel(495, 1002), 0xaf8b71, 'lower lid takes the dye')
+            assert.notEqual(pixel(799, 66), 0x8b5940, 'inner corner takes the dye')
             assert.notEqual(pixel(256, 401), 0x925f40, 'lid takes the dye')
             lip(pixel(174, 377), 0xc48e75, pixel(204, 419))
             assert.notEqual(pixel(204, 419), 0xdea688, 'cheek takes the dye')
@@ -217,6 +222,11 @@ test('a custom skin preserves facial paint and shading alongside the painted fab
             assert.equal(pixel(378, 225), 0x241107, 'brow')
             assert.equal(pixel(160, 291), 0xd9d6da, 'eye highlight')
             assert.equal(pixel(632, 716), 0xd6d2d1, 'outer sclera')
+            assert.equal(pixel(258, 795), 0x4d2715, 'upper brow')
+            assert.equal(pixel(269, 646), 0x200703, 'outer brow tail')
+            assert.notEqual(pixel(323, 1003), 0x955544, 'lower lid takes the dye')
+            assert.notEqual(pixel(377, 205), 0x9c684e, 'inner corner takes the dye')
+            assert.notEqual(pixel(667, 369), 0x5d2d1b, 'under-brow crease takes the dye')
             assert.notEqual(pixel(663, 364), 0x5b2d1d, 'lid takes the dye')
             lip(pixel(745, 891), 0xa15e4c, pixel(63, 235))
             assert.notEqual(pixel(63, 235), 0xc68768, 'cheek takes the dye')

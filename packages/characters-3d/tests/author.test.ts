@@ -21,12 +21,12 @@ const fingerprints = {
   watchman: '2ece277f18e61ea40342984504a68909804d48782a45770eb2463c5a13aa568b',
 }
 const regionHashes = new Map([
-  ['keeper', '4dfbd2197f47b1eb2957587aea6e3f4814806156c3f8627f85d08abf9a05aa0d'],
-  ['watchman', '02751bd5a4114ab681ac34121f457854aaa5d776740d85dea296618a9b445812'],
+  ['keeper', '4cfb9ba0f3486869c3af7004104e610054dc9ccf47e7f880501e5a4993b535e5'],
+  ['watchman', 'efc1cbb23ec1f975760b028ebe24e57958c97f2a73bb6ab777f7608e72a8387a'],
 ])
 const detailedRegions = new Map([
-  ['keeper', '61d3669e3e55b5dad466d3343900af13a8d1df4b88b761409955e91984734991'],
-  ['watchman', 'aa6b04f87f4ee030cbfa1f616abc3ca4089cedd54be864fa551802af65cf924e'],
+  ['keeper', '88ed5de1ce77a48435a8670c89abf20653a400c36a8a2537d259d95feae37706'],
+  ['watchman', 'f32ffa53428afe0b417e2cfac216c049ed248169dc169c68466e450da6e50687'],
 ])
 const layer = (extras: unknown) => (extras as { automataLayer: number }).automataLayer
 const count = (parts: { indices: ArrayLike<number> }[]) => parts.reduce((sum, part) => sum + part.indices.length / 3, 0)
@@ -117,6 +117,25 @@ for (const [id, fingerprint] of Object.entries(fingerprints)) {
     const detailed = checked(readSplats3D(id, checked(bakeModel3D(id, figure.bytes, detail)))).splats[0]!
     assert.equal(detailed.regions!.length, detailed.positions.length / 3)
     assert.equal(hash(detailed.regions!), detailedRegions.get(id))
+    const minimum = new Map([
+      ['coat', 10000],
+      ['legs', 9000],
+      ['feet', 5000],
+      ['strap', 1500],
+      ['shirt', 500],
+      ['waist', 400],
+    ])
+    for (const part of shown) {
+      const slot = (part.extras as { automataSlot: string }).automataSlot
+      if (!minimum.has(slot)) continue
+      const coverage = detailed.regions!.filter((region) => region === part.regions![0]).length
+      assert.ok(coverage >= minimum.get(slot)!, id + ' ' + slot + ' coverage ' + coverage)
+    }
+    const glints = [...detailed.regions!.keys()].filter(
+      (i) => detailed.regions![i] === 8 && Math.abs(detailed.scales[3 * i]! - 0.00195) < 1e-7,
+    )
+    assert.equal(glints.length, 2)
+    assert.equal(new Set(glints.map((i) => Math.sign(detailed.positions[i * 3]!))).size, 2)
     const coveredByGarment = garmentIndex(model)
     let visibleSkin = 0
     for (const [index, region] of detailed.regions!.entries()) {

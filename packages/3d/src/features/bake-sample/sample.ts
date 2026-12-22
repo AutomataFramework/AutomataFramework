@@ -74,7 +74,7 @@ export function triangles(model: Model3D, skin: Skin3D | undefined, options: Bak
   for (const { part } of parts) {
     const { positions, indices } = model.meshes[part]!
     const garment = visibility.outfitSlot(model.meshes[part]!)
-    const detail = garment === 'shirt' || garment === 'strap' ? 3 : 1
+    const detail = garment === 'shirt' || garment === 'strap' ? 1.8 : 1
     const tags = hidden && model.meshes[part]!.regions
     const edges = tags && visibility.boundaries(model.meshes[part]!)
     const weights = skin?.primitives[part]
@@ -115,22 +115,18 @@ export function triangles(model: Model3D, skin: Skin3D | undefined, options: Bak
         continue
       const factor = corners.reduce((sum, index) => sum + density(index), 0) / 3 / (border.length ? 0.6 ** 2 : 1)
       total += (length / 2) * factor
-      result.push({
-        triangle,
-        part,
-        corners,
-        normal,
-        border,
-        factor,
-        end: total,
-      })
+      result.push({ triangle, part, corners, normal, border, factor, end: total })
     }
   }
   if (!total) throw new ModelError('has no triangles with area')
   return { result, total, hidden }
 }
-export function* samples(model: Model3D, skin: Skin3D | undefined, options: BakeOptions3D) {
-  const { result, total, hidden } = triangles(model, skin, options)
+export function* samples(
+  model: Model3D,
+  skin: Skin3D | undefined,
+  options: BakeOptions3D,
+  { result, total, hidden } = triangles(model, skin, options),
+) {
   const authored = authoredRegions(model)
   const random = generator(options.seed)
   const distribute =

@@ -25,7 +25,7 @@ function hit(face: Face, origin: Point, direction: Point, range: number) {
   const distance = dot3D(face.second, other) / determinant
   return distance >= -0.004 && distance <= range - 0.004
 }
-type Coverage = 'contact' | 'enclosure' | 'both'
+type Coverage = 'cuff' | 'contact' | 'enclosure' | 'both'
 export function garmentIndex(model: Model3D, bound = true) {
   let outer = 16,
     width = 0.03
@@ -89,14 +89,14 @@ export function garmentIndex(model: Model3D, bound = true) {
   return (origin: Point, normal: Point, region: number, opening = false, mode: Coverage = 'contact') => {
     if (bound && region >= outer) return false
     if (mode !== 'enclosure' && covered(origin, normal, region, opening)) {
-      if (!bound || region !== 0) return true
-      // Skin bordering a cuff or neckline can become visible as the joint folds.
+      if (mode !== 'cuff') return true
+      // Skin bordering a cuff can become visible as the joint folds.
       for (const dy of [-0.018, 0.018])
         if (!covered({ ...origin, y: origin.y + dy }, normal, region, true)) return false
       return true
     }
     // Require a complete patch of outward-facing fabric beyond the ordinary contact range.
-    const layer = mode !== 'contact' && covered(origin, normal, region, true, true)
+    const layer = (mode === 'both' || mode === 'enclosure') && covered(origin, normal, region, true, true)
     if (!layer) return false
     for (const axis of ['x', 'y', 'z'] as const)
       for (const delta of [-0.014, 0.014])

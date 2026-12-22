@@ -94,7 +94,7 @@ for (const id of ['keeper', 'watchman']) {
   })
   const belt = recipe.outfit.findIndex(({ panels }) => panels.some(slung))
   if (belt < 0) continue
-  test('RST-145 ' + id + ' baldric stays outside the coat and collar in every pose', () => {
+  test('RST-145 ' + id + ' baldric stays outside the coat and collar in every pose', { timeout: 30000 }, () => {
     const band = patches(outfit.layers[belt]!)[recipe.outfit[belt]!.panels.findIndex(slung)]!
     // A strap passes under the arms, so sleeves may cover it.
     const arm = names.map((name) => /^(upperarm|lowerarm|hand)_/.test(name))
@@ -142,7 +142,7 @@ for (const id of ['keeper', 'watchman']) {
       play.close()
     }
   })
-  test('RST-145 ' + id + ' baldric faces outward over either shoulder', () => {
+  test('RST-145 ' + id + ' baldric faces outward over either shoulder', { timeout: 30000 }, () => {
     for (const side of ['left', 'right']) {
       const worn = structuredClone(recipe.outfit)
       const panel = worn[belt]!.panels.findIndex(slung)

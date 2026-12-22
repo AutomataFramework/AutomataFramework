@@ -76,7 +76,7 @@ const hall = (background?: boolean, name?: string): core.Game<{}> => ({
     const turns = scene.lookTurns3D(speed, scene.readLook3D(), scene.cameras3D().look, core.secondsFromTicks(1))
     for (const turn of Object.values(turns)) {
       yaw += (turn.x * Math.PI) / 180
-      pitch = core.clamp(pitch + (turn.y * Math.PI) / 180, -0.32, 0.47)
+      pitch = core.clamp(pitch + (turn.y * Math.PI) / 180, -0.47, 0.32)
     }
     if (core.wasPressed('recenter')) select(3)
     tick = state.tick

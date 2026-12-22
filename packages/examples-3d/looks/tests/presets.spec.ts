@@ -66,7 +66,7 @@ for (const backend of ['webgl2', 'webgpu']) {
         return { label: element.getAttribute('aria-label'), top, height, left, right }
       }),
     )
-    expect(row.map((chip) => chip.label)).toEqual(['Style: Vintage', 'Sky: Day', 'Body: Mesh', 'Art: Source'])
+    expect(row.map((chip) => chip.label)).toEqual(['Body: Mesh', 'Style: Vintage', 'Sky: Day', 'Art: Source'])
     for (const [index, chip] of row.entries()) {
       expect(chip.top).toBe(row[0]!.top)
       expect(chip.height).toBe(row[0]!.height)

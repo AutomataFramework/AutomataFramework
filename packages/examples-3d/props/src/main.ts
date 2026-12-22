@@ -61,7 +61,7 @@ const game: core.Game<{ status: string; used: number; limit: number; collision: 
     const turns = scene.lookTurns3D(speed, scene.readLook3D(), settings, core.secondsFromTicks(1))
     for (const turn of Object.values(turns)) {
       yaw += (turn.x * Math.PI) / 180
-      pitch = core.clamp(pitch + (turn.y * Math.PI) / 180, -0.32, 0.47)
+      pitch = core.clamp(pitch + (turn.y * Math.PI) / 180, -0.47, 0.32)
     }
     if (core.wasPressed('detail')) select(1)
     if (core.wasPressed('recenter')) select(2)

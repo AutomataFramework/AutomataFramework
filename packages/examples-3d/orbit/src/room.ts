@@ -76,7 +76,7 @@ export async function room(opacity: (id: string) => number) {
     textures,
     opacity: scene.opacity,
   })
-  const lamps = world.sectors.length > 1 ? [-4, 0, 4].map((x) => at(x, 3, 1.8)) : []
+  const lamps = world.sectors.length > 1 ? [-4, 0, 4].flatMap((x) => [at(x, 3, 1.8), at(x, 3, 4.2)]) : []
   const colour = [1, 0.83, 0.61] as const
   look.update({
     pointLights: lamps.map((position3D) => ({ position3D, colour, radius: 6, strength: 1.5 })),

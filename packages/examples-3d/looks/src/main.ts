@@ -54,7 +54,7 @@ function lighting(index: number): Partial<VintageSettings3D> {
   }
 }
 function status() {
-  const effects = !shortLandscape() && innerWidth >= 400 && open.active() === 'vintage' ? flags.slice(1, 3) : []
+  const effects = !shortLandscape() && open.active() === 'vintage' ? flags.slice(1, 3) : []
   const surface = flags[3] ? 'splat' : 'mesh'
   const suffix = ['Edges', 'Crt'].filter((_, i) => effects[i]).join('')
   const { textures } = stage.look3D()
@@ -75,7 +75,7 @@ const courtyard = (background?: boolean): core.Game<{}> => ({
     const turns = scene.lookTurns3D(speed, scene.readLook3D(), settings, core.secondsFromTicks(1))
     for (const turn of Object.values(turns)) {
       yaw += (turn.x * Math.PI) / 180
-      pitch = core.clamp(pitch + (turn.y * Math.PI) / 180, -0.32, 0.47)
+      pitch = core.clamp(pitch + (turn.y * Math.PI) / 180, -0.47, 0.32)
     }
     if (core.wasPressed('recenter')) select(4)
     tick = state.tick
@@ -86,7 +86,7 @@ const courtyard = (background?: boolean): core.Game<{}> => ({
     const angle = (live ? -yaw : 0) - 0.035
     const position3D = at(4 + Math.sin(angle) * 3.43, 1.36 - 3 * (live ? pitch : 0), 3.7 + Math.cos(angle) * 3.43)
     const shift = live && shortLandscape() ? 1.3 : live && innerWidth < 400 ? -0.44 : 0
-    const height = live && innerHeight > innerWidth ? 0.76 : 0.97
+    const height = live && innerWidth < 400 ? 1.58 : live && innerHeight > innerWidth ? 0.76 : 0.97
     const target3D = at(4 + shift * Math.cos(angle), height, 3.7 - shift * Math.sin(angle))
     studio.camera3D({ position3D, target3D, near: 0.1, far: 35 })
     const poses = [...world.query(scene.pose3D)]

@@ -83,6 +83,10 @@ function follow(state: State<Progress>): void {
   )
 }
 
+export function goalContact(state: State<Progress>) {
+  return { position3D: place(state, goal, 0), radius: 1.05, strength: 0.9 }
+}
+
 function showGoal(state: State<Progress>): void {
   hint({ label: 'target', at: place(state, goal, 1.4) })
 }

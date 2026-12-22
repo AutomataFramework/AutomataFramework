@@ -62,7 +62,7 @@ const game: core.Game<ReturnType<typeof initial>> = {
     const turns = scene.lookTurns3D(player.speed, scene.readLook3D(), scene.cameras3D().look, core.secondsFromTicks(1))
     for (const turn of Object.values(turns)) {
       player.yaw += (turn.x * Math.PI) / 180
-      player.pitch = core.clamp(player.pitch + (turn.y * Math.PI) / 180, -0.32, 0.47)
+      player.pitch = core.clamp(player.pitch + (turn.y * Math.PI) / 180, -0.47, 0.32)
     }
     const [x, y] = core.stick('move')
     player.x = core.clamp(player.x + x * 0.035, -0.68, 0.68)

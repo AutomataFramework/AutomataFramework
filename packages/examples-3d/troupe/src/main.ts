@@ -52,7 +52,7 @@ const game: core.Game<Show> = {
     const turns = scene.lookTurns3D(show.speed, scene.readLook3D(), settings, core.secondsFromTicks(1))
     for (const turn of Object.values(turns)) {
       show.yaw += turn.x * 0.01745
-      show.pitch = core.clamp(show.pitch + turn.y * 0.01745, -0.4, 0.65)
+      show.pitch = core.clamp(show.pitch + turn.y * 0.01745, -0.65, 0.4)
     }
     const [x, y] = core.stick('move')
     const cue = core.wasPressed('cue')

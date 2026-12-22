@@ -77,7 +77,7 @@ const game: core.Game<{ status: string }> = {
     const turns = scene.lookTurns3D(lookSpeed, scene.readLook3D(), scene.cameras3D().look, core.secondsFromTicks(1))
     for (const turn of Object.values(turns)) {
       yaw += (turn.x * Math.PI) / 180
-      pitch = core.clamp(pitch + (turn.y * Math.PI) / 180, -0.32, 0.47)
+      pitch = core.clamp(pitch + (turn.y * Math.PI) / 180, -0.47, 0.32)
     }
     if (core.wasPressed('recenter')) yaw = pitch = lookSpeed.x = lookSpeed.y = 0
     const entity = [...state.world.query(scene.pose3D)][0]!

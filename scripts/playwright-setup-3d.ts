@@ -26,16 +26,7 @@ export function selectedFiles(config: Pick<FullConfig, 'rootDir'>, args = proces
 
 export default async function setup(config: FullConfig) {
   const selected = selectedFiles(config)?.map((path) => path.replaceAll('\\', '/'))
-  if (
-    !selected ||
-    selected.some((path) => path.includes('/examples-3d/orbit/')) ||
-    selected.some((path) =>
-      /\bbuild(Figure|Pose|Capsule|Troupe|Camera|Orbit|World|Props|Modern|Looks|Sectors|3D)\b/.test(
-        readFileSync(path, 'utf8'),
-      ),
-    )
-  )
-    await (await import('./figure-example.ts')).buildPair()
+  if (!selected || selected.some(needsPair)) await (await import('./figure-example.ts')).buildPair()
   if (!selected || selected.some((path) => /\bbuildProps\b/.test(readFileSync(path, 'utf8')))) {
     prepareCrate()
   }
@@ -43,4 +34,13 @@ export default async function setup(config: FullConfig) {
     selected.push(resolve(import.meta.dirname, '../packages/examples-3d/modern/tests/modern.spec.ts'))
   const { built, elapsed } = buildExamples({ tests: () => selected })
   console.log('Browser setup built ' + built + ' environments in ' + elapsed.toFixed(2) + ' ms.')
+}
+
+export function needsPair(path: string) {
+  return (
+    /\/examples-3d\/(figure|pose|capsule|troupe|camera|orbit|world|props|modern|looks|sectors)\//.test(path) ||
+    /\bbuild(Figure|Pose|Capsule|Troupe|Camera|Orbit|World|Props|Modern|Looks|Sectors|3D)\b/.test(
+      readFileSync(path, 'utf8'),
+    )
+  )
 }

@@ -217,6 +217,8 @@ test('a custom skin preserves facial paint and shading alongside the painted fab
           // Fixed source texels on the published face, sampled after atlas packing.
           if (base === 'automata-girl') {
             assert.equal(pixel(225, 423), 0xd4d4c8, 'sclera')
+            assert.equal(pixel(601, 620), 0x351b00, 'amber iris')
+            assert.equal(pixel(502, 1002), 0x3f2309, 'brown iris')
             assert.equal(pixel(602, 622), 0x2f1603, 'iris')
             assert.equal(pixel(500, 860), 0x060804, 'lashes')
             assert.equal(pixel(492, 908), 0x68432a, 'brow')
@@ -230,6 +232,8 @@ test('a custom skin preserves facial paint and shading alongside the painted fab
             assert.notEqual(pixel(204, 419), pixel(271, 386), 'forehead keeps its highlight')
           } else {
             assert.equal(pixel(637, 707), 0xece2de, 'sclera')
+            assert.equal(pixel(155, 290), 0x50270f, 'lower amber iris')
+            assert.equal(pixel(154, 292), 0x582d12, 'brown iris')
             assert.equal(pixel(161, 294), 0x1b1310, 'iris')
             assert.equal(pixel(5, 935), 0x040102, 'lashes')
             assert.equal(pixel(378, 225), 0x241107, 'brow')

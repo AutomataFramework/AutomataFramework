@@ -97,8 +97,7 @@ export function splats(model: Model3D, skin: Skin3D | undefined, options: BakeOp
     for (const face of surface.result) {
       const mesh = model.meshes[face.part]!
       if (!face.corners.some((i) => mesh.regions![i] === 8)) continue
-      const texture = mesh.material.texture
-      const image = texture && images.get(texture.index)
+      const image = images.get(mesh.material.texture?.index ?? -1)
       if (!image) continue
       const side = mesh.positions[face.corners[0]! * 3]! > 0
       for (const { shares, offset } of eyeTexels(mesh, face.corners, image.width, image.height)) {
@@ -139,10 +138,12 @@ export function splats(model: Model3D, skin: Skin3D | undefined, options: BakeOp
     const garment = authored && outfitSlot(mesh)
     let size = radius
     if (authored && regions?.[index] === 8 && !highlight) size *= 0.94
-    else if (garment === 'shirt') size *= 1.25
+    else if (garment === 'shirt') size *= 1.29
     else if (border.length) size *= 1.08
-    else if (top && mesh === coat && blend(mesh.positions, 3, 1) > top - 0.05) size *= 1.4
-    else if (mesh === coat || garment === 'legs') size *= 1.06
+    else if (typeof top === 'number' && mesh === coat && blend(mesh.positions, 3, 1) > top - 0.05) size *= 1.4
+    else if (garment === 'coat' || garment === 'legs')
+      size *= garment === 'coat' && direction && direction.x ** 2 > 0.5 ? 1.24 : 1.06
+    else if (coat && (regions![index]! <= 1 || regions![index] === 4)) size *= 1.14
     const overlap = garment === 'shirt' ? 0.0026 : garment === 'coat' ? 0.0025 : 0.0016
     const aligned = border.length
       ? footprint(border, samplePoint(mesh.positions, corners, shares), orientation, size, overlap)

@@ -1,3 +1,4 @@
+import { chromium3DLaunchOptions } from '../../../tests/lib/chromium-3d.ts'
 import { bundle } from '../../../tests/lib/bundle.ts'
 import type { skyScreen } from './environment-browser.ts'
 import { test, expect, type BrowserContext } from '@playwright/test'
@@ -15,10 +16,7 @@ declare global {
   }
 }
 test.use({
-  launchOptions: {
-    ...(process.env.AUTOMATA_CHROMIUM ? { executablePath: process.env.AUTOMATA_CHROMIUM } : {}),
-    args: ['--enable-unsafe-webgpu', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
-  },
+  launchOptions: chromium3DLaunchOptions(),
 })
 type Options = Partial<
   Pick<VintageSettings3D, 'atmosphere' | 'edges' | 'hybridScreen' | 'grade' | 'lessMotion' | 'bloom' | 'pointLights'>

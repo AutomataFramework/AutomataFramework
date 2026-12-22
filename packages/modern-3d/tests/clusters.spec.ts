@@ -1,12 +1,10 @@
+import { chromium3DLaunchOptions } from '../../../tests/lib/chromium-3d.ts'
 import { expect, test } from '@playwright/test'
 import { assignmentWGSL } from '../src/features/light-clusters/grid.ts'
 import { lights3D } from '../src/features/forward-lights/lights.ts'
 test.use({
   browserName: 'chromium',
-  launchOptions: {
-    ...(process.env.AUTOMATA_CHROMIUM ? { executablePath: process.env.AUTOMATA_CHROMIUM } : {}),
-    args: ['--enable-unsafe-webgpu', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
-  },
+  launchOptions: chromium3DLaunchOptions(),
 })
 test('RST-54 cluster masks include distant words and reject non-intersecting lights', async ({ page }) => {
   await page.route('http://localhost/grid', (route) =>

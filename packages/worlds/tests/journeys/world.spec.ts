@@ -1,3 +1,4 @@
+import { chromium3DLaunchOptions } from '../../../../tests/lib/chromium-3d.ts'
 import { deliveries } from '../features/brains-3d/resident.ts'
 import { test, expect, chromium, type Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
@@ -51,10 +52,7 @@ test('PHY-79 walk the quay to the gate and open the harbour map', async ({ page 
   await expect(panel).toBeHidden()
 })
 test('PHY-78 the nearer tree or wall owns each interior pixel on both backends', async () => {
-  const browser = await chromium.launch({
-    ...(process.env.AUTOMATA_CHROMIUM ? { executablePath: process.env.AUTOMATA_CHROMIUM } : {}),
-    args: ['--enable-unsafe-webgpu', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
-  })
+  const browser = await chromium.launch(chromium3DLaunchOptions())
   try {
     const context = await browser.newContext()
 

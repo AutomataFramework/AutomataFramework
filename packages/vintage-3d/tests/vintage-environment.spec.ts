@@ -1,13 +1,11 @@
+import { chromium3DLaunchOptions } from '../../../tests/lib/chromium-3d.ts'
 import { test, expect } from '@playwright/test'
 import { join } from 'node:path'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { bundle } from '../../../tests/lib/bundle.ts'
 import type { Environment } from './environment-browser.ts'
 test.use({
-  launchOptions: {
-    ...(process.env.AUTOMATA_CHROMIUM ? { executablePath: process.env.AUTOMATA_CHROMIUM } : {}),
-    args: ['--enable-unsafe-webgpu', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
-  },
+  launchOptions: chromium3DLaunchOptions(),
 })
 for (const backend of ['webgl2', 'webgpu']) {
   test('Walls and moving doors block light while roofs shelter rain on ' + backend, async ({ page }) => {

@@ -1,3 +1,4 @@
+import { chromium3DLaunchOptions } from '../../../../scripts/chromium-3d.ts'
 import { expect, test } from '@playwright/test'
 import { rmSync } from 'node:fs'
 import { join } from 'node:path'
@@ -26,10 +27,7 @@ test.use({
   hasTouch: true,
   deviceScaleFactor: 1,
   viewport: { width: 640, height: 360 },
-  launchOptions: {
-    ...(process.env.AUTOMATA_CHROMIUM ? { executablePath: process.env.AUTOMATA_CHROMIUM } : {}),
-    args: ['--enable-unsafe-webgpu', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
-  },
+  launchOptions: chromium3DLaunchOptions(),
 })
 const examples = {
   looks: buildLooks,

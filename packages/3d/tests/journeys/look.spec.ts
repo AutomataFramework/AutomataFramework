@@ -1,3 +1,4 @@
+import { chromium3DLaunchOptions } from '../../../../tests/lib/chromium-3d.ts'
 import { test, expect } from '@playwright/test'
 import { join } from 'node:path'
 import { readFileSync } from 'node:fs'
@@ -15,10 +16,7 @@ const decode = (data: string) => Uint8Array.from(Buffer.from(data, 'base64')).bu
 test.use({
   isMobile: false,
   deviceScaleFactor: 2,
-  launchOptions: {
-    ...(process.env.AUTOMATA_CHROMIUM ? { executablePath: process.env.AUTOMATA_CHROMIUM } : {}),
-    args: ['--enable-unsafe-webgpu', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
-  },
+  launchOptions: chromium3DLaunchOptions(),
 })
 function golden(pixels: Uint8Array, width: number) {
   const indexes = new Map(palette.map((rgb, index) => [rgb.join(), index.toString(16).padStart(2, '0')]))

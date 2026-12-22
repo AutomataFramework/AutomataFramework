@@ -1,13 +1,11 @@
+import { chromium3DLaunchOptions } from '../../../tests/lib/chromium-3d.ts'
 import { test, expect } from '@playwright/test'
 import { directionalEnergy3D } from '../src/features/image-light/energy.ts'
 import { headerWGSL } from '../src/features/pbr-shaders/high.ts'
 import { fragmentGLSL } from '../src/features/pbr-shaders-low/low.ts'
 test.use({
   browserName: 'chromium',
-  launchOptions: {
-    ...(process.env.AUTOMATA_CHROMIUM ? { executablePath: process.env.AUTOMATA_CHROMIUM } : {}),
-    args: ['--enable-unsafe-webgpu', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
-  },
+  launchOptions: chromium3DLaunchOptions(),
 })
 
 // Integrate a white furnace at normal incidence. Rotate the view and surface

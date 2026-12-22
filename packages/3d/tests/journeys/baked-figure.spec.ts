@@ -1,3 +1,4 @@
+import { chromium3DLaunchOptions } from '../../../../tests/lib/chromium-3d.ts'
 import { test, expect } from '@playwright/test'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -13,10 +14,7 @@ declare global {
 }
 test.use({
   browserName: 'chromium',
-  launchOptions: {
-    ...(process.env.AUTOMATA_CHROMIUM ? { executablePath: process.env.AUTOMATA_CHROMIUM } : {}),
-    args: ['--enable-unsafe-webgpu', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
-  },
+  launchOptions: chromium3DLaunchOptions(),
 })
 const heightOf = (mask: Uint16Array) => Math.floor(mask.lastIndexOf(82) / 320) - Math.floor(mask.indexOf(82) / 320) + 1
 function near(mask: Uint16Array, index: number, radius: number, value: number) {

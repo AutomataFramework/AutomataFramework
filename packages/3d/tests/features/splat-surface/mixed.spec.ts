@@ -1,3 +1,4 @@
+import { chromium3DLaunchOptions } from '../../../../../tests/lib/chromium-3d.ts'
 import { glb, splatFile } from '../../lib/glb.ts'
 import type { Footprint, RenderMixed } from './browser.ts'
 import { test, expect } from '@playwright/test'
@@ -16,10 +17,7 @@ declare global {
 const decode = (data: string) => Uint8Array.from(Buffer.from(data, 'base64')).buffer
 let built: Promise<string> | undefined
 test.use({
-  launchOptions: {
-    ...(process.env.AUTOMATA_CHROMIUM ? { executablePath: process.env.AUTOMATA_CHROMIUM } : {}),
-    args: ['--enable-unsafe-webgpu', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
-  },
+  launchOptions: chromium3DLaunchOptions(),
 })
 test('3D-24 and 3D-25 mixed depth, owners and one-word switch', async ({ context }) => {
   const bytes = statue()

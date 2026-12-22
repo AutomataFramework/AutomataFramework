@@ -132,10 +132,11 @@ export function figures3D(settings: VintageSettings3D) {
     const matrix = frame.projection
     const depth = matrix[3]! * root.x + matrix[7]! * root.y + matrix[11]! * root.z + matrix[15]!
     const pixels = ((height * length3D({ x: matrix[1]!, y: matrix[5]!, z: matrix[9]! })) / Math.max(0.01, depth)) * 0.8
+    const bakedRegions = !geometry.live && !!geometry.regions
     const { keepRatio, scale } = splat
-      ? splatLod3D(pixels, geometry.vertices.length / 16, settings.splatLod, !!geometry.regions)
+      ? splatLod3D(pixels, geometry.vertices.length / 16, settings.splatLod, bakedRegions)
       : { keepRatio: 1, scale: 1 }
-    data.set([geometry.regions ? -scale : scale, 1.5 / width, 1.5 / height, keepRatio], 68)
+    data.set([bakedRegions ? -scale : scale, 1.5 / width, 1.5 / height, keepRatio], 68)
     const cloth = isFigureBatch3D(batch) ? settings.cloth?.(batch) : undefined
     const bindings: Bindings = cache.get(geometry.vertices) ?? new WeakMap()
     cache.set(geometry.vertices, bindings)

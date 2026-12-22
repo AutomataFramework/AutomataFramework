@@ -1,3 +1,4 @@
+import { chromium3DLaunchOptions } from '../../../scripts/chromium-3d.ts'
 import { start, testPointerLock } from './start.ts'
 import { test, expect, type Page, type TestInfo } from '@playwright/test'
 import { join } from 'node:path'
@@ -15,10 +16,7 @@ type Browser = typeof globalThis & {
 export const options = {
   browserName: 'chromium' as const,
   hasTouch: true,
-  launchOptions: {
-    ...(process.env.AUTOMATA_CHROMIUM ? { executablePath: process.env.AUTOMATA_CHROMIUM } : {}),
-    args: ['--enable-unsafe-webgpu', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
-  },
+  launchOptions: chromium3DLaunchOptions(),
 }
 export function padButton(page: Page, button: number) {
   return page.evaluate((value) => {

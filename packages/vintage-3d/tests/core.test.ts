@@ -1,8 +1,9 @@
+import { splatScales3D } from '../../../tests/lib/splat-regions.ts'
 import { expect, test } from 'bun:test'
 import type { GraphicsBackend3D, LightField3D } from '@automataframework/3d'
 import { vintageBox3D, nativeGrid3D, vintageDefaults3D, vintageMaterial3D, vintageMaterials3D } from '../src/index.ts'
 import { resources3D, mip3D } from '../src/features/geometry/resources.ts'
-import { splatLod3D } from '../src/features/figure-splats/splats.ts'
+import { figures3D, splatLod3D } from '../src/features/figure-splats/splats.ts'
 import { probe3D } from '../src/features/figure-shaders/mesh.ts'
 import { farToNear3D } from '../src/features/transparency/order.ts'
 test('Vintage preserves aspect on a 360 short side with natural colour and bloom', () => {
@@ -146,4 +147,12 @@ test('wood grain follows the longest side of each plank face without stretching'
       expect([size.x, size.y, size.z][tangent.findIndex((v) => v !== 0)]).toBe(Math.min(...sides))
     }
   }
+})
+
+test('RST-105 only baked splats use the regional footprint in Vintage', () => {
+  const scales = splatScales3D(figures3D(vintageDefaults3D))
+  expect(scales.live).toBeCloseTo(1.16)
+  expect(scales.liveTagged).toBe(scales.live)
+  expect(scales.baked).toBe(scales.live)
+  expect(scales.bakedTagged).toBe(-1)
 })

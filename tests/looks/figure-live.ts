@@ -12,7 +12,7 @@ import {
   type DrawList3D,
 } from '@automataframework/3d'
 import { modernLook3D } from '@automataframework/modern-3d'
-import { vintageCorePipeline3D } from '@automataframework/vintage-3d'
+import { vintageLook3D } from '@automataframework/vintage-3d'
 import { cloud, mesh, move, origin, pose, rig } from '../../packages/3d/tests/features/figure-live/parts.ts'
 import { settings } from '../../packages/3d/tests/features/figures/game.ts'
 
@@ -26,7 +26,7 @@ async function exercise(name: string) {
     name === 'modern'
       ? modernLook3D({ cloth, film: { jitter: false } })
       : name === 'vintage'
-        ? vintageCorePipeline3D({ cloth })
+        ? vintageLook3D({ cloth })
         : framePipeline3D(plainLook3D)
   const pipeline = makePipeline()
   const charges: number[] = []

@@ -11,7 +11,7 @@
   let width = $state(0),
     height = $state(0)
   const marks = $derived(
-    stage && width && height && $markers.length
+    stage && width && height && $markers.some((marker) => marker.kind === 'goal')
       ? goalMarks($markers, $playerPosition, stage.getBoundingClientRect(), width, height, hints, ringControls(stage))
       : [],
   )

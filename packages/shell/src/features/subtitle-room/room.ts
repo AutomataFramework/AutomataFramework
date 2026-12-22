@@ -1,20 +1,24 @@
 import type { Host } from '../host/host.ts'
 
 export function subtitleRoom(
-  shell: Element,
+  layer: Element,
   box: HTMLElement,
   player: { x: number; y: number } | undefined,
   hints: Host['hints'],
 ) {
-  const area = shell.getBoundingClientRect()
+  const area = layer.getBoundingClientRect()
   const rect = box.getBoundingClientRect()
   let bottom = 8
-  const pads = Array.from(shell.querySelectorAll('.touch .pad'), (pad) => pad.getBoundingClientRect()).toSorted(
-    (a, b) => b.bottom - a.bottom,
-  )
-  for (const pad of pads) {
-    if (pad.right + 6 > rect.left && pad.left - 6 < rect.right && pad.bottom > area.bottom - rect.height - bottom - 6)
-      bottom = Math.max(bottom, area.bottom - pad.top + 8)
+  const obstacles = Array.from(layer.querySelectorAll('.touch .pad, .signpost'), (element) =>
+    element.getBoundingClientRect(),
+  ).toSorted((a, b) => b.bottom - a.bottom)
+  for (const obstacle of obstacles) {
+    if (
+      obstacle.right + 6 > rect.left &&
+      obstacle.left - 6 < rect.right &&
+      obstacle.bottom > area.bottom - rect.height - bottom - 6
+    )
+      bottom = Math.max(bottom, area.bottom - obstacle.top + 8)
   }
   if (player && area.height <= 260) {
     const { x, y, visible } = hints.toPage(player)
@@ -28,7 +32,7 @@ export function subtitleRoom(
       bottom = Math.max(bottom, area.bottom - y + 12)
   }
   let topLimit = 8
-  for (const node of shell.querySelectorAll('.hud .chip,.hud .pausebtn,.hud .select-pair')) {
+  for (const node of layer.querySelectorAll('.hud .chip,.hud .pausebtn,.hud .select-pair')) {
     const chip = node.getBoundingClientRect()
     if (
       chip.width &&

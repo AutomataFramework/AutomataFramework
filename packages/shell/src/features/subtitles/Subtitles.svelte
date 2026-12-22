@@ -4,7 +4,7 @@
   import type { Host } from '../host/host.ts'
   import { subtitleRoom } from '../subtitle-room/room.ts'
   import Subtitle from './Subtitle.svelte'
-  const { events, drawnTick, t, settings, round, film, game, hints, parts } = getContext<Host>('host')
+  const { events, drawnTick, t, settings, round, film, game, hints, parts, signBox } = getContext<Host>('host')
   const { playerPosition } = parts
   let { visible }: { visible: boolean } = $props()
   type Line = { at: number; ticks: number; words: string; side?: CueSide | undefined; cue: boolean }
@@ -67,9 +67,10 @@
   })
   $effect(() => {
     if (!showing.length) return
-    const shell = box.closest('.automata-shell')!
+    // Replay controls occupy the space below the picture.
+    const layer = box.closest('.layer')!
     function fit() {
-      const room = subtitleRoom(shell, box, playerPosition.get(), hints)
+      const room = subtitleRoom(layer, box, playerPosition.get(), hints)
       bottom = room.bottom
       waiting = !room.fits
       if (waiting) {
@@ -86,9 +87,10 @@
       }
       fit()
     })
-    observer.observe(shell)
+    if ($signBox) observer.observe($signBox)
+    observer.observe(layer)
     observer.observe(box)
-    for (const pad of shell.querySelectorAll('.pad,.hud .chip,.hud .pausebtn')) observer.observe(pad)
+    for (const pad of layer.querySelectorAll('.pad,.hud .chip,.hud .pausebtn')) observer.observe(pad)
     const stop = playerPosition.listen(fit)
     return () => {
       stop()

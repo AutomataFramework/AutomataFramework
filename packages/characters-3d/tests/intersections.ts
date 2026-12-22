@@ -4,19 +4,24 @@ type Body = ReturnType<typeof shapeBody3D>
 const cell = (value: number) => Math.floor(value * 40)
 export function intersections(body: Body, transforms: number[], slope: number) {
   const points = skin(body, transforms).map(({ x, y, z }) => ({ x: x + slope * z, y, z }))
-  const bins = new Map<number, number[]>()
+  // Each bin holds the sideways extent and first index of every triangle that reaches its height.
+  const bins = new Map<number, { left: number; right: number; i: number }[]>()
 
   for (let i = 0; i < body.indices.length; i += 3) {
-    const ys = body.indices.slice(i, i + 3).map((index) => cell(points[index]!.y))
+    const corners = body.indices.slice(i, i + 3).map((index) => points[index]!)
+    const ys = corners.map(({ y }) => cell(y)),
+      xs = corners.map(({ x }) => x)
+    const face = { left: Math.min(...xs), right: Math.max(...xs), i }
     for (let j = Math.min(...ys); j <= Math.max(...ys); j++) {
       if (!bins.has(j)) bins.set(j, [])
-      bins.get(j)!.push(i)
+      bins.get(j)!.push(face)
     }
   }
   return (x: number, y: number, z: number) => {
     x += slope * z
     const hits: number[] = []
-    for (const i of bins.get(cell(y)) ?? []) {
+    for (const { left, right, i } of bins.get(cell(y)) ?? []) {
+      if (x < left || x > right) continue
       const a = points[body.indices[i]!]!,
         b = points[body.indices[i + 1]!]!,
         c = points[body.indices[i + 2]!]!

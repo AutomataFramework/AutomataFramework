@@ -1,4 +1,4 @@
-import type { Vector3D } from '@automataframework/core'
+import { dot3D, type Vector3D } from '@automataframework/core'
 import type { Bound3D } from '../garment-patch/patch.ts'
 
 export type Facet3D = readonly [Bound3D, Bound3D, Bound3D]
@@ -35,4 +35,14 @@ export function cast3D(from: Vector3D, ray: Vector3D, facets: readonly Facet3D[]
     best = { distance, facet, shares: [1 - u - v, u, v] }
   }
   return best
+}
+
+/** `cast3D` for many unit rays from one point within one plane, which only the triangles that plane cuts can stop. */
+export function slice3D(from: Vector3D, normal: Vector3D, facets: readonly Facet3D[]) {
+  const level = dot3D(from, normal)
+  const cut = facets.filter((facet) => {
+    const [a, b, c] = facet.map(({ point }) => dot3D(point, normal) - level) as [number, number, number]
+    return Math.min(a, b, c) <= 1e-9 && Math.max(a, b, c) >= -1e-9
+  })
+  return (ray: Vector3D) => cast3D(from, ray, cut)
 }

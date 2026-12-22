@@ -1,4 +1,4 @@
-import { add3D, cross3D, dot3D, length3D, normalize3D, subtract3D, type Vector3D } from '@automataframework/core'
+import { add3D, dot3D, length3D, normalize3D, subtract3D, type Vector3D } from '@automataframework/core'
 import { point3D, type BodyMesh } from '../garment-fit/garment-fit.ts'
 import { scaled3D } from '../xpbd/xpbd.ts'
 
@@ -38,16 +38,23 @@ function grow(faces: Face[]): Tree {
   const half = sorted.length >> 1
   return { ...box, near: grow(sorted.slice(0, half)), far: grow(sorted.slice(half)) }
 }
+// Both tests run millions of times, so they work on plain numbers.
 function strikes(from: Vector3D, ray: Vector3D, { a, ab, ac }: Face, gap: number) {
-  const p = cross3D(ray, ac),
-    area = dot3D(ab, p)
+  const px = ray.y * ac.z - ray.z * ac.y,
+    py = ray.z * ac.x - ray.x * ac.z,
+    pz = ray.x * ac.y - ray.y * ac.x
+  const area = ab.x * px + ab.y * py + ab.z * pz
   if (Math.abs(area) < 1e-14) return false
-  const offset = subtract3D(from, a)
-  const u = dot3D(offset, p) / area
+  const x = from.x - a.x,
+    y = from.y - a.y,
+    z = from.z - a.z
+  const u = (x * px + y * py + z * pz) / area
   if (u < 0 || u > 1) return false
-  const q = cross3D(offset, ab),
-    v = dot3D(ray, q) / area
-  const distance = dot3D(ac, q) / area
+  const qx = y * ab.z - z * ab.y,
+    qy = z * ab.x - x * ab.z,
+    qz = x * ab.y - y * ab.x
+  const v = (ray.x * qx + ray.y * qy + ray.z * qz) / area
+  const distance = (ac.x * qx + ac.y * qy + ac.z * qz) / area
   return v >= 0 && u + v <= 1 && distance > gap && distance < reach
 }
 function blocked(from: Vector3D, ray: Vector3D, tree: Tree, gap = 0): boolean {

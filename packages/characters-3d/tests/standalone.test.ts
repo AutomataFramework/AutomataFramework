@@ -11,10 +11,12 @@ import { createContext, provide, release } from '@automataframework/core'
 import { bakeModel3D, packGlb3D } from '@automataframework/3d/bake'
 import { authorFigure3D, appearance3D } from '../src/author.ts'
 
+const recipePath = new URL('../../examples-3d/figure/public/content/keeper.json', import.meta.url)
+const recipe = appearance3D(JSON.parse(readFileSync(recipePath, 'utf8')))
+/** Both tests read this one model, because authoring it takes seconds. */
+const authored = authorFigure3D(recipe.base, recipe)
+
 test('RST-88 a format 2 splat-only actor opens without fetching the source mesh', async () => {
-  const recipePath = new URL('../../examples-3d/figure/public/content/keeper.json', import.meta.url)
-  const recipe = appearance3D(JSON.parse(readFileSync(recipePath, 'utf8')))
-  const authored = authorFigure3D(recipe.base, recipe)
   assert.ok(authored.ok)
   const result = bakeModel3D('keeper.glb', authored.value.bytes, {
     count: 1000,
@@ -53,9 +55,6 @@ test('RST-88 a format 2 splat-only actor opens without fetching the source mesh'
 }, 60000)
 
 test('RST-108 draw a default outfit, hide a layer and swap a belt', async () => {
-  const recipePath = new URL('../../examples-3d/figure/public/content/keeper.json', import.meta.url)
-  const recipe = appearance3D(JSON.parse(readFileSync(recipePath, 'utf8')))
-  const authored = authorFigure3D(recipe.base, recipe)
   assert.ok(authored.ok)
   const bytes = Buffer.from(authored.value.bytes)
   const end = 20 + bytes.readUInt32LE(12)

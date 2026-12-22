@@ -88,8 +88,9 @@ export function collar3D(
       const turned = spread * (1 - 0.35 * over) * (1 - front)
       const place = { ...base, point: mix3D(crest, mix3D(lying, raised, turned), smooth(over / 0.62)) }
       const share = smooth(over / 0.62) * (1 - turned)
-      // The points move with the front they lie on, while the nape stays with the neck.
-      return settle(place, share, share * (0.45 + 0.55 * front), under ? 0.0005 : room)
+      // The points move with the front they lie on. The nape partly stays with the neck, so it rests a little higher.
+      const lifted = room + 0.002 * (1 - front) ** 2
+      return settle(place, share, share * (0.75 + 0.25 * front), under ? 0.0005 : lifted)
     }),
   )
   const read = (row: number, column: number) =>

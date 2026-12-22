@@ -16,8 +16,8 @@ function checked<Value>(result: Result<Value>) {
 const hash = (data: Uint8Array | string) => createHash('sha256').update(data).digest('hex')
 type Primitive = { attributes: { POSITION: number } }
 const fingerprints = {
-  keeper: 'fd8885e923d23bf6aea64e4fc7f1bc062f93883ca11c825897043cb23411775a',
-  watchman: 'f744b725d5a5c5669a4e88e8d2e10588b51df153fd3d906aaecc1b717fb14dfe',
+  keeper: 'e4d52f20bdc50bfa5687450da442f6f226e91e38902415c81c23eeb7d79830f2',
+  watchman: 'ddc518cd47ad67d8aef22a380f2de5b47b42f7d2a9320b601aaca9f64056c613',
 }
 const layer = (extras: unknown) => (extras as { automataLayer: number }).automataLayer
 const count = (parts: { indices: ArrayLike<number> }[]) => parts.reduce((sum, part) => sum + part.indices.length / 3, 0)

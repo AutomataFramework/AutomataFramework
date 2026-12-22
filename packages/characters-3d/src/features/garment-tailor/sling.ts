@@ -10,7 +10,7 @@ import {
   type Vector3D,
 } from '@automataframework/core'
 import type { Mannequin3D } from '../garment-envelope/mannequin.ts'
-import { cast3D, type Facet3D } from '../garment-cast/cast.ts'
+import { slice3D, type Facet3D } from '../garment-cast/cast.ts'
 import { mix3D, smooth } from '../cloth-tube/tube.ts'
 import { scaled3D } from '../xpbd/xpbd.ts'
 
@@ -54,12 +54,10 @@ export function sling3D(
       if (flat < figure.girth(y, figure.heading({ x, y, z }).turn)) near = distance
       else far = distance
     }
-    // Clear the cloth by its own normal, because the ray can leave it at a shallow angle.
+    // Ease along the skin's own normal, because the ray can leave it at a shallow angle.
     const skin = add3D(center, scaled3D(ray, near))
     const slant = dot3D(ray, figure.facing(skin.y, figure.heading(skin).turn))
-    const clear = Math.max(0.4, slant)
-    const cloth = cast3D(center, ray, beneath)?.distance ?? 0
-    return add3D(center, scaled3D(ray, Math.max(near + ease(skin.y) / clear, cloth + room / clear)))
+    return add3D(center, scaled3D(ray, near + ease(skin.y) / Math.max(0.4, slant)))
   }
   const lines = new Map<number, { points: Vector3D[]; along: number[] }>()
   function line(u: number) {
@@ -72,6 +70,20 @@ export function sling3D(
       points = points.map((point, i) =>
         mix3D(point, mix3D(points[(i + samples - 1) % samples]!, points[(i + 1) % samples]!, 0.5), 0.5),
       )
+    // Its edges roll down onto the coat. Then lift it clear of the cloth here and halfway to the next line.
+    const roll = 0.0055 * (1 - smooth(Math.min(u, 1 - u) / 0.14))
+    const cuts = [0, -width / 8, width / 8].map((offset) =>
+      slice3D(add3D(center, scaled3D(across, offset)), across, beneath),
+    )
+    const rays = points.map((point) => normalize3D(subtract3D(point, center)))
+    const sunk = points.map((point, i) => {
+      const cloth = Math.max(...cuts.map((cast) => cast(rays[i]!)?.distance ?? 0))
+      return Math.max(0, cloth + room + roll - length3D(subtract3D(point, center)))
+    })
+    let lift = sunk
+    for (let pass = 0; pass < 6; pass++)
+      lift = lift.map((_, i) => Math.max(sunk[i]!, (lift[(i + samples - 1) % samples]! + lift[(i + 1) % samples]!) / 2))
+    points = points.map((point, i) => add3D(point, scaled3D(rays[i]!, lift[i]! - roll)))
     const along = [0]
     for (let i = 1; i <= samples; i++) along.push(along[i - 1]! + length3D(subtract3D(points[i]!, points[i - 1]!)))
     lines.set(u, { points, along })
@@ -82,10 +94,6 @@ export function sling3D(
     const at = v * along.at(-1)!
     let i = 1
     while (i < samples && along[i]! < at) i++
-    const point = mix3D(points[i - 1]!, points[i]!, (at - along[i - 1]!) / (along[i]! - along[i - 1]!))
-    // Its edges roll down onto the coat.
-    const edge = 1 - smooth(Math.min(u, 1 - u) / 0.14)
-    const inward = normalize3D(subtract3D({ ...figure.axis, y: point.y }, point))
-    return add3D(point, scaled3D(inward, 0.0055 * edge))
+    return mix3D(points[i - 1]!, points[i]!, (at - along[i - 1]!) / (along[i]! - along[i - 1]!))
   }
 }

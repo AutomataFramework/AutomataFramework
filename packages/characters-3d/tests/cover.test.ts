@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { actions, authored, corners, height, points, strike } from './layers.ts'
+import { actions, authored, beside, corners, height, points, strike } from './layers.ts'
 import { skin } from './poses.ts'
 import { walker } from './walk.ts'
 
@@ -33,7 +33,7 @@ for (const id of ['keeper', 'watchman']) {
       ] as const) {
         const from = { ...point, y: Math.max(point.y, 0.002) }
         assert.ok(
-          faces.some((face) => strike(from, { x, y, z }, face) < 0.2),
+          faces.some((face) => beside(from, face, 0.2) && strike(from, { x, y, z }, face) < 0.2),
           `toe vertex ${index} shows towards ${[x, y, z].join()}`,
         )
       }
@@ -43,16 +43,22 @@ for (const id of ['keeper', 'watchman']) {
   test('RST-142 ' + id + ' keeps skin under its cloth at rest and through four actions', { timeout: 120000 }, () => {
     const play = walker(bytes)
     try {
-      const cloths = worn.map((layer) => ({ layer, rest: points(layer), faces: corners(layer) }))
+      const cloths = worn.map((layer) => {
+        const sheet = points(layer)
+        return {
+          layer,
+          faces: corners(layer).map((face) => ({ face, triangle: face.map((vertex) => sheet[vertex]!) })),
+        }
+      })
       const rest = points(body)
       // Find the outermost cloth over each visible vertex. Skin may pass an inner layer while that one hides it.
       const covers = [...new Set(Array.from(body.indices))].flatMap((index) => {
         const normal = { x: body.normals[3 * index]!, y: body.normals[3 * index + 1]!, z: body.normals[3 * index + 2]! }
         let far = 0
         let found: { index: number; cloth: number; face: number[]; side: number } | undefined
-        for (const [cloth, { rest: sheet, faces }] of cloths.entries())
-          for (const face of faces) {
-            const triangle = face.map((vertex) => sheet[vertex]!)
+        for (const [cloth, { faces }] of cloths.entries())
+          for (const { face, triangle } of faces) {
+            if (!beside(rest[index]!, triangle, 0.05)) continue
             const distance = strike(rest[index]!, normal, triangle)
             if (distance > 0.05 || distance <= far) continue
             far = distance

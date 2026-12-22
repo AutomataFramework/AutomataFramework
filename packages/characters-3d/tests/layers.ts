@@ -38,17 +38,28 @@ export function authored(path: URL) {
 
 /** Distance along a ray to a triangle, or infinity. */
 export function strike(from: Vector3D, ray: Vector3D, [a, b, c]: Vector3D[]) {
-  const ab = subtract3D(b!, a!),
-    ac = subtract3D(c!, a!),
-    p = cross3D(ray, ac)
-  const area = dot3D(ab, p)
+  const bx = b!.x - a!.x,
+    by = b!.y - a!.y,
+    bz = b!.z - a!.z
+  const cx = c!.x - a!.x,
+    cy = c!.y - a!.y,
+    cz = c!.z - a!.z
+  const px = ray.y * cz - ray.z * cy,
+    py = ray.z * cx - ray.x * cz,
+    pz = ray.x * cy - ray.y * cx
+  const area = bx * px + by * py + bz * pz
   if (Math.abs(area) < 1e-14) return Infinity
-  const offset = subtract3D(from, a!)
-  const u = dot3D(offset, p) / area,
-    q = cross3D(offset, ab)
-  const v = dot3D(ray, q) / area,
-    distance = dot3D(ac, q) / area
-  return u >= 0 && v >= 0 && u + v <= 1 && distance > 0 ? distance : Infinity
+  const x = from.x - a!.x,
+    y = from.y - a!.y,
+    z = from.z - a!.z
+  const u = (x * px + y * py + z * pz) / area
+  if (u < 0 || u > 1) return Infinity
+  const qx = y * bz - z * by,
+    qy = z * bx - x * bz,
+    qz = x * by - y * bx
+  const v = (ray.x * qx + ray.y * qy + ray.z * qz) / area,
+    distance = (cx * qx + cy * qy + cz * qz) / area
+  return v >= 0 && u + v <= 1 && distance > 0 ? distance : Infinity
 }
 export const points = ({ positions }: Layer) =>
   Array.from({ length: positions.length / 3 }, (_, i) => ({
@@ -58,6 +69,14 @@ export const points = ({ positions }: Layer) =>
   }))
 export const corners = ({ indices }: Layer) =>
   Array.from({ length: indices.length / 3 }, (_, i) => [indices[3 * i]!, indices[3 * i + 1]!, indices[3 * i + 2]!])
+/** Whether a triangle's box comes within `reach` metres of a point along every axis. */
+export const beside = ({ x, y, z }: Vector3D, [a, b, c]: Vector3D[], reach: number) =>
+  Math.min(a!.y, b!.y, c!.y) <= y + reach &&
+  Math.max(a!.y, b!.y, c!.y) >= y - reach &&
+  Math.min(a!.x, b!.x, c!.x) <= x + reach &&
+  Math.max(a!.x, b!.x, c!.x) >= x - reach &&
+  Math.min(a!.z, b!.z, c!.z) <= z + reach &&
+  Math.max(a!.z, b!.z, c!.z) >= z - reach
 /** Metres from a triangle's plane, positive on the side its winding faces. */
 export function height(point: Vector3D, [a, b, c]: Vector3D[]) {
   return dot3D(normalize3D(cross3D(subtract3D(b!, a!), subtract3D(c!, a!))), subtract3D(point, a!))

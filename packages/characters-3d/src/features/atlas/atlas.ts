@@ -1,10 +1,10 @@
 import { inflateSync } from 'node:zlib'
-import { convertPicture3D, downscale, dilateGutter, uvCoverage, writePng } from '@automataframework/build-3d'
+import { convertPicture3D, dilateGutter, uvCoverage, writePng } from '@automataframework/build-3d'
 import type { Appearance3D } from '../appearance-schema/schema.ts'
 import type { BodyMesh, surface } from '../garment-fit/garment-fit.ts'
 import { clamp } from '@automataframework/core'
 import type { Patch3D } from '../garment-patch/patch.ts'
-import { litColour3D, patchLight3D } from '../garment-pattern/weave.ts'
+import { dyes3D, patchLight3D } from '../garment-pattern/weave.ts'
 import { hairTone3D } from '../hair-texture/texture.ts'
 import { margin, packPatches3D } from './pack.ts'
 
@@ -22,28 +22,40 @@ function sourceSkin(body: BodyMesh) {
     if (data.toString('ascii', i + 4, i + 8) === 'IDAT') chunks.push(data.subarray(i + 8, end))
     i = end + 4
   }
-  const stride = 1 + size * 3
+  const width = size * 3
+  const stride = 1 + width
   const rows = inflateSync(Buffer.concat(chunks), { maxOutputLength: stride * size })
-  const pixels = new Uint8Array(size * size * 4).fill(255)
-  let target = 0
-  for (let row = 0; row < rows.length; row += stride) {
-    const filter = rows[row]!
-    for (let i = row + 1; i < row + stride; i++) {
-      const left = i > row + 3 ? rows[i - 3]! : 0,
-        above = rows[i - stride] ?? 0,
-        corner = i > row + 3 ? (rows[i - stride - 3] ?? 0) : 0
-      const a = Math.abs(above - corner),
-        b = Math.abs(left - corner),
-        c = Math.abs(left + above - 2 * corner)
-      const paeth = a <= b && a <= c ? left : b <= c ? above : corner
-      const predict =
-        filter === 0 ? 0 : filter === 1 ? left : filter === 2 ? above : filter === 3 ? (left + above) >> 1 : paeth
-      rows[i] = rows[i]! + predict
-      pixels[target++] = rows[i]!
-      if (target % 4 === 3) target++
-    }
+  // Undo each row's filter in place. The first row has nothing above it, and the first pixel nothing beside it.
+  let above = new Uint8Array(width)
+  for (let start = 0; start < rows.length; start += stride) {
+    const filter = rows[start]!
+    const row = rows.subarray(start + 1, start + stride)
+    if (filter === 2) for (let i = 0; i < width; i++) row[i] = row[i]! + above[i]!
+    else if (filter)
+      for (let i = 0; i < width; i++) {
+        const left = i < 3 ? 0 : row[i - 3]!,
+          up = above[i]!
+        row[i] =
+          row[i]! + (filter === 1 ? left : filter === 3 ? (left + up) >> 1 : paeth(left, up, i < 3 ? 0 : above[i - 3]!))
+      }
+    above = row
   }
-  return downscale({ width: size, height: size, pixels }, tile)
+  // Average each two-by-two box while it is still packed as RGB.
+  const pixels = new Uint8Array(tile * tile * 4).fill(255)
+  for (let y = 0; y < tile; y++)
+    for (let x = 0; x < tile; x++)
+      for (let channel = 0; channel < 3; channel++) {
+        const at = 2 * y * stride + 1 + 6 * x + channel
+        const sum = rows[at]! + rows[at + 3]! + rows[at + stride]! + rows[at + stride + 3]!
+        pixels[4 * (y * tile + x) + channel] = Math.round(sum / 4)
+      }
+  return pixels
+}
+function paeth(left: number, up: number, corner: number) {
+  const a = Math.abs(up - corner),
+    b = Math.abs(left - corner),
+    c = Math.abs(left + up - 2 * corner)
+  return a <= b && a <= c ? left : b <= c ? up : corner
 }
 
 const channels = (hex: string) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16))
@@ -74,10 +86,13 @@ export function buildAtlas3D(
   palette?: readonly string[],
 ) {
   const image = { width: size, height: size, pixels: new Uint8Array(size * size * 4) }
+  const { pixels } = image
+  const dye = dyes3D()
   function paint(x: number, y: number, colour: string, light = 0) {
     const at = 4 * (size * y + x)
-    image.pixels.set(litColour3D(parseInt(colour.slice(1), 16), light), at)
-    image.pixels[at + 3] = 255
+    const { shades, from } = dye(colour, light)
+    for (let channel = 0; channel < 3; channel++) pixels[at + channel] = shades[from + channel]!
+    pixels[at + 3] = 255
   }
   const skin = recipe.skin === 'source' ? sourceSkin(body) : undefined
   const patches = outfit.layers.flatMap((layer) => layer.patches)
@@ -85,12 +100,12 @@ export function buildAtlas3D(
   const fabric: number[] = []
   for (const [index, patch] of patches.entries()) {
     const slot = slots[index]!
-    const texel = patch.width / slot.width
+    const light = patchLight3D(patch, patch.width / slot.width, index)
     for (let y = -margin; y < slot.height + margin; y++)
       for (let x = -margin; x < slot.width + margin; x++) {
         const u = clamp((x + 0.5) / slot.width),
           v = clamp((y + 0.5) / slot.height)
-        paint(tile + slot.x + x, slot.y + y, patch.paint.colour(u, v), patchLight3D(patch, u, v, texel, index))
+        paint(tile + slot.x + x, slot.y + y, patch.paint.colour(u, v), light(u, v))
       }
     for (let row = 0; row < patch.nv; row++)
       for (let column = 0; column < patch.nu; column++)
@@ -100,22 +115,23 @@ export function buildAtlas3D(
         )
   }
   const bright = channels(recipe.hair.highlight)
-  const under = skin ? scalpColour(body, skin.pixels) : channels(recipe.skin)
-  const hairColour = channels(recipe.hair.base).map((base, i) => ({ base, shine: bright[i]!, skin: under[i]! }))
+  const under = skin ? scalpColour(body, skin) : channels(recipe.skin)
+  const base = channels(recipe.hair.base)
   for (let y = 0; y < tile; y++) {
-    if (skin) image.pixels.set(skin.pixels.subarray(y * tile * 4, (y + 1) * tile * 4), y * size * 4)
+    if (skin) pixels.set(skin.subarray(y * tile * 4, (y + 1) * tile * 4), y * size * 4)
     for (let x = 0; x < tile; x++) {
       if (!skin) paint(x, y, recipe.skin)
-      const [shine, light, bare] = hairTone3D((x - 10) / (tile - 20), clamp((y - 10) / (tile - 20)))
-      hairColour.forEach((channel, i) => {
-        image.pixels[4 * (size * (tile + y) + x) + i] = Math.min(
+      const tone = hairTone3D((x - 10) / (tile - 20), clamp((y - 10) / (tile - 20)))
+      const shine = tone[0],
+        light = tone[1],
+        bare = tone[2]
+      const at = 4 * (size * (tile + y) + x)
+      for (let i = 0; i < 3; i++)
+        pixels[at + i] = Math.min(
           255,
-          Math.round(
-            (channel.base + (channel.shine - channel.base) * shine) * light * (1 - bare) + channel.skin * bare,
-          ),
+          Math.round((base[i]! + (bright[i]! - base[i]!) * shine) * light * (1 - bare) + under[i]! * bare),
         )
-      })
-      image.pixels[4 * (size * (tile + y) + x) + 3] = 255
+      pixels[at + 3] = 255
     }
   }
   const remap = (mesh: Surface, x: number, y: number) =>

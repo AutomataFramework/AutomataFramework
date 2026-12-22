@@ -1,4 +1,14 @@
-import { add3D, angleOf, clamp, cosine, cross3D, dot3D, sine, subtract3D, type Vector3D } from '@automataframework/core'
+import {
+  add3D,
+  angleOf,
+  clamp,
+  cosine,
+  dot3D,
+  length3D,
+  sine,
+  subtract3D,
+  type Vector3D,
+} from '@automataframework/core'
 import { landmarks3D, point3D, type BodyMesh } from '../garment-fit/garment-fit.ts'
 import { scaled3D } from '../xpbd/xpbd.ts'
 import { scalpBand } from '../hair-texture/texture.ts'
@@ -69,27 +79,37 @@ export function scalp3D(body: BodyMesh) {
     }
   const radius = (front - back) / 2
   const center = { x: middle, y: crown - 1.02 * radius, z: (front + back) / 2 }
-  const faces: { a: Vector3D; ab: Vector3D; ac: Vector3D }[] = []
+  const faces: { a: Vector3D; ab: Vector3D; ac: Vector3D; heart: Vector3D; aside: number }[] = []
   for (let i = 0; i < body.indices.length; i += 3) {
     const corners = body.indices.slice(i, i + 3).map((index) => vertices[index]!)
     if (!corners.every(({ point }) => point.y > center.y - 2.2 * radius && Math.abs(point.x - middle) < 1.6 * radius))
       continue
     const [a, b, c] = corners.map(({ point }) => subtract3D(point, center)) as [Vector3D, Vector3D, Vector3D]
-    faces.push({ a, ab: subtract3D(b, a), ac: subtract3D(c, a) })
+    const heart = { x: (a.x + b.x + c.x) / 3, y: (a.y + b.y + c.y) / 3, z: (a.z + b.z + c.z) / 3 }
+    const wide = Math.max(...[a, b, c].map((corner) => length3D(subtract3D(corner, heart)))) + 1e-6
+    faces.push({ a, ab: subtract3D(b, a), ac: subtract3D(c, a), heart, aside: dot3D(heart, heart) - wide * wide })
   }
+  // This runs for every face along 3,000 rays, so it works on plain numbers.
   function cast(ray: Vector3D) {
+    const { x, y, z } = ray
     let near = 0
-    for (const { a, ab, ac } of faces) {
-      const p = cross3D(ray, ac),
-        area = dot3D(ab, p)
+    for (const { a, ab, ac, heart, aside } of faces) {
+      // Most faces lie behind the ray, or it passes by the sphere around them.
+      const along = x * heart.x + y * heart.y + z * heart.z
+      if (aside > 0 && (along <= 0 || along * along < aside)) continue
+      const px = y * ac.z - z * ac.y,
+        py = z * ac.x - x * ac.z,
+        pz = x * ac.y - y * ac.x
+      const area = ab.x * px + ab.y * py + ab.z * pz
       if (Math.abs(area) < 1e-12) continue
-      const delta = scaled3D(a, -1)
-      const u = dot3D(delta, p) / area
+      const u = (-a.x * px - a.y * py - a.z * pz) / area
       if (u < 0 || u > 1) continue
-      const q = cross3D(delta, ab),
-        v = dot3D(ray, q) / area
+      const qx = a.z * ab.y - a.y * ab.z,
+        qy = a.x * ab.z - a.z * ab.x,
+        qz = a.y * ab.x - a.x * ab.y
+      const v = (x * qx + y * qy + z * qz) / area
       if (v < 0 || u + v > 1) continue
-      near = Math.max(near, dot3D(ac, q) / area)
+      near = Math.max(near, (ac.x * qx + ac.y * qy + ac.z * qz) / area)
     }
     return Math.min(near, 1.9 * radius)
   }

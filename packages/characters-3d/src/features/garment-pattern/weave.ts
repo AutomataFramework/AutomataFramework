@@ -57,38 +57,57 @@ function weaveHeight(weave: Weave3D, x: number, y: number, texel: number) {
 }
 
 /** Shade a seam as a fine groove between two lit lips, with a dashed row of topstitching beside it. */
-function seamHeight({ from, to, stitched }: Mark3D, u: number, v: number, { width, height }: Patch3D, texel: number) {
+function seam({ from, to, stitched }: Mark3D, { width, height }: Patch3D, texel: number) {
   const run = { x: (to[0] - from[0]) * width, y: (to[1] - from[1]) * height }
-  const offset = { x: (u - from[0]) * width, y: (v - from[1]) * height }
   const length = Math.sqrt(run.x * run.x + run.y * run.y) || 1
-  const along = (offset.x * run.x + offset.y * run.y) / length
-  if (along < -texel || along > length + texel) return 0
-  const away = Math.abs(offset.x * run.y - offset.y * run.x) / length
-  const line = (at: number, wide: number) => clamp(1 - Math.abs(away - at) / Math.max(wide, 1.1 * texel))
-  const groove = -1.5 * line(0, 0.0014) - 0.45 * clamp(1 - away / 0.012) + 0.4 * line(0.0034, 0.0016)
-  if (!stitched) return groove
-  const dash = clamp((wave(along / Math.max(0.0062, 5 * texel)) + 0.45) * 2)
-  return groove + dash * 0.95 * line(0.0068, 0.0009) - 0.35 * line(0.0084, 0.0012)
+  const spread = 1.1 * texel
+  const line = (away: number, at: number, wide: number) => clamp(1 - Math.abs(away - at) / Math.max(wide, spread))
+  return (u: number, v: number) => {
+    const x = (u - from[0]) * width,
+      y = (v - from[1]) * height
+    const away = Math.abs(x * run.y - y * run.x) / length
+    if (away > 0.012 + spread) return 0
+    const along = (x * run.x + y * run.y) / length
+    if (along < -texel || along > length + texel) return 0
+    const groove = -1.5 * line(away, 0, 0.0014) - 0.45 * clamp(1 - away / 0.012) + 0.4 * line(away, 0.0034, 0.0016)
+    if (!stitched) return groove
+    const dash = clamp((wave(along / Math.max(0.0062, 5 * texel)) + 0.45) * 2)
+    return groove + dash * 0.95 * line(away, 0.0068, 0.0009) - 0.35 * line(away, 0.0084, 0.0012)
+  }
 }
 
-/** The light on one texel of a patch, about −1 to 1, from its weave, seams, folds and soft wear. */
-export function patchLight3D(patch: Patch3D, u: number, v: number, texel: number, seed: number) {
+/** The light across a patch, about −1 to 1, from its weave, seams, folds and soft wear. `texel` is one pixel in metres. */
+export function patchLight3D(patch: Patch3D, texel: number, seed: number) {
   const { paint, width, height } = patch
-  if (paint.weave === 'plain') return 0
-  const x = u * width,
-    y = v * height
-  let light = 0.24 * weaveHeight(paint.weave, x, y, texel)
-  light += 0.32 * (noise(x / 0.055 + seed * 7, y / 0.075 + seed) - 0.5) + 0.2 * (noise(x / 0.02 + seed, y / 0.02) - 0.5)
-  for (const mark of paint.marks ?? []) light += seamHeight(mark, u, v, patch, texel)
-  return light + (paint.relief?.(clamp(u), clamp(v)) ?? 0)
+  const seams = (paint.marks ?? []).map((mark) => seam(mark, patch, texel))
+  return (u: number, v: number) => {
+    if (paint.weave === 'plain') return 0
+    const x = u * width,
+      y = v * height
+    let light = 0.24 * weaveHeight(paint.weave, x, y, texel)
+    light +=
+      0.32 * (noise(x / 0.055 + seed * 7, y / 0.075 + seed) - 0.5) + 0.2 * (noise(x / 0.02 + seed, y / 0.02) - 0.5)
+    for (const shade of seams) light += shade(u, v)
+    return light + (paint.relief?.(u, v) ?? 0)
+  }
 }
-/** Move a colour by a light amount. Dark dyes also gain a little neutral light so their folds stay readable. */
-export function litColour3D(colour: number, light: number) {
-  // Even steps repeat along a row of texels, so the texture compresses well.
-  const push = clamp(Math.round(light * 24) / 24, -1.4, 1.4)
-  const gain = push > 0 ? 1 + 0.42 * push : 1 / (1 - 0.62 * push)
-  const lift = push > 0 ? 9 * push : 0
-  return [colour >> 16, (colour >> 8) & 255, colour & 255].map((channel) =>
-    clamp(Math.round(channel * gain + lift), 0, 255),
-  )
+
+// Light moves in even steps up to 1.4, which repeat along a row of texels, so the texture compresses well.
+const steps = 24
+const last = 34
+/** RGB bytes of a dye from dark to light. Dark dyes also gain a little neutral light so their folds stay readable. */
+const shadesOf = (dye: number) =>
+  Uint8Array.from({ length: 3 * (2 * last + 1) }, (_, i) => {
+    const push = clamp((Math.floor(i / 3) - last) / steps, -1.4, 1.4)
+    const gain = push > 0 ? 1 + 0.42 * push : 1 / (1 - 0.62 * push)
+    const channel = (dye >> (16 - 8 * (i % 3))) & 255
+    return clamp(Math.round(channel * gain + 9 * Math.max(push, 0)), 0, 255)
+  })
+/** Mix each dye's shades once, then find where a colour's three bytes start under an amount of light. */
+export function dyes3D() {
+  const mixed = new Map<string, Uint8Array>()
+  return (colour: string, light: number) => {
+    if (!mixed.has(colour)) mixed.set(colour, shadesOf(parseInt(colour.slice(1), 16)))
+    return { shades: mixed.get(colour)!, from: 3 * (clamp(Math.round(light * steps), -last, last) + last) }
+  }
 }

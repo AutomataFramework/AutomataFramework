@@ -46,17 +46,33 @@ function surfaceContacts(body: BodyMesh) {
       length: edge.length,
       inward: cross3D(normal, edge.edge),
     }))
-    return { i, normal, edges, a, b, c, low: Math.min(a.y, b.y, c.y), high: Math.max(a.y, b.y, c.y) }
+    const solid = dot3D(normal, normal) > 0
+    const heart = { x: (a.x + b.x + c.x) / 3, y: (a.y + b.y + c.y) / 3, z: (a.z + b.z + c.z) / 3 }
+    const wide = Math.max(...[a, b, c].map((corner) => length3D(subtract3D(corner, heart)))) + 1e-6
+    return {
+      i,
+      normal,
+      solid,
+      edges,
+      a,
+      b,
+      c,
+      heart,
+      wide,
+      low: Math.min(a.y, b.y, c.y),
+      high: Math.max(a.y, b.y, c.y),
+    }
   })
+  const lows = Float64Array.from(triangles, ({ low }) => low),
+    highs = Float64Array.from(triangles, ({ high }) => high)
   return (point: Vector3D, ease: number) => {
     const reach = ease + 0.025
-    const near = triangles.filter(
-      ({ low, high, a }) =>
-        low <= point.y + reach &&
-        high >= point.y - reach &&
-        Math.abs(a.x - point.x) < reach + 0.1 &&
-        Math.abs(a.z - point.z) < reach + 0.1,
-    )
+    const near: typeof triangles = []
+    for (let i = 0; i < triangles.length; i++) {
+      if (lows[i]! > point.y + reach || highs[i]! < point.y - reach) continue
+      const { a } = triangles[i]!
+      if (Math.abs(a.x - point.x) < reach + 0.1 && Math.abs(a.z - point.z) < reach + 0.1) near.push(triangles[i]!)
+    }
     function escapeFold() {
       let front = Infinity,
         back = -Infinity
@@ -75,30 +91,44 @@ function surfaceContacts(body: BodyMesh) {
     }
     function nearestSurface() {
       let best = Infinity,
+        away = Infinity,
         contact: Vector3D | undefined
       let nearest: (typeof near)[number] | undefined
       for (const face of near) {
-        const { normal, edges, a } = face
-        const height = dot3D(normal, subtract3D(point, a))
-        if (height * height > best || !dot3D(normal, normal)) continue
-        let closest = Infinity,
-          delta: Vector3D | undefined
+        const { normal, solid, edges, a, heart, wide } = face
+        // A face is no nearer than the sphere around it.
+        const hx = point.x - heart.x,
+          hy = point.y - heart.y,
+          hz = point.z - heart.z
+        if (hx * hx + hy * hy + hz * hz > (away + wide) * (away + wide)) continue
+        const height = normal.x * (point.x - a.x) + normal.y * (point.y - a.y) + normal.z * (point.z - a.z)
+        if (height * height > best || !solid) continue
+        let closest = Infinity
+        const delta = { x: 0, y: 0, z: 0 }
         for (const { a: start, edge, inward, length } of edges) {
-          const local = subtract3D(point, start)
-          if (dot3D(inward, local) >= 0) continue
-          const difference = subtract3D(local, scaled3D(edge, clamp(dot3D(edge, local) / length)))
-          const squared = dot3D(difference, difference)
+          const x = point.x - start.x,
+            y = point.y - start.y,
+            z = point.z - start.z
+          if (inward.x * x + inward.y * y + inward.z * z >= 0) continue
+          const along = clamp((edge.x * x + edge.y * y + edge.z * z) / length)
+          const dx = x - edge.x * along,
+            dy = y - edge.y * along,
+            dz = z - edge.z * along
+          const squared = dx * dx + dy * dy + dz * dz
           if (squared < closest) {
             closest = squared
-            delta = difference
+            delta.x = dx
+            delta.y = dy
+            delta.z = dz
           }
         }
-        const squared = delta ? closest : height * height
+        const outside = closest < Infinity
+        const squared = outside ? closest : height * height
         if (squared >= best) continue
         nearest = face
         best = squared
-        const distance = Math.sqrt(squared)
-        const direction = delta && distance > 0 ? scaled3D(delta, (height < 0 ? -1 : 1) / distance) : normal
+        const distance = (away = Math.sqrt(squared))
+        const direction = outside && distance > 0 ? scaled3D(delta, (height < 0 ? -1 : 1) / distance) : normal
         const correction = ease - (height < 0 ? -distance : distance)
         contact = correction > 0 ? scaled3D(direction, correction) : undefined
       }

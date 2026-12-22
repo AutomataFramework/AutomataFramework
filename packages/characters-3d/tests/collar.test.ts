@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { cross3D, dot3D, normalize3D, subtract3D, type Vector3D } from '@automataframework/core'
 import { buildOutfit3D, shapeBody3D } from '../src/author.ts'
-import { actions, authored, strike } from './layers.ts'
+import { actions, authored, beside, strike } from './layers.ts'
 import { skin } from './poses.ts'
 import { distanceTo } from './surface.ts'
 import { walker } from './walk.ts'
@@ -23,14 +23,28 @@ const read = (values: ArrayLike<number>): Vector3D[] =>
     z: values[3 * i + 2]!,
   }))
 const slung = ({ on }: { on: string }) => on.startsWith('sling')
-/** A strap as rows of points, with the direction its front faces at each row. */
-function strapRows(points: Vector3D[], { first, nu, nv }: { first: number; nu: number; nv: number }) {
+/** Steps along each side of a strap's triangle, so samples also land on its edges and in its interior. */
+const steps = 4
+/** Points spread over every triangle of a strap, both long edges included, with the way its front faces there. */
+function strapSamples(
+  points: Vector3D[],
+  faces: number[][],
+  { first, nu, nv }: { first: number; nu: number; nv: number },
+) {
   const at = (row: number, u: number) => points[first + row * nu + u]!
   const middle = (nu - 1) / 2
-  return Array.from({ length: nv - 1 }, (_, row) => ({
-    points: Array.from({ length: nu - 2 }, (_value, u) => at(row, u + 1)),
-    ray: facing([at(row, middle + 1), at(row, middle - 1), at(row + 1, middle)]),
-  }))
+  return faces.map((face) => {
+    const row = Math.min(nv - 2, ...face.map((vertex) => Math.floor((vertex - first) / nu)))
+    const [a, b, c] = face.map((vertex) => points[vertex]!) as [Vector3D, Vector3D, Vector3D]
+    const samples = []
+    for (let i = 0; i <= steps; i++)
+      for (let j = 0; i + j <= steps; j++) {
+        const [s, t] = [i / steps, j / steps]
+        const blend = (axis: 'x' | 'y' | 'z') => a[axis] * (1 - s - t) + b[axis] * s + c[axis] * t
+        samples.push({ x: blend('x'), y: blend('y'), z: blend('z') })
+      }
+    return { row, samples, ray: facing([at(row, middle + 1), at(row, middle - 1), at(row + 1, middle)]) }
+  })
 }
 
 for (const id of ['keeper', 'watchman']) {
@@ -85,13 +99,21 @@ for (const id of ['keeper', 'watchman']) {
     const sleeve = (vertex: number) =>
       [0, 1, 2, 3].reduce((sum, k) => sum + (arm[joints[4 * vertex + k]!] ? weights[4 * vertex + k]! : 0), 0) > 0.5
     const trunk = triangles(indices).filter((face) => !face.some(sleeve))
+    const strap = triangles(outfit.layers[belt]!.indices).filter((face) =>
+      face.every((vertex) => vertex >= band.first && vertex < band.end),
+    )
+    assert.equal(strap.length, 2 * (band.nu - 1) * (band.nv - 1))
     posed((pose, skinned) => {
       const cloth = skinned(coat)
       const faces = trunk.map((face) => face.map((vertex) => cloth[vertex]!))
-      const near = (from: Vector3D, ray: Vector3D) => Math.min(...faces.map((face) => strike(from, ray, face)))
-      const buried = strapRows(skinned(belt), band).flatMap(({ points, ray }, row) =>
-        points.map((point) => near(point, ray)).flatMap((above) => (above < 0.03 ? [[row, above]] : [])),
-      )
+      const buried = strapSamples(skinned(belt), strap, band).flatMap(({ row, samples, ray }) => {
+        // Only cloth within reach of the triangle's middle can cover a sample by 3 centimetres.
+        const close = faces.filter((face) => beside(samples[7]!, face, 0.08))
+        return samples.flatMap((sample) => {
+          const above = Math.min(...close.map((face) => strike(sample, ray, face)))
+          return above < 0.03 ? [[row, above]] : []
+        })
+      })
       assert.deepEqual(buried, [], pose)
     })
   })

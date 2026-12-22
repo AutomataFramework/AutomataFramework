@@ -1,0 +1,5837 @@
+# Spec A: Framework Architectural Refactor (`v2` Clean Architecture)
+
+- **Status:** Draft for a hard spec audit. No code has been written.
+- **Repository baseline:** `main` at `925c44fb`. Every count and symbol below was read at that commit unless a line says otherwise.
+- **Version line:** `0.0.1-preview`. This is a clean break. There are no deprecated aliases and no compatibility packages.
+- **Starts after:** RF-11 (`#487`) merges and Gate RF passes.
+- **Ends before:** the rest of the 3D work, the rebuilt examples, Spec B (Automata Studio) and the owner's 3D sample game remake (`R5-7`). Section 10.5 has the whole order.
+
+**Evidence labels.** *Measured* means a script or a command counted it at the baseline. *Inferred* means it follows from code that was read. *Planned* means this spec proposes it and nothing has tested it yet. Tables of current code are measured. Tables of the result are planned.
+
+**Decision labels.** `A1` to `A11`, `C1`, `C2` and `Q1` are owner decisions and are fixed. `S1` onward are choices this spec makes to carry them out. The audit may reject any `S` choice. Open decisions marked `[!]` are listed in section 10.6. The closed ones stand below them.
+
+**Read section 1.5 first.** It holds the engineering standards and the review checklist that blocks every pull request in this spec.
+
+| Id | Owner decision |
+| --- | --- |
+| A1 | Merge `vintage-3d` and `modern-3d` into `@automataframework/3d` as `/vintage` and `/modern`, on one render core. Keep every other package. |
+| A2 | Clean break. Move tests and examples to the new API and delete the old glue in the same unit. No shims. |
+| A3 | `@automataframework/2d` becomes a module of the engine. PixiJS stays the sprite renderer. A8.2 and A11.6 add to this and remove the limit "nothing else changes in 2D". |
+| A4 | Modern Medium, High and Ultra are WebGPU only and WGSL only. Shaders are real `.wgsl` and `.glsl` files. Both languages are kept only for shared, Vintage and Low-tier passes. No new compiler dependency. |
+| A5 | One provider-neutral `SyncPort`, with a Local-First adapter and a Cloudflare Durable Objects and R2 adapter. |
+| A6 | One `automata export` command and one runtime `HostPort` for `web`, `itch`, `ruken`, `wavedash`, `desktop` and `mobile`. |
+| A7 | Game Director and Scene Director are separate, and seven data and runtime contracts let Spec B plug in with no later rewrite. No editor interface code lives in the Framework. |
+| A8.1 | One `FeelTable` in `core`, stored as `config/feel.json`, turns gameplay events into sound, particles, camera, hitstop, slow motion, flash, squash and haptics. It works the same in 2D and 3D, takes the largest impact in a tick once, and obeys the player's access settings. |
+| A8.2 | `@automataframework/2d` stays lean: crisp sprites and tilemaps, plus opt-in render nodes for depth planes with haze, 2D light and shadow, water reflection, bloom and palette snap, plus forgiving platformer movement. High-effort painting and scene craft belong in the examples and in the `author-2d-scene` skill, not in a package. |
+| A8.3 | Directors gain `holdControls` per beat, named values for qualities, a configurable music crossfade, and schemas for missions, world state, character schedules and pacing. |
+| A8.4 | This repository is free and open source. It holds no billing, telemetry, sign-in or Studio code. Automata Studio is a separate closed-source product and uses only public contracts. A11.5 makes every package MIT. |
+| A8.5 | Full words in every name, with no exception. `createMesh*` and `createImage*`, never a shortened prefix. Type names that clash today are resolved in the clean break. |
+| A9 | Engineering standards. Established patterns by name, DRY, KISS, YAGNI, SOLID and separation of concerns, and code written for a person who reads it cold. This is a blocking gate in every unit. |
+| A10.1 | `packages/sample-3d` gets a mechanical API update only. No content, art or gameplay changes before `R5-7`. |
+| A10.2 | A fast WGSL and GLSL compile check runs on every pull request. The owner approved this workflow change. |
+| A10.3 | An *effector* is a general volume that acts on what is inside it: wind, a force, a trigger, or an extension's own effect. |
+| A11.1 | **Plain words.** `createEngine`, `EnginePlan`, `Simulation`, `SimulationView`, `Renderer`, `Module`. Four schedules: `onStart`, `onTick`, `onPrepare`, `onDraw`. Data is a `trait` or `shared`. Every signal is an `event`. Order is a `group`. |
+| A11.2 | **The style to teach is "Bevy, but simple".** Plain functions in `systems: { onStart, onTick, onPrepare, onDraw }` come first in every guide. `update` is an optional short form. |
+| A11.3 | `plainLook3D()` stays as a small built-in look until `R5-8` removes the last fixtures that use it. |
+| A11.4 | Public documents may name Automata Studio. |
+| A11.5 | **Every package is MIT, with no exception.** `art` keeps the MIT library `unfake.js` and loses only its GPL part. Every generated pixel-art picture goes through that pipeline and is quantized. One that is not is refused. |
+| A11.6 | 2D is orthographic 3D with 2D sprites. A small spike tests the MIT package `@pixi/3d` 0.2.1 before any renderer code, and the fallback is a real one. |
+| A11.7 | Extensions describe themselves in a file, show up in Automata Studio and the CLI by themselves, and can be left out of a build. Every starter and example opens in Automata Studio, and a test proves it. |
+| A11.8 | Garments and splats follow general rules. A new outfit needs no code. The part that changes a bake waits until after Gate A, so no bake changes in this spec. |
+| A11.9 | Base figures are templates in files, so any project can bring its own. The two of today are the defaults. |
+| A11.10 | The queued rows `8-i` (smooth motion on fast screens), `8-n` (a load forgets held buttons), and `9-data` (formats, ids, references) are part of this spec. The shell and 2D contracts of row `14-api` are finished work, and this spec keeps them. |
+| C1 | Content principle. Every game content kind is editable data with annotated, versioned Zod schemas, stable ids, reference checks, migrations and one `AtomicOp` protocol. |
+| C2 | Module policy. Cohesive modules with a soft budget of about 400 to 500 lines replace micro-folders. Dependency and boundary tests stay strict. |
+| Q1 | Sequencing. This spec is M1, M2, M3a and M3b of the roadmap in section 10.5. It runs right after RF-11 and Gate RF, and work goes straight on from the approved specs. |
+
+---
+
+## 1. Executive summary and preservation boundary
+
+### 1.1 The problem
+
+The algorithms in this repository work and are well tested. The wiring between them is what slows down every new feature. Six measured facts describe it.
+
+1. **Ambient state.** `packages/core/src/features/context/context.ts` keeps a module-level `let current`. 64 exported functions in `core`, such as `isDown`, `playSound` and `hint`, read it. `provide(` appears in 16 source files and 86 test files. `partOf(` with a private `Symbol` appears in 19 source files. An `await` between `context()` and use loses the running game, so the 3D starter must save and restore it by hand.
+2. **Three ways to open 3D.** `openStage3D`, `framePipeline3D` and `run3D` overlap. Eleven example files name `bothLooks`, and eight name `studioShell`, a wrapper that patches `stage.draw`.
+3. **Two render packages with copied GPU code.** `vintage-3d` and `modern-3d` each have their own `resources3D`, `buffer3D`, target creation, pipeline creation and draw helpers beside the ones in `3d`.
+4. **A render graph that does not run.** `renderGraph3D` returns lists of pass names. The real order is written by hand in `temporal-aa/post.ts` and `irradiance-volumes/pipeline.ts`.
+5. **Shaders inside template strings.** 53 files hold about 1,189 lines of WGSL and 1,029 lines of GLSL as string literals. No editor, linter or shader tool can open them.
+6. **Fragmented folders.** The packages have 530 feature folders for about 72,200 source lines, so the average folder holds about 136 lines. `characters-3d` has 14 `garment-*` folders.
+
+Two more facts block an editor. Six content schemas are wrapped in `z.unknown().transform(...)`, so their structure cannot be read by a tool. Looks, grades, moods and Modern and Vintage materials exist only as TypeScript values.
+
+### 1.2 The result
+
+One mental model for 2D and 3D:
+
+```text
+defineGame({ modules, shared, traits, systems })
+      |
+      v
+createEngine()  ->  build(): async, loads modules and content once
+      |
+      v
+EnginePlan + ContentSet  ->  createSimulation(plan, content, start): synchronous
+      |
+      |  onStart    once for a new run
+      |  onTick     60 times a second. Changes the game. Hashed, saved, replayed.
+      v
+Simulation  --- onPrepare (read only) --->  Renderer
+                                              |
+                                              |  onDraw   sprites, or the 3D render graph
+                                              v
+                                            picture
+Simulation  --- effects --->  shell  --->  HostPort: sound, haptics, files, platform
+```
+
+A game is plain functions in a list. Each one receives the simulation, asks it for the things it needs and changes them. Nothing is found through a global.
+
+### 1.3 Preservation boundary
+
+**Rule P1.** Code in the *kept* list may move to another file and may receive an explicit argument in place of an ambient read. Its arithmetic, constants, iteration order and output do not change. A unit that needs to change one of these stops and asks.
+
+**Rule P2.** The proof for P1 is the characterization corpus from unit A-01: recorded state hashes, recorded render-target hashes, shader text snapshots and baked asset digests.
+
+**What a bake digest covers.** It covers everything in a baked file except its *stamps*. A stamp is a hash of a source or of a stamped file. It shows where a file came from, and no geometry, weight, texture, splat point or light value is ever worked out from it. When a unit adds an id to a recipe, the stamp changes and the figure does not. *Measured:* these are all the stamps, and the digest leaves out exactly these bytes.
+
+| Baked file | Stamp | Where it is written |
+| --- | --- | --- |
+| Authored figure (`.glb`) | `baseSha256` and `recipeSha256` in the JSON part, under `asset.extras.automataAuthor` | `characters-3d`, `author/author.ts:87-88` |
+| Splat bake (`.splat.glb`) | `source` in its bake mark. The field `points` beside it is the hash of the output itself, so it is in the digest. | `3d`, `bake/bake.ts:30` |
+| Built environment, `manifest.json` | `revision`, each `sha256` in `sources` and in `outputs`, the hashes `pictures`, `kits` and `palette`, and the record's own `sha256` | `build-3d`, `build/build.ts:84-99` |
+| `world.json` and `colliders.json` | `revision` | `nav/world.ts:113`, `colliders/build.ts:70` |
+| `light.bin` | Bytes 0 to 31, which are `lightHash3D`. The light values start at byte 32. | `light-probes/bake.ts:14-22`, read at `build.ts:148` |
+| Prepared model, picture and sound, `manifest.json` | `source.sha256`, `source.faces`, `optionsHash` and each `sha256` in `outputs` | `asset-source/source.ts:107-110`, `picture-classes/manifest.ts:41-46`, `sound-classes/prepare.ts:59-61` |
+
+`revision` is the hash of the plan in canonical form (`plan-compile/compile.ts:183`). Every output file is still in the digest by its own bytes, so leaving its hash out of `manifest.json` hides nothing.
+
+- A-01 records the digest of each bake with all of these masked, and the stamps in a second list. A test plants a change in one light value and in one stamp, and shows that only the first moves the digest.
+- The digest stays equal, bit for bit, in every unit through Gate A.
+- A stamp may change only in A-14, A-14a, A-14b, A-17, A-17a and A-17d. A-14b is in the list because it formats plan files, and `sources[0].sha256` is the hash of the file as it is on disk. Each of these units runs the bakes again, shows that every digest is equal, and lists the new stamps.
+
+| Area | Kept as is (measured at the baseline) |
+| --- | --- |
+| Simulation core | `serialize`, 64-bit FNV-1a `hashState`, entity `snapshot` and `restore`, seeded `random`, `randomInteger`, `randomPick`, `chance`, `mix3D`, timers, `stateMachine`, `ease` and `tween`, the topological `ordered` sort with its plain-language errors |
+| Replay and rollback | `Play` format 1, `Memento`, 13 mementos for 12 rollback ticks, input delay 2, hash exchange every 30 ticks, duplicate-effect filtering in `collectEffects` |
+| Saves | Slots `auto`, `1`, `2`, `3`, version steps, checkpoints, episode carry-over, New Game+ |
+| 2D and shell contracts | The six contracts of row `14-api`, listed in section 3.4 |
+| 2D | The PixiJS 8 renderer, sprite, text and shape batching, atlas handling, edge-blur copy, `drawEntities2D`. A game that adds no lighting node draws the same picture as today. |
+| 3D geometry and content | GLB reader and writer, PNG codec, Gaussian splat reader and sorter, rigs, clips, two-bone solver, feet and reach solvers, shoulder and orbit cameras, camera collision, wall fade |
+| Vintage rendering | Native 360-line grid, hybrid screen, edge reconstruction, retro light, contact pools, reflections, rain, decals, splat figures |
+| Modern rendering | PBR, clustered lights, cascades, GTAO, temporal AA, bloom, exposure, ACES and AgX tone maps, water, skinned PBR, irradiance volumes, lightmaps, the `modernTiers3D` budget table |
+| Characters | Body morphs, mannequin and garment pipeline, cloth binding, spring secondary motion and flexion as RF-11 leaves them, hair, skin paint, gait, speech, hands, troupe |
+| Builders | Sector plans, 21 blueprint kits, anatomy, surfaces, lightmap and probe bakers, asset intake, simplifier, impostors, inspection and measurement |
+| Physics and worlds | Rapier adapter, layers, floating capsule, queries, touches, built worlds, portals, walkers, maps, agent brains |
+| Extensions | Levels, goals, paths, brains, items, skills, trade, stats, maps, talk, sequences, journal, tips, difficulty, life, and their Svelte screens |
+| Shell | All Svelte screens, menus, navigation, touch controls, controls banner, access settings, words, themes, film capture, lobby and online play |
+| Tools | `automata` commands, checks and messages, the 14 skills' content |
+| Assets | `base-3d` figures and models, fonts, blueprint JSON kits, `art` output |
+
+**Replaced glue.** Each row names the unit that deletes it.
+
+| Deleted | Replaced by | Unit |
+| --- | --- | --- |
+| Module-level `current`, `context`, `createContext`, `provide`, `partOf`, `reset`, `release` | `Simulation`, `Renderer`, `shared` | A-05c to A-11 |
+| `registerPart`, `bindParts`, `runParts` | `sharedObject` | A-06 |
+| Nano Stores in the game state | The state itself, which the HUD reads after each frame | A-06 |
+| Module registries `byName`, `byTrait`, `addUpgrade`, `addVersionStep` | Traits, kinds and versions held by the plan | A-11 |
+| `openStage2D` context capture, internal 2D `run` | `module2D` | A-08 |
+| `openStage3D`, `framePipeline3D`, `pipelineSwitch3D`, `run3D`, `Look3D` shader looks, `automataLook3D` | `module3D` with `vintageLook3D()`, `modernLook3D()` or `plainLook3D()`, and `ScreenFilter` | A-10, A-25 |
+| `FramePipeline3D` | Private behind `LookAdapter3D` from A-10. Then render nodes. | A-24a |
+| `bothLooks`, `studioShell`, `__automata3D` patching | `module3D` options, `Remote` | A-10, A-30b |
+| Packages `vintage-3d` and `modern-3d` | `/vintage` and `/modern` subpaths | A-09 |
+| Pass-name lists from `renderGraph3D` | Executable graph with the same node names | A-23 |
+| Shader template strings | `.wgsl` and `.glsl` files | A-21 |
+| Hard-coded `packs` list in `tools` | Tool modules | A-31 |
+| Storage, download, full-screen, buzz and visibility code in six shell files | `HostPort` | A-31a |
+| The compiled GPL core in `art` | TypeScript in the same package | A-01c |
+| Figure names in `characters-3d` | `baseFigureTemplate3D` | A-17c |
+
+### 1.4 Non-goals
+
+- No new 3D visual feature except the CRT and LCD filters and seeded particle emitters. Approved frames do not move.
+- No 2D art tool in a package. Procedural painters, creature and body plans, figure rigs, cloth, ropes, global light bounce, light shafts, bitmap fonts and a music sequencer stay in the examples. Section 3.7 lists them.
+- Smooth motion between ticks (row `8-i`) is the one visible change to every game. It changes no state.
+- No new gameplay system beyond the feel table and 2D platformer movement. Observers, scenes, tweens, timelines and the two directors give existing patterns one form.
+- No editor interface code. The Framework ships schemas, ops, hooks and reports. Spec B draws them.
+- No worker-thread simulation, no `SharedArrayBuffer` and no cross-origin isolation requirement.
+- No claim of bit-equal floating point between different browser engines. The guarantee stays what the current tests check.
+- No change to `packages/sample-3d` beyond the mechanical API update in decision A10.1.
+- No billing, telemetry, sign-in or Studio code. Section 9.5 has the boundary and its test.
+
+### 1.5 Engineering standards and the pull request review bar
+
+**This section blocks merges.** A unit that passes every test and fails the checklist at the end of this section is not done. The owner's rules already ask for these patterns and principles (`docs/owner-rules.md`, 2026-12-01, 2026-12-02 and 2026-12-09). This section applies them to this refactor.
+
+#### Write for a person who has never seen the code
+
+1. **Names say what a thing is.** Use full words. A reader can tell who moves, what is hit and what is drawn without opening another file. `player.x += player.speed` passes. `state.game.x + 2` does not.
+2. **The game's things have names.** A system receives the simulation and takes its things from it in the first line: `const { player, coin } = simulation.shared(yard)`. After that line it speaks only of them.
+3. **One idea per line, and shallow flow.** Return early. Three levels of nesting is the limit. A long condition gets a name.
+4. **One domain in one place.** A person follows a feature inside one module, not across fifteen small files. Section 8.3 sets the size.
+5. **More than three plain values become named options.** The 2D draw calls are the exception. `drawCircle2D(renderer, player, radius, colour)` reads in the order people say it.
+6. **Comments say why.** Write down the invariant, the unit, the limit or the reason. Do not repeat what the next line says.
+7. **If a sample needs an explanation, change the API.** Do not write a longer explanation.
+
+#### Established patterns, by name, where each one fits
+
+A unit names the patterns it uses in its description and says which problem each one solves in that unit. A pattern that solves no present problem is over-engineering and is removed.
+
+| Kind | Pattern | Where it is used here | Problem it solves |
+| --- | --- | --- | --- |
+| Software design | Dependency Injection | `simulation` and `renderer` are passed as arguments | Hidden global context |
+| | Facade | `defineGame`, `startGame`, `isDown(simulation, ...)` | A beginner needs a few calls, not the whole runtime |
+| | Builder | `createEngine` builds one frozen `EnginePlan` | Set-up order and late changes |
+| | Strategy | Looks, export targets, eases, effectors, asset loaders | Switch statements that grow with each new kind |
+| | Adapter | Rapier, PixiJS, the Cloudflare binding, each `HostPort` | An outside library's shape leaking into game code |
+| | Repository | `AssetServer`, and `SyncPort` for content | Code that knows where files live |
+| | Command | `AtomicOp`, recorded `Command`, `ToolCommand` | Undo, replay, and one action behind CLI and MCP |
+| | Observer | `Events`, `observe`, the feel table | Gameplay that calls sound, camera and HUD directly |
+| | Memento | The 13 rollback mementos and `WorldSnapshot` | Going back to an earlier tick |
+| | Composite | Prefabs and nested scenes | One change that must reach every copy |
+| | Object Pool | The 2D sprite pool, GPU targets of one frame | Garbage collection during play |
+| Architecture | Layered | Host over render over simulation, and `modules.json` inside a package | Import cycles |
+| | Ports and Adapters | `Stage`, `SyncPort`, `HostPort`, `RoomPort` | Browser, storage and platform code inside the simulation |
+| | Microkernel | `Engine` plus `Module` | Core changes for every extension |
+| | Event-Driven | Observers inside a tick, effects out of it | Systems that call each other in a fixed web |
+| | Entity Component System | Koota entities, traits and systems | Deep class trees for game things |
+| | Event Sourcing | The transaction log, and `Play` as a list of inputs | History, replay and sync |
+| | Pipes and Filters | The render graph and the `ScreenFilter` list | One long hand-written frame function |
+| Game programming | Game Loop | A fixed tick with an interpolated draw | Results that depend on frame rate |
+| | Update Method | Systems in ordered groups | One large update function |
+| | Double Buffer | `onPrepare` fills the frame and `onDraw` reads it. The renderer keeps the places of the last tick beside the newest. | Drawing half-updated state, and stutter on fast screens |
+| | Dirty Flag | HUD publish, graph rebuild, canvas resize | Repeating work when nothing changed |
+| | Spatial Partition | Rapier's broad phase, light clusters, tilemap chunks | Testing everything against everything |
+| | State and Pushdown Automata | `stateMachine`, scenes, animation layers | Flags that contradict each other |
+| | Type Object | Content kinds: a material, an enemy or a feel entry is data | A class for each variant |
+| | Data Locality | Koota's trait arrays, typed arrays for splats and light | Slow loops over scattered objects |
+
+#### DRY, KISS, YAGNI, SOLID and separation of concerns
+
+| Principle | What it means here | What a reviewer sends back |
+| --- | --- | --- |
+| DRY | One home for each formula, schema rule, shader function and pipeline step | A second copy, or a helper written without a search for the first |
+| KISS | A plain function over plain data is the first choice | A class, a generic type or a layer that a function would replace |
+| YAGNI | Every option, hook and port has a caller or a test in the same unit | "We may need it later" |
+| Single responsibility | A module has one reason to change | A file that loads, decides and draws |
+| Open and closed | A new look, kind, filter or target is registered | An edit to a central switch |
+| Substitution | Every adapter passes its port's shared test suite | An adapter with a special case in the caller |
+| Interface segregation | Ports are small. `LookPort` and `CapturePort` are separate from `Stage`. | An optional member that most users leave empty |
+| Dependency inversion | Simulation code names a port. The host supplies the adapter. | An import of a browser or platform module in a simulation file |
+| Separation of concerns | Simulation decides, presentation shows, the host delivers | A draw call that changes game state |
+
+#### Duplicates that exist today, and their one home
+
+*Measured.* A script compared every function body in the 845 TypeScript files under `packages/*/src`. 16 bodies of more than 90 characters, spaces not counted, exist two or three times, which is 163 repeated lines. 12 of the 16 are copies between `vintage-3d` and `modern-3d`. A second script compared shader functions by name.
+
+| Repeated today | Copies | One home | Unit |
+| --- | --- | --- | --- |
+| GPU helpers: `memory`, `mip3D`, `readTexture3D`, `glRead3D`, `unpackDepth3D`, `link3D`, `framebuffer`, two `attach` | Same text in both looks | `core/render` | A-22 |
+| Figure helpers: `modelColumn`, `origin3D`, `splatLod3D` | Same text in both looks | `3d`, module `figure-draw` | A-22a |
+| The type `ContactPool3D` | Same text in both looks | `3d` | A-22 |
+| Same name, different text: `glImages3D`, `gpuImages3D`, `targetTextures3D`, `glVertices3D`, `gpuVertices3D`, `packScene3D`, `glScreen3D`, `glDraw3D`, `gpuDraw3D`, `glPipeline3D`, `gpuPipeline3D`, `figureData3D`, `figures3D` | One in each look | `core/render` or `figure-draw`, with the real difference as a parameter | A-22, A-22a |
+| Shader functions `skinMatrix` and `slope` | 3 and 4 copies in WGSL, and the same again in GLSL | `shared/skin` and `shared/splat` includes | A-22 |
+| Smooth curve `t * t * (3 - 2 * t)` | 7 files | `smoothStep` in `core` | A-05a |
+| Scale a 3D vector | 5 functions in `3d` and `characters-3d`. `core` has `scale2D` and no `scale3D`. | `scale3D` in `core` | A-05a |
+| Dot and cross product in `light-areas` | A copy of `dot3D` and `cross3D` | The `core` functions | A-05a |
+| Quaternion product | The same function in `3d` and `characters-3d`, and an array form in `clips` | `multiplyQuaternions3D` in `core` | A-05a |
+| Colour: sRGB to linear, brightness weights | 3 files and 2 files. The Oklab conversion is private to `build-3d`, and palette snap needs it too. | One `colour` part of `numbers` in `core` | A-05a |
+| Seeded generator in `bake-sample` | The algorithm of `seededRandom` | `seededRandom` | A-05a |
+| SHA-256 of bytes | 3 helpers in Node code | `3d/bake` | A-05a |
+| Edit distance, and the "Add ... to extensions" message | `core` and `tools` | `core` | A-05a |
+| Line number of a key in a JSON text | 4 equal formulas in `shell` and `tools` | `core`, beside `locate` | A-05a |
+| The `issue(path, message, fix)` helper in schemas | 14 local copies in 13 files | `explain` and `check` on `kind()` | A-14 |
+| Jump forgiveness: late jump, early press, short hop, light top of the jump | In `physics` for 3D. 2D would need a second one. | One pure function in `core` for both | A-25d |
+
+Two copies join only when the characterization corpus stays equal, because rule P1 protects arithmetic. If two copies round differently, the unit keeps both and writes down why. The small PNG reader and writer in `art` stay apart from `readRgba3D` in `3d/bake` and `writePng` in `build-3d`. `art` depends on no other package of this repository, and `tools` and `build-3d` depend on `art` (section 8.2). `writePng` cannot change either, because its bytes are in the bake digests.
+
+**Kept true by a test.** `tests/duplicate-code.test.ts` runs the same two comparisons on every pull request. It fails on a repeated function body or a shader function with two definitions. Its allow-list needs a reason for each line and starts with the rows above. Each unit removes its rows.
+
+#### The blocking checklist
+
+The author answers each row in the pull request with a link to the evidence. The reviewer answers it again without reading the author's answers. One "no" blocks the merge.
+
+| # | Question | Evidence |
+| --- | --- | --- |
+| 1 | **Cold read.** Can a person who has not seen the change read its main file once and say what it does in two sentences? | The reviewer writes the two sentences |
+| 2 | **Names.** Does each public name say what the thing is, in full words, with `2D` or `3D` where both forms can exist? | The changed lines in the public API list |
+| 3 | **Flow.** Is every function shallow, and does it do one thing? | The lint result, plus the longest new function |
+| 4 | **Patterns.** Is each pattern named, and does it solve a problem that exists in this unit? | One line per pattern |
+| 5 | **DRY.** Did the author search for an existing helper? Does the duplicate test pass with fewer allowed rows, or the same? | The search, and the test |
+| 6 | **KISS and YAGNI.** Does every new option, type parameter, hook and port have a caller or a test here? | The caller's name |
+| 7 | **SOLID and separation.** Does simulation code stay free of render and host imports? Does each adapter pass the shared suite? | The module graph test and the port suite |
+| 8 | **Comments.** Does each comment give a reason that the code cannot show? | The reviewer's reading |
+| 9 | **Samples.** Does each sample read like a description of the game? | The reviewer reads it aloud |
+
+Unit A-02 adds this list to `REVIEW.md`. Unit A-34 adds it to the pull request template.
+
+---
+
+## 2. Unified core runtime (`@automataframework/core`)
+
+### 2.1 Vocabulary
+
+The model is Bevy's. The words are plain English. A person can guess what each one means.
+
+| Term | Meaning | Lifetime |
+| --- | --- | --- |
+| `Engine` | Made by `createEngine`. Collects modules, systems, traits, shared things, events and content kinds. | Until `build()` |
+| `EnginePlan` | The frozen result. Sorted schedules, trait table, kinds and version steps. It holds no content. | One per page or test |
+| `Simulation` | One running game. The only thing `onTick` may read or change. | One run |
+| `SimulationView` | The same game, read only. `onPrepare` receives it. | One frame |
+| `Renderer` | Everything that draws: canvas, GPU, pictures of this frame. | One stage |
+| `Module` | A named unit that adds to an `Engine`: 2D, 3D, physics, or a game's own part. | Until `build()` |
+| `trait` | Data on each of many things: `enemy`, `position2D`. | Its entity |
+| `shared` | Game-wide data: the player, the score, the weather. | Its run |
+| `event` | Something that just happened: `Events.hit`. | The moment it is triggered |
+| System | A plain function in one of the four schedules. | |
+| `group` | A named list of systems, for when another part must run before or after it. | |
+
+| Bevy says | This engine says |
+| --- | --- |
+| `App`, `Plugin` | `createEngine`, `Module` |
+| Main world, render world | `Simulation`, `Renderer` |
+| `Component`, `Resource`, `Event` | `trait`, `shared`, `event` |
+| `Startup`, `FixedUpdate`, `Extract`, `Render` | `onStart`, `onTick`, `onPrepare`, `onDraw` |
+| `SystemSet` | `group` |
+
+**Two meanings of one word.** In this spec a *module* is an engine module. A folder under `src/` is a *source module*, and section 8 is about those.
+
+**S1. `Renderer` is not a Koota world.** Koota 0.6.6 allows 16 worlds in one process. Replays, rollback checks and tests already make several. `Renderer` is a typed store of its own, so nobody can query simulation traits from it by accident.
+
+**S2. The plan is built once, and simulations are made without waiting.** Rapier's WebAssembly and the content files load in `build()`. A retry, a replay or a test then calls `createSimulation` with no `await`. No context has to be carried across a promise.
+
+### 2.2 Shared things and simulations
+
+```ts
+import type { ConfigurableTrait, Entity, QueryParameter, QueryResult, Schema, Trait, World as EntityWorld } from 'koota'
+
+/** Data that can be written to JSON and read back without loss. */
+export type Json = null | boolean | number | string | readonly Json[] | { readonly [key: string]: Json }
+
+/** Accepts a value only if every part of it is plain data. A `Map`, `Set`, `Date` or function is a compile error. */
+export type PlainData<Value> = Value extends null | undefined | boolean | number | string
+  ? Value
+  : Value extends ((...parts: never[]) => unknown) | ReadonlyMap<unknown, unknown> | ReadonlySet<unknown> | Date
+    ? never
+    : { [Key in keyof Value]: PlainData<Value[Key]> }
+
+declare const valueType: unique symbol
+export type SharedKey<Value, Name extends string = string> = {
+  readonly name: Name
+  /** saved: in the hash, saves and replays. cache: dropped by a load and made again. */
+  readonly scope: 'saved' | 'cache'
+  readonly [valueType]?: Value
+}
+
+/** Game-wide plain data. This is the one that games use. The value is always an object. */
+export declare function shared<const Name extends string, Value extends object>(
+  name: Name,
+  starting: Value & PlainData<Value>,
+): SharedKey<Value, Name>
+
+/** For a module: a live object that knows how to save itself, such as the physics world. */
+export type SharedObject<Value> = {
+  create(simulation: Simulation): Value
+  save(value: Value): Json
+  load(saved: Json, simulation: Simulation): Value
+  stop?(value: Value): void
+}
+export declare function sharedObject<const Name extends string, Value>(
+  name: Name,
+  definition: SharedObject<Value>,
+): SharedKey<Value, Name>
+
+/** For a module: something worked out from content and saved data, such as a path map. */
+export declare function sharedCache<const Name extends string, Value>(
+  name: Name,
+  definition: { create(simulation: Simulation): Value; stop?(value: Value): void },
+): SharedKey<Value, Name>
+
+/** A request to the outside, such as a sound. The simulation can add one and can never read one. */
+export type EffectKey<Item> = {
+  readonly name: string
+  readonly keep: 'every' | 'latest'
+  readonly [valueType]?: Item
+}
+export declare function effect<Item>(name: string, options?: { keep?: 'every' | 'latest' }): EffectKey<Item>
+
+export type Player = { id: number }
+
+/** The JSON half of a run. The keys and their meaning match today's `State`, so hashes do not change. */
+export type SimulationState<GameState = unknown> = {
+  tick: number
+  seed: number
+  players: Player[]
+  places?: number
+  outcome: null | 'win' | 'lose'
+  physics: unknown
+  /** The game's shared things by name, and whatever its `start` returned. */
+  game: GameState
+  scenes?: SceneState[]
+  tweens?: TweenState
+  /** Hitstop. Absent until the first one. See section 2.14. */
+  pace?: Pace
+  /** Shared things of modules by name. Absent when there are none. Physics keeps its own key above. */
+  shared?: { [name: string]: Json }
+}
+
+export type Simulation<GameState = unknown> = {
+  readonly state: SimulationState<GameState>
+  /** Always the current `state.game`. It is a getter, so a load or a rollback can never leave it stale. */
+  readonly game: GameState
+  readonly input: InputFrame
+  readonly plan: EnginePlan
+  /** Koota's own world, made when it is first used. */
+  readonly entities: EntityWorld
+  /** The live object. Change it in place. */
+  shared<Value>(key: SharedKey<Value>): Value
+  /** A content file by kind and id. Read only. See section 2.3. */
+  content<Value>(kind: ContentKind<Value>, id: string): DeepReadonly<Value>
+  /** Makes an entity. Throws at once if a trait is not registered. */
+  spawn(...traits: ConfigurableTrait[]): Entity
+  query<Terms extends QueryParameter[]>(...terms: Terms): QueryResult<Terms>
+  /** Runs the observers of an event now, in registration order. */
+  trigger<Payload>(event: EventKey<Payload>, payload: Payload, target?: Entity): void
+  /** Asks the host for something. The host takes it after the frame. */
+  emit<Item>(effect: EffectKey<Item>, item: Item): void
+  shutdown(): void
+  destroy(): void
+  [Symbol.dispose](): void
+}
+
+/** What `onPrepare` receives. Everything is read only, and `trigger`, `emit` and `spawn` are absent. */
+export type SimulationView<GameState = unknown> = {
+  readonly state: DeepReadonly<SimulationState<GameState>>
+  readonly game: DeepReadonly<GameState>
+  readonly input: InputFrame
+  readonly plan: EnginePlan
+  shared<Value>(key: SharedKey<Value>): DeepReadonly<Value>
+  content<Value>(kind: ContentKind<Value>, id: string): DeepReadonly<Value>
+  query<Terms extends QueryParameter[]>(...terms: Terms): QueryResult<Terms>
+}
+
+export type Renderer = {
+  readonly plan: EnginePlan
+  /** How far this frame is from the last tick to the next one, from 0 to 1. It stands still while no tick runs. For drawing only. */
+  readonly tickProgress: number
+  readonly milliseconds: number
+  /** The host calls this before each tick, so the next frame can draw between two ticks. */
+  beforeTick(simulation: SimulationView): void
+  shared<Value>(key: RendererKey<Value>): Value
+  shutdown(): void
+  destroy(): void
+}
+export type RendererKey<Value> = { readonly name: string; readonly side: 'renderer'; readonly [valueType]?: Value }
+export declare function rendererShared<Value>(
+  name: string,
+  definition: { create(renderer: Renderer): Value; stop?(value: Value): void },
+): RendererKey<Value>
+
+export type DeepReadonly<Value> = Value extends (...parts: never[]) => unknown
+  ? Value
+  : Value extends object
+    ? { readonly [Key in keyof Value]: DeepReadonly<Value[Key]> }
+    : Value
+
+export type InputFrame = {
+  isDown(action: string, player?: number): boolean
+  wasPressed(action: string, player?: number): boolean
+  heldTicks(action: string, player?: number): number
+  stick(name: string, player?: number): readonly [number, number]
+}
+```
+
+**There is one place for a game's data.** `shared: [yard]` in `defineGame` puts the value in `state.game.yard`. `simulation.shared(yard)` and `simulation.game.yard` are the same object. The first form is typed in any function with no type argument, so samples use it. A module's shared thing goes to `state.shared` in the same way. Two things with one name are a build error.
+
+**S14. A game changes its things directly.** `player.x += 2` is the whole write. Today a game writes `state.store.setKey('x', state.game.x + 2)`, because the HUD listens to a Nano Stores map. That map goes away, and `core` no longer depends on Nano Stores.
+
+- **HUD.** The shell already refreshes the HUD after every drawn frame and repaints only a value that changed (`navigate.ts`, `drawn`). It keeps that and drops its store listener. Writes inside an object show up, because the HUD compares values and not object identity.
+- **Change log.** `recordChanges` and `TimeTravel` compare the state **per tick**, in development only. They keep each shared thing's serialized text from before the tick. After the tick they compare text, and look inside only where it differs. A change is reported with its full path, such as `yard.player.x`, on the tick it happened, even when three ticks run in one frame. Nothing is compared in a production build.
+- **Stale references.** `simulation.game` is a getter. Keeping a thing in a module-level variable is what goes stale after a rollback, and `tests/no-ambient-state.test.ts` rejects that.
+
+**S20. A number cannot lose its write in silence.** `let { points } = game; points += 1` changes a copy and loses the point. Three things stop it.
+
+1. A shared value must be an object. `shared('points', 0)` does not compile.
+2. Samples and guides use `const { player } = simulation.shared(yard)`. Assigning to a `const` is a compile error. A lint rule rejects `let` for a value taken from `shared` or `game`.
+3. The optional `update` function (section 2.5) hands out only the things that are objects. `update({ score })` does not compile when `score` is a plain number.
+
+**S21. Game data is plain data.** `PlainData` rejects most mistakes when compiling. A check at run time finds the rest. It runs in development after `onStart` and once a second, and after every tick in tests. It rejects a `Map`, a `Set`, a class instance, a function, `NaN`, an infinite number and one object reached by two paths. The message has the exact path and the fix: `yard.enemies[2].target is the same object as yard.player. Store its name or its entity.` A-01 runs this check over every game at the baseline and lists what it finds, so A-06 has no surprise.
+
+**The limit of the read-only view.** An entity handle from Koota can still write, and no type stops it. A development build hashes the simulation before and after `onPrepare` and names the system that changed it. A test runs every example this way.
+
+**S3. Free functions stay the public style.** Games keep calling `isDown(simulation, 'jump')`, `playSound(simulation, 'coin')` and `drawSprite2D(renderer, ...)`. The methods on `InputFrame` are what those functions use. One documented form keeps the cheatsheet short.
+
+**S4. Consuming a press is explicit.** `takePress(simulation, action)` changes the press record, which lives in the `Memento` today and not in the hash. It stays there. `InputFrame` itself is read only.
+
+**Why `physics` stays `unknown`.** The Rapier adapter fills it through a `sharedObject`. The key keeps its place and its JSON form, so existing hashes and replays hold.
+
+**Library functions take `Simulation` with no type argument.** `Simulation<CoinGame>` fits where `Simulation` is asked for, because the type only hands values out. No public type in this spec uses `any`.
+
+### 2.3 `Engine`, `Module`, `EnginePlan` and content
+
+```ts
+export type Module = {
+  readonly name: string
+  /** Names of modules that must be present. A missing one is a build error with a fix. */
+  readonly needs?: readonly string[]
+  /** Synchronous. Adds systems, shared things, observers, kinds and traits. */
+  build(engine: Engine): void
+  /** Work that must finish before any simulation exists: WebAssembly, decoders. */
+  load?(context: LoadContext): Promise<void>
+  /** Runs only when a page opens a renderer. PixiJS and the GPU code are imported here, with `await import(...)`. */
+  openRenderer?(renderer: Renderer): Promise<void>
+}
+export type LoadContext = {
+  read(path: string): Promise<Uint8Array>
+  readonly signal: AbortSignal
+  /** Added by unit A-18. */
+  readonly assets: AssetServer
+}
+
+export type Engine = {
+  add(...modules: readonly Module[]): Engine
+  systems<GameState = unknown>(systems: Systems<GameState>): Engine
+  shared(...keys: readonly (SharedKey<unknown> | EffectKey<unknown> | RendererKey<unknown>)[]): Engine
+  /** Traits and relations. */
+  traits(...traits: readonly NamedTrait[]): Engine
+  observers(...observers: readonly Observer<unknown>[]): Engine
+  /** Named actions for rules, sequences and editors. See section 7.3. */
+  actions(...actions: readonly GameAction[]): Engine
+  /** Who the word `player` means, and how a module finds its own names. See section 2.6. */
+  player(subject: PlayerSubject): Engine
+  subjects(...finders: readonly SubjectFinder[]): Engine
+  kinds(...kinds: readonly ContentKind[]): Engine
+  versions(...steps: readonly VersionStep[]): Engine
+  scenes(...scenes: readonly SceneDefinition[]): Engine
+  build(options?: { signal?: AbortSignal }): Promise<BuiltEngine>
+}
+export declare function createEngine(): Engine
+export type BuiltEngine = { readonly plan: EnginePlan; readonly content: ContentSet }
+
+export type EnginePlan = {
+  readonly id: string
+  readonly version: number
+  readonly moduleNames: readonly string[]
+  /** Sorted once. Printed by `automata check --plan` and by `Remote`. */
+  readonly order: Readonly<Record<ScheduleName, readonly string[]>>
+  readonly kinds: ReadonlyMap<string, ContentKind>
+  /** Every registered trait and relation by its saved name. Saves, hashes and `spawn` read it. */
+  readonly traits: ReadonlyMap<string, NamedTrait>
+  /** What `findSubject` asks. */
+  readonly player?: PlayerSubject
+  readonly subjects: readonly SubjectFinder[]
+  destroy(): void
+}
+
+/** All content files at one moment. It is frozen. An edit makes a new one. */
+export type ContentSet = {
+  readonly revision: number
+  /** Stored with a recorded play. */
+  readonly hash: string
+  get<Value>(kind: ContentKind<Value>, id: string): DeepReadonly<Value>
+  ids(kind: ContentKind): readonly string[]
+}
+
+export declare function createSimulation(plan: EnginePlan, content: ContentSet, start: Start): Simulation
+export declare function openRenderer(
+  plan: EnginePlan,
+  options: { parent: HTMLElement; canvas?: HTMLCanvasElement },
+): Promise<Renderer>
+/** For the host, between two ticks. Returns the ids that changed. */
+export declare function swapContent(simulation: Simulation, next: ContentSet): readonly string[]
+
+export type VersionStep = {
+  part: 'game' | 'carry' | 'plus' | 'world'
+  from: number
+  step(value: unknown): unknown
+}
+```
+
+Rules:
+
+1. `add` with a module name that is already present is an error. The message names both callers.
+2. Modules build in the order given, after their `needs`. This order is the registration order for observers.
+3. `build()` freezes the engine. Adding to a built engine throws.
+4. The plan owns the trait table. `trait('speed', ...)` returns a trait that carries its own name. The plan collects them, so two games on one page can use one trait name with different fields. Two traits with one name inside one plan are an error.
+5. `destroy()` on a plan destroys every simulation made from it.
+
+**S22. A game file runs in plain Node.** `automata play` and `automata replay` import `src/game.ts` with no page. So `module2D()` and `module3D()` may import only plain code at the top of the file. PixiJS, WebGPU and WebGL2 code is loaded in `openRenderer`. A test imports every starter and example in Node and fails if `pixi.js` or a GPU file was loaded.
+
+**S23. Content swaps between two ticks.** `simulation.content(kind, id)` reads the set that the simulation holds now.
+
+1. An edit, a live reload or an editor preview makes a new `ContentSet`. The running one is never changed.
+2. The host calls `swapContent` between two ticks. The swap happens before step 1 of the next tick. All systems in one tick therefore read the same files.
+3. The simulation drops every `sharedCache` and then triggers `Events.contentReloaded` with the changed ids.
+4. The swap is recorded with its tick (section 4.9). A replay, a seek or a rollback across it uses the set that was current at each tick.
+5. An online room refuses a swap. All players must have the content they started with.
+
+An unknown id throws and lists the closest names. The old `content(id)` call has no kind. It has about 45 uses in 20 files (measured). A-05b adds the new call, and A-06 moves all of them.
+
+### 2.4 The four schedules
+
+```ts
+export type ScheduleName = 'onStart' | 'onTick' | 'onPrepare' | 'onDraw'
+
+/** Once, when a new run begins. Never on a load. */
+export type StartSystem<GameState = unknown> = (simulation: Simulation<GameState>, options: Start) => void
+/** 60 times a second. The only place that changes the game. */
+export type TickSystem<GameState = unknown> = (simulation: Simulation<GameState>) => void
+/** Once for each drawn frame. Reads the game and tells the renderer what to show. */
+export type PrepareSystem<GameState = unknown> = (simulation: SimulationView<GameState>, renderer: Renderer) => void
+/** After `onPrepare`. Works on the picture. It has no access to the game. */
+export type DrawSystem = (renderer: Renderer) => void
+
+/** The parts of one tick, in the order they run today. A game's own systems are in `game` unless a group says otherwise. */
+export type TickPhase = 'input' | 'update' | 'game' | 'physics' | 'late'
+export type GroupOptions = {
+  /** For `onTick` only. */
+  phase?: TickPhase
+  before?: readonly string[]
+  after?: readonly string[]
+  when?(simulation: SimulationView): boolean
+}
+export type SystemGroup<System> = GroupOptions & { readonly name: string; readonly systems: readonly System[] }
+export declare function group<System>(
+  name: string,
+  systems: readonly System[],
+  options?: GroupOptions,
+): SystemGroup<System>
+
+export type SystemList<System> = readonly (System | SystemGroup<System>)[]
+export type Systems<GameState = unknown> = {
+  onStart?: SystemList<StartSystem<GameState>>
+  onTick?: SystemList<TickSystem<GameState>>
+  onPrepare?: SystemList<PrepareSystem<GameState>>
+  onDraw?: SystemList<DrawSystem>
+}
+```
+
+**A system is a plain function.** Functions run in the order of the list. A `group` gives a list a name, so another group can say `before` or `after` it. Give `group` named functions. A function written inside the call cannot see the game's type, and the compiler says so. A `phase` outside `onTick` is a build error.
+
+**Where drawing calls go.** `drawCircle2D(renderer, ...)` adds a circle to this frame. It needs the game's data, so it belongs in `onPrepare`. `onDraw` is for code that works on pictures, such as filling a security screen. Most games never write one.
+
+```ts example
+import { rendererShared, type Renderer } from '@automataframework/core'
+import { createRenderTexture3D, renderView3D, type CameraView3D } from '@automataframework/3d'
+
+const doorCamera: CameraView3D = {
+  position3D: { x: 0, y: 3, z: 6 },
+  target3D: { x: 0, y: 1, z: 0 },
+  projection: { type: 'perspective', fieldOfView: 60 },
+  near: 0.1,
+  far: 50,
+}
+
+/** The picture on the guard's desk. It is made once and freed with the renderer. */
+const securityScreen = rendererShared('security-screen', {
+  create: (renderer) =>
+    createRenderTexture3D(renderer, 'security-screen', { width: 320, height: 180, colour: 'rgba8unorm', depth: true }),
+  stop: (screen) => screen.destroy(),
+})
+
+export function fillSecurityScreen(renderer: Renderer) {
+  renderView3D(renderer, renderer.shared(securityScreen), { camera: doorCamera })
+}
+```
+
+One tick runs in exactly this order. It is the order of today's `step`, with names.
+
+| # | Work | Today |
+| --- | --- | --- |
+| 1 | Stop if `outcome` is set. If the tick is frozen by hitstop, do the frozen tick of section 2.14 and go to 11. | `step` |
+| 2 | Read `holds` and build the input frame | `holds`, `setInputs` |
+| 3 | Run recorded commands. A command that already ran while the game was paused is skipped. | `game.command` |
+| 4 | Apply players who joined or left | `updatePlayers` |
+| 5 | Phase `input` | `systems.input` |
+| 6 | Phase `update`: modules | `systems.update` |
+| 7 | Phase `game`: the game's own systems, then its `update` if it has one | `game.update` |
+| 8 | Phase `physics` | `runParts('step')` |
+| 9 | Phase `late` | `systems.late` |
+| 10 | Advance tweens, timelines and scene changes, only if the state holds any | New |
+| 11 | `tick += 1` | `step` |
+
+Step 10 is skipped when `state.tweens` and `state.scenes` are absent, so a game that uses neither has the same state and the same hash as today.
+
+`onStart` runs once for a new run and never on a load, as the `start` group does now. The `reload` group becomes an observer of `Events.contentReloaded`.
+
+`onPrepare` runs once per drawn frame after the last tick. `onDraw` runs after it. The host then takes the effects. A frame that draws the same tick twice runs both twice and cannot change the simulation.
+
+**Smooth motion on fast screens (row `8-i`).** The game runs 60 ticks a second. A 120 Hz screen draws twice as often, so today it shows each tick twice and moving things stutter. The loop already keeps the time it still owes (`owed` in `input/loop.ts`). It never tells anyone. Now each frame gets `renderer.tickProgress = owed / stepMs`, where `stepMs` is 1000 / 60, as long as ticks run. This is the last part of the method "Fix Your Timestep", and it works the same in 2D and 3D.
+
+1. Before each tick the host calls `renderer.beforeTick`. The renderer copies the place, turn and size of each thing it drew in the last frame, and of the camera.
+2. The blending happens in `onPrepare`, because that is the schedule that reads the game. A draw call there places a thing between its copy and its newest place, by `tickProgress`. `onDraw` gets finished places. A turn goes the short way round. In 3D this covers objects, lamps, the camera and the joints of a figure.
+3. It does so only for the same thing, in the same run, exactly one tick later. After a new run, a load, a seek, a content swap, a portal or a respawn a thing is drawn where it is. It never slides there.
+4. A saved picture, a film, a test capture and the characterization corpus draw with `tickProgress` 1. That is the newest tick, which is today's picture.
+5. The copies live in the renderer. `SimulationView` has no `tickProgress`, and no `onTick` system receives a `Renderer`. State, hashes, saves and replays cannot depend on the screen.
+
+**When no tick runs, `tickProgress` stands still.** Today the loop goes on emptying `owed` while the session returns early (`play/session.ts:323`). Dividing by it would make a paused picture shake between two places, over and over. So the loop learns whether a tick ran, and `owed` grows only while ticks run.
+
+| Moment | `owed` | `tickProgress` |
+| --- | --- | --- |
+| Playing, or a replay that plays | Grows with the frame time | `owed / stepMs` |
+| Pause, a menu, or a replay on hold | Does not grow | Keeps its last value |
+| Waiting for another player or for a load | Stops at one step. The time spent waiting is dropped, as it is today. | 1, until the next tick runs |
+| Hitstop. Ticks run, and nothing in the game moves. | Grows as usual | 1, until the first tick that is not frozen |
+| The run has an outcome | Does not grow | 1 |
+| A saved picture, a film, a capture, the corpus | Not used | 1 |
+
+Each row goes on from the picture before it, so nothing jumps when a pause or a freeze begins or ends.
+
+**How a figure's joints are matched.** `drawFigure3D` receives a new list of matrices each time, so the renderer needs to know which figure it drew last. An entity with `pose3D` is its own key: `drawFigure3D(renderer, 'keeper', keeper)`. With plain matrices the key is the figure's name together with `owner`. Two draws of one figure in one frame with neither an entity nor an `owner` are both drawn at their newest pose, and a development build says once which call needs an `owner`. Each joint is blended as a place, a turn the short way round and a size, never as raw matrix numbers. The declaration is in section 2.12.
+
+The picture is up to one tick behind the newest state. That is how the method works. After an online correction rebuilds a shared thing, it is drawn in place for one frame. Entities and scene objects are matched by number and name, so they keep gliding.
+
+### 2.5 `defineGame()`
+
+`defineGame` is the way into the engine for nearly every game. It takes the game's things and its functions, and `startGame` in the shell puts it on a page.
+
+```ts
+/** Every shared thing by its own name, so `simulation.game.yard` has the right type. */
+export type SharedThings<Keys extends readonly SharedKey<object>[]> = {
+  [Key in Keys[number] as Key['name']]: Key extends SharedKey<infer Value> ? Value : never
+}
+/** Leaves out plain numbers, words and flags, because a copy of one cannot be written back. */
+export type ObjectsOf<GameState> = {
+  [Key in keyof GameState as GameState[Key] extends object ? Key : never]: GameState[Key]
+}
+
+export type GameDefinition<GameState = unknown> = {
+  readonly id?: string
+  readonly version?: number
+  readonly modules?: readonly Module[]
+  /** Game-wide things. */
+  readonly shared?: readonly SharedKey<object>[]
+  /** Who `player` means in a rule, a sequence or a camera. Left out in both starters (section 2.6). */
+  readonly player?: PlayerSubject
+  /** Every trait the game makes. A save cannot be read back without this list. */
+  readonly traits?: readonly NamedTrait[]
+  readonly systems?: Systems<GameState>
+  readonly observers?: readonly Observer<unknown>[]
+  readonly actions?: readonly GameAction[]
+  readonly kinds?: readonly ContentKind[]
+  readonly versions?: readonly VersionStep[]
+  readonly scenes?: readonly SceneDefinition[]
+  /** Only for things whose shape depends on this run. Each key it returns is added to `simulation.game`. */
+  start?(options: Start, simulation: Simulation): unknown
+  /** Short form for a tiny game. The same as one system in the phase `game` of `onTick`. */
+  update?(game: ObjectsOf<GameState>, simulation: Simulation<GameState>): void
+  holds?(simulation: SimulationView<GameState>, player: number): boolean
+  command?(simulation: Simulation<GameState>, command: Command, player: number): void
+  canAutosave?(simulation: SimulationView<GameState>): boolean
+  carry?(simulation: SimulationView<GameState>): unknown
+  plus?(simulation: SimulationView<GameState>): unknown
+  retry?(checkpoint: GameState, lost: DeepReadonly<GameState>): void
+}
+export type Start = {
+  players: number
+  here?: number[]
+  seed: number
+  episode?: string
+  carried?: unknown
+  plus?: { cycle: number; kept: unknown }
+  /** What the player owns, frozen at the start of the run. See section 11.4. */
+  owned?: readonly string[]
+}
+/** Unchanged from today, so recorded plays and online rooms keep working. */
+export type Command = { name: string; params?: Record<string, string | number | boolean> }
+
+export declare function defineGame<
+  const Keys extends readonly SharedKey<object>[] = readonly [],
+  Started extends object = {},
+>(
+  definition: {
+    readonly shared?: Keys
+    start?(options: Start, simulation: Simulation): Started & PlainData<Started>
+  } & Omit<GameDefinition<NoInfer<SharedThings<Keys> & Started>>, 'shared' | 'start'>,
+): GameDefinition<SharedThings<Keys> & Started>
+/** The whole engine behind a game. Every list in the definition is passed on. */
+export declare function engineFor<GameState>(definition: GameDefinition<GameState>): Engine
+```
+
+**The whole 2D starter.** Walk the player to the coin. Each function is one sentence about the game.
+
+```ts example
+import {
+  defineGame, distance2D, Events, isDown, observe, playSound, shared, win,
+  type Renderer, type Simulation, type SimulationView,
+} from '@automataframework/core'
+import { drawCircle2D, module2D, placeOf2D, scene2D } from '@automataframework/2d'
+import { startGame } from '@automataframework/shell'
+
+const yard = shared('yard', {
+  player: { x: 0, y: 0, speed: 2 },
+  coin: { x: 0, y: 0 },
+})
+
+/** The places come from the scene file. Move the coin in an editor and it moves in the running game. */
+function placeThings(simulation: Simulation) {
+  const { player, coin } = simulation.shared(yard)
+  const scene = simulation.content(scene2D, 'yard')
+  Object.assign(player, placeOf2D(scene, 'player'))
+  Object.assign(coin, placeOf2D(scene, 'coin'))
+}
+
+/** Only when somebody edits the yard. Any other edit leaves the player where they stand. */
+function placeThingsAgain(simulation: Simulation, { ids }: { ids: readonly string[] }) {
+  if (ids.includes('yard')) placeThings(simulation)
+}
+
+function movePlayer(simulation: Simulation) {
+  const { player } = simulation.shared(yard)
+  if (isDown(simulation, 'left')) player.x -= player.speed
+  if (isDown(simulation, 'right')) player.x += player.speed
+}
+
+function collectCoin(simulation: Simulation) {
+  const { player, coin } = simulation.shared(yard)
+  const playerHasCoin = distance2D(player, coin) < 16
+  if (!playerHasCoin) return
+  playSound(simulation, 'coin')
+  win(simulation)
+}
+
+function drawYard(simulation: SimulationView, renderer: Renderer) {
+  const { player, coin } = simulation.shared(yard)
+  drawCircle2D(renderer, coin, 6, 'gold')
+  drawCircle2D(renderer, player, 8, 'white')
+}
+
+startGame(
+  defineGame({
+    modules: [module2D()],
+    shared: [yard],
+    systems: {
+      onStart: [placeThings],
+      onTick: [movePlayer, collectCoin],
+      onPrepare: [drawYard],
+    },
+    observers: [observe(Events.contentReloaded, placeThingsAgain)],
+  }),
+)
+```
+
+The player moves, and the code says that the player moves. `simulation` is the running game. A function asks it for the things it needs, for a key, for a sound, or for the end of the run.
+
+**The same game in 3D.** The shape is the same. The module changes, positions have a real `z`, and the scene file draws the models, so nothing is drawn by hand.
+
+```ts example
+import {
+  defineGame, distance3D, Events, isDown, observe, playSound, shared, win,
+  type Simulation,
+} from '@automataframework/core'
+import { changeObject3D, module3D, placeOf3D, scene3D } from '@automataframework/3d'
+import { vintageLook3D } from '@automataframework/3d/vintage'
+import { startGame } from '@automataframework/shell'
+
+const yard = shared('yard', {
+  player: { position3D: { x: 0, y: 0, z: 0 }, speed: 0.05 },
+  coin: { position3D: { x: 0, y: 0, z: 0 } },
+})
+
+function placeThings(simulation: Simulation) {
+  const { player, coin } = simulation.shared(yard)
+  const scene = simulation.content(scene3D, 'yard')
+  Object.assign(player.position3D, placeOf3D(scene, 'player'))
+  Object.assign(coin.position3D, placeOf3D(scene, 'coin'))
+}
+
+function placeThingsAgain(simulation: Simulation, { ids }: { ids: readonly string[] }) {
+  if (ids.includes('yard')) placeThings(simulation)
+}
+
+function movePlayer(simulation: Simulation) {
+  const { player } = simulation.shared(yard)
+  if (isDown(simulation, 'left')) player.position3D.x -= player.speed
+  if (isDown(simulation, 'right')) player.position3D.x += player.speed
+  if (isDown(simulation, 'up')) player.position3D.z -= player.speed
+  if (isDown(simulation, 'down')) player.position3D.z += player.speed
+  changeObject3D(simulation, 'player', { position3D: player.position3D })
+}
+
+function collectCoin(simulation: Simulation) {
+  const { player, coin } = simulation.shared(yard)
+  const playerHasCoin = distance3D(player.position3D, coin.position3D) < 0.5
+  if (!playerHasCoin) return
+  playSound(simulation, 'coin')
+  win(simulation)
+}
+
+startGame(
+  defineGame({
+    modules: [module3D({ looks: [vintageLook3D()], scene: 'yard' })],
+    shared: [yard],
+    systems: { onStart: [placeThings], onTick: [movePlayer, collectCoin] },
+    observers: [observe(Events.contentReloaded, placeThingsAgain)],
+  }),
+)
+```
+
+**Many things of one kind.** One player is a shared thing. Forty enemies are entities with traits.
+
+```ts example
+import {
+  defineGame, distance2D, group, lose, moveToward2D, position2D, shared, stick, trait,
+  type Renderer, type Simulation, type SimulationView,
+} from '@automataframework/core'
+import { drawCircle2D, module2D } from '@automataframework/2d'
+
+const enemy = trait('enemy', { speed: 1 })
+const chase = shared('chase', { player: { x: 160, y: 90, speed: 3 } })
+
+function placeEnemies(simulation: Simulation) {
+  simulation.spawn(enemy({ speed: 1 }), position2D({ x: 260, y: 40 }))
+  simulation.spawn(enemy({ speed: 2 }), position2D({ x: 40, y: 160 }))
+}
+
+function movePlayer(simulation: Simulation) {
+  const { player } = simulation.shared(chase)
+  const [right, down] = stick(simulation, 'move')
+  player.x += right * player.speed
+  player.y += down * player.speed
+}
+
+function moveEnemies(simulation: Simulation) {
+  const { player } = simulation.shared(chase)
+  simulation.query(enemy, position2D).updateEach(([chaser, place]) => {
+    moveToward2D(place, player, chaser.speed, place)
+  })
+}
+
+function catchPlayer(simulation: Simulation) {
+  const { player } = simulation.shared(chase)
+  simulation.query(enemy, position2D).readEach(([, place]) => {
+    const caughtPlayer = distance2D(place, player) < 10
+    if (caughtPlayer) lose(simulation)
+  })
+}
+
+function drawChase(simulation: SimulationView, renderer: Renderer) {
+  const { player } = simulation.shared(chase)
+  drawCircle2D(renderer, player, 8, 'white')
+  for (const chaser of simulation.query(enemy, position2D)) drawCircle2D(renderer, chaser, 6, 'crimson')
+}
+
+export const chaseGame = defineGame({
+  modules: [module2D()],
+  shared: [chase],
+  traits: [enemy],
+  systems: {
+    onStart: [placeEnemies],
+    onTick: [
+      group('movement', [movePlayer, moveEnemies]),
+      group('catching', [catchPlayer], { after: ['movement'] }),
+    ],
+    onPrepare: [drawChase],
+  },
+})
+```
+
+These three samples are the reading standard for every example, guide, skill and test in this repository. They are compiled as they stand here. The acceptance test for A3 is that the first two share one shape.
+
+**The short form.** A game of ten lines may use `update` in place of a system list. It is the same thing as one system in the phase `game`. The cheatsheet shows it once, after the full form.
+
+```ts example
+import { defineGame, isDown } from '@automataframework/core'
+import { module2D } from '@automataframework/2d'
+
+export const walkGame = defineGame({
+  modules: [module2D()],
+  start: () => ({ player: { x: 80, speed: 2 }, steps: 0 }),
+
+  update({ player }, simulation) {
+    if (!isDown(simulation, 'right')) return
+    player.x += player.speed
+    simulation.game.steps += 1
+  },
+})
+```
+
+**Why `start` stays.** Existing games return their state from `init`, with keys of every type. `start` keeps that shape, so A-06 can move them with no changed hash. New games use `shared`.
+
+### 2.6 Observers and events
+
+There is one kind of signal. A door slam, a finished tween and a hit are all events.
+
+```ts
+export type EventKey<Payload> = { readonly name: string; readonly [valueType]?: Payload }
+export declare function event<Payload>(name: string): EventKey<Payload>
+export type Observer<Payload> = {
+  readonly event: EventKey<Payload>
+  run(simulation: Simulation, payload: Payload, target: Entity | undefined): void
+}
+export declare function observe<Payload>(
+  event: EventKey<Payload>,
+  run: (simulation: Simulation, payload: Payload, target: Entity | undefined) => void,
+): Observer<Payload>
+
+/** Where, which way and how hard. Everything is optional. Any event with this payload can have a feel (section 2.14). */
+export type Impact = {
+  position2D?: Vector2D
+  position3D?: Vector3D
+  /** Which way the force went. The camera kick follows it. */
+  direction2D?: Vector2D
+  direction3D?: Vector3D
+  /** How hard, from 0 to 1. The default is 1. */
+  strength?: number
+  /** What was hit, and so what squashes and flashes. */
+  target?: Subject
+  player?: number
+}
+
+/** The built-in events. A game declares its own with `event<Impact>('door-slam')`. */
+export declare const Events: {
+  readonly entityAdded: EventKey<{ entity: Entity }>
+  readonly entityRemoved: EventKey<{ entity: Entity }>
+  readonly contentReloaded: EventKey<{ ids: readonly string[] }>
+  readonly sceneStarted: EventKey<{ id: string; scene: string }>
+  readonly sceneStopped: EventKey<{ id: string; scene: string }>
+  readonly tweenFinished: EventKey<{ id: string }>
+  readonly timelineMarker: EventKey<{ id: string; marker: string }>
+  readonly outcomeSet: EventKey<{ outcome: 'win' | 'lose' }>
+  readonly jump: EventKey<Impact>
+  readonly land: EventKey<Impact>
+  readonly step: EventKey<Impact>
+  readonly dash: EventKey<Impact>
+  readonly hit: EventKey<Impact>
+  readonly parry: EventKey<Impact>
+  readonly hurt: EventKey<Impact>
+  readonly defeat: EventKey<Impact>
+  readonly pickup: EventKey<Impact>
+}
+```
+
+Rules that keep observers deterministic:
+
+1. An observer runs inside `trigger`, before `trigger` returns. There is no queue and no microtask.
+2. Observers for one event run in registration order. Module order fixes it.
+3. Nesting stops at depth 16 with an error that prints the chain of event names.
+4. `restoreState` and rollback restore do not fire observers. The restored state already holds their results.
+5. An observer cannot be added after `build()`. A run cannot change its own rules.
+6. The rules content kind keeps its string triggers. `rules` maps each trigger name to an `EventKey` at build time, and `automata check` reports an unknown name.
+
+**Who it is about: one lookup for every name.** A rule says `player`, a feel row says `yard.guard`, a camera follows `east-guard`. In a small game the player is an object in a shared thing, as in both starters. In a larger one it is an entity. A file cannot know which. So the whole engine has one function that finds who is meant, and nothing else looks up a name by itself.
+
+```ts
+/** An entity, or a name. The table below says what a name can be. */
+export type Subject = Entity | string
+export type FoundSubject = {
+  /** Equal for two names of one thing. Stays the same across a save. */
+  readonly key: string
+  /** Where it stands now. Pixels in 2D, metres in 3D. */
+  readonly place: DeepReadonly<Place>
+  readonly entity?: Entity
+  /** Set when it is the thing of a player. */
+  readonly player?: number
+}
+/** `player` says whose thing the word `player` means. Undefined when nobody has that name now. */
+export declare function findSubject(
+  simulation: SimulationView | Simulation,
+  subject: Subject,
+  player?: number,
+): FoundSubject | undefined
+/** Puts it somewhere else. It changes the simulation, so only a tick or a command may call it. */
+export declare function placeSubject(simulation: Simulation, subject: Subject, place: Place, player?: number): void
+/** A name for an entity that code makes: `simulation.spawn(enemy(), subjectName({ name: 'east-guard' }))`. */
+export declare const subjectName: TraitDefinition<{ name: string }>
+
+/** Who the word `player` means. A name is the thing of player 0. A function answers for each player. */
+export type PlayerSubject = string | ((simulation: SimulationView, player: number) => Subject | undefined)
+/** How a module finds the names that it knows, such as the things of a scene file. */
+export type SubjectFinder = {
+  find(simulation: SimulationView, name: string): FoundSubject | undefined
+  place(simulation: Simulation, name: string, place: Place): void
+}
+```
+
+| Name | Means | Found by |
+| --- | --- | --- |
+| `player` | The thing of a player, as `player` in `defineGame` says. Without that line it is `player` in the one shared thing that has an object of this name, so `yard.player` in both starters. Two such things are an error that asks for the line. If no shared thing has one, the next rows are tried. | `core` |
+| With a dot, `yard.guard` | An object in a shared thing. It has a place if it has `x` and `y`, or `position2D`, or `position3D`. | `core` |
+| Without a dot, `east-guard` | The entity whose `subjectName` this is | `core` |
+| Without a dot, `lever` | A thing of the scene file, by its name or path, where it stands in this run | `3d`, `2d` |
+
+- **A game with several players** gives a function: `player: (simulation, player) => heroOf(simulation, player)`. In a run or an event that belongs to one player, the word means that one. In one that belongs to nobody it means any of them: a condition holds if it holds for one, and an action takes the first in `state.players`.
+- **`player` is taken.** A scene object called `player`, as in the 3D starter, is the picture of that player and not a second thing. Two entities with one name are an error in a development build.
+- **Two names are compared by `key`,** never as texts. So a filter for `player` fits an event about `yard.player`, and one about the entity that a function gave.
+- `automata check` reports a path that no shared thing has. A name with no dot that is in no scene file may belong to an entity that code makes, so the check lists it as a note. In a run it finds nobody: a condition does not hold, and its trace says so.
+
+### 2.7 Traits, required traits and loading
+
+```ts
+export type NamedTrait = { readonly traitName: string; readonly requires: readonly NamedTrait[] }
+/** A Koota trait that also knows its saved name, so it works directly in `simulation.query(enemy, position2D)`. */
+export type TraitDefinition<Fields extends Schema> = Trait<Fields> & NamedTrait
+export declare function trait<Fields extends Schema>(
+  name: string,
+  fields: Fields,
+  options?: { requires?: readonly NamedTrait[] },
+): TraitDefinition<Fields>
+/** A link from one entity to others, such as `inScene`. A save writes its targets by number, as today. */
+export type RelationDefinition = Relation<Trait> & NamedTrait
+export declare function relation(name: string, options?: { exclusive?: boolean }): RelationDefinition
+export type RequiredTraits = Readonly<Record<string, readonly string[]>>
+```
+
+**S24. Every trait is registered, and a missing one fails at once.** A save holds only the name `"enemy"`. The plan needs the list to turn that name back into a trait. So a game lists its traits in `defineGame({ traits: [enemy] })`, and `engineFor` passes the list on. Modules register their own. The engine registers `position2D`, `subjectName` and the relation `inScene`, and `module3D()` registers `attachTo3D`. A relation is registered in the same list as a trait: `traits: [enemy, childOf]`. A trait and a relation with one name are an error.
+
+- `simulation.spawn(enemy(...))` checks each trait against the plan. The error says "Add `enemy` to `traits` in `defineGame`."
+- Koota's own `entity.add` does not pass through `spawn`. So the simulation keeps `lastCheckedWorldTraitCount`, the size of `simulation.entities.traits` when it was last checked. After every tick it compares that number with the size now. Only if they differ does it walk the set and throw, with the same message, on any trait that is not in the plan. Koota's own `IsExcluded` is skipped. Comparing with the size of the plan's table would not work: a game that registers 15 traits and has used two would hide a third unknown one. A save, a memento and a hash can then never meet an unknown trait.
+- `tests/registered-traits.test.ts` starts every sample, example and starter, runs it for 300 ticks, saves it and loads it.
+
+`trait('health', { points: 3 }, { requires: [position2D] })` adds the missing traits with their default values when an entity gains `health`. Koota 0.6.6 has no such feature, so the engine does it with `onAdd`. The plan flattens the requirement graph once into `RequiredTraits`, sorted by depth and then by name, and rejects a cycle. A trait that is already present keeps its value.
+
+**Loading suspends that rule.** `restore()` adds traits one at a time. If the hook ran, it would add a default `position2D` and could then hide the saved one. So the hook returns early while a restore runs. The saved entity is taken exactly as it was written. Adding a requirement to an existing trait changes the saved form, so it needs a `world` version step. `automata check` compares the table with the last recorded one and says so.
+
+### 2.8 Lifecycle: `shutdown` and `destroy`
+
+| | `shutdown()` | `destroy()` |
+| --- | --- | --- |
+| Meaning | This run is over. The same stage may start another. | This object is finished. |
+| Today | `reset` | `release` |
+| `Simulation` | Stops shared objects, empties entities and effects, keeps the Koota slot | Also frees the Koota world slot |
+| `Renderer` | Clears per-run display state such as camera shake and particles | Also releases textures, buffers, programs and the canvas context |
+| GPU assets | Stay loaded | Freed |
+| Called again | Does nothing | Does nothing |
+| Use after | Allowed after a new start | Throws with the name of the simulation |
+
+Each side stops its shared things in reverse creation order, collects errors and throws one `AggregateError`, as `clearParts` does now.
+
+**S25. Koota's 16 worlds are used with care.** A test at the installed version shows that a 17th live world throws.
+
+- `simulation.entities` makes its Koota world on first use, as `context.ts` does today. A game with no entities takes no slot.
+- `Simulation` has `[Symbol.dispose]`, which calls `destroy()`. Code that makes a simulation for a short time writes `using copy = createSimulation(...)`. A seek, a replay, a two-client preview and a prepared menu game all do this.
+- A development build keeps a list of who holds a slot. At 12 it warns. At 16 the error names every holder.
+
+### 2.9 Scenes and overlays
+
+```ts
+export type SceneState = { id: string; scene: string; since: number; paused: boolean; data?: Json }
+export type SceneDefinition = {
+  readonly name: string
+  start?(simulation: Simulation, data: Json | undefined): void
+  /** Runs in the `update` phase while the scene is active and not paused. */
+  update?(simulation: Simulation, scene: DeepReadonly<SceneState>): void
+  stop?(simulation: Simulation): void
+}
+export declare function startScene(simulation: Simulation, scene: string, options?: { id?: string; data?: Json }): string
+export declare function stopScene(simulation: Simulation, id: string): void
+export declare function pauseScene(simulation: Simulation, id: string, paused: boolean): void
+```
+
+- A game lists its scenes in `defineGame({ scenes: [...] })`.
+- Several scenes run in parallel, in the order they started. That order is saved state.
+- A scene change asked for during a tick happens in step 10 of that tick, so all systems in one tick see the same scenes.
+- An entity spawned by a scene carries the relation `inScene` (section 2.7). Stopping the scene removes those entities in serialized order.
+- **Overlays are not scenes.** A pause menu, a map or a photo screen is a shell screen or a renderer-side thing. It is never in `state.scenes`, so opening one cannot change a hash. If an overlay must stop time, it does so through a recorded command.
+
+### 2.10 Tweens and timelines
+
+`ease` and `tween` in `maths/eases.ts` stay as pure functions. This adds saved, tick-based playback.
+
+```ts
+import type { EaseName } from './maths'
+export type TweenTarget =
+  /** A path from the game's shared things, such as `['yard', 'player', 'x']`. */
+  | { game: readonly string[] }
+  | { entity: number; trait: string; field: string }
+export type TweenItem = {
+  id: string
+  target: TweenTarget
+  from: number
+  to: number
+  start: number
+  ticks: number
+  ease: EaseName
+  repeat?: { times: number; mirror: boolean }
+}
+export type TimelineItem = {
+  id: string
+  start: number
+  tracks: readonly { at: number; tween: Omit<TweenItem, 'id' | 'start'> }[]
+  markers: readonly { at: number; name: string }[]
+}
+export type TweenState = { next: number; tweens: TweenItem[]; timelines: TimelineItem[] }
+export declare function startTween(simulation: Simulation, tween: Omit<TweenItem, 'id' | 'start'>): string
+export declare function startTimeline(simulation: Simulation, timeline: Omit<TimelineItem, 'id' | 'start'>): string
+export declare function stopTween(simulation: Simulation, id: string): void
+```
+
+- The value at game tick `t` is `tween(from, to, clamp((t - start) / ticks, 0, 1), ease)`. It is a function of the tick and never adds up a delta. The game tick stands still during hitstop (section 2.14).
+- `state.tweens` appears when the first tween starts and is deleted when the last one ends.
+- A finished tween fires `Events.tweenFinished` with its id. There are no callback fields, because a function cannot be saved.
+- Two tweens on the same target are an error at the second start. The message names the first.
+- Display-only motion, such as a menu slide, stays in the shell's animation library or on the renderer side.
+
+### 2.11 Proof that replay, rollback and saves stay deterministic
+
+**Claim.** For a plan `P`, a content set `C`, a start `S`, an input list `I` and a list `E` of content edits with their ticks, the hash after each tick depends only on `(P, C, S, I, E)`.
+
+**Argument.** It is an induction over ticks.
+
+- *Base.* `createSimulation(P, C, S)` builds `state` from `S`, the starting values of the shared things, the game's `start` and `onStart`. All of them receive only the simulation.
+- *Step.* `step(simulation, inputs)` calls systems with the simulation and no other argument. A system can reach four things through it.
+
+| Reachable | Why it cannot break the claim | Enforced by |
+| --- | --- | --- |
+| `state` (with `pace` and `shared`), `entities` | They are the hashed state | `hashState` covers them |
+| `sharedCache` values | `create` receives only the simulation. A load and a content swap drop them. | Test: the hash with caches dropped every tick equals the hash with them kept |
+| Effects | `emit` returns nothing. `Simulation` has no way to read one. | Types, plus a throw in development builds |
+| The plan and the content set | Both are frozen. The set changes only between ticks, and that change is in `E`. | `Object.freeze` in tests, the content hash in `Play` |
+
+- *Outside the argument.* A system could still read a global. Four static checks close this:
+  1. `tests/no-ambient-state.test.ts` fails on a module-level `let`, `Map`, `Set`, `WeakMap` or mutable array in any file a simulation entry can reach. It has an allow-list with a reason per line, and unit A-11 empties it except for immutable tables.
+  2. The same test fails on `Math.random`, `Date`, `performance`, `setTimeout`, `fetch` and `crypto` in those files.
+  3. `context`, `provide` and `partOf` no longer exist, so there is no hidden parameter to restore after an `await`.
+  4. A system that returns a promise is an error at the first call.
+
+**The consumers.**
+
+- **`recordPlay(plan, content, start, inputs)`** writes `Play` format 1. Three optional keys are added: `content` (the content hash), `edits` (section 4.9) and `owned` (section 11.4). A play without them replays as it does now.
+- **`replayPlay(plan, content, play)`** makes a simulation, steps it and compares `end.hash`. If the content hash differs it says that the content changed before it reports a mismatch.
+- **Rollback** keeps `Memento` and 13 slots. The memento holds `tick`, `state`, `now`, `seen`, `masked`, `presses` and, new here, `frozenPresses` and `frozenCommands` (section 2.14). Module shared things are written into it through `save`, as `runParts('save')` does. Effects pass through `collectEffects`, so a corrected tick never plays a sound twice.
+- **Saves** store the same JSON. Version steps come from the plan. A step's input and output stay the same, so old slots load.
+- **A load forgets every held button (row `8-n`).** Today `restoreState` clears `seen` and `presses` and leaves `now` and `before`. After a load inside the page, the first tick still compares with the last inputs of the old game. The same save loaded after a page reload does not. So a load now clears `now` and `before` too, and with them `masked`, `frozenPresses` and `frozenCommands`. A button held through the load gives no press on the first tick. A rollback is different: its `Memento` holds what it needs and puts it back.
+
+**The hash rule for growth.** A new top-level state key must be absent when unused. `tweens`, `scenes`, `pace` and `shared` follow it, as entities do today. A golden test holds an empty game, a 2D game, a physics game and a figure game to their baseline hashes.
+
+**What is not claimed.** Entity order after a restore is the order the snapshot wrote, as now. The refactor moves that code without changing it. The existing rollback tests are the evidence, and this spec adds no stronger claim.
+
+### 2.12 Functions that gain an explicit first argument
+
+Every function takes what it acts on first. For the game's rules that is the simulation. For a picture it is the renderer. That is the whole rule.
+
+| Family | Examples | First argument |
+| --- | --- | --- |
+| Input | `isDown`, `wasPressed`, `takePress`, `heldTicks`, `stick` | `Simulation` |
+| Sound | `playSound`, `playMusic`, `stopMusic`, `playBackground`, `stopBackground` | `Simulation` |
+| Feedback | `buzz`, `feedback`, `shake`, `hitFlash`, `hitMark`, `rumble`, `fade`, `signpost`, `death` | `Simulation`. Most games trigger events and use the feel table instead (section 2.14). |
+| Words and hints | `popup`, `notice`, `cue`, `hint`, `marker`, `hudEvent`, `hudWhile`, `inReach` | `Simulation` |
+| Run control | `checkpoint`, `slowMotion`, `win`, `lose`, `random`, `chance` | `Simulation` |
+| Timers | `timerAfter`, `timerDone`, `timerLeft`, `timerShare` | `Simulation`. They take `state` today and read `state.tick`. |
+| Listeners | `listenFrom2D`, `listenFrom3D` | `Renderer` |
+| Drawing | every `draw*2D`, `clear2D`, `view2D`, `drawFigure3D`, `drawPuff3D` | `Renderer` |
+
+The ones that the samples in this spec call, and `drawFigure3D`, whose arguments change:
+
+```ts
+export declare function isDown(simulation: Simulation | SimulationView, action: string, player?: number): boolean
+export declare function stick(simulation: Simulation | SimulationView, action: string, player?: number): readonly [number, number]
+export declare function playSound(simulation: Simulation, id: string, options?: { gain?: number; pitch?: number }): void
+export declare function win(simulation: Simulation): void
+export declare function lose(simulation: Simulation): void
+/** New, beside `distance2D`. */
+export declare function distance3D(one: DeepReadonly<Vector3D>, two: DeepReadonly<Vector3D>): number
+/** An entity with `pose3D`, or finished matrices as today. */
+export type FigurePose3D = Entity | { root?: readonly number[]; matrices: readonly number[] }
+export type FigureOptions3D = {
+  /** Tells two copies of one figure apart. Needed for smooth motion when the pose is not an entity. */
+  owner?: number
+  material?: string
+  colour?: Colour3D
+  layerMask?: number
+}
+export declare function drawFigure3D(renderer: Renderer, figure: string, pose: FigurePose3D, options?: FigureOptions3D): void
+```
+
+`take*` drains become internal to the host loop. `listenFrom*` moves to `Renderer` because a microphone position follows the camera, which is presentation.
+
+**Case to watch.** Nothing stops a game from calling `hint` or `marker` inside `draw` today, because both read the ambient context. In `onPrepare` there is only a `SimulationView`, and these functions do not accept one. The codemod reports each such call, and the call moves into a tick system. The 3D starter already calls `hint` from its update.
+
+### 2.13 The migration tool
+
+`scripts/codemods/add-simulation-argument.ts` parses with `rolldown`'s `parseAst`, which is already installed. It does these things and nothing else:
+
+1. Finds calls to the families above by import binding and inserts the simulation or the renderer in scope.
+2. Renames `init` to `start`. Turns `update(state)` and `draw(state)` into systems.
+3. Turns `state.store.setKey('score', value)` into `simulation.game.score = value`, and `state.world` into `simulation.entities`.
+4. Turns `content(id)` into `simulation.content(kind, id)`, with the kind read from the file.
+5. Adds every trait the file declares to `traits`.
+
+A call with no simulation in scope is printed for a person and is not guessed. The script is deleted in A-11.
+
+**The steps run in the unit that makes their target exist.** Every unit has to compile by itself, so no unit inserts an argument that a function does not take yet.
+
+| Unit | Steps | What else that unit changes by hand |
+| --- | --- | --- |
+| A-06 | 2 to 5 | The shell's `store.listen` in `navigate.ts:389` goes, because the HUD already compares its values after each frame. `core/.../game/changes.ts` compares the state per tick (rule S14). `play`, `record` and `replay` in `tools/.../commands/` use `engineFor`. |
+| A-07 | 1, for the families whose first argument is `Simulation` | The shell takes effects from their queues |
+| A-08 | 1, for the 2D draw calls | |
+| A-10 | 1, for the 3D draw calls and `listenFrom3D` | `sample-3d` replaces its wrapped `openStage3D` with the `read` option of `startGame` (section 11.3) |
+
+Between A-06 and A-10 a call that is not moved yet reads the simulation that `core` keeps for the running tick or frame. That is the private detail described in section 10.1.
+
+**Moving and polishing are two units.** The codemod makes code correct with no changed hash. That is A-06, and its whole proof is the corpus from A-01. It does not make code readable. A-13a then writes the two starters in the style of section 2.5. State keys get names there, so their hashes change, and that unit records new approved ones. The examples keep the converted form, which works, until they are made again in M5. A reviewer never has to judge both at once.
+
+### 2.14 Game feel: `FeelTable` and `createFeel`
+
+A hit should sound, shake, freeze for a moment and buzz the controller. Today a game calls `playSound`, `shake`, `hitFlash`, `hitMark`, `rumble`, `buzz` and `slowMotion` itself at each place, and two hits in one tick add up. The idea for the table and its same-tick rule comes from the MIT-licensed `xikhar/pixelcore`, file `app/feel.js` (section 13).
+
+**The game says what happened. One table says how it feels.**
+
+```ts example
+import { Events, shared, type Simulation } from '@automataframework/core'
+
+export const yard = shared('yard', { guard: { x: 200, y: 90, health: 100 } })
+
+export function hitGuard(simulation: Simulation, damage: number) {
+  const { guard } = simulation.shared(yard)
+  guard.health -= damage
+  simulation.trigger(Events.hit, { position2D: guard, strength: damage / 10, target: 'yard.guard' })
+}
+```
+
+`target` says what squashes and flashes. It is a `Subject`, so it is written and found as in section 2.6. The renderer follows `yard.guard` to the object in the game, and the squash goes to every draw call that receives that same object, such as `drawSprite2D(renderer, guard, 'guard')`. A name that finds nobody is an error in a development build. A draw call with two plain numbers has no thing behind it, so it never squashes.
+
+```ts
+/** One row of the table. A field that is absent does nothing. */
+export type FeelEntry = {
+  id: string
+  /** The name of an event whose payload is an `Impact`, built in or the game's own. */
+  event: string
+  /** Use this row only at this strength or more. The first row that fits is used, so list the strongest first. */
+  fromStrength?: number
+  /** Multiplies trauma, kick, flash and particle count by the strength. */
+  scaleByStrength?: boolean
+  sound?: { id: string; gain?: number; pitch?: number; pitchSpread?: number }
+  /** An emitter id. See section 12.7. */
+  particles?: string
+  camera?: { trauma?: number; kickPercent?: number }
+  hitstopTicks?: number
+  slowMotion?: { scale: number; ticks: number }
+  flash?: { strength: number }
+  squash?: { amount: number; ticks: number }
+  haptics?: { strength: number; milliseconds: number; phone?: boolean }
+}
+export type FeelTable = { format: 1; id: string; kind: 'feel'; entries: readonly FeelEntry[] }
+
+/** The module. With no argument it loads `config/feel.json`. */
+export declare function createFeel(table?: FeelTable): Module
+
+/** Saved, and only about hitstop. */
+export type Pace = {
+  /** All ticks this run has spent frozen. */
+  frozenTicks: number
+  /** Frozen until this tick. */
+  frozenUntil?: number
+}
+/** The tick that game time uses. It stands still while the game is frozen. */
+export declare function gameTick(simulation: SimulationView | Simulation): number
+
+/** Pure. Combines everything that happened in one tick. */
+export type FeltEvent = { name: string; impact: Impact }
+export type FeelMoment = {
+  /** The largest of each, once. */
+  trauma: number
+  kickPercent: number
+  kickDirection: readonly [number, number, number]
+  hitstopTicks: number
+  /** The slowest scale and the latest end of all rows. */
+  slowMotion?: { scale: number; untilTick: number }
+  flash: number
+  haptics?: { strength: number; milliseconds: number; phone: boolean }
+  /** One for each event. */
+  sounds: readonly { entry: string; impact: Impact }[]
+  particles: readonly { entry: string; impact: Impact }[]
+}
+export declare function combineFeel(table: FeelTable, events: readonly FeltEvent[], tick: number): FeelMoment
+```
+
+A row in `config/feel.json`:
+
+```json
+{ "id": "heavy-hit", "event": "hit", "fromStrength": 0.7, "sound": { "id": "thud", "pitchSpread": 0.1 },
+  "particles": "sparks", "camera": { "trauma": 0.45, "kickPercent": 1 }, "hitstopTicks": 6,
+  "squash": { "amount": 0.2, "ticks": 14 }, "haptics": { "strength": 0.6, "milliseconds": 90, "phone": true } }
+```
+
+**The same-tick rule.** Trauma, kick, hitstop, flash and haptics each take the largest value in the tick, once. Slow motion takes the slowest scale and the latest end. Ten hits in one tick freeze the game as long as the hardest hit does. Sounds and particles play for each event, and the existing voice limits hold. Between ticks, a new hitstop ends at the later of the two end ticks and never adds to the first.
+
+**The same rule across a rollback.** A correction can run a tick again and find a harder hit. The host already played the softer one. So the session keeps `maxEmittedByTick[tick][channel]` for trauma, kick, flash and haptics. A corrected tick emits only the part above what was already emitted. If tick 40 sent a shake of 0.5 and the corrected tick wants 0.8, the display adds 0.3. If the corrected tick wants 0.3, nothing is sent and nothing is taken back. Sounds and particles keep today's rule by text and count in `collectEffects`.
+
+| Channel | Where it runs | What the player's settings do |
+| --- | --- | --- |
+| Hitstop | Simulation. Part of the saved state. | Nothing, because it changes the result. See below. |
+| Slow motion | An effect. The host plays ticks more slowly. No tick changes. | `Less motion` plays at normal speed |
+| Trauma and kick | Camera, after `onPrepare` | Scaled by `shakeStrength` and the motion setting |
+| Flash | Shell and the hit thing's material | Off without `hitFlash`. Never more than three in a second, as now. |
+| Squash and stretch | Drawing only. Never a collider. | Scaled by the motion setting, and off at its strongest level |
+| Particles | Drawing only | The emitter's own `lessMotion` choice |
+| Haptics | Host | Scaled by `rumbleStrength`. The phone buzz needs `buzz`. |
+| Sound | Host | The volume settings |
+
+**S15. Hitstop is simulation state, and slow motion is not.** If only the host held the picture, two online players would freeze at different moments and drift apart. So `state.pace.frozenUntil` is saved, hashed and rolled back. Slow motion only changes how fast the host plays ticks. It is an effect, it is never in the hash, and online play ignores it, as now.
+
+A frozen tick does exactly this:
+
+1. The input is recorded and `tick` goes up. No system, physics step, tween or scene runs.
+2. **Presses do not age.** `press.age` stays the same, so a two-tick press window is still two ticks long after a six-tick freeze.
+3. **New presses are kept.** They go into `frozenPresses`. On the first tick that runs, each one counts as pressed on that tick. If the button is already up again, it still counts as down for that one tick. A freeze never eats a jump.
+4. **Commands wait.** A recorded command is a change to the simulation. It goes into `frozenCommands` and runs, in order, in step 3 of the first tick that runs.
+5. **A press in a paused menu waits too.** `runCommandsNow` runs a command at once while the game is paused, and the next recorded tick skips it. If the pause falls into a freeze, it does not run the command. It keeps it for the next recorded tick, where it goes into `frozenCommands` like any other. A replay then runs it on the same tick as the live game did.
+6. **Players who join or leave wait.** Step 4 is not run in a frozen tick. The first tick that runs reads who is there from its own input, so every client changes `state.players` on the same tick.
+7. `frozenPresses` and `frozenCommands` are part of the `Memento`. A rollback into the middle of a freeze gives the same result.
+
+The memento travels to a late joiner through `packages/rooms`. So its schema in `rooms/protocol.ts`, which allows no unknown field, gets the two fields, and the room protocol number goes from 2 to 3. A-18 has already brought protocol 2 with the check of the number (section 4.6): a client or a room with another number is refused with the message `onlineWrongVersion` before any tick is played. Both sides ship in one unit.
+
+**Game time and tick time.** `gameTick(simulation)` is `tick` minus the frozen ticks. For a game with no hitstop the two are equal, so its hashes do not change. Each reader of a tick is one or the other. This table lists every reader that a search for `.tick` found at the baseline, *measured*, and A-25a follows it.
+
+| Reader | Uses | Why |
+| --- | --- | --- |
+| `timerAfter`, `timerDone`, `timerLeft`, `timerShare` | `gameTick` | A cooldown must not run out during a freeze |
+| Tweens, timelines, sequences, animations and clip markers | `gameTick` | They move with the things they move |
+| `life` (`life.ts:57-108`) | `gameTick` | Safe time after a hit, and healing over time |
+| `brains` (`brains.ts:25,89,91`) | `gameTick` | How long an enemy waits and remembers |
+| `levels` (`levels.ts:95,127,157`) | `gameTick` | Level time and goal timers |
+| `talk` (`talk.ts:42,57`) | `gameTick` | Line timing |
+| `reach` (`reach.ts:23,34`) and `commands` (`commands.ts:11`) | `gameTick` | "Was this offered on this tick" |
+| Tips (`tips/entry.ts:20`), landing feel (`landing-feel/feel.ts`), `face-motion` (`face.ts:14`) | `gameTick` | Animation and waiting |
+| `sample-3d` (`game.ts:32,44`) | `gameTick` | Its own timers |
+| Shell readers of a hint or feedback time (`start.ts:445,503`) | `gameTick` | They compare with times that the game wrote |
+| Walk cycles, live pairs and troupes in `characters-3d` | Their own counter | A system advances it, and no system runs in a frozen tick |
+| Plays, mementos, `round`, saves | `tick` | They count inputs |
+| Rollback session, online play, rooms, watching | `tick` | They count network ticks |
+| Hint lists, action hints and the shell's drawn-frame clock (`hint-list`, `ActionHints`, `shown-frame`) | `tick` | They ask "is this a new tick", or pace the shell itself |
+| Change log, debug overlay, `automata play`, `record`, `replay` and `shot` | `tick` | A person looks for a tick by its number |
+
+`tests/tick-readers.test.ts` fails on a new read of `state.tick` outside the listed files.
+
+- A game that offers a "no hitstop" choice puts it in the options of `start`, so the replay knows about it.
+- The existing `slowMotion(simulation, speed)` for one tick stays and joins the same effect.
+
+**S16. Squash is a formula and not a running spring.** The scale at age `a` is a damped curve of `a`, `amount` and `ticks`. A seek, a replay and a second screen draw the same shape. Particles follow the same rule (section 12.7). Sound pitch and particles take their seed from the run's seed, the tick and the row's id, so they never use up a game's `random(simulation)`.
+
+**What moves, what is renamed and which tests change.**
+
+- The shell has a function named `createFeel` today. It turns shake and flash requests into screen offsets. It becomes `createFeelDisplay` and stays in the shell.
+- Direct calls such as `shake(simulation, 0.4)` still work and join the same rule. **This changes one existing behaviour:** two direct shakes in one tick now count as the larger one and no longer add up. Decision A8.1 asks for it. The unit lists every recorded frame that changes.
+- Two existing tests hold the old rule, and A-25a changes them on purpose. `feel.test.ts`, case A23, sends 0.5, 0.6 and 0.6 and expects 1. That sum is capped, so it passes for the wrong reason. It gets smaller strengths and expects the largest. `effects.test.ts:61` expects a second `shake` of 0.5 after a `shake` of 1 was already sent for that tick. It then expects nothing.
+- `Remote` gets `feel.preview` in A-30c. It plays one row on the running stage without touching the simulation. That and the content kind are all a feel editor needs.
+
+**Sound with no files.** A `sound` file may hold a small voice in place of an asset: a wave or seeded noise, a start and end pitch, attack, hold and release. `playSound` plays it through the audio code that exists. The shell's own oscillator code in `access/tones.ts` uses the same helper.
+
+```ts
+export type SoundVoice = {
+  wave: 'sine' | 'triangle' | 'square' | 'saw' | 'noise'
+  hertz: { from: number; to: number }
+  seconds: { attack: number; hold: number; release: number }
+  /** Used by noise only. */
+  seed?: number
+}
+export declare function playVoice(context: BaseAudioContext, output: AudioNode, voice: SoundVoice, gain: number): void
+```
+
+This is one function and no sequencer. Music without files belongs to an example.
+
+---
+
+## 3. The 2D package (`@automataframework/2d`)
+
+### 3.1 What it is
+
+One small renderer with three layers. A game uses only the layers it needs.
+
+| Layer | What a game gets | Cost when unused |
+| --- | --- | --- |
+| **Sprites** | Crisp sprites, shapes, text and tilemaps. PixiJS draws them, as today. | This is the base |
+| **Light and air** | Depth planes with haze, a key light and lamps with shadows, water reflection, bloom, palette snap. Each is an opt-in light node. | None. It does not run and is not in the bundle. |
+| **Movement** | A forgiving side-view platformer mover | None. Not in the bundle. |
+
+**2D is a 3D view with an orthographic camera.** A 2D picture is what an orthographic camera sees when it looks straight along `z`. A plane is a depth. A sprite is a flat card. So 2D and 3D share one camera type, one projection type and one light model (sections 5.4 and 6.2). A 3D prop can stand in a 2D scene, and a sprite can stand in a 3D one, with no second set of rules. A 2D game still writes `x` and `y` in pixels and never sees a matrix.
+
+**S17. One renderer, not two.** PixiJS keeps drawing every sprite, shape and letter. The light nodes read the pictures PixiJS made, and by default PixiJS runs them too, as filters (section 3.6). A second sprite renderer would need its own batching, text and atlas code. Whether the MIT-licensed `@pixi/3d` also draws the 3D side is decided by a spike before any code is written (section 3.11).
+
+**Idea source.** The planes, the light model, the palette snap and the platformer feel follow ideas in the MIT-licensed `xikhar/pixelcore`, read at commit `8c77ab4`. This package is new TypeScript and new shader code. Section 9.5 says what to do if a unit ports a function from it.
+
+### 3.2 What stays and what moves
+
+The package is 978 source lines in 13 files. It has one entry point and depends on `core` and `pixi.js` 8.23.0.
+
+| Kept untouched | Changed |
+| --- | --- |
+| Renderer creation, WebGPU and WebGL choice, `rendererName2D` | `openStage2D` no longer captures `context()` or wraps each method in `provide(own, ...)` |
+| Text pictures, baked shapes, sprite lookup, atlas use | Draw functions take `renderer` first |
+| `view2D`, `uncoveredView2D`, `screenSize`, edge-blur copy | View state moves from a `partOf` symbol to one shared thing of the renderer |
+| `drawEntities2D`, `drawSet2D`, `label2D`, `shape2D`, `sprite2D` traits | `drawEntities2D(simulation, renderer)` reads a `SimulationView` |
+| Frame counts and `frameStats` | The internal bare loop `run` (189 lines) is deleted. Its tests use `createSimulation` and `module2D`. |
+
+### 3.3 The module
+
+```ts
+export type ModuleOptions2D = {
+  /** Same meaning as today's manifest value. Nearest-neighbour sampling and whole-pixel placement. */
+  pixelArt?: boolean
+  /** Replaces the canvas creation in tests. */
+  canvas?: HTMLCanvasElement
+  /** Added in A-13a. A scene2D id. Its pictures and tilemaps are drawn for the game. */
+  scene?: string
+  /** Added in A-25. */
+  filters?: readonly ScreenFilter[]
+  /** Added in A-25c. Light nodes, or a game's own. Without any, sprites go straight to the screen as today. */
+  nodes?: readonly LightNode2D[]
+}
+export declare function module2D(options?: ModuleOptions2D): Module
+
+/** What the package keeps in the renderer. Its fields are private to the package. */
+export type Stage2D = Stage & { readonly kind: '2d' }
+export declare const stage2D: RendererKey<Stage2D>
+
+/** A thing with a place, or an entity with `position2D`. */
+export type Drawn2D = Entity | { readonly x: number; readonly y: number; readonly rotation?: number }
+/** Every 2D draw call has these two forms. */
+export declare function drawCircle2D(renderer: Renderer, thing: Drawn2D, radius: number, colour: string): void
+export declare function drawCircle2D(renderer: Renderer, x: number, y: number, radius: number, colour: string): void
+```
+
+**The options grow with the units.** A-08 ships `pixelArt` and `canvas` only, because the types of the others do not exist yet. Each later field comes with the unit named beside it. Adding an optional field breaks no game.
+
+`module2D()` does these things and no more:
+
+1. `build` adds the traits `sprite2D`, `shape2D` and `label2D`. A-25b adds `plane2D`, A-25c adds `lamp2D`, and each kind in 3.5, 3.6 and 3.9 comes with its unit.
+2. `build` adds the group `draw entities 2D` to `onPrepare`, which calls today's `drawEntities2D`. A game that draws by hand is unaffected, because an empty query draws nothing.
+3. `build` adds the group `begin 2D` to `onPrepare` before all others, and `present 2D` to `onDraw` after all others. They are today's `beginFrame` and `present`.
+4. The draw calls take a thing where they took two numbers. `drawCircle2D(renderer, player, 8, 'white')` draws the player and follows it from tick to tick, so it moves smoothly (section 2.4). Two numbers still work, for a fixed point.
+5. `openRenderer` imports PixiJS with `await import('pixi.js')`, makes a `Stage2D` and gives it to the shell as its `Stage`. In Node this step never runs, so `automata play` and `automata replay` load no graphics code (rule S22).
+
+### 3.4 `Stage`: one stage contract for 2D and 3D
+
+`core` has a `Stage` type today with optional members that only one dimension fills. It keeps its name and becomes a base that both fill, with named parts that one may leave out.
+
+```ts
+export type Stage = {
+  readonly canvas: HTMLCanvasElement
+  fit(width: number, height: number, keep?: Rectangle): void
+  view(): Shown
+  /** Tells the stage which part no panel covers. No argument means the whole view. */
+  setUncoveredArea(box?: Rectangle): void
+  visibleArea(): Rectangle
+  resolution(): number
+  limitPixelRatio(cap: number): void
+  background(): string
+  pointAt(x: number, y: number): readonly [number, number]
+  toPage(place: Place): PagePoint
+  stats(): FrameStats
+  rendererName(): string
+  /** Gives a stage the shell's touch input, for dragging to look around. */
+  connect?(touch: TouchSender): void
+  /** True while the stage itself shakes the picture, so the shell must not shake it too. */
+  shakesItself?(): boolean
+  /** Display-only values for HUD paths that start with `stage`. */
+  hudValues?(): Readonly<Record<string, string | number>>
+  /** Present only where the stage supports it. The shell hides the matching setting when absent. */
+  readonly looks?: LookPort
+  readonly capture?: CapturePort
+}
+/** Where a place in the game is on the page. As today's `toPage` returns it. */
+export type PagePoint = Vector2D & { visible: boolean; pixelsPerUnit?: number }
+export type TouchSender = (action: string, value: boolean | readonly [number, number]) => void
+export type QualityLevel = 'low' | 'medium' | 'high' | 'ultra'
+export type LookPort = {
+  names(): readonly string[]
+  current(): string
+  choose(name: string): void
+  /** The levels that this device can run, from low to high. */
+  qualities(): readonly QualityLevel[]
+  setQuality(level: QualityLevel): void
+}
+export type CapturePort = { picture(): Promise<Blob>; frame(): Promise<Uint8Array> }
+```
+
+Three hooks that exist today stay: `connect` (touch look), `suppressShake` under the clearer name `shakesItself`, and `hud` as `hudValues`. The 3D starter uses the last one to show the current look.
+
+**Quality has names and four levels.** Today it is the number 1, 2 or 3, and Ultra cannot be chosen. A saved setting of 1, 2 or 3 reads as `low`, `medium` or `high`. The shell shows `ultra` only when `qualities()` lists it.
+
+**The contracts of row `14-api` stay as they are.** They are finished: the owner made sixteen decisions and approved the mockups on 2026-12-19, and these nine pull requests are merged: #319, #320, #321, #324, #325, #326, #327, #328 and #330. *Measured* in the merge history: all of them are at the baseline. The numbers between them belong to other rows. #336 is the next step of the HUD plan. It builds on the captures of #326 and is not part of this row. This spec builds none of it again and changes nothing that a player sees. It moves each contract to its new home.
+
+| Contract | Home after the refactor | What must survive |
+| --- | --- | --- |
+| `uncoveredView2D()`: the biggest part of the view with no panel or control on it | `uncoveredView2D(renderer)`, fed by `Stage.setUncoveredArea` | It is for drawing only. It takes a `Renderer`, so a tick cannot call it. A temporary bar never moves it. |
+| A HUD text with `"as": "words"`, and its `gaps`, `choices` and `icon` | Kind `hud`. Each entry in `choices` is a reference to a message. | The state holds the name of a message and never a sentence. The player's language decides the words. |
+| A stick with one `"axis"` | Kind `controls` | The other half of each source is set to zero before a source is picked and before the input is recorded |
+| A saved picture or video: Whole screen or Game only | The shell's film modules over `CapturePort`, and `HostPort.deliver` | A pixel-art file grows by a whole number, with its longer side at most 1920. One replay gives the same frames each time. |
+| `orientations` and `fullscreen` in `automata.json` | Kind `manifest`, and `HostPort.screen` | "My device can't turn" closes the card. The Home Screen tip on an iPhone shows once. |
+| The action buttons on touch | The shell's hint module | At most two actions and "…", in a row that does not move and counts as covered |
+
+The browser journeys of these contracts are part of the corpus. They run in every unit that touches the shell, the stage or the input, above all A-05 to A-08 and A-31a. Five published examples still carry workarounds from before the contracts. They drop them when they are made again (M5).
+
+The shell depends on `2d` today only through a default dynamic import of `openStage2D`. That import goes away: the module supplies the stage. **S5.** `startGame` with no stage module is a build error that says "Add `module2D()` or `module3D()`". The `shell -> 2d` package edge is deleted.
+
+### 3.5 Tilemaps, camera and planes
+
+The package has no tilemap and no camera today. The archived roadmap rows 11-scene and 11-camera asked for both. This spec builds the small part that a scene with depth needs.
+
+```ts
+export type Tilemap2D = {
+  format: 1
+  id: string
+  kind: 'tilemap2D'
+  tileSize: number
+  /** A picture id, cut into tiles from left to right and top to bottom. */
+  tiles: string
+  /** What a tile does. A tile with no entry is only a picture. */
+  solid?: Readonly<Record<string, 'solid' | 'one-way' | 'slope-up' | 'slope-down'>>
+  layers: readonly {
+    id: string
+    plane?: string
+    /**
+     * Blocks of 32 by 32 tiles. The key is the block's column and row, such as `0,2`.
+     * Each value holds 1,024 tile numbers, row by row. 0 is empty.
+     * A block that nobody painted in is absent. Making a block and painting a cell are two ops (section 4.4).
+     */
+    blocks: Readonly<Record<string, readonly number[]>>
+  }[]
+}
+
+/** A sheet of the picture at one distance. */
+export type Plane2D = {
+  id: string
+  /** 0 stands still like the sky. 1 moves with the player's plane. More than 1 is nearer than the player. */
+  parallax: number
+  /** Share of the haze colour, from 0 to 1. */
+  haze: number
+  castsShadow: boolean
+  receivesLight: boolean
+}
+
+export type Camera2D = { position2D: Vector2D; zoom: number }
+/** How the camera follows, and the shots by name. */
+export type Cameras2D = {
+  format: 1
+  id: string
+  kind: 'cameras2D'
+  zoom: number
+  follow: { target: string; stillArea?: { width: number; height: number }; smoothTicks: number }
+  limits?: Rectangle
+  shots: readonly { id: string; position2D: Vector2D; zoom: number }[]
+}
+export declare const cameras2D: ContentKind<Cameras2D>
+export type CameraRequest2D = {
+  /** Whom it follows. */
+  target?: Subject
+  /** A shot by name from the cameras2D file, or one written here. */
+  shot?: string | Camera2D
+  /** How many ticks the camera takes to get there. 0 is a cut. */
+  blendTicks?: number
+  /** `smooth` when left out. */
+  ease?: 'smooth' | 'straight'
+  priority?: number
+}
+/** Gives the camera back. In `core`, because 2D and 3D use the same one. */
+export type HandBack = { readonly release: true; readonly blendTicks?: number; readonly ease?: 'smooth' | 'straight' }
+/** Saved in the simulation, so a sequence can drive it and a replay repeats it. */
+export declare function cameraRig2D(simulation: Simulation, settings: string): DeepReadonly<Camera2D>
+/** Returns the request's id, for `releaseCamera2D`. */
+export declare function useCamera2D(simulation: Simulation, request: CameraRequest2D): string
+export declare function releaseCamera2D(simulation: Simulation, id: string, back?: Omit<HandBack, 'release'>): void
+
+/** Everything drawn inside the callback goes on this plane. */
+export declare function drawOnPlane2D(renderer: Renderer, plane: string, draw: () => void): void
+export declare function drawTilemap2D(renderer: Renderer, tilemap: string): void
+```
+
+- **The camera is simulation state,** as the 3D cameras are. `cameras2D` says how it follows: the still area in the middle, the limits, the zoom and the named shots. `cameraRig2D` moves it once per tick. `useCamera2D` and `useCamera3D` share one request stack in `core`, so a cutscene takes the camera and gives it back in the same way in both. A game that calls none of these has no camera state, and its hash is unchanged.
+- A block of tiles is baked once and drawn again only when a cell in it changes. The file uses the same blocks, so changing one cell in a large map is a small edit (section 4.4).
+- **Planes are listed in the scene file,** in `planes` of `scene2D` (section 3.9), from back to front. A-25b adds that field together with `Plane2D`. An entity names its plane with the trait `plane2D`. Without one it is on the player's plane. `haze`, `castsShadow` and `receivesLight` are read by the light nodes of A-25c and do nothing before that.
+- The camera moves by whole pixels when `pixelArt` is on. Each plane rounds by itself, so a slow plane does not shimmer.
+- Camera trauma and kick from the feel table are added in the renderer and never change the saved place.
+
+### 3.6 Light and air: opt-in render nodes
+
+`module2D({ nodes: lightNodes2D('harbour') })` adds light to a game. `harbour` names an `atmosphere2D` file. Each block in the file is optional, and an absent block adds no node. A game that never calls `lightNodes2D` does not ship its code, because the package is marked free of side effects as `core` is.
+
+```ts
+export type Atmosphere2D = {
+  format: 1
+  id: string
+  kind: 'atmosphere2D'
+  hazeColour: string
+  /** The light where nothing shines. */
+  ambientColour: string
+  keyLight?: {
+    direction2D: Vector2D
+    /** Degrees above the picture. A low light makes long shadows. */
+    height: number
+    colour: string
+    strength: number
+    /** Pixels. 0 turns cast shadows off. */
+    shadowLength: number
+    /** The soft dark edge where a thing touches what is behind it. */
+    contactShadow: number
+  }
+  water?: { y: number; colour: string; strength: number; ripple: number }
+  bloom?: { fromBrightness: number; strength: number; radius: number }
+  paletteSnap?: { colours: readonly string[]; dither: number }
+}
+/** A trait. A torch, a window or a spell on any entity. */
+export declare const lamp2D: TraitDefinition<{ radius: number; strength: number; colour: string; height: number }>
+
+export type FrameView2D = FrameView & {
+  readonly camera: Camera2D
+  readonly planes: readonly Plane2D[]
+  readonly atmosphere: Atmosphere2D | undefined
+}
+/** One full-screen step of the light. It says what it reads and what to compute, and never who draws it. */
+export type LightNode2D = {
+  readonly name: string
+  /** `colour` and `normals` are the pictures of the planes. Any other name is an earlier node. This gives the order. */
+  readonly reads: readonly string[]
+  /** A fragment shader in both languages. Each name in `reads` is a texture in it. */
+  readonly shader: ShaderSource
+  /** The size of its picture next to the screen. 0.5 is half. Default 1. */
+  readonly scale?: number
+  when?(frame: FrameView2D): boolean
+  /** The uniforms of this frame, by name. */
+  values(frame: FrameView2D): Readonly<Record<string, number | readonly number[]>>
+}
+export declare function lightNodes2D(atmosphere: string): readonly LightNode2D[]
+```
+
+| Node | Reads | What it does |
+| --- | --- | --- |
+| `planes-2d`, made by the package | Sprites | PixiJS draws each plane into one colour picture and one normal picture. A sprite with a picture named `<id>-normal` uses it. Any other sprite counts as flat and facing the player. |
+| `shadows-2d` | Colour | Marks where shadow-casting planes block the key light and the lamps, plus contact shadow |
+| `light-2d` | All of the above | Adds ambient, key light, lamps and haze |
+| `water-2d` | Lit picture | Mirrors the picture above a line, with ripple |
+| `bloom-2d` | Lit picture | Glow from bright parts |
+| `palette-snap-2d` | Final picture | Moves each pixel to the nearest colours of the palette, with an ordered dither between two |
+
+- The nodes are sorted by `reads` with the `ordered` function that sorts systems. A cycle or an unknown name is an error when the stage opens.
+- **Both shader languages.** A 2D game must run on every phone, so each node has `.wgsl` and `.glsl`. They are fragment passes. None needs compute. This is the *shared* case in A4.
+- **Quality.** `high` and `ultra` run all nodes. `medium` drops bloom and shortens shadows. `low` runs no light nodes. It is the plain sprite picture and must stay playable. A test for each atmosphere checks that the player and the hazards are still visible there.
+- Colours in palette snap are compared in Oklab with the shared `colour` functions from unit A-05a.
+- `atmosphere2D` has one state and no clock. An example that wants a day cycle writes a new state through the same type.
+
+**Who runs a node.** `LightNode2D` does not say, so the answer can change and no game does. There are three ways. A-01b measures the first two before any light code is written (section 3.11).
+
+1. **As PixiJS filters. This is the planned way.** A PixiJS filter can read as many pictures as it needs, because a `Filter` takes extra textures in its `resources`. PixiJS does this itself: `DisplacementFilter` binds `uMapTexture` and `MaskFilter` binds `uMaskTexture` (*measured* in 8.23.0). One frame then goes like this:
+   1. PixiJS draws the planes into two `RenderTexture`s, one for colour and one for normals.
+   2. Each node runs as a `Filter` into a `RenderTexture` of its own. Its input picture is the first name in `reads`, and the other names are bound through `resources`.
+   3. PixiJS draws the last picture to the canvas.
+
+   There is one library, one device and no state to repair between two owners.
+2. **In the render graph of section 5.4,** on the device that PixiJS opened. The graph needs PixiJS's own texture as a native one. On WebGPU that is `renderer.texture.getGpuSource(texture.source)`. On WebGL2 the call is another one, `renderer.texture.getGlSource(texture.source).texture`. `RenderCore.wrapTexture` (section 5.3) takes either. PixiJS submits first, the graph runs, and on WebGL2 `renderer.resetState()` brackets the graph, because there is one context with shared state. All three calls exist in PixiJS 8.23.0 (*measured*). That they work together is *planned and not proven*.
+3. **As a full-screen `Mesh` with a custom `Shader`,** still inside PixiJS. This is the way out if a filter gives a wrong picture, for example because of the space PixiJS adds round a filtered area.
+
+The lighting functions are the same `#include` files in all three. Only the thin wrapper that binds the textures differs.
+
+### 3.7 What stays out of the package
+
+The high-effort look is made in the examples, where a person can read it, copy it and change it. The `author-2d-scene` skill teaches it (section 9.4).
+
+| Stays in the examples | Why it is not in the package |
+| --- | --- |
+| Procedural painters for rock, wood, roofs, plants and crowds | Each serves one picture |
+| Surface painting from shape, form and material | It is an art method. The package only needs the pictures and normals it makes. |
+| Global light bounce and light shafts | Costly, and not every scene wants them. An example adds them as its own `LightNode2D`. |
+| Figure rigs, walk cycles, body plans, cloth, ropes | A game can use sprites. A rig is a choice of style. |
+| Time-of-day tables and weather | One example's data |
+| Bitmap fonts and in-canvas menus | The shell draws text and menus |
+| Its own store, input, loop, save or event code | `core` and `shell` already do this |
+| A step sequencer and music voices | One example's music |
+
+**The test for a new package feature.** Two finished examples need it, and it is the same code in both. Until then it stays in the example. A test in unit A-25c adds a light-bounce node from an example folder to prove that no package change is needed.
+
+### 3.8 Forgiving platformer movement
+
+```ts
+export type PlatformerSettings2D = {
+  format: 1
+  id: string
+  kind: 'movement2D'
+  walkSpeed: number
+  /** Pixels per second gained in each second. */
+  acceleration: number
+  airSteer: number
+  jumpSpeed: number
+  gravity: number
+  fallSpeedLimit: number
+  /** Ticks after leaving a ledge in which a jump still works. */
+  coyoteTicks: number
+  /** Ticks before landing in which an early press still counts. */
+  jumpBufferTicks: number
+  /** Share of upward speed kept when jump is released early. */
+  hopCut: number
+  apexSpeed: number
+  apexGravity: number
+  /** Pixels a head or foot may slide round a corner. */
+  cornerNudge: number
+  wallSlideSpeed?: number
+  wallJump?: { away: number; up: number }
+}
+/** Everything the mover needs to continue after a save or a rollback. */
+export type PlatformerBody2D = {
+  x: number
+  y: number
+  width: number
+  height: number
+  velocityX: number
+  velocityY: number
+  grounded: boolean
+  facing: 'left' | 'right'
+  /** The game tick until which a late jump still works. */
+  coyoteUntil: number
+  /** The game tick until which an early press still counts. */
+  jumpWantedUntil: number
+  jumping: boolean
+  /** The moving platform it stands on. */
+  standingOn?: string
+}
+export type PlatformerInput2D = {
+  /** From -1 for left to 1 for right. */
+  walk: number
+  jumpPressed: boolean
+  jumpHeld: boolean
+  dropDown: boolean
+}
+/** A solid box that the game moves. It carries what stands on it and pushes what it meets. */
+export type MovingPlatform2D = { id: string; box: Rectangle; oneWay?: boolean; velocityX: number; velocityY: number }
+export declare function createPlatformer2D(place: Vector2D, size: { width: number; height: number }): PlatformerBody2D
+export declare function movePlatformer2D(
+  simulation: Simulation,
+  body: PlatformerBody2D,
+  input: PlatformerInput2D,
+  options?: { settings?: string; platforms?: readonly MovingPlatform2D[] },
+): 'free' | 'crushed'
+```
+
+- **The two timers are in the body.** `coyoteUntil` and `jumpWantedUntil` are saved with it. A rollback into the middle of a jump then gives the same jump. They use `gameTick`, so a freeze does not use them up.
+- `coyoteTicks`, `jumpBufferTicks`, `hopCut`, `apexSpeed`, `apexGravity` and `cornerNudge` have these names in `movement3D` today. One pure function in `core` holds the jump timing for both. The 3D result does not change.
+- It collides with the tilemap's `solid` table (walls, floors, one-way floors, slopes) and with `platforms`. A platform moves first and carries what stands on it. It then pushes. When the body has no room left the function returns `'crushed'`, and the game decides what that means.
+- It uses addition, multiplication, division and square roots only, so it gives equal results in every browser.
+- It triggers `Events.jump`, `Events.land` with the fall height as strength, and `Events.step`. The feel table does the rest.
+- **It is not a physics engine.** Rapier's 2D build (archived row 13a) stays parked. A game that needs stacks of crates waits for that row.
+
+### 3.9 2D in Automata Studio
+
+Automata Studio must open a 2D game as fully as a 3D one. A tilemap and a light file are not enough for that. These kinds are the rest. Unit A-13a adds the smallest `scene2D` that the starter needs, A-25b adds `planes`, `camera` and `tilemaps` to it, and A-25g adds the rest.
+
+```ts
+export type Object2D = {
+  id: string
+  parent?: string
+  position2D?: Vector2D
+  /** Degrees. */
+  rotation?: number
+  scale?: number
+  plane?: string
+  visible?: boolean
+  tags?: readonly string[]
+  prefab?: string
+  overrides?: Readonly<Record<string, Json>>
+  /** `sprite2D`, `shape2D`, `label2D`, `clip2D`, `lamp2D`, `body2D`, `area2D`, `interact2D`, `effector2D`, or a game's own. */
+  components?: Readonly<Record<string, Json>>
+}
+export type Scene2D = {
+  format: 1
+  id: string
+  kind: 'scene2D'
+  atmosphere?: string
+  camera?: string
+  tilemaps?: readonly string[]
+  /** From back to front. Section 3.5. */
+  planes?: readonly Plane2D[]
+  prefabs?: Readonly<Record<string, { objects: readonly Object2D[] }>>
+  objects: readonly Object2D[]
+}
+export declare const scene2D: ContentKind<Scene2D>
+/** Where a thing stands in the file. An unknown name is an error that lists the closest ones. */
+export declare function placeOf2D(scene: DeepReadonly<Scene2D>, name: string): Vector2D
+/** Changes a thing of the scene in this run only. It is saved state. */
+export declare function changeObject2D(simulation: Simulation, name: string, change: Partial<Object2D>): void
+
+/** A picture that changes over time, with names for its important moments. */
+export type Clip2D = {
+  format: 1
+  id: string
+  kind: 'clip2D'
+  frames: readonly { id: string; picture: string; ticks: number }[]
+  loop: boolean
+  /** Fires on the tick its frame begins. Section 12.4 has the rule. */
+  markers: readonly { id: string; frame: string; name: string; data?: Json }[]
+}
+export declare const clip2D: ContentKind<Clip2D>
+export declare function playClip2D(simulation: Simulation, entity: Entity, clip: string): void
+```
+
+| Studio needs | 3D has | 2D gets |
+| --- | --- | --- |
+| Place things and see them move | `scene3D`, `changeObject3D` | `scene2D`, `changeObject2D` |
+| Prefabs and overrides | `prefab3D` | The same rules. A prefab in a `scene2D` file. |
+| Frame markers for hitboxes and footsteps | `clip3D`, `clipMarker3D` | `clip2D`, `clipMarker2D` |
+| Cameras in a sequence | `cameras3D`, `useCamera3D` | `cameras2D`, `useCamera2D` (section 3.5) |
+| Prompts, triggers and forces | `interact3D`, `area3D`, `effector3D` | `interact2D`, `area2D`, `effector2D`, with the same fields and `Vector2D` |
+| Handles, grids and selection | `editorModule3D()` | `editorModule2D()` |
+| Painting | Sector plans | Tilemap cells, as `setCells` edits |
+
+- The two samples in section 2.5 read their places from the scene file. An edit in Studio is a content edit, so `contentReloaded` runs `placeThingsAgain` and the live object moves. An edit in another file moves nothing.
+- `editorModule2D()` adds the same overlay as in 3D (section 5.8), and A-29 adds `drawGizmoLine2D`, `drawGizmoBox2D` and `drawGizmoText2D` to it. A build without it contains none of its code.
+- `pause`, replays, saves, scenes, tweens, observers, content editing, `Remote`, `HostPort`, the feel table and `Picking` come from `core` and `shell`. The `grade`, `crt` and `lcd` filters of section 5.7 work on a 2D picture too, because `ScreenFilter` has no dimension.
+
+### 3.10 Acceptance
+
+- With no light nodes, the 2D golden pictures and the eight `packages/2d` browser specs pass with no changed picture, and the bundle holds no light shader.
+- A test compiles the first two samples of section 2.5. They share one shape and differ only in the module, the numbers and what draws.
+- Importing a 2D game in Node loads no PixiJS file.
+- One small lit scene gives equal pictures on WebGPU and WebGL2 within the tolerance the 3D tests use.
+- **A real phone holds the budget.** The lit scene of A-25c has three planes, one key light, eight lamps and all nodes of `medium`. On the phone that A-01b used, 600 frames in a row keep the middle frame at or under 16.7 milliseconds and the slowest one in twenty at or under 20. The light nodes together take at most 5 milliseconds of the graphics processor where the device can measure it. The owner makes this measurement, when a phone is at hand. The report names the phone, its system and browser versions, and the screen resolution. Until then the desktop measurement of section 3.11 stands in, with its label. An emulated phone never counts as a phone.
+- A recorded platformer run replays to one hash in Node, Chromium and WebKit. The late jump, early press, short hop, corner slide and platform ride each have a test that names the tick. A rollback into each of them gives an equal hash.
+- Moving the camera for 600 frames at a slow speed shows no shimmer in the flicker measurement that `REVIEW.md` names.
+- Editing the coin's place in the 2D starter's scene file moves the live coin, and the recorded play with that edit replays to an equal hash.
+- The package stays small. `packages/2d` holds at most eight modules and stays under 3,500 source lines, shaders not counted. Going over is a sign that example code moved in.
+
+### 3.11 The renderer spike: `@pixi/3d`, before any code (A-01b)
+
+`@pixi/3d` 0.2.1 is made by the PixiJS authors and has the MIT licence. It adds a 3D view beside native 2D sprites in one PixiJS app. These facts are *measured* from its published package:
+
+| Fact | Meaning for this spec |
+| --- | --- |
+| It needs `pixi.js` `^8.24.0`. This repository uses 8.23.0. | The spike includes the PixiJS upgrade and its golden pictures |
+| It has `View3D`, `Camera3D` with perspective and orthographic modes, `RenderGraph`, `Pass3D`, `LightTiles` and `DrawPipe` | It covers part of what section 5 plans |
+| Its indirect mesh draws throw on a WebGPU device without the feature `indirect-first-instance` | Some phones and the software renderer in CI may lack it |
+| It depends on `meshoptimizer`. Its bundle is 515 KB, about 154 KB when compressed. | A 2D game must not pay for it |
+| Its version is below 1.0 | Its API can change in any release |
+
+**The spike answers seven questions with running code.** It is thrown away afterwards. Only its report, its pictures and its measurements are kept. Each answer is a yes or a no.
+
+| # | Question | Yes means |
+| --- | --- | --- |
+| 1 | Does a `View3D` with sprites in front of it and behind it draw correctly, with an orthographic and with a perspective camera? | The order of the layers is right in both pictures |
+| 2 | Can a custom `DrawPipe` draw a Gaussian splat figure, sorted against its meshes? | The picture equals ours within the tolerance of the 3D tests |
+| 3 | Can the `RenderGraph` of `@pixi/3d` run one pass of ours that reads depth? | The pass gives the same picture as in our own code |
+| 4 | Can one of our own passes read a picture that PixiJS made, on the device that PixiJS opened? | Equal pixels on WebGPU with `getGpuSource` and on WebGL2 with `getGlSource(...).texture`, and PixiJS draws on correctly afterwards |
+| 5 | Can one lit 2D plane run as PixiJS filters? The plane has colour, normals, a key light, two lamps and one cast shadow. | Its picture equals the reference, which is the same light worked out in plain TypeScript for a small picture |
+| 6 | Does that plane hold the frame budget on the phone, run as filters? | The middle of 600 frames is at or under 16.7 milliseconds at the phone's own resolution |
+| 7 | Does it hold the budget on the phone, run in the shared graph, with question 4 a yes? | The same limit |
+
+Questions 1 to 5 are asked on macOS and on Linux with SwiftShader, each on WebGPU and on WebGL2, and with and without `indirect-first-instance` where `@pixi/3d` is used. An answer is a yes only if it is a yes on all of these. Questions 6 and 7 are asked on one real phone, and both times are written down next to each other. The report names the phone. Later units use the same one.
+
+**The owner holds the phone.** A run without the owner has no phone, and nothing waits for one. This holds for A-01b, A-25c and Gate 2:
+
+1. The unit gives the owner one page to open and one button to press. The page draws its 600 frames and shows the numbers as text to copy.
+2. Until the owner has done it, the unit measures the same page in Chromium on a desktop computer, at the size of a phone. The report puts the words `Real-device performance not measured` above those numbers, and never calls them a phone.
+3. Questions 6 and 7 get a provisional answer from the desktop numbers, and the tables below are read with it. A desktop computer is faster, so its no is a no, and its yes is only a guess.
+4. The phone's numbers are signed off at `[!]` Gate A at the latest. If the phone says no where the desktop said yes, the row of the second table changes, and A-25c is mended before M4.
+
+**First decision: what draws 3D.**
+
+| 1, 2 and 3 | Vintage and Modern frames | Result |
+| --- | --- | --- |
+| All yes | Equal | `@pixi/3d` could back the renderer. That adds a dependency, so the report goes to the owner at Gate A. Until then `RenderCore` is built as in the last row. |
+| All yes | Not equal | The last row |
+| Any no | Not tried | `RenderCore` draws the 3D looks as section 5 describes. PixiJS draws sprites. |
+
+**Second decision: what runs 2D light.**
+
+| 5, filters are right | 6, filters are fast enough | 4 and 7, the graph works and is fast enough | Result |
+| --- | --- | --- | --- |
+| Yes | Yes | Any answer | Filters. The render graph stays in `3d`, and `2d` never loads it. |
+| Yes | No | Yes | The graph. A-25c moves its sorting and running code from `3d` to `core/render` and adds `wrapTexture`. The names in `3d` stay. |
+| Yes | No | No | Filters, with half-size light pictures and fewer lamps on `medium`. The pull request of A-25c shows that picture next to the full one. |
+| No | Not asked | Yes | The graph, as in the second row |
+| No | Not asked | No | Full-screen meshes inside PixiJS (section 3.6, way 3). A-25c first repeats question 5 and 6 for them. If they fail too, the light nodes do not ship, and the report for Gate A says why. |
+
+**What waits for the answer.** A-22 does, because it decides what `core/render` holds. A-25c does, because it writes the light nodes. Nothing before A-22 waits. The public types `LightNode2D`, `RenderNode3D`, `RenderCore` and `ScreenFilter` are the same in every row. The planning assumption, until the report says otherwise, is the last row of the first table and the first row of the second. The spike is small and has a fixed end: if a question has no answer after its first working attempt and one repair, the answer is no.
+
+---
+
+## 4. Universal editable content, `AtomicOp`, `AssetServer` and `SyncPort`
+
+### 4.1 Rules for every content kind
+
+1. A kind has one versioned Zod schema. The schema describes structure. Error wording and cross-file checks sit beside it and never hide it.
+2. Every editable field has a label. Every measured number has a unit.
+3. Every item in a list that a person can select has a stable `id`.
+4. Every reference to another file is declared, so a rename can find it and a check can test it.
+5. Every change of format has an upgrade step and a fixture of the old form.
+6. Every edit, from any tool, is a list of `AtomicOp`s.
+
+### 4.2 `kind()` and `field()`
+
+```ts
+import { z } from 'zod'
+
+export type FieldControl =
+  | 'number' | 'slider' | 'angle' | 'toggle' | 'text' | 'longText' | 'words' | 'choice'
+  | 'colour' | 'vector2D' | 'vector3D' | 'rotation3D' | 'curve' | 'reference' | 'asset'
+  | 'list' | 'path3D' | 'polygon2D' | 'conditions' | 'actions' | 'hidden'
+export type FieldUnit =
+  | 'metre' | 'centimetre' | 'millimetre' | 'pixel' | 'tile' | 'degree' | 'second' | 'millisecond' | 'tick' | 'frame' | 'hour'
+  | 'percent' | 'share' | 'count' | 'lumen' | 'lux' | 'kelvin' | 'decibel' | 'hertz'
+  | 'kilogram' | 'newton' | 'megabyte'
+  | 'metrePerSecond' | 'metrePerSecondSquared' | 'pixelPerSecond' | 'pixelPerSecondSquared' | 'degreePerSecond'
+  | 'perSecond'
+export type FieldMeta = {
+  label: string
+  help?: string
+  unit?: FieldUnit
+  /** Why a number has no unit, such as 'A seed'. A number needs this or `unit`. */
+  unitless?: string
+  step?: number
+  /** Narrower limits for the control. The schema's own checks stay the real limits. */
+  min?: number
+  max?: number
+  group?: string
+  control?: FieldControl
+  /** The kind or asset kind this string names. The reference graph is built from this. */
+  reference?: string
+}
+/** The same as `schema.meta({ 'x-automata': meta })`, with types. */
+export declare function field<Schema extends z.ZodType>(schema: Schema, meta: FieldMeta): Schema
+
+export type Result<Value> =
+  | { readonly ok: true; readonly value: Value }
+  | { readonly ok: false; readonly problems: readonly ContentProblem[] }
+export type Reference = { kind: string; id: string; path: ContentPath }
+export type ContentKind<Value = unknown> = {
+  readonly name: string
+  readonly format: number
+  /** Where a file of this kind lives. `{id}` is the file's id. */
+  readonly path: string
+  readonly schema: z.ZodType<Value>
+  /** upgrades[n] turns format n + 1 into format n + 2. Its length is always format - 1. */
+  readonly upgrades?: readonly ((file: Record<string, Json>) => Record<string, Json>)[]
+  /** Only for a reference that a single field cannot say, such as the picture `<id>-normal`. */
+  moreReferences?(value: Value): readonly Reference[]
+  /** Checks that need more than the schema: cycles, reachability, budgets. */
+  check?(value: Value, project: ProjectView): readonly ContentProblem[]
+  /** Turns a Zod issue into the plain message and fix the check command prints. */
+  explain?(issue: z.core.$ZodIssue): { message: string; fix: string } | undefined
+}
+export declare function kind<Value>(definition: ContentKind<Value>): ContentKind<Value>
+export type ProjectView = { file(path: string): Json | undefined; find(kind: string, id: string): string | undefined }
+export type ContentProblem = { file: string; path: ContentPath; message: string; fix: string }
+```
+
+An example with real fields from `cameras3D`:
+
+```ts example
+import { z } from 'zod'
+import { field } from '@automataframework/core'
+
+export const orbitCamera3D = z.strictObject({
+  pitch: field(z.number().min(-89).max(89).default(35), {
+    label: 'Pitch', unit: 'degree', step: 1, group: 'Angle', control: 'angle',
+  }),
+  fieldOfView: field(z.number().min(10).max(120).default(40), {
+    label: 'Field of view', unit: 'degree', step: 1, group: 'Lens', control: 'slider', min: 20, max: 90,
+  }),
+})
+```
+
+**S6. Zod is the only source, and the metadata has one key.** `field` stores everything under `x-automata`. It never writes loose keys such as `label` beside JSON Schema's own words. The same key then works in a TypeScript schema, in an exported JSON Schema and in a game's own file in `content/kinds/`.
+
+*Measured* with Zod 4.6.6: `x-automata` survives `z.toJSONSchema` and then `z.fromJSONSchema`, also below `default` and inside nested objects. A regression test in A-14 holds this. One limit is real: a later `.optional()` or `.default()` makes a new schema without the metadata. The reader therefore walks through `optional`, `default`, `prefault`, `nullable` and `pipe` wrappers until it finds it, and a lint test fails when `field(...)` is followed by another method call.
+
+**S7. Limits come from checks.** The inspector reads `minimum` and `maximum` from the schema. `min` and `max` in `field` may only narrow them. A test compares the two.
+
+**One name for a file.** Every content file has a **key**. It is the path from the content root, written with `/`. The same key is used in `ContentFiles`, in every `AtomicOp`, in problems, conflicts, references and exports, and in every `SyncPort`. A key never says where the project lies on a disk.
+
+| Key | Kind | On disk, from the project folder |
+| --- | --- | --- |
+| `automata.json` | `manifest` | `public/automata.json` |
+| `config/export.json` | `export` | `public/config/export.json` |
+| `config/...`, `content/...`, `screens/...`, `figures/...` | As the manifest says | `public/` and then the key |
+| `content/assets/{id}.meta.json` | `assetSettings` | `public/` and then the key |
+| `messages/{language}.json`, `messages/{area}/{language}.json` | `messages` | The key itself, beside `public/` |
+| `extensions/{id}/extension.json` | `extension` | The key itself, beside `public/` |
+| `tests/states/{id}.json` | `testState` | The key itself, beside `public/` |
+
+So there is one rule for a folder: `messages/`, `extensions/` and `tests/states/` lie beside `public/`, and everything else lies inside it. Only the folder adapter of section 4.8 knows this rule.
+
+```ts
+/** Returns the key, or a problem that says what is wrong with it. */
+export declare function contentKey(text: string): Result<string>
+```
+
+`contentKey` refuses `..`, `.`, an empty part, a `/` at the front, a backslash and a key that starts with `public/`. `applyOp` calls it for every `file` and `to`, so no edit can reach a file outside the project. `applyOp` also refuses a new key that differs from an existing one only in capitals, with `file-exists`, because some systems treat the two as one file. A file that a bake wrote, such as `models/tree/manifest.json`, is an asset and not content. It has no key.
+
+`automata check` compares each key with its kind's `path`. Most kinds use `content/{id}.json`.
+
+**Current gaps this closes (measured).**
+
+| Gap | Where | Fix |
+| --- | --- | --- |
+| Structure hidden by `z.unknown().transform` | `scene3D`, `effects3D`, `cameras3D`, `figure3D`, `piece` in `worlds`, `camera-steps-3d` in `extensions` | Expose the inner `strictObject`. Move wording to `explain`. |
+| Structure hidden by a transform | `withTypes` in `shell` | Normalize in an upgrade or after parsing |
+| A value changed while it is read | `layers` in `physics3D` adds `world` in front of the list. `colours: 'automata'` in `appearance3D` becomes `resurrect64`. `speed` in `cameras3D` is written in radians per second and becomes degrees. | One format upgrade each. The file then holds what the game uses: the real layer list, the real palette name, and degrees per second. The numbers the game gets are equal, bit for bit. |
+| Almost no metadata | One `.meta()` call and about 13 `.describe()` calls in the repository | `field` on every leaf, held by a coverage test |
+| Custom kinds reject annotations | The keyword list in `core/content/kinds.ts` for `content/kinds/` | Allow `x-automata`, with exactly the `FieldMeta` keys, and `default` |
+| Kind names written into the reader | `['dialogue', 'sequence', 'found', 'tips', 'difficulty']` in the same file | Deleted. The plan knows every registered kind. |
+| No envelope | Blueprint kits `{id, snaps, parameters, body}` | New kind `blueprint3D`, format 1 |
+
+**Formats, ids and references (row `9-data`).** The waiting roadmap row asks for three things. This section and section 4.11 deliver them, with no second version field.
+
+1. **A format number means something.** Today the reader accepts any number. Now an older file is read forward in memory through `upgrades`, one step at a time, and `automata check --write` saves the new form. A newer file is refused: `content/yard.json has format 3. This version reads format 2. Update the Framework to open it.`
+2. **Records inside a file have ids** (A-14a, below).
+3. **A reference is checked across files,** between records and to assets. `automata check` and the running game call one function, so both name the same file, field and missing target (A-16).
+
+**Coverage test.** `tests/content-annotations.test.ts` walks every registered kind. It fails on a leaf without a label, a number with neither `unit` nor `unitless`, an object list without ids, a transform that changes a value, and a `z.unknown()` outside `params`.
+
+### 4.3 Every content kind
+
+`Today` names the existing kind. `New` is added by this spec. The last column says what changes.
+
+| Content | Kind | Today | Change |
+| --- | --- | --- | --- |
+| What the game is and which files it has | `manifest` | `automata.json`, format 1, read by its own schema | Format 2 in A-14a. It becomes a kind like any other, so a tool edits it with ops. See below. |
+| Words in each language | `messages` | JSON files in `messages/`, with no schema of ours | New kind in A-14a. See below. |
+| 3D scenes, entities, transforms | `scene3D` | Yes, opaque | Structural schema. Objects already have ids. |
+| 2D scenes, clips and cameras | `scene2D`, `clip2D`, `cameras2D` | None | New kinds, section 3.9 |
+| 2D tilemaps, light and movement | `tilemap2D`, `atmosphere2D`, `movement2D` | None | New kinds, sections 3.5, 3.6 and 3.8 |
+| Prefabs in their own file | `prefab3D` | Only inside a scene | New kind, section 12.3 |
+| Levels, 2D places | `places` | Yes | Annotations |
+| Sectors, rooms, floor plans, openings | `sectors3D` | Yes, in `build-3d` | Annotations. The schema moves to `3d/scene` (section 8.2). Polygon and opening ids kept. |
+| Anatomy (skirting, panels, trims in rooms) | inside `sectors3D` | Yes | Annotations |
+| Blueprints and room kits | `blueprint3D` | JSON without an envelope | New kind, 21 kits converted |
+| Built environments, portals | `environment3D` | Yes, opaque `piece` | Structural schema |
+| Materials and textures | `material3D` | TypeScript tables, and `materials` in `effects3D` | New kind. The 22 surface materials and 9 modern materials become files. The `material3D` component keeps its name and names one. |
+| A studio's own shader | `shader` | None | New kind: name, file for each language, typed parameters. Section 5.5. |
+| Lights | `light3D` component in `scene3D` | `lamps` in `effects3D`, the `lamp3D` component, and TypeScript | Unified light, section 5.6 |
+| Looks, grades, CRT and other filters | `look3D` | TypeScript presets | New kind. The 6 grade presets become files. |
+| Moods, sky, fog, rain, wind | `atmosphere3D` | TypeScript presets | New kind. The 5 moods become files. |
+| Characters: body, face, skin | `appearance3D` | Yes, format 2 | Annotations |
+| Base figures that a character starts from | `baseFigureTemplate3D` | Two names written into code | New kind, section 12.8 |
+| Outfits and garments | `outfit3D`, referenced by `appearance3D` | Inside `appearance3D` | New kind. An inline outfit stays legal. |
+| Hair | `hair3D`, referenced the same way | Inside `appearance3D` | New kind, ids on pieces |
+| Dyes and palettes | `palette` | Named palettes in code | New kind |
+| Figures, skeletons, springs, sockets | `figure3D` | Yes, opaque | Structural schema, `sockets` added |
+| Poses | `pose3D` | TypeScript | New kind |
+| Clips, events in clips | `clip3D` | GLB data and TypeScript | New kind for metadata. Curves stay in GLB. |
+| Props | `prop3D` | Baked asset plus scene object | New kind: model, material slots, collider, sockets |
+| Camera rigs | `cameras3D` | Yes, opaque | Structural schema, five modes, section 6.2 |
+| Camera rails | `rail3D` | None | New kind |
+| Cutscenes and setpieces | `sequence` | Yes | Ids on steps, then the step forms of section 12.1 |
+| Dialogue and story | `dialogue`, `found` | Yes | Ids on lines and choices |
+| Rules and triggers | `rules`, `area3D` components | Yes | Ids on conditions and actions |
+| Goals, paths, brains, items, skills, trade, stats, maps, tips, difficulty | `goals`, `paths`, `brain`, `items`, `skills`, `shop`, `recipes`, `stats`, `map`, `tips`, `difficulty` | Yes | Annotations |
+| Animation states and blends | `animation3D`, `animation2D` | None | New kinds, section 12.4 |
+| Gameplay tags on objects | components in `scene3D`, `sectors3D`, `environment3D`, `scene2D` | Partly | One documented set, section 12.4 |
+| Game Director: phases and pacing | `director` | Parts in `rules` and code | New kind, section 12.1 |
+| World state: named qualities | `worldState` | Bare numbers in `RuleMemory` | New kind, section 12.1 |
+| Missions | `mission` | Goals and rules with no shared file | New kind, section 12.1 |
+| Character schedules | `schedule` | `schedule` rows inside `brain` | New kind, section 12.1. Rows in a `brain` file stay legal. |
+| Game feel | `feel` | Calls in code | New kind, section 2.14 |
+| Adaptive music | `music` | Code calls | New kind, section 12.1 |
+| Physics layers and bodies, movement feel | `physics3D`, `movement3D` | Yes | Annotations |
+| Effects | `effects3D` | Yes, opaque | Structural schema. Its `particles` move to `emitter`. |
+| Particle emitters, 2D and 3D | `emitter` | `particles` in `effects3D`. They are seeded, and nothing draws them yet. | New kind and a runtime, section 12.7 |
+| Audio | `sound` | Manifest path plus options in code | New kind: a file or a small voice (section 2.14), gain, pitch spread, distance, bus, loop points |
+| Controls | `controls` | Yes | Annotations |
+| Screens, HUD, flow, theme, page, credits, online, character select | `screen`, `hud`, `flow`, `theme`, `page`, `credits`, `online`, `select` | Yes | Annotations, transform removed |
+| Episodes | `episodes` | Yes | Annotations |
+| Author settings for an imported asset | `assetSettings` | Command flags in `manifest.json` | New kind, section 12.2 |
+| Export targets and their settings | `export` | None | New kind, section 11.2 |
+| What an extension offers and needs | `extension` | None | New kind, section 7.3 |
+| Named test states | `testState` | None | New kind, never exported, section 12.5 |
+| Game-defined kinds | any `content/kinds/*.json`, or `kinds` in `defineGame` | Yes | Annotations, stable ids, references |
+
+**The manifest, format 2.** Two things change.
+
+- `kinds` is a map from a kind's name to its schema file: `{ "wave": "content/kinds/wave.json" }`. In format 1 it is a list of `{ kind, path }`, and those items have no id. A name can only be there once, so the map needs none.
+- `extensionTargets` is new. It says what to do with an extension for one export target. This is its only home. The export settings do not repeat it (section 11.2).
+
+```ts
+/** The part of the kind `manifest` that is new in format 2. All other fields stay as they are. */
+export type ManifestAdditions = {
+  format: 2
+  /** A kind's name, and the JSON Schema file of that kind. */
+  kinds?: Readonly<Record<string, string>>
+  /** Target id, then extension id. A target with no entry follows the extension's own file. */
+  extensionTargets?: Readonly<Record<string, Readonly<Record<string, 'strip' | 'refuse'>>>>
+}
+```
+
+The upgrade turns the list into the map. It is exact, because the reader refuses two rows with one name today.
+
+**The kind `messages`** is one JSON object for each language and each area. A key is the name of a text, and a value is a text or a list of variants, as the message format of today has it. The words are Paraglide's input, so the bytes on disk keep that form. They have no `format`, `id` or `kind` line. The kind takes them from the key: `messages/shop/en.json` has the id `shop/en`. A file is a sorted map, so adding a text is one `set`. A-17 gives every text the control `words` and adds two checks: a text that is missing in one language of `languages`, and a `{name}` in one language that the others do not have.
+
+**Stable ids.** Garment trims, hair pieces, dialogue lines and choices, sequence steps, and rule conditions and actions have no ids today. Each kind gets one format upgrade that assigns them. The upgrade derives an id from the parent id and the position (`line-3`), so two machines that upgrade the same file get the same bytes. After the upgrade an id never depends on position.
+
+**Small content stays code or JSON.** A game may still write a value in TypeScript with the same schema: `material3D.schema.parse({...})`. The kind does not care where the value came from. Only values in files are editable in a tool.
+
+### 4.4 `AtomicOp`
+
+```ts
+/** A key, an item found by id, or an index into a fixed-length tuple such as a vector. */
+export type ContentStep = string | { readonly id: string } | number
+export type ContentPath = readonly ContentStep[]
+
+export type AtomicOp =
+  /** A missing `from` means the key was absent. A missing `to` removes the key. */
+  | { op: 'set'; file: string; path: ContentPath; from?: Json; to?: Json }
+  /** `path` names the list. `after` is the id of the item before it, or null for the front. */
+  | { op: 'insert'; file: string; path: ContentPath; value: Json; after: string | null }
+  /** `path` ends with `{ id }`. The item is found by that id and never by its place. */
+  | { op: 'remove'; file: string; path: ContentPath; value: Json; after: string | null }
+  /** `path` names the list. */
+  | { op: 'move'; file: string; path: ContentPath; id: string; from: string | null; to: string | null }
+  /** `path` names a long list of numbers, such as one block of tiles. */
+  | { op: 'setCells'; file: string; path: ContentPath; cells: readonly { index: number; from: number; to: number }[] }
+  | { op: 'createFile'; file: string; value: Json }
+  | { op: 'deleteFile'; file: string; value: Json }
+  | { op: 'renameFile'; file: string; to: string }
+
+export type Transaction = {
+  readonly id: string
+  /** The revision the author had when making it. */
+  readonly base: number
+  readonly author: string
+  readonly label: string
+  /** Transactions made for one request share a group, so they can be accepted or reverted together. */
+  readonly group?: { readonly id: string; readonly label: string }
+  readonly ops: readonly AtomicOp[]
+  /** Blobs that must exist before this transaction is accepted. */
+  readonly blobs?: readonly Sha256[]
+}
+export type Sha256 = string & { readonly brand: 'sha256' }
+
+export type Conflict = {
+  readonly index: number
+  readonly reason:
+    | 'stale-value' | 'missing-target' | 'missing-neighbour' | 'duplicate-id'
+    | 'missing-file' | 'file-exists' | 'missing-blob' | 'too-large' | 'invalid-result'
+  readonly file: string
+  readonly path: ContentPath
+  readonly expected?: Json
+  readonly found?: Json
+  readonly problems?: readonly ContentProblem[]
+}
+/** From a file's key (section 4.2) to its value. */
+export type ContentFiles = ReadonlyMap<string, Json>
+export type Applied =
+  /** `ops` is what was really done, in canonical form. The log stores these. */
+  | { ok: true; files: ContentFiles; changed: readonly string[]; ops: readonly AtomicOp[] }
+  | { ok: false; conflicts: readonly Conflict[] }
+/** The one form of a value. See "One form of a value" below. */
+export declare function canonicalize(kind: ContentKind, value: Json): Json
+
+export declare function applyOp(files: ContentFiles, op: AtomicOp): Applied
+export declare function invertOp(op: AtomicOp): AtomicOp
+export declare function applyTransaction(
+  files: ContentFiles,
+  transaction: Transaction,
+  kinds: ReadonlyMap<string, ContentKind>,
+): Applied
+/** Inverts each op and puts them in reverse order, so the last change is undone first. */
+export declare function invertTransaction(transaction: Transaction, id: string, base: number): Transaction
+/**
+ * Moves local work on top of newer remote work.
+ * `files` is the state after all of `remote`. `remote` is only read, to say who changed what.
+ */
+export declare function rebase(
+  local: readonly Transaction[],
+  remote: readonly Transaction[],
+  files: ContentFiles,
+): { rebased: readonly Transaction[]; conflicts: readonly { transaction: string; conflict: Conflict }[] }
+/** Undoes a whole group, newest first, on top of the current files. Later edits to the same paths are conflicts. */
+export declare function revertGroup(
+  history: readonly Committed[],
+  group: string,
+  files: ContentFiles,
+  kinds: ReadonlyMap<string, ContentKind>,
+): { ok: true; transaction: Transaction } | { ok: false; conflicts: readonly Conflict[] }
+/** Turns an edit made outside the tools into ops. */
+export declare function diffFiles(before: ContentFiles, after: ContentFiles): readonly AtomicOp[]
+```
+
+**Laws.** Each is a property test over generated files for every kind.
+
+1. `applyOp(applyOp(files, op), invertOp(op))` equals `files`.
+2. `invertOp(invertOp(op))` equals `op`.
+3. `applyTransaction` changes every file or none.
+4. `applyTransaction(before, diffFiles(before, after))` equals `after`, when both are canonical.
+5. Applying the same transaction id twice changes nothing the second time. The log knows the id.
+6. `applyOp` never changes its input.
+7. Applying a transaction and then `invertTransaction` of its stored ops gives the first files, also when two ops touch the same path.
+8. `canonicalize` of a canonical value is that value.
+9. `rebase(local, remote, files)` needs `files` after `remote`. With the files from before `remote`, a test shows a wrong answer, so nobody can mix them up unseen.
+
+**Why an op carries its old value.** An inverse that has to look up the previous state needs the whole history. With `from`, `value` and `after` in the op, undo is a pure function and a stale edit is found by comparing one value.
+
+**A `remove` checks what it removes.** It finds the item by id. If the item now differs from `value`, somebody changed it, and the result is a `stale-value` conflict. A changed neighbour is not a conflict: the inverse then puts the item at the end and says so.
+
+**Lists.** A list of things with ids uses `insert`, `remove` and `move`. A short list of plain values, such as tags or colours, is one value and is set as a whole. A long list of numbers uses `setCells`. Long means more than 64 numbers.
+
+**One form of a value.** Two people can write the same thing in two ways: a default written out or left away, `-0` or `0`, an accent as one sign or as two. Equal content must give equal hashes. So `applyTransaction` calls `canonicalize` for every changed file before it checks the result. `canonicalize`:
+
+1. leaves out each value that equals its schema default, but never inside `overrides`, where writing a default is a choice;
+2. writes `-0` as `0`;
+3. writes every text and every key in Unicode form NFC;
+4. sorts the keys of a record.
+
+If this changed something, the returned `ops` are `diffFiles(before, after)` of the canonical files. Otherwise they are the ops that came in. So the log holds only ops whose inverse is exact. The files in a port are always canonical. A file on disk that is not gets its canonical form with its next write, or with `automata check --write`.
+
+**Tiles: make the block, then paint.** These are two ops, so two people can paint in one new block at the same time.
+
+1. `set` with the path of the block, no `from`, and 1,024 zeros in `to`. It only makes room.
+2. `setCells` for the painted cells.
+
+`rebase` and `revertGroup` drop a `set` that only makes room when the room is already there. They also drop the undo of it when somebody else has painted there since. The painted cells are compared one by one, so only two different tiles in one cell are a conflict. The rule is about the form and not about tiles: an op makes room when it has no `from` and its `to` is `{}`, `[]` or a list of zeros. `diffFiles` writes both ops for a new long list. A block whose cells were all erased stays as zeros, so an undo finds it.
+
+**Size.** One edit must stay small, because it is stored for ever. Painting a tile is one entry in `setCells`. A tilemap is stored in blocks of 32 by 32 (section 3.5), so even filling a block is about 35 KB. A transaction over 1 MB of JSON is refused with `too-large` before it is sent.
+
+**Validation runs once, at the end of a transaction.** Adding a door and the wall it cuts is two ops, and the middle state is invalid. The end state must pass the schema, the references and `check` for every changed file and for every file that refers to one.
+
+**A new file and its manifest line** are one transaction: `createFile` plus an `insert` into `content` in `automata.json`. A renamed file is `renameFile` plus a `set` of its path there. The manifest is a content file like any other.
+
+**Groups.** An agent that changes forty files for one request submits its transactions with one `group`. The tool holds them outside the log until a person accepts. Accepting submits them in order. Reverting calls `revertGroup` and makes one new transaction, so history is never rewritten.
+
+**Where held work waits.** One file for each group: `.automata/held/<batch>.json` in the project folder, where `<batch>` is the group's id. The CLI and MCP write it when they are called with `--hold`. Every tool that opens the folder reads the same files.
+
+```ts
+export type HeldBatch = {
+  format: 1
+  /** The same as `group.id`. */
+  id: string
+  label: string
+  author: string
+  made: string
+  /** In order. Not in the log yet. */
+  transactions: readonly Transaction[]
+}
+```
+
+`.automata/` is a working folder and never part of the game. It is in the `gitignore` of both starters (A-13a). The watcher does not report changes in it, `automata check` does not read it, and no export copies it (A-31b). Tests hold all three.
+
+**A slider drag** makes one transaction when the pointer is released. The values during the drag are preview ops. `content.preview` applies them to the running game and `content.cancelPreview` takes them back (section 6.6). They are not stored.
+
+**Conflict rule.** There is no silent last-writer-wins. A rebased `set` whose path was not touched by the remote work is accepted. If it was touched, both values are returned and the author chooses. A client may offer "keep mine", which submits a new `set` with the fresh `from`.
+
+### 4.5 Files, formatting and parity
+
+- **One canonical form, one to one.** `writeContent(kind, value)` writes UTF-8 JSON with two-space indentation and a final newline. Two equal values always give equal bytes, whatever the file looked like before.
+  - Object keys follow the order in the schema. Keys of a record, such as `prefabs` or `components`, are sorted. List order is meaning and is never changed.
+  - **A value equal to its schema default is always left out.** The one exception is a map of overrides, such as `overrides` on a prefab instance. There a value that equals the default is a choice, and leaving it out would change the result. `canonicalize` (section 4.4) does this work, so a value in memory and its bytes agree. `writeScene3D` already works this way for scenes. It becomes the general rule.
+  - A list of plain numbers stays on one line. A block of tiles is 32 lines of 32 numbers, so one painted tile is one changed line.
+  - Because files leave defaults out, **changing a default changes every file that relied on it.** It counts as a format change and needs an upgrade that writes the old value down. A schema snapshot test catches it.
+- Numbers use the shortest form that reads back to the same value. `-0` is written as `0`. Tools round a dragged value to the field's `step` before it becomes an op.
+- `automata check` reports a file that is not canonical and `automata check --write` fixes it. Unit A-14b formats every content file in the repository once, in a commit with no other change. After that, one changed field is one changed line in Git, and a save with no edit writes identical bytes.
+- `contentHash` uses the key-sorted form that `hashState` already uses, on the canonical value, so formatting never changes it.
+- **Parity test.** For every example and template: load, save, load again, replay. The bytes, the content hash and the play hash must match. The same edit made through code, through the JSON file, through `automata edit` and through a `SyncPort` must give the same content hash.
+
+### 4.6 `AssetServer`
+
+```ts
+export type AssetState = 'waiting' | 'loading' | 'ready' | 'failed'
+export type Handle<Value> = {
+  readonly id: string
+  readonly kind: string
+  readonly sha256: Sha256 | undefined
+  readonly [valueType]?: Value
+}
+export type AssetProgress = {
+  readonly group: string
+  readonly loaded: number
+  readonly total: number
+  readonly bytesLoaded: number
+  readonly bytesTotal: number | undefined
+}
+export type Loader<Value = unknown> = {
+  readonly kind: string
+  readonly extensions: readonly string[]
+  /** Reads bytes and nothing else. Same bytes give the same value. */
+  read(bytes: Uint8Array, context: LoaderContext): Promise<Value>
+  /** Main memory and GPU memory, for the tier budgets. */
+  size?(value: Value): { bytes: number; gpuBytes: number }
+  release?(value: Value): void
+}
+export type LoaderContext = { load<Value>(id: string): Promise<Value>; readonly signal: AbortSignal }
+
+export type AssetServer = {
+  add(loader: Loader): void
+  load<Value>(id: string): Handle<Value>
+  state(handle: Handle<unknown>): AssetState
+  /** Throws a clear error when not ready. */
+  get<Value>(handle: Handle<Value>): Value
+  ready<Value>(handle: Handle<Value>): Promise<Value>
+  onProgress(listener: (progress: AssetProgress) => void): () => void
+  /** Loads everything or nothing. */
+  loadGroup<Group extends Record<string, Handle<unknown>>>(name: string, group: Group): Promise<LoadedGroup<Group>>
+  release(handle: Handle<unknown>): void
+  destroy(): void
+}
+export type LoadedGroup<Group> = {
+  readonly [Key in keyof Group]: Group[Key] extends Handle<infer Value> ? Value : never
+}
+```
+
+Three helpers sit on `loadGroup`. Each returns one value that is ready to use, or fails and leaves the current one on screen.
+
+| Helper | Package | Loads |
+| --- | --- | --- |
+| `loadScene3D(assets, id)` | `3d` | Scene file, models, materials, textures, sounds |
+| `loadEnvironment3D(assets, id)` | `worlds` | Built shell, anatomy, light field, colliders, navigation, sectors |
+| `loadCharacter3D(assets, id)` | `characters-3d` | Figure, appearance, outfit, hair, clips, sockets |
+
+`loadEnvironment3D` is in `worlds`, because it needs colliders and navigation. `3d` must not import `worlds` (section 8.2). The three helpers replace the 20 hand-written loading lines in the 3D starter.
+
+**Blobs.** Each manifest asset entry gains `sha256` and `bytes`. `automata check --write` fills them. The loader checks the digest in development and in `automata check`. A production page relies on the build, because `crypto.subtle` exists only in a secure context and a phone on a local network address has none. The digest is also the file name in an export and the key in a blob store, so a cached file is never stale.
+
+**S8. Loading time never enters the simulation.** `onTick` has no access to `AssetServer`. When a portal or a level change needs new content, the simulation emits a load request. The host stops ticking at that tick boundary and continues when the group is ready. The replay records nothing, because no tick ran.
+
+**Online, all players wait together.** The room protocol has no message for this today. A seat that sends nothing for `quietMs`, which is 3 seconds, is treated as gone. A slow load would throw a player out. A-18 adds a load barrier to `packages/rooms`.
+
+**First the room learns which protocol a client speaks.** There is no number today. A-18 adds `protocol` to `make` and `join`. A message without it means 1. The messages below are **protocol 2**.
+
+- A room keeps the number of the client that made it. A `join` with another number is refused with the new reason `onlineWrongVersion`. So is a `make` with a number that the server does not know. No tick is played before that.
+- A server of protocol 2 still serves clients of protocol 1 among themselves, without the barrier.
+- An old server drops a message with an unknown field and sends nothing back (measured). So a client that hears nothing for five seconds after `make` or `join` on an open connection shows the same words as for `onlineWrongVersion`.
+- The words are in all six languages of the shell. They say that one of the two games must be updated.
+- `packages/rooms/src/protocol.ts` and the copy in the shell, `online-port/protocol.ts`, change together. A test compares the two.
+
+A-25a raises the number to **3**, because its saved frames hold two more fields (section 2.14).
+
+| Message | From | Meaning |
+| --- | --- | --- |
+| `{ type: 'hold', tick, reason: 'load' }` | Client | "I stopped before this tick to load." The room passes it on with the player's place. |
+| `{ type: 'ready-at-tick', tick }` | Client | "I have loaded and can play this tick." |
+| `{ type: 'resume', tick }` | Room | Every present player is ready. All continue. |
+
+1. The barrier starts only at a tick whose inputs are confirmed. A load request in a predicted tick starts the download early and holds nobody. If the correction removes the request, nothing happened.
+2. While a hold is open, the room does not use `quietMs` for the players in it. It uses `holdMs`, which is 60 seconds today. A player who is not ready by then is treated as gone, as now.
+3. A lost connection during a hold follows the rules for a lost connection.
+4. The start tick is the same for everyone, and no tick ran in between. The hashes stay equal.
+
+### 4.7 `SyncPort`
+
+```ts
+export type SyncPort = {
+  open(project: string, since?: number): Promise<SyncSnapshot>
+  /** Idempotent by transaction id. */
+  submit(transaction: Transaction): Promise<SubmitResult>
+  subscribe(listener: (event: SyncEvent) => void): () => void
+  /** History, newest last. Used for version lists and undo after a reload. */
+  history(range: { from: number; to: number }): Promise<readonly Committed[]>
+  /** Brings edits that were made in Git into the log. See section 4.10. */
+  reconcile(request: ReconcileRequest): Promise<ReconcileResult>
+  /** Returns the hashes that are missing. */
+  missingBlobs(hashes: readonly Sha256[]): Promise<readonly Sha256[]>
+  readBlob(hash: Sha256): Promise<Uint8Array>
+  /** Rejects when the bytes do not match the hash. Writing the same blob twice is not an error. */
+  writeBlob(hash: Sha256, bytes: Uint8Array): Promise<void>
+  /** Tells the others what this person looks at. Never stored and never in the log. Absent where nobody else can be. */
+  present?(data: Json): void
+  close(): Promise<void>
+}
+export type SyncSnapshot = {
+  revision: number
+  files: ContentFiles
+  /**
+   * What was committed after the revision that `open` was given.
+   * 'tooOld' means that the log was compacted past it. The client then takes `files` and rebases its own work on them.
+   */
+  since?: readonly Committed[] | 'tooOld'
+}
+export type Committed = { revision: number; time: string; transaction: Transaction }
+export type SubmitResult =
+  | { ok: true; revision: number }
+  | { ok: false; revision: number; conflicts: readonly Conflict[]; newer: readonly Committed[] }
+export type SyncEvent =
+  | { type: 'committed'; committed: Committed }
+  | { type: 'connection'; state: 'open' | 'retrying' | 'closed' }
+  | {
+      type: 'presence'
+      /** `data` is what that person's tool gave to `present`. The port passes it on and does not read it. */
+      people: readonly { id: string; name: string; selected?: ContentPath; data?: Json }[]
+    }
+```
+
+**Blobs go first.** A client calls `missingBlobs`, uploads those with `writeBlob`, and only then submits the transaction that names them. A transaction with a missing blob is refused with `missing-blob`. One function, `submitWithBlobs(port, transaction, read)`, does these three steps, so no caller has to know the order.
+
+`core` ships the type, an in-memory reference port and `syncPortSuite(makePort)`, a conformance suite that every adapter runs. Sign-in is not part of the port. An adapter receives credentials when it is created.
+
+### 4.8 The two adapters
+
+| | Local-First | Cloudflare |
+| --- | --- | --- |
+| Where | `@automataframework/tools/sync`, which imports nothing from Node. The dev server and the CLI give it a folder. | `@automataframework/rooms/sync` |
+| Source of truth | The project folder. Git holds history between sessions. | The log in one Durable Object per project |
+| Commit | The journal below. Changed files only. | One storage transaction adds the log row and updates file rows |
+| Order | One queue in the dev server process | One queue in the object |
+| Edits from outside | File watcher, then `diffFiles`, then a transaction by author `files` | Not possible |
+| Blobs | Files in the project's asset folder, found by digest | R2 objects at `blobs/<sha256>`, written once with a SHA-256 check |
+| Offline | Always works | Local transactions wait and are rebased on reconnect |
+| Undo after reload | The session's list of transactions in `.automata/` | The log |
+| Reach of `since` | The current session. Before that, `'tooOld'`. | Back to the last compaction. Before that, `'tooOld'`. |
+
+**The folder adapter works without Node.** A tablet has no Node, and it must keep the same rules. So the adapter takes a small folder interface and nothing else.
+
+```ts
+export type FolderEntry = { readonly path: string; readonly bytes: number; readonly changed: number }
+/** A project folder. Paths are from the project folder, written with `/`. */
+export type FolderFiles = {
+  list(folder: string): Promise<readonly FolderEntry[]>
+  read(path: string): Promise<Uint8Array>
+  /** The file is either the old one or the new one, never half of one. */
+  writeWhole(path: string, bytes: Uint8Array): Promise<void>
+  remove(path: string): Promise<void>
+  watch(listener: (paths: readonly string[]) => void): () => void
+}
+export declare function folderSync(files: FolderFiles, kinds: ReadonlyMap<string, ContentKind>): Promise<SyncPort>
+/** In memory, for tests and for a page with no folder. It can stop after any write. */
+export declare function memoryFolder(files?: Readonly<Record<string, Uint8Array>>): FolderFiles
+```
+
+`nodeFolder(path)` is the Node version. It is in `@automataframework/tools` and not in the `/sync` entry. It writes to a temporary file in the same folder, calls `fsync` and renames. A bundle test builds `/sync` for a browser and fails if a `node:` import is in it.
+
+**Several files change together, or none do.** No file system renames two files at once. So a commit is written down first and then done.
+
+1. Write each new file into `.automata/journal/<txId>/files/`, under its key.
+2. Write `.automata/journal/<txId>/commit.json`. It holds the transaction and, for each file, its key, the digest from before and the digest from after, or that it goes away. **This one write is the commit.**
+3. Copy each file to its place with `writeWhole`. Delete the ones that go away.
+4. Delete the journal folder.
+
+When a project is opened, a journal folder without `commit.json` is deleted: nothing happened. One with it is done again from step 3. Doing it twice gives the same bytes. If a file has neither the digest from before nor the one from after, somebody else wrote it in between. The adapter then keeps that file, reports it as an edit by `files`, and never overwrites it. The test uses `memoryFolder`, stops after every single write, opens again and finds all of the old files or all of the new ones.
+
+The watcher skips `.automata/`, and it skips a file whose digest is the one that the adapter itself wrote.
+
+**S9. The Cloudflare logic is pure code with a thin binding.** `rooms` already separates `logic.ts` from its hosting code. The adapter follows it.
+
+```ts
+/** Runs anywhere. Tested with an in-memory storage. */
+export type LogStorage = {
+  transaction<Result>(run: (rows: LogRows) => Result): Result
+}
+export type LogRows = {
+  head(): number
+  committed(id: string): number | undefined
+  append(entry: Committed): void
+  entries(from: number, to: number): readonly Committed[]
+  file(path: string): Json | undefined
+  files(): Iterable<readonly [string, Json]>
+  writeFile(path: string, value: Json | undefined): void
+}
+export type BlobStore = {
+  has(hash: Sha256): Promise<boolean>
+  read(hash: Sha256): Promise<Uint8Array | undefined>
+  write(hash: Sha256, bytes: Uint8Array): Promise<void>
+}
+export type AuthoritativeLog = Pick<SyncPort, 'submit' | 'history' | 'reconcile'> & {
+  open(since?: number): SyncSnapshot
+}
+export declare function authoritativeLog(
+  storage: LogStorage,
+  blobs: BlobStore,
+  kinds: ReadonlyMap<string, ContentKind>,
+): AuthoritativeLog
+```
+
+**One change at a time, also while it waits.** Asking R2 whether a blob exists is asynchronous. During that wait a Durable Object may start the next request, and two submits could then check against the same head. So `authoritativeLog` keeps its own queue. `submit` and `reconcile` enter it, ask for the blobs, and then read the head, check and write inside one synchronous storage transaction. The next one starts after that. A test submits two conflicting transactions while the first one waits for its blob.
+
+The binding file describes the platform objects with structural types. It adds no dependency, account or deployment. Deploying it belongs to Spec B.
+
+**Limits to design for** (from the provider's published limits, section 13): a SQLite-backed object holds 10 GB, and a row, string or blob holds at most 8 MB. The Framework stays far below that on purpose, because a client reads these rows too: one transaction is limited to 1 MB of JSON, and one content file to 1 MB. Binary data never enters the log. The log is compacted by writing a new base snapshot, with one row for each file. Compaction keeps every transaction id for duplicate detection. After it, `open(since)` with an older revision answers `since: 'tooOld'` and all files.
+
+### 4.9 Edits while a game runs
+
+- A content edit reaches a running game between two ticks, by the swap in rule S23. All systems in one tick read the same files. `Events.contentReloaded` then runs before the phase `input`.
+- **Authoring edits and runtime changes are different things.** A crate the player moved is simulation state (`changeObject3D`, `state.changes`). A crate the author moved is a transaction. A tool shows both and never writes the first into a content file without an explicit "keep this change" step.
+- A recorded play that contains live edits stores them in the optional `edits: {tick, transaction}[]`. Replaying applies each before its tick. This gives the save, reload and replay parity that C1 asks for, including edits made during play.
+- A preview during a drag is a content set too, and is recorded the same way. When the drag is cancelled, the set from before comes back with a second entry.
+
+**While the game is paused** no tick runs, so nothing may change in the simulation. A person who edits a paused game still wants to see the edit.
+
+```ts
+/** For tools. Draws the simulation with another content set. The simulation is not touched. */
+export declare function swapPaused(renderer: Renderer, simulation: Simulation, next: ContentSet): void
+```
+
+1. `swapPaused` gives `next` to the renderer alone. `onPrepare` and `onDraw` run once and read it. The tick, the saved state, the entities and `hashState(simulation.state)` are the same before and after. A test compares them.
+2. The simulation gets the set with the first tick after the pause, by the ordinary swap of rule S23, recorded at that tick. If ten edits were made in the pause, it is one swap to the last set.
+3. A new thing in a scene file is drawn from the file while the game is paused. It becomes an entity in the first tick after the pause.
+4. **At tick 0,** before the first tick of a run, there is nothing to keep. An edit there makes a new simulation from the new set with the same seed. An editor shows the game in this state most of the time.
+5. **Stop** makes a new `Simulation` from the content as it is now, with the seed and the start options of the last run, and leaves it at tick 0. It never goes back to an old content set.
+
+`Remote` offers this as `content.swapPaused`, and `content.preview` uses it when the game is paused (section 6.6).
+
+### 4.10 Git and the op log
+
+Both can be edited, so the Framework defines how they meet. The merge policy and its screens belong to Spec B.
+
+```ts
+/** Written to `automata.sync.json` by an export from the log to Git, and committed with the files. */
+export type SyncMark = {
+  readonly revision: number
+  /** Of all content files at that revision. */
+  readonly contentHash: string
+  /** Files with an open conflict. Each keeps its own older base until somebody decides. */
+  readonly open?: readonly { readonly file: string; readonly commit: string; readonly contentHash: string }[]
+}
+export type ReconcileRequest = {
+  readonly mark: SyncMark
+  /** The files as they were in Git at the mark. Checked against `mark.contentHash`. */
+  readonly baseFiles: ContentFiles
+  /**
+   * For each file in `mark.open`, that file as it was at its own older commit.
+   * Needed when `mark.open` is not empty. Each one is checked against its own `contentHash`.
+   */
+  readonly openBaseFiles?: ContentFiles
+  /** The files as they are in Git now. */
+  readonly files: ContentFiles
+  readonly commit?: string
+  /** Decisions for files that came back as conflicts. */
+  readonly resolutions?: Readonly<Record<string, 'git' | 'log' | { readonly merged: Json }>>
+}
+export type ReconcileResult =
+  | {
+      ok: true
+      /** Files whose Git edits are now in the log. */
+      accepted: readonly string[]
+      /** Files that were left alone. The rest is accepted all the same. */
+      conflicts: readonly { file: string; conflicts: readonly Conflict[] }[]
+      mark: SyncMark
+    }
+  | { ok: false; reason: 'wrong-base'; files?: readonly string[] }
+  | { ok: false; reason: 'missing-blobs'; blobs: readonly Sha256[] }
+```
+
+1. An export from the log to Git writes canonical files and the mark, with the revision and the content hash.
+2. **The caller brings the base.** The tool reads the content files from the last commit that changed `automata.sync.json` and sends them as `baseFiles`. The log checks their hash against the mark. It never needs to keep an old snapshot, so it may compact at any time. If the hash differs, the result is `wrong-base`. It never guesses.
+   - **A file with an open conflict has another base.** Its base is the file at the commit in `mark.open`, because that is the last state both sides agreed on. The tool reads each one from its commit and sends it in `openBaseFiles`. The log checks it alone, with the `contentHash` of that entry. A missing or wrong one gives `wrong-base` with the file's key.
+   - `baseFiles` still holds all files at the mark, so its hash can be checked. For an open file the log then uses the entry from `openBaseFiles` in the comparison.
+3. The tool uploads missing blobs before it calls `reconcile`.
+4. The log runs `diffFiles(base, files)`, where `base` is chosen for each file as in point 2, and makes **one transaction per connected part**: files that refer to each other's new or renamed ids stay together. Each is applied to the current head by the author `git`. An op carries its old value, so a remote edit to the same path is found with no history.
+5. One conflict does not block the rest. Accepted parts are committed. The others come back with both values. The person or the agent decides for each file: `git`, `log`, or a merged value. The next call sends these as `resolutions`.
+6. The result holds the new mark. A file that is still open keeps its old commit and hash in `open`, so the next reconcile compares the right pair. When it is decided, it leaves `open`. A test takes one file through three reconciles while another person edits it in the log: open, open again, decided.
+7. The transaction id is the hash of the base hash, the new content hash and the file names. Running the same reconcile twice changes nothing the second time.
+
+### 4.11 Reference graph and safe rename
+
+```ts
+export type ReferenceNode = {
+  readonly kind: string
+  readonly id: string
+  readonly file: string
+  /** Where the id is written in that file. */
+  readonly path: ContentPath
+}
+export type ReferenceEdge = {
+  readonly file: string
+  readonly path: ContentPath
+  readonly kind: string
+  readonly id: string
+  readonly found: boolean
+}
+export type CodeMention = { readonly file: string; readonly line: number; readonly id: string }
+export type ReferenceGraph = {
+  readonly format: 1
+  readonly nodes: readonly ReferenceNode[]
+  readonly edges: readonly ReferenceEdge[]
+  /** Ids that also appear as text in the game's source code. Empty when no source was given. */
+  readonly code: readonly CodeMention[]
+}
+export declare function referenceGraph(
+  files: ContentFiles,
+  kinds: ReadonlyMap<string, ContentKind>,
+  sourceFiles?: ReadonlyMap<string, string>,
+): ReferenceGraph
+/** Fails when the new id is taken, is not a valid id, or the file name is taken. */
+export declare function renameOps(
+  files: ContentFiles,
+  graph: ReferenceGraph,
+  kind: string,
+  from: string,
+  to: string,
+): Result<readonly AtomicOp[]>
+```
+
+```ts
+/** Every check that needs only content: schemas, keys, canonical form, references, `check` of each kind, budgets. */
+export declare function checkProject(
+  files: ContentFiles,
+  kinds: ReadonlyMap<string, ContentKind>,
+  options?: {
+    /** Checks that extensions and tool modules add. */
+    checks?: readonly ((project: ProjectView) => readonly ContentProblem[])[]
+    /** What is known of the assets, by path. Without it a missing asset is not reported. */
+    assets?: ReadonlyMap<string, { readonly bytes: number; readonly sha256?: Sha256 }>
+    sourceFiles?: ReadonlyMap<string, string>
+  },
+): readonly ContentProblem[]
+```
+
+- **One check, everywhere.** `checkProject` is in `core`, is pure and imports nothing from Node. `automata check` reads the folder, calls it and prints. A tablet reads the folder through `FolderFiles` and calls the same function. Checks that start a program, such as `tsc`, stay in the CLI and are not part of it.
+- **References come from the fields.** A field with `reference: 'material3D'` is an edge. Nobody writes it a second time. `moreReferences` on a kind is only for what a field cannot say, and today that is one case: the picture `<id>-normal` that belongs to a sprite. The `LinkCheck` entries in today's `Extension.links` become field metadata, so there is one source for checks and for the graph.
+- `automata check --graph` prints it as JSON. The same data is an MCP result.
+- `automata rename <kind> <from> <to>` makes one transaction: a `set` of the id at the node's `path`, a `set` for every edge that names it, a `renameFile` if the file name follows the id, and the manifest line. `renameOps` needs the files, because an op holds the old value.
+- **Code is reported and never edited.** A string such as `playSound(simulation, 'coin')` cannot be renamed safely by a content tool. The command lists the lines and stops unless `--code-reviewed` is given.
+- A rename also breaks old saves that hold the id. The command says when the kind is named in saved state and prints the version step to add.
+
+---
+
+## 5. Unified 3D render core and executable render graph
+
+### 5.1 One shared core, and one 3D package with its looks
+
+| Entry | Holds | May import |
+| --- | --- | --- |
+| `@automataframework/core/render` | Device, programs, targets, drawing contexts, screen filters and the shader pieces that 2D and 3D share. No 2D and no 3D idea in it. | `core` |
+| `@automataframework/3d` | The render graph, materials, lights, cameras, figures, `module3D`, and the small `plainLook3D()` | `core`, `core/render` |
+| `@automataframework/3d/vintage` | `vintageLook3D()`, its nodes and shaders | `core/render`, and `3d` internals listed in the layer map |
+| `@automataframework/3d/modern` | `modernLook3D()`, its nodes and shaders | Same |
+| `@automataframework/3d/scene`, `/bake` | As today: usable in Node with no GPU. `/scene` gains the `sectors3D` schema. | `core` |
+
+**S18. The render graph lives in `3d`. What 2D and 3D share lives in `core/render`.** Only 3D is known to need a graph: a Modern frame on Ultra has more than 20 passes, and many read each other's pictures (section 5.4). 2D light is planned as PixiJS filters, and PixiJS puts those in order itself. So the graph has one user, and it stays with that user, under the names `RenderNode3D`, `RenderGraph3D`, `createRenderGraph3D` and `NodeTrace3D`.
+
+The spike A-01b measures whether this is enough (section 3.11). Only if its answer is "the graph" does A-25c move the code that sorts and runs nodes into `core/render`. The four public names stay in `3d`, so no game changes. In both cases a 2D game never depends on the 3D package.
+
+`core/render` is a second entry point of `core` and not a new package, because A1 asks for fewer packages. The root entry of `core` never imports it, so rules and tests still run in Node with no GPU, and a bundle test proves it.
+
+`tests/dimension-names.test.ts` asks every export of `2d` to end in `2D` and every export of `3d` to end in `3D`. It is extended in A-09 and A-22 to read the new entry points `core/render`, `3d/vintage` and `3d/modern`, and to fail on a public name that shadows a TypeScript global such as `Pick`. Shared names need a shared home. `Stage` is already on that test's short list of names that are the same in both, and keeps its name.
+
+A game that imports only `/vintage` must not ship Modern shaders. A bundle test builds one game per look and fails if a shader name from the other look appears. Vintage and Modern never import each other.
+
+Source size at the baseline: `3d` 8,792 lines, `vintage-3d` 2,839, `modern-3d` 3,860, together 15,491.
+
+### 5.2 `module3D`
+
+```ts
+export type ModuleOptions3D = {
+  looks: readonly LookDefinition3D[]
+  /** An environment3D or scene3D id. */
+  scene?: string
+  /** A look3D id. The manifest's look3D is the default. */
+  look?: string
+  /** Added in A-25. */
+  filters?: readonly ScreenFilter[]
+  /** Added in A-24a. */
+  nodes?: readonly RenderNode3D[]
+  /** Runs after `onPrepare` and before the look draws. It may change what this frame draws. */
+  beforeDraw3D?(draws: FrameDraws3D, renderer: Renderer): void
+}
+export declare function module3D(options: ModuleOptions3D): Module
+
+/** What this frame is about to draw. */
+export type FrameDraws3D = {
+  readonly camera: CameraView3D
+  readonly figures: readonly FigureDraw3D[]
+}
+export type FigureDraw3D = {
+  readonly figure: string
+  readonly layer: number
+  readonly layerMask: number
+  /** The object the game gave to `drawFigure3D`, to know its own draws again. */
+  readonly tag?: object
+  readonly regions: Uint8Array | undefined
+  setColours(colours: Uint8Array): void
+}
+/** Adds a soft dark patch under a thing for this frame. Call it from `onPrepare`. */
+export declare function drawContactPool3D(renderer: Renderer, pool: ContactPool3D): void
+export type ContactPool3D = { position3D: Vector3D; radius: number; strength: number; aspect?: number }
+
+/** What a look function returns. A studio can write one. */
+export type LookDefinition3D = {
+  readonly name: string
+  readonly lighting: 'plain' | 'retro' | 'physical'
+  readonly settings: ContentKind
+  /** The quality levels this device can run. Empty when it can run none. */
+  supports(gpu: GpuInfo): readonly QualityLevel[]
+  nodes(core: RenderCore, settings: LookSettings3D, quality: QualityLevel): readonly RenderNode3D[]
+  /** Turns a unified material into this look's uniforms and textures. */
+  material(material: Material3D, core: RenderCore): MaterialBinding3D
+}
+/** A material as one look reads it. */
+export type MaterialBinding3D = {
+  readonly shader: ShaderSource
+  readonly choice: ShaderChoice
+  /** The uniform values, in the order in which the shader file declares them. */
+  readonly values: Float32Array
+  readonly textures: Readonly<Record<string, GpuTexture>>
+  /** False when it must be drawn after everything solid. */
+  readonly solid: boolean
+}
+/** Flat colour and depth, with no light. For tests and small fixtures. */
+export declare function plainLook3D(): LookDefinition3D
+/** In `@automataframework/3d/vintage` and `@automataframework/3d/modern`. */
+export declare function vintageLook3D(): LookDefinition3D
+export declare function modernLook3D(): LookDefinition3D
+
+/** The scene file, and the two calls that place its things. `Scene3D` and `SceneChange3D` are today's types. */
+export declare const scene3D: ContentKind<Scene3D>
+/** Where the file puts a thing. An unknown name throws and lists the closest ones. */
+export declare function placeOf3D(scene: DeepReadonly<Scene3D>, path: string): Vector3D
+/** Changes a thing of the running scene. The change is saved with the game and never written to the file. */
+export declare function changeObject3D(simulation: Simulation, path: string, change: SceneChange3D): void
+
+export declare const render3D: RendererKey<Render3D>
+export type Render3D = Stage & {
+  setLook(change: string | Partial<LookSettings3D>): void
+  look(): Readonly<LookSettings3D>
+  readTargets(): Promise<Targets3D>
+}
+```
+
+`module3D` registers the kinds that every 3D game needs (`scene3D`, `figure3D`, `sectors3D`, `look3D` and so on). The `kinds` option and `studioShell` exist today only to do that by hand. Like `module2D`, it imports its GPU code only in `openRenderer` (rule S22).
+
+**`plainLook3D()` stays.** `packages/sample-3d` uses the plain look, `REVIEW.md` asks reviewers to check `plain` on every affected route, and `tests/examples-3d-shell.test.ts:70` expects the choice. It becomes a small look definition with one node. `R5-8`, which removes the old fixtures, decides about it later. `automataLook3D` and looks written as one shader string go away.
+
+**Two hooks keep existing games working.** `examples-3d/seams` wraps `FramePipeline3D.draw` today to recolour figure batches. It moves to `beforeDraw3D`. The 3D starter and others change contact shadows each frame through `vintage.update({ contactPools })`. They call `drawContactPool3D` for each pool.
+
+**How A-10 can land before the graph exists.** The types of this section need units that come later: `ProgramManager` (A-21), `RenderCore` (A-22), `RenderNode3D` (A-23), `Material3D` (A-24a), and `ScreenFilter` (A-25). So the options grow, and each step compiles by itself.
+
+| Unit | `ModuleOptions3D` | `LookDefinition3D` |
+| --- | --- | --- |
+| A-10 | `looks`, `scene`, `look`, `beforeDraw3D` | Opaque: `{ readonly name: string }` and a private brand. Only the three look functions can make one. |
+| A-24a | and `nodes` | The full type above, so a studio can write a look |
+| A-25 | and `filters` | No change |
+
+Until A-24a each look is still a `FramePipeline3D` inside. A private `LookAdapter3D` in `module3D` wraps it. A-24a replaces the inside and deletes the adapter and `FramePipeline3D`. Every step only adds, so no game changes twice.
+
+### 5.3 The render core
+
+```ts
+export type GpuInfo = {
+  readonly api: 'webgpu' | 'webgl2'
+  readonly name: string
+  readonly limits: { maxTextureSize: number; maxColourTargets: number; storageBuffers: number }
+  readonly features: ReadonlySet<string>
+}
+export type NativeGpu =
+  | { api: 'webgpu'; device: GPUDevice }
+  | { api: 'webgl2'; context: WebGL2RenderingContext }
+/** Opens a device on the canvas, or uses one that is already open. */
+export declare function openRenderCore(source: HTMLCanvasElement | NativeGpu): Promise<RenderCore>
+export type RenderCore = {
+  readonly gpu: GpuInfo
+  readonly native: NativeGpu
+  readonly programs: ProgramManager
+  readonly targets: TargetSet
+  buffer(name: string, use: 'uniform' | 'storage' | 'vertex' | 'index', bytes: number): GpuBuffer
+  texture(name: string, description: TextureDescription): GpuTexture
+  renderTexture(name: string, description: RenderTextureDescription): RenderTexture
+  /**
+   * Lets a pass read a picture that another library made on the same device. The core never frees it.
+   * A-25c adds this, and only if A-01b chose the graph for 2D light. For PixiJS the picture is
+   * `renderer.texture.getGpuSource(source)` on WebGPU and `renderer.texture.getGlSource(source).texture` on WebGL2.
+   */
+  wrapTexture?(name: string, native: GPUTexture | WebGLTexture, description: TextureDescription): GpuTexture
+  bytes(): { textures: number; buffers: number }
+  shutdown(): void
+  destroy(): void
+}
+
+/** The formats that the looks use today. A node that wants another one asks `native`. */
+export type TextureFormat =
+  | 'rgba8unorm' | 'rgba16float' | 'rg16float' | 'r16uint' | 'rgba32float' | 'depth24plus' | 'depth32float'
+export type TextureDescription = {
+  readonly width: number
+  readonly height: number
+  readonly format: TextureFormat
+  readonly shape?: 'flat' | 'cube' | 'array'
+  /** For `array`. A cube always has 6. */
+  readonly layers?: number
+  /** 1 when left out. */
+  readonly mipLevels?: number
+  readonly use: readonly ('read' | 'target' | 'storage' | 'copy')[]
+  readonly filter?: 'linear' | 'nearest'
+  readonly wrap?: 'clamp' | 'repeat'
+}
+export type GpuTexture = {
+  readonly name: string
+  readonly description: TextureDescription
+  readonly bytes: number
+  readonly native: GPUTexture | WebGLTexture
+  write(pixels: ArrayBufferView<ArrayBuffer> | ImageBitmap, place?: { layer?: number; mipLevel?: number }): void
+  destroy(): void
+}
+export type GpuBuffer = {
+  readonly name: string
+  readonly use: 'uniform' | 'storage' | 'vertex' | 'index'
+  readonly bytes: number
+  readonly native: GPUBuffer | WebGLBuffer
+  write(data: ArrayBufferView<ArrayBuffer>, atByte?: number): void
+  destroy(): void
+}
+/** The pictures of one view, by name. All follow its size. */
+export type TargetSet = {
+  readonly width: number
+  readonly height: number
+  /** `scale` is a share of the view's size. `history` also keeps the picture of the frame before. */
+  add(name: string, options: { format: TextureFormat; scale?: number; history?: boolean; storage?: boolean }): void
+  get(name: string): GpuTexture
+  /** Undefined in the first frame, after a resize and after a camera cut. */
+  previous(name: string): GpuTexture | undefined
+  /** Forgets every earlier frame. */
+  forget(): void
+  resize(width: number, height: number): void
+  destroy(): void
+}
+```
+
+The core owns every GPU object it makes and counts its bytes. It replaces the copied helpers: `resources3D`, `buffer3D`, `unpackDepth3D`, `readTexture3D`, `glRead3D`, `targetTextures3D`, `gpuPipeline3D`, `glPipeline3D`, `gpuDraw3D`, `glDraw3D` and `pipeline3D`. `native` stays available, because a node that needs a raw device should not need a fork.
+
+**Targets.** The shared set stays what it is now: colour (`rgba8unorm` or `rgba16float`), depth and `owner` (`r16uint`). An owner id above 65,535 is an error with the object's name. Widening the target would double its memory and is not needed by any current scene.
+
+```ts
+export type RenderTextureDescription = {
+  width: number
+  height: number
+  colour: 'rgba8unorm' | 'rgba16float'
+  depth?: boolean
+  owner?: boolean
+}
+/** An off-screen target: a mirror, a security screen, a portrait, an editor thumbnail. */
+export type RenderTexture = {
+  readonly name: string
+  readonly width: number
+  readonly height: number
+  /** Can be used as a material map from the next frame on. */
+  readonly texture: GpuTexture
+  read(): Promise<Uint8Array>
+  destroy(): void
+}
+/** In `3d`: makes a picture to draw into, for a game that never sees the `RenderCore`. Whoever makes it calls `destroy`. */
+export declare function createRenderTexture3D(
+  renderer: Renderer,
+  name: string,
+  description: RenderTextureDescription,
+): RenderTexture
+/** In `3d`: draws the scene from another camera into a texture. */
+export declare function renderView3D(renderer: Renderer, into: RenderTexture, view: SecondView3D): void
+export type SecondView3D = {
+  readonly camera: CameraView3D
+  readonly look?: string
+  readonly filters?: readonly ScreenFilter[]
+  /** Leaves out everything above this height, in metres. A floor plan needs it. */
+  readonly cutAt?: number
+}
+```
+
+**Each view has its own memory of earlier frames.** Temporal AA, exposure and motion vectors read the frame before. If two views shared that, one would smear into the other. So each `RenderTexture` that `renderView3D` draws into gets its own `TargetSet`, its own last camera and its own exposure value, kept with the texture and freed with it. The main picture has the same three. What does not depend on a camera is drawn once for the frame and shared: poses, uploads and the static shadow maps. A cascade depends on the camera, so each view has its own.
+
+- A test draws the main view alone, and then again with two other views that show something else. The main picture is equal bit for bit, over 30 frames. Each other view equals the same view drawn alone.
+- `cutAt` is a shader feature, `CUT_ABOVE`. The scene is drawn without the parts above the height, also in the depth and `owner` pictures, so a click in a plan never hits the ceiling. Shadows still come from the whole scene.
+
+### 5.4 Nodes, graph and drawing contexts
+
+```ts
+/** In `core`, because the simulation, 2D and 3D all use it. */
+export type Projection =
+  /** `fieldOfView` is in degrees, from top to bottom. */
+  | { type: 'perspective'; fieldOfView: number }
+  /** `height` is how much of the world is shown from top to bottom, in world units. Pixels in 2D, metres in 3D. */
+  | { type: 'orthographic'; height: number }
+/** What a frame is drawn from. Worked out from the saved camera, which holds a running blend too. The renderer adds shake and `tickProgress`. */
+export type CameraView3D = {
+  readonly position3D: Vector3D
+  readonly target3D: Vector3D
+  readonly up3D?: Vector3D
+  readonly projection: Projection
+  readonly near: number
+  readonly far: number
+}
+
+/** What every frame knows. 2D and 3D add their own fields. */
+export type FrameView = {
+  readonly tick: number
+  /** How far this frame is between the last tick and the next one, from 0 to 1. */
+  readonly tickProgress: number
+  readonly milliseconds: number
+  readonly width: number
+  readonly height: number
+}
+export type FrameView3D = FrameView & {
+  readonly camera: CameraView3D
+  readonly draws: DrawList3D
+  readonly quality: QualityLevel
+  readonly photo: boolean
+  readonly fading: boolean
+}
+/** One step of a 3D frame. In `3d`. */
+export type RenderNode3D = {
+  readonly name: string
+  readonly reads: readonly string[]
+  readonly writes: readonly string[]
+  /** Only needed when reads and writes do not decide the order. */
+  readonly after?: readonly string[]
+  readonly before?: readonly string[]
+  when?(frame: FrameView3D): boolean
+  open?(core: RenderCore): void
+  resize?(core: RenderCore, width: number, height: number): void
+  run(drawing: DrawingContext<FrameView3D>): void
+  shutdown?(): void
+  destroy?(): void
+}
+/** What a node or a filter draws with. In `core/render`, because filters use it over 2D and 3D pictures. */
+export type DrawingContext<Frame extends FrameView = FrameView> = {
+  readonly core: RenderCore
+  readonly frame: Frame
+  readonly encoder: GPUCommandEncoder | null
+  target(name: string): GpuTexture
+  pass(description: PassDescription, draw: (pass: RenderPass) => void): void
+  /** Draws into another target with its own viewport. */
+  within(target: RenderTexture | string, draw: (drawing: DrawingContext<Frame>) => void): void
+}
+export type PassDescription = {
+  readonly name: string
+  /** `clear` is the colour to start from. Without it the pass draws over what is there. */
+  readonly colour?: readonly { readonly target: string | GpuTexture; readonly clear?: readonly number[] }[]
+  readonly depth?: { readonly target: string | GpuTexture; readonly clear?: number }
+  /** Only computes, and has no `colour` or `depth`. WebGPU only. */
+  readonly compute?: true
+}
+export type RenderPass = {
+  /** The inputs are given by the names that the shader file uses. A missing or unknown name is an error. */
+  use(program: ShaderProgram, inputs?: Readonly<Record<string, GpuBuffer | GpuTexture>>): void
+  vertices(buffers: readonly GpuBuffer[], indices?: GpuBuffer): void
+  /** Draws with the index buffer when `vertices` was given one. */
+  draw(count: number, instances?: number): void
+  compute(across: number, down: number, deep: number): void
+  /** In pixels of the target. */
+  area(part: Rectangle): void
+  readonly native: GPURenderPassEncoder | GPUComputePassEncoder | null
+}
+export type RenderGraph3D = {
+  readonly names: readonly string[]
+  run(frame: FrameView3D): void
+  trace(): readonly NodeTrace3D[]
+}
+export type NodeTrace3D = {
+  node: string
+  passes: number
+  draws: number
+  triangles: number
+  cpuMilliseconds: number
+  gpuMilliseconds: number | undefined
+  skipped: boolean
+}
+export declare function createRenderGraph3D(core: RenderCore, nodes: readonly RenderNode3D[]): RenderGraph3D
+```
+
+- `createRenderGraph3D` sorts nodes with the `ordered` function that sorts systems. A cycle, a missing target or two writers with no order between them is an error when the graph is built.
+- A graph is built when the look, tier, size or filter list changes. It is not rebuilt per frame. The graph makes one drawing context per node when it is built and uses it again, so no pool is needed.
+- The graph itself puts a debug group and a timestamp around each node. A node has no hooks for that.
+
+**The real order (measured in the draw code).** Today's `renderGraph3D` returns three separate lists and leaves out the shadow passes. It is not the order in which passes run. This table is, and A-23 must match it.
+
+| Order | Node | Low | Medium | High | Ultra |
+| ---: | --- | --- | --- | --- | --- |
+| 1 | `light-clusters` (compute) | | Yes | Yes | Yes |
+| 2 | `shadow-cascade-1` to `n`, then local shadow maps where the tier has them | 1 | 2 | 3 | 4 |
+| 3 | `forward` | Yes | Yes | Yes | Yes |
+| 4 | `ambient-occlusion`, `blur-x`, `blur-y` | | | Yes | Yes |
+| 5 | `colour-copy` | | Yes | Yes | Yes |
+| 6 | `clear-and-water` | | Yes | Yes | Yes |
+| 7 | `temporal-aa` | | Yes | Yes | Yes |
+| 8 | `exposure`, as a picture pass | | Yes | | |
+| 9 | `bloom-down-1` to `n` | | 3 | 4 | 6 |
+| 10 | `bloom-up-n` to `1`. On High and Ultra the last one also resolves the exposure histogram. | | 3 | 4 | 6 |
+| 11 | `composite` | | Yes | Yes | Yes |
+| 12 | `present` | Yes | | | |
+
+`fade` and `photo` are in today's lists, and a search finds no Modern code that draws them. A-23 does not add empty nodes for them. The unit that writes such a pass adds a node with `when(frame)`: `fade` runs only while something fades, and `photo` only in photo mode. **The first proof of A-23** is that the names the graph runs equal a recording of the passes that today's code encodes, for each tier and option set. A-01 makes that recording by wrapping `beginRenderPass`, `beginComputePass` and `drawArrays`. The lists from `renderGraph3D` are not the reference.
+
+### 5.5 Shader files and `ProgramManager`
+
+**Files.** Shaders sit in the package that uses them. A-21 makes `3d/src/shaders/{shared,plain,vintage,modern}` and `build-3d/src/shaders/measure.wgsl`. The pieces for colour, full-screen drawing and filters start in `3d/src/shaders/shared` too. A-22 makes `core/render` and moves them to `core/src/render/shaders`. `2d/src/shaders` comes with the first 2D shader, in A-25.
+
+**What the strings do today.** 163 places put a value or a piece of text into a shader with `${...}` (measured, in 32 files). Two more places build a shader by other means. They fall into six groups, and each has one replacement:
+
+| Today | Example | Replacement |
+| --- | --- | --- |
+| A shared piece of code | `${skinWGSL}`, `${gradeGLSL}` | `#include "shared/skin"` |
+| A table of numbers | `${thresholds}` and `${bayer}`, the same 16 numbers written in three files | `#include "shared/bayer"`. The file holds the table and the function that reads it. A parameter is never a list. |
+| A choice | `${skinned ? 'let skin=...' : ''}`, `${fading ? ... : ''}` | `#feature SKINNED` ... `#endfeature` |
+| A number or a type fixed when the program is made | `${levels}`, `${limit}` | `#param` |
+| A binding or a name that differs per user of the piece | `toneWGSL3D({ uniform: 'film', group: 0, binding: 9 })`, `sharpenGLSL3D('grade', 'image')`, and `boneRowsWGSL(0, 10)` next to `boneRowsWGSL(0, 11).replace('boneRows', 'priorRows')` | An include with arguments. One file may be included twice with different arguments. |
+| A program cut out of another one | `caster3D` in `sun-shadow/pass.ts` splits the text at `'@fragment'` and writes a new end | `#feature DEPTH_ONLY` in the same file. It holds the short fragment stage for shadows. |
+| Declarations made from what the text contains | `screenPasses3D` in `render-graph/screen.ts` looks for the words `linear` and `film[` in a body and writes the `@binding` lines | One `.wgsl` file for each pass, with its bindings written out |
+
+```wgsl
+#param LEVELS: u32 = 4
+#include "shared/fog"
+#include "shared/tone" (uniform = film, group = 0, binding = 9)
+#feature SHADOWS
+  let shade = shadowAt(position);
+#endfeature
+#feature !SHADOWS
+  let shade = 1.0;
+#endfeature
+```
+
+- Every directive is on its own line and is the same in both languages.
+- `#param NAME: type = default` declares a typed value: `u32`, `i32`, `f32`, `bool` or `name`. A `name` is replaced as a whole word and must be a legal identifier.
+- **How a number is written depends on where it is used.** WGSL allows an `override` only where the value may be chosen late. `@group`, `@binding`, `@location` and the size of an array need a value that is known when the text is read. So the build looks at each use:
+
+| Used in | WGSL | GLSL |
+| --- | --- | --- |
+| `@group(...)`, `@binding(...)`, `@location(...)`, `@workgroup_size(...)` | The number itself | `layout(location = ...)` with the number itself |
+| The size of an array, or a `const` made from it | `const NAME: u32 = 4u;` | `const` |
+| Only in the code of a function | `override NAME: u32 = 4u;`, so one compiled module serves several values | `const` |
+
+- An include with arguments fills the `#param` lines of the included file. An unknown argument or a wrong type is an error with the file and line.
+- **The same file may be included more than once.** With the same arguments the second one writes nothing. With other arguments it writes the text again. Then every name that the piece declares at the top level must come from a `name` parameter, or two pieces would declare one name. The build checks this and names both lines.
+- There are no expressions and no nested definitions. A language feature that cannot be expressed this way is written as a second file.
+- **`#version 300 es` is always line 1 of a GLSL program.** GLSL ES allows nothing before it, not even a comment. The build removes it from included files, writes it once, and starts the line table after it. A test checks the first bytes of every GLSL program.
+
+**S10. A small generator turns shader files into modules.** `tsc` does not copy `.wgsl` files, and a published package must work in Vite, Bun and Node without a plugin. `scripts/build-shaders.ts` resolves includes, keeps features and params as data and writes one module per entry point into a `generated/` folder beside the files. The folder is committed, listed in `generatedFolders`, marked `linguist-generated` and checked by a drift test, as the starter skill copies are. The raw files also ship in the package, so a studio can include them.
+
+Rejected: Vite `?raw` imports work only in Vite. JSON-like text imports are not supported by every runtime this repository supports. A shader language or a bundler plugin would be a new compiler dependency.
+
+```ts
+export type ShaderParameter = {
+  readonly name: string
+  readonly type: 'u32' | 'i32' | 'f32' | 'bool' | 'name'
+  readonly default: number | boolean | string
+}
+export type ShaderSource = {
+  readonly name: string
+  readonly wgsl?: string
+  readonly glsl?: { vertex: string; fragment: string }
+  readonly features: readonly string[]
+  readonly parameters: readonly ShaderParameter[]
+}
+export type ShaderChoice = {
+  features?: readonly string[]
+  parameters?: Readonly<Record<string, number | boolean | string>>
+}
+/** How a program writes its result. Part of the cache key. */
+export type DrawState = {
+  readonly blend?: 'none' | 'over' | 'add'
+  readonly cull?: 'none' | 'back' | 'front'
+  readonly depth?: { readonly test: boolean; readonly write: boolean }
+}
+/** A program that is compiled or on its way. */
+export type ShaderProgram = {
+  readonly name: string
+  readonly key: string
+  /** What the shader file declares, by name. `RenderPass.use` checks against it. */
+  readonly inputs: readonly { readonly name: string; readonly type: 'uniform' | 'storage' | 'texture' | 'sampler' }[]
+  readonly ready: boolean
+}
+export type ProgramManager = {
+  /** Adds a file's text to the include table. */
+  include(name: string, source: { wgsl?: string; glsl?: string }): void
+  program(source: ShaderSource, choice?: ShaderChoice, state?: DrawState): ShaderProgram
+  /** Compiles ahead of the first frame. Reports progress to the loading screen. */
+  prepare(list: readonly { source: ShaderSource; choice?: ShaderChoice }[]): Promise<void>
+  readonly count: number
+  shutdown(): void
+  destroy(): void
+}
+
+/** A studio's own shader as content, so a material can name it and a tool can show its fields. */
+export type ShaderFile = {
+  format: 1
+  id: string
+  kind: 'shader'
+  use: 'material' | 'filter'
+  wgsl?: string
+  glsl?: string
+  /** Shown in the inspector. Each becomes a uniform with this name. */
+  fields: readonly {
+    id: string
+    label: string
+    type: 'number' | 'colour' | 'vector2D' | 'vector3D' | 'image'
+    unit?: FieldUnit
+    start: Json
+    min?: number
+    max?: number
+  }[]
+}
+```
+
+- The cache key is the source name, the sorted feature list, the sorted parameters, the draw state and the target formats.
+- A compile error is mapped back through the line table to the `.wgsl` or `.glsl` file and line. This also applies to a studio's own shader.
+- An unknown feature, parameter or include is an error that lists the known names.
+- **Compile check on every pull request.** Unit A-01a compiles every program on WebGPU and WebGL2 in the fast gate (decision A10.2). It starts with the composed texts that A-01 records and moves to the files in A-21. A broken shader then fails before the merge and names its file and line.
+- **Migration proof.** Unit A-21 changes no picture. A-01 recorded the text and the frames of every program. There are two groups, and the unit's report lists which program is in which.
+
+| Group | Programs | Proof |
+| --- | --- | --- |
+| The same text | All that were joined from pieces in a fixed order | The composed text equals the text from A-01, after white space is made equal and each `override` or `const` is replaced by its value |
+| Another order of the same lines | Those from `screenPasses3D`, those from `caster3D`, and those that include one piece twice. Their binding lines were made from the content of the body, so they now stand in another order or in another place. | Each compiles on WebGPU, and on WebGL2 where it has GLSL. Each frame that uses it has the hash from A-01, on every tier. The set of lines is equal when the order is ignored. |
+
+**Language per shader (measured at the baseline).**
+
+| Set | Languages | Files today |
+| --- | --- | --- |
+| Shared draw, skin, light, grade, picture | WGSL and GLSL | 12 files in `3d`, 182 and 223 lines |
+| Vintage | WGSL and GLSL | 15 files, 451 and 482 lines |
+| Modern Low | WGSL and GLSL | Low forward, contact, FXAA, fog, image light, shadow filter, skinned PBR and splats, water-low |
+| Modern Medium to Ultra | WGSL only | GTAO, bloom, exposure, light clusters, motion vectors, high forward, screen, resolve, post, water surface, cascades |
+| Measurement | WGSL only | `build-3d` `measure.ts`, 31 lines |
+| 2D light nodes and filters | WGSL and GLSL | None today. Shared, because 2D must run on every phone. |
+
+### 5.6 Materials, lights and atmosphere
+
+```ts
+/** `#rrggbb`, in sRGB. The files hold colours in this form today. A look turns it into numbers once, when it binds. */
+export type Colour3D = string
+
+export type Material3D = {
+  readonly id: string
+  colour: Colour3D
+  roughness: number
+  metallic: number
+  emissive: Colour3D
+  normalStrength: number
+  opacity: number
+  repeat: readonly [number, number]
+  maps: { colour?: string; normal?: string; roughness?: string; metallic?: string; emissive?: string; occlusion?: string }
+  /** A `shader` content id. The look's standard shader is used when absent. */
+  shader?: string
+  /** Values for the fields of that shader. */
+  params?: Readonly<Record<string, Json>>
+  /** Only where one look needs a different value to match its approved picture. */
+  retro?: Partial<RetroMaterial3D>
+  physical?: Partial<PhysicalMaterial3D>
+}
+export type RetroMaterial3D = { texture: string; shine: number; tint: Colour3D }
+export type PhysicalMaterial3D = { directOnly: boolean; calibration: number; baked: string }
+
+type LightBase3D = {
+  readonly id: string
+  colour: Colour3D
+  shadow?: boolean
+  flicker?: { amount: number; speed: number }
+  retro?: { strength: number; radius: number }
+}
+/** Each type has exactly the fields it needs. */
+export type Light3D = LightBase3D &
+  (
+    | { type: 'point'; position3D: Vector3D; lumens: number; range: number }
+    | { type: 'spot'; position3D: Vector3D; direction3D: Vector3D; lumens: number; range: number; cone: { inner: number; outer: number } }
+    | { type: 'area'; position3D: Vector3D; direction3D: Vector3D; lumens: number; range: number; size: { width: number; height: number } }
+    | { type: 'sun'; direction3D: Vector3D; lux: number }
+  )
+export type Atmosphere3D = {
+  readonly id: string
+  time: number
+  sky: { top: Colour3D; horizon: Colour3D; ground: Colour3D }
+  fog: { colour: Colour3D; density: number; height: number }
+  rain: number
+  wind: { direction: number; speed: number }
+  sun?: Extract<Light3D, { type: 'sun' }>
+}
+```
+
+- **Overrides are how approved frames stay still.** Vintage lights use `strength` and `radius`. Modern lights use `lumens` and `range`. No conversion gives the same picture in both. The `retro` block keeps today's numbers. A new light may leave it out and get a documented conversion.
+- The `materials` and `lamps` blocks in `effects3D` move into the new kinds through a format upgrade.
+- **Names that clash today.** Each one has a single meaning after unit A-24a. There are no aliases (A2).
+
+| Name today | Where, and what it means there (measured) | After |
+| --- | --- | --- |
+| `Material3D` | `modern-3d`: physical shading inputs | The one material above. The old fields become `PhysicalMaterial3D` and `maps`. |
+| `Light3D` | `3d`: a sun direction and an ambient number | The one light above. The old pair becomes `SceneLight3D`, a private type. |
+| `PointLight3D` | Two shapes. Vintage has `radius` and `strength`. Modern has `range` and `lumens`. | `Light3D` with `type: 'point'` or `'spot'` |
+| `Sun3D` | Two shapes. Vintage has a colour and a strength. Modern has kelvin and lux. | `Light3D` with `type: 'sun'` |
+| `LightArea3D` | Two shapes. `3d`: a region of a scene with its own lighting. Modern: a centre, a radius and a brightness for exposure. | The region keeps the name. The other becomes `ExposureArea3D`. A lamp with a surface is `Light3D` with `type: 'area'`. |
+| `Atmosphere3D` | `vintage-3d`: a union of mood names | The one atmosphere above. The mood names become ids of files. |
+| `ContactPool3D` | The same type written twice, once per look | One type in `3d` |
+| `Grade3D` | One type in `3d`, exported a second time by `modern-3d` | One export: `GradeSettings`, beside `gradeFilter` in `core/render` |
+| `Filter3D`, `filters3D` | `3d`: a union of six grade preset names, and the table of them. `modern-3d` exports the table again. | Deleted. The six presets are `look3D` files. A screen effect is a `ScreenFilter`. |
+| `cloth3D`, `Cloth3D` | Two functions in `characters-3d`: one moves cloth particles, one reads a finished panel. `clothGLSL3D` and `clothWGSL3D` in `3d` are shader text. | `simulateCloth3D` and `readClothPanel3D`. The two texts become `shared/cloth` shader files. |
+| `loadPalette3D` | `3d`: loads the material pictures of a built environment. `build-3d`: reads a list of colours. | `loadMaterialPictures3D`, and the `palette` kind |
+| `renderGraph3D` | A function that returns pass names | Deleted. `createRenderGraph3D` makes a graph that runs. |
+| `vintageLook3D`, `modernLook3D`, `plainLook3D` | Two functions that return a pipeline, and one constant | Same names. All three are functions that return a look definition. |
+
+- `shader` on Vintage or on Low needs both languages. `automata check` reports a missing one, and the renderer falls back to the standard shader with the same maps.
+- New names spell `colour`, as 303 places in the source do. The saved field `color` in `shape2D` and `label2D`, and `colors` in particles, change through a version step in the unit that touches the kind.
+
+### 5.7 Filters
+
+```ts
+export type ScreenFilter = {
+  readonly name: string
+  /** scene: at render resolution, before upscaling. display: at screen resolution, after it. */
+  readonly space: 'scene' | 'display'
+  readonly settings: ContentKind
+  readonly shader: ShaderSource
+  /** Named so a player with reduced motion or flashing effects off gets a safe value. */
+  safe?(settings: Json, access: { lessMotion: boolean; lessFlashing: boolean }): Json
+  uniforms(settings: Json, frame: FrameView): Float32Array
+}
+export declare const gradeFilter: ScreenFilter
+export declare const crtFilter: ScreenFilter
+export declare const lcdFilter: ScreenFilter
+```
+
+| Filter | Space | In this spec |
+| --- | --- | --- |
+| `grade` | scene | The existing 17 controls and 6 presets, moved |
+| `crt` | display | New. Beam width, scan lines, mask, warp and glow. Off by default. |
+| `lcd` | display | New. Sub-pixel grid and slight persistence. Off by default. |
+| `pixel` | scene | Name reserved. Vintage Low/High Pixel is a later spec. |
+| Custom | either | A studio's own `ScreenFilter`, or a `shader` file with `use: 'filter'` |
+
+- `ScreenFilter` lives in `core/render`, so the same three filters work over 2D and 3D pictures.
+- Filters are a list in `look3D`: `filters: [{ id, name, settings, on }]`. Order in the list is order on screen inside one space. The list is edited with the same ops as other content.
+- In 3D the graph makes one render node of each filter, so it gets tracing, budgets and errors for free. In 2D the same filter becomes one PixiJS filter. The shader reads the picture and its size through one include, `shared/filter-input`. `3d` and `2d` each fill it with their own bindings, so the rest of the file is the same for both.
+- **The CRT filter is written from the physics of the screen and not from another shader.** The author of A-25 starts from the signal: a line of light with a Gaussian profile, whose width grows with brightness, a mask of red, green and blue stripes, and a curved glass. The unit writes these equations in its description first. Nobody opens an existing CRT shader for it. If somebody wants to use published code instead, its licence is read at the original source and recorded in `THIRD_PARTY_NOTICES.md` before a line is copied.
+- The shell's HUD and menus are HTML above the canvas, so a filter never distorts text. A screen inside the scene uses a `RenderTexture` with its own filter list.
+- The CRT and LCD pictures are new, and both are off by default, so no approved frame changes. **A-25 makes the pictures that the owner decides on.** For each of the two filters it renders four stills through `automata shot`: a 2D scene and a 3D scene, each at desktop size (1920 by 1080) and at phone size (390 by 844 at three pixels to one). `automata shot` has neither size today. It knows `phone` (375 by 667), `tablet` and `computer` (1440 by 900). A-25 adds `phone-390` and `computer-1920` to the list `sizes` in `tools/src/features/browser/open.ts:84-88` and to the choices of `--size` in `tools/src/features/commands/shot.ts:25`. The three old ones stay as they are. Beside each stands the same frame with the filter off. An independent visual review looks at them before the merge. They are provisional until the owner signs them off at `[!]` Gate A (section 10.6). They are new files, and no approved golden picture changes.
+
+### 5.8 Editor overlay
+
+- The overlay is drawn last, after the display filters and at screen resolution. In 3D it is one render node, `editor-overlay`, and may read depth to hide lines behind objects. In 2D it is one PixiJS layer above everything else. Only `editorModule3D()` or `editorModule2D()` adds it.
+- It draws `Gizmos3D`, and the marks that a tool sends: selection outlines, light and camera icons, sector plans, handles and the grid. Its data lives in the `Renderer`. `Simulation` has no reference to it.
+- **An editor camera for drawing only.** `editorCamera3D(renderer, view)` draws the frame from another place, in perspective or orthographic, while the game's own camera goes on unchanged. The simulation cannot see it, so looking around in an editor never changes a hash. `editorCamera2D(renderer, view)` does the same with pan and zoom.
+- `readTargets`, film capture, golden pictures and `RenderTexture` do not contain the overlay. A test draws one frame with and without an active overlay and compares the target hashes.
+- A production build that does not add the editor module contains none of its code. The bundle test checks this.
+
+```ts
+export type EditorView2D = { position2D: Vector2D; zoom: number }
+/** `null` gives the picture back to the game's camera. */
+export declare function editorCamera2D(renderer: Renderer, view: EditorView2D | null): void
+export declare function editorCamera3D(renderer: Renderer, view: CameraView3D | null): void
+export declare function editorModule2D(): Module
+export declare function editorModule3D(): Module
+
+/** One thing drawn over the picture. Places are in the world: pixels in 2D, metres in 3D. In `core`. */
+export type OverlayMark =
+  | { type: 'line'; from: Place; to: Place; width: number }
+  | { type: 'box'; low: Place; high: Place; turn?: Quaternion3D }
+  | { type: 'ring'; centre: Place; radius: number; facing?: Vector3D }
+  | { type: 'cone'; tip: Place; direction: Place; angle: number; length: number }
+  /** The edge of a thing, found in the `owner` picture. */
+  | { type: 'outline'; thing: string }
+  | { type: 'label'; at: Place; text: string }
+export type OverlayScene = {
+  readonly marks: readonly (OverlayMark & {
+    /** Given back by a pick, so a handle can be grabbed. */
+    readonly id?: string
+    /** The tool's own word, such as `grid` or `colliders`. A pane shows a list of them. */
+    readonly layer: string
+    readonly colour: string
+    /** What happens where something solid is in front. */
+    readonly behind: 'faint' | 'hidden' | 'onTop'
+  })[]
+}
+/** Replaces all marks. `null` removes them. */
+export declare function editorOverlay(renderer: Renderer, scene: OverlayScene | null): void
+
+/** One window onto the running game. All panes show one simulation and use one renderer. */
+export type ViewPane = {
+  readonly id: string
+  /** Its place on the canvas, in CSS pixels. */
+  readonly area: Rectangle
+  readonly view:
+    /** The game's own camera, in 2D or 3D. Made in A-25. */
+    | { type: 'game' }
+    /** Perspective in A-25. Orthographic, for a front or side view, from A-26 on. */
+    | { type: 'free'; camera: CameraView3D }
+    /** From above, orthographic. `cutAt` is a height in metres. Made in A-26. */
+    | { type: 'plan'; camera: CameraView3D; cutAt?: number }
+    /** A 2D scene with the editor's own pan and zoom. Made in A-25. */
+    | { type: 'flat'; view: EditorView2D }
+    /** The planes of a 2D scene tilted and pulled apart, so a person can see their order. Made in A-25b. */
+    | { type: 'layers'; view: EditorView2D; spread: number }
+  /** A share of the full size, from 0.25 to 1. */
+  readonly resolution: number
+  /** A pane that is not in use can be drawn less often. */
+  readonly framesPerSecond: number
+  /** The layers of the overlay to show here. */
+  readonly show: readonly string[]
+}
+/** At most three. `null` gives the whole canvas back to the game. */
+export declare function editorPanes(renderer: Renderer, panes: readonly ViewPane[] | null): void
+```
+
+- Every pane has its own targets and its own history (section 5.3). The first pane is the main picture. Each of the others is drawn into its own picture, with `renderView3D` in 3D and by drawing the same PixiJS stage again in 2D, and is then put on the canvas. Moving the camera in one pane never blurs another.
+- `editorOverlay`, `editorPanes` and the types they take live in `core`, because a tool uses the same two calls for both kinds of game. `Quaternion3D` moves there with `multiplyQuaternions3D` in A-05a.
+- A pane with `type: 'game'` holds what the player would see, with no marks unless `show` names them.
+- **The kinds of pane come in three units.** Each unit adds its forms to the type when it can draw them, so the type never promises a pane that does not work.
+
+| Unit | Panes |
+| --- | --- |
+| A-25 | `game`, `free` with a perspective camera, and `flat` |
+| A-25b | `layers`, because it needs the planes of that unit |
+| A-26 | `plan` with `cutAt`, and `free` with an orthographic camera for front and side views |
+
+### 5.9 Capability and fallback matrix
+
+| Capability | WebGPU | WebGL2 |
+| --- | --- | --- |
+| Plain and Vintage looks | Yes | Yes, same picture within the current test tolerance |
+| Modern Low | Yes, `rgba8unorm` targets | Yes |
+| Modern Medium, High, Ultra | Yes | **No.** The player gets Low and the setting says why. |
+| PBR, one shadow cascade, FXAA | Low and up | Low |
+| HDR targets, temporal AA, clustered lights, refraction, motion vectors, bloom, exposure | Medium and up | No |
+| GTAO | High at half size, Ultra at full size | No |
+| Local shadow maps, caustics | High and up | No |
+| Irradiance volumes, baked lightmaps | All Modern tiers that support them today | Low as today |
+| Splat figures | Yes | Yes |
+| Orthographic cameras | Yes | Yes |
+| `grade`, `crt`, `lcd` filters | Yes | Yes |
+| 2D sprites, tilemaps, planes, light nodes, bloom, palette snap | Yes | Yes |
+| Custom filter or material | WGSL | Only with GLSL. Otherwise it is skipped with a check warning. |
+| Compute nodes, `light-clusters` | Yes | No. A graph that needs one is refused at build time. |
+| `RenderTexture`, `owner` picking, editor overlay | Yes | Yes |
+| GPU timing | With `timestamp-query` | No. CPU time only. |
+
+Fallback order stays: lower resolution scale, then Medium, then Low, then Vintage. A lost device rebuilds the core from the plan and the `Renderer`. The simulation, the host and the settings keep their state, because none of them lives in the renderer (section 11.3).
+
+The `modernTiers3D` budgets do not change: pixel ratio, triangles, draws, lights, texture memory and GPU memory per tier. The graph trace is compared with them in the existing budget tests.
+
+---
+
+## 6. Ergonomics and the development spine
+
+### 6.1 The one-page surface
+
+`docs/cheatsheet.md` lists the whole beginner surface on one page, in the order a game needs it. A test extracts each line and compiles it, so the page cannot name a function that does not exist. The target is at most 120 lines.
+
+| Group | Calls |
+| --- | --- |
+| Start | `startGame(defineGame({ modules, shared, traits, systems }))`, `module2D()`, `module3D({...})` |
+| Your things | `const yard = shared('yard', { player: {...} })`, then `const { player } = simulation.shared(yard)` |
+| Your functions | `systems: { onStart, onTick, onPrepare, onDraw }`, and `group('combat', [applyHits], { after: ['movement'] })` |
+| Your files | `simulation.content(scene2D, 'yard')`, `placeOf2D(scene, 'coin')` |
+| Input | `isDown(simulation, action)`, `wasPressed`, `takePress`, `heldTicks`, `stick` |
+| Many things | `trait`, `relation`, `simulation.spawn`, `simulation.query(enemy, position2D)` |
+| Chance and end | `random(simulation)`, `win(simulation)`, `lose(simulation)` |
+| What happened | `simulation.trigger(Events.hit, { position2D: guard })`, `event`, `observe`, and rows in `config/feel.json` |
+| Time | `timerAfter(simulation, ticks)`, `timerDone`, `gameTick`, `startTween`, `startTimeline`, `startScene`, `stopScene` |
+| Sound and words | `playSound(simulation, id)`, `playMusic`, `popup`, `notice`, `hint` |
+| 2D | `clear2D(renderer)`, `drawRect2D`, `drawCircle2D`, `drawLine2D`, `drawText2D`, `drawSprite2D`, `drawTilemap2D`, `drawEntities2D`, `view2D` |
+| 2D scene, camera and movement | `playClip2D`, `cameraRig2D`, `useCamera2D`, `lightNodes2D(id)`, `drawOnPlane2D`, `lamp2D`, `movePlatformer2D` |
+| 3D scene | `loadScene3D`, `loadEnvironment3D`, `loadCharacter3D`, `spawnFigure3D`, `playClip3D`, `changeObject3D`, `placeOf3D` |
+| 3D view | `cameraRig3D`, `useCamera3D`, `cameraRay3D`, `project3D` |
+| 3D shapes | `createMeshBox3D`, `createMeshSphere3D`, `createMeshCapsule3D`, `createMeshCylinder3D`, `createMeshPlane3D`, `createMeshHeightmap3D` |
+| Images | `createImageColour`, `createImageGradient`, `createImageChecked`, `createImageNoise` |
+| Questions | `distance2D`, `distance3D`, `rayBox3D`, `raySphere3D`, `rayTriangle3D`, `rayMesh3D`, `boxesTouch3D`, `worldQuery3D` |
+| Debug | `drawGizmoLine3D`, `drawGizmoBox3D`, `drawGizmoSphere3D`, `drawGizmoText3D` |
+
+**S11. Full words, no exception (A8.5).** The mesh and image names say `create` in full, so the full-word check has no allow-list entry for them. `createImage*` lives in `core`, because 2D games need it too, so it needs no suffix.
+
+Generated meshes and images are pure functions. The noise functions take a seed. They return plain arrays, so they work in Node, in bakes and in tests.
+
+### 6.2 `CameraRig3D`
+
+```ts
+export type CameraMode3D = 'orbit' | 'shoulder' | 'firstPerson' | 'rail' | 'fixed'
+export type CameraRig3D = {
+  readonly id: string
+  mode: CameraMode3D
+  readonly pose: DeepReadonly<CameraPose3D>
+}
+export type CameraPose3D = {
+  position3D: Vector3D
+  target3D: Vector3D
+  projection: Projection
+  yaw: number
+  pitch: number
+}
+export type CameraRequest3D = {
+  mode?: CameraMode3D
+  /** Whom it follows. */
+  target?: Subject
+  /** A camera that stands in the scene file, by its path. It brings its own mode and settings. */
+  camera?: string
+  shot?: CameraShot3D
+  /** Turns round a point. The camera keeps its distance and height, and its aim moves to the point. */
+  orbit?: { centre3D: Vector3D; /** From -720 to 720, and not 0. Positive turns right. */ degrees: number; ticks: number }
+  rail?: CameraRail3D
+  /** How many ticks the camera takes to come here from where it was. 0 is a cut. Left out, it is `blend` in the cameras3D file. */
+  blendTicks?: number
+  /** For the blend, the turn and the ride. `smooth` when left out. */
+  ease?: 'smooth' | 'straight'
+  priority?: number
+}
+/** A projection that is left out stays as it was. */
+export type CameraShot3D =
+  | { position3D: Vector3D; target3D: Vector3D; projection?: Projection }
+  /** From the place of a scene object, by its path, along its own -z. */
+  | { object: string; projection?: Projection }
+/** A place on a rail counts its points: 0 is the first, 1 is the second, 1.5 is halfway to the third. */
+export type CameraRail3D =
+  | { id: string; /** 'follow' stays at the place nearest to the target. */ at: number | 'follow' }
+  /** A ride. From the first point to the last one when `from` and `to` are left out. */
+  | { id: string; from?: number; to?: number; ticks: number; /** Without it the aim stays as it was. */ aim3D?: Vector3D }
+export declare function cameraRig3D(simulation: Simulation, settings: string): CameraRig3D
+/** Returns the request's id. Give it to `releaseCamera3D` when the shot is over. */
+export declare function useCamera3D(simulation: Simulation, request: CameraRequest3D): string
+export declare function releaseCamera3D(simulation: Simulation, id: string, back?: Omit<HandBack, 'release'>): void
+```
+
+A request names at most one of `mode`, `camera`, `shot` and `orbit`. `rail` stands alone or with `mode: 'rail'`. `automata check` reports two in a file, and `useCamera3D` throws the same sentence.
+
+| Mode | Built from |
+| --- | --- |
+| `orbit` | `createOrbitCamera3D`, `updateOrbitCamera3D`, `orbitShot3D`, unchanged |
+| `shoulder` | `createShoulderCamera3D`, `updateShoulderCamera3D`, `shoulderShot3D`, unchanged |
+| `firstPerson` | New. The look input and angle code of `shoulder` with a zero-length arm at the eye socket |
+| `rail` | New `rail3D` content. The paused rail-camera draft is the source to port. |
+| `fixed` | A scene object or a shot |
+
+- The rig is simulation state, as the cameras are today, because `moveDirection3D` turns a stick by the camera's yaw. The angles, the arm and the request stack are saved, and the pose is worked out from them each tick.
+- **A blend is counted in ticks, so it is saved too.** While one runs, the rig holds the pose it began from and the number of ticks that have passed. A game that is saved in the middle of a blend goes on at the same tick of it after the load, and a rollback repeats it. Two things only are presentation and live in the `Renderer`: the camera shake of the feel table, and the smoothing between two ticks by `tickProgress` (section 2.4).
+- `useCamera3D` keeps a small stack in saved state, and `useCamera2D` uses the same stack code from `core`. The highest priority wins, and the newest wins a tie. Section 12.1 builds `CameraDirector3D` on it.
+- The camera collision arm and wall fade work the same in every mode that has a target.
+- A-26 moves `cameras3D` to format 3, which adds `firstPerson`, `rail` and `fixed` blocks and an optional `projection`. A file with only `fieldOfView` reads as perspective. The upgrade changes no result. Format 2 is the one from A-14, which writes `speed` in degrees (section 4.2). As a rule, a unit that changes a kind takes the next free number, and this spec names the number only where two units change one kind.
+
+**The six camera calls of today, and what each becomes.** The schemas are in `extensions/camera-steps-3d/steps.ts`. Each of them becomes one request, which A-26 makes and tests. The upgrade of `sequence` files comes later, in A-27. It turns each call into a `camera3D` step (section 12.1) and loses no field. `n` is `ticksFromSeconds(seconds)`.
+
+| Today | `shot` of the step | `ticks` of the step |
+| --- | --- | --- |
+| `camera.cut` with `position3D` and `target3D`, or with `object`, and `fieldOfView` | `{ shot, blendTicks: 0 }`. `fieldOfView` becomes `projection`. | 1 |
+| `camera.move` with the same, `seconds` and `ease` | `{ shot, blendTicks: n, ease }` | n |
+| `camera.orbit` with `around3D`, `degrees`, `seconds`, `ease` | `{ orbit: { centre3D, degrees, ticks: n }, ease }` | n |
+| `camera.rail` with `rail`, `from`, `to`, `target3D`, `seconds`, `ease` | `{ rail: { id, from, to, ticks: n, aim3D }, ease }` | n |
+| `camera.blend` with `camera` and `seconds` | `{ camera, blendTicks: n }`. Without `seconds` there is no `blendTicks`. | n, or the blend of the file |
+| `camera.reset` with `seconds` | `{ release: true, blendTicks: n }`. Without `seconds` there is no `blendTicks`. | n, or the blend of the file |
+
+*Measured:* only the schemas exist today. No code moves a camera by them yet. The rules for the movement are in the approved design of 2026-12-20 for cutscenes. The proof is in two parts:
+
+- **A-26 tests the camera alone.** One test for each row makes the request of the second column with `useCamera3D` or `releaseCamera3D`. It compares the pose of `cameraRig3D` at every tick with a short reference in the test that follows those rules. It also stops each one in the middle, saves, loads and compares the rest. No `sequence` file is read.
+- **A-27 tests the files.** It reads an old `sequence` file with all six calls, upgrades it, replays it, and finds the same poses. A run that ends with no release step gives the camera back with a cut, as that design says.
+
+**Orthographic 3D.** A top-down game, a strategy map and every editor plan view need a camera with no perspective. Today the whole path assumes one: `projection3D` takes `fieldOfView`, and `projectWithDepth3D` returns `w` as the distance, which is always 1 in an orthographic view. `Projection` (section 5.4) replaces `fieldOfView` in `CameraPose3D`, `CameraRequest3D`, `CameraView3D` and `cameras3D`. A-26 then changes each place that divides by depth:
+
+| Place | Change for orthographic |
+| --- | --- |
+| `projection3D` | A new `orthoLens3D(height, aspect, near, far)` beside the perspective lens, with depth from 0 to 1 as today |
+| `projectWithDepth3D` | It takes the view matrix too, because the joined matrix alone cannot give the distance. The new signature is below. In orthographic `distance` is the depth in view space. In perspective it is still `w`. |
+| `cameraRay3D` and picking | The ray starts on the near plane at the pointer, and all rays are parallel |
+| Shadow cascades | The slices are boxes and not cut pyramids. One cascade is enough, and its fit uses the same function. |
+| Splat figures | The size of a splat in pixels is `size * screenHeight / projection.height`, with no division by depth |
+| Light clusters | Slices are equal in depth and not logarithmic. The tile boxes are straight. |
+| GTAO, fog, water and temporal AA | View position from depth uses one shared `shared/view-position` include with a feature `ORTHOGRAPHIC` |
+| Level of detail and texture detail | From `projection.height` in place of distance |
+| Camera collision arm and wall fade | Unchanged. They work with positions. |
+
+```ts
+/** Everything that turns a place into a pixel. Made once for each view and frame. `Matrix4` is today's type. */
+export type CameraMatrices3D = {
+  /** From the world to the space of the camera. */
+  readonly toView: Matrix4
+  /** From the world to the picture. This is the one matrix that is passed around today. */
+  readonly toPicture: Matrix4
+  readonly projection: Projection
+}
+export declare function cameraMatrices3D(camera: CameraView3D, shown: View): CameraMatrices3D
+export declare function project3D(camera: CameraMatrices3D, shown: View, point: Vector3D): Projected3D
+/** `distance` is in metres in front of the camera, in both projections. */
+export declare function projectWithDepth3D(
+  camera: CameraMatrices3D,
+  shown: View,
+  point: Vector3D,
+): Projected3D & { distance: number }
+```
+
+Perspective results stay equal bit for bit, because its branch keeps today's arithmetic. Each row has a test with a box of known size: its picture must have the same number of pixels near and far.
+
+### 6.3 `BoneSocket3D`
+
+```ts
+export type BoneSocket3D = {
+  readonly id: string
+  readonly joint: string
+  position3D: Vector3D
+  rotation3D: Quaternion3D
+}
+/** In the world. `Matrix4` is today's type: 16 numbers, column by column. */
+export declare function socketPose3D(simulation: Simulation, figure: Entity, socket: string): Matrix4
+export declare function attachTo3D(simulation: Simulation, item: Entity, figure: Entity, socket: string): void
+export declare function detach3D(simulation: Simulation, item: Entity): void
+```
+
+Sockets are part of `figure3D`. The pose already lives in the simulation (`pose3D`), so a socket pose is deterministic and can start a hit test. `attachTo3D` is a Koota relation, so it is saved. A character's prop, a light in a hand and an effect origin all use the same call.
+
+### 6.4 Rays, boxes and picking
+
+```ts
+export type Ray3D = { readonly origin3D: Vector3D; readonly direction3D: Vector3D }
+export type RayCollision3D = { distance: number; position3D: Vector3D; normal3D: Vector3D } | null
+export type BoundingBox3D = { readonly low3D: Vector3D; readonly high3D: Vector3D }
+
+export type PickLayer = 'interface' | 'gizmo' | 'object' | 'ground'
+export type PickResult = {
+  readonly layer: PickLayer
+  readonly id: string
+  readonly entity: Entity | undefined
+  readonly position2D?: Vector2D
+  readonly position3D?: Vector3D
+}
+export type Picking = {
+  /** Interface first, then gizmos, then what is drawn, then physics. */
+  at(x: number, y: number, options?: { layers?: readonly PickLayer[] }): Promise<PickResult | undefined>
+  hovered(): PickResult | undefined
+}
+export declare const picking: RendererKey<Picking>
+```
+
+`PickResult` and `Picking` live in `core`. The name does not hide TypeScript's own `Pick`. A 2D stage answers with entities and interface elements, and a 3D stage uses all four layers.
+
+- `object` picks read one pixel of the `owner` target, so they match what the player sees, including splats and cut-out materials. The read is asynchronous on WebGPU.
+- `ground` picks use `worldQuery3D().ray`, which is exact and immediate.
+- The shell's elements win over the canvas. The browser's own hit test decides this, with the same rule the touch controls use.
+- **A pick is a view of one frame, so it cannot decide a simulation result by itself.** A click that affects the game becomes a recorded command with the entity's saved number. A gameplay ray, such as a shot, uses physics inside `onTick`.
+
+### 6.5 `Gizmos3D`
+
+`drawGizmo*3D(renderer, ...)` and `drawGizmo*2D(renderer, ...)` add one line, box, sphere or label for this frame. The list is cleared after the overlay node runs. The calls take `Renderer`, so a simulation system cannot make them. In a build without the editor module they do nothing and the bundler removes them.
+
+### 6.6 `Remote`: the development bridge
+
+`Remote` is a small set of named requests as JSON-RPC 2.0 messages. It lets a tool look at a running game. How the messages travel is a port, so the same handlers work in a browser tab, in a frame and on a tablet.
+
+```ts
+/** Carries messages both ways. It knows nothing about what they say. */
+export type RemotePort = {
+  /** `bytes` go beside the text and never inside it. A page hands them over without a copy. */
+  send(message: string, bytes?: readonly ArrayBuffer[]): void
+  onMessage(listener: (message: string, bytes: readonly ArrayBuffer[]) => void): () => void
+  onClose(listener: () => void): () => void
+  close(): void
+}
+/** Two pages that share a browser: a frame inside an editor, or a window it opened. */
+export declare function messagePort(target: Window, options: { origin: string; token: string }): RemotePort
+export type RemoteClient = {
+  call(method: string, params?: Json): Promise<Json>
+  /** For a method that answers with a picture or a file. */
+  callForBytes(method: string, params?: Json): Promise<{ readonly value: Json; readonly bytes: readonly ArrayBuffer[] }>
+  on(topic: string, listener: (value: Json) => void): () => void
+  close(): void
+}
+export declare function connectRemote(port: RemotePort): RemoteClient
+/** Runs inside the game. Part of `developModule()`. */
+export declare function serveRemote(renderer: Renderer, port: RemotePort): () => void
+```
+
+| Transport | Used by | Made in |
+| --- | --- | --- |
+| Vite development socket, which `liveContent()` already uses. Bytes follow the text as binary frames. | The CLI, MCP and a page on the same machine | `tools` |
+| `postMessage`, with a fixed origin and a token. Bytes are transferred. | A game inside a frame, also in an app on a tablet that has no local server | `core` |
+| In memory | Tests | `core` |
+
+The text of one message is at most 4 MB. A picture or a file goes as bytes and does not count.
+
+| Method group | Methods | Rule |
+| --- | --- | --- |
+| Plan | `plan.order`, `plan.kinds`, `plan.schema`, `plan.actions` | Read only |
+| Simulation | `simulation.state`, `simulation.query`, `simulation.entity`, `simulation.rules`, `simulation.hash`, `inspect.changes` | Read only. `simulation.rules` gives a `RuleTrace` with one entry for each condition (section 12.5). |
+| Time | `time.pause`, `time.step`, `time.resume`, `time.seek`, `time.snapshot`, `time.restore`, `time.preset`, `time.stop`, `time.play` | Section 12.5. `time.stop` makes a new simulation from the content as it is now (section 4.9). `time.play` gives everything recorded so far as an ordinary play file. |
+| Input | `input.command`, `input.hold`, `develop.startSequence`, `develop.trigger`, `develop.place` | Becomes recorded input |
+| Content | `content.read`, `content.submit`, `content.undo`, `content.graph` | Transactions only |
+| Preview | `content.preview`, `content.cancelPreview`, `content.swapPaused` | Swaps a content set in memory. Nothing is stored. Closing the connection cancels it. While the game is paused, `content.preview` does what `content.swapPaused` does: it draws the new set, and the tick and the hash stay (section 4.9). |
+| View | `view.camera`, `view.release`, `view.panes`, `view.overlay`, `view.shapes`, `view.uncovered`, `view.cutAt` | Changes what is drawn for the tool. The game's camera and the simulation do not change. |
+| Render | `render.trace`, `render.capture`, `render.look`, `render.pick` | They change the session, not the file and not the simulation |
+| Directors | `director.state`, `sequence.state`, `sequence.breakpoints`, `sequence.step`, `sequence.continue` | They pause and step ticks, as `time` does. They change no value. Section 12.1. |
+| Trying things out | `feel.preview`, `sound.heard`, `sound.moveEar`, `animation.preview`, `access.preview` | For this session only. Nothing is stored and nothing enters the simulation. |
+| Screens | `screens.check` | Read only |
+| Log | `log.subscribe` | Read only |
+
+**Two units make the methods.** A-30b makes the bridge, its three transports and every group above but two. A-30c makes those two, *Trying things out* and *Screens*. A call to a method that is not there yet is answered with the protocol's error "Method not found".
+
+**The methods for a tool's own view,** in words. They stand on top of the calls named here.
+
+| Method | Takes | Does or answers |
+| --- | --- | --- |
+| `view.panes` | `ViewPane[]`, or null | `editorPanes` (section 5.8). At most three panes from one simulation and one renderer. |
+| `view.overlay` | `OverlayScene`, or null | `editorOverlay` |
+| `view.shapes` | A pane, and optionally the paths of things | `PlacedThing` for each thing in view: its path, its words, its box in the world. A tool snaps and measures with these. |
+| `view.uncovered` | A rectangle, or null | Calls `Stage.setUncoveredArea`, so the game keeps its subject out from under a tool's panels |
+| `view.cutAt` | A pane, and a height or null | Changes only the height of a plan pane. A slider can call it for each frame. |
+| `render.pick` | A pane, a place in it, and the layers | `PickResult`. Without a pane it is the main picture. It reads that pane's own `owner` picture. |
+| `render.capture` | A pane, a size, `png` or raw pixels, with or without the marks | The picture as bytes, through `callForBytes`. Never as text. |
+| `sound.heard` | Nothing | `HeardSound[]`: what plays now, how loud, and why |
+| `sound.moveEar` | A place, or null | Hears the scene from there. `null` gives the ear back to the game. |
+| `animation.preview` | An entity or a figure, values for the parameters, and optionally a clip and a frame | Draws that pose for that figure. The simulation's pose does not change. |
+| `access.preview` | The player settings for motion, flashes, shake, rumble, text size, contrast and colour help | Applies them to the picture and the shell without saving them |
+| `feel.preview` | An event and a strength | Plays that row of the feel table with no event in the simulation (section 2.14) |
+| `screens.check` | The names of screens, sizes and languages. All when left out. | `ScreenProblem[]`, measured in the real page |
+
+```ts
+export type PlacedThing = {
+  readonly thing: string
+  readonly label: string
+  /** Pixels in 2D, metres in 3D. */
+  readonly low: Place
+  readonly high: Place
+  readonly plane?: string
+}
+export type HeardSound = {
+  readonly id: string
+  readonly sound: string
+  readonly bus: string
+  /** What reaches the ear, from 0 to 1. It is the product of `why`. */
+  readonly loudness: number
+  readonly at?: Place
+  readonly why: readonly { readonly what: 'file' | 'row' | 'distance' | 'bus' | 'quieter' | 'player'; readonly factor: number }[]
+}
+export type ScreenProblem = {
+  readonly screen: string
+  readonly element: string
+  readonly size: string
+  readonly language: string
+  readonly check: 'contrast' | 'target' | 'overlap' | 'cut' | 'wrap' | 'safeArea' | 'name' | 'focus' | 'movement'
+  readonly found: string
+  readonly needed: string
+}
+```
+
+- **Walls do not dampen sound today.** A search finds no such code in `core` or `worlds`. `sound.heard` therefore has no entry for it. The feature belongs to M4B.7, and it then adds the word `wall` to `why`.
+- **`screens.check` measures the page.** It opens each screen of the shell in the page, in each size and language that is asked for, and reads the real boxes and colours: contrast of text on what is behind it, size of touch targets, text that is cut off or wraps where it may not, elements that overlap or lie outside the safe area, missing names, focus order, and movement when the player asked for less. It then puts the page back.
+- **Three development commands.** A tool must be able to start a sequence, trigger an event and put the player somewhere. Writing into the simulation would be invisible to a replay. So `developModule()` registers three ordinary commands in A-30b, and `Remote` sends them as recorded input.
+
+```ts
+/**
+ * `develop.place` calls `placeSubject` of `core` (section 2.6), so most games give no option. A game gives its own when a
+ * new place is not enough, for example when it must also end a climb or empty a vehicle.
+ */
+export declare function developModule(options?: {
+  placeSubject?(simulation: Simulation, subject: Subject, place: Place): void
+}): Module
+```
+
+| Command | `params` | Does |
+| --- | --- | --- |
+| `develop.startSequence` | `id` | `SequenceRunner.start` |
+| `develop.trigger` | `event`, and at most seven flat values for its data | `simulation.trigger`. A name that no module declared is an error. |
+| `develop.place` | `x`, `y`, `z` in 3D, and `subject` | `placeSubject`. `subject` is a name as in section 2.6, and `player` when it is left out. It works in both starters with no added line. If the name finds nobody, the command fails, and the message shows the `player` line of `defineGame`. |
+
+A play or a test state that holds one of these can only be replayed with `developModule()`. `automata play --state` and `automata replay` add it by themselves when they find one, and say so. A production build refuses such a play with a plain sentence. An online room refuses the three commands.
+- There is no method that writes a value into `Simulation`. A tool that wants to change the game submits a transaction or a recorded command. That keeps every remote session replayable.
+- **A drag in a viewport** is: `view.camera` while the person looks around, `content.preview` for each move of a handle, then one `content.submit` on release or `content.cancelPreview` on Escape. Each preview is one content swap between two ticks (rule S23).
+- **Safety.** The Vite plugin has `apply: 'serve'`, so a build cannot contain it. A test searches the production bundle for the method names. The server makes a random token per start and gives it to the page it serves. A call without the token or with another origin is refused, on every transport. `messagePort` never accepts `*` as an origin. When the server listens on the local network for a phone, content writes are off unless the person turns them on.
+- `window.__automata` stays as the small surface the browser tests use. It becomes a thin client of the same handlers in A-30b.
+
+---
+
+## 7. Extension and studio seams
+
+### 7.1 The seams
+
+| A studio wants to add | Public seam | Core change needed |
+| --- | --- | --- |
+| Systems, state, events | `Module.build(engine)` | None |
+| A content kind | `engine.kinds(kind({...}))` or a JSON Schema file in `content/kinds/` | None |
+| An action for rules, or a step for sequences | `action({...})` with a schema for its settings | None |
+| A material effect | A `shader` file, and `Material3D.shader` that names it | None |
+| A render pass | `RenderNode3D` in `module3D({ nodes })`, or `LightNode2D` in `module2D({ nodes })` | None |
+| A change to what one frame draws | `beforeDraw3D` | None |
+| A screen effect | `ScreenFilter` in the `filters` of either module | None |
+| How a hit feels | Rows in `config/feel.json`, and events declared with `event<Impact>` | None |
+| A whole look | `LookDefinition3D` in `module3D({ looks })` | None |
+| An asset format | `assets.add(loader)` in `Module.load` | None |
+| A volume that acts on what is inside it: wind, a force, a trigger, breaking things | `effector3D` or `effector2D` component, or a custom effect | None |
+| A door that stops blocking | `setShapeEnabled3D(simulation, body, shape, enabled)`, which exists today without its first argument | None |
+| Another base figure | A `baseFigureTemplate3D` file and a `.glb` (section 12.8) | None |
+| Screens, HUD items, tabs | The existing `ShellExtension` | None |
+| Commands, checks, bakes | `ToolModule.commands` and `checks` | None |
+| An export platform | `ToolModule.targets` | None |
+| A storage service | `SyncPort` | None |
+| A host platform | `HostPort` | None |
+| All of these in one folder, on or off | `extension.json` (section 7.3) | None |
+
+### 7.2 Effectors and colliders
+
+**An effector is a volume that acts on what is inside it.** This is owner decision A10.3. Wind, a pull, drag and a trigger are built in. An extension adds its own effect, such as breaking what it touches, without a change here.
+
+```ts
+type EffectorBase = {
+  readonly id: string
+  /** 'wind', 'attract', 'repel', 'drag', 'trigger', or a name that an extension registered. */
+  effect: string
+  /** Newtons for bodies. Springs and particles scale it by their own mass. A trigger ignores it. */
+  strength: number
+  affects: readonly ('bodies' | 'springs' | 'particles')[]
+  enabled: boolean
+  /** Settings of an extension's own effect, checked by its schema. */
+  params?: Json
+}
+export type EffectorShape3D = { box: Vector3D } | { sphere: number }
+export type Effector3D = EffectorBase & { shape: EffectorShape3D; direction3D?: Vector3D }
+export type EffectorShape2D = { box: Vector2D } | { circle: number }
+export type Effector2D = EffectorBase & { shape: EffectorShape2D; direction2D?: Vector2D }
+
+/** Built-in events for every effector, so rules and observers can use any volume as a trigger. */
+export type EffectorVisit = {
+  effector: string
+  /** Who went in or out: an entity, or a name such as `yard.player`. */
+  subject: Subject
+  /** Set when it is the thing of a player. */
+  player?: number
+}
+export declare const effectorEntered: EventKey<EffectorVisit>
+export declare const effectorLeft: EventKey<EffectorVisit>
+
+export type EffectorEffect<Volume, Vector> = {
+  readonly name: string
+  readonly params?: z.ZodType
+  /** Pure. The force on one point. */
+  force?(point: Vector, effector: Volume, tick: number): Vector
+  /** Runs once for each thing inside, in the order of their keys, during `onTick`. */
+  act?(simulation: Simulation, subject: FoundSubject, effector: Volume): void
+}
+/** Called in `Module.build`. */
+export declare function addEffectorEffect3D(engine: Engine, effect: EffectorEffect<Effector3D, Vector3D>): Engine
+export declare function addEffectorEffect2D(engine: Engine, effect: EffectorEffect<Effector2D, Vector2D>): Engine
+export declare function setEffector3D(simulation: Simulation, id: string, change: Partial<Effector3D>): void
+export declare function setEffector2D(simulation: Simulation, id: string, change: Partial<Effector2D>): void
+export declare function setShapeEnabled3D(simulation: Simulation, body: string, shape: number, enabled: boolean): void
+```
+
+**Who can go into a volume.** Every entity with a place, and the thing of every player, also when it is an object in a shared thing and no entity (section 2.6). A thing that is both counts once, by its key. The keys of those inside are saved, so a load or a rollback fires nothing twice.
+
+`setShapeEnabled3D` and the portal door that uses it exist today. The unit adds a `shape: 'all'` form in content, so an author can switch a collider without counting shapes. Both changes are saved state. `bodies` and `springs` are read in `onTick` in id order. `particles` are presentation. `force` is pure, and its test harness checks that by calling it twice. `act` may change the simulation, so it follows the rules for systems in 2.11.
+
+### 7.3 Extensions, actions and tools
+
+**One folder, one file that describes it.** An extension is a folder with an `extension.json`. The file says what the extension offers, what it needs and where it may be shipped. Code does the work. The file lets a tool show the extension without running it.
+
+```ts
+export type ExtensionManifest = {
+  format: 1
+  id: string
+  kind: 'extension'
+  label: string
+  version: string
+  /** Versions of the Framework it works with. */
+  framework: string
+  /** Other extensions by id. They are built first. */
+  needs?: readonly string[]
+  /** Paths inside the folder. Each is optional. */
+  files: {
+    /** Exports a `Module`. Part of the game. */
+    module?: string
+    /** Exports a `Module` for editing. Added only while developing. */
+    editor?: string
+    /** Exports a `ToolModule`. Runs on the author's machine. */
+    tools?: string
+    /** JSON Schema files, for kinds that need no code. */
+    kinds?: readonly string[]
+    skills?: readonly string[]
+  }
+  /** Names it registers. `automata check` compares this list with what the code really does. */
+  offers: {
+    kinds?: readonly string[]
+    components?: readonly string[]
+    actions?: readonly string[]
+    effects?: readonly string[]
+    nodes?: readonly string[]
+    shaders?: readonly string[]
+    commands?: readonly string[]
+  }
+  /** For each export target. The extension is part of every target that is not named here. */
+  targets?: Readonly<Record<string, 'strip' | 'refuse'>>
+}
+
+/** Something a rule, a sequence or an editor can ask the game to do. */
+export type GameAction<Params = unknown> = {
+  readonly name: string
+  readonly label: string
+  readonly help?: string
+  /** Annotated with `field`, so an inspector shows its settings. */
+  readonly params: z.ZodType<Params>
+  /** In a rule it runs once. In a sequence it runs each tick until it answers `done`. */
+  run(simulation: Simulation, params: Params, call: ActionCall): 'running' | 'done'
+  /** Puts the end result in place when a sequence is skipped. */
+  finish?(simulation: Simulation, params: Params, call: ActionCall): void
+}
+export type ActionCall = {
+  readonly player?: number
+  /** Whom the event was about. */
+  readonly subject?: Subject
+  /** Kept in the save with the running step. */
+  readonly own: Record<string, number | boolean | string>
+}
+export declare function action<Params>(definition: GameAction<Params>): GameAction<Params>
+```
+
+```ts example
+import { z } from 'zod'
+import { action, field } from '@automataframework/core'
+import { setEffector3D } from '@automataframework/physics'
+
+/** A sequence can now say `{ "type": "call", "name": "storm.wind", "params": { "strength": 40 } }`. */
+export const stormWind = action({
+  name: 'storm.wind',
+  label: 'Set the wind',
+  params: z.strictObject({
+    strength: field(z.number().min(0).max(200), { label: 'Strength', unit: 'newton', control: 'slider' }),
+  }),
+  run(simulation, { strength }) {
+    setEffector3D(simulation, 'storm', { strength })
+    return 'done'
+  },
+})
+```
+
+- **Found by itself, or named.** Every folder in `./extensions/*` with an `extension.json` is on. A package from the registry, public or private, is one when its `package.json` has `"automata": { "extension": "extension.json" }`. It is on only when `extensions` in `automata.json` names it, because installing a package must not change a game by surprise. A name in that list with `!` in front turns a local one off.
+- **How the code joins the game.** `automata` writes `extensions/index.ts` with plain imports in the order of `needs`, and the game says `modules: [module3D({...}), ...extensions]`. A generated file works in Vite, Bun and Node with no build plugin, for the reason given in S10. A drift check keeps it fresh. The text comes from one pure function with no Node import, so a tablet writes the same file:
+
+```ts
+/** In `@automataframework/tools/sync`. `on` holds the manifests of the extensions that are on, by folder or package name. */
+export declare function extensionIndex(on: ReadonlyMap<string, ExtensionManifest>): Result<string>
+```
+
+- **Every action and kind has a schema, so Studio needs no code for it.** `plan.kinds` and `plan.actions` on `Remote` return JSON Schema with `x-automata`. The inspector draws the fields. The Scene Director lists the extension's actions beside the built-in ones. An extension that registers an action without a label or a unit fails `automata check`.
+- **A rule and a sequence use one list.** `custom` in a rule and `call` in a sequence both name a `GameAction`. An action that answers `running` inside a rule is an error with its name.
+- **Leaving an extension out of a build.** `strip` removes its code and its files for one target. That is allowed only when nothing else refers to it. Otherwise the export stops and lists each place, from the reference graph. `refuse` stops the export as long as the extension is on. An author can be stricter than the extension, with `extensionTargets` in `automata.json` (section 4.3), and never looser. The stricter one counts: `refuse` before `strip`, and `strip` before nothing.
+- **Trust.** Reading `extension.json` runs nothing. The code of an extension runs with the same trust as the game's own code, because the project's owner put it there.
+
+**Tools.** `packages/tools/src/features/command-packs/packs.ts` holds a fixed list of packs from `build-3d` and `characters-3d`. It becomes an open list.
+
+```ts
+export type ToolCommand<Input extends z.ZodObject = z.ZodObject> = {
+  readonly name: string
+  /** The MCP tool name, such as `automata_export`. */
+  readonly tool: string
+  readonly summary: string
+  readonly input: Input
+  run(input: z.output<Input>, context: ToolContext): Promise<ToolResult>
+}
+export type ToolContext = {
+  readonly folder: string
+  readonly environment: Readonly<Record<string, string | undefined>>
+  say(line: string): void
+  readonly signal: AbortSignal
+}
+export type ToolResult = { ok: boolean; data?: Json; files?: readonly string[] }
+export type ToolModule = {
+  readonly name: string
+  readonly commands?: readonly ToolCommand[]
+  readonly kinds?: readonly ContentKind[]
+  readonly checks?: readonly ((project: ProjectView) => readonly ContentProblem[])[]
+  readonly targets?: readonly ExportTarget[]
+  /** Folders with skills to add to the agent index of this project. */
+  readonly skills?: readonly string[]
+}
+export declare function defineTools(options: { modules: readonly ToolModule[] }): { modules: readonly ToolModule[] }
+```
+
+- A project lists its tool modules in `automata.config.ts`, and the `tools` file of every extension that is on is added. The CLI never loads code named in a content file other than `extension.json`.
+- The same command object serves the CLI and MCP, as it does today. `automata mcp` reads the list when it starts. When an extension is added or removed it sends the protocol's "tool list changed" notice, so an agent sees the new command without a restart.
+- Two modules that use one command name are an error that names both.
+- `create-automata` writes a config with the build and character packs, so the installed commands do not change.
+
+### 7.4 The proof
+
+**An outside package can add everything.** `tests/fixtures/external-extension/` is a separate package that installs the packed tarballs, not workspace links. It has an `extension.json` and adds one of each: module, event with a feel row, content kind, action, shader, render node, filter, effector, loader, tool command, export target and sync port. It starts small in A-08a, with one module and one shared thing, and grows with each unit that adds a seam. The event comes with A-12. So a seam is tested when it is made. These tests hold the claim:
+
+1. It compiles with `tsc` against the published `.d.ts` files, and an import of a path outside `exports` fails.
+2. It renders one frame with its node and filter, and the trace names both.
+3. Its content kind is annotated, editable by ops, checked and in the reference graph.
+4. A game using it replays to an equal hash.
+5. Its action appears in `plan.actions` with its schema, runs from a rule and runs from a sequence.
+6. Its command appears in `automata --help` and in the MCP tool list. After the folder is removed, both are gone.
+7. An export with `strip` holds none of its code. An export with `strip` while a scene uses it fails and names the scene.
+
+**Every example opens in Automata Studio.** Studio is another repository, so the promise is tested here through the contracts it uses. `tests/every-example-opens.test.ts` finds every folder with an `automata.json`: 13 examples in `examples-3d`, `sample-3d`, both starters and the shell's test game. A new example is found by itself. For each one it runs these steps with no window:
+
+1. Open the project through the Local-First `SyncPort`. Every file is of a known kind, is annotated and is canonical.
+2. Start the game and connect `Remote` in memory. Read the plan, the kinds, the actions and the reference graph. Nothing is missing.
+3. Move one thing in its scene with one `AtomicOp`. The running game shows the new place after the next tick.
+4. Undo it, do it again, close the project and open it again. The bytes and the content hash are equal to those before closing.
+5. Replay the recorded play without the edit. The hash is the recorded one. Record a play with the edit and replay it twice. The hashes are equal.
+
+**What A-33a changes for this, and what it does not.** Step 3 needs one thing whose place is in a file. A-33a gives each example that has none a small scene file with the things that the test moves. It changes nothing else, and the pictures and hashes stay equal. Making the examples read well is the work of M5.
+
+`packages/sample-3d` is not touched. Decision A10.1 allows it a mechanical API update and nothing more. It passes the test as it is, because its start and its areas already stand in `content/harbour-set.json`. Places in its code stay there until `R5-7`.
+
+### 7.5 Stability
+
+Each public export has one TSDoc tag. `@public` follows the change log and the version. `@experimental` may change in any preview release. An export with no tag fails the API test. During the preview line a `@public` break is allowed and must have a change-log entry with the edit to make.
+
+---
+
+## 8. Package and module consolidation map
+
+### 8.1 Packages
+
+The workspace has 18 package folders today and 16 after this spec.
+
+| Package | Source lines | Feature folders | After | Change |
+| --- | ---: | ---: | --- | --- |
+| `core` | 6,334 | 30 | Kept | Gains engine, feel, content operations, assets, sync and host, and the `/render` entry |
+| `2d` | 978 | 8 | Kept | `module2D`, scenes, clips, cameras, tilemaps, light nodes, platformer movement |
+| `3d` | 8,792 | 83 | Kept | Gains `/vintage` and `/modern`, the render graph, and the `sectors3D` schema in `/scene` |
+| `vintage-3d` | 2,839 | 20 | **Deleted** | Moves to `3d/src/vintage` |
+| `modern-3d` | 3,860 | 30 | **Deleted** | Moves to `3d/src/modern` |
+| `physics` | 1,220 | 15 | Kept | A module, effectors, collider switch |
+| `worlds` | 1,267 | 15 | Kept | Structural schema, `loadEnvironment3D` |
+| `characters-3d` | 6,083 | 46 | Kept | Source modules, new content kinds, base figure templates, garment layers |
+| `build-3d` | 7,671 | 51 | Kept | Source modules, a tool module. Its `sectors3D` schema moves to `3d/scene`. |
+| `base-3d` | 11 | 0 | Kept | Gains one template file for each of its two figures |
+| `shell` | 21,509 | 162 | Kept | No `2d` dependency, `HostPort` |
+| `extensions` | 7,101 | 55 | Kept | One engine module each, directors |
+| `rooms` | 605 | 0 | Kept | Gains `/sync` and a protocol number |
+| `tools` | 3,055 | 6 | Kept | Tool modules, extensions, export |
+| `art` | 493 | 4 | Kept | Becomes MIT with its own colour reduction, section 9.6 |
+| `create-automata` | 124 | 0 | Kept | Templates use the new API |
+| `examples-3d` (private) | 1,532 | 0 | Kept | Glue removed |
+| `sample-3d` (private) | 285 | 5 | Kept | Mechanical API update only (A10.1) |
+
+Counts are `.ts` and `.svelte` lines under `src`. `shell` has 1,770 lines of CSS on top. The two deleted packages are deprecated on the registry by the owner. This spec does not run that step.
+
+### 8.2 Package graph
+
+Current edges (measured) and changes:
+
+```text
+core      <- 2d, 3d, extensions, shell, physics, worlds, build-3d, characters-3d, tools
+3d        <- physics (scene types), worlds, build-3d, characters-3d
+extensions<- worlds
+physics   <- worlds (peer)
+base-3d, build-3d <- characters-3d
+
+removed   shell -> 2d, vintage-3d -> 3d, modern-3d -> 3d
+added     rooms/sync -> core
+          2d, 3d -> core/render
+          tools -> art, build-3d -> art
+kept out  3d -> build-3d, 3d -> worlds, 2d -> 3d
+```
+
+**`art` sits at the bottom.** It imports no package of this repository. `tools` uses its check in `automata check`, and `build-3d` uses it in `asset prepare` (section 9.6, A-01c). Both read the entry `@automataframework/art/pixels`, which has no Node import, so the same check runs in a page.
+
+**Two moves keep the graph free of cycles.** `module3D` registers the kind `sectors3D`, and its schema is in `build-3d` today. Registering it from there would make `3d` import `build-3d`, which imports `3d`. So `plan-schema/schema.ts` and `loops.ts`, 203 lines with no other import, move down into `3d/scene`. `build-3d` imports them from there. `tests/package-boundaries.test.ts:101-115` checks the old place and moves with it. The second is `loadEnvironment3D`. It needs colliders and navigation, so it lives in `worlds`, which already sits above `3d` and `physics`.
+
+`physics -> 3d` is four `import type` lines from the Node-safe `/scene` entry (`Model3D`, `ResolvedScene3D`, `Scene3D`, `Quaternion3D`). They vanish at build time, so the edge stays. After A-05a the last one comes from `core`.
+
+### 8.3 Module policy
+
+**S12. Rules.**
+
+1. A *source module* is a folder at `src/<name>/`. The word `features` goes away. In this section *module* means that. It is not the engine's `Module`.
+2. A module holds one domain. About 400 to 500 lines is the soft limit. Over 500 is a warning in the report and over 700 fails. There is no lower limit, so an odd merge is never made to reach a number.
+3. Generated files and CSS are counted apart.
+4. The file import graph of a package has no cycle. Type imports count. Six exist today and are listed below. Each is broken in its own commit before any file moves.
+5. Each package has `modules.json`, an ordered list from low to high. A module may import only modules before it. The list replaces the feature list in each package's architecture test.
+6. A module is a domain that a person would name, such as `cameras` or `saves`. If a reader needs more than one module open to follow one feature, the cut is in the wrong place.
+7. Another package may import only what `exports` names. `tests/package-boundaries.test.ts` keeps checking this, with the new entry points added.
+
+The owner line of 2026-12-09, "if it goes over budget split it, do not ask me", still holds. What changes is the unit it applies to: a module with one shared limit, in place of about 155 shell parts and many extension parts with a number each.
+
+**The six file cycles (measured).** `verify-move` compares moved files with their old text, so it cannot allow an edit in the same commit. Each cycle is therefore cut first, in a commit that moves nothing.
+
+| Package | Cycle | Cut | Before |
+| --- | --- | --- | --- |
+| `core` | `game` types with systems, players and parts | Their shared types go to `game/types.ts` | A-03 |
+| `build-3d` | `surfaces/write.ts` and `surfaces/spans.ts` | The span type goes to `surfaces/types.ts` | A-04 |
+| `modern-3d` | `material-settings/tiles.ts` and `settings.ts` | The tile names go to `material-settings/names.ts` | A-04 |
+| `shell` | `host/extensions.ts` and `host/host.ts` | The extension types go to `host/types.ts` | A-05 |
+| `tools` | `check/models.ts` and `check/bake.ts` | The shared reader goes to `check/read-model.ts` | A-05 |
+| `tools` | The command registry and each command | The command types go to `commands/types.ts` | A-05 |
+
+**Finding that shapes the map.** Grouping folders by topic alone makes import cycles in 10 of 12 packages. The map below was made by a script that merges folders by topic and refuses any merge that closes a cycle. It keeps one acyclic order per package once the six cuts above are made.
+
+### 8.4 Before and after
+
+Line counts are measured at the baseline for the listed folders. RF-11 changes the `characters-3d` cloth rows, so A-02 measures again.
+
+**`core`: 30 folders to 14 modules, then new ones**
+
+| Module | From | Lines |
+| --- | --- | ---: |
+| `numbers` | maths, angles, timers, state-machine, world-query | 331 |
+| `world` | context, world | 352 |
+| `runtime` | game | 840, split in A-05c |
+| `kinds` | content (checks), manifest, extensions | 584 |
+| `content` | content (loading), upgrade | 363 |
+| `input` | input: controls, directions, feed, loop, seats | 378 |
+| `input-devices` | input: read, mouse-input | 436 |
+| `requests` | audio queue and position, audio-3d, haptics, hints, popups, cues, motion, reach | 583 |
+| `audio` | audio output and voices | 291 |
+| `saves` | saves | 581 |
+| `replay` | plays, commands | 294 |
+| `rollback` | rollback | 339 |
+| `rules` | rules, rule-parameters, episodes | 488 |
+| `view` | stage contract | 209 |
+| New | `engine` (with events), `schedule`, `scenes`, `tweens`, `feel`, `operations`, `references`, `assets`, `sync`, `host`, `remote` | Planned, each under 500. The camera request stack goes into `view`. |
+| New, `/render` entry only | `device`, `programs`, `drawing`, `filters` | Planned, each under 500. Made in A-22 to A-25 from the copies in the two looks. The graph is a module of `3d` (rule S18). |
+
+**`extensions`: 55 to 18**
+
+| Module | Lines | Module | Lines | Module | Lines |
+| --- | ---: | --- | ---: | --- | ---: |
+| levels (with life) | 428 | trade | 340 | ui-gear | 367 |
+| paths | 395 | maps | 276 | ui-shop (with crafting) | 339 |
+| brains | 300 | talk (with story-check) | 363 | ui-skills (with stats) | 509 |
+| journal (goals, tips) | 415 | sequences (with camera steps) | 526 | ui-map | 537 |
+| items (with stats) | 398 | ui-items | 212 | ui-journal | 384 |
+| progression (skills, difficulty) | 247 | ui-wheel | 497 | ui-tips | 321 |
+
+**`physics`: 15 to 3.** world 377, bodies 382, movement 412. **`worlds`: 15 to 3.** environment 427, play 480, agents 332. **`2d`: 8 to 3.** draw 294, renderer 246, stage 426 before `run` is deleted. The 2D units add `scenes`, `cameras`, `tiles`, `light` and `platformer`, which makes eight. **`art`: 4 to 1.** make 365.
+
+**`characters-3d`: 46 to 15**
+
+| Module | From | Lines |
+| --- | --- | ---: |
+| `recipe` | appearance schema, upgrades and checks | 449 |
+| `body` | body morphs and shape | 291 |
+| `texture-atlas` | skin-paint, atlas | 297 |
+| `cloth` | cloth-bind, cloth-draw, cloth-tube, secondary, and what RF-11 leaves of cloth and xpbd | 495 |
+| `garment-cut` | garment-panels, garment-fit, garment-seams | 337 |
+| `garment-form` | garment-envelope | 166 |
+| `garment-drape` | garment-fitting, garment-drape, garment-bind | 363 |
+| `garment-detail` | garment-patch, garment-trim, garment-pattern | 533 |
+| `garment-sew` | garment-collar, garment-tailor, garment-cast | 492 |
+| `footwear` | boot-last, footwear | 418 |
+| `outfit` | garment-finish, outfit, body-cover | 449 |
+| `hair` | hair-build, hair-texture, scalp | 463 |
+| `authoring` | author, commands | 498 |
+| `gait` | gait, body-motion, motion-intent, live-pair | 459 |
+| `motion` | speech, troupe, hands, actions, face-motion, motion-layer | 339 |
+
+The 14 `garment-*` folders become five garment modules plus one folder inside `outfit`.
+
+**`build-3d`: 51 to 19**
+
+| Module | Lines | Module | Lines | Module | Lines |
+| --- | ---: | --- | ---: | --- | ---: |
+| codecs | 427 | plan-compile (check, decals) | 536 | asset-shape | 497 |
+| pictures | 250 | surfaces (colliders, scatter) | 559 | asset-collision | 202 |
+| picture-materials | 256 | light | 505 | asset-place (brief) | 309 |
+| picture-classes | 420 | light-bake (probes, nav) | 451 | environment | 250 |
+| sounds | 306 | kits | 480 | inspection | 557 |
+| plan | 316 | anatomy | 536 | commands | 298 |
+| asset-intake | 460 | | | | |
+
+**`3d`: 83 to 22, then rebuilt with the two looks**
+
+| Module | Lines | Module | Lines | Module | Lines |
+| --- | ---: | --- | ---: | --- | ---: |
+| geometry | 103 | camera-modes | 354 | gpu | 315 |
+| glb | 300 | effects | 480 | gpu-webgl2 | 333 |
+| models | 516 | bake | 383 | gpu-webgpu | 420 |
+| scene | 426 | bake-write | 480 | draw | 496 |
+| rig | 485 | built-scene | 250 | surfaces | 521 |
+| figure-content | 315 | light | 268 | figure-draw | 364 |
+| pose | 327 | look | 508 | stage | 527, replaced in A-10 |
+| cameras | 522 | | | | |
+
+| Look | Modules (lines) |
+| --- | --- |
+| `3d/src/vintage`: 20 to 7 | settings 357, light 376, materials 449, scene 464, figures 420, screen 363, look 395 |
+| `3d/src/modern`: 30 to 13 | tiers 235, water-low 84, sky 234, pbr 506, occlusion 204, post 426, materials 195, frame 313, lights 532, figures 312, surface 243, baked-light 392, look 165 |
+
+After A-22 to A-25 the copied GPU helpers are gone, shader text is in files, and `3d` has the new modules `sectors`, `materials`, `render-graph`, `overlay` and `picking`. The final line count is not predicted here.
+
+**`tools`: 6 to 7.** check-words 435, check-models 484, check-look 303, check-content 510, commands 451, play-commands 525, export 232.
+
+**`shell`: 162 to 63.** The shell keeps more modules, because most of its folders are separate screens. Topic groups and their module counts:
+
+| Topic | Modules | Lines | Topic | Modules | Lines |
+| --- | ---: | ---: | --- | ---: | ---: |
+| words | 1 | 539 | hud | 3 | 859 |
+| formats | 1 | 504 | overlays | 2 | 707 |
+| theme | 2 | 562 | dialogue | 2 | 432 |
+| settings, access | 4 | 849 | sound | 2 | 368 |
+| page | 2 | 918 | screens | 5 | 1,555 |
+| startup | 4 | 1,496 | dialogs | 2 | 531 |
+| frames, film | 3 | 1,059 | saves | 1 | 462 |
+| play, rounds | 3 | 942 | navigation | 3 | 960 |
+| replay | 2 | 331 | host | 2 | 903 |
+| input | 3 | 1,274 | develop | 3 | 1,088 |
+| touch | 3 | 1,264 | hints | 3 | 1,116 |
+| controls | 3 | 1,148 | players, online | 4 | 1,588 |
+
+The largest single modules are `start` (646), `screens` (585) and `theme` (542). CSS is 1,770 lines on top, 1,260 of them in `screens`.
+
+**Two totals.** The move turns **530 feature folders into 193** (188 in the packages above plus five in `sample-3d`, which is not touched). The later units add 25 new modules (15 in `core`, five in `2d`, five in `3d`), so the refactor ends at **about 218**. The first number is what A-02 to A-05 prove. The second is planned.
+
+### 8.5 The move tool and the checks
+
+- `scripts/move-modules.ts` reads a map file, moves folders with `git mv`, rewrites import paths and writes `modules.json`. A move commit contains nothing else.
+- **Move proof.** `scripts/verify-move.ts` compares each moved file with its old version after removing import and export specifiers. Any other difference fails.
+- `scripts/check-line-budgets.ts` loses its per-part tables and reads `modules.json`. It prints the same report, warns over 500 and fails over 700. A module over 700 needs a line in the file with a reason and the unit that removes it. `runtime` is the only one at the start.
+- `tests/module-graph.test.ts` checks file cycles, module order and package edges for the whole workspace. It replaces the architecture test that 15 packages each carry.
+- `packages/shell/tests/parts.ts` is deleted in A-05.
+- **Tailwind reads folders by path.** `packages/shell/src/features/screens/styles/shell.css` names the folders that use utility classes in 39 `@source` lines (measured, lines 27 to 66). A wrong path gives no error. It only drops the classes, and a screen loses its layout. So `move-modules.ts` rewrites these lines from the same map, and a test fails when an `@source` path matches no file. The test also compares the list of generated class names before and after the move.
+
+Files that name packages or folders and must change in the same unit as the move:
+
+| Kind | Files |
+| --- | --- |
+| Settings | `tsconfig.json` paths, `playwright.config.ts`, `knip.json`, `.github/workflows/*`, `shell.css` |
+| Scripts | `scripts/select-browser-tests.ts`, `scripts/sync-starter-skills.ts`, `scripts/preview.ts` (lines 31 to 80), `scripts/playwright-setup-3d.ts:33`, `scripts/quay-crate.ts:1` |
+| Workspace tests | `tests/dimension-names.test.ts`, `tests/package-boundaries.test.ts`, `tests/no-content.test.ts` (lines 7, 55 and 126), `tests/looks/*`, `tests/scripts/select-browser-tests.test.ts` (it names `vintage-3d` and `modern-3d`), `tests/scripts/preview-route.test.ts` |
+| Package tests | `packages/tools/tests/lib/install-3d.ts:10`, `packages/shell/tests/lib/test-game.ts:84`, `packages/create-automata/tests/cli.test.ts:123` |
+| Documents | `docs/superpowers/features.md` |
+
+---
+
+## 9. Open-source surface and canonical `skills/`
+
+### 9.1 What exists and what is missing
+
+Measured at the baseline: `README.md`, `LICENSE` (MIT), `AGENTS.md`, `REVIEW.md` and a README in 15 packages. There is no change log, contributing guide, code of conduct, security policy, issue template or pull request template. The 14 skills live in `packages/tools/skills` and are copied to four folders in the two starters.
+
+### 9.2 Front door
+
+| File | Content |
+| --- | --- |
+| `README.md` | One picture, one sentence, `npm create automata@preview`, the 2D starter from section 2.5 in full, links to the cheatsheet, guides and examples |
+| `CHANGELOG.md` | One entry per user-visible change with the edit to make. A test fails a pull request that changes the public API file without an entry. It starts in A-08a, with the first breaking unit, and not at the end. |
+| `CONTRIBUTING.md` | Set-up, one command for all checks, module policy, the review checklist from section 1.5, how to add a kind, a node, a filter, an action and a tool module, and **what a pull request from a fork can and cannot run** (below) |
+| `CODE_OF_CONDUCT.md` | Contributor Covenant, with a contact the owner chooses |
+| `SECURITY.md` | Private report route, supported versions, what `Remote` is and why it is never in a build |
+| `.github/ISSUE_TEMPLATE/` | Bug with a replay file, content problem with `automata check` output, feature request |
+| `.github/pull_request_template.md` | Why, what changed, proof, preview link, and the nine questions from section 1.5 |
+| `THIRD_PARTY_NOTICES.md` | Every outside work this repository contains or ports code from, with its licence text. Section 9.5. |
+| `docs/cheatsheet.md` | Section 6.1 |
+| `docs/guides/` | One page and one picture each: first 2D game, first 3D game, how a hit feels, 2D light and depth, looks and filters, materials and lights, characters, rooms and portals, cutscenes and missions, saves and replays, editing content, writing an extension, exporting |
+| `docs/architecture.md` | The diagram in 1.2, the package graph and the module policy |
+
+Pictures in guides come from `automata shot` on a named test state, so they can be made again. A test checks that each picture's source still exists. It does not compare pixels.
+
+**Pull requests from a fork.** A fork gets no secrets. The check `private-names` reads its list from a secret, so on a fork it cannot run. **It fails there, and it stays that way.** `AGENTS.md:62` asks for a check that fails closed, and a check that passes because it could not look is worth nothing. On a pull request it is a required check of its own, the job in `.github/workflows/commit-authors.yml:38`. While it is red the pull request cannot be merged. The job `gate` in `ci.yml` does not wait for it: `ci.yml` has a second job with the same name that runs on `main` only, and on a pull request `gate` expects that one to be `skipped`. So on a fork `gate` can be green while the merge is still blocked. `CONTRIBUTING.md` says so before the first step and describes the way in:
+
+1. The author opens the pull request from the fork as usual. All other checks run. `private-names` is red, and its text says why and links to this section.
+2. A maintainer reads the changes. Then they push the same commits, with the same author, to a branch in this repository and open a pull request from it. All checks run there, `private-names` too.
+3. The maintainer's pull request names the first one, and the review goes on there. After the merge the first one is closed with a link.
+
+No setting makes the check pass on a fork, and no workflow that has the secret ever runs code from a fork. A-34 writes the text and the message. It does not change the check.
+
+**Example code is tested code.** Every `ts` block in the README, cheatsheet, guides and skills is extracted and compiled, as `packages/core/tests/readme.test.ts` does for one README now.
+
+### 9.3 API reference
+
+- Every public export has TSDoc: one sentence, parameters, and an example for a function a beginner uses.
+- `docs/api/<package>.md` is an extracted list of exports and signatures. It is committed. A change to the public API is then a visible line in a pull request.
+- `tests/consumers/` holds two small projects, one 2D and one 3D. A-08a makes them, so each breaking unit after it is checked from outside. They install the packed tarballs and compile with `tsc --noEmit` under `nodenext` and under `bundler` module resolution. `skipLibCheck` is off, so a broken `.d.ts` file fails.
+
+### 9.4 One canonical `skills/`
+
+- The 14 skills move from `packages/tools/skills` to the root `skills/`. That folder is the only one a person edits.
+- A new `skills/automata-core/SKILL.md` is the router. It holds the mental model in under 100 lines and a table that says which skill to open for which task.
+- A new `skills/make-pixel-art/SKILL.md` teaches the only way a generated picture gets into a game: section 9.6.
+- A new `skills/author-2d-scene/SKILL.md` teaches the high-effort 2D look. It holds what the package leaves out (section 3.7): choosing a palette and a light direction first, building a scene from planes, painting surfaces with normals, posing figures that read at a small size, and tuning the feel table. It ends with a **look round**: render the scene, compare it with the reference at real size, name the three weakest things, fix them, and repeat until a round finds none. Its code samples come from the 2D examples, so they compile.
+- `scripts/sync-skills.ts` copies them to `packages/tools/skills` for publishing and to the four starter folders. All copies are marked generated.
+- `tests/Skills.test.ts` fails when a copy differs, when a skill names a command, export, content kind or file that does not exist, when a front-matter field is missing, when a code block does not compile, or when the router misses a skill.
+- `site/.well-known/agent-skills/index.json` is generated. Each entry has `name`, `type`, `description`, `url` and `digest`, where the digest is SHA-256 of the raw file. The discovery format is a draft, so the generator is one small file and the test pins the schema address it was written for.
+- `llms.txt` lists the guides, the cheatsheet, the API pages and the skills with one line each. `llms-full.txt` joins the cheatsheet and guides.
+- **`skills/find-an-example` is pinned while the refactor runs.** Today it links to `tree/main`, so an agent with an installed preview would read examples for another API. A-01 points it at the commit of the last release. It stays there until M5 has made the examples again. Until then the examples on `main` are not what a person should copy from. M5 then lets it follow the installed version.
+- **Docs over MCP.** `automata mcp` gains `automata_docs` with `search` and `read`. It reads the docs packed in the installed version, so an agent never sees instructions for another version. It needs no hosted service.
+
+Where the `.well-known` folder is served is the site's concern. This repository produces the files.
+
+### 9.5 What is open, what is not, and the licences
+
+**Everything in this repository is free and open source, and it stays that way.** A person can make, export and sell a game with it and owe nothing.
+
+| In this repository | Not in this repository, and never added |
+| --- | --- |
+| The runtime, renderers, content kinds, ops, sync contracts, tools, skills and examples | Billing, prices, licence keys or feature locks |
+| The hooks an editor needs: annotated schemas, ops, `Remote`, overlay, picking, time travel | An editor's interface code |
+| `SyncPort` and an authoritative log that anyone can host | Accounts, sign-in or team permissions |
+| `HostPort`, with an optional purchase interface that a host platform fills | A payment provider |
+| Local reports that a person asks for | Telemetry or a call home |
+
+**Automata Studio** is a separate closed-source product for desktop and tablet. It lives in its own repository. Every starter and example here must open in it, and section 7.4 tests that through public contracts. It uses only what these packages export, the same as any other studio's tool. It has no private entry point, no special build and no early access to a contract. If it needs something that is missing, the change is made here, in public, for everyone.
+
+**A test holds the line.** `tests/open-boundary.test.ts` fails when:
+
+1. a package imports a payment, analytics, sign-in or error-reporting library;
+2. source code contacts another server outside a short list of files, each with its reason: the room port, the development socket, the `link` and `export` uploads, and the picture service that `art` calls when the author asks it to. A game that reads its own files is fine;
+3. a `package.json` has a licence that is not in the table below;
+4. a file imports a path outside `exports`, or names a package that is not public.
+
+| Licence | What | Rule |
+| --- | --- | --- |
+| MIT | **Every package in this repository, with no exception** | The rule for all code, first-party or copied in |
+| OFL 1.1 | Fonts in `shell` | Shipped with their licence files |
+
+Outside dependencies keep their own licences and are listed in `THIRD_PARTY_NOTICES.md`. One is not MIT-like: Mediabunny, MPL-2.0, which the shell uses unchanged to save a video. `tests/licences.test.ts` runs on every pull request from A-01c on. It fails when a package of this repository names another licence than MIT, when a copied-in file has a licence that is not on the list above, and when a dependency that a package ships or needs at run time is GPL, AGPL or has no licence.
+
+**S19. `art` becomes MIT.** Its GPL part is one compiled file. A-01c replaces that file and keeps the MIT parts of the library around it. Section 9.6 has the design. These lose their exception text in the same unit: `README.md:10-12`, `REVIEW.md:14-15`, the package's `LICENSE`, `SOURCE.md`, `package.json` and `src/index.ts`, and the row "A blown-up picture shrinks back to its real pixels" in `docs/superpowers/features.md` (line 806 at `12d1fe03`). The waiting row at `roadmap-details.md:343`, which asks for the exact GPL source, is closed because there is none left.
+
+**Ideas and ported code.** An idea needs a mention. Copied or closely ported code needs the original notice. If a unit ports a function from `xikhar/pixelcore`, which is MIT, the unit adds its copyright line and licence text to `THIRD_PARTY_NOTICES.md` and names the source file in a comment.
+
+### 9.6 Generated pixel art: one pipeline, always quantized, MIT
+
+An image model draws "pixel art" that is not pixel art. The pixels have uneven sizes, the edges are half clear, and a flat wall has two thousand nearly equal colours. **Every generated picture that is meant to be pixel art goes through one pipeline before it enters a project.** There is no way round it.
+
+**What stays.** `jenissimo/unfake.js`, copied in at commit `6636868`, is MIT and is the pipeline. `edge-detect.js` stays as it is. `pixel.js`, `cvfree.js` and `utils.js` stay with the small edits listed below. All keep their licence.
+
+**What goes.** The compiled core `vendor/unfake/vendor/unfake-core/unfake_wasm_bg.wasm` (445 KB) contains `imagequant` 4.4.1, which is GPL-3.0-or-later. It goes, with its loader `unfake_wasm.js`, its worker, `core-client.js` and `core-codec.js`. The hidden Chromium page in `clean.ts` goes too.
+
+**What takes its place** is one TypeScript file, `src/pixels/core.ts`. It exports the same three names that the library imports today: `ensureCoreWorker`, `runCoreOp` and `CORE_DS`. `ensureCoreWorker` answers `true`, because the code is there at once. `runCoreOp` calls plain functions. So the library's own logic does not change.
+
+*Measured:* the library calls 15 operations by name. Each has one answer:
+
+| Operation | Replacement | From |
+| --- | --- | --- |
+| `quantize` | Wu's method in Oklab for a free palette, and the nearest palette colour for a fixed one | Written new from the published method |
+| `detectGrid`, `gridForScale` | A grid whose cells are not whole pixels, such as 10.24 | Ported from the MIT source of the same core, without its `imagequant` part |
+| `elasticBounds` | Cells of uneven size that follow the drawn edges | The same |
+| `downscaleGrid`, `downscaleBounds` | One pixel per cell by its main colour | The same |
+| `downscale` | `downscaleGrid` with a whole-number grid that starts at 0 | One line |
+| `detectTiled`, `detectLegacy` | `tiledEdgeDetect`, `singleRegionEdgeDetect` | `edge-detect.js`, already there |
+| `cropOffset` | `findOptimalCropOffset` | `cvfree.js`, already there |
+| `morphCleanup` | `morphologicalCleanupCvFree` | `cvfree.js`, already there |
+| `encodePng`, `detectAuto`, `detectColorCount`, `contentAdaptive` | **Removed**, with the settings and the code that lead to them. The pipeline gives back a picture and writes no file, and the package uses none of the other three. | |
+
+**The pipeline has no Node import.** Reading and writing a PNG stay in `src/lib/png.ts`, which imports `node:zlib`. Only the callers that have files use it: `make-art`, `asset prepare` and `automata check`. Neither `src/pixels/core.ts` nor the entry `@automataframework/art/pixels` imports it, so the entry also runs in a page. A page reads a PNG with its own canvas. A test bundles the entry for a browser with the helper in `tests/lib/bundle.ts` and fails when any `node:` import is left in the result.
+
+**The edits to the MIT files.** The library was made for a page. Its pictures are `ImageData` objects, and it opens a file with a canvas. Node has neither. A picture here is a plain object: `{ width, height, data: Uint8ClampedArray }`. The library reads only these three fields, so nothing else has to change.
+
+| File | Edit |
+| --- | --- |
+| `pixel.js` | `processImage` takes `image` in place of `file`, and does not call `fileToImageData`. `new ImageData(...)` at line 215 becomes a plain object. The import of `core-client.js` names `../core.ts`. The branches for `autoColorCount` and for the core's `detectAuto` go. Step 7, the PNG, goes. **Step 5 (lines 397 to 455) keeps one way to make a picture smaller, `dominant`,** which is the default and the only one that the package uses. The branches for `qvote`, `median`, `mode`, `mean`, `nearest`, `content-adaptive` and for an unknown name go, with their calls into the core and with `quantizeAfter`, which is then never true. `downscaleBounds` and `downscaleGrid` get `CORE_DS.dominant` with no fallback to `median`. `CORE_DS` keeps that one entry. |
+| `utils.js` | `fileToImageData` (lines 60 to 85) goes, with `createImageBitmap`, `OffscreenCanvas` and `document.createElement`. `encodePng` (lines 92 to 106) goes, with its canvas. `detectOptimalColorCount` goes, and so does `downscaleBlock` (lines 360 to 426), because only the removed branches called it. `morphologicalCleanup` calls `morphologicalCleanupCvFree`. Two `new ImageData(...)` at lines 133 and 179 become plain objects. The import names `../core.ts`. |
+| `cvfree.js` | Two `new ImageData(...)` at lines 109 and 179 become plain objects |
+| `edge-detect.js` | None |
+
+The four files move from `vendor/unfake/lib` to `src/pixels/unfake`, so `tsc` copies them into the build with `allowJs: true` in `packages/art/tsconfig.build.json`. The root `tsconfig.json` gets the same line, because without it `pnpm typecheck` refuses the import of `pixel.js` (`TS7016`, measured). *Measured* in a small project with TypeScript 7.0.2: the import of `../core.ts` in a `.js` file becomes `../core.js` in the output, and Node runs both. Their `LICENSE` and `SOURCE.md` move with them. `SOURCE.md` lists every edit, the digest of each file as copied and as changed, and the source and licence of each ported function. In `packages/art/package.json`, `exports` gets `./pixels`. In `files`, `src/pixels/unfake/LICENSE` and `src/pixels/unfake/SOURCE.md` take the place of `vendor`, so the MIT notice and the origin still ship in the package on npm (measured with `pnpm pack`).
+
+**Reading a PNG.** The package can write a PNG today and cannot read one, because the browser did it. `src/lib/png.ts` gains `decodePng(bytes): Picture`, beside `encodePng`. It uses `inflateSync` from `node:zlib`, checks each chunk, undoes the five row filters, and reads 8-bit grey, RGB, RGBA and palette pictures. It refuses interlaced and 16-bit pictures, and more than 10 million pixels, with one plain sentence each. That is about 80 lines and no new dependency.
+
+```ts
+export type Picture = { readonly width: number; readonly height: number; readonly rgba: Uint8Array }
+export type PixelArtRequest = {
+  /** The most colours in the result, not counting clear. */
+  readonly maxColours: number
+  /** `#rrggbb` for each colour. Every pixel becomes its nearest one. */
+  readonly palette?: readonly string[]
+  /**
+   * The size of one drawn pixel, when it is known. `cleanPixelArt` finds it by itself when it is absent.
+   * For `checkPixelArt` it is the size that the raw picture had, and 1 says that the file is right as it is.
+   */
+  readonly cell?: number
+}
+export type PixelArtReport = {
+  readonly cell: { readonly width: number; readonly height: number }
+  readonly width: number
+  readonly height: number
+  readonly uniqueColours: number
+  readonly palette: readonly string[]
+  readonly partlyClearPixels: number
+}
+/** Not a `ContentProblem`: `art` knows nothing of files and paths in a project. The caller adds them. */
+export type PixelArtProblem = {
+  readonly rule: 'colours' | 'palette' | 'alpha' | 'cell'
+  readonly message: string
+  readonly fix: string
+}
+/** What `<name>.art.json` says about a picture that went through the pipeline. The other fields of today stay. */
+export type PixelArtMark = PixelArtRequest & { readonly cell: number }
+export declare function cleanPixelArt(
+  picture: Picture,
+  request: PixelArtRequest,
+): Promise<{ readonly picture: Picture; readonly report: PixelArtReport }>
+/** Empty when the picture is real pixel art. Used by every door into a project. */
+export declare function checkPixelArt(picture: Picture, request: PixelArtRequest): readonly PixelArtProblem[]
+```
+
+The two functions are in the entry `@automataframework/art/pixels`. With no browser and no worker left they run in plain Node and in a page, and nothing in the package needs `playwright-core` any more. Taking it out of `package.json` is a change of dependencies, so it waits for the owner (the end of this section). The colour sums use tables and plain arithmetic and no `Math` function that engines round in different ways, so the same input gives the same bytes on every machine.
+
+**The four rules that `checkPixelArt` enforces:**
+
+1. `uniqueColours` is at most `maxColours`.
+2. With a palette, every colour is one of its colours.
+3. Alpha is 0 or 255 and nothing between.
+4. One drawn pixel is one pixel of the file. The picture is not an enlarged copy.
+
+**Rule 4 fails only on evidence.** A plain tile is one colour, so it looks like an enlarged picture of every size. An artist may also draw in blocks of two pixels on purpose. Neither may be refused. So the rule fails in two cases and in no other:
+
+| What is known | It fails when |
+| --- | --- |
+| `cell` is 2 or more, from the mark or from the caller | Every block of that size holds one colour, and the picture has at least two colours. It is still the raw size. |
+| `cell` is absent | The finder reports a whole-number size of 3 or more, every block of that size holds one colour, and at least 64 colour changes lie on the borders of the blocks and none lies inside a block |
+| `cell` is 1 | Never |
+
+**`cell: 1` is the way out for a clean picture that only looks enlarged.** Take a finished tile of 16 by 16 pixels, the left half brown and the right half green, whose raw picture had 8 pixels for each drawn one. Every block of 8 by 8 holds one colour and the tile has two, so the first row refuses it, although it is right. The way out is `cell: 1` for the finished file. It means "this file is right as it is", and rule 4 is not asked. The other three rules still hold. `make-art` writes it into the mark by itself in one case: rule 4 alone refuses a picture that it has just made smaller by the cell it found. Then it knows that the file is right. Everywhere else the author writes it, in the mark or in the asset's settings. The `fix` of a rule-4 problem names it. The raw picture is still cleaned with its own cell of 8.
+
+**It stands at every door, in the unit that has what the door needs.**
+
+| Door | Which pictures | Unit |
+| --- | --- | --- |
+| `make-art` | All that it makes. It cleans, checks and writes the mark. | A-01c |
+| `asset prepare` | Those with a mark. It prints the command that cleans a refused one. | A-01c |
+| `automata check`, on every build | Those with a mark, so a file that was changed by hand later is found | A-01c |
+| The same three | Problems become `ContentProblem`s with file and path | A-14 |
+| A `palette` id in place of colours | The caller reads the kind `palette` and passes its colours. `art` never sees an id. | A-17 |
+| `automata check` and `asset prepare` | Those with `pixelArt` in their `assetSettings`. Also those with **no mark and no settings** on a surface that draws pixels, and pictures inside a `.glb` (section 12.2). | A-32 |
+
+So after A-01c a marked file cannot be wrong. A file that somebody dropped in with no mark is found only after A-32. A tool that imports a picture through a `SyncPort` calls the same function. The skills `make-pixel-art`, `prepare-a-texture` and `brief-an-asset` name it as the required step.
+
+**Tests.** `clean.spec.ts` runs in Chromium today. It becomes a plain test, `clean.test.ts`, with the same picture and the same numbers: blown up 8 times with noise, it comes back equal, cell for cell. A picture at 10.24 pixels per cell does too. A raw model picture with 2,000 colours is refused at each door and passes after cleaning. For rule 4 these pass: a tile of one colour, a tile with one line, a picture drawn in blocks of two pixels, and the clean half-and-half tile of 16 by 16 with `cell: 1`. These fail: the test picture enlarged 8 times with `cell: 8`, the same with no `cell`, and the half-and-half tile with `cell: 8`, whose message names `cell: 1`. The bundle of the entry for a browser holds no `node:` import. The same input gives the same bytes on macOS and Linux.
+
+**The tests and checks that know the old state change in the same unit.** `clean.spec.ts` is the only browser test of `art`, and no package depends on `art` today. This unit changes both. Each one below fails without its edit and passes with it (measured in a copy). Two are different. The browser test `newcomer.spec.ts` was read and not run. The source hooks matter only before a build.
+
+- `tests/scripts/select-browser-tests.test.ts` expects `art` to have one. Five of its tests fail without a change. `art` leaves the list of packages with browser tests (line 103). The cases that use `art` only as an example of a small run (lines 260 to 267, 396 to 439 and 756) use `examples-3d` and its `hall.json` in its place. `tools` and `build-3d` now depend on `art`. So the reach table (line 372) names them and the five packages that use them, and the case at line 229 expects the browser tests of those packages.
+- `tests/feature-map.test.ts` fails when a row of the feature map names a test that is gone. The row "A blown-up picture shrinks back to its real pixels" in `docs/superpowers/features.md` (line 806 at `12d1fe03`) gets the new file and the new title.
+- `tests/scripts/publish-preview.test.ts:147-158` lists the packages that are on npm. `tools` now needs `art`. With no `art` in the list, the plan leaves out `tools` and `create-automata`. So `@automataframework/art` joins the list.
+- `packages/build-3d/tests/architecture.test.ts` lists the dependencies of `build-3d` (lines 68 to 72) and the imports that it may have (line 91). `@automataframework/art` joins the dependencies. The import rule allows its entry `@automataframework/art/pixels` and nothing else of it. In `packages/art/tests/architecture.test.ts:5` the folder `pixels` joins the layers.
+- `packages/tools/tests/journeys/newcomer.spec.ts` packs the packages and installs them outside the repository. `art` joins the packed names (line 18), the expected tarballs (line 225) and the `overrides` of the game (lines 244 to 247). Otherwise npm fetches the published `art`, which has no entry `pixels`.
+- Some tests run `build-3d` from its source in plain Node. `scripts/source-3d.ts` and the hook in `packages/build-3d/tests/jpeg.test.ts:46-50` tell Node where the source of a package is. Both get `@automataframework/art/pixels`, and `tsconfig.json` gets a path for it. This is for a bare `bun test` and for a script in plain Node before the first build. There, tests in nine files fail without it. `pnpm test` builds first since `6ad95afe`.
+- `scripts/check-line-budgets.ts` holds each part of a package to a number of lines, and `tests/scripts/check-line-budgets.test.ts:107-109` checks the real repository. `tools/check` has 1,732 of 1,732 lines and `build-3d/asset-door` has 200 of 200, so one more line in either is too many. The new code goes into a folder of its own in each package, with its own row. The two full rows grow by the lines of the call. In `tools` the call stands in `features/check/` and not in `features/commands/check.ts`, because `tools/commands` is full too (904 of 904). In the test, the list and the total of 3,000 for `tools` (lines 449 to 457) follow, and the 201 for `build-3d/asset-door` (lines 683 and 684) becomes the new budget plus one. Each new folder joins the layers in its package's `architecture.test.ts`. A-02 replaces this script.
+- `scripts/check-line-budgets.ts:14` allows `art` 700 lines for all of `packages/art/src`, which has 493 today. The four MIT files bring 1,379 more before their edits, so 1,872 in all. The row `art: 700` goes, and `counts()` gets two rows in its place, by the split rule at line 81. `art/pixels` counts `packages/art/src/pixels`, and its number fits the four MIT files, `core.ts` and the entry as they are at the end of the unit. `art/rest` counts the lines of `packages/art/src` less those of `art/pixels`, and stays at 700. Both rows stand in `counts()` itself, because `partRows()` looks only into `src/features`. They last until A-02 replaces the script.
+- `pnpm lint` leaves out copied code only in `packages/*/vendor`. In `src/pixels/unfake` the four files fail both `oxlint` and `bun fmt --check`. They stay close to their source, so they are not cleaned. `packages/art/src/pixels/unfake/**` joins `ignorePatterns` in `.oxlintrc.json:9`, and `packages/art/src/pixels/unfake/` joins `.prettierignore`. `core.ts` and the entry are checked like all other code.
+- `pnpm knip` reads only `.ts` and `.svelte` files in `packages/*`. So it does not see that `pixel.js` and `utils.js` import `core.ts`, and it reports the three exports of `core.ts` as unused. With `.js` files in its list it would report 12 unused exports in the MIT files. So `knip.json` gets a workspace block `packages/art` that stays, like those of `packages/physics` and `packages/rooms`. A block of its own replaces `packages/*` for this package, so it names everything. Its `entry` is `src/index.ts`, `src/bin.ts`, the file of the entry `./pixels` (such as `src/pixels/index.ts`) and `tests/**/*.test.ts`. Its `project` is `src/**/*.ts` and `tests/**/*.ts`. `ignoreIssues` gets `"packages/art/src/pixels/core.ts": ["exports"]`, beside the line that `packages/shell` has at `knip.json:70`.
+
+**`[!]` Three edits need the owner's explicit yes first.** `AGENTS.md:38` asks for one before a dependency or a workflow changes, and the approval of 2026-12-22 is for the quantizer alone:
+
+1. `playwright-core` leaves the dependencies in `packages/art/package.json`.
+2. `.github/actions/setup-browsers/action.yml:23-26` loops over `tools art` and stops when `art` does not name the same `playwright-core` version. The loop drops `art`, and its message says "two" in place of "three".
+3. `tests/ci-caches.test.ts:216-220` asks for that loop. It changes with it, and its name says "two" in place of "three".
+
+The three go in one commit of A-01c, after the yes. **Nothing waits for it.** Without the yes A-01c merges without that commit: `art` goes on naming `playwright-core` in `package.json`, the block `packages/art` in `knip.json` has `"ignoreDependencies": ["playwright-core"]` for that time so `pnpm knip` stays green, the loop finds it, and every check stays green. The `[!]` commit then removes `playwright-core` from `packages/art/package.json` and changes `setup-browsers/action.yml:23-26` and `tests/ci-caches.test.ts:216-220`. In `knip.json` it takes out only that `ignoreDependencies`. The rest of the block and the line for `core.ts` in `ignoreIssues` stay.
+
+A new quantizer picks slightly different colours. A-01c puts the old and new results of the stored examples side by side in its pull request, at full size. An independent visual review compares them. The change of the quantizer was approved on 2026-12-22, and the owner sees the pictures at Gate A.
+
+The package's texts still name a palette it used at first. The 256-colour list stays as one ordinary list that a brief may name, and becomes a `palette` file in A-17. The description in `package.json` becomes "Build time only: makes generated pictures into clean pixel art."
+
+---
+
+## 10. Pull request units, acceptance and risks
+
+### 10.1 Rules for every unit
+
+0. **The checklist in section 1.5 is answered by the author and by an independent reviewer. One "no" blocks the merge.** It ranks equal with a failing test.
+1. **Every pull request compiles and is green by itself.** A unit that changes an API moves every caller in the same pull request and deletes the old form. No unit relies on a later one. Where two units share a change, the *Needs* column says which comes first.
+2. Each unit ends with the full fast check, the browser tests it affects run locally, and the characterization corpus.
+3. **Pictures and times are recorded in one fixed setup.** Another browser or another graphics driver gives another picture, so the corpus names its own.
+   - *Pictures.* Frame hashes come from the Chromium of the pinned `@playwright/test`, with the start options in `tests/lib/chromium-3d.ts`. The reference is Linux on `ubuntu-24.04`, where both WebGL2 and WebGPU run on SwiftShader through Vulkan. On a Mac only WebGL2 runs on SwiftShader, and WebGPU uses the graphics chip. So a list made on a Mac is good for that Mac alone: the author runs the base commit and the unit on it and compares the two. A new Chromium comes in a pull request of its own that records the hashes again and changes nothing else.
+   - *Times.* One script measures a tick and a frame of each example, as the middle of five runs. Two machines are never compared, because they may differ by more than the limit. Before the merge the author runs the script for the base commit and for the unit, in turn, on one machine, and puts both in the description. A unit may not make either time more than 10% slower. At each gate the same is done for the commit of A-01 and the newest one. On `main` the script also runs as a browser test in the selector's `alone` list and writes its numbers into the report, so a slow drift can be seen. That needs no change in `ci.yml`, and one CI run alone never blocks.
+4. **Browser tests run only on `main` today.** The shader compile check of A-01a runs on every pull request. It proves that shaders compile and says nothing about the picture. A unit that touches rendering or the shell therefore runs the affected shards locally before merge and puts the result in its description.
+5. A visual unit has a playable preview. A unit that is meant to change nothing visible shows the frame comparison instead.
+6. Each unit updates `docs/superpowers/features.md`, `docs/queue.md`, the change log once it exists, and the skills it makes wrong.
+7. Units run in the order of the rows, one at a time. The numbers are names, not an order. *Needs* lists what a unit uses directly. A row never needs a later row. A script checked the table for that.
+8. **Every unit can be taken back.** It is one merge commit, and reverting it leaves `main` green as long as no unit that needs it has merged. The *Undo* column says what else is needed, above all for file formats. "Revert" means nothing else is.
+9. Sizes are relative: S, M, L. They describe the amount of change and are not time estimates. Nothing larger than L is allowed. A unit that grows past it is split before review.
+10. **The work runs without waiting for the owner until Gate A.** Gate 1 and Gate 2 are checks by machine and by an independent reviewer. A new picture gets an independent visual review before its merge, and the owner sees all of them together at Gate A. The work pauses at once and asks the owner in these cases only:
+    - An approved golden picture changes, or a frame hash or a state hash changes that the unit's row does not name.
+    - A bake digest changes.
+    - A time is more than 10% worse and one repair did not mend it.
+    - Rule P1 would be broken (section 1.3), or the unit needs a new runtime dependency or a workflow change that is not in its row.
+
+    **`[!]` marks what only the owner can close.** A row that carries it is not itself the yes. Section 10.6 lists them all. Where one comes before Gate A, the row says how the rest of the unit goes on without it.
+
+A **ratchet** controls the change from ambient to explicit state. `tests/no-ambient-state.test.ts` holds the number of allowed ambient reads. Each unit in phase 1 lowers it. It can never rise and is zero after A-11. During A-05c to A-10a the old context exists only as a private detail inside `core`. No public alias is published for it.
+
+### 10.2 The units
+
+**Phase 0: lock behaviour, move files, lay the ground**
+
+| Unit | Needs | Work | Size | Accepted when | Undo |
+| --- | --- | --- | --- | --- | --- |
+| **A-01** Characterization lock | RF-11 | Record state hashes for every example, both starters and the shell test game. Record frame hashes for each look and tier, the passes that really run and their order, composed shader text, the digest of every bake with all its stamps masked and listed apart (section 1.3), the names of the browser journeys, the public API list, and tick and frame times, all in the setup of rule 3. The script for times joins the `alone` list in `scripts/select-browser-tests.ts`. Run the plain-data check of rule S21 on every game and list what it finds. Pin `find-an-example` to the last release (section 9.4). Bring the roadmap rows up to date (appendix, facts 11 and 13). | M | The corpus passes three runs in a row on unchanged `main`. A one-line change to a constant makes it fail. A change in one light value moves a bake digest, and a change in one stamp does not. | Revert |
+| **A-01a** Shader compile check on pull requests | A-01 | *Workflow change, approved by the owner (A10.2).* A `shaders` job in `ci.yml` that `gate` needs, with `runs-on: ubuntu-24.04`. It installs Chromium only, from the cache that the browser jobs use, and compiles every program on WebGPU and WebGL2. It draws nothing. `tests/gate.test.ts:57-114` and `tests/ci-caches.test.ts:53-58` list the jobs and caches and change with it. In `playwright.config.ts:17` the path in `AUTOMATA_CHROMIUM` is given to every browser, also to WebKit. It now goes to the Chromium projects only. | S | A broken WGSL file and a broken GLSL file each fail a pull request and name the file and line. The job ends in under two minutes on the CI machine. | Revert |
+| **A-01b** Renderer spike | A-01 | Section 3.11. Runs on a branch. Only its report is merged. | S | Each of the seven questions has a yes or a no, with pictures and numbers. The two tables then name one row each. The owner runs questions 6 and 7 on a phone when one is at hand. Until then they have a provisional answer from desktop Chromium, labelled `Real-device performance not measured`, and the phone is signed off at `[!]` Gate A. | Nothing to undo |
+| **A-01c** `art` becomes MIT, generated pixel art is always quantized | A-01 | Section 9.6. The quantizer was approved on 2026-12-22. Remove the compiled core: `unfake_wasm.js`, `unfake_wasm_bg.wasm`, the worker and `core-client.js`. Add `src/pixels/core.ts` with the same three exports, no browser object and no Node import, the listed edits to `pixel.js`, `utils.js` and `cvfree.js` with their dead core calls removed, a PNG decoder beside `encodePng` in the Node-only `src/lib/png.ts`, `cleanPixelArt` and `checkPixelArt`. Colours are plain hex texts, the problems have their own small type, and the mark is a sidecar file, so nothing here waits for a later unit. Use the check for marked files in `make-art`, `asset prepare` and `automata check`. **`[!]` Requires explicit owner approval, in a commit of its own:** drop `playwright-core` from `packages/art/package.json` (and only the temporary `ignoreDependencies` from the block `packages/art` in `knip.json`), and `art` from the loop in `.github/actions/setup-browsers/action.yml:23-26` and in `tests/ci-caches.test.ts:216-220`. Without the yes the unit merges without that commit (keeping that `ignoreDependencies` so `pnpm knip` stays green). Change every text that names the exception, and add `tests/licences.test.ts`. `clean.spec.ts` becomes `clean.test.ts`. In `tests/scripts/select-browser-tests.test.ts`, `art` leaves the list of packages with browser tests, its cases move to `examples-3d`, and the reach table names the packages that now use `art`. The row "A blown-up picture shrinks back to its real pixels" in `docs/superpowers/features.md` (line 806 at `12d1fe03`) names the new test. `tools` and `build-3d` now depend on `art`, so these change too, as section 9.6 says: the list in `tests/scripts/publish-preview.test.ts:147-158`, the dependencies and the import rule in `packages/build-3d/tests/architecture.test.ts:68-72` and `:91`, the layers in `packages/art/tests/architecture.test.ts:5`, the packed names, tarballs and `overrides` in `packages/tools/tests/journeys/newcomer.spec.ts:18`, `:225` and `:244-247`, the source hooks in `scripts/source-3d.ts` and `packages/build-3d/tests/jpeg.test.ts:46-50`, the path in `tsconfig.json`, and the rows in `scripts/check-line-budgets.ts` with its test. There `art: 700` (line 14) becomes the two rows `art/pixels` and `art/rest`. `packages/art/src/pixels/unfake` joins the ignore lists in `.oxlintrc.json:9` and `.prettierignore`. `knip.json` gets a lasting block `packages/art`, and `packages/art/src/pixels/core.ts` with `exports` in `ignoreIssues`. The `LICENSE` and `SOURCE.md` of `unfake.js` move there too, and in `packages/art/package.json` they take the place of `vendor` in `files`, beside `./pixels` in `exports`. `allowJs: true` goes into `packages/art/tsconfig.build.json` and the root `tsconfig.json`. | L | The tests of section 9.6 pass in plain Node, and `clean.test.ts` is one of them. The whole test suite, `pnpm lint`, `pnpm knip`, `pnpm typecheck` and `scripts/check-line-budgets.ts` pass in this unit, with and without the `[!]` commit, with no browser test left in `art` and with `art` as a dependency of `tools` and `build-3d`. The newcomer journey installs `art` from its new tarball, which holds the licence and the origin of `unfake.js`. A plain tile, a picture drawn in blocks of two pixels and a clean half-and-half tile with `cell: 1` pass rule 4, and an enlarged picture fails it. A browser bundle of `@automataframework/art/pixels` holds no `node:` import. The licence test fails on a planted GPL file. An independent visual review compares the old and new results. | Revert. No file format changes. |
+| **A-02** Review bar, move tool, first move | A-01 | The checklist of section 1.5 in `REVIEW.md`, and the `duplicate-code` test with its first allow-list. `move-modules`, `verify-move`, `modules.json`, new budget script, `module-graph` test. Move `characters-3d`, `physics` and `worlds`. | L | Move proof passes. No file cycle in the three packages. | Revert the move commit alone |
+| **A-03** Move `core`, `extensions`, `2d`, `art` | A-02, A-01c | First commit: cut the `core` cycle. Then move only. | L | Move proof passes. Corpus equal. | Revert the move commit alone |
+| **A-04** Move `3d`, `build-3d` | A-03 | First commits: cut the `build-3d` and `modern-3d` cycles, and move the `sectors3D` schema to `3d/scene`. Then move only. | L | Same. The package graph has no cycle. | Revert the move commit alone |
+| **A-05** Move `shell`, `tools` | A-04 | First commits: cut the `shell` cycle and the two in `tools`. Then move only, with the 39 `@source` lines. Delete `parts.ts`. | L | Same, plus all shell browser specs, and an equal list of generated class names | Revert the move commit alone |
+| **A-05a** One home for each repeated helper | A-05 | The A-05a rows of the table in section 1.5 | M | Corpus equal. Those rows leave the allow-list. No helper is added that has one caller. | Revert |
+| **A-05b** Smallest content kinds | A-05a | `kind()` without annotations, `ContentSet`, `swapContent` and loading by kind. Today's kinds are registered through it. The old `content(id)` reads from it. | M | Every file loads as before, with equal values and equal error texts. Each entry of `examples-3d` and `sample-3d` starts. | Revert |
+| **A-05c** Engine core behind the old calls | A-05b | `createEngine`, `EnginePlan`, `Simulation`, `Renderer`, the four schedules and `group`. The old `step`, `newState` and `context()` run on them inside `core`. No game file changes. | L | Every hash equal. Tick time within the limit. No public name is removed. | Revert |
+
+**Phase 1: runtime**
+
+| Unit | Needs | Work | Size | Accepted when | Undo |
+| --- | --- | --- | --- | --- | --- |
+| **A-06** Games use `defineGame`, by tool only | A-05b, A-05c | Steps 2 to 5 of the migration tool (section 2.13) on all 17 projects: `packages/sample-3d`, the 13 folders in `packages/examples-3d`, the two templates `template` and `template-3d`, and the shell's test game. Each gets `defineGame` with `start`, `systems`, `traits`, `kinds` and `versions`. Each call to `content(id)` becomes `simulation.content(kind, id)`. `registerPart` becomes shared objects. By hand: the `store.listen` in `navigate.ts:389` goes, `changes.ts` compares the state per tick, and `play`, `record` and `replay` in `tools/.../commands/` use `engineFor`. No draw, input or effect call changes yet. No game is made nicer in this unit. | L | **Every hash equal, with no exception.** Every recorded play replays. The reviewer runs the tool again and gets the same files. | Revert |
+| **A-07** Explicit input and effects | A-06 | Step 1 of the tool for the families in 2.12 that take the simulation. The shell takes effects from their queues. A load clears held input (row `8-n`, section 2.11). The same row names a check in `drop-downs.spec.ts:148` that cannot fail, because `.or(':focus')` accepts any focus. It now names the one row it means. | L | Rollback never repeats an effect. A key held through a load gives no press on the first tick. The mended check fails when the focus is lost. The ratchet falls. | Revert |
+| **A-08** `module2D` | A-07 | Step 1 of the tool for the 2D draw calls. `Stage` with quality names. PixiJS loads only in `openRenderer`. Delete `openStage2D`, `run` and the `shell -> 2d` edge. `ModuleOptions2D` has `pixelArt` and `canvas` only (section 3.3). | L | The first and third points of section 3.10. `automata play` on a 2D game loads no graphics code. | Revert. A saved quality of 1, 2 or 3 still reads. |
+| **A-08a** Change log, consumers and outside package | A-08 | `CHANGELOG.md` with its test, the two projects in `tests/consumers/`, and the first form of the package in section 7.4 with one module and one shared thing. `scripts/publish-preview.ts:75-77` reads only `template/package.json`, so nobody checks the versions in the 3D starter. `templateMismatches` now reads `template-3d/package.json` too. The order and the plan of a publish still follow the 2D starter alone. The 3D starter needs seven packages that are not on npm yet, and `plan` leaves out a package whose dependency is left out, so `create-automata` would drop out of every preview. M5.0 adds them. | M | Both consumers and the outside package compile from packed tarballs on every pull request. A wrong version in either template stops a preview. A dry run on `main` still lists `create-automata`. | Revert |
+| **A-09** Merge `vintage-3d` and `modern-3d` | A-08a | Move only, into `/vintage` and `/modern`. Update CI maps, templates, docs and the tests of section 8.5 that name the two packages. | M | Move proof passes. The one-look bundle test passes. | Revert |
+| **A-10** `module3D` | A-09 | Step 1 of the tool for the 3D draw calls. `vintageLook3D()`, `modernLook3D()` and the small `plainLook3D()`. Each wraps today's frame function in a private `LookAdapter3D`. `ModuleOptions3D` has its first four fields, and `LookDefinition3D` is opaque (section 5.2). `beforeDraw3D` and moving `contactPools` for the examples that need them. `read` in the options of `startGame`, which `sample-3d` uses for `?surface=mesh`. Delete `openStage3D`, `framePipeline3D`, `pipelineSwitch3D`, `run3D`, `bothLooks` and `studioShell`. `FramePipeline3D` stops being public. | L | All frame hashes equal. `examples-3d/seams` and `sample-3d` run, and `figure.spec.ts` passes with `?surface=mesh`. The Node import test passes for 3D. | Revert |
+| **A-10a** Smooth motion | A-10 | Section 2.4, row `8-i`, once for 2D and 3D. The loop hands on `owed / stepMs`, and holds it still whenever no tick runs. Draw calls take a thing. The joints of a figure are kept by its entity, or by the figure and its owner. | M | The loop's share is right for 60, 90, 120 and 144 Hz. In a pause, a menu, a freeze and an online wait two frames in a row are equal. A sprite, a mesh and two figures of one kind at a steady speed are drawn at the blended place. A load and a portal do not slide. State hashes are equal at every screen speed. Pictures at `tickProgress` 1 are equal to the corpus. | Revert |
+| **A-11** Delete ambient state | A-10a | Remove `context.ts`, module registries and the migration tool. Traits, relations, kinds and versions belong to the plan. | M | Ratchet is zero. Two games with a trait of the same name run on one page. | Revert |
+| **A-12** Events, observers, traits | A-08a, A-11 | Sections 2.6 and 2.7, with `relation` and the check for an unregistered trait. `findSubject` with the line `player`, `subjectName` and the finder of `3d`. The finder of `2d` comes with `scene2D` in A-13a. Rule triggers map to events. A missing trait fails at once. A load suspends required traits. The outside package gets its event. | M | Order, depth, restore and rollback tests. `findSubject` finds the player as an object in a shared thing and as an entity, for one player and for two, and gives the same key after a load. A trait or a relation that no module lists throws in the tick it is first used, also when most registered ones are unused. `registered-traits` passes for every sample. | Revert |
+| **A-13** Scenes, tweens, timelines, `shutdown` and `destroy` | A-12 | Sections 2.8 to 2.10, with `Symbol.dispose` and the list of open worlds | M | Hash of a game without them is unchanged. 40 restarts leak no Koota world and no GPU memory. | Revert |
+| **A-13a** Starters that read well | A-13 | Both starters as written in section 2.5, with the smallest `scene2D` and its finder for names. Things stand where the scene file says. `.automata/` is in the `gitignore` of both. No example changes. | M | A reviewer who has not seen them says what each line does. Moving the coin in the file moves it in the running game. The two starters get new state hashes and pictures in the corpus. An independent visual review compares them with the old ones, and the owner sees them at Gate A. No golden picture and no other hash changes. | Revert |
+
+**Gate 1, after phase 1.** It is a check of the engineering and not a stop for the owner. It needs A-13a and passes when all of this is true:
+
+1. The fast check and the whole browser suite are green on `main`.
+2. The corpus is equal, except for the two starters.
+3. The ratchet is zero, and tick and frame times are within the limit.
+4. An independent reviewer, who wrote none of the units, reads both `main.ts` files and the public API list and answers the checklist of section 1.5 for the whole phase.
+
+Its report is one page in the repository. If a point fails, it is mended before phase 2 starts. If the work stops here for another reason, the repository has one finished runtime and no half-done change.
+
+**Phase 2: content**
+
+| Unit | Needs | Work | Size | Accepted when | Undo |
+| --- | --- | --- | --- | --- | --- |
+| **A-14** `field`, structural schemas, formats | Gate 1, A-01c | Metadata under `x-automata`. Open the six closed kinds and the three that change a value while reading. A newer format is refused and an older one is read forward (row `9-data`). `cameras3D` goes to format 2, with `speed` in degrees. Problems of the pixel-art check become `ContentProblem`s. | L | Values equal, bit for bit. Error messages keep their approved text. The Zod round-trip test passes. Every bake digest equal. New stamps are listed. | Revert. Files on disk are untouched. |
+| **A-14a** Annotations and ids | A-14 | `field` on every leaf. Ids for every record in a list. `sequence` format 2, ids in `rules`, the kind `manifest` with format 2 (`kinds` as a map, `extensionTargets`), and the kind `messages`. | L | The annotation coverage test passes with no exception. No state hash and no bake digest changes. New stamps are listed. | Revert, with the commit that changed the files |
+| **A-14b** Canonical files | A-14a | `writeContent`, and one commit that formats every content file | M | Reading and writing any file twice gives equal bytes. Every bake digest equal. New stamps are listed. | Revert both commits |
+| **A-15** `AtomicOp`, transactions, groups, rebase, diff | A-14b | Section 4.4: `canonicalize`, `Applied.ops`, `rebase` over the files after the remote work, held batches in `.automata/held/`, and `automata edit`. Section 4.9: edits while paused and at tick 0, and what Stop does. | L | The nine laws hold on generated files for every kind. A paused edit leaves the tick, the saved state and the hash as they were. | Revert |
+| **A-16** References and safe rename | A-15 | Section 4.11. One check of references for the command and the game (row `9-data`). `checkProject` over `ContentFiles`, with no Node import. | M | Renaming one id of each kind leaves `automata check` clean. A broken reference has one text in both places. `checkProject` runs in a page. | Revert |
+| **A-17** Character kinds | A-16, A-01c | `outfit3D`, `hair3D`, `palette`, `pose3D`, `clip3D`. The pixel-art check takes the colours of a `palette`. The two checks for `messages`. | L | Each kind has a fixture, an upgrade test and an editor-schema snapshot. Every bake digest equal. New stamps are listed. | Revert. Old inline forms still load. |
+| **A-17a** Props, sounds, blueprints | A-17 | `prop3D`, `sound`, `blueprint3D` | L | 21 kits convert, and every bake digest is equal. New stamps are listed. | Revert, with its converted files |
+| **A-17b** Prefabs and links | A-17a | `prefab3D`, overrides for each field, and links between environments as data with their check (section 12.3). Nothing loads while a game runs yet. | L | A scene built in code and in JSON has equal bytes and hashes. "Revert to prefab" works on one field. A link to a missing environment is an error in the file. | Revert |
+| **A-17c** Base figure templates | A-17 | Section 12.8. `automata validate-template` checks the file, the skeleton, the joints and the binding of one test outfit. The starter's `figure.js`, `gitignore` and `automata.json` follow. | M | Every bake digest equal, bit for bit. The third template wears the existing clothes. A search for the two names finds nothing outside `base-3d`, content files and fixtures. | Revert |
+| **A-17d** Layer numbers and the leak report | A-17c | The part of section 12.9 that changes no bake: `layer` in `outfit3D`, filled in from today's order, and `findLayerLeaks3D(mesh, splats?, options?)` on the processor alone, as a report. `validate-template` calls it. | M | Every bake digest equal, bit for bit. New stamps are listed. The report lists the leaks of today's outfits and the time for each figure. They become the measured start for M4. | Revert |
+| **A-18** `AssetServer`, loaders, digests | A-16, A-17, A-17b | Section 4.6. `loadScene3D`, `loadEnvironment3D` in `worlds`, `loadCharacter3D`. A portal loads its environment while the game runs (rule S8). Room **protocol 2**: `protocol` in `make` and `join`, `onlineWrongVersion`, and the messages that hold a tick while all players load. | L | A failed file leaves the old scene on screen. Load order does not change a hash. A player with a slow disk is not dropped while a load is declared. A client without the number is refused with a clear sentence. | Revert client and room together |
+| **A-19** `SyncPort`, Local-First, Git | A-15, A-16, A-18 | Sections 4.7 to 4.10: `folderSync` over `FolderFiles` with no Node import, `memoryFolder`, `nodeFolder`, the journal in `.automata/journal/`, `present`, and `openBaseFiles` in a reconcile. Live content uses it. | L | Conformance suite. Parity test through all four edit routes. A crash between two files of one transaction leaves all or none of it. A conflict in one file does not block the others, and a second reconcile with it still open works. | Revert |
+| **A-20** Authoritative log and Cloudflare adapter | A-19 | Section 4.8, with in-memory storage and no deployment. `since` answers `'tooOld'` after compaction. A transaction or a file over 1 MB is refused before it is written. | M | Conformance suite. 1,000 mixed submits from three clients converge, also when a blob check waits. A client that is too far behind gets a snapshot and loses no local work. | Revert |
+
+**Phase 3: render**
+
+| Unit | Needs | Work | Size | Accepted when | Undo |
+| --- | --- | --- | --- | --- | --- |
+| **A-21** Shader files and `ProgramManager` | Gate 1, A-10, A-01a | The literals of 53 files become shader files in `3d/src/shaders` and `build-3d/src/shaders`, with typed parameters. Generator and drift test. The string split in `caster3D` becomes a feature, and the passes of `screenPasses3D` become files. | L | The two groups of the migration proof in section 5.5: equal text, or the same lines in another order that compile and draw equal frames | Revert |
+| **A-22** Shared render core | A-21, A-01b | `core/render`: device, programs, targets, `DrawingContext`. The shared shaders move to `core/src/render/shaders`. The report of A-01b says whether anything else belongs here. Delete the copied GPU helpers and shader functions. | L | Frames equal. GPU bytes not higher for any tier. The A-22 rows leave the duplicate allow-list. The root of `core` imports no render code. | Revert |
+| **A-22a** Shared figure drawing | A-22 | One `figure-draw` module for both looks | L | Frames equal, also with 12 figures. Its rows leave the allow-list. | Revert |
+| **A-23** Executable render graph | A-22a | `RenderNode3D` and `createRenderGraph3D` in `3d`. Nodes for every pass. Trace. | L | The executed order equals the order that A-01 recorded, on all tiers and options | Revert |
+| **A-24** Materials, lights, shaders | A-23, A-17a | `material3D`, unified `Light3D`, the kind `shader`, and the name table in 5.6 | L | Frames equal through the override blocks. A test shader from a file draws. | Revert, with its files |
+| **A-24a** Looks and atmosphere | A-24 | `look3D` and `atmosphere3D` as files. `nodes` and the full `LookDefinition3D`. Delete `LookAdapter3D` and `FramePipeline3D`. | L | Frames equal. Presets load from files. Nothing names the two deleted types. | Revert, with its files |
+| **A-25** Filters, editor overlay and panes | A-24a, A-08 | `ScreenFilter` in both modules. `grade` moved, `crt` and `lcd` added, both off by default. `editorModule3D`, `editorOverlay` and `editorPanes`, with own targets and history for each pane, for the panes `game`, `free` in perspective and `flat` (section 5.8). It adds the sizes `phone-390` and `computer-1920` to `automata shot` and makes the CRT and LCD stills with them (section 5.7). | L | No approved frame and no golden picture changes. An independent visual review looks at the CRT and LCD stills. They are provisional until the owner signs them off at `[!]` Gate A. The overlay never appears in a capture. Three panes show no trace of each other's last frame. | Revert |
+
+**Gate 2, after phase 3.** It works like Gate 1 and needs A-17d, A-20 and A-25. It passes when the browser suite is green, every frame hash is equal, and the times are within the limit of rule 3 on Linux and on a Mac. Both looks run for 600 frames on the phone of A-01b, if the owner has one at hand. If not, desktop Chromium stands in, the report says `Real-device performance not measured`, and the gate passes. The phone is then signed off at `[!]` Gate A (section 3.11). An independent visual review compares both looks with the pictures from A-01 at full size, and an independent reviewer answers the checklist for phases 2 and 3. If the work stops here, the repository has one finished renderer.
+
+**Phase 3b: game feel and 2D**
+
+| Unit | Needs | Work | Size | Accepted when | Undo |
+| --- | --- | --- | --- | --- | --- |
+| **A-25f** Emitters | Gate 2, A-24a | The kind `emitter` and its runtime for 2D and 3D (section 12.7). It takes a plain tick, and callers give it `state.tick`. | M | The same emitter gives equal particles on two machines and after a seek | Revert |
+| **A-25a** Feel table, hitstop, slow motion | A-25f, A-12, A-17a, A-18 | Section 2.14, with `gameTick`. The callers of emitters change to it. Room **protocol 3**, because a saved frame holds `frozenPresses` and `frozenCommands`. Rename the shell's `createFeel`. Change two tests on purpose: case A23 in `feel.test.ts`, and `effects.test.ts:61`. | L | Ten hits in one tick give the moment of one hit. A run with hitstop replays and rolls back to an equal hash. A press and a command during a freeze are not lost. A game with none keeps its hash. The same table runs in a 2D and a 3D game. Frames that change because two shakes no longer add up are listed one by one. | Revert client and room together |
+| **A-25b** 2D cameras, planes and tilemaps | A-13a, A-14b, A-25 | Section 3.5: `cameras2D`, `Plane2D`, `tilemap2D`, and their three fields in `scene2D`. The pane `layers`, which tilts the planes and pulls them apart (section 5.8). | M | Pictures with no plane are unchanged. A `layers` pane shows every plane in its order and changes nothing in the game's picture. A changed cell redraws one block. No shimmer in the slow camera test. | Revert |
+| **A-25c** 2D light nodes | A-01b, A-23, A-25, A-25b | Section 3.6, in the form the spike chose, with `lamp2D` and the light file | L | Section 3.10. The owner measures the frame budget on the phone of A-01b. Until then the desktop numbers stand in, labelled `Real-device performance not measured`, and the phone is signed off at `[!]` Gate A. A game with no light node draws as before. An independent visual review looks at one lit picture, and the owner sees it at Gate A. An example adds its own light-bounce node with no package change. | Revert |
+| **A-25d** Platformer movement | A-25a, A-25b | Section 3.8. One jump timing function for 2D and 3D. | M | The 3D movement hashes are equal. A test names the tick for each kind of forgiveness and for a platform ride. | Revert |
+| **A-25e** Sounds without files | A-17a | `playVoice` in section 2.14 and the `voice` field of the `sound` kind | S | The same voice gives equal samples twice in an offline audio context. The shell's tones sound as before. | Revert |
+| **A-25g** 2D in Automata Studio | A-17b, A-25, A-25a, A-25b, A-25c | Section 3.9: the rest of `scene2D`, `clip2D`, prefabs in 2D, the 2D components and `editorModule2D()`. Frame markers, `interact2D` and `effector2D` come in A-28. | L | Every other row of the table in 3.9 has a test. A 2D prefab change reaches its copies. | Revert |
+
+**Phase 4: ergonomics and Studio contracts**
+
+| Unit | Needs | Work | Size | Accepted when | Undo |
+| --- | --- | --- | --- | --- | --- |
+| **A-26** Cameras and orthographic 3D | A-14, A-24a, A-25, A-25b | Section 6.2: the rig, five modes, `rail3D` (from the draft `#396`), `cameras3D` format 3, `cameraMatrices3D` and the new `projectWithDepth3D`, and `Projection` in every place of the table. The panes `plan` and orthographic `free` (section 5.8). | L | Orbit and shoulder journeys equal. Perspective frames equal, bit for bit. Each of the six request patterns of section 6.2 runs through `useCamera3D`, `releaseCamera3D` and `cameraRig3D` and gives the pose of the reference of 2026-12-20 at every tick. So does each one that is saved and loaded in the middle. No `sequence` file is read here. A box has the same size near and far in an orthographic view, in both looks and as a splat. | Revert, with camera files |
+| **A-26a** Sockets | A-26 | `BoneSocket3D`, section 6.3 | S | A sword stays in the hand through a walk, a jump and a load | Revert |
+| **A-27** Scene Director | A-12, A-14a, A-25a, A-25b, A-25f, A-25g, A-26 | Section 12.1: `GameAction` and the built-in actions that the table gives to A-27, `sequence` format 3 with `block`, `sequence` and `parallel` steps, `until`, `maxTicks` and `skippable`, the two rules for protected steps, the skip prompt in `packages/extensions/src/features/ui-skip-hold/hold.ts:63-75` that asks about the running steps and not only the file, the condition `near` and `filter` on a sequence's triggers through `findSubject`, `placeSubject` for a `move` that is skipped, talks that can be skipped, saved step paths, `SequenceState` with `ConditionTrace`, camera steps in 2D and 3D, and the upgrade of old `sequence` files. The drafts `#400`, `#403` and `#407` are the source for the camera director, for giving the camera back, and for the runner. | L | A setpiece with an `if` inside a lane saves, reloads and goes on at the same step with an equal hash. A step put in front of it changes nothing. An old file with the six camera calls is upgraded with every field, replays, and gives the poses that A-26 tested. A `parallel` ends by `until`, by `maxTicks` and by its last lane, each with the same end result after a load. A skip takes only the part that may be skipped. A skip that is pressed before a `block` with `skippable: false` finishes what stands before it, begins nothing in it, and leaves its choice to the player. The same is tested in the branch that an `if` takes, in a `sequence` step, and in one lane of a `parallel` while the other lane finishes. A second skip after the `block` works. In a file that may not be skipped, `skippableRun` offers a skip inside a `block` and inside a `parallel` with `skippable: true`. In a file that may be skipped, it offers none during a step with `skippable: false`, and offers it again after. In each case it agrees with `skip`. A hold that is under way when a protected step begins skips nothing. A step with `skippable: false` inside a `parallel` with `until`, and inside one with `maxTicks`, is an error in `automata check` and in `build()`, also when an `if` or a `sequence` step brings it in. The same step after that `parallel` is accepted, and after an early end it is played in full. A skip and an early end while a talk is open each close it in the same tick, run what its lines still had to do, choose nothing, and go on, also for cards that lead in a circle. `near` with `player` holds in both starters with no line added to them. Plays that stop inside a sequence get new hashes, listed. | Revert, with its files. Saves made since cannot be read. |
+| **A-27a** Game Director | A-27 | `director` with the five rules for its phases, the action `phase`, `worldState`, `mission`, `schedule`, `any`, `all` and `named` conditions, `filter` and `else` on a rule, and `RuleTrace` with one entry for each condition | L | A mission runs from file to end with no code. A new game starts in the first phase. Two phases whose lists begin to hold in one tick, a request by `phase` in the same tick, and a load in between each give the phase that the rules name. One test for each row of the table of parents checks the order of `leave` and `enter`. Renaming a quality's label changes no hash. The trace of a rule that did not fire names the condition that failed and the value it found. | Revert |
+| **A-27b** Pacing and music | A-27a | `pacing`, the kind `music`, crossfade, and the action `music` with `fadeSeconds` and `resume` | M | Tension never flickers between two bands. The default crossfade sounds as today. A sequence fades to another music state, and with `resume` that one goes on where it stopped. | Revert |
+| **A-28** Animation states, markers, tags, effectors, mouth shapes | A-12, A-17, A-25a, A-25f, A-25g, A-27a | Sections 7.2 and 12.4: `animation3D`, `animation2D`, the action `animation`, markers in 2D and 3D, `effector2D` and `effector3D` with the condition `inside`, `interact2D` and `interact3D` with the event `interacted`, named mouth shapes from text and from markers | L | Markers fire on the same ticks at 30, 60 and 144 drawn frames a second. One state file with the same names drives a 2D clip and a 3D clip. A rule with `who: "player"` starts a sequence when the player enters one zone, and not when a guard does or in another zone. This is tested in both starters, where the player is an object in `yard` and the guard an entity, and in a game where both are entities. The same holds for `interacted`. A load inside a zone fires nothing. The same text gives the same mouth cues on two machines. | Revert |
+| **A-29** Meshes, images, rays, gizmos, picking | A-25, A-25d, A-25g, A-26, A-26a | Sections 6.1, 6.4 and 6.5, with `drawGizmo*2D` and `drawGizmo*3D`, `PlacedThing`, and a pick in each pane | M | Every line of the cheatsheet compiles. A pick matches the owner target on both backends, in both projections and in each pane. | Revert |
+| **A-30a** Time travel, test states, two clients | A-19, A-25a, A-27a | Section 12.5: `TimeTravel` with a memento every 30 ticks for the last 600 and a new branch after going back, `createTimeTravel` in Node, `developModule()` with it, the kind `testState`, `automata play --state`, the check of old saves in `automata check`, and `previewRoom` with delay and loss from a seed | M | A seek equals a fresh replay to the same tick. A drag inside the last 600 ticks replays at most 29. Playing on from an earlier tick offers the old branch as a file. A save of an older version that no longer loads fails `automata check`. Two clients with the same seed for delay and loss end with one hash, twice. No time travel code in a build. | Revert |
+| **A-30b** `Remote` | A-19, A-25, A-27, A-27b, A-29, A-30a | Section 6.6: the three transports, every method group but *Trying things out* and *Screens*, pictures as bytes, going through a sequence with marks (section 12.1), the three recorded commands in `developModule()`, and `window.__automata` as a client of the same handlers | L | Every one of its methods has a test in both starters. The same messages work over the Vite socket, over `postMessage` and in memory. A mark stops the game in the tick before its step. A play with a development command replays to an equal hash, and a production build refuses it. The browser journeys that use `window.__automata` pass unchanged. No bridge code in a build. | Revert |
+| **A-30c** Previews and the screen check | A-17a, A-25a, A-28, A-30b | Section 6.6: `feel.preview`, `sound.heard`, `sound.moveEar`, `animation.preview`, `access.preview` and `screens.check` with its nine checks | L | No preview changes the state, its hash or a file, and each one ends when the connection closes. The product of `why` is the loudness of each sound. A fixture screen with one planted fault for each of the nine checks gives nine problems, and the shell's own screens are listed with what is found. | Revert |
+
+**Phase 5: tools, host and the front door**
+
+| Unit | Needs | Work | Size | Accepted when | Undo |
+| --- | --- | --- | --- | --- | --- |
+| **A-31** Tool modules | A-30b | `ToolModule`, `automata.config.ts`, the open command list for the CLI and MCP | M | The installed commands do not change. A new command appears in both without a restart. | Revert |
+| **A-31a** `HostPort`, alone | A-25a | Section 11.3. `startGame(game, { host })`, storage, screen, lifecycle, haptics, `Start.owned` | L | Section 11.6, first list. The journeys for full screen, turning the device and saved videos pass unchanged. | Revert. Saves keep their keys. |
+| **A-31b** Exports | A-14a, A-16, A-19, A-31, A-31a | `ExportTarget`, the kind `export`, targets `web` and `itch`, `packZip` with no Node import, the trimmed `automata.json`, `automata_export` | L | Section 11.6, second list | Revert |
+| **A-32** Asset settings and budgets for each target | A-01c, A-17, A-31b | Section 12.2, with the pixel-art check for pictures that have settings or no mark, and for pictures inside a `.glb` | M | A re-import keeps every author setting. A budget failure names the asset, the number and the limit. A picture with 2,000 colours and no mark is found, alone and inside a `.glb`. | Revert |
+| **A-32a** Extension manifests | A-14a, A-27, A-31b | Section 7.3: `extension.json`, found by itself, `offers` checked, `strip` and `refuse` with `extensionTargets`, and `extensions/index.ts` made with no Node import | L | Tests 5 to 7 of section 7.4. An extension set to `strip` for one target is missing from that build and present in the other. | Revert |
+| **A-33** The whole outside package | A-01c, A-17d, A-20, A-25c, A-25d, A-25e, A-28, A-31b, A-32a | Section 7.4, all seams | M | All seven tests pass from packed tarballs. `automata export --help` lists its target. | Revert |
+| **A-33a** Every example opens | A-30b, A-33 | The test `every-example-opens`, and one small scene file for each example that has no thing to move (section 7.4). `packages/sample-3d` is not touched. | M | All 17 projects pass the five steps of section 7.4. Every hash and picture equal. | Revert |
+| **A-34** Open-source front door | A-01c, A-20, A-25c, A-25d, A-25e, A-27b, A-28, A-30c, A-32, A-33a | Sections 9.2 and 9.3, with the route for a pull request from a fork, and the boundary test of 9.5 | L | Every code block compiles. The boundary test fails on a planted analytics import. `private-names` still fails on a fork, and its message names the route. | Revert |
+| **A-35** Canonical skills and agent docs | A-01c, A-20, A-25c, A-25d, A-25e, A-28, A-34 | Section 9.4, with `author-2d-scene` and `make-pixel-art`. `find-an-example` stays pinned until M5. | M | Drift test passes. A fresh agent makes a 2D and a 3D game from the starter using only the packed docs, and one lit 2D scene that passes its own look round. | Revert |
+
+**`[!]` Gate A closes the spec, and it is the one stop for the owner.** The work of M4 starts only after a yes. The packet holds:
+
+1. The whole browser suite on `main`, the corpus with every approved change, and the tables of times.
+2. A hard, independent review of the public API list.
+3. The new pictures with their reviews: the pixel art of A-01c, both starters of A-13a, the CRT and LCD stills of A-25 at desktop and phone size, and the lit 2D picture of A-25c. Each was a provisional yes until now. If the owner says no to one, it is mended before M4.
+4. The report of A-01b, if `@pixi/3d` could back the renderer.
+5. The phone numbers of A-01b, A-25c and Gate 2, measured by the owner, or the page that measures them, ready to open. Until they are there, each report says `Real-device performance not measured`.
+6. The `[!]` commit of A-01c, if the owner has not answered it before.
+7. Both starters, `sample-3d` and three examples to play, on a computer and on a phone.
+
+**Total: 68 units and three gates.** Four adapter units follow outside the refactor and need their own approval:
+
+| Unit | Work |
+| --- | --- |
+| **X-1** `ruken` | Package, bundle and policy check, sandboxed host bridge |
+| **X-2** `wavedash` | Web bundle, manifest, platform host bridge |
+| **X-3** `desktop` | Tauri v2 wrapper, native saves, controller, fullscreen, development signing |
+| **X-4** `mobile` | Capacitor wrapper, safe areas, haptics, offline bundle, emulator checks |
+
+### 10.3 Whole-spec acceptance
+
+1. A search of the packages for the core functions `context`, `provide` and `partOf`, and for `openStage3D`, `framePipeline3D`, `FramePipeline3D`, `run3D`, `bothLooks` and `studioShell`, finds nothing outside history documents.
+2. Every state hash and every frame hash in the A-01 corpus is equal, except where a unit lists an approved change with its reason. These units may: A-13a (the two starters), A-25a (frames where two shakes met in one tick) and A-27 (plays that stop inside a sequence). **Every bake digest is equal, with no exception.** Section 1.3 says what it covers and which units may change a stamp.
+3. No example has a tick or a frame more than 10% slower than in A-01, unless the work paused for it and the owner accepted it.
+4. Every content kind in section 4.3 loads, edits, undoes, saves and replays through code, JSON, the CLI and a `SyncPort`, with one content hash.
+5. The 2D and the 3D starter share one shape, and a person who has never seen the framework can say what each line does.
+6. An external package adds one of every seam with no change to this repository.
+7. Every starter and example passes the five steps of section 7.4.
+8. `automata export web` and `automata export itch` make builds that start, save, reload and replay to the recorded hash.
+9. Every package in the repository is MIT, and `tests/licences.test.ts` proves it.
+10. The browser journeys of row `14-api` pass as they were recorded.
+11. No editor interface code, billing, telemetry, account, store credential, Tauri or Capacitor dependency is in the repository. The boundary test passes.
+12. The duplicate test's allow-list is empty, or each line left has a reason that the independent reviewer accepted. The owner gets the list at Gate A.
+13. The same feel table drives a 2D and a 3D game.
+14. No public type uses `any`. No code names a base figure outside `base-3d` and fixtures.
+15. Every merged unit has a completed review checklist from an independent reviewer.
+16. Every row of the table in section 12.11 that names a unit is done, and a test in that unit shows it.
+
+### 10.4 Risk and trade-off register
+
+Written for the hard audit. *Chance* and *harm* are judgments.
+
+| Id | Risk | Chance | Harm | Answer | How the audit can break it |
+| --- | --- | --- | --- | --- | --- |
+| K-01 | **The spec is long.** 68 units delay the visible roadmap. | High | High | No unit is larger than L, each is useful alone, and each can be taken back. After Gate 1 and after Gate 2 the work can stop with one finished runtime or one finished renderer. | Name the units that the 3D work of M4 truly needs. If phases 2 to 5 are not needed first, the order is wrong. |
+| K-02 | **A-06 touches every game at once.** | High | High | It is done by the migration tool only, changes no hash, and makes nothing nicer. The reviewer runs the tool again and compares. | Run the tool on one example now and count the edits it cannot make |
+| K-03 | **Hidden order changes.** A hash moves because a system or an observer runs in another place. | Medium | High | A-01 records hashes per tick, so the first different tick is known | Find a game in the repository that the corpus does not cover |
+| K-04 | **`sample-3d` is frozen until `R5-7`**, but deleting `openStage3D` breaks it. | Certain | Low | Closed by A10.1. One mechanical commit in each of A-06 to A-10, with its 91 recorded hashes equal and no content, art or gameplay change. | Find a line in those commits that is not an API change |
+| K-05 | **Two light models in one type.** The `retro` and `physical` blocks may become two materials with one name. | Medium | Medium | Overrides are allowed only where a frame would change. A-24 reports how many remain. | If more than half of the materials need an override, unification has failed |
+| K-06 | **WebGPU-only Modern** leaves some players on Low. | Medium | Medium | Low and Vintage run everywhere. The setting says why. This is already the behaviour of `modernTier3D`. | Test the fallback after a lost device, which has little coverage |
+| K-07 | **Generated shader modules in Git** are noise and can go stale. | Low | Low | Same pattern as compiled words and skill copies: marked generated, drift test | Show one import form that works in Vite, Bun and Node without a build step. Then the generator can go. |
+| K-08 | **Zod metadata is lost** by a later method call. | Low | Medium | *Closed for the round trip:* one key, `x-automata`, survives `toJSONSchema` and `fromJSONSchema` in Zod 4.6.6 (measured). A regression test in A-14 holds it. A lint rule keeps `field` outermost. | Find a wrapper that the reader does not walk through |
+| K-09 | **Structural schemas change approved error messages.** | Medium | Low | Message snapshots from A-01 | Look for messages that depend on the transform seeing the raw input |
+| K-10 | **Two people edit one path** and must resolve it by hand. | Medium | Low | No silent loss is the chosen trade. Fields are small, so conflicts are rare. A conflict in one file does not hold up the rest. | Text fields. Two edits in one long string always conflict. There is no text merge. |
+| K-11 | **An op log grows without limit.** | Low | Medium | Drag previews are not stored. A tile is one small entry. Compaction keeps ids. | Estimate the id table for a project with a million ops |
+| K-12 | **Koota allows 16 worlds.** Test files and side-by-side replays can run out. | Low | Medium | A world is made on first use and freed by `using`. A list warns at 12 and names each holder at 16. | Run a replay of a replay inside a two-client preview |
+| K-13 | **Cross-engine floating point.** A replay from one browser may differ in another. | Medium | Medium | Not claimed. Physics uses the deterministic build. | Decide whether the authoritative room or test states need a stronger promise |
+| K-14 | **Browser tests run only on `main`,** so a broken frame is found after merge. | Medium | High | Affected shards run locally. The shader compile check (A10.2) stops a shader that does not compile. A shader that compiles and draws the wrong picture is still found late. | Ask whether the unit author's machine is an acceptable gate. The check uses Chromium only. |
+| K-15 | **A two-entry package shares internals.** `/vintage` and `/modern` may reach into each other. | Medium | Medium | Layer order, no import between looks, bundle test per look | Search for a type that only one look uses but sits in the core |
+| K-16 | **Host storage is asynchronous and saves are synchronous.** A crash can lose the last write. | Medium | High | Write-behind plus `flush` on pause. The save screen says "saved" only after the host confirms. | Kill the page straight after a save on each host |
+| K-17 | **`Remote` is a way in** for a page on another site. | Low | High | Development only, token and origin check on every transport, content writes off on the network by default | Try to connect from another origin, from a frame and from a phone |
+| K-18 | **Renaming ids breaks code and saves.** | Medium | Medium | The command stops on code matches and prints the version step | Ids that code builds from parts, such as `'door-' + n`, are not found |
+| K-19 | **Module moves conflict with open work.** | High | Medium | Moves run first and quickly, one package at a time, after RF-11 merges | List open pull requests on the day. The paused camera drafts will not rebase. Section 10.5 says which unit takes each one. |
+| K-20 | **Directors overlap with rules and brains.** Two systems could own one fact. | Medium | Medium | One direction of control and one set of conditions and actions, section 12.1 | Find a mission in the existing content that needs both to write the same quality |
+| K-21 | **Export limits are second-hand.** Host rules can change. | Medium | Low | Limits are data in the target, with the date they were read | Upload a real build before A-31b closes |
+| K-22 | **The CRT method has an unclear licence.** | Low | Low | *Closed by the design:* the filter is written new from the published signal equations in section 5.7. No existing shader is a source. | Compare the finished shader with the known ones |
+| K-23 | **`owner` ids stop at 65,535.** A dense built scene could pass that. | Low | Medium | Clear error at build time | Count owners in the largest baked environment |
+| K-24 | **Beginner cost.** `simulation` and `renderer` add words to each call. | Certain | Low | The words say what the thing is. Samples name the game's own things first and use them on every line. | Give both starters to a new person and watch where they stop |
+| K-25 | **The renderer question is open.** `@pixi/3d` may back the renderer, stay beside it, or fail. | Medium | Medium | A-01b answers it before any renderer code. Its two tables give one result for each set of answers, and the public types are the same in all of them. | Name a public type in section 5 that one of the results would change |
+| K-26 | **2D grows into an art tool.** The reference project has far more than a package should hold. | High | Medium | Section 3.7 lists what stays out, section 3.10 sets a size limit, and a feature needs two finished examples first | Look for a parameter in `atmosphere2D` that only one picture needs |
+| K-27 | **Hitstop splits time into two clocks.** Code that reads `state.tick` runs on during a freeze. | Low | Medium | Section 2.14 lists every reader and its clock. `tests/tick-readers.test.ts` fails on a new one. | Find a reader that the table does not name |
+| K-28 | **The same-tick rule changes an existing game's shake.** | Medium | Low | A8.1 asks for it. A-25a lists each changed frame and the two tests it changes. | Find an example that depends on two shakes adding up |
+| K-29 | **Joining copies changes the last digit of a result.** | Medium | High | Copies join only when the corpus is equal. A copy that rounds differently stays, with its reason. | Compare the seven smooth curves for input outside 0 to 1 |
+| K-30 | **The review bar becomes a form that people tick.** | Medium | Medium | The reviewer answers alone, writes the two-sentence summary and does not see the author's answers first | Give one merged unit to a person outside the project and compare their summary |
+| K-31 | **The new quantizer picks other colours** than the removed one. | Certain | Low | The four rules of section 9.6 hold for both. The change of the quantizer was approved on 2026-12-22, an independent visual review compares both results before A-01c merges, and the owner sees them at Gate A. | Clean the hardest stored picture with both and compare them at full size |
+| K-32 | **Shared grid code in the MIT source may come from elsewhere.** | Low | High | A-01c lists the origin and licence of each ported function in `SOURCE.md`. What has no clear origin is written new. | Read the history of the grid finder in the source project |
+| K-33 | **A bake changes by accident** during the refactor. | Medium | High | Every bake digest is in the corpus and no unit may change one (section 1.3 says what it covers). The new garment rules wait for M4. | Name a unit whose work reaches the bakers: A-04, A-05a, A-14 to A-14b, A-17, A-17a, A-17c, A-17d and A-21 do |
+| K-34 | **A measured landmark is wrong** on an unusual head. | Medium | Low | `validate-template` prints the measured values and draws them, and the file may overrule each one | Give it a figure with a hat or a long nose |
+| K-35 | **Smooth motion shows the game up to one tick late.** | Certain | Low | At most 16.7 milliseconds. Input is still read on the next tick. | Play the platformer on a 120 Hz screen with it on and off |
+| K-36 | **An extension runs with full trust.** | Medium | Medium | Reading its manifest runs nothing. A registry package is off until the project names it. | Install a package with a manifest and check that nothing of it runs |
+| K-37 | **A new picture is merged before the owner has seen it.** | Medium | Medium | Only four units make one, and each is off by default or in a starter. No golden picture changes. An independent visual review looks at each before the merge. Gate A can still say no, and each unit can be taken back alone. | Find a unit that changes an existing picture and does not say so in its row |
+| K-38 | **The development tools are three units, and `Remote` is the largest.** The table in 6.6 is long. | Medium | Medium | Time travel, the bridge and the previews are A-30a, A-30b and A-30c. None is larger than L, and each works without the next. The methods are thin and call what earlier units made. | Count the methods of A-30b that hold logic of their own |
+| K-39 | **An old client meets a new room.** The protocol changes twice, in A-18 and in A-25a. | Low | Medium | The room checks the number first and refuses with a clear sentence. Client and room go out together. | Join a room of protocol 3 with a client from before A-18 |
+| K-40 | **A new Chromium changes every frame hash.** | Medium | Medium | The version is pinned with Playwright. An update is a pull request of its own that records again and changes nothing else (rule 3). | Look for a frame test that starts a browser with other options |
+
+### 10.5 Order of the whole roadmap, and hand-off
+
+The owner fixed this order (Q1). Work goes straight from the approved specs into M1.
+
+| Step | What | In this spec |
+| --- | --- | --- |
+| M1 | Phase 0: behaviour locked, files moved, one engine core behind the old calls | Yes |
+| M2 | Phases 1 and 2: one runtime, then content. Gate 1 lies between them. | Yes |
+| M3a | Phases 3 and 3b: renderer, then feel and 2D. Gate 2 lies between them. | Yes |
+| M3b | Phases 4 and 5: directors, Studio contracts, tools and the front door | Yes, ends with `[!]` Gate A |
+| M4 | All of 3D is finished, in two parts, M4A and M4B | No |
+| M5 | First the packages go out (M5.0). Then the 2D and 3D examples are made again, and the local-first Automata Studio. | No |
+| M6 | The owner's 3D sample game remake, in `packages/sample-3d` | No |
+| M7 | The remaining export targets. Shop work is private content in its own repository. | X-1 to X-4 only |
+| M8 | Cloud collaboration | No |
+
+| Next work | What it gets | What it must not redo |
+| --- | --- | --- |
+| M4, Tier 3 | Graph, tiers, trace, `RenderTexture` | Another pipeline type |
+| M4, Vintage vertex-painted lighting | A node in `/vintage`, vertex colour as a material input, light edits as ops | A second light model |
+| M4, Vintage Low and High Pixel | The reserved `pixel` filter slot, render-resolution target, `nativeGrid3D` | A new stage |
+| M4A.1, characters | Layer numbers, check poses, the leak report and rules 1 to 3 of section 12.9. There the report becomes a check that can fail a bake. Making a character moves off Node: `characters-3d` and the parts of `build-3d` that it uses take `FolderFiles`. Mouth shapes from the loudness of a voice may come here. | A number for one outfit in code. Effectors, collider switches and tool modules, which this spec has made. |
+| M4A.4, the photo camera (`#398`) and the headless compass (`#405`) | Both stay paused drafts until then. They get the rig, `ScreenFilter` and the director. | A second request stack. `#396` is ported in A-26, and `#400`, `#403` and `#407` in A-27. Each of these four is closed there with a link to the unit. |
+| M4, Modern phases 2 to 8, `R5-10` to `R5-16` | Nodes and content kinds. Weather is `atmosphere3D`. Reflections and global light are nodes. Post effects are filters. | Editing one long frame function |
+| M4B.7, sound behind walls | `sound.heard`, which then gives `wall` as a reason | A second list of what plays |
+| M5.0, packages | The owner publishes the first version of the seven packages that npm does not have after A-09, and the first MIT version of `art`. Then a preview counts the needs of the 3D starter too (A-08a). No unit from M1 to M3b waits for this. | A second version line |
+| M5, examples | Both modules, the feel table, light nodes, tilemaps, cheatsheet, content kinds. Each example is one idea in one short `main.ts`. The 2D ones hold the high-effort painting, rigs and scene craft of section 3.7. The five examples written before the contracts of row `14-api` drop their workarounds. | `studioShell`-style helpers, or a second renderer, store or input layer |
+| M5, Spec B, Automata Studio | Annotated kinds, ops, groups, references, `SyncPort`, `Remote`, overlay, panes, picking, time travel, extensions, `ExportTarget` | Any change to `Simulation` or the renderer |
+| M6, the owner's 3D sample game remake, `R5-7` | Both directors, scenes, portals, checkpoints, test states | The mechanical migration, already done |
+
+`R5-8` and `R5-9` keep their places in the roadmap. `plainLook3D()` stays until `R5-8` removes the last fixture that uses it.
+
+### 10.6 Decisions, open and closed
+
+**Open, each marked `[!]`.** None of them stops the work before Gate A.
+
+| `[!]` | What the owner decides | When | Until then |
+| --- | --- | --- | --- |
+| A-01c | May `playwright-core` leave `packages/art/package.json`, and may `.github/actions/setup-browsers/action.yml:23-26` and `tests/ci-caches.test.ts:216-220` compare two versions in place of three? The approval of the quantizer does not cover this. | Before that one commit, at Gate A at the latest | The dependency, temporary `knip.json` ignore for `packages/art`, and loop stay as they are so `pnpm knip` and every check stay green (section 9.6) |
+| A-25 | The look of the CRT and LCD filters, from stills at desktop and phone size | Gate A | Provisional. Both are off by default. |
+| A-01c, A-13a, A-25c | The other new pictures | Gate A | Provisional, after an independent visual review |
+| A-01b, A-25c, Gate 2 | The times on a real phone, which the owner runs | When a phone is at hand, at Gate A at the latest | Desktop numbers with the label `Real-device performance not measured` |
+| Gate A | Whether the spec is done and M4 starts | After M3b | M4 waits |
+
+**Closed:**
+
+| Question | Answer | Where |
+| --- | --- | --- |
+| May `sample-3d` change before `R5-7`? | Yes. A mechanical API update only. | A10.1, K-04 |
+| May pull requests run a shader check? | Yes. It is a workflow unit of its own. | A10.2, A-01a |
+| What is an effector? | A general volume that acts on what is inside it | A10.3, 7.2 |
+| How much of the 2D reference goes into a package? | Only the general parts. The rest is in the examples and the skill. | A8.2, 3.7 |
+| Are shortened names allowed for generated meshes and images? | No | A8.5, S11 |
+| Bevy's words or plain words? | Plain words, with Bevy's model behind them | A11.1, 2.1 |
+| Which style do guides teach first? | `systems` with plain functions and `group`. `update` is the short form. | A11.2, 2.5 |
+| Does `plainLook3D()` go? | Not yet. It stays small until `R5-8`. | A11.3, 5.2 |
+| May public documents name Automata Studio? | Yes | A11.4, 9.5 |
+| Is one package allowed another licence? | No. All are MIT. | A11.5, 9.6 |
+| What does 2D stand on? | Orthographic 3D with 2D sprites. The spike decides what draws it. | A11.6, 3.11 |
+| Where does the work stop for the owner? | Once, at `[!]` Gate A, after M3b and before M4. Gate 1 and Gate 2 are checks by machine and by an independent reviewer. | 10.1 rule 10, 10.2 |
+| Who looks at a new picture before its merge? | An independent visual reviewer. The owner's own look is at Gate A. This holds for A-01c, A-13a, A-25 and A-25c. | 10.2 |
+| May an approved golden picture change on the way? | No. The work pauses at once and asks. | 10.1 rule 10 |
+| Is the change of the quantizer approved? | Yes, on 2026-12-22. It covers the quantizer alone, not the dependency or the runner setup. | 9.6, A-01c |
+| Where is it set which extension a build leaves out? | In `extensionTargets` of `automata.json`, and nowhere else | 4.3, 11.2 |
+| When do the packages that are not on npm go out? | In M5.0, by the owner | 10.5, F-1 |
+
+---
+
+## 11. Exports and the runtime `HostPort`
+
+### 11.1 One command
+
+```text
+automata export <web|itch|ruken|wavedash|desktop|mobile> [--check] [--publish] [--out <folder>]
+```
+
+The same command object is the MCP tool `automata_export` and the call behind the Export sheet in Spec B. `--check` validates and builds nothing. `--publish` runs only for a target that has `publish`, and only after a build passed validation. In this spec `ruken`, `wavedash`, `desktop` and `mobile` print "This target is not installed" with the package to add.
+
+### 11.2 `ExportTarget`
+
+```ts
+export type ExportTargetId = 'web' | 'itch' | 'ruken' | 'wavedash' | 'desktop' | 'mobile' | (string & {})
+export type ExportLimits = {
+  readonly files?: number
+  readonly totalMegabytes?: number
+  readonly fileMegabytes?: number
+  readonly pathCharacters?: number
+  /** Asset budgets. Section 12.2 checks them. */
+  readonly triangles?: number
+  readonly splats?: number
+  readonly gpuMegabytes?: number
+  /** When the host's own limits were last read, and where. */
+  readonly source?: { readonly url: string; readonly date: string }
+}
+export type ExportProject = ProjectView & {
+  readonly folder: string
+  readonly id: string
+  readonly name: string
+  readonly version: string
+}
+export type ExportFile = { readonly path: string; readonly bytes: number; readonly sha256: Sha256 }
+export type ExportBuild = { readonly folder: string; readonly files: readonly ExportFile[]; readonly contentHash: string }
+export type ExportPackage = { readonly path: string; readonly bytes: number; readonly sha256: Sha256 }
+export type ExportTarget<Settings = unknown> = {
+  readonly id: ExportTargetId
+  readonly label: string
+  readonly settings: z.ZodType<Settings>
+  readonly limits: ExportLimits
+  /** The host adapter to bundle, as a module name. */
+  readonly host: string
+  validate(project: ExportProject, settings: Settings): Promise<readonly ContentProblem[]>
+  build(project: ExportProject, settings: Settings, io: ToolContext): Promise<ExportBuild>
+  package(build: ExportBuild, settings: Settings, io: ToolContext): Promise<ExportPackage>
+  publish?(made: ExportPackage, settings: Settings, io: ToolContext): Promise<{ url?: string }>
+}
+
+/** The kind `export`, stored as `config/export.json`. */
+export type ExportSettings = {
+  format: 1
+  id: string
+  kind: 'export'
+  targets: Readonly<Record<string, {
+    enabled: boolean
+    /** Checked by the target's own `settings` schema. */
+    settings?: Json
+  }>>
+}
+```
+
+- Targets are registered through `ToolModule.targets`. `core` knows nothing about them.
+- `export` is an ordinary annotated content kind with one block per target, so an editor shows it as a form. Credentials never go in it. A target reads them from the environment or from the host's own signed-in tool.
+- **Extensions per target.** This file says nothing about them. Their one home is `extensionTargets` in `automata.json` (section 4.3), so two files can never disagree. The build starts from the extensions that are on. For each one it takes the stricter of the extension's own `targets` and `extensionTargets`. A stripped extension leaves no code, no kind and no file in the output. If content still names something from it, the export stops and lists each place (section 7.3).
+- **The output gets its own `automata.json`.** An export never copies the author's file, because that names files which are not there. It works in this order:
+  1. Run `automata check` on the project.
+  2. Take the content hash of the source, with every extension. The report names the build by this hash, so two targets of one commit have the same one.
+  3. Decide which extensions go, and check that nothing refers to them.
+  4. Write `automata.json` without the names of those extensions, without their kinds, files and assets, and without `extensionTargets`. Files that only a tool reads leave the list too. The file on the author's disk does not change.
+  5. Build with `extensions/index.ts` made from the list that is left.
+- **Left out of every build:** test states, editor code, `Remote`, `config/export.json`, `assetSettings`, `automata.sync.json`, and the whole folder `.automata/` with held work and journals. A test on the output looks for each.
+- The report is the same for all targets: files, sizes, largest assets, budgets, content hash. Two builds of one commit have the same file digests.
+
+### 11.3 `HostPort`
+
+```ts
+export type HostPort = {
+  readonly id: ExportTargetId
+  readonly can: HostAbilities
+  readonly storage: HostStorage
+  /** Gives a picture, clip or save file to the player. */
+  deliver(file: Blob, name: string): Promise<DeliverResult>
+  readonly screen: {
+    readonly full: boolean
+    setFull(full: boolean): Promise<boolean>
+    readonly safeArea: { top: number; right: number; bottom: number; left: number }
+    /** Resolves to false where the device refuses. The shell then shows its "Turn your device" card. */
+    lockOrientation(way: 'landscape' | 'portrait' | 'any'): Promise<boolean>
+    onChange(listener: () => void): () => void
+  }
+  readonly lifecycle: {
+    onPause(listener: () => void): () => void
+    onResume(listener: () => void): () => void
+    /** Absent where a page cannot close itself. The menu then hides Quit. */
+    quit?(): Promise<void>
+  }
+  /** `strength` is from 0 to 1. A device with only on and off shortens the pulse in its place. */
+  haptic(pulse: { strength: number; milliseconds: number }): void
+  readonly store?: HostStore
+  ready(): Promise<void>
+}
+export type HostAbilities = {
+  readonly fullscreen: boolean
+  readonly saveFiles: 'device' | 'handoff' | 'none'
+  readonly haptics: boolean
+  readonly externalLinks: boolean
+  readonly purchases: boolean
+}
+export type HostStorage = {
+  /** Reads everything before the first frame. */
+  open(gameId: string): Promise<ReadonlyMap<string, string>>
+  write(key: string, value: string | null): void
+  /** Resolves when every earlier write is safe. */
+  flush(): Promise<void>
+}
+export type DeliverResult = { how: 'device' | 'handoff' } | { how: 'refused'; reason: string }
+export type HostStore = {
+  owned(): Promise<readonly string[]>
+  buy(item: string): Promise<'bought' | 'cancelled' | 'failed'>
+  onChange(listener: (owned: readonly string[]) => void): () => void
+}
+
+/**
+ * The shell's options of today stay, with their types: `root`, `extensions` with `ui`, `messages`, `edition` and
+ * `strip`. Two are new, `read` and `host`. Two go: `kinds` is part of `defineGame` from A-06 on, and `stage` goes in
+ * A-10, because a module opens the stage.
+ */
+export type StartOptions = {
+  /** Where the game goes. The whole page by default. */
+  root?: HTMLElement
+  extensions?: readonly Extension[]
+  /** The Svelte screens, tabs and HUD items of those extensions. */
+  ui?: readonly ShellExtension[]
+  /** The game's own words, compiled. Not needed with the framework's Vite plugin. */
+  messages?: Record<string, unknown>
+  /** Which edition this build is, by its id in the episodes file. The first one when left out. */
+  edition?: string
+  /** Where the controls strip goes. The bottom of `root` by default. */
+  strip?: HTMLElement
+  /** Added in A-10. Reads the game's files in place of `fetch`, for tests and tools that swap a file. The 3D stage takes it today. */
+  read?: (path: string) => Promise<Blob>
+  /** Added in A-31a. `browserHost()` by default. */
+  host?: HostPort
+}
+export declare function startGame<GameState>(game: GameDefinition<GameState>, options?: StartOptions): Promise<void>
+export declare function browserHost(): HostPort
+/** In `@automataframework/tools/sync`. The files of one folder as a zip, in the order of their paths. */
+export declare function packZip(files: FolderFiles, folder: string): Promise<Uint8Array>
+/** For tests. */
+export declare function memoryHost(options?: { owned?: readonly string[] }): HostPort
+```
+
+**The host comes first and stands outside the engine.** `startGame(game, { host })` receives it before a plan or a renderer exists. It has to, because the shell reads the saved settings before it opens the stage today (`start/start.ts:185-232`): the language, the quality and the access choices decide what is opened. The order is:
+
+1. `host.storage.open(gameId)` reads settings and saves into memory.
+2. The shell applies language, quality and access settings.
+3. `engineFor(game).build()` makes the plan and the content set.
+4. `openRenderer(plan, ...)` opens the stage with the chosen quality.
+5. `createSimulation(plan, content, start)` starts the run. `start.owned` comes from `host.store`.
+6. `host.ready()` tells the platform that the game can be shown.
+
+The host is not a `RendererKey`, a module or a shared thing. A lost GPU device repeats step 4 only. Saves, the pause state and the platform connection are not touched. Effects such as a rumble leave the simulation through `emit`, and the shell passes them to the host.
+
+**It replaces code that exists today.**
+
+| Today | Becomes |
+| --- | --- |
+| `Files` in `host.ts` (`sandboxed`, `hostName`, `saveFile`) and `downloads()` | `deliver` and `can.saveFiles` |
+| The save screen's own download link in `saves-screen/files.ts`, which bypasses `Files` | `deliver` |
+| `browserStore()` in `start.ts`, a synchronous `KeyValue` | `storage`, with the same synchronous `KeyValue` in front |
+| `page/fullscreen.ts`, `inFrame()`, and the orientation lock in `turn/turn.ts` | `screen` |
+| `--automata-safe-*` CSS values | `safeArea`, written to the same CSS values by the shell |
+| `page/buzz.ts` and `rumble/phone.ts` | `haptic`. The strength from the feel table and from `rumble` arrives unchanged. Today a phone gets only the length. |
+| `visibilitychange` and `pagehide` listeners in three files | `lifecycle` |
+
+`HostStore` is an interface and nothing more. It lets a game ask what the player owns on a platform that has a shop. This repository holds no implementation that takes money (section 9.5).
+
+**S13. Saves stay synchronous for the game.** `storage.open` loads all keys at start. `KeyValue.get` then reads memory, and `set` writes memory and queues the host write. `lifecycle.onPause` calls `flush`. The save screen shows "Saved" after `flush` resolves and shows an error if it fails.
+
+### 11.4 Determinism and the host
+
+1. `Simulation` and `Renderer` have no way to reach the host. Only the shell holds it.
+2. No game code asks which platform it runs on. It may ask the shell what the host can do, for a menu only. A lint rule fails `host.id` in game and template code.
+3. What a player owns enters a run once, as `Start.owned`. A recorded `Play` keeps it in the optional key `owned?: readonly string[]`. The format number stays 1, and a play without the key replays as it does now. A purchase during play arrives as a recorded command. A replay therefore needs no host.
+4. Pausing stops ticks. It never changes one.
+5. One recorded play is replayed in the `web` and `itch` builds, and the end hash must equal the hash from Node. Each follow-up adapter runs the same test in its own wrapper.
+6. `core` ships `memoryHost()` and `hostSuite(makeHost)`. Every adapter passes the suite.
+
+### 11.5 Targets
+
+| Target | Package | Saves | Files to the player | Fullscreen and quit | Ships in |
+| --- | --- | --- | --- | --- | --- |
+| `web` | Static Vite bundle. `--publish` runs today's `automata link` flow. | Browser storage | Download | Browser, no quit | A-31b |
+| `itch` | `.zip` with `index.html` at the root and relative paths. `--publish` calls `butler` if it is installed. | Browser storage, with a warning if the frame blocks it | Download, or a clear message if the frame blocks it | Host button or browser, no quit | A-31b |
+| `ruken` | Bundle plus manifest, with a bundle and policy check | Host bridge | Handed to the host | Host | X-1 |
+| `wavedash` | Web bundle plus the platform's manifest file | Host bridge, or browser storage | Handed to the host or download | Host | X-2 |
+| `desktop` | Tauri v2 wrapper around the web bundle | Files in the app's data folder | System save dialog | Native, with quit | X-3 |
+| `mobile` | Capacitor wrapper around an offline bundle | App storage | Share sheet | Always full, safe areas, no quit | X-4 |
+
+Details that shape `itch`:
+
+- The two starters already set `base: './'`. The export checks every built file for an absolute path.
+- **No cross-origin isolation.** The source has no `SharedArrayBuffer`, worker or service worker (measured by search), so the build works with the isolation option on or off. A test serves the zip both with and without those headers.
+- The published host limits are 1,000 files, 500 MB in total, 200 MB in one file and paths under 240 characters. They were read second-hand and are data with a date.
+- The zip writer is small and has a fixed file order and fixed timestamps. `CompressionStream` does the compression, because Node and a page both have it. There is no new dependency. On one engine equal input gives an equal zip. Between engines the packed bytes may differ, so the report compares the digests of the files inside.
+- **Packing needs no Node.** `packZip` works on a `FolderFiles` (section 4.8), so a tablet can pack a finished build. Making the build needs Vite, and Vite needs Node. So `web` and the first half of `itch` run on a computer only, and a tablet says so.
+- `butler` is found on the path. It is never downloaded.
+
+Rules for the follow-ups:
+
+- Each is one package or one extension with its own dependency. None of them changes `core`, `shell` or `tools`.
+- X-3 and X-4 add Tauri and Capacitor in their own unit, as `docs/owner-rules.md` asks. They use development signing and emulators. No store account is made.
+- X-1 tests on a test game and never sends it live.
+
+### 11.6 Acceptance
+
+**A-31a, the host alone:**
+
+1. The conformance suite `hostSuite` passes for the memory host and the browser host.
+2. A test game starts with `memoryHost()`, loses its GPU device, gets a new one and goes on with the same tick, saves and settings.
+3. A pulse of strength 0.2 and one of 0.9 reach the host as two different calls.
+4. The shell's own storage, full-screen, buzz and visibility code is gone.
+
+**A-31b, the exports:**
+
+1. `automata export web` and `automata export itch` work in both starters from the packed tarballs.
+2. CLI, MCP and direct function calls return the same report for the same project.
+3. Both builds start in a frame of another origin, save, reload and replay to the recorded hash.
+4. The `automata.json` in the output names no file that is missing there, and the author's own file is unchanged.
+5. `.automata/` with a held batch in it, test states and author settings are not in the output.
+6. No new runtime dependency in `core`, `shell` or `tools`.
+
+**Two more points belong to later units,** because what they need is made there. That an extension set to `strip` for one target is missing from that build and present in the other is part of A-32a. That a target from an outside package appears in `automata export --help` is part of A-33.
+
+---
+
+## 12. Directors, characters and Studio parity contracts
+
+Each contract below is data, a runtime function and a test. None contains interface code. Most of the machinery exists. The work is to name it, close gaps and make it editable.
+
+### 12.1 Game Director and Scene Director
+
+| | **Scene Director** | **Game Director** |
+| --- | --- | --- |
+| Answers | What happens in the next few seconds, here? | Where is the player in the whole game, and what should come next? |
+| Scale | One setpiece, cutscene, mission beat or conversation | All scenes, the calendar, the story and the difficulty curve |
+| Lives | From start to end of one run | From new game to credits, carried between episodes |
+| Parts | `SequenceRunner`, `CameraDirector2D`, `CameraDirector3D`, local triggers | `RuleManager`, `StateMachine`, `GoalGraph`, `BrainScheduler`, `AudioDirector` |
+| Content | `sequence`, `rail3D` | `director`, `worldState`, `mission`, `schedule`, `rules`, `goals`, `brain`, `music`, `episodes` |
+| Existing code | `createSequencer`, `sequenceHolds`, the camera step schemas, the camera modes | `createRuleManager`, `stateMachine`, `goalStatus`, `completeGoal`, `createBrainRunner`, `createDirector` in `audio` |
+
+**One direction of control.** The Game Director may start or stop a sequence. A sequence reports back only through rule actions and events, such as `setFlag` or `goals.complete`. With the actions `phase` and `music` it can *ask* for a phase or a music state. The request is saved state. The Game Director reads it in its own turn and makes the change, so there is one place where a phase changes. A sequence cannot call the Game Director's functions, because they are not in its step context.
+
+**One set of conditions and actions.** `core` has typed conditions and actions for rules today (`rules/schema.ts`). Every file in this section uses the same two types. No file has a condition of its own form, and nothing is raw JSON.
+
+```ts
+/** The first four exist today. `named`, `near` and `inside` are new. Every condition gets an id. */
+export type RuleCondition = { id: string } & (
+  | { type: 'quality'; name: string; is: '==' | '!=' | '>=' | '>' | '<=' | '<'; value: number | boolean }
+  | { type: 'flag'; name: string; value: boolean }
+  | { type: 'item'; name: string; atLeast?: number; atMost?: number }
+  | { type: 'custom'; name: string; params?: Json }
+  /** True while the quality is in the range with this name. The names are in the worldState file. */
+  | { type: 'named'; name: string; is: string }
+  /** True while `who` is at most `within` away from the middle of `target`. Pixels in 2D, metres in 3D. */
+  | { type: 'near'; who: string; target: string; within: number }
+  /** True while `who` is inside this effector (section 7.2). */
+  | { type: 'inside'; who: string; effector: string }
+)
+/** All conditions in a list must hold, as today. A group inside the list can ask for any one of them. */
+export type Condition = RuleCondition | { id: string; type: 'any' | 'all'; of: readonly Condition[] }
+
+/** As today, with an id. `custom` names a `GameAction` (section 7.3). */
+export type RuleAction = { id: string; order?: number } & (
+  | { type: 'notice'; words: string; icon?: string; count?: number; fills?: Readonly<Record<string, string>> }
+  | { type: 'rumble'; strength: number; milliseconds?: number }
+  | { type: 'setQuality'; name: string; value: number | boolean }
+  | { type: 'addQuality'; name: string; by: number }
+  | { type: 'setFlag'; name: string; value: boolean }
+  | { type: 'addItem' | 'removeItem'; name: string; count?: number }
+  | { type: 'custom'; name: string; params?: Json }
+)
+
+/**
+ * Lets a trigger through only when the event is about these things. Every field that is given must fit.
+ * Names are those of section 2.6.
+ */
+export type TriggerFilter = {
+  /** The effector of `effectorEntered` and `effectorLeft`. */
+  effector?: string
+  /** Who did it: who walked in, who used the thing. */
+  who?: string
+  /** What it was done to: the thing that was used, or that was hit. */
+  target?: string
+}
+
+/** One row of a `rules` file. Everything but `filter`, `else` and the ids exists today. */
+export type Rule = {
+  id: string
+  /** The name of an event. */
+  trigger: string
+  filter?: TriggerFilter
+  when: readonly Condition[]
+  then: readonly RuleAction[]
+  /** What happens when the trigger comes and `when` does not hold. */
+  else?: readonly RuleAction[]
+  priority?: number
+  /** `once` and `cooldown` count the runs of `then`. While a rule is used up or cooling down, `else` does not run either. */
+  repeat?: 'once' | 'always' | 'cooldown'
+  cooldownTicks?: number
+}
+```
+
+**Where somebody is, and who did it.** The commonest questions in a level need no code and no `custom`:
+
+- *Names.* `who` and `target` are names as in section 2.6, and `findSubject` finds them: `player`, `yard.guard`, `east-guard`, `lever`. `player` works the same when the player is an object in a shared thing and when it is an entity. In a sequence it means the player of the run, in a rule the player of the event.
+- *`near`* measures from place to place. *`inside`* asks the effector's own shape. Both are tested in `onTick` with saved places, so a replay repeats them. In a trace, `found` is the distance.
+- *`filter`* is tested before `when`. `who` is compared with the `subject` of the event, or with the thing of its `player` when the event names only that. `target` is compared with the `target` of the event, or with the entity it was triggered on. **When a zone is entered** is `effectorEntered` with `filter: { "who": "player", "effector": "bridge-start" }`. **When a thing is used** is `interacted` with `filter: { "target": "lever" }` (section 12.4). `automata check` knows which fields each built-in event carries, and reports a filter that can never fit.
+
+```json
+{ "id": "bridge-start", "trigger": "effectorEntered", "repeat": "once",
+  "filter": { "who": "player", "effector": "bridge-start" },
+  "when": [ { "id": "has-rope", "type": "item", "name": "rope", "atLeast": 1 } ],
+  "then": [ { "id": "go", "type": "custom", "name": "sequences.start", "params": { "id": "bridge-falls" } } ] }
+```
+
+**Built-in actions.** Some things are asked for in nearly every scene. Each of these is an ordinary `GameAction` (section 7.3) that the framework registers, so it has a schema, a label and an end result for a skip. A rule names one with `custom`, and a sequence with `call`. The last column of the table names the unit that adds each one. An action comes with the thing it changes, and never before it.
+
+| Name | `params` | Does | Registered by | Unit |
+| --- | --- | --- | --- | --- |
+| `sound` | `sound`, and optionally `at` (a thing) and `volume` | Plays a sound, here or at a thing | `core` | A-27 |
+| `music` | `state`, and optionally `fadeSeconds` and `resume` | Asks for a music state. With `resume: true` the music goes on from where it stopped the last time. While a phase of the Game Director sets its own state, that one is heard. This one is heard when the phase ends. | `extensions` | A-27b |
+| `light` | `light` (a thing, or a list of things), and optionally `on`, `strength` (a factor), `colour`, `ticks`, `flicker` | Changes one light or all in the list, at once or over some ticks. The type is `string \| readonly string[]`. `flicker` is a number of ticks. The light flickers for so long and then has its new value. The pattern comes from the tick and the light's name, so a replay repeats it. A player who wants less flashing sees it dim once. | `2d`, `3d` | A-27 |
+| `weather` | `atmosphere`, and optionally `strength` and `ticks` | Goes to another `atmosphere2D` or `atmosphere3D` file. `strength` from 0 to 1 says how far it goes, and 1 is all the way. | `2d`, `3d` | A-27 |
+| `door` | `door` (a thing), `open`, and optionally `ticks` | Opens or closes a door area or a portal, with its collider and its way for walkers | `2d`, `worlds` | A-27 |
+| `objective` | `goal`, `status`: `open`, `done` or `closed` | Changes one goal of a `goals` file | `extensions` | A-27 |
+| `animation` | `who`, `name`, `value` | Sets a parameter of an animation file (section 12.4) | `2d`, `3d` | A-28 |
+| `show` | `thing`, `shown` | Shows or hides a thing of the scene | `2d`, `3d` | A-27 |
+| `effect` | `emitter`, `at` | Starts an emitter (section 12.7) | `2d`, `3d` | A-27 |
+| `phase` | `phase` | Asks the Game Director for another phase, such as the next chapter. The Game Director makes the change in its own turn, by the rules below. | `extensions` | A-27a |
+| `sequences.start` | `id` | Starts another sequence and does not wait for it. The `sequence` step waits. | `extensions` | Exists today |
+| `sequences.skip` | None | Skips what the player may skip now | `extensions` | Exists today |
+
+`sound` and `effect` go out as effects. All others change saved state. The state of the music is saved too, and only its sound is an effect. In 2D and 3D the `params` are the same.
+
+**Scene Director.** A sequence is a list of steps from top to bottom, with branches and lanes inside it. A person can read it like a recipe, and an editor can show it as a flow of blocks.
+
+```ts
+export type Sequence = {
+  format: 3
+  id: string
+  kind: 'sequence'
+  /** true: a cutscene. false: a playable setpiece. Default true, as today. Each step may say otherwise. */
+  holdControls: boolean
+  skippable?: true
+  paths?: string
+  steps: readonly SequenceStep[]
+  /** Active only while this sequence runs. */
+  triggers?: readonly {
+    id: string
+    event: string
+    filter?: TriggerFilter
+    when?: readonly Condition[]
+    then: readonly RuleAction[]
+  }[]
+}
+
+export type SequenceStep = {
+  id: string
+  /** For this step and the steps inside it. */
+  holdControls?: boolean
+} & (
+  /** These seven exist today and keep their meaning. */
+  | { type: 'move'; who: string; to: string }
+  /** One line over the picture. */
+  | { type: 'say'; speaker?: string; words: string; ticks?: number }
+  /** Opens a talk in its box: the dialogue file, and the card in it to begin with. Ends when the talk is closed. */
+  | { type: 'say'; talk: string; card: string }
+  | { type: 'wait'; ticks: number }
+  | { type: 'waitFor'; when: readonly Condition[]; ticks?: number }
+  | { type: 'give'; item: string; count?: number }
+  | { type: 'run'; then: readonly RuleAction[] }
+  /** A game step: the name of a `GameAction`. Its own schema checks `params`. */
+  | { type: 'call'; name: string; params?: Json }
+  /**
+   * The shot stays until the next camera step or the end of the run. `ticks` is how long this step waits.
+   * `{ release: true }` gives the camera back to the game.
+   */
+  | { type: 'camera2D'; shot: Omit<CameraRequest2D, 'target'> & { target?: string } | HandBack; ticks?: number }
+  | { type: 'camera3D'; shot: Omit<CameraRequest3D, 'target'> & { target?: string } | HandBack; ticks?: number }
+  /** Asks for a save, and is where a run resumes when its place is gone from the file. */
+  | { type: 'checkpoint' }
+  /** The conditions are tested once, when the step begins. */
+  | { type: 'if'; when: readonly Condition[]; then: readonly SequenceStep[]; else?: readonly SequenceStep[] }
+  /** Steps that belong together. It gives them one `holdControls` and one `skippable`, and an editor can fold them. */
+  | { type: 'block'; label?: string; skippable?: boolean; steps: readonly SequenceStep[] }
+  /** Runs the steps of another `sequence` file here, as if they were written here. Its own settings are not used. */
+  | { type: 'sequence'; sequence: string }
+  /**
+   * All lanes start together. The step ends when the last lane ends. It ends earlier when every condition of `until`
+   * holds, or after `maxTicks`, whichever comes first. With either of them, no step inside may say `skippable: false`.
+   */
+  | {
+      type: 'parallel'
+      skippable?: boolean
+      until?: readonly Condition[]
+      maxTicks?: number
+      lanes: readonly { id: string; steps: readonly SequenceStep[] }[]
+    }
+)
+```
+
+A setpiece on a bridge. The player keeps the controls while the camera and the voice each run in a lane:
+
+```json
+{ "id": "bridge-falls", "type": "parallel", "holdControls": false, "lanes": [
+  { "id": "camera", "steps": [
+    { "id": "look-up", "type": "camera3D", "shot": { "rail": { "id": "ravine", "ticks": 90 } }, "ticks": 90 },
+    { "id": "push-in", "type": "camera3D", "shot": { "target": "bridge", "blendTicks": 40 }, "ticks": 60 } ] },
+  { "id": "voice", "steps": [
+    { "id": "warn", "type": "say", "speaker": "captain", "words": "bridgeWarning" },
+    { "id": "trusted", "type": "if",
+      "when": [ { "id": "friend", "type": "named", "name": "trust", "is": "friend" } ],
+      "then": [ { "id": "help", "type": "call", "name": "rope.throw", "params": { "to": "player" } } ],
+      "else": [ { "id": "alone", "type": "wait", "ticks": 30 } ] } ] } ] }
+```
+
+- **`parallel` grows out of `together`.** Today `together` holds two to four single steps. A lane now holds a list of steps. Nesting stops at four levels and eight lanes, and `automata check` says so. A `block` and a `sequence` step count as a level. Two sequences that call each other in a circle are an error.
+- **A `parallel` can end early.** "Until the player is near the gate, or for ten seconds at most" is `until` with a `near` condition and `maxTicks: 600`. Both are tested once per tick, after the lanes ran. The steps that are still open then end as in a skip: a door that was opening stands open, a flag that was still to be set is set, and a line that was not said yet is not said. So nothing is left half done. An empty `until` is an error in `automata check`.
+- **No protected step inside a `parallel` that can end early.** A `block` or a `parallel` with `skippable: false` is a protected step. It promises to be played to its own end. An early end would break that promise. So a protected step may not stand anywhere inside a `parallel` that has `until` or `maxTicks`, also not inside an `if`, a `block`, an inner `parallel` or a `sequence` step there. `automata check` reports it as an error, and `build()` throws. The author puts the step after the `parallel`. The outer `parallel` itself may say `skippable: false`. Then the player cannot skip it, and its own end still counts.
+- **`skippable` on a `block` or a `parallel`** lets a player skip that part and no more. The run goes on with the step after it. The value on the file is for the whole sequence. A skip takes the outermost part that may be skipped: the whole sequence, or else the first running step from the outside in that says `true`. If two lanes are each in such a step, both are skipped. While a protected step runs, nothing can be skipped. A skip that is pressed earlier stops right before it, as the rules for a skip below say.
+- **`call` is typed.** Each action has a schema. `plan.schema` turns `call` into one branch for each registered action, so an unknown name or a wrong setting is an error in the file with its line. Today `params` accepts anything.
+- **One kind of camera step.** Today six calls exist: `camera.cut`, `move`, `orbit`, `rail`, `blend` and `reset`. The upgrade turns each into a `camera3D` step with every field it has. The table in section 6.2 shows each one.
+- **Every action a person can choose has one form in the file.** A tool may use other words on its buttons. This is the whole list:
+
+| A person says | In the file |
+| --- | --- |
+| When somebody enters or leaves a zone | A row in `triggers` or in `rules` with `effectorEntered` or `effectorLeft`, and `filter` |
+| When somebody uses a thing | `then` of an option in `interact2D` or `interact3D`. Or a row with `interacted` and `filter`. |
+| Wait | `wait` |
+| Wait until something is true | `waitFor` |
+| Wait until somebody is near a thing, or inside a zone | `waitFor` with `near` or `inside` |
+| If, and else | `if` |
+| Do together, until something is true or for some seconds at most, that can be skipped or not | `parallel`, with `until`, `maxTicks` and `skippable` |
+| Group, playable or with held controls, that can be skipped or not | `block` with `holdControls` and `skippable` |
+| Play another flow and wait for it | `sequence` |
+| Start another flow and go on | `call` with `sequences.start` |
+| Go to another chapter | `call` with `phase` |
+| Checkpoint | `checkpoint` |
+| Camera: cut, move, turn, ride, use a camera, follow | `camera2D` or `camera3D` |
+| Give the camera back | `camera2D` or `camera3D` with `{ release: true }` |
+| Say a line, with the controls held or while the player goes on | `say` with `words`, and `holdControls` |
+| Start a talk | `say` with `talk` and `card`: the dialogue file, and its first card |
+| Show one card | `say` with `talk` and `card`: the dialogue file, and that card. Both are needed, as today. |
+| Walk to a place | `move` |
+| Give an item, take an item | `give`, and `run` with `removeItem` |
+| Set a flag, set a number, add to a number | `run` with `setFlag`, `setQuality`, `addQuality` |
+| Notice, rumble | `run` with `notice`, `rumble` |
+| Sound, light, weather, door, objective | `call` with that name |
+| Let a light flicker | `call` with `light` and `flicker` |
+| Fade to other music, go on where it stopped | `call` with `music`, `fadeSeconds` and `resume` |
+| Play an animation, show or hide a thing, start an effect | `call` with `animation`, `show`, `effect` |
+| Anything of an extension | `call` with its name |
+
+**Where a run is, saved as names.** Today the save holds one number, `at`. If an author adds a step in front, an old save resumes at the wrong one. The save now holds step ids.
+
+```ts
+/** Saved state. */
+export type SequenceRun = {
+  file: string
+  player?: number
+  /** One for each lane that is still running. Outside a `parallel` there is one. */
+  places: SequencePlace[]
+  /** The last checkpoint that was passed. Absent until then. */
+  checkpoint?: readonly string[]
+  /** The tick at which each open `parallel` with `maxTicks` ends. The key is its path, joined with `/`. */
+  ends?: Record<string, number>
+}
+export type SequencePlace = {
+  /** From the outside in: `['bridge-falls', 'camera', 'push-in']` or `['trusted', 'then', 'help']`. */
+  path: readonly string[]
+  /** What the running step remembers, such as the tick it ends. */
+  own: Record<string, number | boolean | string>
+}
+export type SequenceRunner = {
+  start(simulation: Simulation, id: string, who?: { player?: number }): boolean
+  stop(simulation: Simulation, id: string): void
+  skip(simulation: Simulation, id: string): boolean
+  running(simulation: SimulationView | Simulation): readonly SequenceState[]
+}
+/** What a run does now. Worked out from the saved state when somebody asks. */
+export type SequenceState = {
+  readonly id: string
+  readonly player?: number
+  readonly lanes: readonly {
+    readonly path: readonly string[]
+    readonly holdControls: boolean
+    /** Absent when the step is busy and waits for nothing. */
+    readonly waitsFor?:
+      | { readonly reason: 'ticks'; readonly left: number }
+      /** Every condition with the value it found, so a tool can say which one is missing. */
+      | { readonly reason: 'conditions'; readonly conditions: readonly ConditionTrace[]; readonly left?: number }
+      | { readonly reason: 'words' | 'place' | 'lanes' | 'controls' | 'action' }
+  }[]
+  /** Each open `parallel` that can end early, with what it still waits for. */
+  readonly early: readonly {
+    readonly path: readonly string[]
+    readonly until: readonly ConditionTrace[]
+    readonly left?: number
+  }[]
+}
+/** Uses the request stack of sections 3.5 and 6.2. Gives the camera back when the run ends. Not exported. */
+type CameraDirector<Request> = {
+  use(simulation: Simulation, run: string, request: Request): void
+  release(simulation: Simulation, run: string, back?: Omit<HandBack, 'release'>): void
+}
+export type CameraDirector2D = CameraDirector<CameraRequest2D>
+export type CameraDirector3D = CameraDirector<CameraRequest3D>
+```
+
+- **Resume.** After a load each path is looked up in the file as it is now. If the step is there, the run goes on from it. If it is gone, the run resumes at its checkpoint. If that is gone too, it starts the sequence again. Nothing resumes at a wrong step in silence. The log says which of the three happened.
+- **Skip.** The remaining steps of the part that is skipped finish in order, up to the first protected step. An action puts its end result in place with `finish`. An `if` is tested after the steps before it, so the result is the one the player would have seen. A `waitFor` counts as passed.
+- **A skip stops right before a protected step.** It does not begin that step, and it finishes nothing that comes after it. The runner begins the step in its next turn, and the run plays normally from there. When the step is over, the player may skip again. The same holds for a protected step inside a `block`, inside a `sequence` step or in the branch that an `if` takes. In a `parallel` each lane stops before its own first protected step, and a lane that has none finishes. So no skip ever passes over a protected choice.
+- **The skip prompt asks the same question as the skip.** Today `skippableRun` in `packages/extensions/src/features/ui-skip-hold/hold.ts:63-75` asks only whether the file is `skippable`. In format 3 it looks at the steps that run now, through the same function as `SequenceRunner.skip`. So the prompt is offered when the whole sequence may be skipped, or a `block` or a `parallel` that runs now. It is hidden while a protected step runs, also when the file says `skippable`. A hold that is under way when such a step begins ends there and skips nothing.
+- **A talk can be skipped, and always ends.** Today `sequences-check/schema.ts` refuses a card in a skippable sequence, for a good reason: the box would stay open, and the runner would go round the same step for ever (`sequencer.ts:146-147` and `214`). Format 3 allows it, because the runner now closes the talk itself. This holds for a skip and for a `parallel` that ends early:
+  1. The lines that are left go to the talk log, and the `then` of each one runs, in order. An action in it that takes time puts its end result in place with `finish`. A `goto` is followed, and each card on the way counts as seen. A card that was already passed is not entered again, so cards that lead in a circle end too.
+  2. At the first line with choices it stops. Nothing is chosen for the player, and no `then` of a choice runs.
+  3. The box closes, the player's controls come back, and the step is done, all in the same tick. A talk that had not opened yet goes the same way and never opens. A talk that something else opened stays open.
+
+  `automata check` warns about a talk with choices that a skip or an early end can reach. An author who needs the answer puts the talk into a `block` with `skippable: false`. Inside a `parallel` with `until` or `maxTicks` that is an error, so there the talk goes after the `parallel`.
+- **One runner plays both kinds, step by step.** A setpiece can hold the controls for the shot that shows the bridge falling, give them back for the run across it, and hold them again at the end. `sequenceHolds` answers for the steps that run now. A `parallel` step with no value of its own holds the controls while any lane does.
+- One controls-holding step runs per player, as now. A second sequence that reaches one waits for the first to let go. Any number of playable steps may run side by side. The camera request with the highest priority wins.
+- When the controls come back, a key that was held down the whole time counts only after it is released. The existing `masked` input rule does this.
+
+**Finding out why a sequence hangs.** `Remote` has five methods for it (section 6.6), and they need no code in the game.
+
+- `sequence.state` returns `SequenceState` for every run. `director.state` returns the phase, the tension and the goals.
+- `sequence.breakpoints` takes a list of step paths. The marks live in the tool and never in the file or the save. After each tick the tool compares the paths with those from before. When a marked step has begun, it goes back to the tick before, by the memento, and pauses there.
+- `sequence.step` goes on until the next step begins in any lane, or in the lane that is named. `sequence.continue` goes on to the next mark.
+- Pausing and going on are the same as in section 12.5, so a replay is not changed by it.
+
+**Two format steps, in two units.** Format 2 adds an id to each step: `step-3` for the third one, by the rule in section 4.3. That is A-14a and changes no hash, because a run still saves `at`. Format 3 has the forms above. That is A-27. It changes the saved form of a run, so a save made in the middle of a sequence goes through a version step that turns `at: 2` into the path `['step-3']`. The recorded plays that stop inside a sequence get new hashes, and the unit lists them. The kind `rules` goes the same way: A-14a gives ids to its conditions and actions, and A-27a adds `filter`, `else`, `any`, `all` and `named`. `near` and the filter of a sequence come in A-27, and `inside` comes in A-28 with the effectors.
+
+**Game Director.**
+
+```ts
+export type DirectorFile = {
+  format: 1
+  id: string
+  kind: 'director'
+  /** In the order of the story. A new game starts in the first one. While a phase is active, its parents are too. */
+  phases: readonly {
+    id: string
+    parent?: string
+    /** Brings the game here when it begins to hold. Without it only the start or the action `phase` does. */
+    when?: readonly Condition[]
+    enter?: readonly RuleAction[]
+    leave?: readonly RuleAction[]
+    music?: string
+  }[]
+  /** Ticks in one game day. Brains and schedules read the same clock. */
+  dayTicks?: number
+  pacing?: {
+    /** A quality from 0 to 1. */
+    quality: string
+    /** What raises it: an event, and how much at full strength. */
+    raise: readonly { id: string; event: string; amount: number }[]
+    fallPerSecond: number
+    /** From calm to peak. `stayTicks` is the least time in a band, so it cannot flicker. */
+    bands: readonly { id: string; label: string; from: number; stayTicks?: number; then?: readonly RuleAction[] }[]
+    /** Rest after a peak, in ticks. Nothing raises the quality during it. */
+    restTicks?: number
+  }
+}
+/** Names and limits for the numbers that rules use. */
+export type WorldStateFile = {
+  format: 1
+  id: string
+  kind: 'worldState'
+  qualities: readonly ({ id: string; label: string } & (
+    | { type: 'flag'; start: boolean }
+    | {
+        type: 'number'
+        start: number
+        least?: number
+        most?: number
+        /** From low to high. `trust` can read as stranger, friend or family. */
+        names?: readonly { id: string; label: string; from: number }[]
+      }
+  ))[]
+}
+export type MissionFile = {
+  format: 1
+  id: string
+  kind: 'mission'
+  label: string
+  startWhen?: readonly Condition[]
+  beats: readonly {
+    id: string
+    label: string
+    /** A goal id, a sequence id, or both. */
+    goal?: string
+    sequence?: string
+    doneWhen?: readonly Condition[]
+    then?: readonly RuleAction[]
+    checkpoint?: boolean
+  }[]
+  failWhen?: readonly Condition[]
+  onFail?: 'checkpoint' | 'restart' | 'end'
+}
+export type ScheduleFile = {
+  format: 1
+  id: string
+  kind: 'schedule'
+  /** The first row that fits the hour and its conditions is used. */
+  rows: readonly { id: string; fromHour: number; when?: readonly Condition[]; want: string; place?: string }[]
+}
+export type MusicFile = {
+  format: 1
+  id: string
+  kind: 'music'
+  /** Seconds to cross from one state to the next. Default 1.5, as today. */
+  fadeSeconds?: number
+  states: readonly {
+    id: string
+    /** For entering this state only. */
+    fadeSeconds?: number
+    layers: readonly { id: string; sound: string; quality?: string; from?: number; to?: number }[]
+  }[]
+}
+export type GameDirector = {
+  phase(simulation: SimulationView | Simulation): string
+  tension(simulation: SimulationView | Simulation): number
+  goals(simulation: SimulationView | Simulation): readonly {
+    id: string
+    status: 'locked' | 'open' | 'done' | 'closed'
+  }[]
+}
+```
+
+**How a phase starts and changes.** `stateMachine` holds the active phase and answers whether a parent is active (`isIn`). It chooses nothing. The Game Director chooses once per tick, in its place in the fixed order at the end of this section, and makes at most one change:
+
+1. **A new game starts in `phases[0]`.** Its `when` is not tested. In the first tick `enter` runs for its parents, from the outermost in, and then for the phase itself. The lists of the others are only noted in that tick.
+2. **An action comes first.** If the action `phase` asked for a phase since the last turn, that phase wins over every `when`. If it was asked for twice, the last request counts.
+3. **Then the lists.** A `when` counts in the tick in which it *begins* to hold: it holds now, and it did not in the turn before. So a flag that stays set does not pull the game back into a chapter that is over.
+4. **If several begin to hold in one tick, the last one in the file wins,** because phases are listed in the order of the story. The others count as seen. They come back only when they stop holding and begin again.
+5. **The Game Director walks the parents itself.** `stateMachine.replace` runs `leave` and `enter` for the two phases alone and never for their parents (measured, `state-machine.ts:84-88`). It stays as it is, and it gets no `leave` or `enter` from the file. The Game Director looks for the nearest phase that contains both the old and the new one, where a phase contains itself. It runs `leave` from the old phase outwards and `enter` from there inwards to the new one. The shared phase itself runs neither. All of it happens in one tick.
+
+With `storm` and `calm` inside `act-2`, and `bell` inside `act-3`:
+
+| From | To | Runs, in this order |
+| --- | --- | --- |
+| A new game | `storm` | `enter` of `act-2`, `enter` of `storm` |
+| `storm` | `calm` | `leave` of `storm`, `enter` of `calm` |
+| `storm` | `bell` | `leave` of `storm`, `leave` of `act-2`, `enter` of `act-3`, `enter` of `bell` |
+| `act-2` | `storm` | `enter` of `storm` |
+| `storm` | `act-2` | `leave` of `storm` |
+| `storm` | `storm` | Nothing |
+
+The music is that of the active phase, or of its nearest parent that names one.
+
+The save holds the active phase, the open request, and the ids of the lists that held in the last turn. So a load, a rollback and a replay choose the same phase. `automata check` reports an empty `when` and an unknown `parent`, and warns about a phase that no file can reach.
+
+- Everything the Game Director decides is saved state. The decision *which* music state applies is made in `onTick` and emitted as an effect. *How* it fades stays in today's audio director, which runs on the page and never feeds back.
+- **Named values.** Today a rule compares a quality with a bare number, such as `trust >= 40`. With a `worldState` file a condition can say `{ "type": "named", "name": "trust", "is": "friend" }`. It is true from that name's `from` up to the next one. The saved value stays a number, so saves and hashes do not change. `automata check` reports a name that does not exist. A list of names is what an editor shows as a menu.
+- **Music crossfade.** `fadeSeconds` is a fixed 1.5 in `audio/director.ts` today. It becomes a setting on the file, on one state, and on the call: `playMusic(simulation, 'storm', { fadeSeconds: 4 })`. 0 is a cut. The default keeps today's sound. `resume` exists in `audio/director.ts` today, and the action `music` passes it on.
+- **A mission has no engine of its own.** It puts goals and sequences in order. The rule manager tests its conditions, `completeGoal` marks its goals, and the sequence runner plays its beats. Its only saved state is the id of the current beat.
+- **A schedule moves out of the brain file** so ten villagers can share one. `brain` names it. Rows written inside a `brain` file still work, and both use today's `scheduleScore`.
+- Pacing changes numbers that rules read. It never changes damage or input timing in secret. A game must name the quality in its own rules to use it.
+- Phases, goals, brains and rules keep their current functions. `directorModule()` in `extensions` runs them in one fixed order: clock, rules, phases, missions, goals, brains, pacing, music.
+
+### 12.2 Asset settings that survive a re-import
+
+Today `asset prepare` writes `public/models/<id>/manifest.json` with the options from the command line. Running it again with other options replaces them. An author's choices have no home.
+
+```ts
+export type AssetSettings = {
+  format: 1
+  id: string
+  kind: 'assetSettings'
+  class?: string
+  /** This is pixel art, and section 9.6 applies to it. */
+  pixelArt?: PixelArtSettings
+  /** The same for pictures inside a `.glb`, by their name or their number in the file. */
+  images?: Record<string, { pixelArt?: PixelArtSettings }>
+  up?: 'y' | 'z'
+  scale?: number
+  pivot3D?: Vector3D
+  camera?: 'world' | 'props'
+  /** By the name in the source file. */
+  materials?: Record<string, { material: string }>
+  meshes?: Record<string, { hidden?: boolean; collider?: 'none' | 'box' | 'hull' | 'mesh'; tags?: readonly string[] }>
+  clips?: Record<string, { clip: string }>
+  levels?: { near?: number; middle?: number }
+  budget?: { triangles?: number; splats?: number; textureMegabytes?: number }
+}
+export type PixelArtSettings = {
+  maxColours: number
+  /** A `palette` id. */
+  palette?: string
+  /** The size that one drawn pixel had in the raw picture. 1 means that the file is right as it is. */
+  cell?: number
+  /** Who made the picture, as the author says. */
+  origin: 'hand' | 'ai' | 'photo' | 'unknown'
+  /** The digest of the picture before cleaning, so the same raw picture is known again. */
+  rawSha256?: string
+  /** What in the raw file spoke for `origin`, such as the name of a text field that an image model writes. */
+  originSign?: string
+}
+```
+
+- **No result is stored.** The file holds what the author wants and where the picture comes from. It never holds "checked" or a report, because anybody could write that. Each check looks at the pixels again.
+- The file is `content/assets/<id>.meta.json`. It is content: annotated, versioned, edited with ops and in the reference graph. It is not beside the model, because `checkModels3D` refuses unknown files in a prepared folder and `intake/` is not in Git.
+- `asset prepare` reads it, applies it and never writes it, except to make a first one. Command-line options that differ from it are an error that shows both values.
+- **After a re-import,** a setting whose mesh, material or clip name is gone stays in the file and is reported as unused. A new name is listed. Nothing is dropped in silence.
+- `manifest.json` stays the generated record of source digest, outputs and measured sizes.
+
+**A picture with no mark (A-32).** Until this unit only a picture with a sidecar is checked (section 9.6). From here on `automata check` and `asset prepare` also look at pictures that nobody marked:
+
+1. *Which ones.* In 2D: each picture that a sprite, a clip or a tilemap uses in a game with `pixelArt` on. In 3D: each texture of a material that is drawn without smoothing. In both: every picture inside a `.glb` that such a material uses.
+2. *What it says.* A picture with no `pixelArt` in its settings is a problem: `hero.png is drawn as pixel art and has no settings. Run automata asset prepare hero.png, or say in content/assets/hero.meta.json where it comes from.` `asset prepare` writes the first settings with `origin: 'unknown'` and what it found.
+3. *Then the four rules apply,* also to a picture with `origin: 'hand'`. Its author chooses `maxColours`.
+4. *Inside a `.glb`* the check reads the embedded PNG. A JPEG there is always a problem, because it cannot hold exact colours. `asset prepare` cleans the picture and writes the `.glb` again.
+
+**Budgets.** `asset-budget` already checks triangles and texture bytes by class and by Modern tier. The unit adds splat count, GPU memory and bundle size, and reads limits from three places. The strictest wins: the class table, the asset's own `budget`, and the `limits` of each `ExportTarget` enabled in `config/export.json`. `automata check --target itch` reports each excess with the asset, the number, the limit and where the limit came from.
+
+### 12.3 Prefabs, instance overrides and links between sectors
+
+The rules here hold for `scene2D` too. Prefabs exist in `scene3D`: `prefabs`, `prefab` on an object, and `overrides` keyed by the path inside the prefab. Portals exist in `environment3D` with `from`, `to`, `oneWay`, `cost` and `door`. `resolveScene3D` already expands nested prefabs and rejects a loop. The contract closes four gaps.
+
+1. **Per-field overrides.** An override today is merged one level deep, so it replaces the whole `components` value. It becomes a deep patch by field, so changing one lamp's strength keeps the other fields linked to the prefab. `resolveScene3D` returns, for each field, whether it is inherited or overridden.
+2. **Prefabs in their own file.** A new kind `prefab3D` can be used by many scenes. A prefab inside a scene stays legal. Nesting and the loop error work as they do now.
+3. **Ops on instances.** A `set` on an instance path writes the override. A `set` with no `to` removes it, which is "revert to prefab". "Apply to prefab" is one transaction that sets the prefab field and removes the override. An override is written down even when it equals the default, because leaving it out would mean "follow the prefab".
+4. **Links between scenes.** A door area (`area3D` of kind `door`) already names a level and the door to arrive at, and `areaLinks3D` checks it. A portal gains the same power: `to` may be `{ environment, sector, portal }`. The reference graph checks both ends. Crossing either one uses the load boundary in rule S8.
+
+**Code and JSON parity.** `prefab3D({...})` and `scene3D({...})` in TypeScript parse with the same schema, and `writeContent` turns the value into the same file. A test builds one scene both ways and compares bytes and hashes.
+
+### 12.4 Animation states, frame markers and gameplay tags
+
+```ts
+/** One machine of states. In `core`, and the same for 2D and 3D. */
+export type AnimationLayer = {
+  id: string
+  start: string
+  states: readonly { id: string; clip: string; speed?: number; speedFrom?: string; loop?: boolean }[]
+  transitions: readonly {
+    id: string
+    from: string | '*'
+    to: string
+    when: readonly { parameter: string; is: '==' | '!=' | '>' | '>=' | '<' | '<='; value: number | boolean }[]
+    afterEnd?: boolean
+    /** 0 or absent in 2D, because two drawn frames cannot be mixed. The 2D schema has no such field. */
+    blendTicks?: number
+  }[]
+}
+export type AnimationParameters = Readonly<Record<string, 'number' | 'boolean' | 'trigger'>>
+export type AnimationFile3D = {
+  format: 1
+  id: string
+  kind: 'animation3D'
+  parameters: AnimationParameters
+  /** `joints` are those that the layer moves. The whole body when absent. */
+  layers: readonly (AnimationLayer & { joints?: readonly string[] })[]
+}
+export type AnimationFile2D = {
+  format: 1
+  id: string
+  kind: 'animation2D'
+  parameters: AnimationParameters
+  /** Each state names a `clip2D`. A later layer is drawn over an earlier one, such as a weapon over a body. */
+  layers: readonly AnimationLayer[]
+}
+export type ClipFile3D = {
+  format: 1
+  id: string
+  kind: 'clip3D'
+  source: { model: string; clip: string }
+  framesPerSecond: number
+  loop: boolean
+  markers: readonly { id: string; frame: number; name: string; data?: Json }[]
+}
+/** The same payload in 2D and 3D. Two events, so a game with both can tell them apart. */
+export type ClipMarker = { entity: Entity; clip: string; marker: string; name: string; data?: Json }
+export declare const clipMarker3D: EventKey<ClipMarker>
+export declare const clipMarker2D: EventKey<ClipMarker>
+export declare function setAnimation3D(simulation: Simulation, entity: Entity, name: string, value: number | boolean): void
+export declare function setAnimation2D(simulation: Simulation, entity: Entity, name: string, value: number | boolean): void
+```
+
+- **One runner for both.** Choosing the next state is a pure function in `core`. It reads the parameters and the tick and knows nothing of joints or pictures. `animation3D` gives its answer to the clip layers below. `animation2D` gives it to `playClip2D` (section 3.9). One test runs the same file, apart from its clips, through both and compares the states tick by tick.
+- In 3D the runner drives today's clip layers (`playClip3D`, `clips3D`, `pose3D`), which already count ticks in saved state. A character's walk code can still add layers after it.
+- **Marker rule, for `clip3D` and `clip2D`.** A clip layer has a position before and after each tick, in clip ticks. A marker fires when `before < marker <= after`. A marker at frame 0 fires on the tick the clip starts. A loop is split at its end, so a marker at the last frame and one at the first both fire. A fast clip that passes three markers in one tick fires all three, in frame order and then by id.
+- Entities are visited in serialized order. A layer that is blending out fires no markers.
+- Markers fire in `onTick`, in the phase `late`, never from the renderer. They count game ticks, so a freeze holds them. A dropped frame cannot skip a footstep or a hitbox.
+- A marker is only an event. Rules, observers and sequences decide what it means. `sound`, `effect` and `hitbox` are documented names with a standard `data` shape. A game can use any other name.
+
+**Mouth shapes.** `viseme3D(cues, tick)` exists today. It mixes a list of cues, each with a tick and three numbers: `mouth`, `jawDrop` and `round`. Nothing makes that list yet. A-28 adds names for the shapes and two pure functions that make the list, so a preview and the game always agree.
+
+```ts
+export type MouthShape3D = 'rest' | 'closed' | 'narrow' | 'open' | 'wide' | 'round' | 'teeth' | 'tongue'
+/** What each shape sets on the face. */
+export declare const mouthShapes3D: Readonly<Record<MouthShape3D, Omit<SpeechCue3D, 'tick'>>>
+/** From the letters of a line and the speed it is read at. The same speed that the subtitle uses. */
+export declare function textCues3D(text: string, startTick: number, ticksPerLetter: number): readonly SpeechCue3D[]
+/** From a list that somebody made for a voice file. It is the field `mouth` of the `sound` kind. */
+export declare function markerCues3D(
+  markers: readonly { readonly tick: number; readonly shape: MouthShape3D }[],
+  startTick: number,
+): readonly SpeechCue3D[]
+```
+
+A letter that has no shape of its own, as in Chinese, opens and closes the mouth once. The text is read as Unicode characters in form NFC, so the result does not depend on the machine. Making the markers from the loudness of a voice file is optional and belongs to M4A.1.
+
+**Gameplay tags.** One documented set of components works on objects in scenes, sectors and environments. The existing ones keep their names. Each new one has a 2D form with the same fields.
+
+| Component | State | Data |
+| --- | --- | --- |
+| `body3D`, `region3D`, colliders | Exists | Shape, friction, `layer`, `mask`, `sensor` |
+| `area3D` | Exists with kinds `gravity`, `danger`, `death`, `checkpoint`, `door`, `win` and `final` | No new kind. A general trigger is an effector, so there is one way to make one. |
+| `fadeable` | Exists for built bodies | The camera may fade it |
+| `aimTarget3D` | Exists | Aim help radius |
+| `navigation3D` | New | `walkable`, `blocked` or a travel cost. The build step reads it. |
+| `interact3D`, `interact2D` | New | A list of options, below |
+| `area2D` | New | The 2D form of `area3D`, with the kinds `danger`, `death`, `checkpoint`, `door` and `win` |
+| `effector3D`, `effector2D` | New | Wind, force, drag, trigger or an extension's effect. Section 7.2. |
+
+```ts
+export type Interact = {
+  /** Metres in 3D, pixels in 2D. */
+  reach: number
+  options: readonly {
+    id: string
+    /** A words key. */
+    label: string
+    when?: readonly Condition[]
+    holdTicks?: number
+    then: readonly RuleAction[]
+  }[]
+}
+export type Interact3D = Interact
+export type Interact2D = Interact
+/** Fires when an option is chosen, after its `then` ran. `target` was used, and `subject` used it. */
+export declare const interacted: EventKey<{ target: string; option: string; subject: Subject; player?: number }>
+```
+
+`reach` is measured from the thing of the player to the thing with the options, both found as in section 2.6. Both feed today's `hint` list, whose `nextLit` already moves between several options for one or several things. It adds data and no new prompt. What an option does stands in its own `then`. The event `interacted` is for others that want to know: a rule or a running sequence that waits for the lever, with `filter: { "target": "lever" }`.
+
+### 12.5 Time travel, inspection and test states
+
+`recordRound` keeps a memento every 300 ticks and up to 36,000 ticks of input. `seekRound` returns to any tick in that range. This becomes one development tool.
+
+**Going back a little is fast.** For the last 600 ticks, which is ten seconds, the tool keeps a memento every 30 ticks. A slider that a person drags there replays at most 29 ticks for each step. When a memento leaves that window it stays only if its tick is a multiple of 300. So there are at most 20 more than today. A game whose memento is large can choose a wider step, and the tool shows the memory they use.
+
+```ts
+export type WorldSnapshot = { readonly tick: number; readonly hash: string; readonly saved: Json }
+/** One condition as it was tested. A group holds the conditions inside it. */
+export type ConditionTrace = {
+  readonly id: string
+  readonly passed: boolean
+  /** The value that was found, and the one that was asked for. Absent for a group. */
+  readonly found?: Json
+  readonly needed?: Json
+  readonly of?: readonly ConditionTrace[]
+}
+export type RuleTrace = {
+  readonly tick: number
+  readonly rule: string
+  readonly trigger: string
+  readonly passed: boolean
+  /** All of them, also those after the first one that failed. */
+  readonly conditions: readonly ConditionTrace[]
+  /** Which list of actions ran. */
+  readonly ran: 'then' | 'else' | 'nothing'
+}
+export type TimeTravel = {
+  readonly first: number
+  readonly last: number
+  readonly tick: number
+  readonly paused: boolean
+  pause(): void
+  resume(): void
+  /** Plays recorded input if there is any, otherwise empty input. */
+  step(ticks?: number): void
+  seek(tick: number): void
+  snapshot(): WorldSnapshot
+  restore(snapshot: WorldSnapshot): void
+  /** Everything recorded so far as an ordinary Play file. */
+  play(): Json
+  inspect: {
+    entities(query?: { trait?: string }): readonly { entity: number; traits: Readonly<Record<string, Json>> }[]
+    rules(since?: number): readonly RuleTrace[]
+    changes(since?: number): readonly { tick: number; key: string; before: Json; after: Json }[]
+  }
+}
+/** On a page. Added by `developModule()`. */
+export declare const timeTravel: RendererKey<TimeTravel>
+/** In Node, from a recorded play. */
+export declare function createTimeTravel(plan: EnginePlan, content: ContentSet, play: Json): TimeTravel & Disposable
+
+export type TestStateFile = {
+  format: 1
+  id: string
+  kind: 'testState'
+  label: string
+  from:
+    | { play: string; tick: number }
+    | { save: string; version: number }
+    | { start: Start; commands?: readonly { tick: number; command: Command }[] }
+  expect?: { hash?: string; phase?: string; scene?: string }
+}
+```
+
+- **What changed, tick by tick.** `changes` compares the state before and after each tick, as rule S14 describes. When three ticks run in one frame, it still reports three.
+- Seeking replays from the nearest memento. It equals a fresh replay to that tick. Sounds and rumble asked for on the way are dropped, as `seekRound` documents now.
+- Playing on from an earlier tick starts a new branch. The recording after that tick is offered as a file before it is dropped.
+- `rules` shows rules that were tested and failed as well as those that fired. Today `firedRules` lists only those that fired. The trace is an effect and is not in the hash. It has one entry for each condition, with the value found and the value needed, so "why did it not fire" has an answer. To collect them all, the trace tests also the conditions after the first failure. That happens only while a tool listens, and only for conditions that change nothing, which is a rule for `custom` ones too.
+- On a page it exists only with `developModule()`, which A-30a makes for it. A-30b adds the bridge and the three commands to that module. A production build does not contain it. Each extra simulation it opens is made with `using`, so its Koota world is freed (rule S25).
+- **Test states** live in `tests/states/`. `automata play --state <id>` opens one. A state whose commands or play hold one of the three development commands of section 6.6 needs `developModule()`, and the tools add it. `Remote` lists the states, and tests and screenshots start from them.
+- **Migrations are tested by them.** `automata check` loads every state with a `save` through the version steps and compares `expect`. A pull request that raises the game's version must add one save from the version before it.
+- **Two players on one machine.** `previewRoom({ players: 2, delayTicks, lossShare })` opens two clients through the existing `RoomPort`, using the `sameBrowser` host in `rooms`. Closing it destroys both. Delay and loss use a seed, so a bad case can be run again. It adds no server.
+
+### 12.6 References, canonical files, groups and Git
+
+These are in section 4: canonical JSON in 4.5, the machine-readable graph and safe rename in 4.11, transaction groups in 4.4 and Git reconciliation in 4.10.
+
+An agent's work is one group. A person sees one label and accepts or reverts it whole. Reverting later still works if nobody has touched the same paths since. If somebody has, the conflicts are listed and nothing is changed.
+
+### 12.7 Shared material, and seeded emitters for 2D and 3D
+
+`Material3D` is in section 5.6 and serves both looks from one file.
+
+The schema for emitters exists in `effects3D` as `particles`, with a `seed`, a count, a life, a speed range and a `lessMotion` choice. A search finds no runtime code that draws them. Today's only burst is `drawPuff3D`. The contract moves the schema into its own kind `emitter` in `core`, fixes the evaluation rule and adds the runtime in A-25f. One field is renamed: `colors` becomes `colours`. The feel table names an emitter by id, in 2D and in 3D.
+
+```ts
+export type Emitter = {
+  format: 1
+  readonly id: string
+  kind: 'emitter'
+  seed: number
+  count: number
+  life: number
+  size: number
+  speed: { least: number; most: number }
+  spread: number
+  /** In 2D the third number is 0 and lengths are pixels. In 3D lengths are metres. */
+  direction: readonly [number, number, number]
+  gravity: number
+  colours: readonly string[]
+  /** A material id in 3D. A picture id in 2D. */
+  material: string
+  fade: 'shrink' | 'none'
+  repeat?: number
+  lessMotion: 'still' | 'none'
+}
+/**
+ * `tick` is a plain number that the caller chooses. A-25f passes `state.tick`. A-25a changes the callers to `gameTick`,
+ * so particles stand still in a hitstop. `tickProgress` is the renderer's, so they move smoothly on a fast screen.
+ */
+export type EmitterTime = { startTick: number; tick: number; tickProgress: number }
+export type ParticleLook = { size: number; colour: string; age: number }
+/** Pure. The same emitter and time give the same particles on every machine. Both use one private function. */
+export declare function particlesAt2D(emitter: Emitter, time: EmitterTime): readonly (ParticleLook & { position2D: Vector2D })[]
+export declare function particlesAt3D(emitter: Emitter, time: EmitterTime): readonly (ParticleLook & { position3D: Vector3D })[]
+```
+
+- A particle is a function of the seed, its index, the start tick and the current time. Nothing is accumulated, so a seek, a replay and a second client show the same burst.
+- Emitters are presentation. The simulation stores only that an effect started, with its tick and place. A particle can never hit something.
+- Effectors with `particles` in `affects` are applied as a closed-form offset for `wind` and `drag`. `attract` and `repel` on particles need accumulation and are left out of this spec.
+
+### 12.8 Base figure templates
+
+**A character starts from a base figure, and a base figure is a file.** Today there are two, `automata-boy` and `automata-girl`, and their names are written into the code. *Measured:* eight lines in six files choose by name.
+
+| Place | What it decides by name |
+| --- | --- |
+| `base-3d/src/index.ts:11` | Which figures exist |
+| `face-shape/face.ts:12-13` | Six face landmarks for each |
+| `appearance-schema/controls.ts:46` | A height of 176 or 164 cm. Line 4 also limits the schema to the two names. |
+| `author/author.ts:35` | The error text. The loader also asks for the model's digest in `SOURCE.md`. |
+| `skin-paint/skin.ts:35,87` | Eleven numbers for brows, lids and lips, and a correction for light skin |
+| `commands/commands.ts:13` | The default and the help text |
+
+Four more places outside the packages' own code do the same:
+
+| Place | What it does | After A-17c |
+| --- | --- | --- |
+| `examples-3d/figure/src/main.ts:99` | Picks its subject by name | Reads the template from the file |
+| `create-automata/template-3d/public/automata.json` | Lists a figure and its model | Keeps both ids. That is content. The two paths now start with `base-figures/`. |
+| `packages/create-automata/template-3d/figure.js` | Copies `figures/automata-boy.json` and `models/automata-boy.glb` out of the package | Reads which template the project's `appearance3D` files name, and copies the files of those |
+| `packages/create-automata/template-3d/gitignore:11-12` | Leaves the two copied files out of Git by name | Leaves out `public/base-figures/`, where `figure.js` now puts all copies |
+
+All of them become one content kind. A project or an extension adds its own figure with a `.glb` and one file.
+
+```ts
+export type BaseFigureTemplate3D = {
+  format: 1
+  id: string
+  kind: 'baseFigureTemplate3D'
+  label: string
+  archetype: 'female' | 'male' | 'neutral' | 'custom'
+  /** The id of a model asset. A `.glb` with the skeleton of the humanoid rig. */
+  model: string
+  defaultHeightCentimetres: number
+  /** Measured from the model when absent. */
+  faceLandmarks?: FaceLandmarks3D
+  /** The neutral profile when absent. */
+  skinPaint?: SkinPaintProfile3D
+  /** Where the model came from and what its licence allows. */
+  source: { origin: 'made' | 'generated' | 'licensed'; licence: string; note?: string }
+}
+/** Millimetres on the model before any change of size. The last three are measured from the nose. */
+export type FaceLandmarks3D = { centre: number; nose: number; front: number; eye: number; mouth: number; chin: number }
+/** Millimetres on the neutral face, unless a line says otherwise. */
+export type SkinPaintProfile3D = {
+  brow: { height: number; centre: number; curve: number; reach: number; thickness: number }
+  /** How red a pixel must be to count as skin and not as brow hair, and how soft the limit is. From 0 to 255. */
+  browHair: { redness: number; softness: number }
+  lid: { opening: number; curve: number }
+  lip: { offset: number; strength: number }
+  /** From 0 to 1. Keeps light skin from turning yellow. */
+  lightSkinCorrection: number
+}
+export type TemplateReport = {
+  readonly ok: boolean
+  readonly problems: readonly ContentProblem[]
+  readonly measured: { heightCentimetres: number; faceLandmarks: FaceLandmarks3D; triangles: number }
+}
+export declare function validateTemplate3D(template: BaseFigureTemplate3D, model: Uint8Array): Promise<TemplateReport>
+```
+
+- **`appearance3D.base` is a reference** to a template id. It is not a list of two names any more. The rename command, the reference graph and an editor's picker work on it.
+- **What is measured is not written by hand.** The landmarks come from the model: the nose is the foremost point of the head, and the eyes, mouth and chin follow from the shape below and above it. A file may overrule a measured value. The garment mannequin always comes from the body, by today's `mannequin3D(body, hang)`. It is kept in the bake cache by the model's digest and never stored in the file.
+- **Everything else refits by itself.** Garments, hair, joint flexion and splat baking read the body, the landmarks and the mannequin. None of them reads an id. So an outfit made for one template can be worn on another, and an appearance keeps its settings when its base changes.
+- **`automata validate-template <id>`** checks a new figure before anybody dresses it: the joint names and rest pose, the height, the triangle budget, closed skin under clothes, landmarks inside the head, and the licence line. It then dresses the figure in one test outfit and one hairstyle and checks that every garment is bound to joints that exist. That is A-17c. A-17d adds the leak check of section 12.9 to the same command. The report names each problem with a fix.
+- **The two figures become the two default templates.** Their files hold today's numbers, also the landmarks, so every bake of them is equal bit for bit. A test searches all code for both names. It allows them in `base-3d`, in content files and in fixtures, and finds none elsewhere. `figure.js` and `gitignore` of the starter are in the search.
+
+**Proof.** A third template in the tests is a figure with other proportions, made by code. The existing garments, a hairstyle, the walk and a splat bake run on it with no change to any package.
+
+### 12.9 Garments and splats with no rule for each outfit
+
+A new coat must not need new code. This section is one contract in two parts. **In this spec** come the layer number and the leak report, which change no bake (A-17d). **In M4, after Gate A,** come the new sampling, size and colour rules, because they change bakes and the owner approves each new picture. Until then every bake keeps the digest that A-01 recorded.
+
+*Measured at the baseline,* these places decide by the name of a clothing slot:
+
+| Place | Rule today |
+| --- | --- |
+| `bake-sample/sample.ts:77` | `shirt` and `strap` get 1.8 times the samples |
+| `bake-sample/sample.ts:182` | Only `shirt` is tested for being hidden under another layer |
+| `bake-splats/splats.ts:114-147` | `coat`, `shirt` and `legs` each have their own size and overlap numbers, and the top 5 cm of a coat has another |
+
+No rule at the baseline looks at one direction only, such as "faces backwards". If RF-11 merges one, it goes with the rest. Four general rules replace all of them.
+
+**1. A layer number says what lies over what.** Each garment in `outfit3D` has `layer`, from 0 next to the skin up to any number. The builder already writes such an order (`automataLayer`), and the baker does not read it. The format upgrade fills in today's order in A-17d. In M4 the baker reads it: a sample is hidden when a layer with a higher number covers it, for every layer.
+
+**2. Samples follow the stretch (M4).** A fixed set of check poses bends every joint of the rig to its limits, in every direction. For each triangle the baker takes the largest growth of its area over those poses. The number of samples grows with it, up to a limit. This holds for each garment that is bound to two or more joints, so an elbow, a knee, a hood and a cape are all treated alike.
+
+**3. Seam colours stay inside the atlas margin (M4).** Where two layers meet, a splat takes its colour from the layer it belongs to. The filter that blends across a seam never reaches further than the empty margin round each piece in the atlas. It can then never pick up the colour of the piece beside it. It runs for every layer.
+
+**4. A leak is found by the machine, from layer numbers and never from colours.** A white shirt that shows through a white coat is a leak too, and no comparison of colours can see it. So the check draws no colours. It poses the figure in every check pose, looks from 14 directions, and draws two kinds of picture:
+
+1. **What should be seen.** The mesh, with the number of its layer written into each pixel, and one depth picture for each layer. At each pixel the outermost garment is the highest layer whose surface lies there, facing the camera, within 4 centimetres of the nearest one.
+2. **What is seen.** For the mesh alone it is the layer of the nearest surface. For splats it is the layer that gives the pixel most of its cover, front to back. Each splat carries the number of its garment, written by the baker into `regions`, which the splat file has today.
+
+A pixel is a leak when the layer that is seen is lower than the one that should be seen. Pixels at the outer edge of the figure do not count, and a leak needs at least four joined pixels.
+
+```ts
+export type LayerLeak3D = {
+  readonly pose: string
+  readonly direction: string
+  readonly inner: string
+  readonly outer: string
+  /** Where on the figure, in metres. */
+  readonly position3D: Vector3D
+  readonly pixels: number
+  /** In the mesh itself, or only in its splats. */
+  readonly source: 'mesh' | 'splats'
+}
+/** `mesh` is a dressed `.glb`. Without `splats` only the mesh is checked. In `3d/bake`. */
+export declare function findLayerLeaks3D(
+  mesh: Uint8Array,
+  splats?: Uint8Array,
+  options?: { poses?: readonly string[]; width?: number; height?: number },
+): readonly LayerLeak3D[]
+```
+
+- **It needs no GPU.** A small rasterizer in `3d/bake` draws the triangles and the splats on the CPU, at 256 by 512 pixels. It works with whole numbers at the edges, so Node and a page give the same report on every machine. A test draws a cube, a sphere and one splat and compares the numbers with a table.
+- **The attack test.** A body and a coat have exactly the same colour, and a hole is cut in the coat. The check finds it. The same figure with no hole has no leak. A second pair does this for splats, by taking some splats of the coat away.
+- **Its time is limited (planned).** A-17d writes down the time for each figure of the repository. The limit is a quarter of that figure's bake time in A-01. If it takes longer, the pictures get smaller first. Poses and directions are never left out. M4A.1 keeps the limit when it makes the check a gate.
+
+`authorFigure3D` runs it on the mesh, `bakeSplats` runs it on the mesh and the splats, and `automata validate-template` runs it on the test outfit. In this spec it writes a report and fails nothing. In M4 a leak above the limit fails the bake and names the pose, both garments and the place. The limit is a number in the check, equal for all outfits.
+
+**Rules 1 to 3 change pictures.** They give other sizes and counts than the numbers they replace. The M4 unit shows the owner every outfit of the repository in the check poses, before and after, and records the approved frames as new baselines. The bake time and the splat count of each figure must stay inside today's budget.
+
+**Proof in M4.** Three outfits that no code names, one with four layers, one with a cape and one with a hood, bake with no leak on all three templates of section 12.8.
+
+### 12.10 What Spec B must supply
+
+Panels, selection, handles, timelines, graphs, accounts, permissions, review screens, hosting, billing and the merge policy. None of it is in this repository (section 9.5). If Spec B needs a change to a contract in this spec, that is a finding against this spec.
+
+### 12.11 What Spec B asked for, and where it is
+
+Spec B asked the Framework for 21 things. This table is the only list of them. A row is done when its unit is merged, or when its milestone is reached.
+
+| Id | Asked for | Section | Unit or milestone |
+| --- | --- | --- | --- |
+| F-1 | Every public package on npm. After A-09 seven have never been published: `3d`, `base-3d`, `build-3d`, `characters-3d`, `extensions`, `physics` and `worlds`. `art` is there with its old licence and needs its first MIT version. | 10.5 | M5.0. The owner publishes them. No unit from M1 to M3b waits for it. |
+| F-2 | `extensionTargets` in `automata.json` as its only home, a trimmed `automata.json` in an export, and one key for each file | 4.2, 4.3, 7.3, 11.2 | A-14a, A-31b, A-32a |
+| F-3 | `folderSync` over `FolderFiles` with no Node, and a journal for several files | 4.8 | A-19 |
+| F-4 | `data` in `presence`, and `present` | 4.7 | A-19, A-20 |
+| F-5 | Panes, marks, shapes, uncovered area, cut height, and a pick and a capture for each pane, with pictures as bytes. The two methods are `render.pick` and `render.capture`, and both take a pane. A capture comes through `callForBytes`. Own targets and history for each pane. | 5.3, 5.8, 6.6 | A-25, A-25b, A-26, A-29, A-30b |
+| F-6 | A rule trace with one entry for each condition | 12.5 | A-27a, A-30a. As `simulation.rules`: A-30b. |
+| F-7 | One place for held work, that Git, the watcher and exports leave alone | 4.4, 4.8, 11.2 | A-13a, A-15, A-19, A-31b |
+| F-8 | What is heard now, and why. Walls that dampen sound are a feature of their own. | 6.6 | A-30c. Walls: M4B.7. |
+| F-9 | Making a character with no Node. `characters-3d` and the parts of `build-3d` that it uses import `node:` modules today. | 10.5 | M4A.1, before M5 |
+| F-10 | `animation2D` with the runner of `animation3D` | 12.4 | A-28 |
+| F-11 | Named mouth shapes, from text and from markers | 12.4 | A-28. From the loudness of a voice: M4A.1, optional. |
+| F-12 | `checkProject`, `extensions/index.ts` and the `itch` zip with no Node. Making a `web` build needs a computer. | 4.11, 7.3, 11.5 | A-16, A-32a, A-31b |
+| F-13 | `files` in `rebase` is the state after the remote work. The row limit of the store. `'tooOld'`. `openBaseFiles`. | 4.4, 4.7, 4.8, 4.10 | A-15, A-19, A-20 |
+| F-14 | Three recorded development commands | 6.6 | A-30b |
+| F-15 | The pixel-art check for marked files, then for unmarked ones and pictures inside a `.glb` | 9.6, 12.2 | A-01c, A-32 |
+| F-16 | Editing while paused and at tick 0, and what Stop does | 4.9, 6.6 | A-15, A-30b |
+| F-17 | `else` and `filter` on a rule, `sequence` and `block` steps, built-in actions with `phase` and `music`, `near` and `inside`, and stepping with marks and reasons | 12.1, 6.6 | A-27, A-27a, A-27b, A-28, A-30b |
+| F-18 | Where a pixel-art picture comes from, with no stored result | 12.2 | A-32 |
+| F-19 | The kind `messages`, and one form of every value | 4.3, 4.4 | A-14a, A-17, A-15 |
+| F-20 | The other `Remote` methods, and closer mementos | 6.6, 12.5 | A-30b, A-30c. Mementos: A-15 keeps the format, A-30a the window. |
+| F-21 | Leaks found by layer number, for mesh and splats, with no GPU | 12.9 | A-17d. As a gate: M4A.1. |
+
+---
+
+## 13. References
+
+Internal, at `925c44fb`: `AGENTS.md`, `docs/owner-rules.md`, `docs/queue.md`, `docs/superpowers/specs/2026-12-20-step-23-3d-reset-builders-and-modern-design.md`, `docs/superpowers/specs/2026-12-21-step-23-ports-adapters-unified-look-and-seams-design.md`.
+
+External. *Search extract* means a search result quoted the page and the page itself was not opened. *Second-hand* means the fact came from a summary or another site. The unit that depends on a row reads the page first.
+
+| Topic | Source | Status |
+| --- | --- | --- |
+| Durable Object storage limits | https://developers.cloudflare.com/durable-objects/platform/limits/ | Search extract of 2026-12-22: 10 GB for each object, 8 MB for a row, string or blob. Older copies of the page say 2 MB. |
+| R2 checksums and conditional writes | https://developers.cloudflare.com/r2/api/workers/workers-api-reference/ | Search extract |
+| Agent skill discovery draft | https://github.com/cloudflare/agent-skills-discovery-rfc | Search extract, draft |
+| Zod metadata and JSON Schema | https://zod.dev/metadata, https://zod.dev/json-schema | Search extract. The round trip of `x-automata` was run with Zod 4.6.6 and works. |
+| `@pixi/3d` 0.2.1 | https://www.npmjs.com/package/@pixi/3d, MIT, copyright 2026 PixiJS | Package read. Its behaviour is not tested yet. A-01b does that. |
+| `unfake.js` | https://github.com/jenissimo/unfake.js at commit `6636868`, MIT | Source read. Already in the repository. Its compiled core includes `imagequant` 4.4.1, GPL-3.0-or-later. |
+| Fixed tick with smooth drawing | https://gafferongames.com/post/fix_your_timestep/ | Named by roadmap row `8-i` |
+| Game API follow-ups | `docs/superpowers/specs/2026-12-19-step-14-game-api-follow-ups-design.md` | Read in full where section 3.4 depends on it |
+| HTML5 uploads | https://itch.io/docs/creators/html5 | Second-hand limits |
+| Wavedash command and manifest | https://docs.wavedash.com/cli/configuration | Search extract |
+| CRT method | Timothy Lottes, CRT-styled scan-line shader | Not used as a source, because its licence is not clear. Section 5.7 starts from the signal. |
+| Feel table, 2D planes, light and platformer feel | https://github.com/xikhar/pixelcore at `8c77ab403d5a7bcc9e23e34b65d0e24f82d043ac`, MIT, copyright 2026 Shikhar | Source read. Ideas only so far. No code is copied into this spec. |
+| Game programming patterns | https://gameprogrammingpatterns.com/contents.html | Named by the owner's rules. Not opened for this spec. |
+
+---
+
+## Appendix: facts that differ from earlier planning notes
+
+1. There are 530 feature folders, not about 480.
+2. The three render packages have five public entry points today. Two of them become subpaths.
+3. Prefabs with overrides, portals, door links, collider switches, a same-browser room and tick seeking already exist. Seeded particles exist as a schema with no runtime. Section 12 extends them.
+4. `renderGraph3D` is a list of names and does not run anything.
+5. Six content kinds hide their structure from tools.
+6. The 2D package has no tilemap, camera or physics today. The roadmap rows for them are archived, and `docs/queue.md` calls the 2D roadmap historical. A-25b updates both files, because A8.2 and A11.6 bring part of that work back.
+7. The shell already exports a `createFeel`. It is a different thing and is renamed (section 2.14).
+8. `movement3D` already has a late jump, an early press, a short hop, a light top of the jump and corner nudging.
+9. `fadeSeconds` is a constant in the audio director, and one test expects 1.5.
+10. `@automataframework/art` is GPL-3.0-or-later today because of one compiled file. The JavaScript library around it is MIT. A-01c removes the file.
+11. Tier 3, vertex-painted lighting and Low/High Pixel have no rows in the repository's roadmap documents yet. A-01 adds them after this spec, so the order in Q1 is on record.
+12. Gate RF depends on RF-12 and RF-13 as well as RF-11.
+13. Row `14-api` is finished in the framework, and its mockups are approved. The roadmap table still lists several parts as waiting. A-01 corrects it. What is left is in the examples.
+14. The code that chooses by base figure is eight lines in six files, not five places.
+15. The bakers choose by clothing slot in `3d` and not in `characters-3d`. No density rule at the baseline depends on one direction.
+16. `shell.css` has 39 `@source` lines that name folders.

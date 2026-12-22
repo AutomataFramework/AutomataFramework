@@ -1715,7 +1715,7 @@ budget. R3-7 still joins the layers: one build order, light that sees anatomy an
 | R5-8 | R5-7 | every old fixture route, M1's flat look as an example look and its callers removed; the feature map updated |
 | R5-9 | R5-7, and the owner (K17) | the Phase 1 measurement on a real iPhone Pro Max and a real iPhone SE; the `measure-on-a-phone` skill |
 | **Gate R5, Phase 1** | R5-8, R5-9 | the owner plays Lantern Yard in both looks and sees the measurements |
-| R5-10 | Gate R5, Phase 1, and the owner (K20) | Phase 2: atmosphere and weather |
+| R5-10 | After the [framework refactor](2026-12-22-framework-architectural-refactor-design.md) and owner approval at Gate A. The owner’s 2026-12-22 decision removes Lantern Yard (R5-7) and Gate R5, Phase 1 as prerequisites for Modern Phases 2–8 (R5-10–R5-16). The owner still confirms each phase’s budget (K20) and reviews its measurements at a separate gate. | Phase 2: atmosphere and weather |
 | R5-11 | R5-10 | Phase 3: reflections and real-time global illumination |
 | R5-12 | R5-11 | Phase 4: geometry at scale and foliage |
 | R5-13 | R5-12 | Phase 5: materials and decals |

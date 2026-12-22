@@ -10,7 +10,7 @@ import {
   pose3D,
   type FigureFile3D,
 } from '@automataframework/3d/scene'
-import { bakeProblems3D } from '@automataframework/3d/bake'
+import { bakeModel3D, bakeProblems3D } from '@automataframework/3d/bake'
 import { placeBody3D, worldQuery3D } from '@automataframework/physics'
 import { loadYard } from '../../fixtures/figure.ts'
 import { makeAssets } from '../../../make-assets.ts'
@@ -20,7 +20,7 @@ import { check } from '../../../../tools/src/features/commands/check.ts'
 
 const cwd = join(import.meta.dirname, '../../..')
 const read = (path: string) => readFileSync(join(cwd, 'public', path))
-makeAssets()
+makeAssets(undefined, bakeModel3D)
 const { own, content, figures, game } = await loadYard(async (path) => read(path))
 afterAll(() => release(own))
 const { rig, clips } = figures.get('keeper')!

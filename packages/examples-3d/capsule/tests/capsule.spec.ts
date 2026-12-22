@@ -1,3 +1,4 @@
+import { chromium3DLaunchOptions } from '../../../../scripts/chromium-3d.ts'
 import { start } from '../../camera/start.ts'
 import { test, expect } from '@playwright/test'
 import { join } from 'node:path'
@@ -5,10 +6,7 @@ import { buildCapsule } from '../../../../scripts/preview.ts'
 test.use({
   browserName: 'chromium',
   hasTouch: true,
-  launchOptions: {
-    ...(process.env.AUTOMATA_CHROMIUM ? { executablePath: process.env.AUTOMATA_CHROMIUM } : {}),
-    args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
-  },
+  launchOptions: chromium3DLaunchOptions(),
 })
 test('RST-67 and RST-68 jump leaves the deck and lands again', async ({ page }, info) => {
   const folder = info.outputPath('capsule')

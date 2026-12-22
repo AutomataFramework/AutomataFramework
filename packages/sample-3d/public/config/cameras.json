@@ -3,6 +3,9 @@
   "id": "cameras",
   "kind": "cameras3D",
   "shoulder": {
+    "fieldOfView": 60,
+    "restTier": "far",
+    "tiers": { "near": 1.5, "middle": 3.5, "far": 6 },
     "headHeight": 1.2,
     "restPitch": -13,
     "shoulder": 0.65

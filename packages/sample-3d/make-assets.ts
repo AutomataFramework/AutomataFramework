@@ -1,20 +1,14 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import * as modules from 'node:module'
+import { sourceHook } from '../../scripts/source-3d.ts'
 import { bendyFull, checked } from '../3d/tests/lib/figure-fixture.ts'
 import { glb } from '../3d/tests/lib/glb.ts'
 import keeper from './public/figures/keeper.json' with { type: 'json' }
 
-// Preview runs before workspace packages have dist folders. Resolve core only while loading the baker.
-function baker() {
-  const core = join(import.meta.dirname, '../core/src/index.ts')
-  const hook = modules.registerHooks?.({
-    resolve(name, context, next) {
-      return next(name === '@automataframework/core' ? core : name, context)
-    },
-  })
+export async function loadBaker() {
+  const hook = await sourceHook()
   try {
-    return modules.createRequire(import.meta.url)('../3d/src/bake.ts') as typeof import('../3d/src/bake.ts')
+    return (await import('../3d/src/bake.ts')).bakeModel3D
   } finally {
     hook?.deregister()
   }
@@ -238,7 +232,10 @@ function chime() {
   return wave
 }
 
-export function makeAssets(root = join(import.meta.dirname, 'public'), bake = baker().bakeModel3D) {
+export function makeAssets(
+  root = join(import.meta.dirname, 'public'),
+  bake: typeof import('../3d/src/bake.ts').bakeModel3D,
+) {
   const folder = join(root, 'models')
   mkdirSync(join(root, 'sounds'), { recursive: true })
   writeFileSync(join(root, 'sounds/checkpoint.wav'), chime())
@@ -275,4 +272,4 @@ export function makeAssets(root = join(import.meta.dirname, 'public'), bake = ba
     )
   }
 }
-if (import.meta.main) makeAssets()
+if (import.meta.main) makeAssets(undefined, await loadBaker())

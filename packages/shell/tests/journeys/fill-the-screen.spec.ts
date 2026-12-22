@@ -524,9 +524,7 @@ test('10c case 4: upright, no touch control meets the part always seen; sideways
   }
 })
 
-// Case 5 (criterion 15): a button shows its whole word when it fits inside the ring, else its first letter; a screen
-// reader hears the whole word either way. English and Spanish, and the letters made for dyslexia.
-test('10c case 5: "Jump" shows whole at Normal text; a twelve-letter word shows its first letter, in English and Spanish', async ({
+test('10c case 5: short and long action words fit their rings in English and Spanish with either font', async ({
   page,
   served: game,
 }) => {
@@ -559,23 +557,24 @@ test('10c case 5: "Jump" shows whole at Normal text; a twelve-letter word shows 
       await send(page, 'new-game')
       // oxlint-disable-next-line no-await-in-loop
       await screenIs(page, 'play')
-      const jump = page.getByRole('button', { name: look.jump, exact: true })
-      const long = page.getByRole('button', { name: look.long, exact: true })
-      // "Jump" in the usual letters is the word the criterion names whole; "Saltar", or a word in the letters made
-      // for dyslexia (much wider), may show its letter where the ring is too small for it.
-      // oxlint-disable-next-line no-await-in-loop
-      if (look.language === 'en' && !look.readableFont) await expect(jump).toHaveText(look.jump)
-      // oxlint-disable-next-line no-await-in-loop
-      await expect(long).toHaveText(look.long.slice(0, 1))
-      // What it shows sits inside the ring, on one line.
-      // oxlint-disable-next-line no-await-in-loop
-      const [ring, word] = await jump.evaluate((button) => [
-        button.getBoundingClientRect().toJSON(),
-        (button.querySelector('span') as HTMLElement).getBoundingClientRect().toJSON(),
-      ])
-      expect(word.left).toBeGreaterThanOrEqual(ring.left)
-      expect(word.right).toBeLessThanOrEqual(ring.right)
-      expect(word.height).toBeLessThan(ring.height / 2)
+      for (const label of [look.jump, look.long]) {
+        const button = page.getByRole('button', { name: label, exact: true })
+        // oxlint-disable-next-line no-await-in-loop
+        await expect(button).toHaveText(label)
+        // oxlint-disable-next-line no-await-in-loop
+        const { ring, word, text } = await button.evaluate((element) => {
+          const span = element.querySelector('span')!
+          return {
+            ring: element.getBoundingClientRect().toJSON(),
+            word: span.getBoundingClientRect().toJSON(),
+            text: span.textContent.trim(),
+          }
+        })
+        expect(text).toBe(label)
+        expect(word.left).toBeGreaterThanOrEqual(ring.left)
+        expect(word.right).toBeLessThanOrEqual(ring.right)
+        expect(word.height).toBeLessThan(ring.height / 2)
+      }
     }
   } finally {
     await copy.close()
@@ -660,11 +659,13 @@ test('10c edge: a stick held while the phone turns is let go once, and the squar
     width: number
     height: number
   }
-  const at = { x: stick.x + stick.width * 0.95, y: stick.y + stick.height / 2 }
+  const centre = { x: stick.x + stick.width / 2, y: stick.y + stick.height / 2 }
+  const at = { x: stick.x + stick.width * 0.95, y: centre.y }
   const cdp = await page.context().newCDPSession(page)
   const x = async (): Promise<number> => (await players(page))[0]?.x ?? 0
   const start = await x()
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] })
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [centre] })
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [at] })
   await frames(page, 10)
   expect(await x()).toBeGreaterThan(start)
   await page.setViewportSize({ width: 360, height: 640 })

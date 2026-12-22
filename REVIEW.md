@@ -81,7 +81,7 @@ Block on any failure, including visible craft defects that predate the change.
   from near to far. Keep the player visible throughout. Measure and bound per-pixel temporal variance
   on foliage and characters. Reject screen-filling artifacts and automatic swaps to distant billboards.
 - **Splats.** Compare WebGL2, WebGPU and the CPU reference at normal and close range. Keep the
-  Gaussian extent at 1.18 for half-maximum coverage and the skinned extent at 1. Cap the projected
+  Gaussian extent at 1.18 for both static and skinned splats in Plain. Cap the projected
   radius before expansion at `0.35 / extent` in normalised device coordinates.
 - **Bakes.** Compare output bytes for the same inputs and seed under Node 24 and Bun. Keep garment
   seam samples inside the atlas gutter (±2 px for `margin = 4`). Check that taps cannot wrap across rows.

@@ -64,10 +64,7 @@ function deform({ geometry, joints, uniforms }: Batch3D): Batch3D {
   }
   return { geometry: { ...geometry, vertices }, uniforms }
 }
-function ellipses(
-  { width, height, colour, owner, depth }: Targets3D,
-  { geometry: { vertices, skin }, uniforms }: Batch3D,
-) {
+function ellipses({ width, height, colour, owner, depth }: Targets3D, { geometry: { vertices }, uniforms }: Batch3D) {
   for (let start = 0; start < vertices.length; start += 16) {
     const vector = (offset: number) => ({
       x: vertices[start + offset]!,
@@ -77,7 +74,7 @@ function ellipses(
     const centre = transform3D(uniforms, vector(0))
     const distance = centre.z / centre.w
     const opacity = vertices[start + 15]!
-    if (centre.w <= 0.12 || distance < 0 || distance >= 1 || opacity < (skin ? 0.08 : 0.5)) continue
+    if (centre.w <= 0.12 || distance < 0 || distance >= 1 || opacity < 0.5) continue
     const horizontal = centre.x / centre.w,
       vertical = centre.y / centre.w
     if (Math.abs(horizontal) > 1.35 || Math.abs(vertical) > 1.35) continue
@@ -97,13 +94,13 @@ function ellipses(
       b = (4 * rawY) / height ** 2,
       c = (4 * rawCross) / (width * height)
     const largest = (a + b + Math.sqrt((a - b) ** 2 + 4 * c * c)) / 2
-    const extent = skin ? 1 : 1.18
+    const extent = 1.18
     const cap = 0.35 / extent
     const floor = Math.min(cap, 1.5 / Math.min(width, height))
     const gain = clamp((cap ** 2 - floor ** 2) / Math.max(largest, 1e-20))
     function variance(raw: number, size: number) {
       const minimum = Math.min(0.75, (cap * size) / 2) ** 2
-      return skin ? raw * gain + minimum : Math.max(raw * gain, minimum)
+      return Math.max(raw * gain, minimum)
     }
     const xx = variance(rawX, width)
     const yy = variance(rawY, height)
@@ -138,9 +135,7 @@ function ellipses(
         if (!span || left === right) continue
         const v = 1 - u - delta / span
         const radius = extent ** 2 * ((2 * u - 1) ** 2 + (2 * v - 1) ** 2)
-        const edge = clamp(2 * radius - 1)
-        const coverage = 1 - edge * edge * (3 - 2 * edge)
-        if (skin ? opacity * coverage < 0.08 : opacity * Math.exp(-0.5 * radius) < 0.5) continue
+        if (opacity * Math.exp(-0.5 * radius) < 0.5) continue
         owner[index] = uniforms[35]!
         depth[index] = distance
         for (let channel = 0; channel < 3; channel++)

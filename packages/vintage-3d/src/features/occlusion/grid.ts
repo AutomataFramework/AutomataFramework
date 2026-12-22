@@ -1,5 +1,5 @@
 import { clamp } from '@automataframework/core'
-import type { BuiltMesh3D } from '@automataframework/3d'
+import { type BuiltMesh3D, type Lifetime3D, own3D, dispose3D } from '@automataframework/3d'
 import type { VintageSettings3D } from '../settings/settings.ts'
 
 type Wall = [number, number, number, number, number, number, number, number]
@@ -90,6 +90,7 @@ export function environment3D(meshes: readonly BuiltMesh3D[], settings: VintageS
   data[5] = data.length / 4
   for (const roof of roofs) data.push(...roof)
   const doorStart = data.length
+  const lifetime: Lifetime3D = new Set()
   let texture: { offsets: Float32Array<ArrayBuffer>; width: number; immutable: boolean } | undefined
   return () => {
     const doors = settings.doors?.() ?? []
@@ -97,11 +98,12 @@ export function environment3D(meshes: readonly BuiltMesh3D[], settings: VintageS
     const size = doorStart + doors.length * 8
     if (!texture || texture.offsets.length < size) {
       const width = Math.min(size / 4, 256)
-      texture = {
+      dispose3D(lifetime)
+      texture = own3D(lifetime, {
         width,
         immutable: !settings.doors,
         offsets: new Float32Array(Math.ceil(size / (4 * width)) * 4 * width),
-      }
+      })
       texture.offsets.set(data)
     }
     if (settings.doors) texture.immutable = false

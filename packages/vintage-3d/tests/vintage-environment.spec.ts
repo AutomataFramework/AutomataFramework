@@ -4,7 +4,10 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { bundle } from '../../../tests/lib/bundle.ts'
 import type { Environment } from './environment-browser.ts'
 test.use({
-  launchOptions: { args: ['--enable-unsafe-webgpu', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] },
+  launchOptions: {
+    ...(process.env.AUTOMATA_CHROMIUM ? { executablePath: process.env.AUTOMATA_CHROMIUM } : {}),
+    args: ['--enable-unsafe-webgpu', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+  },
 })
 for (const backend of ['webgl2', 'webgpu']) {
   test('Walls and moving doors block light while roofs shelter rain on ' + backend, async ({ page }) => {
@@ -30,6 +33,11 @@ for (const backend of ['webgl2', 'webgpu']) {
           Buffer.from(result[state].split(',')[1]!, 'base64'),
         )
     }
+    expect(result.released).toBe(0)
+    expect(result.growth).toBe(8 * Float32Array.BYTES_PER_ELEMENT)
+    expect(result.dryChanges).toBe(0)
+    expect(result.reflections).toBeGreaterThan(1000)
+    expect(result.darkened).toBeGreaterThan(1000)
     expect(result.errors).toEqual([])
     expect(result.backend).toBe(backend)
     expect(result.wall).toBe(0)

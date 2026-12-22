@@ -1,3 +1,5 @@
+import { bundle } from '../../../tests/lib/bundle.ts'
+import type { skyScreen } from './environment-browser.ts'
 import { test, expect, type BrowserContext } from '@playwright/test'
 import { join } from 'node:path'
 import { mkdirSync, writeFileSync } from 'node:fs'
@@ -7,6 +9,7 @@ import type { VintageSettings3D } from '../src/index.ts'
 import type { Studio } from './browser.ts'
 declare global {
   interface Window {
+    skyScreen: typeof skyScreen
     setupVintage(mode: 'mesh', variant: 'dusk'): Promise<Studio>
     studio: Studio
   }
@@ -328,3 +331,29 @@ for (const kind of ['webgl2', 'webgpu'])
     await check('fog')
     await close()
   })
+
+for (const kind of ['webgl2', 'webgpu']) {
+  test('Hybrid sky stays neutral and band limited across display pitches on ' + kind, async ({ page }) => {
+    await page.route('http://localhost/', (route) =>
+      route.fulfill({ contentType: 'text/html', body: '<!doctype html><body></body>' }),
+    )
+    await page.goto('http://localhost/')
+    if (kind === 'webgl2') await page.evaluate(() => Object.defineProperty(navigator, 'gpu', { value: undefined }))
+    await page.addScriptTag({
+      type: 'module',
+      content: await bundle(join(import.meta.dirname, 'environment-browser.ts')),
+    })
+    await page.waitForFunction(() => 'skyScreen' in window)
+    async function check(width: number, height: number) {
+      const result = await page.evaluate(([across, down]) => window.skyScreen(across, down), [width, height] as const)
+      expect(result.kind).toBe(kind)
+      expect(result.change).toBeGreaterThan(2)
+      expect(result.tint).toBeLessThan(1)
+      expect(result.drift).toBeLessThan(1)
+    }
+    await check(640, 360)
+    await check(1280, 720)
+    await check(1537, 865)
+    await check(1920, 1080)
+  })
+}

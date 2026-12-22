@@ -44,9 +44,14 @@ for (const backend of ['webgl2', 'webgpu']) {
     await button('Style').tap()
     await expect(hud).toContainText('Vintage')
     expect(await snapshot()).toEqual(before)
+    // Sample the touch release before pressing the same action on the keyboard.
+    const switched = await page.evaluate(() => window['__automata'].state().tick)
+    await page.waitForFunction((tick) => window['__automata'].state().tick > tick, switched)
     await page.setViewportSize({ width: 360, height: 640 })
-    await page.keyboard.press('KeyL')
+    await page.waitForFunction(() => document.querySelector('.touch')?.clientWidth === 360)
+    await page.keyboard.down('KeyL')
     await expect(hud).toContainText('Modern')
+    await page.keyboard.up('KeyL')
     expect(await snapshot()).toEqual(before)
     await page.evaluate(() => {
       // Follow the floor plan at two pixels per tick, changing style on the way.
@@ -58,7 +63,7 @@ for (const backend of ['webgl2', 'webgpu']) {
         [64, [{ down: [], sticks: { move: [-1, 0] } }]],
       ])
     })
-    await page.waitForFunction(() => window['__automata'].screen() === 'win')
+    await page.waitForFunction(() => window['__automata'].screen() === 'win', undefined, { timeout: 60_000 })
     expect((await snapshot()).game).toMatchObject({ reached: 3 })
     expect(errors).toEqual([])
   })

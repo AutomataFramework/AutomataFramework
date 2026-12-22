@@ -61,16 +61,12 @@ test('the test game plays by touch: the stick walks the square and the Jump butt
   })
   expect(jumped.jumped).toBeGreaterThan(0)
 
-  // A finger held on the right edge of the stick. Only Chromium lets a test hold a finger down; WebKit's tablet walk
-  // is the tap above.
+  // Only Chromium lets a test hold a finger down. WebKit exercises the tap above.
   test.skip(browserName !== 'chromium', 'a held finger needs Chromium')
-  const stick = await page.locator('button.pad.stick').boundingBox()
-  const at = { x: (stick?.x ?? 0) + (stick?.width ?? 0) * 0.95, y: (stick?.y ?? 0) + (stick?.height ?? 0) / 2 }
-  const cdp = await page.context().newCDPSession(page)
   const walked = await whileDoing(page, async () => {
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] })
+    const held = await holdStick(page, browserName)
     await ticks(page, 20)
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    await held.lift()
   })
   expect(walked.right).toBeGreaterThan(20)
 })
@@ -397,10 +393,11 @@ test("after a swap, move's keys fit inside their row in Spanish at the biggest t
  * mouse button (the on-screen controls and the picture take any pointer), so WebKit, Safari's engine, runs it too.
  * `lift` ends it as a person would; `cancel` ends it as the browser does when it takes the finger for a gesture.
  */
-async function holdAt(page: Page, browserName: string, at: { x: number; y: number }) {
+async function holdAt(page: Page, browserName: string, at: { x: number; y: number }, start = at) {
   if (browserName === 'chromium') {
     const cdp = await page.context().newCDPSession(page)
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] })
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [start] })
+    if (start !== at) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [at] })
     return {
       // `drift` moves the finger that far left first, as a thumb on a stick does: a lift that never moved is a tap.
       lift: async (drift = 0) => {
@@ -412,7 +409,7 @@ async function holdAt(page: Page, browserName: string, at: { x: number; y: numbe
         cdp.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] }).then(() => undefined),
     }
   }
-  await page.mouse.move(at.x, at.y)
+  await page.mouse.move(start.x, start.y)
   // The cancel names the pointer that went down, as a browser's does: only that one lets the picture go (4-h2).
   await page.evaluate(() =>
     window.addEventListener('pointerdown', (e) => void Object.assign(window, { heldPointer: e.pointerId }), {
@@ -421,6 +418,7 @@ async function holdAt(page: Page, browserName: string, at: { x: number; y: numbe
     }),
   )
   await page.mouse.down()
+  if (start !== at) await page.mouse.move(at.x, at.y)
   return {
     lift: async (drift = 0) => {
       if (drift > 0) await page.mouse.move(at.x - drift, at.y)
@@ -432,6 +430,14 @@ async function holdAt(page: Page, browserName: string, at: { x: number; y: numbe
         window.dispatchEvent(new PointerEvent('pointercancel', { pointerId }))
       }),
   }
+}
+
+async function holdStick(page: Page, browserName: string) {
+  const stick = await page.locator('button.pad.stick').boundingBox()
+  if (!stick) throw new Error('Missing stick')
+  // A floating stick starts at rest under the thumb, even when pressed near its edge.
+  const centre = { x: stick.x + stick.width / 2, y: stick.y + stick.height / 2 }
+  return holdAt(page, browserName, { ...centre, x: stick.x + stick.width * 0.95 }, centre)
 }
 
 /**
@@ -448,11 +454,9 @@ async function letGoOnAScreen(
   await play(page, game)
   test.skip(!(await isTouch(page)), 'this profile has no touch screen')
   await page.locator('canvas').tap()
-  const stick = await page.locator('button.pad.stick').boundingBox()
-  const at = { x: (stick?.x ?? 0) + (stick?.width ?? 0) * 0.95, y: (stick?.y ?? 0) + (stick?.height ?? 0) / 2 }
   let held: Awaited<ReturnType<typeof holdAt>> | undefined
   const walked = await whileDoing(page, async () => {
-    held = await holdAt(page, browserName, at)
+    held = await holdStick(page, browserName)
     await ticks(page, 10)
   })
   // The stick walks the square, so the test knows it was held.

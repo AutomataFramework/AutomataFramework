@@ -80,13 +80,14 @@ export function createShownFrame(parts: {
     film() {
       takeSounds(parts.own)
       parts.emit(takeFeedback(parts.own))
-      parts.captions()
       for (const [fire, due] of waits)
         if (parts.tick() >= due) {
           waits.delete(fire)
           fire()
         }
       draw()
+      // Cues take their start time from the tick just drawn.
+      parts.captions()
     },
   }
 }

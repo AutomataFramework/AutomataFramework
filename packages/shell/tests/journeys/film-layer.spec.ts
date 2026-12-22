@@ -87,6 +87,8 @@ test('G31, G38, G45: the saved Spanish frame matches the replay above the bar', 
     expect(await state()).toEqual(before)
     await page.addStyleTag({ content: '[data-film="out"]{visibility:hidden!important}' })
     const clip = await page.locator('.automata-shell .layer').boundingBox()
+    const caption = (await page.locator('.caption').boundingBox())!
+    expect(caption.y + caption.height).toBeLessThan((await page.locator('.signpost').boundingBox())!.y)
     const screenshot = await page.screenshot({ clip: clip! })
     writeFileSync(testInfo.outputPath('browser.png'), screenshot)
     writeFileSync(testInfo.outputPath('saved.png'), saved)

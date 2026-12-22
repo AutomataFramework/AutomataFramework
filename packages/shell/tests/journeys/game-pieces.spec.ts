@@ -461,7 +461,7 @@ test('A32: a floating stick follows the thumb while a sign holds its home higher
     await settle()
     const raised = (await pads(page))[0]!
     expect(raised.top).toBeLessThan(home.top)
-    const finger = { pointerId: 5, pointerType: 'touch', clientX: 90, clientY: 300 }
+    const finger = { pointerId: 5, pointerType: 'touch', clientX: 90, clientY: 360 }
     await page.locator('.hud').dispatchEvent('pointerdown', finger)
     await page.clock.runFor(32)
     const floating = (await pads(page))[0]!

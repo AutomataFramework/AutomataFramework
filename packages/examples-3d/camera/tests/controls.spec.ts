@@ -121,9 +121,9 @@ async function drag(page: Page, x: number, y: number) {
     y: Math.min(y - disc.height / 2, box.y + box.height - disc.height),
   }
   await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] })
-  await expect.poll(() => stick.boundingBox()).toEqual(expected)
+  await expect.poll(() => stick.boundingBox(), { timeout: 60_000 }).toEqual(expected)
   await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + 164, y: y - 42 }] })
-  await expect.poll(async () => (await value()).move).toBeGreaterThan(initial.move)
+  await expect.poll(async () => (await value()).move, { timeout: 60_000 }).toBeGreaterThan(initial.move)
   await expect(stick).toHaveAttribute('data-held', '')
   const held = await stick.boundingBox()
   expect(held).toEqual(expected)

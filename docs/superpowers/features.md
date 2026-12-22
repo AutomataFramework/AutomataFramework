@@ -27,6 +27,8 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Keep shared settings and grade data independent of both adapters. | `packages/3d/tests/architecture.test.ts` | "RST-45 shared settings and grade data have no shader or renderer dependencies" |
 | Wrap a built-in look with a game-side `FramePipeline3D`. | `packages/3d/tests/features/frame-pipeline/stage.test.ts` | "a game can wrap Plain without changing what the built-in look draws" |
 | Check Gaussian half-maximum coverage, the close-up radius cap and hidden centres in the CPU reference. | `packages/3d/tests/features/splat-surface/reference.test.ts` | "opaque splats reach Gaussian half maximum, respect the 0.35 NDC cap and cull hidden centres" |
+| Check skinned Gaussian coverage in the Plain shaders. | `packages/3d/tests/features/splat-surface/reference.test.ts` | "skinned shaders bound Gaussian half maximum on WebGL2 and WebGPU" |
+| Measure skinned splat radii and opacity in the CPU reference. | `packages/3d/tests/features/splat-surface/reference.test.ts` | "skinned reference splats reach Gaussian half maximum within the 0.35 NDC cap" |
 | Draw 128 joints and the unpruned 87-joint figure within one pixel in plain, Vintage and Modern. | `packages/3d/tests/journeys/bone-rows.spec.ts` | "RST-101 every vertex follows its joints on ${backend} with ${look}" |
 | Accept a 128-joint rig and report the limit on the 129th joint. | `packages/3d/tests/features/bone-rows/rows.test.ts` | "RST-102 both rig readers keep 128 joints and name both counts at 129" |
 | Read the same packed bone rows in GLSL and WGSL. | `packages/3d/tests/features/bone-rows/rows.test.ts` | "RST-102 both shader blocks read the same three vec4 columns per joint" |

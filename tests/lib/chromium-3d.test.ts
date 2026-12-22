@@ -42,9 +42,15 @@ test('AUTOMATA_CHROMIUM overrides the bundled browser', () => {
 test('browser specs share the 3D Chromium flags', () => {
   const packages = join(import.meta.dirname, '../../packages')
   const hardcoded = []
-  for (const path of new Bun.Glob('**/*.spec.ts').scanSync(packages)) {
-    // The 2D test enables WebGPU alone to check backend selection.
-    if (path === '2d/tests/features/run/webgpu.spec.ts') continue
+  const patterns = ['*/tests/**/*.spec.ts', 'examples-3d/*/tests/**/*.spec.ts']
+  const paths = patterns.flatMap((pattern) =>
+    Array.from(new Bun.Glob(pattern).scanSync(packages), (path) => path.replaceAll('\\', '/')),
+  )
+  // The 2D test enables WebGPU alone to check backend selection.
+  const selection = '2d/tests/features/run/webgpu.spec.ts'
+  expect(paths).toContain(selection)
+  for (const path of paths) {
+    if (path === selection) continue
     const source = readFileSync(join(packages, path), 'utf8')
     if (/--use-angle=swiftshader|--enable-unsafe-(swiftshader|webgpu)/.test(source)) hardcoded.push(path)
   }

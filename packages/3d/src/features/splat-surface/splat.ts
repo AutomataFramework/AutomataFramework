@@ -7,15 +7,7 @@ import { compose3D, multiply3D } from '../maths/matrix.ts'
 import { type Surface3D, place3D } from '../surfaces/surfaces.ts'
 
 // Store the shortest axis first. The other two define its facing in the projected image.
-function instances({
-  count,
-  positions,
-  scales,
-  rotations,
-  colours,
-  opacity,
-  matrix,
-}: {
+function instances(points: {
   count: number
   matrix: Splats3D['matrix']
   positions: ArrayLike<number>
@@ -24,6 +16,7 @@ function instances({
   colours: number[] | Float32Array
   opacity: ArrayLike<number>
 }) {
+  const { count, positions, scales, rotations, colours, opacity, matrix } = points
   const vertices = new Float32Array(count * 16)
   for (let index = 0; index < count; index++) {
     const start = index * 16
@@ -54,9 +47,8 @@ function instances({
 // Differentiate the perspective divide along each axis. A Cholesky factor of
 // the projected covariance maps the unit circle to the screen ellipse.
 function source(skinned: boolean, fading = false): ProgramSource3D {
-  // The opaque Gaussian reaches half maximum at sqrt(2 ln 2). Skinned splats use a unit smoothstep.
-  const extent = skinned ? '1.0' : '1.18'
-  const variance = skinned ? 'projected+pixel*pixel' : 'max(projected,pixel*pixel)'
+  // Bound the opaque Gaussian at half maximum, sqrt(2 ln 2), after skinning.
+  const extent = 1.18
   return {
     ...(fading ? {} : { faded: source(skinned, true) }),
     skinned,
@@ -93,7 +85,7 @@ ${skinned ? skinGLSL : ''}
  float largest=.5*(xx+yy+length(vec2(xx-yy,2.*xy)));
  float gain=clamp((cap*cap-max(pixel.x*pixel.x,pixel.y*pixel.y))/max(largest,1e-20),0.,1.);
  vec2 projected=vec2(xx,yy)*gain;
- vec2 variance=${variance};
+ vec2 variance=max(projected,pixel*pixel);
  float l=sqrt(variance.x);
  float k=xy*gain/max(l,1e-8);
  local=corner*${extent};
@@ -114,7 +106,7 @@ ${skinned ? skinGLSL : ''}
  void main(){
  ${fading ? 'if(gl_FragCoord.z>=texelFetch(sceneDepth,ivec2(gl_FragCoord.xy),0).r) discard;' : ''}
  float radius=dot(local,local);
- if(${skinned ? '(1.-smoothstep(0.5,1.,radius))*pigment.a<0.08' : 'pigment.a*exp(-0.5*radius)<0.5'})discard;
+ if(pigment.a*exp(-0.5*radius)<0.5)discard;
  colour=vec4(pigment.rgb*data[8].rgb,lit);owner=uint(data[8].w);
  }`,
     wgsl: `${skinned ? skinWGSL : ''}
@@ -147,10 +139,10 @@ ${skinned ? skinGLSL : ''}
  let largest=.5*(xx+yy+length(vec2f(xx-yy,2.*xy)));
  let gain=clamp((cap*cap-max(pixel.x*pixel.x,pixel.y*pixel.y))/max(largest,1e-20),0.,1.);
  let projected=vec2f(xx,yy)*gain;
- let variance=${variance};
+ let variance=max(projected,pixel*pixel);
  let l=sqrt(variance.x);
  let k=xy*gain/max(l,1e-8);
- let local=vec2f(f32(index&1u),f32(index>>1u))*${skinned ? '2.' : '2.36'}-vec2f(${extent});
+ let local=vec2f(f32(index&1u),f32(index>>1u))*${2 * extent}-vec2f(${extent});
  let delta=vec2f(l*local.x,k*local.x+sqrt(max(0.,variance.y-k*k))*local.y);
  let axis=select(cross(b,c),a,dot(a,a)>0.);
  var n=(data.normals*vec4f(axis,0.)).xyz;
@@ -164,13 +156,13 @@ ${skinned ? skinGLSL : ''}
  @fragment fn fragment(point:Vertex)->Result{
  ${fading ? 'if(point.position.z>=textureLoad(sceneDepth,vec2i(point.position.xy),0)){discard;}' : ''}
  let radius=dot(point.local,point.local);
- if(${skinned ? '(1.-smoothstep(0.5,1.,radius))*point.pigment.a<0.08' : 'point.pigment.a*exp(-0.5*radius)<0.5'}){discard;}
+ if(point.pigment.a*exp(-0.5*radius)<0.5){discard;}
  return Result(vec4f(point.pigment.rgb*data.colour.rgb,point.lit),u32(data.colour.w));
  }`,
   }
 }
-const shaders = source(false),
-  animated = source(true)
+const shaders = source(false)
+export const animatedCloud3D = source(true)
 export function splatSurface3D(backend: GraphicsBackend3D) {
   const program = backend.createProgram(shaders)
   const surface: Surface3D = {
@@ -182,27 +174,21 @@ export function splatSurface3D(backend: GraphicsBackend3D) {
   function prepareSkin(points: Splats3D, skin: Skin3D['primitives'][number]) {
     return backend.createGeometry({
       vertices: instances(points),
-      program: backend.createProgram(animated),
+      program: backend.createProgram(animatedCloud3D),
       skin: attributes3D(skin),
     })
   }
   return { ...surface, prepareSkin, prepareModel: (points: Splats3D) => surface.prepare(instances(points)) }
 }
 
-export const animatedCloud3D = animated
-export function cloudVertices3D({
-  positions,
-  rotations,
-  scales,
-  opacity,
-  colors,
-}: {
+export function cloudVertices3D(points: {
   positions: Float32Array
   rotations: Float32Array
   scales: Float32Array
   opacity: Float32Array
   colors: Uint8Array
 }) {
+  const { positions, rotations, scales, opacity, colors } = points
   const count = opacity.length
   const channels = colors.length / count
   const colours = new Float32Array(count * 3)

@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test'
 import { compose3D } from '../../../src/scene.ts'
 import { meshSurface3D, splatSurface3D } from '../../../src/index.ts'
+import { animatedCloud3D } from '../../../src/features/splat-surface/splat.ts'
 import { referenceBackend3D } from '../../lib/reference-backend.ts'
 const origin = { x: 0, y: 0, z: 0 }
 const light = { sunDirection3D: { ...origin, z: 1 }, ambient: 0 }
@@ -105,4 +106,45 @@ test('opaque splats reach Gaussian half maximum, respect the 0.35 NDC cap and cu
   const count = close.length
   expect(count).toBeGreaterThan(3700)
   expect(count).toBeLessThan(3900)
+})
+
+test('skinned shaders bound Gaussian half maximum on WebGL2 and WebGPU', () => {
+  const { vertex, fragment, wgsl } = animatedCloud3D
+  for (const shader of [vertex + fragment, wgsl]) {
+    expect(shader).toContain('cap=.35*p.w/1.18')
+    expect(shader).toContain('max(projected,pixel*pixel)')
+    expect(shader).toContain('pigment.a*exp(-0.5*radius)<0.5')
+  }
+})
+
+test('skinned reference splats reach Gaussian half maximum within the 0.35 NDC cap', async () => {
+  const backend = referenceBackend3D()
+  backend.resize(201, 201)
+  const surface = splatSurface3D(backend)
+  const joints = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0])
+  async function radius(scale: number, opacity = 1) {
+    const geometry = surface.prepareSkin(
+      {
+        count: 1,
+        matrix: compose3D(origin),
+        positions: [0, 0, 0.5],
+        scales: [scale, scale, scale],
+        rotations: [0, 0, 0, 1],
+        opacity: [opacity],
+        colours: [1, 1, 1],
+      },
+      { joints: [0, 0, 0, 0], weights: [1, 0, 0, 0] },
+    )
+    const program = geometry.program!
+    const batch = { geometry, joints, uniforms: new Float32Array(40) }
+    surface.draw(batch, { position3D: origin }, compose3D(origin), light, 1)
+    backend.drawSurfaces({ background: [0, 0, 0, 1], program, draws: [batch] })
+    const { owner } = await backend.readTargets()
+    return owner.subarray(100 * 201 + 100, 101 * 201).lastIndexOf(1)
+  }
+  // One NDC unit spans 100.5 pixels. Test the last covered pixel on the centre row.
+  expect(await radius(0.1)).toBe(Math.floor(100.5 * 0.1 * Math.sqrt(2 * Math.LN2)))
+  expect(await radius(0.008)).toBe(0)
+  expect(await radius(0.1, 0.49)).toBe(-1)
+  expect(await radius(2)).toBe(Math.floor(100.5 * 0.35))
 })

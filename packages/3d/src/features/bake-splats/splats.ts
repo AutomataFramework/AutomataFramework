@@ -69,8 +69,8 @@ export function splats(model: Model3D, skin: Skin3D | undefined, options: BakeOp
   const { count } = options
   const authored = authoredRegions(model)
   const positions = new Float32Array(count * 3),
-    rotations = new Float32Array(count * 4)
-  const scales = new Float32Array(count * 3),
+    rotations = new Float32Array(count * 4),
+    scales = new Float32Array(count * 3),
     colours = new Float32Array(count * 3)
   const joints = new Uint8Array(skin ? count * 4 : 0),
     weights = new Float32Array(joints.length)
@@ -83,9 +83,8 @@ export function splats(model: Model3D, skin: Skin3D | undefined, options: BakeOp
       }
     : undefined
   const images = new Map<number, ReturnType<typeof readPng>>()
-  for (const {
-    material: { texture },
-  } of model.meshes) {
+  for (const mesh of model.meshes) {
+    const { texture } = mesh.material
     if (!texture || images.has(texture.index)) continue
     if (texture.mimeType === 'image/jpeg') throw new ModelError('is a JPEG')
     images.set(texture.index, readPng(texture.bytes))
@@ -139,10 +138,11 @@ export function splats(model: Model3D, skin: Skin3D | undefined, options: BakeOp
     let size = radius
     if (authored && regions?.[index] === 8 && !highlight) size *= 0.94
     else if (garment === 'shirt') size *= 1.29
+    else if (garment === 'coat' && direction && direction.z < -0.15) size *= 2
     else if (border.length) size *= 1.08
     else if (typeof top === 'number' && mesh === coat && blend(mesh.positions, 3, 1) > top - 0.05) size *= 1.4
-    else if (garment === 'coat' || garment === 'legs')
-      size *= garment === 'coat' && direction && direction.x ** 2 > 0.5 ? 1.24 : 1.06
+    else if (garment === 'coat' && direction && direction.x ** 2 > 0.5) size *= 1.24
+    else if (garment === 'coat' || garment === 'legs') size *= 1.06
     else if (coat && (regions![index]! <= 1 || regions![index] === 4)) size *= 1.14
     const overlap = garment === 'shirt' ? 0.0026 : garment === 'coat' ? 0.0025 : 0.0016
     const aligned = border.length

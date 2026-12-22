@@ -22,7 +22,6 @@ function target(rows: BoneRows3D, { position: [x, y, z], joints, weights }: Spri
 }
 
 function bend(rows: BoneRows3D, joint: number, parent: number) {
-  if (parent < 0) return 0
   // The squared distance between rotation matrices is 4 (1 - cos(angle)).
   // Subtract first so identical rotations cancel even in single precision.
   let squared = 0
@@ -40,15 +39,21 @@ export function secondaryMotion3D({ particles, order, rig }: Pick<FigureCloth3D,
     if (node.kind === 'spring' && node.region === 'hair' && node.pinned && node.position[1] > crown)
       crown = node.position[1]
   let last = NaN
-  function step(rows: BoneRows3D, tick: number, wind = 0) {
-    if (tick === last) return offsets
-    const restart = tick !== last + 1
-    last = tick
+  function advance(rows: BoneRows3D, wind: number, restart: boolean) {
     particles.forEach((node, index) => {
       const at = index * 4
       if (node.kind === 'flexion') {
-        const gain = node.gain * bend(rows, node.joint, parents[node.joint]!)
-        for (let axis = 0; axis < 3; axis++) offsets[at + axis] = node.direction[axis]! * gain
+        const parent = parents[node.joint]!
+        if (parent < 0) {
+          offsets.fill(0, at, at + 3)
+          return
+        }
+        const gain = node.gain * bend(rows, node.joint, parent)
+        const [x, y, z] = node.direction
+        for (let axis = 0; axis < 3; axis++) {
+          const row = parent * 12 + axis * 4
+          offsets[at + axis] = (rows[row]! * x + rows[row + 1]! * y + rows[row + 2]! * z) * gain
+        }
         return
       }
       const rest = target(rows, node)
@@ -73,6 +78,13 @@ export function secondaryMotion3D({ particles, order, rig }: Pick<FigureCloth3D,
       point.position = add3D(rest, offset)
       offsets.set([offset.x, offset.y, offset.z], at)
     })
+  }
+  function step(rows: BoneRows3D, tick: number, wind = 0) {
+    const elapsed = tick - last
+    if (elapsed === 0) return offsets
+    last = tick
+    if (!Number.isInteger(elapsed) || elapsed < 0 || elapsed > 8) advance(rows, wind, true)
+    else for (let i = 0; i < elapsed; i++) advance(rows, wind, false)
     return offsets
   }
   return {

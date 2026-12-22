@@ -78,3 +78,15 @@ export function displace(
     }
   }
 }
+
+export function yaw(transforms: number[], degrees: number) {
+  const angle = (degrees * Math.PI) / 180
+  const c = Math.cos(angle),
+    s = Math.sin(angle)
+  const result = transforms.slice()
+  for (let i = 0; i < result.length; i += 4) {
+    result[i] = c * transforms[i]! + s * transforms[i + 2]!
+    result[i + 2] = c * transforms[i + 2]! - s * transforms[i]!
+  }
+  return result
+}

@@ -18,7 +18,7 @@ const hash = (data: Uint8Array | string) => createHash('sha256').update(data).di
 type Primitive = { attributes: { POSITION: number } }
 const fingerprints = {
   keeper: '5a3ddb9f97745d4b559c9f5c2a0ef78a405b8f65a5538fcb86305073e483c121',
-  watchman: '410b7fabc6734726a543637c785c97531afadd52692687095d9d52b223e396fc',
+  watchman: '8c3f011601b9babeeb435aa77581a5b19ffac536a331bbef4993b64cc745d9b9',
 }
 const regionHashes = new Map([
   ['keeper', 'ba30dd38fd6862d96341145000da58c903fb863efa51c95d56f94506f3c03ff2'],

@@ -4,7 +4,7 @@ import { intersections } from './intersections.ts'
 import { defaultAppearance3D, shapeBody3D, buildOutfit3D, buildHair3D, bindCloth3D } from '../src/author.ts'
 import { secondaryMotion3D } from '../src/draw.ts'
 import { boneRows3D } from '@automataframework/3d'
-import { skin, matrices, fold, displace } from './poses.ts'
+import { skin, matrices, fold, displace, yaw } from './poses.ts'
 import { distanceTo } from './surface.ts'
 
 for (const base of ['automata-boy', 'automata-girl'] as const)
@@ -47,26 +47,27 @@ for (const base of ['automata-boy', 'automata-girl'] as const)
       ['calf_l', 0, 120],
       ['calf_r', 0, 120],
     ]
-    for (const pose of poses) {
-      const transforms = Math.abs(pose[2]) === 120 ? fold(rig, pose[0], pose[2]) : matrices(body, pose)
-      const distance = distanceTo(skin(body, transforms), body.indices)
-      const rays = [0, 1.5, -1.5].map((slope) => intersections(body, transforms, slope))
-      motion.reset()
-      const offsets = motion.step(boneRows3D(order, transforms), 0)
-      const points = skin(garment, transforms)
-      assert.ok(points.length >= 2000)
-      if (pose[0] === 'lowerarm_l')
-        assert.ok(
-          points.some((point) => distance(point) < 0.009),
-          'folded elbow needs its envelope',
-        )
-      displace(points, { joints, weights }, offsets)
-      for (const [i, point] of points.entries()) {
-        assert.ok(distance(point) >= 0.009, pose.join() + ' misses ease at ' + i)
-        assert.ok(
-          rays.reduce((votes, ray) => votes + ray(point.x, point.y, point.z), 0) <= 3,
-          pose.join() + ' inside at ' + i,
-        )
+    for (const pose of poses)
+      for (const angle of Math.abs(pose[2]) === 120 ? [0, 90, 180] : [0]) {
+        const transforms = Math.abs(pose[2]) === 120 ? yaw(fold(rig, pose[0], pose[2]), angle) : matrices(body, pose)
+        const distance = distanceTo(skin(body, transforms), body.indices)
+        const rays = [0, 1.5, -1.5].map((slope) => intersections(body, transforms, slope))
+        motion.reset()
+        const offsets = motion.step(boneRows3D(order, transforms), 0)
+        const points = skin(garment, transforms)
+        assert.ok(points.length >= 2000)
+        if (pose[0] === 'lowerarm_l')
+          assert.ok(
+            points.some((point) => distance(point) < 0.009),
+            'folded elbow needs its envelope',
+          )
+        displace(points, { joints, weights }, offsets)
+        for (const [i, point] of points.entries()) {
+          assert.ok(distance(point) >= 0.009, pose.join() + ' misses ease at ' + i)
+          assert.ok(
+            rays.reduce((votes, ray) => votes + ray(point.x, point.y, point.z), 0) <= 3,
+            pose.join() + ' inside at ' + i,
+          )
+        }
       }
-    }
   })

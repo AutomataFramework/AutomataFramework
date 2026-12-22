@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { actions, authored, beside, corners, height, points, strike } from './layers.ts'
 import { boneRows3D } from '@automataframework/3d'
 import { secondaryMotion3D, type SecondaryNode3D } from '../src/draw.ts'
-import { skin, fold, displace } from './poses.ts'
+import { skin, fold, displace, yaw } from './poses.ts'
 import { walker } from './walk.ts'
 
 for (const id of ['keeper', 'watchman']) {
@@ -94,6 +94,8 @@ for (const id of ['keeper', 'watchman']) {
             poses.set(joint, fold(play.rig, joint, part === 'lowerArm' ? -120 : 120))
           }
         }
+        for (const [name, transforms] of new Map(poses))
+          for (const angle of [90, 180]) poses.set(name + ' yaw ' + angle, yaw(transforms, angle))
         for (const [name, transforms] of poses) {
           const flesh = skin(body, transforms)
           motion.reset()

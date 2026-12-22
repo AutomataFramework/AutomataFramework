@@ -14,7 +14,7 @@ import {
 } from '@automataframework/core'
 import { bakeModel3D, bakeProblems3D } from '@automataframework/3d/bake'
 import { readGlb3D, readSkin3D, readRig3D, readSplats3D, boneNames3D } from '@automataframework/3d/scene'
-import { authorFigure3D, appearance3D } from '../src/author.ts'
+import { authorFigure3D, appearance3D, bindCloth3D } from '../src/author.ts'
 import { secondaryMotion3D, type SecondaryNode3D } from '../src/draw.ts'
 import { matrices, poses } from './poses.ts'
 
@@ -157,6 +157,16 @@ test('RST-43 flexion reads both bone rows and ignores shared rotation', () => {
   const flat = [1, 0, 0, 0, 0, -1, 0, 0, 0, 0, -1, 0]
   assert.equal(motion.step(new Float32Array([...flat, ...rest]), 0)[2], Math.fround(-0.03))
   assert.equal(Math.abs(motion.step(new Float32Array([...flat, ...flat]), 1)[2]!), 0)
+  for (const [s, c] of [
+    [1, 0],
+    [0, -1],
+  ] as const) {
+    const parent = [c, 0, s, 2, 0, 1, 0, 0, -s, 0, c, 3]
+    const child = [c, 0, -s, 2, 0, -1, 0, 0, -s, 0, -c, 3]
+    const offset = motion.step(new Float32Array([...child, ...parent]), 2 + s)
+    assert.ok(Math.abs(offset[0]! + s * 0.03) < 1e-8)
+    assert.ok(Math.abs(offset[2]! + c * 0.03) < 1e-8)
+  }
 })
 test('RST-118 one visit per node and rest on load, seek and reset', { timeout: 60000 }, () => {
   const { particles, rig, rows } = outfit()
@@ -205,4 +215,29 @@ test('RST-118 a 129th node names the hair setting to lower', { timeout: 60000 },
   const result = authorFigure3D(full.base, full)
   assert.ok(!result.ok)
   assert.equal(result.problems[0]!.message, 'Lower hair locks to stay within 128 secondary nodes.')
+})
+
+test('RST-118 a 129th node names the panel to resize', () => {
+  const mesh = { positions: new Float32Array(), pins: [], joints: [], weights: [] }
+  const panel = { ...recipe.outfit[0]!.panels[0]!, nu: 10, nv: 18 }
+  const panels = [...Array.from({ length: 64 }, () => panel), { ...panel, id: 'sleeve' }]
+  assert.throws(() => bindCloth3D({ ...mesh, rig: { joints: [] }, panels, free: [], coats: [], straps: [] }, mesh), {
+    message: 'Lower nu or nv on panel sleeve to stay within 128 secondary nodes.',
+  })
+})
+test('RST-43 springs keep moving at half rate and over a dropped frame', () => {
+  const { particles, rig, rows } = outfit()
+  const source = { particles, rig, order: rig.joints.map((_, i) => i) }
+  const full = secondaryMotion3D(source),
+    half = secondaryMotion3D(source)
+  let previous = new Float32Array(512)
+  for (let tick = 0; tick <= 60; tick++) {
+    const expected = full.step(rows[0]!, tick, 1)
+    if (tick % 2 && tick !== 1) continue
+    const offsets = half.step(rows[0]!, tick, 1)
+    assert.deepEqual(offsets, expected)
+    if (tick) assert.notDeepEqual(offsets, previous)
+    previous = offsets.slice()
+  }
+  assert.equal(half.step(rows[0]!, 1, 1).some(Boolean), false)
 })

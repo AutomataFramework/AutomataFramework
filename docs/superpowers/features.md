@@ -382,6 +382,8 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Check folded sleeves and knees | `packages/characters-3d/tests/flexion.test.ts` | "RST-117 flexion holds elbow and knee panels clear through ten poses on " |
 | Share a texture across layers | `packages/characters-3d/tests/secondary.test.ts` | "RST-43 layers share one offset texture upload per drawn tick" |
 | Keep contact tests in the drape | `packages/characters-3d/tests/secondary.test.ts` | "RST-118 a live step calls neither authoring constraint nor capsule test" |
+| Preserve spring motion across skipped draws | `packages/characters-3d/tests/cloth.test.ts` | "RST-43 springs keep moving at half rate and over a dropped frame" |
+| Identify the oversized panel | `packages/characters-3d/tests/cloth.test.ts` | "RST-118 a 129th node names the panel to resize" |
 | Count secondary motion visits | `packages/characters-3d/tests/cloth.test.ts` | "RST-118 one visit per node and rest on load, seek and reset" |
 | Refuse an oversized lattice | `packages/characters-3d/tests/cloth.test.ts` | "RST-118 a 129th node names the hair setting to lower" |
 | Check character part budgets | `tests/scripts/check-line-budgets.test.ts` | "RST-120 characters-3d counts each authoring part and the three entries separately" |

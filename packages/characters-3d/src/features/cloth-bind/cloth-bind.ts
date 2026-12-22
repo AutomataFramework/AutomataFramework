@@ -5,7 +5,7 @@ import type { SecondaryNode3D } from '../secondary/secondary.ts'
 import { envelopes3D } from '../flexion/flexion.ts'
 
 type Surface = Pick<ReturnType<typeof surface>, 'positions' | 'pins' | 'joints' | 'weights'> & { rigid?: number[] }
-type Garment = Surface & { rig: Rig3D; free: number[]; panels: Panel3D[] }
+type Garment = Surface & { rig: Rig3D; free: number[]; panels: Panel3D[]; coats: number[]; straps: number[] }
 export function bindCloth3D(garment: Garment, hair: Surface) {
   const particles: SecondaryNode3D[] = []
   const envelopes = envelopes3D(garment.rig, garment.positions)
@@ -85,6 +85,13 @@ export function bindCloth3D(garment: Garment, hair: Surface) {
         }
       }
     }
+    // Reuse the coat binding under each strap vertex, including its shoulder envelope.
+    if (mesh === garment && garment.coats.length)
+      for (const vertex of garment.straps) {
+        const near = garment.coats.reduce((best, i) => (distance(vertex, i) < distance(vertex, best) ? i : best))
+        indices.copyWithin(vertex * 4, near * 4, near * 4 + 4)
+        influences.copyWithin(vertex * 4, near * 4, near * 4 + 4)
+      }
     return { _CLOTH_PARTICLES: indices, _CLOTH_WEIGHTS: influences }
   }
   return { particles, garment: bind(garment, fabric), hair: bind(hair, locks) }

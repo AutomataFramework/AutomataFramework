@@ -46,7 +46,8 @@ function enlarge(image: Picture, scale: number): Picture {
   const width = image.width * scale,
     height = image.height * scale
   const pixels = new Uint32Array(width * height)
-  const source = new Uint32Array(image.pixels.buffer, image.pixels.byteOffset, image.pixels.length / 4)
+  const bytes = image.pixels.byteOffset % 4 === 0 ? image.pixels : new Uint8Array(image.pixels)
+  const source = new Uint32Array(bytes.buffer, bytes.byteOffset, bytes.length / 4)
   for (let row = 0; row < image.height; row++) {
     const start = row * scale * width
     for (let column = 0; column < image.width; column++) {

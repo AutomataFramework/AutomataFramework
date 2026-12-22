@@ -39,7 +39,7 @@ export function inspectionSplats3D(backend: GraphicsBackend3D) {
     graphics: backend.name === 'webgl2' ? { ...backend, drawSurfaces } : backend,
     close() {
       for (const batch of batches.values()) {
-        batch.live!.release!()
+        batch.live?.release?.()
         backend.account(-batch.vertices.byteLength - batch.skin!.byteLength)
       }
       batches.clear()

@@ -9,7 +9,7 @@ import { garmentIndex } from '../../3d/src/features/bake-visibility/visibility.t
 import { samples } from '../../3d/src/features/bake-sample/sample.ts'
 import { authorFigure3D, authorRecord3D, appearance3D } from '../src/author.ts'
 import { poses, matrices, skin } from './poses.ts'
-import { checkEnclosure, checkGutters } from './coat.ts'
+import { checkEnclosure, checkGutters, frontShirt } from './coat.ts'
 
 function checked<Value>(result: Result<Value>) {
   if (!result.ok) throw Error(result.problems[0]!.message)
@@ -26,8 +26,8 @@ const regionHashes = new Map([
   ['watchman', 'b10c484016a2d11274b249015a90eaff96bc1feaad1470e02529a344c4604ffb'],
 ])
 const detailedRegions = new Map([
-  ['keeper', '4021e9a39fe9e3c9c8c078f07cd0f6adb1d0bb69b602e77fa450cf95d4236637'],
-  ['watchman', 'c0a7871fff62bd7d05545026a3973e8b100508a75cdf7db851749d829fe0b2c7'],
+  ['keeper', 'b7c299f52520d92f66777bfecd7c394ae08adf0496cdc03aa45789de65177bec'],
+  ['watchman', 'b0683bbf19725034b3c8bb6d7e9f357a40cc14eabcb0b3bb4744ef7972a7deef'],
 ])
 const layer = (extras: unknown) => (extras as { automataLayer: number }).automataLayer
 const count = (parts: { indices: ArrayLike<number> }[]) => parts.reduce((sum, part) => sum + part.indices.length / 3, 0)
@@ -115,9 +115,12 @@ for (const [id, fingerprint] of Object.entries(fingerprints)) {
     assert.deepEqual(new Set(cloud.regions), new Set([0, 1, 2, 3, 4, 5, 8, 9, 10, 17, 18, 19, 20, 21]))
     assert.ok(cloud.opacity.every((alpha) => alpha > 0.5 && alpha < 1))
     const detail = { ...options, count: 48000, interpolateBindings: true, density: { face: 6, hands: 3 } }
-    const detailed = checked(readSplats3D(id, checked(bakeModel3D(id, figure.bytes, detail)))).splats[0]!
+    const detailedModel = checked(readSplats3D(id, checked(bakeModel3D(id, figure.bytes, detail))))
+    const detailed = detailedModel.splats[0]!
     assert.equal(detailed.regions!.length, detailed.positions.length / 3)
-    assert.equal(hash(detailed.regions!), detailedRegions.get(id))
+    assert.equal(detailed.regions!.length, detail.count)
+    const head = detailed.regions!.filter((region) => [1, 4, 8, 9, 10].includes(region)).length
+    assert.ok(head >= (id === 'keeper' ? 6800 : 8000), id + ' head coverage ' + head)
     const minimum = new Map([
       ['coat', 10000],
       ['legs', 9000],
@@ -140,6 +143,8 @@ for (const [id, fingerprint] of Object.entries(fingerprints)) {
     checkGutters(model)
     assert.ok(checkEnclosure(model) > 0)
     const coveredByGarment = garmentIndex(model)
+    const underShirt = frontShirt(model)
+    const detailedSkin = checked(readSkin3D(detailedModel, id))
     let visibleSkin = 0
     for (const [index, region] of detailed.regions!.entries()) {
       if (region >= 16 || region === 5) continue
@@ -153,9 +158,17 @@ for (const [id, fingerprint] of Object.entries(fingerprints)) {
       const normal = { x: 2 * (x * z + w * y), y: 2 * (y * z - w * x), z: 1 - 2 * (x * x + y * y) }
       const at = index * 3
       const centre = { x: detailed.positions[at]!, y: detailed.positions[at + 1]!, z: detailed.positions[at + 2]! }
-      assert.ok(!coveredByGarment(centre, normal, region), id + ' skin under clothing at ' + index)
+      const joint = detailedSkin.joints[detailedSkin.primitives[0]!.joints[4 * index]!]!.name
+      const cuff = region === 0 && /arm_|hand/.test(joint)
+      if (region === 0 && !cuff)
+        assert.ok(!underShirt(centre, normal), id + ' ' + joint + ' under front shirt at ' + index)
+      assert.ok(
+        !coveredByGarment(centre, normal, region, false, cuff ? 'cuff' : 'contact'),
+        id + ' skin under clothing at ' + index,
+      )
     }
     assert.ok(visibleSkin > 0)
+    assert.equal(hash(detailed.regions!), detailedRegions.get(id))
     const face = detailed.regions!.indexOf(8)
     const garment = detailed.regions!.indexOf(17)
     assert.ok(face >= 0 && garment >= 0)

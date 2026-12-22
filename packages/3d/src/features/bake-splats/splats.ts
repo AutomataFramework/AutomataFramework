@@ -133,22 +133,22 @@ export function splats(model: Model3D, skin: Skin3D | undefined, options: BakeOp
       mesh === coat &&
       skin &&
       corners.some((i) => skin.joints[skin.primitives[part]!.joints[i * 4]!]!.name.includes('arm_'))
+    const rearStrap = garment === 'strap' && centre.z < 0.06
     let size = radius
     if (authored && regions?.[index] === 8 && !highlight) size *= 0.94
     else if (garment === 'shirt') size *= 1.29
-    else if (garment === 'strap') size *= 1.27
+    else if (garment === 'strap') size *= rearStrap ? 1.35 : 0.95
     else if (border.length) size *= sleeve ? 1.14 : 1.08
     else if (sleeve) size *= 1.82
     else if (mesh === coat) size *= rear ? 1.15 + 0.67 * waist : 1.04
     else if (garment === 'legs') size *= height > -0.15 ? 0.9 : 1.02
-    else if (coat && regions![index] === 0) size *= 1.22
-    else if (coat && (regions![index] === 1 || regions![index] === 4)) size *= 1.14
+    else if (point.coverage === 'cuff') size *= 1.22
     const edge = sleeve ? 0.004 : 0.002 + 0.008 * waist
-    const overlap = mesh === coat ? edge : garment === 'strap' ? 0.0035 : garment === 'shirt' ? 0.0026 : 0.0016
+    const overlap = mesh === coat ? edge : rearStrap ? 0.0035 : garment === 'shirt' ? 0.0026 : 0.0016
     const aligned = border.length ? footprint(border, centre, orientation, size, overlap) : undefined
     rotations.set(highlight ? rotation(0, 0, 1) : (aligned?.rotation ?? orientation), index * 4)
-    const depth = garment === 'strap' ? 0.4 : sleeve ? 0.68 : 0.1 + 0.61 * waist
-    scales.set(aligned?.scales ?? [size, size, size * (coat && regions![index] === 0 ? 0.32 : depth)], index * 3)
+    const depth = rearStrap ? 0.4 : sleeve ? 0.68 : 0.1 + 0.78 * waist
+    scales.set(aligned?.scales ?? [size, size, size * (point.coverage === 'cuff' ? 0.32 : depth)], index * 3)
     const { texture, factor } = mesh.material
     const image = texture && images.get(texture.index)
     let offset = 0

@@ -8,6 +8,15 @@ import { beside, strike } from './layers.ts'
 
 const point = (values: number[], i: number) => ({ x: values[3 * i]!, y: values[3 * i + 1]!, z: values[3 * i + 2]! })
 
+export function frontShirt(model: Model3D) {
+  const shirt = model.meshes.find((mesh) => outfitSlot(mesh) === 'shirt')!
+  const faces = Array.from({ length: shirt.indices.length / 3 }, (_, i) =>
+    shirt.indices.slice(i * 3, i * 3 + 3).map((vertex) => point(shirt.positions, vertex)),
+  )
+  return (centre: ReturnType<typeof point>, normal: ReturnType<typeof point>) =>
+    centre.z > 0 && faces.some((face) => strike(centre, normal, face) < 0.018)
+}
+
 // Check the extra enclosure test against the outer surfaces, independently of its grid.
 export function checkEnclosure(model: Model3D) {
   const layers = model.meshes

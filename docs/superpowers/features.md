@@ -408,7 +408,7 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Keep the strap outside the coat and collar in every pose. | `packages/characters-3d/tests/collar.test.ts` | 'RST-145 ' + id + ' baldric stays outside the coat and collar in every pose' |
 | [Cover the scalp and layer sculpted hair](../../packages/characters-3d/README.md#hair) | `packages/characters-3d/tests/hair.test.ts` | 'RST-143 ' + id + ' hair leaves no bare scalp from any side' |
 | Dye skin while preserving eyes, lashes, brows, lips and highlights. | `packages/characters-3d/tests/outfit.test.ts` | "a custom skin preserves facial paint and shading alongside the painted fabrics" |
-| [Author and bake two skinned characters](../../packages/characters-3d/README.md#author-a-figure) | `packages/characters-3d/tests/author.test.ts` | 'RST-37 and RST-44 ' + id + ' compiles deterministically and follows ten poses' |
+| [Author and bake two skinned characters](../../packages/characters-3d/README.md#author-a-figure) with face detail and no chest skin under the shirt | `packages/characters-3d/tests/author.test.ts` | 'RST-37 and RST-44 ' + id + ' compiles deterministically and follows ten poses' |
 | Read flexion from relative joint rotation | `packages/characters-3d/tests/cloth.test.ts` | "RST-43 flexion reads both bone rows and ignores shared rotation" |
 | Check folded sleeves and knees | `packages/characters-3d/tests/flexion.test.ts` | 'RST-117 flexion holds elbow and knee panels clear through ten poses on ' + base |
 | Share a texture across layers | `packages/characters-3d/tests/secondary.test.ts` | "RST-43 layers share one offset texture upload per drawn tick" |

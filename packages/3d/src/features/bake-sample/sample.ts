@@ -40,6 +40,7 @@ export function authoredRegions(model: Model3D) {
 }
 
 type Triangle = {
+  coverage: 'cuff' | 'both' | 'contact' | undefined
   border: visibility.Border
   triangle: number
   part: number
@@ -62,15 +63,20 @@ export function triangles(model: Model3D, skin: Skin3D | undefined, options: Bak
   const dressed = options.interpolateBindings && model.meshes.some((mesh) => visibility.outfitSlot(mesh) === 'coat')
   let triangle = 0
   for (const { part } of parts) {
-    const { positions, indices } = model.meshes[part]!
-    const garment = visibility.outfitSlot(model.meshes[part]!)
-    const detail = garment === 'shirt' || garment === 'strap' ? 1.8 : 1
-    const tags = hidden && model.meshes[part]!.regions
-    const edges = tags && visibility.boundaries(model.meshes[part]!)
+    const mesh = model.meshes[part]!
+    const { positions, indices } = mesh
+    const garment = visibility.outfitSlot(mesh)
+    const detail = garment === 'shirt' || garment === 'strap' ? (dressed ? 1.9 : 1.8) : 1
+    const tags = hidden && mesh.regions
+    const edges = tags && visibility.boundaries(mesh)
     const weights = skin?.primitives[part]
+    const joint = (i: number) => skin?.joints[weights!.joints[i * 4]!]!.name ?? ''
+    const under = garment === 'shirt' || (options.interpolateBindings && garment === 'legs')
     function density(index: number) {
-      const rate = dressed && tags?.[index] === 5 ? 0.7 : detail
-      if (tags) return rate / (0.82 * visibility.spacing(tags[index]!, options.density) ** 2)
+      const region = tags?.[index] ?? 0
+      const head = region === 1 || region === 4 || (region >= 8 && region <= 10)
+      const rate = !dressed ? detail : head ? 1.8 : region === 5 ? 0.46 : detail
+      if (tags) return rate / (0.82 * visibility.spacing(region, options.density) ** 2)
       if (!weights) return 1
       let value = 0
       for (let slot = index * 4; slot < index * 4 + 4; slot++)
@@ -92,7 +98,6 @@ export function triangles(model: Model3D, skin: Skin3D | undefined, options: Bak
       const region = tags?.[corners[0]!] ?? 0
       const border = edges && (region >= 16 || region === 5) ? edges(corners) : []
       const normal = [x / length, y / length, z / length]
-
       // Keep the coat continuous under straps and belts that can move away from the coat.
       const shell = tags && options.interpolateBindings && garment === 'coat'
       if (
@@ -108,10 +113,15 @@ export function triangles(model: Model3D, skin: Skin3D | undefined, options: Bak
       )
         continue
       const factor = corners.reduce((sum, index) => sum + density(index), 0) / 3 / (border.length ? 0.6 ** 2 : 1)
-      const extra = !dressed ? 1 : region === 0 ? 2.5 : garment === 'legs' ? 1.1 : 1
+      const cuff = dressed && tags && corners.every((i) => tags[i] === 0 && /arm_|hand/.test(joint(i)))
+      const trunk = region === 0 && corners.every((i) => /^(pelvis|spine)/.test(joint(i)))
+      const enclosed = options.interpolateBindings && (under || trunk)
+      const contact = (region < 16 && region !== 5) || under
+      const coverage = cuff ? 'cuff' : enclosed ? 'both' : contact ? 'contact' : undefined
+      const extra = cuff ? 2.5 : dressed && garment === 'legs' ? 1.1 : 1
       const stretch = shell && skin ? visibility.coatDensity(skin, part, corners, normal[2]! < 0) : extra
       total += (length / 2) * factor * stretch
-      result.push({ triangle, part, corners, normal, border, factor, end: total })
+      result.push({ triangle, part, corners, normal, border, coverage, factor, end: total })
     }
   }
   if (!total) throw new ModelError('has no triangles with area')
@@ -147,7 +157,7 @@ export function* samples(
         ? distribute(mesh.positions, triangle.corners, size)
         : [1 - root, root * (1 - third), root * third]
       const primitive = skin?.primitives[triangle.part]
-      if (!distribute && primitive && '_CLOTH_PARTICLES' in model.meshes[triangle.part]!.attributes) {
+      if (!distribute && primitive && '_CLOTH_PARTICLES' in mesh.attributes) {
         // A splat has one rest centre and four particle slots. Keep compatible corners.
         const corner = triangle.corners[shares.reduce((best, share, i) => (share > shares[best]! ? i : best), 0)]!
         const particles = (vertex: number) =>
@@ -174,21 +184,14 @@ export function* samples(
         if (!authored) size *= Math.sqrt(1 + (1 - sum) / 2)
         for (let i = 0; i < 3; i++) shares[i] = shares[i]! / sum
       }
-      const region = mesh.regions?.[triangle.corners[0]!] ?? 0
-      const slotName = visibility.outfitSlot(mesh)
-      const under = slotName === 'shirt' || (options.interpolateBindings && slotName === 'legs')
-      if (hidden && region !== 5 && (region < 16 || under)) {
+      if (hidden && triangle.coverage) {
+        const region = mesh.regions![triangle.corners[0]!]!
         const [x, y, z] = triangle.normal
         const normal = mesh.normals.length
           ? normalize3D(visibility.samplePoint(mesh.normals, triangle.corners, shares))
           : { x: x!, y: y!, z: z! }
         const centre = visibility.samplePoint(mesh.positions, triangle.corners, shares)
-        const trunk =
-          !under &&
-          primitive &&
-          skin &&
-          triangle.corners.every((i) => /^(pelvis|spine)/.test(skin.joints[primitive.joints[4 * i]!]!.name))
-        if (hidden(centre, normal, region, true, distribute && (under || trunk) ? 'both' : 'contact')) continue
+        if (hidden(centre, normal, region, true, triangle.coverage)) continue
       }
       remaining--
       yield { ...triangle, size, shares }

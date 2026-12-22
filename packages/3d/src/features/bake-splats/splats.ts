@@ -18,13 +18,8 @@ function rotation(x: number, y: number, z: number) {
   const length = Math.sqrt(y * y + x * x + w * w)
   return [-y / length, x / length, 0, w / length]
 }
-function footprint(
-  border: Border,
-  centre: ReturnType<typeof samplePoint>,
-  orientation: number[],
-  size: number,
-  overlap: number,
-) {
+type Point = ReturnType<typeof samplePoint>
+function footprint(border: Border, centre: Point, orientation: number[], size: number, overlap: number) {
   const minimum = size < 0.0014 ? size : 0.0014
   let width = size,
     length = size,
@@ -135,19 +130,19 @@ export function splats(model: Model3D, skin: Skin3D | undefined, options: BakeOp
         ? rotation(direction.x, direction.y, direction.z)
         : rotation(normal[0]!, normal[1]!, normal[2]!)
     const garment = authored && outfitSlot(mesh)
+    const back = garment === 'coat' && direction && direction.z < 0
     let size = radius
     if (authored && regions?.[index] === 8 && !highlight) size *= 0.94
     else if (garment === 'shirt') size *= 1.29
-    else if (garment === 'coat' && direction && direction.z < -0.15) size *= 2
     else if (border.length) size *= 1.08
     else if (typeof top === 'number' && mesh === coat && blend(mesh.positions, 3, 1) > top - 0.05) size *= 1.4
-    else if (garment === 'coat' && direction && direction.x ** 2 > 0.5) size *= 1.24
-    else if (garment === 'coat' || garment === 'legs') size *= 1.06
+    else if (back) size *= 1.4
+    else if (garment === 'coat' || garment === 'legs')
+      size *= garment === 'coat' && direction && direction.x ** 2 > 0.5 ? 1.24 : 1.06
     else if (coat && (regions![index]! <= 1 || regions![index] === 4)) size *= 1.14
     const overlap = garment === 'shirt' ? 0.0026 : garment === 'coat' ? 0.0025 : 0.0016
-    const aligned = border.length
-      ? footprint(border, samplePoint(mesh.positions, corners, shares), orientation, size, overlap)
-      : undefined
+    const centre = samplePoint(mesh.positions, corners, shares)
+    const aligned = border.length ? footprint(border, centre, orientation, size, overlap) : undefined
     rotations.set(highlight ? rotation(0, 0, 1) : (aligned?.rotation ?? orientation), index * 4)
     scales.set(aligned?.scales ?? [size, size, size / 10], index * 3)
     const { texture, factor } = mesh.material
@@ -159,22 +154,27 @@ export function splats(model: Model3D, skin: Skin3D | undefined, options: BakeOp
       offset = 3 * (y * image.width + x)
     }
     for (let axis = 0; axis < 3; axis++) {
-      positions[index * 3 + axis] = blend(mesh.positions, 3, axis)
+      positions[index * 3 + axis] = [centre.x, centre.y, centre.z][axis]!
       if (highlight && direction)
         positions[index * 3 + axis]! += 0.0012 * [direction.x, direction.y, direction.z][axis]!
       const vertex = mesh.colours.length
         ? blend(mesh.colours, (mesh.colours.length * 3) / mesh.positions.length, axis)
         : 1
-      const value = ((image?.rgb[offset + axis] ?? 255) / 255) * factor[axis]! * vertex
+      let texel = image?.rgb[offset + axis] ?? 255
+      if (back && image) {
+        const row = image.width * 18
+        const taps = [-18, 18, -row, row].map((d) => image.rgb[offset + axis + d] ?? texel)
+        texel = (texel + taps.reduce((a, b) => (a > b ? a : b)) * 2) / 3
+      }
+      const value = (texel / 255) * factor[axis]! * vertex
       const byte = Math.floor(value * 255 + 0.5)
       colours[index * 3 + axis] = ((highlight ? 1 : byte / 255) - 0.5) / coefficient
     }
-    if (skin) {
+    if (skin)
       for (const [slot, entry] of influence(skin.primitives[part]!, corners, shares).entries()) {
         joints[index * 4 + slot] = entry.joint
         weights[index * 4 + slot] = entry.weight
       }
-    }
     if (cloth) {
       cloth.triangles.set([triangle, ...shares], index * 4)
       const source = skin!.primitives[part]!.cloth

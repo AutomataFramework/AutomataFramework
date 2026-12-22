@@ -102,7 +102,10 @@ export function triangles(model: Model3D, skin: Skin3D | undefined, options: Bak
       const border = edges && (region >= 16 || region === 5) ? edges(corners) : []
       const normal = [x / length, y / length, z / length]
 
+      // Keep the back continuous under straps and belts that can move away from the coat.
+      const back = tags && options.interpolateBindings && garment === 'coat' && normal[2]! < 0
       if (
+        !back &&
         hidden &&
         region >= 16 &&
         hidden(
@@ -114,7 +117,8 @@ export function triangles(model: Model3D, skin: Skin3D | undefined, options: Bak
       )
         continue
       const factor = corners.reduce((sum, index) => sum + density(index), 0) / 3 / (border.length ? 0.6 ** 2 : 1)
-      total += (length / 2) * factor
+      const stretch = back && skin ? visibility.coatDensity(skin, part, corners) : 1
+      total += (length / 2) * factor * stretch
       result.push({ triangle, part, corners, normal, border, factor, end: total })
     }
   }
@@ -179,7 +183,9 @@ export function* samples(
         for (let i = 0; i < 3; i++) shares[i] = shares[i]! / sum
       }
       const region = mesh.regions?.[triangle.corners[0]!] ?? 0
-      if (hidden && region !== 5 && (region < 16 || visibility.outfitSlot(mesh) === 'shirt')) {
+      const slotName = visibility.outfitSlot(mesh)
+      const under = slotName === 'shirt' || (options.interpolateBindings && slotName === 'legs')
+      if (hidden && region !== 5 && (region < 16 || under)) {
         const [x, y, z] = triangle.normal
         const normal = mesh.normals.length
           ? normalize3D(visibility.samplePoint(mesh.normals, triangle.corners, shares))

@@ -74,7 +74,9 @@ export function secondaryMotion3D({ particles, order, rig }: Pick<FigureCloth3D,
       const limit = node.region === 'hair' ? clamp(0.55 * (crown - node.position[1]) ** 2, 0, 0.05) : 0.005
       const delta = subtract3D(next, rest)
       const distance = length3D(delta)
-      const offset = distance > limit ? scaled3D(delta, limit / distance) : delta
+      // Match the spring slope halfway to the limit, then approach the cap asymptotically.
+      const ratio = distance > limit / 2 ? limit / distance : 2
+      const offset = scaled3D(delta, ratio * (1 - ratio / 4))
       point.position = add3D(rest, offset)
       offsets.set([offset.x, offset.y, offset.z], at)
     })

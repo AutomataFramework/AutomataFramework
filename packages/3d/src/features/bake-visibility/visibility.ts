@@ -188,3 +188,13 @@ export function* eyeTexels(mesh: Mesh3D, corners: number[], width: number, heigh
     }
   }
 }
+// A deep bend stretches the short transition between pelvis and spine.
+export function coatDensity(skin: import('../gltf-skins/read.ts').Skin3D, part: number, corners: number[]) {
+  const { joints, weights } = skin.primitives[part]!
+  const names = new Set<string>()
+  for (const i of corners)
+    for (let k = 4 * i; k < 4 * i + 4; k++) if (weights[k]) names.add(skin.joints[joints[k]!]!.name)
+  if (names.has('pelvis') && names.has('spine_01')) return 7
+  if (names.has('pelvis')) return 2
+  return names.has('lowerarm_l') || names.has('lowerarm_r') ? 1.65 : 1
+}

@@ -240,4 +240,6 @@ test('RST-43 springs keep moving at half rate and over a dropped frame', () => {
     previous = offsets.slice()
   }
   assert.equal(half.step(rows[0]!, 1, 1).some(Boolean), false)
+  assert.equal(half.step(rows[0]!, 9, 1).some(Boolean), true)
+  assert.equal(half.step(rows[0]!, 18, 1).some(Boolean), false)
 })

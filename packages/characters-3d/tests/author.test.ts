@@ -25,8 +25,8 @@ const regionHashes = new Map([
   ['watchman', 'b10c484016a2d11274b249015a90eaff96bc1feaad1470e02529a344c4604ffb'],
 ])
 const detailedRegions = new Map([
-  ['keeper', 'c060518365d76b1b5904220038502ab948c2cb07c5bd4279b75065090c8e2445'],
-  ['watchman', 'd9dcec4fc1b87fc7d0e8c51c7693fa2bbd9b29c1e985fcfab886b6978b668104'],
+  ['keeper', '3dc57ffcf10f13950e438780d2590151727cd475409b52d1a21790357d8ed132'],
+  ['watchman', '75ed3477e2fa6c3d57870930482eb5f73af50894fad40f1f7f1a4aa4e4398018'],
 ])
 const layer = (extras: unknown) => (extras as { automataLayer: number }).automataLayer
 const count = (parts: { indices: ArrayLike<number> }[]) => parts.reduce((sum, part) => sum + part.indices.length / 3, 0)

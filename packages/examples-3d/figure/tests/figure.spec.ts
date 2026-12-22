@@ -1,3 +1,4 @@
+import { jump, markLayers } from './rear.ts'
 import { automataBase3D } from '@automataframework/base-3d'
 import { test, expect, type Page } from '@playwright/test'
 import { bakeModel3D, packGlb3D } from '@automataframework/3d/bake'
@@ -564,3 +565,78 @@ for (const backend of ['webgl2', 'webgpu']) {
     expect(old.extensions).toEqual([])
   })
 }
+
+test('RST-43 both coats hide inner splats in rear and three-quarter jumps', async ({ page }) => {
+  test.setTimeout(180000)
+  await page.route('**/built/*.splat.glb', (route) =>
+    route.fulfill({
+      body: markLayers(join(folder, new URL(route.request().url()).pathname.slice(8))),
+      contentType: 'model/gltf-binary',
+    }),
+  )
+  await start(page)
+  const result = await page.evaluate(
+    async (poses) => {
+      const { stage, redraw, select, inspect } = (globalThis as Browser)['__automata3D']
+      inspect.stations('watchman')
+      stage.fit(1200, 884)
+      stage.look('modern')
+      const draw = stage.draw
+      let angle = 0
+      stage.draw = (game, state) => {
+        const original = state.world.query
+        state.world.query = new Proxy(original, {
+          apply(target, receiver, args) {
+            const entities = Reflect.apply(target, receiver, args)
+            for (const entity of entities) {
+              const pose = entity.get(args[0])
+              if (!pose?.matrices) continue
+              const x = pose.root[12]
+              pose.matrices = poses[x < 0 ? 0 : 1]![angle]!.map((value, i) => (i % 16 === 12 ? value + x : value))
+            }
+            return entities
+          },
+        })
+        try {
+          draw(game, state)
+        } finally {
+          state.world.query = original
+        }
+      }
+      async function measure(index: number) {
+        angle = index
+        select(0)
+        redraw()
+        const { width, height, colour } = await stage.readTargets3D()
+        const coat = Uint8Array.from({ length: width * height }, (_, i) =>
+          Number(colour[4 * i + 2]! > 1.5 * colour[4 * i]! && colour[4 * i + 2]! < 160),
+        )
+        select(1)
+        redraw()
+        const marked = (await stage.readTargets3D()).colour
+        // Exclude the five-pixel silhouette fringe where ellipses and triangles have different edges.
+        const counts = [0, 0],
+          leaks = [0, 0],
+          markers = [0, 0]
+        for (let i = 0; i < coat.length; i++) {
+          const side = Number(i % width >= width / 2)
+          if (coat[i]) counts[side]!++
+          if (marked[4 * i]! < 120 || marked[4 * i + 1]! > 50 || marked[4 * i + 2]! < 120) continue
+          markers[side]!++
+          if (!coat[i]) continue
+          let interior = true
+          for (let y = -5; y <= 5; y++) for (let x = -5; x <= 5; x++) if (!coat[i + y * width + x]) interior = false
+          if (interior) leaks[side]!++
+        }
+        return { counts, leaks, markers }
+      }
+      return [await measure(0), await measure(1), await measure(2)]
+    },
+    ['watchman', 'keeper'].map((id) => jump(folder, id)),
+  )
+  for (const { counts, leaks, markers } of result) {
+    expect(Math.min(...markers)).toBeGreaterThan(1000)
+    expect(Math.min(...counts)).toBeGreaterThan(5000)
+    expect(leaks).toEqual([0, 0])
+  }
+})

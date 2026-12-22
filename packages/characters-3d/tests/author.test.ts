@@ -9,6 +9,7 @@ import { garmentIndex } from '../../3d/src/features/bake-visibility/visibility.t
 import { samples } from '../../3d/src/features/bake-sample/sample.ts'
 import { authorFigure3D, authorRecord3D, appearance3D } from '../src/author.ts'
 import { poses, matrices, skin } from './poses.ts'
+import { checkEnclosure, checkGutters } from './coat.ts'
 
 function checked<Value>(result: Result<Value>) {
   if (!result.ok) throw Error(result.problems[0]!.message)
@@ -17,16 +18,16 @@ function checked<Value>(result: Result<Value>) {
 const hash = (data: Uint8Array | string) => createHash('sha256').update(data).digest('hex')
 type Primitive = { attributes: { POSITION: number } }
 const fingerprints = {
-  keeper: '91d09d873518a6b1fb92e402451810dfb788fb347d9a9ac9c41589e819f95909',
-  watchman: '2ece277f18e61ea40342984504a68909804d48782a45770eb2463c5a13aa568b',
+  keeper: '5a3ddb9f97745d4b559c9f5c2a0ef78a405b8f65a5538fcb86305073e483c121',
+  watchman: '8c3f011601b9babeeb435aa77581a5b19ffac536a331bbef4993b64cc745d9b9',
 }
 const regionHashes = new Map([
   ['keeper', 'ba30dd38fd6862d96341145000da58c903fb863efa51c95d56f94506f3c03ff2'],
   ['watchman', 'b10c484016a2d11274b249015a90eaff96bc1feaad1470e02529a344c4604ffb'],
 ])
 const detailedRegions = new Map([
-  ['keeper', 'c060518365d76b1b5904220038502ab948c2cb07c5bd4279b75065090c8e2445'],
-  ['watchman', 'd9dcec4fc1b87fc7d0e8c51c7693fa2bbd9b29c1e985fcfab886b6978b668104'],
+  ['keeper', '4021e9a39fe9e3c9c8c078f07cd0f6adb1d0bb69b602e77fa450cf95d4236637'],
+  ['watchman', 'c0a7871fff62bd7d05545026a3973e8b100508a75cdf7db851749d829fe0b2c7'],
 ])
 const layer = (extras: unknown) => (extras as { automataLayer: number }).automataLayer
 const count = (parts: { indices: ArrayLike<number> }[]) => parts.reduce((sum, part) => sum + part.indices.length / 3, 0)
@@ -136,6 +137,8 @@ for (const [id, fingerprint] of Object.entries(fingerprints)) {
     )
     assert.equal(glints.length, 2)
     assert.equal(new Set(glints.map((i) => Math.sign(detailed.positions[i * 3]!))).size, 2)
+    checkGutters(model)
+    assert.ok(checkEnclosure(model) > 0)
     const coveredByGarment = garmentIndex(model)
     let visibleSkin = 0
     for (const [index, region] of detailed.regions!.entries()) {

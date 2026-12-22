@@ -373,13 +373,24 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | [Sculpt a skinned body and face](../../packages/characters-3d/README.md#sculpt-a-skinned-mesh-in-node) | `packages/characters-3d/tests/shape.test.ts` | "RST-38 a grounded skinned figure reaches its requested height" |
 | [Fit clothing and hair and paint one atlas](../../packages/characters-3d/README.md#fit-clothing-and-hair-in-node) | `packages/characters-3d/tests/outfit.test.ts` | "a custom skin preserves facial paint and shading alongside the painted fabrics" |
 | [Tailor a coat, trousers, strap and closed laced boots](../../packages/characters-3d/README.md#tailored-garments) | `packages/characters-3d/tests/appearance.test.ts` | "RST-144 a tailored garment names real panels and keeps boot trims on the feet" |
-| Keep feet inside boots and skin under clothes in every pose | `packages/characters-3d/tests/cover.test.ts` | "keeps skin under its cloth at rest and through four actions" |
+| Keep feet inside boots and skin under clothes in every pose | `packages/characters-3d/tests/cover.test.ts` | "keeps skin under its cloth at rest, in four actions and at 120 degree folds" |
 | Rest collar points on the coat and a strap over both in every pose | `packages/characters-3d/tests/collar.test.ts` | "baldric stays outside the coat and collar in every pose" |
 | [Cover the scalp and layer sculpted hair](../../packages/characters-3d/README.md#hair) | `packages/characters-3d/tests/hair.test.ts` | "hair leaves no bare scalp from any side" |
 | Dye skin while preserving eyes, lashes, brows, lips and highlights. | `packages/characters-3d/tests/outfit.test.ts` | "a custom skin preserves facial paint" |
 | [Author and bake two skinned characters](../../packages/characters-3d/README.md#author-a-figure) | `packages/characters-3d/tests/author.test.ts` | "RST-37 and RST-44" |
-| Replay a game with cloth and hair motion | `packages/characters-3d/tests/cloth.test.ts` | "RST-39 recorded play" |
-| Bake bound splats and compare ten poses | `packages/characters-3d/tests/cloth.test.ts` | "RST-43 and RST-88 bound splats" |
+| Read flexion from relative joint rotation | `packages/characters-3d/tests/cloth.test.ts` | "RST-43 flexion reads both bone rows and ignores shared rotation" |
+| Check folded sleeves and knees | `packages/characters-3d/tests/flexion.test.ts` | "RST-117 flexion holds elbow and knee panels clear through ten poses on " |
+| Share a texture across layers | `packages/characters-3d/tests/secondary.test.ts` | "RST-43 layers share one offset texture upload per drawn tick" |
+| Keep contact tests in the drape | `packages/characters-3d/tests/secondary.test.ts` | "RST-118 a live step calls neither authoring constraint nor capsule test" |
+| Preserve spring motion across skipped draws | `packages/characters-3d/tests/cloth.test.ts` | "RST-43 springs keep moving at half rate and over a dropped frame" |
+| Identify the oversized panel | `packages/characters-3d/tests/cloth.test.ts` | "RST-118 a 129th node names the panel to resize" |
+| Count secondary motion visits | `packages/characters-3d/tests/cloth.test.ts` | "RST-118 one visit per node and rest on load, seek and reset" |
+| Refuse an oversized lattice | `packages/characters-3d/tests/cloth.test.ts` | "RST-118 a 129th node names the hair setting to lower" |
+| Check character part budgets | `tests/scripts/check-line-budgets.test.ts` | "RST-120 characters-3d counts each authoring part and the three entries separately" |
+| Replay a game with cloth and hair motion | `packages/characters-3d/tests/cloth.test.ts` | "RST-39 recorded play has identical hashes with motion on, off and reset every 60 ticks" |
+| Bake bound splats and compare ten poses | `packages/characters-3d/tests/cloth.test.ts` | "RST-43 and RST-88 bound splats follow their source triangle through ten poses" |
+| Keep seam samples inside the atlas gutter | `packages/3d/tests/features/png/read.test.ts` | "cloth seam taps stay in the four-pixel gutter and never wrap a scanline" |
+| Check coat leaks, exposed forearms and strap visibility in jumps, runs and reaches | `packages/examples-3d/figure/tests/figure.spec.ts` | "RST-43 both coats hide inner splats in rear and three-quarter jumps" |
 | [Compare moving cloth in both looks](../../packages/characters-3d/README.md#draw-cloth-in-vintage) | `packages/examples-3d/figure/tests/figure.spec.ts` | "RST-43 and RST-88 cloth coverage and release in Vintage and Modern on ${backend}" |
 | Walk, plant feet and perform eight gestures at 60 Hz | `packages/characters-3d/tests/motion.test.ts` | "RST-40 stance stays locked" |
 | Pass a parcel | `packages/characters-3d/tests/troupe.test.ts` | "RST-41 hands clear the other torso throughout the pass and meet at the grip" |

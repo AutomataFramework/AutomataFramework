@@ -20,14 +20,22 @@ import { splatSurface3D } from '../splat-surface/splat.ts'
 export const clothGLSL3D = 'texelFetch(offsets,ivec2(int(particles[i]),0),0).xyz*influence[i]'
 export const clothWGSL3D = 'textureLoad(offsets,vec2i(i32(particles[i]),0),0).xyz*influence[i]'
 
-const particle = z.object({
-  mesh: z.enum(['hair', 'garment', 'soft']),
-  pinned: z.boolean(),
-  neighbors: z.array(z.int().min(0).max(255)).max(8),
-  position: z.array(z.number()).length(3),
-  joints: z.array(z.int().min(0)).length(4),
-  weights: z.array(z.number().min(0).max(1)).length(4),
-})
+const number = z.number()
+const joint = z.int().nonnegative()
+const weight = number.min(0).max(1)
+const triple = z.tuple([number, number, number])
+const particle = z.discriminatedUnion('kind', [
+  z.object({
+    kind: z.literal('spring'),
+    region: z.enum(['hair', 'hem', 'soft']),
+    parent: z.int().min(-1),
+    pinned: z.boolean(),
+    position: triple,
+    joints: z.tuple([joint, joint, joint, joint]),
+    weights: z.tuple([weight, weight, weight, weight]),
+  }),
+  z.object({ kind: z.literal('flexion'), joint, direction: triple, gain: number.nonnegative() }),
+])
 export type FigureCloth3D = {
   particles: z.infer<typeof particle>[]
   rig: Rig3D
@@ -100,12 +108,16 @@ export async function loadFigureDraws3D(backend: GraphicsBackend3D, options: Opt
     const modelExtras = file.source.extras
     const lattice =
       modelExtras && typeof modelExtras === 'object' && 'automataCloth' in modelExtras ? modelExtras.automataCloth : []
-    const parsed = z.array(particle).max(256).safeParse(lattice)
+    const parsed = z.array(particle).max(128).safeParse(lattice)
     if (!parsed.success) throw Error(path + ' has an invalid cloth lattice.')
     const particles = parsed.data
     if (
-      particles.some(
-        (item) => item.neighbors.some((i) => i >= particles.length) || item.joints.some((i) => i >= order.length),
+      particles.some((item, index) =>
+        item.kind === 'flexion'
+          ? item.joint >= order.length
+          : item.parent >= index ||
+            (item.parent >= 0 && particles[item.parent]?.kind !== 'spring') ||
+            item.joints.some((i) => i >= order.length),
       )
     )
       throw Error(path + ' has an invalid cloth lattice.')
@@ -161,4 +173,23 @@ export function drawFigure3D(
       ...(owner !== undefined && { owner }),
     },
   )
+}
+
+const textureKey = (source: object) =>
+  'offsets' in source && source.offsets instanceof Float32Array ? source.offsets : source
+/** Each layer has its own attributes but shares one offset texture per actor. */
+export function figureTextureCache3D<Texture>() {
+  const textures = new WeakMap<object, Texture>()
+  const revisions = new WeakMap<object, number>()
+  return {
+    get: (source: object) => textures.get(textureKey(source)),
+    set: (source: object, texture: Texture) => textures.set(textureKey(source), texture),
+    changed(source: object) {
+      if (!('revision' in source) || typeof source.revision !== 'number') return true
+      const id = textureKey(source)
+      if (revisions.get(id) === source.revision) return false
+      revisions.set(id, source.revision)
+      return true
+    },
+  }
 }

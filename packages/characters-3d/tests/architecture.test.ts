@@ -5,7 +5,7 @@ import { parted } from '../../../scripts/check-line-budgets.ts'
 import { layerProblems } from '../../../tests/lib/layers.ts'
 import manifest from '../package.json' with { type: 'json' }
 
-const draw = ['xpbd', 'secondary', 'cloth', 'cloth-draw']
+const draw = ['secondary', 'cloth-draw']
 const source = resolve(import.meta.dir, '../src')
 const play = [
   'motion-intent',
@@ -29,8 +29,10 @@ const parts = [
   'garment-panels',
   'garment-fit',
   'garment-seams',
+  'secondary',
+  'flexion',
   'cloth-bind',
-  ...draw,
+  'cloth-draw',
   'garment-drape',
   'cloth-tube',
   'garment-envelope',

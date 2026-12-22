@@ -1,5 +1,6 @@
 import { clamp, cross3D, dot3D, normalize3D, subtract3D } from '@automataframework/core'
 import type { Mesh3D, Model3D } from '../gltf-meshes/model.ts'
+import type { Skin3D } from '../gltf-skins/read.ts'
 
 type Point = { x: number; y: number; z: number }
 type Face = { origin: Point; first: Point; second: Point; region: number; normal: Point }
@@ -24,22 +25,19 @@ function hit(face: Face, origin: Point, direction: Point, range: number) {
   const distance = dot3D(face.second, other) / determinant
   return distance >= -0.004 && distance <= range - 0.004
 }
-export function garmentIndex(model: Model3D) {
-  let width = 0.03
+type Coverage = 'contact' | 'enclosure' | 'both'
+export function garmentIndex(model: Model3D, bound = true) {
+  let outer = 16,
+    width = 0.03
   for (const mesh of model.meshes)
     for (const value of mesh.positions) width = upper(width, (value < 0 ? -value : value) / 32)
   const cell = (value: number) => Math.floor(value / width)
-  const extras = model.source.extras
-  const layers =
-    extras &&
-    typeof extras === 'object' &&
-    'automataLayerMask' in extras &&
-    typeof extras.automataLayerMask === 'number'
-      ? extras.automataLayerMask
-      : -1
+  const extras = model.source.extras as { automataLayerMask?: unknown } | undefined
+  const layers = typeof extras?.automataLayerMask === 'number' ? extras.automataLayerMask : -1
   const grid = new Map<number, Face[]>()
   for (const mesh of model.meshes) {
     const { indices, positions, regions } = mesh
+    const slot = outfitSlot(mesh)
     for (let i = 0; i < indices.length; i += 3) {
       const region = regions?.[indices[i]!] ?? 0
       if (region === 5 || (region >= 16 && !((layers >>> (region - 16)) & 1))) continue
@@ -49,6 +47,7 @@ export function garmentIndex(model: Model3D) {
       const first = subtract3D(b, origin),
         second = subtract3D(c, origin)
       const face = { origin, first, second, region, normal: normalize3D(cross3D(first, second)) }
+      if (region >= 16 && region > outer && slot !== 'strap' && slot !== 'waist') outer = region
       for (let x = cell(lower(origin.x, b.x, c.x)); x <= cell(upper(origin.x, b.x, c.x)); x++)
         for (let y = cell(lower(origin.y, b.y, c.y)); y <= cell(upper(origin.y, b.y, c.y)); y++)
           for (let z = cell(lower(origin.z, b.z, c.z)); z <= cell(upper(origin.z, b.z, c.z)); z++) {
@@ -59,8 +58,8 @@ export function garmentIndex(model: Model3D) {
           }
     }
   }
-  return (origin: Point, direction: Point, region: number, opening = false) => {
-    const range = region >= 16 ? 0.06 : 0.022
+  function covered(origin: Point, direction: Point, region: number, opening = false, shell = false) {
+    const range = shell ? (region < 16 ? 0.065 : 0.062) : region >= 16 ? 0.06 : 0.022
     const bounds = (value: number, axis: number) => {
       const start = value - 0.004 * axis,
         end = start + range * axis
@@ -76,14 +75,33 @@ export function garmentIndex(model: Model3D) {
           if (!faces) continue
           for (const face of faces)
             if (
-              (face.region >= 16
-                ? face.region > region && (region >= 16 || dot3D(face.normal, direction) > 0.1)
-                : !opening && region >= 16 && dot3D(face.normal, direction) < -0.55) &&
+              (shell
+                ? face.region >= 16 && face.region > region && dot3D(face.normal, direction) > 0.25
+                : face.region >= 16
+                  ? face.region > region && (region >= 16 || dot3D(face.normal, direction) > 0.1)
+                  : !opening && region >= 16 && dot3D(face.normal, direction) < -0.55) &&
               hit(face, origin, direction, range)
             )
-              return true
+              return shell ? face.region : true
         }
     return false
+  }
+  return (origin: Point, normal: Point, region: number, opening = false, mode: Coverage = 'contact') => {
+    if (bound && region >= outer) return false
+    if (mode !== 'enclosure' && covered(origin, normal, region, opening)) {
+      if (!bound || region !== 0) return true
+      // Skin bordering a cuff or neckline can become visible as the joint folds.
+      for (const dy of [-0.018, 0.018])
+        if (!covered({ ...origin, y: origin.y + dy }, normal, region, true)) return false
+      return true
+    }
+    // Require a complete patch of outward-facing fabric beyond the ordinary contact range.
+    const layer = mode !== 'contact' && covered(origin, normal, region, true, true)
+    if (!layer) return false
+    for (const axis of ['x', 'y', 'z'] as const)
+      for (const delta of [-0.014, 0.014])
+        if (layer !== covered({ ...origin, [axis]: origin[axis] + delta }, normal, region, true, true)) return false
+    return true
   }
 }
 
@@ -168,23 +186,13 @@ export function outfitSlot(mesh: Mesh3D) {
   return extras && typeof extras === 'object' && 'automataSlot' in extras ? extras.automataSlot : undefined
 }
 
-// Invert the UV triangle at texel centres to retain the exact skin binding of painted details.
-export function* eyeTexels(mesh: Mesh3D, corners: number[], width: number, height: number) {
-  const uv = (axis: number, size: number) =>
-    corners.map((i) => mesh.coordinates[2 * i + axis]! * size) as [number, number, number]
-  const xs = uv(0, width),
-    ys = uv(1, height)
-  const [x, b, c] = xs,
-    [y, e, f] = ys
-  const determinant = (b - x) * (f - y) - (c - x) * (e - y)
-  if (!determinant) return
-  for (let row = clamp(Math.floor(lower(...ys)), 0, height); row < clamp(upper(...ys), 0, height); row++) {
-    for (let col = clamp(Math.floor(lower(...xs)), 0, width); col < clamp(upper(...xs), 0, width); col++) {
-      const dx = col + 0.5 - x,
-        dy = row + 0.5 - y
-      const u = (dx * (f - y) - dy * (c - x)) / determinant,
-        v = (dy * (b - x) - dx * (e - y)) / determinant
-      if (u >= 0 && v >= 0 && u + v <= 1) yield { shares: [1 - (u + v), u, v], offset: 3 * (row * width + col) }
-    }
-  }
+// Bending stretches the waist and the outside of both sleeves, including side-facing panels.
+export function coatDensity(skin: Skin3D, part: number, corners: number[], back: boolean) {
+  const { joints, weights } = skin.primitives[part]!
+  const names = new Set<string>()
+  for (const i of corners)
+    for (let k = 4 * i; k < 4 * i + 4; k++) if (weights[k]) names.add(skin.joints[joints[k]!]!.name)
+  if (names.has('pelvis') && names.has('spine_01')) return back ? 7 : 2
+  if (names.has('pelvis')) return back ? 2 : 1
+  return [...names].some((name) => name.includes('arm_')) ? 2 : 1
 }

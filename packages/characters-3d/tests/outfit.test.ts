@@ -98,14 +98,16 @@ for (const base of ['automata-boy', 'automata-girl'] as const) {
     assert.equal(plain.pins.length, 3 * (16 + 2 * recipe.hair.locks))
     assert.equal(hair.pins.length, plain.pins.length + 3)
     const cloth = bindCloth3D(garment, hair)
-    assert.ok(cloth.particles.length <= 256)
+    assert.ok(cloth.particles.length <= 128)
+    const meshOf = (node: (typeof cloth.particles)[number]) =>
+      node.kind === 'spring' && node.region === 'hair' ? 'hair' : 'garment'
     for (const name of ['hair', 'garment'] as const) {
       const mesh = name === 'hair' ? hair : garment
       const { _CLOTH_PARTICLES: particleIndices, _CLOTH_WEIGHTS: particleWeights } = cloth[name]
       assert.ok(particleIndices instanceof Uint8Array)
       assert.ok(particleWeights instanceof Float32Array)
-      assert.ok(cloth.particles.some((p) => p.mesh === name && p.pinned))
-      assert.ok(cloth.particles.some((p) => p.mesh === name && !p.pinned))
+      assert.ok(cloth.particles.some((p) => p.kind === 'spring' && meshOf(p) === name && p.pinned))
+      assert.ok(cloth.particles.some((p) => p.kind === 'spring' && meshOf(p) === name && !p.pinned))
       assert.ok(mesh.positions.every(Number.isFinite))
       for (const array of [mesh.weights, mesh.joints, particleIndices, particleWeights])
         assert.equal(array.length, (mesh.positions.length / 3) * 4)
@@ -115,7 +117,7 @@ for (const base of ['automata-boy', 'automata-girl'] as const) {
           let sum = 0
           for (let j = i; j < i + 4; j++) {
             assert.ok(mesh.joints[j]! < 63 && weights[j]! >= 0)
-            assert.equal(cloth.particles[particleIndices[j]!]!.mesh, name)
+            assert.equal(meshOf(cloth.particles[particleIndices[j]!]!), name)
             sum += weights[j]!
           }
           assert.ok(Math.abs(sum - 1) < 1e-6)

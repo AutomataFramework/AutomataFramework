@@ -40,6 +40,7 @@ export function finishGarment3D(
       (_, i) => values[draped.remap[Math.floor(i / width)]! * width + (i % width)]!,
     )
   const pinned = new Set(draped.pins)
+  const free = new Set([...draped.free.values()].flat())
   const positions = expand(draped.positions, 3),
     normals = expand(draped.normals, 3),
     weights = expand(draped.weights, 4),
@@ -150,6 +151,7 @@ export function finishGarment3D(
       return [0, 1, 2].every((k) => !same(positions, indices[first + k]!, indices[first + ((k + 1) % 3)]!))
     }),
     pins,
+    free: draped.remap.flatMap((index, i) => (free.has(index) ? [i] : [])),
     patches,
   }
 }

@@ -1,4 +1,4 @@
-import { resources3D, type TextureSource3D, type BuiltMesh3D } from '@automataframework/3d'
+import { figureTextureCache3D, resources3D, type TextureSource3D, type BuiltMesh3D } from '@automataframework/3d'
 import { vintageMaterial3D } from '../material-shaders/material.ts'
 
 export { resources3D }
@@ -36,7 +36,7 @@ export function mip3D(source: TextureSource3D) {
   return { width, height, bytes }
 }
 export function glImages3D(gl: WebGL2RenderingContext, resources: Resources3D) {
-  const cache = new WeakMap<Pixels3D, WebGLTexture>()
+  const cache = figureTextureCache3D<WebGLTexture>()
   return (source: Pixels3D, unit: number) => {
     gl.activeTexture(gl.TEXTURE0 + unit)
     const target = gl.TEXTURE_2D
@@ -69,12 +69,12 @@ export function glImages3D(gl: WebGL2RenderingContext, resources: Resources3D) {
         }
       } else gl.texStorage2D(target, 1, gl.RGBA32F, across, down)
     }
-    if (floating && (!cached || !source.immutable))
+    if (floating && (!cached || !source.immutable) && cache.changed(source))
       gl.texSubImage2D(target, 0, 0, 0, across, down, gl.RGBA, gl.FLOAT, source.offsets)
   }
 }
 export function gpuImages3D(device: GPUDevice, resources: Resources3D) {
-  const cache = new WeakMap<Pixels3D, GPUTexture>()
+  const cache = figureTextureCache3D<GPUTexture>()
   return (source: Pixels3D) => {
     const floating = 'offsets' in source
     const across = floating ? (source.width ?? source.offsets.length / 4) : 1
@@ -107,7 +107,7 @@ export function gpuImages3D(device: GPUDevice, resources: Resources3D) {
         }
       }
     }
-    if (floating && upload)
+    if (floating && upload && cache.changed(source))
       device.queue.writeTexture({ texture }, source.offsets, { bytesPerRow: width * 16 }, [width, height])
     return texture.createView()
   }

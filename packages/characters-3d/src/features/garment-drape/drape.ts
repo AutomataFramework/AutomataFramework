@@ -1,7 +1,8 @@
 import { add3D, subtract3D, dot3D, cross3D, normalize3D, length3D, clamp, type Vector3D } from '@automataframework/core'
 import { bindSurface3D, landmarks3D, point3D, type BodyMesh } from '../garment-fit/garment-fit.ts'
 import type { stitchGarment3D } from '../garment-seams/seams.ts'
-import { distanceConstraint3D, collide3D, scaled3D } from '../xpbd/xpbd.ts'
+import { distanceConstraint3D, collide3D } from './constraints.ts'
+import { scaled3D } from '../secondary/particle.ts'
 import { smoothNormals3D } from '../body-shape/body.ts'
 
 function capsules(body: BodyMesh) {

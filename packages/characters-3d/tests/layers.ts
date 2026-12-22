@@ -10,6 +10,7 @@ export type Layer = {
   weights: number[]
   layer: number
   normals: ArrayLike<number>
+  cloth?: { joints: ArrayLike<number>; weights: ArrayLike<number> } | undefined
 }
 /** Author the figure in a recipe file and read every layer back with its joint weights. */
 export function authored(path: URL) {
@@ -25,6 +26,7 @@ export function authored(path: URL) {
   const layers = model.value.meshes.map(({ positions, normals, indices, extras }, i): Layer => {
     const { joints, weights } = binding.value.primitives[i]!
     return {
+      cloth: binding.value.primitives[i]!.cloth,
       positions,
       normals: normals!,
       indices,

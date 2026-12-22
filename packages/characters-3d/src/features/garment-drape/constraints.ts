@@ -1,8 +1,6 @@
 import { add3D, subtract3D, dot3D, length3D, clamp, type Vector3D } from '@automataframework/core'
-
-export type Particle3D = { position: Vector3D; previous: Vector3D; pinned: boolean }
+import { scaled3D, type Particle3D } from '../secondary/particle.ts'
 export type Capsule3D = { start: Vector3D; end: Vector3D; radius: number }
-export const scaled3D = ({ x, y, z }: Vector3D, scale: number) => ({ x: x * scale, y: y * scale, z: z * scale })
 export function distanceConstraint3D(a: Particle3D, b: Particle3D, length: number, compliance: number) {
   let lambda = 0
   return (seconds: number, first: boolean) => {

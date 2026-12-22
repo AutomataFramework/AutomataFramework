@@ -3,7 +3,9 @@ import assert from 'node:assert/strict'
 import { cross3D, dot3D, normalize3D, subtract3D, type Vector3D } from '@automataframework/core'
 import { buildOutfit3D, shapeBody3D } from '../src/author.ts'
 import { actions, authored, beside, strike } from './layers.ts'
-import { skin } from './poses.ts'
+import { boneRows3D } from '@automataframework/3d'
+import { secondaryMotion3D } from '../src/draw.ts'
+import { skin, displace } from './poses.ts'
 import { distanceTo } from './surface.ts'
 import { walker } from './walk.ts'
 
@@ -103,7 +105,7 @@ for (const id of ['keeper', 'watchman']) {
       face.every((vertex) => vertex >= band.first && vertex < band.end),
     )
     assert.equal(strap.length, 2 * (band.nu - 1) * (band.nv - 1))
-    posed((pose, skinned) => {
+    function clear(pose: string, skinned: (garment: number) => Vector3D[]) {
       const cloth = skinned(coat)
       const faces = trunk.map((face) => face.map((vertex) => cloth[vertex]!))
       const buried = strapSamples(skinned(belt), strap, band).flatMap(({ row, samples, ray }) => {
@@ -115,7 +117,30 @@ for (const id of ['keeper', 'watchman']) {
         })
       })
       assert.deepEqual(buried, [], pose)
-    })
+    }
+    posed(clear)
+    const play = walker(bytes)
+    try {
+      const data = Buffer.from(bytes)
+      const particles = JSON.parse(data.toString('utf8', 20, 20 + data.readUInt32LE(12))).extras.automataCloth
+      const order = play.rig.joints.map((_, i) => i)
+      const motion = secondaryMotion3D({ particles, order, rig: play.rig })
+      for (let tick = 0; tick < 12; tick++) {
+        play.intent.speed = tick < 8 ? 3.4 : 0
+        play.intent.phase = tick / 16
+        play.step()
+        const offsets = motion.step(boneRows3D(order, play.matrices), tick)
+        if (tick < 8) continue
+        clear('stop ' + tick, (index) => {
+          const layer = layers.find((part) => part.layer === index + 1)!
+          const points = skin(layer, play.matrices)
+          displace(points, layer.cloth!, offsets)
+          return points
+        })
+      }
+    } finally {
+      play.close()
+    }
   })
   test('RST-145 ' + id + ' baldric faces outward over either shoulder', () => {
     for (const side of ['left', 'right']) {

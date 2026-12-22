@@ -1,26 +1,116 @@
 {
-  "format": 1,
+  "format": 2,
   "id": "keeper",
   "kind": "appearance3D",
   "base": "automata-girl",
   "seed": 1,
   "skin": "source",
-  "body": { "height": 164, "frame": 0.5, "muscle": 0.4, "shoulders": 0.5, "hips": 0.5, "posture": 0.6 },
-  "face": { "width": 0.5, "jaw": 0.4, "eyeSize": 0.6, "eyeTilt": 0.7, "browArch": 0.4, "lips": 0.5 },
-  "garment": {
-    "id": "signal",
-    "closure": "zip",
-    "pattern": "stripe",
-    "hem": 0.03,
-    "thickness": 0.006,
-    "sleeve": 0.67,
-    "sections": [
-      { "landmark": "pelvis", "ease": 0.015 },
-      { "landmark": "spine_04", "ease": 0.025 },
-      { "landmark": "neck_01", "ease": 0.01 }
-    ],
-    "fabric": { "shell": "#484a77", "lining": "#ffffff", "trim": "#f9c22b", "legs": "#313638", "shoes": "#2e222f" }
+  "body": {
+    "height": 164,
+    "frame": 0.5,
+    "muscle": 0.4,
+    "shoulders": 0.5,
+    "hips": 0.5,
+    "posture": 0.6
   },
+  "face": {
+    "width": 0.5,
+    "jaw": 0.4,
+    "eyeSize": 0.6,
+    "eyeTilt": 0.7,
+    "browArch": 0.4,
+    "lips": 0.5
+  },
+  "outfit": [
+    {
+      "id": "signal",
+      "slot": "torso",
+      "worn": true,
+      "thickness": 0.006,
+      "pattern": "stripe",
+      "fabric": {
+        "shell": "#484a77",
+        "lining": "#ffffff",
+        "trim": "#f9c22b"
+      },
+      "panels": [
+        {
+          "id": "front",
+          "on": "torso",
+          "around": [-0.25, 0.25],
+          "nu": 8,
+          "nv": 12,
+          "along": [
+            {
+              "at": "pelvis",
+              "ease": 0.015
+            },
+            {
+              "at": "spine_04",
+              "ease": 0.025
+            },
+            {
+              "at": "neck_01",
+              "ease": 0.01
+            }
+          ]
+        },
+        {
+          "id": "back",
+          "on": "torso",
+          "around": [0.25, 0.75],
+          "nu": 8,
+          "nv": 12,
+          "along": [
+            {
+              "at": "pelvis",
+              "ease": 0.015
+            },
+            {
+              "at": "spine_04",
+              "ease": 0.025
+            },
+            {
+              "at": "neck_01",
+              "ease": 0.01
+            }
+          ]
+        },
+        {
+          "id": "sleeve",
+          "on": "arm-left",
+          "around": [0, 1],
+          "nu": 8,
+          "nv": 6,
+          "along": [
+            {
+              "at": 0,
+              "ease": 0.02
+            },
+            {
+              "at": 0.67,
+              "ease": 0.015
+            }
+          ]
+        }
+      ],
+      "seams": [
+        {
+          "id": "side-left",
+          "join": ["front.u1", "back.u0"]
+        },
+        {
+          "id": "side-right",
+          "join": ["back.u1", "front.u0"]
+        },
+        {
+          "id": "underarm",
+          "join": ["sleeve.u0", "sleeve.u1"],
+          "trim": true
+        }
+      ]
+    }
+  ],
   "hair": {
     "id": "crest",
     "part": -0.35,

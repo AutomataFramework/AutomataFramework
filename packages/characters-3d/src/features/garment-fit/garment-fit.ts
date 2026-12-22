@@ -1,10 +1,19 @@
-import { clamp, length3D } from '@automataframework/core'
-import type { Appearance3D } from '../appearance-schema/schema.ts'
+import {
+  add3D,
+  subtract3D,
+  cross3D,
+  dot3D,
+  normalize3D,
+  clamp,
+  sine,
+  cosine,
+  type Vector3D,
+} from '@automataframework/core'
 import { smoothNormals3D } from '../body-shape/body.ts'
 import type { shapeFace3D } from '../face-shape/face.ts'
-
+import type { Garment3D, Panel3D } from '../outfit-schema/schema.ts'
+import { garmentPanels3D } from '../garment-panels/panels.ts'
 export type BodyMesh = ReturnType<typeof shapeFace3D>
-type Point = { x: number; y: number; z: number; nx: number; ny: number; nz: number; arm: number }
 export function surface(
   positions: number[],
   indices: number[],
@@ -25,225 +34,193 @@ export function surface(
   }
 }
 
-function interpolate(first: Point, last: Point, t: number) {
-  const point = { ...first }
-  for (const key of Object.keys(point) as (keyof Point)[]) point[key] += t * (last[key] - first[key])
-  return point
+const scale = ({ x, y, z }: Vector3D, k: number) => ({ x: x * k, y: y * k, z: z * k })
+const mix = (a: Vector3D, b: Vector3D, t: number) => add3D(a, scale(subtract3D(b, a), t))
+export const point3D = (values: ArrayLike<number>, offset: number) => ({
+  x: values[offset]!,
+  y: values[offset + 1]!,
+  z: values[offset + 2]!,
+})
+export function landmarks3D(body: BodyMesh) {
+  const joints = new Map(body.rig.joints.map(({ name, bind }) => [name, point3D(bind, 12)]))
+  return (name: string) => joints.get(name)!
 }
-
-function clip(points: Point[], distance: (point: Point) => number) {
-  const result: Point[] = []
-  for (const [index, end] of points.entries()) {
-    const start = points.at(index - 1)!
-    const a = distance(start),
-      b = distance(end)
-    if (a * b < 0) result.push(interpolate(start, end, a / (a - b)))
-    if (b >= 0) result.push(end)
-  }
-  return result
-}
-
-export function fitGarment3D(body: BodyMesh, garment: Appearance3D['garment']) {
-  const joint = (name: string) => body.rig.joints.find((item) => item.name === name)!.bind
-  const sections = garment.sections.map(({ landmark, ease }) => ({ y: joint(landmark)[13]!, ease }))
-  const bottom = sections[0]!.y - garment.hem,
-    top = sections.at(-1)!.y
-  const center = joint('pelvis')[12]!
-  const cuff = joint('upperarm_l')[13]! * (1 - garment.sleeve) + joint('hand_l')[13]! * garment.sleeve
-  const normals = smoothNormals3D(body.positions, body.indices)
-  const source = Array.from({ length: body.positions.length / 3 }, (_, index) => {
-    const offset = 3 * index
-    const name = body.rig.joints[body.joints[index * 4]!]!.name
-    return {
-      x: body.positions[offset]!,
-      y: body.positions[offset + 1]!,
-      z: body.positions[offset + 2]!,
-      nx: normals[offset]!,
-      ny: normals[offset + 1]!,
-      nz: normals[offset + 2]!,
-      arm: /arm_|hand_|index_|thumb_|middle_|ring_|pinky_/.test(name) ? 1 : 0,
+function path(body: BodyMesh, { on, along }: Panel3D) {
+  const joint = landmarks3D(body)
+  const [part, side] = on.split('-')
+  const bone = (name: string) => joint(name + (side === 'left' ? '_l' : '_r'))
+  const up = { x: 0, y: 1, z: 0 }
+  function limb() {
+    switch (part) {
+      case 'head':
+        return [
+          joint('neck_02'),
+          {
+            ...joint('head'),
+            y: body.positions.reduce((top, x, i) => (i % 3 === 1 ? Math.max(top, x) : top), 0) - 0.001,
+          },
+        ]
+      case 'arm':
+        return [bone('upperarm'), bone('lowerarm'), bone('hand')]
+      case 'hand':
+        return [bone('hand'), bone('middle_03')]
+      case 'leg':
+        return [{ ...bone('thigh'), y: joint('pelvis').y + 0.012 }, bone('calf'), bone('foot')]
+      case 'foot': {
+        const ball = bone('ball')
+        const toe = body.positions.reduce(
+          (z, value, i) => (i % 3 === 2 && body.positions[i - 1]! < ball.y * 2 ? Math.max(z, value) : z),
+          ball.z,
+        )
+        return [bone('foot'), ball, { ...ball, z: ball.z + (toe - ball.z) * 0.36 }]
+      }
+      default:
+        return []
     }
+  }
+  const chain = limb()
+  const stations = along.map(({ at, ease }) => ({ level: typeof at === 'string' ? joint(at).y : at, ease }))
+  return (v: number) => {
+    const level = stations[0]!.level + (stations.at(-1)!.level - stations[0]!.level) * v
+    let i = 1
+    while (i < stations.length - 1 && stations[i]!.level < level) i++
+    const low = stations[i - 1]!,
+      high = stations[i]!
+    const share = clamp((level - low.level) / (high.level - low.level))
+    const ease = low.ease + share * (high.ease - low.ease)
+    if (on === 'torso') {
+      const center = mix(joint(String(along[i - 1]!.at)), joint(String(along[i]!.at)), share)
+      return { level, center, axis: up, ease }
+    }
+    const place = level * (chain.length - 1)
+    const segment = Math.min(Math.floor(place), chain.length - 2)
+    const a = chain[segment]!,
+      b = chain[segment + 1]!
+    return {
+      level,
+      center: mix(a, b, place - segment),
+      axis: part === 'foot' ? normalize3D({ x: 0, y: -0.15, z: 1 }) : normalize3D(subtract3D(b, a)),
+      ease,
+    }
+  }
+}
+
+export function fitGarment3D(body: BodyMesh, garment: Garment3D) {
+  const grid = garmentPanels3D(garment.panels)
+  const source = Array.from({ length: body.positions.length / 3 }, (_, index) => ({
+    position: point3D(body.positions, 3 * index),
+    normal: point3D(body.normals, 3 * index),
+    index,
+  }))
+  const faces = Array.from({ length: body.indices.length / 3 }, (_, index) => {
+    const a = source[body.indices[3 * index]!]!,
+      b = source[body.indices[3 * index + 1]!]!,
+      c = source[body.indices[3 * index + 2]!]!
+    return { a, b, c, ab: subtract3D(b.position, a.position), ac: subtract3D(c.position, a.position) }
   })
   const positions: number[] = [],
-    indices: number[] = [],
-    coordinates: number[] = [],
+    normals: number[] = [],
     joints: number[] = [],
     weights: number[] = [],
-    pins: number[] = []
-  const anchors: { vertex: number; x: number; y: number; z: number }[] = []
-  const ids = new Map<string, number>()
-  const boundaries = new Map<string, [number, number]>()
-  function addVertex(point: Point) {
-    const { x, y, z, nx, ny, nz } = point
-    const key = [x, y, z].map((value) => value.toFixed(7)).join()
-    const existing = ids.get(key)
-    if (existing !== undefined) return existing
-    const index = positions.length / 3
-    ids.set(key, index)
-    let nearest = 0,
-      best = Infinity,
-      opposing = Infinity
-    for (let i = 0; i < source.length; i++) {
-      const other = source[i]!
-      const distance = (other.x - x) ** 2 + (other.y - y) ** 2 + (other.z - z) ** 2
-      if (
-        distance < opposing &&
-        nx * other.nx + ny * other.ny + nz * other.nz < -0.25 &&
-        nx * (other.x - x) + ny * (other.y - y) + nz * (other.z - z) > -0.005
-      )
-        opposing = distance
-      if (distance < best) {
-        best = distance
-        nearest = i
-      }
-    }
-    const upper = Math.max(
-      1,
-      sections.findIndex((section) => section.y >= y - 1e-7),
-    )
-    const low = sections[upper - 1]!,
-      high = sections[upper]!
-    let ease = low.ease + Math.max(0, (y - low.y) / (high.y - low.y)) * (high.ease - low.ease)
-    const anchored = sections.some((section) => Math.abs(section.y - y) < 1e-7)
-    if (anchored) {
-      pins.push(index)
-      anchors.push({ vertex: index, x, y, z })
-    } else ease = clamp(0.42 * Math.sqrt(opposing), Math.min(0.002, ease), ease)
-    const length = length3D({ x: nx, y: ny, z: nz }) || 1
-    const shoulder = joint(x > center ? 'upperarm_l' : 'upperarm_r')
-    const chest = joint('spine_04')[13]!
-    const middle = shoulder[12]!
-    const front = shoulder[14]!
-    const dx = Math.abs(x - middle)
-    const dz = z - front
-    // The armpit narrows below even the lining thickness. Fold the cloth down
-    // into the gap, spreading the front and back panels around the crease.
-    const fold = anchored
-      ? 0
-      : clamp((y - chest) / 0.032, 0, 1) *
-        clamp((shoulder[13]! - y) / 0.046, 0, 1) *
-        clamp((0.048 - dx) / 0.022, 0, 1) *
-        clamp((0.093 - Math.abs(dz)) / 0.035, 0, 1)
-    const pull = fold * clamp((0.06 - Math.abs(dz)) / 0.022, 0, 1)
-    // Bind the bottom of the fold to the chest so it stays put when the arm turns.
-    if (pull > 0.45) {
-      let closest = Infinity
-      for (const [i, other] of source.entries()) {
-        if (other.arm) continue
-        const d = (other.x - middle) ** 2 + (other.y - chest) ** 2 + (other.z - z) ** 2
-        if (d < closest) {
-          closest = d
-          nearest = i
+    ease: number[] = []
+  const jointAt = landmarks3D(body)
+  const midline = jointAt('pelvis').x
+  const scaleByHeight = jointAt('head').y / 1.5
+  for (const panel of garment.panels) {
+    const frame = path(body, panel)
+    const side = panel.on.endsWith('-left') ? 1 : panel.on.endsWith('-right') ? -1 : 0
+    // Limit limb rays at the shoulder and hip where there is no separate inner surface.
+    const reach = (panel.on.startsWith('leg') ? 0.155 : side ? 0.105 : Infinity) * scaleByHeight
+    const { around, nu, nv } = panel
+    for (let row = 0; row < nv; row++) {
+      const { level, center, axis, ease: gap } = frame(row / (nv - 1))
+      const vertical = axis.y > 0 ? axis : scale(axis, -1)
+      const right = normalize3D(cross3D(vertical, { x: 0, y: 0, z: 1 }))
+      const front = cross3D(right, vertical)
+      const distances = source.map(({ position }) => dot3D(subtract3D(position, center), axis))
+      const slice = faces.filter(({ a, b, c }) => {
+        const x = distances[a.index]!,
+          y = distances[b.index]!,
+          z = distances[c.index]!
+        return Math.min(x, y, z) <= 0 && Math.max(x, y, z) >= 0
+      })
+      for (let col = 0; col < nu; col++) {
+        const angle = 2 * Math.PI * (around[0] + ((around[1] - around[0]) * col) / (nu - 1))
+        const radial = add3D(scale(front, cosine(angle)), scale(right, sine(angle)))
+        const cap = panel.on.startsWith('foot') ? clamp((level - 0.55) / 0.45) : 0
+        const ray = normalize3D(add3D(scale(radial, 1 - cap), scale(axis, cap)))
+        let distance = Infinity,
+          normal = ray
+        let corners: [number, number][] = []
+        for (const { a, b, c, ab, ac } of cap ? faces : slice) {
+          const p = cross3D(ray, ac),
+            det = dot3D(ab, p)
+          if (Math.abs(det) < 1e-12) continue
+          const delta = subtract3D(center, a.position)
+          const u = dot3D(delta, p) / det
+          if (u < 0 || u > 1) continue
+          const q = cross3D(delta, ab),
+            v = dot3D(ray, q) / det
+          if (v < 0 || u + v > 1) continue
+          const depth = dot3D(ac, q) / det
+          if (depth <= 0 || depth >= distance || depth > reach || (center.x + ray.x * depth - midline) * side < 0)
+            continue
+          distance = depth
+          corners = [
+            [a.index, 1 - u - v],
+            [b.index, u],
+            [c.index, v],
+          ]
+          normal = normalize3D(add3D(scale(a.normal, 1 - u - v), add3D(scale(b.normal, u), scale(c.normal, v))))
+          if (dot3D(normal, ray) < 0.25) normal = ray
         }
-      }
-    }
-    for (const depth of [ease, Math.max(ease * 0.25, ease - garment.thickness)]) {
-      const outerX = x + (nx * depth) / length
-      const outerY = y + (ny * depth) / length
-      const foldX = middle + (x - middle) * 0.1 + (x > center ? 0.004 : -0.004)
-      const foldY = chest + 0.003 + (y - chest) * 0.03 + depth * 0.25
-      positions.push(
-        outerX + (foldX - outerX) * pull,
-        outerY + (foldY - outerY) * pull,
-        z + (nz * depth) / length + fold * clamp(dz * 1.2, -0.04, 0.04),
-      )
-      joints.push(...body.joints.slice(nearest * 4, nearest * 4 + 4))
-      weights.push(...body.weights.slice(nearest * 4, nearest * 4 + 4))
-    }
-    const u = clamp(0.5 + (x - center) * 0.95, 0, 1),
-      v = (top - y) / (top - Math.min(bottom, cuff))
-    coordinates.push(
-      u,
-      v * 0.74,
-      u,
-      dx < 0.085 && y > chest - 0.03 && y < shoulder[13]! + 0.02 ? v * 0.74 : 0.79 + v * 0.04,
-    )
-    return index
-  }
-  const used = new Set<string>()
-  function panel(points: Point[]) {
-    const polygon = [...new Set(points.map(addVertex))]
-    if (polygon.length < 3) return
-    const edges = polygon.map((b, i) => polygon.at(i - 1)! + ',' + b)
-    if (edges.some((edge) => used.has(edge))) return
-    for (const edge of edges) used.add(edge)
-    for (let i = 2; i < polygon.length; i++) {
-      const a = polygon[0]!,
-        b = polygon[i - 1]!,
-        c = polygon[i]!
-      indices.push(a, b, c, a + 1, c + 1, b + 1)
-    }
-  }
-  function boundary(a: number, b: number) {
-    if (!boundaries.delete(b + ',' + a)) boundaries.set(a + ',' + b, [a, b])
-  }
-  const covered: number[] = []
-  const levels = [...new Set([Math.min(bottom, cuff), bottom, ...sections.map((section) => section.y)])]
-  for (let i = 0; i < body.indices.length; i += 3) {
-    const triangle = body.indices.slice(i, i + 3).map((index) => source[index]!)
-    if (
-      triangle.every((p) => p.y > bottom + p.arm * (cuff - bottom) && p.y < top) &&
-      (garment.closure !== 'open' ||
-        triangle.every((p) => p.z <= 0) ||
-        triangle.every((p) => p.x > center + 0.012) ||
-        triangle.every((p) => p.x < center - 0.012))
-    )
-      covered.push(i / 3)
-    const fabric = clip(triangle, (p) => p.y - bottom - p.arm * (cuff - bottom))
-    if (fabric.length < 3) continue
-    for (let row = 1; row < levels.length; row++) {
-      const band = clip(
-        clip(fabric, (p) => p.y - levels[row - 1]!),
-        (p) => levels[row]! - p.y,
-      )
-      if (band.length < 3) continue
-      if (garment.closure === 'open' && band.every((p) => p.z > 0)) {
-        panel(clip(band, (p) => p.x - center - 0.012))
-        panel(clip(band, (p) => center - p.x - 0.012))
-      } else panel(band)
-    }
-  }
-  // A seam can meet another at a single point. Give each fan its own rim.
-  const fans = new Map<number, Map<number, number>>()
-  for (let i = 0; i < indices.length; i += 6) {
-    for (let j = 0; j < 3; j++) {
-      const vertex = indices[i + j]!
-      const next = indices[i + ((j + 1) % 3)]!
-      const last = indices[i + ((j + 2) % 3)]!
-      if (!fans.has(vertex)) fans.set(vertex, new Map())
-      fans.get(vertex)!.set(next, last)
-    }
-  }
-  for (const [vertex, fan] of fans) {
-    const ends = new Set(fan.values())
-    const starts = [...fan.keys()].filter((index) => !ends.has(index))
-    for (const start of starts.slice(1)) {
-      const copy = positions.length / 3
-      positions.push(...positions.slice(vertex * 3, vertex * 3 + 6))
-      coordinates.push(...coordinates.slice(vertex * 2, vertex * 2 + 4))
-      joints.push(...joints.slice(vertex * 4, vertex * 4 + 8))
-      weights.push(...weights.slice(vertex * 4, vertex * 4 + 8))
-      const neighbors = new Set<number>()
-      let next: number | undefined = start
-      while (next !== undefined && !neighbors.has(next)) {
-        neighbors.add(next)
-        next = fan.get(next)
-      }
-      for (let i = 0; i < indices.length; i += 6) {
-        for (let j = 0; j < 3; j++)
-          if (indices[i + j] === vertex && neighbors.has(indices[i + ((j + 1) % 3)]!)) {
-            indices[i + j] = copy
-            indices[i + 3 + ((3 - j) % 3)] = copy + 1
+        // Open boundaries on the base can leave a ray between triangles.
+        if (!corners.length) {
+          let error = Infinity
+          for (const vertex of source) {
+            const delta = subtract3D(vertex.position, center)
+            const depth = dot3D(delta, ray)
+            if (depth <= 0 || depth > reach || (vertex.position.x - midline) * side < 0) continue
+            const score = dot3D(delta, delta) - 0.95 * depth * depth
+            if (score < error) {
+              error = score
+              distance = depth
+              normal = vertex.normal
+              corners = [[vertex.index, 1]]
+            }
           }
+        }
+        const hit = corners.length === 1 ? source[corners[0]![0]]!.position : add3D(center, scale(ray, distance))
+        const point = add3D(hit, scale(normal, gap + garment.thickness / 2))
+        positions.push(point.x, point.y, point.z)
+        normals.push(normal.x, normal.y, normal.z)
+        ease.push(gap)
+        bindSurface3D(body, corners, joints, weights)
       }
     }
   }
-  for (let i = 0; i < indices.length; i += 6)
-    for (let j = 0; j < 3; j++) boundary(indices[i + j]!, indices[i + ((j + 1) % 3)]!)
-  // Keep both sides of each cut on the same fabric tile.
-  for (const [a, b] of boundaries.values()) {
-    for (const vertex of [a, b]) coordinates[vertex * 2 + 3] = coordinates[vertex * 2 + 1]!
-    indices.push(b, a, a + 1, b, a + 1, b + 1)
+  return {
+    ...grid,
+    thickness: garment.thickness,
+    positions: new Float32Array(positions),
+    normals: new Float32Array(normals),
+    joints,
+    weights,
+    ease,
   }
-  return { ...surface(positions, indices, coordinates, joints, weights, pins), anchors, covered }
+}
+
+export function bindSurface3D(body: BodyMesh, corners: [number, number][], joints: number[], weights: number[]) {
+  const sums = new Map<number, number>()
+  for (const [index, share] of corners)
+    for (let slot = 4 * index; slot < 4 * index + 4; slot++) {
+      const joint = body.joints[slot]!
+      sums.set(joint, (sums.get(joint) ?? 0) + body.weights[slot]! * share)
+    }
+  const top = [...sums].toSorted((a, b) => b[1] - a[1] || a[0] - b[0]).slice(0, 4)
+  const sum = top.reduce((total, pair) => total + pair[1], 0) || 1
+  for (let slot = 0; slot < 4; slot++) {
+    joints.push(top[slot]?.[0] ?? 0)
+    weights.push((top[slot]?.[1] ?? 0) / sum)
+  }
 }

@@ -53,7 +53,8 @@ export function triangles(model: Model3D, skin: Skin3D | undefined, options: Bak
       return value
     }
     for (let start = 0; start < indices.length; start += 3, triangle++) {
-      if (weights?.cloth && covered.has(triangle)) continue
+      // Skin under clothes and spare garments stay out of the one baked surface.
+      if (covered.has(triangle)) continue
       const corners = indices.slice(start, start + 3)
       const edge = (corner: number, axis: number) =>
         positions[3 * corners[corner]! + axis]! - positions[3 * corners[0]! + axis]!

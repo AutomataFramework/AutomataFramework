@@ -1,0 +1,90 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { actions, authored, beside, corners, height, points, strike } from './layers.ts'
+import { skin } from './poses.ts'
+import { walker } from './walk.ts'
+
+for (const id of ['keeper', 'watchman']) {
+  const { recipe, bytes, names, layers } = authored(
+    new URL('../../examples-3d/figure/public/content/' + id + '.json', import.meta.url),
+  )
+  const body = layers.find(({ layer }) => layer === 0)!
+  const hidden = layers.find(({ layer }) => layer === 30)!
+  const worn = layers.filter(({ layer }) => recipe.outfit[layer - 1]?.worn)
+  test('RST-141 ' + id + ' boots enclose every toe and hide it', () => {
+    const boots = layers.find(({ layer }) => recipe.outfit[layer - 1]?.slot === 'feet')!
+    const toe = (index: number) => names[body.joints[4 * index]!]!.startsWith('ball_')
+    assert.equal(Array.from(body.indices).filter(toe).length, 0)
+    assert.ok(Array.from(hidden.indices).filter(toe).length > 100)
+    const around = points(boots)
+    const faces = corners(boots).map((face) => face.map((index) => around[index]!))
+    let toes = 0
+    for (const [index, point] of points(body).entries()) {
+      if (!toe(index)) continue
+      toes++
+      for (const [x, y, z] of [
+        [1, 0, 0],
+        [-1, 0, 0],
+        [0, 1, 0],
+        [0, -1, 0],
+        [0, 0, 1],
+        [0.7, 0, 0.7],
+        [-0.7, 0, 0.7],
+      ] as const) {
+        const from = { ...point, y: Math.max(point.y, 0.002) }
+        assert.ok(
+          faces.some((face) => beside(from, face, 0.2) && strike(from, { x, y, z }, face) < 0.2),
+          `toe vertex ${index} shows towards ${[x, y, z].join()}`,
+        )
+      }
+    }
+    assert.ok(toes > 100)
+  })
+  test('RST-142 ' + id + ' keeps skin under its cloth at rest and through four actions', { timeout: 120000 }, () => {
+    const play = walker(bytes)
+    try {
+      const cloths = worn.map((layer) => {
+        const sheet = points(layer)
+        return {
+          layer,
+          faces: corners(layer).map((face) => ({ face, triangle: face.map((vertex) => sheet[vertex]!) })),
+        }
+      })
+      const rest = points(body)
+      // Find the outermost cloth over each visible vertex. Skin may pass an inner layer while that one hides it.
+      const covers = [...new Set(Array.from(body.indices))].flatMap((index) => {
+        const normal = { x: body.normals[3 * index]!, y: body.normals[3 * index + 1]!, z: body.normals[3 * index + 2]! }
+        let far = 0
+        let found: { index: number; cloth: number; face: number[]; side: number } | undefined
+        for (const [cloth, { faces }] of cloths.entries())
+          for (const { face, triangle } of faces) {
+            if (!beside(rest[index]!, triangle, 0.05)) continue
+            const distance = strike(rest[index]!, normal, triangle)
+            if (distance > 0.05 || distance <= far) continue
+            far = distance
+            found = { index, cloth, face, side: Math.sign(height(rest[index]!, triangle)) }
+          }
+        return found ? [found] : []
+      })
+      assert.ok(covers.length > 100)
+      for (const [name, change] of Object.entries(actions)) {
+        Object.assign(play.intent, { action: undefined, crouch: 0, speed: 0, phase: 0 }, change)
+        for (let i = 0; i < 4; i++) play.step()
+        const flesh = skin(body, play.matrices)
+        const posed = cloths.map(({ layer }) => skin(layer, play.matrices))
+        const through = covers.flatMap(({ index, cloth, face, side }) => {
+          const depth =
+            side *
+            height(
+              flesh[index]!,
+              face.map((vertex) => posed[cloth]![vertex]!),
+            )
+          return depth < -0.001 ? [{ index, bone: names[body.joints[4 * index]!], cloth, depth }] : []
+        })
+        assert.deepEqual(through, [], name)
+      }
+    } finally {
+      play.close()
+    }
+  })
+}

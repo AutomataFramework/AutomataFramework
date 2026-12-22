@@ -130,7 +130,12 @@ export async function loadFigureDraws3D(backend: GraphicsBackend3D, options: Opt
       }
       bindings.set(geometry, { attributes, particles, rig, order })
     })
-    prepared.set(id, { parts, order, layerMask: 0xffffffff })
+    const mask =
+      modelExtras && typeof modelExtras === 'object' && 'automataLayerMask' in modelExtras
+        ? modelExtras.automataLayerMask
+        : 0xffffffff
+    if (typeof mask !== 'number') throw Error(path + ' has an invalid layer mask.')
+    prepared.set(id, { parts, order, layerMask: layerMask3D(mask) })
   }
   giveFigures3D(figures, own)
   return { manifest, read, figureModels }

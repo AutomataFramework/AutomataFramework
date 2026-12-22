@@ -6,6 +6,7 @@ import { automataBase3D } from '@automataframework/base-3d'
 import { boneNames3D, readGlb3D, readRig3D } from '@automataframework/3d/scene'
 import {
   appearance3D,
+  authorFigure3D,
   appearanceKinds3D,
   controlLimits3D,
   defaultAppearance3D,
@@ -19,10 +20,15 @@ const recipe = JSON.parse(example)
 
 test('RST-35 the published recipe matches the spec and keeps custom colours by default', () => {
   const spec = readFileSync(
-    join(import.meta.dir, '../../../docs/superpowers/specs/2026-12-20-step-23-3d-reset-builders-and-modern-design.md'),
+    join(
+      import.meta.dir,
+      '../../../docs/superpowers/specs/2026-12-21-step-23-ports-adapters-unified-look-and-seams-design.md',
+    ),
     'utf8',
   )
-  expect(recipe).toEqual(JSON.parse(spec.split('#### The appearance recipe')[1]!.split('```json')[1]!.split('```')[0]!))
+  expect(recipe.outfit).toEqual(
+    JSON.parse('{' + spec.split('#### Format 2 of the recipe')[1]!.split('```json')[1]!.split('```')[0]! + '}').outfit,
+  )
   const checked = appearance3D(recipe)
   expect(checked).toMatchObject({ ...recipe, colours: 'custom', body: { ...recipe.body, headTilt: 0 } })
   expect(validateAppearance3D(example)).toEqual({ ok: true, value: checked })
@@ -39,8 +45,8 @@ for (const { id, asset } of automataBase3D) {
     if (!model.ok) throw Error(model.problems[0]!.message)
     const rig = readRig3D(model.value, asset.path, boneNames3D('own'))
     if (!rig.ok) throw Error(rig.problems[0]!.message)
-    for (const section of defaults.garment.sections)
-      expect(rig.value.joints.map(({ name }) => name)).toContain(section.landmark)
+    for (const section of defaults.outfit[0]!.panels[0]!.along)
+      expect(rig.value.joints.map(({ name }) => name)).toContain(String(section.at))
     const limits = controlLimits3D(id)
     for (const group of ['body', 'face'] as const) {
       expect(Object.keys(limits[group])).toHaveLength(group === 'body' ? 22 : 18)
@@ -75,18 +81,27 @@ function refused(data: unknown, path: string, marker: string) {
 }
 
 test('RST-35 errors point to the field or the nearest parent of a missing field', () => {
-  const { body, garment, hair } = recipe
+  const {
+    body,
+    outfit: [garment],
+    hair,
+  } = recipe
   refused({ ...recipe, body: { ...body, size: 1 } }, 'body.size', '"size"')
   refused(
-    { ...recipe, garment: { ...garment, fabric: { ...garment.fabric, shoes: undefined } } },
-    'garment.fabric.shoes',
+    { ...recipe, outfit: [{ ...garment, fabric: { ...garment.fabric, trim: undefined } }] },
+    'outfit.0.fabric.trim',
     '"fabric"',
   )
   refused({ ...recipe, body: { ...body, height: 800 } }, 'body.height', '"height"')
-  refused({ ...recipe, garment: { ...garment, sections: garment.sections.slice(1) } }, 'garment.sections', '"sections"')
-  const sections = [...garment.sections]
-  sections.splice(1, 0, { landmark: 'spine_05', ease: 0.02 })
-  refused({ ...recipe, garment: { ...garment, sections } }, 'garment.sections.2.landmark', '"spine_04"')
+  const [panel, ...others] = garment.panels
+  const invalid = (along: unknown[]) => ({
+    ...recipe,
+    outfit: [{ ...garment, panels: [{ ...panel, along }, ...others] }],
+  })
+  refused(invalid(panel.along.slice(1, 2)), 'outfit.0.panels.0.along', '"along"')
+  const stations = [...panel.along]
+  stations.splice(1, 0, { at: 'spine_05', ease: 0.02 })
+  refused(invalid(stations), 'outfit.0.panels.0.along.2.at', '"spine_04"')
   refused({ ...recipe, hair: { ...hair, guide: [[0, 1, 0]] } }, 'hair.guide', '"guide"')
   refused(
     { ...recipe, hair: { ...hair, pieces: [{ width: 1, guide: hair.guide }] } },
@@ -95,13 +110,58 @@ test('RST-35 errors point to the field or the nearest parent of a missing field'
   )
 })
 
+test('RST-144 a tailored garment names real panels and keeps boot trims on the feet', () => {
+  const boots = {
+    id: 'boots',
+    slot: 'feet',
+    worn: true,
+    thickness: 0.004,
+    cut: 'tailored',
+    weave: 'leather',
+    pattern: 'solid',
+    fabric: { shell: '#4d3325', lining: '#241a14', trim: '#6b4a33' },
+    panels: [
+      {
+        id: 'upper',
+        on: 'foot-left',
+        around: [-0.5, 0.5],
+        nu: 9,
+        nv: 9,
+        along: [0, 1].map((at) => ({ at, ease: 0.006 })),
+      },
+    ],
+    trims: [{ kind: 'laces', panel: 'upper', rows: 5 }],
+  }
+  const wear = (change: object) => ({ ...recipe, outfit: [{ ...boots, ...change }] })
+  const hair = { ...recipe.hair, lift: 0.3, wave: 0.5, flick: -0.2, sweep: 0.4, shag: 0.6 }
+  expect(validateAppearance3D({ ...wear({}), hair }).ok).toBe(true)
+  refused({ ...recipe, hair: { ...hair, lift: 0.7 } }, 'hair.lift', '"lift"')
+  refused(wear({ trims: [{ kind: 'laces', panel: 'tongue', rows: 5 }] }), 'outfit.0.trims.0.panel', '"tongue"')
+  refused(wear({ cut: 'close' }), 'outfit.0.trims.0.panel', '"panel"')
+  const [upper] = boots.panels
+  const along = [
+    { at: 'crotch', ease: 0.01 },
+    { at: 'spine_01', ease: 0.01 },
+  ]
+  refused(wear({ panels: [{ ...upper, on: 'torso', along }] }), 'outfit.0.trims.0.panel', '"panel"')
+  refused(wear({ panels: [{ ...upper, on: 'head' }], trims: [] }), 'outfit.0.panels.0.on', '"on"')
+  refused(
+    wear({ cut: 'close', panels: [{ ...upper, on: 'sling-left', along }], trims: [] }),
+    'outfit.0.panels.0.on',
+    '"on"',
+  )
+})
+
 test('RST-35 all colour slots opt into the nearest Resurrect 64 suggestion together', () => {
   const hex = '#fffefe'
-  const fabric = Object.fromEntries(Object.keys(recipe.garment.fabric).map((key) => [key, hex]))
+  const fabric = Object.fromEntries(Object.keys(recipe.outfit[0].fabric).map((key) => [key, hex]))
   const data = {
     ...recipe,
     skin: hex,
-    garment: { ...recipe.garment, fabric },
+    outfit: [
+      { ...recipe.outfit[0], fabric },
+      { ...recipe.outfit[0], id: 'spare', worn: false, fabric },
+    ],
     hair: { ...recipe.hair, base: hex, highlight: hex },
   }
   expect(appearance3D(data)).toMatchObject(data)
@@ -109,7 +169,7 @@ test('RST-35 all colour slots opt into the nearest Resurrect 64 suggestion toget
   const source = JSON.stringify({ ...data, colours: 'automata' }, null, 2)
   const result = validateAppearance3D(source)
   if (result.ok) throw Error('Accepted off-palette colours')
-  expect(result.problems).toHaveLength(8)
+  expect(result.problems).toHaveLength(9)
   for (const problem of result.problems) {
     expect(source.split('\n')[problem.line - 1]).toContain(hex)
     expect(problem.message).toContain('nearest colour is #ffffff')
@@ -122,4 +182,31 @@ test('the palette equals all 64 inspection colours in order', () => {
   expect(new Set(palette3D).size).toBe(64)
   for (const hex of palette3D) expect(nearestPalette3D(hex.toUpperCase())).toBe(hex)
   expect(() => nearestPalette3D('red')).toThrow()
+})
+
+test('RST-116 format 1 points to outfit and bad joins point to the offending edge', () => {
+  const previous = { format: 1, garment: {}, id: recipe.id }
+  const legacy = validateAppearance3D(JSON.stringify(previous, null, 2))
+  if (legacy.ok) throw Error('Accepted format 1')
+  expect(legacy.problems).toHaveLength(1)
+  expect(legacy.problems[0]!.message).toMatch(/^[^.]*outfit[^.]*\.$/)
+  expect(legacy.problems[0]!.line).toBe(2)
+  const checked = appearanceKinds3D.appearance3D.safeParse(previous)
+  if (checked.success) throw Error('Accepted format 1 as content')
+  expect(checked.error.issues.map((issue) => issue.message)).toEqual([legacy.problems[0]!.message])
+  const authored = authorFigure3D(recipe.base, { ...recipe, ...previous })
+  if (authored.ok) throw Error('Authored format 1')
+  expect(authored.problems.map((issue) => issue.message)).toEqual([legacy.problems[0]!.message])
+  const garment = recipe.outfit[0]
+  for (const edge of ['missing.u1', 'front.u2', 'sleeve.v1', 'front.u1']) {
+    const seams = [garment.seams[0], { id: 'bad', join: ['front.u0', edge] }]
+    const source = JSON.stringify({ ...recipe, outfit: [{ ...garment, seams }] }, null, 2)
+    const result = validateAppearance3D(source)
+    if (result.ok) throw Error('Accepted ' + edge)
+    expect(result.problems[0]).toMatchObject({
+      line: source.slice(0, source.lastIndexOf(edge)).split('\n').length,
+      path: ['outfit', 0, 'seams', 1, 'join', 1],
+    })
+  }
+  expect(validateAppearance3D({ ...recipe, outfit: [garment, { ...garment, id: 'spare' }] }).ok).toBe(false)
 })

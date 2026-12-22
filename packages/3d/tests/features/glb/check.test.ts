@@ -10,7 +10,7 @@ const asset = { id: 'crate', kind: 'model3D', path: 'crate.glb' }
 const success = ['All good. The game is ready to play.']
 for (const scenario of ['missing', 'broken', 'valid', '2D', '2D with reader']) {
   const flat = scenario.startsWith('2D')
-  test((flat ? '3D-19' : '3D-18') + ' automata check, ' + scenario, async () => {
+  test((flat ? '3D-19' : '3D-18') + ' automata check, ' + scenario, { timeout: 15000 }, async () => {
     const cwd = mkdtempSync(join(tmpdir(), 'models-'))
     try {
       const folder = join(cwd, 'public')

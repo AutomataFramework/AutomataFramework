@@ -56,16 +56,21 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: node scripts/preview.ts build preview/dist
       - id: wrangler-cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/preview-wrangler
-          key: preview-${{ runner.os }}-${{ env.WRANGLER }}
+          key: preview-${{ runner.os }}-${{ runner.arch }}-${{ env.WRANGLER }}
       - run: npm install --prefix "$HOME/preview-wrangler" "$WRANGLER" --no-audit --no-fund
         if: steps.wrangler-cache.outputs.cache-hit != 'true'
         timeout-minutes: 3
         env:
           npm_config_fetch_timeout: '30000'
           npm_config_fetch_retry_maxtimeout: '10000'
+      - if: steps.wrangler-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/preview-wrangler
+          key: ${{ steps.wrangler-cache.outputs.cache-primary-key }}
       # The first upload needs the Worker to exist; deploying makes it. On `main` every merge deploys.
       - name: Deploy the Worker on main, or the first time
         id: deploy

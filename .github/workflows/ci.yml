@@ -61,7 +61,9 @@ jobs:
             /pnpm-workspace.yaml
       - id: version
         run: |
-          echo "version=$(node -p "require('./package.json').devDependencies['@playwright/test']")" >> "$GITHUB_OUTPUT"
+          set -euo pipefail
+          version="$(node -p "require('./package.json').devDependencies['@playwright/test'] ?? ''")"
+          echo "version=${version:?Missing @playwright/test version}" >> "$GITHUB_OUTPUT"
           echo "image=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
       - id: browsers
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

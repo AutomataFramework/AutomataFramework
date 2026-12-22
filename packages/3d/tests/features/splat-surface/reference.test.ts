@@ -71,7 +71,7 @@ test('quantized rotation preserves disc radii and a zero thickness disc stays li
   expect(colour[220 * 4 + 3]).toBe(255)
 })
 
-test('near and offscreen centres disappear and a close sphere stays within its projected cap', async () => {
+test('opaque splats reach Gaussian half maximum, respect the 0.35 NDC cap and cull hidden centres', async () => {
   const backend = referenceBackend3D()
   backend.resize(200, 200)
   const surface = splatSurface3D(backend)
@@ -90,11 +90,19 @@ test('near and offscreen centres disappear and a close sphere stays within its p
     projection[15] = w
     surface.draw(batch, { position3D: { x, y: 0, z: 0.05 } }, projection, light, 3)
     backend.drawSurfaces({ background: [0, 0, 0, 1], program: surface.program, draws: [batch] })
-    return (await backend.readTargets()).owner.filter((value) => value === 3).length
+    const { owner } = await backend.readTargets()
+    const radii: number[] = []
+    for (const [index, id] of owner.entries())
+      if (id === 3) radii.push(Math.hypot((index % 200) - 99.5, Math.floor(index / 200) - 99.5) / 100)
+    return radii
   }
-  expect(await pixels(0, 0.10048)).toBe(0)
-  expect(await pixels(0.28, 0.2)).toBe(0)
-  const count = await pixels(0, 0.2)
+  expect(await pixels(0, 0.10048)).toHaveLength(0)
+  expect(await pixels(0.28, 0.2)).toHaveLength(0)
+  const distant = await pixels(0, 20)
+  expect(Math.max(...distant)).toBeCloseTo((2 / 20) * Math.sqrt(2 * Math.LN2), 2)
+  const close = await pixels(0, 0.2)
+  expect(Math.max(...close)).toBeLessThanOrEqual(0.35)
+  const count = close.length
   expect(count).toBeGreaterThan(3700)
   expect(count).toBeLessThan(3900)
 })

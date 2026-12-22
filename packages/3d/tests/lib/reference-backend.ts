@@ -97,10 +97,16 @@ function ellipses(
       b = (4 * rawY) / height ** 2,
       c = (4 * rawCross) / (width * height)
     const largest = (a + b + Math.sqrt((a - b) ** 2 + 4 * c * c)) / 2
-    const floor = Math.min(0.35, 1.5 / Math.min(width, height))
-    const gain = clamp((0.35 ** 2 - floor ** 2) / Math.max(largest, 1e-20))
-    const xx = rawX * gain + Math.min(0.75, 0.175 * width) ** 2
-    const yy = rawY * gain + Math.min(0.75, 0.175 * height) ** 2
+    const extent = skin ? 1 : 1.18
+    const cap = 0.35 / extent
+    const floor = Math.min(cap, 1.5 / Math.min(width, height))
+    const gain = clamp((cap ** 2 - floor ** 2) / Math.max(largest, 1e-20))
+    function variance(raw: number, size: number) {
+      const minimum = Math.min(0.75, (cap * size) / 2) ** 2
+      return skin ? raw * gain + minimum : Math.max(raw * gain, minimum)
+    }
+    const xx = variance(rawX, width)
+    const yy = variance(rawY, height)
     const xy = rawCross * gain
     const determinant = xx * yy - xy * xy
     if (determinant <= 0) continue
@@ -111,16 +117,16 @@ function ellipses(
     const light = { x: uniforms[36]!, y: uniforms[37]!, z: uniforms[38]! }
     const lit = retroLit(uniforms[39]!, uniforms[28]!, sign * dot3D(direction, light), uniforms[29]!)
     // Interpolate local coordinates over the two triangles after subpixel snapping.
-    const horizontalRadius = Math.sqrt(xx)
-    const shear = xy / Math.sqrt(xx)
-    const verticalRadius = Math.sqrt(determinant / xx)
+    const horizontalRadius = extent * Math.sqrt(xx)
+    const shear = (extent * xy) / Math.sqrt(xx)
+    const verticalRadius = extent * Math.sqrt(determinant / xx)
     const left = snap(x - horizontalRadius),
       right = snap(x + horizontalRadius)
     const lowLeft = snap(y - shear + verticalRadius),
       lowRight = snap(y + shear + verticalRadius)
     const highLeft = snap(y - shear - verticalRadius),
       highRight = snap(y + shear - verticalRadius)
-    const down = Math.sqrt(yy)
+    const down = extent * Math.sqrt(yy)
     for (let row = Math.max(0, Math.floor(y - down)); row < Math.min(height, y + down); row++)
       for (let column = Math.max(0, Math.floor(left)); column < Math.min(width, right); column++) {
         const index = row * width + column
@@ -131,10 +137,10 @@ function ellipses(
         const span = delta > 0 ? lowLeft - highLeft : lowRight - highRight
         if (!span || left === right) continue
         const v = 1 - u - delta / span
-        const radius = (2 * u - 1) ** 2 + (2 * v - 1) ** 2
+        const radius = extent ** 2 * ((2 * u - 1) ** 2 + (2 * v - 1) ** 2)
         const edge = clamp(2 * radius - 1)
         const coverage = 1 - edge * edge * (3 - 2 * edge)
-        if (radius > 1 || (skin ? opacity * coverage < 0.08 : opacity * Math.exp(-0.5 * radius) < 0.5)) continue
+        if (skin ? opacity * coverage < 0.08 : opacity * Math.exp(-0.5 * radius) < 0.5) continue
         owner[index] = uniforms[35]!
         depth[index] = distance
         for (let channel = 0; channel < 3; channel++)

@@ -35,8 +35,18 @@ function stepHolding(text: string, content: string): string {
 
 const browser = job(ci, 'browser')
 
+interface WorkflowStep {
+  id?: string
+  uses?: string
+  run?: string
+  if?: string
+  'timeout-minutes'?: number
+  with?: Record<string, string | boolean>
+}
+
 const { jobs } = Bun.YAML.parse(ci) as {
   jobs: {
+    timings: { steps: WorkflowStep[] }
     browser: { strategy: { matrix: { piece: number[] } } }
   }
 }
@@ -54,9 +64,9 @@ describe('pnpm comes from our cached setup step', () => {
   })
 
   test('every job that used it now uses the setup step, bounded at 3 minutes', () => {
-    expect(setupSteps(ci)).toBe(2)
+    expect(setupSteps(ci)).toBe(3)
     expect(setupSteps(preview)).toBe(1)
-    for (const name of ['fast', 'browser']) expect(setupSteps(job(ci, name))).toBe(1)
+    for (const name of ['fast', 'timings', 'browser']) expect(setupSteps(job(ci, name))).toBe(1)
   })
 })
 
@@ -115,6 +125,14 @@ describe('main browser runs', () => {
     expect(lone).toContain("if: steps.select.outputs.alone == 'true'")
     expect(lone).toContain('PLAYWRIGHT_JSON_OUTPUT_FILE: reports/piece-${{ matrix.piece }}-alone.json')
     expect(browser.indexOf('selected/alone.txt')).toBeGreaterThan(browser.indexOf('selected/piece.txt'))
+  })
+
+  test('each piece uploads available reports after failures and requires files after selection', () => {
+    const upload = stepHolding(browser, 'name: browser-report-${{ matrix.piece }}')
+    expect(upload).toContain('uses: actions/upload-artifact@')
+    expect(upload).toContain('if: always()\n')
+    expect(upload).toContain('path: reports/\n')
+    expect(upload).toContain("if-no-files-found: ${{ steps.select.outcome == 'success' && 'error' || 'ignore' }}")
   })
 
   test('browser-all checks every piece, its manifest and both its reports, and records times from all of them', () => {
@@ -187,6 +205,22 @@ describe('the browsers come from caches, not an image', () => {
     expect(browser.indexOf('setup-browsers')).toBeGreaterThan(browser.indexOf('- run: pnpm install --frozen-lockfile'))
   })
 
+  test('timings checks both exact cache entries and installs only on a miss', () => {
+    const { steps } = jobs.timings
+    const { runs } = Bun.YAML.parse(setupBrowsers) as { runs: { steps: WorkflowStep[] } }
+    for (const id of ['browsers', 'packages']) {
+      const lookup = steps.find((entry) => entry.id === id)
+      const restore = runs.steps.find((entry) => entry.id === id)
+      expect(lookup?.uses).toStartWith('actions/cache/restore@')
+      expect(lookup?.with).toEqual({ ...restore?.with, 'lookup-only': true })
+    }
+    const cold = "steps.browsers.outputs.cache-hit != 'true' || steps.packages.outputs.cache-hit != 'true'"
+    for (const action of ['actions/setup-pnpm', 'actions/setup-node@', 'actions/setup-browsers'])
+      expect(steps.find((entry) => entry.uses?.includes(action))?.if).toBe(cold)
+    expect(steps.find((entry) => entry.run?.includes('pnpm --filter . install --frozen-lockfile'))?.if).toBe(cold)
+    expect(steps.find((entry) => entry.uses?.endsWith('/setup-browsers'))?.['timeout-minutes']).toBe(5)
+  })
+
   test('setup-pnpm has one kind of job, so no `where`', () => {
     expect(setupPnpm).not.toMatch(/^\s*where:/m)
     expect(setupPnpm).not.toContain('inputs.where')
@@ -227,11 +261,52 @@ describe('every browser piece runs to its end', () => {
   })
 })
 
-// Owner, 2026-12-15 ("can we do both"): a download in a setup step counts against the job's limit; the old image's
-// stalled for 4.5 and 10 minutes (`docs/superpowers/flaky/2026-12-15-playwright-image-pull-stall.md`), so a piece
-// gets 15 minutes.
-describe('a slow download in a setup step leaves the tests their time', () => {
-  test('each browser piece may run 15 minutes', () => {
-    expect(browser).toMatch(/\n {4}timeout-minutes: 15\n/)
-  })
+test('each browser piece has 40 minutes for setup and the full suite', () => {
+  expect(browser).toMatch(/\n {4}timeout-minutes: 40\n/)
+})
+
+test('preview installs the pinned Wrangler only on a miss before using the token', () => {
+  const cache = step(preview, '- id: wrangler-cache')
+  expect(cache).toContain('uses: actions/cache/restore@')
+  expect(cache).toContain('path: ~/preview-wrangler')
+  expect(cache).toContain('key: preview-${{ runner.os }}-${{ runner.arch }}-${{ env.WRANGLER }}')
+  const install = stepHolding(preview, 'npm install --prefix')
+  expect(install).toContain("if: steps.wrangler-cache.outputs.cache-hit != 'true'")
+  expect(install).toContain('timeout-minutes: 3')
+  expect(install).toContain('npm_config_fetch_timeout:')
+  expect(install).toContain('"$HOME/preview-wrangler" "$WRANGLER"')
+  expect(install).not.toContain('secrets.')
+  const save = stepHolding(preview, 'uses: actions/cache/save@')
+  expect(save).toContain("if: steps.wrangler-cache.outputs.cache-hit != 'true'")
+  expect(save).toContain('path: ~/preview-wrangler')
+  expect(save).toContain('key: ${{ steps.wrangler-cache.outputs.cache-primary-key }}')
+  expect(preview.indexOf(save)).toBeGreaterThan(preview.indexOf(install))
+  expect(preview.indexOf(save)).toBeLessThan(preview.indexOf('id: deploy'))
+  for (const command of ['deploy', 'versions upload'])
+    expect(preview).toContain(`"$HOME/preview-wrangler/node_modules/.bin/wrangler" ${command}`)
+})
+
+test('both fresh runs bound installs and save only npm content before using keys', () => {
+  const workflow = Bun.YAML.parse(read('.github/workflows/fresh-agent.yml')) as {
+    env: Record<string, string>
+    jobs: Record<string, { steps: WorkflowStep[] }>
+  }
+  expect(workflow.env.npm_config_fetch_timeout).toBe('30000')
+  for (const name of ['claude', 'opencode']) {
+    const steps = workflow.jobs[name]?.steps ?? []
+    const restore = steps.findIndex((entry) => entry.uses?.startsWith('actions/cache/restore@'))
+    const make = steps.findIndex((entry) => entry.run?.includes('npm create'))
+    const install = steps.findIndex((entry) => entry.run?.includes('npm install --silent'))
+    const save = steps.findIndex((entry) => entry.uses?.startsWith('actions/cache/save@'))
+    const secret = steps.findIndex((entry) => JSON.stringify(entry).includes('secrets.'))
+    expect(restore).toBeGreaterThanOrEqual(0)
+    expect(restore < make && make < install && install < save && save < secret).toBe(true)
+    for (const index of [restore, save]) expect(steps[index]?.with?.path).toBe('~/.npm/_cacache')
+    expect(steps[restore]?.with?.key).toContain('${{ github.job }}')
+    expect(steps[make]?.run).toContain('npm create --yes automata@"$STARTER" game')
+    for (const index of [make, install]) {
+      expect(steps[index]?.['timeout-minutes']).toBe(3)
+      expect(steps[index]?.run).toContain('--prefer-offline')
+    }
+  }
 })

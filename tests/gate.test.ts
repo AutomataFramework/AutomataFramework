@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs'
 interface Job {
   name?: string
   if?: string
+  'runs-on'?: string
   needs?: string | string[]
   'timeout-minutes'?: number
   steps: { with?: Record<string, unknown>; run?: string; if?: string; env?: Record<string, string> }[]
@@ -76,6 +77,7 @@ test('every change gets one fast install and all checks, only main gets journey 
   expect(jobs['commit-authors']).toBeUndefined()
   for (const job of ['timings', 'browser', 'browser-all'])
     expect(jobs[job]?.if).toBe("github.event_name == 'push' && github.ref == 'refs/heads/main'")
+  expect(jobs.timings?.['runs-on']).toBe(jobs.browser?.['runs-on'])
   expect(jobs.browser?.needs).toBe('timings')
   expect(jobs['browser-all']?.needs).toBe('browser')
   expect(gate.if).toBe('always()')

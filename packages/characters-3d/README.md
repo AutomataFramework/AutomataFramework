@@ -140,6 +140,16 @@ and writes `built/keeper.glb` and `built/keeper.json` under `public`. The figure
 the mesh. Baking adds `built/keeper.splat.glb`. Choose `"surface": "splat"` in a separate
 figure file using the same model to keep both surfaces available after rebuilding.
 
+The generated figure requests 48,000 splats with extra face detail. Its `bake.interpolateBindings`
+setting keeps samples inside triangles and blends the four strongest influences. At joint seams this
+can differ from the exact deformed triangle. Omit the setting to constrain samples to compatible
+bindings. Copy the bake settings to any separate splat figure using the same model.
+
+Each vertex carries one unsigned byte in `_REGION`. Body, skull, left hand, right hand, face and hair
+use 0 through 5 respectively. Eyes use 8, lips 9 and brows 10. Clothing and footwear use 16 plus the
+outfit layer. Each splat inherits its strongest corner’s region. Custom skin tones retain texture
+shading and facial paint.
+
 In Node, call `authorFigure3D(recipe.base, recipe)` from the author entry. You can also pass
 `{ id: recipe.base, bytes }` as the first argument. The bytes must match the published base.
 On success, `result.value.bytes` holds the mesh. Pass those bytes or `result.value` to

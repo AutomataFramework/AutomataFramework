@@ -8,7 +8,7 @@ type ShapedBody3D = ReturnType<typeof sculptBody3D>
 type Face = Appearance3D['face']
 
 // Landmarks in millimetres on the two published meshes, measured before resizing or tilting the head.
-const landmarks = {
+export const landmarks = {
   'automata-boy': { centre: 0.00485, nose: 1580, front: 138, eye: 37, mouth: -34, chin: -78 },
   'automata-girl': { centre: -1.204, nose: 1467, front: 109, eye: 34, mouth: -33, chin: -71 },
 }

@@ -107,7 +107,8 @@ ${skinned ? skinGLSL : ''}
  layout(location=0) out vec4 colour;layout(location=1) out uint owner;
  void main(){
  ${fading ? 'if(gl_FragCoord.z>=texelFetch(sceneDepth,ivec2(gl_FragCoord.xy),0).r) discard;' : ''}
- if(dot(local,local)>1.||pigment.a*exp(-0.5*dot(local,local))<0.5)discard;
+ float radius=dot(local,local);
+ if(radius>1.||${skinned ? '(1.-smoothstep(0.5,1.,radius))*pigment.a<0.08' : 'pigment.a*exp(-0.5*radius)<0.5'})discard;
  colour=vec4(pigment.rgb*data[8].rgb,lit);owner=uint(data[8].w);
  }`,
     wgsl: `${skinned ? skinWGSL : ''}
@@ -153,7 +154,8 @@ ${skinned ? skinGLSL : ''}
  ${fading ? '@group(0) @binding(4) var sceneDepth:texture_depth_2d;' : ''}
  @fragment fn fragment(point:Vertex)->Result{
  ${fading ? 'if(point.position.z>=textureLoad(sceneDepth,vec2i(point.position.xy),0)){discard;}' : ''}
- if(dot(point.local,point.local)>1.||point.pigment.a*exp(-0.5*dot(point.local,point.local))<0.5){discard;}
+ let radius=dot(point.local,point.local);
+ if(radius>1.||${skinned ? '(1.-smoothstep(0.5,1.,radius))*point.pigment.a<0.08' : 'point.pigment.a*exp(-0.5*radius)<0.5'}){discard;}
  return Result(vec4f(point.pigment.rgb*data.colour.rgb,point.lit),u32(data.colour.w));
  }`,
   }

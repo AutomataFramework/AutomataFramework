@@ -1,3 +1,4 @@
+import { bodyRegions3D } from '../skin-paint/skin.ts'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { automataBase3D } from '@automataframework/base-3d'
@@ -78,7 +79,8 @@ export function authorFigure3D(
     const body = shapeFace3D(shaped, recipe.face)
     const garment = buildOutfit3D(body, recipe.outfit)
     const hair = buildHair3D(body, recipe.hair)
-    const { coordinates, png } = buildAtlas3D(body, garment, hair, recipe, palette)
+    const regions = bodyRegions3D(body, shaped.faceFrame.reference)
+    const { coordinates, png } = buildAtlas3D(body, garment, hair, recipe, palette, regions)
     const { parts, particles, mask, covered } = outfitLayers3D(body, garment, hair, recipe.outfit, coordinates)
     const record: AuthorRecord3D = {
       base: id,
@@ -90,13 +92,16 @@ export function authorFigure3D(
       triangles: parts.reduce((total, { mesh }) => total + mesh.indices.length / 3, 0),
     }
     const pieces: Buffer[] = []
-    const bufferViews: { buffer: number; byteOffset: number; byteLength: number }[] = []
+    const bufferViews: { buffer: number; byteOffset: number; byteLength: number; byteStride?: number }[] = []
     const accessors: object[] = []
     let byteLength = 0
-    function view(array: Uint8Array | Float32Array | Uint32Array) {
-      const data = Buffer.from(array.buffer, array.byteOffset, array.byteLength)
+    function view(array: Uint8Array | Float32Array | Uint32Array, padded = false) {
+      const data = padded
+        ? Buffer.alloc(array.length * 4)
+        : Buffer.from(array.buffer, array.byteOffset, array.byteLength)
+      if (padded) array.forEach((value, index) => (data[index * 4] = value))
       pieces.push(data)
-      bufferViews.push({ buffer: 0, byteOffset: byteLength, byteLength: data.length })
+      bufferViews.push({ buffer: 0, byteOffset: byteLength, byteLength: data.length, ...(padded && { byteStride: 4 }) })
       byteLength += data.length
       return bufferViews.length - 1
     }
@@ -105,15 +110,26 @@ export function authorFigure3D(
       const type = width === 16 ? 'MAT4' : width === 1 ? 'SCALAR' : 'VEC' + width
       const limits = width === 3 && array instanceof Float32Array ? bounds3D(array) : {}
       return (
-        accessors.push({ bufferView: view(array), componentType, count: array.length / width, type, ...limits }) - 1
+        accessors.push({
+          bufferView: view(array, width === 1 && componentType === 5121),
+          componentType,
+          count: array.length / width,
+          type,
+          ...limits,
+        }) - 1
       )
     }
     // Seen and covered skin are two sets of triangles over the same vertices.
     const written = new Map<Float32Array, Record<string, number>>()
-    function attributes({ mesh, uv, binding }: (typeof parts)[number]) {
+    function attributes({ mesh, uv, binding, extras }: (typeof parts)[number]) {
       const known = written.get(mesh.positions)
       if (known) return known
+      const tag = extras.automataLayer === 31 ? 5 : 16 + extras.automataLayer
       const result = {
+        _REGION: add(
+          mesh.positions === body.positions ? regions : new Uint8Array(mesh.positions.length / 3).fill(tag),
+          1,
+        ),
         POSITION: add(mesh.positions, 3),
         NORMAL: add(mesh.normals, 3),
         TEXCOORD_0: add(new Float32Array(uv), 2),
@@ -147,6 +163,7 @@ export function authorFigure3D(
     const output = packGlb3D(
       {
         extras: {
+          automataRegions: 1,
           automataCovered: covered,
           automataLayerMask: mask,
           automataCloth: particles.map(({ mesh, vertex, pinned, neighbors }) => {

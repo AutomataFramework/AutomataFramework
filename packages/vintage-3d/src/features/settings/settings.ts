@@ -73,5 +73,5 @@ export const vintageDefaults3D: VintageSettings3D = {
   edges: false,
   hybridScreen: false,
   bloom: true,
-  splatLod: { nearPixels: 120, farPixels: 28, farStride: 5, nearScale: 1.16 },
+  splatLod: { nearPixels: 120, farPixels: 28, farStride: 5, nearScale: 1 },
 }

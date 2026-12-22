@@ -157,6 +157,7 @@ export const parted: Record<string, Part[]> = {
     { name: 'hair-texture', budget: 80, features: ['hair-texture'] },
     { name: 'scalp', budget: 250, features: ['scalp'] },
     { name: 'hair-build', budget: 250, features: ['hair-build'] },
+    { name: 'skin-paint', budget: 100, features: ['skin-paint'] },
     { name: 'atlas', budget: 200, features: ['atlas'] },
     { name: 'body-cover', budget: 150, features: ['body-cover'] },
     { name: 'outfit', budget: 150, features: ['outfit'] },

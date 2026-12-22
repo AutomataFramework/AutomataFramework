@@ -16,9 +16,17 @@ function checked<Value>(result: Result<Value>) {
 const hash = (data: Uint8Array | string) => createHash('sha256').update(data).digest('hex')
 type Primitive = { attributes: { POSITION: number } }
 const fingerprints = {
-  keeper: 'e4d52f20bdc50bfa5687450da442f6f226e91e38902415c81c23eeb7d79830f2',
-  watchman: 'ddc518cd47ad67d8aef22a380f2de5b47b42f7d2a9320b601aaca9f64056c613',
+  keeper: '91d09d873518a6b1fb92e402451810dfb788fb347d9a9ac9c41589e819f95909',
+  watchman: '2ece277f18e61ea40342984504a68909804d48782a45770eb2463c5a13aa568b',
 }
+const regionHashes = new Map([
+  ['keeper', '499246e80c5a7fd52f021425a4f9c48fe1f30edfcd96ec869c7bf7f5287dc617'],
+  ['watchman', '0f6ea413d95572046f4749469a82656b13c075dafe8a4c9dd25bb79eeae967bc'],
+])
+const detailedRegions = new Map([
+  ['keeper', '89569600eed5bf966f5cc326213134c7fe3ca3763ca11d74987ae4c17e8b9318'],
+  ['watchman', '6c696010111f8fb9df3011c8dda88055518adbb5f598aa7ea5d36d994c7b6cf5'],
+])
 const layer = (extras: unknown) => (extras as { automataLayer: number }).automataLayer
 const count = (parts: { indices: ArrayLike<number> }[]) => parts.reduce((sum, part) => sum + part.indices.length / 3, 0)
 /** Triangles with two corners in one place. */
@@ -82,6 +90,12 @@ for (const [id, fingerprint] of Object.entries(fingerprints)) {
         assert.equal(accessor.type, 'VEC4')
         assert.equal(accessor.count, part.positions.length / 3)
       }
+    for (const part of model.meshes) {
+      const accessor = json.accessors[part.attributes['_REGION']!]
+      assert.equal(accessor.componentType, 5121)
+      assert.equal(accessor.type, 'SCALAR')
+      assert.equal(part.regions?.length, part.positions.length / 3)
+    }
     const binding = checked(readSkin3D(model, id))
 
     assert.equal(binding.joints.length, 63)
@@ -92,6 +106,21 @@ for (const [id, fingerprint] of Object.entries(fingerprints)) {
     }
     const options = { count: 20000, seed: 1, density: { face: 4, hands: 3 }, names: { names: 'humanoid' as const } }
     const baked = checked(readSplats3D(id, checked(bakeModel3D(id, figure.bytes, options))))
+    const cloud = baked.splats[0]!
+    assert.ok(cloud.regions instanceof Uint8Array)
+    assert.equal(cloud.regions.length, options.count)
+    assert.equal(hash(cloud.regions), regionHashes.get(id))
+    assert.deepEqual(new Set(cloud.regions), new Set([0, 1, 2, 3, 4, 5, 8, 9, 10, 17, 18, 19, 20, 21]))
+    assert.ok(cloud.opacity.every((alpha) => alpha > 0.5 && alpha < 1))
+    const detail = { ...options, count: 48000, interpolateBindings: true, density: { face: 16, hands: 3 } }
+    const detailed = checked(readSplats3D(id, checked(bakeModel3D(id, figure.bytes, detail)))).splats[0]!
+    assert.equal(detailed.regions!.length, detailed.positions.length / 3)
+    assert.equal(hash(detailed.regions!), detailedRegions.get(id))
+    const face = detailed.regions!.indexOf(8)
+    const garment = detailed.regions!.indexOf(17)
+    assert.ok(face >= 0 && garment >= 0)
+    assert.ok(detailed.scales[3 * face]! < detailed.scales[3 * garment]!)
+    assert.ok(detailed.scales[3 * face]! < cloud.scales[3 * cloud.regions.indexOf(8)]!)
     const weights = checked(readSkin3D(baked, id))
     assert.deepEqual(
       weights.joints.map((j) => j.name),

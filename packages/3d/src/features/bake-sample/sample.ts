@@ -1,10 +1,17 @@
+import { clamp } from '@automataframework/core'
 import { boneNames3D } from '../bone-names/names.ts'
 import type { Skin3D } from '../gltf-skins/read.ts'
 import type { Model3D } from '../gltf-meshes/model.ts'
 import { ModelError } from '../glb/read.ts'
 
 export type RigNames3D = { names: 'humanoid' | 'own'; joints?: Record<string, string> }
-export type BakeOptions3D = { seed: number; count: number; density: { face: number; hands: number }; names: RigNames3D }
+export type BakeOptions3D = {
+  interpolateBindings?: boolean | undefined
+  seed: number
+  count: number
+  density: { face: number; hands: number }
+  names: RigNames3D
+}
 function generator(seed: number) {
   return () => {
     seed = (seed + 0x6d2b79f5) | 0
@@ -26,6 +33,18 @@ function factors(skin: Skin3D, { names, density }: BakeOptions3D) {
     return 1
   })
 }
+export function authoredRegions(model: Model3D) {
+  const extras = model.source.extras
+  return !!extras && typeof extras === 'object' && 'automataRegions' in extras && extras.automataRegions === 1
+}
+
+function spacing(region: number, density: BakeOptions3D['density']) {
+  if (region === 4 || (region >= 8 && region <= 10)) return 0.002 * Math.sqrt(4 / density.face)
+  if (region >= 16) return 0.0029
+  if (region === 2 || region === 3) return 0.0032 * Math.sqrt(3 / density.hands)
+  return region === 1 || region === 5 ? 0.0032 : 0.0042
+}
+
 type Triangle = { triangle: number; part: number; corners: number[]; normal: number[]; factor: number; end: number }
 export function triangles(model: Model3D, skin: Skin3D | undefined, options: BakeOptions3D) {
   const regions = skin ? factors(skin, options) : []
@@ -44,8 +63,10 @@ export function triangles(model: Model3D, skin: Skin3D | undefined, options: Bak
   let triangle = 0
   for (const { part } of parts) {
     const { positions, indices } = model.meshes[part]!
+    const tags = authoredRegions(model) && model.meshes[part]!.regions
     const weights = skin?.primitives[part]
     function density(index: number) {
+      if (tags) return 1 / (0.82 * spacing(tags[index]!, options.density) ** 2)
       if (!weights) return 1
       let value = 0
       for (let slot = index * 4; slot < index * 4 + 4; slot++)
@@ -79,17 +100,71 @@ export function triangles(model: Model3D, skin: Skin3D | undefined, options: Bak
   if (!total) throw new ModelError('has no triangles with area')
   return { result, total }
 }
+const key = (x: number, y: number, z: number) => (x * 4096 + y) * 4096 + z
+// Pick the least crowded of several uniform samples. Neighbouring triangles
+// share a grid so narrow faces and UV seams do not create rows of gaps.
+function spread(random: () => number, cell: number) {
+  const grid = new Map<number, number[]>()
+  return (positions: number[], corners: number[], radius: number) => {
+    let best = -1,
+      selected = 0
+    let shares: number[] = [],
+      point: number[] = []
+    for (let trial = 0; trial < 8; trial++) {
+      const root = Math.sqrt(random()),
+        third = random()
+      const candidate = [1 - root, root * (1 - third), root * third]
+      const axis = (i: number) =>
+        corners.reduce((sum, vertex, j) => sum + positions[vertex * 3 + i]! * candidate[j]!, 0)
+      const x = axis(0),
+        y = axis(1),
+        z = axis(2)
+      const column = Math.floor(x / cell),
+        row = Math.floor(y / cell),
+        depth = Math.floor(z / cell)
+      let distance = clamp(radius, 0, cell) ** 2
+      for (let a = column - 1; a <= column + 1; a++)
+        for (let b = row - 1; b <= row + 1; b++)
+          for (let c = depth - 1; c <= depth + 1; c++) {
+            const near = grid.get(key(a, b, c))
+            if (!near) continue
+            for (let i = 0; i < near.length; i += 3)
+              distance = clamp((x - near[i]!) ** 2 + (y - near[i + 1]!) ** 2 + (z - near[i + 2]!) ** 2, 0, distance)
+          }
+      if (distance <= best) continue
+      best = distance
+      shares = candidate
+      point = [x, y, z]
+      selected = key(column, row, depth)
+      if (best >= radius ** 2) break
+    }
+    const bucket = grid.get(selected) ?? []
+    bucket.push(...point)
+    grid.set(selected, bucket)
+    return shares
+  }
+}
+
 export function* samples(model: Model3D, skin: Skin3D | undefined, options: BakeOptions3D) {
   const { result, total } = triangles(model, skin, options)
+  const authored = authoredRegions(model)
   const random = generator(options.seed)
+  const distribute = authored && options.interpolateBindings && spread(random, 0.003 * Math.sqrt(total / options.count))
   let slot = 0
   for (let index = 0; index < options.count; index++) {
     const place = ((index + random()) / options.count) * total
     while (slot < result.length - 1 && result[slot]!.end <= place) slot++
+    const triangle = result[slot]!
+    // Normalise the native sample count to the requested budget without changing regional ratios.
+    let size = authored
+      ? 0.94 * Math.sqrt(total / (options.count * triangle.factor * 0.82))
+      : 1.274 * Math.sqrt(3) * Math.sqrt(total / (options.count * triangle.factor * Math.PI))
+    if (distribute) {
+      yield { ...triangle, size, shares: distribute(model.meshes[triangle.part]!.positions, triangle.corners, size) }
+      continue
+    }
     const root = Math.sqrt(random()),
       third = random()
-    const triangle = result[slot]!
-    let size = 1.274 * Math.sqrt(3) * Math.sqrt(total / (options.count * triangle.factor * Math.PI))
     const shares = [1 - root, root * (1 - third), root * third]
     const primitive = skin?.primitives[triangle.part]
     if (primitive && '_CLOTH_PARTICLES' in model.meshes[triangle.part]!.attributes) {
@@ -116,7 +191,7 @@ export function* samples(model: Model3D, skin: Skin3D | undefined, options: Bake
       })
       // Corner projection concentrates samples. Compensate for the lost area
       // in proportion to the discarded barycentric mass.
-      size *= Math.sqrt(1 + (1 - sum) / 2)
+      if (!authored) size *= Math.sqrt(1 + (1 - sum) / 2)
       for (let i = 0; i < 3; i++) shares[i] = shares[i]! / sum
     }
     yield { ...triangle, size, shares }

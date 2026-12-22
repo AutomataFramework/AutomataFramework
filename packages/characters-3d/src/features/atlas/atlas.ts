@@ -1,3 +1,4 @@
+import { bodyRegions3D, dyeSkin3D } from '../skin-paint/skin.ts'
 import { inflateSync } from 'node:zlib'
 import { convertPicture3D, dilateGutter, uvCoverage, writePng } from '@automataframework/build-3d'
 import type { Appearance3D } from '../appearance-schema/schema.ts'
@@ -79,11 +80,12 @@ function scalpColour(body: BodyMesh, pixels: Uint8Array) {
 
 type Surface = ReturnType<typeof surface>
 export function buildAtlas3D(
-  body: BodyMesh,
+  body: BodyMesh & { faceFrame?: { reference: Float32Array } },
   outfit: { layers: (Pick<Surface, 'indices'> & { patches: Patch3D[]; joints: number[] })[] },
   hair: Surface,
   recipe: Appearance3D,
   palette?: readonly string[],
+  regions = bodyRegions3D(body, body.faceFrame?.reference ?? body.positions),
 ) {
   const image = { width: size, height: size, pixels: new Uint8Array(size * size * 4) }
   const { pixels } = image
@@ -94,7 +96,8 @@ export function buildAtlas3D(
     for (let channel = 0; channel < 3; channel++) pixels[at + channel] = shades[from + channel]!
     pixels[at + 3] = 255
   }
-  const skin = recipe.skin === 'source' ? sourceSkin(body) : undefined
+  const skin = sourceSkin(body)
+  if (recipe.skin !== 'source') dyeSkin3D(body, regions, skin, tile, channels(recipe.skin))
   const patches = outfit.layers.flatMap((layer) => layer.patches)
   const slots = packPatches3D(patches, tile, size)
   const fabric: number[] = []
@@ -115,12 +118,11 @@ export function buildAtlas3D(
         )
   }
   const bright = channels(recipe.hair.highlight)
-  const under = skin ? scalpColour(body, skin) : channels(recipe.skin)
+  const under = scalpColour(body, skin)
   const base = channels(recipe.hair.base)
   for (let y = 0; y < tile; y++) {
-    if (skin) pixels.set(skin.subarray(y * tile * 4, (y + 1) * tile * 4), y * size * 4)
+    pixels.set(skin.subarray(y * tile * 4, (y + 1) * tile * 4), y * size * 4)
     for (let x = 0; x < tile; x++) {
-      if (!skin) paint(x, y, recipe.skin)
       const tone = hairTone3D((x - 10) / (tile - 20), clamp((y - 10) / (tile - 20)))
       const shine = tone[0],
         light = tone[1],

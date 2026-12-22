@@ -153,7 +153,7 @@ test('all three patterns and three fabric colours', () => {
   }
 })
 
-test('a custom skin replaces the source alongside the painted fabrics', { timeout: 30_000 }, () => {
+test('a custom skin preserves facial paint and shading alongside the painted fabrics', { timeout: 30_000 }, () => {
   const recipe = defaultAppearance3D('automata-boy')
   recipe.skin = '#123456'
   recipe.outfit[0]!.pattern = 'sash'
@@ -180,6 +180,15 @@ test('a custom skin replaces the source alongside the painted fabrics', { timeou
           colours.delete(rows.readUIntBE(pixel, 3))
         }
       }
+      const pixel = (x: number, y: number) => rows.readUIntBE(y * stride + 1 + x * 3, 3)
+      // Fixed source texels on the published face, sampled after atlas packing.
+      assert.equal(pixel(637, 707), 0xece2de, 'sclera')
+      assert.equal(pixel(161, 294), 0x1b1310, 'iris')
+      assert.equal(pixel(5, 935), 0x040102, 'lashes')
+      assert.equal(pixel(378, 225), 0x241107, 'brow')
+      assert.equal(pixel(44, 271), 0x68312c, 'lip')
+      assert.notEqual(pixel(63, 235), 0xc68768, 'cheek takes the dye')
+      assert.notEqual(pixel(63, 235), pixel(354, 261), 'forehead keeps its highlight')
     }
     i = end + 4
   }

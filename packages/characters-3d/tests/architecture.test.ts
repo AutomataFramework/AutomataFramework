@@ -48,6 +48,7 @@ const parts = [
   'hair-texture',
   'scalp',
   'hair-build',
+  'skin-paint',
   'atlas',
   'body-cover',
   'outfit',

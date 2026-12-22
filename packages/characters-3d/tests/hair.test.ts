@@ -79,7 +79,7 @@ for (const id of ['keeper', 'watchman']) {
     const rays = [0, 1.5, -1.5].map((slope) => intersections(body, transforms, slope))
     // Only the rim of the cap meets the skin.
     const cards = Array.from({ length: hair.positions.length / 3 }, (_, i) => i).slice(hair.rigid.length)
-    assert.ok(cards.length > 3000)
+    assert.ok(cards.length > 1500)
     const inside = cards.filter((i) => {
       const { x, y, z } = vertex(hair, i)
       return rays.reduce((votes, ray) => votes + ray(x, y, z), 0) > 3
@@ -89,14 +89,14 @@ for (const id of ['keeper', 'watchman']) {
   test('RST-143 ' + id + ' cards fold along their spine and carry unit normals', () => {
     const start = hair.rigid.length
     let folds = 0
-    for (let row = start; row < hair.positions.length / 3; row += 5) {
-      const [left, middle, end] = [row, row + 2, row + 4].map((i) => vertex(hair, i)) as [Vector3D, Vector3D, Vector3D]
+    for (let row = start; row < hair.positions.length / 3; row += 3) {
+      const [left, middle, end] = [row, row + 1, row + 2].map((i) => vertex(hair, i)) as [Vector3D, Vector3D, Vector3D]
       const chord = { x: (left.x + end.x) / 2, y: (left.y + end.y) / 2, z: (left.z + end.z) / 2 }
       if (dot3D(subtract3D(middle, chord), subtract3D(middle, scalp.center)) > 0) folds++
       const normal = hair.normals.slice(3 * row, 3 * row + 3)
       assert.ok(Math.abs(Math.hypot(...normal) - 1) < 1e-5)
     }
-    assert.ok(folds / ((hair.positions.length / 3 - start) / 5) > 0.95, String(folds))
+    assert.ok(folds / ((hair.positions.length / 3 - start) / 3) > 0.95, String(folds))
   })
 }
 

@@ -217,8 +217,8 @@ export function bindSurface3D(body: BodyMesh, corners: [number, number][], joint
       const joint = body.joints[slot]!
       sums.set(joint, (sums.get(joint) ?? 0) + body.weights[slot]! * share)
     }
-  const top = [...sums].toSorted((a, b) => b[1] - a[1]).slice(0, 4)
-  const sum = top.reduce((total, pair) => total + pair[1], 0)
+  const top = [...sums].toSorted((a, b) => b[1] - a[1] || a[0] - b[0]).slice(0, 4)
+  const sum = top.reduce((total, pair) => total + pair[1], 0) || 1
   for (let slot = 0; slot < 4; slot++) {
     joints.push(top[slot]?.[0] ?? 0)
     weights.push((top[slot]?.[1] ?? 0) / sum)

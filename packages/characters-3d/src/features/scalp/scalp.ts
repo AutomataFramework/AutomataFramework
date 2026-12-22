@@ -145,8 +145,8 @@ export function scalp3D(body: BodyMesh) {
   }
 }
 
-const around = 73,
-  down = 22
+const around = 61,
+  down = 11
 /** A closed cap over the scalp that ends on the hairline, so no parting can show bare skin. */
 export function cap3D(scalp: Scalp3D, lift: number) {
   const points: Vector3D[] = [],
@@ -155,11 +155,13 @@ export function cap3D(scalp: Scalp3D, lift: number) {
   for (let row = 0; row < down; row++)
     for (let column = 0; column < around; column++) {
       const turn = (2 * Math.PI * column) / (around - 1)
-      const share = row / (down - 1)
+      // Crowd the rows towards the hairline, where the cap sinks into the skin.
+      const rest = 1 - row / (down - 1)
+      const share = 1 - rest * Math.sqrt(rest)
       const edge = hairline3D(turn)
       const direction = facing3D(turn, quarter + (edge - quarter) * share)
       // The edge sinks into the skin and the body of the cap clears it.
-      const height = lift * smooth((1 - share) / 0.12) - 0.0012 * smooth((share - 0.94) / 0.06)
+      const height = lift * smooth((1 - share) / 0.08) - 0.0012 * smooth((share - 0.96) / 0.04)
       points.push(scalp.at(direction, scalp.skull(direction) + scalp.swell(direction) + height))
       const mirror = ((column / (around - 1)) * 4) % 2
       coordinates.push(
@@ -168,7 +170,9 @@ export function cap3D(scalp: Scalp3D, lift: number) {
       )
       if (!row || !column) continue
       const d = row * around + column
-      indices.push(d - around - 1, d, d - around, d - around - 1, d - 1, d)
+      // Every column meets at the crown, so its row needs one triangle instead of two.
+      if (row > 1) indices.push(d - around - 1, d, d - around)
+      indices.push(d - around - 1, d - 1, d)
     }
   return { points, coordinates, indices }
 }

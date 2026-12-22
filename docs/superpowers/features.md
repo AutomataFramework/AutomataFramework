@@ -374,6 +374,7 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | [Fit clothing and hair and paint one atlas](../../packages/characters-3d/README.md#fit-clothing-and-hair-in-node) | `packages/characters-3d/tests/outfit.test.ts` | "a custom skin replaces the source alongside the painted fabrics" |
 | [Tailor a coat, trousers, strap and closed laced boots](../../packages/characters-3d/README.md#tailored-garments) | `packages/characters-3d/tests/appearance.test.ts` | "RST-144 a tailored garment names real panels and keeps boot trims on the feet" |
 | Keep feet inside boots and skin under clothes in every pose | `packages/characters-3d/tests/cover.test.ts` | "keeps skin under its cloth at rest and through four actions" |
+| Rest collar points on the coat and a strap over both in every pose | `packages/characters-3d/tests/collar.test.ts` | "baldric stays outside the coat and collar in every pose" |
 | [Cover the scalp and layer sculpted hair](../../packages/characters-3d/README.md#hair) | `packages/characters-3d/tests/hair.test.ts` | "hair leaves no bare scalp from any side" |
 | [Author and bake two skinned characters](../../packages/characters-3d/README.md#author-a-figure) | `packages/characters-3d/tests/author.test.ts` | "RST-37 and RST-44" |
 | Replay a game with cloth and hair motion | `packages/characters-3d/tests/cloth.test.ts` | "RST-39 recorded play" |

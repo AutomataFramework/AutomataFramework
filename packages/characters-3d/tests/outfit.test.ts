@@ -93,8 +93,8 @@ for (const base of ['automata-boy', 'automata-girl'] as const) {
     })
     assert.ok(hair.indices.length > plain.indices.length)
     // Sixteen strips line the scalp under two layers of locks, each pinned across its root.
-    assert.equal(plain.pins.length, 5 * (16 + 2 * recipe.hair.locks))
-    assert.equal(hair.pins.length, plain.pins.length + 5)
+    assert.equal(plain.pins.length, 3 * (16 + 2 * recipe.hair.locks))
+    assert.equal(hair.pins.length, plain.pins.length + 3)
     const cloth = bindCloth3D(garment, hair)
     assert.ok(cloth.particles.length <= 256)
     for (const name of ['hair', 'garment'] as const) {

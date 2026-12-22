@@ -90,3 +90,18 @@ test('baked scales include the coverage factor and preserve the 10:1 disc ratio'
   }
   expect(index).toBe(points.scales.length)
 })
+
+test('covered triangles are never sampled, with or without cloth weights', () => {
+  // The second box stands in for skin under clothes, which binds to no cloth particle but carries the attributes.
+  const covered = Array.from({ length: 12 }, (_, i) => 12 + i)
+  const hidden = { ...model, source: { ...model.source, extras: { automataCovered: covered } } }
+  const primitive = skin.primitives[0]!
+  const { length } = primitive.joints
+  const cloth = { joints: Array<number>(length).fill(0), weights: Array<number>(length).fill(0) }
+  for (const primitives of [[primitive], [{ ...primitive, cloth }]]) {
+    const picked = [...samples(hidden, { ...skin, primitives }, options)]
+    expect(picked).toHaveLength(options.count)
+    expect(picked.filter(({ corners }) => covered.includes(corners[0]! / 3))).toEqual([])
+    expect(triangles(hidden, { ...skin, primitives }, options).result).toHaveLength(60)
+  }
+})

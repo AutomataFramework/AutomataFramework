@@ -4,6 +4,7 @@ import {
   applique3D,
   facing,
   gridIndices3D,
+  shares3D,
   sweep3D,
   type Bound3D,
   type Cloth3D,
@@ -20,36 +21,34 @@ const wrap = (u: number) => u - Math.floor(u)
 
 /** A lugged sole with a welt: flat on the ground, dark at the sides and wider than the upper. */
 function sole3D(last: Last3D, bind: Bind, height: number, colour: string, welt: string): PatchMesh3D[] {
-  const line = last.outline(41)
+  const line = last.outline(25)
   const nu = line.length
   const rows = [
     [-1, 0],
-    [-0.012, 0],
     [0.002, 0],
-    [0.0045, 0.12],
-    [0.005, 0.5],
-    [0.004, 0.72],
-    [0.0065, 0.8],
-    [0.0065, 1],
-    [-0.004, 1.06],
+    [0.0035, 0.1],
+    [0.0035, 0.74],
+    [0.005, 0.82],
+    [0.0045, 1],
+    [-0.016, 1.08],
   ] as const
   const vertices = rows.flatMap(([out, level], row) =>
     line.map(({ point, ray, share }): Bound3D => {
       // Lift the arch between the heel block and the ball.
-      const arch = row < 4 && share > 0.3 && share < 0.46 ? 0.006 : 0
+      const arch = row < 3 && share > 0.3 && share < 0.46 ? 0.006 : 0
       const edge = add3D(point, scaled3D(ray, out))
       const place = { ...(row ? edge : last.center), y: level * height + arch }
       return {
         point: place,
-        normal: row < 3 ? { x: 0, y: -1, z: 0 } : row > 7 ? { x: 0, y: 1, z: 0 } : ray,
+        normal: row < 2 ? { x: 0, y: -1, z: 0 } : row > 5 ? { x: 0, y: 1, z: 0 } : ray,
         joints: bind(place),
       }
     }),
   )
   const paint: Paint3D = {
     weave: 'rubber',
-    colour: (_, v) => (v > 0.7 ? welt : colour),
-    relief: (u, v) => (v > 0.7 ? 0.25 : v > 0.3 && (u * 34) % 1 < 0.3 ? -0.6 : 0),
+    colour: (_, v) => (v > 0.6 ? welt : colour),
+    relief: (u, v) => (v > 0.6 ? 0.25 : v > 0.3 && (u * 34) % 1 < 0.3 ? -0.6 : 0),
   }
   return [
     {
@@ -69,8 +68,8 @@ function overlay3D(
   paint: Paint3D,
   curve = 0,
 ): PatchMesh3D {
-  const columns = 25,
-    rows = 13
+  const columns = 11,
+    rows = 5
   const vertices: Bound3D[] = []
   for (let row = 0; row <= rows; row++)
     for (let column = 0; column < columns; column++) {
@@ -80,11 +79,30 @@ function overlay3D(
       vertices.push(cloth.at(wrap(left + (right - left) * a), start + (bottom - start) * b, row ? lift : -0.001))
     }
   return {
-    patch: { nu: columns, nv: rows + 1, width: 0.12, height: 0.09, detail: 1.4, paint },
+    patch: {
+      nu: columns,
+      nv: rows + 1,
+      rows: shares3D([0.04, 0.24, 0.24, 0.24, 0.24]),
+      width: 0.12,
+      height: 0.09,
+      detail: 1.4,
+      paint,
+    },
     vertices,
     indices: gridIndices3D(columns, rows + 1, 0, facing(vertices, columns)),
   }
 }
+
+/** Stitch the heel counter onto the upper itself, from an arc over the heel straight down into the welt. */
+export const counter3D: Mark3D[] = [-1, 1].flatMap((sign) =>
+  [0, 0.022].flatMap((inset): Mark3D[] => {
+    const at = (share: number) => 0.5 + sign * (0.5 - (0.2 - inset) * share)
+    const top = (share: number) => 0.25 + inset + 0.05 * share * share
+    const arc = [0, 0.25, 0.5, 0.75, 1].map((share) => [at(share), top(share)] as const)
+    const ends = [...arc, [at(1), 0.5] as const]
+    return ends.slice(1).map((to, i) => ({ from: ends[i]!, to, stitched: !inset }))
+  }),
+)
 
 function cord3D(points: Bound3D[], thick: number, paint: Paint3D) {
   const tangents = points.map(({ normal }, i) => {
@@ -103,16 +121,14 @@ function cord3D(points: Bound3D[], thick: number, paint: Paint3D) {
     tangents,
     [
       [-half, 0],
-      [-0.6 * half, half],
       [0, 1.35 * half],
-      [0.6 * half, half],
       [half, 0],
     ],
     paint,
     2,
   )
   // Round the cord's shading across its width.
-  const tilt = [-0.9, -0.5, 0, 0.5, 0.9]
+  const tilt = [-0.9, 0, 0.9]
   for (const [i, vertex] of cord.vertices.entries()) {
     const share = tilt[Math.floor(i / points.length)]!
     vertex.normal = normalize3D(add3D(vertex.normal, scaled3D(tangents[i % points.length]!, share)))
@@ -138,8 +154,7 @@ export function bootTrims3D(
       const from = 1 - trim.length / cloth.height
       const row: Mark3D[] = [0.09, 0.15].map((v) => ({ from: [0, v], to: [1, v], stitched: true }))
       const cap = overlay3D(cloth, [0.2, from], [0.8, 0.995], 0.0022, leather(row), 0.07)
-      const counter = overlay3D(cloth, [0.78, 0.25], [1.22, 0.52], 0.002, leather(row), 0.05)
-      return [cap, counter]
+      return [cap]
     }
     if (trim.kind !== 'laces') return []
     const cloth = read(trim.panel)
@@ -153,8 +168,8 @@ export function bootTrims3D(
       0.0025,
       leather([], shell),
       {
-        nu: 5,
-        nv: 20,
+        nu: 2,
+        nv: 9,
       },
     )
     const facings = [-1, 1].map((sign) =>
@@ -164,7 +179,7 @@ export function bootTrims3D(
         [0.026, (end - start + 0.05) * cloth.height],
         0.0042,
         leather([{ from: [0.5 - 0.4 * sign, 0], to: [0.5 - 0.4 * sign, 1], stitched: true }]),
-        { nu: 6, nv: 24 },
+        { nu: 2, nv: 9 },
       ),
     )
     // Space the rows by distance along the instep, where the panel's own rows crowd together.
@@ -182,8 +197,8 @@ export function bootTrims3D(
         const eyelet = [0.5 + sign * (gap + 0.022), row(i)] as const
         pieces.push(button3D(cloth, eyelet, 0.0075, 0.0042, accent))
         if (i === trim.rows) continue
-        const path = Array.from({ length: 6 }, (_, j) => {
-          const t = j / 5
+        const path = Array.from({ length: 4 }, (_, j) => {
+          const t = j / 3
           const arc = 4 * t * (1 - t)
           return cloth.at(
             eyelet[0] - 2 * sign * (gap + 0.022) * t,

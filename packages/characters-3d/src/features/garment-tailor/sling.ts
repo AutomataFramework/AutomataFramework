@@ -10,10 +10,13 @@ import {
   type Vector3D,
 } from '@automataframework/core'
 import type { Mannequin3D } from '../garment-envelope/mannequin.ts'
+import { cast3D, type Facet3D } from '../garment-cast/cast.ts'
 import { mix3D, smooth } from '../cloth-tube/tube.ts'
 import { scaled3D } from '../xpbd/xpbd.ts'
 
-const samples = 144
+const samples = 96
+/** Room between a strap and the cloth beneath it, in metres. */
+const room = 0.004
 /** A strap from the far hip, up the chest, over the shoulder on `side` and down the back. */
 export function sling3D(
   figure: Mannequin3D,
@@ -23,13 +26,21 @@ export function sling3D(
     reach,
     width,
     ease,
-  }: { side: number; low: number; reach: number; width: number; ease: (height: number) => number },
+    beneath,
+  }: {
+    side: number
+    low: number
+    reach: number
+    width: number
+    ease: (height: number) => number
+    beneath: readonly Facet3D[]
+  },
 ) {
   const top = { ...figure.axis, x: figure.axis.x + side * reach, y: figure.neck }
   const hip = { ...figure.axis, x: figure.axis.x - side * (figure.girth(low, 0.25) + ease(low)), y: low }
   const up = normalize3D(subtract3D(top, hip))
   const forward = { x: 0, y: 0, z: 1 }
-  const across = scaled3D(cross3D(up, forward), side)
+  const across = cross3D(forward, up)
   const middle = mix3D(hip, top, 0.55)
   /** Walk out from the middle of the body until the ray leaves the trunk. */
   function surface(center: Vector3D, angle: number) {
@@ -46,7 +57,9 @@ export function sling3D(
     // Clear the cloth by its own normal, because the ray can leave it at a shallow angle.
     const skin = add3D(center, scaled3D(ray, near))
     const slant = dot3D(ray, figure.facing(skin.y, figure.heading(skin).turn))
-    return add3D(center, scaled3D(ray, near + ease(skin.y) / Math.max(0.4, slant)))
+    const clear = Math.max(0.4, slant)
+    const cloth = cast3D(center, ray, beneath)?.distance ?? 0
+    return add3D(center, scaled3D(ray, Math.max(near + ease(skin.y) / clear, cloth + room / clear)))
   }
   const lines = new Map<number, { points: Vector3D[]; along: number[] }>()
   function line(u: number) {

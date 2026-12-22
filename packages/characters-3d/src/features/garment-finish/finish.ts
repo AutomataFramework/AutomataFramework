@@ -1,24 +1,34 @@
 import { clamp } from '@automataframework/core'
 import { smoothNormals3D } from '../body-shape/body.ts'
-import { fitGarment3D, point3D, type BodyMesh } from '../garment-fit/garment-fit.ts'
-import { mannequin3D } from '../garment-envelope/mannequin.ts'
+import { fitGarment3D, point3D } from '../garment-fit/garment-fit.ts'
 import { cloth3D, type Bound3D, type Cloth3D, type Mark3D, type Patch3D } from '../garment-patch/patch.ts'
-import { collar3D } from '../garment-trim/collar.ts'
+import { collar3D } from '../garment-collar/collar.ts'
 import { trims3D } from '../garment-trim/trims.ts'
-import { bootTrims3D } from '../footwear/boot.ts'
-import { last3D } from '../boot-last/last.ts'
-import { clothWeights3D } from '../garment-bind/bind.ts'
-import { bootRise, tailorGarment3D, drapePanel3D } from '../garment-tailor/tailor.ts'
+import { bootTrims3D, counter3D } from '../footwear/boot.ts'
+import type { Facet3D } from '../garment-cast/cast.ts'
+import type { Fitting3D } from '../garment-fitting/fitting.ts'
+import { bootRise, tailorGarment3D } from '../garment-tailor/tailor.ts'
+import type { Crease3D } from '../garment-pattern/crease.ts'
 import { stitchGarment3D } from '../garment-seams/seams.ts'
 import { drapeGarment3D } from '../garment-drape/drape.ts'
 import { garmentColour3D } from '../garment-pattern/garment-pattern.ts'
 import type { Garment3D } from '../outfit-schema/schema.ts'
 
-/** Cut, weld and drape one garment, then add its trims as further patches of the same layer. */
-export function finishGarment3D(body: BodyMesh, garment: Garment3D, depth: number) {
+/**
+ * Cut, weld and drape one garment, then add its trims as further patches of the same layer. A strap rests on the cloth
+ * `beneath` it.
+ */
+export function finishGarment3D(
+  fitting: Fitting3D,
+  garment: Garment3D,
+  depth: number,
+  beneath: readonly Facet3D[] = [],
+) {
+  const { body } = fitting
   const { panels, seams = [], trims = [], fabric, weave = 'plain' } = garment
   const tailored = garment.cut === 'tailored'
-  const grid = tailored ? tailorGarment3D(body, garment, depth) : fitGarment3D(body, garment)
+  const cut = tailored ? tailorGarment3D(fitting, garment, depth, beneath) : undefined
+  const grid = cut ?? fitGarment3D(body, garment)
   const stitched = stitchGarment3D(grid, seams)
   const draped = tailored
     ? { ...stitched, normals: smoothNormals3D(stitched.positions, stitched.indices) }
@@ -36,12 +46,11 @@ export function finishGarment3D(body: BodyMesh, garment: Garment3D, depth: numbe
     joints = expand(draped.joints, 4)
   const pins = draped.remap.flatMap((index, i) => (pinned.has(index) ? [i] : []))
   const indices = grid.indices.slice()
-  const figure = mannequin3D(body, garment.hang)
 
   const cloths = new Map<string, Cloth3D>()
   const patches: Patch3D[] = []
   let start = 0
-  for (const panel of panels) {
+  for (const [index, panel] of panels.entries()) {
     const { id, nu, nv } = panel
     const vertices = Array.from({ length: nu * nv }, (_, i): Bound3D => {
       const at = start + i
@@ -62,11 +71,12 @@ export function finishGarment3D(body: BodyMesh, garment: Garment3D, depth: numbe
       ...joined.filter(({ sewn }) => sewn).map(({ edge }) => edgeMark(edge)),
       ...trims.flatMap((trim): Mark3D[] => {
         if (!('panel' in trim) || trim.panel !== id) return []
+        if (trim.kind === 'toe-cap') return counter3D
         if (trim.kind === 'seam') return [{ from: trim.from, to: trim.to, stitched: true }]
         return trim.kind === 'pocket' ? outline(trim.at, trim.size, trim.tilt ?? 0, cloth) : []
       }),
     ]
-    const sample = tailored ? drapePanel3D(body, figure, panel) : undefined
+    const crease = cut?.creases[index]
     patches.push({
       nu,
       nv,
@@ -79,7 +89,7 @@ export function finishGarment3D(body: BodyMesh, garment: Garment3D, depth: numbe
           ? (u, v) => (garment.pattern === 'solid' ? fabric.shell : garmentColour3D(garment, u, 0.1 + 0.8 * v, accents))
           : (u, v) => garmentColour3D(garment, u, v, accents),
         ...(tailored && { marks }),
-        ...(sample && panel.on !== 'torso' && { relief: relief(nu, nv, (u, v) => sample(u, v).crease) }),
+        ...(crease && { relief: relief(crease) }),
       },
     })
   }
@@ -90,23 +100,30 @@ export function finishGarment3D(body: BodyMesh, garment: Garment3D, depth: numbe
   }
   const boot = (id: string) => {
     const panel = panels.find((item) => item.id === id)!
-    return last3D(body, figure, panel.on.endsWith('-right') ? -1 : 1, panel.along[0]!.ease, bootRise(panel))
+    const side = panel.on.endsWith('-right') ? -1 : 1
+    return { side, last: fitting.last(garment.hang, side, panel.along[0]!.ease, bootRise(panel)) }
   }
-  const weigh = clothWeights3D(body, depth)
   const pieces = [
     ...trims3D(garment, read),
     ...trims.flatMap((trim) => {
       if (trim.kind !== 'collar') return []
       const ease = panels.find(({ id }) => id === trim.panels[1])!.along.at(-1)!.ease
       const marks: Mark3D[] = [{ from: [0, 0.8], to: [1, 0.8], stitched: true }]
-      return [collar3D(trim.panels.map(read), trim, figure, ease, { weave, colour: () => fabric.shell, marks })]
+      const paint = { weave, colour: () => fabric.shell, marks }
+      return collar3D(trim.panels.map(read), trim, fitting.figure(garment.hang), ease, paint)
     }),
-    ...bootTrims3D(garment, read, boot, (id) => {
-      const last = boot(id),
-        side = panels.find((panel) => panel.id === id)!.on.endsWith('-right') ? -1 : 1
-      return (point) =>
-        weigh(point, { region: 'foot', side, along: last.local(point).a }).map(({ joint, weight }) => [joint, weight])
-    }),
+    ...bootTrims3D(
+      garment,
+      read,
+      (id) => boot(id).last,
+      (id) => {
+        const { last, side } = boot(id)
+        return (point) =>
+          fitting
+            .weigh()(point, { region: 'foot', side, along: last.local(point).a }, depth)
+            .map(({ joint, weight }) => [joint, weight])
+      },
+    ),
   ]
   for (const { patch, vertices, indices: faces } of pieces) {
     const offset = positions.length / 3
@@ -127,11 +144,17 @@ export function finishGarment3D(body: BodyMesh, garment: Garment3D, depth: numbe
     weights,
     joints,
     coordinates: grid.coordinates,
-    indices,
+    // A row gathered to a point, such as the tip of a boot, leaves triangles without area.
+    indices: indices.filter((_, i) => {
+      const first = i - (i % 3)
+      return [0, 1, 2].every((k) => !same(positions, indices[first + k]!, indices[first + ((k + 1) % 3)]!))
+    }),
     pins,
     patches,
   }
 }
+const same = (positions: number[], a: number, b: number) =>
+  [0, 1, 2].every((axis) => Math.abs(positions[3 * a + axis]! - positions[3 * b + axis]!) < 1e-6)
 
 /** Contact shadow around a pocket, drawn on the panel beneath it. */
 function outline(
@@ -155,9 +178,9 @@ function edgeMark(edge: string): Mark3D {
     : { from: [0, at], to: [1, at], stitched: true }
 }
 /** Light the upper side of each crease and shade the lower one. */
-function relief(nu: number, nv: number, height: (u: number, v: number) => number) {
-  const columns = nu * 2,
-    rows = nv * 4
+function relief(height: Crease3D) {
+  const columns = 48,
+    rows = 160
   const table = Array.from({ length: rows + 1 }, (_, row) =>
     Array.from({ length: columns + 1 }, (_value, column) => height(column / columns, row / rows)),
   )

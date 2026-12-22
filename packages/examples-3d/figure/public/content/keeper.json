@@ -41,8 +41,8 @@
           "id": "hips-left",
           "on": "torso",
           "around": [0, 0.5],
-          "nu": 25,
-          "nv": 12,
+          "nu": 13,
+          "nv": 7,
           "along": [
             {
               "at": "crotch",
@@ -59,8 +59,8 @@
           "id": "hips-right",
           "on": "torso",
           "around": [0, -0.5],
-          "nu": 25,
-          "nv": 12,
+          "nu": 13,
+          "nv": 7,
           "along": [
             {
               "at": "crotch",
@@ -77,8 +77,8 @@
           "id": "outer-left",
           "on": "leg-left",
           "around": [-0.12, 0.62],
-          "nu": 25,
-          "nv": 40,
+          "nu": 13,
+          "nv": 22,
           "along": [
             {
               "at": 0,
@@ -98,8 +98,8 @@
           "id": "outer-right",
           "on": "leg-right",
           "around": [0.12, -0.62],
-          "nu": 25,
-          "nv": 40,
+          "nu": 13,
+          "nv": 22,
           "along": [
             {
               "at": 0,
@@ -119,8 +119,8 @@
           "id": "inner-left",
           "on": "leg-left",
           "around": [0.62, 0.88],
-          "nu": 9,
-          "nv": 40,
+          "nu": 5,
+          "nv": 22,
           "along": [
             {
               "at": 0,
@@ -140,8 +140,8 @@
           "id": "inner-right",
           "on": "leg-right",
           "around": [-0.62, -0.88],
-          "nu": 9,
-          "nv": 40,
+          "nu": 5,
+          "nv": 22,
           "along": [
             {
               "at": 0,
@@ -234,16 +234,16 @@
           "id": "upper-left",
           "on": "foot-left",
           "around": [-0.5, 0.5],
-          "nu": 33,
-          "nv": 34,
+          "nu": 19,
+          "nv": 27,
           "along": [
             {
               "at": 0,
-              "ease": 0.006
+              "ease": 0.008
             },
             {
               "at": 1,
-              "ease": 0.006
+              "ease": 0.008
             }
           ]
         },
@@ -251,16 +251,16 @@
           "id": "upper-right",
           "on": "foot-right",
           "around": [-0.5, 0.5],
-          "nu": 33,
-          "nv": 34,
+          "nu": 19,
+          "nv": 27,
           "along": [
             {
               "at": 0,
-              "ease": 0.006
+              "ease": 0.008
             },
             {
               "at": 1,
-              "ease": 0.006
+              "ease": 0.008
             }
           ]
         }
@@ -327,8 +327,8 @@
           "id": "front-left",
           "on": "torso",
           "around": [0, 0.25],
-          "nu": 17,
-          "nv": 26,
+          "nu": 7,
+          "nv": 11,
           "along": [
             {
               "at": "spine_01",
@@ -340,7 +340,7 @@
             },
             {
               "at": "neck_01",
-              "ease": 0.007,
+              "ease": 0.004,
               "drop": 0.028
             }
           ]
@@ -349,8 +349,8 @@
           "id": "front-right",
           "on": "torso",
           "around": [0, -0.25],
-          "nu": 17,
-          "nv": 26,
+          "nu": 7,
+          "nv": 11,
           "along": [
             {
               "at": "spine_01",
@@ -362,7 +362,7 @@
             },
             {
               "at": "neck_01",
-              "ease": 0.007,
+              "ease": 0.004,
               "drop": 0.028
             }
           ]
@@ -371,8 +371,8 @@
           "id": "back",
           "on": "torso",
           "around": [0.25, 0.75],
-          "nu": 33,
-          "nv": 26,
+          "nu": 13,
+          "nv": 11,
           "along": [
             {
               "at": "spine_01",
@@ -384,7 +384,7 @@
             },
             {
               "at": "neck_01",
-              "ease": 0.007,
+              "ease": 0.004,
               "drop": 0.028
             }
           ]
@@ -445,8 +445,8 @@
           "id": "front-left",
           "on": "torso",
           "around": [0, 0.25],
-          "nu": 17,
-          "nv": 32,
+          "nu": 9,
+          "nv": 22,
           "along": [
             {
               "at": "pelvis",
@@ -469,8 +469,8 @@
           "id": "front-right",
           "on": "torso",
           "around": [0, -0.25],
-          "nu": 17,
-          "nv": 32,
+          "nu": 9,
+          "nv": 22,
           "along": [
             {
               "at": "pelvis",
@@ -493,8 +493,8 @@
           "id": "back",
           "on": "torso",
           "around": [0.25, 0.75],
-          "nu": 33,
-          "nv": 32,
+          "nu": 17,
+          "nv": 22,
           "along": [
             {
               "at": "pelvis",
@@ -514,8 +514,8 @@
           "id": "sleeve-left",
           "on": "arm-left",
           "around": [0.75, 1.75],
-          "nu": 25,
-          "nv": 40,
+          "nu": 15,
+          "nv": 26,
           "along": [
             {
               "at": 0,
@@ -523,15 +523,15 @@
             },
             {
               "at": 0.12,
-              "ease": 0.017
+              "ease": 0.018
             },
             {
-              "at": 0.5,
-              "ease": 0.02
+              "at": 0.46,
+              "ease": 0.023
             },
             {
               "at": 0.74,
-              "ease": 0.02
+              "ease": 0.026
             }
           ]
         },
@@ -539,8 +539,8 @@
           "id": "sleeve-right",
           "on": "arm-right",
           "around": [-0.75, -1.75],
-          "nu": 25,
-          "nv": 40,
+          "nu": 15,
+          "nv": 26,
           "along": [
             {
               "at": 0,
@@ -548,15 +548,15 @@
             },
             {
               "at": 0.12,
-              "ease": 0.017
+              "ease": 0.018
             },
             {
-              "at": 0.5,
-              "ease": 0.02
+              "at": 0.46,
+              "ease": 0.023
             },
             {
               "at": 0.74,
-              "ease": 0.02
+              "ease": 0.026
             }
           ]
         }
@@ -732,8 +732,8 @@
           "id": "band",
           "on": "torso",
           "around": [0.5, 1.5],
-          "nu": 64,
-          "nv": 7,
+          "nu": 33,
+          "nv": 4,
           "along": [
             {
               "at": "spine_01",
@@ -801,8 +801,8 @@
           "id": "band",
           "on": "torso",
           "around": [0.5, 1.5],
-          "nu": 64,
-          "nv": 7,
+          "nu": 33,
+          "nv": 4,
           "along": [
             {
               "at": "spine_01",
@@ -860,8 +860,8 @@
     "guide": [
       [0, 1.04, 0.42],
       [0.2, 1.08, 0.48],
-      [0.4, 1.14, 0.64],
-      [0.5, 1.18, 0.84],
+      [0.4, 1.16, 0.76],
+      [0.5, 1.2, 1],
       [0.58, 1.2, 1.1],
       [0.75, 1.18, 1.16],
       [1, 1.12, 1.18]

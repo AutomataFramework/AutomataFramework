@@ -22,8 +22,8 @@ import { cap3D, facing3D, hairline3D, scalp3D } from '../scalp/scalp.ts'
 import { scaled3D } from '../xpbd/xpbd.ts'
 import { scalpBand, tufts } from '../hair-texture/texture.ts'
 
-const spine = 14
-const across = [-1, -0.5, 0, 0.5, 1]
+const spine = 12
+const across = [-1, 0, 1]
 type Lock = {
   away: number
   start: number
@@ -41,6 +41,7 @@ const random = (index: number, salt: number) => noise(index * 1.37 + salt * 17.3
 
 const between = (from: Vector3D, to: Vector3D, t: number) => {
   const angle = arcCosine(clamp(dot3D(from, to), -1, 1))
+  if (angle < 1e-6) return from
   return normalize3D(add3D(scaled3D(from, sine((1 - t) * angle)), scaled3D(to, sine(t * angle))))
 }
 
@@ -103,7 +104,7 @@ export function buildHair3D(
         normals.push(normal.x, normal.y, normal.z)
         coordinates.push((tuft + 0.04 + 0.92 * ((u + 1) / 2)) / tufts, scalpBand * (0.01 + 0.97 * t))
         const d = start + row * across.length + column
-        if (row && column) indices.push(d - 6, d, d - 5, d - 6, d - 1, d)
+        if (row && column) indices.push(d - 4, d, d - 3, d - 4, d - 1, d)
       }
     }
   }
@@ -144,7 +145,7 @@ export function buildHair3D(
       return add3D(scalp.at(direction, distance + kick + 0.006), scaled3D(side, sway))
     })
     const full = width * radius
-    const tip = lining ? 0.45 : hair.taper
+    const tip = lining ? 0.9 : hair.taper
     strip(
       path,
       (t) => {

@@ -95,8 +95,8 @@ export function buildAtlas3D(
     for (let row = 0; row < patch.nv; row++)
       for (let column = 0; column < patch.nu; column++)
         fabric.push(
-          (tile + slot.x + (slot.width * column) / (patch.nu - 1)) / size,
-          (slot.y + (slot.height * row) / (patch.nv - 1)) / size,
+          (tile + slot.x + slot.width * (patch.columns?.[column] ?? column / (patch.nu - 1))) / size,
+          (slot.y + slot.height * (patch.rows?.[row] ?? row / (patch.nv - 1))) / size,
         )
   }
   const bright = channels(recipe.hair.highlight)

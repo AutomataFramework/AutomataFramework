@@ -85,7 +85,8 @@ export function authorFigure3D(
       baseSha256,
       recipeSha256: hash(JSON.stringify(typeof recipe.colours === 'object' ? { recipe, palette } : recipe)),
       format: 1,
-      vertices: parts.reduce((total, { mesh }) => total + mesh.positions.length / 3, 0),
+      // Seen and covered skin share one set of vertices.
+      vertices: [...new Set(parts.map(({ mesh }) => mesh.positions))].reduce((sum, { length }) => sum + length / 3, 0),
       triangles: parts.reduce((total, { mesh }) => total + mesh.indices.length / 3, 0),
     }
     const pieces: Buffer[] = []

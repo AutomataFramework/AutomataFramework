@@ -84,7 +84,8 @@ export function patchLight3D(patch: Patch3D, u: number, v: number, texel: number
 }
 /** Move a colour by a light amount. Dark dyes also gain a little neutral light so their folds stay readable. */
 export function litColour3D(colour: number, light: number) {
-  const push = clamp(light, -1.4, 1.4)
+  // Even steps repeat along a row of texels, so the texture compresses well.
+  const push = clamp(Math.round(light * 24) / 24, -1.4, 1.4)
   const gain = push > 0 ? 1 + 0.42 * push : 1 / (1 - 0.62 * push)
   const lift = push > 0 ? 9 * push : 0
   return [colour >> 16, (colour >> 8) & 255, colour & 255].map((channel) =>

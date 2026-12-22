@@ -1,11 +1,39 @@
 import type { Garment3D } from '../outfit-schema/schema.ts'
-import type { BodyMesh, surface } from '../garment-fit/garment-fit.ts'
+import { point3D, type BodyMesh, type surface } from '../garment-fit/garment-fit.ts'
 import { finishGarment3D } from '../garment-finish/finish.ts'
+import { fitting3D } from '../garment-fitting/fitting.ts'
+import { facets3D, type Facet3D } from '../garment-cast/cast.ts'
 import { coverBody3D } from '../body-cover/cover.ts'
 import { bindCloth3D } from '../cloth-bind/cloth-bind.ts'
 
 export function buildOutfit3D(body: BodyMesh, outfit: Garment3D[]) {
-  const layers = outfit.map((garment, depth) => finishGarment3D(body, garment, depth))
+  const fitting = fitting3D(body)
+  const beneath: Facet3D[] = []
+  const arms = body.rig.joints.map(({ name }) => /^(upperarm|lowerarm|hand)_/.test(name))
+  const strapped = outfit.some(({ panels }) => panels.some(({ on }) => on.startsWith('sling')))
+  const layers = outfit.map((garment, depth) => {
+    const layer = finishGarment3D(fitting, garment, depth, beneath)
+    if (strapped && garment.worn && garment.cut === 'tailored') {
+      const vertices = Array.from({ length: layer.positions.length / 3 }, (_, i) => ({
+        point: point3D(layer.positions, 3 * i),
+        normal: point3D(layer.normals, 3 * i),
+        joints: [],
+      }))
+      // A strap passes under the arms.
+      const sleeve = (index: number) =>
+        [0, 1, 2, 3].reduce(
+          (sum, slot) => sum + (arms[layer.joints[4 * index + slot]!] ? layer.weights[4 * index + slot]! : 0),
+          0,
+        ) > 0.5
+      beneath.push(
+        ...facets3D(
+          vertices,
+          layer.indices.filter((_, i) => !sleeve(layer.indices[i - (i % 3)]!)),
+        ),
+      )
+    }
+    return layer
+  })
   const pins: number[] = [],
     rigid: number[] = []
   let start = 0

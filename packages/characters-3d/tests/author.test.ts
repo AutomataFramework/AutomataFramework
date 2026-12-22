@@ -14,9 +14,19 @@ function checked<Value>(result: Result<Value>) {
   return result.value
 }
 const hash = (data: Uint8Array | string) => createHash('sha256').update(data).digest('hex')
+type Primitive = { attributes: { POSITION: number } }
 const fingerprints = {
-  keeper: 'fc04ac1423e733d1b941fb38994a99c426f2778c6b69b3660f90ad004c2a2009',
-  watchman: 'e6b8239162d287bf6390f610721ae28b4861b261c6273f7645a8b0739043a38f',
+  keeper: 'fd8885e923d23bf6aea64e4fc7f1bc062f93883ca11c825897043cb23411775a',
+  watchman: 'f744b725d5a5c5669a4e88e8d2e10588b51df153fd3d906aaecc1b717fb14dfe',
+}
+const layer = (extras: unknown) => (extras as { automataLayer: number }).automataLayer
+const count = (parts: { indices: ArrayLike<number> }[]) => parts.reduce((sum, part) => sum + part.indices.length / 3, 0)
+/** Triangles with two corners in one place. */
+function collapsed({ positions, indices }: { positions: ArrayLike<number>; indices: ArrayLike<number> }) {
+  const corner = (i: number) => [0, 1, 2].map((axis) => positions[3 * indices[i]! + axis]!).join()
+  return Array.from({ length: indices.length / 3 }, (_, i) => 3 * i).filter(
+    (i) => new Set([corner(i), corner(i + 1), corner(i + 2)]).size < 3,
+  )
 }
 for (const [id, fingerprint] of Object.entries(fingerprints)) {
   test('RST-37 and RST-44 ' + id + ' compiles deterministically and follows ten poses', { timeout: 60000 }, () => {
@@ -55,9 +65,17 @@ for (const [id, fingerprint] of Object.entries(fingerprints)) {
       base: recipe.base,
       baseSha256: hash(bytes),
       recipeSha256: hash(JSON.stringify(recipe)),
-      vertices: model.meshes.reduce((sum, part) => sum + part.positions.length / 3, 0),
+      // Seen and covered skin read the same vertices, so they count once.
+      vertices: [...new Set(json.meshes[0].primitives.map((part: Primitive) => part.attributes.POSITION))].reduce(
+        (sum: number, index) => sum + json.accessors[index as number].count,
+        0,
+      ),
       triangles: model.meshes.reduce((sum, part) => sum + part.indices.length / 3, 0),
     })
+    const shown = model.meshes.filter(({ extras }) => (json.extras.automataLayerMask >>> layer(extras)) & 1)
+    assert.ok(count(shown) <= 20000, count(shown) + ' visible triangles')
+    assert.ok(count(model.meshes) <= 25200, count(model.meshes) + ' triangles')
+    assert.equal(model.meshes.slice(1).flatMap(collapsed).length, 0)
     for (const part of model.meshes)
       for (const name of ['_CLOTH_PARTICLES', '_CLOTH_WEIGHTS', 'WEIGHTS_0', 'JOINTS_0']) {
         const accessor = json.accessors[part.attributes[name]!]
@@ -82,6 +100,8 @@ for (const [id, fingerprint] of Object.entries(fingerprints)) {
     const rig = checked(readRig3D(model, id, boneNames3D('own')))
     const triangles = [...samples(model, binding, options)]
     assert.equal(triangles.length, options.count)
+    // Hidden skin carries cloth attributes too, and must still stay out of the bake.
+    assert.ok(triangles.every(({ part }) => shown.includes(model.meshes[part]!)))
     const samples3D = baked.splats[0]!.cloth!
     for (const [index, { part, corners, shares }] of triangles.entries()) {
       const primitive = binding.primitives[part]!

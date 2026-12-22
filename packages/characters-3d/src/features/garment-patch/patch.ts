@@ -12,8 +12,21 @@ export type Paint3D = {
   relief?: (u: number, v: number) => number
   marks?: Mark3D[]
 }
-/** A grid of `nu` by `nv` vertices with its own rectangle in the atlas. Sizes are in metres. */
-export type Patch3D = { nu: number; nv: number; width: number; height: number; detail: number; paint: Paint3D }
+/**
+ * A grid of `nu` by `nv` vertices with its own rectangle in the atlas. Sizes are in metres. `columns` and `rows` place
+ * each line of vertices in the rectangle, evenly when absent.
+ */
+export type Patch3D = {
+  name?: string
+  nu: number
+  nv: number
+  width: number
+  height: number
+  columns?: number[]
+  rows?: number[]
+  detail: number
+  paint: Paint3D
+}
 export type Bound3D = { point: Vector3D; normal: Vector3D; joints: [number, number][] }
 export type PatchMesh3D = { patch: Patch3D; vertices: Bound3D[]; indices: number[] }
 
@@ -29,7 +42,7 @@ export function gridIndices3D(nu: number, nv: number, start = 0, flip = false) {
   return indices
 }
 
-function blend(entries: [Bound3D, number][]): Bound3D {
+export function blend3D(entries: [Bound3D, number][]): Bound3D {
   const point = { x: 0, y: 0, z: 0 },
     normal = { x: 0, y: 0, z: 0 }
   const sums = new Map<number, number>()
@@ -58,7 +71,7 @@ export function cloth3D(nu: number, nv: number, vertices: Bound3D[]) {
       top = Math.min(Math.floor(down), nv - 2)
     const [x, y] = [across - left, down - top]
     const corner = (right: number, below: number) => vertices[(top + below) * nu + left + right]!
-    const result = blend([
+    const result = blend3D([
       [corner(0, 0), (1 - x) * (1 - y)],
       [corner(1, 0), x * (1 - y)],
       [corner(0, 1), (1 - x) * y],
@@ -66,11 +79,18 @@ export function cloth3D(nu: number, nv: number, vertices: Bound3D[]) {
     ])
     return { ...result, point: add3D(result.point, scaled3D(result.normal, lift)) }
   }
-  return { width, height, at }
+  return { nu, nv, vertices, width, height, at }
 }
 
 // The first and last entries repeat, for the border that folds under.
 const steps = (count: number) => [0, ...Array.from({ length: count }, (_, i) => i / (count - 1)), 1]
+const framed = (lines: number[]) => lines.map((share, i) => (i && i < lines.length - 1 ? 0.04 + 0.92 * share : share))
+/** Turn distances along a line into shares of its length. */
+export const shares3D = (lengths: number[]) => {
+  const total = lengths.reduce((sum, length) => sum + length, 0)
+  let at = 0
+  return [0, ...lengths.map((length) => (at += length) / total)]
+}
 
 const bevel = 0.0012
 /**
@@ -110,7 +130,7 @@ export function applique3D(
     }
   const size = { nu: columns.length, nv: rows.length }
   return {
-    patch: { ...size, width: across, height: down, detail, paint },
+    patch: { ...size, columns: framed(columns), rows: framed(rows), width: across, height: down, detail, paint },
     vertices,
     indices: gridIndices3D(size.nu, size.nv, 0, facing(vertices, size.nu)),
   }
@@ -139,20 +159,21 @@ export function sweep3D(
       point: add3D(add3D(place.point, scaled3D(tangents[i]!, along)), scaled3D(place.normal, off)),
     })),
   )
-  let width = 0,
-    height = 0
+  let width = 0
   for (let i = 1; i < line.length; i++) width += length3D(subtract3D(line[i]!.point, line[i - 1]!.point))
-  for (let i = 1; i < profile.length; i++)
-    height += Math.sqrt((profile[i]![0] - profile[i - 1]![0]) ** 2 + (profile[i]![1] - profile[i - 1]![1]) ** 2)
+  const spans = profile
+    .slice(1)
+    .map(([along, off], i) => Math.sqrt((along - profile[i]![0]) ** 2 + (off - profile[i]![1]) ** 2))
+  const height = spans.reduce((sum, span) => sum + span, 0)
   const nu = line.length
   return {
-    patch: { nu, nv: profile.length, width, height, detail, paint },
+    patch: { nu, nv: profile.length, rows: shares3D(spans), width, height, detail, paint },
     vertices,
     indices: gridIndices3D(nu, profile.length, 0, facing(vertices, nu)),
   }
 }
 export const between3D = (a: Bound3D, b: Bound3D, share: number) => ({
-  ...blend([
+  ...blend3D([
     [a, 1 - share],
     [b, share],
   ]),

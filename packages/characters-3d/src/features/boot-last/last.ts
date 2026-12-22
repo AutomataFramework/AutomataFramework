@@ -1,5 +1,6 @@
 import {
   add3D,
+  angleOf,
   clamp,
   cosine,
   cross3D,
@@ -17,6 +18,9 @@ import { scaled3D } from '../xpbd/xpbd.ts'
 /** Top of the sole. The upper stands on it. */
 export const soleTop = 0.021
 const up = { x: 0, y: 1, z: 0 }
+// Shares of the panel where the shaft ends and where the sole of the instep begins. Halfway lies the edge of the heel.
+const shaft3D = 3 / 13,
+  instep = 7 / 13
 
 export type Last3D = ReturnType<typeof last3D>
 /**
@@ -123,14 +127,18 @@ export function last3D(body: BodyMesh, figure: Mannequin3D, side: 1 | -1, ease: 
   while (front < toe && field({ a: front, b: shin(bendAt).b, y: bendAt }) < 0) front += 0.004
   const hinge = front + 0.03
   const tread = 0.036
+  // A row at the back edge of the sole keeps the heel square, however few rows there are.
+  const back = local(cast(world(front, shin(bendAt).b, soleTop + 0.003), scaled3D(forward, -1))).a
+  const corner = angleOf(bendAt - soleTop + 0.005, hinge - back)
+  const fan = (share: number) => (share < 0.5 ? 2 * share * corner : corner + (2 * share - 1) * (Math.PI / 2 - corner))
   /** Walk from the top of the shaft around the heel to the tip of the toe. Turn 0 faces the laces. */
   function place(v: number, turn: number) {
     const angle = 2 * Math.PI * turn
-    const quarter = (Math.PI / 2) * clamp((v - 0.22) / 0.34)
+    const quarter = fan(clamp((v - shaft3D) / (instep - shaft3D)))
     const facing = add3D(scaled3D(forward, cosine(quarter)), scaled3D(up, sine(quarter)))
-    const travel = clamp((v - 0.56) / 0.44)
+    const travel = clamp((v - instep) / (1 - instep))
     const cap = clamp((v - 0.8) / 0.2)
-    const level = v < 0.22 ? top + ((bendAt - top) * v) / 0.22 : bendAt
+    const level = v < shaft3D ? top + ((bendAt - top) * v) / shaft3D : bendAt
     const spine = shin(level)
     const reach = toe - 0.045
     const bend = quarter / (Math.PI / 2)
@@ -142,7 +150,8 @@ export function last3D(body: BodyMesh, figure: Mannequin3D, side: 1 | -1, ease: 
     return cast(center, normalize3D(add3D(scaled3D(radial, 1 - cap), scaled3D(forward, cap))))
   }
   function outline(count: number) {
-    const center = world((heel + toe) / 2, stations[2]!.middle, 0.034)
+    // Measure where the upper meets the sole, so the welt follows it closely.
+    const center = world((heel + toe) / 2, stations[2]!.middle, soleTop + 0.003)
     return Array.from({ length: count }, (_, i) => {
       const angle = (2 * Math.PI * i) / (count - 1)
       const ray = add3D(scaled3D(forward, cosine(angle)), scaled3D(across, sine(angle)))

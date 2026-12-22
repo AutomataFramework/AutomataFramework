@@ -84,12 +84,16 @@ Set `"stitched": false` on a seam to weld it without painting stitches. Add deta
 
 | Trim | What it adds |
 | --- | --- |
-| `collar` | A stand and a fall around the necklines of three panels. `spread` turns it up. |
+| `collar` | A stand and a fall around the necklines of three panels. `spread` turns it up. The points rest on the front and move with it. |
 | `placket`, `button`, `buckle` | A closing strip with buttons, one button or a framed buckle. |
 | `cuff` | A rolled band at the end of a sleeve or leg, with an optional buttoned `tab`. |
 | `pocket` | A `welt`, `patch`, `flap` or `cargo` pocket. |
 | `seam` | A stitched line between two points on a panel. |
-| `sole`, `toe-cap`, `laces` | A sole and welt, a toe cap with a heel counter, and a tongue with laces. |
+| `sole`, `toe-cap`, `laces` | A sole and welt, a toe cap with a stitched heel counter, and a tongue with laces. |
+
+A strap rests on the worn garments listed before it, so list it after the coat and its collar.
+Use the lowest `nu` and `nv` that keep an outline smooth, because `weave` and stitches are painted.
+Each example figure draws fewer than 20,000 triangles.
 
 Leather stays rigid while cloth moves. The [watchman](../examples-3d/figure/public/content/watchman.json)
 and [keeper](../examples-3d/figure/public/content/keeper.json) recipes use every one of these parts.
@@ -110,7 +114,7 @@ Only one garment per `slot` can be worn. To swap layer 2 for layer 3 in a draw, 
 
 Skin that worn tailored garments hide moves to layer 30, which is off by default. This keeps it from
 showing through a bent sleeve or knee. Turn on `1 << 30` when you take such a garment off without
-putting a similar one on. A recipe with 30 garments keeps all its skin on layer 0.
+putting a similar one on. Splat bakes skip it. A recipe with 30 garments keeps all its skin on layer 0.
 
 Use the four indices and weights in each of `cloth.garment` and `cloth.hair` with the shared
 particle list. Each particle names its mesh and vertex. Use `atlas.coordinates.body`,

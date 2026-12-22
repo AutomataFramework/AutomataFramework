@@ -23,13 +23,11 @@ const frame: Mark3D[] = [
 /** A shallow dome with a raised rim. */
 export function button3D(cloth: Cloth3D, at: readonly [number, number], size: number, lift: number, colour: string) {
   const rings = [
-    [0.001, 0.75],
-    [0.45, 0.7],
-    [0.72, 1],
-    [0.95, 0.85],
+    [0, 0.8],
+    [0.8, 1],
     [1, -0.3],
   ] as const
-  const nu = 13
+  const nu = 9
   const vertices = rings.flatMap(([radius, height]) =>
     Array.from({ length: nu }, (_, i) => {
       const angle = (turn * i) / (nu - 1)
@@ -64,12 +62,11 @@ function buckle3D(
   lift: number,
   colour: string,
 ): PatchMesh3D[] {
-  const nu = 25
+  const nu = 17
   const profile = [
     [0.8, 0],
-    [0.84, 1],
-    [0.98, 1.15],
-    [1.06, 0.8],
+    [0.84, 1.1],
+    [1.04, 1.1],
     [1.08, 0],
   ] as const
   const vertices = profile.flatMap(([grow, height]) =>
@@ -88,7 +85,7 @@ function buckle3D(
     vertices,
     indices: gridIndices3D(nu, profile.length, 0, facing(vertices, nu)),
   }
-  const prong = applique3D(cloth, at, [size[0] * 0.98, 0.005], lift + 0.006, paint, { nu: 4, nv: 2, tilt, detail: 2.4 })
+  const prong = applique3D(cloth, at, [size[0] * 0.98, 0.005], lift + 0.006, paint, { nu: 2, nv: 2, tilt, detail: 2.4 })
   return [ring, prong]
 }
 
@@ -97,7 +94,7 @@ function cuff3D(cloths: Cloth3D[], { height, lift }: { height: number; lift: num
   const line: Bound3D[] = [],
     tangents: Vector3D[] = []
   for (const cloth of cloths) {
-    const count = cloths.length === 1 ? 29 : cloth.width > 0.2 ? 21 : 9
+    const count = cloths.length === 1 ? 17 : cloth.width > 0.2 ? 13 : 5
     for (let i = line.length ? 1 : 0; i < count; i++) {
       const u = i / (count - 1)
       const end = cloth.at(u, 1),
@@ -111,16 +108,11 @@ function cuff3D(cloths: Cloth3D[], { height, lift }: { height: number; lift: num
     line,
     tangents,
     [
-      [0.012, -0.006],
-      [-0.002, -0.004],
-      [-0.005, 0.25 * lift],
-      [-0.001, 0.85 * lift],
-      [0.12 * h, 1.04 * lift],
-      [0.5 * h, 1.02 * lift],
-      [0.86 * h, 1.06 * lift],
-      [0.99 * h, 0.8 * lift],
-      [1.01 * h, 0.2 * lift],
-      [0.97 * h, -0.001],
+      [0.008, -0.003],
+      [-0.005, 0.1 * lift],
+      [0.02 * h, lift],
+      [0.97 * h, 1.05 * lift],
+      [1.08 * h, -0.001],
     ],
     paint,
   )
@@ -141,8 +133,10 @@ export function trims3D(garment: Garment3D, read: Read): PatchMesh3D[] {
     const [across, down] = trim.size
     const tilt = (trim.tilt ?? 0) * (rises ? -1 : 1)
     const lift = trim.style === 'cargo' ? 0.009 : 0.0035
-    if (trim.style === 'welt') return [applique3D(panel, at, trim.size, 0.004, cloth(), { nu: 3, nv: 9, tilt })]
+    if (trim.style === 'welt') return [applique3D(panel, at, trim.size, 0.004, cloth(), { nu: 2, nv: 4, tilt })]
     const body = applique3D(panel, at, trim.size, lift, cloth(), {
+      nu: 5,
+      nv: 4,
       tilt,
       shape: (a, b) => [
         (a - 0.5) * across * (1 - 0.06 * b),
@@ -153,6 +147,8 @@ export function trims3D(garment: Garment3D, read: Read): PatchMesh3D[] {
     const top = [at[0], at[1] - (0.36 * down) / panel.height] as const
     const deep = 0.34 * down
     const flap = applique3D(panel, top, [across * 1.08, deep], lift + 0.004, cloth(), {
+      nu: 5,
+      nv: 3,
       tilt,
       shape: (a, b) => [(a - 0.5) * across * 1.08, (b - 0.5) * deep + 0.3 * deep * b * (1 - 2 * Math.abs(a - 0.5))],
     })
@@ -165,7 +161,7 @@ export function trims3D(garment: Garment3D, read: Read): PatchMesh3D[] {
     const middle = (from + to) / 2,
       down = Math.abs(to - from) * base.height
     const u = Number(edge === 'u1') + (inward * width) / 2 / base.width - (inward * 0.004) / base.width
-    const strip = applique3D(base, [u, middle], [width, down], 0.0035, cloth([frame[2]!, frame[3]!]), { nu: 3, nv: 24 })
+    const strip = applique3D(base, [u, middle], [width, down], 0.0035, cloth([frame[2]!, frame[3]!]), { nu: 2, nv: 14 })
     const dots = Array.from({ length: buttons }, (_, i) =>
       button3D(base, [u, from + ((to - from) * (i + 0.45)) / buttons], 0.017, 0.0035, fabric.trim),
     )
@@ -191,12 +187,12 @@ export function trims3D(garment: Garment3D, read: Read): PatchMesh3D[] {
             { from: [0, 0.75], to: [1, 0.75], stitched: true },
           ]),
         )
-        if (!trim.tab) return [band]
+        if (trim.tab === undefined) return [band]
         const [sleeve] = cloths
         const v = 1 - trim.height / 2 / sleeve!.height
         return [
           band,
-          applique3D(sleeve!, [trim.tab, v], [0.055, trim.height * 0.62], trim.lift + 0.004, cloth(), { nu: 6, nv: 3 }),
+          applique3D(sleeve!, [trim.tab, v], [0.055, trim.height * 0.62], trim.lift + 0.004, cloth(), { nu: 3, nv: 2 }),
           button3D(sleeve!, [trim.tab + 0.018 / sleeve!.width, v], 0.014, trim.lift + 0.004, fabric.trim),
         ]
       }

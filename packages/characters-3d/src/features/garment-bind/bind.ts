@@ -8,8 +8,8 @@ const spine = ['pelvis', 'spine_01', 'spine_02', 'spine_03', 'spine_04', 'spine_
 export type Place3D = { region: 'torso' | 'arm' | 'leg' | 'foot'; side: number; along?: number }
 
 /** Read how far the skin around a point follows the outer half of its limb, so a sleeve bends exactly like its elbow. */
-function hinge3D(body: BodyMesh, upper: string, outer: string[]) {
-  const names = body.rig.joints.map(({ name }) => name.slice(0, -2))
+function hinge3D(body: BodyMesh, side: '_l' | '_r', upper: string, outer: string[]) {
+  const names = body.rig.joints.map(({ name }) => (name.endsWith(side) ? name.slice(0, -2) : ''))
   const limb: { point: Vector3D; bend: number }[] = []
   for (let i = 0; i < body.positions.length / 3; i++) {
     let held = 0,
@@ -35,7 +35,7 @@ function hinge3D(body: BodyMesh, upper: string, outer: string[]) {
       sum += bend / (spread * spread)
       total += 1 / (spread * spread)
     }
-    return sum / total
+    return total ? sum / total : 0
   }
 }
 
@@ -43,19 +43,24 @@ function hinge3D(body: BodyMesh, upper: string, outer: string[]) {
  * Smooth joint weights from bind-space position. Layers that touch share one weight field, so an inner layer
  * cannot pass an outer one. `depth` counts layers from the skin out and moves the sleeve head into the arm.
  */
-export function clothWeights3D(body: BodyMesh, depth = 0) {
+export function clothWeights3D(body: BodyMesh) {
   const joint = landmarks3D(body)
   const index = new Map(body.rig.joints.map(({ name }, i) => [name, i]))
   const middle = joint('pelvis').x
   const shoulder = joint('upperarm_l'),
     hip = joint('thigh_l')
-  const elbow = hinge3D(body, 'upperarm', ['lowerarm', 'hand']),
-    knee = hinge3D(body, 'thigh', ['calf', 'foot', 'ball'])
+  const hinges = (side: '_l' | '_r') => ({
+    elbow: hinge3D(body, side, 'upperarm', ['lowerarm', 'hand']),
+    knee: hinge3D(body, side, 'thigh', ['calf', 'foot', 'ball']),
+  })
+  const left = hinges('_l'),
+    right = hinges('_r')
   const ankle = joint('foot_l'),
     ball = joint('ball_l')
   const toes = length3D({ x: ball.x - ankle.x, y: 0, z: ball.z - ankle.z })
   const centers = spine.map((name, i) => (joint(name).y + joint(spine[i + 1] ?? name).y) / 2)
-  return (point: Vector3D, { region, side, along }: Place3D) => {
+  return (point: Vector3D, { region, side, along }: Place3D, depth = 0) => {
+    const limb = side > 0 ? left : right
     const { x, y } = point
     const sums = new Map<number, number>()
     const add = (name: string, share: number) => {
@@ -84,7 +89,7 @@ export function clothWeights3D(body: BodyMesh, depth = 0) {
       add('foot' + suffix, foot - bend)
     } else if (region === 'arm') {
       const arm = smooth((along! + 0.032 - 0.006 * depth) / 0.1)
-      const bend = elbow(point)
+      const bend = limb.elbow(point)
       yoke(1 - arm)
       add('upperarm' + suffix, arm * (1 - bend))
       add('lowerarm' + suffix, arm * bend)
@@ -99,7 +104,7 @@ export function clothWeights3D(body: BodyMesh, depth = 0) {
       // Below the crotch each trouser leg follows its own thigh, even beside the inseam.
       const parted = region === 'leg' ? smooth((hip.y - 0.09 - y) / 0.06) : 0
       const swing = smooth((hip.y + 0.045 - y) / 0.17) * Math.max(smooth(across / 0.07 + 0.12), parted)
-      const lower = region === 'leg' ? knee(point) : 0
+      const lower = region === 'leg' ? limb.knee(point) : 0
       add('thigh' + suffix, swing * (1 - lower))
       add('calf' + suffix, swing * lower)
       trunk(1 - swing)

@@ -73,6 +73,7 @@ for (const backend of ['webgl2', 'webgpu'])
       page,
     }, info) => {
       test.setTimeout(240000)
+      page.setDefaultTimeout(60000)
       const folder = info.outputPath('game')
       await build(folder)
       const errors: string[] = []

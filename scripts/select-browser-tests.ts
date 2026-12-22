@@ -134,6 +134,7 @@ export const alone: Record<string, string> = {
   'examples-3d/pose/tests/pose.spec.ts': swiftShaderRecord,
   'examples-3d/troupe/tests/troupe.spec.ts': swiftShaderRecord,
   'vintage-3d/tests/vintage-lights-shadows.spec.ts': swiftShaderRecord,
+  'vintage-3d/tests/vintage-surfaces.spec.ts': swiftShaderRecord,
   'shell/tests/journeys/menus.spec.ts': '2026-12-08-menus-stick-resume-two-workers.md',
   'shell/tests/journeys/online.spec.ts': '2026-12-19-online-o7-two-workers.md',
 }

@@ -23,6 +23,7 @@ test.afterAll(() => {
 })
 
 async function start(page: Page, backend: string, width: number, height: number, query = '') {
+  page.setDefaultTimeout(60000)
   const errors: string[] = []
   page.on('console', (message) => {
     if (message.type() === 'error') errors.push(message.text())

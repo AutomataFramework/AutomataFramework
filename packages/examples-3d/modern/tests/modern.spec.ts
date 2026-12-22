@@ -522,6 +522,7 @@ for (const [backend, level] of [
     'RST-87 compare a probe-lit box with the lightmapped terrace at four stations ' + backend + ' ' + level,
     async ({ page }, info) => {
       test.setTimeout(180000)
+      page.setDefaultTimeout(60000)
       const folder = info.outputPath('modern')
       await buildModern(folder)
       await routeGallery(page, folder, backend)

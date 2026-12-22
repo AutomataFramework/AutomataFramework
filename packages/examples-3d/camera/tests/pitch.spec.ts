@@ -60,7 +60,7 @@ for (const [name, build, centre] of [
   ['/world/', buildWorld, [0, 0.85, 0]],
 ] as const) {
   test(name + ' keeps the camera above the floor at both pitch limits', async ({ page }, info) => {
-    test.setTimeout(180000)
+    test.setTimeout(300000)
     page.setDefaultTimeout(60000)
     const folder = info.outputPath('game')
     await build(folder)

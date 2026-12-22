@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, relative, sep } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import {
   alone,
   defaultWorkers,
@@ -23,7 +24,7 @@ import {
   type Readers,
 } from '../../scripts/select-browser-tests.ts'
 
-const root = new URL('../..', import.meta.url).pathname
+const root = fileURLToPath(new URL('../..', import.meta.url))
 
 // The workspace's own package.json files, so the reach the tests check is the repo's real one.
 const packages: Record<string, PackageJson> = Object.fromEntries(
@@ -42,7 +43,8 @@ function specFiles(folder: string): string[] {
     return entry.name.endsWith('.spec.ts') ? [path] : []
   })
 }
-const files = specFiles(join(root, 'packages')).map((path) => path.slice(join(root, 'packages').length + 1))
+const packagesRoot = join(root, 'packages')
+const files = specFiles(packagesRoot).map((path) => relative(packagesRoot, path).replaceAll(sep, '/'))
 const pairs: Pair[] = files.flatMap((file) => {
   const projects = ['small-phone']
   if (/^shell\/tests\/journeys\/(look|moves)\.spec\.ts$/.test(file)) projects.push('phone-webkit')
@@ -769,6 +771,7 @@ describe('two workers, and the tests that must run alone', () => {
     for (const name of ['looks', 'physics', 'pose', 'troupe'])
       expect(alone[`examples-3d/${name}/tests/${name}.spec.ts`]).toBe('2026-12-22-swiftshader-3d-two-workers.md')
     expect(alone['vintage-3d/tests/vintage-lights-shadows.spec.ts']).toBe('2026-12-22-swiftshader-3d-two-workers.md')
+    expect(alone['vintage-3d/tests/vintage-surfaces.spec.ts']).toBe('2026-12-22-swiftshader-3d-two-workers.md')
     expect(Object.keys(alone)).toContain('shell/tests/journeys/menus.spec.ts')
     expect(Object.keys(alone)).toContain('shell/tests/journeys/online.spec.ts')
     for (const [file, record] of Object.entries(alone)) {

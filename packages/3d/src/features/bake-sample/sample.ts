@@ -1,4 +1,4 @@
-import { boundaries, spacing, garmentIndex, samplePoint, spread, type Border } from '../bake-visibility/visibility.ts'
+import * as visibility from '../bake-visibility/visibility.ts'
 import { normalize3D } from '@automataframework/core'
 import { boneNames3D } from '../bone-names/names.ts'
 import type { Skin3D } from '../gltf-skins/read.ts'
@@ -47,7 +47,7 @@ export function authoredRegions(model: Model3D) {
 }
 
 type Triangle = {
-  border: Border
+  border: visibility.Border
   triangle: number
   part: number
   corners: number[]
@@ -57,7 +57,7 @@ type Triangle = {
 }
 export function triangles(model: Model3D, skin: Skin3D | undefined, options: BakeOptions3D) {
   const regions = skin ? factors(skin, options) : []
-  const hidden = authoredRegions(model) ? garmentIndex(model) : undefined
+  const hidden = authoredRegions(model) ? visibility.garmentIndex(model) : undefined
   const result: Triangle[] = []
   let total = 0
   const order = model.source.meshes.flatMap((mesh) => mesh.primitives.map((primitive) => primitive.attributes))
@@ -73,11 +73,13 @@ export function triangles(model: Model3D, skin: Skin3D | undefined, options: Bak
   let triangle = 0
   for (const { part } of parts) {
     const { positions, indices } = model.meshes[part]!
+    const garment = visibility.outfitSlot(model.meshes[part]!)
+    const detail = garment === 'shirt' || garment === 'strap' ? 3 : 1
     const tags = hidden && model.meshes[part]!.regions
-    const edges = tags && boundaries(model.meshes[part]!)
+    const edges = tags && visibility.boundaries(model.meshes[part]!)
     const weights = skin?.primitives[part]
     function density(index: number) {
-      if (tags) return 1 / (0.82 * spacing(tags[index]!, options.density) ** 2)
+      if (tags) return detail / (0.82 * visibility.spacing(tags[index]!, options.density) ** 2)
       if (!weights) return 1
       let value = 0
       for (let slot = index * 4; slot < index * 4 + 4; slot++)
@@ -104,7 +106,7 @@ export function triangles(model: Model3D, skin: Skin3D | undefined, options: Bak
         hidden &&
         region >= 16 &&
         hidden(
-          samplePoint(positions, corners, [1 / 3, 1 / 3, 1 / 3]),
+          visibility.samplePoint(positions, corners, [1 / 3, 1 / 3, 1 / 3]),
           { x: normal[0]!, y: normal[1]!, z: normal[2]! },
           region,
           !!border.length,
@@ -131,7 +133,8 @@ export function* samples(model: Model3D, skin: Skin3D | undefined, options: Bake
   const { result, total, hidden } = triangles(model, skin, options)
   const authored = authoredRegions(model)
   const random = generator(options.seed)
-  const distribute = authored && options.interpolateBindings && spread(random, 0.003 * Math.sqrt(total / options.count))
+  const distribute =
+    authored && options.interpolateBindings && visibility.spread(random, 0.003 * Math.sqrt(total / options.count))
   let remaining = options.count
   for (let pass = 0; remaining; pass++) {
     if (pass >= 32) throw new ModelError('has no triangles with area visible')
@@ -180,17 +183,13 @@ export function* samples(model: Model3D, skin: Skin3D | undefined, options: Bake
         for (let i = 0; i < 3; i++) shares[i] = shares[i]! / sum
       }
       const region = mesh.regions?.[triangle.corners[0]!] ?? 0
-      if (
-        hidden &&
-        region < 16 &&
-        region !== 5 &&
-        hidden(
-          samplePoint(mesh.positions, triangle.corners, shares),
-          normalize3D(samplePoint(mesh.normals, triangle.corners, shares)),
-          region,
-        )
-      )
-        continue
+      if (hidden && region !== 5 && (region < 16 || visibility.outfitSlot(mesh) === 'shirt')) {
+        const [x, y, z] = triangle.normal
+        const normal = mesh.normals.length
+          ? normalize3D(visibility.samplePoint(mesh.normals, triangle.corners, shares))
+          : { x: x!, y: y!, z: z! }
+        if (hidden(visibility.samplePoint(mesh.positions, triangle.corners, shares), normal, region, true)) continue
+      }
       remaining--
       yield { ...triangle, size, shares }
     }

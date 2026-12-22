@@ -21,12 +21,12 @@ const fingerprints = {
   watchman: '2ece277f18e61ea40342984504a68909804d48782a45770eb2463c5a13aa568b',
 }
 const regionHashes = new Map([
-  ['keeper', 'b16febb1467adec2de47ed93be93369f23c2bae677e0b791a79117ab91155bca'],
-  ['watchman', 'd96b1a5dedc5757202da8c9ce9c5bd983dfcd6b1eabd3d5cc269be94d2fc0b92'],
+  ['keeper', '4dfbd2197f47b1eb2957587aea6e3f4814806156c3f8627f85d08abf9a05aa0d'],
+  ['watchman', '02751bd5a4114ab681ac34121f457854aaa5d776740d85dea296618a9b445812'],
 ])
 const detailedRegions = new Map([
-  ['keeper', '9a44007f99dee05627be0729d0ff6ce11db939ecb987b2e307cf09e1786ff14a'],
-  ['watchman', '707a730ea7f650572ec455d97d744ef430a6f0b828c4ed32302b91435afa95d2'],
+  ['keeper', '61d3669e3e55b5dad466d3343900af13a8d1df4b88b761409955e91984734991'],
+  ['watchman', 'aa6b04f87f4ee030cbfa1f616abc3ca4089cedd54be864fa551802af65cf924e'],
 ])
 const layer = (extras: unknown) => (extras as { automataLayer: number }).automataLayer
 const count = (parts: { indices: ArrayLike<number> }[]) => parts.reduce((sum, part) => sum + part.indices.length / 3, 0)
@@ -113,7 +113,7 @@ for (const [id, fingerprint] of Object.entries(fingerprints)) {
     assert.equal(hash(cloud.regions), regionHashes.get(id))
     assert.deepEqual(new Set(cloud.regions), new Set([0, 1, 2, 3, 4, 5, 8, 9, 10, 17, 18, 19, 20, 21]))
     assert.ok(cloud.opacity.every((alpha) => alpha > 0.5 && alpha < 1))
-    const detail = { ...options, count: 128000, interpolateBindings: true, density: { face: 6, hands: 3 } }
+    const detail = { ...options, count: 48000, interpolateBindings: true, density: { face: 6, hands: 3 } }
     const detailed = checked(readSplats3D(id, checked(bakeModel3D(id, figure.bytes, detail)))).splats[0]!
     assert.equal(detailed.regions!.length, detailed.positions.length / 3)
     assert.equal(hash(detailed.regions!), detailedRegions.get(id))

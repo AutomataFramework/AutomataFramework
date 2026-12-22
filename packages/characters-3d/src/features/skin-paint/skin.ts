@@ -1,5 +1,4 @@
 import { clamp } from '@automataframework/core'
-import { uvCoverage } from '@automataframework/build-3d'
 import type { BodyMesh } from '../garment-fit/garment-fit.ts'
 import { landmarks } from '../face-shape/face.ts'
 
@@ -29,13 +28,18 @@ function smooth(value: number) {
   const t = clamp(value)
   return t * t * (3 - 2 * t)
 }
-function lipMask(body: BodyMesh, indices: number[], size: number) {
-  const { centre, nose, mouth } = landmarks[body.base]
-  const mask = new Float32Array(size * size)
+function faceMask(body: BodyMesh, regions: Uint8Array, size: number, pixels: Uint8Array) {
+  const { indices } = body
   const { reference } = body.faceFrame
+  const values: number[] = []
+  const brow = new Float32Array(size * size)
+  const boy = body.base === 'automata-boy'
+  const { centre, nose, mouth, eye } = landmarks[body.base]
+  const mask = new Float32Array(size * size)
   for (let i = 0; i < indices.length; i += 3) {
     const vertices = indices.slice(i, i + 3)
-    const uv = (axis: number) => vertices.map((v) => body.coordinates[2 * v + axis]! * size)
+    if (!vertices.some((vertex) => regions[vertex]! >= 4)) continue
+    const uv = (axis: number) => vertices.map((vertex) => body.coordinates[2 * vertex + axis]! * size)
     const [xs, ys] = [uv(0), uv(1)]
     const u = xs[1]! - xs[0]!,
       v = ys[1]! - ys[0]!,
@@ -43,8 +47,12 @@ function lipMask(body: BodyMesh, indices: number[], size: number) {
       h = ys[2]! - ys[0]!
     const determinant = u * h - v * w
     if (!determinant) continue
-    for (let row = Math.floor(Math.min(...ys)); row <= Math.max(...ys); row++)
-      for (let col = Math.floor(Math.min(...xs)); col <= Math.max(...xs); col++) {
+    const bounds = (a: number[]) =>
+      [clamp(Math.floor(Math.min(...a)), 0, size - 1), clamp(Math.floor(Math.max(...a)), 0, size - 1)] as const
+    const [left, right] = bounds(xs),
+      [top, bottom] = bounds(ys)
+    for (let row = top; row <= bottom; row++)
+      for (let col = left; col <= right; col++) {
         const dx = col + 0.5 - xs[0]!,
           dy = row + 0.5 - ys[0]!
         const b = (dx * h - dy * w) / determinant,
@@ -53,44 +61,34 @@ function lipMask(body: BodyMesh, indices: number[], size: number) {
         const axis = (k: number) =>
           1000 * vertices.reduce((sum, index, j) => sum + reference[index * 3 + k]! * [1 - b - c, b, c][j]!, 0)
         const x = Math.abs(axis(0) - centre),
-          y = axis(1) - nose - mouth + (body.base === 'automata-boy' ? 5 : 0)
+          y = axis(1) - nose
+        const index = row * size + col,
+          at = index * 4
+        const [red, green, blue] = [pixels[at]!, pixels[at + 1]!, pixels[at + 2]!]
+        const value = light(red, green, blue)
+        if (vertices.every((vertex) => regions[vertex] === 4)) values.push(value)
+        const arch = (boy ? 66 : 70) - 0.006 * (x - 45) ** 2
+        brow[index] = smooth((9 - Math.abs(y - arch)) / 5) * smooth((32 - Math.abs(x - 42)) / 6)
+        const lid = Math.abs(y - eye - 4) + 0.018 * (x - 42) ** 2
+        const lash = 1 - smooth((value - 38) / 20) * smooth((red - blue - 15) / 18)
+        const opening = Math.max(smooth((14 - lid) / 4), lash * smooth((24 - lid) / 5))
         const bow = 2 * smooth(1 - Math.abs(x - 7) / 7)
-        mask[row * size + col] = smooth((29 - x) / 10) * smooth((9 + bow - Math.abs(y)) / 5)
+        const lip = smooth((32 - x) / 12) * smooth((14 + bow - Math.abs(y - mouth + (boy ? 6 : 1))) / 8)
+        mask[index] = Math.max(opening, 0.6 * lip)
       }
   }
-  return mask
+  values.sort((a, b) => a - b)
+  const skin = Math.max(1, values[values.length >> 1] ?? 180)
+  return { mask, skin, brow }
 }
 export function dyeSkin3D(body: BodyMesh, regions: Uint8Array, pixels: Uint8Array, size: number, dye: number[]) {
-  const mask = new Uint8Array(size * size)
-  let lips = new Float32Array(size * size)
-  for (const region of [4, 10, 8, 9]) {
-    const indices: number[] = []
-    for (let i = 0; i < body.indices.length; i += 3) {
-      const triangle = body.indices.slice(i, i + 3)
-      if (triangle.some((vertex) => regions[vertex] === region)) indices.push(...triangle)
-    }
-    if (region === 9) lips = lipMask(body, indices, size)
-    const coverage = uvCoverage({ width: size, height: size }, [{ indices, coordinates: body.coordinates }])
-    for (let i = 0; i < mask.length; i++) if (coverage[i]) mask[i] = region
-  }
-  const values: number[] = []
-  for (const [i, region] of mask.entries())
-    if (region === 4) values.push(light(pixels[4 * i]!, pixels[4 * i + 1]!, pixels[4 * i + 2]!))
-  values.sort((a, b) => a - b)
-  const skin = values[values.length >> 1] ?? 180
+  const { mask, skin, brow } = faceMask(body, regions, size, pixels)
   const bright = body.base === 'automata-girl' ? clamp((light(dye[0]!, dye[1]!, dye[2]!) - 175) / 58) : 0
   const tone = [dye[0]! * (1 - 0.045 * bright), dye[1]! * (1 - 0.18 * bright), dye[2]! * (1 - 0.31 * bright ** 0.7)]
   for (let i = 0; i < mask.length; i++) {
     const at = i * 4
-    const [red, green, blue] = [pixels[at]!, pixels[at + 1]!, pixels[at + 2]!]
-    const [region, luma] = [mask[i], light(red, green, blue)]
-    let amount = 1
-    if (region === 8) amount = smooth((luma - 48) / 40) * smooth((red - blue - 15) / 22)
-    if (region === 10) amount = smooth((luma / skin - 0.54) / 0.17)
-    if (region === 9) {
-      const chroma = smooth((red - green - 28) / 16) * smooth((24 - green + blue) / 10)
-      amount = 1 - Math.max(lips[i]!, chroma * smooth((skin - luma) / 65))
-    }
+    const luma = light(pixels[at]!, pixels[at + 1]!, pixels[at + 2]!)
+    const amount = 1 - Math.max(mask[i]!, brow[i]! * smooth((0.78 - luma / skin) / 0.22))
     for (let channel = 0; channel < 3; channel++) {
       const source = pixels[at + channel]!
       const target = Math.min(255, Math.round((luma / 180) * tone[channel]!))

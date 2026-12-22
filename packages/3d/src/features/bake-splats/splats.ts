@@ -1,4 +1,4 @@
-import { samplePoint, type Border } from '../bake-visibility/visibility.ts'
+import { outfitSlot, samplePoint, type Border } from '../bake-visibility/visibility.ts'
 import { clamp, dot3D, subtract3D, normalize3D } from '@automataframework/core'
 import type { Model3D } from '../gltf-meshes/model.ts'
 import type { Skin3D } from '../gltf-skins/read.ts'
@@ -18,7 +18,14 @@ function rotation(x: number, y: number, z: number) {
   const length = Math.sqrt(y * y + x * x + w * w)
   return [-y / length, x / length, 0, w / length]
 }
-function footprint(border: Border, centre: ReturnType<typeof samplePoint>, orientation: number[], size: number) {
+function footprint(
+  border: Border,
+  centre: ReturnType<typeof samplePoint>,
+  orientation: number[],
+  size: number,
+  overlap: number,
+) {
+  const minimum = size < 0.0014 ? size : 0.0014
   let width = size,
     length = size,
     sine = 0,
@@ -28,9 +35,9 @@ function footprint(border: Border, centre: ReturnType<typeof samplePoint>, orien
     const delta = subtract3D(centre, start)
     const along = dot3D(delta, tangent)
     const distance = Math.sqrt(clamp(dot3D(delta, delta) - along * along, 0, size * size))
-    if (distance + 0.0007 >= width) continue
-    width = clamp(distance + 0.0007, 0.0014, size)
-    if (border.length > 1) length = clamp((along < span - along ? along : span - along) + 0.0007, 0.0014, length)
+    if (distance + overlap >= width) continue
+    width = clamp(distance + overlap, minimum, size)
+    if (border.length > 1) length = clamp((along < span - along ? along : span - along) + overlap, minimum, length)
     const horizontal = dot3D(tangent, { x: 1 - 2 * (y * y + z * z), y: 2 * (x * y + w * z), z: 2 * (x * z - w * y) })
     const vertical = dot3D(tangent, { x: 2 * (x * y - w * z), y: 1 - 2 * (x * x + z * z), z: 2 * (y * z + w * x) })
     // Half-angle rotation about the normal, with the same sign for either edge direction.
@@ -84,7 +91,7 @@ export function splats(model: Model3D, skin: Skin3D | undefined, options: BakeOp
     images.set(texture.index, readPng(texture.bytes))
   }
   let index = 0
-  for (const { part, triangle, corners, shares, size, normal, border } of samples(model, skin, options)) {
+  for (const { part, triangle, corners, shares, size: radius, normal, border } of samples(model, skin, options)) {
     const mesh = model.meshes[part]!
     if (regions && mesh.regions) {
       const heaviest = shares.reduce((best, share, i) => (share > shares[best]! ? i : best), 0)
@@ -100,8 +107,10 @@ export function splats(model: Model3D, skin: Skin3D | undefined, options: BakeOp
       direction && (direction.x || direction.y || direction.z)
         ? rotation(direction.x, direction.y, direction.z)
         : rotation(normal[0]!, normal[1]!, normal[2]!)
+    const shirt = authored && outfitSlot(mesh) === 'shirt'
+    const size = shirt ? radius * 1.22 : radius
     const aligned = border.length
-      ? footprint(border, samplePoint(mesh.positions, corners, shares), orientation, size)
+      ? footprint(border, samplePoint(mesh.positions, corners, shares), orientation, size, shirt ? 0.0022 : 0.0011)
       : undefined
     rotations.set(aligned?.rotation ?? orientation, index * 4)
     scales.set(aligned?.scales ?? [size, size, size / 10], index * 3)

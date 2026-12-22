@@ -163,7 +163,7 @@ test('a custom skin preserves facial paint and shading alongside the painted fab
       recipe.outfit[0]!.seams!.pop()
       const body = shapeFace3D(
         shapeBody3D(recipe.base, { ...recipe.body, height: 190, headTilt: 10, shoulders: 0.65 }),
-        recipe.face,
+        dye === '#123456' ? { ...recipe.face, jaw: 0.6 } : recipe.face,
       )
       const garment = buildOutfit3D(body, recipe.outfit)
       const hair = buildHair3D(body, recipe.hair)
@@ -188,13 +188,26 @@ test('a custom skin preserves facial paint and shading alongside the painted fab
             }
           }
           const pixel = (x: number, y: number) => rows.readUIntBE(y * stride + 1 + x * 3, 3)
+          function lip(colour: number, original: number, cheek: number) {
+            const red = original >> 16,
+              green = (original >> 8) & 255,
+              blue = original & 255
+            const luma = 0.3 * red + 0.6 * green + 0.1 * blue
+            const dyed = Math.min(255, Math.round((luma * parseInt(skinTone.slice(3, 5), 16)) / 180))
+            const blend = (((colour >> 8) & 255) - green) / (dyed - green)
+            assert.ok(blend > 0.35 && blend < 0.45, 'lip core blends with the complexion')
+            assert.notEqual(colour, cheek, 'lip retains contrast')
+          }
           // Fixed source texels on the published face, sampled after atlas packing.
           if (base === 'automata-girl') {
             assert.equal(pixel(225, 423), 0xd4d4c8, 'sclera')
             assert.equal(pixel(602, 622), 0x2f1603, 'iris')
             assert.equal(pixel(500, 860), 0x060804, 'lashes')
             assert.equal(pixel(492, 908), 0x68432a, 'brow')
-            assert.equal(pixel(174, 377), 0xc48e75, 'lip')
+            assert.equal(pixel(602, 613), 0xe5e8ec, 'eye highlight')
+            assert.equal(pixel(499, 1006), 0xe1dfe5, 'outer sclera')
+            assert.notEqual(pixel(256, 401), 0x925f40, 'lid takes the dye')
+            lip(pixel(174, 377), 0xc48e75, pixel(204, 419))
             assert.notEqual(pixel(204, 419), 0xdea688, 'cheek takes the dye')
             assert.notEqual(pixel(204, 419), pixel(271, 386), 'forehead keeps its highlight')
           } else {
@@ -202,7 +215,10 @@ test('a custom skin preserves facial paint and shading alongside the painted fab
             assert.equal(pixel(161, 294), 0x1b1310, 'iris')
             assert.equal(pixel(5, 935), 0x040102, 'lashes')
             assert.equal(pixel(378, 225), 0x241107, 'brow')
-            assert.equal(pixel(44, 271), 0x68312c, 'lip')
+            assert.equal(pixel(160, 291), 0xd9d6da, 'eye highlight')
+            assert.equal(pixel(632, 716), 0xd6d2d1, 'outer sclera')
+            assert.notEqual(pixel(663, 364), 0x5b2d1d, 'lid takes the dye')
+            lip(pixel(745, 891), 0xa15e4c, pixel(63, 235))
             assert.notEqual(pixel(63, 235), 0xc68768, 'cheek takes the dye')
             assert.notEqual(pixel(63, 235), pixel(354, 261), 'forehead keeps its highlight')
           }

@@ -172,7 +172,7 @@ export function authorGame3D(io: Io, id?: string): Result<null> {
       register(manifest.content, figure)
       register(manifest.assets, asset)
       save(built, name + '.glb', result.value.bytes)
-      const bake = { count: 128000, interpolateBindings: true, density: { face: 6, hands: 3 } }
+      const bake = { count: 48000, interpolateBindings: true, density: { face: 6, hands: 3 } }
       const mesh = { format: 1, kind: figure.kind, id: figure.id, model: asset.id, surface: 'mesh', bake }
       save(built, name + '.json', JSON.stringify(mesh, null, 2) + '\n')
       io.say('Authored ' + name + '.')

@@ -60,7 +60,7 @@ export function garmentIndex(model: Model3D) {
     }
   }
   return (origin: Point, direction: Point, region: number, opening = false) => {
-    const range = region >= 16 ? 0.06 : 0.045
+    const range = region >= 16 ? 0.06 : 0.022
     const bounds = (value: number, axis: number) => {
       const start = value - 0.004 * axis,
         end = start + range * axis
@@ -77,7 +77,7 @@ export function garmentIndex(model: Model3D) {
           for (const face of faces)
             if (
               (face.region >= 16
-                ? face.region > region
+                ? face.region > region && (region >= 16 || dot3D(face.normal, direction) > 0.1)
                 : !opening && region >= 16 && dot3D(face.normal, direction) < -0.55) &&
               hit(face, origin, direction, range)
             )
@@ -156,8 +156,14 @@ export function spread(random: () => number, cell: number) {
 }
 
 export function spacing(region: number, density: { face: number; hands: number }) {
-  if (region === 4 || (region >= 8 && region <= 10)) return 0.002 * Math.sqrt(4 / density.face)
+  if (region === 4 || (region >= 8 && region <= 10))
+    return (region === 8 ? 0.00062 : region === 9 ? 0.001 : 0.002) * Math.sqrt(4 / density.face)
   if (region >= 16) return 0.0029
   if (region === 2 || region === 3) return 0.0032 * Math.sqrt(3 / density.hands)
   return region === 5 ? 0.0028 : region === 1 ? 0.0032 : 0.0042
+}
+
+export function outfitSlot(mesh: Mesh3D) {
+  const { extras } = mesh
+  return extras && typeof extras === 'object' && 'automataSlot' in extras ? extras.automataSlot : undefined
 }

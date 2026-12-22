@@ -13,8 +13,8 @@ Two owner decisions remain before work starts.
 
 ## Next milestones
 
-1. **[Framework Architectural Refactor](superpowers/specs/2026-12-22-framework-architectural-refactor-design.md)**. Complete 68 units (`A-01`–`A-35`, including subunits) and three gates. Run Gate 1 and Gate 2 during the refactor. Stop at **Gate A** for the owner’s review and wait for approval before resuming 3D.
-2. **Finish 3D**. Apply reusable garment rules to swappable male and female base templates. Port all six paused drafts after Gate A. This timing supersedes the earlier port dates in A-26 and A-27. They cover rail cameras (#396), photo cameras and filters (#398), camera direction (#400), camera settling after cutscenes (#403), the headless compass (#405) and cutscene runners (#407). Run Modern Phases 2–8 independently of Lantern Yard. Confirm each phase’s budget with the owner (K20) and review its measurements at its own gate.
+1. **[Framework Architectural Refactor](superpowers/specs/2026-12-22-framework-architectural-refactor-design.md)**. Complete 68 units (`A-01`–`A-35`, including subunits) and three gates. Run Gate 1 and Gate 2 during the refactor. A-26 ports rail cameras (#396). A-27 ports camera direction (#400), camera settling after cutscenes (#403) and cutscene runners (#407). Stop at **Gate A** for the owner’s review and wait for approval before resuming 3D.
+2. **Finish 3D**. Apply reusable garment rules to swappable male and female base templates. Port the two remaining paused drafts after Gate A (M4A.4): photo cameras and filters (#398) and the headless compass (#405). Run Modern Phases 2–8 independently of Lantern Yard. Confirm each phase’s budget with the owner (K20) and review its measurements at its own gate.
 3. **Test the custom look privately**. Swap in the owner’s look and base figure and verify them in play.
 
 <a name="2d-batch-pre-11-to-13a-and-14c-parked"></a>

@@ -247,7 +247,7 @@ Use the [saved implementation from #72](https://github.com/AutomataFramework/Aut
 
 Site Revival (SR-1 through SR-4, AutomataFrameworkSite #201–#205) is complete and [live](https://automataframework.com) at `62cfe79`. Site work is paused until 3D and Extensions are complete. The first npm publish and Trusted Publisher setup for `@automataframework/extensions`, the waitlist decision and physical playtests remain with the owner.
 
-Follow the [game and editor sequence](../queue.md#game-features-in-code-and-in-editors). Step 23 starts with CLI commands, MCP tools and agent skills. Leave Editors and viewer UI alone until after the reset. Resume the six paused drafts alongside Step 23 and demonstrate them in the rebuilt examples.
+Follow the [game and editor sequence](../queue.md#game-features-in-code-and-in-editors). Step 23 starts with CLI commands, MCP tools and agent skills. Leave Editors and viewer UI alone until after the reset. During the framework refactor, port #396 in A-26 and #400, #403 and #407 in A-27. Port #398 and #405 after Gate A in M4A.4. Demonstrate all six in the rebuilt examples.
 
 | Step | What | Lane | Waits on | Status |
 |---|---|---|---|---|
@@ -294,7 +294,7 @@ Each milestone stands up its target playable example route first, or alongside i
 | R2 | Complete. R2-1–R2-9 compiled sectors, baked lighting and built Vintage (#423–#426, #428–#429, #431, #435 and #440). #427 recorded the approved `/looks/` frames and the 640 × 360 default with optional palette and edges. #440 finished `/sectors/` and `/looks/` and retired `/3d/` and `/beautify/`. | **Gate R2** — Review `/sectors/` and `/looks/` in all five atmospheres. |
 | R3 | Complete. R3-1–R3-12 added model, picture and sound imports and built the environments for `/world/`, `/camera/`, `/orbit/`, `/props/` and `/physics/`. #456 finished the five routes. | **Gate R3** — Walk `/world/` and `/camera/` and verify that props never pull the camera closer. |
 | R4 | Complete. R4-1–R4-9 added character authoring, 60 Hz procedural motion and cloth. #458 finished `/figure/`, `/pose/`, `/capsule/` and `/troupe/` with authored characters. #460 added the character skills. | **Gate R4** — Watch two authored characters walk, reach and hand off an object. |
-| R5 Phase 1 | R5-1–R5-6 merged (#446, #450, #454, #459, #462 and #464). Modern, the look toggle, `/modern/`, `/looks/` and `/starter-3d/` are in place. After Gate A, port the six paused drafts. The public remake replaces Lantern Yard after the example rebuild, superseding the earlier Step 21 and After 3D plans. | The settings mockup (K14) and real iPhone Pro Max and iPhone SE measurements (K17) remain owner checks. Record missing results as “not measured”. |
+| R5 Phase 1 | R5-1–R5-6 merged (#446, #450, #454, #459, #462 and #464). Modern, the look toggle, `/modern/`, `/looks/` and `/starter-3d/` are in place. During the framework refactor, A-26 ports #396 and A-27 ports #400, #403 and #407. After Gate A (M4A.4), port the remaining two paused drafts (#398 and #405). The public remake replaces Lantern Yard after the example rebuild, superseding the earlier Step 21 and After 3D plans. | The settings mockup (K14) and real iPhone Pro Max and iPhone SE measurements (K17) remain owner checks. Record missing results as “not measured”. |
 | [RF](specs/2026-12-21-step-23-ports-adapters-unified-look-and-seams-design.md#units) | RF-1–RF-13 merged, including unified secondary motion and flexion (RF-11, #487) and the feature map and documentation (RF-13, #490). | **Gate RF** awaits owner review of `/seams/`, `/looks/` in Vintage and Modern with both source and palette textures, `/modern/`, `/starter-3d/`, `/figure/` and `/pose/`. |
 | M0.4a and M0.4b | #488 restored Linux WebGPU canvas sharing and #489 restored Gaussian half-maximum coverage within the splat cap. Both merged on `main`. | Before the [framework refactor](specs/2026-12-22-framework-architectural-refactor-design.md), pass Gate RF and get owner approval to update the browser shard timeout in `.github/workflows/ci.yml`. Verify green CI on `main` and a fresh npm preview. |
 | R5 Phases 2–8 | After Gate A, R5-10–R5-16 cover weather, reflections and real-time global illumination, geometry and foliage, materials, lights, camera effects, then characters, tracing, effects and sound. These phases no longer wait for Lantern Yard or Gate R5, Phase 1. | Confirm each phase’s budget with the owner (K20). End each phase with measurements and its own owner gate. |
@@ -309,7 +309,7 @@ Build and test the scene format in Framework first. Extend the public 3D example
 
 ## After 3D
 
-Move the rebuilt 3D examples and Lantern Yard to Examples. Update the live AutomataFrameworkSite for 3D and Extensions before starting Step 22.
+Move the rebuilt 3D examples and the rebuilt public 3D sample game to Examples. Update the live AutomataFrameworkSite for 3D and Extensions before starting Step 22.
 
 | Step | What | Lane | Waits on | Status |
 |---|---|---|---|---|

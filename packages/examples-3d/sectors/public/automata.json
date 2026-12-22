@@ -8,16 +8,16 @@
   "look3D": "vintage",
   "assets": [
     {
-      "id": "automata-boy-body",
+      "id": "watchman-body",
       "kind": "model3D",
       "role": "figure",
-      "path": "models/automata-boy.glb"
+      "path": "built/watchman.glb"
     },
     {
-      "id": "automata-girl-body",
+      "id": "keeper-body",
       "kind": "model3D",
       "role": "figure",
-      "path": "models/automata-girl.glb"
+      "path": "built/keeper.glb"
     }
   ],
   "content": [
@@ -27,24 +27,24 @@
       "path": "content/hall.json"
     },
     {
-      "id": "automata-boy",
+      "id": "watchman-figure",
       "kind": "figure3D",
-      "path": "figures/automata-boy.json"
+      "path": "built/watchman.json"
     },
     {
-      "id": "automata-boy-splat",
+      "id": "watchman-figure-splat",
       "kind": "figure3D",
-      "path": "figures/automata-boy-splat.json"
+      "path": "built/watchman-splat.json"
     },
     {
-      "id": "automata-girl",
+      "id": "keeper-figure",
       "kind": "figure3D",
-      "path": "figures/automata-girl.json"
+      "path": "built/keeper.json"
     },
     {
-      "id": "automata-girl-splat",
+      "id": "keeper-figure-splat",
       "kind": "figure3D",
-      "path": "figures/automata-girl-splat.json"
+      "path": "built/keeper-splat.json"
     },
     {
       "id": "controls",

@@ -40,6 +40,7 @@ for (const entry of readdirSync(root, { withFileTypes: true })) {
 
 test('3D games share camera keys, shell navigation and device wording', () => {
   const examples = [
+    'props',
     'camera',
     'orbit',
     'world',

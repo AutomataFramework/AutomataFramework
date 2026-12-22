@@ -107,7 +107,7 @@ for (const backend of ['webgl2', 'webgpu']) {
     })
     expect(sweep).toEqual(Array(24).fill(true))
     await page.keyboard.up('ArrowRight')
-    await page.getByRole('button', { name: 'Reset', exact: true }).tap()
+    await page.getByRole('button', { name: 'Center', exact: true }).tap()
     await page.waitForFunction(() => (globalThis as Browser)['__automata3D'].yaw() === 0)
     const pad = (button: number) =>
       page.evaluate((value) => {

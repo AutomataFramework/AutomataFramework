@@ -107,6 +107,10 @@ for (const backend of ['webgl2', 'webgpu']) {
         }
       })
     }
+    async function changeSky(mood: string) {
+      await button('Sky').tap()
+      await expect(page.getByRole('group', { name: 'Sky: ' + mood[0]!.toUpperCase() + mood.slice(1) })).toBeVisible()
+    }
     async function check() {
       const day = await sample()
       expect(day.mood).toBe('day')
@@ -118,7 +122,7 @@ for (const backend of ['webgl2', 'webgpu']) {
         ['fog', 1, -1],
       ] as const) {
         // oxlint-disable-next-line no-await-in-loop -- advance the same sky one station at a time
-        await button('Sky').tap()
+        await changeSky(mood)
         // oxlint-disable-next-line no-await-in-loop
         const frame = await sample()
         expect(frame.mood).toBe(mood)
@@ -132,14 +136,16 @@ for (const backend of ['webgl2', 'webgpu']) {
         }
         if (mood === 'fog') expect(frame.light).toBeGreaterThan(rainLight)
       }
-      await button('Sky').tap()
+      await changeSky('day')
       await button('Textures').tap()
       await expect(page.getByRole('group', { name: 'Art: Palette' })).toBeAttached()
       expect((await sample()).light).not.toEqual(day.light)
       await button('Textures').tap()
+      await expect(page.getByRole('group', { name: 'Art: Source' })).toBeVisible()
     }
     await check()
     await button('Style').tap()
+    await expect(page.getByRole('group', { name: 'Style: Modern' })).toBeVisible()
     await check()
     const runs = await page.evaluate(() => {
       const { stage, newState, step, hash } = (globalThis as Host)['__automata3D']
@@ -169,7 +175,7 @@ for (const backend of ['webgl2', 'webgpu']) {
                             lighting !== (retro ? 'retro' : 'physical') ||
                             textures !== (retro ? 'palette' : 'source')
                           )
-                            throw Error('Replay missed a switch.')
+                            throw Error(`Replay missed a switch at ${tick}: ${lighting}, ${textures}`)
                         }
                         draw(game, current)
                       }

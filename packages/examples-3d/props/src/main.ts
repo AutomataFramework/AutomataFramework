@@ -4,7 +4,6 @@ import { azimuth, elevation } from './orbit.ts'
 import * as core from '@automataframework/core'
 import * as scene from '@automataframework/3d/scene'
 import * as studio from '@automataframework/3d'
-import { automataBase3D } from '@automataframework/base-3d'
 import { vintageBox3D, vintageLook3D } from '@automataframework/vintage-3d'
 import { startGame } from '@automataframework/shell'
 import { studioShell, shortLandscape } from '../../camera/src/stage.ts'
@@ -52,7 +51,7 @@ function select(index: number) {
 
 const game: core.Game<{ status: string; used: number; limit: number; collision: string }> = {
   init(_, world) {
-    scene.spawnFigure3D(world, automataBase3D[0]!.id, { position3D: feet[0]! })
+    scene.spawnFigure3D(world, 'watchman-figure', { position3D: feet[0]! })
     scene.stepFigures3D(world)
     return { ...describe(), collision: 'collisionOff' }
   },
@@ -77,7 +76,7 @@ const game: core.Game<{ status: string; used: number; limit: number; collision: 
     const targetHeight = portrait ? 1.17 : shortLandscape() ? 1.01 : 0.9
     const fieldOfView = portrait && level === 2 ? 42 : 50
     studio.camera3D({ position3D, target3D: at(4, targetHeight, 3.7), fieldOfView, near: 0.1, far: 35 })
-    studio.drawFigure3D(automataBase3D[0]!.id, [...world.query(scene.pose3D)][0]!.get(scene.pose3D)!, { owner: 60001 })
+    studio.drawFigure3D('watchman-figure', [...world.query(scene.pose3D)][0]!.get(scene.pose3D)!, { owner: 60001 })
     const detail = studio.selectDetail3D(crate, position3D, feet[1]!)
     studio.drawModel3D(detail.asset, { ...detail, owner: 60002 })
     if (visible) for (const edge of edges) studio.drawBox3D({ ...edge, color: '#48ffdc', owner: 60003 })
@@ -85,11 +84,11 @@ const game: core.Game<{ status: string; used: number; limit: number; collision: 
 }
 
 function eye() {
-  const angle = yaw + azimuth
+  const angle = azimuth - yaw
   const radius = [3.45, 8.5, 15][level]!
   // Lift over the lamps, figure and shop roof when circling behind the crate.
   const clearance = 1 - Math.cos(yaw)
-  const rise = core.clamp(3.8 * clearance, elevation + pitch, 0.95)
+  const rise = core.clamp(3.8 * clearance, elevation - pitch, 0.95)
   const orbit = radius * Math.cos(rise)
   const position3D = at(4.45 + Math.sin(angle) * orbit, 0.5 + radius * Math.sin(rise), 3.82 + Math.cos(angle) * orbit)
   return position3D

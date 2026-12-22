@@ -93,16 +93,17 @@ for (const backend of ['webgl2', 'webgpu'])
       await button(/^(Tap|Click) to try$/).tap()
       await button('Start').tap()
       await page.waitForFunction(() => (globalThis as Browser)['__automata'].state().tick > 1)
-      const measure = (checkDay = false) =>
+      const measure = (checkDay = false, requested?: 'vintage' | 'modern') =>
         page.evaluate(
-          async (example) => {
+          async ({ example, style }) => {
             const host = globalThis as Browser
             const { stage } = host['__automata3D']
             const { owner, colour, width, height } = await new Promise<Targets3D>((resolve) => {
               const draw = stage.draw
               stage.draw = (game, state) => {
-                stage.draw = draw
                 draw(game, state)
+                if (style && stage.look3D().lighting !== (style === 'vintage' ? 'retro' : 'physical')) return
+                stage.draw = draw
                 resolve(stage.readTargets3D())
               }
             })
@@ -150,7 +151,7 @@ for (const backend of ['webgl2', 'webgpu'])
               figures: new Set(owner.filter((id) => id === 60001 || id === 60002)).size,
             }
           },
-          checkDay ? name : '',
+          { example: checkDay ? name : '', style: requested },
         )
       const first = await measure(true)
       expect(first.backend).toBe(backend)
@@ -176,7 +177,7 @@ for (const backend of ['webgl2', 'webgpu'])
         const frames = { vintage: new Set<number>(), modern: new Set<number>() }
         async function checkSky(label: string, style: keyof typeof frames) {
           await expect(page.locator('.words-chip').filter({ hasText: /Mood:|Sky:/ })).toContainText(label)
-          const frame = await measure()
+          const frame = await measure(false, style)
           expect(frame.size).toBe(style === 'vintage' ? 360 : first.size)
           expect(frame.figures).toBe(name === 'looks' ? 2 : 1)
           expect(await snapshot()).toEqual(before)

@@ -89,7 +89,7 @@ const game: core.Game<Show> = {
     const { x, z } = plaza
     studio.camera3D({
       fieldOfView: aspect < 1 ? Math.max(aspect < 0.8 ? 22 : 17.4, width * 7.45) : 36,
-      position3D: at(x + radius * core.sine(show.yaw), 1.94 + show.pitch * 3, z + radius * core.cosine(show.yaw)),
+      position3D: at(x - radius * core.sine(show.yaw), 1.94 - show.pitch * 3, z + radius * core.cosine(show.yaw)),
       target3D: at(x, aspect < 0.8 ? 1.26 : aspect > 2.4 || aspect < 1 ? 1.2 : 0.96, z),
     })
     const size = cast.parcelWidth3D

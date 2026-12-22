@@ -26,7 +26,15 @@ export function selectedFiles(config: Pick<FullConfig, 'rootDir'>, args = proces
 
 export default async function setup(config: FullConfig) {
   const selected = selectedFiles(config)?.map((path) => path.replaceAll('\\', '/'))
-  if (!selected || selected.some((path) => /\bbuild(Figure|Pose|Capsule|Troupe|3D)\b/.test(readFileSync(path, 'utf8'))))
+  if (
+    !selected ||
+    selected.some((path) => path.includes('/examples-3d/orbit/')) ||
+    selected.some((path) =>
+      /\bbuild(Figure|Pose|Capsule|Troupe|Camera|Orbit|World|Props|Modern|Looks|Sectors|3D)\b/.test(
+        readFileSync(path, 'utf8'),
+      ),
+    )
+  )
     await (await import('./figure-example.ts')).buildPair()
   if (!selected || selected.some((path) => /\bbuildProps\b/.test(readFileSync(path, 'utf8')))) {
     prepareCrate()

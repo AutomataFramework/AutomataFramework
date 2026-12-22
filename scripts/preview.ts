@@ -356,11 +356,10 @@ async function buildStudio(
     prepareStudio(source, name)
   }
   const { buildGame, oneAtATime } = await import('../packages/shell/tests/lib/test-game.ts')
-  const authored = ['figure', 'pose', 'capsule', 'troupe'].includes(name)
-  const pair = authored && (await (await import('./figure-example.ts')).buildPair())
+  const pair = await (await import('./figure-example.ts')).buildPair()
   await oneAtATime(join(source, 'node_modules/.automata-build-lock'), async () => {
     await buildGame(source, resolve(to), undefined, build3DAliases)
-    if (name === 'figure' && pair) writeFileSync(join(to, 'automata.json'), JSON.stringify(pair))
+    if (name === 'figure') writeFileSync(join(to, 'automata.json'), JSON.stringify(pair))
   })
   if (name === 'props') {
     const { prepareCrate, crateCache } = await import('./environment-examples.ts')
@@ -373,11 +372,10 @@ async function buildStudio(
     cpSync(join(crateCache, 'public/models/quay'), join(to, 'built/public/models/quay'), { recursive: true })
     cpSync(join(source, '../looks/public/content/fixtures.json'), join(to, 'content/fixtures.json'))
   }
-  if (pair && name !== 'figure') {
+  if (name !== 'figure') {
     cpSync(join(source, '../figure/public/built'), join(to, 'built'), { recursive: true })
     return
   }
-  if (name !== 'figure') cpSync(join(source, '../figure/public/figures'), join(to, 'figures'), { recursive: true })
   for (const { asset, splat } of automataBase3D)
     for (const path of [asset.path, splat]) cpSync(join(source, '../../base-3d', path), join(to, path))
 }

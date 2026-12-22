@@ -198,7 +198,7 @@ for (const backend of ['webgl2', 'webgpu']) {
     await page.getByRole('button', { name: 'Edges', exact: true }).tap()
     await page.getByRole('button', { name: 'CRT', exact: true }).tap()
     await page.getByRole('button', { name: 'Splat', exact: true }).tap()
-    await expect(page.locator('.chip.text').filter({ hasText: 'Body:' })).toContainText('Edges · CRT · Splat')
+    await checkEffects(page)
     expect((await sample()).left).not.toBe(day.left)
     expect(errors).toEqual([])
   })
@@ -207,9 +207,17 @@ for (const backend of ['webgl2', 'webgpu']) {
     const { errors, open } = await courtyard(page, info.outputPath('looks'), backend)
     await open('?atmosphere=dusk&edges=1&crt=1&surface=splat')
     await expect(page.locator('.chip.text').filter({ hasText: 'Sky:' })).toContainText('Dusk')
-    await expect(page.locator('.chip.text').filter({ hasText: 'Body:' })).toContainText('Edges · CRT · Splat')
+    await checkEffects(page)
     expect(errors).toEqual([])
   })
+}
+async function checkEffects(page: Page) {
+  const body = page.locator('.chip.text').filter({ hasText: 'Body:' })
+  if (page.viewportSize()!.width < 400) {
+    await expect(page.getByRole('group', { name: 'Body: Splat', exact: true })).toBeVisible()
+    await page.setViewportSize({ width: 600, height: 640 })
+  }
+  await expect(body).toContainText('Edges · CRT · Splat')
 }
 const hash = (data: Uint8Array) => createHash('sha256').update(data).digest('hex')
 

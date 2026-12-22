@@ -55,7 +55,7 @@ const open = bothLooks(look, { meshes: [...shell.meshes, ...fixtures] }, { light
 const lookSpeed = { x: 0, y: 0 }
 let yaw = 0,
   pitch = 0
-const id = 'automata-boy'
+const id = 'watchman-figure'
 const game: core.Game<{ status: string }> = {
   init(_, world) {
     actor = createWalker3D(map, start)

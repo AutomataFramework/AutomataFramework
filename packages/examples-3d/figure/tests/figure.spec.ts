@@ -1,3 +1,4 @@
+import { automataBase3D } from '@automataframework/base-3d'
 import { test, expect, type Page } from '@playwright/test'
 import { bakeModel3D, packGlb3D } from '@automataframework/3d/bake'
 import type { vintageLook3D } from '@automataframework/vintage-3d'
@@ -43,6 +44,11 @@ test.beforeAll(async () => {
   test.setTimeout(150000)
   folder = mkdtempSync(join(tmpdir(), 'figure-'))
   await buildFigure(folder)
+  const manifest = JSON.parse(readFileSync(join(folder, 'automata.json'), 'utf8'))
+  for (const { asset, content } of automataBase3D) {
+    expect(manifest.assets).toContainEqual(asset)
+    expect(manifest.content).toContainEqual(content)
+  }
   for (const id of ['keeper', 'watchman']) {
     const path = join(folder, 'built', id)
     const bytes = readFileSync(path + '.glb')
@@ -215,6 +221,8 @@ for (const backend of ['webgl2', 'webgpu'])
     await pad(-1)
     await page.keyboard.press('KeyR')
     await chip('View: Mesh | Splat')
+    const compare = await page.getByRole('group', { name: 'View: Mesh | Splat' }).boundingBox()
+    expect(compare!.x + compare!.width).toBeLessThanOrEqual(page.viewportSize()!.width - 10)
     await page.keyboard.press('KeyV')
     await chip('Surface: Mesh')
     await chip('View: Front')

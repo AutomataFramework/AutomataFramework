@@ -62,6 +62,18 @@ Run `npx automata --help` in the game folder. For example, when the game has
 `@automataframework/build-3d` with the environment builder, `npx automata environment build yard`
 and the MCP tool `environment_build` with `{ "id": "yard" }` build the same plan.
 
+Use these commands in a game with the corresponding package installed.
+
+- [Prepare a texture](../build-3d/README.md#prepare-a-picture) with `automata asset prepare`. Add
+  `--palette resurrect64` or `--palette intake/ink.json` for a palette copy of an albedo texture.
+  For a sector plan with `palette`, run `automata environment build yard` to regenerate the materials.
+  `automata environment light yard` rebakes light using the profile in the built manifest.
+- [Check a format 2 outfit](../characters-3d/README.md#author-a-figure) with `automata figure check keeper`.
+  Run `automata figure author keeper` to write the mesh and figure, `automata figure pose keeper`
+  to sample a walk and wave, and `automata bake keeper-figure` for the splat surface.
+- Run `automata check` after editing `look3D` in the manifest. List each required look package in the
+  game's dependencies and [pass its adapter to the stage](../3d/README.md#switch-presets).
+
 `await loadCommands(cwd)` returns the built-in commands followed by the game's packs.
 The build package exports `commands3D` from its main entry and `@automataframework/characters-3d`
 exports it from `./author`. Each entry is a list of commands with a name, tool name, summary,

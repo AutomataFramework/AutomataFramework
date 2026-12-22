@@ -62,8 +62,8 @@ const cloth = bindCloth3D(garment, hair)
 const atlas = buildAtlas3D(mesh, garment, hair, recipe)
 ```
 
-An appearance uses format 2. List garments from the skin out in `outfit`. Each panel wraps a
-body region between two turns, starting from the front at zero. Stations along the spine or limb
+Set `"format": 2` and replace the old `garment` field with an `outfit` array.
+List garments from the skin out. Each panel wraps a body region between two turns, starting from the front at zero. Stations along the spine or limb
 set the gap in metres. Named seams weld matching rows or columns and can carry trim. A free edge
 can form a cuff, hem or open front. Static drape runs 120 iterations with seams and first rows pinned.
 Check new poses for clipping.
@@ -117,7 +117,7 @@ showing through a bent sleeve or knee. Turn on `1 << 30` when you take such a ga
 putting a similar one on. Splat bakes skip it. A recipe with 30 garments keeps all its skin on layer 0.
 
 Use the four indices and weights in each of `cloth.garment` and `cloth.hair` with the shared
-node list. Each entry describes a spring or a joint envelope. Use `atlas.coordinates.body`,
+node list. Each entry describes a spring or a flexion node. Use `atlas.coordinates.body`,
 `atlas.coordinates.garment` and `atlas.coordinates.hair` with the same 2,048 × 2,048 `atlas.png`.
 The builders leave the input UVs unchanged. Use `garmentColour3D(recipe.outfit[0]!, u, v)`
 to sample the fabric before the atlas remaps its coordinates.
@@ -162,28 +162,34 @@ gamepad button 2. Use V to change surfaces and Space to cycle views. A format 2 
 triangle, barycentric weights and four particle influences for each splat. Figures without a binding
 still bake as format 1. Older bakes draw in the fitted pose. Run `automata bake` to add motion.
 
-## Draw cloth in Vintage
+## Draw cloth in Vintage and Modern
 
 Create one controller per stage. Set its clock to the game tick being drawn. Use a distinct owner
 for each figure. The controller samples the solved joint rows and advances once per tick.
 
 ```ts
 import { clothDraw3D } from '@automataframework/characters-3d/draw'
+import { modernLook3D } from '@automataframework/modern-3d'
 import { vintageLook3D } from '@automataframework/vintage-3d'
 
 const motion = clothDraw3D(() => state.tick)
-const look = vintageLook3D({ cloth: motion.cloth })
+const vintage = vintageLook3D({ cloth: motion.cloth })
+const modern = modernLook3D({ cloth: motion.cloth })
 ```
 
-Call `motion.reset()` after loading, seeking or switching looks. A discontinuous tick resets
-automatically. Springs start at rest. Keep the controller outside `state.game`.
-Plain and Automata continue to draw with joint transforms alone.
+Pass both adapters to the same [stage](../3d/README.md#switch-presets).
+Call `motion.reset()` after loading or seeking. Springs start at rest. The controller catches up
+after gaps of up to eight ticks and restarts on a larger gap or a backward jump.
+Keep the controller outside `state.game`. Plain and Automata use joint transforms alone.
 
-The compiler binds hair, free hems and soft fabric to springs. Joint envelopes lift cloth as
-elbows, knees, shoulders and hips bend. Both kinds share a limit of 128 nodes per figure.
-Lower the named panel resolution or hair lock count if the figure exceeds it.
-`secondaryMotion3D` visits each node once per tick. Vintage and Modern read the same
-128 × 1 floating-point offset texture for mesh vertices and splats.
+The compiler binds hair, free hems and soft fabric to springs. A `flexion` node lifts fabric
+as a joint bends relative to its parent. Turning both together leaves the bend unchanged.
+The lattice holds at most 128 nodes per figure across hair and garments. If it overflows,
+lower the named panel resolution or hair lock count.
+
+At runtime, `secondaryMotion3D` visits each node once per simulated tick. Contact tests run during
+authoring. Vintage and Modern read offsets from a 128 × 1 floating-point texture shared by the
+actor's layers. Compare meshes and splats on `/figure/` or scrub the cast on `/troupe/`.
 
 Format 2 splats carry their skeleton and bindings, so an actor using only that bake can
 draw without loading a separate triangle mesh. A bake captures the default outfit as one surface. Where corner joint weights differ, a sample can use only compatible
@@ -203,9 +209,18 @@ intent.phase = secondsFromTicks(tick)
 stepFigures3D(world, (entity, figure) => [proceduralLayer3D(entity, figure, ground)])
 ```
 
-Keep the feet with the entity when saving. They hold the world-space plants, tick and resolved face
-channels. The base rigs turn the head and neck. A face renderer can read gaze, blink, brows and mouth
-from `feet.face`. Set a hand's `target3D` in world space and `grip` from zero (open) to one (closed).
+Save `motion3D` with the world to keep the planted feet, tick and resolved face channels.
+Set a hand's `target3D` in world space and `grip` from 0 (open) to 1 (closed).
+Override individual curls with `intent.right.fingers = { index: 0, pinky: 1 }`.
+The other fingers follow grip. Set `spread` from −1 (together) to 1 (fanned).
+
+On `intent.face`, set `eyeLead` from 0 to 1 for the eyes' share of gaze. Set `lids` from 0 (open)
+to 1 (closed) and `browLift` from −1 (lowered) to 1 (raised) for each side.
+For example, `intent.face.lids = { left: 1, right: 0 }` closes the left eye.
+Omit the pairs to use `blink` and `brows` on both sides. Rigs with mapped joints apply these
+rotations directly. Read the solved values on `feet.face` for other rigs.
+The [wave on `/pose/`](../examples-3d/pose/src/main.ts) spreads the fingers and sets the channels
+for a sideways glance, a wink and uneven brows. The example rigs lack separate face joints.
 
 After authoring, run `automata figure pose keeper` or call `figure_pose` with the appearance id.
 It reports joint positions every 30 ticks during a two-second walk and wave.

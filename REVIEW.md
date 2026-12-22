@@ -80,6 +80,11 @@ Block on any failure, including visible craft defects that predate the change.
 - **Motion.** For every rendering or camera change, turn slowly through 360° at 12–24 angles and sweep
   from near to far. Keep the player visible throughout. Measure and bound per-pixel temporal variance
   on foliage and characters. Reject screen-filling artifacts and automatic swaps to distant billboards.
+- **Splats.** Compare WebGL2, WebGPU and the CPU reference at normal and close range. Keep the
+  Gaussian extent at 1.18 for half-maximum coverage and the skinned extent at 1. Cap the projected
+  radius before expansion at `0.35 / extent` in normalised device coordinates.
+- **Bakes.** Compare output bytes for the same inputs and seed under Node 24 and Bun. Keep garment
+  seam samples inside the atlas gutter (±2 px for `margin = 4`). Check that taps cannot wrap across rows.
 - **Looks.** Check `plain`, `vintage` and `modern` on every affected route. Require built environments in
   Plain. Unit-test `modernMaterials3D` for real texture and normal maps on every textured Vintage built
   material. Compare matching Day floor and wall samples across Modern and Vintage (ΔL* ≤ 15).
@@ -93,7 +98,8 @@ Block on any failure, including visible craft defects that predate the change.
 - **Characters.** Clothe gameplay showcase figures, model shoes and reject A-pose idles. Reserve bare
   mannequins for the body showcase. Before sign-off, match Chromium renders side by side with camera-aligned
   hair turnarounds, garment flats and action key poses. Drive locomotion phase by distance travelled.
-  Check reach, wave and jump from behind and at ¾ angles. No skin may break through garments.
+  Check bent poses during reach, wave, run and jump from behind and at ¾ angles. Look for skin and
+  inner layers breaking through coats. Check that culling leaves bare forearms and outer straps visible.
 - **Shell.** Match device labels, Recenter, Move and Style wording, reset key, HUD chip formatting and
   top-bar presence across routes. Move, pause, return to the main menu and start again. Verify that
   player position, camera and controls return to their initial state.

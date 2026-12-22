@@ -1,4 +1,10 @@
-# 3D texture preparation
+# @automataframework/build-3d
+
+Use the main entry in Node for asset preparation, environment builds and inspection.
+In a game, import `sectorsKinds3D` from `@automataframework/build-3d/kinds` to register sector plans
+without loading Node modules.
+
+## Prepare textures
 
 Use this package in Node 24 or later to prepare a baseline JPEG for a mesh. Each picture holds its width, height and row-major RGBA bytes. The UV mask uses one byte per texel.
 
@@ -63,7 +69,7 @@ With the [courtyard plan](../../docs/examples/sectors3D.json) built in `public/b
 `automata environment light yard` to replace only `light.bin`. Omit the id to bake each listed sector plan.
 The command reads `world.json`, `shell.glb` and optional static `anatomy.glb`. Keep moving parts out of both meshes.
 
-Previews and browser tests use `coarseBakeProfile3D` with 2 samples and 8-metre probe spacing.
+Preview builds and browser tests have 60 seconds to bake the examples. Both use `coarseBakeProfile3D` with 2 samples and 8-metre probe spacing.
 The light command keeps that profile when the built manifest records `"coarse"`. Otherwise it uses
 the default 64 samples and 2-metre spacing. Run `automata environment build yard` before shipping.
 It always uses the default profile. `automata check` rejects coarse builds and old `"test"` manifests.
@@ -160,7 +166,7 @@ positions, normals and metre-scale UVs. Part ranges count vertices and carry a s
 ## Prepare a picture
 
 ```sh
-automata asset prepare intake/textures/cobble.albedo.png cobble --class albedo --fit --tiling --vintage \
+automata asset prepare intake/textures/cobble.albedo.png cobble --class albedo --fit --tiling --vintage --palette resurrect64 \
   --origin 'made by hand' --clearance '2026-12-20 I painted these stones and may ship them commercially.'
 automata check
 ```
@@ -177,11 +183,18 @@ with a short side of at most 360 pixels. Use `--palette resurrect64` or `--palet
 1 to 256 unique `#rrggbb` colours or an object with a `colours` array. Conversion uses Oklab distances and
 a repeating 4 × 4 dither anchored to the texture.
 
+For the same conversion in code, use `readPalette3D` to validate the colours and `nearestColour3D`
+to look up one swatch. `convertPicture3D(picture, palette, { dither: false })` maps each pixel to
+its nearest swatch and preserves alpha. Omit the options for ordered dithering.
+
 Set `"palette": "resurrect64"` or `"palette": "content/ink.json"` on a sectors plan. Palette files for
 plans live under `public/`. Run `automata environment build` for a copy of each used material in
-`public/built/<id>/materials/<name>.palette.png`. Pass decoded RGBA textures keyed by material to
-`materialTextures3D({ textures: 'palette', source, palette })` from `@automataframework/3d`. Supply its
-`textures` to Vintage and its `materials` to Modern. Missing copies fall back to their source textures.
+`public/built/<id>/materials/<name>.palette.png`. In the browser, call `await loadPalette3D(read, 'built/yard')`
+from `@automataframework/3d` with a function that reads each path as a `Promise<Blob>`.
+Pass the result as `palette` to both adapters alongside the source `textures` for Vintage and
+`materials` for Modern. Switch with `stage.setLook3D({ textures: 'palette' })`.
+Missing copies fall back to their source textures. For a fixed selection, `materialTextures3D`
+returns both adapters' input maps.
 
 ## Prepare a model
 

@@ -1,3 +1,4 @@
+// Forcing ANGLE to Vulkan on Linux prevents Chromium from sharing the WebGPU canvas swap buffer.
 export function chromium3DLaunchOptions(platform = process.platform, executablePath = process.env.AUTOMATA_CHROMIUM) {
   return {
     ...(executablePath ? { executablePath } : {}),
@@ -7,7 +8,7 @@ export function chromium3DLaunchOptions(platform = process.platform, executableP
             '--enable-unsafe-webgpu',
             '--enable-unsafe-swiftshader',
             '--enable-features=Vulkan',
-            '--use-angle=vulkan',
+            '--use-angle=swiftshader',
             '--use-vulkan=swiftshader',
             '--use-webgpu-adapter=swiftshader',
             '--disable-vulkan-surface',

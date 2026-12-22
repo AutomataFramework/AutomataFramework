@@ -3,8 +3,34 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { commands3D, inspectCompare } from '../src/index.ts'
-import { flicker } from '../src/features/inspect-metrics/flicker.ts'
+import { captureFrames } from '../src/features/inspect-metrics/flicker.ts'
 import { metrics } from '../src/features/inspect-metrics/metrics.ts'
+
+async function flicker(first: ReturnType<typeof row>, render: (offset: number) => Promise<ReturnType<typeof row>>) {
+  const frames = await captureFrames(
+    { station: 'front', look: 'mesh' },
+    {
+      render: async ({ layers, offset }) => (layers ? first : render(offset)),
+    },
+  )
+  return frames.flicker
+}
+
+test('a renderer can reuse the same buffer without changing the reference or hiding movement', async () => {
+  const image = row(0, 0)
+  const result = await captureFrames(
+    { station: 'front', look: 'mesh' },
+    {
+      async render({ layers, offset }) {
+        image.pixels[0] = layers ? 0 : 255
+        image.pixels[4] = offset ? 255 : 0
+        return image
+      },
+    },
+  )
+  expect(result.flicker).toEqual({ still: 0.5, slide: 0 })
+  expect(Buffer.from(result.pixels, 'base64')).toEqual(Buffer.from(row(0, 0).pixels))
+})
 
 function row(...values: number[]) {
   return {

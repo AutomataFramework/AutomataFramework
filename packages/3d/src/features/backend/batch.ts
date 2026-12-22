@@ -1,5 +1,6 @@
 import type { TextureSource3D } from './texture.ts'
 export type GeometryDescription3D = {
+  splatTriangles?: boolean
   layer?: number
   regions?: Uint8Array<ArrayBuffer>
   vertices: Float32Array<ArrayBuffer>

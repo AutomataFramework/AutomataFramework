@@ -2,8 +2,8 @@ import { createHash } from 'node:crypto'
 import { existsSync, lstatSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { z } from 'zod'
-import { flicker } from '../inspect-metrics/flicker.ts'
-import { type Layers, metrics } from '../inspect-metrics/metrics.ts'
+import { captureFrames, type FrameRenderer } from '../inspect-metrics/flicker.ts'
+import { metrics } from '../inspect-metrics/metrics.ts'
 import type { Picture } from '../pictures/picture.ts'
 import { writePng } from '../pictures/png.ts'
 import { serve } from './serve.ts'
@@ -17,43 +17,19 @@ export type Page = {
 const name = z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_-]*$/)
 const stations = z.array(z.object({ station: name, look: name })).nonempty()
 type View = z.infer<typeof stations>[number]
-export type Inspection3D = {
+export type Inspection3D = FrameRenderer & {
   release?(): void
   stations(id?: string): View[] | Promise<View[]>
-  render(view: View & { offset: number; layers: boolean }): Promise<Picture & { layers?: Layers }>
 }
 type Game = { __automata3D?: { inspect?: Inspection3D } }
 
 const decode = (bytes: string) => Buffer.from(bytes, 'base64')
 
-async function frame(page: Page, view: View, offset: number, layers = false) {
-  const data = await page.evaluate(
-    async (request) => {
-      const image = await (globalThis as Game)['__automata3D']!.inspect!.render(request)
-      // oxlint-disable-next-line unicorn/consistent-function-scoping -- evaluated in the game page
-      const encode = (bytes: Uint8Array) => (bytes as Uint8Array & { toBase64(): string }).toBase64()
-      const extra = request.layers && image.layers
-      return {
-        width: image.width,
-        height: image.height,
-        pixels: encode(image.pixels),
-        layers: extra
-          ? {
-              ...extra,
-              ownerIds: encode(
-                new Uint8Array(extra.ownerIds.buffer, extra.ownerIds.byteOffset, extra.ownerIds.byteLength),
-              ),
-              wide: extra.ownerIds instanceof Uint16Array,
-              background: encode(extra.background),
-              depth: encode(extra.depth),
-            }
-          : undefined,
-      }
-    },
-    { ...view, offset, layers },
-  )
+async function frame(page: Page, view: View) {
+  const data = await page.evaluate(captureFrames, view)
   const extra = data.layers
   return {
+    flicker: data.flicker,
     width: data.width,
     height: data.height,
     pixels: decode(data.pixels),
@@ -69,14 +45,17 @@ async function frame(page: Page, view: View, offset: number, layers = false) {
 function enlarge(image: Picture, scale: number): Picture {
   const width = image.width * scale,
     height = image.height * scale
-  const pixels = new Uint8Array(width * height * 4)
-  for (let row = 0; row < height; row++) {
-    for (let column = 0; column < width; column++) {
-      const source = 4 * (Math.floor(row / scale) * image.width + Math.floor(column / scale))
-      pixels.set(image.pixels.subarray(source, source + 4), (row * width + column) * 4)
+  const pixels = new Uint32Array(width * height)
+  const source = new Uint32Array(image.pixels.buffer, image.pixels.byteOffset, image.pixels.length / 4)
+  for (let row = 0; row < image.height; row++) {
+    const start = row * scale * width
+    for (let column = 0; column < image.width; column++) {
+      const offset = start + column * scale
+      pixels.fill(source[row * image.width + column]!, offset, offset + scale)
     }
+    for (let copy = 1; copy < scale; copy++) pixels.copyWithin(start + copy * width, start, start + width)
   }
-  return { width, height, pixels }
+  return { width, height, pixels: new Uint8Array(pixels.buffer) }
 }
 
 function save(root: string, folder: string, file: string, data: string | Uint8Array) {
@@ -94,11 +73,10 @@ function save(root: string, folder: string, file: string, data: string | Uint8Ar
 }
 
 async function capture(page: Page, view: View, root: string, folder: string) {
-  const image = await frame(page, view, 0, true)
+  const image = await frame(page, view)
   const { width, height, layers } = image
   if (!layers) throw new Error('Supply inspection layers for the first frame.')
   const scale = Math.floor(1920 / Math.max(width, height))
-  if (scale < 1) throw new Error('Choose a native size no longer than 1,920 pixels.')
   const native = writePng(image)
   const report = {
     ...view,
@@ -106,7 +84,7 @@ async function capture(page: Page, view: View, root: string, folder: string) {
     height,
     scale,
     ...metrics(image, layers),
-    flicker: await flicker(image, (offset) => frame(page, view, offset)),
+    flicker: image.flicker,
     picture: createHash('sha256').update(native).digest('hex'),
   }
   save(root, folder, 'native.png', native)

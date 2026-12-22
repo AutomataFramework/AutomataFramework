@@ -1,16 +1,7 @@
 import type { BoneRowPool3D } from '../bone-rows/pool.ts'
-import {
-  type GraphicsBackend3D,
-  type LookUniforms3D,
-  type Program3D,
-  type Geometry3D,
-  type Texture3D,
-  type SurfaceFrame3D,
-  pack3D,
-  write3D,
-  unpack3D,
-  points3D,
-} from '../backend/backend.ts'
+import type { GraphicsBackend3D, LookUniforms3D, SurfaceFrame3D } from '../backend/backend.ts'
+import type { Program3D, Geometry3D, Texture3D } from '../backend/batch.ts'
+import { pack3D, write3D, unpack3D, points3D } from '../backend/backend.ts'
 
 function compile(graphics: WebGL2RenderingContext, source: Program3D) {
   const program = graphics.createProgram()!
@@ -40,9 +31,7 @@ function compile(graphics: WebGL2RenderingContext, source: Program3D) {
   }
 }
 export function webgl2Backend3D(graphics: WebGL2RenderingContext, pool: BoneRowPool3D): GraphicsBackend3D {
-  const { canvas } = graphics
-  const texture = graphics.TEXTURE_2D
-  const framebuffer = graphics.FRAMEBUFFER
+  const { canvas, TEXTURE_2D: texture, FRAMEBUFFER: framebuffer } = graphics
   const { COLOR_ATTACHMENT0: first, COLOR_ATTACHMENT1: second } = graphics
   let scratch: WebGLFramebuffer | null = null
   const surfaces = graphics.createFramebuffer()
@@ -111,6 +100,7 @@ export function webgl2Backend3D(graphics: WebGL2RenderingContext, pool: BoneRowP
   function batches(program: Program3D, draws: SurfaceFrame3D['draws'], writing = false, fading = false) {
     for (const { geometry, uniforms, joints } of draws) {
       const original = geometry.program ?? program
+      const expanded = geometry.splatTriangles
       const active = fading ? createProgram(original.faded!) : original
       const linked = programs.get(active)!
       graphics.useProgram(linked)
@@ -122,7 +112,7 @@ export function webgl2Backend3D(graphics: WebGL2RenderingContext, pool: BoneRowP
         graphics.bindBuffer(graphics.ARRAY_BUFFER, skins.get(geometry)!)
         for (const slot of [6, 7]) {
           graphics.enableVertexAttribArray(slot)
-          graphics.vertexAttribDivisor(slot, active.pass === 'splat' ? 1 : 0)
+          graphics.vertexAttribDivisor(slot, active.pass === 'splat' && !expanded ? 1 : 0)
         }
         graphics.vertexAttribIPointer(6, 4, graphics.UNSIGNED_INT, 32, 0)
         graphics.vertexAttribPointer(7, 4, graphics.FLOAT, false, 32, 16)
@@ -133,15 +123,21 @@ export function webgl2Backend3D(graphics: WebGL2RenderingContext, pool: BoneRowP
         geometry.live.dirty = false
       }
       if (active.pass === 'splat') {
+        const stride = expanded ? 72 : 64
         for (let index = 0; index < 5; index++) {
           graphics.enableVertexAttribArray(index)
-          graphics.vertexAttribPointer(index, index === 4 ? 4 : 3, graphics.FLOAT, false, 64, index * 12)
-          graphics.vertexAttribDivisor(index, 1)
+          graphics.vertexAttribPointer(index, index === 4 ? 4 : 3, graphics.FLOAT, false, stride, index * 12)
+          graphics.vertexAttribDivisor(index, expanded ? 0 : 1)
         }
-        graphics.bindBuffer(graphics.ARRAY_BUFFER, buffers.get(quad)!)
         graphics.enableVertexAttribArray(5)
-        graphics.vertexAttribPointer(5, 2, graphics.FLOAT, false, 8, 0)
-        graphics.drawArraysInstanced(graphics.TRIANGLE_STRIP, 0, 4, geometry.vertices.length / 16)
+        if (expanded) {
+          graphics.vertexAttribPointer(5, 2, graphics.FLOAT, false, 72, 64)
+          graphics.drawArrays(graphics.TRIANGLES, 0, geometry.vertices.length / 18)
+        } else {
+          graphics.bindBuffer(graphics.ARRAY_BUFFER, buffers.get(quad)!)
+          graphics.vertexAttribPointer(5, 2, graphics.FLOAT, false, 8, 0)
+          graphics.drawArraysInstanced(graphics.TRIANGLE_STRIP, 0, 4, geometry.vertices.length / 16)
+        }
         for (let index = 0; index < 5; index++) graphics.vertexAttribDivisor(index, 0)
         for (const slot of [4, 5]) graphics.disableVertexAttribArray(slot)
         continue

@@ -46,7 +46,7 @@ async function courtyard(page: Page, folder: string, backend: string) {
 }
 for (const backend of ['webgl2', 'webgpu']) {
   test('RST-67, RST-68 explore the Vintage courtyard on ' + backend, async ({ page }, info) => {
-    test.setTimeout(150000)
+    test.setTimeout(300000)
     const folder = info.outputPath('looks')
     const { errors, open } = await courtyard(page, folder, backend)
     await page.addInitScript(() => {
@@ -219,6 +219,7 @@ async function checkEffects(page: Page) {
 }
 
 test('the courtyard HUD clears the stick and buttons on a landscape phone', async ({ page }, info) => {
+  test.setTimeout(180000)
   await page.setViewportSize({ width: 844, height: 390 })
   const { open } = await courtyard(page, info.outputPath('looks'), 'webgl2')
   await open('')

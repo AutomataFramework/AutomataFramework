@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os'
 import type { Stage3D, Targets3D } from '@automataframework/3d'
 import { buildSeams } from '../../../../scripts/preview.ts'
 
+test.setTimeout(180000)
 test.use({
   browserName: 'chromium',
   hasTouch: true,
@@ -22,6 +23,7 @@ test.afterAll(() => {
 })
 
 async function start(page: Page, backend: string, width: number, height: number, query = '') {
+  page.setDefaultTimeout(60000)
   const errors: string[] = []
   page.on('console', (message) => {
     if (message.type() === 'error') errors.push(message.text())

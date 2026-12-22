@@ -11,8 +11,12 @@ declare global {
     measure: Measure
   }
 }
+test.setTimeout(360000)
 test.use({
   launchOptions: chromium3DLaunchOptions(),
+})
+test.beforeEach(({ context }) => {
+  context.on('page', (page) => page.setDefaultTimeout(60000))
 })
 test('RST-22, RST-23, RST-24, RST-85 nearest lights, soft contacts and moving sun on both backends', async ({
   context,

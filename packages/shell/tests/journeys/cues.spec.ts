@@ -587,7 +587,10 @@ test('C93: Small waits for space and returns at the same size when the box grows
 test('CUT-41: HoldRing matches the hint ring', async ({ page }) => {
   const live = await devGame()
   try {
-    writeFileSync(join(live.dir, 'rings.html'), '<script type="module" src="/rings.ts"></script>')
+    // Writing HTML under Vite's watcher can reload the page during the SVG comparison.
+    await page.route(live.url + 'rings.html', (route) =>
+      route.fulfill({ contentType: 'text/html', body: '<script type="module" src="/rings.ts"></script>' }),
+    )
     writeFileSync(
       join(live.dir, 'rings.ts'),
       `

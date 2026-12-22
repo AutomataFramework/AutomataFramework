@@ -1,11 +1,13 @@
 import { describe, expect, test } from 'bun:test'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, relative, sep } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import {
   alone,
   defaultWorkers,
   estimate,
   gather,
+  mergeTimes,
   pack,
   packBySum,
   pairKey,
@@ -22,7 +24,7 @@ import {
   type Readers,
 } from '../../scripts/select-browser-tests.ts'
 
-const root = new URL('../..', import.meta.url).pathname
+const root = fileURLToPath(new URL('../..', import.meta.url))
 
 // The workspace's own package.json files, so the reach the tests check is the repo's real one.
 const packages: Record<string, PackageJson> = Object.fromEntries(
@@ -41,7 +43,8 @@ function specFiles(folder: string): string[] {
     return entry.name.endsWith('.spec.ts') ? [path] : []
   })
 }
-const files = specFiles(join(root, 'packages')).map((path) => path.slice(join(root, 'packages').length + 1))
+const packagesRoot = join(root, 'packages')
+const files = specFiles(packagesRoot).map((path) => relative(packagesRoot, path).replaceAll(sep, '/'))
 const pairs: Pair[] = files.flatMap((file) => {
   const projects = ['small-phone']
   if (/^shell\/tests\/journeys\/(look|moves)\.spec\.ts$/.test(file)) projects.push('phone-webkit')
@@ -654,6 +657,7 @@ const highest = (pieces: string[][], weights: Record<string, number>, workers = 
   Math.max(0, ...pieces.map((piece) => estimate(piece, order, weights, workers)))
 
 describe('filled by the replay: never worse, and the same everywhere (AC2)', () => {
+  // Packing every seeded selection twice can take more than five seconds on a busy runner.
   test('for 1 to 12 pieces the highest estimate is never above the sum filling’s', () => {
     const random = seeded(11)
     for (let round = 0; round < 240; round++) {
@@ -669,7 +673,7 @@ describe('filled by the replay: never worse, and the same everywhere (AC2)', () 
       // The same input, in another order, gives the same pieces.
       expect(pack([...chosen].toReversed(), weights, count, options)).toEqual(replayed)
     }
-  })
+  }, 30_000)
 
   test('a pair with no time weighs the 90th percentile of the known ones', () => {
     const chosen = keys.slice(0, 7)
@@ -688,6 +692,37 @@ describe('filled by the replay: never worse, and the same everywhere (AC2)', () 
     expect(select(input(['pnpm-lock.yaml'], { times: weights })).pieces).toEqual(
       pack(manifest.pairs, weights, 6, { order, workers: 2 }),
     )
+  })
+})
+
+describe('browser timing baseline', () => {
+  test('finite recordings win, including zero, without changing either input', () => {
+    const recorded = Object.freeze({ current: 3, zero: 0, newPair: 7, invalid: Number.NaN, infinite: Infinity })
+    const baseline = Object.freeze({ current: 12, zero: 10, missing: 9, invalid: 8, infinite: 6 })
+    expect(mergeTimes(recorded, baseline)).toEqual({
+      current: 3,
+      zero: 0,
+      missing: 9,
+      invalid: 8,
+      infinite: 6,
+      newPair: 7,
+    })
+    expect(mergeTimes({}, baseline)).toEqual(baseline)
+    expect(mergeTimes({ invalid: Number.NaN }, {})).toEqual({})
+  })
+
+  test('the 333 pairs from run 51096058096 have sorted keys and positive integer milliseconds', () => {
+    const baseline = JSON.parse(readFileSync(join(root, 'scripts/browser-times-baseline.json'), 'utf8')) as Record<
+      string,
+      number
+    >
+    const baselineKeys = Object.keys(baseline)
+    expect(baselineKeys).toHaveLength(333)
+    expect(baselineKeys).toEqual(baselineKeys.toSorted())
+    for (const [key, time] of Object.entries(baseline)) {
+      expect(key).toMatch(/^\[[\w-]+\] › [\w./-]+\.spec\.ts$/)
+      expect(Number.isSafeInteger(time) && time > 0).toBe(true)
+    }
   })
 })
 
@@ -733,6 +768,10 @@ describe('better on the real times of one run (AC3)', () => {
 
 describe('two workers, and the tests that must run alone', () => {
   test('the alone list names real spec files, each with its flaky record', () => {
+    for (const name of ['looks', 'physics', 'pose', 'troupe'])
+      expect(alone[`examples-3d/${name}/tests/${name}.spec.ts`]).toBe('2026-12-22-swiftshader-3d-two-workers.md')
+    expect(alone['vintage-3d/tests/vintage-lights-shadows.spec.ts']).toBe('2026-12-22-swiftshader-3d-two-workers.md')
+    expect(alone['vintage-3d/tests/vintage-surfaces.spec.ts']).toBe('2026-12-22-swiftshader-3d-two-workers.md')
     expect(Object.keys(alone)).toContain('shell/tests/journeys/menus.spec.ts')
     expect(Object.keys(alone)).toContain('shell/tests/journeys/online.spec.ts')
     for (const [file, record] of Object.entries(alone)) {

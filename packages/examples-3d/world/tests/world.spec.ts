@@ -20,7 +20,7 @@ test.use({
 })
 for (const backend of ['webgl2', 'webgpu'])
   test('RST-19, RST-67, RST-68 cross the harbour and return on ' + backend, async ({ page }, info) => {
-    test.setTimeout(150000)
+    test.setTimeout(300000)
     const folder = info.outputPath('world')
     await buildWorld(folder)
     const errors: string[] = []

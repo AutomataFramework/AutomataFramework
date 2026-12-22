@@ -23,7 +23,8 @@ test.use({
 })
 for (const backend of ['webgl2', 'webgpu']) {
   test('RST-25 RST-46 courtyard moods, textures and replay on ' + backend, async ({ page }, info) => {
-    test.setTimeout(180000)
+    test.setTimeout(480000)
+    page.setDefaultTimeout(60000)
     const folder = info.outputPath('looks')
     await buildLooks(folder)
     await page.route('http://localhost/looks/**', (route) =>
@@ -143,7 +144,7 @@ for (const backend of ['webgl2', 'webgpu']) {
     }
     await check()
     await button('Style').tap()
-    await expect(page.getByRole('group', { name: 'Style: Modern' })).toBeVisible()
+    await expect(page.getByRole('group', { name: 'Style: Modern' })).toBeVisible({ timeout: 30000 })
     await check()
     const runs = await page.evaluate(() => {
       const { stage, newState, step, hash } = (globalThis as Host)['__automata3D']

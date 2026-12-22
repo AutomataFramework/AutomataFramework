@@ -10,8 +10,12 @@ declare global {
   }
 }
 const decode = (encoded: string) => Uint8Array.from(Buffer.from(encoded, 'base64'))
+test.setTimeout(360000)
 test.use({
   launchOptions: chromium3DLaunchOptions(),
+})
+test.beforeEach(({ context }) => {
+  context.on('page', (page) => page.setDefaultTimeout(60000))
 })
 test('RST-22, RST-85, RST-89 Vintage courtyard on both software backends', async ({ context }) => {
   const { open, owners } = await courtyard(context)

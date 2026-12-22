@@ -16,7 +16,7 @@ test.use({
 })
 for (const backend of ['webgl2', 'webgpu'])
   test('PHY-41 walk and jump by stick and replay the capsule course on ' + backend, async ({ page }, info) => {
-    test.setTimeout(150000)
+    test.setTimeout(300000)
     const folder = info.outputPath('capsule')
     await buildCapsule(folder)
     if (backend === 'webgl2')

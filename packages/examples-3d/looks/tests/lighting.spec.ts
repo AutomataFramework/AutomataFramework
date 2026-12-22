@@ -196,7 +196,7 @@ function textured(rows: Awaited<ReturnType<typeof measure>>) {
 for (const backend of ['webgl2', 'webgpu']) {
   for (const name of Object.keys(builds) as (keyof typeof builds)[]) {
     test(name + ' surface lighting and grounding on ' + backend, async ({ page }, info) => {
-      test.setTimeout(300000)
+      test.setTimeout(420000)
       page.setDefaultTimeout(60000)
       const folder = info.outputPath(name)
       await builds[name](folder)

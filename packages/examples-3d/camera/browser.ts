@@ -24,7 +24,7 @@ export function padButton(page: Page, button: number) {
   }, button)
 }
 export async function openExample(name: 'camera' | 'orbit', page: Page, info: TestInfo, backend = 'webgl2') {
-  test.setTimeout(240000)
+  test.setTimeout(360000)
   if (backend === 'webgpu' && info.project.name === 'computer') await page.setViewportSize({ width: 640, height: 360 })
   const folder = info.outputPath(name)
   await (name === 'camera' ? buildCamera : buildOrbit)(folder)

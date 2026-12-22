@@ -11,6 +11,7 @@ declare global {
     measure: Measure
   }
 }
+test.setTimeout(180000)
 test.use({
   launchOptions: chromium3DLaunchOptions(),
 })

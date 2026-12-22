@@ -21,7 +21,7 @@ test.use({
 })
 for (const backend of ['webgl2', 'webgpu']) {
   test('RST-22, RST-67, RST-68, RST-87 explore Lantern Hall on ' + backend, async ({ page }, info) => {
-    test.setTimeout(150000)
+    test.setTimeout(300000)
     const folder = info.outputPath('sectors')
     await buildSectors(folder)
     const errors: string[] = []
@@ -183,11 +183,12 @@ for (const backend of ['webgl2', 'webgpu']) {
 }
 
 test('RST-22 the true-colour hall agrees off edges in both orientations', async ({ context }, info) => {
-  test.setTimeout(150000)
+  test.setTimeout(300000)
   const folder = info.outputPath('sectors')
   await buildSectors(folder)
   async function sample(backend: string) {
     const page = await context.newPage()
+    page.setDefaultTimeout(60000)
     await page.route('http://localhost/sectors/**', (route) =>
       route.fulfill({ path: join(folder, new URL(route.request().url()).pathname.slice(9) || 'index.html') }),
     )

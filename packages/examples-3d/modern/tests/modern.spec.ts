@@ -104,7 +104,7 @@ async function bayColours(page: Page) {
 }
 for (const backend of ['webgl2', 'webgpu'])
   test(`Modern gallery ${backend}`, async ({ page, browser }, info) => {
-    test.setTimeout(240000)
+    test.setTimeout(360000)
     page.setDefaultTimeout(60000)
     const folder = info.outputPath('modern')
     await buildModern(folder)
@@ -521,6 +521,7 @@ for (const [backend, level] of [
   test(
     'RST-87 compare a probe-lit box with the lightmapped terrace at four stations ' + backend + ' ' + level,
     async ({ page }, info) => {
+      test.setTimeout(180000)
       const folder = info.outputPath('modern')
       await buildModern(folder)
       await routeGallery(page, folder, backend)

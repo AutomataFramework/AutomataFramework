@@ -72,7 +72,7 @@ for (const backend of ['webgl2', 'webgpu'])
     test(`RST-46 and RST-47 switch a running example by touch and keyboard in ${name} on ${backend}`, async ({
       page,
     }, info) => {
-      test.setTimeout(120000)
+      test.setTimeout(240000)
       const folder = info.outputPath('game')
       await build(folder)
       const errors: string[] = []

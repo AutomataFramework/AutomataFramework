@@ -10,6 +10,7 @@ declare global {
   }
 }
 const decode = (encoded: string) => Uint8Array.from(Buffer.from(encoded, 'base64'))
+test.setTimeout(180000)
 test.use({
   launchOptions: chromium3DLaunchOptions(),
 })

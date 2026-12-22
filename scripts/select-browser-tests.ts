@@ -122,12 +122,18 @@ export function reachedBy(packages: Record<string, PackageJson>): Map<string, Se
   return result
 }
 
+const swiftShaderRecord = '2026-12-22-swiftshader-3d-two-workers.md'
+
 /**
  * Spec files that must not share the machine: each piece runs them after the others, one at a time. Each names its
- * record in `docs/superpowers/flaky/`. A file goes here only when two workers shake a test that measures real time
- * (the design's "If two workers shake a test", step 2), and leaves once the test no longer does.
+ * record in `docs/superpowers/flaky/`. Remove it once the timing or rendering contention no longer applies.
  */
 export const alone: Record<string, string> = {
+  'examples-3d/looks/tests/looks.spec.ts': swiftShaderRecord,
+  'examples-3d/physics/tests/physics.spec.ts': swiftShaderRecord,
+  'examples-3d/pose/tests/pose.spec.ts': swiftShaderRecord,
+  'examples-3d/troupe/tests/troupe.spec.ts': swiftShaderRecord,
+  'vintage-3d/tests/vintage-lights-shadows.spec.ts': swiftShaderRecord,
   'shell/tests/journeys/menus.spec.ts': '2026-12-08-menus-stick-resume-two-workers.md',
   'shell/tests/journeys/online.spec.ts': '2026-12-19-online-o7-two-workers.md',
 }
@@ -151,6 +157,11 @@ const ninetieth = (values: number[]): number => {
 }
 
 const byName = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0)
+
+export function mergeTimes(recorded: Record<string, number>, baseline: Record<string, number>): Record<string, number> {
+  const live = Object.entries(recorded).filter(([, time]) => Number.isFinite(time))
+  return { ...baseline, ...Object.fromEntries(live) }
+}
 
 /** Each pair's weight: its recorded time, or the 90th percentile of the known ones, or 1 each when none is known. */
 function weigh(pairs: string[], times: Record<string, number>): { key: string; weight: number }[] {
@@ -506,7 +517,11 @@ if (import.meta.main) {
         ),
       times: () => {
         const text = process.env.BROWSER_TIMES?.trim() ?? ''
-        return text === '' ? {} : (JSON.parse(text) as Record<string, number>)
+        const recorded = text === '' ? {} : JSON.parse(text)
+        if (!recorded || typeof recorded !== 'object' || Array.isArray(recorded))
+          throw new Error('expected a map of browser times')
+        const baseline = JSON.parse(readFileSync(new URL('./browser-times-baseline.json', import.meta.url), 'utf8'))
+        return mergeTimes(recorded, baseline)
       },
     },
     count,

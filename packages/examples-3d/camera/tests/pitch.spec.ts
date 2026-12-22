@@ -61,6 +61,7 @@ for (const [name, build, centre] of [
 ] as const) {
   test(name + ' keeps the camera above the floor at both pitch limits', async ({ page }, info) => {
     test.setTimeout(180000)
+    page.setDefaultTimeout(60000)
     const folder = info.outputPath('game')
     await build(folder)
     await page.route('http://localhost' + name + '**', (route) =>

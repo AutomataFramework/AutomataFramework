@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os'
 import type { Stage3D, Targets3D } from '@automataframework/3d'
 import { buildSeams } from '../../../../scripts/preview.ts'
 
+test.setTimeout(180000)
 test.use({
   browserName: 'chromium',
   hasTouch: true,

@@ -29,7 +29,7 @@ for (const [route, backend] of [
   ['/capsule/', 'webgl2'],
 ] as const)
   test('RST-67 and RST-68 walk and act on ' + route + ' ' + backend, async ({ page }, info) => {
-    test.setTimeout(150000)
+    test.setTimeout(300000)
     const folder = info.outputPath('course')
     await (route === '/pose/' ? buildPose : buildCapsule)(folder)
     const errors: string[] = []

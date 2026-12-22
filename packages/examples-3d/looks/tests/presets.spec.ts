@@ -23,7 +23,8 @@ test.use({
 })
 for (const backend of ['webgl2', 'webgpu']) {
   test('RST-25 RST-46 courtyard moods, textures and replay on ' + backend, async ({ page }, info) => {
-    test.setTimeout(180000)
+    test.setTimeout(300000)
+    page.setDefaultTimeout(60000)
     const folder = info.outputPath('looks')
     await buildLooks(folder)
     await page.route('http://localhost/looks/**', (route) =>

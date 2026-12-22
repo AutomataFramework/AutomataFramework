@@ -31,21 +31,26 @@ export function influence(primitive: Skin3D['primitives'][number], corners: numb
   return top.map(([joint, weight]) => ({ joint, weight: weight / sum }))
 }
 const coefficient = 0.28209479177387814
-function faceContrast(colours: Float32Array, regions: Uint8Array) {
+function paintContrast(colours: Float32Array, regions: Uint8Array) {
   const channel = (i: number) => colours[i]! * coefficient + 0.5
   const luma = (i: number) => 0.3 * channel(i) + 0.6 * channel(i + 1) + 0.1 * channel(i + 2)
-  let total = 0,
-    count = 0
-  for (let i = 0; i < regions.length; i++)
-    if (regions[i] === 4) {
-      total += luma(i * 3)
-      count++
+  const sums = new Float64Array(256)
+  const counts = new Uint32Array(256)
+  for (const [i, region] of regions.entries()) {
+    sums[region] = sums[region]! + luma(i * 3)
+    counts[region] = counts[region]! + 1
+  }
+  const skin = sums[4]! / (counts[4]! || 1)
+  for (const [i, region] of regions.entries()) {
+    if (region >= 16) {
+      // Resolve woven highlights against each layer's own dye, independent of complexion.
+      const at = i * 3
+      const mean = sums[region]! / counts[region]!
+      const gain = luma(at) > mean ? 1.22 : 0.92
+      for (let j = at; j < at + 3; j++) colours[j] = (clamp(channel(j) * gain) - 0.5) / coefficient
+      continue
     }
-  if (!count) return
-  const skin = total / count
-  for (let i = 0; i < regions.length; i++) {
-    const region = regions[i]!
-    if (region < 8 || region > 10) continue
+    if (region < 8 || region > 10 || !skin) continue
     const at = i * 3,
       red = channel(at),
       green = channel(at + 1),
@@ -139,7 +144,7 @@ export function splats(model: Model3D, skin: Skin3D | undefined, options: BakeOp
     }
     index++
   }
-  if (authored && regions) faceContrast(colours, regions)
+  if (authored && regions) paintContrast(colours, regions)
   return {
     positions,
     rotations,

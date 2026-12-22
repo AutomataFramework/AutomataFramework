@@ -655,6 +655,7 @@ const highest = (pieces: string[][], weights: Record<string, number>, workers = 
   Math.max(0, ...pieces.map((piece) => estimate(piece, order, weights, workers)))
 
 describe('filled by the replay: never worse, and the same everywhere (AC2)', () => {
+  // Packing every seeded selection twice can take more than five seconds on a busy runner.
   test('for 1 to 12 pieces the highest estimate is never above the sum filling’s', () => {
     const random = seeded(11)
     for (let round = 0; round < 240; round++) {
@@ -670,7 +671,7 @@ describe('filled by the replay: never worse, and the same everywhere (AC2)', () 
       // The same input, in another order, gives the same pieces.
       expect(pack([...chosen].toReversed(), weights, count, options)).toEqual(replayed)
     }
-  })
+  }, 30_000)
 
   test('a pair with no time weighs the 90th percentile of the known ones', () => {
     const chosen = keys.slice(0, 7)

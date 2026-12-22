@@ -100,8 +100,13 @@ for (const backend of ['webgl2', 'webgpu']) {
       }, button)
     // Keep the original 16:9 (or 9:16) render target inside the shell's top and bottom bars.
     const { width, height } = page.viewportSize()!
-    const chrome = height - (await canvas.boundingBox())!.height
     const renderSize = height > width ? { width: 360, height: 640 } : { width: 1280, height: 720 }
+    // The controls bar grows taller when the tablet narrows to the portrait target.
+    if (width !== renderSize.width) {
+      await page.setViewportSize({ width: renderSize.width, height })
+      await page.evaluate(() => new Promise(requestAnimationFrame))
+    }
+    const chrome = height - (await canvas.boundingBox())!.height
     await page.setViewportSize({ ...renderSize, height: renderSize.height + Math.round(chrome) })
     // Wait for layout before the first frame check. Read both dimensions from that same frame.
     await page.waitForFunction((size) => {
@@ -176,6 +181,9 @@ for (const backend of ['webgl2', 'webgpu']) {
     await expect(page.locator('.chip.text')).toContainText('Vintage')
     await page.keyboard.press('KeyT')
     await expect(page.locator('.chip.text')).toContainText('Plain')
+    // Let the game read the release so the next style change is a distinct press.
+    const pressed = await page.evaluate(() => window['__automata'].state().tick)
+    await page.waitForFunction((tick) => window['__automata'].state().tick > tick, pressed)
     await page.keyboard.press('KeyT')
     await expect(page.locator('.chip.text')).toContainText('Vintage')
     expect(errors).toEqual([])

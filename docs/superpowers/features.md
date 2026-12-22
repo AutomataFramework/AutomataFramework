@@ -96,7 +96,7 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Bake figures and keep unchanged files | `packages/tools/tests/features/commands/bake.test.ts` | "bake: command line writes once and leaves unchanged files alone" |
 | Detect missing, outdated or edited splats | `packages/tools/tests/features/commands/bake.test.ts` | "BAKE-13 check detects missing, stale and edited output until rebaked" |
 | On `/figure/`, compare bare figures and format 2 outfits as meshes and splats. | `packages/examples-3d/figure/tests/figure.spec.ts` | 'RST-68 figure controls and inspection on ' + backend |
-| Compare the baked and mesh previews | `packages/3d/tests/journeys/baked-figure.spec.ts` | "BAKE-17 baked Wave covers the mesh on WebGL2 and WebGPU" |
+| Check that the baked Wave covers the mesh at 88 pixels | `packages/3d/tests/journeys/baked-figure.spec.ts` | "BAKE-17 baked Wave covers the mesh on WebGL2 and WebGPU" |
 | Plant Watchman’s feet on a slope, reach and look at a box | `packages/examples-3d/pose/tests/reach.spec.ts` | 'PHY-91 plants both feet and reaches for the box on ' + backend |
 | Draw the same animated figure as triangles or splats on both backends | `packages/3d/tests/journeys/figure.spec.ts` | 'FIG-23 to FIG-27 software ' + backend |
 | Change looks on the next frame while keeping camera and game state | `packages/3d/tests/journeys/frame-pipeline.spec.ts` | 'RST-14 and RST-85 switch looks and read frame targets on ' + backend |
@@ -387,7 +387,7 @@ For tests that assemble a title at runtime, the table shows the title expression
 | A newcomer can follow the files, commands and functions in the guides | `packages/tools/tests/features/check/starter-skills.test.ts` | "everything a skill or the guide names is really there" |
 | Making a game never writes over a folder with things in it | `packages/create-automata/tests/create.test.ts` | "it never writes over a folder that has things in it" |
 | With no name, making a game asks for one, and with no terminal says how at once | `packages/create-automata/tests/cli.test.ts` | "with no name and no terminal it fails at once in plain words, and asks nothing" |
-| Compare the keeper’s surfaces and replay the walk | `packages/sample-3d/tests/journeys/figure.spec.ts` | "G3D-13 and G3D-14 keeper surfaces agree and the recording replays in Node" |
+| Compare the keeper’s surfaces at the quay’s six-metre camera distance and replay the walk | `packages/sample-3d/tests/journeys/figure.spec.ts` | "G3D-13 and G3D-14 keeper surfaces agree and the recording replays in Node" |
 | Walk the quay in Lantern Yard | `packages/sample-3d/tests/journeys/walk.spec.ts` | "G3D-8 walk the quay and look around" |
 | Pick 3D at the prompt or pass `--3d` and check the game | `packages/create-automata/tests/cli.test.ts` | "3D-47 the flag skips the question and the terminal accepts 3D" |
 | Make a 2D game by default in a script | `packages/create-automata/tests/cli.test.ts` | "with no terminal it makes a 2D game and asks nothing; --2d says the same with no question" |
@@ -831,7 +831,7 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Pixel art grows by whole steps and still fills the box | `packages/shell/tests/journeys/fill-the-screen.spec.ts` | "10c case 2: with a pixel-art theme the scale is a whole number and the canvas still covers the box" |
 | The stick and the buttons keep the same distance from the screen's corners on every phone | `packages/shell/tests/journeys/fill-the-screen.spec.ts` | "10c case 3: the stick and six buttons sit the same px from their corners of the safe box on three screens" |
 | Upright, the buttons stay off the part of the game always seen; sideways that part sits in the middle | `packages/shell/tests/journeys/fill-the-screen.spec.ts` | "10c case 4: upright, no touch control meets the part always seen; sideways the part is in the middle of the safe box" |
-| A button shows its word when the word fits, or its first letter | `packages/shell/tests/journeys/fill-the-screen.spec.ts` | "10c case 5: "Jump" shows whole at Normal text; a twelve-letter word shows its first letter, in English and Spanish" |
+| Fit short and long action words inside touch buttons | `packages/shell/tests/journeys/fill-the-screen.spec.ts` | "10c case 5: short and long action words fit their rings in English and Spanish with either font" |
 | In the button editor a move button moves a button a small step, and turning the phone keeps the changes | `packages/shell/tests/journeys/touch-editor.spec.ts` | "16: a move button moves a control 8 px; a turn with the editor open keeps the draft and every control whole (step 10c)" |
 | Six buttons start apart, and a message never lies over one, in a small box too | `packages/shell/tests/journeys/touch-forgiving.spec.ts` | "15, six buttons: the controls start apart and a pop-up showing meets none of them, in the 212 px box too" |
 | With big text in a small box, the arc of buttons leaves a message room to show whole in play | `packages/shell/tests/journeys/touch-forgiving.spec.ts` | "15, six buttons at Bigger text 2 in the 212 px box: the arc leaves the pop-up room, so it shows whole in play" |

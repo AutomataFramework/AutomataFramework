@@ -394,12 +394,12 @@ export async function build3D(to: string) {
   await buildStarter(join(to, 'starter-3d'), 'template-3d')
 }
 
-export async function buildSample(to: string) {
+export async function buildSample(to: string, bake?: typeof import('../packages/3d/src/bake.ts').bakeModel3D) {
   const { buildGame, oneAtATime } = await import('../packages/shell/tests/lib/test-game.ts')
-  const { makeAssets } = await import('../packages/sample-3d/make-assets.ts')
+  const { makeAssets, loadBaker } = await import('../packages/sample-3d/make-assets.ts')
   const root = join(import.meta.dirname, '../packages/sample-3d')
   await oneAtATime(join(root, 'node_modules/.automata-build-lock'), async () => {
-    makeAssets()
+    makeAssets(undefined, bake ?? (await loadBaker()))
     await buildGame(root, resolve(to, 'sample-3d'), join(root, 'vite.config.ts'))
   })
 }

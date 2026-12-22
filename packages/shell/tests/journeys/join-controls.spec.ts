@@ -100,17 +100,26 @@ test('Portuguese hints page whole actions on a narrow multiplayer strip', async 
     await page.keyboard.press('Space')
     await screenIs(page, 'play')
     await send(page, 'pause')
+    async function checkHints(actions: string[], keys: string[]) {
+      const visible = slide.locator('.hint:visible')
+      await expect(visible.locator('span')).toHaveText(actions)
+      await expect(visible.locator('kbd')).toHaveText(keys)
+      const bounds = await slide.locator('.line').evaluate((line) => {
+        const box = line.getBoundingClientRect()
+        return Array.from(line.children).every((hint) => {
+          const rect = hint.getBoundingClientRect()
+          return getComputedStyle(hint).visibility === 'hidden' || (rect.left >= box.left && rect.right <= box.right)
+        })
+      })
+      expect(bounds).toBe(true)
+    }
+    await checkHints(['Mover', 'Escolher'], ['↑', '↓', 'Enter'])
     await expect(next).toBeEnabled()
     await next.click()
-    await expect(slide.locator('kbd').filter({ hasText: 'Enter' })).toBeVisible()
-    const bounds = await slide.locator('.line').evaluate((line) => {
-      const box = line.getBoundingClientRect()
-      return Array.from(line.children).every((hint) => {
-        const rect = hint.getBoundingClientRect()
-        return getComputedStyle(hint).visibility === 'hidden' || (rect.left >= box.left && rect.right <= box.right)
-      })
-    })
-    expect(bounds).toBe(true)
+    await checkHints(['Voltar'], ['Esc'])
+    await expect(next).toBeDisabled()
+    await page.locator('.turn').first().click()
+    await checkHints(['Mover', 'Escolher'], ['↑', '↓', 'Enter'])
   } finally {
     await game.close()
   }

@@ -1,3 +1,4 @@
+import { bakeModel3D } from '@automataframework/3d/bake'
 import { expect, test } from 'bun:test'
 import { execFileSync } from 'node:child_process'
 import { cpSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
@@ -18,7 +19,7 @@ test('G3D-4 the models and sound repeat byte for byte and stay out of git', () =
   const folder = mkdtempSync(join(tmpdir(), 'splats-'))
   try {
     function build() {
-      makeAssets(folder)
+      makeAssets(folder, bakeModel3D)
       return ['models', 'sounds']
         .flatMap((dir) => readdirSync(join(folder, dir)).map((name) => join(dir, name)))
         .toSorted()
@@ -41,7 +42,7 @@ test('G3D-5 the checker names a missing extension in a sentence', async () => {
     for (const name of ['public', 'messages', 'src', 'package.json', 'index.html', 'vite.config.ts', 'tsconfig.json'])
       cpSync(join(root, name), join(cwd, name), { recursive: true })
     symlinkSync(join(root, 'node_modules'), join(cwd, 'node_modules'))
-    makeAssets(join(cwd, 'public'))
+    makeAssets(join(cwd, 'public'), bakeModel3D)
     const run = () => check.run({}, { cwd, env: {}, say: () => {} })
     expect(await run()).toEqual({ ok: true, value: null })
     const manifest = read('public/automata.json')

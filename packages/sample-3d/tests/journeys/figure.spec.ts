@@ -1,3 +1,4 @@
+import { chromium3DLaunchOptions } from '../../../../tests/lib/chromium-3d.ts'
 import { bakeModel3D } from '../../../3d/src/bake.ts'
 import type { replay as replayRecording } from '../fixtures/figure.ts'
 import { test, expect } from '@playwright/test'
@@ -10,10 +11,7 @@ import { makeAssets } from '../../make-assets.ts'
 
 test.use({
   browserName: 'chromium',
-  launchOptions: {
-    ...(process.env.AUTOMATA_CHROMIUM ? { executablePath: process.env.AUTOMATA_CHROMIUM } : {}),
-    args: ['--enable-unsafe-webgpu', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
-  },
+  launchOptions: chromium3DLaunchOptions(),
 })
 
 test('G3D-13 and G3D-14 keeper surfaces agree and the recording replays in Node', async ({ page }, info) => {

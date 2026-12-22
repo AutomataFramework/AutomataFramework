@@ -64,8 +64,7 @@ export async function loadFigureDraws3D(backend: GraphicsBackend3D, options: Opt
     return result
   }
   const bytes = async (path: string) => new Uint8Array(await (await read(path)).arrayBuffer())
-  // A format 2 bake already contains the skeleton. Reuse its decoded points
-  // when opening a splat-only actor. Legacy bakes can need clips from the source.
+  // Format 2 includes the skeleton. Legacy bakes can need clips from the source.
   const standalone = new Map<string, ReturnType<typeof readSplats3D>>()
   const figures = checked(
     await loadFigures3D(manifest, bytes, async (path) => {
@@ -103,7 +102,13 @@ export async function loadFigureDraws3D(backend: GraphicsBackend3D, options: Opt
       parts = await meshes.prepareModel(file, path, skin)
     } else {
       const renderer = (splats ??= splatSurface3D(backend))
-      parts = file.splats.map((points, index) => renderer.prepareSkin(points, skin.primitives[index]!))
+      const extras = file.source.asset.extras as { automataBake?: { format?: number } } | undefined
+      parts = file.splats.map((points, index) => {
+        // Legacy bakes store Gaussian sigma. The skinned shader takes a unit disc at half maximum.
+        if (extras?.automataBake?.format === 1 && !points.regions)
+          points = { ...points, scales: points.scales.map((scale) => scale * Math.sqrt(2 * Math.LN2)) }
+        return renderer.prepareSkin(points, skin.primitives[index]!)
+      })
     }
     const modelExtras = file.source.extras
     const lattice =

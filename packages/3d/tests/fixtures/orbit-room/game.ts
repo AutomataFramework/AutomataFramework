@@ -37,7 +37,9 @@ export const manifest: Manifest = {
   content: [],
   assets: [],
 }
-const settings = cameras3D({ shoulder: { headHeight: 1.1 } })
+const settings = cameras3D({
+  shoulder: { headHeight: 1.1, restTier: 'far', tiers: { near: 1.5, middle: 3.5, far: 6 } },
+})
 function box(id: string, x: number, y: number, z: number, width: number, height: number, depth: number, color: string) {
   return {
     id,

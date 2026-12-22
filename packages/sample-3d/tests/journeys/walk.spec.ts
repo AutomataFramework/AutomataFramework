@@ -1,3 +1,4 @@
+import { bakeModel3D } from '../../../3d/src/bake.ts'
 import { test, expect } from '@playwright/test'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -8,7 +9,7 @@ import { open, padStandIn, stickPush, screenIs } from '../../../shell/tests/lib/
 
 test('G3D-8 walk the quay and look around', async ({ page }, info) => {
   const root = mkdtempSync(join(tmpdir(), 'yard-'))
-  await buildSample(root)
+  await buildSample(root, bakeModel3D)
   const server = await serve(root)
   try {
     const errors: string[] = []
@@ -45,12 +46,16 @@ test('G3D-8 walk the quay and look around', async ({ page }, info) => {
     if (info.project.name !== 'computer') {
       const stick = page.locator('button.pad.stick')
       const box = (await stick.boundingBox())!
-      const point = { x: box.x + box.width * 0.95, y: box.y + box.height / 2 }
+      const centre = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+      const point = { x: box.x + box.width * 0.95, y: centre.y }
       const session = info.project.name === 'small-phone' ? await page.context().newCDPSession(page) : undefined
-      if (session) await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] })
-      else {
-        await page.mouse.move(point.x, point.y)
+      if (session) {
+        await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [centre] })
+        await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [point] })
+      } else {
+        await page.mouse.move(centre.x, centre.y)
         await page.mouse.down()
+        await page.mouse.move(point.x, point.y)
       }
       await expect.poll(async () => (await read()).x).toBeGreaterThan(0.3)
       if (session) await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })

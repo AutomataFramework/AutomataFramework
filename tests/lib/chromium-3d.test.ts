@@ -1,4 +1,6 @@
 import { expect, test } from 'bun:test'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { chromium3DLaunchOptions } from './chromium-3d.ts'
 
 test('Linux uses SwiftShader ANGLE with Vulkan for WebGPU canvas sharing', () => {
@@ -35,4 +37,16 @@ test('AUTOMATA_CHROMIUM overrides the bundled browser', () => {
     if (previous === undefined) delete process.env.AUTOMATA_CHROMIUM
     else process.env.AUTOMATA_CHROMIUM = previous
   }
+})
+
+test('browser specs share the 3D Chromium flags', () => {
+  const packages = join(import.meta.dirname, '../../packages')
+  const hardcoded = []
+  for (const path of new Bun.Glob('**/*.spec.ts').scanSync(packages)) {
+    // The 2D test enables WebGPU alone to check backend selection.
+    if (path === '2d/tests/features/run/webgpu.spec.ts') continue
+    const source = readFileSync(join(packages, path), 'utf8')
+    if (/--use-angle=swiftshader|--enable-unsafe-(swiftshader|webgpu)/.test(source)) hardcoded.push(path)
+  }
+  expect(hardcoded).toEqual([])
 })

@@ -1,13 +1,13 @@
 import { expect, test } from 'bun:test'
 import { chromium3DLaunchOptions } from './chromium-3d.ts'
 
-test('Linux uses SwiftShader Vulkan for both ANGLE and WebGPU', () => {
+test('Linux uses SwiftShader ANGLE with Vulkan for WebGPU canvas sharing', () => {
   expect(chromium3DLaunchOptions('linux', '')).toEqual({
     args: [
       '--enable-unsafe-webgpu',
       '--enable-unsafe-swiftshader',
       '--enable-features=Vulkan',
-      '--use-angle=vulkan',
+      '--use-angle=swiftshader',
       '--use-vulkan=swiftshader',
       '--use-webgpu-adapter=swiftshader',
       '--disable-vulkan-surface',

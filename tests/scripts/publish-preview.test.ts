@@ -217,7 +217,7 @@ describe('promisedFiles and tarballProblems', () => {
 describe('pack, on the real packages', () => {
   const root = join(import.meta.dir, '../..')
   const into = mkdtempSync(join(tmpdir(), 'packed-'))
-  execFileSync('pnpm', ['build'], { cwd: root, stdio: 'ignore' })
+  if (process.env.AUTOMATA_BUILT !== '1') execFileSync('pnpm', ['build'], { cwd: root, stdio: 'ignore' })
 
   test('every built package packs with all its files and no workspace range', () => {
     const packages = publishable(root)

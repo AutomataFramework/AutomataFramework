@@ -1,3 +1,4 @@
+import { inspectionSplats3D } from '../splat-surface/inspect.ts'
 import type { Stage3D } from './stage.ts'
 import { framePipeline3D, type FramePipeline3D } from '../frame-pipeline/pipeline.ts'
 import { plainLook3D } from '../plain-look/plain.ts'
@@ -14,7 +15,7 @@ type Scene = {
 
 export function inspection3D() {
   const plain = framePipeline3D(plainLook3D)
-  let read: () => Promise<Uint8Array>
+  let batches: ReturnType<typeof inspectionSplats3D>
   let triangles = 0,
     drawCalls = 0,
     near = 0,
@@ -23,8 +24,12 @@ export function inspection3D() {
     ...plain,
     name: 'inspection',
     open(backend, scene, tier) {
-      read = () => backend.readFrame()
-      plain.open(backend, scene, tier)
+      batches = inspectionSplats3D(backend)
+      plain.open(batches.graphics, scene, tier)
+    },
+    close() {
+      batches?.close()
+      plain.close()
     },
     draw(frame, shot, hooks) {
       near = shot.near ?? 0.1
@@ -50,9 +55,9 @@ export function inspection3D() {
         const { width, height } = stage.canvas
         stage.fit(width, height, { left: view.offset, top: 0, width, height })
         if (view.layers) scene.draw(true)
-        const background = view.layers ? await read() : undefined
+        const background = view.layers ? await batches.graphics.readFrame() : undefined
         scene.draw(false)
-        const image = { width, height, pixels: await read() }
+        const image = { width, height, pixels: await batches.graphics.readFrame() }
         if (!background) return image
         const { owner, depth } = await stage.readTargets3D()
         const linear = Uint8Array.from(depth, (d) => Math.round((255 * near * d) / (far - d * (far - near))))

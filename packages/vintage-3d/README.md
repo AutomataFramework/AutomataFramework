@@ -36,11 +36,15 @@ The sun direction points from the surface toward the sun. Set `sunKey` to the ba
 
 Vintage picks the 32 active lamps nearest the camera target. Equal distances use the lamp ID, then input order. Where lamps overlap, their combined light rolls off smoothly while preserving the colour ratios. A cone points out from the lamp. Set `innerCos` above `outerCos` for a soft boundary. For replayable flicker, supply `time: () => tick / ticksPerSecond` and a lamp's `flicker` with fractional `amplitude`, `rate` in cycles per second and `seed` in radians. Time defaults to zero. Set `lessMotion: true` to hold the original strength.
 
-Change the look between frames with `vintage.update({ atmosphere: 'rain', lessMotion: true })`. The same call can replace the sun, lamps, light field and contact pools. Day has light haze, dusk has warm highlights and cool shadows, night has a navy sky, rain adds moving streaks and wet reflections, and fog reduces distant contrast. Less motion freezes the rain and turns off lamp and display flicker.
+Use `stage.setLook3D({ mood: 'rain', lessMotion: true })` between frames. Use `vintage.update` to replace the sun, lamps, light field and contact pools. Day has light haze, dusk has warm highlights and cool shadows, night has a navy sky, rain adds moving streaks and wet reflections, and fog reduces distant contrast. Less motion freezes the rain and turns off lamp flicker.
+
+Solid shell walls block point lights. Windows and open doors transmit light. To close a doorway, pass `doors: () => [{ min3D, max3D }]` to the look. Return the current world-space bounds of each closed door every frame and omit open doors.
+
+Pass `sectors` from the built world when opening the look. Rain and puddles stay outside the horizontal bounds of each `interior` or `roofed` sector below its ceiling. With only a shell, Vintage uses the bounds of downward-facing ceiling meshes. Split irregular shelters into rectangular bounds for a closer fit.
 
 For a fixture, append a `vintageBox3D(material, position3D, size3D, owner)` mesh to the scene before opening it. Position is the centre and size is in metres. The courtyard uses the centres of its `glow` boxes as lamp positions.
 
-Vintage draws in true colour and scales the native grid with bilinear filtering. The shorter side stays at 360 pixels. Set `edges: true` to darken the inner pixel of a figure’s silhouette to 65% of its colour. Set `hybridScreen: true` for scanlines and a colour mask. Both switches default to off. Native readback includes weather and edges. Bloom and the screen mask affect only the display.
+Vintage draws in true colour and scales the native grid with bilinear filtering. The shorter side stays at 360 pixels. Set `edges: true` to darken the foreground pixel at a depth step or a figure’s silhouette to 65% of its colour. Set `hybridScreen: true` for sharper scaling and a colour mask. Scanline harmonics fade out when the display has too few pixels to show them. Both switches default to off. Native readback includes weather and edges. Bloom and the screen mask affect only the display.
 
 [Prepare palette textures](../build-3d/README.md#prepare-a-picture) before opening either look. Lighting and weather can change their colours on screen.
 

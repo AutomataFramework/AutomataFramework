@@ -422,6 +422,8 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Inspect a prepared crate through a full turn, cycle mesh and card distances, read budgets and toggle collision | `packages/examples-3d/props/tests/props.spec.ts` | "RST-67, RST-68 explore the quay crate" |
 | Inspect a built Vintage plan at 640 × 360, shift one pixel and release the inspection stage | `packages/examples-3d/looks/tests/looks.spec.ts` | "RST-67, RST-68 explore the Vintage courtyard" |
 | Orbit the Vintage courtyard and check scaling and opening seams | `packages/examples-3d/looks/tests/looks.spec.ts` | "RST-67, RST-68 explore the Vintage courtyard" |
+| Block lamps behind walls and closed doors, shelter rain and keep outdoor puddles | `packages/vintage-3d/tests/vintage-environment.spec.ts` | "Walls and moving doors block light while roofs shelter rain" |
+| Keep finish IDs stable across procedural materials and wear levels | `packages/vintage-3d/tests/core.test.ts` | "All finishes and three wear levels share stable material indices" |
 | Check three passes, silhouette edges and hybrid screen brightness | `packages/vintage-3d/tests/vintage-atmospheres.spec.ts` | "RST-22, RST-26, RST-89 true colour, silhouettes and hybrid display on both backends" |
 | Check frame stability in each atmosphere | `packages/vintage-3d/tests/vintage-atmospheres.spec.ts` | "RST-89 still and sliding frames in every atmosphere" |
 | Change weather, freeze motion and switch looks | `packages/vintage-3d/tests/vintage-atmospheres.spec.ts` | "RST-25, RST-47, RST-60, RST-85, RST-114 weather, motion and look switching" |

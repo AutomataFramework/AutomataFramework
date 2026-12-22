@@ -1,3 +1,5 @@
+import { bundle } from '../../../tests/lib/bundle.ts'
+import type { skyScreen } from './environment-browser.ts'
 import { test, expect, type BrowserContext } from '@playwright/test'
 import { join } from 'node:path'
 import { mkdirSync, writeFileSync } from 'node:fs'
@@ -7,6 +9,7 @@ import type { VintageSettings3D } from '../src/index.ts'
 import type { Studio } from './browser.ts'
 declare global {
   interface Window {
+    skyScreen: typeof skyScreen
     setupVintage(mode: 'mesh', variant: 'dusk'): Promise<Studio>
     studio: Studio
   }
@@ -111,6 +114,7 @@ async function session(context: BrowserContext, kind: string) {
           errors,
           width: native.width,
           height: native.height,
+          depth: new Uint8Array(native.depth.buffer).toBase64(),
           colour: colour.toBase64(),
           owner: new Uint8Array(owner.buffer).toBase64(),
         }
@@ -208,15 +212,27 @@ test('RST-22, RST-26, RST-89 true colour, silhouettes and hybrid display on both
     expect(large.colour.equals(dusk.colour)).toBe(true)
     const crt = await frame('dusk-crt', { wide: true, hybridScreen: true })
     const edges = await frame('dusk-edges', { wide: true, hybridScreen: false, edges: true })
+    const depth = new Float32Array(Uint8Array.from(Buffer.from(dusk.depth, 'base64')).buffer)
+    let architecture = 0
     let darkened = 0
     dusk.owner.forEach((id, i) => {
-      const edge = id >= 60001 && [1, -1, 640, -640].some((offset) => dusk.owner[i + offset] !== id)
+      const neighbours = [1, -1, 640, -640].filter(
+        (offset) =>
+          !((offset === 1 && i % 640 === 639) || (offset === -1 && i % 640 === 0)) && depth[i + offset] !== undefined,
+      )
+      const step =
+        id > 0 &&
+        id < 60001 &&
+        neighbours.some((offset) => depth[i + offset]! > depth[i]! + Math.max(0.0002, 0.12 * (1 - depth[i]!)))
+      if (step) architecture++
+      const edge = step || (id >= 60001 && neighbours.some((offset) => dusk.owner[i + offset] !== id))
       const scale = edge ? 0.65 : 1
       for (let c = 0; c < 3; c++)
         if (Math.abs(edges.colour[4 * i + c]! - dusk.colour[4 * i + c]! * scale) > 1)
           throw Error('Unexpected silhouette at ' + i)
       if (edge && edges.colour[4 * i]! < dusk.colour[4 * i]!) darkened++
     })
+    expect(architecture).toBeGreaterThan(100)
     expect(darkened).toBeGreaterThan(300)
     expect((await frame('', { wide: true, bloom: false, edges: false })).wrong).toBe(0)
     expect(crt.means).not.toEqual(large.means)
@@ -238,6 +254,23 @@ for (const kind of ['webgl2', 'webgpu'])
     await frame('night', { wide: true })
     const fog = await frame('fog', { atmosphere: 'fog', wide: true })
     const rain = await frame('rain', { atmosphere: 'rain', wide: true })
+    // Mean and standard deviation of the calibrated courtyard, in 8-bit luma levels.
+    for (const [picture, mean, contrast] of [
+      [day, 70.03, 31.34],
+      [night, 37.4, 27.99],
+      [dusk, 68.65, 29.65],
+      [fog, 130.17, 24.44],
+    ] as const) {
+      const actual = picture.mean().luma
+      let variance = 0
+      const { colour } = picture
+      for (let i = 0; i < colour.length; i += 4) {
+        const luma = 0.2126 * colour[i]! + 0.7152 * colour[i + 1]! + 0.0722 * colour[i + 2]!
+        variance += (luma - actual) ** 2
+      }
+      expect(Math.abs(actual - mean)).toBeLessThan(1)
+      expect(Math.abs(Math.sqrt(variance / picture.owner.length) - contrast)).toBeLessThan(1)
+    }
     expect(rain.mean(floor).luma).toBeLessThan(day.mean(floor).luma)
     expect(night.mean(106).luma).toBeGreaterThan(night.mean(100).luma)
     for (const picture of [night, dusk, rain]) expect(picture.mean(100).clipped).toBe(0)
@@ -298,3 +331,29 @@ for (const kind of ['webgl2', 'webgpu'])
     await check('fog')
     await close()
   })
+
+for (const kind of ['webgl2', 'webgpu']) {
+  test('Hybrid sky stays neutral and band limited across display pitches on ' + kind, async ({ page }) => {
+    await page.route('http://localhost/', (route) =>
+      route.fulfill({ contentType: 'text/html', body: '<!doctype html><body></body>' }),
+    )
+    await page.goto('http://localhost/')
+    if (kind === 'webgl2') await page.evaluate(() => Object.defineProperty(navigator, 'gpu', { value: undefined }))
+    await page.addScriptTag({
+      type: 'module',
+      content: await bundle(join(import.meta.dirname, 'environment-browser.ts')),
+    })
+    await page.waitForFunction(() => 'skyScreen' in window)
+    async function check(width: number, height: number) {
+      const result = await page.evaluate(([across, down]) => window.skyScreen(across, down), [width, height] as const)
+      expect(result.kind).toBe(kind)
+      expect(result.change).toBeGreaterThan(2)
+      expect(result.tint).toBeLessThan(1)
+      expect(result.drift).toBeLessThan(1)
+    }
+    await check(640, 360)
+    await check(1280, 720)
+    await check(1537, 865)
+    await check(1920, 1080)
+  })
+}

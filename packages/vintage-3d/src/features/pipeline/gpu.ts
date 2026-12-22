@@ -58,11 +58,12 @@ export function gpuPipeline3D(
       finish()
       screen(depth, packed)
       const depthBytes = fetch(packed)
-      screen(colour, packed, owner, data, true)
+      screen(colour, packed, owner, data, true, depth)
       const [pixels, labels, distances] = await Promise.all([fetch(packed), fetch(owner), depthBytes])
       return { width, height, colour: pixels, owner: new Uint16Array(labels.buffer), depth: unpackDepth3D(distances) }
     }
-    return { begin, finish, read, present: () => screen(colour, context.getCurrentTexture(), owner, data) }
+    const present = () => screen(colour, context.getCurrentTexture(), owner, data, false, depth)
+    return { begin, finish, read, present }
   }
   function shadow(lights: Float32Array<ArrayBuffer>, solid: Command3D[]) {
     renderer.begin()

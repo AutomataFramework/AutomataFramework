@@ -39,6 +39,12 @@ export type Sun3D = {
   shadowRadius?: number
 }
 export type VintageSettings3D = {
+  doors?: () => readonly { min3D: Vector3D; max3D: Vector3D }[]
+  sectors?: readonly {
+    use: 'interior' | 'roofed' | 'outside'
+    loop2D: readonly (readonly [number, number])[]
+    ceiling: number
+  }[]
   grade?: import('@automataframework/3d').Grade3D
   textureFilter?: 'nearest' | 'bilinear'
   /** Replace alpha blending of camera fades with ordered coverage in colour, depth and owner. */

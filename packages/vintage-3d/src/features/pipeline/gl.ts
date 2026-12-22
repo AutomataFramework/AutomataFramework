@@ -7,7 +7,7 @@ import { type Screen3D, glScreen3D, unpackDepth3D } from '../hybrid-screen/scree
 
 export function glPipeline3D(gl: WebGL2RenderingContext, resources: Resources3D) {
   const screen = glScreen3D(gl, resources)
-  const { upload, draw, shadow } = glDraw3D(gl, resources)
+  const { upload, draw, shadow, begin: reset } = glDraw3D(gl, resources)
   const first = gl.COLOR_ATTACHMENT0,
     second = gl.COLOR_ATTACHMENT1
   function resize(width: number, height: number, targets: Resources3D) {
@@ -37,6 +37,7 @@ export function glPipeline3D(gl: WebGL2RenderingContext, resources: Resources3D)
     const owner = attach(second, gl.R16UI)
     let data: Screen3D
     function begin(screenData: Screen3D) {
+      reset()
       data = screenData
       const background = [0, 0, 0, 1]
       gl.bindFramebuffer(gl.FRAMEBUFFER, scene)
@@ -61,7 +62,7 @@ export function glPipeline3D(gl: WebGL2RenderingContext, resources: Resources3D)
       async read() {
         screen(depth, packed, width, height)
         const distances = unpackDepth3D(glRead3D(gl, width, height))
-        screen(colour, packed, width, height, owner, data)
+        screen(colour, packed, width, height, owner, data, depth)
         const pixels = glRead3D(gl, width, height)
         gl.bindFramebuffer(gl.FRAMEBUFFER, scene)
         gl.readBuffer(gl.COLOR_ATTACHMENT1)
@@ -74,7 +75,7 @@ export function glPipeline3D(gl: WebGL2RenderingContext, resources: Resources3D)
         return { width, height, colour: pixels, owner: values, depth: distances }
       },
       finish() {},
-      present: () => screen(colour, null, gl.drawingBufferWidth, gl.drawingBufferHeight, owner, data),
+      present: () => screen(colour, null, gl.drawingBufferWidth, gl.drawingBufferHeight, owner, data, depth),
     }
   }
   function renderShadow(lights: Float32Array<ArrayBuffer>, solid: Command3D[]) {

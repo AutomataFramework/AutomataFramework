@@ -19,8 +19,31 @@ test('Vintage preserves aspect on a 360 short side with natural colour and bloom
   })
   expect(nativeGrid3D(1280, 580)).toEqual({ width: 794, height: 360 })
 })
-test('ten finishes and three wear levels share stable material indices', () => {
-  const names = ['brick', 'plaster', 'cobble', 'wood', 'iron', 'brass', 'glass', 'slate', 'stone', 'glow']
+test('All finishes and three wear levels share stable material indices', () => {
+  const names = [
+    'brick',
+    'plaster',
+    'cobble',
+    'wood',
+    'iron',
+    'brass',
+    'glass',
+    'slate',
+    'stone',
+    'glow',
+    'concrete',
+    'asphalt',
+    'stucco',
+    'tile',
+    'steel',
+    'shutter',
+    'canvas',
+    'fabric',
+    'chrome',
+    'copper',
+    'rubber',
+    'enamel',
+  ]
   expect(Object.keys(vintageMaterials3D)).toEqual(names)
   for (const [id, name] of names.entries()) {
     expect(vintageMaterial3D(name, 'pristine')).toMatchObject({ wear: 0, id })

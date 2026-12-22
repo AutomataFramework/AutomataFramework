@@ -36,7 +36,19 @@ export function glDraw3D(gl: WebGL2RenderingContext, resources: Resources3D) {
   const programs = new Map<Shader3D, WebGLProgram>()
   const vertices = glVertices3D(gl, resources),
     image = glImages3D(gl, resources)
-  function draw({ shader, nearest, vertices: points, data, rows, image: source, cloth, figure, blend }: Command3D) {
+  let bound: Command3D['environment']
+  function draw({
+    environment,
+    shader,
+    nearest,
+    vertices: points,
+    data,
+    rows,
+    image: source,
+    cloth,
+    figure,
+    blend,
+  }: Command3D) {
     let program = programs.get(shader)
     if (!program) {
       program = link3D(
@@ -62,6 +74,11 @@ export function glDraw3D(gl: WebGL2RenderingContext, resources: Resources3D) {
         gl.TEXTURE_MIN_FILTER,
         nearest ? gl.NEAREST_MIPMAP_NEAREST : gl.LINEAR_MIPMAP_LINEAR,
       )
+      if (environment && bound !== environment) {
+        image(environment, 3)
+        bound = environment
+      }
+      gl.uniform1i(gl.getUniformLocation(program, 'environmentMap'), environment ? 3 : 1)
       shadow.bind(program, data)
       gl.drawBuffers([gl.COLOR_ATTACHMENT0, blend ? gl.NONE : gl.COLOR_ATTACHMENT1])
     }
@@ -78,7 +95,14 @@ export function glDraw3D(gl: WebGL2RenderingContext, resources: Resources3D) {
     if (shader.layout.instances) gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, count)
     else gl.drawArrays(gl.TRIANGLES, 0, count)
   }
-  return { upload: vertices, draw, shadow }
+  return {
+    upload: vertices,
+    draw,
+    shadow,
+    begin() {
+      bound = undefined
+    },
+  }
 }
 const wrap = (mode?: number) => (mode === 33071 ? 'clamp-to-edge' : mode === 33648 ? 'mirror-repeat' : 'repeat')
 export function gpuDraw3D(device: GPUDevice, resources: Resources3D) {
@@ -88,9 +112,22 @@ export function gpuDraw3D(device: GPUDevice, resources: Resources3D) {
   const uniforms = uniformPool3D(device, resources.keep)
   const samplers = new Map<number, GPUSampler>()
   const programs = new Map<Shader3D, GPURenderPipeline[]>()
+  let environmentView: GPUTextureView | undefined
   function draw(
     pass: GPURenderPassEncoder,
-    { shader, nearest, vertices: points, data, rows, image: source = white3D, cloth, figure, blend }: Command3D,
+    {
+      unlit,
+      environment,
+      shader,
+      nearest,
+      vertices: points,
+      data,
+      rows,
+      image: source = white3D,
+      cloth,
+      figure,
+      blend,
+    }: Command3D,
   ) {
     const variants = programs.get(shader) ?? []
     programs.set(shader, variants)
@@ -141,7 +178,13 @@ export function gpuDraw3D(device: GPUDevice, resources: Resources3D) {
         }),
       )
     const entries: GPUBindGroupEntry[] = [{ binding: 0, resource: { buffer } }]
-    if (!shader.depthOnly) entries.push(...shadow.entries)
+    if (!shader.depthOnly) {
+      if (environment && !environmentView) environmentView = image(environment)
+      entries.push(...(unlit ? shadow.entries.slice(0, 1) : shadow.entries), {
+        binding: 7,
+        resource: environmentView ?? image(source),
+      })
+    }
     if (!shader.depthOnly && !shader.layout.instances)
       entries.push({ binding: 1, resource: image(source) }, { binding: 2, resource: samplers.get(key)! })
     if (rows) entries.push({ binding: 6, resource: { buffer: resources.bones().buffer(rows) as GPUBuffer } })
@@ -158,6 +201,7 @@ export function gpuDraw3D(device: GPUDevice, resources: Resources3D) {
     upload: vertices,
     draw,
     begin() {
+      environmentView = undefined
       uniforms.begin()
     },
   }

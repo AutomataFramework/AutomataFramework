@@ -62,8 +62,8 @@ test('RST-22, RST-23, RST-24, RST-85 nearest lights, soft contacts and moving su
     expect(single[40]).toBe(0)
     expect(single.slice(1).every((v, i) => v <= single[i]! && single[i]! - v <= 6)).toBe(true)
     const gpu = kind === 'webgpu'
-    // Only the light and screen uniforms are allocated before the first draw.
-    expect(opened).toBe(1024 ** 2 * 4 + 2 * 36 * 17 * 4 + (gpu ? (134 + 4) * 16 : 0))
+    // WebGPU allocates the light, screen and grading uniforms before the first draw.
+    expect(opened).toBe(1024 ** 2 * 4 + 2 * 36 * 17 * 4 + (gpu ? (134 + 4 + 16) * 16 : 0))
     expect(sized - opened).toBe(640 * 360 * 14)
     expect(wide - sized).toBe(160 * 360 * 14)
     expect(restored).toBe(sized)

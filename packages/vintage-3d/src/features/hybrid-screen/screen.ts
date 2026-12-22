@@ -1,6 +1,6 @@
 import { gradeData3D } from '@automataframework/3d/scene'
 import type { Resources3D } from '../geometry/resources.ts'
-import { screenShaders3D } from './shaders.ts'
+import { screenShaders3D } from '../reconstruction/shaders.ts'
 import { link3D } from '../scene-shaders/draw.ts'
 
 import { skies3D } from '../atmosphere/atmosphere.ts'
@@ -42,6 +42,7 @@ export function glScreen3D(gl: WebGL2RenderingContext, resources: Resources3D) {
     height: number,
     owner?: WebGLTexture,
     data?: Screen3D,
+    depth?: WebGLTexture,
   ) => {
     gl.bindFramebuffer(gl.FRAMEBUFFER, destination)
     gl.viewport(0, 0, width, height)
@@ -51,6 +52,9 @@ export function glScreen3D(gl: WebGL2RenderingContext, resources: Resources3D) {
     const program = programs[Number(!owner)]!
     gl.useProgram(program)
     if (owner && data) {
+      gl.activeTexture(gl.TEXTURE2)
+      gl.bindTexture(gl.TEXTURE_2D, depth!)
+      gl.uniform1i(gl.getUniformLocation(program, 'depthMap'), 2)
       gl.activeTexture(gl.TEXTURE1)
       gl.bindTexture(gl.TEXTURE_2D, owner)
       gl.uniform1i(gl.getUniformLocation(program, 'owners'), 1)
@@ -86,7 +90,14 @@ export function gpuScreen3D(device: GPUDevice, resources: Resources3D) {
       fragment: { module, targets: [{ format: 'rgba8unorm' }] },
     })
   })
-  return (image: GPUTexture, destination: GPUTexture, owner?: GPUTexture, data?: Screen3D, native = false) => {
+  return (
+    image: GPUTexture,
+    destination: GPUTexture,
+    owner?: GPUTexture,
+    data?: Screen3D,
+    native = false,
+    depthMap?: GPUTexture,
+  ) => {
     const depth = image.format === 'depth24plus'
     const pipeline = pipelines[Number(depth)]!
     const entries: GPUBindGroupEntry[] = [{ binding: 0, resource: image.createView() }]
@@ -95,6 +106,7 @@ export function gpuScreen3D(device: GPUDevice, resources: Resources3D) {
       device.queue.writeBuffer(buffer, 0, values.subarray(0, 16))
       device.queue.writeBuffer(grade, 0, values.subarray(16))
       entries.push(
+        { binding: 5, resource: depthMap!.createView() },
         { binding: 1, resource: sampler },
         { binding: 2, resource: owner.createView() },
         { binding: 3, resource: { buffer } },

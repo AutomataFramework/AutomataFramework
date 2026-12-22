@@ -1,7 +1,7 @@
 import { decal3D } from '../decals/decal.ts'
 import type { BuiltMesh3D, Shot3D, DrawList3D, FadedFrame3D } from '@automataframework/3d'
 import { dot3D, subtract3D, type Vector3D } from '@automataframework/core'
-import { air3D, emission3D } from '../atmosphere/atmosphere.ts'
+import { air3D, emission3D, skies3D } from '../atmosphere/atmosphere.ts'
 import { daylight3D, type VintageSettings3D } from '../settings/settings.ts'
 import { glowRegion3D } from '../material-shaders/material.ts'
 import { packScene3D } from '../geometry/resources.ts'
@@ -15,7 +15,11 @@ export function farToNear3D<Item extends { centre: Vector3D }>(items: Item[], sh
 }
 export function prepareSurface3D(mesh: BuiltMesh3D) {
   const surface = packScene3D(mesh)
-  return { owner: mesh.owner, ...surface, glowRegion: surface.material.glow ? glowRegion3D(mesh.uv) : undefined }
+  return {
+    owner: mesh.owner,
+    ...surface,
+    glowRegion: surface.material.glow || surface.material.transparent ? glowRegion3D(mesh.uv) : undefined,
+  }
 }
 type Surface3D = ReturnType<typeof prepareSurface3D>
 export function passes3D(surfaces: Surface3D[], settings: VintageSettings3D) {
@@ -54,8 +58,9 @@ export function passes3D(surfaces: Surface3D[], settings: VintageSettings3D) {
       data.set([material.roughness, material.bump, emission3D(material.glow, settings.atmosphere), Number(!!image)], 20)
       data.set(daylight3D[settings.atmosphere], 24)
       data[27] = Number(settings.atmosphere === 'rain')
-      if (glowRegion) {
-        data.set(glowRegion, 28)
+      data.set(skies3D[settings.atmosphere].zenith, 32)
+      if (glowRegion) data.set(glowRegion, 28)
+      if (material.glow) {
         // Emissive panels use the bump slot for the amount of reflected daylight.
         data[21] = settings.atmosphere === 'day' ? 0.24 : 1
       }

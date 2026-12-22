@@ -3,7 +3,7 @@ import { vintageMaterial3D } from '../material-shaders/material.ts'
 
 export { resources3D }
 export type Resources3D = ReturnType<typeof resources3D>
-export type Pixels3D = TextureSource3D | { offsets: Float32Array<ArrayBuffer> }
+export type Pixels3D = TextureSource3D | { offsets: Float32Array<ArrayBuffer>; width?: number; immutable?: boolean }
 export const white3D = { width: 1, height: 1, bytes: new Uint8Array([255, 255, 255, 255]) }
 export const still3D = { offsets: new Float32Array(4) }
 const mipCount = (width: number, height: number) => Math.floor(Math.log2(Math.max(width, height))) + 1
@@ -41,21 +41,23 @@ export function glImages3D(gl: WebGL2RenderingContext, resources: Resources3D) {
     gl.activeTexture(gl.TEXTURE0 + unit)
     const target = gl.TEXTURE_2D
     const cached = cache.get(source)
-    const cloth = 'offsets' in source
+    const floating = 'offsets' in source
+    const across = floating ? (source.width ?? source.offsets.length / 4) : 1
+    const down = floating ? source.offsets.length / (4 * across) : 1
     const texture =
       cached ??
       resources.keep(
         gl.createTexture(),
-        cloth ? source.offsets.byteLength : memory(source.width, source.height),
+        floating ? source.offsets.byteLength : memory(source.width, source.height),
         (value) => gl.deleteTexture(value),
         source,
       )
     gl.bindTexture(target, texture)
     if (!cached) {
       cache.set(source, texture)
-      gl.texParameteri(target, gl.TEXTURE_MAG_FILTER, cloth ? gl.NEAREST : gl.LINEAR)
-      gl.texParameteri(target, gl.TEXTURE_MIN_FILTER, cloth ? gl.NEAREST : gl.LINEAR_MIPMAP_LINEAR)
-      if (!cloth) {
+      gl.texParameteri(target, gl.TEXTURE_MAG_FILTER, floating ? gl.NEAREST : gl.LINEAR)
+      gl.texParameteri(target, gl.TEXTURE_MIN_FILTER, floating ? gl.NEAREST : gl.LINEAR_MIPMAP_LINEAR)
+      if (!floating) {
         gl.texParameteri(target, gl.TEXTURE_WRAP_S, source.wrapS ?? gl.REPEAT)
         gl.texParameteri(target, gl.TEXTURE_WRAP_T, source.wrapT ?? gl.REPEAT)
         let level = source
@@ -65,32 +67,36 @@ export function glImages3D(gl: WebGL2RenderingContext, resources: Resources3D) {
           if (width === 1 && height === 1) break
           level = mip3D(level)
         }
-      } else gl.texStorage2D(target, 1, gl.RGBA32F, source.offsets.length / 4, 1)
+      } else gl.texStorage2D(target, 1, gl.RGBA32F, across, down)
     }
-    if (cloth) gl.texSubImage2D(target, 0, 0, 0, source.offsets.length / 4, 1, gl.RGBA, gl.FLOAT, source.offsets)
+    if (floating && (!cached || !source.immutable))
+      gl.texSubImage2D(target, 0, 0, 0, across, down, gl.RGBA, gl.FLOAT, source.offsets)
   }
 }
 export function gpuImages3D(device: GPUDevice, resources: Resources3D) {
   const cache = new WeakMap<Pixels3D, GPUTexture>()
   return (source: Pixels3D) => {
-    const cloth = 'offsets' in source
-    const [width, height] = cloth ? ([source.offsets.length / 4, 1] as const) : ([source.width, source.height] as const)
+    const floating = 'offsets' in source
+    const across = floating ? (source.width ?? source.offsets.length / 4) : 1
+    const down = floating ? source.offsets.length / (4 * across) : 1
+    const [width, height] = floating ? ([across, down] as const) : ([source.width, source.height] as const)
     let texture = cache.get(source)
+    const upload = !texture || !floating || !source.immutable
     if (!texture) {
-      const mipLevelCount = cloth ? 1 : mipCount(width, height)
+      const mipLevelCount = floating ? 1 : mipCount(width, height)
       texture = resources.keep(
         device.createTexture({
           size: [width, height],
-          format: cloth ? 'rgba32float' : 'rgba8unorm',
+          format: floating ? 'rgba32float' : 'rgba8unorm',
           mipLevelCount,
           usage: GPUTextureUsage.COPY_DST | GPUTextureUsage.TEXTURE_BINDING,
         }),
-        cloth ? source.offsets.byteLength : memory(width, height),
+        floating ? source.offsets.byteLength : memory(width, height),
         (value) => value.destroy(),
         source,
       )
       cache.set(source, texture)
-      if (!cloth) {
+      if (!floating) {
         let level = source
         for (let mipLevel = 0; mipLevel < mipLevelCount; mipLevel++) {
           device.queue.writeTexture({ texture, mipLevel }, level.bytes, { bytesPerRow: level.width * 4 }, [
@@ -101,7 +107,8 @@ export function gpuImages3D(device: GPUDevice, resources: Resources3D) {
         }
       }
     }
-    if (cloth) device.queue.writeTexture({ texture }, source.offsets, {}, [width, 1])
+    if (floating && upload)
+      device.queue.writeTexture({ texture }, source.offsets, { bytesPerRow: width * 16 }, [width, height])
     return texture.createView()
   }
 }

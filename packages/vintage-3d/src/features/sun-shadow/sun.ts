@@ -4,6 +4,8 @@ import { packLights3D, pointLightsGLSL, pointLightsWGSL } from '../point-lights/
 
 export const resolution = 1024
 export const lightVectors = 134
+// The first contact pool uses x and y of its second vector. Reserve z for the scene index.
+export const environmentFlag = 103 * 4 + 2
 
 // The same signed clip coordinates drive sampling on both devices.
 export function sunMatrix3D(direction: Vector3D, focus: Vector3D, radius: number) {

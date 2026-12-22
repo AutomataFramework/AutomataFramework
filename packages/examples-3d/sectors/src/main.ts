@@ -12,15 +12,15 @@ const query = new URLSearchParams(location.search)
 const skies = ['day', 'dusk', 'night', 'rain', 'fog'] as const
 let sky = Math.max(0, skies.indexOf(query.get('atmosphere') as (typeof skies)[number]))
 type Point = [number, number, number]
-type Plan = { stations: { id: string; position3D: Point; lookAt3D: Point }[]; owners: Record<string, number> }
-const { stations, owners }: Plan = await (await fetch('built/hall/world.json')).json()
+type Station = { id: string; position3D: Point; lookAt3D: Point }
+type Plan = Pick<VintageSettings3D, 'sectors'> & { stations: Station[]; owners: Record<string, number> }
+const { stations, owners, sectors = [] }: Plan = await (await fetch('built/hall/world.json')).json()
 let stage: studio.Stage3D
 let across = 0,
-  forward = 0
-let view = 0
+  forward = 0,
+  view = 0
 const feet = [at(4.05, 0, 2.25), at(5.07, 0, 2.1)]
-const crate = at(3.07, 0, 0.46)
-const contactPools = [...feet.map((point) => contactPool3D(point)), contactPool3D(crate, 1.04, 0.7, 1)]
+const contactPools = [...feet.map((point) => contactPool3D(point)), contactPool3D(at(3.07, 0, 0.46), 1.04, 0.7, 1)]
 const built = async (name: string) => new Uint8Array(await (await fetch('built/hall/' + name)).arrayBuffer())
 const lightField = studio.readLightField3D(await built('light.bin'))
 const shell = studio.readBuiltScene3D(await built('shell.glb'), { light: lightField })
@@ -31,7 +31,7 @@ const fixtures = boxes.map(([m, x, y, z, w, h, d], i) => vintageBox3D(m, at(x, y
 for (const piece of fixtures.slice(0, 5)) piece.sky.fill(108)
 const lamps = boxes.filter(([m]) => m === 'glow').map(([, x, y, z]) => at(x, y, z))
 let tick = 0
-const look = vintageLook3D({ time: () => core.secondsFromTicks(tick) })
+const look = vintageLook3D({ sectors, time: () => core.secondsFromTicks(tick) })
 const shaft = new Set([4, 5, 6, 7].map((i) => owners['terrace-' + i]))
 const builtScene = { meshes: [...shell.meshes.filter((mesh) => !shaft.has(mesh.owner)), ...fixtures] }
 const speed = { x: 0, y: 0 }
@@ -49,6 +49,7 @@ function lighting(index: number): Partial<VintageSettings3D> {
   const lamp = lightingMoods3D[atmosphere].interior
   return {
     lightField,
+    sectors,
     ambientStrength: index === 2 ? 2.8 : 1,
     contactPools,
     sun: { sunKey: atmosphere, direction3D: at(-1, 0.79, 0.61), colour: [1, 0.9, 0.71], strength, shadowRadius: 7 },
@@ -99,17 +100,16 @@ const hall = (background?: boolean, name?: string): core.Game<{}> => ({
 })
 const points = lamps.map((point) => lantern3D(point, 'interior', 11300, 4.6, [1, 0.52, 0.16]))
 const open = bothLooks(look, builtScene, { lightField, points, contactPools })
-const game = hall()
 const views: { station: string; settings: Partial<VintageSettings3D> }[] = skies.map((station, i) => ({
   station,
   settings: { ...lighting(i), atmosphere: station },
 }))
 views.push({ station: 'terrace', settings: lighting(0) })
-const canvas = document.createElement('canvas')
 const tools = { yaw: () => yaw }
 startGame(
-  game,
+  hall(),
   studioShell(async (options) => {
+    const canvas = document.createElement('canvas')
     const inspect = vintageInspection3D({ ...options, canvas }, builtScene, views, hall, 60001)
     Object.assign(tools, { inspect })
     stage = await open(options)

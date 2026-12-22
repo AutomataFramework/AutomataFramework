@@ -1,3 +1,4 @@
+import { chromium3DLaunchOptions } from '../../../../tests/lib/chromium-3d.ts'
 import { expect, test } from '@playwright/test'
 import { join } from 'node:path'
 import { bundle } from '../../../../tests/lib/bundle.ts'
@@ -13,10 +14,7 @@ declare global {
 
 test.use({
   browserName: 'chromium',
-  launchOptions: {
-    ...(process.env.AUTOMATA_CHROMIUM ? { executablePath: process.env.AUTOMATA_CHROMIUM } : {}),
-    args: ['--enable-unsafe-webgpu', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
-  },
+  launchOptions: chromium3DLaunchOptions(),
 })
 for (const backend of ['webgl2', 'webgpu'])
   for (const look of ['plain', 'vintage', 'modern'])

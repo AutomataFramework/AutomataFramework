@@ -1,3 +1,4 @@
+import { chromium3DLaunchOptions } from '../../../tests/lib/chromium-3d.ts'
 import { test, expect } from '@playwright/test'
 import { join } from 'node:path'
 import { writeFileSync, mkdirSync } from 'node:fs'
@@ -10,10 +11,7 @@ declare global {
 }
 const decode = (encoded: string) => Uint8Array.from(Buffer.from(encoded, 'base64'))
 test.use({
-  launchOptions: {
-    ...(process.env.AUTOMATA_CHROMIUM ? { executablePath: process.env.AUTOMATA_CHROMIUM } : {}),
-    args: ['--enable-unsafe-webgpu', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
-  },
+  launchOptions: chromium3DLaunchOptions(),
 })
 test('RST-22, RST-85, RST-89 Vintage courtyard on both software backends', async ({ context }) => {
   const { open, owners } = await courtyard(context)

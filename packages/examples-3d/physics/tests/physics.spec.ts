@@ -1,3 +1,4 @@
+import { chromium3DLaunchOptions } from '../../../../scripts/chromium-3d.ts'
 import { test, expect, type Page } from '@playwright/test'
 import { join } from 'node:path'
 import type { Targets3D } from '@automataframework/3d'
@@ -11,10 +12,7 @@ type Browser = typeof globalThis & {
 test.use({
   browserName: 'chromium',
   hasTouch: true,
-  launchOptions: {
-    ...(process.env.AUTOMATA_CHROMIUM ? { executablePath: process.env.AUTOMATA_CHROMIUM } : {}),
-    args: ['--enable-unsafe-webgpu', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
-  },
+  launchOptions: chromium3DLaunchOptions(),
 })
 function sample(page: Page) {
   return page.evaluate(async () => {

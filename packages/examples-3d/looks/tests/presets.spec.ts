@@ -1,3 +1,4 @@
+import { chromium3DLaunchOptions } from '../../../../scripts/chromium-3d.ts'
 import { expect, test } from '@playwright/test'
 import { join } from 'node:path'
 import { readFileSync } from 'node:fs'
@@ -18,10 +19,7 @@ test.use({
   hasTouch: true,
   viewport: { width: 640, height: 360 },
   deviceScaleFactor: 1,
-  launchOptions: {
-    ...(process.env.AUTOMATA_CHROMIUM ? { executablePath: process.env.AUTOMATA_CHROMIUM } : {}),
-    args: ['--enable-unsafe-webgpu', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
-  },
+  launchOptions: chromium3DLaunchOptions(),
 })
 for (const backend of ['webgl2', 'webgpu']) {
   test('RST-25 RST-46 courtyard moods, textures and replay on ' + backend, async ({ page }, info) => {

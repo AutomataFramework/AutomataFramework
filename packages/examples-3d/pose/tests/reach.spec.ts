@@ -1,3 +1,4 @@
+import { chromium3DLaunchOptions } from '../../../../scripts/chromium-3d.ts'
 import { test, expect } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -20,7 +21,7 @@ type Browser = typeof globalThis & {
 test.use({
   browserName: 'chromium',
   hasTouch: true,
-  launchOptions: { args: ['--enable-unsafe-webgpu', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] },
+  launchOptions: chromium3DLaunchOptions(),
 })
 for (const backend of ['webgl2', 'webgpu'])
   test('PHY-91 plants both feet and reaches for the box on ' + backend, async ({ page }, info) => {

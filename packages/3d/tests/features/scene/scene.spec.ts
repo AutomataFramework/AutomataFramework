@@ -1,3 +1,4 @@
+import { chromium3DLaunchOptions } from '../../../../../tests/lib/chromium-3d.ts'
 import type { RenderScene } from './browser.ts'
 import { test, expect } from '@playwright/test'
 import { join } from 'node:path'
@@ -10,10 +11,7 @@ declare global {
 }
 let built: Promise<string> | undefined
 test.use({
-  launchOptions: {
-    ...(process.env.AUTOMATA_CHROMIUM ? { executablePath: process.env.AUTOMATA_CHROMIUM } : {}),
-    args: ['--enable-unsafe-webgpu', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
-  },
+  launchOptions: chromium3DLaunchOptions(),
 })
 for (const backend of ['webgl2', 'webgpu']) {
   test('3D-45 identical scene targets on ' + backend, async ({ page }) => {

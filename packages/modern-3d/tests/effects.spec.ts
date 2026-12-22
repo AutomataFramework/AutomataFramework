@@ -1,3 +1,4 @@
+import { chromium3DLaunchOptions } from '../../../tests/lib/chromium-3d.ts'
 import type { grades } from './grade-browser.ts'
 import type { effects } from './effects-browser.ts'
 import { test, expect } from '@playwright/test'
@@ -5,10 +6,7 @@ import { join } from 'node:path'
 import { bundle } from '../../../tests/lib/bundle.ts'
 test.use({
   browserName: 'chromium',
-  launchOptions: {
-    ...(process.env.AUTOMATA_CHROMIUM ? { executablePath: process.env.AUTOMATA_CHROMIUM } : {}),
-    args: ['--enable-unsafe-webgpu', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
-  },
+  launchOptions: chromium3DLaunchOptions(),
 })
 test('RST-115 Modern shader pixels preserve detail, move history and scatter bright light', async ({ page }) => {
   const code = await bundle(join(import.meta.dirname, 'effects-browser.ts'))

@@ -1,11 +1,9 @@
+import { chromium3DLaunchOptions } from '../../../../tests/lib/chromium-3d.ts'
 import { test, expect } from '@playwright/test'
 import { open } from './page.ts'
 import { join } from 'node:path'
 test.use({
-  launchOptions: {
-    ...(process.env.AUTOMATA_CHROMIUM ? { executablePath: process.env.AUTOMATA_CHROMIUM } : {}),
-    args: ['--enable-unsafe-webgpu', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
-  },
+  launchOptions: chromium3DLaunchOptions(),
 })
 for (const backend of ['webgl2', 'webgpu'] as const) {
   test('3D-9 and 3D-10 blockout on ' + backend, async ({ page }, info) => {

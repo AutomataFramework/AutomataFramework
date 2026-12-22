@@ -1,3 +1,4 @@
+import { packGlb3D } from '@automataframework/3d/bake'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { createContext, release } from '@automataframework/core'
@@ -49,6 +50,18 @@ export function markLayers(path: string) {
   const bytes = readFileSync(path)
   const length = bytes.readUInt32LE(12)
   const model = JSON.parse(bytes.toString('utf8', 20, 20 + length))
+  if (!path.endsWith('.splat.glb')) {
+    for (const primitive of model.meshes[0].primitives) {
+      const slot = primitive.extras.automataSlot
+      if (slot !== 'strap' && slot !== 'body') continue
+      primitive.material = model.materials.length
+      model.materials.push({
+        doubleSided: true,
+        pbrMetallicRoughness: { metallicFactor: 0, baseColorFactor: slot === 'strap' ? [0, 1, 0, 1] : [1, 0, 0, 1] },
+      })
+    }
+    return Buffer.from(packGlb3D(model, bytes.subarray(28 + length)))
+  }
   const attributes = model.meshes[0].primitives[0].attributes
   const at = (name: string, width: number) => {
     const accessor = model.accessors[attributes[name]]
@@ -61,9 +74,9 @@ export function markLayers(path: string) {
   for (let i = 0; i < model.accessors[attributes.POSITION].count; i++) {
     const layer = bytes[region(i)]!
     if (layer === 20) continue
-    if (layer === 21 && path.endsWith('watchman.splat.glb') && bytes.readFloatLE(position(i) + 8) < 0) continue
+    const strap = layer === 21 && path.endsWith('watchman.splat.glb') && bytes.readFloatLE(position(i) + 8) < 0
     for (let channel = 0; channel < 3; channel++)
-      bytes.writeFloatLE((channel === 1 ? -0.5 : 0.5) / 0.28209479, colour(i) + 4 * channel)
+      bytes.writeFloatLE(((channel === 1) === strap ? 0.5 : -0.5) / 0.28209479, colour(i) + 4 * channel)
   }
   return bytes
 }

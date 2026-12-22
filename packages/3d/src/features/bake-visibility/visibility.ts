@@ -25,8 +25,10 @@ function hit(face: Face, origin: Point, direction: Point, range: number) {
   const distance = dot3D(face.second, other) / determinant
   return distance >= -0.004 && distance <= range - 0.004
 }
-export function garmentIndex(model: Model3D) {
-  let width = 0.03
+type Coverage = 'contact' | 'enclosure' | 'both'
+export function garmentIndex(model: Model3D, bound = true) {
+  let outer = 16,
+    width = 0.03
   for (const mesh of model.meshes)
     for (const value of mesh.positions) width = upper(width, (value < 0 ? -value : value) / 32)
   const cell = (value: number) => Math.floor(value / width)
@@ -35,6 +37,7 @@ export function garmentIndex(model: Model3D) {
   const grid = new Map<number, Face[]>()
   for (const mesh of model.meshes) {
     const { indices, positions, regions } = mesh
+    const slot = outfitSlot(mesh)
     for (let i = 0; i < indices.length; i += 3) {
       const region = regions?.[indices[i]!] ?? 0
       if (region === 5 || (region >= 16 && !((layers >>> (region - 16)) & 1))) continue
@@ -43,13 +46,8 @@ export function garmentIndex(model: Model3D) {
         c = vertexPoint(positions, indices[i + 2]!)
       const first = subtract3D(b, origin),
         second = subtract3D(c, origin)
-      const face = {
-        origin,
-        first,
-        second,
-        region,
-        normal: normalize3D(cross3D(first, second)),
-      }
+      const face = { origin, first, second, region, normal: normalize3D(cross3D(first, second)) }
+      if (region >= 16 && region > outer && slot !== 'strap' && slot !== 'waist') outer = region
       for (let x = cell(lower(origin.x, b.x, c.x)); x <= cell(upper(origin.x, b.x, c.x)); x++)
         for (let y = cell(lower(origin.y, b.y, c.y)); y <= cell(upper(origin.y, b.y, c.y)); y++)
           for (let z = cell(lower(origin.z, b.z, c.z)); z <= cell(upper(origin.z, b.z, c.z)); z++) {
@@ -88,14 +86,15 @@ export function garmentIndex(model: Model3D) {
         }
     return false
   }
-  return (
-    origin: Point,
-    normal: Point,
-    region: number,
-    opening = false,
-    mode: 'contact' | 'enclosure' | 'both' = 'contact',
-  ) => {
-    if (mode !== 'enclosure' && covered(origin, normal, region, opening)) return true
+  return (origin: Point, normal: Point, region: number, opening = false, mode: Coverage = 'contact') => {
+    if (bound && region >= outer) return false
+    if (mode !== 'enclosure' && covered(origin, normal, region, opening)) {
+      if (!bound || region !== 0) return true
+      // Skin bordering a cuff or neckline can become visible as the joint folds.
+      for (const dy of [-0.018, 0.018])
+        if (!covered({ ...origin, y: origin.y + dy }, normal, region, true)) return false
+      return true
+    }
     // Require a complete patch of outward-facing fabric beyond the ordinary contact range.
     const layer = mode !== 'contact' && covered(origin, normal, region, true, true)
     if (!layer) return false

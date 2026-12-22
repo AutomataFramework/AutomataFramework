@@ -568,7 +568,7 @@ for (const backend of ['webgl2', 'webgpu']) {
 
 test('RST-43 both coats hide inner splats in rear and three-quarter jumps', async ({ page }) => {
   test.setTimeout(180000)
-  await page.route('**/built/*.splat.glb', (route) =>
+  await page.route('**/built/*.glb', (route) =>
     route.fulfill({
       body: markLayers(join(folder, new URL(route.request().url()).pathname.slice(8))),
       contentType: 'model/gltf-binary',
@@ -611,6 +611,12 @@ test('RST-43 both coats hide inner splats in rear and three-quarter jumps', asyn
         const coat = Uint8Array.from({ length: width * height }, (_, i) =>
           Number(colour[4 * i + 2]! > 1.5 * colour[4 * i]! && colour[4 * i + 2]! < 160),
         )
+        const strap = Uint8Array.from({ length: coat.length }, (_, i) =>
+          Number(colour[4 * i + 1]! > 100 && colour[4 * i]! < 50 && colour[4 * i + 2]! < 50),
+        )
+        const skin = Uint8Array.from({ length: coat.length }, (_, i) =>
+          Number(i % width >= width / 2 && colour[4 * i]! > 100 && colour[4 * i + 1]! < 50 && colour[4 * i + 2]! < 50),
+        )
         select(1)
         redraw()
         const marked = (await stage.readTargets3D()).colour
@@ -618,17 +624,35 @@ test('RST-43 both coats hide inner splats in rear and three-quarter jumps', asyn
         const counts = [0, 0],
           leaks = [0, 0],
           markers = [0, 0]
+        let strapArea = 0,
+          aligned = 0,
+          visible = 0,
+          exposed = 0,
+          missing = 0
+        const green = (i: number) => marked[4 * i + 1]! > 100 && marked[4 * i]! < 50 && marked[4 * i + 2]! < 50
+        const near = [-width - 1, -width, 1 - width, -1, 0, 1, width - 1, width, width + 1]
+        function inside(mask: Uint8Array, i: number) {
+          for (let y = -5; y <= 5; y++) for (let x = -5; x <= 5; x++) if (!mask[i + y * width + x]) return false
+          return true
+        }
         for (let i = 0; i < coat.length; i++) {
+          if (green(i)) visible++
+          if (strap[i]) {
+            strapArea++
+            // On a grazing shoulder the entire strap can be one pixel wide.
+            if (near.some((offset) => green(i + offset))) aligned++
+          }
+          if (skin[i] && inside(skin, i)) {
+            exposed++
+            if (marked[4 * i]! < 120 || marked[4 * i + 1]! > 50 || marked[4 * i + 2]! < 120) missing++
+          }
           const side = Number(i % width >= width / 2)
           if (coat[i]) counts[side]!++
           if (marked[4 * i]! < 120 || marked[4 * i + 1]! > 50 || marked[4 * i + 2]! < 120) continue
           markers[side]!++
-          if (!coat[i]) continue
-          let interior = true
-          for (let y = -5; y <= 5; y++) for (let x = -5; x <= 5; x++) if (!coat[i + y * width + x]) interior = false
-          if (interior) leaks[side]!++
+          if (coat[i] && inside(coat, i)) leaks[side]!++
         }
-        return { counts, leaks, markers, index }
+        return { counts, leaks, markers, index, strapArea, aligned, visible, exposed, missing }
       }
       // Each read must finish before the next pose replaces the shared target.
       const results: Awaited<ReturnType<typeof measure>>[] = []
@@ -642,7 +666,16 @@ test('RST-43 both coats hide inner splats in rear and three-quarter jumps', asyn
     },
     ['watchman', 'keeper'].map((id) => rearPoses(folder, id)),
   )
-  for (const { counts, leaks, markers, index } of result) {
+  for (const { counts, leaks, markers, index, strapArea, aligned, visible, exposed, missing } of result) {
+    if (index < 12) {
+      expect(strapArea).toBeGreaterThan(500)
+      expect(aligned / strapArea, 'strap alignment ' + index).toBeGreaterThanOrEqual(0.85)
+      expect(visible / strapArea, 'visible strap ' + index).toBeGreaterThanOrEqual(0.85)
+    }
+    if ([0, 2, 6].includes(Math.floor(index / 3))) {
+      expect(exposed).toBeGreaterThan(500)
+      expect(missing / exposed, 'exposed skin hidden ' + index).toBeLessThan(0.05)
+    }
     expect(Math.min(...markers)).toBeGreaterThan(1000)
     expect(Math.min(...counts)).toBeGreaterThan(5000)
     expect(leaks, 'rear pose ' + index).toEqual([0, 0])

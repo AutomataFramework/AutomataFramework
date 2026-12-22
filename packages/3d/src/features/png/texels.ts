@@ -41,6 +41,6 @@ export function clothTexel({ rgb, width, height }: ReturnType<typeof readPng>, o
   const x = (offset / 3) % width,
     y = Math.floor(offset / 3 / width)
   const sample = (u: number, v: number) => rgb[3 * (clamp(u, 0, width - 1) + width * clamp(v, 0, height - 1)) + axis]!
-  const taps = [sample(x - 4, y), sample(x + 4, y), sample(x, y - 4), sample(x, y + 4)]
+  const taps = [sample(x - 2, y), sample(x + 2, y), sample(x, y - 2), sample(x, y + 2)]
   return (rgb[offset + axis]! + 2 * taps.reduce((a, b) => (a > b ? a : b))) / 3
 }

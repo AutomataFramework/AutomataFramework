@@ -101,7 +101,6 @@ export function splats(model: Model3D, skin: Skin3D | undefined, options: BakeOp
       }
     }
   const coat = authored && model.meshes.find((mesh) => outfitSlot(mesh) === 'coat')
-  const top = coat && coat.positions.reduce((high, v, i) => (i % 3 === 1 && v > high ? v : high), -Infinity)
   const hem = coat && coat.positions.reduce((low, v, i) => (i % 3 === 1 && v < low ? v : low), Infinity)
   let index = 0
   for (const point of samples(model, skin, options, surface)) {
@@ -127,7 +126,9 @@ export function splats(model: Model3D, skin: Skin3D | undefined, options: BakeOp
         : rotation(normal[0]!, normal[1]!, normal[2]!)
     const garment = authored && outfitSlot(mesh)
     const centre = samplePoint(mesh.positions, corners, shares)
-    const edge = mesh === coat && typeof hem === 'number' && centre.y < hem + 0.032 && direction && direction.z < -0.7
+    const height = typeof hem === 'number' ? centre.y - hem : 0
+    const rear = mesh === coat && direction && direction.z < 0.68
+    const waist = rear ? clamp(height / 0.035) * clamp((0.25 - height) / 0.055) : 0
     const sleeve =
       mesh === coat &&
       skin &&
@@ -135,20 +136,19 @@ export function splats(model: Model3D, skin: Skin3D | undefined, options: BakeOp
     let size = radius
     if (authored && regions?.[index] === 8 && !highlight) size *= 0.94
     else if (garment === 'shirt') size *= 1.29
-    else if (border.length) size *= sleeve ? 1.35 : 1.08
-    else if (edge) size *= 1.12
+    else if (garment === 'strap') size *= 1.27
+    else if (border.length) size *= sleeve ? 1.14 : 1.08
     else if (sleeve) size *= 1.82
-    else if (typeof top === 'number' && mesh === coat && centre.y > top - 0.05) size *= 1.4
-    else if (garment === 'coat') size *= 1.55
-    else if (garment === 'legs') size *= 1.02
-    else if (coat && (regions![index]! <= 1 || regions![index] === 4)) size *= 1.14
-    const overlap = garment === 'shirt' ? 0.0026 : garment === 'coat' ? 0.006 : 0.0016
-    const aligned = border.length ? footprint(border, centre, orientation, size, edge ? 0.002 : overlap) : undefined
+    else if (mesh === coat) size *= rear ? 1.15 + 0.67 * waist : 1.04
+    else if (garment === 'legs') size *= height > -0.15 ? 0.9 : 1.02
+    else if (coat && regions![index] === 0) size *= 1.22
+    else if (coat && (regions![index] === 1 || regions![index] === 4)) size *= 1.14
+    const edge = sleeve ? 0.004 : 0.002 + 0.008 * waist
+    const overlap = mesh === coat ? edge : garment === 'strap' ? 0.0035 : garment === 'shirt' ? 0.0026 : 0.0016
+    const aligned = border.length ? footprint(border, centre, orientation, size, overlap) : undefined
     rotations.set(highlight ? rotation(0, 0, 1) : (aligned?.rotation ?? orientation), index * 4)
-    scales.set(
-      aligned?.scales ?? [size, size, sleeve ? size * 0.68 : garment === 'coat' ? size * 0.48 : size / 10],
-      index * 3,
-    )
+    const depth = garment === 'strap' ? 0.4 : sleeve ? 0.68 : 0.1 + 0.61 * waist
+    scales.set(aligned?.scales ?? [size, size, size * (coat && regions![index] === 0 ? 0.32 : depth)], index * 3)
     const { texture, factor } = mesh.material
     const image = texture && images.get(texture.index)
     let offset = 0

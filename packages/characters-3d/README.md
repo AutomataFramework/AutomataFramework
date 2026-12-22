@@ -140,7 +140,7 @@ and writes `built/keeper.glb` and `built/keeper.json` under `public`. The figure
 the mesh. Baking adds `built/keeper.splat.glb`. Choose `"surface": "splat"` in a separate
 figure file using the same model to keep both surfaces available after rebuilding.
 
-The generated figure requests 48,000 splats with extra face detail. Its `bake.interpolateBindings`
+The generated figure requests 128,000 splats with extra face detail. Its `bake.interpolateBindings`
 setting keeps samples inside triangles and blends the four strongest influences. At joint seams this
 can differ from the exact deformed triangle. Omit the setting to constrain samples to compatible
 bindings. Copy the bake settings to any separate splat figure using the same model.

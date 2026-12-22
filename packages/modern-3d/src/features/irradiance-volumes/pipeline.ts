@@ -18,7 +18,7 @@ import { irradianceVolume3D, probeBinding3D } from './field.ts'
 export function pipeline3D(options: Partial<ModernSettings3D>) {
   let dirty = false
   let scene: BuiltScene3D | null
-  const settings = { splatLod: { nearPixels: 120, farPixels: 28, farStride: 5, nearScale: 1 }, ...options }
+  const settings = { splatLod: { nearPixels: 120, farPixels: 28, farStride: 5, nearScale: 1.16 }, ...options }
   let camera: ReturnType<typeof cameraFrame3D>
   let history = poseHistory3D()
   let resources: ReturnType<typeof resources3D>, targets: typeof resources

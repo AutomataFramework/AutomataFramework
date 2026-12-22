@@ -1,4 +1,5 @@
-import { clamp, normalize3D } from '@automataframework/core'
+import { samplePoint, type Border } from '../bake-visibility/visibility.ts'
+import { clamp, dot3D, subtract3D, normalize3D } from '@automataframework/core'
 import type { Model3D } from '../gltf-meshes/model.ts'
 import type { Skin3D } from '../gltf-skins/read.ts'
 import { readPng } from '../png/read.ts'
@@ -17,6 +18,32 @@ function rotation(x: number, y: number, z: number) {
   const length = Math.sqrt(y * y + x * x + w * w)
   return [-y / length, x / length, 0, w / length]
 }
+function footprint(border: Border, centre: ReturnType<typeof samplePoint>, orientation: number[], size: number) {
+  let width = size,
+    length = size,
+    sine = 0,
+    cosine = 1
+  const [x, y, z, w] = orientation as [number, number, number, number]
+  for (const { start, tangent, length: span } of border) {
+    const delta = subtract3D(centre, start)
+    const along = dot3D(delta, tangent)
+    const distance = Math.sqrt(clamp(dot3D(delta, delta) - along * along, 0, size * size))
+    if (distance + 0.0007 >= width) continue
+    width = clamp(distance + 0.0007, 0.0014, size)
+    if (border.length > 1) length = clamp((along < span - along ? along : span - along) + 0.0007, 0.0014, length)
+    const horizontal = dot3D(tangent, { x: 1 - 2 * (y * y + z * z), y: 2 * (x * y + w * z), z: 2 * (x * z - w * y) })
+    const vertical = dot3D(tangent, { x: 2 * (x * y - w * z), y: 1 - 2 * (x * x + z * z), z: 2 * (y * z + w * x) })
+    // Half-angle rotation about the normal, with the same sign for either edge direction.
+    const magnitude = Math.sqrt(horizontal * horizontal + vertical * vertical)
+    const projection = magnitude ? clamp(horizontal / magnitude, -1, 1) : 1
+    cosine = Math.sqrt((1 + projection) / 2)
+    sine = (vertical < 0 ? -1 : 1) * Math.sqrt((1 - projection) / 2)
+  }
+  return {
+    rotation: [x * cosine + y * sine, y * cosine - x * sine, z * cosine + w * sine, w * cosine - z * sine],
+    scales: [length, width, size / 10],
+  }
+}
 export function influence(primitive: Skin3D['primitives'][number], corners: number[], shares: number[]) {
   const sums = new Map<number, number>()
   for (const [index, corner] of corners.entries()) {
@@ -31,41 +58,6 @@ export function influence(primitive: Skin3D['primitives'][number], corners: numb
   return top.map(([joint, weight]) => ({ joint, weight: weight / sum }))
 }
 const coefficient = 0.28209479177387814
-function paintContrast(colours: Float32Array, regions: Uint8Array) {
-  const channel = (i: number) => colours[i]! * coefficient + 0.5
-  const luma = (i: number) => 0.3 * channel(i) + 0.6 * channel(i + 1) + 0.1 * channel(i + 2)
-  const sums = new Float64Array(256)
-  const counts = new Uint32Array(256)
-  for (const [i, region] of regions.entries()) {
-    sums[region] = sums[region]! + luma(i * 3)
-    counts[region] = counts[region]! + 1
-  }
-  const skin = sums[4]! / (counts[4]! || 1)
-  for (const [i, region] of regions.entries()) {
-    if (region >= 16) {
-      // Resolve woven highlights against each layer's own dye, independent of complexion.
-      const at = i * 3
-      const mean = sums[region]! / counts[region]!
-      const gain = luma(at) > mean ? 1.22 : 0.92
-      for (let j = at; j < at + 3; j++) colours[j] = (clamp(channel(j) * gain) - 0.5) / coefficient
-      continue
-    }
-    if (region < 8 || region > 10 || !skin) continue
-    const at = i * 3,
-      red = channel(at),
-      green = channel(at + 1),
-      blue = channel(at + 2)
-    const channels = [red, green, blue].toSorted((left, right) => left - right)
-    const low = channels[0]!,
-      high = channels[2]!
-    const value = luma(at)
-    const white = low > 0.56 && (high - low) / high < 0.22 && value > skin * 1.08
-    const lip = region === 9 && red - blue > 0.25 && value < skin * 0.93
-    const gain = white ? 1.26 : lip ? 1.22 : value < skin * 0.81 ? 0.92 : 1
-    if (gain !== 1) for (let j = at; j < at + 3; j++) colours[j] = (clamp(channel(j) * gain) - 0.5) / coefficient
-  }
-}
-
 export function splats(model: Model3D, skin: Skin3D | undefined, options: BakeOptions3D) {
   const { count } = options
   const authored = authoredRegions(model)
@@ -92,7 +84,7 @@ export function splats(model: Model3D, skin: Skin3D | undefined, options: BakeOp
     images.set(texture.index, readPng(texture.bytes))
   }
   let index = 0
-  for (const { part, triangle, corners, shares, size, normal } of samples(model, skin, options)) {
+  for (const { part, triangle, corners, shares, size, normal, border } of samples(model, skin, options)) {
     const mesh = model.meshes[part]!
     if (regions && mesh.regions) {
       const heaviest = shares.reduce((best, share, i) => (share > shares[best]! ? i : best), 0)
@@ -108,8 +100,11 @@ export function splats(model: Model3D, skin: Skin3D | undefined, options: BakeOp
       direction && (direction.x || direction.y || direction.z)
         ? rotation(direction.x, direction.y, direction.z)
         : rotation(normal[0]!, normal[1]!, normal[2]!)
-    rotations.set(orientation, index * 4)
-    scales.set([size, size, size / 10], index * 3)
+    const aligned = border.length
+      ? footprint(border, samplePoint(mesh.positions, corners, shares), orientation, size)
+      : undefined
+    rotations.set(aligned?.rotation ?? orientation, index * 4)
+    scales.set(aligned?.scales ?? [size, size, size / 10], index * 3)
     const { texture, factor } = mesh.material
     const image = texture && images.get(texture.index)
     let offset = 0
@@ -144,7 +139,6 @@ export function splats(model: Model3D, skin: Skin3D | undefined, options: BakeOp
     }
     index++
   }
-  if (authored && regions) paintContrast(colours, regions)
   return {
     positions,
     rotations,

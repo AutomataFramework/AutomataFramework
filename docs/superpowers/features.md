@@ -371,7 +371,7 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Check draped garment clearance | `packages/characters-3d/tests/clearance.test.ts` | "RST-117 stitched vertex clearance" |
 | Check a [character recipe](../examples/appearance3D.json) and its colours | `packages/characters-3d/tests/appearance.test.ts` | "RST-35 the published recipe matches the spec and keeps custom colours by default" |
 | [Sculpt a skinned body and face](../../packages/characters-3d/README.md#sculpt-a-skinned-mesh-in-node) | `packages/characters-3d/tests/shape.test.ts` | "RST-38 a grounded skinned figure reaches its requested height" |
-| [Fit clothing and hair and paint one atlas](../../packages/characters-3d/README.md#fit-clothing-and-hair-in-node) | `packages/characters-3d/tests/outfit.test.ts` | "a custom skin replaces the source alongside the painted fabrics" |
+| [Fit clothing and hair and paint one atlas](../../packages/characters-3d/README.md#fit-clothing-and-hair-in-node) | `packages/characters-3d/tests/outfit.test.ts` | "a custom skin preserves facial paint and shading alongside the painted fabrics" |
 | [Tailor a coat, trousers, strap and closed laced boots](../../packages/characters-3d/README.md#tailored-garments) | `packages/characters-3d/tests/appearance.test.ts` | "RST-144 a tailored garment names real panels and keeps boot trims on the feet" |
 | Keep feet inside boots and skin under clothes in every pose | `packages/characters-3d/tests/cover.test.ts` | "keeps skin under its cloth at rest and through four actions" |
 | Rest collar points on the coat and a strap over both in every pose | `packages/characters-3d/tests/collar.test.ts` | "baldric stays outside the coat and collar in every pose" |

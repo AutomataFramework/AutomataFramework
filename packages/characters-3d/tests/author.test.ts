@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs'
 import type { Result } from '@automataframework/core'
 import { bakeModel3D } from '@automataframework/3d/bake'
 import { readGlb3D, readSkin3D, readSplats3D, readRig3D, boneNames3D } from '@automataframework/3d/scene'
+import { garmentIndex } from '../../3d/src/features/bake-visibility/visibility.ts'
 import { samples } from '../../3d/src/features/bake-sample/sample.ts'
 import { authorFigure3D, authorRecord3D, appearance3D } from '../src/author.ts'
 import { poses, matrices, skin } from './poses.ts'
@@ -20,12 +21,12 @@ const fingerprints = {
   watchman: '2ece277f18e61ea40342984504a68909804d48782a45770eb2463c5a13aa568b',
 }
 const regionHashes = new Map([
-  ['keeper', '499246e80c5a7fd52f021425a4f9c48fe1f30edfcd96ec869c7bf7f5287dc617'],
-  ['watchman', '0f6ea413d95572046f4749469a82656b13c075dafe8a4c9dd25bb79eeae967bc'],
+  ['keeper', 'b16febb1467adec2de47ed93be93369f23c2bae677e0b791a79117ab91155bca'],
+  ['watchman', 'd96b1a5dedc5757202da8c9ce9c5bd983dfcd6b1eabd3d5cc269be94d2fc0b92'],
 ])
 const detailedRegions = new Map([
-  ['keeper', '89569600eed5bf966f5cc326213134c7fe3ca3763ca11d74987ae4c17e8b9318'],
-  ['watchman', '6c696010111f8fb9df3011c8dda88055518adbb5f598aa7ea5d36d994c7b6cf5'],
+  ['keeper', '9a44007f99dee05627be0729d0ff6ce11db939ecb987b2e307cf09e1786ff14a'],
+  ['watchman', '707a730ea7f650572ec455d97d744ef430a6f0b828c4ed32302b91435afa95d2'],
 ])
 const layer = (extras: unknown) => (extras as { automataLayer: number }).automataLayer
 const count = (parts: { indices: ArrayLike<number> }[]) => parts.reduce((sum, part) => sum + part.indices.length / 3, 0)
@@ -112,10 +113,27 @@ for (const [id, fingerprint] of Object.entries(fingerprints)) {
     assert.equal(hash(cloud.regions), regionHashes.get(id))
     assert.deepEqual(new Set(cloud.regions), new Set([0, 1, 2, 3, 4, 5, 8, 9, 10, 17, 18, 19, 20, 21]))
     assert.ok(cloud.opacity.every((alpha) => alpha > 0.5 && alpha < 1))
-    const detail = { ...options, count: 48000, interpolateBindings: true, density: { face: 16, hands: 3 } }
+    const detail = { ...options, count: 128000, interpolateBindings: true, density: { face: 6, hands: 3 } }
     const detailed = checked(readSplats3D(id, checked(bakeModel3D(id, figure.bytes, detail)))).splats[0]!
     assert.equal(detailed.regions!.length, detailed.positions.length / 3)
     assert.equal(hash(detailed.regions!), detailedRegions.get(id))
+    const coveredByGarment = garmentIndex(model)
+    let visibleSkin = 0
+    for (const [index, region] of detailed.regions!.entries()) {
+      if (region >= 16 || region === 5) continue
+      visibleSkin++
+      const [x, y, z, w] = Array.from(detailed.rotations.slice(index * 4, index * 4 + 4)) as [
+        number,
+        number,
+        number,
+        number,
+      ]
+      const normal = { x: 2 * (x * z + w * y), y: 2 * (y * z - w * x), z: 1 - 2 * (x * x + y * y) }
+      const at = index * 3
+      const centre = { x: detailed.positions[at]!, y: detailed.positions[at + 1]!, z: detailed.positions[at + 2]! }
+      assert.ok(!coveredByGarment(centre, normal, region), id + ' skin under clothing at ' + index)
+    }
+    assert.ok(visibleSkin > 0)
     const face = detailed.regions!.indexOf(8)
     const garment = detailed.regions!.indexOf(17)
     assert.ok(face >= 0 && garment >= 0)

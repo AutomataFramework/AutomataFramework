@@ -80,12 +80,12 @@ function scalpColour(body: BodyMesh, pixels: Uint8Array) {
 
 type Surface = ReturnType<typeof surface>
 export function buildAtlas3D(
-  body: BodyMesh & { faceFrame?: { reference: Float32Array } },
+  body: BodyMesh,
   outfit: { layers: (Pick<Surface, 'indices'> & { patches: Patch3D[]; joints: number[] })[] },
   hair: Surface,
   recipe: Appearance3D,
   palette?: readonly string[],
-  regions = bodyRegions3D(body, body.faceFrame?.reference ?? body.positions),
+  regions = bodyRegions3D(body, body.faceFrame.reference),
 ) {
   const image = { width: size, height: size, pixels: new Uint8Array(size * size * 4) }
   const { pixels } = image

@@ -1,4 +1,4 @@
-import { chromium3DLaunchOptions } from '../../../../tests/lib/chromium-3d.ts'
+import { chromium3DLaunchOptions } from '../../../../scripts/chromium-3d.ts'
 import { start } from '../../camera/start.ts'
 import { test, expect } from '@playwright/test'
 import { join } from 'node:path'

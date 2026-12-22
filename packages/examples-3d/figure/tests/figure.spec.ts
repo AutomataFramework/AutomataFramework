@@ -1,4 +1,4 @@
-import { chromium3DLaunchOptions } from '../../../../tests/lib/chromium-3d.ts'
+import { chromium3DLaunchOptions } from '../../../../scripts/chromium-3d.ts'
 import { rearPoses, markLayers } from './rear.ts'
 import { automataBase3D } from '@automataframework/base-3d'
 import { test, expect, type Page } from '@playwright/test'

@@ -9,6 +9,7 @@ import { garmentIndex } from '../../3d/src/features/bake-visibility/visibility.t
 import { samples } from '../../3d/src/features/bake-sample/sample.ts'
 import { authorFigure3D, authorRecord3D, appearance3D } from '../src/author.ts'
 import { poses, matrices, skin } from './poses.ts'
+import { checkEnclosure } from './coat.ts'
 
 function checked<Value>(result: Result<Value>) {
   if (!result.ok) throw Error(result.problems[0]!.message)
@@ -25,8 +26,8 @@ const regionHashes = new Map([
   ['watchman', 'b10c484016a2d11274b249015a90eaff96bc1feaad1470e02529a344c4604ffb'],
 ])
 const detailedRegions = new Map([
-  ['keeper', '3dc57ffcf10f13950e438780d2590151727cd475409b52d1a21790357d8ed132'],
-  ['watchman', '75ed3477e2fa6c3d57870930482eb5f73af50894fad40f1f7f1a4aa4e4398018'],
+  ['keeper', '919ff15138d88022912077c7581fdeecbbd514a90fa7d7400e4ffae485098842'],
+  ['watchman', 'b29b79698d0ac76b488a29c70a33c3eeef3b26c9102b5e841d91960e085fb325'],
 ])
 const layer = (extras: unknown) => (extras as { automataLayer: number }).automataLayer
 const count = (parts: { indices: ArrayLike<number> }[]) => parts.reduce((sum, part) => sum + part.indices.length / 3, 0)
@@ -136,6 +137,7 @@ for (const [id, fingerprint] of Object.entries(fingerprints)) {
     )
     assert.equal(glints.length, 2)
     assert.equal(new Set(glints.map((i) => Math.sign(detailed.positions[i * 3]!))).size, 2)
+    assert.ok(checkEnclosure(model) > 0)
     const coveredByGarment = garmentIndex(model)
     let visibleSkin = 0
     for (const [index, region] of detailed.regions!.entries()) {

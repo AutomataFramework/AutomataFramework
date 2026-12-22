@@ -1,4 +1,4 @@
-import { jump, markLayers } from './rear.ts'
+import { rearPoses, markLayers } from './rear.ts'
 import { automataBase3D } from '@automataframework/base-3d'
 import { test, expect, type Page } from '@playwright/test'
 import { bakeModel3D, packGlb3D } from '@automataframework/3d/bake'
@@ -628,15 +628,23 @@ test('RST-43 both coats hide inner splats in rear and three-quarter jumps', asyn
           for (let y = -5; y <= 5; y++) for (let x = -5; x <= 5; x++) if (!coat[i + y * width + x]) interior = false
           if (interior) leaks[side]!++
         }
-        return { counts, leaks, markers }
+        return { counts, leaks, markers, index }
       }
-      return [await measure(0), await measure(1), await measure(2)]
+      // Each read must finish before the next pose replaces the shared target.
+      const results: Awaited<ReturnType<typeof measure>>[] = []
+      async function next(index: number): Promise<void> {
+        if (index === poses[0]!.length) return
+        results.push(await measure(index))
+        await next(index + 1)
+      }
+      await next(0)
+      return results
     },
-    ['watchman', 'keeper'].map((id) => jump(folder, id)),
+    ['watchman', 'keeper'].map((id) => rearPoses(folder, id)),
   )
-  for (const { counts, leaks, markers } of result) {
+  for (const { counts, leaks, markers, index } of result) {
     expect(Math.min(...markers)).toBeGreaterThan(1000)
     expect(Math.min(...counts)).toBeGreaterThan(5000)
-    expect(leaks).toEqual([0, 0])
+    expect(leaks, 'rear pose ' + index).toEqual([0, 0])
   }
 })

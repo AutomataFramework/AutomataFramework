@@ -389,7 +389,8 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Check character part budgets | `tests/scripts/check-line-budgets.test.ts` | "RST-120 characters-3d counts each authoring part and the three entries separately" |
 | Replay a game with cloth and hair motion | `packages/characters-3d/tests/cloth.test.ts` | "RST-39 recorded play has identical hashes with motion on, off and reset every 60 ticks" |
 | Bake bound splats and compare ten poses | `packages/characters-3d/tests/cloth.test.ts` | "RST-43 and RST-88 bound splats follow their source triangle through ten poses" |
-| Check rear jump coverage | `packages/examples-3d/figure/tests/figure.spec.ts` | "RST-43 both coats hide inner splats in rear and three-quarter jumps" |
+| Keep seam samples inside the atlas gutter | `packages/3d/tests/features/png/read.test.ts` | "cloth seam taps stay in the four-pixel gutter and never wrap a scanline" |
+| Check rear jump, run and reach coverage | `packages/examples-3d/figure/tests/figure.spec.ts` | "RST-43 both coats hide inner splats in rear and three-quarter jumps" |
 | [Compare moving cloth in both looks](../../packages/characters-3d/README.md#draw-cloth-in-vintage) | `packages/examples-3d/figure/tests/figure.spec.ts` | "RST-43 and RST-88 cloth coverage and release in Vintage and Modern on ${backend}" |
 | Walk, plant feet and perform eight gestures at 60 Hz | `packages/characters-3d/tests/motion.test.ts` | "RST-40 stance stays locked" |
 | Pass a parcel | `packages/characters-3d/tests/troupe.test.ts` | "RST-41 hands clear the other torso throughout the pass and meet at the grip" |

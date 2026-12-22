@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test'
 import { crc32, deflateSync } from 'node:zlib'
+import { clothTexel } from '../../../src/features/png/texels.ts'
 import { readPng } from '../../../src/features/png/read.ts'
 import { bakeModel3D } from '../../../src/bake.ts'
 import { bendy } from '../../lib/figure-fixture.ts'
@@ -78,4 +79,18 @@ test('BAKE-1 reconstructs consecutive Sub, Up, Average and Paeth rows', () => {
   ])
   const gray = [10, 20, 30, 15, 25, 35, 20, 30, 40, 25, 35, 45]
   expect([...readPng(image).rgb]).toEqual(gray.flatMap((value) => [value, value, value]))
+})
+
+test('cloth seam taps stay in the four-pixel gutter and never wrap a scanline', () => {
+  const width = 17,
+    height = 13
+  const rgb = new Uint8Array(3 * width * height).fill(255)
+  for (const x of [0, width - 1]) {
+    const offset = 3 * (6 * width + x)
+    for (let y = 2; y <= 10; y++)
+      for (let u = Math.max(0, x - 4); u <= Math.min(width - 1, x + 4); u++) rgb[3 * (y * width + u)] = 60
+    rgb[offset] = 30
+    expect(clothTexel({ width, height, rgb }, offset, 0)).toBe(50)
+    rgb.fill(255)
+  }
 })

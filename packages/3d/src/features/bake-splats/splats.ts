@@ -1,17 +1,12 @@
-import { eyeTexels, outfitSlot, samplePoint, type Border } from '../bake-visibility/visibility.ts'
+import { outfitSlot, samplePoint, type Border } from '../bake-visibility/visibility.ts'
 import { clamp, dot3D, subtract3D, normalize3D } from '@automataframework/core'
 import type { Model3D } from '../gltf-meshes/model.ts'
 import type { Skin3D } from '../gltf-skins/read.ts'
 import { readPng } from '../png/read.ts'
+import { eyeTexels, pixel, clothTexel } from '../png/texels.ts'
 import { authoredRegions, samples, triangles, type BakeOptions3D } from '../bake-sample/sample.ts'
 import { ModelError } from '../glb/read.ts'
 
-function pixel(value: number, size: number, mode: number) {
-  const tile = Math.floor(value)
-  const fraction = value - tile
-  const wrapped = mode === 33071 ? value : mode === 33648 && tile % 2 !== 0 ? 1 - fraction : fraction
-  return wrapped < 0 ? 0 : wrapped >= 1 ? size - 1 : Math.floor(wrapped * size)
-}
 function rotation(x: number, y: number, z: number) {
   if (z < -0.999999) return [1, 0, 0, 0]
   const w = 1 + z
@@ -107,6 +102,7 @@ export function splats(model: Model3D, skin: Skin3D | undefined, options: BakeOp
     }
   const coat = authored && model.meshes.find((mesh) => outfitSlot(mesh) === 'coat')
   const top = coat && coat.positions.reduce((high, v, i) => (i % 3 === 1 && v > high ? v : high), -Infinity)
+  const hem = coat && coat.positions.reduce((low, v, i) => (i % 3 === 1 && v < low ? v : low), Infinity)
   let index = 0
   for (const point of samples(model, skin, options, surface)) {
     const sampled = model.meshes[point.part]!
@@ -130,21 +126,29 @@ export function splats(model: Model3D, skin: Skin3D | undefined, options: BakeOp
         ? rotation(direction.x, direction.y, direction.z)
         : rotation(normal[0]!, normal[1]!, normal[2]!)
     const garment = authored && outfitSlot(mesh)
-    const back = garment === 'coat' && direction && direction.z < 0
+    const centre = samplePoint(mesh.positions, corners, shares)
+    const edge = mesh === coat && typeof hem === 'number' && centre.y < hem + 0.032 && direction && direction.z < -0.7
+    const sleeve =
+      mesh === coat &&
+      skin &&
+      corners.some((i) => skin.joints[skin.primitives[part]!.joints[i * 4]!]!.name.includes('arm_'))
     let size = radius
     if (authored && regions?.[index] === 8 && !highlight) size *= 0.94
     else if (garment === 'shirt') size *= 1.29
-    else if (border.length) size *= 1.08
-    else if (typeof top === 'number' && mesh === coat && blend(mesh.positions, 3, 1) > top - 0.05) size *= 1.4
-    else if (back) size *= 1.4
-    else if (garment === 'coat' || garment === 'legs')
-      size *= garment === 'coat' && direction && direction.x ** 2 > 0.5 ? 1.24 : 1.06
+    else if (border.length) size *= sleeve ? 1.35 : 1.08
+    else if (edge) size *= 1.12
+    else if (sleeve) size *= 1.82
+    else if (typeof top === 'number' && mesh === coat && centre.y > top - 0.05) size *= 1.4
+    else if (garment === 'coat') size *= 1.55
+    else if (garment === 'legs') size *= 1.02
     else if (coat && (regions![index]! <= 1 || regions![index] === 4)) size *= 1.14
-    const overlap = garment === 'shirt' ? 0.0026 : garment === 'coat' ? 0.0025 : 0.0016
-    const centre = samplePoint(mesh.positions, corners, shares)
-    const aligned = border.length ? footprint(border, centre, orientation, size, overlap) : undefined
+    const overlap = garment === 'shirt' ? 0.0026 : garment === 'coat' ? 0.006 : 0.0016
+    const aligned = border.length ? footprint(border, centre, orientation, size, edge ? 0.002 : overlap) : undefined
     rotations.set(highlight ? rotation(0, 0, 1) : (aligned?.rotation ?? orientation), index * 4)
-    scales.set(aligned?.scales ?? [size, size, size / 10], index * 3)
+    scales.set(
+      aligned?.scales ?? [size, size, sleeve ? size * 0.68 : garment === 'coat' ? size * 0.48 : size / 10],
+      index * 3,
+    )
     const { texture, factor } = mesh.material
     const image = texture && images.get(texture.index)
     let offset = 0
@@ -161,11 +165,7 @@ export function splats(model: Model3D, skin: Skin3D | undefined, options: BakeOp
         ? blend(mesh.colours, (mesh.colours.length * 3) / mesh.positions.length, axis)
         : 1
       let texel = image?.rgb[offset + axis] ?? 255
-      if (back && image) {
-        const row = image.width * 18
-        const taps = [-18, 18, -row, row].map((d) => image.rgb[offset + axis + d] ?? texel)
-        texel = (texel + taps.reduce((a, b) => (a > b ? a : b)) * 2) / 3
-      }
+      if (image && authored && regions![index]! >= 16) texel = clothTexel(image, offset, axis)
       const value = (texel / 255) * factor[axis]! * vertex
       const byte = Math.floor(value * 255 + 0.5)
       colours[index * 3 + axis] = ((highlight ? 1 : byte / 255) - 0.5) / coefficient

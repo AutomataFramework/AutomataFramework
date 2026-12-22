@@ -21,12 +21,12 @@ const fingerprints = {
   watchman: '2ece277f18e61ea40342984504a68909804d48782a45770eb2463c5a13aa568b',
 }
 const regionHashes = new Map([
-  ['keeper', '4cfb9ba0f3486869c3af7004104e610054dc9ccf47e7f880501e5a4993b535e5'],
-  ['watchman', 'efc1cbb23ec1f975760b028ebe24e57958c97f2a73bb6ab777f7608e72a8387a'],
+  ['keeper', 'ba30dd38fd6862d96341145000da58c903fb863efa51c95d56f94506f3c03ff2'],
+  ['watchman', 'b10c484016a2d11274b249015a90eaff96bc1feaad1470e02529a344c4604ffb'],
 ])
 const detailedRegions = new Map([
-  ['keeper', '88ed5de1ce77a48435a8670c89abf20653a400c36a8a2537d259d95feae37706'],
-  ['watchman', 'f32ffa53428afe0b417e2cfac216c049ed248169dc169c68466e450da6e50687'],
+  ['keeper', 'c060518365d76b1b5904220038502ab948c2cb07c5bd4279b75065090c8e2445'],
+  ['watchman', 'd9dcec4fc1b87fc7d0e8c51c7693fa2bbd9b29c1e985fcfab886b6978b668104'],
 ])
 const layer = (extras: unknown) => (extras as { automataLayer: number }).automataLayer
 const count = (parts: { indices: ArrayLike<number> }[]) => parts.reduce((sum, part) => sum + part.indices.length / 3, 0)

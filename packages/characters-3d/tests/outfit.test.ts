@@ -16,6 +16,7 @@ import {
   shapeFace3D,
   defaultAppearance3D,
 } from '../src/author.ts'
+import { bodyRegions3D, dyeSkin3D } from '../src/features/skin-paint/skin.ts'
 import { intersections } from './intersections.ts'
 
 for (const base of ['automata-boy', 'automata-girl'] as const) {
@@ -151,6 +152,18 @@ test('all three patterns and three fabric colours', () => {
     assert.equal(colour(0.39, 0.26), pattern === 'sash' ? trim : shell)
     assert.equal(colour(0.2, 0.98), lining)
     assert.equal(garmentColour3D({ ...garment, pattern }, 0, 0.45, ['u0']), trim)
+  }
+})
+
+test('warm crease shadow and lower lid receive the full dye', () => {
+  for (const base of ['automata-boy', 'automata-girl'] as const) {
+    const body = shapeBody3D(base, defaultAppearance3D(base).body)
+    const pixels = new Uint8Array(1024 * 1024 * 4).fill(180)
+    const boy = base === 'automata-boy'
+    const at = 4 * (boy ? 215 * 1024 + 375 : 612 * 1024 + 609)
+    pixels.set(boy ? [0x51, 0x1a, 0x0f] : [191, 163, 142], at)
+    dyeSkin3D(body, bodyRegions3D(body, body.faceFrame.reference), pixels, 1024, [120, 40, 54])
+    assert.deepEqual(Array.from(pixels.subarray(at, at + 3)), boy ? [28, 9, 12] : [113, 38, 51])
   }
 })
 

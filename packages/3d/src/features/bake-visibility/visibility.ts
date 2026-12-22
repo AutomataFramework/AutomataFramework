@@ -157,7 +157,7 @@ export function spread(random: () => number, cell: number) {
 
 export function spacing(region: number, density: { face: number; hands: number }) {
   if (region === 4 || (region >= 8 && region <= 10))
-    return (region === 8 || region === 9 ? 0.0016 : 0.002) * Math.sqrt(4 / density.face)
+    return (region === 8 ? 0.00102 : region === 9 ? 0.00108 : 0.002) * Math.sqrt(4 / density.face)
   if (region >= 16) return 0.0029
   if (region === 2 || region === 3) return 0.0032 * Math.sqrt(3 / density.hands)
   return region === 5 ? 0.0028 : region === 1 ? 0.0032 : 0.0042
@@ -184,7 +184,7 @@ export function* eyeTexels(mesh: Mesh3D, corners: number[], width: number, heigh
         dy = row + 0.5 - y
       const u = (dx * (f - y) - dy * (c - x)) / determinant,
         v = (dy * (b - x) - dx * (e - y)) / determinant
-      if (u >= 0 && v >= 0 && u + v <= 1) yield { shares: [1 - u - v, u, v], offset: 3 * (row * width + col) }
+      if (u >= 0 && v >= 0 && u + v <= 1) yield { shares: [1 - (u + v), u, v], offset: 3 * (row * width + col) }
     }
   }
 }

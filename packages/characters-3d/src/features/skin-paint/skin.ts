@@ -67,12 +67,12 @@ function faceMask(body: BodyMesh, regions: Uint8Array, size: number, pixels: Uin
         const value = light(red, green, blue)
         if (vertices.every((vertex) => regions[vertex] === 4)) values.push(value)
         const arch = boy ? 68 - 0.004 * (x - 55) ** 2 : 70 - 0.008 * (x - 47) ** 2
-        const hair = smooth(((boy ? 53 : 50) - red + green) / 10)
+        const hair = smooth(((boy ? 46 : 50) - red + green) / (boy ? 3 : 10))
         const reach = (boy ? 38 : 32) - Math.abs(x - (boy ? 49 : 45))
         brow[index] = hair * smooth(((boy ? 13 : 10) - Math.abs(y - arch)) / 5) * smooth(reach / 5)
-        const lid = Math.abs(y - eye - 3) + (boy ? 0.013 : 0.017) * (x - 43) ** 2
-        const paint = 1 - smooth((value - 50) / 22) * smooth((red - blue - 40) / 15)
-        const opening = paint * smooth(((boy ? 25 : 24) - lid) / 5)
+        const lid = Math.abs(y - eye - 3) + (boy ? 0.009 : 0.011) * (x - 43) ** 2
+        const paint = 1 - smooth((red - blue - (value < 50 ? 44 : 39)) / 5)
+        const opening = paint * smooth(((boy ? 19 : 18) - lid) / 3)
         const bow = 2 * smooth(1 - Math.abs(x - 7) / 7)
         const lip = smooth((32 - x) / 12) * smooth((14 + bow - Math.abs(y - mouth + (boy ? 6 : 1))) / 8)
         mask[index] = Math.max(opening, (boy ? 0.6 : 0.56) * lip)

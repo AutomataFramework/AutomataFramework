@@ -44,11 +44,50 @@ jobs:
   # Restore once so every piece uses the same timings even if another main run finishes mid-run.
   timings:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     outputs:
       times: ${{ steps.times.outputs.times }}
     steps:
+      # Check both keys without downloading them. Only a cold run needs an install before the ten pieces start.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/actions/
+            /package.json
+            /packages/*/package.json
+            /pnpm-lock.yaml
+            /pnpm-workspace.yaml
+      - id: version
+        run: |
+          echo "version=$(node -p "require('./package.json').devDependencies['@playwright/test']")" >> "$GITHUB_OUTPUT"
+          echo "image=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
+      - id: browsers
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          lookup-only: true
+          path: ~/.cache/ms-playwright
+          key: playwright-browsers-${{ runner.os }}-v1-${{ steps.version.outputs.version }}
+      - id: packages
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          lookup-only: true
+          path: ~/playwright-packages
+          key: playwright-packages-${{ steps.version.outputs.image }}-v1-${{ steps.version.outputs.version }}
+      - uses: ./.github/actions/setup-pnpm
+        timeout-minutes: 3
+        if: &cold steps.browsers.outputs.cache-hit != 'true' || steps.packages.outputs.cache-hit != 'true'
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        if: *cold
+        with:
+          node-version: 24.21.0
+          cache: pnpm
+      - run: pnpm --filter . install --frozen-lockfile --ignore-scripts
+        if: *cold
+      - uses: ./.github/actions/setup-browsers
+        if: *cold
+        timeout-minutes: 5
       - id: times-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -74,8 +113,9 @@ jobs:
     name: browser ${{ matrix.piece }} of 10
     # The image's Ubuntu (noble), named, so the browser tests never move to a newer Ubuntu without a diff.
     runs-on: ubuntu-24.04
-    # A slow download in a setup step counts against the limit and has taken minutes (owner, 2026-12-15).
-    timeout-minutes: 15
+    # The 333 browser pairs need about 24,000–27,000 worker-seconds on GitHub's ubuntu-24.04 runners.
+    # The owner approved ten 40-minute pieces on 2026-12-22 to allow for setup and serial tests.
+    timeout-minutes: 40
     # One red piece never cancels the others, so one run names every failure (owner, 2026-12-09).
     strategy:
       fail-fast: false
@@ -144,10 +184,11 @@ jobs:
         env:
           PLAYWRIGHT_JSON_OUTPUT_FILE: reports/list.json
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always()
         with:
           name: browser-report-${{ matrix.piece }}
           path: reports/
-          if-no-files-found: error
+          if-no-files-found: ${{ steps.select.outcome == 'success' && 'error' || 'ignore' }}
           retention-days: 1
 
   # The pieces together ran every chosen browser test exactly once, and all ten chose the same

@@ -55,6 +55,17 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: node scripts/preview.ts build preview/dist
+      - id: wrangler-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/preview-wrangler
+          key: preview-${{ runner.os }}-${{ env.WRANGLER }}
+      - run: npm install --prefix "$HOME/preview-wrangler" "$WRANGLER" --no-audit --no-fund
+        if: steps.wrangler-cache.outputs.cache-hit != 'true'
+        timeout-minutes: 3
+        env:
+          npm_config_fetch_timeout: '30000'
+          npm_config_fetch_retry_maxtimeout: '10000'
       # The first upload needs the Worker to exist; deploying makes it. On `main` every merge deploys.
       - name: Deploy the Worker on main, or the first time
         id: deploy
@@ -65,7 +76,7 @@ jobs:
             "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/$WORKER/settings")"
           echo "The Worker answers $status."
           if [ "$EVENT" = push ] || [ "$status" = 404 ]; then
-            npx --yes "$WRANGLER" deploy --config preview/wrangler.jsonc 2>&1 | tee deploy.log
+            "$HOME/preview-wrangler/node_modules/.bin/wrangler" deploy --config preview/wrangler.jsonc 2>&1 | tee deploy.log
             link="$(grep --only-matching --max-count=1 "https://$WORKER\.[a-z0-9.-]*\.workers\.dev" deploy.log || true)"
             echo "link=$link" >> "$GITHUB_OUTPUT"
           fi
@@ -77,7 +88,7 @@ jobs:
         if: github.event_name == 'pull_request'
         run: |
           set -euo pipefail
-          npx --yes "$WRANGLER" versions upload --config preview/wrangler.jsonc \
+          "$HOME/preview-wrangler/node_modules/.bin/wrangler" versions upload --config preview/wrangler.jsonc \
             --preview-alias "pr-$PR" --message "pull request $PR at $SHA" 2>&1 | tee upload.log
           link="$(node scripts/preview.ts link upload.log)"
           echo "LINK=$link" >> "$GITHUB_ENV"

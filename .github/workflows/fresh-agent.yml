@@ -30,6 +30,8 @@ concurrency:
 
 env:
   STARTER: ${{ inputs.starter }}
+  npm_config_fetch_timeout: '30000'
+  npm_config_fetch_retry_maxtimeout: '10000'
   # The generated game supplies this binary from its own dependencies.
   GAME_CLI: automata
   # The most the OpenRouter key may have left before OpenCode runs, in dollars.
@@ -81,14 +83,23 @@ jobs:
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: 24.21.0
+      - &restore-npm
+        id: npm-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.npm/_cacache
+          key: fresh-npm-${{ runner.os }}-${{ github.job }}-${{ env.STARTER }}-${{ github.sha }}
+          restore-keys: fresh-npm-${{ runner.os }}-${{ github.job }}-
       - &make-game
         name: Make the starter outside the checkout
+        timeout-minutes: 3
         working-directory: ${{ runner.temp }}
         run: |
           mkdir home tools out
+          # Resolve moving tags against the registry before reusing cached packages.
           npm create --yes automata@"$STARTER" game
           cd game
-          npm install --no-audit --no-fund
+          npm install --no-audit --no-fund --prefer-offline
       - &check-starter
         name: Check the starter before spending
         working-directory: ${{ runner.temp }}/game
@@ -103,7 +114,14 @@ jobs:
           git rev-parse HEAD > "$RUNNER_TEMP/out/baseline"
           version=$(node -p "require('./node_modules/@automataframework/tools/package.json').version")
           echo "STARTER_VERSION=$version" >> "$GITHUB_ENV"
-      - run: npm install --silent --prefix "$RUNNER_TEMP/tools" @anthropic-ai/claude-code@2.1.332
+      - run: npm install --silent --prefix "$RUNNER_TEMP/tools" @anthropic-ai/claude-code@2.1.332 --prefer-offline --no-audit --no-fund
+        timeout-minutes: 3
+      - &save-npm
+        if: steps.npm-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.npm/_cacache
+          key: ${{ steps.npm-cache.outputs.cache-primary-key }}
       - name: Claude Code changes the starter
         working-directory: ${{ runner.temp }}/game
         env:
@@ -165,10 +183,13 @@ jobs:
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: 24.21.0
+      - *restore-npm
       - *make-game
       - *check-starter
       - *save-starter
-      - run: npm install --silent --prefix "$RUNNER_TEMP/tools" opencode-ai@1.19.6
+      - run: npm install --silent --prefix "$RUNNER_TEMP/tools" opencode-ai@1.19.6 --prefer-offline --no-audit --no-fund
+        timeout-minutes: 3
+      - *save-npm
       - name: The key has a credit limit under the ceiling
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}

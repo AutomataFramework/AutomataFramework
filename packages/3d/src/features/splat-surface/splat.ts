@@ -54,6 +54,9 @@ function instances({
 // Differentiate the perspective divide along each axis. A Cholesky factor of
 // the projected covariance maps the unit circle to the screen ellipse.
 function source(skinned: boolean, fading = false): ProgramSource3D {
+  // The opaque Gaussian reaches half maximum at sqrt(2 ln 2). Skinned splats use a unit smoothstep.
+  const extent = skinned ? '1.0' : '1.18'
+  const variance = skinned ? 'projected+pixel*pixel' : 'max(projected,pixel*pixel)'
   return {
     ...(fading ? {} : { faded: source(skinned, true) }),
     skinned,
@@ -84,14 +87,17 @@ ${skinned ? skinGLSL : ''}
  vec2 ndc=clamp(p.xy/p.w,vec2(-1.35),vec2(1.35));
  vec2 u=slope(m*vec4(a,0.),ndc),v=slope(m*vec4(b,0.),ndc),w=slope(m*vec4(c,0.),ndc);
  vec3 x=vec3(u.x,v.x,w.x),y=vec3(u.y,v.y,w.y);
- vec2 pixel=min(data[7].zw,vec2(.35))*p.w;
+ float cap=.35*p.w/${extent};
+ vec2 pixel=min(data[7].zw*p.w,vec2(cap));
  float xx=dot(x,x); float yy=dot(y,y); float xy=dot(x,y);
  float largest=.5*(xx+yy+length(vec2(xx-yy,2.*xy)));
- float gain=clamp((.35*.35*p.w*p.w-max(pixel.x*pixel.x,pixel.y*pixel.y))/max(largest,1e-20),0.,1.);
- float l=sqrt(xx*gain+pixel.x*pixel.x);
+ float gain=clamp((cap*cap-max(pixel.x*pixel.x,pixel.y*pixel.y))/max(largest,1e-20),0.,1.);
+ vec2 projected=vec2(xx,yy)*gain;
+ vec2 variance=${variance};
+ float l=sqrt(variance.x);
  float k=xy*gain/max(l,1e-8);
- local=corner;
- vec2 delta=vec2(l*local.x,k*local.x+sqrt(max(0.,yy*gain+pixel.y*pixel.y-k*k))*local.y);
+ local=corner*${extent};
+ vec2 delta=vec2(l*local.x,k*local.x+sqrt(max(0.,variance.y-k*k))*local.y);
  gl_Position=p+vec4(delta,0.,0.);
  vec3 axis=dot(a,a)>0.?a:cross(b,c);
  vec3 n=mat3(data[4].xyz,data[5].xyz,data[6].xyz)*axis;
@@ -108,7 +114,7 @@ ${skinned ? skinGLSL : ''}
  void main(){
  ${fading ? 'if(gl_FragCoord.z>=texelFetch(sceneDepth,ivec2(gl_FragCoord.xy),0).r) discard;' : ''}
  float radius=dot(local,local);
- if(radius>1.||${skinned ? '(1.-smoothstep(0.5,1.,radius))*pigment.a<0.08' : 'pigment.a*exp(-0.5*radius)<0.5'})discard;
+ if(${skinned ? '(1.-smoothstep(0.5,1.,radius))*pigment.a<0.08' : 'pigment.a*exp(-0.5*radius)<0.5'})discard;
  colour=vec4(pigment.rgb*data[8].rgb,lit);owner=uint(data[8].w);
  }`,
     wgsl: `${skinned ? skinWGSL : ''}
@@ -135,14 +141,17 @@ ${skinned ? skinGLSL : ''}
  let w=slope(m*vec4f(c,0.),ndc);
  let x=vec3f(u.x,v.x,w.x);
  let y=vec3f(u.y,v.y,w.y);
- let pixel=min(data.normals[3].zw,vec2f(.35))*p.w;
+ let cap=.35*p.w/${extent};
+ let pixel=min(data.normals[3].zw*p.w,vec2f(cap));
  let xx=dot(x,x); let yy=dot(y,y); let xy=dot(x,y);
  let largest=.5*(xx+yy+length(vec2f(xx-yy,2.*xy)));
- let gain=clamp((.35*.35*p.w*p.w-max(pixel.x*pixel.x,pixel.y*pixel.y))/max(largest,1e-20),0.,1.);
- let l=sqrt(xx*gain+pixel.x*pixel.x);
+ let gain=clamp((cap*cap-max(pixel.x*pixel.x,pixel.y*pixel.y))/max(largest,1e-20),0.,1.);
+ let projected=vec2f(xx,yy)*gain;
+ let variance=${variance};
+ let l=sqrt(variance.x);
  let k=xy*gain/max(l,1e-8);
- let local=vec2f(f32(index&1u),f32(index>>1u))*2.-vec2f(1.);
- let delta=vec2f(l*local.x,k*local.x+sqrt(max(0.,yy*gain+pixel.y*pixel.y-k*k))*local.y);
+ let local=vec2f(f32(index&1u),f32(index>>1u))*${skinned ? '2.' : '2.36'}-vec2f(${extent});
+ let delta=vec2f(l*local.x,k*local.x+sqrt(max(0.,variance.y-k*k))*local.y);
  let axis=select(cross(b,c),a,dot(a,a)>0.);
  var n=(data.normals*vec4f(axis,0.)).xyz;
  if(dot(n,n)>0.){n=normalize(n);}
@@ -155,7 +164,7 @@ ${skinned ? skinGLSL : ''}
  @fragment fn fragment(point:Vertex)->Result{
  ${fading ? 'if(point.position.z>=textureLoad(sceneDepth,vec2i(point.position.xy),0)){discard;}' : ''}
  let radius=dot(point.local,point.local);
- if(radius>1.||${skinned ? '(1.-smoothstep(0.5,1.,radius))*point.pigment.a<0.08' : 'point.pigment.a*exp(-0.5*radius)<0.5'}){discard;}
+ if(${skinned ? '(1.-smoothstep(0.5,1.,radius))*point.pigment.a<0.08' : 'point.pigment.a*exp(-0.5*radius)<0.5'}){discard;}
  return Result(vec4f(point.pigment.rgb*data.colour.rgb,point.lit),u32(data.colour.w));
  }`,
   }

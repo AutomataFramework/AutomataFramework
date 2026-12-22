@@ -10,7 +10,7 @@ import {
   type Vector3D,
 } from '@automataframework/core'
 import { landmarks3D, point3D, type BodyMesh } from '../garment-fit/garment-fit.ts'
-import { scaled3D } from '../xpbd/xpbd.ts'
+import { scaled3D } from '../secondary/particle.ts'
 import { scalpBand } from '../hair-texture/texture.ts'
 import { smooth } from '../cloth-tube/tube.ts'
 

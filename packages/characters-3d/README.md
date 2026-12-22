@@ -117,7 +117,7 @@ showing through a bent sleeve or knee. Turn on `1 << 30` when you take such a ga
 putting a similar one on. Splat bakes skip it. A recipe with 30 garments keeps all its skin on layer 0.
 
 Use the four indices and weights in each of `cloth.garment` and `cloth.hair` with the shared
-particle list. Each particle names its mesh and vertex. Use `atlas.coordinates.body`,
+node list. Each entry describes a spring or a joint envelope. Use `atlas.coordinates.body`,
 `atlas.coordinates.garment` and `atlas.coordinates.hair` with the same 2,048 × 2,048 `atlas.png`.
 The builders leave the input UVs unchanged. Use `garmentColour3D(recipe.outfit[0]!, u, v)`
 to sample the fabric before the atlas remaps its coordinates.
@@ -176,13 +176,14 @@ const look = vintageLook3D({ cloth: motion.cloth })
 ```
 
 Call `motion.reset()` after loading, seeking or switching looks. A discontinuous tick resets
-automatically. The next draw settles the lattice for 30 steps. Keep the controller outside
-`state.game`. Plain and Automata continue to draw with joint transforms alone.
+automatically. Springs start at rest. Keep the controller outside `state.game`.
+Plain and Automata continue to draw with joint transforms alone.
 
-Authored figures share up to 128 garment and hair nodes. Each vertex has at most two
-active weights. A tick updates the springs once and pushes each free node out of its
-nearest bind-space capsule. There is no self-collision. Vintage uploads one RGBA
-displacement per node. Mesh vertices and splats read those displacements on the GPU.
+The compiler binds hair, free hems and soft fabric to springs. Joint envelopes lift cloth as
+elbows, knees, shoulders and hips bend. Both kinds share a limit of 128 nodes per figure.
+Lower the named panel resolution or hair lock count if the figure exceeds it.
+`secondaryMotion3D` visits each node once per tick. Vintage and Modern read the same
+128 × 1 floating-point offset texture for mesh vertices and splats.
 
 Format 2 splats carry their skeleton and bindings, so an actor using only that bake can
 draw without loading a separate triangle mesh. A bake captures the default outfit as one surface. Where corner joint weights differ, a sample can use only compatible

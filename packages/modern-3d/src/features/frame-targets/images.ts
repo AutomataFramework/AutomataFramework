@@ -1,10 +1,8 @@
-import type { TextureSource3D } from '@automataframework/3d'
+import { figureTextureCache3D, type TextureSource3D } from '@automataframework/3d'
 import type { Pixels3D, Resources3D } from '../frame-targets/resources.ts'
 export const normal3D = { width: 1, height: 1, bytes: new Uint8Array([128, 128, 255, 255]) }
 declare const GPUTextureUsage: Record<'COPY_DST' | 'TEXTURE_BINDING', number>
-function mipCount(width: number, height: number) {
-  return Math.floor(Math.log2(Math.max(width, height))) + 1
-}
+const mipCount = (width: number, height: number) => Math.floor(Math.log2(Math.max(width, height))) + 1
 function memory(width: number, height: number) {
   let bytes = 0
   for (let levels = mipCount(width, height); levels > 0; levels--) {
@@ -34,7 +32,7 @@ function mip3D(source: TextureSource3D) {
   return { width, height, bytes }
 }
 export function glImages3D(gl: WebGL2RenderingContext, resources: Resources3D) {
-  const cache = new WeakMap<Pixels3D, WebGLTexture>()
+  const cache = figureTextureCache3D<WebGLTexture>()
   return (source: Pixels3D, unit: number, nearest = false) => {
     gl.activeTexture(gl.TEXTURE0 + unit)
     const target = gl.TEXTURE_2D
@@ -66,11 +64,12 @@ export function glImages3D(gl: WebGL2RenderingContext, resources: Resources3D) {
         }
       } else gl.texStorage2D(target, 1, gl.RGBA32F, source.offsets.length / 4, 1)
     }
-    if (cloth) gl.texSubImage2D(target, 0, 0, 0, source.offsets.length / 4, 1, gl.RGBA, gl.FLOAT, source.offsets)
+    if (cloth && cache.changed(source))
+      gl.texSubImage2D(target, 0, 0, 0, source.offsets.length / 4, 1, gl.RGBA, gl.FLOAT, source.offsets)
   }
 }
 export function gpuImages3D(device: GPUDevice, resources: Resources3D) {
-  const cache = new WeakMap<Pixels3D, GPUTexture>()
+  const cache = figureTextureCache3D<GPUTexture>()
   return (source: Pixels3D) => {
     const cloth = 'offsets' in source
     const [width, height] = cloth ? ([source.offsets.length / 4, 1] as const) : ([source.width, source.height] as const)
@@ -100,7 +99,7 @@ export function gpuImages3D(device: GPUDevice, resources: Resources3D) {
         }
       }
     }
-    if (cloth) device.queue.writeTexture({ texture }, source.offsets, {}, [width, 1])
+    if (cloth && cache.changed(source)) device.queue.writeTexture({ texture }, source.offsets, {}, [width, 1])
     return texture.createView()
   }
 }

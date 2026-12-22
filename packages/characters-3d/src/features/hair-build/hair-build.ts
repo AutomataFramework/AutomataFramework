@@ -19,7 +19,7 @@ import { mannequin3D } from '../garment-envelope/mannequin.ts'
 import { smooth } from '../cloth-tube/tube.ts'
 import { noise } from '../garment-pattern/weave.ts'
 import { cap3D, facing3D, hairline3D, scalp3D } from '../scalp/scalp.ts'
-import { scaled3D } from '../xpbd/xpbd.ts'
+import { scaled3D } from '../secondary/particle.ts'
 import { scalpBand, tufts } from '../hair-texture/texture.ts'
 
 const spine = 12

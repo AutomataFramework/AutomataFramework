@@ -9,7 +9,7 @@ import {
   type Vector3D,
 } from '@automataframework/core'
 import { landmarks3D, type BodyMesh } from '../garment-fit/garment-fit.ts'
-import { scaled3D } from '../xpbd/xpbd.ts'
+import { scaled3D } from '../secondary/particle.ts'
 import { mix3D, trianglesOf, tube3D, type Frame3D } from '../cloth-tube/tube.ts'
 
 const arms = /^(upperarm|lowerarm|hand|thumb|index|middle|ring|pinky)_/

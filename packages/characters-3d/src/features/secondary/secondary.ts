@@ -1,32 +1,86 @@
-import { add3D, subtract3D, type Vector3D } from '@automataframework/core'
-import { scaled3D, type Particle3D } from '../xpbd/xpbd.ts'
+import { add3D, arcCosine, clamp, length3D, secondsFromTicks, subtract3D } from '@automataframework/core'
+import type { BoneRows3D, FigureCloth3D } from '@automataframework/3d'
+import { scaled3D, type Particle3D } from './particle.ts'
 
-// Root each chain at its nearest pin, then propagate the parent's lag to its children.
-export function secondary3D(region: 'hair' | 'soft', points: Particle3D[], indices: number[], rest: Vector3D[]) {
-  const ordered = indices.toSorted(
-    (a, b) => Number(points[b]!.pinned) - Number(points[a]!.pinned) || rest[b]!.y - rest[a]!.y,
-  )
-  const links = ordered.map((index, i) => {
-    const cost = (other: number) => {
-      const { x, y, z } = subtract3D(rest[index]!, rest[other]!)
-      return x * x + y * y + z * z
-    }
-    const parent = ordered
-      .slice(0, i)
-      .reduce((nearest, other) => (cost(other) < cost(nearest) ? other : nearest), ordered[0]!)
-    return { index, parent }
-  })
-  return (targets: Vector3D[], wind: number, seconds: number) => {
-    for (const { index, parent } of links) {
+export type SecondaryNode3D = FigureCloth3D['particles'][number]
+type Spring = Extract<SecondaryNode3D, { kind: 'spring' }>
+const seconds = secondsFromTicks(1)
+const stiffness = { hair: 260, soft: 480, hem: 180 }
+
+function target(rows: BoneRows3D, { position: [x, y, z], joints, weights }: Spring) {
+  const result = { x: 0, y: 0, z: 0 }
+  const row = (i: number) => rows[i]! * x + rows[i + 1]! * y + rows[i + 2]! * z + rows[i + 3]!
+  for (let slot = 0; slot < 4; slot++) {
+    const weight = weights[slot]!
+    if (!weight) continue
+    const start = joints[slot]! * 12
+    result.x += weight * row(start)
+    result.y += weight * row(start + 4)
+    result.z += weight * row(start + 8)
+  }
+  return result
+}
+
+function bend(rows: BoneRows3D, joint: number, parent: number) {
+  if (parent < 0) return 0
+  // The squared distance between rotation matrices is 4 (1 - cos(angle)).
+  // Subtract first so identical rotations cancel even in single precision.
+  let squared = 0
+  for (let i = 0; i < 12; i++) if (i % 4 !== 3) squared += (rows[joint * 12 + i]! - rows[parent * 12 + i]!) ** 2
+  return squared < 1e-10 ? 0 : arcCosine(clamp(1 - squared / 4, -1, 1)) / arcCosine(-1)
+}
+
+export function secondaryMotion3D({ particles, order, rig }: Pick<FigureCloth3D, 'particles' | 'order' | 'rig'>) {
+  if (particles.length > 128) throw RangeError('A figure can have at most 128 secondary nodes.')
+  const offsets = new Float32Array(128 * 4)
+  const parents = order.map((index) => order.indexOf(rig.joints[index]!.parent))
+  const points: Particle3D[] = []
+  let crown = -Infinity
+  for (const node of particles)
+    if (node.kind === 'spring' && node.region === 'hair' && node.pinned && node.position[1] > crown)
+      crown = node.position[1]
+  let last = NaN
+  function step(rows: BoneRows3D, tick: number, wind = 0) {
+    if (tick === last) return offsets
+    const restart = tick !== last + 1
+    last = tick
+    particles.forEach((node, index) => {
+      const at = index * 4
+      if (node.kind === 'flexion') {
+        const gain = node.gain * bend(rows, node.joint, parents[node.joint]!)
+        for (let axis = 0; axis < 3; axis++) offsets[at + axis] = node.direction[axis]! * gain
+        return
+      }
+      const rest = target(rows, node)
+      if (restart || node.pinned) {
+        points[index] = { position: rest, previous: rest, pinned: node.pinned }
+        offsets.fill(0, at, at + 3)
+        return
+      }
       const point = points[index]!
-      if (point.pinned) continue
-      const lag = subtract3D(points[parent]!.position, targets[parent]!)
-      const goal = add3D(targets[index]!, scaled3D(lag, 0.45))
-      const force = scaled3D(subtract3D(goal, point.position), region === 'hair' ? 260 : 480)
-      force.x += wind * (region === 'hair' ? 1 : 0.25)
-      const velocity = scaled3D(subtract3D(point.position, point.previous), 0.81)
+      const parent = node.parent * 4
+      const lag = { x: offsets[parent] ?? 0, y: offsets[parent + 1] ?? 0, z: offsets[parent + 2] ?? 0 }
+      const goal = add3D(rest, scaled3D(lag, 0.45))
+      const force = scaled3D(subtract3D(goal, point.position), stiffness[node.region])
+      force.x += wind * (node.region === 'soft' ? 0.25 : 1)
+      const velocity = scaled3D(subtract3D(point.position, point.previous), node.region === 'hem' ? 0.86 : 0.81)
       point.previous = point.position
-      point.position = add3D(add3D(point.position, velocity), scaled3D(force, seconds * seconds))
-    }
+      const next = add3D(add3D(point.position, velocity), scaled3D(force, seconds * seconds))
+      const limit = node.region === 'hair' ? clamp(0.55 * (crown - node.position[1]) ** 2, 0, 0.05) : 0.005
+      const delta = subtract3D(next, rest)
+      const distance = length3D(delta)
+      const offset = distance > limit ? scaled3D(delta, limit / distance) : delta
+      point.position = add3D(rest, offset)
+      offsets.set([offset.x, offset.y, offset.z], at)
+    })
+    return offsets
+  }
+  return {
+    step,
+    offsets,
+    reset() {
+      last = NaN
+      offsets.fill(0)
+    },
   }
 }

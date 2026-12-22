@@ -1,56 +1,91 @@
 import type { surface } from '../garment-fit/garment-fit.ts'
+import type { Rig3D } from '@automataframework/3d/scene'
+import type { Panel3D } from '../outfit-schema/schema.ts'
+import type { SecondaryNode3D } from '../secondary/secondary.ts'
+import { envelopes3D } from '../flexion/flexion.ts'
 
-type Surface = Pick<ReturnType<typeof surface>, 'positions' | 'pins'> & { rigid?: number[] }
-export function bindCloth3D(garment: Surface, hair: Surface) {
-  const particles: { vertex: number; mesh: 'garment' | 'hair'; pinned: boolean; neighbors: number[] }[] = []
-  function bind(mesh: 'garment' | 'hair', { positions, pins, rigid = [] }: Surface, limit: number) {
+type Surface = Pick<ReturnType<typeof surface>, 'positions' | 'pins' | 'joints' | 'weights'> & { rigid?: number[] }
+type Garment = Surface & { rig: Rig3D; free: number[]; panels: Panel3D[] }
+export function bindCloth3D(garment: Garment, hair: Surface) {
+  const particles: SecondaryNode3D[] = []
+  const envelopes = envelopes3D(garment.rig, garment.positions)
+  for (const { node } of envelopes) particles.push(node)
+  let fabric = 0
+  const locks = hair.pins.length / 3
+  for (const panel of garment.panels) {
+    fabric += 1 + Math.ceil((panel.nu * panel.nv) / 180)
+    if (fabric + particles.length > 128)
+      throw Error(`Lower nu or nv on panel ${panel.id} to stay within 128 secondary nodes.`)
+  }
+  if (fabric + particles.length + locks > 128) throw Error('Lower hair locks to stay within 128 secondary nodes.')
+  function bind(mesh: Surface, limit: number) {
+    const { positions, pins, rigid, joints, weights } = mesh
     const start = particles.length
+    const pinned = new Set(pins)
+    const fixed = new Set(rigid)
+    const free = new Set(mesh === garment ? garment.free : [])
     const distance = (a: number, b: number) =>
       (positions[a * 3]! - positions[b * 3]!) ** 2 +
       (positions[a * 3 + 1]! - positions[b * 3 + 1]!) ** 2 +
       (positions[a * 3 + 2]! - positions[b * 3 + 2]!) ** 2
     const nearest = new Float64Array(positions.length / 3).fill(Infinity)
-    const pinned = new Set(pins)
+    const indices = new Uint8Array(nearest.length * 4)
+    const influences = new Float32Array(indices.length)
     function add(vertex: number) {
-      particles.push({ mesh, vertex, pinned: pinned.has(vertex), neighbors: [] })
-      for (let i = 0; i < nearest.length; i++) nearest[i] = Math.min(nearest[i]!, distance(vertex, i))
+      const parent = particles.length === start ? -1 : indices[4 * vertex]!
+      const index = particles.length
+      const quad = (array: number[]) =>
+        [array[4 * vertex]!, array[4 * vertex + 1]!, array[4 * vertex + 2]!, array[4 * vertex + 3]!] as [
+          number,
+          number,
+          number,
+          number,
+        ]
+      particles.push({
+        kind: 'spring',
+        region: mesh === hair ? 'hair' : free.has(vertex) && !pinned.has(vertex) ? 'hem' : 'soft',
+        parent,
+        pinned: pinned.has(vertex),
+        position: [positions[3 * vertex]!, positions[3 * vertex + 1]!, positions[3 * vertex + 2]!],
+        joints: quad(joints),
+        weights: quad(weights),
+      })
+      for (let i = 0; i < nearest.length; i++) {
+        const gap = distance(vertex, i)
+        if (gap < nearest[i]!) {
+          nearest[i] = gap
+          indices.fill(index, i * 4, i * 4 + 4)
+        }
+      }
     }
-    const stride = Math.max(1, Math.ceil(pins.length / (limit / 2)))
+    const stride = Math.max(1, Math.ceil(pins.length / (limit / 3)))
     for (let i = 0; i < pins.length; i += stride) add(pins[i]!)
+    // Reserve a third for free edges before sampling the interior.
+    const hems = [...free].filter((i) => !fixed.has(i) && !pinned.has(i))
+    const spacing = Math.max(1, Math.ceil(hems.length / (limit / 3)))
+    for (let i = 0; i < hems.length && particles.length - start < limit; i += spacing) add(hems[i]!)
     while (particles.length - start < limit) {
-      let next = 0
-      for (let i = 1; i < nearest.length; i++) if (nearest[i]! > nearest[next]!) next = i
-      if (!nearest[next]) break
+      let next = -1
+      for (let i = 0; i < nearest.length; i++)
+        if (!fixed.has(i) && !pinned.has(i) && (next < 0 || nearest[i]! > nearest[next]!)) next = i
+      if (next < 0 || !nearest[next]) break
       add(next)
     }
-    const particleIndices = new Uint8Array(nearest.length * 4)
-    const particleWeights = new Float32Array(nearest.length * 4)
-    const candidates = particles.slice(start).map(({ vertex }, i) => ({ vertex, index: start + i }))
     for (let i = 0; i < nearest.length; i++) {
-      const closest = candidates
-        .map(({ vertex, index }) => ({ index, distance: distance(vertex, i) }))
-        .toSorted((a, b) => a.distance - b.distance)
-        .slice(0, 2)
-      const factors = closest.map((item) => 1 / (item.distance + 1e-10))
-      const sum = factors.reduce((a, b) => a + b, 0)
-      for (let j = 0; j < 4; j++) {
-        particleIndices[i * 4 + j] = closest[j % closest.length]!.index
-        particleWeights[i * 4 + j] = (factors[j] ?? 0) / sum
+      const at = i * 4
+      if (fixed.has(i) || pinned.has(i)) indices.fill(start, at, at + 4)
+      influences[at] = 1
+      if (mesh === hair || fixed.has(i)) continue
+      for (const [index, envelope] of envelopes.entries()) {
+        const amount = envelope.weight(i)
+        if (amount > influences[at + 1]!) {
+          indices[at + 1] = index
+          influences[at + 1] = amount
+          influences[at] = 1 - amount
+        }
       }
     }
-    for (const { vertex, index } of candidates) {
-      const neighbors = particles[index]!.neighbors
-      for (const other of particleIndices.subarray(vertex * 4, vertex * 4 + 2))
-        if (other !== index) neighbors.push(other)
-    }
-    // Stiff parts hang on one pinned node, which never moves.
-    const still = candidates.find(({ vertex }) => pinned.has(vertex))
-    if (still)
-      for (const vertex of rigid) {
-        particleIndices.fill(still.index, vertex * 4, vertex * 4 + 4)
-        particleWeights.set([1, 0, 0, 0], vertex * 4)
-      }
-    return { _CLOTH_PARTICLES: particleIndices, _CLOTH_WEIGHTS: particleWeights }
+    return { _CLOTH_PARTICLES: indices, _CLOTH_WEIGHTS: influences }
   }
-  return { particles, garment: bind('garment', garment, 80), hair: bind('hair', hair, 48) }
+  return { particles, garment: bind(garment, fabric), hair: bind(hair, locks) }
 }

@@ -13,7 +13,7 @@ import {
 import { landmarks3D, point3D, type BodyMesh } from '../garment-fit/garment-fit.ts'
 import { mix3D, smooth } from '../cloth-tube/tube.ts'
 import type { Mannequin3D } from '../garment-envelope/mannequin.ts'
-import { scaled3D } from '../xpbd/xpbd.ts'
+import { scaled3D } from '../secondary/particle.ts'
 
 /** Top of the sole. The upper stands on it. */
 export const soleTop = 0.021

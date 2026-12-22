@@ -13,7 +13,7 @@ import {
   type PatchMesh3D,
 } from '../garment-patch/patch.ts'
 import { button3D } from '../garment-trim/trims.ts'
-import { scaled3D } from '../xpbd/xpbd.ts'
+import { scaled3D } from '../secondary/particle.ts'
 import { soleTop, type Last3D } from '../boot-last/last.ts'
 
 type Bind = (point: Vector3D) => Bound3D['joints']

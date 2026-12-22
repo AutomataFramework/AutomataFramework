@@ -34,11 +34,13 @@ export function buildOutfit3D(body: BodyMesh, outfit: Garment3D[]) {
     }
     return layer
   })
-  const pins: number[] = [],
+  const free: number[] = [],
+    pins: number[] = [],
     rigid: number[] = []
   let start = 0
   for (const [index, layer] of layers.entries()) {
     const count = layer.positions.length / 3
+    for (const vertex of layer.free) free.push(start + vertex)
     for (const pin of layer.pins) pins.push(start + pin)
     // Leather keeps its shape while cloth shifts.
     if (outfit[index]!.weave === 'leather') for (let i = 0; i < count; i++) rigid.push(start + i)
@@ -46,6 +48,9 @@ export function buildOutfit3D(body: BodyMesh, outfit: Garment3D[]) {
   }
   return {
     layers,
+    rig: body.rig,
+    panels: outfit.flatMap((item) => item.panels),
+    free,
     pins,
     rigid,
     positions: new Float32Array(layers.flatMap((layer) => Array.from(layer.positions))),

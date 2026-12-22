@@ -1,6 +1,6 @@
 import { add3D, dot3D, length3D, normalize3D, subtract3D, type Vector3D } from '@automataframework/core'
 import { point3D, type BodyMesh } from '../garment-fit/garment-fit.ts'
-import { scaled3D } from '../xpbd/xpbd.ts'
+import { scaled3D } from '../secondary/particle.ts'
 
 type Axis = 'x' | 'y' | 'z'
 type Sheet = { positions: Float32Array; indices: number[] }

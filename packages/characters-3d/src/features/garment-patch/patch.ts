@@ -1,6 +1,6 @@
 import { add3D, clamp, cross3D, length3D, normalize3D, subtract3D, type Vector3D } from '@automataframework/core'
 import { mix3D } from '../cloth-tube/tube.ts'
-import { scaled3D } from '../xpbd/xpbd.ts'
+import { scaled3D } from '../secondary/particle.ts'
 
 export type Weave3D = 'plain' | 'canvas' | 'twill' | 'knit' | 'leather' | 'metal' | 'rubber'
 /** A line drawn on a patch in its square, from one point to another. */

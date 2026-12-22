@@ -23,6 +23,7 @@ export { drawLandingMark3D } from './features/effects/landing.ts'
 export { drawPuff3D } from './features/effects/puff.ts'
 export {
   drawFigure3D,
+  figureTextureCache3D,
   clothGLSL3D,
   clothWGSL3D,
   figureCloth3D,

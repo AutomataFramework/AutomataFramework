@@ -15,7 +15,7 @@ import {
 import { bakeModel3D, bakeProblems3D } from '@automataframework/3d/bake'
 import { readGlb3D, readSkin3D, readRig3D, readSplats3D, boneNames3D } from '@automataframework/3d/scene'
 import { authorFigure3D, appearance3D } from '../src/author.ts'
-import { cloth3D } from '../src/draw.ts'
+import { secondaryMotion3D, type SecondaryNode3D } from '../src/draw.ts'
 import { matrices, poses } from './poses.ts'
 
 function checked<Value>(result: Result<Value>) {
@@ -29,9 +29,10 @@ function prepareOutfit() {
   const { bytes } = checked(authorFigure3D(recipe.base, recipe))
   const source = checked(readGlb3D('keeper.glb', bytes))
   const rig = checked(readRig3D(source, 'keeper.glb', boneNames3D('own')))
-  const particles = JSON.parse(Buffer.from(bytes).toString('utf8', 20, 20 + Buffer.from(bytes).readUInt32LE(12))).extras
-    .automataCloth
-  const motion = cloth3D({ particles, rig, order: rig.joints.map((_, i) => i) })
+  const particles: SecondaryNode3D[] = JSON.parse(
+    Buffer.from(bytes).toString('utf8', 20, 20 + Buffer.from(bytes).readUInt32LE(12)),
+  ).extras.automataCloth
+  const motion = secondaryMotion3D({ particles, rig, order: rig.joints.map((_, i) => i) })
   const rows = poses.map((pose) => {
     const transforms = matrices({ rig }, pose)
     return Float32Array.from(
@@ -40,7 +41,7 @@ function prepareOutfit() {
       ),
     )
   })
-  return { source, bytes, motion, rows }
+  return { source, bytes, motion, rows, particles, rig }
 }
 let cached: ReturnType<typeof prepareOutfit> | undefined
 function outfit() {
@@ -79,7 +80,8 @@ test(
                 const pose = rows[state.game.actor.pose]!
                 const values = motion.step(pose, state.tick, 4)
                 const before = values.slice()
-                assert.ok(values.some(Boolean) && values.every(Number.isFinite))
+                assert.ok(values.every(Number.isFinite))
+                if (state.tick > 1 && !(mode === 'reset' && state.tick % 60 === 0)) assert.ok(values.some(Boolean))
                 assert.deepEqual(motion.step(pose, state.tick, 0), before)
               }
               assert.deepEqual(Object.keys(state.game), ['actor'])
@@ -143,47 +145,64 @@ test('RST-43 and RST-88 bound splats follow their source triangle through ten po
   }
 })
 
-test('RST-43 default humanoid capsules push cloth away only when both joints are present', () => {
-  const { source } = outfit()
-  const { joints } = checked(readRig3D(source, 'keeper', boneNames3D('humanoid')))
-  for (const name of ['hips', 'upperArmLeft', 'lowerArmRight', 'upperLegLeft']) {
-    const joint = joints.find((item) => item.name === name)!
-    assert.ok(joint, name)
-    const bind = joint.bind.slice()
-    bind[12] = bind[13] = bind[14] = 0
-    const end = bind.slice()
-    end[13] = 1
-    const rig = {
-      joints: [
-        { ...joint, name: 'root', parent: -1, bind },
-        { ...joint, parent: 0, bind: end },
-      ],
-    }
-    const particle = {
-      mesh: 'garment' as const,
-      pinned: false,
-      neighbors: [],
-      position: [name === 'hips' ? 0.08 : 0.03, 0.5, 0],
-      joints: [0, 0, 0, 0],
-      weights: [1, 0, 0, 0],
-    }
-    const simulate = (order: number[]) =>
-      cloth3D({ particles: [particle], rig, order }).step(
-        new Float32Array(order.flatMap(() => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0])),
-        0,
-      )
-    assert.ok(simulate([0, 1])[0]! > 0.004, name)
-    if (name === 'hips') {
-      assert.equal(joint.parent, -1)
-      const root = { joints: [{ ...joint, bind }] }
-      const near = { ...particle, position: [0.08, 0, 0] }
-      const sphere = cloth3D({ particles: [near], rig: root, order: [0] })
-      assert.ok(sphere.step(new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]), 0)[0]! > 0.004)
-    }
-    for (const order of [[0], [1]]) {
-      const offsets = simulate(order)
-      assert.equal(offsets[0], 0)
-      assert.ok(offsets.every(Number.isFinite))
-    }
+test('RST-43 flexion reads both bone rows and ignores shared rotation', () => {
+  const rig = { joints: outfit().rig.joints.slice(0, 2) }
+  rig.joints[1] = { ...rig.joints[1]!, parent: 0 }
+  const motion = secondaryMotion3D({
+    rig,
+    order: [1, 0],
+    particles: [{ kind: 'flexion', joint: 0, direction: [0, 0, -1], gain: 0.03 }],
+  })
+  const rest = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]
+  const flat = [1, 0, 0, 0, 0, -1, 0, 0, 0, 0, -1, 0]
+  assert.equal(motion.step(new Float32Array([...flat, ...rest]), 0)[2], Math.fround(-0.03))
+  assert.equal(Math.abs(motion.step(new Float32Array([...flat, ...flat]), 1)[2]!), 0)
+})
+test('RST-118 one visit per node and rest on load, seek and reset', { timeout: 60000 }, () => {
+  const { particles, rig, rows } = outfit()
+  const visits = particles.map(() => 0)
+  const nodes = new Proxy(particles, {
+    get(target, key, receiver) {
+      if (typeof key === 'string' && /^\d+$/.test(key)) visits[Number(key)]!++
+      return Reflect.get(target, key, receiver)
+    },
+  })
+  const motion = secondaryMotion3D({ particles: nodes, rig, order: rig.joints.map((_, i) => i) })
+  assert.deepEqual(
+    new Set(particles.map((node) => (node.kind === 'spring' ? node.region : node.kind))),
+    new Set(['soft', 'hair', 'hem', 'flexion']),
+  )
+  for (const tick of [0, 1, 40, 41, 42]) {
+    if (tick === 42) motion.reset()
+    visits.fill(0)
+    const offsets = motion.step(rows[0]!, tick, 5)
+    assert.equal(offsets.length, 512)
+    assert.equal(offsets.some(Boolean), tick === 1 || tick === 41)
+    motion.step(rows[0]!, tick, 5)
+    assert.deepEqual(
+      visits,
+      particles.map(() => 1),
+    )
   }
+})
+test('RST-118 a 129th node names the hair setting to lower', { timeout: 60000 }, () => {
+  const { particles } = outfit()
+  const full = structuredClone(recipe)
+  full.hair.locks += (128 - particles.length) / 2
+  const bytes = Buffer.from(checked(authorFigure3D(full.base, full)).bytes)
+  assert.equal(JSON.parse(bytes.toString('utf8', 20, 20 + bytes.readUInt32LE(12))).extras.automataCloth.length, 128)
+  full.hair.pieces = [
+    {
+      width: 0.24,
+      guide: [
+        [0.3, 0.2, 0.4],
+        [0.2, 0.1, 1.1],
+        [-0.7, 0.25, 1.2],
+        [-1, 0.63, 0.55],
+      ],
+    },
+  ]
+  const result = authorFigure3D(full.base, full)
+  assert.ok(!result.ok)
+  assert.equal(result.problems[0]!.message, 'Lower hair locks to stay within 128 secondary nodes.')
 })

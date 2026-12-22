@@ -12,7 +12,7 @@ import {
 import type { Mannequin3D } from '../garment-envelope/mannequin.ts'
 import { slice3D, type Facet3D } from '../garment-cast/cast.ts'
 import { mix3D, smooth } from '../cloth-tube/tube.ts'
-import { scaled3D } from '../xpbd/xpbd.ts'
+import { scaled3D } from '../secondary/particle.ts'
 
 const samples = 96
 /** Room between a strap and the cloth beneath it, in metres. */

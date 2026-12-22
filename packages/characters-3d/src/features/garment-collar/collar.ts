@@ -14,7 +14,7 @@ import {
   type Paint3D,
   type PatchMesh3D,
 } from '../garment-patch/patch.ts'
-import { scaled3D } from '../xpbd/xpbd.ts'
+import { scaled3D } from '../secondary/particle.ts'
 
 // Shares of the stand up to 1, then of the fall from 1 to 2. The last row turns the edge under.
 const rows = [0, 0.6, 1, 1.08, 1.3, 1.6, 2, 2]

@@ -17,8 +17,8 @@ function checked<Value>(result: Result<Value>) {
 const hash = (data: Uint8Array | string) => createHash('sha256').update(data).digest('hex')
 type Primitive = { attributes: { POSITION: number } }
 const fingerprints = {
-  keeper: '91d09d873518a6b1fb92e402451810dfb788fb347d9a9ac9c41589e819f95909',
-  watchman: '2ece277f18e61ea40342984504a68909804d48782a45770eb2463c5a13aa568b',
+  keeper: '5a3ddb9f97745d4b559c9f5c2a0ef78a405b8f65a5538fcb86305073e483c121',
+  watchman: '410b7fabc6734726a543637c785c97531afadd52692687095d9d52b223e396fc',
 }
 const regionHashes = new Map([
   ['keeper', 'ba30dd38fd6862d96341145000da58c903fb863efa51c95d56f94506f3c03ff2'],

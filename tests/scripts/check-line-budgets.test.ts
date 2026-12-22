@@ -586,7 +586,7 @@ test('build-3d/build budget', () => {
   expect(over(plant(251, 'build-3d/src/features/build'))).toEqual(['build-3d/build'])
 })
 
-test('characters-3d counts each authoring part and the three entries separately', () => {
+test('RST-120 characters-3d counts each authoring part and the three entries separately', () => {
   const characterParts = {
     'motion-intent': 150,
     gait: 250,
@@ -606,10 +606,9 @@ test('characters-3d counts each authoring part and the three entries separately'
     'garment-panels': 250,
     'garment-fit': 300,
     'garment-seams': 150,
-    'cloth-bind': 150,
-    xpbd: 150,
     secondary: 200,
-    cloth: 300,
+    flexion: 120,
+    'cloth-bind': 150,
     'cloth-draw': 150,
     'garment-drape': 250,
     'cloth-tube': 250,

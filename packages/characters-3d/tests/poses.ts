@@ -1,3 +1,4 @@
+import { frame3D } from '../src/features/gait/frame.ts'
 import { compose3D, poseFigure3D, type Rig3D } from '@automataframework/3d/scene'
 type Mesh = { positions: ArrayLike<number>; joints: number[]; weights: number[] }
 export const poses: [string, number, number][] = [
@@ -49,4 +50,31 @@ export function skin(mesh: Mesh, transforms: number[]) {
     }
     return { x: point[0]!, y: point[1]!, z: point[2]! }
   })
+}
+
+export function fold(rig: Rig3D, name: string, degrees: number) {
+  const origin = { x: 0, y: 0, z: 0 }
+  const result: number[] = []
+  poseFigure3D(
+    rig,
+    [(local) => frame3D(local, rig, origin, 0).rotate(name, 'x', (degrees * Math.PI) / 180)],
+    compose3D(origin),
+    result,
+  )
+  return result
+}
+
+export function displace(
+  points: { x: number; y: number; z: number }[],
+  binding: { joints: ArrayLike<number>; weights: ArrayLike<number> },
+  offsets: Float32Array,
+) {
+  for (const [i, point] of points.entries()) {
+    for (let slot = 4 * i; slot < 4 * i + 4; slot++) {
+      const at = binding.joints[slot]! * 4
+      point.x += binding.weights[slot]! * offsets[at]!
+      point.y += binding.weights[slot]! * offsets[at + 1]!
+      point.z += binding.weights[slot]! * offsets[at + 2]!
+    }
+  }
 }

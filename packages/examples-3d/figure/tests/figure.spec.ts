@@ -408,14 +408,17 @@ for (const backend of ['webgl2', 'webgpu']) {
       const next = await frame()
       const splat = await frame('surface')
       if (host['__automata'].state().game.surface !== 'surfaceSplat') throw Error('Missing authored splats')
-      // Settle each surface at the same wind tick without advancing the shell between draws.
+      // Compare the two rest frames, then advance a tick for wind.
       select(0)
       redraw()
       const settled = await stage.readTargets3D()
       select(1)
+      redraw()
+      const fresh = await stage.readTargets3D()
       const later = await frame()
       const same = (a: typeof mesh, b: typeof mesh) =>
         a.colour.every((pixel, i) => pixel === b.colour[i]) && a.owner.every((id, i) => id === b.owner[i])
+      if (!same(splat, fresh)) throw Error('Reset splats must match a fresh draw')
       async function compare(surface: 0 | 1) {
         select(surface)
         stage.look('plain')

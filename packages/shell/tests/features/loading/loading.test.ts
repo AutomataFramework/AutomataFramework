@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { createLoading, pickTip } from '../../../src/features/loading/loading.ts'
+import { createLoading, pickTip } from '../../../src/loading/loading.ts'
 
 const manifest = JSON.stringify({
   content: [{ path: 'a.json' }, { path: 'b.json' }],

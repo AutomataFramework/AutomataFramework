@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { type Asks, createSettings, fitsSetting, levelStyle } from '../../../src/features/settings/settings.ts'
-import { settingNames } from '../../../src/features/formats/formats.ts'
+import { type Asks, createSettings, fitsSetting, levelStyle } from '../../../src/settings/settings.ts'
+import { settingNames } from '../../../src/formats/screen-schemas.ts'
 
 const memory = (start: Record<string, string> = {}) => {
   const data = new Map(Object.entries(start))

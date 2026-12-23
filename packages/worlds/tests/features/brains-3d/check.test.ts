@@ -4,7 +4,7 @@ import { mkdtempSync, mkdirSync, symlinkSync, writeFileSync, rmSync } from 'node
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { paths } from '@automataframework/extensions/paths'
-import { main } from '../../../../tools/src/features/commands/registry.ts'
+import { main } from '../../../../tools/src/commands/registry.ts'
 import { harbour } from '../../fixtures/harbour/harbour.ts'
 import { resident } from './resident.ts'
 

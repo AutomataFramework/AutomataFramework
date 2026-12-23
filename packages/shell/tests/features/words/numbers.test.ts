@@ -2,7 +2,7 @@
 // per language and kind.
 import { expect, test } from 'bun:test'
 import { ticksFromSeconds } from '@automataframework/core'
-import { dateWords, formattersMade, numberWords, timeParts, timeWords } from '../../../src/features/words/numbers.ts'
+import { dateWords, formattersMade, numberWords, timeParts, timeWords } from '../../../src/words/numbers.ts'
 
 test('ticks read as time: minutes and seconds, and hours from an hour, rounded down to the second', () => {
   expect(timeWords(0)).toBe('0:00')

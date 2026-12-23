@@ -2,7 +2,7 @@
 // nothing and gives back its mistakes; before the game's files are in, a change is not taken and says nothing.
 import { expect, test } from 'bun:test'
 import { content, createContext, loadGame, provide } from '@automataframework/core'
-import { contentPort } from '../../../src/features/live/live.ts'
+import { contentPort } from '../../../src/live/live.ts'
 
 const files: Record<string, string> = {
   'automata.json': JSON.stringify({

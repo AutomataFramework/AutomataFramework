@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { goalMarks } from '../../../src/features/goal-marks/goals.ts'
+import { goalMarks } from '../../../src/hud/goals.ts'
 
 test('a hidden goal inside the letterboxed page points to the safe edge', () => {
   const bounds = { left: 0, top: 0, right: 800, bottom: 400 }

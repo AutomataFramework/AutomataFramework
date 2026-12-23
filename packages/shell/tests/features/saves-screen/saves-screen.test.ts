@@ -7,7 +7,7 @@ import {
   savedWhen,
   saveSlots,
   savesInOrder,
-} from '../../../src/features/saves-screen/saves-screen.ts'
+} from '../../../src/saves/saves-screen/saves-screen.ts'
 
 const row = (slot: string, savedAt: number) => ({ slot, empty: savedAt === 0, savedAt, values: [] })
 

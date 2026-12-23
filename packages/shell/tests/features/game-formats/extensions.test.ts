@@ -2,8 +2,8 @@ import { checkFile } from '@automataframework/core'
 import { expect, test } from 'bun:test'
 import { z } from 'zod'
 import { shellKinds, shellKindsWith } from '../../../src/kinds.ts'
-import { hudSchemaWith } from '../../../src/features/formats/formats.ts'
-import { selectSchemaWith } from '../../../src/features/game-formats/formats.ts'
+import { hudSchemaWith } from '../../../src/formats/screen-schemas.ts'
+import { selectSchemaWith } from '../../../src/formats/game-formats.ts'
 
 test('E23 · extensions add only the handed-in types and preserve chip rules', () => {
   expect(shellKindsWith([])).toEqual(shellKinds)

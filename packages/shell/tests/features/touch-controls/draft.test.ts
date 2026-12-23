@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { createDraft } from '../../../src/features/touch-controls/draft.ts'
+import { createDraft } from '../../../src/touch-controls/draft.ts'
 
 test('a draft keeps nothing until Save; Cancel leaves what was kept', () => {
   let kept = { places: [1, 2], tap: [] as string[] }

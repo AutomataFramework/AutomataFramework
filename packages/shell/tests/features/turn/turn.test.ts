@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { turnOf } from '../../../src/features/turn/turn.ts'
+import { turnOf } from '../../../src/turns/turn.ts'
 
 test('G49 · only a wrong-way touch screen owned by the game needs turning', () => {
   const device = { coarse: true, ownsScreen: true, held: 'portrait', locked: false, dismissed: false } as const

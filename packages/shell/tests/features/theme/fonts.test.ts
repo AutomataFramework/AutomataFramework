@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { hasFontFace } from '../../../src/features/theme/css.ts'
+import { hasFontFace } from '../../../src/theme/css.ts'
 
 const faces = (...families: string[]): { family: string }[] => families.map((family) => ({ family }))
 

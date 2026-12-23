@@ -1,5 +1,5 @@
 import { expect, spyOn, test } from 'bun:test'
-import { quietBrowser } from '../../../src/features/page/gestures.ts'
+import { quietBrowser } from '../../../src/page/gestures.ts'
 
 const panelElement = () => Object.assign(new EventTarget(), { style: {} }) as HTMLElement
 const targetElement = (name: string) => ({

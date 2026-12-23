@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test'
 import type { Action } from '@automataframework/core'
-import { presetChanges } from '../../../src/features/access/presets.ts'
-import type { Settings } from '../../../src/features/settings/settings.ts'
-import { firstPlaces, placesFor } from '../../../src/features/touch-places/places.ts'
+import { presetChanges } from '../../../src/access/presets.ts'
+import type { Settings } from '../../../src/settings/settings.ts'
+import { firstPlaces, placesFor } from '../../../src/touch-layout/places.ts'
 
 const actions: Action[] = [
   { id: 'move', label: 'move', kind: 'stick', keys: [], pad: [] },

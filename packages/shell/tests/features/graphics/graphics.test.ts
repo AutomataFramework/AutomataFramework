@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { createGraphics, levelsDiffer, pixelRatioCap } from '../../../src/features/graphics/graphics.ts'
+import { createGraphics, levelsDiffer, pixelRatioCap } from '../../../src/page/graphics.ts'
 
 test('each level caps the pixel ratio: Low 1, Medium 1.5, High the screen own', () => {
   expect(pixelRatioCap(1)).toBe(1)

@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test'
-import { type Hud, hudSchemaWith } from '../../../src/features/formats/formats.ts'
-import { chipName } from '../../../src/features/hud/chip.ts'
-import { valuesOf, isChip, readsGame } from '../../../src/features/hud-values/read-path.ts'
-import { showClocks } from '../../../src/features/hud-show/show.ts'
+import { type Hud, hudSchemaWith } from '../../../src/formats/screen-schemas.ts'
+import { chipName } from '../../../src/hud/chip.ts'
+import { valuesOf, isChip, readsGame } from '../../../src/hud/read-path.ts'
+import { showClocks } from '../../../src/frames/hud/show.ts'
 import { z } from 'zod'
 
 test('B71 · wayfinding items leave chip values and spoken names intact', () => {

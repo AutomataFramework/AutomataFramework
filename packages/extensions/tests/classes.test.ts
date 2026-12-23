@@ -3,7 +3,7 @@ import { readFileSync, globSync } from 'node:fs'
 import { join } from 'node:path'
 
 const root = join(import.meta.dir, '..')
-const theme = readFileSync(join(root, '../shell/src/features/theme/classes.ts'), 'utf8')
+const theme = readFileSync(join(root, '../shell/src/theme/classes.ts'), 'utf8')
 const helpers = new Set(
   [...theme.matchAll(/export (?:function (\w+)|const (\w+) = \([^)]*\): string =>)/g)].map(
     (match) => match[1] ?? match[2],

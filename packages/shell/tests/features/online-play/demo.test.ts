@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test'
 import { checkpoint, createContext, release, slowMotion } from '@automataframework/core'
 import { hostSameBrowser } from '@automataframework/rooms/same-browser'
-import { createOnlinePlay } from '../../../src/features/online-play/play.ts'
-import { openRoomPort } from '../../../src/features/online-port/port.ts'
+import { createOnlinePlay } from '../../../src/online/play.ts'
+import { openRoomPort } from '../../../src/online/port.ts'
 import { game } from './game.ts'
 
 test('two demo ports run at normal speed under a menu and discard saves and slow motion', async () => {

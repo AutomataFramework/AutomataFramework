@@ -1,1 +1,1 @@
-export * from './features/kit/kit.ts'
+export * from './first-steps/kit.ts'

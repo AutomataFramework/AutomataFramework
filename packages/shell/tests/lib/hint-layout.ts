@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import { expect } from './fixture.ts'
-import { gapBetween } from '../../src/features/touch-places/places.ts'
+import { gapBetween } from '../../src/touch-layout/places.ts'
 
 export async function checkBoard(
   page: Page,

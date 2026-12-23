@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
-import { fontList, lettersOf, withLetters } from '../../../src/features/letters/fonts.ts'
-import { softLook } from '../../../src/features/theme/default.ts'
+import { fontList, lettersOf, withLetters } from '../../../src/words/fonts.ts'
+import { softLook } from '../../../src/theme/default.ts'
 
 const device = "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
 

@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { edgePoint2D, sidesFrom2D } from '../../../src/features/edge-pointer/edge-pointer.ts'
+import { edgePoint2D, sidesFrom2D } from '../../../src/touch-layout/edge-pointer.ts'
 
 test('B28: a left hit lights only the left side and an unknown direction lights every side', () => {
   expect(sidesFrom2D({ x: -7, y: 0 })).toEqual({ left: 1, right: 0, top: 0, bottom: 0 })

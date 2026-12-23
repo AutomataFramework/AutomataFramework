@@ -2,7 +2,7 @@
 // every game does (`nextLit`), and a stand-in reader turns the bar's touches into one tick's inputs, as core's does.
 import { expect, test } from 'bun:test'
 import { type Hint, nextLit } from '@automataframework/core'
-import { type Tap, send, tapOn, tapStep } from '../../../src/features/hint-list/tap.ts'
+import { type Tap, send, tapOn, tapStep } from '../../../src/hint-layout/tap.ts'
 
 /** The reader's touch: held while down; a press that came and went still counts for the next read. */
 function reader() {

@@ -3,7 +3,7 @@
 import { expect, test } from 'bun:test'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { systemProblems } from '../../../src/features/check/systems.ts'
+import { systemProblems } from '../../../src/check-content/systems.ts'
 import { cli, mcp, templateGame } from '../../lib/tools.ts'
 
 const writeGame = (dir: string, update: string): void =>

@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import { ticksFromSeconds } from '@automataframework/core'
-import { type ReplayPort, clock, createViewer, seconds } from '../../../src/features/replay/viewer.ts'
-import { keyCommand, padCommand } from '../../../src/features/replay/commands.ts'
+import { type ReplayPort, clock, createViewer, seconds } from '../../../src/replay/viewer.ts'
+import { keyCommand, padCommand } from '../../../src/replay/commands.ts'
 
 // Step 8 criteria 11 and 15: the viewer is a State machine (playing, paused, ended) over a port; its clock is the loop.
 

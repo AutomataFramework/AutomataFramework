@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
-import { safeBoxOf, safeSides } from '../../../src/features/safe-box/safe-box.ts'
+import { safeBoxOf, safeSides } from '../../../src/page/safe-box.ts'
 
 test("on the page itself each side is the page's own word for it, else the device's notch, else 0", () => {
   expect(safeSides({ page: true, covered: { top: false, bottom: false } })).toEqual({
@@ -51,5 +51,5 @@ function files(dir: string): string[] {
 test('criterion 6: one file of the shell knows the notch (safe-area-inset); every other part reads the variables', () => {
   const src = `${import.meta.dir}/../../../src`
   const knowing = files(src).filter((file) => readFileSync(join(src, file), 'utf8').includes('safe-area-inset'))
-  expect(knowing).toEqual([join('features', 'safe-box', 'safe-box.ts')])
+  expect(knowing).toEqual([join('page', 'safe-box.ts')])
 })

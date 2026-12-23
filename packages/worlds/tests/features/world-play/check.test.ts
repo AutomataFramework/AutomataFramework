@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test'
 import { mkdtempSync, mkdirSync, symlinkSync, writeFileSync, rmSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { main } from '../../../../tools/src/features/commands/registry.ts'
+import { main } from '../../../../tools/src/commands/registry.ts'
 import room from '../../fixtures/play-room/room.json' with { type: 'json' }
 import { goals } from '../../fixtures/play-room/game.ts'
 

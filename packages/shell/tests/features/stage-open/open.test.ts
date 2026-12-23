@@ -1,6 +1,6 @@
 import { test, expect, spyOn } from 'bun:test'
 import type { Stage } from '@automataframework/core'
-import { stageGraphics } from '../../../src/features/stage-open/open.ts'
+import { stageGraphics } from '../../../src/stage/open.ts'
 test('BFY-31 stage graphics forwards every resolved quality level when supported', () => {
   const timer = spyOn(globalThis, 'setInterval').mockImplementation(() => 0 as never)
   try {

@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import { type Game, createRollbackSession, release, isDown, provide } from '@automataframework/core'
 import { clientMessage as relay } from '@automataframework/rooms/protocol'
-import { clientMessage, serverMessage } from '../../../src/features/online-port/protocol.ts'
+import { clientMessage, serverMessage } from '../../../src/online/protocol.ts'
 
 test('A second player’s held button survives a recovery frame through both wire schemas', () => {
   const game: Game<{ moves: number }> = {

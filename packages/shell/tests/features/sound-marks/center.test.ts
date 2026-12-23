@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { centerOf } from '../../../src/features/sound-marks/center.ts'
+import { centerOf } from '../../../src/sound-marks/center.ts'
 
 test('hidden listeners keep their game position for cues but center the ring in the page box', () => {
   const bounds = { x: 30, y: 40, width: 500, height: 300 } as DOMRect

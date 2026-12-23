@@ -1,8 +1,8 @@
 import type { Page } from '@playwright/test'
-import { gapBetween } from '../../src/features/touch-places/places.ts'
+import { gapBetween } from '../../src/touch-layout/places.ts'
 import { expect, frames, screenIs } from './fixture.ts'
 import { send, settled } from './notice-page.ts'
-import type { ServerMessage } from '../../src/features/online-port/protocol.ts'
+import type { ServerMessage } from '../../src/online/protocol.ts'
 
 type Wire = {
   ['__automataRooms']: { connect: () => Promise<unknown> }

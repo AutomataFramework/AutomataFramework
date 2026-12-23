@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import { loadGame } from '@automataframework/core'
-import { pauseWhenAway } from '../../../src/features/formats/formats.ts'
+import { pauseWhenAway } from '../../../src/formats/screen-schemas.ts'
 import { shellKinds } from '../../../src/kinds.ts'
 
 /** A game whose one content file is a page file holding `page`. */

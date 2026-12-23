@@ -1,14 +1,7 @@
 import { expect, test } from 'bun:test'
 import type { Action } from '@automataframework/core'
-import {
-  type Rect,
-  drawnBox,
-  firstPlaces,
-  gapBetween,
-  pauseOf,
-  shown,
-} from '../../../src/features/touch-places/places.ts'
-import { uncoveredBox } from '../../../src/features/uncovered-view/box.ts'
+import { type Rect, drawnBox, firstPlaces, gapBetween, pauseOf, shown } from '../../../src/touch-layout/places.ts'
+import { uncoveredBox } from '../../../src/display/box.ts'
 
 const rectangle = (left: number, top: number, right: number, bottom: number): Rect => ({ left, top, right, bottom })
 const area = rectangle(0, 0, 200, 200)

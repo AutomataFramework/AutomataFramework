@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { keepLanguage, keepSeconds, spokenQuestion } from '../../../src/features/languages/keep.ts'
+import { keepLanguage, keepSeconds, spokenQuestion } from '../../../src/words/keep.ts'
 
 const clock = () => {
   let at = 1000

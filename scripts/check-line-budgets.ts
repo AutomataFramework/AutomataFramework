@@ -31,15 +31,6 @@ function owner(name: string, file: string, order: string[] | undefined) {
       return /\/(pixel|edge-detect)\.js$/.test(file) ? 'pixel-edges' : 'pixel-maths'
     return first
   }
-  // A-05 separates the tool commands and checks.
-  if (name === 'tools' && second === 'commands')
-    return /\/(play|record|replay|shot|smooth)\.ts$/.test(file) ? 'play-commands' : 'commands'
-  if (name === 'tools' && second === 'check') {
-    if (/\/(words|player-words|players|skills)\.ts$/.test(file)) return 'check-words'
-    if (/\/(bake|models|shapes|physics|worlds)\.ts$/.test(file)) return 'check-models'
-    if (/\/(contrast|home-screen|hud|layout|shell|start)\.ts$/.test(file)) return 'check-look'
-    return 'check-content'
-  }
   return first === 'features' ? second : first
 }
 

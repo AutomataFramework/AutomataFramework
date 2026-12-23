@@ -1,5 +1,5 @@
 import { test, expect } from 'bun:test'
-import { createSpeech } from '../../../src/features/speech/speech.ts'
+import { createSpeech } from '../../../src/sound/speech.ts'
 
 test('C54: speech keeps the newest talk, bounds game lines and ignores cancelled callbacks', () => {
   const heard: string[] = []

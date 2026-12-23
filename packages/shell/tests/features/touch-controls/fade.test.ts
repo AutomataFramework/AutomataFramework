@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { ratio, toRgb } from '../../lib/contrast.ts'
-import { strengthOf } from '../../../src/features/touch-controls/fade.ts'
+import { strengthOf } from '../../../src/touch-controls/fade.ts'
 
 test('the buttons show at their own strength for two seconds after a touch, then at 86% at most', () => {
   expect(strengthOf(1, 500, false)).toBe(1)
@@ -18,7 +18,7 @@ test('while they are being moved they never fade', () => {
 })
 
 test('on white, the idle stick and action buttons retain contrast for the scene and labels', () => {
-  const css = readFileSync(new URL('../../../src/features/screens/styles/hud.css', import.meta.url), 'utf8')
+  const css = readFileSync(new URL('../../../src/screens/styles/hud.css', import.meta.url), 'utf8')
   const white: [number, number, number] = [255, 255, 255]
   for (const selector of ['.stick', '.button', '.button.main']) {
     const rule = css

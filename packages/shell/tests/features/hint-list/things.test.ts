@@ -1,7 +1,7 @@
 // What the buttons read from a game's list (step 10a): the things in reach by place, which is lit, and what a screen
 // reader says for them.
 import { expect, test } from 'bun:test'
-import { named, spoken, thingsOf } from '../../../src/features/hint-list/things.ts'
+import { named, spoken, thingsOf } from '../../../src/hint-layout/things.ts'
 
 const hint = (label: string, x: number, lit = false) => ({
   label,

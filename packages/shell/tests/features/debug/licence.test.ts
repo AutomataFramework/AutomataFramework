@@ -2,7 +2,7 @@
 // npm gets the library from the shell's dist/ chunks, whose ids say nothing of "jsimgui": there the line atop the
 // chunk is the only sign, so these cases drive the plugin's two hooks with both kinds of module.
 import { expect, test } from 'bun:test'
-import { debugLicence, keepDebugLicence } from '../../../src/features/debug/licence.ts'
+import { debugLicence, keepDebugLicence } from '../../../src/debug/licence.ts'
 
 type Chunk = { type: 'chunk'; code: string; moduleIds: string[] }
 

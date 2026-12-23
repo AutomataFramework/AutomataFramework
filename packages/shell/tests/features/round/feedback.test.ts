@@ -16,11 +16,11 @@ import {
   takeFeedback,
   win,
 } from '@automataframework/core'
-import { createEvents } from '../../../src/features/bus/bus.ts'
-import { createViewer } from '../../../src/features/replay/viewer.ts'
-import { keepRounds } from '../../../src/features/round/round.ts'
-import { createSettings } from '../../../src/features/settings/settings.ts'
-import { connectSound } from '../../../src/features/sound/sound.ts'
+import { createEvents } from '../../../src/events/bus.ts'
+import { createViewer } from '../../../src/replay/viewer.ts'
+import { keepRounds } from '../../../src/round/round.ts'
+import { createSettings } from '../../../src/settings/settings.ts'
+import { connectSound } from '../../../src/sound/sound.ts'
 
 const game: Game<{}> = {
   init: () => ({}),

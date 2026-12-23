@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { createTimedScreen, takesFocus } from '../../../src/features/flow/timed.ts'
+import { createTimedScreen, takesFocus } from '../../../src/round/timed.ts'
 import { handClock } from '../../lib/hand-clock.ts'
 
 test('a splash with skipAfter cannot be skipped until then, and moves on by itself at after', () => {

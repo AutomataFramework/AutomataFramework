@@ -1,6 +1,6 @@
 import { changeFile, expect, frames, framed, open, screenIs, test } from '../lib/fixture.ts'
 import { send } from '../lib/game-pieces.ts'
-import { gapBetween } from '../../src/features/touch-places/places.ts'
+import { gapBetween } from '../../src/touch-layout/places.ts'
 
 const goal = {
   type: 'text',

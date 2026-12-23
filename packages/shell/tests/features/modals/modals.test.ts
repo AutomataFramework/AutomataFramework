@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { type Dialog, createModals } from '../../../src/features/modals/modals.ts'
+import { type Dialog, createModals } from '../../../src/dialogs/modals.ts'
 
 const card = (title: string, ids: string[] = ['ok']): Dialog => ({
   title,

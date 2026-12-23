@@ -3,7 +3,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, symlinkSync, rmSync } from 'node
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { loadGame } from '@automataframework/core'
-import { main } from '../../../../tools/src/features/commands/registry.ts'
+import { main } from '../../../../tools/src/commands/registry.ts'
 import { sceneCheck3D, sceneKinds3D, resolveScene3D } from '../../../src/scene.ts'
 import { manifest } from '../../lib/blockout/game.ts'
 import { glb, splatFile } from '../../lib/glb.ts'

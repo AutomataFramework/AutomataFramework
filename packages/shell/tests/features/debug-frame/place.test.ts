@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { firstClear, isDrag, openSize, placeInside } from '../../../src/features/debug-frame/place.ts'
+import { firstClear, isDrag, openSize, placeInside } from '../../../src/debug/place.ts'
 
 const page = { width: 640, height: 360 }
 const bar = { width: 150, height: 44 }

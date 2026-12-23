@@ -2,7 +2,7 @@ import { svelte } from '@sveltejs/vite-plugin-svelte'
 import tailwindcss from '@tailwindcss/vite'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
-import { debugLicence } from './src/features/debug/licence.ts'
+import { debugLicence } from './src/debug/licence.ts'
 
 // `dist/index.js`, the Vite plugin `dist/vite.js`, the Node-safe kinds `dist/kinds.js` and the dev-only `dist/live.js`, with the screens' Svelte compiled in and their styles (Tailwind's too) carried inside it, plus the
 // `?debug` window's own chunks (below). The other packages, Svelte's runtime and every runtime package (anime.js for the
@@ -30,7 +30,7 @@ export const external = [
 export const debugAliases = [
   {
     find: /^\.\/loader-(freetype-extensions|freetype|extensions)\.js$/,
-    replacement: fileURLToPath(new URL('src/features/debug/unused-loader.ts', import.meta.url)),
+    replacement: fileURLToPath(new URL('src/debug/unused-loader.ts', import.meta.url)),
   },
 ]
 
@@ -45,7 +45,7 @@ export default defineConfig({
     lib: {
       entry: {
         kit: 'src/kit.ts',
-        'kit-node': 'src/features/kit/pure.ts',
+        'kit-node': 'src/first-steps/pure.ts',
         index: 'src/index.ts',
         vite: 'src/vite.ts',
         kinds: 'src/kinds.ts',

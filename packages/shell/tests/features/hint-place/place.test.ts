@@ -9,7 +9,7 @@ import {
   markerPlace,
   touchHeight,
   touchWidth,
-} from '../../../src/features/hint-place/place.ts'
+} from '../../../src/hint-layout/place.ts'
 import {
   type Box,
   type BoxShape,
@@ -18,7 +18,7 @@ import {
   firstPlaces,
   gapBetween,
   pauseOf,
-} from '../../../src/features/touch-places/places.ts'
+} from '../../../src/touch-layout/places.ts'
 
 const action = (id: string, kind: 'button' | 'stick') => ({ id, label: id, kind, keys: [], pad: [] })
 /** A stick and `count` buttons at their first places in a box of `shape`, drawn as the touch controls draw them. */

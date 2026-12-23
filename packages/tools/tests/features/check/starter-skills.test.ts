@@ -17,8 +17,8 @@ import * as drawing from '../../../../2d/src/index.ts'
 import * as core from '@automataframework/core'
 import { install3D } from '../../lib/install-3d.ts'
 import { create } from '../../../../create-automata/src/index.ts'
-import { places, skillProblems } from '../../../src/features/check/skills.ts'
-import { loadCommands } from '../../../src/features/commands/registry.ts'
+import { places, skillProblems } from '../../../src/check-words/packages/skills.ts'
+import { loadCommands } from '../../../src/commands/registry.ts'
 import { cli, mcp } from '../../lib/tools.ts'
 
 const tools = join(import.meta.dir, '../../..')

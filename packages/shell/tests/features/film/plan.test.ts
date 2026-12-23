@@ -1,7 +1,7 @@
 // Criterion 11a: what a saved video and picture are called, and how sharp the video is.
 import { expect, test } from 'bun:test'
 import { ticksFromSeconds } from '@automataframework/core'
-import { audioFrames, bitrateFor, fileName } from '../../../src/features/film/plan.ts'
+import { audioFrames, bitrateFor, fileName } from '../../../src/film/plan.ts'
 
 test('the bit rate is 0.15 bits a pixel a frame at 60 frames a second: 8.3 Mbit/s at 1280 by 720', () => {
   expect(bitrateFor(1280, 720)).toBe(8_294_400)

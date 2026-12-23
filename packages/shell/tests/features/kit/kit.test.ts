@@ -1,5 +1,5 @@
 import { expect, expectTypeOf, test } from 'bun:test'
-import { classes, sidesFrom2D } from '../../../src/features/kit/pure.ts'
+import { classes, sidesFrom2D } from '../../../src/first-steps/pure.ts'
 
 test('E27 · the kit exposes theme classes and geometry without a page', () => {
   expect(classes.title).toContain('font-title')

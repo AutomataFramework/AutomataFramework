@@ -3,7 +3,7 @@ import { expect, test } from 'bun:test'
 import { mkdtempSync, readFileSync, readdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { loadCommands, main } from '../../../src/features/commands/registry.ts'
+import { loadCommands, main } from '../../../src/commands/registry.ts'
 import { toolNames } from '../../lib/tools.ts'
 
 const commands = await loadCommands(process.cwd())

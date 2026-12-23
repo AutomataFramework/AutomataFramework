@@ -725,11 +725,11 @@ const longActions = [
 }))
 
 test('RST-99: a paged line at its final width fits hints on the first resize', async ({ page }) => {
-  const code = await bundle(join(import.meta.dirname, '../../src/features/hint-pages/pages.ts'))
+  const code = await bundle(join(import.meta.dirname, '../../src/hints/pages.ts'))
   await page.setContent('<div style="display:flex;width:120px"><span>Walk W</span><span>Pause Esc</span></div>')
   const result = await page.evaluate(async (source) => {
     const url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }))
-    const { pages }: typeof import('../../src/features/hint-pages/pages.ts') = await import(url)
+    const { pages }: typeof import('../../src/hints/pages.ts') = await import(url)
     const line = document.querySelector('div')!
     for (const hint of line.querySelectorAll('span')) hint.style.flex = '0 0 80px'
     // Deliver one callback before the font promise or a component update can measure the line.

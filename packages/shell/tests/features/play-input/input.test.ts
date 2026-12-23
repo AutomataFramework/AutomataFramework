@@ -1,14 +1,14 @@
 import { expect, test } from 'bun:test'
 import { atom } from 'nanostores'
 import { type Game, createContext, createFeed, newState, provide } from '@automataframework/core'
-import { playInput } from '../../../src/features/play-input/input.ts'
-import { createEvents } from '../../../src/features/bus/bus.ts'
-import { wireGame } from '../../../src/features/game-port/game.ts'
-import { commandFeed } from '../../../src/features/play-input/commands.ts'
-import { createPauseHolders } from '../../../src/features/pause-holders/holders.ts'
-import { createGameScreens } from '../../../src/features/select-stack/screens.ts'
-import { storyPort } from '../../../src/features/story-port/story.ts'
-import type { View } from '../../../src/features/host/host.ts'
+import { playInput } from '../../../src/play-input/input.ts'
+import { createEvents } from '../../../src/events/bus.ts'
+import { wireGame } from '../../../src/game-port/game.ts'
+import { commandFeed } from '../../../src/play-input/commands.ts'
+import { createPauseHolders } from '../../../src/events/holders.ts'
+import { createGameScreens } from '../../../src/selection/screens.ts'
+import { storyPort } from '../../../src/game-port/story.ts'
+import type { View } from '../../../src/host/host.ts'
 
 test('CAM-30 only an unexpected lock loss during play pauses', () => {
   Object.assign(globalThis, { window: new EventTarget() })

@@ -18,6 +18,6 @@
     "src/live.ts",
     "src/svelte.d.ts",
     "src/lib/css.d.ts",
-    "src/features/letters/shipped.d.ts"
+    "src/words/shipped.d.ts"
   ]
 }

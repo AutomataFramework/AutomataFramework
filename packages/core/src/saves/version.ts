@@ -1,6 +1,6 @@
 import { type Problem, type Result, ok } from '../lib/result.ts'
 import { problem } from '../kinds/problems.ts'
-import type { Entities } from '../world/snapshot.ts'
+import type { Entities } from '../snapshot/snapshot.ts'
 import type { VersionStep } from '../world/versions.ts'
 
 /** A saved world as a `world` step reads and returns it: the game part, and one plain record per entity. */

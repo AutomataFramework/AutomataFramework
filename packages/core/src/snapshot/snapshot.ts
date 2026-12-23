@@ -1,6 +1,6 @@
 import { $internal, type Entity, type World } from 'koota'
-import { type NamedTrait, checkListed, namedTraits } from './traits.ts'
-import { creationOrder, heldIn, quietly } from './world.ts'
+import { type NamedTrait, checkListed, namedTraits } from '../world/traits.ts'
+import { creationOrder, heldIn, quietly } from '../world/world.ts'
 
 /** A world's entities as plain JSON: one object per entity, its trait values keyed by the trait's name. */
 export type Entities = Record<string, unknown>[]

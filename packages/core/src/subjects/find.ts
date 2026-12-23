@@ -4,7 +4,7 @@ import type { FoundSubject, SharedKey, Simulation, SimulationView, Subject } fro
 import { checking } from '../lib/development.ts'
 import type { Place } from '../view/stage.ts'
 import { hostOf } from '../world/host.ts'
-import { entitiesOf } from '../world/snapshot.ts'
+import { entitiesOf } from '../snapshot/snapshot.ts'
 import { subjectName, traitOf } from '../world/traits.ts'
 
 type Thing = Omit<FoundSubject, 'player'> & { move(simulation: Simulation, place: Place): void }

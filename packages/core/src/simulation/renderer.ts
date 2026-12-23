@@ -6,7 +6,7 @@ import { planOf } from '../engine/plan.ts'
 import { checking } from '../lib/development.ts'
 import { stopAll } from '../lib/stop-all.ts'
 import type { EnginePlan, Renderer, RendererKey, RendererOptions, Simulation } from '../engine/types.ts'
-import { motionHistory } from './motion.ts'
+import { motionHistory } from '../view/motion.ts'
 import { hashJson } from '../lib/hash-json.ts'
 import { clamp } from '../numbers/numbers.ts'
 import { runOf } from './run.ts'
@@ -57,9 +57,9 @@ export async function openRenderer(plan: EnginePlan, options: RendererOptions): 
     development: checking,
     previous: history.previous,
     beforeTick(view) {
-      check()
+      if (destroyed) check()
       if (view.plan !== plan) throw Error('Use the same engine plan for rendering and simulation.')
-      history.beforeTick(view)
+      history.beforeTick(runOf(view as Simulation).view)
       tickProgress = 0
     },
     [frame](time, progress, run) {

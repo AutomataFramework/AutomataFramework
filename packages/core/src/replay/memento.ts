@@ -1,4 +1,4 @@
-import { type SimulationHost, createSimulationHost } from '../world/host.ts'
+import { type SimulationHost, createSimulationHost, type InsideHost } from '../world/host.ts'
 import type { Inputs, State } from '../runtime/game.ts'
 import { type Serialized, restoreState, serialize } from '../runtime/serialize.ts'
 
@@ -39,7 +39,7 @@ export function restoreMemento<GameState>(saved: Memento<GameState>, own = creat
   const copy = structuredClone(saved)
   const back = restoreState(copy.state, own)
   if (!back.ok) throw new Error(`A replay has a "${back.missing}" this game does not have.`)
-  if (!copy.loaded) delete own.loaded
+  if (!copy.loaded) (own as InsideHost).loaded = undefined
   own.now = copy.now
   own.seen = copy.seen ?? copy.now
   own.masked = copy.masked ?? []

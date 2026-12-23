@@ -2,7 +2,7 @@ import type { Entity } from 'koota'
 import type { SimulationState } from '../engine/types.ts'
 import type { TweenItem, TweenState } from '../numbers/tween-items.ts'
 import { type SimulationHost, existingWorld } from '../world/host.ts'
-import { type Entities, entitiesOf, restore, snapshot } from '../world/snapshot.ts'
+import { type Entities, entitiesOf, restore, snapshot } from '../snapshot/snapshot.ts'
 
 type Tweened = Pick<SimulationState, 'tweens' | 'scenes'>
 

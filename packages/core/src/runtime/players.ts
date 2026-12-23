@@ -2,8 +2,6 @@ import type { Simulation } from '../engine/types.ts'
 import { type Inputs, type SimulationHost, hostOf } from '../world/host.ts'
 import type { State } from '../world/types.ts'
 
-export { startingPlayers } from '../simulation/input.ts'
-
 const absent = (input: Inputs[number] | undefined) => input?.away || input?.turned
 const unchanged: readonly number[] = Object.freeze([])
 

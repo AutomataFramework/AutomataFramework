@@ -1,6 +1,6 @@
 import type { Renderer, Simulation } from '../engine/types.ts'
 import { rendererHost } from '../simulation/renderer.ts'
-import type { Listener2D, SimulationHost } from '../world/host.ts'
+import { type Listener2D, type SimulationHost, type InsideHost } from '../world/host.ts'
 import { type Vector2D, distance2D } from '../numbers/vector-2d.ts'
 import { clamp } from '../numbers/numbers.ts'
 
@@ -30,7 +30,7 @@ export function listenFrom2D(renderer: Renderer, position2D: Vector2D, width: nu
 }
 export function takeListener2D(own: SimulationHost): Listener2D | undefined {
   const current = own.listener2D
-  delete own.listener2D
+  if (current) (own as InsideHost).listener2D = undefined
   return current
 }
 export function placeSound2D(position2D: Vector2D, listener: Listener2D, { near, far } = { near: 200, far: 900 }) {

@@ -1,6 +1,6 @@
-import { createSimulationHost, type SimulationHost } from '../world/host.ts'
+import { createSimulationHost, type InsideHost, type SimulationHost } from '../world/host.ts'
 import { type Game, type Playable, type Inputs, type Start, type State, newState } from '../runtime/game.ts'
-import { startingPlayers } from '../runtime/players.ts'
+import { startingPlayers } from '../simulation/input.ts'
 import { step } from '../runtime/tick.ts'
 import { upgrade } from '../content/upgrade.ts'
 import { hashState } from './hash.ts'
@@ -127,6 +127,6 @@ export function replayPlay<GameState>(
     const hash = hashState(state)
     return { state, hash, same: hash === file.end.hash && state.tick === file.end.tick }
   } finally {
-    if (!wasReplaying) delete own.replaying
+    if (!wasReplaying) (own as InsideHost).replaying = undefined
   }
 }

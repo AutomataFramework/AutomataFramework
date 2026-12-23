@@ -40,8 +40,8 @@ export type { SimulationHost } from './world/host.ts'
 export { position2D, relation, subjectName, inScene, trait } from './world/traits.ts'
 export type { RequiredTraits } from './world/required-traits.ts'
 export { findSubject, placeSubject } from './subjects/find.ts'
-export { entitiesOf, entityCounts, restore, snapshot } from './world/snapshot.ts'
-export type { Entities } from './world/snapshot.ts'
+export { entitiesOf, entityCounts, restore, snapshot } from './snapshot/snapshot.ts'
+export type { Entities } from './snapshot/snapshot.ts'
 // The ECS types a game's code names, so it needs no import of its own from Koota.
 export type { Entity, Trait, World } from 'koota'
 export { rulesSchema }

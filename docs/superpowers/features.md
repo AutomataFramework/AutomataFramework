@@ -697,6 +697,8 @@ For tests that assemble a title at runtime, the table shows the title expression
 | A mistake in a screen file is written on the page with its file, line and a fix | `packages/shell/tests/journeys/files.spec.ts` | "a mistake in a screen file is written on the page with its file, line and a fix, and no game starts" |
 | A flow that points at a missing screen says which | `packages/shell/tests/journeys/files.spec.ts` | "a flow that points at a screen it does not have says which, and no game starts" |
 | A mistake in a listed file names the file, the line and the fix | `packages/core/tests/features/content/load.test.ts` | "a mistake in a listed file names the file, the line and the fix" |
+| Build a game from shared things and starting values | `packages/core/tests/features/engine/definition.test.ts` | "a definition builds a reusable plan and restores named things and started values together" |
+| Report nested state changes on their exact tick | `packages/core/tests/features/engine/definition.test.ts` | "the change log keeps each tick and nested path even when commands run before systems" |
 | Run systems in order from startup through drawing | `packages/core/tests/features/engine/engine.test.ts` | "the four schedules respect phases, constraints, registration order and conditions" |
 | Keep inputs, effects and saved objects separate across runs | `packages/core/tests/features/engine/engine.test.ts` | "simulations share a plan but own their inputs, effects, saved objects and caches" |
 | Replay the same inputs through either engine interface | `packages/core/tests/features/engine/determinism.test.ts` | "the old calls and explicit simulation match the seeded parent hashes at every checkpoint" |

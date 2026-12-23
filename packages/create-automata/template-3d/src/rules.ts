@@ -1,3 +1,4 @@
+import type { Simulation } from '@automataframework/core'
 import { moveDirection3D } from '@automataframework/3d/scene'
 import {
   type State,
@@ -5,7 +6,6 @@ import {
   checkpoint,
   clamp,
   clampLength2D,
-  content,
   distance2D,
   position2D,
   scale2D,
@@ -14,13 +14,12 @@ import {
 } from '@automataframework/core'
 import { type Level, type Progress, goal, player } from './things.ts'
 
-// Keep the figure and camera inside the courtyard.
 const right = 248
 const bottom = 156
 
 /** The figure moves with the WASD keys or a stick. */
-export function move(state: State<Progress>): void {
-  state.world.query(position2D, player).updateEach(([at]) => {
+export function move(state: State<Progress>, _inputs: unknown, simulation: Simulation<Progress>): void {
+  simulation.entities.query(position2D, player).updateEach(([at]) => {
     // 2 pixels a tick along the stick; two keys at once go no faster than one.
     const [x, y] = stick('move')
     const direction = moveDirection3D(clampLength2D({ x, y }, 1), state.game.camera.yaw)
@@ -35,15 +34,15 @@ export function move(state: State<Progress>): void {
  * At the gold cube, count it in the store, mark a checkpoint (the game saves itself there), then move it to its
  * next spot, or win after the last one.
  */
-export function reach(state: State<Progress>): void {
-  const me = state.world.queryFirst(player, position2D)?.get(position2D)
-  const target = state.world.queryFirst(goal, position2D)
+export function reach(state: State<Progress>, _inputs: unknown, simulation: Simulation<Progress>): void {
+  const me = simulation.entities.queryFirst(player, position2D)?.get(position2D)
+  const target = simulation.entities.queryFirst(goal, position2D)
   const there = target?.get(position2D)
   if (!me || !target || !there || distance2D(there, me) >= 12) return
   const reached = state.game.reached + 1
-  state.store.setKey('reached', reached)
+  simulation.game.reached = reached
   checkpoint()
-  const next = content<Level>('level').goals[reached]
+  const next = simulation.content<Level>('level', 'level').goals[reached]
   if (next) target.set(position2D, { x: next[0], y: next[1] })
   else win(state)
 }

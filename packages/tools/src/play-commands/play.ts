@@ -6,6 +6,10 @@ import { join } from 'node:path'
 import {
   type Content,
   type Game,
+  type GameDefinition,
+  engineFor,
+  gameFromPlan,
+  contentSet,
   type Inputs,
   type Result,
   hashState,
@@ -25,7 +29,8 @@ const problem = (file: string, message: string, fix: string): Result<never> => f
 
 /** The game's content files, then its code from `src/game.ts`, which runs in plain Node with no screen. */
 export async function loadCode(cwd: string): Promise<Result<Loaded>> {
-  const loaded = await loadGame(async (path) => coreText(path, await readFile(join(cwd, 'public', path), 'utf8')))
+  const read = async (path: string) => coreText(path, await readFile(join(cwd, 'public', path), 'utf8'))
+  const loaded = await loadGame(read)
   if (!loaded.ok) return fail(loaded.problems.map((found) => ({ ...found, file: `public/${found.file}` })))
   const reader = await readerFor(cwd)
   const { manifest } = loaded.value
@@ -43,14 +48,28 @@ export async function loadCode(cwd: string): Promise<Result<Loaded>> {
   const file = join(cwd, 'src', 'game.ts')
   const fix = 'Put the game in src/game.ts, as `export const game = { init, update, draw }`.'
   if (!existsSync(file)) return problem('src/game.ts', 'The game code is not there.', fix)
-  let code: { game?: Game<unknown> }
+  let code: { game?: Game<unknown> | GameDefinition<unknown> }
   try {
-    code = await importFresh<{ game?: Game<unknown> }>(file)
+    code = await importFresh<{ game?: Game<unknown> | GameDefinition<unknown> }>(file)
   } catch (error) {
     const why = (error instanceof Error ? error.message : String(error)).split('\n')[0]
     return problem('src/game.ts', `The game code stopped before it could start: ${why}`, 'Fix that, then try again.')
   }
-  if (typeof code.game?.update !== 'function' || typeof code.game.init !== 'function')
+  if (code.game && !('init' in code.game) && (code.game.start || code.game.shared || code.game.systems)) {
+    const { plan } = await engineFor(code.game).build({
+      content: contentSet(),
+      read: (path) => readFile(join(cwd, 'public', path)),
+    })
+    const files = plan.kinds.size ? await loadGame(read, undefined, { kinds: Object.fromEntries(plan.kinds) }) : loaded
+    if (!files.ok) return fail(files.problems.map((found) => ({ ...found, file: 'public/' + found.file })))
+    return ok({ ...files.value, game: gameFromPlan(code.game, plan) })
+  }
+  if (
+    !code.game ||
+    !('init' in code.game) ||
+    typeof code.game.update !== 'function' ||
+    typeof code.game.init !== 'function'
+  )
     return problem('src/game.ts', 'It does not share a game with `init` and `update`.', fix)
   return ok({ ...loaded.value, game: code.game })
 }

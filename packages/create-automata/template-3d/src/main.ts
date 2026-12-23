@@ -1,7 +1,6 @@
-import { context, motionLevel, provide, wasPressed } from '@automataframework/core'
+import type { Progress } from './things.ts'
+import { context, set, type Simulation, motionLevel, provide, wasPressed } from '@automataframework/core'
 import { openStage3D, readBuiltScene3D, readLightField3D, type Stage3D } from '@automataframework/3d'
-import { figureKinds3D } from '@automataframework/3d/scene'
-import { sectorsKinds3D } from '@automataframework/build-3d/plan'
 import { modernLook3D } from '@automataframework/modern-3d'
 import { vintageLook3D } from '@automataframework/vintage-3d'
 import { startGame } from '@automataframework/shell'
@@ -20,23 +19,33 @@ const look = () => (stage.look3D().lighting === 'physical' ? 'modern' : 'vintage
 startGame(
   {
     ...game,
-    update(state, input) {
-      if (wasPressed('switch-look')) stage.setLook3D(look() === 'modern' ? 'vintage' : 'modern')
-      return game.update(state, input)
-    },
-    draw(state) {
-      const lessMotion = !!motionLevel()
-      if (lessMotion !== stage.look3D().lessMotion) stage.setLook3D({ lessMotion })
-      vintage.update({
-        contactPools: [{ position3D: state.game.previous, radius: 0.58, strength: 0.67 }, goalContact(state)],
-      })
-      game.draw?.(state)
+    systems: {
+      ...game.systems,
+      onTick: [
+        () => {
+          if (wasPressed('switch-look')) stage.setLook3D(look() === 'modern' ? 'vintage' : 'modern')
+        },
+        ...(game.systems?.onTick ?? []),
+      ],
+      draw: [
+        set<Progress, Simulation<Progress>>('look', [
+          (state, _inputs, simulation) => {
+            const lessMotion = !!motionLevel()
+            if (lessMotion !== stage.look3D().lessMotion) stage.setLook3D({ lessMotion })
+            vintage.update({
+              contactPools: [
+                { position3D: state.game.previous, radius: 0.58, strength: 0.67 },
+                goalContact(simulation),
+              ],
+            })
+          },
+        ]),
+        ...(game.systems?.draw ?? []),
+      ],
     },
   },
   {
-    kinds: { ...figureKinds3D, ...sectorsKinds3D },
     async stage(options) {
-      // Keep the shell's figure registry across the asynchronous room loads.
       const own = context()
       const lightField = readLightField3D(await built('light.bin'))
       const scene = readBuiltScene3D(await built('shell.glb'), {

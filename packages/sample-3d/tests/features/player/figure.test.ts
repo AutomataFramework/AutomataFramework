@@ -1,7 +1,7 @@
 import { test, expect, afterAll } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { newState, provide, release, step } from '@automataframework/core'
+import { contentSet, createEngine, createSimulation, newState, provide, release, step } from '@automataframework/core'
 import {
   clips3D,
   figureModelProblems3D,
@@ -24,6 +24,7 @@ makeAssets(undefined, bakeModel3D)
 const { own, content, figures, game } = await loadYard(async (path) => read(path))
 afterAll(() => release(own))
 const { rig, clips } = figures.get('keeper')!
+const { plan } = await createEngine().build()
 const start = { players: 1, seed: 17 }
 function joint(state: ReturnType<typeof newState>, name: string) {
   const pose = state.world.queryFirst(pose3D)!.get(pose3D)!
@@ -75,7 +76,8 @@ test('G3D-12 plant across adjacent stairs, reach the quay post and limit head ya
   provide(own, () => {
     const state = newState(game, start)
     const { capsule, solver } = state.game
-    const scene = harbour().scene
+    using simulation = createSimulation(plan, contentSet(own), start)
+    const scene = harbour(simulation).scene
     const object = (id: string) => scene.objects.find((item) => item.id === id)!.world
     const flight = object('flight')
     capsule.facing3D = { x: 1, y: 0, z: 0 }

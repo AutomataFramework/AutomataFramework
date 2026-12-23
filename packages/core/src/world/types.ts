@@ -27,6 +27,7 @@ export type State<GameState> = {
   readonly store: GameStore<GameState>
 }
 export type Start = {
+  owned?: readonly string[]
   players: number
   /** Ids of the players here at the start. Omit when every place is taken. */
   here?: number[]

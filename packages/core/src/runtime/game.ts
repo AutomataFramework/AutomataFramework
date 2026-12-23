@@ -1,19 +1,29 @@
 import type { Start, State } from '../world/types.ts'
-import { bindParts, runParts } from './parts.ts'
+import { bindParts, registerPart, runParts } from './parts.ts'
 import { clamp } from '../numbers/numbers.ts'
 import type { World } from 'koota'
-import { type Command, type Context, type Inputs, context, reset } from '../world/context.ts'
+import { type Command, type Context, type Inputs, context, partOf, reset } from '../world/context.ts'
 import { startingPlayers } from '../simulation/input.ts'
 import { storeOf, withStore } from '../world/store.ts'
 import { runGroup, synchronous } from '../schedule/system-groups.ts'
-import type { Systems } from '../engine/types.ts'
+import { gameBuilder } from './definition.ts'
+import type { GameDefinition } from '../engine/definition.ts'
+import { renderFrame } from '../simulation/renderer.ts'
+import type { DeepReadonly } from '../content-set/snapshot.ts'
+import type { EnginePlan, Renderer, Systems } from '../engine/types.ts'
 import { initialState, makeRun, runOf } from '../simulation/run.ts'
-import { makePlan, group } from '../engine/plan.ts'
+import { makePlan, group, planOf } from '../engine/plan.ts'
 import { snapshotOf } from '../content-set/snapshot.ts'
 
 export type { Command, Inputs, PlayerInput } from '../world/context.ts'
 export type { Player, Start, State } from '../world/types.ts'
+const planKey = Symbol('definition plan')
+const adapters = Symbol('game definitions')
+export type Playable<GameState> =
+  Game<GameState> | (GameDefinition<GameState> & { init?: never; draw?(state: State<GameState>): void })
+
 export type Game<GameState> = {
+  readonly [planKey]?: EnginePlan
   /** Refuse checkpoints that would resume at a bad moment. */
   canAutosave?(state: State<GameState>): boolean
   /**
@@ -56,10 +66,64 @@ export function attach<GameState>(state: Omit<State<GameState>, 'world' | 'store
   return withStore(withWorld(state), storeOf()) as unknown as State<GameState>
 }
 
-export function newState<GameState>(game: Game<GameState>, given: Start): State<GameState> {
+/** Keep the synchronous game ports usable while the shell, rollback and plays move to plans. */
+export function gameFromPlan<GameState>(
+  definition: GameDefinition<GameState>,
+  plan: EnginePlan = gameBuilder(definition).prepare().plan,
+  renderer?: Renderer,
+): Game<GameState> {
+  const active = (state: State<GameState>) => gameRun(game, state)
+  const game: Game<GameState> = {
+    [planKey]: plan,
+    version: plan.version,
+    init: () => ({}) as GameState,
+    update: (state) => state,
+    ...(definition.systems && { systems: definition.systems }),
+    ...(renderer && {
+      draw(state) {
+        renderFrame(active(state).simulation, renderer, 0, 1, false)
+      },
+    }),
+    ...(definition.command && {
+      command(state, command, player) {
+        definition.command!(active(state).simulation, command, player)
+      },
+    }),
+    ...(definition.holds && { holds: (state, player) => definition.holds!(active(state).view, player) }),
+    ...(definition.canAutosave && { canAutosave: (state) => definition.canAutosave!(active(state).view) }),
+    ...(definition.carry && { carry: (state) => definition.carry!(active(state).view) }),
+    ...(definition.plus && { plus: (state) => definition.plus!(active(state).view) }),
+    ...(definition.retry && {
+      retry(restored, lost) {
+        definition.retry!(restored.game, lost.game as DeepReadonly<GameState>)
+      },
+    }),
+  }
+  return game
+}
+
+export function playable<GameState>(source: Playable<GameState>): Game<GameState> {
+  if (source.init) return source
+  const games = partOf(adapters, () => new WeakMap<GameDefinition<GameState>, Game<GameState>>())
+  let game = games.get(source)
+  if (!game) {
+    const { plan } = gameBuilder(source).prepare()
+    game = gameFromPlan(source, plan)
+    if (source.draw) game.draw = source.draw
+    games.set(source, game)
+  }
+  return game
+}
+
+export function newState<GameState>(source: Game<GameState>, given: Start): State<GameState>
+export function newState<GameState>(source: Playable<GameState>, given: Start): State<GameState>
+export function newState<GameState>(source: Playable<GameState>, given: Start): State<GameState> {
+  const game = playable(source)
   reset()
   const start = startingPlayers(given)
-  const state = attach<GameState>(initialState(start, game.init(start, context().world)))
+  const initial = initialState(start, game.init(start, context().world))
+  if (game[planKey]) bindParts(initial)
+  const state = game[planKey] ? (withWorld(initial) as State<GameState>) : attach<GameState>(initial)
   const run = gameRun(game, state)
   run.start(start)
   return state
@@ -69,14 +133,16 @@ export function newState<GameState>(game: Game<GameState>, given: Start): State<
  * Runs the game's `reload` group once, with no inputs, after a changed content file was taken (`takeReloaded`).
  * The shell calls it between two steps, never inside one. A game with no `reload` group does nothing more.
  */
-export function runReload<GameState>(game: Game<GameState>, state: State<GameState>): void {
-  runGroup(game.systems, 'reload', state, [])
+export function runReload<GameState>(source: Playable<GameState>, state: State<GameState>): void {
+  const game = playable(source)
+  if (!game.systems?.reload) return
+  runGroup(game.systems, 'reload', state, [], gameRun(game, state).simulation)
 }
 
-export const win = (state: State<unknown>): void => {
+export const win = (state: Pick<State<unknown>, 'outcome'>): void => {
   state.outcome ??= 'win'
 }
-export const lose = (state: State<unknown>): void => {
+export const lose = (state: Pick<State<unknown>, 'outcome'>): void => {
   state.outcome ??= 'lose'
 }
 
@@ -143,15 +209,16 @@ export function gameRun<GameState>(game: Game<GameState>, state: State<GameState
   const own = context()
   type Active = { game: Game<GameState>; run: ReturnType<typeof runOf<GameState>> }
   const active = own.parts.get(legacyKey) as Active | undefined
-  if (active?.game === game) {
+  if (active?.game === game && (!game[planKey] || active.run.state === state)) {
     active.run.replace(state)
     return active.run
   }
+  active?.run.detach()
   function update() {
     const before = run.state as State<GameState>
     const { seen } = own
-    runGroup(game.systems, 'input', before, seen)
-    runGroup(game.systems, 'update', before, seen)
+    runGroup(game.systems, 'input', before, seen, simulation)
+    runGroup(game.systems, 'update', before, seen, simulation)
     const next = game.update(before, seen)
     let returned = before
     if (next !== before) {
@@ -160,23 +227,35 @@ export function gameRun<GameState>(game: Game<GameState>, state: State<GameState
       run.replace(returned)
     }
     runParts(returned, 'step')
-    runGroup(game.systems, 'late', returned, seen)
+    runGroup(game.systems, 'late', returned, seen, simulation)
   }
-  const plan = makePlan([], {
-    systems: [
-      {
-        onStart: [() => runGroup(game.systems, 'start', run.state as State<GameState>, [])],
-        onTick: [group('game', [update])],
-      },
-    ],
-    traits: [],
-    keys: [],
-    observers: [],
-    versions: [],
-    kinds: [],
-  })
+  const plan =
+    game[planKey] ??
+    makePlan([], {
+      systems: [
+        {
+          onStart: [() => runGroup(game.systems, 'start', run.state as State<GameState>, [], simulation)],
+          onTick: [group('game', [update])],
+        },
+      ],
+      traits: [],
+      keys: [],
+      observers: [],
+      versions: [],
+      kinds: [],
+    })
   const simulation = makeRun(plan, snapshotOf([], {}, 0), state, own)
   const run = runOf(simulation)
   own.parts.set(legacyKey, { game, run })
+  if (game[planKey] && planOf(plan).keys.size) {
+    registerPart<GameState>({
+      save: run.saveShared,
+      load: run.restoreShared,
+      stop() {
+        own.parts.delete(legacyKey)
+        run.detach()
+      },
+    })
+  }
   return run
 }

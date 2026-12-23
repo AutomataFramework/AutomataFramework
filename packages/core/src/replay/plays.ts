@@ -1,5 +1,5 @@
 import { context } from '../world/context.ts'
-import { type Game, type Inputs, type Start, type State, newState } from '../runtime/game.ts'
+import { type Game, type Playable, type Inputs, type Start, type State, newState } from '../runtime/game.ts'
 import { startingPlayers } from '../runtime/players.ts'
 import { step } from '../runtime/tick.ts'
 import { upgrade } from '../content/upgrade.ts'
@@ -47,7 +47,7 @@ export function addingRuns(runs: Runs = []): { runs: Runs; add(inputs: Inputs): 
 
 /** Steps `state` through `runs`, each tick with a copy of its inputs, stopping after `most` ticks. */
 export function playRuns<GameState>(
-  game: Game<GameState>,
+  game: Playable<GameState>,
   state: State<GameState>,
   runs: Runs,
   most = Number.POSITIVE_INFINITY,
@@ -78,7 +78,7 @@ export function playOf(start: Start, about: { game: string; build: string }, run
 
 /** `about` says which game and build made the play; a replay in CI uses it to find the right one. */
 export function recordPlay<GameState>(
-  game: Game<GameState>,
+  game: Playable<GameState>,
   start: Start,
   about: { game: string; build: string } = { game: '', build: '' },
 ): { push(inputs: Inputs): State<GameState>; finish(): Play } {
@@ -97,6 +97,14 @@ export function recordPlay<GameState>(
 /** Plays the recording again from its seed. `same` says the end is the very one it was recorded with. */
 export function replayPlay<GameState>(
   game: Game<GameState>,
+  play: Play,
+): { state: State<GameState>; hash: string; same: boolean }
+export function replayPlay<GameState>(
+  game: Playable<GameState>,
+  play: Play,
+): { state: State<GameState>; hash: string; same: boolean }
+export function replayPlay<GameState>(
+  game: Playable<GameState>,
   play: Play,
 ): { state: State<GameState>; hash: string; same: boolean } {
   const upgraded = upgrade('play', play)

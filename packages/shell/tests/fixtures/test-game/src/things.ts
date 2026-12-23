@@ -1,6 +1,7 @@
+import type { Simulation } from '@automataframework/core'
 import { drawRect2D, shape2D } from '@automataframework/2d'
 import {
-  type Game,
+  type GameDefinition,
   type State,
   heldTicks,
   hint,
@@ -85,14 +86,14 @@ function inReach(things: Thing[], from: { x: number; y: number }): Thing[] {
 }
 
 /** The test game with things to use, when its test switch asks for them; else the game as it is. */
-export function withThings<GameState>(game: Game<GameState>, search: string): Game<GameState> {
+export function withThings<GameState>(game: GameDefinition<GameState>, search: string): GameDefinition<GameState> {
   const things = thingsFor(search)
   if (things.length === 0) return game
   const seconds = Number(new URLSearchParams(search).get('seconds') ?? 60)
   type Both = GameState & Kept
-  function use(state: State<Both>): void {
+  function use(state: State<Both>, _inputs: unknown, simulation: Simulation<Both>): void {
     // The first player's square: the one thing with a place and no shape (the stars have one).
-    const square = state.world
+    const square = simulation.entities
       .query(position2D)
       .find((entity) => !entity.has(shape2D))
       ?.get(position2D)
@@ -119,9 +120,9 @@ export function withThings<GameState>(game: Game<GameState>, search: string): Ga
       chosen && (chosen.action === 'open' ? heldTicks('use') === holdTicks : wasPressed('use'))
         ? [...state.game.used, `${chosen.thing.name}:${chosen.action}`]
         : state.game.used
-    state.store.setKey('lit', lit)
-    state.store.setKey('reach', names)
-    if (done !== state.game.used) state.store.setKey('used', done)
+    simulation.game.lit = lit
+    simulation.game.reach = names
+    if (done !== state.game.used) simulation.game.used = done
   }
   function draw(): void {
     for (const one of things) {
@@ -129,13 +130,13 @@ export function withThings<GameState>(game: Game<GameState>, search: string): Ga
       drawRect2D(x, y, width, height, one.colour)
     }
   }
-  const both = game as unknown as Game<Both>
+  const both = game as unknown as GameDefinition<Both>
   return {
     ...both,
     // A minute to play, so a journey that does every action by every control ends before the round does; `&seconds=N`
     // makes it N, for a journey that plays a round to its end and watches it again.
-    init: (start) => ({
-      ...both.init(start),
+    start: (start, simulation) => ({
+      ...(both.start!(start, simulation) as Both),
       used: [],
       lit: 0,
       reach: '',
@@ -147,5 +148,5 @@ export function withThings<GameState>(game: Game<GameState>, search: string): Ga
       update: [...(both.systems?.update ?? []), set('things', [use], { after: 'move' })],
       draw: [set('draw things', [draw]), ...(both.systems?.draw ?? [])],
     },
-  } as unknown as Game<GameState>
+  } as unknown as GameDefinition<GameState>
 }

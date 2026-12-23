@@ -1,7 +1,7 @@
 import { modernLook3D } from '@automataframework/modern-3d'
 import { vintageLook3D } from '@automataframework/vintage-3d'
 import { startGame } from '@automataframework/shell'
-import { motionLevel, partOf, wasPressed, type Game } from '@automataframework/core'
+import { motionLevel, partOf, wasPressed, defineGame, set } from '@automataframework/core'
 import { compose3D } from '@automataframework/3d/scene'
 import * as studio from '@automataframework/3d'
 import { studioShell } from '../../camera/src/stage.ts'
@@ -90,31 +90,44 @@ const withTint = (look: studio.FramePipeline3D): studio.FramePipeline3D => ({
 })
 const builtIns = [studio.plainLook3D, studio.automataLook3D].map(studio.framePipeline3D)
 const looks = [vintageLook3D(), modernLook3D(), ...builtIns].map(withTint)
-const paperWings: Game<{ wings: string; tint: string; marks: keyof typeof masks }> = {
-  init: () => ({ wings: 'sun', tint: 'off', marks: 'both' }),
-  update(state) {
-    if (wasPressed('morph')) state.game.wings = state.game.wings === 'sun' ? 'moon' : 'sun'
-    if (wasPressed('tint')) state.game.tint = state.game.tint === 'off' ? 'on' : 'off'
-    if (wasPressed('marks')) state.game.marks = state.game.marks === 'plain' ? 'both' : 'plain'
-    if (wasPressed('swap')) state.game.marks = state.game.marks === 'spots' ? 'bands' : 'spots'
-    return state
+const paperWings = defineGame<[], { wings: string; tint: string; marks: keyof typeof masks }>({
+  traits: [],
+  kinds: [],
+  versions: [],
+  start: () => ({ wings: 'sun', tint: 'off', marks: 'both' }),
+  systems: {
+    onTick: [
+      (simulation) => {
+        const state = simulation.state
+        if (wasPressed('morph')) state.game.wings = state.game.wings === 'sun' ? 'moon' : 'sun'
+        if (wasPressed('tint')) state.game.tint = state.game.tint === 'off' ? 'on' : 'off'
+        if (wasPressed('marks')) state.game.marks = state.game.marks === 'plain' ? 'both' : 'plain'
+        if (wasPressed('swap')) state.game.marks = state.game.marks === 'spots' ? 'bands' : 'spots'
+      },
+    ],
+    draw: [
+      set('draw', [
+        ({ game, tick }) => {
+          const current = partOf(key, () => ({ wings: '' }))
+          if (current.wings !== game.wings) {
+            const part = butterfly(game.wings === 'moon')
+            if (!current.wings)
+              studio.registerFigure3D('wings', [part, butterfly(false, 1), butterfly(false, 2)], { joints })
+            else studio.updateFigure3D('wings', { positions: part.positions, regions: part.regions! })
+            current.wings = game.wings
+          }
+          const phone = innerHeight > innerWidth && innerWidth <= 480
+          const target3D = { ...origin, y: phone ? -0.4 : 0 }
+          studio.camera3D({ position3D: { ...target3D, z: phone ? 4.5 : 3.55 }, target3D })
+          const angle = motionLevel() ? 0 : 0.16 + 0.14 * Math.sin(tick / 12)
+          const wing = (side: number) =>
+            compose3D(origin, { x: 0, z: 0, y: -side * Math.sin(angle), w: Math.cos(angle) })
+          const matrices = [...wing(-1), ...wing(1), ...bind]
+          tag.tint = game.tint
+          studio.drawFigure3D('wings', { matrices }, { owner: 7, layerMask: masks[game.marks], tag })
+        },
+      ]),
+    ],
   },
-  draw({ game, tick }) {
-    const current = partOf(key, () => ({ wings: '' }))
-    if (current.wings !== game.wings) {
-      const part = butterfly(game.wings === 'moon')
-      if (!current.wings) studio.registerFigure3D('wings', [part, butterfly(false, 1), butterfly(false, 2)], { joints })
-      else studio.updateFigure3D('wings', { positions: part.positions, regions: part.regions! })
-      current.wings = game.wings
-    }
-    const phone = innerHeight > innerWidth && innerWidth <= 480
-    const target3D = { ...origin, y: phone ? -0.4 : 0 }
-    studio.camera3D({ position3D: { ...target3D, z: phone ? 4.5 : 3.55 }, target3D })
-    const angle = motionLevel() ? 0 : 0.16 + 0.14 * Math.sin(tick / 12)
-    const wing = (side: number) => compose3D(origin, { x: 0, z: 0, y: -side * Math.sin(angle), w: Math.cos(angle) })
-    const matrices = [...wing(-1), ...wing(1), ...bind]
-    tag.tint = game.tint
-    studio.drawFigure3D('wings', { matrices }, { owner: 7, layerMask: masks[game.marks], tag })
-  },
-}
+})
 startGame(paperWings, studioShell(studio.openStage3D({ looks }), { tag }))

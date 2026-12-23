@@ -11,7 +11,7 @@ export type DeepReadonly<Value> = Value extends (...parts: never[]) => unknown
 export type ContentSet = {
   readonly revision: number
   readonly hash: string
-  get<Value>(kind: ContentKind<Value>, id: string): DeepReadonly<Value>
+  get<Value>(kind: ContentKind<Value> | Pick<ContentKind, 'name'>, id: string): DeepReadonly<Value>
   ids(kind: ContentKind): readonly string[]
 }
 
@@ -56,7 +56,7 @@ export function snapshotOf(entries: readonly Entry[], files: Files, revision: nu
     ids(kind: ContentKind) {
       return groups.get(kind.name) ?? Object.freeze([])
     },
-    get<Value>(kind: ContentKind<Value>, id: string): DeepReadonly<Value> {
+    get<Value>(kind: ContentKind<Value> | Pick<ContentKind, 'name'>, id: string): DeepReadonly<Value> {
       if (names.get(id) !== kind.name) throw unknownId(kind.name, id, groups.get(kind.name) ?? [])
       return values[id] as DeepReadonly<Value>
     },

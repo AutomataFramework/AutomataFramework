@@ -34,8 +34,12 @@ function poseShow(world: core.World, show: Show) {
   show.tick = active(show).tick
   show.status = show.tick === cast.contactTick3D ? 'tickCue' : 'tickNumber'
 }
-const game: core.Game<Show> = {
-  init(_, world) {
+const game = core.defineGame<[], Show>({
+  traits: [],
+  kinds: [],
+  versions: [],
+  start(_, simulation) {
+    const world = simulation.entities
     for (const id of ['watchman-figure', 'keeper-figure', 'watchman-figure', 'keeper-figure'])
       scene.spawnFigure3D(world, id).add(cast.motion3D)
     motion.reset()
@@ -43,72 +47,82 @@ const game: core.Game<Show> = {
     poseShow(world, show)
     return show
   },
-  update(state) {
-    if (open.toggle() === 'vintage') stage.setLook3D({ bloom: false })
-    const { world, game: show } = state
-    const reset = core.wasPressed('recenter'),
-      change = core.wasPressed('scene')
-    if (reset) Object.assign(show, camera())
-    const turns = scene.lookTurns3D(show.speed, scene.readLook3D(), settings, core.secondsFromTicks(1))
-    for (const turn of Object.values(turns)) {
-      show.yaw += turn.x * 0.01745
-      show.pitch = core.clamp(show.pitch + turn.y * 0.01745, -0.65, 0.4)
-    }
-    const [x, y] = core.stick('move')
-    const cue = core.wasPressed('cue')
-    if (core.wasPressed('hold')) show.hold = !show.hold
-    if (x || cue) show.hold = true
-    let target = active(show).tick + (x ? Math.sign(x) : Number(!show.hold))
-    if (cue) target = cast.contactTick3D
-    if (change) show.scene = show.scene === 'sceneHandoff' ? 'sceneEnsemble' : 'sceneHandoff'
-    if (reset || change || y < -0.6 || target > 240) {
-      target = 0
-      show.hold = false
-    }
-    if (target < active(show).tick || change || reset) {
-      motion.reset()
-      Object.assign(show, players())
-      poseShow(world, show)
-    }
-    while (active(show).tick < target) {
-      if (show.scene === 'sceneHandoff') cast.stepLivePair3D(show.pair)
-      else cast.stepTroupe3D(show.troupe)
-      poseShow(world, show)
-    }
-    return state
+  systems: {
+    onTick: [
+      (simulation) => {
+        const state = simulation.state
+        if (open.toggle() === 'vintage') stage.setLook3D({ bloom: false })
+        const world = simulation.entities
+        const { game: show } = state
+        const reset = core.wasPressed('recenter'),
+          change = core.wasPressed('scene')
+        if (reset) Object.assign(show, camera())
+        const turns = scene.lookTurns3D(show.speed, scene.readLook3D(), settings, core.secondsFromTicks(1))
+        for (const turn of Object.values(turns)) {
+          show.yaw += turn.x * 0.01745
+          show.pitch = core.clamp(show.pitch + turn.y * 0.01745, -0.65, 0.4)
+        }
+        const [x, y] = core.stick('move')
+        const cue = core.wasPressed('cue')
+        if (core.wasPressed('hold')) show.hold = !show.hold
+        if (x || cue) show.hold = true
+        let target = active(show).tick + (x ? Math.sign(x) : Number(!show.hold))
+        if (cue) target = cast.contactTick3D
+        if (change) show.scene = show.scene === 'sceneHandoff' ? 'sceneEnsemble' : 'sceneHandoff'
+        if (reset || change || y < -0.6 || target > 240) {
+          target = 0
+          show.hold = false
+        }
+        if (target < active(show).tick || change || reset) {
+          motion.reset()
+          Object.assign(show, players())
+          poseShow(world, show)
+        }
+        while (active(show).tick < target) {
+          if (show.scene === 'sceneHandoff') cast.stepLivePair3D(show.pair)
+          else cast.stepTroupe3D(show.troupe)
+          poseShow(world, show)
+        }
+      },
+    ],
+    draw: [
+      core.set('draw', [
+        ({ game: show }, _inputs, simulation) => {
+          const world = simulation.entities
+          frame = show.tick
+          const { actors } = active(show)
+          const aspect = stage.canvas.width / stage.canvas.height
+          const pair = actors.length === 2
+          const width = pair ? 2 * (plaza.x - actors[0]!.position3D.x) + 0.78 : 2.42
+          const radius = aspect > 2.4 ? 5.4 : Math.max(4.32, width / (0.65 * aspect) - 0.42)
+          const contactPools = actors.map(({ position3D }) => ({ position3D, radius: 0.44, strength: 0.78 }))
+          look.update({ contactPools })
+          const { x, z } = plaza
+          studio.camera3D({
+            fieldOfView: aspect < 1 ? Math.max(aspect < 0.8 ? 22 : 17.4, width * 7.45) : 36,
+            position3D: at(x - radius * core.sine(show.yaw), 1.94 - show.pitch * 3, z + radius * core.cosine(show.yaw)),
+            target3D: at(x, aspect < 0.8 ? 1.26 : aspect > 2.4 || aspect < 1 ? 1.2 : 0.96, z),
+          })
+          const size = cast.parcelWidth3D
+          const parcel = { scale3D: at(size, size, size), color: '#ce8425', owner: 60100 }
+          if (pair) studio.drawBox3D({ ...parcel, position3D: show.pair.object3D })
+          const entities = [...world.query(scene.pose3D)]
+          actors.forEach((_, i) => {
+            const entity = entities[i]!,
+              pose = entity.get(scene.pose3D)!
+            studio.drawFigure3D(entity.get(scene.rig3D)!.figure, pose, { owner: 60001 + i })
+            const { face } = entity.get(cast.motion3D)!.feet
+            if (!face.mouth && !face.lids.left && !face.lids.right) return
+            const head = entity.get(scene.rig3D)!.joints.indexOf('head') * 16
+            const skin = new Float32Array(pose.matrices.slice(head, head + 16))
+            for (const { mouth, ...part } of cast.paintedFace3D(skin, face, faces[i % 2]!))
+              studio.drawCapsule3D({ ...part, owner: (mouth ? 60200 : 60001) + i })
+          })
+        },
+      ]),
+    ],
   },
-  draw({ world, game: show }) {
-    frame = show.tick
-    const { actors } = active(show)
-    const aspect = stage.canvas.width / stage.canvas.height
-    const pair = actors.length === 2
-    const width = pair ? 2 * (plaza.x - actors[0]!.position3D.x) + 0.78 : 2.42
-    const radius = aspect > 2.4 ? 5.4 : Math.max(4.32, width / (0.65 * aspect) - 0.42)
-    const contactPools = actors.map(({ position3D }) => ({ position3D, radius: 0.44, strength: 0.78 }))
-    look.update({ contactPools })
-    const { x, z } = plaza
-    studio.camera3D({
-      fieldOfView: aspect < 1 ? Math.max(aspect < 0.8 ? 22 : 17.4, width * 7.45) : 36,
-      position3D: at(x - radius * core.sine(show.yaw), 1.94 - show.pitch * 3, z + radius * core.cosine(show.yaw)),
-      target3D: at(x, aspect < 0.8 ? 1.26 : aspect > 2.4 || aspect < 1 ? 1.2 : 0.96, z),
-    })
-    const size = cast.parcelWidth3D
-    const parcel = { scale3D: at(size, size, size), color: '#ce8425', owner: 60100 }
-    if (pair) studio.drawBox3D({ ...parcel, position3D: show.pair.object3D })
-    const entities = [...world.query(scene.pose3D)]
-    actors.forEach((_, i) => {
-      const entity = entities[i]!,
-        pose = entity.get(scene.pose3D)!
-      studio.drawFigure3D(entity.get(scene.rig3D)!.figure, pose, { owner: 60001 + i })
-      const { face } = entity.get(cast.motion3D)!.feet
-      if (!face.mouth && !face.lids.left && !face.lids.right) return
-      const head = entity.get(scene.rig3D)!.joints.indexOf('head') * 16
-      const skin = new Float32Array(pose.matrices.slice(head, head + 16))
-      for (const { mouth, ...part } of cast.paintedFace3D(skin, face, faces[i % 2]!))
-        studio.drawCapsule3D({ ...part, owner: (mouth ? 60200 : 60001) + i })
-    })
-  },
-}
+})
 startGame(game, {
   extensions: [{ name: 'troupe', kinds: { ...scene.figureKinds3D, ...sectorsKinds3D } }],
   stage: async (options) => {

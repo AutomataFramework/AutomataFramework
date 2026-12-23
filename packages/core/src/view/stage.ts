@@ -1,4 +1,4 @@
-import type { Game, State } from '../runtime/game.ts'
+import type { Playable, State } from '../runtime/game.ts'
 import type { Manifest } from '../kinds/manifest.ts'
 import type { Vector3D } from '../numbers/vector-3d.ts'
 import type { Vector2D } from '../numbers/vector-2d.ts'
@@ -23,7 +23,7 @@ export type Stage = {
   quality?(level: 1 | 2 | 3): void
   limitPixelRatio(cap: number): void
   background(): string
-  draw<GameState>(game: Game<GameState>, state: State<GameState>): void
+  draw<GameState>(game: Playable<GameState>, state: State<GameState>): void
   pointAt(x: number, y: number): [number, number]
   timeUpdate(ms: number): void
   stats(): FrameStats

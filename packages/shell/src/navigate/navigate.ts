@@ -7,7 +7,7 @@ import { somethingWentWrong } from '../loading/error.ts'
 import { createTimedScreen, takesFocus } from '../round/timed.ts'
 import type { Hud, Screen } from '../formats/screen-schemas.ts'
 import type { View } from '../host/host.ts'
-import { readsGame, valuesOf } from '../hud/read-path.ts'
+import { valuesOf } from '../hud/read-path.ts'
 import { debugShowing } from '../play/session.ts'
 import type { PadCommand } from '../remap/pad.ts'
 
@@ -385,10 +385,6 @@ export function createNavigator(options: NavigationOptions) {
     replayClosed,
     /** Starts the game's loop; the game steps only while the player is playing. */
     run(): { pause(): void; resume(): void } {
-      // The HUD hears the game's store (Observer): a `setKey` on a value it shows is on it at once.
-      session.state().store.listen(() => {
-        if ((hud.get()?.items ?? []).some(readsGame)) refreshHud()
-      })
       loop = session.start({
         playing: () =>
           playing && (!!options.online?.play.state || (options.game.holders.free('debug') && !count.holds())),
@@ -398,7 +394,6 @@ export function createNavigator(options: NavigationOptions) {
         drawn(): void {
           if (!failed) rooms.sync()
           count.draw()
-          // Once per drawn frame as well: a value written in place (no listener hears it) and paths outside `game.`.
           refreshHud()
           options.drawn()
           padFrame()

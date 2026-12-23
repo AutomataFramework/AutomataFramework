@@ -1,5 +1,13 @@
 import { z } from 'zod'
-import { registerPart } from '@automataframework/core'
+import {
+  context,
+  group,
+  provide,
+  registerPart,
+  sharedObject,
+  type Module,
+  type Simulation,
+} from '@automataframework/core'
 import type { PhysicsEngine3D } from '../world/engine.ts'
 import { physics3D, type PhysicsSettings3D } from '../world/settings.ts'
 import { type WorldSnapshot, restoreWorld, saveWorld, startWorld, stepWorld, stopWorld } from '../world/world.ts'
@@ -19,28 +27,71 @@ const snapshot = z.object({
   grounds: z.record(z.string(), z.string()).default({}),
 })
 
+function tick() {
+  stepWorld()
+  stepTouches()
+}
+
+function save(): SavedPhysics3D {
+  return { format: 1, ...saveWorld(), ...structuredClone(saveTouches()) }
+}
+
+function load(saved: unknown) {
+  if (saved === null) return
+  if (!saved || typeof saved !== 'object' || !('format' in saved) || saved.format !== 1)
+    throw new Error('This is not a save this game can read.')
+  try {
+    const data = snapshot.parse(saved)
+    restoreWorld(data)
+    loadTouches(data)
+  } catch {
+    throw new Error('This save is damaged and cannot be read.')
+  }
+}
+
+export function physicsModule3D(
+  engine: PhysicsEngine3D,
+  settings: (simulation: Simulation) => PhysicsSettings3D = () => ({}),
+): Module {
+  function create(simulation: Simulation) {
+    const { layers, gravity3D } = physics3D(settings(simulation))
+    startWorld(engine, layers, gravity3D)
+    return context()
+  }
+  const world = sharedObject('physics', {
+    create,
+    save: (own) => provide(own, save),
+    load(saved, simulation) {
+      const own = create(simulation)
+      try {
+        load(saved)
+        return own
+      } catch (error) {
+        stopWorld()
+        throw error
+      }
+    },
+    stop: (own) => provide(own, stopWorld),
+  })
+  return {
+    name: 'physics3D',
+    build(target) {
+      target.shared(world).systems({ onTick: [group('physics3D', [tick], { phase: 'physics' })] })
+    },
+  }
+}
+
+/** Compatibility for callers that still start a world in Game.init. */
 export function startPhysics3D(engine: PhysicsEngine3D, settings: PhysicsSettings3D = {}) {
   const { layers, gravity3D } = physics3D(settings)
   if (!startWorld(engine, layers, gravity3D)) return
   registerPart({
-    step() {
-      stepWorld()
-      stepTouches()
-    },
+    step: tick,
     save(state) {
-      state.physics = { format: 1, ...saveWorld(), ...structuredClone(saveTouches()) } satisfies SavedPhysics3D
+      state.physics = save()
     },
     load(state) {
-      const saved = state.physics as SavedPhysics3D | null
-      if (saved === null) return
-      if (saved?.format !== 1) throw new Error('This is not a save this game can read.')
-      try {
-        const data = snapshot.parse(saved)
-        restoreWorld(data)
-        loadTouches(data)
-      } catch {
-        throw new Error('This save is damaged and cannot be read.')
-      }
+      load(state.physics)
     },
     stop: stopWorld,
   })

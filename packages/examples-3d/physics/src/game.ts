@@ -10,7 +10,11 @@ const settings = scene.cameras3D().look
 const initial = () => ({ bodies: 0, status: 'statusDrop', yaw: 0, pitch: 0, speed: { x: 0, y: 0 } })
 type State = ReturnType<typeof initial>
 type Cargo = typeof room.assets
-export function simulation(engine: physics.PhysicsEngine3D, bodies: Fixed[], assets: Cargo): core.Game<State> {
+export function simulation(
+  engine: physics.PhysicsEngine3D,
+  bodies: Fixed[],
+  assets: Cargo,
+): core.GameDefinition<State> {
   const { size, center } = crate.collision
   const box = { shape: 'box' as const, size3D: at(...size), position3D: at(...center), bounce: 0.52 }
   function drop(game: State) {
@@ -33,30 +37,35 @@ export function simulation(engine: physics.PhysicsEngine3D, bodies: Fixed[], ass
     game.status = 'statusReset'
   }
 
-  return {
-    init() {
-      physics.startPhysics3D(engine)
+  return core.defineGame<[], State>({
+    modules: [physics.physicsModule3D(engine)],
+    traits: [],
+    kinds: [],
+    versions: [],
+    start() {
       for (const { id, shapes } of bodies)
         if (!assets.some((item) => item.id === id)) physics.addBody3D(id, { type: 'fixed', shapes }, at())
       const game = initial()
       reset(game)
       return game
     },
-    update(state) {
-      const game = state.game
-      if (core.wasPressed('reset')) reset(game)
-      if (core.wasPressed('drop')) {
-        if (game.bodies < 10) drop(game)
-        if (game.bodies === 10) game.status = 'statusFull'
-      }
-      if (core.wasPressed('recenter')) game.yaw = game.pitch = game.speed.x = game.speed.y = 0
-      const turns = scene.lookTurns3D(game.speed, scene.readLook3D(), settings, core.secondsFromTicks(1))
-      for (const turn of Object.values(turns)) {
-        game.yaw = core.clamp(game.yaw + turn.x * 0.017, -0.38, 0.38)
-        game.pitch = core.clamp(game.pitch + turn.y * 0.017, -0.18, 0.18)
-      }
-      return state
+    systems: {
+      onTick: [
+        ({ state }) => {
+          const game = state.game
+          if (core.wasPressed('reset')) reset(game)
+          if (core.wasPressed('drop')) {
+            if (game.bodies < 10) drop(game)
+            if (game.bodies === 10) game.status = 'statusFull'
+          }
+          if (core.wasPressed('recenter')) game.yaw = game.pitch = game.speed.x = game.speed.y = 0
+          const turns = scene.lookTurns3D(game.speed, scene.readLook3D(), settings, core.secondsFromTicks(1))
+          for (const turn of Object.values(turns)) {
+            game.yaw = core.clamp(game.yaw + turn.x * 0.017, -0.38, 0.38)
+            game.pitch = core.clamp(game.pitch + turn.y * 0.017, -0.18, 0.18)
+          }
+        },
+      ],
     },
-    draw() {},
-  }
+  })
 }

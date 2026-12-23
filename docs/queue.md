@@ -8,6 +8,8 @@ A-05b is stacked on A-05a. Compare the A-01 corpus before marking the content ch
 
 A-05c is stacked on A-05b. Check replay hashes and tick times before moving games to the new engine in A-06.
 
+A-06 is stacked on A-05c. Verify the tool output and A-01 hashes before moving input and effects in A-07.
+
 ## Before the refactor
 
 [Step 23](superpowers/roadmap-details.md#step-23--3d-reset-r1r5) is complete through `R5-6` (#464) and `RF-1` through `RF-13`. At `65cf8ee4`, `main` includes #487–#495. The owner approved [Gate RF](superpowers/specs/2026-12-21-step-23-ports-adapters-unified-look-and-seams-design.md#units) on all six routes, including the refreshed `/figure/` (#492). `M0.4c` (#493), `M0.4d` (#494) and `M0.4e` (#495) have merged.

@@ -129,7 +129,15 @@ async function start() {
   const controls = lookControls()
   let stage: studio.Stage3D
   const views = skies.map((station, i) => ({ station, settings: { ...lighting(i), atmosphere: station } }))
-  const tools = { yaw: () => yaw, contactPools, points, step: core.step, hash: core.hashState, newState: core.newState }
+  const tools = {
+    yaw: () => yaw,
+    contactPools,
+    points,
+    step: core.step,
+    hash: core.hashState,
+    newState: core.newState,
+    hostOf: core.hostOf,
+  }
   const source = courtyard()
   startGame({
     ...source,

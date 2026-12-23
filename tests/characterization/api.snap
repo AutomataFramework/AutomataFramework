@@ -316,8 +316,6 @@
   ],
   "@automataframework/art": [
     "Brief",
-    "DUEL",
-    "DUEL_SOURCE",
     "LedgerLine",
     "MODELS",
     "MONTH_CAP",
@@ -327,8 +325,11 @@
     "clean",
     "decodePng",
     "encodePng",
+    "loadPalette",
     "makeArt",
     "monthSpend",
+    "readPalette",
+    "resurrect64",
     "reviewArt",
     "sidecarProblems",
     "toPalette"

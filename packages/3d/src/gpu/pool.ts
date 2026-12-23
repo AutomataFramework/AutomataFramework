@@ -1,6 +1,6 @@
-import { lifetime3D, type Lifetime3D } from './lifetime.ts'
+import { lifetime3D, type Lifetime3D } from '../geometry/lifetime.ts'
 import type { GraphicsBackend3D, Native3D } from './index.ts'
-import { jointLimit3D, type BoneRows3D } from './rows.ts'
+import { jointLimit3D, type BoneRows3D } from '../geometry/rows.ts'
 
 export const boneRowsGLSL = `layout(std140) uniform BoneRows { mat3x4 boneRows[${jointLimit3D}]; };`
 export function boneRowsWGSL(group: number, binding: number) {

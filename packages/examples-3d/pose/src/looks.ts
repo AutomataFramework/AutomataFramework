@@ -1,39 +1,28 @@
 import { type Simulation, wasPressed, motionLevel } from '@automataframework/core'
-import { openStage3D, type BuiltScene3D, type FramePipeline3D } from '@automataframework/3d'
-import { modernLook3D, type ModernLookOptions3D } from '@automataframework/3d/modern'
+import type { Render3D } from '@automataframework/3d'
+import type { ModernControls3D } from '@automataframework/3d/modern'
+import type { VintageControls3D } from '@automataframework/3d/vintage'
 
-export function bothLooks(
-  vintage: FramePipeline3D,
-  scene: BuiltScene3D | null,
-  settings: ModernLookOptions3D,
-  ...extra: FramePipeline3D[]
-) {
-  const modern = modernLook3D(settings)
-  const begin = openStage3D({ looks: [vintage, modern, ...extra], scene })
-  let stage: Awaited<ReturnType<typeof begin>>
-  let custom: string | undefined
-  const active = () => custom ?? (stage.look3D().lighting === 'retro' ? 'vintage' : 'modern')
-  async function open(options: Parameters<typeof begin>[0]) {
-    stage = await begin(options)
-    const select = stage.look
-    const requested = new URLSearchParams(location.search).get('look') || options.manifest.look3D
-    if (typeof requested === 'string' && !['modern', 'vintage'].includes(requested)) custom = requested
-    stage.look = (name) => {
-      select(name)
-      custom = ['modern', 'vintage'].includes(name) ? undefined : name
-    }
+export function lookControls() {
+  let stage: Render3D
+  const active = () => stage.looks!.current()
+  function connect(view: Render3D) {
+    stage = view
     stage.hudValues = () => ({ look: active() })
-    return stage
   }
   function toggle(simulation: Simulation) {
     const switched = wasPressed(simulation, 'switch-look')
-    if (switched) {
-      stage.setLook3D(active() === 'modern' ? 'vintage' : 'modern')
-      custom = undefined
-    }
+    if (switched) stage.setLook(active() === 'modern' ? 'vintage' : 'modern')
     const lessMotion = !!motionLevel()
-    if (!custom && stage.look3D().lessMotion !== lessMotion) stage.setLook3D({ lessMotion })
+    if (['modern', 'vintage'].includes(active()) && stage.look().lessMotion !== lessMotion)
+      stage.setLook({ lessMotion })
     return switched ? active() : undefined
   }
-  return Object.assign(open, { toggle, modern, active })
+  return {
+    connect,
+    active,
+    toggle,
+    vintage: undefined as VintageControls3D | undefined,
+    modern: undefined as ModernControls3D | undefined,
+  }
 }

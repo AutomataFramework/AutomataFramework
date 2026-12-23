@@ -1,4 +1,4 @@
-import { lifetime3D, type keeper3D } from '../gpu/lifetime.ts'
+import { lifetime3D, type keeper3D } from '../geometry/lifetime.ts'
 
 declare const GPUBufferUsage: Record<'UNIFORM' | 'COPY_DST', number>
 export function uniformPool3D(device: GPUDevice, keep: ReturnType<typeof keeper3D>['keep']) {

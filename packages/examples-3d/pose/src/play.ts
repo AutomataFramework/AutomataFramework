@@ -1,6 +1,7 @@
-import { bothLooks } from './looks.ts'
+import { modernLook3D } from '@automataframework/3d/modern'
+import { lookControls } from './looks.ts'
 import { clothDraw3D } from '@automataframework/characters-3d/draw'
-import { studioShell, shortLandscape } from '../../camera/src/stage.ts'
+import { galleryTools, shortLandscape } from '../../camera/src/stage.ts'
 import * as core from '@automataframework/core'
 import * as scene from '@automataframework/3d/scene'
 import * as studio from '@automataframework/3d'
@@ -15,10 +16,18 @@ export async function play(source: ReturnType<typeof course>) {
   const shell = studio.readBuiltScene3D(await built('shell.glb'), { light: lightField })
   let tick = 0
   const motion = clothDraw3D(() => tick, wind)
-  const look = vintageLook3D({ lightField, cloth: motion.cloth })
   const direction3D = { x: -1, y: 0.79, z: 0.61 }
-  look.update({ sun: { sunKey: 'day', direction3D, colour: [1, 0.9, 0.71], strength: 1.05, shadowRadius: 7 } })
-  const open = bothLooks(look, { meshes: shell.meshes }, { lightField, cloth: motion.cloth })
+  const look = vintageLook3D({
+    lightField,
+    cloth: motion.cloth,
+    sun: { sunKey: 'day', direction3D, colour: [1, 0.9, 0.71], strength: 1.05, shadowRadius: 7 },
+  })
+  const controls = lookControls()
+  const looks = [
+    look,
+    modernLook3D({ scene: { meshes: shell.meshes }, lightField, cloth: motion.cloth }),
+    studio.plainLook3D(),
+  ]
   const speed = { x: 0, y: 0 }
   let yaw = 0,
     pitch = 0
@@ -31,7 +40,7 @@ export async function play(source: ReturnType<typeof course>) {
   }
   game.systems!.onTick = [
     (simulation) => {
-      open.toggle(simulation)
+      controls.toggle(simulation)
       const turns = scene.lookTurns3D(
         speed,
         scene.readLook3D(simulation),
@@ -47,32 +56,39 @@ export async function play(source: ReturnType<typeof course>) {
     },
     ...(game.systems!.onTick ?? []),
   ]
-  game.systems!.draw = [
-    core.set('pose', [
-      (state) => {
-        tick = state.tick
-        const { x, y, z } = position()
-        look.update({ contactPools: [{ position3D: contact(), radius: 0.44, strength: 0.78 }] })
-        const angle = -yaw + (action() === 'reach' && aim.forward ? 1.05 : -0.32)
-        const waving = action() === 'wave'
-        const distance = waving ? 2.15 : 3.5
-        const height = waving ? 1.35 : 0.9
-        const position3D = {
-          x: core.clamp(x + Math.sin(angle) * distance, 0.22, 17.78),
-          y: Math.max(y + 0.25, y + (waving ? height : 1.52) - pitch * 3),
-          z: z + Math.cos(angle) * distance,
-        }
-        const waveShift = innerWidth < 360 && navigator.maxTouchPoints ? 0.46 : shortLandscape() ? 0.1 : -0.14
-        const shift = waving ? waveShift : shortLandscape() ? 0.92 : 0
-        studio.camera3D({
-          position3D,
-          target3D: { x: x + shift * Math.cos(angle), y: y + height, z: z - shift * Math.sin(angle) },
-          near: 0.1,
-          far: 35,
-        })
-      },
-    ]),
-    ...(game.systems!.draw ?? []),
+  game.systems!.onPrepare = [
+    ({ state }, renderer) => {
+      tick = state.tick
+      const { x, y, z } = position()
+      studio.drawContactPool3D(renderer, { position3D: contact(), radius: 0.44, strength: 0.78 })
+      const angle = -yaw + (action() === 'reach' && aim.forward ? 1.05 : -0.32)
+      const waving = action() === 'wave'
+      const distance = waving ? 2.15 : 3.5
+      const height = waving ? 1.35 : 0.9
+      const position3D = {
+        x: core.clamp(x + Math.sin(angle) * distance, 0.22, 17.78),
+        y: Math.max(y + 0.25, y + (waving ? height : 1.52) - pitch * 3),
+        z: z + Math.cos(angle) * distance,
+      }
+      const waveShift = innerWidth < 360 && navigator.maxTouchPoints ? 0.46 : shortLandscape() ? 0.1 : -0.14
+      const shift = waving ? waveShift : shortLandscape() ? 0.92 : 0
+      studio.camera3D(renderer, {
+        position3D,
+        target3D: { x: x + shift * Math.cos(angle), y: y + height, z: z - shift * Math.sin(angle) },
+        near: 0.1,
+        far: 35,
+      })
+    },
+    ...(game.systems!.onPrepare ?? []),
   ]
-  return { game, options: studioShell(open, { yaw: () => yaw, position, action }) }
+  return {
+    ...game,
+    modules: [
+      ...(game.modules ?? []),
+      studio.module3D({ looks }),
+      galleryTools({ yaw: () => yaw, position, action }, (view) => {
+        controls.connect(view)
+      }),
+    ],
+  }
 }

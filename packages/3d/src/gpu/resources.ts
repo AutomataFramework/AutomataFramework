@@ -1,5 +1,5 @@
 import { boneRowPool3D } from './pool.ts'
-import { keeper3D } from './lifetime.ts'
+import { keeper3D } from '../geometry/lifetime.ts'
 import type { GraphicsBackend3D } from './index.ts'
 
 export function resources3D(backend: GraphicsBackend3D) {

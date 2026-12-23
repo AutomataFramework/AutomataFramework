@@ -1,11 +1,11 @@
+import { galleryTools } from '../../camera/src/stage.ts'
 import { vintageLook3D } from '@automataframework/3d/vintage'
-import { bothLooks } from '../../pose/src/looks.ts'
+import { lookControls } from '../../pose/src/looks.ts'
 import * as core from '@automataframework/core'
 import * as scene from '@automataframework/3d/scene'
 import * as studio from '@automataframework/3d'
 import * as modern from '@automataframework/3d/modern'
 import { startGame } from '@automataframework/shell'
-import { sectorsKinds3D } from '@automataframework/build-3d/kinds'
 const at = (x: number, y: number, z: number) => ({ x, y, z })
 const built = async (name: string) => new Uint8Array(await (await fetch('built/hall/' + name)).arrayBuffer())
 const lightField = modern.windowedIrradiance3D(studio.readLightField3D(await built('light.bin')))
@@ -20,10 +20,10 @@ const film: modern.Film3D = {}
 const contactPools = [modern.contactPool3D(at(4.5, 0, -0.62)), modern.contactPool3D(at(8.6, 0, -2.5), 1)]
 const water: modern.Water3D = { bounds: [1.15, -3.68, 3.32, -0.55], height: 0.2 }
 const lamp = { position3D: position, colour: [1, 0.5, 0.24] as const, strength: 0.9, radius: 4.2 }
-const vintage = vintageLook3D({ lightField, contactPools, pointLights: [lamp] })
+const vintage = vintageLook3D({ lightField, pointLights: [lamp] })
 materials.glow = { ...materials.glow, emissive: 1.35 }
 const timing = (ms: number) => (path.ms = ms)
-const open = bothLooks(vintage, { meshes }, { lightField, materials, points, film, water, timing, contactPools })
+const controls = lookControls()
 meshes.push(modern.calibrationSphere3D(position, 0.09, 'glow', 2000), modern.basin3D(water, 2001))
 meshes.push(...modern.calibrationRows3D(at(4.5, 1.17, 0.52), 1000, materials))
 const path = { phase: -1, ms: 0, quality: undefined as 1 | 2 | 3 | undefined }
@@ -46,7 +46,7 @@ const game = core.defineGame<[], ReturnType<typeof initial>>({
     onTick: [
       (simulation) => {
         const state = simulation.state
-        const switched = open.toggle(simulation)
+        const switched = controls.toggle(simulation)
         const world = simulation.entities
         const { game: player } = state
         const previous = stage.look3D().mood
@@ -64,7 +64,8 @@ const game = core.defineGame<[], ReturnType<typeof initial>>({
         }
         if (mood !== previous || (mood === 'night' && (switched || outside !== player.sun))) {
           const night = player.sun ? { exposure: -4.8, lift: 0.013 } : { exposure: -1, lift: 0.02 }
-          const grade = open.active() === 'vintage' || mood === 'day' ? { sharpness: 0 } : mood === 'night' ? night : {}
+          const grade =
+            controls.active() === 'vintage' || mood === 'day' ? { sharpness: 0 } : mood === 'night' ? night : {}
           stage.setLook3D({ mood, grade })
         }
         if (core.wasPressed(simulation, 'splat')) player.splat = !player.splat
@@ -91,54 +92,78 @@ const game = core.defineGame<[], ReturnType<typeof initial>>({
         player.station = player.box ? 'Box' : z < 0 ? (player.sun ? 'Pool' : 'Bay') : 'Hall'
       },
     ],
-    draw: [
-      core.set('draw', [
-        ({ tick, game: { progress, x, yaw, pitch, splat, box, sun: outside } }, _inputs, simulation) => {
-          const world = simulation.entities
-          film.time = core.secondsFromTicks(tick)
-          film.jitter = outside || progress > 0 || stage.look3D().mood !== 'day'
-          const aspect = stage.canvas.width / stage.canvas.height
-          const z = outside ? -2.8 + progress * 6.18 : 0.15 + progress * 3.23,
-            centre = 4.5 + x + progress * (aspect > 2.4 ? 1.76 : 1.04)
-          const bay = outside ? 2.72 : aspect > 2.4 ? 6.25 : core.clamp(4.5 / aspect, 4.78, 5.0)
-          const radius = bay + (4.15 - bay) * progress
-          const offset = path.phase < 0 ? 0 : 0.4 * Math.cos(2 * Math.PI * path.phase)
-          const height = (outside ? 2.15 : 1.26) - pitch * 3
-          const lens = Math.min(42, (360 / Math.PI) * Math.atan(0.7 / aspect))
-          studio.camera3D(
-            box || path.phase >= 0
-              ? { position3D: at(5.4, 1, -2 + offset), target3D: at(8.6, 0.5, -2.65), fieldOfView: lens }
-              : {
-                  fieldOfView: outside ? 56 - 20 * progress : 36,
-                  position3D: at(centre - radius * Math.sin(yaw), height, z + radius * Math.cos(yaw)),
-                  target3D: at(
-                    centre,
-                    outside ? 1.12 : aspect > 2.4 ? 0.79 + progress * 0.29 : aspect < 1 ? 1.85 : 1.08,
-                    z,
-                  ),
-                },
-          )
-          const id = 'watchman-figure' + (splat ? '-splat' : '')
-          studio.drawFigure3D(id, world.queryFirst(scene.pose3D)!.get(scene.pose3D)!, { owner: 60001 })
-        },
-      ]),
+    onPrepare: [
+      (simulation, renderer) => {
+        for (const pool of contactPools) studio.drawContactPool3D(renderer, pool)
+        const {
+          tick,
+          game: { progress, x, yaw, pitch, splat, box, sun: outside },
+        } = simulation.state
+        film.time = core.secondsFromTicks(tick)
+        film.jitter = outside || progress > 0 || stage.look3D().mood !== 'day'
+        const aspect = stage.canvas.width / stage.canvas.height
+        const z = outside ? -2.8 + progress * 6.18 : 0.15 + progress * 3.23,
+          centre = 4.5 + x + progress * (aspect > 2.4 ? 1.76 : 1.04)
+        const bay = outside ? 2.72 : aspect > 2.4 ? 6.25 : core.clamp(4.5 / aspect, 4.78, 5.0)
+        const radius = bay + (4.15 - bay) * progress
+        const offset = path.phase < 0 ? 0 : 0.4 * Math.cos(2 * Math.PI * path.phase)
+        const height = (outside ? 2.15 : 1.26) - pitch * 3
+        const lens = Math.min(42, (360 / Math.PI) * Math.atan(0.7 / aspect))
+        studio.camera3D(
+          renderer,
+          box || path.phase >= 0
+            ? { position3D: at(5.4, 1, -2 + offset), target3D: at(8.6, 0.5, -2.65), fieldOfView: lens }
+            : {
+                fieldOfView: outside ? 56 - 20 * progress : 36,
+                position3D: at(centre - radius * Math.sin(yaw), height, z + radius * Math.cos(yaw)),
+                target3D: at(
+                  centre,
+                  outside ? 1.12 : aspect > 2.4 ? 0.79 + progress * 0.29 : aspect < 1 ? 1.85 : 1.08,
+                  z,
+                ),
+              },
+        )
+        const id = 'watchman-figure' + (splat ? '-splat' : '')
+        studio.drawFigure3D(renderer, id, simulation.query(scene.pose3D)[0]!, { owner: 60001 })
+      },
     ],
   },
 })
-startGame(game, {
-  extensions: [{ name: 'gallery', kinds: { ...scene.figureKinds3D, ...sectorsKinds3D } }],
-  stage: async (options) => {
-    stage = await open(options)
-    if (open.active() === 'modern') stage.setLook3D({ grade: { sharpness: 0 } })
-    const { limitPixelRatio, quality, readTargets3D: read, rendererName3D: renderer } = stage
-    stage.limitPixelRatio = () => limitPixelRatio(modern.modernTiers3D[tier()].pixelRatio)
-    stage.quality = (level) => {
-      quality(path.quality ?? level)
-      limitPixelRatio(modern.modernTiers3D[tier()].pixelRatio)
-    }
-    const style = () => (open.active() === 'modern' ? { tier: tier() } : { look: open.active() })
-    stage.hudValues = () => ({ mood: stage.look3D().mood, ...style() })
-    Object.assign(globalThis, { __automata3D: { look: open.modern, points, read, renderer, film, path, stage, tier } })
-    return stage
-  },
+const tools = {}
+startGame({
+  ...game,
+  modules: [
+    ...(game.modules ?? []),
+    studio.module3D({
+      looks: [
+        vintage,
+        modern.modernLook3D({
+          scene: { meshes },
+          ready: (value) => (controls.modern = value),
+          lightField,
+          materials,
+          points,
+          film,
+          water,
+          timing,
+        }),
+        studio.plainLook3D(),
+      ],
+    }),
+    galleryTools(tools, (surface) => {
+      stage = surface
+      controls.connect(stage)
+
+      if (controls.active() === 'modern') stage.setLook3D({ grade: { sharpness: 0 } })
+      const { limitPixelRatio, quality, readTargets3D: read, rendererName3D: renderer } = stage
+      stage.limitPixelRatio = () => limitPixelRatio(modern.modernTiers3D[tier()].pixelRatio)
+      stage.quality = (level) => {
+        quality(path.quality ?? level)
+        limitPixelRatio(modern.modernTiers3D[tier()].pixelRatio)
+      }
+      const style = () => (controls.active() === 'modern' ? { tier: tier() } : { look: controls.active() })
+      stage.hudValues = () => ({ mood: stage.look3D().mood, ...style() })
+      Object.assign(tools, { look: controls.modern, points, read, renderer, film, path, stage, tier })
+    }),
+  ],
 })

@@ -1,6 +1,7 @@
+import { modernLook3D } from '@automataframework/3d/modern'
 import { contactPool3D } from '@automataframework/3d/modern'
 import { pose3D } from '@automataframework/3d/scene'
-import { bothLooks } from '../../pose/src/looks.ts'
+import { lookControls } from '../../pose/src/looks.ts'
 import * as core from '@automataframework/core'
 import * as studio from '@automataframework/3d'
 import { vintageLook3D, vintageBox3D } from '@automataframework/3d/vintage'
@@ -56,54 +57,49 @@ export async function room(opacity: (id: string) => number) {
     const tree = trees.find((item) => on === 'asset:' + item.id)!
     return { id, tree: tree.id, position3D: at(...tree.position3D), owner: 3000 + index }
   })
-  function draw() {
+  function draw(renderer: core.Renderer, simulation: core.SimulationView) {
+    const root = simulation.query(pose3D)[0]?.get(pose3D)?.root
+    if (root) foot.position3D = at(root[12]!, root[13]!, root[14]!)
+    for (const pool of contactPools) studio.drawContactPool3D(renderer, pool)
     trees.forEach(({ id, asset, position3D }, index) =>
-      studio.drawModel3D(asset, { position3D: at(...position3D), owner: 2000 + index, fade: opacity(id) }),
+      studio.drawModel3D(renderer, asset, { position3D: at(...position3D), owner: 2000 + index, fade: opacity(id) }),
     )
     placements.forEach(({ id, tree, position3D, owner }) =>
-      studio.drawModel3D(id, { position3D, owner, fade: opacity(tree) }),
+      studio.drawModel3D(renderer, id, { position3D, owner, fade: opacity(tree) }),
     )
   }
   const { textures, materials } = await waymark()
   const scene = { meshes, opacity: (owner: number) => opacity(owners.get(owner) ?? '') }
   const foot = contactPool3D(at(-3.5, 0, 0))
   const contactPools = [foot, ...trees.map((tree) => contactPool3D(at(...tree.position3D), 1.12, 0.72))]
-  const look = vintageLook3D({
+  const settings = {
     lightField,
     ditherFades: true,
-    bark: (owner) => owner >= 2000 && owner < 2000 + trees.length,
-    contactPools,
+    bark: (owner: number) => owner >= 2000 && owner < 2000 + trees.length,
     textures,
     opacity: scene.opacity,
-  })
+  }
   const lamps = world.sectors.length > 1 ? [-4, 0, 4].flatMap((x) => [at(x, 3, 1.8), at(x, 3, 4.2)]) : []
   const colour = [1, 0.83, 0.61] as const
-  look.update({
+  const look = vintageLook3D({
+    ...settings,
     pointLights: lamps.map((position3D) => ({ position3D, colour, radius: 6, strength: 1.5 })),
     sun: { sunKey: 'day', direction3D: at(-1, 0.79, 0.61), colour: [1, 0.9, 0.71], strength: 0.62, shadowRadius: 7 },
   })
   const fill = [at(-3.6, 1.65, 0.92), at(4.6, 2.8, 1.8), at(-3.5, 3.5, -5.2)]
   const points = fill.map((position3D) => ({ position3D, colour: [...colour], range: 6, lumens: 5100 }))
-  const stage = bothLooks(look, scene, { lightField, materials, contactPools, points, splatSky: 0.18 })
+  const controls = lookControls()
+  const looks = [
+    look,
+    modernLook3D({ scene: scene, lightField, materials, points, splatSky: 0.18 }),
+    studio.plainLook3D(),
+  ]
   const assets = crowns.map(({ id, path }) => ({
     id,
     path: 'built/courtyard/' + path,
     kind: 'model3D' as const,
     surface: 'splat' as const,
   }))
-  const open = async (options: Parameters<typeof stage>[0]) => {
-    const view = await stage({
-      ...options,
-      manifest: { ...options.manifest, assets: [...options.manifest.assets, ...assets] },
-    })
-    const render = view.draw
-    view.draw = (game, state) => {
-      const root = state.world.queryFirst(pose3D)?.get(pose3D)?.root
-      if (root) foot.position3D = at(root[12]!, root[13]!, root[14]!)
-      render(game, state)
-    }
-    return Object.assign(view, { contactPools })
-  }
   const engine = await physics.loadPhysics3D()
   function init() {
     for (const { id, body3D } of world.bodies) physics.addBody3D(id, body3D, at(0, 0, 0))
@@ -111,5 +107,5 @@ export async function room(opacity: (id: string) => number) {
       physics.addBody3D(id, { type: 'fixed', shapes: [{ shape: 'box', size3D, layer: 'props' }] }, position3D)
   }
   const fadeable = world.bodies.filter((item) => item.fadeable).map((item) => item.id)
-  return { open, toggle: stage.toggle, physicsModule: physics.physicsModule3D(engine), init, fadeable, draw }
+  return { controls, assets, looks, contactPools, physicsModule: physics.physicsModule3D(engine), init, fadeable, draw }
 }

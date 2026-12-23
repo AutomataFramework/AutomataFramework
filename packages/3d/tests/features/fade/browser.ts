@@ -1,5 +1,6 @@
+import { fixtureStage } from '../../lib/stage.ts'
 import { createContext, provide, newState } from '@automataframework/core'
-import { openStage3D } from '../../../src/index.ts'
+
 import { draw, room } from './scene.ts'
 const encode = (array: Uint8Array | Uint16Array | Float32Array) => new Uint8Array(array.buffer).toBase64()
 async function start() {
@@ -7,7 +8,7 @@ async function start() {
   const canvas = document.createElement('canvas')
   document.body.append(canvas)
   const stage = await provide(own, () =>
-    openStage3D()({
+    fixtureStage()({
       canvas,
       parent: document.body,
       manifest: room,

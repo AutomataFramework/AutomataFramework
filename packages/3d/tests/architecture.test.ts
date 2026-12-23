@@ -17,8 +17,8 @@ function imports(path: string) {
   )
 }
 test('BFY-24 drawing stays independent of effects and lighting', () => {
-  expect(imports(join(source, 'draw/landing.ts')).filter((name) => name.startsWith('.'))).toEqual(['./draw.ts'])
-  for (const file of ['draw/draw.ts', 'draw/index.ts']) {
+  expect(imports(join(source, 'draw/landing.ts')).filter((name) => name.startsWith('.'))).toEqual(['./commands.ts'])
+  for (const file of ['draw/draw.ts', 'draw/commands.ts', 'draw/index.ts']) {
     for (const name of imports(join(source, file))) {
       expect(name).not.toMatch(/(?:effects|light|retro|modern|particles|grade|beautify|landing|puff)/)
     }
@@ -61,14 +61,23 @@ const sceneParts = new Set([
   'built-scene',
 ])
 const bakeParts = new Set(['bake', 'bake-write'])
-const drawingParts = new Set(['gpu', 'gpu-webgpu', 'gpu-webgl2', 'surfaces', 'draw', 'figure-draw', 'stage', 'look'])
+const drawingParts = new Set([
+  'gpu',
+  'gpu-webgpu',
+  'gpu-webgl2',
+  'surfaces',
+  'draw',
+  'figure-draw',
+  'stage',
+  'module',
+  'look',
+])
 const looks = ['vintage', 'modern']
 const lookParts = looks.flatMap((look) => readdirSync(join(source, look)).map((name) => look + '/' + name))
 test('3D-6 and FIG-8 entry points stay inside their named layers', () => {
   expect([...sceneParts, ...bakeParts, ...drawingParts, ...lookParts].toSorted()).toEqual(layers.toSorted())
   const portable = new Set(
     [
-      'gpu/rows',
       'gpu/texture',
       'gpu/batch',
       'draw/figure',
@@ -94,7 +103,11 @@ test('3D-6 and FIG-8 entry points stay inside their named layers', () => {
         const path = resolve(dirname(file), name)
         const target = domain(path)
         if (look) {
-          expect([look, 'index.ts', 'scene.ts'], file + ' imports ' + name).toContain(target)
+          const entry = ['stage', 'module'].includes(target) ? relative(source, path).split(sep).join('/') : target
+          expect(
+            [look, 'index.ts', 'scene.ts', 'gpu.ts', 'stage/pipeline.ts', 'module/adapter.ts'],
+            file + ' imports ' + name,
+          ).toContain(entry)
           continue
         }
         expect(

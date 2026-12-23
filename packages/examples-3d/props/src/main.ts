@@ -1,12 +1,13 @@
+import { modernLook3D } from '@automataframework/3d/modern'
 import { contactPool3D, modernMaterials3D } from '@automataframework/3d/modern'
-import { bothLooks } from '../../pose/src/looks.ts'
+import { lookControls } from '../../pose/src/looks.ts'
 import { azimuth, elevation } from './orbit.ts'
 import * as core from '@automataframework/core'
 import * as scene from '@automataframework/3d/scene'
 import * as studio from '@automataframework/3d'
 import { vintageBox3D, vintageLook3D } from '@automataframework/3d/vintage'
 import { startGame } from '@automataframework/shell'
-import { studioShell, shortLandscape } from '../../camera/src/stage.ts'
+import { extraAssets, galleryTools, shortLandscape } from '../../camera/src/stage.ts'
 const at = (x: number, y: number, z: number) => ({ x, y, z })
 const [placed] = await (await fetch('built/courtyard/assets.json')).json()
 const feet = [at(3, 0, 3.58), at(placed.position3D[0], placed.position3D[1], placed.position3D[2])]
@@ -34,11 +35,7 @@ const look = vintageLook3D({
   time: () => core.secondsFromTicks(tick),
   contactPools,
 })
-const open = bothLooks(
-  look,
-  { meshes: [...shell.meshes, ...fixtures] },
-  { lightField, contactPools, modelTextures, film: { exterior: true } },
-)
+const controls = lookControls()
 const settings = scene.cameras3D().look
 const speed = { x: 0, y: 0 }
 let yaw = 0,
@@ -63,7 +60,7 @@ const game = core.defineGame<[], { status: string; used: number; limit: number; 
     onTick: [
       (simulation) => {
         const state = simulation.state
-        open.toggle(simulation)
+        controls.toggle(simulation)
         if (core.wasPressed(simulation, 'collision')) select(0)
         const turns = scene.lookTurns3D(speed, scene.readLook3D(simulation), settings, core.secondsFromTicks(1))
         for (const turn of Object.values(turns)) {
@@ -77,23 +74,20 @@ const game = core.defineGame<[], { status: string; used: number; limit: number; 
         state.game.collision = visible ? 'collisionOn' : 'collisionOff'
       },
     ],
-    draw: [
-      core.set('draw', [
-        (_state, _inputs, simulation) => {
-          const world = simulation.entities
-          const position3D = eye()
-          const portrait = innerHeight > innerWidth
-          const targetHeight = portrait ? 1.17 : shortLandscape() ? 1.01 : 0.9
-          const fieldOfView = portrait && level === 2 ? 42 : 50
-          studio.camera3D({ position3D, target3D: at(4, targetHeight, 3.7), fieldOfView, near: 0.1, far: 35 })
-          studio.drawFigure3D('watchman-figure', [...world.query(scene.pose3D)][0]!.get(scene.pose3D)!, {
-            owner: 60001,
-          })
-          const detail = studio.selectDetail3D(crate, position3D, feet[1]!)
-          studio.drawModel3D(detail.asset, { ...detail, owner: 60002 })
-          if (visible) for (const edge of edges) studio.drawBox3D({ ...edge, color: '#48ffdc', owner: 60003 })
-        },
-      ]),
+    onPrepare: [
+      (simulation, renderer) => {
+        const position3D = eye()
+        const portrait = innerHeight > innerWidth
+        const targetHeight = portrait ? 1.17 : shortLandscape() ? 1.01 : 0.9
+        const fieldOfView = portrait && level === 2 ? 42 : 50
+        studio.camera3D(renderer, { position3D, target3D: at(4, targetHeight, 3.7), fieldOfView, near: 0.1, far: 35 })
+        studio.drawFigure3D(renderer, 'watchman-figure', [...simulation.query(scene.pose3D)][0]!.get(scene.pose3D)!, {
+          owner: 60001,
+        })
+        const detail = studio.selectDetail3D(crate, position3D, feet[1]!)
+        studio.drawModel3D(renderer, detail.asset, { ...detail, owner: 60002 })
+        if (visible) for (const edge of edges) studio.drawBox3D(renderer, { ...edge, color: '#48ffdc', owner: 60003 })
+      },
     ],
   },
 })
@@ -114,16 +108,26 @@ function describe() {
   const { level: mesh } = detail
   return { status: level === 2 ? 'far' : mesh, used: budget[mesh], limit: budget.limits[mesh] }
 }
-startGame(
-  game,
-  studioShell(
-    (options) => {
-      const manifest = {
-        ...options.manifest,
-        assets: [...options.manifest.assets, ...studio.detailAssets3D(crate, root)],
-      }
-      return open({ ...options, manifest })
-    },
-    { yaw: () => yaw, contactPools },
-  ),
-)
+startGame({
+  ...game,
+  modules: [
+    ...(game.modules ?? []),
+    extraAssets(studio.detailAssets3D(crate, root)),
+    studio.module3D({
+      looks: [
+        look,
+        modernLook3D({
+          scene: { meshes: [...shell.meshes, ...fixtures] },
+          lightField,
+          contactPools,
+          modelTextures,
+          film: { exterior: true },
+        }),
+        studio.plainLook3D(),
+      ],
+    }),
+    galleryTools({ yaw: () => yaw, contactPools }, (view) => {
+      controls.connect(view)
+    }),
+  ],
+})

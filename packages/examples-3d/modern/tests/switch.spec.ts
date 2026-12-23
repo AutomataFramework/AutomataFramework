@@ -2,7 +2,8 @@ import { chromium3DLaunchOptions } from '../../../../scripts/chromium-3d.ts'
 import { expect, test } from '@playwright/test'
 import { rmSync } from 'node:fs'
 import { join } from 'node:path'
-import type { Stage3D, Targets3D } from '@automataframework/3d'
+import type { GalleryStage as Stage3D } from '../../camera/src/stage.ts'
+import type { Targets3D } from '@automataframework/3d'
 import {
   buildLooks,
   buildSectors,

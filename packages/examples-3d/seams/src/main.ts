@@ -1,10 +1,10 @@
 import { modernLook3D } from '@automataframework/3d/modern'
 import { vintageLook3D } from '@automataframework/3d/vintage'
 import { startGame } from '@automataframework/shell'
-import { motionLevel, partOf, wasPressed, defineGame, set } from '@automataframework/core'
+import { motionLevel, partOf, wasPressed, defineGame } from '@automataframework/core'
 import { compose3D } from '@automataframework/3d/scene'
 import * as studio from '@automataframework/3d'
-import { studioShell } from '../../camera/src/stage.ts'
+import { galleryTools } from '../../camera/src/stage.ts'
 const origin = { x: 0, y: 0, z: 0 }
 const bind = compose3D(origin)
 const scale3D = { x: 1, y: 1, z: 1 }
@@ -65,32 +65,29 @@ function butterfly(moon: boolean, layer = 0): studio.FigureMesh3D {
 const key = Symbol()
 const masks = { both: 7, plain: 1, spots: 3, bands: 5 }
 const tag = { mask: 0, tint: 'off', paints: 0 }
-const painted = new WeakMap<object, { regions: Uint8Array; tint: string }>()
+const painted = new Map<number, { regions: Uint8Array; tint: string }>()
 const rgba = (color: number) => [color >> 16, color >> 8, color, 255]
 const paint = (regions: ArrayLike<number>, palette: number[]) =>
   new Uint8Array(Array.from(regions, (region) => rgba(palette[region]!)).flat())
 const natural = [0xfff7cf, 0xffdf77, 0xff9345, 0xe94b63, 0x97ffdb, 0x29bde2, 0x6764df, 0x382755, 0xffedbc]
 const tinted = [0xfff7cf, 0xbaff91, 0x31d49c, 0x138492, 0xffdf92, 0xff6e89, 0xc7499d, 0x282044, 0xfaffab]
-const withTint = (look: studio.FramePipeline3D): studio.FramePipeline3D => ({
-  ...look,
-  draw(frame, shot, hooks) {
-    for (const batch of frame.solid.draws) {
-      if (!studio.isFigureBatch3D(batch) || batch.tag !== tag || !batch.regionBuffer) continue
-      tag.mask = batch.layerMask
-      const { geometry, regionBuffer: regions, layer: part } = batch
-      const previous = painted.get(geometry)
-      if (previous?.regions === regions && previous.tint === tag.tint) continue
-      painted.set(geometry, { regions, tint: tag.tint })
-      if (!previous && tag.tint === 'off') continue
-      studio.updateFigure3D(batch.figure, { part, colors: paint(regions, tag.tint === 'on' ? tinted : natural) })
-      tag.paints++
-    }
-    look.draw(frame, shot, hooks)
-  },
-})
-const builtIns = [studio.plainLook3D, studio.automataLook3D].map(studio.framePipeline3D)
-const looks = [vintageLook3D(), modernLook3D(), ...builtIns].map(withTint)
+function beforeDraw3D({ figures }: studio.FrameDraws3D) {
+  for (const { tag: owner, layer, layerMask, regions, setColours } of figures) {
+    if (owner !== tag || !regions) continue
+    tag.mask = layerMask
+    const previous = painted.get(layer)
+    if (previous?.regions === regions && previous.tint === tag.tint) continue
+    painted.set(layer, { regions, tint: tag.tint })
+    if (!previous && tag.tint === 'off') continue
+    setColours(paint(regions, tag.tint === 'on' ? tinted : natural))
+    tag.paints++
+  }
+}
 const paperWings = defineGame<[], { wings: string; tint: string; marks: keyof typeof masks }>({
+  modules: [
+    studio.module3D({ looks: [vintageLook3D(), modernLook3D(), studio.plainLook3D()], beforeDraw3D }),
+    galleryTools({ tag }),
+  ],
   traits: [],
   kinds: [],
   versions: [],
@@ -105,29 +102,27 @@ const paperWings = defineGame<[], { wings: string; tint: string; marks: keyof ty
         if (wasPressed(simulation, 'swap')) state.game.marks = state.game.marks === 'spots' ? 'bands' : 'spots'
       },
     ],
-    draw: [
-      set('draw', [
-        ({ game, tick }) => {
-          const current = partOf(key, () => ({ wings: '' }))
-          if (current.wings !== game.wings) {
-            const part = butterfly(game.wings === 'moon')
-            if (!current.wings)
-              studio.registerFigure3D('wings', [part, butterfly(false, 1), butterfly(false, 2)], { joints })
-            else studio.updateFigure3D('wings', { positions: part.positions, regions: part.regions! })
-            current.wings = game.wings
-          }
-          const phone = innerHeight > innerWidth && innerWidth <= 480
-          const target3D = { ...origin, y: phone ? -0.4 : 0 }
-          studio.camera3D({ position3D: { ...target3D, z: phone ? 4.5 : 3.55 }, target3D })
-          const angle = motionLevel() ? 0 : 0.16 + 0.14 * Math.sin(tick / 12)
-          const wing = (side: number) =>
-            compose3D(origin, { x: 0, z: 0, y: -side * Math.sin(angle), w: Math.cos(angle) })
-          const matrices = [...wing(-1), ...wing(1), ...bind]
-          tag.tint = game.tint
-          studio.drawFigure3D('wings', { matrices }, { owner: 7, layerMask: masks[game.marks], tag })
-        },
-      ]),
+    onPrepare: [
+      (simulation, renderer) => {
+        const { game, tick } = simulation.state
+        const current = partOf(key, () => ({ wings: '' }))
+        if (current.wings !== game.wings) {
+          const part = butterfly(game.wings === 'moon')
+          if (!current.wings)
+            studio.registerFigure3D('wings', [part, butterfly(false, 1), butterfly(false, 2)], { joints })
+          else studio.updateFigure3D('wings', { positions: part.positions, regions: part.regions! })
+          current.wings = game.wings
+        }
+        const phone = innerHeight > innerWidth && innerWidth <= 480
+        const target3D = { ...origin, y: phone ? -0.4 : 0 }
+        studio.camera3D(renderer, { position3D: { ...target3D, z: phone ? 4.5 : 3.55 }, target3D })
+        const angle = motionLevel() ? 0 : 0.16 + 0.14 * Math.sin(tick / 12)
+        const wing = (side: number) => compose3D(origin, { x: 0, z: 0, y: -side * Math.sin(angle), w: Math.cos(angle) })
+        const matrices = [...wing(-1), ...wing(1), ...bind]
+        tag.tint = game.tint
+        studio.drawFigure3D(renderer, 'wings', { matrices }, { owner: 7, layerMask: masks[game.marks], tag })
+      },
     ],
   },
 })
-startGame(paperWings, studioShell(studio.openStage3D({ looks }), { tag }))
+startGame(paperWings)

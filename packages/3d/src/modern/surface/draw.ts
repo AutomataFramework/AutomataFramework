@@ -1,4 +1,4 @@
-import { uniformPool3D } from '../../index.ts'
+import { uniformPool3D } from '../../gpu.ts'
 import { glVertices3D, gpuVertices3D, attributes3D, type Command3D, type Shader3D } from '../pbr/vertices.ts'
 import { still3D, white3D, type Resources3D } from '../frame/resources.ts'
 import { glImages3D, gpuImages3D, gpuSampler3D, normal3D } from '../frame/images.ts'

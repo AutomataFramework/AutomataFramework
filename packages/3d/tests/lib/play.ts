@@ -1,14 +1,14 @@
 import { type Game, type Manifest, createContext, newState, step, provide, release } from '@automataframework/core'
 import { startLoop } from '@automataframework/core/browser'
-import { openStage3D } from './stage.ts'
+import { fixtureStage } from './stage.ts'
 
-export async function run3D<GameState>(
+export async function playFixture<GameState>(
   game: Game<GameState>,
   options: { manifest: Manifest; parent?: HTMLElement; canvas?: HTMLCanvasElement },
 ) {
   const own = createContext()
   const parent = options.parent ?? document.body
-  const open = openStage3D()
+  const open = fixtureStage()
   const stage = await provide(own, () =>
     open({
       ...options,

@@ -30,7 +30,7 @@ function violations(file: string, text: string) {
 
 test('examples can share source but cannot reach outside their package', () => {
   const file = join(packages, 'examples-3d/camera/src/stage.ts')
-  expect(violations(file, "import { bothLooks } from '../../pose/src/looks.ts'")).toEqual([])
+  expect(violations(file, "import { lookControls } from '../../pose/src/looks.ts'")).toEqual([])
   expect(violations(file, "import('../../../worlds/index.ts' as string)")).toEqual(['../../../worlds/index.ts'])
   expect(violations(file, "export * from '../../../physics/index.ts'")).toEqual(['../../../physics/index.ts'])
 })

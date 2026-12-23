@@ -111,17 +111,21 @@ export async function course(mode: 'pose' | 'capsule', direct?: (intent: MotionI
           capsule.status = action ? labels[action] : stride
         },
       ],
-      draw: [
-        core.set('draw', [
-          (_state, _inputs, simulation) => {
-            const world = simulation.entities
-            const { intent } = [...world.query(motion3D)][0]!.get(motion3D)!
-            const target = intent.right.target3D && intent.lookAt3D
-            if (target)
-              studio.drawBox3D({ position3D: target, scale3D: at(0.1, 0.1, 0.1), color: '#ffce54', owner: 60002 })
-            studio.drawFigure3D(id, [...world.query(scene.pose3D)][0]!.get(scene.pose3D)!, { owner: 60001 })
-          },
-        ]),
+      onPrepare: [
+        (simulation, renderer) => {
+          const { intent } = [...simulation.query(motion3D)][0]!.get(motion3D)!
+          const target = intent.right.target3D && intent.lookAt3D
+          if (target)
+            studio.drawBox3D(renderer, {
+              position3D: target,
+              scale3D: at(0.1, 0.1, 0.1),
+              color: '#ffce54',
+              owner: 60002,
+            })
+          studio.drawFigure3D(renderer, id, [...simulation.query(scene.pose3D)][0]!.get(scene.pose3D)!, {
+            owner: 60001,
+          })
+        },
       ],
     },
   })

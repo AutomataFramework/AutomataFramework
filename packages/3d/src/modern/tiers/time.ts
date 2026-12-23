@@ -1,15 +1,4 @@
-export function gpuTiming3D(device?: GPUDevice) {
-  const supported = device?.features.has('timestamp-query') ?? false
-  return {
-    supported,
-    milliseconds(start: number, end: number, timestamps?: BigUint64Array) {
-      if (supported && timestamps?.length === 2 && timestamps[1]! > timestamps[0]!)
-        return Number(timestamps[1]! - timestamps[0]!) / 1e6
-      return end - start
-    },
-  }
-}
-
+import { gpuTiming3D } from './timing.ts'
 import type { Resources3D } from '../frame/resources.ts'
 declare const GPUBufferUsage: Record<'QUERY_RESOLVE' | 'COPY_SRC' | 'COPY_DST' | 'MAP_READ', number>
 declare const GPUMapMode: { READ: number }

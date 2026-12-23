@@ -1,5 +1,6 @@
-import { meshSurface3D, openBackend3D } from '@automataframework/3d'
-import { vintageCorePipeline3D, type PointLight3D, type ContactPool3D } from '../../src/vintage.ts'
+import { vintageCorePipeline3D } from '../../src/vintage/look/pipeline.ts'
+import { meshSurface3D, openBackend3D } from '@automataframework/3d/gpu'
+import { type PointLight3D, type ContactPool3D } from '../../src/vintage.ts'
 import { slab3D } from './hall.ts'
 const at = (x: number, y: number, z: number) => ({ x, y, z })
 async function measure() {

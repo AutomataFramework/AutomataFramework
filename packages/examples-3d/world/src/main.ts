@@ -1,11 +1,12 @@
-import { bothLooks } from '../../pose/src/looks.ts'
+import { modernLook3D } from '@automataframework/3d/modern'
+import { lookControls } from '../../pose/src/looks.ts'
 import { waymark } from '../../orbit/src/room.ts'
 import * as core from '@automataframework/core'
 import * as scene from '@automataframework/3d/scene'
 import * as studio from '@automataframework/3d'
 import { vintageBox3D, vintageLook3D } from '@automataframework/3d/vintage'
 import { startGame } from '@automataframework/shell'
-import { studioShell } from '../../camera/src/stage.ts'
+import { galleryTools } from '../../camera/src/stage.ts'
 import { readBuiltWorld3D, createWalker3D, walkerFor3D, settleWalker3D } from '@automataframework/worlds'
 import { followRoute2D, requestRoute } from '@automataframework/extensions/paths'
 const at = (x: number, y: number, z: number) => ({ x, y, z })
@@ -47,11 +48,10 @@ const look = vintageLook3D({
   lightField,
   textures,
   time: () => core.secondsFromTicks(tick),
-})
-look.update({
+
   sun: { sunKey: 'day', direction3D: at(-1, 0.79, 0.61), colour: [1, 0.9, 0.71], strength: 1.05, shadowRadius: 7 },
 })
-const open = bothLooks(look, { meshes: [...shell.meshes, ...fixtures] }, { lightField, materials })
+const controls = lookControls()
 const lookSpeed = { x: 0, y: 0 }
 let yaw = 0,
   pitch = 0
@@ -73,7 +73,7 @@ const game = core.defineGame<[], { status: string }>({
     onTick: [
       (simulation) => {
         const state = simulation.state
-        open.toggle(simulation)
+        controls.toggle(simulation)
         tick++
         if (core.wasPressed(simulation, 'walk')) depart()
         if (actor.walk.goal >= 0) {
@@ -109,29 +109,46 @@ const game = core.defineGame<[], { status: string }>({
               : 'toMarket'
       },
     ],
-    draw: [
-      core.set('draw', [
-        (_state, _inputs, simulation) => {
-          const world = simulation.entities
-          const { x, y, z } = actor.position3D
-          const rise = core.clamp((x - 11) / 3.5) * 1.2
-          const position3D = at(x - Math.sin(yaw) * 3.6, y + 1.48 - pitch * 3 + rise, z + Math.cos(yaw) * 3.6)
-          studio.camera3D({ position3D, target3D: at(x, y + 0.95, z), near: 0.1, far: 35 })
-          studio.drawPlane3D({ position3D: at(14.5, 0.28, -4), scale3D: at(7, 1, 8), color: '#285f76', owner: 2000 })
-          const time = core.secondsFromTicks(tick)
-          for (let i = 0; i < 12; i++) {
-            const wave = Math.sin(i * 11 + time)
-            studio.drawPlane3D({
-              position3D: at(11.6 + ((i * 2.73) % 5.8) + wave * 0.08, 0.29, -1.25 - i * 0.31),
-              scale3D: at(0.6 + wave * 0.35, 1, 0.07),
-              color: i % 3 ? '#427e96' : '#739dae',
-              owner: 2000,
-            })
-          }
-          studio.drawFigure3D(id, [...world.query(scene.pose3D)][0]!.get(scene.pose3D)!, { owner: 60001 })
-        },
-      ]),
+    onPrepare: [
+      (simulation, renderer) => {
+        const { x, y, z } = actor.position3D
+        const rise = core.clamp((x - 11) / 3.5) * 1.2
+        const position3D = at(x - Math.sin(yaw) * 3.6, y + 1.48 - pitch * 3 + rise, z + Math.cos(yaw) * 3.6)
+        studio.camera3D(renderer, { position3D, target3D: at(x, y + 0.95, z), near: 0.1, far: 35 })
+        studio.drawPlane3D(renderer, {
+          position3D: at(14.5, 0.28, -4),
+          scale3D: at(7, 1, 8),
+          color: '#285f76',
+          owner: 2000,
+        })
+        const time = core.secondsFromTicks(tick)
+        for (let i = 0; i < 12; i++) {
+          const wave = Math.sin(i * 11 + time)
+          studio.drawPlane3D(renderer, {
+            position3D: at(11.6 + ((i * 2.73) % 5.8) + wave * 0.08, 0.29, -1.25 - i * 0.31),
+            scale3D: at(0.6 + wave * 0.35, 1, 0.07),
+            color: i % 3 ? '#427e96' : '#739dae',
+            owner: 2000,
+          })
+        }
+        studio.drawFigure3D(renderer, id, [...simulation.query(scene.pose3D)][0]!.get(scene.pose3D)!, { owner: 60001 })
+      },
     ],
   },
 })
-startGame(game, studioShell(open, { yaw: () => yaw, pitch: () => pitch, position: () => actor.position3D }))
+startGame({
+  ...game,
+  modules: [
+    ...(game.modules ?? []),
+    studio.module3D({
+      looks: [
+        look,
+        modernLook3D({ scene: { meshes: [...shell.meshes, ...fixtures] }, lightField, materials }),
+        studio.plainLook3D(),
+      ],
+    }),
+    galleryTools({ yaw: () => yaw, pitch: () => pitch, position: () => actor.position3D }, (view) => {
+      controls.connect(view)
+    }),
+  ],
+})

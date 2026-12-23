@@ -1,4 +1,5 @@
-import { type Batch3D, boneRowsGLSL, boneRowsWGSL, clothGLSL3D, clothWGSL3D } from '../../index.ts'
+import { type Batch3D, clothGLSL3D, clothWGSL3D } from '../../index.ts'
+import { boneRowsGLSL, boneRowsWGSL } from '../../gpu.ts'
 import { gradeGLSL, gradeWGSL } from '../light/atmosphere.ts'
 import { irradianceAt3D, type LightField3D } from '../../index.ts'
 import { cross3D, dot3D, type Vector3D } from '@automataframework/core'

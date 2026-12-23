@@ -28,22 +28,24 @@ export function stageHints(stage: Stage, { own, api }: Setup, tick: () => number
 
 export async function prepareStage(
   { own, api, setStage }: Setup,
-  factory: OpenStage | undefined,
   options: Parameters<OpenStage>[0],
   page: boolean,
   plan?: EnginePlan,
 ) {
-  let stage = factory && (await provide(own, () => factory(options)))
+  // Inspection tools can redraw a paused game outside the shell's frame loop.
+  const draw: Awaited<ReturnType<OpenStage>>['draw'] = (game, state) => provide(own, () => drawFrame(game, state))
+  let stage: Awaited<ReturnType<OpenStage>> | undefined
   const renderer =
     plan &&
-    (await openRenderer(plan, {
-      ...options,
-      ...(stage && { canvas: stage.canvas }),
-      setStage(opened, timeUpdate) {
-        if (stage) throw Error('Choose only one stage module.')
-        stage = Object.assign(opened, { timeUpdate, draw: drawFrame })
-      },
-    }))
+    (await provide(own, () =>
+      openRenderer(plan, {
+        ...options,
+        setStage(opened, timeUpdate) {
+          if (stage) throw Error('Choose only one stage module.')
+          stage = Object.assign(opened, { timeUpdate, draw })
+        },
+      }),
+    ))
   if (!stage) {
     renderer?.destroy()
     throw Error(missingStage)

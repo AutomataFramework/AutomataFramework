@@ -44,8 +44,7 @@ test('a plan without a stage tells the author which module to add', async () => 
   await expect(
     prepareStage(
       {} as Parameters<typeof prepareStage>[0],
-      undefined,
-      { parent: {} } as Parameters<typeof prepareStage>[2],
+      { parent: {} } as Parameters<typeof prepareStage>[1],
       false,
       plan,
     ),

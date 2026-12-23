@@ -1,3 +1,4 @@
+import { fixtureRenderer } from '../../../../3d/tests/lib/renderer.ts'
 import type { Game } from '@automataframework/core'
 import { drawBox3D, drawScene3D, drawCapsule3D, clear3D, camera3D } from '../../../../3d/src/index.ts'
 import { resolveScene3D } from '@automataframework/3d/scene'
@@ -56,17 +57,17 @@ export function walk(engine: PhysicsEngine3D): Game<FloatingCapsule3D> {
     draw() {
       const position3D = bodyPosition3D('player')
       const x = position3D.x + 1
-      clear3D('#375778')
-      camera3D({ position3D: { x: x - 2, y: 5, z: 8 }, target3D: { x, y: 1, z: 0 } })
+      clear3D(fixtureRenderer(), '#375778')
+      camera3D(fixtureRenderer(), { position3D: { x: x - 2, y: 5, z: 8 }, target3D: { x, y: 1, z: 0 } })
       for (const sector of file.sectors)
-        drawBox3D({
+        drawBox3D(fixtureRenderer(), {
           position3D: bodyPosition3D(sector.id + '-floor'),
           scale3D: { ...sector.size3D, y: 0.1 },
           color: sector === quay ? '#589795' : '#bba576',
         })
-      drawScene3D(scene)
-      drawBox3D({ position3D: gate.position3D, scale3D: gate.size3D, color: '#ec954b' })
-      drawCapsule3D({ position3D, scale3D: { x: 0.6, y: 0.6, z: 0.6 }, color: '#ff6655' })
+      drawScene3D(fixtureRenderer(), scene)
+      drawBox3D(fixtureRenderer(), { position3D: gate.position3D, scale3D: gate.size3D, color: '#ec954b' })
+      drawCapsule3D(fixtureRenderer(), { position3D, scale3D: { x: 0.6, y: 0.6, z: 0.6 }, color: '#ff6655' })
     },
   }
 }

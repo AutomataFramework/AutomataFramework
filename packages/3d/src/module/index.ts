@@ -1,0 +1,5 @@
+export type { Stage3D } from '../stage/stage.ts'
+export { module3D, render3D, type Render3D, type ModuleOptions3D } from './module.ts'
+export { plainLook3D, type LookDefinition3D } from './adapter.ts'
+export type { FrameDraws3D, FigureDraw3D, CameraView3D } from '../stage/frame.ts'
+export { inspection3D } from './inspect.ts'

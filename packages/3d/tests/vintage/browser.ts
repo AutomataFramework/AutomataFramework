@@ -1,19 +1,21 @@
+import { fixtureStage } from '../lib/stage.ts'
+import { type FramePipeline3D } from '../../src/stage/pipeline.ts'
+import { vintagePipeline3D as vintageLook3D } from '../../src/vintage/look/look.ts'
+import { fixtureRenderer } from '../lib/renderer.ts'
 import { createContext, provide, newState, type Game, type Manifest } from '@automataframework/core'
 import {
   camera3D,
   light3D,
   drawFigure3D,
-  openStage3D,
   lookSettings3D,
   readBuiltScene3D,
   readLightField3D,
   type GraphicsBackend3D,
-  type FramePipeline3D,
   type Targets3D,
 } from '@automataframework/3d'
 import { spawnFigure3D, stepFigures3D, pose3D } from '@automataframework/3d/scene'
 import { automataBase3D } from '../../../base-3d/src/index.ts'
-import { vintageLook3D, type ClothBinding3D } from '../../src/vintage.ts'
+import { type ClothBinding3D } from '../../src/vintage.ts'
 import { shop3D, slab3D } from './hall.ts'
 const at = (x: number, y: number, z: number) => ({ x, y, z })
 const bytes = async (path: string) => new Uint8Array(await (await fetch(path)).arrayBuffer())
@@ -121,7 +123,7 @@ async function setup(
     },
   }
   let solid: Promise<Targets3D> | undefined
-  const open = openStage3D({
+  const open = fixtureStage({
     ...(!location.search && {
       look: lookSettings3D('vintage', { mood: dusk ? 'dusk' : variant === 'night' ? 'night' : 'day' }),
     }),
@@ -171,17 +173,17 @@ async function setup(
     },
     update: (state) => state,
     draw({ world }) {
-      camera3D({
+      camera3D(fixtureRenderer(), {
         position3D: courtyard ? at(3.92, 1.91, 4.68) : at(4.23, 1.26, 4.37),
         target3D: courtyard ? at(4, 0.81, 1.52) : at(4, 0.86, 1.6),
         near: 0.2,
         far: 20,
       })
-      light3D({ ambient: 0.5, sunDirection3D: at(-0.55, 0.72, 0.8) })
+      light3D(fixtureRenderer(), { ambient: 0.5, sunDirection3D: at(-0.55, 0.72, 0.8) })
       if (!showFigures) return
       const poses = [...world.query(pose3D)]
       for (const [index, { id }] of automataBase3D.entries()) {
-        drawFigure3D(id, poses[index]!.get(pose3D)!, { owner: 60001 + index })
+        drawFigure3D(fixtureRenderer(), id, poses[index]!.get(pose3D)!, { owner: 60001 + index })
       }
     },
   }

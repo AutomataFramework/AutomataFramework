@@ -21,7 +21,7 @@ import {
   timeSystems,
 } from '@automataframework/core'
 import { browserStore } from '@automataframework/core/browser'
-import type { OpenStage, Stage } from '@automataframework/core'
+import type { Stage } from '@automataframework/core'
 import { mount, unmount } from 'svelte'
 import { atom, computed } from 'nanostores'
 import * as shellMessages from '../../compiled/messages.js'
@@ -98,8 +98,8 @@ import { type Files, loadFiles, openBox, readBlob, readText, say } from '../file
 
 const pads = (): (Gamepad | null)[] => Array.from(globalThis.navigator.getGamepads?.() ?? [])
 export type StartOptions = ExtensionOptions & {
-  /** Open a custom stage for a game using the 3D factory. */
-  stage?: OpenStage
+  /** Read a game file in place of fetch. */
+  read?: (path: string) => Promise<Blob>
   /** Where the game goes. The whole page by default. */
   root?: HTMLElement
   /**
@@ -123,8 +123,7 @@ export function startGame<GameState>(
   source: Game<GameState> | GameDefinition<GameState>,
   options: StartOptions = {},
 ): { events: Events; changeContent: ChangeContent } {
-  if (!options.stage && ('init' in source || !source.modules?.some((module) => module.openRenderer)))
-    throw Error(missingStage)
+  if ('init' in source || !source.modules?.some((module) => module.openRenderer)) throw Error(missingStage)
   const extension = extensionStart(options)
   const root = options.root ?? document.body
   const feed = createFeed()
@@ -173,8 +172,10 @@ async function begin<GameState>(
   loading.word.set(shellMessages.loading({}, { locale: device }))
   const loadingScreen = showLoading(holder, loading)
   let firstList = ''
+  const blob = options.read ?? readBlob
+  const textOf = options.read ? (path: string) => blob(path).then((file) => file.text()) : readText
   const read = loading.track((path: string) =>
-    readText(path).then((text) => (path === 'automata.json' ? (firstList = text) : text)),
+    textOf(path).then((text) => (path === 'automata.json' ? (firstList = text) : text)),
   )
   const plan =
     'init' in source
@@ -182,13 +183,13 @@ async function begin<GameState>(
       : (
           await engineFor(source).build({
             content: null,
-            read: async (path) => new Uint8Array(await (await readBlob(path)).arrayBuffer()),
+            read: async (path) => new Uint8Array(await (await blob(path)).arrayBuffer()),
           })
         ).plan
   const load = setup.extension.load
   const loaded = await loadFiles(read, setup.own, {
     ...load,
-    kinds: { ...load.kinds, ...(plan && Object.fromEntries(plan.kinds)) },
+    kinds: { ...(plan && Object.fromEntries(plan.kinds)), ...load.kinds },
   })
   if (!loaded.ok) return say(root, loaded.problems)
   const { manifest, ofKind, flow: flowFile, screens, huds, episodes: episodesFile }: Files = loaded.value
@@ -273,10 +274,9 @@ async function begin<GameState>(
   const barHeight = placeTopBar(root, box, pageFullscreen, page.topBar, settings, words)
   box.append(holder)
   const browser = quietBrowser(box, document, { waitForPress: waitingForPress })
-  const readAsset = (path: string): Promise<Blob> => readBlob(path).finally(() => loading.done(path))
+  const readAsset = (path: string): Promise<Blob> => blob(path).finally(() => loading.done(path))
   const { stage, renderer, fit, thumbs, safeBox, actionRow, placedHud, clearHud } = await prepareStage(
     setup,
-    options.stage,
     { manifest: pictures.stage, pixelArt: look.pixelArt, parent: box, read: readAsset },
     root === document.body,
     plan,
@@ -341,7 +341,7 @@ async function begin<GameState>(
     own: setup.own,
     settings: { get: settings.all, subscribe: settings.subscribe },
     sounds: manifest.assets.filter((asset) => asset.kind === 'sound'),
-    read: readBlob,
+    read: blob,
     arrived: (path) => loading.done(path),
     canBuzz: page.buzz !== false,
     heard: (items) => setup.events.emit('heard', items),
@@ -608,7 +608,8 @@ async function begin<GameState>(
 
   const newVersion = watchVersion({
     first: firstList,
-    read: () => fetch('automata.json', { cache: 'no-store' }).then((r) => r.text()),
+    read: () =>
+      options.read ? textOf('automata.json') : fetch('automata.json', { cache: 'no-store' }).then((r) => r.text()),
   })
   const offerNewVersion = (): void => {
     if (newVersion.ready.get() && navigator.view.get().kind !== 'play')

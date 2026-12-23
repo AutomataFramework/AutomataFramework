@@ -1,4 +1,6 @@
-import { run3D, drawBox3D, drawScene3D, camera3D } from '../../../src/index.ts'
+import { playFixture } from '../../lib/play.ts'
+import { fixtureRenderer } from '../../lib/renderer.ts'
+import { drawBox3D, drawScene3D, camera3D } from '../../../src/index.ts'
 import { sceneKinds3D, resolveScene3D } from '../../../src/scene.ts'
 import { manifest } from '../../lib/blockout/game.ts'
 import { courtyard } from '../../fixtures/scenes/courtyard.ts'
@@ -8,15 +10,15 @@ function owners(values: Uint16Array) {
 }
 async function render() {
   let scene = resolveScene3D(courtyard)
-  const stage = await run3D(
+  const stage = await playFixture(
     {
       init: () => 0,
       update: (state) => state,
       draw() {
-        camera3D({ position3D: { x: 0, y: 2, z: 10 }, target3D: { x: 0, y: 1, z: 0 } })
-        drawBox3D({ position3D: { x: 100, y: 0, z: 0 } })
-        drawBox3D({ position3D: { x: -100, y: 0, z: 0 } })
-        drawScene3D(scene)
+        camera3D(fixtureRenderer(), { position3D: { x: 0, y: 2, z: 10 }, target3D: { x: 0, y: 1, z: 0 } })
+        drawBox3D(fixtureRenderer(), { position3D: { x: 100, y: 0, z: 0 } })
+        drawBox3D(fixtureRenderer(), { position3D: { x: -100, y: 0, z: 0 } })
+        drawScene3D(fixtureRenderer(), scene)
       },
     },
     { manifest: { ...manifest, assets: [{ kind: 'model3D', id: 'crate', path: 'crate.glb' }] } },

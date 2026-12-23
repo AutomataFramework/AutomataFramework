@@ -1,12 +1,6 @@
 import { expect, test } from 'bun:test'
-import {
-  boneRows3D,
-  boneRowsGLSL,
-  boneRowsWGSL,
-  boneRowPool3D,
-  jointLimit3D,
-  type GraphicsBackend3D,
-} from '../../../src/index.ts'
+import { boneRows3D, jointLimit3D, type GraphicsBackend3D } from '../../../src/index.ts'
+import { boneRowsGLSL, boneRowsWGSL, boneRowPool3D } from '../../../src/gpu.ts'
 import { readGlb3D, readRig3D, remapJoints3D } from '../../../src/scene.ts'
 import { bendyFull87, checked } from '../../lib/figure-fixture.ts'
 import { glb } from '../../lib/glb.ts'

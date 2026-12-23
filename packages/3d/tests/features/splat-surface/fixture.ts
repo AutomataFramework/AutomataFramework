@@ -1,3 +1,4 @@
+import { fixtureRenderer } from '../../lib/renderer.ts'
 import { createContext, provide, type Manifest } from '@automataframework/core'
 import { clear3D, camera3D, drawModel3D, drawBox3D } from '../../../src/index.ts'
 import { drawing3D } from '../../../src/draw/draw.ts'
@@ -22,9 +23,9 @@ export function mixed(choice: Choice): Manifest {
 }
 function crate(front: boolean) {
   const z = front ? 1 : -1
-  drawModel3D('crate', { position3D: { x: -0.75, y: -0.48, z }, owner: 41, color: '#a35426' })
+  drawModel3D(fixtureRenderer(), 'crate', { position3D: { x: -0.75, y: -0.48, z }, owner: 41, color: '#a35426' })
   function board(x: number, y: number, width: number, height: number, angle = 0) {
-    drawBox3D({
+    drawBox3D(fixtureRenderer(), {
       position3D: { x: x - 0.75, y: y - 0.48, z: z + 0.03 },
       scale3D: { x: width, y: height, z: 0.05 },
       rotation3D: { x: 0, y: 0, z: Math.sin(angle / 2), w: Math.cos(angle / 2) },
@@ -38,14 +39,19 @@ function crate(front: boolean) {
   }
   board(0, 0, 2.45, 0.18, Math.PI / 4)
 }
-const statue = () => drawModel3D('statue', { position3D: { x: 0.48, y: 0, z: 0 }, owner: 82 })
+const statue = () => drawModel3D(fixtureRenderer(), 'statue', { position3D: { x: 0.48, y: 0, z: 0 }, owner: 82 })
 export function scene(front: boolean, reverse = false) {
   return {
     init: () => 0,
     update: <State>(state: State) => state,
     draw() {
-      clear3D('#233248')
-      camera3D({ position3D: { x: 0, y: 0, z: 5 }, target3D: { x: 0, y: 0, z: 0 }, near: 1, far: 10 })
+      clear3D(fixtureRenderer(), '#233248')
+      camera3D(fixtureRenderer(), {
+        position3D: { x: 0, y: 0, z: 5 },
+        target3D: { x: 0, y: 0, z: 0 },
+        near: 1,
+        far: 10,
+      })
       if (reverse) statue()
       crate(front)
       if (!reverse) statue()
@@ -56,7 +62,7 @@ export async function reference(front: boolean, reverse: boolean, choice: Choice
   const own = createContext(),
     backend = referenceBackend3D()
   backend.resize(320, 180)
-  const frame = provide(own, () => drawing3D(backend))
+  const frame = provide(own, () => drawing3D(fixtureRenderer(), backend))
   await frame.load({ manifest: mixed(choice), read })
   frame.begin()
   provide(own, scene(front, reverse).draw)

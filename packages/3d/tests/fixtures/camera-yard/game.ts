@@ -1,3 +1,4 @@
+import { fixtureRenderer } from '../../lib/renderer.ts'
 import { type Game, type Manifest, motionLevel, isDown, stick, wasPressed } from '@automataframework/core'
 import {
   addBody3D,
@@ -111,13 +112,13 @@ export function cameraYard(
       return state
     },
     draw({ game: { camera } }) {
-      clear3D('#25344c')
+      clear3D(fixtureRenderer(), '#25344c')
       const shot = shoulderShot3D(camera, settings, motionLevel())
       observe?.(shot.fieldOfView!)
-      camera3D(shot)
+      camera3D(fixtureRenderer(), shot)
       for (const { position3D, size3D, rotation3D, color } of yard)
-        drawBox3D({ position3D, scale3D: size3D, rotation3D, color })
-      drawCapsule3D({
+        drawBox3D(fixtureRenderer(), { position3D, scale3D: size3D, rotation3D, color })
+      drawCapsule3D(fixtureRenderer(), {
         position3D: bodyPosition3D('player'),
         scale3D: { x: 0.6, y: 0.6, z: 0.6 },
         color: '#fff5d4',

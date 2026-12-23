@@ -1,5 +1,7 @@
+import { fixtureStage } from '../../lib/stage.ts'
+import { fixtureRenderer } from '../../lib/renderer.ts'
 import { createContext, newState, provide, type Game } from '@automataframework/core'
-import { camera3D, drawFigure3D, openStage3D, registerFigure3D, type Targets3D } from '@automataframework/3d'
+import { camera3D, drawFigure3D, registerFigure3D, type Targets3D } from '@automataframework/3d'
 import { compose3D } from '@automataframework/3d/scene'
 import { manifest } from '../../lib/blockout/game.ts'
 import { mesh, origin, pose, rig } from './parts.ts'
@@ -24,7 +26,7 @@ async function outfits() {
   const tag = {}
   const { pipeline, batches } = outfitPipeline(tag)
   const stage = await provide(own, () =>
-    openStage3D({ looks: [pipeline] })({
+    fixtureStage({ looks: [pipeline] })({
       parent: document.body,
       pixelArt: false,
       manifest: { ...manifest, look3D: pipeline.name },
@@ -39,10 +41,10 @@ async function outfits() {
     init: () => 0,
     update: (state) => state,
     draw() {
-      camera3D({ position3D: { ...origin, z: 3 }, target3D: origin })
+      camera3D(fixtureRenderer(), { position3D: { ...origin, z: 3 }, target3D: origin })
       for (const [index, layerMask] of masks.entries()) {
         const matrices = [...compose3D({ ...origin, y: -index })]
-        drawFigure3D('bird', { matrices }, { layerMask, owner: 71 + index, tag })
+        drawFigure3D(fixtureRenderer(), 'bird', { matrices }, { layerMask, owner: 71 + index, tag })
       }
     },
   }
@@ -64,7 +66,7 @@ async function outfits() {
   const rejected = provide(own, () =>
     [-1, 2 ** 32, 1.5, NaN].map((layerMask) => {
       try {
-        drawFigure3D('bird', pose, { layerMask })
+        drawFigure3D(fixtureRenderer(), 'bird', pose, { layerMask })
         return false
       } catch (error) {
         return error instanceof RangeError

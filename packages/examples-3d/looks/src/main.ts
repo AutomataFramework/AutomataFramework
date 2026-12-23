@@ -1,11 +1,12 @@
+import { modernLook3D } from '@automataframework/3d/modern'
 import { lightingMoods3D, lantern3D, contactPool3D } from '@automataframework/3d/modern'
-import { bothLooks } from '../../pose/src/looks.ts'
+import { lookControls } from '../../pose/src/looks.ts'
 import * as core from '@automataframework/core'
 import * as scene from '@automataframework/3d/scene'
 import * as studio from '@automataframework/3d'
 import { vintageBox3D, vintageLook3D, vintageInspection3D, type VintageSettings3D } from '@automataframework/3d/vintage'
 import { startGame } from '@automataframework/shell'
-import { studioShell, shortLandscape } from '../../camera/src/stage.ts'
+import { galleryTools, shortLandscape } from '../../camera/src/stage.ts'
 const at = (x: number, y: number, z: number) => ({ x, y, z })
 const query = new URLSearchParams(location.search)
 const skies = ['day', 'dusk', 'night', 'rain', 'fog'] as const
@@ -28,7 +29,11 @@ const lamps = boxes
 for (const { position3D: p } of lamps) if (p.z > 4) contactPools.push(contactPool3D(at(p.x, 0, p.z), 0.48))
 let tick = 0
 const palette = await studio.loadPalette3D(read, 'built/courtyard')
-const look = vintageLook3D({ time: () => core.secondsFromTicks(tick), palette })
+const look = vintageLook3D({
+  ready: (value) => (controls.vintage = value),
+  time: () => core.secondsFromTicks(tick),
+  palette,
+})
 const builtScene = { meshes: [...shell.meshes, ...fixtures] }
 const settings = scene.cameras3D().look
 const speed = { x: 0, y: 0 }
@@ -37,9 +42,9 @@ function select(index: number) {
   if (index === 0) sky = (sky + 1) % skies.length
   if (index === 4) yaw = pitch = speed.x = speed.y = 0
   if (index > 0 && index < 4) flags[index] = !flags[index]
-  if (index <= 0 && open.active() !== 'plain') stage.setLook3D({ mood: skies[sky]! })
-  look.update(lighting(sky))
-  if (open.active() === 'vintage') stage.setLook3D({ edges: !!flags[1], hybridScreen: !!flags[2] })
+  if (index <= 0 && controls.active() !== 'plain') stage.setLook3D({ mood: skies[sky]! })
+  controls.vintage!.update(lighting(sky))
+  if (controls.active() === 'vintage') stage.setLook3D({ edges: !!flags[1], hybridScreen: !!flags[2] })
 }
 function lighting(index: number): Partial<VintageSettings3D> {
   const atmosphere = skies[index]!
@@ -54,11 +59,11 @@ function lighting(index: number): Partial<VintageSettings3D> {
   }
 }
 function status() {
-  const effects = !shortLandscape() && open.active() === 'vintage' ? flags.slice(1, 3) : []
+  const effects = !shortLandscape() && controls.active() === 'vintage' ? flags.slice(1, 3) : []
   const surface = flags[3] ? 'splat' : 'mesh'
   const suffix = ['Edges', 'Crt'].filter((_, i) => effects[i]).join('')
   const { textures } = stage.look3D()
-  return { textures, look: open.active(), sky: skies[sky]!, surface: surface + suffix }
+  return { textures, look: controls.active(), sky: skies[sky]!, surface: surface + suffix }
 }
 const courtyard = (background?: boolean): core.GameDefinition<{}> =>
   core.defineGame<[], {}>({
@@ -75,8 +80,8 @@ const courtyard = (background?: boolean): core.GameDefinition<{}> =>
       onTick: [
         (simulation) => {
           const state = simulation.state
-          if (open.toggle(simulation)) select(-1)
-          if (open.active() !== 'plain' && core.wasPressed(simulation, 'textures'))
+          if (controls.toggle(simulation)) select(-1)
+          if (controls.active() !== 'plain' && core.wasPressed(simulation, 'textures'))
             stage.setLook3D({ textures: stage.look3D().textures === 'source' ? 'palette' : 'source' })
           for (const [i, action] of ['atmosphere', 'edges', 'crt', 'surface'].entries())
             if (core.wasPressed(simulation, action)) select(i)
@@ -89,49 +94,53 @@ const courtyard = (background?: boolean): core.GameDefinition<{}> =>
           tick = state.tick
         },
       ],
-      draw: [
-        core.set('draw', [
-          (_state, _inputs, simulation) => {
-            const world = simulation.entities
-            const live = background === undefined
-            const angle = (live ? -yaw : 0) - 0.035
-            const position3D = at(
-              4 + Math.sin(angle) * 3.43,
-              1.36 - 3 * (live ? pitch : 0),
-              3.7 + Math.cos(angle) * 3.43,
-            )
-            const shift = live && shortLandscape() ? 1.3 : live && innerWidth < 400 ? -0.44 : 0
-            const height = live && innerWidth < 400 ? 1.58 : live && innerHeight > innerWidth ? 0.76 : 0.97
-            const target3D = at(4 + shift * Math.cos(angle), height, 3.7 - shift * Math.sin(angle))
-            studio.camera3D({ position3D, target3D, near: 0.1, far: 35 })
-            const poses = [...world.query(scene.pose3D)]
-            for (const [i, id] of figures.entries())
-              if (!background || i)
-                studio.drawFigure3D(id + (live && flags[3] ? '-splat' : ''), poses[i]!.get(scene.pose3D)!, {
-                  owner: 60001 + i,
-                })
-          },
-        ]),
+      onPrepare: [
+        (simulation, renderer) => {
+          const live = background === undefined
+          const angle = (live ? -yaw : 0) - 0.035
+          const position3D = at(4 + Math.sin(angle) * 3.43, 1.36 - 3 * (live ? pitch : 0), 3.7 + Math.cos(angle) * 3.43)
+          const shift = live && shortLandscape() ? 1.3 : live && innerWidth < 400 ? -0.44 : 0
+          const height = live && innerWidth < 400 ? 1.58 : live && innerHeight > innerWidth ? 0.76 : 0.97
+          const target3D = at(4 + shift * Math.cos(angle), height, 3.7 - shift * Math.sin(angle))
+          studio.camera3D(renderer, { position3D, target3D, near: 0.1, far: 35 })
+          const poses = [...simulation.query(scene.pose3D)]
+          for (const [i, id] of figures.entries())
+            if (!background || i)
+              studio.drawFigure3D(renderer, id + (live && flags[3] ? '-splat' : ''), poses[i]!.get(scene.pose3D)!, {
+                owner: 60001 + i,
+              })
+        },
       ],
     },
   })
 const points = lamps.map(({ position3D }) =>
   lantern3D(position3D, 'exterior', position3D.z > 4 ? 4300 : 1300, 3.6, [1, 0.48, 0.16]),
 )
-const open = bothLooks(look, builtScene, { lightField, points, contactPools, palette, film: { exterior: true } })
+const controls = lookControls()
 let stage: studio.Stage3D
 const views = skies.map((station, i) => ({ station, settings: { ...lighting(i), atmosphere: station } }))
 const tools = { yaw: () => yaw, contactPools, points, step: core.step, hash: core.hashState, newState: core.newState }
-startGame(
-  courtyard(),
-  studioShell(async (options) => {
-    const canvas = document.createElement('canvas')
-    const inspect = vintageInspection3D({ ...options, canvas }, builtScene, views, courtyard, 60001)
-    Object.assign(tools, { inspect })
-    stage = await open(options)
-    select(-1)
-    if (query.get('textures') === 'palette') stage.setLook3D({ textures: 'palette' })
-    stage.hudValues = status
-    return stage
-  }, tools),
-)
+const source = courtyard()
+startGame({
+  ...source,
+  modules: [
+    ...(source.modules ?? []),
+    studio.module3D({
+      looks: [
+        look,
+        modernLook3D({ scene: builtScene, lightField, points, contactPools, palette, film: { exterior: true } }),
+        studio.plainLook3D(),
+      ],
+    }),
+    galleryTools(tools, async (view, options) => {
+      const canvas = document.createElement('canvas')
+      const inspect = await vintageInspection3D({ ...options, canvas }, builtScene, views, courtyard, 60001)
+      Object.assign(tools, { inspect })
+      stage = view
+      controls.connect(stage)
+      select(-1)
+      if (query.get('textures') === 'palette') stage.setLook3D({ textures: 'palette' })
+      stage.hudValues = status
+    }),
+  ],
+})

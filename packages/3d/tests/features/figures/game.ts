@@ -1,3 +1,4 @@
+import { fixtureRenderer } from '../../lib/renderer.ts'
 import { createContext, provide, type Manifest, type Game, newState, drawFrame } from '@automataframework/core'
 import { drawFigure3D, camera3D, clear3D, drawModel3D } from '../../../src/index.ts'
 import { stepFigures3D, spawnFigure3D, playClip3D, pose3D, clips3D, projection3D } from '../../../src/scene.ts'
@@ -26,22 +27,23 @@ export function scene(frame: { ticks: number; crate?: number; distance?: number 
       const entity = world.queryFirst(pose3D)!
       entity.get(clips3D)!.layers[0]!.ticks = frame.ticks - 1
       stepFigures3D(world)
-      clear3D('#233248')
-      camera3D({
+      clear3D(fixtureRenderer(), '#233248')
+      camera3D(fixtureRenderer(), {
         position3D: { x: 0, y: 1, z: frame.distance ?? 3.5 },
         target3D: { x: 0, y: 1, z: 0 },
         near: 0.5,
         far: 12,
       })
-      drawFigure3D('hero', entity.get(pose3D)!, { owner: 82, color: 0xffeedd })
-      if (frame.crate) drawModel3D('crate', { position3D: { x: 0, y: 0.5, z: frame.crate }, owner: 41 })
+      drawFigure3D(fixtureRenderer(), 'hero', entity.get(pose3D)!, { owner: 82, colour: '#ffeedd' })
+      if (frame.crate)
+        drawModel3D(fixtureRenderer(), 'crate', { position3D: { x: 0, y: 0.5, z: frame.crate }, owner: 41 })
     },
   }
 }
 export async function reference(read: (path: string) => Promise<Blob>, backend = referenceBackend3D()) {
   const own = createContext()
   backend.resize(320, 180)
-  const frame = provide(own, () => drawing3D(backend))
+  const frame = provide(own, () => drawing3D(fixtureRenderer(), backend))
   await loadFigureDraws3D(backend, { manifest: settings, read }, own)
   const time = { ticks: 0 }
   const game = scene(time)

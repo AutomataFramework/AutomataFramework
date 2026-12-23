@@ -1,4 +1,4 @@
-import { uniformPool3D } from '../../index.ts'
+import { uniformPool3D } from '../../gpu.ts'
 import { filterWGSL } from './filter.ts'
 import { intersects3D } from './bounds.ts'
 import type { Vector3D } from '@automataframework/core'

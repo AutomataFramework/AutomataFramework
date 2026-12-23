@@ -1,3 +1,5 @@
+import type { Renderer } from '../engine/types.ts'
+import { rendererContext } from '../simulation/renderer.ts'
 import { angleOf } from '../numbers/angles.ts'
 import { type Context, context, partOf } from '../world/context.ts'
 import { clamp } from '../numbers/numbers.ts'
@@ -7,12 +9,16 @@ export type Listener3D = { position3D: Vector3D; forward3D: Vector3D; up3D: Vect
 const key = Symbol('listener3D')
 const listenerOf = (own: Context) => partOf(key, (): { current?: Listener3D } => ({}), own)
 
-export function listenFrom3D(position3D: Vector3D, forward3D: Vector3D, up3D: Vector3D): void {
-  listenerOf(context()).current = { position3D: { ...position3D }, forward3D: { ...forward3D }, up3D: { ...up3D } }
+export function listenFrom3D(renderer: Renderer, position3D: Vector3D, forward3D: Vector3D, up3D: Vector3D): void {
+  listenerOf(rendererContext(renderer)).current = {
+    position3D: { ...position3D },
+    forward3D: { ...forward3D },
+    up3D: { ...up3D },
+  }
 }
 
-export function hasListener3D(own: Context = context()): boolean {
-  return listenerOf(own).current !== undefined
+export function hasListener3D(own: Context | Renderer = context()): boolean {
+  return listenerOf('plan' in own ? rendererContext(own) : own).current !== undefined
 }
 
 export function takeListener3D(own: Context = context()): Listener3D | undefined {

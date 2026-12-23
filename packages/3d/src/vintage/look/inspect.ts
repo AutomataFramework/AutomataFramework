@@ -1,12 +1,18 @@
+import type { FramePipeline3D } from '../../stage/pipeline.ts'
 import {
   createContext,
   newState,
   provide,
-  type Game,
+  engineFor,
+  gameFromPlan,
+  openRenderer,
+  drawFrame,
+  type PrepareSystem,
   type GameDefinition,
   type OpenStage,
 } from '@automataframework/core'
-import { openStage3D, type BuiltScene3D, type FramePipeline3D, type GraphicsBackend3D } from '../../index.ts'
+import { defineLook3D } from '../../module/adapter.ts'
+import { module3D, render3D, type BuiltScene3D, type GraphicsBackend3D } from '../../index.ts'
 import { vintageDefaults3D, type VintageSettings3D } from '../settings/settings.ts'
 import { pipeline3D } from './pipeline.ts'
 
@@ -15,7 +21,7 @@ export function vintageInspection3D<State>(
   options: Parameters<OpenStage>[0] & { canvas: HTMLCanvasElement },
   scene: BuiltScene3D,
   views: Station[],
-  game: (background: boolean, station?: string) => Game<State> | GameDefinition<State>,
+  game: (background: boolean, station?: string) => GameDefinition<State>,
   subject: number,
 ) {
   const settings = { ...vintageDefaults3D }
@@ -42,13 +48,29 @@ export function vintageInspection3D<State>(
     const own = createContext()
     const size: [number, number] = [640, 360]
     const manifest = { ...options.manifest, look3D: look.name, size, grows: 'both' as const }
-    const start = openStage3D({ scene, looks: [look] })
-    const stage = await provide(own, () => start({ ...options, manifest }))
+    const inspection = defineLook3D('inspection', { scene, open: async () => look })
+    const definition = game(false)
+    let prepare: PrepareSystem<State>
+    const source: GameDefinition<State> = {
+      ...definition,
+      modules: [module3D({ looks: [inspection] })],
+      systems: { onPrepare: [(view, renderer) => prepare(view, renderer)] },
+    }
+    const { plan } = await engineFor(source).build({ content: null })
+    const renderer = await provide(own, () => openRenderer(plan, { ...options, manifest }))
+    const stage = renderer.shared(render3D)
     try {
-      const state = provide(own, () => newState(game(false), { players: 1, seed: 7 }))
-      return { stage, state }
+      const active = gameFromPlan(source, plan, renderer)
+      const state = provide(own, () => newState(active, { players: 1, seed: 7 }))
+      function draw(background: boolean, station: string) {
+        const system = game(background, station).systems?.onPrepare?.[0]
+        if (typeof system !== 'function') throw Error('Give inspection a prepare system.')
+        prepare = system
+        provide(own, () => drawFrame(active, state))
+      }
+      return { stage, draw, renderer }
     } catch (error) {
-      stage.release()
+      renderer.destroy()
       throw error
     }
   }
@@ -60,11 +82,11 @@ export function vintageInspection3D<State>(
       if (!view) throw RangeError('Unknown Vintage station.')
       for (const key of Object.keys(settings)) Reflect.deleteProperty(settings, key)
       Object.assign(settings, vintageDefaults3D, view.settings, { time: () => 0 })
-      const { stage, state } = (session ??= await open())
+      const { stage, draw } = (session ??= await open())
       stage.fit(640, 360, { left: request.offset, top: 0, width: 640, height: 360 })
-      if (request.layers) stage.draw(game(true, view.station), state)
+      if (request.layers) draw(true, view.station)
       const background = request.layers ? (await stage.readTargets3D()).colour : undefined
-      stage.draw(game(false, view.station), state)
+      draw(false, view.station)
       const { width, height, colour: pixels, owner: ownerIds, depth } = await stage.readTargets3D()
       const image = { width, height, pixels }
       if (!background) return image
@@ -79,7 +101,7 @@ export function vintageInspection3D<State>(
       }
     },
     release() {
-      session?.stage.release()
+      session?.renderer.destroy()
       session = undefined
       return backend?.gpuBytes() ?? 0
     },

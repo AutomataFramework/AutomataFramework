@@ -1,3 +1,5 @@
+import { fixtureStage } from '../../../../3d/tests/lib/stage.ts'
+import { fixtureRenderer } from '../../../../3d/tests/lib/renderer.ts'
 import { simulationOf } from '@automataframework/core'
 import { deliveries } from '../../features/brains-3d/resident.ts'
 import {
@@ -9,7 +11,7 @@ import {
   createRuleMemory,
   type Manifest,
 } from '@automataframework/core'
-import { openStage3D, addModel3D, automataLook3D, drawScene3D, camera3D, clear3D } from '../../../../3d/src/index.ts'
+import { addModel3D, automataLook3D, drawScene3D, camera3D, clear3D } from '../../../../3d/src/index.ts'
 import { resolveScene3D } from '@automataframework/3d/scene'
 import { loadPhysics3D, bodyPosition3D } from '@automataframework/physics'
 import { findPlace } from '@automataframework/extensions/maps'
@@ -32,7 +34,12 @@ const manifest: Manifest = {
 }
 const own = createContext()
 const stage = await provide(own, () =>
-  openStage3D()({ manifest, parent: document.body, pixelArt: false, read: async (path) => (await fetch(path)).blob() }),
+  fixtureStage()({
+    manifest,
+    parent: document.body,
+    pixelArt: false,
+    read: async (path) => (await fetch(path)).blob(),
+  }),
 )
 provide(own, () => {
   for (const [id, model] of Object.entries(world.models)) addModel3D(id, model)
@@ -49,9 +56,14 @@ async function overlap(front: boolean) {
       throw new Error('Static scene')
     },
     draw() {
-      clear3D('#21334a')
-      camera3D({ position3D: { x: 3, y: 1.6, z: 4 }, target3D: { x: 3, y: 1.6, z: -2 }, near: 1, far: 12 })
-      drawScene3D(scene)
+      clear3D(fixtureRenderer(), '#21334a')
+      camera3D(fixtureRenderer(), {
+        position3D: { x: 3, y: 1.6, z: 4 },
+        target3D: { x: 3, y: 1.6, z: -2 },
+        near: 1,
+        far: 12,
+      })
+      drawScene3D(fixtureRenderer(), scene)
     },
   }
   stage.draw(

@@ -136,7 +136,17 @@ export function nameProblems(folder: string, names: string[]): string[] {
 }
 
 test('every name a package gives a game says 2D or 3D when it could be either', () => {
-  const entries = ['index.ts', 'scene.ts', 'bake.ts', 'kinds.ts', 'play.ts', 'vintage.ts', 'modern.ts', 'render.ts']
+  const entries = [
+    'index.ts',
+    'scene.ts',
+    'bake.ts',
+    'kinds.ts',
+    'play.ts',
+    'vintage.ts',
+    'modern.ts',
+    'gpu.ts',
+    'render.ts',
+  ]
   const problems = readdirSync(packages).flatMap((folder) => {
     return entries.flatMap((entry) => {
       const index = join(packages, folder, 'src', entry)
@@ -249,7 +259,9 @@ test('3D entries expose public values and types to the naming check', () => {
   expect(entryNames3D('vintage.ts')).toEqual(expect.arrayContaining(['vintageLook3D', 'VintageSettings3D']))
   expect(entryNames3D('modern.ts')).toEqual(expect.arrayContaining(['modernLook3D', 'ModernLookOptions3D']))
   const drawing = entryNames3D('index.ts')
-  expect(drawing).toEqual(expect.arrayContaining(['openStage3D', 'Stage3D', 'drawScene3D', 'GraphicsBackend3D']))
+  expect(drawing).toEqual(
+    expect.arrayContaining(['module3D', 'render3D', 'Render3D', 'drawScene3D', 'GraphicsBackend3D']),
+  )
   const scene = entryNames3D('scene.ts')
   expect(scene).toEqual(
     expect.arrayContaining([

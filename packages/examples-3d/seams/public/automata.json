@@ -6,7 +6,6 @@
   "languages": ["en"],
   "start": "menu",
   "look3D": { "preset": "vintage", "bloom": false },
-  "extensions": ["studio"],
   "assets": [],
   "content": [
     {

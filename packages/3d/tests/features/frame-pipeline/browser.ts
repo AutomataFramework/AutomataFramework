@@ -1,6 +1,7 @@
+import { fixtureStage } from '../../lib/stage.ts'
 import { allocation } from './allocation.ts'
 import { createContext, provide, newState, hashState } from '@automataframework/core'
-import { openStage3D, type FrameTargets3D } from '../../../src/index.ts'
+import { type FrameTargets3D } from '../../../src/index.ts'
 import { settings } from '../figures/game.ts'
 import { referenceLook } from '../../lib/reference-looks.ts'
 import { game, owners } from './scene.ts'
@@ -15,7 +16,7 @@ async function exercise() {
   const own = createContext()
   const order: string[] = []
   let active: FrameTargets3D
-  const open = openStage3D({
+  const open = fixtureStage({
     hooks: {
       postSolid(targets) {
         active = targets

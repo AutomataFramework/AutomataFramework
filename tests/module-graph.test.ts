@@ -67,7 +67,7 @@ function sourceEdges(name: string, edges: Map<string, string[]>, problems: strin
       order.toSorted(),
     )
   // The looks consume the same two public entries that were previously package imports.
-  if (name === '3d' && order) order.splice(order.indexOf('stage') + 1, 0, 'scene.ts', 'index.ts')
+  if (name === '3d' && order) order.splice(order.indexOf('module') + 1, 0, 'scene.ts', 'index.ts', 'gpu.ts')
   for (const file of files) {
     const imports: string[] = []
     edges.set(file, imports)

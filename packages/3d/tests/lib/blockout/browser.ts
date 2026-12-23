@@ -1,11 +1,14 @@
-import { run3D, openBackend3D } from '../../../src/index.ts'
+import { playFixture } from '../play.ts'
+import { plainLook3D } from '../../../src/look/plain.ts'
+
+import { openBackend3D } from '../../../src/gpu.ts'
 import { program3D } from '../../../src/look/look.ts'
-import { plainLook3D } from '../../../src/index.ts'
+
 import { blockout, manifest } from './game.ts'
 import { compare, reference } from '../../lib/fixture.ts'
 
 async function start(offset = 0) {
-  const stage = await run3D(blockout(false, offset), { manifest: { ...manifest, look3D: 'plain' } })
+  const stage = await playFixture(blockout(false, offset), { manifest: { ...manifest, look3D: 'plain' } })
   stage.limitPixelRatio(1)
   stage.fit(...manifest.size)
   stage.drawNow()

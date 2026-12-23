@@ -122,12 +122,11 @@ test('only identified legacy state remains reachable from simulations', () => {
   allow('3d/cameras/controls.ts', 'Default camera bindings', 'mutable controls3D')
   allow('3d/effects/check.ts', 'Source locations for effect errors', 'mutable located')
   allow('3d/figure-content/check.ts', 'Source locations for figure errors', 'mutable located')
-  allow('3d/figure-draw/figures.ts', 'Figure draw bindings', 'mutable bindings')
-  allow('3d/gpu/lifetime.ts', 'GPU resource owners', 'mutable owners')
+  allow('3d/figure-draw/cloth.ts', 'Figure draw bindings', 'mutable bindings')
+  allow('3d/geometry/lifetime.ts', 'GPU resource owners', 'mutable owners')
   allow('3d/look/automata.ts', 'Default colour tuning', 'mutable tuning')
   allow('3d/pose/solver.ts', 'Computed rig landmarks', 'mutable cache')
   allow('3d/scene/check.ts', 'Source locations for scene errors', 'mutable located')
-  allow('3d/stage/run.ts', 'Stage file loader', 'fetch')
   allow('3d/stage/stage.ts', 'Frame timing for the stage', 'performance')
   allow('3d/surfaces/inspect.ts', 'Fullscreen geometry', 'mutable corners')
   allow('3d/surfaces/plain.ts', 'Programs per backend', 'mutable scenePrograms')
@@ -179,7 +178,6 @@ test('only identified legacy state remains reachable from simulations', () => {
     'fetch',
     'let stage',
     'mutable bench',
-    'mutable contactPools',
   )
   allow('examples-3d/pose/play.ts', 'Pose asset loader', 'fetch')
   allow(
@@ -200,9 +198,7 @@ test('only identified legacy state remains reachable from simulations', () => {
   allow(
     'examples-3d/seams/main.ts',
     'Materials, joints and palette choices',
-    'mutable builtIns',
     'mutable joints',
-    'mutable looks',
     'mutable natural',
     'mutable painted',
     'mutable tinted',
@@ -264,7 +260,7 @@ test('only identified legacy state remains reachable from simulations', () => {
   allow('worlds/index.ts', 'World link check list', 'mutable worldLinks3D')
   allow('worlds/play/links.ts', 'Area link diagnostics', 'mutable locations')
   // Remove each exception with its source. A new site cannot replace an old one at the same count.
-  expect(baseline).toHaveLength(114)
+  expect(baseline).toHaveLength(110)
   expect(found).toEqual(baseline.toSorted())
 })
 

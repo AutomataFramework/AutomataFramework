@@ -1,0 +1,6 @@
+export { boneRowsGLSL, boneRowsWGSL, boneRowPool3D, type BoneRowPool3D } from './gpu/pool.ts'
+export { openBackend3D } from './stage/open.ts'
+export { meshSurface3D } from './surfaces/mesh.ts'
+export { splatSurface3D } from './surfaces/splat.ts'
+export { resources3D } from './gpu/resources.ts'
+export { uniformPool3D } from './gpu-webgpu/uniforms.ts'

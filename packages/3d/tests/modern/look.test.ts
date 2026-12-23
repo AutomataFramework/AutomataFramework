@@ -1,5 +1,5 @@
+import { modernPipeline3D as modernLook3D } from '../../src/modern/look/look.ts'
 import { test, expect } from 'bun:test'
-import { modernLook3D } from '../../src/modern.ts'
 
 test('Modern loads region maps on stage preparation unless the game supplies its own', async () => {
   const lightField = {

@@ -1,3 +1,4 @@
+import { fixtureRenderer } from '../../../../3d/tests/lib/renderer.ts'
 import { camera3D, clear3D, drawBox3D } from '../../../../3d/src/index.ts'
 import type { Game, Manifest } from '@automataframework/core'
 import { addBody3D, bodyPosition3D, bodyRotation3D, startPhysics3D, type PhysicsEngine3D } from '../../../src/index.ts'
@@ -19,7 +20,13 @@ const cube = { x: 1, y: 1, z: 1 }
 const angle = Math.PI / 24
 
 function drawBody(id: string, scale3D: typeof cube, color: string, owner: number) {
-  drawBox3D({ position3D: bodyPosition3D(id), rotation3D: bodyRotation3D(id), scale3D, color, owner })
+  drawBox3D(fixtureRenderer(), {
+    position3D: bodyPosition3D(id),
+    rotation3D: bodyRotation3D(id),
+    scale3D,
+    color,
+    owner,
+  })
 }
 
 export function fallingBoxes(engine: PhysicsEngine3D, count = 3): Game<number> {
@@ -49,8 +56,8 @@ export function fallingBoxes(engine: PhysicsEngine3D, count = 3): Game<number> {
     },
     update: (state) => state,
     draw() {
-      clear3D('#17253c')
-      camera3D({ position3D: { x: 0, y: 7, z: 13 }, target3D: { x: 0, y: 2.5, z: 0 } })
+      clear3D(fixtureRenderer(), '#17253c')
+      camera3D(fixtureRenderer(), { position3D: { x: 0, y: 7, z: 13 }, target3D: { x: 0, y: 2.5, z: 0 } })
       drawBody('floor', floor, '#50708b', 1)
       drawBody('ramp', ramp, '#ffd173', 2)
       drawBody('trigger', trigger, '#55e1c2', 3)

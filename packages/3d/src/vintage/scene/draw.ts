@@ -1,4 +1,4 @@
-import { uniformPool3D } from '../../index.ts'
+import { uniformPool3D } from '../../gpu.ts'
 import { glShadow3D, gpuShadow3D } from '../light/pass.ts'
 import {
   glVertices3D,

@@ -1,5 +1,6 @@
+import { module3D, plainLook3D } from '@automataframework/3d'
 import { spawnKeeper, animateKeeper } from './features/player/figure.ts'
-import { defineGame, set, type Start, type Simulation } from '@automataframework/core'
+import { defineGame, type Start, type Simulation } from '@automataframework/core'
 import { createShoulderCamera3D } from '@automataframework/3d/scene'
 import { physicsModule3D, type PhysicsEngine3D } from '@automataframework/physics'
 import { updateWorldPlay3D } from '@automataframework/worlds/play'
@@ -26,7 +27,10 @@ export function lanternYard(engine: PhysicsEngine3D) {
     }
   }
   const game = defineGame<[], ReturnType<typeof start>>({
-    modules: [physicsModule3D(engine, (simulation) => (options ??= settings(simulation)).physics)],
+    modules: [
+      module3D({ looks: [plainLook3D()], look: 'automata' }),
+      physicsModule3D(engine, (simulation) => (options ??= settings(simulation)).physics),
+    ],
     traits: [],
     kinds: [],
     versions: [],
@@ -52,13 +56,11 @@ export function lanternYard(engine: PhysicsEngine3D) {
           follow(simulation, camera, capsule, state.tick, options)
         },
       ],
-      draw: [
-        set('draw', [
-          (state, _inputs, simulation) => {
-            draw ??= view(world, options)
-            draw(state.game.camera, simulation.entities)
-          },
-        ]),
+      onPrepare: [
+        (simulation, renderer) => {
+          draw ??= view(world, options)
+          draw(renderer, simulation.game.camera, simulation)
+        },
       ],
     },
   })

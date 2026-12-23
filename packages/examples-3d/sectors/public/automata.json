@@ -96,6 +96,5 @@
       "kind": "screen",
       "path": "screens/sound.json"
     }
-  ],
-  "extensions": ["studio"]
+  ]
 }

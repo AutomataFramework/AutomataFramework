@@ -1,8 +1,9 @@
-import { run3D } from '../../../src/index.ts'
+import { playFixture } from '../play.ts'
+
 import { rooms, game } from './rooms.ts'
 async function start(look3D: string) {
   let x = -1.7
-  const stage = await run3D(
+  const stage = await playFixture(
     game(() => x),
     { manifest: { ...rooms, look3D } },
   )

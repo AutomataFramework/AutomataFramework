@@ -1,17 +1,25 @@
-import { run3D, drawModel3D, camera3D, light3D } from '../../../src/index.ts'
+import { playFixture } from '../../lib/play.ts'
+import { fixtureRenderer } from '../../lib/renderer.ts'
+import { drawModel3D, camera3D, light3D } from '../../../src/index.ts'
 import { manifest } from '../../lib/blockout/game.ts'
 import { compare } from '../../lib/fixture.ts'
 const weight = (pixel: number) => Math.min(1, Math.max(0, (pixel + 0.5 - 24) / 16))
 async function render() {
   const origin = { x: 0, y: 0, z: 0 }
-  const stage = await run3D(
+  const stage = await playFixture(
     {
       init: () => 0,
       update: (state) => state,
       draw() {
-        camera3D({ position3D: { ...origin, z: 2 }, target3D: origin, near: 1, far: 3, fieldOfView: 90 })
-        light3D({ sunDirection3D: { ...origin, z: 1 }, ambient: 0 })
-        drawModel3D('crate', { position3D: origin, owner: 4321 })
+        camera3D(fixtureRenderer(), {
+          position3D: { ...origin, z: 2 },
+          target3D: origin,
+          near: 1,
+          far: 3,
+          fieldOfView: 90,
+        })
+        light3D(fixtureRenderer(), { sunDirection3D: { ...origin, z: 1 }, ambient: 0 })
+        drawModel3D(fixtureRenderer(), 'crate', { position3D: origin, owner: 4321 })
       },
     },
     {

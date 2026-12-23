@@ -1,13 +1,8 @@
 import { regionBytes3D } from '../draw/figure.ts'
 import { figureLayer3D, layerMask3D } from '../draw/layers.ts'
-import { own3D } from '../gpu/lifetime.ts'
-import type { PreparedFigure3D } from './prepare.ts'
-import { boneRows3D } from '../gpu/rows.ts'
 import { z } from 'zod'
-import type { Rig3D } from '../rig/rig.ts'
-import { partOf, type Context, type OpenStage, type Result } from '@automataframework/core'
+import { type Context, type OpenStage, type Result } from '@automataframework/core'
 import type { Geometry3D, GraphicsBackend3D } from '../gpu/backend.ts'
-import { queueFigure3D } from '../draw/draw.ts'
 import { loadFigures3D } from '../figure-content/read.ts'
 import { giveFigures3D } from '../figure-content/play.ts'
 import { readGlb3D } from '../models/model.ts'
@@ -17,37 +12,8 @@ import { remapJoints3D } from '../rig/rig.ts'
 import { meshSurface3D } from '../surfaces/mesh.ts'
 import { splatSurface3D } from '../surfaces/splat.ts'
 
-export const clothGLSL3D = 'texelFetch(offsets,ivec2(int(particles[i]),0),0).xyz*influence[i]'
-export const clothWGSL3D = 'textureLoad(offsets,vec2i(i32(particles[i]),0),0).xyz*influence[i]'
-
-const number = z.number()
-const joint = z.int().nonnegative()
-const weight = number.min(0).max(1)
-const triple = z.tuple([number, number, number])
-const particle = z.discriminatedUnion('kind', [
-  z.object({
-    kind: z.literal('spring'),
-    region: z.enum(['hair', 'hem', 'soft']),
-    parent: z.int().min(-1),
-    pinned: z.boolean(),
-    position: triple,
-    joints: z.tuple([joint, joint, joint, joint]),
-    weights: z.tuple([weight, weight, weight, weight]),
-  }),
-  z.object({ kind: z.literal('flexion'), joint, direction: triple, gain: number.nonnegative() }),
-])
-export type FigureCloth3D = {
-  particles: z.infer<typeof particle>[]
-  rig: Rig3D
-  order: number[]
-  attributes: Float32Array
-}
-const bindings = new WeakMap<Geometry3D, FigureCloth3D>()
-export function figureCloth3D(geometry: Geometry3D) {
-  return bindings.get(geometry)
-}
-const key = Symbol('figure draws')
-export const draws = (into?: Context) => partOf(key, () => new Map<string, PreparedFigure3D>(), into)
+import { particle, bindings } from './cloth.ts'
+import { draws } from './submit.ts'
 function checked<Value>(result: Result<Value>) {
   if (result.ok) return result.value
   const { message, fix } = result.problems[0]!
@@ -151,45 +117,4 @@ export async function loadFigureDraws3D(backend: GraphicsBackend3D, options: Opt
   }
   giveFigures3D(figures, own)
   return { manifest, read, figureModels }
-}
-export function drawFigure3D(
-  figure: string,
-  pose: { root?: readonly number[]; matrices: readonly number[] },
-  options: { owner?: number; material?: string; color?: number; layerMask?: number; tag?: unknown } = {},
-) {
-  const prepared = draws().get(figure)
-  if (!prepared) throw new Error(`List ${figure} as a figure3D file in automata.json.`)
-  const { parts, order } = prepared
-  const { owner, material, color = 0xffffff, layerMask = prepared.layerMask, tag } = options
-  const mask = layerMask3D(layerMask)
-  const joints = own3D(prepared.lifetime, boneRows3D(order, pose.matrices))
-  const root = pose.root ?? pose.matrices
-  queueFigure3D(
-    { parts, root: { x: root[12]!, y: root[13]!, z: root[14]! }, data: { figure, joints, layerMask: mask, tag } },
-    {
-      ...(material && { material }),
-      position3D: { x: 0, y: 0, z: 0 },
-      color: '#' + color.toString(16).padStart(6, '0'),
-      ...(owner !== undefined && { owner }),
-    },
-  )
-}
-
-const textureKey = (source: object) =>
-  'offsets' in source && source.offsets instanceof Float32Array ? source.offsets : source
-/** Each layer has its own attributes but shares one offset texture per actor. */
-export function figureTextureCache3D<Texture>() {
-  const textures = new WeakMap<object, Texture>()
-  const revisions = new WeakMap<object, number>()
-  return {
-    get: (source: object) => textures.get(textureKey(source)),
-    set: (source: object, texture: Texture) => textures.set(textureKey(source), texture),
-    changed(source: object) {
-      if (!('revision' in source) || typeof source.revision !== 'number') return true
-      const id = textureKey(source)
-      if (revisions.get(id) === source.revision) return false
-      revisions.set(id, source.revision)
-      return true
-    },
-  }
 }

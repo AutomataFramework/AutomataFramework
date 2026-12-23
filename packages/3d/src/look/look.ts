@@ -12,7 +12,7 @@ export function chooseLook3D(name = 'automata', looks: readonly Look3D[]) {
   const look = looks.find((candidate) => candidate.name === name)
   if (!look)
     throw new Error(
-      `automata.json asks for the look "${name}", but the game did not hand it in. Pass it to openStage3D({ looks: [...] }).`,
+      `automata.json asks for the look "${name}", but the game did not hand it in. Pass it to module3D({ looks: [...] }).`,
     )
   return look
 }

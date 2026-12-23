@@ -73,7 +73,7 @@ function timeLines(now: DebugRead): string[] {
 }
 
 /** The groups in the order the framework runs them; a name it does not know goes last. */
-const groupOrder = ['start', 'input', 'update', 'late', 'draw']
+const groupOrder = ['start', 'input', 'update', 'late', 'onPrepare', 'onDraw', 'draw']
 const runOrder = (group: string): number => {
   const place = groupOrder.indexOf(group)
   return place === -1 ? groupOrder.length : place

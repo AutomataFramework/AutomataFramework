@@ -1,4 +1,5 @@
-import { ordered, synchronous } from './system-groups.ts'
+import { context } from '../world/context.ts'
+import { ordered, synchronous, timingOf } from './system-groups.ts'
 
 export type ScheduleName = 'onStart' | 'onTick' | 'onPrepare' | 'onDraw'
 const phases = Object.freeze(['input', 'update', 'game', 'physics', 'late'] as const)
@@ -50,21 +51,31 @@ export function compile<Arguments extends unknown[], View>(
   entries: ReturnType<typeof scheduleEntries<Arguments, View>>,
 ) {
   const groups = ordered(name, entries)
+  // `runGroup` times the tick's groups. Only this loop sees the groups of a frame.
+  const inFrame = name === 'onPrepare' || name === 'onDraw'
   return {
     order: Object.freeze(groups.map((entry) => entry.label)),
     run(view: View, check: ((name: string) => void) | undefined, ...args: Arguments) {
+      const { clock, times } = inFrame ? timingOf(context()) : {}
+      let total = 0
       for (const entry of groups) {
+        let enabled = true
         if (entry.when) {
-          const enabled = entry.when(view)
+          enabled = entry.when(view)
           synchronous(enabled, entry.label)
           check?.(entry.label)
-          if (!enabled) continue
         }
-        for (const { system, label } of entry.systems) {
+        let spent = 0
+        for (const { system, label } of enabled ? entry.systems : []) {
+          const begun = clock?.() ?? 0
           synchronous(system(...args), label)
+          if (clock) spent += clock() - begun
           check?.(label)
         }
+        if (clock) times?.sets.set(`${name}/${entry.label}`, spent)
+        total += spent
       }
+      if (clock) times?.groups.set(name, total)
     },
   }
 }

@@ -8,7 +8,7 @@
 
 **Evidence labels.** *Measured* means a script or a command counted it at the baseline. *Inferred* means it follows from code that was read. *Planned* means this spec proposes it and nothing has tested it yet. Tables of current code are measured. Tables of the result are planned.
 
-**Decision labels.** `A1` to `A11`, `C1`, `C2` and `Q1` are owner decisions and are fixed. `S1` onward are choices this spec makes to carry them out. The audit may reject any `S` choice. Open decisions marked `[!]` are listed in section 10.6. The closed ones stand below them.
+**Decision labels.** `A1` to `A13`, `C1`, `C2` and `Q1` are owner decisions and are fixed. `S1` onward are choices this spec makes to carry them out. The audit may reject any `S` choice. Open decisions marked `[!]` are listed in section 10.6. The closed ones stand below them.
 
 **Read section 1.5 first.** It holds the engineering standards and the review checklist that blocks every pull request in this spec.
 
@@ -40,6 +40,8 @@
 | A11.8 | Garments and splats follow general rules. A new outfit needs no code. The part that changes a bake waits until after Gate A, so no bake changes in this spec. |
 | A11.9 | Base figures are templates in files, so any project can bring its own. The two of today are the defaults. |
 | A11.10 | The queued rows `8-i` (smooth motion on fast screens), `8-n` (a load forgets held buttons), and `9-data` (formats, ids, references) are part of this spec. The shell and 2D contracts of row `14-api` are finished work, and this spec keeps them. |
+| A12 | **Presets only, and no separate modes** (2026-12-22). There is one flat `LookSettings3D` on one render graph. `vintage` and `modern` are named starting presets. `low`, `medium`, `high` and `ultra` are starting presets over pass settings, each of which is changed alone, and only the device limits them. The same holds for 2D light and for cameras. No setting is refused because of another setting. The approved pictures stay equal through Gate A. What only holds them still is a temporary shim, and M4A.0 removes it. A4 stays, as a fact about the device. |
+| A13 | **Five bundles of contracts** (2026-12-22): rendering and shaders, skeletons and animation, adaptive audio, 2D depth and level data, and stable ids with tool, screen and language contracts. This spec makes each contract and seam once, in M1 to M3b. Each is off, empty or absent by default. The heavy passes and solvers come in M4A and M4B (section 10.5). Section 12.11 lists them as F-22 to F-29. |
 | C1 | Content principle. Every game content kind is editable data with annotated, versioned Zod schemas, stable ids, reference checks, migrations and one `AtomicOp` protocol. |
 | C2 | Module policy. Cohesive modules with a soft budget of about 400 to 500 lines replace micro-folders. Dependency and boundary tests stay strict. |
 | Q1 | Sequencing. This spec is M1, M2, M3a and M3b of the roadmap in section 10.5. It runs right after RF-11 and Gate RF, and work goes straight on from the approved specs. |
@@ -85,7 +87,7 @@ Simulation  --- onPrepare (read only) --->  Renderer
 Simulation  --- effects --->  shell  --->  HostPort: sound, haptics, files, platform
 ```
 
-A game is plain functions in a list. Each one receives the simulation, asks it for the things it needs and changes them. Nothing is found through a global.
+A game is plain functions in a list. Each one receives the simulation, asks it for the things it needs and changes them. Nothing is found through a global. AutomataFramework is an AI-agent, code-first framework: every game is built and verified end to end through clean TypeScript, canonical JSON, `.wgsl`/`.glsl`, and CLI/MCP with zero editor required, while Automata Studio exists strictly for the human-eye and human-hand refinements that make a game feel right.
 
 ### 1.3 Preservation boundary
 
@@ -93,7 +95,7 @@ A game is plain functions in a list. Each one receives the simulation, asks it f
 
 **Rule P2.** The proof for P1 is the characterization corpus from unit A-01: recorded state hashes, recorded render-target hashes, shader text snapshots and baked asset digests.
 
-**What a bake digest covers.** It covers everything in a baked file except its *stamps*. A stamp is a hash of a source or of a stamped file. It shows where a file came from, and no geometry, weight, texture, splat point or light value is ever worked out from it. When a unit adds an id to a recipe, the stamp changes and the figure does not. *Measured:* these are all the stamps, and the digest leaves out exactly these bytes.
+**What a bake digest covers.** It covers everything in a baked file except its *stamps*. A stamp is a hash of a source or of a stamped file. It shows where a file came from, and no geometry, weight, texture, splat point or light value is ever worked out from it. When a unit adds an id to a recipe, the stamp changes and the figure does not. The same holds for the `uid` line of section 4.2: no baker reads it, and it is in no baked output and in no `optionsHash`. *Measured:* these are all the stamps, and the digest leaves out exactly these bytes.
 
 | Baked file | Stamp | Where it is written |
 | --- | --- | --- |
@@ -138,6 +140,7 @@ A game is plain functions in a list. Each one receives the simulation, asks it f
 | Module registries `byName`, `byTrait`, `addUpgrade`, `addVersionStep` | Traits, kinds and versions held by the plan | A-11 |
 | `openStage2D` context capture, internal 2D `run` | `module2D` | A-08 |
 | `openStage3D`, `framePipeline3D`, `pipelineSwitch3D`, `run3D`, `Look3D` shader looks, `automataLook3D` | `module3D` with `vintageLook3D()`, `modernLook3D()` or `plainLook3D()`, and `ScreenFilter` | A-10, A-25 |
+| The two settings types `RetroLook3D` and `PhysicalLook3D`, the `RangeError` for a setting of the other one, and the half of `modernTiers3D` that says which pass a tier may run | One flat `LookSettings3D` with `passes` (section 5.2). The budgets of the table stay. | A-24a, A-24b |
 | `FramePipeline3D` | Private behind `LookAdapter3D` from A-10. Then render nodes. | A-24a |
 | `bothLooks`, `studioShell`, `__automata3D` patching | `module3D` options, `Remote` | A-10, A-30b |
 | Packages `vintage-3d` and `modern-3d` | `/vintage` and `/modern` subpaths | A-09 |
@@ -148,9 +151,11 @@ A game is plain functions in a list. Each one receives the simulation, asks it f
 | The compiled GPL core in `art` | TypeScript in the same package | A-01c |
 | Figure names in `characters-3d` | `baseFigureTemplate3D` | A-17c |
 
+**Kept only until Gate A (A12).** Four things stay in this spec for one reason: an approved picture needs them to stay equal. They are the blocks `Material3D.retro` and `Material3D.physical`, the block `Light3D.retro`, and the setting `hybridScreen` with the Vintage hybrid screen behind it. Section 5.6 marks each one, a test lists them, and M4A.0 deletes them straight after Gate A (section 10.5). No new file may use one.
+
 ### 1.4 Non-goals
 
-- No new 3D visual feature except the CRT and LCD filters and seeded particle emitters. Approved frames do not move.
+- No new 3D visual feature except the CRT and LCD filters and seeded particle emitters. Approved frames do not move. The contracts of A13 are seams and data. Each is off, empty or absent by default, so none draws or sounds in an approved picture or play. Their heavy passes and solvers are work for M4A and M4B.
 - No 2D art tool in a package. Procedural painters, creature and body plans, figure rigs, cloth, ropes, global light bounce, light shafts, bitmap fonts and a music sequencer stay in the examples. Section 3.7 lists them.
 - Smooth motion between ticks (row `8-i`) is the one visible change to every game. It changes no state.
 - No new gameplay system beyond the feel table and 2D platformer movement. Observers, scenes, tweens, timelines and the two directors give existing patterns one form.
@@ -1131,7 +1136,7 @@ export declare function pauseScene(simulation: Simulation, id: string, paused: b
 `ease` and `tween` in `maths/eases.ts` stay as pure functions. This adds saved, tick-based playback.
 
 ```ts
-import type { EaseName } from './maths'
+import type { EaseName } from './maths.ts'
 export type TweenTarget =
   /** A path from the game's shared things, such as `['yard', 'player', 'x']`. */
   | { game: readonly string[] }
@@ -1213,7 +1218,7 @@ Every function takes what it acts on first. For the game's rules that is the sim
 | Listeners | `listenFrom2D`, `listenFrom3D` | `Renderer` |
 | Drawing | every `draw*2D`, `clear2D`, `view2D`, `drawFigure3D`, `drawPuff3D` | `Renderer` |
 
-The ones that the samples in this spec call, and `drawFigure3D`, whose arguments change:
+The ones that the samples in this spec call, and `drawFigure3D` and `drawModel3D`, whose arguments change:
 
 ```ts
 export declare function isDown(simulation: Simulation | SimulationView, action: string, player?: number): boolean
@@ -1231,8 +1236,22 @@ export type FigureOptions3D = {
   material?: string
   colour?: Colour3D
   layerMask?: number
+  /** Muted bark with a vertical grain, for the trunk of a tree. Only the retro light draws it today (section 5.2). */
+  bark?: boolean
 }
 export declare function drawFigure3D(renderer: Renderer, figure: string, pose: FigurePose3D, options?: FigureOptions3D): void
+export type Placement3D = {
+  position3D: Vector3D
+  rotation3D?: Quaternion3D
+  scale3D?: Vector3D
+  material?: string
+  color?: string
+  fade?: number | undefined
+  owner?: number
+  /** Muted bark with a vertical grain, for the trunk of a tree. Only the retro light draws it today (section 5.2). */
+  bark?: boolean
+}
+export declare function drawModel3D(renderer: Renderer, asset: string, placement: Placement3D): void
 ```
 
 `take*` drains become internal to the host loop. `listenFrom*` moves to `Renderer` because a microphone position follows the camera, which is presentation.
@@ -1534,13 +1553,15 @@ export type LookPort = {
   /** The levels that this device can run, from low to high. */
   qualities(): readonly QualityLevel[]
   setQuality(level: QualityLevel): void
+  /** What this device turned down from the chosen settings, and why. Absent on a stage that turns nothing down. */
+  lowered?(): readonly { readonly setting: string; readonly reason: string }[]
 }
 export type CapturePort = { picture(): Promise<Blob>; frame(): Promise<Uint8Array> }
 ```
 
 Three hooks that exist today stay: `connect` (touch look), `suppressShake` under the clearer name `shakesItself`, and `hud` as `hudValues`. The 3D starter uses the last one to show the current look.
 
-**Quality has names and four levels.** Today it is the number 1, 2 or 3, and Ultra cannot be chosen. A saved setting of 1, 2 or 3 reads as `low`, `medium` or `high`. The shell shows `ultra` only when `qualities()` lists it.
+**Quality has names and four levels.** Today it is the number 1, 2 or 3, and Ultra cannot be chosen. A saved setting of 1, 2 or 3 reads as `low`, `medium` or `high`. The shell shows `ultra` only when `qualities()` lists it. A level is a starting preset and not a wall (A12): sections 3.6 and 5.2 say what each one starts from, and a file may change every part of it. A level is in `qualities()` when the device runs its preset with nothing turned down. `lowered()` is what the shell shows beside a setting that the device could not keep.
 
 **The contracts of row `14-api` stay as they are.** They are finished: the owner made sixteen decisions and approved the mockups on 2026-12-19, and these nine pull requests are merged: #319, #320, #321, #324, #325, #326, #327, #328 and #330. *Measured* in the merge history: all of them are at the baseline. The numbers between them belong to other rows. #336 is the next step of the HUD plan. It builds on the captures of #326 and is not part of this row. This spec builds none of it again and changes nothing that a player sees. It moves each contract to its new home.
 
@@ -1565,12 +1586,15 @@ The package has no tilemap and no camera today. The archived roadmap rows 11-sce
 export type Tilemap2D = {
   format: 1
   id: string
+  uid?: ResourceUID
   kind: 'tilemap2D'
   tileSize: number
   /** A picture id, cut into tiles from left to right and top to bottom. */
   tiles: string
   /** What a tile does. A tile with no entry is only a picture. */
   solid?: Readonly<Record<string, 'solid' | 'one-way' | 'slope-up' | 'slope-down'>>
+  /** Rules that pick a tile from its neighbours. Absent in a map that is painted tile by tile. */
+  terrains?: readonly Terrain2D[]
   layers: readonly {
     id: string
     plane?: string
@@ -1594,11 +1618,52 @@ export type Plane2D = {
   receivesLight: boolean
 }
 
+/**
+ * A terrain, such as grass or a cliff. Each of its tiles says which neighbours of the same terrain it expects.
+ * The bits are 1 up, 2 right, 4 down and 8 left, then 16, 32, 64 and 128 for the corners, clockwise from the upper right.
+ */
+export type Terrain2D = {
+  id: string
+  label: string
+  /** `sides` looks at four neighbours and needs 16 tiles. `corners` looks at eight and needs 47. */
+  match: 'sides' | 'corners'
+  /** A tile number, and its bits. Two tiles with equal bits are variants, and the place of the cell picks one. */
+  tiles: Readonly<Record<string, number>>
+}
+/**
+ * What to write so that `cells` become this terrain and their neighbours fit. Pure, and it reads no clock and no chance.
+ * A tool turns the answer into one `setCells` op for each block.
+ */
+export declare function paintTerrain2D(
+  tilemap: DeepReadonly<Tilemap2D>,
+  layer: string,
+  terrain: string,
+  cells: readonly Vector2D[],
+): readonly { readonly cell: Vector2D; readonly tile: number }[]
+
+/** A line through points that others follow: a patrol, a moving platform, a rope. The 2D form of `path3D` (section 6.2). */
+export type PathFile2D = {
+  format: 1
+  id: string
+  uid?: ResourceUID
+  kind: 'path2D'
+  closed?: boolean
+  /** `straight` joins the points with lines. `smooth` rounds them. */
+  curve: 'straight' | 'smooth'
+  points: readonly { id: string; position2D: Vector2D }[]
+}
+export declare const path2D: ContentKind<PathFile2D>
+/** The place at `at`, which counts the points: 0 is the first, and 1.5 is halfway from the second to the third. Pure. */
+export declare function pathPoint2D(path: DeepReadonly<PathFile2D>, at: number): Vector2D
+/** The length from the first point to `at`, in pixels. The whole line when `at` is left out. For a steady speed. */
+export declare function pathLength2D(path: DeepReadonly<PathFile2D>, at?: number): number
+
 export type Camera2D = { position2D: Vector2D; zoom: number }
 /** How the camera follows, and the shots by name. */
 export type Cameras2D = {
   format: 1
   id: string
+  uid?: ResourceUID
   kind: 'cameras2D'
   zoom: number
   follow: { target: string; stillArea?: { width: number; height: number }; smoothTicks: number }
@@ -1628,6 +1693,26 @@ export declare function releaseCamera2D(simulation: Simulation, id: string, back
 /** Everything drawn inside the callback goes on this plane. */
 export declare function drawOnPlane2D(renderer: Renderer, plane: string, draw: () => void): void
 export declare function drawTilemap2D(renderer: Renderer, tilemap: string): void
+
+/** Several sprites as one picture. Opacity and a shader then act on the whole, with no seam where two of them overlap. */
+export type Group2D = {
+  /** From 0 to 1. */
+  opacity?: number
+  /** A `shader` id with `use: 'filter'`. */
+  shader?: string
+  params?: Readonly<Record<string, Json>>
+  /** Pixels kept round the sprites, for a glow or a blur. */
+  margin?: number
+}
+/** Draws everything inside the callback into one picture first, and then that picture once. */
+export declare function drawGroup2D(renderer: Renderer, group: Group2D, draw: () => void): void
+/** A copy of what is drawn so far, for the things drawn after it to read: glass, heat, water. */
+export type BackBuffer2D = {
+  /** Pixels of the view. The whole view when left out. */
+  area?: Rectangle
+}
+/** Takes the copy now. A `shader` with `use: 'filter'` reads it as the input `backBuffer`. */
+export declare function copyBackBuffer2D(renderer: Renderer, copy?: BackBuffer2D): void
 ```
 
 - **The camera is simulation state,** as the 3D cameras are. `cameras2D` says how it follows: the still area in the middle, the limits, the zoom and the named shots. `cameraRig2D` moves it once per tick. `useCamera2D` and `useCamera3D` share one request stack in `core`, so a cutscene takes the camera and gives it back in the same way in both. A game that calls none of these has no camera state, and its hash is unchanged.
@@ -1635,6 +1720,9 @@ export declare function drawTilemap2D(renderer: Renderer, tilemap: string): void
 - **Planes are listed in the scene file,** in `planes` of `scene2D` (section 3.9), from back to front. A-25b adds that field together with `Plane2D`. An entity names its plane with the trait `plane2D`. Without one it is on the player's plane. `haze`, `castsShadow` and `receivesLight` are read by the light nodes of A-25c and do nothing before that.
 - The camera moves by whole pixels when `pixelArt` is on. Each plane rounds by itself, so a slow plane does not shimmer.
 - Camera trauma and kick from the feel table are added in the renderer and never change the saved place.
+- **Terrains (A13, unit A-25h).** A painter chooses "grass" and not a tile number. `paintTerrain2D` gives the tiles for the painted cells and for their neighbours, from the bits of each tile. A file still holds tile numbers only, so a game that reads a map needs no terrain code. Where two tiles fit, the column and the row of the cell pick one, so two machines write equal bytes. A map with no `terrains` is painted and read as before.
+- **Paths (A13, unit A-25h).** `path2D` is a file of points. One curve function in the module `numbers` of `core` gives the place between two points for any number of coordinates, so `path2D` and `path3D` share it. It is the curve of the paused rail draft `#396`. A-25h moves that one function into `core` and changes nothing in it, and A-26 ports the rest of the draft. A thing follows a path by asking `pathPoint2D` for a place in `onTick`. The answer depends on the file and on `at` alone, so a replay repeats it.
+- **Groups and the back buffer (A13, unit A-25i).** A figure made of several sprites that fades as one, and a pane of glass that bends what is behind it, both need a picture of pictures. `drawGroup2D` and `copyBackBuffer2D` do that for a game that draws by hand, and the components `group2D` and `backBuffer2D` do it for a thing in a scene file (section 3.9). *Planned:* PixiJS draws a container into one texture, and its filters can read the picture behind them. The unit proves both in 8.23.0 before it builds on them. A game that uses neither draws as before.
 
 ### 3.6 Light and air: opt-in render nodes
 
@@ -1644,6 +1732,7 @@ export declare function drawTilemap2D(renderer: Renderer, tilemap: string): void
 export type Atmosphere2D = {
   format: 1
   id: string
+  uid?: ResourceUID
   kind: 'atmosphere2D'
   hazeColour: string
   /** The light where nothing shines. */
@@ -1662,9 +1751,30 @@ export type Atmosphere2D = {
   water?: { y: number; colour: string; strength: number; ripple: number }
   bloom?: { fromBrightness: number; strength: number; radius: number }
   paletteSnap?: { colours: readonly string[]; dither: number }
+  /** For each quality level, which parts run. The schema defaults are `lightPresets2D`, so a file writes only the cells it changes. */
+  passes: Readonly<Record<QualityLevel, LightPasses2D>>
 }
+/** Which parts of the light run at one quality level. Each is changed alone, and none needs another. */
+export type LightPasses2D = {
+  shadows: boolean
+  lamps: boolean
+  water: boolean
+  bloom: boolean
+  paletteSnap: boolean
+  /** The share of `shadowLength` that is drawn, from 0 to 1. */
+  shadowReach: number
+}
+/** The four starting presets. */
+export declare const lightPresets2D: Readonly<Record<QualityLevel, LightPasses2D>>
 /** A trait. A torch, a window or a spell on any entity. */
 export declare const lamp2D: TraitDefinition<{ radius: number; strength: number; colour: string; height: number }>
+/** A component. A shape that blocks light and that nobody sees. It gives a sharper shadow than the picture of a plane can. */
+export type Occluder2D = {
+  /** Pixels, round the place of the thing. The shape is closed. */
+  polygon: readonly Vector2D[]
+  /** Blocks from the front only, for a wall that is seen from above. */
+  oneWay?: boolean
+}
 
 export type FrameView2D = FrameView & {
   readonly camera: Camera2D
@@ -1691,6 +1801,7 @@ export declare function lightNodes2D(atmosphere: string): readonly LightNode2D[]
 | --- | --- | --- |
 | `planes-2d`, made by the package | Sprites | PixiJS draws each plane into one colour picture and one normal picture. A sprite with a picture named `<id>-normal` uses it. Any other sprite counts as flat and facing the player. |
 | `shadows-2d` | Colour | Marks where shadow-casting planes block the key light and the lamps, plus contact shadow |
+| `occluders-2d`, only in a scene that has an `occluder2D` | The shapes | Draws how far each pixel is from the nearest shape, at half size. `shadows-2d` reads it and then also marks what a shape blocks. Unit A-25i. |
 | `light-2d` | All of the above | Adds ambient, key light, lamps and haze |
 | `water-2d` | Lit picture | Mirrors the picture above a line, with ripple |
 | `bloom-2d` | Lit picture | Glow from bright parts |
@@ -1698,7 +1809,16 @@ export declare function lightNodes2D(atmosphere: string): readonly LightNode2D[]
 
 - The nodes are sorted by `reads` with the `ordered` function that sorts systems. A cycle or an unknown name is an error when the stage opens.
 - **Both shader languages.** A 2D game must run on every phone, so each node has `.wgsl` and `.glsl`. They are fragment passes. None needs compute. This is the *shared* case in A4.
-- **Quality.** `high` and `ultra` run all nodes. `medium` drops bloom and shortens shadows. `low` runs no light nodes. It is the plain sprite picture and must stay playable. A test for each atmosphere checks that the player and the hazards are still visible there.
+- **Quality is a starting preset, and each part is changed alone (A12).** `lightPresets2D` holds the four presets:
+
+  | Level | `shadows` | `lamps` | `water` | `bloom` | `paletteSnap` | `shadowReach` |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | `low` | Off | Off | Off | Off | Off | 0 |
+  | `medium` | On | On | On | Off | On | 0.5 |
+  | `high`, `ultra` | On | On | On | On | On | 1 |
+
+  A file changes one cell of this table in `passes`, such as `{ "low": { "lamps": true } }`, and everything else follows the preset. No part needs another one. `light-2d` runs at a level where at least one part is on, because each of them reads the lit picture. With all five off no light node runs. That is the `low` preset: the plain sprite picture, which must stay playable. A test for each atmosphere checks that the player and the hazards are still visible there. The numbers of `medium` are *planned*, and A-25c fixes them with the phone measurement of section 3.10. A changed preset counts as a format change (section 4.5), because files rely on it.
+- **A device limit lowers a part and says so.** A part that the device cannot run is turned off for that device alone. The file keeps its value, and `Stage.looks` reports the part and the reason. Nothing is refused when the file is read.
 - Colours in palette snap are compared in Oklab with the shared `colour` functions from unit A-05a.
 - `atmosphere2D` has one state and no clock. An example that wants a day cycle writes a new state through the same type.
 
@@ -1738,6 +1858,7 @@ The high-effort look is made in the examples, where a person can read it, copy i
 export type PlatformerSettings2D = {
   format: 1
   id: string
+  uid?: ResourceUID
   kind: 'movement2D'
   walkSpeed: number
   /** Pixels per second gained in each second. */
@@ -1819,12 +1940,13 @@ export type Object2D = {
   tags?: readonly string[]
   prefab?: string
   overrides?: Readonly<Record<string, Json>>
-  /** `sprite2D`, `shape2D`, `label2D`, `clip2D`, `lamp2D`, `body2D`, `area2D`, `interact2D`, `effector2D`, or a game's own. */
+  /** `sprite2D`, `shape2D`, `label2D`, `clip2D`, `lamp2D`, `occluder2D`, `group2D`, `backBuffer2D`, `body2D`, `area2D`, `interact2D`, `effector2D`, or a game's own. */
   components?: Readonly<Record<string, Json>>
 }
 export type Scene2D = {
   format: 1
   id: string
+  uid?: ResourceUID
   kind: 'scene2D'
   atmosphere?: string
   camera?: string
@@ -1844,11 +1966,14 @@ export declare function changeObject2D(simulation: Simulation, name: string, cha
 export type Clip2D = {
   format: 1
   id: string
+  uid?: ResourceUID
   kind: 'clip2D'
   frames: readonly { id: string; picture: string; ticks: number }[]
   loop: boolean
   /** Fires on the tick its frame begins. Section 12.4 has the rule. */
   markers: readonly { id: string; frame: string; name: string; data?: Json }[]
+  /** Values that the clip moves beside its pictures. Section 12.4. */
+  propertyTracks?: readonly PropertyTrack[]
 }
 export declare const clip2D: ContentKind<Clip2D>
 export declare function playClip2D(simulation: Simulation, entity: Entity, clip: string): void
@@ -1863,6 +1988,10 @@ export declare function playClip2D(simulation: Simulation, entity: Entity, clip:
 | Prompts, triggers and forces | `interact3D`, `area3D`, `effector3D` | `interact2D`, `area2D`, `effector2D`, with the same fields and `Vector2D` |
 | Handles, grids and selection | `editorModule3D()` | `editorModule2D()` |
 | Painting | Sector plans | Tilemap cells, as `setCells` edits |
+| Painting by terrain | Blueprint kits | `terrains` and `paintTerrain2D` (section 3.5) |
+| Lines that things follow | `path3D` (section 6.2) | `path2D`, with the same curve |
+| One picture of several things, and what lies behind a thing | Render textures and filters | `group2D` and `backBuffer2D`. A thing with `group2D` draws its children as one picture. |
+| Shadows from a drawn shape | Meshes | `occluder2D` (section 3.6) |
 
 - The two samples in section 2.5 read their places from the scene file. An edit in Studio is a content edit, so `contentReloaded` runs `placeThingsAgain` and the live object moves. An edit in another file moves nothing.
 - `editorModule2D()` adds the same overlay as in 3D (section 5.8), and A-29 adds `drawGizmoLine2D`, `drawGizmoBox2D` and `drawGizmoText2D` to it. A build without it contains none of its code.
@@ -1878,6 +2007,7 @@ export declare function playClip2D(simulation: Simulation, entity: Entity, clip:
 - A recorded platformer run replays to one hash in Node, Chromium and WebKit. The late jump, early press, short hop, corner slide and platform ride each have a test that names the tick. A rollback into each of them gives an equal hash.
 - Moving the camera for 600 frames at a slow speed shows no shimmer in the flicker measurement that `REVIEW.md` names.
 - Editing the coin's place in the 2D starter's scene file moves the live coin, and the recorded play with that edit replays to an equal hash.
+- A scene with no `terrains`, no `path2D`, no `group2D`, no `backBuffer2D` and no `occluder2D` gives the pictures and hashes it gave before those units. Each of the five has one test of its own (units A-25h and A-25i).
 - The package stays small. `packages/2d` holds at most eight modules and stays under 3,500 source lines, shaders not counted. Going over is a sign that example code moved in.
 
 ### 3.11 The renderer spike: `@pixi/3d`, before any code (A-01b)
@@ -1954,7 +2084,7 @@ import { z } from 'zod'
 export type FieldControl =
   | 'number' | 'slider' | 'angle' | 'toggle' | 'text' | 'longText' | 'words' | 'choice'
   | 'colour' | 'vector2D' | 'vector3D' | 'rotation3D' | 'curve' | 'reference' | 'asset'
-  | 'list' | 'path3D' | 'polygon2D' | 'conditions' | 'actions' | 'hidden'
+  | 'list' | 'path2D' | 'path3D' | 'polygon2D' | 'conditions' | 'actions' | 'hidden'
 export type FieldUnit =
   | 'metre' | 'centimetre' | 'millimetre' | 'pixel' | 'tile' | 'degree' | 'second' | 'millisecond' | 'tick' | 'frame' | 'hour'
   | 'percent' | 'share' | 'count' | 'lumen' | 'lux' | 'kelvin' | 'decibel' | 'hertz'
@@ -1975,6 +2105,23 @@ export type FieldMeta = {
   control?: FieldControl
   /** The kind or asset kind this string names. The reference graph is built from this. */
   reference?: string
+  /** Buttons that an inspector shows beside this field. */
+  actions?: readonly FieldAction[]
+}
+/**
+ * A button in an inspector. It is data: it names a tool command, or it lists values to set. It never holds code.
+ * Exactly one of `tool` and `set` is given.
+ */
+export type FieldAction = {
+  id: string
+  label: string
+  help?: string
+  /** The name of a `ToolCommand` (section 7.3), such as `automata_validate_template`. It gets the file's key and the field's path. */
+  tool?: string
+  /** More input for that command. */
+  params?: Readonly<Record<string, Json>>
+  /** Values to write. Each `path` starts at the object that holds the field. A `set` with no `to` removes the value. */
+  set?: readonly { path: ContentPath; to?: Json }[]
 }
 /** The same as `schema.meta({ 'x-automata': meta })`, with types. */
 export declare function field<Schema extends z.ZodType>(schema: Schema, meta: FieldMeta): Schema
@@ -2025,6 +2172,20 @@ export const orbitCamera3D = z.strictObject({
 
 **S7. Limits come from checks.** The inspector reads `minimum` and `maximum` from the schema. `min` and `max` in `field` may only narrow them. A test compares the two.
 
+**S26. A button is data (A13).** An inspector often needs a button beside a field: "Fit the collider", "Measure the face again", "Reset to the preset". `actions` in `field` declares it under the same key `x-automata`, so it survives the JSON Schema round trip like a label. A button with `set` becomes ordinary ops through one pure function, so it is undone like any edit. A button with `tool` runs a command of the open command list on the author's machine, with the trust that the list already has. Nothing in a schema is ever run as code.
+
+```ts
+/** The ops of one press of a `set` button on the field at `path` in `file`. It fills in each old value. A `tool` button gives no ops. */
+export declare function fieldActionOps(
+  files: ContentFiles,
+  file: string,
+  path: ContentPath,
+  action: FieldAction,
+): Result<readonly AtomicOp[]>
+```
+
+A-14 adds the key and its coverage rule: a button needs a label and exactly one of `tool` and `set`. A-32b adds `fieldActionOps`, the command `automata press <key> <path> <action>` for the CLI and MCP, and the check that a `tool` names a command that exists. So a person, an agent and Automata Studio press the same button.
+
 **One name for a file.** Every content file has a **key**. It is the path from the content root, written with `/`. The same key is used in `ContentFiles`, in every `AtomicOp`, in problems, conflicts, references and exports, and in every `SyncPort`. A key never says where the project lies on a disk.
 
 | Key | Kind | On disk, from the project folder |
@@ -2034,10 +2195,31 @@ export const orbitCamera3D = z.strictObject({
 | `config/...`, `content/...`, `screens/...`, `figures/...` | As the manifest says | `public/` and then the key |
 | `content/assets/{id}.meta.json` | `assetSettings` | `public/` and then the key |
 | `messages/{language}.json`, `messages/{area}/{language}.json` | `messages` | The key itself, beside `public/` |
+| `messages/notes.json`, `messages/{area}/notes.json` | `messageNotes` | The key itself, beside `public/` |
 | `extensions/{id}/extension.json` | `extension` | The key itself, beside `public/` |
 | `tests/states/{id}.json` | `testState` | The key itself, beside `public/` |
 
 So there is one rule for a folder: `messages/`, `extensions/` and `tests/states/` lie beside `public/`, and everything else lies inside it. Only the folder adapter of section 4.8 knows this rule.
+
+**A name that survives a move: `uid` (A13).** A key says where a file lies, and an id says what its author calls it. Both change. A file that is moved in a file manager, renamed in Git or copied by hand leaves its manifest row behind, and until now a tool could only say that something is missing. So every content file also holds a name that never changes.
+
+```ts
+/** `uid://` and 13 letters and digits. It names one file for as long as the file lives. */
+export type ResourceUID = string & { readonly brand: 'resourceUid' }
+/** The uid that a file gets when it is first given one. Pure: one kind and one id give one uid on every machine. */
+export declare function firstUid(kind: string, id: string): ResourceUID
+/** A free uid for a new file or a copy. It is `firstUid` when that is free, and the next one of a fixed series when it is taken. Pure. */
+export declare function newUid(taken: ReadonlySet<ResourceUID>, kind: string, id: string): ResourceUID
+```
+
+1. **Where it stands.** It is the line `uid` between `id` and `kind` of every content file, and of every asset settings file (section 12.2). `firstUid` is the 64-bit FNV-1a hash that `hashState` uses, of the kind, a `/` and the id, written in base 32. A value that is written in TypeScript and never saved has none and needs none, so the field is optional in the schema. In a file it is required: `checkProject` reports a file without one, and `automata check --write` gives it one.
+2. **The manifest remembers it.** Each row of `content` and of `assets` in `automata.json` holds the `uid` beside the `path`. That pair is what a tool compares after a move (section 4.11).
+3. **It never changes and nobody edits it.** Its control is `hidden`. `renameOps` does not touch it. A file whose `uid` differs from its row's is reported as `uid-changed`, and `--write` puts the row's value back.
+4. **A reference stays an id.** A field with `reference` holds the id of its target, as before. A `uid` is never a second way to write a reference in a file, because a value has one form (section 4.5). The `uid` is what finds the target again when the id or the key changed outside a tool.
+5. **`messages` files are the one exception.** They are Paraglide's input and have no `format`, `id` or `kind` line (section 4.3). Their key is their name, and a moved one is found by its language and area. The notes file beside them is an ordinary content file with an envelope and a `uid` (section 4.3).
+6. **A bake does not see it.** No baker reads `uid`, and no baked file holds it. Adding the line changes the hash of a source file, which is a stamp, and never a digest (section 1.3).
+
+A-14a writes the line in the same upgrade that gives ids to records, so every file is rewritten once and not twice. Two machines that upgrade one project get equal bytes. A kind that a later unit adds is born with the line.
 
 ```ts
 /** Returns the key, or a problem that says what is wrong with it. */
@@ -2046,7 +2228,7 @@ export declare function contentKey(text: string): Result<string>
 
 `contentKey` refuses `..`, `.`, an empty part, a `/` at the front, a backslash and a key that starts with `public/`. `applyOp` calls it for every `file` and `to`, so no edit can reach a file outside the project. `applyOp` also refuses a new key that differs from an existing one only in capitals, with `file-exists`, because some systems treat the two as one file. A file that a bake wrote, such as `models/tree/manifest.json`, is an asset and not content. It has no key.
 
-`automata check` compares each key with its kind's `path`. Most kinds use `content/{id}.json`.
+**Which key a check accepts.** For a file that a manifest row lists, the row's `path` is its key. The `path` of its kind says only where a tool puts a new file, and most kinds use `content/{id}.json`. So a listed file may lie elsewhere, as `figures/automata-boy.json` does in the 3D starter today, and `automata check` compares its key with its row and with nothing else. After a file was moved or given another file name outside a tool, `repairOps` writes the new key into the row's `path` (section 4.11). The id and the `uid` stay, and no reference changes, because a reference is an id. The mended project passes `automata check` with no problem left, and a test in A-16 holds that. A kind that no row lists is found by its place alone: `manifest`, `export`, `assetSettings`, `messages`, `messageNotes`, `extension` and `testState`, which are the fixed rows of the table above. For these the key must fit the kind's `path`, and a file that names one of these kinds and lies elsewhere is a problem that names the place it must have.
 
 **Current gaps this closes (measured).**
 
@@ -2066,7 +2248,7 @@ export declare function contentKey(text: string): Result<string>
 2. **Records inside a file have ids** (A-14a, below).
 3. **A reference is checked across files,** between records and to assets. `automata check` and the running game call one function, so both name the same file, field and missing target (A-16).
 
-**Coverage test.** `tests/content-annotations.test.ts` walks every registered kind. It fails on a leaf without a label, a number with neither `unit` nor `unitless`, an object list without ids, a transform that changes a value, and a `z.unknown()` outside `params`.
+**Coverage test.** `tests/content-annotations.test.ts` walks every registered kind. It fails on a leaf without a label, a number with neither `unit` nor `unitless`, an object list without ids, a transform that changes a value, and a `z.unknown()` outside `params`. From A-14 it also fails on a button in `actions` with no label, or with both or neither of `tool` and `set`. From A-14a it fails on a kind with an envelope and no `uid`.
 
 ### 4.3 Every content kind
 
@@ -2074,22 +2256,25 @@ export declare function contentKey(text: string): Result<string>
 
 | Content | Kind | Today | Change |
 | --- | --- | --- | --- |
-| What the game is and which files it has | `manifest` | `automata.json`, format 1, read by its own schema | Format 2 in A-14a. It becomes a kind like any other, so a tool edits it with ops. See below. |
+| What the game is and which files it has | `manifest` | `automata.json`, format 1, read by its own schema | Format 2 in A-14a. It becomes a kind like any other, so a tool edits it with ops. Its rows gain `uid`, and it gains `overrides` by tag and `direction`. See below. |
 | Words in each language | `messages` | JSON files in `messages/`, with no schema of ours | New kind in A-14a. See below. |
+| What a translator must know about a text | `messageNotes` | None | New kind in A-14c: `context` and `plurals` for the texts of one area. See below. |
 | 3D scenes, entities, transforms | `scene3D` | Yes, opaque | Structural schema. Objects already have ids. |
 | 2D scenes, clips and cameras | `scene2D`, `clip2D`, `cameras2D` | None | New kinds, section 3.9 |
-| 2D tilemaps, light and movement | `tilemap2D`, `atmosphere2D`, `movement2D` | None | New kinds, sections 3.5, 3.6 and 3.8 |
+| 2D tilemaps, light and movement | `tilemap2D`, `atmosphere2D`, `movement2D` | None | New kinds, sections 3.5, 3.6 and 3.8. A tilemap may hold `terrains`. An atmosphere may hold `passes`. |
+| Lines that things follow: camera rails, platforms, patrols, cables | `path2D`, `path3D` | None | New kinds, sections 3.5 and 6.2. A camera rail is a `path3D`. |
 | Prefabs in their own file | `prefab3D` | Only inside a scene | New kind, section 12.3 |
 | Levels, 2D places | `places` | Yes | Annotations |
 | Sectors, rooms, floor plans, openings | `sectors3D` | Yes, in `build-3d` | Annotations. The schema moves to `3d/scene` (section 8.2). Polygon and opening ids kept. |
 | Anatomy (skirting, panels, trims in rooms) | inside `sectors3D` | Yes | Annotations |
 | Blueprints and room kits | `blueprint3D` | JSON without an envelope | New kind, 21 kits converted |
 | Built environments, portals | `environment3D` | Yes, opaque `piece` | Structural schema |
-| Materials and textures | `material3D` | TypeScript tables, and `materials` in `effects3D` | New kind. The 22 surface materials and 9 modern materials become files. The `material3D` component keeps its name and names one. |
+| Materials and textures | `material3D` | TypeScript tables, and `materials` in `effects3D` | New kind. The 22 surface materials become 22 files, and the 10 modern materials go into the `physical` block of the files with their names (section 5.6). The `material3D` component keeps its name and names one. |
 | A studio's own shader | `shader` | None | New kind: name, file for each language, typed parameters. Section 5.5. |
 | Lights | `light3D` component in `scene3D` | `lamps` in `effects3D`, the `lamp3D` component, and TypeScript | Unified light, section 5.6 |
-| Looks, grades, CRT and other filters | `look3D` | TypeScript presets | New kind. The 6 grade presets become files. |
-| Moods, sky, fog, rain, wind | `atmosphere3D` | TypeScript presets | New kind. The 5 moods become files. |
+| Looks, grades, CRT and other filters | `look3D` | TypeScript presets | New kind, one flat file (section 5.2). The two presets and the 6 grade presets become files. |
+| The programs to compile before the first frame | `pipelines` | None | New kind, `config/pipelines.json`, section 5.5 |
+| Moods, sky, fog, rain, wind | `atmosphere3D` | TypeScript presets | New kind. The 5 moods become files, one set for each of the two presets, and the outdoor day a sixth for `modern` (section 5.6). |
 | Characters: body, face, skin | `appearance3D` | Yes, format 2 | Annotations |
 | Base figures that a character starts from | `baseFigureTemplate3D` | Two names written into code | New kind, section 12.8 |
 | Outfits and garments | `outfit3D`, referenced by `appearance3D` | Inside `appearance3D` | New kind. An inline outfit stays legal. |
@@ -2097,26 +2282,26 @@ export declare function contentKey(text: string): Result<string>
 | Dyes and palettes | `palette` | Named palettes in code | New kind |
 | Figures, skeletons, springs, sockets | `figure3D` | Yes, opaque | Structural schema, `sockets` added |
 | Poses | `pose3D` | TypeScript | New kind |
-| Clips, events in clips | `clip3D` | GLB data and TypeScript | New kind for metadata. Curves stay in GLB. |
+| Clips, events in clips | `clip3D` | GLB data and TypeScript | New kind for metadata. Curves stay in GLB. It may hold `propertyTracks`. |
 | Props | `prop3D` | Baked asset plus scene object | New kind: model, material slots, collider, sockets |
-| Camera rigs | `cameras3D` | Yes, opaque | Structural schema, five modes, section 6.2 |
-| Camera rails | `rail3D` | None | New kind |
+| Camera rigs | `cameras3D` | Yes, opaque | Structural schema, five modes and five starting presets, section 6.2 |
 | Cutscenes and setpieces | `sequence` | Yes | Ids on steps, then the step forms of section 12.1 |
 | Dialogue and story | `dialogue`, `found` | Yes | Ids on lines and choices |
 | Rules and triggers | `rules`, `area3D` components | Yes | Ids on conditions and actions |
 | Goals, paths, brains, items, skills, trade, stats, maps, tips, difficulty | `goals`, `paths`, `brain`, `items`, `skills`, `shop`, `recipes`, `stats`, `map`, `tips`, `difficulty` | Yes | Annotations |
-| Animation states and blends | `animation3D`, `animation2D` | None | New kinds, section 12.4 |
+| Animation states and blends | `animation3D`, `animation2D` | None | New kinds, section 12.4. `animation3D` may hold `modifiers` and `blendSpaces`. |
 | Gameplay tags on objects | components in `scene3D`, `sectors3D`, `environment3D`, `scene2D` | Partly | One documented set, section 12.4 |
 | Game Director: phases and pacing | `director` | Parts in `rules` and code | New kind, section 12.1 |
 | World state: named qualities | `worldState` | Bare numbers in `RuleMemory` | New kind, section 12.1 |
 | Missions | `mission` | Goals and rules with no shared file | New kind, section 12.1 |
 | Character schedules | `schedule` | `schedule` rows inside `brain` | New kind, section 12.1. Rows in a `brain` file stay legal. |
 | Game feel | `feel` | Calls in code | New kind, section 2.14 |
-| Adaptive music | `music` | Code calls | New kind, section 12.1 |
+| Adaptive music | `music` | Code calls | New kind, section 12.1, with tempo, transitions and stingers |
+| Where sound flows before it reaches the player | `audioBusLayout` | Four bus names in code | New kind, `config/audio.json`, section 12.1 |
 | Physics layers and bodies, movement feel | `physics3D`, `movement3D` | Yes | Annotations |
 | Effects | `effects3D` | Yes, opaque | Structural schema. Its `particles` move to `emitter`. |
 | Particle emitters, 2D and 3D | `emitter` | `particles` in `effects3D`. They are seeded, and nothing draws them yet. | New kind and a runtime, section 12.7 |
-| Audio | `sound` | Manifest path plus options in code | New kind: a file or a small voice (section 2.14), gain, pitch spread, distance, bus, loop points |
+| Audio | `sound` | Manifest path plus options in code | New kind: a file, a small voice (section 2.14) or a `source` made of other sounds (section 12.1), gain, pitch spread, distance, bus, loop points |
 | Controls | `controls` | Yes | Annotations |
 | Screens, HUD, flow, theme, page, credits, online, character select | `screen`, `hud`, `flow`, `theme`, `page`, `credits`, `online`, `select` | Yes | Annotations, transform removed |
 | Episodes | `episodes` | Yes | Annotations |
@@ -2126,10 +2311,13 @@ export declare function contentKey(text: string): Result<string>
 | Named test states | `testState` | None | New kind, never exported, section 12.5 |
 | Game-defined kinds | any `content/kinds/*.json`, or `kinds` in `defineGame` | Yes | Annotations, stable ids, references |
 
-**The manifest, format 2.** Two things change.
+**The manifest, format 2.** Five things change. All five come in A-14a, so the file changes its format once.
 
 - `kinds` is a map from a kind's name to its schema file: `{ "wave": "content/kinds/wave.json" }`. In format 1 it is a list of `{ kind, path }`, and those items have no id. A name can only be there once, so the map needs none.
 - `extensionTargets` is new. It says what to do with an extension for one export target. This is its only home. The export settings do not repeat it (section 11.2).
+- Each row of `content` and of `assets` gains `uid`, the stable name of the file that it lists (section 4.2).
+- `overrides` is new. It replaces settings of the manifest while a tag holds, such as a smaller picture for `mobile` or another start for `debug`.
+- `direction` is new. It says which languages are written from right to left.
 
 ```ts
 /** The part of the kind `manifest` that is new in format 2. All other fields stay as they are. */
@@ -2139,12 +2327,92 @@ export type ManifestAdditions = {
   kinds?: Readonly<Record<string, string>>
   /** Target id, then extension id. A target with no entry follows the extension's own file. */
   extensionTargets?: Readonly<Record<string, Readonly<Record<string, 'strip' | 'refuse'>>>>
+  /** A tag, and the settings that replace the manifest's own while that tag holds. */
+  overrides?: Readonly<Record<string, ManifestOverride>>
+  /** A language, and the way it is written. A language with no entry is `ltr`. */
+  direction?: Readonly<Record<string, 'ltr' | 'rtl'>>
 }
+/** The settings that a tag may replace. Never `format`, `id`, the lists of kinds, files, assets and extensions, or `overrides` itself. */
+export type ManifestOverride = {
+  name?: string
+  size?: readonly [number, number]
+  look3D?: string
+  grows?: 'both' | 'wider' | 'taller' | 'none'
+  orientations?: 'landscape' | 'portrait' | 'both'
+  fullscreen?: 'required' | 'optional'
+  languages?: readonly string[]
+  start?: 'menu' | 'play'
+}
+/** The manifest as one run reads it. Pure. The tags are applied in their order, and a later one wins. */
+export declare function applyOverrides<Manifest extends { overrides?: Readonly<Record<string, ManifestOverride>> }>(
+  manifest: Manifest,
+  tags: readonly string[],
+): Manifest
 ```
+
+**Tags (A13).** A tag is a short name for where and how a game runs. It is the same idea as a feature tag in other engines, and it has one home, `overrides`.
+
+| Tag | Holds when | Who applies it |
+| --- | --- | --- |
+| `web`, `itch`, `desktop`, `mobile`, and each other target's id | The build is for that target. A target lists its tags in `ExportTarget.tags` (section 11.2), so `itch` also has `web`. | `automata export`, in the trimmed `automata.json` |
+| A game's own, such as `demo` | The export settings of that target list it in `tags` | The same |
+| `touch` | The device's first way of input is touch | `startGame`, when the page opens |
+| `debug` | The game runs from the development server | `startGame`. An export drops the block. |
+
+The order is: the tags of the target as it lists them, the game's own, then `touch`, then `debug`. A later one wins. An override replaces a whole setting and merges nothing, so `size` is given as both numbers. `automata check` reports a tag that is not known, with the closest names, and a key that is not in `ManifestOverride`. From A-14c the known tags are the eight built-in ones: the six target ids `web`, `itch`, `ruken`, `wavedash`, `desktop` and `mobile`, and the two that `startGame` applies, `touch` and `debug`. From A-31b the list also holds the id and the `tags` of every registered `ExportTarget`, and the game's own tags from `tags` in `config/export.json`. So a tag of the game's own, such as `demo`, is accepted from A-31b on, which is the unit that first applies one. **No tick reads a setting of the manifest,** so a tag changes no state hash. A test plays one recorded play under every tag of both starters and compares the hashes. A-14a adds the two fields and their schema. A-14c adds `applyOverrides` and what `startGame` does with `touch` and `debug`. A-31b adds what an export does.
 
 The upgrade turns the list into the map. It is exact, because the reader refuses two rows with one name today.
 
 **The kind `messages`** is one JSON object for each language and each area. A key is the name of a text, and a value is a text or a list of variants, as the message format of today has it. The words are Paraglide's input, so the bytes on disk keep that form. They have no `format`, `id` or `kind` line. The kind takes them from the key: `messages/shop/en.json` has the id `shop/en`. A file is a sorted map, so adding a text is one `set`. A-17 gives every text the control `words` and adds two checks: a text that is missing in one language of `languages`, and a `{name}` in one language that the others do not have.
+
+**Context, plurals and direction (A13).** A translator needs three more things, and none of them can stand in a language file, because those bytes belong to Paraglide.
+
+```ts
+/** The six plural categories of CLDR. Every language has `other`, and its own rules say which of the rest it uses. */
+export type PluralCategory = 'zero' | 'one' | 'two' | 'few' | 'many' | 'other'
+/** What the kind `messages` knows about the texts of one area beyond their words. Paraglide never reads this file. */
+export type MessageNotes = {
+  format: 1
+  id: string
+  uid?: ResourceUID
+  kind: 'messageNotes'
+  /** By the name of a text. */
+  texts: Readonly<Record<string, {
+    /** Which meaning the text has: `Open, as a verb, on a door`. Two texts with equal words and other contexts stay two texts. */
+    context?: string
+    /** The name of the value that counts. Each language then needs at least one variant for each of its plural categories. */
+    plurals?: string
+  }>>
+}
+export declare const messageNotes: ContentKind<MessageNotes>
+/** The categories that a language needs, in the order above: `other`, and each one that `Intl.PluralRules` selects for a whole number from 0 to 199. */
+export declare function pluralCategories(language: string): readonly PluralCategory[]
+```
+
+- **`context`** is what other tools call a message context. Here a text is found by its name and never by its words, so two meanings already have two names. The note tells the translator which one is meant, and Automata Studio shows it beside the text.
+- **`plurals`** names the counting value of a text. The words stay in the variant form that the message format of today has. A-17 adds a third check, in two parts. A text with `plurals` has at least the categories of `pluralCategories` in every language of `languages`, and every key of its variants is one of the six names of `PluralCategory`. One more valid category is allowed. English needs `one` and `other`, and Arabic needs all six. **The list is the same on every runtime.** `pluralCategories` does not take the list that `resolvedOptions().pluralCategories` gives, because that list follows the version of ICU. *Measured* with ICU 79.1: it holds `many` for Portuguese, Spanish, French and Italian, where `many` stands for a million, and an ICU without that rule leaves it out. No whole number from 0 to 199 selects `many` in those four languages, and in Arabic the numbers 0 to 199 select all six. So Node 24 and Node 26 ask for the same categories, and a French text may hold `many` or leave it out. The owner rule of 2026-12-19 that put plurals off is replaced by this.
+- **`direction`** belongs to a language and not to a text, so it stands in the manifest beside `languages`. The shell sets `dir` on the root of the page from it when a language is chosen. That one attribute is A-14c. Moving every screen from left and right to start and end, and testing each in one `rtl` language, is the shell sweep before Gate A (section 10.5). A browser already lays out mixed text of both directions by the Unicode rules, so the Framework adds no code for that.
+- The notes file of an area is `messages/notes.json` or `messages/{area}/notes.json`. `notes` is refused as a language in `languages`. A note for a text that no language has is reported as unused. Two places walk `messages/` today and take every `.json` file for words. `wordsFiles` in `packages/tools/src/features/check/words.ts` would report the file as the unlisted language `notes`. `areasOf` in `packages/shell/src/features/words/plugin.ts` would take a folder that holds only notes for an area. Both leave out a file with the name `notes.json` from A-14c on.
+
+**Skins for panels and buttons: `nineSlice` (A13).** A pixel-art game wants a panel that is a picture. A picture that is stretched loses its corners. A nine-slice keeps them.
+
+```ts
+/** A picture cut into nine parts. The corners keep their size, the edges grow along one side and the middle fills the rest. */
+export type NineSlice = {
+  /** A picture id. */
+  picture: string
+  /** How many pixels of the picture belong to each edge. */
+  edges: { top: number; right: number; bottom: number; left: number }
+  /** How an edge and the middle fill a larger box. `repeat` and `round` keep pixel art sharp. `stretch` when left out. */
+  fill?: 'stretch' | 'repeat' | 'round'
+  /** How many screen pixels one pixel of the picture takes. A whole number. Left out, the shell takes the largest that fits. */
+  scale?: number
+  /** Other pictures of the same size, for a button that is pointed at, pressed, switched off or in focus. */
+  states?: { hover?: string; pressed?: string; disabled?: string; focus?: string }
+}
+```
+
+The kind `theme` gains `skins`, a map from a name to a `NineSlice`. `panel` and `button` are the two names that the shell's own screens use, and a `screen` file may name any other in the field `skin` of a panel or a button. The shell draws a skin with the border image of CSS, so it needs no canvas and text stays text. A theme with no `skins` draws as today. A-31c adds it, with one check: every picture of `states` has the size of `picture`.
 
 **Stable ids.** Garment trims, hair pieces, dialogue lines and choices, sequence steps, and rule conditions and actions have no ids today. Each kind gets one format upgrade that assigns them. The upgrade derives an id from the parent id and the position (`line-3`), so two machines that upgrade the same file get the same bytes. After the upgrade an id never depends on position.
 
@@ -2316,6 +2584,8 @@ export type HeldBatch = {
 export type AssetState = 'waiting' | 'loading' | 'ready' | 'failed'
 export type Handle<Value> = {
   readonly id: string
+  /** Undefined for an asset that the manifest does not list. */
+  readonly uid: ResourceUID | undefined
   readonly kind: string
   readonly sha256: Sha256 | undefined
   readonly [valueType]?: Value
@@ -2340,7 +2610,13 @@ export type LoaderContext = { load<Value>(id: string): Promise<Value>; readonly 
 
 export type AssetServer = {
   add(loader: Loader): void
+  /** By id, or by a `uid://` name. Both give the same handle. */
   load<Value>(id: string): Handle<Value>
+  /**
+   * Development only. Asked once for a file whose manifest path holds nothing, or holds a file with another `uid`.
+   * It answers the key that holds that `uid` now. `liveContent()` sets it. A build has none.
+   */
+  locate(find: (uid: ResourceUID) => Promise<string | undefined>): void
   state(handle: Handle<unknown>): AssetState
   /** Throws a clear error when not ready. */
   get<Value>(handle: Handle<Value>): Value
@@ -2366,7 +2642,9 @@ Three helpers sit on `loadGroup`. Each returns one value that is ready to use, o
 
 `loadEnvironment3D` is in `worlds`, because it needs colliders and navigation. `3d` must not import `worlds` (section 8.2). The three helpers replace the 20 hand-written loading lines in the 3D starter.
 
-**Blobs.** Each manifest asset entry gains `sha256` and `bytes`. `automata check --write` fills them. The loader checks the digest in development and in `automata check`. A production page relies on the build, because `crypto.subtle` exists only in a secure context and a phone on a local network address has none. The digest is also the file name in an export and the key in a blob store, so a cached file is never stale.
+**Blobs.** In A-18 each manifest asset entry gains `sha256` and `bytes`, beside the `uid` that A-14a gave it. `automata check --write` fills them. From then on `repairOps` finds a moved asset by its digest (section 4.11). The loader checks the digest in development and in `automata check`. A production page relies on the build, because `crypto.subtle` exists only in a secure context and a phone on a local network address has none. The digest is also the file name in an export and the key in a blob store, so a cached file is never stale.
+
+**A moved file still loads while a game is developed (A13, unit A-18a).** A person moves `yard.json` into a folder while the game runs. The manifest still names the old key. `load` then asks `locate` for the key that holds the file's `uid`, loads from there, and prints one warning with both keys and the command that mends the project, `automata check --write`. Nothing is written by the game. A build never does this: `automata export` runs the check first (section 11.2), so a build holds only paths that are right. `load` with a `uid://` name is for a tool that must keep a handle through a rename. A game's own code keeps using ids.
 
 **S8. Loading time never enters the simulation.** `onTick` has no access to `AssetServer`. When a portal or a level change needs new content, the simulation emits a load request. The host stops ticking at that tick boundary and continues when the group is ready. The replay records nothing, because no tick ran.
 
@@ -2651,12 +2929,45 @@ export declare function checkProject(
 ): readonly ContentProblem[]
 ```
 
+```ts
+/** Where each `uid` is, and which ones more than one file holds. */
+export type UidIndex = {
+  readonly files: ReadonlyMap<ResourceUID, string>
+  readonly twice: readonly { readonly uid: ResourceUID; readonly files: readonly string[] }[]
+}
+export declare function uidIndex(files: ContentFiles): UidIndex
+/**
+ * What mends a project after files were moved, renamed or copied outside a tool. The answer is one transaction.
+ * It is empty when nothing is wrong, so running it twice changes nothing the second time.
+ */
+export declare function repairOps(
+  files: ContentFiles,
+  graph: ReferenceGraph,
+  /** Added in A-18, with the digests of the manifest rows. Without it only a `uid` proves which file is meant. */
+  assets?: ReadonlyMap<string, { readonly bytes: number; readonly sha256?: Sha256 }>,
+): Result<readonly AtomicOp[]>
+```
+
 - **One check, everywhere.** `checkProject` is in `core`, is pure and imports nothing from Node. `automata check` reads the folder, calls it and prints. A tablet reads the folder through `FolderFiles` and calls the same function. Checks that start a program, such as `tsc`, stay in the CLI and are not part of it.
 - **References come from the fields.** A field with `reference: 'material3D'` is an edge. Nobody writes it a second time. `moreReferences` on a kind is only for what a field cannot say, and today that is one case: the picture `<id>-normal` that belongs to a sprite. The `LinkCheck` entries in today's `Extension.links` become field metadata, so there is one source for checks and for the graph.
 - `automata check --graph` prints it as JSON. The same data is an MCP result.
 - `automata rename <kind> <from> <to>` makes one transaction: a `set` of the id at the node's `path`, a `set` for every edge that names it, a `renameFile` if the file name follows the id, and the manifest line. `renameOps` needs the files, because an op holds the old value.
 - **Code is reported and never edited.** A string such as `playSound(simulation, 'coin')` cannot be renamed safely by a content tool. The command lists the lines and stops unless `--code-reviewed` is given.
 - A rename also breaks old saves that hold the id. The command says when the kind is named in saved state and prints the version step to add.
+
+**What happens outside a tool, and how it is mended (A13, units A-16 and A-18).** `checkProject` reports each row of this table as a problem with its fix. `automata check --write` applies `repairOps`, which is one transaction, so it can be undone and it goes through a `SyncPort` like any edit. Automata Studio calls the same two functions. A-16 makes every row that a `uid` proves. The two rows for assets need the `sha256` that A-18 writes into each manifest row (section 4.6), so A-18 adds them, with the `assets` argument of `repairOps` and their tests. Until A-18 an asset row whose `path` holds no file is the error that it is today.
+
+| What a person did | How it is seen | What `repairOps` writes |
+| --- | --- | --- |
+| Moved a file, or changed its file name | The row's `path` holds no file, and another key holds the row's `uid` | The row's `path`, which is then the new key. The id, the `uid` and every reference stay, and the project passes `automata check` (section 4.2). |
+| Changed an id by hand | The row and the file have one `uid` and two ids | The rename of this section, finished: every reference to the old id, and the row. Code is reported and never edited, as above. |
+| Copied a file | Two files hold one `uid`. The problem is `uid-twice`, with both keys. | A `newUid` in the copy. The copy is the one that no row names. When no row names either, or when a row names each, as after a merge in Git or when two ids hash to one value, the two keys are compared as plain text and the one that sorts later is the copy. A copy with a row gets the new `uid` in the file and in its row. If its id is also the id of the first file, it gets the first free id of `{id}-2`, `{id}-3` and so on, in the file, in its row and, when its file name follows the id, in its key. References by the old id stay with the first file. The answer depends on the files alone, so two machines write equal bytes. |
+| Changed a `uid` by hand | The row and the file at its `path` disagree | The row's value, back in the file |
+| Moved an asset (from A-18) | The row's `path` holds no file, and one file has the row's `sha256` | The row's `path`. The settings file keeps its key, because that follows the id. |
+| Moved an asset and changed it at once (from A-18) | No file has the digest | Nothing. The problem `asset-missing` lists the closest names. |
+| Added a file with no `uid` | The line is missing | `newUid` |
+
+A row that nothing matches stays the error it is today. Nothing is guessed: `repairOps` writes only where a `uid` or a digest proves which file is meant.
 
 ---
 
@@ -2678,6 +2989,8 @@ The spike A-01b measures whether this is enough (section 3.11). Only if its answ
 
 `core/render` is a second entry point of `core` and not a new package, because A1 asks for fewer packages. The root entry of `core` never imports it, so rules and tests still run in Node with no GPU, and a bundle test proves it.
 
+**S27. One graph, and presets on it (A12).** `vintageLook3D()` and `modernLook3D()` are not two renderers and not two modes. Each gives nodes, shaders and one starting preset to the same `createRenderGraph3D`. A `look3D` file is one flat list of settings (section 5.2). Its `lighting` picks the node that draws the light, and every other setting is free of that choice. So a file may keep the retro light and ask for ambient occlusion, or keep the physical light and draw on the 360-line grid. Whether the picture appears then depends on the device and on what the nodes in the graph can read, never on a rule that forbids the pair. **Only the two presets at the four levels are approved pictures through Gate A.** Every other mix is legal and is a picture that nobody has approved yet. M4A.0 goes through the mixes (section 10.5).
+
 `tests/dimension-names.test.ts` asks every export of `2d` to end in `2D` and every export of `3d` to end in `3D`. It is extended in A-09 and A-22 to read the new entry points `core/render`, `3d/vintage` and `3d/modern`, and to fail on a public name that shadows a TypeScript global such as `Pick`. Shared names need a shared home. `Stage` is already on that test's short list of names that are the same in both, and keeps its name.
 
 A game that imports only `/vintage` must not ship Modern shaders. A bundle test builds one game per look and fails if a shader name from the other look appears. Vintage and Modern never import each other.
@@ -2697,6 +3010,8 @@ export type ModuleOptions3D = {
   filters?: readonly ScreenFilter[]
   /** Added in A-24a. */
   nodes?: readonly RenderNode3D[]
+  /** Added in A-24c. Names that every shader may read, with their types. Section 5.3. */
+  globalUniforms?: Readonly<Record<string, GlobalUniformType>>
   /** Runs after `onPrepare` and before the look draws. It may change what this frame draws. */
   beforeDraw3D?(draws: FrameDraws3D, renderer: Renderer): void
 }
@@ -2720,14 +3035,102 @@ export type FigureDraw3D = {
 export declare function drawContactPool3D(renderer: Renderer, pool: ContactPool3D): void
 export type ContactPool3D = { position3D: Vector3D; radius: number; strength: number; aspect?: number }
 
-/** What a look function returns. A studio can write one. */
+/** What draws the light. A setting like the others. A studio's look may add a name. */
+export type Lighting3D = 'plain' | 'retro' | 'physical' | (string & {})
+
+/** The kind `look3D`. One flat list. No field is allowed or forbidden because of another one. */
+export type LookSettings3D = {
+  format: 1
+  id: string
+  uid?: ResourceUID
+  kind: 'look3D'
+  /** The preset this file started from, such as `vintage` or `modern`. A label for people. Nothing is read through it. */
+  preset: string
+  lighting: Lighting3D
+  /** An atmosphere3D id. */
+  atmosphere: string
+  textures: 'source' | 'palette'
+  textureFilter: 'nearest' | 'bilinear'
+  edges: boolean
+  toneMap: 'none' | 'ACES' | 'AgX'
+  /** The list of section 5.7. `grade` is one of its entries. */
+  filters: readonly { id: string; name: string; settings: Json; on: boolean }[]
+  /** For each quality level, what its passes do. The schema defaults are `qualityPresets3D`, so a file writes only the cells it changes. */
+  passes: Readonly<Record<QualityLevel, PassSettings3D>>
+  /** The scene is drawn on a grid with this many lines along the short side of the picture, and the screen pass scales it to the canvas. Left out or 0, it is drawn at the size of the canvas. */
+  gridLines?: number
+  /** False holds the camera still under temporal anti-aliasing. Left out, true. */
+  jitter?: boolean
+  /** Fades a thing through an ordered pattern of whole pixels in colour, depth and owner, in place of blending. Left out, false. */
+  ditherFades?: boolean
+  /** The share of the sky's light that a splat figure takes, from 0 to 1. Left out, 0. */
+  splatSky?: number
+  /** @deprecated Temporary, for the approved Vintage pictures. M4A.0 deletes it (section 5.6). */
+  hybridScreen?: boolean
+}
+/** What the passes do at one quality level. Each line is changed alone, and only the device limits it. */
+export type PassSettings3D = {
+  /** Sun shadow cascades, from 0 to 4. */
+  shadowCascades: number
+  /** Metres that the first sun cascade covers. Each next one covers twice as much. */
+  shadowReach: number
+  /** How many lights have a shadow map of their own. Four of them share one layer of the shadow picture. */
+  localShadows: number
+  /** Pixels along one side of a shadow map. */
+  shadowSize: 1024 | 2048
+  /** Samples of the soft shadow filter. */
+  shadowTaps: 4 | 9 | 16
+  /** How many point lights the forward pass shades. They are the first ones of the scene, in its order. */
+  lights: number
+  /** Sorts the lights into cells with a compute pass before the forward pass. Off, every pixel tests every light. */
+  clusteredLights: boolean
+  /** Pixels along one side of the sky cube that reflections read. */
+  skyCubeSize: 64 | 128 | 256
+  /** Numbers that a probe of the light field holds for each colour. */
+  lightFieldCoefficients: 4 | 9
+  ambientOcclusion: 'off' | 'half' | 'full'
+  /** Dims a reflection where the ambient occlusion of the frame before found a corner. */
+  specularOcclusion: boolean
+  /** Steps of the bloom chain. 0 is off. */
+  bloom: number
+  antiAliasing: 'off' | 'fast' | 'temporal'
+  /** Colour pictures with 16 bits for each channel. */
+  hdr: boolean
+  /** Water as a pass of its own that bends what lies behind it. Off, water is one flat mesh of the forward pass. */
+  refraction: boolean
+  caustics: boolean
+  /** How many waves the water pass adds up. */
+  waves: number
+  /** `bloom-histogram` counts the picture in the first step of the bloom chain, and its last step gives the result. */
+  exposure: 'off' | 'areas' | 'reduction' | 'bloom-histogram'
+  /** The most device pixels that the picture has for one CSS pixel. Left out, the cap that the shell gives the stage decides. */
+  pixelRatio?: number
+  /** A share of the screen's own pixels, or `dynamic`, which holds the frame time. */
+  resolutionScale: number | 'dynamic'
+  /** The smallest share that `dynamic` goes down to. */
+  minimumScale: number
+}
+/** The four starting presets. They hold the numbers of today's four tiers, line for line, as the table below lists them. */
+export declare const qualityPresets3D: Readonly<Record<QualityLevel, PassSettings3D>>
+export type LoweredPass3D = {
+  /** A line of `PassSettings3D`, or `lighting`, or the name of a node that the device left out. */
+  readonly pass: keyof PassSettings3D | 'lighting' | (string & {})
+  readonly from: number | boolean | string
+  readonly to: number | boolean | string
+  readonly reason: string
+}
+
+/** What a look function returns: nodes, shaders and one starting preset for the one graph. A studio can write one. */
 export type LookDefinition3D = {
   readonly name: string
-  readonly lighting: 'plain' | 'retro' | 'physical'
-  readonly settings: ContentKind
-  /** The quality levels this device can run. Empty when it can run none. */
-  supports(gpu: GpuInfo): readonly QualityLevel[]
-  nodes(core: RenderCore, settings: LookSettings3D, quality: QualityLevel): readonly RenderNode3D[]
+  /** The `lighting` whose forward node comes from here. */
+  readonly lighting: Lighting3D
+  /** The starting preset with this look's name, as a whole `look3D` value. */
+  readonly start: LookSettings3D
+  /** Sets each pass setting that this device cannot run to the value that it can, and says why. It never throws. */
+  fit(gpu: GpuInfo, passes: PassSettings3D): { readonly passes: PassSettings3D; readonly lowered: readonly LoweredPass3D[] }
+  /** The nodes that this look gives for these settings. None when another look draws the light and it has nothing else to add. */
+  nodes(core: RenderCore, settings: LookSettings3D, passes: PassSettings3D): readonly RenderNode3D[]
   /** Turns a unified material into this look's uniforms and textures. */
   material(material: Material3D, core: RenderCore): MaterialBinding3D
 }
@@ -2737,6 +3140,8 @@ export type MaterialBinding3D = {
   readonly choice: ShaderChoice
   /** The uniform values, in the order in which the shader file declares them. */
   readonly values: Float32Array
+  /** The fields that each drawn thing may set for itself, in the order of the instance block. Section 5.6. */
+  readonly instanceUniforms: readonly string[]
   readonly textures: Readonly<Record<string, GpuTexture>>
   /** False when it must be drawn after everything solid. */
   readonly solid: boolean
@@ -2758,23 +3163,96 @@ export declare const render3D: RendererKey<Render3D>
 export type Render3D = Stage & {
   setLook(change: string | Partial<LookSettings3D>): void
   look(): Readonly<LookSettings3D>
+  /** What `fit` turned down for the level that runs now. `LookPort.lowered` shows the same list. */
+  lowered(): readonly LoweredPass3D[]
   readTargets(): Promise<Targets3D>
 }
+/** Sets a value that `globalUniforms` declared. Call it from `onPrepare`. An unknown name throws and lists the known ones. */
+export declare function setGlobalUniform3D(renderer: Renderer, name: string, value: number | readonly number[]): void
 ```
 
 `module3D` registers the kinds that every 3D game needs (`scene3D`, `figure3D`, `sectors3D`, `look3D` and so on). The `kinds` option and `studioShell` exist today only to do that by hand. Like `module2D`, it imports its GPU code only in `openRenderer` (rule S22).
 
 **`plainLook3D()` stays.** `packages/sample-3d` uses the plain look, `REVIEW.md` asks reviewers to check `plain` on every affected route, and `tests/examples-3d-shell.test.ts:70` expects the choice. It becomes a small look definition with one node. `R5-8`, which removes the old fixtures, decides about it later. `automataLook3D` and looks written as one shader string go away.
 
+**The settings are flat (A12).** Today `LookSettings3D` is one of two types, `RetroLook3D` or `PhysicalLook3D`, and a setting of the other one throws a `RangeError` (*measured* in `look-settings/settings.ts`). That wall goes. Each field of today has one place in the flat file:
+
+| Today | Whose it is today | In `look3D` |
+| --- | --- | --- |
+| `lighting` | Decides the type | `lighting`, a free choice |
+| `mood` | Both | `atmosphere`, the id of an `atmosphere3D` file. The file holds every number of the mood, and its grade too (section 5.6). |
+| `textures`, `textureFilter` | Both | The same two fields |
+| `filter`, `grade` | Both | The entry `grade` in `filters`: the controls of the named preset, and then those of `grade`. It is laid over the grade of the atmosphere (section 5.6). |
+| `lessMotion` | Both | Not in the file. It is the player's setting, and `ScreenFilter.safe` reads it (section 5.7). |
+| `edges` | Retro only | `edges` |
+| `bloom`, on or off | Retro only | `bloom` in `passes`, for each level. The retro light reads it as on or off: above 0 its screen pass draws its own halo, and at 0 it draws none (the list below). |
+| `hybridScreen` | Retro only | `hybridScreen`, temporary (section 5.6) |
+| `shadowCascades`, a number or `'tier'` | Physical only | `shadowCascades` in `passes`. `'tier'` is the number of the preset. |
+| `resolutionScale` | Physical only | `resolutionScale` in `passes` |
+| `toneMap` | Physical only | `toneMap`, with `none` for what the retro light does today |
+| The native grid of 360 lines | Retro only, fixed in `nativeGrid3D` | `gridLines`: 360 in the `vintage` preset, and left out in `modern` |
+| `ditherFades` | Retro only, an option of the look function | `ditherFades` |
+| `splatSky` | Physical only, an option of the look function | `splatSky` |
+| `film.jitter` | Physical only, set by the game for a frame | `jitter` |
+| `bark`, a function from an owner to yes or no | Retro only, an option of the look function | Not in the file, because it names single draws. It is `bark` in `Placement3D` (used by `drawModel3D`, `drawBox3D`, `drawPlane3D`, `drawCapsule3D`) and `FigureOptions3D` (section 2.12). |
+
+1. **A quality level is a starting preset.** `passes` holds one `PassSettings3D` for each of `low`, `medium`, `high` and `ultra`. The schema defaults are `qualityPresets3D`, so the file of the `modern` preset writes none of them, and `vintage` writes the cells where it differs. An author changes one cell, such as bloom on `low`, and everything else stays. A changed preset counts as a format change, because files rely on it (section 4.5). **A node gets its numbers from `passes` and from nowhere else.** `nodes()` is given no level, and the table below gives every number of today's tiers its line. `modernTiers3D` keeps only its budgets (section 5.9).
+2. **Nothing is refused because of another setting.** When a pass reads a picture that no node in the graph writes, the graph leaves that pass out and the trace says which input was missing. When no node reads a setting, the setting does nothing and the trace lists it as unread. Neither is an error in a file. `automata check` reports both as notes, so an author sees why a setting shows nothing. A note is written for a cell that a file sets itself, and never for a default of `qualityPresets3D`, so a preset is silent.
+3. **Only the device limits a setting.** `fit` turns down what the device cannot run and gives the reason, such as "ambient occlusion needs WebGPU". The file keeps its value, so the same file gives more on a better device. `Render3D.lowered` and `LookPort.lowered` show the list, and the shell prints it beside the setting. A level is in `LookPort.qualities()` when `fit` turns down nothing in its preset. With the `modern` preset on WebGL2 that is `low` alone, as today (A4). There the physical light has the programs of the `low` column and no others. So on WebGL2 `fit` of `modernLook3D()` sets each line that differs from the `low` value of `qualityPresets3D` to that value, whether the file asks for more or for less, and gives A4 as the reason. `shadowReach` shows why "more" is not the test: `medium` holds 8 and `low` holds 16, and the one cascade of WebGL2 covers 16 metres, as `forward-lights/lights.ts:15` works it out for the tier `low` today. `clusteredLights` is another such line: the compute pass `light-clusters` leaves the graph, the forward pass tests every light, and nothing is refused. Three lines are kept as the file has them, because they are sizes and no program depends on them: `pixelRatio`, `resolutionScale` and `minimumScale`.
+4. **Two names are kept for later passes.** `reflections` and `motionBlur` will be lines of `PassSettings3D` when M4B.2 and M4B.6 make their passes. No file may use them before that.
+5. **The proof.** Through Gate A the two presets at each level give the frames of A-01, bit for bit, because they hold today's numbers. A-24b adds one test of a mix for each direction: the retro light with a pass that only the physical preset turns on, and the physical light with `edges`. Each must build a graph, draw, and name in its trace what was left out. Their pictures are not approved pictures. A-24b also changes each line of `PassSettings3D` alone and sees what the last column of the table below names for that line. It sets `gridLines`, `jitter`, `ditherFades` and `splatSky` alone too, and sees the size of the scene targets, the jitter of the projection, the blend state of a faded draw, and one number of the splat block.
+6. **A `lighting` that no look of `looks` draws is turned down like a pass.** A game that imports only `/vintage` may still be given a `look3D` file with `lighting: 'physical'`, from a shared project or through `setLook`. In the step that calls `fit`, `module3D` then draws with the first look of `looks`. `lowered` gets one entry with `pass: 'lighting'`, the value of the file in `from`, the `lighting` of that look in `to`, and a reason such as `No look of this game draws the physical light. Add modernLook3D() to looks.` Nothing throws and nothing is hidden: the file keeps its value, `Render3D.look()` still returns it, and in development the console prints the reason once. The entry belongs to no level, so `qualities()` is worked out from the passes of the look that draws. A-24a makes the fall-back, and A-24b puts it into `lowered`. This takes the place of `RST-113` of the companion spec. `looks` with no look at all is an error when the plan is built, because nothing can draw.
+
+**Every number of a tier has one home (measured at `65cf8ee4`).** `modern-3d/src/features/tier-table/table.ts` gives each of its four tiers 55 fields. The drawing code reads 16 of them. It also tests the name of the tier in `irradiance-volumes/pipeline.ts:61`, `:74` and `:78`, in `forward-lights/lights.ts:15`, and in the pass lists of `render-graph/graph.ts`, which A-23 replaces. After A-24a each of these is a line of `PassSettings3D`, or follows from one by a rule that stands here. No node tests the name of a level, and no node reads `modernTiers3D`. The paths in the table are in `modern-3d/src/features`.
+
+| Line | `low` | `medium` | `high` | `ultra` | Read today | What a test sees when the line changes |
+| --- | --- | --- | --- | --- | --- | --- |
+| `shadowCascades` | 1 | 2 | 3 | 4 | `cascades`, `forward-lights/lights.ts:10` | The count of `shadow-cascade` nodes |
+| `shadowReach` | 16 | 8 | 8 | 8 | The test for `low` in `forward-lights/lights.ts:15` | The cascade matrices |
+| `localShadows` | 0 | 0 | 4 | 8 | `forward-lights/lights.ts:28` | The local shadow passes, and the layers of the shadow picture |
+| `shadowSize` | 1024 | 1024 | 2048 | 2048 | `shadow-cascades/gl.ts:18`, `shadow-cascades/gpu.ts:27` | The size of the shadow picture |
+| `shadowTaps` | 4 | 9 | 16 | 16 | `pcf`, `forward-lights/lights.ts:23` | One number of the light block |
+| `lights` | 4 | 16 | 64 | 256 | `forward-lights/lights.ts:16` and `:27`, `shadow-cascades/gpu.ts:50` | The text of the forward program, and the size of the light block |
+| `clusteredLights` | no | yes | yes | yes | `clustered`, `light-clusters/grid.ts:21` | The node `light-clusters` |
+| `skyCubeSize` | 64 | 128 | 256 | 256 | `cubeSize`, `forward-lights/lights.ts:22`, `shadow-cascades/gpu.ts:39` | The size of the sky cube |
+| `lightFieldCoefficients` | 4 | 9 | 9 | 9 | The test for `low` in `irradiance-volumes/pipeline.ts:74` | The size of the data of the light field |
+| `ambientOcclusion` | off | off | half | full | `gtao`, `temporal-aa/post.ts:35` | The node `ambient-occlusion`, and the size of its picture |
+| `specularOcclusion` | no | no | yes | yes | `shadow-cascades/gpu.ts:50` | The text of the forward program |
+| `bloom` | 0 | 3 | 4 | 6 | `temporal-aa/post.ts:36` | The count of `bloom-down` and `bloom-up` nodes |
+| `antiAliasing` | fast | temporal | temporal | temporal | `fxaa` and `taa`, by the test of `hdr` in `temporal-aa/post.ts:23` | The node `temporal-aa`, or the smoothing in `present` |
+| `hdr` | no | yes | yes | yes | `colour`, `irradiance-volumes/pipeline.ts:61` | The format of the colour picture |
+| `refraction` | no | yes | yes | yes | The test for `low` in `irradiance-volumes/pipeline.ts:78` | The node `clear-and-water`, or one more draw in `forward` |
+| `caustics` | no | no | yes | yes | `temporal-aa/post.ts:60` | The text of the water program |
+| `waves` | 2 | 4 | 6 | 8 | `temporal-aa/post.ts:61` | The text of the water program |
+| `exposure` | areas | reduction | bloom-histogram | bloom-histogram | `bloom/chain.ts:29`, `temporal-aa/frame.ts:12-19` | The node `exposure`, or the buffer of the histogram |
+| `pixelRatio` | left out | left out | left out | left out | `packages/examples-3d/modern/src/main.ts:109` and `:112` alone, with 1.5, 2, 2 and 2.5 from the tier table | The size of the canvas in pixels |
+| `resolutionScale` | dynamic | dynamic | dynamic | dynamic | `dynamic-resolution/scale.ts:62` | The size of the targets |
+| `minimumScale` | 0.67 | 0.67 | 0.67 | 0.75 | `dynamic-resolution/scale.ts:23` | The smallest targets that `dynamic` reaches with a slow clock that the test injects |
+
+- **Five things follow from a line and are no line themselves.** The format of the colour picture follows from `hdr`, and so does the tone map inside the forward program when no picture has 16 bits (`colour`, `surfaceToneMap`). The layers that the shadow picture has for local shadows are `localShadows` divided by 4 and rounded up (`atlases`, `shadow-cascades/gpu.ts:28`). The camera jitter is on when three things hold: `antiAliasing === 'temporal' && !lessMotion && jitter !== false`. Today `temporal-aa/frame.ts:22` tests `hdr && !film.lessMotion && film.jitter !== false`, and `hdr` and `temporal` are on in the same three columns. `lessMotion` is the player's setting, and `jitter` is the field of the look. `examples-3d/modern` holds the camera still for its still view by day (`packages/examples-3d/modern/src/main.ts:81`), so it calls `setLook({ jitter })` when that changes. The velocity picture and the pose history are written when a node of the graph reads them (`motion`). Which levels a device offers follows from `fit` (`webgpuRequired`, `modernTier3D`).
+- **Water on Low.** The pond is one mesh command of the forward pass when `refraction` is off, with the two waves that its own shader holds (`pbr-surface/scene.ts:76`, `water-low/pond.ts`). So `waves` is read by the water pass alone.
+- **The exposure line names the way.** Today `bloom/chain.ts:29` counts a histogram when the bloom chain has more than three steps, and meters with one small picture when it has fewer. The tier table calls the first way `bloom-histogram` on High and `histogram` on Ultra, and both run the same code. So the line has one name for it, and a node reads the line in place of the count of steps. **The meter of the air sets the exposure, at every level.** `Atmosphere3D.meter` is the lux that `temporal-aa/frame.ts:16` gives to the exposure by areas, for `areas`, `reduction` and `bloom-histogram` alike, and `frame.ts:23` sets a flag that says so. With the flag the composite multiplies by 1 in place of the measured light (`temporal-aa/post.ts:48`). The pass that the line names, the node `exposure` or the histogram in the bloom chain, still runs as the line says, because the pass order of A-01 has it. Its result changes no pixel. Every `atmosphere3D` file has a `meter`, so this holds for every look that a file makes. `off` is the one value that reads no meter: the exposure is 1, and no pass measures.
+- **What goes and what stays in `modernTiers3D`.** A-24b deletes `quality` and the 19 fields that are equal in all four tiers and that no code reads: `lightmaps`, `bentSky`, `physicalSun`, `analyticSky`, `lumens`, `cascadeBlending`, `bakedAO`, `contactShadows`, `fresnel`, `multiScatterGGX`, `normalMaps`, `heightFog`, `toneMapping`, `dynamicResolution`, `skinning`, `cloth`, `secondaryMotion`, `renderGraph` and `timing`. Ten budgets stay, and nothing reads one while it draws: `passes`, `smaller`, `compute`, `triangles`, `draws`, `figures`, `textureMB`, `gpuMB`, `heapMB` and `gpuMilliseconds`. `lights` and `pixelRatio` were counted among the budgets. The forward pass reads `lights` for every frame, so it is a line with the same numbers. One example alone reads `pixelRatio`, so it is a line that the presets leave out (the next point but one).
+- **The one place that knows the name of a level.** `module3D` picks the cell of `passes` for the level that runs. When the picture is too slow at `minimumScale`, it goes to the next level down and at last to Vintage, in the order of section 5.9 (`dynamic-resolution/scale.ts:32-37` today).
+- **One cap sizes the canvas, and the line of the look comes before the shell's.** The canvas has `Math.min(devicePixelRatio, cap)` device pixels for one CSS pixel, as `3d/src/features/stage/stage.ts:105` works it out today. `cap` is the `pixelRatio` cell of the level that runs, when the look has one. When the cell is left out, `cap` is the number that the shell gave to `Stage.limitPixelRatio`. That number follows the graphics level of the shell, which is the player's choice or Auto: 1 for `low`, 1.5 for `medium`, and no cap for `high` and `ultra` (`pixelRatioCap`, `packages/shell/src/features/stage-open/open.ts:41`). The two are never joined, so a cell of 1.5 on `low` gives 1.5 and not 1. `qualityPresets3D` leaves the line out at all four levels, and so do the files of `vintage` and `modern`. The tier table's caps reach a canvas in one example alone today (`1.5`, `2` and `2`, because `modernTier3D` returns `low`, `medium` or `high`, with `2.5` kept in the `ultra` cell), which puts them in the place of the shell's number (`packages/examples-3d/modern/src/main.ts:109` and `:112`). That example sets the four cells in both of its looks, and 1.5 in all four on WebGL2, where its wrapper names the tier `low` at every level. Every other game keeps the shell's cap, so every canvas of A-01 keeps its size.
+- **What the `vintage` preset writes.** `/vintage` reads no quality number today (measured: no line of `vintage-3d/src` names one), so its four levels are equal. Its file sets `gridLines: 360`. It sets `bloom: 1` at each level, for `bloom: true` of `vintageDefaults3D`. It writes no `pixelRatio`, so the shell's cap sizes its canvas, as today. Beyond these it sets, for each level, every line whose default would bring a pass into the graph that the Vintage pictures of A-01 do not have when both looks are in `looks`. A-24a takes that list from the pass order that A-01 recorded for Vintage. The frames of `examples-3d/looks`, which holds both looks, prove it.
+- **`bloom` and the retro light.** The retro light has no bloom chain. Its screen pass draws a halo of its own, and one flag turns it on (`vintage-3d/src/features/hybrid-screen/screen.ts:20` and `:27`). So with `lighting: 'retro'` any `bloom` above 0 sets that flag and 0 clears it, and the number of steps is not read. No `bloom-down` and no `bloom-up` node joins the graph: both belong to the physical light and read its colour picture of 16 bits. The count in the table above is that of the physical light.
+- **`gridLines` is a size of the look and no line of a level.** `module3D` reads it when it sizes the scene targets: `scale = gridLines / Math.min(width, height)`, and each side of the canvas times `scale`, rounded. That is `nativeGrid3D` with its 360 as a field (`vintage-3d/src/features/settings/settings.ts:4`). The canvas keeps its own size, and the screen pass of the look scales the picture up to it. With a grid, `resolutionScale` and `minimumScale` are read by nobody, and the trace says so. Left out or 0, the targets have the size of the canvas times `resolutionScale`, as the physical light draws today. So the physical light on the grid of 360 lines is one file, `lighting: 'physical'` with `gridLines: 360`, and no later unit needs a new setting for it.
+- **No line for `effectQuality3D`.** No renderer reads that table (measured: its only users are the export in `3d/src/scene.ts:32` and its own test). A line that nothing reads could not pass the test of A-24b, so `PassSettings3D` has none, and A-24b deletes the table with its test case. A line for how rich rain or reflections are comes with the first node that reads one, as `reflections` and `motionBlur` do.
+
 **Two hooks keep existing games working.** `examples-3d/seams` wraps `FramePipeline3D.draw` today to recolour figure batches. It moves to `beforeDraw3D`. The 3D starter and others change contact shadows each frame through `vintage.update({ contactPools })`. They call `drawContactPool3D` for each pool.
 
-**How A-10 can land before the graph exists.** The types of this section need units that come later: `ProgramManager` (A-21), `RenderCore` (A-22), `RenderNode3D` (A-23), `Material3D` (A-24a), and `ScreenFilter` (A-25). So the options grow, and each step compiles by itself.
+**Four options of today's look functions keep their pictures.** Each is in the table of settings above. `ditherFades` is `ditherFades` of `VintageSettings3D`, which only the retro light reads (`vintage-3d/src/features/transparency/order.ts:55`, `figure-splats/splats.ts:129`). `splatSky` is `splatSky` of `ModernSettings3D`, which only the physical light reads (`modern-3d/src/features/skinned-splats/splats.ts:162`). `jitter` is `film.jitter`. All three are fields of `LookSettings3D`, like `gridLines`. `bark` is a function from an owner to yes or no today (`vintage-3d/src/features/figure-shaders/mesh.ts:41`), and no file can hold a function. It becomes `bark` in `Placement3D` (and `FigureOptions3D`), and the game gives it with `drawModel3D` for each trunk (`packages/examples-3d/orbit/src/room.ts:61` and `:74`). `examples-3d/orbit` is the one game that sets `ditherFades`, `bark` and `splatSky`, the last one to 0.18. These four fields and `gridLines` are optional and they stay, and none is a shim. A light that does not read one lists it as unread (point 2).
+
+**How A-10 can land before the graph exists.** The types of this section need units that come later: `ProgramManager` (A-21), `RenderCore` (A-22), `RenderNode3D` (A-23), `Material3D` (A-24), and `ScreenFilter` (A-25). So the options grow, and each step compiles by itself.
 
 | Unit | `ModuleOptions3D` | `LookDefinition3D` |
 | --- | --- | --- |
 | A-10 | `looks`, `scene`, `look`, `beforeDraw3D` | Opaque: `{ readonly name: string }` and a private brand. Only the three look functions can make one. |
-| A-24a | and `nodes` | The full type above, so a studio can write a look |
+| A-24a | and `nodes` | The full type above, so a studio can write a look. `look3D` is flat from its first day. |
+| A-24b | No change | `fit` gives its reasons, and `Render3D.lowered` shows them |
 | A-25 | and `filters` | No change |
+| A-24c | and `globalUniforms` | No change |
 
 Until A-24a each look is still a `FramePipeline3D` inside. A private `LookAdapter3D` in `module3D` wraps it. A-24a replaces the inside and deletes the adapter and `FramePipeline3D`. Every step only adds, so no game changes twice.
 
@@ -2797,6 +3275,8 @@ export type RenderCore = {
   readonly native: NativeGpu
   readonly programs: ProgramManager
   readonly targets: TargetSet
+  /** Added in A-24c. */
+  readonly globalUniforms: GlobalUniforms
   buffer(name: string, use: 'uniform' | 'storage' | 'vertex' | 'index', bytes: number): GpuBuffer
   texture(name: string, description: TextureDescription): GpuTexture
   renderTexture(name: string, description: RenderTextureDescription): RenderTexture
@@ -2814,6 +3294,8 @@ export type RenderCore = {
 /** The formats that the looks use today. A node that wants another one asks `native`. */
 export type TextureFormat =
   | 'rgba8unorm' | 'rgba16float' | 'rg16float' | 'r16uint' | 'rgba32float' | 'depth24plus' | 'depth32float'
+  /** Depth with a stencil part. Only a graph with a stencil user asks for it (section 5.4). */
+  | 'depth24plus-stencil8'
 export type TextureDescription = {
   readonly width: number
   readonly height: number
@@ -2857,11 +3339,22 @@ export type TargetSet = {
   resize(width: number, height: number): void
   destroy(): void
 }
+export type GlobalUniformType = 'f32' | 'vec2' | 'vec3' | 'vec4'
+/** Values that every shader may read by one name, such as the wind, the time of day or the player's place. */
+export type GlobalUniforms = {
+  /** Before the first program is made. A second declaration with another type is an error that names both. */
+  declare(name: string, type: GlobalUniformType): void
+  /** At any time. The values of a frame go out once, in one buffer, before its first pass. */
+  set(name: string, value: number | readonly number[]): void
+  readonly names: readonly string[]
+}
 ```
 
 The core owns every GPU object it makes and counts its bytes. It replaces the copied helpers: `resources3D`, `buffer3D`, `unpackDepth3D`, `readTexture3D`, `glRead3D`, `targetTextures3D`, `gpuPipeline3D`, `glPipeline3D`, `gpuDraw3D`, `glDraw3D` and `pipeline3D`. `native` stays available, because a node that needs a raw device should not need a fork.
 
 **Targets.** The shared set stays what it is now: colour (`rgba8unorm` or `rgba16float`), depth and `owner` (`r16uint`). An owner id above 65,535 is an error with the object's name. Widening the target would double its memory and is not needed by any current scene.
+
+**Global values (A13, unit A-24c).** Grass, flags, water and cloth all want the same wind. Today each material would need its own copy of the number, and each copy would have to be set. `globalUniforms` holds such a value once. A game declares the names in `module3D({ globalUniforms: { wind: 'vec3' } })` and sets them with `setGlobalUniform3D`. A shader reads them after `#include "shared/globals"`. That include is written from the declared names, in the order in which they were declared, before any program is compiled. Only a shader that includes it can see them, so no existing program text changes. A value is presentation: no tick reads it, and a game that sets one from the simulation does so in `onPrepare`. The type lives in `core/render`, so a 2D light node can read the same values.
 
 ```ts
 export type RenderTextureDescription = {
@@ -2947,6 +3440,10 @@ export type RenderNode3D = {
   readonly after?: readonly string[]
   readonly before?: readonly string[]
   when?(frame: FrameView3D): boolean
+  /** For a node whose passes only compute, which WebGL2 cannot run. With `optional` the node is left out there. With `required` nothing can stand in for it, so the graph is refused there when it is built. */
+  readonly compute?: 'optional' | 'required'
+  /** For a node whose passes test or write the stencil. The graph then gives the depth picture its stencil part. Added in A-24c. */
+  readonly stencil?: StencilState3D
   open?(core: RenderCore): void
   resize?(core: RenderCore, width: number, height: number): void
   run(drawing: DrawingContext<FrameView3D>): void
@@ -2967,7 +3464,7 @@ export type PassDescription = {
   readonly name: string
   /** `clear` is the colour to start from. Without it the pass draws over what is there. */
   readonly colour?: readonly { readonly target: string | GpuTexture; readonly clear?: readonly number[] }[]
-  readonly depth?: { readonly target: string | GpuTexture; readonly clear?: number }
+  readonly depth?: { readonly target: string | GpuTexture; readonly clear?: number; readonly stencilClear?: number }
   /** Only computes, and has no `colour` or `depth`. WebGPU only. */
   readonly compute?: true
 }
@@ -2975,6 +3472,10 @@ export type RenderPass = {
   /** The inputs are given by the names that the shader file uses. A missing or unknown name is an error. */
   use(program: ShaderProgram, inputs?: Readonly<Record<string, GpuBuffer | GpuTexture>>): void
   vertices(buffers: readonly GpuBuffer[], indices?: GpuBuffer): void
+  /** One block of values for each instance, in the order of the program's `instanceUniforms`. Added in A-24c. */
+  instances(block: GpuBuffer): void
+  /** The number that the stencil test of the program compares with, from 0 to 255. Added in A-24c. */
+  stencilReference(value: number): void
   /** Draws with the index buffer when `vertices` was given one. */
   draw(count: number, instances?: number): void
   compute(across: number, down: number, deep: number): void
@@ -2999,9 +3500,11 @@ export type NodeTrace3D = {
 export declare function createRenderGraph3D(core: RenderCore, nodes: readonly RenderNode3D[]): RenderGraph3D
 ```
 
-- `createRenderGraph3D` sorts nodes with the `ordered` function that sorts systems. A cycle, a missing target or two writers with no order between them is an error when the graph is built.
+- `createRenderGraph3D` sorts nodes with the `ordered` function that sorts systems. A cycle, a missing target or two writers with no order between them is an error when the graph is built. On a device with no compute, a node with `compute: 'optional'` is left out, its line of the trace has `skipped`, and from A-24b `Render3D.lowered` names it. A node with `compute: 'required'` is the one case in which a graph is refused because of the device, when it is built and with the name of the node. No node of this repository says `required`.
 - A graph is built when the look, tier, size or filter list changes. It is not rebuilt per frame. The graph makes one drawing context per node when it is built and uses it again, so no pool is needed.
 - The graph itself puts a debug group and a timestamp around each node. A node has no hooks for that.
+- **The stencil (A13, unit A-24c).** Each pixel can keep a small number beside its depth. One draw writes it and a later one tests it. That is how a portal shows another room only inside its frame, how a character behind a wall gets an outline, and how a mask cuts a picture. A material asks for it with `stencil` (section 5.6), and a node with `stencil` above. The graph sorts the stencil users by `order`, draws them after the solid things that have none, and sets the reference for each. **The depth picture gets its stencil part only in a graph that has a stencil user.** In every other graph the format, the bytes and the frames are what they are today. Both backends have it.
+- **Values for each instance (A13, unit A-24c).** Things that share a material and differ in one colour or one number are drawn as one batch. `RenderPass.instances` gives the block, and section 5.6 says which fields go into it.
 
 **The real order (measured in the draw code).** Today's `renderGraph3D` returns three separate lists and leaves out the shadow passes. It is not the order in which passes run. This table is, and A-23 must match it.
 
@@ -3091,6 +3594,29 @@ export type DrawState = {
   readonly blend?: 'none' | 'over' | 'add'
   readonly cull?: 'none' | 'back' | 'front'
   readonly depth?: { readonly test: boolean; readonly write: boolean }
+  /** The reference is set on the pass, so one program serves every reference. */
+  readonly stencil?: Omit<StencilTest, 'reference'>
+}
+export type StencilCompare = 'always' | 'never' | 'equal' | 'notEqual' | 'less' | 'lessEqual' | 'greater' | 'greaterEqual'
+export type StencilChange = 'keep' | 'zero' | 'replace' | 'invert' | 'increment' | 'decrement'
+/** How a draw tests and writes the stencil. In `core/render`. */
+export type StencilTest = {
+  /** From 0 to 255. */
+  readonly reference: number
+  /** `always` when left out. */
+  readonly compare?: StencilCompare
+  /** What a pixel that passes does with the stored number. `keep` when left out, as for the next two. */
+  readonly pass?: StencilChange
+  readonly fail?: StencilChange
+  readonly depthFail?: StencilChange
+  /** Which of the eight bits are read and written. All when left out. */
+  readonly readMask?: number
+  readonly writeMask?: number
+}
+/** The same for a 3D material or node, with its place among the others that use the stencil. In `3d`. */
+export type StencilState3D = StencilTest & {
+  /** Lower draws first. A mask is drawn before what reads it. 0 when left out. */
+  readonly order?: number
 }
 /** A program that is compiled or on its way. */
 export type ShaderProgram = {
@@ -3098,14 +3624,42 @@ export type ShaderProgram = {
   readonly key: string
   /** What the shader file declares, by name. `RenderPass.use` checks against it. */
   readonly inputs: readonly { readonly name: string; readonly type: 'uniform' | 'storage' | 'texture' | 'sampler' }[]
+  /** The fields of the instance block, in order. Empty for a program with none. */
+  readonly instanceUniforms: readonly { readonly name: string; readonly type: GlobalUniformType }[]
   readonly ready: boolean
+}
+/** One program as the cache knows it. Plain data, so a list of them is a file. */
+export type PipelineEntry = {
+  /** The program's key. */
+  readonly id: string
+  /** The name of a `ShaderSource`. */
+  readonly source: string
+  readonly choice?: ShaderChoice
+  readonly state?: DrawState
+  readonly targets: readonly TextureFormat[]
+}
+/** The kind `pipelines`, stored as `config/pipelines.json`: the programs to compile before the first frame. */
+export type PipelineManifest = {
+  format: 1
+  id: string
+  uid?: ResourceUID
+  kind: 'pipelines'
+  entries: readonly PipelineEntry[]
 }
 export type ProgramManager = {
   /** Adds a file's text to the include table. */
   include(name: string, source: { wgsl?: string; glsl?: string }): void
+  /** Makes shader files known by name before any is used, so a pipelines file can name them. A look gives all of its own when it opens. */
+  add(sources: readonly ShaderSource[]): void
   program(source: ShaderSource, choice?: ShaderChoice, state?: DrawState): ShaderProgram
-  /** Compiles ahead of the first frame. Reports progress to the loading screen. */
-  prepare(list: readonly { source: ShaderSource; choice?: ShaderChoice }[]): Promise<void>
+  /**
+   * Compiles every program of the manifest ahead of the first frame, without stopping the page, and reports progress
+   * to the loading screen. An entry that names an unknown source, feature or parameter is skipped with a warning.
+   * The answer is how many were compiled.
+   */
+  warmPipelines(manifest: PipelineManifest): Promise<number>
+  /** Every program made since the start, in the order of first use. */
+  seen(): readonly PipelineEntry[]
   readonly count: number
   shutdown(): void
   destroy(): void
@@ -3115,6 +3669,7 @@ export type ProgramManager = {
 export type ShaderFile = {
   format: 1
   id: string
+  uid?: ResourceUID
   kind: 'shader'
   use: 'material' | 'filter'
   wgsl?: string
@@ -3128,6 +3683,8 @@ export type ShaderFile = {
     start: Json
     min?: number
     max?: number
+    /** `instance` lets each drawn thing set its own value with no second material. Not for an `image`. `material` when left out. */
+    per?: 'material' | 'instance'
   }[]
 }
 ```
@@ -3135,6 +3692,10 @@ export type ShaderFile = {
 - The cache key is the source name, the sorted feature list, the sorted parameters, the draw state and the target formats.
 - A compile error is mapped back through the line table to the `.wgsl` or `.glsl` file and line. This also applies to a studio's own shader.
 - An unknown feature, parameter or include is an error that lists the known names.
+- **Warm pipelines (A13, unit A-21a).** A program that is first needed in the middle of play makes that frame wait until it is compiled, and in a browser that wait is long. `warmPipelines` compiles a known list while the loading screen shows. On WebGPU it uses `createRenderPipelineAsync`. On WebGL2 it turns on no extension by default (matching `RST-85` and `K16`) and compiles one program between two frames of the loading screen. `KHR_parallel_shader_compile` remains an optional future exception only if the owner approves it later.
+  - *Where the list comes from.* Each look ships a manifest of the programs that the corpus of A-01 compiled for it, written by the script that records the corpus. A game adds its own in `config/pipelines.json`. `automata shot --pipelines` writes that file from `seen()` after a shot. `module3D` warms both when the renderer opens.
+  - *An entry holds the whole key:* the source, the choice, the draw state and the target formats. A list of sources and choices alone would compile another program than the one that is drawn.
+  - *The file is a hint and never a need.* With no file, or with an old one, each program is compiled at first use as today, and no picture changes. A test deletes the file and compares the frames. It is content like any other, it is canonical, and it is part of every export, because it is read when a game starts.
 - **Compile check on every pull request.** Unit A-01a compiles every program on WebGPU and WebGL2 in the fast gate (decision A10.2). It starts with the composed texts that A-01 records and moves to the files in A-21. A broken shader then fails before the merge and names its file and line.
 - **Migration proof.** Unit A-21 changes no picture. A-01 recorded the text and the frames of every program. There are two groups, and the unit's report lists which program is in which.
 
@@ -3163,9 +3724,14 @@ export type Colour3D = string
 export type Material3D = {
   readonly id: string
   colour: Colour3D
+  /** The exact three numbers of the colour. A look binds these when they are there, and `colour` is their rounding. */
+  linearColour?: LinearColour3D
   roughness: number
   metallic: number
+  /** `#000000` is no glow. Any other colour turns the glow on. */
   emissive: Colour3D
+  /** How strong the glow is. Left out, 1. */
+  emissiveStrength?: number
   normalStrength: number
   opacity: number
   repeat: readonly [number, number]
@@ -3174,51 +3740,202 @@ export type Material3D = {
   shader?: string
   /** Values for the fields of that shader. */
   params?: Readonly<Record<string, Json>>
-  /** Only where one look needs a different value to match its approved picture. */
+  /** Tests or writes the stencil when it is drawn. Section 5.4. Added in A-24c. */
+  stencil?: StencilState3D
+  /** @deprecated Temporary, only where the retro light needs another value to match its approved picture. M4A.0 deletes it. */
   retro?: Partial<RetroMaterial3D>
+  /** @deprecated Temporary, for the same reason and the physical light. M4A.0 deletes it. */
   physical?: Partial<PhysicalMaterial3D>
 }
-export type RetroMaterial3D = { texture: string; shine: number; tint: Colour3D }
-export type PhysicalMaterial3D = { directOnly: boolean; calibration: number; baked: string }
+/** The values of one drawn thing for the fields that its shader marks `per: 'instance'`. */
+export type InstanceUniforms3D = Readonly<Record<string, number | readonly number[]>>
+export type RetroMaterial3D = {
+  /** The picture that the retro light draws for itself: one of the 22 names of `surfaceMaterials3D`. */
+  texture: string
+  shine: number
+  /** The base colour of the retro light, in place of `colour`. */
+  tint: Colour3D
+  /** The exact three numbers of `tint`. */
+  linearTint?: LinearColour3D
+}
+export type PhysicalMaterial3D = {
+  directOnly: boolean
+  calibration: boolean
+  baked: string
+  /** The base colour of the physical light, in place of `linearColour`. */
+  albedo?: LinearColour3D
+  /** How strong the glow of the physical light is, in place of `emissiveStrength`. One number, because its shader takes one. */
+  emission?: number
+  /** In place of `roughness`, for the physical light. */
+  roughness?: number
+  /** In place of `normalStrength`, for the physical light. */
+  normalStrength?: number
+  /** The tile that the physical light makes for itself: one of the eight names of `tiles.ts`. */
+  tile?: string
+  /** The roughness that the tile holds in the alpha of its normal picture. Left out, the roughness of the physical light. */
+  referenceRoughness?: number
+}
+
+/** Three linear numbers for red, green and blue. As light, a number may be above 1. */
+export type LinearColour3D = readonly [number, number, number]
 
 type LightBase3D = {
   readonly id: string
   colour: Colour3D
+  /** Exact linear RGB light colour (may exceed 1). Renderers bind it directly without sRGB hex rounding; `colour` remains its `#rrggbb` preview. */
+  linearColour?: LinearColour3D
   shadow?: boolean
-  flicker?: { amount: number; speed: number }
-  retro?: { strength: number; radius: number }
+  /** The strength is multiplied by `Math.max(0, 1 + amount * Math.sin(time * speed * 2 * Math.PI + seed))`. `seed` is a phase in radians. Left out, 0. */
+  flicker?: { amount: number; speed: number; seed?: number }
+  /** Which gain of the atmosphere turns this light: a lamp outside, or one in a room. Left out, none does. As `lamp` of today's lights. */
+  lamp?: 'exterior' | 'interior'
+  /** @deprecated Temporary, for the approved Vintage pictures. M4A.0 deletes it. The schema asks for `radius` on a point, a spot and an area light, and takes none on a sun. */
+  retro?: { strength: number; radius?: number }
 }
 /** Each type has exactly the fields it needs. */
 export type Light3D = LightBase3D &
   (
     | { type: 'point'; position3D: Vector3D; lumens: number; range: number }
-    | { type: 'spot'; position3D: Vector3D; direction3D: Vector3D; lumens: number; range: number; cone: { inner: number; outer: number } }
+    | {
+        type: 'spot'
+        position3D: Vector3D
+        direction3D: Vector3D
+        lumens: number
+        range: number
+        /** The cosines of the two half-angles, as `innerCos` and `outerCos` of today's retro light. The light is full inside `inner` and gone outside `outer`, so `inner` is the larger number. */
+        cone: { inner: number; outer: number }
+      }
     | { type: 'area'; position3D: Vector3D; direction3D: Vector3D; lumens: number; range: number; size: { width: number; height: number } }
-    | { type: 'sun'; direction3D: Vector3D; lux: number }
+    | {
+        type: 'sun'
+        direction3D: Vector3D
+        lux: number
+        /** The colour temperature in kelvin. With it the physical light works out the colour by the rule below, and `colour` is its rounding. */
+        kelvin?: number
+        /** The light of the sky beside this sun, as a share of the day's, from 0 to 1. Left out, it is `lux / 95000`, held between 0 and 1. */
+        ambient?: number
+        /** Baked light field sun key id. Overrides `atmosphere.lightKey` when set. */
+        sunKey?: string
+        /** Half-width in metres of the orthographic sun shadow map around the focus. Defaults to 8 in the retro light. */
+        shadowRadius?: number
+      }
   )
 export type Atmosphere3D = {
   readonly id: string
   time: number
-  sky: { top: Colour3D; horizon: Colour3D; ground: Colour3D }
-  fog: { colour: Colour3D; density: number; height: number }
+  sky: { top: LinearColour3D; horizon: LinearColour3D; ground: LinearColour3D }
+  /** `density` is the fog at `height`, and `falloff` says how fast it thins above that, for each metre. */
+  fog: { colour: LinearColour3D; density: number; height: number; falloff: number }
   rain: number
   wind: { direction: number; speed: number }
   sun?: Extract<Light3D, { type: 'sun' }>
+  /** The light that the camera meter takes as falling on the scene, in lux. */
+  meter: number
+  /** How strong each kind of light is in this air. 1 is a lantern at full light. */
+  gains: { exterior: number; interior: number; emission: number; bounce: number; bloom: number }
+  /** A light edge round figures, from 0 to 1. */
+  figureRim: number
+  /** The grade of this air. The look's own `grade` is laid over it, control for control. */
+  grade: GradeSettings
+  /** The colour of the daylight: three linear numbers that tint the sun and the light of the sky. Left out, `[1, 1, 1]`. */
+  daylight?: LinearColour3D
+  /** The brightness up to which the light of lamps stays linear. Above it the light rolls off, which leaves headroom for the sky and the sun. Left out, 0.3. */
+  knee?: number
+  /** How much of the light that falls on an emissive surface it gives back, from 0 to 1. Left out, 1. */
+  emissiveReflection?: number
+  /** A low sun. Above 0, shadows turn cool and lights warm, and the colour of the horizon stays low in the sky. Left out, 0. */
+  lowSun?: number
+  /** The key of the baked light field that belongs to this air, such as `dusk`. Left out, or unknown to the bake, it is the first key of the bake. */
+  lightKey?: string
+  /** How strong the light of the sky and of the baked light field is for the retro light. Left out, 1. */
+  ambientStrength?: number
 }
 ```
 
-- **Overrides are how approved frames stay still.** Vintage lights use `strength` and `radius`. Modern lights use `lumens` and `range`. No conversion gives the same picture in both. The `retro` block keeps today's numbers. A new light may leave it out and get a documented conversion.
+- **Overrides are how approved frames stay still, and they are temporary (A12).** Vintage lights use `strength` and `radius`. Modern lights use `lumens` and `range`. No conversion gives the same picture in both. The `retro` block keeps today's numbers: `strength` and `radius` for a point, a spot and an area light, and `strength` alone for a sun, whose reach is `shadowRadius`. A new light leaves it out and gets a documented conversion. Vintage point lights and suns keep their exact float RGB via `linearColour` (with `colour` as `#rrggbb` preview), and a Vintage sun's `sunKey` (overriding `atmosphere.lightKey`) and `shadowRadius` live directly on `Light3D` sun with no extra shim.
+- **The four shims.** They exist so that the refactor can prove equal frames. They are not a second material and not a second light. Each is marked `@deprecated` in its TSDoc, as the four type blocks above show, and `tests/gate-a-shims.test.ts` holds the list. The test fails when a fifth such field appears, and when a content file outside the presets and fixtures of A-01 uses one. A-24 writes the test with the first three, and A-24a adds the fourth.
+
+  | Shim | What it holds still | What M4A.0 does |
+  | --- | --- | --- |
+  | `Material3D.retro` | `texture`, the name of the picture that Vintage makes for itself in `material-shaders/material.ts`, with `shine`, and `tint` with its exact `linearTint` | Deletes the block and that generator. A material is the fields above, with real texture files that both lights read. |
+  | `Material3D.physical` | `directOnly`, `calibration` and `baked`, the four numbers that Modern holds apart for a material (`albedo`, `emission`, `roughness` and `normalStrength`), and the tile that Modern makes for itself in `material-settings/tiles.ts`, as `tile` and `referenceRoughness` | Deletes the block and that generator. What a look needs it works out from the material and the pass settings. |
+  | `Light3D.retro` | `strength` and `radius` of today's Vintage point lights, and `strength` of its sun | Deletes the block. The documented conversion from `lumens` and `range` is the only way. |
+  | `LookSettings3D.hybridScreen`, with the hybrid screen in `hybrid-screen/screen.ts` and its part of `reconstruction/shaders.ts` | The Vintage pictures that were approved with it, and `examples-3d/looks` | Removes the setting and the code from this repository, before the first publish in M5.0. Section 5.7 says where it lives then. |
+- **Every number of the two material tables has one home (A12, unit A-24, measured at `65cf8ee4`).** Today a surface has two entries with one name. `surfaceMaterials3D` in `3d/src/features/built-scene/material.ts:6` has 22, and the retro light reads them. `modernMaterials3D` in `modern-3d/src/features/material-settings/settings.ts:54` has 10 of the same names, and the physical light reads them. The two tables differ in every colour: brick is `[0.65, 0.335, 0.225]` with a roughness of 0.89 in the first and `[0.55, 0.29, 0.21]` with 0.88 in the second. So there are 22 `material3D` files. The fields of the material hold the first table, and the `physical` block holds the second. No `#rrggbb` holds 0.335, which is 85.425 of 255, so each colour is three numbers.
+
+  | `surfaceMaterials3D` | Read at, in `vintage-3d/src/features` | In `material3D` |
+  | --- | --- | --- |
+  | The name, and its `id` from 0 to 21 | `geometry/resources.ts:164` and `:180` | `retro.texture`, the name. The retro light gives each vertex the place of the name in the table. |
+  | `colour` | `transparency/order.ts:57` | `linearColour`, with `colour` as its rounding |
+  | `roughness` | `transparency/order.ts:58` | `roughness` |
+  | `bump` | `transparency/order.ts:58` | `normalStrength` |
+  | `glow`: 1.22 for `glow`, and 0 for the other 21 | `transparency/order.ts:21`, `:58` and `:63` | `emissiveStrength: 1.22` for `glow`, with `emissive` equal to its `colour`. `emissive: '#000000'` for the other 21. |
+  | `transparent`, for `glass` alone, which is drawn with an alpha of 0.22 | `transparency/order.ts:21`, `:57` and `:67` | `opacity: 0.22` for `glass`, and 1 for the other 21. The retro light blends a material whose `opacity` is below 1. |
+
+  | `modernMaterials3D` | Read at, in `modern-3d/src/features` | In `material3D` |
+  | --- | --- | --- |
+  | `albedo` | `material-settings/settings.ts:85` | `physical.albedo`, in all 22 files |
+  | `roughness` | `material-settings/settings.ts:74`, `:84`, `:86` and `:88` | `physical.roughness`, where it is not the `roughness` above: in 6 of the 10 |
+  | `metallic` | `material-settings/settings.ts:85` | `metallic`. The retro light reads none (measured), so the field holds this number: 0.85 for `iron`, 0.9 for `brass`, and 0 for the other 20. |
+  | `normalStrength` | `material-settings/settings.ts:75` and `:88` | `physical.normalStrength`, where it is not the `normalStrength` above: in 9 of the 10 |
+  | `emissive`: 1.15 for `glow`, and 0 for the other 9 | `material-settings/settings.ts:88`, `pbr-shaders/high.ts:90` | `physical.emission: 1.15` for `glow` |
+  | The tile of eight names, with its two pictures and the first two numbers of `repeat` | `material-settings/tiles.ts:31` and `:90`, `material-settings/settings.ts:86` | `physical.tile`, the name, and `repeat`, which the retro light does not read. A file with no tile holds `repeat: [1, 1]`. |
+  | The third number of `repeat`: the roughness that the tile holds in the alpha of its normal picture | `material-settings/tiles.ts:72` and `:90`, `material-settings/settings.ts:86` | `physical.referenceRoughness`. Left out, it is the roughness of the physical light, as in all eight tiles today. |
+  | `directOnly`, `calibration` and `baked` | `material-settings/settings.ts:87`, `pbr-surface/scene.ts:51` | `physical.directOnly` and `physical.calibration`, each a yes or a no as today, and `physical.baked` |
+  | A name that the table lacks: the albedo of `stone`, a roughness of 0.85, a `normalStrength` of 0.3 and no tile | `material-settings/settings.ts:70` | The other 12 files hold these three in `physical`: `albedo: [0.43, 0.42, 0.38]`, `roughness: 0.85` and `normalStrength: 0.3` |
+
+  - **How each light reads a file.** The retro light takes its base colour from `retro.linearTint`, else `retro.tint`, else `linearColour`, else `colour`. The physical light takes it from `physical.albedo`, else `linearColour`, else `colour`. A `#rrggbb` becomes three numbers as each byte divided by 255, which `rgb` in `3d/src/features/effect-settings/settings.ts:11` does today. Three numbers become a `#rrggbb` as each one held between 0 and 1, times 255 and rounded. `automata check` holds `colour` to the rounding of `linearColour`, and `tint` to that of `linearTint`, and `--write` sets them. The 22 files write no `tint` and no `linearTint`, because their colour for the retro light is `linearColour`. The pair is for a file whose own colour is not the one that the retro light was approved with.
+  - **The glow.** For the retro light it is `emissiveStrength`, which is 1 when it is left out, and it is 0 when `emissive` is `#000000`. For the physical light it is `physical.emission`, else the same number. Both lights glow in their base colour, because the shader texts of A-01 multiply that colour by the one number (`vintage-3d/src/features/material-shaders/material.ts:62`, `modern-3d/src/features/pbr-shaders/high.ts:90`). So `physical.emission` is a number and no colour, and no shader text changes.
+  - **Roughness, wear and the tile.** The physical light adds the wear of the mesh to its roughness, up to 1, and to its `normalStrength`, as `material-settings/settings.ts:74` and `:75` do. For a material with a `tile` it writes `repeat` and its roughness with the wear, less `referenceRoughness`. With no `tile` those three numbers stay 0, as today. The physical light draws every surface solid (measured: `material-settings/settings.ts:85` packs no alpha), so it does not read `opacity`, and glass is solid in its pictures as before.
+  - **Proof.** A test of A-24 gives each of the 22 files to the material-packing function of each look (which becomes `material()` in A-24a). The numbers that reach the vertices and the uniforms are those of the two tables at the base commit, bit for bit: all 22 names for the retro light, and the 10 names and the 12 fallbacks for the physical light. `examples-3d/modern` changes four materials for the physical light alone (`public/content/materials.json` and `src/main.ts:24`), so its own four files differ from the stock ones only in `physical.albedo` and `physical.emission`.
+- **A cone is two cosines, and a flicker has a seed (unit A-24, measured at `65cf8ee4`).** `cone.inner` and `cone.outer` are the cosines of the two half-angles, as `innerCos` and `outerCos` of today's retro light are (`vintage-3d/src/features/settings/settings.ts:30`). The light is full inside `inner` and gone outside `outer`, so `inner` is the larger number, and both lie between -1 and 1. `vintage-3d/src/features/point-lights/lights.ts:25` and `:26` pack the two as the file holds them, with no `Math.cos` on the way, so no angle is rounded. Only the retro light draws a cone today (measured: no light of `modern-3d/src` has one). `flicker` is today's `amplitude`, `rate` and `seed` under the names `amount`, `speed` and `seed`. The strength is multiplied by `Math.max(0, 1 + amount * Math.sin(time * speed * 2 * Math.PI + seed))`, as `point-lights/lights.ts:18` and `:19` do. `seed` is a phase in radians, which sets two lamps of one speed apart. Left out, it is 0. `lessMotion` holds the flicker still, as today.
+- **Values for each instance (A13, unit A-24c).** A field of a `shader` file with `per: 'instance'` is not a uniform of the material. It is a line of the instance block, so a hundred crates with one material and a hundred tints are one draw. A thing in a scene sets its values in `instanceUniforms` of its `material3D` component, and a game that draws by hand gives an `InstanceUniforms3D` with the draw. A value that is left out is the field's `start`. A block holds at most 16 numbers, and a shader that asks for more is an error with its name. Pictures stay fields of the material.
+- **A mood is a file that holds every number of the mood (A12, unit A-24a, measured at `65cf8ee4`).** Today the physical light takes a mood from four tables in code: `lightingMoods3D` in `modern-3d/src/features/exposure/moods.ts`, `moodGrades3D` in `3d/src/features/grade/grade.ts:31`, `moodSun3D`, and `moods3D`, which `modern-3d/src/features/tone-map/grade.ts:4` puts together. Each number has one field and goes into its file as the code holds it. The paths in the table are in `modern-3d/src/features`.
+
+  | Today | Read at | In `atmosphere3D` |
+  | --- | --- | --- |
+  | `lux` and `outdoorLux`, the light for the camera meter | `temporal-aa/frame.ts:16` | `meter`. The two differ for `day` alone, 100,000 and 181,000, so the outdoor day is a file of its own. |
+  | `exterior` and `interior`, the gains of lamps | `forward-lights/lights.ts:55` | `gains.exterior` and `gains.interior`. A light says which one turns it with `lamp`, as today. |
+  | `emission`, `bloom` and `bounce` | `tone-map/grade.ts:38` | `gains.emission`, `gains.bloom` and `gains.bounce` |
+  | `filter` and `grade` of the mood | `look/look.ts:66` | `grade`, written out: the controls of the named preset, and then those of the mood's own grade |
+  | `figureRim` | `skinned-pbr/mesh.ts:39` | `figureRim` |
+  | `density`, `colour` and `falloff` of the fog | `tone-map/grade.ts:35` | `fog`. The colour stays three linear numbers, because no `#rrggbb` holds `[0.58, 0.74, 0.96]` exactly. `height` is 0, and no node reads it before M4B.1. |
+  | The sun of the mood | `look/look.ts:54` | `sun`, with the `kelvin`, the `lux` and the `ambient` that `moodSun3D` holds |
+- **`modern` has six files and `vintage` has five.** The files of the physical light are `day`, `dusk`, `night`, `rain`, `fog` and `day-outdoors`. The sixth takes the place of the option `film.exterior`. Outdoors only the day differs: in its meter, in its sun, and in a `temperature` of 0.11 that `tone-map/grade.ts:32` adds when the look sets none. So `day-outdoors` holds those three, the last one in its `grade`, and a scene under the open sky names it. The files of the retro light are `vintage-day` to `vintage-fog`. They are files of their own, because the two lights were tuned apart. The retro light lays no grade of a mood under the grade of the look (`vintage-3d/src/features/adapter/adapter.ts:27`), so their `grade` is empty. The upgrade of a look turns `mood` into the id of the set that its `lighting` had. Any look may name any file. Only the pairs of the two presets are approved pictures.
+- **The retro light reads its mood from the file too, and never by its name (A12, unit A-24a, measured at `65cf8ee4`).** Today it takes ten values from the name of the mood: two tables, `daylight3D` and `skies3D`, seven comparisons with `'day'`, `'dusk'` or `'rain'`, and one use of the name as a key. Each has a field now. An eleventh value comes from the game and not from the name: `ambientStrength`, which three examples set beside the mood. Six fields are new: `daylight`, `knee`, `emissiveReflection`, `lowSun`, `lightKey` and `ambientStrength`. They are optional and they stay. None is `@deprecated`, none is a fifth shim, and M4A.0 deletes none. The physical light reads none of the six today, so the six files of `modern` leave them out. `ambientStrength` is not the `ambient` of a sun: that one is the share of the sky for the physical light, and this one multiplies the sky and the light field for the retro light. The paths in the table are in `vintage-3d/src/features`.
+
+  | Today | Read at | In `atmosphere3D` |
+  | --- | --- | --- |
+  | `daylight3D[mood]`, three linear numbers | `sun-shadow/sun.ts:37`, `transparency/order.ts:48` and `:59`, `figure-shaders/mesh.ts:48` | `daylight` |
+  | `zenith` and `horizon` of `skies3D[mood]` | `hybrid-screen/screen.ts:16`, `transparency/order.ts:61`, `atmosphere/atmosphere.ts:13` | `sky.top` and `sky.horizon`. The horizon is also the colour of the haze, as today, so `fog.colour` holds the same three numbers. |
+  | `haze` of `skies3D[mood]` | `atmosphere/atmosphere.ts:13` | `fog.density`. `height` and `falloff` are 0. |
+  | `knee` of `skies3D[mood]` | `atmosphere/atmosphere.ts:13`, for `point-lights/lights.ts:51` | `knee`: 0.3, 0.3, 0.83, 0.55 and 0.3, from `vintage-day` to `vintage-fog` |
+  | `mood === 'day' ? glow * 0.42 : glow` | `atmosphere/atmosphere.ts:59` | `gains.emission`: 0.42 in `vintage-day`, and 1 in the other four |
+  | `mood === 'day' ? 0.24 : 1`, for the light that a glowing surface gives back | `transparency/order.ts:65` | `emissiveReflection`: 0.24 in `vintage-day`, and left out in the other four |
+  | `mood === 'dusk'`, for the cool and warm tone and for the low horizon | `transparency/order.ts:32`, `hybrid-screen/screen.ts:22` | `lowSun`: 1 in `vintage-dusk`, and left out in the other four |
+  | `mood === 'rain'`, for the drops, the wet ground and the screen | `pipeline/pipeline.ts:75`, `transparency/order.ts:60`, `hybrid-screen/screen.ts:22` | `rain`: 1 in `vintage-rain`, and 0 in the other four. Any value above 0 counts. |
+  | The name of the mood as the key of the baked light field, when the sun names none | `figure-shaders/mesh.ts:53` | `lightKey`: `day`, `dusk`, `night`, `rain` and `fog` |
+  | `settings.ambientStrength ?? 1`, which a game gives beside the mood | `sun-shadow/sun.ts:40`, and in the shader texts `sun-shadow/sun.ts:80` and `:112` and `reflections/finish.ts:54` and `:111` | `ambientStrength`. The five files leave it out, which is 1. The files of three examples hold their own: 1, 0.78, 3.7, 2.35 and 1 from day to fog in `examples-3d/looks`, 2.8 at night in `examples-3d/sectors`, and 1.45 in `examples-3d/physics`. |
+
+  Each number goes into its file as the code holds it. The retro light packs the same uniforms from the fields: a slot that held `Number(mood === 'dusk')` holds `Number(lowSun > 0)`, and one that held `Number(mood === 'rain')` holds `Number(rain > 0)`. So no shader text changes, and the five files draw the frames of the corpus of A-01. A field that is left out has the value that its line of the type names. In a blend of two files it takes part with that value, and the light field is read with both keys and the share, which `irradianceAt3D` takes today.
+- **A sun keeps its kelvin and its sky (A12, unit A-24, measured at `65cf8ee4`).** A Modern sun is `{ direction, kelvin, lux, ambient? }` today, and `sunlight3D` in `modern-3d/src/features/sun-sky/sky.ts:4` makes its colour from the kelvin. No `#rrggbb` holds that colour: 5,900 K gives a green of 244.47 of 255. So a sun has `kelvin` and `ambient`. Both stay, and neither is a shim.
+  - **Colour.** With `kelvin`, the physical light takes `t = clamp(kelvin / 100, 10, 400)`. Red is 255 for `t <= 66`, and else `329.7 * (t - 60) ** -0.1332`. Green is `99.47 * Math.log(t) - 161.12` for `t <= 66`, and else `288.12 * (t - 60) ** -0.0755`. Blue is 255 for `t >= 66`, 0 for `t <= 19`, and else `138.52 * Math.log(t - 10) - 305.04`. Each of the three then becomes `Math.pow(clamp(value / 255), 2.2)`. That is `sunlight3D`, moved and not changed (rule P1).
+  - **One rule says which colour a light takes, and `colour` cannot disagree.** For a sun the physical light takes `kelvin`, else `linearColour`, else `colour`. The retro light takes `linearColour`, else `colour`, and so do both lights for a light that is no sun. A `#rrggbb` becomes three numbers as each byte divided by 255. `automata check` reports a light with both `kelvin` and `linearColour` as a problem, because one sun would have two exact colours. It also holds `colour` to the one that is exact. With `kelvin`, `colour` is the same three values before the power, each held between 0 and 255 and rounded: `#fff4ea` for 5,900 K. With `linearColour`, it is each number held between 0 and 1, times 255 and rounded: `#ffe6b5` for `[1, 0.9, 0.71]`. Any other value is a problem, and `--write` sets it. With neither, `colour` is the colour. So a swatch in a tool shows what is drawn, up to the rounding.
+  - **Sky and power.** The sky gets `clamp(ambient)`. Left out, it gets `clamp(lux / 95000)`, and 95,000 is the lux of today's day sun. The power of the sun is `Math.max(0, lux) / 100000`.
+  - **Files and proof.** The six files of `modern` hold the direction, the `kelvin`, the `lux` and the `ambient` of `moodSun3D`. `day-outdoors` holds 5,300 K and the direction `(-1, 0.79, 0.61)`, with the lux and the `ambient` of the day. A test of A-24 gives each of these suns, and one with no `ambient`, to the new light. It compares the colour, the sky and the power with `sunlight3D` of the base commit, number for number.
+- **One rule joins the grade of the air and the grade of the look.** The grade that is drawn has the controls of `atmosphere.grade`, and over them those of the look's entry `grade`. A control of the look wins, and one that both leave out is neutral. Today `look/look.ts:66` lays four layers in this order: the mood's preset, the mood's grade, the look's preset and the look's grade. The first two are now `atmosphere.grade` and the last two are the look's entry, so the result is equal, control for control. The look's entry decides whether a grade is drawn at all: with `on: false` none is. A-24a makes this join, and the type `GradeSettings` in `core/render` as the one name of today's `Grade3D`. A-25 moves the drawing into `gradeFilter` and changes no number.
+- **A change of the weather changes the grade.** The step `weather` goes to another `atmosphere3D` file (section 12.1). `module3D` joins the two grades again in the frame in which the atmosphere changes. With a `strength` below 1 every number of the two files is mixed by it, the controls of their grades too, and a control that one file leaves out takes part with its neutral value. A test of A-24a takes each of the six files of `modern` and compares the numbers that reach the grade and the fog of a frame with those of today's tables, one by one.
 - The `materials` and `lamps` blocks in `effects3D` move into the new kinds through a format upgrade.
 - **Names that clash today.** Each one has a single meaning after unit A-24a. There are no aliases (A2).
 
 | Name today | Where, and what it means there (measured) | After |
 | --- | --- | --- |
-| `Material3D` | `modern-3d`: physical shading inputs | The one material above. The old fields become `PhysicalMaterial3D` and `maps`. |
+| `Material3D` | `modern-3d`: physical shading inputs | The one material above. The old fields become `metallic`, `repeat` and the block `PhysicalMaterial3D`, as the table of the two material tables lists them. |
 | `Light3D` | `3d`: a sun direction and an ambient number | The one light above. The old pair becomes `SceneLight3D`, a private type. |
 | `PointLight3D` | Two shapes. Vintage has `radius` and `strength`. Modern has `range` and `lumens`. | `Light3D` with `type: 'point'` or `'spot'` |
-| `Sun3D` | Two shapes. Vintage has a colour and a strength. Modern has kelvin and lux. | `Light3D` with `type: 'sun'` |
+| `Sun3D` | Two shapes. Vintage has a colour and a strength. Modern has kelvin and lux. | `Light3D` with `type: 'sun'`. It keeps `kelvin` and `ambient` of the Modern sun, and `linearColour`, `sunKey` and `shadowRadius` of the Vintage one, whose `strength` is in `retro`. |
 | `LightArea3D` | Two shapes. `3d`: a region of a scene with its own lighting. Modern: a centre, a radius and a brightness for exposure. | The region keeps the name. The other becomes `ExposureArea3D`. A lamp with a surface is `Light3D` with `type: 'area'`. |
-| `Atmosphere3D` | `vintage-3d`: a union of mood names | The one atmosphere above. The mood names become ids of files. |
+| `Atmosphere3D` | `vintage-3d`: a union of mood names | The one atmosphere above. The mood names become ids of files, one set for each preset. |
 | `ContactPool3D` | The same type written twice, once per look | One type in `3d` |
 | `Grade3D` | One type in `3d`, exported a second time by `modern-3d` | One export: `GradeSettings`, beside `gradeFilter` in `core/render` |
 | `Filter3D`, `filters3D` | `3d`: a union of six grade preset names, and the table of them. `modern-3d` exports the table again. | Deleted. The six presets are `look3D` files. A screen effect is a `ScreenFilter`. |
@@ -3243,6 +3960,12 @@ export type ScreenFilter = {
   safe?(settings: Json, access: { lessMotion: boolean; lessFlashing: boolean }): Json
   uniforms(settings: Json, frame: FrameView): Float32Array
 }
+/** The 17 controls of `grade`. They are those of today's `Grade3D`. */
+export type GradeControl =
+  | 'exposure' | 'brilliance' | 'contrast' | 'highlights' | 'shadows' | 'whites' | 'blacks' | 'temperature' | 'tint'
+  | 'vibrance' | 'saturation' | 'lift' | 'gamma' | 'gain' | 'vignette' | 'grain' | 'sharpness'
+/** The settings of `grade`. A control that is left out has its neutral value. `deband` is added in A-24c. */
+export type GradeSettings = Readonly<Partial<Record<GradeControl, number>>> & { readonly deband?: boolean }
 export declare const gradeFilter: ScreenFilter
 export declare const crtFilter: ScreenFilter
 export declare const lcdFilter: ScreenFilter
@@ -3250,7 +3973,7 @@ export declare const lcdFilter: ScreenFilter
 
 | Filter | Space | In this spec |
 | --- | --- | --- |
-| `grade` | scene | The existing 17 controls and 6 presets, moved |
+| `grade` | scene | The existing 17 controls and 6 presets, moved. A-24c adds `deband`, off by default. |
 | `crt` | display | New. Beam width, scan lines, mask, warp and glow. Off by default. |
 | `lcd` | display | New. Sub-pixel grid and slight persistence. Off by default. |
 | `pixel` | scene | Name reserved. Vintage Low/High Pixel is a later spec. |
@@ -3261,6 +3984,8 @@ export declare const lcdFilter: ScreenFilter
 - In 3D the graph makes one render node of each filter, so it gets tracing, budgets and errors for free. In 2D the same filter becomes one PixiJS filter. The shader reads the picture and its size through one include, `shared/filter-input`. `3d` and `2d` each fill it with their own bindings, so the rest of the file is the same for both.
 - **The CRT filter is written from the physics of the screen and not from another shader.** The author of A-25 starts from the signal: a line of light with a Gaussian profile, whose width grows with brightness, a mask of red, green and blue stripes, and a curved glass. The unit writes these equations in its description first. Nobody opens an existing CRT shader for it. If somebody wants to use published code instead, its licence is read at the original source and recorded in `THIRD_PARTY_NOTICES.md` before a line is copied.
 - The shell's HUD and menus are HTML above the canvas, so a filter never distorts text. A screen inside the scene uses a `RenderTexture` with its own filter list.
+- **Debanding (A13, unit A-24c).** A soft sky or a dark wall shows steps of colour when the picture is cut to eight bits. `deband` in the settings of `grade` adds a small fixed pattern of noise just before that cut, as the feature `DEBAND` of the grade shader. The pattern depends on the pixel alone and not on time, so a still picture stays still and a capture is repeatable. It is off by default, so no program text and no approved frame changes before Gate A. Whether a preset turns it on is decided with the pictures of M4B.
+- **The hybrid CRT and LCD screen is not a public filter (A12).** `crt` and `lcd` above are generic, written new and MIT, and they stay. The hybrid screen of Vintage is something else: a custom look that today sits in `vintage-3d` behind the setting `hybridScreen`. It stays in place through Gate A as the fourth shim of section 5.6, because approved pictures use it. M4A.0 then removes it from this repository, before the first publish in M5.0. It lives on as a private `ScreenFilter` in its owner's own repository, and M4B.8 proves that it plugs in through the public seam alone. Nothing in this repository names it after that.
 - The CRT and LCD pictures are new, and both are off by default, so no approved frame changes. **A-25 makes the pictures that the owner decides on.** For each of the two filters it renders four stills through `automata shot`: a 2D scene and a 3D scene, each at desktop size (1920 by 1080) and at phone size (390 by 844 at three pixels to one). `automata shot` has neither size today. It knows `phone` (375 by 667), `tablet` and `computer` (1440 by 900). A-25 adds `phone-390` and `computer-1920` to the list `sizes` in `tools/src/features/browser/open.ts:84-88` and to the choices of `--size` in `tools/src/features/commands/shot.ts:25`. The three old ones stay as they are. Beside each stands the same frame with the filter off. An independent visual review looks at them before the merge. They are provisional until the owner signs them off at `[!]` Gate A (section 10.6). They are new files, and no approved golden picture changes.
 
 ### 5.8 Editor overlay
@@ -3346,7 +4071,7 @@ export declare function editorPanes(renderer: Renderer, panes: readonly ViewPane
 | --- | --- | --- |
 | Plain and Vintage looks | Yes | Yes, same picture within the current test tolerance |
 | Modern Low | Yes, `rgba8unorm` targets | Yes |
-| Modern Medium, High, Ultra | Yes | **No.** The player gets Low and the setting says why. |
+| The `modern` preset at `medium`, `high` and `ultra` | Yes | **No** (A4). `fit` turns down what needs WebGPU. The player gets `low`, and the setting says which pass and why. |
 | PBR, one shadow cascade, FXAA | Low and up | Low |
 | HDR targets, temporal AA, clustered lights, refraction, motion vectors, bloom, exposure | Medium and up | No |
 | GTAO | High at half size, Ultra at full size | No |
@@ -3357,13 +4082,15 @@ export declare function editorPanes(renderer: Renderer, panes: readonly ViewPane
 | `grade`, `crt`, `lcd` filters | Yes | Yes |
 | 2D sprites, tilemaps, planes, light nodes, bloom, palette snap | Yes | Yes |
 | Custom filter or material | WGSL | Only with GLSL. Otherwise it is skipped with a check warning. |
-| Compute nodes, `light-clusters` | Yes | No. A graph that needs one is refused at build time. |
+| Compute nodes, `light-clusters` | Yes | No. `fit` turns `clusteredLights` off, the forward pass tests every light, and `lowered` gives the reason (A12). A node of a game with `compute: 'optional'` is left out in the same way. Only a node that says `compute: 'required'` stops the graph when it is built, with its name (section 5.4). |
 | `RenderTexture`, `owner` picking, editor overlay | Yes | Yes |
 | GPU timing | With `timestamp-query` | No. CPU time only. |
+| The stencil, global values, values for each instance, debanding | Yes | Yes |
+| Warm pipelines | `createRenderPipelineAsync` | One program between two frames of the loading screen, with no extension (`KHR_parallel_shader_compile` only under a future owner-approved exception). |
 
 Fallback order stays: lower resolution scale, then Medium, then Low, then Vintage. A lost device rebuilds the core from the plan and the `Renderer`. The simulation, the host and the settings keep their state, because none of them lives in the renderer (section 11.3).
 
-The `modernTiers3D` budgets do not change: pixel ratio, triangles, draws, lights, texture memory and GPU memory per tier. The graph trace is compared with them in the existing budget tests.
+The budgets of `modernTiers3D` do not change: passes, triangles, draws, figures, texture memory, GPU memory, heap and GPU time for each tier. The graph trace is compared with them in the existing budget tests, and nothing reads one while it draws. The number of lights keeps its numbers too. The forward pass reads it for every frame, so it is a line of `PassSettings3D` (section 5.2). The pixel ratio of the tier table is a line that the presets leave out, because one example alone reads it today. A budget belongs to a quality level by its name. What a level turns on is in `qualityPresets3D` and in the file, and this table says only what the device can run.
 
 ---
 
@@ -3435,7 +4162,7 @@ export type CameraShot3D =
   | { position3D: Vector3D; target3D: Vector3D; projection?: Projection }
   /** From the place of a scene object, by its path, along its own -z. */
   | { object: string; projection?: Projection }
-/** A place on a rail counts its points: 0 is the first, 1 is the second, 1.5 is halfway to the third. */
+/** `id` names a `path3D`. A place on a rail counts its points: 0 is the first, 1 is the second, 1.5 is halfway to the third. */
 export type CameraRail3D =
   | { id: string; /** 'follow' stays at the place nearest to the target. */ at: number | 'follow' }
   /** A ride. From the first point to the last one when `from` and `to` are left out. */
@@ -3444,6 +4171,39 @@ export declare function cameraRig3D(simulation: Simulation, settings: string): C
 /** Returns the request's id. Give it to `releaseCamera3D` when the shot is over. */
 export declare function useCamera3D(simulation: Simulation, request: CameraRequest3D): string
 export declare function releaseCamera3D(simulation: Simulation, id: string, back?: Omit<HandBack, 'release'>): void
+
+/** A starting preset for a rig. It fills fields and walls off nothing: every field can be changed after. */
+export type CameraPreset3D = 'isometric' | 'topDown' | 'overShoulder' | 'firstPerson' | 'fixedAngle'
+/** What a preset starts a rig with. Every other field keeps the default of its mode. */
+export type CameraStart3D = {
+  readonly mode: CameraMode3D
+  readonly projection: Projection
+  /** Degrees. */
+  readonly pitch?: number
+  readonly yaw?: number
+  /** False keeps the player from turning the camera. */
+  readonly turns?: boolean
+}
+export declare const cameraPresets3D: Readonly<Record<CameraPreset3D, CameraStart3D>>
+
+/** A line through points in the world. A camera rail, a moving platform, a patrol, a cable and a chain of bones can all follow one. */
+export type PathFile3D = {
+  format: 1
+  id: string
+  uid?: ResourceUID
+  kind: 'path3D'
+  closed?: boolean
+  /** `straight` joins the points with lines. `smooth` rounds them. */
+  curve: 'straight' | 'smooth'
+  points: readonly { id: string; position3D: Vector3D }[]
+}
+export declare const path3D: ContentKind<PathFile3D>
+/** The place at `at`, which counts the points as a rail does. Pure. */
+export declare function pathPoint3D(path: DeepReadonly<PathFile3D>, at: number): Vector3D
+/** The length from the first point to `at`, in metres. The whole line when `at` is left out. */
+export declare function pathLength3D(path: DeepReadonly<PathFile3D>, at?: number): number
+/** The place on the path that is nearest to a point, as a number for `at`. A rail in `follow` uses it. */
+export declare function nearestOnPath3D(path: DeepReadonly<PathFile3D>, point3D: Vector3D): number
 ```
 
 A request names at most one of `mode`, `camera`, `shot` and `orbit`. `rail` stands alone or with `mode: 'rail'`. `automata check` reports two in a file, and `useCamera3D` throws the same sentence.
@@ -3453,7 +4213,7 @@ A request names at most one of `mode`, `camera`, `shot` and `orbit`. `rail` stan
 | `orbit` | `createOrbitCamera3D`, `updateOrbitCamera3D`, `orbitShot3D`, unchanged |
 | `shoulder` | `createShoulderCamera3D`, `updateShoulderCamera3D`, `shoulderShot3D`, unchanged |
 | `firstPerson` | New. The look input and angle code of `shoulder` with a zero-length arm at the eye socket |
-| `rail` | New `rail3D` content. The paused rail-camera draft is the source to port. |
+| `rail` | New. The camera rides a `path3D`. The paused rail-camera draft is the source to port. |
 | `fixed` | A scene object or a shot |
 
 - The rig is simulation state, as the cameras are today, because `moveDirection3D` turns a stick by the camera's yaw. The angles, the arm and the request stack are saved, and the pose is worked out from them each tick.
@@ -3461,6 +4221,21 @@ A request names at most one of `mode`, `camera`, `shot` and `orbit`. `rail` stan
 - `useCamera3D` keeps a small stack in saved state, and `useCamera2D` uses the same stack code from `core`. The highest priority wins, and the newest wins a tie. Section 12.1 builds `CameraDirector3D` on it.
 - The camera collision arm and wall fade work the same in every mode that has a target.
 - A-26 moves `cameras3D` to format 3, which adds `firstPerson`, `rail` and `fixed` blocks and an optional `projection`. A file with only `fieldOfView` reads as perspective. The upgrade changes no result. Format 2 is the one from A-14, which writes `speed` in degrees (section 4.2). As a rule, a unit that changes a kind takes the next free number, and this spec names the number only where two units change one kind.
+
+**Presets are starting values, not kinds of camera (A12).** A top-down game and an isometric game do not need a mode each. Each is the `orbit` mode with an orthographic `Projection` and a fixed angle. So the five names below fill fields that already exist, and an author changes any of them after.
+
+| Preset | `mode` | `projection` | It also starts with |
+| --- | --- | --- | --- |
+| `isometric` | `orbit` | Orthographic | `pitch` 35.264, `yaw` 45, `turns` false |
+| `topDown` | `orbit` | Orthographic | `pitch` 89, `yaw` 0, `turns` false |
+| `overShoulder` | `shoulder` | Perspective | The defaults of `shoulder` today |
+| `firstPerson` | `firstPerson` | Perspective | The arm of length zero at the eye socket |
+| `fixedAngle` | `fixed` | Perspective | A shot from the place of a scene object |
+
+- Format 3 of `cameras3D` also gets `turns` and `preset` for each rig. `preset` is a label, as in `look3D`: nothing is read through it. A tool that makes a rig copies the values of `cameraPresets3D` into the file, and the file holds plain fields from then on. So a later change to a preset cannot change a game that is already made.
+- A test makes a rig from each preset and compares its pose for a target at the origin with the row above. Under `isometric` and `topDown` a box has the same size near and far.
+
+**A rail is a `path3D` (A13).** The draft `#396` has a rail of points for the camera alone. A platform, a patrol, a cable and a chain of bones need the same line. So there is one kind, `path3D`, and no kind `rail3D`. The camera mode keeps the name `rail`, and `rail.id` in a request names a `path3D`. The curve between two points is the one function in `core` that `path2D` uses too (section 3.5). `pathPoint3D` depends on the file and on `at` alone, so a ride is the same in a replay. The old `camera.rail` call keeps its `rail` field, and the upgrade in A-27 writes the same id.
 
 **The six camera calls of today, and what each becomes.** The schemas are in `extensions/camera-steps-3d/steps.ts`. Each of them becomes one request, which A-26 makes and tests. The upgrade of `sequence` files comes later, in A-27. It turns each call into a `camera3D` step (section 12.1) and loses no field. `n` is `ticksFromSeconds(seconds)`.
 
@@ -3610,11 +4385,51 @@ The text of one message is at most 4 MB. A picture or a file goes as bytes and d
 | View | `view.camera`, `view.release`, `view.panes`, `view.overlay`, `view.shapes`, `view.uncovered`, `view.cutAt` | Changes what is drawn for the tool. The game's camera and the simulation do not change. |
 | Render | `render.trace`, `render.capture`, `render.look`, `render.pick` | They change the session, not the file and not the simulation |
 | Directors | `director.state`, `sequence.state`, `sequence.breakpoints`, `sequence.step`, `sequence.continue` | They pause and step ticks, as `time` does. They change no value. Section 12.1. |
-| Trying things out | `feel.preview`, `sound.heard`, `sound.moveEar`, `animation.preview`, `access.preview` | For this session only. Nothing is stored and nothing enters the simulation. |
+| Trying things out | `feel.preview`, `sound.preview`, `sound.heard`, `sound.moveEar`, `animation.preview`, `access.preview` | For this session only. Nothing is stored and nothing enters the simulation. |
 | Screens | `screens.check` | Read only |
 | Log | `log.subscribe` | Read only |
 
 **Two units make the methods.** A-30b makes the bridge, its three transports and every group above but two. A-30c makes those two, *Trying things out* and *Screens*. A call to a method that is not there yet is answered with the protocol's error "Method not found".
+
+**One topic beside the methods: `develop.monitors` (A13).** An extension often wants to show a number while a game runs: how many agents think, how long its solver took, what its queue holds. Printing it is slow to read. So a system gives the value to `monitor`, and a tool that listens with `on('develop.monitors', ...)` draws it as a graph or a table in its profiler. It is a topic and not a method, so the table above keeps its 55 methods.
+
+```ts
+/** One value of a channel for this tick: a number for a graph, or names and values for a table. */
+export type MonitorValue = number | Readonly<Record<string, number | string>>
+/**
+ * In `core`. Shows a value in a tool while a game is developed. It changes no state and no hash, and nothing reads it back.
+ * With no `developModule()` or with nobody listening it does nothing. In a build it is an empty function.
+ */
+export declare function monitor(simulation: Simulation, channel: string, value: MonitorValue): void
+```
+
+- The game sends one message for each tick in which a value was given: the tick, and the values by channel. Nobody listening costs one comparison for each call.
+- **A channel is declared before it is used.** An extension lists its channels in `monitors` of `extension.json` (section 7.3), and a game lists its own in `developModule({ monitors })`. So a tool shows the list, with labels and units, without running anything. A call with a name that nobody declared throws while developing and lists the closest names.
+- A-30b makes `monitor`, the topic and the option. A-32b reads the channels of an extension from its file.
+
+**Two answers tell a tool what a game declared and what its device turned down (A12, A13).** Both belong to methods of the table above, so it keeps its 55 methods. A tool reads them once the game has started, before any value is given.
+
+```ts
+/** What `plan.order` answers. In `core`. */
+export type PlanOrder = {
+  /** `EnginePlan.order`. */
+  readonly order: Readonly<Record<ScheduleName, readonly string[]>>
+  /** Every declared channel of `monitor`: the game's own, and then those of each extension that is on. */
+  readonly monitors: readonly MonitorChannel[]
+}
+/** What `render.look` answers in a 3D game. In `3d`. A call with no change only reads. */
+export type RenderLook3D = {
+  /** `Render3D.look`. */
+  readonly look: Readonly<LookSettings3D>
+  /** `Render3D.lowered`: what the device turned down for the level that runs now, each with its reason. */
+  readonly lowered: readonly LoweredPass3D[]
+  /** `GlobalUniforms.names`: every name that the game declared in `globalUniforms`. Empty when it declared none. */
+  readonly globalUniforms: readonly string[]
+}
+```
+
+- `plan.order` takes nothing. A-30b fills `monitors` with the channels of `developModule({ monitors })`. A-32b adds those of each extension that is on, from its `extension.json`.
+- `render.look` takes what `Render3D.setLook` takes, or nothing, and answers after the change. A-30b makes it. In a 2D game it answers `{ look, lowered }`: the name from `LookPort.current`, and the list of `LookPort.lowered`, which is empty when the stage turns nothing down.
 
 **The methods for a tool's own view,** in words. They stand on top of the calls named here.
 
@@ -3627,6 +4442,7 @@ The text of one message is at most 4 MB. A picture or a file goes as bytes and d
 | `view.cutAt` | A pane, and a height or null | Changes only the height of a plan pane. A slider can call it for each frame. |
 | `render.pick` | A pane, a place in it, and the layers | `PickResult`. Without a pane it is the main picture. It reads that pane's own `owner` picture. |
 | `render.capture` | A pane, a size, `png` or raw pixels, with or without the marks | The picture as bytes, through `callForBytes`. Never as text. |
+| `sound.preview` | `SoundPreviewRequest`, or `null` to stop | Plays one `sound` (once, `count` picks from a pool with a preview seed, stems at `quality` (one number for all quality-bound stems, or a map of named qualities), or `next` on a queue), or plays a `music` or `interactive` transition (`from` → `to` with beat/bar timing and stinger), on the audio player without touching the simulation. Answers `SoundPreviewResult`. |
 | `sound.heard` | Nothing | `HeardSound[]`: what plays now, how loud, and why |
 | `sound.moveEar` | A place, or null | Hears the scene from there. `null` gives the ear back to the game. |
 | `animation.preview` | An entity or a figure, values for the parameters, and optionally a clip and a frame | Draws that pose for that figure. The simulation's pose does not change. |
@@ -3652,6 +4468,15 @@ export type HeardSound = {
   readonly at?: Place
   readonly why: readonly { readonly what: 'file' | 'row' | 'distance' | 'bus' | 'quieter' | 'player'; readonly factor: number }[]
 }
+/** What `sound.preview` takes (section 6.6). In `core`. */
+export type SoundPreviewRequest =
+  | { readonly kind: 'sound'; readonly id: string; readonly count?: number; readonly seed?: number; readonly quality?: number | Readonly<Record<string, number>>; readonly next?: boolean }
+  | { readonly kind: 'transition'; readonly id: string; readonly from: string; readonly to: string; readonly music?: boolean }
+/** What `sound.preview` answers. In `core`. */
+export type SoundPreviewResult = {
+  /** For a `randomizer` or `count` preview, the sound ids picked in order. Empty otherwise. */
+  readonly picked: readonly string[]
+}
 export type ScreenProblem = {
   readonly screen: string
   readonly element: string
@@ -3674,6 +4499,8 @@ export type ScreenProblem = {
  */
 export declare function developModule(options?: {
   placeSubject?(simulation: Simulation, subject: Subject, place: Place): void
+  /** The game's own channels for `monitor`. */
+  monitors?: readonly MonitorChannel[]
 }): Module
 ```
 
@@ -3704,6 +4531,8 @@ A play or a test state that holds one of these can only be replayed with `develo
 | A render pass | `RenderNode3D` in `module3D({ nodes })`, or `LightNode2D` in `module2D({ nodes })` | None |
 | A change to what one frame draws | `beforeDraw3D` | None |
 | A screen effect | `ScreenFilter` in the `filters` of either module | None |
+| A portal, an outline through a wall, a mask | `stencil` on a material or on a node (section 5.4) | None |
+| A value that every shader reads, and one that each drawn thing sets | `globalUniforms` in `module3D`, and a shader field with `per: 'instance'` | None |
 | How a hit feels | Rows in `config/feel.json`, and events declared with `event<Impact>` | None |
 | A whole look | `LookDefinition3D` in `module3D({ looks })` | None |
 | An asset format | `assets.add(loader)` in `Module.load` | None |
@@ -3712,6 +4541,8 @@ A play or a test state that holds one of these can only be replayed with `develo
 | Another base figure | A `baseFigureTemplate3D` file and a `.glb` (section 12.8) | None |
 | Screens, HUD items, tabs | The existing `ShellExtension` | None |
 | Commands, checks, bakes | `ToolModule.commands` and `checks` | None |
+| A button in an inspector | `actions` in `field`, or `inspectorActions` in `extension.json` | None |
+| A graph or a table in a tool's profiler | `monitors` in `extension.json`, and `monitor()` | None |
 | An export platform | `ToolModule.targets` | None |
 | A storage service | `SyncPort` | None |
 | A host platform | `HostPort` | None |
@@ -3777,6 +4608,7 @@ export declare function setShapeEnabled3D(simulation: Simulation, body: string, 
 export type ExtensionManifest = {
   format: 1
   id: string
+  uid?: ResourceUID
   kind: 'extension'
   label: string
   version: string
@@ -3808,6 +4640,19 @@ export type ExtensionManifest = {
   }
   /** For each export target. The extension is part of every target that is not named here. */
   targets?: Readonly<Record<string, 'strip' | 'refuse'>>
+  /** Buttons that it adds to the inspector of a kind or a component, also of one that is not its own. */
+  inspectorActions?: readonly InspectorAction[]
+  /** What it shows in a tool's profiler while a game is developed. Section 6.6. */
+  monitors?: readonly MonitorChannel[]
+}
+/** A `FieldAction` (section 4.2) for a whole kind or component, by its name in `on`. */
+export type InspectorAction = FieldAction & { on: string }
+export type MonitorChannel = {
+  id: string
+  label: string
+  /** `graph` is one number for each tick. `table` is rows of names and values. */
+  type: 'graph' | 'table'
+  unit?: FieldUnit
 }
 
 /** Something a rule, a sequence or an editor can ask the game to do. */
@@ -3861,6 +4706,8 @@ export declare function extensionIndex(on: ReadonlyMap<string, ExtensionManifest
 
 - **Every action and kind has a schema, so Studio needs no code for it.** `plan.kinds` and `plan.actions` on `Remote` return JSON Schema with `x-automata`. The inspector draws the fields. The Scene Director lists the extension's actions beside the built-in ones. An extension that registers an action without a label or a unit fails `automata check`.
 - **A rule and a sequence use one list.** `custom` in a rule and `call` in a sequence both name a `GameAction`. An action that answers `running` inside a rule is an error with its name.
+- **A button is not a game action (A13).** `offers.actions` names `GameAction`s, which a rule or a sequence runs inside the game. `inspectorActions` are buttons for a person or an agent who edits. Each is a `FieldAction`: it sets values through ops, or it runs a command of the open command list. A field of an extension's own kind declares its buttons in `field`. `inspectorActions` is for a button on something else, such as "Bake the light" on every `environment3D`. `automata check` reports a button whose `on` names no kind or component and one whose `tool` names no command. Unit A-32b.
+- **A monitor channel is declared here,** so a tool lists it before the game runs. A running game gives the same channels in `monitors` of `plan.order` (section 6.6). `automata check` compares the list with the `monitor` calls it finds in the code, as it does for `offers`. Unit A-32b.
 - **Leaving an extension out of a build.** `strip` removes its code and its files for one target. That is allowed only when nothing else refers to it. Otherwise the export stops and lists each place, from the reference graph. `refuse` stops the export as long as the extension is on. An author can be stricter than the extension, with `extensionTargets` in `automata.json` (section 4.3), and never looser. The stricter one counts: `refuse` before `strip`, and `strip` before nothing.
 - **Trust.** Reading `extension.json` runs nothing. The code of an extension runs with the same trust as the game's own code, because the project's owner put it there.
 
@@ -3901,7 +4748,7 @@ export declare function defineTools(options: { modules: readonly ToolModule[] })
 
 ### 7.4 The proof
 
-**An outside package can add everything.** `tests/fixtures/external-extension/` is a separate package that installs the packed tarballs, not workspace links. It has an `extension.json` and adds one of each: module, event with a feel row, content kind, action, shader, render node, filter, effector, loader, tool command, export target and sync port. It starts small in A-08a, with one module and one shared thing, and grows with each unit that adds a seam. The event comes with A-12. So a seam is tested when it is made. These tests hold the claim:
+**An outside package can add everything.** `tests/fixtures/external-extension/` is a separate package that installs the packed tarballs, not workspace links. It has an `extension.json` and adds one of each: module, event with a feel row, content kind, action, shader, render node, filter, effector, loader, tool command, export target, sync port, inspector button and monitor channel. It starts small in A-08a, with one module and one shared thing, and grows with each unit that adds a seam. The event comes with A-12. So a seam is tested when it is made. These tests hold the claim:
 
 1. It compiles with `tsc` against the published `.d.ts` files, and an import of a path outside `exports` fails.
 2. It renders one frame with its node and filter, and the trace names both.
@@ -3910,6 +4757,7 @@ export declare function defineTools(options: { modules: readonly ToolModule[] })
 5. Its action appears in `plan.actions` with its schema, runs from a rule and runs from a sequence.
 6. Its command appears in `automata --help` and in the MCP tool list. After the folder is removed, both are gone.
 7. An export with `strip` holds none of its code. An export with `strip` while a scene uses it fails and names the scene.
+8. Its inspector button and its monitor channel are listed from the file alone, with nothing run. A press of the button gives one op through `fieldActionOps`, and the channel sends its value over `Remote` in memory.
 
 **Every example opens in Automata Studio.** Studio is another repository, so the promise is tested here through the contracts it uses. `tests/every-example-opens.test.ts` finds every folder with an `automata.json`: 13 examples in `examples-3d`, `sample-3d`, both starters and the shell's test game. A new example is found by itself. For each one it runs these steps with no window:
 
@@ -4228,7 +5076,9 @@ Where the `.well-known` folder is served is the site's concern. This repository 
 
 Outside dependencies keep their own licences and are listed in `THIRD_PARTY_NOTICES.md`. One is not MIT-like: Mediabunny, MPL-2.0, which the shell uses unchanged to save a video. `tests/licences.test.ts` runs on every pull request from A-01c on. It fails when a package of this repository names another licence than MIT, when a copied-in file has a licence that is not on the list above, and when a dependency that a package ships or needs at run time is GPL, AGPL or has no licence.
 
-**S19. `art` becomes MIT.** Its GPL part is one compiled file. A-01c replaces that file and keeps the MIT parts of the library around it. Section 9.6 has the design. These lose their exception text in the same unit: `README.md:10-12`, `REVIEW.md:14-15`, the package's `LICENSE`, `SOURCE.md`, `package.json` and `src/index.ts`, and the row "A blown-up picture shrinks back to its real pixels" in `docs/superpowers/features.md` (line 806 at `12d1fe03`). The waiting row at `roadmap-details.md:343`, which asks for the exact GPL source, is closed because there is none left.
+**S19. `art` becomes MIT.** Its GPL part is one compiled file. A-01c replaces that file and keeps the MIT parts of the library around it. Section 9.6 has the design. These lose their exception text in the same unit: `README.md:10-12`, `REVIEW.md:14-15`, the package's `LICENSE`, `SOURCE.md`, `package.json` and `src/index.ts`, and the row "A blown-up picture shrinks back to its real pixels" in `docs/superpowers/features.md` (line 806 at `12d1fe03`, line 851 at `65cf8ee4`). The waiting row at `roadmap-details.md:345` (at `65cf8ee4`), which asks for the exact GPL source, is closed because there is none left.
+
+**A private look stays private (A12).** Open source here means the engine and its generic parts, and it does not mean every picture that somebody made with them. The generic `crt` and `lcd` filters and the `ScreenFilter` seam are public and MIT. The hybrid CRT and LCD screen is a custom look. It is in the repository today, it stays through Gate A because approved pictures use it (section 5.6), and M4A.0 takes it out before the first publish in M5.0. From then on it is a private `ScreenFilter` in its owner's own repository, like any studio's own look, and it uses only what these packages export. M5.0 checks that the packages to publish do not hold it.
 
 **Ideas and ported code.** An idea needs a mention. Copied or closely ported code needs the original notice. If a unit ports a function from `xikhar/pixelcore`, which is MIT, the unit adds its copyright line and licence text to `THIRD_PARTY_NOTICES.md` and names the source file in a comment.
 
@@ -4308,7 +5158,7 @@ export declare function cleanPixelArt(
 export declare function checkPixelArt(picture: Picture, request: PixelArtRequest): readonly PixelArtProblem[]
 ```
 
-The two functions are in the entry `@automataframework/art/pixels`. With no browser and no worker left they run in plain Node and in a page, and nothing in the package needs `playwright-core` any more. Taking it out of `package.json` is a change of dependencies, so it waits for the owner (the end of this section). The colour sums use tables and plain arithmetic and no `Math` function that engines round in different ways, so the same input gives the same bytes on every machine.
+The two functions are in the entry `@automataframework/art/pixels`. With no browser and no worker left they run in plain Node and in a page, and nothing in the package needs `playwright-core` any more. Taking it out of `package.json` is a change of dependencies, so it needed the owner's yes, which the end of this section records. The colour sums use tables and plain arithmetic and no `Math` function that engines round in different ways, so the same input gives the same bytes on every machine.
 
 **The four rules that `checkPixelArt` enforces:**
 
@@ -4345,23 +5195,23 @@ So after A-01c a marked file cannot be wrong. A file that somebody dropped in wi
 **The tests and checks that know the old state change in the same unit.** `clean.spec.ts` is the only browser test of `art`, and no package depends on `art` today. This unit changes both. Each one below fails without its edit and passes with it (measured in a copy). Two are different. The browser test `newcomer.spec.ts` was read and not run. The source hooks matter only before a build.
 
 - `tests/scripts/select-browser-tests.test.ts` expects `art` to have one. Five of its tests fail without a change. `art` leaves the list of packages with browser tests (line 103). The cases that use `art` only as an example of a small run (lines 260 to 267, 396 to 439 and 756) use `examples-3d` and its `hall.json` in its place. `tools` and `build-3d` now depend on `art`. So the reach table (line 372) names them and the five packages that use them, and the case at line 229 expects the browser tests of those packages.
-- `tests/feature-map.test.ts` fails when a row of the feature map names a test that is gone. The row "A blown-up picture shrinks back to its real pixels" in `docs/superpowers/features.md` (line 806 at `12d1fe03`) gets the new file and the new title.
+- `tests/feature-map.test.ts` fails when a row of the feature map names a test that is gone. The row "A blown-up picture shrinks back to its real pixels" in `docs/superpowers/features.md` (line 806 at `12d1fe03`, line 851 at `65cf8ee4`) gets the new file and the new title.
 - `tests/scripts/publish-preview.test.ts:147-158` lists the packages that are on npm. `tools` now needs `art`. With no `art` in the list, the plan leaves out `tools` and `create-automata`. So `@automataframework/art` joins the list.
 - `packages/build-3d/tests/architecture.test.ts` lists the dependencies of `build-3d` (lines 68 to 72) and the imports that it may have (line 91). `@automataframework/art` joins the dependencies. The import rule allows its entry `@automataframework/art/pixels` and nothing else of it. In `packages/art/tests/architecture.test.ts:5` the folder `pixels` joins the layers.
 - `packages/tools/tests/journeys/newcomer.spec.ts` packs the packages and installs them outside the repository. `art` joins the packed names (line 18), the expected tarballs (line 225) and the `overrides` of the game (lines 244 to 247). Otherwise npm fetches the published `art`, which has no entry `pixels`.
 - Some tests run `build-3d` from its source in plain Node. `scripts/source-3d.ts` and the hook in `packages/build-3d/tests/jpeg.test.ts:46-50` tell Node where the source of a package is. Both get `@automataframework/art/pixels`, and `tsconfig.json` gets a path for it. This is for a bare `bun test` and for a script in plain Node before the first build. There, tests in nine files fail without it. `pnpm test` builds first since `6ad95afe`.
 - `scripts/check-line-budgets.ts` holds each part of a package to a number of lines, and `tests/scripts/check-line-budgets.test.ts:107-109` checks the real repository. `tools/check` has 1,732 of 1,732 lines and `build-3d/asset-door` has 200 of 200, so one more line in either is too many. The new code goes into a folder of its own in each package, with its own row. The two full rows grow by the lines of the call. In `tools` the call stands in `features/check/` and not in `features/commands/check.ts`, because `tools/commands` is full too (904 of 904). In the test, the list and the total of 3,000 for `tools` (lines 449 to 457) follow, and the 201 for `build-3d/asset-door` (lines 683 and 684) becomes the new budget plus one. Each new folder joins the layers in its package's `architecture.test.ts`. A-02 replaces this script.
-- `scripts/check-line-budgets.ts:14` allows `art` 700 lines for all of `packages/art/src`, which has 493 today. The four MIT files bring 1,379 more before their edits, so 1,872 in all. The row `art: 700` goes, and `counts()` gets two rows in its place, by the split rule at line 81. `art/pixels` counts `packages/art/src/pixels`, and its number fits the four MIT files, `core.ts` and the entry as they are at the end of the unit. `art/rest` counts the lines of `packages/art/src` less those of `art/pixels`, and stays at 700. Both rows stand in `counts()` itself, because `partRows()` looks only into `src/features`. They last until A-02 replaces the script.
+- `scripts/check-line-budgets.ts:14` allows `art` 700 lines for all of `packages/art/src`, which has 493 today. The four MIT files bring 1,381 more before their edits, so 1,874 in all. The row `art: 700` goes, and `counts()` gets two rows in its place, by the split rule at line 81. `art/pixels` counts `packages/art/src/pixels`, and its number fits the four MIT files, `core.ts` and the entry as they are at the end of the unit. `art/rest` counts the lines of `packages/art/src` less those of `art/pixels`, and stays at 700. Both rows stand in `counts()` itself, because `partRows()` looks only into `src/features`. They last until A-02 replaces the script.
 - `pnpm lint` leaves out copied code only in `packages/*/vendor`. In `src/pixels/unfake` the four files fail both `oxlint` and `bun fmt --check`. They stay close to their source, so they are not cleaned. `packages/art/src/pixels/unfake/**` joins `ignorePatterns` in `.oxlintrc.json:9`, and `packages/art/src/pixels/unfake/` joins `.prettierignore`. `core.ts` and the entry are checked like all other code.
 - `pnpm knip` reads only `.ts` and `.svelte` files in `packages/*`. So it does not see that `pixel.js` and `utils.js` import `core.ts`, and it reports the three exports of `core.ts` as unused. With `.js` files in its list it would report 12 unused exports in the MIT files. So `knip.json` gets a workspace block `packages/art` that stays, like those of `packages/physics` and `packages/rooms`. A block of its own replaces `packages/*` for this package, so it names everything. Its `entry` is `src/index.ts`, `src/bin.ts`, the file of the entry `./pixels` (such as `src/pixels/index.ts`) and `tests/**/*.test.ts`. Its `project` is `src/**/*.ts` and `tests/**/*.ts`. `ignoreIssues` gets `"packages/art/src/pixels/core.ts": ["exports"]`, beside the line that `packages/shell` has at `knip.json:70`.
 
-**`[!]` Three edits need the owner's explicit yes first.** `AGENTS.md:38` asks for one before a dependency or a workflow changes, and the approval of 2026-12-22 is for the quantizer alone:
+**Three edits needed the owner's explicit yes, and they have it.** `AGENTS.md:38` asks for one before a dependency or a workflow changes, and the approval of the quantizer does not cover them. The owner gave it beforehand on 2026-12-22, with the approval of M0.4c: point A3 in `docs/owner-rules.md:252`, at `65cf8ee4`, names the commit of A-01c that takes `playwright-core` out of `art` and changes the version check in `setup-browsers/action.yml` lines 23 to 26 and its test. So this `[!]` is closed, and section 10.6 lists it among the closed questions. The three edits are:
 
 1. `playwright-core` leaves the dependencies in `packages/art/package.json`.
 2. `.github/actions/setup-browsers/action.yml:23-26` loops over `tools art` and stops when `art` does not name the same `playwright-core` version. The loop drops `art`, and its message says "two" in place of "three".
-3. `tests/ci-caches.test.ts:216-220` asks for that loop. It changes with it, and its name says "two" in place of "three".
+3. `tests/ci-caches.test.ts:216-220` asks for that loop (lines 250 to 254 at `65cf8ee4`). It changes with it, and its name says "two" in place of "three".
 
-The three go in one commit of A-01c, after the yes. **Nothing waits for it.** Without the yes A-01c merges without that commit: `art` goes on naming `playwright-core` in `package.json`, the block `packages/art` in `knip.json` has `"ignoreDependencies": ["playwright-core"]` for that time so `pnpm knip` stays green, the loop finds it, and every check stays green. The `[!]` commit then removes `playwright-core` from `packages/art/package.json` and changes `setup-browsers/action.yml:23-26` and `tests/ci-caches.test.ts:216-220`. In `knip.json` it takes out only that `ignoreDependencies`. The rest of the block and the line for `core.ts` in `ignoreIssues` stay.
+The three still go in one commit of their own in A-01c, so that the change of a dependency and of the runner setup can be read and taken back alone. **The unit is green before that commit and after it.** Before it `art` goes on naming `playwright-core` in `package.json`, the block `packages/art` in `knip.json` has `"ignoreDependencies": ["playwright-core"]` for that time so `pnpm knip` stays green, the loop finds it, and every check stays green. The commit then removes `playwright-core` from `packages/art/package.json` and changes `setup-browsers/action.yml:23-26` and `tests/ci-caches.test.ts:216-220`. In `knip.json` it takes out only that `ignoreDependencies`. The rest of the block and the line for `core.ts` in `ignoreIssues` stay.
 
 A new quantizer picks slightly different colours. A-01c puts the old and new results of the stored examples side by side in its pull request, at full size. An independent visual review compares them. The change of the quantizer was approved on 2026-12-22, and the owner sees the pictures at Gate A.
 
@@ -4404,7 +5254,7 @@ A **ratchet** controls the change from ambient to explicit state. `tests/no-ambi
 | **A-01** Characterization lock | RF-11 | Record state hashes for every example, both starters and the shell test game. Record frame hashes for each look and tier, the passes that really run and their order, composed shader text, the digest of every bake with all its stamps masked and listed apart (section 1.3), the names of the browser journeys, the public API list, and tick and frame times, all in the setup of rule 3. The script for times joins the `alone` list in `scripts/select-browser-tests.ts`. Run the plain-data check of rule S21 on every game and list what it finds. Pin `find-an-example` to the last release (section 9.4). Bring the roadmap rows up to date (appendix, facts 11 and 13). | M | The corpus passes three runs in a row on unchanged `main`. A one-line change to a constant makes it fail. A change in one light value moves a bake digest, and a change in one stamp does not. | Revert |
 | **A-01a** Shader compile check on pull requests | A-01 | *Workflow change, approved by the owner (A10.2).* A `shaders` job in `ci.yml` that `gate` needs, with `runs-on: ubuntu-24.04`. It installs Chromium only, from the cache that the browser jobs use, and compiles every program on WebGPU and WebGL2. It draws nothing. `tests/gate.test.ts:57-114` and `tests/ci-caches.test.ts:53-58` list the jobs and caches and change with it. In `playwright.config.ts:17` the path in `AUTOMATA_CHROMIUM` is given to every browser, also to WebKit. It now goes to the Chromium projects only. | S | A broken WGSL file and a broken GLSL file each fail a pull request and name the file and line. The job ends in under two minutes on the CI machine. | Revert |
 | **A-01b** Renderer spike | A-01 | Section 3.11. Runs on a branch. Only its report is merged. | S | Each of the seven questions has a yes or a no, with pictures and numbers. The two tables then name one row each. The owner runs questions 6 and 7 on a phone when one is at hand. Until then they have a provisional answer from desktop Chromium, labelled `Real-device performance not measured`, and the phone is signed off at `[!]` Gate A. | Nothing to undo |
-| **A-01c** `art` becomes MIT, generated pixel art is always quantized | A-01 | Section 9.6. The quantizer was approved on 2026-12-22. Remove the compiled core: `unfake_wasm.js`, `unfake_wasm_bg.wasm`, the worker and `core-client.js`. Add `src/pixels/core.ts` with the same three exports, no browser object and no Node import, the listed edits to `pixel.js`, `utils.js` and `cvfree.js` with their dead core calls removed, a PNG decoder beside `encodePng` in the Node-only `src/lib/png.ts`, `cleanPixelArt` and `checkPixelArt`. Colours are plain hex texts, the problems have their own small type, and the mark is a sidecar file, so nothing here waits for a later unit. Use the check for marked files in `make-art`, `asset prepare` and `automata check`. **`[!]` Requires explicit owner approval, in a commit of its own:** drop `playwright-core` from `packages/art/package.json` (and only the temporary `ignoreDependencies` from the block `packages/art` in `knip.json`), and `art` from the loop in `.github/actions/setup-browsers/action.yml:23-26` and in `tests/ci-caches.test.ts:216-220`. Without the yes the unit merges without that commit (keeping that `ignoreDependencies` so `pnpm knip` stays green). Change every text that names the exception, and add `tests/licences.test.ts`. `clean.spec.ts` becomes `clean.test.ts`. In `tests/scripts/select-browser-tests.test.ts`, `art` leaves the list of packages with browser tests, its cases move to `examples-3d`, and the reach table names the packages that now use `art`. The row "A blown-up picture shrinks back to its real pixels" in `docs/superpowers/features.md` (line 806 at `12d1fe03`) names the new test. `tools` and `build-3d` now depend on `art`, so these change too, as section 9.6 says: the list in `tests/scripts/publish-preview.test.ts:147-158`, the dependencies and the import rule in `packages/build-3d/tests/architecture.test.ts:68-72` and `:91`, the layers in `packages/art/tests/architecture.test.ts:5`, the packed names, tarballs and `overrides` in `packages/tools/tests/journeys/newcomer.spec.ts:18`, `:225` and `:244-247`, the source hooks in `scripts/source-3d.ts` and `packages/build-3d/tests/jpeg.test.ts:46-50`, the path in `tsconfig.json`, and the rows in `scripts/check-line-budgets.ts` with its test. There `art: 700` (line 14) becomes the two rows `art/pixels` and `art/rest`. `packages/art/src/pixels/unfake` joins the ignore lists in `.oxlintrc.json:9` and `.prettierignore`. `knip.json` gets a lasting block `packages/art`, and `packages/art/src/pixels/core.ts` with `exports` in `ignoreIssues`. The `LICENSE` and `SOURCE.md` of `unfake.js` move there too, and in `packages/art/package.json` they take the place of `vendor` in `files`, beside `./pixels` in `exports`. `allowJs: true` goes into `packages/art/tsconfig.build.json` and the root `tsconfig.json`. | L | The tests of section 9.6 pass in plain Node, and `clean.test.ts` is one of them. The whole test suite, `pnpm lint`, `pnpm knip`, `pnpm typecheck` and `scripts/check-line-budgets.ts` pass in this unit, with and without the `[!]` commit, with no browser test left in `art` and with `art` as a dependency of `tools` and `build-3d`. The newcomer journey installs `art` from its new tarball, which holds the licence and the origin of `unfake.js`. A plain tile, a picture drawn in blocks of two pixels and a clean half-and-half tile with `cell: 1` pass rule 4, and an enlarged picture fails it. A browser bundle of `@automataframework/art/pixels` holds no `node:` import. The licence test fails on a planted GPL file. An independent visual review compares the old and new results. | Revert. No file format changes. |
+| **A-01c** `art` becomes MIT, generated pixel art is always quantized | A-01 | Section 9.6. The quantizer was approved on 2026-12-22. Remove the compiled core: `unfake_wasm.js`, `unfake_wasm_bg.wasm`, the worker and `core-client.js`. Add `src/pixels/core.ts` with the same three exports, no browser object and no Node import, the listed edits to `pixel.js`, `utils.js` and `cvfree.js` with their dead core calls removed, a PNG decoder beside `encodePng` in the Node-only `src/lib/png.ts`, `cleanPixelArt` and `checkPixelArt`. Colours are plain hex texts, the problems have their own small type, and the mark is a sidecar file, so nothing here waits for a later unit. Use the check for marked files in `make-art`, `asset prepare` and `automata check`. **Approved beforehand by the owner on 2026-12-22 (`docs/owner-rules.md:252` at `65cf8ee4`, M0.4c, point A3), and still a commit of its own:** drop `playwright-core` from `packages/art/package.json` (and only the temporary `ignoreDependencies` from the block `packages/art` in `knip.json`), and `art` from the loop in `.github/actions/setup-browsers/action.yml:23-26` and in `tests/ci-caches.test.ts:216-220`. Before that commit the unit keeps that `ignoreDependencies`, so `pnpm knip` is green at both commits. Change every text that names the exception, and add `tests/licences.test.ts`. `clean.spec.ts` becomes `clean.test.ts`. In `tests/scripts/select-browser-tests.test.ts`, `art` leaves the list of packages with browser tests, its cases move to `examples-3d`, and the reach table names the packages that now use `art`. The row "A blown-up picture shrinks back to its real pixels" in `docs/superpowers/features.md` (line 806 at `12d1fe03`, line 851 at `65cf8ee4`) names the new test. `tools` and `build-3d` now depend on `art`, so these change too, as section 9.6 says: the list in `tests/scripts/publish-preview.test.ts:147-158`, the dependencies and the import rule in `packages/build-3d/tests/architecture.test.ts:68-72` and `:91`, the layers in `packages/art/tests/architecture.test.ts:5`, the packed names, tarballs and `overrides` in `packages/tools/tests/journeys/newcomer.spec.ts:18`, `:225` and `:244-247`, the source hooks in `scripts/source-3d.ts` and `packages/build-3d/tests/jpeg.test.ts:46-50`, the path in `tsconfig.json`, and the rows in `scripts/check-line-budgets.ts` with its test. There `art: 700` (line 14) becomes the two rows `art/pixels` and `art/rest`. `packages/art/src/pixels/unfake` joins the ignore lists in `.oxlintrc.json:9` and `.prettierignore`. `knip.json` gets a lasting block `packages/art`, and `packages/art/src/pixels/core.ts` with `exports` in `ignoreIssues`. The `LICENSE` and `SOURCE.md` of `unfake.js` move there too, and in `packages/art/package.json` they take the place of `vendor` in `files`, beside `./pixels` in `exports`. `allowJs: true` goes into `packages/art/tsconfig.build.json` and the root `tsconfig.json`. | L | The tests of section 9.6 pass in plain Node, and `clean.test.ts` is one of them. The whole test suite, `pnpm lint`, `pnpm knip`, `pnpm typecheck` and `scripts/check-line-budgets.ts` pass in this unit, before that commit and after it, with no browser test left in `art` and with `art` as a dependency of `tools` and `build-3d`. The newcomer journey installs `art` from its new tarball, which holds the licence and the origin of `unfake.js`. A plain tile, a picture drawn in blocks of two pixels and a clean half-and-half tile with `cell: 1` pass rule 4, and an enlarged picture fails it. A browser bundle of `@automataframework/art/pixels` holds no `node:` import. The licence test fails on a planted GPL file. An independent visual review compares the old and new results. | Revert. No file format changes. |
 | **A-02** Review bar, move tool, first move | A-01 | The checklist of section 1.5 in `REVIEW.md`, and the `duplicate-code` test with its first allow-list. `move-modules`, `verify-move`, `modules.json`, new budget script, `module-graph` test. Move `characters-3d`, `physics` and `worlds`. | L | Move proof passes. No file cycle in the three packages. | Revert the move commit alone |
 | **A-03** Move `core`, `extensions`, `2d`, `art` | A-02, A-01c | First commit: cut the `core` cycle. Then move only. | L | Move proof passes. Corpus equal. | Revert the move commit alone |
 | **A-04** Move `3d`, `build-3d` | A-03 | First commits: cut the `build-3d` and `modern-3d` cycles, and move the `sectors3D` schema to `3d/scene`. Then move only. | L | Same. The package graph has no cycle. | Revert the move commit alone |
@@ -4429,30 +5279,32 @@ A **ratchet** controls the change from ambient to explicit state. `tests/no-ambi
 | **A-13** Scenes, tweens, timelines, `shutdown` and `destroy` | A-12 | Sections 2.8 to 2.10, with `Symbol.dispose` and the list of open worlds | M | Hash of a game without them is unchanged. 40 restarts leak no Koota world and no GPU memory. | Revert |
 | **A-13a** Starters that read well | A-13 | Both starters as written in section 2.5, with the smallest `scene2D` and its finder for names. Things stand where the scene file says. `.automata/` is in the `gitignore` of both. No example changes. | M | A reviewer who has not seen them says what each line does. Moving the coin in the file moves it in the running game. The two starters get new state hashes and pictures in the corpus. An independent visual review compares them with the old ones, and the owner sees them at Gate A. No golden picture and no other hash changes. | Revert |
 
-**Gate 1, after phase 1.** It is a check of the engineering and not a stop for the owner. It needs A-13a and passes when all of this is true:
+**Gate 1, after phase 1.** It is a check of the engineering and not a stop for the owner. It needs A-01a, A-01b and A-13a and passes when all of this is true:
 
 1. The fast check and the whole browser suite are green on `main`.
 2. The corpus is equal, except for the two starters.
 3. The ratchet is zero, and tick and frame times are within the limit.
 4. An independent reviewer, who wrote none of the units, reads both `main.ts` files and the public API list and answers the checklist of section 1.5 for the whole phase.
 
-Its report is one page in the repository. If a point fails, it is mended before phase 2 starts. If the work stops here for another reason, the repository has one finished runtime and no half-done change.
+A-01a and A-01b are named because no unit of phase 1 needs them. With them the gate stands on every unit of phases 0 and 1. Its report is one page in the repository. If a point fails, it is mended before phase 2 starts. If the work stops here for another reason, the repository has one finished runtime and no half-done change.
 
 **Phase 2: content**
 
 | Unit | Needs | Work | Size | Accepted when | Undo |
 | --- | --- | --- | --- | --- | --- |
-| **A-14** `field`, structural schemas, formats | Gate 1, A-01c | Metadata under `x-automata`. Open the six closed kinds and the three that change a value while reading. A newer format is refused and an older one is read forward (row `9-data`). `cameras3D` goes to format 2, with `speed` in degrees. Problems of the pixel-art check become `ContentProblem`s. | L | Values equal, bit for bit. Error messages keep their approved text. The Zod round-trip test passes. Every bake digest equal. New stamps are listed. | Revert. Files on disk are untouched. |
-| **A-14a** Annotations and ids | A-14 | `field` on every leaf. Ids for every record in a list. `sequence` format 2, ids in `rules`, the kind `manifest` with format 2 (`kinds` as a map, `extensionTargets`), and the kind `messages`. | L | The annotation coverage test passes with no exception. No state hash and no bake digest changes. New stamps are listed. | Revert, with the commit that changed the files |
+| **A-14** `field`, structural schemas, formats | Gate 1, A-01c | Metadata under `x-automata`. Open the six closed kinds and the three that change a value while reading. A newer format is refused and an older one is read forward (row `9-data`). `cameras3D` goes to format 2, with `speed` in degrees. Problems of the pixel-art check become `ContentProblem`s. The key `actions` in `field`, with `FieldAction` and its coverage rule (S26). | L | Values equal, bit for bit. Error messages keep their approved text. The Zod round-trip test passes, also for a button. Every bake digest equal. New stamps are listed. | Revert. Files on disk are untouched. |
+| **A-14a** Annotations and ids | A-14 | `field` on every leaf. Ids for every record in a list, and in the same upgrade the line `uid` in every content file, with `ResourceUID`, `firstUid` and `newUid` (section 4.2). `sequence` format 2, ids in `rules`, the kind `manifest` with format 2 (`kinds` as a map, `extensionTargets`, `uid` in each row, and `overrides` and `direction` as fields with their schema), and the kind `messages`. | L | The annotation coverage test passes with no exception. Two machines that upgrade one project write equal bytes, with equal uids, and a second run changes nothing. No state hash and no bake digest changes. New stamps are listed. | Revert, with the commit that changed the files |
 | **A-14b** Canonical files | A-14a | `writeContent`, and one commit that formats every content file | M | Reading and writing any file twice gives equal bytes. Every bake digest equal. New stamps are listed. | Revert both commits |
+| **A-14c** Tags, and words for every language | A-14b | Section 4.3: `applyOverrides`, the check of the tags in `overrides` against the eight built-in ones, and what `startGame` does with `touch` and `debug`. The kind `messageNotes` with `context` and `plurals` and its key in the table of section 4.2, `pluralCategories`, and `dir` on the root of the page from `direction`. `wordsFiles` in `packages/tools/src/features/check/words.ts` and `areasOf` in `packages/shell/src/features/words/plugin.ts` leave out a file with the name `notes.json`. | M | One recorded play of each starter gives one hash under every tag. A tag that is none of the eight and a key that may not be replaced are problems with a fix. A `notes.json` beside `en.json`, and one alone in a folder, is reported neither as an unlisted language nor as an area, and the compiled words are equal with it and without it. A snapshot holds the list of `pluralCategories` for the six languages of the shell and for Arabic, French and Russian, so another version of Node or of ICU cannot change it unseen. Choosing a language with `rtl` sets `dir`, and choosing another takes it away. No content file of the repository changes, because every new field is absent. | Revert |
 | **A-15** `AtomicOp`, transactions, groups, rebase, diff | A-14b | Section 4.4: `canonicalize`, `Applied.ops`, `rebase` over the files after the remote work, held batches in `.automata/held/`, and `automata edit`. Section 4.9: edits while paused and at tick 0, and what Stop does. | L | The nine laws hold on generated files for every kind. A paused edit leaves the tick, the saved state and the hash as they were. | Revert |
-| **A-16** References and safe rename | A-15 | Section 4.11. One check of references for the command and the game (row `9-data`). `checkProject` over `ContentFiles`, with no Node import. | M | Renaming one id of each kind leaves `automata check` clean. A broken reference has one text in both places. `checkProject` runs in a page. | Revert |
-| **A-17** Character kinds | A-16, A-01c | `outfit3D`, `hair3D`, `palette`, `pose3D`, `clip3D`. The pixel-art check takes the colours of a `palette`. The two checks for `messages`. | L | Each kind has a fixture, an upgrade test and an editor-schema snapshot. Every bake digest equal. New stamps are listed. | Revert. Old inline forms still load. |
+| **A-16** References and safe rename | A-15 | Section 4.11. One check of references for the command and the game (row `9-data`). `checkProject` over `ContentFiles`, with no Node import. `uidIndex` and `repairOps`, with every row of the table of repairs that a `uid` proves. The two rows for assets come in A-18, with the digests. | L | Renaming one id of each kind leaves `automata check` clean. A broken reference has one text in both places. `checkProject` runs in a page. Each row of the table of repairs that needs no digest has a test: the problem is reported, `automata check --write` mends it in one transaction that can be undone, the project then passes `automata check` with no problem left, and a second run writes nothing. Two files with one `uid` and a row each are mended to equal bytes on two machines. | Revert |
+| **A-17** Character kinds | A-14c, A-16, A-01c | `outfit3D`, `hair3D`, `palette`, `pose3D`, `clip3D`. The pixel-art check takes the colours of a `palette`. The three checks for `messages`. | L | Each kind has a fixture, an upgrade test and an editor-schema snapshot. A text with `plurals` that lacks a category in one language is a problem that names the language and the category. One more valid category is accepted, and a key that is no category is a problem. Every bake digest equal. New stamps are listed. | Revert. Old inline forms still load. |
 | **A-17a** Props, sounds, blueprints | A-17 | `prop3D`, `sound`, `blueprint3D` | L | 21 kits convert, and every bake digest is equal. New stamps are listed. | Revert, with its converted files |
 | **A-17b** Prefabs and links | A-17a | `prefab3D`, overrides for each field, and links between environments as data with their check (section 12.3). Nothing loads while a game runs yet. | L | A scene built in code and in JSON has equal bytes and hashes. "Revert to prefab" works on one field. A link to a missing environment is an error in the file. | Revert |
-| **A-17c** Base figure templates | A-17 | Section 12.8. `automata validate-template` checks the file, the skeleton, the joints and the binding of one test outfit. The starter's `figure.js`, `gitignore` and `automata.json` follow. | M | Every bake digest equal, bit for bit. The third template wears the existing clothes. A search for the two names finds nothing outside `base-3d`, content files and fixtures. | Revert |
+| **A-17c** Base figure templates | A-17 | Section 12.8. `automata validate-template` checks the file, the skeleton, the joints and the binding of one test outfit. `boneMap` on the template, with `HumanBone3D` and its check (section 12.4). The starter's `figure.js`, `gitignore` and `automata.json` follow. | M | Every bake digest equal, bit for bit. The third template wears the existing clothes. A map with a missing part, an unknown joint or a joint that is named twice fails with the name of the part. A search for the two names finds nothing outside `base-3d`, content files and fixtures. | Revert |
 | **A-17d** Layer numbers and the leak report | A-17c | The part of section 12.9 that changes no bake: `layer` in `outfit3D`, filled in from today's order, and `findLayerLeaks3D(mesh, splats?, options?)` on the processor alone, as a report. `validate-template` calls it. | M | Every bake digest equal, bit for bit. New stamps are listed. The report lists the leaks of today's outfits and the time for each figure. They become the measured start for M4. | Revert |
-| **A-18** `AssetServer`, loaders, digests | A-16, A-17, A-17b | Section 4.6. `loadScene3D`, `loadEnvironment3D` in `worlds`, `loadCharacter3D`. A portal loads its environment while the game runs (rule S8). Room **protocol 2**: `protocol` in `make` and `join`, `onlineWrongVersion`, and the messages that hold a tick while all players load. | L | A failed file leaves the old scene on screen. Load order does not change a hash. A player with a slow disk is not dropped while a load is declared. A client without the number is refused with a clear sentence. | Revert client and room together |
+| **A-18** `AssetServer`, loaders, digests | A-16, A-17, A-17b | Section 4.6. `loadScene3D`, `loadEnvironment3D` in `worlds`, `loadCharacter3D`. A portal loads its environment while the game runs (rule S8). Room **protocol 2**: `protocol` in `make` and `join`, `onlineWrongVersion`, and the messages that hold a tick while all players load. `sha256` and `bytes` in each manifest asset row, the `assets` argument of `repairOps`, and the two rows of the table of repairs that a digest proves (section 4.11). | L | A failed file leaves the old scene on screen. Load order does not change a hash. A player with a slow disk is not dropped while a load is declared. A client without the number is refused with a clear sentence. An asset that was moved outside a tool is found by its digest and mended in one transaction that can be undone, and a second run writes nothing. One that was moved and changed is reported as `asset-missing`, and nothing is written. | Revert client and room together |
+| **A-18a** Loading by `uid` | A-16, A-18 | Section 4.6: `uid` on `Handle`, `load` with a `uid://` name, and `locate`, which `liveContent()` sets. | S | A file that is moved while the development server runs still loads, with one warning that names both keys and the command that mends the project. An id and its `uid` give one handle. A build never asks `locate`, and a test on the output shows it. No hash changes. | Revert |
 | **A-19** `SyncPort`, Local-First, Git | A-15, A-16, A-18 | Sections 4.7 to 4.10: `folderSync` over `FolderFiles` with no Node import, `memoryFolder`, `nodeFolder`, the journal in `.automata/journal/`, `present`, and `openBaseFiles` in a reconcile. Live content uses it. | L | Conformance suite. Parity test through all four edit routes. A crash between two files of one transaction leaves all or none of it. A conflict in one file does not block the others, and a second reconcile with it still open works. | Revert |
 | **A-20** Authoritative log and Cloudflare adapter | A-19 | Section 4.8, with in-memory storage and no deployment. `since` answers `'tooOld'` after compaction. A transaction or a file over 1 MB is refused before it is written. | M | Conformance suite. 1,000 mixed submits from three clients converge, also when a blob check waits. A client that is too far behind gets a snapshot and loses no local work. | Revert |
 
@@ -4462,13 +5314,16 @@ Its report is one page in the repository. If a point fails, it is mended before 
 | --- | --- | --- | --- | --- | --- |
 | **A-21** Shader files and `ProgramManager` | Gate 1, A-10, A-01a | The literals of 53 files become shader files in `3d/src/shaders` and `build-3d/src/shaders`, with typed parameters. Generator and drift test. The string split in `caster3D` becomes a feature, and the passes of `screenPasses3D` become files. | L | The two groups of the migration proof in section 5.5: equal text, or the same lines in another order that compile and draw equal frames | Revert |
 | **A-22** Shared render core | A-21, A-01b | `core/render`: device, programs, targets, `DrawingContext`. The shared shaders move to `core/src/render/shaders`. The report of A-01b says whether anything else belongs here. Delete the copied GPU helpers and shader functions. | L | Frames equal. GPU bytes not higher for any tier. The A-22 rows leave the duplicate allow-list. The root of `core` imports no render code. | Revert |
+| **A-21a** Warm pipelines | A-14b, A-22 | Section 5.5: `add`, `warmPipelines` and `seen` on `ProgramManager`, the kind `pipelines`, which is born with the `uid`, the annotations and the canonical form of A-14 to A-14b, one manifest for each look from the corpus of A-01, and `automata shot --pipelines`. | M | Frames equal, with the manifest and without it. With it, no program is compiled after the first frame of any example in the corpus, on WebGPU and on WebGL2. An old entry is skipped with a warning and stops nothing. The loading screen shows the progress. | Revert, with its files |
 | **A-22a** Shared figure drawing | A-22 | One `figure-draw` module for both looks | L | Frames equal, also with 12 figures. Its rows leave the allow-list. | Revert |
-| **A-23** Executable render graph | A-22a | `RenderNode3D` and `createRenderGraph3D` in `3d`. Nodes for every pass. Trace. | L | The executed order equals the order that A-01 recorded, on all tiers and options | Revert |
-| **A-24** Materials, lights, shaders | A-23, A-17a | `material3D`, unified `Light3D`, the kind `shader`, and the name table in 5.6 | L | Frames equal through the override blocks. A test shader from a file draws. | Revert, with its files |
-| **A-24a** Looks and atmosphere | A-24 | `look3D` and `atmosphere3D` as files. `nodes` and the full `LookDefinition3D`. Delete `LookAdapter3D` and `FramePipeline3D`. | L | Frames equal. Presets load from files. Nothing names the two deleted types. | Revert, with its files |
+| **A-23** Executable render graph | A-22a | `RenderNode3D` and `createRenderGraph3D` in `3d`. Nodes for every pass, and `compute` on a node. Trace. | L | The executed order equals the order that A-01 recorded, on all tiers and options. On WebGL2 a fixture node with `compute: 'optional'` is left out and its line of the trace says `skipped`, and one with `compute: 'required'` stops the graph with its name. | Revert |
+| **A-24** Materials, lights, shaders | A-23, A-17a | `material3D` with `linearColour` and `emissiveStrength`, and the 22 files that hold both material tables (section 5.6). Unified `Light3D` with `lamp`, `linearColour`, the `seed` of a flicker and a cone as two cosines, and with `kelvin`, `ambient`, `sunKey` and `shadowRadius` on a sun. The one rule for the colour of a light, with its two checks. The kind `shader`, the name table in 5.6, and `tests/gate-a-shims.test.ts` with the first three shims | L | Frames equal through the override blocks. Each sun of `moodSun3D`, and one with no `ambient`, gives the colour, the sky and the power of `sunlight3D` at the base commit, number for number. A sun whose `colour` is not the rounding of its `kelvin` is a problem with a fix, and so is a light whose `colour` is not the rounding of its `linearColour`. A sun with both `kelvin` and `linearColour` is a problem. Each of the 22 material files gives both lights the numbers of `surfaceMaterials3D` and of `modernMaterials3D` at the base commit, bit for bit, the 12 fallbacks of the physical light among them. A Vintage sun with `linearColour`, `sunKey` and `shadowRadius`, and a lamp with a cone and a flicker, pack the light block of the base commit, number for number. A test shader from a file draws. The shim test fails on a planted fourth block. | Revert, with its files |
+| **A-24a** Looks and atmosphere | A-24 | `look3D` and `atmosphere3D` as files. `look3D` is the flat `LookSettings3D` of section 5.2 from its first day, with `passes` and `qualityPresets3D`, and with `gridLines`, `jitter`, `ditherFades` and `splatSky`. `bark` in `Placement3D` (for `drawModel3D` and shape draws) and `FigureOptions3D` takes the place of the function of the look. The stage takes the `pixelRatio` cell of the look before the cap of the shell (section 5.2). Every node reads its line of `passes`, by the table of section 5.2, and none tests the name of a level or reads `modernTiers3D`. The eleven atmosphere files of section 5.6, with `meter`, `gains`, `figureRim` and `grade`, and with `daylight`, `knee`, `emissiveReflection`, `lowSun`, `lightKey` and `ambientStrength` for the retro light, the type `GradeSettings`, and the one rule that joins the grade of the air and of the look. `module3D` draws with the first look of `looks` when none has the `lighting` of the file (section 5.2, point 6). `nodes` and the full `LookDefinition3D`. Delete `LookAdapter3D`, `FramePipeline3D`, the two settings types and their `RangeError`. `hybridScreen` joins the shim test. | L | Frames equal for both presets at every level and in every atmosphere that the corpus of A-01 holds. Presets load from files. Nothing names the four deleted types. A search of the nodes finds no test of the name of a level and no read of `modernTiers3D`. For each of the six atmosphere files of `modern`, the numbers that reach the grade and the fog of a frame are those of today's tables, one by one. For each of the five files of `vintage`, the uniforms of a frame are those of the base commit, number for number. A search of `3d/vintage` finds no comparison with the name of a mood and no table by one. A file with a `lighting` that no look of the game draws is drawn by the first look, and nothing throws. The canvas of every example has the size of A-01 at each level, and that of `examples-3d/modern` follows its four cells. The `vintage` preset draws its halo with `bloom: 1` and adds no node of the bloom chain. | Revert, with its files |
+| **A-24b** Every pass setting alone | A-24a | Section 5.2, points 2, 3, 5 and 6: `fit` with its reasons, which on WebGL2 sets each line that differs from its `low` value, `Render3D.lowered` and `LookPort.lowered` with the entries for a line, for `lighting` and for a node that was left out, the notes of `automata check` for a pass that is left out and for a setting that nobody reads, `modernTiers3D` cut down to its ten budgets, and `effectQuality3D` deleted with its test case. | M | Frames equal for both presets at every level. A test changes each line of `PassSettings3D` alone and sees what the table of section 5.2 names for that line, so no line is without an effect. The two mixes of point 5 build a graph, draw, and name what was left out. On WebGL2 the list of what was turned down names each line and its reason, `clusteredLights` among them and `shadowReach`, which goes from 8 to 16, and the graph is built. Each of `gridLines`, `jitter`, `ditherFades` and `splatSky` alone changes what point 5 names for it. A game with only `vintageLook3D()` and a file with `lighting: 'physical'` draws, and `lowered` holds the one entry of point 6. A search finds no place that refuses a setting because of another one. | Revert |
 | **A-25** Filters, editor overlay and panes | A-24a, A-08 | `ScreenFilter` in both modules. `grade` moved, `crt` and `lcd` added, both off by default. `editorModule3D`, `editorOverlay` and `editorPanes`, with own targets and history for each pane, for the panes `game`, `free` in perspective and `flat` (section 5.8). It adds the sizes `phone-390` and `computer-1920` to `automata shot` and makes the CRT and LCD stills with them (section 5.7). | L | No approved frame and no golden picture changes. An independent visual review looks at the CRT and LCD stills. They are provisional until the owner signs them off at `[!]` Gate A. The overlay never appears in a capture. Three panes show no trace of each other's last frame. | Revert |
+| **A-24c** Stencil, global values, values for each instance, debanding | A-24a, A-25 | Sections 5.3 to 5.7: `stencil` on `DrawState`, `Material3D` and `RenderNode3D` with the format `depth24plus-stencil8`, `globalUniforms` with `setGlobalUniform3D` and the include `shared/globals`, `per: 'instance'` with `RenderPass.instances`, and `deband` in `grade`. | L | No approved frame, no program text of A-01 and no count of GPU bytes changes, because nothing uses any of the four. A fixture draws a square only where a mask wrote the stencil, equal on both backends. A hundred boxes with one material and a hundred tints are one draw in the trace. A value that is set once reaches two shaders. A capture with `deband` on is equal twice. | Revert |
 
-**Gate 2, after phase 3.** It works like Gate 1 and needs A-17d, A-20 and A-25. It passes when the browser suite is green, every frame hash is equal, and the times are within the limit of rule 3 on Linux and on a Mac. Both looks run for 600 frames on the phone of A-01b, if the owner has one at hand. If not, desktop Chromium stands in, the report says `Real-device performance not measured`, and the gate passes. The phone is then signed off at `[!]` Gate A (section 3.11). An independent visual review compares both looks with the pictures from A-01 at full size, and an independent reviewer answers the checklist for phases 2 and 3. If the work stops here, the repository has one finished renderer.
+**Gate 2, after phase 3.** It works like Gate 1 and needs A-17d, A-18a, A-20, A-21a, A-24b and A-24c. It passes when the browser suite is green, every frame hash is equal, and the times are within the limit of rule 3 on Linux and on a Mac. Both looks run for 600 frames on the phone of A-01b, if the owner has one at hand. If not, desktop Chromium stands in, the report says `Real-device performance not measured`, and the gate passes. The phone is then signed off at `[!]` Gate A (section 3.11). An independent visual review compares both looks with the pictures from A-01 at full size, and an independent reviewer answers the checklist for phases 2 and 3. If the work stops here, the repository has one finished renderer.
 
 **Phase 3b: game feel and 2D**
 
@@ -4477,25 +5332,31 @@ Its report is one page in the repository. If a point fails, it is mended before 
 | **A-25f** Emitters | Gate 2, A-24a | The kind `emitter` and its runtime for 2D and 3D (section 12.7). It takes a plain tick, and callers give it `state.tick`. | M | The same emitter gives equal particles on two machines and after a seek | Revert |
 | **A-25a** Feel table, hitstop, slow motion | A-25f, A-12, A-17a, A-18 | Section 2.14, with `gameTick`. The callers of emitters change to it. Room **protocol 3**, because a saved frame holds `frozenPresses` and `frozenCommands`. Rename the shell's `createFeel`. Change two tests on purpose: case A23 in `feel.test.ts`, and `effects.test.ts:61`. | L | Ten hits in one tick give the moment of one hit. A run with hitstop replays and rolls back to an equal hash. A press and a command during a freeze are not lost. A game with none keeps its hash. The same table runs in a 2D and a 3D game. Frames that change because two shakes no longer add up are listed one by one. | Revert client and room together |
 | **A-25b** 2D cameras, planes and tilemaps | A-13a, A-14b, A-25 | Section 3.5: `cameras2D`, `Plane2D`, `tilemap2D`, and their three fields in `scene2D`. The pane `layers`, which tilts the planes and pulls them apart (section 5.8). | M | Pictures with no plane are unchanged. A `layers` pane shows every plane in its order and changes nothing in the game's picture. A changed cell redraws one block. No shimmer in the slow camera test. | Revert |
-| **A-25c** 2D light nodes | A-01b, A-23, A-25, A-25b | Section 3.6, in the form the spike chose, with `lamp2D` and the light file | L | Section 3.10. The owner measures the frame budget on the phone of A-01b. Until then the desktop numbers stand in, labelled `Real-device performance not measured`, and the phone is signed off at `[!]` Gate A. A game with no light node draws as before. An independent visual review looks at one lit picture, and the owner sees it at Gate A. An example adds its own light-bounce node with no package change. | Revert |
+| **A-25c** 2D light nodes | A-01b, A-23, A-25, A-25b | Section 3.6, in the form the spike chose, with `lamp2D`, the light file, and `passes` with `lightPresets2D` | L | Section 3.10. A test turns each part of `LightPasses2D` on and off alone. The owner measures the frame budget on the phone of A-01b. Until then the desktop numbers stand in, labelled `Real-device performance not measured`, and the phone is signed off at `[!]` Gate A. A game with no light node draws as before. An independent visual review looks at one lit picture, and the owner sees it at Gate A. An example adds its own light-bounce node with no package change. | Revert |
 | **A-25d** Platformer movement | A-25a, A-25b | Section 3.8. One jump timing function for 2D and 3D. | M | The 3D movement hashes are equal. A test names the tick for each kind of forgiveness and for a platform ride. | Revert |
 | **A-25e** Sounds without files | A-17a | `playVoice` in section 2.14 and the `voice` field of the `sound` kind | S | The same voice gives equal samples twice in an offline audio context. The shell's tones sound as before. | Revert |
 | **A-25g** 2D in Automata Studio | A-17b, A-25, A-25a, A-25b, A-25c | Section 3.9: the rest of `scene2D`, `clip2D`, prefabs in 2D, the 2D components and `editorModule2D()`. Frame markers, `interact2D` and `effector2D` come in A-28. | L | Every other row of the table in 3.9 has a test. A 2D prefab change reaches its copies. | Revert |
+| **A-25h** Terrains and paths in 2D | A-25b | Section 3.5: `terrains` with `paintTerrain2D`, the kind `path2D` with `pathPoint2D` and `pathLength2D`, the control `path2D`, and the curve function in `core`, moved from the draft `#396` with no change. | M | Each of the 16 and of the 47 neighbour cases gets a tile that fits, and painting the same cells twice writes equal bytes. A map with no `terrains` is read and drawn as before. A place on a path is equal on two machines and after a seek. | Revert |
+| **A-25i** Groups, the back buffer and occluders in 2D | A-25c, A-25g | Sections 3.5, 3.6 and 3.9: `drawGroup2D` and `copyBackBuffer2D` with the components `group2D` and `backBuffer2D`, and `occluder2D` with the node `occluders-2d`. First the proof that PixiJS 8.23.0 does what section 3.5 plans. | M | A group at half opacity shows no seam where two of its sprites overlap. A shader reads what was drawn before it. A shape gives a sharp shadow where the picture of a plane gives none. Each is equal on WebGPU and WebGL2 within the tolerance of section 3.10. A scene with none of the three gives the picture of A-25c. The frame budget of section 3.10 holds with one occluder. An independent visual review looks at one picture of each, and the owner sees them at Gate A. | Revert |
 
 **Phase 4: ergonomics and Studio contracts**
 
 | Unit | Needs | Work | Size | Accepted when | Undo |
 | --- | --- | --- | --- | --- | --- |
-| **A-26** Cameras and orthographic 3D | A-14, A-24a, A-25, A-25b | Section 6.2: the rig, five modes, `rail3D` (from the draft `#396`), `cameras3D` format 3, `cameraMatrices3D` and the new `projectWithDepth3D`, and `Projection` in every place of the table. The panes `plan` and orthographic `free` (section 5.8). | L | Orbit and shoulder journeys equal. Perspective frames equal, bit for bit. Each of the six request patterns of section 6.2 runs through `useCamera3D`, `releaseCamera3D` and `cameraRig3D` and gives the pose of the reference of 2026-12-20 at every tick. So does each one that is saved and loaded in the middle. No `sequence` file is read here. A box has the same size near and far in an orthographic view, in both looks and as a splat. | Revert, with camera files |
+| **A-26** Cameras and orthographic 3D | A-14, A-24a, A-25, A-25b, A-25h | Section 6.2: the rig, five modes, the five starting presets in `cameraPresets3D`, the kind `path3D` with the rail on it (from the draft `#396`), `cameras3D` format 3 with `turns` and `preset`, `cameraMatrices3D` and the new `projectWithDepth3D`, and `Projection` in every place of the table. The panes `plan` and orthographic `free` (section 5.8). | L | Orbit and shoulder journeys equal. Perspective frames equal, bit for bit. A rig from each preset gives the pose of its row. Each of the six request patterns of section 6.2 runs through `useCamera3D`, `releaseCamera3D` and `cameraRig3D` and gives the pose of the reference of 2026-12-20 at every tick. So does each one that is saved and loaded in the middle. No `sequence` file is read here. A box has the same size near and far in an orthographic view, in both looks and as a splat. | Revert, with camera files |
 | **A-26a** Sockets | A-26 | `BoneSocket3D`, section 6.3 | S | A sword stays in the hand through a walk, a jump and a load | Revert |
 | **A-27** Scene Director | A-12, A-14a, A-25a, A-25b, A-25f, A-25g, A-26 | Section 12.1: `GameAction` and the built-in actions that the table gives to A-27, `sequence` format 3 with `block`, `sequence` and `parallel` steps, `until`, `maxTicks` and `skippable`, the two rules for protected steps, the skip prompt in `packages/extensions/src/features/ui-skip-hold/hold.ts:63-75` that asks about the running steps and not only the file, the condition `near` and `filter` on a sequence's triggers through `findSubject`, `placeSubject` for a `move` that is skipped, talks that can be skipped, saved step paths, `SequenceState` with `ConditionTrace`, camera steps in 2D and 3D, and the upgrade of old `sequence` files. The drafts `#400`, `#403` and `#407` are the source for the camera director, for giving the camera back, and for the runner. | L | A setpiece with an `if` inside a lane saves, reloads and goes on at the same step with an equal hash. A step put in front of it changes nothing. An old file with the six camera calls is upgraded with every field, replays, and gives the poses that A-26 tested. A `parallel` ends by `until`, by `maxTicks` and by its last lane, each with the same end result after a load. A skip takes only the part that may be skipped. A skip that is pressed before a `block` with `skippable: false` finishes what stands before it, begins nothing in it, and leaves its choice to the player. The same is tested in the branch that an `if` takes, in a `sequence` step, and in one lane of a `parallel` while the other lane finishes. A second skip after the `block` works. In a file that may not be skipped, `skippableRun` offers a skip inside a `block` and inside a `parallel` with `skippable: true`. In a file that may be skipped, it offers none during a step with `skippable: false`, and offers it again after. In each case it agrees with `skip`. A hold that is under way when a protected step begins skips nothing. A step with `skippable: false` inside a `parallel` with `until`, and inside one with `maxTicks`, is an error in `automata check` and in `build()`, also when an `if` or a `sequence` step brings it in. The same step after that `parallel` is accepted, and after an early end it is played in full. A skip and an early end while a talk is open each close it in the same tick, run what its lines still had to do, choose nothing, and go on, also for cards that lead in a circle. `near` with `player` holds in both starters with no line added to them. Plays that stop inside a sequence get new hashes, listed. | Revert, with its files. Saves made since cannot be read. |
 | **A-27a** Game Director | A-27 | `director` with the five rules for its phases, the action `phase`, `worldState`, `mission`, `schedule`, `any`, `all` and `named` conditions, `filter` and `else` on a rule, and `RuleTrace` with one entry for each condition | L | A mission runs from file to end with no code. A new game starts in the first phase. Two phases whose lists begin to hold in one tick, a request by `phase` in the same tick, and a load in between each give the phase that the rules name. One test for each row of the table of parents checks the order of `leave` and `enter`. Renaming a quality's label changes no hash. The trace of a rule that did not fire names the condition that failed and the value it found. | Revert |
 | **A-27b** Pacing and music | A-27a | `pacing`, the kind `music`, crossfade, and the action `music` with `fadeSeconds` and `resume` | M | Tension never flickers between two bands. The default crossfade sounds as today. A sequence fades to another music state, and with `resume` that one goes on where it stopped. | Revert |
+| **A-27c** Buses as a file, and sounds from a pool | A-17a, A-27b | Section 12.1: the kind `audioBusLayout` with routing and gain, and `source` in the kind `sound` with `randomizer` and `playlist`, with their checks. | M | A game with no bus file gives equal samples to those before the unit, in an offline audio context. A sound on a new bus is turned by that bus and by `master`. A pool of four never plays one twice in a row, and a replay picks the same ones. No state hash changes. | Revert |
+| **A-27d** Stems and music that keep time | A-27c | Section 12.1: the sources `synchronized` and `interactive`, and `tempo`, `transitions` and stingers in `music`, all on one player. | M | Two stems stay within one sample of each other for a minute in an offline audio context. A change `at: 'bar'` begins on the next bar and not before, and its stinger plays once. A file with no `tempo` sounds as in A-27b. No state hash changes. | Revert |
 | **A-28** Animation states, markers, tags, effectors, mouth shapes | A-12, A-17, A-25a, A-25f, A-25g, A-27a | Sections 7.2 and 12.4: `animation3D`, `animation2D`, the action `animation`, markers in 2D and 3D, `effector2D` and `effector3D` with the condition `inside`, `interact2D` and `interact3D` with the event `interacted`, named mouth shapes from text and from markers | L | Markers fire on the same ticks at 30, 60 and 144 drawn frames a second. One state file with the same names drives a 2D clip and a 3D clip. A rule with `who: "player"` starts a sequence when the player enters one zone, and not when a guard does or in another zone. This is tested in both starters, where the player is an object in `yard` and the guard an entity, and in a game where both are entities. The same holds for `interacted`. A load inside a zone fires nothing. The same text gives the same mouth cues on two machines. | Revert |
+| **A-28a** Blend spaces, modifiers and tracks | A-17c, A-26, A-28 | Section 12.4: `blendSpaces` with `blendWeights3D`, the ordered `modifiers` with `twoBoneIK` on today's solver and the other types as checked data, and `propertyTracks` in `clip3D` and `clip2D`. | L | A figure with none of the three keeps its hash and its pictures. The shares of a blend space add up to 1 for every value, on a line and in a field. Two modifiers in one file run in the order of the file, and the other order gives another pose. For two that write one joint `automata check` writes a note with both names in the order in which they run, and no problem. A type that has no solver yet is a note with its milestone and moves nothing. A track gives equal values at 30, 60 and 144 drawn frames a second, after a seek and after a rollback. | Revert |
+| **A-28b** Links and obstacles for walking | A-28 | Section 12.4: the components `navigationLink3D` and `navigationObstacle3D`, their three checks, and the links that the build step writes. | S | Every bake digest equal, bit for bit, because no environment has a link. A fixture with one link holds it in its built file. An end in the air is a problem that gives the distance. | Revert |
 | **A-29** Meshes, images, rays, gizmos, picking | A-25, A-25d, A-25g, A-26, A-26a | Sections 6.1, 6.4 and 6.5, with `drawGizmo*2D` and `drawGizmo*3D`, `PlacedThing`, and a pick in each pane | M | Every line of the cheatsheet compiles. A pick matches the owner target on both backends, in both projections and in each pane. | Revert |
 | **A-30a** Time travel, test states, two clients | A-19, A-25a, A-27a | Section 12.5: `TimeTravel` with a memento every 30 ticks for the last 600 and a new branch after going back, `createTimeTravel` in Node, `developModule()` with it, the kind `testState`, `automata play --state`, the check of old saves in `automata check`, and `previewRoom` with delay and loss from a seed | M | A seek equals a fresh replay to the same tick. A drag inside the last 600 ticks replays at most 29. Playing on from an earlier tick offers the old branch as a file. A save of an older version that no longer loads fails `automata check`. Two clients with the same seed for delay and loss end with one hash, twice. No time travel code in a build. | Revert |
-| **A-30b** `Remote` | A-19, A-25, A-27, A-27b, A-29, A-30a | Section 6.6: the three transports, every method group but *Trying things out* and *Screens*, pictures as bytes, going through a sequence with marks (section 12.1), the three recorded commands in `developModule()`, and `window.__automata` as a client of the same handlers | L | Every one of its methods has a test in both starters. The same messages work over the Vite socket, over `postMessage` and in memory. A mark stops the game in the tick before its step. A play with a development command replays to an equal hash, and a production build refuses it. The browser journeys that use `window.__automata` pass unchanged. No bridge code in a build. | Revert |
-| **A-30c** Previews and the screen check | A-17a, A-25a, A-28, A-30b | Section 6.6: `feel.preview`, `sound.heard`, `sound.moveEar`, `animation.preview`, `access.preview` and `screens.check` with its nine checks | L | No preview changes the state, its hash or a file, and each one ends when the connection closes. The product of `why` is the loudness of each sound. A fixture screen with one planted fault for each of the nine checks gives nine problems, and the shell's own screens are listed with what is found. | Revert |
+| **A-30b** `Remote` | A-19, A-25, A-27, A-27b, A-29, A-30a | Section 6.6: the three transports, every method group but *Trying things out* and *Screens*, pictures as bytes, going through a sequence with marks (section 12.1), the three recorded commands in `developModule()`, `monitor` with the topic `develop.monitors`, and `window.__automata` as a client of the same handlers | L | Every one of its methods has a test in both starters. A value given to `monitor` reaches a listener, and a play with a listener and one without have one hash. Before any value is given, `plan.order` lists the game's channels in `monitors`, and `render.look` lists `lowered` and the declared `globalUniforms`. The same messages work over the Vite socket, over `postMessage` and in memory. A mark stops the game in the tick before its step. A play with a development command replays to an equal hash, and a production build refuses it. The browser journeys that use `window.__automata` pass unchanged. No bridge code in a build. | Revert |
+| **A-30c** Previews and the screen check | A-17a, A-25a, A-27d, A-28, A-30b | Section 6.6: `feel.preview`, `sound.preview`, `sound.heard`, `sound.moveEar`, `animation.preview`, `access.preview` and `screens.check` with its nine checks | L | No preview changes the state, its hash or a file, and each one ends when the connection closes. The product of `why` is the loudness of each sound. `sound.preview` picks from a pool, drives stems by single or named quality, steps a playlist with `next`, plays a transition with its stinger once, and stops on `null`, all without changing any simulation hash. A fixture screen with one planted fault for each of the nine checks gives nine problems, and the shell's own screens are listed with what is found. | Revert |
 
 **Phase 5: tools, host and the front door**
 
@@ -4503,25 +5364,28 @@ Its report is one page in the repository. If a point fails, it is mended before 
 | --- | --- | --- | --- | --- | --- |
 | **A-31** Tool modules | A-30b | `ToolModule`, `automata.config.ts`, the open command list for the CLI and MCP | M | The installed commands do not change. A new command appears in both without a restart. | Revert |
 | **A-31a** `HostPort`, alone | A-25a | Section 11.3. `startGame(game, { host })`, storage, screen, lifecycle, haptics, `Start.owned` | L | Section 11.6, first list. The journeys for full screen, turning the device and saved videos pass unchanged. | Revert. Saves keep their keys. |
-| **A-31b** Exports | A-14a, A-16, A-19, A-31, A-31a | `ExportTarget`, the kind `export`, targets `web` and `itch`, `packZip` with no Node import, the trimmed `automata.json`, `automata_export` | L | Section 11.6, second list | Revert |
-| **A-32** Asset settings and budgets for each target | A-01c, A-17, A-31b | Section 12.2, with the pixel-art check for pictures that have settings or no mark, and for pictures inside a `.glb` | M | A re-import keeps every author setting. A budget failure names the asset, the number and the limit. A picture with 2,000 colours and no mark is found, alone and inside a `.glb`. | Revert |
+| **A-31c** Skins for panels and buttons | A-14a, A-30c | Section 4.3: `skins` in the kind `theme` with `NineSlice`, and `skin` on a panel and on a button of a `screen`, drawn with the border image of CSS. | M | A theme with no `skins` gives the screens of today, pixel for pixel. A skinned panel keeps its corners at three sizes and at a whole-number scale. A button shows each of its states. `screens.check` finds a text with too little contrast on a skin. An independent visual review looks at one skinned screen, and the owner sees it at Gate A. | Revert |
+| **A-31b** Exports | A-14a, A-14c, A-16, A-19, A-31, A-31a | `ExportTarget`, the kind `export`, targets `web` and `itch`, `packZip` with no Node import, the trimmed `automata.json`, `automata_export`, and `tags` on a target and in the export settings, with their overrides in the trimmed file. The check of `overrides` then also knows the tags of every target and the game's own | L | Section 11.6, second list. An `itch` build holds the settings of `web` and then of `itch`, and no `debug` block. A tag of the game's own in `overrides` passes `automata check` when `config/export.json` lists it, and is a problem with the closest names when it does not. | Revert |
+| **A-32** Asset settings and budgets for each target | A-01c, A-17, A-17c, A-31b | Section 12.2, with the pixel-art check for pictures that have settings or no mark, and for pictures inside a `.glb`. The settings file holds the `uid` of its asset, and `boneMap`. | M | A re-import keeps every author setting. A model that was moved by hand is found by its digest and keeps its settings. A budget failure names the asset, the number and the limit. A picture with 2,000 colours and no mark is found, alone and inside a `.glb`. | Revert |
 | **A-32a** Extension manifests | A-14a, A-27, A-31b | Section 7.3: `extension.json`, found by itself, `offers` checked, `strip` and `refuse` with `extensionTargets`, and `extensions/index.ts` made with no Node import | L | Tests 5 to 7 of section 7.4. An extension set to `strip` for one target is missing from that build and present in the other. | Revert |
-| **A-33** The whole outside package | A-01c, A-17d, A-20, A-25c, A-25d, A-25e, A-28, A-31b, A-32a | Section 7.4, all seams | M | All seven tests pass from packed tarballs. `automata export --help` lists its target. | Revert |
+| **A-32b** What an extension shows a tool | A-30b, A-31, A-32a | Sections 4.2, 6.6 and 7.3: `inspectorActions` and `monitors` in `extension.json` with their checks, `fieldActionOps`, and the command `automata press` for the CLI and MCP. | M | Test 8 of section 7.4. A press of a `set` button is one transaction that can be undone. A button with `tool` runs that command with the key and the path. A button that names no command, and a `monitor` call with a channel that the file does not list, are problems with a fix. The channels of an extension that is on are in `monitors` of `plan.order`. | Revert |
+| **A-33** The whole outside package | A-01c, A-17d, A-20, A-25c, A-25d, A-25e, A-28, A-31b, A-32a, A-32b | Section 7.4, all seams | M | All eight tests pass from packed tarballs. `automata export --help` lists its target. | Revert |
 | **A-33a** Every example opens | A-30b, A-33 | The test `every-example-opens`, and one small scene file for each example that has no thing to move (section 7.4). `packages/sample-3d` is not touched. | M | All 17 projects pass the five steps of section 7.4. Every hash and picture equal. | Revert |
-| **A-34** Open-source front door | A-01c, A-20, A-25c, A-25d, A-25e, A-27b, A-28, A-30c, A-32, A-33a | Sections 9.2 and 9.3, with the route for a pull request from a fork, and the boundary test of 9.5 | L | Every code block compiles. The boundary test fails on a planted analytics import. `private-names` still fails on a fork, and its message names the route. | Revert |
+| **A-34** Open-source front door | A-01c, A-18a, A-20, A-25c, A-25d, A-25e, A-25i, A-27b, A-27d, A-28, A-28a, A-28b, A-30c, A-31c, A-32, A-33a | Sections 9.2 and 9.3, with the route for a pull request from a fork, and the boundary test of 9.5 | L | Every code block compiles. The boundary test fails on a planted analytics import. `private-names` still fails on a fork, and its message names the route. | Revert |
 | **A-35** Canonical skills and agent docs | A-01c, A-20, A-25c, A-25d, A-25e, A-28, A-34 | Section 9.4, with `author-2d-scene` and `make-pixel-art`. `find-an-example` stays pinned until M5. | M | Drift test passes. A fresh agent makes a 2D and a 3D game from the starter using only the packed docs, and one lit 2D scene that passes its own look round. | Revert |
 
 **`[!]` Gate A closes the spec, and it is the one stop for the owner.** The work of M4 starts only after a yes. The packet holds:
 
 1. The whole browser suite on `main`, the corpus with every approved change, and the tables of times.
 2. A hard, independent review of the public API list.
-3. The new pictures with their reviews: the pixel art of A-01c, both starters of A-13a, the CRT and LCD stills of A-25 at desktop and phone size, and the lit 2D picture of A-25c. Each was a provisional yes until now. If the owner says no to one, it is mended before M4.
+3. The new pictures with their reviews: the pixel art of A-01c, both starters of A-13a, the CRT and LCD stills of A-25 at desktop and phone size, the lit 2D picture of A-25c, the three 2D pictures of A-25i, and the skinned screen of A-31c. Each was a provisional yes until now. If the owner says no to one, it is mended before M4.
 4. The report of A-01b, if `@pixi/3d` could back the renderer.
 5. The phone numbers of A-01b, A-25c and Gate 2, measured by the owner, or the page that measures them, ready to open. Until they are there, each report says `Real-device performance not measured`.
-6. The `[!]` commit of A-01c, if the owner has not answered it before.
+6. The commit of A-01c that takes `playwright-core` out of `art`, as a record. The owner approved it beforehand on 2026-12-22 (section 9.6).
 7. Both starters, `sample-3d` and three examples to play, on a computer and on a phone.
+8. The list of `tests/gate-a-shims.test.ts`, which is what M4A.0 deletes first, and the notes of `automata check` for each contract of A13 that moves nothing yet, with its milestone.
 
-**Total: 68 units and three gates.** Four adapter units follow outside the refactor and need their own approval:
+**Total: 81 units and three gates.** Four adapter units follow outside the refactor and need their own approval:
 
 | Unit | Work |
 | --- | --- |
@@ -4548,6 +5412,8 @@ Its report is one page in the repository. If a point fails, it is mended before 
 14. No public type uses `any`. No code names a base figure outside `base-3d` and fixtures.
 15. Every merged unit has a completed review checklist from an independent reviewer.
 16. Every row of the table in section 12.11 that names a unit is done, and a test in that unit shows it.
+17. A search of the packages finds no `RetroLook3D`, no `PhysicalLook3D` and no error that refuses a look setting because of another one. `tests/gate-a-shims.test.ts` lists exactly the four shims of section 5.6, and no content file outside the presets and the fixtures of A-01 uses one.
+18. Every content file with an envelope holds a `uid`, every manifest row holds the `uid` of its file, and `automata check` is clean on every starter and example. One transaction mends each row of the table of repairs in section 4.11.
 
 ### 10.4 Risk and trade-off register
 
@@ -4555,11 +5421,11 @@ Written for the hard audit. *Chance* and *harm* are judgments.
 
 | Id | Risk | Chance | Harm | Answer | How the audit can break it |
 | --- | --- | --- | --- | --- | --- |
-| K-01 | **The spec is long.** 68 units delay the visible roadmap. | High | High | No unit is larger than L, each is useful alone, and each can be taken back. After Gate 1 and after Gate 2 the work can stop with one finished runtime or one finished renderer. | Name the units that the 3D work of M4 truly needs. If phases 2 to 5 are not needed first, the order is wrong. |
+| K-01 | **The spec is long.** 81 units delay the visible roadmap. | High | High | No unit is larger than L, each is useful alone, and each can be taken back. After Gate 1 and after Gate 2 the work can stop with one finished runtime or one finished renderer. | Name the units that the 3D work of M4 truly needs. If phases 2 to 5 are not needed first, the order is wrong. |
 | K-02 | **A-06 touches every game at once.** | High | High | It is done by the migration tool only, changes no hash, and makes nothing nicer. The reviewer runs the tool again and compares. | Run the tool on one example now and count the edits it cannot make |
 | K-03 | **Hidden order changes.** A hash moves because a system or an observer runs in another place. | Medium | High | A-01 records hashes per tick, so the first different tick is known | Find a game in the repository that the corpus does not cover |
 | K-04 | **`sample-3d` is frozen until `R5-7`**, but deleting `openStage3D` breaks it. | Certain | Low | Closed by A10.1. One mechanical commit in each of A-06 to A-10, with its 91 recorded hashes equal and no content, art or gameplay change. | Find a line in those commits that is not an API change |
-| K-05 | **Two light models in one type.** The `retro` and `physical` blocks may become two materials with one name. | Medium | Medium | Overrides are allowed only where a frame would change. A-24 reports how many remain. | If more than half of the materials need an override, unification has failed |
+| K-05 | **Two light models in one type.** The `retro` and `physical` blocks may become two materials with one name. | Medium | Medium | Overrides are allowed only where a frame would change. A-24 reports how many remain. They are shims with an end: a test lists them, and M4A.0 deletes them with the two texture generators (A12, section 5.6). | If more than half of the materials need an override, unification has failed |
 | K-06 | **WebGPU-only Modern** leaves some players on Low. | Medium | Medium | Low and Vintage run everywhere. The setting says why. This is already the behaviour of `modernTier3D`. | Test the fallback after a lost device, which has little coverage |
 | K-07 | **Generated shader modules in Git** are noise and can go stale. | Low | Low | Same pattern as compiled words and skill copies: marked generated, drift test | Show one import form that works in Vite, Bun and Node without a build step. Then the generator can go. |
 | K-08 | **Zod metadata is lost** by a later method call. | Low | Medium | *Closed for the round trip:* one key, `x-automata`, survives `toJSONSchema` and `fromJSONSchema` in Zod 4.6.6 (measured). A regression test in A-14 holds it. A lint rule keeps `field` outermost. | Find a wrapper that the reader does not walk through |
@@ -4587,14 +5453,19 @@ Written for the hard audit. *Chance* and *harm* are judgments.
 | K-30 | **The review bar becomes a form that people tick.** | Medium | Medium | The reviewer answers alone, writes the two-sentence summary and does not see the author's answers first | Give one merged unit to a person outside the project and compare their summary |
 | K-31 | **The new quantizer picks other colours** than the removed one. | Certain | Low | The four rules of section 9.6 hold for both. The change of the quantizer was approved on 2026-12-22, an independent visual review compares both results before A-01c merges, and the owner sees them at Gate A. | Clean the hardest stored picture with both and compare them at full size |
 | K-32 | **Shared grid code in the MIT source may come from elsewhere.** | Low | High | A-01c lists the origin and licence of each ported function in `SOURCE.md`. What has no clear origin is written new. | Read the history of the grid finder in the source project |
-| K-33 | **A bake changes by accident** during the refactor. | Medium | High | Every bake digest is in the corpus and no unit may change one (section 1.3 says what it covers). The new garment rules wait for M4. | Name a unit whose work reaches the bakers: A-04, A-05a, A-14 to A-14b, A-17, A-17a, A-17c, A-17d and A-21 do |
+| K-33 | **A bake changes by accident** during the refactor. | Medium | High | Every bake digest is in the corpus and no unit may change one (section 1.3 says what it covers). The new garment rules wait for M4. | Name a unit whose work reaches the bakers: A-04, A-05a, A-14 to A-14b, A-17, A-17a, A-17c, A-17d, A-21 and A-28b do |
 | K-34 | **A measured landmark is wrong** on an unusual head. | Medium | Low | `validate-template` prints the measured values and draws them, and the file may overrule each one | Give it a figure with a hat or a long nose |
 | K-35 | **Smooth motion shows the game up to one tick late.** | Certain | Low | At most 16.7 milliseconds. Input is still read on the next tick. | Play the platformer on a 120 Hz screen with it on and off |
 | K-36 | **An extension runs with full trust.** | Medium | Medium | Reading its manifest runs nothing. A registry package is off until the project names it. | Install a package with a manifest and check that nothing of it runs |
-| K-37 | **A new picture is merged before the owner has seen it.** | Medium | Medium | Only four units make one, and each is off by default or in a starter. No golden picture changes. An independent visual review looks at each before the merge. Gate A can still say no, and each unit can be taken back alone. | Find a unit that changes an existing picture and does not say so in its row |
+| K-37 | **A new picture is merged before the owner has seen it.** | Medium | Medium | Only six units make one, and each is off by default, in a starter or in a fixture. No golden picture changes. An independent visual review looks at each before the merge. Gate A can still say no, and each unit can be taken back alone. | Find a unit that changes an existing picture and does not say so in its row |
 | K-38 | **The development tools are three units, and `Remote` is the largest.** The table in 6.6 is long. | Medium | Medium | Time travel, the bridge and the previews are A-30a, A-30b and A-30c. None is larger than L, and each works without the next. The methods are thin and call what earlier units made. | Count the methods of A-30b that hold logic of their own |
 | K-39 | **An old client meets a new room.** The protocol changes twice, in A-18 and in A-25a. | Low | Medium | The room checks the number first and refuses with a clear sentence. Client and room go out together. | Join a room of protocol 3 with a client from before A-18 |
 | K-40 | **A new Chromium changes every frame hash.** | Medium | Medium | The version is pinned with Playwright. An update is a pull request of its own that records again and changes nothing else (rule 3). | Look for a frame test that starts a browser with other options |
+| K-41 | **A contract arrives before what moves by it.** A file may hold a modifier, a link or a blend that does nothing yet. | Certain | Medium | Each such contract stands in section 12.11 with its milestone, and `automata check` writes a note with that milestone for each use. The schema, the check and the data for an editor are real from the first day, so no file is migrated twice. | Find a contract of A13 in a file for which `automata check` is silent and nothing moves |
+| K-42 | **A mix of settings gives a picture that nobody approved.** The flat look allows far more than the two presets. | High | Low | Only the presets are approved through Gate A, and section 5.1 says so. A mix draws, and the trace names what was left out. M4A.0 goes through the mixes. | Choose a mix whose graph is built and whose picture is plainly wrong, with no note |
+| K-43 | **Two files end up with one `uid`,** by a copy, by a merge in Git, or because two ids hash to one value. | Medium | Medium | `checkProject` reports it with both keys, and `repairOps` gives the copy a new one. When a row names each of the two, the key that sorts first keeps its `uid` and its id. The other gets a `newUid` and, if its id is taken too, the first free id of a fixed series, in the file and in its row (section 4.11). `newUid` takes the next of a fixed series when the first is taken. An export does not start while one is there twice. | Merge two branches that each added a file with one kind and one id |
+| K-44 | **More units.** A12 and A13 add thirteen units to a spec that K-01 already calls long. | Certain | Medium | None is larger than L, eleven of the thirteen are M or S, and none changes an approved frame, hash or digest. Each makes a contract that M4A, M4B or Automata Studio would otherwise change later, with a second migration of every file. | Name one of the thirteen that no later milestone reads |
+| K-45 | **A preset that changes later changes old files,** because a file leaves out what equals a default. | Low | Medium | A changed preset is a format change with an upgrade that writes the old values down (section 4.5), and a schema snapshot test catches it. Camera presets are copied into the file and have no such tie. | Change one number of `qualityPresets3D` and look for a file whose picture moves with no upgrade |
 
 ### 10.5 Order of the whole roadmap, and hand-off
 
@@ -4614,19 +5485,27 @@ The owner fixed this order (Q1). Work goes straight from the approved specs into
 
 | Next work | What it gets | What it must not redo |
 | --- | --- | --- |
+| M3b, the shell sweep before Gate A | `direction` in the manifest and `dir` on the page (A-14c). The sweep moves every screen from left and right to start and end, and tests each in one language that is written from right to left. It runs with the other shell follow-ups of the roadmap. | A second set of screens |
+| M4A.0, straight after Gate A | The flat `look3D`, the one `material3D`, the shim test, and the trace that names what a mix left out. It deletes the four shims of section 5.6 and the two texture generators, `material-shaders/material.ts` of Vintage and `material-settings/tiles.ts` of Modern, and gives both lights shared real texture files. It takes the hybrid screen out of the repository. It goes through the mixes of settings and records the pictures that the owner approves. All of it is done before Modern phases 2 to 8, before the examples are made again and before the publish of M5.0. | A second look type, a second material, or a rule that forbids a pair of settings |
 | M4, Tier 3 | Graph, tiers, trace, `RenderTexture` | Another pipeline type |
 | M4, Vintage vertex-painted lighting | A node in `/vintage`, vertex colour as a material input, light edits as ops | A second light model |
 | M4, Vintage Low and High Pixel | The reserved `pixel` filter slot, render-resolution target, `nativeGrid3D` | A new stage |
-| M4A.1, characters | Layer numbers, check poses, the leak report and rules 1 to 3 of section 12.9. There the report becomes a check that can fail a bake. Making a character moves off Node: `characters-3d` and the parts of `build-3d` that it uses take `FolderFiles`. Mouth shapes from the loudness of a voice may come here. | A number for one outfit in code. Effectors, collider switches and tool modules, which this spec has made. |
+| M4A.1, characters | Layer numbers, check poses, the leak report and rules 1 to 3 of section 12.9. There the report becomes a check that can fail a bake. Making a character moves off Node: `characters-3d` and the parts of `build-3d` that it uses take `FolderFiles`. Mouth shapes from the loudness of a voice may come here. So do the solvers for the modifiers after `twoBoneIK`, and `retarget` through two bone maps, on the list and the maps of section 12.4. | A number for one outfit in code. Effectors, collider switches and tool modules, which this spec has made. A second list of modifiers or a second bone map. |
 | M4A.4, the photo camera (`#398`) and the headless compass (`#405`) | Both stay paused drafts until then. They get the rig, `ScreenFilter` and the director. | A second request stack. `#396` is ported in A-26, and `#400`, `#403` and `#407` in A-27. Each of these four is closed there with a link to the unit. |
 | M4, Modern phases 2 to 8, `R5-10` to `R5-16` | Nodes and content kinds. Weather is `atmosphere3D`. Reflections and global light are nodes. Post effects are filters. | Editing one long frame function |
+| M4B.1, fog in shapes | Nodes, `atmosphere3D` and `globalUniforms`. Fog inside a box, a ball or a cone is a component and a node. | A second atmosphere type |
+| M4B.2, light from the surroundings and baked light | Nodes, loaders in `AssetServer`, and the kept pass name `reflections`. It reads `.hdr` and `.exr` pictures and filters them at run time for light from the surroundings, by the split-sum method. It reads lightmaps with a bicubic filter and bakes tinted shadows. | A second way to load a picture, or a pass setting outside `PassSettings3D` |
+| M4B.4, materials in several passes | `Material3D`, `stencil` and `instanceUniforms`. `nextPass` draws a thing again with another material, and `grow` pushes it out along its normals, for a flash on a hit, a rim, and an outline through a wall. | A second material type. The stencil, which this spec has made. |
+| M4B.6, a camera and an air for each view | `atmosphere3D`, `CameraRig3D`, `SecondView3D` and the kept pass name `motionBlur`. An atmosphere for one camera or for one volume, a physical camera with aperture, shutter and sensitivity, and chromatic aberration with a strength that is 0 until somebody raises it and that `safe` takes away under less motion. | A second camera stack or a second filter seam |
+| M4B.7, effects, figures, walking and sound | The emitter of A-25f stays pure and seeded. Particles on the graphics processor, with trails, collision with the depth picture or a height map, emitters that start emitters, and attractors, are presentation and never enter a hash. The modifier `physicalBone` with the rag doll of the physics. Effects on a bus, and sound round the head. Agents that cross a `navigationLink3D` and steer round each other and round a `navigationObstacle3D`, where M4A has not done it. | A second emitter kind, a second list of buses, a second list of modifiers |
 | M4B.7, sound behind walls | `sound.heard`, which then gives `wall` as a reason | A second list of what plays |
+| M4B.8, the private bridge | The public seams alone: `ScreenFilter`, `RenderNode3D`, `LookDefinition3D`, `baseFigureTemplate3D` and tool modules. It shows, outside this repository, that the hybrid CRT and LCD screen and other private looks plug in. | Any private name or file in this repository |
 | M5.0, packages | The owner publishes the first version of the seven packages that npm does not have after A-09, and the first MIT version of `art`. Then a preview counts the needs of the 3D starter too (A-08a). No unit from M1 to M3b waits for this. | A second version line |
-| M5, examples | Both modules, the feel table, light nodes, tilemaps, cheatsheet, content kinds. Each example is one idea in one short `main.ts`. The 2D ones hold the high-effort painting, rigs and scene craft of section 3.7. The five examples written before the contracts of row `14-api` drop their workarounds. | `studioShell`-style helpers, or a second renderer, store or input layer |
+| M5, examples | Both modules, the feel table, light nodes, tilemaps, cheatsheet, content kinds. The launch gallery follows the owner's vertical-slice plan: 8 Phase-1 engine/craft Must-Haves, 16 single-purpose Must-Have extension examples (all 15 first-party `@automataframework/extensions/*` plus 1 custom `ExtensionManifest`), and 8 Phase-1 core v2 migrations (with Phase-2 follow-ups and 17 redundant items pruned or kept strictly as internal test fixtures). Each example is one idea in one short `main.ts`. The 2D ones hold the high-effort painting, rigs and scene craft of section 3.7. Any retained playable 2D example written before the contracts of row `14-api` drops its workarounds. | `studioShell`-style helpers, or a second renderer, store or input layer |
 | M5, Spec B, Automata Studio | Annotated kinds, ops, groups, references, `SyncPort`, `Remote`, overlay, panes, picking, time travel, extensions, `ExportTarget` | Any change to `Simulation` or the renderer |
 | M6, the owner's 3D sample game remake, `R5-7` | Both directors, scenes, portals, checkpoints, test states | The mechanical migration, already done |
 
-`R5-8` and `R5-9` keep their places in the roadmap. `plainLook3D()` stays until `R5-8` removes the last fixture that uses it.
+`R5-8` and `R5-9` keep their places in the roadmap. `plainLook3D()` stays until `R5-8` removes the last fixture that uses it, which is step M6.2 of the roadmap.
 
 ### 10.6 Decisions, open and closed
 
@@ -4634,9 +5513,8 @@ The owner fixed this order (Q1). Work goes straight from the approved specs into
 
 | `[!]` | What the owner decides | When | Until then |
 | --- | --- | --- | --- |
-| A-01c | May `playwright-core` leave `packages/art/package.json`, and may `.github/actions/setup-browsers/action.yml:23-26` and `tests/ci-caches.test.ts:216-220` compare two versions in place of three? The approval of the quantizer does not cover this. | Before that one commit, at Gate A at the latest | The dependency, temporary `knip.json` ignore for `packages/art`, and loop stay as they are so `pnpm knip` and every check stay green (section 9.6) |
 | A-25 | The look of the CRT and LCD filters, from stills at desktop and phone size | Gate A | Provisional. Both are off by default. |
-| A-01c, A-13a, A-25c | The other new pictures | Gate A | Provisional, after an independent visual review |
+| A-01c, A-13a, A-25c, A-25i, A-31c | The other new pictures | Gate A | Provisional, after an independent visual review |
 | A-01b, A-25c, Gate 2 | The times on a real phone, which the owner runs | When a phone is at hand, at Gate A at the latest | Desktop numbers with the label `Real-device performance not measured` |
 | Gate A | Whether the spec is done and M4 starts | After M3b | M4 waits |
 
@@ -4656,11 +5534,18 @@ The owner fixed this order (Q1). Work goes straight from the approved specs into
 | Is one package allowed another licence? | No. All are MIT. | A11.5, 9.6 |
 | What does 2D stand on? | Orthographic 3D with 2D sprites. The spike decides what draws it. | A11.6, 3.11 |
 | Where does the work stop for the owner? | Once, at `[!]` Gate A, after M3b and before M4. Gate 1 and Gate 2 are checks by machine and by an independent reviewer. | 10.1 rule 10, 10.2 |
-| Who looks at a new picture before its merge? | An independent visual reviewer. The owner's own look is at Gate A. This holds for A-01c, A-13a, A-25 and A-25c. | 10.2 |
+| Who looks at a new picture before its merge? | An independent visual reviewer. The owner's own look is at Gate A. This holds for A-01c, A-13a, A-25, A-25c, A-25i and A-31c. | 10.2 |
 | May an approved golden picture change on the way? | No. The work pauses at once and asks. | 10.1 rule 10 |
 | Is the change of the quantizer approved? | Yes, on 2026-12-22. It covers the quantizer alone, not the dependency or the runner setup. | 9.6, A-01c |
+| May `playwright-core` leave `packages/art/package.json`, and may the runner setup compare two versions in place of three? | Yes. The owner approved it beforehand on 2026-12-22 with M0.4c, point A3 (`docs/owner-rules.md:252` at `65cf8ee4`). It stays a commit of its own in A-01c, and the unit is green before it and after it. | 9.6, A-01c |
 | Where is it set which extension a build leaves out? | In `extensionTargets` of `automata.json`, and nowhere else | 4.3, 11.2 |
 | When do the packages that are not on npm go out? | In M5.0, by the owner | 10.5, F-1 |
+| Are Vintage and Modern two modes? | No. They are two starting presets on one graph, and a quality level is a starting preset too. | A12, 5.1, 5.2 |
+| How long do the blocks `retro` and `physical` and the setting `hybridScreen` stay? | Through Gate A, as shims that a test lists. M4A.0 deletes them. | A12, 5.6 |
+| Is the hybrid CRT and LCD screen public? | No. The generic `crt` and `lcd` filters are. The hybrid screen leaves the repository in M4A.0, before M5.0. | A12, 5.7, 9.5 |
+| Is there a kind `rail3D`? | No. A camera rail is a `path3D`, and the mode keeps the name `rail`. | A13, 6.2 |
+| Do the contracts of A13 change an approved picture, hash or digest? | No. Each is off, empty or absent by default. | A13, 1.4 |
+| Where does a file get its `uid`? | In the upgrade of A-14a, from its kind and its id, so every machine writes the same one | A13, 4.2 |
 
 ---
 
@@ -4704,6 +5589,8 @@ export type ExportTarget<Settings = unknown> = {
   readonly label: string
   readonly settings: z.ZodType<Settings>
   readonly limits: ExportLimits
+  /** The tags that hold in a build for this target, in order. Its own id is the last one, so `itch` has `['web', 'itch']`. Section 4.3. */
+  readonly tags: readonly string[]
   /** The host adapter to bundle, as a module name. */
   readonly host: string
   validate(project: ExportProject, settings: Settings): Promise<readonly ContentProblem[]>
@@ -4716,11 +5603,14 @@ export type ExportTarget<Settings = unknown> = {
 export type ExportSettings = {
   format: 1
   id: string
+  uid?: ResourceUID
   kind: 'export'
   targets: Readonly<Record<string, {
     enabled: boolean
     /** Checked by the target's own `settings` schema. */
     settings?: Json
+    /** The game's own tags for a build of this target, such as `demo`. They come after the target's. */
+    tags?: readonly string[]
   }>>
 }
 ```
@@ -4732,9 +5622,10 @@ export type ExportSettings = {
   1. Run `automata check` on the project.
   2. Take the content hash of the source, with every extension. The report names the build by this hash, so two targets of one commit have the same one.
   3. Decide which extensions go, and check that nothing refers to them.
-  4. Write `automata.json` without the names of those extensions, without their kinds, files and assets, and without `extensionTargets`. Files that only a tool reads leave the list too. The file on the author's disk does not change.
+  4. Write `automata.json` without the names of those extensions, without their kinds, files and assets, and without `extensionTargets`. Files that only a tool reads leave the list too. `applyOverrides` puts the settings of this build's tags in place, and their blocks leave `overrides` with the block `debug`. The block `touch` stays, because only the device knows whether it holds. The file on the author's disk does not change.
   5. Build with `extensions/index.ts` made from the list that is left.
-- **Left out of every build:** test states, editor code, `Remote`, `config/export.json`, `assetSettings`, `automata.sync.json`, and the whole folder `.automata/` with held work and journals. A test on the output looks for each.
+- **Left out of every build:** test states, editor code, `Remote`, `config/export.json`, `assetSettings`, the notes files of `messages`, `automata.sync.json`, and the whole folder `.automata/` with held work and journals. A test on the output looks for each. `config/pipelines.json` stays in, because the game reads it when it starts.
+- **A project whose files were moved by hand does not export until it is mended.** Step 1 reports each stale row of section 4.11 and names `automata check --write`. An export itself repairs nothing.
 - The report is the same for all targets: files, sizes, largest assets, budgets, content hash. Two builds of one commit have the same file digests.
 
 ### 11.3 `HostPort`
@@ -4912,7 +5803,7 @@ Each contract below is data, a runtime function and a test. None contains interf
 | Scale | One setpiece, cutscene, mission beat or conversation | All scenes, the calendar, the story and the difficulty curve |
 | Lives | From start to end of one run | From new game to credits, carried between episodes |
 | Parts | `SequenceRunner`, `CameraDirector2D`, `CameraDirector3D`, local triggers | `RuleManager`, `StateMachine`, `GoalGraph`, `BrainScheduler`, `AudioDirector` |
-| Content | `sequence`, `rail3D` | `director`, `worldState`, `mission`, `schedule`, `rules`, `goals`, `brain`, `music`, `episodes` |
+| Content | `sequence`, `path3D` | `director`, `worldState`, `mission`, `schedule`, `rules`, `goals`, `brain`, `music`, `episodes` |
 | Existing code | `createSequencer`, `sequenceHolds`, the camera step schemas, the camera modes | `createRuleManager`, `stateMachine`, `goalStatus`, `completeGoal`, `createBrainRunner`, `createDirector` in `audio` |
 
 **One direction of control.** The Game Director may start or stop a sequence. A sequence reports back only through rule actions and events, such as `setFlag` or `goals.complete`. With the actions `phase` and `music` it can *ask* for a phase or a music state. The request is saved state. The Game Director reads it in its own turn and makes the change, so there is one place where a phase changes. A sequence cannot call the Game Director's functions, because they are not in its step context.
@@ -4997,7 +5888,7 @@ export type Rule = {
 | `sound` | `sound`, and optionally `at` (a thing) and `volume` | Plays a sound, here or at a thing | `core` | A-27 |
 | `music` | `state`, and optionally `fadeSeconds` and `resume` | Asks for a music state. With `resume: true` the music goes on from where it stopped the last time. While a phase of the Game Director sets its own state, that one is heard. This one is heard when the phase ends. | `extensions` | A-27b |
 | `light` | `light` (a thing, or a list of things), and optionally `on`, `strength` (a factor), `colour`, `ticks`, `flicker` | Changes one light or all in the list, at once or over some ticks. The type is `string \| readonly string[]`. `flicker` is a number of ticks. The light flickers for so long and then has its new value. The pattern comes from the tick and the light's name, so a replay repeats it. A player who wants less flashing sees it dim once. | `2d`, `3d` | A-27 |
-| `weather` | `atmosphere`, and optionally `strength` and `ticks` | Goes to another `atmosphere2D` or `atmosphere3D` file. `strength` from 0 to 1 says how far it goes, and 1 is all the way. | `2d`, `3d` | A-27 |
+| `weather` | `atmosphere`, and optionally `strength` and `ticks` | Goes to another `atmosphere2D` or `atmosphere3D` file. `strength` from 0 to 1 says how far it goes, and 1 is all the way. In 3D the grade follows, because it is part of the file (section 5.6). | `2d`, `3d` | A-27 |
 | `door` | `door` (a thing), `open`, and optionally `ticks` | Opens or closes a door area or a portal, with its collider and its way for walkers | `2d`, `worlds` | A-27 |
 | `objective` | `goal`, `status`: `open`, `done` or `closed` | Changes one goal of a `goals` file | `extensions` | A-27 |
 | `animation` | `who`, `name`, `value` | Sets a parameter of an animation file (section 12.4) | `2d`, `3d` | A-28 |
@@ -5015,6 +5906,7 @@ export type Rule = {
 export type Sequence = {
   format: 3
   id: string
+  uid?: ResourceUID
   kind: 'sequence'
   /** true: a cutscene. false: a playable setpiece. Default true, as today. Each step may say otherwise. */
   holdControls: boolean
@@ -5213,6 +6105,7 @@ export type CameraDirector3D = CameraDirector<CameraRequest3D>
 export type DirectorFile = {
   format: 1
   id: string
+  uid?: ResourceUID
   kind: 'director'
   /** In the order of the story. A new game starts in the first one. While a phase is active, its parents are too. */
   phases: readonly {
@@ -5242,6 +6135,7 @@ export type DirectorFile = {
 export type WorldStateFile = {
   format: 1
   id: string
+  uid?: ResourceUID
   kind: 'worldState'
   qualities: readonly ({ id: string; label: string } & (
     | { type: 'flag'; start: boolean }
@@ -5258,6 +6152,7 @@ export type WorldStateFile = {
 export type MissionFile = {
   format: 1
   id: string
+  uid?: ResourceUID
   kind: 'mission'
   label: string
   startWhen?: readonly Condition[]
@@ -5277,6 +6172,7 @@ export type MissionFile = {
 export type ScheduleFile = {
   format: 1
   id: string
+  uid?: ResourceUID
   kind: 'schedule'
   /** The first row that fits the hour and its conditions is used. */
   rows: readonly { id: string; fromHour: number; when?: readonly Condition[]; want: string; place?: string }[]
@@ -5284,14 +6180,58 @@ export type ScheduleFile = {
 export type MusicFile = {
   format: 1
   id: string
+  uid?: ResourceUID
   kind: 'music'
   /** Seconds to cross from one state to the next. Default 1.5, as today. */
   fadeSeconds?: number
+  /** For changes that wait for a beat or a bar. A file with none changes at once, as today. */
+  tempo?: MusicTempo
   states: readonly {
     id: string
     /** For entering this state only. */
     fadeSeconds?: number
     layers: readonly { id: string; sound: string; quality?: string; from?: number; to?: number }[]
+  }[]
+  /** How to go from one state to another. Where none fits, the crossfade above is used. */
+  transitions?: readonly MusicTransition[]
+}
+export type MusicTempo = { beatsPerMinute: number; beatsPerBar: number }
+export type MusicTransition = {
+  id: string
+  from: string | '*'
+  to: string
+  /** When the change begins: at once, on the next beat, on the next bar, or when the playing part ends. */
+  at: 'now' | 'beat' | 'bar' | 'end'
+  /** The length of the crossfade in beats. The `fadeSeconds` of the file when left out. */
+  fadeBeats?: number
+  /** A `sound` that plays once over the change. */
+  stinger?: string
+}
+/** What a `sound` plays when it is made of other sounds. It is the field `source` of the kind `sound`. */
+export type SoundSource =
+  /** One of the pool for each play, never the same twice in a row. */
+  | { type: 'randomizer'; pool: readonly { id: string; sound: string; weight?: number }[]; pitchSpread?: number; gainSpread?: number }
+  /** All at once on one clock, sample for sample. A stem's gain may follow a quality, as a music layer does. */
+  | { type: 'synchronized'; stems: readonly { id: string; sound: string; gain?: number; quality?: string; from?: number; to?: number }[] }
+  /** Clips with a tempo, and how to go from one to the next. */
+  | { type: 'interactive'; tempo: MusicTempo; start: string; clips: readonly { id: string; sound: string }[]; transitions: readonly MusicTransition[] }
+  /** One after another, or shuffled, with a crossfade between two. */
+  | { type: 'playlist'; order: 'sequence' | 'shuffle'; fadeSeconds?: number; loop?: boolean; sounds: readonly { id: string; sound: string }[] }
+/** Where sound flows before it reaches the player. The kind `audioBusLayout`, stored as `config/audio.json`. */
+export type AudioBusLayout = {
+  format: 1
+  id: string
+  uid?: ResourceUID
+  kind: 'audioBusLayout'
+  /** `master` is always there and names no `to`. Every other bus names the bus that it flows into. */
+  buses: readonly {
+    id: string
+    label: string
+    to?: string
+    /** From 0 to 1. 1 when left out. */
+    gain?: number
+    /** The player setting that turns it, such as the music volume. */
+    setting?: string
   }[]
 }
 export type GameDirector = {
@@ -5330,6 +6270,19 @@ The save holds the active phase, the open request, and the ids of the lists that
 - Everything the Game Director decides is saved state. The decision *which* music state applies is made in `onTick` and emitted as an effect. *How* it fades stays in today's audio director, which runs on the page and never feeds back.
 - **Named values.** Today a rule compares a quality with a bare number, such as `trust >= 40`. With a `worldState` file a condition can say `{ "type": "named", "name": "trust", "is": "friend" }`. It is true from that name's `from` up to the next one. The saved value stays a number, so saves and hashes do not change. `automata check` reports a name that does not exist. A list of names is what an editor shows as a menu.
 - **Music crossfade.** `fadeSeconds` is a fixed 1.5 in `audio/director.ts` today. It becomes a setting on the file, on one state, and on the call: `playMusic(simulation, 'storm', { fadeSeconds: 4 })`. 0 is a cut. The default keeps today's sound. `resume` exists in `audio/director.ts` today, and the action `music` passes it on.
+- **Music that keeps time (A13, unit A-27d).** A crossfade in the middle of a bar sounds wrong. With `tempo`, a `transitions` row says when a change of state begins, `at` a beat, a bar or the end of the part, and it may play a `stinger` over the change. A file with no `tempo` and no `transitions` behaves as above, and the default crossfade sounds as today.
+- **Sounds made of sounds (A13, units A-27c and A-27d).** A `sound` is a file, a small voice, or a `source`:
+
+  | `type` | What it does | Unit |
+  | --- | --- | --- |
+  | `randomizer` | Plays one sound of its pool, by weight, with a spread of pitch and gain. With more than one in the pool it never plays the same one twice in a row. So ten footsteps need one `sound` and no code. | A-27c |
+  | `playlist` | Plays its sounds in order or shuffled, with a crossfade between two | A-27c |
+  | `synchronized` | Starts all stems at one time of the audio clock, so they stay together sample for sample. A stem comes in and goes out with a quality, as a music layer does. | A-27d |
+  | `interactive` | Clips with a tempo and the same `MusicTransition` rows as `music`. A second `playSound` of a sound that is playing, with another `clip`, asks for that clip, and the row decides when it comes. | A-27d |
+
+  A source names other `sound`s, and those may have sources too. `automata check` reports a circle and a pool with no entry. **One player runs all of it.** The audio director plays a `music` file as an interactive source whose clips are the states and whose stems are the layers of a state. So the kind `music` adds the director's states, qualities and pacing, and no second way to keep time.
+- **None of this enters the simulation.** A tick still emits the same effects: play this sound, go to this music state. Which sound of a pool is heard is worked out on the page from the id and the tick of that effect with a seed of its own, and never with the game's `random`. On which beat a change lands is read from the audio clock. So no state hash changes, a replay sounds the same, and `sound.heard` names the sound that really plays (section 6.6).
+- **Buses are a file (A13, unit A-27c).** Today four names are written in code: `master`, `music`, `effects` and `background` (*measured*, `audio/audio.ts`). The kind `audioBusLayout` makes the list content, and a `sound` names its bus by id. A game with no file gets those four, each flowing into `master`, and sounds as before. The layout that a tool offers for a new game is `master` with `music`, `effects`, `voice` and `ambience` below it. The check reports a bus that does not exist, a `to` that leads in a circle, and a second `master`. A bus says in `setting` which player setting turns it, so saved volumes keep their keys. A-27c makes the routing and the gain. What else a bus does to its sound, such as an equalizer, a reverb, a low pass or ducking, comes in M4B.7, which adds a list of effects to a bus. Sound round the head and walls come there too.
 - **A mission has no engine of its own.** It puts goals and sequences in order. The rule manager tests its conditions, `completeGoal` marks its goals, and the sequence runner plays its beats. Its only saved state is the id of the current beat.
 - **A schedule moves out of the brain file** so ten villagers can share one. `brain` names it. Rows written inside a `brain` file still work, and both use today's `scheduleScore`.
 - Pacing changes numbers that rules read. It never changes damage or input timing in secret. A game must name the quality in its own rules to use it.
@@ -5343,6 +6296,7 @@ Today `asset prepare` writes `public/models/<id>/manifest.json` with the options
 export type AssetSettings = {
   format: 1
   id: string
+  uid?: ResourceUID
   kind: 'assetSettings'
   class?: string
   /** This is pixel art, and section 9.6 applies to it. */
@@ -5357,6 +6311,8 @@ export type AssetSettings = {
   materials?: Record<string, { material: string }>
   meshes?: Record<string, { hidden?: boolean; collider?: 'none' | 'box' | 'hull' | 'mesh'; tags?: readonly string[] }>
   clips?: Record<string, { clip: string }>
+  /** Which joint of the source plays which part of a body, so that its clips fit another skeleton. Section 12.4. */
+  boneMap?: BoneMap3D
   levels?: { near?: number; middle?: number }
   budget?: { triangles?: number; splats?: number; textureMegabytes?: number }
 }
@@ -5380,6 +6336,8 @@ export type PixelArtSettings = {
 - `asset prepare` reads it, applies it and never writes it, except to make a first one. Command-line options that differ from it are an error that shows both values.
 - **After a re-import,** a setting whose mesh, material or clip name is gone stays in the file and is reported as unused. A new name is listed. Nothing is dropped in silence.
 - `manifest.json` stays the generated record of source digest, outputs and measured sizes.
+- **An asset and its settings file share one `uid` (A13).** A model or a picture cannot hold a line of its own, so its settings file does (section 4.2), and the row of the asset in the manifest holds the same value. An asset with no settings file has its `uid` in that row alone. A moved asset is found by its digest, and its settings by the id (section 4.11). `asset prepare` never changes a `uid`, and it is in no `optionsHash`.
+- **`boneMap`** says how the skeleton of an imported model lines up with a human body. `asset prepare` writes a first one when the joint names of the source are ones it knows, and the author corrects it. Until M4A.1 nothing moves by it. `automata check` tests it now, by the rules of section 12.4.
 
 **A picture with no mark (A-32).** Until this unit only a picture with a sidecar is checked (section 9.6). From here on `automata check` and `asset prepare` also look at pictures that nobody marked:
 
@@ -5423,14 +6381,20 @@ export type AnimationParameters = Readonly<Record<string, 'number' | 'boolean' |
 export type AnimationFile3D = {
   format: 1
   id: string
+  uid?: ResourceUID
   kind: 'animation3D'
   parameters: AnimationParameters
   /** `joints` are those that the layer moves. The whole body when absent. */
   layers: readonly (AnimationLayer & { joints?: readonly string[] })[]
+  /** A state of a layer may name one of these ids as its `clip`. */
+  blendSpaces?: readonly BlendSpace3D[]
+  /** Corrections to the pose, applied in this order after the layers. */
+  modifiers?: readonly SkeletonModifier3D[]
 }
 export type AnimationFile2D = {
   format: 1
   id: string
+  uid?: ResourceUID
   kind: 'animation2D'
   parameters: AnimationParameters
   /** Each state names a `clip2D`. A later layer is drawn over an earlier one, such as a weapon over a body. */
@@ -5439,11 +6403,14 @@ export type AnimationFile2D = {
 export type ClipFile3D = {
   format: 1
   id: string
+  uid?: ResourceUID
   kind: 'clip3D'
   source: { model: string; clip: string }
   framesPerSecond: number
   loop: boolean
   markers: readonly { id: string; frame: number; name: string; data?: Json }[]
+  /** Values that the clip moves beside its joints. */
+  propertyTracks?: readonly PropertyTrack[]
 }
 /** The same payload in 2D and 3D. Two events, so a game with both can tell them apart. */
 export type ClipMarker = { entity: Entity; clip: string; marker: string; name: string; data?: Json }
@@ -5451,6 +6418,79 @@ export declare const clipMarker3D: EventKey<ClipMarker>
 export declare const clipMarker2D: EventKey<ClipMarker>
 export declare function setAnimation3D(simulation: Simulation, entity: Entity, name: string, value: number | boolean): void
 export declare function setAnimation2D(simulation: Simulation, entity: Entity, name: string, value: number | boolean): void
+
+/** Clips laid out along one parameter or two, and mixed by how near each one is. */
+export type BlendSpace3D = {
+  id: string
+  /** The name of a number parameter. */
+  x: string
+  /** A second one makes the line a field. */
+  y?: string
+  points: readonly { id: string; clip: string; x: number; y?: number }[]
+  /** Plays every clip at the same share of its length, so the feet stay in step. */
+  sync?: boolean
+}
+/** The share of each point for these values, by the id of the point. Pure. The shares add up to 1. */
+export declare function blendWeights3D(space: DeepReadonly<BlendSpace3D>, x: number, y?: number): Readonly<Record<string, number>>
+
+/** Where a modifier points or reaches. */
+export type ModifierTarget3D = { subject: string } | { socket: string } | { position3D: Vector3D }
+/** One correction to a pose. `weight` is 1 when left out, and a parameter name fades it in and out. */
+export type SkeletonModifier3D = { id: string; weight?: number | string } & (
+  | { type: 'lookAt'; joint: string; target: ModifierTarget3D; maxDegrees?: number }
+  | { type: 'aim'; joint: string; target: ModifierTarget3D; axis3D?: Vector3D }
+  | { type: 'twoBoneIK'; root: string; middle: string; tip: string; target: ModifierTarget3D; pole?: ModifierTarget3D }
+  | { type: 'fabrikIK'; root: string; tip: string; target: ModifierTarget3D; iterations?: number }
+  /** Lays a chain of joints along a `path3D`. */
+  | { type: 'splineIK'; root: string; tip: string; path: string }
+  | { type: 'springBone'; joints: readonly string[]; stiffness: number; damping: number; gravity?: number }
+  | { type: 'boneConstraint'; joint: string; source: string; copy: readonly ('position' | 'rotation' | 'scale')[] }
+  /** Plays the clips of another skeleton through the two bone maps. `from` is a base figure template or a model asset. */
+  | { type: 'retarget'; from: string }
+  /** Hands joints to the physics. `blend` 0 follows the clip and 1 is a rag doll. A parameter name fades between them. */
+  | { type: 'physicalBone'; joints: readonly string[]; blend: number | string }
+)
+
+/** The parts of a human body that a clip can be moved between. */
+export type HumanBone3D =
+  | 'hips' | 'spine' | 'chest' | 'neck' | 'head'
+  | 'leftShoulder' | 'leftUpperArm' | 'leftLowerArm' | 'leftHand'
+  | 'rightShoulder' | 'rightUpperArm' | 'rightLowerArm' | 'rightHand'
+  | 'leftUpperLeg' | 'leftLowerLeg' | 'leftFoot' | 'leftToes'
+  | 'rightUpperLeg' | 'rightLowerLeg' | 'rightFoot' | 'rightToes'
+/** Which joint of one skeleton plays which part. The value is the name of a joint. */
+export type BoneMap3D = Readonly<Partial<Record<HumanBone3D, string>>>
+
+/** A value that a clip moves beside its joints or pictures: the strength of a light, the tint of a thing, a number of the game. */
+export type PropertyTrack = {
+  id: string
+  target:
+    /** A field of a trait of the entity that plays the clip. */
+    | { trait: string; field: string }
+    /** A field of a thing in the scene, by its path, as `changeObject3D` and `changeObject2D` write it. */
+    | { object: string; field: string }
+  /** In the order of `at`, which counts frames in a `clip3D` and ticks from the start in a `clip2D`. */
+  keys: readonly { id: string; at: number; value: number; ease?: EaseName | 'step' }[]
+}
+
+/** A component. A way between two places that the walkable ground does not join. */
+export type NavigationLink3D = {
+  /** The other end. This end is the place of the thing itself. */
+  to3D: Vector3D
+  bothWays?: boolean
+  /** How an agent crosses. A game may add a name, and its own code plays the move. */
+  type: 'jump' | 'climb' | 'ladder' | 'portal' | (string & {})
+  /** Added to the length of a route that uses it. 0 when left out. */
+  cost?: number
+  /** Open only while these hold. */
+  when?: readonly Condition[]
+}
+/** A component. A thing that agents steer round while they walk, with no new bake: a crate, a cart, a crowd. */
+export type NavigationObstacle3D = {
+  /** Metres. */
+  radius: number
+  height?: number
+}
 ```
 
 - **One runner for both.** Choosing the next state is a pure function in `core`. It reads the parameters and the tick and knows nothing of joints or pictures. `animation3D` gives its answer to the clip layers below. `animation2D` gives it to `playClip2D` (section 3.9). One test runs the same file, apart from its clips, through both and compares the states tick by tick.
@@ -5459,6 +6499,24 @@ export declare function setAnimation2D(simulation: Simulation, entity: Entity, n
 - Entities are visited in serialized order. A layer that is blending out fires no markers.
 - Markers fire in `onTick`, in the phase `late`, never from the renderer. They count game ticks, so a freeze holds them. A dropped frame cannot skip a footstep or a hitbox.
 - A marker is only an event. Rules, observers and sequences decide what it means. `sound`, `effect` and `hitbox` are documented names with a standard `data` shape. A game can use any other name.
+
+**Blends, corrections and tracks (A13, unit A-28a).** Three things are data here that are code in a game today. Each is optional, and a file with none of them runs as above.
+
+- **`blendSpaces`.** A walk that becomes a run needs more than two states. A blend space lays clips along a parameter, such as `speed`, and `blendWeights3D` gives each its share. On a line the two neighbours of the value share by distance. In a field the points are cut into triangles once, when the file is read, and the triangle that holds the value shares by area. A value outside the points takes the nearest edge. The shares drive today's clip layers, which already mix. In 2D two drawn frames cannot be mixed, so `animation2D` has no blend space.
+- **`modifiers`.** After the layers have made a pose, a figure needs corrections: the head turns to a thing, a hand reaches a handle, a tail swings. Today each is a call in a game's own code, and two of them can fight over one joint. The list puts them in one order, in the file. The runner applies it from first to last, once per tick, after the layers. So the order is saved, and a replay repeats it. A game's walk code can still add layers before it.
+
+  | `type` | What it does | Moves a joint from |
+  | --- | --- | --- |
+  | `twoBoneIK` | Bends a limb so that its tip reaches the target. It is today's two-bone solver, called from the list. | A-28a |
+  | `lookAt`, `aim` | Turns a joint to a target, the second along an axis of its own | M4A.1 |
+  | `fabrikIK`, `splineIK` | Reaches with a chain of any length, or lays the chain along a `path3D` | M4A.1 |
+  | `springBone`, `boneConstraint` | Lets joints swing after the body, or copies the place or the turn of another joint | M4A.1 |
+  | `retarget` | Plays the clips of another skeleton through the bone maps | M4A.1 |
+  | `physicalBone` | Hands joints to the physics, up to a rag doll | M4B.7 |
+
+  A-28a makes the list, its order, its place in the tick and the first row. The other rows are read, checked, saved and shown from A-28a on, and they move nothing before their unit. `automata check` says so for each one in a file, as a note with the milestone, so nobody waits for a result that cannot come. The check also reports a joint that the figure does not have, as a problem. Two modifiers that write one joint are no problem, because the list is their order and the later one has the last word. For them the check writes a note that names the joint and both modifiers in the order in which they run, so an author sees that the order was meant.
+- **`propertyTracks`.** A clip often moves more than joints: a torch brightens while the arm rises, and a door's lamp turns green on the last frame. A track holds keys for one number. It is written in `onTick`, in the phase in which markers fire, from the position of the clip alone, so a seek, a rollback and a replay give the same value. Between two keys the value is mixed with `ease`, or held with `step`. A track names a field of a trait or of a thing in the scene. `automata check` reports a target that does not exist and a field that is not a number. Two clips that write one field in one tick are an error with both names.
+- **`boneMap`.** `HumanBone3D` names 21 parts of a body. A base figure template (section 12.8) and an imported model (section 12.2) each say which of their joints plays which part. A map needs `hips`, `spine`, `head` and the three parts of each arm and leg. `automata check` and `validate-template` report a part that is missing, a joint that does not exist and a joint that is named twice. Moving a clip from one skeleton to another by two maps is the modifier `retarget`, in M4A.1.
 
 **Mouth shapes.** `viseme3D(cues, tick)` exists today. It mixes a list of cues, each with a tick and three numbers: `mouth`, `jawDrop` and `round`. Nothing makes that list yet. A-28 adds names for the shapes and two pure functions that make the list, so a preview and the game always agree.
 
@@ -5486,6 +6544,8 @@ A letter that has no shape of its own, as in Chinese, opens and closes the mouth
 | `fadeable` | Exists for built bodies | The camera may fade it |
 | `aimTarget3D` | Exists | Aim help radius |
 | `navigation3D` | New | `walkable`, `blocked` or a travel cost. The build step reads it. |
+| `navigationLink3D` | New, unit A-28b | Two ends, a type and a cost, for a jump, a climb, a ladder or a portal. The build step writes it beside the walkable ground. |
+| `navigationObstacle3D` | New, unit A-28b | A radius that agents steer round with no new bake |
 | `interact3D`, `interact2D` | New | A list of options, below |
 | `area2D` | New | The 2D form of `area3D`, with the kinds `danger`, `death`, `checkpoint`, `door` and `win` |
 | `effector3D`, `effector2D` | New | Wind, force, drag, trigger or an extension's effect. Section 7.2. |
@@ -5510,6 +6570,8 @@ export declare const interacted: EventKey<{ target: string; option: string; subj
 ```
 
 `reach` is measured from the thing of the player to the thing with the options, both found as in section 2.6. Both feed today's `hint` list, whose `nextLit` already moves between several options for one or several things. It adds data and no new prompt. What an option does stands in its own `then`. The event `interacted` is for others that want to know: a rule or a running sequence that waits for the lever, with `filter: { "target": "lever" }`.
+
+**Links and obstacles for walking (A13, unit A-28b).** The walkable ground of a built environment is one sheet. A gap that a character jumps, a ledge it climbs and a ladder are not on it. `navigationLink3D` says that two places are joined all the same, and how. `navigationObstacle3D` marks a thing that stands in the way now and may be gone in a minute. A-28b adds the two components with their fields, and three checks: each end of a link lies within half a metre of walkable ground, a link does not join a place to itself, and an obstacle has a radius above zero. The build step writes the links beside the walkable ground. **An environment with no link is built to equal bytes,** so no bake digest changes. Finding a route across a link, playing the move, and steering round obstacles and other agents are runtime work for M4A and M4B.7 (section 10.5). Until then the check notes for each one that agents do not use it yet.
 
 ### 12.5 Time travel, inspection and test states
 
@@ -5566,6 +6628,7 @@ export declare function createTimeTravel(plan: EnginePlan, content: ContentSet, 
 export type TestStateFile = {
   format: 1
   id: string
+  uid?: ResourceUID
   kind: 'testState'
   label: string
   from:
@@ -5661,11 +6724,14 @@ All of them become one content kind. A project or an extension adds its own figu
 export type BaseFigureTemplate3D = {
   format: 1
   id: string
+  uid?: ResourceUID
   kind: 'baseFigureTemplate3D'
   label: string
   archetype: 'female' | 'male' | 'neutral' | 'custom'
   /** The id of a model asset. A `.glb` with the skeleton of the humanoid rig. */
   model: string
+  /** Which joint plays which part of a body. Left out, the joints have the names of the humanoid rig, as both default figures do. Section 12.4. */
+  boneMap?: BoneMap3D
   defaultHeightCentimetres: number
   /** Measured from the model when absent. */
   faceLandmarks?: FaceLandmarks3D
@@ -5697,7 +6763,7 @@ export declare function validateTemplate3D(template: BaseFigureTemplate3D, model
 - **`appearance3D.base` is a reference** to a template id. It is not a list of two names any more. The rename command, the reference graph and an editor's picker work on it.
 - **What is measured is not written by hand.** The landmarks come from the model: the nose is the foremost point of the head, and the eyes, mouth and chin follow from the shape below and above it. A file may overrule a measured value. The garment mannequin always comes from the body, by today's `mannequin3D(body, hang)`. It is kept in the bake cache by the model's digest and never stored in the file.
 - **Everything else refits by itself.** Garments, hair, joint flexion and splat baking read the body, the landmarks and the mannequin. None of them reads an id. So an outfit made for one template can be worn on another, and an appearance keeps its settings when its base changes.
-- **`automata validate-template <id>`** checks a new figure before anybody dresses it: the joint names and rest pose, the height, the triangle budget, closed skin under clothes, landmarks inside the head, and the licence line. It then dresses the figure in one test outfit and one hairstyle and checks that every garment is bound to joints that exist. That is A-17c. A-17d adds the leak check of section 12.9 to the same command. The report names each problem with a fix.
+- **`automata validate-template <id>`** checks a new figure before anybody dresses it: the joint names and rest pose, the height, the triangle budget, closed skin under clothes, landmarks inside the head, and the licence line. From A-17c it also checks a `boneMap` by the rules of section 12.4. It then dresses the figure in one test outfit and one hairstyle and checks that every garment is bound to joints that exist. That is A-17c. A-17d adds the leak check of section 12.9 to the same command. The report names each problem with a fix.
 - **The two figures become the two default templates.** Their files hold today's numbers, also the landmarks, so every bake of them is equal bit for bit. A test searches all code for both names. It allows them in `base-3d`, in content files and in fixtures, and finds none elsewhere. `figure.js` and `gitignore` of the starter are in the search.
 
 **Proof.** A third template in the tests is a figure with other proportions, made by code. The existing garments, a hairstyle, the walk and a splat bake run on it with no change to any package.
@@ -5765,7 +6831,7 @@ Panels, selection, handles, timelines, graphs, accounts, permissions, review scr
 
 ### 12.11 What Spec B asked for, and where it is
 
-Spec B asked the Framework for 21 things. This table is the only list of them. A row is done when its unit is merged, or when its milestone is reached.
+Spec B asked the Framework for 21 things, F-1 to F-21. The owner's decisions of 2026-12-22 (A12 and A13) add eight, F-22 to F-29. Automata Studio shows and edits each of them, so they stand in the same list. This table is the only list of them. A row is done when its unit is merged, or when its milestone is reached.
 
 | Id | Asked for | Section | Unit or milestone |
 | --- | --- | --- | --- |
@@ -5790,6 +6856,14 @@ Spec B asked the Framework for 21 things. This table is the only list of them. A
 | F-19 | The kind `messages`, and one form of every value | 4.3, 4.4 | A-14a, A-17, A-15 |
 | F-20 | The other `Remote` methods, and closer mementos | 6.6, 12.5 | A-30b, A-30c. Mementos: A-15 keeps the format, A-30a the window. |
 | F-21 | Leaks found by layer number, for mesh and splats, with no GPU | 12.9 | A-17d. As a gate: M4A.1. |
+| F-22 | Presets and no modes. One flat `look3D` with `preset`, `lighting` and `passes` for each quality level, each pass changed alone, and `lowered` with the reason for what a device turned down, which a tool reads in `render.look`. `lightPresets2D` with `passes` in `atmosphere2D`. `cameraPresets3D`. No setting is refused because of another one. | 3.4, 3.6, 5.1, 5.2, 5.6, 5.9, 6.2, 6.6 | A-24, A-24a, A-24b, A-25c, A-26, A-30b. The four shims, the two texture generators and the hybrid screen leave in M4A.0, before M5.0. |
+| F-23 | Render seams: `warmPipelines` with the kind `pipelines`, `stencil` on a material and on a node, `globalUniforms` with its declared names in `render.look`, `instanceUniforms`, and `deband` in the grade filter | 5.3, 5.4, 5.5, 5.6, 5.7, 5.9, 6.6 | A-21a, A-24c, A-30b. The passes that use them: M4B.1, M4B.2, M4B.4 and M4B.6. |
+| F-24 | Skeleton and animation data: the ordered `modifiers`, `blendSpaces`, `propertyTracks`, and `boneMap` on a base figure template and on asset settings | 3.9, 12.2, 12.4, 12.8 | A-17c, A-28a, A-32. The solvers after `twoBoneIK`, retargeting and the rag doll: M4A.1 and M4B.7. |
+| F-25 | Adaptive audio: the kind `audioBusLayout`, the sources `randomizer`, `synchronized`, `interactive` and `playlist` in `sound`, `tempo`, `transitions` and stingers in `music`, and `sound.preview` on `Remote` | 4.3, 6.6, 12.1 | A-27c, A-27d, A-30c. Effects on a bus, sound round the head and walls: M4B.7. |
+| F-26 | 2D depth and level data: `terrains`, `path2D`, `group2D`, `backBuffer2D`, `occluder2D`, `path3D`, `navigationLink3D` and `navigationObstacle3D` | 3.5, 3.6, 3.9, 6.2, 12.4 | A-25h, A-25i, A-26, A-28b. Walking a link and steering round others: M4A and M4B.7. Compute particles: M4B.7. |
+| F-27 | `ResourceUID`: a `uid` in every content file, in asset settings and in each manifest row, a check for one that is there twice, and the repair of a move, a rename or a copy made outside a tool | 4.2, 4.6, 4.11, 12.2 | A-14a, A-16, A-18a, A-32 |
+| F-28 | Tool contracts: `overrides` by tag in `automata.json`, `actions` on a field and `inspectorActions` of an extension, and `monitors` with the topic `develop.monitors` and the declared channels in `plan.order` | 4.2, 4.3, 6.6, 7.3, 11.2 | A-14, A-14a, A-14c, A-30b, A-31b, A-32b |
+| F-29 | Screens and words: `nineSlice` skins in `theme`, and `context`, `plurals` and `direction` for `messages` | 4.3 | A-14a, A-14c, A-17, A-31c. Mirroring every screen for a language written from right to left: the shell sweep of M3b, before Gate A. |
 
 ---
 
@@ -5814,6 +6888,9 @@ External. *Search extract* means a search result quoted the page and the page it
 | CRT method | Timothy Lottes, CRT-styled scan-line shader | Not used as a source, because its licence is not clear. Section 5.7 starts from the signal. |
 | Feel table, 2D planes, light and platformer feel | https://github.com/xikhar/pixelcore at `8c77ab403d5a7bcc9e23e34b65d0e24f82d043ac`, MIT, copyright 2026 Shikhar | Source read. Ideas only so far. No code is copied into this spec. |
 | Game programming patterns | https://gameprogrammingpatterns.com/contents.html | Named by the owner's rules. Not opened for this spec. |
+| Presets in place of modes, feature tags, stable file ids, skeleton modifiers, audio streams, terrains and the other contracts of A13 | The owner's comparison of 2026-12-22 with Godot 4.4 to 4.6 | Second-hand. Ideas only. No code and no text is copied. The unit that makes a contract reads the engine's own page first. |
+| Compiling a pipeline without stopping the page | `createRenderPipelineAsync` in the WebGPU specification (optional future WebGL exception: `KHR_parallel_shader_compile`, off by default per `RST-85`/`K16`) | Not opened for this spec. A-21a reads WebGPU first. |
+| Plural categories | The plural rules of Unicode CLDR, through `Intl.PluralRules` | Not opened for this spec. A-14c reads it first. |
 
 ---
 
@@ -5835,3 +6912,5 @@ External. *Search extract* means a search result quoted the page and the page it
 14. The code that chooses by base figure is eight lines in six files, not five places.
 15. The bakers choose by clothing slot in `3d` and not in `characters-3d`. No density rule at the baseline depends on one direction.
 16. `shell.css` has 39 `@source` lines that name folders.
+17. `LookSettings3D` is one of two types today, and a setting of the other one throws a `RangeError`. Quality is a tier table that also says which pass may run. A12 makes both flat.
+18. Audio has four buses, and their names are written in code. Vintage and Modern each make their own textures in code, in one file each.

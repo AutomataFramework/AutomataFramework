@@ -20,6 +20,16 @@ live build of what that pull request changed. [Units](#units) now stands up `/lo
 R3-1 to R3-5, R4's in R4-5 and R4-6 with authored characters on `/figure/` from R4-4, and `/modern/` in R5-1. No
 part, budget or criterion number changed.
 
+**Amended, 2026-12-22: one renderer, presets only.** The owner ruled that every look draws on one render
+graph, and that looks, quality levels and camera rigs are starting presets over settings that a game
+overrides one at a time. The [framework refactor](2026-12-22-framework-architectural-refactor-design.md)
+lands those settings and presets before its Gate A, with every approved frame held equal. Straight after
+Gate A, M4A.0 deletes the four shims that held those frames still, and both procedural texture generators.
+The owner also approved additions to Modern Phases 2, 3, 5, 7 and 8.
+[Amendments (2026-12-22)](#amendments-2026-12-22--presets-only-unified-renderer--post-gate-a-enhancements) holds
+both. R1 to R5-6 and RST-1 to RST-96 stand as the record of what was built. No part, budget or criterion
+number changed.
+
 Base: `main` at `f809dab60f39d2c1b6bc733536bfbd88a9fe19eb`. It builds on the audited
 [M1](2026-12-20-step-15-3d-stage-surfaces-look-scene-design.md),
 [M2](2026-12-20-step-15a-m2-figures-and-bake-design.md),
@@ -55,6 +65,443 @@ companion wins. It is a draft until its design review and the owner's approval. 
 - **Previews.** RST-86 names the coarse bake profile that previews use.
 
 New criteria run from RST-97 to RST-121, and new decisions from K25 to K37.
+
+## Amendments (2026-12-22 — Presets-Only Unified Renderer & Post-Gate-A Enhancements)
+
+On 2026-12-22 the owner approved two changes to the work around Gate A, the owner's check-in at the end of
+the [framework refactor](2026-12-22-framework-architectural-refactor-design.md).
+
+- **Presets only**, which is decision A12 of the refactor. Looks, quality levels and camera rigs are
+  starting presets over settings that a game overrides one at a time, on one render graph. The refactor
+  lands all of it before Gate A and holds every approved frame equal. A new unit here, M4A.0, then deletes
+  what only held those frames still.
+- **Features for Modern Phases 2, 3, 5, 7 and 8**, which the owner approved in five bundles after a
+  comparison with a current general-purpose engine. The refactor makes each bundle's contract and seam
+  before Gate A, as its decision A13, and each is off, empty or absent by default. The phases here add the
+  heavy passes and solvers that use them.
+
+The decisions are the owner's. The wording of this section is a draft until its independent design review.
+
+**The north star (2026-12-22).** This is a code-first framework for coding agents. A game is built and
+checked end to end through TypeScript, canonical JSON, `.wgsl` and `.glsl` files, the command line and MCP,
+and no editor is required. A visual tool serves only the refinements that need a person's eye and hand. So
+every setting, preset and addition below is a file, a field or a command first, as L1 asks.
+
+**What stands.** No frame changes before Gate A, because the refactor holds every frame equal through that gate.
+R1 to R5-6, RF-1 to RF-13 and RST-1 to RST-121 stand as written. They record what was built and how it was
+tested. Where this section disagrees with the body of this spec or with the 2026-12-21 companion, this
+section wins. [What M4A.0 supersedes](#what-m4a0-supersedes) lists each rule that is replaced, and says
+whether the refactor replaces it before Gate A or M4A.0 replaces it after. No part, budget or criterion
+number of R1 to R5-6 changes.
+
+**The order of the work around Gate A.**
+
+| Step | What it is |
+|---|---|
+| Before Gate A | The refactor lands the flat `LookSettings3D` and `PassSettings3D` with `qualityPresets3D` (A-24a), every pass setting changed alone with the capability-bound `fit` and `lowered` (A-24b), `lightPresets2D` (A-25c) and `cameraPresets3D` (A-26). It also makes the seams that the phases below use: `warmPipelines` (A-21a), `stencil`, `globalUniforms`, `instanceUniforms` and `deband` (A-24c), `boneMap` (A-17c), `blendSpaces`, `modifiers` and `propertyTracks` (A-28a), `audioBusLayout` and the four sound sources (A-27c, A-27d), and `navigationLink3D` and `navigationObstacle3D` (A-28b). Every approved frame, hash and bake digest stays equal |
+| Gate A | The owner's check-in. The refactor keeps every frame equal up to here |
+| M4A.0 | It deletes the four Gate A shims and both procedural texture generators, and the owner approves the target pictures. It merges before R5-10, before any example is rebuilt and before M5.0 |
+| M4A.1 | The roadmap's, and not specified here. It adds the solvers for the modifiers after `twoBoneIK`, and `retarget` through two bone maps. Phase 8 below builds on it |
+| M4B.0 | The Phase 1 baseline, taken with `automata measure` on the devices at hand. A device nobody has is written "not measured" (K17). The budget notes of K20 read this baseline |
+| R5-10 to R5-16 | Modern Phases 2 to 8. The roadmap calls them M4B.1 to M4B.7, in the same order |
+| M5.0 | The owner's first npm publish of the 3D packages. The hybrid screen is out of this repository before it |
+
+The roadmap's other M4A units, M4A.2 to M4A.4, are not specified here either.
+
+### M4A.0: one renderer, presets only
+
+M4A.0 adds no feature that a player sees. It adds no setting, no preset and no type, because the refactor
+has made those by Gate A. It does three things and nothing else:
+
+1. It deletes the four Gate A shims that the refactor's `tests/gate-a-shims.test.ts` lists:
+   `Material3D.retro`, `Material3D.physical`, `Light3D.retro`, and `LookSettings3D.hybridScreen` with the
+   hybrid screen behind it and the hybrid CRT and LCD part of `reconstruction/shaders.ts`.
+2. It deletes both procedural texture generators, Vintage's and Modern's, and gives every preset one set of
+   shared, real, cleared texture files.
+3. It goes through the mixes of settings that the flat file allows, and the owner approves target pictures
+   for them and for both presets on the shared textures (K24).
+
+The table says what stands at Gate A, with the unit of the refactor that lands it, and what M4A.0 changes.
+A file path in this section is the one on `main` today. The refactor moves those files and renames their
+folders before Gate A. So M4A.0's checks name symbols, shader features and behaviour, and never an old path.
+
+| Thing | At Gate A | After M4A.0 |
+|---|---|---|
+| Look settings | `LookSettings3D` is one flat file of the kind `look3D` (A-24a). Its settings are `preset`, `lighting`, `atmosphere`, `textures`, `textureFilter`, `edges`, `toneMap`, `filters` and `passes`, the four optional fields `gridLines?: number`, `jitter?: boolean`, `ditherFades?: boolean` and `splatSky?: number`, and the shim `hybridScreen`. `gridLines` is the count of lines along the short side of the picture on which the scene is drawn: `gridLines: 360` in the `vintage` preset, and left out in `modern`, which draws at the size of the canvas. `jitter: false` holds the camera still under temporal anti-aliasing. `ditherFades` fades a thing through an ordered pattern of whole pixels in place of blending. `splatSky` is the share of the sky's light that a splat figure takes, from 0 to 1. None of the four is a shim. `bark` names single draws, so it is no field of the file: it is `bark?: boolean` in `Placement3D` (for `drawModel3D` and shape draws) and `FigureOptions3D`. `preset` is a label that nothing reads. `lighting` picks the node that draws the light, and every other field is free of that choice. No field is refused because of another, which ends the refusal of K30 of the companion and of RST-112. Only the `vintage` and `modern` presets at the four levels are approved pictures | The same type without `hybridScreen`. `gridLines`, `jitter`, `ditherFades` and `splatSky` stay, and so does `bark` in `Placement3D` and `FigureOptions3D`. The unit goes through the mixes of settings, and the owner approves target pictures for them (K24). No field, preset or rule is added |
+| Pass settings and 3D quality | `passes` holds one `PassSettings3D` for each of `low`, `medium`, `high` and `ultra`. `qualityPresets3D` holds the four starting presets, with the numbers of today's tiers (A-24a). `PassSettings3D` has 21 lines: `shadowCascades`, `shadowReach`, `localShadows`, `shadowSize`, `shadowTaps`, `lights`, `clusteredLights`, `skyCubeSize`, `lightFieldCoefficients`, `ambientOcclusion`, `specularOcclusion`, `bloom`, `antiAliasing`, `hdr`, `refraction`, `caustics`, `waves`, `exposure`, `pixelRatio`, `resolutionScale` and `minimumScale`. Each line is changed alone (A-24b). `pixelRatio?: number` is the one optional line. `qualityPresets3D` leaves it out at all four levels, and so do the files of `vintage` and `modern`, and the count stays 21. Where a look sets the cell, it takes the place of the shell's cap. The `vintage` file writes `bloom: 1` at each level, and no `pixelRatio`. `reflections` and `motionBlur` are names kept for later lines, and no file may use them yet. `modernTiers3D` keeps only its ten budgets, and `effectQuality3D` is deleted (A-24b) | No change. `reflections` becomes a line in R5-11, which is M4B.2, and `motionBlur` in R5-15, which is M4B.6, each with the pass that reads it |
+| Backends | WebGPU and WebGL2 are a capability bound, never a look or a mode (A-24b). `fit` of a look sets each line that the device cannot run to the value that it can. The file keeps its value. `Render3D.lowered` and `LookPort.lowered` list each line with its reason, and nothing throws. On WebGL2 the physical light has the programs of the `low` column and no others. So there `fit` of `modernLook3D()` sets each line that differs from the `low` value of `qualityPresets3D` to that value, whether the file asks for more or for less, and gives A4 of the refactor as the reason. `shadowReach` shows that "more" is not the test: `medium` holds 8 and `low` holds 16, so `shadowReach` becomes 16 on WebGL2, which is what its one cascade covers. In the same way `shadowSize` becomes 1024, `skyCubeSize` becomes 64, and `clusteredLights` goes off, so the compute pass `light-clusters` leaves the graph. Three lines are kept as the file has them, because they are sizes and no program depends on them: `pixelRatio`, `resolutionScale` and `minimumScale`. WebGL2 turns on no extension (K16, RST-85) | No change. Both backends and the automatic fallback stay |
+| 2D light quality | `lightPresets2D` holds the four starting presets of `LightPasses2D`, whose parts are `shadows`, `lamps`, `water`, `bloom`, `paletteSnap` and `shadowReach`. An `atmosphere2D` file changes one cell in its `passes` (A-25c) | No change |
+| Camera | `cameraPresets3D` holds five starting presets: `isometric`, `topDown`, `overShoulder`, `firstPerson` and `fixedAngle`. Each fills `mode` and `projection` of a `CameraRig3D`, and `pitch`, `yaw` and `turns` where its row gives them. An author changes any field after (A-26). The modes are `orbit`, `shoulder`, `firstPerson`, `rail` and `fixed` | No change |
+| Atmosphere | `Atmosphere3D` is one file for both lights (A-24a). It holds `time`, `sky` with `top`, `horizon` and `ground`, `fog` with `colour`, `density`, `height` and `falloff`, `rain`, `wind`, `sun`, `meter`, `gains`, `figureRim` and `grade`. It also holds the optional `daylight`, `knee`, `emissiveReflection`, `lowSun`, `lightKey` and `ambientStrength?: number`, which the retro light reads. `ambientStrength` says how strong the light of the sky and of the baked light field is for the retro light, and it is 1 when left out. It is not the `ambient` of a sun, which is the share of the sky for the physical light. None of those six is a shim. `meter` is the lux that sets the exposure at every value of the `exposure` line but `off` | No change. The unit deletes none of the six optional fields |
+| Lights | `Light3D` is one type in physical units (A-24): `lumens` and `range` for a point, a spot and an area light, and `lux` for a sun. Any light may carry `linearColour?: LinearColour3D`, `shadow?: boolean`, `flicker?: { amount: number; speed: number; seed?: number }` and `lamp`, which is `exterior` or `interior`. A spot carries `cone: { inner: number; outer: number }`. The two are the cosines of its half-angles, as `innerCos` and `outerCos` of today's retro light are, so `inner` is the larger number. A sun may carry `kelvin`, `ambient`, `sunKey` and `shadowRadius`. `sunKey` is the sun key of the baked light field, and it overrides `atmosphere.lightKey` when set. `shadowRadius` is the half-width in metres of the orthographic sun shadow map around the focus, and it defaults to 8 in the retro light. None of those eight optional fields is a shim. The shim is `retro?: { strength: number; radius?: number }`, which keeps the numbers of today's Vintage lights. The schema asks for `radius` on a point, a spot and an area light and takes none on a sun, whose reach is `shadowRadius` | The `retro` block is deleted from the type and, in the file's version step, from every file. The documented conversion from `lumens` and `range` is the only way. The eight optional fields stay, and a cone stays two cosines |
+| Material textures | `Material3D` is one type (A-24) with two shims. Beside `colour` and `emissive` it carries `linearColour?: LinearColour3D`, the exact three numbers of the colour, and `emissiveStrength?: number`, which is 1 when left out. Neither is a shim. `retro` is a partial `RetroMaterial3D`. It holds `texture`, the name of the picture that Vintage makes for itself in a shader, in `material-shaders/material.ts` today, with `shine`, `tint` and `linearTint?: LinearColour3D`, the exact three numbers of `tint`. The 22 stock files carry their colour in the top-level `linearColour` and write no `tint` and no `linearTint`. That pair stays the retro override, for a file whose own colour is not the one that the retro light was approved with. `physical` is a partial `PhysicalMaterial3D`. It holds `directOnly: boolean`, `calibration: boolean` and `baked: string`. It holds the four numbers that Modern keeps apart for a material: `albedo?: LinearColour3D`, `emission?: number`, `roughness?: number` and `normalStrength?: number`. `emission` is one number and no colour, because its shader takes one. It holds the tile that Modern makes for itself, in `material-settings/tiles.ts` today, as `tile?: string` and `referenceRoughness?: number` | Both blocks and both generators are deleted. `linearColour` and `emissiveStrength` stay. Every material reads one set of prepared texture files under every preset. A shader feature is on when the material carries the map or the value that needs it. What a look needs beyond that, it works out from the material and the pass settings |
+| Hybrid screen | `LookSettings3D.hybridScreen` is the fourth shim, off by default. Behind it are the hybrid screen and the hybrid CRT and LCD part of `reconstruction/shaders.ts`. The rest of that file is Vintage's display stage | The setting and the hybrid code are removed from this repository. Vintage's display stage stays. Only the generic `crtFilter` and `lcdFilter` and the `ScreenFilter` seam stay public |
+
+**Rules that already hold at Gate A.** The refactor makes them, and M4A.0 changes none.
+
+- **A preset is data.** `qualityPresets3D`, `lightPresets2D` and `cameraPresets3D` are frozen tables, and
+  the `vintage` and `modern` presets are `look3D` files. Choosing a preset writes its values. An override
+  made afterwards stays until the game chooses a preset again. `preset` in a file is a label for people,
+  and nothing is read through it. So settings typed out by hand with a preset's values draw the same frame
+  as the preset chosen by name (M4A.0-3), and nothing in the renderer can depend on a preset's name.
+- **The live toggle stays.** `?look=`, the `look` action and `Render3D.setLook`, which takes the place of
+  the companion's `setLook3D`, apply a preset or a partial change. A switch turns nodes on and off in the
+  one graph. A node that goes off frees its GPU memory, so the count that RST-47 reads still returns to
+  within 1 MB.
+- **The bound is capability.** A float target, a compute pass and a storage buffer need WebGPU, and WebGL2
+  still turns on no extension. `fit` sets a line that the device cannot run to the value that it can. On
+  WebGL2 that is the line's `low` value, which may be the larger number, as 16 is for `shadowReach`. The
+  file keeps its value, so the same file gives more on a better device. `lowered` names the line, the
+  value asked for, the value drawn and the reason, and the shell prints it beside the setting. It throws
+  nothing. A value outside a line's own range is still a problem that names the line.
+- **A look that is not mounted is turned down, never refused.** A `look3D` file may name a `lighting` whose
+  look the game did not put in `looks`, such as `physical` in a game that imports only `/vintage`.
+  `module3D` then draws with the first look of `looks`. `lowered` gets one entry with `pass: 'lighting'`,
+  the file's value in `from`, that look's `lighting` in `to`, and the reason. Nothing throws, and the file
+  keeps its value. This takes the place of RST-113's refusal. `looks` with no look at all is still an error
+  when the plan is built.
+- **Budgets belong to presets.** The tier table and the worst-case sets describe each preset as shipped. A
+  preset with no override still fits its caps by construction, RST-48 asserts its exact set, and the device
+  gates measure it (K17). `modernTiers3D` keeps its ten budgets, and nothing reads one while it draws. A
+  game that overrides a pass setting has left the preset and owns its frame time. Dynamic resolution and
+  the fallback order still run for that game.
+- **The fallback order, read with presets.** A late frame lowers the resolution scale, then applies the quality
+  preset below, then applies the `vintage` preset where the game's build holds that look. Each step is said
+  once in the debug window. A step changes what is running and never a saved file.
+- **Tree-shaking follows looks.** A game's build holds the nodes and shaders of the looks in its `looks`,
+  and of the nodes it adds itself. A game that imports only `/vintage` ships no Modern shader, which is
+  what RST-45 protected. A bundle test of the refactor holds it.
+- **Never in the state.** No look setting, quality setting or override is in `state.game`. RST-46 widens: a
+  recorded play gives the same hash at every tick under any settings (M4A.0-5).
+- **One cap sizes the canvas.** The canvas has `Math.min(devicePixelRatio, cap)` device pixels for one CSS
+  pixel. `cap` is the `pixelRatio` cell of the level that runs, when the look has one. When the cell is
+  left out, `cap` is the number that the shell gave to `Stage.limitPixelRatio`: 1 for `low`, 1.5 for
+  `medium`, and no cap for `high` and `ultra` (`pixelRatioCap`,
+  `packages/shell/src/features/stage-open/open.ts:41`). The two are never joined, so a cell of 1.5 on
+  `low` gives 1.5 and not 1. No preset writes the cell. The tier table's caps (`1.5`, `2` and `2` today, since `modernTier3D` returns `low`, `medium` or `high`, with
+  `2.5` kept in the `ultra` cell) reach a canvas in `examples-3d/modern` alone, which sets the four cells in
+  both of its looks.
+- **`gridLines` is a size of the look, and no line of a level.** `module3D` sizes the scene targets by
+  `gridLines / Math.min(width, height)`, and the screen pass of the look scales the picture up to the
+  canvas. With a grid, nobody reads `resolutionScale` and `minimumScale`, and the trace says so. Left out
+  or 0, the targets have the size of the canvas times `resolutionScale`. So the physical light on the grid
+  of 360 lines is one file, `lighting: 'physical'` with `gridLines: 360`, and no unit adds a setting for it.
+- **Under the retro light, `bloom` is a flag.** The retro light has no bloom chain. Its screen pass draws
+  a halo of its own. With `lighting: 'retro'`, any `bloom` above 0 turns that halo on and 0 turns it off.
+  The number of steps is not read. No `bloom-down` and no `bloom-up` node joins the graph, because both
+  belong to the physical light and read its colour picture of 16 bits. The `vintage` preset writes
+  `bloom: 1` at each level.
+- **The meter of the air sets the exposure.** `Atmosphere3D.meter` is the lux that the exposure takes, for
+  `areas`, `reduction` and `bloom-histogram` alike. The composite then multiplies by 1 in place of the
+  measured light (`packages/modern-3d/src/features/temporal-aa/post.ts:48`). The pass that the `exposure`
+  line names still runs, and its result changes no pixel. `exposure: 'off'` is the one value that reads no
+  meter: the exposure is 1, and no pass measures.
+- **One rule says which colour a material takes.** The retro light takes `retro.linearTint`, else
+  `retro.tint`, else `linearColour`, else `colour`. The physical light takes `physical.albedo`, else
+  `linearColour`, else `colour`. `automata check` holds `colour` to the rounding of `linearColour`, and
+  `tint` to that of `linearTint`. The glow of the retro light is `emissiveStrength`, and it is 0 when
+  `emissive` is `#000000`. The glow of the physical light is `physical.emission`, else the same number.
+- **One rule says which colour a light takes.** For a sun the physical light takes `kelvin`, else
+  `linearColour`, else `colour`. The retro light takes `linearColour`, else `colour`, and so do both lights
+  for a light that is no sun. A light with both `kelvin` and `linearColour` is a problem in
+  `automata check`.
+- **A cone is two cosines, and a flicker has a seed.** `cone.inner` and `cone.outer` are packed as the
+  file holds them, with no `Math.cos` on the way, and both lie between -1 and 1. A `flicker` multiplies
+  the strength by `Math.max(0, 1 + amount * Math.sin(time * speed * 2 * Math.PI + seed))`. `seed` is a
+  phase in radians, and it is 0 when left out. Less motion holds the flicker still.
+- **The retro light reads its mood from the file, never by its name.** The `vintage` preset has five
+  `atmosphere3D` files, `vintage-day` to `vintage-fog`. The `modern` preset has six, `day`, `dusk`, `night`,
+  `rain`, `fog` and `day-outdoors`, and they leave the six optional fields out. Any look may name any file.
+  The table gives its field to each value that Vintage took from the name of a mood, and to
+  `ambientStrength`, which a game gave beside the mood.
+
+| What Vintage reads today | In `atmosphere3D`, from `vintage-day` to `vintage-fog` |
+|---|---|
+| The daylight colour of the mood | `daylight`, three linear numbers |
+| The zenith and the horizon of the sky | `sky.top` and `sky.horizon`. `fog.colour` holds the horizon's three numbers |
+| The haze | `fog.density`. `height` and `falloff` are 0 |
+| The knee of the lamps | `knee`: 0.3, 0.3, 0.83, 0.55 and 0.3 |
+| The glow, dimmed by day | `gains.emission`: 0.42 in `vintage-day`, and 1 in the other four |
+| The light that a glowing surface gives back by day | `emissiveReflection`: 0.24 in `vintage-day`, and left out in the other four |
+| The cool and warm tone of dusk, and its low horizon | `lowSun`: 1 in `vintage-dusk`, and left out in the other four |
+| The drops, the wet ground and the screen of rain | `rain`: 1 in `vintage-rain`, and 0 in the other four. Any value above 0 counts |
+| The name of the mood as the key of the baked light field | `lightKey`: `day`, `dusk`, `night`, `rain` and `fog`. A sun's `sunKey` overrides it |
+| The ambient strength that a game gives beside the mood | `ambientStrength`. The five files leave it out, which is 1. Three examples hold their own: 1, 0.78, 3.7, 2.35 and 1 from day to fog in `examples-3d/looks`, 2.8 at night in `examples-3d/sectors`, and 1.45 in `examples-3d/physics` |
+
+**Rules for what M4A.0 itself does.**
+
+- **The shims go together, and no fifth appears.** One merge deletes all four. The refactor's shim test
+  then holds an empty list, and it still fails on a planted block.
+- **Shared textures are cleared assets.** Each texture that replaces a procedural material comes in through
+  `asset prepare` with its `SOURCE.md` row and its clearance (K12, K23). The unit lists the files, their sizes
+  and their sources for the owner before it merges. Which prepared copy of a picture is bound follows a
+  setting, never a look's name. The copies are the full-size one, the one pre-filtered for the native grid and
+  the optional palette one.
+- **The pictures change, so the owner approves them.** Deleting the generators changes approved frames. The
+  owner approves new target pictures for `/looks/` and `/modern/` before the unit's first shader commit, as K24
+  asks. The set covers both presets on the shared textures, and the mixes that the unit goes through. There
+  is at least one mix for each direction: the retro light with a pass that only the `modern` preset turns
+  on, and the physical light on the native grid with `edges`. The native grid is the refactor's
+  `LookSettings3D.gridLines: 360`. So the second mix is one file with `lighting: 'physical'`,
+  `gridLines: 360` and `edges: true`, and it needs no new setting. A mix with no approved picture still
+  draws. It is no target picture, and the trace names what it left out. The unit's frames become the
+  baselines at its gate.
+- **A player's controls wait on a mockup.** A game sets overrides in its files and in its code. A settings row
+  that lets a player change one pass setting needs a mockup approved at real device sizes first (K14).
+
+**The hybrid screen leaves this repository.** M4A.0 deletes the `hybridScreen` setting, the hybrid screen
+behind it, the hybrid CRT and LCD part of `reconstruction/shaders.ts` and the half of RST-26 that tests
+them. The rest of that shader file is Vintage's display stage. It is not touched, and it keeps its bilinear
+scaling and its soft bloom. The unit merges before M5.0, so the first published 3D package never holds the
+hybrid code. What stays public is generic and MIT: `crtFilter` and `lcdFilter`, written from signal
+equations and off by default, on the `ScreenFilter` seam, over 2D and 3D pictures. The refactor's unit A-25
+builds and tests them. A custom hybrid CRT and LCD reconstruction is a private `ScreenFilter`, kept in a
+private package outside this repository. The roadmap's M4B.8 shows, outside this repository, that it plugs
+in through the public seams alone. This repository holds none of its code, names, settings or pictures,
+and no public test depends on it.
+
+**M4A.0 is done when these pass.** They take no RST number, because the RST numbers after RST-121 are given out
+by units outside this file. Each check names a symbol, a shader feature or a behaviour. None names a file
+path, because the refactor has moved and renamed every file of `main` by Gate A.
+
+- **M4A.0-1.** Browser, both backends: under the `vintage` preset and under the `modern` preset, each material
+  of the shared table binds the same texture bytes for the same prepared copy. The test hashes what each binds,
+  as RST-111 does. Every texture that a material binds in a frame was loaded from a prepared file, and the
+  test finds none that code filled with pixels at run time. The composed text of every program of both
+  presets holds none of the generators' functions, which the unit's description lists by name. No export,
+  type, schema field or content file holds `RetroMaterial3D`, `PhysicalMaterial3D`, or a `retro` or
+  `physical` block of a material. Every shared texture passes `tests/no-content.test.ts` (RST-84).
+- **M4A.0-2.** Node, and browser on both backends: the unit commits its list of mixes. It holds at least
+  each setting of `modern` laid alone over `vintage`, and each setting of `vintage` laid alone over
+  `modern`, `gridLines: 360` among them. Each mix builds a graph and draws, and none throws. For each one
+  the trace names what was left out, and `automata check` writes a note and no problem. A mix with a target
+  picture matches it.
+- **M4A.0-3.** Browser, both backends: settings typed out with a preset's values give the same frame hash as
+  the preset chosen by name, for both look presets and for each quality preset the backend can run.
+- **M4A.0-4.** Node, and browser on both backends: the refactor's tests of the settings pass with no change
+  to what they assert. A line of `PassSettings3D` changed alone changes what the refactor's table names for
+  that line, and nothing else. Each of `gridLines`, `jitter`, `ditherFades` and `splatSky` changed alone
+  changes what the refactor names for it. On WebGL2, `lowered` names each line that `fit` set to its `low`
+  value with its reason, `clusteredLights` among them and `shadowReach`, which goes from 8 to 16. The
+  three sizes `pixelRatio`, `resolutionScale` and `minimumScale` are kept as the file has them. The file
+  keeps its value and nothing throws. A game with only `vintageLook3D()` and a file with
+  `lighting: 'physical'` draws with the first look, and `lowered` holds the one entry with
+  `pass: 'lighting'`.
+- **M4A.0-5.** Node and browser: a recorded play gives the same hash at every tick under both look presets,
+  under each quality preset and under ten sets of overrides drawn from a committed seed.
+- **M4A.0-6.** Node: after the version step no content file holds a `retro` or `physical` block of a
+  material, a `retro` block of a light or a `hybridScreen` setting. Running the step a second time changes
+  no byte. The shim test holds an empty list and fails on a planted block. A light that had a `retro` block
+  draws through the documented conversion from `lumens` and `range`.
+- **M4A.0-7.** Node and browser: the refactor's tests of `LightPasses2D` with `lightPresets2D`, and of the
+  five `cameraPresets3D`, pass with no edit. The unit changes no file of the 2D light or of the camera rig.
+- **M4A.0-8.** Node: the schema snapshots of `Atmosphere3D` and `Light3D` differ from those of Gate A by
+  the `retro` block of a light alone. `daylight`, `knee`, `emissiveReflection`, `lowSun`, `lightKey` and
+  `ambientStrength` stay on an atmosphere, each optional. `linearColour`, `shadow`, `flicker` with its
+  optional `seed`, and `lamp` stay on a light. `cone` stays on a spot, as two cosines. `kelvin`, `ambient`,
+  `sunKey` and `shadowRadius` stay on a sun. The snapshot of `Material3D` differs by its `retro` and
+  `physical` blocks alone, and `linearColour` and `emissiveStrength` stay. The snapshot of
+  `LookSettings3D` differs by `hybridScreen` alone, and `gridLines`, `jitter`, `ditherFades` and
+  `splatSky` stay. `bark` stays in `Placement3D` and `FigureOptions3D`. The snapshot of `PassSettings3D` is equal, with its
+  21 lines, of which `pixelRatio` alone is optional.
+- **M4A.0-9.** Node and browser: no export, type, schema field or content file under `packages/` holds the
+  name `hybridScreen`. The composed text of every Vintage program holds none of the hybrid CRT and LCD
+  functions, which the unit's description lists by name, and it still holds the display stage's own.
+  Vintage still draws that stage: its bilinear scaling and its soft bloom give the frames approved for the
+  unit, and what stands of RST-26 without the hybrid screen passes. `crtFilter` and `lcdFilter` pass their
+  own tests with no edit. The private names check passes on the unit.
+- **M4A.0-10.** Owner: the gate shows `/looks/` and `/modern/` beside the approved target pictures on a phone,
+  a tablet and a computer, with the pictures of the mixes and the list of shared textures and their
+  clearance. The unit merges after the owner's go, and before M5.0.
+
+### What M4A.0 supersedes
+
+Each rule in the first column stands as written for the work named in the second. The third column says what
+replaces it and from when. The refactor replaces most of them before Gate A, with every frame held equal.
+M4A.0 replaces the rest after it.
+
+| Rule | Stands for | What replaces it, and from when |
+|---|---|---|
+| L5, and L9 of the companion: two looks, kept apart behind two adapters | R1 to R5-6 and RF-1 to RF-13 as built. Their frames stand through Gate A | From A-23 and A-24a of the refactor, before Gate A: one render graph. `vintage` and `modern` are starting presets of one flat `LookSettings3D`. The live toggle applies a preset |
+| K9: the look decides the whole frame, and an area carries one lighting for each look | the same | From A-24a, before Gate A: one `LookSettings3D` value still decides a whole frame, and no frame mixes two by area. From M4A.0: an area carries one physical lighting, which every preset reads, because `Light3D.retro` is gone |
+| K15, and the tier table's note on Desktop Ultra: Ultra is not a fourth setting | Phase 1 as built | From A-24a and A-24b, before Gate A: `ultra` is the fourth starting preset of `qualityPresets3D`, offered where `fit` turns down nothing in it |
+| K16: on WebGL2, Modern runs the Low set only | Phase 1 as built | From A-24b, before Gate A: the WebGL2 column of the capability matrix is a capability bound, not a tier. `fit` applies it line by line and `lowered` reports it. With the `modern` preset, each line that differs from its `low` value is set to that value, and the three sizes `pixelRatio`, `resolutionScale` and `minimumScale` are kept. That still leaves `low` alone. WebGL2 still turns on no extension, for `warmPipelines` too (RST-85) |
+| K30 of the companion, and RST-112: the settings are a union on `lighting`, and a knob of the other model is refused | RF-9 as built | From A-24a, before Gate A: one flat type. The two settings types and their `RangeError` are deleted, and no setting is refused because of another. A-24b proves it with a mix in each direction. A value outside a line's own range is still a problem |
+| RST-113 of the companion, its last sentence: settings that ask for physical lighting with only the retro adapter handed in throw | RF-9 as built | From A-24a and A-24b, before Gate A, by section 5.2 of the refactor: a `look3D` whose `lighting` names a look that is not mounted in `looks` falls back to the first included look, and `lowered` records one entry with `pass: 'lighting'`. It never throws. The rest of RST-113 stands |
+| RST-45: neither look package imports the other | RF-9 as built | From A-09, before Gate A: one package with `/vintage` and `/modern`, which never import each other. A build holds the looks in `looks`, and a bundle test fails on a shader of the other look |
+| RST-46: one hash in both looks and at every tier | unchanged | It stands, and it widens to any settings, preset or override |
+| RST-47: a look switch frees the old pipeline's GPU memory | Phase 1 as built | From A-24a, before Gate A: a switch turns nodes on and off in the one graph. A node that goes off frees its memory |
+| RST-48, RST-54 and the tier table: exact sets and caps for each tier | Phase 1 as built | From A-24a and A-24b, before Gate A: they hold for each preset of `qualityPresets3D` with no override, and `modernTiers3D` keeps its ten budgets. The table's pixel-ratio cap is the one row that no preset holds: `pixelRatio` is an optional line that every preset leaves out, so the shell's cap sizes the canvas. A game that overrides a line owns its frame time |
+| `effectQuality3D`, and the half of `modernTiers3D` that says which pass a tier may run | Phase 1 as built | From A-24a and A-24b, before Gate A: the 21 lines of `PassSettings3D`. `effectQuality3D` is deleted with its test case, because no renderer reads it |
+| RST-53, and the fallback order in the rules for tile-based renderers: it ends at Vintage | Phase 1 as built | It ends at the `vintage` preset, where the build holds that look |
+| RST-26, RST-60, R2-6, K24 and the `hybrid-screen` part: the optional hybrid screen | R2-6 as built, until M4A.0 merges | From M4A.0: removed from this repository, with the hybrid CRT and LCD part of `reconstruction/shaders.ts`. `crtFilter` and `lcdFilter` are the public CRT and LCD, tested under A-25 of the refactor. Less motion reaches them through each filter's `safe` values |
+| Look A's materials row, and Modern's `material-settings` tiles: procedural materials | R2-4 and R5-1 as built, through Gate A | From M4A.0: both generators and the `Material3D.retro` and `Material3D.physical` blocks are deleted. Every material reads one set of prepared, cleared texture files |
+| Vintage lights in `strength` and `radius` | R2-4 as built, and through Gate A in the `Light3D.retro` block | From M4A.0: the block is deleted. The documented conversion from `lumens` and `range` is the only way |
+
+### Additions to Modern Phases 2 to 8
+
+Each addition lands in the unit of its phase. Phase 6 gains nothing here. Phase 4 gains nothing and loses
+one thing, which the note under the table records. Where the refactor has made a contract or a seam before
+Gate A, the phase adds only what uses it.
+
+| Unit | Phase | Added on 2026-12-22 |
+|---|---|---|
+| R5-10 | 2, atmosphere and weather | Localized `FogVolume` shapes: a box, a sphere or a custom shape of fog placed in a scene, for ground mist, room smoke and a shaft in a doorway. A volume may name a custom volumetric fog shader |
+| R5-11 | 3, reflections and real-time global illumination | Floating-point `.hdr` and `.exr` environment maps, decoded and then filtered at run time for split-sum image-based light. Bicubic filtering of lightmaps. Baked shadows that take the tint of the clear thing the light passed through, such as stained glass and leaves |
+| R5-13 | 5, materials and decals | Per-material `nextPass` stacking, with an optional `grow`. The Phase 5 users of four seams that the refactor has made: `stencil`, `globalUniforms` and `instanceUniforms` (A-24c), and `warmPipelines` (A-21a). The phase adds no second API for any of the four |
+| R5-15 | 7, post and the camera | Per-camera and per-volume overrides of `atmosphere3D` and of the physical camera, blended smoothly. Chromatic aberration as a configurable option that a game opts into, off under Less motion. The choice of whether a preset turns on `deband`, the `grade` control that A-24c of the refactor has made |
+| R5-16 | 8, effects, characters, tracing and sound | For GPU compute particles, as presentation only: trails, collision with the depth buffer and with a heightmap, sub-emitters and attractors. The `physicalBone` ragdoll blend, on the `modifiers` list of A-28a. Effects on a bus, HRTF panning, occlusion by walls, reverb and Doppler, on the `audioBusLayout` and the sound sources of A-27c and A-27d. Walkers that cross a `navigationLink3D` and steer round a `navigationObstacle3D` by RVO, where M4A has not added it |
+
+**What the refactor and M4A.1 hold instead.** The first wording of this section listed these under a phase.
+Each is made earlier, so the phase's unit does not build it.
+
+| Was listed under | Thing | Made by |
+|---|---|---|
+| R5-13 | The stencil pass API | A-24c: `stencil` on `DrawState`, on `Material3D` and on `RenderNode3D` |
+| R5-13 | Global and per-instance shader uniforms | A-24c: `globalUniforms` with `setGlobalUniform3D`, and fields marked `per: 'instance'` with `instanceUniforms` |
+| R5-13 | The pipeline pre-warming manifest | A-21a: `warmPipelines`, the kind `pipelines` and `automata shot --pipelines` |
+| R5-15 | Debanding of the final output | A-24c: `deband` in the settings of `grade`, off by default |
+| R5-16 | The ordered modifier stack | A-28a: the `modifiers` list, with `twoBoneIK` on today's solver. M4A.1: the solvers for `lookAt`, `aim`, `fabrikIK`, `splineIK`, `springBone` and `boneConstraint` |
+| R5-16 | Humanoid retargeting | A-17c: `boneMap` with `HumanBone3D` on a base figure template. M4A.1: the modifier `retarget`, through two bone maps |
+| R5-16 | Tracks for any property | A-28a: `propertyTracks` in `clip3D` and `clip2D` |
+| R5-16 | Blend spaces | A-28a: `blendSpaces` with `blendWeights3D`, on a line and in a field |
+| R5-16 | The bus layout and the four audio combinators | A-27c: the kind `audioBusLayout`, with routing and gain, and the sources `randomizer` and `playlist`. A-27d: the sources `synchronized` and `interactive`, with `tempo`, `transitions` and stingers |
+| R5-16 | Navigation links and obstacles as data | A-28b: the components `navigationLink3D` and `navigationObstacle3D`, their checks, and the links in the built file |
+
+**Phase 4, R5-12, after Gate A (2026-12-22).** The owner excluded distant billboarding at run time. No prop
+is swapped for an impostor card at a distance, and Phase 4 blends no impostor views. A far prop keeps real
+geometry at each of its levels of detail. The
+[3D re-review of 2026-12-21](../audits/2026-12-21-3d-re-review.md) found that distant props turn flat, and
+`docs/superpowers/audits/2026-12-21-3d-re-review.md:20` asks for real geometry at both `lod0` and `lod1`.
+The owner's decision of 2026-12-22 made that the rule for Phase 4. It covers R3-4's far card too. The
+`impostors` part is not built, and the phase's budget note re-plans its 200 lines (K20). The 16-view atlas
+that `asset prepare` writes stands as a prepared file (RST-94). No frame draws it.
+
+**Rules that hold for every addition.**
+
+- Each rendering addition is a render node or a `ScreenFilter` on the one render graph. Each authored thing
+  is a content kind. Both are the shapes the refactor gives the later phases. None adds a pipeline or a mode.
+- Each one is off or absent by default, in every preset. A scene that does not use an addition draws the same
+  frame before and after the unit that brings it. Tinted baked shadows are the one exception, under R5-11.
+- Each one is bounded by capability, as every setting is from the refactor on. `fit` turns it down on a
+  device that cannot run it, and `lowered` says why.
+- The eight phases stay eight (K20). An addition's parts, line budgets and pass counts, and the value each
+  quality preset gives it, are planned estimates. The phase's budget note fixes them, and the owner approves
+  that note before the phase opens. The note adds the phase's rows to the capability matrix and the phase's
+  passes to RST-48's lists. No Phase 1 number changes.
+- No dependency joins without the owner's leave.
+- A name in code font that the refactor has made is that name. Any other is a working name. Each unit fixes
+  its exported names under the repository's naming rule, with a `2D` or `3D` ending wherever both forms can
+  exist.
+
+**R5-10, Phase 2.** A fog volume is written into the froxel fog's grid, inside the one compute group that fog,
+clouds and the sky's tables already share, so it adds no group. A custom fog shader is a `shader` content file,
+held to the refactor's rules for one. What a volume draws where froxel fog is off is set in the phase's budget
+note. This phase's fog is also the first node that reads `fog.height` of `atmosphere3D`, which the refactor
+holds at 0 until then.
+
+**R5-11, Phase 3.**
+
+- `environment light` and the asset door read `.hdr` and `.exr` files as floating-point pictures. The phase's
+  budget note names which `.exr` compressions are read. A decoder of our own is the default, as K4 chose for
+  JPEG, and a decoding dependency needs the owner's leave.
+- The split-sum filter runs when an environment map loads or is swapped, never every frame. RST-48's rule that
+  no pass updates a reflection probe in a frame stands.
+- Bicubic lightmap filtering is a setting. It changes how a lightmap is read, not what is baked.
+- Tinted baked shadows change what `environment light` writes for any scene with a clear material between a
+  light and a surface. The unit bakes every example again, and the owner approves the new pictures at the
+  phase's gate.
+- `reflections` becomes a line of `PassSettings3D` here, with the pass that reads it. The refactor keeps the
+  name for this phase, and no pass setting lives outside `PassSettings3D`.
+
+**R5-13, Phase 5.** The refactor makes four seams before Gate A, and this phase uses them. It adds `nextPass`
+and `grow`, and no second API for a stencil, a uniform or pre-warming.
+
+- **New here.** `nextPass` names a second material that is drawn over the same mesh, and `grow` moves that
+  pass out along the normals. Together they give an outline, a hit flash, a Fresnel highlight and an X-ray
+  view as data. Each pass is a draw call and counts against the preset's cap. The budget note caps the
+  length of a chain.
+- **The stencil, used.** `stencil` on a material and on a render node exists from A-24c of the refactor, on
+  both backends. A `nextPass` chain writes and tests it. So an outline shows through a wall, and a mask or
+  a portal needs no extra render target.
+- **Global and per-instance values, used.** `globalUniforms` with `setGlobalUniform3D`, and fields of a
+  `shader` file marked `per: 'instance'` with `instanceUniforms`, exist from A-24c. Phase 5 declares the
+  names that its materials read, such as wetness and wind. It marks the fields that vary for each instance,
+  such as tint and wear, so one draw call varies them. A block holds at most 16 numbers, as the refactor
+  rules. Both are presentation. They may read the state, and nothing in the state reads them.
+- **Warm pipelines, used.** `warmPipelines` and the kind `pipelines` exist from A-21a. Phase 5 adds its
+  programs to each look's manifest: one entry for each pass of a `nextPass` chain and for each material
+  variant, with the whole key that the refactor asks of an entry. A game writes its own list to
+  `config/pipelines.json` with `automata shot --pipelines`, from what a shot has seen. `environment build`
+  writes no pipeline list. The file is a hint. Without it a program compiles at first use, and no picture
+  changes. On WebGPU, warming calls `createRenderPipelineAsync`. On WebGL2 it turns on no extension and
+  compiles one program between two frames of the loading screen (RST-85, K16).
+  `KHR_parallel_shader_compile` stays off. Only a later decision of the owner could allow it, and no phase
+  assumes one.
+
+**R5-15, Phase 7.**
+
+- A camera or a volume in a scene may carry a partial `atmosphere3D` and partial physical-camera settings,
+  which are aperture, shutter and sensitivity. The renderer blends them in and out by weight as the shot
+  changes or as the camera enters the volume. The blend is presentation and is never in the state. It
+  builds on the refactor's `atmosphere3D`, `CameraRig3D` and `SecondView3D`, and adds no second camera stack.
+- Chromatic aberration is a `ScreenFilter` that a game opts into. Its strength is 0 until a game raises it.
+  The game sets it across the whole range, with no cap that holds it to a faint value. With Less motion on,
+  the filter's `safe` values turn it off, whatever its setting says.
+- Debanding needs no code here. `deband` is a control of `grade` from A-24c of the refactor. It is a fixed
+  pattern of less than one 8-bit step, anchored to the pixel and still from frame to frame, that costs no
+  pass and is off by default. Phase 7 only decides whether a preset turns it on. That changes approved
+  frames, so the choice goes in the phase's budget note with the owner's approval of the new pictures.
+  Until then it is off in every preset, which keeps RST-22's frame.
+- `motionBlur` becomes a line of `PassSettings3D` here, with the pass that reads it. The refactor keeps the
+  name for this phase.
+
+**R5-16, Phase 8.** The refactor and M4A.1 hold the data and the first solvers. This phase adds four things
+on top of them.
+
+- **Particles.** Trails, depth and heightmap collision, sub-emitters and attractors belong to the GPU compute
+  particles only, inside the particles' one compute group. They are presentation. No rule reads a particle,
+  a hit on the depth buffer feeds nothing back to physics, and none of it enters a hash. The seeded,
+  closed-form `emitter` of the refactor (A-25f) stays the way to make a burst that play or a replay depends
+  on.
+- **The ragdoll blend.** A figure's ordered `modifiers` list exists from A-28a of the refactor, and the
+  order is the whole contract. Its kinds are `twoBoneIK`, `lookAt`, `aim`, `fabrikIK`, `splineIK`,
+  `springBone`, `boneConstraint`, `retarget` and `physicalBone`. A-28a moves joints with `twoBoneIK`. M4A.1
+  adds the solvers for `lookAt`, `aim`, `fabrikIK`, `splineIK`, `springBone` and `boneConstraint`, and
+  `retarget` through two bone maps. Phase 8 adds the last kind, `physicalBone`. It hands joints to the
+  physics, up to a whole ragdoll, and blends back. It uses Rapier 3D, which the physics package already
+  ships, so no dependency joins. It loads only for a figure that lists it. Its bodies are stepped in the
+  tick with the game's other bodies, so a replay holds them. A figure that lists no modifier keeps its pose
+  numbers (RST-36). The unit places the part under the layer rules in force then.
+- **Sound.** The kind `audioBusLayout` and the sources `randomizer`, `playlist`, `synchronized` and
+  `interactive` exist from A-27c and A-27d, with routing and gain. Phase 8 adds what a bus does to its
+  sound: a list of effects on a bus, such as an equaliser, a reverb, a low-pass and ducking. It also adds
+  HRTF panning, occlusion by walls, convolution reverb by sector and Doppler, as the capability matrix
+  lists them, on the same buses and sources. `sound.heard` of the refactor then gives `wall` as a reason.
+  None of it enters the simulation, and a replay sounds the same. Sound stays outside the look, as before.
+- **Navigation.** The components `navigationLink3D` and `navigationObstacle3D` exist from A-28b, with their
+  checks and the links in the built file. Phase 8 adds the run-time work, where M4A has not already added
+  it. A walker finds a route across a link and plays the move, for a jump, a ladder, a climb or a portal.
+  RVO steering takes walkers round each other and round a `navigationObstacle3D`. Both are simulation,
+  unlike the rest of this phase. They run in the tick with deterministic maths, and the replay hash holds
+  them.
+
+### What stays outside this spec
+
+The fifth bundle of the comparison is not 3D work, and no phase here holds it. It is stable `ResourceUID`
+references kept in each asset's `.meta.json`, overrides in `automata.json` scoped by tag, action buttons in the
+Inspector, debug monitors for extensions, 9-slice skinning for UI panels, and context keys, plurals and
+right-to-left layout for translated text. The framework refactor's contracts and the roadmap's M4A and M5
+milestones own them. Step 23 only stays compatible with them. Every file that an addition above names, whether
+a texture, an environment map, a clip or a sound, is named as every other asset is. A stable id therefore
+reaches it with no change to a phase.
+
+The refactor's development bridge, `Remote`, is outside this spec too, and no unit here touches it. It keeps
+its 55 methods and its one topic, `develop.monitors`. `sound.preview` is one of the 55. The refactor's
+A-30c makes it, for the adaptive audio of its F-25. Two of those methods are the read seams that a tool
+uses for this section. `render.look` answers the look, its `lowered` list and the declared `globalUniforms`.
+`plan.order` answers the order of the plan and the declared monitor channels. M4A.0 and the phases add no
+method and no topic. What a phase turns down on a device shows in the same `lowered` list.
 
 ## Outcome
 
@@ -587,7 +1034,7 @@ kinds. For a model it runs these steps.
 | Clean | Drops the generator name, every `extras`, `copyright`, cameras, lights, unused nodes, images and buffers. Renames generator-named materials by role |
 | Normalise | Puts the asset in metres with `y` up and its pivot at the centre of its footprint on the ground. `--height`, `--longest` or `--scale` sets the size; with none, a size outside 0.05 to 50 metres is refused |
 | Simplify | Makes `lod0` and `lod1` by quadric edge collapse to triangle targets, keeping UV seams and silhouettes |
-| Impostor | Renders a hemi-octahedral impostor: a 4 × 4 grid of 16 views over the upper hemisphere, each 128 × 128 (64 × 64 for `prop-small`), in one 512 × 512 atlas of base colour with alpha and one of normal with depth. It is drawn by the software rasteriser in `asset-impostor`, so it needs no GPU and is the same bytes everywhere. From R3-4, `built-scene` draws the nearest single view as a camera-facing card beyond the class's far distance, under both looks. Blending three views with depth is Modern Phase 4 |
+| Impostor | Renders a hemi-octahedral impostor: a 4 × 4 grid of 16 views over the upper hemisphere, each 128 × 128 (64 × 64 for `prop-small`), in one 512 × 512 atlas of base colour with alpha and one of normal with depth. It is drawn by the software rasteriser in `asset-impostor`, so it needs no GPU and is the same bytes everywhere. From R3-4, `built-scene` draws the nearest single view as a camera-facing card beyond the class's far distance, under both looks. Blending three views with depth is Modern Phase 4. **After Gate A (2026-12-22):** the owner excluded distant billboarding at run time, so no far card is swapped in and Phase 4 blends none. The atlas stays a prepared file |
 | Collide | Fits the tightest of a box, a capsule or up to eight convex hulls, and sets the camera layer, `world` or `props`, explicitly in the manifest |
 | Textures | Downscales to the tier sizes with a box filter, dilates UV gutters eight layers, writes PNG. Base colour, normal, and one packed occlusion, roughness and metallic texture |
 | Budget | Checks triangles and texture memory against the asset's class, and fails over it |
@@ -961,6 +1408,13 @@ each splat from its normal and sets its scale and density by level of detail, in
 
 ### Two looks, kept apart
 
+**Amended 2026-12-22.** This section records the two-pipeline design that R1 to R5-6 built, and it
+stands for that work. The framework refactor puts both looks on one render graph as starting presets of one
+flat `LookSettings3D`, and makes the quality tiers starting presets. It does so before Gate A, with every
+frame equal. M4A.0 then deletes the four shims and both texture generators, and takes the hybrid screen out
+of this repository. [What M4A.0 supersedes](#what-m4a0-supersedes) lists each rule below that is replaced,
+and from when.
+
 **The seam.** M1's `Look3D` is one present shader. A rich look needs to own the frame, so the 3D package gains one
 port, in a new part, `frame-pipeline`:
 
@@ -1082,7 +1536,8 @@ framework's own temporal upscale.
 
 Desktop Ultra is not a fourth setting. It turns on when the level is High, WebGPU is present, the device has no
 touch screen, the game's modern settings say `"ultra": true`, and dynamic resolution has held 1.0 with a third of
-the frame to spare for 120 frames (K15).
+the frame to spare for 120 frames (K15). Before Gate A, the framework refactor (A-24a, A-24b) makes `ultra`
+the fourth starting preset of `qualityPresets3D`, as K15's row now says. M4A.0 changes none of the four.
 
 **Rules for Apple's tile-based deferred renderers.** They hold the pass counts above.
 
@@ -1192,7 +1647,7 @@ count or a size; "baked" means computed by `environment light`; "-" means off at
 | Deferred and mesh decals | mesh, 16 | 64 | 256 | 1,024 | mesh, 16 | 5 |
 | Weathering, wetness and puddles | wetness | all | all | all | wetness | 2 |
 | **Geometry** | | | | | | |
-| Levels of detail and impostors | yes | yes | yes | yes | yes | 4 |
+| Levels of detail and impostors. **After Gate A (2026-12-22):** levels of detail only. The owner excluded impostor cards swapped in at a distance | yes | yes | yes | yes | yes | 4 |
 | Hierarchical levels of detail by region | yes | yes | yes | yes | yes | 4 |
 | Compute frustum and culling against a single-pass depth pyramid | CPU frustum | CPU frustum | compute | compute | CPU frustum | 4 |
 | Indirect draws | - | - | yes | yes | - | 4 |
@@ -1238,6 +1693,7 @@ count or a size; "baked" means computed by `environment light`; "-" means off at
 
 Less motion keeps its M4 meaning under both looks: with it on, motion blur, the camera's part of depth of field,
 flare and screen shake are off, and temporal anti-aliasing stays, because it steadies the picture.
+From Phase 7, chromatic aberration is off with it too (added on 2026-12-22).
 
 **Sound is not a look.** It works the same under Vintage and Modern and follows the quality tier only. It lives in
 four new parts of the 3D package above M4-7's. Reverb impulses are made in code from a sector's volume and
@@ -1249,13 +1705,13 @@ and `music` assets.
 | Phase | Delivers | Gate |
 |---|---|---|
 | 1 | The render graph, HDR, PBR, baked lightmaps and irradiance volumes, image-based and sky light, the physical sun, cascaded shadows, clustered lights, height fog, water, exposure, ACES and AgX, bloom, temporal anti-aliasing and FXAA, dynamic resolution, ambient occlusion and GPU timing | 60 frames a second at High on the Pro Max and at Low on the SE, measured |
-| 2 | The Rayleigh and Mie sky, time of day, froxel fog, god rays, clouds and their shadows, weather, wetness and puddles | the same measurement, with fog and clouds on |
-| 3 | Reflection probes, hierarchical-depth and glossy reflections, planar reflections, specular anti-aliasing, screen-space and probe global illumination, specular occlusion | the same, with a lit room that changes when a lamp turns on |
-| 4 | Levels of detail, impostors, compute culling, indirect draws, meshlets, grass, wind and foliage | the same, in a scene of a million triangles before culling |
-| 5 | Height and detail maps, parallax, triplanar, layered materials, coat, anisotropy, sheen, iridescence, subsurface, transmission, decals and weathering | the same, on the material board example |
+| 2 | The Rayleigh and Mie sky, time of day, froxel fog, god rays, clouds and their shadows, weather, wetness and puddles. Added 2026-12-22: localized `FogVolume` shapes and custom volumetric fog shaders | the same measurement, with fog and clouds on |
+| 3 | Reflection probes, hierarchical-depth and glossy reflections, planar reflections, specular anti-aliasing, screen-space and probe global illumination, specular occlusion. Added 2026-12-22: floating-point `.hdr` and `.exr` environment maps with split-sum filtering at run time, bicubic lightmap filtering and tinted baked shadows | the same, with a lit room that changes when a lamp turns on |
+| 4 | Levels of detail, impostors, compute culling, indirect draws, meshlets, grass, wind and foliage. **After Gate A (2026-12-22):** no distant billboarding at run time. The owner excluded impostor card swaps, so a far prop keeps real geometry | the same, in a scene of a million triangles before culling |
+| 5 | Height and detail maps, parallax, triplanar, layered materials, coat, anisotropy, sheen, iridescence, subsurface, transmission, decals and weathering. Added 2026-12-22: `nextPass` stacking with `grow`, and the Phase 5 users of the refactor's `stencil`, `globalUniforms`, `instanceUniforms` and `warmPipelines` | the same, on the material board example |
 | 6 | Spot lights with profiles and cookies, area lights, light portals, soft, contact and capsule shadows | the same, at night |
-| 7 | Depth of field, motion blur, the physical camera, lookup tables, flare, temporal upscale and SMAA | the same, in photo mode and in play |
-| 8 | Compute particles, skin and eyes, morph targets, compute tracing and denoising, and the four sound parts | the same, with sound heard on headphones |
+| 7 | Depth of field, motion blur, the physical camera, lookup tables, flare, temporal upscale and SMAA. Lookup tables left this phase on 2026-12-21 (K36 of the companion). Added 2026-12-22: per-camera and per-volume `atmosphere3D` and physical-camera overrides, opt-in chromatic aberration, and the choice of whether a preset turns on the refactor's `deband` | the same, in photo mode and in play |
+| 8 | Compute particles, skin and eyes, morph targets, compute tracing and denoising, and the four sound parts. Added 2026-12-22: particle trails, collision, sub-emitters and attractors, the `physicalBone` ragdoll blend, bus effects on the refactor's `audioBusLayout`, and walkers that cross a `navigationLink3D` and steer by RVO | the same, with sound heard on headphones |
 
 **Measured on real hardware.** Playwright emulation cannot establish device performance, so every gate is run on
 the device itself, in iPhone Safari, through `automata measure`:
@@ -1293,7 +1749,7 @@ Escape to release it, through the one `look-input` reader #394 built. No example
 | `/world/` | replaced | `/world/` | the harbour as sectors: portals, the nav graph, a walker, anatomy on every edge | R3-1, R3-9 |
 | `/camera/` | replaced | `/camera/` | the shoulder camera in a yard of posts, railings and trees that never pull it in | R3-2, R3-9 |
 | `/orbit/` | rebuilt | `/orbit/` | the orbit camera in a sector room, with #409's whole-wall fade | R3-2, R3-9 |
-| none | new | `/props/` | prepared assets: levels of detail, the impostor as a far card (blended from Modern Phase 4), collision shapes, budgets | R3-3, R3-9 |
+| none | new | `/props/` | prepared assets: levels of detail, the impostor as a far card (blended from Modern Phase 4), collision shapes, budgets. **After Gate A (2026-12-22):** no far card is swapped in at run time, and Phase 4 blends none. The route shows real geometry at every level of detail | R3-3, R3-9 |
 | `/pose/` | replaced | `/pose/` | the procedural runtime on a real figure: gait on a slope and stairs, reach, look | R4-5, R4-8 |
 | `/capsule/` | rebuilt | `/capsule/` | the floating capsule course as sectors, walked by a real figure | R4-5, R4-8 |
 | none | new | `/troupe/` | a two-actor handoff and a four-actor ensemble with speech | R4-6, R4-8 |
@@ -1523,7 +1979,7 @@ raises a budget that exists.
 | 1 | `render-graph` 300, `frame-targets` 200, `tier-table` 150, `dynamic-resolution` 150, `gpu-timing` 120, `material-settings` 200, `pbr-shaders` 300, `pbr-shaders-low` 250, `pbr-surface` 250, `skinned-pbr` 150, `skinned-splats` 250, `lightmaps` 200, `irradiance-volumes` 200, `image-light` 250, `sun-sky` 200, `shadow-cascades` 300, `shadow-filter` 150, `light-clusters` 300, `forward-lights` 150, `height-fog` 120, `water` 300, `water-low` 150, `exposure` 150, `tone-map` 150, `bloom` 200, `motion-vectors` 150, `temporal-aa` 250, `fxaa` 100, `ambient-occlusion` 250, `look` 200, `rest` 60 | 6,150 |
 | 2 | `sky-atmosphere` 300, `time-of-day` 150, `froxel-fog` 300, `god-rays` 150, `clouds` 300, `weather` 250 | 1,450 |
 | 3 | `depth-pyramid` 150, `screen-reflections` 300, `reflection-probes` 250, `planar-reflections` 200, `specular-aa` 80, `screen-gi` 300, `probe-gi` 300, `bent-normals` 150 | 1,730 |
-| 4 | `detail-levels` 200, `impostors` 200, `gpu-culling` 300, `indirect-draws` 200, `meshlets` 300, `grass` 300, `wind` 150, `foliage` 200 | 1,850 |
+| 4 | `detail-levels` 200, `impostors` 200, `gpu-culling` 300, `indirect-draws` 200, `meshlets` 300, `grass` 300, `wind` 150, `foliage` 200. **After Gate A (2026-12-22):** the `impostors` part is not built, because the owner excluded impostor card swaps at run time. The phase's budget note re-plans its 200 lines (K20) | 1,850 |
 | 5 | `parallax` 150, `detail-maps` 150, `triplanar` 120, `anti-tiling` 120, `layered-materials` 250, `coat-sheen` 250, `subsurface` 250, `transmission` 200, `decals` 300, `weathering` 200 | 1,990 |
 | 6 | `spot-lights` 200, `area-lights` 300, `light-portals` 100, `soft-shadows` 200, `contact-shadows` 150, `capsule-shadows` 150, `ltc-tables` 100 | 1,200 |
 | 7 | `depth-of-field` 250, `motion-blur` 200, `physical-camera` 120, `colour-tables` 150, `lens-flare` 150, `temporal-upscale` 300, `smaa` 300, `smaa-tables` 100 | 1,570 |
@@ -1715,19 +2171,21 @@ budget. R3-7 still joins the layers: one build order, light that sees anatomy an
 | R5-8 | R5-7 | every old fixture route, M1's flat look as an example look and its callers removed; the feature map updated |
 | R5-9 | R5-7, and the owner (K17) | the Phase 1 measurement on a real iPhone Pro Max and a real iPhone SE; the `measure-on-a-phone` skill |
 | **Gate R5, Phase 1** | R5-8, R5-9 | the owner plays Lantern Yard in both looks and sees the measurements |
-| R5-10 | After the [framework refactor](2026-12-22-framework-architectural-refactor-design.md) and owner approval at Gate A. The owner’s 2026-12-22 decision removes Lantern Yard (R5-7) and Gate R5, Phase 1 as prerequisites for Modern Phases 2–8 (R5-10–R5-16). The owner still confirms each phase’s budget (K20) and reviews its measurements at a separate gate. | Phase 2: atmosphere and weather |
-| R5-11 | R5-10 | Phase 3: reflections and real-time global illumination |
-| R5-12 | R5-11 | Phase 4: geometry at scale and foliage |
-| R5-13 | R5-12 | Phase 5: materials and decals |
+| M4A.0 | Gate A of the [framework refactor](2026-12-22-framework-architectural-refactor-design.md), and the owner (new target pictures and texture clearance) | Added on 2026-12-22. It deletes the four Gate A shims, which are `Material3D.retro`, `Material3D.physical`, `Light3D.retro`, and `LookSettings3D.hybridScreen` with the hybrid CRT and LCD part of `reconstruction/shaders.ts`. It deletes both procedural texture generators for shared prepared textures. The owner approves target pictures for both presets and for the mixes of settings (K24). The flat settings and every preset are the refactor's, landed before Gate A. It merges before M5.0. [M4A.0](#m4a0-one-renderer-presets-only) holds it |
+| R5-10 | After the [framework refactor](2026-12-22-framework-architectural-refactor-design.md) and owner approval at Gate A. The owner’s 2026-12-22 decision removes Lantern Yard (R5-7) and Gate R5, Phase 1 as prerequisites for Modern Phases 2–8 (R5-10–R5-16). The owner still confirms each phase’s budget (K20) and reviews its measurements at a separate gate. The 2026-12-22 amendment adds M4A.0 as a prerequisite. | Phase 2: atmosphere and weather, with localized `FogVolume` shapes and custom volumetric fog shaders |
+| R5-11 | R5-10 | Phase 3: reflections and real-time global illumination, with floating-point `.hdr` and `.exr` environment maps filtered at run time for split-sum image-based light, bicubic lightmap filtering and tinted baked shadows |
+| R5-12 | R5-11 | Phase 4: geometry at scale and foliage. **After Gate A (2026-12-22):** without distant billboarding at run time. The owner excluded impostor card swaps at a distance |
+| R5-13 | R5-12 | Phase 5: materials and decals, with per-material `nextPass` stacking and its optional `grow`, and the Phase 5 users of the refactor's `stencil`, `globalUniforms`, `instanceUniforms` and `warmPipelines` |
 | R5-14 | R5-13 | Phase 6: lights and shadows |
-| R5-15 | R5-14 | Phase 7: post and the camera |
-| R5-16 | R5-15 | Phase 8: effects, characters, tracing and sound |
+| R5-15 | R5-14 | Phase 7: post and the camera, with per-camera and per-volume `atmosphere3D` and physical-camera overrides that blend smoothly, chromatic aberration as a configurable opt-in that is off by default and off under Less motion, and the choice of whether a preset turns on `deband` of the refactor's `grade` |
+| R5-16 | R5-15 | Phase 8: effects, characters, tracing and sound, with presentation-only GPU compute particle trails, depth and heightmap collision, sub-emitters and attractors; the `physicalBone` ragdoll blend on the refactor's `modifiers` list, whose other kinds (`twoBoneIK`, `lookAt`, `aim`, `fabrikIK`, `splineIK`, `springBone`, `boneConstraint` and `retarget`) the refactor and M4A.1 solve; bus effects, HRTF panning, wall occlusion, reverb and Doppler on the refactor's `audioBusLayout` and its four sound sources; and walkers that cross a `navigationLink3D` and steer round a `navigationObstacle3D` by RVO, where M4A has not added it |
 
 Each of R5-2 to R5-4 adds its stations to `/modern/`, which R5-1 stood up, and links there.
 
 Each of R5-10 to R5-16 ends at its own owner gate with the phase's measurement, adds a station to `/modern/`, and
 may be split into one pull request a part. Each opens only after its budget note is confirmed against the
 measurements so far (K20).
+A phase's 2026-12-22 additions are part of its unit and of its budget note.
 
 **What runs beside what.** R1-1, R1-2 and R1-3 start together. R1-8 and R1-9 start as soon as #409 is merged.
 R2-4 waits only on R1-9 and its target pictures, so the Vintage shaders are built beside the sector compiler.
@@ -1821,6 +2279,10 @@ marked both, software WebGPU. Browser tests read targets as numbers; none takes 
 - **RST-26.** Browser: with `hybridScreen` off and `palette` on, each native pixel is a whole block of display
   pixels, scaled by crisp whole-number nearest pixels, and every display pixel is a palette colour. With
   `hybridScreen` on, the picture's mean colour is within 4 of 255 of the same frame with it off.
+  **After Gate A (2026-12-22).** M4A.0 takes `hybridScreen` and the hybrid CRT and LCD part of the
+  reconstruction shaders out of this repository before M5.0, and this criterion's second sentence goes with
+  them. Vintage's display stage stays. The public `crtFilter` and `lcdFilter` are tested under A-25 of the
+  framework refactor.
 
 **R3, anatomy, props and selective splats**
 
@@ -1920,6 +2382,12 @@ marked both, software WebGPU. Browser tests read targets as numbers; none takes 
   reflection probe; no depth of field or motion blur outside a photo or cutscene shot at High, never both at
   once, and motion blur as one gather pass with no tile pass; and at Low and Medium, no fade pass in a frame
   where photo mode is on. It fails when a pass is added that the list does not name.
+
+  **Amended 2026-12-22.** Before Gate A, the framework refactor (A-24a, A-24b) makes `ultra` the fourth
+  starting preset, and makes these sets the sets of each quality preset with no override, as its
+  `qualityPresets3D` holds them. M4A.0 changes none.
+  The counts above for Phases 2 to 8 are planned estimates. When a phase opens, its budget note (K20)
+  updates them and names the passes of that phase's 2026-12-22 additions.
 - **RST-49.** Browser, WebGPU: the forward pass at Medium and above begins once and writes its three targets;
   no pass loads a target it then clears; depth is stored only at tiers that read it (the test reads each pass's
   load and store operations).
@@ -1944,8 +2412,13 @@ marked both, software WebGPU. Browser tests read targets as numbers; none takes 
   the measurements so far (K20). With the phase's features on at the tiers the matrix gives, the measurement
   table passes again on both phones, the phase's own picture test passes in a browser, and RST-48's exact sets
   still hold with the phase's passes named in them.
+  **After Gate A (2026-12-22).** The budget note also names the phase's 2026-12-22 additions and a picture
+  test for each. It updates the phase's pass-count tables and RST-48's lists before the phase opens. Each
+  measurement is taken on a quality preset with no override.
 - **RST-60.** Browser: with Less motion on, motion blur, flare and screen shake are off under Modern and the
   hybrid screen's flicker is off under Vintage.
+  **After Gate A (2026-12-22).** The hybrid screen clause goes with M4A.0. From R5-15, chromatic aberration
+  is off with Less motion on, whatever its setting says.
 - **RST-61.** Browser: a sound behind a wall is quieter and duller than the same sound in the open; a sector's
   reverb tail is longer in a larger room; a footstep on wood and on stone picks different sounds. Every sound
   file under `packages/` is a prepared, cleared asset (RST-84).
@@ -2129,6 +2602,7 @@ marked both, software WebGPU. Browser tests read targets as numbers; none takes 
 | RST-94 | R3-4 | Node and browser |
 | RST-95 | R5-14, R5-15 | Node |
 | RST-96 | R3-12 | Node |
+| M4A.0-1 to M4A.0-10 | M4A.0 | Node, browser and the owner |
 
 ## Decisions for the owner
 
@@ -2146,6 +2620,11 @@ this approval does not stand in for any of them:
 - **K24:** each set of target pictures is still approved when shown. The `/looks/` set was approved on 2026-12-20,
   before R2-4 began. Lantern Yard's set still waits, before R5-7.
 
+**The owner's decisions of 2026-12-22.** The framework refactor's presets supersede K9, K15 and K16 before
+Gate A, with every frame held equal, and M4A.0 then deletes the shims. K20's notes carry the additions to
+Phases 2, 3, 5, 7 and 8. Each of those rows keeps its first wording, which stands for R1 to R5-6, and then
+says what replaces it. [What M4A.0 supersedes](#what-m4a0-supersedes) has the whole list.
+
 | # | Decision | Why | To overrule |
 |---|---|---|---|
 | K1 | Every surface defaults to `mesh`. A figure, a foliage asset or a soft asset says `"surface": "splat"` to opt in. `figure3D` stays format 1 | L3 and L4 make splats opt-in. The packages are previews whose formats may change, and no public example depends on the old default | Bump `figure3D` to format 2 and keep format 1's old default |
@@ -2156,22 +2635,22 @@ this approval does not stand in for any of them:
 | K6 | The three copies of the package resolver in `tools`' checks become one. `tools` becomes six parts that add up to its 3,000, plus one new 60-line part, `command-packs`. Every authoring command lives in a pack in a new package, the command list is awaited once in `main` and once in the MCP server, and a pack reaches a browser through `Io.browser` | `tools` has four lines free. This follows the shell's split of 2026-12-02: existing rows keep their sum and a new feature gets a new row | **Owner:** move the 3D checks out of `tools` into the 3D packages first, so `tools` shrinks and needs no new row |
 | K7 | Built scenes are `.glb` files and one `light.bin`, not custom mesh formats | The readers and the deterministic writer exist, and any viewer or modelling tool can open the result | Write one packed binary a scene for faster loads |
 | K8 | A new kind, `sectors3D`, sits beside M3's `environment3D`, which stays for the games that use it | M3's file accepts exactly format 1, and box sectors with crafted pieces still work for a blockout | Retire `environment3D` once every example is rebuilt |
-| K9 | The look decides the whole frame. M6's mixing of retro and modern lighting by area in one picture is dropped; an area carries one lighting for each look | L5 asks for a live toggle with the looks kept apart. It is also the 2026-12-02 rule, held at the package level | **Owner:** keep mixed areas inside Modern as a later phase |
+| K9 | The look decides the whole frame. M6's mixing of retro and modern lighting by area in one picture is dropped; an area carries one lighting for each look. **Amended 2026-12-22:** superseded. Before Gate A the framework refactor makes every look a starting preset of one flat `LookSettings3D` on one render graph (A-24a), with every frame equal. One settings value still decides a whole frame. M4A.0 then deletes `Light3D.retro`, so an area carries one physical lighting that every preset reads. The first wording stands for R1 to R5-6 | L5 asks for a live toggle with the looks kept apart. It is also the 2026-12-02 rule, held at the package level | **Owner:** keep mixed areas inside Modern as a later phase |
 | K10 | A recipe's colours are `"custom"` by default: any `#rrggbb` is allowed. `"colours": "automata"` opts into Resurrect 64 and refuses a colour outside the 64, naming the nearest | Vintage draws true colour by default and its palette pass is optional, so a recipe is held to the 64 only when its maker asks | Make `automata` the default |
 | K11 | Cloth, secondary motion and every temporal buffer are outside `state.game` and are reset after a load | Zero visual state in the game's state. Cloth decides nothing in play | Put cloth in the state for a game whose rules read it |
 | K12 | Lantern Yard's prop sources need the owner's written clearance, recorded in a `SOURCE.md`, as the base figures do. Until then the kits make each prop | The repository holds no cleared prop, and generating one may cost money | **Owner:** supply or approve the prop files and say what may be spent |
 | K13 | The examples live in a private workspace package, `packages/examples-3d`, and move to the Examples repository by M6's checklist | They must build from the workspace with no publish, as the sample does | Build them only in the Examples repository |
 | K14 | The look toggle is `?look=` and an action in each example's own controls until a settings row has a mockup approved at real device sizes | The owner's rule for new shell UI | **Owner:** approve the mockup when shown. Nothing else waits on it |
-| K15 | Desktop Ultra is not a fourth graphics setting. It turns on by itself above High on a desktop with headroom when the game allows it | A fourth setting changes core's `quality` signature and the shell's settings screen | Add Ultra as a setting, with a mockup |
-| K16 | On WebGL2, Modern runs the Low set only, with no extension | M1's rule that no extension is turned on, and the tests that hold it | Allow the half-float colour buffer extension where a device offers it |
+| K15 | Desktop Ultra is not a fourth graphics setting. It turns on by itself above High on a desktop with headroom when the game allows it. **Amended 2026-12-22:** superseded. `low`, `medium`, `high` and `ultra` are the four starting presets of `qualityPresets3D` over the 21 lines of `PassSettings3D`, which a game overrides one at a time, bounded only by what the GPU can run. The framework refactor lands them before Gate A (A-24a, A-24b), and M4A.0 changes none. A player-facing control for them still needs its mockup (K14). The first wording stands for Phase 1 as built | A fourth setting changes core's `quality` signature and the shell's settings screen | Add Ultra as a setting, with a mockup |
+| K16 | On WebGL2, Modern runs the Low set only, with no extension. **Amended 2026-12-22:** the no-extension rule stands, for `warmPipelines` too (RST-85). The capability matrix's WebGL2 column is a capability bound on settings, not a tier. With the `modern` preset, `fit` sets each line that differs from its `low` value to that value, so `shadowReach` becomes 16, and it keeps the three sizes `pixelRatio`, `resolutionScale` and `minimumScale`. `lowered` gives the reason, from A-24b of the framework refactor, before Gate A | M1's rule that no extension is turned on, and the tests that hold it | Allow the half-float colour buffer extension where a device offers it |
 | K17 | "The newest iPhone Pro Max" and "the newest iPhone SE" mean the newest of each on sale when a gate is measured. A gate with no such device is written "not measured" | The owner's record says the owner has an iPad and no iPhone. Emulation cannot stand in | **Owner:** say which two phones will be used and who holds them, or accept iPad Safari with the gap written down |
 | K18 | Each milestone ends at an owner gate, and the next one's first merge waits for the owner's go | L6 | Gate only R2, R4 and R5 |
 | K19 | R1-2 edits no workflow. `scripts/preview.ts` fetches the changed paths from `GET repos/{repo}/pulls/{pr}/files` with the `GH_TOKEN` and `PR` it is already given | Workflow changes need the owner's leave, and this needs none. Fork pull requests get no preview today and still get none, and GitHub's "View deployment" button always opens `/` | Pass the paths from the workflow instead, with the owner's leave |
-| K20 | The phases of Modern Mode are fixed at eight. Phase 1's part budgets and tier caps are locked now. Those of Phases 2 to 8 are planned estimates, confirmed or re-planned against Phase 1's real-device measurements in a short note the owner approves before each phase opens | Nobody has measured this renderer on a phone yet, so later numbers are honest only as estimates. A re-plan splits or adds parts and never raises a budget that exists | Lock every phase now |
+| K20 | The phases of Modern Mode are fixed at eight. Phase 1's part budgets and tier caps are locked now. Those of Phases 2 to 8 are planned estimates, confirmed or re-planned against Phase 1's real-device measurements in a short note the owner approves before each phase opens. **Added on 2026-12-22:** the additions to Phases 2, 3, 5, 7 and 8 stay inside the eight phases, and each phase's note plans their parts, budgets and pass counts | Nobody has measured this renderer on a phone yet, so later numbers are honest only as estimates. A re-plan splits or adds parts and never raises a budget that exists | Lock every phase now |
 | K21 | WebP, progressive JPEG, MP3 and Ogg are decoded by the pinned headless browser the tools already ship. The manifest records its version, and such an asset is held by its output hashes | Writing four more decoders is thousands of lines, and a dependency needs the owner's leave. The browser is already there and pinned. The cost is that these four are exact for one pinned browser, not for every machine | **Owner:** choose. The design review recommends the smaller first version: intake in PNG, baseline JPEG and WAV only, with the platform decode left out until it is wanted. This spec keeps the platform decode, behind `Io.browser`, because makers export WebP, MP3 and Ogg often. Either way no decoding dependency joins without leave |
 | K22 | A prepared sound is 16-bit PCM WAV. A compressed copy for delivery is a later part. This repository tracks at most 12 MB of prepared sound for Lantern Yard and 2 MB an example | WAV plays in every browser, is exact, and needs no encoder. The class budgets and the repository's cap keep it small, and git history keeps every version of a binary for good | Add an encoder dependency and prepare a compressed copy |
 | K23 | An asset with no clearance sentence fails `automata check` in every game, not only in this repository | The owner's direction rejects unlicensed files, and a check has no warning level | Hold clearance only in this repository's `no-content` test |
-| K24 | The owner approves three target mockup frames, day, dusk and night, at 640 × 360 with 2× enlargements and previews of the optional palette and CRT screen, for `/looks/` before R2-4 and for Lantern Yard before R5-7. The `/looks/` set, in its second version, was approved on 2026-12-20; Lantern Yard's gate still stands | The design review found the craft rubric had nothing to be measured against. A target picture is the cheapest way to agree on a look before a shader is written | **Owner:** approve each set when shown, or say that the gates alone are enough |
+| K24 | The owner approves three target mockup frames, day, dusk and night, at 640 × 360 with 2× enlargements and previews of the optional palette and CRT screen, for `/looks/` before R2-4 and for Lantern Yard before R5-7. The `/looks/` set, in its second version, was approved on 2026-12-20; Lantern Yard's gate still stands. **After Gate A (2026-12-22):** M4A.0 changes approved frames, so the owner approves new target pictures before its first shader commit, for both presets on the shared textures and for the mixes of settings that the unit goes through. The public CRT preview is then `crtFilter` | The design review found the craft rubric had nothing to be measured against. A target picture is the cheapest way to agree on a look before a shader is written | **Owner:** approve each set when shown, or say that the gates alone are enough |
 
 ## Boundaries
 
@@ -2182,11 +2661,23 @@ this approval does not stand in for any of them:
 - The framework generates no model, picture or sound from a prompt. It briefs, prepares and checks.
 - No private file, palette, catalog, effect or name from the reference toolkits is read or carried over, and no
   reference code is copied. The private names check runs on every unit.
+- After M4A.0 this repository holds no hybrid CRT and LCD reconstruction. A custom one is a private
+  `ScreenFilter` in a private package outside this repository. Only the generic `crtFilter` and `lcdFilter`
+  and the `ScreenFilter` seam are public, and no public test, example or picture depends on the private one.
+- The additions of 2026-12-22 name no engine, editor or vendor. A name in code font is the framework
+  refactor's where it has made the thing, and a working name otherwise.
 - No third-party runtime or dev dependency joins without the owner's leave (K4 is the one named).
 - Not in this spec: buying, the remake's own story and names, the move to the Examples repository beyond M6's
   checklist, publishing any new package to npm (the owner's step), and store builds.
-- Not in the first version: animation clips on the base figures, facial morph targets before Phase 8, layered
-  outfits with pieces removed one by one, destruction, streaming of regions beyond what `world.json` describes.
+- Not in the first version, which is R1 to R5-6: animation clips on the base figures, facial morph targets,
+  layered outfits with pieces removed one by one, destruction, streaming of regions beyond what `world.json`
+  describes. Layered outfits came in on 2026-12-21. Morph targets are Phase 8's (R5-16). A clip made for
+  another rig reaches a base figure before that, through the `retarget` modifier of the roadmap's M4A.1 over
+  the framework refactor's `boneMap`. This line bars no facial expression work that the roadmap places
+  before Phase 8.
+- Not in this spec's phases: stable resource ids, tag-scoped project overrides, Inspector action buttons,
+  extension debug monitors, 9-slice UI skinning and the translation work of the fifth bundle. The framework
+  refactor and the roadmap's M4A and M5 milestones own them.
 - `docs/queue.md`, the roadmap and the owner rules are updated outside feature branches. This spec changes none.
 - Only the files each unit lists. No `.svelte` file and no mockup-approved screen changes before K14.
 
@@ -2227,5 +2718,20 @@ this approval does not stand in for any of them:
   moved to `world`.
 - **Two looks are two sets of shaders to keep true to one scene.** One material table, one lamp list and one set
   of built files feed both, and `/looks/` shows them side by side at every gate.
+  From the framework refactor on, one render graph draws both presets. After M4A.0, one set of textures
+  does too.
 - **The paused pull requests may conflict in `scripts/preview.ts`.** R1-2 lands first and small, and each of
   them then adds one row to the route table.
+- **M4A.0 changes every approved frame at once.** Deleting the procedural materials moves both presets to
+  new textures in one unit. The owner approves target pictures before the first shader commit, and the
+  unit's gate compares against them (M4A.0-10).
+- **A mix of settings is a picture that nobody approved.** The flat file allows far more than the two
+  presets. Only the presets are approved through Gate A. M4A.0 goes through the mixes, the owner approves
+  target pictures for them, and the trace names what any other mix left out.
+- **An override can cost a frame budget.** Only a preset with no override is measured (K17). Dynamic
+  resolution and the fallback order still protect the frame of a game that overrides a pass setting.
+- **The 2026-12-22 additions make Phases 2 to 8 larger.** Each phase's budget note plans them against real
+  measurements. An addition that cannot fit is cut, moved to `ultra` or moved to a later note, and never
+  ships late frames (K20).
+- **Pipeline pre-warming is slower on WebGL2 with no extension.** Loading compiles one program between two
+  frames. No extension is turned on for it (RST-85, K16), and no phase assumes a later exception.

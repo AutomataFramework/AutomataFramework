@@ -1,5 +1,5 @@
 import { clamp, length3D } from '@automataframework/core'
-import type { Material3D } from './settings.ts'
+import type { Material3D } from './names.ts'
 
 const byte = (value: number) => Math.round(255 * clamp(value))
 const size = 256

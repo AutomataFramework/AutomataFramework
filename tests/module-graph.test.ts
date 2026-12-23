@@ -40,12 +40,13 @@ function exported(value: string) {
 
 function sourceEdges(name: string, edges: Map<string, string[]>, problems: string[]) {
   const root = 'packages/' + name + '/src/'
+  const dependencies = new Set<string>()
   const order = modules('.', name)
   const files = [...new Bun.Glob(root + '**/*.{ts,js,svelte,css}').scanSync('.')].map((file) =>
     file.replaceAll('\\', '/'),
   )
   const owner = (file: string) => file.slice(root.length).split('/')[0]!
-  if (['characters-3d', 'physics', 'worlds', 'core', 'extensions', '2d', 'art'].includes(name))
+  if (['characters-3d', 'physics', 'worlds', 'core', 'extensions', '2d', 'art', '3d', 'build-3d'].includes(name))
     expect(order, name).toBeDefined()
   if (order)
     expect([...new Set(files.filter((file) => file.slice(root.length).includes('/')).map(owner))].toSorted()).toEqual(
@@ -55,7 +56,11 @@ function sourceEdges(name: string, edges: Map<string, string[]>, problems: strin
     const imports: string[] = []
     edges.set(file, imports)
     for (const { value } of references(file, read(file))) {
-      if (value.startsWith('@automataframework/') && !exported(value)) problems.push(file + ' imports ' + value)
+      if (value.startsWith('@automataframework/')) {
+        if (!exported(value)) problems.push(file + ' imports ' + value)
+        const other = value.split('/')[1]!
+        if (other !== name) dependencies.add(other)
+      }
       if (!value.startsWith('.')) continue
       const target = path.join(path.dirname(file), value.split('?')[0]!)
       if (!target.startsWith('packages/' + name + '/')) problems.push(file + ' escapes to ' + target)
@@ -66,18 +71,17 @@ function sourceEdges(name: string, edges: Map<string, string[]>, problems: strin
         problems.push(file + ' imports ' + target)
     }
   }
+  return [...dependencies]
 }
 
 test('source imports follow module order and use exported package entries', () => {
   const problems: string[] = []
   const edges = new Map<string, string[]>()
-  for (const name of packages) sourceEdges(name, edges, problems)
+  const packageEdges = new Map(packages.map((name) => [name, sourceEdges(name, edges, problems)]))
+  expect(cycles(packageEdges)).toEqual([])
   expect(problems).toEqual([])
   // Only the existing back edges survive until each package's cycle-cut commit.
   const legacy = [
-    // A-04
-    'build-3d/surfaces/spans -> write -> spans',
-    'modern-3d/material-settings/settings -> tiles -> settings',
     // A-05
     'shell/host/host -> extensions -> host',
     'tools/check/bake -> models -> bake',

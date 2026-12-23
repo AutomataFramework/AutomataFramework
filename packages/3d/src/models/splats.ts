@@ -1,0 +1,118 @@
+import { clamp, type Manifest } from '@automataframework/core'
+import { z } from 'zod'
+import { type Model3D, readPrimitives3D, readGlb3D } from './model.ts'
+import { ModelError, required } from '../glb/read.ts'
+import type { Matrix4 } from '../geometry/matrix.ts'
+const extension = 'KHR_gaussian_splatting'
+const settings = z.object({
+  kernel: z.literal('ellipse'),
+  colorSpace: z.enum(['lin_rec709_display', 'srgb_rec709_display']),
+  projection: z.literal('perspective').optional(),
+  sortingMethod: z.literal('cameraDistance').optional(),
+})
+type Primitive = Model3D['source']['meshes'][number]['primitives'][number]
+function points({ source, accessor }: Omit<Model3D, 'meshes'>, primitive: Primitive, matrix: Matrix4) {
+  const raw = primitive.extensions?.[extension]
+  if (raw === undefined) return
+  const parsed = settings.safeParse(raw)
+  if (!parsed.success)
+    throw new ModelError('needs an ellipse kernel, display colours, perspective projection and camera distance sorting')
+  const attributes = primitive.attributes
+  if (attributes.JOINTS_1 !== undefined || attributes.WEIGHTS_1 !== undefined)
+    throw new ModelError('needs at most four joints per point')
+  const count = required(source.accessors[required(attributes.POSITION)]).count
+  let indices: number[] | undefined
+  if (primitive.indices !== undefined) {
+    const entry = required(source.accessors[primitive.indices])
+    if (entry.type !== 'SCALAR' || entry.normalized || ![5121, 5123, 5125].includes(entry.componentType))
+      throw new ModelError('has invalid point indices')
+    indices = accessor(primitive.indices)
+    if (indices.some((index) => index >= count)) throw new ModelError('has a point index outside its data')
+  }
+  function read(name: string, type: string, formats = [5126], normalize: boolean | 'either' = true) {
+    const slot = required(attributes[name])
+    const entry = source.accessors[slot]
+    if (
+      entry?.type !== type ||
+      entry.count !== count ||
+      !formats.includes(entry.componentType) ||
+      (entry.componentType !== 5126 && normalize !== 'either' && entry.normalized !== normalize)
+    )
+      throw new ModelError('has invalid ' + name + ' data')
+    const values = accessor(slot)
+    if (!indices) return values
+    const width = values.length / count
+    return indices.flatMap((index) => values.slice(index * width, (index + 1) * width))
+  }
+  const positions = read('POSITION', 'VEC3')
+  const rotations = read(extension + ':ROTATION', 'VEC4', [5126, 5120, 5122])
+  const scales = read(extension + ':SCALE', 'VEC3', [5126, 5121, 5123], 'either')
+  const opacity = read(extension + ':OPACITY', 'SCALAR', [5126, 5121, 5123])
+  if (opacity.some((value) => value < 0 || value > 1) || scales.some((value) => value < 0))
+    throw new ModelError('has invalid splat opacity or size')
+  const colours = read(extension + ':SH_DEGREE_0_COEF_0', 'VEC3').map((value) => {
+    const channel = clamp(0.5 + 0.28209479177387814 * value, 0, 1)
+    if (parsed.data.colorSpace === 'srgb_rec709_display') return channel
+    return channel <= 0.0031308 ? 12.92 * channel : 1.055 * channel ** (1 / 2.4) - 0.055
+  })
+  const skin =
+    attributes.JOINTS_0 !== undefined || attributes.WEIGHTS_0 !== undefined
+      ? {
+          joints: read('JOINTS_0', 'VEC4', [5121, 5123], false),
+          weights: read('WEIGHTS_0', 'VEC4', [5126, 5121, 5123]),
+        }
+      : {}
+  const cloth = ['_CLOTH_PARTICLES', '_CLOTH_WEIGHTS', '_CLOTH_TRIANGLE'].some((key) => attributes[key] !== undefined)
+    ? {
+        joints: read('_CLOTH_PARTICLES', 'VEC4', [5121], false),
+        weights: read('_CLOTH_WEIGHTS', 'VEC4'),
+        triangles: read('_CLOTH_TRIANGLE', 'VEC4'),
+      }
+    : undefined
+  if (cloth)
+    for (let i = 0; i < cloth.triangles.length; i += 4) {
+      const triangle = cloth.triangles[i]!
+      let sum = 0
+      for (let j = 1; j <= 3; j++) {
+        const share = cloth.triangles[i + j]!
+        if (share < 0) throw new ModelError('has negative barycentric weights')
+        sum += share
+      }
+      if (!Number.isInteger(triangle) || triangle < 0 || Math.abs(sum - 1) > 1e-5)
+        throw new ModelError('has invalid cloth triangle data')
+    }
+  return {
+    count: indices?.length ?? count,
+    positions,
+    rotations,
+    scales,
+    opacity,
+    colours,
+    matrix,
+    ...skin,
+    ...(attributes['_REGION'] !== undefined && { regions: new Uint8Array(read('_REGION', 'SCALAR', [5121], false)) }),
+    ...(primitive.extras !== undefined && { extras: primitive.extras }),
+    ...(cloth && { cloth }),
+  }
+}
+export type Splats3D = NonNullable<ReturnType<typeof points>>
+export function readSplats3D(file: string, bytes: Uint8Array) {
+  const result = readPrimitives3D<Splats3D>(file, bytes, 0, points)
+  if (!result.ok) return result
+  const { meshes: splats, ...container } = result.value
+  return { ok: true as const, value: { ...container, splats } }
+}
+export function readModel3D(asset: Manifest['assets'][number], bytes: Uint8Array) {
+  const splat = (asset.surface ?? 'mesh') === 'splat'
+  const result = splat ? readSplats3D(asset.path, bytes) : readGlb3D(asset.path, bytes)
+  if (result.ok) return result
+  const problem = result.problems[0]!
+  if (problem.message === asset.path + (splat ? ' has no splats in it.' : ' has no triangle mesh.')) {
+    problem.fix =
+      (splat ? 'Run `automata bake`, or set "surface": "mesh"' : 'Export triangles, or set "surface": "splat"') +
+      ' for ' +
+      asset.id +
+      ' in automata.json.'
+  }
+  return result
+}

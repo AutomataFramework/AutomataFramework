@@ -11,7 +11,7 @@ import {
   coarseBakeProfile3D,
   type SectorsPlan3D,
 } from '../src/index.ts'
-import { settings, traceProbe } from '../src/features/light-trace/trace.ts'
+import { settings, traceProbe } from '../src/light/trace.ts'
 
 test('RST-87 regional RGBM charts have disjoint two-texel gutters and identical bytes in both runtimes', () => {
   const plan = compileSectors3D(example as SectorsPlan3D)

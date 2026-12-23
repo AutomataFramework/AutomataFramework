@@ -1,8 +1,8 @@
 import { createContext, provide, type Manifest, type Game, newState, drawFrame } from '@automataframework/core'
 import { drawFigure3D, camera3D, clear3D, drawModel3D } from '../../../src/index.ts'
 import { stepFigures3D, spawnFigure3D, playClip3D, pose3D, clips3D, projection3D } from '../../../src/scene.ts'
-import { drawing3D } from '../../../src/features/draw/draw.ts'
-import { loadFigureDraws3D } from '../../../src/features/figures/figures.ts'
+import { drawing3D } from '../../../src/draw/draw.ts'
+import { loadFigureDraws3D } from '../../../src/figure-draw/figures.ts'
 import { manifest } from '../../lib/blockout/game.ts'
 import { referenceBackend3D } from '../../lib/reference-backend.ts'
 

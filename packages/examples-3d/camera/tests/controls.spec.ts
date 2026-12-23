@@ -10,7 +10,7 @@ import {
 } from '../../../../scripts/preview.ts'
 import { options } from '../browser.ts'
 import { shoulderShot3D, type ShoulderCamera3D } from '../../../3d/src/scene.ts'
-import { projection3D, project3D } from '../../../3d/src/features/camera/camera.ts'
+import { projection3D, project3D } from '../../../3d/src/cameras/camera.ts'
 import type { Vector3D, View } from '@automataframework/core'
 
 type Browser = typeof globalThis & {

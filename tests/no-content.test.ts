@@ -4,7 +4,7 @@ import { readFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync, readdirSyn
 import { tmpdir } from 'node:os'
 import { preparedProblems, soundBudgets } from './lib/prepared-content.ts'
 import { prepareAsset3D, writePng } from '../packages/build-3d/src/index.ts'
-import { writeWav } from '../packages/build-3d/src/features/wav/wav.ts'
+import { writeWav } from '../packages/build-3d/src/codecs/wav.ts'
 import { quayCrate } from '../scripts/quay-crate.ts'
 import { join } from 'node:path'
 

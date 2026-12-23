@@ -2,7 +2,7 @@ import { test, expect } from 'bun:test'
 import { createContext, provide, release } from '@automataframework/core'
 import { addModel3D, drawModel3D } from '../../../src/index.ts'
 import { readGlb3D, compose3D } from '../../../src/scene.ts'
-import { drawing3D } from '../../../src/features/draw/draw.ts'
+import { drawing3D } from '../../../src/draw/draw.ts'
 import { referenceBackend3D } from '../../lib/reference-backend.ts'
 import { glb, crate } from '../../lib/glb.ts'
 

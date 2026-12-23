@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test'
 import { mkdtempSync, readFileSync, rmSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { assetBrief } from '../src/features/asset-brief/brief.ts'
+import { assetBrief } from '../src/asset-place/brief.ts'
 
 const forbidden = /\b(apiKey|sdk|openai|midjourney|dall-e|elevenlabs|meshy|tripo|suno|blender|stable diffusion)\b/i
 test('RST-82 every class prints and saves both neutral briefs', async () => {

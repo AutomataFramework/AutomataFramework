@@ -41,7 +41,7 @@ A blue sprite crosses behind a green box rotated 0.32 radians about Y. A gold sp
 
 ### Q2 · Mixed depth
 
-The pipe projected the [robot fixture](../../../../packages/3d/tests/features/splat-surface/statue.ts) as 287 orthographic ellipses. It used the [splat shader’s](../../../../packages/3d/src/features/splat-surface/splat.ts) 1.18 extent and discarded samples where `0.9 × exp(−r² / 2) < 0.5`. A box moved from depth 0.75 to 0.25 across the robot at 0.5.
+The pipe projected the [robot fixture](../../../../packages/3d/tests/features/splat-surface/statue.ts) as 287 orthographic ellipses. It used the [splat shader’s](../../../../packages/3d/src/surfaces/splat.ts) 1.18 extent and discarded samples where `0.9 × exp(−r² / 2) < 0.5`. A box moved from depth 0.75 to 0.25 across the robot at 0.5.
 
 An independent CPU raster of the same centres, scales and box supplied the reference. Distinct flat colours identified owners. The [3D comparator](../../../../packages/3d/tests/lib/fixture.ts) skips one-pixel owner boundaries and allows one colour level and 1/4096 in depth. All eight completed comparisons had zero owner, depth or colour failures. Before excluding edges, SwiftShader differed in 36 colour bytes per frame and AMD matched exactly. The first run cleared to black. The one repair put the intended dark sprite behind the transparent view.
 
@@ -51,7 +51,7 @@ Columns show CPU, AMD WebGPU and SwiftShader WebGL2. The box is behind in the fi
 
 ### Q3 · Scene depth
 
-An `afterOpaque` pass added a `FullscreenPass` to the graph. It sampled `sceneDepth` and wrote [`pack3D`](../../../../packages/3d/src/features/backend/backend.ts)’s 24-bit packing expression to an imported RGBA8 target. The standalone shader read a depth target with the same three rectangles at 0.25, 0.5 and 0.75 against a clear value of 1. All 230,400 bytes matched on each completed pair. The colours encode bytes.
+An `afterOpaque` pass added a `FullscreenPass` to the graph. It sampled `sceneDepth` and wrote [`pack3D`](../../../../packages/3d/src/gpu/backend.ts)’s 24-bit packing expression to an imported RGBA8 target. The standalone shader read a depth target with the same three rectangles at 0.25, 0.5 and 0.75 against a clear value of 1. All 230,400 bytes matched on each completed pair. The colours encode bytes.
 
 ![Standalone packed depth, graph on AMD WebGPU and graph on SwiftShader WebGL2](depth.png)
 

@@ -6,7 +6,7 @@ import { main } from '../../../../tools/src/features/commands/registry.ts'
 import { manifest } from '../../lib/blockout/game.ts'
 import { referenceBackend3D } from '../../lib/reference-backend.ts'
 import { meshSurface3D } from '../../../src/index.ts'
-import { loadModels3D } from '../../../src/features/assets/load.ts'
+import { loadModels3D } from '../../../src/draw/load.ts'
 import { crate, glb, splatFile } from '../../lib/glb.ts'
 for (const surface of ['mesh', 'splat'] as const)
   test('3D-26 missing ' + surface + ' at check and start', async () => {

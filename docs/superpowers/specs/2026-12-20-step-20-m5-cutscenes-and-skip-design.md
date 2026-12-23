@@ -745,9 +745,9 @@ Verify: CUT-1 to CUT-5.
 
 ### M5-2: the cutscene camera
 
-Adds: `packages/3d/src/features/cutscene-camera/**`, `packages/3d/tests/features/cutscene-camera/**`.
+Adds: `packages/3d/src/cutscene-camera/**`, `packages/3d/tests/features/cutscene-camera/**`.
 
-Changes: `packages/3d/src/features/camera-director/**` and its tests (`forced`), `packages/3d/src/scene.ts`,
+Changes: `packages/3d/src/camera-director/**` and its tests (`forced`), `packages/3d/src/scene.ts`,
 `packages/3d/tests/architecture.test.ts` (the part after `camera-director`, and the Node-safe count);
 `<root>/scripts/check-line-budgets.ts`, `<root>/tests/scripts/check-line-budgets.test.ts` (a planted file over
 `3d/cutscene-camera`), `<root>/tests/dimension-names.test.ts` (one more planted case: `cutsceneShot` and
@@ -757,7 +757,7 @@ Verify: CUT-6 to CUT-10.
 
 ### M5-3: the runners and the link check
 
-Adds: `packages/3d/src/features/{cutscene-steps,cutscene-check}/**`,
+Adds: `packages/3d/src/{cutscene-steps,cutscene-check}/**`,
 `packages/3d/tests/features/{cutscene-steps,cutscene-check}/**`,
 `packages/3d/tests/fixtures/cutscene/{scene.json,steps.json}` (a room with a rail, a second camera and a camera
 mark, and one of each step), `packages/tools/tests/features/check/cutscenes.test.ts`.

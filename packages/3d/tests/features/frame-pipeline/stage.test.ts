@@ -4,7 +4,7 @@ import { framePipeline3D, openStage3D, plainLook3D, type FramePipeline3D } from 
 import { blockout, manifest } from '../../lib/blockout/game.ts'
 import { referenceBackend3D } from '../../lib/reference-backend.ts'
 
-mock.module('../../../src/features/backend-open/open.ts', () => ({ openBackend3D: referenceBackend3D }))
+mock.module('../../../src/stage/open.ts', () => ({ openBackend3D: referenceBackend3D }))
 
 async function render(looks: FramePipeline3D[]) {
   const stage = await openStage3D({ looks })({

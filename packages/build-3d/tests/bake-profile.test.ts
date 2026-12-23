@@ -6,8 +6,8 @@ import { readRgba3D } from '@automataframework/3d/bake'
 import { readLightField3D } from '@automataframework/3d/scene'
 import example from '../../../docs/examples/sectors3D.json' with { type: 'json' }
 import * as build from '../src/index.ts'
-import { environmentLight } from '../src/features/commands/light.ts'
-import { hash } from '../src/features/picture-classes/manifest.ts'
+import { environmentLight } from '../src/commands/light.ts'
+import { hash } from '../src/picture-classes/manifest.ts'
 
 const content = [{ kind: 'sectors3D', id: 'yard', path: 'yard.json' }]
 const coarse = build.coarseBakeProfile3D

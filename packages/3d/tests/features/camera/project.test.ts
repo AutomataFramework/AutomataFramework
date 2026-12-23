@@ -23,7 +23,7 @@ import { markerSpots } from '../../../../shell/src/features/hint-markers/markers
 import { heardSounds } from '../../../../shell/src/features/heard-sounds/heard.ts'
 import { centerOf } from '../../../../shell/src/features/sound-marks/center.ts'
 
-mock.module('../../../src/features/backend-open/open.ts', () => ({ openBackend3D: referenceBackend3D }))
+mock.module('../../../src/stage/open.ts', () => ({ openBackend3D: referenceBackend3D }))
 
 const position3D = { x: 1, y: 0, z: -5 }
 test('3D-34 the last drawn camera projects through the stage, including hidden points', async () => {

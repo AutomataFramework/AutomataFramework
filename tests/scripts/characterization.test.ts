@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import { readFileSync, readdirSync, existsSync } from 'node:fs'
-import { pack } from '../../packages/3d/src/features/glb-write/write.ts'
+import { pack } from '../../packages/3d/src/bake-write/write.ts'
 import { bake } from '../../scripts/characterization/bakes.ts'
 import { compare } from '../../scripts/characterization/compare.ts'
 import { plainData } from '../../scripts/characterization/plain-data.ts'

@@ -1,0 +1,114 @@
+{
+  "3d": {
+    "geometry": ["maths/index.ts", "maths/matrix.ts", "two-bone", "grid"],
+    "glb": ["glb"],
+    "models": [
+      "gltf-meshes",
+      "gltf-splats/read.ts:splats.ts",
+      "gltf-skins/read.ts:skins.ts",
+      "gltf-clips/read.ts:clips.ts"
+    ],
+    "scene": [
+      "scene-schema/index.ts:schema-entry.ts",
+      "scene-schema/loops.ts",
+      "scene-schema/schema.ts",
+      "scene-schema/sectors.ts",
+      "scene-resolve/index.ts:resolve-entry.ts",
+      "scene-resolve/resolve.ts",
+      "scene-resolve/write.ts",
+      "scene-check"
+    ],
+    "gpu": [
+      "backend/backend.ts",
+      "backend/batch.ts",
+      "backend/index.ts",
+      "backend/texture.ts",
+      "bone-rows",
+      "backend-native"
+    ],
+    "rig": ["bone-names", "rig", "clips", "pose"],
+    "pose": ["pose-intent/intent.ts:pose-intent.ts", "pose-feet", "pose-look", "pose-reach", "pose-solver"],
+    "figure-content": ["figure-schema", "figure-read/play.ts", "figure-read/read.ts", "figure-check"],
+    "cameras": [
+      "camera/camera.ts",
+      "camera/index.ts:projection.ts",
+      "camera-settings/index.ts:options.ts",
+      "camera-settings/settings.ts",
+      "controls",
+      "camera-angles/angles.ts",
+      "camera-angles/index.ts:angles-entry.ts",
+      "look-input",
+      "camera-collision/sweep.ts:collision.ts",
+      "spring-arm",
+      "aim-help",
+      "camera-feel",
+      "wall-fade",
+      "fade-sweep",
+      "camera-scene"
+    ],
+    "camera-modes": ["shoulder-camera/index.ts", "shoulder-camera/shoulder.ts", "orbit-camera"],
+    "effects": [
+      "effect-schema",
+      "effect-settings/settings.ts",
+      "effect-scene/index.ts:scene.ts",
+      "effect-scene/lighting.ts",
+      "effect-check"
+    ],
+    "bake": ["png/read.ts", "png/texels.ts", "bake-visibility", "bake-sample"],
+    "bake-write": ["bake-splats", "glb-write", "bake"],
+    "built-scene": ["built-scene"],
+    "light": ["light-field", "light-areas", "retro-light/index.ts:retro.ts"],
+    "look": [
+      "grade",
+      "grade-shaders",
+      "look-settings/settings.ts:appearance-settings.ts",
+      "look",
+      "plain-look",
+      "automata-look"
+    ],
+    "gpu-webgl2": ["backend-webgl2"],
+    "gpu-webgpu": ["webgpu-skin", "webgpu-pipeline", "backend-webgpu"],
+    "surfaces": ["skin-shaders", "light-shaders", "surfaces", "mesh-surface", "splat-surface"],
+    "draw": [
+      "shapes",
+      "assets",
+      "draw-list",
+      "draw/draw.ts",
+      "draw/index.ts",
+      "effects",
+      "beautify/index.ts:beautify.ts"
+    ],
+    "figure-draw": ["figure-live/api.ts", "figure-live/index.ts", "figure-live/prepare.ts", "figures"],
+    "stage": [
+      "backend-open",
+      "fade",
+      "frame-hooks",
+      "frame-pipeline",
+      "stage/index.ts",
+      "stage/inspect.ts",
+      "stage/stage.ts",
+      "run"
+    ]
+  },
+  "build-3d": {
+    "codecs": ["jpeg", "deflate", "wav"],
+    "pictures": ["pictures"],
+    "picture-classes": ["platform-decode", "picture-classes"],
+    "sounds": ["loudness", "sound-shape", "sound-classes"],
+    "plan": ["plan-schema", "plan-geometry/geometry.ts:polygon-geometry.ts", "expressions/read.ts:expressions.ts"],
+    "plan-compile": ["plan-compile", "plan-check", "plan-decals"],
+    "picture-materials": ["picture-palette", "picture-tiling", "picture-vintage", "materials"],
+    "surfaces": ["lightmap-unwrap", "surfaces", "colliders", "splat-scatter"],
+    "light": ["light-occlusion/index.ts:occlusion.ts", "light-sky", "light-trace"],
+    "light-bake": ["lightmaps", "nav", "light-probes"],
+    "kits": ["kit-primitives", "kit-builder", "blueprint-schema", "blueprint-compile"],
+    "anatomy": ["anatomy-snap", "anatomy-pack/pack.ts:kits/pack.ts", "anatomy-audit"],
+    "asset-shape": ["asset-read/read.ts", "asset-quadrics", "asset-simplify", "asset-impostor", "asset-budget"],
+    "asset-collision": ["asset-collision"],
+    "asset-intake": ["asset-source", "pixel-art", "asset-door"],
+    "asset-place": ["asset-place", "asset-brief"],
+    "environment": ["build"],
+    "inspection": ["inspect-metrics", "inspect", "measure"],
+    "commands": ["commands"]
+  }
+}

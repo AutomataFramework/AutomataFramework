@@ -1,0 +1,21 @@
+[
+  "codecs",
+  "pictures",
+  "picture-classes",
+  "sounds",
+  "plan",
+  "plan-compile",
+  "picture-materials",
+  "surfaces",
+  "light",
+  "light-bake",
+  "kits",
+  "anatomy",
+  "asset-shape",
+  "asset-collision",
+  "asset-intake",
+  "asset-place",
+  "environment",
+  "inspection",
+  "commands"
+]

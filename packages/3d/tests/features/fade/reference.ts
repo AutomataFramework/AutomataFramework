@@ -1,7 +1,7 @@
 import { provide, createContext, setMotion } from '@automataframework/core'
 import { projection3D } from '../../../src/scene.ts'
-import { drawing3D } from '../../../src/features/draw/draw.ts'
-import { fadePass3D } from '../../../src/features/fade/pass.ts'
+import { drawing3D } from '../../../src/draw/draw.ts'
+import { fadePass3D } from '../../../src/stage/pass.ts'
 import { referenceBackend3D } from '../../lib/reference-backend.ts'
 import { draw, room } from './scene.ts'
 export function reference(fade: number, motion: 0 | 1 | 2 = 0) {

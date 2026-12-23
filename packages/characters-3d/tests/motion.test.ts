@@ -4,7 +4,7 @@ import { snapshot, restore } from '@automataframework/core'
 import { readFileSync } from 'node:fs'
 import { resolve, dirname } from 'node:path'
 import { compileSectors3D, type SectorsPlan3D } from '../../build-3d/src/index.ts'
-import { floorAt } from '../../build-3d/src/features/plan-compile/compile.ts'
+import { floorAt } from '../../build-3d/src/plan-compile/compile.ts'
 import plan from '../../examples-3d/pose/public/content/course.json' with { type: 'json' }
 import expected from './walk.json' with { type: 'json' }
 import { transform3D } from '@automataframework/3d/scene'

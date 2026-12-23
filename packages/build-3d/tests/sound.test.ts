@@ -4,8 +4,8 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { prepareAsset3D, prepareSound3D } from '../src/index.ts'
-import { readWav, writeWav } from '../src/features/wav/wav.ts'
-import { shape } from '../src/features/sound-shape/shape.ts'
+import { readWav, writeWav } from '../src/codecs/wav.ts'
+import { shape } from '../src/sounds/shape.ts'
 const roots: string[] = []
 afterEach(() => {
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true })
@@ -53,7 +53,7 @@ test('RST-75 and RST-81 strip WAV metadata and reproduce prepared bytes in Node 
   for (const word of ['INFO', 'ID3', 'comment', 'generator', 'thumbnail', 'XMP', 'C2PA', 'EXIF', 'AI-content'])
     expect(bytes.includes(word)).toBe(false)
   expect(bytes.length).toBe(44 + 4410 * 2)
-  const script = `import {prepareSound} from '../src/features/sound-classes/prepare.ts'
+  const script = `import {prepareSound} from '../src/sounds/prepare.ts'
  import {readFileSync} from 'node:fs'
  process.stdout.write(prepareSound(${JSON.stringify(options)},readFileSync(0)).files.get('sound.wav'))`
   for (let run = 0; run < 2; run++)

@@ -8,7 +8,7 @@ import {
   automataLook3D,
   type Stage3D,
 } from '../../../src/index.ts'
-import { program3D } from '../../../src/features/look/look.ts'
+import { program3D } from '../../../src/look/look.ts'
 import { mixed, scene } from '../splat-surface/fixture.ts'
 import { samples } from '../../lib/reference-looks.ts'
 

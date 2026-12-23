@@ -4,8 +4,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { automataBase3D } from '../../packages/base-3d/src/index.ts'
 import { checkAssets3D } from '../../packages/build-3d/src/index.ts'
-import { hash, row } from '../../packages/build-3d/src/features/picture-classes/manifest.ts'
-import { input } from '../../packages/build-3d/src/features/asset-source/source.ts'
+import { hash, row } from '../../packages/build-3d/src/picture-classes/manifest.ts'
+import { input } from '../../packages/build-3d/src/asset-intake/source.ts'
 
 const game = /^(packages\/(?:sample-3d|examples-3d\/[^/]+))\/public\/(models|textures|sounds|light)\//
 const base = 'packages/base-3d/'

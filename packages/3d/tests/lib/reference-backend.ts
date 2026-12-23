@@ -1,7 +1,7 @@
 import { retroLit } from './reference-lights.ts'
 import { referenceLook } from './reference-looks.ts'
 import { clamp, cross3D, dot3D, normalize3D } from '@automataframework/core'
-import type { GraphicsBackend3D, Targets3D, Batch3D } from '../../src/features/backend/backend.ts'
+import type { GraphicsBackend3D, Targets3D, Batch3D } from '../../src/gpu/backend.ts'
 import { transform3D } from '../../src/scene.ts'
 
 // SwiftShader reports four subpixel bits. Snap vertices before testing pixel centres.

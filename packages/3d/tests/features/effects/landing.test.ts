@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import { createContext, provide, dot3D, subtract3D, length3D } from '@automataframework/core'
 import { drawLandingMark3D } from '../../../src/index.ts'
-import { drawing3D } from '../../../src/features/draw/draw.ts'
+import { drawing3D } from '../../../src/draw/draw.ts'
 import { referenceBackend3D } from '../../lib/reference-backend.ts'
 
 test('the landing ring follows the ground plane around the hit', () => {

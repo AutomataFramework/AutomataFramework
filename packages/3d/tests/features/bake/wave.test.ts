@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import { readSkin3D, readSplats3D, poseFigure3D, clipLayer3D, remapJoints3D, type Skin3D } from '../../../src/scene.ts'
-import { samples } from '../../../src/features/bake-sample/sample.ts'
+import { samples } from '../../../src/bake/sample.ts'
 import { checked } from '../../lib/figure-fixture.ts'
 import { figure, root, wave } from '../../fixtures/pose-numbers/pose.ts'
 import { bake, bytes, options } from './fixture.ts'

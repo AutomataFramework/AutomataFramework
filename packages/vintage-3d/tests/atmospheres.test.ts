@@ -1,5 +1,5 @@
 import { test, expect } from 'bun:test'
-import { metrics } from '../../build-3d/src/features/inspect-metrics/metrics.ts'
+import { metrics } from '../../build-3d/src/inspection/metrics.ts'
 import { vintageLook3D, vintageDefaults3D } from '../src/index.ts'
 import { emission3D, skies3D } from '../src/features/atmosphere/atmosphere.ts'
 import { resurrect64 } from '../../build-3d/src/index.ts'

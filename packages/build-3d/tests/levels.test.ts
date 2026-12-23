@@ -1,12 +1,12 @@
-import { directions, wrappedTexel } from '../src/features/asset-impostor/render.ts'
+import { directions, wrappedTexel } from '../src/asset-shape/render.ts'
 import { azimuth, elevation } from '../../examples-3d/props/src/orbit.ts'
 import { expect, test } from 'bun:test'
 import { readGlb3D } from '@automataframework/3d/scene'
 import { bounds3D } from '@automataframework/3d/bake'
 import { quayCrate } from '../../../scripts/quay-crate.ts'
-import { simplify, triangles } from '../src/features/asset-simplify/levels.ts'
-import { limits, measure, totals } from '../src/features/asset-budget/budget.ts'
-import { selectDetail3D, cardVertices3D } from '../../3d/src/features/built-scene/card.ts'
+import { simplify, triangles } from '../src/asset-shape/levels.ts'
+import { limits, measure, totals } from '../src/asset-shape/budget.ts'
+import { selectDetail3D, cardVertices3D } from '../../3d/src/built-scene/card.ts'
 function crate() {
   const model = readGlb3D('crate', quayCrate())
   if (!model.ok) throw Error()

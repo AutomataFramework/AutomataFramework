@@ -1,9 +1,6 @@
 export const srgbToLinear = (channel: number) =>
   channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4
 
-export const linearToSrgb = (channel: number) =>
-  channel <= 0.0031308 ? 12.92 * channel : 1.055 * channel ** (1 / 2.4) - 0.055
-
 export const brightness = (red: number, green: number, blue: number) => 0.2126 * red + 0.7152 * green + 0.0722 * blue
 
 // Convert sRGB to Oklab so equal distances have a similar visual weight.

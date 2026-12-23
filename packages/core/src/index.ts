@@ -233,4 +233,4 @@ export type { WorldHit3D, WorldAsk3D, WorldQuery3D } from './numbers/world-query
 export { springToward, type Spring } from './numbers/spring.ts'
 export { setMotion, motionLevel } from './requests/motion.ts'
 export { type Quaternion3D, multiplyQuaternions3D } from './numbers/quaternion-3d.ts'
-export { srgbToLinear, linearToSrgb, brightness, oklab } from './colour/colour.ts'
+export { srgbToLinear, brightness, oklab } from './colour/colour.ts'

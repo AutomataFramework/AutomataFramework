@@ -1,5 +1,5 @@
 import { length2D } from '@automataframework/core'
-import { createHash } from 'node:crypto'
+import { bakeDigest3D } from '@automataframework/3d/bake'
 import {
   loopEdges2D as edges,
   onSegment2D as onSegment,
@@ -187,9 +187,7 @@ export function buildShell(plan: SectorsPlan3D) {
       if (next && !routes.has(next)) routes.set(next, [...path, next])
     }
   }
-  const revision = createHash('sha256')
-    .update(JSON.stringify(canonical(plan)))
-    .digest('hex')
+  const revision = bakeDigest3D(JSON.stringify(canonical(plan)))
   return {
     id: plan.id,
     ...(plan.palette && { palette: plan.palette }),

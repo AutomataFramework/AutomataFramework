@@ -1,5 +1,5 @@
 import { type Context, type Inputs, context, partOf } from '../context/context.ts'
-import type { State } from './game.ts'
+import type { State } from './types.ts'
 
 /**
  * One rule a game runs over its entities each tick (Update Method, Command): it reads and changes the state. A draw

@@ -1,5 +1,5 @@
-import { context } from '../context/context.ts'
-import type { Inputs, Start, State } from './game.ts'
+import { type Inputs, context } from '../context/context.ts'
+import type { Start, State } from './types.ts'
 
 /** Give init and replay the same ordered ids, omitting here when every place is taken. */
 export function startingPlayers(start: Start): Start {

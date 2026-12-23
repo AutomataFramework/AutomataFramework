@@ -1,4 +1,5 @@
 import {
+  scale3D,
   add3D,
   subtract3D,
   cross3D,
@@ -34,8 +35,7 @@ export function surface(
   }
 }
 
-const scale = ({ x, y, z }: Vector3D, k: number) => ({ x: x * k, y: y * k, z: z * k })
-const mix = (a: Vector3D, b: Vector3D, t: number) => add3D(a, scale(subtract3D(b, a), t))
+const mix = (a: Vector3D, b: Vector3D, t: number) => add3D(a, scale3D(subtract3D(b, a), t))
 export const point3D = (values: ArrayLike<number>, offset: number) => ({
   x: values[offset]!,
   y: values[offset + 1]!,
@@ -134,7 +134,7 @@ export function fitGarment3D(body: BodyMesh, garment: Garment3D) {
     const { around, nu, nv } = panel
     for (let row = 0; row < nv; row++) {
       const { level, center, axis, ease: gap } = frame(row / (nv - 1))
-      const vertical = axis.y > 0 ? axis : scale(axis, -1)
+      const vertical = axis.y > 0 ? axis : scale3D(axis, -1)
       const right = normalize3D(cross3D(vertical, { x: 0, y: 0, z: 1 }))
       const front = cross3D(right, vertical)
       const distances = source.map(({ position }) => dot3D(subtract3D(position, center), axis))
@@ -146,9 +146,9 @@ export function fitGarment3D(body: BodyMesh, garment: Garment3D) {
       })
       for (let col = 0; col < nu; col++) {
         const angle = 2 * Math.PI * (around[0] + ((around[1] - around[0]) * col) / (nu - 1))
-        const radial = add3D(scale(front, cosine(angle)), scale(right, sine(angle)))
+        const radial = add3D(scale3D(front, cosine(angle)), scale3D(right, sine(angle)))
         const cap = panel.on.startsWith('foot') ? clamp((level - 0.55) / 0.45) : 0
-        const ray = normalize3D(add3D(scale(radial, 1 - cap), scale(axis, cap)))
+        const ray = normalize3D(add3D(scale3D(radial, 1 - cap), scale3D(axis, cap)))
         let distance = Infinity,
           normal = ray
         let corners: [number, number][] = []
@@ -171,7 +171,7 @@ export function fitGarment3D(body: BodyMesh, garment: Garment3D) {
             [b.index, u],
             [c.index, v],
           ]
-          normal = normalize3D(add3D(scale(a.normal, 1 - u - v), add3D(scale(b.normal, u), scale(c.normal, v))))
+          normal = normalize3D(add3D(scale3D(a.normal, 1 - u - v), add3D(scale3D(b.normal, u), scale3D(c.normal, v))))
           if (dot3D(normal, ray) < 0.25) normal = ray
         }
         // Open boundaries on the base can leave a ray between triangles.
@@ -190,8 +190,8 @@ export function fitGarment3D(body: BodyMesh, garment: Garment3D) {
             }
           }
         }
-        const hit = corners.length === 1 ? source[corners[0]![0]]!.position : add3D(center, scale(ray, distance))
-        const point = add3D(hit, scale(normal, gap + garment.thickness / 2))
+        const hit = corners.length === 1 ? source[corners[0]![0]]!.position : add3D(center, scale3D(ray, distance))
+        const point = add3D(hit, scale3D(normal, gap + garment.thickness / 2))
         positions.push(point.x, point.y, point.z)
         normals.push(normal.x, normal.y, normal.z)
         ease.push(gap)

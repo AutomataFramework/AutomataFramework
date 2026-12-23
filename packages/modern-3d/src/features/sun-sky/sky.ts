@@ -1,4 +1,4 @@
-import { clamp, normalize3D, type Vector3D } from '@automataframework/core'
+import { brightness, clamp, normalize3D, type Vector3D } from '@automataframework/core'
 export type Sun3D = { direction: Vector3D; kelvin: number; lux: number; ambient?: number }
 const channel = (value: number) => Math.pow(clamp(value / 255), 2.2)
 export function sunlight3D(sun: Sun3D = { direction: { x: -0.5, y: 0.8, z: 0.6 }, kelvin: 6500, lux: 100000 }) {
@@ -52,7 +52,7 @@ export function skyClear3D(data: Float32Array, hdr: boolean): [number, number, n
   const r = red * exposure * (1 + 0.36 * temperature)
   const g = green * exposure * (1 - 0.28 * tint)
   const b = blue * exposure * (1 - 0.36 * temperature)
-  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b
+  const luminance = brightness(r, g, b)
   const mid = luminance / (luminance + 0.18)
   const gain = 2 ** (data[1]! * (0.68 - mid) * 1.8 + data[4]! * (1 - mid) + data[3]! * mid)
   function tone(value: number) {
@@ -63,7 +63,7 @@ export function skyClear3D(data: Float32Array, hdr: boolean): [number, number, n
   const redTone = tone(r),
     greenTone = tone(g),
     blueTone = tone(b)
-  const grey = 0.2126 * redTone + 0.7152 * greenTone + 0.0722 * blueTone
+  const grey = brightness(redTone, greenTone, blueTone)
   const saturate = (value: number) => clamp(value + (value - grey) * saturation)
   return [saturate(redTone), saturate(greenTone), saturate(blueTone), 1]
 }

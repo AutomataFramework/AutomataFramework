@@ -53,7 +53,7 @@ export { rulesSchema }
 export type { Ticking } from './numbers/timers.ts'
 export { ruleAction, condition as ruleCondition } from './rules/schema.ts'
 export { actionCatalog } from './rules/parameters.ts'
-export { parseJson } from './kinds/locate.ts'
+export { jsonKeyRow, parseJson } from './kinds/locate.ts'
 export type { Rule, RuleAction, RuleCondition, RulesFile } from './rules/schema.ts'
 export { clearFiredRules, createRuleManager, firedRules } from './rules/manager.ts'
 export type { FiredRule, RuleEvent, RuleManager, RuleOptions } from './rules/manager.ts'
@@ -95,7 +95,7 @@ export const loadGame = (read: Read, into?: Context, options: LoadOptions = {}):
   loadWith(read, into, { ...options, kinds: { ...coreKinds, ...options.kinds } })
 export type { Manifest, LoadedManifest } from './kinds/manifest.ts'
 export type { Extension, LinkCheck, Path, ListedFile, PlacedProblem } from './kinds/extensions.ts'
-export { kindsOf, extensionProblems } from './kinds/extensions.ts'
+export { addExtensionMessage, kindsOf, extensionProblems } from './kinds/extensions.ts'
 export { addUpgrade, upgrade } from './content/upgrade.ts'
 export type { Seat } from './input/seats.ts'
 export { createFeed } from './input/feed.ts'
@@ -149,7 +149,7 @@ export {
   takeHints,
 } from './requests/hints.ts'
 export type { Hint, Marker } from './requests/hints.ts'
-export { clamp, inverseLerp, lerp } from './numbers/numbers.ts'
+export { clamp, inverseLerp, lerp, smoothStep } from './numbers/numbers.ts'
 export { ease, eases, tween } from './numbers/eases.ts'
 export type { EaseName } from './numbers/eases.ts'
 export {
@@ -206,7 +206,7 @@ export {
   mostRollbackTicks,
   skipEveryTicks,
 } from './rollback/numbers.ts'
-export { closeName } from './kinds/say.ts'
+export { closeName, distance as editDistance } from './kinds/say.ts'
 export { type FrameStats, createStats } from './view/stats.ts'
 export {
   type Grows,
@@ -218,8 +218,19 @@ export {
   viewOf,
 } from './view/fit-rectangle.ts'
 export { pagePoint2D, type Place, type Stage, type OpenStage } from './view/stage.ts'
-export { type Vector3D, add3D, subtract3D, dot3D, cross3D, length3D, normalize3D } from './numbers/vector-3d.ts'
+export {
+  type Vector3D,
+  add3D,
+  subtract3D,
+  scale3D,
+  dot3D,
+  cross3D,
+  length3D,
+  normalize3D,
+} from './numbers/vector-3d.ts'
 export { sine, cosine, arcCosine, angleOf } from './numbers/angles.ts'
 export type { WorldHit3D, WorldAsk3D, WorldQuery3D } from './numbers/world-query.ts'
 export { springToward, type Spring } from './numbers/spring.ts'
 export { setMotion, motionLevel } from './requests/motion.ts'
+export { type Quaternion3D, multiplyQuaternions3D } from './numbers/quaternion-3d.ts'
+export { srgbToLinear, linearToSrgb, brightness, oklab } from './colour/colour.ts'

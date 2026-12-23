@@ -1,4 +1,6 @@
 import {
+  scale3D,
+  smoothStep,
   add3D,
   angleOf,
   clamp,
@@ -12,13 +14,12 @@ import {
   type Vector3D,
 } from '@automataframework/core'
 import { point3D, type BodyMesh } from '../garment-cut/garment-fit.ts'
-import { scaled3D } from './particle.ts'
 
 export const smooth = (value: number) => {
   const share = clamp(value)
-  return share * share * (3 - 2 * share)
+  return smoothStep(share)
 }
-export const mix3D = (a: Vector3D, b: Vector3D, t: number) => add3D(a, scaled3D(subtract3D(b, a), t))
+export const mix3D = (a: Vector3D, b: Vector3D, t: number) => add3D(a, scale3D(subtract3D(b, a), t))
 
 /** A cross-section through the body. `front` is turn 0 and `right` is a quarter turn. */
 export type Frame3D = { center: Vector3D; right: Vector3D; front: Vector3D; at: number }
@@ -178,18 +179,18 @@ export function tube3D(
   function outward(at: number, turn: number) {
     const { center, right, front } = frame(at)
     const angle = 2 * Math.PI * turn
-    return { center, ray: add3D(scaled3D(front, cosine(angle)), scaled3D(right, sine(angle))) }
+    return { center, ray: add3D(scale3D(front, cosine(angle)), scale3D(right, sine(angle))) }
   }
   function skin(at: number, turn: number) {
     const { center, ray } = outward(at, turn)
-    return add3D(center, scaled3D(ray, radius(at, turn)))
+    return add3D(center, scale3D(ray, radius(at, turn)))
   }
   function normal(at: number, turn: number) {
     const step = 0.008
     const around = subtract3D(skin(at, turn + 0.01), skin(at, turn - 0.01))
     const along = subtract3D(skin(at + step, turn), skin(at - step, turn))
     const facing = normalize3D(cross3D(along, around))
-    return dot3D(facing, outward(at, turn).ray) < 0 ? scaled3D(facing, -1) : facing
+    return dot3D(facing, outward(at, turn).ray) < 0 ? scale3D(facing, -1) : facing
   }
   return {
     start: frames[0]!.at,
@@ -207,7 +208,7 @@ export function tube3D(
     },
     /** A point on the sheet moved `ease` metres off the body. */
     place(at: number, turn: number, ease = 0) {
-      return add3D(skin(at, turn), scaled3D(normal(at, turn), ease))
+      return add3D(skin(at, turn), scale3D(normal(at, turn), ease))
     },
   }
 }

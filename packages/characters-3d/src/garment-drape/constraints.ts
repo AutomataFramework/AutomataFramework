@@ -1,5 +1,5 @@
-import { add3D, subtract3D, dot3D, length3D, clamp, type Vector3D } from '@automataframework/core'
-import { scaled3D, type Particle3D } from '../cloth/particle.ts'
+import { scale3D, add3D, subtract3D, dot3D, length3D, clamp, type Vector3D } from '@automataframework/core'
+import { type Particle3D } from '../cloth/particle.ts'
 export type Capsule3D = { start: Vector3D; end: Vector3D; radius: number }
 export function distanceConstraint3D(a: Particle3D, b: Particle3D, length: number, compliance: number) {
   let lambda = 0
@@ -11,7 +11,7 @@ export function distanceConstraint3D(a: Particle3D, b: Particle3D, length: numbe
     const alpha = compliance / (seconds * seconds)
     const change = (length - distance - alpha * lambda) / (Number(!a.pinned) + Number(!b.pinned) + alpha)
     lambda += change
-    const correction = scaled3D(delta, change / distance)
+    const correction = scale3D(delta, change / distance)
     if (!a.pinned) add3D(a.position, correction, a.position)
     if (!b.pinned) subtract3D(b.position, correction, b.position)
   }
@@ -20,9 +20,9 @@ export function collide3D(position: Vector3D, { start, end, radius }: Capsule3D)
   const axis = subtract3D(end, start)
   const relative = subtract3D(position, start)
   const along = clamp(dot3D(relative, axis) / (dot3D(axis, axis) || 1))
-  const normal = subtract3D(relative, scaled3D(axis, along))
+  const normal = subtract3D(relative, scale3D(axis, along))
   const distance = length3D(normal)
   if (distance >= radius) return
   if (!distance) normal.x = 1
-  add3D(position, scaled3D(normal, (radius - distance) / (distance || 1)), position)
+  add3D(position, scale3D(normal, (radius - distance) / (distance || 1)), position)
 }

@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto'
+import { bakeDigest3D } from '../bake/sha256.ts'
 import type { Problem, Result } from '@automataframework/core'
 import { readGlb3D } from '../models/model.ts'
 import { readSkin3D } from '../models/skins.ts'
@@ -7,7 +7,6 @@ import type { BakeOptions3D } from '../bake/sample.ts'
 import { splats } from './splats.ts'
 import { writeGlb } from './write.ts'
 
-const sha256 = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex')
 function settings(
   bytes: Uint8Array,
   { seed, count, density, names, interpolateBindings }: BakeOptions3D,
@@ -27,7 +26,7 @@ function settings(
   return {
     format,
     ...(interpolateBindings && { interpolateBindings }),
-    source: sha256(bytes),
+    source: bakeDigest3D(bytes),
     seed,
     count,
     density: { face: density.face, hands: density.hands },
@@ -63,7 +62,7 @@ export function bakeModel3D(file: string, bytes: Uint8Array, options: BakeOption
       ok: true,
       value: writeGlb(model, skin, data, (binary) => ({
         ...settings(bytes, options, data.cloth ? 2 : 1),
-        points: sha256(binary),
+        points: bakeDigest3D(binary),
       })),
     }
   } catch (error) {
@@ -87,7 +86,7 @@ function readMark(bytes: Uint8Array) {
     )
       return
     const mark = JSON.parse(data.toString('utf8', 20, end)).asset.extras.automataBake
-    if (mark.points === sha256(data.subarray(end + 8))) return mark
+    if (mark.points === bakeDigest3D(data.subarray(end + 8))) return mark
   } catch {
     return
   }

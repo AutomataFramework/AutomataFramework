@@ -1,6 +1,6 @@
-import { add3D, arcCosine, clamp, length3D, secondsFromTicks, subtract3D } from '@automataframework/core'
+import { scale3D, add3D, arcCosine, clamp, length3D, secondsFromTicks, subtract3D } from '@automataframework/core'
 import type { BoneRows3D, FigureCloth3D } from '@automataframework/3d'
-import { scaled3D, type Particle3D } from './particle.ts'
+import { type Particle3D } from './particle.ts'
 
 export type SecondaryNode3D = FigureCloth3D['particles'][number]
 type Spring = Extract<SecondaryNode3D, { kind: 'spring' }>
@@ -65,18 +65,18 @@ export function secondaryMotion3D({ particles, order, rig }: Pick<FigureCloth3D,
       const point = points[index]!
       const parent = node.parent * 4
       const lag = { x: offsets[parent] ?? 0, y: offsets[parent + 1] ?? 0, z: offsets[parent + 2] ?? 0 }
-      const goal = add3D(rest, scaled3D(lag, 0.45))
-      const force = scaled3D(subtract3D(goal, point.position), stiffness[node.region])
+      const goal = add3D(rest, scale3D(lag, 0.45))
+      const force = scale3D(subtract3D(goal, point.position), stiffness[node.region])
       force.x += wind * (node.region === 'soft' ? 0.25 : 1)
-      const velocity = scaled3D(subtract3D(point.position, point.previous), node.region === 'hem' ? 0.86 : 0.81)
+      const velocity = scale3D(subtract3D(point.position, point.previous), node.region === 'hem' ? 0.86 : 0.81)
       point.previous = point.position
-      const next = add3D(add3D(point.position, velocity), scaled3D(force, seconds * seconds))
+      const next = add3D(add3D(point.position, velocity), scale3D(force, seconds * seconds))
       const limit = node.region === 'hair' ? clamp(0.55 * (crown - node.position[1]) ** 2, 0, 0.05) : 0.005
       const delta = subtract3D(next, rest)
       const distance = length3D(delta)
       // Match the spring slope halfway to the limit, then approach the cap asymptotically.
       const ratio = distance > limit / 2 ? limit / distance : 2
-      const offset = scaled3D(delta, ratio * (1 - ratio / 4))
+      const offset = scale3D(delta, ratio * (1 - ratio / 4))
       point.position = add3D(rest, offset)
       offsets.set([offset.x, offset.y, offset.z], at)
     })

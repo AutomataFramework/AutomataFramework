@@ -1,4 +1,5 @@
 import {
+  scale3D,
   add3D,
   angleOf,
   clamp,
@@ -13,7 +14,6 @@ import {
 import { landmarks3D, point3D, type BodyMesh } from '../garment-cut/garment-fit.ts'
 import { mix3D, smooth } from '../cloth/tube.ts'
 import type { Mannequin3D } from '../garment-form/mannequin.ts'
-import { scaled3D } from '../cloth/particle.ts'
 
 /** Top of the sole. The upper stands on it. */
 export const soleTop = 0.021
@@ -40,7 +40,7 @@ export function last3D(body: BodyMesh, figure: Mannequin3D, side: 1 | -1, ease: 
     return { a: dot3D(offset, forward), b: dot3D(offset, across), y: point.y }
   }
   const world = (a: number, b: number, y: number) => ({
-    ...add3D(ankle, add3D(scaled3D(forward, a), scaled3D(across, b))),
+    ...add3D(ankle, add3D(scale3D(forward, a), scale3D(across, b))),
     y,
   })
   const foot: ReturnType<typeof local>[] = []
@@ -113,13 +113,13 @@ export function last3D(body: BodyMesh, figure: Mannequin3D, side: 1 | -1, ease: 
       far = 0.26
     for (let i = 0; i < 20; i++) {
       const distance = (near + far) / 2
-      if (field(local(add3D(center, scaled3D(ray, distance)))) < 0) near = distance
+      if (field(local(add3D(center, scale3D(ray, distance)))) < 0) near = distance
       else far = distance
     }
-    const point = add3D(center, scaled3D(ray, near))
+    const point = add3D(center, scale3D(ray, near))
     // Stand the upper on the sole instead of the ground.
     const base = soleTop - 0.005
-    return point.y < base && ray.y < 0 ? add3D(center, scaled3D(ray, (base - center.y) / ray.y)) : point
+    return point.y < base && ray.y < 0 ? add3D(center, scale3D(ray, (base - center.y) / ray.y)) : point
   }
   // Rows fan around a hinge in front of the ankle, so they bend from the shaft to the toe without crossing.
   const bendAt = Math.max(1.2 * ankle.y, 0.06)
@@ -128,14 +128,14 @@ export function last3D(body: BodyMesh, figure: Mannequin3D, side: 1 | -1, ease: 
   const hinge = front + 0.03
   const tread = 0.036
   // A row at the back edge of the sole keeps the heel square, however few rows there are.
-  const back = local(cast(world(front, shin(bendAt).b, soleTop + 0.003), scaled3D(forward, -1))).a
+  const back = local(cast(world(front, shin(bendAt).b, soleTop + 0.003), scale3D(forward, -1))).a
   const corner = angleOf(bendAt - soleTop + 0.005, hinge - back)
   const fan = (share: number) => (share < 0.5 ? 2 * share * corner : corner + (2 * share - 1) * (Math.PI / 2 - corner))
   /** Walk from the top of the shaft around the heel to the tip of the toe. Turn 0 faces the laces. */
   function place(v: number, turn: number) {
     const angle = 2 * Math.PI * turn
     const quarter = fan(clamp((v - shaft3D) / (instep - shaft3D)))
-    const facing = add3D(scaled3D(forward, cosine(quarter)), scaled3D(up, sine(quarter)))
+    const facing = add3D(scale3D(forward, cosine(quarter)), scale3D(up, sine(quarter)))
     const travel = clamp((v - instep) / (1 - instep))
     const cap = clamp((v - 0.8) / 0.2)
     const level = v < shaft3D ? top + ((bendAt - top) * v) / shaft3D : bendAt
@@ -145,16 +145,16 @@ export function last3D(body: BodyMesh, figure: Mannequin3D, side: 1 | -1, ease: 
     const deep = (hinge - spine.a) * (1 - bend) + (bendAt - tread) * bend
     const middle = spine.b + (print(reach).middle - spine.b) * smooth(travel)
     const pivot = world(hinge + (reach - hinge) * travel, middle, level)
-    const center = add3D(subtract3D(pivot, scaled3D(facing, deep)), { x: 0, y: -0.016 * smooth(cap), z: 0 })
-    const radial = add3D(scaled3D(facing, cosine(angle)), scaled3D(across, sine(angle)))
-    return cast(center, normalize3D(add3D(scaled3D(radial, 1 - cap), scaled3D(forward, cap))))
+    const center = add3D(subtract3D(pivot, scale3D(facing, deep)), { x: 0, y: -0.016 * smooth(cap), z: 0 })
+    const radial = add3D(scale3D(facing, cosine(angle)), scale3D(across, sine(angle)))
+    return cast(center, normalize3D(add3D(scale3D(radial, 1 - cap), scale3D(forward, cap))))
   }
   function outline(count: number) {
     // Measure where the upper meets the sole, so the welt follows it closely.
     const center = world((heel + toe) / 2, stations[2]!.middle, soleTop + 0.003)
     return Array.from({ length: count }, (_, i) => {
       const angle = (2 * Math.PI * i) / (count - 1)
-      const ray = add3D(scaled3D(forward, cosine(angle)), scaled3D(across, sine(angle)))
+      const ray = add3D(scale3D(forward, cosine(angle)), scale3D(across, sine(angle)))
       const point = cast(center, ray)
       return { point, ray, share: (local(point).a - heel) / length }
     })

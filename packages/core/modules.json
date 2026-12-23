@@ -1,6 +1,7 @@
 [
   "lib",
   "numbers",
+  "colour",
   "world",
   "runtime",
   "kinds",

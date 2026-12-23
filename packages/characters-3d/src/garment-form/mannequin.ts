@@ -1,4 +1,5 @@
 import {
+  scale3D,
   add3D,
   angleOf,
   cross3D,
@@ -9,7 +10,6 @@ import {
   type Vector3D,
 } from '@automataframework/core'
 import { landmarks3D, type BodyMesh } from '../garment-cut/garment-fit.ts'
-import { scaled3D } from '../cloth/particle.ts'
 import { mix3D, trianglesOf, tube3D, type Frame3D } from '../cloth/tube.ts'
 
 const arms = /^(upperarm|lowerarm|hand|thumb|index|middle|ring|pinky)_/
@@ -82,7 +82,7 @@ export function mannequin3D(body: BodyMesh, hang?: number) {
       if (distance * flat < trunk.radius(chest + distance * ray.y, turn)) near = distance
       else far = distance
     }
-    return add3D(add3D(heart, scaled3D(ray, near)), scaled3D(trunk.normal(chest + near * ray.y, turn), ease))
+    return add3D(add3D(heart, scale3D(ray, near)), scale3D(trunk.normal(chest + near * ray.y, turn), ease))
   }
   // The neck opening dips at the throat and climbs at the nape.
   const neckline = (turn: number) => {

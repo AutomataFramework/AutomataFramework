@@ -13,3 +13,5 @@ export function lerp(from: number, to: number, share: number): number {
 export function inverseLerp(from: number, to: number, value: number): number {
   return from === to ? 0 : (value - from) / (to - from)
 }
+
+export const smoothStep = (share: number) => share * share * (3 - 2 * share)

@@ -1,5 +1,5 @@
-import type { Quaternion3D } from '@automataframework/3d/scene'
 import {
+  type Quaternion3D,
   angleOf,
   arcCosine,
   clamp,

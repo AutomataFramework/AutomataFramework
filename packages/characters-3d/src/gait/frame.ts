@@ -1,21 +1,12 @@
-import { cosine, sine, type Vector3D } from '@automataframework/core'
+import { multiplyQuaternions3D, type Quaternion3D, cosine, sine, type Vector3D } from '@automataframework/core'
 import {
   compose3D,
   multiply3D,
   transform3D,
   twoBone3D,
   type LocalPose3D,
-  type Quaternion3D,
   type Rig3D,
 } from '@automataframework/3d/scene'
-function product(a: Quaternion3D, b: Quaternion3D) {
-  return {
-    x: a.w * b.x + a.x * b.w + a.y * b.z - a.z * b.y,
-    y: a.w * b.y - a.x * b.z + a.y * b.w + a.z * b.x,
-    z: a.w * b.z + a.x * b.y - a.y * b.x + a.z * b.w,
-    w: a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z,
-  }
-}
 const vector = (a: number[], i: number) => ({ x: a[i]!, y: a[i + 1]!, z: a[i + 2]! })
 function turn(axis: keyof Vector3D, angle: number) {
   return { x: 0, y: 0, z: 0, w: cosine(angle / 2), [axis]: sine(angle / 2) }
@@ -27,10 +18,10 @@ export function frame3D(local: LocalPose3D, rig: Rig3D, position: Vector3D, yaw:
   const parent = (i: number) => rig.joints[i]!.parent
   const rotation = (i: number) => ({ ...vector(local.rotations, i * 4), w: local.rotations[i * 4 + 3]! })
   function orientation(i: number): Quaternion3D {
-    return i < 0 ? rootTurn : product(orientation(parent(i)), rotation(i))
+    return i < 0 ? rootTurn : multiplyQuaternions3D(orientation(parent(i)), rotation(i))
   }
   function bindTurn(i: number): Quaternion3D {
-    return i < 0 ? rootTurn : product(bindTurn(parent(i)), rig.joints[i]!.rotation3D)
+    return i < 0 ? rootTurn : multiplyQuaternions3D(bindTurn(parent(i)), rig.joints[i]!.rotation3D)
   }
   function matrix(i: number): typeof root {
     return i < 0
@@ -43,7 +34,7 @@ export function frame3D(local: LocalPose3D, rig: Rig3D, position: Vector3D, yaw:
   function set(name: string, target: Quaternion3D) {
     const i = index(name),
       { x, y, z, w } = orientation(parent(i))
-    const q = product({ x: -x, y: -y, z: -z, w }, target)
+    const q = multiplyQuaternions3D({ x: -x, y: -y, z: -z, w }, target)
     const length = Math.sqrt(q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w)
     local.rotations.splice(i * 4, 4, q.x / length, q.y / length, q.z / length, q.w / length)
   }
@@ -53,13 +44,13 @@ export function frame3D(local: LocalPose3D, rig: Rig3D, position: Vector3D, yaw:
       b = 'lower' + part + side,
       tip = end + side
     const change = twoBone3D(place(a), place(b), place(tip), target, transform3D(root, pole, 0))
-    const lower = product(change.lower, orientation(index(b)))
-    set(a, product(change.upper, orientation(index(a))))
+    const lower = multiplyQuaternions3D(change.lower, orientation(index(b)))
+    set(a, multiplyQuaternions3D(change.upper, orientation(index(a))))
     set(b, lower)
   }
   function rotate(name: string, axis: keyof Vector3D, angle: number) {
     const q = turn(axis, angle)
-    set(name, product({ ...transform3D(root, q, 0), w: q.w }, orientation(index(name))))
+    set(name, multiplyQuaternions3D({ ...transform3D(root, q, 0), w: q.w }, orientation(index(name))))
   }
   return {
     root,
@@ -69,7 +60,7 @@ export function frame3D(local: LocalPose3D, rig: Rig3D, position: Vector3D, yaw:
     rotate,
     flex(name: string, angle: number) {
       const i = index(name)
-      const q = product(rotation(i), turn('z', angle))
+      const q = multiplyQuaternions3D(rotation(i), turn('z', angle))
       local.rotations.splice(i * 4, 4, q.x, q.y, q.z, q.w)
     },
     blendFromPose(names: string[], weight: number) {
@@ -95,7 +86,7 @@ export function frame3D(local: LocalPose3D, rig: Rig3D, position: Vector3D, yaw:
     rotateAround(name: string, axis: Vector3D, angle: number) {
       const scale = sine(angle / 2)
       const q = { x: axis.x * scale, y: axis.y * scale, z: axis.z * scale, w: cosine(angle / 2) }
-      set(name, product(q, orientation(index(name))))
+      set(name, multiplyQuaternions3D(q, orientation(index(name))))
     },
     bind: (name: string) => rig.joints[index(name)]!.bind,
     move: (axis: number, by: number) => {

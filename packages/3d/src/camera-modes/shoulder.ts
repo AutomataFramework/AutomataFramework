@@ -1,4 +1,6 @@
 import {
+  scale3D,
+  smoothStep,
   type Vector2D,
   type Vector3D,
   type WorldQuery3D,
@@ -21,10 +23,6 @@ import { fadeSweep3D } from '../cameras/sweep.ts'
 import { lookTurns3D, type LookInput3D } from '../cameras/look.ts'
 import { springArm3D, type SpringArm3D } from '../cameras/arm.ts'
 import { updateWallFades3D, type WallFades3D } from '../cameras/fade.ts'
-
-function scale3D({ x, y, z }: Vector3D, factor: number) {
-  return { x: x * factor, y: y * factor, z: z * factor }
-}
 
 const defaults = cameras3D()
 const spring = () => ({ value: 0, velocity: 0 })
@@ -110,7 +108,7 @@ function turn(
     return
   }
   const share = (tick - center.start + 1) / Math.max(1, ticksFromSeconds(recenterSeconds))
-  const smooth = share * share * (3 - 2 * share)
+  const smooth = smoothStep(share)
   camera.yaw = share >= 1 ? center.end : shorterTurn3D(0, center.yaw + shorterTurn3D(center.yaw, center.end) * smooth)
   camera.pitch = share >= 1 ? restPitch : center.pitch + (restPitch - center.pitch) * smooth
   if (share >= 1) camera.center = null

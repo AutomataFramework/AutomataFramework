@@ -4,7 +4,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { automataBase3D } from '../../packages/base-3d/src/index.ts'
 import { checkAssets3D } from '../../packages/build-3d/src/index.ts'
-import { hash, row } from '../../packages/build-3d/src/picture-classes/manifest.ts'
+import { bakeDigest3D } from '../../packages/3d/src/bake.ts'
+import { row } from '../../packages/build-3d/src/picture-classes/manifest.ts'
 import { input } from '../../packages/build-3d/src/asset-intake/source.ts'
 
 const game = /^(packages\/(?:sample-3d|examples-3d\/[^/]+))\/public\/(models|textures|sounds|light)\//
@@ -118,7 +119,7 @@ export function preparedProblems(paths: string[], read: (path: string) => Buffer
       const data = read(path)
       if (
         !automataBase3D.some(({ asset, splat }) => asset.path === name || splat === name) ||
-        !ledger.includes(`| ${name} | ${data.length} | ${hash(data)} |`)
+        !ledger.includes(`| ${name} | ${data.length} | ${bakeDigest3D(data)} |`)
       )
         problems.push('Listed: ' + path)
       if (!/\d{4}-\d\d-\d\d/.test(ledger) || !ledger.includes('commercial use') || !ledger.includes('generated'))
@@ -138,7 +139,7 @@ export function preparedProblems(paths: string[], read: (path: string) => Buffer
       else if (!stripped(path, read(path))) problems.push('Stripped: ' + path)
     }
     const data = read(path)
-    if (listed.get(path) !== hash(data)) problems.push('Listed: ' + path)
+    if (listed.get(path) !== bakeDigest3D(data)) problems.push('Listed: ' + path)
     sizes.set(path, data.length)
   }
   // Check class limits against exactly the tracked files, never local intake or ignored outputs.

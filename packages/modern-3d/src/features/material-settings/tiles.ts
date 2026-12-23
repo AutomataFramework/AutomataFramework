@@ -1,9 +1,8 @@
-import { clamp, length3D } from '@automataframework/core'
+import { smoothStep, clamp, length3D } from '@automataframework/core'
 import type { Material3D } from './names.ts'
 
 const byte = (value: number) => Math.round(255 * clamp(value))
 const size = 256
-const smooth = (x: number) => x * x * (3 - 2 * x)
 const mix = (a: number, b: number, t: number) => a + (b - a) * t
 const wrap = (x: number, period: number) => ((x % period) + period) % period
 function noise(u: number, v: number, columns: number, rows = columns) {
@@ -15,8 +14,8 @@ function noise(u: number, v: number, columns: number, rows = columns) {
     const seed = Math.sin(113 * wrap(a, columns) + 71 * wrap(b, rows) + 19) * 43758.5453
     return seed - Math.floor(seed) - 0.5
   }
-  const t = smooth(x - i)
-  return mix(mix(value(i, j), value(i + 1, j), t), mix(value(i, j + 1), value(i + 1, j + 1), t), smooth(y - j))
+  const t = smoothStep(x - i)
+  return mix(mix(value(i, j), value(i + 1, j), t), mix(value(i, j + 1), value(i + 1, j + 1), t), smoothStep(y - j))
 }
 const layout = {
   brick: [4, 10, 0.44, 0.14],
@@ -58,7 +57,7 @@ export function tile(name: keyof typeof layout, base: Material3D): Material3D {
           dy = Math.abs((b % 1) - 0.5) * 2
         const edge = Math.min((1 - dx) * width, (1 - dy) * height)
         const crown = cobble ? 1 - Math.sqrt(dx ** 4 + dy ** 4) : 1
-        joint = 1 - smooth(clamp(cobble ? crown / 0.34 : edge / (brick ? 0.032 : 0.024)))
+        joint = 1 - smoothStep(clamp(cobble ? crown / 0.34 : edge / (brick ? 0.032 : 0.024)))
         const block = noise(Math.floor(a) / columns, row / rows, columns, rows)
         tone += block * 0.22 + (name === 'slate' ? (((Math.floor(a) + row) % 2) - 0.5) * 0.08 : 0)
         if (cobble) tone += 0.15 * (crown - 0.5)

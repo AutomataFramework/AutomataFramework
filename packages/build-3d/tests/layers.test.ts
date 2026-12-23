@@ -21,7 +21,7 @@ import {
 } from '../src/index.ts'
 import { readBuiltWorld3D } from '../../worlds/src/index.ts'
 import { bakeSky } from '../src/light/sky.ts'
-import { hash as manifestHash } from '../src/picture-classes/manifest.ts'
+import { bakeDigest3D } from '@automataframework/3d/bake'
 import { resize } from '../src/picture-classes/classes.ts'
 const folder = (cwd: string) => join(cwd, 'public/built/courtyard')
 const snapshot = (cwd: string) =>
@@ -50,7 +50,7 @@ test('a valid version 2 canopy manifest is stale and rebuilds with tree-local cr
     const manifest = JSON.parse(readFileSync(path, 'utf8'))
     delete manifest.sha256
     manifest.canopyVersion = 2
-    writeFileSync(path, manifestJson({ ...manifest, sha256: manifestHash(manifestJson(manifest)) }))
+    writeFileSync(path, manifestJson({ ...manifest, sha256: bakeDigest3D(manifestJson(manifest)) }))
     expect(check()).toMatchObject([{ file: 'built/courtyard/manifest.json' }])
     expect(build()).toEqual({ ok: true, value: ['courtyard'] })
     expect(JSON.parse(readFileSync(path, 'utf8')).canopyVersion).toBe(3)

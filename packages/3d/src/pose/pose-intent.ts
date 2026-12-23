@@ -30,14 +30,6 @@ export type Frame = {
 export function vector(values: ArrayLike<number>, start = 12) {
   return { x: values[start]!, y: values[start + 1]!, z: values[start + 2]! }
 }
-export function product(a: Quaternion3D, b: Quaternion3D) {
-  return {
-    x: a.w * b.x + a.x * b.w + a.y * b.z - a.z * b.y,
-    y: a.w * b.y - a.x * b.z + a.y * b.w + a.z * b.x,
-    z: a.w * b.z + a.x * b.y - a.y * b.x + a.z * b.w,
-    w: a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z,
-  }
-}
 export function inverse({ x, y, z, w }: Quaternion3D) {
   return { x: -x, y: -y, z: -z, w }
 }

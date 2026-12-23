@@ -145,7 +145,7 @@ jobs:
     name: browser ${{ matrix.piece }} of 15
     # The image's Ubuntu (noble), named, so the browser tests never move to a newer Ubuntu without a diff.
     runs-on: ubuntu-24.04
-    # The 333 browser pairs need about 24,000–27,000 worker-seconds on GitHub's ubuntu-24.04 runners.
+    # The 333 browser pairs need about 30,000 worker-seconds on GitHub's ubuntu-24.04 runners.
     # The owner approved fifteen 40-minute pieces on 2026-12-23 to allow for setup and serial tests.
     timeout-minutes: 40
     # One red piece never cancels the others, so one run names every failure (owner, 2026-12-09).

@@ -27,6 +27,81 @@ const gameWith = (update: string): string => {
 
 const loop = `set('move', [], { after: 'catch' }), set('catch', [], { after: 'move' })`
 
+function drawingGame(systems: string, modules = 'module2D()'): string {
+  const dir = templateGame()
+  writeFileSync(
+    join(dir, 'src', 'game.ts'),
+    `import { defineGame, group } from '@automataframework/core'
+import { module2D } from '@automataframework/2d'
+export const game = defineGame({
+  modules: [${modules}],
+  systems: { ${systems} },
+})
+`,
+  )
+  return dir
+}
+
+test('check resolves groups from the game and its modules without loading content or opening a renderer', async () => {
+  const dir = drawingGame(
+    `onPrepare: [group('players', [], { after: ['draw entities 2D'] })],
+    onDraw: [group('score', [], { after: ['overlay'], before: ['present 2D'] })]`,
+    `module2D(), {
+      name: 'extra',
+      build(engine) {
+        engine.systems({ onPrepare: [group('sky', [], { after: ['begin 2D'], before: ['players'] })] })
+          .systems({ onDraw: [group('overlay', [])] })
+      },
+      load() { throw Error('Unexpected load') },
+      openRenderer() { throw Error('Unexpected renderer') },
+    }`,
+  )
+  expect((await cli(dir, ['check'])).said).toContain('All good.')
+})
+
+test('check rejects missing and misplaced module groups and reports both source lines', async () => {
+  const dir = drawingGame(
+    `onPrepare: [group('players', [], { after: ['draw entities 2D'] })],
+    onDraw: [group('score', [], { before: ['begin 2D'] })]`,
+    '',
+  )
+  const missing = await systemProblems(dir)
+  expect(missing.map((problem) => problem.line)).toEqual([5, 6])
+  expect(missing[0]?.message).toContain('no set called "draw entities 2D"')
+  const misplaced = await systemProblems(drawingGame(`onDraw: [group('score', [], { before: ['begin 2D'] })]`))
+  expect(misplaced[0]?.message).toContain('no set called "begin 2D" in that group')
+})
+
+test('check finds duplicate names and cycles across game and module frame boundaries', async () => {
+  const dir = drawingGame(
+    `onPrepare: [group('draw entities 2D', [])],
+    onDraw: [group('score', [], { after: ['present 2D'] })]`,
+  )
+  const problems = await systemProblems(dir)
+  expect(problems.map((problem) => problem.line)).toEqual([5, 6])
+  expect(problems[0]?.message).toContain('Two sets in the "onPrepare" group are called "draw entities 2D"')
+  expect(problems[1]?.message).toContain('"score" and "present 2D"')
+  expect(problems[1]?.message).toContain('each wait for the other')
+})
+
+test('check reports ordering errors in schedules supplied entirely by a module', async () => {
+  const dir = drawingGame(
+    '',
+    `{
+      name: 'movement',
+      build(engine) {
+        engine.systems({ onTick: [
+          group('move', [], { phase: 'game', after: ['finish'] }),
+          group('finish', [], { phase: 'late' }),
+        ] })
+      },
+    }`,
+  )
+  const [problem] = await systemProblems(dir)
+  expect(problem?.message).toContain('"move" and "finish" in the "onTick" group each wait for the other')
+  expect(problem?.line).toBe(8)
+})
+
 test('check: a before/after loop is refused, naming both sets', async () => {
   const dir = gameWith(loop)
   const result = await cli(dir, ['check'])

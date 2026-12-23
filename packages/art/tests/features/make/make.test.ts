@@ -3,6 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { blownUp } from '../clean/blown-up.ts'
+import { resurrect64 } from '../../../src/index.ts'
 import { checkPixelArt } from '../../../src/pixels/index.ts'
 import { decodePng, encodePng } from '../../../src/lib/png.ts'
 import { main } from '../../../src/bin.ts'
@@ -170,11 +171,27 @@ test('only an actual shrink can mark an ambiguous half-and-half tile as finished
   await expect(makeArt(brief, deps)).rejects.toThrow('cell: 1')
 })
 
+for (const palette of ['resurrect64', ['112233', '#0044AA'], 'ink.json'])
+  test(`makeArt applies the brief's palette: ${palette}`, async () => {
+    const { dir, deps, brief } = setup(200, clean)
+    const colours = ['#112233', '#0044aa']
+    if (palette === 'ink.json') writeFileSync(join(dir, 'ink.json'), JSON.stringify({ colours }))
+    writeFileSync(brief, JSON.stringify({ name: 'hero', prompt: 'test', folder: 'out', cell: 1, palette }))
+    const path = await makeArt(brief, deps)
+    const expected = palette === 'resurrect64' ? resurrect64 : colours
+    expect(JSON.parse(readFileSync(sidecarPath(path), 'utf8')).palette).toEqual(expected)
+    const { rgba } = decodePng(readFileSync(path))
+    expect(expected).toContain('#' + Buffer.from(rgba.subarray(0, 3)).toString('hex'))
+  })
+
 test('invalid palette requests fail before a paid call', async () => {
   const { deps, brief, calls } = setup()
   writeFileSync(brief, JSON.stringify({ name: 'hero', prompt: 'test', palette: ['red'] }))
   await expect(makeArt(brief, deps)).rejects.toThrow('#rrggbb')
+  writeFileSync(brief, JSON.stringify({ name: 'hero', prompt: 'test', palette: '../ink.json' }))
+  await expect(makeArt(brief, deps)).rejects.toThrow('local palette JSON')
   expect(calls).toEqual([])
+  expect(existsSync(deps.ledger)).toBe(false)
 })
 
 test('clean repairs a generated sprite at native size and shrinks a noisy replacement', async () => {

@@ -3,7 +3,7 @@ import type { ContentKind } from '../content-set/registry.ts'
 import { contentSet, loadGame } from '../content/load-game-content.ts'
 import { createContext } from '../world/context.ts'
 import { snapshotOf } from '../content-set/snapshot.ts'
-import { compile } from '../schedule/compile.ts'
+import { compile, scheduleEntries } from '../schedule/compile.ts'
 import { ordered, synchronous } from '../schedule/system-groups.ts'
 import type { NamedTrait } from '../world/traits.ts'
 import type {
@@ -53,21 +53,21 @@ function table<Value>(
   return Object.freeze(result)
 }
 
-function schedules(lists: Systems[]) {
+function scheduleGroups(lists: Systems[]) {
   return {
-    onStart: compile(
+    onStart: scheduleEntries(
       'onStart',
       lists.flatMap((list) => list.onStart ?? []),
     ),
-    onTick: compile(
+    onTick: scheduleEntries(
       'onTick',
       lists.flatMap((list) => list.onTick ?? []),
     ),
-    onPrepare: compile(
+    onPrepare: scheduleEntries(
       'onPrepare',
       lists.flatMap((list) => list.onPrepare ?? []),
     ),
-    onDraw: compile(
+    onDraw: scheduleEntries(
       'onDraw',
       lists.flatMap((list) => list.onDraw ?? []),
     ),
@@ -102,7 +102,13 @@ type Registrations = {
 }
 export function makePlan(modules: Module[], entries: Registrations, game: PlanOptions = {}) {
   const names = Object.freeze(modules.map((module) => module.name))
-  const schedule = schedules(entries.systems)
+  const groups = scheduleGroups(entries.systems)
+  const schedule = {
+    onStart: compile('onStart', groups.onStart),
+    onTick: compile('onTick', groups.onTick),
+    onPrepare: compile('onPrepare', groups.onPrepare),
+    onDraw: compile('onDraw', groups.onDraw),
+  }
   const order = Object.freeze({
     onStart: schedule.onStart.order,
     onTick: schedule.onTick.order,
@@ -214,7 +220,7 @@ export function builder(game: PlanOptions = {}) {
       return Object.freeze({ plan, content: content ?? snapshotOf([], {}, 0) })
     },
   }
-  function prepare(signal?: AbortSignal) {
+  function registerModules(signal?: AbortSignal) {
     if (stage !== 'adding') throw Error('This engine has already been built.')
     stage = 'building'
     let sorted: Module[]
@@ -226,8 +232,16 @@ export function builder(game: PlanOptions = {}) {
       stage = 'frozen'
       Object.freeze(engine)
     }
+    return sorted
+  }
+  function prepare(signal?: AbortSignal) {
+    const sorted = registerModules(signal)
     const plan = makePlan(sorted, entries, game)
     return { sorted, plan }
   }
-  return { engine, prepare }
+  function groups() {
+    registerModules()
+    return scheduleGroups(entries.systems)
+  }
+  return { engine, prepare, groups }
 }

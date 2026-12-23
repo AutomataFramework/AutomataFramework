@@ -1,6 +1,4 @@
-import { DUEL } from './duel.ts'
-
-/** A picture as its size and its pixels, four bytes (red, green, blue, alpha) each. */
+import { readPalette } from './read.ts'
 import type { Picture } from '../lib/picture.ts'
 export type { Picture }
 
@@ -8,9 +6,9 @@ export type { Picture }
 const SOLID = 128
 
 const rgb = (hex: string): [number, number, number] => [
-  Number.parseInt(hex.slice(0, 2), 16),
-  Number.parseInt(hex.slice(2, 4), 16),
-  Number.parseInt(hex.slice(4, 6), 16),
+  Number.parseInt(hex.slice(1, 3), 16),
+  Number.parseInt(hex.slice(3, 5), 16),
+  Number.parseInt(hex.slice(5, 7), 16),
 ]
 
 // "Redmean" distance: close to how people see colour, and cheap.
@@ -23,8 +21,8 @@ function distance(a: readonly number[], b: readonly number[]): number {
 }
 
 /** Each pixel becomes the nearest palette colour, fully solid, or fully clear (all zeros). */
-export function toPalette(picture: Picture, palette: readonly string[] = DUEL): Picture {
-  const colours = palette.map(rgb)
+export function toPalette(picture: Picture, palette: readonly string[]): Picture {
+  const colours = readPalette(palette).map(rgb)
   const nearest = new Map<number, [number, number, number]>()
   const out = new Uint8Array(picture.rgba.length)
   for (let i = 0; i < picture.rgba.length; i += 4) {

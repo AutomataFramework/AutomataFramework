@@ -3,20 +3,33 @@
 // form ends in `2D` or `3D`, as Godot names `Sprite2D` and `Node3D`: `shape2D`, `drawSprite2D`, `position2D`. A name
 // with no dimension (`screenSize`, `frameStats`) stays bare. This reads what each package gives a game and fails,
 // naming the export, when a name could be either.
-import { afterAll, expect, test } from 'bun:test'
-import { API, SymbolFlags } from 'typescript/unstable/sync'
+import { expect, test } from 'bun:test'
+import { execFileSync } from 'node:child_process'
+import { parseSync } from 'rolldown/utils'
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 
 const packages = join(import.meta.dir, '..', 'packages')
-const api = new API()
-afterAll(() => api.close())
-const [project] = api.updateSnapshot({ openProjects: [resolve('tsconfig.json')] }).getProjects()
+const globals = typescriptGlobals()
 
-function shadowsGlobal(name: string) {
-  const symbol = project!.checker.resolveName(name, SymbolFlags.Type | SymbolFlags.Value)
-  return symbol?.declarations.some(({ path }) => /\/lib\.es[\w.]*\.d\.ts$/.test(path))
+function typescriptGlobals() {
+  // Ask Node for the project's libraries because TypeScript's sync API needs pipes Bun lacks on Linux.
+  const files = execFileSync('node', ['node_modules/typescript/bin/tsc', '--listFilesOnly', '-p', 'tsconfig.json'], {
+    encoding: 'utf8',
+  })
+  const names = new Set<string>()
+  for (const file of files.split(/\r?\n/)) {
+    if (!/[\\/]lib\.es[\w.]*\.d\.ts$/.test(file)) continue
+    const { program, errors } = parseSync(file, readFileSync(file, 'utf8'))
+    if (errors.length) throw Error(file + ': ' + errors[0]!.message)
+    for (const node of program.body) {
+      if (node.type === 'VariableDeclaration') {
+        for (const { id } of node.declarations) if (id.type === 'Identifier') names.add(id.name)
+      } else if ('id' in node && node.id?.type === 'Identifier') names.add(node.id.name)
+    }
+  }
+  return names
 }
 
 /** Names that are the same in 2D and 3D, with why. Everything else carries the suffix. */
@@ -106,7 +119,7 @@ const words = (name: string): string[] =>
 export function nameProblems(folder: string, names: string[]): string[] {
   const dimension = folder === '2d' ? '2D' : folder === '3d' ? '3D' : null
   return names.flatMap((name) => {
-    if (shadowsGlobal(name)) return [`@automataframework/${folder} shadows the TypeScript global "${name}".`]
+    if (globals.has(name)) return [`@automataframework/${folder} shadows the TypeScript global "${name}".`]
     if (Object.hasOwn(dimensionFree, name)) return []
     if (dimension !== null) {
       if (name.endsWith(dimension)) return []

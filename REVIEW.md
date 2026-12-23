@@ -5,6 +5,8 @@ independently of the implementation summary.
 
 ## Evidence
 
+- Do not hardcode customizable things. Check that callers can supply palettes, themes, tuning tables and
+  asset presets as data or files. Reject personal defaults in public packages.
 - Under any `src/` in `packages/`, keep relative imports inside their package and use public entries for
   other packages. Never import another package’s `src/`.
 - Name the reviewed commit and the commands that passed on it. State what you could not verify and why.

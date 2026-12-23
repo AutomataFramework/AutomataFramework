@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync, readdirSync, globSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import type { Browser } from '@playwright/test'
 import type { JSONReportSuite } from '@playwright/test/reporter'
 import { API, SymbolFlags, type Checker, type Symbol } from 'typescript/unstable/sync'
@@ -23,6 +24,14 @@ function signature(checker: Checker, item: Symbol) {
 }
 
 export function publicApi(surface: 'names' | 'declarations' = 'names') {
+  // TypeScript's synchronous API needs Node's pipe descriptors, which Bun lacks on Linux.
+  if (process.versions.bun) {
+    const output = execFileSync('node', [fileURLToPath(import.meta.url), surface], {
+      encoding: 'utf8',
+      maxBuffer: 64 * 1024 * 1024,
+    })
+    return JSON.parse(output) as Record<string, string[]>
+  }
   const api = new API()
   const entries: Record<string, string[]> = {}
   try {
@@ -58,6 +67,12 @@ export function publicApi(surface: 'names' | 'declarations' = 'names') {
     api.close()
   }
   return entries
+}
+
+if (import.meta.main) {
+  const surface = process.argv[2]
+  if (surface !== 'names' && surface !== 'declarations') throw Error('Expected names or declarations')
+  process.stdout.write(JSON.stringify(publicApi(surface)))
 }
 
 export function journeys() {

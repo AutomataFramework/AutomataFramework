@@ -359,6 +359,10 @@ test('O12 · every notice fits at Bigger text in its longest language', async ({
           if (name === 'onlineWaking' && pack.language === 'es') {
             const banner = page.locator('.automata-controls-banner')
             const choose = banner.locator('.paged .hint').filter({ hasText: 'Elegir' })
+            await expect(choose).toBeVisible()
+            await expect(banner.locator('.turn').last()).toBeDisabled()
+            await page.setViewportSize({ width: 310, height: 640 })
+            await expect(banner.locator('.paged .hint').filter({ hasText: 'Mover' })).toBeVisible()
             await expect(choose).toBeHidden()
             await banner.locator('.turn').last().click()
             await expect(choose.locator('kbd')).toHaveText('Enter')

@@ -3,8 +3,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { commands3D, inspectCompare } from '../src/index.ts'
-import { captureFrames } from '../src/features/inspect-metrics/flicker.ts'
-import { metrics } from '../src/features/inspect-metrics/metrics.ts'
+import { captureFrames } from '../src/inspection/flicker.ts'
+import { metrics } from '../src/inspection/metrics.ts'
 
 async function flicker(first: ReturnType<typeof row>, render: (offset: number) => Promise<ReturnType<typeof row>>) {
   const frames = await captureFrames(

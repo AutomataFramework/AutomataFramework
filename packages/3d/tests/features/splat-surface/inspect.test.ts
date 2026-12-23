@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test'
-import type { Geometry3D } from '../../../src/features/backend/backend.ts'
-import { attachNative3D } from '../../../src/features/backend-native/native.ts'
-import { inspectionSplats3D } from '../../../src/features/splat-surface/inspect.ts'
-import { animatedCloud3D } from '../../../src/features/splat-surface/splat.ts'
+import type { Geometry3D } from '../../../src/gpu/backend.ts'
+import { attachNative3D } from '../../../src/gpu/native.ts'
+import { inspectionSplats3D } from '../../../src/surfaces/inspect.ts'
+import { animatedCloud3D } from '../../../src/surfaces/splat.ts'
 import { referenceBackend3D } from '../../lib/reference-backend.ts'
 
 test('WebGL inspection preserves each skinned strip, reuses its upload and releases it on close', () => {

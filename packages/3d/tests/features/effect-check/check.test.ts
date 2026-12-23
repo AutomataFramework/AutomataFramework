@@ -1,7 +1,7 @@
 import { test, expect } from 'bun:test'
 import type { LinkCheck, LoadedManifest } from '@automataframework/core'
 import { effectCheck3D, effects3D } from '../../../src/scene.ts'
-import { locateEffects3D } from '../../../src/features/effect-check/check.ts'
+import { locateEffects3D } from '../../../src/effects/check.ts'
 test('BFY-14 removing one located row removes only its problem', () => {
   const check: LinkCheck = effectCheck3D
   expect(check.kind).toBe('effects3D')

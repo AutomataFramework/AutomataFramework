@@ -10,7 +10,7 @@ import { prepareAsset3D, checkModels3D } from '../src/index.ts'
 import { bendyFull87, checked } from '../../3d/tests/lib/figure-fixture.ts'
 import { glb } from '../../3d/tests/lib/glb.ts'
 import { intakeModel } from './asset-model.ts'
-import { prepareModel } from '../src/features/asset-read/read.ts'
+import { prepareModel } from '../src/asset-shape/read.ts'
 const roots: string[] = []
 afterEach(() => {
   for (const cwd of roots.splice(0)) rmSync(cwd, { recursive: true, force: true })
@@ -142,7 +142,7 @@ test('RST-32 a named plan counts repeated instances per sector and rejects missi
   plan.assets = ['first', 'second'].map((id) => ({ id, asset: 'crate', sector: 'yard', position2D: [1, 1] }))
   const path = join(cwd, 'public/yard.json')
   writeFileSync(path, JSON.stringify(plan))
-  const { assetReport } = await import('../src/features/asset-door/reports.ts')
+  const { assetReport } = await import('../src/asset-intake/reports.ts')
   const command = assetReport('budget')
   const io = { cwd, say() {} }
   const result = await command.run({ plan: 'yard' }, io)

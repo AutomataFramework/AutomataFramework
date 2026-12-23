@@ -4,7 +4,7 @@ import example from '../../../docs/examples/sectors3D.json' with { type: 'json' 
 import { checkSectors3D, compileSectors3D, sectorsSchema3D, type SectorsPlan3D } from '../src/index.ts'
 
 import grove from '../../../docs/examples/splat-scatter.json' with { type: 'json' }
-import { scatterSplats3D } from '../src/features/splat-scatter/scatter.ts'
+import { scatterSplats3D } from '../src/surfaces/scatter.ts'
 
 const tree = { id: 'elm', asset: 'elm-model', class: 'tree', sector: 'yard', position2D: [0.1, 5.9] } as const
 const canopy = { id: 'leaves', kind: 'canopy', on: 'asset:elm', radius: 1, count: 512 } as const

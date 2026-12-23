@@ -17,7 +17,7 @@ import { figure, root, wave } from '../../packages/3d/tests/fixtures/pose-number
 import { bendyHeavy, bendyHeavyMoving, bendyFull87, checked } from '../../packages/3d/tests/lib/figure-fixture.ts'
 import { glb } from '../../packages/3d/tests/lib/glb.ts'
 import { greyScan, jpeg, type Unsupported } from '../../packages/build-3d/tests/fixture.ts'
-import { readPng } from '../../packages/3d/src/features/png/read.ts'
+import { readPng } from '../../packages/3d/src/bake/read.ts'
 
 const directory = mkdtempSync(join(tmpdir(), 'prepare-'))
 afterAll(() => rmSync(directory, { recursive: true, force: true }))

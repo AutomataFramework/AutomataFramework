@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test'
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { measureCommand, summary } from '../src/features/measure/measure.ts'
+import { measureCommand, summary } from '../src/inspection/measure.ts'
 
 test('automata measure records a fixed tier and checks all six frame gates', async () => {
   const frames = Array.from({ length: 1000 }, (): [number, number, number] => [10, 1, 4])

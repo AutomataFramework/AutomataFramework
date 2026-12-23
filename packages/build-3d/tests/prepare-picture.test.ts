@@ -5,9 +5,9 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { readRgba3D } from '@automataframework/3d/bake'
 import { writePng, prepareAsset3D, checkAssets3D } from '../src/index.ts'
-import { preparePictures } from '../src/features/picture-vintage/prepare.ts'
+import { preparePictures } from '../src/picture-materials/prepare.ts'
 import { jpeg } from './fixture.ts'
-import { deflate } from '../src/features/deflate/deflate.ts'
+import { deflate } from '../src/codecs/deflate.ts'
 
 function png(width: number, colour: (index: number) => number[], alpha = false, height = width) {
   const pixels = new Uint8Array(width * height * 4)
@@ -170,7 +170,7 @@ test('RST-81 clean missing browser and two independent Node runs', async () => {
 }, 60000)
 
 test('RST-81 platform audio returns separate float channels and releases the browser', async () => {
-  const { platformAudio } = await import('../src/features/platform-decode/decode.ts')
+  const { platformAudio } = await import('../src/picture-classes/decode.ts')
   let closed = false
   const decoded = await platformAudio(Buffer.from('OggS'), async () => ({
     version: '123.0',

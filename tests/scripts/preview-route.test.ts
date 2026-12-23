@@ -38,13 +38,11 @@ describe('primaryRoute', () => {
       'sample-3d': 'sample-3d',
       'create-automata/template-3d': 'starter-3d',
       '3d': 'sectors',
-      '3d/src/features/orbit-camera': 'orbit',
       '3d/tests/features/camera-collision': 'camera',
       'core/tests/features/audio-3d': 'sample-3d',
       'physics/tests/features/floating-capsule': 'capsule',
       '3d/tests/features/figure-live': 'seams',
       '3d/tests/features/figures': 'figure',
-      '3d/src/features/beautify': 'looks',
       '3d/tests/fixtures/camera-yard': 'camera',
       '3d/tests/fixtures/orbit-room': 'orbit',
       '3d/tests/fixtures/pose-numbers': 'pose',
@@ -52,6 +50,8 @@ describe('primaryRoute', () => {
       'physics/tests/fixtures/falling-boxes': 'physics',
       'worlds/tests/fixtures/harbour': 'world',
     }
+    expect(primaryRoute(['packages/3d/src/camera-modes/orbit.ts'])).toBe('/orbit/')
+    expect(primaryRoute(['packages/3d/src/draw/beautify.ts'])).toBe('/looks/')
     expect(primaryRoute(['packages/extensions/src/sequences/steps.ts'])).toBe('/camera/')
     expect(primaryRoute(['packages/core/src/requests/sound-position-3d.ts'])).toBe('/sample-3d/')
     expect(primaryRoute(['packages/core/src/numbers/vector-3d.ts'])).toBe('/sectors/')

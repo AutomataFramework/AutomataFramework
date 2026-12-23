@@ -1,5 +1,5 @@
 import { createContext, provide, newState, drawFrame } from '@automataframework/core'
-import { drawing3D } from '../../src/features/draw/draw.ts'
+import { drawing3D } from '../../src/draw/draw.ts'
 import { projection3D } from '../../src/scene.ts'
 import { blockout, manifest } from './blockout/game.ts'
 import { referenceBackend3D } from './reference-backend.ts'

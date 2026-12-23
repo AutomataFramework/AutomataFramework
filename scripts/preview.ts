@@ -28,7 +28,9 @@ const routes = Object.entries({
   'scripts/prepare-base-figure-3d.': '/figure/',
   'packages/create-automata/template-3d/': '/starter-3d/',
   'packages/examples-3d/seams/': '/seams/',
-  'packages/3d/src/features/figure-live/': '/seams/',
+  'packages/3d/tests/features/figure-live/': '/seams/',
+  'packages/3d/src/figure-draw/figures.ts': '/figure/',
+  'packages/3d/src/figure-draw/': '/seams/',
   'packages/examples-3d/figure/': '/figure/',
   'packages/examples-3d/sectors/': '/sectors/',
   'packages/examples-3d/looks/': '/looks/',
@@ -65,15 +67,21 @@ const routes = Object.entries({
   'packages/physics/tests/fixtures/wall-and-trigger/': '/physics/',
   'packages/worlds/tests/fixtures/harbour/': '/world/',
   'packages/worlds/tests/fixtures/play-room/': '/world/',
-  'packages/3d/src/features/fade-sweep/': '/camera/',
-  'packages/3d/src/features/spring-arm/': '/camera/',
-  'packages/3d/src/features/orbit-camera/': '/orbit/',
-  'packages/3d/src/features/wall-fade/': '/orbit/',
-  'packages/3d/src/features/camera': '/camera/',
-  'packages/3d/src/features/shoulder-camera/': '/camera/',
-  'packages/3d/src/features/pose': '/pose/',
-  'packages/3d/src/features/figures/': '/figure/',
-  'packages/3d/src/features/beautify/': '/looks/',
+  'packages/3d/src/camera-modes/orbit.ts': '/orbit/',
+  'packages/3d/src/cameras/fade.ts': '/orbit/',
+  'packages/3d/src/camera': '/camera/',
+  'packages/3d/src/pose/': '/pose/',
+  'packages/3d/src/rig/pose.ts': '/pose/',
+  'packages/3d/src/draw/beautify.ts': '/looks/',
+  'packages/3d/tests/features/fade-sweep/': '/camera/',
+  'packages/3d/tests/features/spring-arm/': '/camera/',
+  'packages/3d/tests/features/orbit-camera/': '/orbit/',
+  'packages/3d/tests/features/wall-fade/': '/orbit/',
+  'packages/3d/tests/features/camera': '/camera/',
+  'packages/3d/tests/features/shoulder-camera/': '/camera/',
+  'packages/3d/tests/features/pose': '/pose/',
+  'packages/3d/tests/features/figures/': '/figure/',
+  'packages/3d/tests/features/beautify/': '/looks/',
   'packages/physics/src/movement/capsule.ts': '/capsule/',
   'packages/physics/tests/features/floating-capsule/': '/capsule/',
   'packages/extensions/src/sequences/steps.ts': '/camera/',
@@ -93,7 +101,7 @@ export function primaryRoute(changed: readonly string[], body = ''): string {
   const override = /^\s*<!-- automata-preview-route: (\/(?:[a-z0-9-]+\/)?) -->\s*$/m.exec(body)?.[1]
   if (override && override !== '/') return override
   const paths = changed.map((path) =>
-    path.startsWith('packages/physics/') || path.startsWith('packages/core/')
+    path.startsWith('packages/3d/') || path.startsWith('packages/physics/') || path.startsWith('packages/core/')
       ? path
       : path.replace('/tests/features/', '/src/features/').replace(/^tests\/scripts\//, 'scripts/'),
   )
@@ -274,7 +282,7 @@ const build3DAliases = [
   },
   {
     find: '@automataframework/build-3d/plan',
-    replacement: join(import.meta.dirname, '../packages/build-3d/src/features/plan-schema/schema.ts'),
+    replacement: join(import.meta.dirname, '../packages/build-3d/src/plan/schema.ts'),
   },
 ]
 

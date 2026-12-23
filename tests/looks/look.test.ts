@@ -9,8 +9,8 @@ import { vintageLook3D } from '../../packages/vintage-3d/src/index.ts'
 import { loadYard } from '../../packages/sample-3d/tests/fixtures/figure.ts'
 import { prepareYard } from './yard.ts'
 import { referenceBackend3D } from '../../packages/3d/tests/lib/reference-backend.ts'
-import { drawing3D } from '../../packages/3d/src/features/draw/draw.ts'
-import { loadFigureDraws3D } from '../../packages/3d/src/features/figures/figures.ts'
+import { drawing3D } from '../../packages/3d/src/draw/draw.ts'
+import { loadFigureDraws3D } from '../../packages/3d/src/figure-draw/figures.ts'
 import { record, replay } from './recording.ts'
 
 test('RST-46 Lantern Yard hashes every tick independently of the selected look', async () => {

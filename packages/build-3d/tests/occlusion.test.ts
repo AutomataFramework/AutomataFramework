@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test'
 import { harmonics3D } from '@automataframework/3d/scene'
 import { normalize3D } from '@automataframework/core'
 import { lightOcclusion3D } from '../src/index.ts'
-import { settings, traceProbe } from '../src/features/light-trace/trace.ts'
+import { settings, traceProbe } from '../src/light/trace.ts'
 
 const origin = { x: 0, y: 0, z: 0 }
 const plane = (z: number) => [0, 0, z, 2, 0, z, 0, 2, z]

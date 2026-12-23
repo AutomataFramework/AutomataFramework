@@ -1,6 +1,6 @@
 import { createContext, provide, type Manifest } from '@automataframework/core'
 import { clear3D, camera3D, drawModel3D, drawBox3D } from '../../../src/index.ts'
-import { drawing3D } from '../../../src/features/draw/draw.ts'
+import { drawing3D } from '../../../src/draw/draw.ts'
 import { projection3D } from '../../../src/scene.ts'
 import { manifest } from '../../lib/blockout/game.ts'
 import { referenceBackend3D } from '../../lib/reference-backend.ts'

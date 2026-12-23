@@ -1,0 +1,59 @@
+import { plainScene3D } from '../built-scene/plain.ts'
+import type { Batch3D, Program3D } from '../gpu/backend.ts'
+import type { GraphicsBackend3D } from '../gpu/index.ts'
+import type { BuiltScene3D } from '../built-scene/types.ts'
+import type { Matrix4 } from '../geometry/matrix.ts'
+import type { Vector3D } from '@automataframework/core'
+// One built-scene program per backend, shared by looks and quality tiers.
+const scenePrograms = new WeakMap<GraphicsBackend3D, Program3D>()
+
+export function plainMeshes3D() {
+  let backend: GraphicsBackend3D
+  const built: Batch3D[] = []
+  let opacity: BuiltScene3D['opacity']
+  return {
+    open(graphics: GraphicsBackend3D, scene: BuiltScene3D | null) {
+      backend = graphics
+      opacity = scene?.opacity
+      if (!scene?.meshes.length) return
+      let program = scenePrograms.get(backend)
+      if (!program) {
+        program = backend.createProgram(plainScene3D)
+        scenePrograms.set(backend, program)
+      }
+      for (const { positions, normals, owner, material, lightmapRegion } of scene.meshes) {
+        const vertices = new Float32Array((positions.length / 3) * 11)
+        for (let i = 0; i < positions.length / 3; i++) {
+          vertices.set(positions.subarray(i * 3, i * 3 + 3), i * 11)
+          vertices.set(normals.subarray(i * 3, i * 3 + 3), i * 11 + 3)
+        }
+        const uniforms = new Float32Array(40)
+        uniforms.set(
+          material === 'wood' ? [0.75, 0.55, 0.38] : material === 'iron' ? [0.48, 0.55, 0.61] : [0.88, 0.85, 0.79],
+          16,
+        )
+        uniforms[23] = Number(!!lightmapRegion)
+        uniforms[35] = owner
+        const geometry = backend.createGeometry({ program, vertices, live: {} })
+        backend.account(vertices.byteLength)
+        built.push({ geometry, uniforms })
+      }
+    },
+    draw(projection: Matrix4, position3D: Vector3D) {
+      for (const { uniforms } of built) {
+        uniforms.set(projection)
+        uniforms.set([position3D.x, position3D.y, position3D.z], 20)
+        uniforms[19] = opacity?.(uniforms[35]!) ?? 1
+      }
+      return built
+    },
+    close() {
+      for (const { geometry } of built) {
+        geometry.live?.release?.()
+        backend.account(-geometry.vertices.byteLength)
+      }
+      built.length = 0
+      opacity = undefined
+    },
+  }
+}

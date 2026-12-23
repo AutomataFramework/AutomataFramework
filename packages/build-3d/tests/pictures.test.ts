@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import { crc32, inflateSync } from 'node:zlib'
 import { dilateGutter, downscale, uvCoverage, writePng } from '../src/index.ts'
-import { deflate } from '../src/features/deflate/deflate.ts'
+import { deflate } from '../src/codecs/deflate.ts'
 
 test('whole boxes round the mean and use only real pixels at the edges', () => {
   const image = { width: 5, height: 3, pixels: Uint8Array.from({ length: 60 }, (_, index) => index) }

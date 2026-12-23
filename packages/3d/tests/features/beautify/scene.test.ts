@@ -1,7 +1,7 @@
 import { test, expect } from 'bun:test'
 import { provide, createContext } from '@automataframework/core'
 import { beautify3D, drawScene3D, light3D } from '../../../src/index.ts'
-import { drawing3D } from '../../../src/features/draw/draw.ts'
+import { drawing3D } from '../../../src/draw/draw.ts'
 import { projection3D, readEffects3D, resolveScene3D } from '../../../src/scene.ts'
 import { referenceBackend3D } from '../../lib/reference-backend.ts'
 import { lighting } from '../../lib/retro-rooms/rooms.ts'

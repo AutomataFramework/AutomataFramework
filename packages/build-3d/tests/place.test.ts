@@ -6,8 +6,8 @@ import * as core from '@automataframework/core'
 import * as physics from '../../physics/src/index.ts'
 import { simulation } from '../../examples-3d/physics/src/game.ts'
 import { buildEnvironment3D, prepareAsset3D, coarseBakeProfile3D, writePng } from '../src/index.ts'
-import { placementCommands } from '../src/features/asset-place/place.ts'
-import { writeWav } from '../src/features/wav/wav.ts'
+import { placementCommands } from '../src/asset-place/place.ts'
+import { writeWav } from '../src/codecs/wav.ts'
 const source = join(import.meta.dir, '../../examples-3d/physics')
 const roots: string[] = []
 afterEach(() => {

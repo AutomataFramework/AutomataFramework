@@ -1,0 +1,26 @@
+import { z } from 'zod'
+import type { AimTarget3D } from './aim.ts'
+import type { ResolvedScene3D } from '../scene/resolve.ts'
+
+export const cameraComponents3D = { aimTarget3D: z.strictObject({ radius: z.number().positive() }) }
+
+export function aimTargets3D(resolved: ResolvedScene3D): AimTarget3D[] {
+  const targets: AimTarget3D[] = []
+  for (const { id, world, components } of resolved.objects) {
+    if (!components?.aimTarget3D) continue
+    const { radius } = cameraComponents3D.aimTarget3D.parse(components.aimTarget3D)
+    const position3D = { x: world[12]!, y: world[13]!, z: world[14]! }
+    targets.push({ id, position3D, radius, ...(components.body3D ? { body: id } : {}) })
+  }
+  return targets
+}
+
+export function fadeable3D(resolved: ResolvedScene3D) {
+  return resolved.objects
+    .filter(
+      ({ components, tags }) =>
+        (components?.body3D as { type: string } | undefined)?.type === 'fixed' && !tags.includes('keep'),
+    )
+    .map(({ id }) => id)
+    .toSorted()
+}

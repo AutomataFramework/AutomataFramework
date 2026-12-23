@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { normalize3D } from '@automataframework/core'
-import { garmentIndex, outfitSlot } from '../../3d/src/features/bake-visibility/visibility.ts'
-import type { Model3D } from '../../3d/src/features/gltf-meshes/model.ts'
-import { readPng } from '../../3d/src/features/png/read.ts'
-import { clothTexel } from '../../3d/src/features/png/texels.ts'
+import { garmentIndex, outfitSlot } from '../../3d/src/bake/visibility.ts'
+import type { Model3D } from '../../3d/src/models/model.ts'
+import { readPng } from '../../3d/src/bake/read.ts'
+import { clothTexel } from '../../3d/src/bake/texels.ts'
 import { beside, strike } from './layers.ts'
 
 const point = (values: number[], i: number) => ({ x: values[3 * i]!, y: values[3 * i + 1]!, z: values[3 * i + 2]! })

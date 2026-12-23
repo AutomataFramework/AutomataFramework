@@ -20,9 +20,9 @@ import {
   type SectorsPlan3D,
 } from '../src/index.ts'
 import { readBuiltWorld3D } from '../../worlds/src/index.ts'
-import { bakeSky } from '../src/features/light-sky/sky.ts'
-import { hash as manifestHash } from '../src/features/picture-classes/manifest.ts'
-import { resize } from '../src/features/picture-classes/classes.ts'
+import { bakeSky } from '../src/light/sky.ts'
+import { hash as manifestHash } from '../src/picture-classes/manifest.ts'
+import { resize } from '../src/picture-classes/classes.ts'
 const folder = (cwd: string) => join(cwd, 'public/built/courtyard')
 const snapshot = (cwd: string) =>
   Object.fromEntries(

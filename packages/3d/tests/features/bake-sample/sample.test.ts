@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import { seededRandom } from '@automataframework/core'
 import { readGlb3D, readSkin3D, readSplats3D } from '../../../src/scene.ts'
-import { samples, triangles } from '../../../src/features/bake-sample/sample.ts'
+import { samples, triangles } from '../../../src/bake/sample.ts'
 import { checked } from '../../lib/figure-fixture.ts'
 import { bytes, bake, options } from '../bake/fixture.ts'
 const model = checked(readGlb3D('hero', bytes))

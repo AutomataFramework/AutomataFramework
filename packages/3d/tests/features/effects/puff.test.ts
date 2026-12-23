@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import { createContext, hashState, newState, provide, ticksFromSeconds } from '@automataframework/core'
 import { drawPuff3D } from '../../../src/index.ts'
-import { drawing3D } from '../../../src/features/draw/draw.ts'
+import { drawing3D } from '../../../src/draw/draw.ts'
 import { referenceBackend3D } from '../../lib/reference-backend.ts'
 
 test('PHY-50 dust spreads, shrinks and disappears without changing the game hash', () => {

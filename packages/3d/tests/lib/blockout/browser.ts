@@ -1,5 +1,5 @@
 import { run3D, openBackend3D } from '../../../src/index.ts'
-import { program3D } from '../../../src/features/look/look.ts'
+import { program3D } from '../../../src/look/look.ts'
 import { plainLook3D } from '../../../src/index.ts'
 import { blockout, manifest } from './game.ts'
 import { compare, reference } from '../../lib/fixture.ts'

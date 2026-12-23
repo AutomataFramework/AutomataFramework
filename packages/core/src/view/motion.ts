@@ -26,10 +26,13 @@ export function motionHistory() {
     tick = next
   }
 
+  /** Another run's ticks are skipped, because `begin` drops these tracks before it draws that run. */
   function beforeTick(view: Run) {
-    const catchingUp = view.state.tick !== tick
-    if (catchingUp && view.state.tick !== sampled + 1) tracks.clear()
-    sampled = view.state.tick
+    if (view !== run) return
+    const next = view.state.tick
+    const catchingUp = next !== tick
+    if (catchingUp && next !== sampled + 1) tracks.clear()
+    sampled = next
     for (const { drawn, saved } of tracks.values()) {
       saved.clear()
       for (const [key, read] of drawn) saved.set(key, read(catchingUp))

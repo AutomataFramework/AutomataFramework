@@ -15,6 +15,7 @@ import {
   setWorldRules,
   createSimulationHost,
   emptyHost,
+  type InsideHost,
 } from '../world/host.ts'
 import { startingPlayers } from '../simulation/input.ts'
 import { storeOf, withStore } from '../world/store.ts'
@@ -83,12 +84,17 @@ export type Game<GameState> = {
   retry?(checkpoint: State<GameState>, lost: State<GameState>): State<GameState> | void
 }
 
+// One getter for all states, because V8 keeps an object with a getter of its own as a slow dictionary.
+function readWorld(this: object) {
+  return hostOf(this).world
+}
 /** Puts the running game's world on `state`, out of its JSON, and gives `state` back. */
 function withWorld<StateObject extends object>(
   state: StateObject,
   own: SimulationHost,
 ): StateObject & { readonly world: World } {
-  Object.defineProperty(state, 'world', { get: () => own.world, enumerable: false, configurable: true })
+  bindHost(state, own)
+  Object.defineProperty(state, 'world', { get: readWorld, enumerable: false, configurable: true })
   return state as StateObject & { readonly world: World }
 }
 
@@ -97,7 +103,6 @@ export function attach<GameState>(
   state: Omit<State<GameState>, 'world' | 'store'>,
   own: SimulationHost,
 ): State<GameState> {
-  bindHost(state, own)
   return withStore(withWorld(state, own), storeOf(own)) as unknown as State<GameState>
 }
 
@@ -191,7 +196,6 @@ export function newState<GameState>(
           own,
         ),
   )
-  if (game[planKey]) bindHost(initial, own)
   const state = game[planKey] ? (withWorld(initial, own) as State<GameState>) : attach<GameState>(initial, own)
   const run = gameRun(game, state)
   run.forget()
@@ -269,18 +273,20 @@ export function takeCheckpoint(simulation: Simulation | undefined): boolean {
   return !!simulation && takeEffects(simulation, checkpoints).length > 0
 }
 
-const legacyKey = Symbol('running game')
+type Running<GameState> = { game: Game<GameState>; run: ReturnType<typeof runOf<GameState>> }
 
 // An old game may return a new state each tick. Loads also enter through step without calling newState.
-export function gameRun<GameState>(game: Game<GameState>, state: State<GameState>) {
-  const own = hostOf(state)
-  type Active = { game: Game<GameState>; run: ReturnType<typeof runOf<GameState>> }
-  const active = own.parts.get(legacyKey) as Active | undefined
-  if (active?.game === game && (!game[planKey] || active.run.state === state)) {
-    active.run.replace(state)
-    return active.run
-  }
-  active?.run.detach()
+export function gameRun<GameState>(game: Game<GameState>, state: State<GameState>, own = hostOf(state)) {
+  const running = (own as InsideHost).running as Running<GameState> | undefined
+  if (running?.game !== game || (game[planKey] && running.run.state !== state)) return startRun(game, state, own)
+  running.run.state = state
+  return running.run
+}
+
+/** Apart from `gameRun`, where these closures would cost an allocation on every tick. */
+function startRun<GameState>(game: Game<GameState>, state: State<GameState>, own: SimulationHost) {
+  const fields = own as InsideHost
+  ;(fields.running as Running<GameState> | undefined)?.run.detach()
   function update() {
     const before = run.state as State<GameState>
     const { seen } = own
@@ -291,7 +297,7 @@ export function gameRun<GameState>(game: Game<GameState>, state: State<GameState
     if (next !== before) {
       synchronous(next, 'game.update')
       returned = Object.hasOwn(next, 'store') ? next : attach(next, own)
-      run.replace(returned)
+      run.state = returned
     }
     runParts(returned, 'step', simulation)
     runGroup(game.systems, 'late', returned, seen, simulation)
@@ -304,13 +310,13 @@ export function gameRun<GameState>(game: Game<GameState>, state: State<GameState
   ])
   const simulation = makeRun(plan, snapshotOf([], {}, 0), state, own)
   const run = runOf(simulation)
-  own.parts.set(legacyKey, { game, run })
+  fields.running = { game, run } satisfies Running<GameState>
   if (game[planKey] && planOf(plan).keys.size) {
     registerPart<GameState>(own, {
       save: run.saveShared,
       load: run.restoreShared,
       stop() {
-        own.parts.delete(legacyKey)
+        fields.running = undefined
         run.detach()
       },
     })

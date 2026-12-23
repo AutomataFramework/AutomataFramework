@@ -1,7 +1,7 @@
 import type { Renderer } from '../engine/types.ts'
 import { rendererHost } from '../simulation/renderer.ts'
 import { angleOf } from '../numbers/angles.ts'
-import type { Listener3D, SimulationHost } from '../world/host.ts'
+import { type Listener3D, type SimulationHost, type InsideHost } from '../world/host.ts'
 import { clamp } from '../numbers/numbers.ts'
 import { type Vector3D, cross3D, dot3D, length3D, normalize3D, subtract3D } from '../numbers/vector-3d.ts'
 
@@ -21,7 +21,7 @@ export function hasListener3D(own: SimulationHost | Renderer): boolean {
 
 export function takeListener3D(own: SimulationHost): Listener3D | undefined {
   const current = own.listener3D
-  delete own.listener3D
+  if (current) (own as InsideHost).listener3D = undefined
   return current
 }
 

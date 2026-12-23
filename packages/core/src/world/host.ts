@@ -7,7 +7,7 @@ import type { Vector2D } from '../numbers/vector-2d.ts'
 import type { Vector3D } from '../numbers/vector-3d.ts'
 import type { NamedTrait } from './traits.ts'
 import type { Upgrades, VersionStep } from './versions.ts'
-import { type WorldRules, createGameWorld, useWorldRules } from './world.ts'
+import { type WorldRules, createGameWorld, traitCheckOf, useWorldRules } from './world.ts'
 
 export type Command = { name: string; params?: Record<string, string | number | boolean> }
 
@@ -39,7 +39,7 @@ export function attachedHost(state: object) {
   return (state as { [owner]?: SimulationHost })[owner]
 }
 export function hostOf(state: object): SimulationHost {
-  const own = attachedHost(state)
+  const own = (state as { [owner]?: SimulationHost })[owner]
   if (!own) throw Error('Start or restore the game before using its state.')
   return own
 }
@@ -109,53 +109,87 @@ function hostName(own?: SimulationHost): string {
   return names.join(' ') || 'a world with no name'
 }
 
+/**
+ * Every tick reads the host, so its shape must stay fast in V8. A getter in an object literal, a `delete` and a field
+ * added later would each slow every read. So this is a class, and an empty field holds undefined.
+ */
+class Host {
+  readonly name: string | undefined
+  readonly children = new Set<SimulationHost>()
+  plan: SavedPlan | undefined = undefined
+  worldRules: WorldRules | undefined = undefined
+  motion: SimulationHost['motion'] = 0
+  listener2D: Listener2D | undefined = undefined
+  listener3D: Listener3D | undefined = undefined
+  rules: FiredRule[] = []
+  timing: SimulationHost['timing'] = { times: { groups: new Map(), sets: new Map(), named: new Map() } }
+  store: SimulationHost['store'] = undefined
+  loaded: true | undefined = undefined
+  now: Inputs = []
+  before: Inputs = []
+  seen: Inputs = []
+  seenBefore: Inputs = []
+  masked: string[][] = []
+  pending = new Map<number, Command[]>()
+  recorded: SimulationHost['recorded'] = undefined
+  replaying: true | undefined = undefined
+  joined: readonly number[] | undefined = undefined
+  left: readonly number[] | undefined = undefined
+  presses: Presses[] = []
+  clearParts: SimulationHost['clearParts'] = undefined
+  readonly parts = new Map<symbol, unknown>()
+  /** The game that `step` runs, with its run. It belongs to the game runtime. */
+  running: unknown = undefined
+  /** Read here each tick, because the world itself is a slow proxy. */
+  checkTraits: (() => void) | undefined = undefined
+  private made: World | undefined = undefined
+  readonly [slot] = { made: () => this.made, drop: () => (this.made = undefined) }
+
+  constructor(name: string | undefined) {
+    this.name = name
+  }
+
+  get world(): World {
+    if (!this.made) {
+      const own = this as SimulationHost
+      if (checking) checkOpenWorlds((open) => hostName(attachedHost(open)), hostName(own))
+      this.made = createGameWorld()
+      this.checkTraits = traitCheckOf(this.made)
+      bindHost(this.made, own)
+      useWorldRules(this.made, this.worldRules)
+    }
+    return this.made
+  }
+
+  readonly destroy = () => {
+    try {
+      stopAll([
+        () => this.clearParts?.(),
+        ...[...this.children].toReversed().map((child) => () => child.destroy()),
+        () => {
+          const last = this.made
+          this.made = undefined
+          this.checkTraits = undefined
+          last?.destroy()
+        },
+      ])
+    } finally {
+      this.parts.clear()
+      this.running = undefined
+    }
+  };
+
+  [Symbol.dispose]() {
+    this.destroy()
+  }
+}
+
+/** The host with the fields only core uses, and with the ones it may empty. */
+export type InsideHost = Host
+
 /** `name` says what the host is for when too many worlds are open. */
 export function createSimulationHost(name?: string): SimulationHost {
-  let world: World | undefined
-  const made: SimulationHost = {
-    name,
-    children: new Set(),
-    motion: 0,
-    rules: [],
-    timing: { times: { groups: new Map(), sets: new Map(), named: new Map() } },
-    [Symbol.dispose]() {
-      made.destroy()
-    },
-    destroy() {
-      try {
-        stopAll([
-          () => made.clearParts?.(),
-          ...[...made.children].toReversed().map((child) => () => child.destroy()),
-          () => {
-            const last = world
-            world = undefined
-            last?.destroy()
-          },
-        ])
-      } finally {
-        made.parts.clear()
-      }
-    },
-    now: [],
-    before: [],
-    seen: [],
-    seenBefore: [],
-    masked: [],
-    pending: new Map(),
-    presses: [],
-    [slot]: { made: () => world, drop: () => (world = undefined) },
-    get world() {
-      if (!world) {
-        if (checking) checkOpenWorlds((open) => hostName(attachedHost(open)), hostName(made))
-        world = createGameWorld()
-        bindHost(world, made)
-        useWorldRules(world, made.worldRules)
-      }
-      return world
-    },
-    parts: new Map(),
-  }
-  return made
+  return new Host(name) as SimulationHost
 }
 
 export function emptyHost(target: SimulationHost): void {
@@ -169,14 +203,14 @@ export function emptyHost(target: SimulationHost): void {
 }
 
 export function clearInputs(target: SimulationHost, loaded = false) {
-  if (loaded) target.loaded = true
-  else delete target.loaded
+  const fields = target as InsideHost
+  fields.loaded = loaded || undefined
   target.now = []
   target.before = []
   target.pending.clear()
-  delete target.recorded
-  delete target.joined
-  delete target.left
+  fields.recorded = undefined
+  fields.joined = undefined
+  fields.left = undefined
   target.seen = []
   target.seenBefore = []
   target.masked = []

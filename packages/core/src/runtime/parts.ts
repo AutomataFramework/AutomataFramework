@@ -1,6 +1,6 @@
 import type { Simulation } from '../engine/types.ts'
 import { stopAll } from '../lib/stop-all.ts'
-import { type SimulationHost, hostOf } from '../world/host.ts'
+import { type SimulationHost, type InsideHost, hostOf } from '../world/host.ts'
 import type { State } from '../world/types.ts'
 
 /** An external world for one run. Save its plain data into state and rebuild from it on load. */
@@ -18,7 +18,7 @@ export function registerPart<GameState>(own: SimulationHost, part: GamePart<Game
   parts.add(part)
   own.clearParts ??= () => {
     own.parts.delete(key)
-    delete own.clearParts
+    ;(own as InsideHost).clearParts = undefined
     stopAll([...parts].toReversed().map((item) => () => item.stop?.()))
   }
 }

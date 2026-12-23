@@ -16,14 +16,13 @@ import {
   type Inputs,
   clearInputs,
   createSimulationHost,
-  existingWorld,
   emptyHost,
   bindHost,
   setWorldRules,
+  type InsideHost,
 } from '../world/host.ts'
-import { checkWorldTraits } from '../world/world.ts'
 import { checkGiven } from '../world/traits.ts'
-import type { Entities } from '../world/snapshot.ts'
+import type { Entities } from '../snapshot/snapshot.ts'
 import type { Start } from '../world/types.ts'
 import { inputFrame, startingPlayers, setInputs } from './input.ts'
 import { loadedState, savedState } from '../tweens/saved.ts'
@@ -55,6 +54,46 @@ export function runOf<GameState>(simulation: Simulation<GameState>) {
   return (simulation as ReturnType<typeof makeRun<GameState>>)[control]
 }
 
+type Status = 'ready' | 'running' | 'shut down' | 'destroyed'
+type Live = {
+  readonly [control]: {
+    readonly own: SimulationHost
+    readonly state: SimulationState
+    readonly status: Status
+    check(): void
+  }
+}
+/**
+ * Every system reads through these. V8 keeps an object whose getter no other object has as a slow dictionary, so all
+ * simulations share one set of getters.
+ */
+const readers = Object.freeze({
+  state: {
+    get(this: Live) {
+      const run = this[control]
+      if (run.status !== 'running' && run.status !== 'ready') run.check()
+      return run.state
+    },
+    enumerable: true,
+  },
+  game: {
+    get(this: Live) {
+      const run = this[control]
+      if (run.status !== 'running' && run.status !== 'ready') run.check()
+      return run.state.game
+    },
+    enumerable: true,
+  },
+})
+const entities = Object.freeze({
+  get(this: Live) {
+    const run = this[control]
+    run.check()
+    return run.own.world
+  },
+  enumerable: true,
+})
+
 export function makeRun<GameState>(
   plan: EnginePlan,
   content: ContentSet,
@@ -63,59 +102,53 @@ export function makeRun<GameState>(
 ) {
   const own = legacy ?? createSimulationHost()
   const { schedule, own: track } = planOf(plan)
-  let state = initial
-  let continuity = 0
-  let status: 'ready' | 'running' | 'shut down' | 'destroyed' = 'ready'
+  const fields = own as InsideHost
+  // Only a scene from the plan can start, so without any there is nothing to hold.
+  const hasScenes = plan.scenes.size > 0
   function check() {
-    if (status === 'destroyed') throw Error(`Simulation "${plan.id}" is destroyed.`)
-    if (status === 'shut down')
+    if (run.status === 'destroyed') throw Error(`Simulation "${plan.id}" is destroyed.`)
+    if (run.status === 'shut down')
       throw Error(`Simulation "${plan.id}" is shut down. Start it again with restartSimulation.`)
   }
   function betweenTicks() {
     check()
-    if (status === 'running') throw Error('Change the simulation only between ticks.')
+    if (run.status === 'running') throw Error('Change the simulation only between ticks.')
   }
   function save(): SavedRun<GameState> {
     check()
+    const { state } = run
     store.save(state)
     return savedState({ ...state, game: store.savedGame(state.game) }, own)
   }
   function bind() {
+    const { state } = run
     bindHost(state, own)
     if (!legacy || planOf(plan).game.shared?.length)
       Object.defineProperty(state, saveRun, { value: save, configurable: true })
   }
   function finish() {
-    if (legacy) return
+    const { state } = run
     store.save(state)
     if (checking && (mode === 'test' || state.tick % 60 === 0))
       validateData({ ...state, game: store.savedGame(state.game) }, 'state')
   }
   function shutdown() {
-    if (status === 'shut down' || status === 'destroyed') return
-    status = 'shut down'
+    if (run.status === 'shut down' || run.status === 'destroyed') return
+    run.status = 'shut down'
     stopAll([scenes.reset, store.stop, () => emptyHost(own)])
   }
   function destroy() {
-    if (status === 'destroyed') return
+    if (run.status === 'destroyed') return
     untrack()
     try {
       stopAll([shutdown, own.destroy])
     } finally {
-      status = 'destroyed'
+      run.status = 'destroyed'
     }
   }
   const reading = {
     plan,
     input: inputFrame(own),
-    get state() {
-      check()
-      return state
-    },
-    get game() {
-      check()
-      return state.game
-    },
     content<Value>(kind: ContentKind<Value> | string, id: string) {
       check()
       return (legacy ? contentSet(own) : content).get<Value>(typeof kind === 'string' ? { name: kind } : kind, id)
@@ -129,21 +162,8 @@ export function makeRun<GameState>(
       return store.shared(key)
     },
   }
-  const view = Object.freeze(reading) as unknown as SimulationView<GameState>
-  const simulation: Simulation<GameState> = {
+  const simulation = {
     ...reading,
-    get state() {
-      check()
-      return state
-    },
-    get game() {
-      check()
-      return state.game
-    },
-    get entities() {
-      check()
-      return own.world
-    },
     spawn(...traits) {
       check()
       checkGiven(traits, plan.traits)
@@ -151,7 +171,7 @@ export function makeRun<GameState>(
     },
     trigger(event, payload, target) {
       check()
-      if (event === Events.teleported || event === Events.contentReloaded) continuity++
+      if (event === Events.teleported || event === Events.contentReloaded) run.continuity++
       notify(event, payload, target)
     },
     emit(key, item) {
@@ -161,7 +181,7 @@ export function makeRun<GameState>(
     shutdown,
     destroy,
     [Symbol.dispose]: destroy,
-  }
+  } as Simulation<GameState>
   const store = resources(simulation)
   const notify = eventTrigger(simulation as Simulation)
   const scenes = sceneChanges(simulation as Simulation)
@@ -178,14 +198,23 @@ export function makeRun<GameState>(
   const untrack = track(simulation)
   own.parts.set(active, simulation)
   own.plan = plan
+  /** A finished tween can start a scene, and a scene can start a tween. Both still belong to this tick. */
+  function settle() {
+    const advanced = new Set<object>()
+    do advanceTweens(simulation as Simulation, advanced)
+    while (scenes.apply())
+  }
   const run = {
+    state: initial,
+    status: 'ready' as Status,
+    /** Goes up when what the last frame showed no longer leads to this state. */
+    continuity: 0,
     correcting: false,
+    check,
     invalidate() {
-      continuity++
+      run.continuity++
     },
-    get continuity() {
-      return continuity
-    },
+    effects: store.pending,
     beginTick: store.beginTick,
     /** Drops what the ticks before a new state asked for. */
     forget() {
@@ -198,11 +227,11 @@ export function makeRun<GameState>(
     },
     own,
     simulation,
-    savedGame: () => store.savedGame(state.game),
+    savedGame: (): GameState => store.savedGame(run.state.game),
     saveShared: store.save,
     restoreShared(next: SimulationState<GameState>) {
       store.stop()
-      state = next
+      run.state = next
       bind()
       store.start()
     },
@@ -210,49 +239,42 @@ export function makeRun<GameState>(
       untrack()
       store.stop()
     },
-    view,
+    view: reading as unknown as SimulationView<GameState>,
     readInputs(inputs: Inputs) {
       betweenTicks()
-      store.beginTick()
+      if (store.pending.size) store.beginTick()
       const { holds, command } = planOf(plan).game
       const held: boolean[] = []
-      if (holds) for (const { id } of state.players) held[id] = holds(view, id)
+      if (holds) for (const { id } of run.state.players) held[id] = holds(run.view, id)
       setInputs(own, inputs, holds ? held : undefined)
       if (command) {
-        for (const { id } of state.players)
+        for (const { id } of run.state.players)
           for (const item of inputs[id]?.commands ?? []) {
-            if (state.outcome) return
+            if (run.state.outcome) return
             command(simulation, item, id)
           }
       }
     },
-    get state() {
-      return state
-    },
     save,
-    replace(next: SimulationState<GameState>) {
-      state = next
-    },
     start(start: Start) {
-      continuity++
+      run.continuity++
       bind()
-      status = 'running'
+      run.status = 'running'
       try {
         store.start()
-        schedule.onStart.run(view, undefined, undefined, simulation, start)
-
-        finish()
+        schedule.onStart.run(run.view, undefined, undefined, simulation, start)
+        if (!legacy) finish()
       } finally {
-        if (status === 'running') status = 'ready'
+        if (run.status === 'running') run.status = 'ready'
       }
     },
     restart(start: Start) {
       if (legacy) throw Error(`Start "${plan.id}" again with newState.`)
-      if (status !== 'shut down') betweenTicks()
+      if (run.status !== 'shut down') betweenTicks()
       shutdown()
       setWorldRules(own, rules)
-      Reflect.deleteProperty(state, saveRun)
-      state = initialState(startingPlayers(start), {} as GameState)
+      Reflect.deleteProperty(run.state, saveRun)
+      run.state = initialState(startingPlayers(start), {} as GameState)
       try {
         run.start(start)
       } catch (error) {
@@ -261,21 +283,23 @@ export function makeRun<GameState>(
       }
     },
     tick() {
-      betweenTicks()
-      status = 'running'
+      if (run.status !== 'ready') betweenTicks()
+      run.status = 'running'
+      let ran = false
+      if (hasScenes) scenes.beginHold()
       try {
-        scenes.hold(() => schedule.onTick.run(view, undefined, undefined, simulation))
-        // A finished tween can start a scene, and a scene can start a tween. Both still belong to this tick.
-        const advanced = new Set<object>()
-        do advanceTweens(simulation as Simulation, advanced)
-        while (scenes.apply())
+        schedule.onTick.run(run.view, undefined, undefined, simulation)
+        ran = true
+        const waiting = hasScenes && scenes.endHold()
+        if (run.status !== 'running') check() // A system ended this run.
+        if (waiting || run.state.tweens) settle()
         // Koota's own `entity.add` does not pass through `spawn`.
-        const world = existingWorld(own)
-        if (world) checkWorldTraits(world)
-        state.tick++
-        finish()
+        fields.checkTraits?.()
+        run.state.tick++
+        if (!legacy) finish()
       } finally {
-        if (status === 'running') status = 'ready'
+        if (!ran) scenes.dropHeld()
+        if (run.status === 'running') run.status = 'ready'
       }
     },
     load(saved: SavedRun<GameState>) {
@@ -285,12 +309,12 @@ export function makeRun<GameState>(
       scenes.reset()
       store.stop()
       clearInputs(own, true)
-      Reflect.deleteProperty(state, saveRun)
-      continuity++
-      state = back.state as SimulationState<GameState>
+      Reflect.deleteProperty(run.state, saveRun)
+      run.continuity++
+      run.state = back.state as SimulationState<GameState>
       bind()
       store.start()
-      return { ok: true as const, state }
+      return { ok: true as const, state: run.state }
     },
     contentChanged(ids: readonly string[]) {
       store.stop(true)
@@ -308,7 +332,9 @@ export function makeRun<GameState>(
       return store.take(key)
     },
   }
-  return Object.defineProperty(simulation, control, { value: run }) as Simulation<GameState> & { [control]: typeof run }
+  const live = { ...readers, [control]: { value: run } }
+  Object.freeze(Object.defineProperties(reading, live))
+  return Object.defineProperties(simulation, { ...live, entities }) as Simulation<GameState> & { [control]: typeof run }
 }
 
 export function createSimulation<GameState = unknown>(

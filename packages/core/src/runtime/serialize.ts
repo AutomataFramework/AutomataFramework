@@ -3,7 +3,7 @@ import { type SavedRun, runOf, saveRun, simulationOf } from '../simulation/run.t
 import { runParts } from './parts.ts'
 import { loadedState, savedState } from '../tweens/saved.ts'
 import { clearInputs, attachedHost, type SimulationHost, createSimulationHost } from '../world/host.ts'
-import type { Entities } from '../world/snapshot.ts'
+import type { Entities } from '../snapshot/snapshot.ts'
 import { type State, attach } from './game.ts'
 
 /** A state as the hash, a save, `tools play` and `__automata.state()` see it. */

@@ -1,6 +1,6 @@
 import { type SimulationHost, createSimulationHost } from '../world/host.ts'
 import { type Game, type Playable, type PlayerInput, type Start, gameRun, playable, newState } from '../runtime/game.ts'
-import { startingPlayers } from '../runtime/players.ts'
+import { startingPlayers } from '../simulation/input.ts'
 import { step } from '../runtime/tick.ts'
 import { hashSerialized } from '../replay/hash.ts'
 import { type Memento, mementoOf, restoreMemento } from '../replay/memento.ts'
@@ -92,7 +92,7 @@ function session<GameState>(game: Playable<GameState>, start: Start, options: Ro
       run.correcting = true
       try {
         state = restoreMemento(ring.at(earliest), own)
-        run.replace(state)
+        run.state = state
         while (state.tick < present && state.outcome === null) simulate()
       } finally {
         run.correcting = false

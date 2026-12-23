@@ -25,6 +25,7 @@ export function queues(check: (key: EffectKey<unknown>) => void) {
     return key[policy]
   }
   return {
+    pending: pending as ReadonlyMap<unknown, unknown>,
     clear: () => pending.clear(),
     beginTick() {
       for (const key of pending.keys()) if (rules(key)?.tick) pending.delete(key)

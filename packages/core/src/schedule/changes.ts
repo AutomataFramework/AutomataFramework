@@ -46,17 +46,17 @@ function compare(log: Log, tick: number, before: ReturnType<typeof snapshot>, af
   }
 }
 
-export function beforeTick(own: SimulationHost, state: Traced, savedGame: () => unknown) {
+export function beforeTick(own: SimulationHost, state: Traced, savedGame: (state: Traced) => unknown) {
   const log = own.parts.get(recorder) as Log | undefined
   if (!log) return
   const tick = state.tick
-  const before = snapshot(savedGame())
+  const before = snapshot(savedGame(state))
   const shared = state.shared && snapshot(state.shared)
   log.ticking = true
   log.legacy = false
   return (after: Traced) => {
     log.ticking = false
-    compare(log, tick, before, snapshot(savedGame()))
+    compare(log, tick, before, snapshot(savedGame(after)))
     if (shared || after.shared) compare(log, tick, shared ?? new Map(), snapshot(after.shared))
   }
 }

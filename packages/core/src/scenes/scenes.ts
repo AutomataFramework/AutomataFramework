@@ -5,7 +5,7 @@ import { validateData } from '../engine/validate.ts'
 import { closeName } from '../kinds/say.ts'
 import { synchronous } from '../schedule/system-groups.ts'
 import { inScene, runningScene } from '../world/traits.ts'
-import { entitiesOf } from '../world/snapshot.ts'
+import { entitiesOf } from '../snapshot/snapshot.ts'
 import { quietly } from '../world/world.ts'
 
 type Change =
@@ -143,17 +143,19 @@ export function sceneChanges(simulation: Simulation) {
       waiting.push(change)
       if (!held) apply()
     },
-    /** Runs the systems of a tick. Their changes wait for `apply`. */
-    hold(work: () => void) {
+    /** While the systems of a tick run, their changes wait for `apply`. */
+    beginHold() {
       held = true
-      try {
-        work()
-      } catch (error) {
-        waiting.length = 0
-        throw error
-      } finally {
-        held = false
-      }
+    },
+    /** True when there are changes to apply. */
+    endHold() {
+      held = false
+      return waiting.length > 0
+    },
+    /** A tick that failed leaves nothing for the next one to apply. */
+    dropHeld() {
+      held = false
+      waiting.length = 0
     },
   }
   Object.defineProperty(simulation, control, { value: changes })

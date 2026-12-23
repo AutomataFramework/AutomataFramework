@@ -13,6 +13,8 @@ import {
   openRenderer,
   gameFromPlan,
   drawFrame,
+  createEngine,
+  createSimulation,
 } from '../../../src/index.ts'
 import { type LoopEnv, startLoop } from '../../../src/input/loop.ts'
 
@@ -333,4 +335,24 @@ test('paused frames hold their share, waits drop time, and frozen ticks pin the 
   fake.frame(2220)
   expect(ticks).toBe(6)
   expect(pictures.at(-1)).toBeCloseTo(0.2)
+})
+
+test('ticks of a new run do not copy the positions drawn for the last one', async () => {
+  let copies = 0
+  const copy = (point: { x: number }) => {
+    copies++
+    return point.x
+  }
+  const drawn = { x: 0 }
+  const { plan, content } = await createEngine()
+    .systems({ onPrepare: [(_view, renderer) => void renderer.previous(drawn, copy)] })
+    .build()
+  const renderer = await openRenderer(plan, { parent: {} as HTMLElement })
+  const [last, next] = [1, 2].map((seed) => createSimulation(plan, content, { players: 1, seed }))
+  drawFrame(last!, renderer)
+  renderer.beforeTick(last!)
+  expect(copies).toBe(1)
+  renderer.beforeTick(next!)
+  expect(copies).toBe(1)
+  plan.destroy()
 })

@@ -19,8 +19,8 @@ const controlOf = (world: World) => (world as World & { [control]?: Control })[c
 
 /** Reading a plan's rules again replaces the last ones. */
 export const useWorldRules = (world: World, rules: WorldRules | undefined) => controlOf(world)?.use(rules)
-/** Throws on the first trait that the plan does not list. */
-export const checkWorldTraits = (world: World) => controlOf(world)?.checkTraits()
+/** The check that throws on the first trait that the plan does not list. */
+export const traitCheckOf = (world: World) => controlOf(world)?.checkTraits
 export function quietly(world: World, work: () => void): void {
   const own = controlOf(world)
   if (own) own.quietly(work)

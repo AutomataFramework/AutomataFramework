@@ -67,3 +67,20 @@ Check the next full run against the projections and replace the estimates with s
 [Run 51379194486](https://github.com/AutomataFramework/AutomataFramework/actions/runs/51379194486) ran
 `looks/tests/lighting.spec.ts` beside another worker on shard 1. Its Looks test on WebGPU reached the 420-second
 limit. Run the file alone as well, with the same assertions and limits. Check its time on the next full main run.
+
+## Follow-up on c13f8cea
+
+[Run 51403203873](https://github.com/AutomataFramework/AutomataFramework/actions/runs/51403203873) failed both
+courtyard explorations in Looks on the computer. WebGL2 reached its 720-second limit. WebGPU stopped at 180 seconds,
+the limit that applies before the test body raises it. That points to the browser context, which also timed out here
+in run 51172477310. The job was cancelled before it could write the errors. Both tests failed in all five main runs
+checked from 51264417576 on that reached them.
+
+The page submits frames faster than SwiftShader draws them. Taps, pixel reads and the next test's context wait for
+that queue. On Windows with four logical cores, the linked splat scene still had 16–19 seconds of work queued when
+its checks ended. `looks/tests/pace.ts` now holds each animation frame until the GPU has finished the one before,
+which left 3–6 seconds. With the browser flags that Linux uses, the WebGPU exploration failed after 9.8 minutes
+without pacing and passed in 4.6 minutes with it. The WebGL2 exploration went from 6.7 to 5.8 minutes,
+and from 11.1 to 7.6 on two logical cores.
+
+Neither CI timeout occurred on Windows. Check both tests on the next full main run.

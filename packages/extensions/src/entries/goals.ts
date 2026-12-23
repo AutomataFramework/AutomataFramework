@@ -1,10 +1,10 @@
 import type { Extension } from '@automataframework/core'
-import { goalsSchema } from '../features/goals/schema.ts'
-import { actions } from '../features/goals/actions.ts'
+import { goalsSchema } from '../journal/schema.ts'
+import { actions } from '../journal/actions.ts'
 import { z } from 'zod'
-import { check } from '../features/goals/check.ts'
-export * from '../features/goals/schema.ts'
-export * from '../features/goals/goals.ts'
+import { check } from '../journal/check.ts'
+export * from '../journal/schema.ts'
+export * from '../journal/goals.ts'
 export const goals: Extension = {
   check,
   name: 'goals',

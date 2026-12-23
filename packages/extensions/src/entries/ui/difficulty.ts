@@ -1,1 +1,1 @@
-export { difficultyUi } from '../../features/ui-difficulty-row/entry.ts'
+export { difficultyUi } from '../../ui-tips/entry.ts'

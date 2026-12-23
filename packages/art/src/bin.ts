@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 import { randomInt } from 'node:crypto'
 import { Command, CommanderError } from 'commander'
-import { cleanMarkedFile } from './features/make/repair.ts'
-import { clean } from './features/clean/clean.ts'
-import { makeArt, reviewArt } from './features/make/make.ts'
+import { cleanMarkedFile } from './make/repair.ts'
+import { clean } from './make/clean/clean.ts'
+import { makeArt, reviewArt } from './make/make.ts'
 
 const HELP = `Make a picture:      make-art <brief.json> --ledger <spend-list.json>
 Clean a marked PNG:  make-art clean <picture.png> (in place, offline)

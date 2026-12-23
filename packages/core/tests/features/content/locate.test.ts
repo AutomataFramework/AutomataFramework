@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { parseJson } from '../../../src/features/content/locate.ts'
+import { parseJson } from '../../../src/kinds/locate.ts'
 
 const text = '{\n  "a": 1,\n  "list": [\n    { "b": true },\n    { "c": null }\n  ]\n}\n'
 

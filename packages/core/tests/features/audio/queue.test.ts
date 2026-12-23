@@ -17,7 +17,7 @@ import {
   stopBackground,
   stopMusic,
 } from '../../../src/index.ts'
-import { takeSounds } from '../../../src/features/audio/queue.ts'
+import { takeSounds } from '../../../src/requests/queue.ts'
 
 test('playSound is silent in Node and only queues, with a limit so a long replay cannot fill memory', () => {
   takeSounds()

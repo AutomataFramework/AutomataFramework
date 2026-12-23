@@ -1,0 +1,86 @@
+import {
+  closeName,
+  qualityOf,
+  setQuality,
+  type Extension,
+  type RuleManager,
+  type RuleMemory,
+} from '@automataframework/core'
+import { z } from 'zod'
+import { id } from '../lib/tab.ts'
+import { parameter, values } from '../lib/check.ts'
+import { messageCheck, uniqueIds } from '../talk/story-check.ts'
+const word = z.string().min(1)
+export const difficultySchema = z
+  .strictObject({
+    format: z.literal(1),
+    kind: z.literal('difficulty'),
+    id,
+    default: id,
+    levels: z.array(z.strictObject({ id, name: word, says: word.optional() })).superRefine(uniqueIds),
+  })
+  .superRefine((file, check) => {
+    const ids = file.levels.map((level) => level.id)
+    if (ids.length < 2)
+      check.addIssue({
+        code: 'custom',
+        path: ['levels'],
+        message: 'A difficulty file needs at least 2 levels.',
+        params: { sentence: true, fix: 'List 2 or more, from the easiest.' },
+      })
+    else if (!ids.includes(file.default)) {
+      const near = closeName(file.default, ids) ?? (ids.length % 2 ? ids[Math.floor(ids.length / 2)] : undefined)
+      check.addIssue({
+        code: 'custom',
+        path: ['default'],
+        message: `"default" names the level "${file.default}", which this file does not have.`,
+        params: { sentence: true, fix: 'Use one of its levels.' + (near ? ` Did you mean "${near}"?` : '') },
+      })
+    }
+  })
+export type DifficultyFile = z.infer<typeof difficultySchema>
+const position = (file: DifficultyFile, levelId: string) => file.levels.findIndex((level) => level.id === levelId)
+export function difficultyOf(file: DifficultyFile, memory: RuleMemory): string {
+  return file.levels[position(file, file.default) + Number(qualityOf(memory, 'difficulty'))]?.id ?? file.default
+}
+export function setDifficulty(file: DifficultyFile, memory: RuleMemory, level: string): boolean {
+  const index = position(file, level)
+  if (index < 0) return false
+  setQuality(memory, 'difficulty', index - position(file, file.default))
+  return true
+}
+const set = z.strictObject({ level: id })
+export function registerDifficultyActions<Subject>(manager: RuleManager<Subject>, file: DifficultyFile): void {
+  manager.registerAction(
+    'difficulty.set',
+    (event, params) => setDifficulty(file, event.memory, String(params.level)),
+    set,
+    { player: true },
+  )
+}
+export const difficulty: Extension = {
+  name: 'difficulty',
+  prefixes: ['difficulty.'],
+  facts: ['difficulty'],
+  kinds: { difficulty: difficultySchema },
+  actions: { 'difficulty.set': set },
+  check: {
+    action(name, params, files) {
+      if (name !== 'difficulty.set') return []
+      return values<DifficultyFile>(files, 'difficulty').some((file) =>
+        file.levels.some((level) => level.id === params.level),
+      )
+        ? []
+        : parameter('level', `No difficulty level is named "${params.level}".`, 'Use a listed difficulty level.')
+    },
+    messages(file, written, language) {
+      if (file.kind !== 'difficulty') return []
+      const { problems, checkWord } = messageCheck(file.path, written, language)
+      for (const [index, level] of (file.value as DifficultyFile).levels.entries()) {
+        checkWord(['levels', index, 'name'], level.name)
+        if (level.says) checkWord(['levels', index, 'says'], level.says)
+      }
+      return problems
+    },
+  },
+}

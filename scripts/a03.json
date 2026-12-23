@@ -1,0 +1,100 @@
+{
+  "core": {
+    "lib": [],
+    "numbers": ["maths", "angles", "timers", "state-machine", "world-query"],
+    "world": ["context", "world"],
+    "runtime": [
+      "game/changes.ts",
+      "game/game.ts",
+      "game/parts.ts",
+      "game/players.ts",
+      "game/random.ts",
+      "game/serialize.ts",
+      "game/store.ts",
+      "game/systems.ts:system-groups.ts",
+      "game/tick.ts",
+      "game/types.ts"
+    ],
+    "kinds": [
+      "content/kinds.ts",
+      "content/locate.ts",
+      "content/problems.ts",
+      "content/say.ts",
+      "manifest",
+      "extensions"
+    ],
+    "content": ["content/load.ts:load-game-content.ts", "upgrade"],
+    "input": [
+      "input/controls.ts:control-bindings-schema.ts",
+      "input/directions.ts",
+      "input/feed.ts",
+      "input/loop.ts",
+      "input/seats.ts"
+    ],
+    "input-devices": ["input/read.ts", "mouse-input"],
+    "view": ["stage/fit.ts:fit-rectangle.ts", "stage/stage.ts", "stage/stats.ts"],
+    "requests": [
+      "audio/queue.ts",
+      "audio/position.ts",
+      "audio/director.ts",
+      "audio-3d/position-3d.ts:sound-position-3d.ts",
+      "haptics/buzz.ts",
+      "haptics/feedback.ts:player-feedback.ts",
+      "hints",
+      "popups",
+      "cues",
+      "motion",
+      "reach"
+    ],
+    "audio": ["audio/audio.ts", "audio/voices.ts"],
+    "saves": ["saves"],
+    "rules": ["rules", "rule-parameters", "episodes"],
+    "replay": ["plays", "commands"],
+    "rollback": ["rollback"]
+  },
+  "extensions": {
+    "lib": [],
+    "levels": ["levels", "life/actions.ts:life-actions.ts", "life/life.ts"],
+    "paths": ["paths", "paths-schema"],
+    "brains": ["brains", "paths-check"],
+    "talk": ["talk", "talk-check", "story-check/check.ts:story-check.ts"],
+    "journal": ["goals", "journal", "journal-check", "tips/entry.ts:tips.ts", "tips-check/check.ts:tips-check.ts"],
+    "items": ["items", "stats/actions.ts:stats-actions.ts", "stats/check.ts:stats-check.ts", "stats/stats.ts"],
+    "progression": ["skills", "skills-check", "difficulty"],
+    "trade": ["trade", "trade-check"],
+    "maps": ["maps", "maps-check"],
+    "sequences": [
+      "sequences",
+      "sequences-check/check.ts",
+      "sequences-check/schema.ts:sequence-actions-schema.ts",
+      "camera-steps-3d"
+    ],
+    "ui-wheel": ["ui-item-tile", "ui-wheel-place", "ui-quick-items", "ui-item-wheel", "ui-whole-rows"],
+    "ui-gear": ["ui-equipment", "ui-gear-card", "ui-gear-list"],
+    "ui-items": ["ui-items", "ui-inventory"],
+    "ui-shop": ["ui-shop", "ui-crafting"],
+    "ui-skills": ["ui-skill-card", "ui-skill-tree", "ui-stats-screen"],
+    "ui-map": ["ui-map-geometry", "ui-map-screen", "ui-minimap"],
+    "ui-tips": ["ui-tip-prompt", "ui-tip-room", "ui-tip-words", "ui-skip-hold", "ui-difficulty-row"],
+    "ui-journal": [
+      "ui-journal",
+      "ui-journal-found",
+      "ui-journal-goals",
+      "ui-journal-talk",
+      "ui-journal-tips",
+      "ui-goal-line/Goal.svelte",
+      "ui-goal-line/entry.ts:goals.ts"
+    ],
+    "entries": []
+  },
+  "2d": {
+    "renderer": ["frame-count", "renderer"],
+    "draw": ["draw", "shapes", "sprites", "text"],
+    "stage": ["stage", "run"]
+  },
+  "art": {
+    "lib": [],
+    "pixels": [],
+    "make": ["clean/clean.ts:clean/clean.ts", "make", "palette", "sidecar"]
+  }
+}

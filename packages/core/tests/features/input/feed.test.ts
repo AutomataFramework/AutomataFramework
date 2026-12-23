@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
-import { createFeed } from '../../../src/features/input/feed.ts'
-import type { Inputs } from '../../../src/features/game/game.ts'
+import { createFeed } from '../../../src/input/feed.ts'
+import type { Inputs } from '../../../src/runtime/game.ts'
 
 const right: Inputs = [{ down: [], sticks: { move: [1, 0] } }]
 const left: Inputs = [{ down: ['jump'], sticks: {} }]

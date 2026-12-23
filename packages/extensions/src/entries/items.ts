@@ -1,9 +1,9 @@
 import type { Extension } from '@automataframework/core'
-import { itemsSchema } from '../features/items/items.ts'
-import { actions } from '../features/items/actions.ts'
+import { itemsSchema } from '../items/items.ts'
+import { actions } from '../items/actions.ts'
 import { tab } from '../lib/tab.ts'
-import { check } from '../features/items/check.ts'
-export * from '../features/items/items.ts'
+import { check } from '../items/check.ts'
+export * from '../items/items.ts'
 export const items: Extension = {
   check,
   name: 'items',

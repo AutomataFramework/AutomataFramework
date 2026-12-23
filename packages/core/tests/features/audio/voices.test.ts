@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { createVoices, seededRandom } from '../../../src/features/audio/voices.ts'
+import { createVoices, seededRandom } from '../../../src/audio/voices.ts'
 
 // The voices decide which effects may play (Object Pool in its small form). No Web Audio and no clock of their own:
 // the time is handed in, and the random is a seeded one that belongs to the sound, never the game's.

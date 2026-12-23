@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { createStats } from '../../../src/features/frame-count/frame-count.ts'
+import { createStats } from '../../../src/renderer/frame-count.ts'
 
 /** Plays frames at the given gaps (in ms) on a clock that is only moved here. */
 function play(gaps: number[]) {

@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test'
 import { existsSync, mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { type Sidecar, sidecarPath, sidecarProblems, writeSidecar } from '../../../src/features/sidecar/sidecar.ts'
+import { type Sidecar, sidecarPath, sidecarProblems, writeSidecar } from '../../../src/make/sidecar.ts'
 
 const good: Sidecar = {
   prompt: 'a knight',

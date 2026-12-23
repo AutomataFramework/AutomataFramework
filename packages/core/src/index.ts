@@ -1,13 +1,13 @@
-import type { Context } from './features/context/context.ts'
-import { type Content, type LoadOptions, type Read, loadGame as loadWith } from './features/content/load.ts'
-import { episodesSchema } from './features/episodes/episodes.ts'
-import { controlsSchema } from './features/input/controls.ts'
-import { rulesSchema } from './features/rules/schema.ts'
+import type { Context } from './world/context.ts'
+import { type Content, type LoadOptions, type Read, loadGame as loadWith } from './content/load-game-content.ts'
+import { episodesSchema } from './rules/episodes.ts'
+import { controlsSchema } from './input/control-bindings-schema.ts'
+import { rulesSchema } from './rules/schema.ts'
 import type { Result } from './lib/result.ts'
 
-export { commandRunner } from './features/commands/commands.ts'
-export { runCommandsNow, withRunCommands } from './features/game/tick.ts'
-export type { Command, Game, Inputs, Player, PlayerInput, Start, State } from './features/game/game.ts'
+export { commandRunner } from './replay/commands.ts'
+export { runCommandsNow, withRunCommands } from './runtime/tick.ts'
+export type { Command, Game, Inputs, Player, PlayerInput, Start, State } from './runtime/game.ts'
 export {
   checkpoint,
   heldTicks,
@@ -22,13 +22,13 @@ export {
   takeSlowMotion,
   wasPressed,
   win,
-} from './features/game/game.ts'
-export { playersJoined, playersLeft } from './features/game/players.ts'
-export { chance, random, randomInteger, randomPick, seededRandom } from './features/game/random.ts'
-export { drawFrame, step } from './features/game/tick.ts'
-export { orderProblemDetails, orderProblems, over, playing, set, timed, timeSystems } from './features/game/systems.ts'
-export { recordChanges } from './features/game/changes.ts'
-export type { Change } from './features/game/changes.ts'
+} from './runtime/game.ts'
+export { playersJoined, playersLeft } from './runtime/players.ts'
+export { chance, random, randomInteger, randomPick, seededRandom } from './runtime/random.ts'
+export { drawFrame, step } from './runtime/tick.ts'
+export { orderProblemDetails, orderProblems, over, playing, set, timed, timeSystems } from './runtime/system-groups.ts'
+export { recordChanges } from './runtime/changes.ts'
+export type { Change } from './runtime/changes.ts'
 export type {
   Condition,
   Group,
@@ -37,27 +37,27 @@ export type {
   SystemSet,
   SystemTimes,
   Systems,
-} from './features/game/systems.ts'
-export type { GameStore } from './features/game/store.ts'
-export { type GamePart, registerPart } from './features/game/parts.ts'
-export { restoreState, serialize } from './features/game/serialize.ts'
-export type { Serialized } from './features/game/serialize.ts'
-export { context, createContext, partOf, provide, release, reset } from './features/context/context.ts'
-export type { Context } from './features/context/context.ts'
-export { position2D, relation, trait } from './features/world/traits.ts'
-export { entitiesOf, entityCounts, restore, snapshot } from './features/world/snapshot.ts'
-export type { Entities } from './features/world/snapshot.ts'
+} from './runtime/system-groups.ts'
+export type { GameStore } from './runtime/store.ts'
+export { type GamePart, registerPart } from './runtime/parts.ts'
+export { restoreState, serialize } from './runtime/serialize.ts'
+export type { Serialized } from './runtime/serialize.ts'
+export { context, createContext, partOf, provide, release, reset } from './world/context.ts'
+export type { Context } from './world/context.ts'
+export { position2D, relation, trait } from './world/traits.ts'
+export { entitiesOf, entityCounts, restore, snapshot } from './world/snapshot.ts'
+export type { Entities } from './world/snapshot.ts'
 // The ECS types a game's code names, so it needs no import of its own from Koota.
 export type { Entity, Trait, World } from 'koota'
 export { rulesSchema }
-export type { Ticking } from './features/timers/timers.ts'
-export { ruleAction, condition as ruleCondition } from './features/rules/schema.ts'
-export { actionCatalog } from './features/rule-parameters/parameters.ts'
-export { parseJson } from './features/content/locate.ts'
-export type { Rule, RuleAction, RuleCondition, RulesFile } from './features/rules/schema.ts'
-export { clearFiredRules, createRuleManager, firedRules } from './features/rules/manager.ts'
-export type { FiredRule, RuleEvent, RuleManager, RuleOptions } from './features/rules/manager.ts'
-export type { RuleMemory } from './features/rules/memory.ts'
+export type { Ticking } from './numbers/timers.ts'
+export { ruleAction, condition as ruleCondition } from './rules/schema.ts'
+export { actionCatalog } from './rules/parameters.ts'
+export { parseJson } from './kinds/locate.ts'
+export type { Rule, RuleAction, RuleCondition, RulesFile } from './rules/schema.ts'
+export { clearFiredRules, createRuleManager, firedRules } from './rules/manager.ts'
+export type { FiredRule, RuleEvent, RuleManager, RuleOptions } from './rules/manager.ts'
+export type { RuleMemory } from './rules/memory.ts'
 export {
   addItem,
   addQuality,
@@ -68,8 +68,8 @@ export {
   removeItem,
   setFlag,
   setQuality,
-} from './features/rules/memory.ts'
-export type { Kind, Kinds } from './features/content/kinds.ts'
+} from './rules/memory.ts'
+export type { Kind, Kinds } from './kinds/kinds.ts'
 export {
   checkFile,
   content,
@@ -77,8 +77,8 @@ export {
   loadEpisode,
   replaceContent,
   takeReloaded,
-} from './features/content/load.ts'
-export type { Content, Entry, LoadOptions, Read } from './features/content/load.ts'
+} from './content/load-game-content.ts'
+export type { Content, Entry, LoadOptions, Read } from './content/load-game-content.ts'
 
 /** Core's own kinds of content file (a plain list, kept here, above the features they belong to). */
 export const coreKinds = {
@@ -93,36 +93,36 @@ export const coreKinds = {
  */
 export const loadGame = (read: Read, into?: Context, options: LoadOptions = {}): Promise<Result<Content>> =>
   loadWith(read, into, { ...options, kinds: { ...coreKinds, ...options.kinds } })
-export type { Manifest, LoadedManifest } from './features/manifest/manifest.ts'
-export type { Extension, LinkCheck, Path, ListedFile, PlacedProblem } from './features/extensions/extensions.ts'
-export { kindsOf, extensionProblems } from './features/extensions/extensions.ts'
-export { addUpgrade, upgrade } from './features/upgrade/upgrade.ts'
-export type { Seat } from './features/input/seats.ts'
-export { createFeed } from './features/input/feed.ts'
+export type { Manifest, LoadedManifest } from './kinds/manifest.ts'
+export type { Extension, LinkCheck, Path, ListedFile, PlacedProblem } from './kinds/extensions.ts'
+export { kindsOf, extensionProblems } from './kinds/extensions.ts'
+export { addUpgrade, upgrade } from './content/upgrade.ts'
+export type { Seat } from './input/seats.ts'
+export { createFeed } from './input/feed.ts'
 export {
   controlsSchema,
   defaultBindings,
   layoutBindings,
   mouseButtons,
   mouseSticks,
-} from './features/input/controls.ts'
-export { stickDirections } from './features/input/directions.ts'
-export type { Action, Bindings, Controls, Layout, TouchLook } from './features/input/controls.ts'
-export { createSaves, slots } from './features/saves/saves.ts'
-export type { KeyValue } from './features/saves/saves.ts'
-export { addVersionStep } from './features/saves/version.ts'
-export type { SavedWorld } from './features/saves/version.ts'
-export { editionOf, episodesSchema, isOpen, nextAfter } from './features/episodes/episodes.ts'
-export type { Edition, Episode, Episodes } from './features/episodes/episodes.ts'
-export { hashState } from './features/plays/hash.ts'
-export { recordPlay, replayPlay } from './features/plays/plays.ts'
-export type { Play } from './features/plays/plays.ts'
-export { recordRound, seekRound } from './features/plays/round.ts'
-export type { Round } from './features/plays/round.ts'
-export { playBackground, playMusic, stopBackground, stopMusic } from './features/audio/queue.ts'
-export type { Reachable, Target } from './features/reach/reach.ts'
-export { pickTarget, pullPickup2D } from './features/reach/reach.ts'
-export type { Feedback } from './features/haptics/feedback.ts'
+} from './input/control-bindings-schema.ts'
+export { stickDirections } from './input/directions.ts'
+export type { Action, Bindings, Controls, Layout, TouchLook } from './input/control-bindings-schema.ts'
+export { createSaves, slots } from './saves/saves.ts'
+export type { KeyValue } from './saves/saves.ts'
+export { addVersionStep } from './saves/version.ts'
+export type { SavedWorld } from './saves/version.ts'
+export { editionOf, episodesSchema, isOpen, nextAfter } from './rules/episodes.ts'
+export type { Edition, Episode, Episodes } from './rules/episodes.ts'
+export { hashState } from './replay/hash.ts'
+export { recordPlay, replayPlay } from './replay/plays.ts'
+export type { Play } from './replay/plays.ts'
+export { recordRound, seekRound } from './replay/round.ts'
+export type { Round } from './replay/round.ts'
+export { playBackground, playMusic, stopBackground, stopMusic } from './requests/queue.ts'
+export type { Reachable, Target } from './requests/reach.ts'
+export { pickTarget, pullPickup2D } from './requests/reach.ts'
+export type { Feedback } from './requests/player-feedback.ts'
 export {
   feedback,
   shake,
@@ -133,10 +133,10 @@ export {
   signpost,
   death,
   takeFeedback,
-} from './features/haptics/feedback.ts'
-export { buzz, takeBuzzes } from './features/haptics/buzz.ts'
-export type { Popup } from './features/popups/popups.ts'
-export { notice, popup, takePopupDetails, takePopups } from './features/popups/popups.ts'
+} from './requests/player-feedback.ts'
+export { buzz, takeBuzzes } from './requests/buzz.ts'
+export type { Popup } from './requests/popups.ts'
+export { notice, popup, takePopupDetails, takePopups } from './requests/popups.ts'
 export {
   hint,
   hudEvent,
@@ -147,11 +147,11 @@ export {
   nextHoldTicks,
   nextLit,
   takeHints,
-} from './features/hints/hints.ts'
-export type { Hint, Marker } from './features/hints/hints.ts'
-export { clamp, inverseLerp, lerp } from './features/maths/numbers.ts'
-export { ease, eases, tween } from './features/maths/eases.ts'
-export type { EaseName } from './features/maths/eases.ts'
+} from './requests/hints.ts'
+export type { Hint, Marker } from './requests/hints.ts'
+export { clamp, inverseLerp, lerp } from './numbers/numbers.ts'
+export { ease, eases, tween } from './numbers/eases.ts'
+export type { EaseName } from './numbers/eases.ts'
 export {
   add2D,
   clampLength2D,
@@ -164,8 +164,8 @@ export {
   normalize2D,
   scale2D,
   subtract2D,
-} from './features/maths/vector-2d.ts'
-export type { Vector2D } from './features/maths/vector-2d.ts'
+} from './numbers/vector-2d.ts'
+export type { Vector2D } from './numbers/vector-2d.ts'
 export {
   secondsFromTicks,
   ticksFromSeconds,
@@ -174,28 +174,28 @@ export {
   timerDone,
   timerLeft,
   timerShare,
-} from './features/timers/timers.ts'
-export { stateMachine } from './features/state-machine/state-machine.ts'
-export type { StateDefinition, StateMachine } from './features/state-machine/state-machine.ts'
+} from './numbers/timers.ts'
+export { stateMachine } from './numbers/state-machine.ts'
+export type { StateDefinition, StateMachine } from './numbers/state-machine.ts'
 export {
   type Listener3D,
   listenFrom3D,
   takeListener3D,
   hasListener3D,
   placeSound3D,
-} from './features/audio-3d/position-3d.ts'
-export { listenFrom2D, takeListener2D, placeSound2D } from './features/audio/position.ts'
-export type { Listener2D, Heard } from './features/audio/position.ts'
-export { playSound, takeSounds, type Ask, type SoundOptions } from './features/audio/position.ts'
-export type { TrackOptions } from './features/audio/queue.ts'
-export { cue } from './features/cues/cues.ts'
-export type { Cue, CueSide } from './features/cues/cues.ts'
+} from './requests/sound-position-3d.ts'
+export { listenFrom2D, takeListener2D, placeSound2D } from './requests/position.ts'
+export type { Listener2D, Heard } from './requests/position.ts'
+export { playSound, takeSounds, type Ask, type SoundOptions } from './requests/position.ts'
+export type { TrackOptions } from './requests/queue.ts'
+export { cue } from './requests/cues.ts'
+export type { Cue, CueSide } from './requests/cues.ts'
 export type { Problem, Result } from './lib/result.ts'
-export { createRollbackSession } from './features/rollback/session.ts'
-export type { RollbackOptions } from './features/rollback/session.ts'
-export type { RollbackInput, RollbackMessage } from './features/rollback/ring.ts'
-export type { RollbackEffects } from './features/rollback/effects.ts'
-export type { Memento } from './features/plays/memento.ts'
+export { createRollbackSession } from './rollback/session.ts'
+export type { RollbackOptions } from './rollback/session.ts'
+export type { RollbackInput, RollbackMessage } from './rollback/ring.ts'
+export type { RollbackEffects } from './rollback/effects.ts'
+export type { Memento } from './replay/memento.ts'
 export {
   driftTicks,
   hashEveryTicks,
@@ -205,9 +205,9 @@ export {
   mostPlayTicks,
   mostRollbackTicks,
   skipEveryTicks,
-} from './features/rollback/numbers.ts'
-export { closeName } from './features/content/say.ts'
-export { type FrameStats, createStats } from './features/stage/stats.ts'
+} from './rollback/numbers.ts'
+export { closeName } from './kinds/say.ts'
+export { type FrameStats, createStats } from './view/stats.ts'
 export {
   type Grows,
   type Rectangle,
@@ -216,10 +216,10 @@ export {
   fitScale,
   insideView,
   viewOf,
-} from './features/stage/fit.ts'
-export { pagePoint2D, type Place, type Stage, type OpenStage } from './features/stage/stage.ts'
-export { type Vector3D, add3D, subtract3D, dot3D, cross3D, length3D, normalize3D } from './features/maths/vector-3d.ts'
-export { sine, cosine, arcCosine, angleOf } from './features/angles/angles.ts'
-export type { WorldHit3D, WorldAsk3D, WorldQuery3D } from './features/world-query/world-query.ts'
-export { springToward, type Spring } from './features/maths/spring.ts'
-export { setMotion, motionLevel } from './features/motion/motion.ts'
+} from './view/fit-rectangle.ts'
+export { pagePoint2D, type Place, type Stage, type OpenStage } from './view/stage.ts'
+export { type Vector3D, add3D, subtract3D, dot3D, cross3D, length3D, normalize3D } from './numbers/vector-3d.ts'
+export { sine, cosine, arcCosine, angleOf } from './numbers/angles.ts'
+export type { WorldHit3D, WorldAsk3D, WorldQuery3D } from './numbers/world-query.ts'
+export { springToward, type Spring } from './numbers/spring.ts'
+export { setMotion, motionLevel } from './requests/motion.ts'

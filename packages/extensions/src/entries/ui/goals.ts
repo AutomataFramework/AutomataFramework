@@ -1,1 +1,1 @@
-export { goalsUi } from '../../features/ui-goal-line/entry.ts'
+export { goalsUi } from '../../ui-journal/goals.ts'

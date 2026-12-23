@@ -6,11 +6,11 @@ import { blownUp } from '../clean/blown-up.ts'
 import { checkPixelArt } from '../../../src/pixels/index.ts'
 import { decodePng, encodePng } from '../../../src/lib/png.ts'
 import { main } from '../../../src/bin.ts'
-import { clean, type Cleaned } from '../../../src/features/clean/clean.ts'
-import { monthSpend, readLedger } from '../../../src/features/make/ledger.ts'
-import { type Deps, makeArt, reviewArt } from '../../../src/features/make/make.ts'
-import { MODELS } from '../../../src/features/make/models.ts'
-import { sidecarPath, sidecarProblems } from '../../../src/features/sidecar/sidecar.ts'
+import { clean, type Cleaned } from '../../../src/make/clean/clean.ts'
+import { monthSpend, readLedger } from '../../../src/make/ledger.ts'
+import { type Deps, makeArt, reviewArt } from '../../../src/make/make.ts'
+import { MODELS } from '../../../src/make/models.ts'
+import { sidecarPath, sidecarProblems } from '../../../src/make/sidecar.ts'
 
 const NOW = new Date('2026-11-27T14:00:00Z')
 const PNG = encodePng(2, 1, Uint8Array.from([1, 2, 250, 255, 9, 9, 9, 0]))

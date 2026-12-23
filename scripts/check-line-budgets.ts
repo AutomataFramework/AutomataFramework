@@ -27,13 +27,11 @@ function owner(name: string, file: string, order: string[] | undefined) {
   if (!second) return 'entries'
   if (order) {
     if (!order.includes(first!)) throw Error('Unlisted module ' + name + '/' + first)
+    if (name === 'art' && file.startsWith('pixels/unfake/'))
+      return /\/(pixel|edge-detect)\.js$/.test(file) ? 'pixel-edges' : 'pixel-maths'
     return first
   }
-  // Count the domains that still share a folder until A-03 and A-05 move them.
-  if (name === 'core' && second === 'game') return 'runtime'
-  if (name === 'core' && second === 'content') return file.endsWith('/load.ts') ? 'content' : 'kinds'
-  if (name === 'art' && file.startsWith('pixels/unfake/'))
-    return /\/(pixel|edge-detect)\.js$/.test(file) ? 'pixel-edges' : 'pixel-maths'
+  // A-05 separates the tool commands and checks.
   if (name === 'tools' && second === 'commands')
     return /\/(play|record|replay|shot|smooth)\.ts$/.test(file) ? 'play-commands' : 'commands'
   if (name === 'tools' && second === 'check') {

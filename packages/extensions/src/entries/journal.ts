@@ -1,1 +1,1 @@
-export * from '../features/journal/entry.ts'
+export * from '../journal/entry.ts'

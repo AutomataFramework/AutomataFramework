@@ -12,9 +12,12 @@ async function compile(page: Page, plant?: { file: string; token: string }) {
     return page.evaluate(
       async (input) => {
         const url = URL.createObjectURL(new Blob([input.code], { type: 'text/javascript' }))
-        const module: { check: typeof check } = await import(url)
-        URL.revokeObjectURL(url)
-        return module.check(input.trace)
+        try {
+          const module: { check: typeof check } = await import(url)
+          return await module.check(input.trace)
+        } finally {
+          URL.revokeObjectURL(url)
+        }
       },
       { code, trace },
     )

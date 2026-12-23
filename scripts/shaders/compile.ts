@@ -2,23 +2,39 @@ import { programs, stub } from './programs.ts'
 
 type Failure = { language: string; index: number; line: number; column?: number; message: string }
 
-// Record exactly what reaches shaderSource and createShaderModule, including backend headers.
-// The second pass for diagnostics records the same sources with line markers and never compiles them.
 export async function check(trace: boolean) {
+  // The diagnostic pass only records marked sources, without allocating either graphics context.
+  if (trace) return collect()
+  const gl = document.createElement('canvas').getContext('webgl2')
+  if (!gl) throw Error('Shader checks require WebGL2')
+  try {
+    const adapter = await navigator.gpu?.requestAdapter()
+    if (!adapter) throw Error('Shader checks require WebGPU')
+    const device = await adapter.requestDevice()
+    try {
+      return await collect({ gl, device })
+    } finally {
+      device.destroy()
+    }
+  } finally {
+    gl.getExtension('WEBGL_lose_context')?.loseContext()
+  }
+}
+
+// Record exactly what reaches shaderSource and createShaderModule, including backend headers.
+async function collect(context?: { gl: WebGL2RenderingContext; device: GPUDevice }) {
+  const gl = context?.gl
+  const device = context?.device
   const sources: string[] = []
   const failures: Failure[] = []
   const pipelineFailures: Failure[] = []
   const pending: Promise<void>[] = []
-  const gl = document.createElement('canvas').getContext('webgl2')
-  const adapter = await navigator.gpu?.requestAdapter()
-  if (!gl || !adapter) throw Error('Shader checks require both WebGL2 and WebGPU')
-  const device = await adapter.requestDevice()
   const modules = new Map<GPUShaderModule, number>()
   let links = 0
   let pipelines = 0
   function link() {
     links++
-    if (!gl || trace) return
+    if (!gl) return
     const program = gl.createProgram()!
     const vertex = sources.length - 2
     for (const index of [vertex, vertex + 1]) {
@@ -55,11 +71,11 @@ export async function check(trace: boolean) {
     linkProgram: link,
   })
 
-  function pipeline(module: GPUShaderModule, build: () => Promise<unknown>) {
+  function pipeline(module: GPUShaderModule, build: (gpu: GPUDevice) => Promise<unknown>) {
     pipelines++
-    if (!trace)
+    if (device)
       pending.push(
-        build().then(
+        build(device).then(
           () => {},
           (error) => {
             const index = modules.get(module)!
@@ -70,15 +86,15 @@ export async function check(trace: boolean) {
       )
     return stub()
   }
-  device.pushErrorScope('validation')
+  device?.pushErrorScope('validation')
   const compiler = stub<GPUDevice>({
     queue: stub(),
     createTexture: ({ format }: GPUTextureDescriptor) => stub({ format, width: 16, height: 16 }),
-    createPipelineLayout: device.createPipelineLayout.bind(device),
-    createBindGroupLayout: device.createBindGroupLayout.bind(device),
+    createPipelineLayout: device?.createPipelineLayout.bind(device),
+    createBindGroupLayout: device?.createBindGroupLayout.bind(device),
     createShaderModule(descriptor: GPUShaderModuleDescriptor) {
       const index = sources.push(descriptor.code) - 1
-      if (trace) return stub()
+      if (!device) return stub()
       const module = device.createShaderModule(descriptor)
       modules.set(module, index)
       pending.push(
@@ -90,14 +106,13 @@ export async function check(trace: boolean) {
       return module
     },
     createRenderPipeline: (description: GPURenderPipelineDescriptor) =>
-      pipeline(description.vertex.module, () => device.createRenderPipelineAsync(description)),
+      pipeline(description.vertex.module, (gpu) => gpu.createRenderPipelineAsync(description)),
     createComputePipeline: (description: GPUComputePipelineDescriptor) =>
-      pipeline(description.compute.module, () => device.createComputePipelineAsync(description)),
+      pipeline(description.compute.module, (gpu) => gpu.createComputePipelineAsync(description)),
   })
   programs(graphics, compiler)
-  const validation = await device.popErrorScope()
+  const validation = await device?.popErrorScope()
   await Promise.all(pending)
-  device.destroy()
   // Prefer the compiler's precise diagnostic over the subsequent "invalid shader module".
   for (const failure of pipelineFailures)
     if (!failures.some((other) => other.index === failure.index)) failures.push(failure)

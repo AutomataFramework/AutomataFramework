@@ -81,6 +81,14 @@ export type Renderer = RendererOptions & {
   readonly tickProgress: number
   readonly milliseconds: number
   beforeTick(simulation: Simulation | SimulationView): void
+  /** Use a stable copy function per transform. Only live sources can be sampled again between draws. */
+  previous<Source extends object | string | number, Value>(
+    source: Source,
+    copy: (source: Source) => Value,
+    identity?: object | string | number,
+    sampling?: 'live' | 'frame',
+  ): Value | undefined
+  readonly development: boolean
   shared<Value>(key: RendererKey<Value>): Value
   shutdown(): void
   destroy(): void

@@ -1,3 +1,4 @@
+import type { PlaceLamp3D } from '../../stage/pipeline.ts'
 import { filters3D, type LookSettings3D, type RetroLook3D } from '../../index.ts'
 import { vintageDefaults3D, type VintageSettings3D } from './settings.ts'
 type Options = Partial<Omit<VintageSettings3D, Exclude<keyof RetroLook3D, 'textures'> | 'atmosphere'>> & {
@@ -36,6 +37,9 @@ export function adapter3D(initial: Options) {
   }
   return {
     settings,
+    prepareLights(place: PlaceLamp3D) {
+      if (options.pointLights) settings.pointLights = options.pointLights.map(place)
+    },
     contacts,
     update,
     configure,

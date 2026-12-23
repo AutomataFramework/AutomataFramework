@@ -45,7 +45,11 @@ export function restoreState<GameState>(
   const back = restore(own.world, entities ?? [])
   if (!back.ok) return back
   const active = simulationOf(own)
-  if (active) runOf(active).clearEffects()
+  if (active) {
+    const run = runOf(active)
+    if (!run.correcting) run.invalidate()
+    run.clearEffects()
+  }
   clearInputs(own, true)
   const state = attach<GameState>(rest)
   runParts(state, 'load')

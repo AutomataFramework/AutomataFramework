@@ -1,6 +1,6 @@
 import type { Renderer } from '@automataframework/core'
-import type { Drawn2D } from '../renderer/position.ts'
-import { placeOf, nextSprite, started, type Picture, type Pixi, frameNumber, resolution } from '../renderer/renderer.ts'
+import { type Drawn2D, placeOf } from '../renderer/position.ts'
+import { nextSprite, started, type Picture, type Pixi, frameNumber, resolution } from '../renderer/renderer.ts'
 const cacheLimit = 128
 const pad = 1
 let paper: CanvasRenderingContext2D | undefined
@@ -63,7 +63,7 @@ export function drawText2D(
   if (text === '') return
   const at =
     typeof args[1] === 'number'
-      ? { x: args[0] as number, y: args[1], rotation: 0 }
+      ? { x: args[0] as number, y: args[1], rotation: 0, scale: 1 }
       : placeOf(renderer, args[0] as Drawn2D)
   const { x, y } = at
   const options = (typeof args[1] === 'number' ? args[2] : args[1]) ?? {}
@@ -87,11 +87,11 @@ export function drawText2D(
   const { texture } = picture
   // Placed on a whole real pixel, so the edges of the letters are not smeared across two.
   const snap = (v: number): number => Math.round(v * scale) / scale
-  const left = snap(x - picture.ink * share - pad)
+  const left = snap(x - (picture.ink * share + pad) * at.scale)
   const sprite = nextSprite(renderer)
   sprite.texture = texture
-  sprite.position.set(left + texture.width / 2, snap(y - pad) + texture.height / 2)
-  sprite.scale.set(1, 1)
+  sprite.position.set(left + (texture.width * at.scale) / 2, snap(y - pad * at.scale) + (texture.height * at.scale) / 2)
+  sprite.scale.set(at.scale, at.scale)
   sprite.rotation = at.rotation ?? 0
   sprite.tint = 0xffffff
   sprite.alpha = 1

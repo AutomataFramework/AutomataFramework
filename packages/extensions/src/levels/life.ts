@@ -1,4 +1,5 @@
 import {
+  Events,
   type Simulation,
   hudEvent,
   death,
@@ -106,6 +107,7 @@ export function updateLife(
   if (isDead(life)) {
     if (state.tick < life.deadUntil) return null
     life.deadUntil = 0
+    simulation.trigger(Events.teleported, undefined)
     points.now = points.most
     points.safeUntil = state.tick + settings.safeTicks
     return 'respawn'

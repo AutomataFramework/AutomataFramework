@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### A-10a · Smooth motion between ticks
+
+- The shell blends moving things on fast screens. Pass a point or entity to 2D draws and keep a stable placement or owner for 3D draws. Give each copy of a figure its own entity or a distinct `owner`. For a jump such as a portal, call `simulation.trigger(Events.teleported, undefined)` to draw the new places immediately.
+- Custom hosts can pass `mode` to `startLoop` and report a waiting or frozen tick from `step`. Call `renderer.beforeTick(simulation)` before stepping and pass the draw callback's share to `drawFrame`. Omit it for a capture of the newest tick.
+- In `onPrepare`, use `renderer.previous(source, copy, identity, sampling)` to read the previous transform. Use a stable copy function. The default `'live'` reads the source before each tick. Pass `'frame'` for values created during drawing so catch-up ticks discard stale transforms. `renderer.development` enables diagnostics for ambiguous figure draws.
+
+<!-- Public API: 485393faa9c07fb114b9b9a039568eaabd2df1a42c7e645d7f9dc2f4ba93f48c -->
+
 ### A-10 · Start 3D games with a renderer module
 
 - Replace `openStage3D`, `run3D` and `startGame(game, { stage })` with `modules: [module3D({ looks: [plainLook3D()] })]` on the game definition and `startGame(game)`. Remove the gallery's `studioShell`, `bothLooks` and their manifest extension entries. The module registers the 3D content kinds. To override asset loading, pass `startGame(game, { read })` with an async path-to-Blob reader.

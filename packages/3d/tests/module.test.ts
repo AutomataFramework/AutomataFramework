@@ -6,11 +6,14 @@ import {
   engineFor,
   gameFromPlan,
   newState,
+  step,
   openRenderer,
   provide,
   type Renderer,
 } from '@automataframework/core'
 import { camera3D, drawBox3D, drawContactPool3D, module3D, plainLook3D, render3D } from '../src/index.ts'
+import { adapterOf, defineLook3D } from '../src/module/adapter.ts'
+import { adapter3D } from '../src/vintage/settings/adapter.ts'
 import { commands3D } from '../src/draw/commands.ts'
 import { manifest } from './lib/blockout/game.ts'
 import { referenceBackend3D } from './lib/reference-backend.ts'
@@ -81,6 +84,65 @@ test('module3D registers content, isolates renderers and resets moving contacts 
     frame()
     expect(first.shared(commands3D).contactPools).toHaveLength(0)
     expect(rendered).toEqual([first, first])
+  } finally {
+    plan.destroy()
+  }
+})
+
+test('a Vintage lamp updated during game preparation is blended before drawing', async () => {
+  const vintage = adapter3D({})
+  const look = defineLook3D('plain', {
+    async open() {
+      return { ...(await adapterOf(plainLook3D()).open()), prepareLights: vintage.prepareLights }
+    },
+  })
+  const pictures: number[] = []
+  const source = defineGame({
+    modules: [module3D({ looks: [look], look: 'plain' })],
+    start: () => ({}),
+    systems: {
+      onPrepare: [
+        (view) => {
+          vintage.update({
+            pointLights: [
+              {
+                id: 'torch',
+                position3D: { x: view.state.tick * 4, y: 0, z: 0 },
+                radius: 1,
+                colour: [1, 1, 1],
+                strength: 1,
+              },
+            ],
+          })
+        },
+      ],
+      onDraw: [
+        () => {
+          pictures.push(vintage.settings.pointLights![0]!.position3D.x)
+        },
+      ],
+    },
+  })
+  const { plan } = await engineFor(source).build({ content: null })
+  const own = createContext()
+  try {
+    const renderer = await provide(own, () =>
+      openRenderer(plan, {
+        parent: {} as HTMLElement,
+        canvas: { style: {} } as HTMLCanvasElement,
+        manifest: { ...manifest, content: [] },
+        read: async () => new Blob(),
+      }),
+    )
+    provide(own, () => {
+      const game = gameFromPlan(source, plan, renderer)
+      const state = newState(game, { players: 1, seed: 1 })
+      drawFrame(game, state)
+      step(game, state, [])
+      drawFrame(game, state, 0, 0.5)
+      drawFrame(game, state)
+    })
+    expect(pictures).toEqual([0, 2, 4])
   } finally {
     plan.destroy()
   }

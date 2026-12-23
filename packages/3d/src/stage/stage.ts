@@ -17,6 +17,7 @@ import { openBackend3D } from './open.ts'
 import { liveFigures3D } from '../figure-draw/prepare.ts'
 import { draws } from '../figure-draw/submit.ts'
 import { loadFigureDraws3D } from '../figure-draw/figures.ts'
+import { lampAt } from '../motion/motion.ts'
 import { commands3D } from '../draw/commands.ts'
 import { frameDraws3D, type FrameDraws3D } from './frame.ts'
 import { drawing3D } from '../draw/draw.ts'
@@ -53,7 +54,7 @@ export type Stage3D = Omit<Stage, 'view'> & {
   rendererName3D(): 'webgpu' | 'webgl2'
   release(): void
 }
-export type Surface3D = Stage3D & { begin(): void; present(): void }
+export type Surface3D = Stage3D & { begin(): void; prepareLights(): void; present(): void }
 export async function openSurface3D(
   renderer: Renderer,
   options: StageOptions,
@@ -218,6 +219,9 @@ export async function openSurface3D(
         fit(...box)
       }
       begin()
+    },
+    prepareLights() {
+      look.prepareLights?.((lamp) => lampAt(renderer, lamp))
     },
     present() {
       listenFromShot3D(renderer, drawing.shot)

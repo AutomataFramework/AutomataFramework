@@ -33,7 +33,8 @@ export async function prepareStage(
   plan?: EnginePlan,
 ) {
   // Inspection tools can redraw a paused game outside the shell's frame loop.
-  const draw: Awaited<ReturnType<OpenStage>>['draw'] = (game, state) => provide(own, () => drawFrame(game, state))
+  const draw: Awaited<ReturnType<OpenStage>>['draw'] = (game, state, progress) =>
+    provide(own, () => drawFrame(game, state, 0, progress))
   let stage: Awaited<ReturnType<OpenStage>> | undefined
   const renderer =
     plan &&

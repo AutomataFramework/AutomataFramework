@@ -8,7 +8,8 @@ import {
   trait,
 } from '@automataframework/core'
 import { drawCircle2D, drawRect2D } from './shapes.ts'
-import { drawSprite2D } from './sprites.ts'
+import { placeOf } from '../renderer/position.ts'
+import { drawSpriteAt } from './sprites.ts'
 import { drawText2D } from './text.ts'
 
 /**
@@ -40,14 +41,14 @@ export function drawEntities2D(simulation: SimulationView, renderer: Renderer): 
       else drawRect2D(renderer, entity, form.width, form.height, form.color)
     }
     const picture = entity.get(sprite2D)
-    if (picture !== undefined)
-      drawSprite2D(renderer, picture.id, entity, {
-        scale: picture.scale,
-        rotation: picture.rotation,
+    if (picture !== undefined) {
+      const at = placeOf(renderer, entity, () => entity.get(sprite2D))
+      drawSpriteAt(renderer, picture.id, at, {
         flipX: picture.flipX,
         alpha: picture.alpha,
         ...(picture.frame >= 0 ? { frame: picture.frame } : {}),
       })
+    }
     const words = entity.get(label2D)
     if (words !== undefined) {
       drawText2D(renderer, words.text, entity, { size: words.size, color: words.color, align: words.align })

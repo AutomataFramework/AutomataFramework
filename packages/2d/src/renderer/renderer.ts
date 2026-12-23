@@ -1,13 +1,11 @@
 import {
   type Renderer,
   type RendererKey,
-  type SimulationView,
   type Stage,
   clamp,
   createStats,
   rendererShared,
 } from '@automataframework/core'
-import { type Drawn2D, positions2D } from './position.ts'
 import type { Application, Sprite, Texture } from 'pixi.js'
 import type { Rectangle, View } from './fit.ts'
 
@@ -17,7 +15,6 @@ export type Picture = { texture: Texture; width: number; ink: number; frame: num
 
 type Live = {
   pixi: Pixi
-  positions: ReturnType<typeof positions2D>
   counter: ReturnType<typeof createStats>
   textures: Map<string, Texture>
   cells: Map<string, Texture[]>
@@ -82,7 +79,6 @@ export async function startRenderer(
   const name = app.renderer.name === 'webgpu' ? 'webgpu' : 'webgl'
   const live: Live = {
     pixi,
-    positions: positions2D(),
     counter: createStats(() => performance.now()),
     textures: new Map(),
     cells: new Map(),
@@ -170,16 +166,12 @@ export const uncoveredView2D = (renderer: Renderer): View => {
 export const backgroundColor = (renderer: Renderer): string => started(renderer).app.renderer.background.color.toHex()
 
 /** Starts the frame's draw calls over. The first prepare group owns this reset. */
-export function beginFrame(renderer: Renderer, simulation?: SimulationView): void {
+export function beginFrame(renderer: Renderer): void {
   const live = started(renderer)
-  live.positions.begin(simulation)
   live.used = 0
   live.frame += 1
   live.drawStart = performance.now()
 }
-
-export const placeOf = (renderer: Renderer, thing: Drawn2D) =>
-  started(renderer).positions.place(thing, renderer.tickProgress)
 
 /** The frame number text uses to know which of its pictures this frame still needs. */
 export const frameNumber = (renderer: Renderer): number => started(renderer).frame

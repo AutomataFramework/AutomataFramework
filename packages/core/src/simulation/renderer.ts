@@ -4,6 +4,7 @@ import { runGroup } from '../schedule/system-groups.ts'
 import { methodsOf } from '../engine/keys.ts'
 import { planOf, stopAll } from '../engine/plan.ts'
 import type { EnginePlan, Renderer, RendererKey, RendererOptions, Simulation } from '../engine/types.ts'
+import { motionHistory } from './motion.ts'
 import { hashJson } from '../lib/hash-json.ts'
 import { clamp } from '../numbers/numbers.ts'
 import { checking, runOf } from './run.ts'
@@ -13,11 +14,15 @@ export function rendererContext(renderer: Renderer): Context {
   return (renderer as StageRenderer)[host]
 }
 const frame = Symbol('begin frame')
-type StageRenderer = Renderer & { [host]: Context; [frame](milliseconds: number, progress: number): void }
+type StageRenderer = Renderer & {
+  [host]: Context
+  [frame](milliseconds: number, progress: number, run: ReturnType<typeof runOf>): void
+}
 
 export async function openRenderer(plan: EnginePlan, options: RendererOptions): Promise<Renderer> {
   const { keys, open, own } = planOf(plan)
   const live = new Map<RendererKey<unknown>, unknown>()
+  const history = motionHistory()
   let destroyed = false
   let tickProgress = 1
   let milliseconds = 0
@@ -25,6 +30,7 @@ export async function openRenderer(plan: EnginePlan, options: RendererOptions): 
     if (destroyed) throw Error(`Renderer "${plan.id}" is destroyed.`)
   }
   function shutdown() {
+    history.clear()
     const entries = [...live].toReversed()
     live.clear()
     stopAll(
@@ -45,13 +51,17 @@ export async function openRenderer(plan: EnginePlan, options: RendererOptions): 
     get milliseconds() {
       return milliseconds
     },
+    development: checking,
+    previous: history.previous,
     beforeTick(view) {
       check()
       if (view.plan !== plan) throw Error('Use the same engine plan for rendering and simulation.')
+      history.beforeTick(view)
       tickProgress = 0
     },
-    [frame](time, progress) {
+    [frame](time, progress, run) {
       check()
+      history.begin(run.view, run.continuity)
       milliseconds = time
       tickProgress = clamp(progress, 0, 1)
     },
@@ -90,10 +100,11 @@ export function renderFrame(
   progress: number,
   legacyDraw = true,
 ) {
-  const { view, save, own } = runOf(simulation)
+  const run = runOf(simulation)
+  const { view, save, own } = run
   if (renderer.plan !== view.plan) throw Error('Use the same engine plan for rendering and simulation.')
   const stage = renderer as StageRenderer
-  stage[frame](milliseconds, progress)
+  stage[frame](milliseconds, run.state.outcome ? 1 : progress, run)
   const {
     schedule: { onPrepare, onDraw },
     game,

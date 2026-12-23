@@ -1,5 +1,19 @@
 import { expect, test } from 'bun:test'
-import { type Game, type Inputs, type State, hashState, isDown, newState, step } from '../../../src/index.ts'
+import {
+  type Game,
+  type Inputs,
+  type State,
+  hashState,
+  isDown,
+  newState,
+  step,
+  serialize,
+  defineGame,
+  engineFor,
+  openRenderer,
+  gameFromPlan,
+  drawFrame,
+} from '../../../src/index.ts'
 import { type LoopEnv, startLoop } from '../../../src/input/loop.ts'
 
 function fakeEnv() {
@@ -188,4 +202,135 @@ test('one fixture of inputs played through the loop at 0.5, 1 and 2 reads the sa
   const atOne = hashAtTick600(1)
   expect(hashAtTick600(0.5)).toBe(atOne)
   expect(hashAtTick600(2)).toBe(atOne)
+})
+
+const readPosition = (point: { x: number }) => point.x
+
+test('60, 90, 120 and 144 Hz expose the same tick hashes and the exact share left after each frame', async () => {
+  const speed = 2
+  let drawn = -1
+  const source = defineGame<[], { player: { x: number } }>({
+    start: () => ({ player: { x: 0 } }),
+    systems: {
+      onTick: [
+        function move(simulation) {
+          expect(arguments.length).toBe(1)
+          expect('tickProgress' in simulation).toBe(false)
+          simulation.game.player.x += speed
+        },
+      ],
+      onPrepare: [
+        (view, renderer) => {
+          const point = view.game.player
+          const before = renderer.previous(point, readPosition)
+          drawn = before === undefined ? point.x : before + (point.x - before) * renderer.tickProgress
+        },
+      ],
+    },
+  })
+  const { plan } = await engineFor(source).build()
+  const renderer = await openRenderer(plan, { parent: {} as HTMLElement })
+  const game = gameFromPlan(source, plan, renderer)
+  const results = [60, 90, 120, 144].map((rate) => {
+    const fake = fakeEnv()
+    const hashes: string[] = []
+    let state = newState(game, { players: 1, seed: 4 })
+    startLoop(
+      {
+        step() {
+          state = step(game, state, inputsAt(state.tick))
+          hashes.push(hashState(state))
+        },
+        draw(share) {
+          drawFrame(game, state, 0, share)
+        },
+        onError(error) {
+          throw error
+        },
+      },
+      fake.env,
+    )
+    for (let frame = 0; frame <= rate; frame++) {
+      fake.frame((frame * 1000) / rate)
+      expect(state.tick).toBe(Math.floor((frame * 60) / rate))
+      expect(renderer.tickProgress).toBeCloseTo(((frame * 60) % rate) / rate, 8)
+      expect(drawn).toBeCloseTo(Math.max(0, (frame * 60) / rate - 1) * 2, 8)
+    }
+    drawFrame(game, state)
+    expect(renderer.tickProgress).toBe(1)
+    expect(drawn).toBe(120)
+    return { hashes, save: serialize(state) }
+  })
+  for (const result of results.slice(1)) expect(result).toEqual(results[0]!)
+  plan.destroy()
+})
+
+test('paused frames hold their share, waits drop time, and frozen ticks pin the picture until play resumes', () => {
+  const fake = fakeEnv()
+  let mode: 'playing' | 'paused' | 'waiting' | 'ended' = 'playing'
+  let result: 'waiting' | 'frozen' | undefined
+  let ticks = 0
+  const pictures: number[] = []
+  startLoop(
+    {
+      mode: () => mode,
+      step() {
+        if (result !== 'waiting') ticks++
+        return result
+      },
+      draw(share) {
+        pictures.push(share)
+      },
+      onError(error) {
+        throw error
+      },
+    },
+    fake.env,
+  )
+  fake.frame(0)
+  fake.frame(25)
+  expect(pictures.at(-1)).toBeCloseTo(0.5)
+  mode = 'paused'
+  fake.frame(30)
+  fake.frame(1000)
+  expect(pictures.slice(-2)).toEqual([pictures[1]!, pictures[1]!])
+  mode = 'playing'
+  fake.frame(1005)
+  expect(pictures.at(-1)).toBeCloseTo(0.8)
+  result = 'waiting'
+  fake.frame(1100)
+  fake.frame(1500)
+  expect(pictures.slice(-2)).toEqual([1, 1])
+  expect(ticks).toBe(1)
+  result = undefined
+  fake.frame(1600)
+  expect(ticks).toBe(2)
+  expect(pictures.at(-1)).toBe(0)
+  mode = 'waiting'
+  fake.frame(1601)
+  fake.frame(1800)
+  expect(pictures.slice(-2)).toEqual([1, 1])
+  mode = 'playing'
+  result = 'frozen'
+  fake.frame(1900)
+  fake.frame(1925)
+  expect(pictures.slice(-2)).toEqual([1, 1])
+  expect(ticks).toBe(4)
+  result = undefined
+  fake.frame(1930)
+  expect(pictures.at(-1)).toBe(1)
+  fake.frame(1940)
+  expect(ticks).toBe(5)
+  expect(pictures.at(-1)).toBeCloseTo(0.4)
+  mode = 'ended'
+  fake.frame(1945)
+  fake.frame(2200)
+  expect(pictures.slice(-2)).toEqual([1, 1])
+  expect(ticks).toBe(5)
+  mode = 'playing'
+  fake.frame(2212)
+  expect(ticks).toBe(5)
+  fake.frame(2220)
+  expect(ticks).toBe(6)
+  expect(pictures.at(-1)).toBeCloseTo(0.2)
 })

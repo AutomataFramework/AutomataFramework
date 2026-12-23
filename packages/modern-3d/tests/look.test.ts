@@ -25,7 +25,8 @@ test('RST-45 single-look games never bundle the other renderer', async () => {
               : null,
           generateBundle(_, output) {
             for (const item of Object.values(output))
-              if (item.type === 'chunk') modules.push(...Object.keys(item.modules))
+              if (item.type === 'chunk')
+                modules.push(...Object.keys(item.modules).map((path) => path.replaceAll('\\', '/')))
           },
         },
       ])

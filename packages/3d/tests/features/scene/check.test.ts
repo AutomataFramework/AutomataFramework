@@ -75,7 +75,7 @@ async function check(text: string, installed = true, bytes = glb(), surface: 'me
       writeFileSync(join(folder, 'crate.glb'), bytes)
       const modules = join(cwd, 'node_modules/@automataframework')
       mkdirSync(modules, { recursive: true })
-      symlinkSync(resolve(import.meta.dirname, '../../..'), join(modules, '3d'))
+      symlinkSync(resolve(import.meta.dirname, '../../..'), join(modules, '3d'), 'junction')
     }
     const lines: string[] = []
     const status = await main(['check'], { cwd, env: {}, say: (line) => lines.push(line) })

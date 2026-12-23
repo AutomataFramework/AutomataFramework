@@ -61,7 +61,8 @@ test('RST-82 skills and Step 23 source and builds stay neutral', () => {
   }
   for (const folder of folders) {
     const root = join(cwd, folder)
-    for (const path of new Bun.Glob('**/*.{ts,js,mjs,svelte,md}').scanSync({ cwd: root, dot: true })) {
+    for (const entry of new Bun.Glob('**/*.{ts,js,mjs,svelte,md}').scanSync({ cwd: root, dot: true })) {
+      const path = entry.replaceAll('\\', '/')
       if (/(^|\/)(node_modules|tests)\//.test(path)) continue
       if (!path.endsWith('SKILL.md') && !/(^|\/)(src|dist)\//.test(path)) continue
       expect(readFileSync(join(root, path), 'utf8'), folder + '/' + path).not.toMatch(forbidden)

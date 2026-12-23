@@ -84,7 +84,7 @@ test('invalid plans and linked output directories cannot write files', () => {
   writeFileSync(path, JSON.stringify({ content: [...content, { ...content[0], id: 'wrong' }] }))
   expect(buildEnvironment3D(cwd).ok).toBe(false)
   expect(existsSync(folder(cwd))).toBe(false)
-  symlinkSync(root, join(cwd, 'public/built'))
+  symlinkSync(root, join(cwd, 'public/built'), 'junction')
   expect(buildEnvironment3D(cwd, 'yard').ok).toBe(false)
   expect(existsSync(join(root, 'yard'))).toBe(false)
 })

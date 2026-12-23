@@ -23,10 +23,15 @@ function texture(size: number) {
       )
     pixels.fill(line, ((row * size) / 4) * stride, (((row + 1) * size) / 4) * stride)
   }
+  // The bake records the source hash. Different zlib implementations encode the same 4x4 pixels differently.
+  const small = Buffer.from(
+    '789c05c131010000080230a3118b9328462082513889e1364088182932e091675e79032fbdf6d63ba858b96af5d8121d81',
+    'hex',
+  )
   return Buffer.concat([
     Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
     chunk('IHDR', Buffer.concat([word(size), word(size), Buffer.from([8, 2, 0, 0, 0])])),
-    chunk('IDAT', deflateSync(pixels)),
+    chunk('IDAT', size === 4 ? small : deflateSync(pixels)),
     chunk('IEND', Buffer.alloc(0)),
   ])
 }

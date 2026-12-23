@@ -1,3 +1,4 @@
+import { checkMarkedPicture } from '../pixel-art/check.ts'
 import { savePictures } from './picture-source.ts'
 import { readFileSync } from 'node:fs'
 import type { z } from 'zod'
@@ -14,6 +15,7 @@ export const input = modelInput.extend({
 export async function preparePicture(cwd: string, value: z.infer<typeof input>, browser?: OpenBrowser) {
   const options = pictureInput.parse({ ...value, flipGreen: value.flipGreen ?? value['flip-green'] })
   const sources = options.file.split(',').map((path) => readFileSync(local(cwd, path)))
+  await Promise.all(options.file.split(',').map((path, index) => checkMarkedPicture(cwd, path, sources[index]!)))
   const result = await preparePictures(sources, options, browser, cwd)
   return savePictures(cwd, { ...value, ...options }, sources, result)
 }

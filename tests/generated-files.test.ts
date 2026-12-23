@@ -10,8 +10,8 @@ export const generatedFolders = [
   'packages/create-automata/template/.claude/skills/',
 ]
 
-function git(args: string[]): string[] {
-  return execFileSync('git', args, { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 })
+function git(args: string[], input = ''): string[] {
+  return execFileSync('git', args, { input, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 })
     .split('\n')
     .filter(Boolean)
 }
@@ -20,7 +20,7 @@ function git(args: string[]): string[] {
 function markedFiles(): string[] {
   const files = git(['ls-files'])
   const marked: string[] = []
-  for (const line of git(['check-attr', 'linguist-generated', '--', ...files])) {
+  for (const line of git(['check-attr', '--stdin', 'linguist-generated'], files.join('\n') + '\n')) {
     const [path, , value] = line.split(': ')
     if (value === 'true' && path !== undefined) marked.push(path)
   }

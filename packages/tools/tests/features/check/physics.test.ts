@@ -24,7 +24,7 @@ for (const [name, shapes, field, fix] of cases)
       mkdirSync(modules, { recursive: true })
       const installed = name !== 'missing'
       for (const part of installed ? ['3d', 'physics'] : ['3d'])
-        symlinkSync(resolve(import.meta.dirname, '../../../..', part), join(modules, part))
+        symlinkSync(resolve(import.meta.dirname, '../../../..', part), join(modules, part), 'junction')
       const folder = join(cwd, 'public')
       mkdirSync(join(folder, 'config'), { recursive: true })
       mkdirSync(join(folder, 'content'))
@@ -89,7 +89,7 @@ test('PHY-33 movement defaults agree in code and JSON and check names the unknow
   try {
     const modules = join(cwd, 'node_modules/@automataframework')
     mkdirSync(modules, { recursive: true })
-    symlinkSync(resolve(import.meta.dirname, '../../../../physics'), join(modules, 'physics'))
+    symlinkSync(resolve(import.meta.dirname, '../../../../physics'), join(modules, 'physics'), 'junction')
     const folder = join(cwd, 'public')
     mkdirSync(join(folder, 'config'), { recursive: true })
     const path = 'config/movement.json'

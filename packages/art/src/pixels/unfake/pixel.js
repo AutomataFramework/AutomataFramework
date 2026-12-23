@@ -1,39 +1,23 @@
 /**
  * pixel.js - A module for advanced pixel art optimization.
- * Handles intelligent scale detection, color quantization, downscaling, and PNG encoding.
+ * Handles intelligent scale detection, color quantization, and downscaling.
  */
 
 import {
-    fileToImageData,
     morphologicalCleanup,
     jaggyCleaner,
     alphaBinarization,
     countColors,
-    detectScale,
     gcdArray,
     median,
-    mode,
-    mean,
     logger,
-    dominantOrMean,
     finalizePixels,
-    encodePng,
     getPaletteFromImage,
-    downscaleBlock,
     quantizeImage,
-    detectOptimalColorCount,
 } from './utils.js';
-import { runCoreOp, ensureCoreWorker, CORE_DS } from './core-client.js';
+import { runCoreOp, ensureCoreWorker, CORE_DS } from '../core.ts';
 import { findOptimalCropOffset, cropImageData } from './cvfree.js';
 import { tiledEdgeDetect, singleRegionEdgeDetect } from './edge-detect.js';
-
-/**
- * Upper bound for the "Max Colors" control. Selecting this value means "no
- * color reduction" — quantization is skipped entirely. Any lower value caps the
- * palette to that many colors. Kept here (and re-exported via index.js) so the
- * UI slider and the pipeline guards below can never drift apart.
- */
-export const MAX_COLORS = 1024;
 
 /**
  * Detects pixel art scale by analyzing color run lengths. This method is very reliable for
@@ -74,7 +58,7 @@ export function runsBasedDetect(imgData) {
 }
 
 /**
- * Edge-aware scale detection, single ROI (unfake-core WASM, JS canonical fallback).
+ * Edge-aware scale detection, single ROI (TypeScript core, JS canonical fallback).
  * @param {ImageData} imgData The input image data.
  * @returns {Promise<number>} The detected scale factor.
  */
@@ -86,7 +70,7 @@ export async function legacyEdgeAwareDetect(imgData) {
 }
 
 /**
- * Detects pixel art scale via tiled edge-aware algorithm (unfake-core WASM, JS canonical fallback).
+ * Detects pixel art scale via tiled edge-aware algorithm (TypeScript core, JS canonical fallback).
  * @param {ImageData} imgData The input image data.
  * @returns {Promise<number>} The detected scale factor.
  */
@@ -99,7 +83,7 @@ export async function edgeAwareDetect(imgData) {
     try {
         if (await ensureCoreWorker()) {
             const bestScale = await runCoreOp('detectTiled', { image: imgData });
-            logger.log(`Edge-aware (unfake-core WASM) scale: ${bestScale}`);
+            logger.log(`Edge-aware (TypeScript core) scale: ${bestScale}`);
             return bestScale;
         }
         const bestScale = tiledEdgeDetect(imgData);
@@ -111,13 +95,11 @@ export async function edgeAwareDetect(imgData) {
     }
 }
 
-async function coreDownscale(imgData, scale, methodId, domThreshold, alignGrid = false) {
+async function coreDownscale(imgData, scale, methodId) {
     return runCoreOp('downscale', {
         image: imgData,
         scale,
         method: methodId,
-        domThreshold,
-        alignGrid,
     });
 }
 
@@ -212,31 +194,27 @@ export function downscaleByDominantColor(imgData, scale, threshold = 0.15) {
         }
     }
 
-    return new ImageData(outData, targetW, targetH);
+    return { data: outData, width: targetW, height: targetH };
 }
 
 
 /** Main image processing pipeline. */
 export async function processImage({
-    file,
+    image,
     maxColors = 32,
-    autoColorCount = false,
-    manualScale = null,
-    detectMethod = 'edge', // 'edge' (default — robust on real AI art), 'auto' (runs→edge), 'runs'
+    manualScale = /** @type {number|null} */ (null),
+    detectMethod = 'edge', // 'edge' or 'runs'
     edgeDetectMethod = 'tiled', // 'tiled' or 'legacy'
-    downscaleMethod = 'dominant', // 'dominant', 'median', 'mode', 'mean', 'nearest', 'content-adaptive'
-    domMeanThreshold = 0.15, // CHANGED: Increased from 0.05 for more robust dominant color selection.
     cleanup = { morph: false, jaggy: false },
-    fixedPalette = null,
+    fixedPalette = /** @type {readonly string[]|null} */ (null),
     alphaThreshold = 128,
     snapGrid = true,
     elasticGrid = true,
     useCvFreeSnap = true,
 }) {
-    if (!file) throw new Error('No file provided.');
 
-    const t0 = performance.now();
-    let current = await fileToImageData(file);
+
+    let current = image;
     const originalSize = [current.width, current.height];
 
     if (current.width > 8000 || current.height > 8000 || (current.width * current.height > 10_000_000)) {
@@ -245,7 +223,7 @@ export async function processImage({
 
     // 1. Pre-processing: Binarize alpha
     if (alphaThreshold !== null) {
-        current = alphaBinarization(current, alphaThreshold);
+        current = finalizePixels(alphaBinarization(current, alphaThreshold));
     }
     const originalForAdaptiveScale = current;
 
@@ -256,8 +234,6 @@ export async function processImage({
     // which no integer scale + snap can follow without drifting.
     let grid = null;
     let gridPhase = { x: 0, y: 0 };
-    let effectiveDownscaleMethod = downscaleMethod;
-    let effectiveDomThreshold = domMeanThreshold;
 
     if (manualScale) {
         scale = Math.max(1, Array.isArray(manualScale) ? manualScale[0] : manualScale);
@@ -269,21 +245,6 @@ export async function processImage({
         const detectionFn = {
             'runs': runsBasedDetect,
             'edge': edgeDetectMethod === 'legacy' ? legacyEdgeAwareDetect : edgeAwareDetect,
-            'auto': async (img) => {
-                if (await ensureCoreWorker()) {
-                    const s = await runCoreOp('detectAuto', { image: img });
-                    logger.log(`Auto-detect (unfake-core WASM): ${s}`);
-                    return s;
-                }
-                const runsScale = runsBasedDetect(img);
-                if (runsScale > 1) {
-                    logger.log('Auto-detect: "runs" method was successful.');
-                    return runsScale;
-                }
-                logger.log('Auto-detect: "runs" failed, falling back to "edge".');
-                const edgeFn = edgeDetectMethod === 'legacy' ? legacyEdgeAwareDetect : edgeAwareDetect;
-                return await edgeFn(img);
-            }
         }[detectMethod];
 
         const heuristicScale = await detectionFn(originalForAdaptiveScale);
@@ -321,7 +282,7 @@ export async function processImage({
             logger.log(`Elastic grid on ${axes}: ${bounds.cellsX}x${bounds.cellsY} cells.`);
         }
     }
-    if (scale <= 1 && downscaleMethod !== 'content-adaptive') {
+    if (scale <= 1) {
         logger.log('Scale is 1, skipping downscale and grid snapping.');
     }
 
@@ -363,105 +324,19 @@ export async function processImage({
 
     // 4. Color Quantization (before downscaling)
     const initialColors = countColors(current);
-    let colorsUsed = initialColors;
-    let quantizeAfter = false;
-
-    // Auto-detect optimal color count if enabled
-    let effectiveMaxColors = maxColors;
-    if (autoColorCount && initialColors > 2) {
-        logger.log('Auto-detecting optimal color count...');
-        try {
-            effectiveMaxColors = await detectOptimalColorCount(current, {
-                downsampleTo: 64,
-                colorQuantizeFactor: 48,
-                dominanceThreshold: 0.015,
-                maxColors: Math.min(maxColors, 32) // Cap at 32 for auto-detection
-            });
-            logger.log(`Auto-detected optimal color count: ${effectiveMaxColors}`);
-        } catch (error) {
-            logger.warn('Auto-color detection failed, using manual setting:', error);
-            effectiveMaxColors = maxColors;
-        }
-    }
-
-    if (effectiveDownscaleMethod === 'content-adaptive') {
-        // Не квантизуем до даунскейла
-    } else if (effectiveMaxColors < MAX_COLORS && initialColors > effectiveMaxColors) {
-        logger.log(`Quantizing from ${initialColors} to a max of ${effectiveMaxColors} colors.`);
-        const quantResult = await quantizeImage(current, effectiveMaxColors, fixedPalette);
-        current = quantResult.quantized;
-        colorsUsed = quantResult.colorsUsed;
-    }
+    const { quantized, colorsUsed } = await quantizeImage(current, maxColors, fixedPalette);
+    current = quantized;
 
     // 5. Downscaling
     if (scale > 1) {
-        logger.log(`Downscaling by ${scale}x using '${effectiveDownscaleMethod}' method.`);
-        const useCoreDs = await ensureCoreWorker();
-        if (bounds && effectiveDownscaleMethod !== 'content-adaptive') {
-            current = await runCoreOp('downscaleBounds', {
-                image: current,
-                bounds,
-                method: CORE_DS[effectiveDownscaleMethod] ?? CORE_DS.median,
-                domThreshold: effectiveDomThreshold,
-            });
-            quantizeAfter = effectiveDownscaleMethod !== 'dominant';
-        } else if (grid && effectiveDownscaleMethod !== 'content-adaptive') {
-            const coreMethod = CORE_DS[effectiveDownscaleMethod] ?? CORE_DS.median;
-            current = await runCoreOp('downscaleGrid', {
-                image: current,
-                grid,
-                method: coreMethod,
-                domThreshold: effectiveDomThreshold,
-            });
-            quantizeAfter = effectiveDownscaleMethod !== 'dominant';
-        } else if (effectiveDownscaleMethod === 'dominant') {
-            current = useCoreDs
-                ? await coreDownscale(current, scale, CORE_DS.dominant, effectiveDomThreshold)
-                : downscaleByDominantColor(current, scale, effectiveDomThreshold);
-        } else if (effectiveDownscaleMethod === 'qvote') {
-            if (useCoreDs) {
-                // Rust core quantizes (imagequant) then votes — single canonical qvote.
-                current = await coreDownscale(current, scale, CORE_DS.qvote, effectiveDomThreshold);
-            } else {
-                const qColors = Math.min(effectiveMaxColors, 32);
-                const q = await quantizeImage(current, qColors, fixedPalette);
-                current = downscaleBlock(q.quantized, scale, scale, 'mode', effectiveDomThreshold);
-                colorsUsed = q.colorsUsed;
-            }
-            quantizeAfter = true;
-        } else if (effectiveDownscaleMethod === 'content-adaptive') {
-            const cells = bounds ?? grid;
-            const targetW = cells ? cells.cellsX : Math.floor(originalSize[0] / scale);
-            const targetH = cells ? cells.cellsY : Math.floor(originalSize[1] / scale);
-            current = await runCoreOp('contentAdaptive', { image: originalForAdaptiveScale, targetW, targetH });
-            quantizeAfter = true;
-        } else if (['median', 'mode', 'mean', 'nearest'].includes(effectiveDownscaleMethod)) {
-            const coreMethod = {
-                median: CORE_DS.median,
-                mode: CORE_DS.mode,
-                nearest: CORE_DS.nearest,
-                mean: CORE_DS.mean,
-            }[effectiveDownscaleMethod];
-            current = useCoreDs
-                ? await coreDownscale(current, scale, coreMethod, effectiveDomThreshold)
-                : downscaleBlock(current, scale, scale, effectiveDownscaleMethod, effectiveDomThreshold);
-            quantizeAfter = true;
+        if (bounds) {
+            current = await runCoreOp('downscaleBounds', { image: current, bounds, method: CORE_DS.dominant });
+        } else if (grid) {
+            current = await runCoreOp('downscaleGrid', { image: current, grid, method: CORE_DS.dominant });
         } else {
-            logger.warn(`Unknown downscale method '${effectiveDownscaleMethod}', falling back to 'median'.`);
-            current = useCoreDs
-                ? await coreDownscale(current, scale, CORE_DS.median, effectiveDomThreshold)
-                : downscaleBlock(current, scale, scale, 'median', effectiveDomThreshold);
-            quantizeAfter = true;
+            current = await coreDownscale(current, scale, CORE_DS.dominant);
         }
         current = finalizePixels(current);
-    }
-
-    // 6. Optional post-downscale quantization
-    if (quantizeAfter && effectiveMaxColors < MAX_COLORS) {
-        logger.log('Post-downscale quantization...');
-        const quantResult = await quantizeImage(current, effectiveMaxColors, fixedPalette);
-        current = quantResult.quantized;
-        colorsUsed = quantResult.colorsUsed;
     }
 
     // 6. Optional Post-Downscale Cleanup
@@ -473,11 +348,7 @@ export async function processImage({
         throw new Error("Processing resulted in an empty image.");
     }
 
-    // 7. Encode to PNG
-    const png = await encodePng(current);
     const palette = getPaletteFromImage(current);
-
-    logger.log(`Processing complete in ${Math.round(performance.now() - t0)}ms. Final size: ${png.byteLength} bytes.`);
 
     // Generate processing manifest
     const manifest = {
@@ -486,7 +357,7 @@ export async function processImage({
         processing_steps: {
             scale_detection: {
                 method: detectMethod,
-                edge_method: manualScale ? null : detectMethod === 'edge' || detectMethod === 'auto' ? edgeDetectMethod : null,
+                edge_method: manualScale ? null : detectMethod === 'edge' ? edgeDetectMethod : null,
                 detected_scale: scale,
                 manual_scale: manualScale,
                 grid: grid && {
@@ -506,9 +377,8 @@ export async function processImage({
                 fixed_palette: fixedPalette ? fixedPalette.length : null
             },
             downscaling: {
-                method: effectiveDownscaleMethod,
+                method: 'dominant',
                 scale_factor: scale,
-                dom_mean_threshold: effectiveDomThreshold,
                 applied: scale > 1
             },
             cleanup: {
@@ -526,14 +396,11 @@ export async function processImage({
                 phase: gridPhase,
             }
         },
-        processing_time_ms: Math.round(performance.now() - t0),
-        timestamp: new Date().toISOString()
     };
 
     logger.log('Final manifest:', manifest);
 
     return {
-        png,
         imageData: current,
         palette,
         manifest,

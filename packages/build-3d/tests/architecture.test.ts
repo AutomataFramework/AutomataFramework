@@ -43,6 +43,7 @@ const layers = [
   'sound-shape',
   'sound-classes',
   'asset-source',
+  'pixel-art',
   'asset-door',
   'asset-place',
   'splat-scatter',
@@ -61,12 +62,17 @@ const layers = [
 const levels = new Map([...layers, 'index.ts'].map((name, index) => [name, index]))
 levels.set('deflate', levels.get('jpeg')!)
 levels.set('kinds.ts', levels.get('plan-schema')! + 0.5)
-const owner = (file: string) => file.replace(/^features\//, '').split('/')[0]!
+const owner = (file: string) =>
+  file
+    .replaceAll('\\', '/')
+    .replace(/^features\//, '')
+    .split('/')[0]!
 
 test('build-3d has independent codecs below pictures, inspection and commands', () => {
   expect(layerProblems(source, layers)).toEqual([])
   expect(Object.keys(manifest.dependencies).toSorted()).toEqual([
     '@automataframework/3d',
+    '@automataframework/art',
     '@automataframework/core',
     'zod',
   ])
@@ -75,7 +81,7 @@ test('build-3d has independent codecs below pictures, inspection and commands', 
     const path = resolve(source, file)
     const text = readFileSync(path, 'utf8')
     expect(
-      file.endsWith('plan-schema/schema.ts')
+      file.replaceAll('\\', '/').endsWith('plan-schema/schema.ts')
         ? text.replace("z.enum(['open', 'step', 'door', 'window', 'partition'])", '')
         : text,
       file,
@@ -88,7 +94,9 @@ test('build-3d has independent codecs below pictures, inspection and commands', 
     for (const name of imports) {
       expect(name, file).not.toMatch(/^(?:node:)?zlib(?:\/|$)/)
       if (!name.startsWith('.')) {
-        expect(name, file).toMatch(/^(?:node:|@automataframework\/(?:core|3d)(?:\/|$)|zod(?:\/|$))/)
+        expect(name, file).toMatch(
+          /^(?:node:|@automataframework\/(?:core|3d)(?:\/|$)|@automataframework\/art\/pixels$|zod(?:\/|$))/,
+        )
         continue
       }
       const to = owner(relative(source, resolve(path, '..', name)))

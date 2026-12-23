@@ -103,7 +103,6 @@ test('the test list really holds specs from every package, so the cases below me
   expect([...new Set(pairs.map((pair) => pair.file.split('/')[0]))].toSorted()).toEqual([
     '2d',
     '3d',
-    'art',
     'characters-3d',
     'core',
     'examples-3d',
@@ -223,16 +222,20 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
     )
   })
 
-  test('a core src file gives everything but art', () => {
+  test('a core src file gives every browser spec', () => {
     const manifest = select(input(['packages/core/src/index.ts']))
     expect(manifest.mode).toBe('some')
-    expect(manifest.pairs).toEqual(keys.filter((key) => !key.includes(' › art/')))
+    expect(manifest.pairs).toEqual(keys)
   })
 
-  test("an art src file gives only art's spec", () => {
+  test('art changes reach the browser journeys of its consumers', () => {
     const manifest = select(input(['packages/art/src/index.ts']))
     expect(manifest.mode).toBe('some')
-    expect(manifest.pairs).toEqual(specsOf('art'))
+    expect(manifest.pairs).toEqual(
+      ['characters-3d', 'examples-3d', 'modern-3d', 'sample-3d', 'tools', 'vintage-3d']
+        .flatMap((name) => specsOf(name))
+        .toSorted(),
+    )
   })
 
   test('one changed spec gives that file on each of its profiles and nothing else', () => {
@@ -260,14 +263,16 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
 
   test("whatever Playwright's own import graph reaches is always added", () => {
     const extra = { project: 'small-phone', file: 'core/tests/features/world/world.spec.ts' }
-    const manifest = select(input(['packages/art/src/index.ts'], { onlyChanged: [extra] }))
-    expect(manifest.pairs).toEqual([...specsOf('art'), pairKey(extra)].toSorted())
+    const manifest = select(input(['packages/examples-3d/sectors/public/content/hall.json'], { onlyChanged: [extra] }))
+    expect(manifest.pairs).toEqual([...specsOf('examples-3d'), pairKey(extra)].toSorted())
     expect(manifest.why.join('\n')).toContain("Playwright's import graph")
   })
 
   test('notes beside code change nothing', () => {
-    const manifest = select(input(['docs/queue.md', 'CLAUDE.md', 'packages/art/src/index.ts']))
-    expect(manifest.pairs).toEqual(specsOf('art'))
+    const manifest = select(
+      input(['docs/queue.md', 'CLAUDE.md', 'packages/examples-3d/sectors/public/content/hall.json']),
+    )
+    expect(manifest.pairs).toEqual(specsOf('examples-3d'))
   })
 
   test('the reach table: who reaches each package', () => {
@@ -372,7 +377,16 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
     expect(sorted('create-automata')).toEqual(['create-automata', 'sample-3d', 'tools'])
     expect(sorted('worlds')).toEqual(['examples-3d', 'sample-3d', 'tools', 'worlds'])
     expect(sorted('tools')).toEqual(['sample-3d', 'tools'])
-    expect(sorted('art')).toEqual(['art'])
+    expect(sorted('art')).toEqual([
+      'art',
+      'build-3d',
+      'characters-3d',
+      'examples-3d',
+      'modern-3d',
+      'sample-3d',
+      'tools',
+      'vintage-3d',
+    ])
   })
 })
 
@@ -396,13 +410,13 @@ describe('any doubt runs everything (AC2)', () => {
     'odd-file',
   ])
     test(`${file} runs everything, and says which file`, () => {
-      const manifest = select(input([file, 'packages/art/src/index.ts']))
+      const manifest = select(input([file, 'packages/examples-3d/sectors/public/content/hall.json']))
       everything(manifest)
       expect(manifest.why.join('\n')).toContain(file)
     })
 
   test('a head with one parent runs everything', () => {
-    const manifest = select(input(['packages/art/src/index.ts'], { parents: 1 }))
+    const manifest = select(input(['packages/examples-3d/sectors/public/content/hall.json'], { parents: 1 }))
     everything(manifest)
     expect(manifest.why.join('\n')).toContain('parent')
   })
@@ -433,13 +447,15 @@ describe('any doubt runs everything (AC2)', () => {
   })
 
   test('an error from any input runs everything', () => {
-    everything(select(input(['packages/art/src/index.ts'], { errors: ['git diff: bad revision'] })))
+    everything(
+      select(input(['packages/examples-3d/sectors/public/content/hall.json'], { errors: ['git diff: bad revision'] })),
+    )
   })
 
   const readers: Readers = {
     event: () => 'pull_request',
     parents: () => 2,
-    changed: () => ['packages/art/src/index.ts'],
+    changed: () => ['packages/examples-3d/sectors/public/content/hall.json'],
     pairs: () => pairs,
     onlyChanged: () => [],
     packages: () => packages,
@@ -829,7 +845,8 @@ describe('two workers, and the tests that must run alone', () => {
   })
 
   test('a piece with no alone file runs everything two at a time', () => {
-    const piece = specsOf('art')
+    const piece = specsOf('examples-3d').filter((key) => key.endsWith('/props.spec.ts'))
+    expect(piece.length).toBeGreaterThan(0)
     expect(splitAlone(piece)).toEqual({ together: piece, alone: [] })
   })
 })

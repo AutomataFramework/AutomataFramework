@@ -15,7 +15,7 @@ import { commandLimit, journeyLimit, runWithin, runWithinInBackground } from '..
 
 // Playwright runs from the folder that holds playwright.config.ts, the repo's root.
 const repo = process.cwd()
-const names = ['core', '2d', 'shell', 'tools', 'create-automata']
+const names = ['art', 'core', '2d', 'shell', 'tools', 'create-automata']
 const work = mkdtempSync(join(tmpdir(), 'newcomer-'))
 // Each command has a limit, so a stalled one fails by itself, named, inside the CI piece's time.
 const run = runWithin
@@ -222,12 +222,14 @@ test('a newcomer makes a game with one line, plays it, and puts it on a link', a
       join(packs, file),
     ]),
   )
-  expect(Object.keys(tarballs).toSorted()).toEqual(['2d', 'core', 'create-automata', 'shell', 'tools'])
+  expect(Object.keys(tarballs).toSorted()).toEqual(['2d', 'art', 'core', 'create-automata', 'shell', 'tools'])
   const outside = join(work, 'outside')
   mkdirSync(outside)
   run(outside, 'npm', ['init', '-y'])
   run(outside, 'npm', ['install', '--no-audit', '--no-fund', ...Object.values(tarballs)])
 
+  for (const file of ['LICENSE', 'SOURCE.md'])
+    expect(existsSync(join(outside, 'node_modules/@automataframework/art/src/pixels/unfake', file))).toBe(true)
   // 2. One line makes a game.
   run(outside, 'npx', ['--no-install', 'create-automata', 'my-game'])
   const game = join(outside, 'my-game')
@@ -240,8 +242,9 @@ test('a newcomer makes a game with one line, plays it, and puts it on a link', a
   }
   for (const name of ['core', '2d', 'shell', 'tools'])
     manifest.dependencies[`@automataframework/${name}`] = `file:${tarballs[name]}`
-  // The other packages need core and 2d too; they get the same tarballs, so the game has one copy of each.
+  // Nested dependencies use the same local art, core and 2d tarballs.
   manifest.overrides = {
+    '@automataframework/art': `file:${tarballs.art}`,
     '@automataframework/core': `file:${tarballs.core}`,
     '@automataframework/2d': `file:${tarballs['2d']}`,
   }

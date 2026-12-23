@@ -20,7 +20,7 @@ for (const scenario of ['missing', 'broken', 'valid', '2D', '2D with reader']) {
       if (scenario !== '2D' && scenario !== 'missing') {
         const modules = join(cwd, 'node_modules/@automataframework')
         mkdirSync(modules, { recursive: true })
-        symlinkSync(resolve(import.meta.dirname, '../../..'), join(modules, '3d'))
+        symlinkSync(resolve(import.meta.dirname, '../../..'), join(modules, '3d'), 'junction')
       }
       if (scenario === 'broken' || scenario === 'valid') {
         const bytes = glb()

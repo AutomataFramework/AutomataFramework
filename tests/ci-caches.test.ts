@@ -5,7 +5,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { defaultWorkers } from '../scripts/select-browser-tests.ts'
 
-const root = new URL('..', import.meta.url).pathname
+const root = join(import.meta.dirname, '..')
 const read = (path: string) => readFileSync(join(root, path), 'utf8')
 const ci = read('.github/workflows/ci.yml')
 const preview = read('.github/workflows/preview.yml')
@@ -36,6 +36,7 @@ function stepHolding(text: string, content: string): string {
 const browser = job(ci, 'browser')
 
 interface WorkflowStep {
+  env?: Record<string, string>
   id?: string
   uses?: string
   run?: string
@@ -47,6 +48,7 @@ interface WorkflowStep {
 const { jobs } = Bun.YAML.parse(ci) as {
   jobs: {
     timings: { steps: WorkflowStep[] }
+    shaders: { steps: WorkflowStep[] }
     browser: { strategy: { matrix: { piece: number[] } } }
   }
 }
@@ -64,9 +66,9 @@ describe('pnpm comes from our cached setup step', () => {
   })
 
   test('every job that used it now uses the setup step, bounded at 3 minutes', () => {
-    expect(setupSteps(ci)).toBe(3)
+    expect(setupSteps(ci)).toBe(4)
     expect(setupSteps(preview)).toBe(1)
-    for (const name of ['fast', 'timings', 'browser']) expect(setupSteps(job(ci, name))).toBe(1)
+    for (const name of ['fast', 'shaders', 'timings', 'browser']) expect(setupSteps(job(ci, name))).toBe(1)
   })
 })
 
@@ -221,6 +223,23 @@ describe('the browsers come from caches, not an image', () => {
     expect(steps.find((entry) => entry.uses?.endsWith('/setup-browsers'))?.['timeout-minutes']).toBe(5)
   })
 
+  test('shaders reads the shared browser cache and installs only Chromium on a miss', () => {
+    const { steps } = jobs.shaders
+    const { runs } = Bun.YAML.parse(setupBrowsers) as { runs: { steps: WorkflowStep[] } }
+    const restore = steps.find((entry) => entry.id === 'browsers')
+    expect(restore?.uses).toStartWith('actions/cache/restore@')
+    expect(restore?.with).toEqual(runs.steps.find((entry) => entry.id === 'browsers')?.with)
+    expect(restore?.env?.TAR_OPTIONS).toBe('--exclude=webkit-* --exclude=chromium-[0-9]*')
+    expect(steps.find((entry) => entry.id === 'version')?.run).toContain("devDependencies['@playwright/test']")
+    expect(steps.filter((entry) => entry.run?.includes('playwright install'))).toEqual([
+      { if: "steps.browsers.outputs.cache-hit != 'true'", run: 'pnpm exec playwright install --only-shell chromium' },
+    ])
+    for (const { uses, run } of steps) {
+      expect(uses ?? '').not.toMatch(/setup-browsers|cache\/save/)
+      expect(run ?? '').not.toMatch(/webkit/i)
+    }
+  })
+
   test('setup-pnpm has one kind of job, so no `where`', () => {
     expect(setupPnpm).not.toMatch(/^\s*where:/m)
     expect(setupPnpm).not.toContain('inputs.where')
@@ -247,10 +266,10 @@ describe('the browsers come from caches, not an image', () => {
     expect(setupBrowsers).toContain('key: playwright-packages-${{ steps.version.outputs.image }}-v1-')
   })
 
-  test('the setup fails when the three Playwright versions differ', () => {
+  test('the setup fails when the two Playwright versions differ', () => {
     const version = setupBrowsers.split(/\n {4}- /).find((part) => part.startsWith('id: version')) ?? ''
     expect(version).toContain("devDependencies['@playwright/test']")
-    expect(version).toMatch(/for package in tools art; do[\s\S]*dependencies\['playwright-core'\][\s\S]*exit 1/)
+    expect(version).toMatch(/for package in tools; do[\s\S]*dependencies\['playwright-core'\][\s\S]*exit 1/)
   })
 })
 

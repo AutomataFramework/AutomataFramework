@@ -76,7 +76,7 @@ describe('publishable', () => {
         repository?: { type?: string; url?: string; directory?: string }
       }
       expect(manifest.repository?.url).toBe('git+https://github.com/AutomataFramework/AutomataFramework.git')
-      expect(manifest.repository?.directory).toBe(relative(join(import.meta.dir, '../..'), dir))
+      expect(manifest.repository?.directory).toBe(relative(join(import.meta.dir, '../..'), dir).replaceAll('\\', '/'))
     }
   })
 })
@@ -144,9 +144,10 @@ describe('publishOrder', () => {
 })
 
 describe('plan', () => {
-  test('the five existing previews publish before rooms is on npm', () => {
+  test('the six existing previews publish before rooms is on npm', () => {
     const root = join(import.meta.dir, '../..')
     const existing = [
+      '@automataframework/art',
       '@automataframework/core',
       '@automataframework/2d',
       '@automataframework/shell',
@@ -230,7 +231,8 @@ describe('pack, on the real packages', () => {
 
   test('a package without its built files fails the check, as an unbuilt run would', () => {
     const copy = join(mkdtempSync(join(tmpdir(), 'unbuilt-')), 'create-automata')
-    cpSync(join(root, 'packages/create-automata'), copy, { recursive: true })
+    const starter = join(root, 'packages/create-automata')
+    cpSync(starter, copy, { recursive: true, filter: (path) => path !== join(starter, 'node_modules') })
     rmSync(join(copy, 'dist'), { recursive: true, force: true })
     const { manifest, files } = pack(copy, into)
     expect(tarballProblems(manifest, files)).toContain(

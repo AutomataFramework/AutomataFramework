@@ -31,6 +31,6 @@ export function scanFolder(root: string, dir = root): KeyHit[] {
     if (statSync(path).size > 2_000_000) return []
     const text = readFileSync(path, 'utf8')
     if (text.includes('\u0000')) return []
-    return findKeys(text).map((hit) => ({ file: relative(root, path), line: hit.line, kind: hit.kind }))
+    return findKeys(text).map(({ line, kind }) => ({ file: relative(root, path).replaceAll('\\', '/'), line, kind }))
   })
 }

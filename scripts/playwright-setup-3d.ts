@@ -38,7 +38,9 @@ export default async function setup(config: FullConfig) {
 
 export function needsPair(path: string) {
   return (
-    /\/examples-3d\/(figure|pose|capsule|troupe|camera|orbit|world|props|modern|looks|sectors)\//.test(path) ||
+    /\/examples-3d\/(figure|pose|capsule|troupe|camera|orbit|world|props|modern|looks|sectors)\//.test(
+      path.replaceAll('\\', '/'),
+    ) ||
     /\bbuild(Figure|Pose|Capsule|Troupe|Camera|Orbit|World|Props|Modern|Looks|Sectors|3D)\b/.test(
       readFileSync(path, 'utf8'),
     )

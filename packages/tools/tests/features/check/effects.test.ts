@@ -10,7 +10,7 @@ function game(path = 'config/effects.json') {
   const root = templateGame()
   const modules = join(root, 'node_modules/@automataframework')
   mkdirSync(modules, { recursive: true })
-  symlinkSync(resolve(import.meta.dir, '../../../../3d'), join(modules, '3d'), 'dir')
+  symlinkSync(resolve(import.meta.dir, '../../../../3d'), join(modules, '3d'), 'junction')
   const manifest = join(root, 'public/automata.json')
   const value = JSON.parse(readFileSync(manifest, 'utf8'))
   const { id, kind } = effects

@@ -22,7 +22,7 @@ test('RST-109 one Resurrect 64 table and line-specific palette errors', () => {
     const text = readFileSync(join(root, file), 'utf8').toLowerCase()
     return resurrect64.every((hex) => text.includes(hex.slice(1)))
   })
-  assert.deepEqual(tables, ['packages/build-3d/src/features/picture-palette/palette.ts'])
+  assert.deepEqual(tables, [join('packages/build-3d/src/features/picture-palette/palette.ts')])
   assert.equal(new Set(resurrect64).size, 64)
   assert.deepEqual(readPalette3D('resurrect64'), { ok: true, value: resurrect64 })
   const colours = ['#ffffff', '#aa00ff']

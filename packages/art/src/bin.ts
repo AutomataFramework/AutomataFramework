@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 import { randomInt } from 'node:crypto'
 import { Command, CommanderError } from 'commander'
+import { cleanMarkedFile } from './features/make/repair.ts'
 import { clean } from './features/clean/clean.ts'
 import { makeArt, reviewArt } from './features/make/make.ts'
 
 const HELP = `Make a picture:      make-art <brief.json> --ledger <spend-list.json>
+Clean a marked PNG:  make-art clean <picture.png> (in place, offline)
 Reimagine a picture: make-art review <picture.png> --ledger <spend-list.json>
 
 The brief is a JSON file: { "name": "hero", "prompt": "a small knight, pixel art" }.
@@ -42,6 +44,16 @@ async function read(args: string[], say: (line: string) => void): Promise<Asked 
 
 /** Runs the command and gives back its exit code. */
 export async function main(args: string[], env: NodeJS.ProcessEnv, say: (line: string) => void): Promise<number> {
+  if (args[0] === 'clean' && args.length === 2 && args[1]?.toLowerCase().endsWith('.png')) {
+    try {
+      await cleanMarkedFile(args[1])
+      say('Cleaned ' + args[1])
+      return 0
+    } catch (error) {
+      say(error instanceof Error && !('code' in error) ? error.message : 'Check the PNG and its .art.json file.')
+      return 1
+    }
+  }
   const asked = await read(args, say)
   if (asked === 0) return 0
   const target = typeof asked === 'number' ? undefined : (asked.picture ?? asked.brief)

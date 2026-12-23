@@ -41,6 +41,36 @@ jobs:
       - run: pnpm build
       - run: bun scripts/check-line-budgets.ts
 
+  shaders:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup-pnpm
+        timeout-minutes: 3
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24.21.0
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - id: version
+        run: |
+          version="$(node -p "require('./package.json').devDependencies['@playwright/test'] ?? ''")"
+          echo "version=${version:?Missing @playwright/test version}" >> "$GITHUB_OUTPUT"
+      # The shared entry is one archive. Extract only Chromium's headless shell and helpers.
+      # Only setup-browsers may populate the cache.
+      - id: browsers
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        env:
+          SEGMENT_DOWNLOAD_TIMEOUT_MINS: '1'
+          TAR_OPTIONS: --exclude=webkit-* --exclude=chromium-[0-9]*
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-browsers-${{ runner.os }}-v1-${{ steps.version.outputs.version }}
+      - if: steps.browsers.outputs.cache-hit != 'true'
+        run: pnpm exec playwright install --only-shell chromium
+      - run: node scripts/check-shaders.ts
+
   # Restore once so every piece uses the same timings even if another main run finishes mid-run.
   timings:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -242,7 +272,7 @@ jobs:
 
   # Require every applicable job, including the completeness check on main.
   gate:
-    needs: [fast, private-names, timings, browser, browser-all]
+    needs: [fast, shaders, private-names, timings, browser, browser-all]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -261,6 +291,7 @@ jobs:
           const mainOnly = main ? 'success' : 'skipped'
           assert.deepEqual(actual, {
             fast: 'success',
+            shaders: 'success',
             'private-names': mainOnly,
             timings: mainOnly,
             browser: mainOnly,

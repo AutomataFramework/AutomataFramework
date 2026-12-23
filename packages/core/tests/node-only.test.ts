@@ -4,6 +4,7 @@ import { expect, test } from 'bun:test'
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
 
 const entry = resolve(import.meta.dir, '../src/index.ts')
 const forbidden =
@@ -48,7 +49,7 @@ test('the checker does catch a planted browser global', () => {
 
 test('the main entry loads and plays in plain Node', () => {
   const script = `
-    const core = await import(${JSON.stringify(entry)})
+    const core = await import(${JSON.stringify(pathToFileURL(entry).href)})
     const game = { init: () => ({ n: 0 }), update: (s) => { s.game.n += 1; return s } }
     let state = core.newState(game, { players: 1, seed: 1 })
     state = core.step(game, state, [{ down: [], sticks: {} }])

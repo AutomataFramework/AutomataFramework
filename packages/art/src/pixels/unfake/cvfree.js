@@ -106,7 +106,7 @@ function morph2x2(img, useMax) {
       }
     }
   }
-  return new ImageData(out, W, H);
+  return { data: out, width: W, height: H };
 }
 
 const erode = (img) => morph2x2(img, false);
@@ -176,7 +176,7 @@ export function cropImageData(img, x, y, w, h) {
       out[di + 3] = img.data[si + 3];
     }
   }
-  return new ImageData(out, w, h);
+  return { data: out, width: w, height: h };
 }
 
 /** Snap image to pixel grid using cv-free crop search. */

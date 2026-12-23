@@ -14,9 +14,13 @@ test.use({
   hasTouch: true,
   launchOptions: chromium3DLaunchOptions(),
 })
-function sample(page: Page) {
-  return page.evaluate(async () => {
-    await new Promise(requestAnimationFrame)
+/** Reads the picture on the first frame in play at or past `tick`. */
+function sample(page: Page, tick: number) {
+  return page.evaluate(async (from) => {
+    const game = (globalThis as Browser)['__automata']
+    // oxlint-disable-next-line no-await-in-loop -- each turn waits for the next frame
+    do await new Promise(requestAnimationFrame)
+    while (game.screen() !== 'play' || game.state().tick < from)
     const { owner, width, height } = await (globalThis as Browser)['__automata3D'].read()
     const canvas = document.querySelector('canvas')!.getBoundingClientRect()
     const controls = [...document.querySelectorAll('button')].map((button) => button.getBoundingClientRect())
@@ -40,7 +44,7 @@ function sample(page: Page) {
       if (controls.some((r) => r.left <= x && x <= r.right && r.top <= y && y <= r.bottom)) overlap++
     }
     return { rows, overlap, wall: owner.some((v) => v > 0 && v < 1000) }
-  })
+  }, tick)
 }
 for (const backend of ['webgl2', 'webgpu'])
   test('Cargo drop ' + backend, async ({ page }, info) => {
@@ -82,14 +86,11 @@ for (const backend of ['webgl2', 'webgpu'])
     await button(/^(Tap|Click) to try$/).tap()
     await button('Settings').tap()
     await button(/Back/).tap()
-    await button('Start').tap()
-    await page.waitForFunction(() => (globalThis as Browser)['__automata'].screen() === 'play')
-    // The shell enters play before the resized render targets receive their first frame.
-    await page.waitForFunction(() => (globalThis as Browser)['__automata'].state().tick > 0)
-    const first = await sample(page)
+    // The cargo lands in about 40 ticks and a slow frame runs six, so watch for the first tick before the tap. Waiting
+    // for the tap to return lets the fall finish unseen. The resized render targets have no frame before that tick.
+    const [first] = await Promise.all([sample(page, 1), button('Start').tap()])
     expect(await page.evaluate(() => (globalThis as Browser)['__automata3D'].renderer())).toBe(backend)
-    await page.waitForFunction(() => (globalThis as Browser)['__automata'].state().tick >= 150)
-    const settled = await sample(page)
+    const settled = await sample(page, 150)
     expect(first.wall && settled.wall).toBe(true)
     for (const [i, row] of first.rows.entries()) expect(settled.rows[i]!).toBeGreaterThan(row + 10)
     expect(first.overlap + settled.overlap).toBe(0)

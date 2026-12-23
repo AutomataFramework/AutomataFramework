@@ -13,6 +13,7 @@ type Host = typeof globalThis & {
     read(): Promise<Targets3D>
     step: typeof core.step
     newState: typeof core.newState
+    hostOf: typeof core.hostOf
     hash: typeof core.hashState
   }
 }
@@ -151,7 +152,7 @@ for (const backend of ['webgl2', 'webgpu']) {
     await expect(page.getByRole('group', { name: 'Style: Modern' })).toBeVisible({ timeout: 30000 })
     await check()
     const runs = await page.evaluate(() => {
-      const { stage, newState, step, hash } = (globalThis as Host)['__automata3D']
+      const { stage, newState, hostOf, step, hash } = (globalThis as Host)['__automata3D']
       return new Promise<string[][]>((resolve, reject) => {
         const draw = stage.draw
         stage.draw = (game, state) => {
@@ -165,7 +166,7 @@ for (const backend of ['webgl2', 'webgpu']) {
                     stage.quality(tier)
                     stage.setLook3D(preset)
                     const hashes: string[] = []
-                    let current = newState(game, { seed: 7, players: 1 })
+                    let current = newState(game, { seed: 7, players: 1 }, hostOf(state))
                     for (let tick = 0; tick < 91; tick++) {
                       const down = switching && tick % 30 === 0 ? ['switch-look', 'textures'] : []
                       current = step(game, current, [{ down, sticks: { look: [0.1, 0] } }])

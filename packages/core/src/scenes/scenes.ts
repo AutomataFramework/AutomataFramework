@@ -125,6 +125,11 @@ export function sceneChanges(simulation: Simulation) {
     within,
     adopt,
     apply,
+    /** The run ended or a save took its place, so nothing that was asked for or found before still counts. */
+    reset() {
+      waiting.length = 0
+      roots.clear()
+    },
     /** The ids that will be running once the waiting changes are made. */
     ids() {
       const ids = new Set(simulation.state.scenes?.map(({ id }) => id))
@@ -171,8 +176,8 @@ export function startScene(
   { id: wanted, data }: { id?: string; data?: Json } = {},
 ): string {
   const changes = controlOf(simulation)
+  const ids = changes.ids() // Reads the state first, so a destroyed simulation says so before anything else.
   changes.definitionOf(scene)
-  const ids = changes.ids()
   if (wanted !== undefined && ids.has(wanted))
     throw Error(`A scene with the id "${wanted}" already runs. Stop it first, or leave out \`id\`.`)
   const id = wanted ?? freeId(scene, ids)

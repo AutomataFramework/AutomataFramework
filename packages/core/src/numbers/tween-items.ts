@@ -1,4 +1,5 @@
 import { type EaseName, tween } from './eases.ts'
+import { clamp } from './numbers.ts'
 
 export type TweenTarget =
   /** A path from the game's shared things, such as `['yard', 'player', 'x']`. */
@@ -32,7 +33,7 @@ export const tweenEnd = ({ start, ticks, repeat }: Pick<Moving, 'start' | 'ticks
 /** A function of the tick alone, so that a seek or a rollback gives the same number as playing on. */
 export function tweenValue(item: Moving, tick: number): number {
   const { from, to, start, ticks, ease, repeat } = item
-  const play = Math.min(repeat?.times ?? 0, Math.max(0, Math.floor((tick - start) / ticks)))
+  const play = clamp(Math.floor((tick - start) / ticks), 0, repeat?.times ?? 0)
   const share = (tick - start - play * ticks) / ticks
   return tween(from, to, repeat?.mirror && play % 2 === 1 ? 1 - share : share, ease)
 }

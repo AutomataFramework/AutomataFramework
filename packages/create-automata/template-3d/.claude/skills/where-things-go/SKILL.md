@@ -27,5 +27,5 @@ Change the original files and build again to update what players see.
 | Change the keys for walking | `public/config/controls.json` |
 | Change the goal on the menu | `messages/en.json` |
 | Show a count during play | `public/screens/hud.json` |
-| Change how fast the player walks | `src/rules.ts` |
+| Change how fast the player walks | `src/things.ts` |
 | Change what happens after a win | `public/screens/flow.json` |

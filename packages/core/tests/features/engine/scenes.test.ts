@@ -12,8 +12,10 @@ import {
   newState,
   observe,
   pauseScene,
+  restartSimulation,
   restoreState,
   serialize,
+  simulationOf,
   startScene,
   step,
   stopScene,
@@ -175,6 +177,50 @@ const script: Partial<GameDefinition> = {
   },
 }
 
+test('a scene that was still waiting when its run ended never starts in the next one', async () => {
+  let ending = true
+  using simulation = await running([counting('cave')], {
+    systems: {
+      onTick: [
+        (now: Simulation) => {
+          if (!ending) return
+          startScene(now, 'cave')
+          now.shutdown()
+        },
+      ],
+    },
+  })
+  expect(() => step(simulation, [])).toThrow('is shut down')
+  ending = false
+  restartSimulation(simulation, start)
+  step(simulation, [])
+  expect(simulation.state.scenes).toBeUndefined()
+  expect(marks(simulation)).toEqual([])
+})
+
+test('a scene that was still waiting when a save was loaded never starts in it', async () => {
+  const source = defineGame({
+    traits: [mark],
+    scenes: [counting('cave')],
+    systems: {
+      onTick: [
+        (now: Simulation) => {
+          if (now.state.tick !== 1) return
+          startScene(now, 'cave')
+          expect(restoreState(saved, own).ok).toBe(true)
+        },
+      ],
+    },
+  } as never)
+  const { plan } = await engineFor(source).build()
+  const game = gameFromPlan(source, plan)
+  using own = createSimulationHost()
+  const state = newState(game, start, own)
+  const saved = structuredClone(serialize(state))
+  step(game, step(game, state, [idle()]), [idle()])
+  expect(marks(simulationOf(own)!)).toEqual([])
+})
+
 test('a save in the middle of scenes plays on as the run it came from', async () => {
   using played = await running([counting('rain'), counting('talk')], script)
   using loaded = await running([counting('rain'), counting('talk')], script)
@@ -214,6 +260,8 @@ test('a rollback across scene changes ends as a run that knew every input', asyn
   expect(session.rollbacks).toBeGreaterThan(0)
   let state = newState(game, { players: 2, seed: 3 }, straight)
   while (state.tick < session.state.tick) state = step(game, state, [idle(), state.tick === 5 ? late : idle()])
-  expect(session.state).toMatchObject({ scenes: expect.arrayContaining([expect.objectContaining({ id: 'late' })]) })
+  const rolledBack = serialize(session.state)
+  expect(rolledBack).toEqual(serialize(state))
+  expect(JSON.stringify(rolledBack)).toContain('"id":"late"')
   expect(hashState(session.state)).toBe(hashState(state))
 })

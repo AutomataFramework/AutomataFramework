@@ -61,6 +61,7 @@ export function resources(simulation: Simulation) {
       const kept = methodsOf(key).save(value)
       if (kept === undefined) {
         if (state.shared) delete state.shared[key.name]
+        if (state.shared && !Object.keys(state.shared).length) delete state.shared
         continue
       }
       const data: Record<string, Json> = (state.shared ??= Object.create(null))
@@ -71,7 +72,10 @@ export function resources(simulation: Simulation) {
     if (!inGame.size) return current
     const saved = { ...current }
     for (const key of inGame) {
-      if (key.scope === 'saved') Reflect.set(saved as object, key.name, methodsOf(key).save(shared(key)))
+      if (key.scope !== 'saved') continue
+      const kept = methodsOf(key).save(shared(key))
+      if (kept === undefined) Reflect.deleteProperty(saved as object, key.name)
+      else Reflect.set(saved as object, key.name, kept)
     }
     return saved
   }

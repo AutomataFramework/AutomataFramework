@@ -44,6 +44,7 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Find any thing by its path. | `packages/core/tests/features/engine/subjects.test.ts` | "a path finds an object in a shared thing, whichever way it writes its place" |
 | Say who the player is, for one player or two. | `packages/core/tests/features/engine/subjects.test.ts` | "with two players a function says whose thing is meant, and the keys stay the same after a load" |
 | Move a thing of a 3D scene by its name. | `packages/3d/tests/features/scene/subjects.test.ts` | "a thing of the scene is found by its path or its name, where this run left it" |
+| Edit a 3D scene file while the game runs, and see it drawn. | `packages/3d/tests/module.test.ts` | "a live edit of the scene file is drawn, also when the run moved nothing" |
 | Give a trait what it needs. | `packages/core/tests/features/engine/traits.test.ts` | "a trait brings the traits it requires and never replaces a value that is there" |
 | Learn that nothing fires a rule. | `packages/tools/tests/features/check/game.test.ts` | "check reports a rule whose trigger nothing fires, with its line and the closest event" |
 | Learn that the player's path leads nowhere. | `packages/tools/tests/features/check/game.test.ts` | "check reports the player path "%s"" |

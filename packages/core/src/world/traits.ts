@@ -71,12 +71,22 @@ function unlisted(made: Trait) {
   )
 }
 
-/** Throws on a trait that a save could not name. Without a table, any named trait will do. */
-export function checkListed(traits: Iterable<Trait>, table?: TraitTable): void {
+/**
+ * Throws on a trait that a save could not name. Without a table, any named trait will do. Koota also lists a trait that
+ * was only asked for, so another game's trait with a listed name throws once an entity holds it. False means there is
+ * one that nothing holds yet.
+ */
+export function checkListed(traits: Iterable<Trait>, isHeld: (made: Trait) => boolean, table?: TraitTable): boolean {
+  let settled = true
   for (const made of traits) {
+    if (made === IsExcluded) continue
     const name = nameOf(made)
-    if (made !== IsExcluded && (name === undefined || table?.has(name) === false)) throw unlisted(made)
+    const listed = table?.get(name ?? '')
+    if (name !== undefined && (!table || (listed && traitOf(listed) === made))) continue
+    if (!listed || isHeld(made)) throw unlisted(made)
+    settled = false
   }
+  return settled
 }
 
 /** The trait of an argument to `spawn`: `enemy`, `enemy({ hp: 2 })` or `childOf(parent)`. */
@@ -85,7 +95,7 @@ export function traitGiven(item: ConfigurableTrait): Trait {
   return described(made)?.trait ?? (made as Trait)
 }
 
-/** Unlike `checkListed`, this also refuses another game's trait that has a listed name. */
+/** At a spawn the entity will hold it, so this refuses at once another game's trait that has a listed name. */
 export function checkGiven(items: readonly ConfigurableTrait[], table: TraitTable): void {
   for (const made of items.map(traitGiven)) {
     const listed = table.get(nameOf(made) ?? '')

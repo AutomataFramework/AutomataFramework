@@ -61,7 +61,12 @@ export function sceneSubjects3D(id: string) {
       const scene = sceneOf(simulation)!
       const thing = objectOf3D(id, scene, name)
       const parent = thing.parent && scene.objects.find((object) => object.id === thing.parent)
-      const { x, y, z }: Vector3D = parent ? transform3D(invert3D(parent.world)!, place) : place
+      const inverse = parent && invert3D(parent.world)
+      if (parent && !inverse)
+        throw Error(
+          `"${thing.id}" cannot be placed, because its parent "${parent.id}" is flat. Give the parent a scale above 0.`,
+        )
+      const { x, y, z }: Vector3D = inverse ? transform3D(inverse, place) : place
       finder.change3D(simulation, thing.id, { position3D: { x, y, z } })
     },
     change3D(simulation, path, fields) {
@@ -71,8 +76,8 @@ export function sceneSubjects3D(id: string) {
       state.moves++
     },
   }
-  /** The scene as this run left it, or nothing while it stands as the file says. */
-  const movedScene = (simulation: SimulationView) => (simulation.shared(moved).moves ? sceneOf(simulation) : undefined)
+  /** The scene in the file as it is now, with what this run moved, or nothing for a built room. */
+  const movedScene = (simulation: SimulationView) => sceneOf(simulation)
   return { finder, movedScene, keys: [moved, last] }
 }
 

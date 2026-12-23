@@ -67,7 +67,7 @@ test('an entity is found by its name, and is the player when nothing shared is',
   expect(() => placeSubject(simulation, 'player', { x: 0, y: 0 })).toThrow('Add a line such as')
   const entity = simulation.spawn(position2D({ x: 5, y: 6 }), subjectName({ name: 'player' }))
   expect(findSubject(simulation, 'player')).toEqual({
-    key: 'entity:player',
+    key: 'entity:name:player',
     place: { x: 5, y: 6 },
     entity,
     player: 0,
@@ -96,7 +96,7 @@ test('with two players a function says whose thing is meant, and the keys stay t
   using simulation = await running(game, 2)
   const keys = () => [0, 1, undefined].map((player) => findSubject(simulation, 'player', player)?.key)
   const before = keys()
-  expect(before).toEqual(['entity:east-guard', 'entity:#0', 'entity:east-guard'])
+  expect(before).toEqual(['entity:name:east-guard', 'entity:#0', 'entity:name:east-guard'])
   expect(findSubject(simulation, 'east-guard')?.player).toBe(0)
   expect(findSubject(simulation, heroOf(simulation, 1)!)?.player).toBe(1)
   placeSubject(simulation, 'player', { x: 9, y: 9 }, 1)
@@ -105,6 +105,14 @@ test('with two players a function says whose thing is meant, and the keys stay t
   expect(restoreState(saved, simulation).ok).toBe(true)
   expect(keys()).toEqual(before)
   expect(findSubject(simulation, 'player', 1)?.place).toEqual({ x: 9, y: 9 })
+})
+
+test('a name that looks like a number is not the key of an entity without a name', async () => {
+  using simulation = await running(defineGame({}))
+  const nameless = simulation.spawn(position2D)
+  simulation.spawn(position2D, subjectName({ name: '#0' }))
+  expect(findSubject(simulation, nameless)?.key).toBe('entity:#0')
+  expect(findSubject(simulation, '#0')?.key).toBe('entity:name:#0')
 })
 
 test('a player function may look up other names, and may name nobody', async () => {
@@ -134,6 +142,6 @@ test('modules may find names of their own after the entities, and only one playe
   placeSubject(simulation, 'lever', { x: 6, y: 6 })
   expect(findSubject(simulation, 'lever')).toEqual({ key: 'scene/lever', place: { x: 6, y: 6 } })
   simulation.spawn(position2D, subjectName({ name: 'lever' }))
-  expect(findSubject(simulation, 'lever')?.key).toBe('entity:lever')
+  expect(findSubject(simulation, 'lever')?.key).toBe('entity:name:lever')
   expect(() => engineFor(defineGame({ player: 'yard.player' })).player('yard.guard')).toThrow('already has a player')
 })

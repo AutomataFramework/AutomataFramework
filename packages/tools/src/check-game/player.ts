@@ -31,8 +31,14 @@ export async function playerProblems(
   const { player } = game
   if (typeof player !== 'string') return []
   using simulation = await started(cwd, game, content)
-  if (!simulation || findSubject(simulation, player)) return []
+  if (!simulation) return []
   const place = placeOfName(code, player) ?? { file: gameFile, line: 1 }
+  try {
+    if (findSubject(simulation, player)) return []
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    return [{ ...place, message, fix: 'The `player` line needs a name that only one thing has.' }]
+  }
   if (player.includes('.'))
     return [
       {

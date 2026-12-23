@@ -48,7 +48,7 @@ export function restoreState<GameState>(
   if (active) {
     const run = runOf(active)
     if (!run.correcting) run.invalidate()
-    run.clearEffects()
+    run.forget()
   }
   clearInputs(own, true)
   const state = attach<GameState>(back.state as SimulationState<GameState>, own)

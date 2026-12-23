@@ -94,7 +94,7 @@ export function makeRun<GameState>(
   function shutdown() {
     if (status === 'shut down' || status === 'destroyed') return
     status = 'shut down'
-    stopAll([store.stop, () => emptyHost(own)])
+    stopAll([scenes.reset, store.stop, () => emptyHost(own)])
   }
   function destroy() {
     if (status === 'destroyed') return
@@ -187,7 +187,11 @@ export function makeRun<GameState>(
       return continuity
     },
     beginTick: store.beginTick,
-    clearEffects: store.clear,
+    /** Drops what the ticks before a new state asked for. */
+    forget() {
+      store.clear()
+      scenes.reset()
+    },
     has(key: EffectKey<unknown>) {
       check()
       return store.has(key)
@@ -278,6 +282,7 @@ export function makeRun<GameState>(
       betweenTicks()
       const back = loadedState(structuredClone(saved), own)
       if (!back.ok) return back
+      scenes.reset()
       store.stop()
       clearInputs(own, true)
       Reflect.deleteProperty(state, saveRun)

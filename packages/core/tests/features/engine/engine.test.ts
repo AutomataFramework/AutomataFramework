@@ -11,6 +11,10 @@ import {
   timeSystems,
   rendererShared,
   hashState,
+  createRollbackSession,
+  defineGame,
+  engineFor,
+  gameFromPlan,
   serialize,
   restoreState,
   sharedObject,
@@ -195,6 +199,68 @@ test('the four schedules respect phases, constraints, registration order and con
   expect(hashState(simulation)).toBe(hash)
   plan.destroy()
   expect(() => renderer.shared(picture)).toThrow(/destroyed/)
+})
+
+test('a shared object that saves nothing is made again by a load', async () => {
+  const made: string[] = []
+  const nothing = (name: string) =>
+    sharedObject(name, {
+      create: () => {
+        made.push(name)
+        return { count: 0 }
+      },
+      save: ({ count }) => (count > 1 ? count : undefined),
+      load: (saved) => ({ count: Number(saved) }),
+    })
+  const inGame = nothing('inGame')
+  const inModule = nothing('inModule')
+  const game = defineGame({
+    modules: [{ name: 'module', build: (engine) => void engine.shared(inModule) }],
+    shared: [inGame],
+  })
+  const { plan, content } = await engineFor(game).build()
+  using simulation = createSimulation(plan, content, start)
+  const objects = () => [simulation.shared(inGame), simulation.shared(inModule)]
+  for (const one of objects()) one.count = 1
+  const empty = serialize(simulation)
+  expect(empty.game).toEqual({})
+  expect(Object.hasOwn(empty.game as object, 'inGame')).toBe(false)
+  made.length = 0
+  expect(restoreState(empty, simulation).ok).toBe(true)
+  expect(objects()).toEqual([{ count: 0 }, { count: 0 }])
+  expect(made.toSorted()).toEqual(['inGame', 'inModule'])
+
+  for (const one of objects()) one.count = 2
+  const full = serialize(simulation)
+  expect(full).toMatchObject({ game: { inGame: 2 }, shared: { inModule: 2 } })
+  const hash = hashState(simulation)
+  expect(restoreState(full, simulation).ok).toBe(true)
+  expect(objects()).toEqual([{ count: 2 }, { count: 2 }])
+  expect(hashState(simulation)).toBe(hash)
+
+  for (const one of objects()) one.count = 1
+  expect(Object.hasOwn(serialize(simulation), 'shared')).toBe(false)
+})
+
+const idle = () => ({ down: [], sticks: {} })
+test('a rollback makes a shared object that saved nothing again', async () => {
+  const loaded: unknown[] = []
+  const idea = sharedObject('idea', {
+    create: () => ({ ticks: 0 }),
+    save: () => undefined,
+    load: (saved) => {
+      loaded.push(saved)
+      return { ticks: 0 }
+    },
+  })
+  const game = defineGame({ shared: [idea], systems: { onTick: [(simulation) => simulation.shared(idea).ticks++] } })
+  const { plan } = await engineFor(game).build()
+  const session = createRollbackSession(gameFromPlan(game, plan), { players: 2, seed: 1 }, { place: 0 })
+  for (let tick = 0; tick < 8; tick++) session.advance(idle)
+  session.receive({ type: 'inputs', place: 1, at: 0, from: 2, list: [{ down: ['hit'], sticks: {} }, idle()] })
+  session.advance(idle)
+  expect(session.rollbacks).toBe(1)
+  expect(loaded).toHaveLength(0)
 })
 
 test('simulations share a plan but own their inputs, effects, saved objects and caches', async () => {

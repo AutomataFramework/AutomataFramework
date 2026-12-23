@@ -1,0 +1,90 @@
+import { methodsOf } from '../engine/keys.ts'
+import { planOf, stopAll } from '../engine/plan.ts'
+import type { EnginePlan, Renderer, RendererKey, RendererOptions, Simulation } from '../engine/types.ts'
+import { hashJson } from '../lib/hash-json.ts'
+import { checking, runOf } from './run.ts'
+
+const frame = Symbol('begin frame')
+type StageRenderer = Renderer & { [frame](milliseconds: number, progress: number): void }
+
+export async function openRenderer(plan: EnginePlan, options: RendererOptions): Promise<Renderer> {
+  const { keys, open, own } = planOf(plan)
+  const live = new Map<RendererKey<unknown>, unknown>()
+  let destroyed = false
+  let tickProgress = 1
+  let milliseconds = 0
+  function check() {
+    if (destroyed) throw Error(`Renderer "${plan.id}" is destroyed.`)
+  }
+  function shutdown() {
+    const entries = [...live].toReversed()
+    live.clear()
+    stopAll(
+      entries.map(
+        ([key, value]) =>
+          () =>
+            methodsOf(key).stop?.(value),
+      ),
+    )
+  }
+  const renderer: StageRenderer = {
+    ...options,
+    plan,
+    get tickProgress() {
+      return tickProgress
+    },
+    get milliseconds() {
+      return milliseconds
+    },
+    beforeTick(view) {
+      check()
+      if (view.plan !== plan) throw Error('Use the same engine plan for rendering and simulation.')
+      tickProgress = 0
+    },
+    [frame](time, progress) {
+      check()
+      milliseconds = time
+      tickProgress = Math.max(0, Math.min(1, progress))
+    },
+    shared<Value>(key: RendererKey<Value>): Value {
+      check()
+      if (keys.get(key.name) !== key) throw Error(`Register "${key.name}" with engine.shared() before drawing.`)
+      if (!live.has(key)) live.set(key, methodsOf(key).create(renderer))
+      return live.get(key) as Value
+    },
+    shutdown,
+    destroy() {
+      if (destroyed) return
+      destroyed = true
+      untrack()
+      shutdown()
+    },
+  }
+  const untrack = own(renderer)
+  try {
+    for (const openModule of open) {
+      // oxlint-disable-next-line no-await-in-loop -- dependencies open their renderer resources first
+      await openModule(renderer)
+      check()
+    }
+    return renderer
+  } catch (error) {
+    renderer.destroy()
+    throw error
+  }
+}
+
+export function renderFrame(simulation: Simulation, renderer: Renderer, milliseconds: number, progress: number) {
+  const { view, save } = runOf(simulation)
+  if (renderer.plan !== view.plan) throw Error('Use the same engine plan for rendering and simulation.')
+  const stage = renderer as StageRenderer
+  stage[frame](milliseconds, progress)
+  const { onPrepare, onDraw } = planOf(renderer.plan).schedule
+  const before = checking ? hashJson(save()) : undefined
+  function unchanged(name: string) {
+    if (hashJson(save()) !== before)
+      throw Error(`"${name}" changed the simulation while drawing. Move the change to onTick.`)
+  }
+  onPrepare.run(view, checking ? unchanged : undefined, view, renderer)
+  onDraw.run(view, checking ? unchanged : undefined, renderer)
+}

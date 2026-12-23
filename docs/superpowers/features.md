@@ -697,6 +697,10 @@ For tests that assemble a title at runtime, the table shows the title expression
 | A mistake in a screen file is written on the page with its file, line and a fix | `packages/shell/tests/journeys/files.spec.ts` | "a mistake in a screen file is written on the page with its file, line and a fix, and no game starts" |
 | A flow that points at a missing screen says which | `packages/shell/tests/journeys/files.spec.ts` | "a flow that points at a screen it does not have says which, and no game starts" |
 | A mistake in a listed file names the file, the line and the fix | `packages/core/tests/features/content/load.test.ts` | "a mistake in a listed file names the file, the line and the fix" |
+| Run systems in order from startup through drawing | `packages/core/tests/features/engine/engine.test.ts` | "the four schedules respect phases, constraints, registration order and conditions" |
+| Keep inputs, effects and saved objects separate across runs | `packages/core/tests/features/engine/engine.test.ts` | "simulations share a plan but own their inputs, effects, saved objects and caches" |
+| Replay the same inputs through either engine interface | `packages/core/tests/features/engine/determinism.test.ts` | "the old calls and explicit simulation match the seeded parent hashes at every checkpoint" |
+| Rebuild caches between ticks when content changes | `packages/core/tests/features/engine/determinism.test.ts` | "swapping content drops caches before observers and never changes files inside a tick" |
 | Read a frozen file by kind and id or by id alone | `packages/core/tests/features/content/content-set.test.ts` | "typed and legacy reads share one deeply frozen value with schema defaults" |
 | Find the closest file names within a kind | `packages/core/tests/features/content/content-set.test.ts` | "an unknown id suggests the nearest names of the requested kind" |
 | Keep earlier content revisions readable across edits | `packages/core/tests/features/content/content-set.test.ts` | "a failed edit keeps the set and a good edit leaves previous revisions readable" |

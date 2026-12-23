@@ -1,11 +1,12 @@
 import { $internal, type Entity, IsExcluded, type World } from 'koota'
-import { nameOf, namedTraits } from './traits.ts'
+import { type NamedTrait, nameOf, namedTraits } from './traits.ts'
 import { creationOrder } from './world.ts'
 
 /** A world's entities as plain JSON: one object per entity, its trait values keyed by the trait's name. */
 export type Entities = Record<string, unknown>[]
 
-function unnamed(world: World): void {
+type Table = ReadonlyMap<string, NamedTrait>
+function unnamed(world: World, table?: Table): void {
   for (const made of world.traits) {
     if (made === IsExcluded || nameOf(made) !== undefined) continue
     throw new Error(
@@ -13,7 +14,7 @@ function unnamed(world: World): void {
     )
   }
   const own = world[$internal].worldEntity
-  if (own !== null && namedTraits().some((named) => own.has(named.trait)))
+  if (own !== null && namedTraits(table).some((named) => own.has(named.trait)))
     throw new Error('A trait was added to the world itself, which saves cannot keep. Add it to an entity instead.')
 }
 
@@ -27,11 +28,11 @@ export function entitiesOf(world: World): Entity[] {
  * The world as plain JSON (Memento): the same world always gives the same text, in any world slot, whatever order the
  * game defined its traits in. Raw Koota ids are never written; references use the 0, 1, 2 numbering.
  */
-export function snapshot(world: World): Entities {
-  unnamed(world)
+export function snapshot(world: World, table?: Table): Entities {
+  unnamed(world, table)
   const list = entitiesOf(world)
   const number = new Map(list.map((entity, index) => [entity, index]))
-  const named = namedTraits()
+  const named = namedTraits(table)
   return list.map((entity) => {
     const record: Record<string, unknown> = {}
     for (const { name, trait, relation } of named) {
@@ -71,8 +72,8 @@ function withNewNames(record: Record<string, unknown>, named: Map<string, unknow
  * Empties `world` and rebuilds it from `saved`, so its snapshot is the same bytes again. A trait name the game no
  * longer has is a problem with the file, given back as a sentence.
  */
-export function restore(world: World, saved: Entities): { ok: true } | { ok: false; missing: string } {
-  const named = new Map(namedTraits().map((entry) => [entry.name, entry]))
+export function restore(world: World, saved: Entities, table?: Table): { ok: true } | { ok: false; missing: string } {
+  const named = new Map(namedTraits(table).map((entry) => [entry.name, entry]))
   const entities = saved.map((record) => withNewNames(record, named))
   for (const record of entities) {
     const missing = Object.keys(record).find((name) => !named.has(name))

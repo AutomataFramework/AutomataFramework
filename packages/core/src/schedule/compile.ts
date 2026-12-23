@@ -1,0 +1,56 @@
+import { ordered, synchronous } from './system-groups.ts'
+
+export type ScheduleName = 'onStart' | 'onTick' | 'onPrepare' | 'onDraw'
+const phases = Object.freeze(['input', 'update', 'game', 'physics', 'late'] as const)
+export type TickPhase = (typeof phases)[number]
+type Action<Arguments extends unknown[]> = (...args: Arguments) => void
+type Entry<System, View> = {
+  readonly name: string
+  readonly systems: readonly System[]
+  phase?: TickPhase
+  before?: readonly string[]
+  after?: readonly string[]
+  when?(view: View): boolean
+}
+
+export function compile<Arguments extends unknown[], View>(
+  name: ScheduleName,
+  list: readonly (Action<Arguments> | Entry<Action<Arguments>, View>)[],
+) {
+  const entries = list.map((item, index) => {
+    const group: Entry<Action<Arguments>, View> = typeof item === 'function'
+      ? { name: item.name || name + ' ' + (index + 1), systems: [item] }
+      : item
+    if (group.phase !== undefined && (name !== 'onTick' || !phases.includes(group.phase)))
+      throw Error(`Invalid phase "${group.phase}" in ${name} group "${group.name}". Use a tick phase on onTick only.`)
+    return {
+      ...group,
+      systems: group.systems.map((system) => ({ system, label: system.name || group.name })),
+      before: group.before ?? [],
+      after: [...(group.after ?? [])],
+      label: group.name,
+      name: typeof item === 'function' ? '\0' + index : group.name,
+      rank: phases.indexOf(group.phase ?? 'game'),
+    }
+  })
+  for (const entry of entries)
+    for (const earlier of entries) if (earlier.rank < entry.rank) entry.after.push(earlier.name)
+  const groups = ordered(name, entries)
+  return {
+    order: Object.freeze(groups.map((entry) => entry.label)),
+    run(view: View, check: ((name: string) => void) | undefined, ...args: Arguments) {
+      for (const entry of groups) {
+        if (entry.when) {
+          const enabled = entry.when(view)
+          synchronous(enabled, entry.label)
+          check?.(entry.label)
+          if (!enabled) continue
+        }
+        for (const { system, label } of entry.systems) {
+          synchronous(system(...args), label)
+          check?.(label)
+        }
+      }
+    },
+  }
+}

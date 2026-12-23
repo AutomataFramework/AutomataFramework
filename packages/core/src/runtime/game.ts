@@ -1,14 +1,18 @@
-import type { Start, State } from './types.ts'
-import { bindParts } from './parts.ts'
+import type { Start, State } from '../world/types.ts'
+import { bindParts, runParts } from './parts.ts'
 import { clamp } from '../numbers/numbers.ts'
 import type { World } from 'koota'
 import { type Command, type Context, type Inputs, context, reset } from '../world/context.ts'
-import { startingPlayers } from './players.ts'
-import { storeOf, withStore } from './store.ts'
-import { type Systems, runGroup } from './system-groups.ts'
+import { startingPlayers } from '../simulation/input.ts'
+import { storeOf, withStore } from '../world/store.ts'
+import { runGroup, synchronous } from '../schedule/system-groups.ts'
+import type { Systems } from '../engine/types.ts'
+import { initialState, makeRun, runOf } from '../simulation/run.ts'
+import { makePlan, group } from '../engine/plan.ts'
+import { snapshotOf } from '../content-set/snapshot.ts'
 
 export type { Command, Inputs, PlayerInput } from '../world/context.ts'
-export type { Player, Start, State } from './types.ts'
+export type { Player, Start, State } from '../world/types.ts'
 export type Game<GameState> = {
   /** Refuse checkpoints that would resume at a bad moment. */
   canAutosave?(state: State<GameState>): boolean
@@ -52,22 +56,12 @@ export function attach<GameState>(state: Omit<State<GameState>, 'world' | 'store
   return withStore(withWorld(state), storeOf()) as unknown as State<GameState>
 }
 
-const noInputs: Inputs = []
-
 export function newState<GameState>(game: Game<GameState>, given: Start): State<GameState> {
   reset()
   const start = startingPlayers(given)
-  const state = attach<GameState>({
-    tick: 0,
-    seed: start.seed | 0,
-    players: start.here?.map((id) => ({ id })) ?? Array.from({ length: start.players }, (_, id) => ({ id })),
-    ...(start.here ? { places: start.players } : {}),
-    outcome: null,
-    physics: null,
-    game: game.init(start, context().world),
-  })
-  // A new game, a replay and the next episode all begin here; a load restores what the start group made instead.
-  runGroup(game.systems, 'start', state, noInputs)
+  const state = attach<GameState>(initialState(start, game.init(start, context().world)))
+  const run = gameRun(game, state)
+  run.start(start)
   return state
 }
 
@@ -76,7 +70,7 @@ export function newState<GameState>(game: Game<GameState>, given: Start): State<
  * The shell calls it between two steps, never inside one. A game with no `reload` group does nothing more.
  */
 export function runReload<GameState>(game: Game<GameState>, state: State<GameState>): void {
-  runGroup(game.systems, 'reload', state, noInputs)
+  runGroup(game.systems, 'reload', state, [])
 }
 
 export const win = (state: State<unknown>): void => {
@@ -84,47 +78,6 @@ export const win = (state: State<unknown>): void => {
 }
 export const lose = (state: State<unknown>): void => {
   state.outcome ??= 'lose'
-}
-
-/**
- * Used by `step`: makes `inputs` the ones the game's functions read, keeps the last for `wasPressed`, and counts the
- * ticks since each press went down for `takePress` (Game Loop: read once a tick, from the recorded inputs alone).
- */
-export function setInputs(inputs: Inputs, held?: readonly boolean[]): void {
-  const own = context()
-  own.before = own.now
-  own.now = inputs
-  own.seenBefore = own.seen
-  let seen = inputs
-  if (held || own.masked.length) {
-    const masked: string[][] = []
-    for (const [player, input] of inputs.entries()) {
-      if (!input) continue
-      const hidden = held?.[player]
-        ? input.down
-        : (own.masked[player]?.filter((action) => input.down.includes(action)) ?? [])
-      if (hidden.length) {
-        while (masked.length < player) masked.push([])
-        masked.push(hidden)
-      }
-      if (!held?.[player] && !hidden.length) continue
-      if (seen === inputs) seen = inputs.slice()
-      seen[player] = held?.[player]
-        ? { ...input, down: [], sticks: {} }
-        : { ...input, down: input.down.filter((action) => !hidden.includes(action)) }
-    }
-    own.masked = masked
-  }
-  own.seen = seen
-  own.presses = seen.map((input, player) => {
-    if (held?.[player] || !input || input.away || input.turned) return {}
-    const kept: Context['presses'][number] = {}
-    for (const [action, press] of Object.entries(own.presses[player] ?? {}))
-      kept[action] = { ...press, age: press.age + 1 }
-    const before = own.seenBefore[player]?.down ?? []
-    for (const action of input.down) if (!before.includes(action)) kept[action] = { age: 0, taken: false }
-    return kept
-  })
 }
 
 // Input lives in the context, not the state, so `update` reads it with plain calls like `isDown('left')`.
@@ -181,4 +134,49 @@ export function takeCheckpoint(own: Context = context()): boolean {
   const marked = own.checkpoint
   own.checkpoint = false
   return marked
+}
+
+const legacyKey = Symbol('running game')
+
+// An old game may return a new state each tick. Loads also enter through step without calling newState.
+export function gameRun<GameState>(game: Game<GameState>, state: State<GameState>) {
+  const own = context()
+  type Active = { game: Game<GameState>; run: ReturnType<typeof runOf<GameState>> }
+  const active = own.parts.get(legacyKey) as Active | undefined
+  if (active?.game === game) {
+    active.run.replace(state)
+    return active.run
+  }
+  function update() {
+    const before = run.state as State<GameState>
+    const { seen } = own
+    runGroup(game.systems, 'input', before, seen)
+    runGroup(game.systems, 'update', before, seen)
+    const next = game.update(before, seen)
+    let returned = before
+    if (next !== before) {
+      synchronous(next, 'game.update')
+      returned = Object.hasOwn(next, 'store') ? next : attach(next)
+      run.replace(returned)
+    }
+    runParts(returned, 'step')
+    runGroup(game.systems, 'late', returned, seen)
+  }
+  const plan = makePlan([], {
+    systems: [
+      {
+        onStart: [() => runGroup(game.systems, 'start', run.state as State<GameState>, [])],
+        onTick: [group('game', [update])],
+      },
+    ],
+    traits: [],
+    keys: [],
+    observers: [],
+    versions: [],
+    kinds: [],
+  })
+  const simulation = makeRun(plan, snapshotOf([], {}, 0), state, own)
+  const run = runOf(simulation)
+  own.parts.set(legacyKey, { game, run })
+  return run
 }

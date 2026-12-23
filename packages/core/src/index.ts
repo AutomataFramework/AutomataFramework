@@ -26,19 +26,11 @@ export {
 export { playersJoined, playersLeft } from './runtime/players.ts'
 export { chance, random, randomInteger, randomPick, seededRandom } from './runtime/random.ts'
 export { drawFrame, step } from './runtime/tick.ts'
-export { orderProblemDetails, orderProblems, over, playing, set, timed, timeSystems } from './runtime/system-groups.ts'
-export { recordChanges } from './runtime/changes.ts'
-export type { Change } from './runtime/changes.ts'
-export type {
-  Condition,
-  Group,
-  OrderProblem,
-  System,
-  SystemSet,
-  SystemTimes,
-  Systems,
-} from './runtime/system-groups.ts'
-export type { GameStore } from './runtime/store.ts'
+export { orderProblemDetails, orderProblems, over, playing, set, timed, timeSystems } from './schedule/system-groups.ts'
+export { recordChanges } from './schedule/changes.ts'
+export type { Change } from './schedule/changes.ts'
+export type { Condition, Group, OrderProblem, System, SystemSet, SystemTimes } from './schedule/system-groups.ts'
+export type { GameStore } from './world/store.ts'
 export { type GamePart, registerPart } from './runtime/parts.ts'
 export { restoreState, serialize } from './runtime/serialize.ts'
 export type { Serialized } from './runtime/serialize.ts'
@@ -236,3 +228,40 @@ export { springToward, type Spring } from './numbers/spring.ts'
 export { setMotion, motionLevel } from './requests/motion.ts'
 export { type Quaternion3D, multiplyQuaternions3D } from './numbers/quaternion-3d.ts'
 export { srgbToLinear, brightness, oklab } from './colour/colour.ts'
+
+export { createEngine, group } from './engine/plan.ts'
+export { shared, sharedObject, sharedCache, effect, rendererShared, event, observe, Events } from './engine/keys.ts'
+export type {
+  Engine,
+  Module,
+  LoadContext,
+  BuiltEngine,
+  EnginePlan,
+  Simulation,
+  SimulationView,
+  Renderer,
+  RendererKey,
+  RendererOptions,
+  SharedKey,
+  SharedObject,
+  EffectKey,
+  EventKey,
+  Observer,
+  SystemGroup,
+  Systems,
+  GroupOptions,
+  SystemList,
+  StartSystem,
+  TickSystem,
+  PrepareSystem,
+  DrawSystem,
+  VersionStep,
+  PlainData,
+  Json,
+  InputFrame,
+  SimulationState,
+} from './engine/types.ts'
+export type { ScheduleName, TickPhase } from './schedule/compile.ts'
+export type { NamedTrait, TraitDefinition, RelationDefinition } from './world/traits.ts'
+export { createSimulation, swapContent, takeEffects } from './simulation/run.ts'
+export { openRenderer } from './simulation/renderer.ts'

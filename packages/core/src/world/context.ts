@@ -61,6 +61,8 @@ export type Context = {
 // What each context's world is, if it has made one; kept apart so `release` can give it back.
 const worlds = new WeakMap<Context, { made(): World | undefined; drop(): void }>()
 
+export const existingWorld = (own: Context) => worlds.get(own)?.made()
+
 export function createContext(): Context {
   let world: World | undefined
   const made: Context = {
@@ -114,20 +116,24 @@ export function reset(target: Context = current): void {
   try {
     target.clearParts?.()
   } finally {
-    target.now = []
-    target.before = []
-    target.pending.clear()
-    delete target.recorded
-    delete target.joined
-    delete target.left
-    target.seen = []
-    target.seenBefore = []
-    target.masked = []
-    target.presses = []
-    target.checkpoint = false
-    target.slowMotion = 1
+    clearInputs(target)
     worlds.get(target)?.made()?.reset()
   }
+}
+
+export function clearInputs(target: Context) {
+  target.now = []
+  target.before = []
+  target.pending.clear()
+  delete target.recorded
+  delete target.joined
+  delete target.left
+  target.seen = []
+  target.seenBefore = []
+  target.masked = []
+  target.presses = []
+  target.checkpoint = false
+  target.slowMotion = 1
 }
 
 /** Gives the context's world back to Koota. Call it when a game that made its own context is done. */

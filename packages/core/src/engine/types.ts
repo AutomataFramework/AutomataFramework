@@ -1,0 +1,131 @@
+/// <reference lib="esnext.disposable" preserve="true" />
+import type { ConfigurableTrait, Entity, QueryParameter, QueryResult, World } from 'koota'
+import type { ContentKind } from '../content-set/registry.ts'
+import type { ContentSet, DeepReadonly } from '../content-set/snapshot.ts'
+import type { ScheduleName, TickPhase } from '../schedule/compile.ts'
+import type { LegacySystems } from '../schedule/system-groups.ts'
+import type { Start, State } from '../world/types.ts'
+import type { NamedTrait } from '../world/traits.ts'
+
+export type Json = null | boolean | number | string | readonly Json[] | { readonly [key: string]: Json }
+export type PlainData<Value> = Value extends null | undefined | boolean | number | string
+  ? Value
+  : Value extends ((...parts: never[]) => unknown) | ReadonlyMap<unknown, unknown> | ReadonlySet<unknown> | Date
+    ? never
+    : { [Field in keyof Value]: PlainData<Value[Field]> }
+
+declare const valueType: unique symbol
+type Key<Value, Name extends string = string> = { readonly name: Name; readonly [valueType]?: Value }
+export type SharedKey<Value, Name extends string = string> = Key<Value, Name> & { readonly scope: 'saved' | 'cache' }
+export type RendererKey<Value> = Key<Value> & { readonly side: 'renderer' }
+export type EffectKey<Item> = Key<Item> & { readonly keep: 'every' | 'latest' }
+export type Registration = SharedKey<unknown> | RendererKey<unknown> | EffectKey<unknown>
+export type SharedObject<Value> = {
+  create(simulation: Simulation): Value
+  save(value: Value): Json
+  load(saved: Json, simulation: Simulation): Value
+  stop?(value: Value): void
+}
+export type EventKey<Payload> = Key<Payload>
+export type Observer<Payload> = {
+  readonly event: EventKey<Payload>
+  run(simulation: Simulation, payload: Payload, target: Entity | undefined): void
+}
+
+export type InputFrame = {
+  isDown(action: string, player?: number): boolean
+  wasPressed(action: string, player?: number): boolean
+  heldTicks(action: string, player?: number): number
+  stick(name: string, player?: number): readonly [number, number]
+}
+export type SimulationState<GameState = unknown> = Omit<State<GameState>, 'world' | 'store'> & {
+  shared?: Record<string, Json>
+}
+type Reading = {
+  readonly input: InputFrame
+  readonly plan: EnginePlan
+  content<Value>(kind: ContentKind<Value>, id: string): DeepReadonly<Value>
+  query<Terms extends QueryParameter[]>(...terms: Terms): QueryResult<Terms>
+}
+export type Simulation<GameState = unknown> = Reading & {
+  readonly state: SimulationState<GameState>
+  readonly game: GameState
+  readonly entities: World
+  shared<Value>(key: SharedKey<Value>): Value
+  spawn(...traits: ConfigurableTrait[]): Entity
+  trigger<Payload>(event: EventKey<Payload>, payload: Payload, target?: Entity): void
+  emit<Item>(effect: EffectKey<Item>, item: Item): void
+  shutdown(): void
+  destroy(): void
+  [Symbol.dispose](): void
+}
+export type SimulationView<GameState = unknown> = Reading & {
+  readonly state: DeepReadonly<SimulationState<GameState>>
+  readonly game: DeepReadonly<GameState>
+  shared<Value>(key: SharedKey<Value>): DeepReadonly<Value>
+}
+export type RendererOptions = { parent: HTMLElement; canvas?: HTMLCanvasElement }
+export type Renderer = {
+  readonly plan: EnginePlan
+  readonly parent: HTMLElement
+  readonly canvas?: HTMLCanvasElement
+  readonly tickProgress: number
+  readonly milliseconds: number
+  beforeTick(simulation: Simulation | SimulationView): void
+  shared<Value>(key: RendererKey<Value>): Value
+  shutdown(): void
+  destroy(): void
+}
+
+export type StartSystem<GameState = unknown> = (simulation: Simulation<GameState>, options: Start) => void
+export type TickSystem<GameState = unknown> = (simulation: Simulation<GameState>) => void
+export type PrepareSystem<GameState = unknown> = (simulation: SimulationView<GameState>, renderer: Renderer) => void
+export type DrawSystem = (renderer: Renderer) => void
+export type GroupOptions = {
+  phase?: TickPhase
+  before?: readonly string[]
+  after?: readonly string[]
+  when?(simulation: SimulationView): boolean
+}
+export type SystemGroup<System> = GroupOptions & { readonly name: string; readonly systems: readonly System[] }
+export type SystemList<System> = readonly (System | SystemGroup<System>)[]
+export type Systems<GameState = unknown> = LegacySystems<GameState> & {
+  onStart?: SystemList<StartSystem<GameState>>
+  onTick?: SystemList<TickSystem<GameState>>
+  onPrepare?: SystemList<PrepareSystem<GameState>>
+  onDraw?: SystemList<DrawSystem>
+}
+export type VersionStep = {
+  part: 'game' | 'carry' | 'plus' | 'world'
+  from: number
+  step(value: unknown): unknown
+}
+export type Module = {
+  readonly name: string
+  readonly needs?: readonly string[]
+  build(engine: Engine): void
+  load?(context: LoadContext): Promise<void>
+  openRenderer?(renderer: Renderer): Promise<void>
+}
+export type LoadContext = { read(path: string): Promise<Uint8Array>; readonly signal: AbortSignal }
+export type Engine = {
+  add(...modules: readonly Module[]): Engine
+  systems<GameState = unknown>(systems: Pick<Systems<GameState>, ScheduleName>): Engine
+  shared(...keys: readonly Registration[]): Engine
+  traits(...traits: readonly NamedTrait[]): Engine
+  observers(...observers: readonly Observer<unknown>[]): Engine
+  kinds(...kinds: readonly ContentKind[]): Engine
+  versions(...steps: readonly VersionStep[]): Engine
+  build(options?: Partial<LoadContext> & { content?: ContentSet }): Promise<BuiltEngine>
+}
+export type BuiltEngine = { readonly plan: EnginePlan; readonly content: ContentSet }
+export type EnginePlan = {
+  readonly id: string
+  readonly version: number
+  readonly moduleNames: readonly string[]
+  readonly order: Readonly<Record<ScheduleName, readonly string[]>>
+  readonly kinds: ReadonlyMap<string, ContentKind>
+  readonly traits: ReadonlyMap<string, NamedTrait>
+  readonly versions: readonly VersionStep[]
+  destroy(): void
+}

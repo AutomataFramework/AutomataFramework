@@ -1,5 +1,5 @@
 import { type Context, type Inputs, context, partOf } from '../world/context.ts'
-import type { State } from './types.ts'
+import type { State } from '../world/types.ts'
 
 /**
  * One rule a game runs over its entities each tick (Update Method, Command): it reads and changes the state. A draw
@@ -24,7 +24,7 @@ export type SystemSet<GameState> = {
  * A game's systems, grouped the way Bevy groups them: `start` once, as a new game begins; then each fixed tick
  * `input`, `update` and `late`; and `draw` once per drawn frame, which is not in the hash.
  */
-export type Systems<GameState> = {
+export type LegacySystems<GameState> = {
   start?: SystemSet<GameState>[]
   input?: SystemSet<GameState>[]
   update?: SystemSet<GameState>[]
@@ -33,7 +33,7 @@ export type Systems<GameState> = {
   /** Once, between two steps, when a changed content file is taken live: a game keeps what is in play and decides what changes. */
   reload?: SystemSet<GameState>[]
 }
-export type Group = keyof Systems<unknown>
+export type Group = keyof LegacySystems<unknown>
 
 const listOf = (names: string | readonly string[] | undefined): string[] =>
   names === undefined ? [] : typeof names === 'string' ? [names] : [...names]
@@ -85,7 +85,7 @@ const said = (whatIsWrong: string, fix?: string): Pick<OrderProblem, 'whatIsWron
   fix === undefined ? { whatIsWrong, message: whatIsWrong } : { whatIsWrong, fix, message: `${whatIsWrong} ${fix}` }
 
 /** What is wrong with one group's order, each with its kind, so a tool can give the fix that fits it. */
-export function orderProblemDetails(group: string, sets: readonly SystemSet<never>[]): OrderProblem[] {
+export function orderProblemDetails(group: string, sets: readonly Ordered[]): OrderProblem[] {
   const names = new Set(sets.map((one) => one.name))
   const problems: OrderProblem[] = []
   const seen = new Map<string, number>()
@@ -118,7 +118,7 @@ export function orderProblemDetails(group: string, sets: readonly SystemSet<neve
 }
 
 /** What is wrong with one group's order, in one plain sentence each; empty when it can be run. */
-export function orderProblems(group: string, sets: readonly SystemSet<never>[]): string[] {
+export function orderProblems(group: string, sets: readonly Ordered[]): string[] {
   return orderProblemDetails(group, sets).map((problem) => problem.message)
 }
 
@@ -144,7 +144,7 @@ function loopSentence(group: string, loop: readonly string[]): ReturnType<typeof
 }
 
 /** Edges as "runs before": `a` before `b` when `a.before` names `b` or `b.after` names `a`. */
-function edges(sets: readonly SystemSet<never>[]): Map<string, Set<string>> {
+function edges(sets: readonly Ordered[]): Map<string, Set<string>> {
   const next = new Map(sets.map((one) => [one.name, new Set<string>()]))
   for (const one of sets) {
     for (const later of one.before) next.get(one.name)?.add(later)
@@ -154,7 +154,7 @@ function edges(sets: readonly SystemSet<never>[]): Map<string, Set<string>> {
 }
 
 /** Every set on the first loop found, in the order they are listed, or undefined when there is none. */
-function findLoop(sets: readonly SystemSet<never>[]): string[] | undefined {
+function findLoop(sets: readonly Ordered[]): string[] | undefined {
   const next = edges(sets)
   const state = new Map<string, 'open' | 'done'>()
   const path: string[] = []
@@ -187,14 +187,14 @@ function findLoop(sets: readonly SystemSet<never>[]): string[] | undefined {
  * The sets of one group in the order they run: each set as early as its `before` and `after` let it, and sets with no
  * order between them in the order they are listed, so a replay always runs them the same way.
  */
-function ordered<GameState>(group: string, sets: readonly SystemSet<GameState>[]): SystemSet<GameState>[] {
-  const problems = orderProblems(group, sets as readonly SystemSet<never>[])
+export function ordered<Item extends Ordered>(group: string, sets: readonly Item[]): Item[] {
+  const problems = orderProblems(group, sets)
   if (problems.length > 0) throw new Error(problems.join(' '))
-  const next = edges(sets as readonly SystemSet<never>[])
+  const next = edges(sets)
   const waiting = new Map(sets.map((one) => [one.name, 0]))
   for (const targets of next.values()) for (const to of targets) waiting.set(to, (waiting.get(to) ?? 0) + 1)
   const left = [...sets]
-  const out: SystemSet<GameState>[] = []
+  const out: Item[] = []
   while (left.length > 0) {
     const at = left.findIndex((one) => waiting.get(one.name) === 0)
     const [ready] = left.splice(at, 1)
@@ -205,8 +205,8 @@ function ordered<GameState>(group: string, sets: readonly SystemSet<GameState>[]
   return out
 }
 
-// Each group's order is worked out once, the first time it runs, and kept with the list it came from.
-const sortedLists = new WeakMap<readonly SystemSet<never>[], SystemSet<never>[]>()
+type Ordered = Pick<SystemSet<never>, 'name' | 'before' | 'after'>
+const orderKey = Symbol('set order')
 
 /** Times per group and per set (`?debug`), in milliseconds, kept only when a clock is given. */
 export type SystemTimes = { groups: Map<string, number>; sets: Map<string, number>; named: Map<string, number> }
@@ -244,18 +244,18 @@ export function timeSystems(clock: () => number, own: Context = context()): () =
 
 /** Runs one group's sets on `state`: each set whose condition holds, its systems in the order listed. */
 export function runGroup<GameState>(
-  systems: Systems<GameState> | undefined,
+  systems: LegacySystems<GameState> | undefined,
   group: Group,
   state: State<GameState>,
   inputs: Inputs,
 ): void {
   const sets = systems?.[group]
   if (sets === undefined || sets.length === 0) return
-  const key = sets as readonly SystemSet<never>[]
-  let sorted = sortedLists.get(key) as SystemSet<GameState>[] | undefined
+  const sortedLists = partOf(orderKey, () => new WeakMap<Ordered[], SystemSet<GameState>[]>())
+  let sorted = sortedLists.get(sets)
   if (sorted === undefined) {
     sorted = ordered(group, sets)
-    sortedLists.set(key, sorted as SystemSet<never>[])
+    sortedLists.set(sets, sorted)
   }
   const { clock, times } = timingOf(context())
   const groupBegun = clock?.() ?? 0
@@ -265,8 +265,18 @@ export function runGroup<GameState>(
       continue
     }
     const begun = clock?.() ?? 0
-    for (const system of one.systems) system(state, inputs)
+    for (const system of one.systems) {
+      const result = system(state, inputs)
+      if (result !== undefined) synchronous(result, system.name || one.name)
+    }
     if (clock) times.sets.set(`${group}/${one.name}`, clock() - begun)
   }
   if (clock) times.groups.set(group, clock() - groupBegun)
+}
+
+export function synchronous(result: unknown, name: string) {
+  if (result && typeof (result as PromiseLike<unknown>).then === 'function') {
+    void Promise.resolve(result).catch(() => {})
+    throw new Error(`"${name}" returned a promise. Systems must finish synchronously.`)
+  }
 }

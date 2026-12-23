@@ -2,7 +2,11 @@ import { distance } from '../kinds/say.ts'
 import { hashJson } from '../lib/hash-json.ts'
 import type { ContentKind } from './registry.ts'
 
-export type DeepReadonly<Value> = { readonly [Key in keyof Value]: DeepReadonly<Value[Key]> }
+export type DeepReadonly<Value> = Value extends (...parts: never[]) => unknown
+  ? Value
+  : Value extends object
+    ? { readonly [Key in keyof Value]: DeepReadonly<Value[Key]> }
+    : Value
 
 export type ContentSet = {
   readonly revision: number
@@ -61,14 +65,26 @@ export function snapshotOf(entries: readonly Entry[], files: Files, revision: nu
 
 export type Snapshot = ReturnType<typeof snapshotOf>
 
+function hashesOf(content: ContentSet, kinds: readonly ContentKind[]): Readonly<Record<string, string>> {
+  if ('hashes' in content) return (content as Snapshot).hashes
+  return Object.fromEntries(
+    kinds.flatMap((kind) => content.ids(kind).map((id) => [id, hashJson([kind.name, content.get(kind, id)])])),
+  )
+}
+
+export function changedContent(current: ContentSet, next: ContentSet, kinds: Iterable<ContentKind>) {
+  const registered = [...kinds]
+  const before = hashesOf(current, registered)
+  const after = hashesOf(next, registered)
+  return [...new Set([...Object.keys(before), ...Object.keys(after)])].filter((id) => before[id] !== after[id])
+}
+
 /** The host publishes a complete set between ticks. The shell keeps its original files record across loads. */
 export function swapContent(target: { current: Snapshot; files: Files }, next: Snapshot): readonly string[] {
-  const before = target.current.hashes
-  const changed: string[] = []
-  for (const id of new Set([...Object.keys(before), ...Object.keys(next.hashes)])) {
+  const changed = changedContent(target.current, next, [])
+  for (const id of new Set([...Object.keys(target.current.hashes), ...Object.keys(next.hashes)])) {
     if (!Object.hasOwn(next.files, id)) delete target.files[id]
     else target.files[id] = next.files[id]
-    if (before[id] !== next.hashes[id]) changed.push(id)
   }
   target.current = next
   return changed

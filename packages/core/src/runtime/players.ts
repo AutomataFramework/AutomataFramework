@@ -1,3 +1,4 @@
+import type { Simulation } from '../engine/types.ts'
 import { type Inputs, type SimulationHost, hostOf } from '../world/host.ts'
 import type { State } from '../world/types.ts'
 
@@ -7,10 +8,8 @@ const absent = (input: Inputs[number] | undefined) => input?.away || input?.turn
 const unchanged: readonly number[] = Object.freeze([])
 
 /** The ids that joined or left at the start of this tick, in place order. */
-export const playersJoined = (simulation: import('../engine/types.ts').Simulation): readonly number[] =>
-  hostOf(simulation.state).joined ?? unchanged
-export const playersLeft = (simulation: import('../engine/types.ts').Simulation): readonly number[] =>
-  hostOf(simulation.state).left ?? unchanged
+export const playersJoined = (simulation: Simulation): readonly number[] => hostOf(simulation.state).joined ?? unchanged
+export const playersLeft = (simulation: Simulation): readonly number[] => hostOf(simulation.state).left ?? unchanged
 
 /** Compare with the saved players, so stepping from a restored state gives the same changes. */
 export function updatePlayers(

@@ -1,5 +1,5 @@
 import { type Model3D, readGlb3D, vertices3D } from '../models/model.ts'
-import { type OpenStage } from '@automataframework/core'
+import { type OpenStage, type Renderer } from '@automataframework/core'
 import { splatSurface3D } from '../surfaces/splat.ts'
 import type { GraphicsBackend3D, Geometry3D } from '../gpu/backend.ts'
 import type { meshSurface3D } from '../surfaces/mesh.ts'
@@ -8,7 +8,7 @@ import { cardProgram3D, cardVertices3D } from '../built-scene/card.ts'
 import { store } from './models.ts'
 type SurfaceName = 'mesh' | 'splat'
 export type PreparedModel3D = { preferred: SurfaceName; mesh?: Geometry3D[]; splat?: Geometry3D[] }
-export function modelStore3D(renderer: import('@automataframework/core').Renderer, backend: GraphicsBackend3D) {
+export function modelStore3D(renderer: Renderer, backend: GraphicsBackend3D) {
   const models = new Map<string, PreparedModel3D>()
   let white: ReturnType<GraphicsBackend3D['createTexture']> | undefined
   store(renderer).add = (id, model) => {

@@ -1,5 +1,5 @@
 import { clamp } from '../numbers/numbers.ts'
-export { seededRandom } from '../runtime/random.ts'
+export { seededRandom } from '../numbers/random.ts'
 /** The pitch spread an effect gets when the game names none: 5% higher or lower at most. */
 export const pitchSpread = 0.05
 

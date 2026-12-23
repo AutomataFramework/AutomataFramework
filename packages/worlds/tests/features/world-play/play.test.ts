@@ -1,5 +1,12 @@
 import { expect, test, spyOn } from 'bun:test'
-import { takeSounds, takeCheckpoint, takeFeedback, serialize, restoreState } from '@automataframework/core'
+import {
+  takeSounds,
+  takeCheckpoint,
+  takeFeedback,
+  serialize,
+  restoreState,
+  type SimulationHost,
+} from '@automataframework/core'
 import * as lifePiece from '@automataframework/extensions/life'
 import { updateLevels } from '@automataframework/extensions/levels'
 import { finalDone, goalStatus } from '@automataframework/extensions/goals'
@@ -9,7 +16,7 @@ import { appearAt3D, updateWorldPlay3D } from '../../../src/play.ts'
 import { goals } from '../../fixtures/play-room/game.ts'
 import { run } from '../../fixtures/play-room/run.ts'
 
-const position = (own: import('@automataframework/core').SimulationHost) => bodyPosition3D(own, 'player')
+const position = (own: SimulationHost) => bodyPosition3D(own, 'player')
 test('PHY-43 a fall returns on tick 36 with sixty protected ticks', () => {
   run((room) => {
     const { own } = room

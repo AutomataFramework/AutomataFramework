@@ -1,4 +1,4 @@
-import { createRuleMemory, type Game } from '@automataframework/core'
+import { createRuleMemory, type Game, type SimulationHost } from '@automataframework/core'
 import { resolveScene3D, sceneKind3D } from '@automataframework/3d/scene'
 import { createLife } from '@automataframework/extensions/life'
 import { createLevels } from '@automataframework/extensions/levels'
@@ -40,7 +40,7 @@ export function playRoom(source: unknown = room) {
   const scene = resolveScene3D(
     sceneKind3D({ components: { ...physicsComponents3D, ...worldComponents3D } }).parse(source),
   )
-  function init(own: import('@automataframework/core').SimulationHost) {
+  function init(own: SimulationHost) {
     startPhysics3D(own, engine)
     addSceneBodies3D(own, scene, { grow: fairGrow3D })
     return {

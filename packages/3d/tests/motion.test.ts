@@ -12,11 +12,20 @@ import {
   swapContent,
   type Renderer,
 } from '@automataframework/core'
-import { camera3D, drawBox3D, drawFigure3D, drawModel3D, drawScene3D } from '../src/index.ts'
+import {
+  camera3D,
+  drawBox3D,
+  drawContactPool3D,
+  light3D,
+  drawFigure3D,
+  drawModel3D,
+  drawScene3D,
+} from '../src/index.ts'
 import { pose3D, resolveScene3D } from '../src/scene.ts'
 import { commands3D } from '../src/draw/commands.ts'
 import { draws } from '../src/figure-draw/submit.ts'
 import { compose3D } from '../src/geometry/matrix.ts'
+import { adapter3D } from '../src/vintage/settings/adapter.ts'
 import { lampAt } from '../src/motion/motion.ts'
 
 const position = (x: number) => ({ x, y: 0, z: 0 })
@@ -188,4 +197,70 @@ test('a second anonymous figure restores both newest poses and warns once with t
   } finally {
     warning.mockRestore()
   }
+})
+
+test('two ticks without a drawing discard old camera, mesh and figure values but resample a live actor', async () => {
+  let x = 0
+  using scene = await stage((renderer) => {
+    camera3D(renderer, { position3D: { ...position(x), z: 4 }, target3D: position(x) })
+    drawModel3D(renderer, 'crate', { owner: 1, position3D: position(x) })
+    drawFigure3D(renderer, 'keeper', pose(x), { owner: 2 })
+    drawFigure3D(renderer, 'keeper', actor)
+  })
+  const actor = scene.simulation.spawn(pose3D({ ...pose(0), root: pose(0).matrices }))
+  scene.frame()
+  function move() {
+    scene.tick()
+    x += 4
+    actor.set(pose3D, { ...pose(x), root: pose(x).matrices })
+  }
+  move()
+  move()
+  scene.frame(0.5)
+  expect(scene.drawing.shot.position3D.x).toBe(8)
+  expect(scene.drawing.pool[0]!.placement.position3D.x).toBe(8)
+  expect(scene.joints(1)[3]).toBe(8)
+  expect(scene.joints(2)[3]).toBe(6)
+  move()
+  scene.frame(0.5)
+  expect(scene.drawing.shot.position3D.x).toBe(10)
+  expect(scene.drawing.pool[0]!.placement.position3D.x).toBe(10)
+  expect(scene.joints(1)[3]).toBe(10)
+})
+
+test('Vintage spotlights follow their ids and turn the short way with moving shadows and sunlight', async () => {
+  const vintage = adapter3D({})
+  const shadow = { position3D: position(0), radius: 1, strength: 1 }
+  let x = 0
+  using scene = await stage((renderer) => {
+    const direction3D = { x: -0.8, y: x ? -0.6 : 0.6, z: 0 }
+    vintage.update({
+      pointLights: [
+        {
+          id: 'door',
+          position3D: position(x),
+          radius: 3,
+          colour: [1, 1, 1],
+          strength: 1,
+          cone: { direction3D, innerCos: 0.9, outerCos: 0.8 },
+        },
+      ],
+    })
+    vintage.prepareLights((lamp) => lampAt(renderer, lamp))
+    drawContactPool3D(renderer, shadow)
+    light3D(renderer, { sunDirection3D: direction3D, ambient: 0.4 })
+  })
+  scene.frame()
+  scene.tick()
+  x = shadow.position3D.x = 4
+  scene.frame(0.5)
+  const lamp = vintage.settings.pointLights![0]!
+  expect(lamp.position3D.x).toBe(2)
+  expect(lamp.cone!.direction3D.x).toBeCloseTo(-1)
+  expect(lamp.cone!.direction3D.y).toBeCloseTo(0)
+  expect(scene.drawing.contactPools.at(-1)!.position3D.x).toBe(2)
+  expect(scene.drawing.light.sunDirection3D.x).toBeCloseTo(-1)
+  scene.frame()
+  expect(vintage.settings.pointLights![0]!.position3D.x).toBe(4)
+  expect(shadow.position3D.x).toBe(4)
 })

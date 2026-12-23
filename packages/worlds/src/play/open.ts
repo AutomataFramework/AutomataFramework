@@ -1,12 +1,9 @@
-import type { Vector3D } from '@automataframework/core'
+import type { Vector3D, Simulation, SimulationHost } from '@automataframework/core'
 import { addSceneBodies3D, addBody3D, setShapeEnabled3D, worldQuery3D } from '@automataframework/physics'
 import { fairGrow3D } from './area.ts'
 import type { BuiltWorld3D } from './read.ts'
 
-export function openBuiltWorld3D(
-  simulation: import('@automataframework/core').SimulationHost | import('@automataframework/core').Simulation,
-  world: BuiltWorld3D,
-) {
+export function openBuiltWorld3D(simulation: SimulationHost | Simulation, world: BuiltWorld3D) {
   addSceneBodies3D(simulation, world.scene, { grow: fairGrow3D })
   for (const portal of world.portals) {
     if (!portal.door || !portal.walkable) continue

@@ -1,3 +1,4 @@
+import type { Vector3D } from '@automataframework/core'
 import type { Material3D } from './names.ts'
 import { tile } from './tiles.ts'
 import type { FrameEffects3D } from '../post/frame.ts'
@@ -5,7 +6,7 @@ import type { BuiltMesh3D, FigureBatch3D, LightField3D, TextureSource3D, Physica
 import { directionalEnergy3D } from '../sky/energy.ts'
 import { uniforms3D } from '../pbr/vertices.ts'
 export type PointLight3D = {
-  position3D: import('@automataframework/core').Vector3D
+  position3D: Vector3D
   colour: number[]
   lumens: number
   range: number
@@ -18,7 +19,7 @@ export type ModernSettings3D = FrameEffects3D &
     splatSky?: number
     modelTextures?: Readonly<Record<number, TextureSource3D>>
     points?: PointLight3D[]
-    bindProbes?: (root: import('@automataframework/core').Vector3D, data: Float32Array) => void
+    bindProbes?: (root: Vector3D, data: Float32Array) => void
     /** Feed measured rendering times back into resolution. Omit for manual frameTime samples. */
     adaptive?: boolean
     now?: () => number

@@ -7,6 +7,7 @@ import {
   recordPlay,
   replayPlay,
   ticksPerSecond,
+  type Renderer,
 } from '@automataframework/core'
 import { module3D, plainLook3D, render3D, camera3D, drawLandingMark3D } from '@automataframework/3d'
 import { bodyPosition3D, landingMark3D, worldQuery3D } from '../../../physics/src/index.ts'
@@ -25,7 +26,7 @@ async function replayCourse() {
       ...source.systems,
       onPrepare: [],
       onDraw: [
-        (target: import('@automataframework/core').Renderer) => {
+        (target: Renderer) => {
           camera3D(target, { position3D: { x: 4, y: 4, z: 9 }, target3D: { x: 4, y: 0, z: 5 } })
           if (markToDraw) drawLandingMark3D(target, markToDraw)
         },

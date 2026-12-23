@@ -90,10 +90,10 @@ export function drawText2D(
   const { texture } = picture
   // Placed on a whole real pixel, so the edges of the letters are not smeared across two.
   const snap = (v: number): number => Math.round(v * scale) / scale
-  const left = snap(x - picture.ink * share - pad)
+  const left = snap(x - (picture.ink * share + pad) * at.scale)
   const sprite = nextSprite(renderer)
   sprite.texture = texture
-  sprite.position.set(left + texture.width / 2, snap(y - pad) + texture.height / 2)
+  sprite.position.set(left + (texture.width * at.scale) / 2, snap(y - pad * at.scale) + (texture.height * at.scale) / 2)
   sprite.scale.set(at.scale, at.scale)
   sprite.rotation = at.rotation ?? 0
   sprite.tint = 0xffffff

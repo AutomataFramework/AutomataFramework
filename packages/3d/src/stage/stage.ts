@@ -53,7 +53,7 @@ export type Stage3D = Omit<Stage, 'view'> & {
   rendererName3D(): 'webgpu' | 'webgl2'
   release(): void
 }
-export type Surface3D = Stage3D & { begin(): void; present(): void }
+export type Surface3D = Stage3D & { begin(): void; prepareLights(): void; present(): void }
 export async function openSurface3D(
   renderer: Renderer,
   options: StageOptions,
@@ -218,6 +218,8 @@ export async function openSurface3D(
         fit(...box)
       }
       begin()
+    },
+    prepareLights() {
       look.prepareLights?.((lamp) => lampAt(renderer, lamp))
     },
     present() {

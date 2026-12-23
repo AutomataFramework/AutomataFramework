@@ -1,4 +1,4 @@
-import { hostOf } from '@automataframework/core'
+import { hostOf, type SimulationHost } from '@automataframework/core'
 import { fixtureRenderer } from '../../../../3d/tests/lib/renderer.ts'
 import { camera3D, clear3D, drawBox3D } from '../../../../3d/src/index.ts'
 import type { Game, Manifest } from '@automataframework/core'
@@ -20,13 +20,7 @@ const trigger = { x: 4.5, y: 0.12, z: 2 }
 const cube = { x: 1, y: 1, z: 1 }
 const angle = Math.PI / 24
 
-function drawBody(
-  own: import('@automataframework/core').SimulationHost,
-  id: string,
-  scale3D: typeof cube,
-  color: string,
-  owner: number,
-) {
+function drawBody(own: SimulationHost, id: string, scale3D: typeof cube, color: string, owner: number) {
   drawBox3D(fixtureRenderer(own), {
     position3D: bodyPosition3D(own, id),
     rotation3D: bodyRotation3D(own, id),

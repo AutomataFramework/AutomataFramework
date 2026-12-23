@@ -89,7 +89,14 @@ export function module3D(options: ModuleOptions3D): Module {
         .traits(rig3D, pose3D, clips3D)
         .shared(render3D, commands3D)
         .systems({
-          onPrepare: [group('begin 3D', [(_simulation, renderer) => begin(renderer)], { before: ['*'] })],
+          onPrepare: [
+            group('begin 3D', [(_simulation, renderer) => begin(renderer)], { before: ['*'] }),
+            group(
+              'place lights 3D',
+              [(_simulation, renderer) => (renderer.shared(render3D) as Opened).prepareLights()],
+              { after: ['*'] },
+            ),
+          ],
           onDraw: [
             group('present 3D', [(renderer) => (renderer.shared(render3D) as Opened).present()], { after: ['*'] }),
           ],

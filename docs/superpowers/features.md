@@ -18,6 +18,11 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Cross a portal or respawn without sliding. | `packages/extensions/tests/features/levels/levels.test.ts` | "a door crossing and a respawn cut the motion of the same player for one tick" |
 | Move through a scene and load a save. | `packages/3d/tests/motion.test.ts` | "a mesh, named scene object, lamp and camera move between ticks and cuts draw in place" |
 | Draw separate copies of a figure. | `packages/3d/tests/motion.test.ts` | "two owners and a pose entity keep separate joints through reordering and blend translation, turn and size" |
+| Recover from late online input. | `packages/core/tests/features/rollback/session.test.ts` | "corrected ticks keep entity and camera motion but a loaded memento cuts both" |
+| Catch up without blending across missed frames. | `packages/3d/tests/motion.test.ts` | "two ticks without a drawing discard old camera, mesh and figure values but resample a live actor" |
+| Scale words and sprites. | `packages/2d/tests/motion.test.ts` | "detached sprite options expire after catch-up and scaled text keeps its anchor" |
+| Move spotlights and shadows. | `packages/3d/tests/motion.test.ts` | "Vintage spotlights follow their ids and turn the short way with moving shadows and sunlight" |
+| Update a lamp in the current frame. | `packages/3d/tests/module.test.ts` | "a Vintage lamp updated during game preparation is blended before drawing" |
 
 ## Separate games on one page
 
@@ -901,7 +906,9 @@ For tests that assemble a title at runtime, the table shows the title expression
 | A brief makes a PNG with its sidecar, and the call is in the ledger | `packages/art/tests/features/make/make.test.ts` | "a brief makes a PNG with a complete sidecar, and its call is in the ledger" |
 | At $50 in a month no art call is made | `packages/art/tests/features/make/make.test.ts` | "at $50 this month, no call is made; last month does not count" |
 | A bad brief is refused in plain words before any call | `packages/art/tests/features/make/make.test.ts` | "a brief without a good name or prompt is refused in plain words, before any call" |
-| The palette step leaves only palette colours | `packages/art/tests/features/palette/palette.test.ts` | "property: over 200 seeded pictures, the palette step leaves only DUEL colours, fully solid or fully clear" |
+| The palette step leaves only palette colours | `packages/art/tests/features/palette/palette.test.ts` | "property: over 200 seeded pictures, the palette step leaves only Resurrect 64 colours, fully solid or fully clear" |
+| Generate art with `resurrect64`, a custom list or a local palette file | `packages/art/tests/features/make/make.test.ts` | "makeArt applies the brief's palette" |
+| Keep palette files inside the chosen directory | `packages/art/tests/features/palette/palette.test.ts` | "loadPalette reads local JSON lists and objects and rejects escapes and symbolic links" |
 | A blown-up picture shrinks back to its real pixels | `packages/art/tests/features/clean/clean.test.ts` | "The cleaner shrinks a noisy 8x picture back to its real pixels" |
 | Clean noisy local pixel art once and preserve its size after edits | `tests/pixel-art.test.ts` | "clean shrinks a noisy local sprite once before both checks" |
 | Repair a generated sprite or shrink a replacement PNG | `packages/art/tests/features/make/make.test.ts` | "clean repairs a generated sprite at native size and shrinks a noisy replacement" |

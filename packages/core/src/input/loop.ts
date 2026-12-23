@@ -56,7 +56,8 @@ export function startLoop(
       status = mode()
     }
     if (status === 'waiting') owed = stepMs
-    else if (status !== 'playing') owed %= stepMs
+    else if (status === 'ended') owed = 0
+    else if (status === 'paused') owed %= stepMs
     if (status === 'waiting' || status === 'ended') pinned = true
     progress = pinned ? 1 : owed / stepMs
   }

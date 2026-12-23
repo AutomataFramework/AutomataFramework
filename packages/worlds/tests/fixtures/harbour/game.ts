@@ -1,4 +1,4 @@
-import { createSimulationHost, type Game } from '@automataframework/core'
+import { createSimulationHost, type Game, type SimulationHost } from '@automataframework/core'
 import { openScene3D, resolveScene3D, type SceneState3D } from '@automataframework/3d/scene'
 import { createBlockers, type Blockers } from '@automataframework/extensions/paths'
 import {
@@ -17,10 +17,7 @@ export const paths = createPathMap3D(built.paths, built.positions3D)
 export const quay = { x: 0, y: 0.6, z: 0 }
 export const yard = { ...quay, x: 14 }
 export type HarbourState = { scene: SceneState3D; blockers: Blockers }
-export async function inHarbour(
-  check: (game: Game<HarbourState>, own: import('@automataframework/core').SimulationHost) => void,
-  file = harbour,
-) {
+export async function inHarbour(check: (game: Game<HarbourState>, own: SimulationHost) => void, file = harbour) {
   const engine = await loadPhysics3D()
   const own = createSimulationHost()
   const compiled = compileEnvironment3D(file)

@@ -2,12 +2,26 @@
 
 ## Unreleased
 
+### A-11 · Give every simulation its own state
+
+- Remove `context`, `createContext`, `partOf`, `provide`, `release`, `reset` and the `Context` type. Create a host with `createSimulationHost()` and pass it to the calls below. Read the host of a running game with `hostOf(state)` and of a renderer with `rendererHost(renderer)`. Call `host.destroy()` when you finish, because at most 16 worlds can be open at once.
+- List every trait a game uses in `traits` on the game or its module. Saving or hashing a world that holds an unlisted trait now throws and names the trait. Two games on one page can use the same trait name.
+- Replace `addUpgrade(kind, from, step)` with `upgrades: { [from]: step }` in the content kind's definition. Replace `addVersionStep(gameId, part, from, step)` with `versions: [{ part, from, step }]` on the game definition.
+- Pass a host last to `newState`, `recordPlay`, `replayPlay`, `seekRound`, `restoreState` and `createSaves`, or as `host` in the options of `openRenderer`, to share one game's state. Each makes its own host if you leave it out. `loadEpisode`, `episodeLoaded`, `replaceContent`, `takeReloaded`, `contentSet`, `setMotion`, `takeListener2D`, `takeListener3D`, `firedRules` and `clearFiredRules` now require it.
+- Pass the host first to `content(host, kind, id)` and `registerPart(host, part)`. Inside a system, call `simulation.content(kind, id)`. Pass the simulation to `playersJoined`, `playersLeft` and `timed`. Pass the renderer to `listenFrom2D(renderer, position2D, width)` and a renderer or host to `motionLevel`.
+- Pass the simulation or host first to every 3D physics call that reads or changes the world, such as `addBody3D`, `bodyPosition3D`, `worldQuery3D`, `touches3D` and the floating capsule functions. Do the same for `openBuiltWorld3D` and `setPortal3D`. `startPhysics3D` takes a host first and `appearAt3D` takes the simulation first.
+- Pass the renderer or host first to `registerFigure3D`, `updateFigure3D`, `releaseFigure3D`, `addModel3D` and `addImpostor3D`. Pass the world first to `playClip3D(world, entity, clip)` and the host last to `giveFigures3D(figures, host)`.
+- If you open a renderer without the shell, pass `now` in its options to time frames. In browser setup code, read files with `readAsset(path)` from `@automataframework/shell` and pass the reader to your loaders.
+
+<!-- Public API: 76e44001c57485a5082cd52c6f77e7f38445bf2b32de1d2b743634213e89d91c -->
+
 ### A-10a · Smooth motion between ticks
 
 - The shell blends moving things on fast screens. Pass a point or entity to 2D draws and keep a stable placement or owner for 3D draws. Give each copy of a figure its own entity or a distinct `owner`. For a jump such as a portal, call `simulation.trigger(Events.teleported, undefined)` to draw the new places immediately.
 - Custom hosts can pass `mode` to `startLoop` and report a waiting or frozen tick from `step`. Call `renderer.beforeTick(simulation)` before stepping and pass the draw callback's share to `drawFrame`. Omit it for a capture of the newest tick.
+- In `onPrepare`, use `renderer.previous(source, copy, identity, sampling)` to read the previous transform. Use a stable copy function. The default `'live'` reads the source before each tick. Pass `'frame'` for values created during drawing so catch-up ticks discard stale transforms. `renderer.development` enables diagnostics for ambiguous figure draws.
 
-<!-- Public API: 99a587f631070fb6990037a8f5ef972cffc97899e28791bf2100bcc33445289b -->
+<!-- Public API: 485393faa9c07fb114b9b9a039568eaabd2df1a42c7e645d7f9dc2f4ba93f48c -->
 
 ### A-10 · Start 3D games with a renderer module
 
@@ -17,7 +31,7 @@
 - Move `Stage3D.draw` and game draw callbacks to `onPrepare(simulation, renderer)` or `onDraw(renderer)`. Pass `renderer` first to `clear3D`, `camera3D`, `light3D`, `beautify3D`, `drawBox3D`, `drawPlane3D`, `drawCapsule3D`, `drawModel3D`, `drawScene3D`, `drawLandingMark3D`, `drawPuff3D`, `drawFigure3D`, `listenFromShot3D` and core's `listenFrom3D`. To check the same listener, pass the renderer to `hasListener3D`. For figures, pass an entity or pose, change `color: 0xffeedd` to `colour: '#ffeedd'` and use an object for `tag`.
 - For low-level renderers, import `openBackend3D`, `meshSurface3D`, `splatSurface3D`, `resources3D`, `uniformPool3D`, `boneRowsGLSL`, `boneRowsWGSL`, `boneRowPool3D` and `BoneRowPool3D` from `@automataframework/3d/gpu` inside renderer setup. Game definitions can now load in plain Node.
 
-<!-- Public API: c4d1c98e2c9f8ba85f2521b7dac419278bcda07540f4668fcad7b22d553ff3a8 -->
+<!-- Public API: 721c38f96faaf22982127b237fd144309be3e9ef1fbdb7b00a65604de4a20773 -->
 
 ### A-09 · 3D lighting imports
 
@@ -26,7 +40,7 @@
   `@automataframework/3d/vintage` and `@automataframework/3d/modern`, respectively.
   Keep the same exported names. Import only the looks your game uses.
 
-<!-- Public API: a52151ce2584069f504a4032754e4879d57a4eff9e6b2a7c962b30ce13d06b58 -->
+<!-- Public API: 121d469f793717c0b823e2ff5c2eac50bbd05fd0b6cf926943cb27f96991f767 -->
 
 ### A-08 · Breaking changes to 2D games and stage quality
 
@@ -34,6 +48,7 @@
   Import `defineGame` from `@automataframework/core` and `module2D` from `@automataframework/2d`.
   Start the game with `startGame(game)` from `@automataframework/shell`. Pass `pixelArt` or
   `canvas` to `module2D` if needed. Read the stage with `renderer.shared(stage2D)`.
+  If you call `openRenderer` directly and the manifest lists images, supply `options.read`.
 - Move drawing into `systems.onPrepare` callbacks that receive `(simulation, renderer)`.
   Pass the renderer first, as in `drawRect2D(renderer, x, y, width, height, color)` and
   `view2D(renderer)`. You can pass an entity or a point in place of the two coordinates.
@@ -41,5 +56,12 @@
 - Replace `stage.quality(2)` with `stage.looks?.setQuality('medium')`. Custom stages expose
   supported names through `stage.looks.qualities()`. The names are `low`, `medium`, `high`
   and `ultra`. Saved levels 1, 2 and 3 still load as low, medium and high.
+- Call `orderProblemDetails(game)` to check system order across the game and its modules.
+  It returns problems by schedule. The two-argument form still checks a single group.
 
-<!-- Public API: 64a7e4aa177117b6d578bf416a0b6af2851acba5af2c18ed9f9ef18ef4e813cd -->
+<!-- Public API: 8b256d8852c55f2e53ab6a458de1ee1dbb73335ab2cd3f1706c59a4f2d6b3056 -->
+
+### Palette selection
+
+- Replace `toPalette(picture)` with `toPalette(picture, palette)`. Pass a list of hex colours
+  or import the `resurrect64` preset from `@automataframework/art`.

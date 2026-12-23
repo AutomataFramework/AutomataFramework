@@ -318,7 +318,7 @@ Leave both fields out to keep the starter’s page unchanged.
 
 ## Saves
 
-`createSaves(store, gameId, now, version)` keeps a game's four slots, `auto` and `1` to `3`, behind a small
+`createSaves(store, gameId, now, version, host)` keeps a game's four slots, `auto` and `1` to `3`, behind a small
 key-value store (`browserStore()` in the browser). A save file is plain JSON:
 
 ```json
@@ -422,7 +422,7 @@ and the player leaves and rejoins the active players as the card opens and close
 ## Loading extensions
 
 List each extension once in `automata.json`, for example `"extensions": ["weather"]`.
-Pass the matching objects to `loadGame(read, context, { extensions: [weather] })`.
+Pass the matching objects to `loadGame(read, host, { extensions: [weather] })`.
 Leaving the list out gives an empty list. The loader reports mismatches and missing
 dependencies before reading content files.
 

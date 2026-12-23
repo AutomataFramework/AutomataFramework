@@ -46,7 +46,7 @@ const source = join(import.meta.dir, '../../../src')
 
 test('no helper uses a trig, power, log or hypot call, `**`, Math.random or a clock', () => {
   const helpers = readdirSync(join(source, 'numbers')).map((file) => 'numbers/' + file)
-  const found = [...helpers, 'requests/hints.ts', 'runtime/random.ts'].flatMap((file) =>
+  const found = [...helpers, 'requests/hints.ts'].flatMap((file) =>
     [...withoutComments(readFileSync(join(source, file), 'utf8')).matchAll(new RegExp(forbidden, 'g'))].map((m) => [
       file,
       m[0],

@@ -1,6 +1,13 @@
 import { testSimulation } from '../../../../../tests/lib/simulation.ts'
 import { expect, test } from 'bun:test'
-import { type Game, createSimulationHost, newState, step, takeCheckpoint } from '@automataframework/core'
+import {
+  type Game,
+  createSimulationHost,
+  newState,
+  step,
+  takeCheckpoint,
+  type SimulationHost,
+} from '@automataframework/core'
 import { fadeable3D, fadeSweep3D } from '@automataframework/3d/scene'
 import { followRoute2D, requestRoute } from '@automataframework/extensions/paths'
 import { finalDone } from '@automataframework/extensions/goals'
@@ -76,7 +83,7 @@ test('RST-19 a walker reaches each named sector across a door, sloped floor and 
   }
 })
 const engine = await loadPhysics3D()
-function isolated(check: (own: import('@automataframework/core').SimulationHost) => void) {
+function isolated(check: (own: SimulationHost) => void) {
   const context = createSimulationHost()
   try {
     check(context)

@@ -6,7 +6,7 @@ List the features in `automata.json` and pass their descriptors to core.
 import { life } from '@automataframework/extensions/life'
 import { levels, canAutosave } from '@automataframework/extensions/levels'
 
-await loadGame(read, context, { extensions: [life, levels] })
+await loadGame(read, host, { extensions: [life, levels] })
 ```
 
 For this example use `"extensions": ["life", "levels"]` and set `game.canAutosave = canAutosave`

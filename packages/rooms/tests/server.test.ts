@@ -96,9 +96,11 @@ test('local WebSockets carry a match through a lost line, resync and both ending
       first.send(inputs(tick))
       back.send(inputs(tick))
       await Promise.all([first.next('inputs'), back.next('inputs')])
-      if (tick < 33) return play(tick + 1)
+      if (tick < 32) return play(tick + 1)
     }
     await play(2)
+    // Cross holdMs after both acknowledgements so the server cannot end the game mid-tick.
+    time += 2000
     expect((await first.next('ended')).why).toBe('onlineTooFew')
     expect(
       (

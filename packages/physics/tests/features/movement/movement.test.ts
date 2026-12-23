@@ -1,5 +1,12 @@
 import { expect, test } from 'bun:test'
-import { createSimulationHost, newState, step, ticksPerSecond, type Vector3D } from '@automataframework/core'
+import {
+  createSimulationHost,
+  newState,
+  step,
+  ticksPerSecond,
+  type Vector3D,
+  type SimulationHost,
+} from '@automataframework/core'
 import {
   addBody3D,
   bodyVelocity3D,
@@ -20,13 +27,13 @@ import { start, idle, point } from '../../lib/physics.ts'
 const rules = movement3D({}).movement
 const right = { x: 1, y: 0, z: 0 }
 const rest = { x: -3, y: 1.1, z: 0 }
-const speed = (own: import('@automataframework/core').SimulationHost) => bodyVelocity3D(own, 'player')
-const position = (own: import('@automataframework/core').SimulationHost) => bodyPosition3D(own, 'player')
+const speed = (own: SimulationHost) => bodyVelocity3D(own, 'player')
+const position = (own: SimulationHost) => bodyPosition3D(own, 'player')
 type Input = Parameters<typeof moveFloatingCapsule3D>[2]
 function run(
   check: (
     advance: (ticks: number, input?: Partial<Input>, settings?: MovementSettings3D) => FloatingCapsule3D,
-    own: import('@automataframework/core').SimulationHost,
+    own: SimulationHost,
   ) => void,
   origin: Vector3D = rest,
 ) {

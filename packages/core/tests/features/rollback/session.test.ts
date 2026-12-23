@@ -1,10 +1,17 @@
 import { expect, test } from 'bun:test'
 import {
+  type Entity,
   type Game,
   type Play,
   type PlayerInput,
   type RollbackMessage,
   createRollbackSession,
+  defineGame,
+  drawFrame,
+  engineFor,
+  gameFromPlan,
+  openRenderer,
+  position2D,
   hashState,
   heldTicks,
   isDown,
@@ -279,4 +286,64 @@ test('a turned device sends no actions and returns on the next ordinary input', 
   expect(session.state.game.total).toBe(0)
   expect(replayPlay(game, session.play()).same).toBe(true)
   session.context.destroy()
+})
+
+const sample = (point: { x: number }) => point.x
+const location = (actor: Entity) => actor.get(position2D)!.x
+
+test('corrected ticks keep entity and camera motion but a loaded memento cuts both', async () => {
+  let picture: number[] = []
+  const source = defineGame<[], { point: { x: number } }>({
+    traits: [position2D],
+    start(_start, simulation) {
+      simulation.spawn(position2D({ x: 0, y: 0 }))
+      return { point: { x: 0 } }
+    },
+    systems: {
+      onTick: [
+        (simulation) => {
+          const { point } = simulation.game
+          point.x += isDown(simulation, 'jump', 1) ? 10 : 2
+          simulation.query(position2D)[0]!.set(position2D, { x: point.x })
+        },
+      ],
+      onPrepare: [
+        (view, renderer) => {
+          const { point } = view.game
+          const actor = view.query(position2D)[0]!
+          const previous = [
+            renderer.previous(actor, location),
+            renderer.previous({ x: point.x }, sample, 'camera', 'frame'),
+            renderer.previous(point, sample),
+          ]
+          picture = previous.map((from) => point.x + ((from ?? point.x) - point.x) * (1 - renderer.tickProgress))
+        },
+      ],
+    },
+  })
+  const { plan } = await engineFor(source).build()
+  const renderer = await openRenderer(plan, { parent: {} as HTMLElement })
+  const rendered = gameFromPlan(source, plan, renderer)
+  const session = createRollbackSession(rendered, start, { place: 0 })
+  const frame = () => drawFrame(rendered, session.state, 0, 0.5)
+  try {
+    for (let tick = 0; tick < 4; tick++) {
+      session.advance(read)
+      frame()
+    }
+    expect(picture).toEqual([7, 7, 7])
+    session.receive(remote(2, jump, idle))
+    session.advance(read)
+    frame()
+    expect(session.rollbacks).toBe(1)
+    expect(session.state.game.point.x).toBe(18)
+    expect(picture).toEqual([17, 13, 18])
+    session.restore(session.capture(), [])
+    session.advance(read)
+    frame()
+    expect(picture).toEqual([18, 18, 18])
+  } finally {
+    session.context.destroy()
+    plan.destroy()
+  }
 })

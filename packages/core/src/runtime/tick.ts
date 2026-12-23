@@ -77,7 +77,7 @@ export function step<GameState>(
       for (const { id } of state.players) if (game.holds(state, id)) (held ??= [])[id] = true
     }
     const run = gameRun(game, state)
-    if (!state.outcome) game[sampleTick]?.(run.simulation)
+    if (!state.outcome && !run.correcting) game[sampleTick]?.(run.simulation)
     run.beginTick()
     setInputs(own, inputs, held)
     const { seen } = own

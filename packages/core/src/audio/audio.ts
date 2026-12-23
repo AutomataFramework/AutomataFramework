@@ -5,7 +5,7 @@ import { clamp } from '../numbers/numbers.ts'
 import { hostOf, type SimulationHost as GameContext } from '../world/host.ts'
 import { type Order, createDirector, fadeLevel } from '../requests/director.ts'
 import { type QueuedTrack, takeSounds } from '../requests/queue.ts'
-import { seededRandom } from '../runtime/random.ts'
+import { seededRandom } from '../numbers/random.ts'
 import { createVoices, pitchSpread } from './voices.ts'
 
 type Bus = 'master' | 'music' | 'effects' | 'background'

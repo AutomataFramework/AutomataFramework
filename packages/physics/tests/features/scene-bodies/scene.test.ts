@@ -1,5 +1,5 @@
 import { test, expect } from 'bun:test'
-import { step, hashState, restoreState, serialize } from '@automataframework/core'
+import { step, hashState, restoreState, serialize, type SimulationHost } from '@automataframework/core'
 import { sceneKind3D, resolveScene3D, openScene3D, changeObject3D } from '@automataframework/3d/scene'
 import {
   addSceneBodies3D,
@@ -18,7 +18,7 @@ import raw from '../../fixtures/wall-and-trigger/scene.json' with { type: 'json'
 import config from '../../fixtures/wall-and-trigger/physics.json' with { type: 'json' }
 const engine = await loadPhysics3D()
 const scene = sceneKind3D({ components: physicsComponents3D }).parse(raw)
-function shoot(own: import('@automataframework/core').SimulationHost, id: string, x: number) {
+function shoot(own: SimulationHost, id: string, x: number) {
   addBody3D(
     own,
     id,
@@ -145,8 +145,7 @@ for (const fresh of [false, true]) {
       const target = fresh ? fallingBox(engine) : original
       try {
         const state = openScene3D(scene)
-        const sync = (own: import('@automataframework/core').SimulationHost) =>
-          addSceneBodies3D(own, resolveScene3D(scene, state))
+        const sync = (own: SimulationHost) => addSceneBodies3D(own, resolveScene3D(scene, state))
 
         startPhysics3D(original.own, engine, settings)
         sync(original.own)

@@ -1,4 +1,3 @@
-import { clamp } from '../numbers/numbers.ts'
 import { createSimulationHost, type SimulationHost } from '../world/host.ts'
 import type { State } from '../world/types.ts'
 import { runGroup } from '../schedule/system-groups.ts'
@@ -7,6 +6,7 @@ import { planOf, stopAll } from '../engine/plan.ts'
 import type { EnginePlan, Renderer, RendererKey, RendererOptions, Simulation } from '../engine/types.ts'
 import { motionHistory } from './motion.ts'
 import { hashJson } from '../lib/hash-json.ts'
+import { clamp } from '../numbers/numbers.ts'
 import { checking, runOf } from './run.ts'
 
 const host = Symbol('renderer context')
@@ -63,7 +63,7 @@ export async function openRenderer(plan: EnginePlan, options: RendererOptions): 
       check()
       history.begin(run.view, run.continuity)
       milliseconds = time
-      tickProgress = clamp(progress)
+      tickProgress = clamp(progress, 0, 1)
     },
     shared<Value>(key: RendererKey<Value>): Value {
       check()

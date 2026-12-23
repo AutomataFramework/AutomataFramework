@@ -9,6 +9,7 @@ import {
   serialize,
   type WorldAsk3D,
   type WorldQuery3D,
+  type SimulationHost,
 } from '@automataframework/core'
 import {
   addBody3D,
@@ -23,7 +24,7 @@ import { fallingBoxes } from '../../fixtures/falling-boxes/game.ts'
 import { fallingBox, point } from '../../lib/physics.ts'
 
 const engine = await loadPhysics3D()
-function room(check: (query: WorldQuery3D, own: import('@automataframework/core').SimulationHost) => void) {
+function room(check: (query: WorldQuery3D, own: SimulationHost) => void) {
   const box = fallingBox(engine)
   try {
     startPhysics3D(box.own, engine, { layers: ['deck'] })

@@ -9,6 +9,7 @@ import {
   serialize,
   restoreState,
   hashState,
+  type SimulationHost,
 } from '@automataframework/core'
 import {
   bodyPosition3D,
@@ -23,7 +24,7 @@ import { idle, point, start } from '../../lib/physics.ts'
 
 function run(
   game: ReturnType<typeof groundGame>,
-  check: (advance: (ticks: number) => FloatingCapsule3D, own: import('@automataframework/core').SimulationHost) => void,
+  check: (advance: (ticks: number) => FloatingCapsule3D, own: SimulationHost) => void,
 ) {
   const own = createSimulationHost()
   try {
@@ -36,7 +37,7 @@ function run(
     own.destroy()
   }
 }
-const position = (own: import('@automataframework/core').SimulationHost) => bodyPosition3D(own, 'player')
+const position = (own: SimulationHost) => bodyPosition3D(own, 'player')
 
 test('PHY-29 a drop settles in under a second and stays exactly still', () => {
   run(groundGame({ x: -2, y: 2, z: 0 }), (advance, own) => {

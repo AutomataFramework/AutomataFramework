@@ -1,4 +1,4 @@
-import type { Game, Vector3D } from '@automataframework/core'
+import type { Game, Vector3D, SimulationHost } from '@automataframework/core'
 import {
   addBody3D,
   addFloatingCapsule3D,
@@ -13,15 +13,7 @@ import {
 
 const engine = await loadPhysics3D()
 
-function floor(
-  own: import('@automataframework/core').SimulationHost,
-  id: string,
-  x: number,
-  y: number,
-  width: number,
-  z = 0,
-  angle = 0,
-) {
+function floor(own: SimulationHost, id: string, x: number, y: number, width: number, z = 0, angle = 0) {
   addBody3D(
     own,
     id,

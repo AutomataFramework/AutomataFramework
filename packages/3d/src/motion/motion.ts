@@ -49,7 +49,7 @@ const copyPlacement = (source: Placement3D) => ({
 
 export function placementAt(renderer: Renderer, kind: string, source: Placement3D) {
   const key = source.owner === undefined ? source : kind + ':' + source.owner
-  const from = renderer.previous(source, copyPlacement, key)
+  const from = renderer.previous(source, copyPlacement, key, 'frame')
   return !from || renderer.tickProgress === 1 ? source : { ...source, ...blend(from, source, renderer.tickProgress) }
 }
 
@@ -65,19 +65,52 @@ export function matrixAt(from: Matrix4, to: Matrix4, share: number) {
 
 const copyWorld = (world: Matrix4) => world.slice()
 export function worldAt(renderer: Renderer, path: string, world: Matrix4) {
-  const from = renderer.previous(world, copyWorld, path)
+  const from = renderer.previous(world, copyWorld, path, 'frame')
   return from ? matrixAt(from, world, renderer.tickProgress) : world
 }
 
-const copyLamp = (lamp: { position3D: Vector3D }) => ({ ...lamp.position3D })
-export function lampAt<Lamp extends { position3D: Vector3D }>(renderer: Renderer, lamp: Lamp) {
-  const from = renderer.previous(lamp, copyLamp)
-  return !from || renderer.tickProgress === 1
-    ? lamp
-    : { ...lamp, position3D: between(from, lamp.position3D, renderer.tickProgress) }
+const vertical = { x: 0, y: 1, z: 0 }
+const copyVector = (point: Vector3D) => ({ ...point })
+
+function directionAt(from: Vector3D, to: Vector3D, share: number) {
+  const start = normalize3D(from)
+  const end = normalize3D(to)
+  const cosine = dot3D(start, end)
+  const normal = cross3D(start, end)
+  const sine = length3D(normal)
+  if (sine === 0 && cosine >= 0) return to
+  // Opposite directions have no unique plane of rotation.
+  const axis = sine ? normal : cross3D(start, Math.abs(start.y) < 0.9 ? vertical : { x: 1, y: 0, z: 0 })
+  const tangent = normalize3D(cross3D(axis, start))
+  const angle = Math.atan2(sine, cosine) * share
+  return add3D(scale3D(start, Math.cos(angle)), scale3D(tangent, Math.sin(angle)))
 }
 
-const vertical = { x: 0, y: 1, z: 0 }
+export function sunlightAt(renderer: Renderer, direction: Vector3D) {
+  const from = renderer.previous(direction, copyVector, 'sun', 'frame')
+  return !from || renderer.tickProgress === 1 ? direction : directionAt(from, direction, renderer.tickProgress)
+}
+
+export function contactAt(renderer: Renderer, point: Vector3D) {
+  const from = renderer.previous(point, copyVector)
+  return !from || renderer.tickProgress === 1 ? point : between(from, point, renderer.tickProgress)
+}
+
+type LampSource = { id?: string; position3D: Vector3D; cone?: { direction3D: Vector3D } }
+const copyLamp = (lamp: LampSource) => ({
+  position3D: copyVector(lamp.position3D),
+  direction: lamp.cone && copyVector(lamp.cone.direction3D),
+})
+export function lampAt<Lamp extends LampSource>(renderer: Renderer, lamp: Lamp) {
+  const from = renderer.previous(lamp, copyLamp, lamp.id ?? lamp, lamp.id === undefined ? 'live' : 'frame')
+  const share = renderer.tickProgress
+  if (!from || share === 1) return lamp
+  const placed = { ...lamp, position3D: between(from.position3D, lamp.position3D, share) }
+  if (from.direction && lamp.cone)
+    placed.cone = { ...lamp.cone, direction3D: directionAt(from.direction, lamp.cone.direction3D, share) }
+  return placed
+}
+
 function orientation(shot: Shot3D) {
   const back = normalize3D(subtract3D(shot.position3D, shot.target3D))
   const right = normalize3D(cross3D(shot.up3D ?? vertical, back))
@@ -93,7 +126,7 @@ const copyCamera = (shot: Shot3D) => ({
 })
 const distance = (shot: Shot3D) => length3D(subtract3D(shot.target3D, shot.position3D))
 export function cameraAt(renderer: Renderer, shot: Shot3D) {
-  const from = renderer.previous(shot, copyCamera, 'camera')
+  const from = renderer.previous(shot, copyCamera, 'camera', 'frame')
   const share = renderer.tickProgress
   if (!from || share === 1) return shot
   const before = orientation(from)

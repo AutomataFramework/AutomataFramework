@@ -37,7 +37,9 @@ export type { Serialized } from './runtime/serialize.ts'
 export { rendererHost } from './simulation/renderer.ts'
 export { createSimulationHost, hostOf } from './world/host.ts'
 export type { SimulationHost } from './world/host.ts'
-export { position2D, relation, trait } from './world/traits.ts'
+export { position2D, relation, subjectName, inScene, trait } from './world/traits.ts'
+export type { RequiredTraits } from './world/required-traits.ts'
+export { findSubject, placeSubject } from './subjects/find.ts'
 export { entitiesOf, entityCounts, restore, snapshot } from './world/snapshot.ts'
 export type { Entities } from './world/snapshot.ts'
 // The ECS types a game's code names, so it needs no import of its own from Koota.
@@ -234,7 +236,7 @@ export { srgbToLinear, brightness, oklab } from './colour/colour.ts'
 
 export { defineGame, type GameDefinition, type SharedThings, type ObjectsOf } from './engine/definition.ts'
 export { gameFromPlan } from './runtime/game.ts'
-export { engineFor, orderProblemDetails } from './runtime/definition.ts'
+export { engineFor, orderProblemDetails, planFor } from './runtime/definition.ts'
 export { createEngine, group } from './engine/plan.ts'
 export { shared, sharedObject, sharedCache, effect, rendererShared, event, observe, Events } from './engine/keys.ts'
 export type {
@@ -253,6 +255,11 @@ export type {
   EffectKey,
   EventKey,
   Observer,
+  Impact,
+  Subject,
+  FoundSubject,
+  PlayerSubject,
+  SubjectFinder,
   SystemGroup,
   Systems,
   GroupOptions,

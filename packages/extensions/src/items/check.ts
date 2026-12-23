@@ -9,6 +9,10 @@ export const check: NonNullable<Extension['check']> = {
       return placed(file, itemsProblems(data, images(manifest)))
     })
   },
+  *triggers(file) {
+    if (file.kind !== 'items') return
+    for (const { id, use } of (file.value as ItemsFile).items) if (use) yield `item.${id}`
+  },
   *words(file) {
     if (file.kind !== 'items') return
     const data = file.value as ItemsFile

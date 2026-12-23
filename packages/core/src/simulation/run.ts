@@ -1,12 +1,12 @@
 import { checking, mode } from '../schedule/changes.ts'
 import { contentSet } from '../content/load-game-content.ts'
 import { Events } from '../engine/keys.ts'
+import { eventTrigger } from '../events/observers.ts'
 import { planOf } from '../engine/plan.ts'
 import type { EnginePlan, Simulation, SimulationView, SimulationState, EffectKey, SharedKey } from '../engine/types.ts'
 import type { ContentKind } from '../content-set/registry.ts'
 import type { ContentSet } from '../content-set/snapshot.ts'
 import { changedContent } from '../content-set/snapshot.ts'
-import { synchronous } from '../schedule/system-groups.ts'
 import {
   type SimulationHost,
   type Inputs,
@@ -15,7 +15,10 @@ import {
   existingWorld,
   restartSimulation,
   bindHost,
+  setWorldRules,
 } from '../world/host.ts'
+import { checkWorldTraits } from '../world/world.ts'
+import { checkGiven } from '../world/traits.ts'
 import { type Entities, restore, snapshot, entitiesOf } from '../world/snapshot.ts'
 import type { Start } from '../world/types.ts'
 import { inputFrame, startingPlayers, setInputs } from './input.ts'
@@ -55,7 +58,7 @@ export function makeRun<GameState>(
   legacy?: SimulationHost,
 ) {
   const own = legacy ?? createSimulationHost()
-  const { schedule, observers, own: track } = planOf(plan)
+  const { schedule, own: track } = planOf(plan)
   let state = initial
   let continuity = 0
   let status: 'ready' | 'running' | 'shut down' | 'destroyed' = 'ready'
@@ -145,19 +148,13 @@ export function makeRun<GameState>(
     },
     spawn(...traits) {
       check()
-      for (const item of traits) {
-        const trait = Array.isArray(item) ? item[0] : 'relation' in item ? item.relation : item
-        const name = 'traitName' in trait ? String(trait.traitName) : 'unnamed'
-        if (!Object.is(plan.traits.get(name), trait))
-          throw Error(`Register trait "${name}" with engine.traits() before spawning it.`)
-      }
+      checkGiven(traits, plan.traits)
       return own.world.spawn(...traits)
     },
     trigger(event, payload, target) {
       check()
       if (event === Events.teleported || event === Events.contentReloaded) continuity++
-      for (const observer of observers)
-        if (observer.event === event) synchronous(observer.run(simulation, payload, target), event.name)
+      notify(event, payload, target)
     },
     emit(key, item) {
       check()
@@ -168,6 +165,13 @@ export function makeRun<GameState>(
     [Symbol.dispose]: destroy,
   }
   const store = resources(simulation)
+  const notify = eventTrigger(simulation as Simulation)
+  setWorldRules(own, {
+    traits: plan.traits,
+    requiredTraits: plan.requiredTraits,
+    added: (entity) => simulation.trigger(Events.entityAdded, { entity }, entity),
+    removed: (entity) => simulation.trigger(Events.entityRemoved, { entity }, entity),
+  })
   const untrack = track(simulation)
   own.parts.set(active, simulation)
   own.plan = plan
@@ -240,6 +244,9 @@ export function makeRun<GameState>(
       status = 'running'
       try {
         schedule.onTick.run(view, undefined, undefined, simulation)
+        // Koota's own `entity.add` does not pass through `spawn`.
+        const world = existingWorld(own)
+        if (world) checkWorldTraits(world)
         state.tick++
         finish()
       } finally {

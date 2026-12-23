@@ -5,13 +5,18 @@ import { createSimulationHost } from '../world/host.ts'
 import { snapshotOf } from '../content-set/snapshot.ts'
 import { compile, scheduleEntries } from '../schedule/compile.ts'
 import { ordered, synchronous } from '../schedule/system-groups.ts'
-import type { NamedTrait } from '../world/traits.ts'
+import { type NamedTrait, engineTraits } from '../world/traits.ts'
+import { requiredTraits } from '../world/required-traits.ts'
+import { Events } from './keys.ts'
 import type {
   Engine,
   EnginePlan,
+  EventKey,
   Module,
   Observer,
+  PlayerSubject,
   Registration,
+  SubjectFinder,
   Systems,
   VersionStep,
   GroupOptions,
@@ -88,7 +93,7 @@ export function stopAll(items: Iterable<() => void>) {
 
 type PlanOptions = Pick<
   GameDefinition,
-  'id' | 'version' | 'shared' | 'player' | 'scenes' | 'actions' | 'holds' | 'command' | 'systems'
+  'id' | 'version' | 'shared' | 'scenes' | 'actions' | 'holds' | 'command' | 'systems'
 >
 const details = Symbol('engine plan')
 type Lifetime = { destroy(): void }
@@ -97,6 +102,8 @@ type Registrations = {
   traits: NamedTrait[]
   keys: Registration[]
   observers: Observer<unknown>[]
+  player?: PlayerSubject
+  subjects: SubjectFinder[]
   kinds: ContentKind[]
   versions: VersionStep[]
 }
@@ -117,6 +124,12 @@ export function makePlan(modules: Module[], entries: Registrations, game: PlanOp
   })
   const live = new Set<Lifetime>()
   let destroyed = false
+  const traits = table(
+    [...engineTraits, ...entries.traits.filter((trait) => !engineTraits.includes(trait))],
+    (trait) => trait.traitName,
+    'trait',
+  )
+  const observers = Map.groupBy(entries.observers, (observer) => observer.event)
   const versions = Object.freeze(entries.versions.map((step) => Object.freeze({ ...step })))
   const plan = {
     id: game.id ?? (names.join('+') || 'game'),
@@ -125,13 +138,21 @@ export function makePlan(modules: Module[], entries: Registrations, game: PlanOp
     moduleNames: names,
     order,
     versions,
-    traits: table(entries.traits, (trait) => trait.traitName, 'trait'),
+    traits,
+    requiredTraits: requiredTraits(traits),
+    events: table(
+      [...new Set<EventKey<unknown>>([...Object.values(Events), ...observers.keys()])],
+      (key) => key.name,
+      'event',
+    ),
+    ...(entries.player !== undefined && { player: entries.player }),
+    subjects: Object.freeze([...entries.subjects]),
     kinds: table(entries.kinds, (kind) => kind.name, 'content kind'),
     [details]: {
       game,
       schedule,
       keys: table(entries.keys, (key) => key.name, 'shared name'),
-      observers: entries.observers,
+      observers: observers as ReadonlyMap<EventKey<unknown>, readonly Observer<unknown>[]>,
       open: modules.flatMap((module) => (module.openRenderer ? [module.openRenderer.bind(module)] : [])),
       own(item: Lifetime) {
         if (destroyed) throw Error(`Engine plan "${plan.id}" is destroyed.`)
@@ -168,10 +189,21 @@ export function createEngine(): Engine {
 export function builder(game: PlanOptions = {}) {
   const modules: Module[] = []
   const callers = new Map<string, string>()
-  const entries: Registrations = { systems: [], keys: [], traits: [], observers: [], versions: [], kinds: [] }
+  const entries: Registrations = {
+    systems: [],
+    keys: [],
+    traits: [],
+    observers: [],
+    subjects: [],
+    versions: [],
+    kinds: [],
+  }
   let stage: 'adding' | 'building' | 'frozen' = 'adding'
-  function register<Value>(list: Value[], values: readonly Value[]) {
+  function open() {
     if (stage === 'frozen') throw Error('This engine is built. Create another engine to add more.')
+  }
+  function register<Value>(list: Value[], values: readonly Value[]) {
+    open()
     list.push(...values)
     return engine
   }
@@ -190,6 +222,13 @@ export function builder(game: PlanOptions = {}) {
     traits: (...traits) => register(entries.traits, traits),
     shared: (...keys) => register(entries.keys, keys),
     observers: (...observers) => register(entries.observers, observers),
+    player(subject) {
+      open()
+      if (entries.player !== undefined) throw Error('The engine already has a player. Give one `player` line.')
+      entries.player = subject
+      return engine
+    },
+    subjects: (...finders) => register(entries.subjects, finders),
     systems: (list) => register(entries.systems, [list as Systems]),
     kinds: (...kinds) => register(entries.kinds, kinds),
     versions: (...steps) => register(entries.versions, steps),

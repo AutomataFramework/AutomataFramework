@@ -1,4 +1,3 @@
-import type { Entity } from 'koota'
 import type { ZodType } from 'zod'
 import type { ContentKind } from '../content-set/registry.ts'
 import type { DeepReadonly } from '../content-set/snapshot.ts'
@@ -10,9 +9,11 @@ import type {
   Module,
   Observer,
   PlainData,
+  PlayerSubject,
   SharedKey,
   Simulation,
   SimulationView,
+  Subject,
   Systems,
   VersionStep,
 } from './types.ts'
@@ -25,7 +26,6 @@ export type ObjectsOf<GameState> = {
   [Key in keyof GameState as GameState[Key] extends object ? Key : never]: GameState[Key]
 }
 
-type Subject = Entity | string
 type ActionCall = {
   readonly player?: number
   readonly subject?: Subject
@@ -54,7 +54,7 @@ export type GameDefinition<GameState = unknown> = {
   readonly version?: number
   readonly modules?: readonly Module[]
   readonly shared?: readonly SharedKey<object>[]
-  readonly player?: string | ((simulation: SimulationView, player: number) => Subject | undefined)
+  readonly player?: PlayerSubject
   readonly traits?: readonly NamedTrait[]
   readonly systems?: Systems<GameState>
   readonly observers?: readonly Observer<unknown>[]

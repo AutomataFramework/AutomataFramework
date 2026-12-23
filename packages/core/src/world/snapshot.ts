@@ -1,23 +1,13 @@
-import { $internal, type Entity, IsExcluded, type World } from 'koota'
-import { type NamedTrait, nameOf, namedTraits } from './traits.ts'
-import { creationOrder } from './world.ts'
+import { $internal, type Entity, type World } from 'koota'
+import { type NamedTrait, checkListed, namedTraits } from './traits.ts'
+import { creationOrder, heldIn, quietly } from './world.ts'
 
 /** A world's entities as plain JSON: one object per entity, its trait values keyed by the trait's name. */
 export type Entities = Record<string, unknown>[]
 
 type Table = ReadonlyMap<string, NamedTrait>
 function unnamed(world: World, table?: Table): void {
-  for (const made of world.traits) {
-    const name = nameOf(made)
-    if (made === IsExcluded || (name !== undefined && (!table || table.has(name)))) continue
-    if (name !== undefined)
-      throw new Error(
-        `The game uses the trait "${name}" but does not list it, so saves and replays cannot keep it. Add it to \`traits\` in the game or its module.`,
-      )
-    throw new Error(
-      "The game's world has a trait made without a name, so saves and replays cannot keep it. Make it with `trait('name', { ... })` from @automataframework/core.",
-    )
-  }
+  checkListed(world.traits, heldIn(world), table)
   const own = world[$internal].worldEntity
   if (own !== null && namedTraits(table?.values() ?? world.traits).some((named) => own.has(named.trait)))
     throw new Error('A trait was added to the world itself, which saves cannot keep. Add it to an entity instead.')
@@ -73,17 +63,26 @@ function withNewNames(record: Record<string, unknown>, named: Map<string, unknow
   )
 }
 
+const byName = (traits: Parameters<typeof namedTraits>[0]) =>
+  new Map(namedTraits(traits).map((entry) => [entry.name, entry]))
+
 /**
  * Empties `world` and rebuilds it from `saved`, so its snapshot is the same bytes again. A trait name the game no
  * longer has is a problem with the file, given back as a sentence.
  */
 export function restore(world: World, saved: Entities, table?: Table): { ok: true } | { ok: false; missing: string } {
-  const named = new Map(namedTraits(table?.values() ?? world.traits).map((entry) => [entry.name, entry]))
+  const named = byName(table?.values() ?? world.traits)
   const entities = saved.map((record) => withNewNames(record, named))
   for (const record of entities) {
     const missing = Object.keys(record).find((name) => !named.has(name))
     if (missing !== undefined) return { ok: false, missing }
   }
+  // A saved entity comes back exactly as written, so no default is added and no observer hears of it.
+  quietly(world, () => rebuild(world, entities, named))
+  return { ok: true }
+}
+
+function rebuild(world: World, entities: Entities, named: ReturnType<typeof byName>) {
   world.reset()
   const made = entities.map(() => world.spawn())
   entities.forEach((record, index) => {
@@ -100,7 +99,6 @@ export function restore(world: World, saved: Entities, table?: Table): { ok: tru
       else entity.add(entry.trait(structuredClone(value) as never))
     }
   })
-  return { ok: true }
 }
 
 /** How many entities the world has, and how many have each named trait, by name (`?debug`). */

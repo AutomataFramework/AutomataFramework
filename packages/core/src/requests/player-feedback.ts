@@ -1,5 +1,5 @@
 import type { Simulation } from '../engine/types.ts'
-import { request } from '../simulation/effects.ts'
+import { request } from '../events/effects.ts'
 import { runOf, takeEffects } from '../simulation/run.ts'
 import { playSound } from './position.ts'
 import type { Place, Position } from '../view/stage.ts'

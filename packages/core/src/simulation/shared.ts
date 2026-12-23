@@ -1,4 +1,4 @@
-import { queues } from './effects.ts'
+import { queues } from '../events/effects.ts'
 import { methodsOf } from '../engine/keys.ts'
 import { planOf, stopAll } from '../engine/plan.ts'
 import type { SharedKey, Simulation, SimulationState, Json } from '../engine/types.ts'
@@ -54,18 +54,27 @@ export function resources(simulation: Simulation) {
     for (const [key, value] of live) {
       if (key.scope === 'cache' || inGame.has(key)) continue
       if (key.name === 'physics') {
-        state.physics = methodsOf(key).save(value)
+        state.physics = methodsOf(key).save(value) ?? null
+        continue
+      }
+      const kept = methodsOf(key).save(value)
+      if (kept === undefined) {
+        if (state.shared) delete state.shared[key.name]
+        if (state.shared && !Object.keys(state.shared).length) delete state.shared
         continue
       }
       const data: Record<string, Json> = (state.shared ??= Object.create(null))
-      data[key.name] = methodsOf(key).save(value)
+      data[key.name] = kept
     }
   }
   function savedGame<GameState>(current: GameState): GameState {
     if (!inGame.size) return current
     const saved = { ...current }
     for (const key of inGame) {
-      if (key.scope === 'saved') Reflect.set(saved as object, key.name, methodsOf(key).save(shared(key)))
+      if (key.scope !== 'saved') continue
+      const kept = methodsOf(key).save(shared(key))
+      if (kept === undefined) Reflect.deleteProperty(saved as object, key.name)
+      else Reflect.set(saved as object, key.name, kept)
     }
     return saved
   }

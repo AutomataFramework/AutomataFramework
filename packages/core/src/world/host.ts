@@ -4,7 +4,7 @@ import type { Vector2D } from '../numbers/vector-2d.ts'
 import type { Vector3D } from '../numbers/vector-3d.ts'
 import type { NamedTrait } from './traits.ts'
 import type { Upgrades, VersionStep } from './versions.ts'
-import { createGameWorld } from './world.ts'
+import { type WorldRules, createGameWorld, useWorldRules } from './world.ts'
 
 export type Command = { name: string; params?: Record<string, string | number | boolean> }
 
@@ -55,6 +55,7 @@ export type SystemTimes = { groups: Map<string, number>; sets: Map<string, numbe
 /** Everything one running game owns outside its state. Two hosts on a page share nothing. */
 export type SimulationHost = {
   plan?: SavedPlan
+  worldRules?: WorldRules | undefined
   motion: 0 | 1 | 2
   listener2D?: Listener2D
   listener3D?: Listener3D
@@ -87,6 +88,13 @@ export type SimulationHost = {
 
 export const existingWorld = (own: SimulationHost) => own[slot].made()
 
+/** Applies now, or when the game first uses its world. */
+export function setWorldRules(own: SimulationHost, rules?: WorldRules) {
+  own.worldRules = rules
+  const world = existingWorld(own)
+  if (world) useWorldRules(world, rules)
+}
+
 export function createSimulationHost(): SimulationHost {
   let world: World | undefined
   const made: SimulationHost = {
@@ -117,6 +125,7 @@ export function createSimulationHost(): SimulationHost {
       if (!world) {
         world = createGameWorld()
         bindHost(world, made)
+        useWorldRules(world, made.worldRules)
       }
       return world
     },
@@ -130,6 +139,7 @@ export function restartSimulation(target: SimulationHost): void {
     target.clearParts?.()
   } finally {
     clearInputs(target)
+    setWorldRules(target)
     existingWorld(target)?.reset()
   }
 }

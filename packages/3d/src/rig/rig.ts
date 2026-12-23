@@ -1,9 +1,11 @@
 import { jointLimit3D } from '../geometry/rows.ts'
-import { trait, cross3D, dot3D, length3D, type Vector3D, type Result } from '@automataframework/core'
-import { compose3D, multiply3D, type Matrix4, type Quaternion3D } from '../geometry/matrix.ts'
+import { relation, trait, cross3D, dot3D, length3D, type Vector3D, type Result } from '@automataframework/core'
+import { compose3D, invert3D, multiply3D, type Matrix4, type Quaternion3D } from '../geometry/matrix.ts'
 import { readSkin3D, type SkinModel3D } from '../models/skins.ts'
 import { boneNames3D, type BoneNames3D } from './names.ts'
 
+/** The figure that holds an item. */
+export const attachTo3D = relation('attachTo3D', { exclusive: true })
 export const rig3D = trait('rig3D', () => ({ figure: '', joints: [] as string[] }))
 export type RigJoint3D = {
   name: string
@@ -21,24 +23,6 @@ const vector = (values: ArrayLike<number>, start = 0) => ({
   y: values[start + 1]!,
   z: values[start + 2]!,
 })
-function inverse(matrix: Matrix4) {
-  const first = vector(matrix),
-    second = vector(matrix, 4),
-    third = vector(matrix, 8),
-    position = vector(matrix, 12)
-  const rows = [cross3D(second, third), cross3D(third, first), cross3D(first, second)]
-  const determinant = dot3D(first, rows[0]!)
-  if (!determinant) return
-  const result = new Float32Array(16)
-  for (const [index, row] of rows.entries()) {
-    result[index] = row.x / determinant
-    result[index + 4] = row.y / determinant
-    result[index + 8] = row.z / determinant
-    result[index + 12] = -dot3D(row, position) / determinant
-  }
-  result[15] = 1
-  return result
-}
 export function nodeMatrix3D(node: SkinModel3D['source']['nodes'][number]) {
   if (node.matrix) return new Float32Array(node.matrix)
   const turn = node.rotation
@@ -125,7 +109,7 @@ export function readRig3D(model: SkinModel3D, file: string, names = boneNames3D(
       matrix = multiply3D(nodeMatrix3D(plain), matrix)
     }
     const transform = decompose3D(matrix),
-      bind = inverse(inverseBind)
+      bind = invert3D(inverseBind)
     if (!transform || !bind) return failure(file, 'has a singular transform on ' + name, 'Export nonzero joint scales.')
     order.set(index, joints.length)
     joints.push({ name, parent: order.get(parent)!, ...transform, inverseBind, bind })

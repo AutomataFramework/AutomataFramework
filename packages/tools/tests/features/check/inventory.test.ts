@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { cli, templateGame } from '../../lib/tools.ts'
+import { cli, fires, templateGame } from '../../lib/tools.ts'
 
 const action = (name: string, params: object) => ({ type: 'custom', name, params })
 const item = { id: 'ore', kind: 'tool', icon: 'bag', name: 'gameName', stack: 9 }
@@ -28,6 +28,7 @@ const book = { kind: 'recipes', id: 'book', items: 'pack', name: 'gameName', rec
 
 async function check(...files: { id: string; kind: string; [key: string]: unknown }[]) {
   const dir = templateGame()
+  fires(dir, 'start')
   const top = join(dir, 'public/automata.json')
   const manifest = JSON.parse(readFileSync(top, 'utf8')) as { content: unknown[]; assets: unknown[] }
   manifest.assets.push({ id: 'bag', kind: 'image', path: 'bag.png' })

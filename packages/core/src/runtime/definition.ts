@@ -1,6 +1,6 @@
 import { builder, group } from '../engine/plan.ts'
 import type { GameDefinition, ObjectsOf } from '../engine/definition.ts'
-import type { Engine, TickSystem } from '../engine/types.ts'
+import type { Engine, EnginePlan, TickSystem } from '../engine/types.ts'
 import {
   orderProblemDetails as groupProblems,
   type OrderProblem,
@@ -9,7 +9,6 @@ import {
 } from '../schedule/system-groups.ts'
 import type { ScheduleName } from '../schedule/compile.ts'
 import { runOf } from '../simulation/run.ts'
-import { position2D } from '../world/traits.ts'
 import type { State } from '../world/types.ts'
 
 export function gameBuilder<GameState>(definition: GameDefinition<GameState>): ReturnType<typeof builder> {
@@ -17,6 +16,7 @@ export function gameBuilder<GameState>(definition: GameDefinition<GameState>): R
   const { systems, shared = [], traits = [], update } = definition
   const ticks: TickSystem<GameState>[] = []
   if (update) ticks.push((simulation) => update(simulation.game as ObjectsOf<GameState>, simulation))
+  if (definition.player !== undefined) built.engine.player(definition.player)
   function legacy(phase: 'input' | 'update' | 'late') {
     return group<TickSystem<GameState>>(
       'game.' + phase,
@@ -31,7 +31,7 @@ export function gameBuilder<GameState>(definition: GameDefinition<GameState>): R
   built.engine
     .add(...(definition.modules ?? []))
     .shared(...shared)
-    .traits(...(traits.includes(position2D) ? traits : [position2D, ...traits]))
+    .traits(...traits)
     .observers(...(definition.observers ?? []))
     .kinds(...(definition.kinds ?? []))
     .versions(...(definition.versions ?? []))
@@ -59,6 +59,11 @@ export function gameBuilder<GameState>(definition: GameDefinition<GameState>): R
 
 export function engineFor<GameState>(definition: GameDefinition<GameState>): Engine {
   return gameBuilder(definition).engine
+}
+
+/** The plan with nothing loaded, for a tool that looks at what a game registers. */
+export function planFor<GameState>(definition: GameDefinition<GameState>): EnginePlan {
+  return gameBuilder(definition).prepare().plan
 }
 
 /** Check all four schedules after module registration, before loading assets or opening a renderer. */

@@ -1,7 +1,9 @@
 import { validateData } from './validate.ts'
+import type { Entity } from 'koota'
 import type {
   EffectKey,
   EventKey,
+  Impact,
   Observer,
   PlainData,
   Json,
@@ -61,7 +63,25 @@ export function event<Payload>(name: string): EventKey<Payload> {
 export function observe<Payload>(key: EventKey<Payload>, run: Observer<Payload>['run']): Observer<Payload> {
   return Object.freeze({ event: key, run })
 }
+/** The built-in events. A game declares its own with `event<Impact>('door-slam')`. */
 export const Events = Object.freeze({
   teleported: event<void>('teleported'),
+  entityAdded: event<{ entity: Entity }>('entityAdded'),
+  /** Its traits are gone by now, so the entity only says which one it was. */
+  entityRemoved: event<{ entity: Entity }>('entityRemoved'),
   contentReloaded: event<{ ids: readonly string[] }>('contentReloaded'),
+  sceneStarted: event<{ id: string; scene: string }>('sceneStarted'),
+  sceneStopped: event<{ id: string; scene: string }>('sceneStopped'),
+  tweenFinished: event<{ id: string }>('tweenFinished'),
+  timelineMarker: event<{ id: string; marker: string }>('timelineMarker'),
+  outcomeSet: event<{ outcome: 'win' | 'lose' }>('outcomeSet'),
+  jump: event<Impact>('jump'),
+  land: event<Impact>('land'),
+  step: event<Impact>('step'),
+  dash: event<Impact>('dash'),
+  hit: event<Impact>('hit'),
+  parry: event<Impact>('parry'),
+  hurt: event<Impact>('hurt'),
+  defeat: event<Impact>('defeat'),
+  pickup: event<Impact>('pickup'),
 })

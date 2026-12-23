@@ -1,6 +1,13 @@
-import { rig3D } from '../rig/rig.ts'
+import { attachTo3D, rig3D } from '../rig/rig.ts'
 import { pose3D, clips3D } from '../rig/pose.ts'
-import { group, rendererShared, type Module, type Renderer, type RendererKey } from '@automataframework/core'
+import {
+  group,
+  rendererShared,
+  type Module,
+  type Renderer,
+  type RendererKey,
+  type SimulationView,
+} from '@automataframework/core'
 import { z } from 'zod'
 import { commands3D, drawScene3D } from '../draw/commands.ts'
 import { camerasKind3D } from '../cameras/settings.ts'
@@ -12,6 +19,7 @@ import { resolveScene3D, type ResolvedScene3D } from '../scene/resolve.ts'
 import { readBuiltScene3D } from '../built-scene/read.ts'
 import { readLightField3D } from '../light/field.ts'
 import { lookSettings3D, type LookSettings3D } from '../look/appearance-settings.ts'
+import { sceneSubjects3D } from './subjects.ts'
 import { adapterOf, type LookDefinition3D } from './adapter.ts'
 import type { Surface3D, Stage3D } from '../stage/stage.ts'
 import type { FrameDraws3D } from '../stage/frame.ts'
@@ -73,24 +81,27 @@ async function readScene(manifest: Manifest, read: Reader, id: string) {
   return { light, built: readBuiltScene3D(shell, { light, anatomy }) }
 }
 
-function begin(renderer: Renderer) {
+type Subjects = ReturnType<typeof sceneSubjects3D>
+function begin(simulation: SimulationView, renderer: Renderer, subjects?: Subjects) {
   const stage = renderer.shared(render3D) as Opened
   stage.begin()
-  if (stage.scene) drawScene3D(renderer, stage.scene)
+  if (stage.scene) drawScene3D(renderer, subjects?.movedScene(simulation) ?? stage.scene)
 }
 
 export function module3D(options: ModuleOptions3D): Module {
+  const subjects = options.scene === undefined ? undefined : sceneSubjects3D(options.scene)
   return {
     name: '3d',
     build(engine) {
       if (!options.looks.length) throw Error('Give module3D at least one look.')
       engine
         .kinds(...kinds)
-        .traits(rig3D, pose3D, clips3D)
-        .shared(render3D, commands3D)
+        .traits(rig3D, pose3D, clips3D, attachTo3D)
+        .shared(render3D, commands3D, ...(subjects?.keys ?? []))
+        .subjects(...(subjects ? [subjects.finder] : []))
         .systems({
           onPrepare: [
-            group('begin 3D', [(_simulation, renderer) => begin(renderer)], { before: ['*'] }),
+            group('begin 3D', [(simulation, renderer) => begin(simulation, renderer, subjects)], { before: ['*'] }),
             group(
               'place lights 3D',
               [(_simulation, renderer) => (renderer.shared(render3D) as Opened).prepareLights()],

@@ -1,5 +1,7 @@
 import {
   $internal,
+  IsExcluded,
+  type ConfigurableTrait,
   type Relation,
   type Schema,
   type Trait,
@@ -53,6 +55,61 @@ export const namedTraits = (values: Iterable<NamedTrait | Trait>): Named[] =>
     .filter((item): item is Named => !!item)
     .toSorted((a, b) => (a.name < b.name ? -1 : 1))
 export const nameOf = (made: Trait) => described(made)?.name
+export const isRelation = (made: NamedTrait) => !!described(made)?.relation
+/** Koota's own trait, which for a relation is the one inside it. */
+export const traitOf = (made: NamedTrait) => described(made)!.trait
+
+type TraitTable = ReadonlyMap<string, NamedTrait>
+export const addToTraits = (name: string) => `Add \`${name}\` to \`traits\` in \`defineGame\`.`
+
+function unlisted(made: Trait) {
+  const name = nameOf(made)
+  return new Error(
+    name === undefined
+      ? "The game's world has a trait made without a name, so saves and replays cannot keep it. Make it with `trait('name', { ... })` from @automataframework/core."
+      : `The game uses the trait "${name}" but does not list it, so saves and replays cannot keep it. ${addToTraits(name)}`,
+  )
+}
+
+/**
+ * Throws on a trait that a save could not name. Without a table, any named trait will do. Koota also lists a trait that
+ * was only asked for, so another game's trait with a listed name throws once an entity holds it. False means there is
+ * one that nothing holds yet.
+ */
+export function checkListed(traits: Iterable<Trait>, isHeld: (made: Trait) => boolean, table?: TraitTable): boolean {
+  let settled = true
+  for (const made of traits) {
+    if (made === IsExcluded) continue
+    const name = nameOf(made)
+    const listed = table?.get(name ?? '')
+    if (name !== undefined && (!table || (listed && traitOf(listed) === made))) continue
+    if (!listed || isHeld(made)) throw unlisted(made)
+    settled = false
+  }
+  return settled
+}
+
+/** The trait of an argument to `spawn`: `enemy`, `enemy({ hp: 2 })` or `childOf(parent)`. */
+export function traitGiven(item: ConfigurableTrait): Trait {
+  const made = Array.isArray(item) ? item[0] : 'relation' in item ? item.relation : item
+  return described(made)?.trait ?? (made as Trait)
+}
+
+/** At a spawn the entity will hold it, so this refuses at once another game's trait that has a listed name. */
+export function checkGiven(items: readonly ConfigurableTrait[], table: TraitTable): void {
+  for (const made of items.map(traitGiven)) {
+    const listed = table.get(nameOf(made) ?? '')
+    if (!listed || traitOf(listed) !== made) throw unlisted(made)
+  }
+}
 
 /** Where a thing is, in the game's own pixels. Every 2D game's `position2D` is this one, so saves restore it by name. */
 export const position2D = trait('position2D', { x: 0, y: 0 })
+
+/** A name for an entity that code makes: `simulation.spawn(enemy(), subjectName({ name: 'east-guard' }))`. */
+export const subjectName = trait('subjectName', { name: '' })
+
+/** The scene that spawned an entity and takes it away again when it stops. */
+export const inScene = relation('inScene', { exclusive: true })
+
+export const engineTraits: readonly NamedTrait[] = Object.freeze([position2D, subjectName, inScene])

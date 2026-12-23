@@ -6,7 +6,7 @@ function play() {
   using simulation = createSimulation(plan, content, { players: 1, seed: 17 })
   step(simulation, [])
   step(simulation, [])
-  return { points: simulation.shared(score).points, hash: hashState(simulation) }
+  return { ...simulation.shared(score), hash: hashState(simulation) }
 }
 console.log(JSON.stringify([play(), play()]))
 plan.destroy()

@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### A-12 · Hear events, find things by name and require traits
+
+- Use `observe(Events.hit, (simulation, payload, target) => {})` in `observers` on the game or a module, and `simulation.trigger(Events.hit, impact)` to fire it. `Events` gains `entityAdded`, `entityRemoved`, `sceneStarted`, `sceneStopped`, `tweenFinished`, `timelineMarker`, `outcomeSet`, `jump`, `land`, `step`, `dash`, `hit`, `parry`, `hurt`, `defeat` and `pickup`. Make your own with `event<Impact>('door-slam')`. Observers run inside `trigger`. The game's run first, then each module's in order. A load or a rollback does not repeat them. The names of the built-in events are taken, so rename an event of yours that shares one.
+- To fire rules from events, call `rules.registerTrigger(slam)` with the event for each of your own and add `...rules.observers((simulation) => simulation.game.memory)` to `observers`. Rules may name a built-in event without registering it. An outside extension lists the triggers its content files fire in `check.triggers(file)`.
+- Find a thing by name with `findSubject(simulation, 'yard.guard')` and move it with `placeSubject(simulation, name, place)`. Give an entity the trait `subjectName({ name: 'guard' })` to find it as `guard`. The word `player` means the one shared thing with a `player` object, or else the entity called `player`. Otherwise set `player: 'yard.hero'` or `player: (simulation, player) => entity` in `defineGame`. A module adds names of its own with `engine.subjects(finder)`. `module3D({ scene })` finds the things of its scene file.
+- Declare what a trait needs with `trait('health', { points: 3 }, { requires: [position2D] })`. A new entity gets each missing one, and a load keeps the entity exactly as saved. List every trait and relation in `traits`, or the tick that first uses it throws. `position2D`, `subjectName`, `inScene` and, with `module3D`, `attachTo3D` are listed for you. Rename a trait of yours that shares one of these names.
+- `automata check` now reports a rule trigger that nothing fires, a `player` path that leads nowhere, and a trait that starts to require another without a `world` step in `versions`. Run `automata check --fix` once to write `required-traits.json` if your traits use `requires`, and commit that file. Code outside the shell can read what a game registers with `planFor(game)`.
+- The `save` function of a shared thing may return `undefined` to keep nothing.
+
+<!-- Public API: 1f8ddce30e941e2ead22b6a302a2087b5d6f99150bb409367e1260202009b99b -->
+
 ### A-11 · Give every simulation its own state
 
 - Remove `context`, `createContext`, `partOf`, `provide`, `release`, `reset` and the `Context` type. Create a host with `createSimulationHost()` and pass it to the calls below. Read the host of a running game with `hostOf(state)` and of a renderer with `rendererHost(renderer)`. Call `host.destroy()` when you finish, because at most 16 worlds can be open at once.

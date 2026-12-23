@@ -1,5 +1,5 @@
 import type { Simulation } from '../engine/types.ts'
-import { request } from '../simulation/effects.ts'
+import { request } from '../events/effects.ts'
 import { takeEffects, runOf } from '../simulation/run.ts'
 import { feedback } from './player-feedback.ts'
 import type { Vector3D } from '../numbers/vector-3d.ts'

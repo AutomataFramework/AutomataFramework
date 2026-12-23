@@ -1,5 +1,5 @@
 import type { Simulation } from '../engine/types.ts'
-import { request } from '../simulation/effects.ts'
+import { request } from '../events/effects.ts'
 import { takeEffects } from '../simulation/run.ts'
 
 /** Which side of the player a cue comes from, so it can be shown and heard there. */

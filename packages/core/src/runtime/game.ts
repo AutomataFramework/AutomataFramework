@@ -2,16 +2,17 @@ import type { Stage } from '../view/stage.ts'
 import type { Manifest } from '../kinds/manifest.ts'
 import type { Start, State } from '../world/types.ts'
 import { registerPart, runParts } from './parts.ts'
-import { request } from '../simulation/effects.ts'
+import { request } from '../events/effects.ts'
 import { clamp } from '../numbers/numbers.ts'
 import type { World } from 'koota'
-import { type NamedTrait, position2D } from '../world/traits.ts'
+import type { NamedTrait } from '../world/traits.ts'
 import {
   type Command,
   type Inputs,
   type SimulationHost,
   bindHost,
   hostOf,
+  setWorldRules,
   createSimulationHost,
   restartSimulation,
 } from '../world/host.ts'
@@ -20,6 +21,7 @@ import { storeOf, withStore } from '../world/store.ts'
 import { runGroup, synchronous } from '../schedule/system-groups.ts'
 import { gameBuilder } from './definition.ts'
 import type { GameDefinition } from '../engine/definition.ts'
+import { Events } from '../engine/keys.ts'
 import { renderFrame } from '../simulation/renderer.ts'
 import type { DeepReadonly } from '../content-set/snapshot.ts'
 import type { EnginePlan, Renderer, Systems, Simulation, SimulationView } from '../engine/types.ts'
@@ -158,8 +160,9 @@ export function planForGame<GameState>(game: Game<GameState>, systems: Systems[]
     makePlan([], {
       systems,
       keys: [],
-      traits: [...(game.traits ?? [position2D])],
+      traits: [...(game.traits ?? [])],
       observers: [],
+      subjects: [],
       versions: [],
       kinds: [],
     })
@@ -176,6 +179,7 @@ export function newState<GameState>(
   const game = playable(source, own)
   restartSimulation(own)
   const start = startingPlayers(given)
+  if (!game[planKey]) setWorldRules(own, planForGame(game))
   // Koota allows 16 worlds at once, so a game that never names its world gets one only when it reads it.
   const initial = initialState(
     start,
@@ -206,12 +210,14 @@ export function runReload<GameState>(source: Playable<GameState>, state: State<G
   if (game.systems?.reload) runGroup(game.systems, 'reload', state, [], run.simulation)
 }
 
-export const win = (simulation: Simulation): void => {
-  simulation.state.outcome ??= 'win'
+function end(simulation: Simulation, outcome: 'win' | 'lose') {
+  const { state } = simulation
+  if (state.outcome) return
+  state.outcome = outcome
+  simulation.trigger(Events.outcomeSet, { outcome })
 }
-export const lose = (simulation: Simulation): void => {
-  simulation.state.outcome ??= 'lose'
-}
+export const win = (simulation: Simulation): void => end(simulation, 'win')
+export const lose = (simulation: Simulation): void => end(simulation, 'lose')
 
 type InputSource = Simulation | SimulationView
 export const isDown = (simulation: InputSource, action: string, player = 0) => simulation.input.isDown(action, player)

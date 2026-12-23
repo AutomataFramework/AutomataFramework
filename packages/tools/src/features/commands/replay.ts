@@ -4,7 +4,7 @@ import { type Play, type Problem, replayPlay } from '@automataframework/core'
 import { z } from 'zod'
 import { fail, ok } from '../../lib/result.ts'
 import { loadCode } from './play.ts'
-import type { Io } from './registry.ts'
+import type { Io } from '../command-packs/types.ts'
 
 export const replay = {
   summary: 'Play every kept play again and say which ones now end differently.',

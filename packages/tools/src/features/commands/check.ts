@@ -23,7 +23,7 @@ import { playProblems, startProblems } from '../check/start.ts'
 import { systemProblems } from '../check/systems.ts'
 import { type Loaded, wordProblems } from '../check/words.ts'
 import { type KeyHit, scanFolder } from '../keys/find-keys.ts'
-import type { Io } from './registry.ts'
+import type { Io } from '../command-packs/types.ts'
 export type Gate = {
   extensions: Extension[]
   problems: Problem[]

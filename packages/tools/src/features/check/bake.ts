@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import type { Content, Problem, Result } from '@automataframework/core'
 import { readFileSync, writeFileSync, existsSync, realpathSync, renameSync, rmSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
-import type { SceneModule } from './models.ts'
+import type { SceneModule } from './read-model.ts'
 
 type Sampling = { count: number; seed: number; density: { face: number; hands: number } }
 type Options = Sampling & { interpolateBindings?: boolean | undefined; names: { names: string } }

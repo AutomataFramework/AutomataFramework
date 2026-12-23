@@ -1,4 +1,5 @@
-import { readerFor, coreText } from '../check/models.ts'
+import { readerFor } from '../check/read-model.ts'
+import { coreText } from '../check/models.ts'
 import { existsSync, readFileSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -16,7 +17,7 @@ import {
 import { z } from 'zod'
 import { importFresh } from '../../lib/fresh-import.ts'
 import { fail, ok } from '../../lib/result.ts'
-import type { Io } from './registry.ts'
+import type { Io } from '../command-packs/types.ts'
 
 export type Loaded = Content & { game: Game<unknown> }
 

@@ -1,7 +1,8 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js'
-import { loadCommands, type Io, runCommand, sayProblem } from './registry.ts'
+import type { Io } from '../command-packs/types.ts'
+import { loadCommands, runCommand, sayProblem } from './builtins.ts'
 
 type Text = { type: 'text'; text: string }
 

@@ -5,7 +5,7 @@ import { z } from 'zod'
 import { fail, ok } from '../../lib/result.ts'
 import { extensionsFor } from '../check/extensions.ts'
 import { shellKindsFor } from '../check/shell.ts'
-import type { Io } from './registry.ts'
+import type { Io } from '../command-packs/types.ts'
 
 // What every content file starts with, for a kind with no shape written down yet.
 const firstLines = {

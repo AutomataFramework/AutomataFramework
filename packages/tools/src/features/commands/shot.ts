@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path'
 import { z } from 'zod'
 import { openGame, sizes } from '../browser/open.ts'
 import { fail, ok } from '../../lib/result.ts'
-import type { Io } from './registry.ts'
+import type { Io } from '../command-packs/types.ts'
 
 // What every game in a browser shares on `window`.
 type Game = Record<string, { state(): { tick: number } } | undefined>

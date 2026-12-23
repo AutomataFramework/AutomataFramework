@@ -1,3 +1,5 @@
+import type { Difficulty, GameScreen } from './types.ts'
+export type { Difficulty, GameScreen } from './types.ts'
 import type { ActionRow } from '../hint-row/row.ts'
 import type { Events } from '../bus/bus.ts'
 import type { PauseHolders } from '../pause-holders/holders.ts'
@@ -55,8 +57,6 @@ type Corner = { left: number; top: number }
 /** One on-screen control: the action it does, and where it sits. */
 type TouchControl = { axis: Action['axis']; action: string; label: string; kind: 'button' | 'stick'; place: TouchPlace }
 
-export type GameScreen = { type: string; id: string; player: number }
-
 export type OpenTalk = {
   file: string
   card: string
@@ -66,13 +66,6 @@ export type OpenTalk = {
   choices?: { words: string; open: boolean }[]
 }
 
-export type Difficulty = {
-  format: 1
-  kind: 'difficulty'
-  id: string
-  default: string
-  levels: { id: string; name: string; says?: string | undefined }[]
-}
 export type GamePort = {
   canPlus?: ReadableAtom<boolean>
   difficulty?: { file: Difficulty; level: ReadableAtom<string>; pick(level: string): void }

@@ -44,6 +44,8 @@ export type SimulationState<GameState = unknown> = Omit<State<GameState>, 'world
 type Reading = {
   readonly input: InputFrame
   readonly plan: EnginePlan
+  /** Manifest and extension kinds already validated by the host. */
+  content<Value>(kind: string, id: string): Value
   content<Value>(kind: ContentKind<Value>, id: string): DeepReadonly<Value>
   query<Terms extends QueryParameter[]>(...terms: Terms): QueryResult<Terms>
 }
@@ -89,7 +91,7 @@ export type GroupOptions = {
 }
 export type SystemGroup<System> = GroupOptions & { readonly name: string; readonly systems: readonly System[] }
 export type SystemList<System> = readonly (System | SystemGroup<System>)[]
-export type Systems<GameState = unknown> = LegacySystems<GameState> & {
+export type Systems<GameState = unknown> = LegacySystems<GameState, Simulation<GameState>> & {
   onStart?: SystemList<StartSystem<GameState>>
   onTick?: SystemList<TickSystem<GameState>>
   onPrepare?: SystemList<PrepareSystem<GameState>>
@@ -116,7 +118,8 @@ export type Engine = {
   observers(...observers: readonly Observer<unknown>[]): Engine
   kinds(...kinds: readonly ContentKind[]): Engine
   versions(...steps: readonly VersionStep[]): Engine
-  build(options?: Partial<LoadContext> & { content?: ContentSet }): Promise<BuiltEngine>
+  /** Pass null when the host loads content with its own extensions after module registration. */
+  build(options?: Partial<LoadContext> & { content?: ContentSet | null }): Promise<BuiltEngine>
 }
 export type BuiltEngine = { readonly plan: EnginePlan; readonly content: ContentSet }
 export type EnginePlan = {

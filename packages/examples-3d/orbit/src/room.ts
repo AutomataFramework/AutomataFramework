@@ -106,11 +106,10 @@ export async function room(opacity: (id: string) => number) {
   }
   const engine = await physics.loadPhysics3D()
   function init() {
-    physics.startPhysics3D(engine)
     for (const { id, body3D } of world.bodies) physics.addBody3D(id, body3D, at(0, 0, 0))
     for (const { id, size3D, position3D } of props)
       physics.addBody3D(id, { type: 'fixed', shapes: [{ shape: 'box', size3D, layer: 'props' }] }, position3D)
   }
   const fadeable = world.bodies.filter((item) => item.fadeable).map((item) => item.id)
-  return { open, toggle: stage.toggle, init, fadeable, draw }
+  return { open, toggle: stage.toggle, physicsModule: physics.physicsModule3D(engine), init, fadeable, draw }
 }

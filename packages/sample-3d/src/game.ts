@@ -1,7 +1,7 @@
 import { spawnKeeper, animateKeeper } from './features/player/figure.ts'
-import type { Game, Start, World } from '@automataframework/core'
+import { defineGame, set, type Start, type Simulation } from '@automataframework/core'
 import { createShoulderCamera3D } from '@automataframework/3d/scene'
-import type { PhysicsEngine3D } from '@automataframework/physics'
+import { physicsModule3D, type PhysicsEngine3D } from '@automataframework/physics'
 import { updateWorldPlay3D } from '@automataframework/worlds/play'
 import { settings } from './features/settings/settings.ts'
 import { harbour, enter } from './features/world/harbour.ts'
@@ -13,10 +13,10 @@ export function lanternYard(engine: PhysicsEngine3D) {
   let world: ReturnType<typeof harbour>
   let options: ReturnType<typeof settings>
   let draw: ReturnType<typeof view>
-  function init(_: Start, entities: World) {
-    world ??= harbour()
-    options ??= settings()
-    const progress = enter(engine, options, world)
+  function start(_: Start, simulation: Simulation) {
+    const entities = simulation.entities
+    world ??= harbour(simulation)
+    const progress = enter(world)
     const capsule = keeper(world, progress.play, options)
     return {
       ...progress,
@@ -25,29 +25,41 @@ export function lanternYard(engine: PhysicsEngine3D) {
       camera: createShoulderCamera3D(options.cameras),
     }
   }
-  const game: Game<ReturnType<typeof init>> = {
-    init,
-    update(state) {
-      const { capsule, camera, play } = state.game
-      walk(capsule, camera.yaw, state.tick, options)
-      updateWorldPlay3D(
-        play,
-        state,
-        {
-          ...state.game,
-          scene: world.scene,
-          goals: { format: 1, kind: 'goals', id: 'lanterns', goals: [] },
+  const game = defineGame<[], ReturnType<typeof start>>({
+    modules: [physicsModule3D(engine, (simulation) => (options ??= settings(simulation)).physics)],
+    traits: [],
+    kinds: [],
+    versions: [],
+    start,
+    systems: {
+      onTick: [
+        (simulation) => {
+          const state = simulation.state
+          const { capsule, camera, play } = state.game
+          walk(capsule, camera.yaw, state.tick, options)
+          updateWorldPlay3D(
+            play,
+            state,
+            {
+              ...state.game,
+              scene: world.scene,
+              goals: { format: 1, kind: 'goals', id: 'lanterns', goals: [] },
+            },
+            { mapPlane: world.mapPlane },
+          )
+          animateKeeper(simulation.entities, capsule, state.game.solver, state.outcome === 'win')
+          follow(camera, capsule, state.tick, options)
         },
-        { mapPlane: world.mapPlane },
-      )
-      animateKeeper(state.world, capsule, state.game.solver, state.outcome === 'win')
-      follow(camera, capsule, state.tick, options)
-      return state
+      ],
+      draw: [
+        set('draw', [
+          (state, _inputs, simulation) => {
+            draw ??= view(world, options)
+            draw(state.game.camera, simulation.entities)
+          },
+        ]),
+      ],
     },
-    draw(state) {
-      draw ??= view(world, options)
-      draw(state.game.camera, state.world)
-    },
-  }
+  })
   return game
 }

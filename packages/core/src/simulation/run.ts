@@ -1,3 +1,5 @@
+import { checking, mode } from '../schedule/changes.ts'
+import { contentSet } from '../content/load-game-content.ts'
 import { Events } from '../engine/keys.ts'
 import { planOf } from '../engine/plan.ts'
 import type { EnginePlan, Simulation, SimulationView, SimulationState, EffectKey, SharedKey } from '../engine/types.ts'
@@ -36,9 +38,7 @@ export function initialState<GameState>(start: Start, game: GameState): Simulati
 const control = Symbol('simulation')
 export const saveRun = Symbol('save simulation')
 export type SavedRun<GameState> = SimulationState<GameState> & { entities?: Entities }
-const mode = (globalThis as { process?: { env: { NODE_ENV?: string } } }).process?.env.NODE_ENV
-export const checking =
-  mode === 'test' || mode === 'development' || (import.meta as { env?: { DEV?: boolean } }).env?.DEV === true
+export { checking }
 
 export function runOf<GameState>(simulation: Simulation<GameState>) {
   return (simulation as ReturnType<typeof makeRun<GameState>>)[control]
@@ -66,15 +66,19 @@ export function makeRun<GameState>(
     check()
     store.save(state)
     const world = existingWorld(own)
-    return world && entitiesOf(world).length ? { ...state, entities: snapshot(world, plan.traits) } : { ...state }
+    const saved: SavedRun<GameState> = { ...state, game: store.savedGame(state.game) }
+    if (world && entitiesOf(world).length) saved.entities = snapshot(world, legacy ? undefined : plan.traits)
+    return saved
   }
   function bind() {
-    if (!legacy) Object.defineProperty(state, saveRun, { value: save, configurable: true })
+    if (!legacy || planOf(plan).game.shared?.length)
+      Object.defineProperty(state, saveRun, { value: save, configurable: true })
   }
   function finish() {
     if (legacy) return
     store.save(state)
-    if (checking && (mode === 'test' || state.tick % 60 === 0)) validateData(state, 'state')
+    if (checking && (mode === 'test' || state.tick % 60 === 0))
+      validateData({ ...state, game: store.savedGame(state.game) }, 'state')
   }
   function shutdown() {
     if (status === 'shut down' || status === 'destroyed') return
@@ -106,9 +110,9 @@ export function makeRun<GameState>(
       check()
       return state.game
     },
-    content<Value>(kind: ContentKind<Value>, id: string) {
+    content<Value>(kind: ContentKind<Value> | string, id: string) {
       check()
-      return content.get<Value>(kind, id)
+      return (legacy ? contentSet(own) : content).get<Value>(typeof kind === 'string' ? { name: kind } : kind, id)
     },
     query: ((...terms) => {
       check()
@@ -161,12 +165,36 @@ export function makeRun<GameState>(
   const untrack = track(simulation)
   const run = {
     own,
+    simulation,
+    savedGame: () => store.savedGame(state.game),
+    saveShared: store.save,
+    restoreShared(next: SimulationState<GameState>) {
+      store.stop()
+      state = next
+      bind()
+      provide(own, store.start)
+    },
+    detach() {
+      untrack()
+      store.stop()
+    },
     view,
     readInputs(inputs: Inputs) {
       betweenTicks()
       if (loaded) own.seen = inputs
       loaded = false
-      setInputs(own, inputs)
+      const { holds, command } = planOf(plan).game
+      const held: boolean[] = []
+      if (holds) for (const { id } of state.players) held[id] = holds(view, id)
+      setInputs(own, inputs, holds ? held : undefined)
+      if (command)
+        provide(own, () => {
+          for (const { id } of state.players)
+            for (const item of inputs[id]?.commands ?? []) {
+              if (state.outcome) return
+              command(simulation, item, id)
+            }
+        })
     },
     get state() {
       return state
@@ -213,7 +241,7 @@ export function makeRun<GameState>(
       Reflect.deleteProperty(state, saveRun)
       state = rest
       bind()
-      store.start()
+      provide(own, store.start)
       return { ok: true as const, state }
     },
     swap(next: ContentSet) {

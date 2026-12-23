@@ -105,7 +105,10 @@ export async function systemProblems(cwd: string): Promise<Problem[]> {
           fix: `Put its sets in square brackets in ${file}, like ${group}: [set('move', [moveAll])].`,
         },
       ]
-    return orderProblemDetails(group, sets as readonly SystemSet<never>[]).map((problem) => {
+    const ordered = sets.map((entry, index) =>
+      typeof entry === 'function' ? { name: '\0' + index, before: [], after: [] } : { before: [], after: [], ...entry },
+    )
+    return orderProblemDetails(group, ordered as readonly SystemSet<never>[]).map((problem) => {
       const { file: where, line } = placeOfSet(code, problem.set, problem.nth)
       return { file: where, line, message: problem.whatIsWrong, fix: fixFor(problem, group, where) }
     })

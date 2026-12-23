@@ -48,6 +48,7 @@ export async function openDebug(parts: {
   let lines: string[] = []
   let rows: { change: Change; label: string }[] = []
   let picked: Change | undefined
+  let details: string[] = []
   const speed: [number] = [100]
   const buttons = new Map<string, { x: number; y: number; left: number; right: number }>()
   /** Each button's width in the window, kept from the frame before (the library's text measure reads 0 here). */
@@ -133,8 +134,9 @@ export async function openDebug(parts: {
         if (noted(row.label, () => ImGui.Selectable(row.label, row.change === picked), `row ${index}`))
           picked = row.change
       ImGui.EndChild()
-      ImGui.TextWrapped('Only changes made with setKey show here, not a value changed in place.')
-      for (const line of picked ? changeDetail(picked) : []) ImGui.TextWrapped(line)
+      ImGui.TextWrapped('Changes are compared after each tick.')
+      details = picked ? changeDetail(picked) : []
+      for (const line of details) ImGui.TextWrapped(line)
       ImGui.EndTabItem()
     }
     if (noted('Rules', () => ImGui.BeginTabItem('Rules'))) {
@@ -154,7 +156,7 @@ export async function openDebug(parts: {
     /** The rows of the last changes (each label ends in `###row` and its place), and the picked one's before and after. */
     changes: (): { rows: string[]; picked: string[] } => ({
       rows: rows.map((row) => row.label),
-      picked: picked ? changeDetail(picked) : [],
+      picked: details,
     }),
     /** Where a button is on the page, by its label, with its left and right edges; a row of changes by `row 0` on. */
     at: (label: string): { x: number; y: number; left: number; right: number } | undefined => buttons.get(label),

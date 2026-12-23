@@ -60,41 +60,61 @@ function status() {
   const { textures } = stage.look3D()
   return { textures, look: open.active(), sky: skies[sky]!, surface: surface + suffix }
 }
-const courtyard = (background?: boolean): core.Game<{}> => ({
-  init(_, world) {
-    for (const [i, id] of figures.entries()) scene.spawnFigure3D(world, id, { position3D: feet[i]! })
-    scene.stepFigures3D(world)
-    return {}
-  },
-  update(state) {
-    if (open.toggle()) select(-1)
-    if (open.active() !== 'plain' && core.wasPressed('textures'))
-      stage.setLook3D({ textures: stage.look3D().textures === 'source' ? 'palette' : 'source' })
-    for (const [i, action] of ['atmosphere', 'edges', 'crt', 'surface'].entries())
-      if (core.wasPressed(action)) select(i)
-    const turns = scene.lookTurns3D(speed, scene.readLook3D(), settings, core.secondsFromTicks(1))
-    for (const turn of Object.values(turns)) {
-      yaw += (turn.x * Math.PI) / 180
-      pitch = core.clamp(pitch + (turn.y * Math.PI) / 180, -0.47, 0.32)
-    }
-    if (core.wasPressed('recenter')) select(4)
-    tick = state.tick
-    return state
-  },
-  draw({ world }) {
-    const live = background === undefined
-    const angle = (live ? -yaw : 0) - 0.035
-    const position3D = at(4 + Math.sin(angle) * 3.43, 1.36 - 3 * (live ? pitch : 0), 3.7 + Math.cos(angle) * 3.43)
-    const shift = live && shortLandscape() ? 1.3 : live && innerWidth < 400 ? -0.44 : 0
-    const height = live && innerWidth < 400 ? 1.58 : live && innerHeight > innerWidth ? 0.76 : 0.97
-    const target3D = at(4 + shift * Math.cos(angle), height, 3.7 - shift * Math.sin(angle))
-    studio.camera3D({ position3D, target3D, near: 0.1, far: 35 })
-    const poses = [...world.query(scene.pose3D)]
-    for (const [i, id] of figures.entries())
-      if (!background || i)
-        studio.drawFigure3D(id + (live && flags[3] ? '-splat' : ''), poses[i]!.get(scene.pose3D)!, { owner: 60001 + i })
-  },
-})
+const courtyard = (background?: boolean): core.GameDefinition<{}> =>
+  core.defineGame<[], {}>({
+    traits: [],
+    kinds: [],
+    versions: [],
+    start(_, simulation) {
+      const world = simulation.entities
+      for (const [i, id] of figures.entries()) scene.spawnFigure3D(world, id, { position3D: feet[i]! })
+      scene.stepFigures3D(world)
+      return {}
+    },
+    systems: {
+      onTick: [
+        (simulation) => {
+          const state = simulation.state
+          if (open.toggle()) select(-1)
+          if (open.active() !== 'plain' && core.wasPressed('textures'))
+            stage.setLook3D({ textures: stage.look3D().textures === 'source' ? 'palette' : 'source' })
+          for (const [i, action] of ['atmosphere', 'edges', 'crt', 'surface'].entries())
+            if (core.wasPressed(action)) select(i)
+          const turns = scene.lookTurns3D(speed, scene.readLook3D(), settings, core.secondsFromTicks(1))
+          for (const turn of Object.values(turns)) {
+            yaw += (turn.x * Math.PI) / 180
+            pitch = core.clamp(pitch + (turn.y * Math.PI) / 180, -0.47, 0.32)
+          }
+          if (core.wasPressed('recenter')) select(4)
+          tick = state.tick
+        },
+      ],
+      draw: [
+        core.set('draw', [
+          (_state, _inputs, simulation) => {
+            const world = simulation.entities
+            const live = background === undefined
+            const angle = (live ? -yaw : 0) - 0.035
+            const position3D = at(
+              4 + Math.sin(angle) * 3.43,
+              1.36 - 3 * (live ? pitch : 0),
+              3.7 + Math.cos(angle) * 3.43,
+            )
+            const shift = live && shortLandscape() ? 1.3 : live && innerWidth < 400 ? -0.44 : 0
+            const height = live && innerWidth < 400 ? 1.58 : live && innerHeight > innerWidth ? 0.76 : 0.97
+            const target3D = at(4 + shift * Math.cos(angle), height, 3.7 - shift * Math.sin(angle))
+            studio.camera3D({ position3D, target3D, near: 0.1, far: 35 })
+            const poses = [...world.query(scene.pose3D)]
+            for (const [i, id] of figures.entries())
+              if (!background || i)
+                studio.drawFigure3D(id + (live && flags[3] ? '-splat' : ''), poses[i]!.get(scene.pose3D)!, {
+                  owner: 60001 + i,
+                })
+          },
+        ]),
+      ],
+    },
+  })
 const points = lamps.map(({ position3D }) =>
   lantern3D(position3D, 'exterior', position3D.z > 4 ? 4300 : 1300, 3.6, [1, 0.48, 0.16]),
 )

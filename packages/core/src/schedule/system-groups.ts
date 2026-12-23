@@ -5,14 +5,14 @@ import type { State } from '../world/types.ts'
  * One rule a game runs over its entities each tick (Update Method, Command): it reads and changes the state. A draw
  * system reads the state only, once per drawn frame.
  */
-export type System<GameState> = (state: State<GameState>, inputs: Inputs) => void
+export type System<GameState, Owner = unknown> = (state: State<GameState>, inputs: Inputs, simulation: Owner) => void
 /** Whether a set runs this tick, read before it runs (Strategy): `playing`, `over`, or a game's own. */
 export type Condition<GameState> = (state: State<GameState>) => boolean
 
 /** Named systems that run together, in the order listed, placed among the other sets of their group by name. */
-export type SystemSet<GameState> = {
+export type SystemSet<GameState, Owner = unknown> = {
   readonly name: string
-  readonly systems: readonly System<GameState>[]
+  readonly systems: readonly System<GameState, Owner>[]
   /** The sets of the same group this one runs before. */
   readonly before: readonly string[]
   /** The sets of the same group this one runs after. */
@@ -24,14 +24,14 @@ export type SystemSet<GameState> = {
  * A game's systems, grouped the way Bevy groups them: `start` once, as a new game begins; then each fixed tick
  * `input`, `update` and `late`; and `draw` once per drawn frame, which is not in the hash.
  */
-export type LegacySystems<GameState> = {
-  start?: SystemSet<GameState>[]
-  input?: SystemSet<GameState>[]
-  update?: SystemSet<GameState>[]
-  late?: SystemSet<GameState>[]
-  draw?: SystemSet<GameState>[]
+export type LegacySystems<GameState, Owner = unknown> = {
+  start?: SystemSet<GameState, Owner>[]
+  input?: SystemSet<GameState, Owner>[]
+  update?: SystemSet<GameState, Owner>[]
+  late?: SystemSet<GameState, Owner>[]
+  draw?: SystemSet<GameState, Owner>[]
   /** Once, between two steps, when a changed content file is taken live: a game keeps what is in play and decides what changes. */
-  reload?: SystemSet<GameState>[]
+  reload?: SystemSet<GameState, Owner>[]
 }
 export type Group = keyof LegacySystems<unknown>
 
@@ -42,15 +42,15 @@ const listOf = (names: string | readonly string[] | undefined): string[] =>
  * Makes a set: `set('move', [moveAll], { after: 'read keys', when: playing })`. `before` and `after` name other sets
  * in the same group.
  */
-export function set<GameState>(
+export function set<GameState, Owner = unknown>(
   name: string,
-  systems: readonly System<GameState>[],
+  systems: readonly System<GameState, Owner>[],
   options: {
     before?: string | readonly string[]
     after?: string | readonly string[]
     when?: Condition<GameState>
   } = {},
-): SystemSet<GameState> {
+): SystemSet<GameState, Owner> {
   return {
     name,
     systems: [...systems],
@@ -243,15 +243,16 @@ export function timeSystems(clock: () => number, own: Context = context()): () =
 }
 
 /** Runs one group's sets on `state`: each set whose condition holds, its systems in the order listed. */
-export function runGroup<GameState>(
-  systems: LegacySystems<GameState> | undefined,
+export function runGroup<GameState, Owner>(
+  systems: LegacySystems<GameState, Owner> | undefined,
   group: Group,
   state: State<GameState>,
   inputs: Inputs,
+  simulation: Owner,
 ): void {
   const sets = systems?.[group]
   if (sets === undefined || sets.length === 0) return
-  const sortedLists = partOf(orderKey, () => new WeakMap<Ordered[], SystemSet<GameState>[]>())
+  const sortedLists = partOf(orderKey, () => new WeakMap<Ordered[], SystemSet<GameState, Owner>[]>())
   let sorted = sortedLists.get(sets)
   if (sorted === undefined) {
     sorted = ordered(group, sets)
@@ -266,7 +267,7 @@ export function runGroup<GameState>(
     }
     const begun = clock?.() ?? 0
     for (const system of one.systems) {
-      const result = system(state, inputs)
+      const result = system(state, inputs, simulation)
       if (result !== undefined) synchronous(result, system.name || one.name)
     }
     if (clock) times.sets.set(`${group}/${one.name}`, clock() - begun)

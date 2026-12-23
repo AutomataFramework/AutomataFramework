@@ -60,44 +60,62 @@ function status() {
   const style = open.active() === 'modern' ? 'Modern' : open.active() === 'plain' ? 'Plain' : 'Vintage'
   return [stations[view]!.id, skies[sky], style].join(' · ')
 }
-const hall = (background?: boolean, name?: string): core.Game<{}> => ({
-  init(_, world) {
-    for (const [i, id] of figures.entries()) scene.spawnFigure3D(world, id, { position3D: feet[i]! })
-    scene.stepFigures3D(world)
-    return {}
-  },
-  update(state) {
-    open.toggle()
-    for (const [i, action] of ['atmosphere', 'view'].entries()) if (core.wasPressed(action)) select(i)
-    if (core.wasPressed('style')) stage.look(open.active() === 'plain' ? 'vintage' : 'plain')
-    const [right, ahead] = core.stick('move')
-    across = core.clamp(across + right * 0.02, -0.6, 0.6)
-    forward = core.clamp(forward + ahead * 0.02, -0.6, 0.6)
-    const turns = scene.lookTurns3D(speed, scene.readLook3D(), scene.cameras3D().look, core.secondsFromTicks(1))
-    for (const turn of Object.values(turns)) {
-      yaw += (turn.x * Math.PI) / 180
-      pitch = core.clamp(pitch + (turn.y * Math.PI) / 180, -0.47, 0.32)
-    }
-    if (core.wasPressed('recenter')) select(3)
-    tick = state.tick
-    return state
-  },
-  draw({ world }) {
-    const live = background === undefined
-    const station = live ? stations[view]! : (stations.find((s) => s.id === name) ?? stations[0]!)
-    const [originX, b, originZ] = station.position3D
-    const [x, y, z] = station.lookAt3D
-    const angle = Math.atan2(x - originX, originZ - z) + (live ? yaw + (shortLandscape() ? 0.14 : 0) : 0)
-    const radius = core.length2D({ x: x - originX, y: z - originZ })
-    const a = originX + (live ? across * Math.cos(angle) + forward * Math.sin(angle) : 0)
-    const c = originZ + (live ? across * Math.sin(angle) - forward * Math.cos(angle) : 0)
-    const target3D = at(a + radius * Math.sin(angle), live ? y + pitch * radius : y, c - radius * Math.cos(angle))
-    studio.camera3D({ position3D: at(a, b, c), target3D, near: 0.1, far: 35 })
-    const poses = [...world.query(scene.pose3D)]
-    for (const [i, id] of figures.entries())
-      if (!background || i) studio.drawFigure3D(id, poses[i]!.get(scene.pose3D)!, { owner: 60001 + i })
-  },
-})
+const hall = (background?: boolean, name?: string): core.GameDefinition<{}> =>
+  core.defineGame<[], {}>({
+    traits: [],
+    kinds: [],
+    versions: [],
+    start(_, simulation) {
+      const world = simulation.entities
+      for (const [i, id] of figures.entries()) scene.spawnFigure3D(world, id, { position3D: feet[i]! })
+      scene.stepFigures3D(world)
+      return {}
+    },
+    systems: {
+      onTick: [
+        (simulation) => {
+          const state = simulation.state
+          open.toggle()
+          for (const [i, action] of ['atmosphere', 'view'].entries()) if (core.wasPressed(action)) select(i)
+          if (core.wasPressed('style')) stage.look(open.active() === 'plain' ? 'vintage' : 'plain')
+          const [right, ahead] = core.stick('move')
+          across = core.clamp(across + right * 0.02, -0.6, 0.6)
+          forward = core.clamp(forward + ahead * 0.02, -0.6, 0.6)
+          const turns = scene.lookTurns3D(speed, scene.readLook3D(), scene.cameras3D().look, core.secondsFromTicks(1))
+          for (const turn of Object.values(turns)) {
+            yaw += (turn.x * Math.PI) / 180
+            pitch = core.clamp(pitch + (turn.y * Math.PI) / 180, -0.47, 0.32)
+          }
+          if (core.wasPressed('recenter')) select(3)
+          tick = state.tick
+        },
+      ],
+      draw: [
+        core.set('draw', [
+          (_state, _inputs, simulation) => {
+            const world = simulation.entities
+            const live = background === undefined
+            const station = live ? stations[view]! : (stations.find((s) => s.id === name) ?? stations[0]!)
+            const [originX, b, originZ] = station.position3D
+            const [x, y, z] = station.lookAt3D
+            const angle = Math.atan2(x - originX, originZ - z) + (live ? yaw + (shortLandscape() ? 0.14 : 0) : 0)
+            const radius = core.length2D({ x: x - originX, y: z - originZ })
+            const a = originX + (live ? across * Math.cos(angle) + forward * Math.sin(angle) : 0)
+            const c = originZ + (live ? across * Math.sin(angle) - forward * Math.cos(angle) : 0)
+            const target3D = at(
+              a + radius * Math.sin(angle),
+              live ? y + pitch * radius : y,
+              c - radius * Math.cos(angle),
+            )
+            studio.camera3D({ position3D: at(a, b, c), target3D, near: 0.1, far: 35 })
+            const poses = [...world.query(scene.pose3D)]
+            for (const [i, id] of figures.entries())
+              if (!background || i) studio.drawFigure3D(id, poses[i]!.get(scene.pose3D)!, { owner: 60001 + i })
+          },
+        ]),
+      ],
+    },
+  })
 const points = lamps.map((point) => lantern3D(point, 'interior', 11300, 4.6, [1, 0.52, 0.16]))
 const open = bothLooks(look, builtScene, { lightField, points, contactPools })
 const views: { station: string; settings: Partial<VintageSettings3D> }[] = skies.map((station, i) => ({

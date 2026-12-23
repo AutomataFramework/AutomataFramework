@@ -13,36 +13,85 @@ export type Change = {
   count: number
 }
 
-/** A copy of a value, so a later change in place does not rewrite what was kept; a value that cannot be copied is kept as it is. */
-function copyOf(value: unknown): unknown {
-  try {
-    return structuredClone(value)
-  } catch {
-    return value
+export const mode = (globalThis as { process?: { env: { NODE_ENV?: string } } }).process?.env.NODE_ENV
+const environment = (import.meta as { env?: { DEV?: boolean; MODE?: string } }).env
+export const checking =
+  mode === 'test' || mode === 'development' || environment?.DEV === true || environment?.MODE === 'test'
+
+type Traced = { tick: number; game: unknown; shared?: Record<string, unknown> }
+const recorder = Symbol('change log')
+type RecordChange = (key: string, before: unknown, after: unknown, tick: number) => void
+type Log = { add: RecordChange; ticking: boolean; legacy: boolean }
+const snapshot = (value: unknown) =>
+  new Map(Object.entries(value ?? {}).map(([key, item]) => [key, JSON.stringify(item)]))
+const parse = (text: string | undefined): unknown => (text === undefined ? undefined : JSON.parse(text))
+
+function compare(log: Log, tick: number, before: ReturnType<typeof snapshot>, after: ReturnType<typeof snapshot>) {
+  function walk(path: string, left: unknown, right: unknown) {
+    if (left === right) return
+    if (
+      left &&
+      right &&
+      typeof left === 'object' &&
+      typeof right === 'object' &&
+      Array.isArray(left) === Array.isArray(right) &&
+      (!Array.isArray(left) || left.length === (right as unknown[]).length)
+    ) {
+      for (const key of new Set([...Object.keys(left), ...Object.keys(right)])) {
+        const next = path + (Array.isArray(left) ? '[' + key + ']' : '.' + key)
+        walk(next, (left as Record<string, unknown>)[key], (right as Record<string, unknown>)[key])
+      }
+    } else log.add(path, left, right, tick)
+  }
+  for (const key of new Set([...before.keys(), ...after.keys()])) {
+    const left = before.get(key),
+      right = after.get(key)
+    if (left !== right) walk(key, parse(left), parse(right))
   }
 }
 
-/**
- * Keeps the last `keep` changes to the game state (`state.game`), newest first, for the `?debug` window (Observer on
- * the game's store). A whole new value, from a load or a game's `{ ...state }` copy, is split into the keys that
- * differ, so writing the same value again is no change. Changes in a row to the same key fold into one row with a
- * count, so a key that changes every tick never pushes the other changes out.
- */
-export function recordChanges(tick: () => number, keep = 20, own: Context = context()): () => Change[] {
+export function beforeTick(own: Context, state: Traced, savedGame: () => unknown) {
+  const log = own.parts.get(recorder) as Log | undefined
+  if (!log) return
+  const tick = state.tick
+  const before = snapshot(savedGame())
+  const shared = state.shared && snapshot(state.shared)
+  log.ticking = true
+  log.legacy = false
+  return (after: Traced) => {
+    log.ticking = false
+    compare(log, tick, before, snapshot(savedGame()))
+    if (shared || after.shared) compare(log, tick, shared ?? new Map(), snapshot(after.shared))
+  }
+}
+
+export function recordChanges(tick: () => number, keep = 20, own: Context = context(), fold = false): () => Change[] {
   const changes: Change[] = []
-  storeOf(own).listen((after, before = {}) => {
-    for (const key of new Set([...Object.keys(before), ...Object.keys(after)])) {
-      if (JSON.stringify(before[key]) === JSON.stringify(after[key])) continue
-      const newest = changes[0]
-      if (newest?.key === key) {
-        newest.tick = tick()
-        newest.after = copyOf(after[key])
-        newest.count += 1
-        continue
+  if (!checking) return () => changes
+  const log: Log = {
+    ticking: false,
+    legacy: false,
+    add(key, before, after, at) {
+      // Consecutive ticks can also change another value, such as the seconds shown beside a tick counter.
+      const newest = fold
+        ? changes.find((row) => row.key === key && (row.tick === at || row.tick === at - 1))
+        : changes[0]
+      if (newest?.key === key && (newest.tick === at || log.legacy || fold)) {
+        newest.tick = at
+        newest.after = after
+        newest.count++
+      } else {
+        changes.unshift({ tick: at, key, before, after, count: 1 })
       }
-      changes.unshift({ tick: tick(), key, before: copyOf(before[key]), after: copyOf(after[key]), count: 1 })
-    }
-    changes.length = Math.min(changes.length, keep)
+      if (fold) changes.sort((left, right) => right.tick - left.tick || right.count - left.count)
+      if (changes.length > keep) changes.pop()
+    },
+  }
+  own.parts.set(recorder, log)
+  // Old games can still write their map between steps.
+  storeOf(own).listen((after, before) => {
+    if (log.ticking) log.legacy = true
+    else compare(log, tick(), snapshot(before), snapshot(after))
   })
   return () => changes
 }

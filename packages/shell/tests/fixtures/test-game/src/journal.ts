@@ -1,4 +1,5 @@
-import { createRuleMemory, setFlag, content, notice, type RuleMemory } from '@automataframework/core'
+import type { Simulation } from '@automataframework/core'
+import { createRuleMemory, setFlag, notice, type RuleMemory } from '@automataframework/core'
 import { showTip, type TipsFile } from '@automataframework/extensions/tips'
 export function startJournal() {
   const memory = createRuleMemory()
@@ -10,9 +11,9 @@ export function startJournal() {
   }
   return { memory, talks: { open: {}, log: log.length ? [...log, ['', 'bread', true]] : [] } }
 }
-export function teachJump(memory: RuleMemory, tick: number) {
+export function teachJump(simulation: Simulation, memory: RuleMemory, tick: number) {
   if (location.search.includes('empty')) return
-  const file = content<TipsFile>('lessons')
+  const file = simulation.content<TipsFile>('tips', 'lessons')
   showTip(file, memory, 'jump', { tick })
   showTip(file, memory, 'bread', { tick })
   notice('starCaught')

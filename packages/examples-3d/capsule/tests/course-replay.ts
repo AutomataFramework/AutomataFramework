@@ -1,4 +1,12 @@
-import { createContext, provide, recordPlay, release, replayPlay, ticksPerSecond } from '@automataframework/core'
+import {
+  gameFromPlan,
+  createContext,
+  provide,
+  recordPlay,
+  release,
+  replayPlay,
+  ticksPerSecond,
+} from '@automataframework/core'
 import { camera3D, drawLandingMark3D, openStage3D } from '@automataframework/3d'
 import { bodyPosition3D, landingMark3D, worldQuery3D } from '../../../physics/src/index.ts'
 import { course } from '../src/course.ts'
@@ -34,7 +42,7 @@ async function replayCourse() {
     const jump = advance(1, true)
     stage.draw(
       {
-        ...game,
+        ...gameFromPlan({ ...game, systems: {} }),
         draw() {
           camera3D({ position3D: { x: 4, y: 4, z: 9 }, target3D: { x: 4, y: 0, z: 5 } })
           if (jump.mark) drawLandingMark3D(jump.mark)

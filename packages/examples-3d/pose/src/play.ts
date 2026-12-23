@@ -22,46 +22,52 @@ export async function play(source: ReturnType<typeof course>) {
   const speed = { x: 0, y: 0 }
   let yaw = 0,
     pitch = 0
-  const { init, update, draw } = game
-  game.init = (start, world) => {
+  const init = game.start!
+  game.start = (start, simulation) => {
     yaw = pitch = speed.x = speed.y = 0
     aim.height = 1.32
     motion.reset()
-    return init(start, world)
+    return init(start, simulation)
   }
-  game.update = (state, inputs) => {
-    open.toggle()
-    const turns = scene.lookTurns3D(speed, scene.readLook3D(), scene.cameras3D().look, core.secondsFromTicks(1))
-    for (const turn of Object.values(turns)) {
-      yaw += (turn.x * Math.PI) / 180
-      pitch = core.clamp(pitch + (turn.y * Math.PI) / 180, -0.25, 0.5)
-    }
-    if (core.wasPressed('recenter')) yaw = pitch = speed.x = speed.y = 0
-    aim.height = 1.32 + pitch * 0.85
-    return update(state, inputs)
-  }
-  game.draw = (state) => {
-    tick = state.tick
-    const { x, y, z } = position()
-    look.update({ contactPools: [{ position3D: contact(), radius: 0.44, strength: 0.78 }] })
-    const angle = -yaw + (action() === 'reach' && aim.forward ? 1.05 : -0.32)
-    const waving = action() === 'wave'
-    const distance = waving ? 2.15 : 3.5
-    const height = waving ? 1.35 : 0.9
-    const position3D = {
-      x: core.clamp(x + Math.sin(angle) * distance, 0.22, 17.78),
-      y: Math.max(y + 0.25, y + (waving ? height : 1.52) - pitch * 3),
-      z: z + Math.cos(angle) * distance,
-    }
-    const waveShift = innerWidth < 360 && navigator.maxTouchPoints ? 0.46 : shortLandscape() ? 0.1 : -0.14
-    const shift = waving ? waveShift : shortLandscape() ? 0.92 : 0
-    studio.camera3D({
-      position3D,
-      target3D: { x: x + shift * Math.cos(angle), y: y + height, z: z - shift * Math.sin(angle) },
-      near: 0.1,
-      far: 35,
-    })
-    draw!(state)
-  }
+  game.systems!.onTick = [
+    () => {
+      open.toggle()
+      const turns = scene.lookTurns3D(speed, scene.readLook3D(), scene.cameras3D().look, core.secondsFromTicks(1))
+      for (const turn of Object.values(turns)) {
+        yaw += (turn.x * Math.PI) / 180
+        pitch = core.clamp(pitch + (turn.y * Math.PI) / 180, -0.25, 0.5)
+      }
+      if (core.wasPressed('recenter')) yaw = pitch = speed.x = speed.y = 0
+      aim.height = 1.32 + pitch * 0.85
+    },
+    ...(game.systems!.onTick ?? []),
+  ]
+  game.systems!.draw = [
+    core.set('pose', [
+      (state) => {
+        tick = state.tick
+        const { x, y, z } = position()
+        look.update({ contactPools: [{ position3D: contact(), radius: 0.44, strength: 0.78 }] })
+        const angle = -yaw + (action() === 'reach' && aim.forward ? 1.05 : -0.32)
+        const waving = action() === 'wave'
+        const distance = waving ? 2.15 : 3.5
+        const height = waving ? 1.35 : 0.9
+        const position3D = {
+          x: core.clamp(x + Math.sin(angle) * distance, 0.22, 17.78),
+          y: Math.max(y + 0.25, y + (waving ? height : 1.52) - pitch * 3),
+          z: z + Math.cos(angle) * distance,
+        }
+        const waveShift = innerWidth < 360 && navigator.maxTouchPoints ? 0.46 : shortLandscape() ? 0.1 : -0.14
+        const shift = waving ? waveShift : shortLandscape() ? 0.92 : 0
+        studio.camera3D({
+          position3D,
+          target3D: { x: x + shift * Math.cos(angle), y: y + height, z: z - shift * Math.sin(angle) },
+          near: 0.1,
+          far: 35,
+        })
+      },
+    ]),
+    ...(game.systems!.draw ?? []),
+  ]
   return { game, options: studioShell(open, { yaw: () => yaw, position, action }) }
 }

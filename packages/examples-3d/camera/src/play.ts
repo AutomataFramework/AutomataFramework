@@ -20,12 +20,17 @@ export async function play(orbit: boolean) {
   const shoulder = scene.createShoulderCamera3D(settings),
     around = scene.createOrbitCamera3D(settings)
   const camera = orbit ? around : shoulder
-  const { open, toggle, init, fadeable, draw } = await room((id) => camera.fades[id] ?? 1)
+  const { open, toggle, physicsModule, init, fadeable, draw } = await room((id) => camera.fades[id] ?? 1)
   const position3D = at(-3.5, 0, 0)
   let direction = 0
   const id = 'watchman-figure'
-  const game: core.Game<{ status: string }> = {
-    init(_, world) {
+  const game = core.defineGame<[], { status: string }>({
+    modules: [physicsModule],
+    traits: [],
+    kinds: [],
+    versions: [],
+    start(_, simulation) {
+      const world = simulation.entities
       direction = 0
       Object.assign(position3D, at(-3.5, 0, 0))
       Object.assign(shoulder, scene.createShoulderCamera3D(settings))
@@ -35,49 +40,61 @@ export async function play(orbit: boolean) {
       scene.stepFigures3D(world)
       return { status: 'statusReady' }
     },
-    update(state) {
-      toggle()
-      if (core.wasPressed('walk') && !direction) direction = position3D.x < 0 ? 1 : -1
-      position3D.x += direction * 0.035
-      if (direction * position3D.x >= 3.5) {
-        direction = 0
-      }
-      const entity = [...state.world.query(scene.pose3D)][0]!
-      const facing = !orbit && !direction ? Math.PI / 2 : (direction * Math.PI) / 4
-      scene.placeFigure3D(entity, { position3D, rotation3D: { x: 0, y: Math.sin(facing), z: 0, w: Math.cos(facing) } })
-      scene.stepFigures3D(state.world, () => [
-        ({ rotations }, rig) => {
-          for (const [i, joint] of rig.joints.entries()) {
-            if (!joint.name.startsWith('upperLeg')) continue
-            const angle = direction * Math.sin(position3D.x * 5) * (joint.name.endsWith('Left') ? 0.22 : -0.22)
-            const { x, y, z, w } = joint.rotation3D,
-              c = Math.cos(angle),
-              s = Math.sin(angle)
-            rotations.splice(i * 4, 4, c * x + s * w, c * y - s * z, c * z + s * y, c * w - s * x)
+    systems: {
+      onTick: [
+        (simulation) => {
+          const state = simulation.state
+          toggle()
+          if (core.wasPressed('walk') && !direction) direction = position3D.x < 0 ? 1 : -1
+          position3D.x += direction * 0.035
+          if (direction * position3D.x >= 3.5) {
+            direction = 0
           }
+          const entity = [...simulation.entities.query(scene.pose3D)][0]!
+          const facing = !orbit && !direction ? Math.PI / 2 : (direction * Math.PI) / 4
+          scene.placeFigure3D(entity, {
+            position3D,
+            rotation3D: { x: 0, y: Math.sin(facing), z: 0, w: Math.cos(facing) },
+          })
+          scene.stepFigures3D(simulation.entities, () => [
+            ({ rotations }, rig) => {
+              for (const [i, joint] of rig.joints.entries()) {
+                if (!joint.name.startsWith('upperLeg')) continue
+                const angle = direction * Math.sin(position3D.x * 5) * (joint.name.endsWith('Left') ? 0.22 : -0.22)
+                const { x, y, z, w } = joint.rotation3D,
+                  c = Math.cos(angle),
+                  s = Math.sin(angle)
+                rotations.splice(i * 4, 4, c * x + s * w, c * y - s * z, c * z + s * y, c * w - s * x)
+              }
+            },
+          ])
+          const target = {
+            body: id,
+            position3D,
+            velocity3D: at(direction * 2.1, 0, 0),
+            facing3D: at(0, 0, -1),
+            grounded: true,
+            landed: 0,
+          }
+          const controls = { target, fadeable, look: scene.readLook3D(), recenter: core.wasPressed('recenter') }
+          if (orbit) scene.updateOrbitCamera3D(around, controls, worldQuery3D(), state.tick, settings)
+          else scene.updateShoulderCamera3D(shoulder, controls, worldQuery3D(), state.tick, settings)
+          state.game.status = direction ? 'statusWalking' : position3D.x < 0 ? 'statusReady' : 'statusBack'
         },
-      ])
-      const target = {
-        body: id,
-        position3D,
-        velocity3D: at(direction * 2.1, 0, 0),
-        facing3D: at(0, 0, -1),
-        grounded: true,
-        landed: 0,
-      }
-      const controls = { target, fadeable, look: scene.readLook3D(), recenter: core.wasPressed('recenter') }
-      if (orbit) scene.updateOrbitCamera3D(around, controls, worldQuery3D(), state.tick, settings)
-      else scene.updateShoulderCamera3D(shoulder, controls, worldQuery3D(), state.tick, settings)
-      state.game.status = direction ? 'statusWalking' : position3D.x < 0 ? 'statusReady' : 'statusBack'
-      return state
+      ],
+      draw: [
+        core.set('draw', [
+          (_state, _inputs, simulation) => {
+            const world = simulation.entities
+            const shot = orbit ? scene.orbitShot3D(around, settings) : scene.shoulderShot3D(shoulder, settings)
+            shot.position3D.y = Math.max(0.3, shot.position3D.y)
+            studio.camera3D(shot)
+            draw()
+            studio.drawFigure3D(id, [...world.query(scene.pose3D)][0]!.get(scene.pose3D)!, { owner: 60001 })
+          },
+        ]),
+      ],
     },
-    draw({ world }) {
-      const shot = orbit ? scene.orbitShot3D(around, settings) : scene.shoulderShot3D(shoulder, settings)
-      shot.position3D.y = Math.max(0.3, shot.position3D.y)
-      studio.camera3D(shot)
-      draw()
-      studio.drawFigure3D(id, [...world.query(scene.pose3D)][0]!.get(scene.pose3D)!, { owner: 60001 })
-    },
-  }
+  })
   return { game, options: studioShell(open, { camera, position3D }) }
 }

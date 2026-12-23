@@ -74,6 +74,7 @@ export async function buildGame(
   await build({
     root,
     configFile: configFile ?? false,
+    ...(process.env.TEST_WORKER_INDEX && { mode: 'test' }),
     ...(configFile ? {} : { base: './' }),
     logLevel: 'silent',
     plugins: [
@@ -109,15 +110,15 @@ const characterization: Plugin = {
   name: 'characterization',
   enforce: 'pre',
   transform(source, id) {
-    if (!id.endsWith('/shell/src/features/start/start.ts')) return
+    if (!id.endsWith('/shell/src/start/start.ts')) return
     const anchor = 'const graphics = stageGraphics('
     if (!source.includes(anchor)) throw Error('Cannot find the loaded stage for characterization')
     return (
-      `import { newState, step } from '@automataframework/core'\n` +
+      `import { newState, step, recordPlay, replayPlay } from '@automataframework/core'\n` +
       source.replace(
         anchor,
         `
-      Object.assign(window, { corpus: { game, stage, first, newState, step, hashState, run: job => provide(setup.own, job) } })
+      Object.assign(window, { corpus: { game, stage, first, newState, step, recordPlay, replayPlay, hashState, run: job => provide(setup.own, job) } })
       return
       ${anchor}`,
       )

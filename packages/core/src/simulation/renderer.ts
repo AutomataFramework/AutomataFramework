@@ -1,3 +1,6 @@
+import { provide } from '../world/context.ts'
+import type { State } from '../world/types.ts'
+import { runGroup } from '../schedule/system-groups.ts'
 import { methodsOf } from '../engine/keys.ts'
 import { planOf, stopAll } from '../engine/plan.ts'
 import type { EnginePlan, Renderer, RendererKey, RendererOptions, Simulation } from '../engine/types.ts'
@@ -74,17 +77,30 @@ export async function openRenderer(plan: EnginePlan, options: RendererOptions): 
   }
 }
 
-export function renderFrame(simulation: Simulation, renderer: Renderer, milliseconds: number, progress: number) {
-  const { view, save } = runOf(simulation)
+export function renderFrame(
+  simulation: Simulation,
+  renderer: Renderer,
+  milliseconds: number,
+  progress: number,
+  legacyDraw = true,
+) {
+  const { view, save, own } = runOf(simulation)
   if (renderer.plan !== view.plan) throw Error('Use the same engine plan for rendering and simulation.')
   const stage = renderer as StageRenderer
   stage[frame](milliseconds, progress)
-  const { onPrepare, onDraw } = planOf(renderer.plan).schedule
+  const {
+    schedule: { onPrepare, onDraw },
+    game,
+  } = planOf(renderer.plan)
   const before = checking ? hashJson(save()) : undefined
   function unchanged(name: string) {
     if (hashJson(save()) !== before)
       throw Error(`"${name}" changed the simulation while drawing. Move the change to onTick.`)
   }
-  onPrepare.run(view, checking ? unchanged : undefined, view, renderer)
-  onDraw.run(view, checking ? unchanged : undefined, renderer)
+  provide(own, () => {
+    onPrepare.run(view, checking ? unchanged : undefined, view, renderer)
+    onDraw.run(view, checking ? unchanged : undefined, renderer)
+    if (legacyDraw && game.systems?.draw)
+      runGroup(game.systems, 'draw', simulation.state as State<unknown>, own.seen, simulation)
+  })
 }

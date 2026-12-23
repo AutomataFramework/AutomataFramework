@@ -36,8 +36,7 @@
     },
     "packages/art": {
       "entry": ["src/index.ts", "src/bin.ts", "src/pixels/index.ts", "tests/**/*.test.ts"],
-      "project": ["src/**/*.ts", "tests/**/*.ts"],
-      "ignoreDependencies": ["playwright-core"]
+      "project": ["src/**/*.ts", "tests/**/*.ts"]
     },
     "packages/physics": {
       "entry": ["src/{index,kinds}.ts", "tests/**/*.test.ts"],

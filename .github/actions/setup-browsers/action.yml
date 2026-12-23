@@ -20,10 +20,10 @@ runs:
           echo "package.json must name one exact @playwright/test version, not '$version'" >&2
           exit 1
         fi
-        for package in tools art; do
+        for package in tools; do
           core="$(node -p "require('./packages/$package/package.json').dependencies['playwright-core'] ?? ''")"
           if [ "$core" != "$version" ]; then
-            echo "packages/$package wants playwright-core '$core', the tests use $version: keep the three equal" >&2
+            echo "packages/$package wants playwright-core '$core', the tests use $version: keep the two equal" >&2
             exit 1
           fi
         done

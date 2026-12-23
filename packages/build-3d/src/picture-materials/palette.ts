@@ -1,4 +1,4 @@
-import { resurrect64 } from '@automataframework/art'
+import { resurrect64 } from '@automataframework/art/pixels'
 import { clamp, parseJson, type Result } from '@automataframework/core'
 import { lstatSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'

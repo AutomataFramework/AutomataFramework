@@ -341,7 +341,8 @@
     "PixelArtReport",
     "PixelArtRequest",
     "checkPixelArt",
-    "cleanPixelArt"
+    "cleanPixelArt",
+    "resurrect64"
   ],
   "@automataframework/base-3d": [
     "automataBase3D"

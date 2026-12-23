@@ -34,6 +34,10 @@
       ],
       "project": ["src/**/*.ts", "tests/**/*.ts"]
     },
+    "packages/art": {
+      "entry": ["src/index.ts", "src/bin.ts", "src/pixels/index.ts", "tests/**/*.test.ts"],
+      "project": ["src/**/*.ts", "tests/**/*.ts"]
+    },
     "packages/physics": {
       "entry": ["src/{index,kinds}.ts", "tests/**/*.test.ts"],
       "project": ["src/**/*.ts", "tests/**/*.ts"]
@@ -65,6 +69,7 @@
     }
   },
   "ignoreIssues": {
+    "packages/art/src/pixels/core.ts": ["exports"],
     "packages/worlds/package.json": ["optionalPeerDependencies"],
     "packages/extensions/package.json": ["optionalPeerDependencies"],
     "packages/shell/src/features/theme/classes.ts": ["exports"]

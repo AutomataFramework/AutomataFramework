@@ -11,7 +11,7 @@ independently of the implementation summary.
 - Trace callers and failure paths. Reproduce the change on the protected playable preview for that commit.
   Local testing is authorized. Explain what could break and confirm a regression would fail a test.
 - Check the [feature map](docs/superpowers/features.md), line budgets and every reader of a changed template,
-  including the tools tests and `scripts/check-line-budgets.ts`. Art stays GPL-3.0-or-later and other packages stay MIT.
+  including the tools tests and `scripts/check-line-budgets.ts`. Every package stays MIT. Check copied code against its notice and source record.
 - Check public text and logs for sensitive data. Verify commit identity and privacy after edits.
   Check permissions, Cloudflare Access for previews and release boundaries.
 - Verify the fast PR gate rejects failed, cancelled or missing checks. Each push to main runs the full browser

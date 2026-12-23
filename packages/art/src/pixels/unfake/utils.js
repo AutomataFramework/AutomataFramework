@@ -4,7 +4,8 @@
  * image manipulation, color quantization, and mathematical calculations.
  */
 
-import { runCoreOp } from './core-client.js';
+import { runCoreOp } from '../core.ts';
+import { morphologicalCleanupCvFree } from './cvfree.js';
 
 let progressHandler = null;
 
@@ -31,10 +32,9 @@ function emitProgress(level, args) {
 
 /**
  * Logger utility with debug control.
- * Controlled by `window.DEBUG_UNFAKE` flag.
  */
 export const logger = {
-  _isEnabled: () => typeof window !== 'undefined' ? window.DEBUG_UNFAKE !== false : true,
+  _isEnabled: () => false,
   log: (...args) => {
     emitProgress('log', args);
     if (logger._isEnabled()) console.log('[unfake.js]', ...args);
@@ -50,60 +50,6 @@ export const logger = {
 };
 
 
-// --- Image Loading and Conversion --------------------------------------------
-
-/**
- * Reads a user-supplied File/Blob into an ImageData object.
- * @param {File|Blob} file The file to read.
- * @returns {Promise<ImageData>} A promise that resolves with the image data.
- */
-export async function fileToImageData(file) {
-  logger.log(`Starting conversion of file: ${file.name}, size: ${file.size}`);
-
-  if (file.size > 50 * 1024 * 1024) { // 50MB limit
-    throw new Error(`File too large: ${(file.size / 1024 / 1024).toFixed(1)}MB. Max 50MB.`);
-  }
-
-  const bitmap = await Promise.race([
-    createImageBitmap(file),
-    new Promise((_, reject) => setTimeout(() => reject(new Error('Image loading timeout')), 30000))
-  ]);
-  logger.log(`ImageBitmap created: ${bitmap.width}x${bitmap.height}`);
-
-  const canvas = typeof OffscreenCanvas !== 'undefined'
-    ? new OffscreenCanvas(bitmap.width, bitmap.height)
-    : document.createElement('canvas');
-
-  if (!(canvas instanceof OffscreenCanvas)) {
-      canvas.width = bitmap.width;
-      canvas.height = bitmap.height;
-  }
-  
-  const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  ctx.drawImage(bitmap, 0, 0);
-  return ctx.getImageData(0, 0, canvas.width, canvas.height);
-}
-
-/**
- * Encodes ImageData to a PNG buffer via unfake-core (png crate), canvas fallback.
- * @param {ImageData} imgData The image data to encode.
- * @returns {Promise<Uint8Array>} A Uint8Array containing the PNG file data.
- */
-export async function encodePng(imgData) {
-  try {
-    return await runCoreOp('encodePng', { image: imgData });
-  } catch (e) {
-    logger.warn('core PNG encode failed, canvas fallback:', e);
-    const canvas = document.createElement('canvas');
-    canvas.width = imgData.width;
-    canvas.height = imgData.height;
-    canvas.getContext('2d').putImageData(imgData, 0, 0);
-    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
-    if (!blob) throw new Error('Canvas fallback for PNG encoding failed.');
-    return new Uint8Array(await blob.arrayBuffer());
-  }
-}
-
 // --- Image Processing and Cleanup --------------------------------------------
 
 /**
@@ -113,7 +59,7 @@ export async function encodePng(imgData) {
  * @returns {Promise<ImageData>} The cleaned image data.
  */
 export async function morphologicalCleanup(imgData) {
-  return runCoreOp('morphCleanup', { image: imgData });
+  return morphologicalCleanupCvFree(imgData);
 }
 
 /**
@@ -130,7 +76,7 @@ export function alphaBinarization(imgData, threshold = 128) {
     out[i] = out[i] >= threshold ? 255 : 0;
   }
 
-  return new ImageData(out, width, height);
+  return { data: out, width, height };
 }
 
 /**
@@ -176,7 +122,7 @@ export function jaggyCleaner(imgData) {
     }
   }
 
-  return new ImageData(out, width, height);
+  return { data: out, width, height };
 }
 
 /**
@@ -199,37 +145,10 @@ export function finalizePixels(imgData) {
 // --- Color and Palette -------------------------------------------------------
 
 /**
- * Automatically detects the optimal number of colors in an image.
- * Uses aggressive clustering and dominant color analysis.
- * @param {ImageData} imgData The input image data.
- * @param {object} [options] Options for detection.
- * @returns {Promise<number>} The estimated optimal number of colors.
- */
-export async function detectOptimalColorCount(imgData, {
-    downsampleTo = 64,
-    colorQuantizeFactor = 48,
-    dominanceThreshold = 0.015,
-    maxColors = 32
-} = {}) {
-    logger.log('Detecting optimal color count...');
-    const result = await runCoreOp('detectColorCount', {
-        image: imgData,
-        downsampleTo,
-        quantize: colorQuantizeFactor,
-        dominance: dominanceThreshold,
-        maxColors,
-    });
-    logger.log(`Final auto-detected color count: ${result}`);
-    return result;
-}
-
-
-/**
- * Quantize colors via unfake-core (imagequant for auto palettes, nearest-remap
- * for a fixed palette). Runs in the WASM worker.
+ * Quantize with a free or a fixed palette.
  * @param {ImageData} imgData The input image data.
  * @param {number} maxColors The maximum number of colors.
- * @param {{r,g,b,a}[]|null} [fixedPalette=null] Optional fixed palette.
+ * @param {readonly string[]|null} [fixedPalette=null] Optional fixed palette.
  * @returns {Promise<{quantized: ImageData, colorsUsed: number, palette: object[]}>}
  */
 export async function quantizeImage(imgData, maxColors, fixedPalette = null) {
@@ -346,83 +265,6 @@ export function detectScale(signal) {
   const modeSpacing = mode(spacings);
   logger.log(`detectScale: Using fallback mode spacing: ${modeSpacing}`);
   return modeSpacing > 1 ? modeSpacing : 1;
-}
-
-/**
- * Downscales an image by sampling pixels within blocks.
- * @param {ImageData} imgData The source image data.
- * @param {number} hScale Horizontal scale factor.
- * @param {number} vScale Vertical scale factor.
- * @param {string} [method='median'] Sampling method: 'median', 'mode', 'mean', 'domMean', 'nearest'.
- * @param {number} [domMeanThreshold=0.05] Threshold for 'domMean' method.
- * @returns {ImageData} The downscaled image data.
- */
-export function downscaleBlock(imgData, hScale, vScale, method = 'median', domMeanThreshold = 0.05) {
-  const targetW = Math.floor(imgData.width / hScale);
-  const targetH = Math.floor(imgData.height / vScale);
-  if (targetW <= 0 || targetH <= 0) return new ImageData(1, 1);
-
-  const out = new Uint8ClampedArray(targetW * targetH * 4);
-  const d = imgData.data;
-
-  for (let ty = 0; ty < targetH; ty++) {
-    for (let tx = 0; tx < targetW; tx++) {
-      const offset = (ty * targetW + tx) * 4;
-
-      if (method === 'nearest') {
-        const sx = tx * hScale + Math.floor(hScale / 2);
-        const sy = ty * vScale + Math.floor(vScale / 2);
-        if (sx < imgData.width && sy < imgData.height) {
-          const idx = (sy * imgData.width + sx) * 4;
-          out[offset] = d[idx];
-          out[offset + 1] = d[idx + 1];
-          out[offset + 2] = d[idx + 2];
-          out[offset + 3] = d[idx + 3];
-        }
-        continue;
-      }
-
-      const colorsR = [], colorsG = [], colorsB = [], colorsA = [];
-
-      for (let dy = 0; dy < vScale; dy++) {
-        for (let dx = 0; dx < hScale; dx++) {
-          const sx = tx * hScale + dx, sy = ty * vScale + dy;
-          if (sx >= imgData.width || sy >= imgData.height) continue;
-
-          const idx = (sy * imgData.width + sx) * 4;
-          if (d[idx + 3] > 128) { // Only consider mostly opaque pixels for color
-            colorsR.push(d[idx]);
-            colorsG.push(d[idx + 1]);
-            colorsB.push(d[idx + 2]);
-          }
-          colorsA.push(d[idx + 3]); // Always consider alpha for aggregation
-        }
-      }
-
-      if (colorsA.length === 0) continue;
-
-      const hasColor = colorsR.length > 0;
-
-      let aggregator;
-      switch (method) {
-        // case 'nearest' is handled above
-        case 'mode': aggregator = mode; break;
-        case 'mean': aggregator = mean; break;
-        case 'median': aggregator = median; break;
-        case 'domMean': aggregator = colors => dominantOrMean(colors, domMeanThreshold); break;
-        default:
-          logger.warn(`Unknown downscale method "${method}", falling back to "median".`);
-          aggregator = median;
-      }
-      
-      out[offset]     = hasColor ? aggregator(colorsR) : 0;
-      out[offset + 1] = hasColor ? aggregator(colorsG) : 0;
-      out[offset + 2] = hasColor ? aggregator(colorsB) : 0;
-      // Median is robust for alpha to preserve hard edges
-      out[offset + 3] = median(colorsA); 
-    }
-  }
-  return new ImageData(out, targetW, targetH);
 }
 
 // --- Math Helpers ------------------------------------------------------------

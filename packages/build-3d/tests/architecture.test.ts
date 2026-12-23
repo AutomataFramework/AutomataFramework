@@ -43,6 +43,7 @@ const layers = [
   'sound-shape',
   'sound-classes',
   'asset-source',
+  'pixel-art',
   'asset-door',
   'asset-place',
   'splat-scatter',
@@ -71,6 +72,7 @@ test('build-3d has independent codecs below pictures, inspection and commands', 
   expect(layerProblems(source, layers)).toEqual([])
   expect(Object.keys(manifest.dependencies).toSorted()).toEqual([
     '@automataframework/3d',
+    '@automataframework/art',
     '@automataframework/core',
     'zod',
   ])
@@ -92,7 +94,9 @@ test('build-3d has independent codecs below pictures, inspection and commands', 
     for (const name of imports) {
       expect(name, file).not.toMatch(/^(?:node:)?zlib(?:\/|$)/)
       if (!name.startsWith('.')) {
-        expect(name, file).toMatch(/^(?:node:|@automataframework\/(?:core|3d)(?:\/|$)|zod(?:\/|$))/)
+        expect(name, file).toMatch(
+          /^(?:node:|@automataframework\/(?:core|3d)(?:\/|$)|@automataframework\/art\/pixels$|zod(?:\/|$))/,
+        )
         continue
       }
       const to = owner(relative(source, resolve(path, '..', name)))

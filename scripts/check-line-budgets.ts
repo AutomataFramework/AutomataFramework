@@ -11,7 +11,6 @@ export const budgets: Record<string, number> = {
   '2d': 1200,
   'base-3d': 60,
   rooms: 800,
-  art: 700,
   'create-automata/src': 300,
   'create-automata/template': 700,
   'create-automata/template-3d': 700,
@@ -110,7 +109,8 @@ export const parted: Record<string, Part[]> = {
   tools: [
     { name: 'keys', budget: 36, features: ['keys'] },
     { name: 'github', budget: 78, features: ['github'] },
-    { name: 'check', budget: 1732, features: ['check'] },
+    { name: 'pixel-art', budget: 60, features: ['pixel-art'] },
+    { name: 'check', budget: 1736, features: ['check'] },
     { name: 'browser', budget: 130, features: ['browser'] },
     { name: 'commands', budget: 904, features: ['commands'] },
     { name: 'command-packs', budget: 60, features: ['command-packs'] },
@@ -268,7 +268,8 @@ export const parted: Record<string, Part[]> = {
     { name: 'sound-classes', budget: 200, features: ['sound-classes'] },
     { name: 'asset-source', budget: 200, features: ['asset-source'] },
     { name: 'asset-place', budget: 150, features: ['asset-place'] },
-    { name: 'asset-door', budget: 200, features: ['asset-door'] },
+    { name: 'pixel-art', budget: 40, features: ['pixel-art'] },
+    { name: 'asset-door', budget: 202, features: ['asset-door'] },
     { name: 'splat-scatter', budget: 300, features: ['splat-scatter'] },
     { name: 'build', budget: 250, features: ['build'] },
     { name: 'commands', budget: 300, features: ['commands'] },
@@ -454,8 +455,12 @@ export function counts(root: string): { name: string; lines: number; budget: num
     const [pkg = '', sub] = name.split('/')
     return { name, lines: lines(join(root, 'packages', pkg, sub ?? 'src')), budget }
   })
+  const art = join(root, 'packages/art/src')
+  const pixels = lines(join(art, 'pixels'))
   return [
     ...whole,
+    { name: 'art/pixels', lines: pixels, budget: 1800 },
+    { name: 'art/rest', lines: lines(art) - pixels, budget: 700 },
     { name: 'examples-3d/pose', lines: lines(join(root, 'packages/examples-3d/pose/src')), budget: 120 },
     { name: 'examples-3d/capsule', lines: lines(join(root, 'packages/examples-3d/capsule/src')), budget: 120 },
     { name: 'examples-3d/seams', lines: lines(join(root, 'packages/examples-3d/seams/src')), budget: 120 },

@@ -144,9 +144,10 @@ describe('publishOrder', () => {
 })
 
 describe('plan', () => {
-  test('the five existing previews publish before rooms is on npm', () => {
+  test('the six existing previews publish before rooms is on npm', () => {
     const root = join(import.meta.dir, '../..')
     const existing = [
+      '@automataframework/art',
       '@automataframework/core',
       '@automataframework/2d',
       '@automataframework/shell',

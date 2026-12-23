@@ -266,10 +266,10 @@ describe('the browsers come from caches, not an image', () => {
     expect(setupBrowsers).toContain('key: playwright-packages-${{ steps.version.outputs.image }}-v1-')
   })
 
-  test('the setup fails when the three Playwright versions differ', () => {
+  test('the setup fails when the two Playwright versions differ', () => {
     const version = setupBrowsers.split(/\n {4}- /).find((part) => part.startsWith('id: version')) ?? ''
     expect(version).toContain("devDependencies['@playwright/test']")
-    expect(version).toMatch(/for package in tools art; do[\s\S]*dependencies\['playwright-core'\][\s\S]*exit 1/)
+    expect(version).toMatch(/for package in tools; do[\s\S]*dependencies\['playwright-core'\][\s\S]*exit 1/)
   })
 })
 

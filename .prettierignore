@@ -4,5 +4,6 @@
 pnpm-lock.yaml
 # Code copied in from other projects, kept exactly as it came.
 packages/*/vendor/
+packages/art/src/pixels/unfake/
 # The shell's compiled words, written by Paraglide's compiler.
 packages/shell/compiled/

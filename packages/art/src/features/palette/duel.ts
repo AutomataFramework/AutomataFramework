@@ -1,4 +1,4 @@
-// The DUEL palette, 256 colours, in the order Lospec lists them. A cleaned picture keeps only these.
+// The DUEL palette, 256 colours, in the order Lospec lists them.
 export const DUEL_SOURCE = 'https://lospec.com/palette-list/duel'
 
 export const DUEL: readonly string[] = `

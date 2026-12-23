@@ -1,3 +1,4 @@
+import { pixelProblems } from '../pixel-art/check.ts'
 import { modelProblems } from './models.ts'
 import { existsSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -24,7 +25,7 @@ const add = (name: string) => `Add "${name}" to "extensions" in automata.json.`
 export async function extensionsFor(cwd: string, readCatalog = catalogFor) {
   const catalog = await readCatalog(cwd)
   const extensions: Extension[] = []
-  const problems: Problem[] = []
+  const problems: Problem[] = pixelProblems(join(cwd, 'public'))
   let missing = catalog
   const result = {
     extensions,

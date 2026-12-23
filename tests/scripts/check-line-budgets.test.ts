@@ -441,7 +441,7 @@ test('each 3D bake part has 200 lines', () => {
   }
 })
 
-test('RST-1 tools keep 3,000 lines across six parts and 60 for command packs', () => {
+test('RST-1 tools keep 3,064 lines across seven parts and 60 for command packs', () => {
   const root = plant(60, 'tools/src/features/command-packs')
   const rows = counts(root).filter((row) => row.name.startsWith('tools/'))
   const original = rows.filter((row) => row.name !== 'tools/command-packs')
@@ -449,12 +449,13 @@ test('RST-1 tools keep 3,000 lines across six parts and 60 for command packs', (
   expect(original.map((row) => row.name)).toEqual([
     'tools/keys',
     'tools/github',
+    'tools/pixel-art',
     'tools/check',
     'tools/browser',
     'tools/commands',
     'tools/rest',
   ])
-  expect(original.reduce((sum, row) => sum + row.budget, 0)).toBe(3000)
+  expect(original.reduce((sum, row) => sum + row.budget, 0)).toBe(3064)
   expect(rows.find((row) => row.name === 'tools/command-packs')).toEqual({
     name: 'tools/command-packs',
     budget: 60,
@@ -681,7 +682,7 @@ test('RST-120 picture conversion replaces the Vintage palette part', () => {
   expect(parted['vintage-3d']!.some((part) => part.name === 'palette')).toBe(false)
 })
 test('build-3d/asset-door budget', () =>
-  expect(over(plant(201, 'build-3d/src/features/asset-door'))).toEqual(['build-3d/asset-door']))
+  expect(over(plant(203, 'build-3d/src/features/asset-door'))).toEqual(['build-3d/asset-door']))
 
 test('plan-decals budget', () =>
   expect(over(plant(151, 'build-3d/src/features/plan-decals'))).toEqual(['build-3d/plan-decals']))
@@ -765,4 +766,11 @@ test('RST-120 the live figure and seams example fit their own source budgets', (
     expect(row.lines).toBeGreaterThan(0)
     expect(row.lines).toBeLessThanOrEqual(budget)
   }
+})
+
+test('pixel processing, the rest of art and the marked-picture checks have separate limits', () => {
+  expect(over(plant(1800, 'art/src/pixels'))).toEqual([])
+  expect(over(plant(1801, 'art/src/pixels'))).toEqual(['art/pixels'])
+  expect(over(plant(701, 'art/src/lib'))).toEqual(['art/rest'])
+  expect(over(plant(41, 'build-3d/src/features/pixel-art'))).toEqual(['build-3d/pixel-art'])
 })

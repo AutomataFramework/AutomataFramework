@@ -38,6 +38,7 @@
   },
   "dependencies": {
     "@automataframework/3d": "workspace:*",
+    "@automataframework/art": "workspace:*",
     "@automataframework/core": "workspace:*",
     "zod": "4.6.6"
   },

@@ -1,6 +1,6 @@
 import { fixtureRenderer } from '../../lib/renderer.ts'
 import { test, expect } from 'bun:test'
-import { createContext, provide } from '@automataframework/core'
+import { createSimulationHost } from '@automataframework/core'
 import { drawScene3D } from '../../../src/index.ts'
 import { drawing3D } from '../../../src/draw/draw.ts'
 import { resolveScene3D, projection3D } from '../../../src/scene.ts'
@@ -11,8 +11,8 @@ import { statue } from '../splat-surface/statue.ts'
 test('one model draws both scene surfaces with owners in resolved order', async () => {
   const backend = referenceBackend3D()
   backend.resize(320, 180)
-  const own = createContext()
-  const frame = provide(own, () => drawing3D(fixtureRenderer(), backend))
+  const own = createSimulationHost()
+  const frame = drawing3D(fixtureRenderer(own), backend)
   await frame.load({
     manifest: { ...manifest, assets: [{ id: 'dual', kind: 'model3D', path: 'dual.glb' }] },
     read: async () => new Blob([new Uint8Array(statue())]),
@@ -28,7 +28,7 @@ test('one model draws both scene surfaces with owners in resolved order', async 
     ],
   })
   frame.begin()
-  provide(own, () => drawScene3D(fixtureRenderer(), scene))
+  drawScene3D(fixtureRenderer(own), scene)
   frame.render(
     projection3D({ position3D: { x: 0, y: 0, z: 5 }, target3D: { x: 0, y: 0, z: 0 } }, manifest.size, {
       left: 0,

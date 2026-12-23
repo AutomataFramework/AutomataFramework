@@ -1,4 +1,4 @@
-import type { Context } from './world/context.ts'
+import type { SimulationHost } from './world/host.ts'
 import { type Content, type LoadOptions, type Read, loadGame as loadWith } from './content/load-game-content.ts'
 import { episodesSchema } from './rules/episodes.ts'
 import { controlsSchema } from './input/control-bindings-schema.ts'
@@ -24,7 +24,7 @@ export {
   win,
 } from './runtime/game.ts'
 export { playersJoined, playersLeft } from './runtime/players.ts'
-export { chance, random, randomInteger, randomPick, seededRandom } from './runtime/random.ts'
+export { chance, random, randomInteger, randomPick, seededRandom } from './numbers/random.ts'
 export { drawFrame, step } from './runtime/tick.ts'
 export { orderProblems, over, playing, set, timed, timeSystems } from './schedule/system-groups.ts'
 export { recordChanges } from './runtime/tick.ts'
@@ -34,8 +34,9 @@ export type { GameStore } from './world/store.ts'
 export { type GamePart, registerPart } from './runtime/parts.ts'
 export { restoreState, serialize } from './runtime/serialize.ts'
 export type { Serialized } from './runtime/serialize.ts'
-export { context, createContext, partOf, provide, release, reset } from './world/context.ts'
-export type { Context } from './world/context.ts'
+export { rendererHost } from './simulation/renderer.ts'
+export { createSimulationHost, hostOf } from './world/host.ts'
+export type { SimulationHost } from './world/host.ts'
 export { position2D, relation, trait } from './world/traits.ts'
 export { entitiesOf, entityCounts, restore, snapshot } from './world/snapshot.ts'
 export type { Entities } from './world/snapshot.ts'
@@ -85,12 +86,12 @@ export const coreKinds = {
  * Reads a game's files, checking core's own kinds, the caller's (`kinds`, such as the shell's) and the game's own
  * (listed in `automata.json`).
  */
-export const loadGame = (read: Read, into?: Context, options: LoadOptions = {}): Promise<Result<Content>> =>
+export const loadGame = (read: Read, into?: SimulationHost, options: LoadOptions = {}): Promise<Result<Content>> =>
   loadWith(read, into, { ...options, kinds: { ...coreKinds, ...options.kinds } })
 export type { Manifest, LoadedManifest } from './kinds/manifest.ts'
 export type { Extension, LinkCheck, Path, ListedFile, PlacedProblem } from './kinds/extensions.ts'
 export { addExtensionMessage, kindsOf, extensionProblems } from './kinds/extensions.ts'
-export { addUpgrade, upgrade } from './content/upgrade.ts'
+export { upgrade } from './content/upgrade.ts'
 export type { Seat } from './input/seats.ts'
 export { createFeed } from './input/feed.ts'
 export {
@@ -104,7 +105,6 @@ export { stickDirections } from './input/directions.ts'
 export type { Action, Bindings, Controls, Layout, TouchLook } from './input/control-bindings-schema.ts'
 export { createSaves, slots } from './saves/saves.ts'
 export type { KeyValue } from './saves/saves.ts'
-export { addVersionStep } from './saves/version.ts'
 export type { SavedWorld } from './saves/version.ts'
 export { editionOf, episodesSchema, isOpen, nextAfter } from './rules/episodes.ts'
 export type { Edition, Episode, Episodes } from './rules/episodes.ts'

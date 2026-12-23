@@ -26,7 +26,7 @@ export function updateLandingFeel3D(
   const { landed, ground, grounded } = capsule
   if (appearedAt === tick) {
     feel.distance = 0
-    feel.puffs.push({ position3D: capsuleFeet3D(capsule), tick })
+    feel.puffs.push({ position3D: capsuleFeet3D(simulation, capsule), tick })
   }
   if (landed?.tick === tick) {
     const { position3D, drop } = landed
@@ -36,7 +36,7 @@ export function updateLandingFeel3D(
   }
   if (feel.puffs.length > 8) feel.puffs.splice(0, feel.puffs.length - 8)
   if (!grounded || !ground || stride <= 0) return
-  const { x, z } = bodyVelocity3D(capsule.id)
+  const { x, z } = bodyVelocity3D(simulation, capsule.id)
   const pace = Math.sqrt(x * x + z * z)
   if (pace <= 0.5) return
   feel.distance += pace / ticksPerSecond
@@ -44,7 +44,7 @@ export function updateLandingFeel3D(
   feel.distance = Math.max(0, feel.distance - steps * stride)
   for (let index = 0; index < Math.min(steps, 256); index++) {
     playSound(simulation, 'step-' + ground, {
-      position3D: bodyPosition3D(capsule.id),
+      position3D: bodyPosition3D(simulation, capsule.id),
       volume: clamp(pace / (speed * sprint), 0.3, 1),
     })
   }

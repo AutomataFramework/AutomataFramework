@@ -1,4 +1,4 @@
-import { createContext, provide, release, loadGame, recordPlay, replayPlay, type Result } from '@automataframework/core'
+import { createSimulationHost, loadGame, recordPlay, replayPlay, type Result } from '@automataframework/core'
 import { loadFigures3D, giveFigures3D, pose3D } from '@automataframework/3d/scene'
 import { loadPhysics3D } from '@automataframework/physics'
 import { shellKinds } from '../../../shell/src/kinds.ts'
@@ -13,7 +13,7 @@ function checked<Value>(result: Result<Value>) {
   return result.value
 }
 export async function loadYard(read: (path: string) => Promise<Uint8Array>) {
-  const own = createContext()
+  const own = createSimulationHost()
   const game = lanternYard(await loadPhysics3D())
   const { plan } = await engineFor(game).build({ content: null })
   const content = checked(
@@ -29,35 +29,32 @@ export async function loadYard(read: (path: string) => Promise<Uint8Array>) {
 export async function replay(url: string, play: Parameters<typeof replayPlay>[1]) {
   const { own, game } = await loadYard(async (path) => new Uint8Array(await (await fetch(url + path)).arrayBuffer()))
   try {
-    return provide(own, () => replayPlay(game, play).hash)
+    return replayPlay(game, play, own).hash
   } finally {
-    release(own)
+    own.destroy()
   }
 }
 async function picture() {
   const { own, content, game, plan } = await loadYard(
     async (path) => new Uint8Array(await (await fetch(path)).arrayBuffer()),
   )
-  const renderer = await provide(own, () =>
-    openRenderer(plan, {
-      manifest: content.manifest,
-      parent: document.body,
-      pixelArt: true,
-      read: readYard,
-    }),
-  )
+  const renderer = await openRenderer(plan, {
+    host: own,
+    manifest: content.manifest,
+    parent: document.body,
+    pixelArt: true,
+    read: readYard,
+  })
   const stage = renderer.shared(render3D)
   const active = gameFromPlan(game, plan, renderer)
   stage.fit(innerWidth, innerHeight)
-  const play = provide(own, () => {
-    const recording = recordPlay(active, { players: 1, seed: 17 })
-    for (let tick = 0; tick < 18; tick++) recording.push([{ down: [], sticks: { move: [0, -1] } }])
-    for (let tick = 0; tick < 59; tick++) recording.push([{ down: [], sticks: {} }])
-    const state = recording.push([{ down: [], sticks: {} }])
-    if (!state.world.queryFirst(pose3D)) throw new Error('Missing keeper')
-    drawFrame(active, state)
-    return recording.finish()
-  })
+  const recording = recordPlay(active, { players: 1, seed: 17 }, undefined, own)
+  for (let tick = 0; tick < 18; tick++) recording.push([{ down: [], sticks: { move: [0, -1] } }])
+  for (let tick = 0; tick < 59; tick++) recording.push([{ down: [], sticks: {} }])
+  const state = recording.push([{ down: [], sticks: {} }])
+  if (!state.world.queryFirst(pose3D)) throw new Error('Missing keeper')
+  drawFrame(active, state)
+  const play = recording.finish()
   const { width, height, owner } = await stage.readTargets3D()
   const pixels: number[] = []
   owner.forEach((value, index) => {

@@ -12,7 +12,7 @@ import {
   chance,
   clamp,
   clampLength2D,
-  createContext,
+  createSimulationHost,
   distance2D,
   ease,
   eases,
@@ -29,11 +29,9 @@ import {
   newState,
   nextLit,
   normalize2D,
-  provide,
   random,
   randomInteger,
   randomPick,
-  release,
   scale2D,
   secondsFromTicks,
   stateMachine,
@@ -135,19 +133,17 @@ const inputsAt = (tick: number): Inputs => [
 
 /** Plays the script for 600 ticks in a context of its own, so it never touches a game running on the page. */
 export function helpersHash(): string {
-  const own = createContext()
+  const own = createSimulationHost()
   try {
-    return provide(own, () => {
-      let state = newState(script, { players: 1, seed: 20261216 })
-      const simulation = simulationOf(own)!
-      for (let tick = 0; tick < 600; tick += 1) {
-        state = step(script, state, inputsAt(tick))
-        const hints = takeHints(simulation)
-        if (hints.length !== 1 || hints[0]?.label !== 'open') throw Error('Missing or repeated hint on tick ' + tick)
-      }
-      return hashState(state as State<unknown>)
-    })
+    let state = newState(script, { players: 1, seed: 20261216 }, own)
+    const simulation = simulationOf(own)!
+    for (let tick = 0; tick < 600; tick += 1) {
+      state = step(script, state, inputsAt(tick))
+      const hints = takeHints(simulation)
+      if (hints.length !== 1 || hints[0]?.label !== 'open') throw Error('Missing or repeated hint on tick ' + tick)
+    }
+    return hashState(state as State<unknown>)
   } finally {
-    release(own)
+    own.destroy()
   }
 }

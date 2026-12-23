@@ -1,5 +1,5 @@
 import { test, expect } from 'bun:test'
-import { createContext, createFeed, release, type Inputs } from '@automataframework/core'
+import { createSimulationHost, createFeed, type Inputs } from '@automataframework/core'
 import { createPauseHolders } from '../../../src/events/holders.ts'
 import { commandFeed } from '../../../src/play-input/commands.ts'
 import { speedOf } from '../../../src/round/speed.ts'
@@ -10,7 +10,7 @@ import { createEvents } from '../../../src/events/bus.ts'
 for (const online of [true, false]) {
   for (const play of ['slow', 'hold'] as const) {
     test(`B38 · wheel gates gameplay and respects ${play}, online ${online}`, () => {
-      const own = createContext()
+      const own = createSimulationHost()
       const holders = createPauseHolders()
       const feed = commandFeed(createFeed(), { own, holders })
       const file = { format: 1 as const, id: 'bag', kind: 'select' as const, tabs: [], wheel: { items: 'pack', play } }
@@ -46,7 +46,7 @@ for (const online of [true, false]) {
       expect(feed.next(() => [other, other])).toEqual([other, other])
       expect(wheel.speed()).toBe(1)
       expect(holders.free()).toBe(true)
-      release(own)
+      own.destroy()
     })
   }
 }

@@ -53,7 +53,7 @@ test('the main entry loads and plays in plain Node', () => {
     const game = { init: () => ({ n: 0 }), update: (s) => { s.game.n += 1; return s } }
     let state = core.newState(game, { players: 1, seed: 1 })
     state = core.step(game, state, [{ down: [], sticks: {} }])
-    const simulation = core.simulationOf(core.context())
+    const simulation = core.simulationOf(core.hostOf(state))
     core.playSound(simulation, 'x')
     const rules = core.createRuleManager()
     rules.registerTrigger('use')

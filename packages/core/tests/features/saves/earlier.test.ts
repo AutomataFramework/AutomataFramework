@@ -1,10 +1,24 @@
 import { expect, test } from 'bun:test'
-import { type KeyValue, type State, addVersionStep, createSaves, hashState, slots } from '../../../src/index.ts'
+import {
+  type KeyValue,
+  type State,
+  createEngine,
+  createSimulationHost,
+  type Engine,
+  createSaves,
+  hashState,
+  slots,
+} from '../../../src/index.ts'
 import { forAll } from '../../lib/property.ts'
 
 // Step 10, criteria 2 and 3: each slot keeps the save before its newest, offered only when the newest is damaged.
 
 /** A store in memory that counts its reads and writes, and refuses the writes it is told to (by their number). */
+async function hostFor(engine: Engine) {
+  const host = createSimulationHost()
+  host.plan = (await engine.build()).plan
+  return host
+}
 const memory = (refuse: (set: number) => boolean = () => false) => {
   const data = new Map<string, string>()
   const counts = { gets: 0, sets: 0 }
@@ -232,16 +246,21 @@ test('importInto moves the present save first, like a write', () => {
   expect(data.get(before('2'))).toBe(first as string)
 })
 
-test('a version step that throws makes the save damaged and never throws out of a read', () => {
+test('a version step that throws makes the save damaged and never throws out of a read', async () => {
   const { store, data } = memory()
   const older = createSaves(store, 'thrower', clock, 1)
   older.write('auto', state('old'))
   const text = data.get('automata:thrower:save:auto') as string
   data.set('automata:thrower:save:auto:before', text)
-  addVersionStep('thrower', 'game', 1, () => {
-    throw new Error('a step with a bug')
+  const thrower = createEngine()
+  thrower.versions({
+    part: 'game',
+    from: 1,
+    step: () => {
+      throw new Error('a step with a bug')
+    },
   })
-  const newer = createSaves(store, 'thrower', clock, 2)
+  const newer = createSaves(store, 'thrower', clock, 2, await hostFor(thrower))
   expect(newer.stateOf('auto')).toBe('damaged')
   expect(newer.list()).toEqual([])
   expect(newer.aboutOf('auto')).toEqual({})

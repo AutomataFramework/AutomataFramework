@@ -2,7 +2,7 @@ import type { Simulation } from '../engine/types.ts'
 import { ZodType, strictObject } from 'zod'
 import { rumble } from '../requests/player-feedback.ts'
 import { notice } from '../requests/popups.ts'
-import { type Command, context, partOf } from '../world/context.ts'
+import { hostOf, type Command, type FiredRule, type SimulationHost } from '../world/host.ts'
 import {
   type RuleMemory,
   addItem,
@@ -17,14 +17,11 @@ import {
 } from './memory.ts'
 import { type Rule, type RuleAction, type RuleCondition, type RulesFile, ruleSchema } from './schema.ts'
 
-export type FiredRule = { tick: number; ruleId: string; trigger: string }
-const history = Symbol('fired rules')
-const logOf = (own = context()): FiredRule[] => partOf(history, () => [], own)
-
-export const firedRules = (own = context()): readonly FiredRule[] => logOf(own)
+export type { FiredRule } from '../world/host.ts'
+export const firedRules = (own: SimulationHost): readonly FiredRule[] => own.rules
 /** Call in init to start a new history when reusing the same context. */
-export function clearFiredRules(own = context()): void {
-  logOf(own).length = 0
+export function clearFiredRules(own: SimulationHost): void {
+  own.rules.length = 0
 }
 
 type ParametersByName = Record<string, unknown>
@@ -228,7 +225,7 @@ export function createRuleManager<Subject = undefined>() {
         if (rule.repeat !== 'always' || !rule.then.every((action) => presentationOnly(action, actions)))
           writeFact(memory.fired, rule.id, tick)
         fired.push(rule.id)
-        const log = logOf()
+        const log = hostOf(simulation.state).rules
         log.unshift({ tick, ruleId: rule.id, trigger })
         if (log.length > 20) log.pop()
         for (const action of rule.then) run(action, event, actions)

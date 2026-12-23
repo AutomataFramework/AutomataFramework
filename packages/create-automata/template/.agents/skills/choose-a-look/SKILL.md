@@ -45,7 +45,7 @@ A filter adds a parametric grade. Your own controls win.
 
 ```ts
 stage.setLook3D({ filter: 'warm', grade: { exposure: -0.25, vibrance: 0.2, vignette: 0.15 } })
-stage.setLook3D({ textures: 'source', lessMotion: motionLevel() > 0 })
+stage.setLook3D({ textures: 'source', lessMotion: motionLevel(renderer) > 0 })
 ```
 
 Use edges, bloom and the hybrid screen with retro lighting. Physical lighting offers

@@ -3,10 +3,9 @@ import { z } from 'zod'
 import {
   content,
   contentSet,
-  createContext,
+  createSimulationHost,
   kind,
   loadGame,
-  provide,
   replaceContent,
   takeReloaded,
 } from '../../../src/index.ts'
@@ -22,7 +21,7 @@ const sky = kind({ name: 'sky', format: 1, path: 'skies/{id}.json', schema: z.ob
 const room = (id: string, doors?: unknown) => JSON.stringify({ format: 1, id, kind: 'level', rooms: [{ doors }] })
 
 async function load() {
-  const own = createContext()
+  const own = createSimulationHost()
   const entries = ['hall', 'hill', 'garden'].map((id) => ({
     id,
     kind: level.name,
@@ -57,12 +56,10 @@ test('typed and legacy reads share one deeply frozen value with schema defaults'
     expect(Object.isFrozen(item)).toBe(true)
   expect(files['hall']).toBe(value)
   files['hall'] = null
-  provide(own, () => {
-    expect(content('hall')).toBe(value)
-    expect(content(level, 'hall')).toBe(value)
-    expect(content(sky, 'hull').colour).toBe('grey')
-    expect(() => content('hll')).toThrow('No content file "hll" is loaded. Is it listed in automata.json?')
-  })
+  expect(content(own, 'hall')).toBe(value)
+  expect(content(own, level, 'hall')).toBe(value)
+  expect(content(own, sky, 'hull').colour).toBe('grey')
+  expect(() => content(own, 'hll')).toThrow('No content file "hll" is loaded. Is it listed in automata.json?')
 })
 
 test('an unknown id suggests the nearest names of the requested kind', async () => {

@@ -1,30 +1,27 @@
 import type { Renderer } from '../engine/types.ts'
-import { rendererContext } from '../simulation/renderer.ts'
+import { rendererHost } from '../simulation/renderer.ts'
 import { angleOf } from '../numbers/angles.ts'
-import { type Context, context, partOf } from '../world/context.ts'
+import type { Listener3D, SimulationHost } from '../world/host.ts'
 import { clamp } from '../numbers/numbers.ts'
 import { type Vector3D, cross3D, dot3D, length3D, normalize3D, subtract3D } from '../numbers/vector-3d.ts'
 
-export type Listener3D = { position3D: Vector3D; forward3D: Vector3D; up3D: Vector3D }
-const key = Symbol('listener3D')
-const listenerOf = (own: Context) => partOf(key, (): { current?: Listener3D } => ({}), own)
+export type { Listener3D } from '../world/host.ts'
 
 export function listenFrom3D(renderer: Renderer, position3D: Vector3D, forward3D: Vector3D, up3D: Vector3D): void {
-  listenerOf(rendererContext(renderer)).current = {
+  rendererHost(renderer).listener3D = {
     position3D: { ...position3D },
     forward3D: { ...forward3D },
     up3D: { ...up3D },
   }
 }
 
-export function hasListener3D(own: Context | Renderer = context()): boolean {
-  return listenerOf('plan' in own ? rendererContext(own) : own).current !== undefined
+export function hasListener3D(own: SimulationHost | Renderer): boolean {
+  return ('shared' in own ? rendererHost(own) : own).listener3D !== undefined
 }
 
-export function takeListener3D(own: Context = context()): Listener3D | undefined {
-  const view = listenerOf(own)
-  const current = view.current
-  delete view.current
+export function takeListener3D(own: SimulationHost): Listener3D | undefined {
+  const current = own.listener3D
+  delete own.listener3D
   return current
 }
 

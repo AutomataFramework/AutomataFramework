@@ -2,7 +2,7 @@ import type { Entity } from 'koota'
 import type { ZodType } from 'zod'
 import type { ContentKind } from '../content-set/registry.ts'
 import type { DeepReadonly } from '../content-set/snapshot.ts'
-import type { Command } from '../world/context.ts'
+import type { Command } from '../world/host.ts'
 import type { NamedTrait } from '../world/traits.ts'
 import type { Start } from '../world/types.ts'
 import type {

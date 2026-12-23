@@ -2,15 +2,14 @@ import { expect, test } from 'bun:test'
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import {
-  createContext,
+  createSimulationHost,
   length3D,
   newState,
-  provide,
-  release,
   restoreState,
   serialize,
   type WorldAsk3D,
   type WorldQuery3D,
+  type SimulationHost,
 } from '@automataframework/core'
 import {
   addBody3D,
@@ -25,35 +24,34 @@ import { fallingBoxes } from '../../fixtures/falling-boxes/game.ts'
 import { fallingBox, point } from '../../lib/physics.ts'
 
 const engine = await loadPhysics3D()
-function room(check: (query: WorldQuery3D) => void) {
+function room(check: (query: WorldQuery3D, own: SimulationHost) => void) {
   const box = fallingBox(engine)
   try {
-    box.run(() => {
-      startPhysics3D(engine, { layers: ['deck'] })
-      const cube = { shape: 'box', size3D: { x: 4, y: 1, z: 4 } } as const
-      addBody3D('floor', { type: 'fixed', shapes: [cube] }, point(-0.5))
-      addBody3D(
-        'deck:1',
-        {
-          type: 'fixed',
-          shapes: [
-            { ...cube, position3D: point(-1) },
-            { ...cube, layer: 'deck', ground: 'oak' },
-          ],
-        },
-        point(1.5),
-      )
-      const sensor = { ...cube, sensor: true, size3D: { x: 1, y: 5, z: 1 } }
-      for (const id of ['zone', 'area']) addBody3D(id, { type: 'fixed', shapes: [sensor, sensor] }, point(2))
-      check(worldQuery3D())
-    })
+    startPhysics3D(box.own, engine, { layers: ['deck'] })
+    const cube = { shape: 'box', size3D: { x: 4, y: 1, z: 4 } } as const
+    addBody3D(box.own, 'floor', { type: 'fixed', shapes: [cube] }, point(-0.5))
+    addBody3D(
+      box.own,
+      'deck:1',
+      {
+        type: 'fixed',
+        shapes: [
+          { ...cube, position3D: point(-1) },
+          { ...cube, layer: 'deck', ground: 'oak' },
+        ],
+      },
+      point(1.5),
+    )
+    const sensor = { ...cube, sensor: true, size3D: { x: 1, y: 5, z: 1 } }
+    for (const id of ['zone', 'area']) addBody3D(box.own, id, { type: 'fixed', shapes: [sensor, sensor] }, point(2))
+    check(worldQuery3D(box.own), box.own)
   } finally {
-    release(box.own)
+    box.own.destroy()
   }
 }
 
 test('rays and balls hit the nearest solid surface by layer and body', () =>
-  room((query) => {
+  room((query, own) => {
     const from = point(5)
     for (const kind of ['ground', 'sight', 'sweep'] as const) {
       const ask = (options?: WorldAsk3D) => {
@@ -71,33 +69,31 @@ test('rays and balls hit the nearest solid surface by layer and body', () =>
       expect(ask({ mask: [] })).toBeNull()
     }
     expect(query.ground(from, 2)).toBeNull()
-    setShapeEnabled3D('deck:1', 1, false)
+    setShapeEnabled3D(own, 'deck:1', 1, false)
     expect(query.ground(from, 6)?.position3D).toEqual(point(1))
-    placeBody3D('deck:1', point(10))
+    placeBody3D(own, 'deck:1', point(10))
     expect(query.ground(from, 6)?.body).toBe('floor')
   }))
 
 test('a sweep touches the ramp at the surface with a unit normal in world space', () => {
-  const own = createContext()
+  const own = createSimulationHost()
   try {
-    provide(own, () => {
-      newState(fallingBoxes(engine), { players: 1, seed: 1 })
-      const query = worldQuery3D()
-      const from = { x: -3.4, y: 3, z: 0 }
-      const hit = query.sweep(from, { ...from, y: 0 }, 0.5)!
-      expect(hit).toMatchObject({ body: 'ramp', ground: 'wood' })
-      expect(length3D(hit.normal3D)).toBeCloseTo(1, 6)
-      expect(hit.normal3D.x).toBeCloseTo(Math.sin(Math.PI / 12), 5)
-      const ray = query.ground({ ...hit.position3D, y: 3 }, 4)!
-      expect(ray.position3D.y).toBeCloseTo(hit.position3D.y, 4)
-    })
+    newState(fallingBoxes(engine), { players: 1, seed: 1 }, own)
+    const query = worldQuery3D(own)
+    const from = { x: -3.4, y: 3, z: 0 }
+    const hit = query.sweep(from, { ...from, y: 0 }, 0.5)!
+    expect(hit).toMatchObject({ body: 'ramp', ground: 'wood' })
+    expect(length3D(hit.normal3D)).toBeCloseTo(1, 6)
+    expect(hit.normal3D.x).toBeCloseTo(Math.sin(Math.PI / 12), 5)
+    const ray = query.ground({ ...hit.position3D, y: 3 }, 4)!
+    expect(ray.position3D.y).toBeCloseTo(hit.position3D.y, 4)
   } finally {
-    release(own)
+    own.destroy()
   }
 })
 
 test('areas list each containing sensor once in name order', () =>
-  room((query) => {
+  room((query, _own) => {
     expect(query.areasAt(point(1.5))).toEqual(['area', 'zone'])
     expect(query.areasAt(point(5))).toEqual([])
   }))
@@ -105,20 +101,20 @@ test('areas list each containing sensor once in name order', () =>
 test('restoring keeps surface names and isolates the live snapshot from damaged or edited saves', () => {
   const box = fallingBox(engine)
   try {
-    box.run(() => {
-      addBody3D('ledge', { type: 'fixed', shapes: [{ shape: 'sphere', radius: 1, ground: 'stone' }] }, point(7))
-      const saved = serialize(box.state)
-      const physics = saved.physics as SavedPhysics3D
-      for (const broken of [{ format: 1 }, { ...physics, snapshot: '!!!' }, { ...physics, bodies: {} }])
-        expect(() => restoreState({ ...saved, physics: broken })).toThrow('This save is damaged and cannot be read.')
-      const result = restoreState(saved)
-      if (!result.ok) throw new Error(result.missing)
-      delete physics.bodies.ledge
-      expect((serialize(result.state).physics as SavedPhysics3D).bodies.ledge).toBeDefined()
-      expect(worldQuery3D().ground(point(10), 5)?.ground).toBe('stone')
-    })
+    addBody3D(box.own, 'ledge', { type: 'fixed', shapes: [{ shape: 'sphere', radius: 1, ground: 'stone' }] }, point(7))
+    const saved = serialize(box.state)
+    const physics = saved.physics as SavedPhysics3D
+    for (const broken of [{ format: 1 }, { ...physics, snapshot: '!!!' }, { ...physics, bodies: {} }])
+      expect(() => restoreState({ ...saved, physics: broken }, box.own)).toThrow(
+        'This save is damaged and cannot be read.',
+      )
+    const result = restoreState(saved, box.own)
+    if (!result.ok) throw new Error(result.missing)
+    delete physics.bodies.ledge
+    expect((serialize(result.state).physics as SavedPhysics3D).bodies.ledge).toBeDefined()
+    expect(worldQuery3D(box.own).ground(point(10), 5)?.ground).toBe('stone')
   } finally {
-    release(box.own)
+    box.own.destroy()
   }
 })
 
@@ -134,7 +130,7 @@ test('core and 3d stay independent of physics', () => {
 })
 
 test('a negative sweep radius gives the same contact as a ray', () =>
-  room((query) => {
+  room((query, _own) => {
     const ray = query.sweep(point(5), point(-1), 0)
     expect(ray?.body).toBe('deck:1')
     expect(query.sweep(point(5), point(-1), -1)).toEqual(ray)
@@ -143,40 +139,36 @@ test('a negative sweep radius gives the same contact as a ray', () =>
 test('editing a save cannot change another save on the same tick', () => {
   const box = fallingBox(engine)
   try {
-    box.run(() => {
-      const first = serialize(box.state).physics as SavedPhysics3D
-      delete first.bodies.floor
-      delete first.colliders['floor:0']
-      delete first.grounds?.['floor:0']
-      const second = serialize(box.state).physics as SavedPhysics3D
-      expect(second.bodies.floor).toBeDefined()
-      expect(second.colliders['floor:0']).toBeDefined()
-      expect(second.grounds?.['floor:0']).toBe('default')
-    })
+    const first = serialize(box.state).physics as SavedPhysics3D
+    delete first.bodies.floor
+    delete first.colliders['floor:0']
+    delete first.grounds?.['floor:0']
+    const second = serialize(box.state).physics as SavedPhysics3D
+    expect(second.bodies.floor).toBeDefined()
+    expect(second.colliders['floor:0']).toBeDefined()
+    expect(second.grounds?.['floor:0']).toBe('default')
   } finally {
-    release(box.own)
+    box.own.destroy()
   }
 })
 
 test('duplicate handles and malformed collider keys cannot replace the live world', () => {
   const box = fallingBox(engine)
   try {
-    box.run(() => {
-      const saved = serialize(box.state)
-      const physics = saved.physics as SavedPhysics3D
-      const { bodies, colliders } = physics
-      for (const change of [
-        { bodies: { ...bodies, box: bodies.floor } },
-        { colliders: { ...colliders, 'box:0': colliders['floor:0'] } },
-        { colliders: { floor: colliders['floor:0'], 'box:0': colliders['box:0'] } },
-      ]) {
-        expect(() => restoreState({ ...saved, physics: { ...physics, ...change } })).toThrow(
-          'This save is damaged and cannot be read.',
-        )
-      }
-      expect(worldQuery3D().ground(point(2), 3)?.body).toBe('floor')
-    })
+    const saved = serialize(box.state)
+    const physics = saved.physics as SavedPhysics3D
+    const { bodies, colliders } = physics
+    for (const change of [
+      { bodies: { ...bodies, box: bodies.floor } },
+      { colliders: { ...colliders, 'box:0': colliders['floor:0'] } },
+      { colliders: { floor: colliders['floor:0'], 'box:0': colliders['box:0'] } },
+    ]) {
+      expect(() => restoreState({ ...saved, physics: { ...physics, ...change } }, box.own)).toThrow(
+        'This save is damaged and cannot be read.',
+      )
+    }
+    expect(worldQuery3D(box.own).ground(point(2), 3)?.body).toBe('floor')
   } finally {
-    release(box.own)
+    box.own.destroy()
   }
 })

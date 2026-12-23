@@ -1,6 +1,6 @@
 import { expect, mock, test } from 'bun:test'
 import {
-  createContext,
+  createSimulationHost,
   defineGame,
   drawFrame,
   engineFor,
@@ -8,7 +8,6 @@ import {
   newState,
   step,
   openRenderer,
-  provide,
   type Renderer,
 } from '@automataframework/core'
 import { camera3D, drawBox3D, drawContactPool3D, module3D, plainLook3D, render3D } from '../src/index.ts'
@@ -58,25 +57,24 @@ test('module3D registers content, isolates renderers and resets moving contacts 
   const { plan } = await engineFor(source).build({ content: null })
   for (const kind of ['scene3D', 'figure3D', 'sectors3D', 'look3D', 'cameras3D'])
     expect(plan.kinds.has(kind)).toBe(true)
-  const own = createContext()
+  const own = createSimulationHost()
   const open = () =>
-    provide(own, () =>
-      openRenderer(plan, {
-        parent: {} as HTMLElement,
-        canvas: { style: {} } as HTMLCanvasElement,
-        manifest: { ...manifest, content: [{ kind: 'scene3D', id: 'room', path: 'room.json' }] },
-        async read(path) {
-          expect(path).toBe('room.json')
-          return new Blob([JSON.stringify({ format: 1, id: 'room', kind: 'scene3D', objects: [] })])
-        },
-      }),
-    )
+    openRenderer(plan, {
+      host: own,
+      parent: {} as HTMLElement,
+      canvas: { style: {} } as HTMLCanvasElement,
+      manifest: { ...manifest, content: [{ kind: 'scene3D', id: 'room', path: 'room.json' }] },
+      async read(path) {
+        expect(path).toBe('room.json')
+        return new Blob([JSON.stringify({ format: 1, id: 'room', kind: 'scene3D', objects: [] })])
+      },
+    })
   const first = await open()
   const second = await open()
   try {
     const game = gameFromPlan(source, plan, first)
-    const state = provide(own, () => newState(game, { players: 1, seed: 1 }))
-    const frame = () => provide(own, () => drawFrame(game, state))
+    const state = newState(game, { players: 1, seed: 1 }, own)
+    const frame = () => drawFrame(game, state)
     frame()
     expect(first.shared(commands3D).contactPools).toHaveLength(1)
     expect(second.shared(commands3D).contactPools).toHaveLength(0)
@@ -124,24 +122,21 @@ test('a Vintage lamp updated during game preparation is blended before drawing',
     },
   })
   const { plan } = await engineFor(source).build({ content: null })
-  const own = createContext()
+  const own = createSimulationHost()
   try {
-    const renderer = await provide(own, () =>
-      openRenderer(plan, {
-        parent: {} as HTMLElement,
-        canvas: { style: {} } as HTMLCanvasElement,
-        manifest: { ...manifest, content: [] },
-        read: async () => new Blob(),
-      }),
-    )
-    provide(own, () => {
-      const game = gameFromPlan(source, plan, renderer)
-      const state = newState(game, { players: 1, seed: 1 })
-      drawFrame(game, state)
-      step(game, state, [])
-      drawFrame(game, state, 0, 0.5)
-      drawFrame(game, state)
+    const renderer = await openRenderer(plan, {
+      host: own,
+      parent: {} as HTMLElement,
+      canvas: { style: {} } as HTMLCanvasElement,
+      manifest: { ...manifest, content: [] },
+      read: async () => new Blob(),
     })
+    const game = gameFromPlan(source, plan, renderer)
+    const state = newState(game, { players: 1, seed: 1 }, own)
+    drawFrame(game, state)
+    step(game, state, [])
+    drawFrame(game, state, 0, 0.5)
+    drawFrame(game, state)
     expect(pictures).toEqual([0, 2, 4])
   } finally {
     plan.destroy()

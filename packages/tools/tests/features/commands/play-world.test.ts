@@ -10,6 +10,7 @@ const withThings = `import { type Game, trait } from '@automataframework/core'
 const crate = trait('crate', { x: 0, y: 0 })
 
 export const game: Game<{ made: number }> = {
+  traits: [crate],
   init(_start, world) {
     world.spawn(crate({ x: 7, y: 9 }))
     return { made: 1 }

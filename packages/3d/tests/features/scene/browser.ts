@@ -1,3 +1,4 @@
+import { hostOf } from '@automataframework/core'
 import { playFixture } from '../../lib/play.ts'
 import { fixtureRenderer } from '../../lib/renderer.ts'
 import { drawBox3D, drawScene3D, camera3D } from '../../../src/index.ts'
@@ -14,11 +15,12 @@ async function render() {
     {
       init: () => 0,
       update: (state) => state,
-      draw() {
-        camera3D(fixtureRenderer(), { position3D: { x: 0, y: 2, z: 10 }, target3D: { x: 0, y: 1, z: 0 } })
-        drawBox3D(fixtureRenderer(), { position3D: { x: 100, y: 0, z: 0 } })
-        drawBox3D(fixtureRenderer(), { position3D: { x: -100, y: 0, z: 0 } })
-        drawScene3D(fixtureRenderer(), scene)
+      draw(state) {
+        const renderer = fixtureRenderer(hostOf(state))
+        camera3D(renderer, { position3D: { x: 0, y: 2, z: 10 }, target3D: { x: 0, y: 1, z: 0 } })
+        drawBox3D(renderer, { position3D: { x: 100, y: 0, z: 0 } })
+        drawBox3D(renderer, { position3D: { x: -100, y: 0, z: 0 } })
+        drawScene3D(renderer, scene)
       },
     },
     { manifest: { ...manifest, assets: [{ kind: 'model3D', id: 'crate', path: 'crate.glb' }] } },

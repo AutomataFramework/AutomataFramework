@@ -31,7 +31,7 @@ function shape(
   height: number,
   rotation = 0,
 ): void {
-  const paint = paintOf(started(renderer).pixi.Color, color)
+  const paint = paintOf(started(renderer).pixi.Color, color, started(renderer).palette)
   const sprite = nextSprite(renderer)
   sprite.texture = texture
   sprite.position.set(centerX, centerY)

@@ -3,7 +3,7 @@ import { fixtureRenderer } from '../../lib/renderer.ts'
 import {
   type Simulation,
   simulationOf,
-  context,
+  createSimulationHost,
   type Game,
   listenFrom3D,
   newState,
@@ -25,7 +25,11 @@ const ask = (simulation: Simulation, id: string, x: number, y: number, z: number
   playSound(simulation, id, { position3D: { x, y, z }, mark: id, loop: true, ...(lift && { lift }) })
 
 export async function checkSound3D() {
-  const stage = await fixtureStage()({ manifest, parent: document.body, pixelArt: false, read: async () => new Blob() })
+  const own = createSimulationHost()
+  const stage = await fixtureStage(
+    undefined,
+    own,
+  )({ manifest, parent: document.body, pixelArt: false, read: async () => new Blob() })
   const eye = { x: 2, y: 0, z: 0 }
   let direction = -1
   let override = false
@@ -33,17 +37,17 @@ export async function checkSound3D() {
     init: () => 0,
     update: (state) => state,
     draw() {
-      camera3D(fixtureRenderer(), { position3D: { ...eye, x: 10 }, target3D: eye })
-      camera3D(fixtureRenderer(), { position3D: eye, target3D: { ...eye, z: direction * 4 } })
-      if (override) listenFrom3D(fixtureRenderer(), { ...eye, x: 9 }, { x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 })
+      camera3D(fixtureRenderer(own), { position3D: { ...eye, x: 10 }, target3D: eye })
+      camera3D(fixtureRenderer(own), { position3D: eye, target3D: { ...eye, z: direction * 4 } })
+      if (override) listenFrom3D(fixtureRenderer(own), { ...eye, x: 9 }, { x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 })
     },
   }
-  const state = newState(game, { players: 1, seed: 1 })
-  const simulation = simulationOf(context())!
+  const state = newState(game, { players: 1, seed: 1 }, own)
+  const simulation = simulationOf(own)!
   const listeners = [false, true, false].map((value) => {
     override = value
     stage.draw(game, state)
-    return takeListener3D()
+    return takeListener3D(own)
   })
   async function frame(z: number) {
     direction = z
@@ -75,7 +79,7 @@ export async function checkSound3D() {
     for (const request of asks) if (!('track' in request)) playSound(simulation, request.id, request.options)
     const heard = audio.playQueued(simulation)
     stage.draw(game, state)
-    const plan = soundPlan([asks], { master: 1, music: 1, effects: 1, background: 1 }, [takeListener3D()])
+    const plan = soundPlan([asks], { master: 1, music: 1, effects: 1, background: 1 }, [takeListener3D(own)])
     const saved = await mixDown(plan, audio.buffer, 1)
     const { cues } = heardSounds()(
       heard.filter((sound) => sound.id === 'bell'),

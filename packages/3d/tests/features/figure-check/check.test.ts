@@ -19,8 +19,11 @@ async function content() {
   )
   const parsed = parseJson(text)
   if (!parsed.ok) throw new Error('Invalid fixture')
-  figureCheck3D.locate(loaded.files.bendy as object, parsed.lineOf)
-  return { loaded, text }
+  // Link checks annotate the file they read. Published content is frozen, so give them a copy.
+  const bendyFile = { ...(loaded.files.bendy as object) }
+  const files: Record<string, unknown> = { ...loaded.files, bendy: bendyFile }
+  figureCheck3D.locate(bendyFile, parsed.lineOf)
+  return { loaded: { ...loaded, files }, text }
 }
 test('FIG-16 each reference gives its own line and fix', async () => {
   const { loaded, text } = await content()

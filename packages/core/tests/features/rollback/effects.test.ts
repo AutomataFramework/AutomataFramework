@@ -15,7 +15,6 @@ import {
   isDown,
   playSound,
   popup,
-  release,
   slowMotion,
   takeBuzzes,
   takeCheckpoint,
@@ -84,7 +83,7 @@ test('hands out each request once, even when a late effect disappears and comes 
     [],
     [],
   ])
-  release(own)
+  own.destroy()
 })
 
 test('A2: two corrections simulate tick 3 three times and present its single shake once', () => {
@@ -113,7 +112,7 @@ test('A2: two corrections simulate tick 3 three times and present its single sha
   expect(effects.map(({ tick, feedback }) => ({ tick, feedback }))).toEqual([
     { tick: 3, feedback: [{ type: 'shake', strength: 1 }] },
   ])
-  release(session.context)
+  session.context.destroy()
 })
 
 test('a plan emits two identical sounds once each even across corrections and resynchronization', () => {
@@ -150,5 +149,5 @@ test('a plan emits two identical sounds once each even across corrections and re
   session.catchUp(6)
   expect(session.state.tick).toBe(6)
   expect(heard).toEqual(['3/step', '3/step'])
-  release(session.context)
+  session.context.destroy()
 })

@@ -5,6 +5,8 @@ import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import {
   type Content,
+  createSimulationHost,
+  type SimulationHost,
   type Game,
   type GameDefinition,
   engineFor,
@@ -23,14 +25,15 @@ import { importFresh } from '../lib/fresh-import.ts'
 import { fail, ok } from '../lib/result.ts'
 import type { Io } from '../lib/command-types.ts'
 
-export type Loaded = Content & { game: Game<unknown> }
+export type Loaded = Content & { host: SimulationHost; game: Game<unknown> }
 
 const problem = (file: string, message: string, fix: string): Result<never> => fail([{ file, line: 1, message, fix }])
 
 /** The game's content files, then its code from `src/game.ts`, which runs in plain Node with no screen. */
 export async function loadCode(cwd: string): Promise<Result<Loaded>> {
   const read = async (path: string) => coreText(path, await readFile(join(cwd, 'public', path), 'utf8'))
-  const loaded = await loadGame(read)
+  const host = createSimulationHost()
+  const loaded = await loadGame(read, host)
   if (!loaded.ok) return fail(loaded.problems.map((found) => ({ ...found, file: `public/${found.file}` })))
   const reader = await readerFor(cwd)
   const { manifest } = loaded.value
@@ -43,8 +46,8 @@ export async function loadCode(cwd: string): Promise<Result<Loaded>> {
       )
     const figures = await reader.loadFigures3D(manifest, (path) => readFile(join(cwd, 'public', path)))
     if (!figures.ok) return fail(figures.problems.map((found) => ({ ...found, file: 'public/' + found.file })))
-    reader.giveFigures3D(figures.value)
-  } else reader?.giveFigures3D?.(new Map())
+    reader.giveFigures3D(figures.value, host)
+  } else reader?.giveFigures3D?.(new Map(), host)
   const file = join(cwd, 'src', 'game.ts')
   const fix = 'Put the game in src/game.ts, as `export const game = { init, update, draw }`.'
   if (!existsSync(file)) return problem('src/game.ts', 'The game code is not there.', fix)
@@ -57,12 +60,12 @@ export async function loadCode(cwd: string): Promise<Result<Loaded>> {
   }
   if (code.game && !('init' in code.game) && (code.game.start || code.game.shared || code.game.systems)) {
     const { plan } = await engineFor(code.game).build({
-      content: contentSet(),
+      content: contentSet(host),
       read: (path) => readFile(join(cwd, 'public', path)),
     })
-    const files = plan.kinds.size ? await loadGame(read, undefined, { kinds: Object.fromEntries(plan.kinds) }) : loaded
+    const files = plan.kinds.size ? await loadGame(read, host, { kinds: Object.fromEntries(plan.kinds) }) : loaded
     if (!files.ok) return fail(files.problems.map((found) => ({ ...found, file: 'public/' + found.file })))
-    return ok({ ...files.value, game: gameFromPlan(code.game, plan) })
+    return ok({ ...files.value, host, game: gameFromPlan(code.game, plan) })
   }
   if (
     !code.game ||
@@ -71,7 +74,7 @@ export async function loadCode(cwd: string): Promise<Result<Loaded>> {
     typeof code.game.init !== 'function'
   )
     return problem('src/game.ts', 'It does not share a game with `init` and `update`.', fix)
-  return ok({ ...loaded.value, game: code.game })
+  return ok({ ...loaded.value, host, game: code.game })
 }
 
 const playerInput = z.object({
@@ -133,7 +136,7 @@ export const play = {
     const ticks = input.ticks ?? (runs.value.reduce((sum, [count]) => sum + count, 0) || 60)
     const idle: Inputs = Array.from({ length: input.players }, () => ({ down: [], sticks: {} }))
     const each = runs.value.flatMap(([count, inputs]) => Array.from({ length: count }, () => inputs))
-    let state = newState(code.value.game, { players: input.players, seed: input.seed })
+    let state = newState(code.value.game, { players: input.players, seed: input.seed }, code.value.host)
     for (let tick = 0; tick < ticks && state.outcome === null; tick += 1)
       state = step(code.value.game, state, each[tick] ?? idle)
     const ended =

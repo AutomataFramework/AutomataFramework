@@ -9,13 +9,13 @@ import { setPortal3D } from '../../../src/play.ts'
 import { inHarbour, paths, quay, yard, start } from '../../fixtures/harbour/game.ts'
 
 test('PHY-72 the harbour answers ground, sight, sweep and sector questions', () =>
-  inHarbour((game) => {
-    const { blockers } = newState(game, start).game
-    const ask = worldQuestions3D(worldQuery3D(), paths, blockers)
+  inHarbour((game, own) => {
+    const { blockers } = newState(game, start, own).game
+    const ask = worldQuestions3D(worldQuery3D(own), paths, blockers)
     expect(ask.ground({ x: 2, y: 1, z: -3 }, 2)?.body).toBe('bench-north')
     expect(ask.ground({ x: 1, y: 1, z: -3 }, 2)).toMatchObject({ body: 'quay-floor', ground: 'stone' })
     const overlapping = worldQuestions3D(
-      { ...worldQuery3D(), areasAt: () => ['fog', 'gate', 'quay', 'yard'] },
+      { ...worldQuery3D(own), areasAt: () => ['fog', 'gate', 'quay', 'yard'] },
       paths,
       blockers,
     )
@@ -28,17 +28,17 @@ test('PHY-72 the harbour answers ground, sight, sweep and sector questions', () 
     expect(ask.route(from, yard)).toBeNull()
     expect(ask.sight(from, to)?.body).toBe('gate')
     expect(ask.sweep(from, to, 0.1)?.body).toBe('gate')
-    setPortal3D(blockers, 'gate', false)
+    setPortal3D(own, blockers, 'gate', false)
     expect(ask.sight(from, to)).toBeNull()
   }))
 test('PHY-73 the quay route uses the paths search through the gate', () =>
-  inHarbour((game) => {
-    const { blockers } = newState(game, start).game
-    const ask = worldQuestions3D(worldQuery3D(), paths, blockers)
+  inHarbour((game, own) => {
+    const { blockers } = newState(game, start, own).game
+    const ask = worldQuestions3D(worldQuery3D(own), paths, blockers)
     const spy = spyOn(search, 'findRoute')
     try {
       expect(ask.route(quay, yard)).toBeNull()
-      setPortal3D(blockers, 'gate', false)
+      setPortal3D(own, blockers, 'gate', false)
       expect(ask.route(quay, yard)).toEqual([paths.positions3D[0]!, paths.positions3D[2]!, paths.positions3D[1]!])
       expect(spy).toHaveBeenCalledTimes(2)
     } finally {

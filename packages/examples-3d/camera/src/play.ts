@@ -3,8 +3,8 @@ import * as core from '@automataframework/core'
 import * as studio from '@automataframework/3d'
 import * as scene from '@automataframework/3d/scene'
 import { worldQuery3D } from '@automataframework/physics'
-import { room, at } from '../../orbit/src/room.ts'
-export async function play(orbit: boolean) {
+import { room, at, type ReadAsset } from '../../orbit/src/room.ts'
+export async function play(readAsset: ReadAsset, orbit: boolean) {
   const settings = scene.cameras3D({
     shoulder:
       orbit || new URLSearchParams(location.search).get('shoulder') === 'wide'
@@ -29,7 +29,7 @@ export async function play(orbit: boolean) {
     init,
     fadeable,
     draw,
-  } = await room((id) => camera.fades[id] ?? 1)
+  } = await room(readAsset, (id) => camera.fades[id] ?? 1)
   const position3D = at(-3.5, 0, 0)
   let direction = 0
   const id = 'watchman-figure'
@@ -44,7 +44,7 @@ export async function play(orbit: boolean) {
       Object.assign(position3D, at(-3.5, 0, 0))
       Object.assign(shoulder, scene.createShoulderCamera3D(settings))
       Object.assign(around, scene.createOrbitCamera3D(settings))
-      init()
+      init(simulation)
       scene.spawnFigure3D(world, id, { position3D })
       scene.stepFigures3D(world)
       return { status: 'statusReady' }
@@ -91,8 +91,10 @@ export async function play(orbit: boolean) {
             look: scene.readLook3D(simulation),
             recenter: core.wasPressed(simulation, 'recenter'),
           }
-          if (orbit) scene.updateOrbitCamera3D(simulation, around, controls, worldQuery3D(), state.tick, settings)
-          else scene.updateShoulderCamera3D(simulation, shoulder, controls, worldQuery3D(), state.tick, settings)
+          if (orbit)
+            scene.updateOrbitCamera3D(simulation, around, controls, worldQuery3D(simulation), state.tick, settings)
+          else
+            scene.updateShoulderCamera3D(simulation, shoulder, controls, worldQuery3D(simulation), state.tick, settings)
           state.game.status = direction ? 'statusWalking' : position3D.x < 0 ? 'statusReady' : 'statusBack'
         },
       ],

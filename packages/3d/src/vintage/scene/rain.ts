@@ -46,10 +46,10 @@ const shader: Shader3D = {
     return Result(vec4f(.63,.82,1.,drop.opacity),0u);
   }`,
 }
-let particles: ReturnType<typeof seeds> | undefined
+const particles = seeds()
 export function rain3D(projection: Float32Array, eye: Vector3D, time: number): Command3D {
   const data = uniforms3D()
   data.set(projection)
   data.set([eye.x, eye.y, eye.z, time], 16)
-  return { shader, vertices: (particles ??= seeds()), data, blend: true, unlit: true }
+  return { shader, vertices: particles, data, blend: true, unlit: true }
 }

@@ -1,5 +1,5 @@
-import { type Context, createEngine, openRenderer, provide } from '@automataframework/core'
-export async function testRenderer(own: Context) {
+import { type SimulationHost, createEngine, openRenderer } from '@automataframework/core'
+export async function testRenderer(own: SimulationHost) {
   const { plan } = await createEngine().build()
-  return provide(own, () => openRenderer(plan, { parent: {} as HTMLElement }))
+  return openRenderer(plan, { host: own, parent: {} as HTMLElement })
 }

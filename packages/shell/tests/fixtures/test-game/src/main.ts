@@ -14,7 +14,7 @@ import { hudEvent, hudWhile, death, shake, cue, hitFlash, fade, signpost } from 
 import '@fontsource/opendyslexic/400.css'
 import '@fontsource/opendyslexic/700.css'
 import { events, startGame, playerColours } from '@automataframework/shell'
-import { game, useColours, showPack, market, wayfind } from './game.ts'
+import { testGame, showPack, market, wayfind } from './game.ts'
 import { helpersHash } from './helpers-agree.ts'
 import { items } from '@automataframework/extensions/items'
 import { itemsUi } from '@automataframework/extensions/ui/items'
@@ -29,7 +29,7 @@ import { extensionOptions } from './extension.ts'
 import { withThings } from './things.ts'
 
 const journalOptions = { extensions: [journal, tips, goals], ui: [journalUi, tipsUi] }
-useColours(() => playerColours.get())
+const game = testGame(() => playerColours.get())
 const task = new URLSearchParams(location.search).get('task')
 if (task) {
   game.systems!.onTick = [

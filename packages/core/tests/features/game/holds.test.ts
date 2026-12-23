@@ -3,7 +3,7 @@ import { expect, test } from 'bun:test'
 import {
   type Game,
   type Inputs,
-  context,
+  hostOf,
   drawFrame,
   heldTicks,
   isDown,
@@ -42,14 +42,14 @@ test('A hold hides controls from gameplay and drawing while commands and recordi
     },
   }
   const state = newState(game, start)
-  const simulation = testSimulation()
+  const simulation = testSimulation(hostOf(state))
   step(game, state, [input, idle])
   state.game.held = true
   const sent = [{ ...input, commands: [{ name: 'close' }] }, input]
   step(game, state, sent)
   drawFrame(game, state)
   expect(state.game.held).toBe(false)
-  expect(context().now).toBe(sent)
+  expect(hostOf(state).now).toBe(sent)
   expect(sent[0]).toEqual({ ...input, commands: [{ name: 'close' }] })
   expect(reads.slice(-3)).toEqual(Array.from({ length: 3 }, () => [{ ...sent[0], down: [], sticks: {} }, input]))
   expect([
@@ -77,7 +77,7 @@ test('A hold hides controls from gameplay and drawing while commands and recordi
   step(game, state, [idle, idle])
   step(game, state, inputs)
   expect(wasPressed(simulation, 'use')).toBe(true)
-  seekRound(game, saved, 3)
+  seekRound(game, saved, 3, hostOf(state))
   expect(isDown(simulation, 'use')).toBe(false)
   expect(stick(simulation, 'move')).toEqual([1, 0])
   const plain = { init: game.init, update: game.update }

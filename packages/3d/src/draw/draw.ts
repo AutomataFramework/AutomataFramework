@@ -27,7 +27,7 @@ function worldUniforms(world: Matrix4, projection: Matrix4, uniforms: Matrix4) {
 export function drawing3D(renderer: Renderer, backend: GraphicsBackend3D) {
   const surface = meshSurface3D(backend)
   const geometry = new Map<keyof typeof shapes3D, Batch3D['geometry']>()
-  const models = modelStore3D(backend)
+  const models = modelStore3D(renderer, backend)
   const pool: Batch3D[] = []
   const draws: Batch3D[] = []
   const drawing = renderer.shared(commands3D)

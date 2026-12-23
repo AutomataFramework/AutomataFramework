@@ -1,7 +1,13 @@
-import { type Command, type Context, type Inputs, type createFeed, withRunCommands } from '@automataframework/core'
+import {
+  type Command,
+  type SimulationHost,
+  type Inputs,
+  type createFeed,
+  withRunCommands,
+} from '@automataframework/core'
 import type { PauseHolders } from '../events/holders.ts'
 
-type Parts = { own: Context; holders: PauseHolders; place?(): number | undefined }
+type Parts = { own: SimulationHost; holders: PauseHolders; place?(): number | undefined }
 export function commandFeed(feed: ReturnType<typeof createFeed>, parts: Parts) {
   const queues = new Map<number, Command[]>()
   let watch: ((inputs: Inputs) => void) | undefined

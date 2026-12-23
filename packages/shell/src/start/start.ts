@@ -1,22 +1,19 @@
 import {
   type Bindings,
-  type Context,
+  type SimulationHost,
   type Controls,
   type Game,
   type GameDefinition,
   engineFor,
   gameFromPlan,
-  addVersionStep,
-  type SavedWorld,
   type State,
-  createContext,
+  createSimulationHost,
   createFeed,
   createSaves,
   defaultBindings,
   editionOf,
   loadEpisode,
   hashState,
-  provide,
   recordChanges,
   timeSystems,
 } from '@automataframework/core'
@@ -129,7 +126,7 @@ export function startGame<GameState>(
   const feed = createFeed()
   const events = createEvents()
   // This game's own context: its inputs, its world and its renderer.
-  const own = createContext()
+  const own = createSimulationHost()
   const { api, setStage, setState } = createApi<GameState>(own, feed, events)
   Object.assign(window, { __automata: api })
   const setup = { extension, own, feed, events, api, setStage, setState, safe: createSafeStart() }
@@ -154,7 +151,7 @@ async function begin<GameState>(
   setup: {
     extension: ReturnType<typeof extensionStart>
     safe: ReturnType<typeof createSafeStart>
-    own: Context
+    own: SimulationHost
     feed: ReturnType<typeof createFeed>
     events: Events
     setStage(stage: Stage): void
@@ -194,10 +191,7 @@ async function begin<GameState>(
   if (!loaded.ok) return say(root, loaded.problems)
   const { manifest, ofKind, flow: flowFile, screens, huds, episodes: episodesFile }: Files = loaded.value
   const version = plan?.version ?? source.version ?? 1
-  for (const { part, from, step } of plan?.versions ?? []) {
-    if (part === 'world') addVersionStep(manifest.id, part, from, step as (value: SavedWorld) => SavedWorld)
-    else addVersionStep(manifest.id, part, from, step)
-  }
+  if (plan) setup.own.plan = plan
   if (!Number.isInteger(version) || version < 1) {
     const fix = 'Give the game a version that is a whole number, 1 or more, such as version: 2.'
     return say(root, [{ file: 'the game', line: 1, message: `The game's version is ${version}.`, fix }])
@@ -216,7 +210,7 @@ async function begin<GameState>(
   if (firstFiles && !firstFiles.ok) return say(root, firstFiles.problems)
   const theme = ofKind<Theme>('theme')[0]
   const store = browserStore()
-  const saves = createSaves(store, manifest.id, () => Date.now(), version)
+  const saves = createSaves(store, manifest.id, () => Date.now(), version, setup.own)
   const fileControls = ofKind<Controls>('controls')[0]
   const most = flowFile.players?.most ?? 1
   // A pad can take any place even when the game defines fewer keyboard sets.
@@ -288,9 +282,7 @@ async function begin<GameState>(
     () => qualityIndex(settings.get('graphics')),
     () => navigator.view.get().kind === 'play',
   )
-  const systemTimes = wantsDebug(location.search)
-    ? provide(setup.own, () => timeSystems(() => performance.now()))
-    : undefined
+  const systemTimes = wantsDebug(location.search) ? timeSystems(() => performance.now(), setup.own) : undefined
   const fullscreen = manifest.fullscreen === 'required' ? pageFullscreen : createFullscreen(box)
   setup.events.on('send', (event) => event === 'fullscreen' && fullscreen.toggle())
   const turn = watchTurn(manifest.orientations, fullscreen.on)

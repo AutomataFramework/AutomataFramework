@@ -9,7 +9,6 @@ import {
   takeFeedback,
   createRuleMemory,
   recordPlay,
-  release,
   replayPlay,
   setFlag,
 } from '@automataframework/core'
@@ -191,8 +190,8 @@ test('B23: a recorded trip changes levels and a late command reaches the same co
   expect(late.confirmed).toBe(6)
   expect(late.play().end).toEqual(timely.play().end)
   expect(late.state.game.levels.change?.to).toBe('hall')
-  release(late.context)
-  release(timely.context)
+  late.context.destroy()
+  timely.context.destroy()
 })
 
 test('B24: map registration rejects missing graph places and doors', () => {

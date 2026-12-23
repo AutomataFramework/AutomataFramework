@@ -1,3 +1,4 @@
+import type { SimulationHost } from '@automataframework/core'
 import { isFigureBatch3D, type DrawList3D, type Shot3D } from '../draw/list.ts'
 import { draws } from '../figure-draw/submit.ts'
 import { updateFigure3D } from '../figure-draw/api.ts'
@@ -13,7 +14,7 @@ export type FigureDraw3D = {
   setColours(colours: Uint8Array): void
 }
 
-export function frameDraws3D(frame: DrawList3D, camera: Shot3D): FrameDraws3D {
+export function frameDraws3D(own: SimulationHost, frame: DrawList3D, camera: Shot3D): FrameDraws3D {
   const figures: FigureDraw3D[] = []
   for (const group of [frame.solid, ...frame.faded]) {
     for (const batch of group.draws) {
@@ -26,7 +27,7 @@ export function frameDraws3D(frame: DrawList3D, camera: Shot3D): FrameDraws3D {
         regions,
         ...(tag && typeof tag === 'object' ? { tag } : {}),
         setColours: (colors) =>
-          updateFigure3D(figure, { part: draws().get(figure)!.parts.indexOf(batch.geometry), colors }),
+          updateFigure3D(own, figure, { part: draws(own).get(figure)!.parts.indexOf(batch.geometry), colors }),
       })
     }
   }

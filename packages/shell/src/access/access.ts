@@ -1,5 +1,5 @@
 import { simulationOf } from '@automataframework/core'
-import type { Action, Bindings, Context, CueSide } from '@automataframework/core'
+import type { Action, Bindings, SimulationHost, CueSide } from '@automataframework/core'
 import { takeCues } from '@automataframework/core/browser'
 import { type ReadableAtom, computed } from 'nanostores'
 import type { Events } from '../events/bus.ts'
@@ -10,7 +10,7 @@ import { createNarrator } from './narrate.ts'
 import { presetChanges } from './presets.ts'
 import { type Tone, createTones } from './tones.ts'
 
-export function drainCues(own: Context) {
+export function drainCues(own: SimulationHost) {
   return takeCues(simulationOf(own))
 }
 /** What the screens see of the Accessibility parts. */
@@ -31,7 +31,7 @@ export type Access = {
  */
 export function createAccess(parts: {
   /** The game's own context, whose cues these parts take. */
-  own: Context
+  own: SimulationHost
   settings: {
     store: ReadableAtom<Settings>
     get<Key extends SettingName>(name: Key): Settings[Key]

@@ -3,7 +3,6 @@ import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import {
   hashState,
-  provide,
   recordPlay,
   replayPlay,
   restoreState,
@@ -11,7 +10,17 @@ import {
   step as stepGame,
   type Game,
 } from '@automataframework/core'
-import { boneNames3D, poseFigure3D, readGlb3D, readRig3D, spawnFigure3D, type Rig3D } from '@automataframework/3d/scene'
+import {
+  boneNames3D,
+  clips3D,
+  pose3D,
+  poseFigure3D,
+  readGlb3D,
+  readRig3D,
+  rig3D,
+  spawnFigure3D,
+  type Rig3D,
+} from '@automataframework/3d/scene'
 import {
   motion3D,
   poseCast3D,
@@ -184,6 +193,7 @@ test('RST-119 legacy expressions set both sides and overrides stay in range', ()
 test('RST-119 a saved and replayed performance has the same game and world hash', () => {
   const { context, close } = walker(bytes)
   const game: Game<MotionIntent3D> = {
+    traits: [rig3D, pose3D, clips3D, motion3D],
     init(_, world) {
       spawnFigure3D(world, 'base').add(motion3D)
       const intent = restIntent3D()
@@ -203,16 +213,14 @@ test('RST-119 a saved and replayed performance has the same game and world hash'
       return state
     },
   }
-  provide(context, () => {
-    const recording = recordPlay(game, { players: 1, seed: 7 })
-    const saved = JSON.stringify(serialize(recording.push([{ down: [], sticks: {} }])))
-    const input = [{ down: ['turn'], sticks: {} }]
-    recording.push(input)
-    const play = recording.finish()
-    const restored = restoreState<MotionIntent3D>(JSON.parse(saved))
-    assert.ok(restored.ok)
-    assert.equal(hashState(stepGame(game, restored.state, input)), play.end.hash)
-    assert.ok(replayPlay(game, JSON.parse(JSON.stringify(play))).same)
-  })
+  const recording = recordPlay(game, { players: 1, seed: 7 }, undefined, context)
+  const saved = JSON.stringify(serialize(recording.push([{ down: [], sticks: {} }])))
+  const input = [{ down: ['turn'], sticks: {} }]
+  recording.push(input)
+  const play = recording.finish()
+  const restored = restoreState<MotionIntent3D>(JSON.parse(saved), context)
+  assert.ok(restored.ok)
+  assert.equal(hashState(stepGame(game, restored.state, input)), play.end.hash)
+  assert.ok(replayPlay(game, JSON.parse(JSON.stringify(play)), context).same)
   close()
 })

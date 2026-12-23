@@ -9,10 +9,10 @@ export type LivePair3D = {
 }
 export const parcelWidth3D = 0.18
 // Turn the two base palms inward with fingers rising along the side faces.
-const palms = [
+const palms = Object.freeze([
   { x: 0.74, y: -0.555, z: -0.228, w: -0.304 },
   { x: 0.298, y: -0.236, z: 0.574, w: 0.726 },
-]
+])
 export const contactTick3D = 120
 export function livePair3D(centre: Vector3D): LivePair3D {
   const grip3D = { x: centre.x, y: centre.y + 1.18, z: centre.z + 0.18 }

@@ -1,8 +1,7 @@
 import type { FramePipeline3D } from '../../stage/pipeline.ts'
 import {
-  createContext,
+  createSimulationHost,
   newState,
-  provide,
   engineFor,
   gameFromPlan,
   openRenderer,
@@ -45,7 +44,7 @@ export function vintageInspection3D<State>(
     },
   }
   async function open() {
-    const own = createContext()
+    const own = createSimulationHost()
     const size: [number, number] = [640, 360]
     const manifest = { ...options.manifest, look3D: look.name, size, grows: 'both' as const }
     const inspection = defineLook3D('inspection', { scene, open: async () => look })
@@ -57,16 +56,16 @@ export function vintageInspection3D<State>(
       systems: { onPrepare: [(view, renderer) => prepare(view, renderer)] },
     }
     const { plan } = await engineFor(source).build({ content: null })
-    const renderer = await provide(own, () => openRenderer(plan, { ...options, manifest }))
+    const renderer = await openRenderer(plan, { host: own, ...options, manifest })
     const stage = renderer.shared(render3D)
     try {
       const active = gameFromPlan(source, plan, renderer)
-      const state = provide(own, () => newState(active, { players: 1, seed: 7 }))
+      const state = newState(active, { players: 1, seed: 7 }, own)
       function draw(background: boolean, station: string) {
         const system = game(background, station).systems?.onPrepare?.[0]
         if (typeof system !== 'function') throw Error('Give inspection a prepare system.')
         prepare = system
-        provide(own, () => drawFrame(active, state))
+        drawFrame(active, state)
       }
       return { stage, draw, renderer }
     } catch (error) {

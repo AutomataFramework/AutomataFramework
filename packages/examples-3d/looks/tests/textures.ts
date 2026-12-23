@@ -1,7 +1,6 @@
 import {
-  createContext,
+  createSimulationHost,
   newState,
-  provide,
   defineGame,
   engineFor,
   gameFromPlan,
@@ -36,7 +35,7 @@ export async function uploads(look: 'vintage' | 'modern', textures: 'source' | '
     look === 'vintage'
       ? vintageLook3D({ scene, textures: selected.textures, palette: { brick } })
       : modernLook3D({ scene, materials: selected.materials, palette: { brick } })
-  const own = createContext()
+  const own = createSimulationHost()
   const sourceGame = defineGame({
     modules: [module3D({ looks: [pipeline], look: 'ink' })],
     start: () => ({}),
@@ -66,28 +65,27 @@ export async function uploads(look: 'vintage' | 'modern', textures: 'source' | '
     })
   try {
     const { plan } = await engineFor(sourceGame).build({ content: null })
-    const renderer = await provide(own, () =>
-      openRenderer(plan, {
-        parent: document.body,
-        pixelArt: false,
-        read: async () => new Blob([JSON.stringify({ id: 'ink', format: 1, kind: 'look3D', preset: look, textures })]),
-        manifest: {
-          format: 1,
-          id: 'ink',
-          name: 'Ink',
-          languages: ['en'],
-          size: [320, 180],
-          start: 'play',
-          content: [{ id: 'ink', kind: 'look3D', path: 'ink.json' }],
-          assets: [],
-        },
-      }),
-    )
+    const renderer = await openRenderer(plan, {
+      host: own,
+      parent: document.body,
+      pixelArt: false,
+      read: async () => new Blob([JSON.stringify({ id: 'ink', format: 1, kind: 'look3D', preset: look, textures })]),
+      manifest: {
+        format: 1,
+        id: 'ink',
+        name: 'Ink',
+        languages: ['en'],
+        size: [320, 180],
+        start: 'play',
+        content: [{ id: 'ink', kind: 'look3D', path: 'ink.json' }],
+        assets: [],
+      },
+    })
     try {
       const stage = renderer.shared(render3D)
       const game = gameFromPlan(sourceGame, plan, renderer)
       stage.fit(320, 180)
-      provide(own, () => drawFrame(game, newState(game, { players: 1, seed: 7 })))
+      drawFrame(game, newState(game, { players: 1, seed: 7 }, own))
       const { owner } = await stage.readTargets3D()
       return {
         backend: stage.rendererName3D(),

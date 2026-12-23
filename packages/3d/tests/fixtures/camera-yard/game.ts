@@ -1,3 +1,4 @@
+import { hostOf } from '@automataframework/core'
 import { fixtureRenderer } from '../../lib/renderer.ts'
 import { type Game, type Manifest, motionLevel, isDown, stick, wasPressed } from '@automataframework/core'
 import {
@@ -70,20 +71,27 @@ export function cameraYard(
   observe?: (fieldOfView: number) => void,
 ): Game<{ camera: ShoulderCamera3D; capsule: FloatingCapsule3D }> {
   return {
-    init() {
-      startPhysics3D(engine)
+    init(_start, _world, simulation) {
+      startPhysics3D(simulation, engine)
       for (const { id, position3D, size3D, rotation3D } of yard)
-        addBody3D(id, { type: 'fixed', shapes: [{ shape: 'box', size3D, ground: id }] }, position3D, rotation3D)
+        addBody3D(
+          simulation,
+          id,
+          { type: 'fixed', shapes: [{ shape: 'box', size3D, ground: id }] },
+          position3D,
+          rotation3D,
+        )
       return {
         camera: createShoulderCamera3D(settings),
-        capsule: addFloatingCapsule3D('player', { x: 0, y: 1.1, z: 2 }),
+        capsule: addFloatingCapsule3D(simulation, 'player', { x: 0, y: 1.1, z: 2 }),
       }
     },
     update(state, _inputs, simulation) {
       const { camera, capsule } = state.game
       const [x, y] = stick(simulation, 'move')
-      updateFloatingCapsule3D(capsule)
+      updateFloatingCapsule3D(simulation, capsule)
       moveFloatingCapsule3D(
+        simulation,
         capsule,
         {
           direction3D: moveDirection3D({ x, y }, camera.yaw),
@@ -95,8 +103,8 @@ export function cameraYard(
       )
       const target = {
         body: capsule.id,
-        position3D: capsuleFeet3D(capsule),
-        velocity3D: bodyVelocity3D(capsule.id),
+        position3D: capsuleFeet3D(simulation, capsule),
+        velocity3D: bodyVelocity3D(simulation, capsule.id),
         facing3D: capsule.facing3D,
         grounded: capsule.grounded,
         landed: capsule.landed?.speed ?? 0,
@@ -105,21 +113,25 @@ export function cameraYard(
         simulation,
         camera,
         { look: readLook3D(simulation), recenter: wasPressed(simulation, 'recenter'), target },
-        worldQuery3D(),
+        worldQuery3D(simulation),
         state.tick,
         settings,
       )
       return state
     },
-    draw({ game: { camera } }) {
-      clear3D(fixtureRenderer(), '#25344c')
-      const shot = shoulderShot3D(camera, settings, motionLevel())
+    draw(frame) {
+      const own = hostOf(frame)
+      const {
+        game: { camera },
+      } = frame
+      clear3D(fixtureRenderer(own), '#25344c')
+      const shot = shoulderShot3D(camera, settings, motionLevel(own))
       observe?.(shot.fieldOfView!)
-      camera3D(fixtureRenderer(), shot)
+      camera3D(fixtureRenderer(own), shot)
       for (const { position3D, size3D, rotation3D, color } of yard)
-        drawBox3D(fixtureRenderer(), { position3D, scale3D: size3D, rotation3D, color })
-      drawCapsule3D(fixtureRenderer(), {
-        position3D: bodyPosition3D('player'),
+        drawBox3D(fixtureRenderer(own), { position3D, scale3D: size3D, rotation3D, color })
+      drawCapsule3D(fixtureRenderer(own), {
+        position3D: bodyPosition3D(own, 'player'),
         scale3D: { x: 0.6, y: 0.6, z: 0.6 },
         color: '#fff5d4',
         owner: 7,

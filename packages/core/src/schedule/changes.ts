@@ -1,4 +1,4 @@
-import { type Context, context } from '../world/context.ts'
+import { type SimulationHost } from '../world/host.ts'
 import { storeOf } from '../world/store.ts'
 
 /**
@@ -50,7 +50,7 @@ function compare(log: Log, tick: number, before: ReturnType<typeof snapshot>, af
   }
 }
 
-export function beforeTick(own: Context, state: Traced, savedGame: () => unknown) {
+export function beforeTick(own: SimulationHost, state: Traced, savedGame: () => unknown) {
   const log = own.parts.get(recorder) as Log | undefined
   if (!log) return
   const tick = state.tick
@@ -65,7 +65,7 @@ export function beforeTick(own: Context, state: Traced, savedGame: () => unknown
   }
 }
 
-export function recordChanges(tick: () => number, keep = 20, own: Context = context(), fold = false): () => Change[] {
+export function recordChanges(tick: () => number, keep = 20, own: SimulationHost, fold = false): () => Change[] {
   const changes: Change[] = []
   if (!checking) return () => changes
   const log: Log = {

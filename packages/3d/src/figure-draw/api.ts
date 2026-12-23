@@ -1,4 +1,4 @@
-import { partOf, type Context } from '@automataframework/core'
+import { rendererHost, type Renderer, type SimulationHost } from '@automataframework/core'
 import { layerMask3D } from '../draw/layers.ts'
 import type { Rig3D } from '../rig/rig.ts'
 import type { TextureSource3D } from '../gpu/texture.ts'
@@ -44,9 +44,13 @@ type Registry = {
   prepare?: (id: string, parts: FigurePart3D[], count: number) => Prepared
 }
 const key = Symbol('live figures')
-export const registry3D = (own?: Context) => partOf(key, (): Registry => ({ figures: new Map() }), own)
-function figure(id: string) {
-  const value = registry3D().figures.get(id)
+type Owner = Renderer | SimulationHost
+export function registry3D(owner: Owner) {
+  const host = ('shared' in owner ? rendererHost(owner) : owner) as SimulationHost & { [key]?: Registry }
+  return (host[key] ??= { figures: new Map<string, Live>() })
+}
+function figure(owner: Owner, id: string) {
+  const value = registry3D(owner).figures.get(id)
   if (!value) throw Error(`Figure "${id}" is not registered.`)
   return value
 }
@@ -54,8 +58,13 @@ function length(id: string, name: string, expected: number, received: number) {
   if (expected !== received)
     throw new RangeError(`Figure "${id}" expected ${expected} values for ${name} but received ${received}.`)
 }
-export function registerFigure3D(id: string, parts: FigurePart3D | readonly FigurePart3D[], rig: Rig3D): void {
-  const { figures, prepare } = registry3D()
+export function registerFigure3D(
+  owner: Owner,
+  id: string,
+  parts: FigurePart3D | readonly FigurePart3D[],
+  rig: Rig3D,
+): void {
+  const { figures, prepare } = registry3D(owner)
   if (!prepare) throw Error('Open the 3D stage before registering a figure.')
   const count = rig.joints.length
   if (count > jointLimit3D)
@@ -88,8 +97,8 @@ export function registerFigure3D(id: string, parts: FigurePart3D | readonly Figu
   })
   figures.set(id, { parts: copies, dirty: new Set(), ...prepare(id, copies, count) })
 }
-export function updateFigure3D(id: string, changes: FigureUpdate3D): void {
-  const { parts, dirty, draw, regions } = figure(id)
+export function updateFigure3D(owner: Owner, id: string, changes: FigureUpdate3D): void {
+  const { parts, dirty, draw, regions } = figure(owner, id)
   const index = changes.part ?? 0
   const part = parts[index]
   if (!Number.isInteger(index) || !part) throw new RangeError(`Figure "${id}" has no part ${index}.`)
@@ -109,7 +118,7 @@ export function updateFigure3D(id: string, changes: FigureUpdate3D): void {
   for (const write of writes) write()
   if (writes.length) dirty.add(index)
 }
-export function releaseFigure3D(id: string): void {
-  figure(id).release()
-  registry3D().figures.delete(id)
+export function releaseFigure3D(owner: Owner, id: string): void {
+  figure(owner, id).release()
+  registry3D(owner).figures.delete(id)
 }

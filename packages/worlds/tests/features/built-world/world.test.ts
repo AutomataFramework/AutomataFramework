@@ -1,6 +1,13 @@
 import { testSimulation } from '../../../../../tests/lib/simulation.ts'
 import { expect, test } from 'bun:test'
-import { type Game, createContext, provide, release, newState, step, takeCheckpoint } from '@automataframework/core'
+import {
+  type Game,
+  createSimulationHost,
+  newState,
+  step,
+  takeCheckpoint,
+  type SimulationHost,
+} from '@automataframework/core'
 import { fadeable3D, fadeSweep3D } from '@automataframework/3d/scene'
 import { followRoute2D, requestRoute } from '@automataframework/extensions/paths'
 import { finalDone } from '@automataframework/extensions/goals'
@@ -76,19 +83,19 @@ test('RST-19 a walker reaches each named sector across a door, sloped floor and 
   }
 })
 const engine = await loadPhysics3D()
-function isolated(check: () => void) {
-  const context = createContext()
+function isolated(check: (own: SimulationHost) => void) {
+  const context = createSimulationHost()
   try {
-    provide(context, check)
+    check(context)
   } finally {
-    release(context)
+    context.destroy()
   }
 }
 test('RST-19 fixed hulls, ground, fade, step heights and door state agree with world questions', () => {
-  isolated(() => {
-    startPhysics3D(engine)
+  isolated((own) => {
+    startPhysics3D(own, engine)
     const world = build()
-    const query = openBuiltWorld3D(world)
+    const query = openBuiltWorld3D(own, world)
     const { scene, bodies, map, blockers } = world
     for (const { body3D } of bodies) {
       expect(body3D.type).toBe('fixed')
@@ -101,10 +108,10 @@ test('RST-19 fixed hulls, ground, fade, step heights and door state agree with w
     const questions = worldQuestions3D(query, map, blockers)
     expect(questions.route(from, to)).toHaveLength(3)
     expect(query.sight(from, to)).toBeNull()
-    setPortal3D(blockers, 'door', true)
+    setPortal3D(own, blockers, 'door', true)
     expect(questions.route(from, to)).toBeNull()
     expect(query.sight(from, to)?.body).toBe('door')
-    setPortal3D(blockers, 'door', false)
+    setPortal3D(own, blockers, 'door', false)
     expect(query.sight(from, to)).toBeNull()
     const fadeable = fadeable3D(scene)
     expect(fadeable).toEqual(['hall-0', 'yard-2'])
@@ -119,7 +126,7 @@ test('RST-19 fixed hulls, ground, fade, step heights and door state agree with w
   })
 })
 test('RST-19 world play snaps to a compiled start, enters areas and respawns at a checkpoint', () => {
-  isolated(() => {
+  isolated((own) => {
     const plan = structuredClone(example) as SectorsPlan3D
     plan.sectors = [
       {
@@ -142,7 +149,7 @@ test('RST-19 world play snaps to a compiled start, enters areas and respawns at 
       room.objects.filter((item) => item.components?.area3D),
     )
     const { game } = playRoom(built.sceneFile)
-    const state = newState(game, start)
+    const state = newState(game, start, own)
     const { capsule, play, levels, memory } = state.game
     function advance(count: number, ...down: string[]) {
       for (let index = 0; index < count; index++) step(game, state, [{ down, sticks: {} }])
@@ -154,9 +161,9 @@ test('RST-19 world play snaps to a compiled start, enters areas and respawns at 
     enter('appear')
     advance(5)
     expect(capsule.grounded).toBe(true)
-    expect(bodyPosition3D('player').y).toBeCloseTo(1.1, 2)
+    expect(bodyPosition3D(own, 'player').y).toBeCloseTo(1.1, 2)
     enter('flag')
-    expect(takeCheckpoint(testSimulation())).toBe(true)
+    expect(takeCheckpoint(testSimulation(own))).toBe(true)
     expect(play.checkpoint).toBe('flag')
     enter('light')
     expect(capsule).toMatchObject({ gravityScale: 0.3 })
@@ -165,24 +172,25 @@ test('RST-19 world play snaps to a compiled start, enters areas and respawns at 
     expect(finalDone(goals, memory)).toBe(true)
     enter('exit')
     expect(levels.queue).toHaveLength(1)
-    placeBody3D('player', { x: 9, y: -2, z: 0 })
+    placeBody3D(own, 'player', { x: 9, y: -2, z: 0 })
     advance(36)
-    expect(bodyPosition3D('player').x).toBe(0)
-    expect(bodyPosition3D('player').y).toBeCloseTo(1.1, 2)
+    expect(bodyPosition3D(own, 'player').x).toBe(0)
+    expect(bodyPosition3D(own, 'player').y).toBeCloseTo(1.1, 2)
   })
 })
 test('RST-19 a floating capsule climbs the step without jumping', () => {
-  isolated(() => {
+  isolated((own) => {
     const built = build()
     const game: Game<FloatingCapsule3D> = {
-      init() {
-        startPhysics3D(engine)
-        openBuiltWorld3D(built)
-        return addFloatingCapsule3D('player', { x: 4, y: 1.35, z: 8 })
+      init(_start, _world, simulation) {
+        startPhysics3D(simulation, engine)
+        openBuiltWorld3D(own, built)
+        return addFloatingCapsule3D(simulation, 'player', { x: 4, y: 1.35, z: 8 })
       },
-      update(state) {
-        updateFloatingCapsule3D(state.game)
+      update(state, _inputs, simulation) {
+        updateFloatingCapsule3D(simulation, state.game)
         moveFloatingCapsule3D(
+          simulation,
           state.game,
           { direction3D: { x: 0, y: 0, z: 1 }, jumpPressed: false, jumpHeld: false, sprint: false },
           state.tick,
@@ -190,17 +198,17 @@ test('RST-19 a floating capsule climbs the step without jumping', () => {
         return state
       },
     }
-    const state = newState(game, start)
-    for (let tick = 0; tick < 120 && bodyPosition3D('player').z < 11; tick++)
+    const state = newState(game, start, own)
+    for (let tick = 0; tick < 120 && bodyPosition3D(own, 'player').z < 11; tick++)
       step(game, state, [{ down: [], sticks: {} }])
-    expect(bodyPosition3D('player').z).toBeGreaterThanOrEqual(11)
-    expect(bodyPosition3D('player').y).toBeGreaterThan(2)
+    expect(bodyPosition3D(own, 'player').z).toBeGreaterThanOrEqual(11)
+    expect(bodyPosition3D(own, 'player').y).toBeGreaterThan(2)
   })
 })
 
 test('RST-19 a closed door blocks the route around a courtyard hole until opened', () =>
-  isolated(() => {
-    startPhysics3D(engine)
+  isolated((own) => {
+    startPhysics3D(own, engine)
     const plan = structuredClone(example) as SectorsPlan3D
     plan.sectors[0]!.holes2D = [
       [
@@ -213,12 +221,12 @@ test('RST-19 a closed door blocks the route around a courtyard hole until opened
     const result = compileSectors3D(plan)
     if (!result.ok) throw Error(JSON.stringify(result.problems))
     const world = readBuiltWorld3D(buildWorld3D(result.value, ['door']), buildColliders3D(result.value))
-    openBuiltWorld3D(world)
+    openBuiltWorld3D(own, world)
     const { map, blockers } = world
     const actor = createWalker3D(map, 'yard')
     walkerFor3D(actor, map, blockers, 3)
     const route = () => requestRoute(map, blockers, actor.walk, map.places.get('yard')!, map.places.get('hall')!)
     expect(route()).toBe(false)
-    setPortal3D(blockers, 'door', false)
+    setPortal3D(own, blockers, 'door', false)
     expect(route()).toBe(true)
   }))

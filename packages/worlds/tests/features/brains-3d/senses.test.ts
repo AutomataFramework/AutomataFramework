@@ -27,13 +27,13 @@ const init = () => ({
 })
 
 test('PHY-54 the gate blocks sight and halves hearing range', () =>
-  inHarbour((game) => {
-    const { blockers } = newState(game, start).game
-    const query = worldQuery3D()
+  inHarbour((game, own) => {
+    const { blockers } = newState(game, start, own).game
+    const query = worldQuery3D(own)
     expect(sees3D(query, eye3D, facing3D, target3D, cone)).toBe(false)
     expect(hears3D(query, eye3D, target3D, 2)).toBe(false)
     expect(hears3D(query, eye3D, target3D, 4)).toBe(true)
-    setPortal3D(blockers, 'gate', false)
+    setPortal3D(own, blockers, 'gate', false)
     expect(sees3D(query, eye3D, facing3D, target3D, cone)).toBe(true)
     expect(sees3D(query, eye3D, { x: 0, y: 1, z: 0 }, target3D, cone)).toBe(false)
     expect(sees3D(query, eye3D, facing3D, target3D, { ...cone, range: 1 })).toBe(false)
@@ -72,9 +72,9 @@ test('PHY-55 sensed facts change a want and replay to the same hash', () =>
         base.init(...args)
         return init()
       },
-      update(state, inputs) {
+      update(state, inputs, simulation) {
         const subject = state.game
-        const query = worldQuery3D()
+        const query = worldQuery3D(simulation)
         const target = inputs[0]?.down.includes('near') ? { ...eye3D, z: -0.5 } : target3D
         senseFacts3D(
           subject.memory,

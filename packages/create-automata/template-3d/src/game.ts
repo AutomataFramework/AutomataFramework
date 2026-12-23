@@ -113,11 +113,11 @@ export const game = defineGame<[], Progress>({
       (simulation, renderer) => {
         const { state } = simulation
         const stage = renderer.shared(render3D)
-        const lessMotion = !!motionLevel()
+        const lessMotion = !!motionLevel(renderer)
         if (stage.look().lessMotion !== lessMotion) stage.setLook({ lessMotion })
         drawContactPool3D(renderer, { position3D: state.game.previous, radius: 0.58, strength: 0.67 })
         drawContactPool3D(renderer, goalContact(simulation))
-        camera3D(renderer, shoulderShot3D(state.game.camera, settings, motionLevel()))
+        camera3D(renderer, shoulderShot3D(state.game.camera, settings, motionLevel(renderer)))
         drawFigure3D(renderer, figure, simulation.query(pose3D)[0]!, { owner: 60001 })
         drawBox3D(renderer, {
           position3D: place(simulation, goal, 0.5),

@@ -3,10 +3,12 @@ import { type Problem, type Result, fail, ok } from '../lib/result.ts'
 import type { Path } from '../kinds/extensions.ts'
 import { parseJson } from '../kinds/locate.ts'
 import { problem } from '../kinds/problems.ts'
+import type { Upgrades } from '../world/versions.ts'
 import type { Shape } from '../kinds/say.ts'
 
 export type ContentKind<Value = unknown> = {
   readonly name: string
+  readonly upgrades?: Upgrades
   readonly format: number
   readonly path: string
   readonly schema: ZodType<Value>
@@ -15,7 +17,10 @@ export type ContentKind<Value = unknown> = {
 export function kind<Value>(definition: ContentKind<Value>): ContentKind<Value> {
   if (!Number.isSafeInteger(definition.format) || definition.format < 1)
     throw new Error(`The format of "${definition.name}" must be a positive integer.`)
-  return Object.freeze({ ...definition })
+  return Object.freeze({
+    ...definition,
+    ...(definition.upgrades && { upgrades: Object.freeze({ ...definition.upgrades }) }),
+  })
 }
 
 /**
@@ -48,7 +53,7 @@ function register(name: string, source: ZodType | ContentKind, ownShape?: Shape)
 }
 
 /** The JSON Schema keywords a game's kind may use; the game cannot check any other yet. */
-const keywords = new Set([
+const keywords: readonly string[] = Object.freeze([
   'type',
   'properties',
   'required',
@@ -84,7 +89,7 @@ function unknownKeywords(schema: unknown, path: Path = []): Path[] {
   if (schema === null || typeof schema !== 'object' || Array.isArray(schema)) return []
   const found: Path[] = []
   for (const [key, value] of Object.entries(schema)) {
-    if (!keywords.has(key)) found.push([...path, key])
+    if (!keywords.includes(key)) found.push([...path, key])
     else if (key === 'properties' && value !== null && typeof value === 'object')
       for (const [name, inner] of Object.entries(value)) found.push(...unknownKeywords(inner, [...path, key, name]))
     else if (key === 'items' || key === 'additionalProperties') found.push(...unknownKeywords(value, [...path, key]))

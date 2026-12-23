@@ -1,4 +1,4 @@
-import { hashState, newState, provide, release, step, type Inputs } from '@automataframework/core'
+import { hashState, newState, step, type Inputs } from '@automataframework/core'
 import { loadYard } from '../packages/sample-3d/tests/fixtures/figure.ts'
 
 const { own, game } = await loadYard((path) => Bun.file('packages/sample-3d/public/' + path).bytes())
@@ -8,7 +8,7 @@ const ticks = 600
 
 // Run the same input trace before timing it. Hashing every tick inside the timed loop would measure serialization.
 function play(record: boolean) {
-  let state = newState(game, { players: 1, seed: 17 })
+  let state = newState(game, { players: 1, seed: 17 }, own)
   const hashes: string[] = []
   const start = performance.now()
   for (let tick = 0; tick < ticks; tick++) {
@@ -20,10 +20,10 @@ function play(record: boolean) {
   return { elapsed, hash: hashState(state), hashes }
 }
 try {
-  const reference = provide(own, () => play(true))
+  const reference = play(true)
   const trace = new Bun.CryptoHasher('sha256').update(reference.hashes.join('')).digest('hex')
   function measure() {
-    const measured = provide(own, () => play(false))
+    const measured = play(false)
     if (measured.hash !== reference.hash) throw Error('The timed run diverged from the recorded run.')
     return measured.elapsed
   }
@@ -37,5 +37,5 @@ try {
     for await (const line of console) if (line === 'run') report()
   } else report()
 } finally {
-  release(own)
+  own.destroy()
 }

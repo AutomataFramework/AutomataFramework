@@ -8,13 +8,18 @@ export type Entities = Record<string, unknown>[]
 type Table = ReadonlyMap<string, NamedTrait>
 function unnamed(world: World, table?: Table): void {
   for (const made of world.traits) {
-    if (made === IsExcluded || nameOf(made) !== undefined) continue
+    const name = nameOf(made)
+    if (made === IsExcluded || (name !== undefined && (!table || table.has(name)))) continue
+    if (name !== undefined)
+      throw new Error(
+        `The game uses the trait "${name}" but does not list it, so saves and replays cannot keep it. Add it to \`traits\` in the game or its module.`,
+      )
     throw new Error(
       "The game's world has a trait made without a name, so saves and replays cannot keep it. Make it with `trait('name', { ... })` from @automataframework/core.",
     )
   }
   const own = world[$internal].worldEntity
-  if (own !== null && namedTraits(table).some((named) => own.has(named.trait)))
+  if (own !== null && namedTraits(table?.values() ?? world.traits).some((named) => own.has(named.trait)))
     throw new Error('A trait was added to the world itself, which saves cannot keep. Add it to an entity instead.')
 }
 
@@ -32,7 +37,7 @@ export function snapshot(world: World, table?: Table): Entities {
   unnamed(world, table)
   const list = entitiesOf(world)
   const number = new Map(list.map((entity, index) => [entity, index]))
-  const named = namedTraits(table)
+  const named = namedTraits(table?.values() ?? world.traits)
   return list.map((entity) => {
     const record: Record<string, unknown> = {}
     for (const { name, trait, relation } of named) {
@@ -73,7 +78,7 @@ function withNewNames(record: Record<string, unknown>, named: Map<string, unknow
  * longer has is a problem with the file, given back as a sentence.
  */
 export function restore(world: World, saved: Entities, table?: Table): { ok: true } | { ok: false; missing: string } {
-  const named = new Map(namedTraits(table).map((entry) => [entry.name, entry]))
+  const named = new Map(namedTraits(table?.values() ?? world.traits).map((entry) => [entry.name, entry]))
   const entities = saved.map((record) => withNewNames(record, named))
   for (const record of entities) {
     const missing = Object.keys(record).find((name) => !named.has(name))
@@ -101,7 +106,7 @@ export function restore(world: World, saved: Entities, table?: Table): { ok: tru
 /** How many entities the world has, and how many have each named trait, by name (`?debug`). */
 export function entityCounts(world: World): { entities: number; traits: [name: string, count: number][] } {
   const list = entitiesOf(world)
-  const traits = namedTraits()
+  const traits = namedTraits(world.traits)
     .map(({ name, trait, relation }): [string, number] => [
       name,
       relation

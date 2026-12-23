@@ -6,9 +6,7 @@ import {
   recordPlay,
   replayPlay,
   secondsFromTicks,
-  createContext,
-  provide,
-  release,
+  createSimulationHost,
 } from '@automataframework/core'
 import {
   type AimTarget3D,
@@ -130,41 +128,39 @@ test('CAM-37 sight skips both bodies and the nearest visible angle wins before i
 })
 
 test('CAM-36 and CAM-38 recorded turns replay with help off and with a command on tick 40', () => {
-  const own = createContext()
+  const own = createSimulationHost()
   try {
-    provide(own, () => {
-      const changes: number[] = []
-      const game: Game<ShoulderCamera3D> = {
-        init: () => ({ ...createShoulderCamera3D(), pitch: 0 }),
-        command(state, command) {
-          expect(cameraCommand3D(state.game, command)).toBe(true)
-          changes.push(state.tick)
-        },
-        update(state, _inputs, simulation) {
-          const input = { look: readLook3D(simulation), target, recenter: false }
-          const before = structuredClone(state.game)
-          updateShoulderCamera3D(simulation, state.game, { ...input, aimTargets: [mark()] }, null, state.tick)
-          if (!state.game.aimStrength) {
-            updateShoulderCamera3D(simulation, before, input, null, state.tick)
-            expect(state.game).toEqual(before)
-          }
-          return state
-        },
-      }
-      const recording = recordPlay(game, { players: 1, seed: 17 })
-      for (let tick = 0; tick < 80; tick++) {
-        const commands = tick === 40 ? [{ name: 'camera.aim-help', params: { strength: 0 } }] : []
-        const state = recording.push([{ down: [], sticks: { look: [0.2, 0], 'look-drag': [0.001, 0] }, commands }])
-        expect(state.game.aimStrength).toBe(tick < 40 ? 0.5 : 0)
-      }
-      const replay = replayPlay(game, recording.finish())
-      expect(replay.same).toBe(true)
-      expect(changes).toEqual([40, 40])
-      expect(cameraCommand3D(replay.state.game, { name: 'other' })).toBe(false)
-      expect(cameraCommand3D(replay.state.game, { name: 'camera.aim-help', params: { strength: 70 } })).toBe(true)
-      expect(replay.state.game.aimStrength).toBe(0.7)
-    })
+    const changes: number[] = []
+    const game: Game<ShoulderCamera3D> = {
+      init: () => ({ ...createShoulderCamera3D(), pitch: 0 }),
+      command(state, command) {
+        expect(cameraCommand3D(state.game, command)).toBe(true)
+        changes.push(state.tick)
+      },
+      update(state, _inputs, simulation) {
+        const input = { look: readLook3D(simulation), target, recenter: false }
+        const before = structuredClone(state.game)
+        updateShoulderCamera3D(simulation, state.game, { ...input, aimTargets: [mark()] }, null, state.tick)
+        if (!state.game.aimStrength) {
+          updateShoulderCamera3D(simulation, before, input, null, state.tick)
+          expect(state.game).toEqual(before)
+        }
+        return state
+      },
+    }
+    const recording = recordPlay(game, { players: 1, seed: 17 }, undefined, own)
+    for (let tick = 0; tick < 80; tick++) {
+      const commands = tick === 40 ? [{ name: 'camera.aim-help', params: { strength: 0 } }] : []
+      const state = recording.push([{ down: [], sticks: { look: [0.2, 0], 'look-drag': [0.001, 0] }, commands }])
+      expect(state.game.aimStrength).toBe(tick < 40 ? 0.5 : 0)
+    }
+    const replay = replayPlay(game, recording.finish(), own)
+    expect(replay.same).toBe(true)
+    expect(changes).toEqual([40, 40])
+    expect(cameraCommand3D(replay.state.game, { name: 'other' })).toBe(false)
+    expect(cameraCommand3D(replay.state.game, { name: 'camera.aim-help', params: { strength: 70 } })).toBe(true)
+    expect(replay.state.game.aimStrength).toBe(0.7)
   } finally {
-    release(own)
+    own.destroy()
   }
 })

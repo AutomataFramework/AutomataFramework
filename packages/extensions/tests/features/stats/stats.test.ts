@@ -25,14 +25,16 @@ const file = statsSchema.parse({
 const notice = { word: 'achievementEarned', count: 1, icon: 'bread', fills: { name: 'firstLoaf' } }
 
 test('B19: earning an achievement sets its flag and sends one notice per save', () => {
+  const queueSimulation = testSimulation()
+
   const memory = createRuleMemory()
-  expect(earn(testSimulation(), file, memory, 'missing')).toBe(false)
+  expect(earn(queueSimulation, file, memory, 'missing')).toBe(false)
   expect(earned(file, memory, 'first')).toBe(false)
-  expect(earn(testSimulation(), file, memory, 'first')).toBe(true)
+  expect(earn(queueSimulation, file, memory, 'first')).toBe(true)
   expect(flagOf(memory, 'achievement.first')).toBe(true)
-  expect(takePopupDetails(testSimulation())).toEqual([notice])
-  expect(earn(testSimulation(), file, memory, 'first')).toBe(false)
-  expect(takePopupDetails(testSimulation())).toEqual([])
+  expect(takePopupDetails(queueSimulation)).toEqual([notice])
+  expect(earn(queueSimulation, file, memory, 'first')).toBe(false)
+  expect(takePopupDetails(queueSimulation)).toEqual([])
   const manager = createRuleManager()
   registerStatActions(manager, file)
   manager.registerTrigger('bake')
@@ -55,7 +57,8 @@ test('B19: earning an achievement sets its flag and sends one notice per save', 
     2,
     5,
     (loaded) => expect(earned(file, loaded, 'first')).toBe(true),
-    (from) => expect(takePopupDetails(testSimulation())).toEqual(from === 0 ? [{ ...notice, player: 0 }] : []),
+    (from, _until, simulation) =>
+      expect(takePopupDetails(simulation)).toEqual(from === 0 ? [{ ...notice, player: 0 }] : []),
   )
 })
 

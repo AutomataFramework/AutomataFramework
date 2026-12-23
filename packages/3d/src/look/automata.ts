@@ -2,7 +2,7 @@ import type { Look3D } from './look.ts'
 import { automata56 } from './automata-56.ts'
 
 const inkIndex = 0
-const tuning = [92, 140, 186, 224, 255, 0.05, 0.02, inkIndex]
+const tuning = Object.freeze([92, 140, 186, 224, 255, 0.05, 0.02, inkIndex])
 const values = new Float32Array([...tuning, ...automata56.map((hex) => Number.parseInt(hex.slice(1), 16))])
 export const automataLook3D: Look3D = {
   name: 'automata',

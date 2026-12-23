@@ -1,7 +1,7 @@
 import { regionBytes3D } from '../draw/figure.ts'
 import { figureLayer3D, layerMask3D } from '../draw/layers.ts'
 import { z } from 'zod'
-import { type Context, type OpenStage, type Result } from '@automataframework/core'
+import { type SimulationHost, type OpenStage, type Result } from '@automataframework/core'
 import type { Geometry3D, GraphicsBackend3D } from '../gpu/backend.ts'
 import { loadFigures3D } from '../figure-content/read.ts'
 import { giveFigures3D } from '../figure-content/play.ts'
@@ -12,7 +12,7 @@ import { remapJoints3D } from '../rig/rig.ts'
 import { meshSurface3D } from '../surfaces/mesh.ts'
 import { splatSurface3D } from '../surfaces/splat.ts'
 
-import { particle, bindings } from './cloth.ts'
+import { particle, bindCloth3D } from './cloth.ts'
 import { draws } from './submit.ts'
 function checked<Value>(result: Result<Value>) {
   if (result.ok) return result.value
@@ -20,7 +20,7 @@ function checked<Value>(result: Result<Value>) {
   throw new Error(message + ' ' + fix)
 }
 type Options = Pick<Parameters<OpenStage>[0], 'manifest' | 'read'>
-export async function loadFigureDraws3D(backend: GraphicsBackend3D, options: Options, own: Context) {
+export async function loadFigureDraws3D(backend: GraphicsBackend3D, options: Options, own: SimulationHost) {
   const { manifest } = options
   if (!manifest.content.some((entry) => entry.kind === 'figure3D')) return options
   const cache = new Map<string, Promise<Blob>>()
@@ -106,7 +106,7 @@ export async function loadFigureDraws3D(backend: GraphicsBackend3D, options: Opt
           attributes[i * 8 + 4 + j] = binding.weights[start + j]!
         }
       }
-      bindings.set(geometry, { attributes, particles, rig, order })
+      bindCloth3D(geometry, { attributes, particles, rig, order })
     })
     const mask =
       modelExtras && typeof modelExtras === 'object' && 'automataLayerMask' in modelExtras

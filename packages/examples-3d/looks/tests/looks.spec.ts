@@ -22,7 +22,7 @@ type Browser = typeof globalThis & {
     rendererName3D(): string
   }
 }
-// Context creation can outlast the default minute on a software renderer.
+// SimulationHost creation can outlast the default minute on a software renderer.
 test.describe.configure({ timeout: 180000 })
 test.use({
   browserName: 'chromium',

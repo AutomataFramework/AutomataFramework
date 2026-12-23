@@ -1,14 +1,15 @@
 // A game that keeps its things in its Koota world: 200 at the start, some added and some removed as it plays.
 import type { Entity } from 'koota'
-import { type Game, type Inputs, isDown, random, relation, trait } from '../../../src/index.ts'
+import { type Game, type Inputs, isDown, random, relation, trait, position2D } from '../../../src/index.ts'
 
-export const position2D = trait('position2D', { x: 0, y: 0 })
+export { position2D }
 export const hitPoints = trait('hitPoints', { hp: 10 })
 const enemy = trait('enemy')
 const follows = relation('follows', { exclusive: true })
 
 export type G = { spawned: number }
 export const worldGame: Game<G> = {
+  traits: [position2D, hitPoints, enemy, follows],
   init(_start, world) {
     let last: Entity | undefined
     for (let n = 0; n < 200; n += 1) {

@@ -2,10 +2,10 @@ import type { Simulation } from '../engine/types.ts'
 import { type SoundOptions, type Heard, type Listener2D, takeListener2D, placeSound2D } from '../requests/position.ts'
 import { type Listener3D, takeListener3D, placeSound3D } from '../requests/sound-position-3d.ts'
 import { clamp } from '../numbers/numbers.ts'
-import type { Context as GameContext } from '../world/context.ts'
+import { hostOf, type SimulationHost as GameContext } from '../world/host.ts'
 import { type Order, createDirector, fadeLevel } from '../requests/director.ts'
 import { type QueuedTrack, takeSounds } from '../requests/queue.ts'
-import { seededRandom } from '../runtime/random.ts'
+import { seededRandom } from '../numbers/random.ts'
 import { createVoices, pitchSpread } from './voices.ts'
 
 type Bus = 'master' | 'music' | 'effects' | 'background'
@@ -201,8 +201,9 @@ export function createAudio() {
     },
     /** Plays what the game whose context is `own` asked for since the last call: sounds, music, background. Once a frame. */
     playQueued(simulation: Simulation | undefined, own?: GameContext): Heard[] {
-      const listener2D = takeListener2D(own)
-      const listener3D = takeListener3D(own)
+      const host = own ?? (simulation && hostOf(simulation.state))
+      const listener2D = host && takeListener2D(host)
+      const listener3D = host && takeListener3D(host)
       const heard: Heard[] = []
       settle()
       for (const asked of takeSounds(simulation)) {

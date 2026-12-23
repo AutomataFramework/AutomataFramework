@@ -1,3 +1,4 @@
+import { hostOf } from '@automataframework/core'
 import { playFixture } from '../../lib/play.ts'
 import { fixtureRenderer } from '../../lib/renderer.ts'
 import { camera3D, drawModel3D } from '../../../src/index.ts'
@@ -25,9 +26,10 @@ async function footprint() {
   stage?.release()
   const position3D = { x: 0, y: 0, z: -0.10048 }
   const game = scene(false)
-  game.draw = () => {
-    camera3D(fixtureRenderer(), { position3D: { x: 0, y: 0, z: 0 }, target3D: { x: 0, y: 0, z: -1 }, near: 0.1 })
-    drawModel3D(fixtureRenderer(), 'statue', { position3D, owner: 82 })
+  game.draw = (state) => {
+    const own = hostOf(state)
+    camera3D(fixtureRenderer(own), { position3D: { x: 0, y: 0, z: 0 }, target3D: { x: 0, y: 0, z: -1 }, near: 0.1 })
+    drawModel3D(fixtureRenderer(own), 'statue', { position3D, owner: 82 })
   }
   const probe = await playFixture(game, { manifest: { ...mixed('splat'), look3D: 'plain' } })
   probe.pause()

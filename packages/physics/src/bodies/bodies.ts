@@ -1,3 +1,4 @@
+import type { PhysicsSource } from '../world/world.ts'
 import type { Model3D } from '@automataframework/3d/scene'
 import { type Quaternion3D, type Vector3D } from '@automataframework/core'
 import Rapier from '@dimforge/rapier3d-deterministic-compat'
@@ -68,6 +69,7 @@ function describeShape(shape: ShapeDescription3D, layers: string[], models: Mode
 const colliderId = (id: string, index: number) => `${id}:${index}`
 
 export function addBody3D(
+  source: PhysicsSource,
   id: string,
   description: BodyDescription3D,
   position3D: Vector3D,
@@ -75,7 +77,7 @@ export function addBody3D(
   models: Models = {},
   meshScale = 1,
 ) {
-  const live = liveWorld()
+  const live = liveWorld(source)
   if (live.bodies.has(id)) throw new Error(`Choose another body name because "${id}" is already in use.`)
   const data = bodySchema3D.parse(description)
   const shapes = data.shapes.map((shape) => describeShape(shape, live.layers, models, meshScale))
@@ -100,8 +102,8 @@ export function addBody3D(
   delete live.saved
 }
 
-function bodyOf(id: string) {
-  const live = liveWorld()
+function bodyOf(source: PhysicsSource, id: string) {
+  const live = liveWorld(source)
   const handle = live.bodies.get(id)
   if (handle === undefined) throw new Error(`Add body "${id}" before using it.`)
   const body = live.world.getRigidBody(handle)
@@ -109,9 +111,9 @@ function bodyOf(id: string) {
   return body
 }
 
-export function removeBody3D(id: string) {
-  const live = liveWorld()
-  const body = bodyOf(id)
+export function removeBody3D(source: PhysicsSource, id: string) {
+  const live = liveWorld(source)
+  const body = bodyOf(source, id)
   for (let index = 0; index < body.numColliders(); index++) {
     live.colliders.delete(colliderId(id, index))
     live.grounds.delete(colliderId(id, index))
@@ -121,31 +123,34 @@ export function removeBody3D(id: string) {
   delete live.saved
 }
 
-export const bodyPosition3D = (id: string, into?: Vector3D): Vector3D => bodyOf(id).translation(into)
-export const bodyVelocity3D = (id: string, into?: Vector3D): Vector3D => bodyOf(id).linvel(into)
-export const bodyRotation3D = (id: string, into?: Quaternion3D): Quaternion3D => bodyOf(id).rotation(into)
+export const bodyPosition3D = (source: PhysicsSource, id: string, into?: Vector3D): Vector3D =>
+  bodyOf(source, id).translation(into)
+export const bodyVelocity3D = (source: PhysicsSource, id: string, into?: Vector3D): Vector3D =>
+  bodyOf(source, id).linvel(into)
+export const bodyRotation3D = (source: PhysicsSource, id: string, into?: Quaternion3D): Quaternion3D =>
+  bodyOf(source, id).rotation(into)
 
-export function setBodyVelocity3D(id: string, velocity3D: Vector3D) {
-  bodyOf(id).setLinvel(velocity3D, true)
-  delete liveWorld().saved
+export function setBodyVelocity3D(source: PhysicsSource, id: string, velocity3D: Vector3D) {
+  bodyOf(source, id).setLinvel(velocity3D, true)
+  delete liveWorld(source).saved
 }
 
-export function placeBody3D(id: string, position3D: Vector3D, rotation3D?: Quaternion3D) {
-  const body = bodyOf(id)
+export function placeBody3D(source: PhysicsSource, id: string, position3D: Vector3D, rotation3D?: Quaternion3D) {
+  const body = bodyOf(source, id)
   body.setTranslation(position3D, true)
   if (rotation3D) body.setRotation(rotation3D, true)
-  delete liveWorld().saved
+  delete liveWorld(source).saved
 }
 
-export function setBodyGravityScale3D(id: string, scale: number) {
-  bodyOf(id).setGravityScale(scale, true)
-  delete liveWorld().saved
+export function setBodyGravityScale3D(source: PhysicsSource, id: string, scale: number) {
+  bodyOf(source, id).setGravityScale(scale, true)
+  delete liveWorld(source).saved
 }
 
-export function setShapeEnabled3D(id: string, shape: number, enabled: boolean) {
-  const body = bodyOf(id)
+export function setShapeEnabled3D(source: PhysicsSource, id: string, shape: number, enabled: boolean) {
+  const body = bodyOf(source, id)
   if (!Number.isInteger(shape) || shape < 0 || shape >= body.numColliders())
     throw new Error(`Choose an existing shape on body "${id}".`)
   body.collider(shape).setEnabled(enabled)
-  delete liveWorld().saved
+  delete liveWorld(source).saved
 }

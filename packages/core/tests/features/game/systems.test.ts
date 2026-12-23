@@ -1,3 +1,4 @@
+import { createSimulationHost, hostOf } from '../../../src/index.ts'
 import { expect, test } from 'bun:test'
 import {
   type Game,
@@ -192,6 +193,7 @@ test('the groups run in order each tick: input, update, the game’s update, lat
 type Count = { starts: number; ticks: number; boss: boolean; bossTicks: number }
 const things = (state: State<Count>): number => state.world.query(position2D).length
 const counting: Game<Count> = {
+  traits: [speed, position2D],
   init: () => ({ starts: 0, ticks: 0, boss: false, bossTicks: 0 }),
   update(state, _inputs, simulation) {
     if (isDown(simulation, 'right')) state.store.setKey('boss', !state.game.boss)
@@ -242,7 +244,7 @@ test('C15: a load does not run the start group; the loaded game keeps the saved 
   const saves = createSaves(memory(), 'counting', () => 1)
   saves.write('1', state)
   newState(counting, { players: 1, seed: 9 })
-  const back = saves.read('1')
+  const back = saves.read('1', hostOf(state))
   if (!back.ok) throw new Error('the save did not read')
   const loaded = back.value as State<Count>
   expect(loaded.game.starts).toBe(1)
@@ -315,8 +317,9 @@ test('a game with systems on another seed of the same play gives the same hash e
 
 test('with a clock, each group and each set is timed for ?debug; without one nothing is', () => {
   let now = 0
-  const times = timeSystems(() => (now += 1))
-  const state = newState(counting, { players: 1, seed: 5 })
+  using own = createSimulationHost()
+  const times = timeSystems(() => (now += 1), own)
+  const state = newState(counting, { players: 1, seed: 5 }, own)
   step(counting, state, none)
   expect([...times().groups.keys()].toSorted()).toEqual(['late', 'start', 'update'])
   expect([...times().sets.keys()].toSorted()).toEqual([

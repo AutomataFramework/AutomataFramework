@@ -3,7 +3,7 @@ import type { GraphicsBackend3D } from '../gpu/index.ts'
 
 // Software WebGL can spend longer dispatching thousands of four-vertex instances than shading them.
 // Keep the strip's two triangles in the same order and supply their corners as vertex attributes.
-const corners = [-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]
+const corners = Object.freeze([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1])
 
 export function inspectionSplats3D(backend: GraphicsBackend3D) {
   const batches = new Map<Geometry3D, Geometry3D>()

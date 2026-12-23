@@ -75,7 +75,7 @@ test('CAM-52 mixDown routes only off-centre sources through a stereo panner', as
     }
   }
   class Output extends Node {}
-  class Context {
+  class SimulationHost {
     destination = new Output()
     async startRendering() {
       return {}
@@ -86,13 +86,13 @@ test('CAM-52 mixDown routes only off-centre sources through a stereo panner', as
   }
   class Gain extends Node {}
   class Panner extends Node {
-    constructor(_context: Context, { pan }: { pan: number }) {
+    constructor(_context: SimulationHost, { pan }: { pan: number }) {
       super()
       expect(pan).toBe(0.8)
     }
   }
   const replacements = {
-    OfflineAudioContext: Context,
+    OfflineAudioContext: SimulationHost,
     AudioBufferSourceNode: Source,
     GainNode: Gain,
     StereoPannerNode: Panner,

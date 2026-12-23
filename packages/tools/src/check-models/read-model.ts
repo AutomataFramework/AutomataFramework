@@ -1,5 +1,5 @@
 import type { ZodType } from 'zod'
-import type { Content, LinkCheck, Manifest, Problem, Result } from '@automataframework/core'
+import type { Content, LinkCheck, Manifest, Problem, Result, SimulationHost } from '@automataframework/core'
 import { beside } from '../lib/beside.ts'
 
 type Reader = (asset: Manifest['assets'][number], bytes: Uint8Array) => Result<unknown>
@@ -21,7 +21,7 @@ export type SceneModule = {
     manifest: Content['manifest'],
     read: (path: string) => Promise<Uint8Array>,
   ): Promise<Result<ReadonlyMap<string, unknown>>>
-  giveFigures3D?(figures: ReadonlyMap<string, unknown>): void
+  giveFigures3D?(figures: ReadonlyMap<string, unknown>, host: SimulationHost): void
 }
 export const package3D = '@automataframework/3d'
 export const readerFor = (cwd: string) => beside<SceneModule>(cwd, package3D, 'scene')

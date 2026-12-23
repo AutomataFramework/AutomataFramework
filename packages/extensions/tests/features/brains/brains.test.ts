@@ -195,6 +195,7 @@ test('A21: two townsfolk replay 600 ticks and resume a saved wait with the same 
   })
   runner.registerAction('say', () => 'done')
   const game: Game<Town> = {
+    traits: [mind],
     init(_, world) {
       for (const file of [baker, miller]) world.spawn(mind({ brain: file.id }))
       return { baker: fresh(), miller: fresh(), memory: createRuleMemory(), calls: 0 }

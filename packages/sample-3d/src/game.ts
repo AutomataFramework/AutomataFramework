@@ -17,8 +17,8 @@ export function lanternYard(engine: PhysicsEngine3D) {
   function start(_: Start, simulation: Simulation) {
     const entities = simulation.entities
     world ??= harbour(simulation)
-    const progress = enter(world)
-    const capsule = keeper(world, progress.play, options)
+    const progress = enter(simulation, world)
+    const capsule = keeper(simulation, world, progress.play, options)
     return {
       ...progress,
       capsule,

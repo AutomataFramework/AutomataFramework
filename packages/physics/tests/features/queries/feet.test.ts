@@ -1,5 +1,5 @@
 import { test, expect } from 'bun:test'
-import { createContext, provide, release, newState, type WorldQuery3D } from '@automataframework/core'
+import { createSimulationHost, newState, type WorldQuery3D } from '@automataframework/core'
 import { loadPhysics3D, worldQuery3D } from '../../../src/index.ts'
 import { fallingBoxes } from '../../fixtures/falling-boxes/game.ts'
 import {
@@ -25,15 +25,13 @@ test('PHY-90 Rapier falling-boxes ramp matches the analytic ground under both fe
       return [joint[12]! - x, joint[13]! - y, joint[14]!]
     })
   }
-  const own = createContext()
+  const own = createSimulationHost()
   try {
-    provide(own, () => {
-      newState(fallingBoxes(engine), { players: 1, seed: 1 })
-      const fake = feet(ramp, 0, 0)
-      const real = feet(worldQuery3D(), -3.4, 0.62 + 0.12 / Math.cos(angle))
-      for (const [index, value] of real.entries()) expect(value).toBeCloseTo(fake[index]!, 2)
-    })
+    newState(fallingBoxes(engine), { players: 1, seed: 1 }, own)
+    const fake = feet(ramp, 0, 0)
+    const real = feet(worldQuery3D(own), -3.4, 0.62 + 0.12 / Math.cos(angle))
+    for (const [index, value] of real.entries()) expect(value).toBeCloseTo(fake[index]!, 2)
   } finally {
-    release(own)
+    own.destroy()
   }
 })

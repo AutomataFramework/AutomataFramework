@@ -1,4 +1,4 @@
-import { context } from '../world/context.ts'
+import { createSimulationHost, type SimulationHost } from '../world/host.ts'
 import { type Game, type Playable, type Inputs, type Start, type State, newState } from '../runtime/game.ts'
 import { startingPlayers } from '../runtime/players.ts'
 import { step } from '../runtime/tick.ts'
@@ -81,8 +81,9 @@ export function recordPlay<GameState>(
   game: Playable<GameState>,
   start: Start,
   about: { game: string; build: string } = { game: '', build: '' },
+  own = createSimulationHost(),
 ): { push(inputs: Inputs): State<GameState>; finish(): Play } {
-  let state = newState(game, start)
+  let state = newState(game, start, own)
   const begun = startingPlayers(start)
   const { runs, add } = addingRuns()
   return {
@@ -98,27 +99,29 @@ export function recordPlay<GameState>(
 export function replayPlay<GameState>(
   game: Game<GameState>,
   play: Play,
+  own?: SimulationHost,
 ): { state: State<GameState>; hash: string; same: boolean }
 export function replayPlay<GameState>(
   game: Playable<GameState>,
   play: Play,
+  own?: SimulationHost,
 ): { state: State<GameState>; hash: string; same: boolean }
 export function replayPlay<GameState>(
   game: Playable<GameState>,
   play: Play,
+  own = createSimulationHost(),
 ): { state: State<GameState>; hash: string; same: boolean } {
-  const upgraded = upgrade('play', play)
+  const upgraded = upgrade('play', play, own.plan?.kinds.get('play')?.upgrades)
   const file = (upgraded.ok ? upgraded.value : play) as Play
   const begun: Start = { players: file.players, seed: file.seed }
   if (file.here !== undefined) begun.here = file.here
   if (file.episode !== undefined) begun.episode = file.episode
   if (file.plus) begun.plus = structuredClone(file.plus)
   if (file.carried !== undefined) begun.carried = structuredClone(file.carried)
-  const own = context()
   const wasReplaying = own.replaying
   own.replaying = true
   try {
-    const begunState = newState(game, begun)
+    const begunState = newState(game, begun, own)
     if (!upgraded.ok) return { state: begunState, hash: '', same: false }
     const state = playRuns(game, begunState, file.runs)
     const hash = hashState(state)

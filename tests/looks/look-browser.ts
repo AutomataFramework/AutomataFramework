@@ -2,9 +2,7 @@ import { fixtureStage } from '../../packages/3d/tests/lib/stage.ts'
 import { modernPipeline3D as modernLook3D } from '../../packages/3d/src/modern/look/look.ts'
 import { vintagePipeline3D as vintageLook3D } from '../../packages/3d/src/vintage/look/look.ts'
 import {
-  createContext,
-  provide,
-  release,
+  createSimulationHost,
   hashState,
   newState,
   loadGame,
@@ -32,7 +30,7 @@ import { record, replay } from './recording.ts'
 const read = async (path: string) => (await fetch(path)).blob()
 const parent = document.body
 export async function walk() {
-  const own = createContext()
+  const own = createSimulationHost()
   const source = lanternYard(await loadPhysics3D())
   const modules = source.modules!.map((entry) =>
     entry.name === '3d' ? module3D({ looks: [modernDefinition(), vintageDefinition()], look: 'vintage' }) : entry,
@@ -44,25 +42,23 @@ export async function walk() {
     kinds: { ...Object.fromEntries(plan.kinds), ...shellKinds },
   })
   if (!loaded.ok) throw Error(JSON.stringify(loaded.problems))
-  const renderer = await provide(own, () => openRenderer(plan, { parent, manifest: loaded.value.manifest, read }))
+  const renderer = await openRenderer(plan, { host: own, parent, manifest: loaded.value.manifest, read })
   const stage = renderer.shared(render3D)
   const yard = gameFromPlan(definition, plan, renderer)
   if (stage.rendererName3D() !== 'webgpu') throw Error('Higher tiers need WebGPU')
   stage.fit(160, 90)
   try {
-    return provide(own, () => {
-      const { play, hashes } = record(yard)
-      const runs = replay(yard, play, (state, name, tier) => {
-        stage.look(name)
-        if (name === 'vintage') stage.setLook3D({ hybridScreen: true })
-        stage.quality(tier)
-        drawFrame(yard, state)
-      })
-      return { hashes, runs }
+    const { play, hashes } = record(yard, own)
+    const runs = replay(yard, own, play, (state, name, tier) => {
+      stage.look(name)
+      if (name === 'vintage') stage.setLook3D({ hybridScreen: true })
+      stage.quality(tier)
+      drawFrame(yard, state)
     })
+    return { hashes, runs }
   } finally {
     plan.destroy()
-    release(own)
+    own.destroy()
   }
 }
 
@@ -71,7 +67,7 @@ export async function switchFrames() {
     throw Error('Unexpected extension')
   }
   const native = await allocation()
-  const own = createContext()
+  const own = createSimulationHost()
   let time = 0
   const vintage = vintageLook3D({ time: () => time })
   const modern = modernLook3D({ film: { manualEV100: 14 } })
@@ -83,8 +79,8 @@ export async function switchFrames() {
       originalOpen(...args)
     }
   }
-  const alone = fixtureStage({ looks: [vintage], look: 'modern' })
-  const missing = await provide(own, () => alone({ parent, manifest: settings, pixelArt: false, read })).then(
+  const alone = fixtureStage({ looks: [vintage], look: 'modern' }, own)
+  const missing = await alone({ parent, manifest: settings, pixelArt: false, read }).then(
     (stage) => {
       stage.release()
       return ''
@@ -94,19 +90,20 @@ export async function switchFrames() {
   const wall = vintageBox3D('brick', { x: 0, y: 1, z: -0.65 }, { x: 10, y: 6, z: 0.1 }, 4302)
   const scene = { meshes: [wall] }
   let active: FrameTargets3D
-  const open = fixtureStage({
-    looks: [vintage, modern],
-    scene,
-    hooks: {
-      beforePresent(targets) {
-        active = targets
+  const open = fixtureStage(
+    {
+      looks: [vintage, modern],
+      scene,
+      hooks: {
+        beforePresent(targets) {
+          active = targets
+        },
       },
     },
-  })
-  const stage = await provide(own, () =>
-    open({ parent, manifest: { ...settings, look3D: 'vintage' }, pixelArt: false, read }),
+    own,
   )
-  const state = provide(own, () => newState(game, { players: 1, seed: 42 }))
+  const stage = await open({ parent, manifest: { ...settings, look3D: 'vintage' }, pixelArt: false, read })
+  const state = newState(game, { players: 1, seed: 42 }, own)
   const entity = state.world.queryFirst(pose3D)!
   stage.quality(1)
   const copy = document.createElement('canvas')
@@ -183,6 +180,6 @@ export async function switchFrames() {
   const moving = motion(false)
   const still = motion(true)
   stage.release()
-  release(own)
+  own.destroy()
   return { missing, frames, native, moving, still, edits: [day, raised, night, lit], closed: stage.gpuBytes3D() }
 }

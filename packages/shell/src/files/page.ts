@@ -1,6 +1,6 @@
 import {
   jsonKeyRow,
-  type Context,
+  type SimulationHost,
   type Episodes,
   type LoadedManifest,
   type LoadOptions,
@@ -45,7 +45,7 @@ export type Files = {
 export async function loadFiles(
   read: (path: string) => Promise<string> = readText,
   /** The game's own context, which keeps its loaded files for `content(id)`. */
-  into?: Context,
+  into?: SimulationHost,
   options: LoadOptions = {},
 ): Promise<{ ok: true; value: Files } | { ok: false; problems: Problem[] }> {
   // An episode's files are read when it is played (`loadEpisode`), the first one before the game is made.

@@ -1,6 +1,6 @@
 import {
   simulationOf,
-  type Context,
+  type SimulationHost,
   type Popup,
   type Feedback,
   type Heard,
@@ -50,7 +50,7 @@ export function mix(sliders: Sliders, now: { playing: boolean; hidden: boolean }
 
 /** Loads the game's sounds and drains its queues each frame, even without Web Audio. */
 export function connectSound(parts: {
-  own: Context
+  own: SimulationHost
   settings: { get(): Settings; subscribe(listener: (all: Settings) => void): () => void }
   sounds: { id: string; path: string }[]
   read(path: string): Promise<Blob>

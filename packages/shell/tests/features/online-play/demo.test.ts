@@ -1,6 +1,6 @@
 import { takeCheckpoint, takeSlowMotion, simulationOf } from '@automataframework/core'
 import { expect, test } from 'bun:test'
-import { checkpoint, createContext, release, slowMotion } from '@automataframework/core'
+import { checkpoint, createSimulationHost, slowMotion } from '@automataframework/core'
 import { hostSameBrowser } from '@automataframework/rooms/same-browser'
 import { createOnlinePlay } from '../../../src/online/play.ts'
 import { openRoomPort } from '../../../src/online/port.ts'
@@ -13,7 +13,7 @@ test('two demo ports run at normal speed under a menu and discard saves and slow
   function player() {
     const made = Promise.withResolvers<void>()
     const started = Promise.withResolvers<void>()
-    const own = createContext()
+    const own = createSimulationHost()
     const play = createOnlinePlay(
       {
         ...game,
@@ -78,7 +78,7 @@ test('two demo ports run at normal speed under a menu and discard saves and slow
   } finally {
     for (const peer of [a, b]) {
       peer.play.leave()
-      release(peer.own)
+      peer.own.destroy()
     }
     stop()
   }

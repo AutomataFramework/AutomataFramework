@@ -40,7 +40,9 @@ test('heldTicks is 0 while up and on the down tick, counts 1 a tick while down, 
 })
 
 test('heldTicks of an action never pressed is 0', () => {
+  const queueSimulation = testSimulation()
+
   newState(watcher, { players: 1, seed: 1 })
-  expect(heldTicks(testSimulation(), 'jump')).toBe(0)
-  expect(heldTicks(testSimulation(), 'jump', 3)).toBe(0)
+  expect(heldTicks(queueSimulation, 'jump')).toBe(0)
+  expect(heldTicks(queueSimulation, 'jump', 3)).toBe(0)
 })

@@ -6,7 +6,6 @@ import {
   commandRunner,
   createRollbackSession,
   isDown,
-  release,
   type State,
   createRuleManager,
   createRuleMemory,
@@ -87,6 +86,7 @@ const dialogue = {
   cards: [{ id: 'hello', lines: [{ words: 'hi' }] }],
 } as const
 function setup(file: SequenceFile = scene) {
+  const simulation = testSimulation()
   const manager = createRuleManager<Data>()
   registerItemActions(manager, {
     format: 1,
@@ -105,8 +105,8 @@ function setup(file: SequenceFile = scene) {
   const data = init()
   const read = (subject: Data) => ({ subject, memory: subject.memory })
   const update = (tick: number, subject = data) =>
-    runner.update(testSimulation(), { tick }, subject.sequences, () => read(subject))
-  return { runner, manager, talker, data, read, update }
+    runner.update(simulation, { tick }, subject.sequences, () => read(subject))
+  return { runner, manager, talker, data, read, update, simulation }
 }
 function ferry() {
   const { runner, read } = setup()
@@ -296,24 +296,24 @@ test('CUT-3 the camera duration has the same fix at load and start', () => {
   expect(() => runner.start(clock, data.sequences, 'board')).toThrow(message)
 })
 test('CUT-4 reading the skip event leaves the state hash unchanged', () => {
+  const queueSimulation = testSimulation()
+
   const { game, runner } = ferry()
   const state = recordPlay(game, start).push(input)
   const subject = state.game
-  const skip = () =>
-    runner.skip(testSimulation(), state, subject.sequences, () => ({ subject, memory: subject.memory }))
-  takeFeedback(testSimulation())
+  const skip = () => runner.skip(queueSimulation, state, subject.sequences, () => ({ subject, memory: subject.memory }))
+  takeFeedback(queueSimulation)
   expect(skip()).toBe(true)
   const hash = hashState(state)
   expect(
-    takeFeedback(testSimulation()).filter((event) => event.type === 'hud' && event.name === 'sequences.skipped'),
+    takeFeedback(queueSimulation).filter((event) => event.type === 'hud' && event.name === 'sequences.skipped'),
   ).toEqual([{ type: 'hud', name: 'sequences.skipped', player: 0 }])
   expect(hashState(state)).toBe(hash)
   expect(skip()).toBe(false)
-  expect(takeFeedback(testSimulation())).toEqual([])
+  expect(takeFeedback(queueSimulation)).toEqual([])
 })
 test('C27 cards wait for the player and words emit one line until spokenTicks', () => {
-  const simulation = testSimulation()
-  const { runner, data, update, read, talker } = setup({
+  const { simulation, runner, data, update, read, talker } = setup({
     format: 1,
     kind: 'sequence',
     id: 'board',
@@ -515,7 +515,7 @@ test('Late sequences.skip converges and held input stays suppressed until releas
     expect(late.state.game.sequences.runs).toEqual([])
     expect(late.state.game.position2D.x).toBe(1)
   } finally {
-    release(late.context)
-    release(onTime.context)
+    late.context.destroy()
+    onTime.context.destroy()
   }
 })

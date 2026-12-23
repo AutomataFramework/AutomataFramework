@@ -36,7 +36,7 @@ export function gpuLights3D(
     (value) => value.destroy(),
   )
   const grid = clusters3D(device, resources, lights)
-  const cube = gpuSky3D(device, resources, caps.cubeSize, lights.sun)
+  const cube = gpuSky3D(device, resources, caps.cubeSize, lights.sun, settings)
   const entries = [
     ...grid.entries,
     { binding: 2, resource: depth.createView({ dimension: '2d-array' }) },

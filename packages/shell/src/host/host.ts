@@ -3,7 +3,7 @@ export type { Difficulty, GameScreen } from './types.ts'
 import type { ActionRow } from '../events/row.ts'
 import type { Events } from '../events/bus.ts'
 import type { PauseHolders } from '../events/holders.ts'
-import type { QualityLevel, Stage, Action, Context, Command, State, RuleMemory } from '@automataframework/core'
+import type { QualityLevel, Stage, Action, SimulationHost, Command, State, RuleMemory } from '@automataframework/core'
 import type { MapStore, ReadableAtom, WritableAtom } from 'nanostores'
 import type { Credits, Hud, Screen } from '../formats/screen-schemas.ts'
 import type { Look } from '../theme/default.ts'
@@ -219,7 +219,7 @@ export type Host = {
   hints: {
     shakesItself?(): boolean
     toPage: Stage['toPage']
-    own: Context
+    own: SimulationHost
     tick(): number
     view(): { scale: number; canvas: Corner; view: Corner; uncovered?: Corner & { right: number; bottom: number } }
   }

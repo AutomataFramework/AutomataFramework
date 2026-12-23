@@ -2,7 +2,7 @@ import { testSimulation } from '../../../../../tests/lib/simulation.ts'
 import { expect, test } from 'bun:test'
 import {
   type Simulation,
-  createContext,
+  createSimulationHost,
   chance,
   random,
   randomInteger,
@@ -11,7 +11,7 @@ import {
 } from '../../../src/index.ts'
 
 const fresh = (seed = 42) => {
-  const simulation = testSimulation(createContext())
+  const simulation = testSimulation(createSimulationHost())
   simulation.state.seed = seed
   return simulation
 }

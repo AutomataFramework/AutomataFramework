@@ -3,14 +3,17 @@ import {
   spawnFigure3D,
   playClip3D,
   stepFigures3D,
+  rig3D,
+  clips3D,
   pose3D,
   jointWorld3D,
   type Figure3D,
 } from '@automataframework/3d/scene'
 
 export const game: Game<{ score: number }> = {
+  traits: [rig3D, pose3D, clips3D],
   init(_, world) {
-    playClip3D(spawnFigure3D(world, 'bendy'), 'wave')
+    playClip3D(world, spawnFigure3D(world, 'bendy'), 'wave')
     return { score: 0 }
   },
   update(state) {

@@ -1,5 +1,5 @@
 import {
-  type Context,
+  type SimulationHost,
   type Inputs,
   type State,
   type createFeed,
@@ -33,7 +33,7 @@ const none: Place = { left: 0, top: 0, width: 0, height: 0 }
  * What the tools and the tests drive a game with: `window.__automata` (Facade over the game's context, feed and bus).
  * `setState` is the shell's own way in; the rest is the api.
  */
-export function createApi<GameState>(own: Context, feed: ReturnType<typeof createFeed>, events: Events) {
+export function createApi<GameState>(own: SimulationHost, feed: ReturnType<typeof createFeed>, events: Events) {
   let state: State<GameState> | undefined
   type Diagnostics = Pick<Stage, 'stats' | 'rendererName'>
   let stage: Diagnostics | undefined

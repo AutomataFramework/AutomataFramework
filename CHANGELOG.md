@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+### A-11 · Give every simulation its own state
+
+- Remove `context`, `createContext`, `partOf`, `provide`, `release`, `reset` and the `Context` type. Create a host with `createSimulationHost()` and pass it to the calls below. Read the host of a running game with `hostOf(state)` and of a renderer with `rendererHost(renderer)`. Call `host.destroy()` when you finish, because at most 16 worlds can be open at once.
+- List every trait a game uses in `traits` on the game or its module. Saving or hashing a world that holds an unlisted trait now throws and names the trait. Two games on one page can use the same trait name.
+- Replace `addUpgrade(kind, from, step)` with `upgrades: { [from]: step }` in the content kind's definition. Replace `addVersionStep(gameId, part, from, step)` with `versions: [{ part, from, step }]` on the game definition.
+- Pass a host last to `newState`, `recordPlay`, `replayPlay`, `seekRound`, `restoreState` and `createSaves`, or as `host` in the options of `openRenderer`, to share one game's state. Each makes its own host if you leave it out. To load a save into the running game, call `saves.read(slot, host)`. Without a host the read leaves the game as it is. `loadEpisode`, `episodeLoaded`, `replaceContent`, `takeReloaded`, `contentSet`, `setMotion`, `takeListener2D`, `takeListener3D`, `firedRules`, `clearFiredRules`, `timeSystems` and `withRunCommands` now require it.
+- Pass the host first to `content(host, kind, id)` and `registerPart(host, part)`. Inside a system, call `simulation.content(kind, id)`. Pass the simulation to `playersJoined`, `playersLeft` and `timed`. Pass the renderer to `listenFrom2D(renderer, position2D, width)` and a renderer or host to `motionLevel`.
+- Pass the simulation or host first to every 3D physics call that reads or changes the world, such as `addBody3D`, `bodyPosition3D`, `worldQuery3D`, `touches3D` and the floating capsule functions. Do the same for `openBuiltWorld3D` and `setPortal3D`. `startPhysics3D` takes a host first and `appearAt3D` takes the simulation first.
+- Pass the renderer or host first to `registerFigure3D`, `updateFigure3D`, `releaseFigure3D`, `addModel3D` and `addImpostor3D`. Pass the world first to `playClip3D(world, entity, clip)` and the host last to `giveFigures3D(figures, host)`.
+- If you open a renderer without the shell, pass `now` in its options to time frames. In browser setup code, read files with `readAsset(path)` from `@automataframework/shell` and pass the reader to your loaders.
+
+<!-- Public API: 76e44001c57485a5082cd52c6f77e7f38445bf2b32de1d2b743634213e89d91c -->
+
 ### A-10a · Smooth motion between ticks
 
 - The shell blends moving things on fast screens. Pass a point or entity to 2D draws and keep a stable placement or owner for 3D draws. Give each copy of a figure its own entity or a distinct `owner`. For a jump such as a portal, call `simulation.trigger(Events.teleported, undefined)` to draw the new places immediately.

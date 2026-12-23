@@ -1,4 +1,11 @@
-import { type Renderer, type Vector3D, context, rendererShared, motionLevel } from '@automataframework/core'
+import {
+  type Renderer,
+  type Vector3D,
+  type SimulationHost,
+  rendererHost,
+  rendererShared,
+  motionLevel,
+} from '@automataframework/core'
 import { type Shot3D, defaultShot3D } from '../cameras/camera.ts'
 import type { Batch3D, FigureBatch3D } from './list.ts'
 import type { PreparedModel3D } from './load.ts'
@@ -19,9 +26,9 @@ type Shape =
 
 export const sunlight = { sunDirection3D: { x: 0.42, y: 0.82, z: 0.38 }, ambient: 0.38 }
 export type ContactPool3D = { position3D: Vector3D; radius: number; strength: number; aspect?: number }
-export function frameCommands3D() {
+export function frameCommands3D(own: SimulationHost) {
   return {
-    own: context(),
+    own,
     anonymous: new Map<string, () => void>(),
     warned: new Set<string>(),
     contactPools: [] as ContactPool3D[],
@@ -34,7 +41,9 @@ export function frameCommands3D() {
     pool: [] as { shape: Shape; placement: Placement3D }[],
   }
 }
-export const commands3D = rendererShared('commands3D', { create: frameCommands3D })
+export const commands3D = rendererShared('commands3D', {
+  create: (renderer) => frameCommands3D(rendererHost(renderer)),
+})
 export function drawContactPool3D(renderer: Renderer, pool: ContactPool3D) {
   renderer.shared(commands3D).contactPools.push({ ...pool, position3D: contactAt(renderer, pool.position3D) })
 }
@@ -65,7 +74,7 @@ function queue(renderer: Renderer, shape: Shape, placement: Placement3D) {
   else delete saved.owner
   if (placement.material) saved.material = placement.material
   else delete saved.material
-  saved.fade = (placement.fade ?? 1) < 1 && motionLevel() ? 0 : placement.fade
+  saved.fade = (placement.fade ?? 1) < 1 && motionLevel(renderer) ? 0 : placement.fade
   saved.color = placement.color ?? '#ffffff'
 }
 export const drawBox3D = (renderer: Renderer, placement: Placement3D) =>

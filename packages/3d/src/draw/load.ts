@@ -1,5 +1,5 @@
 import { type Model3D, readGlb3D, vertices3D } from '../models/model.ts'
-import { type OpenStage } from '@automataframework/core'
+import { type OpenStage, type Renderer } from '@automataframework/core'
 import { splatSurface3D } from '../surfaces/splat.ts'
 import type { GraphicsBackend3D, Geometry3D } from '../gpu/backend.ts'
 import type { meshSurface3D } from '../surfaces/mesh.ts'
@@ -8,10 +8,10 @@ import { cardProgram3D, cardVertices3D } from '../built-scene/card.ts'
 import { store } from './models.ts'
 type SurfaceName = 'mesh' | 'splat'
 export type PreparedModel3D = { preferred: SurfaceName; mesh?: Geometry3D[]; splat?: Geometry3D[] }
-export function modelStore3D(backend: GraphicsBackend3D) {
+export function modelStore3D(renderer: Renderer, backend: GraphicsBackend3D) {
   const models = new Map<string, PreparedModel3D>()
   let white: ReturnType<GraphicsBackend3D['createTexture']> | undefined
-  store().add = (id, model) => {
+  store(renderer).add = (id, model) => {
     if (model.meshes.some((mesh) => mesh.material.texture)) throw new Error('List textured models in automata.json.')
     const texture = (white ??= backend.createTexture({
       width: 1,
@@ -21,7 +21,7 @@ export function modelStore3D(backend: GraphicsBackend3D) {
     const mesh = model.meshes.map((part) => backend.createGeometry({ vertices: vertices3D(part), texture }))
     models.set(id, { preferred: 'mesh', mesh })
   }
-  store().cards = ({ id, impostor }, bytes) => {
+  store(renderer).cards = ({ id, impostor }, bytes) => {
     const texture = backend.createTexture({ width: 512, height: 512, bytes })
     const program = backend.createProgram(cardProgram3D)
     for (let view = 0; view < 16; view++) {

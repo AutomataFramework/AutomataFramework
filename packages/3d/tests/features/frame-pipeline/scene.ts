@@ -1,3 +1,4 @@
+import { hostOf } from '@automataframework/core'
 import { fixtureRenderer } from '../../lib/renderer.ts'
 import type { Game } from '@automataframework/core'
 import { camera3D, drawBox3D, drawFigure3D } from '../../../src/index.ts'
@@ -11,14 +12,14 @@ export const game: Game<number> = {
   },
   update: (state) => state,
   draw({ world }) {
-    camera3D(fixtureRenderer(), {
+    camera3D(fixtureRenderer(hostOf(world)), {
       position3D: { x: 0, y: 1, z: 3.5 },
       target3D: { x: 0, y: 1, z: 0 },
       near: 0.5,
       far: 12,
     })
-    drawFigure3D(fixtureRenderer(), 'hero', world.queryFirst(pose3D)!.get(pose3D)!, { owner: 82 })
-    drawBox3D(fixtureRenderer(), {
+    drawFigure3D(fixtureRenderer(hostOf(world)), 'hero', world.queryFirst(pose3D)!.get(pose3D)!, { owner: 82 })
+    drawBox3D(fixtureRenderer(hostOf(world)), {
       position3D: { x: 0, y: 1, z: -1 },
       scale3D: { x: 10, y: 6, z: 0.25 },
       color: '#42a0c8',

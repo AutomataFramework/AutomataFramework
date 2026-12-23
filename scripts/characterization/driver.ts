@@ -12,7 +12,6 @@ declare global {
       newState: typeof newState
       step: typeof step
       hashState: typeof hashState
-      run: <Value>(job: () => Value) => Value
     }
     inspectData: typeof plainData
     passes: string[]
@@ -78,7 +77,7 @@ export function instrument({ webgl, timing }: { webgl: boolean; timing: boolean 
 export type Run = { name: string; timing: boolean; quality: 1 | 2 | 3; ultra?: boolean; look?: string }
 
 export async function play({ name, timing, quality, ultra, look }: Run) {
-  const { game, stage, first, newState, step, hashState, run } = window.corpus
+  const { game, stage, first, newState, step, hashState } = window.corpus
   const scene = stage as typeof stage & Stage3D
   const modern = (Reflect.get(window, '__automata3D') as unknown as { look?: ModernControls3D } | undefined)?.look
   if (ultra) {
@@ -86,13 +85,13 @@ export async function play({ name, timing, quality, ultra, look }: Run) {
     stage.looks!.setQuality('low')
   } else stage.looks?.setQuality(quality === 1 ? 'low' : quality === 2 ? 'medium' : 'high')
   stage.fit(640, 360)
-  const start = () => run(() => newState(game, { players: 1, seed: 20261222, ...(first && { episode: first }) }))
+  const start = () => newState(game, { players: 1, seed: 20261222, ...(first && { episode: first }) })
   let state = start()
   function tick() {
     const move: [number, number] = state.tick < 8 ? [0.6, 0.8] : [0, 0]
     state = step(game, state, [{ down: state.tick === 2 ? ['jump'] : [], sticks: { move } }])
   }
-  const draw = () => run(() => stage.draw(game, state))
+  const draw = () => stage.draw(game, state)
   if (timing) {
     const finish = async () => {
       if (window.device) await window.device.queue.onSubmittedWorkDone()
@@ -101,9 +100,7 @@ export async function play({ name, timing, quality, ultra, look }: Run) {
     const sample = async () => {
       state = start()
       const before = performance.now()
-      run(() => {
-        for (let i = 0; i < 120; i++) tick()
-      })
+      for (let i = 0; i < 120; i++) tick()
       const tickMs = (performance.now() - before) / 120
       const begin = performance.now()
       for (let i = 0; i < 3; i++) draw()
@@ -119,13 +116,11 @@ export async function play({ name, timing, quality, ultra, look }: Run) {
   }
   const hashes: string[] = []
   const findings = new Set<string>()
-  run(() => {
-    for (let i = 0; i <= 12; i++) {
-      if (i) tick()
-      for (const issue of window.inspectData(state.game, name)) findings.add(issue)
-      hashes.push(hashState(state))
-    }
-  })
+  for (let i = 0; i <= 12; i++) {
+    if (i) tick()
+    for (const issue of window.inspectData(state.game, name)) findings.add(issue)
+    hashes.push(hashState(state))
+  }
   if (look) stage.looks!.choose(look)
   if (ultra) {
     draw()

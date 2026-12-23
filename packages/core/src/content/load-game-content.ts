@@ -1,6 +1,6 @@
 import type { ZodType } from 'zod'
 import { type Problem, type Result, fail, ok } from '../lib/result.ts'
-import { type Context, context } from '../world/context.ts'
+import { type SimulationHost, createSimulationHost } from '../world/host.ts'
 import { type ContentKind, type Kinds, type Registry, readKinds } from '../content-set/registry.ts'
 import { type ContentSet, type DeepReadonly, type Snapshot, snapshotOf, swapContent } from '../content-set/snapshot.ts'
 import { type Extension, type LinkCheck, extensionProblems, kindsOf, type Path } from '../kinds/extensions.ts'
@@ -37,7 +37,7 @@ type Loaded = Content & {
   reloaded: Set<string>
 }
 const key = Symbol('content')
-const loadedIn = (own: Context): Loaded | undefined => own.parts.get(key) as Loaded | undefined
+const loadedIn = (own: SimulationHost): Loaded | undefined => own.parts.get(key) as Loaded | undefined
 
 /**
  * The one way a file's text is checked (Pipes and Filters): read it, check its first three lines and that they match
@@ -191,7 +191,7 @@ function episodeProblems(
  */
 export async function loadGame(
   read: Read,
-  into: Context = context(),
+  into: SimulationHost = createSimulationHost(),
   options: LoadOptions = {},
 ): Promise<Result<Content>> {
   const top = await readManifest(read)
@@ -244,7 +244,7 @@ export async function loadGame(
   return ok({ manifest, files })
 }
 
-const loadedOrThrow = (own: Context): Loaded => {
+const loadedOrThrow = (own: SimulationHost): Loaded => {
   const loaded = loadedIn(own)
   if (!loaded) throw new Error('No game is loaded yet: call loadGame first.')
   return loaded
@@ -259,7 +259,7 @@ function publish(loaded: Loaded, files: Content['files']): void {
  * Reads the files of one episode, once: a second call reads nothing, and two calls at once share one read. A read
  * that fails is forgotten, so the next call tries again.
  */
-export function loadEpisode(read: Read, episode: string, own: Context = context()): Promise<Result<void>> {
+export function loadEpisode(read: Read, episode: string, own: SimulationHost): Promise<Result<void>> {
   const loaded = loadedOrThrow(own)
   const begun = loaded.episodes.get(episode)
   if (begun) return begun
@@ -288,14 +288,14 @@ export function loadEpisode(read: Read, episode: string, own: Context = context(
 }
 
 /** Whether an episode's files are in (always, for a game loaded without `later`). */
-export const episodeLoaded = (episode: string, own: Context = context()): boolean =>
+export const episodeLoaded = (episode: string, own: SimulationHost): boolean =>
   loadedIn(own)?.episodesIn.has(episode) ?? false
 
 /**
  * Takes a changed file into the running game: checked as `loadGame` checks it; when it passes, `content(id)` gives
  * the new value and `takeReloaded` names it; when it fails, nothing changes and the problems come back.
  */
-export function replaceContent(id: string, text: string, own: Context = context()): Result<unknown> {
+export function replaceContent(id: string, text: string, own: SimulationHost): Result<unknown> {
   const loaded = loadedOrThrow(own)
   const entry = loaded.manifest.content.find((one) => one.id === id)
   if (!entry)
@@ -313,7 +313,7 @@ export function replaceContent(id: string, text: string, own: Context = context(
 }
 
 /** The ids changed since this was last called, and clears them (as `takeCheckpoint` does). */
-export function takeReloaded(own: Context = context()): string[] {
+export function takeReloaded(own: SimulationHost): string[] {
   const loaded = loadedIn(own)
   if (!loaded || loaded.reloaded.size === 0) return []
   const ids = [...loaded.reloaded]
@@ -321,16 +321,16 @@ export function takeReloaded(own: Context = context()): string[] {
   return ids
 }
 
-export function contentSet(own: Context = context()): ContentSet {
+export function contentSet(own: SimulationHost): ContentSet {
   return loadedOrThrow(own).current
 }
 
-export function content<Value>(id: string): Value
-export function content<Value>(kind: ContentKind<Value>, id: string): DeepReadonly<Value>
-export function content<Value>(...args: [string] | [ContentKind<Value>, string]): unknown {
-  if (args.length === 2) return contentSet().get(args[0], args[1])
+export function content<Value>(own: SimulationHost, id: string): Value
+export function content<Value>(own: SimulationHost, kind: ContentKind<Value>, id: string): DeepReadonly<Value>
+export function content<Value>(own: SimulationHost, ...args: [string] | [ContentKind<Value>, string]): unknown {
+  if (args.length === 2) return contentSet(own).get(args[0], args[1])
   const [id] = args
-  const loaded = loadedIn(context())
+  const loaded = loadedIn(own)
   if (loaded && Object.hasOwn(loaded.current.files, id)) return loaded.current.files[id]
   const entry = loaded?.manifest.content.find((one) => one.id === id)
   if (entry?.episode !== undefined)

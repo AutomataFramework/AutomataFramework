@@ -1,3 +1,4 @@
+import { hostOf } from '@automataframework/core'
 import { testSimulation } from '../../../../../tests/lib/simulation.ts'
 import { createLife, keepDeaths, kill } from '../../../../extensions/src/entries/life.ts'
 import {
@@ -14,7 +15,7 @@ import {
   buzz,
   checkpoint,
   content,
-  createContext,
+  createSimulationHost,
   createFeed,
   lose,
   position2D,
@@ -26,8 +27,6 @@ import {
   playMusic,
   playSound,
   popup,
-  provide,
-  release,
   replaceContent,
   set,
   slowMotion,
@@ -84,7 +83,7 @@ function make(
   more: Pick<Parameters<typeof createSession<Plain>>[0], 'episodes' | 'readEpisode' | 'seats'> & {
     game?: Game<Plain>
     keepsRounds?: boolean
-    own?: ReturnType<typeof createContext>
+    own?: ReturnType<typeof createSimulationHost>
   } = {},
 ) {
   return sessionFor(more.game ?? game, store, more, shot)
@@ -94,7 +93,7 @@ function sessionFor<GameState>(
   playedGame: Game<GameState>,
   store = memory(),
   more: Pick<Parameters<typeof createSession<GameState>>[0], 'episodes' | 'readEpisode' | 'seats' | 'keepsRounds'> & {
-    own?: ReturnType<typeof createContext>
+    own?: ReturnType<typeof createSimulationHost>
   } = {},
   shot: () => string | undefined = () => picture,
 ) {
@@ -104,7 +103,7 @@ function sessionFor<GameState>(
   const drawn: unknown[] = []
   const progress: number[] = []
   const saves = createSaves(store, 'game', () => Date.now())
-  const own = more.own ?? createContext()
+  const own = more.own ?? createSimulationHost()
   made.push(own)
   const session = createSession({
     game: playedGame,
@@ -140,10 +139,10 @@ function sessionFor<GameState>(
 }
 
 // Each session has its own world, and a test run may hold only so many worlds: each test lets go of its own.
-const made: ReturnType<typeof createContext>[] = []
+const made: ReturnType<typeof createSimulationHost>[] = []
 beforeEach(() => void (next = 'none'))
 afterEach(() => {
-  for (const own of made.splice(0)) release(own)
+  for (const own of made.splice(0)) own.destroy()
 })
 
 test('play time: a new game starts at 0, each step counts one, a retry keeps counting, a load takes the save', async () => {
@@ -509,7 +508,7 @@ const live: Game<Plain> = {
       set('count', [
         (state, _inputs, simulation) => {
           reloads += 1
-          state.store.setKey('score', content<{ speed: number }>('level').speed)
+          state.store.setKey('score', content<{ speed: number }>(hostOf(state), 'level').speed)
           checkpoint(simulation)
         },
       ]),
@@ -533,7 +532,7 @@ test('a change taken in play runs reload once, before the next step, and drops t
   session.advance()
   // The round played to its win autosaved at its checkpoints; from here, nothing more is written.
   const before = saved.length
-  expect(provide(own, () => replaceContent('level', levelFile(70))).ok).toBe(true)
+  expect(replaceContent('level', levelFile(70), own).ok).toBe(true)
   session.takeChanges()
   expect(reloads).toBe(0)
   session.advance()
@@ -553,7 +552,7 @@ test('a change on the end screen drops the kept round at once', async () => {
   session.newGame()
   playTo(session)
   expect(session.hasReplay.get()).toBe(true)
-  provide(own, () => replaceContent('level', levelFile(3)))
+  replaceContent('level', levelFile(3), own)
   session.takeChanges()
   expect(session.hasReplay.get()).toBe(false)
   expect(session.replay()).toBeUndefined()
@@ -564,7 +563,7 @@ test('a change made in pause runs reload once on resume; one made on a menu neve
   session.newGame()
   session.advance()
   // Paused: frames are drawn, no step runs.
-  provide(own, () => replaceContent('level', levelFile(5)))
+  replaceContent('level', levelFile(5), own)
   session.takeChanges()
   session.takeChanges()
   expect(reloads).toBe(0)
@@ -572,7 +571,7 @@ test('a change made in pause runs reload once on resume; one made on a menu neve
   expect(reloads).toBe(1)
   // Main menu, then a change, then a new game: the new game starts from the new file; no reload runs.
   session.forget()
-  provide(own, () => replaceContent('level', levelFile(9)))
+  replaceContent('level', levelFile(9), own)
   session.takeChanges()
   session.newGame()
   session.advance()
@@ -623,19 +622,19 @@ const inEpisodes: Record<string, string> = {
 /** Reads its episode's level in `init` and in a start system, and wins on its first step so the next episode opens. */
 type Reader = Plain & { episode: string }
 const reader: Game<Reader> = {
-  init: (start) => ({
+  init: (start, _world, host) => ({
     episode: start.episode ?? 'one',
-    score: content<{ speed: number }>(`level-${start.episode ?? 'one'}`).speed,
+    score: content<{ speed: number }>(host, `level-${start.episode ?? 'one'}`).speed,
   }),
   update: (state, _inputs, simulation) => (win(simulation), state),
-  systems: { start: [set('read', [(state) => void content(`level-${state.game.episode}`)])] },
+  systems: { start: [set('read', [(state) => void content(hostOf(state), `level-${state.game.episode}`)])] },
 }
 
 test('episode files are read when their episode starts, each once, and never before its state is made', async () => {
   const fetched: string[] = []
   const read = (path: string): Promise<string> => (fetched.push(path), Promise.resolve(inEpisodes[path] ?? ''))
   const twos = (): number => fetched.filter((path) => path === 'content/two.json').length
-  const own = createContext()
+  const own = createSimulationHost()
   if (!(await loadGame(read, own, { later: true })).ok) throw new Error('the episode game did not load')
   expect(twos()).toBe(0)
   // The shell reads the first episode before it makes the session, whose first state is made at once.
@@ -669,7 +668,7 @@ test('a fresh session continuing straight into episode two reads its file first'
   const store = memory()
   const edition = { id: 'standard', name: 'Standard', opens: [] }
   const begin = async () => {
-    const own = createContext()
+    const own = createSimulationHost()
     await loadGame(read, own, { later: true })
     await loadEpisode(read, 'one', own)
     return make(store, () => picture, {
@@ -688,7 +687,7 @@ test('a fresh session continuing straight into episode two reads its file first'
   expect((await second.session.load('auto')).ok).toBe(true)
   expect(second.session.state().game.score).toBe(2)
   // Its start systems and its next steps read episode two's file: it is there.
-  expect(provide(second.own, () => content<{ speed: number }>('level-two')).speed).toBe(2)
+  expect(content<{ speed: number }>(second.own, 'level-two').speed).toBe(2)
 })
 
 test('New game pressed while Continue is still being made ready: the fresh new game stays (spec edge case)', async () => {
@@ -697,7 +696,7 @@ test('New game pressed while Continue is still being made ready: the fresh new g
   const episodes = { file: episodesFile as never, edition: edition as never }
   /** A new page; `wait` is what each read of an episode waits on first. */
   const setUp = async (wait: Promise<void>) => {
-    const own = createContext()
+    const own = createSimulationHost()
     await loadGame(read, own, { later: true })
     await loadEpisode(read, 'one', own)
     const readEpisode = (episode: string) => wait.then(() => loadEpisode(read, episode, own))
@@ -797,7 +796,7 @@ test('a file changed live on the menu drops the ready pick', async () => {
   await loadGame((path) => Promise.resolve(files[path] ?? ''), one.own)
   await one.session.prepare('new-game')
   const readyState = one.session.state()
-  provide(one.own, () => replaceContent('level', levelFile(4)))
+  replaceContent('level', levelFile(4), one.own)
   one.session.takeChanges()
   one.session.newGame()
   expect(one.session.state()).not.toBe(readyState)
@@ -806,7 +805,7 @@ test('a file changed live on the menu drops the ready pick', async () => {
   await loadGame((path) => Promise.resolve(files[path] ?? ''), two.own)
   await two.session.prepare('new-game')
   const stale = two.session.state()
-  provide(two.own, () => replaceContent('level', levelFile(6)))
+  replaceContent('level', levelFile(6), two.own)
   two.session.newGame()
   expect(two.session.state()).not.toBe(stale)
 })

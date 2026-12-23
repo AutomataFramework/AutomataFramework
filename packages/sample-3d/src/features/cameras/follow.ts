@@ -13,8 +13,8 @@ export function follow(
   const { id, facing3D, grounded } = capsule
   const target = {
     body: id,
-    position3D: bodyPosition3D(id),
-    velocity3D: bodyVelocity3D(id),
+    position3D: bodyPosition3D(simulation, id),
+    velocity3D: bodyVelocity3D(simulation, id),
     facing3D,
     grounded,
     landed: 0,
@@ -23,7 +23,7 @@ export function follow(
     simulation,
     camera,
     { look: readLook3D(simulation), recenter: wasPressed(simulation, 'recenter'), target },
-    worldQuery3D(),
+    worldQuery3D(simulation),
     tick,
     settings.cameras,
   )

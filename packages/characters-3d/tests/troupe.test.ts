@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
-import { provide, length3D, subtract3D } from '@automataframework/core'
+import { length3D, subtract3D } from '@automataframework/core'
 import {
   livePair3D,
   motion3D,
@@ -164,7 +164,7 @@ test('poseCast3D rewinds foot plants and pose at tick zero', () => {
   const body = walker(readFileSync(new URL('../../base-3d/models/automata-boy.glb', import.meta.url)))
   try {
     const first = troupe3D(script.slice(0, 1))
-    const pose = () => provide(body.context, () => poseCast3D(body.world, first, () => 0))
+    const pose = () => poseCast3D(body.world, first, () => 0)
     pose()
     const feet = () => body.world.queryFirst(motion3D)!.get(motion3D)!.feet
     const expected = structuredClone({ feet: feet(), matrices: body.matrices })

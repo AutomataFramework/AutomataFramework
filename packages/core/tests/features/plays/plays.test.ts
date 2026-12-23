@@ -143,9 +143,9 @@ test('a full starting list is omitted and gives the same state and format 1 reco
 test('the join at tick 120 and departure at tick 300 replay from the original places', () => {
   const multiplayer: Game<{ changes: string[] }> = {
     init: (start) => ({ changes: [`start ${start.here?.join(',')}`] }),
-    update(state) {
-      for (const id of playersJoined()) state.game.changes.push(`${state.tick} joined ${id}`)
-      for (const id of playersLeft()) state.game.changes.push(`${state.tick} left ${id}`)
+    update(state, _inputs, simulation) {
+      for (const id of playersJoined(simulation)) state.game.changes.push(`${state.tick} joined ${id}`)
+      for (const id of playersLeft(simulation)) state.game.changes.push(`${state.tick} left ${id}`)
       return state
     },
   }

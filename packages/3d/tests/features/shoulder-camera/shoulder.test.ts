@@ -2,15 +2,7 @@ import { testSimulation } from '../../../../../tests/lib/simulation.ts'
 import { expect, test } from 'bun:test'
 import { groundGame } from '../../../../physics/tests/fixtures/capsule-ground/game.ts'
 import { capsuleFeet3D } from '../../../../physics/src/index.ts'
-import {
-  createContext,
-  provide,
-  release,
-  step,
-  newState,
-  secondsFromTicks,
-  springToward,
-} from '@automataframework/core'
+import { createSimulationHost, step, newState, secondsFromTicks, springToward } from '@automataframework/core'
 import {
   cameras3D,
   shoulderShot3D,
@@ -145,28 +137,26 @@ test('CAM-18 to CAM-20 middle box, air band and bounded lead', () => {
 })
 
 test('CAM-19 follow the step in the capsule ground fixture through the ground spring', () => {
-  const own = createContext()
+  const own = createSimulationHost()
   try {
-    provide(own, () => {
-      const game = groundGame({ x: -1, y: 1.1, z: 6 })
-      let state = newState(game, { players: 1, seed: 1 })
-      const { camera, target, run } = rig()
-      target.position3D = capsuleFeet3D(state.game)
+    const game = groundGame({ x: -1, y: 1.1, z: 6 })
+    let state = newState(game, { players: 1, seed: 1 }, own)
+    const { camera, target, run } = rig()
+    target.position3D = capsuleFeet3D(own, state.game)
+    run()
+    const height = { value: target.position3D.y, velocity: 0 }
+    for (let tick = 0; tick < 150; tick++) {
+      state = step(game, state, [{ down: ['right'], sticks: {} }])
+      target.position3D = capsuleFeet3D(own, state.game)
+      target.grounded = state.game.grounded
       run()
-      const height = { value: target.position3D.y, velocity: 0 }
-      for (let tick = 0; tick < 150; tick++) {
-        state = step(game, state, [{ down: ['right'], sticks: {} }])
-        target.position3D = capsuleFeet3D(state.game)
-        target.grounded = state.game.grounded
-        run()
-        if (target.grounded) springToward(height, target.position3D.y, { speed: 2, bounce: 0 }, secondsFromTicks(1))
-        expect(camera.follow3D!.y).toBe(height.value)
-      }
-      expect(state.game.ground).toBe('upper')
-      expect(camera.follow3D!.y).toBeCloseTo(target.position3D.y, 2)
-    })
+      if (target.grounded) springToward(height, target.position3D.y, { speed: 2, bounce: 0 }, secondsFromTicks(1))
+      expect(camera.follow3D!.y).toBe(height.value)
+    }
+    expect(state.game.ground).toBe('upper')
+    expect(camera.follow3D!.y).toBeCloseTo(target.position3D.y, 2)
   } finally {
-    release(own)
+    own.destroy()
   }
 })
 

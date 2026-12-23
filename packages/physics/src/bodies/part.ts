@@ -1,12 +1,13 @@
+import type { PhysicsSource } from '../world/world.ts'
 import { z } from 'zod'
 import {
-  context,
+  hostOf,
   group,
-  provide,
   registerPart,
   sharedObject,
   type Module,
   type Simulation,
+  type SimulationHost,
 } from '@automataframework/core'
 import type { PhysicsEngine3D } from '../world/engine.ts'
 import { physics3D, type PhysicsSettings3D } from '../world/settings.ts'
@@ -27,23 +28,23 @@ const snapshot = z.object({
   grounds: z.record(z.string(), z.string()).default({}),
 })
 
-function tick() {
-  stepWorld()
-  stepTouches()
+function tick(source: PhysicsSource) {
+  stepWorld(source)
+  stepTouches(source)
 }
 
-function save(): SavedPhysics3D {
-  return { format: 1, ...saveWorld(), ...structuredClone(saveTouches()) }
+function save(source: PhysicsSource): SavedPhysics3D {
+  return { format: 1, ...saveWorld(source), ...structuredClone(saveTouches(source)) }
 }
 
-function load(saved: unknown) {
+function load(source: PhysicsSource, saved: unknown) {
   if (saved === null) return
   if (!saved || typeof saved !== 'object' || !('format' in saved) || saved.format !== 1)
     throw new Error('This is not a save this game can read.')
   try {
     const data = snapshot.parse(saved)
-    restoreWorld(data)
-    loadTouches(data)
+    restoreWorld(source, data)
+    loadTouches(source, data)
   } catch {
     throw new Error('This save is damaged and cannot be read.')
   }
@@ -55,23 +56,23 @@ export function physicsModule3D(
 ): Module {
   function create(simulation: Simulation) {
     const { layers, gravity3D } = physics3D(settings(simulation))
-    startWorld(engine, layers, gravity3D)
-    return context()
+    startWorld(simulation, engine, layers, gravity3D)
+    return hostOf(simulation.state)
   }
   const world = sharedObject('physics', {
     create,
-    save: (own) => provide(own, save),
+    save: (own) => save(own),
     load(saved, simulation) {
       const own = create(simulation)
       try {
-        load(saved)
+        load(own, saved)
         return own
       } catch (error) {
-        stopWorld()
+        stopWorld(own)
         throw error
       }
     },
-    stop: (own) => provide(own, stopWorld),
+    stop: (own) => stopWorld(own),
   })
   return {
     name: 'physics3D',
@@ -82,17 +83,17 @@ export function physicsModule3D(
 }
 
 /** Compatibility for callers that still start a world in Game.init. */
-export function startPhysics3D(engine: PhysicsEngine3D, settings: PhysicsSettings3D = {}) {
+export function startPhysics3D(source: SimulationHost, engine: PhysicsEngine3D, settings: PhysicsSettings3D = {}) {
   const { layers, gravity3D } = physics3D(settings)
-  if (!startWorld(engine, layers, gravity3D)) return
-  registerPart({
-    step: tick,
+  if (!startWorld(source, engine, layers, gravity3D)) return
+  registerPart(source, {
+    step: () => tick(source),
     save(state) {
-      state.physics = save()
+      state.physics = save(source)
     },
     load(state) {
-      load(state.physics)
+      load(source, state.physics)
     },
-    stop: stopWorld,
+    stop: () => stopWorld(source),
   })
 }

@@ -10,7 +10,7 @@ import {
   addItem,
   addQuality,
   clearFiredRules,
-  createContext,
+  createSimulationHost,
   createRuleManager,
   createRuleMemory,
   createSaves,
@@ -22,7 +22,6 @@ import {
   itemCountOf,
   loadGame,
   newState,
-  provide,
   qualityOf,
   recordPlay,
   removeItem,
@@ -259,18 +258,16 @@ test('only the latest 20 firings stay in each context, newest first, outside the
   const manager = createRuleManager()
   manager.registerTrigger('use')
   manager.addRule({ ...gate, when: [], repeat: 'always' })
-  const first = createContext()
-  const second = createContext()
-  const state = provide(first, () => newState(gameWith([gate]), start))
+  const first = createSimulationHost()
+  const second = createSimulationHost()
+  const state = newState(gameWith([gate]), start, first)
   const memory = state.game.memory
-  provide(first, () => {
-    for (let tick = 0; tick < 23; tick++) manager.fire(testSimulation(), memory, 'use', { tick })
-  })
+  for (let tick = 0; tick < 23; tick++) manager.fire(testSimulation(first), memory, 'use', { tick })
   expect(firedRules(first)).toEqual(
     Array.from({ length: 20 }, (_, index) => ({ tick: 22 - index, ruleId: 'open-gate', trigger: 'use' })),
   )
   expect(firedRules(second)).toEqual([])
-  provide(second, () => manager.fire(testSimulation(), memory, 'use', { tick: 99 }))
+  manager.fire(testSimulation(second), memory, 'use', { tick: 99 })
   const before = hashState(state)
   clearFiredRules(first)
   expect(firedRules(first)).toEqual([])
@@ -279,6 +276,8 @@ test('only the latest 20 firings stay in each context, newest first, outside the
 })
 
 test('A4: a rumble rule fires once from code and JSON with the same hash', () => {
+  using recordingHost = createSimulationHost()
+
   const rule: Rule = {
     ...gate,
     when: [],
@@ -286,14 +285,14 @@ test('A4: a rumble rule fires once from code and JSON with the same hash', () =>
     then: [{ type: 'rumble', strength: 0.7, milliseconds: 400 }],
   }
   const file = rulesSchema.parse(JSON.parse(JSON.stringify({ format: 1, kind: 'rules', id: 'hits', rules: [rule] })))
-  const recording = recordPlay(gameWith([rule]), start)
+  const recording = recordPlay(gameWith([rule]), start, undefined, recordingHost)
   recording.push(inputs)
   recording.push(inputs)
   const play = recording.finish()
   const expected = [{ type: 'rumble' as const, strength: 0.7, milliseconds: 400 }]
-  expect(takeFeedback(testSimulation())).toEqual(expected)
-  expect(replayPlay(gameWith(file), play).same).toBe(true)
-  expect(takeFeedback(testSimulation())).toEqual(expected)
+  expect(takeFeedback(testSimulation(recordingHost))).toEqual(expected)
+  expect(replayPlay(gameWith(file), play, recordingHost).same).toBe(true)
+  expect(takeFeedback(testSimulation(recordingHost))).toEqual(expected)
   for (const milliseconds of [0, 1001])
     expect(() =>
       gameWith([

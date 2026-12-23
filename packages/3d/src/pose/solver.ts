@@ -44,7 +44,6 @@ function landmarks(rig: Rig3D) {
     right: limb('Right', 'Arm', 'hand'),
   }
 }
-const cache = new WeakMap<Rig3D, ReturnType<typeof landmarks>>()
 function ease(spring: Spring, on: boolean) {
   return springToward(spring, on ? 1 : 0, { speed: 3, bounce: 0 }, 1 / ticksPerSecond).value
 }
@@ -58,8 +57,7 @@ export function poseSolverLayer3D(
   settings: PoseSolverSettings3D = {},
 ): PoseLayer3D {
   return (local, rig, root) => {
-    const parts = cache.get(rig) ?? landmarks(rig)
-    cache.set(rig, parts)
+    const parts = landmarks(rig)
     const parent = (index: number) => rig.joints[index]!.parent
     const rotation = (index: number) => ({ ...vector(local.rotations, index * 4), w: local.rotations[index * 4 + 3]! })
     const world: Frame['world'] = (index) =>

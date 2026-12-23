@@ -9,12 +9,10 @@ import {
   type RuleMemory,
   createRuleMemory,
   addItem,
-  createContext,
+  createSimulationHost,
   createFeed,
-  provide,
   newState,
   step,
-  release,
   createRollbackSession,
   notice,
 } from '@automataframework/core'
@@ -85,13 +83,13 @@ test('B64: music follows both the view and the last holder', () => {
 })
 
 test('B63: a held local purchase changes the selected memory and marks play unsaved before any tick', () => {
-  const own = createContext()
+  const own = createSimulationHost()
   const game: Game<{ memories: RuleMemory[] }> = {
     init: () => ({ memories: [createRuleMemory(), createRuleMemory()] }),
     command: (state, command, player) => addItem(state.game.memories[player]!, command.name),
     update: (state) => state,
   }
-  const state = provide(own, () => newState(game, { players: 2, seed: 1 }))
+  const state = newState(game, { players: 2, seed: 1 }, own)
   const view = atom<View>({ kind: 'play' })
   const holders = createPauseHolders()
   const screens = createGameScreens({
@@ -141,7 +139,7 @@ test('B63: a held local purchase changes the selected memory and marks play unsa
   expect(port.open.get()).toBeNull()
   const inputs = feed.next(() => [idle, idle])
   expect(inputs[1]?.commands).toEqual([{ name: 'apple' }])
-  provide(own, () => step(game, state, inputs))
+  step(game, state, inputs)
   expect(port.memory(1).items).toEqual({ apple: 1 })
   events.emit('feedback', [{ type: 'screen', open: 'shop', id: 'smith' }])
   expect(holders.held.get()).toEqual(['screen'])
@@ -150,12 +148,12 @@ test('B63: a held local purchase changes the selected memory and marks play unsa
   expect(signals).toHaveLength(3)
   expect(port.open.get()).toBeNull()
   expect(port.show({ type: 'select', id: 'pack', player: 1 })).toBe(false)
-  release(own)
+  own.destroy()
 })
 
 test('a fifth command waits a tick while a held feed suppresses gameplay controls', () => {
   const holders = createPauseHolders()
-  const feed = commandFeed(createFeed(), { own: createContext(), holders })
+  const feed = commandFeed(createFeed(), { own: createSimulationHost(), holders })
   holders.set('select', true)
   for (const name of ['one', 'two', 'three', 'four', 'five']) feed.enqueue(0, { name })
 
@@ -168,7 +166,7 @@ test('a fifth command waits a tick while a held feed suppresses gameplay control
 })
 
 test('the joining player can open Select and send commands with a single local input', () => {
-  const own = createContext()
+  const own = createSimulationHost()
   const holders = createPauseHolders()
   const feed = commandFeed(createFeed(), { own, holders, place: () => 2 })
   const local = [{ down: ['select'], sticks: {} }]
@@ -177,11 +175,11 @@ test('the joining player can open Select and send commands with a single local i
   expect(feed.next(() => local)[2]).toEqual({ ...idle, commands: [{ name: 'apple' }] })
   expect(holders.free()).toBe(false)
   expect(local).toEqual([{ down: ['select'], sticks: {} }])
-  release(own)
+  own.destroy()
 })
 
 test('B62: local and corrected online notices reach the page once with every field', () => {
-  const own = createContext()
+  const own = createSimulationHost()
   const clock = handClock()
   const parts = createParts(clock)
   const settings = createSettings({ get: () => null, set: () => {}, remove: () => {} }, 'test', ['en'], {
@@ -223,8 +221,8 @@ test('B62: local and corrected online notices reach the page once with every fie
   expect(peer.rollbacks).toBe(1)
   sound.frame()
   expect(parts.popups.get()).toEqual([{ id: 2, word: 'found', ...details }])
-  release(peer.context)
-  release(own)
+  peer.context.destroy()
+  own.destroy()
 })
 
 test('B65: the page loads a Select file through the same kinds as check', async () => {
@@ -257,7 +255,7 @@ test('B65: the page loads a Select file through the same kinds as check', async 
 })
 
 test('debug hold alone leaves frame input buffered and preserves live input on step', () => {
-  const own = createContext()
+  const own = createSimulationHost()
   const holders = createPauseHolders()
   const feed = commandFeed(createFeed(), { own, holders })
   let reads = 0
@@ -273,7 +271,7 @@ test('debug hold alone leaves frame input buffered and preserves live input on s
   expect(feed.next(() => [{ down: ['down'], sticks: { move: [1, 0] } }])).toEqual([
     { down: ['down'], sticks: { move: [1, 0] } },
   ])
-  release(own)
+  own.destroy()
 })
 
 test('C48: show the lowest local talk and exclude remote holds and presses', () => {
@@ -306,10 +304,10 @@ function newStateForTalk() {
 }
 
 test('C49: a story hold refuses Select by command and by key until a fresh press', () => {
-  const own = createContext()
+  const own = createSimulationHost()
   let held = true
   const game: Game<Record<string, never>> = { init: () => ({}), update: (state) => state, holds: () => held }
-  const state = provide(own, () => newState(game, { players: 1, seed: 1 }))
+  const state = newState(game, { players: 1, seed: 1 }, own)
   const holders = createPauseHolders()
   const feed = commandFeed(createFeed(), { own, holders })
   const port = wireGame({
@@ -335,5 +333,5 @@ test('C49: a story hold refuses Select by command and by key until a fresh press
   feed.next(() => [idle])
   feed.next(() => key)
   expect(port.open.get()?.type).toBe('select')
-  release(own)
+  own.destroy()
 })

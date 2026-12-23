@@ -4,14 +4,13 @@ import {
   type Simulation,
   buzz,
   content,
-  createContext,
+  createSimulationHost,
   cue,
   loadGame,
   playBackground,
   playMusic,
   playSound,
   popup,
-  provide,
   stopBackground,
   stopMusic,
   takeBuzzes,
@@ -35,17 +34,17 @@ const drain = (simulation: Simulation) => ({
 })
 
 test('two games never share their sounds, cues, buzzes or pop-ups', () => {
-  const a = createContext()
-  const b = createContext()
-  provide(b, () => ask(testSimulation(a), 'a'))
-  provide(a, () => ask(testSimulation(b), 'b'))
+  const a = createSimulationHost()
+  const b = createSimulationHost()
+  ask(testSimulation(a), 'a')
+  ask(testSimulation(b), 'b')
   expect(drain(testSimulation(a))).toEqual({ sounds: ['a-sound'], cues: ['a-cue'], buzzes: [10], popups: ['a-popup'] })
   expect(drain(testSimulation(b))).toEqual({ sounds: ['b-sound'], cues: ['b-cue'], buzzes: [20], popups: ['b-popup'] })
 })
 
 test("taking from outside a game's context sees nothing of it, and taking with the context sees it all", () => {
-  const own = createContext()
-  provide(own, () => ask(testSimulation(own), 'a'))
+  const own = createSimulationHost()
+  ask(testSimulation(own), 'a')
   // The page's own loop runs with no `provide` around it, as the shell's access and sound parts do.
   expect(drain(testSimulation())).toEqual({ sounds: [], cues: [], buzzes: [], popups: [] })
   expect({
@@ -76,29 +75,25 @@ const game = (goal: number) => async (path: string) => {
 }
 
 test('each game reads its own content files, and a context that loaded none says so', async () => {
-  const a = createContext()
-  const b = createContext()
+  const a = createSimulationHost()
+  const b = createSimulationHost()
   await loadGame(game(1), a)
   await loadGame(game(2), b)
-  expect(provide(a, () => content<{ goal: number[] }>('level').goal)).toEqual([1, 1])
-  expect(provide(b, () => content<{ goal: number[] }>('level').goal)).toEqual([2, 2])
-  expect(() => provide(createContext(), () => content('level'))).toThrow('No content file "level" is loaded')
+  expect(content<{ goal: number[] }>(a, 'level').goal).toEqual([1, 1])
+  expect(content<{ goal: number[] }>(b, 'level').goal).toEqual([2, 2])
+  expect(() => content(createSimulationHost(), 'level')).toThrow('No content file "level" is loaded')
 })
 
 const tracks = (simulation: Simulation) =>
   takeSounds(simulation).map((asked) => ['track' in asked ? asked.track : 'effect', asked.id])
 
 test('two games never share their music or background sound', () => {
-  const a = createContext()
-  const b = createContext()
-  provide(a, () => {
-    playMusic(testSimulation(), 'a-music')
-    playBackground(testSimulation(), 'a-wind')
-  })
-  provide(b, () => {
-    stopMusic(testSimulation())
-    stopBackground(testSimulation())
-  })
+  const a = createSimulationHost()
+  const b = createSimulationHost()
+  playMusic(testSimulation(a), 'a-music')
+  playBackground(testSimulation(a), 'a-wind')
+  stopMusic(testSimulation(b))
+  stopBackground(testSimulation(b))
   expect(tracks(testSimulation(a))).toEqual([
     ['music', 'a-music'],
     ['background', 'a-wind'],
@@ -110,8 +105,8 @@ test('two games never share their music or background sound', () => {
 })
 
 test("music asked for inside a game's context is not seen from outside it, and is seen with the context", () => {
-  const own = createContext()
-  provide(own, () => playMusic(testSimulation(), 'garden', { resume: true }))
+  const own = createSimulationHost()
+  playMusic(testSimulation(own), 'garden', { resume: true })
   expect(takeSounds(testSimulation())).toEqual([])
   expect(takeSounds(testSimulation(own))).toEqual([{ track: 'music', id: 'garden', options: { resume: true } }])
 })

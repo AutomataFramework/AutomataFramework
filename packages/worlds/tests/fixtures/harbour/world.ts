@@ -1,3 +1,4 @@
+import { hostOf } from '@automataframework/core'
 import { fixtureRenderer } from '../../../../3d/tests/lib/renderer.ts'
 import type { Game } from '@automataframework/core'
 import { drawBox3D, drawScene3D, drawCapsule3D, clear3D, camera3D } from '../../../../3d/src/index.ts'
@@ -38,36 +39,39 @@ export const world = compileEnvironment3D(file)
 const scene = resolveScene3D(world.scene)
 export function walk(engine: PhysicsEngine3D): Game<FloatingCapsule3D> {
   return {
-    init() {
-      startPhysics3D(engine, { layers: ['sectors'] })
-      addSceneBodies3D(scene)
-      return addFloatingCapsule3D('player', { x: 0, y: 1.1, z: 0 })
+    init(_start, _world, simulation) {
+      startPhysics3D(simulation, engine, { layers: ['sectors'] })
+      addSceneBodies3D(simulation, scene)
+      return addFloatingCapsule3D(simulation, 'player', { x: 0, y: 1.1, z: 0 })
     },
-    update(state, inputs) {
+    update(state, inputs, simulation) {
       const direction = inputs[0]?.sticks.move?.[0] ?? 0
-      const x = bodyPosition3D('player').x < 0 ? Math.max(0, direction) : direction
-      updateFloatingCapsule3D(state.game)
+      const x = bodyPosition3D(simulation, 'player').x < 0 ? Math.max(0, direction) : direction
+      updateFloatingCapsule3D(simulation, state.game)
       moveFloatingCapsule3D(
+        simulation,
         state.game,
         { direction3D: { x, y: 0, z: 0 }, jumpPressed: false, jumpHeld: false, sprint: false },
         state.tick,
       )
       return state
     },
-    draw() {
-      const position3D = bodyPosition3D('player')
+    draw(frame) {
+      const own = hostOf(frame)
+
+      const position3D = bodyPosition3D(own, 'player')
       const x = position3D.x + 1
-      clear3D(fixtureRenderer(), '#375778')
-      camera3D(fixtureRenderer(), { position3D: { x: x - 2, y: 5, z: 8 }, target3D: { x, y: 1, z: 0 } })
+      clear3D(fixtureRenderer(own), '#375778')
+      camera3D(fixtureRenderer(own), { position3D: { x: x - 2, y: 5, z: 8 }, target3D: { x, y: 1, z: 0 } })
       for (const sector of file.sectors)
-        drawBox3D(fixtureRenderer(), {
-          position3D: bodyPosition3D(sector.id + '-floor'),
+        drawBox3D(fixtureRenderer(own), {
+          position3D: bodyPosition3D(own, sector.id + '-floor'),
           scale3D: { ...sector.size3D, y: 0.1 },
           color: sector === quay ? '#589795' : '#bba576',
         })
-      drawScene3D(fixtureRenderer(), scene)
-      drawBox3D(fixtureRenderer(), { position3D: gate.position3D, scale3D: gate.size3D, color: '#ec954b' })
-      drawCapsule3D(fixtureRenderer(), { position3D, scale3D: { x: 0.6, y: 0.6, z: 0.6 }, color: '#ff6655' })
+      drawScene3D(fixtureRenderer(own), scene)
+      drawBox3D(fixtureRenderer(own), { position3D: gate.position3D, scale3D: gate.size3D, color: '#ec954b' })
+      drawCapsule3D(fixtureRenderer(own), { position3D, scale3D: { x: 0.6, y: 0.6, z: 0.6 }, color: '#ff6655' })
     },
   }
 }

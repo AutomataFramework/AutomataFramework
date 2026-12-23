@@ -1,5 +1,16 @@
 import { expect, test } from 'bun:test'
-import { type KeyValue, type State, createSaves, slots } from '../../../src/index.ts'
+import {
+  type Game,
+  type KeyValue,
+  type State,
+  createSaves,
+  createSimulationHost,
+  hashState,
+  newState,
+  serialize,
+  slots,
+  trait,
+} from '../../../src/index.ts'
 import { forAll } from '../../lib/property.ts'
 
 const memory = (): KeyValue & { data: Map<string, string> } => {
@@ -192,4 +203,28 @@ test('stateOf says empty, reads, newer or damaged, and an unknown slot is empty'
     expect([why, createSaves(store, 'my-game', clock).stateOf('auto')]).toEqual([why, expected])
   }
   for (const slot of ['9', '', '../1']) expect(good.stateOf(slot)).toBe('empty')
+})
+
+test('looking at a save during play leaves the running world as it is', () => {
+  const coin = trait('coin', { worth: 1 })
+  const host = createSimulationHost()
+  const game: Game<object> = {
+    traits: [coin],
+    init(_start, world) {
+      world.spawn(coin)
+      return {}
+    },
+    update: (now) => now,
+  }
+  const playing = newState(game, { players: 1, seed: 1 }, host)
+  const saves = createSaves(memory(), 'coins', () => 1, 1, host)
+  expect(saves.write('1', playing).ok).toBe(true)
+  host.world.queryFirst(coin)!.set(coin, { worth: 5 })
+  const before = hashState(playing)
+  const looked = saves.read('1')
+  expect(looked.ok && serialize(looked.value).entities).toEqual([{ coin: { worth: 1 } }])
+  expect(hashState(playing)).toBe(before)
+  expect(saves.read('1', host).ok).toBe(true)
+  expect(host.world.queryFirst(coin)!.get(coin)).toEqual({ worth: 1 })
+  host.destroy()
 })

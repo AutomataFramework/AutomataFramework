@@ -9,7 +9,7 @@ test('PHY-42 eight metres gives ten steps and sprint shortens the interval', () 
     advance(4)
     function walk(speed: number) {
       const feel = createLandingFeel3D()
-      setBodyVelocity3D(capsule.id, { x: speed, y: 0, z: 0 })
+      setBodyVelocity3D(simulation, capsule.id, { x: speed, y: 0, z: 0 })
       const times: number[] = []
       for (let tick = 1; tick <= 480 / speed; tick++) {
         updateLandingFeel3D(simulation, feel, capsule, tick, -60)

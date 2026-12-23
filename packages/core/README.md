@@ -49,7 +49,7 @@ For example, a gamepad stick drifting up still lets the right key move the playe
 ### Local players
 
 Start with `{ players: 3, here: [0, 2], seed: 7 }` to leave the middle place open. Omit `here` to start with everyone.
-Each tick, `state.players` lists the players present in id order. Read `playersJoined()` and `playersLeft()` for the
+Each tick, `state.players` lists the players present in id order. Read `playersJoined(simulation)` and `playersLeft(simulation)` for the
 ids that changed on this tick. Use the id to read input even when an earlier place is empty.
 
 Pass a list of seats to the browser reader as `readInputs(controls, bindings, environment, seats)`. For example,
@@ -69,7 +69,7 @@ driver.
 ```ts
 const match = createRollbackSession(game, { players: 2, seed: 7 }, {
   place: 0,
-  context: loadedContext,
+  context: host,
   send: (packet) => relay({ type: 'inputs', ...packet }),
   hash: ({ tick, hash }) => compare(tick, hash),
   effects: ({ tick, sounds, buzzes, popups, cues, feedback }) => present(tick, sounds, buzzes, popups, cues, feedback),
@@ -80,8 +80,8 @@ for (const message of arrivals) match.receive(message)
 match.advance(readMyInput)
 ```
 
-Each match needs its own context. Pass the one holding the game's content or let the session create one.
-Use `provide(match.context, ...)` when drawing `match.state` and `release(match.context)` when done.
+Each match needs its own simulation host. Pass the one that `loadGame(read, host)` filled or let the session create one
+with `createSimulationHost()`. Call `drawFrame(game, match.state)` to draw and `match.context.destroy()` when done.
 
 Input tick 0 runs on the initial state. The first two ticks are idle. A sample at tick 0 is sent for tick 2.
 The session holds each missing input at its last known value and corrects wrong guesses before the next step.
@@ -281,7 +281,7 @@ is a mistake. The first entry of `examples` is shown in a mistake's fix ("Write 
 one. `loadGame` and `automata check` check each file the same way (`checkFile`), and name every mistake in plain words
 with its file and line.
 
-A changed file is taken live with `replaceContent(id, text)`: when it passes, `content(id)` gives the new value and the
+A changed file is taken live with `replaceContent(id, text, host)`: when it passes, `content(host, id)` gives the new value and the
 game's `reload` group of systems runs once, between two steps; when it fails, nothing changes. Write a `reload` set to
 keep what is in play (where the player is, what they caught) and change what the file changed. A file may name an
 `"episode"`; loaded with `{ later: true }`, it is read by `loadEpisode` when that episode is played, once.
@@ -318,7 +318,7 @@ Leave both fields out to keep the starter’s page unchanged.
 
 ## Saves
 
-`createSaves(store, gameId, now, version)` keeps a game's four slots, `auto` and `1` to `3`, behind a small
+`createSaves(store, gameId, now, version, host)` keeps a game's four slots, `auto` and `1` to `3`, behind a small
 key-value store (`browserStore()` in the browser). A save file is plain JSON:
 
 ```json
@@ -401,7 +401,7 @@ a save or a replay. Sounds are named in the game's manifest.
 Ask for the music every step, from the state, not only when something changes: asking for the track that already
 plays does nothing, and after a load, a Continue or a retry the right track then plays by itself.
 
-For a directional cue, call `listenFrom2D(position2D, width, facing)` each tick. The optional facing is
+For a directional cue, call `listenFrom2D(renderer, position2D, width, facing)` while preparing each frame. The optional facing is
 a clockwise turn in radians from screen up. Give `playSound` a `position2D`, a message key in `mark`,
 and optionally a `markKind` (steps, door, bell, voice, pickup or beast), `danger` and `lift` (above or below).
 The mixer returns these facts in `Heard` with the side, gain and whether the listener is within `reach.near`.
@@ -422,7 +422,7 @@ and the player leaves and rejoins the active players as the card opens and close
 ## Loading extensions
 
 List each extension once in `automata.json`, for example `"extensions": ["weather"]`.
-Pass the matching objects to `loadGame(read, context, { extensions: [weather] })`.
+Pass the matching objects to `loadGame(read, host, { extensions: [weather] })`.
 Leaving the list out gives an empty list. The loader reports mismatches and missing
 dependencies before reading content files.
 
@@ -469,5 +469,5 @@ const game: Game<{ coins: number; score: number }> = {
 
 The first New Game+ has `start.plus.cycle` equal to 1. Each later cycle adds one.
 Keep the returned value JSON-safe so saves and recorded plays can reproduce the start.
-Use `addVersionStep(gameId, 'plus', from, step)` to update older kept values.
+Add `{ part: 'plus', from, step }` to the game definition's `versions` to update older kept values.
 Episode changes still use `carry` within each run.

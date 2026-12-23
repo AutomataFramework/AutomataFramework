@@ -92,22 +92,20 @@ test('seeded crate and barrel stacks settle identically on both floors', async (
   const { bodies } = JSON.parse(readFileSync(join(cwd, 'public/built/room/colliders.json'), 'utf8'))
   const engine = await physics.loadPhysics3D()
   function play() {
-    const own = core.createContext()
+    const own = core.createSimulationHost()
     try {
-      return core.provide(own, () => {
-        const game = physicsGame(
-          engine,
-          bodies,
-          JSON.parse(readFileSync(join(cwd, 'public/built/room/assets.json'), 'utf8')),
-        )
-        let state = core.newState(game, { players: 1, seed: 7 })
-        for (let tick = 0; tick < 4 * core.ticksPerSecond; tick++) state = core.step(game, state, [])
-        const positions = Array.from({ length: 6 }, (_, i) => physics.bodyPosition3D('load' + i))
-        for (const [index, y] of [0, 0, 0.55, 0.55, 1, 1.55].entries()) expect(positions[index]!.y).toBeCloseTo(y, 1)
-        return { positions, hash: core.hashState(state) }
-      })
+      const game = physicsGame(
+        engine,
+        bodies,
+        JSON.parse(readFileSync(join(cwd, 'public/built/room/assets.json'), 'utf8')),
+      )
+      let state = core.newState(game, { players: 1, seed: 7 }, own)
+      for (let tick = 0; tick < 4 * core.ticksPerSecond; tick++) state = core.step(game, state, [])
+      const positions = Array.from({ length: 6 }, (_, i) => physics.bodyPosition3D(own, 'load' + i))
+      for (const [index, y] of [0, 0, 0.55, 0.55, 1, 1.55].entries()) expect(positions[index]!.y).toBeCloseTo(y, 1)
+      return { positions, hash: core.hashState(state) }
     } finally {
-      core.release(own)
+      own.destroy()
     }
   }
   expect(play()).toEqual(play())

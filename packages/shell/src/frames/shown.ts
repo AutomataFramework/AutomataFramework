@@ -2,7 +2,7 @@ import {
   simulationOf,
   takeFeedback,
   takeSounds,
-  type Context,
+  type SimulationHost,
   type Feedback,
   ticksPerSecond,
 } from '@automataframework/core'
@@ -12,7 +12,7 @@ import { atom } from 'nanostores'
 type HudHolder = { keep(): HudWindow[]; restore(lines: HudWindow[]): void; refresh(): void }
 
 export function createShownFrame(parts: {
-  own: Context
+  own: SimulationHost
   tick(): number
   refreshHud(): void
   emit(lines: Feedback[]): void

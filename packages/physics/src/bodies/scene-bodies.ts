@@ -1,3 +1,4 @@
+import type { PhysicsSource } from '../world/world.ts'
 import type { Model3D, ResolvedScene3D } from '@automataframework/3d/scene'
 import type { Vector3D } from '@automataframework/core'
 import { colliderModel, addBody3D, placeBody3D, removeBody3D } from './bodies.ts'
@@ -55,9 +56,9 @@ function scaled(id: string, shape: ShapeDescription3D, scale: Vector3D, grow = 1
   return shape
 }
 
-export function sceneBodies(current: () => SceneWorld) {
-  return function addSceneBodies3D(resolved: ResolvedScene3D, options: Options = {}) {
-    const live = current()
+export function sceneBodies(current: (source: PhysicsSource) => SceneWorld) {
+  return function addSceneBodies3D(source: PhysicsSource, resolved: ResolvedScene3D, options: Options = {}) {
+    const live = current(source)
     if (!live.scene || live.scene.world !== live.world) live.scene = { world: live.world, records: new Map() }
     const { records } = live.scene
     const remaining = new Set(records.keys())
@@ -89,15 +90,15 @@ export function sceneBodies(current: () => SceneWorld) {
       if (unchanged && previous.matrix === matrix) continue
       const position = { x: world[12]!, y: world[13]!, z: world[14]! }
       const turn = rotation(item, scale)
-      if (unchanged) placeBody3D(id, position, turn)
+      if (unchanged) placeBody3D(source, id, position, turn)
       else {
-        if (exists) removeBody3D(id)
-        addBody3D(id, body, position, turn, options.models, scale.x)
+        if (exists) removeBody3D(source, id)
+        addBody3D(source, id, body, position, turn, options.models, scale.x)
       }
       records.set(id, { description, matrix, meshes })
     }
     for (const id of remaining) {
-      if (live.bodies.has(id)) removeBody3D(id)
+      if (live.bodies.has(id)) removeBody3D(source, id)
       records.delete(id)
     }
   }

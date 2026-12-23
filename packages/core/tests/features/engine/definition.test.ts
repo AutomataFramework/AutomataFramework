@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import { z } from 'zod'
 import {
-  createContext,
+  createSimulationHost,
   createSimulation,
   defineGame,
   engineFor,
@@ -10,10 +10,8 @@ import {
   kind,
   newState,
   observe,
-  provide,
   recordChanges,
   recordPlay,
-  release,
   replayPlay,
   restoreState,
   serialize,
@@ -132,23 +130,21 @@ test('the shell and recording ports save shared objects through their serializer
   step(simulation, [])
   expect(log()).toEqual([{ tick: 0, key: 'counter', before: 1, after: 2, count: 1 }])
   const game = gameFromPlan(definition, plan)
-  const own = createContext()
+  const own = createSimulationHost()
   try {
-    provide(own, () => {
-      const state = newState(game, start)
-      const saved = serialize(state)
-      expect<unknown>(saved.game).toEqual({ counter: 1 })
-      const back = restoreState(saved)
-      if (!back.ok) throw Error(back.missing)
-      step(game, back.state, [])
-      expect(back.state.game.counter.value).toBe(2)
-      const play = recordPlay(game, start)
-      play.push([{ down: [], sticks: {}, commands: [{ name: 'add' }] }])
-      const replay = replayPlay(game, play.finish())
-      expect(replay.same).toBe(true)
-      expect(replay.state.game.counter.value).toBe(4)
-    })
+    const state = newState(game, start, own)
+    const saved = serialize(state)
+    expect<unknown>(saved.game).toEqual({ counter: 1 })
+    const back = restoreState(saved, own)
+    if (!back.ok) throw Error(back.missing)
+    step(game, back.state, [])
+    expect(back.state.game.counter.value).toBe(2)
+    const play = recordPlay(game, start, undefined, own)
+    play.push([{ down: [], sticks: {}, commands: [{ name: 'add' }] }])
+    const replay = replayPlay(game, play.finish(), own)
+    expect(replay.same).toBe(true)
+    expect(replay.state.game.counter.value).toBe(4)
   } finally {
-    release(own)
+    own.destroy()
   }
 })

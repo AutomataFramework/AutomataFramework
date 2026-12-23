@@ -1,9 +1,9 @@
-import { createContext, createRollbackSession, loadGame, release } from '@automataframework/core'
+import { createSimulationHost, createRollbackSession, loadGame } from '@automataframework/core'
 import { game } from './game.ts'
 
 const idle = () => ({ down: [], sticks: {} })
 export async function onlineFrame() {
-  const context = createContext()
+  const context = createSimulationHost()
   try {
     const loaded = await loadGame(async (path) => (await fetch(path)).text(), context)
     if (!loaded.ok) throw new Error(JSON.stringify(loaded.problems))
@@ -24,6 +24,6 @@ export async function onlineFrame() {
     }
     return samples
   } finally {
-    release(context)
+    context.destroy()
   }
 }

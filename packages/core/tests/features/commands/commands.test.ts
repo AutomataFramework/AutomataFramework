@@ -1,3 +1,4 @@
+import { hostOf } from '../../../src/index.ts'
 import { testSimulation } from '../../../../../tests/lib/simulation.ts'
 import { expect, test, spyOn } from 'bun:test'
 import { z } from 'zod'
@@ -19,7 +20,6 @@ import {
   serialize,
   restoreState,
   createRollbackSession,
-  release,
   takePopupDetails,
   notice,
   rulesSchema,
@@ -59,28 +59,28 @@ test('B2: held commands precede new presses and run once with no online cap', ()
   const state = newState(game, start)
   for (let index = 0; index < 5; index++) runCommandsNow(game, state, 1, [buy])
   expect(state.game.items).toEqual({ '1': 10 })
-  const inputs = withRunCommands([idle, press])
+  const inputs = withRunCommands([idle, press], hostOf(state))
   expect(inputs[1]?.commands).toHaveLength(6)
   const after = step(game, state, inputs)
   expect(after.game.items).toEqual({ '1': 12 })
   const hash = hashState(after)
   expect(hashState(step(game, newState(game, start), structuredClone(inputs)))).toBe(hash)
-  expect(withRunCommands([])).toEqual([])
+  expect(withRunCommands([], hostOf(state))).toEqual([])
 })
 
 test('B3: loading and starting over discard commands and any mark on a previous input', () => {
   const state = newState(game, start)
   const saved = structuredClone(serialize(state))
   runCommandsNow(game, state, 0, [buy])
-  const marked = withRunCommands([idle])
+  const marked = withRunCommands([idle], hostOf(state))
   runCommandsNow(game, state, 0, [buy])
-  const restored = restoreState(saved)
+  const restored = restoreState(saved, hostOf(state))
   if (!restored.ok) throw new Error(restored.missing)
-  expect(withRunCommands([])).toEqual([])
+  expect(withRunCommands([], hostOf(state))).toEqual([])
   expect(step(game, restored.state, marked).game.items).toEqual({ '0': 2 })
   runCommandsNow(game, restored.state, 1, [buy])
-  newState(game, start)
-  expect(withRunCommands([])).toEqual([])
+  newState(game, start, hostOf(state))
+  expect(withRunCommands([], hostOf(state))).toEqual([])
 })
 
 test('B4: only registered player actions with matching values can change memory', () => {
@@ -130,8 +130,8 @@ test('B5: a late purchase corrects both peers without repeating in predictions',
   expect(buyer.rollbacks).toBe(0)
   expect(late.play().end).toEqual(buyer.play().end)
   expect(replayPlay(game, late.play()).same).toBe(true)
-  release(late.context)
-  release(buyer.context)
+  late.context.destroy()
+  buyer.context.destroy()
 })
 
 test('B7: code and JSON notices combine counts outside the game hash', () => {
@@ -156,16 +156,16 @@ test('B7: code and JSON notices combine counts outside the game hash', () => {
     ],
   })
   rules.addRules(file)
-  rules.fire(testSimulation(), state.game, 'found', { tick: 0, player: 1 })
-  notice(testSimulation(), 'got', { player: 1, ...details })
-  expect(takePopupDetails(testSimulation())).toEqual([{ word: 'got', player: 1, ...details, count: 2 }])
+  rules.fire(testSimulation(hostOf(state)), state.game, 'found', { tick: 0, player: 1 })
+  notice(testSimulation(hostOf(state)), 'got', { player: 1, ...details })
+  expect(takePopupDetails(testSimulation(hostOf(state)))).toEqual([{ word: 'got', player: 1, ...details, count: 2 }])
   expect(hashState(state)).toBe(before)
 })
 
 test('an empty held batch leaves the commands field absent', () => {
   const state = newState(game, start)
   runCommandsNow(game, state, 0, [])
-  expect(withRunCommands([idle])[0]).not.toHaveProperty('commands')
+  expect(withRunCommands([idle], hostOf(state))[0]).not.toHaveProperty('commands')
 })
 
 test('a queued notice keeps the fills it was given', () => {

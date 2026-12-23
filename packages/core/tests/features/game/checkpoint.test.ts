@@ -5,12 +5,11 @@ import {
   type Inputs,
   type State,
   checkpoint,
-  context,
-  createContext,
+  hostOf,
+  createSimulationHost,
   createSaves,
   hashState,
   newState,
-  provide,
   recordPlay,
   replayPlay,
   step,
@@ -41,7 +40,7 @@ function play(game: Game<Stars>, ticks: number): { state: State<Stars>; marked: 
   const marked: number[] = []
   for (let tick = 0; tick < ticks; tick += 1) {
     state = step(game, state, none)
-    if (takeCheckpoint(testSimulation())) marked.push(tick)
+    if (takeCheckpoint(testSimulation(hostOf(state)))) marked.push(tick)
   }
   return { state, marked }
 }
@@ -56,8 +55,9 @@ test('checkpoint() leaves the state, its hash and its JSON alone', () => {
 })
 
 test('takeCheckpoint() reads the mark once: true after the step that called it, then false', () => {
-  expect(play(collector(true), 12).marked).toEqual([3, 7, 11])
-  expect(takeCheckpoint(testSimulation())).toBe(false)
+  const { state, marked } = play(collector(true), 12)
+  expect(marked).toEqual([3, 7, 11])
+  expect(takeCheckpoint(testSimulation(hostOf(state)))).toBe(false)
 })
 
 test('a game that never calls it never marks', () => {
@@ -68,8 +68,8 @@ test('a mark not taken yet is gone after a new game', () => {
   const game = collector(true, 1)
   const state = newState(game, { players: 1, seed: 1 })
   step(game, state, none)
-  newState(game, { players: 1, seed: 1 })
-  expect(takeCheckpoint(testSimulation())).toBe(false)
+  newState(game, { players: 1, seed: 1 }, hostOf(state))
+  expect(takeCheckpoint(testSimulation(hostOf(state)))).toBe(false)
 })
 
 test('a mark not taken yet is gone after a load', () => {
@@ -83,18 +83,18 @@ test('a mark not taken yet is gone after a load', () => {
   const state = newState(game, { players: 1, seed: 1 })
   saves.write('auto', state)
   step(game, state, none)
-  expect(saves.read('auto').ok).toBe(true)
-  expect(takeCheckpoint(testSimulation())).toBe(false)
+  expect(saves.read('auto', hostOf(state)).ok).toBe(true)
+  expect(takeCheckpoint(testSimulation(hostOf(state)))).toBe(false)
 })
 
 test('each running game has its own mark', () => {
-  const one = createContext()
-  const two = createContext()
-  provide(one, () => checkpoint(testSimulation()))
+  const one = createSimulationHost()
+  const two = createSimulationHost()
+  checkpoint(testSimulation(one))
   expect(takeCheckpoint(testSimulation(two))).toBe(false)
   expect(takeCheckpoint(testSimulation(one))).toBe(true)
   expect(takeCheckpoint(testSimulation(one))).toBe(false)
-  expect(context()).not.toBe(one)
+  expect(two).not.toBe(one)
 })
 
 test('a recorded play replays to the same hash whether or not the game marks checkpoints', () => {

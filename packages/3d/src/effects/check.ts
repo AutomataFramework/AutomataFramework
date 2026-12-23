@@ -23,7 +23,7 @@ const labels = {
 type Kind = keyof typeof labels
 type Row = { from: string; field: Path; to: string; kind: Kind; line: number; issue: [string, string] | undefined }
 type Lookup = (lighting: SceneLighting3D, position: Vector3D) => LightArea3D | undefined
-const located = new WeakMap<object, Row[]>()
+const located = Symbol('located')
 function references(data: Scene3D | EffectFile3D, lineOf: (field: Path) => number) {
   const rows: Row[] = []
   function add(from: string, field: Path, to: string | undefined, kind: Kind, issue?: [string, string]) {
@@ -63,7 +63,7 @@ function references(data: Scene3D | EffectFile3D, lineOf: (field: Path) => numbe
 }
 export function locateEffects3D(file: object, lineOf: (field: Path) => number) {
   const rows = references(file as Scene3D | EffectFile3D, lineOf)
-  located.set(file, rows)
+  Object.defineProperty(file, located, { value: rows, configurable: true })
   return rows
 }
 export function makeEffectCheck3D(areaAt: Lookup): LinkCheck {
@@ -79,7 +79,7 @@ export function makeEffectCheck3D(areaAt: Lookup): LinkCheck {
         .filter((entry) => ['effects3D', 'scene3D'].includes(entry.kind) && files[entry.id])
         .map(({ path: file, id }) => {
           const data = files[id] as Scene3D | EffectFile3D
-          const rows = located.get(data) ?? references(data, () => 1)
+          const rows = (data as { [located]?: Row[] })[located] ?? references(data, () => 1)
           return { file, data, rows }
         })
       for (const { file, data, rows } of entries) {

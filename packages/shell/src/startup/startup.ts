@@ -1,10 +1,10 @@
-import type { Context } from '@automataframework/core'
+import type { SimulationHost } from '@automataframework/core'
 import { createSettings } from '../settings/settings.ts'
 import { followMotion } from '../devices/motion.ts'
 import type { Screen } from '../formats/screen-schemas.ts'
 import type { Dialog, ModalLevel } from '../dialogs/modals.ts'
 
-export function startSettings(own: Context, ...args: Parameters<typeof createSettings>) {
+export function startSettings(own: SimulationHost, ...args: Parameters<typeof createSettings>) {
   const settings = createSettings(...args)
   followMotion(settings, own)
   return settings

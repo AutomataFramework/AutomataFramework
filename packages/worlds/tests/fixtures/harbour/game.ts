@@ -1,4 +1,4 @@
-import { createContext, provide, release, type Game } from '@automataframework/core'
+import { createSimulationHost, type Game, type SimulationHost } from '@automataframework/core'
 import { openScene3D, resolveScene3D, type SceneState3D } from '@automataframework/3d/scene'
 import { createBlockers, type Blockers } from '@automataframework/extensions/paths'
 import {
@@ -17,32 +17,34 @@ export const paths = createPathMap3D(built.paths, built.positions3D)
 export const quay = { x: 0, y: 0.6, z: 0 }
 export const yard = { ...quay, x: 14 }
 export type HarbourState = { scene: SceneState3D; blockers: Blockers }
-export async function inHarbour(check: (game: Game<HarbourState>) => void, file = harbour) {
+export async function inHarbour(check: (game: Game<HarbourState>, own: SimulationHost) => void, file = harbour) {
   const engine = await loadPhysics3D()
-  const own = createContext()
+  const own = createSimulationHost()
   const compiled = compileEnvironment3D(file)
   try {
-    provide(own, () =>
-      check({
-        init() {
-          startPhysics3D(engine, { layers: ['sectors'] })
+    check(
+      {
+        init(_start, _world, simulation) {
+          startPhysics3D(simulation, engine, { layers: ['sectors'] })
           const scene = openScene3D(compiled.scene)
-          addSceneBodies3D(resolveScene3D(compiled.scene, scene))
+          addSceneBodies3D(simulation, resolveScene3D(compiled.scene, scene))
           addBody3D(
+            simulation,
             'ball',
             { type: 'dynamic', shapes: [{ shape: 'sphere', radius: 0.15 }] },
             { x: 7, y: 0.6, z: -0.31 },
           )
-          setBodyVelocity3D('ball', { x: 0, y: 0, z: 3 })
+          setBodyVelocity3D(simulation, 'ball', { x: 0, y: 0, z: 3 })
           return { scene, blockers: createBlockers(compiled.paths) }
         },
-        update(state, inputs) {
-          if (inputs[0]?.down.includes('open')) setPortal3D(state.game.blockers, 'gate', false)
+        update(state, inputs, simulation) {
+          if (inputs[0]?.down.includes('open')) setPortal3D(simulation, state.game.blockers, 'gate', false)
           return state
         },
-      }),
+      },
+      own,
     )
   } finally {
-    release(own)
+    own.destroy()
   }
 }

@@ -32,7 +32,7 @@ export const replay = {
         problems.push({ file, line: 1, message: 'This play is not plain JSON.', fix: 'Record it again.' })
         continue
       }
-      const again = replayPlay(code.value.game, play)
+      const again = replayPlay(code.value.game, play, code.value.host)
       if (!again.same)
         problems.push({
           file,

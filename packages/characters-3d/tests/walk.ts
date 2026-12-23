@@ -1,4 +1,4 @@
-import { createContext, provide, release } from '@automataframework/core'
+import { createSimulationHost } from '@automataframework/core'
 import {
   giveFigures3D,
   spawnFigure3D,
@@ -16,9 +16,9 @@ export function walker(bytes: Uint8Array, ground: GroundQuery3D = () => 0) {
   const rig = readRig3D(model.value, 'base')
   if (!rig.ok) throw Error()
   const figure: Figure3D = { id: 'base', model: 'base', surface: 'mesh', rig: rig.value, clips: new Map() }
-  const own = createContext()
+  const own = createSimulationHost()
   giveFigures3D(new Map([['base', figure]]), own)
-  const entity = provide(own, () => spawnFigure3D(own.world, 'base'))
+  const entity = spawnFigure3D(own.world, 'base')
   entity.add(motion3D)
   const { matrices } = entity.get(pose3D)!
   const joint = (name: string) =>
@@ -30,8 +30,8 @@ export function walker(bytes: Uint8Array, ground: GroundQuery3D = () => 0) {
     context: own,
     joint,
     matrices,
-    close: () => release(own),
-    step: () => provide(own, () => stepFigures3D(own.world, (actor, body) => [proceduralLayer3D(actor, body, ground)])),
+    close: () => own.destroy(),
+    step: () => stepFigures3D(own.world, (actor, body) => [proceduralLayer3D(actor, body, ground)]),
   }
 }
 export function numbers(bytes: Uint8Array) {

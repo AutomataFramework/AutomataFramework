@@ -6,7 +6,6 @@ import {
   type Shown,
   type Vector3D,
   type Renderer,
-  provide,
   createStats,
   insideView,
   viewOf,
@@ -64,7 +63,7 @@ export async function openSurface3D(
     scene = null,
     hooks,
     beforeDraw3D,
-    now = () => performance.now(),
+    now = renderer.now ?? (() => renderer.milliseconds),
   }: {
     look?: string | LookSettings3D
     beforeDraw3D?(draws: FrameDraws3D, renderer: Renderer): void
@@ -90,7 +89,7 @@ export async function openSurface3D(
   const pipelines = selectPipeline3D([...looks, automataLook3D, plainLook3D], requested || selected)
   await Promise.all(looks.map((look) => 'prepare' in look && look.prepare?.(scene)))
   const backend = await openBackend3D(canvas)
-  const { begin, drawing, list, load } = provide(own, () => drawing3D(renderer, backend))
+  const { begin, drawing, list, load } = drawing3D(renderer, backend)
   const passes = frameHooks3D(hooks)
   let look = await loadFigureDraws3D(backend, { ...options, manifest: assets }, own)
     .then(load)
@@ -163,7 +162,7 @@ export async function openSurface3D(
     readTargets: () => look.targets().read(),
     look3D: pipelines.look3D,
     setLook3D: pipelines.setLook3D,
-    shakesItself: () => provide(own, () => !!look.suppressShake?.()),
+    shakesItself: () => !!look.suppressShake?.(),
     readTargets3D: () => look.targets().read(),
     project3D: (point) => (matrix ? project3D(matrix, view, point) : { ...middle }),
     background: () => drawing.background,
@@ -231,13 +230,11 @@ export async function openSurface3D(
       focalLength = focalLength3D(height, drawing.shot.fieldOfView)
       matrix = projection3D(drawing.shot, size, view)
       const projection = backend.name === 'webgl2' ? projection3D(drawing.shot, size, view, true) : matrix
-      provide(own, () => {
-        const frame = list(projection, counter.count)
-        beforeDraw3D?.(frameDraws3D(frame, drawing.shot), renderer)
-        live.flush()
-        look.contacts?.(drawing.contactPools)
-        look.draw(frame, drawing.shot, passes)
-      })
+      const frame = list(projection, counter.count)
+      beforeDraw3D?.(frameDraws3D(own, frame, drawing.shot), renderer)
+      live.flush()
+      look.contacts?.(drawing.contactPools)
+      look.draw(frame, drawing.shot, passes)
       counter.time('renderMs', now() - submitted)
       counter.frameDone()
     },

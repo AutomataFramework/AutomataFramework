@@ -1,7 +1,7 @@
 import {
   simulationOf,
   type Game,
-  type Context,
+  type SimulationHost,
   type Play,
   type Inputs,
   type RollbackEffects,
@@ -48,7 +48,7 @@ export function emit(simulation: Simulation, { sounds, cues, popups, buzzes, fee
 const now = () => performance.now()
 export function roomSession<GameState>(
   game: Game<GameState>,
-  context: Context,
+  context: SimulationHost,
   id: string,
   local: Local,
   parts: Parts,

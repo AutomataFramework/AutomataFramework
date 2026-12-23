@@ -1,5 +1,6 @@
-import type { Simulation } from '../engine/types.ts'
-import { type Context, context, partOf } from '../world/context.ts'
+import type { Renderer, Simulation } from '../engine/types.ts'
+import { rendererHost } from '../simulation/renderer.ts'
+import type { Listener2D, SimulationHost } from '../world/host.ts'
 import { type Vector2D, distance2D } from '../numbers/vector-2d.ts'
 import { clamp } from '../numbers/numbers.ts'
 
@@ -12,7 +13,7 @@ export function playSound(simulation: Simulation, id: string, options: SoundOpti
   const request = options.position3D ? { ...options, position3D: { ...options.position3D } } : options
   enqueue(simulation, id, request)
 }
-export type Listener2D = { position2D: Vector2D; width: number; facing?: number }
+export type { Listener2D } from '../world/host.ts'
 export type Heard = Position &
   Pick<SoundOptions, 'markKind' | 'danger' | 'lift'> & {
     near: boolean
@@ -24,15 +25,12 @@ export type Heard = Position &
     gain: number
     seconds: number
   }
-const key = Symbol('listener')
-const listenerOf = (own: Context) => partOf(key, (): { current?: Listener2D } => ({}), own)
-export function listenFrom2D(position2D: Vector2D, width: number, facing?: number): void {
-  listenerOf(context()).current = { position2D: { ...position2D }, width, ...(facing !== undefined && { facing }) }
+export function listenFrom2D(renderer: Renderer, position2D: Vector2D, width: number, facing?: number): void {
+  rendererHost(renderer).listener2D = { position2D: { ...position2D }, width, ...(facing !== undefined && { facing }) }
 }
-export function takeListener2D(own: Context = context()): Listener2D | undefined {
-  const view = listenerOf(own)
-  const current = view.current
-  delete view.current
+export function takeListener2D(own: SimulationHost): Listener2D | undefined {
+  const current = own.listener2D
+  delete own.listener2D
   return current
 }
 export function placeSound2D(position2D: Vector2D, listener: Listener2D, { near, far } = { near: 200, far: 900 }) {

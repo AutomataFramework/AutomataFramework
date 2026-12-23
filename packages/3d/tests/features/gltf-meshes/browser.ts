@@ -1,3 +1,4 @@
+import { hostOf } from '@automataframework/core'
 import { playFixture } from '../../lib/play.ts'
 import { fixtureRenderer } from '../../lib/renderer.ts'
 import { drawModel3D, camera3D, light3D } from '../../../src/index.ts'
@@ -10,16 +11,17 @@ async function render() {
     {
       init: () => 0,
       update: (state) => state,
-      draw() {
-        camera3D(fixtureRenderer(), {
+      draw(state) {
+        const renderer = fixtureRenderer(hostOf(state))
+        camera3D(renderer, {
           position3D: { ...origin, z: 2 },
           target3D: origin,
           near: 1,
           far: 3,
           fieldOfView: 90,
         })
-        light3D(fixtureRenderer(), { sunDirection3D: { ...origin, z: 1 }, ambient: 0 })
-        drawModel3D(fixtureRenderer(), 'crate', { position3D: origin, owner: 4321 })
+        light3D(renderer, { sunDirection3D: { ...origin, z: 1 }, ambient: 0 })
+        drawModel3D(renderer, 'crate', { position3D: origin, owner: 4321 })
       },
     },
     {

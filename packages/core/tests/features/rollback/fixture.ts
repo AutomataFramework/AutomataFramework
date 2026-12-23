@@ -3,7 +3,7 @@ import { resolve } from 'node:path'
 import {
   type Game,
   type PlayerInput,
-  context,
+  createSimulationHost,
   createRollbackSession,
   hashState,
   loadGame,
@@ -15,8 +15,10 @@ import { forAll } from '../../lib/property.ts'
 
 const folder = resolve('packages', process.argv[2] ?? '')
 const { game }: { game: Game<unknown> } = await import(resolve(folder, 'src/game.ts'))
-const loaded = await loadGame(async (path) =>
-  (await Bun.file(resolve(folder, 'public', path)).text()).replaceAll('__ID__', 'starter'),
+const own = createSimulationHost()
+const loaded = await loadGame(
+  async (path) => (await Bun.file(resolve(folder, 'public', path)).text()).replaceAll('__ID__', 'starter'),
+  own,
 )
 assert(loaded.ok)
 const players = folder.endsWith('test-game') ? 2 : 1
@@ -29,12 +31,12 @@ forAll((dice, seed) => {
     })),
   )
   const cut = dice.int(inputs.length)
-  let state = newState(game, { players, seed })
+  let state = newState(game, { players, seed }, own)
   for (const row of inputs.slice(0, cut)) state = step(game, state, row)
-  const saved = mementoOf(state, context())
+  const saved = mementoOf(state, own)
   for (const row of inputs.slice(cut)) state = step(game, state, row)
   const expected = hashState(state)
-  state = restoreMemento(saved)
+  state = restoreMemento(saved, own)
   for (const row of inputs.slice(cut)) state = step(game, state, row)
   assert.equal(hashState(state), expected)
 }, cases)
@@ -47,7 +49,7 @@ if (players === 2) {
     const session: ReturnType<typeof createRollbackSession<unknown>> = createRollbackSession(
       game,
       { players, seed: sample },
-      { place: 0, context: context() },
+      { place: 0, context: own },
     )
     for (let tick = 0; tick < 14; tick++) session.advance(idle)
     session.receive({ type: 'inputs', place: 1, at: 0, from: 2, list: [{ down: ['jump'], sticks: { move: [1, 0] } }] })

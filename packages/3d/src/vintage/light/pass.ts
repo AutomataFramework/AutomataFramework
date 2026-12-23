@@ -2,9 +2,9 @@ import { targetTextures3D, type Resources3D, type Vertices3D, type Layout3D } fr
 import { lightVectors, resolution } from './sun.ts'
 
 export type Shader3D = { layout: Layout3D; vertex: string; fragment: string; wgsl: string; depthOnly?: boolean }
-const casters = new WeakMap<Shader3D, Shader3D>()
+const casters = Symbol('casters')
 export function caster3D(shader: Shader3D) {
-  let caster = casters.get(shader)
+  let caster = (shader as { [casters]?: Shader3D })[casters]
   if (!caster) {
     const splat = shader.layout.instances
     const fragment = splat
@@ -15,7 +15,7 @@ export function caster3D(shader: Shader3D) {
       : ''
     const wgsl = shader.wgsl.split('@fragment')[0] + `@fragment fn fragment(point:Point){${coverage}}`
     caster = { ...shader, fragment, wgsl, depthOnly: true }
-    casters.set(shader, caster)
+    Object.defineProperty(shader, casters, { value: caster, configurable: true })
   }
   return caster
 }

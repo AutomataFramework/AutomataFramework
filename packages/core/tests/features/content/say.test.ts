@@ -1,6 +1,6 @@
 // Every mistake in plain words (criterion 2): twelve broken files, and no word of the checker's own reaches a person.
 import { expect, test } from 'bun:test'
-import { createContext, loadGame } from '../../../src/index.ts'
+import { createSimulationHost, loadGame } from '../../../src/index.ts'
 
 const kind = {
   type: 'object',
@@ -99,7 +99,10 @@ const files = (level: string): Record<string, string> => ({
 })
 const problemsOf = async (level: string) => {
   const all = files(level)
-  const result = await loadGame(async (path) => all[path] ?? Promise.reject(new Error('missing')), createContext())
+  const result = await loadGame(
+    async (path) => all[path] ?? Promise.reject(new Error('missing')),
+    createSimulationHost(),
+  )
   return result.ok ? [] : result.problems
 }
 

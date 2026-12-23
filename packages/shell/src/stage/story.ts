@@ -1,4 +1,4 @@
-import { runCommandsNow, provide, type Context, type Game } from '@automataframework/core'
+import { runCommandsNow, type SimulationHost, type Game } from '@automataframework/core'
 import { atom, computed } from 'nanostores'
 import type { Difficulty, GamePort, Host, View } from '../host/host.ts'
 import type { createSettings } from '../settings/settings.ts'
@@ -13,7 +13,7 @@ export function wireStory<GameState>(parts: {
   path: string | undefined
   ui: Host['ui']
   game: Game<GameState>
-  own: Context
+  own: SimulationHost
 }) {
   const { session, settings, file, ui } = parts
   const canPlus = computed(session.savesChanged, session.canPlus)
@@ -30,7 +30,7 @@ export function wireStory<GameState>(parts: {
   const active = () => running && !session.state().outcome
   function apply(id: string) {
     const command = { name: 'difficulty.set', params: { level: id } }
-    provide(parts.own, () => runCommandsNow(parts.game, session.state(), 0, [command]))
+    runCommandsNow(parts.game, session.state(), 0, [command])
   }
   const { newGame, forget } = session
   session.newGame = () => {

@@ -1,8 +1,8 @@
-import type { Simulation } from '../engine/types.ts'
 type Seeded = { seed: number }
+type Rolling = { readonly state: Seeded }
 
 /** A seeded number from 0 up to (not including) 1. The seed lives in the state, so a saved game keeps its dice. */
-export function random(simulation: Simulation): number {
+export function random(simulation: Rolling): number {
   return draw(simulation.state)
 }
 
@@ -32,4 +32,4 @@ export function randomPick<Item>(state: Seeded, list: readonly Item[]): Item | u
 }
 
 /** True about `share` of the time: never at 0, always at 1. */
-export const chance = (simulation: Simulation, share: number): boolean => random(simulation) < share
+export const chance = (simulation: Rolling, share: number): boolean => random(simulation) < share

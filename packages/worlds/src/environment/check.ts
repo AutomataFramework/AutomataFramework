@@ -2,11 +2,11 @@ import { readModel3D } from '@automataframework/3d/scene'
 import type { LinkCheck, Problem, Path } from '@automataframework/core'
 import type { Environment3D } from './schema.ts'
 
-const locations = new WeakMap<object, (path: Path) => number>()
+const locations = Symbol('locations')
 export const environmentCheck3D: LinkCheck = {
   kind: 'environment3D',
   locate(file, lineOf) {
-    locations.set(file, lineOf)
+    Object.defineProperty(file, locations, { value: lineOf, configurable: true })
   },
   problems({
     manifest,
@@ -24,7 +24,10 @@ export const environmentCheck3D: LinkCheck = {
       if (!file) continue
       function check(model: string, path: Path, surface?: 'mesh' | 'splat') {
         const asset = models.get(model)
-        const location = { file: entry.path, line: locations.get(file!)?.(path) ?? 1 }
+        const location = {
+          file: entry.path,
+          line: (file! as { [locations]?: (path: Path) => number })[locations]?.(path) ?? 1,
+        }
         if (!asset) {
           problems.push({
             ...location,

@@ -1,3 +1,4 @@
+import { createSimulationHost } from '@automataframework/core'
 import { fixtureStage } from '../../lib/stage.ts'
 import { shaderPipeline3D } from '../../../src/stage/pipeline.ts'
 import { type FramePipeline3D } from '../../../src/stage/pipeline.ts'
@@ -11,7 +12,11 @@ import { referenceBackend3D } from '../../lib/reference-backend.ts'
 mock.module('../../../src/stage/open.ts', () => ({ openBackend3D: referenceBackend3D }))
 
 async function render(looks: FramePipeline3D[]) {
-  const stage = await fixtureStage({ looks })({
+  using own = createSimulationHost()
+  const stage = await fixtureStage(
+    { looks },
+    own,
+  )({
     manifest: { ...manifest, look3D: 'plain' },
     parent: {} as HTMLElement,
     canvas: { style: {} } as HTMLCanvasElement,
@@ -19,7 +24,7 @@ async function render(looks: FramePipeline3D[]) {
     read: async () => new Blob(),
   })
   const game = blockout()
-  stage.draw(game, newState(game, { players: 1, seed: 1 }))
+  stage.draw(game, newState(game, { players: 1, seed: 1 }, own))
   const targets = await stage.readTargets3D()
   stage.release()
   return targets

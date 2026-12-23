@@ -1,4 +1,11 @@
-import type { QualityLevel, Action, Bindings, Layout, createSaves } from '@automataframework/core'
+import {
+  type QualityLevel,
+  type Action,
+  type Bindings,
+  type Layout,
+  type createSaves,
+  createSimulationHost,
+} from '@automataframework/core'
 import { type ReadableAtom, atom, computed, map } from 'nanostores'
 import type { Events } from '../events/bus.ts'
 import type { Credits } from '../formats/screen-schemas.ts'
@@ -135,23 +142,30 @@ export function makeHost(parts: {
     notice: parts.navigator.notice,
     canSkip: parts.navigator.canSkip,
     savesChanged: parts.session.savesChanged,
-    saves: (paths) =>
-      (['auto', '1', '2', '3'] as const).map((s) => {
-        // A damaged save with an earlier one is played as that save: the row has its time and play time, no picture.
-        const found = saves.playable().find((row) => row.slot === s)
-        const state = saves.stateOf(s)
-        const read = state === 'reads' ? saves.read(s) : undefined
-        const values = read?.ok ? paths.map((path) => readPath(read.value, path)) : []
-        const row: SaveRow = { slot: s, empty: state === 'empty', savedAt: found?.savedAt ?? 0, values }
-        // A save from a newer version is kept for an update and never written over (`unread`); any other is damaged.
-        if (state === 'newer') row.unread = true
-        if (state === 'damaged') row.damaged = true
-        if (found?.earlier) row.earlier = true
-        if (found?.plus) row.plus = found.plus
-        if (found) row.played = found.played
-        if (found?.picture) row.picture = found.picture
-        return row
-      }),
+    saves: (paths) => {
+      // The cards show saves while the game is paused, so they read into a world of their own.
+      const cards = createSimulationHost()
+      try {
+        return (['auto', '1', '2', '3'] as const).map((s) => {
+          // A damaged save with an earlier one is played as that save: the row has its time and play time, no picture.
+          const found = saves.playable().find((row) => row.slot === s)
+          const state = saves.stateOf(s)
+          const read = state === 'reads' ? saves.read(s, cards) : undefined
+          const values = read?.ok ? paths.map((path) => readPath(read.value, path)) : []
+          const row: SaveRow = { slot: s, empty: state === 'empty', savedAt: found?.savedAt ?? 0, values }
+          // A save from a newer version is kept for an update and never written over (`unread`); any other is damaged.
+          if (state === 'newer') row.unread = true
+          if (state === 'damaged') row.damaged = true
+          if (found?.earlier) row.earlier = true
+          if (found?.plus) row.plus = found.plus
+          if (found) row.played = found.played
+          if (found?.picture) row.picture = found.picture
+          return row
+        })
+      } finally {
+        cards.destroy()
+      }
+    },
     saving: parts.saving,
     cannotKeep: parts.session.cannotKeep,
     playSaved: parts.session.playSaved,

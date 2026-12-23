@@ -16,11 +16,11 @@ function references(file: FigureFile3D, lineOf: (field: Path) => number) {
   for (const [index, clip] of (file.clips ?? []).entries()) if (clip.model) add(clip.model, ['clips', index, 'model'])
   return rows
 }
-const located = new WeakMap<object, Row[]>()
+const located = Symbol('located')
 export const figureCheck3D: LinkCheck = {
   kind: 'figure3D',
   locate(file, lineOf) {
-    located.set(file, references(file as FigureFile3D, lineOf))
+    Object.defineProperty(file, located, { value: references(file as FigureFile3D, lineOf), configurable: true })
   },
   problems({ manifest, files }) {
     const problems: Problem[] = []
@@ -28,7 +28,7 @@ export const figureCheck3D: LinkCheck = {
       if (entry.kind !== 'figure3D') continue
       const file = files[entry.id] as FigureFile3D
       if (!file) continue
-      for (const { from, to, kind, line } of located.get(file) ?? references(file, () => 1)) {
+      for (const { from, to, kind, line } of (file as { [located]?: Row[] })[located] ?? references(file, () => 1)) {
         if (!manifest.assets.some((asset) => asset.id === to && asset.kind === kind))
           problems.push({
             file: entry.path,

@@ -4,7 +4,7 @@ import {
   type Game,
   type Inputs,
   type State,
-  context,
+  hostOf,
   createSaves,
   heldTicks,
   simulationOf,
@@ -111,8 +111,8 @@ test('a new game, and a load, forget a press made before them', () => {
   for (const one of pressAt(99, 12)) after = step(game, after, one)
   expect(after.game.jumps).toEqual([])
   // A new game starts with no presses either.
-  newState(game, { players: 1, seed: 1 })
-  expect(context().presses).toEqual([])
+  newState(game, { players: 1, seed: 1 }, hostOf(state))
+  expect(hostOf(state).presses).toEqual([])
 })
 
 test('a replay gives the same state tick for tick, whatever the replaying machine has set', () => {
@@ -134,13 +134,13 @@ test('a load forgets both input frames and does not turn a held key into a fresh
   const saved = structuredClone(serialize(state))
   step(game, state, down)
   step(game, state, down)
-  const back = restoreState(saved)
+  const back = restoreState(saved, hostOf(state))
   if (!back.ok) throw Error(back.missing)
-  expect(context()).toMatchObject({ now: [], before: [], seen: [], seenBefore: [], masked: [], presses: [] })
+  expect(hostOf(state)).toMatchObject({ now: [], before: [], seen: [], seenBefore: [], masked: [], presses: [] })
   step(game, back.state, down)
   expect(back.state.game).toEqual({ jumps: [], pressed: [] })
   step(game, back.state, down)
-  expect(heldTicks(simulationOf(context())!, 'jump')).toBe(1)
+  expect(heldTicks(simulationOf(hostOf(state))!, 'jump')).toBe(1)
   step(game, back.state, up)
   step(game, back.state, down)
   expect(back.state.game).toEqual({ jumps: [3], pressed: [3] })
@@ -151,12 +151,12 @@ test('rollback restores a held key and its unconsumed buffered press, including 
   const state = newState(game, { players: 1, seed: 1 })
   step(game, state, up)
   step(game, state, down)
-  const saved = mementoOf(state, context())
+  const saved = mementoOf(state, hostOf(state))
   step(game, state, up)
   step(game, state, up)
-  const back = restoreMemento(saved)
+  const back = restoreMemento(saved, hostOf(state))
   step(game, back, down)
-  expect(context().presses[0]?.['jump']?.age).toBe(1)
+  expect(hostOf(state).presses[0]?.['jump']?.age).toBe(1)
   step(game, back, down)
   expect(back.game).toEqual({ jumps: [3], pressed: [1] })
 })

@@ -1,17 +1,17 @@
-import { type Context, createContext, simulationOf, provide, release, newState, step } from '@automataframework/core'
+import { type SimulationHost, createSimulationHost, simulationOf, newState, step } from '@automataframework/core'
 import { playRoom, start } from './game.ts'
 
 export function run(check: (room: ReturnType<typeof begin>) => void) {
-  const own = createContext()
+  const own = createSimulationHost()
   try {
-    provide(own, () => check(begin(own)))
+    check(begin(own))
   } finally {
-    release(own)
+    own.destroy()
   }
 }
-function begin(own: Context) {
+function begin(own: SimulationHost) {
   const { game, scene } = playRoom()
-  const state = newState(game, start)
+  const state = newState(game, start, own)
   function advance(ticks: number, ...down: string[]) {
     for (let index = 0; index < ticks; index++) step(game, state, [{ down, sticks: {} }])
   }
@@ -19,5 +19,5 @@ function begin(own: Context) {
     advance(1, id)
     advance(1)
   }
-  return { simulation: simulationOf(own)!, scene, state, advance, enter, ...state.game }
+  return { own, simulation: simulationOf(own)!, scene, state, advance, enter, ...state.game }
 }

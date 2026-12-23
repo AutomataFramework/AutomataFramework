@@ -19,6 +19,6 @@ export { environment3D, environmentSchema3D, type Environment3D } from './enviro
 export { compileEnvironment3D } from './environment/compile.ts'
 export const worldKinds3D = { environment3D: environmentSchema3D }
 export { worldComponents3D, fairGrow3D, type Area3D } from './play/area.ts'
-export const worldLinks3D: readonly LinkCheck[] = [environmentCheck3D, brainLinks3D, areaLinks3D]
+export const worldLinks3D: readonly LinkCheck[] = Object.freeze([environmentCheck3D, brainLinks3D, areaLinks3D])
 export { worldQuestions3D } from './play/questions.ts'
 export { readBuiltWorld3D, type BuiltWorld3D } from './play/read.ts'

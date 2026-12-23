@@ -2,12 +2,11 @@ import { testSimulation } from '../../../../../tests/lib/simulation.ts'
 import { expect, test } from 'bun:test'
 import {
   type Game,
-  createContext,
+  createSimulationHost,
   death,
   fade,
   feedback,
   hitFlash,
-  provide,
   recordPlay,
   replayPlay,
   rumble,
@@ -30,7 +29,9 @@ const game: Game<{}> = {
 }
 
 test('A1: a step hands over feedback once and replays to the same hash without it', () => {
-  const recording = recordPlay(game, { players: 1, seed: 5 })
+  using recordingHost = createSimulationHost()
+
+  const recording = recordPlay(game, { players: 1, seed: 5 }, undefined, recordingHost)
   recording.push([{ down: [], sticks: {} }])
   const play = recording.finish()
   const items = [
@@ -41,26 +42,26 @@ test('A1: a step hands over feedback once and replays to the same hash without i
     { type: 'sign', words: 'welcome', at: 0, ticks: 180 },
     { type: 'death', at: 0, ticks: 150 },
   ] as const
-  expect(takeFeedback(testSimulation())).toEqual([...items])
-  expect(takeFeedback(testSimulation())).toEqual([])
-  expect(replayPlay({ ...game, update: (state) => state }, play).same).toBe(true)
-  expect(takeFeedback(testSimulation())).toEqual([])
-  expect(replayPlay(game, play).same).toBe(true)
-  expect(takeFeedback(testSimulation())).toEqual([...items])
+  expect(takeFeedback(testSimulation(recordingHost))).toEqual([...items])
+  expect(takeFeedback(testSimulation(recordingHost))).toEqual([])
+  expect(replayPlay({ ...game, update: (state) => state }, play, recordingHost).same).toBe(true)
+  expect(takeFeedback(testSimulation(recordingHost))).toEqual([])
+  expect(replayPlay(game, play, recordingHost).same).toBe(true)
+  expect(takeFeedback(testSimulation(recordingHost))).toEqual([...items])
 })
 
 test('feedback keeps the newest 64 per context, bounds rumble and ignores zero strength', () => {
-  const own = createContext()
-  provide(own, () => {
-    for (let tick = 0; tick < 65; tick++) signpost(testSimulation(), 'hold', tick)
-    shake(testSimulation(), 0)
-    hitFlash(testSimulation(), -1)
-    rumble(testSimulation(), 0)
-  })
+  const queueSimulation = testSimulation()
+
+  const own = createSimulationHost()
+  for (let tick = 0; tick < 65; tick++) signpost(testSimulation(own), 'hold', tick)
+  shake(testSimulation(own), 0)
+  hitFlash(testSimulation(own), -1)
+  rumble(testSimulation(own), 0)
   const item = { type: 'rumble', strength: 2, milliseconds: 1200 } as const
-  feedback(testSimulation(), item)
-  rumble(testSimulation(), 0.5, 0)
-  expect(takeFeedback(testSimulation())).toEqual([
+  feedback(queueSimulation, item)
+  rumble(queueSimulation, 0.5, 0)
+  expect(takeFeedback(queueSimulation)).toEqual([
     { type: 'rumble', strength: 1, milliseconds: 1000 },
     { type: 'rumble', strength: 0.5, milliseconds: 1 },
   ])

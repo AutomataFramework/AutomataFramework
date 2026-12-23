@@ -1,14 +1,14 @@
+import { hostOf } from '@automataframework/core'
 import { testSimulation } from '../../../../../tests/lib/simulation.ts'
 import { expect, test } from 'bun:test'
 import {
   type Game,
   type Inputs,
   type State,
-  createContext,
+  createSimulationHost,
   createSaves,
   hashState,
   newState,
-  provide,
   slowMotion,
   step,
   takeSlowMotion,
@@ -32,7 +32,7 @@ function play(game: Game<Count>, ticks: number): { state: State<Count>; taken: n
   const taken: number[] = []
   for (let n = 0; n < ticks; n += 1) {
     state = step(game, state, none)
-    taken.push(takeSlowMotion(testSimulation()))
+    taken.push(takeSlowMotion(testSimulation(hostOf(state))))
   }
   return { state, taken }
 }
@@ -61,8 +61,8 @@ test('a new game clears it', () => {
   const game = slowing([0.3])
   let state = newState(game, { players: 1, seed: 1 })
   for (let n = 0; n < 5; n += 1) state = step(game, state, none)
-  newState(game, { players: 1, seed: 1 })
-  expect(takeSlowMotion(testSimulation())).toBe(1)
+  newState(game, { players: 1, seed: 1 }, hostOf(state))
+  expect(takeSlowMotion(testSimulation(hostOf(state)))).toBe(1)
 })
 
 test('a load clears it', () => {
@@ -76,14 +76,14 @@ test('a load clears it', () => {
   let state = newState(game, { players: 1, seed: 1 })
   saves.write('auto', state)
   for (let n = 0; n < 5; n += 1) state = step(game, state, none)
-  expect(saves.read('auto').ok).toBe(true)
-  expect(takeSlowMotion(testSimulation())).toBe(1)
+  expect(saves.read('auto', hostOf(state)).ok).toBe(true)
+  expect(takeSlowMotion(testSimulation(hostOf(state)))).toBe(1)
 })
 
 test('each running game has its own slow moment', () => {
-  const one = createContext()
-  const two = createContext()
-  provide(one, () => slowMotion(testSimulation(), 0.5))
+  const one = createSimulationHost()
+  const two = createSimulationHost()
+  slowMotion(testSimulation(one), 0.5)
   expect(takeSlowMotion(testSimulation(two))).toBe(1)
   expect(takeSlowMotion(testSimulation(one))).toBe(0.5)
 })

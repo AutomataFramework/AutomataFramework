@@ -21,7 +21,8 @@ import {
   event,
   type Simulation,
   type Module,
-  context,
+  hostOf,
+  createSimulationHost,
   isDown,
   type TickPhase,
   type SimulationView,
@@ -333,13 +334,13 @@ test('invalid shared data is reported by path and failed starts release their re
 })
 
 test('a system sees only its own input and restores the caller even on failure', async () => {
-  const caller = context()
+  const caller = createSimulationHost()
   const { plan, content } = await createEngine()
     .systems({
       onTick: [
         (simulation) => {
           expect(isDown(simulation, 'use')).toBe(simulation.input.isDown('use'))
-          expect(context()).not.toBe(caller)
+          expect(hostOf(simulation.state)).not.toBe(caller)
           throw Error('interrupted')
         },
       ],
@@ -347,7 +348,7 @@ test('a system sees only its own input and restores the caller even on failure',
     .build()
   using simulation = createSimulation(plan, content, start)
   expect(() => step(simulation, [{ down: ['use'], sticks: {} }])).toThrow('interrupted')
-  expect(context()).toBe(caller)
+  expect(caller.now).toEqual([])
   expect(simulation.state.tick).toBe(0)
 })
 
@@ -382,7 +383,7 @@ test('with a clock, each group and system set of a frame is timed for ?debug', a
   let times: ReturnType<typeof timeSystems> | undefined
   const { plan, content } = await createEngine()
     .systems({
-      onStart: [() => void (times = timeSystems(() => (now += 1)))],
+      onStart: [(simulation) => void (times = timeSystems(() => (now += 1), hostOf(simulation.state)))],
       onPrepare: [group('two', [left, right]), group('off', [left], { when: () => false })],
       onDraw: [group('present', [left])],
     })
@@ -399,5 +400,17 @@ test('with a clock, each group and system set of a frame is timed for ?debug', a
     ['onPrepare', 2],
     ['onDraw', 1],
   ])
+  plan.destroy()
+})
+
+test('a frame with no systems adds no row to the ?debug times', async () => {
+  const { plan, content } = await createEngine()
+    .systems({ onPrepare: [group('two', [left])] })
+    .build()
+  const renderer = await openRenderer(plan, { parent })
+  const simulation = createSimulation(plan, content, start)
+  const times = timeSystems(() => 0, hostOf(simulation.state))
+  drawFrame(simulation, renderer)
+  expect([...times().groups.keys()]).toEqual(['onPrepare'])
   plan.destroy()
 })

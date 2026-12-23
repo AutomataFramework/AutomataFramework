@@ -1,23 +1,25 @@
 import { fixtureStage } from '../../../../3d/tests/lib/stage.ts'
 
-import { createContext, newState, provide, step, ticksPerSecond } from '@automataframework/core'
+import { createSimulationHost, newState, step, ticksPerSecond } from '@automataframework/core'
 import { bodyPosition3D, bodyVelocity3D, loadPhysics3D } from '../../../src/index.ts'
 import { fallingBoxes, manifest } from './game.ts'
 
 async function start() {
   const game = fallingBoxes(await loadPhysics3D())
-  const own = createContext()
-  const stage = await provide(own, () =>
-    fixtureStage()({ manifest, parent: document.body, pixelArt: false, read: async () => new Blob() }),
-  )
+  const own = createSimulationHost()
+  const stage = await fixtureStage(
+    undefined,
+    own,
+  )({ manifest, parent: document.body, pixelArt: false, read: async () => new Blob() })
   stage.limitPixelRatio(1)
   stage.fit(innerWidth, innerHeight)
-  let state = provide(own, () => newState(game, { players: 1, seed: 1 }))
+  let state = newState(game, { players: 1, seed: 1 }, own)
   async function frame(seconds: number) {
-    const boxes = provide(own, () => {
-      while (state.tick < seconds * ticksPerSecond) state = step(game, state, [])
-      return ['box0', 'box1', 'box2'].map((id) => ({ position: bodyPosition3D(id), speed: bodyVelocity3D(id).y }))
-    })
+    while (state.tick < seconds * ticksPerSecond) state = step(game, state, [])
+    const boxes = ['box0', 'box1', 'box2'].map((id) => ({
+      position: bodyPosition3D(own, id),
+      speed: bodyVelocity3D(own, id).y,
+    }))
     stage.draw(game, state)
     const targets = await stage.readTargets3D()
     const view = stage.view().view

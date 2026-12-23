@@ -1,32 +1,22 @@
 import { type Result, fail, ok } from '../lib/result.ts'
 import { problem } from '../kinds/problems.ts'
+import type { Upgrades } from '../world/versions.ts'
 
-type Step = (old: unknown) => unknown
-
-const steps = new Map<string, Map<number, Step>>()
-
-/** The newest format of a kind: one past its last step, or 1 when it has none. */
-export const newest = (kind: string): number =>
-  Math.max(1, ...[...(steps.get(kind)?.keys() ?? [])].map((from) => from + 1))
-
-/** Teaches `upgrade` how to turn a file of `kind` at format `from` into format `from + 1`. */
-export function addUpgrade(kind: string, from: number, up: Step): void {
-  const forKind = steps.get(kind) ?? new Map<number, Step>()
-  forKind.set(from, up)
-  steps.set(kind, forKind)
-}
+/** The newest format these steps reach: one past the last step, or 1 when there are none. */
+export const newest = (steps: Upgrades = {}): number =>
+  Math.max(1, ...Object.keys(steps).map((from) => Number(from) + 1))
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
 /** Runs every step from the file's format to the newest. Upgrading a file that is already newest changes nothing. */
-export function upgrade(kind: string, file: unknown): Result<unknown> {
+export function upgrade(kind: string, file: unknown, steps: Upgrades = {}): Result<unknown> {
   const where = `a ${kind} file`
   if (!isObject(file) || typeof file.format !== 'number' || !Number.isInteger(file.format) || file.format < 0)
     return fail([
       problem(where, 1, `This is not a ${kind} file: it has no format number.`, `Use a file this game made.`),
     ])
-  const last = newest(kind)
+  const last = newest(steps)
   if (file.format > last)
     return fail([
       problem(
@@ -38,7 +28,7 @@ export function upgrade(kind: string, file: unknown): Result<unknown> {
     ])
   let current: unknown = file
   for (let format = file.format; format < last; format += 1) {
-    const step = steps.get(kind)?.get(format)
+    const step = steps[format]
     if (!step)
       return fail([
         problem(

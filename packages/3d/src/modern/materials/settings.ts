@@ -1,3 +1,4 @@
+import type { Vector3D } from '@automataframework/core'
 import type { Material3D } from './names.ts'
 import { tile } from './tiles.ts'
 import type { FrameEffects3D } from '../post/frame.ts'
@@ -5,7 +6,7 @@ import type { BuiltMesh3D, FigureBatch3D, LightField3D, TextureSource3D, Physica
 import { directionalEnergy3D } from '../sky/energy.ts'
 import { uniforms3D } from '../pbr/vertices.ts'
 export type PointLight3D = {
-  position3D: import('@automataframework/core').Vector3D
+  position3D: Vector3D
   colour: number[]
   lumens: number
   range: number
@@ -18,7 +19,7 @@ export type ModernSettings3D = FrameEffects3D &
     splatSky?: number
     modelTextures?: Readonly<Record<number, TextureSource3D>>
     points?: PointLight3D[]
-    bindProbes?: (root: import('@automataframework/core').Vector3D, data: Float32Array) => void
+    bindProbes?: (root: Vector3D, data: Float32Array) => void
     /** Feed measured rendering times back into resolution. Omit for manual frameTime samples. */
     adaptive?: boolean
     now?: () => number
@@ -67,10 +68,17 @@ export function modernMaterial3D(mesh: BuiltMesh3D, settings: ModernSettings3D) 
   }
 }
 
-export function surfaceData3D(mesh: BuiltMesh3D, settings: ModernSettings3D) {
+const energy = Symbol('surface energy')
+export function surfaceData3D(
+  mesh: BuiltMesh3D,
+  settings: ModernSettings3D & { [energy]?: Map<number, Float32Array> },
+) {
   const material = modernMaterial3D(mesh, settings)
   const data = uniforms3D()
-  data.set(directionalEnergy3D(material.roughness), 40)
+  const tables = (settings[energy] ??= new Map())
+  const table = tables.get(material.roughness) ?? directionalEnergy3D(material.roughness)
+  tables.set(material.roughness, table)
+  data.set(table, 40)
   data.set([...material.albedo, material.metallic], 16)
   if (material.repeat) data.set([...material.repeat.slice(0, 2), material.roughness - material.repeat[2]], 25)
   const mode = material.baked ? 0 : material.calibration ? 2 : material.directOnly ? 4 : 1

@@ -8,9 +8,9 @@ import { vintageLook3D, vintageBox3D } from '@automataframework/3d/vintage'
 import { readBuiltWorld3D } from '@automataframework/worlds'
 import * as physics from '@automataframework/physics'
 export const at = (x: number, y: number, z: number) => ({ x, y, z })
-const file = (name: string) => fetch('built/courtyard/' + name)
-export async function waymark() {
-  const image = await createImageBitmap(await (await fetch('textures/waymark/waymark.vintage.png')).blob())
+export type ReadAsset = (path: string) => Promise<Response>
+export async function waymark(readAsset: ReadAsset) {
+  const image = await createImageBitmap(await (await readAsset('textures/waymark/waymark.vintage.png')).blob())
   const { width, height } = image
   const context = new OffscreenCanvas(width, height).getContext('2d')!
   const read = () => new Uint8Array(context.getImageData(0, 0, width, height).data.buffer)
@@ -24,7 +24,8 @@ export async function waymark() {
   const bytes = read().map((channel, index) => (index % 4 === 3 ? channel : 255 * (channel / 255) ** 2.2))
   return { textures, materials: { 'decal-waymark': { texture: { width, height, bytes }, albedo: [1, 1, 1] } } }
 }
-export async function room(opacity: (id: string) => number) {
+export async function room(readAsset: ReadAsset, opacity: (id: string) => number) {
+  const file = (name: string) => readAsset('built/courtyard/' + name)
   const bytes = async (name: string) => new Uint8Array(await (await file(name)).arrayBuffer())
   const world = readBuiltWorld3D(await (await file('world.json')).json(), await (await file('colliders.json')).json())
   const lightField = studio.readLightField3D(await bytes('light.bin'))
@@ -68,7 +69,7 @@ export async function room(opacity: (id: string) => number) {
       studio.drawModel3D(renderer, id, { position3D, owner, fade: opacity(tree) }),
     )
   }
-  const { textures, materials } = await waymark()
+  const { textures, materials } = await waymark(readAsset)
   const scene = { meshes, opacity: (owner: number) => opacity(owners.get(owner) ?? '') }
   const foot = contactPool3D(at(-3.5, 0, 0))
   const contactPools = [foot, ...trees.map((tree) => contactPool3D(at(...tree.position3D), 1.12, 0.72))]
@@ -101,10 +102,15 @@ export async function room(opacity: (id: string) => number) {
     surface: 'splat' as const,
   }))
   const engine = await physics.loadPhysics3D()
-  function init() {
-    for (const { id, body3D } of world.bodies) physics.addBody3D(id, body3D, at(0, 0, 0))
+  function init(simulation: core.Simulation) {
+    for (const { id, body3D } of world.bodies) physics.addBody3D(simulation, id, body3D, at(0, 0, 0))
     for (const { id, size3D, position3D } of props)
-      physics.addBody3D(id, { type: 'fixed', shapes: [{ shape: 'box', size3D, layer: 'props' }] }, position3D)
+      physics.addBody3D(
+        simulation,
+        id,
+        { type: 'fixed', shapes: [{ shape: 'box', size3D, layer: 'props' }] },
+        position3D,
+      )
   }
   const fadeable = world.bodies.filter((item) => item.fadeable).map((item) => item.id)
   return { controls, assets, looks, contactPools, physicsModule: physics.physicsModule3D(engine), init, fadeable, draw }

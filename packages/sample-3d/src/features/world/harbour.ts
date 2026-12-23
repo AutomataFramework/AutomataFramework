@@ -24,8 +24,8 @@ export function harbour(simulation: Simulation) {
 }
 export type Harbour = ReturnType<typeof harbour>
 
-export function enter(world: Harbour) {
-  addSceneBodies3D(world.scene)
+export function enter(simulation: Simulation, world: Harbour) {
+  addSceneBodies3D(simulation, world.scene)
   return {
     life: createLife(1, { level: 'levels', position2D: { x: 0, y: 3 } }),
     levels: createLevels('levels'),

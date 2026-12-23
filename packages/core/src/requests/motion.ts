@@ -1,13 +1,11 @@
-import { type Context, partOf } from '../world/context.ts'
+import type { SimulationHost } from '../world/host.ts'
+import type { Renderer } from '../engine/types.ts'
+import { rendererHost } from '../simulation/renderer.ts'
 
 type Level = 0 | 1 | 2
-const key = Symbol('motion')
-const motion = (own?: Context) => partOf(key, (): { level: Level } => ({ level: 0 }), own)
-
-export function setMotion(level: Level, own?: Context): void {
-  motion(own).level = level
+export function setMotion(level: Level, own: SimulationHost): void {
+  own.motion = level
 }
-
-export function motionLevel(): Level {
-  return motion().level
+export function motionLevel(own: SimulationHost | Renderer): Level {
+  return 'shared' in own ? rendererHost(own).motion : own.motion
 }

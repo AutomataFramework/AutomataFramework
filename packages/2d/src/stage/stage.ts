@@ -9,6 +9,7 @@ import {
   setUncovered,
   showArea,
   stage2D,
+  started,
   startRenderer,
   uncoveredView2D,
   type Pixi,
@@ -95,7 +96,7 @@ function edgeFill(renderer: Renderer, canvas: HTMLCanvasElement) {
       const element = document.createElement('canvas')
       element.style.cssText = `position:absolute;pointer-events:none;filter:blur(${blur}px) brightness(70%)`
       canvas.before(element)
-      edge = { element, ...edgeFill2D(element, canvas, () => backgroundColor(renderer)) }
+      edge = { element, ...edgeFill2D(element, canvas, () => backgroundColor(renderer), started(renderer).now) }
     }
     edge.element.hidden = !room
     place(edge.element, coverOf({ width: boxWidth, height: boxHeight }, at, 2 * blur))

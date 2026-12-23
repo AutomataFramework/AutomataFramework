@@ -2,13 +2,14 @@ import { test, expect } from 'bun:test'
 import type { GraphicsBackend3D } from '@automataframework/3d'
 import { lights3D } from '../../src/modern/lights/lights.ts'
 import { resources3D } from '../../src/modern/frame/resources.ts'
-import { environment3D } from '../../src/modern/sky/cube.ts'
+import { skyCubes3D } from '../../src/modern/sky/cube.ts'
 import { intersects3D } from '../../src/modern/lights/bounds.ts'
 import { moodSun3D, sunlight3D, sky3D, skyClear3D } from '../../src/modern/sky/sky.ts'
 import { filmData3D, moods3D } from '../../src/modern/post/grade.ts'
 import { directionalEnergy3D } from '../../src/modern/sky/energy.ts'
 import { cascade3D, pointView3D } from '../../src/modern/lights/matrices.ts'
 import type { Command3D } from '../../src/modern/pbr/vertices.ts'
+const environment3D = skyCubes3D({})
 const origin = { x: 0, y: 0, z: 0 }
 const point = { position3D: origin, range: 2, lumens: 400, colour: [1, 0.5, 0.2], shadow: true }
 test('RST-54 forward and clustered limits, cascade splits and local shadow slots', () => {

@@ -1,4 +1,4 @@
-import { type Simulation, wasPressed, motionLevel } from '@automataframework/core'
+import { type Simulation, hostOf, wasPressed, motionLevel } from '@automataframework/core'
 import type { Render3D } from '@automataframework/3d'
 import type { ModernControls3D } from '@automataframework/3d/modern'
 import type { VintageControls3D } from '@automataframework/3d/vintage'
@@ -13,7 +13,7 @@ export function lookControls() {
   function toggle(simulation: Simulation) {
     const switched = wasPressed(simulation, 'switch-look')
     if (switched) stage.setLook(active() === 'modern' ? 'vintage' : 'modern')
-    const lessMotion = !!motionLevel()
+    const lessMotion = !!motionLevel(hostOf(simulation.state))
     if (['modern', 'vintage'].includes(active()) && stage.look().lessMotion !== lessMotion)
       stage.setLook({ lessMotion })
     return switched ? active() : undefined

@@ -1,5 +1,6 @@
 import {
   type Stage,
+  type View,
   type OpenStage,
   type Rectangle,
   type Shown,
@@ -34,7 +35,8 @@ type Options = Parameters<OpenStage>[0]
 type StageOptions = Omit<Options, 'manifest'> & {
   manifest: Omit<Options['manifest'], 'look3D'> & { look3D?: string | ManifestLook | undefined }
 }
-export type Stage3D = Stage & {
+export type Stage3D = Omit<Awaited<ReturnType<OpenStage>>, 'view'> & {
+  view(): Shown & { uncovered: View }
   look3D(): LookSettings3D
   setLook3D(change: LookPreset3D | LookChanges3D): void
   look(name: string): void
@@ -123,23 +125,30 @@ export function openStage3D({
     let focalLength = 0
     const middle = { x: width / 2, y: height / 2, visible: false }
     const rendererName = () => backend.name
-    return {
+    const stage: Stage3D = {
       canvas,
       fit,
       rendererName,
       rendererName3D: rendererName,
       gpuBytes3D: () => backend.gpuBytes(),
+      looks: {
+        names: () => [...new Set([...looks, automataLook3D, plainLook3D].map((entry) => entry.name))],
+        current: pipelines.current,
+        choose: (name) => stage.look(name),
+        qualities: () => ['low', 'medium', 'high'],
+        setQuality: (level) => stage.quality(level === 'low' ? 1 : level === 'medium' ? 2 : 3),
+      },
       look: pipelines.look,
       look3D: pipelines.look3D,
       setLook3D: pipelines.setLook3D,
-      suppressShake: () => provide(own, () => !!look.suppressShake?.()),
+      shakesItself: () => provide(own, () => !!look.suppressShake?.()),
       readTargets3D: () => look.targets().read(),
       project3D: (point) => (matrix ? project3D(matrix, view, point) : { ...middle }),
       background: () => drawing.background,
       stats: counter.stats,
       timeUpdate: (ms) => counter.time('updateMs', ms),
       view: () => structuredClone({ ...shown, uncovered: insideView(shown, clearBox) }),
-      uncovered(next) {
+      setUncoveredArea(next) {
         clearBox = next && { ...next }
       },
       resolution: () => shown.scale * ratio,
@@ -151,7 +160,7 @@ export function openStage3D({
         cap = next
         fit(...box)
       },
-      seen() {
+      visibleArea() {
         const { origin, canvas: at, scale } = shown
         const across = canvas.width / at.width,
           down = canvas.height / at.height
@@ -210,5 +219,6 @@ export function openStage3D({
         if (!options.canvas) canvas.remove()
       },
     }
+    return stage
   }
 }

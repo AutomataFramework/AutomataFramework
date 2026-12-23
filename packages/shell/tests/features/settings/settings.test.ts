@@ -212,14 +212,16 @@ test('no package source file imports svelte/store', () => {
   expect(using).toEqual([])
 })
 
-test('Graphics is Auto, Low, Medium or High (0 to 3); anything else is Auto', () => {
+test('Graphics reads legacy numbers and named levels, with Auto for an unknown setting', () => {
   expect(createSettings(memory(), 'g', ['en'], asks()).get('graphics')).toBe(0)
   const stored = (graphics: unknown) =>
     createSettings(memory({ 'automata:g:settings': JSON.stringify({ graphics }) }), 'g', ['en'], asks()).get('graphics')
-  expect(stored(3)).toBe(3)
+  expect([stored(1), stored(2), stored(3)]).toEqual(['low', 'medium', 'high'])
   expect(stored(4)).toBe(0)
   expect(stored(1.5)).toBe(0)
-  expect(stored('high')).toBe(0)
+  expect(stored('high')).toBe('high')
+  expect(stored('ultra')).toBe('ultra')
+  expect(stored('unknown')).toBe(0)
 })
 
 test('Buzz is on at first and keeps a change', () => {

@@ -116,6 +116,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Graphicshigh1Inputs */
 /** @typedef {{}} Graphicslow1Inputs */
 /** @typedef {{}} Graphicsmedium1Inputs */
+/** @typedef {{}} Graphicsultra1Inputs */
 /** @typedef {{}} Halvedbylessmotion3Inputs */
 /** @typedef {{ have: NonNullable<unknown>, need: NonNullable<unknown> }} Haveof1Inputs */
 /** @typedef {{}} Hearingandspeech2Inputs */
@@ -2158,6 +2159,21 @@ const graphicsmedium1 = /** @type {((inputs?: Graphicsmedium1Inputs, options?: {
 	return __en.graphicsmedium1(inputs)
 });
 export { graphicsmedium1 as "graphicsMedium" }
+/**
+* | output |
+* | --- |
+* | "Ultra" |
+*
+* @param {Graphicsultra1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const graphicsultra1 = /** @type {((inputs?: Graphicsultra1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Graphicsultra1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.graphicsultra1(inputs)
+	return __en.graphicsultra1(inputs)
+});
+export { graphicsultra1 as "graphicsUltra" }
 /**
 * | output |
 * | --- |

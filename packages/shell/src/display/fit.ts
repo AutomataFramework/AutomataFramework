@@ -44,12 +44,12 @@ type Thumbs = { drawn: ReadableAtom<Placed[]>; shown: ReadableAtom<boolean> }
  */
 export function fitStage(
   box: HTMLElement,
-  stage: Pick<Stage, 'fit' | 'view' | 'uncovered'>,
+  stage: Pick<Stage, 'fit' | 'view' | 'setUncoveredArea'>,
   page: boolean,
   api: { view(): unknown },
 ) {
   const { safeBox } = openSafeBox(box, page)
-  const uncovered = watchUncovered(box, stage.uncovered)
+  const uncovered = watchUncovered(box, stage.setUncoveredArea)
   let touch: Thumbs | undefined
   const thumbs = (): number =>
     touch?.shown.get() && box.clientHeight > box.clientWidth ? thumbRoom(touch.drawn.get(), safeBox.get()) : 0

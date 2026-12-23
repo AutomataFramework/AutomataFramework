@@ -148,7 +148,7 @@ export async function switchFrames() {
       if (name === 'modern') {
         const feel = createFeel()
         feel.add([{ type: 'shake', strength: 1 }], 0)
-        const shake = feel.frame(0, 0, { motion: 0, shakeStrength: 100, hitFlash: true }, stage.suppressShake?.())
+        const shake = feel.frame(0, 0, { motion: 0, shakeStrength: 100, hitFlash: true }, stage.shakesItself?.())
         if (shake.x !== (less ? 0 : 8)) throw Error('Unexpected camera shake')
       }
       time = 0.321

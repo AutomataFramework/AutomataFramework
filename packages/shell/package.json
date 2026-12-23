@@ -53,7 +53,6 @@
     "compile:words": "bun scripts/compile-words.ts"
   },
   "dependencies": {
-    "@automataframework/2d": "workspace:*",
     "@automataframework/core": "workspace:*",
     "@inlang/paraglide-js": "2.25.4",
     "@inlang/plugin-message-format": "4.4.4",
@@ -74,6 +73,7 @@
     }
   },
   "devDependencies": {
+    "@automataframework/2d": "workspace:*",
     "@automataframework/rooms": "workspace:*",
     "@colyseus/sdk": "0.18.10",
     "@fontsource/opendyslexic": "5.3.0",

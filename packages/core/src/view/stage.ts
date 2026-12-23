@@ -1,44 +1,50 @@
-import type { Playable, State } from '../runtime/game.ts'
-import type { Manifest } from '../kinds/manifest.ts'
 import type { Vector3D } from '../numbers/vector-3d.ts'
 import type { Vector2D } from '../numbers/vector-2d.ts'
-import type { Rectangle, Shown, View } from './fit-rectangle.ts'
+import type { Rectangle, Shown } from './fit-rectangle.ts'
 import type { FrameStats } from './stats.ts'
 
 export type Place = Vector2D | Vector3D
 export type Position = { position2D: Vector2D; position3D?: never } | { position3D: Vector3D; position2D?: never }
 
-/** A renderer bound to the context provided when it opened. Page coordinates include the parent offset. */
 export type Stage = {
-  canvas: HTMLCanvasElement
+  readonly canvas: HTMLCanvasElement
   fit(width: number, height: number, keep?: Rectangle): void
-  view(): Shown & { uncovered: View }
-  uncovered(box?: Rectangle): void
-  seen(): Rectangle
+  view(): Shown
+  /** Tells the stage which part no panel covers. No argument means the whole view. */
+  setUncoveredArea(box?: Rectangle): void
+  visibleArea(): Rectangle
   resolution(): number
-  suppressShake?(): boolean
-  /** Display-only values for HUD paths starting with stage. */
-  hud?(): Record<string, string | number>
-  look?(name: string): void
-  quality?(level: 1 | 2 | 3): void
   limitPixelRatio(cap: number): void
   background(): string
-  draw<GameState>(game: Playable<GameState>, state: State<GameState>): void
-  pointAt(x: number, y: number): [number, number]
-  timeUpdate(ms: number): void
+  pointAt(x: number, y: number): readonly [number, number]
+  toPage(place: Place): PagePoint
   stats(): FrameStats
   rendererName(): string
-  connect?(touch: (action: string, value: boolean | [number, number]) => void): void
-  toPage: (place: Place) => Vector2D & { visible: boolean; pixelsPerUnit?: number }
+  /** Gives a stage the shell's touch input, for dragging to look around. */
+  connect?(touch: TouchSender): void
+  /** True while the stage itself shakes the picture, so the shell must not shake it too. */
+  shakesItself?(): boolean
+  /** Display-only values for HUD paths that start with `stage`. */
+  hudValues?(): Readonly<Record<string, string | number>>
+  /** Present only where the stage supports it. The shell hides the matching setting when absent. */
+  readonly looks?: LookPort
+  readonly capture?: CapturePort
 }
-
-export type OpenStage = (options: {
-  manifest: Manifest
-  pixelArt: boolean
-  parent: HTMLElement
-  canvas?: HTMLCanvasElement
-  read(path: string): Promise<Blob>
-}) => Promise<Stage>
+/** The point on the page, including the offset of the game's parent element. */
+export type PagePoint = Vector2D & { visible: boolean; pixelsPerUnit?: number }
+export type TouchSender = (action: string, value: boolean | readonly [number, number]) => void
+export type QualityLevel = 'low' | 'medium' | 'high' | 'ultra'
+export type LookPort = {
+  names(): readonly string[]
+  current(): string
+  choose(name: string): void
+  /** The levels that this device can run, from low to high. */
+  qualities(): readonly QualityLevel[]
+  setQuality(level: QualityLevel): void
+  /** What this device turned down from the chosen settings, and why. Absent on a stage that turns nothing down. */
+  lowered?(): readonly { readonly setting: string; readonly reason: string }[]
+}
+export type CapturePort = { picture(): Promise<Blob>; frame(): Promise<Uint8Array> }
 
 /** Flat stages have no camera. A world point stays hidden at the game's origin. */
 export function pagePoint2D(place: Place, shown: Shown, parent: Pick<Rectangle, 'left' | 'top'>) {

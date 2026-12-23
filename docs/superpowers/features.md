@@ -810,6 +810,9 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Locate mistakes in a paths file | `packages/tools/tests/features/check/paths.test.ts` | "P11: check locates a ragged row, a place on a wall and a missing graph endpoint" |
 | Check rule and brain destinations | `packages/tools/tests/features/check/paths.test.ts` | "check validates paths.block and nested walk-to against listed maps" |
 | Keep route calculations deterministic across engines | `packages/extensions/tests/features/paths/search.test.ts` | "paths source uses no roots, trigonometry or powers" |
+| Register the 2D stage and draw the game between frame boundaries | `packages/2d/tests/module.test.ts` | "module2D brackets game and module drawings and registers the three picture traits" |
+| Play and replay the starter without a graphics device | `packages/tools/tests/features/commands/headless-2d.test.ts` | "plain Node imports, plays and replays the 2D starter without loading PixiJS or GPU code" |
+| Offer the quality levels the stage supports | `packages/shell/tests/features/stage-open/open.test.ts` | "the menu and the renderer offer Ultra only when the device lists it" |
 | Holding right moves the shape right and nothing else | `packages/2d/tests/move-a-shape.test.ts` | "holding right moves the shape right and nothing else" |
 | Touch beats pad beats keys in the same tick | `packages/core/tests/features/input/input.spec.ts` | "touch beats pad beats keys when two are used in the same tick" |
 | A pad that drops out is named, and comes back | `packages/core/tests/features/input/input.spec.ts` | "a pad that drops out is named, and comes back when it does" |

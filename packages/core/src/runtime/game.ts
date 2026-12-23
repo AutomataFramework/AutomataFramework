@@ -1,3 +1,5 @@
+import type { Stage } from '../view/stage.ts'
+import type { Manifest } from '../kinds/manifest.ts'
 import type { Start, State } from '../world/types.ts'
 import { bindParts, registerPart, runParts } from './parts.ts'
 import { request } from '../simulation/effects.ts'
@@ -18,6 +20,20 @@ import { snapshotOf } from '../content-set/snapshot.ts'
 
 export type { Command, Inputs, PlayerInput } from '../world/context.ts'
 export type { Player, Start, State } from '../world/types.ts'
+/** The 3D factory still drives its own frame until it becomes a module. */
+export type OpenStage = (options: {
+  manifest: Manifest
+  pixelArt: boolean
+  parent: HTMLElement
+  canvas?: HTMLCanvasElement
+  read(path: string): Promise<Blob>
+}) => Promise<
+  Stage & {
+    draw<GameState>(game: Playable<GameState>, state: State<GameState>): void
+    timeUpdate(ms: number): void
+  }
+>
+
 const planKey = Symbol('definition plan')
 const adapters = Symbol('game definitions')
 export type Playable<GameState> =

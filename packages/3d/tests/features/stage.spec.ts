@@ -65,13 +65,16 @@ test('a refused device leaves the canvas available for WebGL2', async ({ page })
     })
     const stage = await window.blockout.start()
     stage.fit(640, 360, { left: 20, top: 40, width: 480, height: 270 })
-    stage.uncovered({ left: 20, top: 40, width: 480, height: 270 })
+    stage.setUncoveredArea({ left: 20, top: 40, width: 480, height: 270 })
     stage.drawNow()
     const point = stage.toPage({ x: 160, y: 90 })
     return {
       requested,
       name: stage.rendererName(),
-      seen: stage.seen(),
+      qualities: stage.looks?.qualities(),
+      lowered: stage.looks?.lowered?.() ?? [],
+      captures: !!stage.capture,
+      seen: stage.visibleArea(),
       point,
       back: stage.pointAt(point.x, point.y),
       uncovered: stage.view().uncovered,
@@ -81,6 +84,9 @@ test('a refused device leaves the canvas available for WebGL2', async ({ page })
   expect(result).toEqual({
     requested: ['timestamp-query'],
     name: 'webgl2',
+    qualities: ['low', 'medium', 'high'],
+    lowered: [],
+    captures: false,
     seen: { left: 20, top: 40, width: 480, height: 270 },
     point: { x: 260, y: 175, visible: true },
     back: [160, 90],

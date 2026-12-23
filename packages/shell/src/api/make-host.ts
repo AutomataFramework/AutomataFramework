@@ -1,4 +1,4 @@
-import type { Action, Bindings, Layout, createSaves } from '@automataframework/core'
+import type { QualityLevel, Action, Bindings, Layout, createSaves } from '@automataframework/core'
 import { type ReadableAtom, atom, computed, map } from 'nanostores'
 import type { Events } from '../events/bus.ts'
 import type { Credits } from '../formats/screen-schemas.ts'
@@ -74,6 +74,7 @@ export function makeHost(parts: {
   fullscreen: Host['fullscreen']
   turn: Host['turn']
   sideways: Host['sideways']
+  qualities?: readonly QualityLevel[] | undefined
   sharpScreen: boolean
   actionRow: Host['actionRow']
   placedHud: Host['placedHud']
@@ -229,6 +230,7 @@ export function makeHost(parts: {
     fullscreen: parts.fullscreen,
     turn: parts.turn,
     sideways: parts.sideways,
+    qualities: parts.qualities,
     sharpScreen: parts.sharpScreen,
     events: parts.events,
     picture: parts.picture,

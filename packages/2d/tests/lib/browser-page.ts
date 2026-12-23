@@ -13,11 +13,13 @@ const pixi = fileURLToPath(new URL('../dist/pixi.min.mjs', import.meta.resolve('
 const home = `<!doctype html><title>2d</title><script type="importmap">{"imports":{"pixi.js":"/vendor/pixi.mjs","@automataframework/core":"/vendor/core.js"}}</script><body style="margin:0"></body>`
 // Core, with its own packages, as one file the page can import by name.
 const coreEntry = fileURLToPath(new URL('../../../core/src/index.ts', import.meta.url))
-let core: Promise<string> | undefined
-const coreBundle = (): Promise<string> => (core ??= bundle(coreEntry))
+let builtCore: Promise<string> | undefined
+const coreBundle = (): Promise<string> => (builtCore ??= bundle(coreEntry))
 
 /** Everything a test reaches by name, on `window.two`, with one renderer started at `width` by `height`. */
 type Two = {
+  content: import('@automataframework/core').ContentSet
+  device: import('@automataframework/core').Renderer
   renderer: typeof import('../../src/renderer/renderer.ts')
   sprites: typeof import('../../src/draw/sprites.ts')
   shapes: typeof import('../../src/draw/shapes.ts')
@@ -58,7 +60,13 @@ export async function openTwoDPage(page: Page, width = 200, height = 120): Promi
       ])
       const canvas = document.createElement('canvas')
       document.body.append(canvas)
-      await renderer.startRenderer({ canvas, width: w, height: h, background: '#000000' })
+      canvas.width = w
+      canvas.height = h
+      const core = await import('/vendor/core.js' as string)
+      const { module2D } = await import('/src/index.ts' as string)
+      const { plan, content } = await core.createEngine().add(module2D({ canvas })).build()
+      const device = await core.openRenderer(plan, { parent: document.body })
+      renderer.clear2D(device, '#000000')
       const copy = document.createElement('canvas')
       copy.width = w
       copy.height = h
@@ -68,6 +76,8 @@ export async function openTwoDPage(page: Page, width = 200, height = 120): Promi
         return g.getImageData(0, 0, w, h).data
       }
       window.two = {
+        device,
+        content,
         renderer,
         sprites,
         shapes,

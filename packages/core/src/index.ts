@@ -204,7 +204,17 @@ export {
   insideView,
   viewOf,
 } from './view/fit-rectangle.ts'
-export { pagePoint2D, type Place, type Stage, type OpenStage } from './view/stage.ts'
+export {
+  pagePoint2D,
+  type Place,
+  type Stage,
+  type QualityLevel,
+  type PagePoint,
+  type TouchSender,
+  type LookPort,
+  type CapturePort,
+} from './view/stage.ts'
+export type { OpenStage } from './runtime/game.ts'
 export {
   type Vector3D,
   add3D,

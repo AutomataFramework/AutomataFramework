@@ -114,6 +114,7 @@
 /** @typedef {{}} Graphicshigh1Inputs */
 /** @typedef {{}} Graphicslow1Inputs */
 /** @typedef {{}} Graphicsmedium1Inputs */
+/** @typedef {{}} Graphicsultra1Inputs */
 /** @typedef {{}} Halvedbylessmotion3Inputs */
 /** @typedef {{ have: NonNullable<unknown>, need: NonNullable<unknown> }} Haveof1Inputs */
 /** @typedef {{}} Hearingandspeech2Inputs */
@@ -930,6 +931,10 @@ export const graphicslow1 = /** @type {(inputs: Graphicslow1Inputs) => Localized
 
 export const graphicsmedium1 = /** @type {(inputs: Graphicsmedium1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Medios`)
+};
+
+export const graphicsultra1 = /** @type {(inputs: Graphicsultra1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Máximos`)
 };
 
 export const halvedbylessmotion3 = /** @type {(inputs: Halvedbylessmotion3Inputs) => LocalizedString} */ () => {

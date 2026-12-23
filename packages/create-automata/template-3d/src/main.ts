@@ -56,7 +56,7 @@ startGame(
       const modern = modernLook3D({ lightField })
       const open = openStage3D({ scene, looks: [vintage, modern] })
       stage = await provide(own, () => open(options))
-      stage.hud = () => ({ look: look() })
+      stage.hudValues = () => ({ look: look() })
       return stage
     },
   },

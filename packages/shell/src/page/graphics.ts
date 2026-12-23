@@ -1,8 +1,16 @@
+import type { QualityLevel } from '@automataframework/core'
+import { qualityNames } from '../settings/settings.ts'
 import { atom } from 'nanostores'
 
 /** Each level's pixel-ratio cap (Type Object): Low draws one device pixel per screen point, Medium 1.5, High all. */
-const caps = { 1: 1, 2: 1.5, 3: Number.POSITIVE_INFINITY } as const
+const caps = { 1: 1, 2: 1.5, 3: Number.POSITIVE_INFINITY, 4: Number.POSITIVE_INFINITY } as const
 export type Level = keyof typeof caps
+
+export const qualityName = (level: Level): QualityLevel => qualityNames[level - 1]!
+export const qualityIndex = (level: QualityLevel | 0): number => (level === 0 ? 0 : qualityNames.indexOf(level) + 1)
+export function graphicsLevels(qualities?: readonly QualityLevel[]): Level[] {
+  return ([1, 2, 3, 4] as const).filter((level) => (qualities ? qualities.includes(qualityName(level)) : level !== 4))
+}
 
 export const pixelRatioCap = (level: Level): number => caps[level]
 
@@ -21,11 +29,16 @@ const slowSeconds = 3
  * starts at Medium on a touch screen and High otherwise, and steps down once for every 3 slow seconds, never back up
  * in a visit, so a slow phone holds 30 frames a second.
  */
-export function createGraphics(options: { setting(): number; coarse: boolean }) {
+export function createGraphics(options: {
+  setting(): number
+  coarse: boolean
+  qualities?: readonly QualityLevel[] | undefined
+}) {
+  const allowed = graphicsLevels(options.qualities)
   let auto: Level = options.coarse ? 2 : 3
   const pick = (): Level => {
     const chosen = options.setting()
-    return chosen === 1 || chosen === 2 || chosen === 3 ? chosen : auto
+    return allowed.findLast((level) => level <= (chosen || auto)) ?? allowed[0] ?? 1
   }
   const level = atom<Level>(pick())
   let slow = 0

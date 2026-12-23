@@ -1,27 +1,28 @@
-import { length2D } from '@automataframework/core'
-import { Texture } from 'pixi.js'
-import { frameCounter } from '../renderer/frame-count.ts'
+import { type Renderer, length2D } from '@automataframework/core'
+import type { Texture } from 'pixi.js'
+import type { Drawn2D } from '../renderer/position.ts'
 import { paintOf } from '../renderer/color.ts'
-import { nextSprite } from '../renderer/renderer.ts'
+import { placeOf, nextSprite, started } from '../renderer/renderer.ts'
 
 // A rectangle, a circle and a line are each a white picture, stretched and coloured, so they come from the same pool
 // as the sprites and are drawn in the order they were called.
-let disc: Texture | undefined
-const circle = (): Texture => {
-  if (!disc) {
+const circle = (renderer: Renderer): Texture => {
+  const live = started(renderer)
+  if (!live.disc) {
     const picture = Object.assign(document.createElement('canvas'), { width: 64, height: 64 })
     const g = picture.getContext('2d') as CanvasRenderingContext2D
     g.fillStyle = '#ffffff'
     g.beginPath()
     g.arc(32, 32, 32, 0, Math.PI * 2)
     g.fill()
-    disc = Texture.from(picture)
-    disc.source.scaleMode = 'linear'
+    live.disc = live.pixi.Texture.from(picture)
+    live.disc.source.scaleMode = 'linear'
   }
-  return disc
+  return live.disc
 }
 
 function shape(
+  renderer: Renderer,
   texture: Texture,
   color: string,
   centerX: number,
@@ -30,8 +31,8 @@ function shape(
   height: number,
   rotation = 0,
 ): void {
-  const paint = paintOf(color)
-  const sprite = nextSprite()
+  const paint = paintOf(started(renderer).pixi.Color, color)
+  const sprite = nextSprite(renderer)
   sprite.texture = texture
   sprite.position.set(centerX, centerY)
   sprite.scale.set(width / texture.width, height / texture.height)
@@ -40,30 +41,69 @@ function shape(
   sprite.alpha = paint.alpha
 }
 
-/** Fills the box whose top left corner is x, y. */
-export function drawRect2D(x: number, y: number, width: number, height: number, color = '#ffffff'): void {
-  shape(Texture.WHITE, color, x + width / 2, y + height / 2, width, height)
-  frameCounter.count('rect')
+export function drawRect2D(renderer: Renderer, thing: Drawn2D, width: number, height: number, color?: string): void
+export function drawRect2D(
+  renderer: Renderer,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  color?: string,
+): void
+export function drawRect2D(
+  renderer: Renderer,
+  ...args: [Drawn2D, number, number, (string | undefined)?] | [number, number, number, number, (string | undefined)?]
+): void {
+  const { pixi, counter } = started(renderer)
+  const [at, width, height, color = '#ffffff'] =
+    typeof args[3] === 'number'
+      ? ([{ x: args[0] as number, y: args[1], rotation: 0 }, args[2], args[3], args[4]] as const)
+      : ([placeOf(renderer, args[0] as Drawn2D), args[1], args[2], args[3]] as const)
+  shape(renderer, pixi.Texture.WHITE, color, at.x + width / 2, at.y + height / 2, width, height, at.rotation)
+  counter.count('rect')
 }
 
-/** Fills the circle with its middle at x, y. */
-export function drawCircle2D(x: number, y: number, radius: number, color = '#ffffff'): void {
-  shape(circle(), color, x, y, radius * 2, radius * 2)
-  frameCounter.count('circle')
+export function drawCircle2D(renderer: Renderer, thing: Drawn2D, radius: number, color?: string): void
+export function drawCircle2D(renderer: Renderer, x: number, y: number, radius: number, color?: string): void
+export function drawCircle2D(
+  renderer: Renderer,
+  ...args: [Drawn2D, number, (string | undefined)?] | [number, number, number, (string | undefined)?]
+): void {
+  const [at, radius, color = '#ffffff'] =
+    typeof args[2] === 'number'
+      ? ([{ x: args[0] as number, y: args[1] }, args[2], args[3]] as const)
+      : ([placeOf(renderer, args[0] as Drawn2D), args[1], args[2]] as const)
+  shape(renderer, circle(renderer), color, at.x, at.y, radius * 2, radius * 2)
+  started(renderer).counter.count('circle')
 }
 
-/** Draws a line one pixel thick through the pixels at both ends, as if each pixel's middle were joined. */
-export function drawLine2D(x1: number, y1: number, x2: number, y2: number, color = '#ffffff'): void {
-  const dx = x2 - x1
-  const dy = y2 - y1
+/** Join pixel centres, including both endpoints. */
+export function drawLine2D(renderer: Renderer, from: Drawn2D, to: Drawn2D, color?: string): void
+export function drawLine2D(renderer: Renderer, x1: number, y1: number, x2: number, y2: number, color?: string): void
+export function drawLine2D(
+  renderer: Renderer,
+  ...args: [Drawn2D, Drawn2D, (string | undefined)?] | [number, number, number, number, (string | undefined)?]
+): void {
+  const [from, to, color = '#ffffff'] =
+    args.length === 4 || args.length === 5
+      ? ([{ x: args[0], y: args[1] }, { x: args[2], y: args[3] }, args[4]] as const)
+      : ([
+          placeOf(renderer, args[0] as Drawn2D),
+          placeOf(renderer, args[1] as Drawn2D),
+          args[2] as string | undefined,
+        ] as const)
+  const dx = to.x - from.x
+  const dy = to.y - from.y
+  const { pixi, counter } = started(renderer)
   shape(
-    Texture.WHITE,
+    renderer,
+    pixi.Texture.WHITE,
     color,
-    (x1 + x2) / 2 + 0.5,
-    (y1 + y2) / 2 + 0.5,
+    (from.x + to.x) / 2 + 0.5,
+    (from.y + to.y) / 2 + 0.5,
     length2D({ x: dx, y: dy }) + 1,
     1,
     Math.atan2(dy, dx),
   )
-  frameCounter.count('line')
+  counter.count('line')
 }

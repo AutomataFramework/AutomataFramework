@@ -1,5 +1,7 @@
 /// <reference lib="esnext.disposable" preserve="true" />
 import type { ConfigurableTrait, Entity, QueryParameter, QueryResult, World } from 'koota'
+import type { Stage } from '../view/stage.ts'
+import type { Manifest } from '../kinds/manifest.ts'
 import type { ContentKind } from '../content-set/registry.ts'
 import type { ContentSet, DeepReadonly } from '../content-set/snapshot.ts'
 import type { ScheduleName, TickPhase } from '../schedule/compile.ts'
@@ -66,11 +68,16 @@ export type SimulationView<GameState = unknown> = Reading & {
   readonly game: DeepReadonly<GameState>
   shared<Value>(key: SharedKey<Value>): DeepReadonly<Value>
 }
-export type RendererOptions = { parent: HTMLElement; canvas?: HTMLCanvasElement }
-export type Renderer = {
-  readonly plan: EnginePlan
+export type RendererOptions = {
   readonly parent: HTMLElement
   readonly canvas?: HTMLCanvasElement
+  readonly manifest?: Manifest
+  readonly pixelArt?: boolean
+  read?(path: string): Promise<Blob>
+  setStage?(stage: Stage, timeUpdate: (milliseconds: number) => void): void
+}
+export type Renderer = RendererOptions & {
+  readonly plan: EnginePlan
   readonly tickProgress: number
   readonly milliseconds: number
   beforeTick(simulation: Simulation | SimulationView): void
@@ -85,6 +92,7 @@ export type PrepareSystem<GameState = unknown> = (simulation: SimulationView<Gam
 export type DrawSystem = (renderer: Renderer) => void
 export type GroupOptions = {
   phase?: TickPhase
+  /** In a frame schedule, ['*'] includes every other group, even those added later. */
   before?: readonly string[]
   after?: readonly string[]
   when?(simulation: SimulationView): boolean

@@ -377,7 +377,7 @@ for (const backend of ['webgl2', 'webgpu']) {
               const draw = stage.draw
               stage.draw = (game, state) => {
                 // Changing a localized chip can move the HUD between two captures.
-                stage.uncovered()
+                stage.setUncoveredArea()
                 draw(game, state)
               }
               // Start just past a tick boundary so floating-point rounding cannot lose the first press.

@@ -1,4 +1,4 @@
-import type { Game, Stage, newState, step, hashState } from '@automataframework/core'
+import type { Game, OpenStage, newState, step, hashState } from '@automataframework/core'
 import type { Stage3D } from '@automataframework/3d'
 import type { modernLook3D } from '@automataframework/modern-3d'
 import type { plainData } from './plain-data.ts'
@@ -7,7 +7,7 @@ declare global {
   interface Window {
     corpus: {
       game: Game<unknown>
-      stage: Stage
+      stage: Awaited<ReturnType<OpenStage>>
       first?: string
       newState: typeof newState
       step: typeof step
@@ -85,8 +85,8 @@ export async function play({ name, timing, quality, ultra, look }: Run) {
   )?.look
   if (ultra) {
     await modern!.update({ ultra: true, touch: false, adaptive: false })
-    stage.quality!(1)
-  } else stage.quality?.(quality)
+    stage.looks!.setQuality('low')
+  } else stage.looks?.setQuality(quality === 1 ? 'low' : quality === 2 ? 'medium' : 'high')
   stage.fit(640, 360)
   const start = () => run(() => newState(game, { players: 1, seed: 20261222, ...(first && { episode: first }) }))
   let state = start()
@@ -94,7 +94,7 @@ export async function play({ name, timing, quality, ultra, look }: Run) {
     const move: [number, number] = state.tick < 8 ? [0.6, 0.8] : [0, 0]
     state = step(game, state, [{ down: state.tick === 2 ? ['jump'] : [], sticks: { move } }])
   }
-  const draw = () => stage.draw(game, state)
+  const draw = () => run(() => stage.draw(game, state))
   if (timing) {
     const finish = async () => {
       if (window.device) await window.device.queue.onSubmittedWorkDone()
@@ -128,10 +128,10 @@ export async function play({ name, timing, quality, ultra, look }: Run) {
       hashes.push(hashState(state))
     }
   })
-  if (look) stage.look!(look)
+  if (look) stage.looks!.choose(look)
   if (ultra) {
     draw()
-    stage.quality!(3)
+    stage.looks!.setQuality('high')
     draw()
     for (let i = 0; i < 119; i++) modern!.frameTime(8)
     if (modern!.frameTime(8).tier !== 'ultra') throw Error('Ultra did not activate')

@@ -175,6 +175,19 @@ function kindsFor(root: string, project: string) {
   return kinds
 }
 
+const drawing = new Set([
+  'clear2D',
+  'view2D',
+  'uncoveredView2D',
+  'screenSize',
+  'rendererName2D',
+  'frameStats',
+  'drawCircle2D',
+  'drawLine2D',
+  'drawRect2D',
+  'drawSprite2D',
+  'drawText2D',
+])
 const queries = new Set(['isDown', 'wasPressed', 'heldTicks', 'stick'])
 const replacesState = new Set(['win', 'lose', 'random', 'chance', 'timerAfter', 'timerDone', 'timerLeft', 'timerShare'])
 const families = new Set([
@@ -222,19 +235,22 @@ type Syntax = Node & {
   arguments?: Syntax[]
 }
 
-/** Step 1 follows core imports, including aliases, without touching methods on unrelated objects. */
+/** Step 1 follows core and 2D imports, including aliases, without touching methods on unrelated objects. */
 export function addSimulationArgument(source: string, report: (call: string) => void) {
   const tree = parse(source) as unknown as Syntax
   const imports = new Map<string, string>()
   for (const statement of tree.body ?? []) {
     if (
       statement.type !== 'ImportDeclaration' ||
-      !/^(?:@automataframework\/core|(?:\.\.\/)+src\/(?:index|requests\/[\w-]+)\.ts)$/.test(statement.source!.value)
+      !/^(?:@automataframework\/(?:core|2d)|(?:\.\.\/)+src\/(?:index|requests\/[\w-]+)\.ts)$/.test(
+        statement.source!.value,
+      )
     )
       continue
+    const calls = statement.source!.value === '@automataframework/2d' ? drawing : families
     for (const specifier of statement.specifiers ?? [])
-      if (!specifier.imported || families.has(specifier.imported.name))
-        imports.set(specifier.local.name, specifier.imported?.name ?? '*')
+      if (!specifier.imported || calls.has(specifier.imported.name))
+        imports.set(specifier.local.name, specifier.imported?.name ?? (calls === drawing ? '2d.*' : '*'))
   }
   if (!imports.size) return source
   const edits: Edit[] = []
@@ -260,9 +276,11 @@ export function addSimulationArgument(source: string, report: (call: string) => 
       scope = new Map(scope)
       for (const id of names)
         if (id.name) {
-          const typed = slice(source, id).match(/^\w+\s*:\s*(?:\w+\.)?(SimulationView|Simulation)\b/)?.[1]
+          const typed = slice(source, id).match(/^\w+\s*:\s*(?:\w+\.)?(SimulationView|Simulation|Renderer)\b/)?.[1]
           if (typed) scope.set(id.name, typed)
           else if (created.has(id)) scope.set(id.name, 'Simulation')
+          else if (id.name === 'renderer' && node.params?.includes(id) && !slice(source, id).includes(':'))
+            scope.set(id.name, 'Renderer')
           else if (id.name === 'simulation' && node.params?.includes(id) && !slice(source, id).includes(':'))
             scope.set(id.name, preparing ? 'SimulationView' : 'Simulation')
           else scope.delete(id.name)
@@ -270,15 +288,18 @@ export function addSimulationArgument(source: string, report: (call: string) => 
     }
     if (node.type === 'CallExpression') {
       const callee = node.callee!
-      const name = callee.name
-        ? scope.get(callee.name)
-        : scope.get(callee.object?.name ?? '') === '*'
-          ? callee.property?.name
-          : undefined
-      if (name && families.has(name)) {
+      const namespace = scope.get(callee.object?.name ?? '')
+      const name = callee.name ? scope.get(callee.name) : callee.property?.name
+      const calls = namespace === '2d.*' ? drawing : families
+      const imported = callee.name
+        ? name && (families.has(name) || drawing.has(name))
+        : (namespace === '*' || namespace === '2d.*') && name && calls.has(name)
+      if (name && imported) {
         const first = node.arguments![0]
-        const owners = [...scope].filter(
-          ([, kind]) => kind === 'Simulation' || (queries.has(name) && kind === 'SimulationView'),
+        const owners = [...scope].filter(([, kind]) =>
+          drawing.has(name)
+            ? kind === 'Renderer'
+            : kind === 'Simulation' || (queries.has(name) && kind === 'SimulationView'),
         )
         const owner = owners.length === 1 ? owners[0]![0] : undefined
         if (!first || !owners.some(([id]) => id === slice(source, first))) {
@@ -361,7 +382,9 @@ function migrate(root: string) {
   })) {
     const path = file.replaceAll('\\', '/')
     const source = changes.get(path) ?? read(join(root, path))
-    const result = addSimulationArgument(source, (call) => console.warn(path + ' needs a simulation for ' + call))
+    const result = addSimulationArgument(source, (call) =>
+      console.warn(path + ' needs a simulation or renderer for ' + call),
+    )
     if (result !== source) changes.set(path, result)
   }
   for (const [file, result] of changes) {

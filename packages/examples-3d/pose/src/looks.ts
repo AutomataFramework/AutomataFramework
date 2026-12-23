@@ -22,7 +22,7 @@ export function bothLooks(
       select(name)
       custom = ['modern', 'vintage'].includes(name) ? undefined : name
     }
-    stage.hud = () => ({ look: active() })
+    stage.hudValues = () => ({ look: active() })
     return stage
   }
   function toggle(simulation: Simulation) {

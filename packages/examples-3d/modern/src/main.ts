@@ -137,7 +137,7 @@ startGame(game, {
       limitPixelRatio(modern.modernTiers3D[tier()].pixelRatio)
     }
     const style = () => (open.active() === 'modern' ? { tier: tier() } : { look: open.active() })
-    stage.hud = () => ({ mood: stage.look3D().mood, ...style() })
+    stage.hudValues = () => ({ mood: stage.look3D().mood, ...style() })
     Object.assign(globalThis, { __automata3D: { look: open.modern, points, read, renderer, film, path, stage, tier } })
     return stage
   },

@@ -71,7 +71,7 @@ export function createApi<GameState>(own: Context, feed: ReturnType<typeof creat
     played: (): number => 0,
     /** What plays now: the tracks on each bus, each with its own level, the effects playing, and the audio clock. */
     sound: (): SoundNow => ({ time: 0, tracks: { music: [], background: [] }, effects: 0 }),
-    /** The graphics level drawn now (1 Low, 2 Medium, 3 High) and the canvas's pixels per game pixel. */
+    /** The graphics level drawn now (1 Low, 2 Medium, 3 High, 4 Ultra) and the canvas's pixels per game pixel. */
     graphics: (): { level: number; resolution: number } => ({ level: 0, resolution: 1 }),
     /** Step 10c: how the picture is shown: the scale, the canvas's box on the page, and the view in game pixels. */
     view: (): ViewNow => ({

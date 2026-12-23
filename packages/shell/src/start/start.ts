@@ -6,7 +6,6 @@ import {
   type GameDefinition,
   engineFor,
   gameFromPlan,
-  openRenderer,
   addVersionStep,
   type SavedWorld,
   type State,
@@ -33,7 +32,7 @@ import { questionScreen } from '../loading/error.ts'
 import { createAccess } from '../access/access.ts'
 import { type Credits, type PageFile, type Theme, pauseWhenAway } from '../formats/screen-schemas.ts'
 import { createFlow } from '../round/flow.ts'
-import { levelsDiffer } from '../page/graphics.ts'
+import { levelsDiffer, qualityIndex, qualityName } from '../page/graphics.ts'
 import { loadingPictures } from '../loading/art/loading-art.ts'
 import { createLoading, pickTip } from '../loading/loading.ts'
 import { showLoading } from '../loading/show.ts'
@@ -61,7 +60,7 @@ import type { SelectFile } from '../formats/game-formats.ts'
 import { createNavigator } from '../navigate/navigate.ts'
 import { createViewer } from '../replay/viewer.ts'
 import { wireReplay } from '../display/watch-session.ts'
-import { prepareStage, stageGraphics, stageHints } from '../stage/open.ts'
+import { missingStage, prepareStage, stageGraphics, stageHints } from '../stage/open.ts'
 import { nextEpisodeName } from '../round/flow.ts'
 import { nextEpisodeScreen } from '../round/next-episode.ts'
 import { createSession } from '../play/session.ts'
@@ -99,7 +98,7 @@ import { type Files, loadFiles, openBox, readBlob, readText, say } from '../file
 
 const pads = (): (Gamepad | null)[] => Array.from(globalThis.navigator.getGamepads?.() ?? [])
 export type StartOptions = ExtensionOptions & {
-  /** Open a custom renderer. Omitting this loads the 2D stage on demand. */
+  /** Open a custom stage for a game using the 3D factory. */
   stage?: OpenStage
   /** Where the game goes. The whole page by default. */
   root?: HTMLElement
@@ -124,6 +123,8 @@ export function startGame<GameState>(
   source: Game<GameState> | GameDefinition<GameState>,
   options: StartOptions = {},
 ): { events: Events; changeContent: ChangeContent } {
+  if (!options.stage && ('init' in source || !source.modules?.some((module) => module.openRenderer)))
+    throw Error(missingStage)
   const extension = extensionStart(options)
   const root = options.root ?? document.body
   const feed = createFeed()
@@ -273,20 +274,18 @@ async function begin<GameState>(
   box.append(holder)
   const browser = quietBrowser(box, document, { waitForPress: waitingForPress })
   const readAsset = (path: string): Promise<Blob> => readBlob(path).finally(() => loading.done(path))
-  const { stage, fit, thumbs, safeBox, actionRow, placedHud, clearHud } = await prepareStage(
+  const { stage, renderer, fit, thumbs, safeBox, actionRow, placedHud, clearHud } = await prepareStage(
     setup,
     options.stage,
     { manifest: pictures.stage, pixelArt: look.pixelArt, parent: box, read: readAsset },
     root === document.body,
+    plan,
   )
-  const game =
-    'init' in source
-      ? source
-      : gameFromPlan(source, plan!, await openRenderer(plan!, { parent: box, canvas: stage.canvas }))
+  const game = 'init' in source ? source : gameFromPlan(source, plan!, renderer)
   const graphics = stageGraphics(
     stage,
     setup.api,
-    () => settings.get('graphics'),
+    () => qualityIndex(settings.get('graphics')),
     () => navigator.view.get().kind === 'play',
   )
   const systemTimes = wantsDebug(location.search)
@@ -390,7 +389,7 @@ async function begin<GameState>(
   const touch = createTouchState(actions, settings, currentDevice.device, safeBox)
   thumbs(touch)
   const touchInput: Host['touchInput'] = (action, value) => session.reader?.touch(action, value, local?.touch() ?? 0)
-  stage.connect?.(touchInput)
+  stage.connect?.((action, value) => touchInput(action, typeof value === 'boolean' ? value : [...value]))
   const flow = createFlow(flowFile, { startPlaying: manifest.start === 'play' })
   const files = createSaveFiles({
     box,
@@ -535,6 +534,7 @@ async function begin<GameState>(
     fullscreen,
     sideways,
     turn,
+    qualities: stage.looks?.qualities(),
     sharpScreen: levelsDiffer(window.devicePixelRatio || 1),
     canBuzz: page.buzz !== false && deviceCanBuzz(),
     film: (where) =>
@@ -663,7 +663,7 @@ async function begin<GameState>(
     setup.api.debug = await debug.open({
       box,
       screen: () => setup.api.screen(),
-      graphics: () => ['auto', 'low', 'medium', 'high'][graphics.level.get()] ?? '',
+      graphics: () => qualityName(graphics.level.get()),
       sounds: () => sound.played(),
       systemTimes,
       changes,

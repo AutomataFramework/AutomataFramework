@@ -5,6 +5,7 @@
 </script>
 
 <script lang="ts">
+  import { graphicsLevels, qualityIndex, qualityName } from '../page/graphics.ts'
   import { menuItems } from '../lobby/menu.ts'
   import Lobby from '../lobby/Lobby.svelte'
   import Join from '../lobby/join/Join.svelte'
@@ -152,6 +153,20 @@
     <Image {item} />
   {:else if item.type === 'slider'}
     <Slider {item} value={$settings[item.setting] as number} onchange={(v) => host.set(item.setting, v as never)} />
+  {:else if item.type === 'steps' && item.setting === 'graphics'}
+    {@const choices = [0 as const, ...graphicsLevels(host.qualities)]}
+    <Steps
+      label={item.label}
+      levels={choices.map((level) => item.levels[level] ?? 'graphicsUltra')}
+      value={Math.max(
+        0,
+        choices.findIndex((level) => level === qualityIndex($settings.graphics)),
+      )}
+      onchange={(index) => {
+        const level = choices[index]
+        host.set('graphics', level ? qualityName(level) : 0)
+      }}
+    />
   {:else if item.type === 'steps'}
     <Steps
       label={item.label}

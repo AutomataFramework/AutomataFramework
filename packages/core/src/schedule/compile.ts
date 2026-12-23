@@ -35,6 +35,13 @@ export function compile<Arguments extends unknown[], View>(
   })
   for (const entry of entries)
     for (const earlier of entries) if (earlier.rank < entry.rank) entry.after.push(earlier.name)
+  // Frame boundaries must include anonymous systems and modules that register later.
+  if (name === 'onPrepare' || name === 'onDraw')
+    for (const entry of entries) {
+      const others = () => entries.filter((other) => other !== entry).map((other) => other.name)
+      if (entry.before.length === 1 && entry.before[0] === '*') entry.before = others()
+      if (entry.after.length === 1 && entry.after[0] === '*') entry.after = others()
+    }
   const groups = ordered(name, entries)
   return {
     order: Object.freeze(groups.map((entry) => entry.label)),

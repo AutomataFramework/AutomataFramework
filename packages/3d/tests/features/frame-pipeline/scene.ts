@@ -2,9 +2,10 @@ import { hostOf } from '@automataframework/core'
 import { fixtureRenderer } from '../../lib/renderer.ts'
 import type { Game } from '@automataframework/core'
 import { camera3D, drawBox3D, drawFigure3D } from '../../../src/index.ts'
-import { pose3D, spawnFigure3D, stepFigures3D } from '../../../src/scene.ts'
+import { clips3D, pose3D, rig3D, spawnFigure3D, stepFigures3D } from '../../../src/scene.ts'
 
 export const game: Game<number> = {
+  traits: [rig3D, pose3D, clips3D],
   init(_, world) {
     spawnFigure3D(world, 'hero')
     stepFigures3D(world)

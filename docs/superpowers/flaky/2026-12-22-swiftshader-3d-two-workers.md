@@ -61,3 +61,9 @@ pairs still gives 32.339 minutes with the baseline. These estimates exclude runn
 Using the ratio of total times across those five tests (2.28) puts the stale case at 34.839 minutes.
 Keeping all prior weights for missing pairs would instead give 41.907, 43.545 and 41.907 minutes.
 Check the next full run against the projections and replace the estimates with single-worker measurements.
+
+## Follow-up on 469a9e31
+
+[Run 51379194486](https://github.com/AutomataFramework/AutomataFramework/actions/runs/51379194486) ran
+`looks/tests/lighting.spec.ts` beside another worker on shard 1. Its Looks test on WebGPU reached the 420-second
+limit. Run the file alone as well, with the same assertions and limits. Check its time on the next full main run.

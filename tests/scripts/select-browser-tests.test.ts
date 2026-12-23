@@ -787,6 +787,7 @@ describe('two workers, and the tests that must run alone', () => {
     for (const file of [
       'camera/tests/controls',
       'capsule/tests/replay',
+      'looks/tests/lighting',
       'looks/tests/presets',
       'modern/tests/switch',
       'orbit/tests/rendering',

@@ -129,6 +129,7 @@ export const alone: Record<string, string> = {
   'examples-3d/camera/tests/controls.spec.ts': swiftShaderRecord,
   'examples-3d/capsule/tests/replay.spec.ts': swiftShaderRecord,
   'examples-3d/figure/tests/figure.spec.ts': swiftShaderRecord,
+  'examples-3d/looks/tests/lighting.spec.ts': swiftShaderRecord,
   'examples-3d/looks/tests/looks.spec.ts': swiftShaderRecord,
   'examples-3d/looks/tests/presets.spec.ts': swiftShaderRecord,
   'examples-3d/modern/tests/modern.spec.ts': swiftShaderRecord,

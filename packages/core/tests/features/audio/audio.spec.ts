@@ -20,6 +20,7 @@ declare global {
   interface Window {
     audio: Audio
     audioSimulation: import('../../../src/index.ts').Simulation
+    audioRenderer: import('../../../src/index.ts').Renderer
     /** The gain nodes, once the audio thread has caught up with what was last set on them. */
     settled(): Promise<Record<Bus, number>>
     /** Every gain node and sound source made, in order: the four buses come first. */
@@ -84,9 +85,10 @@ test.beforeEach(async ({ page }) => {
       view.setUint32(40, samples * 2, true)
       return bytes
     }
-    const { createAudio, createEngine, createSimulation } = await import(`${'/core.js'}`)
+    const { createAudio, createEngine, createSimulation, hostOf, openRenderer } = await import(`${'/core.js'}`)
     const { plan, content } = await createEngine().build()
     window.audioSimulation = createSimulation(plan, content, { players: 1, seed: 1 })
+    window.audioRenderer = await openRenderer(plan, { host: hostOf(window.audioSimulation.state) })
     window.audio = createAudio()
     const [master, music, effects, background] = made as [GainNode, GainNode, GainNode, GainNode]
     const context = master.context as AudioContext
@@ -439,7 +441,7 @@ test('B66: a looping marked sound renews its mark on each audible tick without r
     const { audio, wav } = window
     await audio.load('water', wav(1))
     const tick = (x: number) => {
-      listenFrom2D({ x: 0, y: 0 }, 200)
+      listenFrom2D(window.audioRenderer, { x: 0, y: 0 }, 200)
       playSound(window.audioSimulation, 'water', {
         loop: true,
         mark: 'stream',
@@ -493,7 +495,7 @@ test('B26: the left edge favours the left channel and an unplaced sound is centr
       data.setInt16(44 + index * 2, 8000 * Math.sin((index * Math.PI) / 10), true)
     await audio.load('tone', tone)
     const measure = async (placed: boolean) => {
-      listenFrom2D({ x: 0, y: 0 }, 200)
+      listenFrom2D(window.audioRenderer, { x: 0, y: 0 }, 200)
       playSound(window.audioSimulation, 'tone', { pitch: 0, ...(placed && { position2D: { x: -100, y: 0 } }) })
       audio.playQueued(window.audioSimulation)
       await until(context.currentTime + 0.15)

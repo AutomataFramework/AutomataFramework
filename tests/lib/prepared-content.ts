@@ -10,7 +10,7 @@ import { input } from '../../packages/build-3d/src/asset-intake/source.ts'
 
 const game = /^(packages\/(?:sample-3d|examples-3d\/[^/]+))\/public\/(models|textures|sounds|light)\//
 const base = 'packages/base-3d/'
-const tables = 'packages/modern-3d/tables/'
+const tables = 'packages/3d/tables/'
 const metadata = new Set(['extras', 'generator', 'copyright'])
 
 function stripped(path: string, data: Buffer) {

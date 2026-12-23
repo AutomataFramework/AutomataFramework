@@ -67,15 +67,11 @@ const scope = '@automataframework/'
 export const writtenReach: Record<string, string[]> = {
   'sample-3d': ['shell'], // The journey imports the shell's build and serve helpers.
   'examples-3d': ['characters-3d', 'build-3d', 'worlds', 'extensions', 'physics'],
-  'modern-3d': ['base-3d', 'build-3d'], // Browser fixtures load both figures and compile a sector.
-  'vintage-3d': ['base-3d', 'build-3d'], // Browser fixtures load both figures and compile a sector.
-  '3d': ['core', 'shell', 'physics'],
+  '3d': ['core', 'shell', 'physics', 'base-3d', 'build-3d'],
   physics: ['core', '3d'],
   // The choose-a-look journey replays Lantern Yard through both public adapters.
   tools: [
     'sample-3d',
-    'modern-3d',
-    'vintage-3d',
     '2d',
     '3d',
     'build-3d',
@@ -146,8 +142,8 @@ export const alone: Record<string, string> = {
   'examples-3d/sectors/tests/sectors.spec.ts': swiftShaderRecord,
   'examples-3d/troupe/tests/troupe.spec.ts': swiftShaderRecord,
   'examples-3d/world/tests/world.spec.ts': swiftShaderRecord,
-  'vintage-3d/tests/vintage-lights-shadows.spec.ts': swiftShaderRecord,
-  'vintage-3d/tests/vintage-surfaces.spec.ts': swiftShaderRecord,
+  '3d/tests/vintage/vintage-lights-shadows.spec.ts': swiftShaderRecord,
+  '3d/tests/vintage/vintage-surfaces.spec.ts': swiftShaderRecord,
   'shell/tests/journeys/characterization.spec.ts': '2026-12-22-characterization-times.md',
   'shell/tests/journeys/menus.spec.ts': '2026-12-08-menus-stick-resume-two-workers.md',
   'shell/tests/journeys/online.spec.ts': '2026-12-19-online-o7-two-workers.md',

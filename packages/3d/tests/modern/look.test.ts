@@ -1,0 +1,20 @@
+import { test, expect } from 'bun:test'
+import { modernLook3D } from '../../src/modern.ts'
+
+test('Modern loads region maps on stage preparation unless the game supplies its own', async () => {
+  const lightField = {
+    hash: new Uint8Array(32),
+    sunKeys: ['day'],
+    positions3D: [],
+    coefficients: new Float32Array(),
+    sky: new Uint8Array(),
+    bentNormals: new Int8Array(),
+    lightmaps: { hall: new Uint8Array(12) },
+  }
+  const scene = { meshes: [] }
+  const look = modernLook3D({ lightField, bakedMeshes: new Map() })
+  expect(look.id).toBe('modern')
+  await look.prepare(scene)
+  await expect(look.update({ bakedMeshes: undefined })).rejects.toThrow('Invalid RGBM PNG')
+  await look.update({ bakedMeshes: new Map() })
+})

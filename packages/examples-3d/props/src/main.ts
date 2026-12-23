@@ -1,10 +1,10 @@
-import { contactPool3D, modernMaterials3D } from '@automataframework/modern-3d'
+import { contactPool3D, modernMaterials3D } from '@automataframework/3d/modern'
 import { bothLooks } from '../../pose/src/looks.ts'
 import { azimuth, elevation } from './orbit.ts'
 import * as core from '@automataframework/core'
 import * as scene from '@automataframework/3d/scene'
 import * as studio from '@automataframework/3d'
-import { vintageBox3D, vintageLook3D } from '@automataframework/vintage-3d'
+import { vintageBox3D, vintageLook3D } from '@automataframework/3d/vintage'
 import { startGame } from '@automataframework/shell'
 import { studioShell, shortLandscape } from '../../camera/src/stage.ts'
 const at = (x: number, y: number, z: number) => ({ x, y, z })

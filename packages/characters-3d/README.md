@@ -169,8 +169,8 @@ for each figure. The controller samples the solved joint rows and advances once 
 
 ```ts
 import { clothDraw3D } from '@automataframework/characters-3d/draw'
-import { modernLook3D } from '@automataframework/modern-3d'
-import { vintageLook3D } from '@automataframework/vintage-3d'
+import { modernLook3D } from '@automataframework/3d/modern'
+import { vintageLook3D } from '@automataframework/3d/vintage'
 
 const motion = clothDraw3D(() => state.tick)
 const vintage = vintageLook3D({ cloth: motion.cloth })

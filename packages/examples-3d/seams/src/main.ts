@@ -1,5 +1,5 @@
-import { modernLook3D } from '@automataframework/modern-3d'
-import { vintageLook3D } from '@automataframework/vintage-3d'
+import { modernLook3D } from '@automataframework/3d/modern'
+import { vintageLook3D } from '@automataframework/3d/vintage'
 import { startGame } from '@automataframework/shell'
 import { motionLevel, partOf, wasPressed, defineGame, set } from '@automataframework/core'
 import { compose3D } from '@automataframework/3d/scene'

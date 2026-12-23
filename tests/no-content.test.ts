@@ -52,7 +52,7 @@ function contentProblems(paths: string[]): string[] {
     if (fixtures.test(path) || shell.test(path)) return false
     if (/^packages\/shell\/fonts\/[^/]+\.woff2$/.test(path)) return false
     if (
-      /^packages\/(base-3d\/models|modern-3d\/tables|(sample-3d|examples-3d\/[^/]+)\/public\/(models|textures|sounds|light))\//.test(
+      /^packages\/(base-3d\/models|3d\/tables|(sample-3d|examples-3d\/[^/]+)\/public\/(models|textures|sounds|light))\//.test(
         path,
       )
     )
@@ -123,7 +123,7 @@ test('RST-84 storage paths and RST-95 binary tables and light fields', () => {
   const manifest = {
     outputs: [{ path: 'light.bin', sha256: new Bun.CryptoHasher('sha256').update(bytes).digest('hex') }],
   }
-  const paths = ['packages/modern-3d/tables/lookup.bin', folder + 'light.bin', folder + 'manifest.json']
+  const paths = ['packages/3d/tables/lookup.bin', folder + 'light.bin', folder + 'manifest.json']
   expect(contentProblems(paths)).toEqual([])
   const check = () =>
     preparedProblems(paths, (path) => (path.endsWith('.json') ? Buffer.from(JSON.stringify(manifest)) : bytes))

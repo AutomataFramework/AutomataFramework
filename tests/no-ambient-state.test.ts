@@ -248,10 +248,10 @@ test('only identified legacy state remains reachable from simulations', () => {
     'let yaw',
   )
   allow('extensions/levels/schema.ts', 'Source locations for level errors', 'mutable locations')
-  allow('modern-3d/features/gpu-timing/time.ts', 'GPU profiler clock', 'performance')
-  allow('modern-3d/features/image-light/cube.ts', 'Sky texture cache', 'mutable skies')
-  allow('modern-3d/features/image-light/energy.ts', 'Integrated light lookup by roughness', 'mutable cache')
-  allow('modern-3d/features/light-clusters/bounds.ts', 'Cached cluster bounds', 'mutable bounds')
+  allow('3d/modern/tiers/time.ts', 'GPU profiler clock', 'performance')
+  allow('3d/modern/sky/cube.ts', 'Sky texture cache', 'mutable skies')
+  allow('3d/modern/sky/energy.ts', 'Integrated light lookup by roughness', 'mutable cache')
+  allow('3d/modern/lights/bounds.ts', 'Cached cluster bounds', 'mutable bounds')
   allow('sample-3d/features/settings/settings.ts', 'Sample extension list', 'mutable extensions')
   allow(
     'shell/tests/fixtures/test-game/game.ts',
@@ -259,8 +259,8 @@ test('only identified legacy state remains reachable from simulations', () => {
     'let colours',
     'let registered',
   )
-  allow('vintage-3d/features/rain/rain.ts', 'Rain particle pool', 'let particles')
-  allow('vintage-3d/features/sun-shadow/pass.ts', 'Shadow shader cache', 'mutable casters')
+  allow('3d/vintage/scene/rain.ts', 'Rain particle pool', 'let particles')
+  allow('3d/vintage/light/pass.ts', 'Shadow shader cache', 'mutable casters')
   allow('worlds/agents/links.ts', 'Agent link diagnostics', 'mutable locations')
   allow('worlds/environment/check.ts', 'Environment link diagnostics', 'mutable locations')
   allow('worlds/index.ts', 'World link check list', 'mutable worldLinks3D')

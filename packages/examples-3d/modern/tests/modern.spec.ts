@@ -2,9 +2,9 @@ import { chromium3DLaunchOptions } from '../../../../scripts/chromium-3d.ts'
 import { test, expect, type Page } from '@playwright/test'
 import { join } from 'node:path'
 import { buildModern } from '../../../../scripts/preview.ts'
-import { renderGraph3D, type ModernTier3D } from '../../../modern-3d/src/features/render-graph/graph.ts'
+import { renderGraph3D, type ModernTier3D } from '../../../3d/src/modern/frame/graph.ts'
 import type { Targets3D } from '@automataframework/3d'
-import type { modernPhase1aPipeline3D } from '@automataframework/modern-3d'
+import type { modernPhase1aPipeline3D } from '@automataframework/3d/modern'
 type Browser = typeof globalThis & {
   forward: number[]
   passes: string[]

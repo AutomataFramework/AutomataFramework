@@ -62,8 +62,10 @@ const sceneParts = new Set([
 ])
 const bakeParts = new Set(['bake', 'bake-write'])
 const drawingParts = new Set(['gpu', 'gpu-webgpu', 'gpu-webgl2', 'surfaces', 'draw', 'figure-draw', 'stage', 'look'])
+const looks = ['vintage', 'modern']
+const lookParts = looks.flatMap((look) => readdirSync(join(source, look)).map((name) => look + '/' + name))
 test('3D-6 and FIG-8 entry points stay inside their named layers', () => {
-  expect([...sceneParts, ...bakeParts, ...drawingParts].toSorted()).toEqual(layers.toSorted())
+  expect([...sceneParts, ...bakeParts, ...drawingParts, ...lookParts].toSorted()).toEqual(layers.toSorted())
   const portable = new Set(
     [
       'gpu/rows',
@@ -80,6 +82,7 @@ test('3D-6 and FIG-8 entry points stay inside their named layers', () => {
   )
   for (const file of files(source)) {
     const part = domain(file)
+    const look = looks.find((entry) => part === entry || part === entry + '.ts')
     const scene = portable.has(file) || file === join(source, 'scene.ts') || sceneParts.has(part)
     const bake = file === join(source, 'bake.ts') || bakeParts.has(part)
     if (scene || bake)
@@ -90,6 +93,10 @@ test('3D-6 and FIG-8 entry points stay inside their named layers', () => {
       if (name.startsWith('.')) {
         const path = resolve(dirname(file), name)
         const target = domain(path)
+        if (look) {
+          expect([look, 'index.ts', 'scene.ts'], file + ' imports ' + name).toContain(target)
+          continue
+        }
         expect(
           portable.has(path) ||
             sceneParts.has(target) ||
@@ -182,7 +189,7 @@ test('RST-85 the renderer needs no WebGL2 extensions', () => {
 test('RST-45 shared settings and grade data have no shader or renderer dependencies', () => {
   for (const file of files(source)) {
     for (const name of imports(file)) {
-      expect(name).not.toMatch(/(modern|vintage)-3d/)
+      expect(name).not.toMatch(/^@automataframework\/3d\/(modern|vintage)$/)
       if ([join(source, 'look/appearance-settings.ts'), join(source, 'look/grade.ts')].includes(file))
         expect(name).not.toContain('shader')
     }

@@ -2,7 +2,7 @@ import { set } from '@automataframework/core'
 import { bothLooks } from '../../pose/src/looks.ts'
 import * as studio from '@automataframework/3d'
 import * as physics from '@automataframework/physics'
-import { vintageLook3D } from '@automataframework/vintage-3d'
+import { vintageLook3D } from '@automataframework/3d/vintage'
 import { startGame } from '@automataframework/shell'
 import { at, physicsGame } from './game.ts'
 const file = async (name: string) => fetch('built/room/' + name)

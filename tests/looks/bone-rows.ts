@@ -1,7 +1,7 @@
 import { boneRows3D, framePipeline3D, openBackend3D, plainLook3D, splatSurface3D } from '../../packages/3d/src/index.ts'
 import { compose3D, readGlb3D, readRig3D, readSkin3D, remapJoints3D } from '../../packages/3d/src/scene.ts'
-import { modernLook3D } from '../../packages/modern-3d/src/index.ts'
-import { vintageCorePipeline3D } from '../../packages/vintage-3d/src/index.ts'
+import { modernLook3D } from '../../packages/3d/src/modern.ts'
+import { vintageCorePipeline3D } from '../../packages/3d/src/vintage.ts'
 import type { Result } from '../../packages/core/src/index.ts'
 
 function checked<Value>(result: Result<Value>) {

@@ -4,7 +4,7 @@ import * as core from '@automataframework/core'
 import * as scene from '@automataframework/3d/scene'
 import * as studio from '@automataframework/3d'
 import * as cast from '@automataframework/characters-3d'
-import { vintageLook3D } from '@automataframework/vintage-3d'
+import { vintageLook3D } from '@automataframework/3d/vintage'
 import { startGame } from '@automataframework/shell'
 import { sectorsKinds3D } from '@automataframework/build-3d/kinds'
 const at = (x: number, y: number, z: number) => ({ x, y, z })

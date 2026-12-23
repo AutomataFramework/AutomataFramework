@@ -102,9 +102,10 @@ test('3D-47 the flag skips the question and the terminal accepts 3D', async () =
     expect(run.shown).toHaveLength(args.length === 1 ? 1 : 0)
     expect(run.lines[0]).toContain('Made my-game, a 3D game.')
     const folder = join(cwd, 'my-game')
-    expect(readFileSync(join(folder, 'src/main.ts'), 'utf8')).toContain(
-      'openStage3D({ scene, looks: [vintage, modern] })',
-    )
+    const entry = readFileSync(join(folder, 'src/main.ts'), 'utf8')
+    expect(entry).toContain('openStage3D({ scene, looks: [vintage, modern] })')
+    expect(entry).toContain('@automataframework/3d/vintage')
+    expect(entry).toContain('@automataframework/3d/modern')
     const { dependencies } = JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8'))
     const controls = JSON.parse(readFileSync(join(folder, 'public/config/controls.json'), 'utf8'))
     expect(controls.actions.map(({ id }: { id: string }) => id)).toEqual([
@@ -120,7 +121,7 @@ test('3D-47 the flag skips the question and the terminal accepts 3D', async () =
         'name: build-a-piece',
       )
     }
-    for (const name of ['3d', 'base-3d', 'build-3d', 'modern-3d', 'vintage-3d'])
+    for (const name of ['3d', 'base-3d', 'build-3d'])
       expect(dependencies['@automataframework/' + name]).toBe(dependencies['@automataframework/core'])
     // oxlint-disable-next-line no-await-in-loop -- prepare each generated game as installation does
     await install3D(folder)

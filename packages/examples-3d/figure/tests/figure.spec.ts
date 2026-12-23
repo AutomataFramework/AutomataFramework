@@ -3,7 +3,7 @@ import { rearPoses, markLayers } from './rear.ts'
 import { automataBase3D } from '@automataframework/base-3d'
 import { test, expect, type Page } from '@playwright/test'
 import { bakeModel3D, packGlb3D } from '@automataframework/3d/bake'
-import type { vintageLook3D } from '@automataframework/vintage-3d'
+import type { vintageLook3D } from '@automataframework/3d/vintage'
 import type { clothDraw3D } from '@automataframework/characters-3d/draw'
 import { mkdtempSync, rmSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -19,7 +19,7 @@ type Studio = {
   stage: Stage3D
   yaw(): number
   inspect: ReturnType<ReturnType<typeof inspection3D>['connect']>
-  modern: ReturnType<typeof import('@automataframework/modern-3d').modernLook3D>
+  modern: ReturnType<typeof import('@automataframework/3d/modern').modernLook3D>
 }
 type Browser = typeof globalThis & {
   __automata: {

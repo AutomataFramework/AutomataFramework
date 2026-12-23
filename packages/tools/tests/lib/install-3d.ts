@@ -7,7 +7,7 @@ import { join } from 'node:path'
 export async function install3D(folder: string) {
   const modules = join(folder, 'node_modules/@automataframework')
   mkdirSync(modules, { recursive: true })
-  for (const name of ['3d', 'base-3d', 'build-3d', 'modern-3d', 'vintage-3d']) {
+  for (const name of ['3d', 'base-3d', 'build-3d']) {
     symlinkSync(join(import.meta.dirname, '../../..', name), join(modules, name), 'junction')
   }
   const copy = spawnSync('node', ['figure.js'], { cwd: folder })

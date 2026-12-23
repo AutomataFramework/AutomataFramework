@@ -3,12 +3,21 @@
 // form ends in `2D` or `3D`, as Godot names `Sprite2D` and `Node3D`: `shape2D`, `drawSprite2D`, `position2D`. A name
 // with no dimension (`screenSize`, `frameStats`) stays bare. This reads what each package gives a game and fails,
 // naming the export, when a name could be either.
-import { expect, test } from 'bun:test'
+import { afterAll, expect, test } from 'bun:test'
+import { API, SymbolFlags } from 'typescript/unstable/sync'
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 
 const packages = join(import.meta.dir, '..', 'packages')
+const api = new API()
+afterAll(() => api.close())
+const [project] = api.updateSnapshot({ openProjects: [resolve('tsconfig.json')] }).getProjects()
+
+function shadowsGlobal(name: string) {
+  const symbol = project!.checker.resolveName(name, SymbolFlags.Type | SymbolFlags.Value)
+  return symbol?.declarations.some(({ path }) => /\/lib\.es[\w.]*\.d\.ts$/.test(path))
+}
 
 /** Names that are the same in 2D and 3D, with why. Everything else carries the suffix. */
 const dimensionFree: Record<string, string> = {
@@ -97,6 +106,7 @@ const words = (name: string): string[] =>
 export function nameProblems(folder: string, names: string[]): string[] {
   const dimension = folder === '2d' ? '2D' : folder === '3d' ? '3D' : null
   return names.flatMap((name) => {
+    if (shadowsGlobal(name)) return [`@automataframework/${folder} shadows the TypeScript global "${name}".`]
     if (Object.hasOwn(dimensionFree, name)) return []
     if (dimension !== null) {
       if (name.endsWith(dimension)) return []
@@ -113,8 +123,9 @@ export function nameProblems(folder: string, names: string[]): string[] {
 }
 
 test('every name a package gives a game says 2D or 3D when it could be either', () => {
+  const entries = ['index.ts', 'scene.ts', 'bake.ts', 'kinds.ts', 'play.ts', 'vintage.ts', 'modern.ts', 'render.ts']
   const problems = readdirSync(packages).flatMap((folder) => {
-    return ['index.ts', 'scene.ts', 'bake.ts', 'kinds.ts', 'play.ts'].flatMap((entry) => {
+    return entries.flatMap((entry) => {
       const index = join(packages, folder, 'src', entry)
       if (!existsSync(index)) return []
       const names = exportsOf(readFileSync(index, 'utf8'), index)
@@ -215,7 +226,15 @@ const entryNames3D = (entry: string) => {
   return exportsOf(readFileSync(path, 'utf8'), path)
 }
 
-test('both 3D entries expose public values and types to the naming check', () => {
+test('a public alias cannot hide a TypeScript global', () => {
+  expect(nameProblems('core', exportsOf('export type { Selection as Pick }'))).toEqual([
+    '@automataframework/core shadows the TypeScript global "Pick".',
+  ])
+})
+
+test('3D entries expose public values and types to the naming check', () => {
+  expect(entryNames3D('vintage.ts')).toEqual(expect.arrayContaining(['vintageLook3D', 'VintageSettings3D']))
+  expect(entryNames3D('modern.ts')).toEqual(expect.arrayContaining(['modernLook3D', 'ModernLookOptions3D']))
   const drawing = entryNames3D('index.ts')
   expect(drawing).toEqual(expect.arrayContaining(['openStage3D', 'Stage3D', 'drawScene3D', 'GraphicsBackend3D']))
   const scene = entryNames3D('scene.ts')

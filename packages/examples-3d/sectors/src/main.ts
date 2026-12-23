@@ -1,9 +1,9 @@
-import { lightingMoods3D, lantern3D, contactPool3D } from '@automataframework/modern-3d'
+import { lightingMoods3D, lantern3D, contactPool3D } from '@automataframework/3d/modern'
 import { bothLooks } from '../../pose/src/looks.ts'
 import * as core from '@automataframework/core'
 import * as scene from '@automataframework/3d/scene'
 import * as studio from '@automataframework/3d'
-import { vintageBox3D, vintageLook3D, vintageInspection3D, type VintageSettings3D } from '@automataframework/vintage-3d'
+import { vintageBox3D, vintageLook3D, vintageInspection3D, type VintageSettings3D } from '@automataframework/3d/vintage'
 import { startGame } from '@automataframework/shell'
 import { shortLandscape, studioShell } from '../../camera/src/stage.ts'
 const at = (x: number, y: number, z: number) => ({ x, y, z })

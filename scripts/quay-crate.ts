@@ -1,4 +1,4 @@
-import { vintageBox3D } from '../packages/vintage-3d/src/features/look/box.ts'
+import { vintageBox3D } from '../packages/3d/src/vintage/look/box.ts'
 import { pack } from '../packages/3d/src/bake-write/write.ts'
 import { writePng } from '../packages/build-3d/src/pictures/png.ts'
 

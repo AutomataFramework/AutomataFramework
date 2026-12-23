@@ -38,8 +38,10 @@ describe('primaryRoute', () => {
   })
   test('maps Step 23 packages and the active previews', () => {
     const routes = {
-      'vintage-3d': 'looks',
-      'modern-3d': 'modern',
+      '3d/src/vintage': 'looks',
+      '3d/tests/vintage': 'looks',
+      '3d/src/modern': 'modern',
+      '3d/tests/modern': 'modern',
       'base-3d': 'figure',
       'characters-3d': 'figure',
       'build-3d': 'sectors',
@@ -121,7 +123,7 @@ describe('primaryRoute', () => {
     expect(primaryRoute(['scripts/check-base-figure-3d.ts'])).toBe('/figure/')
     expect(primaryRoute(['packages/3d/package.json', 'packages/examples-3d/pose/tests/reach.spec.ts'])).toBe('/pose/')
     expect(primaryRoute(['packages/examples-3d/capsule/tests/replay.spec.ts'])).toBe('/capsule/')
-    const changed = ['packages/sample-3d/src/game.ts', 'packages/vintage-3d/src/index.ts']
+    const changed = ['packages/sample-3d/src/game.ts', 'packages/3d/src/vintage.ts']
     expect(primaryRoute(changed, `Text\r\n${override}\r\nMore`)).toBe('/camera/')
     expect(primaryRoute(changed, `Mention ${override}`)).toBe(primaryRoute(changed))
     expect(primaryRoute(changed, '<!-- automata-preview-route: //elsewhere/ -->')).toBe(primaryRoute(changed))
@@ -159,7 +161,7 @@ describe('pullPreview', () => {
     const request = spyOn(globalThis, 'fetch')
       .mockResolvedValueOnce(Response.json({ body: 'Text', changed_files: 101 }))
       .mockResolvedValueOnce(Response.json(full))
-      .mockResolvedValueOnce(Response.json([{ filename: 'packages/vintage-3d/a.ts' }]))
+      .mockResolvedValueOnce(Response.json([{ filename: 'packages/3d/src/vintage/scene/a.ts' }]))
       .mockResolvedValueOnce(Response.json({ body: override, changed_files: 0 }))
       .mockResolvedValueOnce(Response.json([]))
       .mockRejectedValue(new Error('unexpected request'))

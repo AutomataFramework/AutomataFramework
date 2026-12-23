@@ -12,7 +12,7 @@ const ownSource: Plugin = {
     if (id === '@automataframework/art/pixels') return `${packages}art/src/pixels/index.ts`
     const extension = /^@automataframework\/extensions\/(.+)$/.exec(id)
     if (extension) return `${packages}extensions/src/entries/${extension[1]}.ts`
-    const own = /^@automataframework\/([^/]+)(?:\/(browser|scene|kit|draw|kinds))?$/.exec(id)
+    const own = /^@automataframework\/([^/]+)(?:\/(browser|scene|vintage|modern|kit|draw|kinds))?$/.exec(id)
     return own ? `${packages}${own[1]}/src/${own[2] ?? 'index'}.ts` : null
   },
 }

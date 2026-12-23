@@ -1,6 +1,6 @@
 import type { Game, OpenStage, newState, step, hashState } from '@automataframework/core'
 import type { Stage3D } from '@automataframework/3d'
-import type { modernLook3D } from '@automataframework/modern-3d'
+import type { modernLook3D } from '@automataframework/3d/modern'
 import type { plainData } from './plain-data.ts'
 
 declare global {

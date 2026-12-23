@@ -8,15 +8,15 @@ Use `stage.look('plain')` or `stage.look('automata')` to switch between the buil
 
 ## Switch presets
 
-The stage accepts a `FramePipeline3D` for each lighting model. [Vintage](../vintage-3d/README.md)
-provides retro lighting and [Modern](../modern-3d/README.md) provides physical lighting.
+The stage accepts a `FramePipeline3D` for each lighting model. [Vintage](vintage.md)
+provides retro lighting and [Modern](modern.md) provides physical lighting.
 The frozen `lookPresets3D` object holds both defaults.
 Pass only the adapters your game uses. To compare both, open `/looks/` or set up the stage as follows.
 
 ```ts
 import { lookSettings3D, openStage3D } from '@automataframework/3d'
-import { vintageLook3D } from '@automataframework/vintage-3d'
-import { modernLook3D } from '@automataframework/modern-3d'
+import { vintageLook3D } from '@automataframework/3d/vintage'
+import { modernLook3D } from '@automataframework/3d/modern'
 
 const looks = [vintageLook3D(), modernLook3D()]
 const look = lookSettings3D('vintage', { mood: 'dusk' })

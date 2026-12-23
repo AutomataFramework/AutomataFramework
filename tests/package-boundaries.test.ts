@@ -92,3 +92,19 @@ test('the public sectors kinds entry has no transitive Node imports', async () =
   expect(sectorsKinds3D.sectors3D).toBe(scene.sectorsSchema3D)
   expect(plan.sectors3D).toBe(scene.sectors3D)
 })
+
+for (const look of ['modern', 'vintage']) {
+  test('RST-85 ' + look + ' uses only core outside 3D and avoids browser globals', () => {
+    const source = join(packages, '3d/src')
+    const files = [...new Bun.Glob(look + '/**/*.ts').scanSync(source), look + '.ts']
+    expect(files.length).toBeGreaterThan(1)
+    expect(readdirSync(join(source, look))).not.toContain('colour-tables')
+    for (const file of files) {
+      const path = join(source, file)
+      const text = readFileSync(path, 'utf8')
+      expect(text, file).not.toMatch(/quantise|getExtension|\b(document|window|navigator)\b|node:/)
+      for (const { value } of references(path, text))
+        if (!value.startsWith('.')) expect(value, file).toBe('@automataframework/core')
+    }
+  })
+}

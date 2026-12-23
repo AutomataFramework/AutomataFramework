@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test'
 
-import { holdsPlace } from '../../../src/features/hint-hold/hold.ts'
-import { markerPlace } from '../../../src/features/hint-place/place.ts'
-import { type Rect, gapBetween } from '../../../src/features/touch-places/places.ts'
+import { holdsPlace } from '../../../src/hint-layout/hold.ts'
+import { markerPlace } from '../../../src/hint-layout/place.ts'
+import { type Rect, gapBetween } from '../../../src/touch-layout/places.ts'
 
 /** The room a thing takes under its marker: the marker's centre, `size` px each way. */
 const room = ({ x, y }: { x: number; y: number }, size: number): Rect => ({

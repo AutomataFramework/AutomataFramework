@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import { defaultBindings, type Controls } from '@automataframework/core'
 import { readInputs } from '@automataframework/core/browser'
-import { watchDrag } from '../../../src/features/look-drag/drag.ts'
+import { watchDrag } from '../../../src/play-input/drag.ts'
 
 const controls: Controls = {
   format: 1,

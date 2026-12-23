@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test'
 import { atom } from 'nanostores'
-import type { Host, View } from '../../../src/features/host/host.ts'
-import type { PadCommand } from '../../../src/features/remap/pad.ts'
-import { createRootInput } from '../../../src/features/root-input/input.ts'
+import type { Host, View } from '../../../src/host/host.ts'
+import type { PadCommand } from '../../../src/remap/pad.ts'
+import { createRootInput } from '../../../src/root/input.ts'
 
 // Each column is the command sent in play, on a screen, in a dialog, in replay and while capturing a key.
 const states = ['play', 'screen', 'dialog', 'replay', 'capturing'] as const

@@ -17,10 +17,10 @@ import {
   setTapFor,
   setTap,
   stickWayWord,
-} from '../../../src/features/remap/remap.ts'
-import { shellLanguages } from '../../../src/features/languages/languages.ts'
-import { createWords } from '../../../src/features/words/words.ts'
-import { createPadReader } from '../../../src/features/remap/pad.ts'
+} from '../../../src/remap/remap.ts'
+import { shellLanguages } from '../../../src/words/languages.ts'
+import { createWords } from '../../../src/words/words.ts'
+import { createPadReader } from '../../../src/remap/pad.ts'
 
 const two = [
   { keys: { jump: ['Space'], fire: ['KeyF'] }, pad: { jump: ['button:0'], fire: ['button:2'] }, tap: [] },

@@ -1,9 +1,9 @@
 // `@automataframework/shell/vite`: the framework's Vite plugins, for a game's `vite.config.ts`. Formats may change.
-import { roomLoader } from './features/room-loader/plugin.ts'
+import { roomLoader } from './files/plugin.ts'
 import type { Plugin } from 'vite'
-import { keepDebugLicence } from './features/debug/licence.ts'
-import { liveContent } from './features/live/plugin.ts'
-import { automata as words } from './features/words/plugin.ts'
+import { keepDebugLicence } from './debug/licence.ts'
+import { liveContent } from './live/plugin.ts'
+import { automata as words } from './words/plugin.ts'
 
 /**
  * The game's own words (see `words/plugin.ts`), the `?debug` library's licence kept in the game's build, and, with

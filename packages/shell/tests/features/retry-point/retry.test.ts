@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import { type Game, createContext, provide, release, createSaves, newState, lose } from '@automataframework/core'
 import { canAutosave } from '../../../../extensions/src/entries/levels.ts'
-import { retryPoint } from '../../../src/features/retry-point/retry.ts'
+import { retryPoint } from '../../../src/play/retry.ts'
 
 test('E14: Retry respects the game autosave hook and always rejects outcomes', () => {
   const own = createContext()

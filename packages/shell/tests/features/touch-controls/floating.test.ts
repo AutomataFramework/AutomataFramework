@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
-import { stickPlace, stickTakes } from '../../../src/features/floating-stick/floating.ts'
-import { stickPush } from '../../../src/features/touch-places/push.ts'
+import { stickPlace, stickTakes } from '../../../src/touch-controls/floating.ts'
+import { stickPush } from '../../../src/touch-layout/push.ts'
 
 test('every home quadrant takes edge and centre presses even on short stages', () => {
   for (const box of [

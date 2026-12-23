@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test'
 import { mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { cli, templateGame } from '../../lib/tools.ts'
-import { gate } from '../../../src/features/commands/check.ts'
+import { gate } from '../../../src/export/check.ts'
 import { cameras3D, orbitCamera3D } from '../../../../3d/src/scene.ts'
 import { cameras } from '../../../../3d/tests/fixtures/cameras/cameras.ts'
 

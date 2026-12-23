@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { createSettings } from '../../../src/features/settings/settings.ts'
+import { createSettings } from '../../../src/settings/settings.ts'
 
 // The shell's own words in every language beyond English (step 7, criterion 4): each pack has every word English
 // has, no other, none empty, and the same `{name}` places in each.

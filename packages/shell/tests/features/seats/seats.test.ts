@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { createSeats, leaveTime } from '../../../src/features/seats/seats.ts'
+import { createSeats, leaveTime } from '../../../src/local-input/seats.ts'
 
 const pad = { pad: 2 }
 const keys = { keys: 0 }

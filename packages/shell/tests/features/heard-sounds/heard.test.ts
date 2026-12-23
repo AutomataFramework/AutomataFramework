@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import type { Heard } from '@automataframework/core'
-import { heardSounds } from '../../../src/features/heard-sounds/heard.ts'
+import { heardSounds } from '../../../src/sound-marks/heard.ts'
 
 function check(item: Heard, angle: number, side: string) {
   let spoken = ''

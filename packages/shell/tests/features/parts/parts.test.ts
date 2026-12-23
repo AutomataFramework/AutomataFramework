@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { createParts } from '../../../src/features/parts/parts.ts'
+import { createParts } from '../../../src/parts/parts.ts'
 import { handClock } from '../../lib/hand-clock.ts'
 
 test('a pop-up shows its words and leaves by itself after 5 seconds', () => {

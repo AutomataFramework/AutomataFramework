@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { noticeRoom, priority, placeNotice } from '../../../src/features/notice-room/room.ts'
+import { noticeRoom, priority, placeNotice } from '../../../src/dialogs/room.ts'
 test('B76 · the top lane gives way to a side, never below the player', () => {
   const stage = { left: 0, top: 0, right: 640, bottom: 183 }
   const player = { left: 298, top: 70, right: 342, bottom: 114 }

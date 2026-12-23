@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { dropped } from '../../../src/features/touch-drop/dropped.ts'
+import { dropped } from '../../../src/touch-layout/dropped.ts'
 import {
   type Placed,
   drawnBox,
@@ -8,7 +8,7 @@ import {
   grown,
   pauseOf,
   shown,
-} from '../../../src/features/touch-places/places.ts'
+} from '../../../src/touch-layout/places.ts'
 
 // Critic C, I1 (criterion 16): where `shown` draws the layout smaller, a drag and a move button are judged by what is
 // drawn. Six buttons, "Help with buttons" on (+2), the example's 640 by 212 box: the layout is shown a level smaller.

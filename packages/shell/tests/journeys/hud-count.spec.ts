@@ -1,7 +1,7 @@
 // Step 10a, criteria 12 and 13: a HUD count of pictures (filled for what you have, outlines for the rest, past 5 one
 // picture and the number) read aloud as "2 of 3", and text chips that show ticks as time and numbers in the language on.
 // The test game's own HUD is left as it is; each case plays a copy with the items it needs.
-import { gapBetween } from '../../src/features/touch-places/places.ts'
+import { gapBetween } from '../../src/touch-layout/places.ts'
 import type { Page } from '@playwright/test'
 import { changeFile, expect, frames, open, ownCopy, screenIs, test } from '../lib/fixture.ts'
 

@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
-import type { SafeBox } from '../../../src/features/safe-box/safe-box.ts'
-import { watchUncovered } from '../../../src/features/uncovered-view/watch.ts'
+import type { SafeBox } from '../../../src/page/safe-box.ts'
+import { watchUncovered } from '../../../src/display/watch.ts'
 
 test('G2, G8: intersect fractional safe and canvas edges once, in game box pixels', () => {
   const published: SafeBox[] = []

@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { costliest } from '../../../src/features/commands/smooth.ts'
+import { costliest } from '../../../src/play-commands/smooth.ts'
 
 const sample = (drawMs: number, calls: Record<string, number>) => ({
   fps: 20,

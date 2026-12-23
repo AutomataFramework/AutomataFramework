@@ -1,7 +1,7 @@
 // Where the pop-ups sit (criterion 18): at the bottom middle, between the on-screen controls when there is room for them
 // there, else full width and above the controls; a control high up is never in the way. Boxes are in page pixels.
 import { expect, test } from 'bun:test'
-import { popupsPlace } from '../../../src/features/parts/place.ts'
+import { popupsPlace } from '../../../src/parts/place.ts'
 
 const box = (left: number, top: number, width: number, height: number) => ({
   left,

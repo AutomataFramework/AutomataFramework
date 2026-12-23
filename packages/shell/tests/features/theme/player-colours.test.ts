@@ -1,7 +1,7 @@
 // The colours that matter follow the palette (owner 2026-12-08): a game reads the players' colours for the palette that
 // is on, and hears when the player changes it. Normal gives the theme's own colours, unchanged.
 import { expect, test } from 'bun:test'
-import { lookOf, playerColours, showPlayers, softLook } from '../../../src/features/theme/default.ts'
+import { lookOf, playerColours, showPlayers, softLook } from '../../../src/theme/default.ts'
 
 const theme = {
   format: 1 as const,

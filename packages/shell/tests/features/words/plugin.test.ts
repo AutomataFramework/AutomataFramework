@@ -6,7 +6,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFil
 import { join } from 'node:path'
 import { build } from 'vite'
 import { automata } from '../../../src/vite.ts'
-import { wordsGlobal } from '../../../src/features/words/words.ts'
+import { wordsGlobal } from '../../../src/words/words.ts'
 
 const repo = join(import.meta.dir, '../../../../..')
 

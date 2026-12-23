@@ -1,0 +1,176 @@
+{
+  "shell": {
+    "lib": [],
+    "formats": ["setting-names", "formats/formats.ts:screen-schemas.ts", "game-formats/formats.ts:game-formats.ts"],
+    "remap": ["remap"],
+    "local-input": ["local-input", "seats", "player-chip"],
+    "theme": ["theme"],
+    "dialogs": [
+      "scroll-bar",
+      "position-dots/PositionDots.svelte:position-dots/PositionDots.svelte",
+      "modals",
+      "progress/Progress.svelte:progress/Progress.svelte",
+      "notice-room",
+      "notices"
+    ],
+    "settings": ["settings"],
+    "touch-layout": ["edge-pointer", "touch-arcs", "touch-places", "touch-drop", "touch-aside"],
+    "page": ["safe-box", "graphics", "page", "top-bar"],
+    "parts": ["parts"],
+    "words": ["words", "letters", "languages"],
+    "signal-colours": ["signal-colours"],
+    "turns": ["press-to-start", "turn", "turn-card"],
+    "devices": ["device", "rumble", "motion-port"],
+    "events": ["bus", "pause-holders", "hint-row"],
+    "sound": ["sound", "mixdown", "speech"],
+    "frames": ["shows", "hud-show/show.ts:hud/show.ts", "shown-frame"],
+    "access": ["access"],
+    "online": ["online-port", "online-play"],
+    "room": ["room-session"],
+    "host": ["host"],
+    "touch-controls": ["floating-stick", "touch-controls"],
+    "film-layer": ["film-layer", "frame-copy"],
+    "replay": [
+      "fold/Section.svelte:fold/Section.svelte",
+      "fold/drop.ts:fold/drop.ts",
+      "fold/open.ts:fold/open.ts",
+      "replay"
+    ],
+    "film": ["film"],
+    "feedback": [
+      "feel/Feel.svelte:feel/Feel.svelte",
+      "feel/feel.ts:feel/feel.ts",
+      "level-fade/LevelFade.svelte:level-fade/LevelFade.svelte",
+      "level-fade/fade.ts:level-fade/fade.ts",
+      "signpost/Signpost.svelte:signpost/Signpost.svelte"
+    ],
+    "loading": [
+      "error",
+      "loading-art/Picture.svelte:art/Picture.svelte",
+      "loading",
+      "loading-art/loading-art.ts:art/loading-art.ts"
+    ],
+    "startup": ["startup", "preload"],
+    "hud-bar": [
+      "frame-counter",
+      "hud-count",
+      "clear-row",
+      "hud-bar/HudBar.svelte:bar/HudBar.svelte",
+      "hud-bar/Temporary.svelte:bar/Temporary.svelte",
+      "hud-bar/temporary.css:bar/temporary.css",
+      "hit-marks/HitMarks.svelte:hit-marks/HitMarks.svelte",
+      "hit-marks/point.ts:hit-marks/point.ts"
+    ],
+    "rings": ["ring-room", "ring-wings", "ring-fit", "ring-layout"],
+    "sound-marks": ["sound-badge/Badge.svelte:sound-badge/Badge.svelte", "heard-sounds", "sound-marks"],
+    "hud": [
+      "goal-marks",
+      "hud-slots",
+      "hud-words/Words.svelte:hud-words/Words.svelte",
+      "hud-values",
+      "select-button",
+      "hud"
+    ],
+    "notices": ["notice-lane"],
+    "live": ["card-place", "live", "live-card"],
+    "hints": ["pad-pictures", "banner-hints", "hint-pages"],
+    "controls-banner": ["controls-banner"],
+    "hint-layout": ["strip", "hint-place", "hint-hold", "hint-list"],
+    "action-hints": [
+      "hint-markers",
+      "hint-look",
+      "hint-button/HintButton.svelte:hint-button/HintButton.svelte",
+      "action-hints"
+    ],
+    "controls": ["capture", "controls-screen"],
+    "player-controls": ["player-controls"],
+    "saves": [
+      "save-picture",
+      "saves-screen/SaveCard.svelte:saves-screen/SaveCard.svelte",
+      "saves-screen/SavingSign.svelte:saves-screen/SavingSign.svelte",
+      "saves-screen/files.ts:saves-screen/files.ts",
+      "saves-screen/played.ts:saves-screen/played.ts",
+      "saves-screen/saves-screen.ts:saves-screen/saves-screen.ts",
+      "saves-screen/short.css:saves-screen/short.css",
+      "saves-screen/sign.ts:saves-screen/sign.ts",
+      "save-choice/SaveChoice.svelte:save-choice/SaveChoice.svelte",
+      "save-buttons/SaveButtons.svelte:save-buttons/SaveButtons.svelte"
+    ],
+    "rows": [
+      "row-notes/RowNote.svelte:row-notes/RowNote.svelte",
+      "slider/Slider.svelte:slider/Slider.svelte",
+      "access-rows/AccessRows.svelte:access-rows/AccessRows.svelte"
+    ],
+    "lobby": ["join/Join.svelte:join/Join.svelte", "lobby"],
+    "focus": ["focus-moves"],
+    "credits": [
+      "credits",
+      "resume-count/ResumeCount.svelte:resume-count/ResumeCount.svelte",
+      "resume-count/count.ts:resume-count/count.ts"
+    ],
+    "subtitles": ["subtitle-room", "subtitles"],
+    "round": ["flow", "next-episode", "plus-offer", "speed", "round"],
+    "screens": ["screens"],
+    "selection": ["tab-strip", "select-stack", "select-menu/GameScreens.svelte:select-menu/GameScreens.svelte"],
+    "dialogue": [
+      "dialogue-box/DialogueBox.svelte:dialogue-box/DialogueBox.svelte",
+      "story-overlays/StoryOverlays.svelte:story-overlays/StoryOverlays.svelte"
+    ],
+    "overlays": [
+      "extension-overlays/ExtensionOverlays.svelte:extension-overlays/ExtensionOverlays.svelte",
+      "play-overlays/PlayOverlays.svelte:play-overlays/PlayOverlays.svelte"
+    ],
+    "root": ["root-input", "root"],
+    "play-input": ["look-drag", "pointer", "play-input", "wheel-input"],
+    "play": ["retry-point", "episode-run", "play"],
+    "navigation": ["ask-first", "navigation-options", "room-navigation"],
+    "navigate": ["navigate", "screen-focus"],
+    "game-port": ["story-port", "game-port"],
+    "debug": ["debug-frame", "debug-rows", "debug"],
+    "display": ["uncovered-view", "fit", "watch/watch.ts:watch-session.ts"],
+    "api": ["api", "downloads", "make-host"],
+    "files": ["load-files", "room-loader"],
+    "first-steps": ["full-gate", "first-steps", "kit"],
+    "stage": ["extension-start", "story-start", "stage-open"],
+    "start": ["start"]
+  },
+  "tools": {
+    "lib": ["command-packs/types.ts:command-types.ts"],
+    "check-models": [
+      "check/models.ts",
+      "check/bake.ts",
+      "check/read-model.ts",
+      "check/worlds.ts",
+      "check/physics.ts",
+      "check/shapes.ts",
+      "check/shell.ts:packages/shell.ts"
+    ],
+    "check-look": ["check/contrast.ts", "check/home-screen.ts", "check/layout.ts"],
+    "check-words": [
+      "check/words.ts",
+      "check/player-words.ts",
+      "check/players.ts",
+      "check/skills.ts:packages/skills.ts"
+    ],
+    "check-content": [
+      "check/extensions.ts:packages/extensions.ts",
+      "check/hud.ts",
+      "check/rules.ts",
+      "check/sections.ts",
+      "check/systems.ts",
+      "check/start.ts",
+      "pixel-art",
+      "keys"
+    ],
+    "export": ["github", "commands/link.ts", "commands/check.ts", "commands/bake.ts", "commands/content.ts"],
+    "play-commands": [
+      "browser",
+      "commands/play.ts",
+      "commands/record.ts",
+      "commands/replay.ts",
+      "commands/shot.ts",
+      "commands/smooth.ts"
+    ],
+    "commands": ["commands/builtins.ts", "commands/registry.ts", "commands/mcp.ts", "command-packs/packs.ts"]
+  }
+}

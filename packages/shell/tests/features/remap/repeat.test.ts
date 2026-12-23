@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { createRepeater, repeatDelayMs, repeatEveryMs } from '../../../src/features/remap/repeat.ts'
+import { createRepeater, repeatDelayMs, repeatEveryMs } from '../../../src/remap/repeat.ts'
 
 test('a held direction waits 0.8 s, then repeats every 0.05 s', () => {
   expect(repeatDelayMs).toBe(800)

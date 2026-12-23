@@ -7,7 +7,7 @@ import { blownUp } from '../packages/art/tests/features/clean/blown-up.ts'
 import { checkPixelArt } from '../packages/art/src/pixels/index.ts'
 import { decodePng, encodePng } from '../packages/art/src/lib/png.ts'
 import { prepareAsset3D } from '../packages/build-3d/src/index.ts'
-import { gate } from '../packages/tools/src/features/commands/check.ts'
+import { gate } from '../packages/tools/src/export/check.ts'
 
 test('asset prepare and the build gate reject a marked 2,000-colour picture until make-art cleans it offline', async () => {
   const root = mkdtempSync(join(tmpdir(), 'pixel-game-'))

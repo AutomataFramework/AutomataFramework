@@ -1,4 +1,4 @@
-import type { Flow } from '../../../src/features/formats/formats.ts'
+import type { Flow } from '../../../src/formats/screen-schemas.ts'
 
 /** Where the player is: on a screen, playing, or being asked a question over either. */
 export type Place = {

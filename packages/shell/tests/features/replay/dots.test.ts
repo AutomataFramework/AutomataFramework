@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { dotsFor } from '../../../src/features/replay/dots.ts'
+import { dotsFor } from '../../../src/replay/dots.ts'
 
 test('a round that marked nothing has a plain line', () => {
   expect(dotsFor([], 0, 600, 300)).toEqual([])

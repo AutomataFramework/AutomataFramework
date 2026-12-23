@@ -1,7 +1,7 @@
 // Criterion 11a: where each sound of a round goes in its video.
 import type { Ask } from '@automataframework/core'
 import { expect, test } from 'bun:test'
-import { mixDown, soundPlan } from '../../../src/features/mixdown/mixdown.ts'
+import { mixDown, soundPlan } from '../../../src/sound/mixdown.ts'
 
 const tune = (id: string): Ask => ({ track: 'music', id, options: {} })
 const levels = { master: 0.5, music: 0.4, effects: 0.8, background: 0.2 }

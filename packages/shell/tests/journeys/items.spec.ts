@@ -1,4 +1,4 @@
-import { firstPlaces } from '../../src/features/touch-places/places.ts'
+import { firstPlaces } from '../../src/touch-layout/places.ts'
 import {
   test,
   expect,

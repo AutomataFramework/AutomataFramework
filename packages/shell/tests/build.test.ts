@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { build } from 'vite'
-import { liveLanguages, liveWord } from '../src/features/live-card/words.ts'
+import { liveLanguages, liveWord } from '../src/live/words.ts'
 import { buildTestGame } from './lib/test-game.ts'
 
 const shell = fileURLToPath(new URL('../', import.meta.url))

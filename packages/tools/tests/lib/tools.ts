@@ -4,8 +4,8 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
-import { main } from '../../src/features/commands/registry.ts'
-import { mcpServer } from '../../src/features/commands/mcp.ts'
+import { main } from '../../src/commands/registry.ts'
+import { mcpServer } from '../../src/commands/mcp.ts'
 
 // Bun and Playwright both run these helpers, so the repo is found from the file's own address.
 const repo = fileURLToPath(new URL('../../../../', import.meta.url))

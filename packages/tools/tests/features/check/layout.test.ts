@@ -4,7 +4,7 @@
 import { expect, test } from 'bun:test'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { folderFor, layoutProblems } from '../../../src/features/check/layout.ts'
+import { folderFor, layoutProblems } from '../../../src/check-look/layout.ts'
 import { cli, templateGame } from '../../lib/tools.ts'
 
 const read = (file: string): { content: { id: string; kind: string; path: string }[] } =>

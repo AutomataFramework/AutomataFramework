@@ -1,12 +1,6 @@
 import { expect, test } from 'bun:test'
 import { atom } from 'nanostores'
-import {
-  askFlashing,
-  askLanguage,
-  runSteps,
-  tellSlowDevice,
-  waitSideways,
-} from '../../../src/features/startup/startup.ts'
+import { askFlashing, askLanguage, runSteps, tellSlowDevice, waitSideways } from '../../../src/startup/startup.ts'
 
 const settingsWith = (start: { languagePicked: boolean; flashSeen: boolean; gpuNoted?: boolean }) => {
   const all = { gpuNoted: false, ...start }

@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import { atom } from 'nanostores'
-import { guessNext } from '../../../src/features/preload/guess.ts'
-import { preparePick } from '../../../src/features/preload/prepare.ts'
+import { guessNext } from '../../../src/startup/guess.ts'
+import { preparePick } from '../../../src/startup/prepare.ts'
 
 // Step 9 criteria 12 and 13: the guess is the menu's own main button; the pick is made once, while nothing else is
 // done, and made fresh when what it was made from changes.

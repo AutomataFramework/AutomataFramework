@@ -46,7 +46,21 @@ function sourceEdges(name: string, edges: Map<string, string[]>, problems: strin
     file.replaceAll('\\', '/'),
   )
   const owner = (file: string) => file.slice(root.length).split('/')[0]!
-  if (['characters-3d', 'physics', 'worlds', 'core', 'extensions', '2d', 'art', '3d', 'build-3d'].includes(name))
+  if (
+    [
+      'characters-3d',
+      'physics',
+      'worlds',
+      'core',
+      'extensions',
+      '2d',
+      'art',
+      '3d',
+      'build-3d',
+      'shell',
+      'tools',
+    ].includes(name)
+  )
     expect(order, name).toBeDefined()
   if (order)
     expect([...new Set(files.filter((file) => file.slice(root.length).includes('/')).map(owner))].toSorted()).toEqual(
@@ -97,17 +111,23 @@ test('moving a file changes only module specifiers, including type and dynamic i
     "export * from './a/item.ts'\nconst text='./a/item.ts'\ntype Item=import('./a/item.ts').Item\nconst load=()=>import('./a/item.ts')"
   expect(rewrite('main.ts', source, moves)).toBe(source.replaceAll('./a/', './b/').replace("text='./b/", "text='./a/"))
 })
-test('Tailwind sources resolve and generate the same classes across moves', () => {
-  const shell = 'packages/shell'
+
+const shell = 'packages/shell'
+const stylesheet = 'src/screens/styles/shell.css'
+
+test('all 39 Tailwind sources are distinct and each matches a file', () => {
   const styles = [...new Bun.Glob('src/**/shell.css').scanSync(shell)].map((file) => file.replaceAll('\\', '/'))
-  expect(styles).toHaveLength(1)
-  const stylesheet = styles[0]!
+  expect(styles).toEqual([stylesheet])
   const sources = [...read(shell + '/' + stylesheet).matchAll(/@source\s+['"]([^'"]+)['"]/g)]
-  expect(sources.length).toBeGreaterThan(0)
+  expect(sources).toHaveLength(39)
+  expect(new Set(sources.map((match) => match[1])).size).toBe(sources.length)
   for (const [, source] of sources) {
     const pattern = path.join(path.dirname(stylesheet), source!)
     expect([...new Bun.Glob(pattern).scanSync(shell)].length, pattern).toBeGreaterThan(0)
   }
+})
+
+test('Tailwind generates the same classes across moves', () => {
   const css = execFileSync(
     'node',
     [

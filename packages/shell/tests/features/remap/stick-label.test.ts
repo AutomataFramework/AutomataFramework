@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
-import { shellLanguages } from '../../../src/features/languages/languages.ts'
-import { stickLabel } from '../../../src/features/remap/stick-label.ts'
-import { createWords } from '../../../src/features/words/words.ts'
+import { shellLanguages } from '../../../src/words/languages.ts'
+import { stickLabel } from '../../../src/remap/stick-label.ts'
+import { createWords } from '../../../src/words/words.ts'
 
 const labels = (text: string) => text.toLowerCase().split(/[,、，] */)
 

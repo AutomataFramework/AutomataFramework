@@ -2,7 +2,7 @@
 // the stick can come to the thumb, the buttons start where they never overlap, and lifting a second finger does not stop
 // a walk. Chromium's fingers are real (its touch driver); WebKit's are pointer events sent where a finger would land.
 import type { Page } from '@playwright/test'
-import { gapBetween } from '../../src/features/touch-places/places.ts'
+import { gapBetween } from '../../src/touch-layout/places.ts'
 import { checkTouchContrast } from '../lib/touch-contrast.ts'
 import { ratio, toRgb } from '../lib/contrast.ts'
 import {

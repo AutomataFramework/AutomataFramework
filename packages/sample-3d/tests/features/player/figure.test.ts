@@ -16,7 +16,7 @@ import { loadYard } from '../../fixtures/figure.ts'
 import { makeAssets } from '../../../make-assets.ts'
 import { harbour } from '../../../src/features/world/harbour.ts'
 import { animateKeeper } from '../../../src/features/player/figure.ts'
-import { check } from '../../../../tools/src/features/commands/check.ts'
+import { check } from '../../../../tools/src/export/check.ts'
 
 const cwd = join(import.meta.dirname, '../../..')
 const read = (path: string) => readFileSync(join(cwd, 'public', path))

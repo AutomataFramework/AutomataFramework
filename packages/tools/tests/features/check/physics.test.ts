@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test'
 import { mkdtempSync, mkdirSync, symlinkSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { main } from '../../../src/features/commands/registry.ts'
+import { main } from '../../../src/commands/registry.ts'
 
 const sphere = { shape: 'sphere', radius: 1 }
 const cases: [string, unknown[], string, string][] = [

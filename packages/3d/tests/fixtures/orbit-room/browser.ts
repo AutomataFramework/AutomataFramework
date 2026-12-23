@@ -1,4 +1,4 @@
-import { playInput } from '../../../../shell/src/features/play-input/input.ts'
+import { playInput } from '../../../../shell/src/play-input/input.ts'
 import {
   type Controls,
   defaultBindings,

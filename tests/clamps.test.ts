@@ -32,27 +32,27 @@ const home: Record<Kind, string> = {
 /** Lines that look like one but are not, by file and a piece of the line, each with its reason. */
 const notOne: { file: string; holds: string; why: string }[] = [
   {
-    file: 'packages/shell/src/features/theme/corner.ts',
+    file: 'packages/shell/src/theme/corner.ts',
     holds: 'Math.max(0, Math.min(size + grow,',
     why: 'the least of three, kept at 0 or more: not one value held between two ends',
   },
   {
-    file: 'packages/shell/src/features/card-place/place.ts',
+    file: 'packages/shell/src/live/place.ts',
     holds: 'Math.max(0, Math.min(bottom, picture.bottom) - Math.max(top, picture.top))',
     why: 'how much two spans overlap, 0 when they do not',
   },
   {
-    file: 'packages/shell/src/features/card-place/place.ts',
+    file: 'packages/shell/src/live/place.ts',
     holds: 'Math.max(0, box.bottom - Math.min(...inBox',
     why: "the card's lift above the highest pad, 0 when none is in the box",
   },
   {
-    file: 'packages/shell/src/features/fit/fit.ts',
+    file: 'packages/shell/src/display/fit.ts',
     holds: 'Math.max(1, Math.min(safe.top + safe.height, room) - safe.top)',
     why: 'the safe box cut at the room above the thumbs, then at least 1 px tall',
   },
-  { file: 'packages/shell/src/features/page/version.ts', holds: '10 * 60 * 1000', why: 'seconds in a minute' },
-  { file: 'packages/shell/src/features/settings/settings.ts', holds: 'music: 60,', why: "the music's first volume" },
+  { file: 'packages/shell/src/page/version.ts', holds: '10 * 60 * 1000', why: 'seconds in a minute' },
+  { file: 'packages/shell/src/settings/settings.ts', holds: 'music: 60,', why: "the music's first volume" },
   {
     file: 'packages/shell/tests/fixtures/test-game/src/game.ts',
     holds: '170 + number * 60',

@@ -18,10 +18,10 @@ import {
 import { referenceBackend3D } from '../../lib/reference-backend.ts'
 import { manifest } from '../../lib/blockout/game.ts'
 import { camera3D, openStage3D } from '../../../src/index.ts'
-import { thingsOf } from '../../../../shell/src/features/hint-list/things.ts'
-import { markerSpots } from '../../../../shell/src/features/hint-markers/markers.ts'
-import { heardSounds } from '../../../../shell/src/features/heard-sounds/heard.ts'
-import { centerOf } from '../../../../shell/src/features/sound-marks/center.ts'
+import { thingsOf } from '../../../../shell/src/hint-layout/things.ts'
+import { markerSpots } from '../../../../shell/src/action-hints/markers.ts'
+import { heardSounds } from '../../../../shell/src/sound-marks/heard.ts'
+import { centerOf } from '../../../../shell/src/sound-marks/center.ts'
 
 mock.module('../../../src/stage/open.ts', () => ({ openBackend3D: referenceBackend3D }))
 

@@ -4,7 +4,7 @@ import { expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-const list = readFileSync(join(import.meta.dir, '../../../src/features/screens/List.svelte'), 'utf8')
+const list = readFileSync(join(import.meta.dir, '../../../src/screens/List.svelte'), 'utf8')
 const languages = list.slice(
   list.indexOf("item.from === 'languages'"),
   list.indexOf("{:else if item.from === 'saves'}"),

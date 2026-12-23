@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { screenSchema } from '../../../src/features/formats/formats.ts'
+import { screenSchema } from '../../../src/formats/screen-schemas.ts'
 
 const screen = (list: Record<string, unknown>) => ({
   format: 1,

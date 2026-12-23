@@ -8,9 +8,9 @@ import {
   placeOf,
   slideOf,
   slides,
-} from '../../../src/features/banner-hints/hints.ts'
-import type { Screen } from '../../../src/features/formats/formats.ts'
-import type { ControlRow, View } from '../../../src/features/host/host.ts'
+} from '../../../src/hints/hints.ts'
+import type { Screen } from '../../../src/formats/screen-schemas.ts'
+import type { ControlRow, View } from '../../../src/host/host.ts'
 
 /** The example's two actions: move on the arrows, the left stick and a scroll; paint on Space, A and a right click. */
 const move: ControlRow = {

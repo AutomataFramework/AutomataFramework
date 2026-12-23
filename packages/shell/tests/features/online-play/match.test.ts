@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { createRooms } from '@automataframework/rooms/logic'
 import type { ClientMessage, RoomListener } from '@automataframework/rooms/protocol'
-import { createOnlinePlay } from '../../../src/features/online-play/play.ts'
+import { createOnlinePlay } from '../../../src/online/play.ts'
 import { game } from './game.ts'
 
 function network() {

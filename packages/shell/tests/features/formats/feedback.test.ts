@@ -9,7 +9,7 @@ import {
   screenSchema,
   sliderRanges,
   themeSchema,
-} from '../../../src/features/formats/formats.ts'
+} from '../../../src/formats/screen-schemas.ts'
 
 test('the optional feedback fields survive parsing, with scrolling only for credits', () => {
   const screen: Screen = {

@@ -1,8 +1,8 @@
 // Step 7, criterion 13, N5 (step 6's Gauntlet note, "a HUD chip's icon is read by its name"): an `icon` chip is read
 // aloud as the item's own word in the language on and its value, never as the icon's own name.
 import { expect, test } from 'bun:test'
-import { chipName } from '../../../src/features/hud/chip.ts'
-import { createWords } from '../../../src/features/words/words.ts'
+import { chipName } from '../../../src/hud/chip.ts'
+import { createWords } from '../../../src/words/words.ts'
 import * as shell from '../../../compiled/messages.js'
 
 const words = (language: string) => createWords({ shell }, () => language).word

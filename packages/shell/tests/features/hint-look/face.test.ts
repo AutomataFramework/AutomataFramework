@@ -1,8 +1,8 @@
 // Which picture says Use or Next on each device (step 10a); and `"touch": false` keeps `use` and `next` off the
 // standing touch buttons.
 import { expect, test } from 'bun:test'
-import { faceOf } from '../../../src/features/hint-look/face.ts'
-import { touchActions } from '../../../src/features/touch-places/places.ts'
+import { faceOf } from '../../../src/action-hints/face.ts'
+import { touchActions } from '../../../src/touch-layout/places.ts'
 
 const row = (key: string, padInput: string, pad = 'X') => ({
   id: 'use',

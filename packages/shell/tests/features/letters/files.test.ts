@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { expect, test } from 'bun:test'
 import list from '../../../fonts/fonts.json' with { type: 'json' }
 
-const source = readFileSync(join(import.meta.dir, '../../../src/features/letters/files.ts'), 'utf8')
+const source = readFileSync(join(import.meta.dir, '../../../src/words/files.ts'), 'utf8')
 
 test("files.ts imports and maps exactly the font files fonts.json lists, each key to its own file's import", () => {
   const listed = list.map((font) => font.file).toSorted()

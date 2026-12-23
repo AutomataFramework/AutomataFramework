@@ -2,9 +2,9 @@ import { type Game, listenFrom3D, newState, playSound, takeListener3D, takeSound
 import { createAudio } from '@automataframework/core/browser'
 import { camera3D, openStage3D } from '../../../src/index.ts'
 import { manifest } from '../../lib/blockout/game.ts'
-import { heardSounds } from '../../../../shell/src/features/heard-sounds/heard.ts'
-import { mixDown, soundPlan } from '../../../../shell/src/features/mixdown/mixdown.ts'
-import { arrange } from '../../../../shell/src/features/ring-layout/layout.ts'
+import { heardSounds } from '../../../../shell/src/sound-marks/heard.ts'
+import { mixDown, soundPlan } from '../../../../shell/src/sound/mixdown.ts'
+import { arrange } from '../../../../shell/src/rings/layout.ts'
 
 const balance = (buffer: AudioBuffer, index: number) =>
   buffer.getChannelData(1)[index]! - buffer.getChannelData(0)[index]!

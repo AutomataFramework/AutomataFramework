@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import { type State, randomInteger } from '@automataframework/core'
-import type { Rect } from '../../../src/features/touch-places/places.ts'
-import { uncoveredBox } from '../../../src/features/uncovered-view/box.ts'
+import type { Rect } from '../../../src/touch-layout/places.ts'
+import { uncoveredBox } from '../../../src/display/box.ts'
 
 const area = { left: 0, top: 0, right: 150, bottom: 150 }
 

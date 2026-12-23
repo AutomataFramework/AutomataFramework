@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test'
 import { mkdtempSync, mkdirSync, writeFileSync, symlinkSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { main } from '../../../../tools/src/features/commands/registry.ts'
+import { main } from '../../../../tools/src/commands/registry.ts'
 import { manifest } from '../../lib/blockout/game.ts'
 import { glb } from '../../lib/glb.ts'
 

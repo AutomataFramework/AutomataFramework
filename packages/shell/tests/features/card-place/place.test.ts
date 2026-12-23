@@ -1,6 +1,6 @@
 // Design round I2: where the mistake card sits. Numbers measured on the test game (design round logs, 2026-12-16).
 import { expect, test } from 'bun:test'
-import { type Area, placeCard } from '../../../src/features/card-place/place.ts'
+import { type Area, placeCard } from '../../../src/live/place.ts'
 
 const area = (left: number, top: number, width: number, height: number): Area => ({
   left,

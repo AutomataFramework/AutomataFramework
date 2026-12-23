@@ -118,7 +118,7 @@ test('the test list really holds specs from every package, so the cases below me
 
 describe('sized: a change runs the specs that reach it (AC1)', () => {
   test('a shell src file gives every 3d, characters-3d, examples-3d, physics, sample-3d, shell, tools and worlds spec and no core, 2d or art spec', () => {
-    const manifest = select(input(['packages/shell/src/features/start/start.ts']))
+    const manifest = select(input(['packages/shell/src/start/start.ts']))
     expect(manifest.mode).toBe('some')
     expect(chosenPackages(manifest)).toEqual([
       '3d',
@@ -146,7 +146,7 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
         ...specsOf('worlds'),
       ].toSorted(),
     )
-    expect(manifest.why.join('\n')).toContain('packages/shell/src/features/start/start.ts')
+    expect(manifest.why.join('\n')).toContain('packages/shell/src/start/start.ts')
   })
 
   test('a 2d src file gives every 2d, 3d, characters-3d, examples-3d, physics, sample-3d, shell, tools and worlds spec and no core or art spec', () => {

@@ -2,8 +2,8 @@ import { expect, expectTypeOf, test } from 'bun:test'
 import type { PlayerInput } from '@automataframework/core'
 import { startRoomServer } from '@automataframework/rooms'
 import * as relay from '@automataframework/rooms/protocol'
-import * as client from '../../../src/features/online-port/protocol.ts'
-import { openRoomPort } from '../../../src/features/online-port/port.ts'
+import * as client from '../../../src/online/protocol.ts'
+import { openRoomPort } from '../../../src/online/port.ts'
 
 test('every player input fits on the wire and back', () => {
   expectTypeOf<relay.PlayerInput>().toEqualTypeOf<PlayerInput>()

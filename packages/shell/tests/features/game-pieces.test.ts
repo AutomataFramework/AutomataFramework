@@ -1,12 +1,12 @@
 import { expect, test } from 'bun:test'
-import { black } from '../../src/features/level-fade/fade.ts'
-import { rise } from '../../src/features/touch-aside/aside.ts'
-import { travel } from '../../src/features/credits/roll.ts'
-import { resumeCount } from '../../src/features/resume-count/count.ts'
-import { readPath } from '../../src/features/hud-values/read-path.ts'
-import { textParts } from '../../src/features/shows/text.ts'
-import { createFlow, flowProblems } from '../../src/features/flow/flow.ts'
-import { type Flow } from '../../src/features/formats/formats.ts'
+import { black } from '../../src/feedback/level-fade/fade.ts'
+import { rise } from '../../src/touch-layout/aside.ts'
+import { travel } from '../../src/credits/roll.ts'
+import { resumeCount } from '../../src/credits/resume-count/count.ts'
+import { readPath } from '../../src/hud/read-path.ts'
+import { textParts } from '../../src/frames/text.ts'
+import { createFlow, flowProblems } from '../../src/round/flow.ts'
+import { type Flow } from '../../src/formats/screen-schemas.ts'
 
 test('A30: both ramps meet a solid hold from 18 through 24, and None draws nothing', () => {
   const line = { type: 'fade', at: 100, out: 18, hold: 6, in: 18 } as const

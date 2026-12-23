@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { screenSchema, sliderRanges } from '../../../src/features/formats/formats.ts'
+import { screenSchema, sliderRanges } from '../../../src/formats/screen-schemas.ts'
 
 const screen = (...items: unknown[]) => ({ format: 1, id: 'access', kind: 'screen', title: 'accessibility', items })
 const parsed = (...items: unknown[]) => screenSchema.safeParse(screen(...items))

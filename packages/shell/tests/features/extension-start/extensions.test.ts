@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import { z } from 'zod'
-import { extensionStart } from '../../../src/features/extension-start/extensions.ts'
-import { loadFiles } from '../../../src/features/load-files/page.ts'
+import { extensionStart } from '../../../src/stage/extensions.ts'
+import { loadFiles } from '../../../src/files/page.ts'
 
 test('E21 · unmatched UI fails synchronously before loading', () => {
   expect(() => extensionStart({ ui: [{ name: 'atlas' }] })).toThrow('Hand in the "atlas" extension with its UI.')

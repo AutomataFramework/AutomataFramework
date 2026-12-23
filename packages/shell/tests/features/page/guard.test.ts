@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { type ErrorLike, guardPage } from '../../../src/features/page/guard.ts'
+import { type ErrorLike, guardPage } from '../../../src/page/guard.ts'
 
 /** A stand-in window: the test fires its `error` and `unhandledrejection` events by hand. */
 const fakeWindow = () => {

@@ -2,47 +2,22 @@ import { expect, test } from 'bun:test'
 import { readFileSync, readdirSync } from 'node:fs'
 import { isBuiltin } from 'node:module'
 import { dirname, join, relative, resolve, sep } from 'node:path'
-import { parseSync, Visitor } from 'rolldown/utils'
+import { references } from '../scripts/module-paths.ts'
 
 const packages = join(import.meta.dirname, '../packages')
-
-function specifiers(file: string, text: string): string[] {
-  if (file.endsWith('.css'))
-    return Array.from(text.matchAll(/@import\s+(?:url\(\s*)?['"]([^'"]+)['"]/g), (match) => match[1]!)
-  if (file.endsWith('.svelte'))
-    return Array.from(text.matchAll(/<(script|style)\b[^>]*>([\s\S]*?)<\/\1>/g)).flatMap((match) =>
-      specifiers(file + (match[1] === 'style' ? '.css' : '.ts'), match[2]!),
-    )
-  if (!/\.[cm]?[jt]s$/.test(file)) return []
-  const { program, errors } = parseSync(file, text)
-  if (errors.length) throw Error(file + ': ' + errors[0]!.message)
-  const found: string[] = []
-  new Visitor({
-    ImportDeclaration: ({ source }) => found.push(source.value),
-    ExportAllDeclaration: ({ source }) => found.push(source.value),
-    ExportNamedDeclaration: ({ source }) => {
-      if (source) found.push(source.value)
-    },
-    TSImportType: ({ source }) => found.push(source.value),
-    ImportExpression: ({ source }) => {
-      if (source.type === 'TSAsExpression') source = source.expression
-      if (source.type === 'Literal' && typeof source.value === 'string') found.push(source.value)
-      if (source.type === 'TemplateLiteral' && !source.expressions.length) found.push(source.quasis[0]!.value.raw)
-    },
-  }).visit(program)
-  return found
-}
 
 function violations(file: string, text: string) {
   const name = relative(packages, file).split(sep)[0]!
   const root = join(packages, name)
-  return specifiers(file, text).filter((specifier) => {
-    if (specifier.startsWith('.')) {
-      const target = resolve(dirname(file), specifier)
-      return relative(root, target).split(sep)[0] === '..'
-    }
-    return specifier.split('/').includes('src') && !specifier.startsWith(`@automataframework/${name}/`)
-  })
+  return references(file, text)
+    .map(({ value }) => value)
+    .filter((specifier) => {
+      if (specifier.startsWith('.')) {
+        const target = resolve(dirname(file), specifier)
+        return relative(root, target).split(sep)[0] === '..'
+      }
+      return specifier.split('/').includes('src') && !specifier.startsWith(`@automataframework/${name}/`)
+    })
 }
 
 test('examples can share source but cannot reach outside their package', () => {
@@ -102,7 +77,7 @@ test('the public sectors kinds entry has no transitive Node imports', async () =
   expect(entry).toBe(join(packages, 'build-3d/src/kinds.ts'))
   const files = new Set([entry])
   for (const file of files) {
-    for (const specifier of specifiers(file, readFileSync(file, 'utf8'))) {
+    for (const { value: specifier } of references(file, readFileSync(file, 'utf8'))) {
       expect(
         specifier.startsWith('node:') || isBuiltin(specifier),
         `${relative(packages, file)} imports ${specifier}`,

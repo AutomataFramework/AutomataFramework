@@ -18,6 +18,22 @@ independently of the implementation summary.
   and game suites once. Only passing commits may publish npm previews.
 - Check browser message adapters (such as `BroadcastChannel`) for idempotent `close`/`send` guards so duplicate cleanup or post-close sends cannot throw.
 
+## Blocking checklist for Spec A
+
+The author answers each row in the pull request with a link to the evidence. The reviewer answers it again without reading the author's answers. One "no" blocks the merge.
+
+| # | Question | Evidence |
+| --- | --- | --- |
+| 1 | **Cold read.** Can a person who has not seen the change read its main file once and say what it does in two sentences? | The reviewer writes the two sentences |
+| 2 | **Names.** Does each public name say what the thing is, in full words, with `2D` or `3D` where both forms can exist? | The changed lines in the public API list |
+| 3 | **Flow.** Is every function shallow, and does it do one thing? | The lint result, plus the longest new function |
+| 4 | **Patterns.** Is each pattern named, and does it solve a problem that exists in this unit? | One line per pattern |
+| 5 | **DRY.** Did the author search for an existing helper? Does the duplicate test pass with fewer allowed rows, or the same? | The search, and the test |
+| 6 | **KISS and YAGNI.** Does every new option, type parameter, hook and port have a caller or a test here? | The caller's name |
+| 7 | **SOLID and separation.** Does simulation code stay free of render and host imports? Does each adapter pass the shared suite? | The module graph test and the port suite |
+| 8 | **Comments.** Does each comment give a reason that the code cannot show? | The reviewer's reading |
+| 9 | **Samples.** Does each sample read like a description of the game? | The reviewer reads it aloud |
+
 ## Decisions
 
 - Block incorrect behavior, security or privacy failures, data loss, broken accessibility and missing coverage

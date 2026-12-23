@@ -1,7 +1,6 @@
 import { expect, test } from 'bun:test'
 import { readFileSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { parted } from '../../../scripts/check-line-budgets.ts'
 import { layerProblems } from '../../../tests/lib/layers.ts'
 import manifest from '../package.json' with { type: 'json' }
 import starter from '../../create-automata/template-3d/package.json' with { type: 'json' }
@@ -36,11 +35,8 @@ test('G3D-1 Lantern Yard stays private and no package imports it', () => {
   }
 })
 
-test('G3D-2 ten parts share 1580 lines and import downwards', () => {
+test('G3D-2 features import downwards', () => {
   const order = ['settings', 'world', 'player', 'lanterns', 'watchman', 'cameras', 'lighting', 'story', 'view', 'rest']
-  const parts = parted['sample-3d']!
-  expect(parts.map((part) => part.name)).toEqual(order)
-  expect(parts.reduce((total, part) => total + part.budget, 0)).toBe(1580)
   expect(layerProblems(resolve(root, 'src'), [...order.slice(0, -1), 'game.ts', 'main.ts'])).toEqual([])
   for (const file of new Bun.Glob('src/**/*.ts').scanSync({ cwd: root }))
     expect(read(file), file).not.toMatch(/#[\da-f]{6}/i)

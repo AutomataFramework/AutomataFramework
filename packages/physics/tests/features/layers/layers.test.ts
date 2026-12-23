@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { collisionGroups } from '../../../src/features/layers/layers.ts'
+import { collisionGroups } from '../../../src/world/layers.ts'
 import { physics3D } from '../../../src/kinds.ts'
 
 test('world counts toward sixteen layers and masks occupy only the low half', () => {

@@ -74,7 +74,8 @@ const routes = Object.entries({
   'packages/3d/src/features/pose': '/pose/',
   'packages/3d/src/features/figures/': '/figure/',
   'packages/3d/src/features/beautify/': '/looks/',
-  'packages/physics/src/features/floating-capsule/': '/capsule/',
+  'packages/physics/src/movement/capsule.ts': '/capsule/',
+  'packages/physics/tests/features/floating-capsule/': '/capsule/',
   'packages/extensions/src/features/camera-steps-3d/': '/camera/',
   'packages/core/src/features/audio-3d/': '/sample-3d/',
   'packages/core/src/features/maths/vector-3d.ts': '/sectors/',
@@ -91,7 +92,9 @@ export function primaryRoute(changed: readonly string[], body = ''): string {
   const override = /^\s*<!-- automata-preview-route: (\/(?:[a-z0-9-]+\/)?) -->\s*$/m.exec(body)?.[1]
   if (override && override !== '/') return override
   const paths = changed.map((path) =>
-    path.replace('/tests/features/', '/src/features/').replace(/^tests\/scripts\//, 'scripts/'),
+    path.startsWith('packages/physics/')
+      ? path
+      : path.replace('/tests/features/', '/src/features/').replace(/^tests\/scripts\//, 'scripts/'),
   )
   const match = routes.find(([prefix]) => paths.some((path) => path.startsWith(prefix)))
   if (match && override !== '/') return match[1]

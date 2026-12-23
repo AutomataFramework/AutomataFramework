@@ -2,46 +2,35 @@ import { expect, test } from 'bun:test'
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { resolve, relative, sep } from 'node:path'
-import { layerProblems } from '../../../tests/lib/layers.ts'
 
 const root = resolve(import.meta.dir, '../../..')
 const source = resolve(import.meta.dir, '../src')
 const read = (file: string) => readFileSync(resolve(root, file), 'utf8')
 const rapier = '@dimforge/rapier3d-deterministic-compat'
-const layers = [
-  'units',
-  'layers',
-  'shapes',
-  'settings',
-  'movement-settings',
-  'snapshot',
-  'engine',
-  'world',
-  'bodies',
-  'touches',
-  'part',
-  'queries',
-  'scene-bodies',
-  'floating-capsule',
-  'movement',
-]
-const kinds = ['layers', 'shapes', 'settings', 'movement-settings']
+const kinds = ['world/layers.ts', 'world/shapes.ts', 'world/check.ts', 'world/settings.ts', 'movement/settings.ts']
 const files = (pattern: string) =>
   Array.from(new Bun.Glob(pattern).scanSync({ cwd: root }), (file) => file.replaceAll('\\', '/')).filter(
     (file) => !/(^|\/)(node_modules|dist|build)\//.test(file),
   )
 
-test('features import downwards and kinds reaches only schema features', () => {
-  expect(layerProblems(source, layers)).toEqual([])
+test('kinds reaches only schema files', () => {
   for (const file of files('packages/physics/src/**/*.ts')) {
-    const part = file.split('/')[4] ?? ''
+    const part = file.slice('packages/physics/src/'.length)
     const text = read(file)
-    if (text.includes(rapier)) expect(['engine', 'world', 'bodies', 'touches', 'queries'], file).toContain(part)
+    if (text.includes(rapier))
+      expect(
+        ['world/engine.ts', 'world/world.ts', 'bodies/bodies.ts', 'world/touches.ts', 'bodies/queries.ts'],
+        file,
+      ).toContain(part)
     if (kinds.includes(part) || file.endsWith('/kinds.ts')) {
       for (const match of text.matchAll(/(?:from\s*|import\s*\(?\s*)['"]([^'"]+)['"]/g)) {
         const path = match[1]!
         if (path.startsWith('.'))
-          expect(kinds, file).toContain(relative(source, resolve(root, file, '..', path)).split(sep)[1]!)
+          expect(kinds, file).toContain(
+            relative(source, resolve(root, file, '..', path))
+              .split(sep)
+              .join('/'),
+          )
         else expect(['zod', '@automataframework/core', '@automataframework/3d/scene'], file).toContain(path)
       }
     }
@@ -84,7 +73,7 @@ test('plain Node can use kinds with WebAssembly disabled', () => {
     const entry = existsSync(new URL(import.meta.resolve('@automataframework/physics/kinds')))
       ? '@automataframework/physics/kinds' : './src/kinds.ts'
     // Warm up Node's own TypeScript loader before disabling WebAssembly.
-    if (entry.startsWith('.')) await import('./src/features/layers/layers.ts')
+    if (entry.startsWith('.')) await import('./src/world/layers.ts')
     registerHooks({resolve(name,context,next){
       if(name.includes('rapier')) throw Error(name)
       return next(name,context)

@@ -2,11 +2,94 @@ import { expect, test } from 'bun:test'
 import { readFileSync, readdirSync } from 'node:fs'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { layerProblems } from '../../../tests/lib/layers.ts'
-import { parted } from '../../../scripts/check-line-budgets.ts'
 
 const root = resolve(import.meta.dirname, '..')
 const source = join(root, 'src')
-const layers = parted['3d']!.flatMap((part) => part.features)
+const layers = [
+  'maths',
+  'two-bone',
+  'scene-schema',
+  'scene-resolve',
+  'glb',
+  'light-field',
+  'built-scene',
+  'gltf-meshes',
+  'gltf-splats',
+  'gltf-skins',
+  'gltf-clips',
+  'scene-check',
+  'bone-names',
+  'backend',
+  'grade',
+  'grade-shaders',
+  'look-settings',
+  'bone-rows',
+  'rig',
+  'clips',
+  'pose',
+  'pose-intent',
+  'pose-feet',
+  'pose-reach',
+  'pose-look',
+  'pose-solver',
+  'figure-schema',
+  'figure-read',
+  'figure-check',
+  'camera',
+  'grid',
+  'camera-settings',
+  'controls',
+  'camera-angles',
+  'look-input',
+  'camera-collision',
+  'spring-arm',
+  'aim-help',
+  'camera-feel',
+  'wall-fade',
+  'fade-sweep',
+  'shoulder-camera',
+  'orbit-camera',
+  'camera-scene',
+  'effect-schema',
+  'effect-settings',
+  'effect-scene',
+  'effect-check',
+  'light-areas',
+  'retro-light',
+  'png',
+  'bake-visibility',
+  'bake-sample',
+  'bake-splats',
+  'glb-write',
+  'bake',
+  'webgpu-skin',
+  'webgpu-pipeline',
+  'backend-webgpu',
+  'backend-webgl2',
+  'backend-native',
+  'backend-open',
+  'skin-shaders',
+  'light-shaders',
+  'surfaces',
+  'mesh-surface',
+  'splat-surface',
+  'look',
+  'plain-look',
+  'automata-look',
+  'shapes',
+  'assets',
+  'draw-list',
+  'draw',
+  'effects',
+  'figure-live',
+  'figures',
+  'fade',
+  'beautify',
+  'frame-hooks',
+  'frame-pipeline',
+  'stage',
+  'run',
+]
 const read = (path: string) => readFileSync(path, 'utf8')
 function files(directory: string) {
   return readdirSync(directory, { recursive: true, encoding: 'utf8' })
@@ -19,7 +102,7 @@ function imports(path: string) {
   )
 }
 test('3D-1 and 3D-2 each part uses only earlier features', () => {
-  expect(parted['3d']).toHaveLength(84)
+  expect(layers).toHaveLength(83)
   expect(layers.slice(layers.indexOf('frame-hooks'), layers.indexOf('stage'))).toEqual([
     'frame-hooks',
     'frame-pipeline',

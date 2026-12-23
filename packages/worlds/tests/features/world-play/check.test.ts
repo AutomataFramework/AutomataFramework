@@ -72,11 +72,7 @@ for (const [name, field] of [
     expect(result.text).toContain('Missing ' + field)
   })
 test('PHY-52 landing feel and world play remain independent', () => {
-  const root = resolve(import.meta.dirname, '../../../src/features')
-  for (const feature of ['world-play', 'landing-feel']) {
-    for (const file of new Bun.Glob('**/*.ts').scanSync({ cwd: join(root, feature) }))
-      expect(readFileSync(join(root, feature, file), 'utf8')).not.toContain(
-        feature === 'world-play' ? 'landing-feel' : 'world-play',
-      )
-  }
+  const root = resolve(import.meta.dirname, '../../../src/play')
+  expect(readFileSync(join(root, 'play.ts'), 'utf8')).not.toContain('./feel.ts')
+  expect(readFileSync(join(root, 'feel.ts'), 'utf8')).not.toContain('./play.ts')
 })

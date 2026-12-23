@@ -7,6 +7,12 @@ test that is not in its file. A new journey gets a row in the pull request that 
 Browser tests (`*.spec.ts`) run with `pnpm test:browser`. The rest run with `pnpm test`.
 For tests that assemble a title at runtime, the table shows the title expression from the test file.
 
+## Source modules
+
+| Journey | Test file | Test |
+| --- | --- | --- |
+| Check source sizes across the workspace. | `tests/scripts/check-line-budgets.test.ts` | "workspace sources fit their budgets" |
+
 ## Refactor baseline
 
 | Journey | Test file | Test |
@@ -428,9 +434,6 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Identify the oversized panel | `packages/characters-3d/tests/cloth.test.ts` | "RST-118 a 129th node names the panel to resize" |
 | Step the 128-node lattice once per tick with `secondaryMotion3D` and restart springs at rest. | `packages/characters-3d/tests/cloth.test.ts` | "RST-118 one visit per node and rest on load, seek and reset" |
 | Refuse an oversized lattice | `packages/characters-3d/tests/cloth.test.ts` | "RST-118 a 129th node names the hair setting to lower" |
-| Check separate line budgets for live figures and Paper Wings. | `tests/scripts/check-line-budgets.test.ts` | "RST-120 the live figure and seams example fit their own source budgets" |
-| Count picture conversion in the build package. | `tests/scripts/check-line-budgets.test.ts` | "RST-120 picture conversion replaces the Vintage palette part" |
-| Check character part budgets | `tests/scripts/check-line-budgets.test.ts` | "RST-120 characters-3d counts each authoring part and the three entries separately" |
 | Replay a game with cloth and hair motion | `packages/characters-3d/tests/cloth.test.ts` | "RST-39 recorded play has identical hashes with motion on, off and reset every 60 ticks" |
 | Load a bound format 2 splat figure without fetching its mesh. | `packages/characters-3d/tests/standalone.test.ts` | "RST-88 a format 2 splat-only actor opens without fetching the source mesh" |
 | Bake bound splats and compare ten poses | `packages/characters-3d/tests/cloth.test.ts` | "RST-43 and RST-88 bound splats follow their source triangle through ten poses" |

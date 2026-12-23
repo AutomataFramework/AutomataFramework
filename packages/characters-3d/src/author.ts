@@ -1,5 +1,5 @@
-export { type Base3D, controlLimits3D } from './features/appearance-schema/controls.ts'
-export { type Appearance3D, defaultAppearance3D } from './features/appearance-schema/schema.ts'
+export { type Base3D, controlLimits3D } from './recipe/controls.ts'
+export { type Appearance3D, defaultAppearance3D } from './recipe/schema.ts'
 export {
   appearance3D,
   appearanceKinds3D,
@@ -8,16 +8,16 @@ export {
   nearestPalette3D,
   palette3D,
   validateAppearance3D,
-} from './features/palette/palette.ts'
-export { commands3D, checkAuthored3D } from './features/commands/commands.ts'
-export { shapeFace3D } from './features/face-shape/face.ts'
+} from './recipe/palette.ts'
+export { commands3D, checkAuthored3D } from './authoring/commands.ts'
+export { shapeFace3D } from './body/face.ts'
 
-export * from './features/author/author.ts'
-export { fitGarment3D } from './features/garment-fit/garment-fit.ts'
-export { bindCloth3D } from './features/cloth-bind/cloth-bind.ts'
-export { garmentColour3D } from './features/garment-pattern/garment-pattern.ts'
-export { buildHair3D } from './features/hair-build/hair-build.ts'
-export { buildAtlas3D } from './features/atlas/atlas.ts'
-export { buildOutfit3D } from './features/outfit/outfit.ts'
-export { stitchGarment3D } from './features/garment-seams/seams.ts'
-export { drapeGarment3D } from './features/garment-drape/drape.ts'
+export * from './authoring/author.ts'
+export { fitGarment3D } from './garment-cut/garment-fit.ts'
+export { bindCloth3D } from './cloth/cloth-bind.ts'
+export { garmentColour3D } from './garment-detail/garment-pattern.ts'
+export { buildHair3D } from './hair/hair-build.ts'
+export { buildAtlas3D } from './texture-atlas/atlas.ts'
+export { buildOutfit3D } from './outfit/outfit.ts'
+export { stitchGarment3D } from './garment-cut/seams.ts'
+export { drapeGarment3D } from './garment-drape/drape.ts'

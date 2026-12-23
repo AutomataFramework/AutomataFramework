@@ -68,7 +68,10 @@ async function open(renderer: Renderer, pixi: Pixi, options: ModuleOptions2D) {
     if (!supplied) canvas.remove()
   }
   const images = manifest?.assets.filter((asset) => asset.kind === 'image') ?? []
-  await loadTextures(renderer, images, renderer.read ?? (async (path) => (await fetch(path)).blob()))
+  if (images.length > 0) {
+    if (!renderer.read) throw Error('Pass a read function to openRenderer to load the images in automata.json.')
+    await loadTextures(renderer, images, renderer.read)
+  }
   const stage = renderer.shared(stage2D)
   Object.assign(stage, {
     kind: '2d',

@@ -14,6 +14,15 @@ To clean a local PNG, put a matching `hero.art.json` beside `hero.png` with
 without a service call. The first cleanup records the shrink in `hero.art.json`. Keep that file beside
 the sprite so later colour or alpha repairs preserve its size. If you replace the PNG with another noisy
 8× original, run the same command to shrink it again. Set `"cell": 1` to keep the current dimensions.
-A generation brief can also specify `palette` as an array of `#rrggbb` colours or `"DUEL"`.
+
+In a generation brief, set `palette` to `"resurrect64"`, a list such as `["#112233", "#ffeecc"]`,
+or a local JSON path such as `"palettes/ink.json"`. The file holds a list or an object such as
+`{ "colours": ["#112233", "#ffeecc"] }`. Paths start in the brief's directory and cannot use
+`..` or symbolic links. Omit `palette` to let the cleaner choose colours.
+
+In code, pass the palette explicitly to `toPalette(picture, palette)`. Import `resurrect64` from
+`@automataframework/art` or use `readPalette` with a list, a `{ colours }` object or their JSON text.
+It accepts six-digit hex colours with or without `#`. Use `loadPalette("palettes/ink.json", directory)`
+to read a file. The directory defaults to the working directory.
 
 For development, see [local verification](AGENTS.md#local-verification) and the [current queue](docs/queue.md).

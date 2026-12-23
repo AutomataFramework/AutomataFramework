@@ -9,7 +9,7 @@ export function modules(root: string, name: string): string[] | undefined {
   if (
     !Array.isArray(list) ||
     !list.length ||
-    list.some((item) => typeof item !== 'string' || !/^[a-z0-9-]+$/.test(item)) ||
+    list.some((item) => typeof item !== 'string' || !/^[a-z0-9-]+(?:\/[a-z0-9-]+)?$/.test(item)) ||
     new Set(list).size !== list.length
   )
     throw Error('Invalid module order in ' + file)
@@ -21,14 +21,21 @@ export function status(_name: string, lines: number) {
   return lines > 500 ? 'warn' : 'ok'
 }
 
+export function moduleName(file: string, order?: string[]) {
+  const [first, second] = file.split('/')
+  const nested = first + '/' + second
+  return order?.includes(nested) ? nested : first!
+}
+
 function owner(name: string, file: string, order: string[] | undefined) {
   const [first, second] = file.split('/')
   if (!second) return 'entries'
   if (order) {
-    if (!order.includes(first!)) throw Error('Unlisted module ' + name + '/' + first)
+    const part = moduleName(file, order)
+    if (!order.includes(part)) throw Error('Unlisted module ' + name + '/' + part)
     if (name === 'art' && file.startsWith('pixels/unfake/'))
       return /\/(pixel|edge-detect)\.js$/.test(file) ? 'pixel-edges' : 'pixel-maths'
-    return first
+    return part
   }
   return first === 'features' ? second : first
 }

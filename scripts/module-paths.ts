@@ -44,14 +44,24 @@ export function references(file: string, text: string, offset = 0): Reference[] 
 
 export type ModuleMap = Record<string, Record<string, string[]>>
 
-function partMoves(root: string, moduleName: string, part: string, files: string[]) {
+// "source:package/entry" folds a package into a subpath, keeping its index as the public entry.
+export function groups(plan: ModuleMap) {
+  return Object.entries(plan).map(([key, modules]) => {
+    const match = /^([a-z0-9-]+)(?::([a-z0-9-]+)\/([a-z0-9-]+))?$/.exec(key)
+    if (!match || !Object.keys(modules).length) throw Error('Invalid package ' + key)
+    const [, source, target = source, entry] = match
+    return { source, target, entry, modules }
+  })
+}
+
+function partMoves(root: string, destination: string, part: string, files: string[]) {
   const [origin, rename] = part.split(':')
   const folder = root + 'features/' + origin
   const matches = files.filter((file) => file === folder || file.startsWith(folder + '/'))
   if (!matches.length) throw Error('Missing ' + folder)
   return matches.map((file) => {
     const leaf = rename ?? (file === folder ? path.basename(file) : path.relative(folder, file))
-    const target = root + moduleName + '/' + leaf
+    const target = destination + '/' + leaf
     if (!leaf || path.normalize(target) !== target || leaf.includes('\\')) throw Error('Invalid destination ' + target)
     return [file, target] as const
   })
@@ -61,18 +71,26 @@ function partMoves(root: string, moduleName: string, part: string, files: string
 export function destinations(plan: ModuleMap, files: string[]) {
   const moves = new Map<string, string>()
   const targets = new Set<string>()
-  for (const [name, modules] of Object.entries(plan)) {
-    if (!/^[a-z0-9-]+$/.test(name) || !Object.keys(modules).length) throw Error('Invalid package ' + name)
-    const root = 'packages/' + name + '/src/'
+  function move(file: string, target: string) {
+    if (moves.has(file) || targets.has(target) || files.includes(target)) throw Error('Duplicate move ' + target)
+    moves.set(file, target)
+    targets.add(target)
+  }
+  for (const { source, target, entry, modules } of groups(plan)) {
+    const root = 'packages/' + source + '/src/'
+    const destination = 'packages/' + target + '/src/'
+    if (entry) {
+      if (!files.includes(root + 'index.ts')) throw Error('Missing entry in ' + root)
+      move(root + 'index.ts', destination + entry + '.ts')
+      const tests = 'packages/' + source + '/tests/'
+      for (const file of files)
+        if (file.startsWith(tests))
+          move(file, 'packages/' + target + '/tests/' + entry + '/' + file.slice(tests.length))
+    }
     for (const [moduleName, parts] of Object.entries(modules)) {
       if (!/^[a-z0-9-]+$/.test(moduleName)) throw Error(moduleName)
-      for (const part of parts) {
-        for (const [file, target] of partMoves(root, moduleName, part, files)) {
-          if (moves.has(file) || targets.has(target) || files.includes(target)) throw Error('Duplicate move ' + target)
-          moves.set(file, target)
-          targets.add(target)
-        }
-      }
+      const folder = destination + (entry ? entry + '/' : '') + moduleName
+      for (const part of parts) for (const [file, to] of partMoves(root, folder, part, files)) move(file, to)
     }
     for (const file of files)
       if (file.startsWith(root + 'features/') && !moves.has(file)) throw Error('Unmapped ' + file)
@@ -93,9 +111,14 @@ function relocated(target: string, moves: Map<string, string>) {
 export function rewrite(file: string, text: string, moves: Map<string, string>) {
   const destination = moves.get(file) ?? file
   for (const { start, end, value } of references(file, text).toReversed()) {
-    if (!value.startsWith('.')) continue
+    const self = /^@automataframework\/([\w-]+)(?:\/([\w-]+))?$/.exec(value)
+    const internal =
+      self && destination.startsWith('packages/' + self[1] + '/src/') && !file.startsWith('packages/' + self[1] + '/')
+    if (!internal && !value.startsWith('.')) continue
     const [specifier, suffix = ''] = value.split(/(?=\?)/, 2)
-    const original = path.join(path.dirname(file), specifier!)
+    const original = internal
+      ? 'packages/' + self[1] + '/src/' + (self[2] ?? 'index') + '.ts'
+      : path.join(path.dirname(file), specifier!)
     const target = relocated(original, moves)
     if (file === destination && target === original) continue
     const relative = path.relative(path.dirname(destination), target)

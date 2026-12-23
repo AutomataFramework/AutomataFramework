@@ -1,13 +1,14 @@
 // bun scripts/verify-move.ts scripts/a02.json [base] [head]
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
-import { destinations, rewrite, type ModuleMap } from './module-paths.ts'
+import { destinations, groups, rewrite, type ModuleMap } from './module-paths.ts'
 
 const [map, base = 'HEAD^', head = 'HEAD'] = process.argv.slice(2)
 const plan: ModuleMap = JSON.parse(readFileSync(map!, 'utf8'))
 
 function sources(revision: string) {
-  const roots = Object.keys(plan).map((name) => 'packages/' + name + '/src/')
+  const names = groups(plan).flatMap(({ source, target }) => [source, target])
+  const roots = [...new Set(names)].map((name) => 'packages/' + name + '/src/')
   const files = execFileSync('git', ['ls-tree', '-r', '--name-only', revision, '--', ...roots], { encoding: 'utf8' })
     .trim()
     .split('\n')

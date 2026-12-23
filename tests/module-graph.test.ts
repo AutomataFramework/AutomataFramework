@@ -3,8 +3,8 @@ import { createHash } from 'node:crypto'
 import { expect, test } from 'bun:test'
 import { readFileSync, readdirSync } from 'node:fs'
 import { posix as path } from 'node:path'
-import { modules } from '../scripts/check-line-budgets.ts'
-import { references, rewrite } from '../scripts/module-paths.ts'
+import { modules, moduleName } from '../scripts/check-line-budgets.ts'
+import { destinations, references, rewrite } from '../scripts/module-paths.ts'
 
 function cycles(edges: Map<string, string[]>) {
   const seen = new Set<string>()
@@ -45,7 +45,7 @@ function sourceEdges(name: string, edges: Map<string, string[]>, problems: strin
   const files = [...new Bun.Glob(root + '**/*.{ts,js,svelte,css}').scanSync('.')].map((file) =>
     file.replaceAll('\\', '/'),
   )
-  const owner = (file: string) => file.slice(root.length).split('/')[0]!
+  const owner = (file: string) => moduleName(file.slice(root.length), order)
   if (
     [
       'characters-3d',
@@ -66,6 +66,8 @@ function sourceEdges(name: string, edges: Map<string, string[]>, problems: strin
     expect([...new Set(files.filter((file) => file.slice(root.length).includes('/')).map(owner))].toSorted()).toEqual(
       order.toSorted(),
     )
+  // The looks consume the same two public entries that were previously package imports.
+  if (name === '3d' && order) order.splice(order.indexOf('stage') + 1, 0, 'scene.ts', 'index.ts')
   for (const file of files) {
     const imports: string[] = []
     edges.set(file, imports)
@@ -110,6 +112,19 @@ test('moving a file changes only module specifiers, including type and dynamic i
   const source =
     "export * from './a/item.ts'\nconst text='./a/item.ts'\ntype Item=import('./a/item.ts').Item\nconst load=()=>import('./a/item.ts')"
   expect(rewrite('main.ts', source, moves)).toBe(source.replaceAll('./a/', './b/').replace("text='./b/", "text='./a/"))
+})
+
+test('folding a package keeps its public entry and resolves self imports without a previous build', () => {
+  const entry = 'packages/lighting/src/index.ts'
+  const file = 'packages/lighting/src/features/sun/light.ts'
+  const plan = { 'lighting:3d/day': { sky: ['sun'] } }
+  const moves = destinations(plan, [entry, file])
+  expect(moves.get(entry)).toBe('packages/3d/src/day.ts')
+  expect(moves.get(file)).toBe('packages/3d/src/day/sky/light.ts')
+  expect(rewrite(entry, "export * from './features/sun/light.ts'", moves)).toBe("export * from './day/sky/light.ts'")
+  const source = "import type { Light3D } from '@automataframework/3d/scene'\nconst name = '@automataframework/3d'"
+  expect(rewrite(file, source, moves)).toBe(source.replace('@automataframework/3d/scene', '../../scene.ts'))
+  expect(() => destinations(plan, [entry, file, 'packages/3d/src/day.ts'])).toThrow('Duplicate move')
 })
 
 const shell = 'packages/shell'

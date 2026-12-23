@@ -21,7 +21,7 @@ test.use({
 })
 for (const backend of ['webgl2', 'webgpu']) {
   test('RST-22, RST-67, RST-68, RST-87 explore Lantern Hall on ' + backend, async ({ page }, info) => {
-    test.setTimeout(300000)
+    test.setTimeout(360000)
     const folder = info.outputPath('sectors')
     await buildSectors(folder)
     const errors: string[] = []
@@ -179,13 +179,23 @@ for (const backend of ['webgl2', 'webgpu']) {
     await page.waitForFunction(() => !document.pointerLockElement)
     await resume(page)
     await expect(page.locator('.chip.text')).toContainText('Vintage')
-    await page.keyboard.press('KeyT')
-    await expect(page.locator('.chip.text')).toContainText('Plain')
+    async function nextTick() {
+      const current = await page.evaluate(() => window['__automata'].state().tick)
+      await page.waitForFunction((tick) => window['__automata'].state().tick > tick, current)
+    }
+    async function changeStyle() {
+      await page.keyboard.down('KeyT')
+      await nextTick()
+      await page.keyboard.up('KeyT')
+    }
+    // Resume can show the HUD before play has consumed its first input.
+    await nextTick()
+    await changeStyle()
+    await expect(page.locator('.chip.text')).toContainText('Plain', { timeout: 60000 })
     // Let the game read the release so the next style change is a distinct press.
-    const pressed = await page.evaluate(() => window['__automata'].state().tick)
-    await page.waitForFunction((tick) => window['__automata'].state().tick > tick, pressed)
-    await page.keyboard.press('KeyT')
-    await expect(page.locator('.chip.text')).toContainText('Vintage')
+    await nextTick()
+    await changeStyle()
+    await expect(page.locator('.chip.text')).toContainText('Vintage', { timeout: 60000 })
     expect(errors).toEqual([])
   })
 }

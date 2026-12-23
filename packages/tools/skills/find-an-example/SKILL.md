@@ -5,7 +5,7 @@ description: Use when looking for a small working game that shows how to add one
 
 # Find an example
 
-In [the public examples](https://github.com/AutomataFramework/AutomataFrameworkExamples), look under examples
+In [the public examples][1], look under examples
 for the name below. For instance, `core/say-hello` is in examples/core/say-hello.
 Each small game shows one thing. Read its README, then open main.ts.
 
@@ -32,14 +32,10 @@ Each small game shows one thing. Read its README, then open main.ts.
 | Track goals, give characters daily schedules and remember player choices | `core/a-day-in-town` |
 | Find grid and graph routes around gates and walk along a path | `core/find-the-way` |
 
-## Make and move a 3D character
+## Match the installed version
 
-Open the [3D examples](https://github.com/AutomataFramework/AutomataFramework/tree/main/packages/examples-3d)
-in the framework. These paths start at the top of that repository.
+These examples match the [framework packages in preview 326][2].
+That release predates the 3D packages. For 3D, use the examples in your own framework checkout.
 
-- Compare a mesh and splats in `packages/examples-3d/figure/src/main.ts`.
-  Start with `packages/examples-3d/figure/public/content/keeper.json`.
-- Try a reach or a wave in `packages/examples-3d/pose/src/main.ts`.
-  See how the feet follow the ground in `packages/examples-3d/capsule/src/course.ts`.
-- Pass a parcel in `packages/examples-3d/troupe/src/main.ts`.
-  Time four actors' moves and speech in `packages/examples-3d/troupe/public/content/quartet.json`.
+[1]: https://github.com/AutomataFramework/AutomataFrameworkExamples/tree/af90997bd204809639cee6edda1e0f3afa1d4262
+[2]: https://github.com/AutomataFramework/AutomataFramework/tree/bcb4c2d10814911b2217d757e7f66a56bd5ec245/packages

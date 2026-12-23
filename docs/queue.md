@@ -12,6 +12,8 @@ Only **`M0.4f`** remains before `M1`. Verify that CI passes on `main` and that t
 
 ## Next milestones
 
+The [A-01 characterization lock](../tests/characterization/README.md) records the M1 baseline at `148aaf22`. A-01a (#498), the [A-01b renderer report](superpowers/audits/a-01b/README.md) (#502) and A-01c (#499) have merged. The [M4 rendering rows](superpowers/roadmap-details.md#m4-rendering-after-gate-a) follow Gate A.
+
 1. **[Framework Architectural Refactor](superpowers/specs/2026-12-22-framework-architectural-refactor-design.md)**. Spec A R13 covers 81 units (`A-01`–`A-35`, including subunits) and three gates. Use presets only (`A12`) and implement the five contract bundles (`A13`) in `M1`–`M3b`. `A-26` ports rail cameras (#396). `A-27` ports camera direction (#400), camera settling after cutscenes (#403) and cutscene runners (#407). Run Gate 1 and Gate 2 during the refactor. Stop at **Gate A** for the owner’s approval before resuming 3D.
 2. **Finish 3D**. Apply reusable garment rules to swappable male and female base templates. Port the two remaining paused drafts after Gate A (M4A.4): photo cameras and filters (#398) and the headless compass (#405). Run Modern Phases 2–8 independently of Lantern Yard. Confirm each phase’s budget with the owner (K20) and review its measurements at its own gate.
 3. **Test the custom look privately**. Swap in the owner’s look and base figure and verify them in play.

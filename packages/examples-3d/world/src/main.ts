@@ -56,8 +56,12 @@ const lookSpeed = { x: 0, y: 0 }
 let yaw = 0,
   pitch = 0
 const id = 'watchman-figure'
-const game: core.Game<{ status: string }> = {
-  init(_, world) {
+const game = core.defineGame<[], { status: string }>({
+  traits: [],
+  kinds: [],
+  versions: [],
+  start(_, simulation) {
+    const world = simulation.entities
     actor = createWalker3D(map, start)
     here = start
     tick = yaw = pitch = lookSpeed.x = lookSpeed.y = 0
@@ -65,49 +69,64 @@ const game: core.Game<{ status: string }> = {
     scene.stepFigures3D(world)
     return { status: 'toPier' }
   },
-  update(state) {
-    open.toggle()
-    tick++
-    if (core.wasPressed('walk')) depart()
-    if (actor.walk.goal >= 0) {
-      const { walk, position2D, speed } = walkerFor3D(actor, map, blockers, 3)
-      followRoute2D(map, blockers, walk, position2D, speed)
-      settleWalker3D(actor, map)
-    }
-    const turns = scene.lookTurns3D(lookSpeed, scene.readLook3D(), scene.cameras3D().look, core.secondsFromTicks(1))
-    for (const turn of Object.values(turns)) {
-      yaw += (turn.x * Math.PI) / 180
-      pitch = core.clamp(pitch + (turn.y * Math.PI) / 180, -0.47, 0.32)
-    }
-    if (core.wasPressed('recenter')) yaw = pitch = lookSpeed.x = lookSpeed.y = 0
-    const entity = [...state.world.query(scene.pose3D)][0]!
-    const angle = Math.atan2(actor.facing3D.x, actor.facing3D.z) / 2
-    scene.placeFigure3D(entity, {
-      position3D: actor.position3D,
-      rotation3D: { x: 0, y: Math.sin(angle), z: 0, w: Math.cos(angle) },
-    })
-    scene.stepFigures3D(state.world, () => [stride])
-    state.game.status =
-      actor.walk.goal >= 0 ? (here === start ? 'walkingMarket' : 'walkingPier') : here === start ? 'toPier' : 'toMarket'
-    return state
+  systems: {
+    onTick: [
+      (simulation) => {
+        const state = simulation.state
+        open.toggle()
+        tick++
+        if (core.wasPressed('walk')) depart()
+        if (actor.walk.goal >= 0) {
+          const { walk, position2D, speed } = walkerFor3D(actor, map, blockers, 3)
+          followRoute2D(map, blockers, walk, position2D, speed)
+          settleWalker3D(actor, map)
+        }
+        const turns = scene.lookTurns3D(lookSpeed, scene.readLook3D(), scene.cameras3D().look, core.secondsFromTicks(1))
+        for (const turn of Object.values(turns)) {
+          yaw += (turn.x * Math.PI) / 180
+          pitch = core.clamp(pitch + (turn.y * Math.PI) / 180, -0.47, 0.32)
+        }
+        if (core.wasPressed('recenter')) yaw = pitch = lookSpeed.x = lookSpeed.y = 0
+        const entity = [...simulation.entities.query(scene.pose3D)][0]!
+        const angle = Math.atan2(actor.facing3D.x, actor.facing3D.z) / 2
+        scene.placeFigure3D(entity, {
+          position3D: actor.position3D,
+          rotation3D: { x: 0, y: Math.sin(angle), z: 0, w: Math.cos(angle) },
+        })
+        scene.stepFigures3D(simulation.entities, () => [stride])
+        state.game.status =
+          actor.walk.goal >= 0
+            ? here === start
+              ? 'walkingMarket'
+              : 'walkingPier'
+            : here === start
+              ? 'toPier'
+              : 'toMarket'
+      },
+    ],
+    draw: [
+      core.set('draw', [
+        (_state, _inputs, simulation) => {
+          const world = simulation.entities
+          const { x, y, z } = actor.position3D
+          const rise = core.clamp((x - 11) / 3.5) * 1.2
+          const position3D = at(x - Math.sin(yaw) * 3.6, y + 1.48 - pitch * 3 + rise, z + Math.cos(yaw) * 3.6)
+          studio.camera3D({ position3D, target3D: at(x, y + 0.95, z), near: 0.1, far: 35 })
+          studio.drawPlane3D({ position3D: at(14.5, 0.28, -4), scale3D: at(7, 1, 8), color: '#285f76', owner: 2000 })
+          const time = core.secondsFromTicks(tick)
+          for (let i = 0; i < 12; i++) {
+            const wave = Math.sin(i * 11 + time)
+            studio.drawPlane3D({
+              position3D: at(11.6 + ((i * 2.73) % 5.8) + wave * 0.08, 0.29, -1.25 - i * 0.31),
+              scale3D: at(0.6 + wave * 0.35, 1, 0.07),
+              color: i % 3 ? '#427e96' : '#739dae',
+              owner: 2000,
+            })
+          }
+          studio.drawFigure3D(id, [...world.query(scene.pose3D)][0]!.get(scene.pose3D)!, { owner: 60001 })
+        },
+      ]),
+    ],
   },
-  draw({ world }) {
-    const { x, y, z } = actor.position3D
-    const rise = core.clamp((x - 11) / 3.5) * 1.2
-    const position3D = at(x - Math.sin(yaw) * 3.6, y + 1.48 - pitch * 3 + rise, z + Math.cos(yaw) * 3.6)
-    studio.camera3D({ position3D, target3D: at(x, y + 0.95, z), near: 0.1, far: 35 })
-    studio.drawPlane3D({ position3D: at(14.5, 0.28, -4), scale3D: at(7, 1, 8), color: '#285f76', owner: 2000 })
-    const time = core.secondsFromTicks(tick)
-    for (let i = 0; i < 12; i++) {
-      const wave = Math.sin(i * 11 + time)
-      studio.drawPlane3D({
-        position3D: at(11.6 + ((i * 2.73) % 5.8) + wave * 0.08, 0.29, -1.25 - i * 0.31),
-        scale3D: at(0.6 + wave * 0.35, 1, 0.07),
-        color: i % 3 ? '#427e96' : '#739dae',
-        owner: 2000,
-      })
-    }
-    studio.drawFigure3D(id, [...world.query(scene.pose3D)][0]!.get(scene.pose3D)!, { owner: 60001 })
-  },
-}
+})
 startGame(game, studioShell(open, { yaw: () => yaw, pitch: () => pitch, position: () => actor.position3D }))

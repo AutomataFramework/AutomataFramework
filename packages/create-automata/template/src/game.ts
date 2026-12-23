@@ -1,16 +1,15 @@
+import type { Simulation } from '@automataframework/core'
 import { clear2D, drawRect2D, drawSet2D, view2D } from '@automataframework/2d'
-import { type Game, type State, content, position2D, set } from '@automataframework/core'
+import { defineGame, type State, position2D, set } from '@automataframework/core'
 import { move, reach } from './rules.ts'
 import { type Level, type Progress, goal, player, square } from './things.ts'
 
 // Walk the white square onto the yellow one, three times. Use the arrow keys or a stick.
-// The squares are things in the game's world. How many yellow squares you reached is in the store, `state.game`.
 
-/** At the start: the yellow square at its first spot, and the white square in the top left corner. */
-function spawn(state: State<Progress>): void {
-  const [x, y] = content<Level>('level').goals[0] ?? [160, 90]
-  state.world.spawn(goal, position2D({ x, y }), square('#ffd23f'))
-  state.world.spawn(player, position2D({ x: 20, y: 20 }), square('#ffffff'))
+function spawn(state: State<Progress>, _inputs: unknown, simulation: Simulation<Progress>): void {
+  const [x, y] = simulation.content<Level>('level', 'level').goals[0] ?? [160, 90]
+  simulation.entities.spawn(goal, position2D({ x, y }), square('#ffd23f'))
+  simulation.entities.spawn(player, position2D({ x: 20, y: 20 }), square('#ffffff'))
 }
 
 /**
@@ -24,14 +23,14 @@ function floor(): void {
   drawRect2D(view.left, view.top, view.right - view.left, view.bottom - view.top, '#101820')
 }
 
-export const game: Game<Progress> = {
-  init: () => ({ reached: 0 }),
-  update: (state) => state,
-  draw: floor,
-  // The rules, run by the framework: `start` once, `update` every tick in order, `draw` every frame.
+export const game = defineGame<[], Progress>({
+  traits: [player, goal],
+  kinds: [],
+  versions: [],
+  start: () => ({ reached: 0 }),
   systems: {
     start: [set('spawn', [spawn])],
     update: [set('move', [move]), set('reach', [reach], { after: 'move' })],
-    draw: [drawSet2D],
+    draw: [set('draw', [floor]), drawSet2D],
   },
-}
+})

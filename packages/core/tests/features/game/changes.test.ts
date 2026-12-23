@@ -39,6 +39,20 @@ test('each changed key of the game state is kept with its tick, its value before
   })
 })
 
+test('the debug window keeps a selected counter across ticks that also change another key', () => {
+  const own = createContext()
+  provide(own, () => {
+    const state = newState(counting, { players: 1, seed: 1 })
+    const changes = recordChanges(() => state.tick, 20, own, true)
+    step(counting, state, none)
+    const selected = changes()[0]
+    for (let tick = 1; tick < 6; tick++) step(counting, state, none)
+    expect(changes()[0]).toBe(selected)
+    expect(selected).toEqual({ tick: 5, key: 'score', before: 0, after: 6, count: 6 })
+    expect(changes().filter((change) => change.key === 'score')).toHaveLength(1)
+  })
+})
+
 test('a key that changes every tick stays one row, so it never pushes the other changes out', () => {
   provide(createContext(), () => {
     const state = newState(counting, { players: 1, seed: 1 })

@@ -1,5 +1,5 @@
 import { type Context, createContext, provide } from '../world/context.ts'
-import { type Game, type PlayerInput, type Start, newState } from '../runtime/game.ts'
+import { type Game, type Playable, type PlayerInput, type Start, newState } from '../runtime/game.ts'
 import { startingPlayers } from '../runtime/players.ts'
 import { step } from '../runtime/tick.ts'
 import { hashSerialized } from '../replay/hash.ts'
@@ -27,7 +27,20 @@ export type RollbackOptions = {
 }
 
 /** Tick t is the state before input t. Only confirmed inputs can enter the recording. */
-export function createRollbackSession<GameState>(game: Game<GameState>, start: Start, options: RollbackOptions) {
+export function createRollbackSession<GameState>(
+  game: Game<GameState>,
+  start: Start,
+  options: RollbackOptions,
+): ReturnType<typeof session<GameState>>
+export function createRollbackSession<GameState>(
+  game: Playable<GameState>,
+  start: Start,
+  options: RollbackOptions,
+): ReturnType<typeof session<GameState>>
+export function createRollbackSession<GameState>(game: Playable<GameState>, start: Start, options: RollbackOptions) {
+  return session(game, start, options)
+}
+function session<GameState>(game: Playable<GameState>, start: Start, options: RollbackOptions) {
   const { place, context: own = createContext(), about = { game: '', build: '' } } = options
   const begun = startingPlayers(structuredClone(start))
   const places = Array.from({ length: start.players }, (_, index) => index)

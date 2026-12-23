@@ -49,39 +49,54 @@ function select(index: number) {
   else visible = !visible
 }
 
-const game: core.Game<{ status: string; used: number; limit: number; collision: string }> = {
-  init(_, world) {
+const game = core.defineGame<[], { status: string; used: number; limit: number; collision: string }>({
+  traits: [],
+  kinds: [],
+  versions: [],
+  start(_, simulation) {
+    const world = simulation.entities
     scene.spawnFigure3D(world, 'watchman-figure', { position3D: feet[0]! })
     scene.stepFigures3D(world)
     return { ...describe(), collision: 'collisionOff' }
   },
-  update(state) {
-    open.toggle()
-    if (core.wasPressed('collision')) select(0)
-    const turns = scene.lookTurns3D(speed, scene.readLook3D(), settings, core.secondsFromTicks(1))
-    for (const turn of Object.values(turns)) {
-      yaw += (turn.x * Math.PI) / 180
-      pitch = core.clamp(pitch + (turn.y * Math.PI) / 180, -0.47, 0.32)
-    }
-    if (core.wasPressed('detail')) select(1)
-    if (core.wasPressed('recenter')) select(2)
-    tick = state.tick
-    Object.assign(state.game, describe())
-    state.game.collision = visible ? 'collisionOn' : 'collisionOff'
-    return state
+  systems: {
+    onTick: [
+      (simulation) => {
+        const state = simulation.state
+        open.toggle()
+        if (core.wasPressed('collision')) select(0)
+        const turns = scene.lookTurns3D(speed, scene.readLook3D(), settings, core.secondsFromTicks(1))
+        for (const turn of Object.values(turns)) {
+          yaw += (turn.x * Math.PI) / 180
+          pitch = core.clamp(pitch + (turn.y * Math.PI) / 180, -0.47, 0.32)
+        }
+        if (core.wasPressed('detail')) select(1)
+        if (core.wasPressed('recenter')) select(2)
+        tick = state.tick
+        Object.assign(state.game, describe())
+        state.game.collision = visible ? 'collisionOn' : 'collisionOff'
+      },
+    ],
+    draw: [
+      core.set('draw', [
+        (_state, _inputs, simulation) => {
+          const world = simulation.entities
+          const position3D = eye()
+          const portrait = innerHeight > innerWidth
+          const targetHeight = portrait ? 1.17 : shortLandscape() ? 1.01 : 0.9
+          const fieldOfView = portrait && level === 2 ? 42 : 50
+          studio.camera3D({ position3D, target3D: at(4, targetHeight, 3.7), fieldOfView, near: 0.1, far: 35 })
+          studio.drawFigure3D('watchman-figure', [...world.query(scene.pose3D)][0]!.get(scene.pose3D)!, {
+            owner: 60001,
+          })
+          const detail = studio.selectDetail3D(crate, position3D, feet[1]!)
+          studio.drawModel3D(detail.asset, { ...detail, owner: 60002 })
+          if (visible) for (const edge of edges) studio.drawBox3D({ ...edge, color: '#48ffdc', owner: 60003 })
+        },
+      ]),
+    ],
   },
-  draw({ world }) {
-    const position3D = eye()
-    const portrait = innerHeight > innerWidth
-    const targetHeight = portrait ? 1.17 : shortLandscape() ? 1.01 : 0.9
-    const fieldOfView = portrait && level === 2 ? 42 : 50
-    studio.camera3D({ position3D, target3D: at(4, targetHeight, 3.7), fieldOfView, near: 0.1, far: 35 })
-    studio.drawFigure3D('watchman-figure', [...world.query(scene.pose3D)][0]!.get(scene.pose3D)!, { owner: 60001 })
-    const detail = studio.selectDetail3D(crate, position3D, feet[1]!)
-    studio.drawModel3D(detail.asset, { ...detail, owner: 60002 })
-    if (visible) for (const edge of edges) studio.drawBox3D({ ...edge, color: '#48ffdc', owner: 60003 })
-  },
-}
+})
 
 function eye() {
   const angle = azimuth - yaw

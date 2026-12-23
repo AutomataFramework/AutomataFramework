@@ -1,3 +1,4 @@
+import type { GameDefinition } from './definition.ts'
 import type { ContentKind } from '../content-set/registry.ts'
 import { contentSet, loadGame } from '../content/load-game-content.ts'
 import { createContext } from '../world/context.ts'
@@ -85,6 +86,10 @@ export function stopAll(items: Iterable<() => void>) {
   if (errors.length) throw new AggregateError(errors, 'Could not stop all resources')
 }
 
+type PlanOptions = Pick<
+  GameDefinition,
+  'id' | 'version' | 'shared' | 'player' | 'scenes' | 'actions' | 'holds' | 'command' | 'systems'
+>
 const details = Symbol('engine plan')
 type Lifetime = { destroy(): void }
 type Registrations = {
@@ -95,7 +100,7 @@ type Registrations = {
   kinds: ContentKind[]
   versions: VersionStep[]
 }
-export function makePlan(modules: Module[], entries: Registrations) {
+export function makePlan(modules: Module[], entries: Registrations, game: PlanOptions = {}) {
   const names = Object.freeze(modules.map((module) => module.name))
   const schedule = schedules(entries.systems)
   const order = Object.freeze({
@@ -108,14 +113,16 @@ export function makePlan(modules: Module[], entries: Registrations) {
   let destroyed = false
   const versions = Object.freeze(entries.versions.map((step) => Object.freeze({ ...step })))
   const plan = {
-    id: names.join('+') || 'game',
-    version: Math.max(1, ...versions.filter((step) => step.part === 'game').map((step) => step.from + 1)),
+    id: game.id ?? (names.join('+') || 'game'),
+    version:
+      game.version ?? Math.max(1, ...versions.filter((step) => step.part === 'game').map((step) => step.from + 1)),
     moduleNames: names,
     order,
     versions,
     traits: table(entries.traits, (trait) => trait.traitName, 'trait'),
     kinds: table(entries.kinds, (kind) => kind.name, 'content kind'),
     [details]: {
+      game,
       schedule,
       keys: table(entries.keys, (key) => key.name, 'shared name'),
       observers: entries.observers,
@@ -149,6 +156,10 @@ function orderedModules(modules: Module[]) {
 }
 
 export function createEngine(): Engine {
+  return builder().engine
+}
+
+export function builder(game: PlanOptions = {}) {
   const modules: Module[] = []
   const callers = new Map<string, string>()
   const entries: Registrations = { systems: [], keys: [], traits: [], observers: [], versions: [], kinds: [] }
@@ -177,18 +188,7 @@ export function createEngine(): Engine {
     kinds: (...kinds) => register(entries.kinds, kinds),
     versions: (...steps) => register(entries.versions, steps),
     async build({ signal = new AbortController().signal, read, content } = {}) {
-      if (stage !== 'adding') throw Error('This engine has already been built.')
-      stage = 'building'
-      let sorted: Module[]
-      try {
-        sorted = orderedModules(modules)
-        signal.throwIfAborted()
-        for (const module of sorted) synchronous(module.build(engine), module.name)
-      } finally {
-        stage = 'frozen'
-        Object.freeze(engine)
-      }
-      const plan = makePlan(sorted, entries)
+      const { sorted, plan } = prepare(signal)
       const context = {
         signal,
         read:
@@ -202,7 +202,7 @@ export function createEngine(): Engine {
         if (module.load) await module.load(context)
         signal.throwIfAborted()
       }
-      if (!content && read && plan.kinds.size) {
+      if (content === undefined && read && plan.kinds.size) {
         const target = createContext()
         const loaded = await loadGame(async (path) => new TextDecoder().decode(await read(path)), target, {
           kinds: Object.fromEntries(plan.kinds),
@@ -214,5 +214,20 @@ export function createEngine(): Engine {
       return Object.freeze({ plan, content: content ?? snapshotOf([], {}, 0) })
     },
   }
-  return engine
+  function prepare(signal?: AbortSignal) {
+    if (stage !== 'adding') throw Error('This engine has already been built.')
+    stage = 'building'
+    let sorted: Module[]
+    try {
+      sorted = orderedModules(modules)
+      signal?.throwIfAborted()
+      for (const module of sorted) synchronous(module.build(engine), module.name)
+    } finally {
+      stage = 'frozen'
+      Object.freeze(engine)
+    }
+    const plan = makePlan(sorted, entries, game)
+    return { sorted, plan }
+  }
+  return { engine, prepare }
 }

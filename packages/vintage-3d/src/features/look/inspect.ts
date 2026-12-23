@@ -1,4 +1,11 @@
-import { createContext, newState, provide, type Game, type OpenStage } from '@automataframework/core'
+import {
+  createContext,
+  newState,
+  provide,
+  type Game,
+  type GameDefinition,
+  type OpenStage,
+} from '@automataframework/core'
 import { openStage3D, type BuiltScene3D, type FramePipeline3D, type GraphicsBackend3D } from '@automataframework/3d'
 import { vintageDefaults3D, type VintageSettings3D } from '../settings/settings.ts'
 import { pipeline3D } from '../pipeline/pipeline.ts'
@@ -8,7 +15,7 @@ export function vintageInspection3D<State>(
   options: Parameters<OpenStage>[0] & { canvas: HTMLCanvasElement },
   scene: BuiltScene3D,
   views: Station[],
-  game: (background: boolean, station?: string) => Game<State>,
+  game: (background: boolean, station?: string) => Game<State> | GameDefinition<State>,
   subject: number,
 ) {
   const settings = { ...vintageDefaults3D }

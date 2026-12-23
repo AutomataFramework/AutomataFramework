@@ -1,4 +1,4 @@
-import { content } from '@automataframework/core'
+import { type Simulation } from '@automataframework/core'
 import { figureKinds3D, camerasKind3D, sceneKind3D, type CameraSettings3D } from '@automataframework/3d/scene'
 import { physicsKinds3D, movement3D, type PhysicsSettings3D } from '@automataframework/physics'
 import { worldKinds3D, worldComponents3D } from '@automataframework/worlds'
@@ -19,11 +19,11 @@ const kinds = {
 }
 export const extensions = [life, { ...levels, kinds }, goals, paths, brains, maps]
 
-export function settings() {
+export function settings(simulation: Simulation) {
   return {
-    physics: content<PhysicsSettings3D>('physics'),
-    movement: movement3D(content('movement')),
-    cameras: content<CameraSettings3D>('cameras'),
+    physics: simulation.content<PhysicsSettings3D>('physics3D', 'physics'),
+    movement: movement3D(simulation.content('movement3D', 'movement')),
+    cameras: simulation.content<CameraSettings3D>('cameras3D', 'cameras'),
   }
 }
 export type Settings = ReturnType<typeof settings>

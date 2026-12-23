@@ -32,56 +32,64 @@ const journalOptions = { extensions: [journal, tips, goals], ui: [journalUi, tip
 useColours(() => playerColours.get())
 const task = new URLSearchParams(location.search).get('task')
 if (task) {
-  const update = game.update
-  game.update = (state, inputs) => {
-    const goal = task === 'changing' ? (state.tick < 30 ? '' : state.tick < 90 ? 'bread' : 'baker') : task
-    Object.assign(state.game, { goal, order: 'loaves', loaves: 12500 })
-    return update(state, inputs)
-  }
+  game.systems!.onTick = [
+    (simulation) => {
+      const state = simulation.state
+      const goal = task === 'changing' ? (state.tick < 30 ? '' : state.tick < 90 ? 'bread' : 'baker') : task
+      Object.assign(state.game, { goal, order: 'loaves', loaves: 12500 })
+    },
+    ...(game.systems!.onTick ?? []),
+  ]
 }
 if (new URLSearchParams(location.search).has('hud-film')) {
-  const update = game.update
-  game.update = (state, inputs) => {
-    if (state.tick < 5) hudWhile('combat')
-    if (state.tick === 29) hudEvent('hit')
-    return update(state, inputs)
-  }
+  game.systems!.onTick = [
+    (simulation) => {
+      const state = simulation.state
+      if (state.tick < 5) hudWhile('combat')
+      if (state.tick === 29) hudEvent('hit')
+    },
+    ...(game.systems!.onTick ?? []),
+  ]
 }
 const repeat = new URLSearchParams(location.search).has('repeat')
 if (repeat || new URLSearchParams(location.search).has('film')) {
-  const update = game.update
-  game.update = (state, inputs) => {
-    if (repeat && state.tick === 24) {
-      signpost('first', 25)
-      death(25)
-      cue('starCaught')
-    }
-    if (repeat && state.tick === 29) {
-      shake(1)
-      hitFlash(0.8)
-    }
-    if (state.tick === 89) {
-      state.store.setKey('health', 40)
-      signpost('bridge', 90)
-      cue('starCaught', { side: 'right' })
-    }
-    if (state.tick === 90) hitFlash(0.8)
-    return update(state, inputs)
-  }
+  game.systems!.onTick = [
+    (simulation) => {
+      const state = simulation.state
+      if (repeat && state.tick === 24) {
+        signpost('first', 25)
+        death(25)
+        cue('starCaught')
+      }
+      if (repeat && state.tick === 29) {
+        shake(1)
+        hitFlash(0.8)
+      }
+      if (state.tick === 89) {
+        simulation.game.health = 40
+        signpost('bridge', 90)
+        cue('starCaught', { side: 'right' })
+      }
+      if (state.tick === 90) hitFlash(0.8)
+    },
+    ...(game.systems!.onTick ?? []),
+  ]
 }
 
 // The shell journeys opt into a door, a sign and three deaths without changing the ordinary game or its goldens.
 if (new URLSearchParams(location.search).has('pieces')) {
   const opening = new URLSearchParams(location.search).has('opening')
-  const update = game.update
-  game.update = (state, inputs) => {
-    const tick = state.tick + 1
-    if (opening && tick === 1) signpost('bridge', 0)
-    if (tick === 30) fade(tick, 18, 6, 18)
-    if (tick === 90) signpost('bridge', tick)
-    if ([10, 20, 30].includes(tick)) Object.assign(state.game, { life: { deaths: tick / 10 } })
-    return update(state, inputs)
-  }
+  game.systems!.onTick = [
+    (simulation) => {
+      const state = simulation.state
+      const tick = state.tick + 1
+      if (opening && tick === 1) signpost('bridge', 0)
+      if (tick === 30) fade(tick, 18, 6, 18)
+      if (tick === 90) signpost('bridge', tick)
+      if ([10, 20, 30].includes(tick)) Object.assign(state.game, { life: { deaths: tick / 10 } })
+    },
+    ...(game.systems!.onTick ?? []),
+  ]
 }
 
 // `?throw` makes the game's own code fail on tick 100, to show the screens carry on.

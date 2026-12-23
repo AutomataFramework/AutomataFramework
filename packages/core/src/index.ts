@@ -7,7 +7,7 @@ import type { Result } from './lib/result.ts'
 
 export { commandRunner } from './replay/commands.ts'
 export { runCommandsNow, withRunCommands } from './runtime/tick.ts'
-export type { Command, Game, Inputs, Player, PlayerInput, Start, State } from './runtime/game.ts'
+export type { Command, Game, Playable, Inputs, Player, PlayerInput, Start, State } from './runtime/game.ts'
 export {
   checkpoint,
   heldTicks,
@@ -27,7 +27,7 @@ export { playersJoined, playersLeft } from './runtime/players.ts'
 export { chance, random, randomInteger, randomPick, seededRandom } from './runtime/random.ts'
 export { drawFrame, step } from './runtime/tick.ts'
 export { orderProblemDetails, orderProblems, over, playing, set, timed, timeSystems } from './schedule/system-groups.ts'
-export { recordChanges } from './schedule/changes.ts'
+export { recordChanges } from './runtime/tick.ts'
 export type { Change } from './schedule/changes.ts'
 export type { Condition, Group, OrderProblem, System, SystemSet, SystemTimes } from './schedule/system-groups.ts'
 export type { GameStore } from './world/store.ts'
@@ -229,6 +229,9 @@ export { setMotion, motionLevel } from './requests/motion.ts'
 export { type Quaternion3D, multiplyQuaternions3D } from './numbers/quaternion-3d.ts'
 export { srgbToLinear, brightness, oklab } from './colour/colour.ts'
 
+export { defineGame, type GameDefinition, type SharedThings, type ObjectsOf } from './engine/definition.ts'
+export { gameFromPlan } from './runtime/game.ts'
+export { engineFor } from './runtime/definition.ts'
 export { createEngine, group } from './engine/plan.ts'
 export { shared, sharedObject, sharedCache, effect, rendererShared, event, observe, Events } from './engine/keys.ts'
 export type {

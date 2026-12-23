@@ -26,13 +26,18 @@ export async function course(mode: 'pose' | 'capsule', direct?: (intent: MotionI
     started = false,
     action: '' | 'wave' | 'reach' | 'jump' = '',
     elapsed = 0
-  const game: core.Game<physics.FloatingCapsule3D & { status: string }> = {
-    init(_, world) {
+  const game = core.defineGame<[], physics.FloatingCapsule3D & { status: string }>({
+    modules: [physics.physicsModule3D(engine)],
+    traits: [],
+    kinds: [],
+    versions: [],
+    start(_, simulation) {
+      const world = simulation.entities
       started = false
       gait = elapsed = 0
       action = ''
       contact = position = at(3, 0, 5)
-      physics.startPhysics3D(engine)
+
       physics.addSceneBodies3D(built.scene)
       const actor = scene.spawnFigure3D(world, id)
       actor.add(motion3D)
@@ -43,68 +48,82 @@ export async function course(mode: 'pose' | 'capsule', direct?: (intent: MotionI
         physics.addFloatingCapsule3D('player', at(3, 1.1, 5), { heightTolerance: 0.02 }),
       )
     },
-    update(state) {
-      const capsule = state.game
-      if (mode === 'pose' && core.wasPressed('gait')) gait = (gait + 1) % 3
-      const keys = Number(core.isDown('forward')) - Number(core.isDown('back'))
-      const direction = keys || core.stick('move')[0]
-      physics.updateFloatingCapsule3D(capsule)
-      const jumpPressed = mode === 'capsule' && core.wasPressed('act')
-      physics.moveFloatingCapsule3D(
-        capsule,
-        {
-          direction3D: at(direction, 0, 0),
-          jumpPressed,
-          jumpHeld: mode === 'capsule' && core.isDown('act'),
-          sprint: gait === 1,
+    systems: {
+      onTick: [
+        (simulation) => {
+          const state = simulation.state
+          const capsule = state.game
+          if (mode === 'pose' && core.wasPressed('gait')) gait = (gait + 1) % 3
+          const keys = Number(core.isDown('forward')) - Number(core.isDown('back'))
+          const direction = keys || core.stick('move')[0]
+          physics.updateFloatingCapsule3D(capsule)
+          const jumpPressed = mode === 'capsule' && core.wasPressed('act')
+          physics.moveFloatingCapsule3D(
+            capsule,
+            {
+              direction3D: at(direction, 0, 0),
+              jumpPressed,
+              jumpHeld: mode === 'capsule' && core.isDown('act'),
+              sprint: gait === 1,
+            },
+            state.tick,
+            { speed: gait === 2 ? 0.78 : 1.45, sprint: 2 },
+          )
+          position = physics.capsuleFeet3D(capsule)
+          contact = physics.landingMark3D(capsule, physics.worldQuery3D())?.position3D ?? position
+          const { intent } = [...simulation.entities.query(motion3D)][0]!.get(motion3D)!
+          intent.crouch = Number(gait === 2)
+          advanceMotion3D(intent, position, mode === 'pose' ? 0.845 : 0.78)
+          if (capsule.grounded) started = true
+          if (started && mode === 'capsule') jumpMotion3D(intent, capsule.grounded, physics.bodyVelocity3D('player').y)
+          if (direction) intent.facing3D = at(Math.sign(direction), 0, 0)
+          if (core.wasPressed('act') || core.wasPressed('wave')) {
+            action = core.wasPressed('wave') ? 'wave' : mode === 'pose' ? 'reach' : 'jump'
+            elapsed = 0
+          }
+          elapsed++
+          if (action === 'jump' ? capsule.grounded : elapsed > 110) action = ''
+          delete intent.action
+          delete intent.right.target3D
+          delete intent.lookAt3D
+          if (action === 'reach' || action === 'wave') {
+            intent.action = { kind: action, progress: elapsed / 111 }
+            const { x, y, z } = position
+            const { x: across, z: forward } = intent.facing3D
+            aim.forward = forward > 0
+            const target = at(x + 0.565 * across - 0.22 * forward, y + aim.height, z + 0.565 * forward + 0.22 * across)
+            // Place the box against the palm, one hand length beyond the wrist.
+            intent.lookAt3D =
+              action === 'reach'
+                ? at(target.x + 0.105 * across + 0.046 * forward, target.y, target.z + 0.105 * forward - 0.046 * across)
+                : target
+            if (action === 'reach') intent.right.target3D = target
+          }
+          direct?.(intent)
+          scene.stepFigures3D(simulation.entities, (entity, figure) => [proceduralLayer3D(entity, figure, ground)])
+          const stride =
+            mode === 'pose'
+              ? ['statusWalk', 'statusRun', 'statusCrouch'][gait]!
+              : direction
+                ? 'statusWalk'
+                : 'statusIdle'
+          const labels = { reach: 'statusReach', wave: 'statusWave', jump: 'statusJump' }
+          capsule.status = action ? labels[action] : stride
         },
-        state.tick,
-        { speed: gait === 2 ? 0.78 : 1.45, sprint: 2 },
-      )
-      position = physics.capsuleFeet3D(capsule)
-      contact = physics.landingMark3D(capsule, physics.worldQuery3D())?.position3D ?? position
-      const { intent } = [...state.world.query(motion3D)][0]!.get(motion3D)!
-      intent.crouch = Number(gait === 2)
-      advanceMotion3D(intent, position, mode === 'pose' ? 0.845 : 0.78)
-      if (capsule.grounded) started = true
-      if (started && mode === 'capsule') jumpMotion3D(intent, capsule.grounded, physics.bodyVelocity3D('player').y)
-      if (direction) intent.facing3D = at(Math.sign(direction), 0, 0)
-      if (core.wasPressed('act') || core.wasPressed('wave')) {
-        action = core.wasPressed('wave') ? 'wave' : mode === 'pose' ? 'reach' : 'jump'
-        elapsed = 0
-      }
-      elapsed++
-      if (action === 'jump' ? capsule.grounded : elapsed > 110) action = ''
-      delete intent.action
-      delete intent.right.target3D
-      delete intent.lookAt3D
-      if (action === 'reach' || action === 'wave') {
-        intent.action = { kind: action, progress: elapsed / 111 }
-        const { x, y, z } = position
-        const { x: across, z: forward } = intent.facing3D
-        aim.forward = forward > 0
-        const target = at(x + 0.565 * across - 0.22 * forward, y + aim.height, z + 0.565 * forward + 0.22 * across)
-        // Place the box against the palm, one hand length beyond the wrist.
-        intent.lookAt3D =
-          action === 'reach'
-            ? at(target.x + 0.105 * across + 0.046 * forward, target.y, target.z + 0.105 * forward - 0.046 * across)
-            : target
-        if (action === 'reach') intent.right.target3D = target
-      }
-      direct?.(intent)
-      scene.stepFigures3D(state.world, (entity, figure) => [proceduralLayer3D(entity, figure, ground)])
-      const stride =
-        mode === 'pose' ? ['statusWalk', 'statusRun', 'statusCrouch'][gait]! : direction ? 'statusWalk' : 'statusIdle'
-      const labels = { reach: 'statusReach', wave: 'statusWave', jump: 'statusJump' }
-      capsule.status = action ? labels[action] : stride
-      return state
+      ],
+      draw: [
+        core.set('draw', [
+          (_state, _inputs, simulation) => {
+            const world = simulation.entities
+            const { intent } = [...world.query(motion3D)][0]!.get(motion3D)!
+            const target = intent.right.target3D && intent.lookAt3D
+            if (target)
+              studio.drawBox3D({ position3D: target, scale3D: at(0.1, 0.1, 0.1), color: '#ffce54', owner: 60002 })
+            studio.drawFigure3D(id, [...world.query(scene.pose3D)][0]!.get(scene.pose3D)!, { owner: 60001 })
+          },
+        ]),
+      ],
     },
-    draw({ world }) {
-      const { intent } = [...world.query(motion3D)][0]!.get(motion3D)!
-      const target = intent.right.target3D && intent.lookAt3D
-      if (target) studio.drawBox3D({ position3D: target, scale3D: at(0.1, 0.1, 0.1), color: '#ffce54', owner: 60002 })
-      studio.drawFigure3D(id, [...world.query(scene.pose3D)][0]!.get(scene.pose3D)!, { owner: 60001 })
-    },
-  }
+  })
   return { game, aim, position: () => position, contact: () => contact, action: () => action }
 }

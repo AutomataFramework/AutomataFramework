@@ -32,74 +32,97 @@ const tier = () => modern.modernTier3D(stage.quality3D(), stage.rendererName3D()
 const moods = Object.keys(modern.moods3D) as (keyof typeof modern.moods3D)[]
 const view = { yaw: 0, pitch: 0, progress: 0, x: 0, splat: false, sun: false, box: false }
 const initial = () => ({ ...view, station: 'Bay', walking: false, speed: { x: 0, y: 0 } })
-const game: core.Game<ReturnType<typeof initial>> = {
-  init(_, world) {
+const game = core.defineGame<[], ReturnType<typeof initial>>({
+  traits: [],
+  kinds: [],
+  versions: [],
+  start(_, simulation) {
+    const world = simulation.entities
     scene.spawnFigure3D(world, 'watchman-figure', { position3D: at(4.5, 0, -0.62) })
     scene.stepFigures3D(world)
     return initial()
   },
-  update(state) {
-    const switched = open.toggle()
-    const { world, game: player } = state
-    const previous = stage.look3D().mood
-    const mood = core.wasPressed('mood') ? moods[(moods.indexOf(previous) + 1) % moods.length]! : previous
-    const next = ([2, 3, 1] as const)[stage.quality3D() - 1]!
-    if (core.wasPressed('tier')) stage.quality((path.quality = next))
-    lamp.strength = modern.lightingMoods3D[mood].interior
-    const outside = player.sun
-    if (core.wasPressed('walk')) {
-      player.box = player.station === 'Pool'
-      player.sun = player.progress === 1
-      player.walking = !player.walking && player.station === 'Bay'
-    }
-    if (mood !== previous || (mood === 'night' && (switched || outside !== player.sun))) {
-      const night = player.sun ? { exposure: -4.8, lift: 0.013 } : { exposure: -1, lift: 0.02 }
-      const grade = open.active() === 'vintage' || mood === 'day' ? { sharpness: 0 } : mood === 'night' ? night : {}
-      stage.setLook3D({ mood, grade })
-    }
-    if (core.wasPressed('splat')) player.splat = !player.splat
-    if (core.wasPressed('recenter')) player.yaw = player.pitch = player.speed.x = player.speed.y = 0
-    const turns = scene.lookTurns3D(player.speed, scene.readLook3D(), scene.cameras3D().look, core.secondsFromTicks(1))
-    for (const turn of Object.values(turns)) {
-      player.yaw += (turn.x * Math.PI) / 180
-      player.pitch = core.clamp(player.pitch + (turn.y * Math.PI) / 180, -0.47, 0.32)
-    }
-    const [x, y] = core.stick('move')
-    player.x = core.clamp(player.x + x * 0.035, -0.68, 0.68)
-    if (y) player.walking = y > 0
-    player.progress = core.clamp(player.progress + (player.walking ? 1 : -1) / 48)
-    const { progress } = player
-    const z = (player.sun ? -2.8 : -0.62) + progress * (player.sun ? 6.18 : 4)
-    contactPools[0]!.position3D = at(4.5 + player.x + 2.5 * progress ** 2, 0, z)
-    scene.placeFigure3D(world.queryFirst(scene.pose3D)!, { position3D: contactPools[0]!.position3D })
-    scene.stepFigures3D(world, () => (progress > 0 && progress < 1 ? [scene.strideLayer3D(3 * progress)] : []))
-    player.station = player.box ? 'Box' : z < 0 ? (player.sun ? 'Pool' : 'Bay') : 'Hall'
-    return state
+  systems: {
+    onTick: [
+      (simulation) => {
+        const state = simulation.state
+        const switched = open.toggle()
+        const world = simulation.entities
+        const { game: player } = state
+        const previous = stage.look3D().mood
+        const mood = core.wasPressed('mood') ? moods[(moods.indexOf(previous) + 1) % moods.length]! : previous
+        const next = ([2, 3, 1] as const)[stage.quality3D() - 1]!
+        if (core.wasPressed('tier')) stage.quality((path.quality = next))
+        lamp.strength = modern.lightingMoods3D[mood].interior
+        const outside = player.sun
+        if (core.wasPressed('walk')) {
+          player.box = player.station === 'Pool'
+          player.sun = player.progress === 1
+          player.walking = !player.walking && player.station === 'Bay'
+        }
+        if (mood !== previous || (mood === 'night' && (switched || outside !== player.sun))) {
+          const night = player.sun ? { exposure: -4.8, lift: 0.013 } : { exposure: -1, lift: 0.02 }
+          const grade = open.active() === 'vintage' || mood === 'day' ? { sharpness: 0 } : mood === 'night' ? night : {}
+          stage.setLook3D({ mood, grade })
+        }
+        if (core.wasPressed('splat')) player.splat = !player.splat
+        if (core.wasPressed('recenter')) player.yaw = player.pitch = player.speed.x = player.speed.y = 0
+        const turns = scene.lookTurns3D(
+          player.speed,
+          scene.readLook3D(),
+          scene.cameras3D().look,
+          core.secondsFromTicks(1),
+        )
+        for (const turn of Object.values(turns)) {
+          player.yaw += (turn.x * Math.PI) / 180
+          player.pitch = core.clamp(player.pitch + (turn.y * Math.PI) / 180, -0.47, 0.32)
+        }
+        const [x, y] = core.stick('move')
+        player.x = core.clamp(player.x + x * 0.035, -0.68, 0.68)
+        if (y) player.walking = y > 0
+        player.progress = core.clamp(player.progress + (player.walking ? 1 : -1) / 48)
+        const { progress } = player
+        const z = (player.sun ? -2.8 : -0.62) + progress * (player.sun ? 6.18 : 4)
+        contactPools[0]!.position3D = at(4.5 + player.x + 2.5 * progress ** 2, 0, z)
+        scene.placeFigure3D(world.queryFirst(scene.pose3D)!, { position3D: contactPools[0]!.position3D })
+        scene.stepFigures3D(world, () => (progress > 0 && progress < 1 ? [scene.strideLayer3D(3 * progress)] : []))
+        player.station = player.box ? 'Box' : z < 0 ? (player.sun ? 'Pool' : 'Bay') : 'Hall'
+      },
+    ],
+    draw: [
+      core.set('draw', [
+        ({ tick, game: { progress, x, yaw, pitch, splat, box, sun: outside } }, _inputs, simulation) => {
+          const world = simulation.entities
+          film.time = core.secondsFromTicks(tick)
+          film.jitter = outside || progress > 0 || stage.look3D().mood !== 'day'
+          const aspect = stage.canvas.width / stage.canvas.height
+          const z = outside ? -2.8 + progress * 6.18 : 0.15 + progress * 3.23,
+            centre = 4.5 + x + progress * (aspect > 2.4 ? 1.76 : 1.04)
+          const bay = outside ? 2.72 : aspect > 2.4 ? 6.25 : core.clamp(4.5 / aspect, 4.78, 5.0)
+          const radius = bay + (4.15 - bay) * progress
+          const offset = path.phase < 0 ? 0 : 0.4 * Math.cos(2 * Math.PI * path.phase)
+          const height = (outside ? 2.15 : 1.26) - pitch * 3
+          const lens = Math.min(42, (360 / Math.PI) * Math.atan(0.7 / aspect))
+          studio.camera3D(
+            box || path.phase >= 0
+              ? { position3D: at(5.4, 1, -2 + offset), target3D: at(8.6, 0.5, -2.65), fieldOfView: lens }
+              : {
+                  fieldOfView: outside ? 56 - 20 * progress : 36,
+                  position3D: at(centre - radius * Math.sin(yaw), height, z + radius * Math.cos(yaw)),
+                  target3D: at(
+                    centre,
+                    outside ? 1.12 : aspect > 2.4 ? 0.79 + progress * 0.29 : aspect < 1 ? 1.85 : 1.08,
+                    z,
+                  ),
+                },
+          )
+          const id = 'watchman-figure' + (splat ? '-splat' : '')
+          studio.drawFigure3D(id, world.queryFirst(scene.pose3D)!.get(scene.pose3D)!, { owner: 60001 })
+        },
+      ]),
+    ],
   },
-  draw({ world, tick, game: { progress, x, yaw, pitch, splat, box, sun: outside } }) {
-    film.time = core.secondsFromTicks(tick)
-    film.jitter = outside || progress > 0 || stage.look3D().mood !== 'day'
-    const aspect = stage.canvas.width / stage.canvas.height
-    const z = outside ? -2.8 + progress * 6.18 : 0.15 + progress * 3.23,
-      centre = 4.5 + x + progress * (aspect > 2.4 ? 1.76 : 1.04)
-    const bay = outside ? 2.72 : aspect > 2.4 ? 6.25 : core.clamp(4.5 / aspect, 4.78, 5.0)
-    const radius = bay + (4.15 - bay) * progress
-    const offset = path.phase < 0 ? 0 : 0.4 * Math.cos(2 * Math.PI * path.phase)
-    const height = (outside ? 2.15 : 1.26) - pitch * 3
-    const lens = Math.min(42, (360 / Math.PI) * Math.atan(0.7 / aspect))
-    studio.camera3D(
-      box || path.phase >= 0
-        ? { position3D: at(5.4, 1, -2 + offset), target3D: at(8.6, 0.5, -2.65), fieldOfView: lens }
-        : {
-            fieldOfView: outside ? 56 - 20 * progress : 36,
-            position3D: at(centre - radius * Math.sin(yaw), height, z + radius * Math.cos(yaw)),
-            target3D: at(centre, outside ? 1.12 : aspect > 2.4 ? 0.79 + progress * 0.29 : aspect < 1 ? 1.85 : 1.08, z),
-          },
-    )
-    const id = 'watchman-figure' + (splat ? '-splat' : '')
-    studio.drawFigure3D(id, world.queryFirst(scene.pose3D)!.get(scene.pose3D)!, { owner: 60001 })
-  },
-}
+})
 startGame(game, {
   extensions: [{ name: 'gallery', kinds: { ...scene.figureKinds3D, ...sectorsKinds3D } }],
   stage: async (options) => {

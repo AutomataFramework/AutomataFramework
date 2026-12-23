@@ -3,6 +3,12 @@ import {
   type Context,
   type Controls,
   type Game,
+  type GameDefinition,
+  engineFor,
+  gameFromPlan,
+  openRenderer,
+  addVersionStep,
+  type SavedWorld,
   type State,
   createContext,
   createFeed,
@@ -115,7 +121,7 @@ export type StartOptions = ExtensionOptions & {
  * `changeContent`, the one port a changed content file comes in by.
  */
 export function startGame<GameState>(
-  game: Game<GameState>,
+  source: Game<GameState> | GameDefinition<GameState>,
   options: StartOptions = {},
 ): { events: Events; changeContent: ChangeContent } {
   const extension = extensionStart(options)
@@ -127,7 +133,7 @@ export function startGame<GameState>(
   const { api, setStage, setState } = createApi<GameState>(own, feed, events)
   Object.assign(window, { __automata: api })
   const setup = { extension, own, feed, events, api, setStage, setState, safe: createSafeStart() }
-  begin(game, root, options, setup).catch((error: unknown) => {
+  begin(source, root, options, setup).catch((error: unknown) => {
     setup.safe.failed()
     say(root, [
       {
@@ -142,7 +148,7 @@ export function startGame<GameState>(
 }
 
 async function begin<GameState>(
-  game: Game<GameState>,
+  source: Game<GameState> | GameDefinition<GameState>,
   root: HTMLElement,
   options: StartOptions,
   setup: {
@@ -169,10 +175,27 @@ async function begin<GameState>(
   const read = loading.track((path: string) =>
     readText(path).then((text) => (path === 'automata.json' ? (firstList = text) : text)),
   )
-  const loaded = await loadFiles(read, setup.own, setup.extension.load)
+  const plan =
+    'init' in source
+      ? undefined
+      : (
+          await engineFor(source).build({
+            content: null,
+            read: async (path) => new Uint8Array(await (await readBlob(path)).arrayBuffer()),
+          })
+        ).plan
+  const load = setup.extension.load
+  const loaded = await loadFiles(read, setup.own, {
+    ...load,
+    kinds: { ...load.kinds, ...(plan && Object.fromEntries(plan.kinds)) },
+  })
   if (!loaded.ok) return say(root, loaded.problems)
   const { manifest, ofKind, flow: flowFile, screens, huds, episodes: episodesFile }: Files = loaded.value
-  const version = game.version ?? 1
+  const version = plan?.version ?? source.version ?? 1
+  for (const { part, from, step } of plan?.versions ?? []) {
+    if (part === 'world') addVersionStep(manifest.id, part, from, step as (value: SavedWorld) => SavedWorld)
+    else addVersionStep(manifest.id, part, from, step)
+  }
   if (!Number.isInteger(version) || version < 1) {
     const fix = 'Give the game a version that is a whole number, 1 or more, such as version: 2.'
     return say(root, [{ file: 'the game', line: 1, message: `The game's version is ${version}.`, fix }])
@@ -256,6 +279,10 @@ async function begin<GameState>(
     { manifest: pictures.stage, pixelArt: look.pixelArt, parent: box, read: readAsset },
     root === document.body,
   )
+  const game =
+    'init' in source
+      ? source
+      : gameFromPlan(source, plan!, await openRenderer(plan!, { parent: box, canvas: stage.canvas }))
   const graphics = stageGraphics(
     stage,
     setup.api,
@@ -309,7 +336,7 @@ async function begin<GameState>(
   })
   const viewer = createViewer(() => navigator.replayClosed())
   const changes = wantsDebug(location.search)
-    ? provide(setup.own, () => recordChanges(() => session.state().tick))
+    ? recordChanges(() => session.state().tick, 20, setup.own, true)
     : undefined
   const sound = connectSound({
     own: setup.own,

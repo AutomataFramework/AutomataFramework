@@ -3,7 +3,8 @@ import { planOf, stopAll } from '../engine/plan.ts'
 import type { SharedKey, Simulation, SimulationState, EffectKey, Json } from '../engine/types.ts'
 
 export function resources(simulation: Simulation) {
-  const { keys } = planOf(simulation.plan)
+  const { keys, game } = planOf(simulation.plan)
+  const inGame = new Set<SharedKey<unknown>>(game.shared)
   const live = new Map<SharedKey<unknown>, unknown>()
   const effects = new Map<EffectKey<unknown>, unknown[]>()
   const creating = new Set<SharedKey<unknown>>()
@@ -17,11 +18,21 @@ export function resources(simulation: Simulation) {
     creating.add(key)
     try {
       const methods = methodsOf(key)
-      const saved = simulation.state.shared
+      const saved = inGame.has(key)
+        ? (simulation.game as Record<string, Json>)
+        : key.name === 'physics' && simulation.state.physics !== null
+          ? { physics: simulation.state.physics as Json }
+          : simulation.state.shared
       const value =
         key.scope === 'saved' && saved && Object.hasOwn(saved, key.name)
           ? methods.load(saved[key.name]!, simulation)
           : methods.create(simulation)
+      if (inGame.has(key))
+        Object.defineProperty(simulation.game, key.name, {
+          get: () => shared(key),
+          configurable: true,
+          enumerable: key.scope === 'saved',
+        })
       live.set(key, value)
       return value as Value
     } finally {
@@ -40,18 +51,31 @@ export function resources(simulation: Simulation) {
   }
   function save(state: SimulationState) {
     for (const [key, value] of live) {
-      if (key.scope === 'cache') continue
+      if (key.scope === 'cache' || inGame.has(key)) continue
+      if (key.name === 'physics') {
+        state.physics = methodsOf(key).save(value)
+        continue
+      }
       const data: Record<string, Json> = (state.shared ??= Object.create(null))
       data[key.name] = methodsOf(key).save(value)
     }
   }
+  function savedGame<GameState>(current: GameState): GameState {
+    if (!inGame.size) return current
+    const saved = { ...current }
+    for (const key of inGame) {
+      if (key.scope === 'saved') Reflect.set(saved as object, key.name, methodsOf(key).save(shared(key)))
+    }
+    return saved
+  }
   return {
+    savedGame,
     shared,
     stop,
     save,
     start() {
       for (const key of keys.values()) if ('scope' in key && key.scope === 'saved') shared(key)
-      save(simulation.state)
+      for (const key of inGame) if (key.scope === 'cache') shared(key)
     },
     emit<Item>(key: EffectKey<Item>, item: Item) {
       check(key)

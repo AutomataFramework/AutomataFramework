@@ -1,7 +1,9 @@
 import { hashState, newState, recordPlay, step, type State, type Play } from '../../packages/core/src/index.ts'
 import type { lanternYard } from '../../packages/sample-3d/src/game.ts'
 type Yard = ReturnType<typeof lanternYard>
-type Player = State<ReturnType<Yard['init']>>
+type Player = State<
+  Yard extends import('../../packages/core/src/index.ts').GameDefinition<infer Progress> ? Progress : never
+>
 export function record(game: Yard) {
   const recording = recordPlay(game, { players: 1, seed: 17 })
   const hashes = Array.from({ length: 91 }, (_, tick) =>

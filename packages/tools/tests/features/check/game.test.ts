@@ -89,6 +89,14 @@ test.each(['yard.heroine', 'yard.wind', 'field.hero'])('check reports the player
   })
 })
 
+test('check points at the player line when two things have that name', async () => {
+  const pair = `start(_, simulation) { for (const x of [1, 2]) simulation.spawn(position2D({ x }), subjectName({ name: 'hero' })); return {} },`
+  expect(await player('hero', pair)).toEqual({
+    code: 1,
+    said: 'src/game.ts, line 5: 2 entities are called "hero". Give each its own name. The `player` line needs a name that only one thing has.',
+  })
+})
+
 const traits = (requires: string, more = '') =>
   [
     `const colour = trait('colour', { name: '' })\nconst health = trait('health', { points: 1 }, { requires: [${requires}] })`,

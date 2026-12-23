@@ -26,7 +26,7 @@ function sameForm(name: string, point: Point, place: Place): Place {
 function entityThing(simulation: SimulationView, entity: Entity): Thing | undefined {
   const name = entity.get(subjectName)?.name
   // A save numbers entities in this order too. The number of an unnamed one changes when an older one goes.
-  const key = 'entity:' + (name || '#' + entitiesOf(hostOf(simulation.state).world).indexOf(entity))
+  const key = name ? 'entity:name:' + name : 'entity:#' + entitiesOf(hostOf(simulation.state).world).indexOf(entity)
   for (const field of ['position2D', 'position3D']) {
     const listed = simulation.plan.traits.get(field)
     const position = listed && (traitOf(listed) as Trait<Point>)

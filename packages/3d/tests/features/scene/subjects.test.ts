@@ -29,10 +29,9 @@ const manifest = {
   content: [{ id: 'courtyard', kind: 'scene3D', path: 'content/courtyard.json' }],
   assets: [],
 }
-const read = async (path: string) =>
-  path === 'automata.json' ? new TextEncoder().encode(JSON.stringify(manifest)) : new Uint8Array(courtyard)
-
-async function running(scene = 'courtyard') {
+async function running(scene = 'courtyard', file: Uint8Array = new Uint8Array(courtyard)) {
+  const read = async (path: string) =>
+    path === 'automata.json' ? new TextEncoder().encode(JSON.stringify(manifest)) : file
   const game = defineGame({ modules: [module3D({ scene, looks: [plainLook3D()] })] })
   const { plan, content } = await engineFor(game).build({ read })
   return createSimulation(plan, content, { players: 1, seed: 5 })
@@ -67,10 +66,19 @@ test('a thing of the scene is found by its path or its name, where this run left
   expect(findSubject(simulation, 'floor')).toEqual(floor!)
 })
 
+test('placing a thing whose parent is flat names both', async () => {
+  const file = JSON.parse(courtyard.toString())
+  file.objects.find(({ id }: { id: string }) => id === 'floor').scale3D = { x: 1e-50, y: 1, z: 1 }
+  using simulation = await running('courtyard', new TextEncoder().encode(JSON.stringify(file)))
+  expect(() => placeSubject(simulation, 'box', { x: 1, y: 2, z: 3 })).toThrow(
+    '"box" cannot be placed, because its parent "floor" is flat.',
+  )
+})
+
 test('entities come before things of the scene, and a built room has none', async () => {
   using simulation = await running()
   simulation.spawn(position2D, subjectName({ name: 'box' }))
-  expect(findSubject(simulation, 'box')?.key).toBe('entity:box')
+  expect(findSubject(simulation, 'box')?.key).toBe('entity:name:box')
   using built = await running('hall')
   expect(findSubject(built, 'box')).toBeUndefined()
 })

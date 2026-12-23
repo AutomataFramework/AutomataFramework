@@ -66,7 +66,12 @@ export function sceneSubjects3D(id: string) {
       if (!('z' in place)) throw Error(`"${name}" stands in 3D. Give its new place an x, y and z.`)
       const thing = thingOf(simulation, name)!
       const parent = thing.parent && sceneOf(simulation)!.objects.find((object) => object.id === thing.parent)
-      const { x, y, z }: Vector3D = parent ? transform3D(invert3D(parent.world)!, place) : place
+      const inverse = parent && invert3D(parent.world)
+      if (parent && !inverse)
+        throw Error(
+          `"${thing.id}" cannot be placed, because its parent "${parent.id}" is flat. Give the parent a scale above 0.`,
+        )
+      const { x, y, z }: Vector3D = inverse ? transform3D(inverse, place) : place
       const state = simulation.shared(moved)
       changeObject3D({ scene: id, changes: state.changes }, thing.id, { position3D: { x, y, z } })
       state.moves++

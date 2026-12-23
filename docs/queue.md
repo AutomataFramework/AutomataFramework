@@ -12,7 +12,7 @@ A-06 is stacked on A-05c. Verify the tool output and A-01 hashes before moving i
 
 A-07 is stacked on A-06. Verify explicit input, effect delivery and held buttons on load before moving drawing in A-08.
 
-A-12 is in draft on top of A-11 (#523). Compare the A-01 corpus and run every example through its traits check before scenes start in A-13.
+A-11 merged in #523. A-12 is in draft in #525, which targets `main`. Compare the A-01 corpus and run every example through its traits check before scenes start in A-13.
 
 ## Before the refactor
 

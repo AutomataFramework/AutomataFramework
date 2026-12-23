@@ -69,10 +69,12 @@ export {
   setFlag,
   setQuality,
 } from './rules/memory.ts'
-export type { Kind, Kinds } from './kinds/kinds.ts'
+export { kind, type ContentKind, type Kind, type Kinds } from './content-set/registry.ts'
+export type { ContentSet, DeepReadonly } from './content-set/snapshot.ts'
 export {
   checkFile,
   content,
+  contentSet,
   episodeLoaded,
   loadEpisode,
   replaceContent,

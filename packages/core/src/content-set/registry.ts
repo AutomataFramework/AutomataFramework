@@ -1,9 +1,22 @@
 import { type ZodType, z } from 'zod'
 import { type Problem, type Result, fail, ok } from '../lib/result.ts'
-import type { Path } from './extensions.ts'
-import { parseJson } from './locate.ts'
-import { problem } from './problems.ts'
-import type { Shape } from './say.ts'
+import type { Path } from '../kinds/extensions.ts'
+import { parseJson } from '../kinds/locate.ts'
+import { problem } from '../kinds/problems.ts'
+import type { Shape } from '../kinds/say.ts'
+
+export type ContentKind<Value = unknown> = {
+  readonly name: string
+  readonly format: number
+  readonly path: string
+  readonly schema: ZodType<Value>
+}
+
+export function kind<Value>(definition: ContentKind<Value>): ContentKind<Value> {
+  if (!Number.isSafeInteger(definition.format) || definition.format < 1)
+    throw new Error(`The format of "${definition.name}" must be a positive integer.`)
+  return Object.freeze({ ...definition })
+}
 
 /**
  * A kind of content file (Type Object): its checker, its shape as JSON Schema for the words of a mistake, and whether
@@ -12,6 +25,27 @@ import type { Shape } from './say.ts'
 export type Kind = { check: ZodType; shape: Shape | undefined; own: boolean }
 /** The kinds a game checks with, by name (Registry): the framework's and its own. */
 export type Kinds = Record<string, Kind>
+
+type Registration = Omit<Kind, 'check'> & { resolve(format: number, path: string): ContentKind }
+export type Registry = Record<string, Registration>
+
+/** Schema-only kinds take their version and location from the first listed file we read. */
+function register(name: string, source: ZodType | ContentKind, ownShape?: Shape): Registration {
+  let definition = 'safeParse' in source ? undefined : kind(source)
+  if (definition && definition.name !== name)
+    throw new Error(`The kind "${definition.name}" was registered as "${name}".`)
+  const check = 'safeParse' in source ? source : source.schema
+  let shape = ownShape
+  return {
+    own: ownShape !== undefined,
+    get shape() {
+      return (shape ??= shapeOf(check))
+    },
+    resolve(format, path) {
+      return (definition ??= kind({ name, format, path, schema: check }))
+    },
+  }
+}
 
 /** The JSON Schema keywords a game's kind may use; the game cannot check any other yet. */
 const keywords = new Set([
@@ -37,23 +71,11 @@ const keywords = new Set([
 ])
 
 /** A framework kind written in Zod. Its shape is worked out the first time a mistake needs it. */
-export function frameworkKind(check: ZodType): Kind {
-  let shape: Shape | undefined
-  let made = false
-  return {
-    check,
-    own: false,
-    get shape() {
-      if (!made) {
-        made = true
-        try {
-          shape = z.toJSONSchema(check, { io: 'input', unrepresentable: 'any' }) as Shape
-        } catch {
-          shape = undefined
-        }
-      }
-      return shape
-    },
+function shapeOf(check: ZodType): Shape | undefined {
+  try {
+    return z.toJSONSchema(check, { io: 'input', unrepresentable: 'any' }) as Shape
+  } catch {
+    return undefined
   }
 }
 
@@ -78,20 +100,23 @@ export async function readKinds(
   read: (path: string) => Promise<string>,
   listed: readonly { kind: string; path: string }[],
   listedLine: (index: number, field: 'kind' | 'path') => number,
-  framework: Readonly<Record<string, unknown>>,
-): Promise<Result<Kinds>> {
-  const kinds: Kinds = {}
+  framework: Readonly<Record<string, ZodType | ContentKind>>,
+): Promise<Result<Registry>> {
+  const kinds: Registry = {}
   const problems: Problem[] = []
-  for (const [index, { kind, path }] of listed.entries()) {
+  for (const [index, { kind: kindName, path }] of listed.entries()) {
     const at = (message: string, fix: string, field: 'kind' | 'path' = 'path'): void => {
       problems.push(problem('automata.json', listedLine(index, field), message, fix))
     }
-    if (Object.hasOwn(kinds, kind)) {
-      at(`The kind "${kind}" is listed twice.`, 'List each kind once.', 'kind')
+    if (Object.hasOwn(kinds, kindName)) {
+      at(`The kind "${kindName}" is listed twice.`, 'List each kind once.', 'kind')
       continue
     }
-    if (Object.hasOwn(framework, kind) || ['dialogue', 'sequence', 'found', 'tips', 'difficulty'].includes(kind)) {
-      at(`"${kind}" is a kind the framework already has.`, 'Give your kind another name.', 'kind')
+    if (
+      Object.hasOwn(framework, kindName) ||
+      ['dialogue', 'sequence', 'found', 'tips', 'difficulty'].includes(kindName)
+    ) {
+      at(`"${kindName}" is a kind the framework already has.`, 'Give your kind another name.', 'kind')
       continue
     }
     const name = path.split('/').at(-1) ?? path
@@ -131,10 +156,12 @@ export async function readKinds(
       continue
     }
     try {
-      kinds[kind] = { check: z.fromJSONSchema(parsed.value as never), shape: parsed.value as Shape, own: true }
+      kinds[kindName] = register(kindName, z.fromJSONSchema(parsed.value as never), parsed.value as Shape)
     } catch {
       at(`${path} is not a shape the game can read.`, `Look at how ${path} is written.`)
     }
   }
-  return problems.length > 0 ? fail(problems) : ok(kinds)
+  if (problems.length > 0) return fail(problems)
+  for (const [name, source] of Object.entries(framework)) kinds[name] = register(name, source)
+  return ok(kinds)
 }

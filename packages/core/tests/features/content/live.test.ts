@@ -3,6 +3,7 @@ import { expect, test } from 'bun:test'
 import {
   type Game,
   content,
+  contentSet,
   createContext,
   episodeLoaded,
   hashState,
@@ -158,12 +159,15 @@ test('with later, an episode file is read only when its episode is asked for, on
   expect((await loadGame(read, own, { later: true })).ok).toBe(true)
   expect(reads).toEqual(['automata.json', 'content/kinds/level.json', 'content/episodes.json'])
   expect(episodeLoaded('two', own)).toBe(false)
+  const before = contentSet(own)
   expect(() => speedOf(own, 'level-2')).toThrow('"level-2" belongs to episode "two", which is not loaded yet.')
   const [first, second] = await Promise.all([loadEpisode(read, 'two', own), loadEpisode(read, 'two', own)])
   expect([first.ok, second.ok]).toEqual([true, true])
   await loadEpisode(read, 'two', own)
   expect(reads.filter((path) => path === 'content/level-2.json')).toHaveLength(1)
   expect(episodeLoaded('two', own)).toBe(true)
+  expect(contentSet(own).revision).toBe(before.revision + 1)
+  expect(contentSet(own).hash).not.toBe(before.hash)
   expect(speedOf(own, 'level-2')).toBe(6)
 })
 

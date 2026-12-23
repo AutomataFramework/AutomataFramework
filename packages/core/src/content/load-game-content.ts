@@ -1,7 +1,8 @@
 import type { ZodType } from 'zod'
 import { type Problem, type Result, fail, ok } from '../lib/result.ts'
 import { type Context, context } from '../world/context.ts'
-import { type Kinds, frameworkKind, readKinds } from '../kinds/kinds.ts'
+import { type ContentKind, type Kinds, type Registry, readKinds } from '../content-set/registry.ts'
+import { type ContentSet, type DeepReadonly, type Snapshot, snapshotOf, swapContent } from '../content-set/snapshot.ts'
 import { type Extension, type LinkCheck, extensionProblems, kindsOf, type Path } from '../kinds/extensions.ts'
 import { parseJson } from '../kinds/locate.ts'
 import { type LoadedManifest, envelopeSchema, manifestSchema } from '../kinds/manifest.ts'
@@ -15,14 +16,19 @@ export type Content = { manifest: LoadedManifest; files: Record<string, unknown>
  * `kinds`: the framework kinds the caller has (core's own and the shell's), checked beside the game's own. `later`:
  * files that name an episode are read only when `loadEpisode` asks for that episode.
  */
-export type LoadOptions = { extensions?: readonly Extension[]; later?: boolean; kinds?: Record<string, ZodType> }
+export type LoadOptions = {
+  extensions?: readonly Extension[]
+  later?: boolean
+  kinds?: Record<string, ZodType | ContentKind>
+}
 /** One file as `automata.json` lists it. */
 export type Entry = LoadedManifest['content'][number]
 
 /** What one game has loaded, kept in its context, so two games on one page each read and check their own. */
 type Loaded = Content & {
+  current: Snapshot
   links: readonly LinkCheck[]
-  kinds: Kinds
+  kinds: Registry
   /** Each episode's read, once begun: a second ask shares it. A failed read is forgotten, so it can be asked again. */
   episodes: Map<string, Promise<Result<void>>>
   /** The episodes whose files are in. */
@@ -40,7 +46,7 @@ const loadedIn = (own: Context): Loaded | undefined => own.parts.get(key) as Loa
 export function checkFile(
   text: string,
   entry: Entry,
-  kinds: Kinds,
+  kinds: Kinds | Registry,
   checks: LinkCheck | readonly LinkCheck[] = [],
 ): Result<unknown> {
   const links = 'kind' in checks ? [checks] : checks
@@ -59,21 +65,22 @@ export function checkFile(
       ),
     ])
   // Own names only: a kind called "constructor" must not find the object's own maker.
-  const kind = Object.hasOwn(kinds, entry.kind) ? kinds[entry.kind] : undefined
-  if (!kind) return ok(parsed.value)
-  const { format: _format, id: _id, kind: _kind, ...rest } = envelope.data
-  const checked = kind.check.safeParse(kind.own ? rest : parsed.value)
-  if (!checked.success) return fail(sayAll(checked.error.issues, { ...where, shape: kind.shape }))
+  const registered = Object.hasOwn(kinds, entry.kind) ? kinds[entry.kind] : undefined
+  if (!registered) return ok(parsed.value)
+  const { format, id: _id, kind: _kind, ...rest } = envelope.data
+  const schema = 'check' in registered ? registered.check : registered.resolve(format, entry.path).schema
+  const checked = schema.safeParse(registered.own ? rest : parsed.value)
+  if (!checked.success) return fail(sayAll(checked.error.issues, { ...where, shape: registered.shape }))
   if (checked.data instanceof Object)
     for (const link of links) if (entry.kind === link.kind) link.locate(checked.data, parsed.lineOf)
-  return ok(kind.own ? parsed.value : checked.data)
+  return ok(registered.own ? parsed.value : checked.data)
 }
 
 /** Reads one listed file and checks it; a file that is not there is blamed on its line in `automata.json`. */
 async function readEntry(
   read: Read,
   entry: Entry,
-  kinds: Kinds,
+  kinds: Registry,
   listedLine: number,
   links: readonly LinkCheck[],
 ): Promise<Result<unknown>> {
@@ -196,12 +203,14 @@ export async function loadGame(
   if (listed.length > 0) return fail(listed)
   const links = extensions.flatMap((one) => one.links ?? [])
   const framework = { ...options.kinds, ...kindsOf(extensions) }
-  const own = await readKinds(read, manifest.kinds ?? [], (index, field) => lineOf(['kinds', index, field]), framework)
-  if (!own.ok) return own
-  const kinds: Kinds = {
-    ...Object.fromEntries(Object.entries(framework).map(([name, check]) => [name, frameworkKind(check)])),
-    ...own.value,
-  }
+  const registry = await readKinds(
+    read,
+    manifest.kinds ?? [],
+    (index, field) => lineOf(['kinds', index, field]),
+    framework,
+  )
+  if (!registry.ok) return registry
+  const kinds = registry.value
   const problems: Problem[] = []
   const files: Record<string, unknown> = {}
   for (const [index, entry] of manifest.content.entries()) {
@@ -219,7 +228,17 @@ export async function loadGame(
       ? []
       : manifest.content.flatMap((entry) => (entry.episode === undefined ? [] : [entry.episode])),
   )
-  const loaded: Loaded = { manifest, files, kinds, links, episodes: new Map(), episodesIn, reloaded: new Set() }
+  const current = snapshotOf(manifest.content, files, 0)
+  const loaded: Loaded = {
+    manifest,
+    files,
+    current,
+    kinds,
+    links,
+    episodes: new Map(),
+    episodesIn,
+    reloaded: new Set(),
+  }
   for (const episode of episodesIn) loaded.episodes.set(episode, Promise.resolve(ok(undefined)))
   into.parts.set(key, loaded)
   return ok({ manifest, files })
@@ -229,6 +248,11 @@ const loadedOrThrow = (own: Context): Loaded => {
   const loaded = loadedIn(own)
   if (!loaded) throw new Error('No game is loaded yet: call loadGame first.')
   return loaded
+}
+
+function publish(loaded: Loaded, files: Content['files']): void {
+  const next = snapshotOf(loaded.manifest.content, files, loaded.current.revision + 1)
+  swapContent(loaded, next)
 }
 
 /**
@@ -249,13 +273,13 @@ export function loadEpisode(read: Read, episode: string, own: Context = context(
       if (file.ok) got[entry.id] = file.value
       else problems.push(...file.problems)
     }
-    for (const link of loaded.links)
-      problems.push(...link.problems({ manifest: loaded.manifest, files: { ...loaded.files, ...got } }))
+    const files = { ...loaded.current.files, ...got }
+    for (const link of loaded.links) problems.push(...link.problems({ manifest: loaded.manifest, files }))
     if (problems.length > 0) {
       loaded.episodes.delete(episode)
       return fail(problems)
     }
-    Object.assign(loaded.files, got)
+    publish(loaded, files)
     loaded.episodesIn.add(episode)
     return ok(undefined)
   })()
@@ -280,10 +304,10 @@ export function replaceContent(id: string, text: string, own: Context = context(
     ])
   const checked = checkFile(text, entry, loaded.kinds, loaded.links)
   if (!checked.ok) return checked
-  const files = { ...loaded.files, [id]: checked.value }
+  const files = { ...loaded.current.files, [id]: checked.value }
   const problems = loaded.links.flatMap((link) => link.problems({ manifest: loaded.manifest, files }))
   if (problems.length) return fail(problems)
-  loaded.files[id] = checked.value
+  publish(loaded, files)
   loaded.reloaded.add(id)
   return checked
 }
@@ -297,10 +321,17 @@ export function takeReloaded(own: Context = context()): string[] {
   return ids
 }
 
-/** A loaded content file by its id, from the game whose context is provided. */
-export function content<Value>(id: string): Value {
+export function contentSet(own: Context = context()): ContentSet {
+  return loadedOrThrow(own).current
+}
+
+export function content<Value>(id: string): Value
+export function content<Value>(kind: ContentKind<Value>, id: string): DeepReadonly<Value>
+export function content<Value>(...args: [string] | [ContentKind<Value>, string]): unknown {
+  if (args.length === 2) return contentSet().get(args[0], args[1])
+  const [id] = args
   const loaded = loadedIn(context())
-  if (loaded && id in loaded.files) return loaded.files[id] as Value
+  if (loaded && Object.hasOwn(loaded.current.files, id)) return loaded.current.files[id]
   const entry = loaded?.manifest.content.find((one) => one.id === id)
   if (entry?.episode !== undefined)
     throw new Error(`"${id}" belongs to episode "${entry.episode}", which is not loaded yet.`)

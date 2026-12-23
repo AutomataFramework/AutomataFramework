@@ -1,0 +1,12 @@
+{
+  "name": "external-extension",
+  "private": true,
+  "type": "module",
+  "exports": "./index.ts",
+  "automata": {
+    "extension": "extension.json"
+  },
+  "dependencies": {
+    "@automataframework/core": "file:../core.tgz"
+  }
+}

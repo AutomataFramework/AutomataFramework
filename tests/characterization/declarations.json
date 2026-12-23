@@ -1,0 +1,4 @@
+{
+  "compilerOptions": { "module": "nodenext", "types": [] },
+  "include": ["../../packages/*/dist/**/*.d.ts"]
+}

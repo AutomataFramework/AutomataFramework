@@ -11,7 +11,7 @@
 // itself, so nothing here changes when a package moves over. npm stops 2FA-bypass tokens publishing in January 2027,
 // so every package moves to trusted publishing as soon as it first exists on npm.
 import { execFileSync, spawnSync } from 'node:child_process'
-import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -30,19 +30,22 @@ export interface Manifest {
   optionalDependencies?: Record<string, string>
 }
 
-/** A package, with the dependencies its `template/package.json` asks for when it has one (`create-automata`). */
-interface Package {
-  dir: string
+interface Item {
   manifest: Manifest
   template?: Record<string, string>
+  template3D?: Record<string, string>
 }
 
-type Item = { manifest: Manifest; template?: Record<string, string> }
+type Package = Item & { dir: string }
 
 type Get = (url: string, init?: RequestInit) => Promise<{ status: number; json?: () => Promise<unknown> }>
 
 const registry = (name: string): string => `https://registry.npmjs.org/${name.replace('/', '%2f')}`
 const ranges = ['dependencies', 'peerDependencies', 'optionalDependencies'] as const
+const starters = [
+  ['template', 'template'],
+  ['template3D', 'template-3d'],
+] as const
 
 /** The preview version for a base version, a run number and a commit: `0.0.1-preview.42.sha-1a2b3c4`. */
 export function previewVersion(base: string, run: string, sha: string): string {
@@ -71,20 +74,21 @@ export function publishable(root: string): Package[] {
       } catch {
         return []
       }
-      try {
-        const template = JSON.parse(readFileSync(join(dir, 'template/package.json'), 'utf8')) as Manifest
-        return [{ dir, manifest, template: template.dependencies ?? {} }]
-      } catch {
-        return [{ dir, manifest }]
+      const item: Package = { dir, manifest }
+      for (const [key, folder] of starters) {
+        const path = join(dir, folder, 'package.json')
+        if (!existsSync(path)) continue
+        const starter = JSON.parse(readFileSync(path, 'utf8')) as Manifest
+        item[key] = starter.dependencies ?? {}
       }
+      return [item]
     })
     .filter(({ manifest }) => manifest.private !== true)
     .toSorted((a, b) => a.manifest.name.localeCompare(b.manifest.name))
 }
 
 /**
- * The other packages of this repo that a package depends on, the ones its template asks for included: a game made by
- * `create-automata` installs them at `create-automata`'s own version, so they must be on npm first.
+ * Only the 2D starter gates create-automata until the 3D packages have their first npm releases.
  */
 function workspaceDeps({ manifest, template }: Item, names: Set<string>): string[] {
   const deps = [...ranges.flatMap((field) => Object.keys(manifest[field] ?? {})), ...Object.keys(template ?? {})]
@@ -95,16 +99,19 @@ const base = (version: string): string => version.split(/[-+]/)[0] ?? ''
 
 /** Template dependencies whose base version differs from their package's, so the template would ask for a version that does not exist. */
 export function templateMismatches(packages: Item[]): string[] {
-  const names = new Set(packages.map(({ manifest }) => manifest.name))
-  const byName = new Map(packages.map(({ manifest }) => [manifest.name, manifest]))
-  return packages.flatMap((item) =>
-    Object.keys(item.template ?? {})
-      .filter((dep) => names.has(dep) && base(byName.get(dep)?.version ?? '') !== base(item.manifest.version))
-      .map(
-        (dep) =>
-          `${item.manifest.name} ${item.manifest.version} makes games that ask for ${dep} at its own version, but ${dep} is ${byName.get(dep)?.version}.`,
-      ),
-  )
+  const versions = new Map(packages.map(({ manifest }) => [manifest.name, manifest.version]))
+  const problems: string[] = []
+  for (const item of packages) {
+    for (const [key, folder] of starters) {
+      for (const [name, requested] of Object.entries(item[key] ?? {})) {
+        const version = versions.get(name)
+        const expected = requested === '__VERSION__' ? item.manifest.version : requested
+        if (version && base(expected) !== base(version))
+          problems.push(`${item.manifest.name} ${folder} asks for ${name} at ${expected}, but ${name} is ${version}.`)
+      }
+    }
+  }
+  return problems
 }
 
 /** The packages with every dependency before the packages that depend on it, name order otherwise. */

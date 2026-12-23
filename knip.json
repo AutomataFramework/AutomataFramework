@@ -2,7 +2,12 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "workspaces": {
     ".": {
-      "entry": ["scripts/*.ts", "tests/**/*.test.ts"],
+      "entry": [
+        "scripts/*.ts",
+        "tests/**/*.test.ts",
+        "tests/consumers/*/game.ts",
+        "tests/fixtures/external-extension/*.ts"
+      ],
       "project": ["scripts/**/*.ts", "tests/**/*.ts"]
     },
     "packages/*": {

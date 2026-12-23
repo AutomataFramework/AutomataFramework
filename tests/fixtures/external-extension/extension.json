@@ -1,0 +1,10 @@
+{
+  "format": 1,
+  "id": "score",
+  "kind": "extension",
+  "label": "Survival score",
+  "version": "1.0.0",
+  "framework": "0.0.1",
+  "files": { "module": "./index.ts" },
+  "offers": {}
+}

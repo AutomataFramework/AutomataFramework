@@ -35,6 +35,8 @@
   },
   "include": ["scripts", "tests", "packages"],
   "exclude": [
+    "tests/consumers/*/game.ts",
+    "tests/fixtures/external-extension",
     "packages/create-automata/template",
     "packages/create-automata/template-3d/vite.config.ts",
     "packages/shell/tests/fixtures/test-game",

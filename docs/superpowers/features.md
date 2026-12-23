@@ -697,6 +697,9 @@ For tests that assemble a title at runtime, the table shows the title expression
 | A mistake in a screen file is written on the page with its file, line and a fix | `packages/shell/tests/journeys/files.spec.ts` | "a mistake in a screen file is written on the page with its file, line and a fix, and no game starts" |
 | A flow that points at a missing screen says which | `packages/shell/tests/journeys/files.spec.ts` | "a flow that points at a screen it does not have says which, and no game starts" |
 | A mistake in a listed file names the file, the line and the fix | `packages/core/tests/features/content/load.test.ts` | "a mistake in a listed file names the file, the line and the fix" |
+| Read a frozen file by kind and id or by id alone | `packages/core/tests/features/content/content-set.test.ts` | "typed and legacy reads share one deeply frozen value with schema defaults" |
+| Find the closest file names within a kind | `packages/core/tests/features/content/content-set.test.ts` | "an unknown id suggests the nearest names of the requested kind" |
+| Keep earlier content revisions readable across edits | `packages/core/tests/features/content/content-set.test.ts` | "a failed edit keeps the set and a good edit leaves previous revisions readable" |
 | Content files are JSON only: a listed file that is not is named, with the JSON file to write instead | `packages/core/tests/features/content/load.test.ts` | "a listed file that is not JSON is named with the JSON file to write instead" |
 | An old file is upgraded to the current format, and a newer one is refused | `packages/core/tests/features/upgrade/upgrade.test.ts` | "a file from a newer version is refused" |
 | A long screen folds into drop-downs: one open at a time, Back always leaves, the last one opens again | `packages/shell/tests/journeys/drop-downs.spec.ts` | "18: by touch or click, a heading opens its rows and closes any other; Back leaves; the last one opens again" |

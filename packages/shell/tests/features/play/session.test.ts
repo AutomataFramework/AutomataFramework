@@ -84,6 +84,7 @@ function make(
     game?: Game<Plain>
     keepsRounds?: boolean
     own?: ReturnType<typeof createSimulationHost>
+    runEnded?(): void
   } = {},
 ) {
   return sessionFor(more.game ?? game, store, more, shot)
@@ -94,6 +95,7 @@ function sessionFor<GameState>(
   store = memory(),
   more: Pick<Parameters<typeof createSession<GameState>>[0], 'episodes' | 'readEpisode' | 'seats' | 'keepsRounds'> & {
     own?: ReturnType<typeof createSimulationHost>
+    runEnded?(): void
   } = {},
   shot: () => string | undefined = () => picture,
 ) {
@@ -110,6 +112,7 @@ function sessionFor<GameState>(
     keepsRounds: more.keepsRounds === true,
     episodes: more.episodes,
     ...(more.seats ? { seats: more.seats } : {}),
+    ...(more.runEnded ? { runEnded: more.runEnded } : {}),
     ...(more.readEpisode ? { readEpisode: more.readEpisode } : {}),
     own,
     stage: {
@@ -160,6 +163,22 @@ test('play time: a new game starts at 0, each step counts one, a retry keeps cou
   expect(session.played()).toBe(3)
   session.newGame()
   expect(session.played()).toBe(0)
+})
+
+test('a new game, a retry and a load each tell the renderer that the last run ended, and a step does not', async () => {
+  let ended = 0
+  const { session } = make(undefined, undefined, { runEnded: () => void ended++ })
+  async function ends(work: () => unknown) {
+    const before = ended
+    await work()
+    return ended > before
+  }
+  expect(await ends(session.newGame)).toBe(true)
+  expect(await ends(session.advance)).toBe(false)
+  expect(await ends(() => session.saveInto('1'))).toBe(false)
+  expect(await ends(session.retry)).toBe(true)
+  expect(await ends(() => session.load('1'))).toBe(true)
+  expect(await ends(() => session.load('2'))).toBe(false) // An empty slot leaves the game as it is.
 })
 
 test('played never reaches the state: the hash is the same as a session that counts nothing', () => {

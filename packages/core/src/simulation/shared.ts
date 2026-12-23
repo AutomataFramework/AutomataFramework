@@ -1,6 +1,7 @@
 import { queues } from '../events/effects.ts'
 import { methodsOf } from '../engine/keys.ts'
-import { planOf, stopAll } from '../engine/plan.ts'
+import { planOf } from '../engine/plan.ts'
+import { stopAll } from '../lib/stop-all.ts'
 import type { SharedKey, Simulation, SimulationState, Json } from '../engine/types.ts'
 
 export function resources(simulation: Simulation) {

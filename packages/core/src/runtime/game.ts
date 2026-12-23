@@ -14,7 +14,7 @@ import {
   hostOf,
   setWorldRules,
   createSimulationHost,
-  restartSimulation,
+  emptyHost,
 } from '../world/host.ts'
 import { startingPlayers } from '../simulation/input.ts'
 import { storeOf, withStore } from '../world/store.ts'
@@ -177,7 +177,7 @@ export function newState<GameState>(
   own = createSimulationHost(),
 ): State<GameState> {
   const game = playable(source, own)
-  restartSimulation(own)
+  emptyHost(own)
   const start = startingPlayers(given)
   if (!game[planKey]) setWorldRules(own, planForGame(game))
   // Koota allows 16 worlds at once, so a game that never names its world gets one only when it reads it.

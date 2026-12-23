@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### A-13 · Run scenes, tweens and timelines, and start again without leaks
+
+- List scenes in `scenes` in `defineGame` as `{ name, start, update, stop }`. Call `startScene(simulation, name, { id, data })`, `pauseScene(simulation, id, paused)` and `stopScene(simulation, id)`. Scenes run side by side in the order they started, and `state.scenes` lists them. A change that a system asks for happens at the end of the tick. An entity made in a scene is removed when it stops. `Events.sceneStarted` and `Events.sceneStopped` now fire. The trait name `runningScene` is taken, so rename a trait of yours that shares it.
+- Move a number over time with `startTween(simulation, { target, from, to, ticks, ease, repeat })`, and several by one clock with `startTimeline(simulation, { tracks, markers })`. A target is `{ game: ['door', 'y'] }` or `{ entity, trait, field }`. Stop either with `stopTween(simulation, id)`. `Events.tweenFinished` and `Events.timelineMarker` now fire. Starting a second tween of a number that already moves throws and names the first.
+- Start a run again in the same world with `restartSimulation(simulation, start)`. `simulation.shutdown()` ends a run and keeps the world, and `simulation.destroy()` gives the world back. Both may be called twice. Any other use after `destroy()` throws and names the simulation. If several shared things fail to stop, you get one `AggregateError`. The parts of a game now stop newest first.
+- Call `renderer.shutdown()` between runs to forget what the last one showed. Give a `rendererShared` thing a `shutdown(value)` function if it keeps something of a run. Simulations and renderers have `[Symbol.dispose]`, so `using` works in tests and Node scripts. Browser code should use `try` and `finally`, because older versions of Safari cannot read `using`.
+- A development build warns when 12 worlds are open, and at 16 the next one throws. Both name who holds each world. Name a host of your own with `createSimulationHost('minimap')`. The world that `createSaves` reads previews into now goes when the host you pass is destroyed.
+
+<!-- Public API: c9de1ac9cf52a4cbafe6f05922906721c1b6d77f7c31261d1343cee11be8ceaf -->
+
 ### A-12 · Hear events, find things by name and require traits
 
 - Use `observe(Events.hit, (simulation, payload, target) => {})` in `observers` on the game or a module, and `simulation.trigger(Events.hit, impact)` to fire it. `Events` gains `entityAdded`, `entityRemoved`, `sceneStarted`, `sceneStopped`, `tweenFinished`, `timelineMarker`, `outcomeSet`, `jump`, `land`, `step`, `dash`, `hit`, `parry`, `hurt`, `defeat` and `pickup`. Make your own with `event<Impact>('door-slam')`. Observers run inside `trigger`. The game's run first, then each module's in order. A load or a rollback does not repeat them. The names of the built-in events are taken, so rename an event of yours that shares one.

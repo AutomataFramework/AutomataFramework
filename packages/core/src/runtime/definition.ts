@@ -8,6 +8,7 @@ import {
   synchronous,
 } from '../schedule/system-groups.ts'
 import type { ScheduleName } from '../schedule/compile.ts'
+import { updateScenes } from '../scenes/scenes.ts'
 import { runOf } from '../simulation/run.ts'
 import type { State } from '../world/types.ts'
 
@@ -49,6 +50,7 @@ export function gameBuilder<GameState>(definition: GameDefinition<GameState>): R
       onTick: [
         ...(systems?.input ? [legacy('input')] : []),
         ...(systems?.update ? [legacy('update')] : []),
+        ...(definition.scenes?.length ? [group('game.scenes', [updateScenes], { phase: 'update' })] : []),
         ...(systems?.onTick ?? []),
         ...ticks,
         ...(systems?.late ? [legacy('late')] : []),

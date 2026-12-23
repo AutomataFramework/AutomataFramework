@@ -16,6 +16,10 @@ import type {
 
 const definition = Symbol('shared definition')
 type Factory<Owner, Value> = { create(owner: Owner): Value; stop?(value: Value): void }
+type RendererFactory<Value> = Factory<Renderer, Value> & {
+  /** A run is over and another may start. Forget what it showed and keep what is loaded. */
+  shutdown?(value: Value): void
+}
 
 export function shared<const Name extends string, Value extends object>(
   name: Name,
@@ -45,11 +49,11 @@ export function sharedCache<const Name extends string, Value>(
 ): SharedKey<Value, Name> {
   return Object.freeze({ name, scope: 'cache' as const, [definition]: Object.freeze({ ...methods }) })
 }
-export function rendererShared<Value>(name: string, methods: Factory<Renderer, Value>): RendererKey<Value> {
+export function rendererShared<Value>(name: string, methods: RendererFactory<Value>): RendererKey<Value> {
   return Object.freeze({ name, side: 'renderer' as const, [definition]: Object.freeze({ ...methods }) })
 }
 export function methodsOf(key: SharedKey<unknown>): SharedObject<unknown>
-export function methodsOf(key: RendererKey<unknown>): Factory<Renderer, unknown>
+export function methodsOf(key: RendererKey<unknown>): RendererFactory<unknown>
 export function methodsOf(key: object) {
   return (key as { [definition]: unknown })[definition]
 }

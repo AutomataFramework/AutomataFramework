@@ -2,12 +2,14 @@ import { createSimulationHost, type SimulationHost } from '../world/host.ts'
 import type { State } from '../world/types.ts'
 import { runGroup } from '../schedule/system-groups.ts'
 import { methodsOf } from '../engine/keys.ts'
-import { planOf, stopAll } from '../engine/plan.ts'
+import { planOf } from '../engine/plan.ts'
+import { checking } from '../lib/development.ts'
+import { stopAll } from '../lib/stop-all.ts'
 import type { EnginePlan, Renderer, RendererKey, RendererOptions, Simulation } from '../engine/types.ts'
 import { motionHistory } from './motion.ts'
 import { hashJson } from '../lib/hash-json.ts'
 import { clamp } from '../numbers/numbers.ts'
-import { checking, runOf } from './run.ts'
+import { runOf } from './run.ts'
 
 const host = Symbol('renderer context')
 export function rendererHost(renderer: Renderer): SimulationHost {
@@ -29,17 +31,18 @@ export async function openRenderer(plan: EnginePlan, options: RendererOptions): 
   function check() {
     if (destroyed) throw Error(`Renderer "${plan.id}" is destroyed.`)
   }
-  function shutdown() {
-    history.clear()
+  /** Newest first, because a later thing may use an earlier one. */
+  function each(method: 'shutdown' | 'stop') {
     const entries = [...live].toReversed()
-    live.clear()
-    stopAll(
-      entries.map(
-        ([key, value]) =>
-          () =>
-            methodsOf(key).stop?.(value),
-      ),
-    )
+    if (method === 'stop') live.clear()
+    stopAll(entries.map((entry) => () => methodsOf(entry[0])[method]?.(entry[1])))
+  }
+  function destroy() {
+    if (destroyed) return
+    destroyed = true
+    untrack()
+    history.clear()
+    each('stop')
   }
   const renderer: StageRenderer = {
     ...options,
@@ -71,13 +74,12 @@ export async function openRenderer(plan: EnginePlan, options: RendererOptions): 
       if (!live.has(key)) live.set(key, methodsOf(key).create(renderer))
       return live.get(key) as Value
     },
-    shutdown,
-    destroy() {
-      if (destroyed) return
-      destroyed = true
-      untrack()
-      shutdown()
+    shutdown() {
+      history.clear()
+      each('shutdown')
     },
+    destroy,
+    [Symbol.dispose]: destroy,
   }
   const untrack = own(renderer)
   try {

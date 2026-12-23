@@ -10,6 +10,8 @@
   "view",
   "engine",
   "events",
+  "tweens",
+  "scenes",
   "simulation",
   "subjects",
   "runtime",

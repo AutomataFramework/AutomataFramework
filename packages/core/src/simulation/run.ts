@@ -1,4 +1,8 @@
-import { checking, mode } from '../schedule/changes.ts'
+import type { Entity } from 'koota'
+import { checking, mode } from '../lib/development.ts'
+import { stopAll } from '../lib/stop-all.ts'
+import { sceneChanges } from '../scenes/scenes.ts'
+import { advanceTweens } from '../tweens/tweens.ts'
 import { contentSet } from '../content/load-game-content.ts'
 import { Events } from '../engine/keys.ts'
 import { eventTrigger } from '../events/observers.ts'
@@ -13,15 +17,16 @@ import {
   clearInputs,
   createSimulationHost,
   existingWorld,
-  restartSimulation,
+  emptyHost,
   bindHost,
   setWorldRules,
 } from '../world/host.ts'
 import { checkWorldTraits } from '../world/world.ts'
 import { checkGiven } from '../world/traits.ts'
-import { type Entities, restore, snapshot, entitiesOf } from '../world/snapshot.ts'
+import type { Entities } from '../world/snapshot.ts'
 import type { Start } from '../world/types.ts'
 import { inputFrame, startingPlayers, setInputs } from './input.ts'
+import { loadedState, savedState } from '../tweens/saved.ts'
 import { resources } from './shared.ts'
 import { validateData } from '../engine/validate.ts'
 
@@ -45,7 +50,6 @@ export function simulationOf(own: SimulationHost): Simulation | undefined {
 const control = Symbol('simulation')
 export const saveRun = Symbol('save simulation')
 export type SavedRun<GameState> = SimulationState<GameState> & { entities?: Entities }
-export { checking }
 
 export function runOf<GameState>(simulation: Simulation<GameState>) {
   return (simulation as ReturnType<typeof makeRun<GameState>>)[control]
@@ -63,7 +67,9 @@ export function makeRun<GameState>(
   let continuity = 0
   let status: 'ready' | 'running' | 'shut down' | 'destroyed' = 'ready'
   function check() {
-    if (status === 'shut down' || status === 'destroyed') throw Error(`Simulation "${plan.id}" is ${status}.`)
+    if (status === 'destroyed') throw Error(`Simulation "${plan.id}" is destroyed.`)
+    if (status === 'shut down')
+      throw Error(`Simulation "${plan.id}" is shut down. Start it again with restartSimulation.`)
   }
   function betweenTicks() {
     check()
@@ -72,10 +78,7 @@ export function makeRun<GameState>(
   function save(): SavedRun<GameState> {
     check()
     store.save(state)
-    const world = existingWorld(own)
-    const saved: SavedRun<GameState> = { ...state, game: store.savedGame(state.game) }
-    if (world && entitiesOf(world).length) saved.entities = snapshot(world, plan.traits)
-    return saved
+    return savedState({ ...state, game: store.savedGame(state.game) }, own)
   }
   function bind() {
     bindHost(state, own)
@@ -91,20 +94,15 @@ export function makeRun<GameState>(
   function shutdown() {
     if (status === 'shut down' || status === 'destroyed') return
     status = 'shut down'
-    try {
-      store.stop()
-    } finally {
-      restartSimulation(own)
-    }
+    stopAll([store.stop, () => emptyHost(own)])
   }
   function destroy() {
     if (status === 'destroyed') return
     untrack()
     try {
-      shutdown()
+      stopAll([shutdown, own.destroy])
     } finally {
       status = 'destroyed'
-      own.destroy()
     }
   }
   const reading = {
@@ -166,12 +164,17 @@ export function makeRun<GameState>(
   }
   const store = resources(simulation)
   const notify = eventTrigger(simulation as Simulation)
-  setWorldRules(own, {
+  const scenes = sceneChanges(simulation as Simulation)
+  const rules = {
     traits: plan.traits,
     requiredTraits: plan.requiredTraits,
-    added: (entity) => simulation.trigger(Events.entityAdded, { entity }, entity),
-    removed: (entity) => simulation.trigger(Events.entityRemoved, { entity }, entity),
-  })
+    added(entity: Entity) {
+      scenes.adopt(entity)
+      simulation.trigger(Events.entityAdded, { entity }, entity)
+    },
+    removed: (entity: Entity) => simulation.trigger(Events.entityRemoved, { entity }, entity),
+  }
+  setWorldRules(own, rules)
   const untrack = track(simulation)
   own.parts.set(active, simulation)
   own.plan = plan
@@ -239,11 +242,29 @@ export function makeRun<GameState>(
         if (status === 'running') status = 'ready'
       }
     },
+    restart(start: Start) {
+      if (legacy) throw Error(`Start "${plan.id}" again with newState.`)
+      if (status !== 'shut down') betweenTicks()
+      shutdown()
+      setWorldRules(own, rules)
+      Reflect.deleteProperty(state, saveRun)
+      state = initialState(startingPlayers(start), {} as GameState)
+      try {
+        run.start(start)
+      } catch (error) {
+        shutdown()
+        throw error
+      }
+    },
     tick() {
       betweenTicks()
       status = 'running'
       try {
-        schedule.onTick.run(view, undefined, undefined, simulation)
+        scenes.hold(() => schedule.onTick.run(view, undefined, undefined, simulation))
+        // A finished tween can start a scene, and a scene can start a tween. Both still belong to this tick.
+        const advanced = new Set<object>()
+        do advanceTweens(simulation as Simulation, advanced)
+        while (scenes.apply())
         // Koota's own `entity.add` does not pass through `spawn`.
         const world = existingWorld(own)
         if (world) checkWorldTraits(world)
@@ -255,16 +276,13 @@ export function makeRun<GameState>(
     },
     load(saved: SavedRun<GameState>) {
       betweenTicks()
-      const { entities, ...rest } = structuredClone(saved)
-      if (entities?.length || existingWorld(own)) {
-        const back = restore(own.world, entities ?? [], plan.traits)
-        if (!back.ok) return back
-      }
+      const back = loadedState(structuredClone(saved), own)
+      if (!back.ok) return back
       store.stop()
       clearInputs(own, true)
       Reflect.deleteProperty(state, saveRun)
       continuity++
-      state = rest
+      state = back.state as SimulationState<GameState>
       bind()
       store.start()
       return { ok: true as const, state }
@@ -299,6 +317,11 @@ export function createSimulation<GameState = unknown>(
     simulation.destroy()
     throw error
   }
+}
+
+/** Ends the run if it still goes on, and starts another in the same simulation. The world and the plan stay. */
+export function restartSimulation(simulation: Simulation, start: Start): void {
+  runOf(simulation).restart(start)
 }
 
 export function swapContent(simulation: Simulation, next: ContentSet): readonly string[] {

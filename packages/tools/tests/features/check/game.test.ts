@@ -105,7 +105,7 @@ test('check records which traits need others, and asks for a world step when one
   expect(JSON.parse(readFileSync(record, 'utf8'))).toEqual({
     format: 1,
     world: 1,
-    traits: { colour: [], health: ['position2D'], inScene: [], position2D: [], subjectName: [] },
+    traits: { colour: [], health: ['position2D'], inScene: [], position2D: [], runningScene: [], subjectName: [] },
   })
   expect((await cli(dir, ['check'])).said).toBe('All good. The game is ready to play.')
 

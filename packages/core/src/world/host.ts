@@ -1,4 +1,7 @@
 import type { World } from 'koota'
+import { checking } from '../lib/development.ts'
+import { checkOpenWorlds } from '../lib/open-worlds.ts'
+import { stopAll } from '../lib/stop-all.ts'
 import type { MapStore } from 'nanostores'
 import type { Vector2D } from '../numbers/vector-2d.ts'
 import type { Vector3D } from '../numbers/vector-3d.ts'
@@ -43,6 +46,8 @@ export function hostOf(state: object): SimulationHost {
 
 /** The parts of an engine plan that saving and restoring read. */
 type SavedPlan = {
+  readonly id?: string
+  readonly scenes?: ReadonlyMap<string, unknown>
   readonly traits: ReadonlyMap<string, NamedTrait>
   readonly kinds: ReadonlyMap<string, { readonly upgrades?: Upgrades }>
   readonly versions: readonly VersionStep[]
@@ -54,6 +59,10 @@ export type SystemTimes = { groups: Map<string, number>; sets: Map<string, numbe
 
 /** Everything one running game owns outside its state. Two hosts on a page share nothing. */
 export type SimulationHost = {
+  /** What it is for, such as `save cards`. A list of open worlds shows it. */
+  readonly name?: string | undefined
+  /** Hosts that nobody else can reach. They are destroyed with this one. */
+  readonly children: Set<SimulationHost>
   plan?: SavedPlan
   worldRules?: WorldRules | undefined
   motion: 0 | 1 | 2
@@ -95,9 +104,17 @@ export function setWorldRules(own: SimulationHost, rules?: WorldRules) {
   if (world) useWorldRules(world, rules)
 }
 
-export function createSimulationHost(): SimulationHost {
+function hostName(own?: SimulationHost): string {
+  const names = [own?.plan?.id && `"${own.plan.id}"`, own?.name && `(${own.name})`].filter(Boolean)
+  return names.join(' ') || 'a world with no name'
+}
+
+/** `name` says what the host is for when too many worlds are open. */
+export function createSimulationHost(name?: string): SimulationHost {
   let world: World | undefined
   const made: SimulationHost = {
+    name,
+    children: new Set(),
     motion: 0,
     rules: [],
     timing: { times: { groups: new Map(), sets: new Map(), named: new Map() } },
@@ -106,10 +123,16 @@ export function createSimulationHost(): SimulationHost {
     },
     destroy() {
       try {
-        made.clearParts?.()
+        stopAll([
+          () => made.clearParts?.(),
+          ...[...made.children].toReversed().map((child) => () => child.destroy()),
+          () => {
+            const last = world
+            world = undefined
+            last?.destroy()
+          },
+        ])
       } finally {
-        world?.destroy()
-        world = undefined
         made.parts.clear()
       }
     },
@@ -123,6 +146,7 @@ export function createSimulationHost(): SimulationHost {
     [slot]: { made: () => world, drop: () => (world = undefined) },
     get world() {
       if (!world) {
+        if (checking) checkOpenWorlds((open) => hostName(attachedHost(open)), hostName(made))
         world = createGameWorld()
         bindHost(world, made)
         useWorldRules(world, made.worldRules)
@@ -134,7 +158,7 @@ export function createSimulationHost(): SimulationHost {
   return made
 }
 
-export function restartSimulation(target: SimulationHost): void {
+export function emptyHost(target: SimulationHost): void {
   try {
     target.clearParts?.()
   } finally {

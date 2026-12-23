@@ -15,7 +15,7 @@ const circle = (renderer: Renderer): Texture => {
     g.beginPath()
     g.arc(32, 32, 32, 0, Math.PI * 2)
     g.fill()
-    live.disc = live.pixi.Texture.from(picture)
+    live.disc = live.pixi.Texture.from(picture, true)
     live.disc.source.scaleMode = 'linear'
   }
   return live.disc

@@ -37,6 +37,8 @@ export function createSession<GameState>(
     online?: import('../room/session.ts').RoomSession<GameState> | undefined
     playing?(): boolean
     game: Game<GameState>
+    /** Told when one run ends and another takes the screen: the renderer then drops what it kept of the old one. */
+    runEnded?(): void
     /** The game's own context: its inputs, its world and its renderer. */
     own: SimulationHost
     stage: Pick<
@@ -75,6 +77,7 @@ export function createSession<GameState>(
   const begin = (seed: number): State<GameState> => {
     reloadDue = false
     const start = run.start(players(), seed, seats)
+    options.runEnded?.()
     return set(newState(game, start, own))
   }
   // The menu's likely pick made ready before its press (9-p b), only before any play: its state is `current` already.
@@ -187,6 +190,7 @@ export function createSession<GameState>(
     if (!files.ok) return files
     const read = take(which) ? { ok: true as const, value: current } : saves.read(which, own)
     if (!read.ok) return read
+    options.runEnded?.()
     retry.start(which)
     played = about.played ?? 0
     if (!game.plus) delete about.plus
@@ -249,6 +253,7 @@ export function createSession<GameState>(
     },
     retry(): void {
       const restored = online?.play.state ? undefined : retry.read(current)
+      if (restored) options.runEnded?.()
       current = restored ? set(restored) : begin(newSeed())
       rounds.begin()
       if (restored) save()

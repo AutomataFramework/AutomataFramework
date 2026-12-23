@@ -6,9 +6,12 @@ import {
   hashState,
   openRenderer,
   position2D,
+  restartSimulation,
   step,
 } from '@automataframework/core'
 import { drawEntities2D, drawSprite2D, drawText2D, sprite2D } from '../src/index.ts'
+import * as pixi from 'pixi.js'
+import { addTexture } from '../src/draw/sprites.ts'
 import { beginFrame, stage2D } from '../src/renderer/renderer.ts'
 
 function sprite() {
@@ -134,4 +137,39 @@ test('detached sprite options expire after catch-up and scaled text keeps its an
   expect(pool[0]!.scaleX).toBe(5)
   expect(pool[1]).toMatchObject({ x: 30, y: 32, scaleX: 4 })
   plan.destroy()
+})
+
+test('40 runs share one PixiJS application, and its pictures are not kept for the whole page', async () => {
+  const { plan, content } = await createEngine()
+    .shared(stage2D)
+    .systems({ onPrepare: [(_view, renderer) => beginFrame(renderer)] })
+    .build()
+  using simulation = createSimulation(plan, content, { players: 1, seed: 1 })
+  const renderer = await openRenderer(plan, { parent: {} as HTMLElement })
+  let destroyed = 0
+  const live = {
+    pixi,
+    frame: 0,
+    used: 0,
+    now: () => 0,
+    app: { destroy: () => destroyed++ },
+    textures: new Map(),
+    cells: new Map(),
+  }
+  Object.assign(renderer.shared(stage2D), { live })
+  const picture = new Uint8Array(4) as unknown as CanvasImageSource
+  addTexture(renderer, 'ball', picture)
+  const ball = live.textures.get('ball')
+  for (let run = 0; run < 40; run++) {
+    drawFrame(simulation, renderer)
+    renderer.shutdown()
+    restartSimulation(simulation, { players: 1, seed: run })
+    expect(live.textures.get('ball')).toBe(ball)
+  }
+  expect(destroyed).toBe(0)
+  expect(pixi.Cache.has(picture)).toBe(false)
+  renderer.destroy()
+  renderer.destroy()
+  expect(destroyed).toBe(1)
+  expect(() => renderer.shared(stage2D)).toThrow('is destroyed')
 })

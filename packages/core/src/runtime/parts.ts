@@ -1,4 +1,5 @@
 import type { Simulation } from '../engine/types.ts'
+import { stopAll } from '../lib/stop-all.ts'
 import { type SimulationHost, hostOf } from '../world/host.ts'
 import type { State } from '../world/types.ts'
 
@@ -18,16 +19,7 @@ export function registerPart<GameState>(own: SimulationHost, part: GamePart<Game
   own.clearParts ??= () => {
     own.parts.delete(key)
     delete own.clearParts
-
-    const errors: unknown[] = []
-    for (const item of parts) {
-      try {
-        item.stop?.()
-      } catch (error) {
-        errors.push(error)
-      }
-    }
-    if (errors.length) throw new AggregateError(errors, 'Could not stop game parts')
+    stopAll([...parts].toReversed().map((item) => () => item.stop?.()))
   }
 }
 

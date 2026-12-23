@@ -147,6 +147,9 @@ export {
 export type { Hint, Marker } from './requests/hints.ts'
 export { clamp, inverseLerp, lerp, smoothStep } from './numbers/numbers.ts'
 export { ease, eases, tween } from './numbers/eases.ts'
+export { startTimeline, startTween, stopTween } from './tweens/tweens.ts'
+export type { TimelineItem, TweenItem, TweenState, TweenTarget } from './numbers/tween-items.ts'
+export { pauseScene, startScene, stopScene } from './scenes/scenes.ts'
 export type { EaseName } from './numbers/eases.ts'
 export {
   add2D,
@@ -273,8 +276,10 @@ export type {
   Json,
   InputFrame,
   SimulationState,
+  SceneDefinition,
+  SceneState,
 } from './engine/types.ts'
 export type { ScheduleName, TickPhase } from './schedule/compile.ts'
 export type { NamedTrait, TraitDefinition, RelationDefinition } from './world/traits.ts'
-export { simulationOf, createSimulation, swapContent, takeEffects } from './simulation/run.ts'
+export { simulationOf, createSimulation, restartSimulation, swapContent, takeEffects } from './simulation/run.ts'
 export { openRenderer } from './simulation/renderer.ts'

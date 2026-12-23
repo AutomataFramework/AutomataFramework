@@ -14,6 +14,8 @@ A-07 is stacked on A-06. Verify explicit input, effect delivery and held buttons
 
 A-12 is in draft on top of A-11 (#523). Compare the A-01 corpus and run every example through its traits check before scenes start in A-13.
 
+A-13 is in draft on top of A-12 (#525). Compare the A-01 corpus and check that a game without scenes or tweens keeps its hashes before sequences move to scenes.
+
 ## Before the refactor
 
 [Step 23](superpowers/roadmap-details.md#step-23--3d-reset-r1r5) is complete through `R5-6` (#464) and `RF-1` through `RF-13`. At `65cf8ee4`, `main` includes #487–#495. The owner approved [Gate RF](superpowers/specs/2026-12-21-step-23-ports-adapters-unified-look-and-seams-design.md#units) on all six routes, including the refreshed `/figure/` (#492). `M0.4c` (#493), `M0.4d` (#494) and `M0.4e` (#495) have merged.

@@ -144,7 +144,7 @@ export function makeHost(parts: {
     savesChanged: parts.session.savesChanged,
     saves: (paths) => {
       // The cards show saves while the game is paused, so they read into a world of their own.
-      const cards = createSimulationHost()
+      const cards = createSimulationHost('save cards')
       try {
         return (['auto', '1', '2', '3'] as const).map((s) => {
           // A damaged save with an earlier one is played as that save: the row has its time and play time, no picture.

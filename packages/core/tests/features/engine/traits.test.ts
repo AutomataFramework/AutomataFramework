@@ -6,7 +6,6 @@ import {
   createSimulation,
   defineGame,
   engineFor,
-  inScene,
   newState,
   observe,
   Events,
@@ -15,7 +14,6 @@ import {
   restoreState,
   serialize,
   step,
-  subjectName,
   trait,
 } from '../../../src/index.ts'
 
@@ -34,7 +32,7 @@ const unused = Array.from({ length: 15 }, (_, index) => trait('unused' + index, 
 
 test('the engine lists its own traits, and a trait and a relation cannot share a name', async () => {
   const { plan } = await createEngine().traits(position2D, colour).build()
-  expect([...plan.traits.values()]).toEqual([position2D, subjectName, inScene, colour])
+  expect([...plan.traits.keys()]).toEqual(['position2D', 'subjectName', 'inScene', 'runningScene', 'colour'])
   await expect(createEngine().traits(trait('owns'), relation('owns')).build()).rejects.toThrow('Duplicate trait "owns"')
 })
 

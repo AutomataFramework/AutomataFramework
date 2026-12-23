@@ -53,7 +53,7 @@ export type Stage3D = Omit<Stage, 'view'> & {
   rendererName3D(): 'webgpu' | 'webgl2'
   release(): void
 }
-export type Surface3D = Stage3D & { begin(): void; prepareLights(): void; present(): void }
+export type Surface3D = Stage3D & { begin(): void; prepareLights(): void; present(): void; shutdown(): void }
 export async function openSurface3D(
   renderer: Renderer,
   options: StageOptions,
@@ -237,6 +237,9 @@ export async function openSurface3D(
       look.draw(frame, drawing.shot, passes)
       counter.time('renderMs', now() - submitted)
       counter.frameDone()
+    },
+    shutdown() {
+      look.shutdown?.()
     },
     release() {
       live.close()

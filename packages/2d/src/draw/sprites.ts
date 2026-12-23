@@ -8,7 +8,7 @@ import type { Texture } from 'pixi.js'
  * @public Used by the browser tests, which reach it through the page.
  */
 export function addTexture(renderer: Renderer, id: string, source: CanvasImageSource): void {
-  const texture = started(renderer).pixi.Texture.from(source)
+  const texture = started(renderer).pixi.Texture.from(source, true)
   texture.source.scaleMode = 'nearest'
   const { textures, cells } = started(renderer)
   textures.set(id, texture)
@@ -39,7 +39,7 @@ function stand(renderer: Renderer, id: string): Texture {
     const g = square.getContext('2d') as CanvasRenderingContext2D
     g.fillStyle = '#ff00ff'
     g.fillRect(0, 0, 8, 8)
-    live.placeholder = live.pixi.Texture.from(square)
+    live.placeholder = live.pixi.Texture.from(square, true)
     live.placeholder.source.scaleMode = 'nearest'
   }
   return live.placeholder

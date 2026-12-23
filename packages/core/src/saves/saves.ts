@@ -130,7 +130,8 @@ export function createSaves(
   version = 1,
   host = createSimulationHost(),
 ) {
-  const looking = createSimulationHost()
+  const looking = createSimulationHost('save preview')
+  host.children.add(looking)
   const keyOf = (slot: string): string => `automata:${gameId}:save:${slot}`
 
   const stored = (slot: string): string | null => {

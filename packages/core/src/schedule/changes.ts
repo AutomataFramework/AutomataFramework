@@ -1,4 +1,5 @@
 import { type SimulationHost } from '../world/host.ts'
+import { checking } from '../lib/development.ts'
 import { storeOf } from '../world/store.ts'
 
 /**
@@ -12,11 +13,6 @@ export type Change = {
   after: unknown
   count: number
 }
-
-export const mode = (globalThis as { process?: { env: { NODE_ENV?: string } } }).process?.env.NODE_ENV
-const environment = (import.meta as { env?: { DEV?: boolean; MODE?: string } }).env
-export const checking =
-  mode === 'test' || mode === 'development' || environment?.DEV === true || environment?.MODE === 'test'
 
 type Traced = { tick: number; game: unknown; shared?: Record<string, unknown> }
 const recorder = Symbol('change log')

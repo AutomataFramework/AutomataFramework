@@ -5,11 +5,11 @@ import type { Command } from '../world/host.ts'
 import type { NamedTrait } from '../world/traits.ts'
 import type { Start } from '../world/types.ts'
 import type {
-  Json,
   Module,
   Observer,
   PlainData,
   PlayerSubject,
+  SceneDefinition,
   SharedKey,
   Simulation,
   SimulationView,
@@ -38,15 +38,6 @@ type GameAction = {
   readonly params: ZodType
   run(simulation: Simulation, params: unknown, call: ActionCall): 'running' | 'done'
   finish?(simulation: Simulation, params: unknown, call: ActionCall): void
-}
-type SceneDefinition = {
-  readonly name: string
-  start?(simulation: Simulation, data: Json | undefined): void
-  update?(
-    simulation: Simulation,
-    scene: DeepReadonly<{ id: string; scene: string; since: number; paused: boolean; data?: Json }>,
-  ): void
-  stop?(simulation: Simulation): void
 }
 
 export type GameDefinition<GameState = unknown> = {

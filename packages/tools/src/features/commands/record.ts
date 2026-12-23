@@ -4,7 +4,7 @@ import { recordPlay } from '@automataframework/core'
 import { z } from 'zod'
 import { ok } from '../../lib/result.ts'
 import { loadCode, readRuns, startInput } from './play.ts'
-import type { Io } from './registry.ts'
+import type { Io } from '../command-packs/types.ts'
 
 const nextName = (dir: string): string => {
   let n = 1

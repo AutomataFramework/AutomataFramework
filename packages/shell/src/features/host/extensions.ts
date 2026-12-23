@@ -1,5 +1,5 @@
 import type { Component } from 'svelte'
-import type { GameScreen } from './host.ts'
+import type { GameScreen } from './types.ts'
 import type { Show } from '../formats/formats.ts'
 export type { Show }
 export type HudPieceProps = { item: Record<string, unknown>; value: string; show: Show }
@@ -13,7 +13,7 @@ export type HudPiece = { component: Component<HudPieceProps>; show: Show }
 export type Overlay = { persistent?: boolean; id: string; component: Component<OverlayProps>; show: Show }
 type DifficultyUi = {
   row: Component
-  read(file: import('./host.ts').Difficulty, memory: import('@automataframework/core').RuleMemory): string
+  read(file: import('./types.ts').Difficulty, memory: import('@automataframework/core').RuleMemory): string
 }
 export type ShellUi = {
   difficulty?: DifficultyUi | undefined

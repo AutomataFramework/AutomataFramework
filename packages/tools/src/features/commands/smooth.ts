@@ -4,7 +4,7 @@ import type { Play } from '@automataframework/core'
 import { z } from 'zod'
 import { isSoftware, openGame } from '../browser/open.ts'
 import { fail, ok } from '../../lib/result.ts'
-import type { Io } from './registry.ts'
+import type { Io } from '../command-packs/types.ts'
 import { notBuilt } from './shot.ts'
 
 type Stats = {

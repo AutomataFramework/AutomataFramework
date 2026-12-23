@@ -6,7 +6,7 @@ import { type Fetch, github, hostsFor, waitForBuild } from '../github/pages.ts'
 import { describe, gate } from './check.ts'
 import { z } from 'zod'
 import { fail, ok } from '../../lib/result.ts'
-import type { Io } from './registry.ts'
+import type { Io } from '../command-packs/types.ts'
 
 /** Everything `link` reaches outside itself, so a test can stand in for each. */
 export type Deps = {

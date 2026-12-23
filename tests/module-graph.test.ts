@@ -80,26 +80,7 @@ test('source imports follow module order and use exported package entries', () =
   const packageEdges = new Map(packages.map((name) => [name, sourceEdges(name, edges, problems)]))
   expect(cycles(packageEdges)).toEqual([])
   expect(problems).toEqual([])
-  // Only the existing back edges survive until each package's cycle-cut commit.
-  const legacy = [
-    // A-05
-    'shell/host/host -> extensions -> host',
-    'tools/check/bake -> models -> bake',
-    ...['bake -> check', 'bake', 'content', 'link', 'play', 'record', 'replay', 'shot', 'smooth', 'mcp'].map(
-      (file) => 'tools/commands/registry -> ' + file + ' -> registry',
-    ),
-  ]
-  const actual = cycles(edges).map((cycle) => {
-    const [first, ...rest] = cycle.split(' -> ')
-    const directory = path.dirname(first!)
-    return [
-      first!.replace(/^packages\//, '').replace(/\/src\/(?:features\/)?/, '/'),
-      ...rest.map((file) => path.relative(directory, file)),
-    ]
-      .join(' -> ')
-      .replaceAll('.ts', '')
-  })
-  expect([...new Set(actual)].toSorted()).toEqual(legacy.toSorted())
+  expect(cycles(edges)).toEqual([])
 })
 
 test('a type-only back edge closes a file cycle', () => {

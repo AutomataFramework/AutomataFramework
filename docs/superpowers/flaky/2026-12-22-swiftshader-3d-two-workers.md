@@ -10,7 +10,7 @@ Run those five files and Vintage surfaces with one worker after the other files 
 courtyards also hit 180 seconds with one worker. Lights and shadows reached render 11 of 12. Recheck the
 context stalls, walk times and courtyard durations on the next complete main run.
 
-The cache from bcb4c2d1 covered 199 of 333 pairs. The other 134 each weighed 122,756 ms. On shard 5 alone,
+The cache from bcb4c2d1 covered 199 pairs. The other 134 each weighed 122,756 ms. On shard 5 alone,
 camera controls and orbit rendering took about 930 and 986 seconds respectively. The job reached its 40-minute
 limit before it could write a report.
 
@@ -35,7 +35,9 @@ chest and floor after their luminance stops changing, independently of the brigh
 
 ### Timing inputs
 
-Of 333 pairs, 268 have complete passing reports and 16 more have complete passing groups in shard 4's log.
+The run supplied 268 complete passing pairs in reports and 16 more in shard 4's log.
+After the art cleanup test moved out of the browser suite, drop its 549 ms small-phone entry.
+The baseline now covers 332 pairs, including 283 measured pairs.
 Use their durations unchanged, summing each group at the precision printed in the log. Exclude failures,
 partial groups and groups with no positive duration. The remaining 49 weights are provisional.
 
@@ -53,8 +55,9 @@ partial groups and groups with no positive duration. The remaining 49 weights ar
 
 Replay with `reportPairs(list)`, `pack` and `estimate` in Playwright order, with ten pieces and two workers
 before the serial phase. Merge the cache over the baseline for packing and always score at 1× baseline.
-The slowest piece takes 32.339 minutes with an empty cache, 33.698 with the 199 entries from the job log,
-and 32.339 with the 284 completed pairs. These estimates exclude runner setup and artifact upload.
+Before the art test was removed, the slowest piece took 32.339 minutes with an empty cache, 33.698 with
+the 199 entries from the job log, and 32.339 with the 284 completed pairs. Replaying the 332 remaining
+pairs still gives 32.339 minutes with the baseline. These estimates exclude runner setup and artifact upload.
 Using the ratio of total times across those five tests (2.28) puts the stale case at 34.839 minutes.
 Keeping all prior weights for missing pairs would instead give 41.907, 43.545 and 41.907 minutes.
 Check the next full run against the projections and replace the estimates with single-worker measurements.

@@ -179,18 +179,23 @@ for (const backend of ['webgl2', 'webgpu']) {
     await page.waitForFunction(() => !document.pointerLockElement)
     await resume(page)
     await expect(page.locator('.chip.text')).toContainText('Vintage')
+    async function nextTick() {
+      const current = await page.evaluate(() => window['__automata'].state().tick)
+      await page.waitForFunction((tick) => window['__automata'].state().tick > tick, current)
+    }
+    async function changeStyle() {
+      await page.keyboard.down('KeyT')
+      await nextTick()
+      await page.keyboard.up('KeyT')
+    }
     // Resume can show the HUD before play has consumed its first input.
-    const resumed = await page.evaluate(() => window['__automata'].state().tick)
-    await page.waitForFunction((tick) => window['__automata'].state().tick > tick, resumed)
-    await page.keyboard.down('KeyT')
+    await nextTick()
+    await changeStyle()
     await expect(page.locator('.chip.text')).toContainText('Plain', { timeout: 60000 })
-    await page.keyboard.up('KeyT')
     // Let the game read the release so the next style change is a distinct press.
-    const pressed = await page.evaluate(() => window['__automata'].state().tick)
-    await page.waitForFunction((tick) => window['__automata'].state().tick > tick, pressed)
-    await page.keyboard.down('KeyT')
+    await nextTick()
+    await changeStyle()
     await expect(page.locator('.chip.text')).toContainText('Vintage', { timeout: 60000 })
-    await page.keyboard.up('KeyT')
     expect(errors).toEqual([])
   })
 }

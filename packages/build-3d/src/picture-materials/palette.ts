@@ -1,4 +1,4 @@
-import { clamp, parseJson, type Result } from '@automataframework/core'
+import { oklab, clamp, parseJson, type Result } from '@automataframework/core'
 import { lstatSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { checkPixels, type Picture } from '../pictures/picture.ts'
@@ -16,25 +16,6 @@ export const resurrect64: Palette3D = Object.freeze(
     .split(/\s+/)
     .map((hex) => '#' + hex),
 )
-
-// Convert sRGB to Oklab so equal distances have a similar visual weight.
-function oklab(hex: string) {
-  const linear = (start: number) => {
-    const value = Number.parseInt(hex.slice(start, start + 2), 16) / 255
-    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4
-  }
-  const red = linear(1),
-    green = linear(3),
-    blue = linear(5)
-  const long = Math.cbrt(0.4122214708 * red + 0.5363325363 * green + 0.0514459929 * blue)
-  const medium = Math.cbrt(0.2119034982 * red + 0.6806995451 * green + 0.1073969566 * blue)
-  const short = Math.cbrt(0.0883024619 * red + 0.2817188376 * green + 0.6299787005 * blue)
-  return [
-    0.2104542553 * long + 0.793617785 * medium - 0.0040720468 * short,
-    1.9779984951 * long - 2.428592205 * medium + 0.4505937099 * short,
-    0.0259040371 * long + 0.7827717662 * medium - 0.808675766 * short,
-  ] as const
-}
 
 const valid = /^#[0-9a-f]{6}$/i
 export function readPalette3D(input: unknown, file = 'palette.json'): Result<Palette3D> {

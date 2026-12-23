@@ -1,7 +1,7 @@
-import { angleOf, clamp, sine, cosine, subtract3D, type Vector3D } from '@automataframework/core'
+import { multiplyQuaternions3D, angleOf, clamp, sine, cosine, subtract3D, type Vector3D } from '@automataframework/core'
 import { compose3D, transform3D } from '../geometry/matrix.ts'
 import { decompose3D } from '../rig/rig.ts'
-import { inverse, product, vector, type Frame } from './pose-intent.ts'
+import { inverse, vector, type Frame } from './pose-intent.ts'
 const degree = 0.017453292519943295
 export function look(frame: Frame, head: number, neck: number | undefined, target: Vector3D, weight: number) {
   const matrix = frame.world(head)
@@ -13,15 +13,15 @@ export function look(frame: Frame, head: number, neck: number | undefined, targe
   function share(fraction: number) {
     const horizontal = (yaw * fraction) / 2,
       vertical = (pitch * fraction) / 2
-    return product(
+    return multiplyQuaternions3D(
       { x: 0, y: sine(horizontal), z: 0, w: cosine(horizontal) },
       { x: sine(vertical), y: 0, z: 0, w: cosine(vertical) },
     )
   }
   if (neck !== undefined) {
     const base = decompose3D(frame.world(neck))!.rotation3D
-    frame.turn(neck, product(base, share(0.4 * weight)), 1)
+    frame.turn(neck, multiplyQuaternions3D(base, share(0.4 * weight)), 1)
   }
   // The head inherits the neck turn. Aim in world space so only the remaining 60% is local.
-  frame.turn(head, product(facing, share(weight)), 1)
+  frame.turn(head, multiplyQuaternions3D(facing, share(weight)), 1)
 }

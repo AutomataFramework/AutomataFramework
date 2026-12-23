@@ -1,9 +1,14 @@
-import { springToward, ticksPerSecond, type WorldQuery3D, type Spring } from '@automataframework/core'
+import {
+  multiplyQuaternions3D,
+  springToward,
+  ticksPerSecond,
+  type WorldQuery3D,
+  type Spring,
+} from '@automataframework/core'
 import { decompose3D, type Rig3D } from '../rig/rig.ts'
 import type { PoseLayer3D } from '../rig/pose.ts'
 import {
   append,
-  product,
   inverse,
   vector,
   type Frame,
@@ -69,7 +74,7 @@ export function poseSolverLayer3D(
     const orientation = (index: number) => decompose3D(world(index))!.rotation3D
     const turn: Frame['turn'] = (index, target, weight) => {
       const from = rotation(index)
-      const to = product(inverse(orientation(parent(index))), target)
+      const to = multiplyQuaternions3D(inverse(orientation(parent(index))), target)
       const sign = from.x * to.x + from.y * to.y + from.z * to.z + from.w * to.w < 0 ? -1 : 1
       const values = (['x', 'y', 'z', 'w'] as const).map((key) => from[key] * (1 - weight) + sign * weight * to[key])
       const length = Math.sqrt(values.reduce((sum, value) => sum + value * value, 0))
@@ -80,8 +85,8 @@ export function poseSolverLayer3D(
       parent,
       turn,
       bones([upper, lower], change, weight) {
-        const second = product(change.lower, orientation(lower))
-        turn(upper, product(change.upper, orientation(upper)), weight)
+        const second = multiplyQuaternions3D(change.lower, orientation(lower))
+        turn(upper, multiplyQuaternions3D(change.upper, orientation(upper)), weight)
         turn(lower, second, weight)
       },
     }

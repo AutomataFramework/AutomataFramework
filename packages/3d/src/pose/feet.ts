@@ -1,4 +1,5 @@
 import {
+  multiplyQuaternions3D,
   arcCosine,
   type Spring,
   cross3D,
@@ -17,7 +18,6 @@ import { twoBone3D } from '../geometry/two-bone.ts'
 import type { LocalPose3D } from '../rig/pose.ts'
 import {
   vector,
-  product,
   type Frame,
   type Chain,
   type PoseIntent3D,
@@ -108,6 +108,6 @@ export function plantFeet(
       forward,
     )
     frame.bones(chain, change, weight)
-    frame.turn(foot, product(tilt(hit.normal3D), decompose3D(root)!.rotation3D), weight)
+    frame.turn(foot, multiplyQuaternions3D(tilt(hit.normal3D), decompose3D(root)!.rotation3D), weight)
   }
 }

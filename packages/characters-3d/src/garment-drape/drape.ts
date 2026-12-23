@@ -1,8 +1,17 @@
-import { add3D, subtract3D, dot3D, cross3D, normalize3D, length3D, clamp, type Vector3D } from '@automataframework/core'
+import {
+  scale3D,
+  add3D,
+  subtract3D,
+  dot3D,
+  cross3D,
+  normalize3D,
+  length3D,
+  clamp,
+  type Vector3D,
+} from '@automataframework/core'
 import { bindSurface3D, landmarks3D, point3D, type BodyMesh } from '../garment-cut/garment-fit.ts'
 import type { stitchGarment3D } from '../garment-cut/seams.ts'
 import { distanceConstraint3D, collide3D } from './constraints.ts'
-import { scaled3D } from '../cloth/particle.ts'
 import { smoothNormals3D } from '../body/body.ts'
 
 function capsules(body: BodyMesh) {
@@ -129,9 +138,9 @@ function surfaceContacts(body: BodyMesh) {
         nearest = face
         best = squared
         const distance = (away = Math.sqrt(squared))
-        const direction = outside && distance > 0 ? scaled3D(delta, (height < 0 ? -1 : 1) / distance) : normal
+        const direction = outside && distance > 0 ? scale3D(delta, (height < 0 ? -1 : 1) / distance) : normal
         const correction = ease - (height < 0 ? -distance : distance)
-        contact = correction > 0 ? scaled3D(direction, correction) : undefined
+        contact = correction > 0 ? scale3D(direction, correction) : undefined
       }
       return { nearest, contact }
     }

@@ -1,6 +1,7 @@
+import { bakeDigest3D } from '@automataframework/3d/bake'
 import { checkSounds } from '../sounds/check.ts'
 import { unlinkSync } from 'node:fs'
-import { hash, pictureSource, settingsHash, checkPictures, retiredCopies } from '../picture-classes/manifest.ts'
+import { pictureSource, settingsHash, checkPictures, retiredCopies } from '../picture-classes/manifest.ts'
 import { pictureInput } from '../picture-classes/input.ts'
 import type { preparePictures } from '../picture-materials/prepare.ts'
 import { input, local, write, checkModels3D } from './source.ts'
@@ -23,7 +24,7 @@ export function savePictures(
     ...options,
     source: pictureSource(file, sources),
     optionsHash: settingsHash({ ...options, platformDecode }),
-    outputs: Array.from(files, ([path, bytes]) => ({ path, sha256: hash(bytes) })),
+    outputs: Array.from(files, ([path, bytes]) => ({ path, sha256: bakeDigest3D(bytes) })),
     range,
     platformDecode,
   }

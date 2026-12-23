@@ -1,4 +1,5 @@
 import {
+  scale3D,
   type Vector3D,
   add3D,
   arcCosine,
@@ -10,10 +11,6 @@ import {
   subtract3D,
 } from '@automataframework/core'
 import type { Quaternion3D } from './matrix.ts'
-
-function scale(vector: Vector3D, factor: number) {
-  return { x: vector.x * factor, y: vector.y * factor, z: vector.z * factor }
-}
 
 function perpendicular(axis: Vector3D) {
   const reference = Math.abs(axis.x) < 0.8 ? { x: 1, y: 0, z: 0 } : { x: 0, y: 1, z: 0 }
@@ -59,9 +56,9 @@ export function twoBone3D(root3D: Vector3D, joint3D: Vector3D, tip3D: Vector3D, 
 
   const normal = cross3D(axis, normalize3D(pole3D))
   const bend = length3D(normal) < 1e-12 ? perpendicular(axis) : normalize3D(cross3D(normal, axis))
-  const elbow = add3D(scale(axis, along), scale(bend, height))
+  const elbow = add3D(scale3D(axis, along), scale3D(bend, height))
   return {
     upper: rotation(upper, elbow),
-    lower: rotation(lower, subtract3D(scale(axis, reach), elbow)),
+    lower: rotation(lower, subtract3D(scale3D(axis, reach), elbow)),
   }
 }

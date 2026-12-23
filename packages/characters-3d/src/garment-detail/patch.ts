@@ -1,6 +1,14 @@
-import { add3D, clamp, cross3D, length3D, normalize3D, subtract3D, type Vector3D } from '@automataframework/core'
+import {
+  scale3D,
+  add3D,
+  clamp,
+  cross3D,
+  length3D,
+  normalize3D,
+  subtract3D,
+  type Vector3D,
+} from '@automataframework/core'
 import { mix3D } from '../cloth/tube.ts'
-import { scaled3D } from '../cloth/particle.ts'
 
 export type Weave3D = 'plain' | 'canvas' | 'twill' | 'knit' | 'leather' | 'metal' | 'rubber'
 /** A line drawn on a patch in its square, from one point to another. */
@@ -47,8 +55,8 @@ export function blend3D(entries: [Bound3D, number][]): Bound3D {
     normal = { x: 0, y: 0, z: 0 }
   const sums = new Map<number, number>()
   for (const [vertex, share] of entries) {
-    add3D(point, scaled3D(vertex.point, share), point)
-    add3D(normal, scaled3D(vertex.normal, share), normal)
+    add3D(point, scale3D(vertex.point, share), point)
+    add3D(normal, scale3D(vertex.normal, share), normal)
     for (const [joint, weight] of vertex.joints) sums.set(joint, (sums.get(joint) ?? 0) + weight * share)
   }
   const joints = [...sums].toSorted((a, b) => b[1] - a[1] || a[0] - b[0]).slice(0, 4)
@@ -77,7 +85,7 @@ export function cloth3D(nu: number, nv: number, vertices: Bound3D[]) {
       [corner(0, 1), (1 - x) * y],
       [corner(1, 1), x * y],
     ])
-    return { ...result, point: add3D(result.point, scaled3D(result.normal, lift)) }
+    return { ...result, point: add3D(result.point, scale3D(result.normal, lift)) }
   }
   return { nu, nv, vertices, width, height, at }
 }
@@ -156,7 +164,7 @@ export function sweep3D(
   const vertices = profile.flatMap(([along, off]) =>
     line.map((place, i): Bound3D => ({
       ...place,
-      point: add3D(add3D(place.point, scaled3D(tangents[i]!, along)), scaled3D(place.normal, off)),
+      point: add3D(add3D(place.point, scale3D(tangents[i]!, along)), scale3D(place.normal, off)),
     })),
   )
   let width = 0

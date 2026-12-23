@@ -1,5 +1,4 @@
-import { clamp, secondsFromTicks, trait, type Vector3D } from '@automataframework/core'
-import type { Quaternion3D } from '@automataframework/3d/scene'
+import { type Quaternion3D, smoothStep, clamp, secondsFromTicks, trait, type Vector3D } from '@automataframework/core'
 
 export type MotionAction3D = 'wave' | 'reach' | 'point' | 'guard' | 'recoil' | 'balance' | 'fall' | 'recover'
 export type GroundQuery3D = (point: Vector3D) => number | null
@@ -89,7 +88,7 @@ export const motion3D = trait('motion3D', () => ({ intent: restIntent3D(), feet:
 
 export function smoothMotion3D(value: number) {
   const amount = clamp(value)
-  return amount * amount * (3 - 2 * amount)
+  return smoothStep(amount)
 }
 
 export function stride3D(speed: number, legLength: number) {

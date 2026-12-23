@@ -1,8 +1,9 @@
+import { bakeDigest3D } from '@automataframework/3d/bake'
 import { checkFigure, limits, measure } from '../asset-shape/budget.ts'
 import { simplify } from '../asset-shape/levels.ts'
 import { render } from '../asset-shape/render.ts'
 import { isDeepStrictEqual } from 'node:util'
-import { hash, row, settingsHash, missingClearance } from '../picture-classes/manifest.ts'
+import { row, settingsHash, missingClearance } from '../picture-classes/manifest.ts'
 import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { z } from 'zod'
@@ -107,7 +108,7 @@ function describe(options: Options, sourceHash: string, bytes: Uint8Array) {
     source: { path: file, sha256: sourceHash },
     optionsHash: settingsHash(settings),
     ...detail,
-    outputs: Object.entries(files).map(([path, data]) => ({ path, sha256: hash(data) })),
+    outputs: Object.entries(files).map(([path, data]) => ({ path, sha256: bakeDigest3D(data) })),
     ...fit,
     camera: cameraLayer(settings.class, fit.size, settings.camera),
     stated: settings.camera !== undefined,
@@ -115,7 +116,7 @@ function describe(options: Options, sourceHash: string, bytes: Uint8Array) {
   return { manifest, files }
 }
 export function save(cwd: string, options: Options, source: Uint8Array, bytes: Uint8Array) {
-  const { manifest, files } = describe(options, hash(source), bytes)
+  const { manifest, files } = describe(options, bakeDigest3D(source), bytes)
   const folder = 'public/models/' + options.id
   return write(cwd, folder, 'manifest.json', manifest, new Map(Object.entries(files)))
 }
@@ -161,7 +162,7 @@ export function checkModels3D(cwd: string, listed = new Set<string>()): Problem[
       const options = input.parse(settings)
       const intake = local(cwd, options.file)
       const sourceHash = existsSync(intake)
-        ? hash(readFileSync(intake))
+        ? bakeDigest3D(readFileSync(intake))
         : z
             .string()
             .regex(/^[a-f0-9]{64}$/)
@@ -170,7 +171,7 @@ export function checkModels3D(cwd: string, listed = new Set<string>()): Problem[
       if (
         names.length !== m.outputs.length ||
         names.some((name) => {
-          const digest = hash(readFileSync(local(cwd, 'public/models/' + id + '/' + name)))
+          const digest = bakeDigest3D(readFileSync(local(cwd, 'public/models/' + id + '/' + name)))
           return !m.outputs.some(
             (entry: { path: string; sha256: string }) => entry.path === name && entry.sha256 === digest,
           )

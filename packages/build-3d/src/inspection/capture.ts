@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto'
+import { bakeDigest3D } from '@automataframework/3d/bake'
 import { existsSync, lstatSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { z } from 'zod'
@@ -86,7 +86,7 @@ async function capture(page: Page, view: View, root: string, folder: string) {
     scale,
     ...metrics(image, layers),
     flicker: image.flicker,
-    picture: createHash('sha256').update(native).digest('hex'),
+    picture: bakeDigest3D(native),
   }
   save(root, folder, 'native.png', native)
   save(root, folder, 'upscaled.png', writePng(enlarge(image, scale)))

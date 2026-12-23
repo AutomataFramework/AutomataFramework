@@ -1,4 +1,4 @@
-import type { Result } from '@automataframework/core'
+import { multiplyQuaternions3D, type Result } from '@automataframework/core'
 import { boneNames3D } from './names.ts'
 import type { RawClip3D } from '../models/clips.ts'
 import type { Model3D } from '../models/model.ts'
@@ -30,12 +30,8 @@ function foldedKeys(path: ClipTrack3D['path'], values: Float32Array, matrix: Mat
       result.set([scale.x * x, scale.y * y, scale.z * z], offset)
     } else {
       const w = values[offset + 3]!
-      const product = [
-        turn.w * x + turn.x * w + turn.y * z - turn.z * y,
-        turn.w * y - turn.x * z + turn.y * w + turn.z * x,
-        turn.w * z + turn.x * y - turn.y * x + turn.z * w,
-        turn.w * w - turn.x * x - turn.y * y - turn.z * z,
-      ]
+      const rotation = multiplyQuaternions3D(turn, { x, y, z, w })
+      const product = [rotation.x, rotation.y, rotation.z, rotation.w]
       const length = Math.sqrt(product.reduce((sum, value) => sum + value * value, 0))
       if (!length) return
       result.set(

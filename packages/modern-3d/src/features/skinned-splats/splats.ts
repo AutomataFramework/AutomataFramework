@@ -1,5 +1,5 @@
 import { type Batch3D, isFigureBatch3D, derived3D } from '@automataframework/3d'
-import { clamp, length3D } from '@automataframework/core'
+import { srgbToLinear, clamp, length3D } from '@automataframework/core'
 import type { DrawList3D, TextureSource3D } from '@automataframework/3d'
 import type { ModernSettings3D } from '../material-settings/settings.ts'
 import { still3D } from '../frame-targets/resources.ts'
@@ -118,10 +118,7 @@ function splatLod3D(pixels: number, count: number, lod: ModernSettings3D['splatL
   return { keepRatio, scale }
 }
 // Both glTF base-colour pictures and decoded splats arrive in sRGB. Keep tint and coverage linear.
-function linear(channel: number) {
-  return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4
-}
-const channels = Uint8Array.from({ length: 256 }, (_, i) => Math.round(255 * linear(i / 255)))
+const channels = Uint8Array.from({ length: 256 }, (_, i) => Math.round(255 * srgbToLinear(i / 255)))
 function interleave({ vertices, skin }: Batch3D['geometry'], splat: boolean, cloth?: Float32Array) {
   const width = splat ? 16 : 11,
     step = splat ? 32 : 29
@@ -129,7 +126,7 @@ function interleave({ vertices, skin }: Batch3D['geometry'], splat: boolean, clo
   const indices = skin && new Uint32Array(skin.buffer, skin.byteOffset, skin.length)
   for (let index = 0, target = 0; index < vertices.length / width; index++, target += step) {
     result.set(vertices.subarray(index * width, (index + 1) * width), target)
-    if (splat) for (let i = target + 12; i < target + 15; i++) result[i] = linear(result[i]!)
+    if (splat) for (let i = target + 12; i < target + 15; i++) result[i] = srgbToLinear(result[i]!)
     const start = target + step - 16
     if (skin && indices) {
       result.set(indices.subarray(index * 8, index * 8 + 4), start)

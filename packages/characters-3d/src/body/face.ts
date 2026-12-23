@@ -1,4 +1,4 @@
-import { clamp } from '@automataframework/core'
+import { smoothStep, clamp } from '@automataframework/core'
 import { compose3D, transform3D } from '@automataframework/3d/scene'
 import { controls } from '../recipe/controls.ts'
 import type { Appearance3D } from '../recipe/schema.ts'
@@ -15,7 +15,7 @@ export const landmarks = {
 
 function fade(distance: number) {
   const fraction = clamp(distance)
-  return 1 - fraction * fraction * (3 - 2 * fraction)
+  return 1 - smoothStep(fraction)
 }
 
 function displacement(base: ShapedBody3D['base'], face: Face) {

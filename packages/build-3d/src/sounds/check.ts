@@ -1,6 +1,7 @@
+import { bakeDigest3D } from '@automataframework/3d/bake'
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { z } from 'zod'
-import { hash, row, settingsHash, missingClearance } from '../picture-classes/manifest.ts'
+import { row, settingsHash, missingClearance } from '../picture-classes/manifest.ts'
 import { classes, soundFields } from './prepare.ts'
 import { readWav } from '../codecs/wav.ts'
 
@@ -35,10 +36,10 @@ export function checkSounds(
         manifest.id !== id ||
         (/\.(mp3|ogg)$/i.test(source.path) && !z.string().trim().min(1).safeParse(manifest.browserVersion).success) ||
         !/^[a-f0-9]{64}$/.test(source.sha256) ||
-        (existsSync(intake) && hash(readFileSync(intake)) !== source.sha256) ||
+        (existsSync(intake) && bakeDigest3D(readFileSync(intake)) !== source.sha256) ||
         outputs.length !== 1 ||
         outputs[0].path !== 'sound.wav' ||
-        outputs[0].sha256 !== hash(data) ||
+        outputs[0].sha256 !== bakeDigest3D(data) ||
         optionsHash !== settingsHash(settings) ||
         sampleRate !== limit.rate ||
         channels !== (limit.stereo ? 2 : 1) ||

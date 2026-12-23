@@ -2,12 +2,11 @@ import { afterEach, expect, test } from 'bun:test'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { readRgba3D } from '@automataframework/3d/bake'
+import { readRgba3D, bakeDigest3D } from '@automataframework/3d/bake'
 import { readLightField3D } from '@automataframework/3d/scene'
 import example from '../../../docs/examples/sectors3D.json' with { type: 'json' }
 import * as build from '../src/index.ts'
 import { environmentLight } from '../src/commands/light.ts'
-import { hash } from '../src/picture-classes/manifest.ts'
 
 const content = [{ kind: 'sectors3D', id: 'yard', path: 'yard.json' }]
 const coarse = build.coarseBakeProfile3D
@@ -39,7 +38,7 @@ test('RST-86 only the coarse profile is exported and old test manifests are stal
   const record = manifest()
   record.profile = 'test'
   delete record.sha256
-  record.sha256 = hash(JSON.stringify(record) + '\n')
+  record.sha256 = bakeDigest3D(JSON.stringify(record) + '\n')
   writeFileSync(file('manifest.json'), JSON.stringify(record) + '\n')
   expect(build.checkBuiltEnvironment3D(cwd, content, coarse)[0]?.message).toContain('was baked from an older')
   expect(build.isBuiltFresh3D(cwd, content)).toBe(false)
@@ -85,7 +84,7 @@ test('metre UVs invalidate an otherwise intact version 4 shell', () => {
   expect(record.shellVersion).toBe(5)
   record.shellVersion = 4
   delete record.sha256
-  record.sha256 = hash(JSON.stringify(record) + '\n')
+  record.sha256 = bakeDigest3D(JSON.stringify(record) + '\n')
   writeFileSync(file('manifest.json'), JSON.stringify(record) + '\n')
   expect(build.isBuiltFresh3D(cwd, content, coarse)).toBe(false)
   expect(bake(coarse)).toEqual({ ok: true, value: ['yard'] })

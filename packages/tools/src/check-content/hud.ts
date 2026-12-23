@@ -1,5 +1,4 @@
-import { distance as editDistance } from './packages/extensions.ts'
-import { parseJson, type Extension, type Problem } from '@automataframework/core'
+import { editDistance, parseJson, type Extension, type Problem } from '@automataframework/core'
 import type { Loaded } from '../check-words/words.ts'
 
 type Item = { type: string; of?: unknown; show?: { when?: string[]; on?: string[] } }

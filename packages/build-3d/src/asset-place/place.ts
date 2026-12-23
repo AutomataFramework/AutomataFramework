@@ -1,9 +1,10 @@
+import { bakeDigest3D } from '@automataframework/3d/bake'
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import type { Result } from '@automataframework/core'
 import { listing } from '../plan/listing.ts'
 import { z } from 'zod'
 import { input, local } from '../asset-intake/source.ts'
-import { hash, row } from '../picture-classes/manifest.ts'
+import { row } from '../picture-classes/manifest.ts'
 import { floorAt } from '../plan-compile/compile.ts'
 import { sectorOf, checkFootprint } from '../plan-compile/footprint.ts'
 import { placeModel3D, placedMeshes3D } from '../asset-collision/placed.ts'
@@ -29,8 +30,8 @@ function model(cwd: string, name: string) {
     bytes = readFileSync(local(cwd, root + 'model.glb'))
   const record = JSON.parse(manifest.toString())
   const sources = [
-    { path: root + 'manifest.json', sha256: hash(manifest) },
-    { path: root + 'model.glb', sha256: hash(bytes) },
+    { path: root + 'manifest.json', sha256: bakeDigest3D(manifest) },
+    { path: root + 'model.glb', sha256: bakeDigest3D(bytes) },
   ]
   const output = record.outputs?.find((item: { path: string }) => item.path === 'model.glb')
   if (!output || output.sha256 !== sources[1]!.sha256) throw Error('Prepare ' + name + ' again.')

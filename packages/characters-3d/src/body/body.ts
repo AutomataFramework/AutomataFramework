@@ -1,4 +1,13 @@
-import { add3D, cross3D, dot3D, normalize3D, subtract3D, type Result, type Vector3D } from '@automataframework/core'
+import {
+  scale3D,
+  add3D,
+  cross3D,
+  dot3D,
+  normalize3D,
+  subtract3D,
+  type Result,
+  type Vector3D,
+} from '@automataframework/core'
 import {
   boneNames3D,
   compose3D,
@@ -15,7 +24,6 @@ import type { Appearance3D } from '../recipe/schema.ts'
 
 type Body = Appearance3D['body']
 const zero = { x: 0, y: 0, z: 0 }
-const scale = ({ x, y, z }: Vector3D, factor: number) => ({ x: x * factor, y: y * factor, z: z * factor })
 const point = (values: Float32Array, offset: number) => ({
   x: values[offset]!,
   y: values[offset + 1]!,
@@ -79,7 +87,8 @@ function regions(rig: Rig3D, body: Body) {
     const end = rig.joints.find((child) => child.parent === index)
     const axis = end ? normalize3D(subtract3D(origin(end), start)) : zero
     function limb(length: number, girth: number) {
-      return (offset: Vector3D) => add3D(scale(offset, 1 + girth), scale(axis, (length - girth) * dot3D(axis, offset)))
+      return (offset: Vector3D) =>
+        add3D(scale3D(offset, 1 + girth), scale3D(axis, (length - girth) * dot3D(axis, offset)))
     }
     function trunk(width: number, depth: number, length: number) {
       return ({ x, y, z }: Vector3D) => ({ x: x * (1 + width), y: y * (1 + length), z: z * (1 + depth) + y * posture })
@@ -99,7 +108,7 @@ function regions(rig: Rig3D, body: Body) {
         case 'neck':
           return trunk(frame, frame, amount('neck') * 0.34)
         case 'head':
-          return (offset: Vector3D) => scale(transform3D(rotation, offset, 0), headScale)
+          return (offset: Vector3D) => scale3D(transform3D(rotation, offset, 0), headScale)
         case 'upperarm':
           return limb(amount('arms') * 0.3, frame + muscle)
         case 'lowerarm':
@@ -110,9 +119,9 @@ function regions(rig: Rig3D, body: Body) {
           return limb(amount('legs') * 0.24, frame + muscle + amount('calves') * 0.28)
         case 'foot':
         case 'ball':
-          return (offset: Vector3D) => scale(offset, 1 + amount('feet') * 0.3)
+          return (offset: Vector3D) => scale3D(offset, 1 + amount('feet') * 0.3)
         default:
-          return (offset: Vector3D) => scale(offset, 1 + amount('hands') * 0.3)
+          return (offset: Vector3D) => scale3D(offset, 1 + amount('hands') * 0.3)
       }
     }
     const deform = deformation()
@@ -122,8 +131,8 @@ function regions(rig: Rig3D, body: Body) {
       const result = add3D(moved, deform(offset))
       if (!taper || !end) return result
       const distance = subtract3D(position, origin(end))
-      const radial = subtract3D(distance, scale(axis, dot3D(axis, distance)))
-      return add3D(result, scale(radial, (taper * 0.4) / (1 + 100 * dot3D(distance, distance))))
+      const radial = subtract3D(distance, scale3D(axis, dot3D(axis, distance)))
+      return add3D(result, scale3D(radial, (taper * 0.4) / (1 + 100 * dot3D(distance, distance))))
     })
   }
   return { maps, turn, headScale }
@@ -137,15 +146,15 @@ function moveRig(rig: Rig3D, places: Vector3D[], tilt: ReturnType<typeof pitch>)
     const position3D = { x: local.x, y: local.y, z: local.z }
     const turn = joint.name === 'head' ? tilt : pitch(0)
     const from = origin(joint)
-    const change = multiply3D(compose3D(place, turn), compose3D(scale(from, -1)))
-    const undo = multiply3D(compose3D(from, { ...turn, x: -turn.x }), compose3D(scale(place, -1)))
+    const change = multiply3D(compose3D(place, turn), compose3D(scale3D(from, -1)))
+    const undo = multiply3D(compose3D(from, { ...turn, x: -turn.x }), compose3D(scale3D(place, -1)))
     const bind = multiply3D(change, joint.bind),
       inverseBind = multiply3D(joint.inverseBind, undo)
     if (!turn.x || !parent) return { ...joint, position3D, bind, inverseBind }
     // Express the world pitch in the neck's frame before composing the local rest rotation.
     const axis = transform3D(parent.inverseBind, turn, 0),
       prior = joint.rotation3D
-    const vector = add3D(add3D(scale(prior, turn.w), scale(axis, prior.w)), cross3D(axis, prior))
+    const vector = add3D(add3D(scale3D(prior, turn.w), scale3D(axis, prior.w)), cross3D(axis, prior))
     const rotation3D = { ...vector, w: turn.w * prior.w - dot3D(axis, prior) }
     return { ...joint, position3D, rotation3D, bind, inverseBind }
   })
@@ -181,14 +190,14 @@ export function sculptBody3D(base: Base3D, input: Body, file: string, bytes: Uin
     for (let slot = 0; slot < 4; slot++) {
       const offset = (index / 3) * 4 + slot,
         weight = weights[offset]!
-      if (weight) add3D(sum, scale(maps[joints[offset]!]!(vertex), weight), sum)
+      if (weight) add3D(sum, scale3D(maps[joints[offset]!]!(vertex), weight), sum)
     }
     positions.set([sum.x, sum.y, sum.z], index)
     low = Math.min(low, positions[index + 1]!)
     high = Math.max(high, positions[index + 1]!)
   }
   const factor = body.height / 100 / (high - low)
-  const fit = (position: Vector3D) => scale({ ...position, y: position.y - low }, factor)
+  const fit = (position: Vector3D) => scale3D({ ...position, y: position.y - low }, factor)
   for (let index = 0; index < positions.length; index += 3) {
     const { x, y, z } = fit(point(positions, index))
     positions.set([x, y, z], index)

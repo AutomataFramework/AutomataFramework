@@ -1,4 +1,5 @@
 import {
+  scale3D,
   add3D,
   angleOf,
   arcCosine,
@@ -19,7 +20,6 @@ import { mannequin3D } from '../garment-form/mannequin.ts'
 import { smooth } from '../cloth/tube.ts'
 import { noise } from '../garment-detail/weave.ts'
 import { cap3D, facing3D, hairline3D, scalp3D } from './scalp.ts'
-import { scaled3D } from '../cloth/particle.ts'
 import { scalpBand, tufts } from './texture.ts'
 
 const spine = 12
@@ -42,7 +42,7 @@ const random = (index: number, salt: number) => noise(index * 1.37 + salt * 17.3
 const between = (from: Vector3D, to: Vector3D, t: number) => {
   const angle = arcCosine(clamp(dot3D(from, to), -1, 1))
   if (angle < 1e-6) return from
-  return normalize3D(add3D(scaled3D(from, sine((1 - t) * angle)), scaled3D(to, sine(t * angle))))
+  return normalize3D(add3D(scale3D(from, sine((1 - t) * angle)), scale3D(to, sine(t * angle))))
 }
 
 const spread = (i: number, count: number, jitter: number) => -Math.PI + (2 * Math.PI * (i + 0.5 + jitter)) / count
@@ -76,14 +76,14 @@ export function buildHair3D(
   function clear(point: Vector3D, gap: number) {
     const delta = subtract3D(point, center)
     const distance = length3D(delta)
-    const direction = scaled3D(delta, 1 / (distance || 1))
+    const direction = scale3D(delta, 1 / (distance || 1))
     const skin = scalp.bulk(direction) + gap
     const outside = distance < skin ? scalp.at(direction, skin) : point
     if (outside.y > figure.neck + 0.055) return outside
     const { side, turn } = figure.heading(outside)
     const flat = Math.sqrt((outside.x - figure.axis.x) ** 2 + (outside.z - figure.axis.z) ** 2)
     const girth = figure.girth(outside.y, turn) + 0.03
-    return flat < girth ? add3D({ ...figure.axis, y: outside.y }, scaled3D(side, girth)) : outside
+    return flat < girth ? add3D({ ...figure.axis, y: outside.y }, scale3D(side, girth)) : outside
   }
   function strip(path: Vector3D[], widthAt: (t: number) => number, tuft: number, gap: number) {
     const start = positions.length / 3
@@ -97,9 +97,9 @@ export function buildHair3D(
       const width = widthAt(t)
       for (const [column, u] of across.entries()) {
         // Fold the card along its spine so it keeps a silhouette edge-on.
-        const raised = add3D(add3D(point, scaled3D(beside, width * u)), scaled3D(face, width * (0.23 - 0.48 * u * u)))
+        const raised = add3D(add3D(point, scale3D(beside, width * u)), scale3D(face, width * (0.23 - 0.48 * u * u)))
         const { x, y, z } = clear(raised, gap)
-        const normal = normalize3D(add3D(add3D(face, scaled3D(out, 0.5)), scaled3D(beside, 0.95 * u)))
+        const normal = normalize3D(add3D(add3D(face, scale3D(out, 0.5)), scale3D(beside, 0.95 * u)))
         positions.push(x, y, z)
         normals.push(normal.x, normal.y, normal.z)
         coordinates.push((tuft + 0.04 + 0.92 * ((u + 1) / 2)) / tufts, scalpBand * (0.01 + 0.97 * t))
@@ -142,7 +142,7 @@ export function buildHair3D(
       const side = normalize3D(cross3D(target, root))
       const sway = radius * curl * sine(2 * Math.PI * (0.9 * s + phase)) * s * 0.34
       const kick = radius * turned * s * s * s
-      return add3D(scalp.at(direction, distance + kick + 0.006), scaled3D(side, sway))
+      return add3D(scalp.at(direction, distance + kick + 0.006), scale3D(side, sway))
     })
     const full = width * radius
     const tip = lining ? 0.9 : hair.taper

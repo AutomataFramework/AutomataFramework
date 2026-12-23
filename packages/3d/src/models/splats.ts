@@ -1,4 +1,4 @@
-import { clamp, type Manifest } from '@automataframework/core'
+import { linearToSrgb, clamp, type Manifest } from '@automataframework/core'
 import { z } from 'zod'
 import { type Model3D, readPrimitives3D, readGlb3D } from './model.ts'
 import { ModelError, required } from '../glb/read.ts'
@@ -53,7 +53,7 @@ function points({ source, accessor }: Omit<Model3D, 'meshes'>, primitive: Primit
   const colours = read(extension + ':SH_DEGREE_0_COEF_0', 'VEC3').map((value) => {
     const channel = clamp(0.5 + 0.28209479177387814 * value, 0, 1)
     if (parsed.data.colorSpace === 'srgb_rec709_display') return channel
-    return channel <= 0.0031308 ? 12.92 * channel : 1.055 * channel ** (1 / 2.4) - 0.055
+    return linearToSrgb(channel)
   })
   const skin =
     attributes.JOINTS_0 !== undefined || attributes.WEIGHTS_0 !== undefined

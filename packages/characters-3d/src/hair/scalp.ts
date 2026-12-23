@@ -1,4 +1,5 @@
 import {
+  scale3D,
   add3D,
   angleOf,
   clamp,
@@ -10,7 +11,6 @@ import {
   type Vector3D,
 } from '@automataframework/core'
 import { landmarks3D, point3D, type BodyMesh } from '../garment-cut/garment-fit.ts'
-import { scaled3D } from '../cloth/particle.ts'
 import { scalpBand } from './texture.ts'
 import { smooth } from '../cloth/tube.ts'
 
@@ -161,7 +161,7 @@ export function scalp3D(body: BodyMesh) {
     bulk: (direction: Vector3D) => Math.max(read(bulk, direction), read(skull, direction)),
     // Where the skin is a little fuller than the smoothed skull. Capped so an ear does not lift the hair.
     swell: (direction: Vector3D) => clamp(read(raw, direction) - read(skull, direction), 0, 0.005),
-    at: (direction: Vector3D, distance: number) => add3D(center, scaled3D(direction, distance)),
+    at: (direction: Vector3D, distance: number) => add3D(center, scale3D(direction, distance)),
   }
 }
 

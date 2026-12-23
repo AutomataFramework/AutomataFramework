@@ -1,5 +1,5 @@
 import { type Context, context, partOf, provide } from '../context/context.ts'
-import type { State } from './game.ts'
+import type { State } from './types.ts'
 
 /** An external world for one run. Save its plain data into state and rebuild from it on load. */
 export type GamePart<GameState> = {

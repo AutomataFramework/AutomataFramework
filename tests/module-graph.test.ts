@@ -78,9 +78,6 @@ test('source imports follow module order and use exported package entries', () =
   expect(problems).toEqual([])
   // Only the existing back edges survive until each package's cycle-cut commit.
   const legacy = [
-    // A-03
-    'art/pixels/index -> request -> index',
-    ...['parts', 'players', 'systems'].map((file) => 'core/game/game -> ' + file + ' -> game'),
     // A-04
     'build-3d/surfaces/spans -> write -> spans',
     'modern-3d/material-settings/settings -> tiles -> settings',

@@ -1,4 +1,4 @@
-import type { State } from './game.ts'
+import type { State } from './types.ts'
 
 /** A seeded number from 0 up to (not including) 1. The seed lives in the state, so a saved game keeps its dice. */
 export function random(state: State<unknown>): number {

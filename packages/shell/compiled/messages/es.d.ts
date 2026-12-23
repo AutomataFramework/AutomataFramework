@@ -113,6 +113,7 @@
 /** @typedef {{}} Graphicshigh1Inputs */
 /** @typedef {{}} Graphicslow1Inputs */
 /** @typedef {{}} Graphicsmedium1Inputs */
+/** @typedef {{}} Graphicsultra1Inputs */
 /** @typedef {{}} Halvedbylessmotion3Inputs */
 /** @typedef {{ have: NonNullable<unknown>, need: NonNullable<unknown> }} Haveof1Inputs */
 /** @typedef {{}} Hearingandspeech2Inputs */
@@ -587,6 +588,7 @@ export const graphicsauto1: (inputs: Graphicsauto1Inputs) => LocalizedString;
 export const graphicshigh1: (inputs: Graphicshigh1Inputs) => LocalizedString;
 export const graphicslow1: (inputs: Graphicslow1Inputs) => LocalizedString;
 export const graphicsmedium1: (inputs: Graphicsmedium1Inputs) => LocalizedString;
+export const graphicsultra1: (inputs: Graphicsultra1Inputs) => LocalizedString;
 export const halvedbylessmotion3: (inputs: Halvedbylessmotion3Inputs) => LocalizedString;
 export const haveof1: (inputs: Haveof1Inputs) => LocalizedString;
 export const hearingandspeech2: (inputs: Hearingandspeech2Inputs) => LocalizedString;
@@ -1096,6 +1098,7 @@ export type Graphicsauto1Inputs = {};
 export type Graphicshigh1Inputs = {};
 export type Graphicslow1Inputs = {};
 export type Graphicsmedium1Inputs = {};
+export type Graphicsultra1Inputs = {};
 export type Halvedbylessmotion3Inputs = {};
 export type Haveof1Inputs = {
     have: NonNullable<unknown>;

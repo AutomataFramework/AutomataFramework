@@ -1,4 +1,4 @@
-import type { Action, Bindings, KeyValue } from '@automataframework/core'
+import type { QualityLevel, Action, Bindings, KeyValue } from '@automataframework/core'
 import { type PersistentStore, persistentAtom, setPersistentEngine } from '@nanostores/persistent'
 import type { ReadableAtom } from 'nanostores'
 
@@ -28,8 +28,8 @@ export type Settings = {
   bindings: Bindings[]
   touch: TouchPlace[]
   frameCounter: boolean
-  /** Auto (0), Low, Medium or High: how sharp the game is drawn. */
-  graphics: 0 | 1 | 2 | 3
+  /** Auto (0), Low, Medium, High or Ultra: how sharp the game is drawn. */
+  graphics: 0 | QualityLevel
   /** The phone or active controller may vibrate when the game asks. */
   buzz: boolean
   shakeStrength: number
@@ -124,7 +124,7 @@ const isPlace = (value: unknown): value is TouchPlace => {
   )
 }
 
-/** True when a stored value can stand for this setting: anything else is thrown away, never trusted. */
+export const qualityNames = ['low', 'medium', 'high', 'ultra'] as const satisfies readonly QualityLevel[]
 const fits: { [Key in SettingName]: (value: unknown) => boolean } = {
   language: (v) => typeof v === 'string',
   master: (v) => typeof v === 'number' && v >= 0 && v <= 100,
@@ -141,7 +141,7 @@ const fits: { [Key in SettingName]: (value: unknown) => boolean } = {
   bindings: (v) => Array.isArray(v) && v.every(isBindings),
   touch: (v) => Array.isArray(v) && v.every(isPlace),
   frameCounter: (v) => typeof v === 'boolean',
-  graphics: (v) => levelOf(v, 3),
+  graphics: (v) => v === 0 || qualityNames.some((level) => level === v),
   shakeStrength: (value) => levelOf(value, 200) && value % 10 === 0,
   saveGameOnly: (value) => typeof value === 'boolean',
   hitFlash: (value) => typeof value === 'boolean',
@@ -259,8 +259,10 @@ export function createSettings(
       const saved = JSON.parse(raw) as Record<string, unknown>
       // A player with settings from before the language question already has their language.
       current.languagePicked = true
-      // Bigger text had a fourth step, cut because it broke the layout; a player who chose it gets the biggest left.
       if (saved.narrateGame === undefined) saved.narrateGame = saved.narrate
+      if (saved.graphics === 1 || saved.graphics === 2 || saved.graphics === 3)
+        saved.graphics = qualityNames[saved.graphics - 1]
+      // Bigger text had a fourth step, cut because it broke the layout; a player who chose it gets the biggest left.
       if (saved.textSize === 3) saved.textSize = 2
       for (const name of Object.keys(base) as SettingName[]) {
         if (fits[name](saved[name])) (current as Record<string, unknown>)[name] = saved[name]

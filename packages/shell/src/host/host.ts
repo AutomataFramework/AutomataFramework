@@ -3,7 +3,7 @@ export type { Difficulty, GameScreen } from './types.ts'
 import type { ActionRow } from '../events/row.ts'
 import type { Events } from '../events/bus.ts'
 import type { PauseHolders } from '../events/holders.ts'
-import type { Stage, Action, Context, Command, State, RuleMemory } from '@automataframework/core'
+import type { QualityLevel, Stage, Action, Context, Command, State, RuleMemory } from '@automataframework/core'
 import type { MapStore, ReadableAtom, WritableAtom } from 'nanostores'
 import type { Credits, Hud, Screen } from '../formats/screen-schemas.ts'
 import type { Look } from '../theme/default.ts'
@@ -217,7 +217,7 @@ export type Host = {
   touchInput(action: string, value: boolean | [number, number]): void
   /** Step 10a: the game's own context (its hints, how long `next` is held), its newest tick, and how it is shown now. */
   hints: {
-    suppressShake?(): boolean
+    shakesItself?(): boolean
     toPage: Stage['toPage']
     own: Context
     tick(): number
@@ -234,6 +234,7 @@ export type Host = {
   turn: ReturnType<typeof import('../turns/turn.ts').watchTurn>
   /** "Turn your phone sideways": showing or not, and the player's "Play upright anyway". */
   sideways: { asking: ReadableAtom<boolean>; playUpright(): void }
+  qualities?: readonly QualityLevel[] | undefined
   /** The screen has more than one pixel per point, so the Graphics levels draw differently and its row shows. */
   sharpScreen: boolean
   actionRow: { update(): void; read(): ActionRow | undefined }

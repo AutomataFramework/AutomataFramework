@@ -294,8 +294,8 @@ clear of a notch and of the shell's bars. A screen of another shape shows more o
 puzzle). Where a game does not grow, the room around it is a soft, darker copy of its own picture; it is never
 stretched and never black bars.
 
-The view is for drawing only. `view2D()` (from `@automataframework/2d`) says how much of the world a screen shows, so
-`draw` can paint the background and ground across all of it. A game's `update` never reads it, nor `screenSize()`:
+The view is for drawing only. `view2D(renderer)` (from `@automataframework/2d`) says how much of the world a screen shows, so
+`onPrepare` can paint the background and ground across all of it. A game's `update` never reads it, nor `screenSize(renderer)`:
 the same inputs must give the same game on every screen, or a replay plays one way on a phone and another on a
 computer. Read in a check with no screen, both throw "Drawing has not started", so a slip is found at once.
 

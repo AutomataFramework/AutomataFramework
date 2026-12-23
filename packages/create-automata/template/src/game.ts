@@ -1,5 +1,5 @@
-import type { Simulation } from '@automataframework/core'
-import { clear2D, drawRect2D, drawSet2D, view2D } from '@automataframework/2d'
+import type { Renderer, Simulation, SimulationView } from '@automataframework/core'
+import { clear2D, drawRect2D, module2D, view2D } from '@automataframework/2d'
 import { defineGame, type State, position2D, set } from '@automataframework/core'
 import { move, reach } from './rules.ts'
 import { type Level, type Progress, goal, player, square } from './things.ts'
@@ -13,17 +13,18 @@ function spawn(state: State<Progress>, _inputs: unknown, simulation: Simulation<
 }
 
 /**
- * The floor runs across all the screen shows (`view2D()`), so a phone of any shape shows more floor, never an empty
+ * The floor runs across all the screen shows (`view2D(renderer)`), so a phone of any shape shows more floor, never an empty
  * strip. The squares stay in the part every screen shows whole, the size in automata.json. Read the view only here, in
  * draw: the rules never see the screen, so a replay plays the same on every screen.
  */
-function floor(): void {
-  const view = view2D()
-  clear2D()
-  drawRect2D(view.left, view.top, view.right - view.left, view.bottom - view.top, '#101820')
+function floor(_simulation: SimulationView, renderer: Renderer): void {
+  const view = view2D(renderer)
+  clear2D(renderer)
+  drawRect2D(renderer, view.left, view.top, view.right - view.left, view.bottom - view.top, '#101820')
 }
 
 export const game = defineGame<[], Progress>({
+  modules: [module2D()],
   traits: [player, goal],
   kinds: [],
   versions: [],
@@ -31,6 +32,6 @@ export const game = defineGame<[], Progress>({
   systems: {
     start: [set('spawn', [spawn])],
     update: [set('move', [move]), set('reach', [reach], { after: 'move' })],
-    draw: [set('draw', [floor]), drawSet2D],
+    onPrepare: [floor],
   },
 })

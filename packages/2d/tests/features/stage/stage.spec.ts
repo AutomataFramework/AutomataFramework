@@ -7,13 +7,12 @@ declare global {
   interface Window {
     stage: {
       fit(width: number, height: number, keep?: { left: number; top: number; width: number; height: number }): void
-      uncovered(box?: { left: number; top: number; width: number; height: number }): void
+      setUncoveredArea(box?: { left: number; top: number; width: number; height: number }): void
       toPage: import('@automataframework/core').Stage['toPage']
       pointAt(x: number, y: number): [number, number]
       view(): { scale: number; canvas: { left: number; top: number; width: number; height: number } }
       canvas: HTMLCanvasElement
-      draw(game: unknown, state: unknown): void
-      seen(): { left: number; top: number; width: number; height: number }
+      visibleArea(): { left: number; top: number; width: number; height: number }
     }
     /** Draws a frame: a red square at 0, 0 of the game, 10 px each way, on black; returns the RGB at `x`, `y` of the
      * canvas as it is shown (its CSS pixels). */
@@ -35,7 +34,6 @@ async function openStage(page: import('@playwright/test').Page, grows?: string, 
         import(`${'/src/renderer/renderer.ts'}`),
         import(`${'/src/draw/shapes.ts'}`),
       ])
-      const own = core.createContext()
       const box = document.createElement('div')
       box.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;overflow:clip;background:#000'
       document.body.replaceChildren(box)
@@ -50,14 +48,29 @@ async function openStage(page: import('@playwright/test').Page, grows?: string, 
         content: [],
         assets: [],
       }
-      const stage = await core.provide(own, () =>
-        stageFile.openStage2D({
-          manifest,
-          pixelArt: smallSteps,
-          parent: box,
-          read: () => Promise.reject(new Error('none')),
-        }),
-      )
+      const { plan, content } = await core
+        .createEngine()
+        .add(stageFile.module2D({ pixelArt: smallSteps }))
+        .systems({
+          onPrepare: [
+            () => {
+              renderer.clear2D(device, '#000000')
+              shapes.drawRect2D(device, 0, 0, 10, 10, '#ff0000')
+            },
+          ],
+        })
+        .build()
+      const simulation = core.createSimulation(plan, content, { players: 1, seed: 1 })
+      let delivered: import('@automataframework/core').Stage | undefined
+      const device = await core.openRenderer(plan, {
+        manifest,
+        parent: box,
+        setStage(stage: import('@automataframework/core').Stage) {
+          delivered = stage
+        },
+      })
+      const stage = device.shared(renderer.stage2D)
+      if (delivered !== stage || stage.kind !== '2d') throw Error('The host must receive the renderer’s own 2D stage.')
       const fit = stage.fit
       stage.fit = (width: number, height: number, keep?: unknown) => {
         box.style.width = `${width}px`
@@ -65,23 +78,16 @@ async function openStage(page: import('@playwright/test').Page, grows?: string, 
         fit(width, height, keep)
       }
       window.stage = stage
-      window.clearView = () => core.provide(own, renderer.uncoveredView2D)
-      window.told = () => core.provide(own, () => ({ view: renderer.view2D(), size: renderer.screenSize() }))
-      const game = {
-        draw: () => {
-          renderer.clear2D('#000000')
-          shapes.drawRect2D(0, 0, 10, 10, '#ff0000')
-        },
+      window.clearView = () => renderer.uncoveredView2D(device)
+      window.told = () => ({ view: renderer.view2D(device), size: renderer.screenSize(device) })
+      window.frame = (x: number, y: number) => {
+        core.drawFrame(simulation, device)
+        const shown = stage.canvas.getBoundingClientRect()
+        const copy = Object.assign(document.createElement('canvas'), { width: shown.width, height: shown.height })
+        const g = copy.getContext('2d') as CanvasRenderingContext2D
+        g.drawImage(stage.canvas, 0, 0, shown.width, shown.height)
+        return Array.from(g.getImageData(x, y, 1, 1).data.slice(0, 3)) as [number, number, number]
       }
-      window.frame = (x: number, y: number) =>
-        core.provide(own, () => {
-          stage.draw(game, { tick: 0, game: {} })
-          const shown = stage.canvas.getBoundingClientRect()
-          const copy = Object.assign(document.createElement('canvas'), { width: shown.width, height: shown.height })
-          const g = copy.getContext('2d') as CanvasRenderingContext2D
-          g.drawImage(stage.canvas, 0, 0, shown.width, shown.height)
-          return Array.from(g.getImageData(x, y, 1, 1).data.slice(0, 3)) as [number, number, number]
-        })
       window.resizes = 0
       new MutationObserver((records) => (window.resizes += records.length)).observe(stage.canvas, {
         attributes: true,
@@ -222,7 +228,7 @@ for (const [name, grows, pixelArt, width, height] of [
       ({ w, h }) => {
         window.stage.fit(w, h)
         window.frame(0, 0)
-        const seen = window.stage.seen()
+        const seen = window.stage.visibleArea()
         const copy = Object.assign(document.createElement('canvas'), { width: 320, height: 180 })
         const g = copy.getContext('2d') as CanvasRenderingContext2D
         g.drawImage(window.stage.canvas, seen.left, seen.top, seen.width, seen.height, 0, 0, 320, 180)
@@ -248,11 +254,11 @@ test('G7: without a shell the view is whole, and a kept box rounds inward and cl
     stage.fit(800, 360)
     const bare = clearView()
     const whole = told().view
-    stage.uncovered({ left: 5, top: 11, width: 700, height: 340 })
+    stage.setUncoveredArea({ left: 5, top: 11, width: 700, height: 340 })
     const first = clearView()
     stage.fit(640, 360)
     const next = clearView()
-    stage.uncovered()
+    stage.setUncoveredArea()
     return { before, bare, whole, first, next, restored: clearView(), view: told().view }
   })
   expect(views.before).toEqual({ left: 0, top: 0, right: 320, bottom: 180 })

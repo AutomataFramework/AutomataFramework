@@ -1,4 +1,4 @@
-import type { Simulation } from '@automataframework/core'
+import type { Renderer, Simulation, SimulationView } from '@automataframework/core'
 import { registerMapActions } from '@automataframework/extensions/maps'
 import { createLevels, updateLevels, type Levels } from '@automataframework/extensions/levels'
 import { createLife, type Life } from '@automataframework/extensions/life'
@@ -10,9 +10,10 @@ import { registerShopActions, registerRecipeActions } from '@automataframework/e
 import { giveItem, registerItemActions, type ItemsFile } from '@automataframework/extensions/items'
 import { setDifficulty, difficultyOf, type DifficultyFile } from '@automataframework/extensions/difficulty'
 import { startJournal, teachJump } from './journal.ts'
-import { clear2D, drawCircle2D, drawRect2D, drawSet2D, drawText2D, shape2D, view2D } from '@automataframework/2d'
+import { clear2D, drawCircle2D, drawRect2D, module2D, drawText2D, shape2D, view2D } from '@automataframework/2d'
 import {
   defineGame,
+  group,
   type Start,
   type Inputs,
   type RuleMemory,
@@ -262,18 +263,18 @@ function end(state: State<TestGameState>, _inputs: unknown, simulation: Simulati
  * Each player's square, or circle for player 2, in that player's colour for the palette that is on (the colours that
  * matter follow the palette), with their number over it, and the score in the corner.
  */
-function drawPlayers(state: State<TestGameState>, _inputs: unknown, simulation: Simulation<TestGameState>): void {
-  const squares = simulation.entities
+function drawPlayers(simulation: SimulationView<TestGameState>, renderer: Renderer): void {
+  const squares = simulation
     .query(player, position2D)
     .map((entity) => [entity.get(player), entity.get(position2D)] as const)
   for (const [who, at] of squares) {
     if (who === undefined || at === undefined) continue
     const colour = colours()[who.number] ?? '#ffffff'
-    if (who.number === 0) drawRect2D(at.x, at.y, size, size, colour)
-    else drawCircle2D(at.x + size / 2, at.y + size / 2, size / 2, colour)
-    drawText2D(`${who.number + 1}`, at.x + 4, at.y - 14, { size: 12, color: '#ffffff' })
+    if (who.number === 0) drawRect2D(renderer, at.x, at.y, size, size, colour)
+    else drawCircle2D(renderer, at.x + size / 2, at.y + size / 2, size / 2, colour)
+    drawText2D(renderer, `${who.number + 1}`, at.x + 4, at.y - 14, { size: 12, color: '#ffffff' })
   }
-  drawText2D(`${state.game.score}`, 12, 340, { size: 14, color: '#ffffff' })
+  drawText2D(renderer, `${simulation.game.score}`, 12, 340, { size: 14, color: '#ffffff' })
 }
 
 export const wayfind =
@@ -336,6 +337,7 @@ const recording = (globalThis as { localRecording?: { start: Start; runs: [numbe
 const levels =
   new URLSearchParams(globalThis.location?.search).has('levels') || globalThis.location?.pathname.endsWith('/levels/')
 export const game = defineGame<[], TestGameState>({
+  modules: [module2D()],
   traits: [star, player],
   kinds: [],
   versions: [{ part: 'world', from: 1, step: upgradeWorld }],
@@ -475,14 +477,14 @@ export const game = defineGame<[], TestGameState>({
     ],
     late: [set('end', [end])],
     // The stars by the 2d draw system; the players by hand, since each player's mark has its own shape and number.
-    draw: [drawSet2D, set('draw players', [drawPlayers], { after: 'draw things 2D' })],
     onPrepare: [
-      () => {
-        const view = view2D()
-        clear2D('#1c2b3a')
-        drawRect2D(view.left, 330, view.right - view.left, view.bottom - 330, '#2f4a3a')
-        if (globalThis.location?.search.includes('mark')) drawRect2D(0, 0, 8, 8, '#ff00ff')
+      (_simulation, renderer) => {
+        const view = view2D(renderer)
+        clear2D(renderer, '#1c2b3a')
+        drawRect2D(renderer, view.left, 330, view.right - view.left, view.bottom - 330, '#2f4a3a')
+        if (globalThis.location?.search.includes('mark')) drawRect2D(renderer, 0, 0, 8, 8, '#ff00ff')
       },
+      group('draw players', [drawPlayers], { after: ['draw entities 2D'] }),
     ],
   },
 })

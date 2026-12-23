@@ -1,7 +1,13 @@
 import { builder, group } from '../engine/plan.ts'
 import type { GameDefinition, ObjectsOf } from '../engine/definition.ts'
 import type { Engine, TickSystem } from '../engine/types.ts'
-import { runGroup, synchronous } from '../schedule/system-groups.ts'
+import {
+  orderProblemDetails as groupProblems,
+  type OrderProblem,
+  runGroup,
+  synchronous,
+} from '../schedule/system-groups.ts'
+import type { ScheduleName } from '../schedule/compile.ts'
 import { runOf } from '../simulation/run.ts'
 import { position2D } from '../world/traits.ts'
 import type { State } from '../world/types.ts'
@@ -53,4 +59,18 @@ export function gameBuilder<GameState>(definition: GameDefinition<GameState>): R
 
 export function engineFor<GameState>(definition: GameDefinition<GameState>): Engine {
   return gameBuilder(definition).engine
+}
+
+/** Check all four schedules after module registration, before loading assets or opening a renderer. */
+export function orderProblemDetails<GameState>(game: GameDefinition<GameState>): Record<ScheduleName, OrderProblem[]>
+export function orderProblemDetails(...args: Parameters<typeof groupProblems>): OrderProblem[]
+export function orderProblemDetails(...args: [GameDefinition] | Parameters<typeof groupProblems>) {
+  if (args.length === 2) return groupProblems(...args)
+  const groups = gameBuilder(args[0]).groups()
+  return {
+    onStart: groupProblems('onStart', groups.onStart),
+    onTick: groupProblems('onTick', groups.onTick),
+    onPrepare: groupProblems('onPrepare', groups.onPrepare),
+    onDraw: groupProblems('onDraw', groups.onDraw),
+  }
 }

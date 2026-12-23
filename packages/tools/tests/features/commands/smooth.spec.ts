@@ -37,17 +37,18 @@ test.describe('on a graphics chip', () => {
   })
 
   test('a planted game drawing 20,000 sprites fails and names drawSprite2D', async () => {
-    const heavy = `import { clear2D, drawSprite2D } from '@automataframework/2d'
-import type { Game } from '@automataframework/core'
+    const heavy = `import { clear2D, drawSprite2D, module2D } from '@automataframework/2d'
+import { defineGame } from '@automataframework/core'
 
-export const game: Game<{ t: number }> = {
-  init: () => ({ t: 0 }),
-  update: (state) => ((state.game.t += 1), state),
-  draw(state) {
-    clear2D('#101820')
-    for (let i = 0; i < 20_000; i += 1) drawSprite2D('dot', (i * 7 + state.game.t) % 320, (i * 13) % 180)
-  },
-}
+export const game = defineGame({
+  modules: [module2D()],
+  start: () => ({ t: 0 }),
+  update(_, simulation) { simulation.game.t += 1 },
+  systems: { onPrepare: [(simulation, renderer) => {
+    clear2D(renderer, '#101820')
+    for (let i = 0; i < 20_000; i += 1) drawSprite2D(renderer, 'dot', (i * 7 + simulation.game.t) % 320, (i * 13) % 180)
+  }] },
+})
 `
     const result = await cli(await builtTemplate({ 'src/game.ts': heavy }), ['smooth'], env)
     expect(result.code).toBe(1)

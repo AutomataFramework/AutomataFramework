@@ -131,7 +131,7 @@ startGame(
     stage = await open(options)
     select(-1)
     if (query.get('textures') === 'palette') stage.setLook3D({ textures: 'palette' })
-    stage.hud = status
+    stage.hudValues = status
     return stage
   }, tools),
 )

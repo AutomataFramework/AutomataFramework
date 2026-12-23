@@ -51,7 +51,7 @@ startGame(game, {
   stage: async (options) => {
     stage = await open({ ...options, manifest: { ...options.manifest, look3D: 'vintage' } })
     const { readTargets3D: read, rendererName3D: renderer, release, gpuBytes3D: memory } = stage
-    stage.hud = () => ({ status: 'bodyCount' })
+    stage.hudValues = () => ({ status: 'bodyCount' })
     Object.assign(globalThis, { __automata3D: { read, renderer, memory, release, stage } })
     return stage
   },

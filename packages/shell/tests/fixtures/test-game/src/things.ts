@@ -3,6 +3,8 @@ import { drawRect2D, shape2D } from '@automataframework/2d'
 import {
   type GameDefinition,
   type State,
+  type Renderer,
+  type SimulationView,
   heldTicks,
   hint,
   nearestIndex2D,
@@ -124,10 +126,10 @@ export function withThings<GameState>(game: GameDefinition<GameState>, search: s
     simulation.game.reach = names
     if (done !== state.game.used) simulation.game.used = done
   }
-  function draw(): void {
+  function draw(_simulation: SimulationView, renderer: Renderer): void {
     for (const one of things) {
       const { x, y, width, height } = drawnBox(one)
-      drawRect2D(x, y, width, height, one.colour)
+      drawRect2D(renderer, x, y, width, height, one.colour)
     }
   }
   const both = game as unknown as GameDefinition<Both>
@@ -146,7 +148,7 @@ export function withThings<GameState>(game: GameDefinition<GameState>, search: s
     systems: {
       ...both.systems,
       update: [...(both.systems?.update ?? []), set('things', [use], { after: 'move' })],
-      draw: [set('draw things', [draw]), ...(both.systems?.draw ?? [])],
+      onPrepare: [...(both.systems?.onPrepare ?? []), draw],
     },
   } as unknown as GameDefinition<GameState>
 }

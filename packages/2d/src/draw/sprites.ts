@@ -1,59 +1,58 @@
-import { type Context, context, partOf } from '@automataframework/core'
-import { Rectangle, Texture } from 'pixi.js'
-import { frameCounter } from '../renderer/frame-count.ts'
-import { nextSprite } from '../renderer/renderer.ts'
-
-/** A game's own pictures by id, and the cells of each row of pictures, made the first time each is asked for. */
-type Pictures = { textures: Map<string, Texture>; cells: Map<string, Texture[]>; missing: Set<string> }
-const key = Symbol('2d pictures')
-const picturesOf = (own: Context = context()): Pictures =>
-  partOf<Pictures>(key, () => ({ textures: new Map(), cells: new Map(), missing: new Set() }), own)
-let placeholder: Texture | undefined
+import type { Renderer } from '@automataframework/core'
+import type { Drawn2D } from '../renderer/position.ts'
+import { placeOf, nextSprite, started } from '../renderer/renderer.ts'
+import type { Texture } from 'pixi.js'
 
 /**
  * Makes `source` (a canvas, an image or a bitmap) the picture called `id`. Pictures stay sharp when made bigger.
  * @public Used by the browser tests, which reach it through the page.
  */
-export function addTexture(id: string, source: CanvasImageSource, own: Context = context()): void {
-  const texture = Texture.from(source)
+export function addTexture(renderer: Renderer, id: string, source: CanvasImageSource): void {
+  const texture = started(renderer).pixi.Texture.from(source)
   texture.source.scaleMode = 'nearest'
-  const { textures, cells } = picturesOf(own)
+  const { textures, cells } = started(renderer)
   textures.set(id, texture)
   cells.delete(id)
 }
 
 /** Reads each picture a game lists in `automata.json` and keeps it under its id. */
 export async function loadTextures(
+  renderer: Renderer,
   assets: { id: string; path: string }[],
   read: (path: string) => Promise<Blob>,
-  own: Context = context(),
 ): Promise<void> {
-  await Promise.all(assets.map(async ({ id, path }) => addTexture(id, await createImageBitmap(await read(path)), own)))
+  await Promise.all(
+    assets.map(async ({ id, path }) => addTexture(renderer, id, await createImageBitmap(await read(path)))),
+  )
 }
 
 /** A magenta square stands in for a picture that is not there, so the mistake can be seen and the game goes on. */
-function stand(id: string): Texture {
-  const { missing } = picturesOf()
+function stand(renderer: Renderer, id: string): Texture {
+  const live = started(renderer)
+  const { missing } = live
   if (!missing.has(id)) {
     missing.add(id)
     console.warn(`There is no picture called "${id}". Add it to "assets" in automata.json.`)
   }
-  if (!placeholder) {
+  if (!live.placeholder) {
     const square = Object.assign(document.createElement('canvas'), { width: 8, height: 8 })
     const g = square.getContext('2d') as CanvasRenderingContext2D
     g.fillStyle = '#ff00ff'
     g.fillRect(0, 0, 8, 8)
-    placeholder = Texture.from(square)
-    placeholder.source.scaleMode = 'nearest'
+    live.placeholder = live.pixi.Texture.from(square)
+    live.placeholder.source.scaleMode = 'nearest'
   }
-  return placeholder
+  return live.placeholder
 }
 
 /** Cell `n` of a row of square pictures, as wide as the row is high. Counting goes round. */
-function cell(id: string, whole: Texture, n: number): Texture {
+function cell(renderer: Renderer, id: string, whole: Texture, n: number): Texture {
   const size = whole.height
   const count = Math.max(1, Math.floor(whole.width / size))
-  const { cells } = picturesOf()
+  const {
+    cells,
+    pixi: { Texture, Rectangle },
+  } = started(renderer)
   const list = cells.get(id) ?? []
   cells.set(id, list)
   const index = ((Math.trunc(n) % count) + count) % count
@@ -61,22 +60,31 @@ function cell(id: string, whole: Texture, n: number): Texture {
   return list[index]
 }
 
+type Options = { scale?: number; rotation?: number; flipX?: boolean; alpha?: number; frame?: number }
+
 /** Draws the picture `id` with its top left corner at x, y. It turns and flips on its middle. */
+export function drawSprite2D(renderer: Renderer, id: string, thing: Drawn2D, options?: Options): void
+export function drawSprite2D(renderer: Renderer, id: string, x: number, y: number, options?: Options): void
 export function drawSprite2D(
+  renderer: Renderer,
   id: string,
-  x: number,
-  y: number,
-  options: { scale?: number; rotation?: number; flipX?: boolean; alpha?: number; frame?: number } = {},
+  ...args: [Drawn2D, (Options | undefined)?] | [number, number, (Options | undefined)?]
 ): void {
-  const whole = picturesOf().textures.get(id) ?? stand(id)
-  const texture = options.frame === undefined ? whole : cell(id, whole, options.frame)
+  const at =
+    typeof args[1] === 'number'
+      ? { x: args[0] as number, y: args[1], rotation: 0 }
+      : placeOf(renderer, args[0] as Drawn2D)
+  const { x, y } = at
+  const options = (typeof args[1] === 'number' ? args[2] : args[1]) ?? {}
+  const whole = started(renderer).textures.get(id) ?? stand(renderer, id)
+  const texture = options.frame === undefined ? whole : cell(renderer, id, whole, options.frame)
   const scale = options.scale ?? 1
-  const sprite = nextSprite()
+  const sprite = nextSprite(renderer)
   sprite.texture = texture
   sprite.position.set(x + (texture.width * scale) / 2, y + (texture.height * scale) / 2)
   sprite.scale.set(options.flipX ? -scale : scale, scale)
-  sprite.rotation = options.rotation ?? 0
+  sprite.rotation = options.rotation ?? at.rotation ?? 0
   sprite.alpha = options.alpha ?? 1
   sprite.tint = 0xffffff
-  frameCounter.count('sprite')
+  started(renderer).counter.count('sprite')
 }

@@ -88,7 +88,7 @@ and an exclamation mark means danger. A plus count groups nearby sounds.
 
 ## Finding room to draw
 
-Call `uncoveredView2D()` from `@automataframework/2d` in the game's `draw` function. The shell looks
+Call `uncoveredView2D(renderer)` from `@automataframework/2d` in `onPrepare`. The shell looks
 inside the safe box where it meets the displayed canvas. The top band reaches the lowest bottom edge
 of Pause and the top chips. In a replay it includes the cross and save buttons. Other standing chips
 and visible controls count at their own boxes. A floating stick counts at home.

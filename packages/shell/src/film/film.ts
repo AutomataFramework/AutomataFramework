@@ -7,8 +7,10 @@ import {
   type Context,
   type Listener3D,
   takeListener3D,
+  provide,
   type Game,
   type Stage,
+  type OpenStage,
   type State,
   secondsFromTicks,
   ticksPerSecond,
@@ -35,7 +37,7 @@ export function createFilm<GameState>(parts: {
   game: Game<GameState>
   session: { state(): NoInfer<State<GameState>>; replay(): ReplayPort | undefined }
   shown?: ShownFrame
-  stage: Pick<Stage, 'canvas' | 'draw'> & Partial<Pick<Stage, 'background'>>
+  stage: Pick<Awaited<ReturnType<OpenStage>>, 'canvas' | 'draw'> & Partial<Pick<Stage, 'background'>>
   viewer: Viewer
   settings: { all(): Settings }
   sound: { buffer(id: string): AudioBuffer | undefined }
@@ -63,7 +65,8 @@ export function createFilm<GameState>(parts: {
   const saved = atom<'video' | 'picture' | null>(null)
   let stopped = false
   let clear: ReturnType<typeof setTimeout> | undefined
-  const draw = (): void => stage.draw(parts.game, parts.session.state())
+  const drawGame = (): void => stage.draw(parts.game, parts.session.state())
+  const draw = (): void => (parts.own ? provide(parts.own, drawGame) : drawGame())
   const savedGameOnly = atom(false)
   const say = (gameOnly: boolean, what: 'video' | 'picture'): void => {
     savedGameOnly.set(gameOnly)

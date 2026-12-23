@@ -137,7 +137,7 @@ startGame(
     Object.assign(tools, { inspect })
     stage = await open(options)
     select(-1)
-    stage.hud = () => ({ status: 'viewStatus', details: status() })
+    stage.hudValues = () => ({ status: 'viewStatus', details: status() })
     return stage
   }, tools),
 )

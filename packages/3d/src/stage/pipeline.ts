@@ -121,6 +121,7 @@ export function pipelineSwitch3D(
   let current: FramePipeline3D | undefined
   let tier: QualityTier3D | undefined
   return {
+    current: () => next.name,
     look: select,
     setLook3D,
     look3D: () => settings,

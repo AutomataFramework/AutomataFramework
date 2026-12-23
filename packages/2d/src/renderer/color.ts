@@ -1,4 +1,4 @@
-import { Color } from 'pixi.js'
+import type { Color } from 'pixi.js'
 
 export type Paint = { tint: number; alpha: number }
 const cache = new Map<string, Paint>()
@@ -7,12 +7,12 @@ const warned = new Set<string>()
 const cacheLimit = 1024
 
 /** A CSS colour (a name, `#f80`, `#ff8800`, `rgba(...)`) as a number and an opacity; magenta, with one warning, when it is not one. */
-export function paintOf(color: string): Paint {
+export function paintOf(ColorType: typeof Color, color: string): Paint {
   const known = cache.get(color)
   if (known) return known
   let paint: Paint
   try {
-    const parsed = new Color(color)
+    const parsed = new ColorType(color)
     paint = { tint: parsed.toNumber(), alpha: parsed.alpha }
   } catch {
     if (!warned.has(color)) {

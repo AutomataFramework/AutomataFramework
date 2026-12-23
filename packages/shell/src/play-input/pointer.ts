@@ -33,14 +33,14 @@ export const debugShowing = (): boolean => document.querySelector('.automata-deb
  */
 export function watchPointer(
   canvas: HTMLCanvasElement,
-  pointAt: (x: number, y: number) => [number, number],
+  pointAt: (x: number, y: number) => readonly [number, number],
   look?: TouchLook,
 ) {
   if (look) watchDrag(canvas, look)
   let pointer: [number, number] | null = null
   let finger = -1
   const held = (e: PointerEvent): unknown =>
-    !e.defaultPrevented && ((finger = e.pointerId), (pointer = pointAt(e.clientX, e.clientY)))
+    !e.defaultPrevented && ((finger = e.pointerId), (pointer = [...pointAt(e.clientX, e.clientY)]))
   canvas.addEventListener('pointerdown', held)
   canvas.addEventListener('pointermove', (e) => pointer && e.pointerId === finger && held(e))
   for (const ends of ['pointerup', 'pointercancel', 'blur'])

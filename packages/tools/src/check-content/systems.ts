@@ -1,15 +1,16 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import {
-  type Game,
+  type Playable,
   type OrderProblem,
   type Problem,
-  type SystemSet,
+  type Systems,
   orderProblemDetails,
 } from '@automataframework/core'
 import { importFresh } from '../lib/fresh-import.ts'
 
 const file = 'src/game.ts'
+type ListedSystems = NonNullable<Systems[keyof Systems]>
 
 /** The first line (from 1) that `matches`, or line 1 when none does. */
 const lineWhere = (lines: readonly string[], matches: (line: string) => boolean): number =>
@@ -44,7 +45,9 @@ function placeOfSet(
 ): { file: string; line: number } {
   const made = code.flatMap(({ file: where, lines }) =>
     lines.flatMap((line, at) =>
-      quoted(name).some((text) => line.includes(`set(${text}`)) ? [{ file: where, line: at + 1 }] : [],
+      quoted(name).some((text) => line.includes(`set(${text}`) || line.includes(`group(${text}`))
+        ? [{ file: where, line: at + 1 }]
+        : [],
     ),
   )
   const found = made[nth - 1] ?? made[0]
@@ -79,38 +82,65 @@ function fixFor(problem: OrderProblem, group: string, where: string): string {
 }
 
 /**
- * The game's systems as `src/game.ts` lists them: a group that is not a list, a set waiting on a set that is not there,
+ * The game's systems and its modules: a group that is not a list, a set waiting on a set that is not there,
  * or sets that wait for each other in a loop, one plain sentence each, at the line where the set is made. A game with
  * no code yet, or code that does not load, has nothing to say here: `automata play` names those.
  */
 export async function systemProblems(cwd: string): Promise<Problem[]> {
   const path = join(cwd, file)
   if (!existsSync(path)) return []
-  let loaded: { game?: Game<unknown> }
+  let game: Playable<unknown> | undefined
   try {
-    loaded = await importFresh<{ game?: Game<unknown> }>(path)
+    game = (await importFresh<{ game?: Playable<unknown> }>(path)).game
   } catch {
     return []
   }
+  if (!game) return []
   const code = codeFiles(cwd)
   const lines = code[0]?.lines ?? []
-  const systems: Record<string, unknown> = loaded.game?.systems ?? {}
-  return Object.entries(systems).flatMap(([group, sets]): Problem[] => {
-    if (!Array.isArray(sets))
-      return [
-        {
-          file,
-          line: lineOfGroup(lines, group),
-          message: `The "${group}" group is not a list of sets.`,
-          fix: `Put its sets in square brackets in ${file}, like ${group}: [set('move', [moveAll])].`,
-        },
-      ]
-    const ordered = sets.map((entry, index) =>
-      typeof entry === 'function' ? { name: '\0' + index, before: [], after: [] } : { before: [], after: [], ...entry },
-    )
-    return orderProblemDetails(group, ordered as readonly SystemSet<never>[]).map((problem) => {
+  const problems: Problem[] = []
+  const lists: Record<string, ListedSystems> = {}
+  for (const [group, sets] of Object.entries(game.systems ?? {})) {
+    if (Array.isArray(sets)) lists[group] = sets
+    else
+      problems.push({
+        file,
+        line: lineOfGroup(lines, group),
+        message: `The "${group}" group is not a list of sets.`,
+        fix: `Put its sets in square brackets in ${file}, like ${group}: [set('move', [moveAll])].`,
+      })
+  }
+  let schedules: Record<string, OrderProblem[]> = {}
+  if (!game.init) {
+    try {
+      schedules = orderProblemDetails({ ...game, systems: lists })
+    } catch (error) {
+      problems.push({
+        file,
+        line: lineWhere(lines, (line) => /\bmodules\s*:/.test(line)),
+        message: error instanceof Error ? error.message : String(error),
+        fix: 'Check the modules and systems in src/game.ts.',
+      })
+      return problems
+    }
+  }
+  for (const [group, sets] of Object.entries(lists)) {
+    if (!Object.hasOwn(schedules, group)) schedules[group] = legacyProblems(group, sets)
+  }
+  for (const [group, details] of Object.entries(schedules)) {
+    for (const problem of details) {
       const { file: where, line } = placeOfSet(code, problem.set, problem.nth)
-      return { file: where, line, message: problem.whatIsWrong, fix: fixFor(problem, group, where) }
-    })
-  })
+      problems.push({ file: where, line, message: problem.whatIsWrong, fix: fixFor(problem, group, where) })
+    }
+  }
+  return problems
+}
+
+function legacyProblems(group: string, sets: ListedSystems) {
+  const ordered = sets.map((entry, index) =>
+    typeof entry === 'function'
+      ? { name: '\0' + index, before: [], after: [] }
+      : { name: entry.name, before: entry.before ?? [], after: entry.after ?? [] },
+  )
+  return orderProblemDetails(group, ordered)
 }

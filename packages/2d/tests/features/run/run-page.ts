@@ -1,9 +1,9 @@
-// Opens a page where `window.runGame(canvas?)` starts the move-a-shape game with `run`, at https so WebGPU may start.
+// Opens a page where `window.runGame(canvas?)` starts the move-a-shape game with `module2D()`, at https so WebGPU may start.
 import { fileURLToPath } from 'node:url'
 import type { Page } from '@playwright/test'
 import { bundle } from '../../../../../tests/lib/bundle.ts'
 
-/** What `run` gives back for each game. */
+/** What the fixture gives back for each game. */
 type Api = {
   ready: boolean
   state(): { tick: number; game: { x: number; y: number } }

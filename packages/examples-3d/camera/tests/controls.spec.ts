@@ -25,7 +25,7 @@ type Browser = typeof globalThis & {
     position(): Vector3D
     yaw(): number
     pitch(): number
-    stage: { hud(): { look?: string } }
+    stage: { hudValues(): { look?: string } }
   }
 }
 test.use({ ...options, deviceScaleFactor: 1 })
@@ -111,7 +111,10 @@ async function drag(page: Page, x: number, y: number) {
   const value = () =>
     page.evaluate(() => {
       const { __automata: api, __automata3D: studio } = globalThis as Browser
-      return { move: studio.position?.().x ?? studio.yaw?.() ?? api.state().game.x, style: studio.stage.hud().look }
+      return {
+        move: studio.position?.().x ?? studio.yaw?.() ?? api.state().game.x,
+        style: studio.stage.hudValues().look,
+      }
     })
   const initial = await value()
   const box = await page.locator('.touch').boundingBox()

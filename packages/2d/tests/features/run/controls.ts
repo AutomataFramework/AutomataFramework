@@ -25,7 +25,7 @@ const defaultControls: Controls = {
  * pointer added on top, as `run` always gave it.
  */
 export function readControls(
-  stage: { canvas: HTMLCanvasElement; pointAt(x: number, y: number): [number, number] },
+  stage: { canvas: HTMLCanvasElement; pointAt(x: number, y: number): readonly [number, number] },
   controls: Controls | undefined,
   bindingsOf: (controls: Controls) => Bindings[],
 ) {
@@ -33,7 +33,7 @@ export function readControls(
   const reader = readInputs(chosen, bindingsOf(chosen))
   let pointer: [number, number] | null = null
   let finger = -1
-  const at = (e: PointerEvent): [number, number] => stage.pointAt(e.clientX, e.clientY)
+  const at = (e: PointerEvent): [number, number] => [...stage.pointAt(e.clientX, e.clientY)]
   stage.canvas.addEventListener('pointerdown', (e) => ((finger = e.pointerId), (pointer = at(e))))
   stage.canvas.addEventListener('pointermove', (e) => pointer && e.pointerId === finger && (pointer = at(e)))
   // Only the finger holding the picture lets it go; one the browser takes for a gesture ends in a cancel, never an up,

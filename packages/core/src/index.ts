@@ -26,7 +26,7 @@ export {
 export { playersJoined, playersLeft } from './runtime/players.ts'
 export { chance, random, randomInteger, randomPick, seededRandom } from './runtime/random.ts'
 export { drawFrame, step } from './runtime/tick.ts'
-export { orderProblemDetails, orderProblems, over, playing, set, timed, timeSystems } from './schedule/system-groups.ts'
+export { orderProblems, over, playing, set, timed, timeSystems } from './schedule/system-groups.ts'
 export { recordChanges } from './runtime/tick.ts'
 export type { Change } from './schedule/changes.ts'
 export type { Condition, Group, OrderProblem, System, SystemSet, SystemTimes } from './schedule/system-groups.ts'
@@ -204,7 +204,17 @@ export {
   insideView,
   viewOf,
 } from './view/fit-rectangle.ts'
-export { pagePoint2D, type Place, type Stage, type OpenStage } from './view/stage.ts'
+export {
+  pagePoint2D,
+  type Place,
+  type Stage,
+  type QualityLevel,
+  type PagePoint,
+  type TouchSender,
+  type LookPort,
+  type CapturePort,
+} from './view/stage.ts'
+export type { OpenStage } from './runtime/game.ts'
 export {
   type Vector3D,
   add3D,
@@ -224,7 +234,7 @@ export { srgbToLinear, brightness, oklab } from './colour/colour.ts'
 
 export { defineGame, type GameDefinition, type SharedThings, type ObjectsOf } from './engine/definition.ts'
 export { gameFromPlan } from './runtime/game.ts'
-export { engineFor } from './runtime/definition.ts'
+export { engineFor, orderProblemDetails } from './runtime/definition.ts'
 export { createEngine, group } from './engine/plan.ts'
 export { shared, sharedObject, sharedCache, effect, rendererShared, event, observe, Events } from './engine/keys.ts'
 export type {

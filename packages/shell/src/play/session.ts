@@ -5,7 +5,7 @@ import {
   type Result,
   type Game,
   type Context,
-  type Stage,
+  type OpenStage,
   type State,
   type Seat,
   createFeed,
@@ -40,7 +40,10 @@ export function createSession<GameState>(
     game: Game<GameState>
     /** The game's own context: its inputs, its world and its renderer. */
     own: Context
-    stage: Pick<Stage, 'canvas' | 'hud' | 'pointAt' | 'timeUpdate' | 'draw' | 'seen' | 'rendererName'>
+    stage: Pick<
+      Awaited<ReturnType<OpenStage>>,
+      'canvas' | 'hudValues' | 'pointAt' | 'timeUpdate' | 'draw' | 'visibleArea' | 'rendererName'
+    >
     controls: Controls | undefined
     /** The reader keeps this one list; a remap changes what is in it, so the next tick already reads the new keys. */
     bindings: Bindings[]
@@ -90,6 +93,7 @@ export function createSession<GameState>(
   const newest = (): string | undefined => saves.playable().toSorted((a, b) => b.savedAt - a.savedAt)[0]?.slot
 
   let current = begin(1)
+  const drawGame = () => provide(own, () => stage.draw(game, current))
   const rounds = keepRounds({
     game,
     own,
@@ -113,7 +117,7 @@ export function createSession<GameState>(
   const picture =
     options.picture ??
     ((draw: () => void): string | undefined => {
-      const taken = takePicture(stage.canvas, draw, undefined, stage.seen())
+      const taken = takePicture(stage.canvas, draw, undefined, stage.visibleArea())
       if (taken === undefined && !warned) {
         warned = true
         const renderer = provide(own, () => {
@@ -129,7 +133,7 @@ export function createSession<GameState>(
     })
 
   function write(slot: string, finished?: true): boolean {
-    const shot = picture(() => provide(own, () => stage.draw(game, current)))
+    const shot = picture(drawGame)
     const about = {
       ...run.about(),
       ...(finished && { finished }),
@@ -225,7 +229,7 @@ export function createSession<GameState>(
     cannotKeep,
     refreshSaves,
     state: (): State<GameState> => current,
-    hudState: () => (stage.hud ? { ...current, stage: stage.hud() } : current),
+    hudState: () => (stage.hudValues ? { ...current, stage: stage.hudValues() } : current),
     players,
     /** Ticks played in this playthrough. */
     played: (): number => played,
@@ -329,7 +333,7 @@ export function createSession<GameState>(
         },
         draw(): void {
           takeChanges()
-          if (ready === undefined) stage.draw(game, current) // a ready pick is not shown until its press (9-p)
+          if (ready === undefined) drawGame() // a ready pick is not shown until its press (9-p)
           pointer.show(hooks.playing)
           online?.present()
           hooks.drawn()

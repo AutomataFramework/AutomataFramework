@@ -235,9 +235,6 @@ importers:
 
   packages/shell:
     dependencies:
-      '@automataframework/2d':
-        specifier: workspace:*
-        version: link:../2d
       '@automataframework/core':
         specifier: workspace:*
         version: link:../core
@@ -269,6 +266,9 @@ importers:
         specifier: 4.6.6
         version: 4.6.6
     devDependencies:
+      '@automataframework/2d':
+        specifier: workspace:*
+        version: link:../2d
       '@automataframework/rooms':
         specifier: workspace:*
         version: link:../rooms

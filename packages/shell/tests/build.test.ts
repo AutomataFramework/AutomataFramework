@@ -45,6 +45,13 @@ describe('the built shell', async () => {
     expect(execFileSync('node', ['--input-type=module', '-e', script], { cwd, encoding: 'utf8' }).trim()).toBe('1')
   })
 
+  test('the shell receives its stage without depending on the 2D package', () => {
+    const manifest = JSON.parse(readFileSync(join(shell, 'package.json'), 'utf8'))
+    expect(manifest.dependencies).not.toHaveProperty('@automataframework/2d')
+    for (const file of files.filter((name) => name.endsWith('.js') && name !== 'vite.js'))
+      expect(read(file), file).not.toContain('@automataframework/2d')
+  })
+
   test('installing and importing the shell does not require rooms', () => {
     const manifest = JSON.parse(readFileSync(join(shell, 'package.json'), 'utf8'))
     const rooms = '@automataframework/rooms'

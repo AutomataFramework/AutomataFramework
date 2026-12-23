@@ -75,3 +75,26 @@ test('step 1 leaves effects out of preparation and ignores unrelated locals name
   )
   expect(warnings).toEqual(['hint(item)', 'marker(goal)', 'hint(otherItem)'])
 })
+
+test('2D calls use the renderer in scope, even with an alias or a namespace', () => {
+  const source = `import {drawCircle2D as disc, clear2D} from '@automataframework/2d'
+    import * as paint from '@automataframework/2d'
+    function draw(view: SimulationView, device: Renderer) {
+      clear2D()
+      disc(player, 8, 'white')
+      paint.drawText2D('score', paint.view2D().left, 4)
+      function other(disc) { disc(0) }
+    }
+    function tick(simulation) { paint.uncoveredView2D() }`
+  const warnings: string[] = []
+  const after = addSimulationArgument(source, (call) => warnings.push(call))
+  expect(after).toBe(
+    source
+      .replace('clear2D()', 'clear2D(device)')
+      .replace('disc(player', 'disc(device, player')
+      .replace("drawText2D('score'", "drawText2D(device, 'score'")
+      .replace('view2D()', 'view2D(device)'),
+  )
+  expect(warnings).toEqual(['paint.uncoveredView2D()'])
+  expect(addSimulationArgument(after, () => {})).toBe(after)
+})

@@ -1,13 +1,12 @@
-import { clear2D, drawRect2D } from '@automataframework/2d'
-import { type Game, stick } from '@automataframework/core'
-
-export const game: Game<{ x: number; y: number }> = {
-  init: () => ({ x: 20, y: 20 }),
-  update(state, _inputs, simulation) {
+import { drawRect2D, module2D } from '@automataframework/2d'
+import { defineGame, stick } from '@automataframework/core'
+export const game = defineGame({
+  modules: [module2D()],
+  start: () => ({ x: 20, y: 20 }),
+  update(_, simulation) {
     const [dx, dy] = stick(simulation, 'move')
-    state.game.x += dx * 2
-    state.game.y += dy * 2
-    return state
+    simulation.game.x += dx * 2
+    simulation.game.y += dy * 2
   },
-  draw: (state) => (clear2D('#101820'), drawRect2D(state.game.x, state.game.y, 16, 16, '#ffd23f')),
-}
+  systems: { onPrepare: [(view, renderer) => drawRect2D(renderer, view.game, 16, 16, '#ffd23f')] },
+})

@@ -148,6 +148,7 @@ export const alone: Record<string, string> = {
   'examples-3d/world/tests/world.spec.ts': swiftShaderRecord,
   'vintage-3d/tests/vintage-lights-shadows.spec.ts': swiftShaderRecord,
   'vintage-3d/tests/vintage-surfaces.spec.ts': swiftShaderRecord,
+  'shell/tests/journeys/characterization.spec.ts': '2026-12-22-characterization-times.md',
   'shell/tests/journeys/menus.spec.ts': '2026-12-08-menus-stick-resume-two-workers.md',
   'shell/tests/journeys/online.spec.ts': '2026-12-19-online-o7-two-workers.md',
 }

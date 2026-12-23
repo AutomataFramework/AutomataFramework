@@ -7,6 +7,15 @@ test that is not in its file. A new journey gets a row in the pull request that 
 Browser tests (`*.spec.ts`) run with `pnpm test:browser`. The rest run with `pnpm test`.
 For tests that assemble a title at runtime, the table shows the title expression from the test file.
 
+## Refactor baseline
+
+| Journey | Test file | Test |
+|---|---|---|
+| Check every game, look and tier against the [recorded corpus](../../tests/characterization/README.md) | `tests/scripts/characterization.test.ts` | "every playable game has a tick trace, S21 result, frame and isolated timing" |
+| Distinguish a change in lighting from a change in provenance | `tests/scripts/characterization.test.ts` | "a changed light coefficient moves the digest and a changed stamp does not" |
+| Identify shared game data before a save hides it | `tests/scripts/characterization.test.ts` | "S21 reports the first path to shared data, cycles, invalid numbers and non-data values" |
+| Report tick and frame times without another browser worker | `packages/shell/tests/journeys/characterization.spec.ts` | "report the middle tick and frame time of five runs per game" |
+
 ## 3D texture preparation and inspection
 
 | Journey | Test file | Test |

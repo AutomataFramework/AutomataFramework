@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test'
+import { afterAll, describe, expect, test } from 'bun:test'
 import { cpSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, relative } from 'node:path'
@@ -47,6 +47,7 @@ describe('previewVersion', () => {
 
 describe('publishable', () => {
   const root = mkdtempSync(join(tmpdir(), 'publishable-'))
+  afterAll(() => rmSync(root, { recursive: true, force: true }))
   const add = (folder: string, manifest: object | string): void => {
     mkdirSync(join(root, 'packages', folder), { recursive: true })
     const text = typeof manifest === 'string' ? manifest : JSON.stringify(manifest)
@@ -57,12 +58,24 @@ describe('publishable', () => {
   add('hidden', { name: 'hidden', version: '0.0.1', private: true })
   add('broken', '{ not json')
 
+  for (const starter of ['template', 'template-3d']) {
+    test(`rejects a wrong dependency version in ${starter}/package.json`, () => {
+      const folder = 'a/' + starter
+      add(folder, { dependencies: { '@automataframework/b': '0.2.0' } })
+      expect(templateMismatches(publishable(root))).toEqual([
+        `create-automata ${starter} asks for @automataframework/b at 0.2.0, but @automataframework/b is 0.0.1.`,
+      ])
+      add(folder, { dependencies: { '@automataframework/b': '__VERSION__' } })
+      expect(templateMismatches(publishable(root))).toEqual([])
+    })
+  }
+
   test('lists the public packages by name, leaving out private and unreadable ones', () => {
     expect(publishable(root).map(({ manifest }) => manifest.name)).toEqual(['@automataframework/b', 'create-automata'])
   })
 
   test('finds nothing when there is no packages folder', () => {
-    expect(publishable(mkdtempSync(join(tmpdir(), 'empty-')))).toEqual([])
+    expect(publishable(join(root, 'packages'))).toEqual([])
   })
 
   test('finds create-automata in this repo', () => {
@@ -144,7 +157,7 @@ describe('publishOrder', () => {
 })
 
 describe('plan', () => {
-  test('the six existing previews publish before rooms is on npm', () => {
+  test('the preview still includes create-automata without the 3D packages on npm', () => {
     const root = join(import.meta.dir, '../..')
     const existing = [
       '@automataframework/art',
@@ -154,7 +167,10 @@ describe('plan', () => {
       '@automataframework/tools',
       'create-automata',
     ]
-    const { publish } = plan(publishable(root), new Set(existing))
+    const packages = publishable(root)
+    expect(templateMismatches(packages)).toEqual([])
+    const { publish } = plan(packages, new Set(existing))
+    expect(names(publish)).toContain('create-automata')
     expect(names(publish).toSorted()).toEqual(existing.toSorted())
   })
 
@@ -218,6 +234,7 @@ describe('promisedFiles and tarballProblems', () => {
 describe('pack, on the real packages', () => {
   const root = join(import.meta.dir, '../..')
   const into = mkdtempSync(join(tmpdir(), 'packed-'))
+  afterAll(() => rmSync(into, { recursive: true, force: true, maxRetries: 3 }))
   if (process.env.AUTOMATA_BUILT !== '1') execFileSync('pnpm', ['build'], { cwd: root, stdio: 'ignore' })
 
   test('every built package packs with all its files and no workspace range', () => {
@@ -230,7 +247,7 @@ describe('pack, on the real packages', () => {
   }, 60_000)
 
   test('a package without its built files fails the check, as an unbuilt run would', () => {
-    const copy = join(mkdtempSync(join(tmpdir(), 'unbuilt-')), 'create-automata')
+    const copy = join(into, 'create-automata')
     const starter = join(root, 'packages/create-automata')
     cpSync(starter, copy, { recursive: true, filter: (path) => path !== join(starter, 'node_modules') })
     rmSync(join(copy, 'dist'), { recursive: true, force: true })
@@ -241,7 +258,7 @@ describe('pack, on the real packages', () => {
   }, 60_000)
 
   test('pnpm writes the exact version of a dependency in place of workspace:*', () => {
-    const workspace = mkdtempSync(join(tmpdir(), 'workspace-'))
+    const workspace = mkdtempSync(join(into, 'workspace-'))
     writeFileSync(join(workspace, 'pnpm-workspace.yaml'), 'packages:\n  - packages/*\n')
     writeFileSync(join(workspace, 'package.json'), '{"name":"root","private":true}')
     for (const [name, deps] of [
@@ -376,18 +393,23 @@ describe('the template of create-automata', () => {
     expect(leftOut.join('\n')).toContain('create-automata is left out because @automataframework/2d is left out')
   })
 
-  test('is read from template/package.json in this repo', () => {
-    const found = publishable(join(import.meta.dir, '../..')).find(
-      ({ manifest }) => manifest.name === 'create-automata',
-    )
-    expect(Object.keys(found?.template ?? {})).toContain('@automataframework/core')
+  test('checks the 3D starter against the version create-automata will substitute', () => {
+    const packages = publishable(join(import.meta.dir, '../..'))
+    const found = packages.find(({ manifest }) => manifest.name === 'create-automata')
+    expect(found?.template?.['@automataframework/core']).toBe('__VERSION__')
+    expect(found?.template3D?.['@automataframework/3d']).toBe('__VERSION__')
+    const renderer = packages.find(({ manifest }) => manifest.name === '@automataframework/3d')!
+    renderer.manifest.version = '99.0.0'
+    expect(templateMismatches(packages)).toEqual([
+      `create-automata template-3d asks for @automataframework/3d at ${found?.manifest.version}, but @automataframework/3d is 99.0.0.`,
+    ])
   })
 
   test('names a package whose base version differs from create-automata, whose games would ask for it', () => {
     expect(templateMismatches([game, core, twoD])).toEqual([])
     const ahead = { manifest: { name: '@automataframework/core', version: '0.1.0' } }
     expect(templateMismatches([game, ahead])).toEqual([
-      'create-automata 0.0.1 makes games that ask for @automataframework/core at its own version, but @automataframework/core is 0.1.0.',
+      'create-automata template asks for @automataframework/core at 0.0.1, but @automataframework/core is 0.1.0.',
     ])
   })
 })

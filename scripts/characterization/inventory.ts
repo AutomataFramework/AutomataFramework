@@ -4,15 +4,30 @@ import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 import type { Browser } from '@playwright/test'
 import type { JSONReportSuite } from '@playwright/test/reporter'
-import { API } from 'typescript/unstable/sync'
+import { API, SymbolFlags, type Checker, type Symbol } from 'typescript/unstable/sync'
 import { bundle } from '../../tests/lib/bundle.ts'
 import type { check } from '../shaders/compile.ts'
 
-export function publicApi() {
+function signature(checker: Checker, item: Symbol) {
+  const symbol = item.flags & SymbolFlags.Alias ? checker.getAliasedSymbol(item) : item
+  const declarations = symbol.declarations.map((handle) => {
+    const node = handle.resolve()
+    if (!node) throw Error('Missing declaration for ' + item.name)
+    return node
+      .getText()
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/\s+/g, ' ')
+  })
+  if (!declarations.length) throw Error('Missing public type for ' + item.name)
+  return item.name + ': ' + declarations.join(' ')
+}
+
+export function publicApi(surface: 'names' | 'declarations' = 'names') {
   const api = new API()
   const entries: Record<string, string[]> = {}
   try {
-    const [project] = api.updateSnapshot({ openProjects: [resolve('tsconfig.json')] }).getProjects()
+    const config = surface === 'names' ? 'tsconfig.json' : 'tests/characterization/declarations.json'
+    const [project] = api.updateSnapshot({ openProjects: [resolve(config)] }).getProjects()
     for (const folder of readdirSync('packages').toSorted()) {
       const root = resolve('packages', folder)
       const manifest = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8'))
@@ -23,17 +38,18 @@ export function publicApi() {
           entries[key] = [target]
           continue
         }
-        const path = resolve(root, target.types.replace('./dist/', './src/').replace('.d.ts', '.ts'))
+        const source = target.types.replace('./dist/', './src/').replace('.d.ts', '.ts')
+        const path = resolve(root, surface === 'names' ? source : target.types)
         const matches = path.includes('*') ? globSync(path.replaceAll('\\', '/')).toSorted() : [path]
         if (!matches.length) throw Error('Missing public entries for ' + key)
         for (const match of matches) {
           const file = project!.program.getSourceFile(match)
           const symbol = file && project!.checker.getSymbolAtLocation(file)
           if (!symbol) throw Error('Missing public entry ' + key)
-          const name = key.replace('*', match.slice(path.indexOf('*'), -3))
+          const name = key.replace('*', match.slice(path.indexOf('*'), surface === 'names' ? -3 : -5))
           entries[name] = project!.checker
             .getExportsOfModule(symbol)
-            .map((item) => item.name)
+            .map((item) => (surface === 'names' ? item.name : signature(project!.checker, item)))
             .toSorted()
         }
       }

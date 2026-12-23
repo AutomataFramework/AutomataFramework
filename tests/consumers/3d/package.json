@@ -1,0 +1,9 @@
+{
+  "name": "game-3d",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@automataframework/core": "file:../core.tgz",
+    "@automataframework/3d": "file:../3d.tgz"
+  }
+}

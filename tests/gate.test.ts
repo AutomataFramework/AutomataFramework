@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test'
 import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
+import { testShell } from './lib/test-shell.ts'
 
 interface Job {
   name?: string
@@ -100,7 +101,7 @@ for (const event of ['pull_request', 'push']) {
         .map((job) => [job, { result: required.has(job) ? 'success' : 'skipped' }]),
     )
     const run = (changes: Record<string, { result: string } | undefined>) =>
-      spawnSync('bash', ['-e', '-c', gate.steps[0]?.run ?? 'exit 1'], {
+      spawnSync(testShell('bash'), ['-e', '-c', gate.steps[0]?.run ?? 'exit 1'], {
         env: { ...process.env, GITHUB_EVENT_NAME: event, RESULTS: JSON.stringify({ ...results, ...changes }) },
       }).status
     expect(run({})).toBe(0)

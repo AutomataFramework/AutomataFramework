@@ -6,10 +6,10 @@
 // against the packages reached by tools. The starter itself only copies these files.
 import { expect, test } from 'bun:test'
 import { readdirSync, readFileSync } from 'node:fs'
-import { dirname, join, relative, resolve } from 'node:path'
+import { dirname, join, relative, resolve, sep } from 'node:path'
 import { reaches, type PackageJson } from '../scripts/select-browser-tests.ts'
 
-const root = new URL('..', import.meta.url).pathname
+const root = join(import.meta.dirname, '..')
 const packagesDir = join(root, 'packages')
 const names = readdirSync(packagesDir, { withFileTypes: true })
   .filter((entry) => entry.isDirectory())
@@ -33,7 +33,7 @@ function namedPackages(path: string, text: string): string[] {
   for (const match of text.matchAll(/@automataframework\/([\w-]+)/g)) if (match[1]) found.add(match[1])
   for (const match of text.matchAll(/['"`](\.\.?\/[^'"`$]*)/g)) {
     const target = relative(packagesDir, resolve(dirname(path), match[1] ?? ''))
-    const [name] = target.split('/')
+    const [name] = target.split(sep)
     if (!target.startsWith('..') && name !== undefined && names.includes(name)) found.add(name)
   }
   return [...found]
@@ -44,7 +44,7 @@ test("no package names a package it does not reach by the selector's table", () 
   const wrong: string[] = []
   for (const name of names)
     for (const path of sourceFiles(join(packagesDir, name))) {
-      const reader = template.test(relative(packagesDir, path)) ? 'tools' : name
+      const reader = template.test(relative(packagesDir, path).replaceAll('\\', '/')) ? 'tools' : name
       const text = readFileSync(path, 'utf8')
       for (const other of namedPackages(path, text))
         if (names.includes(other) && !reach.get(reader)?.has(other))

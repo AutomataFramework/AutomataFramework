@@ -1,6 +1,16 @@
 import { afterAll, expect, test } from 'bun:test'
 import { execFileSync } from 'node:child_process'
-import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import {
+  cpSync,
+  symlinkSync,
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import * as drawing from '../../../../2d/src/index.ts'
@@ -48,6 +58,7 @@ const guidance = ['AGENTS.md', ...skills.map(skillPath)]
 const files = (folder: string) =>
   readdirSync(folder, { recursive: true, encoding: 'utf8' })
     .filter((file) => statSync(join(folder, file)).isFile())
+    .map((file) => file.replaceAll('\\', '/'))
     .toSorted()
 const ready = 'All good. The game is ready to play.'
 
@@ -110,7 +121,9 @@ async function repairGame(base: string, name: string) {
       installed = install3D(room)
     }
     await installed
-    cpSync(room, folder, { recursive: true, verbatimSymlinks: true })
+    const modules = join(room, 'node_modules')
+    cpSync(room, folder, { recursive: true, filter: (path) => path !== modules })
+    symlinkSync(modules, join(folder, 'node_modules'), 'junction')
   } else create(folder, join(starter, base), '1.0.0')
   return folder
 }

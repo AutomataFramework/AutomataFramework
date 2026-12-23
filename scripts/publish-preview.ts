@@ -185,7 +185,7 @@ export function tarballProblems(manifest: Manifest, files: string[]): string[] {
 export function pack(dir: string, into: string): { tarball: string; manifest: Manifest; files: string[] } {
   const output = execFileSync('pnpm', ['pack', '--pack-destination', into, '--json'], { cwd: dir, encoding: 'utf8' })
   const tarball = (JSON.parse(output) as { filename: string }).filename
-  const files = execFileSync('tar', ['-tzf', tarball], { encoding: 'utf8' }).split('\n').filter(Boolean)
+  const files = execFileSync('tar', ['-tzf', tarball], { encoding: 'utf8' }).split(/\r?\n/).filter(Boolean)
   const manifest = JSON.parse(execFileSync('tar', ['-xzOf', tarball, 'package/package.json'], { encoding: 'utf8' }))
   return { tarball, manifest: manifest as Manifest, files }
 }

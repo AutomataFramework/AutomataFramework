@@ -151,7 +151,7 @@ test('RST-84 listed, stripped and cleared models, pictures and sounds', async ()
       'SOURCE.md',
       ...readdirSync(join(cwd, 'public'), { recursive: true, encoding: 'utf8' })
         .filter((name) => name.includes('.'))
-        .map((name) => 'public/' + name),
+        .map((name) => 'public/' + name.replaceAll('\\', '/')),
     ]
     for (const root of ['packages/sample-3d/', 'packages/examples-3d/props/']) {
       const paths = files.map((name) => root + name)

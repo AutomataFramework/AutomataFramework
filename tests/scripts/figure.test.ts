@@ -20,20 +20,21 @@ import {
 function checkModels(folder: string, expected: number) {
   let models = 0
   for (const entry of readdirSync(folder, { recursive: true, withFileTypes: true })) {
-    if (!entry.isFile() || entry.parentPath.split('/').includes('node_modules')) continue
-    const data = readFileSync(join(entry.parentPath, entry.name))
+    const parent = entry.parentPath.replaceAll('\\', '/')
+    if (!entry.isFile() || parent.split('/').includes('node_modules')) continue
+    const data = readFileSync(join(parent, entry.name))
     expect(entry.name).not.toMatch(/bendy/i)
     expect(/bendy|(?:from\s*|import\s*\(?\s*)['"][^'"]*\/tests\//i.test(data.toString())).toBe(false)
     if (entry.name.endsWith('.glb')) {
       const model = JSON.parse(data.toString('utf8', 20, 20 + data.readUInt32LE(12)))
-      if (/\/(camera|orbit)\/(public\/)?models\/tree$/.test(entry.parentPath)) {
+      if (/\/(camera|orbit)\/(public\/)?models\/tree$/.test(parent)) {
         expect(['model.glb', 'lod0.glb', 'lod1.glb']).toContain(entry.name)
         expect(model.skins).toBeUndefined()
         expect(model.meshes[0].primitives[0].attributes).toEqual({ POSITION: 0, COLOR_0: 1 })
         continue
       }
       if (
-        /\/(camera|orbit)\/(public\/)?built\/courtyard$/.test(entry.parentPath) &&
+        /\/(camera|orbit)\/(public\/)?built\/courtyard$/.test(parent) &&
         /^crown-[012]\.splat\.glb$/.test(entry.name)
       ) {
         expect(model.skins).toBeUndefined()
@@ -44,9 +45,7 @@ function checkModels(folder: string, expected: number) {
         continue
       }
       if (
-        /\/(props\/(public\/)?built\/public\/models\/quay|physics\/(public\/)?models\/(crate|barrel))$/.test(
-          entry.parentPath,
-        ) &&
+        /\/(props\/(public\/)?built\/public\/models\/quay|physics\/(public\/)?models\/(crate|barrel))$/.test(parent) &&
         ['model.glb', 'lod0.glb', 'lod1.glb'].includes(entry.name)
       ) {
         expect(model.skins).toBeUndefined()
@@ -54,7 +53,7 @@ function checkModels(folder: string, expected: number) {
         expect(model.meshes[0].primitives[0].attributes.POSITION).toBe(0)
         continue
       }
-      if (['shell.glb', 'anatomy.glb'].includes(entry.name) && entry.parentPath.includes('/built/')) {
+      if (['shell.glb', 'anatomy.glb'].includes(entry.name) && parent.includes('/built/')) {
         expect(model.skins).toBeUndefined()
         expect(model.meshes.length).toBeGreaterThan(0)
         if (entry.name === 'anatomy.glb') {

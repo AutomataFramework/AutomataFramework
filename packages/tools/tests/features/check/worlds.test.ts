@@ -11,7 +11,7 @@ test('worlds is optional and loaded beside the game without physics', async () =
     expect(await worldsFor(cwd)).toBeUndefined()
     const modules = join(cwd, 'node_modules/@automataframework')
     mkdirSync(modules, { recursive: true })
-    symlinkSync(resolve(import.meta.dirname, '../../../../worlds'), join(modules, 'worlds'))
+    symlinkSync(resolve(import.meta.dirname, '../../../../worlds'), join(modules, 'worlds'), 'junction')
     expect(await worldsFor(cwd)).toMatchObject({
       worldKinds3D: { environment3D: expect.anything() },
       worldComponents3D: { area3D: expect.anything(), start3D: expect.anything() },

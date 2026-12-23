@@ -31,12 +31,13 @@ describe('the built shell', async () => {
   test('E27 · Node resolves the kit without loading browser components', () => {
     const cwd = join(outDir, '..')
     copyFileSync(join(shell, 'package.json'), join(cwd, 'package.json'))
-    symlinkSync(join(shell, 'node_modules'), join(cwd, 'node_modules'), 'dir')
+    symlinkSync(join(shell, 'node_modules'), join(cwd, 'node_modules'), 'junction')
     // The unit suite runs before the workspace build. Resolve core to its Node-safe source.
+    const core = new URL('../../core/src/index.ts', import.meta.url).href
     const script = `
       import { registerHooks } from 'node:module'
       registerHooks({ resolve(name, context, next) {
-        return next(name === '@automataframework/core' ? ${JSON.stringify(join(shell, '../core/src/index.ts'))} : name, context)
+        return next(name === '@automataframework/core' ? ${JSON.stringify(core)} : name, context)
       } })
       const kit = await import('@automataframework/shell/kit')
       console.log(kit.sidesFrom2D().top)

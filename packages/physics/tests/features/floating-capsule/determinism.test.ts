@@ -5,7 +5,10 @@ import { resolve } from 'node:path'
 test('PHY-28 simulation sources avoid engine-dependent maths', () => {
   const packages = resolve(import.meta.dirname, '../../../..')
   const sources = ['physics/src', 'worlds/src', '3d/src/features/two-bone', '3d/src/features/pose-*'].flatMap(
-    (folder) => Array.from(new Bun.Glob(folder + '/**/*.{ts,js,mjs}').scanSync({ cwd: packages })),
+    (folder) =>
+      Array.from(new Bun.Glob(folder + '/**/*.{ts,js,mjs}').scanSync({ cwd: packages }), (file) =>
+        file.replaceAll('\\', '/'),
+      ),
   )
   expect(sources).toContain('physics/src/index.ts')
   const problems: string[] = []

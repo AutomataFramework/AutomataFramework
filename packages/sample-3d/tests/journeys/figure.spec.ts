@@ -5,6 +5,7 @@ import { test, expect } from '@playwright/test'
 import { cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { bundle } from '../../../../tests/lib/bundle.ts'
 import { serve } from '../../../shell/tests/lib/test-game.ts'
 import { makeAssets } from '../../make-assets.ts'
@@ -36,7 +37,7 @@ test('G3D-13 and G3D-14 keeper surfaces agree and the recording replays in Node'
       join(root, 'index.html'),
       '<meta name="viewport" content="width=device-width"><style>body{margin:0;overflow:hidden}</style><script type="module" src="main.js"></script>',
     )
-    const { replay }: { replay: typeof replayRecording } = await import(join(root, 'replay.mjs'))
+    const { replay }: { replay: typeof replayRecording } = await import(pathToFileURL(join(root, 'replay.mjs')).href)
     await page.addInitScript(() => {
       if (location.search.includes('webgl2')) Object.defineProperty(navigator, 'gpu', { value: undefined })
     })

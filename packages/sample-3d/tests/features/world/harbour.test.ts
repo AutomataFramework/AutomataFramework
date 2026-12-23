@@ -41,7 +41,7 @@ test('G3D-5 the checker names a missing extension in a sentence', async () => {
   try {
     for (const name of ['public', 'messages', 'src', 'package.json', 'index.html', 'vite.config.ts', 'tsconfig.json'])
       cpSync(join(root, name), join(cwd, name), { recursive: true })
-    symlinkSync(join(root, 'node_modules'), join(cwd, 'node_modules'))
+    symlinkSync(join(root, 'node_modules'), join(cwd, 'node_modules'), 'junction')
     makeAssets(join(cwd, 'public'), bakeModel3D)
     const run = () => check.run({}, { cwd, env: {}, say: () => {} })
     expect(await run()).toEqual({ ok: true, value: null })

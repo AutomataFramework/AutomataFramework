@@ -201,7 +201,7 @@ function reached(entry: string, seen = new Set<string>()): Set<string> {
 // imports. A game's own build, which starts from `index.ts`, never carries them.
 test("shell: nothing index.ts imports reaches the live change's page script, its card or the card's words", () => {
   const src = `${import.meta.dir}/../src`
-  const fromIndex = [...reached(resolve(src, 'index.ts'))].map((file) => relative(src, file))
+  const fromIndex = [...reached(resolve(src, 'index.ts'))].map((file) => relative(src, file).replaceAll('\\', '/'))
   for (const devOnly of [
     'features/card-place/place.ts',
     'features/live-card/client.ts',
@@ -209,7 +209,7 @@ test("shell: nothing index.ts imports reaches the live change's page script, its
     'features/live-card/words.ts',
   ])
     expect(fromIndex).not.toContain(devOnly)
-  expect([...reached(resolve(src, 'live.ts'))].map((file) => relative(src, file))).toContain(
+  expect([...reached(resolve(src, 'live.ts'))].map((file) => relative(src, file).replaceAll('\\', '/'))).toContain(
     'features/live-card/MistakeCard.svelte',
   )
 })

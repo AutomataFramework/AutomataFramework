@@ -50,7 +50,8 @@ test('PHY-58 main reaches physics only through type imports', () => {
 })
 
 test('PHY-28, PHY-59 and PHY-60 worlds use deterministic maths and public extensions without a second search', () => {
-  for (const file of new Bun.Glob('{src,tests}/**/*.ts').scanSync({ cwd: root })) {
+  for (const entry of new Bun.Glob('{src,tests}/**/*.ts').scanSync({ cwd: root })) {
+    const file = entry.replaceAll('\\', '/')
     const text = readFileSync(resolve(root, file), 'utf8')
     const source = file.startsWith('src/')
     if (source) {

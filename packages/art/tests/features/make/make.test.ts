@@ -201,3 +201,91 @@ test('clean repairs a generated sprite at native size and shrinks a noisy replac
   await repair(encodePng(16, 16, edited))
   await repair(png)
 })
+
+for (const maxColours of [8, 16, 256])
+  for (const softEdge of [false, true])
+    test(`clean shrinks a noisy replacement with a free palette (${maxColours} colours, ${softEdge ? 'soft' : 'solid'} edges)`, async () => {
+      const { deps, brief } = setup(200, clean)
+      const { png } = blownUp(softEdge)
+      deps.fetch = standIn(200, png).fake
+      const request = { cell: 8, maxColours }
+      writeFileSync(brief, JSON.stringify({ name: 'hero', prompt: 'test', ...request }))
+      const file = await makeArt(brief, deps)
+      const sidecar = readFileSync(sidecarPath(file), 'utf8')
+      const finished = decodePng(readFileSync(file))
+      writeFileSync(file, png)
+      expect(await main(['clean', file], {}, () => {})).toBe(0)
+      const result = decodePng(readFileSync(file))
+      expect([result.width, result.height]).toEqual([16, 16])
+      expect(result).toEqual(finished)
+      expect(checkPixelArt(result, request)).toEqual([])
+      expect(readFileSync(sidecarPath(file), 'utf8')).toBe(sidecar)
+    })
+
+for (const generated of [true, false])
+  test(`clean preserves hand-drawn 2x2 blocks after ${generated ? 'generation' : 'local cleanup'}`, async () => {
+    const { deps, dir, brief } = setup(200, clean)
+    const request = { cell: 8, maxColours: 8 }
+    const { png } = blownUp()
+    const file = join(dir, 'hero.png')
+    if (generated) {
+      deps.fetch = standIn(200, png).fake
+      writeFileSync(brief, JSON.stringify({ name: 'hero', prompt: 'test', ...request }))
+      expect(await makeArt(brief, deps)).toBe(file)
+    } else {
+      writeFileSync(sidecarPath(file), JSON.stringify(request))
+      writeFileSync(file, png)
+      expect(await main(['clean', file], {}, () => {})).toBe(0)
+    }
+
+    const rgba = new Uint8Array(16 * 16 * 4)
+    for (let y = 0; y < 16; y++)
+      for (let x = 0; x < 16; x++)
+        rgba.set(((x >> 1) + (y >> 1)) % 2 ? [224, 64, 80, 255] : [32, 48, 64, 255], (y * 16 + x) * 4)
+    rgba[3] = 240
+    writeFileSync(file, encodePng(16, 16, rgba))
+    expect(await main(['clean', file], {}, () => {})).toBe(0)
+    rgba[3] = 255
+    expect(decodePng(readFileSync(file))).toEqual({ width: 16, height: 16, rgba })
+    expect(JSON.parse(readFileSync(sidecarPath(file), 'utf8'))).toMatchObject(request)
+  })
+
+test('clean respects an explicit cell of 1 and fills a missing cell only from a detected grid', async () => {
+  const { dir } = setup()
+  const file = join(dir, 'hero.png')
+  const sidecar = sidecarPath(file)
+  const mark = { maxColours: 8, steps: ['Cleaned to 16 by 16'] }
+  const { png } = blownUp()
+  writeFileSync(file, png)
+  writeFileSync(sidecar, JSON.stringify({ ...mark, cell: 1 }))
+  expect(await main(['clean', file], {}, () => {})).toBe(0)
+  const native = decodePng(readFileSync(file))
+  expect([native.width, native.height]).toEqual([128, 128])
+  expect(checkPixelArt(native, { ...mark, cell: 1 })).toEqual([])
+
+  writeFileSync(file, png)
+  writeFileSync(sidecar, JSON.stringify(mark))
+  expect(await main(['clean', file], {}, () => {})).toBe(0)
+  const shrunk = decodePng(readFileSync(file))
+  expect([shrunk.width, shrunk.height]).toEqual([16, 16])
+  expect(JSON.parse(readFileSync(sidecar, 'utf8'))).toEqual({ ...mark, cell: 8 })
+
+  writeFileSync(sidecar, JSON.stringify(mark))
+  expect(await main(['clean', file], {}, () => {})).toBe(1)
+  expect(decodePng(readFileSync(file))).toEqual(shrunk)
+})
+
+test('clean shrinks a replacement when only palette mapping reveals the grid', async () => {
+  const { dir } = setup()
+  const file = join(dir, 'hero.png')
+  const mark = { maxColours: 2, cell: 8, palette: ['#000000', '#ffffff'], steps: ['Cleaned to 2 by 2'] }
+  const rgba = new Uint8Array(16 * 16 * 4)
+  for (let index = 0; index < 256; index++) rgba.set(index % 16 < 8 ? [0, 0, 0, 255] : [255, 255, 255, 255], index * 4)
+  rgba[0] = 1
+  writeFileSync(file, encodePng(16, 16, rgba))
+  writeFileSync(sidecarPath(file), JSON.stringify(mark))
+  expect(await main(['clean', file], {}, () => {})).toBe(0)
+  const result = decodePng(readFileSync(file))
+  expect([result.width, result.height]).toEqual([2, 2])
+  expect(checkPixelArt(result, mark)).toEqual([])
+})

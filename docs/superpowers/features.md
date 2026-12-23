@@ -851,6 +851,7 @@ For tests that assemble a title at runtime, the table shows the title expression
 | A blown-up picture shrinks back to its real pixels | `packages/art/tests/features/clean/clean.test.ts` | "The cleaner shrinks a noisy 8x picture back to its real pixels" |
 | Clean noisy local pixel art once and preserve its size after edits | `tests/pixel-art.test.ts` | "clean shrinks a noisy local sprite once before both checks" |
 | Repair a generated sprite or shrink a replacement PNG | `packages/art/tests/features/make/make.test.ts` | "clean repairs a generated sprite at native size and shrinks a noisy replacement" |
+| Shrink noisy replacements with 8, 16 or 256 colours | `packages/art/tests/features/make/make.test.ts` | "clean shrinks a noisy replacement with a free palette" |
 
 ## The page around the game (`shell`)
 

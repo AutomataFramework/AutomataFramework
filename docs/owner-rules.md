@@ -260,3 +260,7 @@ Historical owner decisions in date order. Later decisions can supersede earlier 
 - In `M4A.0`, before publishing, remove the temporary shims, both procedural texture generators and the hybrid CRT/LCD shader part from the public repository. Keep the generic MIT-licensed `crtFilter` and `lcdFilter` public. Keep the custom hybrid CRT/LCD shader private and outside the repository.
 - Spec A includes the five `A13` contract bundles in `M1`–`M3b`. They cover rendering and shaders, skeletons and animation, adaptive audio, 2D depth and level data, and stable IDs with tool, screen and language contracts. AI agents can build games entirely in code without an editor. Leave 3D CSG and `GridMap` tile painting out of the editor.
 - Build public examples as playable vertical slices. Plan 32 for launch and 11 for fast follow-up. Prune 16 proposals while accounting for every folder in Examples #123. Consolidate the nine living documents into four.
+
+## 2026-12-23
+
+- 2026-12-23. Do not hardcode customizable things. Accept palettes, themes, tuning tables and asset presets as inputs or files. Keep personal defaults out of public packages. `@automataframework/art` ships the general Automata preset `resurrect64` and accepts any `#rrggbb` list or JSON palette file. Connect these inputs to the `palette` content kind in `A-17`.

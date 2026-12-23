@@ -1,6 +1,6 @@
 import { fixtureStage } from '../../lib/stage.ts'
 import { allocation } from './allocation.ts'
-import { createContext, provide, newState, hashState } from '@automataframework/core'
+import { createSimulationHost, newState, hashState } from '@automataframework/core'
 import { type FrameTargets3D } from '../../../src/index.ts'
 import { settings } from '../figures/game.ts'
 import { referenceLook } from '../../lib/reference-looks.ts'
@@ -13,30 +13,31 @@ async function exercise() {
     throw new Error('Unexpected extension')
   }
   const native = await allocation()
-  const own = createContext()
+  const own = createSimulationHost()
   const order: string[] = []
   let active: FrameTargets3D
-  const open = fixtureStage({
-    hooks: {
-      postSolid(targets) {
-        active = targets
-        order.push('solid')
-      },
-      beforePresent(targets) {
-        if (targets !== active) throw new Error('Changed targets')
-        order.push('present')
+  const open = fixtureStage(
+    {
+      hooks: {
+        postSolid(targets) {
+          active = targets
+          order.push('solid')
+        },
+        beforePresent(targets) {
+          if (targets !== active) throw new Error('Changed targets')
+          order.push('present')
+        },
       },
     },
-  })
-  const stage = await provide(own, () =>
-    open({
-      parent: document.body,
-      manifest: settings,
-      pixelArt: false,
-      read: async (path) => (await fetch(path)).blob(),
-    }),
+    own,
   )
-  const state = provide(own, () => newState(game, { players: 1, seed: 1 }))
+  const stage = await open({
+    parent: document.body,
+    manifest: settings,
+    pixelArt: false,
+    read: async (path) => (await fetch(path)).blob(),
+  })
+  const state = newState(game, { players: 1, seed: 1 }, own)
   const hash = hashState(state)
   const copy = document.createElement('canvas')
   copy.width = 320

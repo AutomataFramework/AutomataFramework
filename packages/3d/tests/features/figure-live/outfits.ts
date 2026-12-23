@@ -1,6 +1,6 @@
 import { fixtureStage } from '../../lib/stage.ts'
 import { fixtureRenderer } from '../../lib/renderer.ts'
-import { createContext, newState, provide, type Game } from '@automataframework/core'
+import { createSimulationHost, newState, type Game } from '@automataframework/core'
 import { camera3D, drawFigure3D, registerFigure3D, type Targets3D } from '@automataframework/3d'
 import { compose3D } from '@automataframework/3d/scene'
 import { manifest } from '../../lib/blockout/game.ts'
@@ -22,33 +22,34 @@ function same(a: Targets3D, b: Targets3D, index: number) {
   )
 }
 async function outfits() {
-  const own = createContext()
+  const own = createSimulationHost()
   const tag = {}
   const { pipeline, batches } = outfitPipeline(tag)
-  const stage = await provide(own, () =>
-    fixtureStage({ looks: [pipeline] })({
-      parent: document.body,
-      pixelArt: false,
-      manifest: { ...manifest, look3D: pipeline.name },
-      read: async () => {
-        throw Error('No assets expected.')
-      },
-    }),
-  )
-  provide(own, () => registerFigure3D('bird', [part(0, 0.7), part(1, 0), part(31, 1.4)], rig))
+  const stage = await fixtureStage(
+    { looks: [pipeline] },
+    own,
+  )({
+    parent: document.body,
+    pixelArt: false,
+    manifest: { ...manifest, look3D: pipeline.name },
+    read: async () => {
+      throw Error('No assets expected.')
+    },
+  })
+  registerFigure3D(own, 'bird', [part(0, 0.7), part(1, 0), part(31, 1.4)], rig)
   let masks: number[] = []
   const game: Game<number> = {
     init: () => 0,
     update: (state) => state,
     draw() {
-      camera3D(fixtureRenderer(), { position3D: { ...origin, z: 3 }, target3D: origin })
+      camera3D(fixtureRenderer(own), { position3D: { ...origin, z: 3 }, target3D: origin })
       for (const [index, layerMask] of masks.entries()) {
         const matrices = [...compose3D({ ...origin, y: -index })]
-        drawFigure3D(fixtureRenderer(), 'bird', { matrices }, { layerMask, owner: 71 + index, tag })
+        drawFigure3D(fixtureRenderer(own), 'bird', { matrices }, { layerMask, owner: 71 + index, tag })
       }
     },
   }
-  const state = provide(own, () => newState(game, { players: 1, seed: 1 }))
+  const state = newState(game, { players: 1, seed: 1 }, own)
   async function draw(...selected: number[]) {
     masks = selected
     stage.draw(game, state)
@@ -63,16 +64,14 @@ async function outfits() {
   const second = await draw(high)
   const pair = await draw(3, high + 1)
   const bottom = await draw(0, high + 1)
-  const rejected = provide(own, () =>
-    [-1, 2 ** 32, 1.5, NaN].map((layerMask) => {
-      try {
-        drawFigure3D(fixtureRenderer(), 'bird', pose, { layerMask })
-        return false
-      } catch (error) {
-        return error instanceof RangeError
-      }
-    }),
-  )
+  const rejected = [-1, 2 ** 32, 1.5, NaN].map((layerMask) => {
+    try {
+      drawFigure3D(fixtureRenderer(own), 'bird', pose, { layerMask })
+      return false
+    } catch (error) {
+      return error instanceof RangeError
+    }
+  })
   const backend = stage.rendererName3D()
   stage.release()
   return {

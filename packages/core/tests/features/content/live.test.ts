@@ -4,13 +4,12 @@ import {
   type Game,
   content,
   contentSet,
-  createContext,
+  createSimulationHost,
   episodeLoaded,
   hashState,
   loadEpisode,
   loadGame,
   newState,
-  provide,
   replaceContent,
   runReload,
   set,
@@ -66,11 +65,11 @@ const game = (listed: Content[], files: Record<string, string>, extra: object = 
 }
 const oneLevel = () =>
   game([{ id: 'level', kind: 'level', path: 'content/level.json' }], { 'content/level.json': level('level', 4) })
-const speedOf = (own: ReturnType<typeof createContext>, id = 'level') =>
-  provide(own, () => content<{ speed: number }>(id).speed)
+const speedOf = (own: ReturnType<typeof createSimulationHost>, id = 'level') =>
+  content<{ speed: number }>(own, id).speed
 
 test('a good change is read by content(id) and named once by takeReloaded', async () => {
-  const own = createContext()
+  const own = createSimulationHost()
   await loadGame(oneLevel().read, own)
   expect(replaceContent('level', level('level', 9), own).ok).toBe(true)
   expect(speedOf(own)).toBe(9)
@@ -79,7 +78,7 @@ test('a good change is read by content(id) and named once by takeReloaded', asyn
 })
 
 test('a bad change keeps the old value and gives the problem with its line', async () => {
-  const own = createContext()
+  const own = createSimulationHost()
   await loadGame(oneLevel().read, own)
   const result = replaceContent('level', level('level', 'fast'), own)
   expect(result).toMatchObject({ ok: false, problems: [{ file: 'content/level.json', line: 5 }] })
@@ -88,7 +87,7 @@ test('a bad change keeps the old value and gives the problem with its line', asy
 })
 
 test('an id that is not listed, and text whose id or kind differs, are mistakes', async () => {
-  const own = createContext()
+  const own = createSimulationHost()
   await loadGame(oneLevel().read, own)
   expect(replaceContent('other', level('other', 1), own).ok).toBe(false)
   expect(replaceContent('level', level('level', 1, 'other'), own).ok).toBe(false)
@@ -97,28 +96,27 @@ test('an id that is not listed, and text whose id or kind differs, are mistakes'
 })
 
 test('two changes before one take run the reload group once; a play with no change hashes as before', async () => {
-  const own = createContext()
+  const own = createSimulationHost()
   await loadGame(oneLevel().read, own)
   let reloads = 0
   type Speed = { speed: number }
   const make = (): Game<Speed> => ({
-    init: () => ({ speed: content<Speed>('level').speed }),
+    init: () => ({ speed: content<Speed>(own, 'level').speed }),
     update: (state) => state,
     systems: {
       reload: [
-        set('reload', [(state) => ((reloads += 1), state.store.setKey('speed', content<Speed>('level').speed))]),
+        set('reload', [(state) => ((reloads += 1), state.store.setKey('speed', content<Speed>(own, 'level').speed))]),
       ],
     },
   })
-  const hashAfter = (changes: number) =>
-    provide(own, () => {
-      const playing = make()
-      let state = newState(playing, { players: 1, seed: 7 })
-      for (let n = 0; n < changes; n++) replaceContent('level', level('level', 9 + n), own)
-      if (takeReloaded(own).length > 0) runReload(playing, state)
-      state = step(playing, state, [{ down: [], sticks: {} }])
-      return { hash: hashState(state), speed: state.game.speed }
-    })
+  const hashAfter = (changes: number) => {
+    const playing = make()
+    let state = newState(playing, { players: 1, seed: 7 }, own)
+    for (let n = 0; n < changes; n++) replaceContent('level', level('level', 9 + n), own)
+    if (takeReloaded(own).length > 0) runReload(playing, state)
+    state = step(playing, state, [{ down: [], sticks: {} }])
+    return { hash: hashState(state), speed: state.game.speed }
+  }
   const plain = hashAfter(0)
   expect(reloads).toBe(0)
   const changed = hashAfter(2)
@@ -130,8 +128,8 @@ test('two changes before one take run the reload group once; a play with no chan
 })
 
 test('two contexts take their own changes', async () => {
-  const a = createContext()
-  const b = createContext()
+  const a = createSimulationHost()
+  const b = createSimulationHost()
   await loadGame(oneLevel().read, a)
   await loadGame(oneLevel().read, b)
   replaceContent('level', level('level', 9), a)
@@ -154,7 +152,7 @@ const inEpisodes = () =>
   )
 
 test('with later, an episode file is read only when its episode is asked for, once', async () => {
-  const own = createContext()
+  const own = createSimulationHost()
   const { read, reads } = inEpisodes()
   expect((await loadGame(read, own, { later: true })).ok).toBe(true)
   expect(reads).toEqual(['automata.json', 'content/kinds/level.json', 'content/episodes.json'])
@@ -172,7 +170,7 @@ test('with later, an episode file is read only when its episode is asked for, on
 })
 
 test('without later every file is read, as today, and loadEpisode reads nothing', async () => {
-  const own = createContext()
+  const own = createSimulationHost()
   const { read, reads } = inEpisodes()
   expect((await loadGame(read, own)).ok).toBe(true)
   const before = reads.length
@@ -184,13 +182,13 @@ test('without later every file is read, as today, and loadEpisode reads nothing'
 test('a game whose files name no episode reads the same files in the same order with later', async () => {
   const plain = oneLevel()
   const later = oneLevel()
-  await loadGame(plain.read, createContext())
-  await loadGame(later.read, createContext(), { later: true })
+  await loadGame(plain.read, createSimulationHost())
+  await loadGame(later.read, createSimulationHost(), { later: true })
   expect(later.reads).toEqual(plain.reads)
 })
 
 test('an episode read that fails is forgotten, so the next ask reads again', async () => {
-  const own = createContext()
+  const own = createSimulationHost()
   const files = inEpisodes()
   await loadGame(files.read, own, { later: true })
   const kept = files.all['content/level-2.json'] ?? ''
@@ -212,7 +210,7 @@ test('an episode the episodes file does not name, or one in a game with no episo
     'content/level.json': level('level', 4),
   })
   const said = async (files: ReturnType<typeof game>) => {
-    const result = await loadGame(files.read, createContext(), { later: true })
+    const result = await loadGame(files.read, createSimulationHost(), { later: true })
     return result.ok ? [] : result.problems.map((p) => `${p.file} ${p.message}`)
   }
   expect(await said(unknown)).toEqual(['automata.json There is no episode "three" in the episodes file.'])

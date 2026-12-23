@@ -1,16 +1,16 @@
+import { hostOf } from '../../../src/index.ts'
 import { testSimulation } from '../../../../../tests/lib/simulation.ts'
 import { expect, test } from 'bun:test'
 import {
   type Game,
   type Inputs,
   type PlayerInput,
-  createContext,
+  createSimulationHost,
   createSaves,
   isDown,
   newState,
   playersJoined,
   playersLeft,
-  provide,
   set,
   step,
   takePress,
@@ -28,7 +28,11 @@ test('the input group sees the ordered players and just this tick’s changes', 
       input: [
         set('players', [
           (state) => {
-            seen.push([state.players.map(({ id }) => id), [...playersJoined()], [...playersLeft()]])
+            seen.push([
+              state.players.map(({ id }) => id),
+              [...playersJoined(testSimulation(hostOf(state)))],
+              [...playersLeft(testSimulation(hostOf(state)))],
+            ])
           },
         ]),
       ],
@@ -36,7 +40,7 @@ test('the input group sees the ordered players and just this tick’s changes', 
   }
   let state = newState(playing, { players: 3, here: [0, 2], seed: 7 })
   expect(state.players).toEqual([{ id: 0 }, { id: 2 }])
-  expect(playersJoined()).toEqual([])
+  expect(playersJoined(testSimulation(hostOf(state)))).toEqual([])
   const ticks: [Inputs, number[], number[], number[]][] = [
     [[idle, away, idle], [0, 2], [], []],
     [[idle, idle, idle], [0, 1, 2], [1], []],
@@ -52,8 +56,8 @@ test('the input group sees the ordered players and just this tick’s changes', 
     state = step(playing, state, inputs)
     expect(seen.at(-1)).toEqual([here, joined, left])
     expect(state.players).toEqual(here.map((id) => ({ id })))
-    expect(playersJoined()).toEqual(joined)
-    expect(playersLeft()).toEqual(left)
+    expect(playersJoined(testSimulation(hostOf(state)))).toEqual(joined)
+    expect(playersLeft(testSimulation(hostOf(state)))).toEqual(left)
   }
 })
 
@@ -71,17 +75,17 @@ test('a restored game remembers trailing empty places and starts with no old cha
   )
   expect(saves.write('1', state).ok).toBe(true)
   step(game, state, [away])
-  expect(playersLeft()).toEqual([0])
-  const restored = saves.read('1')
+  expect(playersLeft(testSimulation(hostOf(state)))).toEqual([0])
+  const restored = saves.read('1', hostOf(state))
   if (!restored.ok) throw new Error('Could not read the save')
   expect(restored.value.players).toEqual([{ id: 0 }])
-  expect(playersLeft()).toEqual([])
-  expect(playersJoined()).toEqual([])
+  expect(playersLeft(testSimulation(hostOf(state)))).toEqual([])
+  expect(playersJoined(testSimulation(hostOf(state)))).toEqual([])
   expect(step(game, restored.value, []).players).toEqual([{ id: 0 }, { id: 1 }, { id: 2 }])
-  expect(playersJoined()).toEqual([1, 2])
-  provide(createContext(), () => expect(playersJoined()).toEqual([]))
-  newState(game, { players: 1, seed: 1 })
-  expect(playersJoined()).toEqual([])
+  expect(playersJoined(testSimulation(hostOf(state)))).toEqual([1, 2])
+  expect(playersJoined(testSimulation(createSimulationHost()))).toEqual([])
+  newState(game, { players: 1, seed: 1 }, hostOf(state))
+  expect(playersJoined(testSimulation(hostOf(state)))).toEqual([])
 })
 
 test('an empty place drops early presses before its next player joins', () => {
@@ -89,8 +93,8 @@ test('an empty place drops early presses before its next player joins', () => {
   step(game, state, [idle, { down: ['jump'], sticks: {} }])
   step(game, state, [idle, away])
   step(game, state, [idle, { ...idle, early: { jump: 5 } }])
-  expect(takePress(testSimulation(), 'jump', 1)).toBe(false)
-  expect(isDown(testSimulation(), 'jump', 1)).toBe(false)
+  expect(takePress(testSimulation(hostOf(state)), 'jump', 1)).toBe(false)
+  expect(isDown(testSimulation(hostOf(state)), 'jump', 1)).toBe(false)
 })
 
 test('a game with an outcome keeps its final players', () => {

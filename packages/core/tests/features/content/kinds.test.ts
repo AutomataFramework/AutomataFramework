@@ -1,6 +1,6 @@
 // A game's own kinds are plain JSON Schema files listed in automata.json, checked per game (criterion 1).
 import { expect, test } from 'bun:test'
-import { content, createContext, loadGame, provide } from '../../../src/index.ts'
+import { content, createSimulationHost, loadGame } from '../../../src/index.ts'
 
 const levelKind = {
   type: 'object',
@@ -62,15 +62,15 @@ const lineWith = (value: unknown, needle: string, nth = 1): number => {
   return rows.flatMap((row, at) => (row.includes(needle) ? [at + 1] : []))[nth - 1] ?? 0
 }
 const messages = async (files: Files, kinds?: unknown) => {
-  const result = await loadGame(game(files, kinds).read, createContext())
+  const result = await loadGame(game(files, kinds).read, createSimulationHost())
   return result.ok ? [] : result.problems.map((p) => `${p.file}:${p.line} ${p.message}`)
 }
 
 test('a level that fits its kind loads', async () => {
-  const own = createContext()
+  const own = createSimulationHost()
   const result = await loadGame(game({}).read, own)
   expect(result.ok).toBe(true)
-  expect(provide(own, () => content<{ square: { speed: number } }>('level').square.speed)).toBe(4)
+  expect(content<{ square: { speed: number } }>(own, 'level').square.speed).toBe(4)
 })
 
 test.each([
@@ -127,7 +127,7 @@ test('the five mistakes about a kind file are each named on their line in automa
 test('a kind the caller hands in may not be named again by the game', async () => {
   const result = await loadGame(
     game({}, [{ kind: 'screen', path: 'content/kinds/level.json' }]).read,
-    createContext(),
+    createSimulationHost(),
     { kinds: { screen: (await import('zod')).z.object({}) } },
   )
   expect(result.ok ? [] : result.problems.map((p) => p.message)).toEqual([
@@ -144,7 +144,7 @@ const loadWithThing = async (kinds: unknown, value: object) => {
     listed.content.push({ id: 'thing', kind: 'constructor', path: 'content/thing.json' })
     return JSON.stringify(listed, null, 2)
   }
-  const result = await loadGame(withThing, createContext())
+  const result = await loadGame(withThing, createSimulationHost())
   return result.ok ? [] : result.problems.map((p) => p.message)
 }
 
@@ -162,14 +162,14 @@ test('a kind named like a part of every object ("constructor") is just a name', 
 
 test('a game that lists no kinds reads no kind file', async () => {
   const { read, reads } = game({}, 'none')
-  expect((await loadGame(read, createContext())).ok).toBe(true)
+  expect((await loadGame(read, createSimulationHost())).ok).toBe(true)
   expect(reads).toEqual(['automata.json', 'content/level.json'])
 })
 
 test('two games on one page each check with their own level kind', async () => {
   const strict = { ...levelKind, properties: { ...levelKind.properties, mode: { enum: ['hard'] } } }
-  const a = await loadGame(game({}).read, createContext())
-  const b = await loadGame(game({ 'content/kinds/level.json': strict }).read, createContext())
-  const again = await loadGame(game({}).read, createContext())
+  const a = await loadGame(game({}).read, createSimulationHost())
+  const b = await loadGame(game({ 'content/kinds/level.json': strict }).read, createSimulationHost())
+  const again = await loadGame(game({}).read, createSimulationHost())
   expect([a.ok, b.ok, again.ok]).toEqual([true, false, true])
 })

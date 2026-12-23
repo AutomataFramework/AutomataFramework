@@ -3,8 +3,11 @@ import { addSceneBodies3D, addBody3D, setShapeEnabled3D, worldQuery3D } from '@a
 import { fairGrow3D } from './area.ts'
 import type { BuiltWorld3D } from './read.ts'
 
-export function openBuiltWorld3D(world: BuiltWorld3D) {
-  addSceneBodies3D(world.scene, { grow: fairGrow3D })
+export function openBuiltWorld3D(
+  simulation: import('@automataframework/core').SimulationHost | import('@automataframework/core').Simulation,
+  world: BuiltWorld3D,
+) {
+  addSceneBodies3D(simulation, world.scene, { grow: fairGrow3D })
   for (const portal of world.portals) {
     if (!portal.door || !portal.walkable) continue
     const { id, a2D, b2D, bottom, top, clearance } = portal
@@ -16,10 +19,15 @@ export function openBuiltWorld3D(world: BuiltWorld3D) {
         { x: u - x, y, z: v - z },
       ]),
     )
-    addBody3D(id, { type: 'fixed', shapes: [{ shape: 'hull', layer: 'world', points3D }] }, { x: 0, y: 0, z: 0 })
-    setShapeEnabled3D(id, 0, world.blockers.closed[id]!)
+    addBody3D(
+      simulation,
+      id,
+      { type: 'fixed', shapes: [{ shape: 'hull', layer: 'world', points3D }] },
+      { x: 0, y: 0, z: 0 },
+    )
+    setShapeEnabled3D(simulation, id, 0, world.blockers.closed[id]!)
   }
-  const query = worldQuery3D()
+  const query = worldQuery3D(simulation)
   return {
     ...query,
     areasAt(point: Vector3D) {

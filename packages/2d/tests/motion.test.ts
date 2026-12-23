@@ -60,6 +60,7 @@ test('onDraw sees blended sprite positions, scales and short turns for objects a
       pool,
       frame: 0,
       top: 0,
+      now: () => 0,
       app: { destroy() {} },
       counter: { count() {} },
       textures: new Map([['ball', { width: 10, height: 10 }]]),

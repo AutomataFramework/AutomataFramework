@@ -101,10 +101,10 @@ Import the low-level helpers from `@automataframework/3d/gpu` inside renderer se
 
 ## Change a figure during play
 
-After the stage opens, call `registerFigure3D(id, parts, rig)` with a mesh, a splat cloud or an array
-of parts. Give each point four joint indices and weights. Pass `updateFigure3D(id, { part: 0, positions })`
+After the stage opens, call `registerFigure3D(renderer, id, parts, rig)` with a mesh, a splat cloud or an array
+of parts. Give each point four joint indices and weights. Pass `updateFigure3D(renderer, id, { part: 0, positions })`
 with the original array length to move the first part. The stage combines repeated vertex edits into
-one upload per dirty part per frame. Keep the geometry out of saves. Call `releaseFigure3D(id)` when done.
+one upload per dirty part per frame. Keep the geometry out of saves. Call `releaseFigure3D(renderer, id)` when done.
 
 Give each part a `layer` from 0 to 31. The unsigned `layerMask` selects one bit per layer.
 For a body on layer 0 and two markings on layers 1 and 2, use 1 for the body alone, 7 for both

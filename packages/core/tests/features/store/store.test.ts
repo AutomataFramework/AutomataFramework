@@ -1,13 +1,12 @@
+import { hostOf } from '../../../src/index.ts'
 import { expect, test } from 'bun:test'
 import {
   type Game,
-  createContext,
+  createSimulationHost,
   createSaves,
   hashState,
   newState,
-  provide,
   recordPlay,
-  release,
   replayPlay,
   serialize,
   step,
@@ -124,17 +123,17 @@ test('assigning state.game sets the store', () => {
 })
 
 test('each context keeps its own store: two games never share their state', () => {
-  const one = createContext()
-  const two = createContext()
+  const one = createSimulationHost()
+  const two = createSimulationHost()
   try {
-    const first = provide(one, () => newState(scoring, { players: 1, seed: 1 }))
-    const second = provide(two, () => newState(scoring, { players: 1, seed: 1 }))
+    const first = newState(scoring, { players: 1, seed: 1 }, one)
+    const second = newState(scoring, { players: 1, seed: 1 }, two)
     first.store.setKey('score', 10)
     expect(second.game.score).toBe(0)
     expect(first.store).not.toBe(second.store)
   } finally {
-    release(one)
-    release(two)
+    one.destroy()
+    two.destroy()
   }
 })
 
@@ -143,7 +142,7 @@ test('a new game in the same context keeps its store, so a listener stays on it,
   first.store.setKey('score', 3)
   const heard: number[] = []
   const stop = first.store.subscribe((value) => heard.push(value.score))
-  const second = newState(scoring, { players: 1, seed: 2 })
+  const second = newState(scoring, { players: 1, seed: 2 }, hostOf(first))
   stop()
   expect(second.store).toBe(first.store)
   expect(second.game).toEqual({ score: 0, lives: 3 })

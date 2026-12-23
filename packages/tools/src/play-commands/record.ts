@@ -28,7 +28,7 @@ export const record = {
     if (!code.ok) return code
     const runs = readRuns(io.cwd, input.inputs, input.players)
     if (!runs.ok) return runs
-    const recording = recordPlay(code.value.game, input, { game: code.value.manifest.id, build: '' })
+    const recording = recordPlay(code.value.game, input, { game: code.value.manifest.id, build: '' }, code.value.host)
     for (const [ticks, inputs] of runs.value) for (let n = 0; n < ticks; n += 1) recording.push(inputs)
     const dir = join(io.cwd, 'plays')
     mkdirSync(dir, { recursive: true })

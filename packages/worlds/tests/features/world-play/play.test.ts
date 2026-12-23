@@ -9,21 +9,22 @@ import { appearAt3D, updateWorldPlay3D } from '../../../src/play.ts'
 import { goals } from '../../fixtures/play-room/game.ts'
 import { run } from '../../fixtures/play-room/run.ts'
 
-const position = () => bodyPosition3D('player')
+const position = (own: import('@automataframework/core').SimulationHost) => bodyPosition3D(own, 'player')
 test('PHY-43 a fall returns on tick 36 with sixty protected ticks', () => {
   run((room) => {
+    const { own } = room
     const { play, life, capsule, state, advance, enter } = room
     enter('flag')
-    placeBody3D('player', { x: 9, y: -2, z: 0 })
+    placeBody3D(own, 'player', { x: 9, y: -2, z: 0 })
     advance(35)
-    expect(position().y).toBeLessThan(-2)
+    expect(position(own).y).toBeLessThan(-2)
     advance(1)
-    expect(position().x).toBe(0)
-    expect(position().y).toBeCloseTo(1.1, 2)
+    expect(position(own).x).toBe(0)
+    expect(position(own).y).toBeCloseTo(1.1, 2)
     expect(life.deaths).toBe(0)
     expect(play.appearedAt).toBe(state.tick - 1)
     advance(1, 'spikes')
-    const landing = { position3D: position(), tick: state.tick, drop: 4, speed: 10, ground: 'stone' }
+    const landing = { position3D: position(own), tick: state.tick, drop: 4, speed: 10, ground: 'stone' }
     for (let offset = 1; offset <= 60; offset++) {
       capsule.landed = { ...landing, tick: play.appearedAt + offset }
       updateWorldPlay3D(room.simulation, play, { tick: capsule.landed.tick }, { ...room, goals })
@@ -33,21 +34,21 @@ test('PHY-43 a fall returns on tick 36 with sixty protected ticks', () => {
   })
 })
 test('PHY-44 the smaller gravity wins and normal jumps return outside', () => {
-  run(({ advance, enter, capsule }) => {
+  run(({ own, advance, enter, capsule }) => {
     function jump() {
       advance(6)
       advance(1, 'jump')
       let peak = 0
       for (let index = 0; index < 150; index++) {
         advance(1)
-        peak = Math.max(peak, position().y - 1.1)
+        peak = Math.max(peak, position(own).y - 1.1)
       }
       return peak
     }
     const normal = jump()
     enter('light')
     expect(jump()).toBeGreaterThan(2 * normal)
-    placeBody3D('player', { x: -3.5, y: 1.1, z: -2 })
+    placeBody3D(own, 'player', { x: -3.5, y: 1.1, z: -2 })
     advance(2)
     expect(capsule).toMatchObject({ gravityScale: 0.2 })
     enter('flag')
@@ -106,27 +107,28 @@ test('PHY-47 the level transition owns the door cooldown', () => {
   })
 })
 test('PHY-48 starts face the camera and require solid ground', () => {
-  run(({ scene, capsule, play, advance }) => {
-    const appear = (name: string) => appearAt3D(play, capsule, scene, name, worldQuery3D(), 0, { x: 3, y: 8, z: 0 })
+  run(({ own, simulation, scene, capsule, play, advance }) => {
+    const appear = (name: string) =>
+      appearAt3D(simulation, play, capsule, scene, name, worldQuery3D(own), 0, { x: 3, y: 8, z: 0 })
     expect(appear('start')).toBe(true)
     expect(capsule.facing3D).toEqual({ x: 1, y: 0, z: 0 })
-    expect(position().y).toBeCloseTo(1.1)
-    expect(bodyVelocity3D('player').y).toBe(0)
+    expect(position(own).y).toBeCloseTo(1.1)
+    expect(bodyVelocity3D(own, 'player').y).toBe(0)
     advance(4)
     expect(capsule.grounded).toBe(true)
     expect(capsule.landed).toBeNull()
-    const before = position()
+    const before = position(own)
     expect(appear('void')).toBe(false)
-    expect(position()).toEqual(before)
+    expect(position(own)).toEqual(before)
   })
 })
 test('PHY-49 completed goals survive loading without a second event', () => {
-  run(({ simulation, enter, memory, state }) => {
+  run(({ own, simulation, enter, memory, state }) => {
     enter('roof')
     expect(goalStatus(goals, memory, 'reach')).toBe('done')
     enter('escape')
     expect(finalDone(goals, memory)).toBe(true)
-    const loaded = restoreState(JSON.parse(JSON.stringify(serialize(state))))
+    const loaded = restoreState(JSON.parse(JSON.stringify(serialize(state))), own)
     expect(loaded.ok).toBe(true)
     if (!loaded.ok) return
     const restored = loaded.state.game as typeof state.game
@@ -139,16 +141,16 @@ test('PHY-49 completed goals survive loading without a second event', () => {
   })
 })
 test('PHY-51 fair sensors spare a capsule brushing the drawn edge', () => {
-  run(({ advance, life, scene }) => {
+  run(({ own, advance, life, scene }) => {
     const spikes = scene.objects.find((item) => item.id === 'spikes')!
     expect(fairGrow3D(spikes)).toBe(0.9)
     expect(fairGrow3D(scene.objects.find((item) => item.id === 'flag')!)).toBe(1.1)
     expect(fairGrow3D({ ...spikes, components: { area3D: { kind: 'danger', amount: 1, fair: 2 } } })).toBe(2)
-    placeBody3D('player', { x: -0.22, y: 1.1, z: -2 })
+    placeBody3D(own, 'player', { x: -0.22, y: 1.1, z: -2 })
     advance(2)
     expect(life.health.now).toBe(6)
-    placeBody3D('player', { x: -0.26, y: 1.1, z: -2 })
+    placeBody3D(own, 'player', { x: -0.26, y: 1.1, z: -2 })
     advance(1)
-    expect(touches3D()).toContainEqual({ area: 'spikes', body: 'player', phase: 'enter' })
+    expect(touches3D(own)).toContainEqual({ area: 'spikes', body: 'player', phase: 'enter' })
   })
 })

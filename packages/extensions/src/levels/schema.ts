@@ -42,17 +42,17 @@ export type PlacesFile = z.infer<typeof placesSchema>
 export type SignThing = z.infer<typeof signSchema>
 
 // Keep just the link locations. A later episode or a live edit can invalidate a door in an earlier file.
-const locations = new WeakMap<object, { to: number; arrive: number }[]>()
+const locations = Symbol('locations')
 export const placeProblems = {
   kind: 'places',
   locate(file: object, lineOf: (path: Path) => number) {
-    locations.set(
-      file,
-      (file as PlacesFile).doors.map((_, index) => ({
+    Object.defineProperty(file, locations, {
+      value: (file as PlacesFile).doors.map((_, index) => ({
         to: lineOf(['doors', index, 'to']),
         arrive: lineOf(['doors', index, 'arrive']),
       })),
-    )
+      configurable: true,
+    })
   },
   problems({ manifest, files }: Content): Problem[] {
     const rooms = new Map(
@@ -64,7 +64,7 @@ export const placeProblems = {
       const room = loaded(id)
       if (!room) continue
       for (const [index, { to, arrive }] of room.doors.entries()) {
-        const line = locations.get(room)?.[index]
+        const line = (room as { [locations]?: { to: number; arrive: number }[] })[locations]?.[index]
         const target = loaded(to)
         if (!rooms.has(to))
           problems.push({

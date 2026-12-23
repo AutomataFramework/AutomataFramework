@@ -1,7 +1,7 @@
 import type { GameDefinition } from './definition.ts'
 import type { ContentKind } from '../content-set/registry.ts'
 import { contentSet, loadGame } from '../content/load-game-content.ts'
-import { createContext } from '../world/context.ts'
+import { createSimulationHost } from '../world/host.ts'
 import { snapshotOf } from '../content-set/snapshot.ts'
 import { compile } from '../schedule/compile.ts'
 import { ordered, synchronous } from '../schedule/system-groups.ts'
@@ -203,7 +203,7 @@ export function builder(game: PlanOptions = {}) {
         signal.throwIfAborted()
       }
       if (content === undefined && read && plan.kinds.size) {
-        const target = createContext()
+        const target = createSimulationHost()
         const loaded = await loadGame(async (path) => new TextDecoder().decode(await read(path)), target, {
           kinds: Object.fromEntries(plan.kinds),
         })

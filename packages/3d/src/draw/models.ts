@@ -1,18 +1,17 @@
-import { partOf } from '@automataframework/core'
+import { type Renderer, type SimulationHost, rendererHost } from '@automataframework/core'
 import type { Detail3D } from '../built-scene/card.ts'
 import type { Model3D } from '../models/model.ts'
 const key = Symbol()
-export function store() {
-  return partOf(
-    key,
-    (): {
-      add?: (id: string, model: Model3D) => void
-      cards?: (model: Detail3D, bytes: Uint8Array<ArrayBuffer>) => void
-    } => ({}),
-  )
+type Models = {
+  add?: (id: string, model: Model3D) => void
+  cards?: (model: Detail3D, bytes: Uint8Array<ArrayBuffer>) => void
 }
-export async function addImpostor3D(model: Detail3D, atlas: Blob) {
-  const { cards } = store()
+export function store(owner: Renderer | SimulationHost): Models {
+  const host = ('shared' in owner ? rendererHost(owner) : owner) as SimulationHost & { [key]?: Models }
+  return (host[key] ??= {})
+}
+export async function addImpostor3D(owner: Renderer | SimulationHost, model: Detail3D, atlas: Blob) {
+  const { cards } = store(owner)
   if (!cards) throw Error('Open the 3D stage before adding an impostor.')
   const bitmap = await createImageBitmap(atlas, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })
   try {
@@ -24,8 +23,8 @@ export async function addImpostor3D(model: Detail3D, atlas: Blob) {
     bitmap.close()
   }
 }
-export function addModel3D(id: string, model: Model3D) {
-  const { add } = store()
+export function addModel3D(owner: Renderer | SimulationHost, id: string, model: Model3D) {
+  const { add } = store(owner)
   if (!add) throw new Error('Open the 3D stage before adding a model.')
   add(id, model)
 }

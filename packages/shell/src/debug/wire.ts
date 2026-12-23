@@ -1,6 +1,6 @@
 import {
   type Change,
-  type Context,
+  type SimulationHost,
   type Stage,
   type State,
   type SystemTimes,
@@ -39,7 +39,7 @@ export function debugGate(holders: PauseHolders, waiting: () => boolean, online:
  */
 export function wireDebug(parts: {
   stage: Pick<Stage, 'stats'>
-  own: Context
+  own: SimulationHost
   session: Session
   holders: PauseHolders
   waiting(): boolean

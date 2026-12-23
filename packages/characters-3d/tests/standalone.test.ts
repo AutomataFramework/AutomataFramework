@@ -8,7 +8,7 @@ import { referenceBackend3D } from '../../3d/tests/lib/reference-backend.ts'
 import { test } from 'bun:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { createContext, provide, release } from '@automataframework/core'
+import { createSimulationHost } from '@automataframework/core'
 import { bakeModel3D, packGlb3D } from '@automataframework/3d/bake'
 import { authorFigure3D, appearance3D } from '../src/author.ts'
 
@@ -27,7 +27,7 @@ test('RST-88 a format 2 splat-only actor opens without fetching the source mesh'
   })
   assert.ok(result.ok)
   const baked = result.value
-  const own = createContext()
+  const own = createSimulationHost()
   const requests: string[] = []
   const figure = { format: 1, id: 'keeper', kind: 'figure3D', surface: 'splat', model: 'body' }
   const manifest = {
@@ -51,7 +51,7 @@ test('RST-88 a format 2 splat-only actor opens without fetching the source mesh'
     )
     assert.deepEqual(requests, ['keeper.json', 'keeper.splat.glb'])
   } finally {
-    release(own)
+    own.destroy()
   }
 }, 60000)
 
@@ -63,7 +63,7 @@ test('RST-108 draw a default outfit, hide a layer and swap a belt', async () => 
   // The reference backend runs without browser image decoding.
   delete json.materials[0].pbrMetallicRoughness.baseColorTexture
   const mesh = packGlb3D(json, bytes.subarray(end + 8))
-  const own = createContext()
+  const own = createSimulationHost()
   const backend = referenceBackend3D()
   const figure = { format: 1, id: 'keeper', kind: 'figure3D', surface: 'mesh', model: 'body' }
   const manifest = {
@@ -80,26 +80,24 @@ test('RST-108 draw a default outfit, hide a layer and swap a belt', async () => 
       },
       own,
     )
-    provide(own, () => {
-      const frame = drawing3D(fixtureRenderer(), backend)
-      const identity = compose3D({ x: 0, y: 0, z: 0 })
-      const pose = { matrices: Array.from({ length: 63 }, () => Array.from(identity)).flat() }
-      const layers = (layerMask?: number) => {
-        frame.begin()
-        drawFigure3D(fixtureRenderer(), 'keeper', pose, layerMask === undefined ? {} : { layerMask })
-        return frame
-          .list(identity, () => {})
-          .solid.draws.filter(isFigureBatch3D)
-          .map((draw) => draw.layer)
-      }
-      assert.deepEqual(layers(), [0, 1, 2, 3, 4, 5, 31])
-      assert.deepEqual(layers(0x8000001f), [0, 1, 2, 3, 4, 31])
-      assert.deepEqual(layers(0x8000005f), [0, 1, 2, 3, 4, 6, 31])
-      // Taking off the jacket brings back the skin it hid.
-      assert.deepEqual(layers(0xc000002f), [0, 1, 2, 3, 5, 30, 31])
-      assert.deepEqual(layers(0), [])
-    })
+    const frame = drawing3D(fixtureRenderer(own), backend)
+    const identity = compose3D({ x: 0, y: 0, z: 0 })
+    const pose = { matrices: Array.from({ length: 63 }, () => Array.from(identity)).flat() }
+    const layers = (layerMask?: number) => {
+      frame.begin()
+      drawFigure3D(fixtureRenderer(own), 'keeper', pose, layerMask === undefined ? {} : { layerMask })
+      return frame
+        .list(identity, () => {})
+        .solid.draws.filter(isFigureBatch3D)
+        .map((draw) => draw.layer)
+    }
+    assert.deepEqual(layers(), [0, 1, 2, 3, 4, 5, 31])
+    assert.deepEqual(layers(0x8000001f), [0, 1, 2, 3, 4, 31])
+    assert.deepEqual(layers(0x8000005f), [0, 1, 2, 3, 4, 6, 31])
+    // Taking off the jacket brings back the skin it hid.
+    assert.deepEqual(layers(0xc000002f), [0, 1, 2, 3, 5, 30, 31])
+    assert.deepEqual(layers(0), [])
   } finally {
-    release(own)
+    own.destroy()
   }
 }, 60000)

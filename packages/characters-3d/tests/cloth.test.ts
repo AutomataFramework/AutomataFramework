@@ -2,9 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { readFileSync } from 'node:fs'
 import {
-  createContext,
-  provide,
-  release,
+  createSimulationHost,
   recordPlay,
   newState,
   hashState,
@@ -61,38 +59,36 @@ test(
         return state
       },
     }
-    const own = createContext()
+    const own = createSimulationHost()
     try {
-      provide(own, () => {
-        const start = { players: 1, seed: 4 }
-        const recording = recordPlay(game, start)
-        const hashes = Array.from({ length: 180 }, (_, i) =>
-          hashState(recording.push([{ down: i % 8 ? [] : ['turn'], sticks: {} }])),
-        )
-        const play = recording.finish()
-        for (const mode of ['off', 'on', 'reset']) {
-          let state = newState(game, start)
-          for (const [count, inputs] of play.runs)
-            for (let i = 0; i < count; i++) {
-              state = step(game, state, inputs)
-              if (mode === 'reset' && state.tick % 60 === 0) motion.reset()
-              if (mode !== 'off') {
-                const pose = rows[state.game.actor.pose]!
-                const values = motion.step(pose, state.tick, 4)
-                const before = values.slice()
-                assert.ok(values.every(Number.isFinite))
-                if (state.tick > 1 && !(mode === 'reset' && state.tick % 60 === 0)) assert.ok(values.some(Boolean))
-                assert.deepEqual(motion.step(pose, state.tick, 0), before)
-              }
-              assert.deepEqual(Object.keys(state.game), ['actor'])
-              assert.deepEqual(Object.keys(state.game.actor), ['pose'])
-              assert.equal(typeof state.game.actor.pose, 'number')
-              assert.equal(hashState(state), hashes[state.tick - 1])
+      const start = { players: 1, seed: 4 }
+      const recording = recordPlay(game, start, undefined, own)
+      const hashes = Array.from({ length: 180 }, (_, i) =>
+        hashState(recording.push([{ down: i % 8 ? [] : ['turn'], sticks: {} }])),
+      )
+      const play = recording.finish()
+      for (const mode of ['off', 'on', 'reset']) {
+        let state = newState(game, start, own)
+        for (const [count, inputs] of play.runs)
+          for (let i = 0; i < count; i++) {
+            state = step(game, state, inputs)
+            if (mode === 'reset' && state.tick % 60 === 0) motion.reset()
+            if (mode !== 'off') {
+              const pose = rows[state.game.actor.pose]!
+              const values = motion.step(pose, state.tick, 4)
+              const before = values.slice()
+              assert.ok(values.every(Number.isFinite))
+              if (state.tick > 1 && !(mode === 'reset' && state.tick % 60 === 0)) assert.ok(values.some(Boolean))
+              assert.deepEqual(motion.step(pose, state.tick, 0), before)
             }
-        }
-      })
+            assert.deepEqual(Object.keys(state.game), ['actor'])
+            assert.deepEqual(Object.keys(state.game.actor), ['pose'])
+            assert.equal(typeof state.game.actor.pose, 'number')
+            assert.equal(hashState(state), hashes[state.tick - 1])
+          }
+      }
     } finally {
-      release(own)
+      own.destroy()
     }
   },
 )

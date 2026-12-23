@@ -1,3 +1,4 @@
+import type { PhysicsSource } from '../world/world.ts'
 import Rapier from '@dimforge/rapier3d-deterministic-compat'
 import { liveWorld, type LiveWorld } from './world.ts'
 
@@ -5,17 +6,17 @@ type Pair = [string, string]
 export type PhysicsTouch3D = { area: string; body: string; phase: 'enter' | 'stay' | 'leave' }
 export type TouchState = { inside: Pair[]; touches: PhysicsTouch3D[] }
 
-function current() {
-  return liveWorld() as LiveWorld & { overlaps?: TouchState }
+function current(source: PhysicsSource) {
+  return liveWorld(source) as LiveWorld & { overlaps?: TouchState }
 }
-export function saveTouches(): TouchState {
-  return (current().overlaps ??= { inside: [], touches: [] })
+export function saveTouches(source: PhysicsSource): TouchState {
+  return (current(source).overlaps ??= { inside: [], touches: [] })
 }
-export function loadTouches({ inside, touches }: TouchState) {
-  current().overlaps = { inside, touches }
+export function loadTouches(source: PhysicsSource, { inside, touches }: TouchState) {
+  current(source).overlaps = { inside, touches }
 }
-export function touches3D(): readonly PhysicsTouch3D[] {
-  return saveTouches().touches
+export function touches3D(source: PhysicsSource): readonly PhysicsTouch3D[] {
+  return saveTouches(source).touches
 }
 
 function compare([area, body]: Pair, [other, target]: Pair) {
@@ -23,8 +24,8 @@ function compare([area, body]: Pair, [other, target]: Pair) {
   return body === target ? 0 : body < target ? -1 : 1
 }
 
-export function stepTouches() {
-  const { world, bodies } = liveWorld()
+export function stepTouches(source: PhysicsSource) {
+  const { world, bodies } = liveWorld(source)
   const names = new Map<number, string>()
   for (const [name, handle] of bodies) names.set(handle, name)
   const inside: Pair[] = []
@@ -53,7 +54,7 @@ export function stepTouches() {
     for (const body of hits) inside.push([area, body])
   }
   inside.sort(compare)
-  const previous = saveTouches().inside
+  const previous = saveTouches(source).inside
   const touches: PhysicsTouch3D[] = []
   let before = 0,
     after = 0
@@ -66,5 +67,5 @@ export function stepTouches() {
     if (order <= 0) before++
     if (order >= 0) after++
   }
-  loadTouches({ inside, touches })
+  loadTouches(source, { inside, touches })
 }

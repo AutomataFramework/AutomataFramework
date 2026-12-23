@@ -21,7 +21,7 @@ export type SceneModule = {
     manifest: Content['manifest'],
     read: (path: string) => Promise<Uint8Array>,
   ): Promise<Result<ReadonlyMap<string, unknown>>>
-  giveFigures3D?(figures: ReadonlyMap<string, unknown>): void
+  giveFigures3D?(figures: ReadonlyMap<string, unknown>, host: import('@automataframework/core').SimulationHost): void
 }
 export const package3D = '@automataframework/3d'
 export const readerFor = (cwd: string) => beside<SceneModule>(cwd, package3D, 'scene')

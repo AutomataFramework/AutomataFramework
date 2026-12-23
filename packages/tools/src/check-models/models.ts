@@ -137,13 +137,16 @@ export async function scenesFor(cwd: string, request?: BakeRequest) {
       const settings = content.manifest.content.find((entry) => entry.kind === 'physics3D')
       const layers = settings ? (content.files[settings.id] as { layers: string[] }).layers : ['world']
       const problems: Problem[] = []
+      // Link checks annotate local copies with source lines. The content snapshot stays frozen.
+      const files = { ...content.files }
       for (const entry of content.manifest.content) {
         const matching = checks.filter((check) => check.kind === entry.kind)
         if (reader?.effectCheck3D && entry.kind === reader.sceneCheck3D.kind) matching.push(reader.effectCheck3D)
         if (!matching.length) continue
         const parsed = parseJson(texts.get(entry.path) ?? '')
         if (!parsed.ok) continue
-        const scene = content.files[entry.id] as object
+        const scene = { ...(content.files[entry.id] as object) }
+        files[entry.id] = scene
         for (const check of matching) check.locate(scene, parsed.lineOf)
         if (physics && reader && entry.kind === reader.sceneCheck3D.kind) {
           let resolved: unknown
@@ -155,7 +158,7 @@ export async function scenesFor(cwd: string, request?: BakeRequest) {
           problems.push(...physics.physicsProblems3D(scene, resolved, layers, entry.path, parsed.lineOf))
         }
       }
-      const input = { ...content, readModelBytes: (path: string) => readFileSync(join(cwd, 'public', path)) }
+      const input = { ...content, files, readModelBytes: (path: string) => readFileSync(join(cwd, 'public', path)) }
       if (reader?.figureModelProblems3D && baker) problems.push(...processModels(cwd, content, reader, baker, request))
       else if (reader?.figureModelProblems3D)
         problems.push(

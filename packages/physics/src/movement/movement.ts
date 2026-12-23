@@ -1,3 +1,4 @@
+import type { PhysicsSource } from '../world/world.ts'
 import {
   type Quaternion3D,
   angleOf,
@@ -84,13 +85,13 @@ function steer(capsule: Capsule, input: Input, velocity: Vector3D, settings: Set
   velocity.z += dz * share
 }
 
-function slide(capsule: Capsule, rise: number, nudge: number) {
+function slide(source: PhysicsSource, capsule: Capsule, rise: number, nudge: number) {
   const {
     id,
     floating: { height, radius, groundMask },
   } = capsule
-  const position = bodyPosition3D(id)
-  const query = worldQuery3D()
+  const position = bodyPosition3D(source, id)
+  const query = worldQuery3D(source)
   function blocked(x: number, z: number, clearance = 0) {
     const head = { x, y: position.y + height / 2 - radius, z }
     return query.sweep(head, { ...head, y: head.y + rise * seconds + clearance }, radius, {
@@ -112,13 +113,14 @@ function slide(capsule: Capsule, rise: number, nudge: number) {
   if (length) offsets.unshift([(normal.x * nudge) / length, (normal.z * nudge) / length])
   for (const [across, forward] of offsets) {
     if (!blocked(x + across, z + forward, radius)) {
-      placeBody3D(id, { x: x + across, y: position.y, z: z + forward })
+      placeBody3D(source, id, { x: x + across, y: position.y, z: z + forward })
       return
     }
   }
 }
 
 export function moveFloatingCapsule3D(
+  source: PhysicsSource,
   capsule: Capsule,
   input: Input,
   tick: number,
@@ -126,8 +128,8 @@ export function moveFloatingCapsule3D(
 ): void {
   const rules = schema.parse(settings)
   const { id, grounded, floating } = capsule
-  const velocity = bodyVelocity3D(id)
-  const feet = capsuleFeet3D(capsule)
+  const velocity = bodyVelocity3D(source, id)
+  const feet = capsuleFeet3D(source, capsule)
   const motion = (capsule.motion ??= initialMotion(tick, feet.y))
   motion.reach = rules.markReach
   capsule.landed = null
@@ -138,8 +140,8 @@ export function moveFloatingCapsule3D(
       tick - motion.appeared >= rules.appearTicks &&
       capsule.ground !== null
     ) {
-      const hit = worldQuery3D().ground(
-        bodyPosition3D(id),
+      const hit = worldQuery3D(source).ground(
+        bodyPosition3D(source, id),
         floating.height / 2 + floating.hoverHeight + floating.reach,
         { mask: floating.groundMask, skip: [id] },
       )
@@ -177,13 +179,13 @@ export function moveFloatingCapsule3D(
       velocity.y *= rules.hopCut
       motion.cut = true
     }
-    if (rules.cornerNudge) slide(capsule, velocity.y, rules.cornerNudge)
+    if (rules.cornerNudge) slide(source, capsule, velocity.y, rules.cornerNudge)
   }
   if (!capsule.steadyFrames) {
     const light = input.jumpHeld && Math.abs(velocity.y) < rules.apexSpeed
-    setBodyGravityScale3D(id, (capsule.gravityScale ?? 1) * ((light && rules.apexGravity) || 1))
+    setBodyGravityScale3D(source, id, (capsule.gravityScale ?? 1) * ((light && rules.apexGravity) || 1))
   }
-  setBodyVelocity3D(id, velocity)
+  setBodyVelocity3D(source, id, velocity)
   const limit = rules.leanMost * radians
   const slope = arcCosine(clamp(capsule.slopeNormal3D.y, -1, 1))
   const lean = motion.lean
@@ -208,9 +210,9 @@ export function capsuleRotation3D(capsule: Capsule, into?: Quaternion3D): Quater
   })
 }
 
-export function landingMark3D(capsule: Capsule, query: WorldQuery3D) {
+export function landingMark3D(source: PhysicsSource, capsule: Capsule, query: WorldQuery3D) {
   const reach = capsule.motion?.reach ?? schema.parse(undefined).markReach
   return capsule.grounded || !reach
     ? null
-    : query.ground(bodyPosition3D(capsule.id), reach, { mask: capsule.floating.groundMask, skip: [capsule.id] })
+    : query.ground(bodyPosition3D(source, capsule.id), reach, { mask: capsule.floating.groundMask, skip: [capsule.id] })
 }

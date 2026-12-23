@@ -3,8 +3,7 @@ import { fixtureRenderer } from '../../../../3d/tests/lib/renderer.ts'
 import { simulationOf } from '@automataframework/core'
 import { deliveries } from '../../features/brains-3d/resident.ts'
 import {
-  createContext,
-  provide,
+  createSimulationHost,
   newState,
   step,
   ticksPerSecond,
@@ -32,18 +31,17 @@ const manifest: Manifest = {
   look3D: depth ? 'plain' : automataLook3D.name,
   assets: [{ kind: 'model3D', id: 'tree-oak', role: 'piece', path: 'tree.glb', surface: 'splat' }],
 }
-const own = createContext()
-const stage = await provide(own, () =>
-  fixtureStage()({
-    manifest,
-    parent: document.body,
-    pixelArt: false,
-    read: async (path) => (await fetch(path)).blob(),
-  }),
-)
-provide(own, () => {
-  for (const [id, model] of Object.entries(world.models)) addModel3D(id, model)
+const own = createSimulationHost()
+const stage = await fixtureStage(
+  undefined,
+  own,
+)({
+  manifest,
+  parent: document.body,
+  pixelArt: false,
+  read: async (path) => (await fetch(path)).blob(),
 })
+for (const [id, model] of Object.entries(world.models)) addModel3D(own, id, model)
 const seed = { players: 1, seed: 1 }
 async function overlap(front: boolean) {
   const file = structuredClone(world.scene)
@@ -56,20 +54,17 @@ async function overlap(front: boolean) {
       throw new Error('Static scene')
     },
     draw() {
-      clear3D(fixtureRenderer(), '#21334a')
-      camera3D(fixtureRenderer(), {
+      clear3D(fixtureRenderer(own), '#21334a')
+      camera3D(fixtureRenderer(own), {
         position3D: { x: 3, y: 1.6, z: 4 },
         target3D: { x: 3, y: 1.6, z: -2 },
         near: 1,
         far: 12,
       })
-      drawScene3D(fixtureRenderer(), scene)
+      drawScene3D(fixtureRenderer(own), scene)
     },
   }
-  stage.draw(
-    game,
-    provide(own, () => newState(game, seed)),
-  )
+  stage.draw(game, newState(game, seed, own))
   const targets = await stage.readTargets3D()
   return {
     backend: stage.rendererName3D(),
@@ -84,7 +79,7 @@ async function overlap(front: boolean) {
 const fit = () => stage.fit(innerWidth, innerHeight)
 async function play() {
   const game = walk(await loadPhysics3D())
-  let state = provide(own, () => newState(game, seed))
+  let state = newState(game, seed, own)
   fit()
   window.addEventListener('resize', fit)
   const map = world.map!
@@ -99,12 +94,7 @@ async function play() {
     document.querySelector('footer')!.hidden = !panel.hidden
     button.textContent = panel.hidden ? 'Map' : 'Close map'
     button.setAttribute('aria-expanded', String(!panel.hidden))
-    player.set(
-      toMap2D(
-        harbour.map!,
-        provide(own, () => bodyPosition3D('player')),
-      ),
-    )
+    player.set(toMap2D(harbour.map!, bodyPosition3D(own, 'player')))
   })
   let held = 0
   for (const [id, direction] of [
@@ -129,7 +119,7 @@ async function play() {
   window.addEventListener('blur', stop)
   function advance() {
     const x = held || navigator.getGamepads?.()[0]?.axes[0] || 0
-    if (panel.hidden) state = provide(own, () => step(game, state, [{ down: [], sticks: { move: [x, 0] } }]))
+    if (panel.hidden) state = step(game, state, [{ down: [], sticks: { move: [x, 0] } }])
   }
   const draw = () => stage.draw(game, state)
   draw()
@@ -137,7 +127,7 @@ async function play() {
     while (panel.hidden && state.tick < seconds * ticksPerSecond) advance()
     draw()
     await stage.readTargets3D()
-    return provide(own, () => bodyPosition3D('player').x)
+    return bodyPosition3D(own, 'player').x
   }
 }
 if (depth) {

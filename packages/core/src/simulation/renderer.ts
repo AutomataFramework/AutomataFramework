@@ -1,5 +1,5 @@
 import { clamp } from '../numbers/numbers.ts'
-import { context, provide, type Context } from '../world/context.ts'
+import { createSimulationHost, type SimulationHost } from '../world/host.ts'
 import type { State } from '../world/types.ts'
 import { runGroup } from '../schedule/system-groups.ts'
 import { methodsOf } from '../engine/keys.ts'
@@ -10,12 +10,12 @@ import { hashJson } from '../lib/hash-json.ts'
 import { checking, runOf } from './run.ts'
 
 const host = Symbol('renderer context')
-export function rendererContext(renderer: Renderer): Context {
-  return (renderer as StageRenderer)[host]
+export function rendererHost(renderer: Renderer): SimulationHost {
+  return renderer.host ?? (renderer as StageRenderer)[host]
 }
 const frame = Symbol('begin frame')
 type StageRenderer = Renderer & {
-  [host]: Context
+  [host]: SimulationHost
   [frame](milliseconds: number, progress: number, run: ReturnType<typeof runOf>): void
 }
 
@@ -43,7 +43,7 @@ export async function openRenderer(plan: EnginePlan, options: RendererOptions): 
   }
   const renderer: StageRenderer = {
     ...options,
-    [host]: context(),
+    [host]: options.host ?? createSimulationHost(),
     plan,
     get tickProgress() {
       return tickProgress
@@ -83,7 +83,7 @@ export async function openRenderer(plan: EnginePlan, options: RendererOptions): 
   try {
     for (const openModule of open) {
       // oxlint-disable-next-line no-await-in-loop -- dependencies open their renderer resources first
-      await provide(renderer[host], () => openModule(renderer))
+      await openModule(renderer)
       check()
     }
     return renderer
@@ -114,10 +114,9 @@ export function renderFrame(
     if (hashJson(save()) !== before)
       throw Error(`"${name}" changed the simulation while drawing. Move the change to onTick.`)
   }
-  provide(own, () => {
-    onPrepare.run(view, checking ? unchanged : undefined, view, renderer)
-    onDraw.run(view, checking ? unchanged : undefined, renderer)
-    if (legacyDraw && game.systems?.draw)
-      runGroup(game.systems, 'draw', simulation.state as State<unknown>, own.seen, simulation)
-  })
+
+  onPrepare.run(view, checking ? unchanged : undefined, view, renderer)
+  onDraw.run(view, checking ? unchanged : undefined, renderer)
+  if (legacyDraw && game.systems?.draw)
+    runGroup(game.systems, 'draw', simulation.state as State<unknown>, own.seen, simulation)
 }

@@ -8,7 +8,6 @@ import {
   createRuleManager,
   createRuleMemory,
   createRollbackSession,
-  release,
   recordPlay,
   replayPlay,
   createSaves,
@@ -200,24 +199,26 @@ test('Late talk commands converge to the on-time confirmed hash', () => {
     expect(late.state.game.talks.open).toEqual({})
     expect(late.state.game.moves).toBe(0)
   } finally {
-    release(late.context)
-    release(onTime.context)
+    late.context.destroy()
+    onTime.context.destroy()
   }
 })
 test('Spoken feedback is transient and the shared log retains the last 300 lines', () => {
-  takeFeedback(testSimulation())
+  const queueSimulation = testSimulation()
+
+  takeFeedback(queueSimulation)
   const current = newState(game, start)
   const { talks } = current.game
-  talker.say(testSimulation(), current, talks, line)
+  talker.say(queueSimulation, current, talks, line)
   const hash = hashState(current)
-  expect(takeFeedback(testSimulation())).toEqual([{ type: 'line', speaker: '', words: 'hello', ticks: 180, at: 0 }])
+  expect(takeFeedback(queueSimulation)).toEqual([{ type: 'line', speaker: '', words: 'hello', ticks: 180, at: 0 }])
   expect(hashState(current)).toBe(hash)
   expect(talkHolds(talks, 0)).toBe(false)
-  for (let number = 1; number <= 300; number++) talker.say(testSimulation(), current, talks, { words: String(number) })
+  for (let number = 1; number <= 300; number++) talker.say(queueSimulation, current, talks, { words: String(number) })
   expect(talks.log.length).toBe(300)
   expect(talks.log[0]).toEqual(['', '1'])
   expect(talks.log.at(-1)).toEqual(['', '300'])
-  takeFeedback(testSimulation())
+  takeFeedback(queueSimulation)
 })
 
 test('A choice can continue through another line and a card link, with talk as the action trigger', () => {

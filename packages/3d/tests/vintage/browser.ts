@@ -2,7 +2,7 @@ import { fixtureStage } from '../lib/stage.ts'
 import { type FramePipeline3D } from '../../src/stage/pipeline.ts'
 import { vintagePipeline3D as vintageLook3D } from '../../src/vintage/look/look.ts'
 import { fixtureRenderer } from '../lib/renderer.ts'
-import { createContext, provide, newState, type Game, type Manifest } from '@automataframework/core'
+import { createSimulationHost, newState, type Game, type Manifest } from '@automataframework/core'
 import {
   camera3D,
   light3D,
@@ -123,22 +123,26 @@ async function setup(
     },
   }
   let solid: Promise<Targets3D> | undefined
-  const open = fixtureStage({
-    ...(!location.search && {
-      look: lookSettings3D('vintage', { mood: dusk ? 'dusk' : variant === 'night' ? 'night' : 'day' }),
-    }),
-    looks: [look],
-    scene,
-    hooks: {
-      postSolid(targets) {
-        if (variant === 'pane' || variant === 'normal') solid ??= targets.read()
-        order.push('solid')
-      },
-      beforePresent() {
-        order.push('present')
+  const own = createSimulationHost()
+  const open = fixtureStage(
+    {
+      ...(!location.search && {
+        look: lookSettings3D('vintage', { mood: dusk ? 'dusk' : variant === 'night' ? 'night' : 'day' }),
+      }),
+      looks: [look],
+      scene,
+      hooks: {
+        postSolid(targets) {
+          if (variant === 'pane' || variant === 'normal') solid ??= targets.read()
+          order.push('solid')
+        },
+        beforePresent() {
+          order.push('present')
+        },
       },
     },
-  })
+    own,
+  )
   const manifest: Manifest = {
     format: 1,
     id: 'hall',
@@ -150,19 +154,16 @@ async function setup(
     assets: automataBase3D.map((item) => item.asset),
     content: automataBase3D.map((item) => item.content),
   }
-  const own = createContext()
-  const stage = await provide(own, () =>
-    open({
-      parent: document.body,
-      manifest,
-      pixelArt: false,
-      read: async (path) => {
-        const response = await fetch(path)
-        if (path.endsWith('.json')) return new Blob([JSON.stringify({ ...(await response.json()), surface: mode })])
-        return response.blob()
-      },
-    }),
-  )
+  const stage = await open({
+    parent: document.body,
+    manifest,
+    pixelArt: false,
+    read: async (path) => {
+      const response = await fetch(path)
+      if (path.endsWith('.json')) return new Blob([JSON.stringify({ ...(await response.json()), surface: mode })])
+      return response.blob()
+    },
+  })
   counts.push(backend!.gpuBytes())
   let showFigures = true
   const game: Game<number> = {
@@ -173,21 +174,21 @@ async function setup(
     },
     update: (state) => state,
     draw({ world }) {
-      camera3D(fixtureRenderer(), {
+      camera3D(fixtureRenderer(own), {
         position3D: courtyard ? at(3.92, 1.91, 4.68) : at(4.23, 1.26, 4.37),
         target3D: courtyard ? at(4, 0.81, 1.52) : at(4, 0.86, 1.6),
         near: 0.2,
         far: 20,
       })
-      light3D(fixtureRenderer(), { ambient: 0.5, sunDirection3D: at(-0.55, 0.72, 0.8) })
+      light3D(fixtureRenderer(own), { ambient: 0.5, sunDirection3D: at(-0.55, 0.72, 0.8) })
       if (!showFigures) return
       const poses = [...world.query(pose3D)]
       for (const [index, { id }] of automataBase3D.entries()) {
-        drawFigure3D(fixtureRenderer(), id, poses[index]!.get(pose3D)!, { owner: 60001 + index })
+        drawFigure3D(fixtureRenderer(own), id, poses[index]!.get(pose3D)!, { owner: 60001 + index })
       }
     },
   }
-  const state = provide(own, () => newState(game, { players: 1, seed: 7 }))
+  const state = newState(game, { players: 1, seed: 7 }, own)
   stage.limitPixelRatio(1)
   function draw(width: number, height: number) {
     stage.fit(width, height)

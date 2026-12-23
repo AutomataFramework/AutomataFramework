@@ -1,9 +1,6 @@
 // Integrate Smith visibility and the Schlick tail against GGX half vectors.
 // Each pair gives the directional energy of a unit reflector and of F0 = 0.
-const cache = new Map<number, Float32Array>()
 export function directionalEnergy3D(roughness: number) {
-  const cached = cache.get(roughness)
-  if (cached) return cached
   const samples = 2048,
     a = Math.max(0.0001, roughness ** 4),
     table = new Float32Array(40)
@@ -27,6 +24,5 @@ export function directionalEnergy3D(roughness: number) {
     table[row * 2] = Math.min(1, total / samples)
     table[row * 2 + 1] = tail / samples
   }
-  cache.set(roughness, table)
   return table
 }

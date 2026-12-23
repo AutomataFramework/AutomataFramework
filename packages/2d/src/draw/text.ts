@@ -3,21 +3,24 @@ import { type Drawn2D, placeOf } from '../renderer/position.ts'
 import { nextSprite, started, type Picture, type Pixi, frameNumber, resolution } from '../renderer/renderer.ts'
 const cacheLimit = 128
 const pad = 1
-let paper: CanvasRenderingContext2D | undefined
 
 const font = (size: number): string => `${size}px system-ui, sans-serif`
 
 /** Words are written at the canvas's own resolution, so they are as sharp as anything else on it. */
 function makePicture(
+  renderer: Renderer,
   { Texture, CanvasSource }: Pixi,
   text: string,
   size: number,
   color: string,
   scale: number,
 ): Picture {
-  paper ??= Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', {
+  const paper = (started(renderer).paper ??= Object.assign(document.createElement('canvas'), {
+    width: 1,
+    height: 1,
+  }).getContext('2d', {
     willReadFrequently: true,
-  }) as CanvasRenderingContext2D
+  }) as CanvasRenderingContext2D)
   paper.font = font(size)
   const ink = paper.measureText(text).width
   const canvas = Object.assign(document.createElement('canvas'), {
@@ -76,7 +79,7 @@ export function drawText2D(
   let picture = pictures.get(key)
   if (!picture) {
     trim(pictures, frame)
-    picture = makePicture(pixi, text, size, color, scale)
+    picture = makePicture(renderer, pixi, text, size, color, scale)
     pictures.set(key, picture)
   } else if (picture.frame !== frame) {
     pictures.delete(key)

@@ -3,9 +3,8 @@ import { playInput } from '../../../../shell/src/play-input/input.ts'
 import {
   type Controls,
   defaultBindings,
-  createContext,
+  createSimulationHost,
   newState,
-  provide,
   step,
   ticksFromSeconds,
 } from '@automataframework/core'
@@ -20,15 +19,16 @@ async function start() {
   const game = orbitRoom(await loadPhysics3D(), mode, options.get('obstacle') ?? '')
   if (mode === 'splat')
     manifest.assets = [{ kind: 'model3D', id: 'piece', path: 'piece.glb', role: 'piece', surface: 'splat' }]
-  const own = createContext()
-  const stage = await provide(own, () =>
-    fixtureStage()({
-      manifest,
-      parent: document.body,
-      pixelArt: false,
-      read: async (path) => (await fetch(path)).blob(),
-    }),
-  )
+  const own = createSimulationHost()
+  const stage = await fixtureStage(
+    undefined,
+    own,
+  )({
+    manifest,
+    parent: document.body,
+    pixelArt: false,
+    read: async (path) => (await fetch(path)).blob(),
+  })
   const bindings: Controls = {
     format: 1,
     id: 'orbit',
@@ -48,9 +48,9 @@ async function start() {
   const fit = () => stage.fit(innerWidth, innerHeight)
   window.addEventListener('resize', fit)
   fit()
-  let state = provide(own, () => newState(game, { players: 1, seed: 1 }))
+  let state = newState(game, { players: 1, seed: 1 }, own)
   const advance = () => {
-    state = provide(own, () => step(game, state, [controls(input.real()[0]!)]))
+    state = step(game, state, [controls(input.real()[0]!)])
   }
   const draw = () => stage.draw(game, state)
   advance()
@@ -77,7 +77,7 @@ async function start() {
       fades: shoulder.fades,
       orbitFades: camera.fades,
       visible: [...new Set(owner)].filter((id) => id >= 10).toSorted(),
-      z: provide(own, () => bodyPosition3D('player').z),
+      z: bodyPosition3D(own, 'player').z,
     }
   }
   window.orbitFrame = async (seconds) => {

@@ -1,4 +1,4 @@
-import { type Inputs, context } from '../world/context.ts'
+import { type Inputs, type SimulationHost, hostOf } from '../world/host.ts'
 import type { State } from '../world/types.ts'
 
 export { startingPlayers } from '../simulation/input.ts'
@@ -7,14 +7,16 @@ const absent = (input: Inputs[number] | undefined) => input?.away || input?.turn
 const unchanged: readonly number[] = Object.freeze([])
 
 /** The ids that joined or left at the start of this tick, in place order. */
-export const playersJoined = (): readonly number[] => context().joined ?? unchanged
-export const playersLeft = (): readonly number[] => context().left ?? unchanged
+export const playersJoined = (simulation: import('../engine/types.ts').Simulation): readonly number[] =>
+  hostOf(simulation.state).joined ?? unchanged
+export const playersLeft = (simulation: import('../engine/types.ts').Simulation): readonly number[] =>
+  hostOf(simulation.state).left ?? unchanged
 
 /** Compare with the saved players, so stepping from a restored state gives the same changes. */
 export function updatePlayers(
   state: Pick<State<unknown>, 'players' | 'places'>,
   inputs: Inputs,
-  own = context(),
+  own: SimulationHost,
 ): void {
   if (state.places === undefined && !inputs.some(absent)) {
     own.joined = unchanged

@@ -86,11 +86,11 @@ function references(file: Scene3D, lineOf: (path: Path) => number) {
   }
   return rows
 }
-const located = new WeakMap<object, Row[]>()
+const located = Symbol('located')
 export const sceneCheck3D = {
   kind: 'scene3D',
   locate(file, lineOf) {
-    located.set(file, references(file as Scene3D, lineOf))
+    Object.defineProperty(file, located, { value: references(file as Scene3D, lineOf), configurable: true })
   },
   problems({
     manifest,
@@ -105,7 +105,7 @@ export const sceneCheck3D = {
     for (const entry of manifest.content) {
       const scene = files[entry.id]
       if (entry.kind !== 'scene3D' || !scene || typeof scene !== 'object') continue
-      for (const row of located.get(scene) ?? references(scene as Scene3D, () => 1)) {
+      for (const row of (scene as { [located]?: Row[] })[located] ?? references(scene as Scene3D, () => 1)) {
         let reason = row.reason
         if (row.kind === 'model' && !models.has(row.to)) reason = 'needs a model3D asset named'
         const asset = models.get(row.to)

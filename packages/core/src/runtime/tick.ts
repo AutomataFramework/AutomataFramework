@@ -2,7 +2,7 @@ import type { Simulation, Renderer } from '../engine/types.ts'
 import { runOf } from '../simulation/run.ts'
 import { renderFrame } from '../simulation/renderer.ts'
 import { setInputs } from '../simulation/input.ts'
-import { type Command, type Context, context } from '../world/context.ts'
+import { type Command, type SimulationHost, hostOf } from '../world/host.ts'
 import { type Game, type Inputs, type State, type Playable, playable, gameRun, sampleTick } from './game.ts'
 import { updatePlayers } from './players.ts'
 import { beforeTick, checking, recordChanges as record } from '../schedule/changes.ts'
@@ -16,7 +16,7 @@ export function runCommandsNow<GameState>(
   commands: readonly Command[],
 ): void {
   if (!commands.length || !game.command || state.outcome || !state.players.some(({ id }) => id === player)) return
-  const { pending } = context()
+  const { pending } = hostOf(state)
   const kept = pending.get(player) ?? []
   for (const command of commands) {
     if (state.outcome) break
@@ -26,7 +26,7 @@ export function runCommandsNow<GameState>(
   pending.set(player, kept)
 }
 
-export function withRunCommands(inputs: Inputs, own: Context = context()): Inputs {
+export function withRunCommands(inputs: Inputs, own: SimulationHost): Inputs {
   if (!own.pending.size) return inputs
   const result = inputs.slice()
   const counts: number[] = []
@@ -52,7 +52,7 @@ export function step<GameState>(
   given: State<GameState> | Inputs,
   inputs: Inputs = [],
 ): State<GameState> | void {
-  const game = 'plan' in source ? source : playable(source)
+  const game = 'plan' in source ? source : playable(source, hostOf(given))
   if ('plan' in game) {
     if (game.state.outcome !== null) return
     const run = runOf(game)
@@ -68,7 +68,7 @@ export function step<GameState>(
     return
   }
   const state = given as State<GameState>
-  const own = context()
+  const own = hostOf(state)
   let after = state
   const compare = checking ? beforeTick(own, state, () => gameRun(game, after).savedGame()) : undefined
   try {
@@ -94,7 +94,7 @@ export function step<GameState>(
       }
     }
     if (state.outcome !== null) return state
-    updatePlayers(state, seen)
+    updatePlayers(state, seen, own)
     run.tick()
     after = run.state as State<GameState>
     return after
@@ -103,9 +103,9 @@ export function step<GameState>(
   }
 }
 
-export function recordChanges(source: Simulation | (() => number), keep = 20, own: Context = context(), fold = false) {
+export function recordChanges(source: Simulation | (() => number), keep = 20, own?: SimulationHost, fold = false) {
   return typeof source === 'function'
-    ? record(source, keep, own, fold)
+    ? record(source, keep, own!, fold)
     : record(() => source.state.tick, keep, runOf(source).own, fold)
 }
 
@@ -131,10 +131,10 @@ export function drawFrame<GameState>(
   milliseconds = 0,
   tickProgress = 1,
 ): void {
-  const game = 'plan' in source ? source : playable(source)
+  const game = 'plan' in source ? source : playable(source, hostOf(given))
   if ('plan' in game) return renderFrame(game, given as Renderer, milliseconds, tickProgress)
   const state = given as State<GameState>
   synchronous(game.draw?.(state, tickProgress), 'game.draw')
   if (!game.systems?.draw) return
-  runGroup(game.systems, 'draw', state, context().seen, gameRun(game, state).simulation)
+  runGroup(game.systems, 'draw', state, hostOf(state).seen, gameRun(game, state).simulation)
 }

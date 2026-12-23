@@ -1,10 +1,10 @@
 import type { PointLight3D } from '../materials/settings.ts'
 import type { Command3D } from '../pbr/vertices.ts'
 // Cull static geometry outside a local shadow volume. Skinned bounds move each frame.
-const bounds = new WeakMap<Float32Array, number[]>()
+const bounds = Symbol('bounds')
 export function intersects3D({ atlas, vertices, shader }: Command3D, light: PointLight3D) {
   if (!atlas) return true
-  let box = bounds.get(vertices)
+  let box = (vertices as { [bounds]?: number[] })[bounds]
   if (!box) {
     box = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity]
     const stride = shader.layout.widths.reduce((sum, width) => sum + width, 0)
@@ -14,7 +14,7 @@ export function intersects3D({ atlas, vertices, shader }: Command3D, light: Poin
         box[axis] = Math.min(box[axis]!, coordinate)
         box[axis + 3] = Math.max(box[axis + 3]!, coordinate)
       }
-    bounds.set(vertices, box)
+    Object.defineProperty(vertices, bounds, { value: box, configurable: true })
   }
   const { x, y, z } = light.position3D
   const distance = [x, y, z].reduce(

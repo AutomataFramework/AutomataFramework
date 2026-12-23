@@ -2,7 +2,7 @@ import { shaderPipeline3D } from '../../../src/stage/pipeline.ts'
 import { plainLook3D } from '../../../src/look/plain.ts'
 import { fixtureRenderer } from '../../lib/renderer.ts'
 import { expect, test } from 'bun:test'
-import { createContext, drawFrame, provide, newState } from '@automataframework/core'
+import { createSimulationHost, drawFrame, newState } from '@automataframework/core'
 import { automataLook3D, type Native3D } from '../../../src/index.ts'
 import { attachNative3D } from '../../../src/gpu/native.ts'
 import { drawing3D } from '../../../src/draw/draw.ts'
@@ -30,11 +30,11 @@ for (const native of contexts)
     backend.account(-32)
     expect(backend.gpuBytes()).toBe(0)
 
-    const own = createContext()
-    const frame = provide(own, () => drawing3D(fixtureRenderer(), backend))
+    const own = createSimulationHost()
+    const frame = drawing3D(fixtureRenderer(own), backend)
     await loadFigureDraws3D(backend, { manifest: settings, read: reader('mesh') }, own)
     frame.begin()
-    provide(own, () => drawFrame(game, newState(game, { players: 1, seed: 1 })))
+    drawFrame(game, newState(game, { players: 1, seed: 1 }, own))
     const shot = frame.drawing.shot
     const projection = projection3D(shot, settings.size, { left: 0, top: 0, right: 320, bottom: 180 })
     const list = frame.list(projection, () => {})
@@ -141,7 +141,7 @@ test('Plain uploads built meshes once, refreshes opacity and releases every buff
   let alpha = 1
   const scene = { meshes: [mesh], opacity: (owner: number) => (owner === 7 ? alpha : 1) }
   const pipelines = selectPipeline3D([plainLook3D, automataLook3D], 'plain')
-  const frame = provide(createContext(), () => drawing3D(fixtureRenderer(), backend))
+  const frame = drawing3D(fixtureRenderer(), backend)
   const shot = frame.drawing.shot
   const list = frame.list(projection3D(shot, settings.size, { left: 0, top: 0, right: 320, bottom: 180 }), () => {})
   const seen: number[] = []
@@ -176,7 +176,7 @@ test('Plain uploads built meshes once, refreshes opacity and releases every buff
 test('Plain sets the pixel floor for splats inheriting solid and faded programs', () => {
   const backend = attachNative3D(referenceBackend3D, contexts[0]!)
   const pipeline = shaderPipeline3D(plainLook3D)
-  const frame = provide(createContext(), () => drawing3D(fixtureRenderer(), backend))
+  const frame = drawing3D(fixtureRenderer(), backend)
   const shot = frame.drawing.shot
   const list = frame.list(projection3D(shot, settings.size, { left: 0, top: 0, right: 320, bottom: 180 }), () => {})
   const program = { ...list.solid.program, pass: 'splat' as const }

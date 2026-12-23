@@ -1,4 +1,4 @@
-import { type Entity, type Renderer, type Context, partOf } from '@automataframework/core'
+import { type Entity, type Renderer, type SimulationHost } from '@automataframework/core'
 import { matrixAt } from '../motion/motion.ts'
 import { pose3D } from '../rig/pose.ts'
 import { layerMask3D } from '../draw/layers.ts'
@@ -10,7 +10,10 @@ export const clothGLSL3D = 'texelFetch(offsets,ivec2(int(particles[i]),0),0).xyz
 export const clothWGSL3D = 'textureLoad(offsets,vec2i(i32(particles[i]),0),0).xyz*influence[i]'
 
 const key = Symbol('figure draws')
-export const draws = (into?: Context) => partOf(key, () => new Map<string, PreparedFigure3D>(), into)
+export function draws(own: SimulationHost) {
+  const host = own as SimulationHost & { [key]?: Map<string, PreparedFigure3D> }
+  return (host[key] ??= new Map<string, PreparedFigure3D>())
+}
 
 export type FigurePose3D = Entity | { root?: readonly number[]; matrices: readonly number[] }
 export type Colour3D = string

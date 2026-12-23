@@ -1,3 +1,4 @@
+import { hostOf } from '@automataframework/core'
 import { fixtureRenderer } from '../renderer.ts'
 import { scene3D, resolveScene3D } from '../../../src/scene.ts'
 import type { Game, Manifest } from '@automataframework/core'
@@ -45,13 +46,14 @@ export function blockout(reverse = false, offset = 0): Game<number> {
   return {
     init: () => 0,
     update: (state) => state,
-    draw() {
-      clear3D(fixtureRenderer(), '#25344c')
-      camera3D(fixtureRenderer(), { position3D: { x: offset, y: 4, z: 10 }, target3D: { x: offset, y: 1, z: 0 } })
+    draw(state) {
+      const renderer = fixtureRenderer(hostOf(state))
+      clear3D(renderer, '#25344c')
+      camera3D(renderer, { position3D: { x: offset, y: 4, z: 10 }, target3D: { x: offset, y: 1, z: 0 } })
       for (const item of scene.objects) {
         const { position3D, rotation3D, scale3D, id } = item
         const { draw, color, owner } = styles.get(id)!
-        draw(fixtureRenderer(), { position3D, rotation3D, scale3D, color, owner })
+        draw(renderer, { position3D, rotation3D, scale3D, color, owner })
       }
     },
   }

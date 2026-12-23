@@ -1,3 +1,4 @@
+import { createSimulationHost } from '@automataframework/core'
 import { fixtureStage } from '../../lib/stage.ts'
 import { fixtureRenderer } from '../../lib/renderer.ts'
 import { testSimulation } from '../../../../../tests/lib/simulation.ts'
@@ -32,21 +33,25 @@ const position3D = { x: 1, y: 0, z: -5 }
 test('3D-34 the last drawn camera projects through the stage, including hidden points', async () => {
   const parent = { getBoundingClientRect: () => ({ left: 12, top: 20 }) } as HTMLElement
   const canvas = { style: {} } as HTMLCanvasElement
-  const stage = await fixtureStage()({ manifest, parent, canvas, pixelArt: false, read: async () => new Blob() })
+  using own = createSimulationHost()
+  const stage = await fixtureStage(
+    undefined,
+    own,
+  )({ manifest, parent, canvas, pixelArt: false, read: async () => new Blob() })
   stage.fit(640, 360)
   expect(stage.project3D(position3D)).toEqual({ x: 160, y: 90, visible: false })
   const game: Game<number> = {
     init: () => 0,
     update: (state) => state,
     draw: () =>
-      camera3D(fixtureRenderer(), {
+      camera3D(fixtureRenderer(own), {
         position3D: { x: 0, y: 0, z: 0 },
         target3D: { x: 0, y: 0, z: -1 },
         fieldOfView: 90,
         far: 10,
       }),
   }
-  stage.draw(game, newState(game, { players: 1, seed: 1 }))
+  stage.draw(game, newState(game, { players: 1, seed: 1 }, own))
   for (const [x, y, z, across, down, visible] of [
     [1, 0, -5, 178, 90, true],
     [-20, 0, -5, 0, 90, false],
@@ -86,8 +91,8 @@ test('3D-34 the last drawn camera projects through the stage, including hidden p
   stage.release()
 })
 
-function play(one: Game<number>) {
-  const recording = recordPlay(one, { players: 1, seed: 17 }, { game: 'box', build: 'one' })
+function play(one: Game<number>, own = createSimulationHost()) {
+  const recording = recordPlay(one, { players: 1, seed: 17 }, { game: 'box', build: 'one' }, own)
   recording.push([{ down: [], sticks: {} }])
   return recording.finish()
 }
@@ -111,11 +116,12 @@ test('3D-37 presentation queues leave the play and replay hash alone', () => {
     },
   }
   const plain = play(game)
-  expect(play(marked)).toEqual(plain)
-  expect(takeHints(testSimulation())[0]?.at).toEqual(position3D)
-  expect(takeMarkers(testSimulation())[0]?.position3D).toEqual(position3D)
-  expect(takeFeedback(testSimulation())).toContainEqual({ type: 'hit', position3D })
-  expect(takeSounds(testSimulation())).toContainEqual({ id: 'bell', options: { position3D, mark: 'bell' } })
+  using own = createSimulationHost()
+  expect(play(marked, own)).toEqual(plain)
+  expect(takeHints(testSimulation(own))[0]?.at).toEqual(position3D)
+  expect(takeMarkers(testSimulation(own))[0]?.position3D).toEqual(position3D)
+  expect(takeFeedback(testSimulation(own))).toContainEqual({ type: 'hit', position3D })
+  expect(takeSounds(testSimulation(own))).toContainEqual({ id: 'bell', options: { position3D, mark: 'bell' } })
   expect(replayPlay(marked, plain).same).toBe(true)
 })
 

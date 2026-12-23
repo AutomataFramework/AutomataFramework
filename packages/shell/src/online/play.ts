@@ -6,7 +6,6 @@ import {
   type RollbackOptions,
   createRollbackSession,
   inputDelayTicks,
-  release,
 } from '@automataframework/core'
 import type { ClientMessage, RoomListener, RoomPort, ServerMessage } from './protocol.ts'
 
@@ -51,7 +50,7 @@ export function createOnlinePlay<GameState>(game: Game<GameState>, options: Opti
   function finish() {
     if (session) {
       lastPlay = session.play()
-      if (!record.context) release(session.context)
+      if (!record.context) session.context.destroy()
     }
     session = undefined
     status = splitTick = lostAt = waitingSince = waitingFor = undefined

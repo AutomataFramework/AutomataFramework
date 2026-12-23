@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { release, restoreState, serialize } from '@automataframework/core'
+import { restoreState, serialize } from '@automataframework/core'
 import { loadPhysics3D, physicsStats3D } from '../../../src/index.ts'
 import { fallingBox } from '../../lib/physics.ts'
 
@@ -25,9 +25,9 @@ test('500 save and load cycles keep the same WebAssembly allocation after warmup
     try {
       box.advance(60)
       const saved = serialize(box.state)
-      expect(box.run(() => restoreState(saved)).ok).toBe(true)
+      expect(restoreState(saved, box.own).ok).toBe(true)
     } finally {
-      release(box.own)
+      box.own.destroy()
     }
     expect(physicsStats3D(engine).worlds).toBe(0)
     if (round === 50) warm = bytes()

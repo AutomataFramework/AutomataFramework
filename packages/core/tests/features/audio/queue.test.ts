@@ -3,14 +3,13 @@ import { expect, test } from 'bun:test'
 import {
   type Game,
   type Inputs,
-  createContext,
+  createSimulationHost,
   hashState,
   isDown,
   newState,
   playBackground,
   playMusic,
   playSound,
-  provide,
   random,
   recordPlay,
   replayPlay,
@@ -86,21 +85,17 @@ test('criterion 7: a game playing 50 sounds a step has the same state hash and r
   ]
   const start = { players: 1, seed: 9 }
   // Each game in its own context: two games stepped in one context would share its store.
-  const hashes = (game: Game<Noisy>) =>
-    provide(createContext(), () => {
-      let state = newState(game, start)
-      return inputs.map((input) => hashState((state = step(game, state, structuredClone(input)))))
-    })
+  const hashes = (game: Game<Noisy>) => {
+    let state = newState(game, start, createSimulationHost())
+    return inputs.map((input) => hashState((state = step(game, state, structuredClone(input)))))
+  }
   const quietHashes = hashes(quiet)
   expect(hashes(noisy)).toEqual(quietHashes)
-  const play = provide(createContext(), () => {
-    const recorded = recordPlay(noisy, start)
-    for (const input of inputs) recorded.push(input)
-    return recorded.finish()
-  })
+  const recorded = recordPlay(noisy, start, undefined, createSimulationHost())
+  for (const input of inputs) recorded.push(input)
+  const play = recorded.finish()
   expect(play.end.hash).toBe(quietHashes.at(-1) as string)
-  const replay = (game: Game<Noisy>) => provide(createContext(), () => replayPlay(game, structuredClone(play)))
+  const replay = (game: Game<Noisy>) => replayPlay(game, structuredClone(play), createSimulationHost())
   expect(replay(quiet).same).toBe(true)
   expect(replay(noisy).same).toBe(true)
-  takeSounds(testSimulation())
 })

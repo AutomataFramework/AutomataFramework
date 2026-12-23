@@ -8,15 +8,14 @@ import type { ContentSet } from '../content-set/snapshot.ts'
 import { changedContent } from '../content-set/snapshot.ts'
 import { synchronous } from '../schedule/system-groups.ts'
 import {
-  type Context,
+  type SimulationHost,
   type Inputs,
   clearInputs,
-  createContext,
+  createSimulationHost,
   existingWorld,
-  release,
-  reset,
-  provide,
-} from '../world/context.ts'
+  restartSimulation,
+  bindHost,
+} from '../world/host.ts'
 import { type Entities, restore, snapshot, entitiesOf } from '../world/snapshot.ts'
 import type { Start } from '../world/types.ts'
 import { inputFrame, startingPlayers, setInputs } from './input.ts'
@@ -36,7 +35,7 @@ export function initialState<GameState>(start: Start, game: GameState): Simulati
 }
 
 const active = Symbol('host simulation')
-export function simulationOf(own: Context): Simulation | undefined {
+export function simulationOf(own: SimulationHost): Simulation | undefined {
   return own.parts.get(active) as Simulation | undefined
 }
 
@@ -53,9 +52,9 @@ export function makeRun<GameState>(
   plan: EnginePlan,
   content: ContentSet,
   initial: SimulationState<GameState>,
-  legacy?: Context,
+  legacy?: SimulationHost,
 ) {
-  const own = legacy ?? createContext()
+  const own = legacy ?? createSimulationHost()
   const { schedule, observers, own: track } = planOf(plan)
   let state = initial
   let continuity = 0
@@ -72,10 +71,11 @@ export function makeRun<GameState>(
     store.save(state)
     const world = existingWorld(own)
     const saved: SavedRun<GameState> = { ...state, game: store.savedGame(state.game) }
-    if (world && entitiesOf(world).length) saved.entities = snapshot(world, legacy ? undefined : plan.traits)
+    if (world && entitiesOf(world).length) saved.entities = snapshot(world, plan.traits)
     return saved
   }
   function bind() {
+    bindHost(state, own)
     if (!legacy || planOf(plan).game.shared?.length)
       Object.defineProperty(state, saveRun, { value: save, configurable: true })
   }
@@ -91,7 +91,7 @@ export function makeRun<GameState>(
     try {
       store.stop()
     } finally {
-      reset(own)
+      restartSimulation(own)
     }
   }
   function destroy() {
@@ -101,7 +101,7 @@ export function makeRun<GameState>(
       shutdown()
     } finally {
       status = 'destroyed'
-      release(own)
+      own.destroy()
     }
   }
   const reading = {
@@ -170,6 +170,7 @@ export function makeRun<GameState>(
   const store = resources(simulation)
   const untrack = track(simulation)
   own.parts.set(active, simulation)
+  own.plan = plan
   const run = {
     invalidate() {
       continuity++
@@ -191,7 +192,7 @@ export function makeRun<GameState>(
       store.stop()
       state = next
       bind()
-      provide(own, store.start)
+      store.start()
     },
     detach() {
       untrack()
@@ -205,14 +206,13 @@ export function makeRun<GameState>(
       const held: boolean[] = []
       if (holds) for (const { id } of state.players) held[id] = holds(view, id)
       setInputs(own, inputs, holds ? held : undefined)
-      if (command)
-        provide(own, () => {
-          for (const { id } of state.players)
-            for (const item of inputs[id]?.commands ?? []) {
-              if (state.outcome) return
-              command(simulation, item, id)
-            }
-        })
+      if (command) {
+        for (const { id } of state.players)
+          for (const item of inputs[id]?.commands ?? []) {
+            if (state.outcome) return
+            command(simulation, item, id)
+          }
+      }
     },
     get state() {
       return state
@@ -225,10 +225,9 @@ export function makeRun<GameState>(
       bind()
       status = 'running'
       try {
-        provide(own, () => {
-          store.start()
-          schedule.onStart.run(view, undefined, simulation, start)
-        })
+        store.start()
+        schedule.onStart.run(view, undefined, simulation, start)
+
         finish()
       } finally {
         if (status === 'running') status = 'ready'
@@ -238,8 +237,7 @@ export function makeRun<GameState>(
       betweenTicks()
       status = 'running'
       try {
-        if (legacy) schedule.onTick.run(view, undefined, simulation)
-        else provide(own, () => schedule.onTick.run(view, undefined, simulation))
+        schedule.onTick.run(view, undefined, simulation)
         state.tick++
         finish()
       } finally {
@@ -258,7 +256,7 @@ export function makeRun<GameState>(
       Reflect.deleteProperty(state, saveRun)
       state = rest
       bind()
-      provide(own, store.start)
+      store.start()
       return { ok: true as const, state }
     },
     swap(next: ContentSet) {

@@ -20,7 +20,8 @@ import {
   event,
   type Simulation,
   type Module,
-  context,
+  hostOf,
+  createSimulationHost,
   isDown,
   type TickPhase,
   type SimulationView,
@@ -332,13 +333,13 @@ test('invalid shared data is reported by path and failed starts release their re
 })
 
 test('a system sees only its own input and restores the caller even on failure', async () => {
-  const caller = context()
+  const caller = createSimulationHost()
   const { plan, content } = await createEngine()
     .systems({
       onTick: [
         (simulation) => {
           expect(isDown(simulation, 'use')).toBe(simulation.input.isDown('use'))
-          expect(context()).not.toBe(caller)
+          expect(hostOf(simulation.state)).not.toBe(caller)
           throw Error('interrupted')
         },
       ],
@@ -346,7 +347,7 @@ test('a system sees only its own input and restores the caller even on failure',
     .build()
   using simulation = createSimulation(plan, content, start)
   expect(() => step(simulation, [{ down: ['use'], sticks: {} }])).toThrow('interrupted')
-  expect(context()).toBe(caller)
+  expect(caller.now).toEqual([])
   expect(simulation.state.tick).toBe(0)
 })
 

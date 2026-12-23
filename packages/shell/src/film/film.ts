@@ -4,10 +4,9 @@ import type { ShownFrame } from '../frames/shown.ts'
 import { watchFrame } from '../film-layer/layout.ts'
 import {
   type Ask,
-  type Context,
+  type SimulationHost,
   type Listener3D,
   takeListener3D,
-  provide,
   type Game,
   type Stage,
   type OpenStage,
@@ -33,7 +32,7 @@ const savedFor = 2000
 const even = (size: number): number => size - (size % 2)
 
 export function createFilm<GameState>(parts: {
-  own?: Context
+  own?: SimulationHost
   game: Game<GameState>
   session: { state(): NoInfer<State<GameState>>; replay(): ReplayPort | undefined }
   shown?: ShownFrame
@@ -65,8 +64,7 @@ export function createFilm<GameState>(parts: {
   const saved = atom<'video' | 'picture' | null>(null)
   let stopped = false
   let clear: ReturnType<typeof setTimeout> | undefined
-  const drawGame = (): void => stage.draw(parts.game, parts.session.state())
-  const draw = (): void => (parts.own ? provide(parts.own, drawGame) : drawGame())
+  const draw = (): void => stage.draw(parts.game, parts.session.state())
   const savedGameOnly = atom(false)
   const say = (gameOnly: boolean, what: 'video' | 'picture'): void => {
     savedGameOnly.set(gameOnly)

@@ -1,4 +1,10 @@
-import { context, partOf, type Vector3D } from '@automataframework/core'
+import {
+  type SimulationHost,
+  type Simulation,
+  type SimulationView,
+  hostOf,
+  type Vector3D,
+} from '@automataframework/core'
 import Rapier from '@dimforge/rapier3d-deterministic-compat'
 import { type PhysicsEngine3D, countWorld } from './engine.ts'
 import { gravity3D, secondsPerStep } from './units.ts'
@@ -22,22 +28,30 @@ export type LiveWorld = {
 }
 
 const key = Symbol('physics3D')
-type Slot = { live?: LiveWorld }
-const slot = () => partOf<Slot>(key, () => ({}))
+export type PhysicsSource = Simulation | SimulationView | SimulationHost
+function slot(source: PhysicsSource) {
+  const own = 'state' in source ? hostOf(source.state) : source
+  return own as SimulationHost & { [key]?: LiveWorld }
+}
 
-export function liveWorld(): LiveWorld {
-  const live = slot().live
+export function liveWorld(source: PhysicsSource): LiveWorld {
+  const live = slot(source)[key]
   if (!live) throw new Error("Physics has not started. Call startPhysics3D(engine) in the game's init.")
   return live
 }
 
-export function startWorld(engine: PhysicsEngine3D, layers: string[], gravity: Vector3D = gravity3D()) {
-  const own = slot()
+export function startWorld(
+  source: PhysicsSource,
+  engine: PhysicsEngine3D,
+  layers: string[],
+  gravity: Vector3D = gravity3D(),
+) {
+  const own = slot(source)
   const world = new Rapier.World(gravity)
   world.timestep = secondsPerStep
-  const first = !own.live
-  if (own.live) freeWorld(own.live)
-  own.live = { engine, world, layers, bodies: new Map(), colliders: new Map(), grounds: new Map() }
+  const first = !own[key]
+  if (own[key]) freeWorld(own[key])
+  own[key] = { engine, world, layers, bodies: new Map(), colliders: new Map(), grounds: new Map() }
   countWorld(engine, 1)
   return first
 }
@@ -47,14 +61,14 @@ function freeWorld(live: LiveWorld) {
   countWorld(live.engine, -1)
 }
 
-export function stopWorld() {
-  const live = slot().live
+export function stopWorld(source: PhysicsSource) {
+  const live = slot(source)[key]
   if (live) freeWorld(live)
-  context().parts.delete(key)
+  delete slot(source)[key]
 }
 
-export function stepWorld() {
-  const live = liveWorld()
+export function stepWorld(source: PhysicsSource) {
+  const live = liveWorld(source)
   live.world.step()
   delete live.saved
 }
@@ -68,8 +82,8 @@ function copySnapshot(saved: WorldSnapshot): WorldSnapshot {
   }
 }
 
-export function saveWorld(): WorldSnapshot {
-  const live = liveWorld()
+export function saveWorld(source: PhysicsSource): WorldSnapshot {
+  const live = liveWorld(source)
   live.saved ??= {
     snapshot: encodeSnapshot(live.world.takeSnapshot()),
     bodies: Object.fromEntries(live.bodies),
@@ -79,8 +93,8 @@ export function saveWorld(): WorldSnapshot {
   return copySnapshot(live.saved)
 }
 
-export function restoreWorld(saved: WorldSnapshot) {
-  const live = liveWorld()
+export function restoreWorld(source: PhysicsSource, saved: WorldSnapshot) {
+  const live = liveWorld(source)
   const bodies = new Map(Object.entries(saved.bodies))
   const colliders = new Map(Object.entries(saved.colliders))
   const grounds = new Map(Object.entries(saved.grounds ?? {}))

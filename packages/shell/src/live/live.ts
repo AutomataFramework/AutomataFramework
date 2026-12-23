@@ -1,4 +1,4 @@
-import { type Context, type Problem, replaceContent } from '@automataframework/core'
+import { type SimulationHost, type Problem, replaceContent } from '@automataframework/core'
 
 /** A change to one of the game's content files: `ok` when the game took it, else its mistakes. */
 export type ChangeContent = (id: string, text: string) => 'ok' | Problem[]
@@ -8,7 +8,7 @@ export type ChangeContent = (id: string, text: string) => 'ok' | Problem[]
  * it. Checked as any file is (`replaceContent`); a file with a mistake changes nothing.
  */
 export const contentPort =
-  (own: Context): ChangeContent =>
+  (own: SimulationHost): ChangeContent =>
   (id, text) => {
     try {
       const changed = replaceContent(id, text, own)

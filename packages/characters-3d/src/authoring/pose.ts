@@ -1,4 +1,4 @@
-import { createContext, secondsFromTicks, release } from '@automataframework/core'
+import { createSimulationHost, secondsFromTicks } from '@automataframework/core'
 import { readGlb3D, readRig3D, pose3D, poseFigure3D, jointWorld3D, type Figure3D } from '@automataframework/3d/scene'
 import { advanceMotion3D, motion3D } from '../gait/motion-intent.ts'
 import { proceduralLayer3D } from '../motion/layer.ts'
@@ -10,7 +10,7 @@ export function samplePose(id: string, bytes: Uint8Array) {
   if (!result.ok) throw Error()
   const rig = result.value
   const figure: Figure3D = { id, model: id, surface: 'mesh', rig, clips: new Map() }
-  const own = createContext()
+  const own = createSimulationHost()
   try {
     const entity = own.world.spawn(motion3D, pose3D)
     const { intent } = entity.get(motion3D)!
@@ -33,6 +33,6 @@ export function samplePose(id: string, bytes: Uint8Array) {
     }
     return JSON.stringify({ id, frames })
   } finally {
-    release(own)
+    own.destroy()
   }
 }

@@ -23,7 +23,10 @@ export type FigureCloth3D = {
   order: number[]
   attributes: Float32Array
 }
-export const bindings = new WeakMap<Geometry3D, FigureCloth3D>()
+const cloth = Symbol('figure cloth')
+export function bindCloth3D(geometry: Geometry3D, value: FigureCloth3D) {
+  Object.defineProperty(geometry, cloth, { value, configurable: true })
+}
 export function figureCloth3D(geometry: Geometry3D) {
-  return bindings.get(geometry)
+  return (geometry as { [cloth]?: FigureCloth3D })[cloth]
 }

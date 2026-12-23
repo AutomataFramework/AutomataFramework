@@ -11,7 +11,6 @@ import {
   hashState,
   qualityOf,
   recordPlay,
-  release,
   replayPlay,
   setFlag,
   step,
@@ -111,7 +110,7 @@ test('late trade, equipment and skill commands converge to the on-time confirmed
     expect(late.state.game.items).toEqual({ coin: 0, point: 0, ore: 0, stick: 0, axe: 1, pick: 1 })
     expect(replayPlay(game, late.play()).same).toBe(true)
   } finally {
-    release(late.context)
-    release(onTime.context)
+    late.context.destroy()
+    onTime.context.destroy()
   }
 })

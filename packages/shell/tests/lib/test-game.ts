@@ -118,7 +118,7 @@ const characterization: Plugin = {
       source.replace(
         anchor,
         `
-      Object.assign(window, { corpus: { game, stage, first, newState, step, recordPlay, replayPlay, hashState, run: job => provide(setup.own, job) } })
+      Object.assign(window, { corpus: { game, stage, first, newState: (game, start) => newState(game, start, setup.own), step, recordPlay: (game, start, about) => recordPlay(game, start, about, setup.own), replayPlay: (game, play) => replayPlay(game, play, setup.own), hashState } })
       return
       ${anchor}`,
       )

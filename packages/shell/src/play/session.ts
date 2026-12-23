@@ -4,14 +4,13 @@ import {
   type Controls,
   type Result,
   type Game,
-  type Context,
+  type SimulationHost,
   type OpenStage,
   type State,
   type Seat,
   createFeed,
   createSaves,
   newState,
-  provide,
   runReload,
   step,
   takeCheckpoint,
@@ -39,7 +38,7 @@ export function createSession<GameState>(
     playing?(): boolean
     game: Game<GameState>
     /** The game's own context: its inputs, its world and its renderer. */
-    own: Context
+    own: SimulationHost
     stage: Pick<
       Awaited<ReturnType<OpenStage>>,
       'canvas' | 'hudValues' | 'pointAt' | 'timeUpdate' | 'draw' | 'visibleArea' | 'rendererName'
@@ -76,7 +75,7 @@ export function createSession<GameState>(
   const begin = (seed: number): State<GameState> => {
     reloadDue = false
     const start = run.start(players(), seed, seats)
-    return set(provide(own, () => newState(game, start)))
+    return set(newState(game, start, own))
   }
   // The menu's likely pick made ready before its press (9-p b), only before any play: its state is `current` already.
   // `slot` is the save it was read from. Play takes it away; dropped, the menu's own game comes back (critic B, R1).
@@ -93,7 +92,7 @@ export function createSession<GameState>(
   const newest = (): string | undefined => saves.playable().toSorted((a, b) => b.savedAt - a.savedAt)[0]?.slot
 
   let current = begin(1)
-  const drawGame = (progress = 1) => provide(own, () => stage.draw(game, current, progress))
+  const drawGame = (progress = 1) => stage.draw(game, current, progress)
   const rounds = keepRounds({
     game,
     own,
@@ -120,13 +119,13 @@ export function createSession<GameState>(
       const taken = takePicture(stage.canvas, draw, undefined, stage.visibleArea())
       if (taken === undefined && !warned) {
         warned = true
-        const renderer = provide(own, () => {
+        const renderer = (() => {
           try {
             return stage.rendererName()
           } catch {
             return 'none'
           }
-        })
+        })()
         console.warn(`The game's picture could not be read for a save (renderer: ${renderer}); it is kept without one.`)
       }
       return taken
@@ -157,14 +156,14 @@ export function createSession<GameState>(
   function advance(): void {
     if (reloadDue) {
       reloadDue = false
-      provide(own, () => runReload(game, current))
+      runReload(game, current)
       takeCheckpoint(simulationOf(own))
       rounds.begin()
     }
     const playing = current.outcome === null
     const inputs = feed.next(real)
     rounds.note(inputs)
-    current = set(provide(own, () => step(game, current, inputs)))
+    current = set(step(game, current, inputs))
     played += 1
     playSaved.set(false)
     const marked = takeCheckpoint(simulationOf(own))
@@ -186,7 +185,7 @@ export function createSession<GameState>(
     const about = saves.aboutOf(which)
     const files = await run.readOf(run.episodeOf(about), false, () => saves.exportSlot(which))
     if (!files.ok) return files
-    const read = take(which) ? { ok: true as const, value: current } : provide(own, () => saves.read(which))
+    const read = take(which) ? { ok: true as const, value: current } : saves.read(which, own)
     if (!read.ok) return read
     retry.start(which)
     played = about.played ?? 0
@@ -286,7 +285,7 @@ export function createSession<GameState>(
       unready()
       const its = run.episodeOf(slot === undefined || !options.episodes ? undefined : saves.aboutOf(slot))
       if (!(await run.readOf(its, true)).ok || started) return
-      const made = slot === undefined ? { ok: true, value: begin(newSeed()) } : provide(own, () => saves.read(slot))
+      const made = slot === undefined ? { ok: true, value: begin(newSeed()) } : saves.read(slot, own)
       if (made.ok) [current, ready] = [set(made.value as State<GameState>), { slot }]
     },
     /** A ready pick goes (the saves, a setting, the language or the size changed): its press starts as any other. */

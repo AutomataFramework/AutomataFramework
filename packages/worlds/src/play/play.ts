@@ -44,9 +44,9 @@ export function createWorldPlay3D(): WorldPlay3D {
   return { respawn3D: null, checkpoint: null, fallAt: null, appearedAt: -ticksPerSecond }
 }
 
-function appear(play: WorldPlay3D, capsule: Capsule, position: Vector3D, tick: number) {
-  placeBody3D(capsule.id, position)
-  setBodyVelocity3D(capsule.id, origin)
+function appear(simulation: Simulation, play: WorldPlay3D, capsule: Capsule, position: Vector3D, tick: number) {
+  placeBody3D(simulation, capsule.id, position)
+  setBodyVelocity3D(simulation, capsule.id, origin)
   delete capsule.motion
   capsule.grounded = false
   capsule.steadyFrames = 0
@@ -58,6 +58,7 @@ function appear(play: WorldPlay3D, capsule: Capsule, position: Vector3D, tick: n
 }
 
 export function appearAt3D(
+  simulation: Simulation,
   play: WorldPlay3D,
   capsule: Capsule,
   scene: ResolvedScene3D,
@@ -78,7 +79,7 @@ export function appearAt3D(
   const hit = query.ground({ x, y: world[13]!, z }, 1e6, { skip: [capsule.id], mask: groundMask })
   if (!hit) return false
   const position = { x, y: hit.position3D.y + height / 2 + hoverHeight, z }
-  appear(play, capsule, position, tick)
+  appear(simulation, play, capsule, position, tick)
   play.respawn3D = position
   play.checkpoint = null
   const facing = cameraPosition3D
@@ -96,13 +97,13 @@ export function updateWorldPlay3D(
   { fallBelow = -10, mapPlane = { origin3D: origin, scale: 1 } }: { fallBelow?: number; mapPlane?: MapPlane } = {},
 ): void {
   const { tick } = state
-  const position = bodyPosition3D(capsule.id)
+  const position = bodyPosition3D(simulation, capsule.id)
   const first = !play.respawn3D
   play.respawn3D ??= { ...position }
   if (position.y < fallBelow) play.fallAt ??= tick
   else play.fallAt = null
   const fallen = play.fallAt !== null && tick - play.fallAt + 1 >= ticksFromSeconds(0.6)
-  if (fallen) appear(play, capsule, play.respawn3D, tick)
+  if (fallen) appear(simulation, play, capsule, play.respawn3D, tick)
   const safeUntil = play.appearedAt + ticksPerSecond
   if (tick < safeUntil) {
     life.health.safeUntil = Math.max(life.health.safeUntil, safeUntil)
@@ -112,7 +113,7 @@ export function updateWorldPlay3D(
     life.respawn = { level: levels.now, position2D: toMap2D(mapPlane, play.respawn3D) }
   if (tick === play.appearedAt) return simulation.trigger(Events.teleported, undefined)
   let gravity: number | undefined
-  for (const { area, body, phase } of touches3D()) {
+  for (const { area, body, phase } of touches3D(simulation)) {
     if (body !== capsule.id || phase === 'leave') continue
     const object = scene.objects.find((item) => item.id === area)
     const data = object?.components?.area3D as Area3D | undefined

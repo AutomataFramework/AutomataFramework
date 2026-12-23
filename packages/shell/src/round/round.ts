@@ -1,7 +1,7 @@
 import {
   simulationOf,
   type Ask,
-  type Context,
+  type SimulationHost,
   type Game,
   type Inputs,
   type Round,
@@ -11,7 +11,6 @@ import {
   takeFeedback,
   hashState,
   playSound,
-  provide,
   recordRound,
   seekRound,
   step,
@@ -45,7 +44,7 @@ function inputsAt(round: Round, tick: number): Inputs {
  */
 export function keepRounds<GameState>(options: {
   game: Game<GameState>
-  own: Context
+  own: SimulationHost
   on: boolean
   state: { get(): State<GameState>; set(next: State<GameState>): void }
 }) {
@@ -80,7 +79,7 @@ export function keepRounds<GameState>(options: {
       if (!options.on) return
       round = undefined
       hasReplay.set(false)
-      recording = provide(own, () => recordRound(state.get() as State<unknown>))
+      recording = recordRound(state.get() as State<unknown>)
     },
     note: (inputs: Inputs): void => recording?.note(structuredClone(inputs)),
     /** After each step of play, with whether it called `checkpoint()`; the round is kept once the game has an outcome. */
@@ -101,7 +100,7 @@ export function keepRounds<GameState>(options: {
       const seek = (tick: number): void => {
         invalidate()
         same = null
-        at(provide(own, () => seekRound(game, kept, tick)))
+        at(seekRound(game, kept, tick, own))
         takeFeedback(simulationOf(own))
       }
       return {
@@ -111,7 +110,7 @@ export function keepRounds<GameState>(options: {
         seek,
         step(): void {
           const inputs = inputsAt(kept, state.get().tick + 1)
-          at(provide(own, () => step(game, state.get(), inputs)))
+          at(step(game, state.get(), inputs))
           takeCheckpoint(simulationOf(own))
           if (state.get().tick < kept.last) return
           same = hashState(state.get() as State<unknown>) === kept.end?.hash

@@ -35,8 +35,10 @@ const origin = { x: 0, y: 0 }
 const lamp = { x: 9, y: 12 }
 const player = () => createLife(2, { level: 'yard', position2D: origin })
 beforeEach(() => {
-  takeCheckpoint(testSimulation())
-  takeFeedback(testSimulation())
+  const queueSimulation = testSimulation()
+
+  takeCheckpoint(queueSimulation)
+  takeFeedback(queueSimulation)
 })
 
 test('A11: swap at +21, finish at +42 and run urgent changes first in request order', () => {
@@ -157,13 +159,13 @@ test('A16: a once sign survives save and load and an always sign repeats only on
     2,
     6,
     ({ signs }) => expect(signs.inside).toBe('first'),
-    (from, until) => {
+    (from, until, simulation) => {
       const expected = [
         { words: 'hello', at: 1 },
         { words: 'again', at: 1 },
         { words: 'again', at: 4 },
       ].filter(({ at }) => at >= from && at < until)
-      expect(takeFeedback(testSimulation())).toEqual(
+      expect(takeFeedback(simulation)).toEqual(
         expected.map(({ words, at }) => ({ words, at, type: 'sign', ticks: 180 })),
       )
     },

@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { type Game, createRollbackSession, release, isDown, simulationOf } from '@automataframework/core'
+import { type Game, createRollbackSession, isDown, simulationOf } from '@automataframework/core'
 import { clientMessage as relay } from '@automataframework/rooms/protocol'
 import { clientMessage, serverMessage } from '../../../src/online/protocol.ts'
 
@@ -30,7 +30,7 @@ test('A second player’s held button survives a recovery frame through both wir
     expect(isDown(simulationOf(back.context)!, 'use', 1)).toBe(false)
     expect(back.context.masked).toEqual([[], ['use']])
   } finally {
-    release(session.context)
-    release(back.context)
+    session.context.destroy()
+    back.context.destroy()
   }
 })

@@ -9,8 +9,8 @@ import { vintageLook3D } from '@automataframework/3d/vintage'
 import type { course } from '../../capsule/src/course.ts'
 
 const wind = (tick: number) => 12 * Math.sin(tick * 0.07)
-const built = async (name: string) => new Uint8Array(await (await fetch('built/course/' + name)).arrayBuffer())
-export async function play(source: ReturnType<typeof course>) {
+export async function play(readAsset: Parameters<typeof course>[0], source: ReturnType<typeof course>) {
+  const built = async (name: string) => new Uint8Array(await (await readAsset('built/course/' + name)).arrayBuffer())
   const { game, aim, position, action, contact } = await source
   const lightField = studio.readLightField3D(await built('light.bin'))
   const shell = studio.readBuiltScene3D(await built('shell.glb'), { light: lightField })

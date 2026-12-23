@@ -2,7 +2,7 @@ import { testRenderer } from '../../../../../tests/lib/renderer.ts'
 // Criterion 11a: the film saves a picture of the moment shown, or the whole round as a video, through the one seam
 // for files (`Files`). Stand-ins here for the canvas, the game, the encoder and the host; the browsers' own encoding
 // is walked in `save-replay.spec.ts`.
-import { type Context, createContext, hasListener3D, listenFrom3D } from '@automataframework/core'
+import { type SimulationHost, createSimulationHost, hasListener3D, listenFrom3D } from '@automataframework/core'
 import { expect, test } from 'bun:test'
 import type { Files } from '../../../src/host/host.ts'
 import { createFilm } from '../../../src/film/film.ts'
@@ -17,7 +17,7 @@ class Plain {
 /** A stand-in round of `ticks` ticks from tick 100, a canvas, an encoder, and where the files go. */
 function standIn(
   options: {
-    own?: Context
+    own?: SimulationHost
     draw?: () => void
     sandboxed?: boolean
     ticks?: number
@@ -247,7 +247,7 @@ test('a turn during finalization discards the completed bytes', async () => {
 })
 
 test('CAM-52 a film consumes the game listener after every draw, including the last', async () => {
-  const own = createContext()
+  const own = createSimulationHost()
   const pending: boolean[] = []
   const renderer = await testRenderer(own)
   const listen = () => listenFrom3D(renderer, { x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: -1 }, { x: 0, y: 1, z: 0 })

@@ -1,5 +1,5 @@
 import { type MapStore, map } from 'nanostores'
-import { type Context, context, partOf } from './context.ts'
+import { type SimulationHost } from './host.ts'
 
 /**
  * A game's own state that is not things (the score, a timer, the phase): one Nano Stores `map` per running game.
@@ -11,14 +11,8 @@ export type GameStore<GameState> = unknown extends GameState
     MapStore<any>
   : MapStore<GameState extends object ? GameState : Record<string, never>>
 
-const key = Symbol('game store')
-
-/**
- * The store of the game in `own`. It lives in the game's context, so two games on one page never share it, and a new
- * game in the same context keeps it: a listener stays on it across new games and loads.
- */
-export const storeOf = (own: Context = context()): MapStore<Record<string, unknown>> =>
-  partOf(key, () => map<Record<string, unknown>>({}), own)
+export const storeOf = (own: SimulationHost): MapStore<Record<string, unknown>> =>
+  (own.store ??= map<Record<string, unknown>>({}))
 
 /**
  * Puts `store` on `state` out of its JSON, as `withWorld` does for the world, and makes `state.game` read it (Facade):
@@ -27,7 +21,7 @@ export const storeOf = (own: Context = context()): MapStore<Record<string, unkno
  */
 export function withStore<StateObject extends { game: unknown }>(
   state: StateObject,
-  store: MapStore<Record<string, unknown>> = storeOf(),
+  store: MapStore<Record<string, unknown>>,
 ): StateObject & { readonly store: MapStore<Record<string, unknown>> } {
   // An own data property, from `init` or a game's `{ ...state }` copy; a getter already on the store reads it as is.
   store.set(state.game as Record<string, unknown>)

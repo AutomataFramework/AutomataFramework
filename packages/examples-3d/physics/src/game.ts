@@ -17,7 +17,7 @@ export function physicsGame(
 ): core.GameDefinition<State> {
   const { size, center } = crate.collision
   const box = { shape: 'box' as const, size3D: at(...size), position3D: at(...center), bounce: 0.52 }
-  function drop(game: State) {
+  function drop(simulation: core.Simulation, game: State) {
     const index = game.bodies++
     const { asset, position3D, turn } = assets[index % assets.length]!
     const [x, y, z] = position3D
@@ -27,13 +27,13 @@ export function physicsGame(
     const height = index < 4 ? 1.6 : index < 6 ? 2.95 : 4.15
     const rotation = { ...at(0, Math.sin(angle)), w: Math.cos(angle) }
     const body = { type: 'dynamic' as const, lockRotation: true, shapes }
-    physics.addBody3D('load' + index, body, at(x, y! + height, z), rotation)
+    physics.addBody3D(simulation, 'load' + index, body, at(x, y! + height, z), rotation)
     game.status = 'statusDrop'
   }
-  function reset(game: State) {
-    while (game.bodies) physics.removeBody3D('load' + --game.bodies)
+  function reset(simulation: core.Simulation, game: State) {
+    while (game.bodies) physics.removeBody3D(simulation, 'load' + --game.bodies)
     Object.assign(game, initial())
-    while (game.bodies < assets.length) drop(game)
+    while (game.bodies < assets.length) drop(simulation, game)
     game.status = 'statusReset'
   }
 
@@ -42,11 +42,11 @@ export function physicsGame(
     traits: [],
     kinds: [],
     versions: [],
-    start() {
+    start(_start, simulation) {
       for (const { id, shapes } of bodies)
-        if (!assets.some((item) => item.id === id)) physics.addBody3D(id, { type: 'fixed', shapes }, at())
+        if (!assets.some((item) => item.id === id)) physics.addBody3D(simulation, id, { type: 'fixed', shapes }, at())
       const game = initial()
-      reset(game)
+      reset(simulation, game)
       return game
     },
     systems: {
@@ -54,9 +54,9 @@ export function physicsGame(
         (simulation) => {
           const { state } = simulation
           const game = state.game
-          if (core.wasPressed(simulation, 'reset')) reset(game)
+          if (core.wasPressed(simulation, 'reset')) reset(simulation, game)
           if (core.wasPressed(simulation, 'drop')) {
-            if (game.bodies < 10) drop(game)
+            if (game.bodies < 10) drop(simulation, game)
             if (game.bodies === 10) game.status = 'statusFull'
           }
           if (core.wasPressed(simulation, 'recenter')) game.yaw = game.pitch = game.speed.x = game.speed.y = 0

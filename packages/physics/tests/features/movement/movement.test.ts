@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { createContext, provide, release, newState, step, ticksPerSecond, type Vector3D } from '@automataframework/core'
+import { createSimulationHost, newState, step, ticksPerSecond, type Vector3D } from '@automataframework/core'
 import {
   addBody3D,
   bodyVelocity3D,
@@ -20,41 +20,42 @@ import { start, idle, point } from '../../lib/physics.ts'
 const rules = movement3D({}).movement
 const right = { x: 1, y: 0, z: 0 }
 const rest = { x: -3, y: 1.1, z: 0 }
-const speed = () => bodyVelocity3D('player')
-const position = () => bodyPosition3D('player')
-type Input = Parameters<typeof moveFloatingCapsule3D>[1]
+const speed = (own: import('@automataframework/core').SimulationHost) => bodyVelocity3D(own, 'player')
+const position = (own: import('@automataframework/core').SimulationHost) => bodyPosition3D(own, 'player')
+type Input = Parameters<typeof moveFloatingCapsule3D>[2]
 function run(
-  check: (advance: (ticks: number, input?: Partial<Input>, settings?: MovementSettings3D) => FloatingCapsule3D) => void,
+  check: (
+    advance: (ticks: number, input?: Partial<Input>, settings?: MovementSettings3D) => FloatingCapsule3D,
+    own: import('@automataframework/core').SimulationHost,
+  ) => void,
   origin: Vector3D = rest,
 ) {
-  const own = createContext()
+  const own = createSimulationHost()
   try {
-    provide(own, () => {
-      const game = groundGame(origin)
-      let state = newState(game, start)
-      let input: Input, settings: MovementSettings3D | undefined
-      const hover = game.update!
-      game.update = (current, inputs, simulation) => {
-        hover(current, inputs, simulation)
-        moveFloatingCapsule3D(current.game, input, current.tick, settings)
-        return current
-      }
-      check((ticks, controls, options) => {
-        input = { direction3D: point(0), jumpPressed: false, jumpHeld: false, sprint: false, ...controls }
-        settings = options
-        for (let index = 0; index < ticks; index++) state = step(game, state, [idle, idle])
-        return state.game
-      })
-    })
+    const game = groundGame(origin)
+    let state = newState(game, start, own)
+    let input: Input, settings: MovementSettings3D | undefined
+    const hover = game.update!
+    game.update = (current, inputs, simulation) => {
+      hover(current, inputs, simulation)
+      moveFloatingCapsule3D(simulation, current.game, input, current.tick, settings)
+      return current
+    }
+    check((ticks, controls, options) => {
+      input = { direction3D: point(0), jumpPressed: false, jumpHeld: false, sprint: false, ...controls }
+      settings = options
+      for (let index = 0; index < ticks; index++) state = step(game, state, [idle, idle])
+      return state.game
+    }, own)
   } finally {
-    release(own)
+    own.destroy()
   }
 }
 
 test('PHY-35 turning takes the short arc and stops exactly on target', () => {
   const reverse: number[] = []
   for (let repeat = 0; repeat < 2; repeat++)
-    run((advance) => {
+    run((advance, _own) => {
       for (let tick = 1; tick <= 7; tick++)
         expect(advance(1, { direction3D: right }).facing3D.x).toBeCloseTo(Math.sin((tick * 12 * Math.PI) / 180), 6)
       expect(advance(1, { direction3D: right }).facing3D).toEqual(right)
@@ -64,39 +65,40 @@ test('PHY-35 turning takes the short arc and stops exactly on target', () => {
   expect(Math.abs(reverse[0]!)).toBeGreaterThan(0)
 })
 test('PHY-36 accelerate, stop, sprint and steer in the air', () => {
-  run((advance) => {
+  run((advance, own) => {
     advance(8)
     const push = { direction3D: right }
     advance(7, push)
-    expect(speed().x).toBeLessThan(5)
+    expect(speed(own).x).toBeLessThan(5)
     advance(1, push)
-    expect(speed().x).toBe(5)
+    expect(speed(own).x).toBe(5)
     advance(5)
-    expect(speed().x).toBeGreaterThan(0)
+    expect(speed(own).x).toBeGreaterThan(0)
     advance(1)
-    expect(speed().x).toBeCloseTo(0, 5)
+    expect(speed(own).x).toBeCloseTo(0, 5)
     advance(12, { ...push, sprint: true })
-    expect(speed().x).toBe(7.5)
-    placeBody3D('player', point(5))
-    setBodyVelocity3D('player', point(0))
+    expect(speed(own).x).toBe(7.5)
+    placeBody3D(own, 'player', point(5))
+    setBodyVelocity3D(own, 'player', point(0))
     advance(1, push)
-    expect(speed().x).toBeCloseTo((rules.acceleration * rules.airSteer) / ticksPerSecond)
+    expect(speed(own).x).toBeCloseTo((rules.acceleration * rules.airSteer) / ticksPerSecond)
   })
 })
 test('PHY-36 a push cannot climb a 50 degree slope', () => {
   run(
-    (advance) => {
+    (advance, own) => {
       const angle = (25 * Math.PI) / 180
       addBody3D(
+        own,
         'steep',
         { type: 'fixed', shapes: [{ shape: 'box', size3D: { x: 8, y: 1, z: 4 } }] },
         { x: 10, y: -0.5 / Math.cos(2 * angle), z: 0 },
         { x: 0, y: 0, z: Math.sin(angle), w: Math.cos(angle) },
       )
       advance(20)
-      const before = position().y
+      const before = position(own).y
       advance(30, { direction3D: right })
-      expect(position().y).toBeLessThanOrEqual(before + 0.01)
+      expect(position(own).y).toBeLessThanOrEqual(before + 0.01)
     },
     { x: 10, y: 1.34, z: 0 },
   )
@@ -104,29 +106,29 @@ test('PHY-36 a push cannot climb a 50 degree slope', () => {
 const jump = { jumpPressed: true, jumpHeld: true }
 test('PHY-37 coyote and buffered presses include the last allowed tick', () => {
   for (const late of [0, 1]) {
-    run((advance) => {
+    run((advance, own) => {
       advance(8)
-      placeBody3D('player', point(5))
+      placeBody3D(own, 'player', point(5))
       advance(rules.coyoteTicks - 1 + late)
       advance(1, jump)
-      expect(speed().y > 5).toBe(!late)
+      expect(speed(own).y > 5).toBe(!late)
     })
-    run((advance) => {
+    run((advance, own) => {
       advance(1, jump)
       advance(rules.jumpBufferTicks - 4 + late)
-      placeBody3D('player', rest)
-      setBodyVelocity3D('player', point(0))
+      placeBody3D(own, 'player', rest)
+      setBodyVelocity3D(own, 'player', point(0))
       advance(4, { jumpHeld: true })
-      expect(speed().y > 5).toBe(!late)
+      expect(speed(own).y > 5).toBe(!late)
     }, point(5))
   }
 })
 test('PHY-37 only one extra jump is available', () => {
-  run((advance) => {
+  run((advance, own) => {
     advance(8)
     for (const allowed of [true, true, false]) {
       advance(1, jump, { airJumps: 1 })
-      expect(speed().y > 6).toBe(allowed)
+      expect(speed(own).y > 6).toBe(allowed)
       advance(10, { jumpHeld: true })
     }
   })
@@ -137,9 +139,9 @@ test('PHY-38 only a real fall after appearance records a landing for one tick', 
     [1, 0],
     [1, 100],
   ] as const)
-    run((advance) => {
+    run((advance, own) => {
       advance(35)
-      placeBody3D('player', { ...rest, y: rest.y + drop })
+      placeBody3D(own, 'player', { ...rest, y: rest.y + drop })
       const events = []
       for (let tick = 0; tick < 60; tick++) {
         const event = advance(1, {}, { appearTicks: grace }).landed
@@ -155,11 +157,11 @@ test('PHY-38 only a real fall after appearance records a landing for one tick', 
 })
 function flight(held: number, options: MovementSettings3D = {}) {
   const heights: number[] = []
-  run((advance) => {
+  run((advance, own) => {
     advance(8)
     for (let tick = 0; tick < 100; tick++) {
       advance(1, { jumpPressed: tick === 0, jumpHeld: tick < held }, options)
-      heights.push(position().y - rest.y)
+      heights.push(position(own).y - rest.y)
     }
   })
   const peak = Math.max(...heights)
@@ -179,8 +181,9 @@ test('PHY-39 a shallow corner yields but deeper corners block the head', () => {
     [0.2, 0.12],
     [0.1, 0],
   ] as const)
-    run((advance) => {
+    run((advance, own) => {
       addBody3D(
+        own,
         'roof',
         { type: 'fixed', shapes: [{ shape: 'box', size3D: { x: 2, y: 1, z: 3 } }] },
         { x: rest.x + 1.3 - clip, y: 2.7, z: 0 },
@@ -188,18 +191,18 @@ test('PHY-39 a shallow corner yields but deeper corners block the head', () => {
       advance(8)
       advance(1, jump, { cornerNudge: nudge })
       advance(10, { jumpHeld: true }, { cornerNudge: nudge })
-      expect(position().y > 1.95).toBe(clip < nudge)
+      expect(position(own).y > 1.95).toBe(clip < nudge)
     })
 })
 test('PHY-40 lean follows the ramp, respects its cap and needs two rays', () => {
   run(
-    (advance) => {
+    (advance, own) => {
       for (const limit of [20, 6]) {
         const capsule = advance(45, {}, { leanMost: limit })
         const tilt = (2 * Math.acos(capsuleRotation3D(capsule).w) * 180) / Math.PI
         expect(tilt).toBeCloseTo(Math.min(limit, 10), 1)
       }
-      placeBody3D('player', { x: 0.15, y: 1.1, z: 0 })
+      placeBody3D(own, 'player', { x: 0.15, y: 1.1, z: 0 })
       const edge = advance(1)
       expect(edge.hits).toBe(1)
       expect(capsuleRotation3D(edge).w).toBeCloseTo(1)
@@ -208,10 +211,10 @@ test('PHY-40 lean follows the ramp, respects its cap and needs two rays', () => 
   )
 })
 test('PHY-40 only airborne capsules mark reachable ground below', () => {
-  run((advance) => {
-    const query = worldQuery3D()
-    expect(landingMark3D(advance(8), query)).toBeNull()
-    expect(landingMark3D(advance(1, jump), query)?.ground).toBe('flat')
-    expect(landingMark3D(advance(1, jump, { markReach: 0 }), query)).toBeNull()
+  run((advance, own) => {
+    const query = worldQuery3D(own)
+    expect(landingMark3D(own, advance(8), query)).toBeNull()
+    expect(landingMark3D(own, advance(1, jump), query)?.ground).toBe('flat')
+    expect(landingMark3D(own, advance(1, jump, { markReach: 0 }), query)).toBeNull()
   })
 })

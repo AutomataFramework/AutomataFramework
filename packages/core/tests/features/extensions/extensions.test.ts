@@ -4,7 +4,7 @@ import {
   type Extension,
   type LinkCheck,
   actionCatalog,
-  createContext,
+  createSimulationHost,
   kindsOf,
   loadGame,
   replaceContent,
@@ -85,7 +85,7 @@ test('extension schemas and every link check run on load and live edits', async 
   })
   const extension = { name: 'things', kinds: { thing: z.object({ value: z.number() }) }, links: [link('a'), link('b')] }
   const manifest = { ...game, extensions: ['things'], content: [{ id: 'one', kind: 'thing', path: 'one.json' }] }
-  const own = createContext()
+  const own = createSimulationHost()
   const result = await loadGame(async (path) => (path === 'automata.json' ? JSON.stringify(manifest) : file(1)), own, {
     extensions: [extension],
   })
@@ -96,8 +96,8 @@ test('extension schemas and every link check run on load and live edits', async 
 })
 
 test('two contexts keep different schemas and collect all live link failures', async () => {
-  const strict = createContext()
-  const plain = createContext()
+  const strict = createSimulationHost()
+  const plain = createSimulationHost()
   const content = [{ id: 'one', kind: 'thing', path: 'one.json' }]
   const links = ['first', 'second'].map((message): LinkCheck => ({
     kind: 'thing',

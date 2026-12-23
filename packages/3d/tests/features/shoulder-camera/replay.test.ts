@@ -1,8 +1,6 @@
 import { expect, test } from 'bun:test'
 import {
-  createContext,
-  provide,
-  release,
+  createSimulationHost,
   setMotion,
   motionLevel,
   hashState,
@@ -32,39 +30,37 @@ test('CAM-22 and CAM-24 yard replay, save, rollback and motion levels agree', as
     },
   ])
   function record(level: 0 | 2) {
-    const own = createContext()
+    const own = createSimulationHost()
     try {
-      return provide(own, () => {
-        setMotion(level)
-        const recording = recordPlay(game, { players: 1, seed: 17 })
-        const saves: Serialized<ReturnType<typeof game.init>>[] = []
-        const hashes = inputs.map((frame) => {
-          const state = recording.push(frame)
-          shoulderShot3D(state.game.camera, undefined, motionLevel())
-          if (state.tick === 300 || state.tick === 584 || state.tick === 592)
-            saves.push(structuredClone(serialize(state)))
-          return hashState(state)
-        })
-        const play = recording.finish()
-        expect(replayPlay(game, play).same).toBe(true)
-        expect(saves).toHaveLength(3)
-        expect(saves[1]!.game.camera.speed.x).toBeGreaterThan(0)
-        expect(saves[2]!.game.camera.center).not.toBeNull()
-        expect(saves[2]!.game.camera.leadZ.velocity).not.toBe(0)
-        for (const saved of saves) {
-          const loaded = restoreState<ReturnType<typeof game.init>>(JSON.parse(JSON.stringify(saved)))
-          if (!loaded.ok) throw new Error(loaded.missing)
-          let state = loaded.state
-          for (const frame of inputs.slice(state.tick)) {
-            state = step(game, state, frame)
-            if (state.tick === saved.tick + 8) expect(hashState(state)).toBe(hashes[state.tick - 1]!)
-          }
-          expect(hashState(state)).toBe(play.end.hash)
-        }
-        return hashes
+      setMotion(level, own)
+      const recording = recordPlay(game, { players: 1, seed: 17 }, undefined, own)
+      const saves: Serialized<ReturnType<typeof game.init>>[] = []
+      const hashes = inputs.map((frame) => {
+        const state = recording.push(frame)
+        shoulderShot3D(state.game.camera, undefined, motionLevel(own))
+        if (state.tick === 300 || state.tick === 584 || state.tick === 592)
+          saves.push(structuredClone(serialize(state)))
+        return hashState(state)
       })
+      const play = recording.finish()
+      expect(replayPlay(game, play, own).same).toBe(true)
+      expect(saves).toHaveLength(3)
+      expect(saves[1]!.game.camera.speed.x).toBeGreaterThan(0)
+      expect(saves[2]!.game.camera.center).not.toBeNull()
+      expect(saves[2]!.game.camera.leadZ.velocity).not.toBe(0)
+      for (const saved of saves) {
+        const loaded = restoreState<ReturnType<typeof game.init>>(JSON.parse(JSON.stringify(saved)), own)
+        if (!loaded.ok) throw new Error(loaded.missing)
+        let state = loaded.state
+        for (const frame of inputs.slice(state.tick)) {
+          state = step(game, state, frame)
+          if (state.tick === saved.tick + 8) expect(hashState(state)).toBe(hashes[state.tick - 1]!)
+        }
+        expect(hashState(state)).toBe(play.end.hash)
+      }
+      return hashes
     } finally {
-      release(own)
+      own.destroy()
     }
   }
   expect(record(2)).toEqual(record(0))

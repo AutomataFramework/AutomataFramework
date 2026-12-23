@@ -1,4 +1,4 @@
-import { type Context, type Inputs, context, partOf } from '../world/context.ts'
+import { type SimulationHost, type SystemTimes, type Inputs, hostOf } from '../world/host.ts'
 import type { State } from '../world/types.ts'
 
 /**
@@ -209,22 +209,13 @@ type Ordered = Pick<SystemSet<never>, 'name' | 'before' | 'after'>
 const orderKey = Symbol('set order')
 
 /** Times per group and per set (`?debug`), in milliseconds, kept only when a clock is given. */
-export type SystemTimes = { groups: Map<string, number>; sets: Map<string, number>; named: Map<string, number> }
-type Timing = { clock: (() => number) | undefined; times: SystemTimes }
-const timingKey = Symbol('system times')
-const timingOf = (own: Context): Timing =>
-  partOf<Timing>(
-    timingKey,
-    () => ({ clock: undefined, times: { groups: new Map(), sets: new Map(), named: new Map() } }),
-    own,
-  )
-
+export type { SystemTimes } from '../world/host.ts'
 /**
  * Runs `work` and gives back what it gives. With `?debug` on, it also keeps how long it took under `name`, so a slow
  * part of a system (finding a path, building a level) shows in the debug window next to the systems' times.
  */
-export function timed<Result>(name: string, work: () => Result): Result {
-  const { clock, times } = timingOf(context())
+export function timed<Result>(simulation: { readonly state: object }, name: string, work: () => Result): Result {
+  const { clock, times } = hostOf(simulation.state).timing
   if (!clock) return work()
   const begun = clock()
   const result = work()
@@ -236,8 +227,8 @@ export function timed<Result>(name: string, work: () => Result): Result {
  * Starts timing the game's groups and sets with `clock` (such as `performance.now`), for `?debug`. Core keeps no
  * clock of its own, so a game in Node never reads one. Gives back the last times, read fresh each call.
  */
-export function timeSystems(clock: () => number, own: Context = context()): () => SystemTimes {
-  const timing = timingOf(own)
+export function timeSystems(clock: () => number, own: SimulationHost): () => SystemTimes {
+  const timing = own.timing
   timing.clock = clock
   return () => timing.times
 }
@@ -252,13 +243,17 @@ export function runGroup<GameState, Owner>(
 ): void {
   const sets = systems?.[group]
   if (sets === undefined || sets.length === 0) return
-  const sortedLists = partOf(orderKey, () => new WeakMap<Ordered[], SystemSet<GameState, Owner>[]>())
+  const own = hostOf(state)
+  const sortedLists =
+    (own.parts.get(orderKey) as WeakMap<Ordered[], SystemSet<GameState, Owner>[]> | undefined) ??
+    new WeakMap<Ordered[], SystemSet<GameState, Owner>[]>()
+  own.parts.set(orderKey, sortedLists)
   let sorted = sortedLists.get(sets)
   if (sorted === undefined) {
     sorted = ordered(group, sets)
     sortedLists.set(sets, sorted)
   }
-  const { clock, times } = timingOf(context())
+  const { clock, times } = own.timing
   const groupBegun = clock?.() ?? 0
   for (const one of sorted) {
     if (one.when !== undefined && !one.when(state)) {

@@ -6,9 +6,8 @@ import { yaw3D } from '../../../src/scene.ts'
 import {
   defaultBindings,
   type Controls,
-  createContext,
+  createSimulationHost,
   newState,
-  provide,
   step,
   ticksFromSeconds,
   type PlayerInput,
@@ -74,10 +73,11 @@ async function start() {
   const game = cameraYard(await loadPhysics3D(), (value) => {
     fieldOfView = value
   })
-  const own = createContext()
-  const stage = await provide(own, () =>
-    fixtureStage()({ manifest, parent: document.body, pixelArt: false, read: async () => new Blob() }),
-  )
+  const own = createSimulationHost()
+  const stage = await fixtureStage(
+    undefined,
+    own,
+  )({ manifest, parent: document.body, pixelArt: false, read: async () => new Blob() })
   const bindings: Controls = {
     format: 1,
     id: 'yard',
@@ -105,9 +105,9 @@ async function start() {
   const fit = () => stage.fit(innerWidth, innerHeight)
   window.addEventListener('resize', fit)
   fit()
-  let state = provide(own, () => newState(game, { players: 1, seed: 1 }))
+  let state = newState(game, { players: 1, seed: 1 }, own)
   const advance = () => {
-    state = provide(own, () => step(game, state, [controls(input.real()[0]!)]))
+    state = step(game, state, [controls(input.real()[0]!)])
   }
   const draw = () => stage.draw(game, state)
   advance()
@@ -134,7 +134,7 @@ async function start() {
     const { owner, width, height } = await stage.readTargets3D()
     return {
       middle: owner[Math.floor(height / 2) * width + Math.floor(width / 2)]!,
-      z: provide(own, () => bodyPosition3D('player').z),
+      z: bodyPosition3D(own, 'player').z,
       pivot: state.game.camera.pivot3D.z,
       tier: state.game.camera.tier,
     }

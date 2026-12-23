@@ -4,6 +4,7 @@ import { problem } from '../kinds/problems.ts'
 import type { Seat } from '../input/seats.ts'
 import type { Start, State } from '../runtime/game.ts'
 import { type Serialized, restoreState, serialize } from '../runtime/serialize.ts'
+import { createSimulationHost, type SimulationHost } from '../world/host.ts'
 import { newest, upgrade } from '../content/upgrade.ts'
 import { type Earlier, type SlotState, createEarlier } from './earlier.ts'
 import { keptPicture, keptPlayed } from './picture.ts'
@@ -102,9 +103,9 @@ const noSlot = (slot: string): Result<never> =>
   fail([problem(label(slot), 1, `There is no save slot "${slot}".`, `Use one of: ${slots.join(', ')}.`)])
 
 /** A saved state back into a running one (`restoreState`): its things into the running game's world, its game state into its store. */
-function rebuild(slot: string, saved: Record<string, unknown>): Result<State<unknown>> {
+function rebuild(slot: string, saved: Record<string, unknown>, own: SimulationHost): Result<State<unknown>> {
   // A press, or a checkpoint not yet saved, made before the load never counts after it (`restoreState` sees to it).
-  const back = restoreState(saved as Serialized<unknown>)
+  const back = restoreState(saved as Serialized<unknown>, own)
   if (!back.ok)
     return fail([
       problem(
@@ -120,9 +121,15 @@ function rebuild(slot: string, saved: Record<string, unknown>): Result<State<unk
 
 /**
  * The save slots of one game. `version` is the game's own version (`Game.version`): a save from an older one is moved
- * forward by the game's steps (`addVersionStep`), and one from a newer one is refused.
+ * forward by the plan's version steps, and one from a newer one is refused.
  */
-export function createSaves(store: KeyValue, gameId: string, now: () => number, version = 1) {
+export function createSaves(
+  store: KeyValue,
+  gameId: string,
+  now: () => number,
+  version = 1,
+  host = createSimulationHost(),
+) {
   const keyOf = (slot: string): string => `automata:${gameId}:save:${slot}`
 
   const stored = (slot: string): string | null => {
@@ -153,10 +160,11 @@ export function createSaves(store: KeyValue, gameId: string, now: () => number, 
     } catch {
       return damaged(slot)
     }
-    const upgraded = upgrade('save', json)
+    const upgrades = host.plan?.kinds.get('save')?.upgrades
+    const upgraded = upgrade('save', json, upgrades)
     if (!upgraded.ok) {
       const format = (json as { format?: unknown } | null)?.format
-      return { ...upgraded, newer: Number.isInteger(format) && (format as number) > newest('save') }
+      return { ...upgraded, newer: Number.isInteger(format) && (format as number) > newest(upgrades) }
     }
     // A newer version of this game may have changed what a save holds, so it is newer before its shape is checked.
     const { game: savedFor, version: savedAt } = upgraded.value as { game?: unknown; version?: unknown }
@@ -170,16 +178,22 @@ export function createSaves(store: KeyValue, gameId: string, now: () => number, 
     // A save from a newer version fails here, so `list`, `read` and `importInto` all leave it out alike.
     const was = checked.data.version ?? 1
     const { game: savedGame, entities } = checked.data.state
-    const moved = moveSaveForward(gameId, { game: savedGame, entities: entities ?? [] }, was, version, where)
+    const moved = moveSaveForward(
+      host.plan?.versions ?? [],
+      { game: savedGame, entities: entities ?? [] },
+      was,
+      version,
+      where,
+    )
     if (!moved.ok) return { ...moved, newer: true }
     const carried =
       checked.data.carried === undefined
         ? ok(undefined)
-        : moveForward(gameId, 'carry', checked.data.carried, was, version, where)
+        : moveForward(host.plan?.versions ?? [], 'carry', checked.data.carried, was, version, where)
     if (!carried.ok) return { ...carried, newer: true }
     const plus = checked.data.plus
     if (plus?.kept !== undefined) {
-      const kept = moveForward(gameId, 'plus', plus.kept, was, version, where)
+      const kept = moveForward(host.plan?.versions ?? [], 'plus', plus.kept, was, version, where)
       if (!kept.ok) return { ...kept, newer: true }
       plus.kept = kept.value
     }
@@ -348,13 +362,13 @@ export function createSaves(store: KeyValue, gameId: string, now: () => number, 
         played: keptPlayed(file.value.played) ?? file.value.tick,
       }
     },
-    read(slot: string): Result<State<unknown>> {
+    read(slot: string, own = host): Result<State<unknown>> {
       if (!known(slot)) return noSlot(slot)
       const text = stored(slot)
       if (text === null)
         return fail([problem(label(slot), 1, 'Nothing is saved here yet.', 'Pick a slot that has a save.')])
       const file = parse(slot, text)
-      return file.ok ? rebuild(slot, file.value.state) : file
+      return file.ok ? rebuild(slot, file.value.state, own) : file
     },
     /** The slot's save as plain JSON text, for a person to keep; empty when the slot holds nothing. */
     exportSlot(slot: string): string {

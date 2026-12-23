@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { type PlayerInput, createRollbackSession, position2D, release } from '../../../src/index.ts'
+import { type PlayerInput, createRollbackSession, position2D } from '../../../src/index.ts'
 
 const input = (): PlayerInput => ({ down: ['jump'], sticks: { move: [1, 0] }, early: { jump: 3 } })
 function change(actions: PlayerInput) {
@@ -44,5 +44,5 @@ test('sent, received and simulated inputs cannot rewrite a correction or its sna
   saved.state.entities!.length = 0
   expect(session.capture().now).toEqual([input(), input()])
   expect(session.capture().state.entities).toHaveLength(1)
-  release(session.context)
+  session.context.destroy()
 })

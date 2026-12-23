@@ -1,10 +1,8 @@
 import { expect, test } from 'bun:test'
 import { createHash } from 'node:crypto'
 import {
-  createContext,
+  createSimulationHost,
   newState,
-  provide,
-  release,
   springToward,
   ticksPerSecond,
   type WorldQuery3D,
@@ -41,31 +39,30 @@ function solve(input: PoseIntent3D = intent, query = ramp, skeleton: Rig3D = rig
   return { state, layer, matrices, joint }
 }
 test('PHY-84 stepFigures3D accepts the layer and poseFigure3D can write into a fresh buffer', () => {
-  const own = createContext()
+  const own = createSimulationHost()
   try {
     giveFigures3D(new Map([['hero', { id: 'hero', surface: 'mesh', model: 'body', rig, clips }]]), own)
-    provide(own, () => {
-      const layer: PoseLayer3D = poseSolverLayer3D(intent, ramp, createPoseSolver3D())
-      const { world } = newState(
-        {
-          init(_, scene) {
-            spawnFigure3D(scene, 'hero')
-            return 0
-          },
-          update: (state) => state,
-          draw() {},
+    const layer: PoseLayer3D = poseSolverLayer3D(intent, ramp, createPoseSolver3D())
+    const { world } = newState(
+      {
+        init(_, scene) {
+          spawnFigure3D(scene, 'hero')
+          return 0
         },
-        { players: 1, seed: 1 },
-      )
-      stepFigures3D(world, () => [layer])
-      const previous = Object.freeze(world.queryFirst(pose3D)!.get(pose3D)!.matrices)
-      const next: number[] = []
-      poseFigure3D(rig, [layer], root, next)
-      expect(previous.length).toBe(rig.joints.length * 16)
-      expect(next).not.toEqual(previous)
-    })
+        update: (state) => state,
+        draw() {},
+      },
+      { players: 1, seed: 1 },
+      own,
+    )
+    stepFigures3D(world, () => [layer])
+    const previous = Object.freeze(world.queryFirst(pose3D)!.get(pose3D)!.matrices)
+    const next: number[] = []
+    poseFigure3D(rig, [layer], root, next)
+    expect(previous.length).toBe(rig.joints.length * 16)
+    expect(next).not.toEqual(previous)
   } finally {
-    release(own)
+    own.destroy()
   }
 })
 test('PHY-85 plants, tilts and drops by the longer leg shortfall within the cap', () => {

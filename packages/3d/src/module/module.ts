@@ -1,3 +1,5 @@
+import { rig3D } from '../rig/rig.ts'
+import { pose3D, clips3D } from '../rig/pose.ts'
 import { group, rendererShared, type Module, type Renderer, type RendererKey } from '@automataframework/core'
 import { z } from 'zod'
 import { commands3D, drawScene3D } from '../draw/commands.ts'
@@ -84,6 +86,7 @@ export function module3D(options: ModuleOptions3D): Module {
       if (!options.looks.length) throw Error('Give module3D at least one look.')
       engine
         .kinds(...kinds)
+        .traits(rig3D, pose3D, clips3D)
         .shared(render3D, commands3D)
         .systems({
           onPrepare: [group('begin 3D', [(_simulation, renderer) => begin(renderer)], { before: ['*'] })],

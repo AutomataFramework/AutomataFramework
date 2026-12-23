@@ -8,6 +8,9 @@ import type { ScheduleName, TickPhase } from '../schedule/compile.ts'
 import type { LegacySystems } from '../schedule/system-groups.ts'
 import type { Start, State } from '../world/types.ts'
 import type { NamedTrait } from '../world/traits.ts'
+import type { SimulationHost } from '../world/host.ts'
+import type { VersionStep } from '../world/versions.ts'
+export type { VersionStep }
 
 export type Json = null | boolean | number | string | readonly Json[] | { readonly [key: string]: Json }
 export type PlainData<Value> = Value extends null | undefined | boolean | number | string
@@ -69,6 +72,8 @@ export type SimulationView<GameState = unknown> = Reading & {
   shared<Value>(key: SharedKey<Value>): DeepReadonly<Value>
 }
 export type RendererOptions = {
+  now?(): number
+  readonly host?: SimulationHost
   readonly parent: HTMLElement
   readonly canvas?: HTMLCanvasElement
   readonly manifest?: Manifest
@@ -111,11 +116,6 @@ export type Systems<GameState = unknown> = LegacySystems<GameState, Simulation<G
   onTick?: SystemList<TickSystem<GameState>>
   onPrepare?: SystemList<PrepareSystem<GameState>>
   onDraw?: SystemList<DrawSystem>
-}
-export type VersionStep = {
-  part: 'game' | 'carry' | 'plus' | 'world'
-  from: number
-  step(value: unknown): unknown
 }
 export type Module = {
   readonly name: string

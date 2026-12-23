@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import { atom } from 'nanostores'
-import { type Game, createContext, createFeed, newState, provide } from '@automataframework/core'
+import { type Game, createSimulationHost, createFeed, newState } from '@automataframework/core'
 import { playInput } from '../../../src/play-input/input.ts'
 import { createEvents } from '../../../src/events/bus.ts'
 import { wireGame } from '../../../src/game-port/game.ts'
@@ -60,9 +60,9 @@ test('CAM-30 only an unexpected lock loss during play pauses', () => {
   expect(pauses).toBe(1)
   expect(losses).toBe(1 + otherViews.length)
   view.set({ kind: 'play' })
-  const own = createContext()
+  const own = createSimulationHost()
   const game: Game<number> = { init: () => 0, update: (state) => state }
-  const state = provide(own, () => newState(game, { players: 1, seed: 1 }))
+  const state = newState(game, { players: 1, seed: 1 }, own)
   const holders = createPauseHolders()
   const screens = createGameScreens({ holders, allowed: () => true, tabs: () => 1 })
   const story = storyPort()

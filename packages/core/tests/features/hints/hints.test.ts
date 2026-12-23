@@ -1,3 +1,4 @@
+import { hostOf } from '@automataframework/core'
 import { testSimulation } from '../../../../../tests/lib/simulation.ts'
 import { expect, test } from 'bun:test'
 import {
@@ -38,11 +39,11 @@ const chest = (asks: boolean): Game<Chest> => ({
 test('hint keeps one list for the tick in the order asked, takeHints hands it over and forgets it', () => {
   let state = newState(chest(true), { players: 1, seed: 1 })
   state = step(chest(true), state, none())
-  expect(takeHints(testSimulation())).toEqual([
+  expect(takeHints(testSimulation(hostOf(state)))).toEqual([
     { label: 'open', at: { x: 40, y: 30 }, thing: 'chest', lit: true },
     { label: 'kick', at: { x: 40, y: 30 }, thing: 'chest' },
   ])
-  expect(takeHints(testSimulation())).toEqual([])
+  expect(takeHints(testSimulation(hostOf(state)))).toEqual([])
 })
 
 test('inReach reads the current tick without draining hints', () => {
@@ -56,7 +57,7 @@ test('inReach reads the current tick without draining hints', () => {
     },
   }
   const state = newState(game, { players: 1, seed: 1 })
-  const simulation = testSimulation()
+  const simulation = testSimulation(hostOf(state))
   step(game, state, none())
   step(game, state, none())
   expect(inReach(simulation)).toBe(true)
@@ -68,7 +69,7 @@ test('two ticks with no take between give only the newest tick list', () => {
   let state = newState(chest(true), { players: 1, seed: 1 })
   state = step(chest(true), state, none())
   state = step(chest(true), state, none())
-  expect(takeHints(testSimulation()).map((one) => one.label)).toEqual(['open', 'kick'])
+  expect(takeHints(testSimulation(hostOf(state))).map((one) => one.label)).toEqual(['open', 'kick'])
 })
 
 test('a held feed hands every tick the same inputs object, and still each tick has its own list', () => {
@@ -76,31 +77,35 @@ test('a held feed hands every tick the same inputs object, and still each tick h
   feed.hold([{ down: [], sticks: {} }])
   let state = newState(chest(true), { players: 1, seed: 1 })
   for (let tick = 0; tick < 3; tick += 1) state = step(chest(true), state, feed.next(none))
-  expect(takeHints(testSimulation()).map((one) => one.label)).toEqual(['open', 'kick'])
+  expect(takeHints(testSimulation(hostOf(state))).map((one) => one.label)).toEqual(['open', 'kick'])
 })
 
 test('a newest tick that asks nothing hands over nothing, even when an older tick asked and nobody took it', () => {
   let state = newState(chest(true), { players: 1, seed: 1 })
   state = step(chest(true), state, none())
   state = step(chest(false), state, none())
-  expect(takeHints(testSimulation())).toEqual([])
+  expect(takeHints(testSimulation(hostOf(state)))).toEqual([])
 })
 
 test('with none marked lit, the first is lit', () => {
+  const queueSimulation = testSimulation()
+
   newState(chest(false), { players: 1, seed: 1 })
-  hint(testSimulation(), { label: 'read', at: { x: 1, y: 2 } })
-  hint(testSimulation(), { label: 'take', at: { x: 1, y: 2 }, hold: 0.5 })
-  expect(takeHints(testSimulation())).toEqual([
+  hint(queueSimulation, { label: 'read', at: { x: 1, y: 2 } })
+  hint(queueSimulation, { label: 'take', at: { x: 1, y: 2 }, hold: 0.5 })
+  expect(takeHints(queueSimulation)).toEqual([
     { label: 'read', at: { x: 1, y: 2 }, lit: true },
     { label: 'take', at: { x: 1, y: 2 }, hold: 0.5 },
   ])
 })
 
 test('at most 32 are kept, so a game in Node or a replay that nobody takes from cannot fill memory', () => {
+  const queueSimulation = testSimulation()
+
   newState(chest(false), { players: 1, seed: 1 })
   for (let index = 0; index < 1000; index += 1)
-    hint(testSimulation(), { label: `action${index}`, at: { x: index, y: 0 } })
-  const taken = takeHints(testSimulation())
+    hint(queueSimulation, { label: `action${index}`, at: { x: index, y: 0 } })
+  const taken = takeHints(queueSimulation)
   expect(taken.length).toBe(32)
   expect(taken[0]?.label).toBe('action0')
 })
@@ -166,9 +171,11 @@ test('H11 H12: peeks and HUD feedback leave the same game hash', () => {
       if (show && tick % 6 === 0) inputs[0]!.down.push('peek')
       state = step(game, state, inputs)
       if (show) {
-        hudEvent(testSimulation(), 'hit', 1)
-        hudWhile(testSimulation(), 'combat')
-        expect(takeFeedback(testSimulation())).toEqual([
+        const queueSimulation = testSimulation()
+
+        hudEvent(queueSimulation, 'hit', 1)
+        hudWhile(queueSimulation, 'combat')
+        expect(takeFeedback(queueSimulation)).toEqual([
           { type: 'hud', name: 'hit', player: 1 },
           { type: 'hud', name: 'combat', held: true },
         ])

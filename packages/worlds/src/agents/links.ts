@@ -1,11 +1,11 @@
 import type { LinkCheck, Path, Problem } from '@automataframework/core'
 import type { BrainFile, BrainNode } from '@automataframework/extensions/brains'
 
-const locations = new WeakMap<object, (path: Path) => number>()
+const locations = Symbol('locations')
 export const brainLinks3D: LinkCheck = {
   kind: 'brain',
   locate(file, lineOf) {
-    locations.set(file, lineOf)
+    Object.defineProperty(file, locations, { value: lineOf, configurable: true })
   },
   problems({ manifest, files }) {
     const places = new Set<string>()
@@ -25,7 +25,7 @@ export const brainLinks3D: LinkCheck = {
         if (typeof place !== 'string' || !places.has(place))
           problems.push({
             file,
-            line: locations.get(brain)?.([...path, 'params', 'place']) ?? 1,
+            line: (brain as { [locations]?: (path: Path) => number })[locations]?.([...path, 'params', 'place']) ?? 1,
             message:
               typeof place === 'string'
                 ? `No sector or portal named "${place}" is listed.`

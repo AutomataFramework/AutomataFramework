@@ -1,3 +1,4 @@
+import { createSimulationHost } from '../../../src/index.ts'
 import { expect, test } from 'bun:test'
 import { z } from 'zod'
 import { content, loadGame as loadWith } from '../../../src/index.ts'
@@ -54,9 +55,10 @@ for (const fields of [
   })
 
 test('a good game loads and its content is found by id', async () => {
-  const result = await loadGame(reader({ 'automata.json': manifest(), 'content/level.json': level }))
+  const own = createSimulationHost()
+  const result = await loadGame(reader({ 'automata.json': manifest(), 'content/level.json': level }), own)
   expect(result.ok).toBe(true)
-  expect(content<{ goal: number[] }>('level').goal).toEqual([10, 10])
+  expect(content<{ goal: number[] }>(own, 'level').goal).toEqual([10, 10])
 })
 
 test('a mistake in a listed file names the file, the line and the fix', async () => {

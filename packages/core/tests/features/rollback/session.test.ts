@@ -12,7 +12,6 @@ import {
   playersLeft,
   randomInteger,
   recordPlay,
-  release,
   replayPlay,
   serialize,
   stick,
@@ -35,8 +34,8 @@ const game: Game<{ total: number; changes: string[] }> = {
       if (state.tick % 4 === 0 && takePress(simulation, 'jump', id)) state.game.total += 13
       state.game.total += stick(simulation, 'move', id)[0] * (id + 1)
     }
-    for (const id of playersLeft()) state.game.changes.push(`left ${id} at ${state.tick}`)
-    for (const id of playersJoined()) state.game.changes.push(`joined ${id} at ${state.tick}`)
+    for (const id of playersLeft(simulation)) state.game.changes.push(`left ${id} at ${state.tick}`)
+    for (const id of playersJoined(simulation)) state.game.changes.push(`joined ${id} at ${state.tick}`)
     return state
   },
 }
@@ -107,7 +106,7 @@ test('200 seeded networks agree with straight play at every hash and on every re
       const replay = replayPlay(game, play)
       expect(replay.same).toBe(true)
       expect(serialize(session.state)).toEqual(serialize(replay.state))
-      release(session.context)
+      session.context.destroy()
     }
   }, 200)
 }, 120_000)
@@ -142,7 +141,7 @@ test('waits at twelve guesses, then corrects all twelve and advances in a single
   session.receive(remote(3, jump))
   session.advance(read)
   expect(session.rollbacks).toBe(1)
-  release(session.context)
+  session.context.destroy()
 })
 
 test('skips one in ten after thirty consecutive ticks ahead, then resumes full speed', () => {
@@ -161,7 +160,7 @@ test('skips one in ten after thirty consecutive ticks ahead, then resumes full s
     if (session.state.tick === before) skipped.push(frame)
   }
   expect(skipped).toEqual([32, 42, 52])
-  release(session.context)
+  session.context.destroy()
 })
 
 test('idle, gone and back override predictions and only the relay can change presence', () => {
@@ -182,7 +181,7 @@ test('idle, gone and back override predictions and only the relay can change pre
   expect(session.state.game.changes).toEqual(['left 1 at 6', 'joined 1 at 11'])
   expect(session.confirmed).toBe(12)
   expect(replayPlay(game, session.play()).same).toBe(true)
-  release(session.context)
+  session.context.destroy()
 })
 
 test('a keeper sends only its confirmed state and catch-up replays at most ten inputs per frame', () => {
@@ -211,8 +210,8 @@ test('a keeper sends only its confirmed state and catch-up replays at most ten i
   expect(hashes.slice(2)).toEqual(hashes.slice(0, 2))
   expect(peer.capture()).toEqual(keeper.capture())
   expect(peer.play().whole).toBe(false)
-  release(keeper.context)
-  release(peer.context)
+  keeper.context.destroy()
+  peer.context.destroy()
 })
 
 test('keeps thirteen snapshots and only the most recent 36,000 confirmed inputs', () => {
@@ -225,7 +224,7 @@ test('keeps thirteen snapshots and only the most recent 36,000 confirmed inputs'
   expect(play.runs).toEqual([[36_000, [idle]]])
   expect(play.end.tick).toBe(36_001)
   expect(session.mementos).toBe(13)
-  release(session.context)
+  session.context.destroy()
 })
 
 test('catching up after a wait shares the thirteen-step budget and sends delayed local inputs', () => {
@@ -253,7 +252,7 @@ test('catching up after a wait shares the thirteen-step budget and sends delayed
   session.catchUp(30, read)
   expect(session.confirmed).toBe(30)
   expect(sent).toEqual(Array.from({ length: 30 }, (_, index) => index + 2))
-  release(session.context)
+  session.context.destroy()
 })
 
 test('restoring an earlier keeper tick preserves the shared recording prefix and rejoins the same run', () => {
@@ -269,7 +268,7 @@ test('restoring an earlier keeper tick preserves the shared recording prefix and
   )
   session.catchUp(12)
   expect(session.play()).toEqual(expected)
-  release(session.context)
+  session.context.destroy()
 })
 
 test('a turned device sends no actions and returns on the next ordinary input', () => {
@@ -279,5 +278,5 @@ test('a turned device sends no actions and returns on the next ordinary input', 
   expect(session.state.game.changes).toEqual(['left 1 at 2', 'joined 1 at 3'])
   expect(session.state.game.total).toBe(0)
   expect(replayPlay(game, session.play()).same).toBe(true)
-  release(session.context)
+  session.context.destroy()
 })

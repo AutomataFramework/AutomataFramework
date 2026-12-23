@@ -1,9 +1,7 @@
 import { testSimulation } from '../../../../../tests/lib/simulation.ts'
 import { expect, test } from 'bun:test'
 import {
-  createContext,
-  provide,
-  release,
+  createSimulationHost,
   signpost,
   takeFeedback,
   cue,
@@ -29,13 +27,11 @@ test('G41: pixel art grows in whole steps, capped at 1920, and only video crops 
 })
 
 test('G36, G37, G39: tick waits, silent cues and the original sign, fade and death survive two exports', () => {
-  const own = createContext()
+  const own = createSimulationHost()
   let tick = 60
-  provide(own, () => {
-    signpost(testSimulation(), 'first', 60)
-    death(testSimulation(), 60)
-    fade(testSimulation(), 60, 12, 12, 12)
-  })
+  signpost(testSimulation(own), 'first', 60)
+  death(testSimulation(own), 60)
+  fade(testSimulation(own), 60, 12, 12, 12)
   let lines = takeFeedback(testSimulation(own))
   const original = lines
   const heard: string[] = []
@@ -60,11 +56,9 @@ test('G36, G37, G39: tick waits, silent cues and the original sign, fade and dea
     const due: number[] = []
     shown.clock.wait(2000, () => due.push(tick))
     shown.clock.wait(4000, () => due.push(tick))
-    provide(own, () => {
-      signpost(testSimulation(), 'second', 11)
-      cue(testSimulation(), 'bell')
-      playSound(testSimulation(), 'bell')
-    })
+    signpost(testSimulation(own), 'second', 11)
+    cue(testSimulation(own), 'bell')
+    playSound(testSimulation(own), 'bell')
     for (tick = 11; tick <= end; tick++) shown.film()
     expect(takeSounds(testSimulation(own))).toEqual([])
     expect(takeCues(testSimulation(own))).toEqual([])
@@ -78,5 +72,5 @@ test('G36, G37, G39: tick waits, silent cues and the original sign, fade and dea
   expect(heard).toEqual(['bell', 'bell'])
   expect(muted).toEqual([true, false, true, false])
   stop()
-  release(own)
+  own.destroy()
 })

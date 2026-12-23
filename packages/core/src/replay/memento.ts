@@ -1,4 +1,4 @@
-import { type Context, context } from '../world/context.ts'
+import { type SimulationHost, createSimulationHost } from '../world/host.ts'
 import type { Inputs, State } from '../runtime/game.ts'
 import { type Serialized, restoreState, serialize } from '../runtime/serialize.ts'
 
@@ -13,10 +13,10 @@ export type Memento<GameState = unknown> = {
   now: Inputs
   seen: Inputs
   masked: string[][]
-  presses: Context['presses']
+  presses: SimulationHost['presses']
 }
 
-export function mementoOf<GameState>(state: State<GameState>, own: Context): Memento<GameState> {
+export function mementoOf<GameState>(state: State<GameState>, own: SimulationHost): Memento<GameState> {
   const saved = {
     tick: state.tick,
     state: serialize(state),
@@ -35,11 +35,10 @@ export function mementoOf<GameState>(state: State<GameState>, own: Context): Mem
   return copy
 }
 
-export function restoreMemento<GameState>(saved: Memento<GameState>): State<GameState> {
+export function restoreMemento<GameState>(saved: Memento<GameState>, own = createSimulationHost()): State<GameState> {
   const copy = structuredClone(saved)
-  const back = restoreState(copy.state)
+  const back = restoreState(copy.state, own)
   if (!back.ok) throw new Error(`A replay has a "${back.missing}" this game does not have.`)
-  const own = context()
   if (!copy.loaded) delete own.loaded
   own.now = copy.now
   own.seen = copy.seen ?? copy.now

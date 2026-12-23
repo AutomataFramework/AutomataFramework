@@ -1,4 +1,4 @@
-import { type Context, createContext, provide } from '../world/context.ts'
+import { type SimulationHost, createSimulationHost } from '../world/host.ts'
 import { type Game, type Playable, type PlayerInput, type Start, gameRun, playable, newState } from '../runtime/game.ts'
 import { startingPlayers } from '../runtime/players.ts'
 import { step } from '../runtime/tick.ts'
@@ -19,7 +19,7 @@ import { type RollbackInput, type RollbackMessage, actions, createRing } from '.
 
 export type RollbackOptions = {
   place: number
-  context?: Context
+  context?: SimulationHost
   about?: { game: string; build: string }
   send?(input: RollbackInput): void
   hash?(confirmed: Play['end']): void
@@ -41,10 +41,10 @@ export function createRollbackSession<GameState>(game: Playable<GameState>, star
   return session(game, start, options)
 }
 function session<GameState>(game: Playable<GameState>, start: Start, options: RollbackOptions) {
-  const { place, context: own = createContext(), about = { game: '', build: '' } } = options
+  const { place, context: own = createSimulationHost(), about = { game: '', build: '' } } = options
   const begun = startingPlayers(structuredClone(start))
   const places = Array.from({ length: start.players }, (_, index) => index)
-  let state = provide(own, () => newState(game, start))
+  let state = newState(game, start, own)
   let ring = createRing(mementoOf(state, own), places)
   let recording = addingRuns()
   let firstKept = 0
@@ -75,7 +75,7 @@ function session<GameState>(game: Playable<GameState>, start: Start, options: Ro
     state = step(game, state, ring.inputsForStep(tick))
     ring.save(mementoOf(state, own))
     collectEffects(
-      gameRun(playable(game), state).simulation,
+      gameRun(playable(game, own), state).simulation,
       tick,
       ring.frame(tick).seen,
       tick < silentUntil ? undefined : options.effects,
@@ -87,7 +87,7 @@ function session<GameState>(game: Playable<GameState>, start: Start, options: Ro
     const earliest = ring.correction(present)
     if (earliest < present) {
       rollbacks++
-      state = restoreMemento(ring.at(earliest))
+      state = restoreMemento(ring.at(earliest), own)
       while (state.tick < present && state.outcome === null) simulate()
     }
     confirm()
@@ -132,7 +132,7 @@ function session<GameState>(game: Playable<GameState>, start: Start, options: Ro
 
   function restore(saved: Memento<GameState>, messages: readonly RollbackMessage[]) {
     const previous = state.tick
-    state = provide(own, () => restoreMemento(saved))
+    state = restoreMemento(saved, own)
     silentUntil = Math.max(silentUntil, previous)
     ring = createRing(structuredClone(saved), places)
     ahead = 0
@@ -175,8 +175,8 @@ function session<GameState>(game: Playable<GameState>, start: Start, options: Ro
       return ring.size()
     },
     receive,
-    advance: (read?: () => PlayerInput) => provide(own, () => advance(read)),
-    catchUp: (target: number, read?: () => PlayerInput) => provide(own, () => catchUp(target, read)),
+    advance: (read?: () => PlayerInput) => advance(read),
+    catchUp: (target: number, read?: () => PlayerInput) => catchUp(target, read),
     capture: () => structuredClone(ring.at(confirmed)),
     restore,
     play: (): Play & { whole: boolean } => ({

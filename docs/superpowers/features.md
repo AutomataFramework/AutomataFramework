@@ -19,6 +19,13 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Move through a scene and load a save. | `packages/3d/tests/motion.test.ts` | "a mesh, named scene object, lamp and camera move between ticks and cuts draw in place" |
 | Draw separate copies of a figure. | `packages/3d/tests/motion.test.ts` | "two owners and a pose entity keep separate joints through reordering and blend translation, turn and size" |
 
+## Separate games on one page
+
+| Journey | Test file | Test |
+| --- | --- | --- |
+| Run two games whose traits share a name. | `packages/core/tests/features/engine/isolation.test.ts` | "two games on one page can update and restore different traits with the same name" |
+| Learn which trait is missing before a save loses it. | `packages/core/tests/features/engine/isolation.test.ts` | "saving names a trait the game uses but forgot to list" |
+
 ## Source modules
 
 | Journey | Test file | Test |

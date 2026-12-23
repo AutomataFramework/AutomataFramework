@@ -5,7 +5,7 @@ import {
   type RuleMemory,
   type State,
   commandRunner,
-  createContext,
+  createSimulationHost,
   createRollbackSession,
   createRuleMemory,
   createRuleManager,
@@ -13,10 +13,8 @@ import {
   flagOf,
   hashState,
   loadGame,
-  provide,
   qualityOf,
   recordPlay,
-  release,
   replaceContent,
   replayPlay,
   step,
@@ -116,27 +114,29 @@ function restore(state: State<Data>) {
   return result.value as State<Data>
 }
 test('C31 C37 one tip per save across rules and players', () => {
+  const queueSimulation = testSimulation()
+
   const state = recordPlay(game, start).push([idle])
   const { memory } = state.game
-  expect(showTip(testSimulation(), hints, memory, 'talk', about)).toBe(true)
+  expect(showTip(queueSimulation, hints, memory, 'talk', about)).toBe(true)
   expect(flagOf(memory, 'tip.help.talk')).toBe(true)
-  expect(showTip(testSimulation(), hints, memory, 'talk', about)).toBe(false)
-  expect(takeFeedback(testSimulation())).toEqual([
+  expect(showTip(queueSimulation, hints, memory, 'talk', about)).toBe(false)
+  expect(takeFeedback(queueSimulation)).toEqual([
     { type: 'tip', id: 'talk', words: 'tipTalk', action: 'use', at: 5, player: 0 },
   ])
   const saved = restore(state).game.memory
-  expect(showTip(testSimulation(), hints, saved, 'talk', { tick: 6, player: 1 })).toBe(false)
-  expect(takeFeedback(testSimulation())).toEqual([])
+  expect(showTip(queueSimulation, hints, saved, 'talk', { tick: 6, player: 1 })).toBe(false)
+  expect(takeFeedback(queueSimulation)).toEqual([])
   const rules = createRuleManager()
   registerTipActions(rules, [hints])
   rules.run(
-    testSimulation(),
+    queueSimulation,
     saved,
     [{ type: 'custom', name: 'tips.show', params: { tips: 'help', id: 'rest' } }],
     about,
   )
   expect(seenTips(hints, saved)).toEqual(hints.tips)
-  expect(takeFeedback(testSimulation())).toEqual([{ type: 'tip', id: 'rest', words: 'sit', at: 5, player: 0 }])
+  expect(takeFeedback(queueSimulation)).toEqual([{ type: 'tip', id: 'rest', words: 'sit', at: 5, player: 0 }])
 })
 test('Tip registration throws the first problem before registering', () => {
   const checks = { actions: [], messages: new Map([['tipTalk', 'Talk']]) }
@@ -164,17 +164,17 @@ test('C33 replay and mid-play load keep the difficulty change on the same tick',
   const record = recordPlay(game, start)
   record.push([idle])
   const middle = record.push([hard])
-  const own = createContext()
+  const own = createSimulationHost()
   try {
-    const saved = provide(own, () => restore(middle))
+    const saved = restore(middle)
     const end = record.push([idle])
     expect(end.game.history).toEqual(['steady', 'hard', 'hard'])
     const play = record.finish()
     expect(replayPlay(game, play).same).toBe(true)
-    provide(own, () => step(game, saved, [idle]))
+    step(game, saved, [idle])
     expect(hashState(saved)).toBe(play.end.hash)
   } finally {
-    release(own)
+    own.destroy()
   }
 })
 test('C33 late difficulty.set converges to the on-time confirmed hash', () => {
@@ -196,8 +196,8 @@ test('C33 late difficulty.set converges to the on-time confirmed hash', () => {
     expect(late.play().end).toEqual(onTime.play().end)
     expect(difficultyOf(levels, late.state.game.memory)).toBe('hard')
   } finally {
-    release(late.context)
-    release(onTime.context)
+    late.context.destroy()
+    onTime.context.destroy()
   }
 })
 for (const [extension, file, change] of [
@@ -206,7 +206,7 @@ for (const [extension, file, change] of [
   [difficulty, levels, { default: 'hard' }],
 ] as const) {
   test('C35 live edits for ' + file.kind, async () => {
-    const own = createContext()
+    const own = createSimulationHost()
     const manifest = {
       format: 1,
       id: 'game',
@@ -226,7 +226,7 @@ for (const [extension, file, change] of [
     expect(replaceContent(file.id, JSON.stringify(next), own).ok).toBe(true)
     expect(loaded.value.files[file.id]).toEqual(next)
     expect(takeReloaded(own)).toEqual([file.id])
-    release(own)
+    own.destroy()
   })
 }
 

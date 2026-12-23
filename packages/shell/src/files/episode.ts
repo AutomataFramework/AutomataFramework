@@ -1,4 +1,4 @@
-import { type Context, episodeLoaded, loadEpisode } from '@automataframework/core'
+import { type SimulationHost, episodeLoaded, loadEpisode } from '@automataframework/core'
 import { unmount } from 'svelte'
 import type { EpisodeOptions } from '../play/run.ts'
 import { createLoading } from '../loading/loading.ts'
@@ -6,7 +6,7 @@ import { showLoading } from '../loading/show.ts'
 import { readText, say } from './page.ts'
 
 export function episodeReader(
-  own: Context,
+  own: SimulationHost,
   root: HTMLElement,
   box: HTMLElement,
   holder: HTMLElement,

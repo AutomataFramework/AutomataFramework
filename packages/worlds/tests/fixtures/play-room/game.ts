@@ -40,11 +40,11 @@ export function playRoom(source: unknown = room) {
   const scene = resolveScene3D(
     sceneKind3D({ components: { ...physicsComponents3D, ...worldComponents3D } }).parse(source),
   )
-  function init() {
-    startPhysics3D(engine)
-    addSceneBodies3D(scene, { grow: fairGrow3D })
+  function init(own: import('@automataframework/core').SimulationHost) {
+    startPhysics3D(own, engine)
+    addSceneBodies3D(own, scene, { grow: fairGrow3D })
     return {
-      capsule: addFloatingCapsule3D('player', { x: -2, y: 1.1, z: 0 }),
+      capsule: addFloatingCapsule3D(own, 'player', { x: -2, y: 1.1, z: 0 }),
       life: createLife(6, { level: 'room', position2D: { x: -2, y: 0 } }),
       levels: createLevels('room'),
       memory: createRuleMemory(),
@@ -53,19 +53,21 @@ export function playRoom(source: unknown = room) {
     }
   }
   const game: Game<ReturnType<typeof init>> = {
-    init,
+    init: (_start, _world, host) => init(host),
     update(state, inputs, simulation) {
       const { capsule, play, feel } = state.game
       const down = inputs[0]!.down
-      if (down.includes('appear')) appearAt3D(play, capsule, scene, 'start', worldQuery3D(), state.tick)
+      if (down.includes('appear'))
+        appearAt3D(simulation, play, capsule, scene, 'start', worldQuery3D(simulation), state.tick)
       const target = scene.objects.find((item) => down.includes(item.id))
       if (target) {
-        placeBody3D(capsule.id, target.position3D)
-        setBodyVelocity3D(capsule.id, { x: 0, y: 0, z: 0 })
+        placeBody3D(simulation, capsule.id, target.position3D)
+        setBodyVelocity3D(simulation, capsule.id, { x: 0, y: 0, z: 0 })
       }
-      updateFloatingCapsule3D(capsule)
+      updateFloatingCapsule3D(simulation, capsule)
       const jump = down.includes('jump')
       moveFloatingCapsule3D(
+        simulation,
         capsule,
         {
           direction3D: { x: Number(down.includes('right')) - Number(down.includes('left')), y: 0, z: 0 },

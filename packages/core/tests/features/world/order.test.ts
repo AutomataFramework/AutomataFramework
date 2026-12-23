@@ -1,3 +1,4 @@
+import { hostOf, createSimulationHost } from '../../../src/index.ts'
 import { expect, test } from 'bun:test'
 import {
   type Game,
@@ -18,6 +19,7 @@ const item = trait('item', { born: 0, value: 0 })
 const links = relation('links')
 
 const game: Game<Record<string, never>> = {
+  traits: [item, links],
   init: () => ({}),
   update(state) {
     const items = state.world.query(item)
@@ -43,7 +45,7 @@ test('a spawn after a destroy hashes the same with or without a restore in betwe
   state.world.spawn(item({ born: 3 }))
   const straight = hashState(state)
 
-  const restored = restoreState(saved)
+  const restored = restoreState(saved, hostOf(state))
   if (!restored.ok) throw new Error(restored.missing)
   restored.state.world.spawn(item({ born: 3 }))
   expect(hashState(restored.state)).toBe(straight)
@@ -65,7 +67,8 @@ test('removing the first entity keeps the remaining entities and queries in crea
 test('500 seeded games match straight play at every tick after a mid-game restore', () => {
   forAll((dice) => {
     const before = 1 + dice.int(39)
-    let state = newState(game, { players: 1, seed: dice.int(1_000_000) })
+    using own = createSimulationHost()
+    let state = newState(game, { players: 1, seed: dice.int(1_000_000) }, own)
     for (let born = -3; born < 0; born += 1) state.world.spawn(item({ born }))
     while (state.tick < before) state = step(game, state, [])
     const saved = serialize(state)
@@ -76,7 +79,7 @@ test('500 seeded games match straight play at every tick after a mid-game restor
       hashes.push(hashState(state))
     }
 
-    const restored = restoreState(saved)
+    const restored = restoreState(saved, hostOf(state))
     if (!restored.ok) throw new Error(restored.missing)
     state = restored.state
     expect(hashState(state)).toBe(initialHash)

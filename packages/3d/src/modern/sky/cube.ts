@@ -2,16 +2,20 @@ import { length3D } from '@automataframework/core'
 import type { Resources3D } from '../frame/resources.ts'
 import { sky3D, type sunlight3D } from './sky.ts'
 type Sun = ReturnType<typeof sunlight3D>
-// Keep CPU pixels across look switches. Only the active cube owns a GPU texture.
-const skies = new Map<string, ReturnType<typeof generate>>()
-export function environment3D(size: number, sun: Sun) {
-  const key = [size, sun.x, sun.y, sun.z, sun.ambient, sun.power, ...sun.colour].join(',')
-  const cube = skies.get(key) ?? generate(size, sun)
-  skies.delete(key)
-  skies.set(key, cube)
-  // Five moods at the three supported resolutions, bounded for animated suns too.
-  if (skies.size > 15) skies.delete(skies.keys().next().value!)
-  return cube
+type Cube = ReturnType<typeof generate>
+const cubes = Symbol('sky cubes')
+/** Keeps CPU pixels with a look's settings across look switches. Only the active cube owns a GPU texture. */
+export function skyCubes3D(owner: { [cubes]?: Map<string, Cube> }) {
+  const skies = (owner[cubes] ??= new Map())
+  return function environment3D(size: number, sun: Sun) {
+    const key = [size, sun.x, sun.y, sun.z, sun.ambient, sun.power, ...sun.colour].join(',')
+    const cube = skies.get(key) ?? generate(size, sun)
+    skies.delete(key)
+    skies.set(key, cube)
+    // Five moods at the three supported resolutions, bounded for animated suns too.
+    if (skies.size > 15) skies.delete(skies.keys().next().value!)
+    return cube
+  }
 }
 function generate(size: number, sun: Sun) {
   const levels = 1 + Math.log2(size)
@@ -46,7 +50,8 @@ function generate(size: number, sun: Sun) {
   }
   return { faces, bytes, levels }
 }
-export function gpuSky3D(device: GPUDevice, resources: Resources3D, size: number, sun: Sun) {
+export function gpuSky3D(device: GPUDevice, resources: Resources3D, size: number, sun: Sun, settings: object) {
+  const environment3D = skyCubes3D(settings)
   const { faces, bytes, levels } = environment3D(size, sun)
   const texture = resources.keep(
     device.createTexture({
@@ -73,7 +78,8 @@ export function gpuSky3D(device: GPUDevice, resources: Resources3D, size: number
     update: (next: Sun) => upload(environment3D(size, next).faces),
   }
 }
-export function glSky3D(gl: WebGL2RenderingContext, resources: Resources3D, sun: Sun) {
+export function glSky3D(gl: WebGL2RenderingContext, resources: Resources3D, sun: Sun, settings: object) {
+  const environment3D = skyCubes3D(settings)
   const { faces, bytes, levels } = environment3D(64, sun)
   const texture = resources.keep(gl.createTexture(), bytes, (value) => gl.deleteTexture(value))
   gl.activeTexture(gl.TEXTURE5)

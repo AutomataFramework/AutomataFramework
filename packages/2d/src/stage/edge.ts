@@ -22,7 +22,7 @@ export function edgeFill2D(
   fill: FillCanvas,
   source: CanvasImageSource & { width: number; height: number },
   background: () => string,
-  now: () => number = () => performance.now(),
+  now: () => number,
 ) {
   let last = Number.NEGATIVE_INFINITY
   return {

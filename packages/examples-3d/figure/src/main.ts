@@ -7,169 +7,177 @@ import * as core from '@automataframework/core'
 import * as scene from '@automataframework/3d/scene'
 import * as studio from '@automataframework/3d'
 import { startGame } from '@automataframework/shell'
-const at = (x: number, y: number, z: number) => ({ x, y, z })
-let stage: studio.Stage3D
-let figures: string[]
-let current: { tick: number }
-const stations = ['duo-front', 'duo-angle', 'face-hands', 'compare']
-const modes = ['mesh', 'splat', 'compare']
-const query = new URLSearchParams(location.search)
-const { look: inspection, connect } = studio.inspection3D()
+
 const wind = (tick: number) => 12 * Math.sin(tick * 0.07)
-const motion = clothDraw3D(() => current.tick, wind)
-const vintage = vintageLook3D({ cloth: motion.cloth, ready: (value) => (controls.vintage = value) })
-const controls = lookControls()
-let { view, mode, yaw, pitch, subject, pair } = { view: 0, mode: 0, yaw: 0, pitch: 0, subject: 0, pair: 0 }
-let { inspecting, hidden } = { inspecting: false, hidden: false }
-const speed = { x: 0, y: 0 }
-function select(next: number, camera = next === 2 ? 3 : view % 3) {
-  motion.reset()
-  ;[mode, view] = [next, camera]
-  yaw = pitch = speed.x = speed.y = 0
-}
-function status() {
-  return {
-    pair: pair ? 'pairAuthored' : 'pairBare',
-    surface: ['surfaceMesh', 'surfaceSplat', 'surfaceCompare'][mode]!,
-    view: ['viewFront', 'viewAngle', 'viewClose', 'viewCompare'][view]!,
+
+const at = (x: number, y: number, z: number) => ({ x, y, z })
+
+async function start() {
+  let stage: studio.Stage3D
+  let figures: string[]
+  let current: { tick: number }
+  const stations = ['duo-front', 'duo-angle', 'face-hands', 'compare']
+  const modes = ['mesh', 'splat', 'compare']
+  const query = new URLSearchParams(location.search)
+  const { look: inspection, connect } = studio.inspection3D()
+
+  const motion = clothDraw3D(() => current.tick, wind)
+  const vintage = vintageLook3D({ cloth: motion.cloth, ready: (value) => (controls.vintage = value) })
+  const controls = lookControls()
+  let { view, mode, yaw, pitch, subject, pair } = { view: 0, mode: 0, yaw: 0, pitch: 0, subject: 0, pair: 0 }
+  let { inspecting, hidden } = { inspecting: false, hidden: false }
+  const speed = { x: 0, y: 0 }
+  function select(next: number, camera = next === 2 ? 3 : view % 3) {
+    motion.reset()
+    ;[mode, view] = [next, camera]
+    yaw = pitch = speed.x = speed.y = 0
   }
-}
-const game = core.defineGame<[], ReturnType<typeof status>>({
-  traits: [],
-  kinds: [],
-  versions: [],
-  start(_, simulation) {
-    const world = simulation.entities
-    pair = view = 0
-    select(Math.max(0, modes.indexOf(query.get('surface') ?? '')))
-    for (const x of [-0.55, 0.55])
-      for (const id of figures) scene.spawnFigure3D(world, id, { position3D: { x, y: 0, z: 0 } })
-    scene.stepFigures3D(world)
-    return status()
-  },
-  systems: {
-    onTick: [
-      (simulation) => {
-        const state = simulation.state
-        controls.toggle(simulation)
-        if (core.wasPressed(simulation, 'surface')) select((mode + 1) % 3)
-        if (core.wasPressed(simulation, 'view')) select(view === 2 ? 2 : mode % 2, (view + 1) % 4)
-        if (core.wasPressed(simulation, 'pair')) {
-          pair = 1 - pair
-          if (controls.active() !== 'modern') stage.look(pair ? 'vintage' : 'plain')
-          select(mode, view)
-        }
-        const turns = scene.lookTurns3D(
-          speed,
-          scene.readLook3D(simulation),
-          scene.cameras3D().look,
-          core.secondsFromTicks(1),
-        )
-        for (const turn of Object.values(turns)) {
-          yaw += (turn.x * Math.PI) / 180
-          pitch = core.clamp(pitch + (turn.y * Math.PI) / 180, -0.45, 0.35)
-        }
-        if (core.wasPressed(simulation, 'recenter')) select(mode, view)
-        state.game = status()
-      },
-    ],
-    onPrepare: [
-      (simulation, renderer) => {
-        const state = simulation.state
-        current = state
-        const angle = -yaw + (view === 1 ? 0.55 : 0)
-        const { top, bottom, left, right } = stage.view().uncovered
-        const room = core.clamp(bottom - top, 1, right - left)
-        const distance = (view === 2 ? 1.21 : 2.65) * (inspecting ? 1 : Math.max(1, 246 / room))
-        const y =
-          (view === 2 ? 1.29 - subject * 0.05 : 0.88) + (inspecting ? 0 : ((top + bottom - 288) * distance) / 618)
-        studio.clear3D(renderer, '#52677e')
-        studio.light3D(renderer, { ambient: 0.52, sunDirection3D: at(-0.55, 0.72, 0.8) })
-        const focus = view === 2 ? -0.55 : 0,
-          eye = Math.max(0.3, y + distance * (0.1 - pitch))
-        const position3D = at(focus + Math.sin(angle) * distance, eye, Math.cos(angle) * distance)
-        studio.camera3D(renderer, { position3D, target3D: at(focus, y, 0), near: 0.2, far: 12 })
-        studio.drawBox3D(renderer, {
-          position3D: at(0, -0.09, 0),
-          scale3D: at(3, 0.18, 1.65),
-          color: '#34445b',
-          owner: 1,
-        })
-        const poses = [...simulation.query(scene.pose3D)]
-        for (const [side, x] of [-0.55, 0.55].entries()) {
-          if (view === 2 && side) continue
-          studio.drawCapsule3D(renderer, {
-            position3D: at(x, 0, 0),
-            scale3D: at(0.68, 0.004, 0.44),
-            color: '#182636',
+  function status() {
+    return {
+      pair: pair ? 'pairAuthored' : 'pairBare',
+      surface: ['surfaceMesh', 'surfaceSplat', 'surfaceCompare'][mode]!,
+      view: ['viewFront', 'viewAngle', 'viewClose', 'viewCompare'][view]!,
+    }
+  }
+  const game = core.defineGame<[], ReturnType<typeof status>>({
+    traits: [],
+    kinds: [],
+    versions: [],
+    start(_, simulation) {
+      const world = simulation.entities
+      pair = view = 0
+      select(Math.max(0, modes.indexOf(query.get('surface') ?? '')))
+      for (const x of [-0.55, 0.55])
+        for (const id of figures) scene.spawnFigure3D(world, id, { position3D: { x, y: 0, z: 0 } })
+      scene.stepFigures3D(world)
+      return status()
+    },
+    systems: {
+      onTick: [
+        (simulation) => {
+          const state = simulation.state
+          controls.toggle(simulation)
+          if (core.wasPressed(simulation, 'surface')) select((mode + 1) % 3)
+          if (core.wasPressed(simulation, 'view')) select(view === 2 ? 2 : mode % 2, (view + 1) % 4)
+          if (core.wasPressed(simulation, 'pair')) {
+            pair = 1 - pair
+            if (controls.active() !== 'modern') stage.look(pair ? 'vintage' : 'plain')
+            select(mode, view)
+          }
+          const turns = scene.lookTurns3D(
+            speed,
+            scene.readLook3D(simulation),
+            scene.cameras3D().look,
+            core.secondsFromTicks(1),
+          )
+          for (const turn of Object.values(turns)) {
+            yaw += (turn.x * Math.PI) / 180
+            pitch = core.clamp(pitch + (turn.y * Math.PI) / 180, -0.45, 0.35)
+          }
+          if (core.wasPressed(simulation, 'recenter')) select(mode, view)
+          state.game = status()
+        },
+      ],
+      onPrepare: [
+        (simulation, renderer) => {
+          const state = simulation.state
+          current = state
+          const angle = -yaw + (view === 1 ? 0.55 : 0)
+          const { top, bottom, left, right } = stage.view().uncovered
+          const room = core.clamp(bottom - top, 1, right - left)
+          const distance = (view === 2 ? 1.21 : 2.65) * (inspecting ? 1 : Math.max(1, 246 / room))
+          const y =
+            (view === 2 ? 1.29 - subject * 0.05 : 0.88) + (inspecting ? 0 : ((top + bottom - 288) * distance) / 618)
+          studio.clear3D(renderer, '#52677e')
+          studio.light3D(renderer, { ambient: 0.52, sunDirection3D: at(-0.55, 0.72, 0.8) })
+          const focus = view === 2 ? -0.55 : 0,
+            eye = Math.max(0.3, y + distance * (0.1 - pitch))
+          const position3D = at(focus + Math.sin(angle) * distance, eye, Math.cos(angle) * distance)
+          studio.camera3D(renderer, { position3D, target3D: at(focus, y, 0), near: 0.2, far: 12 })
+          studio.drawBox3D(renderer, {
+            position3D: at(0, -0.09, 0),
+            scale3D: at(3, 0.18, 1.65),
+            color: '#34445b',
             owner: 1,
           })
-          const index = pair * 4 + (view === 3 ? subject + side : (view === 2 ? subject : side * 2) + mode)
-          const pose = poses[side * figures.length + index]!.get(scene.pose3D)!
-          if (!hidden) studio.drawFigure3D(renderer, figures[index]!, pose, { owner: 2 + side })
-        }
-      },
-    ],
-  },
-})
-const tools = {}
-startGame({
-  ...game,
-  modules: [
-    ...(game.modules ?? []),
-    studio.module3D({
-      looks: [
-        vintage,
-        modernLook3D({ ready: (value) => (controls.modern = value), cloth: motion.cloth }),
-        studio.plainLook3D(),
-        inspection,
+          const poses = [...simulation.query(scene.pose3D)]
+          for (const [side, x] of [-0.55, 0.55].entries()) {
+            if (view === 2 && side) continue
+            studio.drawCapsule3D(renderer, {
+              position3D: at(x, 0, 0),
+              scale3D: at(0.68, 0.004, 0.44),
+              color: '#182636',
+              owner: 1,
+            })
+            const index = pair * 4 + (view === 3 ? subject + side : (view === 2 ? subject : side * 2) + mode)
+            const pose = poses[side * figures.length + index]!.get(scene.pose3D)!
+            if (!hidden) studio.drawFigure3D(renderer, figures[index]!, pose, { owner: 2 + side })
+          }
+        },
       ],
-    }),
-    galleryTools(tools, (surface, options) => {
-      figures = options.manifest.content.filter(({ kind }) => kind === 'figure3D').map(({ id }) => id)
-      stage = surface
-      controls.connect(stage)
-      // Inspection owns its viewport while the shell is paused and may draw several poses per tick.
-      const inspectionStage = { ...surface }
-      let redraw: (() => void) | undefined
-      const inspect = connect(inspectionStage, {
-        owners: ['sky', 'stage', 'left', 'right'],
-        figure: 'left',
-        lights: 1,
-        stations(id) {
-          inspecting = true
-          pair = /^(keeper|watchman)/.test(id ?? '') ? 1 : 0
-          subject = /^(automata-girl|keeper)/.test(id ?? '') ? 2 : 0
-          inspectionStage.fit(512, 288)
-          return stations.flatMap((station) => modes.slice(0, 2).map((look) => ({ station, look })))
-        },
-        select: ({ station, look }) => select(modes.indexOf(look), stations.indexOf(station)),
-        draw(background) {
-          hidden = background
-          redraw?.()
-        },
-      })
-      const modern = controls.modern
+    },
+  })
+  const tools = {}
+  startGame({
+    ...game,
+    modules: [
+      ...(game.modules ?? []),
+      studio.module3D({
+        looks: [
+          vintage,
+          modernLook3D({ ready: (value) => (controls.modern = value), cloth: motion.cloth }),
+          studio.plainLook3D(),
+          inspection,
+        ],
+      }),
+      galleryTools(tools, (surface, options) => {
+        figures = options.manifest.content.filter(({ kind }) => kind === 'figure3D').map(({ id }) => id)
+        stage = surface
+        controls.connect(stage)
+        // Inspection owns its viewport while the shell is paused and may draw several poses per tick.
+        const inspectionStage = { ...surface }
+        let redraw: (() => void) | undefined
+        const inspect = connect(inspectionStage, {
+          owners: ['sky', 'stage', 'left', 'right'],
+          figure: 'left',
+          lights: 1,
+          stations(id) {
+            inspecting = true
+            pair = /^(keeper|watchman)/.test(id ?? '') ? 1 : 0
+            subject = /^(automata-girl|keeper)/.test(id ?? '') ? 2 : 0
+            inspectionStage.fit(512, 288)
+            return stations.flatMap((station) => modes.slice(0, 2).map((look) => ({ station, look })))
+          },
+          select: ({ station, look }) => select(modes.indexOf(look), stations.indexOf(station)),
+          draw(background) {
+            hidden = background
+            redraw?.()
+          },
+        })
+        const modern = controls.modern
 
-      Object.assign(tools, {
-        inspect,
-        yaw: () => yaw,
-        stage: inspectionStage,
-        vintage: controls.vintage,
-        modern,
-        motion,
-        pose3D: scene.pose3D,
-        redraw: () => redraw?.(),
-        select,
-      })
-      surface.fit = (...args) => {
-        if (!inspecting) inspectionStage.fit(...args)
-      }
-      surface.draw = (active, state) => {
-        if (inspecting) return
-        redraw = () => inspectionStage.draw(active, state)
-        redraw()
-      }
-    }),
-  ],
-})
+        Object.assign(tools, {
+          inspect,
+          yaw: () => yaw,
+          stage: inspectionStage,
+          vintage: controls.vintage,
+          modern,
+          motion,
+          pose3D: scene.pose3D,
+          redraw: () => redraw?.(),
+          select,
+        })
+        surface.fit = (...args) => {
+          if (!inspecting) inspectionStage.fit(...args)
+        }
+        surface.draw = (active, state) => {
+          if (inspecting) return
+          redraw = () => inspectionStage.draw(active, state)
+          redraw()
+        }
+      }),
+    ],
+  })
+}
+
+await start()

@@ -1,7 +1,7 @@
 import { packGlb3D } from '@automataframework/3d/bake'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { createContext, release } from '@automataframework/core'
+import { createSimulationHost } from '@automataframework/core'
 import { readGlb3D, readRig3D, pose3D, poseFigure3D, compose3D, type Figure3D } from '@automataframework/3d/scene'
 import { motion3D, proceduralLayer3D } from '@automataframework/characters-3d'
 
@@ -11,7 +11,7 @@ export function rearPoses(folder: string, id: string) {
   const rig = readRig3D(model.value, id)
   if (!rig.ok) throw Error(rig.problems[0]!.message)
   const figure: Figure3D = { id, model: id, surface: 'mesh', rig: rig.value, clips: new Map() }
-  const context = createContext()
+  const context = createSimulationHost()
   try {
     return [0.2, 0.45, 0.95, 'run', 'reach', 0.0625, 0.5625, 0.625, 0.875].flatMap((phase) => {
       const actor = context.world.spawn(pose3D, motion3D)
@@ -41,7 +41,7 @@ export function rearPoses(folder: string, id: string) {
       })
     })
   } finally {
-    release(context)
+    context.destroy()
   }
 }
 

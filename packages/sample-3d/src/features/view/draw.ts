@@ -5,7 +5,7 @@ import type { Harbour } from '../world/harbour.ts'
 import type { Settings } from '../settings/settings.ts'
 
 export function view(world: Harbour, settings: Settings) {
-  for (const [id, model] of Object.entries(world.models)) addModel3D(id, model)
+  const loaded = new WeakSet<Renderer>()
   const { gate, scene, sectors } = world
   const colour = (name: string) => {
     const piece = world.pieces[name]!
@@ -13,8 +13,12 @@ export function view(world: Harbour, settings: Settings) {
     return piece.parts[0]!.color
   }
   return (renderer: Renderer, camera: ShoulderCamera3D, simulation: SimulationView) => {
+    if (!loaded.has(renderer)) {
+      for (const [id, model] of Object.entries(world.models)) addModel3D(renderer, id, model)
+      loaded.add(renderer)
+    }
     clear3D(renderer, colour('wall'))
-    camera3D(renderer, shoulderShot3D(camera, settings.cameras, motionLevel()))
+    camera3D(renderer, shoulderShot3D(camera, settings.cameras, motionLevel(renderer)))
     drawPlane3D(renderer, {
       position3D: { x: 0, y: -1.25, z: -15 },
       scale3D: { x: 160, y: 1, z: 160 },

@@ -4,7 +4,7 @@ import type { PlacesFile } from '@automataframework/extensions/levels'
 import type { GoalsFile } from '@automataframework/extensions/goals'
 import type { Area3D } from './area.ts'
 
-const locations = new WeakMap<object, Parameters<LinkCheck['locate']>[1]>()
+const locations = Symbol('locations')
 function* group(items: SceneObject3D[], prefix: string[]) {
   for (const [index, item] of items.entries()) {
     const path = [...prefix, 'objects', index]
@@ -20,7 +20,7 @@ function* objects(scene: Scene3D) {
 export const areaLinks3D: LinkCheck = {
   kind: 'scene3D',
   locate(file, lineOf) {
-    locations.set(file, lineOf)
+    Object.defineProperty(file, locations, { value: lineOf, configurable: true })
   },
   problems({ manifest, files }) {
     const problems: Problem[] = []
@@ -39,7 +39,13 @@ export const areaLinks3D: LinkCheck = {
         const report = (field: string, message: string, fix: string) => {
           problems.push({
             file,
-            line: locations.get(scene)?.([...path, 'components', 'area3D', field]) ?? 1,
+            line:
+              (scene as { [locations]?: Parameters<LinkCheck['locate']>[1] })[locations]?.([
+                ...path,
+                'components',
+                'area3D',
+                field,
+              ]) ?? 1,
             message,
             fix,
           })

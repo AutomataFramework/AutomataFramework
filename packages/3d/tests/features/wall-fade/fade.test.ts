@@ -1,8 +1,7 @@
 import { testSimulation } from '../../../../../tests/lib/simulation.ts'
 import { expect, test } from 'bun:test'
 import {
-  createContext,
-  provide,
+  createSimulationHost,
   setMotion,
   hashState,
   serialize,
@@ -89,24 +88,22 @@ test('CAM-75 and CAM-80 sorted fades survive save and motion changes', () => {
     draw() {},
   }
   function run(level: 0 | 1 | 2, reload = false) {
-    return provide(createContext(), () => {
-      setMotion(level)
-      let state = newState(game, { players: 1, seed: 1 })
-      const advance = () => step(game, state, [{ down: [], sticks: {} }])
-      const hashes: string[] = []
-      for (let tick = 1; tick <= 33; tick++) {
-        state = advance()
-        const expected = tick <= 12 ? (12 - tick) / 12 : tick <= 21 ? 0 : (tick - 21) / 12
-        expect(state.game.fades).toEqual(tick === 33 ? {} : { east: expected, west: expected })
-        hashes.push(hashState(state))
-        if (reload && (tick === 7 || tick === 18)) {
-          const loaded = restoreState<OrbitCamera3D>(JSON.parse(JSON.stringify(serialize(state))))
-          if (!loaded.ok) throw new Error(loaded.missing)
-          state = loaded.state
-        }
+    setMotion(level, createSimulationHost())
+    let state = newState(game, { players: 1, seed: 1 }, createSimulationHost())
+    const advance = () => step(game, state, [{ down: [], sticks: {} }])
+    const hashes: string[] = []
+    for (let tick = 1; tick <= 33; tick++) {
+      state = advance()
+      const expected = tick <= 12 ? (12 - tick) / 12 : tick <= 21 ? 0 : (tick - 21) / 12
+      expect(state.game.fades).toEqual(tick === 33 ? {} : { east: expected, west: expected })
+      hashes.push(hashState(state))
+      if (reload && (tick === 7 || tick === 18)) {
+        const loaded = restoreState<OrbitCamera3D>(JSON.parse(JSON.stringify(serialize(state))), createSimulationHost())
+        if (!loaded.ok) throw new Error(loaded.missing)
+        state = loaded.state
       }
-      return hashes
-    })
+    }
+    return hashes
   }
   const baseline = run(0)
   expect(run(0, true)).toEqual(baseline)

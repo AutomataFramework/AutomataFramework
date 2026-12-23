@@ -15,7 +15,7 @@ const kinds = {
   ...worldKinds3D,
   scene3D: sceneKind3D({ components: worldComponents3D }),
 }
-export const extensions = [life, { ...levels, kinds }, goals, paths, brains, maps]
+export const extensions = Object.freeze([life, { ...levels, kinds }, goals, paths, brains, maps])
 
 export function settings(simulation: Simulation) {
   return {

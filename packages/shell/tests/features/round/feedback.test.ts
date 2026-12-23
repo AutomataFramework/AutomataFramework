@@ -3,13 +3,11 @@ import { expect, test } from 'bun:test'
 import {
   type Feedback,
   type Game,
-  createContext,
+  createSimulationHost,
   death,
   fade,
   hitFlash,
   newState,
-  provide,
-  release,
   rumble,
   shake,
   signpost,
@@ -38,8 +36,8 @@ const game: Game<{}> = {
 }
 
 test('A3: replay keeps visual feedback, drops rumble and stays silent on seeks and close', () => {
-  const own = createContext()
-  let state = provide(own, () => newState(game, { players: 1, seed: 8 }))
+  const own = createSimulationHost()
+  let state = newState(game, { players: 1, seed: 8 }, own)
   const rounds = keepRounds({
     game,
     own,
@@ -55,7 +53,7 @@ test('A3: replay keeps visual feedback, drops rumble and stays silent on seeks a
   const inputs = [{ down: [], sticks: {} }]
   for (let tick = 0; tick < 3; tick++) {
     rounds.note(inputs)
-    state = provide(own, () => step(game, state, inputs))
+    state = step(game, state, inputs)
     rounds.stepped(false)
     expect(takeFeedback(testSimulation(own)).map((item) => item.type)).toEqual([
       'shake',
@@ -85,11 +83,11 @@ test('A3: replay keeps visual feedback, drops rumble and stays silent on seeks a
   expect(takeFeedback(testSimulation(own)).some((item) => item.type === 'rumble')).toBe(false)
   viewer.command('close')
   expect(takeFeedback(testSimulation(own))).toEqual([])
-  release(own)
+  own.destroy()
 })
 
 test('the frame sends feedback to bus listeners once and discards hidden requests', () => {
-  const own = createContext()
+  const own = createSimulationHost()
   const events = createEvents()
   const seen: Feedback[][] = []
   events.on('feedback', (items) => seen.push(items))
@@ -109,10 +107,10 @@ test('the frame sends feedback to bus listeners once and discards hidden request
     popup: () => {},
     feedback: (items) => events.emit('feedback', items),
   })
-  provide(own, () => rumble(testSimulation(), 1))
+  rumble(testSimulation(own), 1)
   sound.frame()
   sound.hidden(true)
-  provide(own, () => shake(testSimulation(), 1))
+  shake(testSimulation(own), 1)
   sound.frame()
   sound.hidden(false)
   sound.frame()

@@ -1,3 +1,3 @@
-import { startGame } from '@automataframework/shell'
+import { readAsset, startGame } from '@automataframework/shell'
 import { play } from './play.ts'
-startGame(await play(false))
+startGame(await play(readAsset, false))

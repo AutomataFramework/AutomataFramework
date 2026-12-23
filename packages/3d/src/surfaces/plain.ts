@@ -5,7 +5,7 @@ import type { BuiltScene3D } from '../built-scene/types.ts'
 import type { Matrix4 } from '../geometry/matrix.ts'
 import type { Vector3D } from '@automataframework/core'
 // One built-scene program per backend, shared by looks and quality tiers.
-const scenePrograms = new WeakMap<GraphicsBackend3D, Program3D>()
+const scenePrograms = Symbol('scenePrograms')
 
 export function plainMeshes3D() {
   let backend: GraphicsBackend3D
@@ -16,10 +16,10 @@ export function plainMeshes3D() {
       backend = graphics
       opacity = scene?.opacity
       if (!scene?.meshes.length) return
-      let program = scenePrograms.get(backend)
+      let program = (backend as { [scenePrograms]?: Program3D })[scenePrograms]
       if (!program) {
         program = backend.createProgram(plainScene3D)
-        scenePrograms.set(backend, program)
+        Object.defineProperty(backend, scenePrograms, { value: program, configurable: true })
       }
       for (const { positions, normals, owner, material, lightmapRegion } of scene.meshes) {
         const vertices = new Float32Array((positions.length / 3) * 11)

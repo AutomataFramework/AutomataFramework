@@ -36,22 +36,22 @@ export async function deliveries() {
   const world = compileEnvironment3D(file)
   const map = createPathMap3D(world.paths, world.positions3D)
   const trips: string[][] = []
-  await inHarbour((game) => {
-    const { blockers } = newState(game, start).game
+  await inHarbour((game, own) => {
+    const { blockers } = newState(game, start, own).game
     const origin = map.positions3D[0]!
-    addBody3D('porter', { type: 'kinematic', shapes: [{ shape: 'sphere', radius: 0.2 }] }, origin)
+    addBody3D(own, 'porter', { type: 'kinematic', shapes: [{ shape: 'sphere', radius: 0.2 }] }, origin)
     for (const closed of [true, false]) {
-      if (!closed) setPortal3D(blockers, 'gate', false)
+      if (!closed) setPortal3D(own, blockers, 'gate', false)
       const subject = { map, blockers, position3D: { ...origin }, walk: createWalk(), speed: ticksPerSecond / 2 }
       const runner = createBrainRunner(createRuleManager<typeof subject>())
       registerWalkAction3D(runner, (value) => value)
-      const own: BrainState = { stack: [], path: [], waitUntil: 0 }
+      const brain: BrainState = { stack: [], path: [], waitUntil: 0 }
       const memory = createRuleMemory()
       const visited = ['quay']
       for (let tick = 0; tick < 60; tick++) {
-        runner.update({ tick }, own, resident, memory, subject, false)
-        placeBody3D('porter', subject.position3D)
-        const point = bodyPosition3D('porter')
+        runner.update({ tick }, brain, resident, memory, subject, false)
+        placeBody3D(own, 'porter', subject.position3D)
+        const point = bodyPosition3D(own, 'porter')
         for (const [id, index] of map.places) {
           const place = map.positions3D[index]!
           if (point.x === place.x && point.y === place.y && point.z === place.z) visited.push(id)

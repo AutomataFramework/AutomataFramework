@@ -224,7 +224,7 @@ level change if the player is alive and no change is queued or running. For cros
 pass a set of item ids after the stats file or `{ paths, places }` arrays after the map reader.
 
 Call `marker(simulation, { kind: 'goal', position2D })` or use `'player'` each tick. The latest tick holds up to 16
-markers. Call `listenFrom2D(position2D, width)` at the camera centre and pass `position2D` to `playSound`.
+markers. Call `listenFrom2D(renderer, position2D, width)` at the camera centre and pass `position2D` to `playSound`.
 A marked loop renews its entry in `playQueued()` each time the game requests it within hearing range.
 Neither markers nor the listener enter saves or hashes. Replay videos keep the sound centred.
 

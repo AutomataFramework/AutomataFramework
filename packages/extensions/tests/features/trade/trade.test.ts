@@ -1,3 +1,4 @@
+import { createSimulationHost } from '@automataframework/core'
 import { testSimulation } from '../../../../../tests/lib/simulation.ts'
 import { beforeEach, expect, test } from 'bun:test'
 import {
@@ -75,6 +76,8 @@ test('B17: crafting checks every ingredient and output space before taking anyth
 })
 
 test('B18: a screen request keeps the hash and replay passes no screen on', () => {
+  using recordingHost = createSimulationHost()
+
   const manager = createRuleManager()
   registerShopActions(manager, [shop], pack)
   registerRecipeActions(manager, [recipes], pack)
@@ -105,15 +108,17 @@ test('B18: a screen request keeps the hash and replay passes no screen on', () =
       return state
     },
   }
-  const recording = recordPlay(game, { players: 1, seed: 17 })
+  const recording = recordPlay(game, { players: 1, seed: 17 }, undefined, recordingHost)
   recording.push([{ down: [], sticks: {} }])
-  expect(takeFeedback(testSimulation())).toEqual([{ type: 'screen', open: 'shop', id: 'smith', player: 0 }])
-  expect(replayPlay(game, recording.finish()).same).toBe(true)
-  expect(takeFeedback(testSimulation())).toEqual([])
+  expect(takeFeedback(testSimulation(recordingHost))).toEqual([
+    { type: 'screen', open: 'shop', id: 'smith', player: 0 },
+  ])
+  expect(replayPlay(game, recording.finish(), recordingHost).same).toBe(true)
+  expect(takeFeedback(testSimulation(recordingHost))).toEqual([])
   const memory = createRuleMemory()
-  manager.fire(testSimulation(), memory, 'shop', { tick: 1 })
-  manager.fire(testSimulation(), memory, 'recipes', { tick: 1 })
-  expect(takeFeedback(testSimulation())).toEqual([{ type: 'screen', open: 'crafting', id: 'forge' }])
+  manager.fire(testSimulation(recordingHost), memory, 'shop', { tick: 1 })
+  manager.fire(testSimulation(recordingHost), memory, 'recipes', { tick: 1 })
+  expect(takeFeedback(testSimulation(recordingHost))).toEqual([{ type: 'screen', open: 'crafting', id: 'forge' }])
 })
 
 test('commands check the sending player and subject on every transaction', () => {

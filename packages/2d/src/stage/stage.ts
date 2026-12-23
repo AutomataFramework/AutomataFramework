@@ -9,6 +9,7 @@ import {
   setUncovered,
   showArea,
   stage2D,
+  started,
   startRenderer,
   uncoveredView2D,
   type Pixi,
@@ -68,7 +69,14 @@ async function open(renderer: Renderer, pixi: Pixi, options: ModuleOptions2D) {
     if (!supplied) canvas.remove()
   }
   const images = manifest?.assets.filter((asset) => asset.kind === 'image') ?? []
-  await loadTextures(renderer, images, renderer.read ?? (async (path) => (await fetch(path)).blob()))
+  await loadTextures(
+    renderer,
+    images,
+    renderer.read ??
+      (async (path) => {
+        throw Error('Provide read to load ' + path)
+      }),
+  )
   const stage = renderer.shared(stage2D)
   Object.assign(stage, {
     kind: '2d',
@@ -92,7 +100,7 @@ function edgeFill(renderer: Renderer, canvas: HTMLCanvasElement) {
       const element = document.createElement('canvas')
       element.style.cssText = `position:absolute;pointer-events:none;filter:blur(${blur}px) brightness(70%)`
       canvas.before(element)
-      edge = { element, ...edgeFill2D(element, canvas, () => backgroundColor(renderer)) }
+      edge = { element, ...edgeFill2D(element, canvas, () => backgroundColor(renderer), started(renderer).now) }
     }
     edge.element.hidden = !room
     place(edge.element, coverOf({ width: boxWidth, height: boxHeight }, at, 2 * blur))

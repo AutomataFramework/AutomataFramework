@@ -1,5 +1,11 @@
 import { expect, test } from 'bun:test'
-import { content, loadGame as loadWith, loadEpisode, replaceContent } from '@automataframework/core'
+import {
+  createSimulationHost,
+  content,
+  loadGame as loadWith,
+  loadEpisode,
+  replaceContent,
+} from '@automataframework/core'
 import { life } from '../../../src/entries/life.ts'
 import { levels } from '../../../src/entries/levels.ts'
 
@@ -33,21 +39,23 @@ const room = (id: string, to: string, doors = true) =>
   })
 
 test('a live places edit cannot strand a door in another room', async () => {
+  const own = createSimulationHost()
   const files = reader({
     'automata.json': manifest({ content: ['yard', 'hall'].map((id) => ({ kind: 'places', id, path: id + '.json' })) }),
     'yard.json': room('yard', 'hall'),
     'hall.json': room('hall', 'yard'),
   })
-  expect((await loadWith(files, undefined, { extensions: [life, levels] })).ok).toBe(true)
-  expect(replaceContent('hall', room('hall', 'yard', false))).toMatchObject({
+  expect((await loadWith(files, own, { extensions: [life, levels] })).ok).toBe(true)
+  expect(replaceContent('hall', room('hall', 'yard', false), own)).toMatchObject({
     ok: false,
     problems: [{ file: 'yard.json' }],
   })
-  expect(content<{ doors: unknown[] }>('hall').doors).toHaveLength(1)
-  expect(replaceContent('hall', room('hall', 'hall')).ok).toBe(true)
+  expect(content<{ doors: unknown[] }>(own, 'hall').doors).toHaveLength(1)
+  expect(replaceContent('hall', room('hall', 'hall'), own).ok).toBe(true)
 })
 
 test('a door into a deferred episode is checked when its destination loads', async () => {
+  const own = createSimulationHost()
   const files = {
     'automata.json': manifest({
       content: [
@@ -67,9 +75,9 @@ test('a door into a deferred episode is checked when its destination loads', asy
     'hall.json': room('hall', 'yard', false),
   }
   const read = reader(files)
-  expect((await loadWith(read, undefined, { later: true, extensions: [life, levels] })).ok).toBe(true)
-  expect(await loadEpisode(read, 'two')).toMatchObject({ ok: false, problems: [{ file: 'yard.json' }] })
-  expect(() => content('hall')).toThrow('not loaded')
+  expect((await loadWith(read, own, { later: true, extensions: [life, levels] })).ok).toBe(true)
+  expect(await loadEpisode(read, 'two', own)).toMatchObject({ ok: false, problems: [{ file: 'yard.json' }] })
+  expect(() => content(own, 'hall')).toThrow('not loaded')
   files['hall.json'] = room('hall', 'yard')
-  expect((await loadEpisode(read, 'two')).ok).toBe(true)
+  expect((await loadEpisode(read, 'two', own)).ok).toBe(true)
 })

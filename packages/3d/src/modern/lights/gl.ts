@@ -16,7 +16,7 @@ export function glLights3D(
 ) {
   const lights = lights3D('low', settings)
   const size = lights.caps.shadowSize
-  const cube = glSky3D(gl, resources, lights.sun)
+  const cube = glSky3D(gl, resources, lights.sun, settings)
   const target = gl.TEXTURE_2D
   const depth = resources.keep(gl.createTexture(), size * size * 4, (value) => gl.deleteTexture(value))
   const frame = resources.keep(gl.createFramebuffer(), 0, (value) => gl.deleteFramebuffer(value))

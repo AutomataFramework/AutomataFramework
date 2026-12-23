@@ -1,0 +1,150 @@
+import type { World } from 'koota'
+import type { MapStore } from 'nanostores'
+import type { Vector2D } from '../numbers/vector-2d.ts'
+import type { Vector3D } from '../numbers/vector-3d.ts'
+import type { NamedTrait } from './traits.ts'
+import type { Upgrades, VersionStep } from './versions.ts'
+import { createGameWorld } from './world.ts'
+
+export type Command = { name: string; params?: Record<string, string | number | boolean> }
+
+/**
+ * One player's input for one tick. `early` is how many ticks early a press of each action may come and still be taken
+ * (`takePress`); it travels with the inputs, so a replay reads the times it was recorded with.
+ */
+export type PlayerInput = {
+  down: string[]
+  sticks: Record<string, [number, number]>
+  early?: Record<string, number>
+  /** Nobody holds this place this tick. A missing input means present and idle. */
+  away?: true
+  /** Still connected, but away while a device card is showing. */
+  turned?: true
+  commands?: Command[]
+}
+/** Per action, how many ticks ago its last press went down, and whether `takePress` has taken it. */
+type Presses = Record<string, { age: number; taken: boolean }>
+/** Indexed by player id, including places that are away. */
+export type Inputs = PlayerInput[]
+
+const slot = Symbol('lazy world')
+const owner = Symbol('simulation host')
+export function bindHost(state: object, own: SimulationHost) {
+  Object.defineProperty(state, owner, { value: own, configurable: true })
+}
+export function attachedHost(state: object) {
+  return (state as { [owner]?: SimulationHost })[owner]
+}
+export function hostOf(state: object): SimulationHost {
+  const own = attachedHost(state)
+  if (!own) throw Error('Start or restore the game before using its state.')
+  return own
+}
+
+/** The parts of an engine plan that saving and restoring read. */
+type SavedPlan = {
+  readonly traits: ReadonlyMap<string, NamedTrait>
+  readonly kinds: ReadonlyMap<string, { readonly upgrades?: Upgrades }>
+  readonly versions: readonly VersionStep[]
+}
+export type Listener2D = { position2D: Vector2D; width: number; facing?: number }
+export type Listener3D = { position3D: Vector3D; forward3D: Vector3D; up3D: Vector3D }
+export type FiredRule = { tick: number; ruleId: string; trigger: string }
+export type SystemTimes = { groups: Map<string, number>; sets: Map<string, number>; named: Map<string, number> }
+
+/** Everything one running game owns outside its state. Two hosts on a page share nothing. */
+export type SimulationHost = {
+  plan?: SavedPlan
+  motion: 0 | 1 | 2
+  listener2D?: Listener2D
+  listener3D?: Listener3D
+  rules: FiredRule[]
+  timing: { clock?: () => number; times: SystemTimes }
+  store?: MapStore<Record<string, unknown>>
+  [Symbol.dispose](): void
+  destroy(): void
+  loaded?: true
+  now: Inputs
+  before: Inputs
+  seen: Inputs
+  seenBefore: Inputs
+  masked: string[][]
+  /** Held commands awaiting recording, then the prefixes to skip on that one input. */
+  pending: Map<number, Command[]>
+  recorded?: { inputs: Inputs; counts: number[] }
+  replaying?: true
+  joined?: readonly number[]
+  left?: readonly number[]
+  /** Each player's presses, for `takePress`. Not part of the state: a new game and a load start them empty. */
+  presses: Presses[]
+  readonly [slot]: { made(): World | undefined; drop(): void }
+  /** Made on first use: Koota allows only 16 worlds at once, so a host that never needs one never takes one. */
+  readonly world: World
+  /** What a package keeps per game, under a key it owns. */
+  clearParts?(): void
+  readonly parts: Map<symbol, unknown>
+}
+
+export const existingWorld = (own: SimulationHost) => own[slot].made()
+
+export function createSimulationHost(): SimulationHost {
+  let world: World | undefined
+  const made: SimulationHost = {
+    motion: 0,
+    rules: [],
+    timing: { times: { groups: new Map(), sets: new Map(), named: new Map() } },
+    [Symbol.dispose]() {
+      made.destroy()
+    },
+    destroy() {
+      try {
+        made.clearParts?.()
+      } finally {
+        world?.destroy()
+        world = undefined
+        made.parts.clear()
+      }
+    },
+    now: [],
+    before: [],
+    seen: [],
+    seenBefore: [],
+    masked: [],
+    pending: new Map(),
+    presses: [],
+    [slot]: { made: () => world, drop: () => (world = undefined) },
+    get world() {
+      if (!world) {
+        world = createGameWorld()
+        bindHost(world, made)
+      }
+      return world
+    },
+    parts: new Map(),
+  }
+  return made
+}
+
+export function restartSimulation(target: SimulationHost): void {
+  try {
+    target.clearParts?.()
+  } finally {
+    clearInputs(target)
+    existingWorld(target)?.reset()
+  }
+}
+
+export function clearInputs(target: SimulationHost, loaded = false) {
+  if (loaded) target.loaded = true
+  else delete target.loaded
+  target.now = []
+  target.before = []
+  target.pending.clear()
+  delete target.recorded
+  delete target.joined
+  delete target.left
+  target.seen = []
+  target.seenBefore = []
+  target.masked = []
+  target.presses = []
+}

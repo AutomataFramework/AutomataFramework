@@ -1,8 +1,8 @@
 import type { Start } from '../world/types.ts'
-import type { Context, Inputs } from '../world/context.ts'
+import type { SimulationHost, Inputs } from '../world/host.ts'
 import type { InputFrame } from '../engine/types.ts'
 
-export function inputFrame(own: Context): InputFrame {
+export function inputFrame(own: SimulationHost): InputFrame {
   const isDown = (action: string, player = 0) => own.seen[player]?.down.includes(action) ?? false
   return Object.freeze({
     isDown,
@@ -13,7 +13,7 @@ export function inputFrame(own: Context): InputFrame {
   })
 }
 
-export function setInputs(own: Context, inputs: Inputs, held?: readonly boolean[]): void {
+export function setInputs(own: SimulationHost, inputs: Inputs, held?: readonly boolean[]): void {
   own.before = own.now
   own.now = inputs
   own.seenBefore = own.seen
@@ -45,7 +45,7 @@ export function setInputs(own: Context, inputs: Inputs, held?: readonly boolean[
   own.seen = seen
   own.presses = seen.map((input, player) => {
     if (held?.[player] || !input || input.away || input.turned) return {}
-    const kept: Context['presses'][number] = {}
+    const kept: SimulationHost['presses'][number] = {}
     const previous = own.presses[player]
     if (previous)
       for (const action of Object.keys(previous)) {

@@ -1,13 +1,12 @@
 import type { Color } from 'pixi.js'
 
 export type Paint = { tint: number; alpha: number }
-const cache = new Map<string, Paint>()
-const warned = new Set<string>()
+export const palette = () => ({ cache: new Map<string, Paint>(), warned: new Set<string>() })
 // A game that makes its colours up as it goes (a fade, a gradient) must not fill the memory.
 const cacheLimit = 1024
 
 /** A CSS colour (a name, `#f80`, `#ff8800`, `rgba(...)`) as a number and an opacity; magenta, with one warning, when it is not one. */
-export function paintOf(ColorType: typeof Color, color: string): Paint {
+export function paintOf(ColorType: typeof Color, color: string, { cache, warned } = palette()): Paint {
   const known = cache.get(color)
   if (known) return known
   let paint: Paint

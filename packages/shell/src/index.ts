@@ -1,3 +1,5 @@
+/** Read a browser asset before starting a game. */
+export const readAsset = (path: string) => fetch(path)
 // `@automataframework/shell`: the screens around a game, drawn from its content files. Formats may change.
 export { startGame } from './start/start.ts'
 export type { ShellExtension, HudPiece, Overlay } from './host/extensions.ts'

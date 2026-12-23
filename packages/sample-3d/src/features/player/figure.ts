@@ -1,3 +1,4 @@
+import { hostOf } from '@automataframework/core'
 import { clamp, type World } from '@automataframework/core'
 import {
   clips3D,
@@ -21,9 +22,9 @@ import {
 
 export function spawnKeeper(world: World, capsule: FloatingCapsule3D) {
   const entity = spawnFigure3D(world, 'keeper')
-  playClip3D(entity, 'idle')
-  playClip3D(entity, 'walk', { weight: 0 }, 1)
-  playClip3D(entity, 'wave', { weight: 0, mask: 'spineLower' }, 2)
+  playClip3D(world, entity, 'idle')
+  playClip3D(world, entity, 'walk', { weight: 0 }, 1)
+  playClip3D(world, entity, 'wave', { weight: 0, mask: 'spineLower' }, 2)
   const solver = createPoseSolver3D()
   animateKeeper(world, capsule, solver, false)
   return solver
@@ -38,8 +39,9 @@ export function animateKeeper(
 ) {
   const entity = world.queryFirst(pose3D)!
   const { id } = capsule
-  const position3D = capsuleFeet3D(capsule)
-  const velocity3D = bodyVelocity3D(id)
+  const simulation = hostOf(world)
+  const position3D = capsuleFeet3D(simulation, capsule)
+  const velocity3D = bodyVelocity3D(simulation, id)
   const walking = velocity3D.x ** 2 + velocity3D.z ** 2 > 0.01
   const { layers } = entity.get(clips3D)!
   layers[1]!.weight = walking ? 1 : 0
@@ -51,7 +53,7 @@ export function animateKeeper(
     position3D: { ...position3D, y: floor + height },
     rotation3D: capsuleRotation3D(capsule),
   })
-  const query = worldQuery3D()
+  const query = worldQuery3D(simulation)
   stepFigures3D(world, () => [
     poseSolverLayer3D(
       { ...intent, stance: walking ? 'walk' : 'stand', velocity3D },

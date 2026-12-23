@@ -3,8 +3,7 @@ import { testSimulation } from '../../../../../tests/lib/simulation.ts'
 import { expect, test } from 'bun:test'
 import {
   type Game,
-  createContext,
-  provide,
+  createSimulationHost,
   listenFrom2D,
   listenFrom3D,
   takeListener3D,
@@ -40,42 +39,40 @@ test('CAM-46 bearings follow the ring and lift starts beyond thirty degrees', ()
   expect(place(1, Math.tan(Math.PI / 9))).not.toHaveProperty('lift')
 })
 const hashes = async (draw: typeof listen) => {
-  const own = createContext()
+  const own = createSimulationHost()
   const renderer = await testRenderer(own)
-  return provide(own, () => {
-    const game: Game<number> = {
-      init: () => 0,
-      update(state, _inputs, simulation) {
-        playSound(simulation, 'bell', { position3D: { ...position3D, x: state.tick } })
-        state.game++
-        return state
-      },
-      draw: () => draw(renderer),
-    }
-    const recording = recordPlay(game, { players: 1, seed: 4 })
-    const ticks = Array.from({ length: 30 }, () => {
-      const state = recording.push([])
-      drawFrame(game, state)
-      takeListener3D()
-      takeListener2D()
-      return hashState(state)
-    })
-    expect(recording.finish().end.hash).toBe(ticks.at(-1)!)
-    return ticks
+  const game: Game<number> = {
+    init: () => 0,
+    update(state, _inputs, simulation) {
+      playSound(simulation, 'bell', { position3D: { ...position3D, x: state.tick } })
+      state.game++
+      return state
+    },
+    draw: () => draw(renderer),
+  }
+  const recording = recordPlay(game, { players: 1, seed: 4 }, undefined, own)
+  const ticks = Array.from({ length: 30 }, () => {
+    const state = recording.push([])
+    drawFrame(game, state)
+    takeListener3D(own)
+    takeListener2D(own)
+    return hashState(state)
   })
+  expect(recording.finish().end.hash).toBe(ticks.at(-1)!)
+  return ticks
 }
 
 test('CAM-47 recorded ticks have the same hashes with either listener or neither', async () => {
   const silent = await hashes(() => {})
   expect(await hashes(listen)).toEqual(silent)
-  expect(await hashes(() => listenFrom2D({ x: 0, y: 0 }, 100))).toEqual(silent)
+  expect(await hashes((renderer) => listenFrom2D(renderer, { x: 0, y: 0 }, 100))).toEqual(silent)
 })
 test('CAM-48 each context gives its listener once', async () => {
-  const own = createContext()
+  const own = createSimulationHost()
   expect(hasListener3D(own)).toBe(false)
   listen(await testRenderer(own))
   expect(hasListener3D(own)).toBe(true)
-  expect(takeListener3D(createContext())).toBeUndefined()
+  expect(takeListener3D(createSimulationHost())).toBeUndefined()
   expect(takeListener3D(own)).toEqual(listener)
   expect(hasListener3D(own)).toBe(false)
   expect(takeListener3D(own)).toBeUndefined()
@@ -101,14 +98,12 @@ test('CAM-46 a game lift overrides the computed lift in queued marks', async () 
   try {
     const audio = createAudio()
     await audio.load('bell', new ArrayBuffer(0))
-    const own = createContext()
+    const own = createSimulationHost()
     const renderer = await testRenderer(own)
-    provide(own, () => {
-      listen(renderer)
-      playSound(testSimulation(), 'bell', { position3D: { x: 0, y: 5, z: 5 }, mark: 'bell', lift: 'below' })
-      expect(audio.playQueued(testSimulation())[0]).toMatchObject({ lift: 'below', facing: 0, bearing: Math.PI / 2 })
-      expect(hasListener3D()).toBe(false)
-    })
+    listen(renderer)
+    playSound(testSimulation(own), 'bell', { position3D: { x: 0, y: 5, z: 5 }, mark: 'bell', lift: 'below' })
+    expect(audio.playQueued(testSimulation(own))[0]).toMatchObject({ lift: 'below', facing: 0, bearing: Math.PI / 2 })
+    expect(hasListener3D(own)).toBe(false)
   } finally {
     if (original) Object.defineProperty(globalThis, 'AudioContext', original)
     else Reflect.deleteProperty(globalThis, 'AudioContext')

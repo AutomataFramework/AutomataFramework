@@ -1,7 +1,7 @@
 import { clamp } from '../numbers/numbers.ts'
 import { simulationOf } from '../simulation/run.ts'
-import { context } from '../world/context.ts'
-import { type Game, type Inputs, type State, takeCheckpoint, takeSlowMotion } from '../runtime/game.ts'
+import { hostOf, createSimulationHost } from '../world/host.ts'
+import { planForGame, type Game, type Inputs, type State, takeCheckpoint, takeSlowMotion } from '../runtime/game.ts'
 import { type Memento, mementoOf, restoreMemento } from './memento.ts'
 import { hashState } from './hash.ts'
 import { type Runs, addingRuns, playRuns } from './plays.ts'
@@ -39,7 +39,7 @@ export function recordRound(
 } {
   const every = options.every ?? mementoEvery
   const most = options.most ?? mostTicks
-  const own = context()
+  const own = hostOf(state)
   const round: Round = { first: state.tick, last: state.tick, marks: [], end: null, parts: [] }
   let adding = addingRuns()
   const begin = (from: State<unknown>): void => {
@@ -79,11 +79,16 @@ export function recordRound(
  * back, then the noted inputs played forward. A checkpoint or slow moment asked on the way is cleared: a jump is not
  * play. (Sounds, buzzes and pop-ups asked on the way are left for the caller, which plays none of them.)
  */
-export function seekRound<GameState>(game: Game<GameState>, round: Round, tick: number): State<GameState> {
+export function seekRound<GameState>(
+  game: Game<GameState>,
+  round: Round,
+  tick: number,
+  own = createSimulationHost(),
+): State<GameState> {
   const wanted = clamp(Math.round(tick), round.first, round.last)
   const part = round.parts.findLast((one) => one.memento.tick <= wanted) as Round['parts'][number]
-  const back = restoreMemento(part.memento as Memento<GameState>)
-  const own = context()
+  if (!own.plan && game.traits) own.plan = planForGame(game)
+  const back = restoreMemento(part.memento as Memento<GameState>, own)
   const state = playRuns(game, back, part.runs, wanted - part.memento.tick)
   takeCheckpoint(simulationOf(own))
   takeSlowMotion(simulationOf(own))

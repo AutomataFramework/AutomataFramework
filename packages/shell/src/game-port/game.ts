@@ -2,7 +2,7 @@ import { badgeClock } from '../frames/hud/show.ts'
 import { wheelInput } from '../play-input/wheel.ts'
 import { ruleMemory } from './memory.ts'
 import { storyPort, storyAt } from './story.ts'
-import { type Context, type Game, type State, content, provide, runCommandsNow } from '@automataframework/core'
+import { type SimulationHost, type Game, type State, content, runCommandsNow } from '@automataframework/core'
 import { type Events, hudSignals } from '../events/bus.ts'
 import type { PageFile } from '../formats/screen-schemas.ts'
 import type { SelectFile } from '../formats/game-formats.ts'
@@ -13,7 +13,7 @@ import type { commandFeed } from '../play-input/commands.ts'
 import type { Session } from '../play/session.ts'
 export function wireGame<GameState>(parts: {
   story?: ReturnType<typeof storyPort>
-  own: Context
+  own: SimulationHost
   game: Game<GameState>
   page: Partial<PageFile>
   events: Events
@@ -106,14 +106,14 @@ export function wireGame<GameState>(parts: {
       return ruleMemory(session.state(), parts.page.ruleMemory, player)
     },
     file(kind, id) {
-      const file = provide(own, () => content<{ kind: string }>(id))
+      const file = content<{ kind: string }>(own, id)
       return file.kind === kind ? file : undefined
     },
     command(name, params, player = owner()) {
       if (!playing() || session.state().outcome) return
       const command = params ? { name, params } : { name }
       if (online() || screens.holders.free()) return feed.enqueue(player, command)
-      provide(own, () => runCommandsNow(parts.game, session.state(), player, [command]))
+      runCommandsNow(parts.game, session.state(), player, [command])
       session.playSaved.set(false)
     },
   }

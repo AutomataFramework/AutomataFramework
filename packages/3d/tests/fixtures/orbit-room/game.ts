@@ -1,3 +1,4 @@
+import { hostOf } from '@automataframework/core'
 import { fixtureRenderer } from '../../lib/renderer.ts'
 import { type Game, type Manifest, motionLevel, stick, wasPressed } from '@automataframework/core'
 import {
@@ -73,33 +74,34 @@ export function orbitRoom(
   const wall = box('screen', 0, 1.8, 2, 2.8, 3.6, 0.3, '#d0734c')
   const pieces = obstacles.filter(({ id }) => (obstacle === 'all' ? id !== 'wall' : id === obstacle))
   return {
-    init() {
-      startPhysics3D(engine)
+    init(_start, _world, simulation) {
+      startPhysics3D(simulation, engine)
       for (const { id, position3D, size3D } of mode ? [...room, wall] : room)
-        addBody3D(id, { type: 'fixed', shapes: [{ shape: 'box', size3D, ground: id }] }, position3D)
+        addBody3D(simulation, id, { type: 'fixed', shapes: [{ shape: 'box', size3D, ground: id }] }, position3D)
       for (const { id, position3D, size3D } of pieces) {
         const layer = id === 'wall' ? 'world' : 'props'
-        addBody3D(id, { type: 'fixed', shapes: [{ shape: 'box', size3D, layer }] }, position3D)
+        addBody3D(simulation, id, { type: 'fixed', shapes: [{ shape: 'box', size3D, layer }] }, position3D)
       }
       return {
         shoulder: obstacle ? createShoulderCamera3D(settings) : null,
         camera: createOrbitCamera3D(settings),
-        capsule: addFloatingCapsule3D('player', { x: mode ? -2.5 : 0, y: 1.1, z: 0 }),
+        capsule: addFloatingCapsule3D(simulation, 'player', { x: mode ? -2.5 : 0, y: 1.1, z: 0 }),
       }
     },
     update(state, _inputs, simulation) {
       const { camera, shoulder, capsule } = state.game
       const [x, y] = stick(simulation, 'move')
-      updateFloatingCapsule3D(capsule)
+      updateFloatingCapsule3D(simulation, capsule)
       moveFloatingCapsule3D(
+        simulation,
         capsule,
         { direction3D: moveDirection3D({ x, y }, camera.yaw), jumpHeld: false, jumpPressed: false, sprint: false },
         state.tick,
       )
       const target = {
         body: capsule.id,
-        position3D: capsuleFeet3D(capsule),
-        velocity3D: bodyVelocity3D(capsule.id),
+        position3D: capsuleFeet3D(simulation, capsule),
+        velocity3D: bodyVelocity3D(simulation, capsule.id),
         facing3D: capsule.facing3D,
         grounded: capsule.grounded,
         landed: capsule.landed?.speed ?? 0,
@@ -110,31 +112,37 @@ export function orbitRoom(
         recenter: wasPressed(simulation, 'recenter'),
         target,
       }
-      const query = worldQuery3D()
+      const query = worldQuery3D(simulation)
       updateOrbitCamera3D(simulation, camera, input, query, state.tick, settings)
       if (shoulder) updateShoulderCamera3D(simulation, shoulder, input, query, state.tick, settings)
       return state
     },
-    draw({ game: { camera, shoulder } }) {
-      clear3D(fixtureRenderer(), '#25344c')
+    draw(frame) {
+      const own = hostOf(frame)
+      const {
+        game: { camera, shoulder },
+      } = frame
+      clear3D(fixtureRenderer(own), '#25344c')
       camera3D(
-        fixtureRenderer(),
-        shoulder ? shoulderShot3D(shoulder, settings, motionLevel()) : orbitShot3D(camera, settings, motionLevel()),
+        fixtureRenderer(own),
+        shoulder
+          ? shoulderShot3D(shoulder, settings, motionLevel(own))
+          : orbitShot3D(camera, settings, motionLevel(own)),
       )
       const { fades } = shoulder ?? camera
       pieces.forEach(({ id, position3D, size3D, color }, index) => {
-        drawBox3D(fixtureRenderer(), { position3D, scale3D: size3D, color, owner: 10 + index, fade: fades[id] })
+        drawBox3D(fixtureRenderer(own), { position3D, scale3D: size3D, color, owner: 10 + index, fade: fades[id] })
       })
       for (const { position3D, size3D, color } of room)
-        drawBox3D(fixtureRenderer(), { position3D, scale3D: size3D, color })
+        drawBox3D(fixtureRenderer(own), { position3D, scale3D: size3D, color })
       if (mode) {
         const placement = { position3D: wall.position3D, owner: 8, fade: fades[wall.id] }
         if (mode === 'splat')
-          drawModel3D(fixtureRenderer(), 'piece', { ...placement, scale3D: { x: 1.18, y: 1.52, z: 1 } })
-        else drawBox3D(fixtureRenderer(), { ...placement, scale3D: wall.size3D, color: wall.color })
+          drawModel3D(fixtureRenderer(own), 'piece', { ...placement, scale3D: { x: 1.18, y: 1.52, z: 1 } })
+        else drawBox3D(fixtureRenderer(own), { ...placement, scale3D: wall.size3D, color: wall.color })
       }
-      drawCapsule3D(fixtureRenderer(), {
-        position3D: bodyPosition3D('player'),
+      drawCapsule3D(fixtureRenderer(own), {
+        position3D: bodyPosition3D(own, 'player'),
         scale3D: { x: 0.6, y: 0.6, z: 0.6 },
         color: '#fff5d4',
         owner: 7,

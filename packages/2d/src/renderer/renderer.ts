@@ -13,7 +13,11 @@ export type Stage2D = Stage & { readonly kind: '2d' }
 export type Pixi = typeof import('pixi.js')
 export type Picture = { texture: Texture; width: number; ink: number; frame: number }
 
+import { palette } from './color.ts'
 type Live = {
+  palette: ReturnType<typeof palette>
+  paper?: CanvasRenderingContext2D
+  now: () => number
   pixi: Pixi
   counter: ReturnType<typeof createStats>
   textures: Map<string, Texture>
@@ -79,7 +83,9 @@ export async function startRenderer(
   const name = app.renderer.name === 'webgpu' ? 'webgpu' : 'webgl'
   const live: Live = {
     pixi,
-    counter: createStats(() => performance.now()),
+    palette: palette(),
+    now: renderer.now ?? (() => renderer.milliseconds),
+    counter: createStats(renderer.now ?? (() => renderer.milliseconds)),
     textures: new Map(),
     cells: new Map(),
     missing: new Set(),
@@ -170,7 +176,7 @@ export function beginFrame(renderer: Renderer): void {
   const live = started(renderer)
   live.used = 0
   live.frame += 1
-  live.drawStart = performance.now()
+  live.drawStart = live.now()
 }
 
 /** The frame number text uses to know which of its pictures this frame still needs. */
@@ -209,10 +215,10 @@ export function present(renderer: Renderer): void {
   const live = started(renderer)
   for (let i = live.used; i < live.top; i += 1) (live.pool[i] as Sprite).visible = false
   live.top = live.used
-  const drawn = performance.now()
+  const drawn = live.now()
   live.counter.time('drawMs', drawn - live.drawStart)
   live.app.renderer.render(live.app.stage)
-  live.counter.time('renderMs', performance.now() - drawn)
+  live.counter.time('renderMs', live.now() - drawn)
   live.counter.frameDone()
   live.copyEdge?.()
 }

@@ -67,10 +67,17 @@ export function modernMaterial3D(mesh: BuiltMesh3D, settings: ModernSettings3D) 
   }
 }
 
-export function surfaceData3D(mesh: BuiltMesh3D, settings: ModernSettings3D) {
+const energy = Symbol('surface energy')
+export function surfaceData3D(
+  mesh: BuiltMesh3D,
+  settings: ModernSettings3D & { [energy]?: Map<number, Float32Array> },
+) {
   const material = modernMaterial3D(mesh, settings)
   const data = uniforms3D()
-  data.set(directionalEnergy3D(material.roughness), 40)
+  const tables = (settings[energy] ??= new Map())
+  const table = tables.get(material.roughness) ?? directionalEnergy3D(material.roughness)
+  tables.set(material.roughness, table)
+  data.set(table, 40)
   data.set([...material.albedo, material.metallic], 16)
   if (material.repeat) data.set([...material.repeat.slice(0, 2), material.roughness - material.repeat[2]], 25)
   const mode = material.baked ? 0 : material.calibration ? 2 : material.directOnly ? 4 : 1

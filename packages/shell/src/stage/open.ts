@@ -1,12 +1,11 @@
 import { createGraphics, pixelRatioCap, qualityName } from '../page/graphics.ts'
 import {
-  type Context,
+  type SimulationHost,
   type Stage,
   type OpenStage,
   type EnginePlan,
   drawFrame,
   openRenderer,
-  provide,
 } from '@automataframework/core'
 import { fitStage } from '../display/fit.ts'
 import type { Api } from '../api/api.ts'
@@ -14,7 +13,7 @@ import type { Host } from '../host/host.ts'
 
 export const missingStage = 'Add module2D() or module3D().'
 
-type Setup = { own: Context; api: Api; setStage(stage: Stage): void }
+type Setup = { own: SimulationHost; api: Api; setStage(stage: Stage): void }
 
 export function stageHints(stage: Stage, { own, api }: Setup, tick: () => number): Host['hints'] {
   return {
@@ -26,27 +25,27 @@ export function stageHints(stage: Stage, { own, api }: Setup, tick: () => number
   }
 }
 
+// Inspection tools can redraw a paused game outside the shell's frame loop.
+const draw: Awaited<ReturnType<OpenStage>>['draw'] = (game, state, progress) => drawFrame(game, state, 0, progress)
+
 export async function prepareStage(
   { own, api, setStage }: Setup,
   options: Parameters<OpenStage>[0],
   page: boolean,
   plan?: EnginePlan,
 ) {
-  // Inspection tools can redraw a paused game outside the shell's frame loop.
-  const draw: Awaited<ReturnType<OpenStage>>['draw'] = (game, state, progress) =>
-    provide(own, () => drawFrame(game, state, 0, progress))
   let stage: Awaited<ReturnType<OpenStage>> | undefined
   const renderer =
     plan &&
-    (await provide(own, () =>
-      openRenderer(plan, {
-        ...options,
-        setStage(opened, timeUpdate) {
-          if (stage) throw Error('Choose only one stage module.')
-          stage = Object.assign(opened, { timeUpdate, draw })
-        },
-      }),
-    ))
+    (await openRenderer(plan, {
+      host: own,
+      now: () => performance.now(),
+      ...options,
+      setStage(opened, timeUpdate) {
+        if (stage) throw Error('Choose only one stage module.')
+        stage = Object.assign(opened, { timeUpdate, draw })
+      },
+    }))
   if (!stage) {
     renderer?.destroy()
     throw Error(missingStage)

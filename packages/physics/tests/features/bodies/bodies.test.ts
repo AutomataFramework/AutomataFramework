@@ -14,7 +14,7 @@ import {
   type BodyDescription3D,
   type SavedPhysics3D,
 } from '../../../src/index.ts'
-import { liveWorld } from '../../../src/features/world/world.ts'
+import { liveWorld } from '../../../src/world/world.ts'
 import { fallingBox, point } from '../../lib/physics.ts'
 
 const engine = await loadPhysics3D()

@@ -19,7 +19,7 @@ async function preparePair() {
     const manifest: Content['manifest'] = read('automata.json')
     // Global setup prepares the pair before workers start. Direct preview builds prepare it once per process.
     if (!process.env.TEST_WORKER_INDEX) {
-      const { authorGame3D } = await import('../packages/characters-3d/src/features/commands/commands.ts')
+      const { authorGame3D } = await import('../packages/characters-3d/src/authoring/commands.ts')
       const reader = await import('../packages/3d/src/scene.ts')
       const baker = await import('../packages/3d/src/bake.ts')
       const io = { cwd, say() {} }

@@ -1,6 +1,6 @@
 import { expect, spyOn, test } from 'bun:test'
 import { figureTextureCache3D } from '@automataframework/3d'
-import * as drape from '../src/features/garment-drape/constraints.ts'
+import * as drape from '../src/garment-drape/constraints.ts'
 import { secondaryMotion3D } from '../src/draw.ts'
 import { defaultAppearance3D, shapeBody3D } from '../src/author.ts'
 

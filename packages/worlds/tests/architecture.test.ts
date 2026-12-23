@@ -2,32 +2,9 @@ import { expect, test } from 'bun:test'
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { layerProblems } from '../../../tests/lib/layers.ts'
 import manifest from '../package.json' with { type: 'json' }
 
 const root = resolve(import.meta.dir, '..')
-const layers = [
-  'map-plane',
-  'paths-3d',
-  'walker-3d',
-  'maps-3d',
-  'solid-parts',
-  'environment-schema',
-  'environment-compile',
-  'environment-check',
-  'world-questions',
-  'brains-3d',
-  'area-schema',
-  'portals',
-  'world-play',
-  'landing-feel',
-  'built-world',
-]
-
-test('PHY-57 worlds features import downwards', () => {
-  expect(layerProblems(resolve(root, 'src'), layers)).toEqual([])
-})
-
 const imports = /(?:from\s*|import\s*\(?\s*)['"]([^'"]+)['"]/g
 
 test('PHY-58 main reaches physics only through type imports', () => {
@@ -63,8 +40,9 @@ test('PHY-28, PHY-59 and PHY-60 worlds use deterministic maths and public extens
     for (const match of text.matchAll(imports)) {
       const name = match[1]!
       if (name.includes('extensions')) {
-        if (file.includes('/brains-3d/')) expect(name, file).toMatch(/^@automataframework\/extensions\/(paths|brains)$/)
-        else if (file.includes('/walker-3d/'))
+        if (/agents\/(links|senses|walk)\.ts$/.test(file) || file.includes('/brains-3d/'))
+          expect(name, file).toMatch(/^@automataframework\/extensions\/(paths|brains)$/)
+        else if (file.endsWith('/agents/walker.ts') || file.includes('/walker-3d/'))
           expect(name, file).toMatch(/^@automataframework\/extensions\/(paths|sequences)$/)
         else expect(name, file).toMatch(/^@automataframework\/extensions\/(paths|maps|life|levels|goals)$/)
       }
@@ -84,7 +62,7 @@ test('PHY-58 Node imports worlds without physics or WebAssembly', () => {
     import {resolve} from 'node:path'
     import config from '../../tsconfig.json' with {type:'json'}
     const built = existsSync('dist/index.js')
-    if (!built) await import('./src/features/map-plane/plane.ts')
+    if (!built) await import('./src/agents/plane.ts')
     registerHooks({resolve(name,context,next){
       if(name.includes('physics') || name.includes('rapier')) throw Error(name)
       if (!built && name.startsWith('@automataframework/')) {

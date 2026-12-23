@@ -16,7 +16,7 @@ import {
   shapeFace3D,
   defaultAppearance3D,
 } from '../src/author.ts'
-import { bodyRegions3D, dyeSkin3D } from '../src/features/skin-paint/skin.ts'
+import { bodyRegions3D, dyeSkin3D } from '../src/texture-atlas/skin.ts'
 import { intersections } from './intersections.ts'
 
 for (const base of ['automata-boy', 'automata-girl'] as const) {

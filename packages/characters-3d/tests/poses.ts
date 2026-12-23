@@ -1,4 +1,4 @@
-import { frame3D } from '../src/features/gait/frame.ts'
+import { frame3D } from '../src/gait/frame.ts'
 import { compose3D, poseFigure3D, type Rig3D } from '@automataframework/3d/scene'
 type Mesh = { positions: ArrayLike<number>; joints: number[]; weights: number[] }
 export const poses: [string, number, number][] = [

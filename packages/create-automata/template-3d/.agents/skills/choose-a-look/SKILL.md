@@ -15,23 +15,25 @@ Missing copies use the source. Choose Modern for shiny materials, baked light an
 Make a `LookSettings3D` value with `lookSettings3D` or give the stage a preset name.
 
 ```ts
-import { lookSettings3D, openStage3D } from '@automataframework/3d'
+import { module3D, render3D } from '@automataframework/3d'
 import { vintageLook3D } from '@automataframework/3d/vintage'
 import { modernLook3D, modernTiers3D } from '@automataframework/3d/modern'
 import { motionLevel } from '@automataframework/core'
 
 const vintage = vintageLook3D({ lightField, textures: source, palette })
-const modern = modernLook3D({ lightField, materials, palette })
-const look = lookSettings3D('vintage', { mood: 'dusk', textures: 'palette' })
-const open = openStage3D({ looks: [vintage, modern], scene, look })
-const stage = await open(options)
+const modern = modernLook3D({ scene, lightField, materials, palette })
+const modules = [module3D({ looks: [vintage, modern] })]
+
+// In onPrepare, apply changes only when the player switches styles.
+const stage = renderer.shared(render3D)
+stage.setLook3D({ mood: 'dusk', textures: 'palette' })
 stage.setLook3D('modern')
 stage.quality(1)
 stage.limitPixelRatio(modernTiers3D.low.pixelRatio)
 ```
 
 Set `look3D` to `"vintage"`, `"modern"` or an object such as `{ "preset": "modern", "mood": "night" }`
-in the game manifest. Pass the shell's stage options to the opener.
+in the game manifest. Add `modules` to the game definition.
 For one look, import only that look and list it alone. Check that the other stays out of the build (RST-45).
 Modern matches the light field's baked maps to the scene by region. Supply `bakedMeshes` only to replace them.
 

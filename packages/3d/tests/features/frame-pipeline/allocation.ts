@@ -1,4 +1,4 @@
-import { openBackend3D } from '../../../src/index.ts'
+import { openBackend3D } from '../../../src/gpu.ts'
 export async function allocation() {
   const canvas = document.createElement('canvas')
   const backend = await openBackend3D(canvas)

@@ -12,6 +12,8 @@ import {
   type LookChanges3D,
 } from '../look/appearance-settings.ts'
 export type FramePipeline3D = {
+  environment?(light: import('../light/field.ts').LightField3D): void | Promise<void>
+  contacts?(pools: readonly import('../draw/commands.ts').ContactPool3D[]): void
   lighting?: LookSettings3D['lighting']
   configure?(settings: LookSettings3D): void
   name: string
@@ -25,7 +27,7 @@ export type FramePipeline3D = {
   close(): void
 }
 
-export function framePipeline3D(look: Look3D): FramePipeline3D {
+export function shaderPipeline3D(look: Look3D): FramePipeline3D {
   // The backend caches programs by source identity until the stage releases it.
   const source = program3D(look)
   let present: typeof source
@@ -77,7 +79,7 @@ export function framePipeline3D(look: Look3D): FramePipeline3D {
   }
 }
 
-export function pipelineSwitch3D(
+export function selectPipeline3D(
   looks: readonly (Look3D | FramePipeline3D)[],
   initial: string | LookSettings3D | undefined,
 ) {
@@ -87,7 +89,7 @@ export function pipelineSwitch3D(
     const cached = pipelines.get(name)
     if (cached) return cached
     const look = looks.find((entry) => entry.name === name)
-    const pipeline = look && 'draw' in look ? look : framePipeline3D(chooseLook3D(name, shaders))
+    const pipeline = look && 'draw' in look ? look : shaderPipeline3D(chooseLook3D(name, shaders))
     pipelines.set(name, pipeline)
     return pipeline
   }
@@ -99,7 +101,7 @@ export function pipelineSwitch3D(
     if (!adapter) {
       const name = lighting === 'physical' ? 'modernLook3D' : 'vintageLook3D'
       throw Error(
-        `The look asks for "${lighting}" lighting, but the game did not hand in ${name}. Pass it to openStage3D({ looks: [...] }).`,
+        `The look asks for "${lighting}" lighting, but the game did not hand in ${name}. Pass it to module3D({ looks: [...] }).`,
       )
     }
     adapter.configure?.(value)

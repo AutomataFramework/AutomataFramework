@@ -1,4 +1,5 @@
-import { openStage3D } from '../../../../3d/src/index.ts'
+import { fixtureStage } from '../../../../3d/tests/lib/stage.ts'
+
 import { createContext, newState, provide, step, ticksPerSecond } from '@automataframework/core'
 import { bodyPosition3D, bodyVelocity3D, loadPhysics3D } from '../../../src/index.ts'
 import { fallingBoxes, manifest } from './game.ts'
@@ -7,7 +8,7 @@ async function start() {
   const game = fallingBoxes(await loadPhysics3D())
   const own = createContext()
   const stage = await provide(own, () =>
-    openStage3D()({ manifest, parent: document.body, pixelArt: false, read: async () => new Blob() }),
+    fixtureStage()({ manifest, parent: document.body, pixelArt: false, read: async () => new Blob() }),
   )
   stage.limitPixelRatio(1)
   stage.fit(innerWidth, innerHeight)

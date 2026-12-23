@@ -3,7 +3,8 @@ import { expect, test } from '@playwright/test'
 import { join } from 'node:path'
 import { readFileSync } from 'node:fs'
 import { buildLooks } from '../../../../scripts/preview.ts'
-import type { Stage3D, Targets3D } from '@automataframework/3d'
+import type { GalleryStage as Stage3D } from '../../camera/src/stage.ts'
+import type { Targets3D } from '@automataframework/3d'
 import type * as core from '@automataframework/core'
 
 type Host = typeof globalThis & {

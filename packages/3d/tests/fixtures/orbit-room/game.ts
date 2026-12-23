@@ -1,3 +1,4 @@
+import { fixtureRenderer } from '../../lib/renderer.ts'
 import { type Game, type Manifest, motionLevel, stick, wasPressed } from '@automataframework/core'
 import {
   addBody3D,
@@ -115,21 +116,24 @@ export function orbitRoom(
       return state
     },
     draw({ game: { camera, shoulder } }) {
-      clear3D('#25344c')
+      clear3D(fixtureRenderer(), '#25344c')
       camera3D(
+        fixtureRenderer(),
         shoulder ? shoulderShot3D(shoulder, settings, motionLevel()) : orbitShot3D(camera, settings, motionLevel()),
       )
       const { fades } = shoulder ?? camera
       pieces.forEach(({ id, position3D, size3D, color }, index) => {
-        drawBox3D({ position3D, scale3D: size3D, color, owner: 10 + index, fade: fades[id] })
+        drawBox3D(fixtureRenderer(), { position3D, scale3D: size3D, color, owner: 10 + index, fade: fades[id] })
       })
-      for (const { position3D, size3D, color } of room) drawBox3D({ position3D, scale3D: size3D, color })
+      for (const { position3D, size3D, color } of room)
+        drawBox3D(fixtureRenderer(), { position3D, scale3D: size3D, color })
       if (mode) {
         const placement = { position3D: wall.position3D, owner: 8, fade: fades[wall.id] }
-        if (mode === 'splat') drawModel3D('piece', { ...placement, scale3D: { x: 1.18, y: 1.52, z: 1 } })
-        else drawBox3D({ ...placement, scale3D: wall.size3D, color: wall.color })
+        if (mode === 'splat')
+          drawModel3D(fixtureRenderer(), 'piece', { ...placement, scale3D: { x: 1.18, y: 1.52, z: 1 } })
+        else drawBox3D(fixtureRenderer(), { ...placement, scale3D: wall.size3D, color: wall.color })
       }
-      drawCapsule3D({
+      drawCapsule3D(fixtureRenderer(), {
         position3D: bodyPosition3D('player'),
         scale3D: { x: 0.6, y: 0.6, z: 0.6 },
         color: '#fff5d4',

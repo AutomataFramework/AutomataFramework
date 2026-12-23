@@ -2,12 +2,9 @@ import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { devices, expect, test } from '@playwright/test'
-import { bundle } from '../../../../tests/lib/bundle.ts'
 import { buildGame, gameDir, serve } from '../../../shell/tests/lib/test-game.ts'
 import { open, frames } from '../../../shell/tests/lib/fixture.ts'
 
-let built: Promise<string> | undefined
-const renderer = () => (built ??= bundle(join(import.meta.dirname, '../../src/index.ts')))
 const entry = `
 import { hint, marker } from '@automataframework/core'
 import { startGame } from '@automataframework/shell'
@@ -22,28 +19,30 @@ window.checkSound = async () => {
   return heard
 }
 const position3D = { x: 0, y: 0, z: 0 }
-let drawing
+import * as drawing from '@automataframework/3d'
 window.eye = 0
 startGame({
-  init: () => ({}),
-  update(state, _inputs, simulation) {
+  modules:[drawing.module3D({looks:[drawing.plainLook3D()]}), {
+    name:'projection',
+    build(){},
+    async openRenderer(renderer) {
+      const stage = renderer.shared(drawing.render3D)
+      window.before = stage.project3D(position3D)
+      window.hintStage = stage
+    }
+  }],
+  start: () => ({}),
+  systems:{onTick:[(simulation) => {
     hint(simulation, { label: 'open', at: position3D, hold: 0.5, box: { width: 1, height: 1 } })
     marker(simulation, { kind: 'goal', position3D })
-    return state
-  },
-  draw() {
+  }],
+  onPrepare:[(_simulation,renderer) => {
     const x = window.eye
-    drawing.camera3D({ position3D: { x, y: 0, z: Math.abs(x) > 2 ? -5 : 5 },
+    drawing.camera3D(renderer, { position3D: { x, y: 0, z: Math.abs(x) > 2 ? -5 : 5 },
       target3D: { x, y: 0, z: -10 }, fieldOfView: 90 })
-    drawing.drawBox3D({ position3D, color: '#ff854c' })
-  }
-}, { stage: async options => {
-  drawing = await import(/* @vite-ignore */ '/renderer.js')
-  const stage = await drawing.openStage3D()(options)
-  window.before = stage.project3D(position3D)
-  window.hintStage = stage
-  return stage
-} })
+    drawing.drawBox3D(renderer, { position3D, color: '#ff854c' })
+  }]}
+})
 `
 
 declare global {
@@ -65,7 +64,6 @@ test.beforeAll(async () => {
   writeFileSync(join(root, 'src/main.ts'), entry)
   const out = join(root, 'dist')
   await buildGame(root, out)
-  writeFileSync(join(out, 'renderer.js'), await renderer())
   server = await serve(out)
 })
 test.afterAll(async () => {

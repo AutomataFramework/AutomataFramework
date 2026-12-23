@@ -1,13 +1,10 @@
+import { fixtureStage } from '../../lib/stage.ts'
+import { plainLook3D } from '../../../src/look/plain.ts'
+import { type FixtureStage as Stage3D } from '../../lib/stage.ts'
+import { fixtureRenderer } from '../../lib/renderer.ts'
 import { createContext, provide, newState } from '@automataframework/core'
-import {
-  light3D,
-  drawBox3D,
-  openStage3D,
-  openBackend3D,
-  plainLook3D,
-  automataLook3D,
-  type Stage3D,
-} from '../../../src/index.ts'
+import { light3D, drawBox3D, automataLook3D } from '../../../src/index.ts'
+import { openBackend3D } from '../../../src/gpu.ts'
 import { program3D } from '../../../src/look/look.ts'
 import { mixed, scene } from '../splat-surface/fixture.ts'
 import { samples } from '../../lib/reference-looks.ts'
@@ -32,7 +29,7 @@ async function render(name: string | undefined, front: boolean, width: number, h
   stage?.release()
   const own = createContext()
   const manifest = { ...mixed('splat'), ...(name ? { look3D: name } : {}) }
-  const open = openStage3D({ looks: [{ ...plainLook3D, name: 'test-look' }] })
+  const open = fixtureStage({ looks: [{ ...plainLook3D, name: 'test-look' }] })
   stage = await provide(own, () =>
     open({ manifest, parent: document.body, pixelArt: false, read: async (path) => (await fetch(path)).blob() }),
   )
@@ -43,8 +40,8 @@ async function render(name: string | undefined, front: boolean, width: number, h
     const draw = game.draw
     game.draw = () => {
       draw()
-      light3D({ ambient: 1, sunDirection3D: { x: 0, y: 1, z: 0 } })
-      drawBox3D({ position3D: { x: -2, y: 0, z: 0 }, color: '#38c7b9', owner: 98 })
+      light3D(fixtureRenderer(), { ambient: 1, sunDirection3D: { x: 0, y: 1, z: 0 } })
+      drawBox3D(fixtureRenderer(), { position3D: { x: -2, y: 0, z: 0 }, color: '#38c7b9', owner: 98 })
     }
   }
   stage.draw(

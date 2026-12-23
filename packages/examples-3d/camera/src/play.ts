@@ -1,4 +1,4 @@
-import { studioShell } from './stage.ts'
+import { galleryTools, extraAssets } from './stage.ts'
 import * as core from '@automataframework/core'
 import * as studio from '@automataframework/3d'
 import * as scene from '@automataframework/3d/scene'
@@ -20,7 +20,16 @@ export async function play(orbit: boolean) {
   const shoulder = scene.createShoulderCamera3D(settings),
     around = scene.createOrbitCamera3D(settings)
   const camera = orbit ? around : shoulder
-  const { open, toggle, physicsModule, init, fadeable, draw } = await room((id) => camera.fades[id] ?? 1)
+  const {
+    controls: looksControl,
+    looks,
+    assets,
+    contactPools,
+    physicsModule,
+    init,
+    fadeable,
+    draw,
+  } = await room((id) => camera.fades[id] ?? 1)
   const position3D = at(-3.5, 0, 0)
   let direction = 0
   const id = 'watchman-figure'
@@ -44,7 +53,7 @@ export async function play(orbit: boolean) {
       onTick: [
         (simulation) => {
           const state = simulation.state
-          toggle(simulation)
+          looksControl.toggle(simulation)
           if (core.wasPressed(simulation, 'walk') && !direction) direction = position3D.x < 0 ? 1 : -1
           position3D.x += direction * 0.035
           if (direction * position3D.x >= 3.5) {
@@ -87,19 +96,29 @@ export async function play(orbit: boolean) {
           state.game.status = direction ? 'statusWalking' : position3D.x < 0 ? 'statusReady' : 'statusBack'
         },
       ],
-      draw: [
-        core.set('draw', [
-          (_state, _inputs, simulation) => {
-            const world = simulation.entities
-            const shot = orbit ? scene.orbitShot3D(around, settings) : scene.shoulderShot3D(shoulder, settings)
-            shot.position3D.y = Math.max(0.3, shot.position3D.y)
-            studio.camera3D(shot)
-            draw()
-            studio.drawFigure3D(id, [...world.query(scene.pose3D)][0]!.get(scene.pose3D)!, { owner: 60001 })
-          },
-        ]),
+      onPrepare: [
+        (simulation, renderer) => {
+          const shot = orbit ? scene.orbitShot3D(around, settings) : scene.shoulderShot3D(shoulder, settings)
+          shot.position3D.y = Math.max(0.3, shot.position3D.y)
+          studio.camera3D(renderer, shot)
+          draw(renderer, simulation)
+          studio.drawFigure3D(renderer, id, [...simulation.query(scene.pose3D)][0]!.get(scene.pose3D)!, {
+            owner: 60001,
+          })
+        },
       ],
     },
   })
-  return { game, options: studioShell(open, { camera, position3D }) }
+  return {
+    ...game,
+    modules: [
+      extraAssets(assets),
+      ...game.modules!,
+      studio.module3D({ looks }),
+      galleryTools({ camera, position3D }, (stage) => {
+        looksControl.connect(stage)
+        Object.assign(stage, { contactPools })
+      }),
+    ],
+  }
 }

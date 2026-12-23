@@ -8,5 +8,4 @@ const source = course('pose', (intent) => {
   intent.face.browLift = { left: wave ? -0.3 : 0, right: wave ? 0.9 : 0 }
   intent.right.spread = wave ? 0.47 : 0
 })
-const { game, options } = await play(source)
-startGame(game, options)
+startGame(await play(source))

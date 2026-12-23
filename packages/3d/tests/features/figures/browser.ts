@@ -1,4 +1,5 @@
-import { run3D } from '../../../src/index.ts'
+import { playFixture } from '../../lib/play.ts'
+
 import { compare } from '../../lib/fixture.ts'
 import { reference, scene, settings } from './game.ts'
 
@@ -12,7 +13,7 @@ WebGL2RenderingContext.prototype.getExtension = new Proxy(previous, {
 })
 async function open() {
   const time: { ticks: number; crate?: number } = { ticks: 0 }
-  const stage = await run3D(scene(time), { manifest: settings })
+  const stage = await playFixture(scene(time), { manifest: settings })
   stage.pause()
   stage.limitPixelRatio(1)
   stage.fit(320, 180)

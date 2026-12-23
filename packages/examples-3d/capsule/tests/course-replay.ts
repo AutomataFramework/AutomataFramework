@@ -1,5 +1,8 @@
 import {
   gameFromPlan,
+  engineFor,
+  openRenderer,
+  drawFrame,
   createContext,
   provide,
   recordPlay,
@@ -7,17 +10,33 @@ import {
   replayPlay,
   ticksPerSecond,
 } from '@automataframework/core'
-import { camera3D, drawLandingMark3D, openStage3D } from '@automataframework/3d'
+import { module3D, plainLook3D, render3D, camera3D, drawLandingMark3D } from '@automataframework/3d'
 import { bodyPosition3D, landingMark3D, worldQuery3D } from '../../../physics/src/index.ts'
 import { course } from '../src/course.ts'
 
 // Run the same sector game at exact ticks. A separate target isolates the landing ring from sector owners.
 async function replayCourse() {
-  const { game } = await course('capsule')
+  const { game: source } = await course('capsule')
   const own = createContext()
   const manifest = await (await fetch('automata.json')).json()
-  const stage = await provide(own, () =>
-    openStage3D()({
+  let markToDraw: ReturnType<typeof landingMark3D>
+  const definition = {
+    ...source,
+    modules: [...(source.modules ?? []), module3D({ looks: [plainLook3D()] })],
+    systems: {
+      ...source.systems,
+      onPrepare: [],
+      onDraw: [
+        (target: import('@automataframework/core').Renderer) => {
+          camera3D(target, { position3D: { x: 4, y: 4, z: 9 }, target3D: { x: 4, y: 0, z: 5 } })
+          if (markToDraw) drawLandingMark3D(target, markToDraw)
+        },
+      ],
+    },
+  }
+  const { plan } = await engineFor(definition).build({ content: null })
+  const renderer = await provide(own, () =>
+    openRenderer(plan, {
       manifest: { ...manifest, look3D: 'plain' },
       parent: document.body,
       canvas: document.createElement('canvas'),
@@ -25,6 +44,8 @@ async function replayCourse() {
       read: async (path) => (await fetch(path)).blob(),
     }),
   )
+  const stage = renderer.shared(render3D)
+  const game = gameFromPlan(definition, plan, renderer)
   try {
     stage.fit(640, 360)
     const recording = provide(own, () => recordPlay(game, { players: 1, seed: 1 }))
@@ -40,16 +61,8 @@ async function replayCourse() {
     }
     const walk = advance(0.5, false)
     const jump = advance(1, true)
-    stage.draw(
-      {
-        ...gameFromPlan({ ...game, systems: {} }),
-        draw() {
-          camera3D({ position3D: { x: 4, y: 4, z: 9 }, target3D: { x: 4, y: 0, z: 5 } })
-          if (jump.mark) drawLandingMark3D(jump.mark)
-        },
-      },
-      jump.state,
-    )
+    markToDraw = jump.mark
+    provide(own, () => drawFrame(game, jump.state))
     const { owner } = await stage.readTargets3D()
     const finish = advance(6, false)
     return {
@@ -62,7 +75,7 @@ async function replayCourse() {
       same: provide(own, () => replayPlay(game, recording.finish()).same),
     }
   } finally {
-    stage.release()
+    plan.destroy()
     release(own)
   }
 }

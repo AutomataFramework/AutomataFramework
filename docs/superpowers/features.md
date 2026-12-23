@@ -25,6 +25,13 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Restore a buffered input during rollback | `packages/core/tests/features/game/take-press.test.ts` | "rollback restores a held key and its unconsumed buffered press, including its original age" |
 | Hear each sound once through rollback and resynchronization | `packages/core/tests/features/rollback/effects.test.ts` | "a plan emits two identical sounds once each even across corrections and resynchronization" |
 
+## 3D renderer modules
+
+| Journey | Test file | Test |
+| --- | --- | --- |
+| Load 3D game definitions without a graphics device | `tests/looks/node-import.test.ts` | "S22 importing 3D games and the starter in plain Node loads no GPU or PixiJS modules" |
+| Register 3D content and submit moving shadows for one frame | `packages/3d/tests/module.test.ts` | "module3D registers content, isolates renderers and resets moving contacts before each frame" |
+
 ## 3D texture preparation and inspection
 
 | Journey | Test file | Test |

@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { buildModern } from '../../../../scripts/preview.ts'
 import { renderGraph3D, type ModernTier3D } from '../../../3d/src/modern/frame/graph.ts'
 import type { Targets3D } from '@automataframework/3d'
-import type { modernPhase1aPipeline3D } from '@automataframework/3d/modern'
+import type { ModernControls3D } from '@automataframework/3d/modern'
 type Browser = typeof globalThis & {
   forward: number[]
   passes: string[]
@@ -20,7 +20,7 @@ type Browser = typeof globalThis & {
     stage: import('@automataframework/3d').Stage3D
     film: { lessMotion: boolean; time?: number }
     points: { lumens: number }[]
-    look: ReturnType<typeof modernPhase1aPipeline3D>
+    look: ModernControls3D
     read(): Promise<Targets3D>
     renderer(): string
   }

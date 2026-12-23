@@ -1,4 +1,5 @@
-import { resources3D, type TextureSource3D } from '../../index.ts'
+import { type TextureSource3D } from '../../index.ts'
+import { resources3D } from '../../gpu.ts'
 export { resources3D }
 export type Resources3D = ReturnType<typeof resources3D>
 export type Pixels3D = TextureSource3D | { offsets: Float32Array<ArrayBuffer> }

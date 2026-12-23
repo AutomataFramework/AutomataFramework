@@ -1,7 +1,7 @@
 import type { Simulation } from '@automataframework/core'
-import { figureKinds3D } from '@automataframework/3d/scene'
-import { sectorsKinds3D } from '@automataframework/build-3d/plan'
-import { camera3D, drawBox3D, drawFigure3D } from '@automataframework/3d'
+import { modernLook3D } from '@automataframework/3d/modern'
+import { vintageLook3D } from '@automataframework/3d/vintage'
+import { module3D, render3D, drawContactPool3D, camera3D, drawBox3D, drawFigure3D } from '@automataframework/3d'
 import {
   cameras3D,
   pose3D,
@@ -24,6 +24,7 @@ import {
   ticksPerSecond,
   defineGame,
   type State,
+  type SimulationView,
   hint,
   position2D,
   set,
@@ -51,8 +52,8 @@ function spawn(state: State<Progress>, _inputs: unknown, simulation: Simulation<
   follow(state, _inputs, simulation)
 }
 
-function place(simulation: Simulation<Progress>, thing: typeof player, height: number) {
-  const point = simulation.entities.queryFirst(thing, position2D)!.get(position2D)!
+function place(simulation: Pick<SimulationView<Progress>, 'query'>, thing: typeof player, height: number) {
+  const point = simulation.query(thing, position2D)[0]!.get(position2D)!
   return { x: (point.x + 8 - 160) / 24, y: height, z: (point.y + 8 - 90) / 24 }
 }
 
@@ -85,7 +86,7 @@ function follow(state: State<Progress>, _inputs: unknown, simulation: Simulation
   )
 }
 
-export function goalContact(simulation: Simulation<Progress>) {
+function goalContact(simulation: SimulationView<Progress>) {
   return { position3D: place(simulation, goal, 0), radius: 1.05, strength: 0.9 }
 }
 
@@ -95,12 +96,8 @@ function showGoal(state: State<Progress>, _inputs: unknown, simulation: Simulati
 
 export const game = defineGame<[], Progress>({
   traits: [player, goal],
-  kinds: Object.entries({ ...figureKinds3D, ...sectorsKinds3D }).map(([name, schema]) => ({
-    name,
-    schema,
-    format: 1,
-    path: 'content',
-  })),
+  modules: [module3D({ scene: 'room', looks: [vintageLook3D(), modernLook3D()] })],
+  kinds: [],
   versions: [],
   start: () => ({
     reached: 0,
@@ -112,20 +109,24 @@ export const game = defineGame<[], Progress>({
   systems: {
     start: [set('spawn', [spawn])],
     update: [set('move', [move, follow]), set('reach', [reach, showGoal], { after: 'move' })],
-    draw: [
-      set('draw', [
-        (state, _inputs, simulation) => {
-          camera3D(shoulderShot3D(state.game.camera, settings, motionLevel()))
-          drawFigure3D(figure, simulation.entities.queryFirst(pose3D)!.get(pose3D)!, { owner: 60001 })
-          drawBox3D({
-            position3D: place(simulation, goal, 0.5),
-            rotation3D: { x: 0, y: sine(0.2), z: 0, w: cosine(0.2) },
-            material: 'brass',
-            color: '#c87219',
-            owner: 60002,
-          })
-        },
-      ]),
+    onPrepare: [
+      (simulation, renderer) => {
+        const { state } = simulation
+        const stage = renderer.shared(render3D)
+        const lessMotion = !!motionLevel()
+        if (stage.look().lessMotion !== lessMotion) stage.setLook({ lessMotion })
+        drawContactPool3D(renderer, { position3D: state.game.previous, radius: 0.58, strength: 0.67 })
+        drawContactPool3D(renderer, goalContact(simulation))
+        camera3D(renderer, shoulderShot3D(state.game.camera, settings, motionLevel()))
+        drawFigure3D(renderer, figure, simulation.query(pose3D)[0]!, { owner: 60001 })
+        drawBox3D(renderer, {
+          position3D: place(simulation, goal, 0.5),
+          rotation3D: { x: 0, y: sine(0.2), z: 0, w: cosine(0.2) },
+          material: 'brass',
+          color: '#c87219',
+          owner: 60002,
+        })
+      },
     ],
   },
 })

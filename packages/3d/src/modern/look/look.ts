@@ -1,10 +1,10 @@
+import type { FramePipeline3D } from '../../stage/pipeline.ts'
 import {
   filters3D,
   type LookSettings3D,
   type PhysicalLook3D,
   type TextureSource3D,
   type BuiltScene3D,
-  type FramePipeline3D,
 } from '../../index.ts'
 import { pipeline3D } from '../baked-light/pipeline.ts'
 import { regionLightmaps3D } from '../baked-light/atlas.ts'
@@ -18,7 +18,7 @@ export type ModernLookOptions3D = Partial<
   film?: Pick<NonNullable<ModernSettings3D['film']>, 'time' | 'jitter' | 'manualEV100' | 'exterior'>
   palette?: Readonly<Record<string, TextureSource3D>>
 }
-export function modernLook3D(initial: ModernLookOptions3D = {}) {
+export function modernPipeline3D(initial: ModernLookOptions3D = {}) {
   const options: ModernLookOptions3D = {}
   const { pipeline, settings, rebuild } = pipeline3D(options)
   let scene: BuiltScene3D | null = null
@@ -93,14 +93,13 @@ export function modernLook3D(initial: ModernLookOptions3D = {}) {
     ...pipeline,
     id: 'modern' as const,
     lighting: 'physical' as const,
+    contacts(pools: NonNullable<ModernSettings3D['contactPools']>) {
+      settings.contactPools = options.contactPools ? [...options.contactPools, ...pools] : pools
+    },
     configure,
     prepare,
     update,
     draw,
     suppressShake: () => !!look?.lessMotion,
   }
-}
-
-export function modernPhase1aPipeline3D(options: Partial<ModernSettings3D> = {}) {
-  return pipeline3D(options).pipeline
 }

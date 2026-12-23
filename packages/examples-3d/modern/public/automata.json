@@ -65,6 +65,5 @@
       "kind": "screen",
       "path": "screens/settings.json"
     }
-  ],
-  "extensions": ["gallery"]
+  ]
 }

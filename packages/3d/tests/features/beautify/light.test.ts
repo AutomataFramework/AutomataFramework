@@ -1,3 +1,4 @@
+import { fixtureRenderer } from '../../lib/renderer.ts'
 import { test, expect } from 'bun:test'
 import { provide, createContext } from '@automataframework/core'
 import { beautify3D, drawBox3D, light3D } from '../../../src/index.ts'
@@ -8,11 +9,11 @@ function render(sun: number | undefined, tint = '#ffffff', material?: string, le
   return provide(createContext(), () => {
     const backend = referenceBackend3D()
     backend.resize(80, 80)
-    const frame = drawing3D(backend)
+    const frame = drawing3D(fixtureRenderer(), backend)
     frame.begin()
     const position3D = { x: 0, y: 0, z: 0 }
     const direction3D = { x: 0, y: 0, z: 1 }
-    light3D({ ambient: level, sunDirection3D: direction3D })
+    light3D(fixtureRenderer(), { ambient: level, sunDirection3D: direction3D })
     const settings = readEffects3D({
       file: {
         format: 1,
@@ -23,7 +24,7 @@ function render(sun: number | undefined, tint = '#ffffff', material?: string, le
       },
     })
     if (sun !== undefined)
-      beautify3D({
+      beautify3D(fixtureRenderer(), {
         settings,
         tick: 0,
         lighting: {
@@ -40,7 +41,7 @@ function render(sun: number | undefined, tint = '#ffffff', material?: string, le
           ],
         },
       })
-    drawBox3D({ position3D, ...(material && { material }) })
+    drawBox3D(fixtureRenderer(), { position3D, ...(material && { material }) })
     frame.render(
       projection3D({ position3D: { x: 1, y: 1, z: 2 }, target3D: position3D }, [80, 80], {
         left: 0,

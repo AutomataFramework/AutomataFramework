@@ -7,21 +7,21 @@ Press M for Mood, T for Tier, V for Splat and L for Style.
 ## Light a built scene
 
 Read the shell and light field from the same [environment build](../build-3d/README.md#baked-light).
-Pass the resulting opener to the game shell as `stage`.
+Add the module to your game definition.
 
 ```ts
-import { openStage3D, readBuiltScene3D, readLightField3D } from '@automataframework/3d'
+import { module3D, readBuiltScene3D, readLightField3D } from '@automataframework/3d'
 import { modernLook3D } from '@automataframework/3d/modern'
 
 const lightField = readLightField3D(lightBytes)
 const scene = readBuiltScene3D(shellBytes, { light: lightField })
-const modern = modernLook3D({ lightField, film: { exterior: true } })
-const open = openStage3D({ scene, looks: [modern], look: 'modern' })
+const modern = modernLook3D({ scene, lightField, film: { exterior: true } })
+const modules = [module3D({ looks: [modern] })]
 ```
 
 The adapter matches baked lightmaps to scene meshes by region. Supply `bakedMeshes` to override that
-mapping. Use `film.exterior` for outdoor exposure. If you replace the light field, await
-`modern.update({ lightField: nextField })` before drawing.
+mapping. Use `film.exterior` for outdoor exposure. To replace the light field, use the `ready(controls)` callback and await
+`controls.update({ lightField: nextField })` before drawing.
 
 Pass source materials as `materials` and decoded [palette copies](../build-3d/README.md#prepare-a-picture)
 as `palette`, both keyed by material name. Call `stage.setLook3D({ textures: 'palette' })` to replace

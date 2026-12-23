@@ -1,3 +1,4 @@
+import { fixtureRenderer } from '../../lib/renderer.ts'
 import { test, expect } from 'bun:test'
 import { createContext, provide } from '@automataframework/core'
 import { camera3D, drawScene3D } from '../../../src/index.ts'
@@ -12,17 +13,17 @@ test('scene weights follow paths and the pass sorts by distance then owner', asy
   const backend = referenceBackend3D()
   backend.resize(32, 24)
   const own = createContext()
-  const frame = provide(own, () => drawing3D(backend))
+  const frame = provide(own, () => drawing3D(fixtureRenderer(), backend))
   await frame.load({ manifest: room, read: async () => new Blob([new Uint8Array(piece())]) })
   frame.begin()
   provide(own, () => {
-    camera3D({ position3D: { x: 0, y: 0, z: 5 }, target3D: { x: 0, y: 0, z: 0 } })
+    camera3D(fixtureRenderer(), { position3D: { x: 0, y: 0, z: 5 }, target3D: { x: 0, y: 0, z: 0 } })
     const objects = ['near', 'left', 'right', 'hidden'].map((id, index) => ({
       id,
       model: 'piece',
       position3D: { x: index === 1 ? -1 : 1, y: 0, z: index === 0 ? 2 : 0 },
     }))
-    drawScene3D(resolveScene3D({ format: 1, kind: 'scene3D', id: 'walls', objects }), {
+    drawScene3D(fixtureRenderer(), resolveScene3D({ format: 1, kind: 'scene3D', id: 'walls', objects }), {
       fade: { hidden: 0, near: 0.7, right: 0.4, left: 0.2 },
     })
   })

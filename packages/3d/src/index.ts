@@ -1,34 +1,31 @@
 export { selectDetail3D, detailAssets3D, boxEdges3D } from './built-scene/card.ts'
-export { addImpostor3D, addModel3D } from './draw/load.ts'
-export * from './stage/index.ts'
-export { run3D } from './stage/run.ts'
+export { addImpostor3D, addModel3D } from './draw/models.ts'
+export * from './module/index.ts'
+
 export * from './draw/index.ts'
 export type { Placement3D, Light3D, DrawLight3D, Surface3D } from './surfaces/surfaces.ts'
-export * from './gpu/index.ts'
-export * from './gpu/rows.ts'
-export { boneRowsGLSL, boneRowsWGSL, boneRowPool3D, type BoneRowPool3D } from './gpu/pool.ts'
-export { openBackend3D } from './stage/open.ts'
-export { meshSurface3D } from './surfaces/mesh.ts'
+export type * from './gpu/index.ts'
+export * from './geometry/rows.ts'
 export * from './draw/list.ts'
-export { framePipeline3D, type FramePipeline3D } from './stage/pipeline.ts'
 export type { FrameHooks3D } from './stage/listener.ts'
 export type { Projected3D } from './cameras/camera.ts'
 export { listenFromShot3D } from './stage/listener.ts'
-export { splatSurface3D } from './surfaces/splat.ts'
 export { materialTextures3D, loadPalette3D } from './look/textures.ts'
 export type { Look3D } from './look/look.ts'
-export { plainLook3D } from './look/plain.ts'
+
 export { automataLook3D } from './look/automata.ts'
 export { drawLandingMark3D } from './draw/landing.ts'
 export { drawPuff3D } from './draw/puff.ts'
+export { figureCloth3D, type FigureCloth3D } from './figure-draw/cloth.ts'
 export {
   drawFigure3D,
+  type FigurePose3D,
+  type FigureOptions3D,
+  type Colour3D,
   figureTextureCache3D,
   clothGLSL3D,
   clothWGSL3D,
-  figureCloth3D,
-  type FigureCloth3D,
-} from './figure-draw/figures.ts'
+} from './figure-draw/submit.ts'
 export * from './draw/beautify.ts'
 export type { FadedFrame3D } from './gpu/backend.ts'
 export { readBuiltScene3D } from './built-scene/read.ts'
@@ -37,6 +34,4 @@ export { surfaceMaterial3D, surfaceMaterials3D } from './built-scene/material.ts
 export * from './look/appearance-settings.ts'
 export * from './look/grade.ts'
 export * from './figure-draw/index.ts'
-export { resources3D } from './gpu/resources.ts'
-export { derived3D, own3D, dispose3D, type Lifetime3D } from './gpu/lifetime.ts'
-export { uniformPool3D } from './gpu-webgpu/uniforms.ts'
+export { derived3D, own3D, dispose3D, type Lifetime3D } from './geometry/lifetime.ts'

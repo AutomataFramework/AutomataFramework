@@ -1,4 +1,5 @@
-import { figureTextureCache3D, resources3D, type TextureSource3D, type BuiltMesh3D } from '../../index.ts'
+import { figureTextureCache3D, type TextureSource3D, type BuiltMesh3D } from '../../index.ts'
+import { resources3D } from '../../gpu.ts'
 import { vintageMaterial3D } from './material.ts'
 
 export { resources3D }

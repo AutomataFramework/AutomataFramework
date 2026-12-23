@@ -1,3 +1,4 @@
+import { fixtureRenderer } from '../../lib/renderer.ts'
 import { test, expect } from 'bun:test'
 import { createContext, provide, newState } from '@automataframework/core'
 import { registerFigure3D, updateFigure3D, releaseFigure3D } from '../../../src/scene.ts'
@@ -7,7 +8,8 @@ import { glb } from '../../lib/glb.ts'
 import { drawing3D } from '../../../src/draw/draw.ts'
 import { compose3D, isFigureBatch3D as sceneGuard } from '../../../src/scene.ts'
 import { drawBox3D, drawFigure3D, isFigureBatch3D, type GraphicsBackend3D } from '../../../src/index.ts'
-import { draws, loadFigureDraws3D } from '../../../src/figure-draw/figures.ts'
+import { draws } from '../../../src/figure-draw/submit.ts'
+import { loadFigureDraws3D } from '../../../src/figure-draw/figures.ts'
 import { liveFigures3D } from '../../../src/figure-draw/prepare.ts'
 import { registry3D } from '../../../src/figure-draw/api.ts'
 import { referenceBackend3D } from '../../lib/reference-backend.ts'
@@ -111,7 +113,7 @@ test('RST-106 positions and normals remain independent even when registered from
 test('RST-103 and RST-108 figure defaults, overrides and tags belong to the queued draw', () => {
   const { own, backend, live } = setup()
   provide(own, () => {
-    const frame = drawing3D(backend)
+    const frame = drawing3D(fixtureRenderer(), backend)
     const list = () => frame.list(compose3D(origin), () => {}).solid.draws
     for (const layer of [-1, 32, 1.5, NaN])
       expect(() => registerFigure3D('bird', { ...mesh, layer }, rig)).toThrow(
@@ -121,15 +123,15 @@ test('RST-103 and RST-108 figure defaults, overrides and tags belong to the queu
     for (const layerMask of [-1, 2 ** 32, 1.5, NaN]) {
       const sentence = /^A figure layer mask must be a whole number from 0 to 4294967295\.$/
       expect(() => updateFigure3D('bird', { layerMask })).toThrow(sentence)
-      expect(() => drawFigure3D('bird', pose, { layerMask })).toThrow(sentence)
+      expect(() => drawFigure3D(fixtureRenderer(), 'bird', pose, { layerMask })).toThrow(sentence)
     }
     frame.begin()
     const tag = { label: 'wing' }
-    drawFigure3D('bird', pose, { tag })
+    drawFigure3D(fixtureRenderer(), 'bird', pose, { tag })
     updateFigure3D('bird', { layerMask: 1 })
-    drawFigure3D('bird', pose, { layerMask: 0x80000000 })
-    drawFigure3D('bird', pose)
-    drawFigure3D('bird', pose, { layerMask: 0 })
+    drawFigure3D(fixtureRenderer(), 'bird', pose, { layerMask: 0x80000000 })
+    drawFigure3D(fixtureRenderer(), 'bird', pose)
+    drawFigure3D(fixtureRenderer(), 'bird', pose, { layerMask: 0 })
     const batches = list().filter(isFigureBatch3D)
     expect(batches.map(({ layer, layerMask }) => [layer, layerMask])).toEqual([
       [0, 0xffffffff],
@@ -142,7 +144,7 @@ test('RST-103 and RST-108 figure defaults, overrides and tags belong to the queu
     expect(batches[2]!.tag).toBeUndefined()
     expect(batches.every(sceneGuard)).toBe(true)
     frame.begin()
-    drawBox3D({ position3D: origin })
+    drawBox3D(fixtureRenderer(), { position3D: origin })
     expect(isFigureBatch3D(list()[0]!)).toBe(false)
     live.close()
   })
@@ -166,10 +168,10 @@ test('RST-108 manifest primitives carry their own layer in decoded order', async
 test('RST-104 live region bytes follow indexed corners, copy updates and release their storage', () => {
   const { own, backend, live } = setup()
   provide(own, () => {
-    const frame = drawing3D(backend)
+    const frame = drawing3D(fixtureRenderer(), backend)
     function batches() {
       frame.begin()
-      drawFigure3D('bird', pose)
+      drawFigure3D(fixtureRenderer(), 'bird', pose)
       live.flush()
       return frame.list(compose3D(origin), () => {}).solid.draws.filter(isFigureBatch3D)
     }

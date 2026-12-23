@@ -18,7 +18,7 @@ async function gameBundle(look: string) {
         resolveId: (id) => (id === input ? input : null),
         load: (id) =>
           id === input
-            ? `import { ${look}Look3D } from '${entry}'\nexport const renderer = ${look}Look3D${look === 'plain' ? '' : '()'}`
+            ? `import {module3D} from '@automataframework/3d'\nimport { ${look}Look3D } from '${entry}'\nexport const renderer = module3D({ looks: [${look}Look3D()] })`
             : null,
       },
     ],

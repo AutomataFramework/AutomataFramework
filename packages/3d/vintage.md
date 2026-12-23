@@ -3,14 +3,11 @@
 Render a built scene and the stage’s mesh or splat draws. True colour uses a native grid with 360 pixels on the short side. The display uses bilinear reconstruction and a soft bloom.
 
 ```ts
-import { lookSettings3D, openStage3D, readBuiltScene3D, readLightField3D } from '@automataframework/3d'
+import { module3D } from '@automataframework/3d'
 import { vintageLook3D } from '@automataframework/3d/vintage'
 
-const lightField = readLightField3D(lightBytes)
-const scene = readBuiltScene3D(shellBytes, { light: lightField })
 const feet = { x: 3.4, y: 0, z: 1.32 }
 const vintage = vintageLook3D({
-  lightField,
   ambientStrength: 0.78,
   sun: {
     sunKey: 'dusk',
@@ -24,11 +21,10 @@ const vintage = vintageLook3D({
   ],
   contactPools: [{ position3D: feet, radius: 0.55, strength: 0.56 }],
 })
-const look = lookSettings3D('vintage', { mood: 'dusk' })
-const open = openStage3D({ scene, looks: [vintage], look })
+const modules = [module3D({ scene: 'hall', looks: [vintage] })]
 ```
 
-To start at dusk from the manifest, omit `look` and set `"look3D": { "preset": "vintage", "mood": "dusk" }`.
+To start at dusk from the manifest, set `"look3D": { "preset": "vintage", "mood": "dusk" }`.
 The stage passes retro `LookSettings3D` to the adapter's `configure` method.
 Use [both adapters](README.md#switch-presets) to switch lighting during play.
 
@@ -40,7 +36,7 @@ The sun direction points from the surface toward the sun. Set `sunKey` to the ba
 
 Vintage picks the 32 active lamps nearest the camera target. Equal distances use the lamp ID, then input order. Where lamps overlap, their combined light rolls off smoothly while preserving the colour ratios. A cone points out from the lamp. Set `innerCos` above `outerCos` for a soft boundary. For replayable flicker, supply `time: () => tick / ticksPerSecond` and a lamp's `flicker` with fractional `amplitude`, `rate` in cycles per second and `seed` in radians. Time defaults to zero. Call `stage.setLook3D({ lessMotion: true })` to hold the original strength.
 
-Use `stage.setLook3D({ mood: 'rain', lessMotion: true })` between frames. Use `vintage.update` to replace the sun, lamps, light field and contact pools. Day has light haze, dusk has warm highlights and cool shadows, night has a navy sky, rain adds moving streaks and wet reflections, and fog reduces distant contrast. Less motion freezes the rain and turns off lamp flicker.
+Use `stage.setLook3D({ mood: 'rain', lessMotion: true })` between frames. Use `controls.update` from the `ready(controls)` callback to replace the sun, lamps, light field and contact pools. Day has light haze, dusk has warm highlights and cool shadows, night has a navy sky, rain adds moving streaks and wet reflections, and fog reduces distant contrast. Less motion freezes the rain and turns off lamp flicker.
 
 Solid shell walls block point lights. Windows and open doors transmit light. To close a doorway, pass `doors: () => [{ min3D, max3D }]` to the look. Return the current world-space bounds of each closed door every frame and omit open doors.
 

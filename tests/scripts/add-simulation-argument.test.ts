@@ -61,7 +61,7 @@ test('step 1 follows core bindings, replaces state and reports missing writable 
       .replace('win(state)', 'win(simulation)')
       .replace("{ move('left');", "{ move(view, 'left');"),
   )
-  expect(warnings).toEqual(['hint(item)', 'game.buzz(1)'])
+  expect(warnings).toEqual(['game.listenFrom3D(place, forward, up)', 'hint(item)', 'game.buzz(1)'])
   expect(addSimulationArgument(after, () => {})).toBe(after)
 })
 
@@ -96,5 +96,26 @@ test('2D calls use the renderer in scope, even with an alias or a namespace', ()
       .replace('view2D()', 'view2D(device)'),
   )
   expect(warnings).toEqual(['paint.uncoveredView2D()'])
+  expect(addSimulationArgument(after, () => {})).toBe(after)
+})
+
+test('3D preparation shares the renderer with the listener and respects shadowing', () => {
+  const source = `import * as scene from '@automataframework/3d'
+ import {drawFigure3D as actor} from '@automataframework/3d'
+ import {listenFrom3D} from '@automataframework/core'
+ function paint(view: SimulationView, target: Renderer) {
+   scene.drawModel3D(id, placement); actor(id, pose); listenFrom3D(at, forward, up)
+   function other(actor) {actor(id)}
+ }
+ scene.drawPuff3D(at, 1)`
+  const warnings: string[] = []
+  const after = addSimulationArgument(source, (call) => warnings.push(call))
+  expect(after).toBe(
+    source
+      .replace('Model3D(', 'Model3D(target, ')
+      .replace('actor(id,', 'actor(target, id,')
+      .replace('listenFrom3D(', 'listenFrom3D(target, '),
+  )
+  expect(warnings).toEqual(['scene.drawPuff3D(at, 1)'])
   expect(addSimulationArgument(after, () => {})).toBe(after)
 })

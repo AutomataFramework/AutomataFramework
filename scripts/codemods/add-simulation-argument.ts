@@ -175,6 +175,22 @@ function kindsFor(root: string, project: string) {
   return kinds
 }
 
+const drawing3D = new Set([
+  'drawBox3D',
+  'drawPlane3D',
+  'drawCapsule3D',
+  'drawScene3D',
+  'drawModel3D',
+  'drawFigure3D',
+  'drawLandingMark3D',
+  'drawPuff3D',
+  'drawContactPool3D',
+  'listenFromShot3D',
+  'camera3D',
+  'light3D',
+  'clear3D',
+  'beautify3D',
+])
 const drawing = new Set([
   'clear2D',
   'view2D',
@@ -191,6 +207,7 @@ const drawing = new Set([
 const queries = new Set(['isDown', 'wasPressed', 'heldTicks', 'stick'])
 const replacesState = new Set(['win', 'lose', 'random', 'chance', 'timerAfter', 'timerDone', 'timerLeft', 'timerShare'])
 const families = new Set([
+  'listenFrom3D',
   ...queries,
   ...replacesState,
   'checkpoint',
@@ -235,22 +252,26 @@ type Syntax = Node & {
   arguments?: Syntax[]
 }
 
-/** Step 1 follows core and 2D imports, including aliases, without touching methods on unrelated objects. */
+/** Step 1 follows core, 2D and 3D imports, including aliases, without touching methods on unrelated objects. */
 export function addSimulationArgument(source: string, report: (call: string) => void) {
   const tree = parse(source) as unknown as Syntax
   const imports = new Map<string, string>()
   for (const statement of tree.body ?? []) {
     if (
       statement.type !== 'ImportDeclaration' ||
-      !/^(?:@automataframework\/(?:core|2d)|(?:\.\.\/)+src\/(?:index|requests\/[\w-]+)\.ts)$/.test(
+      !/^(?:@automataframework\/(?:core|2d|3d)|(?:\.\.\/)+src\/(?:index|requests\/[\w-]+)\.ts)$/.test(
         statement.source!.value,
       )
     )
       continue
-    const calls = statement.source!.value === '@automataframework/2d' ? drawing : families
+    const entry = statement.source!.value
+    const calls = entry === '@automataframework/2d' ? drawing : entry === '@automataframework/3d' ? drawing3D : families
     for (const specifier of statement.specifiers ?? [])
       if (!specifier.imported || calls.has(specifier.imported.name))
-        imports.set(specifier.local.name, specifier.imported?.name ?? (calls === drawing ? '2d.*' : '*'))
+        imports.set(
+          specifier.local.name,
+          specifier.imported?.name ?? (calls === drawing ? '2d.*' : calls === drawing3D ? '3d.*' : '*'),
+        )
   }
   if (!imports.size) return source
   const edits: Edit[] = []
@@ -290,14 +311,14 @@ export function addSimulationArgument(source: string, report: (call: string) => 
       const callee = node.callee!
       const namespace = scope.get(callee.object?.name ?? '')
       const name = callee.name ? scope.get(callee.name) : callee.property?.name
-      const calls = namespace === '2d.*' ? drawing : families
+      const calls = namespace === '2d.*' ? drawing : namespace === '3d.*' ? drawing3D : families
       const imported = callee.name
-        ? name && (families.has(name) || drawing.has(name))
-        : (namespace === '*' || namespace === '2d.*') && name && calls.has(name)
+        ? name && (families.has(name) || drawing.has(name) || drawing3D.has(name))
+        : (namespace === '*' || namespace === '2d.*' || namespace === '3d.*') && name && calls.has(name)
       if (name && imported) {
         const first = node.arguments![0]
         const owners = [...scope].filter(([, kind]) =>
-          drawing.has(name)
+          drawing.has(name) || drawing3D.has(name) || name === 'listenFrom3D'
             ? kind === 'Renderer'
             : kind === 'Simulation' || (queries.has(name) && kind === 'SimulationView'),
         )

@@ -1,7 +1,11 @@
-import { boneRows3D, framePipeline3D, openBackend3D, plainLook3D, splatSurface3D } from '../../packages/3d/src/index.ts'
+import { shaderPipeline3D } from '../../packages/3d/src/stage/pipeline.ts'
+import { plainLook3D } from '../../packages/3d/src/look/plain.ts'
+import { vintageCorePipeline3D } from '../../packages/3d/src/vintage/look/pipeline.ts'
+import { modernPipeline3D as modernLook3D } from '../../packages/3d/src/modern/look/look.ts'
+import { boneRows3D } from '../../packages/3d/src/index.ts'
+import { openBackend3D, splatSurface3D } from '../../packages/3d/src/gpu.ts'
 import { compose3D, readGlb3D, readRig3D, readSkin3D, remapJoints3D } from '../../packages/3d/src/scene.ts'
-import { modernLook3D } from '../../packages/3d/src/modern.ts'
-import { vintageCorePipeline3D } from '../../packages/3d/src/vintage.ts'
+
 import type { Result } from '../../packages/core/src/index.ts'
 
 function checked<Value>(result: Result<Value>) {
@@ -44,7 +48,7 @@ async function exercise(look: string, bytes: string) {
       ? modernLook3D({ film: { jitter: false } })
       : look === 'vintage'
         ? vintageCorePipeline3D()
-        : framePipeline3D(plainLook3D)
+        : shaderPipeline3D(plainLook3D)
   pipeline.open(backend, null, 2)
   pipeline.resize(width, height)
   const surface = splatSurface3D(backend)

@@ -1,7 +1,17 @@
-import { createContext, newState, provide, type Game } from '@automataframework/core'
-import { camera3D, materialTextures3D, openStage3D } from '@automataframework/3d'
+import {
+  createContext,
+  newState,
+  provide,
+  defineGame,
+  engineFor,
+  gameFromPlan,
+  openRenderer,
+  drawFrame,
+} from '@automataframework/core'
+import { camera3D, materialTextures3D, module3D, render3D } from '@automataframework/3d'
 import { vintageBox3D, vintageLook3D } from '@automataframework/3d/vintage'
 import { modernLook3D } from '@automataframework/3d/modern'
+
 const at = (x: number, y: number, z: number) => ({ x, y, z })
 
 export async function uploads(look: 'vintage' | 'modern', textures: 'source' | 'palette') {
@@ -24,16 +34,14 @@ export async function uploads(look: 'vintage' | 'modern', textures: 'source' | '
   }
   const pipeline =
     look === 'vintage'
-      ? vintageLook3D({ textures: selected.textures, palette: { brick } })
-      : modernLook3D({ materials: selected.materials, palette: { brick } })
+      ? vintageLook3D({ scene, textures: selected.textures, palette: { brick } })
+      : modernLook3D({ scene, materials: selected.materials, palette: { brick } })
   const own = createContext()
-  const game: Game<number> = {
-    init: () => 0,
-    update: (state) => state,
-    draw() {
-      camera3D({ position3D: at(0, 1, 4), target3D: at(0, 0.5, 0) })
-    },
-  }
+  const sourceGame = defineGame({
+    modules: [module3D({ looks: [pipeline], look: 'ink' })],
+    start: () => ({}),
+    systems: { onDraw: [(renderer) => camera3D(renderer, { position3D: at(0, 1, 4), target3D: at(0, 0.5, 0) })] },
+  })
   const hashes: Promise<string>[] = []
   function record(data: unknown) {
     if (data instanceof Uint8Array && data.length === brick.bytes.length)
@@ -57,12 +65,12 @@ export async function uploads(look: 'vintage' | 'modern', textures: 'source' | '
       },
     })
   try {
-    const open = openStage3D({ looks: [pipeline], scene })
-    const stage = await provide(own, () =>
-      open({
+    const { plan } = await engineFor(sourceGame).build({ content: null })
+    const renderer = await provide(own, () =>
+      openRenderer(plan, {
         parent: document.body,
         pixelArt: false,
-        read: async () => new Blob(),
+        read: async () => new Blob([JSON.stringify({ id: 'ink', format: 1, kind: 'look3D', preset: look, textures })]),
         manifest: {
           format: 1,
           id: 'ink',
@@ -70,18 +78,16 @@ export async function uploads(look: 'vintage' | 'modern', textures: 'source' | '
           languages: ['en'],
           size: [320, 180],
           start: 'play',
-          look3D: { preset: look, textures },
-          content: [],
+          content: [{ id: 'ink', kind: 'look3D', path: 'ink.json' }],
           assets: [],
         },
       }),
     )
     try {
+      const stage = renderer.shared(render3D)
+      const game = gameFromPlan(sourceGame, plan, renderer)
       stage.fit(320, 180)
-      stage.draw(
-        game,
-        provide(own, () => newState(game, { players: 1, seed: 7 })),
-      )
+      provide(own, () => drawFrame(game, newState(game, { players: 1, seed: 7 })))
       const { owner } = await stage.readTargets3D()
       return {
         backend: stage.rendererName3D(),
@@ -89,7 +95,7 @@ export async function uploads(look: 'vintage' | 'modern', textures: 'source' | '
         hashes: await Promise.all(hashes),
       }
     } finally {
-      stage.release()
+      plan.destroy()
     }
   } finally {
     gl.texImage2D = upload

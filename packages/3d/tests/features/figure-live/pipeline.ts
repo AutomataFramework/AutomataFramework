@@ -1,8 +1,11 @@
-import { framePipeline3D, plainLook3D, type FramePipeline3D } from '@automataframework/3d'
+import { shaderPipeline3D } from '../../../src/stage/pipeline.ts'
+import { type FramePipeline3D } from '../../../src/stage/pipeline.ts'
+import { plainLook3D } from '../../../src/look/plain.ts'
+
 import { isFigureBatch3D } from '@automataframework/3d/scene'
 
 export function outfitPipeline(tag: object) {
-  const plain = framePipeline3D(plainLook3D)
+  const plain = shaderPipeline3D(plainLook3D)
   const batches: { layer: number; mask: number }[] = []
   const pipeline: FramePipeline3D = {
     ...plain,

@@ -1,5 +1,5 @@
 import { test, expect } from 'bun:test'
-import { boneRowsGLSL, boneRowsWGSL } from '../../../src/index.ts'
+import { boneRowsGLSL, boneRowsWGSL } from '../../../src/gpu.ts'
 import { referenceBackend3D } from '../../lib/reference-backend.ts'
 import { reference } from '../figures/game.ts'
 import { reader } from '../figures/files.ts'

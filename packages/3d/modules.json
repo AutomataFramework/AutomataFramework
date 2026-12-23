@@ -21,6 +21,7 @@
   "draw",
   "figure-draw",
   "stage",
+  "module",
   "vintage/settings",
   "vintage/materials",
   "vintage/light",

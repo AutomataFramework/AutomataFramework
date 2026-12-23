@@ -1,5 +1,5 @@
 import { clamp } from '../numbers/numbers.ts'
-import { provide } from '../world/context.ts'
+import { context, provide, type Context } from '../world/context.ts'
 import type { State } from '../world/types.ts'
 import { runGroup } from '../schedule/system-groups.ts'
 import { methodsOf } from '../engine/keys.ts'
@@ -8,8 +8,12 @@ import type { EnginePlan, Renderer, RendererKey, RendererOptions, Simulation } f
 import { hashJson } from '../lib/hash-json.ts'
 import { checking, runOf } from './run.ts'
 
+const host = Symbol('renderer context')
+export function rendererContext(renderer: Renderer): Context {
+  return (renderer as StageRenderer)[host]
+}
 const frame = Symbol('begin frame')
-type StageRenderer = Renderer & { [frame](milliseconds: number, progress: number): void }
+type StageRenderer = Renderer & { [host]: Context; [frame](milliseconds: number, progress: number): void }
 
 export async function openRenderer(plan: EnginePlan, options: RendererOptions): Promise<Renderer> {
   const { keys, open, own } = planOf(plan)
@@ -33,6 +37,7 @@ export async function openRenderer(plan: EnginePlan, options: RendererOptions): 
   }
   const renderer: StageRenderer = {
     ...options,
+    [host]: context(),
     plan,
     get tickProgress() {
       return tickProgress
@@ -68,7 +73,7 @@ export async function openRenderer(plan: EnginePlan, options: RendererOptions): 
   try {
     for (const openModule of open) {
       // oxlint-disable-next-line no-await-in-loop -- dependencies open their renderer resources first
-      await openModule(renderer)
+      await provide(renderer[host], () => openModule(renderer))
       check()
     }
     return renderer

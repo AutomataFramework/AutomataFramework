@@ -1,4 +1,4 @@
-import { keeper3D } from '../gpu/lifetime.ts'
+import { keeper3D } from '../geometry/lifetime.ts'
 import { uniformPool3D } from './uniforms.ts'
 import type { BoneRowPool3D } from '../gpu/pool.ts'
 import { pipeline } from './pipeline.ts'

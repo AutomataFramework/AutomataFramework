@@ -1,3 +1,10 @@
+import { fixtureStage } from '../../packages/3d/tests/lib/stage.ts'
+import { shaderPipeline3D } from '../../packages/3d/src/stage/pipeline.ts'
+import { type FramePipeline3D } from '../../packages/3d/src/stage/pipeline.ts'
+import { plainLook3D } from '../../packages/3d/src/look/plain.ts'
+import { modernPipeline3D as modernLook3D } from '../../packages/3d/src/modern/look/look.ts'
+import { vintagePipeline3D as vintageLook3D } from '../../packages/3d/src/vintage/look/look.ts'
+import { fixtureRenderer } from '../../packages/3d/tests/lib/renderer.ts'
 import { createContext, provide, newState, type Game } from '@automataframework/core'
 import {
   drawFigure3D,
@@ -5,14 +12,9 @@ import {
   registerFigure3D,
   updateFigure3D,
   releaseFigure3D,
-  framePipeline3D,
-  openStage3D,
-  plainLook3D,
-  type FramePipeline3D,
   type DrawList3D,
 } from '@automataframework/3d'
-import { modernLook3D } from '@automataframework/3d/modern'
-import { vintageLook3D } from '@automataframework/3d/vintage'
+
 import { cloud, mesh, move, origin, pose, rig } from '../../packages/3d/tests/features/figure-live/parts.ts'
 import { settings } from '../../packages/3d/tests/features/figures/game.ts'
 
@@ -27,7 +29,7 @@ async function exercise(name: string) {
       ? modernLook3D({ cloth, film: { jitter: false } })
       : name === 'vintage'
         ? vintageLook3D({ cloth })
-        : framePipeline3D(plainLook3D)
+        : shaderPipeline3D(plainLook3D)
   const pipeline = makePipeline()
   const charges: number[] = []
   let rows = 0,
@@ -74,7 +76,7 @@ async function exercise(name: string) {
   }
   const open = (context: typeof own, look: FramePipeline3D) =>
     provide(context, () =>
-      openStage3D({ looks: [look] })({
+      fixtureStage({ looks: [look] })({
         parent: document.body,
         pixelArt: false,
         manifest: { ...settings, look3D: look.name },
@@ -88,11 +90,11 @@ async function exercise(name: string) {
     init: () => 0,
     update: (state) => state,
     draw() {
-      camera3D({ position3D: { ...origin, z: 3 }, target3D: origin })
+      camera3D(fixtureRenderer(), { position3D: { ...origin, z: 3 }, target3D: origin })
       if (separate) {
-        drawFigure3D('bird', pose, { owner: 28 })
-        drawFigure3D('mist', pose, { owner: 29 })
-      } else drawFigure3D('bird', pose, { owner: 27 })
+        drawFigure3D(fixtureRenderer(), 'bird', pose, { owner: 28 })
+        drawFigure3D(fixtureRenderer(), 'mist', pose, { owner: 29 })
+      } else drawFigure3D(fixtureRenderer(), 'bird', pose, { owner: 27 })
     },
   }
   const state = provide(own, () => newState(game, { players: 1, seed: 1 }))

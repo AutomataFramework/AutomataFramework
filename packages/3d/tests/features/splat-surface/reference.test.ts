@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import { compose3D } from '../../../src/scene.ts'
-import { meshSurface3D, splatSurface3D } from '../../../src/index.ts'
+import { meshSurface3D, splatSurface3D } from '../../../src/gpu.ts'
 import { animatedCloud3D } from '../../../src/surfaces/splat.ts'
 import { referenceBackend3D } from '../../lib/reference-backend.ts'
 const origin = { x: 0, y: 0, z: 0 }

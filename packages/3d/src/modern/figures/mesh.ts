@@ -1,4 +1,5 @@
-import { type Batch3D, boneRowsGLSL, boneRowsWGSL } from '../../index.ts'
+import { type Batch3D } from '../../index.ts'
+import { boneRowsGLSL, boneRowsWGSL } from '../../gpu.ts'
 import { cross3D, dot3D, type Vector3D } from '@automataframework/core'
 import { resultGLSL } from '../pbr/low.ts'
 import { type Shader3D, uniforms3D } from '../pbr/vertices.ts'

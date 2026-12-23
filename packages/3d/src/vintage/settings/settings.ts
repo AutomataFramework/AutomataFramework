@@ -1,5 +1,5 @@
 import type { Vector3D } from '@automataframework/core'
-import type { FigureBatch3D, LightField3D, TextureSource3D } from '../../index.ts'
+import type { ContactPool3D, FigureBatch3D, LightField3D, TextureSource3D } from '../../index.ts'
 
 export function nativeGrid3D(width: number, height: number) {
   if (!(width > 0 && height > 0 && Number.isFinite(width + height))) throw RangeError('Invalid display size.')
@@ -30,7 +30,7 @@ export type PointLight3D = {
   cone?: { direction3D: Vector3D; innerCos: number; outerCos: number }
   flicker?: { amplitude: number; rate: number; seed: number }
 }
-export type ContactPool3D = { position3D: Vector3D; radius: number; strength: number; aspect?: number }
+export type { ContactPool3D }
 export type Sun3D = {
   sunKey: string
   direction3D: Vector3D

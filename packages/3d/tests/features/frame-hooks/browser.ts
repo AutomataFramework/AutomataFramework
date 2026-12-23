@@ -1,3 +1,5 @@
+import { fixtureStage } from '../../lib/stage.ts'
+import { fixtureRenderer } from '../../lib/renderer.ts'
 import {
   type Simulation,
   simulationOf,
@@ -10,7 +12,7 @@ import {
   takeSounds,
 } from '@automataframework/core'
 import { createAudio } from '@automataframework/core/browser'
-import { camera3D, openStage3D } from '../../../src/index.ts'
+import { camera3D } from '../../../src/index.ts'
 import { manifest } from '../../lib/blockout/game.ts'
 import { heardSounds } from '../../../../shell/src/sound-marks/heard.ts'
 import { mixDown, soundPlan } from '../../../../shell/src/sound/mixdown.ts'
@@ -23,7 +25,7 @@ const ask = (simulation: Simulation, id: string, x: number, y: number, z: number
   playSound(simulation, id, { position3D: { x, y, z }, mark: id, loop: true, ...(lift && { lift }) })
 
 export async function checkSound3D() {
-  const stage = await openStage3D()({ manifest, parent: document.body, pixelArt: false, read: async () => new Blob() })
+  const stage = await fixtureStage()({ manifest, parent: document.body, pixelArt: false, read: async () => new Blob() })
   const eye = { x: 2, y: 0, z: 0 }
   let direction = -1
   let override = false
@@ -31,9 +33,9 @@ export async function checkSound3D() {
     init: () => 0,
     update: (state) => state,
     draw() {
-      camera3D({ position3D: { ...eye, x: 10 }, target3D: eye })
-      camera3D({ position3D: eye, target3D: { ...eye, z: direction * 4 } })
-      if (override) listenFrom3D({ ...eye, x: 9 }, { x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 })
+      camera3D(fixtureRenderer(), { position3D: { ...eye, x: 10 }, target3D: eye })
+      camera3D(fixtureRenderer(), { position3D: eye, target3D: { ...eye, z: direction * 4 } })
+      if (override) listenFrom3D(fixtureRenderer(), { ...eye, x: 9 }, { x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 })
     },
   }
   const state = newState(game, { players: 1, seed: 1 })

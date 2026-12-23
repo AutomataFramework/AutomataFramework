@@ -1,6 +1,7 @@
+import type { FramePipeline3D } from '../../stage/pipeline.ts'
 import { rain3D } from '../scene/rain.ts'
 import { environment3D } from '../settings/grid.ts'
-import type { FramePipeline3D, FrameTargets3D } from '../../index.ts'
+import type { FrameTargets3D } from '../../index.ts'
 import { nativeGrid3D, vintageDefaults3D, type VintageSettings3D } from '../settings/settings.ts'
 import { resources3D, sceneLayout3D } from '../materials/resources.ts'
 import { environmentFlag, lighting3D } from '../light/sun.ts'

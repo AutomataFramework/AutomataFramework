@@ -1,3 +1,4 @@
+import { fixtureRenderer } from './renderer.ts'
 import { createContext, provide, newState, drawFrame } from '@automataframework/core'
 import { drawing3D } from '../../src/draw/draw.ts'
 import { projection3D } from '../../src/scene.ts'
@@ -11,7 +12,7 @@ export function reference(reverse = false) {
     backend.resize(width, height)
     const game = blockout(reverse)
     const state = newState(game, { players: 1, seed: 1 })
-    const frame = drawing3D(backend)
+    const frame = drawing3D(fixtureRenderer(), backend)
     frame.begin()
     drawFrame(game, state)
     frame.render(

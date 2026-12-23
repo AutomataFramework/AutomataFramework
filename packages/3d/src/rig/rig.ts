@@ -1,4 +1,4 @@
-import { jointLimit3D } from '../gpu/rows.ts'
+import { jointLimit3D } from '../geometry/rows.ts'
 import { trait, cross3D, dot3D, length3D, type Vector3D, type Result } from '@automataframework/core'
 import { compose3D, multiply3D, type Matrix4, type Quaternion3D } from '../geometry/matrix.ts'
 import { readSkin3D, type SkinModel3D } from '../models/skins.ts'

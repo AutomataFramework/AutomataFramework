@@ -49,7 +49,7 @@
     },
     "packages/3d": {
       "entry": [
-        "src/{index,scene,bake,vintage,modern}.ts",
+        "src/{index,scene,bake,vintage,modern,gpu}.ts",
         "tests/**/*.test.ts",
         "tests/**/*.spec.ts",
         "tests/features/figures/wave.ts",

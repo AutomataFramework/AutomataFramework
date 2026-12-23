@@ -1,3 +1,4 @@
+import { fixtureRenderer } from '../../lib/renderer.ts'
 import { test, expect } from 'bun:test'
 import { createContext, provide } from '@automataframework/core'
 import { drawModel3D } from '../../../src/index.ts'
@@ -12,7 +13,7 @@ test('FIG-7 drawModel3D draws the bind pose even with a translated skin node and
   const backend = referenceBackend3D()
   backend.resize(320, 180)
   const own = createContext()
-  const frame = provide(own, () => drawing3D(backend))
+  const frame = provide(own, () => drawing3D(fixtureRenderer(), backend))
   const { source, binary } = bendy()
   const meshes = [{ primitives: [{ attributes: source.meshes[0]!.primitives[0]!.attributes }] }]
   const bytes = glb({
@@ -24,7 +25,7 @@ test('FIG-7 drawModel3D draws the bind pose even with a translated skin node and
     read: async () => new Blob([new Uint8Array(bytes)]),
   })
   frame.begin()
-  provide(own, () => drawModel3D('hero', { position3D: { x: 0, y: 0, z: 0 }, owner: 7 }))
+  provide(own, () => drawModel3D(fixtureRenderer(), 'hero', { position3D: { x: 0, y: 0, z: 0 }, owner: 7 }))
   frame.render(
     projection3D({ position3D: { x: 0, y: 0, z: 5 }, target3D: { x: 0, y: 0, z: 0 } }, manifest.size, {
       left: 0,

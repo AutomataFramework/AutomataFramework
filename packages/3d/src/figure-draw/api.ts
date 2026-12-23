@@ -2,7 +2,7 @@ import { partOf, type Context } from '@automataframework/core'
 import { layerMask3D } from '../draw/layers.ts'
 import type { Rig3D } from '../rig/rig.ts'
 import type { TextureSource3D } from '../gpu/texture.ts'
-import { jointLimit3D } from '../gpu/rows.ts'
+import { jointLimit3D } from '../geometry/rows.ts'
 /** Each point has four joint indices and four weights that add up to one. */
 export type FigurePoints3D = { joints: Uint16Array; weights: Float32Array; regions?: Uint8Array; layer?: number }
 export type FigureMesh3D = FigurePoints3D & {

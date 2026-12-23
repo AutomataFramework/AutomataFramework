@@ -347,7 +347,7 @@ test('RST-69 and RST-82 both starters teach the public look adapters', () => {
   for (const term of [
     'vintageLook3D',
     'modernLook3D',
-    'openStage3D',
+    'module3D',
     'stage.look',
     'modernTiers3D',
     'LookSettings3D',

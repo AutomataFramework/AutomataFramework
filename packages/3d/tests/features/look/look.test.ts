@@ -1,5 +1,6 @@
+import { plainLook3D } from '../../../src/look/plain.ts'
 import { expect, test } from 'bun:test'
-import { automataLook3D, plainLook3D } from '../../../src/index.ts'
+import { automataLook3D } from '../../../src/index.ts'
 import { cell3D, program3D } from '../../../src/look/look.ts'
 import { automata56 } from '../../../src/look/automata-56.ts'
 import { referenceBackend3D } from '../../lib/reference-backend.ts'

@@ -31,5 +31,15 @@ export function adapter3D(initial: Options) {
       update({ textures: options.textures ?? {} })
     }
   }
-  return { settings, update, configure, lighting: 'retro' as const, suppressShake: () => !!settings.lessMotion }
+  function contacts(pools: NonNullable<VintageSettings3D['contactPools']>) {
+    settings.contactPools = options.contactPools?.length ? [...options.contactPools, ...pools] : pools
+  }
+  return {
+    settings,
+    contacts,
+    update,
+    configure,
+    lighting: 'retro' as const,
+    suppressShake: () => !!settings.lessMotion,
+  }
 }

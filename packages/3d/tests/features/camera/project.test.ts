@@ -1,3 +1,5 @@
+import { fixtureStage } from '../../lib/stage.ts'
+import { fixtureRenderer } from '../../lib/renderer.ts'
 import { testSimulation } from '../../../../../tests/lib/simulation.ts'
 import { expect, mock, test } from 'bun:test'
 import {
@@ -18,7 +20,7 @@ import {
 } from '@automataframework/core'
 import { referenceBackend3D } from '../../lib/reference-backend.ts'
 import { manifest } from '../../lib/blockout/game.ts'
-import { camera3D, openStage3D } from '../../../src/index.ts'
+import { camera3D } from '../../../src/index.ts'
 import { thingsOf } from '../../../../shell/src/hint-layout/things.ts'
 import { markerSpots } from '../../../../shell/src/action-hints/markers.ts'
 import { heardSounds } from '../../../../shell/src/sound-marks/heard.ts'
@@ -30,14 +32,14 @@ const position3D = { x: 1, y: 0, z: -5 }
 test('3D-34 the last drawn camera projects through the stage, including hidden points', async () => {
   const parent = { getBoundingClientRect: () => ({ left: 12, top: 20 }) } as HTMLElement
   const canvas = { style: {} } as HTMLCanvasElement
-  const stage = await openStage3D()({ manifest, parent, canvas, pixelArt: false, read: async () => new Blob() })
+  const stage = await fixtureStage()({ manifest, parent, canvas, pixelArt: false, read: async () => new Blob() })
   stage.fit(640, 360)
   expect(stage.project3D(position3D)).toEqual({ x: 160, y: 90, visible: false })
   const game: Game<number> = {
     init: () => 0,
     update: (state) => state,
     draw: () =>
-      camera3D({
+      camera3D(fixtureRenderer(), {
         position3D: { x: 0, y: 0, z: 0 },
         target3D: { x: 0, y: 0, z: -1 },
         fieldOfView: 90,

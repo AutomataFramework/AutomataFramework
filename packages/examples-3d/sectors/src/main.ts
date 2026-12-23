@@ -1,11 +1,12 @@
+import { modernLook3D } from '@automataframework/3d/modern'
 import { lightingMoods3D, lantern3D, contactPool3D } from '@automataframework/3d/modern'
-import { bothLooks } from '../../pose/src/looks.ts'
+import { lookControls } from '../../pose/src/looks.ts'
 import * as core from '@automataframework/core'
 import * as scene from '@automataframework/3d/scene'
 import * as studio from '@automataframework/3d'
 import { vintageBox3D, vintageLook3D, vintageInspection3D, type VintageSettings3D } from '@automataframework/3d/vintage'
 import { startGame } from '@automataframework/shell'
-import { shortLandscape, studioShell } from '../../camera/src/stage.ts'
+import { shortLandscape, galleryTools } from '../../camera/src/stage.ts'
 const at = (x: number, y: number, z: number) => ({ x, y, z })
 const query = new URLSearchParams(location.search)
 const skies = ['day', 'dusk', 'night', 'rain', 'fog'] as const
@@ -31,7 +32,11 @@ const fixtures = boxes.map(([m, x, y, z, w, h, d], i) => vintageBox3D(m, at(x, y
 for (const piece of fixtures.slice(0, 5)) piece.sky.fill(108)
 const lamps = boxes.filter(([m]) => m === 'glow').map(([, x, y, z]) => at(x, y, z))
 let tick = 0
-const look = vintageLook3D({ sectors, time: () => core.secondsFromTicks(tick) })
+const look = vintageLook3D({
+  ready: (value) => (controls.vintage = value),
+  sectors,
+  time: () => core.secondsFromTicks(tick),
+})
 const shaft = new Set([4, 5, 6, 7].map((i) => owners['terrace-' + i]))
 const builtScene = { meshes: [...shell.meshes.filter((mesh) => !shaft.has(mesh.owner)), ...fixtures] }
 const speed = { x: 0, y: 0 }
@@ -40,8 +45,8 @@ function select(index: number) {
   if (index === 0) sky = (sky + 1) % skies.length
   if (index === 1) view = (view + 1) % stations.length
   if (index === 1 || index === 3) across = forward = yaw = pitch = speed.x = speed.y = 0
-  if (open.active() !== 'plain') stage.setLook3D({ mood: skies[sky]! })
-  look.update(lighting(sky))
+  if (controls.active() !== 'plain') stage.setLook3D({ mood: skies[sky]! })
+  controls.vintage!.update(lighting(sky))
 }
 function lighting(index: number): Partial<VintageSettings3D> {
   const atmosphere = skies[index]!
@@ -57,7 +62,7 @@ function lighting(index: number): Partial<VintageSettings3D> {
   }
 }
 function status() {
-  const style = open.active() === 'modern' ? 'Modern' : open.active() === 'plain' ? 'Plain' : 'Vintage'
+  const style = controls.active() === 'modern' ? 'Modern' : controls.active() === 'plain' ? 'Plain' : 'Vintage'
   return [stations[view]!.id, skies[sky], style].join(' · ')
 }
 const hall = (background?: boolean, name?: string): core.GameDefinition<{}> =>
@@ -75,9 +80,9 @@ const hall = (background?: boolean, name?: string): core.GameDefinition<{}> =>
       onTick: [
         (simulation) => {
           const state = simulation.state
-          open.toggle(simulation)
+          controls.toggle(simulation)
           for (const [i, action] of ['atmosphere', 'view'].entries()) if (core.wasPressed(simulation, action)) select(i)
-          if (core.wasPressed(simulation, 'style')) stage.look(open.active() === 'plain' ? 'vintage' : 'plain')
+          if (core.wasPressed(simulation, 'style')) stage.look(controls.active() === 'plain' ? 'vintage' : 'plain')
           const [right, ahead] = core.stick(simulation, 'move')
           across = core.clamp(across + right * 0.02, -0.6, 0.6)
           forward = core.clamp(forward + ahead * 0.02, -0.6, 0.6)
@@ -95,49 +100,49 @@ const hall = (background?: boolean, name?: string): core.GameDefinition<{}> =>
           tick = state.tick
         },
       ],
-      draw: [
-        core.set('draw', [
-          (_state, _inputs, simulation) => {
-            const world = simulation.entities
-            const live = background === undefined
-            const station = live ? stations[view]! : (stations.find((s) => s.id === name) ?? stations[0]!)
-            const [originX, b, originZ] = station.position3D
-            const [x, y, z] = station.lookAt3D
-            const angle = Math.atan2(x - originX, originZ - z) + (live ? yaw + (shortLandscape() ? 0.14 : 0) : 0)
-            const radius = core.length2D({ x: x - originX, y: z - originZ })
-            const a = originX + (live ? across * Math.cos(angle) + forward * Math.sin(angle) : 0)
-            const c = originZ + (live ? across * Math.sin(angle) - forward * Math.cos(angle) : 0)
-            const target3D = at(
-              a + radius * Math.sin(angle),
-              live ? y + pitch * radius : y,
-              c - radius * Math.cos(angle),
-            )
-            studio.camera3D({ position3D: at(a, b, c), target3D, near: 0.1, far: 35 })
-            const poses = [...world.query(scene.pose3D)]
-            for (const [i, id] of figures.entries())
-              if (!background || i) studio.drawFigure3D(id, poses[i]!.get(scene.pose3D)!, { owner: 60001 + i })
-          },
-        ]),
+      onPrepare: [
+        (simulation, renderer) => {
+          const live = background === undefined
+          const station = live ? stations[view]! : (stations.find((s) => s.id === name) ?? stations[0]!)
+          const [originX, b, originZ] = station.position3D
+          const [x, y, z] = station.lookAt3D
+          const angle = Math.atan2(x - originX, originZ - z) + (live ? yaw + (shortLandscape() ? 0.14 : 0) : 0)
+          const radius = core.length2D({ x: x - originX, y: z - originZ })
+          const a = originX + (live ? across * Math.cos(angle) + forward * Math.sin(angle) : 0)
+          const c = originZ + (live ? across * Math.sin(angle) - forward * Math.cos(angle) : 0)
+          const target3D = at(a + radius * Math.sin(angle), live ? y + pitch * radius : y, c - radius * Math.cos(angle))
+          studio.camera3D(renderer, { position3D: at(a, b, c), target3D, near: 0.1, far: 35 })
+          const poses = [...simulation.query(scene.pose3D)]
+          for (const [i, id] of figures.entries())
+            if (!background || i) studio.drawFigure3D(renderer, id, poses[i]!.get(scene.pose3D)!, { owner: 60001 + i })
+        },
       ],
     },
   })
 const points = lamps.map((point) => lantern3D(point, 'interior', 11300, 4.6, [1, 0.52, 0.16]))
-const open = bothLooks(look, builtScene, { lightField, points, contactPools })
+const controls = lookControls()
 const views: { station: string; settings: Partial<VintageSettings3D> }[] = skies.map((station, i) => ({
   station,
   settings: { ...lighting(i), atmosphere: station },
 }))
 views.push({ station: 'terrace', settings: lighting(0) })
 const tools = { yaw: () => yaw }
-startGame(
-  hall(),
-  studioShell(async (options) => {
-    const canvas = document.createElement('canvas')
-    const inspect = vintageInspection3D({ ...options, canvas }, builtScene, views, hall, 60001)
-    Object.assign(tools, { inspect })
-    stage = await open(options)
-    select(-1)
-    stage.hudValues = () => ({ status: 'viewStatus', details: status() })
-    return stage
-  }, tools),
-)
+const source = hall()
+startGame({
+  ...source,
+  modules: [
+    ...(source.modules ?? []),
+    studio.module3D({
+      looks: [look, modernLook3D({ scene: builtScene, lightField, points, contactPools }), studio.plainLook3D()],
+    }),
+    galleryTools(tools, async (surface, options) => {
+      const canvas = document.createElement('canvas')
+      const inspect = await vintageInspection3D({ ...options, canvas }, builtScene, views, hall, 60001)
+      Object.assign(tools, { inspect })
+      stage = surface
+      controls.connect(stage)
+      select(-1)
+      stage.hudValues = () => ({ status: 'viewStatus', details: status() })
+    }),
+  ],
+})

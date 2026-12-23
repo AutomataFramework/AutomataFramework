@@ -1,3 +1,4 @@
+import { fixtureRenderer } from '../../lib/renderer.ts'
 import { test, expect } from 'bun:test'
 import { provide, createContext } from '@automataframework/core'
 import { beautify3D, drawScene3D, light3D } from '../../../src/index.ts'
@@ -12,7 +13,7 @@ test('BFY-28 scene light follows parent transforms and resets with the frame', a
   const own = createContext()
   const backend = referenceBackend3D()
   backend.resize(320, 180)
-  const frame = provide(own, () => drawing3D(backend))
+  const frame = provide(own, () => drawing3D(fixtureRenderer(), backend))
   await frame.load({
     manifest: { ...manifest, assets: [{ id: 'wall', kind: 'model3D', path: 'wall.glb' }] },
     read: async () => new Blob([new Uint8Array(statue())]),
@@ -44,9 +45,9 @@ test('BFY-28 scene light follows parent transforms and resets with the frame', a
   async function render(enabled: boolean) {
     frame.begin()
     provide(own, () => {
-      light3D({ ambient: 0.2, sunDirection3D: { x: 0, y: 0, z: -1 } })
-      if (enabled) beautify3D({ settings, lighting, tick: 0 })
-      drawScene3D(scene)
+      light3D(fixtureRenderer(), { ambient: 0.2, sunDirection3D: { x: 0, y: 0, z: -1 } })
+      if (enabled) beautify3D(fixtureRenderer(), { settings, lighting, tick: 0 })
+      drawScene3D(fixtureRenderer(), scene)
     })
     frame.render(matrix, () => {})
     const { owner, colour } = await backend.readTargets()

@@ -1,13 +1,33 @@
-import type { OpenStage } from '@automataframework/core'
-import { figureKinds3D } from '@automataframework/3d/scene'
-import type { Stage3D, Targets3D } from '@automataframework/3d'
-import { sectorsKinds3D } from '@automataframework/build-3d/kinds'
+import type { Module, OpenStage, Manifest } from '@automataframework/core'
+import { render3D, type Stage3D, type Targets3D } from '@automataframework/3d'
 
-export function studioShell(open: (options: Parameters<OpenStage>[0]) => Promise<Stage3D>, tools: object) {
+type Options = Parameters<OpenStage>[0]
+export type GalleryStage = Stage3D & Pick<Awaited<ReturnType<OpenStage>>, 'draw'>
+export function extraAssets(assets: Manifest['assets']): Module {
   return {
-    extensions: [{ name: 'studio', kinds: { ...figureKinds3D, ...sectorsKinds3D } }],
-    stage: async (options: Parameters<OpenStage>[0]) => {
-      const stage = await open(options)
+    name: 'gallery assets',
+    build() {},
+    async openRenderer(renderer) {
+      renderer.manifest!.assets.push(...assets)
+    },
+  }
+}
+export function galleryTools(
+  tools: object,
+  setup?: (stage: GalleryStage, options: Options) => void | Promise<void>,
+): Module {
+  return {
+    name: 'gallery tools',
+    needs: ['3d'],
+    build() {},
+    async openRenderer(renderer) {
+      const stage = renderer.shared(render3D) as GalleryStage
+      await setup?.(stage, {
+        parent: renderer.parent,
+        manifest: renderer.manifest!,
+        read: renderer.read!,
+        pixelArt: false,
+      })
       // A shell layout change can replace the targets between frames. Read immediately after drawing.
       const pending = new Map<(frame: Promise<Targets3D>) => void, () => boolean>()
       const read = (when = () => true) => new Promise<Targets3D>((resolve) => pending.set(resolve, when))
@@ -22,9 +42,8 @@ export function studioShell(open: (options: Parameters<OpenStage>[0]) => Promise
         }
       }
       Object.assign(globalThis, {
-        __automata3D: { ...tools, stage, read, rendererName3D: stage.rendererName3D },
+        __automata3D: { stage, read, rendererName3D: stage.rendererName3D, ...tools },
       })
-      return stage
     },
   }
 }

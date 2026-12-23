@@ -1,0 +1,97 @@
+import { type Renderer, type Vector3D, context, rendererShared, motionLevel } from '@automataframework/core'
+import { type Shot3D, defaultShot3D } from '../cameras/camera.ts'
+import type { Batch3D, FigureBatch3D } from './list.ts'
+import type { PreparedModel3D } from './load.ts'
+import type { ResolvedScene3D } from '../scene/resolve.ts'
+import type { Matrix4 } from '../geometry/matrix.ts'
+import type { Placement3D, Light3D, LightSlot3D } from '../surfaces/surfaces.ts'
+import type { shapes3D } from './shapes.ts'
+type FigureDraw = {
+  root: Placement3D['position3D']
+  parts: Batch3D['geometry'][]
+  data: Pick<FigureBatch3D, 'figure' | 'joints' | 'layerMask' | 'tag'>
+}
+type Shape =
+  | keyof typeof shapes3D
+  | FigureDraw
+  | { asset: string; world?: Matrix4; surface?: PreparedModel3D['preferred'] | undefined }
+
+export const sunlight = { sunDirection3D: { x: 0.42, y: 0.82, z: 0.38 }, ambient: 0.38 }
+export type ContactPool3D = { position3D: Vector3D; radius: number; strength: number; aspect?: number }
+export function frameCommands3D() {
+  return {
+    own: context(),
+    contactPools: [] as ContactPool3D[],
+    quality: 3 as 1 | 2 | 3,
+    slot: undefined as LightSlot3D | undefined,
+    shot: defaultShot3D,
+    light: sunlight,
+    background: '#000000',
+    count: 0,
+    pool: [] as { shape: Shape; placement: Placement3D }[],
+  }
+}
+export const commands3D = rendererShared('commands3D', { create: frameCommands3D })
+export function drawContactPool3D(renderer: Renderer, pool: ContactPool3D) {
+  renderer.shared(commands3D).contactPools.push(pool)
+}
+export function setLighting3D(renderer: Renderer, slot: LightSlot3D) {
+  renderer.shared(commands3D).slot = slot
+}
+export function clear3D(renderer: Renderer, color: string) {
+  renderer.shared(commands3D).background = color
+}
+export function camera3D(renderer: Renderer, shot: Shot3D) {
+  renderer.shared(commands3D).shot = shot
+}
+export function light3D(renderer: Renderer, light: Light3D) {
+  renderer.shared(commands3D).light = light
+}
+function queue(renderer: Renderer, shape: Shape, placement: Placement3D) {
+  const drawing = renderer.shared(commands3D)
+  const index = drawing.count++
+  const entry = (drawing.pool[index] ??= { shape, placement: { position3D: { x: 0, y: 0, z: 0 } } })
+  entry.shape = shape
+  const saved = entry.placement
+  Object.assign(saved.position3D, placement.position3D)
+  if (placement.scale3D) Object.assign((saved.scale3D ??= { x: 1, y: 1, z: 1 }), placement.scale3D)
+  else delete saved.scale3D
+  if (placement.rotation3D) Object.assign((saved.rotation3D ??= { x: 0, y: 0, z: 0, w: 1 }), placement.rotation3D)
+  else delete saved.rotation3D
+  if (placement.owner !== undefined) saved.owner = placement.owner
+  else delete saved.owner
+  if (placement.material) saved.material = placement.material
+  else delete saved.material
+  saved.fade = (placement.fade ?? 1) < 1 && motionLevel() ? 0 : placement.fade
+  saved.color = placement.color ?? '#ffffff'
+}
+export const drawBox3D = (renderer: Renderer, placement: Placement3D) => queue(renderer, 'box', placement)
+export const drawPlane3D = (renderer: Renderer, placement: Placement3D) => queue(renderer, 'plane', placement)
+export const drawCapsule3D = (renderer: Renderer, placement: Placement3D) => queue(renderer, 'capsule', placement)
+
+export function queueFigure3D(renderer: Renderer, shape: FigureDraw, placement: Placement3D) {
+  queue(renderer, shape, placement)
+}
+export const drawModel3D = (renderer: Renderer, asset: string, placement: Placement3D) =>
+  queue(renderer, { asset }, placement)
+
+export function drawScene3D(
+  renderer: Renderer,
+  scene: ResolvedScene3D,
+  { fade }: { fade?: Record<string, number> } = {},
+) {
+  for (const [index, item] of scene.objects.entries()) {
+    if (!item.visible || !item.model) continue
+    const finish = item.components?.material3D as { material: string } | undefined
+    queue(
+      renderer,
+      { asset: item.model, surface: item.surface, world: item.world.slice() },
+      {
+        position3D: { x: item.world[12]!, y: item.world[13]!, z: item.world[14]! },
+        ...(finish && { material: finish.material }),
+        fade: fade && Object.hasOwn(fade, item.id) ? fade[item.id] : undefined,
+        owner: index + 1,
+      },
+    )
+  }
+}

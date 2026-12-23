@@ -16,7 +16,7 @@ declare global {
 type Browser = typeof globalThis & {
   button: number
   __automata3D: {
-    inspect: ReturnType<typeof import('@automataframework/3d/vintage').vintageInspection3D>
+    inspect: Awaited<ReturnType<typeof import('@automataframework/3d/vintage').vintageInspection3D>>
     read(): Promise<Targets3D>
     yaw(): number
     rendererName3D(): string

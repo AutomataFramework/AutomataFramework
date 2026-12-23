@@ -1,7 +1,7 @@
-import type { WorldHit3D } from '@automataframework/core'
-import { drawPlane3D } from './draw.ts'
+import type { Renderer, WorldHit3D } from '@automataframework/core'
+import { drawPlane3D } from './commands.ts'
 
-export function drawLandingMark3D({ position3D, normal3D }: WorldHit3D) {
+export function drawLandingMark3D(renderer: Renderer, { position3D, normal3D }: WorldHit3D) {
   const { x, y, z } = normal3D
   const divisor = 1 + y
   const segments = 32
@@ -13,7 +13,7 @@ export function drawLandingMark3D({ position3D, normal3D }: WorldHit3D) {
     const half = Math.sqrt(divisor / 2)
     const side = Math.sin(angle / 2),
       front = Math.cos(angle / 2)
-    drawPlane3D({
+    drawPlane3D(renderer, {
       position3D: {
         x: position3D.x + 0.4 * (across - (x * along) / divisor) + 0.01 * x,
         y: position3D.y - 0.4 * along + 0.01 * y,

@@ -128,7 +128,7 @@ test('3D-27 to 3D-32 looks agree on both backends', async ({ context }) => {
     await profile(768, 1024, 3)
     await profile(1280, 720, 6)
     await expect(render('missing')).rejects.toThrow(
-      'automata.json asks for the look "missing", but the game did not hand it in. Pass it to openStage3D({ looks: [...] }).',
+      'automata.json asks for the look "missing", but the game did not hand it in. Pass it to module3D({ looks: [...] }).',
     )
     await page.close()
   }

@@ -68,7 +68,7 @@ for (const backend of ['webgl2', 'webgpu'])
     })
     expect(errors).toEqual([])
     expect(result.missing).toBe(
-      'The look asks for "physical" lighting, but the game did not hand in modernLook3D. Pass it to openStage3D({ looks: [...] }).',
+      'The look asks for "physical" lighting, but the game did not hand in modernLook3D. Pass it to module3D({ looks: [...] }).',
     )
     expect(result.native).toEqual({ kind: backend, counts: [0, 512, 0] })
     expect(new Set(result.edits).size).toBe(4)

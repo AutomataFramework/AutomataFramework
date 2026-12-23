@@ -1,9 +1,25 @@
-import { createContext, provide, release, hashState, newState, loadGame } from '../../packages/core/src/index.ts'
-import { openStage3D, type FrameTargets3D } from '../../packages/3d/src/index.ts'
+import { fixtureStage } from '../../packages/3d/tests/lib/stage.ts'
+import { modernPipeline3D as modernLook3D } from '../../packages/3d/src/modern/look/look.ts'
+import { vintagePipeline3D as vintageLook3D } from '../../packages/3d/src/vintage/look/look.ts'
+import {
+  createContext,
+  provide,
+  release,
+  hashState,
+  newState,
+  loadGame,
+  engineFor,
+  gameFromPlan,
+  openRenderer,
+  drawFrame,
+} from '../../packages/core/src/index.ts'
+import { modernLook3D as modernDefinition } from '../../packages/3d/src/modern.ts'
+import { vintageLook3D as vintageDefinition } from '../../packages/3d/src/vintage.ts'
+import { module3D, render3D, type FrameTargets3D } from '../../packages/3d/src/index.ts'
 import { pose3D } from '../../packages/3d/src/scene.ts'
 import { loadPhysics3D } from '../../packages/physics/src/index.ts'
-import { vintageLook3D, vintageBox3D } from '../../packages/3d/src/vintage.ts'
-import { modernLook3D } from '../../packages/3d/src/modern.ts'
+import { vintageBox3D } from '../../packages/3d/src/vintage.ts'
+
 import { settings } from '../../packages/3d/tests/features/figures/game.ts'
 import { game } from '../../packages/3d/tests/features/frame-pipeline/scene.ts'
 import { allocation } from '../../packages/3d/tests/features/frame-pipeline/allocation.ts'
@@ -17,13 +33,20 @@ const read = async (path: string) => (await fetch(path)).blob()
 const parent = document.body
 export async function walk() {
   const own = createContext()
-  const loaded = await loadGame(async (path) => (await read(path)).text(), own, { extensions, kinds: shellKinds })
-  if (!loaded.ok) throw Error(JSON.stringify(loaded.problems))
-  const yard = lanternYard(await loadPhysics3D())
-  const open = openStage3D({ looks: [modernLook3D(), vintageLook3D()] })
-  const stage = await provide(own, () =>
-    open({ parent, manifest: { ...loaded.value.manifest, look3D: 'vintage' }, pixelArt: false, read }),
+  const source = lanternYard(await loadPhysics3D())
+  const modules = source.modules!.map((entry) =>
+    entry.name === '3d' ? module3D({ looks: [modernDefinition(), vintageDefinition()], look: 'vintage' }) : entry,
   )
+  const definition = { ...source, modules }
+  const { plan } = await engineFor(definition).build({ content: null })
+  const loaded = await loadGame(async (path) => (await read(path)).text(), own, {
+    extensions,
+    kinds: { ...Object.fromEntries(plan.kinds), ...shellKinds },
+  })
+  if (!loaded.ok) throw Error(JSON.stringify(loaded.problems))
+  const renderer = await provide(own, () => openRenderer(plan, { parent, manifest: loaded.value.manifest, read }))
+  const stage = renderer.shared(render3D)
+  const yard = gameFromPlan(definition, plan, renderer)
   if (stage.rendererName3D() !== 'webgpu') throw Error('Higher tiers need WebGPU')
   stage.fit(160, 90)
   try {
@@ -33,12 +56,12 @@ export async function walk() {
         stage.look(name)
         if (name === 'vintage') stage.setLook3D({ hybridScreen: true })
         stage.quality(tier)
-        stage.draw(yard, state)
+        drawFrame(yard, state)
       })
       return { hashes, runs }
     })
   } finally {
-    stage.release()
+    plan.destroy()
     release(own)
   }
 }
@@ -60,7 +83,7 @@ export async function switchFrames() {
       originalOpen(...args)
     }
   }
-  const alone = openStage3D({ looks: [vintage], look: 'modern' })
+  const alone = fixtureStage({ looks: [vintage], look: 'modern' })
   const missing = await provide(own, () => alone({ parent, manifest: settings, pixelArt: false, read })).then(
     (stage) => {
       stage.release()
@@ -71,7 +94,7 @@ export async function switchFrames() {
   const wall = vintageBox3D('brick', { x: 0, y: 1, z: -0.65 }, { x: 10, y: 6, z: 0.1 }, 4302)
   const scene = { meshes: [wall] }
   let active: FrameTargets3D
-  const open = openStage3D({
+  const open = fixtureStage({
     looks: [vintage, modern],
     scene,
     hooks: {

@@ -1,3 +1,4 @@
+import { fixtureStage } from '../../lib/stage.ts'
 import { playInput } from '../../../../shell/src/play-input/input.ts'
 import {
   type Controls,
@@ -8,7 +9,7 @@ import {
   step,
   ticksFromSeconds,
 } from '@automataframework/core'
-import { openStage3D } from '../../../src/index.ts'
+
 import { bodyPosition3D, loadPhysics3D } from '../../../../physics/src/index.ts'
 import { orbitRoom, manifest } from './game.ts'
 import { controls } from '../camera-yard/controls.ts'
@@ -21,7 +22,7 @@ async function start() {
     manifest.assets = [{ kind: 'model3D', id: 'piece', path: 'piece.glb', role: 'piece', surface: 'splat' }]
   const own = createContext()
   const stage = await provide(own, () =>
-    openStage3D()({
+    fixtureStage()({
       manifest,
       parent: document.body,
       pixelArt: false,

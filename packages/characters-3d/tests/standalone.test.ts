@@ -1,3 +1,4 @@
+import { fixtureRenderer } from '../../3d/tests/lib/renderer.ts'
 import { drawing3D } from '../../3d/src/draw/draw.ts'
 import { drawFigure3D, isFigureBatch3D } from '../../3d/src/index.ts'
 import { compose3D } from '../../3d/src/scene.ts'
@@ -80,12 +81,12 @@ test('RST-108 draw a default outfit, hide a layer and swap a belt', async () => 
       own,
     )
     provide(own, () => {
-      const frame = drawing3D(backend)
+      const frame = drawing3D(fixtureRenderer(), backend)
       const identity = compose3D({ x: 0, y: 0, z: 0 })
       const pose = { matrices: Array.from({ length: 63 }, () => Array.from(identity)).flat() }
       const layers = (layerMask?: number) => {
         frame.begin()
-        drawFigure3D('keeper', pose, layerMask === undefined ? {} : { layerMask })
+        drawFigure3D(fixtureRenderer(), 'keeper', pose, layerMask === undefined ? {} : { layerMask })
         return frame
           .list(identity, () => {})
           .solid.draws.filter(isFigureBatch3D)

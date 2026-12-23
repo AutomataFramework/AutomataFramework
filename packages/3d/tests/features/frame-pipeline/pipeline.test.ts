@@ -1,10 +1,13 @@
+import { shaderPipeline3D } from '../../../src/stage/pipeline.ts'
+import { plainLook3D } from '../../../src/look/plain.ts'
+import { fixtureRenderer } from '../../lib/renderer.ts'
 import { expect, test } from 'bun:test'
 import { createContext, drawFrame, provide, newState } from '@automataframework/core'
-import { automataLook3D, framePipeline3D, plainLook3D, type Native3D } from '../../../src/index.ts'
+import { automataLook3D, type Native3D } from '../../../src/index.ts'
 import { attachNative3D } from '../../../src/gpu/native.ts'
 import { drawing3D } from '../../../src/draw/draw.ts'
 import { loadFigureDraws3D } from '../../../src/figure-draw/figures.ts'
-import { pipelineSwitch3D } from '../../../src/stage/pipeline.ts'
+import { selectPipeline3D } from '../../../src/stage/pipeline.ts'
 import { projection3D } from '../../../src/scene.ts'
 import { referenceBackend3D } from '../../lib/reference-backend.ts'
 import { settings } from '../figures/game.ts'
@@ -28,7 +31,7 @@ for (const native of contexts)
     expect(backend.gpuBytes()).toBe(0)
 
     const own = createContext()
-    const frame = provide(own, () => drawing3D(backend))
+    const frame = provide(own, () => drawing3D(fixtureRenderer(), backend))
     await loadFigureDraws3D(backend, { manifest: settings, read: reader('mesh') }, own)
     frame.begin()
     provide(own, () => drawFrame(game, newState(game, { players: 1, seed: 1 })))
@@ -36,7 +39,7 @@ for (const native of contexts)
     const projection = projection3D(shot, settings.size, { left: 0, top: 0, right: 320, bottom: 180 })
     const list = frame.list(projection, () => {})
     async function check(look: typeof plainLook3D) {
-      const pipeline = framePipeline3D(look)
+      const pipeline = shaderPipeline3D(look)
       pipeline.open(backend, null, 1)
       pipeline.resize(...settings.size)
       const targets = pipeline.targets()
@@ -69,7 +72,7 @@ test('only the last requested pipeline opens, with the same scene and current qu
   const events: string[] = []
   function look(name: string) {
     return {
-      ...framePipeline3D(plainLook3D),
+      ...shaderPipeline3D(plainLook3D),
       name,
       open(graphics: typeof backend, built: typeof scene | null, quality: number) {
         expect(graphics).toBe(backend)
@@ -79,7 +82,7 @@ test('only the last requested pipeline opens, with the same scene and current qu
       close: () => events.push('close ' + name),
     }
   }
-  const pipelines = pipelineSwitch3D([look('first'), look('second')], 'first')
+  const pipelines = selectPipeline3D([look('first'), look('second')], 'first')
   pipelines.activate(backend, scene, 1)
   pipelines.look('second')
   pipelines.look('first')
@@ -94,12 +97,12 @@ test('only the last requested pipeline opens, with the same scene and current qu
 })
 
 test('RST-113 a missing retro adapter leaves the physical pipeline selected', () => {
-  const modern = { ...framePipeline3D(plainLook3D), name: 'studio', lighting: 'physical' as const }
-  const pipelines = pipelineSwitch3D([modern, plainLook3D], 'modern')
+  const modern = { ...shaderPipeline3D(plainLook3D), name: 'studio', lighting: 'physical' as const }
+  const pipelines = selectPipeline3D([modern, plainLook3D], 'modern')
   pipelines.setLook3D({ mood: 'night', textures: 'palette' })
   const before = pipelines.look3D()
   expect(() => pipelines.look('vintage')).toThrow(
-    'The look asks for "retro" lighting, but the game did not hand in vintageLook3D. Pass it to openStage3D({ looks: [...] }).',
+    'The look asks for "retro" lighting, but the game did not hand in vintageLook3D. Pass it to module3D({ looks: [...] }).',
   )
   expect(pipelines.look3D()).toBe(before)
   pipelines.look('plain')
@@ -137,8 +140,8 @@ test('Plain uploads built meshes once, refreshes opacity and releases every buff
   }
   let alpha = 1
   const scene = { meshes: [mesh], opacity: (owner: number) => (owner === 7 ? alpha : 1) }
-  const pipelines = pipelineSwitch3D([plainLook3D, automataLook3D], 'plain')
-  const frame = provide(createContext(), () => drawing3D(backend))
+  const pipelines = selectPipeline3D([plainLook3D, automataLook3D], 'plain')
+  const frame = provide(createContext(), () => drawing3D(fixtureRenderer(), backend))
   const shot = frame.drawing.shot
   const list = frame.list(projection3D(shot, settings.size, { left: 0, top: 0, right: 320, bottom: 180 }), () => {})
   const seen: number[] = []
@@ -172,8 +175,8 @@ test('Plain uploads built meshes once, refreshes opacity and releases every buff
 
 test('Plain sets the pixel floor for splats inheriting solid and faded programs', () => {
   const backend = attachNative3D(referenceBackend3D, contexts[0]!)
-  const pipeline = framePipeline3D(plainLook3D)
-  const frame = provide(createContext(), () => drawing3D(backend))
+  const pipeline = shaderPipeline3D(plainLook3D)
+  const frame = provide(createContext(), () => drawing3D(fixtureRenderer(), backend))
   const shot = frame.drawing.shot
   const list = frame.list(projection3D(shot, settings.size, { left: 0, top: 0, right: 320, bottom: 180 }), () => {})
   const program = { ...list.solid.program, pass: 'splat' as const }

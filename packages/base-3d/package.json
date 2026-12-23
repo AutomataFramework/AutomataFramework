@@ -31,7 +31,8 @@
     "README.md"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.build.json"
+    "build": "tsc -p tsconfig.build.json",
+    "test": "bun ../../scripts/test.ts --package base-3d"
   },
   "engines": {
     "node": ">=24"

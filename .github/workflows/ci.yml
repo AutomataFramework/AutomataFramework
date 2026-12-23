@@ -23,7 +23,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      # The merge commit and its parents, so `test:ci` can read what the pull request changes.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
       - uses: ./.github/actions/setup-pnpm
         timeout-minutes: 3
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
@@ -37,7 +40,11 @@ jobs:
       - run: pnpm lint
       - run: pnpm knip
       - run: pnpm typecheck
-      - run: pnpm test
+      # A pull request runs the unit tests its packages reach; a push to `main`, or any doubt, runs all of them
+      # (`scripts/select-unit-tests.ts`).
+      - run: pnpm test:ci
+        env:
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
       - run: pnpm build
       - run: bun scripts/check-line-budgets.ts
 
@@ -79,7 +86,7 @@ jobs:
     outputs:
       times: ${{ steps.times.outputs.times }}
     steps:
-      # Check both keys without downloading them. Only a cold run needs an install before the fifteen pieces start.
+      # Check both keys without downloading them. Only a cold run needs an install before the ten pieces start.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           sparse-checkout-cone-mode: false
@@ -138,23 +145,27 @@ jobs:
             echo "Recorded times: miss, every test weighs the same"
           fi
 
-  # On push the selector packs the entire suite, including files that must run alone.
+  # The owner split the browser suite on 2026-12-23. These ten pieces hold the 217 pairs outside the 3D packages, and a
+  # merge runs only the specs its packages reach (`scripts/select-browser-tests.ts`); any doubt runs all 217. The 116
+  # pairs of the 3D packages time out on runners without a GPU, so they run locally with `pnpm test:browser:3d` until a
+  # GPU runner exists (`localBrowser3DPackages` in `scripts/package-graph.ts`).
   browser:
     needs: timings
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    name: browser ${{ matrix.piece }} of 15
+    name: browser ${{ matrix.piece }} of 10
     # The image's Ubuntu (noble), named, so the browser tests never move to a newer Ubuntu without a diff.
     runs-on: ubuntu-24.04
-    # The 333 browser pairs need about 30,000 worker-seconds on GitHub's ubuntu-24.04 runners.
-    # The owner approved fifteen 40-minute pieces on 2026-12-23 to allow for setup and serial tests.
     timeout-minutes: 40
     # One red piece never cancels the others, so one run names every failure (owner, 2026-12-09).
     strategy:
       fail-fast: false
       matrix:
-        piece: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+        piece: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     steps:
+      # The merge commit and its parents, so the selector can read what the merge changes.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
       - uses: ./.github/actions/setup-pnpm
         timeout-minutes: 3
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
@@ -176,7 +187,7 @@ jobs:
       - id: select
         run: |
           echo "cores: $(nproc)"
-          node scripts/select-browser-tests.ts --piece "$PIECE" --pieces 15 --reports reports --lists selected
+          node scripts/select-browser-tests.ts --piece "$PIECE" --pieces 10 --exclude-3d --reports reports --lists selected
         env:
           PIECE: ${{ matrix.piece }}
           BROWSER_TIMES: ${{ needs.timings.outputs.times }}
@@ -223,10 +234,10 @@ jobs:
           if-no-files-found: ${{ steps.select.outcome == 'success' && 'error' || 'ignore' }}
           retention-days: 1
 
-  # The pieces together ran every chosen browser test exactly once, and all fifteen chose the same
+  # The pieces together ran every chosen browser test exactly once, and all ten chose the same
   # (`scripts/check-browser-shards.ts`). On `main` it then records each test's time for the next runs' pieces.
   browser-all:
-    needs: browser
+    needs: [timings, browser]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -245,9 +256,12 @@ jobs:
           pattern: browser-report-*
           path: reports
           merge-multiple: true
-      - run: node scripts/check-browser-shards.ts --reports reports --pieces 15
+      - run: node scripts/check-browser-shards.ts --reports reports --pieces 10
       # Only a push to `main` records times (one writer); its runs are never cancelled, and the save is the last step.
-      - run: node scripts/browser-times.ts browser-times.json --reports reports --pieces 15
+      # A sized run measures only the pairs it ran, so the rest keep the times recorded before it.
+      - run: node scripts/browser-times.ts browser-times.json --reports reports --pieces 10 --base-env BROWSER_TIMES
+        env:
+          BROWSER_TIMES: ${{ needs.timings.outputs.times }}
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: browser-times.json

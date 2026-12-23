@@ -29,7 +29,8 @@
     "skills"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.build.json"
+    "build": "tsc -p tsconfig.build.json",
+    "test": "bun ../../scripts/test.ts --package tools"
   },
   "dependencies": {
     "@automataframework/art": "workspace:*",

@@ -3,12 +3,13 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import config from '../../playwright.config.ts'
+import { mergeTimes } from '../../scripts/browser-times.ts'
+import { localBrowser3DPackages } from '../../scripts/package-graph.ts'
 import {
   alone,
   defaultWorkers,
   estimate,
   gather,
-  mergeTimes,
   pack,
   packBySum,
   pairKey,
@@ -84,6 +85,10 @@ test('hall content selects the three example profiles', () => {
   expect(result.pairs).toEqual(specsOf('examples-3d'))
   expect(result.pairs.filter((key) => key.endsWith('/sectors.spec.ts'))).toHaveLength(3)
 })
+
+const broken = () => {
+  throw new Error('it broke')
+}
 
 function everything(manifest: Manifest) {
   expect(manifest.mode).toBe('all')
@@ -359,6 +364,20 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
   })
 })
 
+test('every example is judged by its own folder: a spec is itself, and its game reaches the example specs', () => {
+  for (const name of readdirSync(join(root, 'packages/examples-3d'), { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && entry.name !== 'node_modules')
+    .map((entry) => entry.name)) {
+    const example = `packages/examples-3d/${name}`
+    for (const file of ['src/main.ts', 'public/automata.json', 'messages/en.json', 'index.html', 'tests/helper.ts'])
+      expect(select(input([`${example}/${file}`])).pairs, `${name}/${file}`).toEqual(specsOf('examples-3d'))
+    everything(select(input([`${example}/SOURCE.md`])))
+  }
+  expect(select(input(['packages/examples-3d/looks/tests/looks.spec.ts'])).pairs).toEqual(
+    keys.filter((key) => key.endsWith('examples-3d/looks/tests/looks.spec.ts')),
+  )
+})
+
 describe('any doubt runs everything (AC2)', () => {
   for (const file of [
     'pnpm-lock.yaml',
@@ -435,34 +454,103 @@ describe('any doubt runs everything (AC2)', () => {
   })
   for (const name of ['parents', 'changed', 'onlyChanged', 'packages', 'times'] as const)
     test(`a thrown error reading ${name} runs everything, and names it`, () => {
-      const broken: Readers = {
-        ...readers,
-        [name]: () => {
-          throw new Error('it broke')
-        },
-      }
-      const manifest = select(gather(broken, 6))
+      const manifest = select(gather({ ...readers, [name]: broken }, 6))
       everything(manifest)
       expect(manifest.why.join('\n')).toContain(`${name}: it broke`)
     })
   test('without the test list nothing can be chosen, so it throws and the piece fails', () => {
-    const broken: Readers = {
-      ...readers,
-      pairs: () => {
-        throw new Error('no list')
-      },
-    }
-    expect(() => gather(broken, 6)).toThrow('no list')
+    expect(() => gather({ ...readers, pairs: broken }, 6)).toThrow('it broke')
   })
 })
 
-describe('main runs everything (AC4)', () => {
-  for (const event of ['push', 'workflow_dispatch'])
-    test(`${event} runs everything whatever changed`, () => {
-      const manifest = select(input(['packages/shell/tests/features/formats/page.test.ts'], { event }))
+const is3D = (key: string) => localBrowser3DPackages.some((name) => key.includes(` › ${name}/`))
+const push = (changed: string[], more: Partial<Input> = {}) => select(input(changed, { event: 'push', ...more }))
+describe('a merge into main is sized like a pull request (owner, 2026-12-23)', () => {
+  test('a merge of two parents runs what a pull request with the same change runs', () => {
+    for (const file of ['packages/worlds/src/index.ts', 'packages/shell/tests/journeys/look.spec.ts'])
+      expect(push([file])).toEqual(select(input([file])))
+    expect(push(['packages/worlds/src/index.ts']).mode).toBe('some')
+  })
+
+  test('a push that is not a merge, a root change or a reader error runs everything', () => {
+    everything(push(['packages/worlds/src/index.ts'], { parents: 1 }))
+    everything(push(['packages/worlds/src/index.ts'], { errors: ['changed: it broke'] }))
+    for (const file of ['pnpm-lock.yaml', '.github/workflows/ci.yml', 'odd-file']) everything(push([file]))
+  })
+
+  test('the parents, the change and the import graph are read on a push, and an error in one runs everything', () => {
+    const extra = { project: 'small-phone', file: 'core/tests/features/world/world.spec.ts' }
+    const readers: Readers = {
+      event: () => 'push',
+      parents: () => 2,
+      changed: () => ['packages/worlds/src/index.ts'],
+      pairs: () => pairs,
+      onlyChanged: () => [extra],
+      packages: () => packages,
+      times: () => ({}),
+    }
+    const manifest = select(gather(readers, 10))
+    expect(manifest.mode).toBe('some')
+    expect(manifest.pairs).toContain(pairKey(extra))
+    for (const name of ['parents', 'changed', 'onlyChanged'] as const)
+      everything(select(gather({ ...readers, [name]: broken }, 10)))
+  })
+
+  test('any other event runs everything whatever changed', () => {
+    everything(push(['packages/shell/tests/features/formats/page.test.ts'], { event: 'workflow_dispatch' }))
+  })
+})
+
+describe('the 3D packages are left out of CI (owner, 2026-12-23)', () => {
+  const excludePackages = [...localBrowser3DPackages]
+  const ci = (changed: string[], more: Partial<Input> = {}) =>
+    select(input(changed, { event: 'push', excludePackages, pieces: 10, ...more }))
+
+  test('the six packages hold 116 of the 333 pairs, and a full run is the other 217', () => {
+    expect(keys.filter(is3D)).toHaveLength(116)
+    const manifest = ci(['pnpm-lock.yaml'])
+    expect(manifest.mode).toBe('all')
+    expect(manifest.pairs).toEqual(keys.filter((key) => !is3D(key)))
+    expect(manifest.pairs).toHaveLength(217)
+    expect(manifest.pieces.flat().toSorted()).toEqual(manifest.pairs)
+    expect(manifest.why.join('\n')).toContain('116 pair(s)')
+  })
+
+  test('a change that reaches only 3D specs runs nothing and says so, instead of everything', () => {
+    for (const file of [
+      'packages/examples-3d/looks/src/main.ts',
+      'packages/examples-3d/looks/tests/looks.spec.ts',
+      'packages/examples-3d/looks/tests/pace.ts',
+      'packages/worlds/tests/journeys/world.spec.ts',
+    ]) {
+      const manifest = ci([file])
+      expect(manifest).toMatchObject({ mode: 'none', pairs: [] })
+      expect(manifest.pieces).toEqual(Array.from({ length: 10 }, () => []))
+      expect(manifest.why.join('\n')).toContain('pnpm test:browser:3d')
+    }
+  })
+
+  test('a change that reaches both kinds runs the rest of its reach', () => {
+    const manifest = ci(['packages/3d/src/index.ts'])
+    expect(manifest.mode).toBe('some')
+    expect(manifest.pairs).toEqual(specsOf('tools'))
+  })
+
+  test('a 3D spec that the import graph adds is left out too', () => {
+    const extra = { project: 'small-phone', file: 'worlds/tests/journeys/world.spec.ts' }
+    expect(ci(['packages/shell/tests/journeys/look.spec.ts'], { onlyChanged: [extra] }).pairs).toEqual([
+      '[phone-webkit] › shell/tests/journeys/look.spec.ts',
+      '[small-phone] › shell/tests/journeys/look.spec.ts',
+    ])
+  })
+
+  test('a doubt beside a 3D change still runs every other spec', () => {
+    for (const changed of [['packages/examples-3d/looks/src/main.ts', 'scripts/preview.ts'], []]) {
+      const manifest = ci(changed)
       expect(manifest.mode).toBe('all')
-      expect(manifest.pairs).toEqual(keys)
-    })
+      expect(manifest.pairs).toHaveLength(217)
+    }
+  })
 })
 
 describe('Safari stays: every profile of a chosen file comes with it (AC8)', () => {
@@ -525,9 +613,9 @@ describe('even pieces (AC6)', () => {
 
   test('a time that is not a number weighs the 90th percentile, like a missing one', () => {
     const [a = '', b = '', c = '', d = ''] = keys
-    const broken = { [a]: 100, [b]: 200, [c]: 900, [d]: 'slow' as unknown as number }
-    expect(pack([a, b, c, d], broken, 3)).toEqual(pack([a, b, c, d], { [a]: 100, [b]: 200, [c]: 900 }, 3))
-    expect(pack([a, b, c, d], { ...broken, [d]: Number.NaN }, 3)).toEqual(pack([a, b, c, d], broken, 3))
+    const unusable = { [a]: 100, [b]: 200, [c]: 900, [d]: 'slow' as unknown as number }
+    expect(pack([a, b, c, d], unusable, 3)).toEqual(pack([a, b, c, d], { [a]: 100, [b]: 200, [c]: 900 }, 3))
+    expect(pack([a, b, c, d], { ...unusable, [d]: Number.NaN }, 3)).toEqual(pack([a, b, c, d], unusable, 3))
   })
 
   test('a manifest is packed from the recorded times', () => {
@@ -711,18 +799,19 @@ describe('browser timing baseline', () => {
     }
   })
 
-  test('the full baseline fits fifteen shards including the single-worker phase', () => {
+  test('the pairs CI runs fit ten shards including the single-worker phase', () => {
     // Playwright lists a file when the first project that includes it runs.
     // Computer-only live-content therefore follows the files shared with the phone.
     const projects = ['small-phone', 'tablet', 'computer', 'phone-webkit']
-    const listed = projects.flatMap((project) => baselineKeys.filter((key) => key.startsWith(`[${project}] › `)))
+    const ciKeys = baselineKeys.filter((key) => !is3D(key))
+    const listed = projects.flatMap((project) => ciKeys.filter((key) => key.startsWith(`[${project}] › `)))
     const listedFiles = new Set(listed.map((key) => key.split(' › ')[1]!))
     const baselineOrder = projects.flatMap((project) =>
       [...listedFiles].map((file) => pairKey({ project, file })).filter((key) => key in baseline),
     )
-    const pieces = pack(baselineKeys, baseline, 15, { order: baselineOrder })
-    expect(pieces).toHaveLength(15)
-    expect(pieces.flat().toSorted()).toEqual(baselineKeys)
+    const pieces = pack(ciKeys, baseline, 10, { order: baselineOrder })
+    expect(pieces).toHaveLength(10)
+    expect(pieces.flat().toSorted()).toEqual(ciKeys)
     for (const piece of pieces)
       expect(estimate(piece, baselineOrder, baseline, defaultWorkers)).toBeLessThan(34 * 60_000)
   })

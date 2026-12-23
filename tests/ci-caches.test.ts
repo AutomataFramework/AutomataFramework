@@ -149,6 +149,17 @@ describe('main browser runs', () => {
     }
   })
 
+  test('the 3D packages are left out, and only there', () => {
+    expect(step(browser, '- id: select')).toContain(' --exclude-3d ')
+    expect(ci.match(/--exclude-3d/g)).toHaveLength(1)
+  })
+
+  test('a sized run adds its times to those recorded before it', () => {
+    const times = step(job(ci, 'browser-all'), '- run: node scripts/browser-times.ts')
+    expect(times).toContain('--base-env BROWSER_TIMES')
+    expect(times).toContain('BROWSER_TIMES: ${{ needs.timings.outputs.times }}')
+  })
+
   test('only a push to main records the times', () => {
     const all = job(ci, 'browser-all')
     const save = step(all, '- uses: actions/cache/save@')
@@ -161,8 +172,8 @@ describe('main browser runs', () => {
 })
 
 describe('the browser matrix sets the number of pieces', () => {
-  test('the matrix runs all fifteen pieces in order', () => {
-    expect(pieceNumbers).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15])
+  test('the matrix runs all ten pieces in order', () => {
+    expect(pieceNumbers).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
   })
 
   test('the job name shows the matrix size', () => {

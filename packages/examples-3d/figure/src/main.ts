@@ -129,47 +129,45 @@ startGame({
       figures = options.manifest.content.filter(({ kind }) => kind === 'figure3D').map(({ id }) => id)
       stage = surface
       controls.connect(stage)
-      const draw = surface.draw
-      const fit = surface.fit
+      // Inspection owns its viewport while the shell is paused and may draw several poses per tick.
+      const inspectionStage = { ...surface }
       let redraw: (() => void) | undefined
-      const inspect = connect(
-        { ...stage, fit },
-        {
-          owners: ['sky', 'stage', 'left', 'right'],
-          figure: 'left',
-          lights: 1,
-          stations(id) {
-            inspecting = true
-            pair = /^(keeper|watchman)/.test(id ?? '') ? 1 : 0
-            subject = /^(automata-girl|keeper)/.test(id ?? '') ? 2 : 0
-            fit(512, 288)
-            return stations.flatMap((station) => modes.slice(0, 2).map((look) => ({ station, look })))
-          },
-          select: ({ station, look }) => select(modes.indexOf(look), stations.indexOf(station)),
-          draw(background) {
-            hidden = background
-            redraw?.()
-          },
+      const inspect = connect(inspectionStage, {
+        owners: ['sky', 'stage', 'left', 'right'],
+        figure: 'left',
+        lights: 1,
+        stations(id) {
+          inspecting = true
+          pair = /^(keeper|watchman)/.test(id ?? '') ? 1 : 0
+          subject = /^(automata-girl|keeper)/.test(id ?? '') ? 2 : 0
+          inspectionStage.fit(512, 288)
+          return stations.flatMap((station) => modes.slice(0, 2).map((look) => ({ station, look })))
         },
-      )
+        select: ({ station, look }) => select(modes.indexOf(look), stations.indexOf(station)),
+        draw(background) {
+          hidden = background
+          redraw?.()
+        },
+      })
       const modern = controls.modern
 
       Object.assign(tools, {
         inspect,
         yaw: () => yaw,
-        stage,
+        stage: inspectionStage,
         vintage: controls.vintage,
         modern,
         motion,
+        pose3D: scene.pose3D,
         redraw: () => redraw?.(),
         select,
       })
       surface.fit = (...args) => {
-        if (!inspecting) fit(...args)
+        if (!inspecting) inspectionStage.fit(...args)
       }
       surface.draw = (active, state) => {
         if (inspecting) return
-        redraw = () => draw(active, state)
+        redraw = () => inspectionStage.draw(active, state)
         redraw()
       }
     }),

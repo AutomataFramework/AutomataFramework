@@ -16,6 +16,7 @@ type Studio = {
   select(surface: 0 | 1): void
   vintage: VintageControls3D
   motion: ReturnType<typeof clothDraw3D>
+  pose3D: typeof import('@automataframework/3d/scene').pose3D
   stage: Stage3D & Pick<Awaited<ReturnType<import('@automataframework/core').OpenStage>>, 'draw'>
   yaw(): number
   inspect: ReturnType<ReturnType<typeof inspection3D>['connect']>
@@ -575,30 +576,24 @@ test('RST-43 both coats hide inner splats in rear and three-quarter jumps', asyn
   await start(page)
   const result = await page.evaluate(
     async (poses) => {
-      const { stage, redraw, select, inspect } = (globalThis as Browser)['__automata3D']
+      const { stage, redraw, select, inspect, pose3D } = (globalThis as Browser)['__automata3D']
       inspect.stations('watchman')
       stage.fit(1200, 884)
       stage.look('modern')
       const draw = stage.draw
       let angle = 0
       stage.draw = (game, state) => {
-        const original = state.world.query
-        state.world.query = new Proxy(original, {
-          apply(target, receiver, args) {
-            const entities = Reflect.apply(target, receiver, args)
-            for (const entity of entities) {
-              const pose = entity.get(args[0])
-              if (!pose?.matrices) continue
-              const x = pose.root[12]
-              pose.matrices = poses[x < 0 ? 0 : 1]![angle]!.map((value, i) => (i % 16 === 12 ? value + x : value))
-            }
-            return entities
-          },
-        })
+        // Install the test pose before the read-only prepare phase, then restore the live actors.
+        const actors = Array.from(state.world.query(pose3D), (entity) => entity.get(pose3D)!)
+        const originals = actors.map((actor) => actor.matrices)
         try {
+          for (const actor of actors) {
+            const x = actor.root[12]!
+            actor.matrices = poses[x < 0 ? 0 : 1]![angle]!.map((value, i) => (i % 16 === 12 ? value + x : value))
+          }
           draw(game, state)
         } finally {
-          state.world.query = original
+          for (const [index, actor] of actors.entries()) actor.matrices = originals[index]!
         }
       }
       async function measure(index: number) {

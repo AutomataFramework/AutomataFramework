@@ -59,10 +59,14 @@ test('G17 G19: a goal appears, changes once and widens beside the score', async 
     { ...score, where: 'bottom-left' },
     { ...goal, icon: 'flag', where: 'bottom-left' },
   ])
+  // The goal appears at tick 30. Start on the menu, so that no tick runs before the clock is paused.
+  changeFile(copy.dir, 'automata.json', (file) => ({ ...file, start: 'menu' }))
   try {
     await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') })
     await open(page, copy.url, '?task=changing')
     await page.clock.pauseAt(new Date('2026-01-01T00:05:00Z'))
+    await send(page, 'new-game')
+    await page.clock.runFor(80)
     await page.addStyleTag({ content: '.hud .slot.bottom-left {width: 260px !important}' })
     const status = page.locator('.hud [role=status]')
     const chip = page.locator('.words-chip')

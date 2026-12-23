@@ -65,7 +65,7 @@ export async function openTwoDPage(page: Page, width = 200, height = 120): Promi
       const core = await import('/vendor/core.js' as string)
       const { module2D } = await import('/src/index.ts' as string)
       const { plan, content } = await core.createEngine().add(module2D({ canvas })).build()
-      const device = await core.openRenderer(plan, { parent: document.body })
+      const device = await core.openRenderer(plan, { parent: document.body, now: () => performance.now() })
       renderer.clear2D(device, '#000000')
       const copy = document.createElement('canvas')
       copy.width = w

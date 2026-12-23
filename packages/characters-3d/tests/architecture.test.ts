@@ -1,7 +1,6 @@
 import { expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { relative, resolve } from 'node:path'
-import { parted } from '../../../scripts/check-line-budgets.ts'
 import { layerProblems } from '../../../tests/lib/layers.ts'
 import manifest from '../package.json' with { type: 'json' }
 
@@ -65,7 +64,6 @@ const owner = (file: string) =>
     .split('/')[0]!
 
 test('only author reaches recipe checks, sculpting and commands at runtime', () => {
-  expect(parted['characters-3d']!.map(({ name }) => name)).toEqual([...parts, 'rest'])
   expect([...new Bun.Glob('features/*').scanSync({ cwd: source, onlyFiles: false })].map(owner).toSorted()).toEqual(
     parts.toSorted(),
   )

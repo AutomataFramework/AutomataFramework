@@ -1,5 +1,5 @@
-// The shell's parts: its feature folders grouped into named parts, each with its own line budget. Both the
-// architecture test and `scripts/check-line-budgets.ts` read this table, so it is the one place the grouping lives.
+// The shell's parts: its feature folders grouped into named parts, each with its own line budget. The
+// architecture test reads this table, so it is the one place the grouping lives.
 //
 // Two rules keep it true:
 // - A new feature folder is added to the layer list in `architecture.test.ts` and to one part here, in the same pull

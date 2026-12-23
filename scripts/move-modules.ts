@@ -1,0 +1,28 @@
+// bun scripts/move-modules.ts scripts/a02.json
+import { execFileSync } from 'node:child_process'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { dirname } from 'node:path'
+import { destinations, rewrite, type ModuleMap } from './module-paths.ts'
+
+const plan: ModuleMap = JSON.parse(readFileSync(process.argv[2]!, 'utf8'))
+const files = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' }).split('\0').filter(Boolean)
+const moves = destinations(plan, files)
+const edits = new Map<string, string>()
+for (const file of files) {
+  if (!/\.(ts|svelte|css|js)$/.test(file) || file.includes('/vendor/') || file.includes('/compiled/')) continue
+  const before = readFileSync(file, 'utf8')
+  const after = rewrite(file, before, moves)
+  if (before !== after) edits.set(moves.get(file) ?? file, after)
+}
+for (const target of moves.values()) if (existsSync(target)) throw Error('Already exists ' + target)
+for (const [file, target] of moves) {
+  mkdirSync(dirname(target), { recursive: true })
+  execFileSync('git', ['mv', file, target])
+}
+for (const [file, after] of edits) writeFileSync(file, after)
+for (const [name, modules] of Object.entries(plan)) {
+  const file = 'packages/' + name + '/modules.json'
+  writeFileSync(file, JSON.stringify(Object.keys(modules), null, 2) + '\n')
+  execFileSync('bun', ['fmt', file])
+}
+console.log('Moved ' + moves.size + ' files. Review non-import paths before staging.')

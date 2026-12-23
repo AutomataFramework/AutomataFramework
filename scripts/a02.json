@@ -1,0 +1,29 @@
+{
+  "characters-3d": {
+    "recipe": ["outfit-schema/schema.ts:outfit.ts", "appearance-schema", "palette"],
+    "body": ["body-shape", "face-shape"],
+    "garment-cut": ["garment-panels", "garment-fit", "garment-seams"],
+    "cloth": ["secondary", "flexion", "cloth-bind", "cloth-draw", "cloth-tube"],
+    "garment-form": ["garment-envelope"],
+    "garment-detail": ["garment-patch", "garment-trim", "garment-pattern"],
+    "footwear": ["boot-last", "footwear"],
+    "garment-drape": ["garment-fitting", "garment-drape", "garment-bind"],
+    "garment-sew": ["garment-collar", "garment-tailor", "garment-cast"],
+    "outfit": ["garment-finish", "outfit", "body-cover"],
+    "hair": ["hair-build", "hair-texture", "scalp"],
+    "texture-atlas": ["skin-paint", "atlas"],
+    "gait": ["gait", "body-motion", "motion-intent/intent.ts:motion-intent.ts", "live-pair"],
+    "motion": ["speech", "troupe", "hands", "actions", "face-motion", "motion-layer"],
+    "authoring": ["author", "commands"]
+  },
+  "physics": {
+    "world": ["units", "layers", "shapes", "settings", "snapshot", "engine", "world", "touches"],
+    "bodies": ["bodies", "part", "queries", "scene-bodies"],
+    "movement": ["movement-settings", "movement", "floating-capsule"]
+  },
+  "worlds": {
+    "agents": ["map-plane", "paths-3d", "walker-3d", "maps-3d", "brains-3d"],
+    "environment": ["solid-parts", "environment-schema", "environment-compile", "environment-check"],
+    "play": ["area-schema", "world-questions", "portals", "world-play", "landing-feel", "built-world"]
+  }
+}

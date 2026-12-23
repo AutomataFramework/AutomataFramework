@@ -58,6 +58,26 @@ test.each([
   expect(() => step(simulation, [])).toThrow(`Add \`${name}\` to \`traits\` in \`defineGame\`.`)
 })
 
+const otherColour = trait('colour', { shade: 7 })
+const otherChildOf = relation('childOf')
+test.each([
+  ['colour', (simulation: Simulation) => simulation.query(colour)[0]!.add(otherColour({ shade: 9 }))],
+  ['childOf', (simulation: Simulation) => simulation.query(colour)[0]!.add(otherChildOf(simulation.spawn()))],
+] as const)('another %s with a listed name throws once an entity holds it, so no save drops it', async (name, use) => {
+  let used = false
+  using simulation = await running([colour, childOf, ...unused], (active) => {
+    active.query(otherColour)
+    active.query(otherChildOf('*'))
+    if (used) use(active)
+  })
+  simulation.spawn(colour)
+  step(simulation, [])
+  expect(serialize(simulation).entities).toEqual([{ colour: { name: 'red' } }])
+  used = true
+  expect(() => step(simulation, [])).toThrow(`Add \`${name}\` to \`traits\` in \`defineGame\`.`)
+  expect(() => serialize(simulation)).toThrow(`Add \`${name}\``)
+})
+
 test('an unlisted trait is still found after a load emptied the world', async () => {
   const secret = trait('secret', { value: 1 })
   using simulation = await running([colour, ...unused], (active) => {

@@ -1,13 +1,13 @@
 import { $internal, type Entity, type World } from 'koota'
 import { type NamedTrait, checkListed, namedTraits } from './traits.ts'
-import { creationOrder, quietly } from './world.ts'
+import { creationOrder, heldIn, quietly } from './world.ts'
 
 /** A world's entities as plain JSON: one object per entity, its trait values keyed by the trait's name. */
 export type Entities = Record<string, unknown>[]
 
 type Table = ReadonlyMap<string, NamedTrait>
 function unnamed(world: World, table?: Table): void {
-  checkListed(world.traits, table)
+  checkListed(world.traits, heldIn(world), table)
   const own = world[$internal].worldEntity
   if (own !== null && namedTraits(table?.values() ?? world.traits).some((named) => own.has(named.trait)))
     throw new Error('A trait was added to the world itself, which saves cannot keep. Add it to an entity instead.')

@@ -32,6 +32,8 @@ export function creationOrder(world: World): Entity[] {
   return Array.from(world[$internal].entityTraits.keys()) as Entity[]
 }
 
+export const heldIn = (world: World) => (made: Trait) => creationOrder(world).some((entity) => entity.has(made))
+
 /** A game can pick a query result by index, so its order must agree with the snapshot after a removal. */
 export function createGameWorld(): World {
   const world = createWorld()
@@ -96,7 +98,7 @@ export function createGameWorld(): World {
     },
     checkTraits() {
       if (!rules || world.traits.size === lastCheckedWorldTraitCount) return
-      checkListed(world.traits as Iterable<Trait>, rules.traits)
+      if (!checkListed(world.traits as Iterable<Trait>, heldIn(world), rules.traits)) return
       lastCheckedWorldTraitCount = world.traits.size
     },
   }

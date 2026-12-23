@@ -4,14 +4,15 @@ import { expect, test } from 'bun:test'
 import { cpSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { cli, mcp, templateGame } from '../../lib/tools.ts'
+import { withLevels } from '../../lib/own-content.ts'
 
 const read = (dir: string, file: string): Record<string, unknown> =>
   JSON.parse(readFileSync(join(dir, file), 'utf8')) as Record<string, unknown>
 const write = (dir: string, file: string, value: unknown): void =>
   writeFileSync(join(dir, file), typeof value === 'string' ? value : JSON.stringify(value, null, 2))
 
-test("a typo in the starter's level is named with its file and line", async () => {
-  const dir = templateGame()
+test('a typo in a level is named with its file and line', async () => {
+  const dir = withLevels(templateGame())
   const text = readFileSync(join(dir, 'public/content/level.json'), 'utf8').replace('260', '"far"')
   write(dir, 'public/content/level.json', text)
   const line = text.split('\n').findIndex((row) => row.includes('"far"')) + 1
@@ -22,7 +23,7 @@ test("a typo in the starter's level is named with its file and line", async () =
 })
 
 test('a kind of file with no shape written down is named on the line that lists it', async () => {
-  const dir = templateGame()
+  const dir = withLevels(templateGame())
   const manifest = read(dir, 'public/automata.json')
   write(dir, 'public/automata.json', { ...manifest, kinds: undefined })
   const line =
@@ -36,13 +37,29 @@ test('a kind of file with no shape written down is named on the line that lists 
 })
 
 test('a kind file outside content/kinds/ is named with where to move it', async () => {
-  const dir = templateGame()
+  const dir = withLevels(templateGame())
   const manifest = read(dir, 'public/automata.json')
   cpSync(join(dir, 'public/content/kinds/level.json'), join(dir, 'public/content/level-kind.json'))
   write(dir, 'public/automata.json', { ...manifest, kinds: [{ kind: 'level', path: 'content/level-kind.json' }] })
   expect((await cli(dir, ['check'])).said).toContain(
     'content/level-kind.json is not in content/kinds/. Move it to content/kinds/level-kind.json and list it there.',
   )
+})
+
+test("a mistake in the starter's scene file is named with its file and line", async () => {
+  const good = readFileSync(join(templateGame(), 'public/content/yard.json'), 'utf8')
+  const said = async (from: string, to: string) => {
+    const dir = templateGame()
+    write(dir, 'public/content/yard.json', good.replace(from, to))
+    return (await cli(dir, ['check'])).said
+  }
+  expect(await said('260', '"far"')).toBe(
+    'public/content/yard.json, line 7: "x" should be a number, not "far". Write it like 260, with no quotes.',
+  )
+  expect(await said('coin-2', 'coin')).toBe(
+    'public/content/yard.json, line 8: Two things are called "coin". Give each thing its own id.',
+  )
+  expect(await said('"position2D"', '"position"')).toContain('public/content/yard.json, line 6')
 })
 
 const testGame = (): string => {

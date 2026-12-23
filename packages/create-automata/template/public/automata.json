@@ -5,9 +5,8 @@
   "size": [320, 180],
   "languages": ["en"],
   "start": "menu",
-  "kinds": [{ "kind": "level", "path": "content/kinds/level.json" }],
   "content": [
-    { "id": "level", "kind": "level", "path": "content/level.json" },
+    { "id": "yard", "kind": "scene2D", "path": "content/yard.json" },
     { "id": "controls", "kind": "controls", "path": "config/controls.json" },
     { "id": "flow", "kind": "flow", "path": "screens/flow.json" },
     { "id": "hud", "kind": "hud", "path": "screens/hud.json" },

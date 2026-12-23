@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "id": "yard",
+  "kind": "scene2D",
+  "objects": [
+    { "id": "player", "position2D": { "x": 20, "y": 20 } },
+    { "id": "coin", "position2D": { "x": 260, "y": 20 } },
+    { "id": "coin-2", "position2D": { "x": 260, "y": 140 } },
+    { "id": "coin-3", "position2D": { "x": 20, "y": 140 } }
+  ]
+}

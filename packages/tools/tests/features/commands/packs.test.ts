@@ -8,6 +8,7 @@ import * as resolver from '../../../src/lib/beside.ts'
 import { scenesFor } from '../../../src/check-models/models.ts'
 import { loadCommands } from '../../../src/index.ts'
 import { cli, mcp, toolNames, templateGame } from '../../lib/tools.ts'
+import { withoutScene } from '../../lib/own-content.ts'
 
 const roots: string[] = []
 afterEach(() => {
@@ -241,7 +242,7 @@ test('RST-2 environment light rebakes built geometry through CLI and MCP', async
 }, 120000)
 
 test('RST-21 environment build repairs missing, stale and edited files through CLI and MCP', async () => {
-  const cwd = templateGame()
+  const cwd = withoutScene(templateGame())
   roots.push(cwd)
   const manifest = join(cwd, 'public/automata.json')
   const listing = JSON.parse(readFileSync(manifest, 'utf8'))

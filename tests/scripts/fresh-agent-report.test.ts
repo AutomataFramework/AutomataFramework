@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { changeMade, filesWithKeys, overCeiling, readClaude, readOpenCode } from '../../scripts/fresh-agent-report.ts'
 
-const item = { type: 'text', shows: 'game.reached', where: 'top', label: 'progress' }
+const item = { type: 'text', shows: 'game.yard.reached', where: 'top', label: 'progress' }
 const hud = JSON.stringify({ items: [{}, item] })
 const words = JSON.stringify({ progress: 'Reached' })
 

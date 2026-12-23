@@ -4,6 +4,7 @@ import {
   add2D,
   clampLength2D,
   distance2D,
+  distance3D,
   length2D,
   lerp2D,
   moveToward2D,
@@ -85,4 +86,8 @@ test('distance2D(a, b) is exactly length2D(subtract2D(a, b))', () => {
     const two = { x: draw() * 90, y: draw() * 90 }
     expect(distance2D(one, two)).toBe(length2D(subtract2D(one, two)))
   }
+})
+
+test('distance3D is the straight line between two places', () => {
+  expect(distance3D({ x: 1, y: 2, z: 3 }, { x: 3, y: 5, z: 9 })).toBe(7)
 })

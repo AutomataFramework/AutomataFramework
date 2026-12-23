@@ -13,12 +13,12 @@ import { commands3D, drawScene3D } from '../draw/commands.ts'
 import { camerasKind3D } from '../cameras/settings.ts'
 import { figureKinds3D } from '../figure-content/schema.ts'
 import { effectKinds3D } from '../effects/schema.ts'
-import { sceneKinds3D } from '../scene/schema.ts'
 import { sectorsKinds3D } from '../scene/sectors.ts'
 import { resolveScene3D, type ResolvedScene3D } from '../scene/resolve.ts'
 import { readBuiltScene3D } from '../built-scene/read.ts'
 import { readLightField3D } from '../light/field.ts'
 import { lookSettings3D, type LookSettings3D } from '../look/appearance-settings.ts'
+import { scene3D } from './scene.ts'
 import { sceneSubjects3D } from './subjects.ts'
 import { adapterOf, type LookDefinition3D } from './adapter.ts'
 import type { Surface3D, Stage3D } from '../stage/stage.ts'
@@ -46,7 +46,7 @@ const look3D = z.looseObject({
 })
 const schemas = {
   ...figureKinds3D,
-  ...sceneKinds3D,
+  scene3D: scene3D.schema,
   ...sectorsKinds3D,
   ...effectKinds3D,
   cameras3D: camerasKind3D,
@@ -73,7 +73,7 @@ async function readScene(manifest: Manifest, read: Reader, id: string) {
   const file = manifest.content.find((entry) => entry.id === id && entry.kind === 'scene3D')
   if (file) {
     const data = JSON.parse(await (await read(file.path)).text())
-    return { content: resolveScene3D(sceneKinds3D.scene3D.parse(data)) }
+    return { content: resolveScene3D(scene3D.schema.parse(data)) }
   }
   const root = 'built/' + id + '/'
   const bytes = async (name: string) => new Uint8Array(await (await read(root + name)).arrayBuffer())

@@ -321,7 +321,7 @@ test('every JSON block in a skill is plain JSON', () => {
   const blocks = skills.flatMap((name) => Array.from(read(skillPath(name)).matchAll(/```json\n([^]*?)```/g)))
   expect(blocks.length).toBeGreaterThan(0)
   const values = blocks.map(([, block]) => JSON.parse(block!))
-  expect(values).toContainEqual(JSON.parse(read('public/content/level.json')))
+  expect(values).toContainEqual(JSON.parse(read('public/content/yard.json')))
 })
 
 test('nothing private, unfinished or local is in what a game is made with', () => {

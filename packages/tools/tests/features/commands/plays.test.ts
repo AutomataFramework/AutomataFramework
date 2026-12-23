@@ -13,7 +13,10 @@ test('play: command line: inputs and ticks play the game with no screen and say 
   expect(won.code).toBe(0)
   expect(won.said).toMatch(/^It ended in a win at tick \d+\./)
   const idle = await cli(templateGame(), ['play', '--ticks', '30'])
-  expect(idle.said.split('\n')).toEqual(['It is still going at tick 30.', '{"reached":0}'])
+  expect(idle.said.split('\n')).toEqual([
+    'It is still going at tick 30.',
+    '{"yard":{"player":{"x":20,"y":20,"speed":3},"coin":{"x":260,"y":20},"reached":0}}',
+  ])
 })
 
 test('play: MCP: the same play as a tool gives the same end, and the state as JSON', async () => {
@@ -23,11 +26,19 @@ test('play: MCP: the same play as a tool gives the same end, and the state as JS
   expect(result.said).toContain('"outcome": "win"')
 })
 
-test('play: MCP: in one long-lived process (as `automata mcp` is), a changed src/game.ts is the one played', async () => {
+/** The starter, with its player put at `x: 20, y: 20` by its own src/game.ts. */
+function placedInCode() {
   const dir = templateGame()
+  const file = join(dir, 'src', 'game.ts')
+  const place = `placeThings, (simulation) => void Object.assign(simulation.shared(yard).player, { x: 20, y: 20 })`
+  writeFileSync(file, readFileSync(file, 'utf8').replace('onStart: [placeThings', `onStart: [${place}`))
+  return { dir, file }
+}
+
+test('play: MCP: in one long-lived process (as `automata mcp` is), a changed src/game.ts is the one played', async () => {
+  const { dir, file } = placedInCode()
   const before = await mcp(dir, 'play_game', { ticks: 1 })
   expect(before.said).toContain('"x": 20')
-  const file = join(dir, 'src', 'game.ts')
   writeFileSync(file, readFileSync(file, 'utf8').replace('x: 20, y: 20', 'x: 33, y: 20'))
   const after = await mcp(dir, 'play_game', { ticks: 1 })
   expect(after.said).toContain('"x": 33')
@@ -86,8 +97,8 @@ test('replay: command line: a change that moves where a play ends names that pla
   const dir = templateGame()
   await cli(dir, ['record', '--inputs', toTheGoal, '--name', 'to-the-goal'])
   writeFileSync(
-    join(dir, 'public/content/level.json'),
-    '{ "format": 1, "id": "level", "kind": "level", "goals": [[300, 20], [300, 160], [20, 160]] }',
+    join(dir, 'public/content/yard.json'),
+    readFileSync(join(dir, 'public/content/yard.json'), 'utf8').replaceAll('260', '300').replaceAll('140', '160'),
   )
   const result = await cli(dir, ['replay'])
   expect(result.code).toBe(1)
@@ -105,7 +116,7 @@ test('content: command line: each content file with its kind', async () => {
   expect(await cli(templateGame(), ['content'])).toEqual({
     code: 0,
     said: [
-      'level: a "level" file, public/content/level.json',
+      'yard: a "scene2D" file, public/content/yard.json',
       'controls: a "controls" file, public/config/controls.json',
       'flow: a "flow" file, public/screens/flow.json',
       'hud: a "hud" file, public/screens/hud.json',
@@ -122,9 +133,9 @@ test('content: MCP: the files come with a JSON Schema of their shape', async () 
   const result = await mcp(templateGame(), 'list_content')
   // One line for each file, then the files as JSON.
   const files = JSON.parse(result.said.slice(result.said.indexOf('\n[') + 1))
-  expect(files[0]).toMatchObject({ id: 'level', kind: 'level', path: 'public/content/level.json' })
-  // The starter's level has its own kind (step 9): its shape is the kind file, read without running the game's code.
-  expect(files[0].schema.required).toEqual(['goals'])
+  expect(files[0]).toMatchObject({ id: 'yard', kind: 'scene2D', path: 'public/content/yard.json' })
+  // The scene's shape comes from the 2d package, read without running the game's code.
+  expect(files[0].schema.required).toEqual(['format', 'id', 'kind', 'objects'])
   expect(files.find((file: { kind: string }) => file.kind === 'screen').schema.properties.items).toBeDefined()
 })
 
@@ -138,8 +149,7 @@ test('a game whose code is missing gets a plain sentence', async () => {
 })
 
 test('play: MCP: in one long-lived process, a changed file that src/game.ts imports is the one played', async () => {
-  const dir = templateGame()
-  const file = join(dir, 'src', 'game.ts')
+  const { dir, file } = placedInCode()
   writeFileSync(join(dir, 'src', 'start.ts'), 'export const start = { x: 20, y: 20 }\n')
   const code = readFileSync(file, 'utf8').replace('{ x: 20, y: 20 }', 'start')
   writeFileSync(file, `import { start } from './start.ts'\n${code}`)
@@ -155,7 +165,7 @@ test('check: MCP: in one long-lived process, a fixed file that src/game.ts impor
   const file = join(dir, 'src', 'game.ts')
   const loop = `import { set } from '@automataframework/core'\nexport const order = [set('move', [], { after: 'catch' }), set('catch', [], { after: 'move' })]\n`
   writeFileSync(join(dir, 'src', 'order.ts'), loop)
-  const code = readFileSync(file, 'utf8').replace(/update: \[set\('move'.*\],$/m, 'update: order,')
+  const code = readFileSync(file, 'utf8').replace('onTick: [', 'update: order,\n    onTick: [')
   writeFileSync(file, `import { order } from './order.ts'\n${code}`)
   const refused = await mcp(dir, 'check_game')
   expect(refused.said).toContain('each wait for the other')

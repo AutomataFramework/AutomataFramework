@@ -487,7 +487,13 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Walk the quay in Lantern Yard | `packages/sample-3d/tests/journeys/walk.spec.ts` | "G3D-8 walk the quay and look around" |
 | Pick 3D at the prompt or pass `--3d` and check the game | `packages/create-automata/tests/cli.test.ts` | "3D-47 the flag skips the question and the terminal accepts 3D" |
 | Make a 2D game by default in a script | `packages/create-automata/tests/cli.test.ts` | "with no terminal it makes a 2D game and asks nothing; --2d says the same with no question" |
-| The starter's game keeps its squares in the world and what was reached in the store, and wins after three | `packages/tools/tests/features/commands/starter.test.ts` | "reaching all three wins, and the square never leaves the picture" |
+| The starter's game keeps its squares in the world and what was reached in its shared yard, and wins after three | `packages/tools/tests/features/commands/starter.test.ts` | "reaching all three wins, and the square never leaves the picture" |
+| Edit the coin in the 2D starter's scene file while the game runs, and see it move | `tests/starter-scene.test.ts` | "editing the coin in the 2D starter's scene file moves the live coin, and the play replays to an equal hash" |
+| Edit the scene file after the first coin, and see the coin in play move | `tests/starter-scene.test.ts` | "after the first coin, an edit moves the coin that is in play" |
+| Edit the coin in the 3D starter's scene file while the game runs, and see it move | `tests/starter-scene.test.ts` | "a saved edit of the 3D starter's scene file moves the live coin, as the shell hands it over" |
+| Copy the first two samples of the design into a game, and they compile | `tests/spec-samples.test.ts` | "both samples and the 2D starter compile, and a call that is not there does not" |
+| A mistake in the starter's scene file is named with its place in the file | `packages/tools/tests/features/check/kinds.test.ts` | "a mistake in the starter's scene file is named with its file and line" |
+| Keep built files, asset sources and tool files of a new game out of git | `packages/create-automata/tests/create.test.ts` | "RST-83 both games ignore intake, built output and .automata" |
 | automata --help lists every command with what it does | `packages/tools/tests/features/commands/registry.test.ts` | "automata --help lists every command in the registry with its summary" |
 | Discover optional 3D command packs | `packages/tools/tests/features/commands/packs.test.ts` | "RST-2 each game lists and runs its own pack commands on the command line and MCP" |
 | Reject a format 1 recipe and locate invalid seam joins. | `packages/characters-3d/tests/appearance.test.ts` | "RST-116 format 1 points to outfit and bad joins point to the offending edge" |
@@ -794,8 +800,12 @@ For tests that assemble a title at runtime, the table shows the title expression
 | `automata check` names a drop-down inside a drop-down, an empty one, and a heading word nobody wrote | `packages/tools/tests/features/check/check.test.ts` | "check: a drop-down inside a drop-down fails, naming the screen file and its line" |
 | A game writes the shape of its own kind of file as a plain JSON Schema file, and each game checks with its own | `packages/core/tests/features/content/kinds.test.ts` | "two games on one page each check with their own level kind" |
 | Every mistake in a content file is said in plain words, with its line and a fix | `packages/core/tests/features/content/say.test.ts` | "no sentence names a word of the checker, and each starts with a capital or a quote and ends with a full stop" |
-| `automata check` names a typo in a level with its file and line, and a kind of file with no shape | `packages/tools/tests/features/check/kinds.test.ts` | "a typo in the starter's level is named with its file and line" |
+| `automata check` names a typo in a level with its file and line, and a kind of file with no shape | `packages/tools/tests/features/check/kinds.test.ts` | "a typo in a level is named with its file and line" |
 | A changed file is taken by the running game; a bad one changes nothing | `packages/core/tests/features/content/live.test.ts` | "a bad change keeps the old value and gives the problem with its line" |
+| Hear which files changed while the game runs | `packages/core/tests/features/content/live.test.ts` | "observers of contentReloaded hear the changed ids once, after what was worked out from the old files is gone" |
+| Save two files at once, and the game hears of both together | `packages/shell/tests/features/play/session.test.ts` | "observers of contentReloaded hear every file changed since the last step, once" |
+| Read the place of a thing from a 2D scene file | `packages/2d/tests/scene.test.ts` | "placeOf2D says where a thing stands in the file, and names the closest ones when there is none" |
+| Find and move a thing of a 2D scene by its name | `packages/2d/tests/scene.test.ts` | "a thing of the 2D scene is found and moved by its name, and the move is saved" |
 | An episode's files are read only when it is played, once | `packages/core/tests/features/content/live.test.ts` | "with later, an episode file is read only when its episode is asked for, once" |
 
 ## Episodes and editions (`core`, `shell`)

@@ -337,8 +337,10 @@ one. `loadGame` and `automata check` check each file the same way (`checkFile`),
 with its file and line.
 
 A changed file is taken live with `replaceContent(id, text, host)`: when it passes, `content(host, id)` gives the new value and the
-game's `reload` group of systems runs once, between two steps; when it fails, nothing changes. Write a `reload` set to
-keep what is in play (where the player is, what they caught) and change what the file changed. A file may name an
+game hears `Events.contentReloaded` once with the ids that changed, between two steps; when it fails, nothing changes.
+Put `observe(Events.contentReloaded, (simulation, { ids }) => {})` in `observers` to place things where the file now
+says. The game's `reload` group of systems runs right after it. Keep what is in play (where the player is, what they
+caught) and change only what the file changed. A file may name an
 `"episode"`; loaded with `{ later: true }`, it is read by `loadEpisode` when that episode is played, once.
 
 ## Filling the screen: `size` and `grows`

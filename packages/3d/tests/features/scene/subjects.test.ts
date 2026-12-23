@@ -15,7 +15,7 @@ import {
   type Vector3D,
   subjectName,
 } from '@automataframework/core'
-import { module3D, plainLook3D } from '../../../src/index.ts'
+import { changeObject3D, module3D, placeOf3D, plainLook3D, scene3D } from '../../../src/index.ts'
 import { attachTo3D } from '../../../src/scene.ts'
 
 const courtyard = readFileSync(new URL('../../fixtures/scenes/courtyard.json', import.meta.url))
@@ -83,4 +83,31 @@ test('module3D lists attachTo3D, which a save keeps', async () => {
   expect(saved.entities).toEqual([{}, { attachTo3D: [0] }])
   expect(restoreState(saved, simulation).ok).toBe(true)
   expect(serialize(simulation)).toEqual(saved)
+})
+
+test('placeOf3D says where the file puts a thing, parents and prefabs included', async () => {
+  using simulation = await running()
+  const scene = simulation.content(scene3D, 'courtyard')
+  for (const name of ['floor', 'box', 'east/bulb'])
+    expect(placeOf3D(scene, name)).toEqual(findSubject(simulation, name)!.place as Vector3D)
+  placeSubject(simulation, 'box', { x: 9, y: 9, z: 9 })
+  expect(placeOf3D(scene, 'box')).toEqual({ x: 1, y: 0, z: 0 })
+  expect(() => placeOf3D(scene, 'flor')).toThrow(
+    'The scene "courtyard" has nothing called "flor". Closest names: "floor".',
+  )
+  expect(() => placeOf3D(scene, 'bulb')).toThrow('Use a path such as "east/bulb"')
+})
+
+test('changeObject3D changes a thing of the running scene, and a save keeps it', async () => {
+  using simulation = await running()
+  changeObject3D(simulation, 'floor', { position3D: { x: 1, y: 2, z: 3 } })
+  changeObject3D(simulation, 'floor', { visible: false })
+  expect(findSubject(simulation, 'floor')?.place).toEqual({ x: 1, y: 2, z: 3 })
+  expect(serialize(simulation).shared).toEqual({
+    sceneChanges3D: { floor: { position3D: { x: 1, y: 2, z: 3 }, visible: false } },
+  })
+  expect(() => changeObject3D(simulation, 'flor', {})).toThrow('Closest names: "floor".')
+  const { plan, content } = await engineFor(defineGame({ modules: [module3D({ looks: [plainLook3D()] })] })).build()
+  using unnamed = createSimulation(plan, content, { players: 1, seed: 5 })
+  expect(() => changeObject3D(unnamed, 'floor', {})).toThrow("module3D({ scene: 'yard' })")
 })

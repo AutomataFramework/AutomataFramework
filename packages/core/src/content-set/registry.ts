@@ -23,6 +23,11 @@ export function kind<Value>(definition: ContentKind<Value>): ContentKind<Value> 
   })
 }
 
+/** A checker made from a JSON Schema, for a package that writes its kinds without Zod. */
+export function schemaFromShape<Value>(shape: object): ZodType<Value> {
+  return z.fromJSONSchema(shape as never) as ZodType<Value>
+}
+
 /**
  * A kind of content file (Type Object): its checker, its shape as JSON Schema for the words of a mistake, and whether
  * it is the game's own (its schema leaves out the first three lines, which every file has).
@@ -161,7 +166,7 @@ export async function readKinds(
       continue
     }
     try {
-      kinds[kindName] = register(kindName, z.fromJSONSchema(parsed.value as never), parsed.value as Shape)
+      kinds[kindName] = register(kindName, schemaFromShape(parsed.value as Shape), parsed.value as Shape)
     } catch {
       at(`${path} is not a shape the game can read.`, `Look at how ${path} is written.`)
     }

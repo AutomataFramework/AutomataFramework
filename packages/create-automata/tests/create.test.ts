@@ -66,12 +66,13 @@ test("it makes the agent guide, the skills in both places agents look, and the t
   }
 })
 
-test('RST-83 both games ignore intake and built output', () => {
+test('RST-83 both games ignore intake, built output and .automata', () => {
   for (const source of [template, template + '-3d']) {
     const folder = join(fresh(), 'example')
     create(folder, source, '1.0.0')
     const lines = readFileSync(join(folder, '.gitignore'), 'utf8').split('\n')
     expect(lines).toContain('intake/')
     expect(lines).toContain('public/built/')
+    expect(lines).toContain('.automata/')
   }
 })

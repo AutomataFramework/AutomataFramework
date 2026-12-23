@@ -11,33 +11,46 @@ JSON is the only format for game data files. The game plays the same with the sa
 
 ## Where the yellow square goes
 
-Here is the level in `public/content/level.json`.
+In the 2D starter the yellow square is called the coin. The scene file `public/content/yard.json` says where
+it goes, one place after the other, and where the player starts.
 
 ```json
 {
   "format": 1,
-  "id": "level",
-  "kind": "level",
-  "goals": [[260, 20], [260, 140], [20, 140]]
+  "id": "yard",
+  "kind": "scene2D",
+  "objects": [
+    { "id": "player", "position2D": { "x": 20, "y": 20 } },
+    { "id": "coin", "position2D": { "x": 260, "y": 20 } },
+    { "id": "coin-2", "position2D": { "x": 260, "y": 140 } },
+    { "id": "coin-3", "position2D": { "x": 20, "y": 140 } }
+  ]
 }
 ```
 
 List the file in `public/automata.json` under `content`. The starter already does this.
-In `src/game.ts` and `src/rules.ts`, `content()` looks up that level by its id.
+In `src/things.ts`, the game looks up the scene by its id and asks where a thing stands.
 
 ```ts
-const spots = content<Level>('level').goals
+placeOf2D(simulation.content(scene2D, 'yard'), 'coin')
 ```
 
-To keep those same spots in code, add this line in `src/things.ts`.
+Change a number while the game runs with `npm run dev`, and the coin moves at once.
+
+To keep those same places in code, add this to `src/things.ts`.
 
 ```ts
-export const spots: Level['goals'] = [[260, 20], [260, 140], [20, 140]]
+const places: Record<string, { x: number; y: number }> = {
+  player: { x: 20, y: 20 },
+  coin: { x: 260, y: 20 },
+  'coin-2': { x: 260, y: 140 },
+  'coin-3': { x: 20, y: 140 },
+}
 ```
 
-Import `spots` from `src/things.ts` in both files. Replace `content<Level>('level').goals` with `spots`
-where the first square appears and where the next spot is chosen. Keep the index after each lookup.
-Remove the unused imports and the level's entry from the content list.
+Then replace `placeOf2D(simulation.content(scene2D, 'yard'), 'player')` with `places.player`, and
+`placeOf2D(simulation.content(scene2D, 'yard'), place)` with `places[place]`.
+Remove the unused import and the yard's entry from the content list.
 
 ## Check the move
 

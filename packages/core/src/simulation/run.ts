@@ -287,12 +287,15 @@ export function makeRun<GameState>(
       store.start()
       return { ok: true as const, state }
     },
+    contentChanged(ids: readonly string[]) {
+      store.stop(true)
+      simulation.trigger(Events.contentReloaded, { ids })
+    },
     swap(next: ContentSet) {
       betweenTicks()
       const ids = changedContent(content, next, plan.kinds.values())
       content = next
-      store.stop(true)
-      simulation.trigger(Events.contentReloaded, { ids })
+      run.contentChanged(ids)
       return ids
     },
     take<Item>(key: EffectKey<Item>) {

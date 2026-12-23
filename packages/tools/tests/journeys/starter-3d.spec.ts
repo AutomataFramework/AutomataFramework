@@ -52,7 +52,7 @@ for (const backend of ['webgl2', 'webgpu']) {
     await page.keyboard.up('KeyL')
     expect(await snapshot()).toEqual(before)
     await page.evaluate(() => {
-      // Follow the floor plan at two pixels per tick, changing style on the way.
+      // Walk a twelfth of a metre per tick, changing style on the way.
       window['__automata'].feedRuns([
         [16, [{ down: [], sticks: { move: [1, 0] } }]],
         [51, [{ down: ['switch-look'], sticks: { move: [0, -1] } }]],
@@ -62,7 +62,7 @@ for (const backend of ['webgl2', 'webgpu']) {
       ])
     })
     await page.waitForFunction(() => window['__automata'].screen() === 'win', undefined, { timeout: 60_000 })
-    expect((await snapshot()).game).toMatchObject({ reached: 3 })
+    expect((await snapshot()).game).toMatchObject({ yard: { reached: 3 } })
     expect(errors).toEqual([])
   })
 }

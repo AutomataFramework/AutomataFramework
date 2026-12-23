@@ -107,7 +107,8 @@ function talkToMcp(cwd: string, requests: object[]): Promise<{ out: string; erro
   })
 }
 
-type Thing = { position2D?: { x: number; y: number }; player?: true; goal?: true }
+type Point = { x: number; y: number }
+type Yard = { player: Point; coin: Point; reached: number }
 
 /** The starter's goal line, as it ships in English and as the newcomer writes it in Spanish. */
 const howToPlay = {
@@ -119,16 +120,16 @@ const howToPlay = {
 const screenIs = (page: Page, name: string): Promise<unknown> =>
   page.waitForFunction((which) => (window as any)['__automata'].screen() === which, name)
 
-/** How many yellow squares the store says were reached. */
+/** How many yellow squares the game says were reached. */
 const reached = (page: Page): Promise<number> =>
-  page.evaluate(() => (window as any)['__automata'].state().game.reached as number)
+  page.evaluate(() => (window as any)['__automata'].state().game.yard.reached as number)
 
-/** Where a thing in the game's world is, in the game's own pixels. */
-const thing = (page: Page, kind: 'player' | 'goal'): Promise<{ x: number; y: number } | undefined> =>
-  page.evaluate(
-    (which) => ((window as any)['__automata'].state().entities as Thing[]).find((one) => one[which])?.position2D,
-    kind,
-  )
+/** Where one of the two squares is, in the game's own pixels. The yellow one is the coin. */
+const thing = (page: Page, kind: 'player' | 'coin'): Promise<Point> =>
+  page.evaluate((which) => {
+    const { x, y } = ((window as any)['__automata'].state().game.yard as Yard)[which]
+    return { x, y }
+  }, kind)
 
 /** Steer each frame so a slow frame or a late key release cannot leave the next goal off the line of travel. */
 async function walkToGoal(page: Page, count: number): Promise<void> {
@@ -137,14 +138,10 @@ async function walkToGoal(page: Page, count: number): Promise<void> {
     const key = (type: string) =>
       window.dispatchEvent(new KeyboardEvent(type, { key: held, code: held, bubbles: true }))
     for (;;) {
-      const state = (window as any)['__automata'].state()
-      if (state.game.reached === target) break
-      const things = state.entities as Thing[]
-      const player = things.find((one) => one.player)?.position2D
-      const goal = things.find((one) => one.goal)?.position2D
-      if (!player || !goal) throw new Error('The starter needs both squares.')
-      const x = goal.x - player.x
-      const y = goal.y - player.y
+      const { player, coin, reached: now } = (window as any)['__automata'].state().game.yard as Yard
+      if (now === target) break
+      const x = coin.x - player.x
+      const y = coin.y - player.y
       const next = Math.abs(x) > Math.abs(y) ? (x > 0 ? 'ArrowRight' : 'ArrowLeft') : y > 0 ? 'ArrowDown' : 'ArrowUp'
       if (held !== next) {
         if (held) key('keyup')
@@ -159,11 +156,10 @@ async function walkToGoal(page: Page, count: number): Promise<void> {
 }
 
 /** The middle of a thing's 16 by 16 square, on the page. */
-const onScreen = (page: Page, kind: 'player' | 'goal'): Promise<[number, number]> =>
+const onScreen = (page: Page, kind: 'player' | 'coin'): Promise<[number, number]> =>
   page.evaluate((which) => {
     const api = (window as any)['__automata']
-    const at = (api.state().entities as Thing[]).find((one) => one[which])?.position2D
-    if (!at) throw new Error(`There is no ${which} in the game's world.`)
+    const at = (api.state().game.yard as Yard)[which]
     // The canvas fills the game's box and shows the view (step 10c): its left edge is the view's left, to within a
     // game pixel, so the middle of a 16 px square is found from there.
     const { scale, canvas, view } = api.view() as {
@@ -363,7 +359,7 @@ test('a newcomer makes a game with one line, plays it, and puts it on a link', a
 
     // Holding the goal still leaves the square at its start. The arrow keys move it.
     const start = await thing(page, 'player')
-    await page.mouse.move(...(await onScreen(page, 'goal')))
+    await page.mouse.move(...(await onScreen(page, 'coin')))
     await page.mouse.down()
     await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
     expect(await thing(page, 'player')).toEqual(start)
@@ -376,7 +372,7 @@ test('a newcomer makes a game with one line, plays it, and puts it on a link', a
     await page.locator('.automata-shell .pausebtn').click()
     await screenIs(page, 'pause')
     const saved = await page.evaluate(() => (window as any)['__automata'].hash() as string)
-    const goalThen = await thing(page, 'goal')
+    const coinThen = await thing(page, 'coin')
     await page.getByRole('button', { name: 'Guardar' }).click()
     await screenIs(page, 'save')
     await page.getByRole('button', { name: /^Partida 1/ }).click()
@@ -388,7 +384,7 @@ test('a newcomer makes a game with one line, plays it, and puts it on a link', a
     await screenIs(page, 'play')
     expect(await page.evaluate(() => (window as any)['__automata'].loaded as string)).toBe(saved)
     expect(await reached(page)).toBe(1)
-    expect(await thing(page, 'goal')).toEqual(goalThen)
+    expect(await thing(page, 'coin')).toEqual(coinThen)
 
     // On to the second and third yellow squares, looked at twice a few seconds apart as it plays.
     await Promise.all([
@@ -406,11 +402,7 @@ test('a newcomer makes a game with one line, plays it, and puts it on a link', a
     await page.getByRole('button', { name: 'Jugar otra vez' }).click()
     await screenIs(page, 'play')
     await page.keyboard.down('ArrowRight')
-    await page.waitForFunction(
-      () =>
-        (((window as any)['__automata'].state().entities as Thing[]).find((one) => one.player)?.position2D?.x ?? 0) >
-        60,
-    )
+    await page.waitForFunction(() => ((window as any)['__automata'].state().game.yard as Yard).player.x > 60)
     await page.keyboard.up('ArrowRight')
   } finally {
     pages.close()

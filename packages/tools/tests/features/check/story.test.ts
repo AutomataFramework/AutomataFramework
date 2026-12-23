@@ -2,9 +2,10 @@ import { expect, test } from 'bun:test'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { cli, templateGame } from '../../lib/tools.ts'
+import { withLevels } from '../../lib/own-content.ts'
 const extensions = ['journal', 'tips', 'difficulty']
 function check(kind: string, fields: object, listed = extensions, custom?: string) {
-  const cwd = templateGame()
+  const cwd = custom ? withLevels(templateGame()) : templateGame()
   const top = join(cwd, 'public/automata.json')
   const manifest = JSON.parse(readFileSync(top, 'utf8'))
   manifest.extensions = listed

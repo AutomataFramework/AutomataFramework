@@ -17,6 +17,8 @@ import {
 } from '../renderer/renderer.ts'
 import { drawSet2D, label2D, shape2D, sprite2D } from '../draw/draw.ts'
 import { loadTextures } from '../draw/sprites.ts'
+import { scene2D } from '../scene/scene.ts'
+import { sceneSubjects2D } from '../scene/subjects.ts'
 import { coverOf, edgeFill2D } from './edge.ts'
 
 // How soft the edge fill is: its blur, and how far past the box it runs so the blur does not fade to black.
@@ -26,15 +28,23 @@ const place = (element: HTMLElement, at: Rectangle): void => {
   Object.assign(element.style, { left: px(at.left), top: px(at.top), width: px(at.width), height: px(at.height) })
 }
 
-export type ModuleOptions2D = { pixelArt?: boolean; canvas?: HTMLCanvasElement }
+export type ModuleOptions2D = {
+  pixelArt?: boolean
+  canvas?: HTMLCanvasElement
+  /** The id of a `scene2D` file. `findSubject` and `changeObject2D` then know its things by name. */
+  scene?: string
+}
 
 export function module2D(options: ModuleOptions2D = {}): Module {
+  const subjects = options.scene === undefined ? undefined : sceneSubjects2D(options.scene)
   return {
     name: '2d',
     build(engine) {
       engine
+        .kinds(scene2D)
         .traits(sprite2D, shape2D, label2D)
-        .shared(stage2D)
+        .shared(stage2D, ...(subjects?.keys ?? []))
+        .subjects(...(subjects ? [subjects.finder] : []))
         .systems({
           onPrepare: [
             group('begin 2D', [(_simulation, renderer) => beginFrame(renderer)], { before: ['*'] }),

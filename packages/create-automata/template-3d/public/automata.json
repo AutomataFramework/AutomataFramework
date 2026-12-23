@@ -6,12 +6,11 @@
   "look3D": "vintage",
   "languages": ["en"],
   "start": "menu",
-  "kinds": [{ "kind": "level", "path": "content/kinds/level.json" }],
   "content": [
     { "id": "room", "kind": "sectors3D", "path": "content/room.json" },
     { "id": "automata-boy", "kind": "figure3D", "path": "figures/automata-boy.json" },
     { "id": "page", "kind": "page", "path": "config/page.json" },
-    { "id": "level", "kind": "level", "path": "content/level.json" },
+    { "id": "yard", "kind": "scene3D", "path": "content/yard.json" },
     { "id": "controls", "kind": "controls", "path": "config/controls.json" },
     { "id": "flow", "kind": "flow", "path": "screens/flow.json" },
     { "id": "hud", "kind": "hud", "path": "screens/hud.json" },

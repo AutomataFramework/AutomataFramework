@@ -8,5 +8,6 @@ dist/
 public/built/
 intake/
 measurements/
+.automata/
 public/models/automata-boy.glb
 public/figures/automata-boy.json

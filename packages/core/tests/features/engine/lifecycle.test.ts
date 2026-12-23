@@ -20,6 +20,7 @@ import {
   serialize,
   sharedCache,
   sharedObject,
+  startScene,
   step,
   takeEffects,
   type Simulation,
@@ -134,6 +135,7 @@ test('a run that shut down or was destroyed says so by name, and both calls may 
   expect(() => simulation.emit(sound, 'beep')).toThrow('"whole" is destroyed')
   expect(() => step(simulation, [])).toThrow('"whole" is destroyed')
   expect(() => restartSimulation(simulation, start)).toThrow('"whole" is destroyed')
+  expect(() => startScene(simulation, 'unknown')).toThrow('Simulation "whole" is destroyed.')
 })
 
 test('shared things stop newest first, and all their errors come in one', async () => {

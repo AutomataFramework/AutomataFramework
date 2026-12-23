@@ -194,7 +194,7 @@ export function newState<GameState>(
   if (game[planKey]) bindHost(initial, own)
   const state = game[planKey] ? (withWorld(initial, own) as State<GameState>) : attach<GameState>(initial, own)
   const run = gameRun(game, state)
-  run.clearEffects()
+  run.forget()
   run.start(start)
   return state
 }

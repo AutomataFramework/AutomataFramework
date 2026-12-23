@@ -27,10 +27,13 @@ export function popupsPlace(
   const under = things.filter((one) => Math.abs(one.left + one.right - 2 * middle) < wanted + one.right - one.left)
   const bottom = Math.max(gap, ...under.map((one) => stage.bottom - one.top + gap))
   const room = widest(stage, things)
-  if (bottom + high + gap > stage.bottom - stage.top && room.to - room.from - 2 * gap >= least / 4)
+  // In a narrow column, growing both margins with Bigger text can wrap a line into the HUD.
+  // Keep the normal 12 px side margins and let the letters use the remaining width.
+  const columnWidth = room.to - room.from - 2 * Math.min(gap, 12)
+  if (bottom + high + gap > stage.bottom - stage.top && columnWidth >= least / 4)
     return {
       centre: (room.from + room.to) / 2 - stage.left,
-      width: room.to - room.from - 2 * gap,
+      width: columnWidth,
       bottom: gap,
       side: room.to - room.from,
     }

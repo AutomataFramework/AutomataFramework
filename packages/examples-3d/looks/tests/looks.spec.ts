@@ -22,6 +22,8 @@ type Browser = typeof globalThis & {
     rendererName3D(): string
   }
 }
+// Context creation can outlast the default minute on a software renderer.
+test.describe.configure({ timeout: 180000 })
 test.use({
   browserName: 'chromium',
   hasTouch: true,
@@ -46,7 +48,8 @@ async function courtyard(page: Page, folder: string, backend: string) {
 }
 for (const backend of ['webgl2', 'webgpu']) {
   test('RST-67, RST-68 explore the Vintage courtyard on ' + backend, async ({ page }, info) => {
-    test.setTimeout(300000)
+    // The computer profile also checks the laptop framing and reads the full-size canvas.
+    test.setTimeout(info.project.name === 'computer' ? 720000 : 480000)
     const folder = info.outputPath('looks')
     const { errors, open } = await courtyard(page, folder, backend)
     await page.addInitScript(() => {
@@ -201,7 +204,8 @@ for (const backend of ['webgl2', 'webgpu']) {
     expect(errors).toEqual([])
   })
   test('RST-68 the courtyard link restores the sky and effects on ' + backend, async ({ page }, info) => {
-    test.setTimeout(150000)
+    // The linked scene opens with all three effects active on its first frame.
+    test.setTimeout(420000)
     const { errors, open } = await courtyard(page, info.outputPath('looks'), backend)
     await open('?atmosphere=dusk&edges=1&crt=1&surface=splat')
     await expect(page.locator('.chip.text').filter({ hasText: 'Sky:' })).toContainText('Dusk')
@@ -212,9 +216,11 @@ for (const backend of ['webgl2', 'webgpu']) {
 async function checkEffects(page: Page) {
   const body = page.getByRole('group', { name: 'Body: Edges · CRT · Splat', exact: true })
   await expect(body).toBeVisible()
-  await expect(body).toContainText('Edges · CRT · Splat')
-  const pause = await page.getByRole('button', { name: 'Pause', exact: true }).boundingBox()
-  const chip = await body.boundingBox()
+  const [pause, chip] = await Promise.all([
+    page.getByRole('button', { name: 'Pause', exact: true }).boundingBox(),
+    body.boundingBox(),
+    expect(body).toContainText('Edges · CRT · Splat'),
+  ])
   expect(chip!.x + chip!.width).toBeLessThan(pause!.x)
 }
 

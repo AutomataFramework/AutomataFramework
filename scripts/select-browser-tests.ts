@@ -129,10 +129,23 @@ const swiftShaderRecord = '2026-12-22-swiftshader-3d-two-workers.md'
  * record in `docs/superpowers/flaky/`. Remove it once the timing or rendering contention no longer applies.
  */
 export const alone: Record<string, string> = {
+  'examples-3d/camera/tests/camera.spec.ts': swiftShaderRecord,
+  'examples-3d/camera/tests/controls.spec.ts': swiftShaderRecord,
+  'examples-3d/capsule/tests/replay.spec.ts': swiftShaderRecord,
+  'examples-3d/figure/tests/figure.spec.ts': swiftShaderRecord,
   'examples-3d/looks/tests/looks.spec.ts': swiftShaderRecord,
+  'examples-3d/looks/tests/presets.spec.ts': swiftShaderRecord,
+  'examples-3d/modern/tests/modern.spec.ts': swiftShaderRecord,
+  'examples-3d/modern/tests/switch.spec.ts': swiftShaderRecord,
+  'examples-3d/orbit/tests/orbit.spec.ts': swiftShaderRecord,
+  'examples-3d/orbit/tests/rendering.spec.ts': swiftShaderRecord,
   'examples-3d/physics/tests/physics.spec.ts': swiftShaderRecord,
   'examples-3d/pose/tests/pose.spec.ts': swiftShaderRecord,
+  'examples-3d/pose/tests/reach.spec.ts': swiftShaderRecord,
+  'examples-3d/props/tests/props.spec.ts': swiftShaderRecord,
+  'examples-3d/sectors/tests/sectors.spec.ts': swiftShaderRecord,
   'examples-3d/troupe/tests/troupe.spec.ts': swiftShaderRecord,
+  'examples-3d/world/tests/world.spec.ts': swiftShaderRecord,
   'vintage-3d/tests/vintage-lights-shadows.spec.ts': swiftShaderRecord,
   'vintage-3d/tests/vintage-surfaces.spec.ts': swiftShaderRecord,
   'shell/tests/journeys/menus.spec.ts': '2026-12-08-menus-stick-resume-two-workers.md',

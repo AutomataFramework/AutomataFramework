@@ -696,10 +696,15 @@ describe('filled by the replay: never worse, and the same everywhere (AC2)', () 
 })
 
 describe('browser timing baseline', () => {
+  const baseline: Record<string, number> = JSON.parse(
+    readFileSync(join(root, 'scripts/browser-times-baseline.json'), 'utf8'),
+  )
+  const baselineKeys = Object.keys(baseline)
+
   test('finite recordings win, including zero, without changing either input', () => {
     const recorded = Object.freeze({ current: 3, zero: 0, newPair: 7, invalid: Number.NaN, infinite: Infinity })
-    const baseline = Object.freeze({ current: 12, zero: 10, missing: 9, invalid: 8, infinite: 6 })
-    expect(mergeTimes(recorded, baseline)).toEqual({
+    const fallback = Object.freeze({ current: 12, zero: 10, missing: 9, invalid: 8, infinite: 6 })
+    expect(mergeTimes(recorded, fallback)).toEqual({
       current: 3,
       zero: 0,
       missing: 9,
@@ -707,22 +712,33 @@ describe('browser timing baseline', () => {
       infinite: 6,
       newPair: 7,
     })
-    expect(mergeTimes({}, baseline)).toEqual(baseline)
+    expect(mergeTimes({}, fallback)).toEqual(fallback)
     expect(mergeTimes({ invalid: Number.NaN }, {})).toEqual({})
   })
 
-  test('the 333 pairs from run 51096058096 have sorted keys and positive integer milliseconds', () => {
-    const baseline = JSON.parse(readFileSync(join(root, 'scripts/browser-times-baseline.json'), 'utf8')) as Record<
-      string,
-      number
-    >
-    const baselineKeys = Object.keys(baseline)
+  test('the 333 pairs from run 51172477310 have sorted keys and positive integer milliseconds', () => {
     expect(baselineKeys).toHaveLength(333)
     expect(baselineKeys).toEqual(baselineKeys.toSorted())
     for (const [key, time] of Object.entries(baseline)) {
       expect(key).toMatch(/^\[[\w-]+\] › [\w./-]+\.spec\.ts$/)
       expect(Number.isSafeInteger(time) && time > 0).toBe(true)
     }
+  })
+
+  test('the full baseline fits ten shards including the single-worker phase', () => {
+    // Playwright lists a file when the first project that includes it runs.
+    // Computer-only live-content therefore follows the files shared with the phone.
+    const projects = ['small-phone', 'tablet', 'computer', 'phone-webkit']
+    const listed = projects.flatMap((project) => baselineKeys.filter((key) => key.startsWith(`[${project}] › `)))
+    const listedFiles = new Set(listed.map((key) => key.split(' › ')[1]!))
+    const baselineOrder = projects.flatMap((project) =>
+      [...listedFiles].map((file) => pairKey({ project, file })).filter((key) => key in baseline),
+    )
+    const pieces = pack(baselineKeys, baseline, 10, { order: baselineOrder })
+    expect(pieces).toHaveLength(10)
+    expect(pieces.flat().toSorted()).toEqual(baselineKeys)
+    for (const piece of pieces)
+      expect(estimate(piece, baselineOrder, baseline, defaultWorkers)).toBeLessThan(34 * 60_000)
   })
 })
 
@@ -768,8 +784,29 @@ describe('better on the real times of one run (AC3)', () => {
 
 describe('two workers, and the tests that must run alone', () => {
   test('the alone list names real spec files, each with its flaky record', () => {
-    for (const name of ['looks', 'physics', 'pose', 'troupe'])
+    for (const name of [
+      'camera',
+      'figure',
+      'looks',
+      'modern',
+      'orbit',
+      'physics',
+      'pose',
+      'props',
+      'sectors',
+      'troupe',
+      'world',
+    ])
       expect(alone[`examples-3d/${name}/tests/${name}.spec.ts`]).toBe('2026-12-22-swiftshader-3d-two-workers.md')
+    for (const file of [
+      'camera/tests/controls',
+      'capsule/tests/replay',
+      'looks/tests/presets',
+      'modern/tests/switch',
+      'orbit/tests/rendering',
+      'pose/tests/reach',
+    ])
+      expect(alone[`examples-3d/${file}.spec.ts`]).toBe('2026-12-22-swiftshader-3d-two-workers.md')
     expect(alone['vintage-3d/tests/vintage-lights-shadows.spec.ts']).toBe('2026-12-22-swiftshader-3d-two-workers.md')
     expect(alone['vintage-3d/tests/vintage-surfaces.spec.ts']).toBe('2026-12-22-swiftshader-3d-two-workers.md')
     expect(Object.keys(alone)).toContain('shell/tests/journeys/menus.spec.ts')

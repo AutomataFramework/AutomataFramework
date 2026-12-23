@@ -74,7 +74,7 @@ test.beforeEach(async ({ page }) => {
 })
 const control = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: true })
 async function start(page: Page, query = '', settings = false) {
-  await page.goto('http://localhost/figure/' + query)
+  await page.goto('http://localhost/figure/' + query, { timeout: 120000 })
   const enter = (name: string | RegExp) => (query ? control(page, name).press('Enter') : control(page, name).tap())
   await enter(/^(Tap|Click) to try$/)
   if (settings) {
@@ -565,7 +565,7 @@ for (const backend of ['webgl2', 'webgpu']) {
 }
 
 test('RST-43 both coats hide inner splats in rear and three-quarter jumps', async ({ page }) => {
-  test.setTimeout(180000)
+  test.setTimeout(300000)
   await page.route('**/built/*.glb', (route) =>
     route.fulfill({
       body: markLayers(join(folder, new URL(route.request().url()).pathname.slice(8))),

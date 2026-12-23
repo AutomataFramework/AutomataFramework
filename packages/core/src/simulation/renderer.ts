@@ -1,4 +1,3 @@
-import { clamp } from '../numbers/numbers.ts'
 import { provide } from '../world/context.ts'
 import type { State } from '../world/types.ts'
 import { runGroup } from '../schedule/system-groups.ts'
@@ -6,6 +5,7 @@ import { methodsOf } from '../engine/keys.ts'
 import { planOf, stopAll } from '../engine/plan.ts'
 import type { EnginePlan, Renderer, RendererKey, RendererOptions, Simulation } from '../engine/types.ts'
 import { hashJson } from '../lib/hash-json.ts'
+import { clamp } from '../numbers/numbers.ts'
 import { checking, runOf } from './run.ts'
 
 const frame = Symbol('begin frame')
@@ -48,7 +48,7 @@ export async function openRenderer(plan: EnginePlan, options: RendererOptions): 
     [frame](time, progress) {
       check()
       milliseconds = time
-      tickProgress = clamp(progress)
+      tickProgress = clamp(progress, 0, 1)
     },
     shared<Value>(key: RendererKey<Value>): Value {
       check()

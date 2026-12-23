@@ -2,7 +2,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
 import { encodePng } from '../lib/png.ts'
 import { checkedMark, UNFAKE, type Cleaned } from './clean/clean.ts'
-import { DUEL } from './duel.ts'
+import { loadPalette } from '../palette/read.ts'
 import { validateRequest } from '../pixels/request.ts'
 import type { PixelArtRequest } from '../pixels/index.ts'
 import { type Sidecar, writeSidecar } from './sidecar.ts'
@@ -17,7 +17,7 @@ export type Brief = {
   seed?: number
   folder?: string
   maxColours?: number
-  palette?: 'DUEL' | readonly string[]
+  palette?: string | readonly string[]
   cell?: number
 }
 
@@ -62,10 +62,9 @@ async function paidCall<Value>(
 /** Makes one picture from a brief: fal.ai, then the pixel-art pipeline. Gives back the picture's path. */
 export async function makeArt(briefPath: string, deps: Deps): Promise<string> {
   const brief = readBrief(briefPath)
-  const palette = brief.palette === 'DUEL' ? DUEL.map((value) => '#' + value) : brief.palette
   const request = {
     maxColours: brief.maxColours ?? 256,
-    ...(palette !== undefined ? { palette } : {}),
+    ...(brief.palette !== undefined ? { palette: loadPalette(brief.palette, dirname(briefPath)) } : {}),
     ...(brief.cell !== undefined ? { cell: brief.cell } : {}),
   }
   validateRequest(request)

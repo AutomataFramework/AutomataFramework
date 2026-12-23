@@ -1,29 +1,14 @@
 import { checkPixelArt, cleanPixelArt, type Picture } from '../../../src/pixels/index.ts'
 import { bundle } from '../../../../../tests/lib/bundle.ts'
 import { test } from 'node:test'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { main } from '../../../src/bin.ts'
+import { decodePng, encodePng } from '../../../src/lib/png.ts'
 import assert from 'node:assert/strict'
-import { encodePng } from '../../../src/lib/png.ts'
+import { COLOURS, blownUp } from './blown-up.ts'
 import { clean } from '../../../src/features/clean/clean.ts'
-
-// A 16 by 16 picture in four colours, blown up 8 times with a little noise, the way an AI model draws pixel art.
-const COLOURS = [
-  [32, 48, 64],
-  [224, 64, 80],
-  [240, 208, 128],
-  [64, 160, 96],
-]
-
-function blownUp(): { png: Uint8Array; cells: number[] } {
-  const cells = Array.from({ length: 256 }, (_, i) => (i * 7 + (((i >> 4) * (i & 15)) % 3)) % 4)
-  const rgba = new Uint8Array(128 * 128 * 4)
-  for (let y = 0; y < 128; y++)
-    for (let x = 0; x < 128; x++) {
-      const c = COLOURS[cells[(y >> 3) * 16 + (x >> 3)] ?? 0] ?? [0, 0, 0]
-      const noise = ((x * 13 + y * 7) % 5) - 2
-      rgba.set([c[0]! + noise, c[1]! - noise, c[2]! + noise, 255], (y * 128 + x) * 4)
-    }
-  return { png: encodePng(128, 128, rgba), cells }
-}
 
 test('The cleaner shrinks a noisy 8x picture back to its real pixels', async () => {
   const { png, cells } = blownUp()
@@ -144,4 +129,26 @@ test('a free one-colour palette uses the Oklab centroid and a fixed palette keep
   assert.deepEqual(free.report.palette, ['#636363'])
   const fixed = await cleanPixelArt(input, { cell: 1, maxColours: 2, palette: ['#fdfdfd', '#050505'] })
   assert.deepEqual(fixed.report.palette, ['#050505', '#fdfdfd'])
+})
+
+test('local cleanup writes cell 1 only for a shrunk tile that still looks enlarged', async () => {
+  const folder = mkdtempSync(join(tmpdir(), 'tile-'))
+  try {
+    const file = join(folder, 'tile.png')
+    const sidecar = join(folder, 'tile.art.json')
+    const raw = draw(128, (x) => (x < 64 ? 0x885500 : 0x00aa44))
+    writeFileSync(file, encodePng(128, 128, raw.rgba))
+    writeFileSync(sidecar, JSON.stringify({ maxColours: 2, cell: 8 }))
+    assert.equal(await main(['clean', file], {}, () => {}), 0)
+    const finished = decodePng(readFileSync(file))
+    assert.deepEqual(
+      finished,
+      draw(16, (x) => (x < 8 ? 0x885500 : 0x00aa44)),
+    )
+    assert.equal(JSON.parse(readFileSync(sidecar, 'utf8')).cell, 1)
+    assert.equal(await main(['clean', file], {}, () => {}), 0)
+    assert.deepEqual(decodePng(readFileSync(file)), finished)
+  } finally {
+    rmSync(folder, { recursive: true, force: true })
+  }
 })

@@ -1,9 +1,11 @@
 import { expect, test } from 'bun:test'
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs'
+import { cpSync, mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { main } from '../packages/art/src/bin.ts'
-import { encodePng } from '../packages/art/src/lib/png.ts'
+import { blownUp } from '../packages/art/tests/features/clean/blown-up.ts'
+import { checkPixelArt } from '../packages/art/src/pixels/index.ts'
+import { decodePng, encodePng } from '../packages/art/src/lib/png.ts'
 import { prepareAsset3D } from '../packages/build-3d/src/index.ts'
 import { gate } from '../packages/tools/src/features/commands/check.ts'
 
@@ -50,3 +52,50 @@ test('asset prepare and the build gate reject a marked 2,000-colour picture unti
     rmSync(root, { recursive: true, force: true })
   }
 })
+
+for (const softEdge of [false, true])
+  test(
+    'clean shrinks a noisy local sprite once before both checks' + (softEdge ? ' with a soft edge' : ''),
+    async () => {
+      const root = mkdtempSync(join(tmpdir(), 'pixel-game-'))
+      try {
+        const request = { cell: 8, maxColours: softEdge ? 8 : 4 }
+        const { png } = blownUp(softEdge)
+        expect(checkPixelArt(decodePng(png), request).map(({ rule }) => rule)).toEqual(
+          softEdge ? ['colours', 'alpha'] : ['colours'],
+        )
+        const intake = join(root, 'intake')
+        mkdirSync(intake)
+        const file = join(intake, 'hero.png')
+        const sidecar = join(intake, 'hero.art.json')
+        writeFileSync(file, png)
+        writeFileSync(sidecar, JSON.stringify(request))
+        const cleanAndCheck = async () => {
+          expect(await main(['clean', file], {}, () => {})).toBe(0)
+          const picture = decodePng(readFileSync(file))
+          expect([picture.width, picture.height]).toEqual([16, 16])
+          expect(JSON.parse(readFileSync(sidecar, 'utf8'))).toMatchObject(request)
+          expect(checkPixelArt(picture, request)).toEqual([])
+          cpSync(intake, join(root, 'public'), { recursive: true })
+          expect((await gate(root)).problems.filter((problem) => problem.file.includes('hero.'))).toEqual([])
+          return picture
+        }
+        const finished = await cleanAndCheck()
+        expect(
+          await prepareAsset3D(root, {
+            file: 'intake/hero.png',
+            id: 'hero',
+            class: 'albedo',
+            origin: 'generated',
+            clearance: 'Cleared 2026-12-22',
+          }),
+        ).toBe('public/textures/hero')
+
+        finished.rgba.set([255, 0, 0, 128])
+        writeFileSync(file, encodePng(16, 16, finished.rgba))
+        await cleanAndCheck()
+      } finally {
+        rmSync(root, { recursive: true, force: true })
+      }
+    },
+  )

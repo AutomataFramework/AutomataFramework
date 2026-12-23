@@ -27,14 +27,35 @@ function chunk(type: string, data: Uint8Array): Uint8Array {
 
 /** An 8-bit RGBA PNG of `rgba` (four bytes a pixel, rows top to bottom). */
 export function encodePng(width: number, height: number, rgba: Uint8Array): Uint8Array {
+  return png(width, height, rgba, 4)
+}
+
+/** Opaque albedo textures must have no alpha channel. Keep it for transparent sprites. */
+export function encodeCleanPng({ width, height, rgba }: Picture): Uint8Array {
+  for (let index = 3; index < rgba.length; index += 4) if (rgba[index] !== 255) return encodePng(width, height, rgba)
+  return png(width, height, rgba, 3)
+}
+
+function png(width: number, height: number, rgba: Uint8Array, channels: 3 | 4) {
   const header = new Uint8Array(13)
   const view = new DataView(header.buffer)
   view.setUint32(0, width)
   view.setUint32(4, height)
-  header.set([8, 6, 0, 0, 0], 8)
+  header.set([8, channels === 4 ? 6 : 2, 0, 0, 0], 8)
   // Each row starts with filter type 0 (none).
-  const rows = new Uint8Array(height * (width * 4 + 1))
-  for (let y = 0; y < height; y++) rows.set(rgba.subarray(y * width * 4, (y + 1) * width * 4), y * (width * 4 + 1) + 1)
+  const stride = width * channels
+  const rows = new Uint8Array(height * (stride + 1))
+  for (let y = 0; y < height; y++) {
+    let target = y * (stride + 1) + 1
+    const start = y * width * 4
+    if (channels === 4) rows.set(rgba.subarray(start, start + stride), target)
+    else
+      for (let source = start; source < start + width * 4; source += 4) {
+        rows[target++] = rgba[source]!
+        rows[target++] = rgba[source + 1]!
+        rows[target++] = rgba[source + 2]!
+      }
+  }
   const parts = [
     new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]),
     chunk('IHDR', header),

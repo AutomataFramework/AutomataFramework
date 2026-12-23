@@ -11,7 +11,9 @@ All packages use the [MIT licence](LICENSE). The pictures you make are yours.
 
 To clean a local PNG, put a matching `hero.art.json` beside `hero.png` with
 `{ "maxColours": 16, "cell": 8 }` and run `make-art clean hero.png`. This replaces the PNG in place
-without a service call. Use `"cell": 1` for a finished picture that needs only colour and alpha cleanup.
+without a service call. The first cleanup records the shrink in `hero.art.json`. Keep that file beside
+the sprite so later colour or alpha repairs preserve its size. For a finished picture without a cleanup
+history, use `"cell": 1`.
 A generation brief can also specify `palette` as an array of `#rrggbb` colours or `"DUEL"`.
 
 For development, see [local verification](AGENTS.md#local-verification) and the [current queue](docs/queue.md).

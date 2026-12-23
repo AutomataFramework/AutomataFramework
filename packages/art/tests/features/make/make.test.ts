@@ -2,7 +2,9 @@ import { expect, test } from 'bun:test'
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { encodePng } from '../../../src/lib/png.ts'
+import { blownUp } from '../clean/blown-up.ts'
+import { checkPixelArt } from '../../../src/pixels/index.ts'
+import { decodePng, encodePng } from '../../../src/lib/png.ts'
 import { main } from '../../../src/bin.ts'
 import { clean, type Cleaned } from '../../../src/features/clean/clean.ts'
 import { monthSpend, readLedger } from '../../../src/features/make/ledger.ts'
@@ -173,4 +175,29 @@ test('invalid palette requests fail before a paid call', async () => {
   writeFileSync(brief, JSON.stringify({ name: 'hero', prompt: 'test', palette: ['red'] }))
   await expect(makeArt(brief, deps)).rejects.toThrow('#rrggbb')
   expect(calls).toEqual([])
+})
+
+test('clean repairs a generated sprite at native size and shrinks a noisy replacement', async () => {
+  const { deps, brief } = setup(200, clean)
+  const { png } = blownUp()
+  deps.fetch = standIn(200, png).fake
+  const request = { cell: 8, maxColours: 4, palette: ['#203040', '#e04050', '#f0d080', '#40a060'] }
+  writeFileSync(brief, JSON.stringify({ name: 'hero', prompt: 'test', ...request }))
+  const file = await makeArt(brief, deps)
+  const sidecar = readFileSync(sidecarPath(file), 'utf8')
+  expect(JSON.parse(sidecar)).toMatchObject(request)
+  const finished = decodePng(readFileSync(file))
+  expect([finished.width, finished.height]).toEqual([16, 16])
+  const edited = finished.rgba.slice()
+  edited.set([33, 49, 65, 240])
+  const repair = async (input: Uint8Array) => {
+    writeFileSync(file, input)
+    expect(await main(['clean', file], {}, () => {})).toBe(0)
+    const result = decodePng(readFileSync(file))
+    expect(result).toEqual(finished)
+    expect(checkPixelArt(result, request)).toEqual([])
+    expect(readFileSync(sidecarPath(file), 'utf8')).toBe(sidecar)
+  }
+  await repair(encodePng(16, 16, edited))
+  await repair(png)
 })

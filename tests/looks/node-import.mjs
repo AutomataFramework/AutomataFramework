@@ -2,19 +2,30 @@ import { registerHooks } from 'node:module'
 import { pathToFileURL } from 'node:url'
 import { resolve } from 'node:path'
 import { globSync, readFileSync } from 'node:fs'
+
+const paths = JSON.parse(readFileSync('tsconfig.json', 'utf8')).compilerOptions.paths
+const prefixes = Object.keys(paths)
+  .filter((alias) => alias.endsWith('*'))
+  .map((alias) => alias.slice(0, -1))
+  .toSorted((first, second) => second.length - first.length)
+
+function sourcePath(id) {
+  if (paths[id]) return paths[id][0]
+  const prefix = prefixes.find((candidate) => id.startsWith(candidate))
+  if (!prefix) throw Error('Missing source mapping for ' + id)
+  return paths[prefix + '*'][0].replace('*', id.slice(prefix.length))
+}
+
 const forbidden =
-  /\/(?:pixi\.js|@pixi|gpu(?:-webgpu|-webgl2)?|webgpu|webgl2|surfaces)(?:[/.]|$)|\/3d\/dist\/(?:stage\/(?:open|stage|pipeline)|(?:modern|vintage)\/.*\/(?:pipeline|look|gl|gpu))\.js/i
+  /\/(?:pixi\.js|@pixi|gpu(?:-webgpu|-webgl2)?|webgpu|webgl2|surfaces)(?:[/.]|$)|\/3d\/(?:src|dist)\/(?:stage\/(?:open|stage|pipeline)|(?:modern|vintage)\/.*\/(?:pipeline|look|gl|gpu))\.[jt]s/i
 registerHooks({
   resolve(id, context, next) {
     if (!id.startsWith('@automataframework/')) return next(id, context)
-    const [, name, ...subpath] = id.split('/')
-    const root = resolve('packages', name)
-    const manifest = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8'))
-    const entry = manifest.exports[['.', ...subpath].join('/')]
-    return next(pathToFileURL(resolve(root, entry.import)).href, context)
+    return next(pathToFileURL(sourcePath(id)).href, context)
   },
   load(url, context, next) {
     if (forbidden.test(url)) throw Error('Game imported graphics code from ' + url)
+    if (/\/packages\/[^/]+\/dist\//i.test(url)) throw Error('Game imported build output from ' + url)
     return next(url, context)
   },
 })

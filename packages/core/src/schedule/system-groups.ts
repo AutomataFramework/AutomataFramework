@@ -212,7 +212,7 @@ const orderKey = Symbol('set order')
 export type SystemTimes = { groups: Map<string, number>; sets: Map<string, number>; named: Map<string, number> }
 type Timing = { clock: (() => number) | undefined; times: SystemTimes }
 const timingKey = Symbol('system times')
-const timingOf = (own: Context): Timing =>
+export const timingOf = (own: Context): Timing =>
   partOf<Timing>(
     timingKey,
     () => ({ clock: undefined, times: { groups: new Map(), sets: new Map(), named: new Map() } }),

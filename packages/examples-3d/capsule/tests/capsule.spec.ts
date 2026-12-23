@@ -9,6 +9,8 @@ test.use({
   launchOptions: chromium3DLaunchOptions(),
 })
 test('RST-67 and RST-68 jump leaves the deck and lands again', async ({ page }, info) => {
+  // Software rendering on a shared runner can take seconds a frame.
+  test.setTimeout(120000)
   const folder = info.outputPath('capsule')
   await buildCapsule(folder)
   await page.route('http://localhost/capsule/**', (r) =>
@@ -19,10 +21,14 @@ test('RST-67 and RST-68 jump leaves the deck and lands again', async ({ page }, 
   await start(page)
   type Host = typeof globalThis & { __automata3D: { position(): { y: number } } }
   await page.waitForFunction(() => !!(globalThis as Host)['__automata3D'])
+  const pressed = await page.evaluate(() => window['__automata'].state().tick)
   await page.keyboard.down('Space')
   await page.waitForFunction(() => (globalThis as Host)['__automata3D'].position().y > 0.25)
   await page.keyboard.up('Space')
-  await expect
-    .poll(() => page.evaluate(() => (globalThis as Host)['__automata3D'].position().y), { timeout: 20000 })
-    .toBeLessThan(0.05)
+  // A slow frame still runs at most six ticks, so give the landing three seconds of game time, not of real time.
+  const landing = await page.waitForFunction((last) => {
+    const { y } = (globalThis as Host)['__automata3D'].position()
+    return (y < 0.05 || window['__automata'].state().tick >= last) && { y }
+  }, pressed + 180)
+  expect(((await landing.jsonValue()) as { y: number }).y).toBeLessThan(0.05)
 })

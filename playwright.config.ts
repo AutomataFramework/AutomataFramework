@@ -1,5 +1,8 @@
 import { defineConfig, devices } from '@playwright/test'
 
+// A local Chromium override must never replace the browser bundled for a WebKit profile.
+const launchOptions = { executablePath: process.env.AUTOMATA_CHROMIUM || undefined }
+
 // The one Playwright config. A file named `*.spec.ts` runs here; `*.test.ts` runs in `bun test`.
 export default defineConfig({
   testDir: 'packages',
@@ -10,18 +13,16 @@ export default defineConfig({
   timeout: 60_000,
   workers: 1,
   reporter: [['list']],
-  // CI restores Playwright's own browsers from a cache. Where one is not at Playwright's path, point this at one.
   use: {
     trace: 'off',
     actionTimeout: 15_000,
-    launchOptions: { executablePath: process.env.AUTOMATA_CHROMIUM || undefined },
   },
   projects: [
     {
       name: 'small-phone',
       // A game being made runs on Vite's dev server, on a computer: that journey (live-content) is the computer's alone.
       testIgnore: '**/live-content.spec.ts',
-      use: { ...devices['Pixel 5'], viewport: { width: 360, height: 640 }, browserName: 'chromium' },
+      use: { ...devices['Pixel 5'], viewport: { width: 360, height: 640 }, browserName: 'chromium', launchOptions },
     },
     // The shell's own tests run on three profiles: a small phone, a tablet (WebKit, Safari's engine) and a computer.
     {
@@ -80,7 +81,7 @@ export default defineConfig({
         '**/2d/tests/features/draw/draw.spec.ts',
         '**/tools/tests/journeys/newcomer.spec.ts',
       ],
-      use: { browserName: 'chromium', viewport: { width: 1280, height: 720 } },
+      use: { browserName: 'chromium', viewport: { width: 1280, height: 720 }, launchOptions },
     },
     // The look check and the moves also run on a phone in WebKit, Safari's engine.
     {

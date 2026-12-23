@@ -63,6 +63,10 @@ test('one PR workflow replaces both checks on new heads and edits', () => {
 test('every change gets one fast install and all checks, only main gets journey work', () => {
   expect(jobs.fast.if).toBeUndefined()
   expect(jobs.fast.needs).toBeUndefined()
+  expect(jobs.shaders?.['runs-on']).toBe('ubuntu-24.04')
+  expect(jobs.shaders?.if).toBeUndefined()
+  expect(jobs.shaders?.needs).toBeUndefined()
+  expect(jobs.shaders?.steps.at(-1)).toEqual({ run: 'node scripts/check-shaders.ts' })
   expect(jobs.fast.steps.filter((step) => step.run && !step.if).map((step) => step.run)).toEqual([
     'pnpm install --frozen-lockfile',
     'pnpm lint',
@@ -93,7 +97,9 @@ test('every change gets one fast install and all checks, only main gets journey 
 for (const event of ['pull_request', 'push']) {
   test(`gate requires exactly the expected results for ${event}`, () => {
     const required = new Set(
-      event === 'push' ? ['fast', 'private-names', 'timings', 'browser', 'browser-all'] : ['fast'],
+      event === 'push'
+        ? ['fast', 'shaders', 'private-names', 'timings', 'browser', 'browser-all']
+        : ['fast', 'shaders'],
     )
     const results = Object.fromEntries(
       Object.keys(jobs)
@@ -109,6 +115,9 @@ for (const event of ['pull_request', 'push']) {
       expect(run({ [job]: { result: expected.result === 'success' ? 'skipped' : 'success' } })).toBe(1)
     }
     expect(run({ fast: { result: 'failure' } })).toBe(1)
+    expect(run({ shaders: { result: 'failure' } })).toBe(1)
+    expect(run({ shaders: { result: 'cancelled' } })).toBe(1)
+    expect(run({ shaders: undefined })).toBe(1)
     expect(run({ 'private-names': { result: 'cancelled' } })).toBe(1)
     expect(run({ fast: undefined })).toBe(1)
     expect(run({ unexpected: { result: 'success' } })).toBe(1)

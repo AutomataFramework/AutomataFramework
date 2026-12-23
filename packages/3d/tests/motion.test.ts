@@ -1,0 +1,191 @@
+import { expect, spyOn, test } from 'bun:test'
+import {
+  createEngine,
+  createSimulation,
+  drawFrame,
+  Events,
+  hashState,
+  openRenderer,
+  restoreState,
+  serialize,
+  step,
+  swapContent,
+  type Renderer,
+} from '@automataframework/core'
+import { camera3D, drawBox3D, drawFigure3D, drawModel3D, drawScene3D } from '../src/index.ts'
+import { pose3D, resolveScene3D } from '../src/scene.ts'
+import { commands3D } from '../src/draw/commands.ts'
+import { draws } from '../src/figure-draw/submit.ts'
+import { compose3D } from '../src/geometry/matrix.ts'
+import { lampAt } from '../src/motion/motion.ts'
+
+const position = (x: number) => ({ x, y: 0, z: 0 })
+const turn = (degrees: number) => ({
+  x: 0,
+  y: 0,
+  z: Math.sin((degrees * Math.PI) / 360),
+  w: Math.cos((degrees * Math.PI) / 360),
+})
+const size = (scale: number) => ({ x: scale, y: scale, z: scale })
+const pose = (x: number, degrees = 0, scale = 1) => ({
+  matrices: [...compose3D(position(x), turn(degrees), size(scale))],
+})
+
+async function stage(prepare: (renderer: Renderer) => void) {
+  const { plan, content } = await createEngine()
+    .traits(pose3D)
+    .shared(commands3D)
+    .systems({
+      onPrepare: [
+        (_view, renderer) => {
+          const drawing = renderer.shared(commands3D)
+          drawing.count = 0
+          drawing.anonymous.clear()
+          prepare(renderer)
+        },
+      ],
+    })
+    .build()
+  const renderer = await openRenderer(plan, { parent: {} as HTMLElement })
+  const simulation = createSimulation(plan, content, { players: 1, seed: 3 })
+  const drawing = renderer.shared(commands3D)
+  draws(drawing.own).set('keeper', { parts: [], order: [0], layerMask: 1 })
+  return {
+    renderer,
+    simulation,
+    drawing,
+    content,
+    frame: (share = 1) => drawFrame(simulation, renderer, 0, share),
+    tick() {
+      renderer.beforeTick(simulation)
+      step(simulation, [])
+    },
+    joints(index: number) {
+      const { shape } = drawing.pool[index]!
+      if (typeof shape === 'string' || !('data' in shape)) throw Error('Expected a figure')
+      return shape.data.joints
+    },
+    [Symbol.dispose]: () => plan.destroy(),
+  }
+}
+
+test('a mesh, named scene object, lamp and camera move between ticks and cuts draw in place', async () => {
+  let x = 0
+  let light = position(0)
+  const lamp = { position3D: position(0) }
+  using scene = await stage((renderer) => {
+    drawModel3D(renderer, 'crate', {
+      owner: 7,
+      position3D: position(x),
+      rotation3D: turn(x ? -170 : 170),
+      scale3D: size(1 + x),
+    })
+    drawScene3D(
+      renderer,
+      resolveScene3D({
+        format: 1,
+        kind: 'scene3D',
+        id: 'room',
+        objects: [{ id: 'box', model: 'crate', position3D: position(x) }],
+      }),
+    )
+    camera3D(renderer, { position3D: { ...position(x), z: 4 }, target3D: position(x) })
+    light = lampAt(renderer, lamp).position3D
+  })
+  const { simulation, drawing, renderer, content, frame, tick } = scene
+  frame()
+  tick()
+  x = lamp.position3D.x = 4
+  const hash = hashState(simulation)
+  frame(0.5)
+  const mesh = drawing.pool[0]!.placement
+  expect(mesh.position3D.x).toBe(2)
+  expect(mesh.scale3D?.x).toBe(3)
+  expect(mesh.rotation3D?.w).toBeCloseTo(0)
+  expect(drawing.pool[1]!.placement.position3D.x).toBe(2)
+  expect(drawing.shot.position3D.x).toBe(2)
+  expect(drawing.shot.target3D.x).toBe(2)
+  expect(light.x).toBe(2)
+  frame()
+  expect(mesh.position3D.x).toBe(4)
+  expect(hashState(simulation)).toBe(hash)
+  for (const cut of [
+    () => simulation.trigger(Events.teleported, undefined),
+    () => swapContent(simulation, content),
+    () => restoreState(serialize(simulation), simulation),
+  ]) {
+    renderer.beforeTick(simulation)
+    cut()
+    x += 100
+    step(simulation, [])
+    frame(0.25)
+    expect(mesh.position3D.x).toBe(x)
+    expect(drawing.shot.position3D.x).toBe(x)
+  }
+})
+
+test('parts of one selection box sharing a picking owner stay on their own edges', async () => {
+  using scene = await stage((renderer) => {
+    drawBox3D(renderer, { owner: 7, position3D: position(-2) })
+    drawBox3D(renderer, { owner: 7, position3D: position(2) })
+  })
+  scene.frame()
+  scene.tick()
+  scene.frame(0.5)
+  expect(scene.drawing.pool[0]!.placement.position3D.x).toBe(-2)
+  expect(scene.drawing.pool[1]!.placement.position3D.x).toBe(2)
+})
+
+test('two owners and a pose entity keep separate joints through reordering and blend translation, turn and size', async () => {
+  let moved = false
+  using scene = await stage((renderer) => {
+    for (const owner of moved ? [2, 1] : [1, 2]) {
+      const x = owner * 100 + (moved ? 8 : 0)
+      drawFigure3D(renderer, 'keeper', pose(x, moved ? -150 : 150, moved ? 3 : 1), { owner })
+    }
+    drawFigure3D(renderer, 'keeper', actor)
+  })
+  const actor = scene.simulation.spawn(pose3D({ ...pose(12), root: pose(12).matrices }))
+  scene.frame()
+  scene.tick()
+  moved = true
+  actor.set(pose3D, { ...pose(20), root: pose(20).matrices })
+  scene.frame(0.5)
+  expect(scene.joints(0)[3]).toBe(204)
+  expect(scene.joints(1)[3]).toBe(104)
+  expect(scene.joints(2)[3]).toBe(16)
+  expect(scene.joints(0)[0]).toBeCloseTo(-2)
+  expect(scene.joints(0)[1]).toBeCloseTo(0)
+  scene.frame(0.25)
+  expect(scene.joints(1)[3]).toBe(102)
+  expect(scene.joints(1)[0]).toBeCloseTo(1.5 * Math.cos((165 * Math.PI) / 180))
+  scene.frame()
+  expect(scene.joints(1)[3]).toBe(108)
+})
+
+test('a second anonymous figure restores both newest poses and warns once with the call to fix', async () => {
+  let x = 0
+  using scene = await stage((renderer) => {
+    drawFigure3D(renderer, 'keeper', pose(x))
+    if (x > 5) drawFigure3D(renderer, 'keeper', pose(x + 50))
+  })
+  const warning = spyOn(console, 'warn').mockImplementation(() => {})
+  try {
+    scene.frame()
+    scene.tick()
+    x = 4
+    scene.frame(0.5)
+    expect(scene.joints(0)[3]).toBe(2)
+    scene.tick()
+    x = 8
+    for (const share of [0.25, 0.5]) {
+      scene.frame(share)
+      expect(scene.joints(0)[3]).toBe(8)
+      expect(scene.joints(1)[3]).toBe(58)
+    }
+    expect(warning).toHaveBeenCalledTimes(1)
+    expect(warning.mock.calls[0]![0]).toMatch(/drawFigure3D.*keeper.*owner/)
+  } finally {
+    warning.mockRestore()
+  }
+})

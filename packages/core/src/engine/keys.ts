@@ -61,4 +61,7 @@ export function event<Payload>(name: string): EventKey<Payload> {
 export function observe<Payload>(key: EventKey<Payload>, run: Observer<Payload>['run']): Observer<Payload> {
   return Object.freeze({ event: key, run })
 }
-export const Events = Object.freeze({ contentReloaded: event<{ ids: readonly string[] }>('contentReloaded') })
+export const Events = Object.freeze({
+  teleported: event<void>('teleported'),
+  contentReloaded: event<{ ids: readonly string[] }>('contentReloaded'),
+})

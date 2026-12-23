@@ -39,6 +39,7 @@ export function drawing3D(renderer: Renderer, backend: GraphicsBackend3D) {
       drawing.slot = undefined
       drawing.contactPools.length = 0
       drawing.count = 0
+      drawing.anonymous.clear()
       drawing.shot = defaultShot3D
       drawing.light = sunlight
       drawing.background = '#000000'

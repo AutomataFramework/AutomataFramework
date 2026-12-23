@@ -1,4 +1,5 @@
 import { type Entity, type Renderer, type Context, partOf } from '@automataframework/core'
+import { matrixAt } from '../motion/motion.ts'
 import { pose3D } from '../rig/pose.ts'
 import { layerMask3D } from '../draw/layers.ts'
 import { own3D } from '../geometry/lifetime.ts'
@@ -14,19 +15,68 @@ export const draws = (into?: Context) => partOf(key, () => new Map<string, Prepa
 export type FigurePose3D = Entity | { root?: readonly number[]; matrices: readonly number[] }
 export type Colour3D = string
 export type FigureOptions3D = { owner?: number; material?: string; colour?: Colour3D; layerMask?: number; tag?: object }
+type Pose = Exclude<FigurePose3D, Entity>
+const readPose = (source: FigurePose3D) => (typeof source === 'number' ? source.get(pose3D) : source)
+function copyPose(source: FigurePose3D) {
+  const pose = readPose(source)
+  if (!pose) return
+  return { matrices: new Float32Array(pose.matrices), root: new Float32Array(pose.root ?? pose.matrices.slice(0, 16)) }
+}
+
+function blendPose(from: ReturnType<typeof copyPose>, pose: Pose, share: number): Pose {
+  if (!from || share === 1 || from.matrices.length !== pose.matrices.length) return pose
+  const matrices = new Float32Array(pose.matrices)
+  for (let offset = 0; offset < matrices.length; offset += 16) {
+    const joint = matrices.subarray(offset, offset + 16)
+    joint.set(matrixAt(from.matrices.subarray(offset, offset + 16), joint, share))
+  }
+  const root = pose.root ? matrixAt(from.root, new Float32Array(pose.root), share) : matrices.subarray(0, 16)
+  return { matrices: Array.from(matrices), root: Array.from(root) }
+}
+
+function rootOf(pose: Pose) {
+  const matrix = pose.root ?? pose.matrices
+  return { x: matrix[12]!, y: matrix[13]!, z: matrix[14]! }
+}
+
+// A second anonymous call invalidates the first before either reaches the draw schedule.
+function anonymousPose(renderer: Renderer, figure: string, restore: () => void) {
+  const { anonymous, warned } = renderer.shared(commands3D)
+  const first = anonymous.get(figure)
+  if (!first) {
+    anonymous.set(figure, restore)
+    return
+  }
+  first()
+  if (!renderer.development || warned.has(figure)) return
+  warned.add(figure)
+  console.warn('Give drawFigure3D(renderer, "' + figure + '", pose, { owner }) a different owner for each copy.')
+}
+
 export function drawFigure3D(renderer: Renderer, figure: string, source: FigurePose3D, options: FigureOptions3D = {}) {
-  const pose = typeof source === 'number' ? source.get(pose3D) : source
+  const pose = readPose(source)
   if (!pose) throw Error('Give the figure a pose3D before drawing.')
-  const prepared = draws(renderer.shared(commands3D).own).get(figure)
+  const drawing = renderer.shared(commands3D)
+  const prepared = draws(drawing.own).get(figure)
   if (!prepared) throw new Error(`List ${figure} as a figure3D file in automata.json.`)
   const { parts, order } = prepared
   const { owner, material, colour = '#ffffff', layerMask = prepared.layerMask, tag } = options
   const mask = layerMask3D(layerMask)
-  const joints = own3D(prepared.lifetime, boneRows3D(order, pose.matrices))
-  const root = pose.root ?? pose.matrices
+  const entity = typeof source === 'number'
+  const identity = entity ? source : figure + ':' + (owner ?? 'anonymous')
+  const from = renderer.previous(source, copyPose, identity)
+  const shown = blendPose(from, pose, renderer.tickProgress)
+  const joints = own3D(prepared.lifetime, boneRows3D(order, shown.matrices))
+  const root = rootOf(shown)
+  if (!entity && owner === undefined) {
+    anonymousPose(renderer, figure, () => {
+      boneRows3D(order, pose.matrices, joints)
+      Object.assign(root, rootOf(pose))
+    })
+  }
   queueFigure3D(
     renderer,
-    { parts, root: { x: root[12]!, y: root[13]!, z: root[14]! }, data: { figure, joints, layerMask: mask, tag } },
+    { parts, root, data: { figure, joints, layerMask: mask, tag } },
     {
       ...(material && { material }),
       position3D: { x: 0, y: 0, z: 0 },

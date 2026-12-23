@@ -5,6 +5,7 @@ import type { PreparedModel3D } from './load.ts'
 import type { ResolvedScene3D } from '../scene/resolve.ts'
 import type { Matrix4 } from '../geometry/matrix.ts'
 import type { Placement3D, Light3D, LightSlot3D } from '../surfaces/surfaces.ts'
+import { cameraAt, placementAt, worldAt } from '../motion/motion.ts'
 import type { shapes3D } from './shapes.ts'
 type FigureDraw = {
   root: Placement3D['position3D']
@@ -21,6 +22,8 @@ export type ContactPool3D = { position3D: Vector3D; radius: number; strength: nu
 export function frameCommands3D() {
   return {
     own: context(),
+    anonymous: new Map<string, () => void>(),
+    warned: new Set<string>(),
     contactPools: [] as ContactPool3D[],
     quality: 3 as 1 | 2 | 3,
     slot: undefined as LightSlot3D | undefined,
@@ -42,7 +45,7 @@ export function clear3D(renderer: Renderer, color: string) {
   renderer.shared(commands3D).background = color
 }
 export function camera3D(renderer: Renderer, shot: Shot3D) {
-  renderer.shared(commands3D).shot = shot
+  renderer.shared(commands3D).shot = cameraAt(renderer, shot)
 }
 export function light3D(renderer: Renderer, light: Light3D) {
   renderer.shared(commands3D).light = light
@@ -65,15 +68,18 @@ function queue(renderer: Renderer, shape: Shape, placement: Placement3D) {
   saved.fade = (placement.fade ?? 1) < 1 && motionLevel() ? 0 : placement.fade
   saved.color = placement.color ?? '#ffffff'
 }
-export const drawBox3D = (renderer: Renderer, placement: Placement3D) => queue(renderer, 'box', placement)
-export const drawPlane3D = (renderer: Renderer, placement: Placement3D) => queue(renderer, 'plane', placement)
-export const drawCapsule3D = (renderer: Renderer, placement: Placement3D) => queue(renderer, 'capsule', placement)
+export const drawBox3D = (renderer: Renderer, placement: Placement3D) =>
+  queue(renderer, 'box', placementAt(renderer, 'box', placement))
+export const drawPlane3D = (renderer: Renderer, placement: Placement3D) =>
+  queue(renderer, 'plane', placementAt(renderer, 'plane', placement))
+export const drawCapsule3D = (renderer: Renderer, placement: Placement3D) =>
+  queue(renderer, 'capsule', placementAt(renderer, 'capsule', placement))
 
 export function queueFigure3D(renderer: Renderer, shape: FigureDraw, placement: Placement3D) {
   queue(renderer, shape, placement)
 }
 export const drawModel3D = (renderer: Renderer, asset: string, placement: Placement3D) =>
-  queue(renderer, { asset }, placement)
+  queue(renderer, { asset }, placementAt(renderer, 'model:' + asset, placement))
 
 export function drawScene3D(
   renderer: Renderer,
@@ -82,12 +88,13 @@ export function drawScene3D(
 ) {
   for (const [index, item] of scene.objects.entries()) {
     if (!item.visible || !item.model) continue
+    const world = worldAt(renderer, item.id, item.world)
     const finish = item.components?.material3D as { material: string } | undefined
     queue(
       renderer,
-      { asset: item.model, surface: item.surface, world: item.world.slice() },
+      { asset: item.model, surface: item.surface, world: world.slice() },
       {
-        position3D: { x: item.world[12]!, y: item.world[13]!, z: item.world[14]! },
+        position3D: { x: world[12]!, y: world[13]!, z: world[14]! },
         ...(finish && { material: finish.material }),
         fade: fade && Object.hasOwn(fade, item.id) ? fade[item.id] : undefined,
         owner: index + 1,

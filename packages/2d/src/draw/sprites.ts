@@ -1,6 +1,6 @@
 import type { Renderer } from '@automataframework/core'
-import type { Drawn2D } from '../renderer/position.ts'
-import { placeOf, nextSprite, started } from '../renderer/renderer.ts'
+import { type Drawn2D, placeOf } from '../renderer/position.ts'
+import { nextSprite, started } from '../renderer/renderer.ts'
 import type { Texture } from 'pixi.js'
 
 /**
@@ -70,20 +70,18 @@ export function drawSprite2D(
   id: string,
   ...args: [Drawn2D, (Options | undefined)?] | [number, number, (Options | undefined)?]
 ): void {
-  const at =
-    typeof args[1] === 'number'
-      ? { x: args[0] as number, y: args[1], rotation: 0 }
-      : placeOf(renderer, args[0] as Drawn2D)
-  const { x, y } = at
   const options = (typeof args[1] === 'number' ? args[2] : args[1]) ?? {}
+  const { x, y, rotation, scale } =
+    typeof args[1] === 'number'
+      ? { x: args[0] as number, y: args[1], rotation: options.rotation ?? 0, scale: options.scale ?? 1 }
+      : placeOf(renderer, args[0] as Drawn2D, options)
   const whole = started(renderer).textures.get(id) ?? stand(renderer, id)
   const texture = options.frame === undefined ? whole : cell(renderer, id, whole, options.frame)
-  const scale = options.scale ?? 1
   const sprite = nextSprite(renderer)
   sprite.texture = texture
   sprite.position.set(x + (texture.width * scale) / 2, y + (texture.height * scale) / 2)
   sprite.scale.set(options.flipX ? -scale : scale, scale)
-  sprite.rotation = options.rotation ?? at.rotation ?? 0
+  sprite.rotation = rotation
   sprite.alpha = options.alpha ?? 1
   sprite.tint = 0xffffff
   started(renderer).counter.count('sprite')

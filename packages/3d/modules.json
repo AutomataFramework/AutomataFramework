@@ -18,6 +18,7 @@
   "gpu-webgl2",
   "gpu-webgpu",
   "surfaces",
+  "motion",
   "draw",
   "figure-draw",
   "stage",

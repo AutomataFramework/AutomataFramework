@@ -1,6 +1,7 @@
 import type { Simulation } from '@automataframework/core'
 import {
   type State,
+  Events,
   add2D,
   checkpoint,
   clamp,
@@ -41,6 +42,8 @@ export function reach(state: State<Progress>, _inputs: unknown, simulation: Simu
   simulation.game.reached = reached
   checkpoint(simulation)
   const next = simulation.content<Level>('level', 'level').goals[reached]
-  if (next) target.set(position2D, { x: next[0], y: next[1] })
-  else win(simulation)
+  if (next) {
+    simulation.trigger(Events.teleported, undefined)
+    target.set(position2D, { x: next[0], y: next[1] })
+  } else win(simulation)
 }

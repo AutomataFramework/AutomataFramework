@@ -2,6 +2,11 @@ import { testSimulation } from '../../../../../tests/lib/simulation.ts'
 import { beforeEach, expect, test } from 'bun:test'
 import {
   type Rule,
+  createEngine,
+  createSimulation,
+  drawFrame,
+  openRenderer,
+  step,
   createRuleManager,
   createRuleMemory,
   newState,
@@ -193,4 +198,48 @@ test('registered place actions check parameters and use the current position and
   expect(takeCheckpoint(simulation)).toBe(true)
   expect(takeFeedback(simulation)).toEqual([{ type: 'sign', words: 'hello', ticks: 6, at: 7 }])
   expect(data.levels.queue).toEqual([{ ...gate, reason: 'door' }])
+})
+
+const readPosition = (point: { x: number }) => point.x
+
+test('a door crossing and a respawn cut the motion of the same player for one tick', async () => {
+  const life = player()
+  const levels = createLevels('yard')
+  const point = { x: 0 }
+  const frames: number[] = []
+  const { plan, content } = await createEngine()
+    .systems({
+      onTick: [
+        (simulation) => {
+          const { state } = simulation
+          point.x += 2
+          if (state.tick === 1) {
+            useDoor(state, levels, gate)
+            if (updateLevels(simulation, state, levels, { outTicks: 0, holdTicks: 0, inTicks: 0, doorWaitTicks: 0 }))
+              point.x = 100
+          }
+          if (state.tick === 3) {
+            life.health.now = 0
+            if (updateLife(simulation, state, life)) point.x = 0
+          }
+        },
+      ],
+      onPrepare: [
+        (_view, renderer) => {
+          const from = renderer.previous(point, readPosition) ?? point.x
+          frames.push(from + renderer.tickProgress * (point.x - from))
+        },
+      ],
+    })
+    .build()
+  const simulation = createSimulation(plan, content, { players: 1, seed: 1 })
+  const renderer = await openRenderer(plan, { parent: {} as HTMLElement })
+  drawFrame(simulation, renderer)
+  for (let tick = 0; tick < 5; tick++) {
+    renderer.beforeTick(simulation)
+    step(simulation, [])
+    drawFrame(simulation, renderer, 0, 0.5)
+  }
+  expect(frames).toEqual([0, 1, 100, 101, 0, 1])
+  plan.destroy()
 })

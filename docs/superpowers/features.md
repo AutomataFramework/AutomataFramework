@@ -7,6 +7,18 @@ test that is not in its file. A new journey gets a row in the pull request that 
 Browser tests (`*.spec.ts`) run with `pnpm test:browser`. The rest run with `pnpm test`.
 For tests that assemble a title at runtime, the table shows the title expression from the test file.
 
+## Smooth motion
+
+| Journey | Test file | Test |
+| --- | --- | --- |
+| Play the same run on fast screens. | `packages/core/tests/features/input/loop.test.ts` | "60, 90, 120 and 144 Hz expose the same tick hashes and the exact share left after each frame" |
+| Hold the picture while waiting for a player or a load. | `packages/core/tests/features/input/loop.test.ts` | "paused frames hold their share, waits drop time, and frozen ticks pin the picture until play resumes" |
+| Pause a game or replay and take a save picture. | `packages/shell/tests/features/play/session.test.ts` | "menus, pause and replay hold still, saves show the newest tick, and hitstop ends on the first moving tick" |
+| Move sprites between ticks. | `packages/2d/tests/motion.test.ts` | "onDraw sees blended sprite positions, scales and short turns for objects and entities" |
+| Cross a portal or respawn without sliding. | `packages/extensions/tests/features/levels/levels.test.ts` | "a door crossing and a respawn cut the motion of the same player for one tick" |
+| Move through a scene and load a save. | `packages/3d/tests/motion.test.ts` | "a mesh, named scene object, lamp and camera move between ticks and cuts draw in place" |
+| Draw separate copies of a figure. | `packages/3d/tests/motion.test.ts` | "two owners and a pose entity keep separate joints through reordering and blend translation, turn and size" |
+
 ## Source modules
 
 | Journey | Test file | Test |

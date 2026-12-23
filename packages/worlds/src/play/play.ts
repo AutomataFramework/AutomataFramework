@@ -1,5 +1,6 @@
 import type { ResolvedScene3D } from '@automataframework/3d/scene'
 import {
+  Events,
   type Simulation,
   normalize3D,
   playSound,
@@ -109,7 +110,7 @@ export function updateWorldPlay3D(
   }
   if (first || tick === play.appearedAt)
     life.respawn = { level: levels.now, position2D: toMap2D(mapPlane, play.respawn3D) }
-  if (tick === play.appearedAt) return
+  if (tick === play.appearedAt) return simulation.trigger(Events.teleported, undefined)
   let gravity: number | undefined
   for (const { area, body, phase } of touches3D()) {
     if (body !== capsule.id || phase === 'leave') continue

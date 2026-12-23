@@ -66,6 +66,7 @@ const drawingParts = new Set([
   'gpu-webgpu',
   'gpu-webgl2',
   'surfaces',
+  'motion',
   'draw',
   'figure-draw',
   'stage',

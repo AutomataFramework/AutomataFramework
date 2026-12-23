@@ -102,6 +102,7 @@ function sessionFor<GameState>(
   const saved: string[] = []
   events.on('saved', ({ slot }) => saved.push(slot))
   const drawn: unknown[] = []
+  const progress: number[] = []
   const saves = createSaves(store, 'game', () => Date.now())
   const own = more.own ?? createContext()
   made.push(own)
@@ -117,7 +118,10 @@ function sessionFor<GameState>(
       canvas: { addEventListener() {}, style: {} } as unknown as HTMLCanvasElement,
       pointAt: () => [0, 0],
       timeUpdate() {},
-      draw: (_game, state) => void drawn.push(structuredClone(state)),
+      draw: (_game, state, share = 1) => {
+        drawn.push(structuredClone(state))
+        progress.push(share)
+      },
       visibleArea: () => ({ left: 0, top: 0, width: 640, height: 360 }),
     },
     controls: undefined,
@@ -132,7 +136,7 @@ function sessionFor<GameState>(
       return shot()
     },
   })
-  return { session, saves, store, saved, drawn, own }
+  return { session, saves, store, saved, drawn, progress, own }
 }
 
 // Each session has its own world, and a test run may hold only so many worlds: each test lets go of its own.
@@ -1163,4 +1167,69 @@ test('the earlier playable row keeps the finished New Game+ cycle after a damage
   await session.startNext('new-game-plus')
   halve(store, 'auto')
   expect(saves.playable()[0]).toMatchObject({ slot: 'auto', earlier: true, plus: 1, finished: true })
+})
+
+test('menus, pause and replay hold still, saves show the newest tick, and hitstop ends on the first moving tick', () => {
+  let frame: FrameRequestCallback
+  const original = {
+    requestAnimationFrame: globalThis.requestAnimationFrame,
+    document: globalThis.document,
+    navigator: globalThis.navigator,
+  }
+  Object.assign(globalThis, {
+    requestAnimationFrame(callback: FrameRequestCallback) {
+      frame = callback
+      return 1
+    },
+    document: { querySelector: () => null },
+    navigator: {},
+  })
+  try {
+    let playing = false
+    let replaying = false
+    const { session, progress } = make()
+    session.start({
+      playing: () => playing,
+      replaying: () => replaying,
+      replay: session.advance,
+      speed: () => 1,
+      ended() {},
+      drawn() {},
+      failed,
+    })
+    const draw = (time: number) => {
+      frame(time)
+      return progress.at(-1)!
+    }
+    expect(draw(0)).toBe(1)
+    expect(draw(90)).toBe(1)
+    playing = true
+    const moving = draw(115)
+    expect(moving).toBeCloseTo(0.5)
+    playing = false
+    expect(draw(120)).toBe(moving)
+    expect(draw(200)).toBe(moving)
+    session.saveInto('1')
+    expect(progress.at(-1)).toBe(1)
+    expect(draw(205)).toBe(moving)
+    replaying = true
+    const replay = draw(225)
+    expect(replay).toBeCloseTo(0.7)
+    replaying = false
+    expect(draw(235)).toBe(replay)
+    expect(draw(250)).toBe(replay)
+    playing = true
+    session.state().pace = { frozenTicks: 0, frozenUntil: 4 }
+    expect(draw(260)).toBe(1)
+    expect(draw(280)).toBe(1)
+    expect(session.state().tick).toBe(4)
+    expect(draw(285)).toBe(1)
+    expect(draw(295)).toBeCloseTo(0.4)
+    session.state().outcome = 'win'
+    expect(draw(300)).toBe(1)
+    expect(draw(400)).toBe(1)
+    expect(session.state().tick).toBe(5)
+  } finally {
+    Object.assign(globalThis, original)
+  }
 })

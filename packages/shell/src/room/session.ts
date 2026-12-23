@@ -139,12 +139,14 @@ export function roomSession<GameState>(
       return diagnostic
     },
     step(read: () => Inputs, menu: boolean) {
+      const tick = play.state?.tick
       const away = turning.get()
       play.step((place) => {
         if (away) return { down: [], sticks: {}, turned: true }
         const inputs = read()
         return inputs[place] ?? inputs[0] ?? { down: [], sticks: {} }
       }, menu && !away)
+      return tick !== undefined && !!play.state && play.state.tick > tick
     },
     // A frame can step several times. Requeue only after its last rollback drain.
     present() {

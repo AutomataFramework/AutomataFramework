@@ -1,3 +1,4 @@
+import type { Vector3D } from '@automataframework/core'
 import { plainMeshes3D } from '../surfaces/plain.ts'
 import type { GraphicsBackend3D } from '../gpu/index.ts'
 import type { BuiltScene3D, DrawList3D, FrameTargets3D, QualityTier3D, Shot3D } from '../draw/list.ts'
@@ -11,7 +12,9 @@ import {
   type LookPreset3D,
   type LookChanges3D,
 } from '../look/appearance-settings.ts'
+export type PlaceLamp3D = <Lamp extends { position3D: Vector3D }>(lamp: Lamp) => Lamp
 export type FramePipeline3D = {
+  prepareLights?(place: PlaceLamp3D): void
   environment?(light: import('../light/field.ts').LightField3D): void | Promise<void>
   contacts?(pools: readonly import('../draw/commands.ts').ContactPool3D[]): void
   lighting?: LookSettings3D['lighting']

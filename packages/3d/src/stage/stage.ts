@@ -17,6 +17,7 @@ import { openBackend3D } from './open.ts'
 import { liveFigures3D } from '../figure-draw/prepare.ts'
 import { draws } from '../figure-draw/submit.ts'
 import { loadFigureDraws3D } from '../figure-draw/figures.ts'
+import { lampAt } from '../motion/motion.ts'
 import { commands3D } from '../draw/commands.ts'
 import { frameDraws3D, type FrameDraws3D } from './frame.ts'
 import { drawing3D } from '../draw/draw.ts'
@@ -218,6 +219,7 @@ export async function openSurface3D(
         fit(...box)
       }
       begin()
+      look.prepareLights?.((lamp) => lampAt(renderer, lamp))
     },
     present() {
       listenFromShot3D(renderer, drawing.shot)

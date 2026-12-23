@@ -42,8 +42,13 @@ export function drawEntities2D(simulation: SimulationView, renderer: Renderer): 
     const picture = entity.get(sprite2D)
     if (picture !== undefined)
       drawSprite2D(renderer, picture.id, entity, {
-        scale: picture.scale,
-        rotation: picture.rotation,
+        // Several ticks can pass between draws. Each snapshot needs the current trait.
+        get scale() {
+          return entity.get(sprite2D)?.scale ?? picture.scale
+        },
+        get rotation() {
+          return entity.get(sprite2D)?.rotation ?? picture.rotation
+        },
         flipX: picture.flipX,
         alpha: picture.alpha,
         ...(picture.frame >= 0 ? { frame: picture.frame } : {}),

@@ -6,7 +6,7 @@ const key = Symbol('fixture renderer')
 export function fixtureRenderer(renderer?: Renderer) {
   const slot = partOf(key, () => {
     const commands = frameCommands3D()
-    return { current: { shared: () => commands } as unknown as Renderer }
+    return { current: { shared: () => commands, previous: () => undefined, tickProgress: 1 } as unknown as Renderer }
   })
   if (renderer) slot.current = renderer
   return slot.current

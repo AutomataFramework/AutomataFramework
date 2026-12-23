@@ -93,7 +93,7 @@ export function createSession<GameState>(
   const newest = (): string | undefined => saves.playable().toSorted((a, b) => b.savedAt - a.savedAt)[0]?.slot
 
   let current = begin(1)
-  const drawGame = () => provide(own, () => stage.draw(game, current))
+  const drawGame = (progress = 1) => provide(own, () => stage.draw(game, current, progress))
   const rounds = keepRounds({
     game,
     own,
@@ -308,7 +308,8 @@ export function createSession<GameState>(
     load,
     /** Starts the loop: steps only while `playing()` says so; the screens above keep working when the game fails. */
     start(hooks: {
-      playing(): boolean
+      playing(consume?: boolean): boolean
+      replaying?(): boolean
       /** One tick of a replay, asked for each step of game time while the game itself does not play. */
       replay(): void
       /** How fast game time runs now (`speedOf`). */
@@ -319,21 +320,31 @@ export function createSession<GameState>(
     }) {
       return startLoop({
         speed: hooks.speed,
-        step(): void {
-          if (online?.play.state) {
-            online.step(() => feed.next(real), !hooks.playing())
-            if (online.play.state) current = set(online.play.state)
-            return
-          }
-          if (online?.play.dialog || run.reading() || !hooks.playing()) return hooks.replay()
-          const begun = performance.now()
-          advance()
-          stage.timeUpdate(performance.now() - begun)
-          if (current.outcome !== null) hooks.ended(current.outcome)
+        mode() {
+          if (run.reading()) return 'waiting'
+          if (online?.play.state) return online.play.state.outcome ? 'ended' : 'playing'
+          if (current.outcome) return 'ended'
+          return !online?.play.dialog && (hooks.playing(false) || hooks.replaying?.()) ? 'playing' : 'paused'
         },
-        draw(): void {
+        step() {
+          const state = online?.play.state ?? current
+          const frozen = state.tick < (state.pace?.frozenUntil ?? 0)
+          if (online?.play.state) {
+            const advanced = online.step(() => feed.next(real), !hooks.playing())
+            if (online.play.state) current = set(online.play.state)
+            if (!advanced) return 'waiting'
+          } else if (hooks.replaying?.()) hooks.replay()
+          else if (hooks.playing()) {
+            const begun = performance.now()
+            advance()
+            stage.timeUpdate(performance.now() - begun)
+            if (current.outcome !== null) hooks.ended(current.outcome)
+          }
+          if (frozen) return 'frozen'
+        },
+        draw(progress): void {
           takeChanges()
-          if (ready === undefined) drawGame() // a ready pick is not shown until its press (9-p)
+          if (ready === undefined) drawGame(reloadDue ? 1 : progress) // a ready pick is not shown until its press (9-p)
           pointer.show(hooks.playing)
           online?.present()
           hooks.drawn()

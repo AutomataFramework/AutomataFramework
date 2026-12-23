@@ -1,4 +1,5 @@
 import {
+  Events,
   type Simulation,
   type World,
   checkpoint,
@@ -84,6 +85,7 @@ export function updateLevels(
     if (canAutosave(state)) checkpoint(simulation)
   }
   if (!swap) return null
+  simulation.trigger(Events.teleported, undefined)
   const { swapAt: _swap, doneAt: _done, ...destination } = change
   return destination
 }

@@ -58,6 +58,7 @@ export function makeRun<GameState>(
   const own = legacy ?? createContext()
   const { schedule, observers, own: track } = planOf(plan)
   let state = initial
+  let continuity = 0
   let status: 'ready' | 'running' | 'shut down' | 'destroyed' = 'ready'
   function check() {
     if (status === 'shut down' || status === 'destroyed') throw Error(`Simulation "${plan.id}" is ${status}.`)
@@ -154,6 +155,7 @@ export function makeRun<GameState>(
     },
     trigger(event, payload, target) {
       check()
+      if (event === Events.teleported || event === Events.contentReloaded) continuity++
       for (const observer of observers)
         if (observer.event === event) synchronous(observer.run(simulation, payload, target), event.name)
     },
@@ -169,6 +171,12 @@ export function makeRun<GameState>(
   const untrack = track(simulation)
   own.parts.set(active, simulation)
   const run = {
+    invalidate() {
+      continuity++
+    },
+    get continuity() {
+      return continuity
+    },
     beginTick: store.beginTick,
     clearEffects: store.clear,
     has(key: EffectKey<unknown>) {

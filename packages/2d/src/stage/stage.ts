@@ -36,7 +36,7 @@ export function module2D(options: ModuleOptions2D = {}): Module {
         .shared(stage2D)
         .systems({
           onPrepare: [
-            group('begin 2D', [(simulation, renderer) => beginFrame(renderer, simulation)], { before: ['*'] }),
+            group('begin 2D', [(_simulation, renderer) => beginFrame(renderer)], { before: ['*'] }),
             drawSet2D,
           ],
           onDraw: [group('present 2D', [present], { after: ['*'] })],

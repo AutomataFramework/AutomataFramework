@@ -3,7 +3,7 @@ import { runOf } from '../simulation/run.ts'
 import { renderFrame } from '../simulation/renderer.ts'
 import { setInputs } from '../simulation/input.ts'
 import { type Command, type Context, context } from '../world/context.ts'
-import { type Game, type Inputs, type State, type Playable, playable, gameRun } from './game.ts'
+import { type Game, type Inputs, type State, type Playable, playable, gameRun, sampleTick } from './game.ts'
 import { updatePlayers } from './players.ts'
 import { beforeTick, checking, recordChanges as record } from '../schedule/changes.ts'
 import { runGroup, synchronous } from '../schedule/system-groups.ts'
@@ -77,6 +77,7 @@ export function step<GameState>(
       for (const { id } of state.players) if (game.holds(state, id)) (held ??= [])[id] = true
     }
     const run = gameRun(game, state)
+    if (!state.outcome) game[sampleTick]?.(run.simulation)
     run.beginTick()
     setInputs(own, inputs, held)
     const { seen } = own
@@ -118,7 +119,12 @@ export function drawFrame(
   milliseconds?: number,
   tickProgress?: number,
 ): void
-export function drawFrame<GameState>(game: Playable<GameState>, state: State<GameState>): void
+export function drawFrame<GameState>(
+  game: Playable<GameState>,
+  state: State<GameState>,
+  milliseconds?: number,
+  tickProgress?: number,
+): void
 export function drawFrame<GameState>(
   source: Playable<GameState> | Simulation<GameState>,
   given: State<GameState> | Renderer,
@@ -128,7 +134,7 @@ export function drawFrame<GameState>(
   const game = 'plan' in source ? source : playable(source)
   if ('plan' in game) return renderFrame(game, given as Renderer, milliseconds, tickProgress)
   const state = given as State<GameState>
-  synchronous(game.draw?.(state), 'game.draw')
+  synchronous(game.draw?.(state, tickProgress), 'game.draw')
   if (!game.systems?.draw) return
   runGroup(game.systems, 'draw', state, context().seen, gameRun(game, state).simulation)
 }

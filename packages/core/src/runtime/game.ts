@@ -20,7 +20,7 @@ import { snapshotOf } from '../content-set/snapshot.ts'
 
 export type { Command, Inputs, PlayerInput } from '../world/context.ts'
 export type { Player, Start, State } from '../world/types.ts'
-/** The 3D factory still drives its own frame until it becomes a module. */
+/** The shell supplies progress only for live play. Captures show the newest tick. */
 export type OpenStage = (options: {
   manifest: Manifest
   pixelArt: boolean
@@ -29,11 +29,12 @@ export type OpenStage = (options: {
   read(path: string): Promise<Blob>
 }) => Promise<
   Stage & {
-    draw<GameState>(game: Playable<GameState>, state: State<GameState>): void
+    draw<GameState>(game: Playable<GameState>, state: State<GameState>, tickProgress?: number): void
     timeUpdate(ms: number): void
   }
 >
 
+export const sampleTick = Symbol('sample tick')
 const planKey = Symbol('definition plan')
 const adapters = Symbol('game definitions')
 export type Playable<GameState> =
@@ -52,7 +53,8 @@ export type Game<GameState> = {
   update(state: State<GameState>, inputs: Inputs, simulation: Simulation<GameState>): State<GameState>
   holds?(state: State<GameState>, player: number): boolean
   command?(state: State<GameState>, command: Command, player: number, simulation: Simulation<GameState>): void
-  draw?(state: State<GameState>): void
+  readonly [sampleTick]?: (simulation: Simulation<GameState>) => void
+  draw?(state: State<GameState>, tickProgress?: number): void
   /**
    * The game's systems, in groups the framework runs (`start`, then each tick `input`, `update` and `late`, and `draw`
    * each frame). Make each entry with `set`. `update` above runs after the `update` group.
@@ -97,8 +99,9 @@ export function gameFromPlan<GameState>(
     update: (state) => state,
     ...(definition.systems && { systems: definition.systems }),
     ...(renderer && {
-      draw(state) {
-        renderFrame(active(state).simulation, renderer, 0, 1, false)
+      [sampleTick]: renderer.beforeTick,
+      draw(state, progress = 1) {
+        renderFrame(active(state).simulation, renderer, 0, progress, false)
       },
     }),
     ...(definition.command && {
@@ -153,8 +156,9 @@ export function newState<GameState>(source: Playable<GameState>, given: Start): 
  */
 export function runReload<GameState>(source: Playable<GameState>, state: State<GameState>): void {
   const game = playable(source)
-  if (!game.systems?.reload) return
-  runGroup(game.systems, 'reload', state, [], gameRun(game, state).simulation)
+  const run = gameRun(game, state)
+  run.invalidate()
+  if (game.systems?.reload) runGroup(game.systems, 'reload', state, [], run.simulation)
 }
 
 export const win = (simulation: Simulation): void => {

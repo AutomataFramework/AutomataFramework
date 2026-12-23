@@ -1,4 +1,4 @@
-import type { FramePipeline3D } from '../../stage/pipeline.ts'
+import type { FramePipeline3D, PlaceLamp3D } from '../../stage/pipeline.ts'
 import {
   filters3D,
   type LookSettings3D,
@@ -93,6 +93,9 @@ export function modernPipeline3D(initial: ModernLookOptions3D = {}) {
     ...pipeline,
     id: 'modern' as const,
     lighting: 'physical' as const,
+    prepareLights(place: PlaceLamp3D) {
+      if (options.points) settings.points = options.points.map(place)
+    },
     contacts(pools: NonNullable<ModernSettings3D['contactPools']>) {
       settings.contactPools = options.contactPools ? [...options.contactPools, ...pools] : pools
     },

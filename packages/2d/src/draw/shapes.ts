@@ -1,8 +1,8 @@
 import { type Renderer, length2D } from '@automataframework/core'
 import type { Texture } from 'pixi.js'
-import type { Drawn2D } from '../renderer/position.ts'
+import { type Drawn2D, placeOf } from '../renderer/position.ts'
 import { paintOf } from '../renderer/color.ts'
-import { placeOf, nextSprite, started } from '../renderer/renderer.ts'
+import { nextSprite, started } from '../renderer/renderer.ts'
 
 // A rectangle, a circle and a line are each a white picture, stretched and coloured, so they come from the same pool
 // as the sprites and are drawn in the order they were called.
@@ -57,9 +57,18 @@ export function drawRect2D(
   const { pixi, counter } = started(renderer)
   const [at, width, height, color = '#ffffff'] =
     typeof args[3] === 'number'
-      ? ([{ x: args[0] as number, y: args[1], rotation: 0 }, args[2], args[3], args[4]] as const)
+      ? ([{ x: args[0] as number, y: args[1], rotation: 0, scale: 1 }, args[2], args[3], args[4]] as const)
       : ([placeOf(renderer, args[0] as Drawn2D), args[1], args[2], args[3]] as const)
-  shape(renderer, pixi.Texture.WHITE, color, at.x + width / 2, at.y + height / 2, width, height, at.rotation)
+  shape(
+    renderer,
+    pixi.Texture.WHITE,
+    color,
+    at.x + (width * at.scale) / 2,
+    at.y + (height * at.scale) / 2,
+    width * at.scale,
+    height * at.scale,
+    at.rotation,
+  )
   counter.count('rect')
 }
 
@@ -71,9 +80,9 @@ export function drawCircle2D(
 ): void {
   const [at, radius, color = '#ffffff'] =
     typeof args[2] === 'number'
-      ? ([{ x: args[0] as number, y: args[1] }, args[2], args[3]] as const)
+      ? ([{ x: args[0] as number, y: args[1], scale: 1 }, args[2], args[3]] as const)
       : ([placeOf(renderer, args[0] as Drawn2D), args[1], args[2]] as const)
-  shape(renderer, circle(renderer), color, at.x, at.y, radius * 2, radius * 2)
+  shape(renderer, circle(renderer), color, at.x, at.y, radius * 2 * at.scale, radius * 2 * at.scale)
   started(renderer).counter.count('circle')
 }
 

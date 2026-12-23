@@ -22,9 +22,9 @@ export function debugGate(holders: PauseHolders, waiting: () => boolean, online:
     stepOnce() {
       oneTick = !waiting() && holders.free('debug') && holders.held.get().includes('debug')
     },
-    playing(ready: () => boolean) {
+    playing(ready: () => boolean, consume = true) {
       const go = oneTick
-      oneTick = false
+      if (consume) oneTick = false
       if (waiting() || !ready()) return false
       return online() || !holders.held.get().includes('debug') || go
     },
@@ -50,7 +50,7 @@ export function wireDebug(parts: {
   session.start = (hooks) =>
     start({
       ...hooks,
-      playing: () => gate.playing(hooks.playing),
+      playing: (consume) => gate.playing(hooks.playing, consume),
     })
   return {
     open: (reads: {

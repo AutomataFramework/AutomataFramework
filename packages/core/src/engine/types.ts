@@ -81,6 +81,13 @@ export type Renderer = RendererOptions & {
   readonly tickProgress: number
   readonly milliseconds: number
   beforeTick(simulation: Simulation | SimulationView): void
+  /** Track a drawn source by identity. A stable copy function separates different kinds of transform. */
+  previous<Source extends object | string | number, Value>(
+    source: Source,
+    copy: (source: Source) => Value,
+    identity?: object | string | number,
+  ): Value | undefined
+  readonly development: boolean
   shared<Value>(key: RendererKey<Value>): Value
   shutdown(): void
   destroy(): void

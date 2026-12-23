@@ -388,6 +388,7 @@ export function createNavigator(options: NavigationOptions) {
       loop = session.start({
         playing: () =>
           playing && (!!options.online?.play.state || (options.game.holders.free('debug') && !count.holds())),
+        replaying: () => view.get().kind === 'replay' && options.viewer.mode.get() === 'playing',
         replay: () => void (view.get().kind === 'replay' && options.viewer.step()),
         speed: options.speed,
         ended: (outcome) => send(outcome),

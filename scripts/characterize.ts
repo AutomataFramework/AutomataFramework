@@ -1,0 +1,39 @@
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { bakes } from './characterization/bakes.ts'
+import { compare } from './characterization/compare.ts'
+import { measure, withBuild } from './characterization/games.ts'
+import { journeys, publicApi } from './characterization/inventory.ts'
+
+const baseline = 'tests/characterization'
+const [mode, output] = process.argv.slice(2)
+if (mode === '--times' && output) {
+  const { chromium, times } = await withBuild((directory) => measure(directory, true))
+  writeFileSync(output, JSON.stringify({ chromium, platform: process.platform, times }, null, 2) + '\n')
+} else {
+  if (mode && mode !== '--record' && mode !== '--three')
+    throw Error('Use --record, --three, --times <path> or no arguments')
+  if (mode === '--record') mkdirSync(baseline, { recursive: true })
+  function check(name: string, result: unknown) {
+    const file = join(baseline, name + '.snap')
+    if (mode === '--record') writeFileSync(file, JSON.stringify(result, null, 2) + '\n')
+    else compare(name, JSON.parse(readFileSync(file, 'utf8')), result)
+    console.log(name, mode === '--record' ? 'recorded' : 'matched')
+  }
+  await withBuild(async (directory) => {
+    for (let run = 1; run <= (mode === '--three' ? 3 : 1); run++) {
+      console.log('Characterization run ' + run)
+      check('api', publicApi())
+      check('journeys', journeys())
+      const { digests, stamps } = bakes(directory)
+      check('digests', digests)
+      check('stamps', stamps)
+      // oxlint-disable-next-line no-await-in-loop -- compare three sequential runs on the same build.
+      const { chromium, states, findings, frames, shaders } = await measure(directory, false)
+      check('states', states)
+      check('plain-data', findings)
+      check('frames', { chromium, frames })
+      check('shaders', shaders)
+    }
+  })
+}

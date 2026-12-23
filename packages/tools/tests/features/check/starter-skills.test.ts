@@ -334,8 +334,8 @@ test('nothing private, unfinished or local is in what a game is made with', () =
     expect(links, file).toEqual(
       file === skillPath('find-an-example')
         ? [
-            'https://github.com/AutomataFramework/AutomataFrameworkExamples',
-            'https://github.com/AutomataFramework/AutomataFramework/tree/main/packages/examples-3d',
+            'https://github.com/AutomataFramework/AutomataFrameworkExamples/tree/af90997bd204809639cee6edda1e0f3afa1d4262',
+            'https://github.com/AutomataFramework/AutomataFramework/tree/bcb4c2d10814911b2217d757e7f66a56bd5ec245/packages',
           ]
         : [],
     )

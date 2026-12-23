@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import config from '../../playwright.config.ts'
 import {
   alone,
   defaultWorkers,
@@ -34,8 +35,6 @@ const packages: Record<string, PackageJson> = Object.fromEntries(
   ]),
 )
 
-// Every browser spec on disk, on the profiles playwright.config.ts gives it: small-phone runs every spec, the shell's
-// journeys and the newcomer journey also run on tablet and computer, look and moves on phone-webkit.
 function specFiles(folder: string): string[] {
   return readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {
     const path = join(folder, entry.name)
@@ -45,24 +44,18 @@ function specFiles(folder: string): string[] {
 }
 const packagesRoot = join(root, 'packages')
 const files = specFiles(packagesRoot).map((path) => relative(packagesRoot, path).replaceAll(sep, '/'))
-const pairs: Pair[] = files.flatMap((file) => {
-  const projects = ['small-phone']
-  if (/^shell\/tests\/journeys\/(look|moves)\.spec\.ts$/.test(file)) projects.push('phone-webkit')
-  else if (file === '3d/tests/features/blockout.spec.ts') projects.push('computer')
-  else if (
-    file === '3d/tests/features/stage.spec.ts' ||
-    file === '3d/tests/features/shoulder.spec.ts' ||
-    file.startsWith('sample-3d/tests/journeys/') ||
-    file.startsWith('characters-3d/') ||
-    file.startsWith('examples-3d/') ||
-    file.startsWith('worlds/tests/journeys/') ||
-    file === 'physics/tests/journeys/physics.spec.ts' ||
-    file.startsWith('shell/tests/journeys/') ||
-    file === 'tools/tests/journeys/newcomer.spec.ts'
-  )
-    projects.push('tablet', 'computer')
-  return projects.map((project) => ({ project, file }))
-})
+// Use the same project filters as Playwright so deleted files and profiles cannot keep stale weights.
+function matches(file: string, patterns: typeof config.testMatch) {
+  const list = Array.isArray(patterns) ? patterns : [patterns]
+  return list.some((pattern) => (typeof pattern === 'string' ? new Bun.Glob(pattern).match(file) : pattern?.test(file)))
+}
+const pairs: Pair[] = files.flatMap((file) =>
+  config
+    .projects!.filter(
+      (project) => matches(file, project.testMatch ?? config.testMatch) && !matches(file, project.testIgnore),
+    )
+    .map((project) => ({ project: project.name!, file })),
+)
 const keys = pairs.map(pairKey).toSorted()
 const isAloneKey = (key: string) => (key.split(' › ')[1] ?? '') in alone
 
@@ -712,10 +705,15 @@ describe('filled by the replay: never worse, and the same everywhere (AC2)', () 
 })
 
 describe('browser timing baseline', () => {
+  const baseline: Record<string, number> = JSON.parse(
+    readFileSync(join(root, 'scripts/browser-times-baseline.json'), 'utf8'),
+  )
+  const baselineKeys = Object.keys(baseline)
+
   test('finite recordings win, including zero, without changing either input', () => {
     const recorded = Object.freeze({ current: 3, zero: 0, newPair: 7, invalid: Number.NaN, infinite: Infinity })
-    const baseline = Object.freeze({ current: 12, zero: 10, missing: 9, invalid: 8, infinite: 6 })
-    expect(mergeTimes(recorded, baseline)).toEqual({
+    const fallback = Object.freeze({ current: 12, zero: 10, missing: 9, invalid: 8, infinite: 6 })
+    expect(mergeTimes(recorded, fallback)).toEqual({
       current: 3,
       zero: 0,
       missing: 9,
@@ -723,22 +721,34 @@ describe('browser timing baseline', () => {
       infinite: 6,
       newPair: 7,
     })
-    expect(mergeTimes({}, baseline)).toEqual(baseline)
+    expect(mergeTimes({}, fallback)).toEqual(fallback)
     expect(mergeTimes({ invalid: Number.NaN }, {})).toEqual({})
   })
 
-  test('the 333 pairs from run 51096058096 have sorted keys and positive integer milliseconds', () => {
-    const baseline = JSON.parse(readFileSync(join(root, 'scripts/browser-times-baseline.json'), 'utf8')) as Record<
-      string,
-      number
-    >
-    const baselineKeys = Object.keys(baseline)
-    expect(baselineKeys).toHaveLength(333)
+  test('the 332 remaining pairs from run 51172477310 have sorted keys and positive integer milliseconds', () => {
+    expect(baselineKeys).toHaveLength(332)
     expect(baselineKeys).toEqual(baselineKeys.toSorted())
     for (const [key, time] of Object.entries(baseline)) {
+      expect(keys).toContain(key)
       expect(key).toMatch(/^\[[\w-]+\] › [\w./-]+\.spec\.ts$/)
       expect(Number.isSafeInteger(time) && time > 0).toBe(true)
     }
+  })
+
+  test('the full baseline fits ten shards including the single-worker phase', () => {
+    // Playwright lists a file when the first project that includes it runs.
+    // Computer-only live-content therefore follows the files shared with the phone.
+    const projects = ['small-phone', 'tablet', 'computer', 'phone-webkit']
+    const listed = projects.flatMap((project) => baselineKeys.filter((key) => key.startsWith(`[${project}] › `)))
+    const listedFiles = new Set(listed.map((key) => key.split(' › ')[1]!))
+    const baselineOrder = projects.flatMap((project) =>
+      [...listedFiles].map((file) => pairKey({ project, file })).filter((key) => key in baseline),
+    )
+    const pieces = pack(baselineKeys, baseline, 10, { order: baselineOrder })
+    expect(pieces).toHaveLength(10)
+    expect(pieces.flat().toSorted()).toEqual(baselineKeys)
+    for (const piece of pieces)
+      expect(estimate(piece, baselineOrder, baseline, defaultWorkers)).toBeLessThan(34 * 60_000)
   })
 })
 
@@ -784,8 +794,29 @@ describe('better on the real times of one run (AC3)', () => {
 
 describe('two workers, and the tests that must run alone', () => {
   test('the alone list names real spec files, each with its flaky record', () => {
-    for (const name of ['looks', 'physics', 'pose', 'troupe'])
+    for (const name of [
+      'camera',
+      'figure',
+      'looks',
+      'modern',
+      'orbit',
+      'physics',
+      'pose',
+      'props',
+      'sectors',
+      'troupe',
+      'world',
+    ])
       expect(alone[`examples-3d/${name}/tests/${name}.spec.ts`]).toBe('2026-12-22-swiftshader-3d-two-workers.md')
+    for (const file of [
+      'camera/tests/controls',
+      'capsule/tests/replay',
+      'looks/tests/presets',
+      'modern/tests/switch',
+      'orbit/tests/rendering',
+      'pose/tests/reach',
+    ])
+      expect(alone[`examples-3d/${file}.spec.ts`]).toBe('2026-12-22-swiftshader-3d-two-workers.md')
     expect(alone['vintage-3d/tests/vintage-lights-shadows.spec.ts']).toBe('2026-12-22-swiftshader-3d-two-workers.md')
     expect(alone['vintage-3d/tests/vintage-surfaces.spec.ts']).toBe('2026-12-22-swiftshader-3d-two-workers.md')
     expect(Object.keys(alone)).toContain('shell/tests/journeys/menus.spec.ts')
@@ -808,7 +839,7 @@ describe('two workers, and the tests that must run alone', () => {
   })
 
   test('a piece with no alone file runs everything two at a time', () => {
-    const piece = specsOf('examples-3d').filter((key) => key.endsWith('/props.spec.ts'))
+    const piece = specsOf('2d')
     expect(piece.length).toBeGreaterThan(0)
     expect(splitAlone(piece)).toEqual({ together: piece, alone: [] })
   })

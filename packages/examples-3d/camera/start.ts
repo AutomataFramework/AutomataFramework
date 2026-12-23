@@ -3,7 +3,9 @@ import { expect, type Page } from '@playwright/test'
 export async function start(page: Page, firstVisit = true) {
   page.setDefaultTimeout(60000)
   const button = (name: string | RegExp) => page.getByRole('button', { name, exact: true })
-  await button(/^(Tap|Click) to try$/).tap()
+  // The first gesture starts the renderer. SwiftShader can still be compiling
+  // the scene after the button was actionable and the tap was dispatched.
+  await button(/^(Tap|Click) to try$/).tap({ timeout: 120000 })
   if (firstVisit) {
     await button('Settings').press('Enter')
     // Keep the render targets stable during pixel reads, including on software renderers.
@@ -25,9 +27,10 @@ export async function start(page: Page, firstVisit = true) {
     await page.evaluate(() => document.fonts.ready.then(() => true))
     expect(await keyboard.evaluate((line) => line.scrollWidth - line.clientWidth)).toBe(0)
   }
-  await button('Pause').tap()
+  // With splats active a live frame can block dispatch of both pause and resume.
+  await button('Pause').tap({ timeout: 120000 })
   const paused = await page.evaluate(() => window['__automata'].state().tick)
-  await button('Resume').tap()
+  await button('Resume').tap({ timeout: 120000 })
   await expect(button('Pause')).toBeVisible()
   await page.waitForFunction((tick) => window['__automata'].state().tick > tick, paused)
 }

@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { deviceCanBuzz } from '../../../src/features/page/buzz.ts'
+import { deviceCanBuzz } from '../../../src/page/buzz.ts'
 
 const device = (vibrate: boolean, coarse: boolean) => ({
   navigator: (vibrate ? { vibrate: () => true } : {}) as unknown as Navigator,

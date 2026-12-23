@@ -1,7 +1,7 @@
 import { test, expect } from 'bun:test'
-import { layouts, type Cue } from '../../../src/features/ring-layout/layout.ts'
-import { clear } from '../../../src/features/ring-room/room.ts'
-import { heardSounds } from '../../../src/features/heard-sounds/heard.ts'
+import { layouts, type Cue } from '../../../src/rings/layout.ts'
+import { clear } from '../../../src/rings/room.ts'
+import { heardSounds } from '../../../src/sound-marks/heard.ts'
 const stage = {
   bounds: { left: 0, right: 640, top: 0, bottom: 480 },
   controls: [],

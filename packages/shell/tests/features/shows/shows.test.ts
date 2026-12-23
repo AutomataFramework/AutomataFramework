@@ -1,8 +1,8 @@
 // Step 8: which rows of a screen show. Criterion 10 (`has-replay` reads whether a finished round is kept, never the
 // saves) and criterion 17 (`has-buttons`; a drop-down none of whose rows show is not shown).
 import { expect, test } from 'bun:test'
-import type { Item } from '../../../src/features/formats/formats.ts'
-import { type Now, deviceShows, shows } from '../../../src/features/shows/shows.ts'
+import type { Item } from '../../../src/formats/screen-schemas.ts'
+import { type Now, deviceShows, shows } from '../../../src/frames/shows.ts'
 
 const now = (more: Partial<Now> = {}): Now => ({
   has: { keys: true, pad: false, touch: false },

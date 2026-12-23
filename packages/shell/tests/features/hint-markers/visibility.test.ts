@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { markerSpots } from '../../../src/features/hint-markers/markers.ts'
+import { markerSpots } from '../../../src/action-hints/markers.ts'
 
 test('a hidden projection leaves no ring or hit target and keeps the next marker tied to its own action', () => {
   const things = [0, 1].map((first) => ({ first, at: { x: first, y: 1 }, hints: [], name: undefined }))

@@ -36,8 +36,8 @@ import {
   win,
 } from '@automataframework/core'
 import { takeCues } from '@automataframework/core/browser'
-import { createEvents } from '../../../src/features/bus/bus.ts'
-import { createSession } from '../../../src/features/play/session.ts'
+import { createEvents } from '../../../src/events/bus.ts'
+import { createSession } from '../../../src/play/session.ts'
 
 // Step 5: the play session counts play time (criterion 1), takes a picture with each save (2), saves the Autosave at a
 // checkpoint and never on pause (13b, D6, D7), saves by hand into Save 1 to 3 (13), deletes (13a) and keeps whether

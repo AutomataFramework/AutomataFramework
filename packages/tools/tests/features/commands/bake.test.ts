@@ -1,4 +1,4 @@
-import { modelProblems, scenesFor } from '../../../src/features/check/models.ts'
+import { modelProblems, scenesFor } from '../../../src/check-models/models.ts'
 import { afterEach, expect, test } from 'bun:test'
 import { existsSync, mkdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'

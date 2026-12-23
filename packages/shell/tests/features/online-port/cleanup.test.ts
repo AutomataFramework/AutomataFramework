@@ -1,5 +1,5 @@
 import { expect, mock, test } from 'bun:test'
-import { openRoomPort } from '../../../src/features/online-port/port.ts'
+import { openRoomPort } from '../../../src/online/port.ts'
 
 function signal() {
   const handlers = new Set<() => void>()

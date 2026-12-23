@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
-import { formatKinds, type PageFile } from '../../../src/features/formats/formats.ts'
-import { loadingArtFor } from '../../../src/features/loading-art/loading-art.ts'
+import { formatKinds, type PageFile } from '../../../src/formats/screen-schemas.ts'
+import { loadingArtFor } from '../../../src/loading/art/loading-art.ts'
 
 test('B29: loading art prefers the saved level, the episode, the page, then nothing', () => {
   const page = formatKinds['page']!.parse({

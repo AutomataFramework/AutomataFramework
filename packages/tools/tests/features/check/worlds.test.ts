@@ -2,8 +2,8 @@ import { expect, test } from 'bun:test'
 import { mkdtempSync, mkdirSync, symlinkSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { scenesFor } from '../../../src/features/check/models.ts'
-import { worldsFor } from '../../../src/features/check/worlds.ts'
+import { scenesFor } from '../../../src/check-models/models.ts'
+import { worldsFor } from '../../../src/check-models/worlds.ts'
 
 test('worlds is optional and loaded beside the game without physics', async () => {
   const cwd = mkdtempSync(join(tmpdir(), 'worlds-'))

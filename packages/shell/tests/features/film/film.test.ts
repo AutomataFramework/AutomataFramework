@@ -3,9 +3,9 @@
 // is walked in `save-replay.spec.ts`.
 import { type Context, createContext, hasListener3D, listenFrom3D, provide } from '@automataframework/core'
 import { expect, test } from 'bun:test'
-import type { Files } from '../../../src/features/host/host.ts'
-import { createFilm } from '../../../src/features/film/film.ts'
-import { type ReplayPort, createViewer } from '../../../src/features/replay/viewer.ts'
+import type { Files } from '../../../src/host/host.ts'
+import { createFilm } from '../../../src/film/film.ts'
+import { type ReplayPort, createViewer } from '../../../src/replay/viewer.ts'
 
 type Saved = { file: Blob; name: string }
 /** A stand-in for one of the encoder's parts that the film only hands on. */

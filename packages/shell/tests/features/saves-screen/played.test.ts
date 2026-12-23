@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { playedWords } from '../../../src/features/saves-screen/played.ts'
+import { playedWords } from '../../../src/saves/saves-screen/played.ts'
 
 // 60 ticks are a second; rounded down, so 59 s is still under a minute.
 const second = 60

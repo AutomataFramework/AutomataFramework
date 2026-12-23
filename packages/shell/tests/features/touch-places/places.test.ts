@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import { distance2D } from '@automataframework/core'
-import { touchSizes } from '../../../src/features/settings/settings.ts'
+import { touchSizes } from '../../../src/settings/settings.ts'
 import {
   type Box,
   type BoxShape,
@@ -20,7 +20,7 @@ import {
   stickPx,
   thumbRoom,
   touchActions,
-} from '../../../src/features/touch-places/places.ts'
+} from '../../../src/touch-layout/places.ts'
 
 const action = (id: string, kind: 'button' | 'stick') => ({ id, label: id, kind, keys: [], pad: [] })
 const withButtons = (count: number) => [

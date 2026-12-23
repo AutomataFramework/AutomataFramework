@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { type FontFile, type Pack, createFetcher } from '../../../src/features/letters/fetch.ts'
+import { type FontFile, type Pack, createFetcher } from '../../../src/words/fetch.ts'
 
 const fonts: FontFile[] = [
   {

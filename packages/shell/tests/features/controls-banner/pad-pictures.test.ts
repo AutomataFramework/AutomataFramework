@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
-import { padPicture } from '../../../src/features/pad-pictures/pad-pictures.ts'
+import { padPicture } from '../../../src/hints/pad-pictures.ts'
 
 const english = JSON.parse(readFileSync(`${import.meta.dir}/../../../messages/en.json`, 'utf8')) as Record<
   string,

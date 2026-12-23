@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { testShell } from '../../../../../tests/lib/test-shell.ts'
 import { chromium } from 'playwright-core'
 import * as resolver from '../../../src/lib/beside.ts'
-import { scenesFor } from '../../../src/features/check/models.ts'
+import { scenesFor } from '../../../src/check-models/models.ts'
 import { loadCommands } from '../../../src/index.ts'
 import { cli, mcp, toolNames, templateGame } from '../../lib/tools.ts'
 

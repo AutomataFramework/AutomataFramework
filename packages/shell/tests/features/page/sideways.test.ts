@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { needsTurning } from '../../../src/features/page/sideways.ts'
+import { needsTurning } from '../../../src/page/sideways.ts'
 
 const upright = { width: 360, height: 640, coarse: true }
 

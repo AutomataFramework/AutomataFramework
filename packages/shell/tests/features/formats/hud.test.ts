@@ -1,6 +1,6 @@
 // Step 10a, criteria 12 and 13: a HUD item may be a count of pictures, and a text item may show time or a number.
 import { expect, test } from 'bun:test'
-import { hudSchema } from '../../../src/features/formats/formats.ts'
+import { hudSchema } from '../../../src/formats/screen-schemas.ts'
 
 const hud = (...items: unknown[]) => hudSchema.safeParse({ format: 1, id: 'hud', kind: 'hud', items })
 const at = { shows: 'game.hearts', label: 'hearts', where: 'top-left' } as const

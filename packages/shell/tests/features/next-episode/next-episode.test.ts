@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import type { Episodes } from '@automataframework/core'
-import { nextEpisodeScreen } from '../../../src/features/next-episode/next-episode.ts'
+import { nextEpisodeScreen } from '../../../src/round/next-episode.ts'
 
 const file: Episodes = {
   format: 1,

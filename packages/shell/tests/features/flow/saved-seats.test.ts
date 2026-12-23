@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import { createSaves, hashState, type State } from '@automataframework/core'
-import { savedSeats } from '../../../src/features/flow/saved-seats.ts'
+import { savedSeats } from '../../../src/round/saved-seats.ts'
 
 test('saved devices travel with the slot outside the hashed state, including gaps and old saves', () => {
   const data = new Map<string, string>()

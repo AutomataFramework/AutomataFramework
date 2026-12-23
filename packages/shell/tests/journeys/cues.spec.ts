@@ -596,7 +596,7 @@ test('CUT-41: HoldRing matches the hint ring', async ({ page }) => {
       `
       import { mount } from 'svelte'
       import { HoldRing } from '@automataframework/shell/kit'
-      import Ring from '../../../../src/features/hint-look/Ring.svelte'
+      import Ring from '../../../../src/hint-look/Ring.svelte'
       for (const share of [0, 0.5, 1]) {
         for (const component of [HoldRing, Ring]) {
           const target = document.createElement('div')

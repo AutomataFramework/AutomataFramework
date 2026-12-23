@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { speedOf } from '../../../src/features/speed/speed.ts'
+import { speedOf } from '../../../src/round/speed.ts'
 
 // Step 8 criterion 7: one place works out the speed the game runs at, in play and in a replay.
 

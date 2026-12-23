@@ -5,7 +5,7 @@ import { expect, test } from 'bun:test'
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 
-const features = join(import.meta.dir, '../../../src/features')
+const features = join(import.meta.dir, '../../../src')
 const folders = ['screens', 'parts', 'loading', 'access']
 const parts = folders.flatMap((folder) =>
   readdirSync(join(features, folder))
@@ -56,7 +56,7 @@ test("no rule of the shell's own CSS gives a look to a class a screen part uses"
 
 // knip cannot see a Svelte part's markup, so it skips `theme/classes.ts` (knip.json); this test keeps the check.
 test('every look in theme/classes.ts is used by a part', async () => {
-  const names = Object.keys(await import('../../../src/features/theme/classes.ts'))
+  const names = Object.keys(await import('../../../src/theme/classes.ts'))
   const markup = readdirSync(features, { recursive: true })
     .filter((name) => String(name).endsWith('.svelte'))
     .map((name) => readFileSync(join(features, String(name)), 'utf8'))

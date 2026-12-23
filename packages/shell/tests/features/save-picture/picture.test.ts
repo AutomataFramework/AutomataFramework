@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { coverPart, pictureSize, takePicture } from '../../../src/features/save-picture/picture.ts'
+import { coverPart, pictureSize, takePicture } from '../../../src/saves/picture.ts'
 
 type Part = { left: number; top: number; width: number; height: number }
 

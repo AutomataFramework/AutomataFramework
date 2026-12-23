@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { slotPlace, slotTranslation } from '../../../src/features/clear-row/row.ts'
+import { slotPlace, slotTranslation } from '../../../src/hud-bar/row.ts'
 
 const phone = { left: 0, top: 0, right: 360, bottom: 463 }
 const pause = { left: 296, top: 15, right: 344, bottom: 63 }

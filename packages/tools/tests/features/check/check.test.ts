@@ -3,8 +3,8 @@ import { expect, test } from 'bun:test'
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { softColours, themeProblems } from '../../../src/features/check/contrast.ts'
-import { skillProblems } from '../../../src/features/check/skills.ts'
+import { softColours, themeProblems } from '../../../src/check-look/contrast.ts'
+import { skillProblems } from '../../../src/check-words/packages/skills.ts'
 import { cli, mcp, templateGame } from '../../lib/tools.ts'
 
 const write = (dir: string, file: string, value: unknown): void => {

@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { allCurved, shapePath, shapePoints, unitCorner } from '../../../src/features/theme/corner.ts'
+import { allCurved, shapePath, shapePoints, unitCorner } from '../../../src/theme/corner.ts'
 
 /** How far the corner's middle point sits from the square's own corner, in a corner scaled to 1 by 1: nearer 0 is squarer. */
 const middle = (k: number): number => {

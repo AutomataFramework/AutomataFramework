@@ -2,8 +2,8 @@ import { expect, test } from 'bun:test'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { cli, templateGame } from '../../lib/tools.ts'
-import { extensionsFor } from '../../../src/features/check/extensions.ts'
-import { content } from '../../../src/features/commands/content.ts'
+import { extensionsFor } from '../../../src/check-content/packages/extensions.ts'
+import { content } from '../../../src/export/content.ts'
 
 function game(extensions: string[], kind?: string, fields: object = {}) {
   const cwd = templateGame()

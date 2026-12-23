@@ -22,6 +22,15 @@ function folders(path: string) {
 }
 
 describe('primaryRoute', () => {
+  test('shell and tools sources and their feature tests open the test game', () => {
+    for (const path of [
+      'packages/shell/src/start/start.ts',
+      'packages/shell/tests/features/formats/page.test.ts',
+      'packages/tools/src/commands/registry.ts',
+      'packages/tools/tests/features/commands/registry.test.ts',
+    ])
+      expect(primaryRoute([path])).toBe('/')
+  })
   test('a blueprint change with a playable harbour opens the world first', () => {
     const route = primaryRoute(['packages/build-3d/src/index.ts', 'packages/examples-3d/world/src/main.ts'])
     expect(route).toBe('/world/')
@@ -50,6 +59,8 @@ describe('primaryRoute', () => {
       'physics/tests/fixtures/falling-boxes': 'physics',
       'worlds/tests/fixtures/harbour': 'world',
     }
+    expect(primaryRoute(['packages/tools/tests/journeys/starter-3d.spec.ts'])).toBe('/starter-3d/')
+    expect(primaryRoute(['packages/tools/tests/lib/install-3d.ts'])).toBe('/starter-3d/')
     expect(primaryRoute(['packages/3d/src/camera-modes/orbit.ts'])).toBe('/orbit/')
     expect(primaryRoute(['packages/3d/src/draw/beautify.ts'])).toBe('/looks/')
     expect(primaryRoute(['packages/extensions/src/sequences/steps.ts'])).toBe('/camera/')

@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { createFeel } from '../../../src/features/feel/feel.ts'
+import { createFeel } from '../../../src/feedback/feel/feel.ts'
 
 const full = { shakeStrength: 100, motion: 0, hitFlash: true } as const
 

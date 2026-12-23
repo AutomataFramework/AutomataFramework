@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import { createContext, motionLevel, provide, setMotion } from '@automataframework/core'
-import { createSettings } from '../../../src/features/settings/settings.ts'
-import { followMotion } from '../../../src/features/motion-port/motion.ts'
+import { createSettings } from '../../../src/settings/settings.ts'
+import { followMotion } from '../../../src/devices/motion.ts'
 
 test('CAM-30 motion follows the initial setting and each change once in the game context', () => {
   const settings = createSettings({ get: () => null, set() {}, remove() {} }, 'yard', ['en'], {

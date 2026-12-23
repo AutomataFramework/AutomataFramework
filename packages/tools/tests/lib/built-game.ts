@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { chromium } from 'playwright-core'
 import { buildGame } from '../../../shell/tests/lib/test-game.ts'
-import { isSoftware } from '../../src/features/browser/open.ts'
+import { isSoftware } from '../../src/play-commands/open.ts'
 import { templateGame } from './tools.ts'
 
 /**

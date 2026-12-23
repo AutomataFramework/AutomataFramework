@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import type { KeyValue } from '@automataframework/core'
-import { createSettings } from '../../../src/features/settings/settings.ts'
-import { createSafeStart } from '../../../src/features/startup/safe-start.ts'
+import { createSettings } from '../../../src/settings/settings.ts'
+import { createSafeStart } from '../../../src/startup/safe-start.ts'
 
 const mark = 'automata:game:start'
 const key = 'automata:game:settings'

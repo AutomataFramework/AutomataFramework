@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { compactLabel, roomIn } from '../../../src/features/touch-places/word.ts'
+import { compactLabel, roomIn } from '../../../src/touch-layout/word.ts'
 
 test('the label fits inside the circular border', () => {
   // An 80 px ring, a 16 px line: the circle inside the border is 76 px, 74.3 px wide at the line's edges, less 8.

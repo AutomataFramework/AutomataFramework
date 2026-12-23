@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { fitAboveBar } from '../../../src/features/fit/fit.ts'
+import { fitAboveBar } from '../../../src/display/fit.ts'
 
 /** A stage that fits as the 2d one does for a game of 640 by 360 that grows both ways, and remembers its last keep. */
 function fakeStage() {

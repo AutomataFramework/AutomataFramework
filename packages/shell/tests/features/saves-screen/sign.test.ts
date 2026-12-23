@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
-import { createEvents } from '../../../src/features/bus/bus.ts'
-import { createSavingSign } from '../../../src/features/saves-screen/sign.ts'
+import { createEvents } from '../../../src/events/bus.ts'
+import { createSavingSign } from '../../../src/saves/saves-screen/sign.ts'
 import { handClock } from '../../lib/hand-clock.ts'
 
 test('the sign shows the moment a save is written and stays 350 ms', () => {

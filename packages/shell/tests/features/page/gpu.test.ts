@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { softwareDrawing } from '../../../src/features/page/gpu.ts'
+import { softwareDrawing } from '../../../src/page/gpu.ts'
 
 test('software drawing is named by its renderer; an unknown or hidden name counts as a graphics card', () => {
   expect(softwareDrawing('ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)), SwiftShader driver)')).toBe(true)

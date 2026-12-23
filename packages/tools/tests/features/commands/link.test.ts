@@ -2,8 +2,8 @@ import { expect, test } from 'bun:test'
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { type Deps, makeLink as link } from '../../../src/features/commands/link.ts'
-import type { Io as Ctx } from '../../../src/features/commands/registry.ts'
+import { type Deps, makeLink as link } from '../../../src/export/link.ts'
+import type { Io as Ctx } from '../../../src/commands/registry.ts'
 import { cli, mcp } from '../../lib/tools.ts'
 
 const manifest = {

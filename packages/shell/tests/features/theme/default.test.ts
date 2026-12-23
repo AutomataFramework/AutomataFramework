@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
-import { softColours } from '../../../../tools/src/features/check/contrast.ts'
-import { lookOf, softLook } from '../../../src/features/theme/default.ts'
+import { softColours } from '../../../../tools/src/check-look/contrast.ts'
+import { lookOf, softLook } from '../../../src/theme/default.ts'
 
 test("the tools' copy of the Soft colours is the shell's own", () => {
   const { player: _player, ...own } = softLook.colours

@@ -8,7 +8,7 @@ test('neither importing the adapter nor running the demo loads the SDK', async (
     loads++
     return {}
   })
-  const { openRoomPort } = await import('../../../src/features/online-port/port.ts')
+  const { openRoomPort } = await import('../../../src/online/port.ts')
   expect(loads).toBe(0)
   const channel = crypto.randomUUID()
   const stop = hostSameBrowser(channel)
@@ -38,7 +38,7 @@ test('neither importing the adapter nor running the demo loads the SDK', async (
 test('a missing demo host wakes, times out and releases the port', async () => {
   const events: string[] = []
   const lost = Promise.withResolvers<void>()
-  const { openRoomPort } = await import('../../../src/features/online-port/port.ts')
+  const { openRoomPort } = await import('../../../src/online/port.ts')
   const port = openRoomPort(
     { sameBrowser: true, channel: crypto.randomUUID() },
     {

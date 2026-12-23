@@ -5,8 +5,8 @@ import { describe, expect, test } from 'bun:test'
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { changeOf, frameworkKinds, liveContent, lookAgainAfter } from '../../../src/features/live/plugin.ts'
-import { contentEvent } from '../../../src/features/live/event.ts'
+import { changeOf, frameworkKinds, liveContent, lookAgainAfter } from '../../../src/live/plugin.ts'
+import { contentEvent } from '../../../src/live/event.ts'
 import { shellKinds } from '../../../src/kinds.ts'
 
 /** A game folder with a few files listed, and one that is not. */

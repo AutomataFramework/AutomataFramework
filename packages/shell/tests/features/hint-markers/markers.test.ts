@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { hitBoxes } from '../../../src/features/hint-markers/markers.ts'
+import { hitBoxes } from '../../../src/action-hints/markers.ts'
 
 const picture = { left: 0, top: 0, right: 360, bottom: 463 }
 for (const distance of [39.1, 43.3, 44, 56])

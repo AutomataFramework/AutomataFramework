@@ -1,6 +1,6 @@
-import { playInput } from '../../../../shell/src/features/play-input/input.ts'
-import { startSettings } from '../../../../shell/src/features/startup/startup.ts'
-import { browserAsks } from '../../../../shell/src/features/settings/settings.ts'
+import { playInput } from '../../../../shell/src/play-input/input.ts'
+import { startSettings } from '../../../../shell/src/startup/startup.ts'
+import { browserAsks } from '../../../../shell/src/settings/settings.ts'
 import { yaw3D } from '../../../src/scene.ts'
 import {
   defaultBindings,

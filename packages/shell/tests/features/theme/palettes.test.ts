@@ -3,10 +3,10 @@
 // stands out, and the two players' colours still differ for the eyes each palette is for (Machado 2009, full strength).
 import { readFileSync } from 'node:fs'
 import { expect, test } from 'bun:test'
-import { playerDefaults } from '../../../../tools/src/features/check/contrast.ts'
-import { lookOf, playerColours, showPlayers } from '../../../src/features/theme/default.ts'
-import { signals } from '../../../src/features/signal-colours/signals.ts'
-import { paletteCount } from '../../../src/features/player-chip/palettes.ts'
+import { playerDefaults } from '../../../../tools/src/check-look/contrast.ts'
+import { lookOf, playerColours, showPlayers } from '../../../src/theme/default.ts'
+import { signals } from '../../../src/signal-colours/signals.ts'
+import { paletteCount } from '../../../src/local-input/palettes.ts'
 
 type Rgb = [number, number, number]
 type Colours = Record<string, string>
@@ -93,7 +93,7 @@ const tokens: Record<string, string> = {
   '--line': 'line',
   '--focus': 'focus',
 }
-const css = readFileSync(new URL('../../../src/features/screens/styles/levels.css', import.meta.url), 'utf8')
+const css = readFileSync(new URL('../../../src/screens/styles/levels.css', import.meta.url), 'utf8')
 /** A contrast level's block from `levels.css`, laid over `colours` as the page lays it (a `var()` reads what is under). */
 function withLevel(colours: Colours, level: number): Colours {
   if (level === 0) return colours

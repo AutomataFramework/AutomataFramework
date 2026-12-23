@@ -1,11 +1,11 @@
 import { test, expect } from 'bun:test'
 import { createContext, createFeed, release, type Inputs } from '@automataframework/core'
-import { createPauseHolders } from '../../../src/features/pause-holders/holders.ts'
-import { commandFeed } from '../../../src/features/play-input/commands.ts'
-import { speedOf } from '../../../src/features/speed/speed.ts'
-import { wheelInput } from '../../../src/features/wheel-input/wheel.ts'
-import { badgeClock, defaults } from '../../../src/features/hud-show/show.ts'
-import { createEvents } from '../../../src/features/bus/bus.ts'
+import { createPauseHolders } from '../../../src/events/holders.ts'
+import { commandFeed } from '../../../src/play-input/commands.ts'
+import { speedOf } from '../../../src/round/speed.ts'
+import { wheelInput } from '../../../src/play-input/wheel.ts'
+import { badgeClock, defaults } from '../../../src/frames/hud/show.ts'
+import { createEvents } from '../../../src/events/bus.ts'
 
 for (const online of [true, false]) {
   for (const play of ['slow', 'hold'] as const) {

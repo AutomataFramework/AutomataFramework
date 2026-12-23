@@ -2,8 +2,8 @@
 // the card (a second one replaces the first); a good version of that file takes the card away, another file's does not.
 import { expect, test } from 'bun:test'
 import type { Problem } from '@automataframework/core'
-import { heardChange } from '../../../src/features/live-card/client.ts'
-import { liveLanguages, liveWord } from '../../../src/features/live-card/words.ts'
+import { heardChange } from '../../../src/live/client.ts'
+import { liveLanguages, liveWord } from '../../../src/live/words.ts'
 
 /** A stand-in card: what it shows now. */
 function standInCard() {

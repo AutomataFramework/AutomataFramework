@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { type Device, watchDevice } from '../../../src/features/device/device.ts'
+import { type Device, watchDevice } from '../../../src/devices/device.ts'
 
 type Heard = (event: Event) => void
 

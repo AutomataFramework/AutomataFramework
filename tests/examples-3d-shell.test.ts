@@ -21,7 +21,7 @@ for (const entry of readdirSync(root, { withFileTypes: true })) {
     for (const file of readdirSync(join(folder, 'src'), { recursive: true, encoding: 'utf8' })) {
       if (!file.endsWith('.ts')) continue
       const source = read(join('src', file))
-      expect(source).not.toContain('shell/src/features/')
+      expect(source).not.toContain('shell/src/')
       expect(source).not.toMatch(/\bcreateElement\s*\(\s*['"](button|header|footer|nav)['"]/i)
     }
     for (const path of [
@@ -75,7 +75,7 @@ const messages = (words: Record<string, string>) =>
   Object.fromEntries(Object.entries(words).map(([name, word]) => [name, () => word]))
 
 test('games share the shell names for the keyboard and arrow keys', async () => {
-  const { createWords } = await import('../packages/shell/src/features/words/words.ts')
+  const { createWords } = await import('../packages/shell/src/words/words.ts')
   const shell = JSON.parse(readFileSync(join(root, '../shell/messages/en.json'), 'utf8'))
   const modern = JSON.parse(readFileSync(join(root, 'modern/messages/en.json'), 'utf8'))
   expect(modern).not.toHaveProperty('deviceDesk')

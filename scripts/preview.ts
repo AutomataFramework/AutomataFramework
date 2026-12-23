@@ -27,6 +27,8 @@ const routes = Object.entries({
   'scripts/check-base-figure-3d.': '/figure/',
   'scripts/prepare-base-figure-3d.': '/figure/',
   'packages/create-automata/template-3d/': '/starter-3d/',
+  'packages/tools/tests/journeys/starter-3d.spec.ts': '/starter-3d/',
+  'packages/tools/tests/lib/install-3d.ts': '/starter-3d/',
   'packages/examples-3d/seams/': '/seams/',
   'packages/3d/tests/features/figure-live/': '/seams/',
   'packages/3d/src/figure-draw/figures.ts': '/figure/',
@@ -101,14 +103,7 @@ const defaults = new Map([
 export function primaryRoute(changed: readonly string[], body = ''): string {
   const override = /^\s*<!-- automata-preview-route: (\/(?:[a-z0-9-]+\/)?) -->\s*$/m.exec(body)?.[1]
   if (override && override !== '/') return override
-  const paths = changed.map((path) =>
-    path.startsWith('packages/3d/') ||
-    path.startsWith('packages/physics/') ||
-    path.startsWith('packages/core/') ||
-    path.startsWith('packages/extensions/')
-      ? path
-      : path.replace('/tests/features/', '/src/features/').replace(/^tests\/scripts\//, 'scripts/'),
-  )
+  const paths = changed.map((path) => path.replace(/^tests\/scripts\//, 'scripts/'))
   const match = routes.find(([prefix]) => paths.some((path) => path.startsWith(prefix)))
   if (match && override !== '/') return match[1]
   let touches3D = false

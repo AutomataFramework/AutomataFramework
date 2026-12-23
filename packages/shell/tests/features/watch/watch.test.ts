@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import { atom } from 'nanostores'
-import { createViewer } from '../../../src/features/replay/viewer.ts'
-import { wireReplay } from '../../../src/features/watch/watch.ts'
+import { createViewer } from '../../../src/replay/viewer.ts'
+import { wireReplay } from '../../../src/display/watch-session.ts'
 
 // Leave the next frame pending so these tests see what the first draw will see.
 Object.assign(globalThis, { requestAnimationFrame: () => 1 })

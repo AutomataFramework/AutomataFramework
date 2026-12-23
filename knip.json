@@ -72,6 +72,6 @@
     "packages/art/src/pixels/core.ts": ["exports"],
     "packages/worlds/package.json": ["optionalPeerDependencies"],
     "packages/extensions/package.json": ["optionalPeerDependencies"],
-    "packages/shell/src/features/theme/classes.ts": ["exports"]
+    "packages/shell/src/theme/classes.ts": ["exports"]
   }
 }

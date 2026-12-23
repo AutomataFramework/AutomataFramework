@@ -1,4 +1,4 @@
-import type { Clock } from '../../src/features/notices/clock.ts'
+import type { Clock } from '../../src/dialogs/clock.ts'
 
 /**
  * The one clock a test moves by hand, for pop-ups, timed screens and the saving sign: `run(ms)` moves it on by `ms`

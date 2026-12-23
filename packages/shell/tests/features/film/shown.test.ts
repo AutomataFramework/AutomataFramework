@@ -12,8 +12,8 @@ import {
   fade,
 } from '@automataframework/core'
 import { takeCues } from '@automataframework/core/browser'
-import { frameSize } from '../../../src/features/frame-copy/copy.ts'
-import { createShownFrame } from '../../../src/features/shown-frame/shown.ts'
+import { frameSize } from '../../../src/film-layer/copy.ts'
+import { createShownFrame } from '../../../src/frames/shown.ts'
 
 test('G41: pixel art grows in whole steps, capped at 1920, and only video crops odd sizes', () => {
   for (const video of [false, true]) {

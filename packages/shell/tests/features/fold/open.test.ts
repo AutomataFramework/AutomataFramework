@@ -1,7 +1,7 @@
 // Step 8, criterion 18: which drop-down is open on each screen, and what a press on a heading does (one at a time,
 // all closed on a first visit, the last one opened open again on coming back in the same visit).
 import { expect, test } from 'bun:test'
-import { createFolds, foldOf, pressed } from '../../../src/features/fold/open.ts'
+import { createFolds, foldOf, pressed } from '../../../src/replay/fold/open.ts'
 
 test("a drop-down's heading reads as open or closed from its mark; anything else is not a heading", () => {
   expect(foldOf('open')).toBe('open')

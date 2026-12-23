@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test'
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { findKeys, scanFolder } from '../../../src/features/keys/find-keys.ts'
+import { findKeys, scanFolder } from '../../../src/check-content/find-keys.ts'
 
 // Built in pieces, so this file does not look like a leaked key to a scanner.
 const openAi = `sk-${'a1B2'.repeat(8)}`

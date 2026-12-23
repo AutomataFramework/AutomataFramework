@@ -2,10 +2,10 @@
 // that many filled pictures and the rest as outlines, or one picture and the number past 5 in all; it is read aloud as
 // its word and "2 of 3".
 import { expect, test } from 'bun:test'
-import { countLook, countOf } from '../../../src/features/hud-count/count.ts'
-import { chipName, chipText } from '../../../src/features/hud/chip.ts'
-import { readsGame, valuesOf } from '../../../src/features/hud-values/read-path.ts'
-import { createWords } from '../../../src/features/words/words.ts'
+import { countLook, countOf } from '../../../src/hud-bar/count.ts'
+import { chipName, chipText } from '../../../src/hud/chip.ts'
+import { readsGame, valuesOf } from '../../../src/hud/read-path.ts'
+import { createWords } from '../../../src/words/words.ts'
 import * as shell from '../../../compiled/messages.js'
 
 /** The shell's words, and the game's own word for its hearts. */

@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { followBack } from '../../../src/features/page/back.ts'
+import { followBack } from '../../../src/page/back.ts'
 
 /**
  * A stand-in page: a history of entries, a Back button, and the shell's steps as a number. `slow` is WebKit's way: a

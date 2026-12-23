@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { watchVersion } from '../../../src/features/page/version.ts'
+import { watchVersion } from '../../../src/page/version.ts'
 
 test('a changed automata.json says a new version is ready, once; a check that fails says nothing', async () => {
   let served = '{"a":1}'

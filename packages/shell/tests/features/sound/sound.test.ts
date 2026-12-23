@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { loudness, mix } from '../../../src/features/sound/sound.ts'
+import { loudness, mix } from '../../../src/sound/sound.ts'
 
 const decibels = (value: number): number => 20 * Math.log10(loudness(value))
 // No slider at 100 or 0, so a bus left linear (or left out of the curve) gives another number and fails.

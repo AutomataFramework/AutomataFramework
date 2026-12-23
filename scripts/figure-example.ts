@@ -2,7 +2,7 @@ import { automataBase3D } from '../packages/base-3d/src/index.ts'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { sourceHook } from './source-3d.ts'
-import { processModels } from '../packages/tools/src/features/check/bake.ts'
+import { processModels } from '../packages/tools/src/check-models/bake.ts'
 import type { Content } from '@automataframework/core'
 
 let ready: Promise<Content['manifest']> | undefined

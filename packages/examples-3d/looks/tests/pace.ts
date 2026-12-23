@@ -6,12 +6,17 @@ import type { Page } from '@playwright/test'
  */
 export async function paceFrames(page: Page) {
   await page.addInitScript(() => {
-    const fences = new Map<WebGL2RenderingContext, WebGLSync>()
+    const fences = new Map<WebGL2RenderingContext, WebGLSync | null>()
     const fence = (graphics: WebGL2RenderingContext) => {
+      if (graphics.isContextLost()) {
+        fences.set(graphics, null)
+        return
+      }
       const previous = fences.get(graphics)
       if (previous) graphics.deleteSync(previous)
-      fences.set(graphics, graphics.fenceSync(graphics.SYNC_GPU_COMMANDS_COMPLETE, 0)!)
-      graphics.flush()
+      const sync = graphics.fenceSync(graphics.SYNC_GPU_COMMANDS_COMPLETE, 0)
+      fences.set(graphics, sync)
+      if (sync !== null) graphics.flush()
     }
     const canvas = HTMLCanvasElement.prototype
     const { getContext } = canvas
@@ -26,15 +31,21 @@ export async function paceFrames(page: Page) {
       const submit = queue.submit
       queue.submit = function (buffers) {
         submit.call(this, buffers)
+        const pending = this.onSubmittedWorkDone()
         submissions++
-        void this.onSubmittedWorkDone().finally(() => submissions--)
+        const done = () => {
+          submissions--
+        }
+        void pending.then(done, done)
       }
     }
     const busy = () =>
       submissions > 0 ||
       [...fences].some(
         ([graphics, sync]) =>
-          !graphics.isContextLost() && graphics.getSyncParameter(sync, graphics.SYNC_STATUS) !== graphics.SIGNALED,
+          !graphics.isContextLost() &&
+          sync !== null &&
+          graphics.getSyncParameter(sync, graphics.SYNC_STATUS) === graphics.UNSIGNALED,
       )
 
     const request = requestAnimationFrame.bind(globalThis)
@@ -55,7 +66,7 @@ export async function paceFrames(page: Page) {
           reportError(error)
         }
       }
-      for (const graphics of fences.keys()) fence(graphics)
+      if (due.length > 0) for (const graphics of fences.keys()) fence(graphics)
       request(frame)
     }
     request(frame)

@@ -73,20 +73,25 @@ const game = core.defineGame<[], { status: string }>({
     onTick: [
       (simulation) => {
         const state = simulation.state
-        open.toggle()
+        open.toggle(simulation)
         tick++
-        if (core.wasPressed('walk')) depart()
+        if (core.wasPressed(simulation, 'walk')) depart()
         if (actor.walk.goal >= 0) {
           const { walk, position2D, speed } = walkerFor3D(actor, map, blockers, 3)
           followRoute2D(map, blockers, walk, position2D, speed)
           settleWalker3D(actor, map)
         }
-        const turns = scene.lookTurns3D(lookSpeed, scene.readLook3D(), scene.cameras3D().look, core.secondsFromTicks(1))
+        const turns = scene.lookTurns3D(
+          lookSpeed,
+          scene.readLook3D(simulation),
+          scene.cameras3D().look,
+          core.secondsFromTicks(1),
+        )
         for (const turn of Object.values(turns)) {
           yaw += (turn.x * Math.PI) / 180
           pitch = core.clamp(pitch + (turn.y * Math.PI) / 180, -0.47, 0.32)
         }
-        if (core.wasPressed('recenter')) yaw = pitch = lookSpeed.x = lookSpeed.y = 0
+        if (core.wasPressed(simulation, 'recenter')) yaw = pitch = lookSpeed.x = lookSpeed.y = 0
         const entity = [...simulation.entities.query(scene.pose3D)][0]!
         const angle = Math.atan2(actor.facing3D.x, actor.facing3D.z) / 2
         scene.placeFigure3D(entity, {

@@ -1,3 +1,4 @@
+import { testSimulation } from '../../../../../tests/lib/simulation.ts'
 import { test, expect } from 'bun:test'
 import {
   type Game,
@@ -27,6 +28,7 @@ const card = { id: 'hello', about: 'boat', lines: [line] }
 const file: DialogueFile = { format: 1, kind: 'dialogue', id: 'dock', cards: [card] }
 const clock = { tick: 9 }
 test('Code cards rank by specificity, priority, file and card order, and auto cards stay seen after loading', () => {
+  const simulation = testSimulation()
   const specific = { ...card, when: [flag] }
   const best = { ...specific, id: 'best', priority: 2 }
   const talker = createTalker(createRuleManager(), [
@@ -44,16 +46,16 @@ test('Code cards rank by specificity, priority, file and card order, and auto ca
   ])
   const memory = createRuleMemory()
   const talks = createTalks()
-  talker.update(clock, talks, memory)
+  talker.update(simulation, clock, talks, memory)
   expect(talkHolds(talks, 0)).toBe(false)
   setFlag(memory, 'paid', true)
-  talker.update(clock, talks, memory)
+  talker.update(simulation, clock, talks, memory)
   expect(talks.open[0]?.card).toBe('fog')
   expect(flagOf(memory, 'talk.dock.fog.seen')).toBe(true)
-  talker.next(clock, talks, memory)
+  talker.next(simulation, clock, talks, memory)
   const restored = JSON.parse(JSON.stringify(memory))
-  talker.update(clock, talks, restored)
-  expect(talker.start(clock, talks, restored, 'boat')).toBe(true)
+  talker.update(simulation, clock, talks, restored)
+  expect(talker.start(simulation, clock, talks, restored, 'boat')).toBe(true)
   expect(talks.open[0]).toMatchObject({ file: 'dock', card: 'best' })
 })
 const effect = (name: string) => ({ type: 'setFlag' as const, name, value: true })
@@ -96,22 +98,25 @@ manager.addRule({
   then: [{ type: 'custom', name: 'talk.start', params: { about: 'boat' } }],
 })
 test('Only the sender can advance their talk and choices recheck current facts', () => {
+  const simulation = testSimulation()
   const talks = createTalks(),
     memory = createRuleMemory()
   const who = { player: 1, subject: talks, tick: 1 }
-  expect(manager.command(memory, { name: 'talk.start', params: { about: 'boat' } }, who)).toBe(false)
-  expect(manager.command(memory, { name: 'talk.open', params: { file: 'dock', card: 'hello' } }, who)).toBe(false)
-  expect(manager.command(memory, { name: 'talk.say', params: { words: 'hello' } }, who)).toBe(false)
+  expect(manager.command(simulation, memory, { name: 'talk.start', params: { about: 'boat' } }, who)).toBe(false)
+  expect(manager.command(simulation, memory, { name: 'talk.open', params: { file: 'dock', card: 'hello' } }, who)).toBe(
+    false,
+  )
+  expect(manager.command(simulation, memory, { name: 'talk.say', params: { words: 'hello' } }, who)).toBe(false)
   expect(talks).toEqual(createTalks())
-  for (const player of [0, 1]) talker.start(clock, talks, memory, 'boat', { player })
+  for (const player of [0, 1]) talker.start(simulation, clock, talks, memory, 'boat', { player })
   expect(flagOf(memory, 'met')).toBe(true)
   expect(talks.open[1]?.choices?.[1]?.open).toBe(false)
-  expect(talker.choose(clock, talks, memory, 1, who)).toBe(false)
-  expect(talker.next(clock, talks, memory, who)).toBe(false)
+  expect(talker.choose(simulation, clock, talks, memory, 1, who)).toBe(false)
+  expect(talker.next(simulation, clock, talks, memory, who)).toBe(false)
   setFlag(memory, 'paid', true)
-  talker.update(clock, talks, memory, who)
+  talker.update(simulation, clock, talks, memory, who)
   expect(talks.open[1]?.choices?.[1]?.open).toBe(true)
-  expect(manager.command(memory, { name: 'talk.choose', params: { index: 1 } }, who)).toBe(true)
+  expect(manager.command(simulation, memory, { name: 'talk.choose', params: { index: 1 } }, who)).toBe(true)
   expect(talks.open[1]?.words).toBe('bye')
   expect(flagOf(memory, 'accepted')).toBe(true)
   expect(talks.log.slice(-3)).toEqual([
@@ -119,7 +124,7 @@ test('Only the sender can advance their talk and choices recheck current facts',
     ['', 'yes', true],
     ['', 'bye'],
   ])
-  expect(manager.command(memory, { name: 'talk.next' }, who)).toBe(true)
+  expect(manager.command(simulation, memory, { name: 'talk.next' }, who)).toBe(true)
   expect(manager.test(memory, [{ type: 'custom', name: 'talk.open' }], who)).toBe(false)
   expect(talks.open[0]?.words).toBe('hello')
   expect(memory.fired).toEqual({})
@@ -129,13 +134,13 @@ const game: Game<ReturnType<typeof init>> = {
   init,
   holds: (state, player) => talkHolds(state.game.talks, player),
   command: commandRunner(manager, ({ game: data }) => ({ memory: data.memory, subject: data.talks })),
-  update(state) {
+  update(state, _inputs, simulation) {
     const { memory, talks } = state.game
     if (!state.tick) {
       setFlag(memory, 'paid', true)
-      manager.fire(memory, 'use', { tick: 0, player: 1, subject: talks })
+      manager.fire(simulation, memory, 'use', { tick: 0, player: 1, subject: talks })
     }
-    if (isDown('use', 1)) state.game.moves++
+    if (isDown(simulation, 'use', 1)) state.game.moves++
     return state
   },
 }
@@ -200,22 +205,23 @@ test('Late talk commands converge to the on-time confirmed hash', () => {
   }
 })
 test('Spoken feedback is transient and the shared log retains the last 300 lines', () => {
-  takeFeedback()
+  takeFeedback(testSimulation())
   const current = newState(game, start)
   const { talks } = current.game
-  talker.say(current, talks, line)
+  talker.say(testSimulation(), current, talks, line)
   const hash = hashState(current)
-  expect(takeFeedback()).toEqual([{ type: 'line', speaker: '', words: 'hello', ticks: 180, at: 0 }])
+  expect(takeFeedback(testSimulation())).toEqual([{ type: 'line', speaker: '', words: 'hello', ticks: 180, at: 0 }])
   expect(hashState(current)).toBe(hash)
   expect(talkHolds(talks, 0)).toBe(false)
-  for (let number = 1; number <= 300; number++) talker.say(current, talks, { words: String(number) })
+  for (let number = 1; number <= 300; number++) talker.say(testSimulation(), current, talks, { words: String(number) })
   expect(talks.log.length).toBe(300)
   expect(talks.log[0]).toEqual(['', '1'])
   expect(talks.log.at(-1)).toEqual(['', '300'])
-  takeFeedback()
+  takeFeedback(testSimulation())
 })
 
 test('A choice can continue through another line and a card link, with talk as the action trigger', () => {
+  const simulation = testSimulation()
   const rules = createRuleManager<Talks>()
   const triggers: string[] = []
   rules.registerAction('mark', (event) => {
@@ -247,15 +253,15 @@ test('A choice can continue through another line and a card link, with talk as t
   const talks = createTalks()
   const memory = createRuleMemory()
   reader.registerActions((event) => event.subject!)
-  rules.run(memory, [{ type: 'custom', name: 'talk.open', params: { file: 'dock', card: 'first' } }], {
+  rules.run(simulation, memory, [{ type: 'custom', name: 'talk.open', params: { file: 'dock', card: 'first' } }], {
     tick: 1,
     subject: talks,
   })
-  expect(reader.choose(clock, talks, memory, 0)).toBe(true)
+  expect(reader.choose(simulation, clock, talks, memory, 0)).toBe(true)
   expect(talks.open[0]?.line).toBe(1)
   expect(triggers).toEqual(['talk'])
-  expect(reader.next(clock, talks, memory)).toBe(true)
+  expect(reader.next(simulation, clock, talks, memory)).toBe(true)
   expect(talks.open[0]?.card).toBe('last')
-  expect(reader.next(clock, talks, memory)).toBe(true)
+  expect(reader.next(simulation, clock, talks, memory)).toBe(true)
   expect(talkHolds(talks, 0)).toBe(false)
 })

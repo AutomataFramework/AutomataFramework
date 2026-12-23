@@ -1,4 +1,5 @@
 import {
+  type Simulation,
   smoothStep,
   clamp,
   length2D,
@@ -130,6 +131,7 @@ function follow(camera: OrbitCamera3D, target: Vector3D, headHeight: number) {
 }
 
 export function updateOrbitCamera3D(
+  simulation: Simulation,
   camera: OrbitCamera3D,
   input: Input,
   query: WorldQuery3D | null,
@@ -139,7 +141,7 @@ export function updateOrbitCamera3D(
   const { headHeight, armRadius, armMask, armLeast } = settings.shoulder
   follow(camera, input.target.position3D, headHeight)
   turn(camera, input, query, tick, settings)
-  compassTurned3D(camera, camera.yaw)
+  compassTurned3D(simulation, camera, camera.yaw)
   const { arm, pivot3D } = camera
   const skip = [input.target.body]
   let length = settings.orbit.distance

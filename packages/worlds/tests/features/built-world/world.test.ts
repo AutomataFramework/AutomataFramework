@@ -1,3 +1,4 @@
+import { testSimulation } from '../../../../../tests/lib/simulation.ts'
 import { expect, test } from 'bun:test'
 import { type Game, createContext, provide, release, newState, step, takeCheckpoint } from '@automataframework/core'
 import { fadeable3D, fadeSweep3D } from '@automataframework/3d/scene'
@@ -155,7 +156,7 @@ test('RST-19 world play snaps to a compiled start, enters areas and respawns at 
     expect(capsule.grounded).toBe(true)
     expect(bodyPosition3D('player').y).toBeCloseTo(1.1, 2)
     enter('flag')
-    expect(takeCheckpoint()).toBe(true)
+    expect(takeCheckpoint(testSimulation())).toBe(true)
     expect(play.checkpoint).toBe('flag')
     enter('light')
     expect(capsule).toMatchObject({ gravityScale: 0.3 })

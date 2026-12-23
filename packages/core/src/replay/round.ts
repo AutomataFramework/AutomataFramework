@@ -1,6 +1,7 @@
 import { clamp } from '../numbers/numbers.ts'
+import { simulationOf } from '../simulation/run.ts'
 import { context } from '../world/context.ts'
-import type { Game, Inputs, State } from '../runtime/game.ts'
+import { type Game, type Inputs, type State, takeCheckpoint, takeSlowMotion } from '../runtime/game.ts'
 import { type Memento, mementoOf, restoreMemento } from './memento.ts'
 import { hashState } from './hash.ts'
 import { type Runs, addingRuns, playRuns } from './plays.ts'
@@ -84,7 +85,7 @@ export function seekRound<GameState>(game: Game<GameState>, round: Round, tick: 
   const back = restoreMemento(part.memento as Memento<GameState>)
   const own = context()
   const state = playRuns(game, back, part.runs, wanted - part.memento.tick)
-  own.checkpoint = false
-  own.slowMotion = 1
+  takeCheckpoint(simulationOf(own))
+  takeSlowMotion(simulationOf(own))
   return state
 }

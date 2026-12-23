@@ -1,3 +1,4 @@
+import { testSimulation } from '../../../../../tests/lib/simulation.ts'
 import { expect, test } from 'bun:test'
 import {
   type Game,
@@ -64,19 +65,25 @@ const levels: DifficultyFile = {
 }
 const about = { tick: 5, player: 0 }
 test('C30 C37 code-only finds issue one notice and stay in file order', () => {
+  const simulation = testSimulation()
   const memory = createRuleMemory()
-  expect(findThing(found, memory, 'blue', 0)).toBe(true)
+  expect(findThing(simulation, found, memory, 'blue', 0)).toBe(true)
   expect(flagOf(memory, 'found.beach.blue')).toBe(true)
-  expect(findThing(found, memory, 'blue', 1)).toBe(false)
-  expect(takePopupDetails()).toEqual([
+  expect(findThing(simulation, found, memory, 'blue', 1)).toBe(false)
+  expect(takePopupDetails(simulation)).toEqual([
     { word: 'foundNotice', icon: 'shell', fills: { name: 'blue' }, count: 1, player: 0 },
   ])
   expect(foundCount(found, memory)).toEqual({ found: 1, total: 3 })
   const manager = createRuleManager()
   registerJournalActions(manager, [found])
-  manager.run(memory, [{ type: 'custom', name: 'journal.find', params: { found: 'beach', id: 'red' } }], about)
+  manager.run(
+    simulation,
+    memory,
+    [{ type: 'custom', name: 'journal.find', params: { found: 'beach', id: 'red' } }],
+    about,
+  )
   expect(foundThings(found, memory)).toEqual(found.things.slice(0, 2))
-  expect(takePopupDetails()).toHaveLength(1)
+  expect(takePopupDetails(simulation)).toHaveLength(1)
 })
 const idle = { down: [], sticks: {} }
 const hard = { ...idle, commands: [{ name: 'difficulty.set', params: { level: 'hard' } }] }
@@ -111,18 +118,25 @@ function restore(state: State<Data>) {
 test('C31 C37 one tip per save across rules and players', () => {
   const state = recordPlay(game, start).push([idle])
   const { memory } = state.game
-  expect(showTip(hints, memory, 'talk', about)).toBe(true)
+  expect(showTip(testSimulation(), hints, memory, 'talk', about)).toBe(true)
   expect(flagOf(memory, 'tip.help.talk')).toBe(true)
-  expect(showTip(hints, memory, 'talk', about)).toBe(false)
-  expect(takeFeedback()).toEqual([{ type: 'tip', id: 'talk', words: 'tipTalk', action: 'use', at: 5, player: 0 }])
+  expect(showTip(testSimulation(), hints, memory, 'talk', about)).toBe(false)
+  expect(takeFeedback(testSimulation())).toEqual([
+    { type: 'tip', id: 'talk', words: 'tipTalk', action: 'use', at: 5, player: 0 },
+  ])
   const saved = restore(state).game.memory
-  expect(showTip(hints, saved, 'talk', { tick: 6, player: 1 })).toBe(false)
-  expect(takeFeedback()).toEqual([])
+  expect(showTip(testSimulation(), hints, saved, 'talk', { tick: 6, player: 1 })).toBe(false)
+  expect(takeFeedback(testSimulation())).toEqual([])
   const rules = createRuleManager()
   registerTipActions(rules, [hints])
-  rules.run(saved, [{ type: 'custom', name: 'tips.show', params: { tips: 'help', id: 'rest' } }], about)
+  rules.run(
+    testSimulation(),
+    saved,
+    [{ type: 'custom', name: 'tips.show', params: { tips: 'help', id: 'rest' } }],
+    about,
+  )
   expect(seenTips(hints, saved)).toEqual(hints.tips)
-  expect(takeFeedback()).toEqual([{ type: 'tip', id: 'rest', words: 'sit', at: 5, player: 0 }])
+  expect(takeFeedback(testSimulation())).toEqual([{ type: 'tip', id: 'rest', words: 'sit', at: 5, player: 0 }])
 })
 test('Tip registration throws the first problem before registering', () => {
   const checks = { actions: [], messages: new Map([['tipTalk', 'Talk']]) }

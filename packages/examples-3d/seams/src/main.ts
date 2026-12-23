@@ -99,10 +99,10 @@ const paperWings = defineGame<[], { wings: string; tint: string; marks: keyof ty
     onTick: [
       (simulation) => {
         const state = simulation.state
-        if (wasPressed('morph')) state.game.wings = state.game.wings === 'sun' ? 'moon' : 'sun'
-        if (wasPressed('tint')) state.game.tint = state.game.tint === 'off' ? 'on' : 'off'
-        if (wasPressed('marks')) state.game.marks = state.game.marks === 'plain' ? 'both' : 'plain'
-        if (wasPressed('swap')) state.game.marks = state.game.marks === 'spots' ? 'bands' : 'spots'
+        if (wasPressed(simulation, 'morph')) state.game.wings = state.game.wings === 'sun' ? 'moon' : 'sun'
+        if (wasPressed(simulation, 'tint')) state.game.tint = state.game.tint === 'off' ? 'on' : 'off'
+        if (wasPressed(simulation, 'marks')) state.game.marks = state.game.marks === 'plain' ? 'both' : 'plain'
+        if (wasPressed(simulation, 'swap')) state.game.marks = state.game.marks === 'spots' ? 'bands' : 'spots'
       },
     ],
     draw: [

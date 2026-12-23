@@ -2,7 +2,7 @@
 // copied whole (less its import). The flow moved onto core's state machine must answer every run the same way.
 // Intended differences: none.
 import { expect, test } from 'bun:test'
-import { type State, random } from '@automataframework/core'
+import { seededRandom } from '@automataframework/core'
 import starterFlow from '../../../../create-automata/template/public/screens/flow.json' with { type: 'json' }
 import { type Flow, flowSchema } from '../../../src/formats/screen-schemas.ts'
 import { createFlow } from '../../../src/round/flow.ts'
@@ -68,10 +68,10 @@ function words(flow: Flow): { events: string[]; names: string[] } {
 
 /** Both machines driven by one seeded run; what each says after every step, as text. */
 function run(flow: Flow, seed: number): { old: string[]; now: string[] } {
-  const dice = { seed } as State<unknown>
-  const pick = <Item>(list: Item[]): Item => list[Math.floor(random(dice) * list.length)] as Item
+  const draw = seededRandom(seed)
+  const pick = <Item>(list: Item[]): Item => list[Math.floor(draw() * list.length)] as Item
   const { events, names } = words(flow)
-  const startPlaying = random(dice) < 0.3
+  const startPlaying = draw() < 0.3
   const old = createOldFlow(flow, { startPlaying })
   const now = createFlow(flow, { startPlaying })
   const said: { old: string[]; now: string[] } = { old: [], now: [] }
@@ -82,7 +82,7 @@ function run(flow: Flow, seed: number): { old: string[]; now: string[] } {
   tell(said.old, old, 'start')
   tell(said.now, now, 'start')
   for (let step = 0; step < 40; step++) {
-    const roll = random(dice)
+    const roll = draw()
     if (roll < 0.85) {
       const event = pick(events)
       tell(said.old, old, old.send(event))

@@ -1,8 +1,9 @@
+import type { Simulation } from '../engine/types.ts'
 type Seeded = { seed: number }
 
 /** A seeded number from 0 up to (not including) 1. The seed lives in the state, so a saved game keeps its dice. */
-export function random(state: Seeded): number {
-  return draw(state)
+export function random(simulation: Simulation): number {
+  return draw(simulation.state)
 }
 
 /** A separate stream for a sound or particle effect, independent of the game's dice. */
@@ -23,12 +24,12 @@ function draw(state: Seeded) {
 
 /** A whole number from `least` to `most`, both included. */
 export const randomInteger = (state: Seeded, least: number, most: number): number =>
-  least + Math.floor(random(state) * (most - least + 1))
+  least + Math.floor(draw(state) * (most - least + 1))
 
 /** One member of `list`, or undefined for an empty list (which still draws once). */
 export function randomPick<Item>(state: Seeded, list: readonly Item[]): Item | undefined {
-  return list[Math.floor(random(state) * list.length)]
+  return list[Math.floor(draw(state) * list.length)]
 }
 
 /** True about `share` of the time: never at 0, always at 1. */
-export const chance = (state: Seeded, share: number): boolean => random(state) < share
+export const chance = (simulation: Simulation, share: number): boolean => random(simulation) < share

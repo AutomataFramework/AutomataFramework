@@ -54,7 +54,7 @@ export function playRoom(source: unknown = room) {
   }
   const game: Game<ReturnType<typeof init>> = {
     init,
-    update(state, inputs) {
+    update(state, inputs, simulation) {
       const { capsule, play, feel } = state.game
       const down = inputs[0]!.down
       if (down.includes('appear')) appearAt3D(play, capsule, scene, 'start', worldQuery3D(), state.tick)
@@ -75,8 +75,8 @@ export function playRoom(source: unknown = room) {
         },
         state.tick,
       )
-      updateWorldPlay3D(play, state, { ...state.game, scene, goals }, { fallBelow: -1 })
-      updateLandingFeel3D(feel, capsule, state.tick, play.appearedAt)
+      updateWorldPlay3D(simulation, play, state, { ...state.game, scene, goals }, { fallBelow: -1 })
+      updateLandingFeel3D(simulation, feel, capsule, state.tick, play.appearedAt)
       return state
     },
   }

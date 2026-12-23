@@ -1,4 +1,5 @@
 import {
+  type Simulation,
   hudEvent,
   setFlag,
   type RuleEvent,
@@ -111,7 +112,7 @@ export function createSequencer<Subject = undefined>(
     sequences.runs.push({ file: id, at: 0, own: [], ...(player === undefined ? {} : { player }) })
     return true
   }
-  function perform(step: Leaf, event: StepEvent<Subject>, own: StepData, skipping: boolean) {
+  function perform(simulation: Simulation, step: Leaf, event: StepEvent<Subject>, own: StepData, skipping: boolean) {
     const { tick, memory } = event
     function elapsed(ticks?: number) {
       if (skipping) return true
@@ -136,7 +137,7 @@ export function createSequencer<Subject = undefined>(
             if (talks.log.length > talkLogMost) talks.log.shift()
             return true
           }
-          parts.talker.say(event, talks, {
+          parts.talker.say(simulation, event, talks, {
             speaker: step.speaker ?? '',
             words: step.words,
             ticks: step.ticks ?? spokenTicks,
@@ -144,7 +145,7 @@ export function createSequencer<Subject = undefined>(
           return elapsed(step.ticks ?? spokenTicks)
         }
         if (own.opened) return !talkHolds(talks, event.player ?? 0)
-        own.opened = parts.talker.open(event, talks, memory, step.talk!, step.card!, event)
+        own.opened = parts.talker.open(simulation, event, talks, memory, step.talk!, step.card!, event)
         return false
       }
       case 'wait':
@@ -153,13 +154,14 @@ export function createSequencer<Subject = undefined>(
         return skipping || manager.test(memory, step.when, options) || elapsed(step.ticks)
       case 'give':
         manager.run(
+          simulation,
           memory,
           [{ type: 'custom', name: 'items.give', params: { id: step.item, count: step.count ?? 1 } }],
           options,
         )
         return true
       case 'run':
-        manager.run(memory, step.then, options)
+        manager.run(simulation, memory, step.then, options)
         return true
       case 'call': {
         const named = steps.get(step.name)
@@ -171,7 +173,14 @@ export function createSequencer<Subject = undefined>(
     }
   }
   const active = new Map<SequenceRun, { skipping: boolean }>()
-  function advance(state: Ticking, sequences: Sequences, read: Reader<Subject>, run: SequenceRun, skipping: boolean) {
+  function advance(
+    simulation: Simulation,
+    state: Ticking,
+    sequences: Sequences,
+    read: Reader<Subject>,
+    run: SequenceRun,
+    skipping: boolean,
+  ) {
     const current = active.get(run)
     if (current) {
       current.skipping ||= skipping
@@ -180,12 +189,13 @@ export function createSequencer<Subject = undefined>(
     const mode = { skipping }
     active.set(run, mode)
     try {
-      drive(state, sequences, read, run, mode)
+      drive(simulation, state, sequences, read, run, mode)
     } finally {
       active.delete(run)
     }
   }
   function drive(
+    simulation: Simulation,
     state: Ticking,
     sequences: Sequences,
     read: Reader<Subject>,
@@ -208,7 +218,7 @@ export function createSequencer<Subject = undefined>(
         const own = (run.own[index] ??= {})
         if (own['$finished']) continue
         if (branch.type === 'move' || branch.type === 'call') consumed = true
-        if (perform(branch, event, own, mode.skipping)) run.own[index] = { $finished: true }
+        if (perform(simulation, branch, event, own, mode.skipping)) run.own[index] = { $finished: true }
         else done = false
       }
       if (!done && mode.skipping) continue
@@ -219,16 +229,16 @@ export function createSequencer<Subject = undefined>(
     sequences.runs.splice(sequences.runs.indexOf(run), 1)
     setFlag(event.memory, `sequence.${run.file}.done`, true)
   }
-  function skip(state: Ticking, sequences: Sequences, read: Reader<Subject>, player = 0) {
+  function skip(simulation: Simulation, state: Ticking, sequences: Sequences, read: Reader<Subject>, player = 0) {
     const run = sequences.runs.find((row) => holds(row, player))
     if (!run || !definitions.get(run.file)?.skippable) return false
-    advance(state, sequences, read, run, true)
-    hudEvent('sequences.skipped', player)
+    advance(simulation, state, sequences, read, run, true)
+    hudEvent(simulation, 'sequences.skipped', player)
     return true
   }
-  function update(state: Ticking, sequences: Sequences, read: Reader<Subject>) {
+  function update(simulation: Simulation, state: Ticking, sequences: Sequences, read: Reader<Subject>) {
     for (const run of sequences.runs.slice())
-      if (sequences.runs.includes(run)) advance(state, sequences, read, run, false)
+      if (sequences.runs.includes(run)) advance(simulation, state, sequences, read, run, false)
   }
   function registerActions(read: (event: RuleEvent<Subject>) => Sequences) {
     manager.registerCondition('sequences.running', (event) => sequenceHolds(read(event), event.player ?? 0))
@@ -239,7 +249,7 @@ export function createSequencer<Subject = undefined>(
     )
     manager.registerAction(
       'sequences.skip',
-      (event) => skip(event, read(event), () => event, event.player),
+      (event) => skip(event.simulation, event, read(event), () => event, event.player),
       actions['sequences.skip'],
       { player: true },
     )

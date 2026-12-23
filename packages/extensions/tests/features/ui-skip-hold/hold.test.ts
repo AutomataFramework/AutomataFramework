@@ -1,3 +1,4 @@
+import { testSimulation } from '../../../../../tests/lib/simulation.ts'
 import { expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { createRuleManager, createRuleMemory } from '@automataframework/core'
@@ -112,5 +113,5 @@ test('CUT-40: only the first run holding this player can be skipped', () => {
     { id: 'intro', format: 1, kind: 'sequence', steps: [wait], skippable: true },
   ])
   expect(skippableRun(sequences, 2, skippable)).toBeUndefined()
-  expect(runner.skip({ tick: 0 }, sequences, () => ({ memory: createRuleMemory() }), 2)).toBe(false)
+  expect(runner.skip(testSimulation(), { tick: 0 }, sequences, () => ({ memory: createRuleMemory() }), 2)).toBe(false)
 })

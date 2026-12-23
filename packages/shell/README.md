@@ -61,7 +61,7 @@ tints the picture for the game ticks in its event. Put the `shakeStrength` slide
 `hitFlash` switch in Accessibility → Playing. Less motion halves both effects at Less and turns them
 off at None. The switch also controls the death tint.
 
-Phone vibration uses the separate `buzz(ms)` queue. The phone plays the longest request in each
+Phone vibration uses the separate `buzz(simulation, ms)` queue. The phone plays the longest request in each
 visible frame. Controller rumble uses the active gamepad's dual rumble motor. Both follow Buzz and
 the page's vibration permission. To show strength only when the active controller has a motor,
 place these rows together in Settings.
@@ -155,7 +155,7 @@ bright signals on black. The flash and death tint use `bad`.
 
 A level change fades the picture to black under the HUD. Less motion shortens the visible ramps.
 None cuts straight to the new level. The fade and a sign both follow game ticks, so they stop on pause.
-Use `signpost('bridge', state.tick)` in an update and put `bridge` in the game's messages. The shell
+Use `signpost(simulation, 'bridge', state.tick)` in an update and put `bridge` in the game's messages. The shell
 announces the sign and shows it for 180 ticks. Touch controls slide clear as groups. In boxes up to
 260 px tall the sign uses the space between the groups.
 
@@ -354,7 +354,7 @@ choice and uses the name in `automata.json` when the game has no `gameName` mess
 ## Dynamic HUD
 
 A score can appear for three seconds after it changes or the player picks something up.
-List `"hudNames": ["pickup"]` in the page file and call `hudEvent('pickup')` from the game.
+List `"hudNames": ["pickup"]` in the page file and call `hudEvent(simulation, 'pickup')` from the game.
 
 ```json
 {

@@ -86,9 +86,9 @@ export function orbitRoom(
         capsule: addFloatingCapsule3D('player', { x: mode ? -2.5 : 0, y: 1.1, z: 0 }),
       }
     },
-    update(state) {
+    update(state, _inputs, simulation) {
       const { camera, shoulder, capsule } = state.game
-      const [x, y] = stick('move')
+      const [x, y] = stick(simulation, 'move')
       updateFloatingCapsule3D(capsule)
       moveFloatingCapsule3D(
         capsule,
@@ -103,10 +103,15 @@ export function orbitRoom(
         grounded: capsule.grounded,
         landed: capsule.landed?.speed ?? 0,
       }
-      const input = { fadeable: mode ? [wall.id] : [], look: readLook3D(), recenter: wasPressed('recenter'), target }
+      const input = {
+        fadeable: mode ? [wall.id] : [],
+        look: readLook3D(simulation),
+        recenter: wasPressed(simulation, 'recenter'),
+        target,
+      }
       const query = worldQuery3D()
-      updateOrbitCamera3D(camera, input, query, state.tick, settings)
-      if (shoulder) updateShoulderCamera3D(shoulder, input, query, state.tick, settings)
+      updateOrbitCamera3D(simulation, camera, input, query, state.tick, settings)
+      if (shoulder) updateShoulderCamera3D(simulation, shoulder, input, query, state.tick, settings)
       return state
     },
     draw({ game: { camera, shoulder } }) {

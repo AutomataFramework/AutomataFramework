@@ -1,5 +1,5 @@
 import type { Simulation, SimulationState } from '../engine/types.ts'
-import { type SavedRun, runOf, saveRun } from '../simulation/run.ts'
+import { type SavedRun, runOf, saveRun, simulationOf } from '../simulation/run.ts'
 import { runParts } from './parts.ts'
 import { clearInputs, context } from '../world/context.ts'
 import { type Entities, entitiesOf, restore, snapshot } from '../world/snapshot.ts'
@@ -44,7 +44,9 @@ export function restoreState<GameState>(
   const own = context()
   const back = restore(own.world, entities ?? [])
   if (!back.ok) return back
-  clearInputs(own)
+  const active = simulationOf(own)
+  if (active) runOf(active).clearEffects()
+  clearInputs(own, true)
   const state = attach<GameState>(rest)
   runParts(state, 'load')
   return { ok: true, state }

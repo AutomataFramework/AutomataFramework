@@ -1,3 +1,4 @@
+import { testSimulation } from '../../../../../tests/lib/simulation.ts'
 import { createLife, keepDeaths, kill } from '../../../../extensions/src/entries/life.ts'
 import {
   createLevels,
@@ -50,13 +51,13 @@ type Plain = { score: number }
 let next: 'none' | 'checkpoint' | 'win' = 'none'
 const game: Game<Plain> = {
   init: () => ({ score: 0 }),
-  update(state) {
+  update(state, _inputs, simulation) {
     if (next !== 'none') {
       state.store.setKey('score', state.game.score + 1)
-      checkpoint()
-      checkpoint()
+      checkpoint(simulation)
+      checkpoint(simulation)
     }
-    if (next === 'win') win(state)
+    if (next === 'win') win(simulation)
     return state
   },
 }
@@ -306,16 +307,16 @@ test('remove empties one slot and tells the list; the menu has no save once the 
 /** Counts its ticks; asks for a sound, music, a cue, a buzz and a pop-up every step; marks ticks 10 and 20; wins at 50. */
 const counter: Game<Plain> = {
   init: () => ({ score: 0 }),
-  update(state) {
+  update(state, _inputs, simulation) {
     state.store.setKey('score', state.game.score + 1)
-    playSound('point')
-    playMusic('music')
-    cue('step')
-    buzz(10)
-    popup('hello')
-    if (state.game.score === 10 || state.game.score === 20) checkpoint()
-    if (state.game.score === 30) slowMotion(0.5)
-    if (state.game.score === 50) win(state)
+    playSound(simulation, 'point')
+    playMusic(simulation, 'music')
+    cue(simulation, 'step')
+    buzz(simulation, 10)
+    popup(simulation, 'hello')
+    if (state.game.score === 10 || state.game.score === 20) checkpoint(simulation)
+    if (state.game.score === 30) slowMotion(simulation, 0.5)
+    if (state.game.score === 50) win(simulation)
     return state
   },
 }
@@ -405,10 +406,10 @@ test('a round that does not play back the same (Math.random): one warning at its
   let draw = 0
   const chancy: Game<Plain> = {
     init: () => ({ score: 0 }),
-    update(state) {
+    update(state, _inputs, simulation) {
       draw += 1
       state.store.setKey('score', state.game.score + draw)
-      if (state.tick >= 20) win(state)
+      if (state.tick >= 20) win(simulation)
       return state
     },
   }
@@ -437,7 +438,7 @@ test('what a replay does not do (D5): at Normal only the sounds and cues go on; 
   const { session, own, saved, saves } = round({ keepsRounds: true })
   session.newGame()
   playTo(session)
-  for (const drain of [takeSounds, takeCues, takeBuzzes, takePopups]) drain(own)
+  for (const drain of [takeSounds, takeCues, takeBuzzes, takePopups]) drain(testSimulation(own))
   const before = JSON.stringify(saves.list())
   const port = session.replay()
   if (!port) throw new Error('no round kept')
@@ -446,16 +447,16 @@ test('what a replay does not do (D5): at Normal only the sounds and cues go on; 
   port.step()
   port.step()
   port.drain(true)
-  expect(takeSounds(own)).toEqual([
+  expect(takeSounds(testSimulation(own))).toEqual([
     { id: 'point', options: {} },
     { id: 'point', options: {} },
   ])
-  expect(takeCues(own)).toHaveLength(2)
-  expect(takeBuzzes(own)).toEqual([])
-  expect(takePopups(own)).toEqual([])
+  expect(takeCues(testSimulation(own))).toHaveLength(2)
+  expect(takeBuzzes(testSimulation(own))).toEqual([])
+  expect(takePopups(testSimulation(own))).toEqual([])
   for (let n = 0; n < 15; n += 1) port.step()
   port.drain(false)
-  for (const drain of [takeSounds, takeCues, takeBuzzes, takePopups]) expect(drain(own)).toEqual([])
+  for (const drain of [takeSounds, takeCues, takeBuzzes, takePopups]) expect(drain(testSimulation(own))).toEqual([])
   // Two checkpoints were stepped through, and still nothing was saved.
   expect(saved).toEqual([])
   expect(JSON.stringify(saves.list())).toBe(before)
@@ -502,10 +503,10 @@ const live: Game<Plain> = {
   systems: {
     reload: [
       set('count', [
-        (state) => {
+        (state, _inputs, simulation) => {
           reloads += 1
           state.store.setKey('score', content<{ speed: number }>('level').speed)
-          checkpoint()
+          checkpoint(simulation)
         },
       ]),
     ],
@@ -622,7 +623,7 @@ const reader: Game<Reader> = {
     episode: start.episode ?? 'one',
     score: content<{ speed: number }>(`level-${start.episode ?? 'one'}`).speed,
   }),
-  update: (state) => (win(state), state),
+  update: (state, _inputs, simulation) => (win(simulation), state),
   systems: { start: [set('read', [(state) => void content(`level-${state.game.episode}`)])] },
 }
 
@@ -936,14 +937,14 @@ test('A13: Use saves the lamp immediately, a door saves at completion and a dead
   const { session, saved, saves } = sessionFor<Room>({
     canAutosave,
     init: startRoom,
-    update(state) {
+    update(state, _inputs, simulation) {
       const { life, levels, here } = state.game
-      if (state.tick === 0) reachCheckpoint(life, levels, here)
+      if (state.tick === 0) reachCheckpoint(simulation, life, levels, here)
       if (state.tick === 1) useDoor(state, levels, { to: 'hall', arrive: 'west' })
-      updateLevels(state, levels)
+      updateLevels(simulation, state, levels)
       if (state.tick === 44) {
-        reachCheckpoint(life, levels, here)
-        kill(state, life)
+        reachCheckpoint(simulation, life, levels, here)
+        kill(simulation, state, life)
       }
       return state
     },
@@ -972,12 +973,12 @@ test('A13: Use saves the lamp immediately, a door saves at completion and a dead
 const losingGame: Game<Room> = {
   canAutosave,
   init: startRoom,
-  update(state) {
-    if (state.tick === 0) reachCheckpoint(state.game.life, state.game.levels, state.game.here)
+  update(state, _inputs, simulation) {
+    if (state.tick === 0) reachCheckpoint(simulation, state.game.life, state.game.levels, state.game.here)
     else {
       state.world.spawn(position2D(state.game.here))
-      kill(state, state.game.life)
-      lose(state)
+      kill(simulation, state, state.game.life)
+      lose(simulation)
     }
     return state
   },
@@ -1012,7 +1013,7 @@ test('A15: Retry preserves the lost count, rewrites auto and starts a replayable
 })
 
 test('A15: Retry falls back to the loaded slot, then uses its own Autosave and forgets it on New game', async () => {
-  const { session, saves } = sessionFor(losingGame)
+  const { session, saves, own } = sessionFor(losingGame)
   session.newGame()
   session.advance()
   session.state().game.here.x = 55
@@ -1027,7 +1028,7 @@ test('A15: Retry falls back to the loaded slot, then uses its own Autosave and f
   session.retry()
   expect(session.state().game.life.deaths).toBe(2)
   session.newGame()
-  lose(session.state())
+  lose(testSimulation(own))
   session.retry()
   expect(session.state().tick).toBe(0)
   expect(session.state().game.life.deaths).toBe(0)

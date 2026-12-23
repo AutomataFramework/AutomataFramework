@@ -1,3 +1,4 @@
+import { testSimulation } from '../../../../../tests/lib/simulation.ts'
 import { expect, test } from 'bun:test'
 import { type Rule, takeFeedback, createRuleManager, createRuleMemory, flagOf } from '@automataframework/core'
 import { completeGoal, finalDone, goalStatus, openGoals, registerGoalActions } from '../../../src/entries/goals.ts'
@@ -18,21 +19,22 @@ const file = coreKinds.goals.parse({
 })
 
 test('A17: completing a branch closes its rival and the optional goal cannot block the final goal', () => {
+  const simulation = testSimulation()
   const memory = createRuleMemory()
   const open = () => openGoals(file, memory).map((goal) => goal.id)
   expect(open()).toEqual(['bread', 'cat'])
   expect(goalStatus(file, memory, 'baker')).toBe('locked')
-  expect(completeGoal(file, memory, 'baker')).toBe(false)
-  expect(completeGoal(file, memory, 'bread')).toBe(true)
+  expect(completeGoal(simulation, file, memory, 'baker')).toBe(false)
+  expect(completeGoal(simulation, file, memory, 'bread')).toBe(true)
   expect(open()).toEqual(['cat', 'baker', 'miller'])
-  expect(completeGoal(file, memory, 'baker')).toBe(true)
-  expect(completeGoal(file, memory, 'baker')).toBe(false)
-  expect(completeGoal(file, memory, 'miller')).toBe(false)
+  expect(completeGoal(simulation, file, memory, 'baker')).toBe(true)
+  expect(completeGoal(simulation, file, memory, 'baker')).toBe(false)
+  expect(completeGoal(simulation, file, memory, 'miller')).toBe(false)
   expect(flagOf(memory, 'goal.baker.done')).toBe(true)
   expect(flagOf(memory, 'goal.miller.closed')).toBe(true)
   expect(open()).toEqual(['cat', 'festival'])
   expect(finalDone(file, memory)).toBe(false)
-  expect(completeGoal(file, memory, 'festival')).toBe(true)
+  expect(completeGoal(simulation, file, memory, 'festival')).toBe(true)
   expect(finalDone(file, memory)).toBe(true)
   expect(open()).toEqual(['cat'])
 })
@@ -58,9 +60,9 @@ test('A18: goals completed by rules retain their statuses and hash through a mid
   const memory = checkReplay(
     {
       init: createRuleMemory,
-      update(state) {
+      update(state, _inputs, simulation) {
         const id = chain[state.tick]
-        if (id) rules.fire(state.game, id, { tick: state.tick })
+        if (id) rules.fire(simulation, state.game, id, { tick: state.tick })
         return state
       },
     },
@@ -102,10 +104,11 @@ test('a long dependency chain reports the closing reference without overflowing 
 })
 
 test('HUD: goals sends one event for a real change', () => {
-  takeFeedback()
+  const simulation = testSimulation()
+  takeFeedback(simulation)
   const memory = createRuleMemory()
-  completeGoal(file, memory, 'cat')
-  expect(takeFeedback()).toEqual([])
-  completeGoal(file, memory, 'bread')
-  expect(takeFeedback()).toEqual([{ type: 'hud', name: 'goal.changed' }])
+  completeGoal(simulation, file, memory, 'cat')
+  expect(takeFeedback(simulation)).toEqual([])
+  completeGoal(simulation, file, memory, 'bread')
+  expect(takeFeedback(simulation)).toEqual([{ type: 'hud', name: 'goal.changed' }])
 })

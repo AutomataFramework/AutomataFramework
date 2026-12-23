@@ -1,4 +1,4 @@
-import { type Feedback, inReach, takeMarkers } from '@automataframework/core'
+import { simulationOf, type Feedback, inReach, takeMarkers } from '@automataframework/core'
 import type { ReadableAtom } from 'nanostores'
 import type { Hud } from '../formats/screen-schemas.ts'
 import { showClocks } from '../frames/hud/show.ts'
@@ -31,7 +31,8 @@ export function followHud(
     const tick = drawnTick.get()
     if (tick < last) reset()
     if (tick !== last) {
-      const markers = takeMarkers(hints.own)
+      const simulation = simulationOf(hints.own)
+      const markers = takeMarkers(simulation)
       if (markers.length || host.parts.markers.get().length) host.parts.markers.set(markers)
       const player = markers.find((marker) => marker.kind === 'player')
       const position = player?.position3D ?? player?.position2D
@@ -39,7 +40,7 @@ export function followHud(
       if (place && next && next !== place) lines.push({ type: 'hud', name: 'move' })
       if (next !== place) host.parts.playerPosition.set(position)
       place = next
-      if (inReach(hints.own)) lines.push({ type: 'hud', name: 'reach', held: true })
+      if (simulation && inReach(simulation)) lines.push({ type: 'hud', name: 'reach', held: true })
     }
     last = tick
     const { hudMode, motion } = settings.get()

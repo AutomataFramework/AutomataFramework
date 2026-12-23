@@ -1,4 +1,4 @@
-import { hudEvent, type RuleManager, type RuleMemory, flagOf, setFlag } from '@automataframework/core'
+import { type Simulation, hudEvent, type RuleManager, type RuleMemory, flagOf, setFlag } from '@automataframework/core'
 import { actions } from './actions.ts'
 import type { Goal, GoalsFile } from './schema.ts'
 
@@ -24,14 +24,14 @@ export function openGoals(file: GoalsFile, memory: RuleMemory): Goal[] {
   return file.goals.filter((goal) => status(file, memory, goal) === 'open')
 }
 
-export function completeGoal(file: GoalsFile, memory: RuleMemory, id: string): boolean {
+export function completeGoal(simulation: Simulation, file: GoalsFile, memory: RuleMemory, id: string): boolean {
   const goal = file.goals.find((one) => one.id === id)
   if (!goal || status(file, memory, goal) !== 'open') return false
   const first = () => file.goals.find((one) => !one.optional && status(file, memory, one) === 'open')
   const before = first()
   setFlag(memory, `goal.${id}.done`, true)
   for (const other of goal.closes ?? []) setFlag(memory, `goal.${other}.closed`, true)
-  if (before !== first()) hudEvent('goal.changed')
+  if (before !== first()) hudEvent(simulation, 'goal.changed')
   return true
 }
 
@@ -42,7 +42,7 @@ export function finalDone(file: GoalsFile, memory: RuleMemory): boolean {
 export function registerGoalActions<Subject>(manager: RuleManager<Subject>, file: GoalsFile): void {
   manager.registerAction(
     'goals.complete',
-    ({ memory }, params) => completeGoal(file, memory, params['id'] as string),
+    ({ simulation, memory }, params) => completeGoal(simulation, file, memory, params['id'] as string),
     actions['goals.complete'],
   )
 }

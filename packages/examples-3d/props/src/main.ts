@@ -63,15 +63,15 @@ const game = core.defineGame<[], { status: string; used: number; limit: number; 
     onTick: [
       (simulation) => {
         const state = simulation.state
-        open.toggle()
-        if (core.wasPressed('collision')) select(0)
-        const turns = scene.lookTurns3D(speed, scene.readLook3D(), settings, core.secondsFromTicks(1))
+        open.toggle(simulation)
+        if (core.wasPressed(simulation, 'collision')) select(0)
+        const turns = scene.lookTurns3D(speed, scene.readLook3D(simulation), settings, core.secondsFromTicks(1))
         for (const turn of Object.values(turns)) {
           yaw += (turn.x * Math.PI) / 180
           pitch = core.clamp(pitch + (turn.y * Math.PI) / 180, -0.47, 0.32)
         }
-        if (core.wasPressed('detail')) select(1)
-        if (core.wasPressed('recenter')) select(2)
+        if (core.wasPressed(simulation, 'detail')) select(1)
+        if (core.wasPressed(simulation, 'recenter')) select(2)
         tick = state.tick
         Object.assign(state.game, describe())
         state.game.collision = visible ? 'collisionOn' : 'collisionOff'

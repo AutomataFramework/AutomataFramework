@@ -1,12 +1,13 @@
+import { queues } from './effects.ts'
 import { methodsOf } from '../engine/keys.ts'
 import { planOf, stopAll } from '../engine/plan.ts'
-import type { SharedKey, Simulation, SimulationState, EffectKey, Json } from '../engine/types.ts'
+import type { SharedKey, Simulation, SimulationState, Json } from '../engine/types.ts'
 
 export function resources(simulation: Simulation) {
   const { keys, game } = planOf(simulation.plan)
   const inGame = new Set<SharedKey<unknown>>(game.shared)
   const live = new Map<SharedKey<unknown>, unknown>()
-  const effects = new Map<EffectKey<unknown>, unknown[]>()
+  const effects = queues(check)
   const creating = new Set<SharedKey<unknown>>()
   function check(key: { name: string }) {
     if (keys.get(key.name) !== key) throw Error(`Register "${key.name}" with engine.shared() before using it.`)
@@ -77,18 +78,6 @@ export function resources(simulation: Simulation) {
       for (const key of keys.values()) if ('scope' in key && key.scope === 'saved') shared(key)
       for (const key of inGame) if (key.scope === 'cache') shared(key)
     },
-    emit<Item>(key: EffectKey<Item>, item: Item) {
-      check(key)
-      const queue = effects.get(key) ?? []
-      if (key.keep === 'latest') queue.length = 0
-      queue.push(item)
-      effects.set(key, queue)
-    },
-    take<Item>(key: EffectKey<Item>): Item[] {
-      check(key)
-      const items = effects.get(key) ?? []
-      effects.delete(key)
-      return items as Item[]
-    },
+    ...effects,
   }
 }

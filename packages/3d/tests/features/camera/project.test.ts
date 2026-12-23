@@ -1,3 +1,4 @@
+import { testSimulation } from '../../../../../tests/lib/simulation.ts'
 import { expect, mock, test } from 'bun:test'
 import {
   type Game,
@@ -99,20 +100,20 @@ test('3D-37 presentation queues leave the play and replay hash alone', () => {
   }
   const marked: Game<number> = {
     ...game,
-    update(state, inputs) {
-      hint({ at: position3D, label: 'open' })
-      marker({ kind: 'goal', position3D })
-      hitMark(position3D)
-      playSound('bell', { position3D, mark: 'bell' })
-      return game.update(state, inputs)
+    update(state, inputs, simulation) {
+      hint(simulation, { at: position3D, label: 'open' })
+      marker(simulation, { kind: 'goal', position3D })
+      hitMark(simulation, position3D)
+      playSound(simulation, 'bell', { position3D, mark: 'bell' })
+      return game.update(state, inputs, simulation)
     },
   }
   const plain = play(game)
   expect(play(marked)).toEqual(plain)
-  expect(takeHints()[0]?.at).toEqual(position3D)
-  expect(takeMarkers()[0]?.position3D).toEqual(position3D)
-  expect(takeFeedback()).toContainEqual({ type: 'hit', position3D })
-  expect(takeSounds()).toContainEqual({ id: 'bell', options: { position3D, mark: 'bell' } })
+  expect(takeHints(testSimulation())[0]?.at).toEqual(position3D)
+  expect(takeMarkers(testSimulation())[0]?.position3D).toEqual(position3D)
+  expect(takeFeedback(testSimulation())).toContainEqual({ type: 'hit', position3D })
+  expect(takeSounds(testSimulation())).toContainEqual({ id: 'bell', options: { position3D, mark: 'bell' } })
   expect(replayPlay(marked, plain).same).toBe(true)
 })
 

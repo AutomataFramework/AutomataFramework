@@ -1,0 +1,13 @@
+import type { Simulation } from '../engine/types.ts'
+import { clamp } from '../numbers/numbers.ts'
+
+/** A timer that ends `ticks` from now: the tick it ends at. */
+export const timerAfter = (simulation: Simulation, ticks: number): number => simulation.state.tick + ticks
+/** True from the tick the timer ends at. */
+export const timerDone = (simulation: Simulation, timer: number): boolean => simulation.state.tick >= timer
+/** Ticks until the timer ends, never under 0. */
+export const timerLeft = (simulation: Simulation, timer: number): number =>
+  timer > simulation.state.tick ? timer - simulation.state.tick : 0
+/** How far through a timer of `length` ticks: 0 at its start, 1 at its end, never outside (for a bar or a tween). */
+export const timerShare = (simulation: Simulation, timer: number, length: number): number =>
+  length <= 0 ? 1 : clamp(1 - (timer - simulation.state.tick) / length)

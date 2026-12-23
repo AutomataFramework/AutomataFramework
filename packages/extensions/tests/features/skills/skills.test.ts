@@ -1,3 +1,4 @@
+import { testSimulation } from '../../../../../tests/lib/simulation.ts'
 import { expect, test } from 'bun:test'
 import { addItem, createRuleManager, createRuleMemory, itemCountOf, qualityOf } from '@automataframework/core'
 import { registerSkillActions, skillStatus, skillsProblems, unlockSkill } from '../../../src/entries/skills.ts'
@@ -16,7 +17,12 @@ test('B14: only an open skill can spend points and fire its trigger once', () =>
     then: [{ type: 'addQuality', name: 'distance', by: 3 }],
   })
   const unlock = () =>
-    manager.command(memory, { name: 'skills.unlock', params: { id: 'reach' } }, { player: 0, tick: 1 })
+    manager.command(
+      testSimulation(),
+      memory,
+      { name: 'skills.unlock', params: { id: 'reach' } },
+      { player: 0, tick: 1 },
+    )
   addItem(memory, 'point', 2)
   expect(skillStatus(skills, memory, 'reach')).toBe('locked')
   unlock()

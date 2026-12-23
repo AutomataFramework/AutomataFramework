@@ -51,20 +51,20 @@ const game = core.defineGame<[], Show>({
     onTick: [
       (simulation) => {
         const state = simulation.state
-        if (open.toggle() === 'vintage') stage.setLook3D({ bloom: false })
+        if (open.toggle(simulation) === 'vintage') stage.setLook3D({ bloom: false })
         const world = simulation.entities
         const { game: show } = state
-        const reset = core.wasPressed('recenter'),
-          change = core.wasPressed('scene')
+        const reset = core.wasPressed(simulation, 'recenter'),
+          change = core.wasPressed(simulation, 'scene')
         if (reset) Object.assign(show, camera())
-        const turns = scene.lookTurns3D(show.speed, scene.readLook3D(), settings, core.secondsFromTicks(1))
+        const turns = scene.lookTurns3D(show.speed, scene.readLook3D(simulation), settings, core.secondsFromTicks(1))
         for (const turn of Object.values(turns)) {
           show.yaw += turn.x * 0.01745
           show.pitch = core.clamp(show.pitch + turn.y * 0.01745, -0.65, 0.4)
         }
-        const [x, y] = core.stick('move')
-        const cue = core.wasPressed('cue')
-        if (core.wasPressed('hold')) show.hold = !show.hold
+        const [x, y] = core.stick(simulation, 'move')
+        const cue = core.wasPressed(simulation, 'cue')
+        if (core.wasPressed(simulation, 'hold')) show.hold = !show.hold
         if (x || cue) show.hold = true
         let target = active(show).tick + (x ? Math.sign(x) : Number(!show.hold))
         if (cue) target = cast.contactTick3D

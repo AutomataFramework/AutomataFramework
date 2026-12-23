@@ -1,3 +1,4 @@
+import { testSimulation } from '../../../../../tests/lib/simulation.ts'
 import { expect, test } from 'bun:test'
 import {
   type Game,
@@ -21,19 +22,19 @@ test('B24: markers and the listener leave the hash unchanged and drain once', ()
   const state = newState(game, { players: 1, seed: 12 })
   const before = hashState(state)
   const position2D = { x: 2, y: 3 }
-  for (let index = 0; index < 17; index++) marker({ kind: 'goal', label: String(index), position2D })
+  for (let index = 0; index < 17; index++) marker(testSimulation(), { kind: 'goal', label: String(index), position2D })
   listenFrom2D(position2D, 200)
   position2D.x = 4
   expect(hashState(state)).toBe(before)
   expect(takeListener2D()).toEqual({ position2D: { x: 2, y: 3 }, width: 200 })
   expect(takeListener2D()).toBeUndefined()
-  const markers = takeMarkers()
+  const markers = takeMarkers(testSimulation())
   expect(markers).toHaveLength(16)
   expect(markers[15]).toEqual({ kind: 'goal', label: '15', position2D: { x: 2, y: 3 } })
-  expect(takeMarkers()).toEqual([])
-  marker({ kind: 'player', position2D })
+  expect(takeMarkers(testSimulation())).toEqual([])
+  marker(testSimulation(), { kind: 'player', position2D })
   step(game, state, [])
-  expect(takeMarkers()).toEqual([])
+  expect(takeMarkers(testSimulation())).toEqual([])
 })
 
 test('B25: sound pans to the view edges and falls linearly from near to far', () => {

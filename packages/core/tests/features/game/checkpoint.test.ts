@@ -1,3 +1,4 @@
+import { testSimulation } from '../../../../../tests/lib/simulation.ts'
 import { expect, test } from 'bun:test'
 import {
   type Game,
@@ -22,12 +23,12 @@ type Stars = { stars: number }
 /** Collects a star every `every` ticks; with `marks` on, it calls `checkpoint()` each time (twice, to show many calls are one mark). */
 const collector = (marks: boolean, every = 4): Game<Stars> => ({
   init: () => ({ stars: 0 }),
-  update(state: State<Stars>) {
+  update(state: State<Stars>, _inputs, simulation) {
     if (state.tick % every === every - 1) {
       state.store.setKey('stars', state.game.stars + 1)
       if (marks) {
-        checkpoint()
-        checkpoint()
+        checkpoint(simulation)
+        checkpoint(simulation)
       }
     }
     return state
@@ -40,7 +41,7 @@ function play(game: Game<Stars>, ticks: number): { state: State<Stars>; marked: 
   const marked: number[] = []
   for (let tick = 0; tick < ticks; tick += 1) {
     state = step(game, state, none)
-    if (takeCheckpoint()) marked.push(tick)
+    if (takeCheckpoint(testSimulation())) marked.push(tick)
   }
   return { state, marked }
 }
@@ -56,7 +57,7 @@ test('checkpoint() leaves the state, its hash and its JSON alone', () => {
 
 test('takeCheckpoint() reads the mark once: true after the step that called it, then false', () => {
   expect(play(collector(true), 12).marked).toEqual([3, 7, 11])
-  expect(takeCheckpoint()).toBe(false)
+  expect(takeCheckpoint(testSimulation())).toBe(false)
 })
 
 test('a game that never calls it never marks', () => {
@@ -68,7 +69,7 @@ test('a mark not taken yet is gone after a new game', () => {
   const state = newState(game, { players: 1, seed: 1 })
   step(game, state, none)
   newState(game, { players: 1, seed: 1 })
-  expect(takeCheckpoint()).toBe(false)
+  expect(takeCheckpoint(testSimulation())).toBe(false)
 })
 
 test('a mark not taken yet is gone after a load', () => {
@@ -83,16 +84,16 @@ test('a mark not taken yet is gone after a load', () => {
   saves.write('auto', state)
   step(game, state, none)
   expect(saves.read('auto').ok).toBe(true)
-  expect(takeCheckpoint()).toBe(false)
+  expect(takeCheckpoint(testSimulation())).toBe(false)
 })
 
 test('each running game has its own mark', () => {
   const one = createContext()
   const two = createContext()
-  provide(one, () => checkpoint())
-  expect(takeCheckpoint(two)).toBe(false)
-  expect(takeCheckpoint(one)).toBe(true)
-  expect(takeCheckpoint(one)).toBe(false)
+  provide(one, () => checkpoint(testSimulation()))
+  expect(takeCheckpoint(testSimulation(two))).toBe(false)
+  expect(takeCheckpoint(testSimulation(one))).toBe(true)
+  expect(takeCheckpoint(testSimulation(one))).toBe(false)
   expect(context()).not.toBe(one)
 })
 

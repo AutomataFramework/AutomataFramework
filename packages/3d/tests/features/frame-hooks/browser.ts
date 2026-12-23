@@ -1,4 +1,14 @@
-import { type Game, listenFrom3D, newState, playSound, takeListener3D, takeSounds } from '@automataframework/core'
+import {
+  type Simulation,
+  simulationOf,
+  context,
+  type Game,
+  listenFrom3D,
+  newState,
+  playSound,
+  takeListener3D,
+  takeSounds,
+} from '@automataframework/core'
 import { createAudio } from '@automataframework/core/browser'
 import { camera3D, openStage3D } from '../../../src/index.ts'
 import { manifest } from '../../lib/blockout/game.ts'
@@ -9,8 +19,8 @@ import { arrange } from '../../../../shell/src/rings/layout.ts'
 const balance = (buffer: AudioBuffer, index: number) =>
   buffer.getChannelData(1)[index]! - buffer.getChannelData(0)[index]!
 
-const ask = (id: string, x: number, y: number, z: number, lift?: 'below') =>
-  playSound(id, { position3D: { x, y, z }, mark: id, loop: true, ...(lift && { lift }) })
+const ask = (simulation: Simulation, id: string, x: number, y: number, z: number, lift?: 'below') =>
+  playSound(simulation, id, { position3D: { x, y, z }, mark: id, loop: true, ...(lift && { lift }) })
 
 export async function checkSound3D() {
   const stage = await openStage3D()({ manifest, parent: document.body, pixelArt: false, read: async () => new Blob() })
@@ -27,6 +37,7 @@ export async function checkSound3D() {
     },
   }
   const state = newState(game, { players: 1, seed: 1 })
+  const simulation = simulationOf(context())!
   const listeners = [false, true, false].map((value) => {
     override = value
     stage.draw(game, state)
@@ -54,13 +65,13 @@ export async function checkSound3D() {
     const audio = createAudio()
     const ids = ['left', 'right', 'bell', 'override']
     await Promise.all(ids.map((id) => audio.load(id, new ArrayBuffer(0))))
-    ask('left', -3, 0, 0)
-    ask('right', 7, 0, 0)
-    ask('bell', 2, 5, 5)
-    ask('override', 2, 5, 5, 'below')
-    const asks = takeSounds()
-    for (const request of asks) if (!('track' in request)) playSound(request.id, request.options)
-    const heard = audio.playQueued()
+    ask(simulation, 'left', -3, 0, 0)
+    ask(simulation, 'right', 7, 0, 0)
+    ask(simulation, 'bell', 2, 5, 5)
+    ask(simulation, 'override', 2, 5, 5, 'below')
+    const asks = takeSounds(simulation)
+    for (const request of asks) if (!('track' in request)) playSound(simulation, request.id, request.options)
+    const heard = audio.playQueued(simulation)
     stage.draw(game, state)
     const plan = soundPlan([asks], { master: 1, music: 1, effects: 1, background: 1 }, [takeListener3D()])
     const saved = await mixDown(plan, audio.buffer, 1)

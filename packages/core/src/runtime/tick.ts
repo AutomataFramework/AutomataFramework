@@ -21,7 +21,7 @@ export function runCommandsNow<GameState>(
   for (const command of commands) {
     if (state.outcome) break
     kept.push(structuredClone(command))
-    game.command(state, command, player)
+    game.command(state, command, player, gameRun(game, state).simulation)
   }
   pending.set(player, kept)
 }
@@ -76,6 +76,8 @@ export function step<GameState>(
     if (game.holds) {
       for (const { id } of state.players) if (game.holds(state, id)) (held ??= [])[id] = true
     }
+    const run = gameRun(game, state)
+    run.beginTick()
     setInputs(own, inputs, held)
     const { seen } = own
     const skip = own.recorded?.inputs === inputs ? own.recorded.counts : []
@@ -86,13 +88,12 @@ export function step<GameState>(
         if (!commands) continue
         for (const command of commands.slice(skip[id] ?? 0)) {
           if (state.outcome) return state
-          game.command(state, command, id)
+          game.command(state, command, id, run.simulation)
         }
       }
     }
     if (state.outcome !== null) return state
     updatePlayers(state, seen)
-    const run = gameRun(game, state)
     run.tick()
     after = run.state as State<GameState>
     return after

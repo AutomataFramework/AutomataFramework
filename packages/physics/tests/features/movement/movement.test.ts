@@ -34,8 +34,8 @@ function run(
       let state = newState(game, start)
       let input: Input, settings: MovementSettings3D | undefined
       const hover = game.update!
-      game.update = (current, inputs) => {
-        hover(current, inputs)
+      game.update = (current, inputs, simulation) => {
+        hover(current, inputs, simulation)
         moveFloatingCapsule3D(current.game, input, current.tick, settings)
         return current
       }

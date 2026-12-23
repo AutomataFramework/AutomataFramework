@@ -1,10 +1,11 @@
 import {
+  simulationOf,
   type Game,
   type Context,
   type Play,
   type Inputs,
   type RollbackEffects,
-  provide,
+  type Simulation,
   playSound,
   playMusic,
   stopMusic,
@@ -25,22 +26,23 @@ import { type Address, type Transports, openTransport } from '../online/transpor
 export type RoomSession<GameState = unknown> = ReturnType<typeof roomSession<GameState>>
 
 // Requeue only fresh effects, after the rollback session has drained every simulated tick.
-export function emit({ sounds, cues, popups, buzzes, feedback: items }: RollbackEffects) {
+export function emit(simulation: Simulation, { sounds, cues, popups, buzzes, feedback: items }: RollbackEffects) {
   for (const ask of sounds) {
-    if (!('track' in ask)) playSound(ask.id, ask.options)
+    if (!('track' in ask)) playSound(simulation, ask.id, ask.options)
     else if (ask.track === 'music') {
-      if (ask.id) playMusic(ask.id, ask.options)
-      else stopMusic()
-    } else if (ask.id) playBackground(ask.id, ask.options)
-    else stopBackground()
+      if (ask.id) playMusic(simulation, ask.id, ask.options)
+      else stopMusic(simulation)
+    } else if (ask.id) playBackground(simulation, ask.id, ask.options)
+    else stopBackground(simulation)
   }
-  for (const { words, sound, side } of cues) cue(words, { ...(sound ? { sound } : {}), ...(side ? { side } : {}) })
+  for (const { words, sound, side } of cues)
+    cue(simulation, words, { ...(sound ? { sound } : {}), ...(side ? { side } : {}) })
   for (const item of popups) {
-    if (item.count !== undefined) notice(item.word, item)
-    else popup(item.word, item)
+    if (item.count !== undefined) notice(simulation, item.word, item)
+    else popup(simulation, item.word, item)
   }
-  for (const item of items) feedback(item)
-  for (const ms of buzzes) buzz(ms)
+  for (const item of items) feedback(simulation, item)
+  for (const ms of buzzes) buzz(simulation, ms)
 }
 
 const now = () => performance.now()
@@ -143,10 +145,11 @@ export function roomSession<GameState>(
         const inputs = read()
         return inputs[place] ?? inputs[0] ?? { down: [], sticks: {} }
       }, menu && !away)
-      if (fresh.length)
-        provide(context, () => {
-          for (const effects of fresh.splice(0)) emit(effects)
-        })
+    },
+    // A frame can step several times. Requeue only after its last rollback drain.
+    present() {
+      const simulation = simulationOf(context)
+      if (simulation) for (const effects of fresh.splice(0)) emit(simulation, effects)
     },
     inspect: {
       recordAt(tick: number) {

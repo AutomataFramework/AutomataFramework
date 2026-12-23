@@ -1,3 +1,4 @@
+import { testSimulation } from '../../../../../tests/lib/simulation.ts'
 import { expect, test } from 'bun:test'
 import {
   type Game,
@@ -88,8 +89,8 @@ test('an empty place drops early presses before its next player joins', () => {
   step(game, state, [idle, { down: ['jump'], sticks: {} }])
   step(game, state, [idle, away])
   step(game, state, [idle, { ...idle, early: { jump: 5 } }])
-  expect(takePress('jump', 1)).toBe(false)
-  expect(isDown('jump', 1)).toBe(false)
+  expect(takePress(testSimulation(), 'jump', 1)).toBe(false)
+  expect(isDown(testSimulation(), 'jump', 1)).toBe(false)
 })
 
 test('a game with an outcome keeps its final players', () => {

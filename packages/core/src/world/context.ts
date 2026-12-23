@@ -22,12 +22,9 @@ type Presses = Record<string, { age: number; taken: boolean }>
 /** Indexed by player id, including places that are away. */
 export type Inputs = PlayerInput[]
 
-/**
- * Everything one running game owns (Service Locator): this tick's inputs and the last (Double Buffer, for
- * `wasPressed`), its ECS world, and what other packages keep per game, such as a renderer. The plain calls a game
- * makes (`isDown`, `addSprite`) read the context that is provided, so two games on one page never share any of it.
- */
+const slot = Symbol('lazy world')
 export type Context = {
+  loaded?: true
   now: Inputs
   before: Inputs
   seen: Inputs
@@ -41,16 +38,7 @@ export type Context = {
   left?: readonly number[]
   /** Each player's presses, for `takePress`. Not part of the state: a new game and a load start them empty. */
   presses: Presses[]
-  /**
-   * Set by `checkpoint()` when the game reaches something worth keeping; read and cleared by `takeCheckpoint()`. Not
-   * part of the state, so the hash and every replay are the same with or without it.
-   */
-  checkpoint: boolean
-  /**
-   * The slowest speed `slowMotion()` asked for since `takeSlowMotion()` last took it, or 1. A mark like `checkpoint`,
-   * not part of the state.
-   */
-  slowMotion: number
+  readonly [slot]: { made(): World | undefined; drop(): void }
   /** Made on first use: Koota allows only 16 worlds at once, so a context that never needs one never takes one. */
   readonly world: World
   /** What a package keeps per game, under a key it owns. */
@@ -58,10 +46,7 @@ export type Context = {
   readonly parts: Map<symbol, unknown>
 }
 
-// What each context's world is, if it has made one; kept apart so `release` can give it back.
-const worlds = new WeakMap<Context, { made(): World | undefined; drop(): void }>()
-
-export const existingWorld = (own: Context) => worlds.get(own)?.made()
+export const existingWorld = (own: Context) => own[slot].made()
 
 export function createContext(): Context {
   let world: World | undefined
@@ -73,15 +58,13 @@ export function createContext(): Context {
     masked: [],
     pending: new Map(),
     presses: [],
-    checkpoint: false,
-    slowMotion: 1,
+    [slot]: { made: () => world, drop: () => (world = undefined) },
     get world() {
       world ??= createGameWorld()
       return world
     },
     parts: new Map(),
   }
-  worlds.set(made, { made: () => world, drop: () => (world = undefined) })
   return made
 }
 
@@ -117,11 +100,13 @@ export function reset(target: Context = current): void {
     target.clearParts?.()
   } finally {
     clearInputs(target)
-    worlds.get(target)?.made()?.reset()
+    existingWorld(target)?.reset()
   }
 }
 
-export function clearInputs(target: Context) {
+export function clearInputs(target: Context, loaded = false) {
+  if (loaded) target.loaded = true
+  else delete target.loaded
   target.now = []
   target.before = []
   target.pending.clear()
@@ -132,8 +117,6 @@ export function clearInputs(target: Context) {
   target.seenBefore = []
   target.masked = []
   target.presses = []
-  target.checkpoint = false
-  target.slowMotion = 1
 }
 
 /** Gives the context's world back to Koota. Call it when a game that made its own context is done. */
@@ -141,9 +124,9 @@ export function release(target: Context): void {
   try {
     target.clearParts?.()
   } finally {
-    const own = worlds.get(target)
-    own?.made()?.destroy()
-    own?.drop()
+    const own = target[slot]
+    own.made()?.destroy()
+    own.drop()
     target.parts.clear()
   }
 }

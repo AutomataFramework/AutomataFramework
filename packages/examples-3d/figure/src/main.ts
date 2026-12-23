@@ -49,20 +49,25 @@ const game = core.defineGame<[], ReturnType<typeof status>>({
     onTick: [
       (simulation) => {
         const state = simulation.state
-        open.toggle()
-        if (core.wasPressed('surface')) select((mode + 1) % 3)
-        if (core.wasPressed('view')) select(view === 2 ? 2 : mode % 2, (view + 1) % 4)
-        if (core.wasPressed('pair')) {
+        open.toggle(simulation)
+        if (core.wasPressed(simulation, 'surface')) select((mode + 1) % 3)
+        if (core.wasPressed(simulation, 'view')) select(view === 2 ? 2 : mode % 2, (view + 1) % 4)
+        if (core.wasPressed(simulation, 'pair')) {
           pair = 1 - pair
           if (open.active() !== 'modern') stage.look(pair ? 'vintage' : 'plain')
           select(mode, view)
         }
-        const turns = scene.lookTurns3D(speed, scene.readLook3D(), scene.cameras3D().look, core.secondsFromTicks(1))
+        const turns = scene.lookTurns3D(
+          speed,
+          scene.readLook3D(simulation),
+          scene.cameras3D().look,
+          core.secondsFromTicks(1),
+        )
         for (const turn of Object.values(turns)) {
           yaw += (turn.x * Math.PI) / 180
           pitch = core.clamp(pitch + (turn.y * Math.PI) / 180, -0.45, 0.35)
         }
-        if (core.wasPressed('recenter')) select(mode, view)
+        if (core.wasPressed(simulation, 'recenter')) select(mode, view)
         state.game = status()
       },
     ],

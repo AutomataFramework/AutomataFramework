@@ -19,13 +19,13 @@ export const worldGame: Game<G> = {
     }
     return { spawned: 200 }
   },
-  update(state) {
+  update(state, _inputs, simulation) {
     const all = state.world.query(position2D)
-    if (isDown('right')) all.updateEach(([p]) => void (p.x += 1))
-    if (isDown('jump')) {
-      const victim = all[Math.floor(random(state) * all.length)]
+    if (isDown(simulation, 'right')) all.updateEach(([p]) => void (p.x += 1))
+    if (isDown(simulation, 'jump')) {
+      const victim = all[Math.floor(random(simulation) * all.length)]
       victim?.destroy()
-      state.world.spawn(position2D({ x: Math.floor(random(state) * 100), y: 0 }), enemy)
+      state.world.spawn(position2D({ x: Math.floor(random(simulation) * 100), y: 0 }), enemy)
       state.game.spawned += 1
     }
     return state

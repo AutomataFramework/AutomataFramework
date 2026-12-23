@@ -1,4 +1,5 @@
 import {
+  type Simulation,
   type RuleManager,
   type RuleMemory,
   type RuleEvent,
@@ -34,12 +35,13 @@ function log(talks: Talks, line: TalkLogLine) {
 }
 
 function say(
+  simulation: Simulation,
   state: Ticking,
   talks: Talks,
   { speaker = '', words, ticks = spokenTicks }: { speaker?: string; words: string; ticks?: number },
 ) {
   log(talks, [speaker, words])
-  feedback({ type: 'line', speaker, words, ticks, at: state.tick })
+  feedback(simulation, { type: 'line', speaker, words, ticks, at: state.tick })
 }
 
 export function createTalker<Subject = undefined>(manager: RuleManager<Subject>, files: readonly DialogueFile[]) {
@@ -52,7 +54,7 @@ export function createTalker<Subject = undefined>(manager: RuleManager<Subject>,
         (b.when?.length ?? 0) - (a.when?.length ?? 0) || (b.priority ?? 0) - (a.priority ?? 0),
     )
   const find = (file: string, id: string) => cards.find((entry) => entry.file === file && entry.card.id === id)
-  function turn(state: Ticking, talks: Talks, memory: RuleMemory, who: Who<Subject> = {}) {
+  function turn(simulation: Simulation, state: Ticking, talks: Talks, memory: RuleMemory, who: Who<Subject> = {}) {
     const player = who.player ?? 0
     const options = { ...who, player, tick: state.tick, trigger: 'talk' }
     const current = talks.open[player]
@@ -68,7 +70,7 @@ export function createTalker<Subject = undefined>(manager: RuleManager<Subject>,
       talks.open[player] = open
       if (position === 0) setFlag(memory, seen(target), true)
       log(talks, [open.speaker, open.words])
-      if (line.then) manager.run(memory, line.then, options)
+      if (line.then) manager.run(simulation, memory, line.then, options)
       refresh(open, line)
       return true
     }
@@ -80,7 +82,7 @@ export function createTalker<Subject = undefined>(manager: RuleManager<Subject>,
         const choice = line.choices?.[index]
         if (!choice || !passes(choice)) return false
         log(talks, ['', choice.words, true])
-        if (choice.then) manager.run(memory, choice.then, options)
+        if (choice.then) manager.run(simulation, memory, choice.then, options)
         if (choice.goto) return show(find(file, choice.goto)!)
       } else if (line.choices) return false
       if (current.line + 1 < card.lines.length) return show(entry, current.line + 1)
@@ -105,38 +107,54 @@ export function createTalker<Subject = undefined>(manager: RuleManager<Subject>,
       },
     }
   }
-  function start(state: Ticking, talks: Talks, memory: RuleMemory, about: string, who?: Who<Subject>) {
-    return turn(state, talks, memory, who).start(about)
+  function start(
+    simulation: Simulation,
+    state: Ticking,
+    talks: Talks,
+    memory: RuleMemory,
+    about: string,
+    who?: Who<Subject>,
+  ) {
+    return turn(simulation, state, talks, memory, who).start(about)
   }
-  function openCard(state: Ticking, talks: Talks, memory: RuleMemory, file: string, card: string, who?: Who<Subject>) {
-    return turn(state, talks, memory, who).begin(find(file, card))
+  function openCard(
+    simulation: Simulation,
+    state: Ticking,
+    talks: Talks,
+    memory: RuleMemory,
+    file: string,
+    card: string,
+    who?: Who<Subject>,
+  ) {
+    return turn(simulation, state, talks, memory, who).begin(find(file, card))
   }
   function registerActions(read: (event: RuleEvent<Subject>) => Talks) {
     manager.registerCondition('talk.open', (event) => talkHolds(read(event), event.player ?? 0))
     manager.registerAction(
       'talk.start',
-      (event, params) => start(event, read(event), event.memory, String(params.about), event),
+      (event, params) => start(event.simulation, event, read(event), event.memory, String(params.about), event),
       actions['talk.start'],
     )
     manager.registerAction(
       'talk.open',
-      (event, params) => openCard(event, read(event), event.memory, String(params.file), String(params.card), event),
+      (event, params) =>
+        openCard(event.simulation, event, read(event), event.memory, String(params.file), String(params.card), event),
       actions['talk.open'],
     )
     manager.registerAction(
       'talk.say',
-      (event, params) => say(event, read(event), params as Parameters<typeof say>[2]),
+      (event, params) => say(event.simulation, event, read(event), params as Parameters<typeof say>[3]),
       actions['talk.say'],
     )
     manager.registerAction(
       'talk.next',
-      (event) => turn(event, read(event), event.memory, event).advance(),
+      (event) => turn(event.simulation, event, read(event), event.memory, event).advance(),
       actions['talk.next'],
       { player: true },
     )
     manager.registerAction(
       'talk.choose',
-      (event, params) => turn(event, read(event), event.memory, event).advance(Number(params.index)),
+      (event, params) => turn(event.simulation, event, read(event), event.memory, event).advance(Number(params.index)),
       actions['talk.choose'],
       { player: true },
     )
@@ -146,14 +164,21 @@ export function createTalker<Subject = undefined>(manager: RuleManager<Subject>,
     open: openCard,
     say,
     registerActions,
-    next(state: Ticking, talks: Talks, memory: RuleMemory, who?: Who<Subject>) {
-      return turn(state, talks, memory, who).advance()
+    next(simulation: Simulation, state: Ticking, talks: Talks, memory: RuleMemory, who?: Who<Subject>) {
+      return turn(simulation, state, talks, memory, who).advance()
     },
-    choose(state: Ticking, talks: Talks, memory: RuleMemory, index: number, who?: Who<Subject>) {
-      return turn(state, talks, memory, who).advance(index)
+    choose(
+      simulation: Simulation,
+      state: Ticking,
+      talks: Talks,
+      memory: RuleMemory,
+      index: number,
+      who?: Who<Subject>,
+    ) {
+      return turn(simulation, state, talks, memory, who).advance(index)
     },
-    update(state: Ticking, talks: Talks, memory: RuleMemory, who?: Who<Subject>) {
-      turn(state, talks, memory, who).update()
+    update(simulation: Simulation, state: Ticking, talks: Talks, memory: RuleMemory, who?: Who<Subject>) {
+      turn(simulation, state, talks, memory, who).update()
     },
     close(talks: Talks, player = 0) {
       delete talks.open[player]

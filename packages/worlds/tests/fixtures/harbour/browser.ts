@@ -1,3 +1,4 @@
+import { simulationOf } from '@automataframework/core'
 import { deliveries } from '../../features/brains-3d/resident.ts'
 import {
   createContext,
@@ -77,7 +78,7 @@ async function play() {
   const map = world.map!
   map.size = { width: 432, height: 320 }
   const memory = createRuleMemory()
-  for (const place of map.places) findPlace(map, memory, place.id)
+  for (const place of map.places) findPlace(simulationOf(own)!, map, memory, place.id)
   const panel = document.querySelector('main')!
   const player = mountMap(panel, map, world.paths, memory)
   const button = document.querySelector('#map')!

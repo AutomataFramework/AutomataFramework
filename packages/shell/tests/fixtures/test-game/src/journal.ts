@@ -14,7 +14,7 @@ export function startJournal() {
 export function teachJump(simulation: Simulation, memory: RuleMemory, tick: number) {
   if (location.search.includes('empty')) return
   const file = simulation.content<TipsFile>('tips', 'lessons')
-  showTip(file, memory, 'jump', { tick })
-  showTip(file, memory, 'bread', { tick })
-  notice('starCaught')
+  showTip(simulation, file, memory, 'jump', { tick })
+  showTip(simulation, file, memory, 'bread', { tick })
+  notice(simulation, 'starCaught')
 }

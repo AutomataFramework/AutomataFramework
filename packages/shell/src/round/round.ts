@@ -1,4 +1,5 @@
 import {
+  simulationOf,
   type Ask,
   type Context,
   type Game,
@@ -61,7 +62,7 @@ export function keepRounds<GameState>(options: {
   const changedBars = new Set<Hud['items'][number]>()
   const at = (next: State<GameState>): void => {
     state.set(next)
-    slow = takeSlowMotion(own)
+    slow = takeSlowMotion(simulationOf(own))
   }
   return {
     generation,
@@ -84,7 +85,7 @@ export function keepRounds<GameState>(options: {
     note: (inputs: Inputs): void => recording?.note(structuredClone(inputs)),
     /** After each step of play, with whether it called `checkpoint()`; the round is kept once the game has an outcome. */
     stepped(marked: boolean): void {
-      slow = takeSlowMotion(own)
+      slow = takeSlowMotion(simulationOf(own))
       const now = state.get()
       if (!recording) return
       recording.stepped(now as State<unknown>, marked)
@@ -101,7 +102,7 @@ export function keepRounds<GameState>(options: {
         invalidate()
         same = null
         at(provide(own, () => seekRound(game, kept, tick)))
-        takeFeedback(own)
+        takeFeedback(simulationOf(own))
       }
       return {
         first: kept.first,
@@ -111,7 +112,7 @@ export function keepRounds<GameState>(options: {
         step(): void {
           const inputs = inputsAt(kept, state.get().tick + 1)
           at(provide(own, () => step(game, state.get(), inputs)))
-          takeCheckpoint(own)
+          takeCheckpoint(simulationOf(own))
           if (state.get().tick < kept.last) return
           same = hashState(state.get() as State<unknown>) === kept.end?.hash
           if (!same)
@@ -120,19 +121,18 @@ export function keepRounds<GameState>(options: {
             )
         },
         drain(keep: boolean): Ask[] {
-          const sounds = takeSounds(own)
+          const simulation = simulationOf(own)
+          const sounds = takeSounds(simulation)
           const cues = drainCues(own)
-          const items = takeFeedback(own)
-          takeBuzzes(own)
-          takePopups(own)
-          if (!keep) return sounds
+          const items = takeFeedback(simulation)
+          takeBuzzes(simulation)
+          takePopups(simulation)
+          if (!keep || !simulation) return sounds
           // The music plays on untouched: only the effects are asked again, and the cues are left to be shown.
-          provide(own, () => {
-            for (const item of items)
-              if (item.type !== 'rumble' && item.type !== 'screen' && item.type !== 'tip') feedback(item)
-            for (const ask of sounds) if (!('track' in ask)) playSound(ask.id, ask.options)
-            for (const { words, ...where } of cues) cue(words, where as Parameters<typeof cue>[1])
-          })
+          for (const item of items)
+            if (item.type !== 'rumble' && item.type !== 'screen' && item.type !== 'tip') feedback(simulation, item)
+          for (const ask of sounds) if (!('track' in ask)) playSound(simulation, ask.id, ask.options)
+          for (const { words, ...where } of cues) cue(simulation, words, where as Parameters<typeof cue>[2])
           return sounds
         },
         close: () => seek(kept.last),

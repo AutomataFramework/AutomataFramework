@@ -145,7 +145,9 @@ test('18: a row with the focus whose drop-down closes hands the focus to that he
   await focusBy(page, 'keys', 'Seeing')
   await page.keyboard.press('Enter')
   await page.keyboard.press('ArrowDown')
-  await expect(page.getByRole('switch', { name: /^Bigger text/ }).or(page.locator(':focus'))).toBeFocused()
+  await expect(heading(page, 'Seeing')).toHaveAttribute('data-fold', 'open')
+  const bigger = page.getByRole('group', { name: 'Bigger text', exact: true })
+  await expect(bigger.getByRole('button', { name: 'Bigger text: More', exact: true })).toBeFocused()
   // Playing opened by a press that takes no focus (as a tap on WebKit does): Seeing closes under the focused row.
   await heading(page, 'Playing').evaluate((part) => (part as HTMLElement).click())
   await expect(heading(page, 'Seeing')).toHaveAttribute('data-fold', 'closed')

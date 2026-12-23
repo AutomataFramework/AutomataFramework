@@ -1,3 +1,4 @@
+import { testSimulation } from '../../../../../tests/lib/simulation.ts'
 import { expect, test } from 'bun:test'
 import {
   type Blockers,
@@ -101,7 +102,7 @@ test('P7: code and paths.block share one version and repeated values leave it al
   setBlocker(blockers, 'gate', true)
   expect(blockers.version).toBe(0)
   const memory = createRuleMemory()
-  for (const tick of [1, 2]) rules.fire(memory, 'use', { tick, subject: blockers })
+  for (const tick of [1, 2]) rules.fire(testSimulation(), memory, 'use', { tick, subject: blockers })
   expect(blockers).toEqual({ version: 1, closed: { gate: false, ford: false } })
   setBlocker(blockers, 'ford', true)
   expect(blockers.version).toBe(2)

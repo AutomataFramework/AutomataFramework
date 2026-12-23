@@ -1,4 +1,4 @@
-import { wasPressed, motionLevel } from '@automataframework/core'
+import { type Simulation, wasPressed, motionLevel } from '@automataframework/core'
 import { openStage3D, type BuiltScene3D, type FramePipeline3D } from '@automataframework/3d'
 import { modernLook3D, type ModernLookOptions3D } from '@automataframework/modern-3d'
 
@@ -25,8 +25,8 @@ export function bothLooks(
     stage.hud = () => ({ look: active() })
     return stage
   }
-  function toggle() {
-    const switched = wasPressed('switch-look')
+  function toggle(simulation: Simulation) {
+    const switched = wasPressed(simulation, 'switch-look')
     if (switched) {
       stage.setLook3D(active() === 'modern' ? 'vintage' : 'modern')
       custom = undefined

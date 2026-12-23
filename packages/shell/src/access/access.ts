@@ -1,3 +1,4 @@
+import { simulationOf } from '@automataframework/core'
 import type { Action, Bindings, Context, CueSide } from '@automataframework/core'
 import { takeCues } from '@automataframework/core/browser'
 import { type ReadableAtom, computed } from 'nanostores'
@@ -10,7 +11,7 @@ import { presetChanges } from './presets.ts'
 import { type Tone, createTones } from './tones.ts'
 
 export function drainCues(own: Context) {
-  return takeCues(own)
+  return takeCues(simulationOf(own))
 }
 /** What the screens see of the Accessibility parts. */
 export type Access = {

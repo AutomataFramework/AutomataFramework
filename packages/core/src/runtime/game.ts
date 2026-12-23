@@ -1,8 +1,9 @@
 import type { Start, State } from '../world/types.ts'
 import { bindParts, registerPart, runParts } from './parts.ts'
+import { request } from '../simulation/effects.ts'
 import { clamp } from '../numbers/numbers.ts'
 import type { World } from 'koota'
-import { type Command, type Context, type Inputs, context, partOf, reset } from '../world/context.ts'
+import { type Command, type Inputs, context, partOf, reset } from '../world/context.ts'
 import { startingPlayers } from '../simulation/input.ts'
 import { storeOf, withStore } from '../world/store.ts'
 import { runGroup, synchronous } from '../schedule/system-groups.ts'
@@ -10,8 +11,8 @@ import { gameBuilder } from './definition.ts'
 import type { GameDefinition } from '../engine/definition.ts'
 import { renderFrame } from '../simulation/renderer.ts'
 import type { DeepReadonly } from '../content-set/snapshot.ts'
-import type { EnginePlan, Renderer, Systems } from '../engine/types.ts'
-import { initialState, makeRun, runOf } from '../simulation/run.ts'
+import type { EnginePlan, Renderer, Systems, Simulation, SimulationView } from '../engine/types.ts'
+import { initialState, makeRun, runOf, takeEffects } from '../simulation/run.ts'
 import { makePlan, group, planOf } from '../engine/plan.ts'
 import { snapshotOf } from '../content-set/snapshot.ts'
 
@@ -32,9 +33,9 @@ export type Game<GameState> = {
    */
   init(start: Start, world: World): GameState
   /** May change the state and return it. Runs in plain Node: no drawing, no clock, no `Math.random`. */
-  update(state: State<GameState>, inputs: Inputs): State<GameState>
+  update(state: State<GameState>, inputs: Inputs, simulation: Simulation<GameState>): State<GameState>
   holds?(state: State<GameState>, player: number): boolean
-  command?(state: State<GameState>, command: Command, player: number): void
+  command?(state: State<GameState>, command: Command, player: number, simulation: Simulation<GameState>): void
   draw?(state: State<GameState>): void
   /**
    * The game's systems, in groups the framework runs (`start`, then each tick `input`, `update` and `late`, and `draw`
@@ -125,6 +126,7 @@ export function newState<GameState>(source: Playable<GameState>, given: Start): 
   if (game[planKey]) bindParts(initial)
   const state = game[planKey] ? (withWorld(initial) as State<GameState>) : attach<GameState>(initial)
   const run = gameRun(game, state)
+  run.clearEffects()
   run.start(start)
   return state
 }
@@ -139,67 +141,56 @@ export function runReload<GameState>(source: Playable<GameState>, state: State<G
   runGroup(game.systems, 'reload', state, [], gameRun(game, state).simulation)
 }
 
-export const win = (state: Pick<State<unknown>, 'outcome'>): void => {
-  state.outcome ??= 'win'
+export const win = (simulation: Simulation): void => {
+  simulation.state.outcome ??= 'win'
 }
-export const lose = (state: Pick<State<unknown>, 'outcome'>): void => {
-  state.outcome ??= 'lose'
+export const lose = (simulation: Simulation): void => {
+  simulation.state.outcome ??= 'lose'
 }
 
-// Input lives in the context, not the state, so `update` reads it with plain calls like `isDown('left')`.
-export const isDown = (action: string, player = 0): boolean => context().seen[player]?.down.includes(action) ?? false
-/** True for the one tick where the action went down. */
-export const wasPressed = (action: string, player = 0): boolean =>
-  isDown(action, player) && !(context().seenBefore[player]?.down.includes(action) ?? false)
+type InputSource = Simulation | SimulationView
+export const isDown = (simulation: InputSource, action: string, player = 0) => simulation.input.isDown(action, player)
+export const wasPressed = (simulation: InputSource, action: string, player = 0) =>
+  simulation.input.wasPressed(action, player)
+export const heldTicks = (simulation: InputSource, action: string, player = 0) =>
+  simulation.input.heldTicks(action, player)
+export const stick = (simulation: InputSource, action: string, player = 0) => simulation.input.stick(action, player)
+
 /**
  * True once per press: on the tick it is asked, when the press went down this tick, or within the action's early time
  * (`early` on the player's input, in ticks) and no earlier call took it. A game asks it where it can act, so a jump
  * pressed a little before the player lands still happens when they land. `wasPressed` is unchanged by it.
  */
-export function takePress(action: string, player = 0): boolean {
-  const own = context()
+export function takePress(simulation: Simulation, action: string, player = 0): boolean {
+  const { own } = runOf(simulation)
   const press = own.presses[player]?.[action]
   const early = own.seen[player]?.early?.[action] ?? 0
   if (!press || press.taken || press.age > early) return false
   press.taken = true
   return true
 }
-/** The ticks `action` has been down: 0 while up and on the tick it went down, then 1 more each tick it stays down. */
-export const heldTicks = (action: string, player = 0): number =>
-  isDown(action, player) ? (context().presses[player]?.[action]?.age ?? 0) : 0
-export const stick = (action: string, player = 0): [number, number] => context().seen[player]?.sticks[action] ?? [0, 0]
 
-/**
- * Marks this step as a checkpoint: the player has reached something worth keeping (a star collected, a door passed).
- * A game's `update` or a system calls it; the shell autosaves at the end of the step. Many calls in one step are one
- * mark. It sets a mark in the running game's context, never in the state, so hashes and replays do not change.
- */
-export function checkpoint(): void {
-  context().checkpoint = true
+const checkpoints = request<boolean>('checkpoint', 1)
+const speeds = request<number>('slow motion', {
+  add(items, speed) {
+    items[0] = Math.min(items[0] ?? 1, speed)
+  },
+})
+
+export function checkpoint(simulation: Simulation): void {
+  simulation.emit(checkpoints, true)
 }
 
-/**
- * Asks that the step after this one run at `speed`, a share of the game's speed from 0.01 to 1: a slow moment. A game's
- * `update` or a system calls it on every tick the moment lasts. Like `checkpoint()` it is a mark in the running game's
- * context, never in the state, so hashes and replays do not change; the slowest asked in a step wins.
- */
-export function slowMotion(speed: number): void {
-  const own = context()
-  own.slowMotion = Math.min(own.slowMotion, clamp(speed, 0.01, 1))
+export function slowMotion(simulation: Simulation, speed: number): void {
+  simulation.emit(speeds, clamp(speed, 0.01, 1))
 }
 
-/** The slowest speed `slowMotion()` asked for since this was last called, or 1, and clears it. The shell asks it. */
-export function takeSlowMotion(own: Context = context()): number {
-  const asked = own.slowMotion
-  own.slowMotion = 1
-  return asked
+export function takeSlowMotion(simulation: Simulation | undefined): number {
+  return simulation ? (takeEffects(simulation, speeds)[0] ?? 1) : 1
 }
 
-/** True once after a step that called `checkpoint()`, and clears the mark. The shell's play session asks it. */
-export function takeCheckpoint(own: Context = context()): boolean {
-  const marked = own.checkpoint
-  own.checkpoint = false
-  return marked
+export function takeCheckpoint(simulation: Simulation | undefined): boolean {
+  return !!simulation && takeEffects(simulation, checkpoints).length > 0
 }
 
 const legacyKey = Symbol('running game')
@@ -219,14 +210,14 @@ export function gameRun<GameState>(game: Game<GameState>, state: State<GameState
     const { seen } = own
     runGroup(game.systems, 'input', before, seen, simulation)
     runGroup(game.systems, 'update', before, seen, simulation)
-    const next = game.update(before, seen)
+    const next = game.update(before, seen, simulation)
     let returned = before
     if (next !== before) {
       synchronous(next, 'game.update')
       returned = Object.hasOwn(next, 'store') ? next : attach(next)
       run.replace(returned)
     }
-    runParts(returned, 'step')
+    runParts(returned, 'step', simulation)
     runGroup(game.systems, 'late', returned, seen, simulation)
   }
   const plan =

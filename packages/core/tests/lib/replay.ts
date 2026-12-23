@@ -6,6 +6,7 @@ export function checkReplay<GameState>(
   saveAt: number,
   end: number,
   checkLoaded: (data: GameState) => void,
+  checkEffects?: (from: number, until: number) => void,
 ): GameState {
   const storage = new Map<string, string>()
   const saves = createSaves(
@@ -22,6 +23,7 @@ export function checkReplay<GameState>(
   let savedHash = ''
   for (let tick = 0; tick < end; tick++) {
     const state = recording.push(inputs)
+    checkEffects?.(tick, tick + 1)
     if (state.tick === saveAt) {
       savedHash = hashState(state)
       expect(saves.write('1', state).ok).toBe(true)
@@ -31,6 +33,7 @@ export function checkReplay<GameState>(
   const slot = saves.exportSlot('1')
   storage.clear()
   const replay = replayPlay(game, play)
+  checkEffects?.(0, end)
   expect(replay.same).toBe(true)
   expect(replay.state.tick).toBe(end)
   expect(saves.importInto('1', slot).ok).toBe(true)
@@ -39,7 +42,11 @@ export function checkReplay<GameState>(
   let state = loaded.value as State<GameState>
   expect(hashState(state)).toBe(savedHash)
   checkLoaded(state.game)
-  while (state.tick < end) state = step(game, state, inputs)
+  while (state.tick < end) {
+    const tick = state.tick
+    state = step(game, state, inputs)
+    checkEffects?.(tick, tick + 1)
+  }
   expect(hashState(state)).toBe(play.end.hash)
   return state.game
 }

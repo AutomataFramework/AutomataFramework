@@ -1,5 +1,6 @@
 import type { ResolvedScene3D } from '@automataframework/3d/scene'
 import {
+  type Simulation,
   normalize3D,
   playSound,
   ticksPerSecond,
@@ -87,6 +88,7 @@ export function appearAt3D(
 }
 
 export function updateWorldPlay3D(
+  simulation: Simulation,
   play: WorldPlay3D,
   state: Ticking,
   { capsule, life, levels, goals, memory, scene }: Pieces,
@@ -115,20 +117,20 @@ export function updateWorldPlay3D(
     const data = object?.components?.area3D as Area3D | undefined
     if (!data || !object) continue
     if (data.kind === 'gravity') gravity = Math.min(gravity ?? data.scale, data.scale)
-    if (data.kind === 'danger') hurt(state, life, data.amount)
+    if (data.kind === 'danger') hurt(simulation, state, life, data.amount)
     if (phase !== 'enter') continue
     switch (data.kind) {
       case 'death':
-        if (tick >= safeUntil) kill(state, life)
+        if (tick >= safeUntil) kill(simulation, state, life)
         break
       case 'checkpoint': {
         if (play.checkpoint === area && life.respawn.level === levels.now) break
         const { world } = object
         const here = { x: world[12]!, y: world[13]!, z: world[14]! }
-        if (reachCheckpoint(life, levels, toMap2D(mapPlane, here))) {
+        if (reachCheckpoint(simulation, life, levels, toMap2D(mapPlane, here))) {
           play.checkpoint = area
           play.respawn3D = here
-          playSound(data.sound, { position3D: here })
+          playSound(simulation, data.sound, { position3D: here })
         }
         break
       }
@@ -137,7 +139,7 @@ export function updateWorldPlay3D(
         break
       case 'win':
       case 'final':
-        completeGoal(goals, memory, data.goal)
+        completeGoal(simulation, goals, memory, data.goal)
     }
   }
   capsule.gravityScale = gravity ?? 1

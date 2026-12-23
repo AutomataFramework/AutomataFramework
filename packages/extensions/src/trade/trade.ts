@@ -116,7 +116,7 @@ function registerOpen<Subject, File extends ShopFile | RecipesFile>(
       const file = byId.get(params['id'] as string)
       if (!file || !manager.test(event.memory, file.when ?? [], event)) return
       const { player } = event
-      feedback({
+      feedback(event.simulation, {
         type: 'screen',
         open: file.kind === 'shop' ? 'shop' : 'crafting',
         id: file.id,

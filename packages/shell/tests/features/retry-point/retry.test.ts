@@ -1,5 +1,14 @@
 import { expect, test } from 'bun:test'
-import { type Game, createContext, provide, release, createSaves, newState, lose } from '@automataframework/core'
+import {
+  type Game,
+  createContext,
+  provide,
+  release,
+  createSaves,
+  newState,
+  simulationOf,
+  lose,
+} from '@automataframework/core'
 import { canAutosave } from '../../../../extensions/src/entries/levels.ts'
 import { retryPoint } from '../../../src/play/retry.ts'
 
@@ -32,7 +41,7 @@ test('E14: Retry respects the game autosave hook and always rejects outcomes', (
       const plain = retryPoint(game, own, saves)
       expect(plain.save(state, write)).toBe(true)
       plain.start('auto')
-      lose(state)
+      lose(simulationOf(own)!)
       expect(plain.save(state, write)).toBe(false)
       expect(retry.read(state)?.game.life.health.now).toBe(3)
       expect(plain.read(state)?.game.life.health.now).toBe(0)

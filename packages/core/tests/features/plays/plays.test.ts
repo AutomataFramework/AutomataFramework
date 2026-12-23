@@ -17,9 +17,9 @@ import { forAll } from '../../lib/property.ts'
 type G = { x: number; dice: number[] }
 const game: Game<G> = {
   init: () => ({ x: 0, dice: [] }),
-  update(state) {
-    if (isDown('right')) state.game.x += 1
-    if (isDown('jump')) state.game.dice.push(Math.floor(random(state) * 100))
+  update(state, _inputs, simulation) {
+    if (isDown(simulation, 'right')) state.game.x += 1
+    if (isDown(simulation, 'jump')) state.game.dice.push(Math.floor(random(simulation) * 100))
     return state
   },
 }
@@ -106,8 +106,8 @@ test('step and recordPlay agree on the state', () => {
 type E = { x: number; from: string; bonus: number }
 const episodic: Game<E> = {
   init: (start) => ({ x: 0, from: start.episode ?? 'none', bonus: (start.carried as { stars?: number })?.stars ?? 0 }),
-  update(state) {
-    if (isDown('right')) state.game.x += 1 + state.game.bonus
+  update(state, _inputs, simulation) {
+    if (isDown(simulation, 'right')) state.game.x += 1 + state.game.bonus
     return state
   },
 }

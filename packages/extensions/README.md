@@ -93,9 +93,9 @@ It returns `'arrived'` when it reaches the goal, then `'idle'` until the next re
 ## Health and respawn
 
 Keep `createLife(4, { level: 'yard', position2D: { x: 20, y: 30 } })` in `state.game.life`.
-Call `hurt(state, life, 1)` for a hit and `updateLife(state, life)` once per tick. A hit gives 60 ticks
+Call `hurt(simulation, state, life, 1)` for a hit and `updateLife(simulation, state, life)` once per tick. A hit gives 60 ticks
 of safety. Healing starts 180 ticks after the last hit and restores one point every 60 ticks up to full health.
-Use `heal(life, amount)` for immediate healing. Use `kill(state, life)` to bypass safety.
+Use `heal(simulation, life, amount)` for immediate healing. Use `kill(simulation, state, life)` to bypass safety.
 
 A fatal hit increments `life.deaths`. After 150 ticks, `updateLife` returns `'respawn'` once and restores
 full health and safety. Move the player to `life.respawn` then. Use `keepDeaths(checkpoint, lost)` to
@@ -104,7 +104,7 @@ carry the count into a retry. For other things that take damage, use the named `
 Before adding rules, call `registerLifeActions(rules, read)`. The `read` function receives the rule event
 and returns the current player's `Life`. The custom actions `life.hurt` and `life.heal` take a positive
 whole `amount`. The action `life.kill` takes no parameters. Pass `from2D` to `life.hurt` or as the fifth
-argument to `hurt` to point from the player toward the attacker. Use `hitMark(position2D, { defeat, sound })`
+argument to `hurt` to point from the player toward the attacker. Use `hitMark(simulation, position2D, { defeat, sound })`
 for the target of a hit. The optional sound plays at the target.
 
 ## Levels, checkpoints and signs
@@ -125,17 +125,17 @@ in the file. Each door names a destination file and the door where the player ar
 
 Keep `createLevels('yard')` in `state.game.levels`. Call `addPlaces(state.world, file)` to spawn each
 `door`, `savePoint` and `sign` with its `position2D`. On Use, call `useDoor(state, levels, doorData)`
-or `reachCheckpoint(life, levels, position2D)`. A checkpoint copies the current level and position
+or `reachCheckpoint(simulation, life, levels, position2D)`. A checkpoint copies the current level and position
 to `life.respawn` and marks the step for Autosave.
 
-Call `updateLevels(state, levels)` once a tick. It starts a fade and returns the change at tick +21.
+Call `updateLevels(simulation, state, levels)` once a tick. It starts a fade and returns the change at tick +21.
 Replace the old level's things then. While `levelBusy(levels)` is true, skip movement and Use.
 The fade ends at +42 and marks an Autosave if the player is alive. Doors reopen 60 ticks later.
 When `updateLife` returns `'respawn'`, queue the saved position with
 `requestLevel(levels, { to: life.respawn.level, position2D: life.respawn.position2D, reason: 'respawn', urgent: true })`.
 An urgent change waits for the active fade and goes ahead of ordinary requests.
 
-Keep `createSigns()` per level. Call `updateSigns(state, signs, position2D, file.signs)` each tick,
+Keep `createSigns()` per level. Call `updateSigns(simulation, state, signs, position2D, file.signs)` each tick,
 passing an empty list on departure. A sign emits feedback for 180 ticks on entry within its
 `reach` (48 pixels by default). Use `"once"` for the first visit or `"always"` for every entry.
 Register `registerLevelActions(rules, read)` before adding rules. Return `{ life, levels, position2D }`
@@ -149,7 +149,7 @@ Use `needs` for prerequisites and `needsAny` for alternatives. To offer a choice
 the other's `closes` list. Mark side goals with `optional: true` and the last goal with `final: true`.
 
 `openGoals(file, memory)` lists available goals in file order. Check one with `goalStatus(file, memory, id)`.
-When `completeGoal(file, memory, id)` returns true, the game can fire its goal trigger with `params: { id }`.
+When `completeGoal(simulation, file, memory, id)` returns true, the game can fire its goal trigger with `params: { id }`.
 Rules can read `goal.<id>.done` and `goal.<id>.closed` in the same saved rule memory.
 Register `registerGoalActions(rules, file)` before adding rules that use `goals.complete` with an `id`.
 Call `finalDone(file, memory)` to decide when to end play.
@@ -162,7 +162,7 @@ for the player's items in file order. Omit `kind` to include all kinds.
 
 `giveItem(file, memory, id, count)` returns how many fit in the stack. `takeItem` takes the whole count or
 returns false. Both default to one. Taking the last copy of a worn item removes its stat bonuses.
-`useItem(file, memory, id)` equips an item with a slot or uses one with `use`. Set `use.spends` to true
+`useItem(simulation, file, memory, id)` equips an item with a slot or uses one with `use`. Set `use.spends` to true
 to consume one copy.
 
 Call `equipChange(file, memory, id)` to preview each stat's change before calling `equip` with the same
@@ -201,7 +201,7 @@ For files built in code, use `itemsProblems(file, images)`, `skillsProblems(file
 
 List a `stats` file with `counts` and `achievements`. Give each count exactly one source. For `quality`
 or `item`, read the number with `statCount(file, memory, id)`. For `shows`, the shell reads a state path
-and `statCount` returns null. Call `earn(file, memory, id)` or register `stats.earn` with
+and `statCount` returns null. Call `earn(simulation, file, memory, id)` or register `stats.earn` with
 `registerStatActions(rules, file)`. The first call sets `achievement.<id>` and queues an
 `achievementEarned` notice. A repeated call returns false. Check the flag with `earned`.
 
@@ -213,7 +213,7 @@ a pin, choose a pin to remove it, or choose an open gate and confirm travel. Leg
 page session. Pins live in rule memory and follow saves. The preview's `/map/` route demonstrates both HUD items.
 
 A `map` file names a `picture`, a `paths` file or both. Each place names an entry in the legend.
-Call `updateMap(file, memory, position2D)` each tick to discover places within reach. Use `findPlace`
+Call `updateMap(simulation, file, memory, position2D)` each tick to discover places within reach. Use `findPlace`
 to reveal one explicitly. Read discoveries with `placeFound` and pins with `mapPins`. A map holds
 eight pins. `pinMap` returns the first free slot or null. `unpinMap` releases a slot.
 
@@ -223,7 +223,7 @@ can send `map.find`. Travel checks discovery and the destination's conditions, t
 level change if the player is alive and no change is queued or running. For cross-file checks during registration,
 pass a set of item ids after the stats file or `{ paths, places }` arrays after the map reader.
 
-Call `marker({ kind: 'goal', position2D })` or use `'player'` each tick. The latest tick holds up to 16
+Call `marker(simulation, { kind: 'goal', position2D })` or use `'player'` each tick. The latest tick holds up to 16
 markers. Call `listenFrom2D(position2D, width)` at the camera centre and pass `position2D` to `playSound`.
 A marked loop renews its entry in `playQueued()` each time the game requests it within hearing range.
 Neither markers nor the listener enter saves or hashes. Replay videos keep the sound centred.
@@ -329,7 +329,7 @@ import { showTip, type TipsFile } from '@automataframework/extensions/tips'
 
 const hints: TipsFile = { format: 1, kind: 'tips', id: 'help', tips: [{ id: 'rest', words: 'takeASeat' }] }
 const memory = createRuleMemory()
-showTip(hints, memory, 'rest', { tick: 5 })
+showTip(simulation, hints, memory, 'rest', { tick: 5 })
 ```
 
 ### Let players look back

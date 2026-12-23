@@ -1,3 +1,4 @@
+import { testSimulation } from '../../../../../tests/lib/simulation.ts'
 import { expect, test } from 'bun:test'
 import {
   createContext,
@@ -38,6 +39,7 @@ const input = {
 }
 const pair = world3D([wall('west', 1), wall('east', 2)])
 test('CAM-74 only fixed walls without keep fade in code and JSON', () => {
+  const simulation = testSimulation()
   const scene: Scene3D = {
     format: 1,
     kind: 'scene3D',
@@ -53,19 +55,19 @@ test('CAM-74 only fixed walls without keep fade in code and JSON', () => {
     const fadeable = fadeable3D(resolveScene3D(resolved))
     expect(fadeable).toEqual(['east', 'west'])
     const camera = createOrbitCamera3D(settings)
-    updateOrbitCamera3D(camera, { ...input, fadeable }, pair, 1, settings)
+    updateOrbitCamera3D(simulation, camera, { ...input, fadeable }, pair, 1, settings)
     expect(Object.keys(camera.fades)).toEqual(fadeable)
     expect(camera.arm.value).toBe(5)
     for (const id of ['box', 'pillar']) {
       const blocked = createOrbitCamera3D(settings)
-      updateOrbitCamera3D(blocked, { ...input, fadeable }, world3D([wall(id, 2)]), 1, settings)
+      updateOrbitCamera3D(simulation, blocked, { ...input, fadeable }, world3D([wall(id, 2)]), 1, settings)
       expect(blocked.arm.value).toBeCloseTo(1.4)
       expect(blocked.fades).toEqual({})
     }
   }
   for (const controls of [input, { ...input, fadeable: [] }]) {
     const camera = createOrbitCamera3D(settings)
-    updateOrbitCamera3D(camera, controls, pair, 1, settings)
+    updateOrbitCamera3D(simulation, camera, controls, pair, 1, settings)
     expect(camera.fades).toEqual({})
     expect(camera.arm.value).toBeCloseTo(0.4)
   }
@@ -73,8 +75,9 @@ test('CAM-74 only fixed walls without keep fade in code and JSON', () => {
 test('CAM-75 and CAM-80 sorted fades survive save and motion changes', () => {
   const game: Game<OrbitCamera3D> = {
     init: () => createOrbitCamera3D(settings),
-    update(state) {
+    update(state, _inputs, simulation) {
       updateOrbitCamera3D(
+        simulation,
         state.game,
         { ...input, fadeable: ['west', 'east'] },
         state.tick < 15 ? pair : null,

@@ -1,4 +1,5 @@
 import {
+  simulationOf,
   type Bindings,
   type Controls,
   type Result,
@@ -153,7 +154,7 @@ export function createSession<GameState>(
     if (reloadDue) {
       reloadDue = false
       provide(own, () => runReload(game, current))
-      takeCheckpoint(own)
+      takeCheckpoint(simulationOf(own))
       rounds.begin()
     }
     const playing = current.outcome === null
@@ -162,7 +163,7 @@ export function createSession<GameState>(
     current = set(provide(own, () => step(game, current, inputs)))
     played += 1
     playSaved.set(false)
-    const marked = takeCheckpoint(own)
+    const marked = takeCheckpoint(simulationOf(own))
     rounds.stepped(marked)
     if (playing && game.plus && current.outcome === 'win' && run.last()) write('auto', true)
     else if (marked) save()
@@ -330,6 +331,7 @@ export function createSession<GameState>(
           takeChanges()
           if (ready === undefined) stage.draw(game, current) // a ready pick is not shown until its press (9-p)
           pointer.show(hooks.playing)
+          online?.present()
           hooks.drawn()
         },
         onError: (error) => hooks.failed(error),

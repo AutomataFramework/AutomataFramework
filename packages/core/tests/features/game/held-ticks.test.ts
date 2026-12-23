@@ -1,3 +1,4 @@
+import { testSimulation } from '../../../../../tests/lib/simulation.ts'
 import { expect, test } from 'bun:test'
 import { type Game, type Inputs, type State, heldTicks, newState, step } from '../../../src/index.ts'
 
@@ -5,8 +6,8 @@ type Held = { seen: number[][] }
 /** Writes down, each tick, how long `use` has been held by player 1 and by player 2. */
 const watcher: Game<Held> = {
   init: () => ({ seen: [] }),
-  update(state: State<Held>) {
-    state.store.setKey('seen', [...state.game.seen, [heldTicks('use'), heldTicks('use', 1)]])
+  update(state: State<Held>, _inputs, simulation) {
+    state.store.setKey('seen', [...state.game.seen, [heldTicks(simulation, 'use'), heldTicks(simulation, 'use', 1)]])
     return state
   },
 }
@@ -40,6 +41,6 @@ test('heldTicks is 0 while up and on the down tick, counts 1 a tick while down, 
 
 test('heldTicks of an action never pressed is 0', () => {
   newState(watcher, { players: 1, seed: 1 })
-  expect(heldTicks('jump')).toBe(0)
-  expect(heldTicks('jump', 3)).toBe(0)
+  expect(heldTicks(testSimulation(), 'jump')).toBe(0)
+  expect(heldTicks(testSimulation(), 'jump', 3)).toBe(0)
 })

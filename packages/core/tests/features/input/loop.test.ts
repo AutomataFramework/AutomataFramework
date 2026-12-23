@@ -155,9 +155,9 @@ test('with no speed, the loop is as it was: 60 steps a second', () => {
 type Walker = { x: number; y: number }
 const walker: Game<Walker> = {
   init: () => ({ x: 0, y: 0 }),
-  update(state: State<Walker>) {
-    state.store.setKey('x', state.game.x + (isDown('right') ? 3 : 0) - (isDown('left') ? 1 : 0))
-    if (isDown('jump')) state.store.setKey('y', (state.game.y * 7 + state.tick) % 101)
+  update(state: State<Walker>, _inputs, simulation) {
+    state.store.setKey('x', state.game.x + (isDown(simulation, 'right') ? 3 : 0) - (isDown(simulation, 'left') ? 1 : 0))
+    if (isDown(simulation, 'jump')) state.store.setKey('y', (state.game.y * 7 + state.tick) % 101)
     return state
   },
 }

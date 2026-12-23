@@ -1,3 +1,4 @@
+import { testSimulation } from '../../../../../tests/lib/simulation.ts'
 import { expect, test } from 'bun:test'
 import {
   type Game,
@@ -40,8 +41,8 @@ const hashes = (draw: () => void) =>
   provide(createContext(), () => {
     const game: Game<number> = {
       init: () => 0,
-      update(state) {
-        playSound('bell', { position3D: { ...position3D, x: state.tick } })
+      update(state, _inputs, simulation) {
+        playSound(simulation, 'bell', { position3D: { ...position3D, x: state.tick } })
         state.game++
         return state
       },
@@ -97,8 +98,8 @@ test('CAM-46 a game lift overrides the computed lift in queued marks', async () 
     await audio.load('bell', new ArrayBuffer(0))
     provide(createContext(), () => {
       listen()
-      playSound('bell', { position3D: { x: 0, y: 5, z: 5 }, mark: 'bell', lift: 'below' })
-      expect(audio.playQueued()[0]).toMatchObject({ lift: 'below', facing: 0, bearing: Math.PI / 2 })
+      playSound(testSimulation(), 'bell', { position3D: { x: 0, y: 5, z: 5 }, mark: 'bell', lift: 'below' })
+      expect(audio.playQueued(testSimulation())[0]).toMatchObject({ lift: 'below', facing: 0, bearing: Math.PI / 2 })
       expect(hasListener3D()).toBe(false)
     })
   } finally {

@@ -21,7 +21,7 @@ const bottom = 156
 export function move(state: State<Progress>, _inputs: unknown, simulation: Simulation<Progress>): void {
   simulation.entities.query(position2D, player).updateEach(([at]) => {
     // 2 pixels a tick along the stick; two keys at once go no faster than one.
-    const [x, y] = stick('move')
+    const [x, y] = stick(simulation, 'move')
     const direction = moveDirection3D(clampLength2D({ x, y }, 1), state.game.camera.yaw)
     if (x || y) state.game.facing3D = direction
     add2D(at, scale2D({ x: direction.x, y: direction.z }, 2), at)
@@ -41,8 +41,8 @@ export function reach(state: State<Progress>, _inputs: unknown, simulation: Simu
   if (!me || !target || !there || distance2D(there, me) >= 12) return
   const reached = state.game.reached + 1
   simulation.game.reached = reached
-  checkpoint()
+  checkpoint(simulation)
   const next = simulation.content<Level>('level', 'level').goals[reached]
   if (next) target.set(position2D, { x: next[0], y: next[1] })
-  else win(state)
+  else win(simulation)
 }

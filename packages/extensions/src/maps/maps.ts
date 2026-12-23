@@ -1,4 +1,5 @@
 import {
+  type Simulation,
   hudEvent,
   type Vector2D,
   distanceSquared2D,
@@ -26,18 +27,18 @@ export function placeFound(file: MapFile, memory: RuleMemory, place: string): bo
   return discovered(file, memory, place) !== undefined
 }
 
-export function findPlace(file: MapFile, memory: RuleMemory, place: string): void {
+export function findPlace(simulation: Simulation, file: MapFile, memory: RuleMemory, place: string): void {
   if (!file.places.some((one) => one.id === place)) return
-  if (!placeFound(file, memory, place)) hudEvent('discover')
+  if (!placeFound(file, memory, place)) hudEvent(simulation, 'discover')
   setFlag(memory, foundKey(file, place), true)
 }
 
-export function updateMap(file: MapFile, memory: RuleMemory, from: Vector2D): void {
+export function updateMap(simulation: Simulation, file: MapFile, memory: RuleMemory, from: Vector2D): void {
   for (const { id, found, reach, position2D } of file.places) {
     if (found || reach === undefined || flagOf(memory, foundKey(file, id))) continue
     if (distanceSquared2D(from, position2D) <= reach * reach) {
       setFlag(memory, foundKey(file, id), true)
-      hudEvent('discover')
+      hudEvent(simulation, 'discover')
     }
   }
 }
@@ -119,9 +120,9 @@ export function registerMapActions<Subject>(
   const player = { player: true } as const
   manager.registerAction(
     'map.find',
-    ({ memory }, params) => {
+    ({ simulation, memory }, params) => {
       const file = maps.get(params['map'] as string)
-      if (file) findPlace(file, memory, params['place'] as string)
+      if (file) findPlace(simulation, file, memory, params['place'] as string)
     },
     actions['map.find'],
   )

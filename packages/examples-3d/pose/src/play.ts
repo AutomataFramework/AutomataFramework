@@ -30,14 +30,19 @@ export async function play(source: ReturnType<typeof course>) {
     return init(start, simulation)
   }
   game.systems!.onTick = [
-    () => {
-      open.toggle()
-      const turns = scene.lookTurns3D(speed, scene.readLook3D(), scene.cameras3D().look, core.secondsFromTicks(1))
+    (simulation) => {
+      open.toggle(simulation)
+      const turns = scene.lookTurns3D(
+        speed,
+        scene.readLook3D(simulation),
+        scene.cameras3D().look,
+        core.secondsFromTicks(1),
+      )
       for (const turn of Object.values(turns)) {
         yaw += (turn.x * Math.PI) / 180
         pitch = core.clamp(pitch + (turn.y * Math.PI) / 180, -0.25, 0.5)
       }
-      if (core.wasPressed('recenter')) yaw = pitch = speed.x = speed.y = 0
+      if (core.wasPressed(simulation, 'recenter')) yaw = pitch = speed.x = speed.y = 0
       aim.height = 1.32 + pitch * 0.85
     },
     ...(game.systems!.onTick ?? []),

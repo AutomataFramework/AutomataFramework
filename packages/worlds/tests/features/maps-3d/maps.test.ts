@@ -1,9 +1,11 @@
+import { testSimulation } from '../../../../../tests/lib/simulation.ts'
 import { expect, test } from 'bun:test'
 import { createRuleMemory } from '@automataframework/core'
 import { type MapFile, mapPins, placeFound, updateMap } from '@automataframework/extensions/maps'
 import { mapPlace3D, pinMap3D, updateMap3D } from '../../../src/index.ts'
 
 test('PHY-62 discovery and pins use the projected point', () => {
+  const simulation = testSimulation()
   const plane = { origin3D: { x: -3, y: 9, z: 1 }, scale: 2 }
   const position3D = { x: 2, y: 5, z: 4 }
   const position2D = { x: 10, y: 6 }
@@ -17,8 +19,8 @@ test('PHY-62 discovery and pins use the projected point', () => {
   }
   const memory = createRuleMemory()
   const expected = createRuleMemory()
-  updateMap(file, expected, position2D)
-  updateMap3D(file, memory, plane, position3D)
+  updateMap(simulation, file, expected, position2D)
+  updateMap3D(simulation, file, memory, plane, position3D)
   expect(memory).toEqual(expected)
   expect(placeFound(file, memory, 'mill')).toBe(true)
   expect(pinMap3D(file, memory, plane, position3D)).toBe(0)

@@ -1,4 +1,5 @@
 import {
+  type Simulation,
   hudEvent,
   death,
   hitFlash,
@@ -49,18 +50,19 @@ export function createLife(most: number, respawn: Respawn): Life {
 
 export const isDead = (life: Life): boolean => life.health.now === 0
 
-export function kill(state: Ticking, life: Life, settings = lifeSettings): void {
+export function kill(simulation: Simulation, state: Ticking, life: Life, settings = lifeSettings): void {
   if (isDead(life)) return
   life.health.now = 0
   life.health.healAt = 0
   life.deaths += 1
   life.deadUntil = state.tick + settings.deathTicks
-  death(state.tick, settings.deathTicks)
-  shake(1)
-  rumble(1, 400)
+  death(simulation, state.tick, settings.deathTicks)
+  shake(simulation, 1)
+  rumble(simulation, 1, 400)
 }
 
 export function hurt(
+  simulation: Simulation,
   state: Ticking,
   life: Life,
   amount: number,
@@ -70,13 +72,13 @@ export function hurt(
   const { health: points } = life
   positive(amount)
   if (isDead(life) || state.tick < points.safeUntil) return 'safe'
-  hudEvent('hit')
+  hudEvent(simulation, 'hit')
   const strength = amount / points.most
-  shake(strength)
-  hitFlash(strength, from2D)
-  rumble(strength)
+  shake(simulation, strength)
+  hitFlash(simulation, strength, from2D)
+  rumble(simulation, strength)
   if (amount >= points.now) {
-    kill(state, life, settings)
+    kill(simulation, state, life, settings)
     return 'died'
   }
   points.now -= amount
@@ -85,16 +87,21 @@ export function hurt(
   return 'hurt'
 }
 
-export function heal(life: Life, amount: number): void {
+export function heal(simulation: Simulation, life: Life, amount: number): void {
   positive(amount)
   if (isDead(life)) return
   const { health: points } = life
-  if (points.now < points.most) hudEvent('heal')
+  if (points.now < points.most) hudEvent(simulation, 'heal')
   points.now = Math.min(points.most, points.now + amount)
   if (points.now === points.most) points.healAt = 0
 }
 
-export function updateLife(state: Ticking, life: Life, settings = lifeSettings): 'respawn' | null {
+export function updateLife(
+  simulation: Simulation,
+  state: Ticking,
+  life: Life,
+  settings = lifeSettings,
+): 'respawn' | null {
   const { health: points } = life
   if (isDead(life)) {
     if (state.tick < life.deadUntil) return null
@@ -104,7 +111,7 @@ export function updateLife(state: Ticking, life: Life, settings = lifeSettings):
     return 'respawn'
   }
   if (points.now < points.most && state.tick >= points.healAt) {
-    heal(life, settings.healBy)
+    heal(simulation, life, settings.healBy)
     if (points.now < points.most) points.healAt = state.tick + settings.healEveryTicks
   }
   return null
@@ -121,13 +128,20 @@ export function registerLifeActions<Subject>(
   manager.registerAction(
     'life.hurt',
     (event, params) =>
-      hurt(event, read(event), params['amount'] as number, lifeSettings, params['from2D'] as Vector2D | undefined),
+      hurt(
+        event.simulation,
+        event,
+        read(event),
+        params['amount'] as number,
+        lifeSettings,
+        params['from2D'] as Vector2D | undefined,
+      ),
     actions['life.hurt'],
   )
   manager.registerAction(
     'life.heal',
-    (event, params) => heal(read(event), params['amount'] as number),
+    (event, params) => heal(event.simulation, read(event), params['amount'] as number),
     actions['life.heal'],
   )
-  manager.registerAction('life.kill', (event) => kill(event, read(event)), actions['life.kill'])
+  manager.registerAction('life.kill', (event) => kill(event.simulation, event, read(event)), actions['life.kill'])
 }

@@ -1,3 +1,4 @@
+import { testSimulation } from '../../../../../tests/lib/simulation.ts'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
@@ -38,6 +39,7 @@ const blockers = [
 ]
 
 test('RST-34 fade owners cannot shorten a collision sweep or either camera arm', () => {
+  const simulation = testSimulation()
   const from = { ...zero, y: settings.shoulder.headHeight }
   const to = { ...from, z: 5 }
   const world = world3D([...blockers, wall('solid', 4)])
@@ -51,22 +53,23 @@ test('RST-34 fade owners cannot shorten a collision sweep or either camera arm',
   const shoulder = createShoulderCamera3D(settings)
   const orbit = createOrbitCamera3D(settings)
   const clear = world3D(blockers)
-  updateShoulderCamera3D(shoulder, input, clear, 1, settings)
-  updateOrbitCamera3D(orbit, input, clear, 1, settings)
+  updateShoulderCamera3D(simulation, shoulder, input, clear, 1, settings)
+  updateOrbitCamera3D(simulation, orbit, input, clear, 1, settings)
   assert.equal(shoulder.length, 6)
   assert.equal(orbit.arm.value, 5)
   for (const camera of [shoulder, orbit]) assert.deepEqual(Object.keys(camera.fades), owners.toSorted())
 })
 
 test('only the segment from player focus to the settled camera fades', () => {
+  const simulation = testSimulation()
   const shoulder = createShoulderCamera3D(settings)
   const orbit = createOrbitCamera3D(settings)
   const post = wall('thin', 0.6, 'props')
   post.low3D.x = -0.05
   post.high3D.x = 0.05
   const world = world3D([post, wall('solid', 2), wall('hidden', 3, 'props'), wall('distant', 4)])
-  updateShoulderCamera3D(shoulder, input, world, 1, settings)
-  updateOrbitCamera3D(orbit, input, world, 1, settings)
+  updateShoulderCamera3D(simulation, shoulder, input, world, 1, settings)
+  updateOrbitCamera3D(simulation, orbit, input, world, 1, settings)
   for (const camera of [shoulder, orbit]) assert.deepEqual(camera.fades, { thin: 11 / 12 })
   assert.equal(shoulder.length, 1.4)
   assert.equal(orbit.arm.value, 1.4)

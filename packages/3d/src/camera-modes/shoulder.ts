@@ -1,4 +1,5 @@
 import {
+  type Simulation,
   scale3D,
   smoothStep,
   type Vector2D,
@@ -147,6 +148,7 @@ function follow(camera: ShoulderCamera3D, target: CameraTarget3D, { shoulder }: 
 }
 
 export function updateShoulderCamera3D(
+  simulation: Simulation,
   camera: ShoulderCamera3D,
   input: Input,
   query: WorldQuery3D | null,
@@ -167,7 +169,7 @@ export function updateShoulderCamera3D(
   const backward = scale3D(forward3D(camera.yaw, camera.pitch), -1)
   springArm3D(camera, camera.pivot3D, backward, input.target, query, settings.shoulder, input.fadeable)
   updateFeel3D(camera, input.target, input.widen ?? 0, settings.shoulder)
-  compassTurned3D(camera, camera.yaw)
+  compassTurned3D(simulation, camera, camera.yaw)
   const { position3D } = shoulderShot3D(camera, settings)
   updateWallFades3D(camera, fadeSweep3D(query, input, position3D, settings.shoulder))
 }

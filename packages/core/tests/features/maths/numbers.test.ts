@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { clamp, inverseLerp, lerp, newState, random } from '../../../src/index.ts'
+import { clamp, inverseLerp, lerp, seededRandom } from '../../../src/index.ts'
 
 test('clamp: at, under and over both ends, and 0 to 1 when no ends are given', () => {
   expect(clamp(5, 2, 8)).toBe(5)
@@ -21,11 +21,11 @@ test('lerp: exactly from at 0, exactly to at 1, and the share between', () => {
 })
 
 test('inverseLerp undoes lerp for 1,000 seeded triples, and is 0 when the ends are equal', () => {
-  const state = newState({ init: () => ({}), update: (own) => own }, { players: 1, seed: 20261216 })
+  const draw = seededRandom(20261216)
   for (let index = 0; index < 1000; index += 1) {
-    const from = random(state) * 2000 - 1000
-    const to = from + 1 + random(state) * 1000
-    const share = random(state)
+    const from = draw() * 2000 - 1000
+    const to = from + 1 + draw() * 1000
+    const share = draw()
     expect(inverseLerp(from, to, lerp(from, to, share))).toBeCloseTo(share, 9)
   }
   expect(inverseLerp(4, 4, 4)).toBe(0)

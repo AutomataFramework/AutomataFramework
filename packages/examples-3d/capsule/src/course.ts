@@ -53,17 +53,17 @@ export async function course(mode: 'pose' | 'capsule', direct?: (intent: MotionI
         (simulation) => {
           const state = simulation.state
           const capsule = state.game
-          if (mode === 'pose' && core.wasPressed('gait')) gait = (gait + 1) % 3
-          const keys = Number(core.isDown('forward')) - Number(core.isDown('back'))
-          const direction = keys || core.stick('move')[0]
+          if (mode === 'pose' && core.wasPressed(simulation, 'gait')) gait = (gait + 1) % 3
+          const keys = Number(core.isDown(simulation, 'forward')) - Number(core.isDown(simulation, 'back'))
+          const direction = keys || core.stick(simulation, 'move')[0]
           physics.updateFloatingCapsule3D(capsule)
-          const jumpPressed = mode === 'capsule' && core.wasPressed('act')
+          const jumpPressed = mode === 'capsule' && core.wasPressed(simulation, 'act')
           physics.moveFloatingCapsule3D(
             capsule,
             {
               direction3D: at(direction, 0, 0),
               jumpPressed,
-              jumpHeld: mode === 'capsule' && core.isDown('act'),
+              jumpHeld: mode === 'capsule' && core.isDown(simulation, 'act'),
               sprint: gait === 1,
             },
             state.tick,
@@ -77,8 +77,8 @@ export async function course(mode: 'pose' | 'capsule', direct?: (intent: MotionI
           if (capsule.grounded) started = true
           if (started && mode === 'capsule') jumpMotion3D(intent, capsule.grounded, physics.bodyVelocity3D('player').y)
           if (direction) intent.facing3D = at(Math.sign(direction), 0, 0)
-          if (core.wasPressed('act') || core.wasPressed('wave')) {
-            action = core.wasPressed('wave') ? 'wave' : mode === 'pose' ? 'reach' : 'jump'
+          if (core.wasPressed(simulation, 'act') || core.wasPressed(simulation, 'wave')) {
+            action = core.wasPressed(simulation, 'wave') ? 'wave' : mode === 'pose' ? 'reach' : 'jump'
             elapsed = 0
           }
           elapsed++

@@ -1,6 +1,7 @@
 import { journalTabSchema, selectProblems } from './select.ts'
 export { journalTabSchema, selectProblems } from './select.ts'
 import {
+  type Simulation,
   closeName,
   flagOf,
   notice,
@@ -42,11 +43,17 @@ export const foundSchema = z
 export type FoundFile = z.infer<typeof foundSchema>
 export type FoundThing = FoundFile['things'][number]
 const key = (file: FoundFile, thingId: string) => `found.${file.id}.${thingId}`
-export function findThing(file: FoundFile, memory: RuleMemory, thingId: string, player?: number): boolean {
+export function findThing(
+  simulation: Simulation,
+  file: FoundFile,
+  memory: RuleMemory,
+  thingId: string,
+  player?: number,
+): boolean {
   const thing = file.things.find((one) => one.id === thingId)
   if (!thing || flagOf(memory, key(file, thingId))) return false
   setFlag(memory, key(file, thingId), true)
-  notice('foundNotice', { icon: thing.icon, fills: { name: thing.name }, player })
+  notice(simulation, 'foundNotice', { icon: thing.icon, fills: { name: thing.name }, player })
   return true
 }
 export function foundThings(file: FoundFile, memory: RuleMemory): FoundThing[] {
@@ -61,7 +68,7 @@ export function registerJournalActions<Subject>(manager: RuleManager<Subject>, f
     'journal.find',
     (event, params) => {
       const file = files.find((one) => one.id === params.found)
-      if (file) findThing(file, event.memory, String(params.id), event.player)
+      if (file) findThing(event.simulation, file, event.memory, String(params.id), event.player)
     },
     find,
   )

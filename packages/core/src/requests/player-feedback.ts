@@ -1,8 +1,9 @@
+import type { Simulation } from '../engine/types.ts'
+import { request } from '../simulation/effects.ts'
+import { runOf, takeEffects } from '../simulation/run.ts'
 import { playSound } from './position.ts'
 import type { Place, Position } from '../view/stage.ts'
 import type { Vector2D } from '../numbers/vector-2d.ts'
-import { boundedQueue } from '../lib/queue.ts'
-import { type Context, context, partOf } from '../world/context.ts'
 import { clamp } from '../numbers/numbers.ts'
 
 export type Feedback =
@@ -18,35 +19,42 @@ export type Feedback =
   | { type: 'sign'; words: string; at: number; ticks: number }
   | { type: 'death'; at: number; ticks: number }
 
-const key = Symbol('feedback')
-const queue = (own: Context) => partOf(key, () => boundedQueue<Feedback>(64), own)
+const feedbackQueue = request<Feedback>('feedback', 64)
 
 /** Presentation requests stay outside the saved state. All times except rumble duration are game ticks. */
-export function feedback(one: Feedback): void {
-  if (one.type === 'screen' && context().replaying) return
+export function feedback(simulation: Simulation, one: Feedback): void {
+  if (one.type === 'screen' && runOf(simulation).own.replaying) return
   const item = { ...one }
   if ('strength' in item) {
     if (!(item.strength > 0)) return
     item.strength = clamp(item.strength)
   }
   if (item.type === 'rumble') item.milliseconds = clamp(Math.round(item.milliseconds) || 1, 1, 1000)
-  queue(context()).push(item)
+  simulation.emit(feedbackQueue, item)
 }
 
-export const shake = (strength: number): void => feedback({ type: 'shake', strength })
-export const hitFlash = (strength: number, from2D?: Vector2D): void =>
-  feedback({ type: 'flash', strength, ...(from2D && { from2D: { ...from2D } }) })
-export function hitMark(place: Place, options: { defeat?: boolean; sound?: string } = {}): void {
+export const shake = (simulation: Simulation, strength: number): void =>
+  feedback(simulation, { type: 'shake', strength })
+export const hitFlash = (simulation: Simulation, strength: number, from2D?: Vector2D): void =>
+  feedback(simulation, { type: 'flash', strength, ...(from2D && { from2D: { ...from2D } }) })
+export function hitMark(
+  simulation: Simulation,
+  place: Place,
+  options: { defeat?: boolean; sound?: string } = {},
+): void {
   const position = 'z' in place ? { position3D: { ...place } } : { position2D: { ...place } }
-  feedback({ type: 'hit', ...position, ...(options.defeat && { defeat: true }) })
-  if (options.sound) playSound(options.sound, position)
+  feedback(simulation, { type: 'hit', ...position, ...(options.defeat && { defeat: true }) })
+  if (options.sound) playSound(simulation, options.sound, position)
 }
-export const rumble = (strength: number, milliseconds = 200): void =>
-  feedback({ type: 'rumble', strength, milliseconds })
-export const fade = (at: number, out: number, hold: number, durationIn: number): void =>
-  feedback({ type: 'fade', at, out, hold, in: durationIn })
-export const signpost = (words: string, at: number, ticks = 180): void => feedback({ type: 'sign', words, at, ticks })
-export const death = (at: number, ticks = 150): void => feedback({ type: 'death', at, ticks })
+export const rumble = (simulation: Simulation, strength: number, milliseconds = 200): void =>
+  feedback(simulation, { type: 'rumble', strength, milliseconds })
+export const fade = (simulation: Simulation, at: number, out: number, hold: number, durationIn: number): void =>
+  feedback(simulation, { type: 'fade', at, out, hold, in: durationIn })
+export const signpost = (simulation: Simulation, words: string, at: number, ticks = 180): void =>
+  feedback(simulation, { type: 'sign', words, at, ticks })
+export const death = (simulation: Simulation, at: number, ticks = 150): void =>
+  feedback(simulation, { type: 'death', at, ticks })
 
-/** Hand over the newest 64 requests since the last drain, in order. */
-export const takeFeedback = (own: Context = context()): Feedback[] => queue(own).take()
+export function takeFeedback(simulation: Simulation | undefined): Feedback[] {
+  return simulation ? takeEffects(simulation, feedbackQueue) : []
+}

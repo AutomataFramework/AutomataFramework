@@ -1,21 +1,18 @@
+import type { Simulation } from '../engine/types.ts'
+import { request } from '../simulation/effects.ts'
+import { takeEffects } from '../simulation/run.ts'
 import { clamp } from '../numbers/numbers.ts'
-import { boundedQueue } from '../lib/queue.ts'
-import { type Context, context, partOf } from '../world/context.ts'
 
-const key = Symbol('buzzes')
-const buzzes = (own: Context) => partOf(key, () => boundedQueue<number>(64), own)
+const buzzes = request<number>('buzzes', 64)
 
 /**
- * Asks the phone to buzz for `ms` milliseconds (1 to 1000). A game's `update` calls this; it only writes a line in its
- * context's list (Event Queue). The shell buzzes where the device can and the player has Buzz on; in Node nothing does.
- * A buzz of 0 or less is no buzz at all.
+ * Ask the shell to vibrate for 1 to 1000 milliseconds. Nonpositive durations do nothing.
  */
-export function buzz(ms: number): void {
+export function buzz(simulation: Simulation, ms: number): void {
   if (!(ms > 0)) return
-  buzzes(context()).push(clamp(Math.round(ms), 1, 1000))
+  simulation.emit(buzzes, clamp(Math.round(ms), 1, 1000))
 }
 
-/** Hands over the buzzes `own` asked for since the last call, and forgets them. */
-export function takeBuzzes(own: Context = context()): number[] {
-  return buzzes(own).take()
+export function takeBuzzes(simulation: Simulation | undefined): number[] {
+  return simulation ? takeEffects(simulation, buzzes) : []
 }

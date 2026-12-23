@@ -21,7 +21,7 @@ const bottom = 180 - 16
 export function move(state: State<Progress>, _inputs: unknown, simulation: Simulation<Progress>): void {
   simulation.entities.query(position2D, player).updateEach(([at]) => {
     // 3 pixels a tick along the stick; two arrow keys at once go no faster than one.
-    const [x, y] = stick('move')
+    const [x, y] = stick(simulation, 'move')
     add2D(at, scale2D(clampLength2D({ x, y }, 1), 3), at)
     at.x = clamp(at.x, 0, right)
     at.y = clamp(at.y, 0, bottom)
@@ -39,8 +39,8 @@ export function reach(state: State<Progress>, _inputs: unknown, simulation: Simu
   if (!me || !target || !there || distance2D(there, me) >= 12) return
   const reached = state.game.reached + 1
   simulation.game.reached = reached
-  checkpoint()
+  checkpoint(simulation)
   const next = simulation.content<Level>('level', 'level').goals[reached]
   if (next) target.set(position2D, { x: next[0], y: next[1] })
-  else win(state)
+  else win(simulation)
 }

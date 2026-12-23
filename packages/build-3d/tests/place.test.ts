@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import * as core from '@automataframework/core'
 import * as physics from '../../physics/src/index.ts'
-import { simulation } from '../../examples-3d/physics/src/game.ts'
+import { physicsGame } from '../../examples-3d/physics/src/game.ts'
 import { buildEnvironment3D, prepareAsset3D, coarseBakeProfile3D, writePng } from '../src/index.ts'
 import { placementCommands } from '../src/asset-place/place.ts'
 import { writeWav } from '../src/codecs/wav.ts'
@@ -95,7 +95,7 @@ test('seeded crate and barrel stacks settle identically on both floors', async (
     const own = core.createContext()
     try {
       return core.provide(own, () => {
-        const game = simulation(
+        const game = physicsGame(
           engine,
           bodies,
           JSON.parse(readFileSync(join(cwd, 'public/built/room/assets.json'), 'utf8')),

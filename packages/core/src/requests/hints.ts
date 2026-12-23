@@ -1,5 +1,7 @@
+import type { Simulation } from '../engine/types.ts'
+import { request } from '../simulation/effects.ts'
+import { takeEffects, runOf } from '../simulation/run.ts'
 import { feedback } from './player-feedback.ts'
-import { type Context, context, partOf } from '../world/context.ts'
 import type { Vector3D } from '../numbers/vector-3d.ts'
 import type { Vector2D } from '../numbers/vector-2d.ts'
 
@@ -26,33 +28,19 @@ export const nextHoldTicks = 24
 /** The most hints kept for one tick, so a game in Node or a replay, which nobody takes from, cannot fill memory. */
 const most = 32
 
-// The list belongs to one tick: `setInputs` makes a new `presses` every tick (a held feed hands every tick the same
-// inputs object, so that cannot tell the ticks apart).
-type Asked = { tick: Context['presses'] | undefined; items: Hint[] }
-const key = Symbol('hints')
-const asked = (own: Context): Asked => partOf<Asked>(key, () => ({ tick: undefined, items: [] }), own)
+const hints = request<Hint>('hints', {
+  tick: true,
+  add(items, item) {
+    if (items.length < most) items.push(item)
+  },
+})
 
-/**
- * Asks the shell for one button this tick (Event Queue, as `popup`). A game calls it on every tick, once for each thing
- * it can do nearby, in its own order: the nearest thing first, each thing's actions together. It writes only to the
- * context, so the state, its hash and replays are the same with or without it.
- */
-export function hint(one: Hint): void {
-  const own = context()
-  const list = asked(own)
-  // A list from an earlier tick that nobody took is old, so it starts again.
-  if (list.tick !== own.presses) [list.tick, list.items] = [own.presses, []]
-  if (list.items.length < most) list.items.push({ ...one })
+export function hint(simulation: Simulation, one: Hint): void {
+  simulation.emit(hints, { ...one })
 }
 
-/**
- * Hands over the newest tick's hints and forgets them: none when that tick asked for none, whatever an older tick
- * asked. With none marked `lit`, the first is.
- */
-export function takeHints(own: Context = context()): Hint[] {
-  const list = asked(own)
-  const items = list.tick === own.presses ? list.items : []
-  list.items = []
+export function takeHints(simulation: Simulation | undefined): Hint[] {
+  const items = simulation ? takeEffects(simulation, hints) : []
   const [first] = items
   if (first && !items.some((one) => one.lit)) items[0] = { ...first, lit: true }
   return items
@@ -81,37 +69,33 @@ export function nextLit(lit: number, counts: readonly number[], pressed: boolean
 
 type Mark = { kind: 'goal' | 'player'; label?: string }
 export type Marker = Mark & { position2D: Vector2D; position3D?: Vector3D }
-const markers = Symbol('markers')
-const markersOf = (own: Context) => partOf(markers, () => ({ tick: own.presses, items: [] as Marker[] }), own)
+const markers = request<Marker>('markers', {
+  tick: true,
+  add(items, item) {
+    if (items.length < 16) items.push(item)
+  },
+})
 
-export function marker(one: Marker | (Mark & Position)): void {
-  const own = context()
-  const list = markersOf(own)
-  if (list.tick !== own.presses) [list.tick, list.items] = [own.presses, []]
-  if (list.items.length >= 16) return
+export function marker(simulation: Simulation, one: Marker | (Mark & Position)): void {
   if (one.position3D) {
     const position3D = { ...one.position3D }
     // The minimap still reads a planar position. Stage readers use the full place.
-    list.items.push({ ...one, position3D, position2D: { x: position3D.x, y: position3D.z } })
-  } else list.items.push({ ...one, position2D: { ...one.position2D } })
+    simulation.emit(markers, { ...one, position3D, position2D: { x: position3D.x, y: position3D.z } })
+  } else simulation.emit(markers, { ...one, position2D: { ...one.position2D } })
 }
 
-export function takeMarkers(own: Context = context()): Marker[] {
-  const list = markersOf(own)
-  const items = list.tick === own.presses ? list.items : []
-  list.items = []
-  return items
+export function takeMarkers(simulation: Simulation | undefined): Marker[] {
+  return simulation ? takeEffects(simulation, markers) : []
 }
 
-export function hudEvent(name: string, player?: number): void {
-  feedback({ type: 'hud', name, ...(player !== undefined && { player }) })
+export function hudEvent(simulation: Simulation, name: string, player?: number): void {
+  feedback(simulation, { type: 'hud', name, ...(player !== undefined && { player }) })
 }
 
-export function hudWhile(name: string, player?: number): void {
-  feedback({ type: 'hud', name, held: true, ...(player !== undefined && { player }) })
+export function hudWhile(simulation: Simulation, name: string, player?: number): void {
+  feedback(simulation, { type: 'hud', name, held: true, ...(player !== undefined && { player }) })
 }
 
-export function inReach(own: Context = context()): boolean {
-  const list = asked(own)
-  return list.tick === own.presses && list.items.length > 0
+export function inReach(simulation: Simulation): boolean {
+  return runOf(simulation).has(hints)
 }

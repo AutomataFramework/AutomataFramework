@@ -10,7 +10,7 @@ type Audio = {
   mute(on: boolean): void
   gain(bus: string): number
   load(id: string, bytes: ArrayBuffer): Promise<void>
-  playQueued(): import('../../../src/index.ts').Heard[]
+  playQueued(simulation: import('../../../src/index.ts').Simulation): import('../../../src/index.ts').Heard[]
   played(): number
   stop(id: string): void
   state(): { time: number; tracks: { music: TrackLevel[]; background: TrackLevel[] }; effects: number }
@@ -19,6 +19,7 @@ type Bus = 'master' | 'music' | 'effects' | 'background'
 declare global {
   interface Window {
     audio: Audio
+    audioSimulation: import('../../../src/index.ts').Simulation
     /** The gain nodes, once the audio thread has caught up with what was last set on them. */
     settled(): Promise<Record<Bus, number>>
     /** Every gain node and sound source made, in order: the four buses come first. */
@@ -83,7 +84,9 @@ test.beforeEach(async ({ page }) => {
       view.setUint32(40, samples * 2, true)
       return bytes
     }
-    const { createAudio } = await import(`${'/src/browser.ts'}`)
+    const { createAudio, createEngine, createSimulation } = await import(`${'/core.js'}`)
+    const { plan, content } = await createEngine().build()
+    window.audioSimulation = createSimulation(plan, content, { players: 1, seed: 1 })
     window.audio = createAudio()
     const [master, music, effects, background] = made as [GainNode, GainNode, GainNode, GainNode]
     const context = master.context as AudioContext
@@ -167,12 +170,12 @@ test('a volume stays between 0 and 1', async ({ page }) => {
 
 test('a loaded sound plays what the game asked for, and the list is emptied', async ({ page }) => {
   const left = await page.evaluate(async () => {
-    const { takeSounds, playSound } = await import(`${'/src/requests/queue.ts'}`)
+    const { takeSounds, playSound } = await import(`${'/core.js'}`)
     await window.audio.load('blip', window.wav(0.1))
-    playSound('blip')
-    playSound('missing')
-    window.audio.playQueued()
-    return takeSounds().length
+    playSound(window.audioSimulation, 'blip')
+    playSound(window.audioSimulation, 'missing')
+    window.audio.playQueued(window.audioSimulation)
+    return takeSounds(window.audioSimulation).length
   })
   expect(left).toBe(0)
 })
@@ -184,23 +187,23 @@ test('a looping sound asked for again while it loops is left playing, once; an e
   page,
 }) => {
   const counts = await page.evaluate(async () => {
-    const { playSound } = await import(`${'/src/requests/queue.ts'}`)
+    const { playSound } = await import(`${'/core.js'}`)
     const { audio } = window
     await audio.load('blip', window.wav(0.1))
     await audio.load('chime', window.wav(0.1))
     await audio.load('song', window.wav(0.1))
     for (let game = 0; game < 3; game += 1) {
-      playSound('song', { loop: true, bus: 'music' })
-      audio.playQueued()
+      playSound(window.audioSimulation, 'song', { loop: true, bus: 'music' })
+      audio.playQueued(window.audioSimulation)
     }
     const music = audio.played()
-    playSound('blip')
-    playSound('chime')
-    audio.playQueued()
+    playSound(window.audioSimulation, 'blip')
+    playSound(window.audioSimulation, 'chime')
+    audio.playQueued(window.audioSimulation)
     const withEffects = audio.played()
     audio.stop('song')
-    playSound('song', { loop: true, bus: 'music' })
-    audio.playQueued()
+    playSound(window.audioSimulation, 'song', { loop: true, bus: 'music' })
+    audio.playQueued(window.audioSimulation)
     return [music, withEffects, audio.played()]
   })
   expect(counts).toEqual([1, 3, 4])
@@ -217,13 +220,13 @@ async function wake(page: import('@playwright/test').Page): Promise<void> {
 test('criterion 8: music fades in on its own gain node, and a new track fades the old one out', async ({ page }) => {
   await wake(page)
   const read = await page.evaluate(async () => {
-    const { playMusic } = await import(`${'/src/requests/queue.ts'}`)
+    const { playMusic } = await import(`${'/core.js'}`)
     const { audio, context } = window
     await audio.load('garden', window.wav(6))
     await audio.load('cave', window.wav(6))
     const begun = context.currentTime
-    playMusic('garden')
-    audio.playQueued()
+    playMusic(window.audioSimulation, 'garden')
+    audio.playQueued(window.audioSimulation)
     const garden = window.made[4] as GainNode
     await window.until(begun + 0.75)
     const partWay = garden.gain.value
@@ -231,13 +234,13 @@ test('criterion 8: music fades in on its own gain node, and a new track fades th
     await window.until(begun + 1.6)
     const full = garden.gain.value
     const changed = context.currentTime
-    playMusic('cave')
-    audio.playQueued()
+    playMusic(window.audioSimulation, 'cave')
+    audio.playQueued(window.audioSimulation)
     const cave = window.made[5] as GainNode
     await window.until(changed + 0.75)
     const both = [garden.gain.value, cave.gain.value, audio.state().tracks.music.length]
     await window.until(changed + 1.6)
-    audio.playQueued()
+    audio.playQueued(window.audioSimulation)
     return {
       partWay,
       stateWay,
@@ -271,24 +274,24 @@ test('criteria 2 and 3: the same track asked every frame makes one copy; resume 
 }) => {
   await wake(page)
   const read = await page.evaluate(async () => {
-    const { playMusic } = await import(`${'/src/requests/queue.ts'}`)
+    const { playMusic } = await import(`${'/core.js'}`)
     const { audio, context } = window
     await audio.load('garden', window.wav(20))
     await audio.load('cave', window.wav(20))
     const before = audio.played()
     for (let frame = 0; frame < 30; frame += 1) {
-      playMusic('garden')
-      audio.playQueued()
+      playMusic(window.audioSimulation, 'garden')
+      audio.playQueued(window.audioSimulation)
     }
     const copies = audio.played() - before
     const left = context.currentTime
     await window.until(left + 0.5)
-    playMusic('cave')
-    audio.playQueued()
+    playMusic(window.audioSimulation, 'cave')
+    audio.playQueued(window.audioSimulation)
     const reached = context.currentTime - left
     await window.until(context.currentTime + 1.6)
-    playMusic('garden', { resume: true })
-    audio.playQueued()
+    playMusic(window.audioSimulation, 'garden', { resume: true })
+    audio.playQueued(window.audioSimulation)
     const last = window.sources.at(-1)
     return { copies, reached, offset: last?.started[1] ?? -1 }
   })
@@ -301,17 +304,17 @@ test('criteria 5 and 7: 40 effects at once leave 16 playing, each a little highe
 }) => {
   await wake(page)
   const read = await page.evaluate(async () => {
-    const { playSound } = await import(`${'/src/requests/queue.ts'}`)
+    const { playSound } = await import(`${'/core.js'}`)
     const { audio } = window
     const ids = [...Array.from({ length: 40 }, (_, n) => `star-${n}`), 'voice']
     await Promise.all(ids.map((id) => audio.load(id, window.wav(4))))
     const first = window.sources.length
-    for (let n = 0; n < 40; n += 1) playSound(`star-${n}`)
-    audio.playQueued()
+    for (let n = 0; n < 40; n += 1) playSound(window.audioSimulation, `star-${n}`)
+    audio.playQueued(window.audioSimulation)
     const rates = window.sources.slice(first).map((source) => source.node.playbackRate.value)
     const effects = audio.state().effects
-    playSound('voice', { pitch: 0 })
-    audio.playQueued()
+    playSound(window.audioSimulation, 'voice', { pitch: 0 })
+    audio.playQueued(window.audioSimulation)
     return { rates, effects, plain: window.sources.at(-1)?.node.playbackRate.value }
   })
   expect(read.effects).toBe(16)
@@ -326,16 +329,16 @@ test('criterion 10: a track that is not loaded plays nothing, keeps what plays, 
 }) => {
   await wake(page)
   const read = await page.evaluate(async () => {
-    const { playMusic, playSound } = await import(`${'/src/requests/queue.ts'}`)
+    const { playMusic, playSound } = await import(`${'/core.js'}`)
     const { audio } = window
     await audio.load('garden', window.wav(6))
-    playMusic('garden')
-    audio.playQueued()
+    playMusic(window.audioSimulation, 'garden')
+    audio.playQueued(window.audioSimulation)
     const played = audio.played()
     for (let frame = 0; frame < 5; frame += 1) {
-      playMusic('nowhere')
-      playSound('ghost')
-      audio.playQueued()
+      playMusic(window.audioSimulation, 'nowhere')
+      playSound(window.audioSimulation, 'ghost')
+      audio.playQueued(window.audioSimulation)
     }
     return {
       music: audio.state().tracks.music.map((track) => track.id),
@@ -355,14 +358,14 @@ test('criterion 11: before the first press music waits and starts from its begin
   page,
 }) => {
   const before = await page.evaluate(async () => {
-    const { playMusic, playSound } = await import(`${'/src/requests/queue.ts'}`)
+    const { playMusic, playSound } = await import(`${'/core.js'}`)
     const { audio, context } = window
     await context.suspend()
     await audio.load('garden', window.wav(6))
     await audio.load('chime', window.wav(1))
-    playMusic('garden')
-    playSound('chime')
-    audio.playQueued()
+    playMusic(window.audioSimulation, 'garden')
+    playSound(window.audioSimulation, 'chime')
+    audio.playQueued(window.audioSimulation)
     return { played: audio.played(), effects: audio.state().effects, offset: window.sources.at(-1)?.started[1] }
   })
   expect(before).toEqual({ played: 1, effects: 0, offset: 0 })
@@ -370,7 +373,7 @@ test('criterion 11: before the first press music waits and starts from its begin
   const after = await page.evaluate(async () => {
     const { audio, context } = window
     await window.until(context.currentTime + 1.6)
-    audio.playQueued()
+    audio.playQueued(window.audioSimulation)
     return { played: audio.played(), music: audio.state().tracks.music }
   })
   expect(after).toEqual({ played: 1, music: [{ id: 'garden', level: 1 }] })
@@ -379,18 +382,18 @@ test('criterion 11: before the first press music waits and starts from its begin
 test('criterion 4: background sound plays on its own bus and never touches the music', async ({ page }) => {
   await wake(page)
   const read = await page.evaluate(async () => {
-    const { playMusic, playBackground, stopMusic } = await import(`${'/src/requests/queue.ts'}`)
+    const { playMusic, playBackground, stopMusic } = await import(`${'/core.js'}`)
     const { audio, context } = window
     await audio.load('garden', window.wav(6))
     await audio.load('wind', window.wav(6))
-    playMusic('garden')
-    playBackground('wind')
-    audio.playQueued()
+    playMusic(window.audioSimulation, 'garden')
+    playBackground(window.audioSimulation, 'wind')
+    audio.playQueued(window.audioSimulation)
     await window.until(context.currentTime + 1.6)
-    stopMusic()
-    audio.playQueued()
+    stopMusic(window.audioSimulation)
+    audio.playQueued(window.audioSimulation)
     await window.until(context.currentTime + 1.6)
-    audio.playQueued()
+    audio.playQueued(window.audioSimulation)
     return audio.state().tracks
   })
   expect(read.music).toEqual([])
@@ -416,13 +419,13 @@ test('criterion 11, touch: a finger tap wakes sound, and wakes it again after th
 test('criterion 6: the same sound asked twice in one frame plays once', async ({ page }) => {
   await wake(page)
   const more = await page.evaluate(async () => {
-    const { playSound } = await import(`${'/src/requests/queue.ts'}`)
+    const { playSound } = await import(`${'/core.js'}`)
     const { audio } = window
     await audio.load('blip', window.wav(1))
     const before = audio.played()
-    playSound('blip')
-    playSound('blip')
-    audio.playQueued()
+    playSound(window.audioSimulation, 'blip')
+    playSound(window.audioSimulation, 'blip')
+    audio.playQueued(window.audioSimulation)
     return audio.played() - before
   })
   expect(more).toBe(1)
@@ -431,13 +434,13 @@ test('criterion 6: the same sound asked twice in one frame plays once', async ({
 test('B66: a looping marked sound renews its mark on each audible tick without restarting', async ({ page }) => {
   await wake(page)
   const result = await page.evaluate(async () => {
-    const { playSound } = await import(`${'/src/requests/queue.ts'}`)
-    const { listenFrom2D } = await import(`${'/src/requests/position.ts'}`)
+    const { playSound } = await import(`${'/core.js'}`)
+    const { listenFrom2D } = await import(`${'/core.js'}`)
     const { audio, wav } = window
     await audio.load('water', wav(1))
     const tick = (x: number) => {
       listenFrom2D({ x: 0, y: 0 }, 200)
-      playSound('water', {
+      playSound(window.audioSimulation, 'water', {
         loop: true,
         mark: 'stream',
         markKind: 'bell',
@@ -446,7 +449,7 @@ test('B66: a looping marked sound renews its mark on each audible tick without r
         position2D: { x, y: 0 },
         reach: { near: 100, far: 300 },
       })
-      return audio.playQueued()
+      return audio.playQueued(window.audioSimulation)
     }
     const marks = Array.from({ length: 300 }, () => tick(-200))
     return { marks, silent: tick(300), again: tick(0), started: audio.played() }
@@ -472,8 +475,8 @@ test('B66: a looping marked sound renews its mark on each audible tick without r
 test('B26: the left edge favours the left channel and an unplaced sound is centred', async ({ page }) => {
   await wake(page)
   const levels = await page.evaluate(async () => {
-    const { playSound } = await import(`${'/src/requests/queue.ts'}`)
-    const { listenFrom2D } = await import(`${'/src/requests/position.ts'}`)
+    const { playSound } = await import(`${'/core.js'}`)
+    const { listenFrom2D } = await import(`${'/core.js'}`)
     const { context, audio, made, until, wav } = window
     const split = context.createChannelSplitter(2)
     // A splitter uses discrete channels. Match the speaker destination's mono-to-stereo upmix first.
@@ -491,8 +494,8 @@ test('B26: the left edge favours the left channel and an unplaced sound is centr
     await audio.load('tone', tone)
     const measure = async (placed: boolean) => {
       listenFrom2D({ x: 0, y: 0 }, 200)
-      playSound('tone', { pitch: 0, ...(placed && { position2D: { x: -100, y: 0 } }) })
-      audio.playQueued()
+      playSound(window.audioSimulation, 'tone', { pitch: 0, ...(placed && { position2D: { x: -100, y: 0 } }) })
+      audio.playQueued(window.audioSimulation)
       await until(context.currentTime + 0.15)
       const result = meters.map((meter) => {
         const samples = new Float32Array(meter.fftSize)

@@ -6,8 +6,8 @@ import { game } from '../../fixtures/move-a-shape.ts'
 
 const walker: Game<{ x: number; y: number }> = {
   ...game,
-  update(state) {
-    if (isDown('pointer')) state.game.x += 1
+  update(state, _inputs, simulation) {
+    if (isDown(simulation, 'pointer')) state.game.x += 1
     return state
   },
 }

@@ -1,9 +1,10 @@
+import type { Simulation } from '../engine/types.ts'
 import { type Context, context, partOf, provide } from '../world/context.ts'
 import type { State } from '../world/types.ts'
 
 /** An external world for one run. Save its plain data into state and rebuild from it on load. */
 export type GamePart<GameState> = {
-  step?(state: State<GameState>): void
+  step?(state: State<GameState>, simulation: Simulation<GameState>): void
   save?(state: State<GameState>): void
   load?(state: State<GameState>): void
   stop?(): void
@@ -38,11 +39,17 @@ export function registerPart<GameState>(part: GamePart<GameState>): void {
   }
 }
 
-export function runParts(state: State<unknown> & { [owner]?: Context }, hook: 'step' | 'save' | 'load'): void {
+export function runParts(
+  state: State<unknown> & { [owner]?: Context },
+  ...args: ['step', Simulation] | ['save' | 'load']
+): void {
   const own = state[owner]
   const parts = own?.parts.get(key) as Set<GamePart<unknown>> | undefined
   if (!own || !parts) return
   provide(own, () => {
-    for (const part of parts) part[hook]?.(state)
+    for (const part of parts) {
+      if (args[0] === 'step') part.step?.(state, args[1])
+      else part[args[0]]?.(state)
+    }
   })
 }

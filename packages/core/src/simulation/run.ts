@@ -171,6 +171,7 @@ export function makeRun<GameState>(
   const untrack = track(simulation)
   own.parts.set(active, simulation)
   const run = {
+    correcting: false,
     invalidate() {
       continuity++
     },
@@ -222,6 +223,7 @@ export function makeRun<GameState>(
       state = next
     },
     start(start: Start) {
+      continuity++
       bind()
       status = 'running'
       try {
@@ -256,6 +258,7 @@ export function makeRun<GameState>(
       store.stop()
       clearInputs(own, true)
       Reflect.deleteProperty(state, saveRun)
+      continuity++
       state = rest
       bind()
       provide(own, store.start)

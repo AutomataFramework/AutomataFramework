@@ -48,6 +48,7 @@ test('things drawn by the draw system match the hand-drawn twin, pixel for pixel
     core.drawFrame(state, device)
     const bySystem = read()
     const first = world.query(position2D)[0]
+    device.beforeTick(state)
     first.set(position2D, { x: 44, y: 6 })
     core.step(state, [])
     core.drawFrame(state, device, 0, 0.5)

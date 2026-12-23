@@ -64,7 +64,7 @@ export function drawFigure3D(renderer: Renderer, figure: string, source: FigureP
   const mask = layerMask3D(layerMask)
   const entity = typeof source === 'number'
   const identity = entity ? source : figure + ':' + (owner ?? 'anonymous')
-  const from = renderer.previous(source, copyPose, identity)
+  const from = renderer.previous(source, copyPose, identity, entity ? 'live' : 'frame')
   const shown = blendPose(from, pose, renderer.tickProgress)
   const joints = own3D(prepared.lifetime, boneRows3D(order, shown.matrices))
   const root = rootOf(shown)

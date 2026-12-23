@@ -87,8 +87,16 @@ function session<GameState>(game: Playable<GameState>, start: Start, options: Ro
     const earliest = ring.correction(present)
     if (earliest < present) {
       rollbacks++
-      state = restoreMemento(ring.at(earliest))
-      while (state.tick < present && state.outcome === null) simulate()
+      // Rebuild the current run without presenting the intervening replay ticks.
+      const run = gameRun(playable(game), state)
+      run.correcting = true
+      try {
+        state = restoreMemento(ring.at(earliest))
+        run.replace(state)
+        while (state.tick < present && state.outcome === null) simulate()
+      } finally {
+        run.correcting = false
+      }
     }
     confirm()
     return present - earliest

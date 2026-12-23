@@ -18,6 +18,11 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Cross a portal or respawn without sliding. | `packages/extensions/tests/features/levels/levels.test.ts` | "a door crossing and a respawn cut the motion of the same player for one tick" |
 | Move through a scene and load a save. | `packages/3d/tests/motion.test.ts` | "a mesh, named scene object, lamp and camera move between ticks and cuts draw in place" |
 | Draw separate copies of a figure. | `packages/3d/tests/motion.test.ts` | "two owners and a pose entity keep separate joints through reordering and blend translation, turn and size" |
+| Recover from late online input. | `packages/core/tests/features/rollback/session.test.ts` | "corrected ticks keep entity and camera motion but a loaded memento cuts both" |
+| Catch up without blending across missed frames. | `packages/3d/tests/motion.test.ts` | "two ticks without a drawing discard old camera, mesh and figure values but resample a live actor" |
+| Scale words and sprites. | `packages/2d/tests/motion.test.ts` | "detached sprite options expire after catch-up and scaled text keeps its anchor" |
+| Move spotlights and shadows. | `packages/3d/tests/motion.test.ts` | "Vintage spotlights follow their ids and turn the short way with moving shadows and sunlight" |
+| Update a lamp in the current frame. | `packages/3d/tests/module.test.ts` | "a Vintage lamp updated during game preparation is blended before drawing" |
 
 ## Source modules
 

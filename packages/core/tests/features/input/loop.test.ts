@@ -327,4 +327,10 @@ test('paused frames hold their share, waits drop time, and frozen ticks pin the 
   fake.frame(2200)
   expect(pictures.slice(-2)).toEqual([1, 1])
   expect(ticks).toBe(5)
+  mode = 'playing'
+  fake.frame(2212)
+  expect(ticks).toBe(5)
+  fake.frame(2220)
+  expect(ticks).toBe(6)
+  expect(pictures.at(-1)).toBeCloseTo(0.2)
 })

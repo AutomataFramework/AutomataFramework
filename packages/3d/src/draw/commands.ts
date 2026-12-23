@@ -5,7 +5,7 @@ import type { PreparedModel3D } from './load.ts'
 import type { ResolvedScene3D } from '../scene/resolve.ts'
 import type { Matrix4 } from '../geometry/matrix.ts'
 import type { Placement3D, Light3D, LightSlot3D } from '../surfaces/surfaces.ts'
-import { cameraAt, placementAt, worldAt } from '../motion/motion.ts'
+import { cameraAt, contactAt, placementAt, sunlightAt, worldAt } from '../motion/motion.ts'
 import type { shapes3D } from './shapes.ts'
 type FigureDraw = {
   root: Placement3D['position3D']
@@ -36,7 +36,7 @@ export function frameCommands3D() {
 }
 export const commands3D = rendererShared('commands3D', { create: frameCommands3D })
 export function drawContactPool3D(renderer: Renderer, pool: ContactPool3D) {
-  renderer.shared(commands3D).contactPools.push(pool)
+  renderer.shared(commands3D).contactPools.push({ ...pool, position3D: contactAt(renderer, pool.position3D) })
 }
 export function setLighting3D(renderer: Renderer, slot: LightSlot3D) {
   renderer.shared(commands3D).slot = slot
@@ -48,7 +48,7 @@ export function camera3D(renderer: Renderer, shot: Shot3D) {
   renderer.shared(commands3D).shot = cameraAt(renderer, shot)
 }
 export function light3D(renderer: Renderer, light: Light3D) {
-  renderer.shared(commands3D).light = light
+  renderer.shared(commands3D).light = { ...light, sunDirection3D: sunlightAt(renderer, light.sunDirection3D) }
 }
 function queue(renderer: Renderer, shape: Shape, placement: Placement3D) {
   const drawing = renderer.shared(commands3D)

@@ -71,10 +71,19 @@ export function drawSprite2D(
   ...args: [Drawn2D, (Options | undefined)?] | [number, number, (Options | undefined)?]
 ): void {
   const options = (typeof args[1] === 'number' ? args[2] : args[1]) ?? {}
-  const { x, y, rotation, scale } =
+  const at =
     typeof args[1] === 'number'
       ? { x: args[0] as number, y: args[1], rotation: options.rotation ?? 0, scale: options.scale ?? 1 }
       : placeOf(renderer, args[0] as Drawn2D, options)
+  drawSpriteAt(renderer, id, at, options)
+}
+
+export function drawSpriteAt(
+  renderer: Renderer,
+  id: string,
+  { x, y, rotation, scale }: ReturnType<typeof placeOf>,
+  options: Options,
+) {
   const whole = started(renderer).textures.get(id) ?? stand(renderer, id)
   const texture = options.frame === undefined ? whole : cell(renderer, id, whole, options.frame)
   const sprite = nextSprite(renderer)

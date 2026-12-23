@@ -8,24 +8,26 @@ function pointOf(thing: Drawn2D): Point | undefined {
   return typeof thing === 'number' ? thing.get(position2D) : thing
 }
 
-type Source = { thing: Drawn2D; options?: Transform }
+type Source = { thing: Drawn2D; options?: Transform | (() => Transform | undefined) }
 function copy({ thing, options }: Source) {
   const point = pointOf(thing)
   if (!point) return
+  const transform = typeof options === 'function' ? options() : options
   return {
     x: point.x,
     y: point.y,
-    rotation: options?.rotation ?? point.rotation ?? 0,
-    scale: options?.scale ?? point.scale ?? 1,
+    rotation: transform?.rotation ?? point.rotation ?? 0,
+    scale: transform?.scale ?? point.scale ?? 1,
   }
 }
 const sprite = (source: Source) => copy(source)
 
-export function placeOf(renderer: Renderer, thing: Drawn2D, options?: Transform) {
+export function placeOf(renderer: Renderer, thing: Drawn2D, options?: Source['options']) {
   const source = options ? { thing, options } : { thing }
   const point = copy(source)
   if (!point) throw Error('Add position2D to the entity before drawing it.')
-  const from = renderer.previous(source, options ? sprite : copy, thing)
+  const detached = typeof options === 'object' && (options.rotation !== undefined || options.scale !== undefined)
+  const from = renderer.previous(source, options ? sprite : copy, thing, detached ? 'frame' : 'live')
   const progress = renderer.tickProgress
   if (!from || progress === 1) return point
   const turn = point.rotation - from.rotation

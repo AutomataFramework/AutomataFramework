@@ -8,17 +8,19 @@ import {
   position2D,
   step,
 } from '@automataframework/core'
-import { drawEntities2D, drawSprite2D, sprite2D } from '../src/index.ts'
+import { drawEntities2D, drawSprite2D, drawText2D, sprite2D } from '../src/index.ts'
 import { beginFrame, stage2D } from '../src/renderer/renderer.ts'
 
 function sprite() {
   const picture = {
     x: 0,
+    y: 0,
     scaleX: 0,
     rotation: 0,
     position: {
-      set(x: number) {
+      set(x: number, y: number) {
         picture.x = x
+        picture.y = y
       },
     },
     scale: {
@@ -89,5 +91,45 @@ test('onDraw sees blended sprite positions, scales and short turns for objects a
   drawFrame(simulation, renderer, 0, 0.5)
   expect(pool.map((one) => one.scaleX)).toEqual([4.5, 4.5])
   expect(pool.map((one) => one.x)).toEqual([47.5, 47.5])
+  plan.destroy()
+})
+
+test('detached sprite options expire after catch-up and scaled text keeps its anchor', async () => {
+  const point = { x: 10, y: 20, scale: 1 }
+  const pool = [sprite(), sprite()]
+  const { plan, content } = await createEngine()
+    .shared(stage2D)
+    .systems({
+      onPrepare: [
+        (_view, renderer) => {
+          beginFrame(renderer)
+          drawSprite2D(renderer, 'ball', point, { scale: point.scale })
+          drawText2D(renderer, 'goal', point)
+        },
+      ],
+    })
+    .build()
+  const simulation = createSimulation(plan, content, { players: 1, seed: 1 })
+  const renderer = await openRenderer(plan, { parent: {} as HTMLElement })
+  Object.assign(renderer.shared(stage2D), {
+    live: {
+      pool,
+      frame: 0,
+      top: 0,
+      app: { renderer: { resolution: 1 }, destroy() {} },
+      counter: { count() {} },
+      textures: new Map([['ball', { width: 10, height: 10 }]]),
+      words: new Map([['1|16|#ffffff|goal', { ink: 10, texture: { width: 12, height: 8 } }]]),
+    },
+  })
+  drawFrame(simulation, renderer)
+  for (let tick = 0; tick < 2; tick++) {
+    renderer.beforeTick(simulation)
+    step(simulation, [])
+    point.scale += 2
+  }
+  drawFrame(simulation, renderer, 0, 0.5)
+  expect(pool[0]!.scaleX).toBe(5)
+  expect(pool[1]).toMatchObject({ x: 30, y: 32, scaleX: 4 })
   plan.destroy()
 })

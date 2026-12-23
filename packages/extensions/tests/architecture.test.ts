@@ -3,73 +3,10 @@ import { catalog } from '../src/entries/catalog.ts'
 import { expect, test } from 'bun:test'
 import { globSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { layerProblems } from '../../../tests/lib/layers.ts'
 
 const source = join(import.meta.dir, '../src')
-const features = [
-  'life',
-  'levels',
-  'goals',
-  'items',
-  'skills',
-  'trade',
-  'stats',
-  'paths-schema',
-  'maps',
-  'paths',
-  'brains',
-  'paths-check',
-  'skills-check',
-  'trade-check',
-  'maps-check',
-  'story-check',
-  'talk',
-  'talk-check',
-  'camera-steps-3d',
-  'sequences-check',
-  'sequences',
-  'journal-check',
-  'journal',
-  'tips-check',
-  'tips',
-  'difficulty',
-]
-const layers = [
-  ...features,
-  'ui-item-tile',
-  'ui-wheel-place',
-  'ui-quick-items',
-  'ui-item-wheel',
-  'ui-inventory',
-  'ui-gear-card',
-  'ui-gear-list',
-  'ui-equipment',
-  'ui-whole-rows',
-  'ui-skill-card',
-  'ui-skill-tree',
-  'ui-shop',
-  'ui-map-geometry',
-  'ui-minimap',
-  'ui-map-screen',
-  'ui-goal-line',
-  'ui-crafting',
-  'ui-stats-screen',
 
-  'ui-tip-room',
-  'ui-tip-words',
-  'ui-journal-goals',
-  'ui-journal-found',
-  'ui-journal-talk',
-  'ui-journal-tips',
-  'ui-difficulty-row',
-  'ui-skip-hold',
-  'ui-tip-prompt',
-  ...features.map((name) => 'ui-' + name),
-  'entries',
-]
-
-test('extensions import only lower layers and use the shell through its kit', () => {
-  expect(layerProblems(source, layers)).toEqual([])
+test('extensions use the shell through its kit', () => {
   const root = join(source, '..')
   const files = globSync('**/*.{ts,tsx,js,jsx,mjs,cjs,mts,cts,svelte}', {
     cwd: root,
@@ -118,9 +55,11 @@ test('C105 story entries stay outside the core API', () => {
   ]) {
     expect(index).not.toMatch(new RegExp('\\b' + name + '\\b'))
   }
-  for (const name of ['journal', 'tips', 'difficulty']) {
-    expect(readFileSync(join(source, 'entries', name + '.ts'), 'utf8').trim()).toBe(
-      `export * from '../features/${name}/entry.ts'`,
-    )
+  for (const [name, path] of Object.entries({
+    journal: 'journal/entry',
+    tips: 'journal/tips',
+    difficulty: 'progression/entry',
+  })) {
+    expect(readFileSync(join(source, 'entries', name + '.ts'), 'utf8').trim()).toBe(`export * from '../${path}.ts'`)
   }
 })

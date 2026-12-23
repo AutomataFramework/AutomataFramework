@@ -1,11 +1,11 @@
 import type { Extension } from '@automataframework/core'
-import { mapSchema } from '../features/maps/schema.ts'
-import { actions } from '../features/maps/actions.ts'
+import { mapSchema } from '../maps/schema.ts'
+import { actions } from '../maps/actions.ts'
 import { z } from 'zod'
 import { tab, id } from '../lib/tab.ts'
-import { check } from '../features/maps-check/check.ts'
-export * from '../features/maps/schema.ts'
-export * from '../features/maps/maps.ts'
+import { check } from '../maps/check.ts'
+export * from '../maps/schema.ts'
+export * from '../maps/maps.ts'
 export const maps: Extension = {
   check,
   name: 'maps',

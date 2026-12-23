@@ -1,1 +1,1 @@
-export * from '../features/difficulty/entry.ts'
+export * from '../progression/entry.ts'

@@ -20,7 +20,7 @@ import {
   takeSlowMotion,
   takeSounds,
 } from '../../../src/index.ts'
-import { takeCues } from '../../../src/features/cues/cues.ts'
+import { takeCues } from '../../../src/requests/cues.ts'
 
 const idle: PlayerInput = { down: [], sticks: {} }
 const jump: PlayerInput = { down: ['jump'], sticks: {} }

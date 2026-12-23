@@ -1,0 +1,9 @@
+import { type ShellExtension } from '@automataframework/shell/kit'
+import Inventory from './Inventory.svelte'
+import Equipment from '../ui-gear/Equipment.svelte'
+import Wheel from '../ui-wheel/Wheel.svelte'
+export const itemsUi: ShellExtension = {
+  name: 'items',
+  tabs: { inventory: Inventory, equipment: Equipment },
+  overlays: [{ id: 'wheel', component: Wheel, show: { on: ['change', 'use', 'wheel', 'hud.peek'], for: 3 } }],
+}

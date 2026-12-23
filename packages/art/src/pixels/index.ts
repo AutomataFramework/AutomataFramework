@@ -1,20 +1,10 @@
-import { validateRequest } from './request.ts'
+import { type PixelArtRequest, validateRequest } from './request.ts'
 import { processImage } from './unfake/pixel.js'
 import { tiledEdgeDetect } from './unfake/edge-detect.js'
 
 import type { Picture } from '../lib/picture.ts'
 export type { Picture }
-export type PixelArtRequest = {
-  /** The most colours in the result, not counting clear. */
-  readonly maxColours: number
-  /** `#rrggbb` for each colour. Every pixel becomes its nearest one. */
-  readonly palette?: readonly string[]
-  /**
-   * The size of one drawn pixel, when it is known. `cleanPixelArt` finds it by itself when it is absent.
-   * For `checkPixelArt` it is the size that the raw picture had, and 1 says that the file is right as it is.
-   */
-  readonly cell?: number
-}
+export type { PixelArtRequest }
 export type PixelArtReport = {
   readonly cell: { readonly width: number; readonly height: number }
   readonly width: number

@@ -6,7 +6,7 @@ test('things drawn by the draw system match the hand-drawn twin, pixel for pixel
   await openTwoDPage(page, 200, 120)
   const result = await page.evaluate(async () => {
     const core = await import(`${'/vendor/core.js'}`)
-    const draw = await import(`${'/src/features/draw/draw.ts'}`)
+    const draw = await import(`${'/src/draw/draw.ts'}`)
     const { renderer, sprites, shapes, text } = window.two
     // A picture of two cells, so a sprite can show its second one.
     const picture = document.createElement('canvas')

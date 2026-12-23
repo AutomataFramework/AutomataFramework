@@ -41,7 +41,6 @@ describe('primaryRoute', () => {
       '3d/src/features/orbit-camera': 'orbit',
       '3d/tests/features/camera-collision': 'camera',
       'core/tests/features/audio-3d': 'sample-3d',
-      'extensions/src/features/camera-steps-3d': 'camera',
       'physics/tests/features/floating-capsule': 'capsule',
       '3d/tests/features/figure-live': 'seams',
       '3d/tests/features/figures': 'figure',
@@ -53,6 +52,10 @@ describe('primaryRoute', () => {
       'physics/tests/fixtures/falling-boxes': 'physics',
       'worlds/tests/fixtures/harbour': 'world',
     }
+    expect(primaryRoute(['packages/extensions/src/sequences/steps.ts'])).toBe('/camera/')
+    expect(primaryRoute(['packages/extensions/tests/features/camera-steps-3d/steps.test.ts'])).toBe('/camera/')
+    expect(primaryRoute(['packages/core/src/requests/sound-position-3d.ts'])).toBe('/sample-3d/')
+    expect(primaryRoute(['packages/core/src/numbers/vector-3d.ts'])).toBe('/sectors/')
     expect(primaryRoute(['packages/physics/src/movement/capsule.ts'])).toBe('/capsule/')
     for (const [prefix, route] of Object.entries(routes)) {
       expect(primaryRoute([`packages/${prefix}/index.ts`])).toBe(`/${route}/`)

@@ -76,9 +76,11 @@ const routes = Object.entries({
   'packages/3d/src/features/beautify/': '/looks/',
   'packages/physics/src/movement/capsule.ts': '/capsule/',
   'packages/physics/tests/features/floating-capsule/': '/capsule/',
-  'packages/extensions/src/features/camera-steps-3d/': '/camera/',
-  'packages/core/src/features/audio-3d/': '/sample-3d/',
-  'packages/core/src/features/maths/vector-3d.ts': '/sectors/',
+  'packages/extensions/src/sequences/steps.ts': '/camera/',
+  'packages/extensions/tests/features/camera-steps-3d/': '/camera/',
+  'packages/core/src/requests/sound-position-3d.ts': '/sample-3d/',
+  'packages/core/tests/features/audio-3d/': '/sample-3d/',
+  'packages/core/src/numbers/vector-3d.ts': '/sectors/',
 })
 
 const defaults = new Map([
@@ -92,7 +94,7 @@ export function primaryRoute(changed: readonly string[], body = ''): string {
   const override = /^\s*<!-- automata-preview-route: (\/(?:[a-z0-9-]+\/)?) -->\s*$/m.exec(body)?.[1]
   if (override && override !== '/') return override
   const paths = changed.map((path) =>
-    path.startsWith('packages/physics/')
+    path.startsWith('packages/physics/') || path.startsWith('packages/core/') || path.startsWith('packages/extensions/')
       ? path
       : path.replace('/tests/features/', '/src/features/').replace(/^tests\/scripts\//, 'scripts/'),
   )

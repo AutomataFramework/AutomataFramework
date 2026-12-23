@@ -8,7 +8,7 @@ import { main } from '../../../src/bin.ts'
 import { decodePng, encodePng } from '../../../src/lib/png.ts'
 import assert from 'node:assert/strict'
 import { COLOURS, blownUp } from './blown-up.ts'
-import { clean } from '../../../src/features/clean/clean.ts'
+import { clean } from '../../../src/make/clean/clean.ts'
 
 test('The cleaner shrinks a noisy 8x picture back to its real pixels', async () => {
   const { png, cells } = blownUp()

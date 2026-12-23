@@ -45,10 +45,7 @@ function sourceEdges(name: string, edges: Map<string, string[]>, problems: strin
     file.replaceAll('\\', '/'),
   )
   const owner = (file: string) => file.slice(root.length).split('/')[0]!
-  if (
-    ['characters-3d', 'physics', 'worlds'].includes(name) &&
-    !files.some((file) => file.startsWith(root + 'features/'))
-  )
+  if (['characters-3d', 'physics', 'worlds', 'core', 'extensions', '2d', 'art'].includes(name))
     expect(order, name).toBeDefined()
   if (order)
     expect([...new Set(files.filter((file) => file.slice(root.length).includes('/')).map(owner))].toSorted()).toEqual(
@@ -78,9 +75,6 @@ test('source imports follow module order and use exported package entries', () =
   expect(problems).toEqual([])
   // Only the existing back edges survive until each package's cycle-cut commit.
   const legacy = [
-    // A-03
-    'art/pixels/index -> request -> index',
-    ...['parts', 'players', 'systems'].map((file) => 'core/game/game -> ' + file + ' -> game'),
     // A-04
     'build-3d/surfaces/spans -> write -> spans',
     'modern-3d/material-settings/settings -> tiles -> settings',

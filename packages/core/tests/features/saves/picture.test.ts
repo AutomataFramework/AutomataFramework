@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { keptPicture } from '../../../src/features/saves/picture.ts'
+import { keptPicture } from '../../../src/saves/picture.ts'
 
 const jpeg = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwg=='
 const webp = 'data:image/webp;base64,UklGRiQAAABXRUJQVlA4IBgAAAAwAQCdASoBAAEAAwA0JaQAA3AA/vuUAAA='

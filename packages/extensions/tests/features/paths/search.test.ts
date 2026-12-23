@@ -135,14 +135,12 @@ test('place numbers, search limits and accumulated costs stay exact', () => {
 })
 
 test('paths source uses no roots, trigonometry or powers', () => {
-  for (const feature of ['paths', 'paths-schema']) {
-    const directory = join(import.meta.dir, '../../../src/features', feature)
-    const files = readdirSync(directory, { recursive: true, withFileTypes: true }).filter((file) => file.isFile())
-    expect(files.length).toBeGreaterThan(0)
-    for (const file of files) {
-      const source = readFileSync(join(file.parentPath, file.name), 'utf8')
-      expect(source).not.toMatch(/\bMath\s*\.\s*(hypot|sqrt|pow|a?(sin|cos|tan)h?|atan2)\b/)
-    }
+  const directory = join(import.meta.dir, '../../../src/paths')
+  const files = readdirSync(directory, { recursive: true, withFileTypes: true }).filter((file) => file.isFile())
+  expect(files.length).toBeGreaterThan(0)
+  for (const file of files) {
+    const source = readFileSync(join(file.parentPath, file.name), 'utf8')
+    expect(source).not.toMatch(/\bMath\s*\.\s*(hypot|sqrt|pow|a?(sin|cos|tan)h?|atan2)\b/)
   }
 })
 

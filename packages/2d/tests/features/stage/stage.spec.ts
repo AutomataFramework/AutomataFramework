@@ -31,9 +31,9 @@ async function openStage(page: import('@playwright/test').Page, grows?: string, 
     async ({ growsWay, smallSteps }) => {
       const core = await import(`${'@automataframework/core'}`)
       const [stageFile, renderer, shapes] = await Promise.all([
-        import(`${'/src/features/stage/stage.ts'}`),
-        import(`${'/src/features/renderer/renderer.ts'}`),
-        import(`${'/src/features/shapes/shapes.ts'}`),
+        import(`${'/src/stage/stage.ts'}`),
+        import(`${'/src/renderer/renderer.ts'}`),
+        import(`${'/src/draw/shapes.ts'}`),
       ])
       const own = core.createContext()
       const box = document.createElement('div')

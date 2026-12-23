@@ -8,7 +8,7 @@ import {
   stepSkipHold,
   type SkipInput,
   type SkipSettings,
-} from '../../../src/features/ui-skip-hold/hold.ts'
+} from '../../../src/ui-tips/hold.ts'
 
 function session(tap = false, settings?: SkipSettings) {
   let hold = createSkipHold()
@@ -73,7 +73,7 @@ test('CUT-38: other input and timeout dismiss the question even with a latched b
 })
 
 test('CUT-39: only supplied time drives the same answers on replay', () => {
-  const source = readFileSync(new URL('../../../src/features/ui-skip-hold/hold.ts', import.meta.url), 'utf8')
+  const source = readFileSync(new URL('../../../src/ui-tips/hold.ts', import.meta.url), 'utf8')
   expect(source).not.toMatch(/Date\.now|performance\.now|setTimeout|setInterval|requestAnimationFrame/)
   const inputs: SkipInput[] = [true, false, true, true, true].map((down, index) => ({
     now: index * 100,

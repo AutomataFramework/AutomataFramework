@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
-import { DUEL } from '../../../src/features/palette/duel.ts'
-import { toPalette } from '../../../src/features/palette/palette.ts'
+import { DUEL } from '../../../src/make/duel.ts'
+import { toPalette } from '../../../src/make/palette.ts'
 
 // A small seeded random source (mulberry32), so every run tries the same 200 pictures.
 function random(seed: number): () => number {

@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { readFileSync, readdirSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
   type Game,
@@ -87,7 +87,6 @@ test('A7: a pickup is taken on the same tick in play, replay and after loading m
 })
 
 test('reach uses only deterministic maths', () => {
-  const folder = join(import.meta.dir, '../../../src/features/reach')
-  for (const file of readdirSync(folder))
-    expect(readFileSync(join(folder, file), 'utf8')).not.toMatch(/Math\.(hypot|a?sin|a?cos|a?tan|pow)/)
+  const file = join(import.meta.dir, '../../../src/requests/reach.ts')
+  expect(readFileSync(file, 'utf8')).not.toMatch(/Math\.(hypot|a?sin|a?cos|a?tan|pow)/)
 })

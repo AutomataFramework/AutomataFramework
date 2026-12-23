@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { type Grows, type Rectangle, fitScale, viewOf } from '../../../src/features/renderer/fit.ts'
+import { type Grows, type Rectangle, fitScale, viewOf } from '../../../src/renderer/fit.ts'
 
 test('a game scales up to fit the window and keeps its shape', () => {
   expect(fitScale(960, 540, 320, 180, false)).toBe(3)

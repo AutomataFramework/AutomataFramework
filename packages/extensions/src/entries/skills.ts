@@ -1,9 +1,9 @@
 import type { Extension } from '@automataframework/core'
-import { skillsSchema } from '../features/skills/skills.ts'
-import { actions } from '../features/skills/actions.ts'
+import { skillsSchema } from '../progression/skills.ts'
+import { actions } from '../progression/actions.ts'
 import { tab } from '../lib/tab.ts'
-import { check } from '../features/skills-check/check.ts'
-export * from '../features/skills/skills.ts'
+import { check } from '../progression/check.ts'
+export * from '../progression/skills.ts'
 export const skills: Extension = {
   check,
   name: 'skills',

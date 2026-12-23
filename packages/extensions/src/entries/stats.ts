@@ -1,9 +1,9 @@
 import type { Extension } from '@automataframework/core'
-import { statsSchema } from '../features/stats/stats.ts'
-import { actions } from '../features/stats/actions.ts'
+import { statsSchema } from '../items/stats.ts'
+import { actions } from '../items/stats-actions.ts'
 import { tab } from '../lib/tab.ts'
-import { check } from '../features/stats/check.ts'
-export * from '../features/stats/stats.ts'
+import { check } from '../items/stats-check.ts'
+export * from '../items/stats.ts'
 export const stats: Extension = {
   check,
   name: 'stats',

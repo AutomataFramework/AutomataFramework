@@ -10,7 +10,7 @@ import {
   newState,
   step,
 } from '../../../src/index.ts'
-import { mementoOf, restoreMemento } from '../../../src/features/plays/memento.ts'
+import { mementoOf, restoreMemento } from '../../../src/replay/memento.ts'
 import { forAll } from '../../lib/property.ts'
 
 const folder = resolve('packages', process.argv[2] ?? '')

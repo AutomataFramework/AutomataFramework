@@ -167,7 +167,7 @@ test('a volume stays between 0 and 1', async ({ page }) => {
 
 test('a loaded sound plays what the game asked for, and the list is emptied', async ({ page }) => {
   const left = await page.evaluate(async () => {
-    const { takeSounds, playSound } = await import(`${'/src/features/audio/queue.ts'}`)
+    const { takeSounds, playSound } = await import(`${'/src/requests/queue.ts'}`)
     await window.audio.load('blip', window.wav(0.1))
     playSound('blip')
     playSound('missing')
@@ -184,7 +184,7 @@ test('a looping sound asked for again while it loops is left playing, once; an e
   page,
 }) => {
   const counts = await page.evaluate(async () => {
-    const { playSound } = await import(`${'/src/features/audio/queue.ts'}`)
+    const { playSound } = await import(`${'/src/requests/queue.ts'}`)
     const { audio } = window
     await audio.load('blip', window.wav(0.1))
     await audio.load('chime', window.wav(0.1))
@@ -217,7 +217,7 @@ async function wake(page: import('@playwright/test').Page): Promise<void> {
 test('criterion 8: music fades in on its own gain node, and a new track fades the old one out', async ({ page }) => {
   await wake(page)
   const read = await page.evaluate(async () => {
-    const { playMusic } = await import(`${'/src/features/audio/queue.ts'}`)
+    const { playMusic } = await import(`${'/src/requests/queue.ts'}`)
     const { audio, context } = window
     await audio.load('garden', window.wav(6))
     await audio.load('cave', window.wav(6))
@@ -271,7 +271,7 @@ test('criteria 2 and 3: the same track asked every frame makes one copy; resume 
 }) => {
   await wake(page)
   const read = await page.evaluate(async () => {
-    const { playMusic } = await import(`${'/src/features/audio/queue.ts'}`)
+    const { playMusic } = await import(`${'/src/requests/queue.ts'}`)
     const { audio, context } = window
     await audio.load('garden', window.wav(20))
     await audio.load('cave', window.wav(20))
@@ -301,7 +301,7 @@ test('criteria 5 and 7: 40 effects at once leave 16 playing, each a little highe
 }) => {
   await wake(page)
   const read = await page.evaluate(async () => {
-    const { playSound } = await import(`${'/src/features/audio/queue.ts'}`)
+    const { playSound } = await import(`${'/src/requests/queue.ts'}`)
     const { audio } = window
     const ids = [...Array.from({ length: 40 }, (_, n) => `star-${n}`), 'voice']
     await Promise.all(ids.map((id) => audio.load(id, window.wav(4))))
@@ -326,7 +326,7 @@ test('criterion 10: a track that is not loaded plays nothing, keeps what plays, 
 }) => {
   await wake(page)
   const read = await page.evaluate(async () => {
-    const { playMusic, playSound } = await import(`${'/src/features/audio/queue.ts'}`)
+    const { playMusic, playSound } = await import(`${'/src/requests/queue.ts'}`)
     const { audio } = window
     await audio.load('garden', window.wav(6))
     playMusic('garden')
@@ -355,7 +355,7 @@ test('criterion 11: before the first press music waits and starts from its begin
   page,
 }) => {
   const before = await page.evaluate(async () => {
-    const { playMusic, playSound } = await import(`${'/src/features/audio/queue.ts'}`)
+    const { playMusic, playSound } = await import(`${'/src/requests/queue.ts'}`)
     const { audio, context } = window
     await context.suspend()
     await audio.load('garden', window.wav(6))
@@ -379,7 +379,7 @@ test('criterion 11: before the first press music waits and starts from its begin
 test('criterion 4: background sound plays on its own bus and never touches the music', async ({ page }) => {
   await wake(page)
   const read = await page.evaluate(async () => {
-    const { playMusic, playBackground, stopMusic } = await import(`${'/src/features/audio/queue.ts'}`)
+    const { playMusic, playBackground, stopMusic } = await import(`${'/src/requests/queue.ts'}`)
     const { audio, context } = window
     await audio.load('garden', window.wav(6))
     await audio.load('wind', window.wav(6))
@@ -416,7 +416,7 @@ test('criterion 11, touch: a finger tap wakes sound, and wakes it again after th
 test('criterion 6: the same sound asked twice in one frame plays once', async ({ page }) => {
   await wake(page)
   const more = await page.evaluate(async () => {
-    const { playSound } = await import(`${'/src/features/audio/queue.ts'}`)
+    const { playSound } = await import(`${'/src/requests/queue.ts'}`)
     const { audio } = window
     await audio.load('blip', window.wav(1))
     const before = audio.played()
@@ -431,8 +431,8 @@ test('criterion 6: the same sound asked twice in one frame plays once', async ({
 test('B66: a looping marked sound renews its mark on each audible tick without restarting', async ({ page }) => {
   await wake(page)
   const result = await page.evaluate(async () => {
-    const { playSound } = await import(`${'/src/features/audio/queue.ts'}`)
-    const { listenFrom2D } = await import(`${'/src/features/audio/position.ts'}`)
+    const { playSound } = await import(`${'/src/requests/queue.ts'}`)
+    const { listenFrom2D } = await import(`${'/src/requests/position.ts'}`)
     const { audio, wav } = window
     await audio.load('water', wav(1))
     const tick = (x: number) => {
@@ -472,8 +472,8 @@ test('B66: a looping marked sound renews its mark on each audible tick without r
 test('B26: the left edge favours the left channel and an unplaced sound is centred', async ({ page }) => {
   await wake(page)
   const levels = await page.evaluate(async () => {
-    const { playSound } = await import(`${'/src/features/audio/queue.ts'}`)
-    const { listenFrom2D } = await import(`${'/src/features/audio/position.ts'}`)
+    const { playSound } = await import(`${'/src/requests/queue.ts'}`)
+    const { listenFrom2D } = await import(`${'/src/requests/position.ts'}`)
     const { context, audio, made, until, wav } = window
     const split = context.createChannelSplitter(2)
     // A splitter uses discrete channels. Match the speaker destination's mono-to-stereo upmix first.

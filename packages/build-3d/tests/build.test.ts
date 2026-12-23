@@ -29,7 +29,7 @@ test('sector plans reject dot segments and never read through a linked public fo
     expect(existsSync(join(root, 'built'))).toBe(false)
     const external = join(cwd, 'external')
     renameSync(root, external)
-    symlinkSync(external, root)
+    symlinkSync(external, root, 'junction')
     expect(checkBuiltEnvironment3D(cwd, [entry]).map((problem) => problem.file)).toEqual([entry.path])
   } finally {
     rmSync(cwd, { recursive: true, force: true })

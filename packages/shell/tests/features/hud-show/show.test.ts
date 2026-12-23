@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { expect, test } from 'bun:test'
 import { defaults, showNext, shownShare, showClocks, type ShowNow } from '../../../src/features/hud-show/show.ts'
 
@@ -78,7 +79,7 @@ test('a custom rule inherits its extension piece duration', () => {
 
 test('H17: HUD clocks use only shown ticks', () => {
   const folder = new URL('../../../src/features/hud-show/', import.meta.url)
-  for (const path of new Bun.Glob('**/*').scanSync(folder.pathname)) {
+  for (const path of new Bun.Glob('**/*').scanSync(fileURLToPath(folder))) {
     const source = readFileSync(new URL(path, folder), 'utf8')
     expect(source).not.toMatch(/setTimeout|requestAnimationFrame|performance\s*\.\s*now|\btransition\b/)
   }

@@ -58,7 +58,11 @@ const parts = [
   'commands',
 ]
 const layers = [...parts, 'author.ts', 'draw.ts']
-const owner = (file: string) => file.replace(/^features\//, '').split('/')[0]!
+const owner = (file: string) =>
+  file
+    .replaceAll('\\', '/')
+    .replace(/^features\//, '')
+    .split('/')[0]!
 
 test('only author reaches recipe checks, sculpting and commands at runtime', () => {
   expect(parted['characters-3d']!.map(({ name }) => name)).toEqual([...parts, 'rest'])

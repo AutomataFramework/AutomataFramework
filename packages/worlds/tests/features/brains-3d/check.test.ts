@@ -14,7 +14,7 @@ test('PHY-55 automata check resolves sectors and portals and locates a missing p
     const modules = join(cwd, 'node_modules/@automataframework')
     mkdirSync(modules, { recursive: true })
     for (const part of ['worlds', 'extensions'])
-      symlinkSync(resolve(import.meta.dirname, '../../../..', part), join(modules, part))
+      symlinkSync(resolve(import.meta.dirname, '../../../..', part), join(modules, part), 'junction')
     const folder = join(cwd, 'public')
     mkdirSync(join(folder, 'content'), { recursive: true })
     mkdirSync(join(cwd, 'messages'))

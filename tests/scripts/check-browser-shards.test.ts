@@ -207,14 +207,14 @@ describe('the reports folder holds every piece, and only those', () => {
 
   test('the reports are read from the folder in piece order, the alone ones after', () => {
     expect(folderFiles('reports', 2)).toEqual({
-      list: 'reports/list.json',
+      list: join('reports', 'list.json'),
       reports: [
-        'reports/piece-1.json',
-        'reports/piece-2.json',
-        'reports/piece-1-alone.json',
-        'reports/piece-2-alone.json',
+        join('reports', 'piece-1.json'),
+        join('reports', 'piece-2.json'),
+        join('reports', 'piece-1-alone.json'),
+        join('reports', 'piece-2-alone.json'),
       ],
-      manifests: ['reports/manifest-1.json', 'reports/manifest-2.json'],
+      manifests: [join('reports', 'manifest-1.json'), join('reports', 'manifest-2.json')],
     })
   })
 

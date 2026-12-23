@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
-import { resolve, relative } from 'node:path'
+import { resolve, relative, sep } from 'node:path'
 import { layerProblems } from '../../../tests/lib/layers.ts'
 
 const root = resolve(import.meta.dir, '../../..')
@@ -27,7 +27,7 @@ const layers = [
 ]
 const kinds = ['layers', 'shapes', 'settings', 'movement-settings']
 const files = (pattern: string) =>
-  Array.from(new Bun.Glob(pattern).scanSync({ cwd: root })).filter(
+  Array.from(new Bun.Glob(pattern).scanSync({ cwd: root }), (file) => file.replaceAll('\\', '/')).filter(
     (file) => !/(^|\/)(node_modules|dist|build)\//.test(file),
   )
 
@@ -41,7 +41,7 @@ test('features import downwards and kinds reaches only schema features', () => {
       for (const match of text.matchAll(/(?:from\s*|import\s*\(?\s*)['"]([^'"]+)['"]/g)) {
         const path = match[1]!
         if (path.startsWith('.'))
-          expect(kinds, file).toContain(relative(source, resolve(root, file, '..', path)).split('/')[1]!)
+          expect(kinds, file).toContain(relative(source, resolve(root, file, '..', path)).split(sep)[1]!)
         else expect(['zod', '@automataframework/core', '@automataframework/3d/scene'], file).toContain(path)
       }
     }
@@ -115,7 +115,7 @@ test('the 3D entry and built 2D game include no physics modules', () => {
     }))
     const game=await oneAtATime(lockPath,()=>build({root:gameDir,plugins:[tailwindcss()],logLevel:'silent',resolve:{alias:[...debugAliases,...aliases]},build:{write:false}}))
     for(const output of [drawing.output,game.output]){
-      const modules=output.flatMap(chunk=>chunk.moduleIds??[])
+      const modules=output.flatMap(chunk=>chunk.moduleIds??[]).map(id=>id.replaceAll('\\\\','/'))
       if(!modules.length) throw Error('Empty bundle')
       if(output === game.output && modules.some(id=>id.includes('/3d/src/features/'))) throw Error('CAM-24: 3D module in the 2D game')
       console.log(JSON.stringify(modules))

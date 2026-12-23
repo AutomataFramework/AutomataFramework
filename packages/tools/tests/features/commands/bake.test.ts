@@ -2,6 +2,7 @@ import { modelProblems, scenesFor } from '../../../src/features/check/models.ts'
 import { afterEach, expect, test } from 'bun:test'
 import { existsSync, mkdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { cli, mcp, templateGame } from '../../lib/tools.ts'
 import { bendy } from '../../../../3d/tests/lib/figure-fixture.ts'
 import { glb } from '../../../../3d/tests/lib/glb.ts'
@@ -15,7 +16,7 @@ function game() {
   roots.push(root)
   const modules = join(root, 'node_modules/@automataframework')
   mkdirSync(modules, { recursive: true })
-  symlinkSync(resolve(import.meta.dirname, '../../../../3d'), join(modules, '3d'))
+  symlinkSync(resolve(import.meta.dirname, '../../../../3d'), join(modules, '3d'), 'junction')
   const folder = join(root, 'public')
   const path = join(folder, 'automata.json')
   const manifest = JSON.parse(readFileSync(path, 'utf8'))
@@ -156,7 +157,8 @@ test('an older 3D reader without a baker still reports missing splats', async ()
   roots.push(root)
   const folder = join(root, 'node_modules/@automataframework/3d/src')
   mkdirSync(folder, { recursive: true })
-  symlinkSync(resolve(import.meta.dirname, '../../../../3d/src/scene.ts'), join(folder, 'scene.ts'))
+  const scene = pathToFileURL(resolve(import.meta.dirname, '../../../../3d/src/scene.ts'))
+  writeFileSync(join(folder, 'scene.ts'), 'export * from ' + JSON.stringify(scene.href))
   const manifest = JSON.parse(readFileSync(join(root, 'public/automata.json'), 'utf8'))
   manifest.assets = [{ id: 'statue', kind: 'model3D', path: 'statue.glb', surface: 'splat' }]
   writeFileSync(join(root, 'public/statue.glb'), glb())

@@ -11,7 +11,7 @@
     "format": "bun fmt .",
     "knip": "knip",
     "typecheck": "bun check && pnpm --filter @automataframework/shell check:svelte && pnpm --filter @automataframework/extensions check:svelte",
-    "test": "pnpm build && AUTOMATA_BUILT=1 bun test --isolate --parallel=2",
+    "test": "pnpm build && bun scripts/test.ts",
     "build": "pnpm --recursive --if-present build",
     "test:browser": "playwright test"
   },

@@ -51,5 +51,5 @@ function files(dir: string): string[] {
 test('criterion 6: one file of the shell knows the notch (safe-area-inset); every other part reads the variables', () => {
   const src = `${import.meta.dir}/../../../src`
   const knowing = files(src).filter((file) => readFileSync(join(src, file), 'utf8').includes('safe-area-inset'))
-  expect(knowing).toEqual(['features/safe-box/safe-box.ts'])
+  expect(knowing).toEqual([join('features', 'safe-box', 'safe-box.ts')])
 })

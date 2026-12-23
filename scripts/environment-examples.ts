@@ -106,12 +106,12 @@ export function buildExamples({
       !JSON.parse(readFileSync(file, 'utf8')).content?.some((entry: { kind: string }) => entry.kind === 'sectors3D')
     )
       continue
-    if (selected === null) selected = tests?.()
+    if (selected === null) selected = tests?.()?.map((path) => path.replaceAll('\\', '/'))
     if (
       selected &&
       !selected.some(
         (path) =>
-          path.replaceAll('\\', '/').includes(folder + '/') ||
+          path.includes(folder + '/') ||
           (!['world', 'camera', 'orbit', 'pose', 'capsule'].includes(name) && path.endsWith('/' + name + '.spec.ts')) ||
           readFileSync(path, 'utf8').includes('/' + name + '/'),
       )

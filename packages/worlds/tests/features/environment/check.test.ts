@@ -14,7 +14,7 @@ async function check(data: unknown, installed = true) {
     const modules = join(cwd, 'node_modules/@automataframework')
     mkdirSync(modules, { recursive: true })
     for (const name of installed ? ['3d', 'worlds'] : ['3d'])
-      symlinkSync(resolve(import.meta.dirname, '../../../..', name), join(modules, name))
+      symlinkSync(resolve(import.meta.dirname, '../../../..', name), join(modules, name), 'junction')
     const entry = { id: 'harbour', kind: 'environment3D', path: 'content/harbour.json' }
     const assets = [{ id: 'tree-oak', kind: 'model3D', path: 'tree.glb' }]
     writeFileSync(join(folder, 'tree.glb'), glb())

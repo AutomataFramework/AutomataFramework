@@ -209,7 +209,7 @@ test('PHY-28 and PHY-83 two-bone uses only core and maths and avoids native tran
 
 test('CAM-2 no workspace package depends on klipp', () => {
   for (const path of new Bun.Glob('**/package.json').scanSync({ cwd: resolve(root, '../..'), onlyFiles: true })) {
-    if (path.split('/').some((folder) => ['node_modules', 'dist', '.git'].includes(folder))) continue
+    if (path.split(/[\\/]/).some((folder) => ['node_modules', 'dist', '.git'].includes(folder))) continue
     expect(read(resolve(root, '../..', path))).not.toContain('@pmndrs/klipp')
   }
 })

@@ -2,6 +2,7 @@ import { afterEach, expect, spyOn, test } from 'bun:test'
 import { cpSync, readdirSync, readFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { testShell } from '../../../../../tests/lib/test-shell.ts'
 import { chromium } from 'playwright-core'
 import * as resolver from '../../../src/lib/beside.ts'
 import { scenesFor } from '../../../src/features/check/models.ts'
@@ -18,7 +19,7 @@ function game() {
   roots.push(cwd)
   const modules = join(cwd, 'node_modules')
   mkdirSync(modules)
-  symlinkSync(join(import.meta.dirname, '../../../node_modules/zod'), join(modules, 'zod'))
+  symlinkSync(join(import.meta.dirname, '../../../node_modules/zod'), join(modules, 'zod'), 'junction')
   return cwd
 }
 
@@ -122,7 +123,7 @@ test('RST-2 environment check reads the same plans without writing through CLI a
   const cwd = game()
   const modules = join(cwd, 'node_modules/@automataframework')
   mkdirSync(modules)
-  symlinkSync(join(import.meta.dirname, '../../../../build-3d'), join(modules, 'build-3d'))
+  symlinkSync(join(import.meta.dirname, '../../../../build-3d'), join(modules, 'build-3d'), 'junction')
   const folder = join(cwd, 'public')
   mkdirSync(folder)
   const source = readFileSync(join(import.meta.dirname, '../../../../../docs/examples/sectors3D.json'), 'utf8')
@@ -154,7 +155,7 @@ test('RST-2 splats scatter writes identical files through CLI and MCP', async ()
   const cwd = game()
   const modules = join(cwd, 'node_modules/@automataframework')
   mkdirSync(modules)
-  symlinkSync(join(import.meta.dirname, '../../../../build-3d'), join(modules, 'build-3d'))
+  symlinkSync(join(import.meta.dirname, '../../../../build-3d'), join(modules, 'build-3d'), 'junction')
   expect((await cli(cwd, ['--help'])).said).toContain('asset prepare')
   const toolList = await toolNames(cwd)
   const help = (await cli(cwd, ['--help'])).said
@@ -193,7 +194,7 @@ test('RST-2 splats scatter writes identical files through CLI and MCP', async ()
   expect(files()).toEqual(first)
   writeFileSync(path, source)
   rmSync(folder, { recursive: true })
-  symlinkSync(cwd, folder)
+  symlinkSync(cwd, folder, 'junction')
   expect((await cli(cwd, ['splats', 'scatter'])).code).toBe(1)
   expect(readdirSync(cwd)).not.toContain('leaves.splat.glb')
 })
@@ -202,7 +203,7 @@ test('RST-2 environment light rebakes built geometry through CLI and MCP', async
   const cwd = game()
   const modules = join(cwd, 'node_modules/@automataframework')
   mkdirSync(modules)
-  symlinkSync(join(import.meta.dirname, '../../../../build-3d'), join(modules, 'build-3d'))
+  symlinkSync(join(import.meta.dirname, '../../../../build-3d'), join(modules, 'build-3d'), 'junction')
   const folder = join(cwd, 'public/built/yard')
   mkdirSync(folder, { recursive: true })
   expect(await cli(cwd, ['environment', 'light', 'yard'])).toEqual({
@@ -252,7 +253,7 @@ test('RST-21 environment build repairs missing, stale and edited files through C
   expect((await cli(cwd, ['check'])).said).toContain('Add @automataframework/build-3d beside the game.')
   const modules = join(cwd, 'node_modules/@automataframework')
   mkdirSync(modules, { recursive: true })
-  symlinkSync(join(import.meta.dirname, '../../../../build-3d'), join(modules, 'build-3d'))
+  symlinkSync(join(import.meta.dirname, '../../../../build-3d'), join(modules, 'build-3d'), 'junction')
   const folder = join(cwd, 'public/built/yard')
   async function fails(reason: string) {
     const result = await cli(cwd, ['check'])
@@ -293,7 +294,7 @@ test('RST-2 figure limits and check are discovered together on the CLI and MCP',
   const before = await toolNames(cwd)
   const modules = join(cwd, 'node_modules/@automataframework')
   mkdirSync(modules)
-  symlinkSync(join(import.meta.dirname, '../../../../characters-3d'), join(modules, 'characters-3d'))
+  symlinkSync(join(import.meta.dirname, '../../../../characters-3d'), join(modules, 'characters-3d'), 'junction')
   expect(await toolNames(cwd)).toEqual([
     ...before,
     'figure_limits',
@@ -350,10 +351,13 @@ test('RST-2 figure limits and check are discovered together on the CLI and MCP',
   expect(await mcp(cwd, 'figure_check')).toEqual({ error: true, said: invalid.said })
   expect(readFileSync(file, 'utf8')).toBe(wrong)
   expect(readdirSync(folder).toSorted()).toEqual(['automata.json', 'friend.json', 'keeper.json'])
-  rmSync(file)
   writeFileSync(join(cwd, 'outside.json'), source)
-  symlinkSync(join(cwd, 'outside.json'), file)
-  expect((await cli(cwd, ['figure', 'check'])).code).toBe(1)
+  symlinkSync(cwd, join(folder, 'linked'), 'junction')
+  content[0]!.path = 'linked/outside.json'
+  writeFileSync(join(folder, 'automata.json'), JSON.stringify({ content }))
+  const escaped = await cli(cwd, ['figure', 'check'])
+  expect(escaped.code).toBe(1)
+  expect(escaped.said).toContain('The game cannot read linked/outside.json.')
   expect((await mcp(cwd, 'figure_check', { path: '../outside.json' })).error).toBe(true)
 })
 
@@ -363,7 +367,7 @@ test('RST-37 author, record, bake and reject edited figures in a game', async ()
   const modules = join(cwd, 'node_modules/@automataframework')
   mkdirSync(modules, { recursive: true })
   for (const name of ['3d', 'characters-3d'])
-    symlinkSync(join(import.meta.dirname, '../../../../', name), join(modules, name))
+    symlinkSync(join(import.meta.dirname, '../../../../', name), join(modules, name), 'junction')
   const folder = join(cwd, 'public')
   const manifest = join(folder, 'automata.json')
   const gameFiles = JSON.parse(readFileSync(manifest, 'utf8'))
@@ -414,7 +418,7 @@ test('RST-2 and RST-83 prepare and check a model from both interfaces', async ()
   roots.push(cwd)
   const modules = join(cwd, 'node_modules/@automataframework')
   mkdirSync(modules, { recursive: true })
-  symlinkSync(join(import.meta.dirname, '../../../../build-3d'), join(modules, 'build-3d'))
+  symlinkSync(join(import.meta.dirname, '../../../../build-3d'), join(modules, 'build-3d'), 'junction')
   const { quayCrate } = await import('../../../../../scripts/quay-crate.ts')
   mkdirSync(join(cwd, 'intake'), { recursive: true })
   const file = 'intake/box.glb',
@@ -448,7 +452,7 @@ test('RST-76 and RST-77 CLI and MCP picture switches agree', async () => {
   roots.push(cwd)
   const modules = join(cwd, 'node_modules/@automataframework')
   mkdirSync(modules, { recursive: true })
-  symlinkSync(join(import.meta.dirname, '../../../../build-3d'), join(modules, 'build-3d'))
+  symlinkSync(join(import.meta.dirname, '../../../../build-3d'), join(modules, 'build-3d'), 'junction')
   mkdirSync(join(cwd, 'intake'), { recursive: true })
   const { writePng } = await import('../../../../build-3d/src/index.ts')
   const file = 'intake/stone.png',
@@ -510,7 +514,7 @@ test('RST-82 run a brief through CLI and MCP and follow its commands', async () 
   roots.push(cwd)
   const modules = join(cwd, 'node_modules/@automataframework')
   mkdirSync(modules, { recursive: true })
-  symlinkSync(join(import.meta.dirname, '../../../../build-3d'), join(modules, 'build-3d'))
+  symlinkSync(join(import.meta.dirname, '../../../../build-3d'), join(modules, 'build-3d'), 'junction')
   const subject = 'a wooden crate'
   const result = await cli(cwd, ['asset', 'brief', 'prop', 'box', '--subject', subject])
   expect(result.code, result.said).toBe(0)
@@ -524,7 +528,7 @@ test('RST-82 run a brief through CLI and MCP and follow its commands', async () 
   const { execFileSync } = await import('node:child_process')
   const bin = join(import.meta.dirname, '../../../src/bin.ts')
   for (const command of brief.then)
-    execFileSync('sh', ['-ec', 'automata() { bun "$BIN" "$@"; }\n' + command], {
+    execFileSync(testShell('sh'), ['-ec', 'automata() { bun "$BIN" "$@"; }\n' + command], {
       cwd,
       env: { ...process.env, BIN: bin, ORIGIN: 'made by hand', CLEARANCE: '2026-12-20 I may ship this commercially.' },
     })
@@ -544,7 +548,7 @@ test('CLI and MCP place prepared cargo and report both sector uses', async () =>
   const source = join(import.meta.dirname, '../../../../examples-3d/physics')
   const modules = join(cwd, 'node_modules/@automataframework')
   mkdirSync(modules)
-  symlinkSync(join(import.meta.dirname, '../../../../build-3d'), join(modules, 'build-3d'))
+  symlinkSync(join(import.meta.dirname, '../../../../build-3d'), join(modules, 'build-3d'), 'junction')
   for (const file of ['SOURCE.md', 'public/models', 'public/content', 'public/automata.json'])
     cpSync(join(source, file), join(cwd, file), { recursive: true })
   const placed = await cli(cwd, ['asset', 'place', 'crate', 'room', 'bay', '--at', '4,6', '--turn', '45'])

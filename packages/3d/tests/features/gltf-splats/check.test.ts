@@ -16,7 +16,7 @@ for (const surface of ['mesh', 'splat'] as const)
       mkdirSync(folder)
       const modules = join(cwd, 'node_modules/@automataframework')
       mkdirSync(modules, { recursive: true })
-      symlinkSync(resolve(import.meta.dirname, '../../..'), join(modules, '3d'))
+      symlinkSync(resolve(import.meta.dirname, '../../..'), join(modules, '3d'), 'junction')
       const asset = { kind: 'model3D', id: 'statue', path: 'statue.glb', surface } as const
       const settings = { ...manifest, assets: [asset] }
       const statue = crate()

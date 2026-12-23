@@ -22,7 +22,7 @@ test('no workflow or package script deploys the room server', () => {
   const paths = globSync(['.github/workflows/*.{yml,yaml}', '**/package.json'], {
     cwd: root,
     exclude: ['**/dist/**', '**/node_modules/**', '.git/**'],
-  })
+  }).map((path) => path.replaceAll('\\', '/'))
   expect(paths).toContain('packages/rooms/package.json')
   expect(paths).toContain('.github/workflows/preview.yml')
   const wrong = paths.filter((path) => {

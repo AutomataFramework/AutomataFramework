@@ -230,6 +230,10 @@ A `rules` file in `public/content/` holds an array of rules with `id`, `trigger`
 Use `addRule` for a rule in code. More conditions win, then higher priority, then earlier registration.
 Rules fire once unless `repeat` is `always` or `cooldown` with a positive `cooldownTicks`.
 
+To fire rules from an event, register it with `rules.registerTrigger(doorSlam)`. Then add
+`...rules.observers((simulation) => simulation.game.memory)` to `observers` in `defineGame`. Rules can name
+a built-in event such as `hit` without registering it. `automata check` reports a trigger that nothing fires.
+
 Create `const rules = createRuleManager()` once. Call `rules.registerTrigger('pickup')`, then
 `rules.addRules(content<RulesFile>('gates'))` after loading the file. When the player picks up a key,
 change a copy so the store can tell listeners what changed.

@@ -5,7 +5,17 @@ import { extensionsFor, fileProblems } from '../check-content/packages/extension
 import { readFile } from 'node:fs/promises'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { type Extension, kindsOf, type Manifest, type Problem, coreKinds, loadGame } from '@automataframework/core'
+import {
+  type ContentSet,
+  type Extension,
+  kindsOf,
+  type Manifest,
+  type Problem,
+  contentSet,
+  coreKinds,
+  createSimulationHost,
+  loadGame,
+} from '@automataframework/core'
 import { fail, ok } from '../lib/result.ts'
 import { z } from 'zod'
 import { hudProblems } from '../check-content/hud.ts'
@@ -20,7 +30,7 @@ import { shapelessProblems } from '../check-models/shapes.ts'
 import { shellKindsFor } from '../check-models/packages/shell.ts'
 import { skillProblems } from '../check-words/packages/skills.ts'
 import { playProblems, startProblems } from '../check-content/start.ts'
-import { systemProblems } from '../check-content/systems.ts'
+import { gameProblems } from '../check-game/check.ts'
 import { type Loaded, wordProblems } from '../check-words/words.ts'
 import { type KeyHit, scanFolder } from '../check-content/find-keys.ts'
 import type { Io } from '../lib/command-types.ts'
@@ -29,6 +39,7 @@ export type Gate = {
   problems: Problem[]
   keys: KeyHit[]
   manifest: Manifest | undefined
+  loaded: ContentSet | undefined
   known: Set<string>
 }
 /** What stops a game going on a link: a mistake in its files, or a file that looks like it holds a key. */
@@ -78,13 +89,16 @@ export async function gate(cwd: string, request?: BakeRequest): Promise<Gate> {
     scenes.inspect(path, text)
     return coreText(path, text)
   }
-  const loaded = problems.length ? undefined : await loadGame(read, undefined, { kinds, extensions })
+  const host = createSimulationHost()
+  const loaded = problems.length ? undefined : await loadGame(read, host, { kinds, extensions })
   if (loaded?.ok) problems.push(...scenes.problems(loaded.value))
   if (loaded && !loaded.ok && !problems.length) problems.push(...loaded.problems)
+  const good = loaded?.ok && !problems.length ? loaded.value : undefined
   return {
     extensions,
     known: new Set([...Object.keys(coreKinds), ...Object.keys(kinds), ...Object.keys(kindsOf(extensions))]),
-    manifest: loaded?.ok && !problems.length ? loaded.value.manifest : undefined,
+    manifest: good?.manifest,
+    loaded: good && contentSet(host),
     keys: scanFolder(cwd),
     problems: problems.map((found) => Object.assign({}, found, { file: 'public/' + found.file })),
   }
@@ -111,7 +125,12 @@ const contentFiles = (cwd: string, manifest: Manifest): Loaded[] =>
 
 export const check = {
   summary: 'Look for mistakes in the game before it goes anywhere.',
-  input: z.object({ fix: z.boolean().optional().describe('Put back any skill that was changed or is missing.') }),
+  input: z.object({
+    fix: z
+      .boolean()
+      .optional()
+      .describe('Put back any skill that was changed or is missing, and record which traits need others.'),
+  }),
   async run(input: { fix?: boolean | undefined }, io: Io) {
     const gated = await gate(io.cwd)
     const files = gated.manifest ? contentFiles(io.cwd, gated.manifest) : []
@@ -135,7 +154,13 @@ export const check = {
       ...multiplayerProblems(files, io.say, words),
       ...startProblems(io.cwd),
       ...skillProblems(io.cwd, input.fix === true, undefined, io.say),
-      ...(await systemProblems(io.cwd)),
+      ...(await gameProblems(io.cwd, {
+        files,
+        extensions: gated.extensions,
+        content: gated.loaded,
+        fix: input.fix === true,
+        say: io.say,
+      })),
     ]
     if (problems.length > 0) return fail(problems)
     io.say('All good. The game is ready to play.')

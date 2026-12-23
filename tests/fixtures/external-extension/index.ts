@@ -1,11 +1,23 @@
-import { shared, type Module, type SharedKey } from '@automataframework/core'
+import { event, observe, shared, type EventKey, type Module, type SharedKey } from '@automataframework/core'
 
-export const score: SharedKey<{ points: number }> = shared('score', { points: 0 })
+export const score: SharedKey<{ points: number; last: number }> = shared('score', { points: 0, last: 0 })
+export const scored: EventKey<{ points: number }> = event('scored')
 export const survival: Module = {
   name: 'score',
   build(engine) {
-    engine.shared(score).systems({
-      onTick: [(simulation) => simulation.shared(score).points++],
-    })
+    engine
+      .shared(score)
+      .observers(
+        observe(scored, (simulation, payload) => {
+          simulation.shared(score).last = payload.points
+        }),
+      )
+      .systems({
+        onTick: [
+          (simulation) => {
+            simulation.trigger(scored, { points: ++simulation.shared(score).points })
+          },
+        ],
+      })
   },
 }

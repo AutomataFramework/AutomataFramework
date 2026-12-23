@@ -1,6 +1,8 @@
 /// <reference lib="esnext.disposable" preserve="true" />
 import type { ConfigurableTrait, Entity, QueryParameter, QueryResult, World } from 'koota'
-import type { Stage } from '../view/stage.ts'
+import type { Place, Stage } from '../view/stage.ts'
+import type { Vector2D } from '../numbers/vector-2d.ts'
+import type { Vector3D } from '../numbers/vector-3d.ts'
 import type { Manifest } from '../kinds/manifest.ts'
 import type { ContentKind } from '../content-set/registry.ts'
 import type { ContentSet, DeepReadonly } from '../content-set/snapshot.ts'
@@ -8,6 +10,7 @@ import type { ScheduleName, TickPhase } from '../schedule/compile.ts'
 import type { LegacySystems } from '../schedule/system-groups.ts'
 import type { Start, State } from '../world/types.ts'
 import type { NamedTrait } from '../world/traits.ts'
+import type { RequiredTraits } from '../world/required-traits.ts'
 import type { SimulationHost } from '../world/host.ts'
 import type { VersionStep } from '../world/versions.ts'
 export type { VersionStep }
@@ -27,7 +30,8 @@ export type EffectKey<Item> = Key<Item> & { readonly keep: 'every' | 'latest' }
 export type Registration = SharedKey<unknown> | RendererKey<unknown> | EffectKey<unknown>
 export type SharedObject<Value> = {
   create(simulation: Simulation): Value
-  save(value: Value): Json
+  /** Undefined keeps nothing, and the next load creates the value again. */
+  save(value: Value): Json | undefined
   load(saved: Json, simulation: Simulation): Value
   stop?(value: Value): void
 }
@@ -35,6 +39,38 @@ export type EventKey<Payload> = Key<Payload>
 export type Observer<Payload> = {
   readonly event: EventKey<Payload>
   run(simulation: Simulation, payload: Payload, target: Entity | undefined): void
+}
+
+/** An entity, or a name: `player`, a path such as `yard.guard`, a `subjectName`, or a thing of a scene file. */
+export type Subject = Entity | string
+export type FoundSubject = {
+  /** Equal for two names of one thing, also after a load. Compare subjects by it, never by their names. */
+  readonly key: string
+  /** Where it stands now. Pixels in 2D, metres in 3D. */
+  readonly place: DeepReadonly<Place>
+  readonly entity?: Entity
+  /** Set when it is the thing of a player. */
+  readonly player?: number | undefined
+}
+/** Who the word `player` means. A name is the thing of player 0. A function answers for each player. */
+export type PlayerSubject = string | ((simulation: SimulationView, player: number) => Subject | undefined)
+/** How a module finds the names that it knows, such as the things of a scene file. */
+export type SubjectFinder = {
+  find(simulation: SimulationView, name: string): FoundSubject | undefined
+  place(simulation: Simulation, name: string, place: Place): void
+}
+/** Where, which way and how hard. */
+export type Impact = {
+  position2D?: Vector2D
+  position3D?: Vector3D
+  /** Which way the force went. */
+  direction2D?: Vector2D
+  direction3D?: Vector3D
+  /** How hard, from 0 to 1. The default is 1. */
+  strength?: number
+  /** What was hit. */
+  target?: Subject
+  player?: number
 }
 
 export type InputFrame = {
@@ -132,6 +168,8 @@ export type Engine = {
   shared(...keys: readonly Registration[]): Engine
   traits(...traits: readonly NamedTrait[]): Engine
   observers(...observers: readonly Observer<unknown>[]): Engine
+  player(subject: PlayerSubject): Engine
+  subjects(...finders: readonly SubjectFinder[]): Engine
   kinds(...kinds: readonly ContentKind[]): Engine
   versions(...steps: readonly VersionStep[]): Engine
   /** Pass null when the host loads content with its own extensions after module registration. */
@@ -145,6 +183,11 @@ export type EnginePlan = {
   readonly order: Readonly<Record<ScheduleName, readonly string[]>>
   readonly kinds: ReadonlyMap<string, ContentKind>
   readonly traits: ReadonlyMap<string, NamedTrait>
+  readonly requiredTraits: RequiredTraits
+  /** The built-in events and those that an observer waits for. */
+  readonly events: ReadonlyMap<string, EventKey<unknown>>
+  readonly player?: PlayerSubject
+  readonly subjects: readonly SubjectFinder[]
   readonly versions: readonly VersionStep[]
   destroy(): void
 }

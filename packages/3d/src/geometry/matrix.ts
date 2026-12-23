@@ -1,4 +1,4 @@
-import { type Quaternion3D, type Vector3D } from '@automataframework/core'
+import { cross3D, dot3D, type Quaternion3D, type Vector3D } from '@automataframework/core'
 export type Matrix4 = Float32Array<ArrayBuffer>
 export type { Quaternion3D } from '@automataframework/core'
 
@@ -32,6 +32,27 @@ export function compose3D(
   into.set([2 * (x * z + w * y) * scale.z, 2 * (y * z - w * x) * scale.z, (1 - 2 * (x * x + y * y)) * scale.z, 0], 8)
   into.set([position.x, position.y, position.z, 1], 12)
   return into
+}
+
+/** Undefined for a matrix that flattens space. */
+export function invert3D(matrix: Matrix4) {
+  const [first, second, third, position] = [0, 4, 8, 12].map((start) => ({
+    x: matrix[start]!,
+    y: matrix[start + 1]!,
+    z: matrix[start + 2]!,
+  })) as [Vector3D, Vector3D, Vector3D, Vector3D]
+  const rows = [cross3D(second, third), cross3D(third, first), cross3D(first, second)]
+  const determinant = dot3D(first, rows[0]!)
+  if (!determinant) return
+  const result = new Float32Array(16)
+  for (const [index, row] of rows.entries()) {
+    result[index] = row.x / determinant
+    result[index + 4] = row.y / determinant
+    result[index + 8] = row.z / determinant
+    result[index + 12] = -dot3D(row, position) / determinant
+  }
+  result[15] = 1
+  return result
 }
 
 export function lens3D(

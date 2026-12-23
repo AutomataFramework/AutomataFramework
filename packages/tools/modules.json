@@ -1,1 +1,11 @@
-["lib", "check-models", "check-look", "check-words", "check-content", "export", "play-commands", "commands"]
+[
+  "lib",
+  "check-models",
+  "check-look",
+  "check-words",
+  "check-content",
+  "check-game",
+  "export",
+  "play-commands",
+  "commands"
+]

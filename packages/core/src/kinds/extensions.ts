@@ -21,6 +21,8 @@ export type Extension = {
     customActions?(
       file: ListedFile,
     ): Iterable<{ path: Path; action: { name: string; params?: Record<string, unknown> | undefined } }>
+    /** The names of the triggers that the pieces of a file fire. */
+    triggers?(file: ListedFile): Iterable<string>
     messages?(
       file: ListedFile,
       written: ReadonlySet<string>,

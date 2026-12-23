@@ -1,9 +1,10 @@
 import { expect, test } from 'bun:test'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { cli, templateGame } from '../../lib/tools.ts'
+import { cli, fires, templateGame } from '../../lib/tools.ts'
 
 function addFile(dir: string, id: string, change: Record<string, unknown> = {}): void {
+  fires(dir, 'use')
   const manifestPath = join(dir, 'public/automata.json')
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as { content: unknown[] }
   const path = `content/${id}.json`

@@ -1,7 +1,16 @@
 import { expect, test } from 'bun:test'
 import { fileURLToPath } from 'node:url'
 import { bundle } from '../../../tests/lib/bundle.ts'
-import { createEngine, createSimulation, drawFrame, openRenderer, step } from '@automataframework/core'
+import {
+  createEngine,
+  createSimulation,
+  drawFrame,
+  inScene,
+  openRenderer,
+  position2D,
+  step,
+  subjectName,
+} from '@automataframework/core'
 import { placeOf } from '../src/renderer/position.ts'
 import { label2D, module2D, shape2D, sprite2D } from '../src/index.ts'
 
@@ -20,7 +29,7 @@ test('module2D brackets game and module drawings and registers the three picture
       },
     })
     .build()
-  expect([...plan.traits.values()]).toEqual([sprite2D, shape2D, label2D])
+  expect([...plan.traits.values()]).toEqual([position2D, subjectName, inScene, sprite2D, shape2D, label2D])
   expect(plan.order.onPrepare).toEqual(['begin 2D', 'floor', 'draw entities 2D', 'clouds'])
   expect(plan.order.onDraw).toEqual(['overlay', 'text', 'present 2D'])
 })

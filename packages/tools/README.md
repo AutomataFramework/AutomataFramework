@@ -12,6 +12,11 @@ For a flow state that shows the `new-game-plus` screen, `automata check` reports
 `new-game-plus` destination. Add the event to the state's `on` map with the state that plays.
 
 For rules, `automata check` checks rumble strength (0 to 1) and duration (1 to 1000 milliseconds).
+It reports a rule whose trigger is neither a built-in event, an event with an observer, a trigger from an extension, nor a name in the game's code.
+
+It also checks that the `player` path in `defineGame` leads to a thing with a place. When traits use `requires`,
+run `automata check --fix` to record them in `required-traits.json` and commit that file. If a trait later
+requires more, `automata check` asks for a `world` step in `versions` so that older saves still load.
 It checks action names and parameters under the reserved prefixes `life.`, `levels.`, `goals.`,
 `signs.`, `paths.`, `brains.`, `items.`, `equipment.`, `skills.`, `shop.`, `recipes.`, `stats.` and `map.`.
 It checks destination doors, goal ids and sign messages

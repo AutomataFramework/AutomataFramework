@@ -77,9 +77,9 @@ test('the extension cannot import a shipped file outside core exports', () => {
   expect(result.stdout).toContain(`TS2307: Cannot find module '${internal}'`)
 }, 30_000)
 
-test('the installed extension earns one point per tick and replays to the same hash', () => {
+test('the installed extension earns one point per tick, hears its own event, and replays to the same hash', () => {
   const output = execFileSync('node', ['play.ts'], { cwd: extension, encoding: 'utf8' })
   const [first, replay] = JSON.parse(output)
-  expect(first).toEqual({ points: 2, hash: expect.any(String) })
+  expect(first).toEqual({ points: 2, last: 2, hash: expect.any(String) })
   expect(replay).toEqual(first)
 })

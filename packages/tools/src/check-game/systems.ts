@@ -1,5 +1,3 @@
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
-import { join, relative } from 'node:path'
 import {
   type Playable,
   type OrderProblem,
@@ -7,42 +5,15 @@ import {
   type Systems,
   orderProblemDetails,
 } from '@automataframework/core'
-import { importFresh } from '../lib/fresh-import.ts'
+import { type CodeFile, codeFiles, gameFile as file, gameOf, lineWhere, quoted } from './code.ts'
 
-const file = 'src/game.ts'
 type ListedSystems = NonNullable<Systems[keyof Systems]>
-
-/** The first line (from 1) that `matches`, or line 1 when none does. */
-const lineWhere = (lines: readonly string[], matches: (line: string) => boolean): number =>
-  Math.max(lines.findIndex(matches), 0) + 1
-
-const quoted = (name: string): string[] => [`'${name}'`, `"${name}"`, `\`${name}\``]
-
-/**
- * The game's code: `src/game.ts` first, then every other code file under `src/`, imported or not, in name order, each
- * with its lines. A folder named like a code file is left out.
- */
-function codeFiles(cwd: string): { file: string; lines: string[] }[] {
-  const others = readdirSync(join(cwd, 'src'), { recursive: true, encoding: 'utf8' })
-    .map((name) =>
-      relative(cwd, join(cwd, 'src', name))
-        .split('\\')
-        .join('/'),
-    )
-    .filter((name) => /\.(ts|js|mts|mjs)$/.test(name) && name !== file && statSync(join(cwd, name)).isFile())
-    .toSorted()
-  return [file, ...others].map((name) => ({ file: name, lines: readFileSync(join(cwd, name), 'utf8').split('\n') }))
-}
 
 /**
  * Where the `nth` set of that name is made, `set('move', …)`, in `src/game.ts` or another code file; with fewer such
  * lines (two on one line), the first; else where its name is first written in `src/game.ts`, else line 1 there.
  */
-function placeOfSet(
-  code: { file: string; lines: string[] }[],
-  name: string,
-  nth: number,
-): { file: string; line: number } {
+function placeOfSet(code: CodeFile[], name: string, nth: number): { file: string; line: number } {
   const made = code.flatMap(({ file: where, lines }) =>
     lines.flatMap((line, at) =>
       quoted(name).some((text) => line.includes(`set(${text}`) || line.includes(`group(${text}`))
@@ -87,16 +58,11 @@ function fixFor(problem: OrderProblem, group: string, where: string): string {
  * no code yet, or code that does not load, has nothing to say here: `automata play` names those.
  */
 export async function systemProblems(cwd: string): Promise<Problem[]> {
-  const path = join(cwd, file)
-  if (!existsSync(path)) return []
-  let game: Playable<unknown> | undefined
-  try {
-    game = (await importFresh<{ game?: Playable<unknown> }>(path)).game
-  } catch {
-    return []
-  }
-  if (!game) return []
-  const code = codeFiles(cwd)
+  const game = await gameOf(cwd)
+  return game ? problemsOfSystems(game, codeFiles(cwd)) : []
+}
+
+export function problemsOfSystems(game: Playable<unknown>, code: CodeFile[]): Problem[] {
   const lines = code[0]?.lines ?? []
   const problems: Problem[] = []
   const lists: Record<string, ListedSystems> = {}

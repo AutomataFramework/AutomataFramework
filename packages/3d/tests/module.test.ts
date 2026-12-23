@@ -1,11 +1,13 @@
 import { expect, mock, test } from 'bun:test'
 import {
+  createSimulation,
   createSimulationHost,
   defineGame,
   drawFrame,
   engineFor,
   gameFromPlan,
   newState,
+  placeSubject,
   step,
   openRenderer,
   type Renderer,
@@ -82,6 +84,51 @@ test('module3D registers content, isolates renderers and resets moving contacts 
     frame()
     expect(first.shared(commands3D).contactPools).toHaveLength(0)
     expect(rendered).toEqual([first, first])
+  } finally {
+    plan.destroy()
+  }
+})
+
+test('a thing that placeSubject moved is drawn where it stands now', async () => {
+  const room = {
+    format: 1,
+    id: 'room',
+    kind: 'scene3D',
+    objects: [{ id: 'crate', model: 'crate', position3D: { x: 1, y: 0, z: 0 } }],
+  }
+  const listed = { ...manifest, content: [{ kind: 'scene3D', id: 'room', path: 'room.json' }] }
+  const files: Record<string, unknown> = { 'automata.json': listed, 'room.json': room }
+  const drawn: unknown[] = []
+  const source = defineGame({
+    modules: [module3D({ looks: [plainLook3D()], scene: 'room', look: 'plain' })],
+    systems: {
+      onDraw: [
+        (renderer) => {
+          const commands = renderer.shared(commands3D)
+          drawn.push({ ...commands.pool[0]!.placement.position3D })
+          commands.count = 0 // The crate has no model file, so nothing may reach the backend.
+        },
+      ],
+    },
+  })
+  const { plan, content } = await engineFor(source).build({
+    read: async (path) => new TextEncoder().encode(JSON.stringify(files[path])),
+  })
+  try {
+    const renderer = await openRenderer(plan, {
+      parent: {} as HTMLElement,
+      canvas: { style: {} } as HTMLCanvasElement,
+      manifest: listed,
+      read: async (path) => new Blob([JSON.stringify(files[path])]),
+    })
+    const simulation = createSimulation(plan, content, { players: 1, seed: 1 })
+    drawFrame(simulation, renderer)
+    placeSubject(simulation, 'crate', { x: 5, y: 6, z: 7 })
+    drawFrame(simulation, renderer)
+    expect(drawn).toEqual([
+      { x: 1, y: 0, z: 0 },
+      { x: 5, y: 6, z: 7 },
+    ])
   } finally {
     plan.destroy()
   }

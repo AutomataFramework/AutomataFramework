@@ -1,5 +1,5 @@
 import type { Simulation } from '../engine/types.ts'
-import { request } from '../simulation/effects.ts'
+import { request } from '../events/effects.ts'
 import { takeEffects } from '../simulation/run.ts'
 import type { Vector2D } from '../numbers/vector-2d.ts'
 import type { TrackOptions } from './director.ts'

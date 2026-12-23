@@ -1,5 +1,5 @@
 import type { Simulation } from '../engine/types.ts'
-import { request } from '../simulation/effects.ts'
+import { request } from '../events/effects.ts'
 import { takeEffects } from '../simulation/run.ts'
 import { clamp } from '../numbers/numbers.ts'
 

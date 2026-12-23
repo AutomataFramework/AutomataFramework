@@ -28,6 +28,11 @@ export function templateGame(): string {
   return dir
 }
 
+/** Makes the game's own code name these triggers, as a game does when it fires them by hand. */
+export function fires(dir: string, ...names: string[]): void {
+  writeFileSync(join(dir, 'src', 'triggers.ts'), `export const triggers = ${JSON.stringify(names)}\n`)
+}
+
 type Env = Record<string, string | undefined>
 
 /** The command line, as `npm run <name> -- <args>` runs it. */

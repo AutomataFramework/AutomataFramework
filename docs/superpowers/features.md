@@ -30,6 +30,25 @@ For tests that assemble a title at runtime, the table shows the title expression
 | --- | --- | --- |
 | Run two games whose traits share a name. | `packages/core/tests/features/engine/isolation.test.ts` | "two games on one page can update and restore different traits with the same name" |
 | Learn which trait is missing before a save loses it. | `packages/core/tests/features/engine/isolation.test.ts` | "saving names a trait the game uses but forgot to list" |
+| Learn in the first tick that a trait is not listed. | `packages/core/tests/features/engine/traits.test.ts` | "spawn refuses a trait or a relation that is not listed and says where to add it" |
+| Play every example and starter with each trait listed. | `tests/registered-traits.test.ts` | "%s lists every trait it uses: 300 ticks, a save and a load" |
+
+## Events, names and required traits
+
+| Journey | Test file | Test |
+| --- | --- | --- |
+| React to an event in the same tick. | `packages/core/tests/features/engine/events.test.ts` | "observers run inside trigger, the game first and then its modules in order, and see the payload and the target" |
+| See which events trigger each other without end. | `packages/core/tests/features/engine/events.test.ts` | "events may nest sixteen deep, and one more prints the chain and leaves the simulation usable" |
+| Load a save without repeating its events. | `packages/core/tests/features/engine/events.test.ts` | "a load brings back what observers did and does not call them again" |
+| Fire rules from the game's own events. | `packages/core/tests/features/engine/events.test.ts` | "the trigger names of rules become events when the engine is built" |
+| Find any thing by its path. | `packages/core/tests/features/engine/subjects.test.ts` | "a path finds an object in a shared thing, whichever way it writes its place" |
+| Say who the player is, for one player or two. | `packages/core/tests/features/engine/subjects.test.ts` | "with two players a function says whose thing is meant, and the keys stay the same after a load" |
+| Move a thing of a 3D scene by its name. | `packages/3d/tests/features/scene/subjects.test.ts` | "a thing of the scene is found by its path or its name, where this run left it" |
+| Give a trait what it needs. | `packages/core/tests/features/engine/traits.test.ts` | "a trait brings the traits it requires and never replaces a value that is there" |
+| Learn that nothing fires a rule. | `packages/tools/tests/features/check/game.test.ts` | "check reports a rule whose trigger nothing fires, with its line and the closest event" |
+| Learn that the player's path leads nowhere. | `packages/tools/tests/features/check/game.test.ts` | "check reports the player path "%s"" |
+| Learn that old saves need a step for a trait. | `packages/tools/tests/features/check/game.test.ts` | "check records which traits need others, and asks for a world step when one starts to need more" |
+| Add an event from a package of your own. | `tests/consumers/packed.test.ts` | "the installed extension earns one point per tick, hears its own event, and replays to the same hash" |
 
 ## Source modules
 

@@ -1,4 +1,5 @@
-import type { Simulation } from '../engine/types.ts'
+import { Events, observe } from '../engine/keys.ts'
+import type { EventKey, Observer, Simulation } from '../engine/types.ts'
 import { ZodType, strictObject } from 'zod'
 import { rumble } from '../requests/player-feedback.ts'
 import { notice } from '../requests/popups.ts'
@@ -123,16 +124,22 @@ function ready(rule: Rule, memory: RuleMemory, tick: number): boolean {
 /** The registry holds definitions only. Each game state supplies its own facts and repeat history. */
 export function createRuleManager<Subject = undefined>() {
   const triggers = new Map<string, Rule[]>()
+  const events = new Map<string, EventKey<unknown>>(Object.values(Events).map((key) => [key.name, key]))
   const conditions = new Map<string, Hook<Subject, boolean>>()
   const actions = new Map<string, RegisteredAction<Subject>>()
   const refused = new Set<string>()
   const ids = new Set<string>()
 
+  function rulesOf(trigger: string): Rule[] {
+    if (!triggers.has(trigger) && events.has(trigger)) triggers.set(trigger, [])
+    return registered(triggers, 'trigger', trigger)
+  }
+
   function addRules(source: readonly Rule[] | RulesFile): void {
     const rules = ('rules' in source ? source.rules : source).map((rule) => ruleSchema.parse(rule))
     const batch = new Set<string>()
     for (const rule of rules) {
-      registered(triggers, 'trigger', rule.trigger)
+      rulesOf(rule.trigger)
       if (ids.has(rule.id) || batch.has(rule.id)) throw new Error(`The rule id "${rule.id}" is already in use.`)
       for (const action of rule.then)
         if (action.type === 'custom') actions.get(action.name)?.params?.parse(action.params ?? {})
@@ -150,10 +157,30 @@ export function createRuleManager<Subject = undefined>() {
       )
   }
 
-  return {
-    /** Required before adding or firing rules. A second registration keeps the existing rules. */
-    registerTrigger(name: string): void {
+  const manager = {
+    /**
+     * Required before adding or firing rules, except for the built-in events. A second registration keeps the existing
+     * rules. Give an event to fire its rules when it is triggered, or a name to call `fire` yourself.
+     */
+    registerTrigger(trigger: string | EventKey<unknown>): void {
+      const name = typeof trigger === 'string' ? trigger : trigger.name
+      if (typeof trigger !== 'string') {
+        const known = events.get(name)
+        if (known && known !== trigger) throw new Error(`Another event is called "${name}". Give one another name.`)
+        events.set(name, trigger)
+      }
       if (!triggers.has(name)) triggers.set(name, [])
+    },
+    /** List these in `observers` of `defineGame`, after registering the game's own events. */
+    observers(memory: (simulation: Simulation) => RuleMemory): Observer<unknown>[] {
+      return [...events.values()].map((key) =>
+        observe(key, (simulation, payload) => {
+          if (!triggers.get(key.name)?.length) return
+          const player = (payload as { player?: number } | undefined)?.player
+          const options = { tick: simulation.state.tick, ...(player !== undefined && { player }) }
+          manager.fire(simulation, memory(simulation), key.name, options)
+        }),
+      )
     },
     registerCondition(name: string, test: Hook<Subject, boolean>): void {
       conditions.set(name, test)
@@ -212,7 +239,7 @@ export function createRuleManager<Subject = undefined>() {
       if (!Number.isSafeInteger(tick) || tick < 0) throw new RangeError('Use a whole tick of zero or more.')
       const event = { ...options, simulation, trigger, memory }
       const selected: Rule[] = []
-      for (const rule of registered(triggers, 'trigger', trigger)) {
+      for (const rule of rulesOf(trigger)) {
         if (!ready(rule, memory, tick) || !rule.when.every((test) => matches(test, event, conditions))) continue
         for (const action of rule.then) if (action.type === 'custom') registered(actions, 'action', action.name)
         selected.push(rule)
@@ -233,6 +260,7 @@ export function createRuleManager<Subject = undefined>() {
       return fired
     },
   }
+  return manager
 }
 
 export type RuleManager<Subject = undefined> = ReturnType<typeof createRuleManager<Subject>>

@@ -1,5 +1,5 @@
 import { type Context, context } from '../world/context.ts'
-import { storeOf } from './store.ts'
+import { storeOf } from '../world/store.ts'
 
 /**
  * One key of the game state that changed: the tick it last changed on, its value before and after, and how many

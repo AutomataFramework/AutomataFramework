@@ -1,7 +1,7 @@
-import type { State } from './types.ts'
+type Seeded = { seed: number }
 
 /** A seeded number from 0 up to (not including) 1. The seed lives in the state, so a saved game keeps its dice. */
-export function random(state: State<unknown>): number {
+export function random(state: Seeded): number {
   return draw(state)
 }
 
@@ -11,7 +11,7 @@ export function seededRandom(seed: number): () => number {
   return () => draw(state)
 }
 
-function draw(state: { seed: number }) {
+function draw(state: Seeded) {
   state.seed = (state.seed + 0x6d2b79f5) | 0
   let t = state.seed
   t = Math.imul(t ^ (t >>> 15), t | 1)
@@ -22,13 +22,13 @@ function draw(state: { seed: number }) {
 // The dice all roll on the one `random` and draw it exactly once, so a dice call moves a game's dice as one draw does.
 
 /** A whole number from `least` to `most`, both included. */
-export const randomInteger = (state: State<unknown>, least: number, most: number): number =>
+export const randomInteger = (state: Seeded, least: number, most: number): number =>
   least + Math.floor(random(state) * (most - least + 1))
 
 /** One member of `list`, or undefined for an empty list (which still draws once). */
-export function randomPick<Item>(state: State<unknown>, list: readonly Item[]): Item | undefined {
+export function randomPick<Item>(state: Seeded, list: readonly Item[]): Item | undefined {
   return list[Math.floor(random(state) * list.length)]
 }
 
 /** True about `share` of the time: never at 0, always at 1. */
-export const chance = (state: State<unknown>, share: number): boolean => random(state) < share
+export const chance = (state: Seeded, share: number): boolean => random(state) < share

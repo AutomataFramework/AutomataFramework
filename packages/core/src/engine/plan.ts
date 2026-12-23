@@ -1,0 +1,218 @@
+import type { ContentKind } from '../content-set/registry.ts'
+import { contentSet, loadGame } from '../content/load-game-content.ts'
+import { createContext } from '../world/context.ts'
+import { snapshotOf } from '../content-set/snapshot.ts'
+import { compile } from '../schedule/compile.ts'
+import { ordered, synchronous } from '../schedule/system-groups.ts'
+import type { NamedTrait } from '../world/traits.ts'
+import type {
+  Engine,
+  EnginePlan,
+  Module,
+  Observer,
+  Registration,
+  Systems,
+  VersionStep,
+  GroupOptions,
+  SystemGroup,
+} from './types.ts'
+
+export function group<System>(
+  name: string,
+  systems: readonly System[],
+  options: GroupOptions = {},
+): SystemGroup<System> {
+  return { ...options, name, systems }
+}
+
+// Freezing a Map would still leave set, delete and clear available.
+function table<Value>(
+  entries: readonly Value[],
+  nameOf: (entry: Value) => string,
+  label: string,
+): ReadonlyMap<string, Value> {
+  const map = new Map<string, Value>()
+  for (const entry of entries) {
+    const name = nameOf(entry)
+    if (map.has(name)) throw Error(`Duplicate ${label} "${name}". Give one another name.`)
+    map.set(name, entry)
+  }
+  const result: ReadonlyMap<string, Value> = {
+    size: map.size,
+    get: map.get.bind(map),
+    has: map.has.bind(map),
+    keys: map.keys.bind(map),
+    values: map.values.bind(map),
+    entries: map.entries.bind(map),
+    [Symbol.iterator]: map[Symbol.iterator].bind(map),
+    forEach(callback, receiver) {
+      map.forEach((value, key) => callback.call(receiver, value, key, result))
+    },
+  }
+  return Object.freeze(result)
+}
+
+function schedules(lists: Systems[]) {
+  return {
+    onStart: compile(
+      'onStart',
+      lists.flatMap((list) => list.onStart ?? []),
+    ),
+    onTick: compile(
+      'onTick',
+      lists.flatMap((list) => list.onTick ?? []),
+    ),
+    onPrepare: compile(
+      'onPrepare',
+      lists.flatMap((list) => list.onPrepare ?? []),
+    ),
+    onDraw: compile(
+      'onDraw',
+      lists.flatMap((list) => list.onDraw ?? []),
+    ),
+  }
+}
+
+export function stopAll(items: Iterable<() => void>) {
+  const errors: unknown[] = []
+  for (const stop of items) {
+    try {
+      stop()
+    } catch (error) {
+      errors.push(error)
+    }
+  }
+  if (errors.length) throw new AggregateError(errors, 'Could not stop all resources')
+}
+
+const details = Symbol('engine plan')
+type Lifetime = { destroy(): void }
+type Registrations = {
+  systems: Systems[]
+  traits: NamedTrait[]
+  keys: Registration[]
+  observers: Observer<unknown>[]
+  kinds: ContentKind[]
+  versions: VersionStep[]
+}
+export function makePlan(modules: Module[], entries: Registrations) {
+  const names = Object.freeze(modules.map((module) => module.name))
+  const schedule = schedules(entries.systems)
+  const order = Object.freeze({
+    onStart: schedule.onStart.order,
+    onTick: schedule.onTick.order,
+    onPrepare: schedule.onPrepare.order,
+    onDraw: schedule.onDraw.order,
+  })
+  const live = new Set<Lifetime>()
+  let destroyed = false
+  const versions = Object.freeze(entries.versions.map((step) => Object.freeze({ ...step })))
+  const plan = {
+    id: names.join('+') || 'game',
+    version: Math.max(1, ...versions.filter((step) => step.part === 'game').map((step) => step.from + 1)),
+    moduleNames: names,
+    order,
+    versions,
+    traits: table(entries.traits, (trait) => trait.traitName, 'trait'),
+    kinds: table(entries.kinds, (kind) => kind.name, 'content kind'),
+    [details]: {
+      schedule,
+      keys: table(entries.keys, (key) => key.name, 'shared name'),
+      observers: entries.observers,
+      open: modules.flatMap((module) => (module.openRenderer ? [module.openRenderer.bind(module)] : [])),
+      own(item: Lifetime) {
+        if (destroyed) throw Error(`Engine plan "${plan.id}" is destroyed.`)
+        live.add(item)
+        return () => live.delete(item)
+      },
+    },
+    destroy() {
+      if (destroyed) return
+      destroyed = true
+      stopAll([...live].toReversed().map((item) => () => item.destroy()))
+    },
+  } satisfies EnginePlan & { [details]: unknown }
+  return Object.freeze(plan)
+}
+
+export const planOf = (plan: EnginePlan) => (plan as ReturnType<typeof makePlan>)[details]
+
+function orderedModules(modules: Module[]) {
+  const names = new Set(modules.map((module) => module.name))
+  const nodes = modules.map((module) => {
+    for (const dependency of module.needs ?? [])
+      if (!names.has(dependency))
+        throw Error(`Module "${module.name}" needs "${dependency}". Add "${dependency}" with engine.add().`)
+    return { module, name: module.name, before: [], after: module.needs ?? [] }
+  })
+  return ordered('modules', nodes).map((node) => node.module)
+}
+
+export function createEngine(): Engine {
+  const modules: Module[] = []
+  const callers = new Map<string, string>()
+  const entries: Registrations = { systems: [], keys: [], traits: [], observers: [], versions: [], kinds: [] }
+  let stage: 'adding' | 'building' | 'frozen' = 'adding'
+  function register<Value>(list: Value[], values: readonly Value[]) {
+    if (stage === 'frozen') throw Error('This engine is built. Create another engine to add more.')
+    list.push(...values)
+    return engine
+  }
+  const engine: Engine = {
+    add(...added) {
+      if (stage !== 'adding') throw Error('Add modules before building the engine.')
+      for (const module of added) {
+        const caller = module.build.name + ' ' + (new Error().stack?.split('\n')[2]?.trim() ?? 'engine.add')
+        if (callers.has(module.name))
+          throw Error(`Duplicate module "${module.name}" from ${callers.get(module.name)} and ${caller}.`)
+        callers.set(module.name, caller)
+        modules.push(module)
+      }
+      return engine
+    },
+    traits: (...traits) => register(entries.traits, traits),
+    shared: (...keys) => register(entries.keys, keys),
+    observers: (...observers) => register(entries.observers, observers),
+    systems: (list) => register(entries.systems, [list as Systems]),
+    kinds: (...kinds) => register(entries.kinds, kinds),
+    versions: (...steps) => register(entries.versions, steps),
+    async build({ signal = new AbortController().signal, read, content } = {}) {
+      if (stage !== 'adding') throw Error('This engine has already been built.')
+      stage = 'building'
+      let sorted: Module[]
+      try {
+        sorted = orderedModules(modules)
+        signal.throwIfAborted()
+        for (const module of sorted) synchronous(module.build(engine), module.name)
+      } finally {
+        stage = 'frozen'
+        Object.freeze(engine)
+      }
+      const plan = makePlan(sorted, entries)
+      const context = {
+        signal,
+        read:
+          read ??
+          (async (path: string) => {
+            throw Error(`Provide read to load "${path}".`)
+          }),
+      }
+      for (const module of sorted) {
+        // oxlint-disable-next-line no-await-in-loop -- a module can use what its prerequisites loaded
+        if (module.load) await module.load(context)
+        signal.throwIfAborted()
+      }
+      if (!content && read && plan.kinds.size) {
+        const target = createContext()
+        const loaded = await loadGame(async (path) => new TextDecoder().decode(await read(path)), target, {
+          kinds: Object.fromEntries(plan.kinds),
+        })
+        signal.throwIfAborted()
+        if (!loaded.ok) throw Error(loaded.problems.map((problem) => problem.message + ' ' + problem.fix).join(' '))
+        content = contentSet(target)
+      }
+      return Object.freeze({ plan, content: content ?? snapshotOf([], {}, 0) })
+    },
+  }
+  return engine
+}

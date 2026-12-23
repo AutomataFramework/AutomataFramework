@@ -1,8 +1,11 @@
-import { runParts } from './parts.ts'
+import type { Simulation, Renderer } from '../engine/types.ts'
+import { runOf } from '../simulation/run.ts'
+import { renderFrame } from '../simulation/renderer.ts'
+import { setInputs } from '../simulation/input.ts'
 import { type Command, type Context, context } from '../world/context.ts'
-import { type Game, type Inputs, type State, attach, setInputs } from './game.ts'
+import { type Game, type Inputs, type State, gameRun } from './game.ts'
 import { updatePlayers } from './players.ts'
-import { runGroup } from './system-groups.ts'
+import { runGroup, synchronous } from '../schedule/system-groups.ts'
 
 /** Apply a held local menu press immediately, keeping its values for the next recorded tick. */
 export function runCommandsNow<GameState>(
@@ -41,13 +44,28 @@ export function withRunCommands(inputs: Inputs, own: Context = context()): Input
  * One fixed tick with `inputs` as the ones `isDown` reads: the `input` group, the `update` group, the game's `update`,
  * then the game's parts and the `late` group. The browser calls this 60 times a second. Nothing runs once the game has an outcome.
  */
-export function step<GameState>(game: Game<GameState>, state: State<GameState>, inputs: Inputs): State<GameState> {
+export function step<GameState>(simulation: Simulation<GameState>, inputs: Inputs): void
+export function step<GameState>(game: Game<GameState>, state: State<GameState>, inputs: Inputs): State<GameState>
+export function step<GameState>(
+  game: Game<GameState> | Simulation<GameState>,
+  given: State<GameState> | Inputs,
+  inputs: Inputs = [],
+): State<GameState> | void {
+  if ('plan' in game) {
+    if (game.state.outcome !== null) return
+    const run = runOf(game)
+    run.readInputs(given as Inputs)
+    updatePlayers(game.state, run.own.seen, run.own)
+    run.tick()
+    return
+  }
+  const state = given as State<GameState>
   const own = context()
   let held: boolean[] | undefined
   if (game.holds) {
     for (const { id } of state.players) if (game.holds(state, id)) (held ??= [])[id] = true
   }
-  setInputs(inputs, held)
+  setInputs(own, inputs, held)
   const { seen } = own
   const skip = own.recorded?.inputs === inputs ? own.recorded.counts : []
   delete own.recorded
@@ -63,23 +81,30 @@ export function step<GameState>(game: Game<GameState>, state: State<GameState>, 
   }
   if (state.outcome !== null) return state
   updatePlayers(state, seen)
-  runGroup(game.systems, 'input', state, seen)
-  runGroup(game.systems, 'update', state, seen)
-  const returned = game.update(state, seen)
-  // A game that returns a copy (`{ ...state }`) drops the world and the store, which are kept out of the JSON; put
-  // them back, and set the store from the copy so it never goes stale.
-  const next = Object.hasOwn(returned, 'store') ? returned : attach(returned)
-  runParts(next, 'step')
-  runGroup(game.systems, 'late', next, seen)
-  next.tick += 1
-  return next
+  const run = gameRun(game, state)
+  run.tick()
+  return run.state as State<GameState>
 }
 
 /**
  * One drawn frame of the game: its own `draw`, then the `draw` group, so a background the game clears to stays under
  * its things. Not in the hash. The inputs are the last tick's.
  */
-export function drawFrame<GameState>(game: Game<GameState>, state: State<GameState>): void {
-  game.draw?.(state)
+export function drawFrame(
+  simulation: Simulation,
+  renderer: Renderer,
+  milliseconds?: number,
+  tickProgress?: number,
+): void
+export function drawFrame<GameState>(game: Game<GameState>, state: State<GameState>): void
+export function drawFrame<GameState>(
+  game: Game<GameState> | Simulation<GameState>,
+  given: State<GameState> | Renderer,
+  milliseconds = 0,
+  tickProgress = 1,
+): void {
+  if ('plan' in game) return renderFrame(game, given as Renderer, milliseconds, tickProgress)
+  const state = given as State<GameState>
+  synchronous(game.draw?.(state), 'game.draw')
   runGroup(game.systems, 'draw', state, context().seen)
 }

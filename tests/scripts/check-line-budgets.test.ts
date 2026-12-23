@@ -25,7 +25,7 @@ test('workspace sources fit their budgets', () => {
     ).toBe(true)
 })
 
-test('warn after 500, fail after 700, except the runtime split in A-05c', () => {
+test('warn after 500, fail after 700 for every module', () => {
   expect([1, 400, 500, 501, 700, 701].map((lines) => status('worlds/play', lines))).toEqual([
     'ok',
     'ok',
@@ -34,7 +34,7 @@ test('warn after 500, fail after 700, except the runtime split in A-05c', () => 
     'warn',
     'fail',
   ])
-  expect(status('core/runtime', 840)).toBe('warn')
+  expect(status('core/runtime', 840)).toBe('fail')
   expect(status('other/runtime', 701)).toBe('fail')
 })
 

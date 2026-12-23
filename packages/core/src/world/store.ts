@@ -1,5 +1,5 @@
 import { type MapStore, map } from 'nanostores'
-import { type Context, context, partOf } from '../world/context.ts'
+import { type Context, context, partOf } from './context.ts'
 
 /**
  * A game's own state that is not things (the score, a timer, the phase): one Nano Stores `map` per running game.

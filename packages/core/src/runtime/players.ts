@@ -1,13 +1,7 @@
 import { type Inputs, context } from '../world/context.ts'
-import type { Start, State } from './types.ts'
+import type { State } from '../world/types.ts'
 
-/** Give init and replay the same ordered ids, omitting here when every place is taken. */
-export function startingPlayers(start: Start): Start {
-  if (start.here === undefined) return start
-  const { here, ...rest } = start
-  const places = Array.from({ length: start.players }, (_, id) => id).filter((id) => here.includes(id))
-  return places.length === start.players ? rest : { ...rest, here: places }
-}
+export { startingPlayers } from '../simulation/input.ts'
 
 const absent = (input: Inputs[number] | undefined) => input?.away || input?.turned
 const unchanged: readonly number[] = Object.freeze([])
@@ -17,8 +11,11 @@ export const playersJoined = (): readonly number[] => context().joined ?? unchan
 export const playersLeft = (): readonly number[] => context().left ?? unchanged
 
 /** Compare with the saved players, so stepping from a restored state gives the same changes. */
-export function updatePlayers(state: State<unknown>, inputs: Inputs): void {
-  const own = context()
+export function updatePlayers(
+  state: Pick<State<unknown>, 'players' | 'places'>,
+  inputs: Inputs,
+  own = context(),
+): void {
   if (state.places === undefined && !inputs.some(absent)) {
     own.joined = unchanged
     own.left = unchanged

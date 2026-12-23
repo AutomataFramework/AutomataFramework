@@ -16,9 +16,8 @@ export function modules(root: string, name: string): string[] | undefined {
   return list
 }
 
-export function status(name: string, lines: number) {
-  // A-05c splits the game loop from runtime setup once the new schedules exist.
-  if (lines > 700 && name !== 'core/runtime') return 'fail'
+export function status(_name: string, lines: number) {
+  if (lines > 700) return 'fail'
   return lines > 500 ? 'warn' : 'ok'
 }
 

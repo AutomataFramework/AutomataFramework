@@ -314,7 +314,10 @@ for (const viewport of [
         await page.evaluate(() => window['__automata'].send('watch-replay'))
         await expect(page.locator('.replay-bar')).toBeVisible()
         await page.keyboard.press('Space')
+        // Encoding the whole screen and handing the PNG to the browser precede the two-second sign.
+        const picture = page.waitForEvent('download')
         await page.locator('.film-buttons button').last().dispatchEvent('click')
+        expect((await picture).suggestedFilename()).toMatch(/\.png$/)
         const sign = page.locator('.film-saved')
         await expect(sign).toHaveText('Imagen guardada en este dispositivo: Pantalla completa')
         const seen = await sign.evaluate((shown) => ({

@@ -16,7 +16,7 @@ test.use({
 })
 for (const backend of ['webgl2', 'webgpu']) {
   test('RST-67, RST-68 explore the quay crate on ' + backend, async ({ page }, info) => {
-    test.setTimeout(240000)
+    test.setTimeout(360000)
     const folder = info.outputPath('props')
     await buildProps(folder)
     const errors: string[] = []

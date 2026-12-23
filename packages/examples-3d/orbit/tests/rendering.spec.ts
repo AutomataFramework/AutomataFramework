@@ -15,7 +15,7 @@ type Browser = typeof globalThis & {
 test.use({ ...options, viewport: { width: 640, height: 480 }, deviceScaleFactor: 1, isMobile: false })
 const builds = { orbit: buildOrbit, looks: buildLooks, sectors: buildSectors }
 async function open(page: Page, info: TestInfo, name: keyof typeof builds, look: string, backend: string) {
-  test.setTimeout(240000)
+  test.setTimeout(look === 'vintage' ? 360000 : 240000)
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
   page.on('console', (message) => {

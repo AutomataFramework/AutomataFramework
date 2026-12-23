@@ -860,7 +860,9 @@ For tests that assemble a title at runtime, the table shows the title expression
 | A brief makes a PNG with its sidecar, and the call is in the ledger | `packages/art/tests/features/make/make.test.ts` | "a brief makes a PNG with a complete sidecar, and its call is in the ledger" |
 | At $50 in a month no art call is made | `packages/art/tests/features/make/make.test.ts` | "at $50 this month, no call is made; last month does not count" |
 | A bad brief is refused in plain words before any call | `packages/art/tests/features/make/make.test.ts` | "a brief without a good name or prompt is refused in plain words, before any call" |
-| The palette step leaves only palette colours | `packages/art/tests/features/palette/palette.test.ts` | "property: over 200 seeded pictures, the palette step leaves only DUEL colours, fully solid or fully clear" |
+| The palette step leaves only palette colours | `packages/art/tests/features/palette/palette.test.ts` | "property: over 200 seeded pictures, the palette step leaves only Resurrect 64 colours, fully solid or fully clear" |
+| Generate art with `resurrect64`, a custom list or a local palette file | `packages/art/tests/features/make/make.test.ts` | "makeArt applies the brief's palette" |
+| Keep palette files inside the chosen directory | `packages/art/tests/features/palette/palette.test.ts` | "loadPalette reads local JSON lists and objects and rejects escapes and symbolic links" |
 | A blown-up picture shrinks back to its real pixels | `packages/art/tests/features/clean/clean.test.ts` | "The cleaner shrinks a noisy 8x picture back to its real pixels" |
 | Clean noisy local pixel art once and preserve its size after edits | `tests/pixel-art.test.ts` | "clean shrinks a noisy local sprite once before both checks" |
 | Repair a generated sprite or shrink a replacement PNG | `packages/art/tests/features/make/make.test.ts` | "clean repairs a generated sprite at native size and shrinks a noisy replacement" |

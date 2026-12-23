@@ -1,4 +1,4 @@
-import type { Problem } from '@automataframework/core'
+import { jsonKeyRow, type Problem } from '@automataframework/core'
 import type { playerWords } from './player-words.ts'
 import type { Loaded } from './words.ts'
 import { playerProblems } from '../check-look/contrast.ts'
@@ -20,8 +20,7 @@ export function multiplayerProblems(
     const { players, screens } = file.value as Flow
     if (!players) continue
     const report = (key: string, message: string, fix: string) => {
-      const line = file.text.split('\n').findIndex((row) => row.includes(`"${key}"`))
-      problems.push({ file: file.path, line: Math.max(1, line + 1), message, fix })
+      problems.push({ file: file.path, line: jsonKeyRow(file.text, key), message, fix })
     }
     if (
       !Number.isInteger(players.least) ||

@@ -8,10 +8,10 @@
 - Pass `module2D({ scene: 'yard' })` to let `findSubject` and `placeSubject` use the names in that file. `changeObject2D(simulation, 'coin', { position2D })` changes a thing in this run only. The change is saved with the game, and the file stays as it is.
 - Import `scene3D`, `placeOf3D(scene, 'coin')` and `changeObject3D(simulation, 'coin', change)` from `@automataframework/3d` for the scene that `module3D({ scene })` names. The plain-data functions of the same names in `@automataframework/3d/scene` stay as they are.
 - `Events.contentReloaded` now also fires when a content file is edited while the game runs, with the ids of the changed files. Use `observe(Events.contentReloaded, …)` to put things where the file now says. `module3D({ scene })` draws the edited scene file at once. If you call `runReload` yourself, pass those ids last: `runReload(game, state, ['yard'])`.
-- Measure between two places with `distance3D`. Turn a plain JSON Schema into a content kind's `schema` with `schemaFromShape`, and end an error about an unknown name with `closestNames(name, known)`.
+- Measure between two places with `distance3D`. Turn a plain JSON Schema into a content kind's `schema` with `schemaFromJson`, and end an error about an unknown name with `closestNames(name, known)`.
 - New games keep their things in `content/yard.json` and their state at `game.yard`, and their `.gitignore` lists `.automata/`. Games you already made keep working. Add `.automata/` to their `.gitignore` yourself.
 
-<!-- Public API: 3928addb99e9f882484f89b17f3d69a3426110928cbbb74221aa70006822eb89 -->
+<!-- Public API: bed866161a894b5f5ac98074b0ba46af805d75a5409277cbeffe490acb59030d -->
 
 ### A-13 · Run scenes, tweens and timelines, and start again without leaks
 

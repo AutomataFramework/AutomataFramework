@@ -4,7 +4,7 @@ import {
   type Vector2D,
   closestNames,
   kind,
-  schemaFromShape,
+  schemaFromJson,
 } from '@automataframework/core'
 
 export type Object2D = {
@@ -24,7 +24,7 @@ const position2D = {
   required: ['x', 'y'],
   properties: { x: pixels, y: pixels },
 }
-const schema = schemaFromShape<Scene2D>({
+const schema = schemaFromJson<Scene2D>({
   type: 'object',
   additionalProperties: false,
   required: ['format', 'id', 'kind', 'objects'],

@@ -64,7 +64,7 @@ export {
   setFlag,
   setQuality,
 } from './rules/memory.ts'
-export { kind, schemaFromShape, type ContentKind, type Kind, type Kinds } from './content-set/registry.ts'
+export { kind, schemaFromJson, type ContentKind, type Kind, type Kinds } from './content-set/registry.ts'
 export type { ContentSet, DeepReadonly } from './content-set/snapshot.ts'
 export {
   checkFile,

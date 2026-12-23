@@ -1,4 +1,4 @@
-import type { Problem } from '@automataframework/core'
+import { jsonKeyRow, brightness, srgbToLinear, type Problem } from '@automataframework/core'
 
 /** `#rgb` or `#rrggbb` as red, green and blue from 0 to 255. Null for anything else. */
 function readColour(text: string): [number, number, number] | null {
@@ -9,11 +9,7 @@ function readColour(text: string): [number, number, number] | null {
 }
 
 const light = ([r, g, b]: [number, number, number]): number => {
-  const [lr, lg, lb] = [r, g, b].map((c) => {
-    const s = c / 255
-    return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4
-  }) as [number, number, number]
-  return 0.2126 * lr + 0.7152 * lg + 0.0722 * lb
+  return brightness(srgbToLinear(r / 255), srgbToLinear(g / 255), srgbToLinear(b / 255))
 }
 
 /** The WCAG contrast ratio between two colours, from 1 (the same) to 21 (black on white). */
@@ -52,10 +48,6 @@ const pairs = [
 /** Each pair of theme colours whose words would be hard to read, with the line in the theme file. */
 export function themeProblems(file: string, text: string, theme: unknown): Problem[] {
   const colours = (theme as { colours?: Record<string, unknown> }).colours ?? {}
-  const lineOf = (key: string): number => {
-    const at = text.split('\n').findIndex((line) => line.includes(`"${key}"`))
-    return at < 0 ? 1 : at + 1
-  }
   const found = pairs.flatMap(([front, back, needed]) => {
     // A pair the theme does not touch is the shell's own, which is fine. One colour set takes the other from the shell.
     if (colours[front] === undefined && colours[back] === undefined) return []
@@ -67,7 +59,7 @@ export function themeProblems(file: string, text: string, theme: unknown): Probl
       return [
         {
           file,
-          line: lineOf(bad),
+          line: jsonKeyRow(text, bad),
           message: `The "${bad}" colour is not a colour I can read.`,
           fix: 'Write it like "#1a2b3c".',
         },
@@ -78,7 +70,7 @@ export function themeProblems(file: string, text: string, theme: unknown): Probl
     return [
       {
         file,
-        line: lineOf(front),
+        line: jsonKeyRow(text, front),
         message: `The "${front}" colour ${f} on the "${back}" colour ${b} is hard to read: ${(Math.floor(ratio * 100) / 100).toFixed(2)} to 1, and it needs ${needed} to 1.`,
         fix: `Make one of them lighter or darker.`,
       },

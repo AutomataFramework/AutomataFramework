@@ -4,7 +4,14 @@ import { existsSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join, dirname } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { type Extension, type Manifest, type Problem, parseJson } from '@automataframework/core'
+import {
+  editDistance,
+  addExtensionMessage,
+  type Extension,
+  type Manifest,
+  type Problem,
+  parseJson,
+} from '@automataframework/core'
 import type { Loaded } from '../../check-words/words.ts'
 
 async function catalogFor(cwd: string): Promise<Extension[]> {
@@ -21,7 +28,6 @@ async function catalogFor(cwd: string): Promise<Extension[]> {
   return (await import(pathToFileURL(entry).href)).catalog
 }
 
-const add = (name: string) => `Add "${name}" to "extensions" in automata.json.`
 export async function extensionsFor(cwd: string, readCatalog = catalogFor) {
   const catalog = await readCatalog(cwd)
   const extensions: Extension[] = []
@@ -41,7 +47,12 @@ export async function extensionsFor(cwd: string, readCatalog = catalogFor) {
       function inspectAction(name: string, line: number) {
         const owner = missing.find((one) => one.prefixes?.some((prefix) => name.startsWith(prefix)))
         if (owner)
-          problems.push({ file, line, message: `"${name}" needs the "${owner.name}" extension.`, fix: add(owner.name) })
+          problems.push({
+            file,
+            line,
+            message: `"${name}" needs the "${owner.name}" extension.`,
+            fix: addExtensionMessage(owner.name),
+          })
       }
       if (kind !== 'hud' && kind !== 'select' && kind !== 'rules') {
         for (const extension of extensions) {
@@ -73,7 +84,7 @@ export async function extensionsFor(cwd: string, readCatalog = catalogFor) {
               file,
               line: parsed.lineOf([field, index, 'type']),
               message: `A "${row.type}" ${kind === 'hud' ? 'item' : 'tab'} needs the "${owner.name}" extension.`,
-              fix: add(owner.name),
+              fix: addExtensionMessage(owner.name),
             })
         }
       }
@@ -117,7 +128,7 @@ export async function extensionsFor(cwd: string, readCatalog = catalogFor) {
       extensions.push(extension)
     } else {
       const options = catalog.map((one) => one.name)
-      const close = options.filter((option) => distance(name, option) <= 2)
+      const close = options.filter((option) => editDistance(name, option) <= 2)
       problems.push({
         file,
         line,
@@ -137,7 +148,7 @@ export async function extensionsFor(cwd: string, readCatalog = catalogFor) {
         file,
         line: parsed.lineOf(['content', index, 'kind']),
         message: `"${entry.kind}" files need the "${owner.name}" extension.`,
-        fix: add(owner.name),
+        fix: addExtensionMessage(owner.name),
       })
   }
   return result
@@ -150,17 +161,4 @@ export function fileProblems(files: Loaded[], manifest: Manifest, extensions: Ex
       const parsed = parseJson(files.find((found) => found.path === file)!.text)
       return { file, line: parsed.ok ? parsed.lineOf(path) : 1, message, fix }
     })
-}
-export function distance(a: string, b: string): number {
-  const row = Array.from({ length: b.length + 1 }, (_, n) => n)
-  for (let i = 1; i <= a.length; i++) {
-    let diagonal = row[0] ?? 0
-    row[0] = i
-    for (let j = 1; j <= b.length; j++) {
-      const above = row[j] ?? 0
-      row[j] = Math.min(above + 1, (row[j - 1] ?? 0) + 1, diagonal + (a[i - 1] === b[j - 1] ? 0 : 1))
-      diagonal = above
-    }
-  }
-  return row[b.length] ?? 0
 }

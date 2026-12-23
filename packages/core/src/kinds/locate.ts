@@ -99,3 +99,8 @@ export function parseJson(text: string): Parsed {
     return { ok: false, line: lineAt(e.offset ?? i), message: e.message }
   }
 }
+
+export const jsonKeyRow = (text: string, key: string): number => {
+  const at = text.split('\n').findIndex((line) => line.includes(`"${key}"`))
+  return at < 0 ? 1 : at + 1
+}

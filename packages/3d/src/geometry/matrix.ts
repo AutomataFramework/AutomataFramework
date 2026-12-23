@@ -1,6 +1,6 @@
-import type { Vector3D } from '@automataframework/core'
+import { type Quaternion3D, type Vector3D } from '@automataframework/core'
 export type Matrix4 = Float32Array<ArrayBuffer>
-export type Quaternion3D = Vector3D & { w: number }
+export type { Quaternion3D } from '@automataframework/core'
 
 export function multiply3D(left: Matrix4, right: Matrix4, into = new Float32Array(16)) {
   const result = into === left || into === right ? new Float32Array(16) : into

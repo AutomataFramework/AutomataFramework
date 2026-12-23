@@ -1,4 +1,5 @@
 import {
+  smoothStep,
   clamp,
   length2D,
   secondsFromTicks,
@@ -101,7 +102,7 @@ function turn(
   const center = camera.center
   if (center) {
     const share = Math.min(1, (tick - center.start + 1) / 18)
-    const smooth = share * share * (3 - 2 * share)
+    const smooth = smoothStep(share)
     if (!lockYaw) camera.yaw = shorterTurn3D(0, center.yaw + shorterTurn3D(center.yaw, center.end) * smooth)
     if (!lockPitch) camera.pitch = center.pitch + (orbit.pitch - center.pitch) * smooth
     if (share === 1) camera.center = null

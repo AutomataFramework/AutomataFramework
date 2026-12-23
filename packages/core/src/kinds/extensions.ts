@@ -50,7 +50,7 @@ export function kindsOf(extensions: readonly Extension[]): Record<string, ZodTyp
   return Object.fromEntries(kinds)
 }
 
-const add = (name: string) => `Add "${name}" to "extensions" in automata.json.`
+export const addExtensionMessage = (name: string) => `Add "${name}" to "extensions" in automata.json.`
 
 export function extensionProblems(
   listed: readonly string[],
@@ -65,11 +65,11 @@ export function extensionProblems(
     const extension = given.find((one) => one.name === name)
     if (!extension) report(index, `"${name}" was listed but not supplied.`, `Pass "${name}" to loadGame in extensions.`)
     for (const need of extension?.needs ?? [])
-      if (!listed.includes(need)) report(index, `"${name}" needs "${need}".`, add(need))
+      if (!listed.includes(need)) report(index, `"${name}" needs "${need}".`, addExtensionMessage(need))
   }
   for (const [index, { name }] of given.entries()) {
     const at = listed.indexOf(name)
-    if (at < 0) report(at, `"${name}" was supplied but not listed.`, add(name))
+    if (at < 0) report(at, `"${name}" was supplied but not listed.`, addExtensionMessage(name))
     else if (given.findIndex((one) => one.name === name) !== index)
       report(at, `"${name}" was supplied twice.`, 'Pass each extension once.')
   }

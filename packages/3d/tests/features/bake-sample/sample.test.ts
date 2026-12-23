@@ -6,6 +6,11 @@ import { checked } from '../../lib/figure-fixture.ts'
 import { bytes, bake, options } from '../bake/fixture.ts'
 const model = checked(readGlb3D('hero', bytes))
 const skin = checked(readSkin3D(model, 'hero'))
+test('baking rounds the first seed addition before reducing it to 32 bits', () => {
+  const large = samples(model, skin, { ...options, seed: Number.MAX_SAFE_INTEGER - 1 })
+  const rounded = samples(model, skin, { ...options, seed: -1 })
+  expect(large.next().value).toEqual(rounded.next().value)
+})
 const areas = [4.75, 1.5, 1.125, 0.84375, 1.125, 0.84375]
 test('BAKE-5 and BAKE-8 each triangle receives its area share, positions and joint weights', () => {
   const settings = { ...options, density: { face: 1, hands: 1 } }

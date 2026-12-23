@@ -1,4 +1,5 @@
 import {
+  scale3D,
   add3D,
   cosine,
   cross3D,
@@ -12,7 +13,6 @@ import {
 import type { Mannequin3D } from '../garment-form/mannequin.ts'
 import { slice3D, type Facet3D } from './cast.ts'
 import { mix3D, smooth } from '../cloth/tube.ts'
-import { scaled3D } from '../cloth/particle.ts'
 
 const samples = 96
 /** Room between a strap and the cloth beneath it, in metres. */
@@ -44,26 +44,26 @@ export function sling3D(
   const middle = mix3D(hip, top, 0.55)
   /** Walk out from the middle of the body until the ray leaves the trunk. */
   function surface(center: Vector3D, angle: number) {
-    const ray = add3D(scaled3D(up, -cosine(angle)), scaled3D(forward, sine(angle)))
+    const ray = add3D(scale3D(up, -cosine(angle)), scale3D(forward, sine(angle)))
     let near = 0,
       far = 0.7
     for (let i = 0; i < 22; i++) {
       const distance = (near + far) / 2
-      const { x, y, z } = add3D(center, scaled3D(ray, distance))
+      const { x, y, z } = add3D(center, scale3D(ray, distance))
       const flat = Math.sqrt((x - figure.axis.x) ** 2 + (z - figure.axis.z) ** 2)
       if (flat < figure.girth(y, figure.heading({ x, y, z }).turn)) near = distance
       else far = distance
     }
     // Ease along the skin's own normal, because the ray can leave it at a shallow angle.
-    const skin = add3D(center, scaled3D(ray, near))
+    const skin = add3D(center, scale3D(ray, near))
     const slant = dot3D(ray, figure.facing(skin.y, figure.heading(skin).turn))
-    return add3D(center, scaled3D(ray, near + ease(skin.y) / Math.max(0.4, slant)))
+    return add3D(center, scale3D(ray, near + ease(skin.y) / Math.max(0.4, slant)))
   }
   const lines = new Map<number, { points: Vector3D[]; along: number[] }>()
   function line(u: number) {
     const known = lines.get(u)
     if (known) return known
-    const center = add3D(middle, scaled3D(across, (u - 0.5) * width))
+    const center = add3D(middle, scale3D(across, (u - 0.5) * width))
     let points = Array.from({ length: samples + 1 }, (_, i) => surface(center, (2 * Math.PI * i) / samples))
     // A strap under tension spans small hollows.
     for (let pass = 0; pass < 6; pass++)
@@ -73,7 +73,7 @@ export function sling3D(
     // Its edges roll down onto the coat. Then lift it clear of the cloth here and halfway to the next line.
     const roll = 0.0055 * (1 - smooth(Math.min(u, 1 - u) / 0.14))
     const cuts = [0, -width / 8, width / 8].map((offset) =>
-      slice3D(add3D(center, scaled3D(across, offset)), across, beneath),
+      slice3D(add3D(center, scale3D(across, offset)), across, beneath),
     )
     const rays = points.map((point) => normalize3D(subtract3D(point, center)))
     const sunk = points.map((point, i) => {
@@ -83,7 +83,7 @@ export function sling3D(
     let lift = sunk
     for (let pass = 0; pass < 6; pass++)
       lift = lift.map((_, i) => Math.max(sunk[i]!, (lift[(i + samples - 1) % samples]! + lift[(i + 1) % samples]!) / 2))
-    points = points.map((point, i) => add3D(point, scaled3D(rays[i]!, lift[i]! - roll)))
+    points = points.map((point, i) => add3D(point, scale3D(rays[i]!, lift[i]! - roll)))
     const along = [0]
     for (let i = 1; i <= samples; i++) along.push(along[i - 1]! + length3D(subtract3D(points[i]!, points[i - 1]!)))
     lines.set(u, { points, along })

@@ -1,16 +1,15 @@
-import { createHash } from 'node:crypto'
+import { bakeDigest3D } from '@automataframework/3d/bake'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { z } from 'zod'
 import { pictureInput } from './input.ts'
 import { pictureLimit } from './classes.ts'
 export const pictureSource = (path: string, sources: Buffer[]) => ({
   path,
-  sha256: hash(Buffer.concat(sources)),
-  faces: sources.length > 1 ? sources.map(hash) : undefined,
+  sha256: bakeDigest3D(Buffer.concat(sources)),
+  faces: sources.length > 1 ? sources.map(bakeDigest3D) : undefined,
 })
 export const missingClearance = (id: string) =>
   id + ' has no clearance. Run `automata asset prepare` again with `--clearance`, or remove it.'
-export const hash = (data: Uint8Array | string) => createHash('sha256').update(data).digest('hex')
 type Entry = {
   id: string
   class: string
@@ -24,7 +23,8 @@ export function row(m: Entry) {
   const outputs = m.outputs
   return `| ${m.id} | ${m.class} | ${m.origin} | ${m.clearance} | ${m.source.sha256} | ${m.optionsHash} | ${outputs.map((output) => output.sha256).join(' ')} |`
 }
-export const settingsHash = (settings: object) => hash(JSON.stringify(settings, Object.keys(settings).toSorted()))
+export const settingsHash = (settings: object) =>
+  bakeDigest3D(JSON.stringify(settings, Object.keys(settings).toSorted()))
 const digest = z.string().regex(/^[a-f0-9]{64}$/)
 const output = z.object({ path: z.string().regex(/^[\w-]+(?:\.[\w-]+)*\.png$/), sha256: digest })
 
@@ -66,19 +66,19 @@ export function checkPictures(
         if (
           paths.length > 1 &&
           (source.faces?.length !== paths.length ||
-            paths.some((path, index) => existsSync(path) && hash(readFileSync(path)) !== source.faces?.[index]))
+            paths.some((path, index) => existsSync(path) && bakeDigest3D(readFileSync(path)) !== source.faces?.[index]))
         )
           throw Error()
         if (
           paths.every((path) => existsSync(path)) &&
-          hash(Buffer.concat(paths.map((path) => readFileSync(path)))) !== source.sha256
+          bakeDigest3D(Buffer.concat(paths.map((path) => readFileSync(path)))) !== source.sha256
         )
           throw Error()
         if (settingsHash({ ...options, platformDecode }) !== optionsHash) throw Error()
         if ((source.path.endsWith('.webp') && !platformDecode) || !pending.delete(name)) throw Error()
         for (const item of outputs) {
           const data = readFileSync(resolve(folder + item.path))
-          if (!pending.delete(item.path) || hash(data) !== item.sha256) throw Error()
+          if (!pending.delete(item.path) || bakeDigest3D(data) !== item.sha256) throw Error()
           if (Math.max(data.readUInt32BE(16), data.readUInt32BE(20)) > pictureLimit(options.class))
             return [{ file, line: 1, message: id + ' exceeds its picture budget.', fix: '' }]
         }
@@ -109,7 +109,7 @@ export function retiredCopies(
     if (files.has(item.path) || !(copies.includes(item.path) || owned.test(item.path))) continue
     const path = resolve(item.path)
     if (!existsSync(path)) continue
-    if (hash(readFileSync(path)) !== item.sha256) throw Error('Move the changed copy before preparing again.')
+    if (bakeDigest3D(readFileSync(path)) !== item.sha256) throw Error('Move the changed copy before preparing again.')
     retired.push(path)
   }
   return retired

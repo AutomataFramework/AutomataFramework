@@ -1,5 +1,5 @@
 import * as visibility from './visibility.ts'
-import { normalize3D } from '@automataframework/core'
+import { seededRandom, normalize3D } from '@automataframework/core'
 import { boneNames3D } from '../rig/names.ts'
 import type { Skin3D } from '../models/skins.ts'
 import type { Model3D } from '../models/model.ts'
@@ -12,14 +12,6 @@ export type BakeOptions3D = {
   count: number
   density: { face: number; hands: number }
   names: RigNames3D
-}
-function generator(seed: number) {
-  return () => {
-    seed = (seed + 0x6d2b79f5) | 0
-    let value = Math.imul(seed ^ (seed >>> 15), seed | 1)
-    value ^= value + Math.imul(value ^ (value >>> 7), value | 61)
-    return ((value ^ (value >>> 14)) >>> 0) / 4294967296
-  }
 }
 function factors(skin: Skin3D, { names, density }: BakeOptions3D) {
   const resolve = boneNames3D(names.names, names.joints)
@@ -134,7 +126,9 @@ export function* samples(
   { result, total, hidden } = triangles(model, skin, options),
 ) {
   const authored = authoredRegions(model)
-  const random = generator(options.seed)
+  // The original bake rounded the first sum before truncating even near MAX_SAFE_INTEGER.
+  const increment = 0x6d2b79f5
+  const random = seededRandom(((options.seed + increment) | 0) - increment)
   const distribute =
     authored && options.interpolateBindings && visibility.spread(random, 0.003 * Math.sqrt(total / options.count))
   let remaining = options.count

@@ -1,5 +1,6 @@
+import { bakeDigest3D } from '@automataframework/3d/bake'
 import { platformAudio, type OpenBrowser } from '../picture-classes/decode.ts'
-import { hash, settingsHash } from '../picture-classes/manifest.ts'
+import { settingsHash } from '../picture-classes/manifest.ts'
 import { z } from 'zod'
 import { normalize } from './measure.ts'
 import { shape } from './shape.ts'
@@ -56,9 +57,9 @@ export function prepareSound(options: Options, source: Uint8Array, decoded?: Dec
   const manifest = {
     id,
     ...settings,
-    source: { path: file, sha256: hash(source) },
+    source: { path: file, sha256: bakeDigest3D(source) },
     optionsHash: settingsHash(settings),
-    outputs: [{ path: 'sound.wav', sha256: hash(data) }],
+    outputs: [{ path: 'sound.wav', sha256: bakeDigest3D(data) }],
     browserVersion: decoded?.browserVersion,
     before,
     after,

@@ -1,6 +1,5 @@
-import { add3D, dot3D, length3D, normalize3D, subtract3D, type Vector3D } from '@automataframework/core'
+import { scale3D, add3D, dot3D, length3D, normalize3D, subtract3D, type Vector3D } from '@automataframework/core'
 import { point3D, type BodyMesh } from '../garment-cut/garment-fit.ts'
-import { scaled3D } from '../cloth/particle.ts'
 
 type Axis = 'x' | 'y' | 'z'
 type Sheet = { positions: Float32Array; indices: number[] }
@@ -98,7 +97,7 @@ export function coverBody3D(body: BodyMesh, sheets: Sheet[]) {
   const bare = points.map((point, i) => {
     const normal = point3D(body.normals, 3 * i)
     // Start under the skin so cloth that rests on it still counts.
-    const from = add3D(point, scaled3D(normal, -0.003))
+    const from = add3D(point, scale3D(normal, -0.003))
     return (
       !blocked(from, normal, tree) ||
       sights.some((ray) => dot3D(ray, normal) > 0.3 && !blocked(from, ray, tree) && !blocked(from, ray, flesh, own))

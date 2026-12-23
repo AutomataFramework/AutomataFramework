@@ -1,4 +1,4 @@
-import type { Problem } from '@automataframework/core'
+import { jsonKeyRow, type Problem } from '@automataframework/core'
 
 // A game's files sit in three folders under `public/` (owner, 2026-12-02):
 // - `config/`: how the game is set up: its controls, the page around it and its look.
@@ -32,11 +32,6 @@ export function folderFor(kind: string): Folder {
   return 'content'
 }
 
-const lineOf = (text: string, path: string): number => {
-  const at = text.split('\n').findIndex((line) => line.includes(`"${path}"`))
-  return at < 0 ? 1 : at + 1
-}
-
 /** Each file `automata.json` lists outside its kind's folder, with the line that lists it and where it goes. */
 export function layoutProblems(text: string, listed: readonly { id: string; kind: string; path: string }[]): Problem[] {
   return listed.flatMap(({ id, kind, path }) => {
@@ -48,7 +43,7 @@ export function layoutProblems(text: string, listed: readonly { id: string; kind
     return [
       {
         file: 'public/automata.json',
-        line: lineOf(text, path),
+        line: jsonKeyRow(text, path),
         message: top in holds ? `"${id}" is a ${kind} file in ${where}.` : `"${id}" is a ${kind} file at ${where}.`,
         fix: `Move it to public/${folder}/${name} and write "${folder}/${name}" as its path.`,
       },

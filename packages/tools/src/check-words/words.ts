@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { type Manifest, type Problem, type Extension, type Path, parseJson } from '@automataframework/core'
+import { jsonKeyRow, type Manifest, type Problem, type Extension, type Path, parseJson } from '@automataframework/core'
 import { findShell } from '../check-models/packages/shell.ts'
 
 /** A content file's text and its checked value, by its path under `public/`. */
@@ -31,11 +31,6 @@ function shellWords(cwd: string): Set<string> {
   const file = shell === undefined ? '' : join(shell, 'messages/en.json')
   if (!existsSync(file)) return new Set()
   return new Set(Object.keys(JSON.parse(readFileSync(file, 'utf8')) as object).filter((k) => !k.startsWith('$')))
-}
-
-const lineOf = (text: string, word: string): number => {
-  const at = text.split('\n').findIndex((line) => line.includes(`"${word}"`))
-  return at < 0 ? 1 : at + 1
 }
 
 /** The game's words files: `messages/<language>.json`, and for a big game `messages/<area>/<language>.json`. */
@@ -124,7 +119,7 @@ export function wordProblems(
       else
         problems.push({
           file: other,
-          line: lineOf(readFileSync(join(cwd, other), 'utf8'), key),
+          line: jsonKeyRow(readFileSync(join(cwd, other), 'utf8'), key),
           message: `The word "${key}" is also in ${file}, and only one can show.`,
           fix: 'Give one of them another name.',
         })
@@ -195,7 +190,7 @@ export function wordProblems(
 
 function wordLine(text: string, word: string): number {
   const parsed = parseJson(text)
-  if (!parsed.ok) return lineOf(text, word)
+  if (!parsed.ok) return jsonKeyRow(text, word)
   function locate(value: unknown, path: Path): Path | undefined {
     if (!value || typeof value !== 'object') return
     for (const [key, child] of Object.entries(value)) {
@@ -206,7 +201,7 @@ function wordLine(text: string, word: string): number {
     }
   }
   const path = locate(parsed.value, [])
-  return path ? parsed.lineOf(path) : lineOf(text, word)
+  return path ? parsed.lineOf(path) : jsonKeyRow(text, word)
 }
 
 /** A page file's `loadingTips`: never empty, and each a word the game wrote itself (row 9-t). */
@@ -220,7 +215,7 @@ function tipProblems(files: Loaded[], written: ReadonlyMap<string, string>, firs
         return [
           {
             file: f.path,
-            line: lineOf(f.text, 'loadingTips'),
+            line: jsonKeyRow(f.text, 'loadingTips'),
             message: '"loadingTips" lists no tips.',
             fix: "Name at least one of the game's words in it, or take it out.",
           },
@@ -229,7 +224,7 @@ function tipProblems(files: Loaded[], written: ReadonlyMap<string, string>, firs
         .filter((tip): tip is string => typeof tip === 'string' && !written.has(tip))
         .map((tip) => ({
           file: f.path,
-          line: lineOf(f.text, tip),
+          line: jsonKeyRow(f.text, tip),
           message: `The tip "${tip}" is not a word the game wrote.`,
           fix: `Add "${tip}" to messages/${first}.json and every other language.`,
         }))

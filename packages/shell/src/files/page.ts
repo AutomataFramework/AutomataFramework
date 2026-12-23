@@ -1,4 +1,5 @@
 import {
+  jsonKeyRow,
   type Context,
   type Episodes,
   type LoadedManifest,
@@ -15,11 +16,6 @@ export const readText = (path: string): Promise<string> =>
   fetch(path).then((response) => (response.ok ? response.text() : Promise.reject(new Error(`${path} is not there.`))))
 export const readBlob = (path: string): Promise<Blob> =>
   fetch(path).then((response) => (response.ok ? response.blob() : Promise.reject(new Error(`${path} is not there.`))))
-
-const lineOf = (text: string, name: string): number => {
-  const at = text.split('\n').findIndex((line) => line.includes(`"${name}"`))
-  return at < 0 ? 1 : at + 1
-}
 
 /** Mistakes in a game's files, written on the page for a person. No game starts. */
 export function say(root: HTMLElement, problems: Problem[]): void {
@@ -83,7 +79,12 @@ export async function loadFiles(
   const links = flowProblems(flow, new Set(screens.keys()), new Set(huds.keys()), episodes !== undefined)
   if (links.length > 0) {
     const text = await readText(flowPath).catch(() => '')
-    const problems = links.map(({ name, message, fix }) => ({ file: flowPath, line: lineOf(text, name), message, fix }))
+    const problems = links.map(({ name, message, fix }) => ({
+      file: flowPath,
+      line: jsonKeyRow(text, name),
+      message,
+      fix,
+    }))
     return { ok: false, problems }
   }
   return { ok: true, value: { manifest, ofKind, flow, screens, huds, episodes } }

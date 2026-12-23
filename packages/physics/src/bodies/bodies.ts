@@ -1,5 +1,5 @@
-import type { Model3D, Quaternion3D } from '@automataframework/3d/scene'
-import type { Vector3D } from '@automataframework/core'
+import type { Model3D } from '@automataframework/3d/scene'
+import { type Quaternion3D, type Vector3D } from '@automataframework/core'
 import Rapier from '@dimforge/rapier3d-deterministic-compat'
 import { collisionGroups } from '../world/layers.ts'
 import { bodySchema3D, type BodyDescription3D, type ShapeDescription3D } from '../world/shapes.ts'

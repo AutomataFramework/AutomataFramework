@@ -1,5 +1,4 @@
 import { bodyRegions3D } from '../texture-atlas/skin.ts'
-import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { automataBase3D } from '@automataframework/base-3d'
 import type { Base3D } from '../recipe/controls.ts'
@@ -7,7 +6,7 @@ import { validateRecipe, type Appearance3D } from '../recipe/schema.ts'
 import { sculptBody3D } from '../body/body.ts'
 
 import type { Result } from '@automataframework/core'
-import { bounds3D, packGlb3D } from '@automataframework/3d/bake'
+import { bakeDigest3D, bounds3D, packGlb3D } from '@automataframework/3d/bake'
 import { z } from 'zod'
 import { baseSchema3D } from '../recipe/controls.ts'
 import { schemaFor } from '../recipe/palette.ts'
@@ -16,7 +15,6 @@ import { buildOutfit3D, outfitLayers3D } from '../outfit/outfit.ts'
 import { buildHair3D } from '../hair/hair-build.ts'
 import { buildAtlas3D } from '../texture-atlas/atlas.ts'
 
-const hash = (data: Uint8Array | string) => createHash('sha256').update(data).digest('hex')
 const digest = z.string().regex(/^[a-f0-9]{64}$/)
 const mark = z.strictObject({
   base: baseSchema3D,
@@ -40,7 +38,7 @@ function verified(base: Base3D | PreparedFigure3D) {
   const id = typeof base === 'string' ? base : base.id
   const { url, file } = prepare(id)
   const bytes = typeof base === 'string' ? readFileSync(url) : base.bytes
-  const baseSha256 = hash(bytes)
+  const baseSha256 = bakeDigest3D(bytes)
   const source = readFileSync(new URL('../SOURCE.md', url), 'utf8')
   if (
     !source.split('\n').some((line) => line.startsWith('| ' + file + ' | ') && line.endsWith(' | ' + baseSha256 + ' |'))
@@ -85,7 +83,7 @@ export function authorFigure3D(
     const record: AuthorRecord3D = {
       base: id,
       baseSha256,
-      recipeSha256: hash(JSON.stringify(typeof recipe.colours === 'object' ? { recipe, palette } : recipe)),
+      recipeSha256: bakeDigest3D(JSON.stringify(typeof recipe.colours === 'object' ? { recipe, palette } : recipe)),
       format: 1,
       // Seen and covered skin share one set of vertices.
       vertices: [...new Set(parts.map(({ mesh }) => mesh.positions))].reduce((sum, { length }) => sum + length / 3, 0),

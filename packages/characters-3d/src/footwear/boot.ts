@@ -1,4 +1,4 @@
-import { add3D, length3D, normalize3D, subtract3D, type Vector3D } from '@automataframework/core'
+import { scale3D, add3D, length3D, normalize3D, subtract3D, type Vector3D } from '@automataframework/core'
 import type { Garment3D } from '../recipe/outfit.ts'
 import {
   applique3D,
@@ -13,7 +13,6 @@ import {
   type PatchMesh3D,
 } from '../garment-detail/patch.ts'
 import { button3D } from '../garment-detail/trims.ts'
-import { scaled3D } from '../cloth/particle.ts'
 import { soleTop, type Last3D } from './last.ts'
 
 type Bind = (point: Vector3D) => Bound3D['joints']
@@ -36,7 +35,7 @@ function sole3D(last: Last3D, bind: Bind, height: number, colour: string, welt: 
     line.map(({ point, ray, share }): Bound3D => {
       // Lift the arch between the heel block and the ball.
       const arch = row < 3 && share > 0.3 && share < 0.46 ? 0.006 : 0
-      const edge = add3D(point, scaled3D(ray, out))
+      const edge = add3D(point, scale3D(ray, out))
       const place = { ...(row ? edge : last.center), y: level * height + arch }
       return {
         point: place,
@@ -131,7 +130,7 @@ function cord3D(points: Bound3D[], thick: number, paint: Paint3D) {
   const tilt = [-0.9, 0, 0.9]
   for (const [i, vertex] of cord.vertices.entries()) {
     const share = tilt[Math.floor(i / points.length)]!
-    vertex.normal = normalize3D(add3D(vertex.normal, scaled3D(tangents[i % points.length]!, share)))
+    vertex.normal = normalize3D(add3D(vertex.normal, scale3D(tangents[i % points.length]!, share)))
   }
   return cord
 }

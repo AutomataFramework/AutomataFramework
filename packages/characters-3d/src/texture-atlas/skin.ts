@@ -1,4 +1,4 @@
-import { clamp } from '@automataframework/core'
+import { smoothStep, clamp } from '@automataframework/core'
 import type { BodyMesh } from '../garment-cut/garment-fit.ts'
 import { landmarks } from '../body/face.ts'
 
@@ -26,7 +26,7 @@ const light = (red: number, green: number, blue: number) => 0.3 * red + 0.6 * gr
 
 function smooth(value: number) {
   const t = clamp(value)
-  return t * t * (3 - 2 * t)
+  return smoothStep(t)
 }
 function faceMask(body: BodyMesh, regions: Uint8Array, size: number, pixels: Uint8Array) {
   const values: number[] = []

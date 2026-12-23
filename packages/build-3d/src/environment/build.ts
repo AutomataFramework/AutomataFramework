@@ -1,3 +1,4 @@
+import { bakeDigest3D } from '@automataframework/3d/bake'
 import { materialCopies, prepareMaterialFolder } from '../picture-materials/sample.ts'
 import { readPlan, type PlanSource, withSectorPlans } from '../plan-compile/files.ts'
 import { validatePlacements3D } from '../asset-place/place.ts'
@@ -8,7 +9,6 @@ import { randomUUID } from 'node:crypto'
 import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Entry, Problem, Result } from '@automataframework/core'
-import { hash } from '../picture-classes/manifest.ts'
 import { local } from '../asset-intake/source.ts'
 import { buildSurfaces3D } from '../surfaces/spans.ts'
 import { buildColliders3D } from '../surfaces/build.ts'
@@ -33,14 +33,14 @@ function pictureSources(cwd: string, { plan, pictures }: LayerPlan) {
     const bytes = readFileSync(local(cwd, path))
     const picture = JSON.parse(bytes.toString())
     const name = id + '.vintage.png'
-    const sha256 = hash(readFileSync(local(cwd, root + name)))
+    const sha256 = bakeDigest3D(readFileSync(local(cwd, root + name)))
     if (
       picture.id !== id ||
       picture.class !== kind ||
       !picture.outputs.some((item: { path: string; sha256: string }) => item.path === name && item.sha256 === sha256)
     )
       throw Error('Prepare ' + id + ' with a Vintage copy.')
-    sources.push({ path, sha256: hash(bytes) }, { path: root + name, sha256 })
+    sources.push({ path, sha256: bakeDigest3D(bytes) }, { path: root + name, sha256 })
   }
   return sources
 }
@@ -85,18 +85,18 @@ function manifest(
 ) {
   const record = {
     format: 1,
-    ...(plan.decals.length ? { pictures: hash(json(pictures)) } : {}),
-    ...(plan.anatomy.length ? { kits: hash(json(kits)) } : {}),
+    ...(plan.decals.length ? { pictures: bakeDigest3D(json(pictures)) } : {}),
+    ...(plan.anatomy.length ? { kits: bakeDigest3D(json(kits)) } : {}),
     shellVersion: 5,
-    ...(palette && { palette: hash(json(palette)) }),
+    ...(palette && { palette: bakeDigest3D(json(palette)) }),
     ...(plan.splats.some(({ kind }) => kind === 'canopy') ? { canopyVersion: 3 } : {}),
     id,
     profile: profile ? 'coarse' : 'default',
     revision: plan.revision,
-    sources: [{ path: 'public/' + path, sha256: hash(bytes) }, ...sources],
+    sources: [{ path: 'public/' + path, sha256: bakeDigest3D(bytes) }, ...sources],
     outputs,
   }
-  return json({ ...record, sha256: hash(json(record)) })
+  return json({ ...record, sha256: bakeDigest3D(json(record)) })
 }
 function problem(file: string, reason: string): Problem {
   return { file: file.slice(7), line: 1, message: file + ' ' + reason + '.', fix: 'Run `automata environment build`.' }
@@ -121,11 +121,11 @@ function inspect(cwd: string, input: Source, profile: Profile) {
     }
     const raw = bytes(path).toString()
     const { sha256, ...record } = JSON.parse(raw)
-    if (hash(json(record)) !== sha256 || raw !== json({ ...record, sha256 })) return problem(path, edited)
+    if (bakeDigest3D(json(record)) !== sha256 || raw !== json({ ...record, sha256 })) return problem(path, edited)
     if (
       record.shellVersion !== 5 ||
       record.revision !== plan.revision ||
-      record.sources[0].sha256 !== hash(input.bytes)
+      record.sources[0].sha256 !== bakeDigest3D(input.bytes)
     )
       return problem(path, stale)
     if (json(record.sources.slice(1)) !== json(input.sources))
@@ -139,7 +139,7 @@ function inspect(cwd: string, input: Source, profile: Profile) {
       return problem(path, edited)
     const outputs = names.map((name) => bytes(base + name))
     for (const [index, data] of outputs.entries())
-      if (hash(data) !== record.outputs[index].sha256) return problem(base + names[index], edited)
+      if (bakeDigest3D(data) !== record.outputs[index].sha256) return problem(base + names[index], edited)
     const anatomy = outputs[names.indexOf('anatomy.glb')]
     const expected = lightHash3D(
       { world: buildWorld3D(plan), shell: outputs[1]!, assets: geometry, ...(anatomy && { anatomy }) },
@@ -188,7 +188,7 @@ export function outputWriter(cwd: string, id: string) {
     } finally {
       rmSync(temporary, { force: true })
     }
-    return { path, sha256: hash(data) }
+    return { path, sha256: bakeDigest3D(data) }
   }
 }
 

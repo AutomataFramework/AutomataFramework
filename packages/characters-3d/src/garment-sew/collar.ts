@@ -1,4 +1,4 @@
-import { add3D, clamp, cross3D, dot3D, length3D, normalize3D, subtract3D } from '@automataframework/core'
+import { scale3D, add3D, clamp, cross3D, dot3D, length3D, normalize3D, subtract3D } from '@automataframework/core'
 import { mix3D, smooth } from '../cloth/tube.ts'
 import type { Mannequin3D } from '../garment-form/mannequin.ts'
 import { cast3D, facets3D } from './cast.ts'
@@ -14,7 +14,6 @@ import {
   type Paint3D,
   type PatchMesh3D,
 } from '../garment-detail/patch.ts'
-import { scaled3D } from '../cloth/particle.ts'
 
 // Shares of the stand up to 1, then of the fall from 1 to 2. The last row turns the edge under.
 const rows = [0, 0.6, 1, 1.08, 1.3, 1.6, 2, 2]
@@ -50,13 +49,13 @@ export function collar3D(
   function settle(place: Bound3D, share: number, held: number, gap: number): Bound3D {
     const offset = subtract3D(place.point, heart)
     const distance = length3D(offset),
-      ray = scaled3D(offset, 1 / distance)
+      ray = scale3D(offset, 1 / distance)
     const hit = cast3D(heart, ray, coat)
     if (!hit) return place
     const under = blend3D(hit.facet.map((corner, i) => [corner, hit.shares[i]!]))
     const floor = hit.distance + gap / Math.max(0.4, dot3D(ray, under.normal))
     return {
-      point: add3D(heart, scaled3D(ray, Math.max(floor, distance + (floor - distance) * share))),
+      point: add3D(heart, scale3D(ray, Math.max(floor, distance + (floor - distance) * share))),
       normal: place.normal,
       joints: blend3D([
         [place, 1 - held],
@@ -70,9 +69,9 @@ export function collar3D(
       const front = smooth(1 - Math.min(i, nu - 1 - i) / 6)
       const hand = i < nu / 2 ? 1 : -1
       const height = stand * (1 - 0.45 * front)
-      const top = add3D(base.point, add3D(scaled3D(side, 0.004 + 0.006 * spread), { x: 0, y: height, z: 0 }))
+      const top = add3D(base.point, add3D(scale3D(side, 0.004 + 0.006 * spread), { x: 0, y: height, z: 0 }))
       // The stand starts inside the neckline, so its smoothed base leaves no gap over the cloth.
-      const foot = add3D(base.point, add3D(scaled3D(side, -0.003), { x: 0, y: -0.009, z: 0 }))
+      const foot = add3D(base.point, add3D(scale3D(side, -0.003), { x: 0, y: -0.009, z: 0 }))
       if (t <= 1) return { ...base, point: mix3D(foot, top, t) }
       const over = t - 1
       const under = row === rows.length - 1
@@ -82,9 +81,9 @@ export function collar3D(
       const lying = figure.torso(level - length * pace, turn + 0.7 * hand * front * over * point, ease + room)
       const crest = add3D(
         top,
-        add3D(scaled3D(side, 0.011 * smooth(over / 0.12)), { x: 0, y: 0.003 - 0.02 * over, z: 0 }),
+        add3D(scale3D(side, 0.011 * smooth(over / 0.12)), { x: 0, y: 0.003 - 0.02 * over, z: 0 }),
       )
-      const raised = add3D(crest, scaled3D(add3D(scaled3D(side, 0.62), { x: 0, y: -0.62, z: 0 }), length))
+      const raised = add3D(crest, scale3D(add3D(scale3D(side, 0.62), { x: 0, y: -0.62, z: 0 }), length))
       const turned = spread * (1 - 0.35 * over) * (1 - front)
       const place = { ...base, point: mix3D(crest, mix3D(lying, raised, turned), smooth(over / 0.62)) }
       const share = smooth(over / 0.62) * (1 - turned)
@@ -103,7 +102,7 @@ export function collar3D(
   })
   const nape = 4 * nu + (nu >> 1)
   const sign = dot3D(normals[nape]!, figure.heading(grid[nape]!.point).side) < 0 ? -1 : 1
-  for (const [i, vertex] of grid.entries()) vertex.normal = scaled3D(normals[i]!, sign)
+  for (const [i, vertex] of grid.entries()) vertex.normal = scale3D(normals[i]!, sign)
   /** Close the fold between the stand and the fall at one front end. */
   function gusset(column: number): PatchMesh3D {
     const half = rows.length / 2
@@ -115,7 +114,7 @@ export function collar3D(
       c = pairs[2]![1]!
     const flat = normalize3D(cross3D(subtract3D(b!.point, a!.point), subtract3D(c.point, a!.point)))
     const outward = subtract3D(a!.point, line[nu >> 1]!.point)
-    const normal = scaled3D(flat, dot3D(flat, outward) < 0 ? -1 : 1)
+    const normal = scale3D(flat, dot3D(flat, outward) < 0 ? -1 : 1)
     const vertices = pairs.flat().map(({ point: place, joints }) => ({ point: place, normal, joints }))
     return {
       patch: { nu: 2, nv: half, width: fall, height: stand + point, detail: 1, paint: { ...paint, marks: [] } },

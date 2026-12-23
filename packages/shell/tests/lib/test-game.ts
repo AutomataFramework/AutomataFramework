@@ -109,7 +109,7 @@ const characterization: Plugin = {
   name: 'characterization',
   enforce: 'pre',
   transform(source, id) {
-    if (!id.endsWith('/shell/src/features/start/start.ts')) return
+    if (!id.endsWith('/shell/src/start/start.ts')) return
     const anchor = 'const graphics = stageGraphics('
     if (!source.includes(anchor)) throw Error('Cannot find the loaded stage for characterization')
     return (

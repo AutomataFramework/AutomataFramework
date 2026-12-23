@@ -112,4 +112,7 @@ export const subjectName = trait('subjectName', { name: '' })
 /** The scene that spawned an entity and takes it away again when it stops. */
 export const inScene = relation('inScene', { exclusive: true })
 
-export const engineTraits: readonly NamedTrait[] = Object.freeze([position2D, subjectName, inScene])
+/** Marks the entity that `inScene` points to, so that a load finds the entities of a scene again. */
+export const runningScene = trait('runningScene', { id: '' })
+
+export const engineTraits: readonly NamedTrait[] = Object.freeze([position2D, subjectName, inScene, runningScene])

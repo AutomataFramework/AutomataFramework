@@ -1,4 +1,4 @@
-import { restartSimulation } from '../../../src/world/host.ts'
+import { emptyHost } from '../../../src/world/host.ts'
 import { expect, test } from 'bun:test'
 import {
   type Game,
@@ -109,7 +109,7 @@ test('save follows the state owner even under a different context and restore re
 test('reset and release stop only the target once and discard all its hooks', () => {
   const first = run(1),
     second = run(10)
-  restartSimulation(first.own)
+  emptyHost(first.own)
   first.advance()
   expect(first.value()).toBe(1)
   expect(serialize(first.state).physics).toBeNull()
@@ -155,7 +155,7 @@ test('a failed stop still resets inputs, pending commands, presses and the world
       throw new Error('stop failed')
     },
   })
-  expect(() => restartSimulation(own)).toThrow(AggregateError)
+  expect(() => emptyHost(own)).toThrow(AggregateError)
   expect(own.now).toEqual([])
   expect(own.pending.size).toBe(0)
   expect(own.presses).toEqual([])

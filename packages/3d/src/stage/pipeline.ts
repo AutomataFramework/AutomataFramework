@@ -27,6 +27,8 @@ export type FramePipeline3D = {
   draw(frame: DrawList3D, shot: Shot3D, hooks: FrameHooks3D): void
   targets(): FrameTargets3D
   resize(width: number, height: number): void
+  /** Forgets the frames of the run that ended. What is loaded stays. */
+  shutdown?(): void
   close(): void
 }
 

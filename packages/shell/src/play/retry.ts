@@ -26,7 +26,7 @@ export function retryPoint<GameState>(
     const checkpoint = loaded.value as State<GameState>
     if (!canAutosave(checkpoint)) return
     if (!lost || !game.retry) return checkpoint
-    const separate = createSimulationHost()
+    const separate = createSimulationHost('lost game')
     if (own.plan) separate.plan = own.plan
     try {
       const previous = restoreState(lost, separate)

@@ -3,6 +3,7 @@ import type { ContentKind } from '../content-set/registry.ts'
 import { contentSet, loadGame } from '../content/load-game-content.ts'
 import { createSimulationHost } from '../world/host.ts'
 import { snapshotOf } from '../content-set/snapshot.ts'
+import { stopAll } from '../lib/stop-all.ts'
 import { compile, scheduleEntries } from '../schedule/compile.ts'
 import { ordered, synchronous } from '../schedule/system-groups.ts'
 import { type NamedTrait, engineTraits } from '../world/traits.ts'
@@ -79,18 +80,6 @@ function scheduleGroups(lists: Systems[]) {
   }
 }
 
-export function stopAll(items: Iterable<() => void>) {
-  const errors: unknown[] = []
-  for (const stop of items) {
-    try {
-      stop()
-    } catch (error) {
-      errors.push(error)
-    }
-  }
-  if (errors.length) throw new AggregateError(errors, 'Could not stop all resources')
-}
-
 type PlanOptions = Pick<
   GameDefinition,
   'id' | 'version' | 'shared' | 'scenes' | 'actions' | 'holds' | 'command' | 'systems'
@@ -147,6 +136,7 @@ export function makePlan(modules: Module[], entries: Registrations, game: PlanOp
     ),
     ...(entries.player !== undefined && { player: entries.player }),
     subjects: Object.freeze([...entries.subjects]),
+    scenes: table(game.scenes ?? [], (scene) => scene.name, 'scene'),
     kinds: table(entries.kinds, (kind) => kind.name, 'content kind'),
     [details]: {
       game,

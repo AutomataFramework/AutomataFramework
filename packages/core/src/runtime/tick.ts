@@ -5,7 +5,8 @@ import { setInputs } from '../simulation/input.ts'
 import { type Command, type SimulationHost, hostOf } from '../world/host.ts'
 import { type Game, type Inputs, type State, type Playable, playable, gameRun, sampleTick } from './game.ts'
 import { updatePlayers } from './players.ts'
-import { beforeTick, checking, recordChanges as record } from '../schedule/changes.ts'
+import { checking } from '../lib/development.ts'
+import { beforeTick, recordChanges as record } from '../schedule/changes.ts'
 import { runGroup, synchronous } from '../schedule/system-groups.ts'
 
 /** Apply a held local menu press immediately, keeping its values for the next recorded tick. */

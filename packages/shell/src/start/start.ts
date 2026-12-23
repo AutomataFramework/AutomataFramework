@@ -308,6 +308,7 @@ async function begin<GameState>(
     playing: (): boolean => navigator.view.get().kind === 'play',
     online,
     game,
+    runEnded: () => renderer?.shutdown(),
     own: setup.own,
     stage,
     controls,

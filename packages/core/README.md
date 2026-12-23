@@ -252,6 +252,57 @@ Pass a Zod schema or field shape as the third argument to `registerAction(name, 
 `addRules` validates the entire batch before installing it. `frameworkActionParams` lists the schemas for
 framework actions. Use `rules.test(memory, conditions, { tick: state.tick })` to check conditions without firing.
 
+## Scenes, tweens and timelines
+
+A scene is a part of a game that starts and stops, such as a shop, a storm or a talk. List each one in `scenes`,
+then start it by name. Any number can run side by side, and one scene can run twice.
+
+```ts
+const storm: SceneDefinition = {
+  name: 'storm',
+  start: (simulation) => void simulation.spawn(cloud),
+  update: (simulation, scene) => {}, // each tick while it runs and is not paused
+}
+export const game = defineGame({ traits: [cloud], scenes: [storm] })
+
+const id = startScene(simulation, 'storm', { data: { strength: 2 } })
+pauseScene(simulation, id, true)
+stopScene(simulation, id) // removes every entity the scene made
+```
+
+A change that a system asks for happens at the end of the tick. `state.scenes` lists the running scenes in the order
+they started. `Events.sceneStarted` and `Events.sceneStopped` tell the rest of the game.
+
+`startTween` moves one number over some ticks. The number is in a shared thing of the game or in a trait of an entity.
+
+```ts
+startTween(simulation, { target: { game: ['door', 'y'] }, from: 0, to: 40, ticks: 30, ease: 'inOutQuad' })
+startTimeline(simulation, {
+  tracks: [
+    { at: 0, tween: { target: { entity: lamp, trait: 'light', field: 'power' }, from: 0, to: 1, ticks: 20, ease: 'linear' } },
+  ],
+  markers: [{ at: 20, name: 'lit' }],
+})
+```
+
+Set `repeat: { times: 2, mirror: true }` to play twice more, with every second play backwards. `Events.tweenFinished`
+gives the id of a tween that ended, and `Events.timelineMarker` gives the marker of a timeline. `stopTween` stops
+either one where it is. Two tweens cannot move the same number at the same time.
+
+Scenes and tweens are part of a save, and a rollback plays them again. While none runs, the state holds nothing of them.
+
+## Starting again and cleaning up
+
+`restartSimulation(simulation, start)` ends a run and starts another in the same world. `simulation.shutdown()` only
+ends it. `simulation.destroy()` also gives back the world, and at most 16 can be open at once. A development build warns
+at 12 and names who holds each one. Give a host of your own a name for that list with `createSimulationHost('minimap')`.
+
+Call `renderer.shutdown()` between two runs. It forgets what the last run showed and keeps what is loaded. Call
+`renderer.destroy()` when you are done with it. The shell does all of this for you.
+
+In a test or a Node script, `using simulation = createSimulation(plan, content, start)` destroys it at the end of the
+block. Use `try` and `finally` in code for a browser, because older versions of Safari cannot read `using`.
+
 ## Feedback and reach
 
 In an update, call `shake(simulation, 0.5)`, `hitFlash(simulation, 0.5)` or `rumble(simulation, 0.5)`. Rumble defaults to 200 ms. A rule can

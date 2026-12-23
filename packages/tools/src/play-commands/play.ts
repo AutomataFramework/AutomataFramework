@@ -32,7 +32,7 @@ const problem = (file: string, message: string, fix: string): Result<never> => f
 /** The game's content files, then its code from `src/game.ts`, which runs in plain Node with no screen. */
 export async function loadCode(cwd: string): Promise<Result<Loaded>> {
   const read = async (path: string) => coreText(path, await readFile(join(cwd, 'public', path), 'utf8'))
-  const host = createSimulationHost()
+  const host = createSimulationHost('played game')
   const loaded = await loadGame(read, host)
   if (!loaded.ok) return fail(loaded.problems.map((found) => ({ ...found, file: `public/${found.file}` })))
   const reader = await readerFor(cwd)
@@ -131,12 +131,13 @@ export const play = {
   async run(input: { ticks?: number | undefined; inputs?: string | undefined; seed: number; players: number }, io: Io) {
     const code = await loadCode(io.cwd)
     if (!code.ok) return code
+    using host = code.value.host
     const runs = readRuns(io.cwd, input.inputs, input.players)
     if (!runs.ok) return runs
     const ticks = input.ticks ?? (runs.value.reduce((sum, [count]) => sum + count, 0) || 60)
     const idle: Inputs = Array.from({ length: input.players }, () => ({ down: [], sticks: {} }))
     const each = runs.value.flatMap(([count, inputs]) => Array.from({ length: count }, () => inputs))
-    let state = newState(code.value.game, { players: input.players, seed: input.seed }, code.value.host)
+    let state = newState(code.value.game, { players: input.players, seed: input.seed }, host)
     for (let tick = 0; tick < ticks && state.outcome === null; tick += 1)
       state = step(code.value.game, state, each[tick] ?? idle)
     const ended =

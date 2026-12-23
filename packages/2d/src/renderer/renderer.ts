@@ -20,6 +20,7 @@ type Live = {
   now: () => number
   pixi: Pixi
   counter: ReturnType<typeof createStats>
+  /** Made with `Texture.from(source, true)`: PixiJS's own cache would keep them after this renderer is gone. */
   textures: Map<string, Texture>
   cells: Map<string, Texture[]>
   missing: Set<string>

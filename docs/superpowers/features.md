@@ -50,6 +50,32 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Learn that old saves need a step for a trait. | `packages/tools/tests/features/check/game.test.ts` | "check records which traits need others, and asks for a world step when one starts to need more" |
 | Add an event from a package of your own. | `tests/consumers/packed.test.ts` | "the installed extension earns one point per tick, hears its own event, and replays to the same hash" |
 
+## Scenes, tweens and timelines
+
+| Journey | Test file | Test |
+| --- | --- | --- |
+| Start, pause and stop scenes side by side. | `packages/core/tests/features/engine/scenes.test.ts` | "scenes run side by side in the order they started, and a paused one waits" |
+| Change scenes from a system without surprising the others. | `packages/core/tests/features/engine/scenes.test.ts` | "what a system asks for happens at the end of the tick, before the tick number goes up" |
+| Leave a scene and find its things gone. | `packages/core/tests/features/engine/scenes.test.ts` | "stopping a scene removes what it made in the order of a save, and nothing else" |
+| Save and load in the middle of a scene. | `packages/core/tests/features/engine/scenes.test.ts` | "a save in the middle of scenes plays on as the run it came from" |
+| Move a number over time. | `packages/core/tests/features/engine/tweens.test.ts` | "a tween is a function of the tick, ends on its target and then leaves the state" |
+| Play a cutscene with markers. | `packages/core/tests/features/engine/tweens.test.ts` | "a timeline moves its tracks by one clock and tells each marker once" |
+| Learn which tween already moves a number. | `packages/core/tests/features/engine/tweens.test.ts` | "a second tween of one number names the first, and may start once it is free" |
+| Hold a tween during a hitstop. | `packages/core/tests/features/engine/tweens.test.ts` | "hitstop holds a tween and a timeline still and does not repeat a marker" |
+| Correct a tween after late online input. | `packages/core/tests/features/engine/tweens.test.ts` | "a rollback in the middle of a tween ends as a run that knew every input" |
+
+## Starting again and cleaning up
+
+| Journey | Test file | Test |
+| --- | --- | --- |
+| Start again 40 times in one world. | `packages/core/tests/features/engine/lifecycle.test.ts` | "40 restarts keep one world and free everything else, and each run equals a new simulation" |
+| Learn who holds the open worlds. | `packages/core/tests/features/engine/lifecycle.test.ts` | "a development build warns at 12 open worlds and refuses the 17th, naming each holder" |
+| Learn everything that failed to stop. | `packages/core/tests/features/engine/lifecycle.test.ts` | "shared things stop newest first, and all their errors come in one" |
+| Keep one 2D renderer through many runs. | `packages/2d/tests/motion.test.ts` | "40 runs share one PixiJS application, and its pictures are not kept for the whole page" |
+| Keep one 3D renderer through many runs. | `packages/3d/tests/module.test.ts` | "40 runs share one stage, each starts without the frames of the last, and the stage closes once" |
+| Clear the last run from the screen on a new game, a retry or a load. | `packages/shell/tests/features/play/session.test.ts` | "a new game, a retry and a load each tell the renderer that the last run ended, and a step does not" |
+| Play many games in one tools process. | `packages/tools/tests/features/commands/plays.test.ts` | "play, record and replay let go of their world, so one process can run more than 16 of them" |
+
 ## Source modules
 
 | Journey | Test file | Test |

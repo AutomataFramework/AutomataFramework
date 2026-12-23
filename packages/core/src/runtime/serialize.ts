@@ -1,8 +1,9 @@
 import type { Simulation, SimulationState } from '../engine/types.ts'
 import { type SavedRun, runOf, saveRun, simulationOf } from '../simulation/run.ts'
 import { runParts } from './parts.ts'
-import { clearInputs, attachedHost, type SimulationHost, existingWorld, createSimulationHost } from '../world/host.ts'
-import { type Entities, entitiesOf, restore, snapshot } from '../world/snapshot.ts'
+import { loadedState, savedState } from '../tweens/saved.ts'
+import { clearInputs, attachedHost, type SimulationHost, createSimulationHost } from '../world/host.ts'
+import type { Entities } from '../world/snapshot.ts'
 import { type State, attach } from './game.ts'
 
 /** A state as the hash, a save, `tools play` and `__automata.state()` see it. */
@@ -21,9 +22,7 @@ export function serialize<GameState>(value: Simulation<GameState> | SimulationSt
   const own = attachedHost(state)
   if (!own) return { ...state }
   runParts(state, 'save')
-  const world = existingWorld(own)
-  if (world === undefined || entitiesOf(world).length === 0) return { ...state }
-  return { ...state, entities: snapshot(world, own.plan?.traits) }
+  return savedState(state, own)
 }
 
 /**
@@ -42,20 +41,17 @@ export function restoreState<GameState>(
   simulation?: Simulation<GameState> | SimulationHost,
 ): Restored<SimulationState<GameState>> {
   if (simulation && 'plan' in simulation && 'state' in simulation) return runOf(simulation).load(saved)
-  const { entities, ...rest } = saved
   const own = simulation ?? createSimulationHost()
-  if (entities?.length || existingWorld(own)) {
-    const back = restore(own.world, entities ?? [], own.plan?.traits)
-    if (!back.ok) return back
-  }
+  const back = loadedState(saved, own)
+  if (!back.ok) return back
   const active = simulationOf(own)
   if (active) {
     const run = runOf(active)
     if (!run.correcting) run.invalidate()
-    run.clearEffects()
+    run.forget()
   }
   clearInputs(own, true)
-  const state = attach<GameState>(rest, own)
+  const state = attach<GameState>(back.state as SimulationState<GameState>, own)
   runParts(state, 'load')
   return { ok: true, state }
 }

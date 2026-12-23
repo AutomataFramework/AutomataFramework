@@ -22,6 +22,7 @@ export const replay = {
     }
     const code = await loadCode(io.cwd)
     if (!code.ok) return code
+    using host = code.value.host
     const problems: Problem[] = []
     for (const name of files) {
       const file = `plays/${name}`
@@ -32,7 +33,7 @@ export const replay = {
         problems.push({ file, line: 1, message: 'This play is not plain JSON.', fix: 'Record it again.' })
         continue
       }
-      const again = replayPlay(code.value.game, play, code.value.host)
+      const again = replayPlay(code.value.game, play, host)
       if (!again.same)
         problems.push({
           file,

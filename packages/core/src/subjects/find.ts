@@ -1,7 +1,7 @@
 import type { Entity, Trait } from 'koota'
 import { planOf } from '../engine/plan.ts'
 import type { FoundSubject, SharedKey, Simulation, SimulationView, Subject } from '../engine/types.ts'
-import { checking } from '../schedule/changes.ts'
+import { checking } from '../lib/development.ts'
 import type { Place } from '../view/stage.ts'
 import { hostOf } from '../world/host.ts'
 import { entitiesOf } from '../world/snapshot.ts'

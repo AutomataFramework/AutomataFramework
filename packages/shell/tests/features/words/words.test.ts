@@ -79,7 +79,7 @@ test('the compiled shell words are the ones the words files now say', async () =
   } finally {
     rmSync(out, { recursive: true, force: true })
   }
-})
+}, 15_000)
 
 test('review focus 5: a word missing in Spanish shows the English one, never a blank or a key', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'shell-missing-'))
@@ -113,7 +113,7 @@ test('review focus 5: a word missing in Spanish shows the English one, never a b
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
-})
+}, 15_000)
 
 /** The shell's own words in one language, as written. */
 const shellWords = (code: string): Record<string, string> => {

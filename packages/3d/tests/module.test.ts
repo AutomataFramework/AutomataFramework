@@ -8,6 +8,7 @@ import {
   gameFromPlan,
   newState,
   placeSubject,
+  restartSimulation,
   step,
   openRenderer,
   type Renderer,
@@ -188,4 +189,46 @@ test('a Vintage lamp updated during game preparation is blended before drawing',
   } finally {
     plan.destroy()
   }
+})
+
+test('40 runs share one stage, each starts without the frames of the last, and the stage closes once', async () => {
+  const log: string[] = []
+  const look = defineLook3D('plain', {
+    async open() {
+      const pipeline = await adapterOf(plainLook3D()).open()
+      return {
+        ...pipeline,
+        open(...args) {
+          log.push('open')
+          pipeline.open(...args)
+        },
+        shutdown: () => void log.push('forget'),
+        close() {
+          log.push('close')
+          pipeline.close()
+        },
+      }
+    },
+  })
+  const source = defineGame({ modules: [module3D({ looks: [look], look: 'plain' })], start: () => ({}) })
+  const { plan, content } = await engineFor(source).build({ content: null })
+  const renderer = await openRenderer(plan, {
+    parent: {} as HTMLElement,
+    canvas: { style: {} } as HTMLCanvasElement,
+    manifest: { ...manifest, content: [] },
+    read: async () => new Blob(),
+  })
+  const stage = renderer.shared(render3D)
+  using simulation = createSimulation(plan, content, { players: 1, seed: 1 })
+  for (let run = 0; run < 40; run++) {
+    drawFrame(simulation, renderer)
+    renderer.shutdown()
+    restartSimulation(simulation, { players: 1, seed: run })
+    expect(renderer.shared(render3D)).toBe(stage)
+  }
+  expect(log.splice(0)).toEqual(['open', ...Array.from({ length: 40 }, () => 'forget')])
+  renderer.destroy()
+  renderer.destroy()
+  expect(log).toEqual(['close'])
+  expect(() => drawFrame(simulation, renderer)).toThrow('is destroyed')
 })

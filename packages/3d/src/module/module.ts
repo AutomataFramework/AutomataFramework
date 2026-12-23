@@ -34,6 +34,7 @@ export type Render3D = Stage3D
 type Opened = Surface3D & { scene?: ResolvedScene3D }
 export const render3D: RendererKey<Render3D> = rendererShared<Render3D>('render3D', {
   create: () => ({}) as Render3D,
+  shutdown: (stage) => (stage as Partial<Opened>).shutdown?.(),
   stop: (stage) => stage.release?.(),
 })
 

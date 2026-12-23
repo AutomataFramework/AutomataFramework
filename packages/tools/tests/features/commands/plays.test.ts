@@ -33,6 +33,23 @@ test('play: MCP: in one long-lived process (as `automata mcp` is), a changed src
   expect(after.said).toContain('"x": 33')
 })
 
+test('play, record and replay let go of their world, so one process can run more than 16 of them', async () => {
+  const dir = templateGame()
+  writeFileSync(
+    join(dir, 'src', 'game.ts'),
+    `import { defineGame, position2D } from '@automataframework/core'
+export const game = defineGame({ systems: { onStart: [(simulation) => void simulation.spawn(position2D)] } })
+`,
+  )
+  for (let run = 0; run < 7; run++) {
+    // oxlint-disable no-await-in-loop -- each command reads what the one before it wrote
+    expect((await cli(dir, ['play', '--ticks', '1'])).said).toContain('still going at tick 1')
+    expect((await cli(dir, ['record', '--inputs', '[[1, {}]]', '--name', 'one'])).code).toBe(0)
+    expect((await cli(dir, ['replay'])).said).toBe('All 1 plays end the same as when they were kept.')
+    // oxlint-enable no-await-in-loop
+  }
+})
+
 test('play: wrong inputs get a plain sentence, not a stack trace', async () => {
   const result = await cli(templateGame(), ['play', '--inputs', '[[0, "left"]]'])
   expect(result.code).toBe(1)

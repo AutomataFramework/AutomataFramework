@@ -13,9 +13,10 @@ import type { NamedTrait } from '../world/traits.ts'
 import type { RequiredTraits } from '../world/required-traits.ts'
 import type { SimulationHost } from '../world/host.ts'
 import type { VersionStep } from '../world/versions.ts'
-export type { VersionStep }
+import type { Json } from '../lib/json.ts'
+import type { TweenState } from '../numbers/tween-items.ts'
+export type { Json, VersionStep }
 
-export type Json = null | boolean | number | string | readonly Json[] | { readonly [key: string]: Json }
 export type PlainData<Value> = Value extends null | undefined | boolean | number | string
   ? Value
   : Value extends ((...parts: never[]) => unknown) | ReadonlyMap<unknown, unknown> | ReadonlySet<unknown> | Date
@@ -81,6 +82,24 @@ export type InputFrame = {
 }
 export type SimulationState<GameState = unknown> = Omit<State<GameState>, 'world' | 'store'> & {
   shared?: Record<string, Json>
+  /** The running scenes, in the order they started. Absent while there are none. */
+  scenes?: SceneState[]
+  tweens?: TweenState
+}
+export type SceneState = {
+  id: string
+  scene: string
+  /** The tick it started on. */
+  since: number
+  paused: boolean
+  data?: Json
+}
+export type SceneDefinition = {
+  readonly name: string
+  start?(simulation: Simulation, data: Json | undefined): void
+  /** Runs in the `update` phase while the scene is active and not paused. */
+  update?(simulation: Simulation, scene: Readonly<SceneState>): void
+  stop?(simulation: Simulation): void
 }
 type Reading = {
   readonly input: InputFrame
@@ -98,6 +117,7 @@ export type Simulation<GameState = unknown> = Reading & {
   spawn(...traits: ConfigurableTrait[]): Entity
   trigger<Payload>(event: EventKey<Payload>, payload: Payload, target?: Entity): void
   emit<Item>(effect: EffectKey<Item>, item: Item): void
+  /** Ends this run and keeps the world for the next one. See `restartSimulation`. */
   shutdown(): void
   destroy(): void
   [Symbol.dispose](): void
@@ -131,8 +151,10 @@ export type Renderer = RendererOptions & {
   ): Value | undefined
   readonly development: boolean
   shared<Value>(key: RendererKey<Value>): Value
+  /** Forgets what this run showed. What is loaded stays for the next run. */
   shutdown(): void
   destroy(): void
+  [Symbol.dispose](): void
 }
 
 export type StartSystem<GameState = unknown> = (simulation: Simulation<GameState>, options: Start) => void
@@ -189,5 +211,6 @@ export type EnginePlan = {
   readonly player?: PlayerSubject
   readonly subjects: readonly SubjectFinder[]
   readonly versions: readonly VersionStep[]
+  readonly scenes: ReadonlyMap<string, SceneDefinition>
   destroy(): void
 }

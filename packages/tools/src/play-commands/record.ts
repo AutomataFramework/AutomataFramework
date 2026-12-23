@@ -26,9 +26,10 @@ export const record = {
   async run(input: { inputs: string; name?: string | undefined; seed: number; players: number }, io: Io) {
     const code = await loadCode(io.cwd)
     if (!code.ok) return code
+    using host = code.value.host
     const runs = readRuns(io.cwd, input.inputs, input.players)
     if (!runs.ok) return runs
-    const recording = recordPlay(code.value.game, input, { game: code.value.manifest.id, build: '' }, code.value.host)
+    const recording = recordPlay(code.value.game, input, { game: code.value.manifest.id, build: '' }, host)
     for (const [ticks, inputs] of runs.value) for (let n = 0; n < ticks; n += 1) recording.push(inputs)
     const dir = join(io.cwd, 'plays')
     mkdirSync(dir, { recursive: true })

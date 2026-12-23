@@ -77,8 +77,7 @@ export function pipeline3D(options: Partial<ModernSettings3D>) {
         settings.bindProbes = options.bindProbes ?? probeBinding3D(settings.lightField)
         figure = figures3D(settings)
         meshes = sceneCommands3D(scene?.meshes ?? [], settings, neutral3D, tier === 'low')
-        history = poseHistory3D()
-        previous = undefined
+        pipeline.shutdown!()
       }
       configure(initial)
     },
@@ -142,6 +141,10 @@ export function pipeline3D(options: Partial<ModernSettings3D>) {
       currentClock.end()
     },
     targets: () => frameTargets,
+    shutdown() {
+      history = poseHistory3D()
+      previous = undefined
+    },
     close() {
       targets?.close()
       resources?.close()

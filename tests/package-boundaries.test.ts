@@ -93,6 +93,16 @@ test('package source uses public entries across package boundaries', () => {
   expect(problems).toEqual([])
 })
 
+// A bundler may pass `using` through as it is, and older versions of Safari then refuse the whole file.
+test('source that runs in a browser never declares anything with `using`', () => {
+  const nodeOnly = /^(tools|build-3d|create-automata)\//
+  const found = [...new Bun.Glob('*/src/**/*.{ts,svelte}').scanSync(packages)]
+    .map((file) => file.replaceAll('\\', '/'))
+    .filter((file) => !nodeOnly.test(file))
+    .filter((file) => /^\s*(await )?using \w+ =/m.test(readFileSync(join(packages, file), 'utf8')))
+  expect(found).toEqual([])
+})
+
 test('the public sectors kinds entry has no transitive Node imports', async () => {
   const entry = Bun.resolveSync('@automataframework/build-3d/kinds', import.meta.dirname)
   expect(entry).toBe(join(packages, 'build-3d/src/kinds.ts'))

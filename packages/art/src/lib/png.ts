@@ -1,5 +1,6 @@
-// A PNG writer: the one image format the art command writes. Node's zlib does the packing, so no PNG library.
-import { deflateSync } from 'node:zlib'
+// Node-only PNG input and output. The pixels entry works on decoded bytes.
+import type { Picture } from './picture.ts'
+import { deflateSync, inflateSync } from 'node:zlib'
 
 const table = Array.from({ length: 256 }, (_, n) => {
   let c = n
@@ -47,4 +48,117 @@ export function encodePng(width: number, height: number, rgba: Uint8Array): Uint
     at += p.length
   }
   return out
+}
+
+const distance = (value: number) => (value < 0 ? -value : value)
+function predictor(filter: number, left: number, above: number, corner: number) {
+  if (filter === 0) return 0
+  if (filter === 1) return left
+  if (filter === 2) return above
+  if (filter === 3) return Math.floor((left + above) / 2)
+  if (filter !== 4) throw Error('The PNG has an invalid row filter.')
+  const a = distance(above - corner),
+    b = distance(left - corner),
+    c = distance(left + above - 2 * corner)
+  return a <= b && a <= c ? left : b <= c ? above : corner
+}
+
+/** Reads non-interlaced eight-bit PNG files. Limit inflation before allocating the output. */
+export function decodePng(bytes: Uint8Array): Picture {
+  const data = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.length)
+  const invalid = Error('The PNG is damaged or incomplete.')
+  if (
+    data.length < 33 ||
+    data.toString('hex', 0, 8) !== '89504e470d0a1a0a' ||
+    data.readUInt32BE(8) !== 13 ||
+    data.toString('latin1', 12, 16) !== 'IHDR'
+  )
+    throw invalid
+  const width = data.readUInt32BE(16),
+    height = data.readUInt32BE(20),
+    type = data[25]!
+  const channels = [1, 0, 3, 1, 2, 0, 4][type]
+  if (!width || !height || !channels || data[26] || data[27]) throw invalid
+  if (width * height > 10_000_000) throw Error('Use a PNG with at most 10 million pixels.')
+  if (data[24] !== 8) throw Error('Save the PNG with 8 bits per channel instead of ' + data[24] + ' bits.')
+  if (data[28]) throw Error('Save the PNG without interlacing.')
+  const parts: Buffer[] = []
+  let palette: Buffer | undefined,
+    alpha: Buffer | undefined,
+    ended = false
+  for (let offset = 8; ;) {
+    if (offset + 12 > data.length) throw invalid
+    const end = offset + 8 + data.readUInt32BE(offset)
+    if (end + 4 > data.length || crc32(data.subarray(offset + 4, end)) !== data.readUInt32BE(end)) throw invalid
+    const name = data.toString('latin1', offset + 4, offset + 8),
+      part = data.subarray(offset + 8, end)
+    if (!/^[a-zA-Z]{2}[A-Z][a-zA-Z]$/.test(name)) throw invalid
+    if (parts.length && name !== 'IDAT') ended = true
+    if (name === 'IEND') {
+      if (part.length || end + 4 !== data.length || !parts.length) throw invalid
+      break
+    } else if (name === 'PLTE') {
+      if (
+        palette ||
+        alpha ||
+        parts.length ||
+        !part.length ||
+        part.length % 3 ||
+        part.length > 768 ||
+        type === 0 ||
+        type === 4
+      )
+        throw invalid
+      palette = part
+    } else if (name === 'tRNS') {
+      if (
+        alpha ||
+        parts.length ||
+        type >= 4 ||
+        (type === 3 ? !palette || !part.length || part.length > palette.length / 3 : part.length !== channels * 2)
+      )
+        throw invalid
+      alpha = part
+    } else if (name === 'IDAT') {
+      if (ended || (type === 3 && !palette)) throw invalid
+      parts.push(part)
+    } else if (offset !== 8 && /^[A-Z]/.test(name)) throw invalid
+    offset = end + 4
+  }
+  const stride = width * channels + 1
+  let rows: Buffer
+  try {
+    rows = inflateSync(Buffer.concat(parts), { maxOutputLength: stride * height })
+  } catch {
+    throw invalid
+  }
+  if (rows.length !== stride * height) throw invalid
+  const rgba = new Uint8Array(width * height * 4)
+  let output = 0
+  for (let row = 0; row < rows.length; row += stride) {
+    for (let index = row + 1; index < row + stride; index++) {
+      const left = index - channels > row
+      rows[index] =
+        rows[index]! +
+        predictor(
+          rows[row]!,
+          left ? rows[index - channels]! : 0,
+          rows[index - stride] ?? 0,
+          left ? (rows[index - stride - channels] ?? 0) : 0,
+        )
+    }
+    for (let index = row + 1; index < row + stride; index += channels) {
+      let transparent = !!alpha
+      for (let channel = 0; channel < 3; channel++) {
+        const component = channels >= 3 ? channel : 0
+        const value = type === 3 ? palette?.[3 * rows[index]! + channel] : rows[index + component]
+        if (value === undefined) throw invalid
+        rgba[output++] = value
+        if (type !== 3 && value !== alpha?.readUInt16BE(component * 2)) transparent = false
+      }
+      rgba[output++] =
+        type === 3 ? (alpha?.[rows[index]!] ?? 255) : type >= 4 ? rows[index + channels - 1]! : transparent ? 0 : 255
+    }
+  }
+  return { width, height, rgba }
 }

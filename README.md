@@ -7,7 +7,11 @@ Existing 2D packages remain available, with further 2D work on hold.
 Public packages are available on npm under the `preview` tag, including [@automataframework/core](https://www.npmjs.com/package/@automataframework/core).
 Follow along at https://automataframework.com.
 
-The code is MIT (see `LICENSE`), except `packages/art`, which is GPL-3.0-or-later because the unfake.js core it
-carries includes libimagequant. Games never load `packages/art`, and the pictures it makes are yours.
+All packages use the [MIT licence](LICENSE). The pictures you make are yours.
+
+To clean a local PNG, put a matching `hero.art.json` beside `hero.png` with
+`{ "maxColours": 16, "cell": 8 }` and run `make-art clean hero.png`. This replaces the PNG in place
+without a service call. Use `"cell": 1` for a finished picture that needs only colour and alpha cleanup.
+A generation brief can also specify `palette` as an array of `#rrggbb` colours or `"DUEL"`.
 
 For development, see [local verification](AGENTS.md#local-verification) and the [current queue](docs/queue.md).

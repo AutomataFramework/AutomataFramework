@@ -2,18 +2,19 @@ import { expect, test } from 'bun:test'
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { encodePng } from '../../../src/lib/png.ts'
 import { main } from '../../../src/bin.ts'
-import type { Cleaned } from '../../../src/features/clean/clean.ts'
+import { clean, type Cleaned } from '../../../src/features/clean/clean.ts'
 import { monthSpend, readLedger } from '../../../src/features/make/ledger.ts'
 import { type Deps, makeArt, reviewArt } from '../../../src/features/make/make.ts'
 import { MODELS } from '../../../src/features/make/models.ts'
 import { sidecarPath, sidecarProblems } from '../../../src/features/sidecar/sidecar.ts'
 
 const NOW = new Date('2026-11-27T14:00:00Z')
-const PNG = Uint8Array.from([137, 80, 78, 71, 13, 10, 26, 10, 1, 2, 3])
+const PNG = encodePng(2, 1, Uint8Array.from([1, 2, 250, 255, 9, 9, 9, 0]))
 
 /** A stand-in fal.ai: answers each model call with a picture link, and the link with `PNG`. It records every call. */
-function standIn(status = 200) {
+function standIn(status = 200, bytes = PNG) {
   const calls: { url: string; body: Record<string, unknown> }[] = []
   const fake = (async (url: string, init?: RequestInit) => {
     calls.push({ url, body: init?.body ? JSON.parse(String(init.body)) : {} })
@@ -21,7 +22,7 @@ function standIn(status = 200) {
       if (status !== 200) return new Response('no credit', { status })
       return Response.json({ images: [{ url: 'https://fal.media/made.png' }], seed: 41 })
     }
-    return new Response(PNG)
+    return new Response(new Uint8Array(bytes))
   }) as typeof fetch
   return { fake, calls }
 }
@@ -55,6 +56,7 @@ test('a brief makes a PNG with a complete sidecar, and its call is in the ledger
   const sidecar = JSON.parse(readFileSync(sidecarPath(path), 'utf8'))
   expect(sidecarProblems(sidecar)).toEqual([])
   expect(sidecar).toMatchObject({ prompt: 'a small knight, pixel art', model: MODELS.sprite.id, seed: 41, cost: 0.008 })
+  expect(sidecar).toMatchObject({ maxColours: 256, cell: 8 })
   expect(sidecar.madeAt).toBe(NOW.toISOString())
   expect(sidecar.steps).toHaveLength(3)
   expect(calls[0]?.url).toBe(`https://fal.run/${MODELS.sprite.id}`)
@@ -126,4 +128,49 @@ test('--help shows how to use it and is not a mistake; a review with no picture 
   expect(lines.join('\n')).toContain('make-art review <picture.png> --ledger')
   expect(await main(['review', '--ledger', 'l.json'], {}, (l) => lines.push(l))).toBe(1)
   expect(lines.at(-1)).toContain('make-art <brief.json> --ledger')
+})
+
+test('the cleaner must remove 2,000 colours before either generation path may write', async () => {
+  const rgba = new Uint8Array(50 * 40 * 4)
+  for (let i = 0; i < 2000; i++) rgba.set([i >> 8, i, 120, 255], 4 * i)
+  const raw = { width: 50, height: 40, rgba, scale: 1 }
+  const { dir, deps, brief } = setup(200, async () => raw)
+  deps.fetch = standIn(200, encodePng(50, 40, rgba)).fake
+  writeFileSync(brief, JSON.stringify({ name: 'hero', prompt: 'test', maxColours: 8, cell: 1 }))
+  await expect(makeArt(brief, deps)).rejects.toThrow('2000 colours')
+  expect(existsSync(join(dir, 'hero.png'))).toBe(false)
+  deps.clean = clean
+  const path = await makeArt(brief, deps)
+  expect(JSON.parse(readFileSync(sidecarPath(path), 'utf8'))).toMatchObject({ maxColours: 8, cell: 1 })
+  deps.clean = async () => raw
+  await expect(reviewArt(path, deps)).rejects.toThrow('2000 colours')
+  expect(existsSync(join(dir, 'hero.reimagined.png'))).toBe(false)
+})
+
+test('only an actual shrink can mark an ambiguous half-and-half tile as finished', async () => {
+  const { deps, brief } = setup(200, clean)
+  const rgba = new Uint8Array(128 * 128 * 4)
+  for (let i = 0; i < 128 * 128; i++) rgba.set(i % 128 < 64 ? [136, 85, 0, 255] : [0, 170, 68, 255], 4 * i)
+  deps.fetch = standIn(200, encodePng(128, 128, rgba)).fake
+  writeFileSync(
+    brief,
+    JSON.stringify({ name: 'hero', prompt: 'test', maxColours: 2, cell: 8, palette: ['#885500', '#00aa44'] }),
+  )
+  const path = await makeArt(brief, deps)
+  const bytes = readFileSync(path)
+  expect(bytes.readUInt32BE(16)).toBe(16)
+  expect(JSON.parse(readFileSync(sidecarPath(path), 'utf8'))).toMatchObject({
+    cell: 1,
+    palette: ['#885500', '#00aa44'],
+  })
+  deps.fetch = standIn(200, bytes).fake
+  deps.clean = async (png) => ({ ...(await clean(png, { maxColours: 2, cell: 1 })), scale: 8 })
+  await expect(makeArt(brief, deps)).rejects.toThrow('cell: 1')
+})
+
+test('invalid palette requests fail before a paid call', async () => {
+  const { deps, brief, calls } = setup()
+  writeFileSync(brief, JSON.stringify({ name: 'hero', prompt: 'test', palette: ['red'] }))
+  await expect(makeArt(brief, deps)).rejects.toThrow('#rrggbb')
+  expect(calls).toEqual([])
 })

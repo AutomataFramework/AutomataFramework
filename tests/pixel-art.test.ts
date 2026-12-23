@@ -1,0 +1,52 @@
+import { expect, test } from 'bun:test'
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { main } from '../packages/art/src/bin.ts'
+import { encodePng } from '../packages/art/src/lib/png.ts'
+import { prepareAsset3D } from '../packages/build-3d/src/index.ts'
+import { gate } from '../packages/tools/src/features/commands/check.ts'
+
+test('asset prepare and the build gate reject a marked 2,000-colour picture until make-art cleans it offline', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'pixel-game-'))
+  try {
+    const rgba = new Uint8Array(64 * 64 * 4)
+    for (let i = 0; i < 2000; i++) rgba.set([i >> 8, i, 128, 255], i * 4)
+    const bytes = encodePng(64, 64, rgba)
+    for (const folder of ['public', 'intake']) {
+      mkdirSync(join(root, folder))
+      writeFileSync(join(root, folder, 'item.png'), bytes)
+    }
+    const prepare = () =>
+      Promise.resolve(
+        prepareAsset3D(root, {
+          file: 'intake/item.png',
+          id: 'item',
+          class: 'decal',
+          origin: 'generated',
+          clearance: 'Cleared 2026-12-22',
+        }),
+      )
+    const publicProblems = async () => (await gate(root)).problems.filter((problem) => problem.file.includes('item.'))
+    expect(await publicProblems()).toEqual([])
+    for (const folder of ['public', 'intake'])
+      writeFileSync(join(root, folder, 'item.art.json'), JSON.stringify({ maxColours: 8, cell: 1 }))
+    expect((await publicProblems())[0]?.message).toContain('2000')
+    await expect(prepare()).rejects.toThrow('Run make-art clean intake/item.png')
+    await Promise.all(
+      ['public', 'intake'].map(async (folder) => {
+        const file = join(root, folder, 'item.png')
+        expect(await main(['clean', file], {}, () => {})).toBe(0)
+        expect(readFileSync(file)).not.toEqual(bytes)
+      }),
+    )
+    expect(await publicProblems()).toEqual([])
+    expect(await prepare()).toBe('public/textures/item')
+    writeFileSync(join(root, 'public/item.png'), bytes)
+    expect((await publicProblems())[0]?.message).toContain('2000')
+    writeFileSync(join(root, 'public/item.art.json'), '{}')
+    expect((await publicProblems())[0]?.file).toBe('public/item.art.json')
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})

@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { type Problem, parseJson } from '@automataframework/core'
+import { pixelProblems } from '../pixel-art/check.ts'
 import type { Loaded } from './words.ts'
 
 // An import of `run` from the 2d package, on one line or across a few.
@@ -20,19 +21,21 @@ function sourceFiles(dir: string, under = ''): string[] {
  * still imports it is named, with its line, and told what to write instead.
  */
 export function startProblems(cwd: string): Problem[] {
-  return sourceFiles(cwd, 'src').flatMap((path) => {
-    const text = readFileSync(join(cwd, path), 'utf8')
-    const found = runImport.exec(text)
-    if (!found) return []
-    return [
-      {
-        file: path,
-        line: text.slice(0, found.index).split('\n').length,
-        message: 'It starts the game with run, which games no longer use.',
-        fix: "Start it with startGame: import { startGame } from '@automataframework/shell', then startGame(game).",
-      },
-    ]
-  })
+  return pixelProblems(cwd, 'intake').concat(
+    sourceFiles(cwd, 'src').flatMap((path) => {
+      const text = readFileSync(join(cwd, path), 'utf8')
+      const found = runImport.exec(text)
+      if (!found) return []
+      return [
+        {
+          file: path,
+          line: text.slice(0, found.index).split('\n').length,
+          message: 'It starts the game with run, which games no longer use.',
+          fix: "Start it with startGame: import { startGame } from '@automataframework/shell', then startGame(game).",
+        },
+      ]
+    }),
+  )
 }
 
 type FlowState = { play?: unknown; hud?: unknown; screen?: string; on?: Record<string, unknown> }

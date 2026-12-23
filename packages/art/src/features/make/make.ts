@@ -1,23 +1,32 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
 import { encodePng } from '../../lib/png.ts'
-import { UNFAKE, type Cleaned } from '../clean/clean.ts'
-import { DUEL_SOURCE } from '../palette/duel.ts'
-import { toPalette } from '../palette/palette.ts'
+import { checkedMark, UNFAKE, type Cleaned } from '../clean/clean.ts'
+import { DUEL } from '../palette/duel.ts'
+import { validateRequest } from '../../pixels/request.ts'
+import type { PixelArtRequest } from '../../pixels/index.ts'
 import { type Sidecar, writeSidecar } from '../sidecar/sidecar.ts'
 import { falPicture, type Outside } from './fal.ts'
 import { addLine, checkSpend } from './ledger.ts'
 import { MODELS, SIZE } from './models.ts'
 
 /** A brief: what to draw. `folder` is where the picture goes, next to the brief when left out. */
-export type Brief = { name: string; prompt: string; seed?: number; folder?: string }
+export type Brief = {
+  name: string
+  prompt: string
+  seed?: number
+  folder?: string
+  maxColours?: number
+  palette?: 'DUEL' | readonly string[]
+  cell?: number
+}
 
-/** Everything outside the code, handed in, so tests stand in for fal.ai, the browser, the clock and chance. */
+/** Everything outside the code, handed in, so tests stand in for fal.ai, the cleaner, the clock and chance. */
 export type Deps = Outside & {
   ledger: string
   now: () => Date
   seed: () => number
-  clean: (png: Uint8Array) => Promise<Cleaned>
+  clean: (png: Uint8Array, request: PixelArtRequest) => Promise<Cleaned>
 }
 
 function readBrief(path: string): Brief {
@@ -50,9 +59,16 @@ async function paidCall<Value>(
   }
 }
 
-/** Makes one picture from a brief: fal.ai, then unfake.js, then the DUEL palette. Gives back the picture's path. */
+/** Makes one picture from a brief: fal.ai, then the pixel-art pipeline. Gives back the picture's path. */
 export async function makeArt(briefPath: string, deps: Deps): Promise<string> {
   const brief = readBrief(briefPath)
+  const palette = brief.palette === 'DUEL' ? DUEL.map((value) => '#' + value) : brief.palette
+  const request = {
+    maxColours: brief.maxColours ?? 256,
+    ...(palette !== undefined ? { palette } : {}),
+    ...(brief.cell !== undefined ? { cell: brief.cell } : {}),
+  }
+  validateRequest(request)
   const { id, cost } = MODELS.sprite
   const seed = brief.seed ?? deps.seed()
   return paidCall(deps, id, cost, brief.name, async () => {
@@ -63,21 +79,22 @@ export async function makeArt(briefPath: string, deps: Deps): Promise<string> {
       output_format: 'png',
       enable_prompt_expansion: false,
     })
-    const cleaned = await deps.clean(made.png)
-    const picture = toPalette(cleaned)
+    const picture = await deps.clean(made.png, request)
+    const mark = checkedMark(made.png, picture, request)
     const folder = brief.folder ?? '.'
     mkdirSync(folder, { recursive: true })
     const path = join(folder, `${brief.name}.png`)
     writeFileSync(path, encodePng(picture.width, picture.height, picture.rgba))
     writeSidecar(path, {
+      ...mark,
       prompt: brief.prompt,
       model: id,
       seed: made.seed,
       madeAt: deps.now().toISOString(),
       steps: [
         `fal.ai ${id}, ${SIZE} by ${SIZE}`,
-        `unfake.js ${UNFAKE.commit.slice(0, 7)}: ${cleaned.scale} times too big, made ${picture.width} by ${picture.height}`,
-        `DUEL palette (${DUEL_SOURCE})`,
+        `unfake.js ${UNFAKE.commit.slice(0, 7)}: ${picture.scale} times too big, made ${picture.width} by ${picture.height}`,
+        `At most ${mark.maxColours} colours`,
       ],
       cost,
     })
@@ -104,15 +121,18 @@ export async function reviewArt(picturePath: string, deps: Deps, prompt = REIMAG
       enable_prompt_expansion: false,
     })
     const path = join(dirname(picturePath), `${name}.reimagined.png`)
-    writeFileSync(path, made.png)
+    const request = { maxColours: 256 }
+    const picture = await deps.clean(made.png, request)
     const sidecar: Sidecar = {
+      ...checkedMark(made.png, picture, request),
       prompt,
       model: id,
       seed: made.seed,
       madeAt: deps.now().toISOString(),
-      steps: [`fal.ai ${id}, from ${basename(picturePath)}`],
+      steps: [`fal.ai ${id}, from ${basename(picturePath)}`, 'Cleaned to at most 256 colours'],
       cost,
     }
+    writeFileSync(path, encodePng(picture.width, picture.height, picture.rgba))
     writeSidecar(path, sidecar)
     return path
   })

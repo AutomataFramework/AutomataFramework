@@ -6,7 +6,7 @@
     "perf": "error"
   },
   "jsPlugins": ["./scripts/lint-full-words.ts"],
-  "ignorePatterns": ["packages/*/vendor/**", "packages/shell/compiled/**"],
+  "ignorePatterns": ["packages/*/vendor/**", "packages/art/src/pixels/unfake/**", "packages/shell/compiled/**"],
   "overrides": [
     {
       "files": ["packages/**"],

@@ -1,7 +1,8 @@
+import type { PixelArtMark } from '../../pixels/index.ts'
 import { writeFileSync } from 'node:fs'
 
 /** What made a picture, kept beside it as `<name>.art.json`, so it can be made again or traced. */
-export type Sidecar = {
+export type Sidecar = Partial<PixelArtMark> & {
   prompt: string
   model: string
   seed: number

@@ -64,6 +64,9 @@ importers:
       '@automataframework/3d':
         specifier: workspace:*
         version: link:../3d
+      '@automataframework/art':
+        specifier: workspace:*
+        version: link:../art
       '@automataframework/core':
         specifier: workspace:*
         version: link:../core
@@ -305,6 +308,9 @@ importers:
 
   packages/tools:
     dependencies:
+      '@automataframework/art':
+        specifier: workspace:*
+        version: link:../art
       '@automataframework/core':
         specifier: workspace:*
         version: link:../core

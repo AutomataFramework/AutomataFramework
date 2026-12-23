@@ -46,6 +46,7 @@ test('RST-91 Node and Bun produce identical pixels and PNG bytes', () => {
     import { registerHooks } from 'node:module'
     import { jpeg, modes } from './fixture.ts'
     registerHooks({resolve(name,context,next) {
+      if(name==='@automataframework/art/pixels')return next(new URL('../../art/src/pixels/index.ts',import.meta.url).href,context)
       return next(name === '@automataframework/core' ? new URL('../../core/src/index.ts',import.meta.url).href : name, context)
     }})
     const { decodeJpeg, writePng } = await import('../src/index.ts')

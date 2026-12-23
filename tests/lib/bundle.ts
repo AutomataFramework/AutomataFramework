@@ -9,6 +9,7 @@ const packages = fileURLToPath(new URL('../../packages/', import.meta.url))
 const ownSource: Plugin = {
   name: 'own-source',
   resolveId(id) {
+    if (id === '@automataframework/art/pixels') return `${packages}art/src/pixels/index.ts`
     const extension = /^@automataframework\/extensions\/(.+)$/.exec(id)
     if (extension) return `${packages}extensions/src/entries/${extension[1]}.ts`
     const own = /^@automataframework\/([^/]+)(?:\/(browser|scene|kit|draw|kinds))?$/.exec(id)

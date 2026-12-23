@@ -1,5 +1,6 @@
 {
   "compilerOptions": {
+    "allowJs": true,
     "target": "es2024",
     "module": "nodenext",
     "moduleResolution": "nodenext",
@@ -13,6 +14,7 @@
     "skipLibCheck": true,
     "types": ["node", "bun"],
     "paths": {
+      "@automataframework/art/pixels": ["./packages/art/src/pixels/index.ts"],
       "@automataframework/worlds": ["./packages/worlds/src/index.ts"],
       "@automataframework/worlds/play": ["./packages/worlds/src/play.ts"],
       "@automataframework/physics": ["./packages/physics/src/index.ts"],

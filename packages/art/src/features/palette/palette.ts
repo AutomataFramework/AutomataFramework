@@ -1,7 +1,8 @@
 import { DUEL } from './duel.ts'
 
 /** A picture as its size and its pixels, four bytes (red, green, blue, alpha) each. */
-export type Picture = { width: number; height: number; rgba: Uint8Array }
+import type { Picture } from '../../lib/picture.ts'
+export type { Picture }
 
 /** Below this alpha a pixel is see-through; at or above it, solid. Pixel art has no half-clear pixels. */
 const SOLID = 128

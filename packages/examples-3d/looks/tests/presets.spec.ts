@@ -73,11 +73,12 @@ for (const backend of ['webgl2', 'webgpu']) {
       expect(chip.right).toBeLessThan(640)
     }
     await button('Splat').tap()
-    await expect(page.getByRole('group', { name: 'Body: Splat' })).toBeVisible()
+    await expect(page.getByRole('group', { name: 'Body: Splat' })).toBeVisible({ timeout: 30000 })
     // Sample the touch release before using the keyboard binding for the same action.
-    await page.evaluate(() => new Promise(requestAnimationFrame))
+    const pressed = await page.evaluate(() => window['__automata'].state().tick)
+    await page.waitForFunction((tick) => window['__automata'].state().tick > tick, pressed)
     await page.keyboard.press('v')
-    await expect(page.getByRole('group', { name: 'Body: Mesh' })).toBeVisible()
+    await expect(page.getByRole('group', { name: 'Body: Mesh' })).toBeVisible({ timeout: 30000 })
     async function sample() {
       return page.evaluate(async () => {
         const { stage, read } = (globalThis as Host)['__automata3D']
@@ -108,7 +109,9 @@ for (const backend of ['webgl2', 'webgpu']) {
     }
     async function changeSky(mood: string) {
       await button('Sky').tap()
-      await expect(page.getByRole('group', { name: 'Sky: ' + mood[0]!.toUpperCase() + mood.slice(1) })).toBeVisible()
+      await expect(page.getByRole('group', { name: 'Sky: ' + mood[0]!.toUpperCase() + mood.slice(1) })).toBeVisible({
+        timeout: 30000,
+      })
     }
     async function check() {
       const day = await sample()

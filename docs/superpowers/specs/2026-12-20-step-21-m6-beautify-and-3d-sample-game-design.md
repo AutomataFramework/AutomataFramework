@@ -42,10 +42,10 @@ Checked on 2026-12-20 against the repository at the base commit and the five mer
 
 | Fact | Where |
 |---|---|
-| A surface writes `lit` into the colour target's alpha with one sum, `ambient + (1 - ambient) * max(dot(normal, sun), 0)`, in GLSL and in WGSL | `packages/3d/src/features/mesh-surface/mesh.ts` |
-| `Light3D` is `{ sunDirection3D, ambient }`, and `Surface3D.draw` takes one for each draw | `packages/3d/src/features/surfaces/surfaces.ts` |
-| The draw pool keeps one light a frame, `sunlight` unless `light3D` is called | `packages/3d/src/features/draw/draw.ts` |
-| `readTargets` packs depth into a spare `RGBA8` target, 24 bits, red lowest, and `unpack3D` reads it | `packages/3d/src/features/backend/backend.ts` |
+| A surface writes `lit` into the colour target's alpha with one sum, `ambient + (1 - ambient) * max(dot(normal, sun), 0)`, in GLSL and in WGSL | `packages/3d/src/surfaces/mesh.ts` |
+| `Light3D` is `{ sunDirection3D, ambient }`, and `Surface3D.draw` takes one for each draw | `packages/3d/src/surfaces/surfaces.ts` |
+| The draw pool keeps one light a frame, `sunlight` unless `light3D` is called | `packages/3d/src/draw/draw.ts` |
+| `readTargets` packs depth into a spare `RGBA8` target, 24 bits, red lowest, and `unpack3D` reads it | `packages/3d/src/gpu/backend.ts` |
 | Neither backend asks for an extension | a search of `packages/3d/src` for `getExtension` finds nothing |
 | `LinkCheck` is `{ kind, locate(file, lineOf), problems({ manifest, files }) }` and returns `Problem[]` | `packages/core/src/features/extensions/extensions.ts` |
 | Core's seeded generator is `random(state)`, which moves `state.seed`. A second copy, `seededRandom(seed)`, sits in the sound feature, is used by `audio.ts` alone and is not exported | `packages/core/src/features/game/random.ts`, `audio/voices.ts`, `audio/audio.ts` |

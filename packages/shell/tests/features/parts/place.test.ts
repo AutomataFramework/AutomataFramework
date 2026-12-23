@@ -62,6 +62,16 @@ test('with no room above the controls for pop-ups this tall, they go in a column
   })
 })
 
+test('Bigger text gives the column the full space between the six buttons and stick, less normal margins', () => {
+  const controls = [box(27, 109, 78, 78), box(355, 72, 60, 60), box(470, 41, 60, 60)]
+  expect(popupsPlace(sideways, controls, { wanted: 575, least: 354, gap: 15.47, high: 123 })).toEqual({
+    centre: 230,
+    width: 226,
+    bottom: 15.47,
+    side: 250,
+  })
+})
+
 test('a stage away from the page corner gives the same place, counted from the stage', () => {
   const moved = box(100, 50, 640, 212)
   const controls = [box(145, 158, 103, 103), box(637, 158, 78, 78)]

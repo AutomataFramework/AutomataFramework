@@ -10,7 +10,7 @@ type Browser = typeof globalThis & {
   passes: string[]
   button: number
   __automata: {
-    state(): { game: { progress: number; yaw: number; splat: boolean } }
+    state(): { tick: number; game: { progress: number; yaw: number; splat: boolean } }
     screen(): string
     graphics(): { level: number }
   }
@@ -25,6 +25,8 @@ type Browser = typeof globalThis & {
     renderer(): string
   }
 }
+// Cover browser context setup too. A timeout set inside the gallery starts after setup.
+test.describe.configure({ timeout: 360000 })
 test.use({
   browserName: 'chromium',
   hasTouch: true,
@@ -104,7 +106,6 @@ async function bayColours(page: Page) {
 }
 for (const backend of ['webgl2', 'webgpu'])
   test(`Modern gallery ${backend}`, async ({ page, browser }, info) => {
-    test.setTimeout(360000)
     page.setDefaultTimeout(60000)
     const folder = info.outputPath('modern')
     await buildModern(folder)
@@ -359,7 +360,20 @@ for (const backend of ['webgl2', 'webgpu'])
       await changeMood('dusk')
       expect((await terraceSample()).sum).not.toBe(day.sum)
       await changeMood('night')
-      const night = await terraceSample()
+      // WebGPU blends the previous mood into the next frames. Wait for both static
+      // patches to stop changing before comparing them, independently of the limits below.
+      let night = await terraceSample()
+      if (backend === 'webgpu')
+        await expect
+          .poll(
+            async () => {
+              const previous = night
+              night = await terraceSample()
+              return night.chest === previous.chest && night.floor === previous.floor
+            },
+            { timeout: 60000 },
+          )
+          .toBe(true)
       expect(night.sum).toBeLessThan(day.sum)
       expect(night.chest).toBeLessThan(day.chest / 4)
       expect(night.chest).toBeLessThan(3 * night.floor)
@@ -372,8 +386,12 @@ for (const backend of ['webgl2', 'webgpu'])
     await button('Splat').tap()
     await page.waitForFunction(() => (globalThis as Browser)['__automata'].state().game.splat)
     expect((await sample()).count).toBeGreaterThan(50)
-    await page.keyboard.press('t')
-    if (backend === 'webgpu') await expect.poll(tierName).toBe('high')
+    // The game samples tier changes on update. A shader compile can hold up that tick.
+    await page.keyboard.down('t')
+    const pressed = await page.evaluate(() => (globalThis as Browser)['__automata'].state().tick)
+    await page.waitForFunction((tick) => (globalThis as Browser)['__automata'].state().tick > tick, pressed)
+    await page.keyboard.up('t')
+    if (backend === 'webgpu') await expect.poll(tierName, { timeout: 60000 }).toBe('high')
     expect((await sample()).count).toBeGreaterThan(50)
     if (info.project.name === 'computer' && backend === 'webgpu') {
       await passes('high', [0, 0, 0, 0, 4])
@@ -391,7 +409,7 @@ for (const backend of ['webgl2', 'webgpu'])
         await new Promise(requestAnimationFrame)
       }, index)
     await pad(2)
-    await expect.poll(tierName).toBe('low')
+    await expect.poll(tierName, { timeout: 60000 }).toBe('low')
     await pad(-1)
     if (info.project.name === 'computer') {
       if (backend === 'webgpu') await passes('low', [0, 2])

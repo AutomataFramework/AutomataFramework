@@ -7,7 +7,7 @@ import { dirname, extname, join, normalize } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { svelte } from '@sveltejs/vite-plugin-svelte'
 import tailwindcss from '@tailwindcss/vite'
-import { build, type Alias } from 'vite'
+import { build, type Alias, type Plugin } from 'vite'
 import { debugAliases } from '../../vite.config.ts'
 import { automata } from '../../src/vite.ts'
 
@@ -76,7 +76,11 @@ export async function buildGame(
     configFile: configFile ?? false,
     ...(configFile ? {} : { base: './' }),
     logLevel: 'silent',
-    plugins: [tailwindcss(), ...(configFile ? [] : [svelte(), automata()])],
+    plugins: [
+      tailwindcss(),
+      ...(configFile ? [] : [svelte(), automata()]),
+      process.env.AUTOMATA_CHARACTERIZE === '1' && characterization,
+    ],
     resolve: {
       alias: [
         ...debugAliases,
@@ -98,6 +102,27 @@ export async function buildGame(
     },
     build: { outDir, emptyOutDir: true },
   })
+}
+
+// Only the recorder's private build hands the loaded game to a fixed tick driver before the shell starts its loop.
+const characterization: Plugin = {
+  name: 'characterization',
+  enforce: 'pre',
+  transform(source, id) {
+    if (!id.endsWith('/shell/src/start/start.ts')) return
+    const anchor = 'const graphics = stageGraphics('
+    if (!source.includes(anchor)) throw Error('Cannot find the loaded stage for characterization')
+    return (
+      `import { newState, step } from '@automataframework/core'\n` +
+      source.replace(
+        anchor,
+        `
+      Object.assign(window, { corpus: { game, stage, first, newState, step, hashState, run: job => provide(setup.own, job) } })
+      return
+      ${anchor}`,
+      )
+    )
+  },
 }
 
 /** Only journey copies get long rounds. The preview plays the original levels, and live edits need formatted JSON. */

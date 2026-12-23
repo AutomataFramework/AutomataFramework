@@ -228,7 +228,7 @@ export function makeRun<GameState>(
       status = 'running'
       try {
         store.start()
-        schedule.onStart.run(view, undefined, simulation, start)
+        schedule.onStart.run(view, undefined, undefined, simulation, start)
 
         finish()
       } finally {
@@ -239,7 +239,7 @@ export function makeRun<GameState>(
       betweenTicks()
       status = 'running'
       try {
-        schedule.onTick.run(view, undefined, simulation)
+        schedule.onTick.run(view, undefined, undefined, simulation)
         state.tick++
         finish()
       } finally {

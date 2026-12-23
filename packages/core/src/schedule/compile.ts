@@ -1,3 +1,4 @@
+import type { SimulationHost } from '../world/host.ts'
 import { ordered, synchronous } from './system-groups.ts'
 
 export type ScheduleName = 'onStart' | 'onTick' | 'onPrepare' | 'onDraw'
@@ -52,19 +53,33 @@ export function compile<Arguments extends unknown[], View>(
   const groups = ordered(name, entries)
   return {
     order: Object.freeze(groups.map((entry) => entry.label)),
-    run(view: View, check: ((name: string) => void) | undefined, ...args: Arguments) {
+    /** Pass `timing` for a frame only. `runGroup` already times the tick's groups. */
+    run(
+      view: View,
+      check: ((name: string) => void) | undefined,
+      timing: SimulationHost['timing'] | undefined,
+      ...args: Arguments
+    ) {
+      const { clock, times } = timing ?? {}
+      let total = 0
       for (const entry of groups) {
+        let enabled = true
         if (entry.when) {
-          const enabled = entry.when(view)
+          enabled = entry.when(view)
           synchronous(enabled, entry.label)
           check?.(entry.label)
-          if (!enabled) continue
         }
-        for (const { system, label } of entry.systems) {
+        let spent = 0
+        for (const { system, label } of enabled ? entry.systems : []) {
+          const begun = clock?.() ?? 0
           synchronous(system(...args), label)
+          if (clock) spent += clock() - begun
           check?.(label)
         }
+        if (clock) times?.sets.set(`${name}/${entry.label}`, spent)
+        total += spent
       }
+      if (clock && groups.length > 0) times?.groups.set(name, total)
     },
   }
 }

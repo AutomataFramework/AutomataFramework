@@ -115,8 +115,8 @@ export function renderFrame(
       throw Error(`"${name}" changed the simulation while drawing. Move the change to onTick.`)
   }
 
-  onPrepare.run(view, checking ? unchanged : undefined, view, renderer)
-  onDraw.run(view, checking ? unchanged : undefined, renderer)
+  onPrepare.run(view, checking ? unchanged : undefined, own.timing, view, renderer)
+  onDraw.run(view, checking ? unchanged : undefined, own.timing, renderer)
   if (legacyDraw && game.systems?.draw)
     runGroup(game.systems, 'draw', simulation.state as State<unknown>, own.seen, simulation)
 }

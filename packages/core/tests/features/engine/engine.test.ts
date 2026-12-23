@@ -8,6 +8,7 @@ import {
   step,
   openRenderer,
   drawFrame,
+  timeSystems,
   rendererShared,
   hashState,
   serialize,
@@ -374,5 +375,42 @@ test('a renderer opening failure stops resources and a rejected system fails syn
   await expect(openRenderer(plan, { parent })).rejects.toThrow('no device')
   expect(stopped).toBe(1)
   expect(() => createSimulation(plan, content, start)).toThrow(/promise/)
+  plan.destroy()
+})
+
+test('with a clock, each group and system set of a frame is timed for ?debug', async () => {
+  let now = 0
+  let times: ReturnType<typeof timeSystems> | undefined
+  const { plan, content } = await createEngine()
+    .systems({
+      onStart: [(simulation) => void (times = timeSystems(() => (now += 1), hostOf(simulation.state)))],
+      onPrepare: [group('two', [left, right]), group('off', [left], { when: () => false })],
+      onDraw: [group('present', [left])],
+    })
+    .build()
+  const renderer = await openRenderer(plan, { parent })
+  const simulation = createSimulation(plan, content, start)
+  drawFrame(simulation, renderer)
+  expect([...times!().sets]).toEqual([
+    ['onPrepare/two', 2],
+    ['onPrepare/off', 0],
+    ['onDraw/present', 1],
+  ])
+  expect([...times!().groups]).toEqual([
+    ['onPrepare', 2],
+    ['onDraw', 1],
+  ])
+  plan.destroy()
+})
+
+test('a frame with no systems adds no row to the ?debug times', async () => {
+  const { plan, content } = await createEngine()
+    .systems({ onPrepare: [group('two', [left])] })
+    .build()
+  const renderer = await openRenderer(plan, { parent })
+  const simulation = createSimulation(plan, content, start)
+  const times = timeSystems(() => 0, hostOf(simulation.state))
+  drawFrame(simulation, renderer)
+  expect([...times().groups.keys()]).toEqual(['onPrepare'])
   plan.destroy()
 })

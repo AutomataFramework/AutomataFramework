@@ -243,7 +243,8 @@ test('C6 and C16: ?debug shows the entity count, each group’s time and each se
   expect(lines).toMatch(
     new RegExp(
       `^time start ${time}${set('spawn')}\ntime update ${time}${set('music')}${set('move')}${set('catch stars')}` +
-        `${set('clock')}\ntime late ${time}${set('end')}\ntime draw ${time}${set('draw things 2D')}${set('draw players')}$`,
+        `${set('clock')}\ntime late ${time}${set('end')}\ntime onPrepare ${time}${set('begin 2D')}${set('onPrepare 1')}` +
+        `${set('draw entities 2D')}${set('draw players')}\ntime onDraw ${time}${set('present 2D')}$`,
       'm',
     ),
   )

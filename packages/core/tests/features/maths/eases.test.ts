@@ -37,22 +37,20 @@ test('tween is lerp of the eased share, linear when no ease is named', () => {
 })
 
 // A trig, power or log call may differ in its last digit between browser engines, which would split a replay.
-const helperFolders = ['maths', 'timers', 'state-machine', 'hints']
 const forbidden = /Math\.(sin|cos|tan|pow|exp|log|hypot|random)\b|\*\*|Date\.now|performance\.now|new Date/
 
 const withoutComments = (text: string): string =>
   text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1')
 
-const features = join(import.meta.dir, '../../../src/features')
-function sources(folder: string): string[] {
-  const dir = join(features, folder)
-  return readdirSync(dir).map((name) => join(dir, name))
-}
+const source = join(import.meta.dir, '../../../src')
 
 test('no helper uses a trig, power, log or hypot call, `**`, Math.random or a clock', () => {
-  // The dice live beside `random` in `game/random.ts`.
-  const found = [...helperFolders.flatMap(sources), join(features, 'game/random.ts')].flatMap((file) =>
-    [...withoutComments(readFileSync(file, 'utf8')).matchAll(new RegExp(forbidden, 'g'))].map((m) => [file, m[0]]),
+  const helpers = readdirSync(join(source, 'numbers')).map((file) => 'numbers/' + file)
+  const found = [...helpers, 'requests/hints.ts', 'runtime/random.ts'].flatMap((file) =>
+    [...withoutComments(readFileSync(join(source, file), 'utf8')).matchAll(new RegExp(forbidden, 'g'))].map((m) => [
+      file,
+      m[0],
+    ]),
   )
   expect(found).toEqual([])
 })

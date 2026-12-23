@@ -1,1 +1,1 @@
-export { mapsUi } from '../../features/ui-map-screen/entry.ts'
+export { mapsUi } from '../../ui-map/entry.ts'

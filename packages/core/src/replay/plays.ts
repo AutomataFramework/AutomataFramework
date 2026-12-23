@@ -1,0 +1,121 @@
+import { context } from '../world/context.ts'
+import { type Game, type Inputs, type Start, type State, newState } from '../runtime/game.ts'
+import { startingPlayers } from '../runtime/players.ts'
+import { step } from '../runtime/tick.ts'
+import { upgrade } from '../content/upgrade.ts'
+import { hashState } from './hash.ts'
+
+/** Every input a player made, in runs of the same inputs, and where the play ended: enough to play it again exactly. */
+export type Play = {
+  format: 1
+  id: string
+  game: string
+  build: string
+  seed: number
+  players: number
+  here?: number[]
+  /** For a game in episodes: the episode played, and what the one before handed on. Left out when there is none. */
+  episode?: string
+  carried?: unknown
+  plus?: Start['plus']
+  runs: [ticks: number, inputs: Inputs][]
+  end: { tick: number; hash: string }
+}
+
+/** Inputs in runs: how many ticks in a row had the same inputs, and what they were. */
+export type Runs = Play['runs']
+
+/**
+ * Adds each tick's inputs to `runs`, as a copy, lengthening the last run when they are the same (the one run helper a
+ * `Play` and a round share). Gives back the copy, which is what the game is handed.
+ */
+export function addingRuns(runs: Runs = []): { runs: Runs; add(inputs: Inputs): Inputs } {
+  let lastText = JSON.stringify(runs.at(-1)?.[1])
+  return {
+    runs,
+    add(inputs) {
+      const copy = structuredClone(inputs)
+      const text = JSON.stringify(copy)
+      const last = runs[runs.length - 1]
+      if (last && text === lastText) last[0] += 1
+      else runs.push([1, copy])
+      lastText = text
+      return copy
+    },
+  }
+}
+
+/** Steps `state` through `runs`, each tick with a copy of its inputs, stopping after `most` ticks. */
+export function playRuns<GameState>(
+  game: Game<GameState>,
+  state: State<GameState>,
+  runs: Runs,
+  most = Number.POSITIVE_INFINITY,
+): State<GameState> {
+  let played = 0
+  let next = state
+  for (const [ticks, inputs] of runs) {
+    for (let n = 0; n < ticks && played < most; n += 1, played += 1) next = step(game, next, structuredClone(inputs))
+  }
+  return next
+}
+
+export function playOf(start: Start, about: { game: string; build: string }, runs: Runs, end: Play['end']): Play {
+  return {
+    format: 1,
+    id: `play-${start.seed}`,
+    ...about,
+    seed: start.seed,
+    players: start.players,
+    ...(start.here ? { here: [...start.here] } : {}),
+    ...(start.episode === undefined ? {} : { episode: start.episode }),
+    ...(start.plus && { plus: structuredClone(start.plus) }),
+    ...(start.carried === undefined ? {} : { carried: structuredClone(start.carried) }),
+    runs: structuredClone(runs),
+    end,
+  }
+}
+
+/** `about` says which game and build made the play; a replay in CI uses it to find the right one. */
+export function recordPlay<GameState>(
+  game: Game<GameState>,
+  start: Start,
+  about: { game: string; build: string } = { game: '', build: '' },
+): { push(inputs: Inputs): State<GameState>; finish(): Play } {
+  let state = newState(game, start)
+  const begun = startingPlayers(start)
+  const { runs, add } = addingRuns()
+  return {
+    push(inputs) {
+      state = step(game, state, add(inputs))
+      return state
+    },
+    finish: () => playOf(begun, about, runs, { tick: state.tick, hash: hashState(state) }),
+  }
+}
+
+/** Plays the recording again from its seed. `same` says the end is the very one it was recorded with. */
+export function replayPlay<GameState>(
+  game: Game<GameState>,
+  play: Play,
+): { state: State<GameState>; hash: string; same: boolean } {
+  const upgraded = upgrade('play', play)
+  const file = (upgraded.ok ? upgraded.value : play) as Play
+  const begun: Start = { players: file.players, seed: file.seed }
+  if (file.here !== undefined) begun.here = file.here
+  if (file.episode !== undefined) begun.episode = file.episode
+  if (file.plus) begun.plus = structuredClone(file.plus)
+  if (file.carried !== undefined) begun.carried = structuredClone(file.carried)
+  const own = context()
+  const wasReplaying = own.replaying
+  own.replaying = true
+  try {
+    const begunState = newState(game, begun)
+    if (!upgraded.ok) return { state: begunState, hash: '', same: false }
+    const state = playRuns(game, begunState, file.runs)
+    const hash = hashState(state)
+    return { state, hash, same: hash === file.end.hash && state.tick === file.end.tick }
+  } finally {
+    if (!wasReplaying) delete own.replaying
+  }
+}

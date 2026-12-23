@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { clean } from '../../../src/features/clean/clean.ts'
+import { clean } from '../../../src/make/clean/clean.ts'
 import { decodePng } from '../../../src/lib/png.ts'
 
 // Each native-size strip holds the old cleaner's result at 8bc0560a,

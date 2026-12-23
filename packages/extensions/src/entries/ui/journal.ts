@@ -1,1 +1,1 @@
-export { journalUi } from '../../features/ui-journal/entry.ts'
+export { journalUi } from '../../ui-journal/entry.ts'

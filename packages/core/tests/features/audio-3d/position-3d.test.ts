@@ -76,7 +76,7 @@ test('CAM-48 each context gives its listener once', () => {
 })
 
 test('CAM-46 a game lift overrides the computed lift in queued marks', async () => {
-  const { createAudio } = await import('../../../src/features/audio/audio.ts')
+  const { createAudio } = await import('../../../src/audio/audio.ts')
   const original = Object.getOwnPropertyDescriptor(globalThis, 'AudioContext')
   class RecordingAudio {
     state = 'running'

@@ -1,1 +1,1 @@
-export * from '../features/sequences/entry.ts'
+export * from '../sequences/entry.ts'

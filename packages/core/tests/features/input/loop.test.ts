@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import { type Game, type Inputs, type State, hashState, isDown, newState, step } from '../../../src/index.ts'
-import { type LoopEnv, startLoop } from '../../../src/features/input/loop.ts'
+import { type LoopEnv, startLoop } from '../../../src/input/loop.ts'
 
 function fakeEnv() {
   let callback: ((time: number) => void) | undefined

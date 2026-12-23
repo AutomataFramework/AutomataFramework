@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
-import { parseJson } from '../../../src/features/content/locate.ts'
-import { sayAll } from '../../../src/features/content/say.ts'
+import { parseJson } from '../../../src/kinds/locate.ts'
+import { sayAll } from '../../../src/kinds/say.ts'
 import { type Controls, coreKinds, defaultBindings } from '../../../src/index.ts'
 
 const controls: Controls = {

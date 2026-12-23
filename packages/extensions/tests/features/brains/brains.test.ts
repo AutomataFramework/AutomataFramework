@@ -233,8 +233,8 @@ test('brain files check hours, references, ids, whole scores, rule conditions an
 })
 
 test('life, levels, goals and brains use deterministic arithmetic', () => {
-  for (const feature of ['life', 'levels', 'goals', 'brains']) {
-    const folder = join(import.meta.dir, '../../../src/features', feature)
+  for (const domain of ['levels', 'journal', 'brains']) {
+    const folder = join(import.meta.dir, '../../../src', domain)
     for (const file of readdirSync(folder))
       expect(readFileSync(join(folder, file), 'utf8')).not.toMatch(
         /Math\.(hypot|a?sin|a?cos|a?tan|pow|random)|Date\.now/,

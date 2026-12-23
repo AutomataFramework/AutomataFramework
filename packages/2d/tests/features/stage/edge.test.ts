@@ -1,7 +1,7 @@
 // Step 10c criterion 3: the soft copy of the game's picture behind it, where a way does not grow. A fake canvas: the
 // copy's size, its pace, a canvas that cannot be read, and where it is shown.
 import { expect, test } from 'bun:test'
-import { type FillCanvas, coverOf, edgeFill2D } from '../../../src/features/stage/edge.ts'
+import { type FillCanvas, coverOf, edgeFill2D } from '../../../src/stage/edge.ts'
 
 type Call = [string, ...unknown[]]
 

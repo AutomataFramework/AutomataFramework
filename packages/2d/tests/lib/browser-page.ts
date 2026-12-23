@@ -18,11 +18,11 @@ const coreBundle = (): Promise<string> => (core ??= bundle(coreEntry))
 
 /** Everything a test reaches by name, on `window.two`, with one renderer started at `width` by `height`. */
 type Two = {
-  renderer: typeof import('../../src/features/renderer/renderer.ts')
-  sprites: typeof import('../../src/features/sprites/sprites.ts')
-  shapes: typeof import('../../src/features/shapes/shapes.ts')
-  text: typeof import('../../src/features/text/text.ts')
-  stats: typeof import('../../src/features/frame-count/frame-count.ts')
+  renderer: typeof import('../../src/renderer/renderer.ts')
+  sprites: typeof import('../../src/draw/sprites.ts')
+  shapes: typeof import('../../src/draw/shapes.ts')
+  text: typeof import('../../src/draw/text.ts')
+  stats: typeof import('../../src/renderer/frame-count.ts')
   /** Draws what is on the canvas right now into a 2D canvas and reads one pixel, as [r, g, b]. Call it in the same
    * task as `present()`: the browser clears a WebGL canvas once it has shown it. */
   pixel(x: number, y: number): [number, number, number]
@@ -50,11 +50,11 @@ export async function openTwoDPage(page: Page, width = 200, height = 120): Promi
   await page.evaluate(
     async ({ w, h }: { w: number; h: number }) => {
       const [renderer, sprites, shapes, text, stats] = await Promise.all([
-        import(`${'/src/features/renderer/renderer.ts'}`),
-        import(`${'/src/features/sprites/sprites.ts'}`),
-        import(`${'/src/features/shapes/shapes.ts'}`),
-        import(`${'/src/features/text/text.ts'}`),
-        import(`${'/src/features/frame-count/frame-count.ts'}`),
+        import(`${'/src/renderer/renderer.ts'}`),
+        import(`${'/src/draw/sprites.ts'}`),
+        import(`${'/src/draw/shapes.ts'}`),
+        import(`${'/src/draw/text.ts'}`),
+        import(`${'/src/renderer/frame-count.ts'}`),
       ])
       const canvas = document.createElement('canvas')
       document.body.append(canvas)

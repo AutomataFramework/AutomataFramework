@@ -1,1 +1,1 @@
-export { itemsUi } from '../../features/ui-items/entry.ts'
+export { itemsUi } from '../../ui-items/entry.ts'

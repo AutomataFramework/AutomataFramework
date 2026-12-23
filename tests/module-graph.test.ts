@@ -45,10 +45,7 @@ function sourceEdges(name: string, edges: Map<string, string[]>, problems: strin
     file.replaceAll('\\', '/'),
   )
   const owner = (file: string) => file.slice(root.length).split('/')[0]!
-  if (
-    ['characters-3d', 'physics', 'worlds'].includes(name) &&
-    !files.some((file) => file.startsWith(root + 'features/'))
-  )
+  if (['characters-3d', 'physics', 'worlds', 'core', 'extensions', '2d', 'art'].includes(name))
     expect(order, name).toBeDefined()
   if (order)
     expect([...new Set(files.filter((file) => file.slice(root.length).includes('/')).map(owner))].toSorted()).toEqual(

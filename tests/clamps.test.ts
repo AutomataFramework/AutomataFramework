@@ -24,9 +24,9 @@ const folders = [
 
 /** Where each kind may be written: the helper's own file. */
 const home: Record<Kind, string> = {
-  clamp: 'packages/core/src/features/maths/numbers.ts',
-  'step rate': 'packages/core/src/features/timers/timers.ts',
-  'Math.hypot': 'packages/core/src/features/maths/vector-2d.ts',
+  clamp: 'packages/core/src/numbers/numbers.ts',
+  'step rate': 'packages/core/src/numbers/timers.ts',
+  'Math.hypot': 'packages/core/src/numbers/vector-2d.ts',
 }
 
 /** Lines that look like one but are not, by file and a piece of the line, each with its reason. */

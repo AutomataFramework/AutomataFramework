@@ -16,7 +16,7 @@ import {
   takePopups,
 } from '../../../src/index.ts'
 import { takeCues } from '../../../src/browser.ts'
-import { takeSounds } from '../../../src/features/audio/queue.ts'
+import { takeSounds } from '../../../src/requests/queue.ts'
 
 // Two games on one page: each asks for its own sounds, cues, buzzes and pop-ups inside its own context.
 const ask = (name: string): void => {

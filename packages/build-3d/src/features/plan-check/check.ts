@@ -1,5 +1,5 @@
 import { checkFile, parseJson, type Entry, type Path, type Problem, type Result } from '@automataframework/core'
-import { sectorsSchema3D, type SectorsPlan3D } from '../plan-schema/schema.ts'
+import { sectorsSchema3D, type SectorsPlan3D } from '@automataframework/3d/scene'
 import { trianglesOverlap, triangulate2D, type Triangle2D } from '../plan-geometry/geometry.ts'
 import { splitPerimeter, buildShell, meshSector, floorAt, ceilingAt, standingHeight } from '../plan-compile/compile.ts'
 

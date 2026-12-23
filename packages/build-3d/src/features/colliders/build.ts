@@ -2,7 +2,7 @@ import { add3D, normalize3D, type Vector3D } from '@automataframework/core'
 import type { CompiledSectors3D } from '../plan-check/check.ts'
 import { floorAt } from '../plan-compile/compile.ts'
 import { point3D, wallCorners } from '../surfaces/spans.ts'
-import type { Point2D } from '../plan-schema/loops.ts'
+import type { Point2D } from '@automataframework/3d/scene'
 export const wallThickness = 0.02
 type Portal = CompiledSectors3D['portals'][number]
 function hull(points: Vector3D[], offset: Vector3D, ground?: string) {

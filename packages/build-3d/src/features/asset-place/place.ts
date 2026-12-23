@@ -7,7 +7,7 @@ import { hash, row } from '../picture-classes/manifest.ts'
 import { floorAt } from '../plan-compile/compile.ts'
 import { sectorOf, checkFootprint } from '../plan-compile/footprint.ts'
 import { placeModel3D, placedMeshes3D } from '../asset-collision/placed.ts'
-import { sectors3D, sectorsSchema3D, type SectorsPlan3D } from '../plan-schema/schema.ts'
+import { sectors3D, sectorsSchema3D, type SectorsPlan3D } from '@automataframework/3d/scene'
 const identifier = z.string().regex(/^[a-z][a-z0-9-]*$/)
 const coordinate = z.coerce.number().optional()
 const place = z.object({

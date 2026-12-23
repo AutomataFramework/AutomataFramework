@@ -1,6 +1,10 @@
 import { floorAt } from './compile.ts'
-import { insideLoop, loopsMeet, type Point2D } from '../plan-schema/loops.ts'
-import type { SectorsPlan3D } from '../plan-schema/schema.ts'
+import {
+  insideLoop2D as insideLoop,
+  loopsMeet2D as loopsMeet,
+  type Point2D,
+  type SectorsPlan3D,
+} from '@automataframework/3d/scene'
 export function sectorOf(plan: Pick<SectorsPlan3D, 'sectors'>, name: string) {
   const sector = plan.sectors.find((item) => item.id === name)
   if (!sector) throw Error('Missing sector ' + name + '.')

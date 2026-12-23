@@ -116,7 +116,29 @@ test('every name a package gives a game says 2D or 3D when it could be either', 
   const problems = readdirSync(packages).flatMap((folder) => {
     return ['index.ts', 'scene.ts', 'bake.ts', 'kinds.ts', 'play.ts'].flatMap((entry) => {
       const index = join(packages, folder, 'src', entry)
-      return existsSync(index) ? nameProblems(folder, exportsOf(readFileSync(index, 'utf8'), index)) : []
+      if (!existsSync(index)) return []
+      const names = exportsOf(readFileSync(index, 'utf8'), index)
+      if (folder === '3d' && entry === 'scene.ts') {
+        // Sector footprints remain planar even when the scene has height.
+        const planar = names.filter((name) => name.endsWith('2D'))
+        expect(planar).toEqual([
+          'Point2D',
+          'Polygon2D',
+          'crossProduct2D',
+          'crosses2D',
+          'insideLoop2D',
+          'intersects2D',
+          'loopEdges2D',
+          'loopsMeet2D',
+          'onSegment2D',
+          'signedArea2D',
+        ])
+        return nameProblems(
+          folder,
+          names.filter((name) => !planar.includes(name)),
+        )
+      }
+      return nameProblems(folder, names)
     })
   })
   expect(problems).toEqual([])

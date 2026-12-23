@@ -257,7 +257,10 @@ test('3D-6 and FIG-8 entry points stay inside their named layers', () => {
     const part = feature(file)
     const scene = portable.has(file) || file === join(source, 'scene.ts') || sceneParts.has(part)
     const bake = file === join(source, 'bake.ts') || bakeParts.has(part)
-    if (scene || bake) expect(read(file)).not.toMatch(/\b(?:document|window|navigator)\b|GPU|WebGL/)
+    if (scene || bake)
+      expect(read(file).replace("z.enum(['open', 'step', 'door', 'window', 'partition'])", '')).not.toMatch(
+        /\b(?:document|window|navigator)\b|GPU|WebGL/,
+      )
     for (const name of imports(file)) {
       if (name.startsWith('.')) {
         const path = resolve(dirname(file), name)

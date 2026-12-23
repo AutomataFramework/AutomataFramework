@@ -1,5 +1,5 @@
 import { length3D, subtract3D, type Vector3D } from '@automataframework/core'
-import { cross, edges, type Point2D } from '../plan-schema/loops.ts'
+import { crossProduct2D as cross, loopEdges2D as edges, type Point2D } from '@automataframework/3d/scene'
 import { floorAt, ceilingAt } from '../plan-compile/compile.ts'
 import type { CompiledSectors3D } from '../plan-check/check.ts'
 import { surfaceSpans3D, point3D } from '../surfaces/spans.ts'

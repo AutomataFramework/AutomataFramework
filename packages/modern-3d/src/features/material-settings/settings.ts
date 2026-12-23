@@ -1,3 +1,4 @@
+import type { Material3D } from './names.ts'
 import { tile } from './tiles.ts'
 import type { FrameEffects3D } from '../temporal-aa/frame.ts'
 import type { BuiltMesh3D, FigureBatch3D, LightField3D, TextureSource3D, PhysicalLook3D } from '@automataframework/3d'
@@ -35,19 +36,7 @@ export type ModernSettings3D = FrameEffects3D &
       | undefined
     splatLod: { nearPixels: number; farPixels: number; farStride: number; nearScale: number }
   }
-export type Material3D = {
-  directOnly?: boolean
-  calibration?: boolean
-  albedo: number[]
-  roughness: number
-  metallic: number
-  normalStrength: number
-  emissive: number
-  baked?: TextureSource3D
-  texture?: TextureSource3D
-  repeat?: [acrossPerMetre: number, alongPerMetre: number, referenceRoughness: number]
-  normal?: TextureSource3D
-}
+export type { Material3D } from './names.ts'
 function preset(albedo: number[], roughness: number, metallic = 0, normalStrength = 0.3, emissive = 0): Material3D {
   return { albedo, roughness, metallic, normalStrength, emissive }
 }

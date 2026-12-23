@@ -50,3 +50,16 @@ export * from './features/grade-shaders/shaders.ts'
 export * from './features/look-settings/settings.ts'
 export * from './features/figure-live/index.ts'
 export { isFigureBatch3D, type FigureBatch3D } from './features/draw-list/figure.ts'
+export * from './features/scene-schema/sectors.ts'
+export {
+  signedArea2D,
+  crosses2D,
+  intersects2D,
+  type Point2D,
+  type Polygon2D,
+  cross as crossProduct2D,
+  edges as loopEdges2D,
+  insideLoop as insideLoop2D,
+  loopsMeet as loopsMeet2D,
+  onSegment as onSegment2D,
+} from './features/scene-schema/loops.ts'

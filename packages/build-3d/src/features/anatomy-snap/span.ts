@@ -2,7 +2,7 @@ import { length2D, normalize3D } from '@automataframework/core'
 import type { CompiledSectors3D } from '../plan-check/check.ts'
 import { floorAt, ceilingAt } from '../plan-compile/compile.ts'
 import { wallThickness } from '../colliders/build.ts'
-import type { Point2D } from '../plan-schema/loops.ts'
+import type { Point2D } from '@automataframework/3d/scene'
 export function measureSpan3D(plan: CompiledSectors3D, on: string) {
   if (!/^(?:(?:opening|floor|wall):[a-z][a-z0-9-]*|(?:edge|corner):[a-z][a-z0-9-]*\/\d+)$/.test(on))
     throw Error('Invalid span ' + on + '.')

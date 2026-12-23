@@ -80,12 +80,7 @@ test('build-3d has independent codecs below pictures, inspection and commands', 
   for (const file of new Bun.Glob('**/*.ts').scanSync({ cwd: source })) {
     const path = resolve(source, file)
     const text = readFileSync(path, 'utf8')
-    expect(
-      file.replaceAll('\\', '/').endsWith('plan-schema/schema.ts')
-        ? text.replace("z.enum(['open', 'step', 'door', 'window', 'partition'])", '')
-        : text,
-      file,
-    ).not.toMatch(/\b(document|window|navigator|eval)\b|\bnew\s+Function\b|\bFunction\s*\(|node:zlib/)
+    expect(text, file).not.toMatch(/\b(document|window|navigator|eval)\b|\bnew\s+Function\b|\bFunction\s*\(|node:zlib/)
     const from = owner(file)
     expect(levels.has(from), file).toBe(true)
     const imports = new Set(scanner.scan(text).imports.map((item) => item.path))

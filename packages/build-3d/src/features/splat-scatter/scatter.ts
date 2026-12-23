@@ -1,7 +1,7 @@
 import { writeStaticSplats3D } from '@automataframework/3d/bake'
 import { clamp, cross3D, length3D, seededRandom, subtract3D, type Vector3D } from '@automataframework/core'
 import type { CompiledSectors3D } from '../plan-check/check.ts'
-import type { SectorsPlan3D } from '../plan-schema/schema.ts'
+import type { SectorsPlan3D } from '@automataframework/3d/scene'
 import { contains2D } from '../plan-geometry/geometry.ts'
 import { ceilingAt, floorAt } from '../plan-compile/compile.ts'
 import { surfaceSpans3D } from '../surfaces/spans.ts'

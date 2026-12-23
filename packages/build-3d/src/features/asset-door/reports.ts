@@ -5,7 +5,7 @@ import { readGlb3D } from '@automataframework/3d/scene'
 import { isDeepStrictEqual } from 'node:util'
 import { input as modelInput, local } from '../asset-source/source.ts'
 import { measure, totals } from '../asset-budget/budget.ts'
-import { sectorsSchema3D } from '../plan-schema/schema.ts'
+import { sectorsSchema3D } from '@automataframework/3d/scene'
 const identifier = z.string().regex(/^[\w-]+$/)
 function report(cwd: string, options: { id?: string | undefined; plan?: string | undefined }) {
   const read = (path: string) => JSON.parse(readFileSync(local(cwd, 'public/' + path), 'utf8'))

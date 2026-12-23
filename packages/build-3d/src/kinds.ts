@@ -1,1 +1,1 @@
-export { sectorsKinds3D } from './features/plan-schema/schema.ts'
+export { sectorsKinds3D } from '@automataframework/3d/scene'

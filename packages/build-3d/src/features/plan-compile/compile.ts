@@ -1,7 +1,14 @@
 import { length2D } from '@automataframework/core'
 import { createHash } from 'node:crypto'
-import { edges, onSegment, cross, type Point2D } from '../plan-schema/loops.ts'
-import type { Sector3D, SectorsPlan3D, Opening3D } from '../plan-schema/schema.ts'
+import {
+  loopEdges2D as edges,
+  onSegment2D as onSegment,
+  crossProduct2D as cross,
+  type Point2D,
+  type Sector3D,
+  type SectorsPlan3D,
+  type Opening3D,
+} from '@automataframework/3d/scene'
 import { heightAt2D, type Triangle2D } from '../plan-geometry/geometry.ts'
 
 export const standingHeight = 1.2 + 0.5

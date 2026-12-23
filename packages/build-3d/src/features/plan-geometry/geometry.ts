@@ -1,12 +1,12 @@
 import {
-  cross,
-  edges,
-  insideLoop,
-  onSegment,
+  crossProduct2D as cross,
+  loopEdges2D as edges,
+  insideLoop2D as insideLoop,
+  onSegment2D as onSegment,
   signedArea2D,
   type Point2D,
   type Polygon2D,
-} from '../plan-schema/loops.ts'
+} from '@automataframework/3d/scene'
 
 export type Triangle2D = [Point2D, Point2D, Point2D]
 export function heightAt2D(base: number, slope2D: Point2D | undefined, origin2D: Point2D, point2D: Point2D) {

@@ -1,5 +1,4 @@
-import type { surfaceSpans3D } from './spans.ts'
-type Span = ReturnType<typeof surfaceSpans3D>['spans'][number]
+import type { SurfaceSpan3D } from './types.ts'
 function pack(json: unknown, binary: Buffer) {
   const text = Buffer.from(JSON.stringify(json))
   const length = Math.ceil(text.length / 4) * 4
@@ -16,7 +15,7 @@ function pack(json: unknown, binary: Buffer) {
   return new Uint8Array(output)
 }
 export function writeShell(
-  spans: (Span & { normals?: number[]; tag?: string })[],
+  spans: (SurfaceSpan3D & { normals?: number[]; tag?: string })[],
   charts: Map<string, number[]> | undefined,
   owners: Record<string, number>,
   instances?: unknown,

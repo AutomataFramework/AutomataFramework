@@ -14,7 +14,7 @@ export {
   type Opening3D,
   type SectorsPlan3D,
 } from './features/plan-schema/schema.ts'
-export { signedArea2D, crosses2D, intersects2D, type Point2D, type Polygon2D } from './features/plan-schema/loops.ts'
+export { signedArea2D, crosses2D, intersects2D, type Point2D, type Polygon2D } from '@automataframework/3d/scene'
 export {
   heightAt2D,
   contains2D,

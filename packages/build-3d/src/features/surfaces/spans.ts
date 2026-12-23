@@ -1,7 +1,7 @@
+import type { SurfaceSpan3D } from './types.ts'
 import { normalize3D, cross3D, dot3D, subtract3D, type Vector3D } from '@automataframework/core'
 import type { CompiledSectors3D } from '../plan-check/check.ts'
-import type { Sector3D } from '../plan-schema/schema.ts'
-import type { Point2D } from '../plan-schema/loops.ts'
+import type { Sector3D, Point2D } from '@automataframework/3d/scene'
 import { unwrapLightmaps3D } from '../lightmap-unwrap/pack.ts'
 import { writeShell } from './write.ts'
 
@@ -25,7 +25,7 @@ function make(
   surface: Sector3D['surfaces']['floor'],
   points: Vector3D[],
   axis: Vector3D,
-) {
+): SurfaceSpan3D {
   const normal = normalize3D(cross3D(subtract3D(points[1]!, points[0]!), subtract3D(points[2]!, points[0]!)))
   const uv = points.flatMap((point) => (normal.y === 0 ? [dot3D(point, axis), point.y] : [point.x, point.z]))
   return {
@@ -46,7 +46,7 @@ export function surfaceSpans3D(plan: CompiledSectors3D) {
     if (next > 65535) throw new Error('Too many shell owners.')
     return (owners[id] = next++)
   }
-  const spans: ReturnType<typeof make>[] = []
+  const spans: SurfaceSpan3D[] = []
   for (const sector of plan.sectors) {
     for (const side of ['floor', 'ceiling'] as const) {
       const surface = sector.surfaces[side]

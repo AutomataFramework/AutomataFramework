@@ -86,5 +86,9 @@ test('the public sectors kinds entry has no transitive Node imports', async () =
     }
   }
   const { sectorsKinds3D } = await import('@automataframework/build-3d/kinds')
-  expect(sectorsKinds3D.sectors3D).toBeDefined()
+  const scene = await import('@automataframework/3d/scene')
+  const plan = await import('@automataframework/build-3d/plan')
+  expect(scene.sectorsSchema3D).toBeDefined()
+  expect(sectorsKinds3D.sectors3D).toBe(scene.sectorsSchema3D)
+  expect(plan.sectors3D).toBe(scene.sectors3D)
 })

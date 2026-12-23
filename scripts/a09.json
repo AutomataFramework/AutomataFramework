@@ -1,0 +1,26 @@
+{
+  "vintage-3d:3d/vintage": {
+    "settings": ["settings", "occlusion", "adapter"],
+    "materials": ["material-shaders", "geometry"],
+    "light": ["atmosphere", "point-lights", "sun-shadow"],
+    "scene": ["reflections", "scene-shaders", "rain"],
+    "figures": ["decals", "figure-shaders", "figure-splats", "transparency"],
+    "screen": ["edges", "reconstruction", "hybrid-screen"],
+    "look": ["pipeline", "look"]
+  },
+  "modern-3d:3d/modern": {
+    "frame": ["frame-targets", "render-graph"],
+    "tiers": ["tier-table", "dynamic-resolution", "gpu-timing"],
+    "water-low": ["water-low"],
+    "sky": ["sun-sky", "image-light"],
+    "pbr": ["pbr-shaders", "pbr-shaders-low", "height-fog", "fxaa", "motion-vectors"],
+    "occlusion": ["ambient-occlusion"],
+    "post": ["bloom", "temporal-aa", "water", "exposure", "tone-map"],
+    "materials": ["material-settings"],
+    "lights": ["shadow-filter", "light-clusters", "forward-lights", "shadow-cascades"],
+    "figures": ["skinned-pbr", "skinned-splats"],
+    "surface": ["pbr-surface"],
+    "baked-light": ["lightmaps", "irradiance-volumes"],
+    "look": ["look"]
+  }
+}

@@ -1,0 +1,93 @@
+import { decal3D } from './decal.ts'
+import type { BuiltMesh3D, Shot3D, DrawList3D, FadedFrame3D } from '../../index.ts'
+import { dot3D, subtract3D, type Vector3D } from '@automataframework/core'
+import { air3D, emission3D, skies3D } from '../light/atmosphere.ts'
+import { daylight3D, type VintageSettings3D } from '../settings/settings.ts'
+import { glowRegion3D } from '../materials/material.ts'
+import { packScene3D } from '../materials/resources.ts'
+import { scene3D, uniforms3D, type Command3D } from '../scene/scene.ts'
+import { figures3D } from './splats.ts'
+import { origin3D } from './mesh.ts'
+
+export function farToNear3D<Item extends { centre: Vector3D }>(items: Item[], shot: Shot3D) {
+  const forward = subtract3D(shot.target3D, shot.position3D)
+  return items.toSorted((a, b) => dot3D(forward, subtract3D(b.centre, a.centre)))
+}
+export function prepareSurface3D(mesh: BuiltMesh3D) {
+  const surface = packScene3D(mesh)
+  return {
+    owner: mesh.owner,
+    ...surface,
+    glowRegion: surface.material.glow || surface.material.transparent ? glowRegion3D(mesh.uv) : undefined,
+  }
+}
+type Surface3D = ReturnType<typeof prepareSurface3D>
+export function passes3D(surfaces: Surface3D[], settings: VintageSettings3D) {
+  const figure = figures3D(settings)
+  return (frame: DrawList3D, shot: Shot3D, width: number, height: number, submit: (command: Command3D) => void) => {
+    const air = air3D(settings.atmosphere, shot.position3D)
+    function applyAir(command: Command3D) {
+      command.nearest = settings.textureFilter === 'nearest'
+      command.data.set(air, 72)
+      command.data[39] = Number(settings.atmosphere === 'dusk')
+    }
+    function draw(command: Command3D) {
+      applyAir(command)
+      submit(command)
+    }
+    const decals: Command3D[] = []
+    const clear: { centre: Vector3D; command: Command3D }[] = []
+    for (const { vertices, material, name, centre, glowRegion, owner } of surfaces) {
+      const opacity = settings.opacity?.(owner) ?? 1
+      if (opacity <= 0) continue
+      const data = uniforms3D()
+      data.set(frame.projection)
+      if (name?.startsWith('decal-')) {
+        const image = settings.textures?.[name.slice(6)] ?? settings.textures?.[name]
+        if (image) {
+          data.set(daylight3D[settings.atmosphere], 24)
+          data[19] = opacity
+          decals.push({ shader: decal3D, vertices, image, data, blend: true })
+        }
+        continue
+      }
+      const image = name ? settings.textures?.[name] : undefined
+      const alpha = settings.ditherFades ? 1 : opacity
+      data[38] = settings.ditherFades ? 1 - opacity : 0
+      data.set([...material.colour, (material.transparent ? 0.22 : 1) * alpha], 16)
+      data.set([material.roughness, material.bump, emission3D(material.glow, settings.atmosphere), Number(!!image)], 20)
+      data.set(daylight3D[settings.atmosphere], 24)
+      data[27] = Number(settings.atmosphere === 'rain')
+      data.set(skies3D[settings.atmosphere].zenith, 32)
+      if (glowRegion) data.set(glowRegion, 28)
+      if (material.glow) {
+        // Emissive panels use the bump slot for the amount of reflected daylight.
+        data[21] = settings.atmosphere === 'day' ? 0.24 : 1
+      }
+      const command = { shader: scene3D, vertices, image, data, blend: material.transparent || alpha < 1 }
+      if (command.blend) clear.push({ centre, command })
+      else draw(command)
+    }
+    for (const batch of frame.solid.draws) draw(figure(batch, frame, width, height))
+    return {
+      drawFaded(objects: FadedFrame3D) {
+        for (const object of objects)
+          for (const batch of object.draws)
+            clear.push({
+              centre: origin3D(frame.projection, batch),
+              command: figure(batch, frame, width, height, object.weight),
+            })
+      },
+      finish(transparent: typeof draw) {
+        for (const command of decals) {
+          applyAir(command)
+          transparent(command)
+        }
+        for (const { command } of farToNear3D(clear, shot)) {
+          applyAir(command)
+          transparent(command)
+        }
+      },
+    }
+  }
+}

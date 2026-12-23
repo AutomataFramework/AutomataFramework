@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test'
 import { readFileSync, writeFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { cli, templateGame } from '../../lib/tools.ts'
-test('automata check requires 3D and any named look in dependencies', async () => {
+test('automata check accepts all built-in looks with 3D and requires custom look packages', async () => {
   const root = templateGame()
   try {
     const file = join(root, 'public/automata.json')
@@ -18,8 +18,7 @@ test('automata check requires 3D and any named look in dependencies', async () =
     game.dependencies['@automataframework/3d'] = '*'
     expect((await check('plain')).code).toBe(0)
     expect((await check('automata')).code).toBe(0)
-    expect((await check('modern')).said).toContain('needs @automataframework/modern-3d')
-    game.dependencies['@automataframework/modern-3d'] = '*'
+    expect((await check('vintage')).code).toBe(0)
     expect((await check('modern')).code).toBe(0)
     expect((await check({ preset: 'modern', mood: 'night' })).code).toBe(0)
     expect((await check('test-look')).said).toContain('needs test-look')

@@ -6,15 +6,23 @@ import { references } from '../scripts/module-paths.ts'
 
 const packages = join(import.meta.dirname, '../packages')
 
+function lookOf(file: string) {
+  const path = relative(packages, file).replaceAll('\\', '/')
+  return /^3d\/src\/(modern|vintage)(?:\/|\.[jt]s$|$)/.exec(path)?.[1]
+}
+
 function violations(file: string, text: string) {
   const name = relative(packages, file).split(sep)[0]!
   const root = join(packages, name)
+  const look = lookOf(file)
   return references(file, text)
     .map(({ value }) => value)
     .filter((specifier) => {
       if (specifier.startsWith('.')) {
-        const target = resolve(dirname(file), specifier)
-        return relative(root, target).split(sep)[0] === '..'
+        const target = resolve(dirname(file), specifier.split('?')[0]!)
+        if (relative(root, target).split(sep)[0] === '..') return true
+        const imported = lookOf(target)
+        return look && imported && look !== imported
       }
       return specifier.split('/').includes('src') && !specifier.startsWith(`@automataframework/${name}/`)
     })
@@ -25,6 +33,19 @@ test('examples can share source but cannot reach outside their package', () => {
   expect(violations(file, "import { bothLooks } from '../../pose/src/looks.ts'")).toEqual([])
   expect(violations(file, "import('../../../worlds/index.ts' as string)")).toEqual(['../../../worlds/index.ts'])
   expect(violations(file, "export * from '../../../physics/index.ts'")).toEqual(['../../../physics/index.ts'])
+})
+
+test('neither 3D look can import the other, even for types', () => {
+  for (const [look, other] of [
+    ['modern', 'vintage'],
+    ['vintage', 'modern'],
+  ]) {
+    const file = join(packages, `3d/src/${look}/look/look.ts`)
+    const target = `../../${other}/look/look.ts`
+    expect(violations(file, `import type { Options } from '${target}'`)).toEqual([target])
+    expect(violations(file, `export * from '../../${other}.ts'`)).toEqual([`../../${other}.ts`])
+    expect(violations(file, "import type { Light3D } from '../../scene.ts'")).toEqual([])
+  }
 })
 
 test('imports and re-exports cannot name another package’s source', () => {
@@ -92,3 +113,19 @@ test('the public sectors kinds entry has no transitive Node imports', async () =
   expect(sectorsKinds3D.sectors3D).toBe(scene.sectorsSchema3D)
   expect(plan.sectors3D).toBe(scene.sectors3D)
 })
+
+for (const look of ['modern', 'vintage']) {
+  test('RST-85 ' + look + ' uses only core outside 3D and avoids browser globals', () => {
+    const source = join(packages, '3d/src')
+    const files = [...new Bun.Glob(look + '/**/*.ts').scanSync(source), look + '.ts']
+    expect(files.length).toBeGreaterThan(1)
+    expect(readdirSync(join(source, look))).not.toContain('colour-tables')
+    for (const file of files) {
+      const path = join(source, file)
+      const text = readFileSync(path, 'utf8')
+      expect(text, file).not.toMatch(/quantise|getExtension|\b(document|window|navigator)\b|node:/)
+      for (const { value } of references(path, text))
+        if (!value.startsWith('.')) expect(value, file).toBe('@automataframework/core')
+    }
+  })
+}

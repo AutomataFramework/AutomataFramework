@@ -86,7 +86,7 @@ export async function buildGame(
       alias: [
         ...debugAliases,
         ...aliases,
-        ...['modern-3d', 'base-3d', 'vintage-3d', 'characters-3d', 'worlds', 'physics'].map((name) => ({
+        ...['base-3d', 'characters-3d', 'worlds', 'physics'].map((name) => ({
           find: new RegExp('^@automataframework/' + name + '$'),
           replacement: at(name + '/src/index.ts'),
         })),
@@ -96,7 +96,7 @@ export async function buildGame(
         { find: /^@automataframework\/core\/browser$/, replacement: at('core/src/browser.ts') },
         { find: /^@automataframework\/core$/, replacement: at('core/src/index.ts') },
         { find: /^@automataframework\/2d$/, replacement: at('2d/src/index.ts') },
-        { find: /^@automataframework\/3d\/scene$/, replacement: at('3d/src/scene.ts') },
+        { find: /^@automataframework\/3d\/(scene|vintage|modern)$/, replacement: at('3d/src/$1.ts') },
         { find: /^@automataframework\/3d$/, replacement: at('3d/src/index.ts') },
         { find: /^@automataframework\/shell$/, replacement: at('shell/src/index.ts') },
       ],

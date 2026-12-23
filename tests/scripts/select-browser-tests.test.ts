@@ -99,12 +99,10 @@ test('the test list really holds specs from every package, so the cases below me
     'characters-3d',
     'core',
     'examples-3d',
-    'modern-3d',
     'physics',
     'sample-3d',
     'shell',
     'tools',
-    'vintage-3d',
     'worlds',
   ])
 })
@@ -117,12 +115,10 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
       '3d',
       'characters-3d',
       'examples-3d',
-      'modern-3d',
       'physics',
       'sample-3d',
       'shell',
       'tools',
-      'vintage-3d',
       'worlds',
     ])
     expect(manifest.pairs).toEqual(
@@ -130,12 +126,10 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
         ...specsOf('3d'),
         ...specsOf('characters-3d'),
         ...specsOf('examples-3d'),
-        ...specsOf('modern-3d'),
         ...specsOf('physics'),
         ...specsOf('sample-3d'),
         ...specsOf('shell'),
         ...specsOf('tools'),
-        ...specsOf('vintage-3d'),
         ...specsOf('worlds'),
       ].toSorted(),
     )
@@ -150,12 +144,10 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
       '3d',
       'characters-3d',
       'examples-3d',
-      'modern-3d',
       'physics',
       'sample-3d',
       'shell',
       'tools',
-      'vintage-3d',
       'worlds',
     ])
     expect(manifest.pairs).toEqual(
@@ -164,12 +156,10 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
         ...specsOf('3d'),
         ...specsOf('characters-3d'),
         ...specsOf('examples-3d'),
-        ...specsOf('modern-3d'),
         ...specsOf('physics'),
         ...specsOf('sample-3d'),
         ...specsOf('shell'),
         ...specsOf('tools'),
-        ...specsOf('vintage-3d'),
         ...specsOf('worlds'),
       ].toSorted(),
     )
@@ -181,11 +171,9 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
         ...specsOf('3d'),
         ...specsOf('characters-3d'),
         ...specsOf('examples-3d'),
-        ...specsOf('modern-3d'),
         ...specsOf('physics'),
         ...specsOf('sample-3d'),
         ...specsOf('tools'),
-        ...specsOf('vintage-3d'),
         ...specsOf('worlds'),
       ].toSorted(),
     )
@@ -205,11 +193,9 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
         ...specsOf('3d'),
         ...specsOf('characters-3d'),
         ...specsOf('examples-3d'),
-        ...specsOf('modern-3d'),
         ...specsOf('physics'),
         ...specsOf('sample-3d'),
         ...specsOf('tools'),
-        ...specsOf('vintage-3d'),
         ...specsOf('worlds'),
       ].toSorted(),
     )
@@ -225,7 +211,7 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
     const manifest = select(input(['packages/art/src/index.ts']))
     expect(manifest.mode).toBe('some')
     expect(manifest.pairs).toEqual(
-      ['characters-3d', 'examples-3d', 'modern-3d', 'sample-3d', 'tools', 'vintage-3d']
+      ['3d', 'characters-3d', 'examples-3d', 'physics', 'sample-3d', 'tools', 'worlds']
         .flatMap((name) => specsOf(name))
         .toSorted(),
     )
@@ -279,12 +265,10 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
       'core',
       'examples-3d',
       'extensions',
-      'modern-3d',
       'physics',
       'sample-3d',
       'shell',
       'tools',
-      'vintage-3d',
       'worlds',
     ])
     expect(sorted('3d')).toEqual([
@@ -292,11 +276,9 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
       'build-3d',
       'characters-3d',
       'examples-3d',
-      'modern-3d',
       'physics',
       'sample-3d',
       'tools',
-      'vintage-3d',
       'worlds',
     ])
     expect(sorted('physics')).toEqual([
@@ -304,11 +286,9 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
       'build-3d',
       'characters-3d',
       'examples-3d',
-      'modern-3d',
       'physics',
       'sample-3d',
       'tools',
-      'vintage-3d',
       'worlds',
     ])
     expect(sorted('2d')).toEqual([
@@ -318,12 +298,10 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
       'characters-3d',
       'examples-3d',
       'extensions',
-      'modern-3d',
       'physics',
       'sample-3d',
       'shell',
       'tools',
-      'vintage-3d',
       'worlds',
     ])
     expect(sorted('shell')).toEqual([
@@ -332,12 +310,10 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
       'characters-3d',
       'examples-3d',
       'extensions',
-      'modern-3d',
       'physics',
       'sample-3d',
       'shell',
       'tools',
-      'vintage-3d',
       'worlds',
     ])
     expect(sorted('extensions')).toEqual([
@@ -346,12 +322,10 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
       'characters-3d',
       'examples-3d',
       'extensions',
-      'modern-3d',
       'physics',
       'sample-3d',
       'shell',
       'tools',
-      'vintage-3d',
       'worlds',
     ])
     expect(sorted('characters-3d')).toEqual(['characters-3d', 'examples-3d', 'sample-3d', 'tools'])
@@ -359,26 +333,28 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
     for (const name of ['camera', 'orbit'])
       expect(specsOf('examples-3d').filter((path) => path.endsWith('/' + name + '.spec.ts'))).toHaveLength(3)
     expect(sorted('build-3d')).toEqual([
+      '3d',
       'build-3d',
       'characters-3d',
       'examples-3d',
-      'modern-3d',
+      'physics',
       'sample-3d',
       'tools',
-      'vintage-3d',
+      'worlds',
     ])
     expect(sorted('create-automata')).toEqual(['create-automata', 'sample-3d', 'tools'])
     expect(sorted('worlds')).toEqual(['examples-3d', 'sample-3d', 'tools', 'worlds'])
     expect(sorted('tools')).toEqual(['sample-3d', 'tools'])
     expect(sorted('art')).toEqual([
+      '3d',
       'art',
       'build-3d',
       'characters-3d',
       'examples-3d',
-      'modern-3d',
+      'physics',
       'sample-3d',
       'tools',
-      'vintage-3d',
+      'worlds',
     ])
   })
 })
@@ -817,8 +793,8 @@ describe('two workers, and the tests that must run alone', () => {
       'pose/tests/reach',
     ])
       expect(alone[`examples-3d/${file}.spec.ts`]).toBe('2026-12-22-swiftshader-3d-two-workers.md')
-    expect(alone['vintage-3d/tests/vintage-lights-shadows.spec.ts']).toBe('2026-12-22-swiftshader-3d-two-workers.md')
-    expect(alone['vintage-3d/tests/vintage-surfaces.spec.ts']).toBe('2026-12-22-swiftshader-3d-two-workers.md')
+    expect(alone['3d/tests/vintage/vintage-lights-shadows.spec.ts']).toBe('2026-12-22-swiftshader-3d-two-workers.md')
+    expect(alone['3d/tests/vintage/vintage-surfaces.spec.ts']).toBe('2026-12-22-swiftshader-3d-two-workers.md')
     expect(Object.keys(alone)).toContain('shell/tests/journeys/menus.spec.ts')
     expect(Object.keys(alone)).toContain('shell/tests/journeys/online.spec.ts')
     for (const [file, record] of Object.entries(alone)) {

@@ -11,8 +11,8 @@ import {
   type FramePipeline3D,
   type DrawList3D,
 } from '@automataframework/3d'
-import { modernLook3D } from '@automataframework/modern-3d'
-import { vintageLook3D } from '@automataframework/vintage-3d'
+import { modernLook3D } from '@automataframework/3d/modern'
+import { vintageLook3D } from '@automataframework/3d/vintage'
 import { cloud, mesh, move, origin, pose, rig } from '../../packages/3d/tests/features/figure-live/parts.ts'
 import { settings } from '../../packages/3d/tests/features/figures/game.ts'
 

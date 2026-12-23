@@ -1,0 +1,179 @@
+import { test, expect } from 'bun:test'
+import type { GraphicsBackend3D } from '@automataframework/3d'
+import { lights3D } from '../../src/modern/lights/lights.ts'
+import { resources3D } from '../../src/modern/frame/resources.ts'
+import { environment3D } from '../../src/modern/sky/cube.ts'
+import { intersects3D } from '../../src/modern/lights/bounds.ts'
+import { moodSun3D, sunlight3D, sky3D, skyClear3D } from '../../src/modern/sky/sky.ts'
+import { filmData3D, moods3D } from '../../src/modern/post/grade.ts'
+import { directionalEnergy3D } from '../../src/modern/sky/energy.ts'
+import { cascade3D, pointView3D } from '../../src/modern/lights/matrices.ts'
+import type { Command3D } from '../../src/modern/pbr/vertices.ts'
+const origin = { x: 0, y: 0, z: 0 }
+const point = { position3D: origin, range: 2, lumens: 400, colour: [1, 0.5, 0.2], shadow: true }
+test('RST-54 forward and clustered limits, cascade splits and local shadow slots', () => {
+  const points = Array.from({ length: 260 }, () => ({ ...point }))
+  for (const [index, tier] of (['low', 'medium', 'high', 'ultra'] as const).entries()) {
+    const { data, slots, splits, update, caps } = lights3D(tier, { points })
+    expect(data[3]).toBe([4, 16, 64, 256][index]!)
+    expect(slots.length).toBe([0, 0, 4, 8][index]!)
+    expect(Math.ceil(slots.length / 4)).toBe(caps.atlases)
+    expect(splits).toEqual([[16], [8, 16], [8, 16, 32], [8, 16, 32, 64]][index]!)
+    expect(update(origin)).toHaveLength(index + 1)
+    expect(data[91]).toBe(index < 2 ? -1 : 0)
+    expect(data[91 + slots.length * 8]).toBe(-1)
+  }
+})
+test('sun projection is stable through subtexel motion and advances by a texel', () => {
+  const sun = { x: 0, y: 0, z: 1 }
+  const view = (x: number) => cascade3D({ ...origin, x }, sun, 8, 1024)
+  expect(view(0.007)).toEqual(view(0))
+  expect(view(0.016)[12]).toBe(-2 / 1024)
+  for (let face = 0; face < 6; face++) {
+    const matrix = pointView3D(point, face)
+    expect(matrix[(face >> 1) * 4 + 3]).toBe(face % 2 ? -1 : 1)
+    expect(matrix[14]).toBeCloseTo(-0.03)
+  }
+})
+test('cluster sphere intersects a cell face but misses its more distant corner', () => {
+  const command = {
+    atlas: {},
+    shader: { layout: { widths: [3] } },
+    vertices: new Float32Array([1, 1, 1, 3, 3, 3]),
+  } as Command3D
+  expect(intersects3D(command, { ...point, range: 1.5 })).toBe(false)
+  expect(intersects3D(command, { ...point, range: 1.5, position3D: { x: 0, y: 2, z: 2 } })).toBe(true)
+})
+test('image light broadens the sun peak and conserves a white reflector across the split sum', () => {
+  const sun = sunlight3D()
+  let last = Infinity
+  for (let i = 1; i <= 10; i++) {
+    const peak = sky3D(sun, sun.x, sun.y, sun.z, i / 10)[2]!
+    expect(peak).toBeLessThan(last)
+    last = peak
+    const table = directionalEnergy3D(i / 10)
+    for (let j = 0; j < 40; j += 2) {
+      const energy = table[j]!,
+        loss = 1 - energy
+      for (const f0 of [0.04, 0.5, 1]) {
+        const reflected = f0 * energy + (1 - f0) * table[j + 1]! + (f0 * f0 * loss) / (1 - (1 - f0) * loss)
+        expect(reflected).toBeLessThanOrEqual(1)
+        if (f0 === 1) expect(reflected).toBe(1)
+      }
+    }
+  }
+})
+test('dark sky texels retain ground colour within half a square-root encoding step', () => {
+  const sun = sunlight3D()
+  const cube = environment3D(64, sun)
+  const ground = cube.faces.find(({ face, level }) => face === 3 && level === 0)!
+  const length = Math.sqrt(1 + 2 / 64 ** 2)
+  const colour = sky3D(sun, 1 / (64 * length), -1 / length, -1 / (64 * length), 0)
+  for (const [channel, value] of colour.entries()) {
+    const encoded = ground.pixels[4 * (32 * 64 + 32) + channel]!
+    expect(Math.abs(4 * (encoded / 255) ** 2 - value)).toBeLessThan(0.0024)
+  }
+})
+test('RST-47 all cube faces and mips are accounted once and released once', () => {
+  let bytes = 0,
+    releases = 0
+  const resources = resources3D({ account: (delta: number) => (bytes += delta) } as unknown as GraphicsBackend3D)
+  const cube = environment3D(64, sunlight3D())
+  resources.keep(cube, cube.bytes, () => releases++)
+  expect(bytes).toBe(cube.faces.reduce((sum, face) => sum + face.pixels.byteLength, 0))
+  expect(bytes).toBe(6 * 4 * (4096 + 1024 + 256 + 64 + 16 + 4 + 1))
+  resources.close()
+  resources.close()
+  expect([bytes, releases]).toEqual([0, 1])
+})
+
+test('sky uploads track changes to sun values and preserve the Day bake on return', () => {
+  const sun = structuredClone(moodSun3D.day)
+  const lights = lights3D('medium', { sun })
+  const cube = () => environment3D(8, lights.sun).faces.map(({ pixels }) => pixels)
+  const day = cube()
+  const uploads: number[] = []
+  const draw = () => lights.update(origin, (current) => uploads.push(current.ambient))
+  draw()
+  sun.direction = { ...sun.direction }
+  draw()
+  expect(uploads).toEqual([])
+  sun.direction.x *= -1
+  draw()
+  sun.kelvin = 4000
+  draw()
+  sun.lux = moodSun3D.night.lux
+  draw()
+  sun.ambient = moodSun3D.night.ambient!
+  draw()
+  draw()
+  expect(uploads).toEqual([1, 1, 1, moodSun3D.night.ambient!])
+  expect(lights.data[83]).toBeCloseTo(uploads[3]!)
+  for (const [index, pixels] of cube().entries()) {
+    expect(pixels).not.toEqual(day[index])
+  }
+  Object.assign(sun, moodSun3D.day)
+  draw()
+  expect(lights.data[83]).toBe(1)
+  expect(cube()).toEqual(day)
+})
+
+test('replacing live point lights reassigns shadow slots and removes stale lights', () => {
+  const settings = { points: [point] }
+  const lights = lights3D('high', settings)
+  lights.update(origin)
+  const next = { ...point, lumens: 1200 }
+  settings.points = [{ ...point, shadow: false }, next]
+  lights.update(origin)
+  expect(lights.slots).toEqual([next])
+  expect([lights.data[3], lights.data[15], lights.data[91], lights.data[99]]).toEqual([2, 1, -1, 0])
+  settings.points = []
+  lights.update(origin)
+  expect([lights.data[3], lights.data[15]]).toEqual([0, 0])
+})
+
+test('sky cube mipmaps survive a mood cycle and distinguish resolution and sunlight', () => {
+  const day = sunlight3D(moodSun3D.day)
+  const first = environment3D(8, day)
+  for (const mood of Object.values(moodSun3D)) environment3D(8, sunlight3D(mood))
+  expect(environment3D(8, structuredClone(day))).toBe(first)
+  expect(environment3D(16, day)).not.toBe(first)
+  for (const change of [{ x: -day.x }, { power: 0 }, { ambient: 0 }, { colour: [1, 0, 0] }])
+    expect(environment3D(8, { ...day, ...change })).not.toBe(first)
+  for (let i = 0; i < 15; i++) environment3D(8, { ...day, power: 100 + i })
+  expect(environment3D(8, day)).not.toBe(first)
+})
+
+test('sky preserves Day calibration and follows the fog and grade in every mood', () => {
+  const day = filmData3D(moods3D.day)
+  expect(skyClear3D(day, false)).toEqual([0.84, 0.9, 0.95, 1])
+  expect(skyClear3D(day, true)).toEqual([0.44, 0.65, 0.98, 1])
+  for (const hdr of [false, true]) {
+    const colours = new Set<string>()
+    function sky(mood: keyof typeof moods3D) {
+      const data = filmData3D(moods3D[mood])
+      const colour = skyClear3D(data, hdr)
+      if (hdr) expect(colour).toEqual([data[20]!, data[21]!, data[22]!, 1])
+      expect(colour[3]).toBe(1)
+      colours.add(colour.join())
+      return colour
+    }
+    const dusk = sky('dusk'),
+      night = sky('night'),
+      rain = sky('rain'),
+      fog = sky('fog')
+    expect(colours.size).toBe(4)
+    expect(dusk[0]).toBeGreaterThan(dusk[1])
+    expect(dusk[1]).toBeGreaterThan(dusk[2])
+    for (const colour of [night, rain, fog]) {
+      expect(colour[0]).toBeLessThan(colour[1])
+      expect(colour[1]).toBeLessThan(colour[2])
+    }
+    expect(night[2]).toBeLessThan(0.5)
+    expect(night[0]).toBeLessThan(0.12)
+    expect(fog[0]).toBeGreaterThan(rain[0])
+    expect(fog[2] - fog[0]).toBeLessThan(0.25)
+  }
+  const dim = filmData3D({ grade: { exposure: -2 } })
+  expect(skyClear3D(dim, false)[0]).toBeLessThan(0.5)
+})

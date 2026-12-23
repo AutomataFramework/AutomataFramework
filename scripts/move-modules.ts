@@ -2,7 +2,7 @@
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
-import { destinations, rewrite, type ModuleMap } from './module-paths.ts'
+import { destinations, groups, rewrite, type ModuleMap } from './module-paths.ts'
 
 const plan: ModuleMap = JSON.parse(readFileSync(process.argv[2]!, 'utf8'))
 const files = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' }).split('\0').filter(Boolean)
@@ -20,9 +20,11 @@ for (const [file, target] of moves) {
   execFileSync('git', ['mv', file, target])
 }
 for (const [file, after] of edits) writeFileSync(file, after)
-for (const [name, modules] of Object.entries(plan)) {
-  const file = 'packages/' + name + '/modules.json'
-  writeFileSync(file, JSON.stringify(Object.keys(modules), null, 2) + '\n')
+for (const { target, entry, modules } of groups(plan)) {
+  const file = 'packages/' + target + '/modules.json'
+  const order: string[] = entry ? JSON.parse(readFileSync(file, 'utf8')) : []
+  order.push(...Object.keys(modules).map((name) => (entry ? entry + '/' : '') + name))
+  writeFileSync(file, JSON.stringify(order, null, 2) + '\n')
   execFileSync('bun', ['fmt', file])
 }
 console.log('Moved ' + moves.size + ' files. Review non-import paths before staging.')

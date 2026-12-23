@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### A-09 · 3D lighting imports
+
+- Remove `@automataframework/vintage-3d` and `@automataframework/modern-3d` from your dependencies.
+  Install `@automataframework/3d` and change the two import paths to
+  `@automataframework/3d/vintage` and `@automataframework/3d/modern`, respectively.
+  Keep the same exported names. Import only the looks your game uses.
+
+<!-- Public API: 121d469f793717c0b823e2ff5c2eac50bbd05fd0b6cf926943cb27f96991f767 -->
+
 ### A-08 · Breaking changes to 2D games and stage quality
 
 - Replace `openStage2D` and the bare 2D `run` loop with `defineGame({ modules: [module2D()] })`.

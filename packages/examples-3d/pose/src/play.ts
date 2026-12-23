@@ -4,7 +4,7 @@ import { studioShell, shortLandscape } from '../../camera/src/stage.ts'
 import * as core from '@automataframework/core'
 import * as scene from '@automataframework/3d/scene'
 import * as studio from '@automataframework/3d'
-import { vintageLook3D } from '@automataframework/vintage-3d'
+import { vintageLook3D } from '@automataframework/3d/vintage'
 import type { course } from '../../capsule/src/course.ts'
 
 const wind = (tick: number) => 12 * Math.sin(tick * 0.07)

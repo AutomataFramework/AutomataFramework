@@ -1,8 +1,8 @@
 import type { Progress } from './things.ts'
 import { context, set, type Simulation, motionLevel, provide, wasPressed } from '@automataframework/core'
 import { openStage3D, readBuiltScene3D, readLightField3D, type Stage3D } from '@automataframework/3d'
-import { modernLook3D } from '@automataframework/modern-3d'
-import { vintageLook3D } from '@automataframework/vintage-3d'
+import { modernLook3D } from '@automataframework/3d/modern'
+import { vintageLook3D } from '@automataframework/3d/vintage'
 import { startGame } from '@automataframework/shell'
 import { game, goalContact } from './game.ts'
 

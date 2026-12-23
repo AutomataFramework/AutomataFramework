@@ -1,9 +1,9 @@
-import { contactPool3D } from '@automataframework/modern-3d'
+import { contactPool3D } from '@automataframework/3d/modern'
 import { pose3D } from '@automataframework/3d/scene'
 import { bothLooks } from '../../pose/src/looks.ts'
 import * as core from '@automataframework/core'
 import * as studio from '@automataframework/3d'
-import { vintageLook3D, vintageBox3D } from '@automataframework/vintage-3d'
+import { vintageLook3D, vintageBox3D } from '@automataframework/3d/vintage'
 import { readBuiltWorld3D } from '@automataframework/worlds'
 import * as physics from '@automataframework/physics'
 export const at = (x: number, y: number, z: number) => ({ x, y, z })

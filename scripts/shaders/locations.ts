@@ -12,7 +12,7 @@ export function shaderSources(plant?: { file: string; token: string }) {
       name: 'shader-sources',
       load(id) {
         const file = relative('.', id).replaceAll('\\', '/')
-        if (!/^packages\/(modern-|vintage-)?3d\/src\/.*\.ts$/.test(file)) return
+        if (!/^packages\/3d\/src\/.*\.ts$/.test(file)) return
         if (!trace && file !== plant?.file) return
         let source = readFileSync(id, 'utf8')
         if (plant && file === plant.file) source = source.replace(plant.token, plant.token + 'missingShaderValue + ')

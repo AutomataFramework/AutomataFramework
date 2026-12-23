@@ -16,8 +16,8 @@ Make a `LookSettings3D` value with `lookSettings3D` or give the stage a preset n
 
 ```ts
 import { lookSettings3D, openStage3D } from '@automataframework/3d'
-import { vintageLook3D } from '@automataframework/vintage-3d'
-import { modernLook3D, modernTiers3D } from '@automataframework/modern-3d'
+import { vintageLook3D } from '@automataframework/3d/vintage'
+import { modernLook3D, modernTiers3D } from '@automataframework/3d/modern'
 import { motionLevel } from '@automataframework/core'
 
 const vintage = vintageLook3D({ lightField, textures: source, palette })

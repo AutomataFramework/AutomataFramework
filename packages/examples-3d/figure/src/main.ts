@@ -1,6 +1,6 @@
 import { bothLooks } from '../../pose/src/looks.ts'
 import { clothDraw3D } from '@automataframework/characters-3d/draw'
-import { vintageLook3D } from '@automataframework/vintage-3d'
+import { vintageLook3D } from '@automataframework/3d/vintage'
 import * as core from '@automataframework/core'
 import * as scene from '@automataframework/3d/scene'
 import * as studio from '@automataframework/3d'

@@ -50,12 +50,12 @@ try {
   await page.goto('https://shaders.test/')
   await compile(page)
   // Plant a bad identifier in each shared fog function before composition, without editing the checkout.
-  const file = 'packages/modern-3d/src/features/height-fog/fog.ts'
+  const file = 'packages/3d/src/modern/pbr/fog.ts'
   await assert.rejects(compile(page, { file, token: 'let optical=' }), {
-    message: /height-fog\/fog\.ts:7 WGSL .*missingShaderValue/,
+    message: /pbr\/fog\.ts:7 WGSL .*missingShaderValue/,
   })
   await assert.rejects(compile(page, { file, token: 'float optical=' }), {
-    message: /height-fog\/fog\.ts:14 GLSL .*missingShaderValue/,
+    message: /pbr\/fog\.ts:14 GLSL .*missingShaderValue/,
   })
   console.log('Broken WGSL and GLSL both failed at their source lines')
 } catch (error) {

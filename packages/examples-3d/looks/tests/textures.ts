@@ -1,7 +1,7 @@
 import { createContext, newState, provide, type Game } from '@automataframework/core'
 import { camera3D, materialTextures3D, openStage3D } from '@automataframework/3d'
-import { vintageBox3D, vintageLook3D } from '@automataframework/vintage-3d'
-import { modernLook3D } from '@automataframework/modern-3d'
+import { vintageBox3D, vintageLook3D } from '@automataframework/3d/vintage'
+import { modernLook3D } from '@automataframework/3d/modern'
 const at = (x: number, y: number, z: number) => ({ x, y, z })
 
 export async function uploads(look: 'vintage' | 'modern', textures: 'source' | 'palette') {

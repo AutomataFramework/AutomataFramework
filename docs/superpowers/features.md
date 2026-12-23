@@ -53,12 +53,12 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Reuse one 6,144-byte buffer per pose across draws and frames. | `packages/3d/tests/features/bone-rows/rows.test.ts` | 'RST-102 one upload per rows array per frame and balanced reuse on ' + kind |
 | Validate `LookSettings3D` and keep shared controls when changing presets. | `packages/3d/tests/features/look/settings.test.ts` | "RST-112 frozen presets validate every change before switching lighting" |
 | Keep the active look when `setLook3D` cannot find the requested adapter. | `packages/3d/tests/features/frame-pipeline/pipeline.test.ts` | "RST-113 a missing retro adapter leaves the physical pipeline selected" |
-| Check dependencies for a named look or a manifest preset. | `packages/tools/tests/features/check/looks.test.ts` | "automata check requires 3D and any named look in dependencies" |
+| Check dependencies for a named look or a manifest preset. | `packages/tools/tests/features/check/looks.test.ts` | "automata check accepts all built-in looks with 3D and requires custom look packages" |
 | Check the five grade vectors and the filters shared by both looks. | `packages/3d/tests/features/look/settings.test.ts` | "RST-114 filters, mood grades and the five packed vectors" |
 | On `/looks/`, compare five moods and source and palette textures in Vintage and Modern. Replay at three tiers and switch lighting and textures every 30 ticks. | `packages/examples-3d/looks/tests/presets.spec.ts` | 'RST-25 RST-46 courtyard moods, textures and replay on ' + backend |
-| Compare all seventeen controls against the neutral frame on both backends. | `packages/modern-3d/tests/effects.spec.ts` | 'RST-114 neutral and individual ' + lighting + ' grade controls on ' + backend |
-| Compare specular light in a crevice and in the open. | `packages/modern-3d/tests/effects.spec.ts` | "RST-115 Modern shader pixels preserve detail, move history and scatter bright light" |
-| Apply specular occlusion only on tiers with GTAO. | `packages/modern-3d/tests/effects.test.ts` | "RST-115 only the two GTAO tiers attenuate specular light" |
+| Compare all seventeen controls against the neutral frame on both backends. | `packages/3d/tests/modern/effects.spec.ts` | 'RST-114 neutral and individual ' + lighting + ' grade controls on ' + backend |
+| Compare specular light in a crevice and in the open. | `packages/3d/tests/modern/effects.spec.ts` | "RST-115 Modern shader pixels preserve detail, move history and scatter bright light" |
+| Apply specular occlusion only on tiers with GTAO. | `packages/3d/tests/modern/effects.test.ts` | "RST-115 only the two GTAO tiers attenuate specular light" |
 | Call `registerFigure3D` after opening the stage, move a mesh and cloud with `updateFigure3D`, then free both with `releaseFigure3D`. | `packages/3d/tests/journeys/figure-live.spec.ts` | "RST-106 and RST-107 live figure and RST-105 region parity on ${backend} with ${look}" |
 | Keep live geometry out of saves and coalesce repeated edits to each part. | `packages/3d/tests/features/figure-live/live.test.ts` | "RST-107 only the stage holds the copies and each dirty part uploads once" |
 | Reject invalid live figure edits without changing the figure. | `packages/3d/tests/features/figure-live/live.test.ts` | "RST-106 invalid registrations and updates leave the old figure intact" |
@@ -74,21 +74,21 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Bake the region of the corner with the largest barycentric weight. | `packages/3d/tests/features/glb-write/regions.test.ts` | "RST-104 the heaviest vertex owns each splat on a reordered triangle" |
 | Keep both bake formats byte-identical when `_REGION` is absent. | `packages/3d/tests/features/glb-write/regions.test.ts` | "RST-104 region-free bakes keep the original format 1 and 2 bytes" |
 | Compare frames with missing, zero and nonzero regions in Vintage and Modern. | `packages/3d/tests/journeys/figure-live.spec.ts` | "RST-106 and RST-107 live figure and RST-105 region parity on ${backend} with ${look}" |
-| Use regional footprints for baked splats while keeping live splats unchanged in Vintage. | `packages/vintage-3d/tests/core.test.ts` | "RST-105 only baked splats use the regional footprint in Vintage" |
-| Use regional footprints for baked splats while keeping live splats unchanged in Modern. | `packages/modern-3d/tests/splat-regions.test.ts` | "RST-105 only baked splats use the regional footprint in Modern" |
+| Use regional footprints for baked splats while keeping live splats unchanged in Vintage. | `packages/3d/tests/vintage/core.test.ts` | "RST-105 only baked splats use the regional footprint in Vintage" |
+| Use regional footprints for baked splats while keeping live splats unchanged in Modern. | `packages/3d/tests/modern/splat-regions.test.ts` | "RST-105 only baked splats use the regional footprint in Modern" |
 | Open `/seams/` first for a live figure change. | `tests/scripts/preview-route.test.ts` | "maps Step 23 packages and the active previews" |
 | On `/seams/`, wrap Vintage to recolour Paper Wings by region. Morph the live figure, hide and show both layers with Trim, then swap spots for bands. | `packages/examples-3d/seams/tests/seams.spec.ts` | "RST-121 Morph changes the wings on ${backend} at ${width}x${height}" |
 | On `/seams/`, tint Sun and Moon and track the visible layers in Plain, Automata and Modern. | `packages/examples-3d/seams/tests/seams.spec.ts` | look + ' recolours Paper Wings and tracks layers on ' + backend |
-| Bundle a game with either look on its own. | `packages/modern-3d/tests/look.test.ts` | "RST-45 single-look games never bundle the other renderer" |
+| Bundle a game with either look on its own. | `tests/looks/one-look.test.ts` | "RST-45 single-look games never bundle the other renderer" |
 | Replay Lantern Yard under each look and check every tick. | `tests/looks/look.test.ts` | "RST-46 Lantern Yard hashes every tick independently of the selected look" |
 | Replay the same walk at three quality levels and change looks every 30 ticks. | `packages/tools/tests/journeys/look.spec.ts` | "RST-46 the Lantern Yard recording keeps every hash across tiers and switches" |
 | Keep the camera, figures and wall, check Less motion and release graphics memory on each switch. | `packages/tools/tests/journeys/look.spec.ts` | "RST-113 RST-47 RST-60 RST-85 switch on the next frame and release both looks on ${backend}" |
 | Walk to three goals in [/starter-3d/](/starter-3d/) and keep the same camera and figure when switching styles. | `packages/tools/tests/journeys/starter-3d.spec.ts` | "RST-47 switch styles and reach all three goals in the 3D starter on ${backend}" |
-| Match the Modern sky to the fog and grade in all five moods while preserving Day. | `packages/modern-3d/tests/lighting.test.ts` | "sky preserves Day calibration and follows the fog and grade in every mood" |
-| Reuse the same sky mipmaps when returning to a mood. | `packages/modern-3d/tests/lighting.test.ts` | "sky cube mipmaps survive a mood cycle and distinguish resolution and sunlight" |
+| Match the Modern sky to the fog and grade in all five moods while preserving Day. | `packages/3d/tests/modern/lighting.test.ts` | "sky preserves Day calibration and follows the fog and grade in every mood" |
+| Reuse the same sky mipmaps when returning to a mood. | `packages/3d/tests/modern/lighting.test.ts` | "sky cube mipmaps survive a mood cycle and distinguish resolution and sunlight" |
 | Switch Vintage and Modern by touch and keyboard across twelve examples, including `/looks/` and `/modern/`. | `packages/examples-3d/modern/tests/switch.spec.ts` | "RST-46 and RST-47 switch a running example by touch and keyboard in ${name} on ${backend}" |
 | Set up Vintage and Modern with the guide in either starter. | `packages/tools/tests/features/check/starter-skills.test.ts` | "RST-69 and RST-82 both starters teach the public look adapters" |
-| Load regional lightmaps in Modern and allow explicit overrides. | `packages/modern-3d/tests/look.test.ts` | "Modern loads region maps on stage preparation unless the game supplies its own" |
+| Load regional lightmaps in Modern and allow explicit overrides. | `packages/3d/tests/modern/look.test.ts` | "Modern loads region maps on stage preparation unless the game supplies its own" |
 | Compare a probe-lit box with the lightmapped wall at four stations in [/modern/](/modern/). | `packages/examples-3d/modern/tests/modern.spec.ts` | 'RST-87 compare a probe-lit box with the lightmapped terrace at four stations ' + backend + ' ' + level |
 | Reuse fresh coarse bakes and enforce the 60-second preview budget. | `tests/scripts/environment-examples.test.ts` | "RST-86 selected examples bake once and full setup skips fresh coarse profiles" |
 | Record the coarse profile and reject stale test manifests. | `packages/build-3d/tests/bake-profile.test.ts` | "RST-86 only the coarse profile is exported and old test manifests are stale" |
@@ -470,13 +470,13 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Snap trim to openings and audit the kit library | `packages/build-3d/tests/anatomy.test.ts` | "RST-28 opening frames follow both size and position" |
 | Build the shell, trim, placed models and scattered canopies together | `packages/build-3d/tests/layers.test.ts` | "RST-18 and RST-21 all four layers reproduce and every output is checked" |
 | Keep hinged openings clear of trim and out of baked shadows | `packages/build-3d/tests/layers.test.ts` | "RST-30 moving kits clear the frame and never occlude baked light" |
-| Paint a prepared sign on a wall without changing its owner or depth | `packages/vintage-3d/tests/vintage-surfaces.spec.ts` | "RST-89 sign pixels keep wall depth and owner on" |
+| Paint a prepared sign on a wall without changing its owner or depth | `packages/3d/tests/vintage/vintage-surfaces.spec.ts` | "RST-89 sign pixels keep wall depth and owner on" |
 | Show only bound keyboard and gamepad hints in the camera yard and keep Drag in Controls | `packages/examples-3d/camera/tests/camera.spec.ts` | "RST-99: camera hides unbound hints but keeps Drag in Controls" |
 | Walk past dithered posts, railings and trees at full shoulder distance and shorten the arm against a wall | `packages/examples-3d/camera/tests/camera.spec.ts` | "RST-13, RST-34, RST-67, RST-68 walk past props in camera" |
 | Orbit behind a dithered partition, clear both rows of props and stop the arm at a solid wall | `packages/examples-3d/orbit/tests/orbit.spec.ts` | "RST-13, RST-34, RST-67, RST-68 walk past props in orbit" |
 | Walk the harbour through a gate, up a slope and onto the pier on both renderers | `packages/examples-3d/world/tests/world.spec.ts` | "RST-19, RST-67, RST-68 cross the harbour and return" |
-| Render the [Vintage courtyard](../../packages/vintage-3d/README.md) with meshes and splats | `packages/vintage-3d/tests/vintage-surfaces.spec.ts` | "RST-22, RST-85, RST-89 Vintage courtyard on both software backends" |
-| Move the sun across a column and select the nearest 32 lamps | `packages/vintage-3d/tests/vintage-lights-shadows.spec.ts` | "RST-22, RST-23, RST-24, RST-85 nearest lights, soft contacts and moving sun on both backends" |
+| Render the [Vintage courtyard](../../packages/3d/vintage.md) with meshes and splats | `packages/3d/tests/vintage/vintage-surfaces.spec.ts` | "RST-22, RST-85, RST-89 Vintage courtyard on both software backends" |
+| Move the sun across a column and select the nearest 32 lamps | `packages/3d/tests/vintage/vintage-lights-shadows.spec.ts` | "RST-22, RST-23, RST-24, RST-85 nearest lights, soft contacts and moving sun on both backends" |
 | Match window, door and perimeter vertices across the shell | `packages/build-3d/tests/shell.test.ts` | "RST-17 adjacent columns, floors and ceilings share every opening vertex" |
 | Explore the sloped terrace and hall by touch, keys or gamepad and compare crate and wall brightness at four views | `packages/examples-3d/sectors/tests/sectors.spec.ts` | "RST-22, RST-67, RST-68, RST-87 explore Lantern Hall" |
 | Prepare and check a model through the CLI and MCP | `packages/tools/tests/features/commands/packs.test.ts` | "RST-2 and RST-83 prepare and check a model from both interfaces" |
@@ -500,12 +500,12 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Inspect a prepared crate through a full turn, cycle mesh and card distances, read budgets and toggle collision | `packages/examples-3d/props/tests/props.spec.ts` | "RST-67, RST-68 explore the quay crate" |
 | Inspect a built Vintage plan at 640 × 360, shift one pixel and release the inspection stage | `packages/examples-3d/looks/tests/looks.spec.ts` | 'RST-67, RST-68 explore the Vintage courtyard on ' + backend |
 | Orbit the Vintage courtyard and check scaling and opening seams | `packages/examples-3d/looks/tests/looks.spec.ts` | 'RST-67, RST-68 explore the Vintage courtyard on ' + backend |
-| Block lamps behind walls and closed doors, shelter rain and keep outdoor puddles | `packages/vintage-3d/tests/vintage-environment.spec.ts` | "Walls and moving doors block light while roofs shelter rain" |
-| Keep finish IDs stable across procedural materials and wear levels | `packages/vintage-3d/tests/core.test.ts` | "All finishes and three wear levels share stable material indices" |
-| Check three passes, silhouette edges and hybrid screen brightness | `packages/vintage-3d/tests/vintage-atmospheres.spec.ts` | "RST-22, RST-26, RST-89 true colour, silhouettes and hybrid display on both backends" |
-| Check frame stability in each atmosphere | `packages/vintage-3d/tests/vintage-atmospheres.spec.ts` | "RST-89 still and sliding frames in every atmosphere" |
-| Change weather, freeze motion and switch looks | `packages/vintage-3d/tests/vintage-atmospheres.spec.ts` | "RST-25, RST-47, RST-60, RST-85, RST-114 weather, motion and look switching" |
-| Light mesh and splat figures at a doorway | `packages/vintage-3d/tests/vintage-lights-shadows.spec.ts` | "Vintage courtyard lanterns light both figures and the shop on both backends" |
+| Block lamps behind walls and closed doors, shelter rain and keep outdoor puddles | `packages/3d/tests/vintage/vintage-environment.spec.ts` | "Walls and moving doors block light while roofs shelter rain" |
+| Keep finish IDs stable across procedural materials and wear levels | `packages/3d/tests/vintage/core.test.ts` | "All finishes and three wear levels share stable material indices" |
+| Check three passes, silhouette edges and hybrid screen brightness | `packages/3d/tests/vintage/vintage-atmospheres.spec.ts` | "RST-22, RST-26, RST-89 true colour, silhouettes and hybrid display on both backends" |
+| Check frame stability in each atmosphere | `packages/3d/tests/vintage/vintage-atmospheres.spec.ts` | "RST-89 still and sliding frames in every atmosphere" |
+| Change weather, freeze motion and switch looks | `packages/3d/tests/vintage/vintage-atmospheres.spec.ts` | "RST-25, RST-47, RST-60, RST-85, RST-114 weather, motion and look switching" |
+| Light mesh and splat figures at a doorway | `packages/3d/tests/vintage/vintage-lights-shadows.spec.ts` | "Vintage courtyard lanterns light both figures and the shop on both backends" |
 | Walk a compiled world through doors and steps | `packages/worlds/tests/features/built-world/world.test.ts` | "RST-19 a walker reaches each named sector across a door, sloped floor and step ramp" |
 | Explain how to install a missing browser | `packages/tools/tests/features/commands/packs.test.ts` | "RST-90 a missing browser gives one installation sentence for inspection, measurement and decoding" |
 | Every command works the same on the command line and as an MCP tool | `packages/tools/tests/features/commands/registry.test.ts` | "every command has a command-line test and an MCP test" |

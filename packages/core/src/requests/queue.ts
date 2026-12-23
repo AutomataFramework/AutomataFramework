@@ -1,6 +1,7 @@
+import type { Simulation } from '../engine/types.ts'
+import { request } from '../simulation/effects.ts'
+import { takeEffects } from '../simulation/run.ts'
 import type { Vector2D } from '../numbers/vector-2d.ts'
-import { boundedQueue } from '../lib/queue.ts'
-import { type Context, context, partOf } from '../world/context.ts'
 import type { TrackOptions } from './director.ts'
 
 export type { TrackOptions } from './director.ts'
@@ -22,12 +23,11 @@ export type QueuedSound = { id: string; options: SoundOptions }
 export type QueuedTrack = { track: 'music' | 'background'; id: string | undefined; options: TrackOptions }
 export type Ask = QueuedSound | QueuedTrack
 
-const key = Symbol('sounds')
-const asks = (own: Context) => partOf(key, () => boundedQueue<Ask>(256), own)
+const sounds = request<Ask>('sounds', 256)
 
-/** Asks for a sound. A game's `update` calls this; it only writes a line in its context's list. The browser plays the list (`createAudio().playQueued(own)`); in Node nobody does, so it is silent and keeps no more than the newest 256. */
-export function playSound(id: string, options: SoundOptions = {}): void {
-  asks(context()).push({
+/** Asks for a sound. A game's `update` calls this; it only writes a line in its simulation's queue. The browser plays the list (`createAudio().playQueued(simulation)`); in Node nobody does, so it is silent and keeps no more than the newest 256. */
+export function playSound(simulation: Simulation, id: string, options: SoundOptions = {}): void {
+  simulation.emit(sounds, {
     id,
     options: options.position2D ? { ...options, position2D: { ...options.position2D } } : options,
   })
@@ -37,26 +37,25 @@ export function playSound(id: string, options: SoundOptions = {}): void {
  * Asks for music by name: it fades in over 1.5 s, fading out what played before. Music always loops. Asking for the
  * track that already plays does nothing, so ask every step, from the state: after a load the right track plays.
  */
-export function playMusic(id: string, options: TrackOptions = {}): void {
-  asks(context()).push({ track: 'music', id, options })
+export function playMusic(simulation: Simulation, id: string, options: TrackOptions = {}): void {
+  simulation.emit(sounds, { track: 'music', id, options })
 }
 
 /** Fades the music out over 1.5 s. */
-export function stopMusic(): void {
-  asks(context()).push({ track: 'music', id: undefined, options: {} })
+export function stopMusic(simulation: Simulation): void {
+  simulation.emit(sounds, { track: 'music', id: undefined, options: {} })
 }
 
 /** Asks for background sound (wind, a crowd) by name, on its own bus under the music; it behaves as `playMusic` does. */
-export function playBackground(id: string, options: TrackOptions = {}): void {
-  asks(context()).push({ track: 'background', id, options })
+export function playBackground(simulation: Simulation, id: string, options: TrackOptions = {}): void {
+  simulation.emit(sounds, { track: 'background', id, options })
 }
 
 /** Fades the background sound out over 1.5 s. */
-export function stopBackground(): void {
-  asks(context()).push({ track: 'background', id: undefined, options: {} })
+export function stopBackground(simulation: Simulation): void {
+  simulation.emit(sounds, { track: 'background', id: undefined, options: {} })
 }
 
-/** Hands over the sounds, music and background sound `own` asked for since the last call, and forgets them. */
-export function takeSounds(own: Context = context()): Ask[] {
-  return asks(own).take()
+export function takeSounds(simulation: Simulation | undefined): Ask[] {
+  return simulation ? takeEffects(simulation, sounds) : []
 }

@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { migrateCalls } from '../../scripts/codemods/add-simulation-argument.ts'
+import { addSimulationArgument, migrateCalls } from '../../scripts/codemods/add-simulation-argument.ts'
 
 test('the migration reads both episode kinds, rewrites nested writes once and leaves draw and input alone', () => {
   const kinds = new Map([
@@ -38,4 +38,40 @@ test('the migration prints calls without an owner or a single known kind and nev
     ),
   ).toBe(source)
   expect(warnings).toEqual(["content('here')", 'content(id)', "content(pick ? 'here':'other')", "content('here'+id)"])
+})
+
+test('step 1 follows core bindings, replaces state and reports missing writable simulations', () => {
+  const source = `import * as game from '@automataframework/core'
+ import { stick as move, hint, checkpoint, win } from '@automataframework/core'
+ function tick(simulation: Simulation) {
+   checkpoint()
+   if (game.isDown('end')) win(state)
+   game.drawFigure3D('one')
+   game.listenFrom3D(place, forward, up)
+   function other(move) { move('left') }
+ }
+ function draw(view: SimulationView) { move('left'); hint(item) }
+ function other() { game.buzz(1) }`
+  const warnings: string[] = []
+  const after = addSimulationArgument(source, (call) => warnings.push(call))
+  expect(after).toBe(
+    source
+      .replace('checkpoint()', 'checkpoint(simulation)')
+      .replace('isDown(', 'isDown(simulation, ')
+      .replace('win(state)', 'win(simulation)')
+      .replace("{ move('left');", "{ move(view, 'left');"),
+  )
+  expect(warnings).toEqual(['hint(item)', 'game.buzz(1)'])
+  expect(addSimulationArgument(after, () => {})).toBe(after)
+})
+
+test('step 1 leaves effects out of preparation and ignores unrelated locals named simulation', () => {
+  const source = `import { hint, marker, isDown } from '@automataframework/core'
+    const systems = { onPrepare: [(simulation) => { isDown('use'); hint(item); marker(goal) }] }
+    function other() { const simulation = 3; hint(otherItem) }`
+  const warnings: string[] = []
+  expect(addSimulationArgument(source, (call) => warnings.push(call))).toBe(
+    source.replace("isDown('use')", "isDown(simulation, 'use')"),
+  )
+  expect(warnings).toEqual(['hint(item)', 'marker(goal)', 'hint(otherItem)'])
 })

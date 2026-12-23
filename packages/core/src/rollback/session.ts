@@ -1,5 +1,5 @@
 import { type Context, createContext, provide } from '../world/context.ts'
-import { type Game, type Playable, type PlayerInput, type Start, newState } from '../runtime/game.ts'
+import { type Game, type Playable, type PlayerInput, type Start, gameRun, playable, newState } from '../runtime/game.ts'
 import { startingPlayers } from '../runtime/players.ts'
 import { step } from '../runtime/tick.ts'
 import { hashSerialized } from '../replay/hash.ts'
@@ -74,7 +74,12 @@ function session<GameState>(game: Playable<GameState>, start: Start, options: Ro
     const tick = state.tick
     state = step(game, state, ring.inputsForStep(tick))
     ring.save(mementoOf(state, own))
-    collectEffects(tick, ring.frame(tick).seen, tick < silentUntil ? undefined : options.effects)
+    collectEffects(
+      gameRun(playable(game), state).simulation,
+      tick,
+      ring.frame(tick).seen,
+      tick < silentUntil ? undefined : options.effects,
+    )
   }
 
   function reconcile() {

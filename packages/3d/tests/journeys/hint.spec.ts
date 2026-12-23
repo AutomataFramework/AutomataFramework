@@ -26,9 +26,9 @@ let drawing
 window.eye = 0
 startGame({
   init: () => ({}),
-  update(state) {
-    hint({ label: 'open', at: position3D, hold: 0.5, box: { width: 1, height: 1 } })
-    marker({ kind: 'goal', position3D })
+  update(state, _inputs, simulation) {
+    hint(simulation, { label: 'open', at: position3D, hold: 0.5, box: { width: 1, height: 1 } })
+    marker(simulation, { kind: 'goal', position3D })
     return state
   },
   draw() {

@@ -36,8 +36,9 @@ export function lanternYard(engine: PhysicsEngine3D) {
         (simulation) => {
           const state = simulation.state
           const { capsule, camera, play } = state.game
-          walk(capsule, camera.yaw, state.tick, options)
+          walk(simulation, capsule, camera.yaw, state.tick, options)
           updateWorldPlay3D(
+            simulation,
             play,
             state,
             {
@@ -48,7 +49,7 @@ export function lanternYard(engine: PhysicsEngine3D) {
             { mapPlane: world.mapPlane },
           )
           animateKeeper(simulation.entities, capsule, state.game.solver, state.outcome === 'win')
-          follow(camera, capsule, state.tick, options)
+          follow(simulation, camera, capsule, state.tick, options)
         },
       ],
       draw: [

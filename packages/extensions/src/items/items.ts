@@ -1,4 +1,5 @@
 import {
+  type Simulation,
   hudEvent,
   clamp,
   type RuleManager,
@@ -136,13 +137,18 @@ export function unequip(file: ItemsFile, memory: RuleMemory, slot: string): bool
   return true
 }
 
-export function useItem(file: ItemsFile, memory: RuleMemory, id: string): 'equipped' | 'used' | 'nothing' {
+export function useItem(
+  simulation: Simulation,
+  file: ItemsFile,
+  memory: RuleMemory,
+  id: string,
+): 'equipped' | 'used' | 'nothing' {
   const item = itemOf(file, id)
   if (!item || !itemCountOf(memory, id)) return 'nothing'
   if (item.slot) return equip(file, memory, id) ? 'equipped' : 'nothing'
   if (!item.use) return 'nothing'
   if (item.use.spends) takeItem(file, memory, id)
-  hudEvent('use')
+  hudEvent(simulation, 'use')
   return 'used'
 }
 
@@ -163,7 +169,8 @@ export function registerItemActions<Subject>(manager: RuleManager<Subject>, file
     'items.use',
     (event, params) => {
       const id = params['id'] as string
-      if (useItem(file, event.memory, id) === 'used') manager.fire(event.memory, `item.${id}`, event)
+      if (useItem(event.simulation, file, event.memory, id) === 'used')
+        manager.fire(event.simulation, event.memory, `item.${id}`, event)
     },
     actions['items.use'],
     player,

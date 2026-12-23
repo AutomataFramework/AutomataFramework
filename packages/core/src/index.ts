@@ -160,15 +160,8 @@ export {
   subtract2D,
 } from './numbers/vector-2d.ts'
 export type { Vector2D } from './numbers/vector-2d.ts'
-export {
-  secondsFromTicks,
-  ticksFromSeconds,
-  ticksPerSecond,
-  timerAfter,
-  timerDone,
-  timerLeft,
-  timerShare,
-} from './numbers/timers.ts'
+export { secondsFromTicks, ticksFromSeconds, ticksPerSecond } from './numbers/timers.ts'
+export { timerAfter, timerDone, timerLeft, timerShare } from './runtime/timers.ts'
 export { stateMachine } from './numbers/state-machine.ts'
 export type { StateDefinition, StateMachine } from './numbers/state-machine.ts'
 export {
@@ -266,5 +259,5 @@ export type {
 } from './engine/types.ts'
 export type { ScheduleName, TickPhase } from './schedule/compile.ts'
 export type { NamedTrait, TraitDefinition, RelationDefinition } from './world/traits.ts'
-export { createSimulation, swapContent, takeEffects } from './simulation/run.ts'
+export { simulationOf, createSimulation, swapContent, takeEffects } from './simulation/run.ts'
 export { openRenderer } from './simulation/renderer.ts'

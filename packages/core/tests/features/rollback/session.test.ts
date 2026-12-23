@@ -27,12 +27,13 @@ const read = () => idle
 const start = { players: 2, seed: 123 }
 const game: Game<{ total: number; changes: string[] }> = {
   init: () => ({ total: 0, changes: [] }),
-  update(state) {
+  update(state, _inputs, simulation) {
     for (const { id } of state.players) {
-      if (isDown('jump', id)) state.game.total += randomInteger(state, 1, 5) + heldTicks('jump', id)
-      if (wasPressed('jump', id)) state.game.total += 3
-      if (state.tick % 4 === 0 && takePress('jump', id)) state.game.total += 13
-      state.game.total += stick('move', id)[0] * (id + 1)
+      if (isDown(simulation, 'jump', id))
+        state.game.total += randomInteger(state, 1, 5) + heldTicks(simulation, 'jump', id)
+      if (wasPressed(simulation, 'jump', id)) state.game.total += 3
+      if (state.tick % 4 === 0 && takePress(simulation, 'jump', id)) state.game.total += 13
+      state.game.total += stick(simulation, 'move', id)[0] * (id + 1)
     }
     for (const id of playersLeft()) state.game.changes.push(`left ${id} at ${state.tick}`)
     for (const id of playersJoined()) state.game.changes.push(`joined ${id} at ${state.tick}`)
@@ -117,9 +118,9 @@ test('waits at twelve guesses, then corrects all twelve and advances in a single
   const session = createRollbackSession(
     {
       ...game,
-      update(state, inputs) {
+      update(state, inputs, simulation) {
         calls++
-        return game.update(state, inputs)
+        return game.update(state, inputs, simulation)
       },
     },
     start,
@@ -233,9 +234,9 @@ test('catching up after a wait shares the thirteen-step budget and sends delayed
   const session = createRollbackSession(
     {
       ...game,
-      update(state, inputs) {
+      update(state, inputs, simulation) {
         calls++
-        return game.update(state, inputs)
+        return game.update(state, inputs, simulation)
       },
     },
     start,

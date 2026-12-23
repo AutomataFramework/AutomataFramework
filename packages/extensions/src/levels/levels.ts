@@ -1,4 +1,5 @@
 import {
+  type Simulation,
   type World,
   checkpoint,
   fade,
@@ -57,6 +58,7 @@ export function canAutosave(state: Ticking & { game?: unknown; outcome?: string 
 }
 
 export function updateLevels(
+  simulation: Simulation,
   state: Ticking & { game?: unknown },
   levels: Levels,
   settings = levelSettings,
@@ -72,14 +74,14 @@ export function updateLevels(
     const doneAt = tick + outTicks + holdTicks + inTicks
     levels.change = { ...next, swapAt: tick + outTicks + Math.floor(holdTicks / 2), doneAt }
     if (next.reason === 'door') levels.doorReadyAt = doneAt + doorWaitTicks
-    fade(tick, outTicks, holdTicks, inTicks)
+    fade(simulation, tick, outTicks, holdTicks, inTicks)
   }
   const change = levels.change
   const swap = tick === change.swapAt
   if (swap) levels.now = change.to
   if (tick === change.doneAt) {
     levels.change = null
-    if (canAutosave(state)) checkpoint()
+    if (canAutosave(state)) checkpoint(simulation)
   }
   if (!swap) return null
   const { swapAt: _swap, doneAt: _done, ...destination } = change
@@ -98,10 +100,10 @@ export function useDoor(state: Ticking, levels: Levels, one: { to: string; arriv
   return true
 }
 
-export function reachCheckpoint(life: Life, levels: Levels, here: Vector2D): boolean {
+export function reachCheckpoint(simulation: Simulation, life: Life, levels: Levels, here: Vector2D): boolean {
   if (isDead(life) || levelBusy(levels)) return false
   life.respawn = { level: levels.now, position2D: { ...here } }
-  checkpoint()
+  checkpoint(simulation)
   return true
 }
 
@@ -114,7 +116,13 @@ export function addPlaces(world: World, file: PlacesFile): void {
 
 export type Signs = { seen: Record<string, true>; inside: string | null; overlaps?: string[] }
 export const createSigns = (): Signs => ({ seen: {}, inside: null })
-export function updateSigns(state: Ticking, signs: Signs, from: Vector2D, things: readonly SignThing[]): void {
+export function updateSigns(
+  simulation: Simulation,
+  state: Ticking,
+  signs: Signs,
+  from: Vector2D,
+  things: readonly SignThing[],
+): void {
   const inside: string[] = []
   for (const { id, position2D: at, words, repeat, reach = signReach } of things) {
     if (distanceSquared2D(from, at) > reach * reach) continue
@@ -124,7 +132,7 @@ export function updateSigns(state: Ticking, signs: Signs, from: Vector2D, things
       if (Object.hasOwn(signs.seen, id)) continue
       signs.seen = { ...signs.seen, [id]: true }
     }
-    signpost(words, state.tick)
+    signpost(simulation, words, state.tick)
   }
   signs.inside = inside[0] ?? null
   if (inside.length > 1) signs.overlaps = inside.slice(1)
@@ -147,14 +155,14 @@ export function registerLevelActions<Subject>(
     'levels.checkpoint',
     (event) => {
       const { levels, life, position2D: at } = read(event)
-      reachCheckpoint(life, levels, at)
+      reachCheckpoint(event.simulation, life, levels, at)
     },
     actions['levels.checkpoint'],
   )
   manager.registerAction(
     'signs.show',
     (event, params) => {
-      signpost(params['words'] as string, event.tick, params['ticks'] as number | undefined)
+      signpost(event.simulation, params['words'] as string, event.tick, params['ticks'] as number | undefined)
     },
     actions['signs.show'],
   )

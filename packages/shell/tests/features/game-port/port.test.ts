@@ -1,8 +1,10 @@
+import { testSimulation } from '../../../../../tests/lib/simulation.ts'
 import { storyPort } from '../../../src/game-port/story.ts'
 import type { State } from '@automataframework/core'
 import { expect, test } from 'bun:test'
 import { atom } from 'nanostores'
 import {
+  type Simulation,
   type Game,
   type RuleMemory,
   createRuleMemory,
@@ -199,21 +201,21 @@ test('B62: local and corrected online notices reach the page once with every fie
     feedback: () => {},
   })
   const details = { icon: 'coin', count: 2, fills: { name: 'gold' }, player: 1 }
-  const ask = () => notice('found', details)
-  provide(own, ask)
+  const ask = (simulation: Simulation) => notice(simulation, 'found', details)
+  ask(testSimulation(own))
   sound.frame()
   expect(parts.popups.get()).toEqual([{ id: 1, word: 'found', ...details }])
   clock.run(5000)
   const peer = createRollbackSession(
     {
       init: () => ({}),
-      update: (state) => {
-        if (state.tick === 3) ask()
+      update: (state, _inputs, simulation) => {
+        if (state.tick === 3) ask(simulation)
         return state
       },
     },
     { players: 2, seed: 1 },
-    { place: 0, effects: (effects) => provide(own, () => emit(effects)) },
+    { place: 0, effects: (effects) => emit(testSimulation(own), effects) },
   )
   for (let index = 0; index < 6; index++) peer.advance(() => idle)
   peer.receive({ type: 'inputs', place: 1, from: 2, list: [{ down: ['jump'], sticks: {} }], at: 0 })

@@ -7,9 +7,8 @@ import {
   length2D,
   lerp2D,
   moveToward2D,
-  newState,
   normalize2D,
-  random,
+  seededRandom,
   scale2D,
   subtract2D,
 } from '../../../src/index.ts'
@@ -63,12 +62,12 @@ test('with `into` the same object comes back changed, and no other input changes
 })
 
 test('moveToward2D lands exactly on `to` when the step is long enough and never passes it, 1,000 seeded pairs', () => {
-  const state = newState({ init: () => ({}), update: (own) => own }, { players: 1, seed: 7 })
-  const place = (): Vector2D => ({ x: random(state) * 400 - 200, y: random(state) * 400 - 200 })
+  const draw = seededRandom(7)
+  const place = (): Vector2D => ({ x: draw() * 400 - 200, y: draw() * 400 - 200 })
   for (let index = 0; index < 1000; index += 1) {
     const [from, to] = [place(), place()]
     const away = distance2D(from, to)
-    const step = random(state) * 300
+    const step = draw() * 300
     const moved = moveToward2D(from, to, step)
     if (step >= away) expect(moved).toEqual(to)
     else {
@@ -80,10 +79,10 @@ test('moveToward2D lands exactly on `to` when the step is long enough and never 
 })
 
 test('distance2D(a, b) is exactly length2D(subtract2D(a, b))', () => {
-  const state = newState({ init: () => ({}), update: (own) => own }, { players: 1, seed: 11 })
+  const draw = seededRandom(11)
   for (let index = 0; index < 200; index += 1) {
-    const one = { x: random(state) * 50, y: random(state) * -50 }
-    const two = { x: random(state) * 90, y: random(state) * 90 }
+    const one = { x: draw() * 50, y: draw() * -50 }
+    const two = { x: draw() * 90, y: draw() * 90 }
     expect(distance2D(one, two)).toBe(length2D(subtract2D(one, two)))
   }
 })

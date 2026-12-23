@@ -179,8 +179,8 @@ test('late input restores the part at the corrected tick before replaying its st
   const game: Game<{}> = {
     init() {
       registerPart({
-        step() {
-          value += isDown('jump', 1) ? 10 : 1
+        step(_state, simulation) {
+          value += isDown(simulation, 'jump', 1) ? 10 : 1
         },
         save(state) {
           state.physics = value

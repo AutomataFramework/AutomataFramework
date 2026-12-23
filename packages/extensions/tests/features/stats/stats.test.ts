@@ -1,3 +1,4 @@
+import { testSimulation } from '../../../../../tests/lib/simulation.ts'
 import { expect, test } from 'bun:test'
 import {
   addItem,
@@ -25,13 +26,13 @@ const notice = { word: 'achievementEarned', count: 1, icon: 'bread', fills: { na
 
 test('B19: earning an achievement sets its flag and sends one notice per save', () => {
   const memory = createRuleMemory()
-  expect(earn(file, memory, 'missing')).toBe(false)
+  expect(earn(testSimulation(), file, memory, 'missing')).toBe(false)
   expect(earned(file, memory, 'first')).toBe(false)
-  expect(earn(file, memory, 'first')).toBe(true)
+  expect(earn(testSimulation(), file, memory, 'first')).toBe(true)
   expect(flagOf(memory, 'achievement.first')).toBe(true)
-  expect(takePopupDetails()).toEqual([notice])
-  expect(earn(file, memory, 'first')).toBe(false)
-  expect(takePopupDetails()).toEqual([])
+  expect(takePopupDetails(testSimulation())).toEqual([notice])
+  expect(earn(testSimulation(), file, memory, 'first')).toBe(false)
+  expect(takePopupDetails(testSimulation())).toEqual([])
   const manager = createRuleManager()
   registerStatActions(manager, file)
   manager.registerTrigger('bake')
@@ -46,15 +47,15 @@ test('B19: earning an achievement sets its flag and sends one notice per save', 
   checkReplay(
     {
       init: createRuleMemory,
-      update(state) {
-        manager.fire(state.game, 'bake', { tick: state.tick, player: 0 })
-        expect(takePopupDetails()).toEqual(state.tick === 0 ? [{ ...notice, player: 0 }] : [])
+      update(state, _inputs, simulation) {
+        manager.fire(simulation, state.game, 'bake', { tick: state.tick, player: 0 })
         return state
       },
     },
     2,
     5,
     (loaded) => expect(earned(file, loaded, 'first')).toBe(true),
+    (from) => expect(takePopupDetails(testSimulation())).toEqual(from === 0 ? [{ ...notice, player: 0 }] : []),
   )
 })
 

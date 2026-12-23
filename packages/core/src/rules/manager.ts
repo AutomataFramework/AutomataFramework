@@ -1,3 +1,4 @@
+import type { Simulation } from '../engine/types.ts'
 import { ZodType, strictObject } from 'zod'
 import { rumble } from '../requests/player-feedback.ts'
 import { notice } from '../requests/popups.ts'
@@ -83,17 +84,17 @@ function matches<Subject>(
 type RegisteredAction<Subject> = {
   presentation: boolean
   player: boolean
-  run: Hook<Subject, void>
+  run: (event: RuleEvent<Subject> & { simulation: Simulation }, params: ParametersByName) => void
   params: ZodType | undefined
 }
 
 function run<Subject>(
   action: RuleAction,
-  event: RuleEvent<Subject>,
+  event: RuleEvent<Subject> & { simulation: Simulation },
   actions: Map<string, RegisteredAction<Subject>>,
 ): void {
-  if (action.type === 'notice') return notice(action.words, { ...action, player: event.player })
-  if (action.type === 'rumble') return rumble(action.strength, action.milliseconds)
+  if (action.type === 'notice') return notice(event.simulation, action.words, { ...action, player: event.player })
+  if (action.type === 'rumble') return rumble(event.simulation, action.strength, action.milliseconds)
   const { name } = action
   const { memory } = event
   switch (action.type) {
@@ -162,7 +163,7 @@ export function createRuleManager<Subject = undefined>() {
     },
     registerAction(
       name: string,
-      action: Hook<Subject, void>,
+      action: RegisteredAction<Subject>['run'],
       params?: ZodType | Record<string, ZodType>,
       options?: { player?: true; presentation?: true },
     ): void {
@@ -175,6 +176,7 @@ export function createRuleManager<Subject = undefined>() {
       })
     },
     command(
+      simulation: Simulation,
       memory: RuleMemory,
       { name, params = {} }: Command,
       options: RuleOptions<Subject> & { player: number },
@@ -185,17 +187,22 @@ export function createRuleManager<Subject = undefined>() {
         refused.add(name)
         return false
       }
-      action.run({ ...options, trigger: 'command', memory }, params)
+      action.run({ ...options, simulation, trigger: 'command', memory }, params)
       return true
     },
     test(memory: RuleMemory, tests: readonly RuleCondition[], options: RuleOptions<Subject>): boolean {
       const event = { ...options, trigger: '', memory }
       return tests.every((condition) => matches(condition, event, conditions))
     },
-    run(memory: RuleMemory, list: readonly RuleAction[], options: RuleOptions<Subject> & { trigger?: string }): void {
+    run(
+      simulation: Simulation,
+      memory: RuleMemory,
+      list: readonly RuleAction[],
+      options: RuleOptions<Subject> & { trigger?: string },
+    ): void {
       for (const action of list)
         if (action.type === 'custom') registered(actions, 'action', action.name).params?.parse(action.params ?? {})
-      const event = { ...options, trigger: options.trigger ?? '', memory }
+      const event = { ...options, simulation, trigger: options.trigger ?? '', memory }
       for (const action of list.toSorted((first, second) => (first.order ?? 0) - (second.order ?? 0)))
         run(action, event, actions)
     },
@@ -203,10 +210,10 @@ export function createRuleManager<Subject = undefined>() {
       addRules([rule])
     },
     addRules,
-    fire(memory: RuleMemory, trigger: string, options: RuleOptions<Subject>): string[] {
+    fire(simulation: Simulation, memory: RuleMemory, trigger: string, options: RuleOptions<Subject>): string[] {
       const { tick } = options
       if (!Number.isSafeInteger(tick) || tick < 0) throw new RangeError('Use a whole tick of zero or more.')
-      const event = { ...options, trigger, memory }
+      const event = { ...options, simulation, trigger, memory }
       const selected: Rule[] = []
       for (const rule of registered(triggers, 'trigger', trigger)) {
         if (!ready(rule, memory, tick) || !rule.when.every((test) => matches(test, event, conditions))) continue

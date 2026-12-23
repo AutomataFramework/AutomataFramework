@@ -21,6 +21,9 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Distinguish a change in lighting from a change in provenance | `tests/scripts/characterization.test.ts` | "a changed light coefficient moves the digest and a changed stamp does not" |
 | Identify shared game data before a save hides it | `tests/scripts/characterization.test.ts` | "S21 reports the first path to shared data, cycles, invalid numbers and non-data values" |
 | Report tick and frame times without another browser worker | `packages/shell/tests/journeys/characterization.spec.ts` | "report the middle tick and frame time of five runs per game" |
+| Load with a key held and press it again after release | `packages/core/tests/features/game/take-press.test.ts` | "a load forgets both input frames and does not turn a held key into a fresh press" |
+| Restore a buffered input during rollback | `packages/core/tests/features/game/take-press.test.ts` | "rollback restores a held key and its unconsumed buffered press, including its original age" |
+| Hear each sound once through rollback and resynchronization | `packages/core/tests/features/rollback/effects.test.ts` | "a plan emits two identical sounds once each even across corrections and resynchronization" |
 
 ## 3D texture preparation and inspection
 

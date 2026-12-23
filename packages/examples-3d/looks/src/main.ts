@@ -75,17 +75,17 @@ const courtyard = (background?: boolean): core.GameDefinition<{}> =>
       onTick: [
         (simulation) => {
           const state = simulation.state
-          if (open.toggle()) select(-1)
-          if (open.active() !== 'plain' && core.wasPressed('textures'))
+          if (open.toggle(simulation)) select(-1)
+          if (open.active() !== 'plain' && core.wasPressed(simulation, 'textures'))
             stage.setLook3D({ textures: stage.look3D().textures === 'source' ? 'palette' : 'source' })
           for (const [i, action] of ['atmosphere', 'edges', 'crt', 'surface'].entries())
-            if (core.wasPressed(action)) select(i)
-          const turns = scene.lookTurns3D(speed, scene.readLook3D(), settings, core.secondsFromTicks(1))
+            if (core.wasPressed(simulation, action)) select(i)
+          const turns = scene.lookTurns3D(speed, scene.readLook3D(simulation), settings, core.secondsFromTicks(1))
           for (const turn of Object.values(turns)) {
             yaw += (turn.x * Math.PI) / 180
             pitch = core.clamp(pitch + (turn.y * Math.PI) / 180, -0.47, 0.32)
           }
-          if (core.wasPressed('recenter')) select(4)
+          if (core.wasPressed(simulation, 'recenter')) select(4)
           tick = state.tick
         },
       ],

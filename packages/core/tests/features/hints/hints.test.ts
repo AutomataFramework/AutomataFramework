@@ -1,3 +1,4 @@
+import { testSimulation } from '../../../../../tests/lib/simulation.ts'
 import { expect, test } from 'bun:test'
 import {
   type Game,
@@ -9,6 +10,7 @@ import {
   hudWhile,
   takeFeedback,
   hint,
+  inReach,
   newState,
   nextHoldTicks,
   nextLit,
@@ -23,10 +25,10 @@ type Chest = { opened: number }
 /** A game that asks for two buttons on a chest every tick, or does not, and otherwise does the same. */
 const chest = (asks: boolean): Game<Chest> => ({
   init: () => ({ opened: 0 }),
-  update(state: State<Chest>) {
+  update(state: State<Chest>, _inputs, simulation) {
     if (asks) {
-      hint({ label: 'open', at: { x: 40, y: 30 }, thing: 'chest', lit: true })
-      hint({ label: 'kick', at: { x: 40, y: 30 }, thing: 'chest' })
+      hint(simulation, { label: 'open', at: { x: 40, y: 30 }, thing: 'chest', lit: true })
+      hint(simulation, { label: 'kick', at: { x: 40, y: 30 }, thing: 'chest' })
     }
     if (state.tick % 7 === 0) state.store.setKey('opened', state.game.opened + 1)
     return state
@@ -36,18 +38,37 @@ const chest = (asks: boolean): Game<Chest> => ({
 test('hint keeps one list for the tick in the order asked, takeHints hands it over and forgets it', () => {
   let state = newState(chest(true), { players: 1, seed: 1 })
   state = step(chest(true), state, none())
-  expect(takeHints()).toEqual([
+  expect(takeHints(testSimulation())).toEqual([
     { label: 'open', at: { x: 40, y: 30 }, thing: 'chest', lit: true },
     { label: 'kick', at: { x: 40, y: 30 }, thing: 'chest' },
   ])
-  expect(takeHints()).toEqual([])
+  expect(takeHints(testSimulation())).toEqual([])
+})
+
+test('inReach reads the current tick without draining hints', () => {
+  const game: Game<Chest> = {
+    init: () => ({ opened: 0 }),
+    update(state, _inputs, simulation) {
+      expect(inReach(simulation)).toBe(false)
+      hint(simulation, { label: 'open', at: { x: 40, y: 30 } })
+      expect(inReach(simulation)).toBe(true)
+      return state
+    },
+  }
+  const state = newState(game, { players: 1, seed: 1 })
+  const simulation = testSimulation()
+  step(game, state, none())
+  step(game, state, none())
+  expect(inReach(simulation)).toBe(true)
+  expect(takeHints(simulation)).toHaveLength(1)
+  expect(inReach(simulation)).toBe(false)
 })
 
 test('two ticks with no take between give only the newest tick list', () => {
   let state = newState(chest(true), { players: 1, seed: 1 })
   state = step(chest(true), state, none())
   state = step(chest(true), state, none())
-  expect(takeHints().map((one) => one.label)).toEqual(['open', 'kick'])
+  expect(takeHints(testSimulation()).map((one) => one.label)).toEqual(['open', 'kick'])
 })
 
 test('a held feed hands every tick the same inputs object, and still each tick has its own list', () => {
@@ -55,21 +76,21 @@ test('a held feed hands every tick the same inputs object, and still each tick h
   feed.hold([{ down: [], sticks: {} }])
   let state = newState(chest(true), { players: 1, seed: 1 })
   for (let tick = 0; tick < 3; tick += 1) state = step(chest(true), state, feed.next(none))
-  expect(takeHints().map((one) => one.label)).toEqual(['open', 'kick'])
+  expect(takeHints(testSimulation()).map((one) => one.label)).toEqual(['open', 'kick'])
 })
 
 test('a newest tick that asks nothing hands over nothing, even when an older tick asked and nobody took it', () => {
   let state = newState(chest(true), { players: 1, seed: 1 })
   state = step(chest(true), state, none())
   state = step(chest(false), state, none())
-  expect(takeHints()).toEqual([])
+  expect(takeHints(testSimulation())).toEqual([])
 })
 
 test('with none marked lit, the first is lit', () => {
   newState(chest(false), { players: 1, seed: 1 })
-  hint({ label: 'read', at: { x: 1, y: 2 } })
-  hint({ label: 'take', at: { x: 1, y: 2 }, hold: 0.5 })
-  expect(takeHints()).toEqual([
+  hint(testSimulation(), { label: 'read', at: { x: 1, y: 2 } })
+  hint(testSimulation(), { label: 'take', at: { x: 1, y: 2 }, hold: 0.5 })
+  expect(takeHints(testSimulation())).toEqual([
     { label: 'read', at: { x: 1, y: 2 }, lit: true },
     { label: 'take', at: { x: 1, y: 2 }, hold: 0.5 },
   ])
@@ -77,8 +98,9 @@ test('with none marked lit, the first is lit', () => {
 
 test('at most 32 are kept, so a game in Node or a replay that nobody takes from cannot fill memory', () => {
   newState(chest(false), { players: 1, seed: 1 })
-  for (let index = 0; index < 1000; index += 1) hint({ label: `action${index}`, at: { x: index, y: 0 } })
-  const taken = takeHints()
+  for (let index = 0; index < 1000; index += 1)
+    hint(testSimulation(), { label: `action${index}`, at: { x: index, y: 0 } })
+  const taken = takeHints(testSimulation())
   expect(taken.length).toBe(32)
   expect(taken[0]?.label).toBe('action0')
 })
@@ -144,9 +166,9 @@ test('H11 H12: peeks and HUD feedback leave the same game hash', () => {
       if (show && tick % 6 === 0) inputs[0]!.down.push('peek')
       state = step(game, state, inputs)
       if (show) {
-        hudEvent('hit', 1)
-        hudWhile('combat')
-        expect(takeFeedback()).toEqual([
+        hudEvent(testSimulation(), 'hit', 1)
+        hudWhile(testSimulation(), 'combat')
+        expect(takeFeedback(testSimulation())).toEqual([
           { type: 'hud', name: 'hit', player: 1 },
           { type: 'hud', name: 'combat', held: true },
         ])

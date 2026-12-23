@@ -1,3 +1,4 @@
+import { testSimulation } from '../../../../../tests/lib/simulation.ts'
 import { expect, test, spyOn } from 'bun:test'
 import {
   type Game,
@@ -49,16 +50,16 @@ const file = mapSchema.parse({
 test('B21: discovery includes the reach boundary and survives a save and load', () => {
   const memory = createRuleMemory()
   expect(placeFound(file, memory, 'home')).toBe(true)
-  updateMap(file, memory, { x: 16, y: 10 })
+  updateMap(testSimulation(), file, memory, { x: 16, y: 10 })
   expect(placeFound(file, memory, 'gate')).toBe(false)
-  updateMap(file, memory, { x: 13, y: 14 })
+  updateMap(testSimulation(), file, memory, { x: 13, y: 14 })
   expect(placeFound(file, memory, 'gate')).toBe(true)
   checkReplay(
     {
       init: createRuleMemory,
-      update(state) {
+      update(state, _inputs, simulation) {
         if (state.tick === 1) {
-          updateMap(file, state.game, { x: 14, y: 10 })
+          updateMap(simulation, file, state.game, { x: 14, y: 10 })
           pinMap(file, state.game, position2D)
         }
         return state
@@ -97,18 +98,19 @@ const press = { ...idle, commands: [travel, { name: 'map.pin', params: { map: 't
 const game: Game<Trip> = {
   init() {
     const data = init()
-    findPlace(file, data.memory, 'gate')
+    findPlace(testSimulation(), file, data.memory, 'gate')
     setFlag(data.memory, 'open', true)
     return data
   },
   command: commandRunner(manager, (state) => ({ subject: state.game, memory: state.game.memory })),
-  update(state) {
-    updateLevels(state, state.game.levels)
+  update(state, _inputs, simulation) {
+    updateLevels(simulation, state, state.game.levels)
     return state
   },
 }
 
 test('only a rule can reveal a place while a player may add and remove pins', () => {
+  const simulation = testSimulation()
   const rules = createRuleManager()
   registerMapActions(rules, [file], init)
   rules.registerTrigger('visit')
@@ -124,28 +126,29 @@ test('only a rule can reveal a place while a player may add and remove pins', ()
   const options = { tick: 1, player: 0 }
   const warning = spyOn(console, 'warn').mockImplementation(() => {})
   try {
-    expect(rules.command(memory, find, options)).toBe(false)
+    expect(rules.command(simulation, memory, find, options)).toBe(false)
   } finally {
     warning.mockRestore()
   }
   expect(placeFound(file, memory, 'gate')).toBe(false)
-  rules.fire(memory, 'visit', options)
+  rules.fire(simulation, memory, 'visit', options)
   expect(placeFound(file, memory, 'gate')).toBe(true)
-  rules.command(memory, { name: 'map.pin', params: { map: 'town', x: 1, y: 2 } }, options)
+  rules.command(simulation, memory, { name: 'map.pin', params: { map: 'town', x: 1, y: 2 } }, options)
   expect(mapPins(file, memory)).toHaveLength(1)
-  rules.command(memory, { name: 'map.unpin', params: { map: 'town', slot: 0 } }, options)
+  rules.command(simulation, memory, { name: 'map.unpin', params: { map: 'town', slot: 0 } }, options)
   expect(mapPins(file, memory)).toEqual([])
 })
 
 test('B23: travel requires discovery, open conditions, life and an idle level queue', () => {
+  const simulation = testSimulation()
   const subject = init()
   const { memory, levels, life } = subject
   const options = { tick: 0, player: 0, subject }
-  const ask = () => manager.command(memory, travel, options)
+  const ask = () => manager.command(simulation, memory, travel, options)
   setFlag(memory, 'open', true)
   ask()
   expect(levels.queue).toEqual([])
-  findPlace(file, memory, 'gate')
+  findPlace(simulation, file, memory, 'gate')
   setFlag(memory, 'open', false)
   ask()
   expect(levels.queue).toEqual([])
@@ -153,14 +156,14 @@ test('B23: travel requires discovery, open conditions, life and an idle level qu
   expect(canTravel(file, memory, 'home', manager, options)).toBe(false)
   ask()
   expect(levels.queue).toEqual([{ to: 'hall', arrive: 'west', reason: 'rule' }])
-  updateLevels(options, levels)
-  updateLevels({ tick: 42 }, levels)
+  updateLevels(simulation, options, levels)
+  updateLevels(simulation, { tick: 42 }, levels)
   requestLevel(levels, { to: 'another', reason: 'game' })
-  updateLevels({ tick: 43 }, levels)
+  updateLevels(simulation, { tick: 43 }, levels)
   ask()
   expect(levels.queue).toEqual([])
-  updateLevels({ tick: 85 }, levels)
-  kill({ tick: 86 }, life)
+  updateLevels(simulation, { tick: 85 }, levels)
+  kill(simulation, { tick: 86 }, life)
   ask()
   expect(levels.queue).toEqual([])
 })
@@ -221,23 +224,25 @@ test('pins round small negative coordinates to positive zero and reject non-fini
 })
 
 test('two travel commands in one tick queue only the first destination', () => {
+  const simulation = testSimulation()
   const rules = createRuleManager<Trip>()
   const other = { ...entry, id: 'tower', found: true, travel: { to: 'tower', arrive: 'north' } }
   registerMapActions(rules, [mapSchema.parse({ ...file, places: [...file.places, other] })], (event) => event.subject!)
   const subject = init()
-  findPlace(file, subject.memory, 'gate')
+  findPlace(simulation, file, subject.memory, 'gate')
   setFlag(subject.memory, 'open', true)
   const options = { tick: 0, player: 0, subject }
-  rules.command(subject.memory, travel, options)
-  rules.command(subject.memory, { name: 'map.travel', params: { map: 'town', place: 'tower' } }, options)
+  rules.command(simulation, subject.memory, travel, options)
+  rules.command(simulation, subject.memory, { name: 'map.travel', params: { map: 'town', place: 'tower' } }, options)
   expect(subject.levels.queue).toEqual([{ to: 'hall', arrive: 'west', reason: 'rule' }])
 })
 
 test('HUD: maps sends one event for a real change', () => {
-  takeFeedback()
+  const simulation = testSimulation()
+  takeFeedback(simulation)
   const memory = createRuleMemory()
-  findPlace(file, memory, 'home')
-  findPlace(file, memory, 'gate')
-  findPlace(file, memory, 'gate')
-  expect(takeFeedback()).toEqual([{ type: 'hud', name: 'discover' }])
+  findPlace(simulation, file, memory, 'home')
+  findPlace(simulation, file, memory, 'gate')
+  findPlace(simulation, file, memory, 'gate')
+  expect(takeFeedback(simulation)).toEqual([{ type: 'hud', name: 'discover' }])
 })

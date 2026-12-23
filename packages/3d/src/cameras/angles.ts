@@ -1,4 +1,5 @@
 import {
+  type Simulation,
   type Vector3D,
   clamp,
   sine,
@@ -22,8 +23,8 @@ export function angleBetween3D(one: Vector3D, two: Vector3D) {
   return degrees(arcCosine(clamp(dot, -1, 1)))
 }
 export const shorterTurn3D = (from: number, to: number) => ((((to - from + 180) % 360) + 360) % 360) - 180
-export function compassTurned3D(camera: { compassYaw: number }, yaw: number) {
+export function compassTurned3D(simulation: Simulation, camera: { compassYaw: number }, yaw: number) {
   if (Math.abs(shorterTurn3D(camera.compassYaw, yaw)) <= 20) return
   camera.compassYaw = yaw
-  hudEvent('compass.turned')
+  hudEvent(simulation, 'compass.turned')
 }

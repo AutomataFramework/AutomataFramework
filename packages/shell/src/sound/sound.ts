@@ -1,10 +1,12 @@
 import {
+  simulationOf,
   type Context,
   type Popup,
   type Feedback,
   type Heard,
   takeFeedback,
   takeBuzzes,
+  takeSounds,
   takePopupDetails,
 } from '@automataframework/core'
 import { createAudio } from '@automataframework/core/browser'
@@ -94,11 +96,13 @@ export function connectSound(parts: {
     buffer: (id: string): AudioBuffer | undefined => audio?.buffer(id),
     /** Once a frame: plays the sounds, buzzes and pop-ups the game asked for. None of them while hidden. */
     frame(): void {
-      const items = takeFeedback(parts.own)
-      const buzzes = takeBuzzes(parts.own)
-      const popups = takePopupDetails(parts.own)
+      const simulation = simulationOf(parts.own)
+      const items = takeFeedback(simulation)
+      const buzzes = takeBuzzes(simulation)
+      const popups = takePopupDetails(simulation)
       const began = performance.now()
-      const heard = audio?.playQueued(parts.own)
+      const heard = audio ? audio.playQueued(simulation, parts.own) : undefined
+      if (!audio) takeSounds(simulation)
       if (!now.hidden && heard?.length) parts.heard?.(heard)
       // Named, so a test or the browser's own tools can time it; only the newest is kept, an observer hears every one.
       performance.clearMeasures(timing)

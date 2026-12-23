@@ -1,3 +1,4 @@
+import { testSimulation } from '../../../../../tests/lib/simulation.ts'
 import { expect, test } from 'bun:test'
 import {
   type Game,
@@ -23,12 +24,14 @@ test('ticksFromSeconds and secondsFromTicks use the one step rate', () => {
 })
 
 test('a timer is done on exactly its tick, counts its ticks down to 0 and stays, its share runs 0 to 1', () => {
-  const clock = { tick: 100 }
-  const timer = timerAfter(clock, 10)
+  const simulation = testSimulation()
+  const clock = simulation.state
+  clock.tick = 100
+  const timer = timerAfter(simulation, 10)
   expect(timer).toBe(110)
   const seen: [boolean, number, number][] = []
   for (; clock.tick <= 113; clock.tick += 1)
-    seen.push([timerDone(clock, timer), timerLeft(clock, timer), timerShare(clock, timer, 10)])
+    seen.push([timerDone(simulation, timer), timerLeft(simulation, timer), timerShare(simulation, timer, 10)])
   expect(seen.map(([done]) => done)).toEqual([...Array.from({ length: 10 }, () => false), true, true, true, true])
   expect(seen.map(([, left]) => left)).toEqual([10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0, 0, 0, 0])
   expect(seen[0]?.[2]).toBe(0)
@@ -36,25 +39,28 @@ test('a timer is done on exactly its tick, counts its ticks down to 0 and stays,
   expect(seen[10]?.[2]).toBe(1)
   for (const [, , share] of seen) expect(share >= 0 && share <= 1).toBe(true)
   // Asked before it was started (a timer loaded with a later tick), the share is still not under 0.
-  expect(timerShare({ tick: 0 }, timer, 10)).toBe(0)
+  clock.tick = 0
+  expect(timerShare(simulation, timer, 10)).toBe(0)
 })
 
 test('a timer of length 0 is done at once with a share of 1', () => {
-  const clock = { tick: 5 }
-  const timer = timerAfter(clock, 0)
-  expect(timerDone(clock, timer)).toBe(true)
-  expect(timerLeft(clock, timer)).toBe(0)
-  expect(timerShare(clock, timer, 0)).toBe(1)
+  const simulation = testSimulation()
+  const clock = simulation.state
+  clock.tick = 5
+  const timer = timerAfter(simulation, 0)
+  expect(timerDone(simulation, timer)).toBe(true)
+  expect(timerLeft(simulation, timer)).toBe(0)
+  expect(timerShare(simulation, timer, 0)).toBe(1)
 })
 
 type Bell = { bell: number; rang: number[] }
 /** Rings every 25 ticks: a cooldown is a timer started again when it is done. */
 const bell: Game<Bell> = {
   init: () => ({ bell: 25, rang: [] }),
-  update(state: State<Bell>) {
-    if (timerDone(state, state.game.bell)) {
+  update(state: State<Bell>, _inputs, simulation) {
+    if (timerDone(simulation, state.game.bell)) {
       state.store.setKey('rang', [...state.game.rang, state.tick])
-      state.store.setKey('bell', timerAfter(state, 25))
+      state.store.setKey('bell', timerAfter(simulation, 25))
     }
     return state
   },

@@ -1,4 +1,5 @@
 import {
+  type Simulation,
   notice,
   type RuleManager,
   type RuleMemory,
@@ -84,12 +85,18 @@ export function earned(file: StatsFile, memory: RuleMemory, id: string): boolean
   return file.achievements.some((one) => one.id === id) && flagOf(memory, `achievement.${id}`)
 }
 
-export function earn(file: StatsFile, memory: RuleMemory, id: string, player?: number): boolean {
+export function earn(
+  simulation: Simulation,
+  file: StatsFile,
+  memory: RuleMemory,
+  id: string,
+  player?: number,
+): boolean {
   const entry = file.achievements.find((one) => one.id === id)
   const flag = `achievement.${id}`
   if (!entry || flagOf(memory, flag)) return false
   setFlag(memory, flag, true)
-  notice('achievementEarned', { icon: entry.icon, fills: { name: entry.name }, player })
+  notice(simulation, 'achievementEarned', { icon: entry.icon, fills: { name: entry.name }, player })
   return true
 }
 
@@ -102,7 +109,7 @@ export function registerStatActions<Subject>(
   if (problem) throw new Error(`${file.id} ${problem.message}. ${problem.fix}`)
   manager.registerAction(
     'stats.earn',
-    ({ memory, player }, params) => earn(file, memory, params['id'] as string, player),
+    ({ simulation, memory, player }, params) => earn(simulation, file, memory, params['id'] as string, player),
     actions['stats.earn'],
   )
 }

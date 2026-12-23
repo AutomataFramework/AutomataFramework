@@ -1,10 +1,14 @@
-import { stick as readStick, type Vector2D } from '@automataframework/core'
+import { type Simulation, stick as readStick, type Vector2D } from '@automataframework/core'
 import type { CameraSettings3D } from './settings.ts'
 
 export type LookInput3D = { stick: Vector2D; drag: Vector2D; mouse: Vector2D }
-export function readLook3D(names: Partial<Record<keyof LookInput3D, string>> = {}, player = 0): LookInput3D {
+export function readLook3D(
+  simulation: Simulation,
+  names: Partial<Record<keyof LookInput3D, string>> = {},
+  player = 0,
+): LookInput3D {
   function read(action: string) {
-    const [x, y] = readStick(action, player)
+    const [x, y] = readStick(simulation, action, player)
     return { x, y }
   }
   return {

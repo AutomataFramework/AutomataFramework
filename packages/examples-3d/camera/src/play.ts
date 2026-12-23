@@ -44,8 +44,8 @@ export async function play(orbit: boolean) {
       onTick: [
         (simulation) => {
           const state = simulation.state
-          toggle()
-          if (core.wasPressed('walk') && !direction) direction = position3D.x < 0 ? 1 : -1
+          toggle(simulation)
+          if (core.wasPressed(simulation, 'walk') && !direction) direction = position3D.x < 0 ? 1 : -1
           position3D.x += direction * 0.035
           if (direction * position3D.x >= 3.5) {
             direction = 0
@@ -76,9 +76,14 @@ export async function play(orbit: boolean) {
             grounded: true,
             landed: 0,
           }
-          const controls = { target, fadeable, look: scene.readLook3D(), recenter: core.wasPressed('recenter') }
-          if (orbit) scene.updateOrbitCamera3D(around, controls, worldQuery3D(), state.tick, settings)
-          else scene.updateShoulderCamera3D(shoulder, controls, worldQuery3D(), state.tick, settings)
+          const controls = {
+            target,
+            fadeable,
+            look: scene.readLook3D(simulation),
+            recenter: core.wasPressed(simulation, 'recenter'),
+          }
+          if (orbit) scene.updateOrbitCamera3D(simulation, around, controls, worldQuery3D(), state.tick, settings)
+          else scene.updateShoulderCamera3D(simulation, shoulder, controls, worldQuery3D(), state.tick, settings)
           state.game.status = direction ? 'statusWalking' : position3D.x < 0 ? 'statusReady' : 'statusBack'
         },
       ],

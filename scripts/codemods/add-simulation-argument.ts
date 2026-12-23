@@ -175,6 +175,129 @@ function kindsFor(root: string, project: string) {
   return kinds
 }
 
+const queries = new Set(['isDown', 'wasPressed', 'heldTicks', 'stick'])
+const replacesState = new Set(['win', 'lose', 'random', 'chance', 'timerAfter', 'timerDone', 'timerLeft', 'timerShare'])
+const families = new Set([
+  ...queries,
+  ...replacesState,
+  'checkpoint',
+  'slowMotion',
+  'takePress',
+  'playSound',
+  'playMusic',
+  'stopMusic',
+  'playBackground',
+  'stopBackground',
+  'buzz',
+  'feedback',
+  'shake',
+  'hitFlash',
+  'hitMark',
+  'rumble',
+  'fade',
+  'signpost',
+  'death',
+  'popup',
+  'notice',
+  'cue',
+  'hint',
+  'marker',
+  'hudEvent',
+  'hudWhile',
+  'inReach',
+])
+
+type Syntax = Node & {
+  name?: string
+  params?: Syntax[]
+  body?: Syntax[]
+  key?: Syntax
+  declarations?: { id: Syntax; init?: Syntax }[]
+  id?: Syntax
+  source?: { value: string }
+  specifiers?: { local: { name: string }; imported?: { name: string } }[]
+  object?: Syntax
+  property?: Syntax
+  callee?: Syntax
+  arguments?: Syntax[]
+}
+
+/** Step 1 follows core imports, including aliases, without touching methods on unrelated objects. */
+export function addSimulationArgument(source: string, report: (call: string) => void) {
+  const tree = parse(source) as unknown as Syntax
+  const imports = new Map<string, string>()
+  for (const statement of tree.body ?? []) {
+    if (
+      statement.type !== 'ImportDeclaration' ||
+      !/^(?:@automataframework\/core|(?:\.\.\/)+src\/(?:index|requests\/[\w-]+)\.ts)$/.test(statement.source!.value)
+    )
+      continue
+    for (const specifier of statement.specifiers ?? [])
+      if (!specifier.imported || families.has(specifier.imported.name))
+        imports.set(specifier.local.name, specifier.imported?.name ?? '*')
+  }
+  if (!imports.size) return source
+  const edits: Edit[] = []
+  function visit(value: unknown, scope: Map<string, string>, preparing = false) {
+    if (!value || typeof value !== 'object') return
+    const node = value as Syntax
+    if (node.type === 'Property' && node.key?.name === 'onPrepare') preparing = true
+    const names = [...(node.params ?? [])]
+    const created = new Set<Syntax>()
+    if (node.type === 'BlockStatement' || node.type === 'Program')
+      for (const statement of node.body ?? []) {
+        if (statement.type === 'FunctionDeclaration' && statement.id) names.push(statement.id)
+        for (const { id, init } of statement.declarations ?? []) {
+          names.push(id)
+          if (
+            init?.type === 'CallExpression' &&
+            ['createSimulation', 'testSimulation'].includes(init.callee?.name ?? '')
+          )
+            created.add(id)
+        }
+      }
+    if (names.length) {
+      scope = new Map(scope)
+      for (const id of names)
+        if (id.name) {
+          const typed = slice(source, id).match(/^\w+\s*:\s*(?:\w+\.)?(SimulationView|Simulation)\b/)?.[1]
+          if (typed) scope.set(id.name, typed)
+          else if (created.has(id)) scope.set(id.name, 'Simulation')
+          else if (id.name === 'simulation' && node.params?.includes(id) && !slice(source, id).includes(':'))
+            scope.set(id.name, preparing ? 'SimulationView' : 'Simulation')
+          else scope.delete(id.name)
+        }
+    }
+    if (node.type === 'CallExpression') {
+      const callee = node.callee!
+      const name = callee.name
+        ? scope.get(callee.name)
+        : scope.get(callee.object?.name ?? '') === '*'
+          ? callee.property?.name
+          : undefined
+      if (name && families.has(name)) {
+        const first = node.arguments![0]
+        const owners = [...scope].filter(
+          ([, kind]) => kind === 'Simulation' || (queries.has(name) && kind === 'SimulationView'),
+        )
+        const owner = owners.length === 1 ? owners[0]![0] : undefined
+        if (!first || !owners.some(([id]) => id === slice(source, first))) {
+          if (!owner) report(slice(source, node))
+          else if (first && (replacesState.has(name) || name === 'inReach'))
+            edits.push({ start: first.start, end: first.end, value: owner })
+          else {
+            const start = first?.start ?? node.end - 1
+            edits.push({ start, end: start, value: owner + (first ? ', ' : '') })
+          }
+        }
+      }
+    }
+    for (const child of Object.values(value)) visit(child, scope, preparing)
+  }
+  visit(tree, imports)
+  return apply(source, edits)
+}
+
 function migrate(root: string) {
   const examples = 'packages/examples-3d'
   const projects = [
@@ -231,6 +354,15 @@ function migrate(root: string) {
       )
       if (result !== source) changes.set(file, result)
     }
+  }
+  for (const file of globSync('packages/**/*.ts', {
+    cwd: root,
+    exclude: ['**/node_modules/**', '**/dist/**', '**/compiled/**', '**/*.d.ts'],
+  })) {
+    const path = file.replaceAll('\\', '/')
+    const source = changes.get(path) ?? read(join(root, path))
+    const result = addSimulationArgument(source, (call) => console.warn(path + ' needs a simulation for ' + call))
+    if (result !== source) changes.set(path, result)
   }
   for (const [file, result] of changes) {
     const formatted = execFileSync('bun', ['fmt', '--stdin-filepath=' + file], { input: result, encoding: 'utf8' })

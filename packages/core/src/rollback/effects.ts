@@ -3,7 +3,8 @@ import { type Cue, takeCues } from '../requests/cues.ts'
 import { type Feedback, takeFeedback } from '../requests/player-feedback.ts'
 import { takeBuzzes } from '../requests/buzz.ts'
 import { type Popup, takePopupDetails } from '../requests/popups.ts'
-import { context } from '../world/context.ts'
+import type { Simulation } from '../engine/types.ts'
+import { takeCheckpoint, takeSlowMotion } from '../runtime/game.ts'
 
 export type RollbackEffects = {
   tick: number
@@ -15,10 +16,14 @@ export type RollbackEffects = {
 }
 
 /** Remember even requests that disappear on one correction and come back on the next. */
-export function collectEffects(tick: number, seen: Set<string>, emit?: (effects: RollbackEffects) => void): void {
-  const own = context()
-  own.checkpoint = false
-  own.slowMotion = 1
+export function collectEffects(
+  simulation: Simulation,
+  tick: number,
+  seen: Set<string>,
+  emit?: (effects: RollbackEffects) => void,
+): void {
+  takeCheckpoint(simulation)
+  takeSlowMotion(simulation)
   const fresh = <Item>(kind: string, items: Item[]): Item[] => {
     if (!items.length) return items
     const counts = new Map<string, number>()
@@ -32,11 +37,11 @@ export function collectEffects(tick: number, seen: Set<string>, emit?: (effects:
       return true
     })
   }
-  const sounds = fresh('sound', takeSounds())
-  const buzzes = fresh('buzz', takeBuzzes())
-  const popups = fresh('popup', takePopupDetails())
-  const cues = fresh('cue', takeCues())
-  const feedback = fresh('feedback', takeFeedback())
+  const sounds = fresh('sound', takeSounds(simulation))
+  const buzzes = fresh('buzz', takeBuzzes(simulation))
+  const popups = fresh('popup', takePopupDetails(simulation))
+  const cues = fresh('cue', takeCues(simulation))
+  const feedback = fresh('feedback', takeFeedback(simulation))
   if (feedback.length || sounds.length || buzzes.length || popups.length || cues.length)
     emit?.({ tick, sounds, buzzes, popups, cues, feedback })
 }

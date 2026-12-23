@@ -104,8 +104,8 @@ test('the old calls and explicit simulation match the seeded parent hashes at ev
     systems: {
       update: [
         set('bonus', [
-          (state) => {
-            if (isDown('jump')) state.game.score += 2
+          (state, _inputs, active: Simulation) => {
+            if (isDown(active, 'jump')) state.game.score += 2
           },
         ]),
       ],

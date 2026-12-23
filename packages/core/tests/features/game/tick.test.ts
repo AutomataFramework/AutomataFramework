@@ -4,11 +4,11 @@ import { type Game, type State, isDown, newState, random, step, wasPressed, win 
 type G = { x: number; pressed: number[]; rolls: number[] }
 const game: Game<G> = {
   init: () => ({ x: 0, pressed: [], rolls: [] }),
-  update(state: State<G>) {
-    if (isDown('right')) state.game.x += 1
-    if (wasPressed('right')) state.game.pressed.push(state.tick)
-    state.game.rolls.push(random(state))
-    if (state.game.x >= 3) win(state)
+  update(state: State<G>, _inputs, simulation) {
+    if (isDown(simulation, 'right')) state.game.x += 1
+    if (wasPressed(simulation, 'right')) state.game.pressed.push(state.tick)
+    state.game.rolls.push(random(simulation))
+    if (state.game.x >= 3) win(simulation)
     return state
   },
 }

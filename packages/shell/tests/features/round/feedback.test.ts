@@ -1,3 +1,4 @@
+import { testSimulation } from '../../../../../tests/lib/simulation.ts'
 import { expect, test } from 'bun:test'
 import {
   type Feedback,
@@ -24,14 +25,14 @@ import { connectSound } from '../../../src/sound/sound.ts'
 
 const game: Game<{}> = {
   init: () => ({}),
-  update(state) {
-    shake(1)
-    hitFlash(0.5)
-    rumble(1)
-    fade(state.tick, 1, 2, 3)
-    signpost('here', state.tick)
-    death(state.tick)
-    if (state.tick === 2) win(state)
+  update(state, _inputs, simulation) {
+    shake(simulation, 1)
+    hitFlash(simulation, 0.5)
+    rumble(simulation, 1)
+    fade(simulation, state.tick, 1, 2, 3)
+    signpost(simulation, 'here', state.tick)
+    death(simulation, state.tick)
+    if (state.tick === 2) win(simulation)
     return state
   },
 }
@@ -56,14 +57,21 @@ test('A3: replay keeps visual feedback, drops rumble and stays silent on seeks a
     rounds.note(inputs)
     state = provide(own, () => step(game, state, inputs))
     rounds.stepped(false)
-    expect(takeFeedback(own).map((item) => item.type)).toEqual(['shake', 'flash', 'rumble', 'fade', 'sign', 'death'])
+    expect(takeFeedback(testSimulation(own)).map((item) => item.type)).toEqual([
+      'shake',
+      'flash',
+      'rumble',
+      'fade',
+      'sign',
+      'death',
+    ])
   }
   const port = rounds.port()
   if (!port) throw new Error('Missing round')
   const viewer = createViewer(() => {})
   viewer.open(port)
   viewer.step()
-  expect(takeFeedback(own)).toEqual([
+  expect(takeFeedback(testSimulation(own))).toEqual([
     { type: 'shake', strength: 1 },
     { type: 'flash', strength: 0.5 },
     { type: 'fade', at: 0, out: 1, hold: 2, in: 3 },
@@ -71,12 +79,12 @@ test('A3: replay keeps visual feedback, drops rumble and stays silent on seeks a
     { type: 'death', at: 0, ticks: 150 },
   ])
   viewer.command('go-to', 2)
-  expect(takeFeedback(own)).toEqual([])
+  expect(takeFeedback(testSimulation(own))).toEqual([])
   viewer.step()
   expect(rounds.same()).toBe(true)
-  expect(takeFeedback(own).some((item) => item.type === 'rumble')).toBe(false)
+  expect(takeFeedback(testSimulation(own)).some((item) => item.type === 'rumble')).toBe(false)
   viewer.command('close')
-  expect(takeFeedback(own)).toEqual([])
+  expect(takeFeedback(testSimulation(own))).toEqual([])
   release(own)
 })
 
@@ -101,10 +109,10 @@ test('the frame sends feedback to bus listeners once and discards hidden request
     popup: () => {},
     feedback: (items) => events.emit('feedback', items),
   })
-  provide(own, () => rumble(1))
+  provide(own, () => rumble(testSimulation(), 1))
   sound.frame()
   sound.hidden(true)
-  provide(own, () => shake(1))
+  provide(own, () => shake(testSimulation(), 1))
   sound.frame()
   sound.hidden(false)
   sound.frame()

@@ -1,3 +1,4 @@
+import { testSimulation } from '../../../../../tests/lib/simulation.ts'
 import { expect, test } from 'bun:test'
 import {
   type Game,
@@ -44,13 +45,13 @@ const game: Game<Trip> = {
   init() {
     const data = init()
     giveItem(pack, data.memory, 'coin')
-    findPlace(file, data.memory, 'gate')
+    findPlace(testSimulation(), file, data.memory, 'gate')
     setFlag(data.memory, 'open', true)
     return data
   },
   command: commandRunner(manager, (state) => ({ subject: state.game, memory: state.game.memory })),
-  update(state) {
-    updateLevels(state, state.game.levels)
+  update(state, _inputs, simulation) {
+    updateLevels(simulation, state, state.game.levels)
     return state
   },
 }

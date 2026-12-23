@@ -75,18 +75,23 @@ const hall = (background?: boolean, name?: string): core.GameDefinition<{}> =>
       onTick: [
         (simulation) => {
           const state = simulation.state
-          open.toggle()
-          for (const [i, action] of ['atmosphere', 'view'].entries()) if (core.wasPressed(action)) select(i)
-          if (core.wasPressed('style')) stage.look(open.active() === 'plain' ? 'vintage' : 'plain')
-          const [right, ahead] = core.stick('move')
+          open.toggle(simulation)
+          for (const [i, action] of ['atmosphere', 'view'].entries()) if (core.wasPressed(simulation, action)) select(i)
+          if (core.wasPressed(simulation, 'style')) stage.look(open.active() === 'plain' ? 'vintage' : 'plain')
+          const [right, ahead] = core.stick(simulation, 'move')
           across = core.clamp(across + right * 0.02, -0.6, 0.6)
           forward = core.clamp(forward + ahead * 0.02, -0.6, 0.6)
-          const turns = scene.lookTurns3D(speed, scene.readLook3D(), scene.cameras3D().look, core.secondsFromTicks(1))
+          const turns = scene.lookTurns3D(
+            speed,
+            scene.readLook3D(simulation),
+            scene.cameras3D().look,
+            core.secondsFromTicks(1),
+          )
           for (const turn of Object.values(turns)) {
             yaw += (turn.x * Math.PI) / 180
             pitch = core.clamp(pitch + (turn.y * Math.PI) / 180, -0.47, 0.32)
           }
-          if (core.wasPressed('recenter')) select(3)
+          if (core.wasPressed(simulation, 'recenter')) select(3)
           tick = state.tick
         },
       ],

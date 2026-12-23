@@ -18,7 +18,7 @@ declare global {
 const setup = async (page: import('@playwright/test').Page, tap: string[] = []) => {
   await openCorePage(page)
   await page.evaluate(async (tapped) => {
-    const { readInputs } = await import(`${'/src/browser.ts'}`)
+    const { readInputs } = await import(`${'/core.js'}`)
     const controls = {
       format: 1 as const,
       id: 'controls',

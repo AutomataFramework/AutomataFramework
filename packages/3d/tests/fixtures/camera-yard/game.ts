@@ -78,9 +78,9 @@ export function cameraYard(
         capsule: addFloatingCapsule3D('player', { x: 0, y: 1.1, z: 2 }),
       }
     },
-    update(state) {
+    update(state, _inputs, simulation) {
       const { camera, capsule } = state.game
-      const [x, y] = stick('move')
+      const [x, y] = stick(simulation, 'move')
       updateFloatingCapsule3D(capsule)
       moveFloatingCapsule3D(
         capsule,
@@ -88,7 +88,7 @@ export function cameraYard(
           direction3D: moveDirection3D({ x, y }, camera.yaw),
           jumpHeld: false,
           jumpPressed: false,
-          sprint: isDown('sprint'),
+          sprint: isDown(simulation, 'sprint'),
         },
         state.tick,
       )
@@ -101,8 +101,9 @@ export function cameraYard(
         landed: capsule.landed?.speed ?? 0,
       }
       updateShoulderCamera3D(
+        simulation,
         camera,
-        { look: readLook3D(), recenter: wasPressed('recenter'), target },
+        { look: readLook3D(simulation), recenter: wasPressed(simulation, 'recenter'), target },
         worldQuery3D(),
         state.tick,
         settings,

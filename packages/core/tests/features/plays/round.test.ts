@@ -1,3 +1,4 @@
+import { testSimulation } from '../../../../../tests/lib/simulation.ts'
 import { expect, test } from 'bun:test'
 import {
   type Game,
@@ -32,18 +33,19 @@ const runner: Game<Runner> = {
     world.spawn(position2D({ x: 0, y: 0 }))
     return { score: 0, jumps: 0 }
   },
-  update(state: State<Runner>) {
+  update(state: State<Runner>, _inputs, simulation) {
     // Only "on the ground" every 6th tick, so a press often waits across a Memento to be taken.
-    if (state.tick % 6 === 0 && takePress('jump')) state.store.setKey('jumps', state.game.jumps + 1)
-    if (wasPressed('dash')) state.store.setKey('score', state.game.score + Math.floor(random(state) * 10))
+    if (state.tick % 6 === 0 && takePress(simulation, 'jump')) state.store.setKey('jumps', state.game.jumps + 1)
+    if (wasPressed(simulation, 'dash'))
+      state.store.setKey('score', state.game.score + Math.floor(random(simulation) * 10))
     for (const entity of state.world.query(position2D)) {
       const at = entity.get(position2D) as { x: number; y: number }
       entity.set(position2D, { x: at.x + (state.game.jumps % 3), y: (at.y + state.tick) % 97 })
     }
     if (state.tick % 400 === 399) state.world.spawn(position2D({ x: state.tick, y: 1 }))
     if (state.tick % 250 === 120) {
-      checkpoint()
-      slowMotion(0.5)
+      checkpoint(simulation)
+      slowMotion(simulation, 0.5)
     }
     return state
   },
@@ -89,7 +91,7 @@ function playRound(
   for (const tickInputs of inputs) {
     recorder.note(tickInputs)
     state = step(runner, state, structuredClone(tickInputs))
-    const marked = takeCheckpoint()
+    const marked = takeCheckpoint(testSimulation())
     if (marked) marks.push(state.tick)
     recorder.stepped(state, marked)
     if (hashAt(state.tick)) hashes.set(state.tick, hashState(state))
@@ -226,12 +228,12 @@ test('a checkpoint or slow moment asked during a jump is cleared: a jump is not 
   const { round } = fixture()
   // The step from tick 120 to 121 calls checkpoint() and slowMotion(0.5); a seek to 121 ends on that very step.
   seekRound(runner, round, 121)
-  expect(takeCheckpoint()).toBe(false)
-  expect(takeSlowMotion()).toBe(1)
+  expect(takeCheckpoint(testSimulation())).toBe(false)
+  expect(takeSlowMotion(testSimulation())).toBe(1)
   // Played as it was, the same step marks both.
   let state = seekRound(runner, round, 120)
   state = step(runner, state, structuredClone(inputsFor(2000, 3)[120] as Inputs))
   expect(state.tick).toBe(121)
-  expect(takeCheckpoint()).toBe(true)
-  expect(takeSlowMotion()).toBe(0.5)
+  expect(takeCheckpoint(testSimulation())).toBe(true)
+  expect(takeSlowMotion(testSimulation())).toBe(0.5)
 })

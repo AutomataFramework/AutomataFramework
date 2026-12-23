@@ -22,8 +22,8 @@ const move: Action = {
 const horizontal: Action = { ...move, axis: 'horizontal', keys: ['KeyA', 'KeyD'] }
 const game: Game<{ x: number; y: number }> = {
   init: () => ({ x: 0, y: 0 }),
-  update(state) {
-    const [x, y] = stick('move')
+  update(state, _inputs, simulation) {
+    const [x, y] = stick(simulation, 'move')
     state.game.x += x
     state.game.y += y
     return state

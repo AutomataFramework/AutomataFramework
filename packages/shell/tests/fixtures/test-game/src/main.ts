@@ -45,8 +45,8 @@ if (new URLSearchParams(location.search).has('hud-film')) {
   game.systems!.onTick = [
     (simulation) => {
       const state = simulation.state
-      if (state.tick < 5) hudWhile('combat')
-      if (state.tick === 29) hudEvent('hit')
+      if (state.tick < 5) hudWhile(simulation, 'combat')
+      if (state.tick === 29) hudEvent(simulation, 'hit')
     },
     ...(game.systems!.onTick ?? []),
   ]
@@ -57,20 +57,20 @@ if (repeat || new URLSearchParams(location.search).has('film')) {
     (simulation) => {
       const state = simulation.state
       if (repeat && state.tick === 24) {
-        signpost('first', 25)
-        death(25)
-        cue('starCaught')
+        signpost(simulation, 'first', 25)
+        death(simulation, 25)
+        cue(simulation, 'starCaught')
       }
       if (repeat && state.tick === 29) {
-        shake(1)
-        hitFlash(0.8)
+        shake(simulation, 1)
+        hitFlash(simulation, 0.8)
       }
       if (state.tick === 89) {
         simulation.game.health = 40
-        signpost('bridge', 90)
-        cue('starCaught', { side: 'right' })
+        signpost(simulation, 'bridge', 90)
+        cue(simulation, 'starCaught', { side: 'right' })
       }
-      if (state.tick === 90) hitFlash(0.8)
+      if (state.tick === 90) hitFlash(simulation, 0.8)
     },
     ...(game.systems!.onTick ?? []),
   ]
@@ -83,9 +83,9 @@ if (new URLSearchParams(location.search).has('pieces')) {
     (simulation) => {
       const state = simulation.state
       const tick = state.tick + 1
-      if (opening && tick === 1) signpost('bridge', 0)
-      if (tick === 30) fade(tick, 18, 6, 18)
-      if (tick === 90) signpost('bridge', tick)
+      if (opening && tick === 1) signpost(simulation, 'bridge', 0)
+      if (tick === 30) fade(simulation, tick, 18, 6, 18)
+      if (tick === 90) signpost(simulation, 'bridge', tick)
       if ([10, 20, 30].includes(tick)) Object.assign(state.game, { life: { deaths: tick / 10 } })
     },
     ...(game.systems!.onTick ?? []),

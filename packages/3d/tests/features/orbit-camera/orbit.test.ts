@@ -1,3 +1,4 @@
+import { testSimulation } from '../../../../../tests/lib/simulation.ts'
 import { expect, test } from 'bun:test'
 import { length3D, subtract3D } from '@automataframework/core'
 import {
@@ -29,7 +30,8 @@ function rig(orbit = {}) {
   const input = { look, target, recenter: false }
   let tick = 0
   function run(count = 1) {
-    for (let index = 0; index < count; index++) updateOrbitCamera3D(camera, input, null, ++tick, settings)
+    for (let index = 0; index < count; index++)
+      updateOrbitCamera3D(testSimulation(), camera, input, null, ++tick, settings)
   }
   return { camera, input, look, settings, run }
 }
@@ -101,17 +103,18 @@ test('CAM-68 orbit errors identify the field and fix in one sentence', () => {
 })
 
 test('CAM-69 pull in immediately, skip the player and at most four fadeable bodies, recover smoothly', () => {
+  const simulation = testSimulation()
   const pillar = room.find((body) => body.tags.includes('keep'))!
   const { camera, input, settings } = rig({ pitch: 0 })
   const fadeable = ['a', 'b', 'c', 'd', 'e']
   const boxes = [wall('player', 0), ...fadeable.map((id, index) => wall(id, 1 + index * 0.5)), wall(pillar.id, 4)]
-  updateOrbitCamera3D(camera, { ...input, fadeable }, world3D(boxes), 1, settings)
+  updateOrbitCamera3D(simulation, camera, { ...input, fadeable }, world3D(boxes), 1, settings)
   expect(orbitShot3D(camera).position3D.z).toBeCloseTo(2.4)
-  updateOrbitCamera3D(camera, input, world3D([wall(pillar.id, 2)]), 2, settings)
+  updateOrbitCamera3D(simulation, camera, input, world3D([wall(pillar.id, 2)]), 2, settings)
   expect(orbitShot3D(camera).position3D.z).toBeCloseTo(1.4)
   for (let tick = 3; tick < 60; tick++) {
     const before = camera.arm.value
-    updateOrbitCamera3D(camera, input, null, tick, settings)
+    updateOrbitCamera3D(simulation, camera, input, null, tick, settings)
     expect(camera.arm.value).toBeGreaterThanOrEqual(before)
     expect(camera.arm.value).toBeLessThanOrEqual(5)
     if (tick === 3) expect(camera.arm.value).toBeLessThan(5)
@@ -125,7 +128,7 @@ test('CAM-71 same coast as shoulder, recenter in 18 ticks', () => {
   for (let tick = 1; tick <= 10; tick++) {
     look.stick.x = tick <= 5 ? 1 : 0
     run()
-    updateShoulderCamera3D(shoulder, input, null, tick)
+    updateShoulderCamera3D(testSimulation(), shoulder, input, null, tick)
     expect(camera.yaw).toBe(shoulder.yaw)
   }
   expect(camera.speed.x).toBe(0)
@@ -144,7 +147,7 @@ test('aim help slows a drag over a visible target and leaves the mouse alone', (
   for (const channel of ['drag', 'mouse'] as const) {
     const { camera, input, look } = rig()
     look[channel].x = 0.05
-    updateOrbitCamera3D(camera, { ...input, aimTargets }, null, 1)
+    updateOrbitCamera3D(testSimulation(), camera, { ...input, aimTargets }, null, 1)
     if (channel === 'mouse') expect(camera.yaw).toBeCloseTo(1.25)
     else {
       expect(camera.yaw).toBeGreaterThan(0)

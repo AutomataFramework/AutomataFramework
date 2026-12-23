@@ -26,7 +26,7 @@ test('PHY-43 a fall returns on tick 36 with sixty protected ticks', () => {
     const landing = { position3D: position(), tick: state.tick, drop: 4, speed: 10, ground: 'stone' }
     for (let offset = 1; offset <= 60; offset++) {
       capsule.landed = { ...landing, tick: play.appearedAt + offset }
-      updateWorldPlay3D(play, { tick: capsule.landed.tick }, { ...room, goals })
+      updateWorldPlay3D(room.simulation, play, { tick: capsule.landed.tick }, { ...room, goals })
       expect(life.health.now).toBe(offset === 60 ? 5 : 6)
       expect(!!capsule.landed).toBe(offset === 60)
     }
@@ -75,27 +75,27 @@ test('PHY-45 danger and death use the life extension', () => {
   }
 })
 test('PHY-46 a new checkpoint marks a save and sounds only once', () => {
-  run(({ enter, life, advance }) => {
+  run(({ simulation, enter, life, advance }) => {
     enter('flag')
-    expect(takeCheckpoint()).toBe(true)
-    expect(takeSounds()).toMatchObject([{ id: 'checkpoint', options: { position3D: { x: 0, z: 0 } } }])
+    expect(takeCheckpoint(simulation)).toBe(true)
+    expect(takeSounds(simulation)).toMatchObject([{ id: 'checkpoint', options: { position3D: { x: 0, z: 0 } } }])
     advance(5)
     enter('light')
     enter('flag')
-    expect(takeCheckpoint()).toBe(false)
-    expect(takeSounds()).toEqual([])
+    expect(takeCheckpoint(simulation)).toBe(false)
+    expect(takeSounds(simulation)).toEqual([])
     enter('second')
-    expect(takeCheckpoint()).toBe(true)
+    expect(takeCheckpoint(simulation)).toBe(true)
     expect(life.respawn.position2D).toEqual({ x: 1, y: -5 })
   })
 })
 test('PHY-47 the level transition owns the door cooldown', () => {
-  run(({ enter, levels, state, advance }) => {
+  run(({ simulation, enter, levels, state, advance }) => {
     enter('exit')
     expect(levels.queue).toHaveLength(1)
-    updateLevels(state, levels)
+    updateLevels(simulation, state, levels)
     advance(42)
-    updateLevels(state, levels)
+    updateLevels(simulation, state, levels)
     enter('flag')
     enter('exit')
     expect(levels.queue).toHaveLength(0)
@@ -121,7 +121,7 @@ test('PHY-48 starts face the camera and require solid ground', () => {
   })
 })
 test('PHY-49 completed goals survive loading without a second event', () => {
-  run(({ enter, memory, state }) => {
+  run(({ simulation, enter, memory, state }) => {
     enter('roof')
     expect(goalStatus(goals, memory, 'reach')).toBe('done')
     enter('escape')
@@ -132,10 +132,10 @@ test('PHY-49 completed goals survive loading without a second event', () => {
     const restored = loaded.state.game as typeof state.game
     state.game = restored
     expect(finalDone(goals, restored.memory)).toBe(true)
-    takeFeedback()
+    takeFeedback(simulation)
     enter('roof')
     enter('escape')
-    expect(takeFeedback()).toEqual([])
+    expect(takeFeedback(simulation)).toEqual([])
   })
 })
 test('PHY-51 fair sensors spare a capsule brushing the drawn edge', () => {

@@ -337,7 +337,7 @@ test('a system sees only its own input and restores the caller even on failure',
     .systems({
       onTick: [
         (simulation) => {
-          expect(isDown('use')).toBe(simulation.input.isDown('use'))
+          expect(isDown(simulation, 'use')).toBe(simulation.input.isDown('use'))
           expect(context()).not.toBe(caller)
           throw Error('interrupted')
         },

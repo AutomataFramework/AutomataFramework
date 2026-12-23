@@ -1,3 +1,4 @@
+import { testSimulation } from '../../../../../tests/lib/simulation.ts'
 import { expect, test } from 'bun:test'
 import { groundGame } from '../../../../physics/tests/fixtures/capsule-ground/game.ts'
 import { capsuleFeet3D } from '../../../../physics/src/index.ts'
@@ -35,7 +36,13 @@ function rig() {
   let tick = 0
   function run(count = 1, recenter = false) {
     for (let index = 0; index < count; index++)
-      updateShoulderCamera3D(camera, { look, target, recenter: recenter && index === 0 }, null, ++tick)
+      updateShoulderCamera3D(
+        testSimulation(),
+        camera,
+        { look, target, recenter: recenter && index === 0 },
+        null,
+        ++tick,
+      )
   }
   return { camera, look, target, run }
 }

@@ -1,3 +1,4 @@
+import { testSimulation } from '../../../../../tests/lib/simulation.ts'
 import { expect, test } from 'bun:test'
 import {
   type Game,
@@ -20,28 +21,30 @@ import {
 import { takeSounds } from '../../../src/requests/queue.ts'
 
 test('playSound is silent in Node and only queues, with a limit so a long replay cannot fill memory', () => {
-  takeSounds()
-  playSound('jump')
-  playSound('music', { bus: 'music', loop: true, volume: 0.5 })
-  expect(takeSounds()).toEqual([
+  const simulation = testSimulation()
+  takeSounds(simulation)
+  playSound(simulation, 'jump')
+  playSound(simulation, 'music', { bus: 'music', loop: true, volume: 0.5 })
+  expect(takeSounds(simulation)).toEqual([
     { id: 'jump', options: {} },
     { id: 'music', options: { bus: 'music', loop: true, volume: 0.5 } },
   ])
-  expect(takeSounds()).toEqual([])
-  for (let i = 0; i < 10_000; i += 1) playSound('jump')
-  expect(takeSounds().length).toBeLessThanOrEqual(256)
+  expect(takeSounds(simulation)).toEqual([])
+  for (let i = 0; i < 10_000; i += 1) playSound(simulation, 'jump')
+  expect(takeSounds(simulation).length).toBeLessThanOrEqual(256)
 })
 
 test('criteria 1 and 4: music and background sound are asked for by name, and stopped, in the same list', () => {
-  takeSounds()
-  playMusic('garden')
-  playMusic('cave', { resume: true })
-  stopMusic()
-  playBackground('wind')
-  playBackground('drips', { resume: true })
-  stopBackground()
-  playSound('chime', { bus: 'background', pitch: 0 })
-  expect(takeSounds()).toEqual([
+  const simulation = testSimulation()
+  takeSounds(simulation)
+  playMusic(simulation, 'garden')
+  playMusic(simulation, 'cave', { resume: true })
+  stopMusic(simulation)
+  playBackground(simulation, 'wind')
+  playBackground(simulation, 'drips', { resume: true })
+  stopBackground(simulation)
+  playSound(simulation, 'chime', { bus: 'background', pitch: 0 })
+  expect(takeSounds(simulation)).toEqual([
     { track: 'music', id: 'garden', options: {} },
     { track: 'music', id: 'cave', options: { resume: true } },
     { track: 'music', id: undefined, options: {} },
@@ -50,8 +53,8 @@ test('criteria 1 and 4: music and background sound are asked for by name, and st
     { track: 'background', id: undefined, options: {} },
     { id: 'chime', options: { bus: 'background', pitch: 0 } },
   ])
-  for (let i = 0; i < 10_000; i += 1) playMusic('garden')
-  expect(takeSounds().length).toBeLessThanOrEqual(256)
+  for (let i = 0; i < 10_000; i += 1) playMusic(simulation, 'garden')
+  expect(takeSounds(simulation).length).toBeLessThanOrEqual(256)
 })
 
 // Criterion 7: nothing of sound reaches the game's state. A game that asks for 50 sounds a step (with pitch, music and
@@ -59,18 +62,18 @@ test('criteria 1 and 4: music and background sound are asked for by name, and st
 type Noisy = { x: number }
 const quiet: Game<Noisy> = {
   init: () => ({ x: 0 }),
-  update(state) {
-    if (isDown('right')) state.game.x += 1 + Math.floor(random(state) * 3)
+  update(state, _inputs, simulation) {
+    if (isDown(simulation, 'right')) state.game.x += 1 + Math.floor(random(simulation) * 3)
     return state
   },
 }
 const noisy: Game<Noisy> = {
   init: quiet.init,
-  update(state, inputs) {
-    for (let n = 0; n < 50; n += 1) playSound(`sound-${n % 5}`, { pitch: n / 100 })
-    playMusic(state.game.x > 3 ? 'cave' : 'garden', { resume: true })
-    playBackground('wind')
-    return quiet.update(state, inputs)
+  update(state, inputs, simulation) {
+    for (let n = 0; n < 50; n += 1) playSound(simulation, `sound-${n % 5}`, { pitch: n / 100 })
+    playMusic(simulation, state.game.x > 3 ? 'cave' : 'garden', { resume: true })
+    playBackground(simulation, 'wind')
+    return quiet.update(state, inputs, simulation)
   },
 }
 
@@ -99,5 +102,5 @@ test('criterion 7: a game playing 50 sounds a step has the same state hash and r
   const replay = (game: Game<Noisy>) => provide(createContext(), () => replayPlay(game, structuredClone(play)))
   expect(replay(quiet).same).toBe(true)
   expect(replay(noisy).same).toBe(true)
-  takeSounds()
+  takeSounds(testSimulation())
 })

@@ -37,6 +37,11 @@ export function setInputs(own: Context, inputs: Inputs, held?: readonly boolean[
     }
     own.masked = masked
   }
+  const loaded = own.loaded === true
+  if (loaded) {
+    own.seenBefore = seen
+    delete own.loaded
+  }
   own.seen = seen
   own.presses = seen.map((input, player) => {
     if (held?.[player] || !input || input.away || input.turned) return {}
@@ -48,7 +53,7 @@ export function setInputs(own: Context, inputs: Inputs, held?: readonly boolean[
         kept[action] = { age: press.age + 1, taken: press.taken }
       }
     const before = own.seenBefore[player]?.down ?? []
-    for (const action of input.down) if (!before.includes(action)) kept[action] = { age: 0, taken: false }
+    for (const action of input.down) if (loaded || !before.includes(action)) kept[action] = { age: 0, taken: loaded }
     return kept
   })
 }

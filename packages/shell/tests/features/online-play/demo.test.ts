@@ -1,3 +1,4 @@
+import { takeCheckpoint, takeSlowMotion, simulationOf } from '@automataframework/core'
 import { expect, test } from 'bun:test'
 import { checkpoint, createContext, release, slowMotion } from '@automataframework/core'
 import { hostSameBrowser } from '@automataframework/rooms/same-browser'
@@ -16,11 +17,11 @@ test('two demo ports run at normal speed under a menu and discard saves and slow
     const play = createOnlinePlay(
       {
         ...game,
-        update(state, inputs) {
-          checkpoint()
-          slowMotion(0.1)
+        update(state, inputs, simulation) {
+          checkpoint(simulation)
+          slowMotion(simulation, 0.1)
           time += 0.25
-          return game.update(state, inputs)
+          return game.update(state, inputs, simulation)
         },
       },
       {
@@ -71,8 +72,8 @@ test('two demo ports run at normal speed under a menu and discard saves and slow
       }, true)
       expect(peer.play.state?.tick).toBe(6)
       expect(peer.play.stepMs).toBe(0.25)
-      expect(peer.own.checkpoint).toBe(false)
-      expect(peer.own.slowMotion).toBe(1)
+      expect(takeCheckpoint(simulationOf(peer.own))).toBe(false)
+      expect(takeSlowMotion(simulationOf(peer.own))).toBe(1)
     }
   } finally {
     for (const peer of [a, b]) {

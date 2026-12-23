@@ -112,7 +112,7 @@ export function registerSkillActions<Subject>(
     'skills.unlock',
     (event, params) => {
       const id = params['id'] as string
-      if (unlockSkill(file, event.memory, id)) manager.fire(event.memory, `skill.${id}`, event)
+      if (unlockSkill(file, event.memory, id)) manager.fire(event.simulation, event.memory, `skill.${id}`, event)
     },
     actions['skills.unlock'],
     { player: true },

@@ -1,3 +1,4 @@
+import { clamp } from '../numbers/numbers.ts'
 import { provide } from '../world/context.ts'
 import type { State } from '../world/types.ts'
 import { runGroup } from '../schedule/system-groups.ts'
@@ -47,7 +48,7 @@ export async function openRenderer(plan: EnginePlan, options: RendererOptions): 
     [frame](time, progress) {
       check()
       milliseconds = time
-      tickProgress = Math.max(0, Math.min(1, progress))
+      tickProgress = clamp(progress)
     },
     shared<Value>(key: RendererKey<Value>): Value {
       check()

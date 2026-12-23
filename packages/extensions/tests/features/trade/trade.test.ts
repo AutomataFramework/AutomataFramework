@@ -1,3 +1,4 @@
+import { testSimulation } from '../../../../../tests/lib/simulation.ts'
 import { beforeEach, expect, test } from 'bun:test'
 import {
   type Game,
@@ -23,7 +24,7 @@ import { giveItem } from '../../../src/entries/items.ts'
 import { pack, shop, recipes } from '../../lib/inventory.ts'
 
 beforeEach(() => {
-  takeFeedback()
+  takeFeedback(testSimulation())
 })
 test('B16: purchases require access, money, stock and room for the whole order', () => {
   const memory = createRuleMemory()
@@ -97,25 +98,26 @@ test('B18: a screen request keeps the hash and replay passes no screen on', () =
       setFlag(memory, 'near', true)
       return memory
     },
-    update(state) {
+    update(state, _inputs, simulation) {
       const hash = hashState(state)
-      manager.fire(state.game, 'shop', { tick: state.tick, player: 0 })
+      manager.fire(simulation, state.game, 'shop', { tick: state.tick, player: 0 })
       expect(hashState(state)).toBe(hash)
       return state
     },
   }
   const recording = recordPlay(game, { players: 1, seed: 17 })
   recording.push([{ down: [], sticks: {} }])
-  expect(takeFeedback()).toEqual([{ type: 'screen', open: 'shop', id: 'smith', player: 0 }])
+  expect(takeFeedback(testSimulation())).toEqual([{ type: 'screen', open: 'shop', id: 'smith', player: 0 }])
   expect(replayPlay(game, recording.finish()).same).toBe(true)
-  expect(takeFeedback()).toEqual([])
+  expect(takeFeedback(testSimulation())).toEqual([])
   const memory = createRuleMemory()
-  manager.fire(memory, 'shop', { tick: 1 })
-  manager.fire(memory, 'recipes', { tick: 1 })
-  expect(takeFeedback()).toEqual([{ type: 'screen', open: 'crafting', id: 'forge' }])
+  manager.fire(testSimulation(), memory, 'shop', { tick: 1 })
+  manager.fire(testSimulation(), memory, 'recipes', { tick: 1 })
+  expect(takeFeedback(testSimulation())).toEqual([{ type: 'screen', open: 'crafting', id: 'forge' }])
 })
 
 test('commands check the sending player and subject on every transaction', () => {
+  const simulation = testSimulation()
   const manager = createRuleManager<string>()
   manager.registerCondition('at', (event) => event.subject === 'smith' && event.player === 1)
   const when = [{ type: 'custom', name: 'at' }] as const
@@ -126,9 +128,19 @@ test('commands check the sending player and subject on every transaction', () =>
   giveItem(pack, memory, 'stick', 1)
   const trade = (player: number, subject: string) => {
     const options = { tick: 0, player, subject }
-    manager.command(memory, { name: 'shop.sell', params: { shop: 'smith', item: 'ore', count: 4 } }, options)
-    manager.command(memory, { name: 'shop.buy', params: { shop: 'smith', item: 'axe' } }, options)
-    manager.command(memory, { name: 'recipes.craft', params: { recipes: 'forge', recipe: 'make' } }, options)
+    manager.command(
+      simulation,
+      memory,
+      { name: 'shop.sell', params: { shop: 'smith', item: 'ore', count: 4 } },
+      options,
+    )
+    manager.command(simulation, memory, { name: 'shop.buy', params: { shop: 'smith', item: 'axe' } }, options)
+    manager.command(
+      simulation,
+      memory,
+      { name: 'recipes.craft', params: { recipes: 'forge', recipe: 'make' } },
+      options,
+    )
   }
   trade(0, 'smith')
   trade(1, 'away')

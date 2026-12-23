@@ -72,10 +72,11 @@ function follow(state: State<Progress>, _inputs: unknown, simulation: Simulation
   stepFigures3D(simulation.entities, () => (speed ? [strideLayer3D(state.game.distance)] : []))
   state.game.previous = position3D
   updateShoulderCamera3D(
+    simulation,
     camera,
     {
-      look: readLook3D(),
-      recenter: wasPressed('recenter'),
+      look: readLook3D(simulation),
+      recenter: wasPressed(simulation, 'recenter'),
       target: { body: 'player', position3D, velocity3D, facing3D, grounded: true, landed: 0 },
     },
     roomQuery(simulation),
@@ -89,7 +90,7 @@ export function goalContact(simulation: Simulation<Progress>) {
 }
 
 function showGoal(state: State<Progress>, _inputs: unknown, simulation: Simulation<Progress>): void {
-  hint({ label: 'target', at: place(simulation, goal, 1.4) })
+  hint(simulation, { label: 'target', at: place(simulation, goal, 1.4) })
 }
 
 export const game = defineGame<[], Progress>({

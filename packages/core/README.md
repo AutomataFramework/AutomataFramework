@@ -5,15 +5,15 @@ drawing and no clock, so the same inputs always give the same game. Formats may 
 
 ## Reading input in `update`
 
-A game names its actions in its controls file (`config/controls.json`). Each tick, `update` asks about them by name:
+A game names its actions in its controls file (`config/controls.json`). Each tick system receives the simulation and asks about actions by name.
 
-- `isDown('jump')`: the action is held this tick.
-- `wasPressed('jump')`: the action went down this tick, and only this tick.
-- `stick('move')`: a stick's push, `[x, y]`, each from -1 to 1.
-- `takePress('jump')`: true once per press, when the game can act on it. See below.
-- `heldTicks('use')`: how many ticks the action has been down: 0 while up and on the tick it went down.
+- `isDown(simulation, 'jump')`: the action is held this tick.
+- `wasPressed(simulation, 'jump')`: the action went down this tick, and only this tick.
+- `stick(simulation, 'move')`: a stick's push, `[x, y]`, each from -1 to 1.
+- `takePress(simulation, 'jump')`: true once per press, when the game can act on it. See below.
+- `heldTicks(simulation, 'use')`: how many ticks the action has been down: 0 while up and on the tick it went down.
 
-Each takes the player as a last number, from 0 for player 1: `isDown('jump', 1)` is player 2's.
+Each takes the player as a last number, from 0 for player 1: `isDown(simulation, 'jump', 1)` is player 2's.
 
 On a touch screen the stick stays in its place. A controls file that says `"touchStick": "floating"` has the stick
 come to the thumb wherever it lands on the stick's half of the screen; `"fixed"`, the same as leaving it out, keeps it.
@@ -33,7 +33,7 @@ In `config/controls.json`, set `axis` on a stick to restrict movement. For examp
 }
 ```
 
-| `axis` | Key order | `stick('move')` |
+| `axis` | Key order | `stick(simulation, 'move')` |
 | --- | --- | --- |
 | `"horizontal"` | left, right | `[x, 0]` |
 | `"vertical"` | up, down | `[0, y]` |
@@ -57,8 +57,8 @@ Pass a list of seats to the browser reader as `readInputs(controls, bindings, en
 Edit the list in place between ticks. A null seat sends `{ down: [], sticks: {}, away: true }`. A missing input
 means the player is here and idle. Recordings keep the starting places and all later changes.
 
-Use `popup('foundKey', { player: 2 })` to address the third player or `popup('foundKey')` for everyone.
-Read the queue once with `takePopupDetails()` for the words and player ids or `takePopups()` for just the words.
+Use `popup(simulation, 'foundKey', { player: 2 })` to address the third player or `popup(simulation, 'foundKey')` for everyone.
+Read the queue once with `takePopupDetails(simulation)` for the words and player ids or `takePopups(simulation)` for just the words.
 
 ### Online rollback
 
@@ -109,9 +109,9 @@ went down, so that jump is lost. `takePress` keeps it: ask it only where the gam
 press that went down this tick, or within the action's early time, that no earlier call took.
 
 ```ts
-update(state) {
+update(state, _inputs, simulation) {
   // Asked only on the ground: a press up to the early time before landing still jumps, once.
-  if (onGround(state) && takePress('jump')) jump(state)
+  if (onGround(state) && takePress(simulation, 'jump')) jump(state)
   return state
 }
 ```
@@ -172,10 +172,10 @@ A timer is one number, the tick it ends at, kept in the game's state, so saves a
 same timer. `ticksPerSecond` is 60; `ticksFromSeconds` and `secondsFromTicks` turn one into the other.
 
 ```ts
-if (wasPressed('dash') && timerDone(state, state.game.dashReady))
-  state.store.setKey('dashReady', timerAfter(state, ticksFromSeconds(2)))
-const bar = timerShare(state, state.game.dashReady, ticksFromSeconds(2)) // 0 just used, 1 ready
-const left = timerLeft(state, state.game.dashReady) // ticks to wait, never under 0
+if (wasPressed(simulation, 'dash') && timerDone(simulation, state.game.dashReady))
+  state.store.setKey('dashReady', timerAfter(simulation, ticksFromSeconds(2)))
+const bar = timerShare(simulation, state.game.dashReady, ticksFromSeconds(2)) // 0 just used, 1 ready
+const left = timerLeft(simulation, state.game.dashReady) // ticks to wait, never under 0
 ```
 
 ### Dice: `randomInteger`, `randomPick`, `chance`
@@ -186,7 +186,7 @@ game keeps its dice.
 ```ts
 const x = randomInteger(state, 0, 320) // 0 to 320, both included
 const prize = randomPick(state, ['star', 'heart', 'coin'])
-if (chance(state, 0.25)) state.store.setKey('lucky', true)
+if (chance(simulation, 0.25)) state.store.setKey('lucky', true)
 ```
 
 ### A state machine (State, with a pushdown stack, parents and two machines side by side)
@@ -198,9 +198,9 @@ true for the top and its parents. Two machines with two stacks on one thing (how
 by side.
 
 ```ts
-const hero = stateMachine({ ground: {}, standing: { parent: 'ground' }, opening: { enter: () => playSound('creak') } })
+const hero = stateMachine({ ground: {}, standing: { parent: 'ground' }, opening: { enter: () => playSound(simulation, 'creak') } })
 const stack = [...state.game.stack] // a copy, changed in place by the machine, then written back
-if (wasPressed('use') && hero.isIn(stack, 'ground')) hero.push(stack, 'opening', state)
+if (wasPressed(simulation, 'use') && hero.isIn(stack, 'ground')) hero.push(stack, 'opening', state)
 hero.update(stack, state)
 state.store.setKey('stack', stack)
 ```
@@ -214,10 +214,10 @@ draws the thing's marker and the buttons by the thumb. A game names two controls
 
 ```ts
 const chest = { x: 160, y: 90 }
-hint({ label: 'open', at: chest, thing: 'chest', hold: heldTicks('use') / ticksPerSecond, lit: state.game.lit === 0 })
-hint({ label: 'kick', at: chest, thing: 'chest', lit: state.game.lit === 1 })
-hint({ label: 'look', at: chest, thing: 'chest', lit: state.game.lit === 2 })
-state.store.setKey('lit', nextLit(state.game.lit, [3], wasPressed('next'), heldTicks('next')))
+hint(simulation, { label: 'open', at: chest, thing: 'chest', hold: heldTicks(simulation, 'use') / ticksPerSecond, lit: state.game.lit === 0 })
+hint(simulation, { label: 'kick', at: chest, thing: 'chest', lit: state.game.lit === 1 })
+hint(simulation, { label: 'look', at: chest, thing: 'chest', lit: state.game.lit === 2 })
+state.store.setKey('lit', nextLit(state.game.lit, [3], wasPressed(simulation, 'next'), heldTicks(simulation, 'next')))
 ```
 
 On touch, Open sits closest to the thumb. Tap **…** to switch from Open and Kick to Look, then
@@ -237,7 +237,7 @@ change a copy so the store can tell listeners what changed.
 ```ts
 const memory = structuredClone(state.game.memory)
 addItem(memory, 'key')
-rules.fire(memory, 'pickup', { tick: state.tick })
+rules.fire(simulation, memory, 'pickup', { tick: state.tick })
 state.store.setKey('memory', memory)
 ```
 
@@ -250,11 +250,11 @@ framework actions. Use `rules.test(memory, conditions, { tick: state.tick })` to
 
 ## Feedback and reach
 
-In an update, call `shake(0.5)`, `hitFlash(0.5)` or `rumble(0.5)`. Rumble defaults to 200 ms. A rule can
+In an update, call `shake(simulation, 0.5)`, `hitFlash(simulation, 0.5)` or `rumble(simulation, 0.5)`. Rumble defaults to 200 ms. A rule can
 request the same effect with `{ "type": "rumble", "strength": 0.5 }`. Strength runs from 0 to 1.
-For timed effects, use `fade(at, out, hold, durationIn)`, `signpost(words, at, ticks)` or `death(at, ticks)`,
+For timed effects, use `fade(simulation, at, out, hold, durationIn)`, `signpost(simulation, words, at, ticks)` or `death(simulation, at, ticks)`,
 where `at` is the current tick. You can also pass a `Feedback` object to `feedback`.
-`takeFeedback(own)` drains the newest 64 requests in order. They never enter the state hash.
+`takeFeedback(simulation)` drains the newest 64 requests in order. They never enter the state hash.
 
 A `tip` request carries its ID, message key in `words`, tick in `at` and optional control action and player.
 Keep the game's rule memory in the save so the tips extension can remember which tips it showed.
@@ -363,9 +363,9 @@ that read. `remove(slot)` empties both.
 - `restoreEarlier(slot)`: copies the earlier save back over a damaged newest and empties the second key; one plain
   problem, changing nothing, when there is nothing to put back or the device refuses.
 
-### When to call `checkpoint()`
+### When to call `checkpoint(simulation)`
 
-Call `checkpoint()` in `update` or a system when the player reaches something worth keeping: a star collected, a
+Call `checkpoint(simulation)` in `update` or a system when the player reaches something worth keeping: a star collected, a
 door passed, a boss beaten. The shell autosaves at the end of that step; many calls in one step are one save, and
 the mark is never part of the state, so hashes and replays stay the same. Pausing does not save.
 
@@ -376,11 +376,11 @@ game does the very same at any speed, and its hash, saves and replays never chan
 
 - `startLoop({ step, draw, onError, speed })` (from `@automataframework/core/browser`): `speed()` is asked once a
   frame; 1 is normal, 0.5 half, 10 ten times, held between 0.01 and 10.
-- `slowMotion(0.25)`: a slow moment. Call it in `update` or a system on every tick the moment lasts; the next step
-  runs at that share of the speed (0.01 to 1, the slowest asked wins). `takeSlowMotion()` reads it once, for the
-  shell. Like `checkpoint()`, it is a mark beside the state, not in it.
+- `slowMotion(simulation, 0.25)`: a slow moment. Call it in `update` or a system on every tick the moment lasts; the next step
+  runs at that share of the speed (0.01 to 1, the slowest asked wins). `takeSlowMotion(simulation)` reads it once, for the
+  shell. Like `checkpoint(simulation)`, it is a mark beside the state, not in it.
 - `recordRound(state)` keeps a round from where it begins (a new game, a retry, a load) as its inputs, in runs, with
-  a copy of the state every 300 ticks and the ticks `checkpoint()` was called on; at most its last 10 minutes.
+  a copy of the state every 300 ticks and the ticks `checkpoint(simulation)` was called on; at most its last 10 minutes.
   `note(inputs)` before each step, `stepped(state, marked)` after, `finish(state)` at the end. `seekRound(game,
   round, tick)` gives the state at exactly that tick: the nearest copy put back, then the inputs played forward.
 - `restoreState(saved)` is the one way a state comes back from its JSON; saves and rounds both use it.
@@ -390,11 +390,11 @@ game does the very same at any speed, and its hash, saves and replays never chan
 `update` only asks for sound; the page plays what was asked once a frame, so sound never changes the state, a hash,
 a save or a replay. Sounds are named in the game's manifest.
 
-- `playMusic('garden')`: music by name. It fades in over 1.5 s while what played before fades out, and it loops.
-  `playMusic('garden', { resume: true })` picks up where the track had got to. `stopMusic()` fades it out.
-- `playBackground('wind')` and `stopBackground()`: background sound (wind, a crowd) under the music, on its own
+- `playMusic(simulation, 'garden')`: music by name. It fades in over 1.5 s while what played before fades out, and it loops.
+  `playMusic(simulation, 'garden', { resume: true })` picks up where the track had got to. `stopMusic(simulation)` fades it out.
+- `playBackground(simulation, 'wind')` and `stopBackground(simulation)`: background sound (wind, a crowd) under the music, on its own
   volume. It behaves as music does.
-- `playSound('chime')`: an effect. At most 16 play at once, the oldest stopping first; the same one asked again
+- `playSound(simulation, 'chime')`: an effect. At most 16 play at once, the oldest stopping first; the same one asked again
   within 0.1 s plays once; each copy is a little higher or lower. `{ pitch: 0 }` plays it as it is (a voice line, a
   tune), and `{ pitch: 0.2 }` lets it vary more, up to 0.5.
 
@@ -439,7 +439,7 @@ always-repeating rule whose actions are all presentation only.
 
 ## HUD events and conditions
 
-Call `hudEvent('pickup')` once when a player collects something. Call `hudWhile('combat')` on
+Call `hudEvent(simulation, 'pickup')` once when a player collects something. Call `hudWhile(simulation, 'combat')` on
 each tick in combat. Pass a player number as the second argument to target only that player's
 HUD items. Both calls write presentation feedback outside saved state. List custom names in
 the page file's `hudNames`.
@@ -451,8 +451,8 @@ The game samples holds before commands each tick. Commands still run, including 
 a hold. Sticks resume next tick. Release a held button for a tick before pressing it again.
 Recordings keep the original controls.
 
-Use `manager.run(memory, actions, { tick, player, trigger })` to run a list in order without firing
-a rule. Validate authored lists with `ruleAction`. Spoken lines arrive through `takeFeedback()` as
+Use `manager.run(simulation, memory, actions, { tick, player, trigger })` to run a list in order without firing
+a rule. Validate authored lists with `ruleAction`. Spoken lines arrive through `takeFeedback(simulation)` as
 `line` requests with speaker and word message keys, a start tick and a duration in ticks.
 
 ## New Game+

@@ -1,3 +1,4 @@
+import { mementoOf, restoreMemento } from '../../../src/replay/memento.ts'
 import { expect, test } from 'bun:test'
 import {
   type Game,
@@ -5,9 +6,13 @@ import {
   type State,
   context,
   createSaves,
+  heldTicks,
+  simulationOf,
   newState,
   recordPlay,
   replayPlay,
+  restoreState,
+  serialize,
   step,
   takePress,
   wasPressed,
@@ -17,9 +22,10 @@ type Jumps = { jumps: number[]; pressed: number[] }
 /** A game that can jump only every `every` ticks, as a game on the ground can: it asks `takePress` only then. */
 const jumper = (every: number): Game<Jumps> => ({
   init: () => ({ jumps: [], pressed: [] }),
-  update(state: State<Jumps>) {
-    if (wasPressed('jump')) state.store.setKey('pressed', [...state.game.pressed, state.tick])
-    if (state.tick % every === 0 && takePress('jump')) state.store.setKey('jumps', [...state.game.jumps, state.tick])
+  update(state: State<Jumps>, _inputs, simulation) {
+    if (wasPressed(simulation, 'jump')) state.store.setKey('pressed', [...state.game.pressed, state.tick])
+    if (state.tick % every === 0 && takePress(simulation, 'jump'))
+      state.store.setKey('jumps', [...state.game.jumps, state.tick])
     return state
   },
 })
@@ -61,8 +67,8 @@ test('with no early time, only a press on this tick counts', () => {
 /** The jumper, but jumping on player 2's presses. */
 const two = (game: Game<Jumps>): Game<Jumps> => ({
   ...game,
-  update(state) {
-    if (takePress('jump', 1)) state.store.setKey('jumps', [...state.game.jumps, state.tick])
+  update(state, _inputs, simulation) {
+    if (takePress(simulation, 'jump', 1)) state.store.setKey('jumps', [...state.game.jumps, state.tick])
     return state
   },
 })
@@ -120,4 +126,37 @@ test('a replay gives the same state tick for tick, whatever the replaying machin
   expect(replayed.same).toBe(true)
   expect(replayed.state.game.jumps).toEqual([20])
   expect(JSON.stringify(replayed.state.game)).toBe(states.at(-1) ?? 'no state')
+})
+
+test('a load forgets both input frames and does not turn a held key into a fresh press', () => {
+  const game = jumper(1)
+  const state = newState(game, { players: 1, seed: 1 })
+  const saved = structuredClone(serialize(state))
+  step(game, state, down)
+  step(game, state, down)
+  const back = restoreState(saved)
+  if (!back.ok) throw Error(back.missing)
+  expect(context()).toMatchObject({ now: [], before: [], seen: [], seenBefore: [], masked: [], presses: [] })
+  step(game, back.state, down)
+  expect(back.state.game).toEqual({ jumps: [], pressed: [] })
+  step(game, back.state, down)
+  expect(heldTicks(simulationOf(context())!, 'jump')).toBe(1)
+  step(game, back.state, up)
+  step(game, back.state, down)
+  expect(back.state.game).toEqual({ jumps: [3], pressed: [3] })
+})
+
+test('rollback restores a held key and its unconsumed buffered press, including its original age', () => {
+  const game = jumper(3)
+  const state = newState(game, { players: 1, seed: 1 })
+  step(game, state, up)
+  step(game, state, down)
+  const saved = mementoOf(state, context())
+  step(game, state, up)
+  step(game, state, up)
+  const back = restoreMemento(saved)
+  step(game, back, down)
+  expect(context().presses[0]?.['jump']?.age).toBe(1)
+  step(game, back, down)
+  expect(back.game).toEqual({ jumps: [3], pressed: [1] })
 })

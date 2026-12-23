@@ -137,7 +137,7 @@ test('only identified legacy state remains reachable from simulations', () => {
   allow('core/content-set/registry.ts', 'JSON schema vocabulary', 'mutable keywords')
   allow('core/content/upgrade.ts', 'Legacy upgrade registry', 'mutable steps')
   allow('core/saves/version.ts', 'Legacy save migration registry', 'mutable steps')
-  allow('core/world/context.ts', 'Legacy context and lazy Koota world slots', 'let current', 'mutable worlds')
+  allow('core/world/context.ts', 'Legacy context for presentation and game adapters', 'let current')
   allow('core/world/traits.ts', 'Legacy trait names for saves and restores', 'mutable byName', 'mutable byTrait')
   allow('examples-3d/capsule/course.ts', 'Course asset loader', 'fetch')
   allow(
@@ -266,7 +266,7 @@ test('only identified legacy state remains reachable from simulations', () => {
   allow('worlds/index.ts', 'World link check list', 'mutable worldLinks3D')
   allow('worlds/play/links.ts', 'Area link diagnostics', 'mutable locations')
   // Remove each exception with its source. A new site cannot replace an old one at the same count.
-  expect(baseline).toHaveLength(117)
+  expect(baseline).toHaveLength(116)
   expect(found).toEqual(baseline.toSorted())
 })
 

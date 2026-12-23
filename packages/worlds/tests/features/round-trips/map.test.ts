@@ -1,3 +1,4 @@
+import { testSimulation } from '../../../../../tests/lib/simulation.ts'
 import { expect, test } from 'bun:test'
 import { createRuleManager, createRuleMemory } from '@automataframework/core'
 import { mapSchema, mapsProblems, canTravel, findPlace } from '@automataframework/extensions/maps'
@@ -24,6 +25,6 @@ test('PHY-77 map places are graph sectors and preserve travel', () => {
   const memory = createRuleMemory()
   const allowed = () => canTravel(map, memory, 'quay', createRuleManager(), { tick: 0, player: 0 })
   expect(allowed()).toBe(false)
-  findPlace(map, memory, 'quay')
+  findPlace(testSimulation(), map, memory, 'quay')
   expect(allowed()).toBe(true)
 })

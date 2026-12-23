@@ -1,4 +1,4 @@
-import { stick, clampLength2D, wasPressed, isDown } from '@automataframework/core'
+import { type Simulation, stick, clampLength2D, wasPressed, isDown } from '@automataframework/core'
 import { moveDirection3D } from '@automataframework/3d/scene'
 import {
   addFloatingCapsule3D,
@@ -17,13 +17,19 @@ export function keeper(world: Harbour, play: WorldPlay3D, settings: Settings) {
     throw new Error('Place the keeper above the quay.')
   return capsule
 }
-export function walk(capsule: FloatingCapsule3D, yaw: number, tick: number, settings: Settings) {
-  const [x, y] = stick('move')
+export function walk(
+  simulation: Simulation,
+  capsule: FloatingCapsule3D,
+  yaw: number,
+  tick: number,
+  settings: Settings,
+) {
+  const [x, y] = stick(simulation, 'move')
   const direction3D = moveDirection3D(clampLength2D({ x, y }, 1), yaw)
   updateFloatingCapsule3D(capsule)
   moveFloatingCapsule3D(
     capsule,
-    { direction3D, jumpPressed: wasPressed('jump'), jumpHeld: isDown('jump'), sprint: false },
+    { direction3D, jumpPressed: wasPressed(simulation, 'jump'), jumpHeld: isDown(simulation, 'jump'), sprint: false },
     tick,
     settings.movement.movement,
   )

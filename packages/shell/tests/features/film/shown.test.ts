@@ -1,3 +1,4 @@
+import { testSimulation } from '../../../../../tests/lib/simulation.ts'
 import { expect, test } from 'bun:test'
 import {
   createContext,
@@ -31,11 +32,11 @@ test('G36, G37, G39: tick waits, silent cues and the original sign, fade and dea
   const own = createContext()
   let tick = 60
   provide(own, () => {
-    signpost('first', 60)
-    death(60)
-    fade(60, 12, 12, 12)
+    signpost(testSimulation(), 'first', 60)
+    death(testSimulation(), 60)
+    fade(testSimulation(), 60, 12, 12, 12)
   })
-  let lines = takeFeedback(own)
+  let lines = takeFeedback(testSimulation(own))
   const original = lines
   const heard: string[] = []
   const muted: boolean[] = []
@@ -47,7 +48,7 @@ test('G36, G37, G39: tick waits, silent cues and the original sign, fade and dea
     emit: (items) => {
       if (items.length) lines = items
     },
-    captions: () => heard.push(...takeCues(own).map((item) => item.words)),
+    captions: () => heard.push(...takeCues(testSimulation(own)).map((item) => item.words)),
     mute: (on) => muted.push(on),
   })
   const stop = shown.holds(() => lines)
@@ -60,13 +61,13 @@ test('G36, G37, G39: tick waits, silent cues and the original sign, fade and dea
     shown.clock.wait(2000, () => due.push(tick))
     shown.clock.wait(4000, () => due.push(tick))
     provide(own, () => {
-      signpost('second', 11)
-      cue('bell')
-      playSound('bell')
+      signpost(testSimulation(), 'second', 11)
+      cue(testSimulation(), 'bell')
+      playSound(testSimulation(), 'bell')
     })
     for (tick = 11; tick <= end; tick++) shown.film()
-    expect(takeSounds(own)).toEqual([])
-    expect(takeCues(own)).toEqual([])
+    expect(takeSounds(testSimulation(own))).toEqual([])
+    expect(takeCues(testSimulation(own))).toEqual([])
     expect(due).toEqual([130, 250])
     expect(lines[0]).toMatchObject({ type: 'sign', words: 'second' })
     tick = 60

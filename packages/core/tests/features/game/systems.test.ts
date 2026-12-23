@@ -193,17 +193,17 @@ type Count = { starts: number; ticks: number; boss: boolean; bossTicks: number }
 const things = (state: State<Count>): number => state.world.query(position2D).length
 const counting: Game<Count> = {
   init: () => ({ starts: 0, ticks: 0, boss: false, bossTicks: 0 }),
-  update(state) {
-    if (isDown('right')) state.store.setKey('boss', !state.game.boss)
+  update(state, _inputs, simulation) {
+    if (isDown(simulation, 'right')) state.store.setKey('boss', !state.game.boss)
     return state
   },
   systems: {
     start: [
       set('spawn', [
-        (state) => {
+        (state, _inputs, simulation) => {
           state.store.setKey('starts', state.game.starts + 1)
           for (let count = 0; count < 5; count += 1)
-            state.world.spawn(position2D({ x: Math.floor(random(state) * 100), y: count }), speed({ by: count }))
+            state.world.spawn(position2D({ x: Math.floor(random(simulation) * 100), y: count }), speed({ by: count }))
         },
       ]),
     ],
@@ -216,7 +216,7 @@ const counting: Game<Count> = {
         when: (state) => state.game.boss,
       }),
     ],
-    late: [set('end', [(state) => state.game.ticks >= 10 && win(state)])],
+    late: [set('end', [(state, _inputs, simulation) => state.game.ticks >= 10 && win(simulation)])],
   },
 }
 
@@ -261,7 +261,7 @@ test('C15: a set with when playing stops on the tick the game gets an outcome', 
     ...counting,
     systems: {
       update: [
-        set('end now', [(now) => win(now)]),
+        set('end now', [(_now, _inputs, simulation) => win(simulation)]),
         set('count', [(now) => now.store.setKey('ticks', 1)], { when: playing }),
       ],
     },

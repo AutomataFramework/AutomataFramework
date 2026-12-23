@@ -1,9 +1,15 @@
-import type { RuleMemory, Vector3D, WorldQuery3D } from '@automataframework/core'
+import type { Simulation, RuleMemory, Vector3D, WorldQuery3D } from '@automataframework/core'
 import { type MapFile, pinMap, updateMap } from '@automataframework/extensions/maps'
 import { type MapPlane, fromMap2D, toMap2D } from './plane.ts'
 
-export function updateMap3D(file: MapFile, memory: RuleMemory, plane: MapPlane, position3D: Vector3D): void {
-  updateMap(file, memory, toMap2D(plane, position3D))
+export function updateMap3D(
+  simulation: Simulation,
+  file: MapFile,
+  memory: RuleMemory,
+  plane: MapPlane,
+  position3D: Vector3D,
+): void {
+  updateMap(simulation, file, memory, toMap2D(plane, position3D))
 }
 
 export function pinMap3D(file: MapFile, memory: RuleMemory, plane: MapPlane, position3D: Vector3D): number | null {

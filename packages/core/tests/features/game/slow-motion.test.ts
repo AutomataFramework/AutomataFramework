@@ -1,3 +1,4 @@
+import { testSimulation } from '../../../../../tests/lib/simulation.ts'
 import { expect, test } from 'bun:test'
 import {
   type Game,
@@ -19,9 +20,9 @@ const none: Inputs = [{ down: [], sticks: {} }]
 type Count = { n: number }
 const slowing = (asks: number[] | null): Game<Count> => ({
   init: () => ({ n: 0 }),
-  update(state: State<Count>) {
+  update(state: State<Count>, _inputs, simulation) {
     state.store.setKey('n', state.game.n + 1)
-    if (asks !== null && state.tick % 5 === 4) for (const ask of asks) slowMotion(ask)
+    if (asks !== null && state.tick % 5 === 4) for (const ask of asks) slowMotion(simulation, ask)
     return state
   },
 })
@@ -31,7 +32,7 @@ function play(game: Game<Count>, ticks: number): { state: State<Count>; taken: n
   const taken: number[] = []
   for (let n = 0; n < ticks; n += 1) {
     state = step(game, state, none)
-    taken.push(takeSlowMotion())
+    taken.push(takeSlowMotion(testSimulation()))
   }
   return { state, taken }
 }
@@ -61,7 +62,7 @@ test('a new game clears it', () => {
   let state = newState(game, { players: 1, seed: 1 })
   for (let n = 0; n < 5; n += 1) state = step(game, state, none)
   newState(game, { players: 1, seed: 1 })
-  expect(takeSlowMotion()).toBe(1)
+  expect(takeSlowMotion(testSimulation())).toBe(1)
 })
 
 test('a load clears it', () => {
@@ -76,13 +77,13 @@ test('a load clears it', () => {
   saves.write('auto', state)
   for (let n = 0; n < 5; n += 1) state = step(game, state, none)
   expect(saves.read('auto').ok).toBe(true)
-  expect(takeSlowMotion()).toBe(1)
+  expect(takeSlowMotion(testSimulation())).toBe(1)
 })
 
 test('each running game has its own slow moment', () => {
   const one = createContext()
   const two = createContext()
-  provide(one, () => slowMotion(0.5))
-  expect(takeSlowMotion(two)).toBe(1)
-  expect(takeSlowMotion(one)).toBe(0.5)
+  provide(one, () => slowMotion(testSimulation(), 0.5))
+  expect(takeSlowMotion(testSimulation(two))).toBe(1)
+  expect(takeSlowMotion(testSimulation(one))).toBe(0.5)
 })

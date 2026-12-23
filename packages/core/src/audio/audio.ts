@@ -1,3 +1,4 @@
+import type { Simulation } from '../engine/types.ts'
 import { type SoundOptions, type Heard, type Listener2D, takeListener2D, placeSound2D } from '../requests/position.ts'
 import { type Listener3D, takeListener3D, placeSound3D } from '../requests/sound-position-3d.ts'
 import { clamp } from '../numbers/numbers.ts'
@@ -199,12 +200,12 @@ export function createAudio() {
       sounds.set(id, await context.decodeAudioData(bytes))
     },
     /** Plays what the game whose context is `own` asked for since the last call: sounds, music, background. Once a frame. */
-    playQueued(own?: GameContext): Heard[] {
+    playQueued(simulation: Simulation | undefined, own?: GameContext): Heard[] {
       const listener2D = takeListener2D(own)
       const listener3D = takeListener3D(own)
       const heard: Heard[] = []
       settle()
-      for (const asked of takeSounds(own)) {
+      for (const asked of takeSounds(simulation)) {
         if ('track' in asked) ask(asked)
         else {
           const item = play(asked.id, asked.options, listener2D, listener3D)

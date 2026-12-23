@@ -1,3 +1,4 @@
+import { testSimulation } from '../../../../../tests/lib/simulation.ts'
 import { expect, test } from 'bun:test'
 import { buzz, createContext, provide, release } from '@automataframework/core'
 import { createSettings } from '../../../src/settings/settings.ts'
@@ -27,21 +28,21 @@ test('A22: the phone plays the longest buzz once and drops hidden and disabled r
   Object.defineProperty(navigator, 'vibrate', { configurable: true, value: (ms: number) => calls.push(ms) > 0 })
   try {
     provide(own, () => {
-      buzz(40)
-      buzz(80)
-      buzz(20)
+      buzz(testSimulation(), 40)
+      buzz(testSimulation(), 80)
+      buzz(testSimulation(), 20)
     })
     sound.frame()
     expect(calls).toEqual([80])
     buzzPhone([120], { canBuzz: false, settings: { get: settings.all } })
     expect(calls).toEqual([80])
     sound.hidden(true)
-    provide(own, () => buzz(100))
+    provide(own, () => buzz(testSimulation(), 100))
     sound.frame()
     sound.hidden(false)
     sound.frame()
     settings.set('buzz', false)
-    provide(own, () => buzz(60))
+    provide(own, () => buzz(testSimulation(), 60))
     sound.frame()
     settings.set('buzz', true)
     sound.frame()

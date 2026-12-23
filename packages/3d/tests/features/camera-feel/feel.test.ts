@@ -1,3 +1,4 @@
+import { testSimulation } from '../../../../../tests/lib/simulation.ts'
 import { test, expect } from 'bun:test'
 import { createShoulderCamera3D, shoulderShot3D, updateShoulderCamera3D } from '../../../src/scene.ts'
 
@@ -14,7 +15,8 @@ test('CAM-21 and CAM-22 only full motion shows sprint widening and a hard landin
     landed: 0,
   }
   let tick = 0
-  const advance = (widen = 0) => updateShoulderCamera3D(camera, { target, look, recenter: false, widen }, null, ++tick)
+  const advance = (widen = 0) =>
+    updateShoulderCamera3D(testSimulation(), camera, { target, look, recenter: false, widen }, null, ++tick)
   advance()
   expect(camera.widen.value).toBe(0)
   target.velocity3D.x = 7.5

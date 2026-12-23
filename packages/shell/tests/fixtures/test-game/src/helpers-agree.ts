@@ -1,8 +1,10 @@
-import type { Simulation } from '@automataframework/core'
 // Step 10a, criterion 7: one 600-tick script that calls every game helper each tick and folds what they give into its
 // state. Bun runs it as a unit test, and the test game runs it in Chromium and WebKit behind `?helpers`: all three
 // must end on the same hash, or a replay recorded on one machine would split on another.
 import {
+  type Simulation,
+  simulationOf,
+  takeHints,
   defineGame,
   type Inputs,
   type State,
@@ -37,7 +39,6 @@ import {
   stateMachine,
   step,
   subtract2D,
-  takeHints,
   ticksFromSeconds,
   timerAfter,
   timerDone,
@@ -83,7 +84,7 @@ const script = defineGame<[], Folded>({
       (simulation) => {
         const state = simulation.state
         const { tick } = state
-        const share = random(state)
+        const share = random(simulation)
         let sum = clamp(share * 3 - 1) + lerp(-7.3, 11.9, share) + inverseLerp(0.1, 0.9, share)
         for (const name of names) sum += ease(name, share) + tween(1, 2.5, share * 1.2 - 0.1, name)
         const target = { x: randomInteger(state, -50, 50) + share, y: randomInteger(state, -30, 30) / 7 }
@@ -91,15 +92,19 @@ const script = defineGame<[], Folded>({
         const place = moveToward2D(state.game.place, clampLength2D(step2D, 60), 1.7)
         sum +=
           length2D(normalize2D(target)) + distance2D(place, target) + nearestIndex2D(place, [target, step2D, place])
-        sum += secondsFromTicks(tick) + ticksFromSeconds(share) + timerLeft(state, state.game.timer)
-        sum += timerShare(state, state.game.timer, 45) + heldTicks('use') + (chance(state, 0.3) ? 1 : 0)
-        const rang = timerDone(state, state.game.timer)
-        const timer = rang ? timerAfter(state, 30 + (tick % 17)) : state.game.timer
-        const lit = nextLit(state.game.lit, [3, 1, 2], wasPressed('next'), heldTicks('next'))
-        hint({ label: 'open', at: target, lit: true })
-        sum += takeHints().length
+        sum += secondsFromTicks(tick) + ticksFromSeconds(share) + timerLeft(simulation, state.game.timer)
+        sum +=
+          timerShare(simulation, state.game.timer, 45) +
+          heldTicks(simulation, 'use') +
+          (chance(simulation, 0.3) ? 1 : 0)
+        const rang = timerDone(simulation, state.game.timer)
+        const timer = rang ? timerAfter(simulation, 30 + (tick % 17)) : state.game.timer
+        const lit = nextLit(state.game.lit, [3, 1, 2], wasPressed(simulation, 'next'), heldTicks(simulation, 'next'))
+        const hints = [{ label: 'open', at: target, lit: true }]
+        for (const item of hints) hint(simulation, item)
+        sum += hints.length
         const [moves, holds] = [[...state.game.moves], [...state.game.holds]]
-        if (wasPressed('use')) moving.push(moves, 'opening', simulation)
+        if (wasPressed(simulation, 'use')) moving.push(moves, 'opening', simulation)
         else if (rang && !moving.pop(moves, simulation))
           moving.replace(moves, tick % 2 ? 'walking' : 'standing', simulation)
         if (moving.handle(moves, 'stop', simulation))
@@ -134,7 +139,12 @@ export function helpersHash(): string {
   try {
     return provide(own, () => {
       let state = newState(script, { players: 1, seed: 20261216 })
-      for (let tick = 0; tick < 600; tick += 1) state = step(script, state, inputsAt(tick))
+      const simulation = simulationOf(own)!
+      for (let tick = 0; tick < 600; tick += 1) {
+        state = step(script, state, inputsAt(tick))
+        const hints = takeHints(simulation)
+        if (hints.length !== 1 || hints[0]?.label !== 'open') throw Error('Missing or repeated hint on tick ' + tick)
+      }
       return hashState(state as State<unknown>)
     })
   } finally {

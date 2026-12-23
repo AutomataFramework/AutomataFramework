@@ -3,8 +3,8 @@ import { type Game, stick } from '@automataframework/core'
 
 export const game: Game<{ x: number; y: number }> = {
   init: () => ({ x: 20, y: 20 }),
-  update(state) {
-    const [dx, dy] = stick('move')
+  update(state, _inputs, simulation) {
+    const [dx, dy] = stick(simulation, 'move')
     state.game.x += dx * 2
     state.game.y += dy * 2
     return state

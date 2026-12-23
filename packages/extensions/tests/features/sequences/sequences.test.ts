@@ -1,3 +1,4 @@
+import { testSimulation } from '../../../../../tests/lib/simulation.ts'
 import { expect, test } from 'bun:test'
 import { z } from 'zod'
 import {
@@ -103,11 +104,12 @@ function setup(file: SequenceFile = scene) {
   runner.registerActions((event) => event.subject!.sequences)
   const data = init()
   const read = (subject: Data) => ({ subject, memory: subject.memory })
-  const update = (tick: number, subject = data) => runner.update({ tick }, subject.sequences, () => read(subject))
+  const update = (tick: number, subject = data) =>
+    runner.update(testSimulation(), { tick }, subject.sequences, () => read(subject))
   return { runner, manager, talker, data, read, update }
 }
 function ferry() {
-  const { runner, update } = setup()
+  const { runner, read } = setup()
   runner.registerStep(
     'bell',
     ({ memory }, params, own) => {
@@ -121,9 +123,9 @@ function ferry() {
   )
   const game: Game<Data> = {
     init,
-    update(state) {
+    update(state, _inputs, simulation) {
       if (!state.tick) runner.start(state, state.game.sequences, 'board')
-      update(state.tick, state.game)
+      runner.update(simulation, state, state.game.sequences, () => read(state.game))
       return state
     },
   }
@@ -178,7 +180,7 @@ test('C22 personal and global holds reject overlaps and report running', () => {
   const { runner, data, manager } = setup({ ...scene, steps: [wait] })
   const { sequences, memory } = data
   const event = { ...clock, player: 2, subject: data }
-  manager.run(memory, [{ type: 'custom', name: 'sequences.start', params: { id: 'board' } }], event)
+  manager.run(testSimulation(), memory, [{ type: 'custom', name: 'sequences.start', params: { id: 'board' } }], event)
   expect(manager.test(memory, [{ type: 'custom', name: 'sequences.running' }], event)).toBe(true)
   expect(sequenceHolds(sequences, 1)).toBe(false)
   expect(sequenceHolds(sequences, 2)).toBe(true)
@@ -233,7 +235,9 @@ test('C25 skip at every ferry tick leaves the same facts, items, log and places'
   for (let tick = 0; tick < 11; tick++) snapshots.push(structuredClone(recording.push(input).game))
   const end = recording.push(input).game
   for (const subject of snapshots) {
-    expect(runner.skip(clock, subject.sequences, () => ({ subject, memory: subject.memory }))).toBe(true)
+    expect(runner.skip(testSimulation(), clock, subject.sequences, () => ({ subject, memory: subject.memory }))).toBe(
+      true,
+    )
     expect(subject).toMatchObject({
       memory: end.memory,
       talks: end.talks,
@@ -243,13 +247,16 @@ test('C25 skip at every ferry tick leaves the same facts, items, log and places'
   }
 })
 test('C25 only a held player can send sequences.skip', () => {
+  const simulation = testSimulation()
   const { runner, data, manager } = setup({ ...scene, steps: [wait] })
   runner.start(clock, data.sequences, 'board', { player: 1 })
-  takeFeedback()
+  takeFeedback(simulation)
   for (const player of [0, 1]) {
-    expect(manager.command(data.memory, { name: 'sequences.skip' }, { ...clock, subject: data, player })).toBe(true)
+    expect(
+      manager.command(simulation, data.memory, { name: 'sequences.skip' }, { ...clock, subject: data, player }),
+    ).toBe(true)
     expect(sequenceHolds(data.sequences, 1)).toBe(player === 0)
-    expect(takeFeedback()).toEqual(player === 0 ? [] : [{ type: 'hud', name: 'sequences.skipped', player }])
+    expect(takeFeedback(simulation)).toEqual(player === 0 ? [] : [{ type: 'hud', name: 'sequences.skipped', player }])
   }
 })
 test('C26 framework steps reserve camera names, resume and finish', () => {
@@ -275,7 +282,7 @@ test('C26 framework steps reserve camera names, resume and finish', () => {
   expect(copy.sequences.runs[0].own).toEqual([{ left: 1 }])
   update(2, copy)
   expect(copy.sequences.runs).toEqual([])
-  runner.skip(clock, data.sequences, () => read(data))
+  runner.skip(testSimulation(), clock, data.sequences, () => read(data))
   expect(flagOf(data.memory, 'finished')).toBe(true)
 })
 test('CUT-3 the camera duration has the same fix at load and start', () => {
@@ -292,18 +299,20 @@ test('CUT-4 reading the skip event leaves the state hash unchanged', () => {
   const { game, runner } = ferry()
   const state = recordPlay(game, start).push(input)
   const subject = state.game
-  const skip = () => runner.skip(state, subject.sequences, () => ({ subject, memory: subject.memory }))
-  takeFeedback()
+  const skip = () =>
+    runner.skip(testSimulation(), state, subject.sequences, () => ({ subject, memory: subject.memory }))
+  takeFeedback(testSimulation())
   expect(skip()).toBe(true)
   const hash = hashState(state)
-  expect(takeFeedback().filter((event) => event.type === 'hud' && event.name === 'sequences.skipped')).toEqual([
-    { type: 'hud', name: 'sequences.skipped', player: 0 },
-  ])
+  expect(
+    takeFeedback(testSimulation()).filter((event) => event.type === 'hud' && event.name === 'sequences.skipped'),
+  ).toEqual([{ type: 'hud', name: 'sequences.skipped', player: 0 }])
   expect(hashState(state)).toBe(hash)
   expect(skip()).toBe(false)
-  expect(takeFeedback()).toEqual([])
+  expect(takeFeedback(testSimulation())).toEqual([])
 })
 test('C27 cards wait for the player and words emit one line until spokenTicks', () => {
+  const simulation = testSimulation()
   const { runner, data, update, read, talker } = setup({
     format: 1,
     kind: 'sequence',
@@ -314,19 +323,19 @@ test('C27 cards wait for the player and words emit one line until spokenTicks', 
     ],
   })
   const who = { player: 2, subject: data }
-  takeFeedback()
+  takeFeedback(simulation)
   runner.start(clock, data.sequences, 'board', who)
   update(0)
   expect(data.talks.open[2]?.card).toBe('hello')
-  expect(runner.skip(clock, data.sequences, () => read(data), 2)).toBe(false)
-  talker.next({ tick: 1 }, data.talks, data.memory, who)
+  expect(runner.skip(simulation, clock, data.sequences, () => read(data), 2)).toBe(false)
+  talker.next(simulation, { tick: 1 }, data.talks, data.memory, who)
   update(1)
   update(spokenTicks)
   expect(data.talks.log).toEqual([
     ['', 'hi'],
     ['', 'bye'],
   ])
-  expect(takeFeedback()).toEqual([{ type: 'line', speaker: '', words: 'bye', ticks: spokenTicks, at: 1 }])
+  expect(takeFeedback(simulation)).toEqual([{ type: 'line', speaker: '', words: 'bye', ticks: spokenTicks, at: 1 }])
   expect(data.sequences.runs[0]?.at).toBe(1)
   update(spokenTicks + 1)
   expect(data.sequences.runs).toEqual([])
@@ -394,7 +403,7 @@ test('A finished parallel branch stays finished after save, condition release an
   update(1)
   setFlag(data.memory, 'ready', true)
   update(2)
-  runner.skip(clock, saved.sequences, () => read(saved))
+  runner.skip(testSimulation(), clock, saved.sequences, () => read(saved))
   for (const subject of [data, saved]) {
     expect(itemCountOf(subject.memory, 'ticket')).toBe(1)
     expect(subject.sequences.runs).toEqual([])
@@ -402,22 +411,24 @@ test('A finished parallel branch stays finished after save, condition release an
 })
 
 test('Default skip selects player zero and logs skipped words without a line event', () => {
+  const simulation = testSimulation()
   const { runner, data, read, manager } = setup({
     ...scene,
     steps: [{ type: 'say', speaker: 'guide', words: 'hello' }],
   })
   for (const player of [1, 0]) runner.start(clock, data.sequences, 'board', { player })
-  takeFeedback()
-  expect(runner.skip(clock, data.sequences, () => read(data))).toBe(true)
+  takeFeedback(simulation)
+  expect(runner.skip(simulation, clock, data.sequences, () => read(data))).toBe(true)
   expect(sequenceHolds(data.sequences, 0)).toBe(false)
   expect(sequenceHolds(data.sequences, 1)).toBe(true)
   expect(data.talks.log).toEqual([['guide', 'hello']])
-  expect(takeFeedback()).toEqual([{ type: 'hud', name: 'sequences.skipped', player: 0 }])
+  expect(takeFeedback(simulation)).toEqual([{ type: 'hud', name: 'sequences.skipped', player: 0 }])
   runner.start(clock, data.sequences, 'board', { player: 0 })
-  manager.run(data.memory, [{ type: 'custom', name: 'sequences.skip' }], { ...clock, subject: data })
+  manager.run(simulation, data.memory, [{ type: 'custom', name: 'sequences.skip' }], { ...clock, subject: data })
   expect(data.sequences.runs.map((run) => run.player)).toEqual([1])
   expect(
     manager.command(
+      simulation,
       data.memory,
       { name: 'sequences.start', params: { id: 'board' } },
       { ...clock, player: 0, subject: data },
@@ -477,8 +488,8 @@ test('Late sequences.skip converges and held input stays suppressed until releas
     },
     holds: (state, player) => sequenceHolds(state.game.sequences, player),
     command: commandRunner(manager, (state) => read(state.game)),
-    update(state) {
-      if (isDown('use', 1)) state.game.position2D.x++
+    update(state, _inputs, simulation) {
+      if (isDown(simulation, 'use', 1)) state.game.position2D.x++
       update(state.tick, state.game)
       return state
     },

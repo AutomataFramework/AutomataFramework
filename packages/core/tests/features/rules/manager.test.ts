@@ -1,3 +1,4 @@
+import { testSimulation } from '../../../../../tests/lib/simulation.ts'
 import { expect, test } from 'bun:test'
 import { z } from 'zod'
 import {
@@ -48,9 +49,9 @@ function gameWith(source: Rule[] | RulesFile): Game<{ memory: RuleMemory }> {
   manager.addRules(source)
   return {
     init: () => ({ memory: createRuleMemory() }),
-    update(state) {
+    update(state, _inputs, simulation) {
       if (state.tick === 1) addItem(state.game.memory, 'key')
-      manager.fire(state.game.memory, 'use', { tick: state.tick })
+      manager.fire(simulation, state.game.memory, 'use', { tick: state.tick })
       return state
     },
   }
@@ -130,22 +131,24 @@ test('facts ignore inherited names and survive JSON, including special own keys'
 })
 
 test('register a trigger first, duplicate registrations preserve rules, bad batches add nothing', () => {
+  const simulation = testSimulation()
   const manager = createRuleManager()
   const memory = createRuleMemory()
   expect(() => manager.addRule(gate)).toThrow('trigger "use"')
-  expect(() => manager.fire(memory, 'use', { tick: 0 })).toThrow('trigger "use"')
+  expect(() => manager.fire(simulation, memory, 'use', { tick: 0 })).toThrow('trigger "use"')
   manager.registerTrigger('use')
   expect(() => manager.addRules([gate, gate])).toThrow('open-gate')
   addItem(memory, 'key')
-  expect(manager.fire(memory, 'use', { tick: 0 })).toEqual([])
+  expect(manager.fire(simulation, memory, 'use', { tick: 0 })).toEqual([])
   manager.addRule(gate)
   manager.registerTrigger('use')
   expect(() => manager.addRule(gate)).toThrow('open-gate')
-  expect(manager.fire(memory, 'use', { tick: 0 })).toEqual(['open-gate'])
-  expect(manager.fire(memory, 'use', { tick: 1 })).toEqual([])
+  expect(manager.fire(simulation, memory, 'use', { tick: 0 })).toEqual(['open-gate'])
+  expect(manager.fire(simulation, memory, 'use', { tick: 1 })).toEqual([])
 })
 
 test('most conditions win, then higher priority, then first registered, with all matches chosen before actions', () => {
+  const simulation = testSimulation()
   const manager = createRuleManager()
   manager.registerTrigger('use')
   const closed: Rule = { ...gate, when: [{ type: 'flag', name: 'open', value: false }] }
@@ -158,10 +161,10 @@ test('most conditions win, then higher priority, then first registered, with all
   manager.addRule({ ...specific, id: 'second', priority: 1 })
   const memory = createRuleMemory()
   addItem(memory, 'key')
-  expect(manager.fire(memory, 'use', { tick: 0 })).toEqual(['first'])
+  expect(manager.fire(simulation, memory, 'use', { tick: 0 })).toEqual(['first'])
   const fresh = createRuleMemory()
   addItem(fresh, 'key')
-  expect(manager.fire(fresh, 'use', { tick: 0, mode: 'all' })).toEqual(['first', 'second', 'low', 'short'])
+  expect(manager.fire(simulation, fresh, 'use', { tick: 0, mode: 'all' })).toEqual(['first', 'second', 'low', 'short'])
   expect(qualityOf(fresh, 'opens')).toBe(4)
 })
 
@@ -175,7 +178,7 @@ test('once, always and cooldown all start at zero and only cooldown waits exactl
   ])
   const memory = createRuleMemory()
   addItem(memory, 'key')
-  const fire = (tick: number) => manager.fire(memory, 'use', { tick, mode: 'all' })
+  const fire = (tick: number) => manager.fire(testSimulation(), memory, 'use', { tick, mode: 'all' })
   expect(fire(0)).toEqual(['__proto__', 'every', 'wait'])
   expect(fire(0)).toEqual(['every'])
   expect(fire(2)).toEqual(['every'])
@@ -185,6 +188,7 @@ test('once, always and cooldown all start at zero and only cooldown waits exactl
 })
 
 test('nested actions see the saved tick before they run and cannot repeat a pending once rule', () => {
+  const simulation = testSimulation()
   const manager = createRuleManager<string>()
   manager.registerTrigger('use')
   manager.registerCondition(
@@ -194,7 +198,7 @@ test('nested actions see the saved tick before they run and cannot repeat a pend
   manager.registerAction('again', (event, params) => {
     expect(params).toEqual({ try: 2 })
     expect(event.memory.fired).toEqual({ first: 0 })
-    expect(manager.fire(event.memory, event.trigger, event)).toEqual(['open-gate'])
+    expect(manager.fire(simulation, event.memory, event.trigger, event)).toEqual(['open-gate'])
   })
   manager.addRule({
     ...gate,
@@ -207,9 +211,9 @@ test('nested actions see the saved tick before they run and cannot repeat a pend
   manager.addRule(gate)
   const memory = createRuleMemory()
   addItem(memory, 'key')
-  expect(manager.fire(memory, 'use', { tick: 0, subject: 'gate', params: { distance: 5 }, mode: 'all' })).toEqual([
-    'first',
-  ])
+  expect(
+    manager.fire(simulation, memory, 'use', { tick: 0, subject: 'gate', params: { distance: 5 }, mode: 'all' }),
+  ).toEqual(['first'])
   expect(qualityOf(memory, 'opens')).toBe(1)
 })
 
@@ -230,7 +234,7 @@ test('actions run by ascending order with ties in array order and default order 
       { type: 'addItem', name: 'key', count: 2 },
     ],
   })
-  manager.fire(memory, 'use', { tick: 0 })
+  manager.fire(testSimulation(), memory, 'use', { tick: 0 })
   expect(qualityOf(memory, 'score')).toBe(10)
   expect(itemCountOf(memory, 'key')).toBe(1)
 })
@@ -243,7 +247,7 @@ test('numeric comparisons keep booleans distinct', () => {
   const matching = (value: number | boolean) => {
     const memory = createRuleMemory()
     setQuality(memory, 'score', value)
-    return manager.fire(memory, 'use', { tick: 0, mode: 'all' })
+    return manager.fire(testSimulation(), memory, 'use', { tick: 0, mode: 'all' })
   }
   expect(matching(1)).toEqual(['==', '>=', '<='])
   expect(matching(2)).toEqual(['!=', '>', '>='])
@@ -260,13 +264,13 @@ test('only the latest 20 firings stay in each context, newest first, outside the
   const state = provide(first, () => newState(gameWith([gate]), start))
   const memory = state.game.memory
   provide(first, () => {
-    for (let tick = 0; tick < 23; tick++) manager.fire(memory, 'use', { tick })
+    for (let tick = 0; tick < 23; tick++) manager.fire(testSimulation(), memory, 'use', { tick })
   })
   expect(firedRules(first)).toEqual(
     Array.from({ length: 20 }, (_, index) => ({ tick: 22 - index, ruleId: 'open-gate', trigger: 'use' })),
   )
   expect(firedRules(second)).toEqual([])
-  provide(second, () => manager.fire(memory, 'use', { tick: 99 }))
+  provide(second, () => manager.fire(testSimulation(), memory, 'use', { tick: 99 }))
   const before = hashState(state)
   clearFiredRules(first)
   expect(firedRules(first)).toEqual([])
@@ -287,9 +291,9 @@ test('A4: a rumble rule fires once from code and JSON with the same hash', () =>
   recording.push(inputs)
   const play = recording.finish()
   const expected = [{ type: 'rumble' as const, strength: 0.7, milliseconds: 400 }]
-  expect(takeFeedback()).toEqual(expected)
+  expect(takeFeedback(testSimulation())).toEqual(expected)
   expect(replayPlay(gameWith(file), play).same).toBe(true)
-  expect(takeFeedback()).toEqual(expected)
+  expect(takeFeedback(testSimulation())).toEqual(expected)
   for (const milliseconds of [0, 1001])
     expect(() =>
       gameWith([
@@ -323,7 +327,7 @@ test('A5: registered params reject the whole batch before firing and test only r
   expect(manager.test(memory, gate.when, options)).toBe(false)
   expect(memory).toEqual(createRuleMemory())
   expect(calls).toEqual([])
-  expect(manager.fire(memory, 'use', options)).toEqual(['hurt'])
+  expect(manager.fire(testSimulation(), memory, 'use', options)).toEqual(['hurt'])
   expect(calls).toEqual([{ amount: 1 }])
 })
 
@@ -343,7 +347,7 @@ test('a game can register a parameter shape and unregistered actions still fail 
     // oxlint-disable-next-line no-thenable -- a rule’s "then" is an action list, never a function
     then: [{ type: 'custom', name: 'garden.shrink' }],
   })
-  expect(() => manager.fire(createRuleMemory(), 'use', { tick: 1 })).toThrow(
+  expect(() => manager.fire(testSimulation(), createRuleMemory(), 'use', { tick: 1 })).toThrow(
     'Register the action "garden.shrink" first.',
   )
 })

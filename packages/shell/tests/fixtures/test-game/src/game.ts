@@ -144,12 +144,12 @@ function reload(state: State<TestGameState>, _inputs: unknown, simulation: Simul
  * nothing, so after a load, a Continue or a retry the episode's own track plays by itself. A sound only writes a line in
  * a list, so a replay plays the same.
  */
-function music(state: State<TestGameState>, inputs: Inputs): void {
+function music(state: State<TestGameState>, inputs: Inputs, simulation: Simulation): void {
   recording?.runs.push([1, structuredClone(inputs)])
-  if (isDown('placed')) {
+  if (isDown(simulation, 'placed')) {
     listenFrom2D({ x: 0, y: 0 }, 200)
     if (state.tick === 30 || state.tick === 90)
-      playSound('point', {
+      playSound(simulation, 'point', {
         mark: 'point',
         markKind: 'pickup',
         position2D: { x: state.tick === 30 ? -100 : 100, y: 0 },
@@ -157,9 +157,9 @@ function music(state: State<TestGameState>, inputs: Inputs): void {
       })
     return
   }
-  playMusic(state.game.episode === 'two' ? 'music-two' : 'music')
-  playBackground('wind')
-  soundTests()
+  playMusic(simulation, state.game.episode === 'two' ? 'music-two' : 'music')
+  playBackground(simulation, 'wind')
+  soundTests(simulation)
 }
 
 /**
@@ -168,18 +168,18 @@ function music(state: State<TestGameState>, inputs: Inputs): void {
  * would play at once; `asksEachStep` asks for that many effects every step, to time playing a frame's list. Neither
  * touches the state.
  */
-function soundTests(): void {
+function soundTests(simulation: Simulation): void {
   const tests = globalThis as { soundBurst?: number; asksEachStep?: number; steps?: number; showNotice?: boolean }
   if (tests.showNotice) {
     tests.showNotice = false
-    notice('stars', { icon: 'star' })
+    notice(simulation, 'stars', { icon: 'star' })
   }
   tests.steps = (tests.steps ?? 0) + 1
   if ((tests.soundBurst ?? 0) > 0 && tests.steps % 4 === 0) {
     tests.soundBurst = (tests.soundBurst ?? 0) - 1
-    playSound(tests.steps % 8 === 0 ? 'wind' : 'music-two', { pitch: 0 })
+    playSound(simulation, tests.steps % 8 === 0 ? 'wind' : 'music-two', { pitch: 0 })
   }
-  for (let ask = 0; ask < (tests.asksEachStep ?? 0); ask += 1) playSound('point')
+  for (let ask = 0; ask < (tests.asksEachStep ?? 0); ask += 1) playSound(simulation, 'point')
 }
 
 /** Each player's square walks toward the finger (player 1) or along their own stick, and counts the ticks of Jump. */
@@ -189,12 +189,13 @@ function move(state: State<TestGameState>, _inputs: unknown, simulation: Simulat
       if (playersLeft().includes(entity.get(player)!.number)) entity.destroy()
   for (const number of playersJoined())
     simulation.entities.spawn(player({ number, jumping: 0 }), position2D({ x: 40, y: 110 + number * 50 }))
-  if (state.players.some((one) => one.id === 1) && state.tick === 1 && state.places === 4) popup('jump', { player: 1 })
+  if (state.players.some((one) => one.id === 1) && state.tick === 1 && state.places === 4)
+    popup(simulation, 'jump', { player: 1 })
   simulation.entities.query(player, position2D).updateEach(([who, at]) => {
-    const pointing = who.number === 0 && isDown('pointer')
+    const pointing = who.number === 0 && isDown(simulation, 'pointer')
     const [towardX, towardY] = pointing
-      ? [stick('pointer')[0] - at.x - size / 2, stick('pointer')[1] - at.y - size / 2]
-      : stick('move', who.number)
+      ? [stick(simulation, 'pointer')[0] - at.x - size / 2, stick(simulation, 'pointer')[1] - at.y - size / 2]
+      : stick(simulation, 'move', who.number)
     const length = length2D({ x: towardX, y: towardY })
     if (length > 0) {
       at.x += (towardX / Math.max(1, length)) * 3
@@ -203,8 +204,8 @@ function move(state: State<TestGameState>, _inputs: unknown, simulation: Simulat
       at.x = clamp(at.x, 0, picture.width - size)
       at.y = clamp(at.y, 0, picture.height - size)
     }
-    if (who.number === 0) marker({ kind: 'player', position2D: { x: at.x + size / 2, y: at.y + size / 2 } })
-    if (isDown('jump', who.number)) who.jumping += 1
+    if (who.number === 0) marker(simulation, { kind: 'player', position2D: { x: at.x + size / 2, y: at.y + size / 2 } })
+    if (isDown(simulation, 'jump', who.number)) who.jumping += 1
   })
 }
 
@@ -227,10 +228,10 @@ function catchStars(state: State<TestGameState>, _inputs: unknown, simulation: S
     entity.destroy()
     simulation.game.score = state.game.score + 1
     // Each star is worth keeping: the shell autosaves at the end of this step (on the step that wins, it does not).
-    checkpoint()
-    playSound('point')
+    checkpoint(simulation)
+    playSound(simulation, 'point')
     // Seen and heard: shown as words, played as a sound, and read aloud, as the player has them on.
-    cue('starCaught', { side: at.x < catcher.x ? 'left' : 'right' })
+    cue(simulation, 'starCaught', { side: at.x < catcher.x ? 'left' : 'right' })
   }
 }
 
@@ -249,11 +250,11 @@ function clock(state: State<TestGameState>, _inputs: unknown, simulation: Simula
 /** Every star caught wins, and buzzes the phone; the time running out loses. */
 function end(state: State<TestGameState>, _inputs: unknown, simulation: Simulation<TestGameState>): void {
   if (simulation.entities.query(star).length === 0) {
-    buzz(80)
-    win(state)
+    buzz(simulation, 80)
+    win(simulation)
   } else if (state.game.ticksLeft <= 0) {
     state.game.deaths = (state.game.deaths ?? 0) + 1
-    lose(state)
+    lose(simulation)
   }
 }
 
@@ -347,7 +348,7 @@ export const game = defineGame<[], TestGameState>({
     if (travel && state.game.rules && command.name.startsWith('map.')) {
       const manager = createRuleManager()
       registerMapActions(manager, [simulation.content('map', 'town')], () => travel)
-      return manager.command(state.game.rules, command, { tick: state.tick, player: seat })
+      return manager.command(simulation, state.game.rules, command, { tick: state.tick, player: seat })
     }
     if (levels && command.name === 'difficulty.set' && state.game.memory) {
       const file = simulation.content<DifficultyFile>('difficulty', 'levels')
@@ -361,7 +362,7 @@ export const game = defineGame<[], TestGameState>({
       state.game.rules &&
       (market || command.name.startsWith('items.') || command.name.startsWith('equipment.'))
     )
-      return inventory.command(state.game.rules, command, { tick: state.tick, player: seat })
+      return inventory.command(simulation, state.game.rules, command, { tick: state.tick, player: seat })
     const open = state.game.talks?.open
     const talk = open?.[seat]
     if (!talk || !open) return
@@ -411,13 +412,14 @@ export const game = defineGame<[], TestGameState>({
         const state = simulation.state
         if (state.game.travel && state.game.rules) {
           const route = state.game.travel.levels
-          if (state.tick === 1) hudEvent('goal.changed')
-          if (wasPressed('jump')) completeGoal(simulation.content('goals', 'quest'), state.game.rules, 'east')
-          if (updateLevels(state, route)) {
+          if (state.tick === 1) hudEvent(simulation, 'goal.changed')
+          if (wasPressed(simulation, 'jump'))
+            completeGoal(simulation, simulation.content('goals', 'quest'), state.game.rules, 'east')
+          if (updateLevels(simulation, state, route)) {
             for (const body of simulation.entities.query(player, position2D)) body.get(position2D)!.x = 460
-            completeGoal(simulation.content('goals', 'quest'), state.game.rules, 'east')
+            completeGoal(simulation, simulation.content('goals', 'quest'), state.game.rules, 'east')
           }
-          marker({
+          marker(simulation, {
             kind: 'goal',
             position2D: {
               x: route.now === 'gate' || globalThis.location?.search.includes('nearby') ? 380 : 1050,
@@ -426,9 +428,10 @@ export const game = defineGame<[], TestGameState>({
           })
         }
         if (market && inventory && state.game.rules) {
-          hint({ label: 'smith', thing: 'smith', at: { x: 320, y: 150 }, lit: true })
+          hint(simulation, { label: 'smith', thing: 'smith', at: { x: 320, y: 150 }, lit: true })
           for (const action of ['use', 'bench'])
-            if (wasPressed(action)) inventory.fire(state.game.rules, action, { tick: state.tick, player: 0 })
+            if (wasPressed(simulation, action))
+              inventory.fire(simulation, state.game.rules, action, { tick: state.tick, player: 0 })
         }
         if (state.tick === 10 && 'pairTalk' in globalThis) {
           const line = { speaker: 'stars', words: 'bridge', line: 0 }
@@ -439,13 +442,13 @@ export const game = defineGame<[], TestGameState>({
         if (story) {
           if (state.tick === 5) {
             if (new URLSearchParams(globalThis.location?.search).has('quiet')) {
-              notice('goal')
-              feedback({ type: 'sign', words: 'baker', at: state.tick, ticks: 100 })
+              notice(simulation, 'goal')
+              feedback(simulation, { type: 'sign', words: 'baker', at: state.tick, ticks: 100 })
             }
-            cue('starCaught', { side: 'left' })
-            feedback({ type: 'line', speaker: 'stars', words: 'bridge', at: state.tick, ticks: 240 })
+            cue(simulation, 'starCaught', { side: 'left' })
+            feedback(simulation, { type: 'line', speaker: 'stars', words: 'bridge', at: state.tick, ticks: 240 })
           }
-          if (wasPressed('use') && !state.game.talks)
+          if (wasPressed(simulation, 'use') && !state.game.talks)
             simulation.game.talks = { open: { 0: { speaker: 'stars', words: 'bridge', line: 0 } } }
         }
         const hit = globalThis as { testHealth?: number }
@@ -455,7 +458,7 @@ export const game = defineGame<[], TestGameState>({
         }
         if (rules && state.game.memory) {
           if (state.tick === 0) addItem(state.game.memory, 'key')
-          rules.fire(state.game.memory, 'use', { tick: state.tick })
+          rules.fire(simulation, state.game.memory, 'use', { tick: state.tick })
         }
         // Used by the tests: the game's own code failing, so the screens around it must carry on.
         if ((globalThis as { throwAt?: number }).throwAt === state.tick + 1)

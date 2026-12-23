@@ -128,9 +128,9 @@ test('a play and a save recorded on main before worlds existed load and give the
   const fixture = JSON.parse(readFileSync(`${import.meta.dir}/fixtures/main-ea60b9d.json`, 'utf8'))
   const game: Game<{ x: number; dice: number[] }> = {
     init: () => ({ x: 0, dice: [] }),
-    update(state) {
-      if (isDown('right')) state.game.x += 1
-      if (isDown('jump')) state.game.dice.push(Math.floor(random(state) * 100))
+    update(state, _inputs, simulation) {
+      if (isDown(simulation, 'right')) state.game.x += 1
+      if (isDown(simulation, 'jump')) state.game.dice.push(Math.floor(random(simulation) * 100))
       return state
     },
   }
@@ -144,7 +144,10 @@ test('a play and a save recorded on main before worlds existed load and give the
 })
 
 test('step puts the world back on a state the game copied with a spread', () => {
-  const copying: Game<G> = { ...worldGame, update: (state) => ({ ...worldGame.update(state, none) }) }
+  const copying: Game<G> = {
+    ...worldGame,
+    update: (state, _inputs, simulation) => ({ ...worldGame.update(state, none, simulation) }),
+  }
   const state = newState(copying, { players: 1, seed: 3 })
   const next = step(copying, state, none)
   expect(next).not.toBe(state)

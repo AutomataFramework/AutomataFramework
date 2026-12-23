@@ -1,3 +1,4 @@
+import { testSimulation } from '../../../../../tests/lib/simulation.ts'
 import { expect, test } from 'bun:test'
 import { createRuleManager, createRuleMemory } from '@automataframework/core'
 import { type PathsFile, createBlockers, createWalk, setBlocker } from '@automataframework/extensions/paths'
@@ -46,8 +47,8 @@ function scene(steps: Steps, speed = 1.875) {
   runner.start(clock, sequences, file.id)
   function advance(skip = false) {
     clock.tick++
-    if (skip) expect(runner.skip(clock, sequences, () => ({ memory }))).toBe(true)
-    else runner.update(clock, sequences, () => ({ memory }))
+    if (skip) expect(runner.skip(testSimulation(), clock, sequences, () => ({ memory }))).toBe(true)
+    else runner.update(testSimulation(), clock, sequences, () => ({ memory }))
     settleWalker3D(guide, map)
     settleWalker3D(guest, map)
   }

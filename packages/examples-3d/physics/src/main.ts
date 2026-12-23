@@ -4,22 +4,22 @@ import * as studio from '@automataframework/3d'
 import * as physics from '@automataframework/physics'
 import { vintageLook3D } from '@automataframework/vintage-3d'
 import { startGame } from '@automataframework/shell'
-import { at, simulation } from './game.ts'
+import { at, physicsGame } from './game.ts'
 const file = async (name: string) => fetch('built/room/' + name)
 const bytes = async (name: string) => new Uint8Array(await (await file(name)).arrayBuffer())
 const lightField = studio.readLightField3D(await bytes('light.bin'))
 const scene = studio.readBuiltScene3D(await bytes('shell.glb'), { light: lightField })
 const lamp = { position3D: at(4, 4.6, 6), radius: 8, colour: [1, 0.84, 0.65] as const, strength: 2.4 }
-const assets: Parameters<typeof simulation>[2] = await (await file('assets.json')).json()
+const assets: Parameters<typeof physicsGame>[2] = await (await file('assets.json')).json()
 const bench = [4, 5, 6, 7, 8].map((x) => ({ position3D: at(x, 0, 3), radius: 1.1, strength: 0.64 }))
 const contactPools = [...bench]
 const look = vintageLook3D({ lightField, pointLights: [lamp], ambientStrength: 1.45, contactPools })
 const open = bothLooks(look, scene, { lightField })
 let stage: Awaited<ReturnType<typeof open>>
-const game = simulation(await physics.loadPhysics3D(), (await (await file('colliders.json')).json()).bodies, assets)
+const game = physicsGame(await physics.loadPhysics3D(), (await (await file('colliders.json')).json()).bodies, assets)
 game.systems!.onTick = [
-  () => {
-    open.toggle()
+  (simulation) => {
+    open.toggle(simulation)
   },
   ...(game.systems!.onTick ?? []),
 ]

@@ -1,3 +1,4 @@
+import { testSimulation } from '../../../../../tests/lib/simulation.ts'
 import { expect, test, spyOn } from 'bun:test'
 import {
   takeFeedback,
@@ -22,6 +23,7 @@ import { pack } from '../../lib/inventory.ts'
 
 const options = { player: 1, tick: 4 }
 test('B11: using a held apple fires once and spends one, a tool equips and a coin does nothing', () => {
+  const simulation = testSimulation()
   const memory = createRuleMemory()
   const manager = createRuleManager()
   registerItemActions(manager, pack)
@@ -33,7 +35,7 @@ test('B11: using a held apple fires once and spends one, a tool equips and a coi
     // oxlint-disable-next-line no-thenable -- rule actions
     then: [{ type: 'addQuality', name: 'health', by: 3 }],
   })
-  const use = (id: string) => manager.command(memory, { name: 'items.use', params: { id } }, options)
+  const use = (id: string) => manager.command(simulation, memory, { name: 'items.use', params: { id } }, options)
   for (const id of ['axe', 'coin', 'apple']) giveItem(pack, memory, id)
   expect(heldItems(pack, memory).map((one) => one.item.id)).toEqual(['apple', 'coin', 'axe'])
   expect(heldItems(pack, memory, 'tool').map((one) => one.item.id)).toEqual(['axe'])
@@ -45,11 +47,12 @@ test('B11: using a held apple fires once and spends one, a tool equips and a coi
   expect(equippedIn(pack, memory, 'hand')?.id).toBe('axe')
   const before = structuredClone(memory)
   use('coin')
-  expect(useItem(pack, memory, 'missing')).toBe('nothing')
+  expect(useItem(simulation, pack, memory, 'missing')).toBe('nothing')
   expect(memory).toEqual(before)
 })
 
 test('B12: the stat preview matches the swap and removing the last copy restores base stats', () => {
+  const simulation = testSimulation()
   const memory = createRuleMemory()
   setQuality(memory, 'stat.attack', 5)
   expect(equip(pack, memory, 'axe')).toBe(false)
@@ -70,14 +73,15 @@ test('B12: the stat preview matches the swap and removing the last copy restores
   expect(unequip(pack, memory, 'hand')).toBe(false)
   const manager = createRuleManager()
   registerItemActions(manager, pack)
-  manager.command(memory, { name: 'equipment.equip', params: { id: 'axe' } }, options)
+  manager.command(simulation, memory, { name: 'equipment.equip', params: { id: 'axe' } }, options)
   expect(qualityOf(memory, 'stat.attack')).toBe(7)
-  manager.command(memory, { name: 'items.drop', params: { id: 'axe' } }, options)
+  manager.command(simulation, memory, { name: 'items.drop', params: { id: 'axe' } }, options)
   expect(equippedIn(pack, memory, 'hand')).toBeUndefined()
   expect(qualityOf(memory, 'stat.attack')).toBe(5)
 })
 
 test('the give and take rules respect stacks and cannot be sent by a player', () => {
+  const simulation = testSimulation()
   const manager = createRuleManager()
   registerItemActions(manager, pack)
   const memory = createRuleMemory()
@@ -92,12 +96,14 @@ test('the give and take rules respect stacks and cannot be sent by a player', ()
       { type: 'custom', name: 'items.take', params: { id: 'apple', count: 3 } },
     ],
   })
-  manager.fire(memory, 'start', options)
+  manager.fire(simulation, memory, 'start', options)
   const warn = spyOn(console, 'warn').mockImplementation(() => {})
   try {
     for (const name of ['items.take', 'items.give'])
-      expect(manager.command(memory, { name, params: { id: 'apple' } }, options)).toBe(false)
-    expect(manager.command(memory, { name: 'items.drop', params: { id: 'apple', count: -1 } }, options)).toBe(false)
+      expect(manager.command(simulation, memory, { name, params: { id: 'apple' } }, options)).toBe(false)
+    expect(
+      manager.command(simulation, memory, { name: 'items.drop', params: { id: 'apple', count: -1 } }, options),
+    ).toBe(false)
   } finally {
     warn.mockRestore()
   }
@@ -120,10 +126,11 @@ test('a malformed item list reports its path even when checking icons', () => {
 })
 
 test('HUD: items sends one event for a real change', () => {
-  takeFeedback()
+  const simulation = testSimulation()
+  takeFeedback(simulation)
   const memory = createRuleMemory()
   giveItem(pack, memory, 'apple')
-  useItem(pack, memory, 'apple')
-  useItem(pack, memory, 'apple')
-  expect(takeFeedback()).toEqual([{ type: 'hud', name: 'use' }])
+  useItem(simulation, pack, memory, 'apple')
+  useItem(simulation, pack, memory, 'apple')
+  expect(takeFeedback(simulation)).toEqual([{ type: 'hud', name: 'use' }])
 })

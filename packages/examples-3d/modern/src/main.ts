@@ -46,16 +46,18 @@ const game = core.defineGame<[], ReturnType<typeof initial>>({
     onTick: [
       (simulation) => {
         const state = simulation.state
-        const switched = open.toggle()
+        const switched = open.toggle(simulation)
         const world = simulation.entities
         const { game: player } = state
         const previous = stage.look3D().mood
-        const mood = core.wasPressed('mood') ? moods[(moods.indexOf(previous) + 1) % moods.length]! : previous
+        const mood = core.wasPressed(simulation, 'mood')
+          ? moods[(moods.indexOf(previous) + 1) % moods.length]!
+          : previous
         const next = ([2, 3, 1] as const)[stage.quality3D() - 1]!
-        if (core.wasPressed('tier')) stage.quality((path.quality = next))
+        if (core.wasPressed(simulation, 'tier')) stage.quality((path.quality = next))
         lamp.strength = modern.lightingMoods3D[mood].interior
         const outside = player.sun
-        if (core.wasPressed('walk')) {
+        if (core.wasPressed(simulation, 'walk')) {
           player.box = player.station === 'Pool'
           player.sun = player.progress === 1
           player.walking = !player.walking && player.station === 'Bay'
@@ -65,11 +67,11 @@ const game = core.defineGame<[], ReturnType<typeof initial>>({
           const grade = open.active() === 'vintage' || mood === 'day' ? { sharpness: 0 } : mood === 'night' ? night : {}
           stage.setLook3D({ mood, grade })
         }
-        if (core.wasPressed('splat')) player.splat = !player.splat
-        if (core.wasPressed('recenter')) player.yaw = player.pitch = player.speed.x = player.speed.y = 0
+        if (core.wasPressed(simulation, 'splat')) player.splat = !player.splat
+        if (core.wasPressed(simulation, 'recenter')) player.yaw = player.pitch = player.speed.x = player.speed.y = 0
         const turns = scene.lookTurns3D(
           player.speed,
-          scene.readLook3D(),
+          scene.readLook3D(simulation),
           scene.cameras3D().look,
           core.secondsFromTicks(1),
         )
@@ -77,7 +79,7 @@ const game = core.defineGame<[], ReturnType<typeof initial>>({
           player.yaw += (turn.x * Math.PI) / 180
           player.pitch = core.clamp(player.pitch + (turn.y * Math.PI) / 180, -0.47, 0.32)
         }
-        const [x, y] = core.stick('move')
+        const [x, y] = core.stick(simulation, 'move')
         player.x = core.clamp(player.x + x * 0.035, -0.68, 0.68)
         if (y) player.walking = y > 0
         player.progress = core.clamp(player.progress + (player.walking ? 1 : -1) / 48)

@@ -103,12 +103,12 @@ export function withThings<GameState>(game: GameDefinition<GameState>, search: s
     // What is in reach changed: the nearest thing's first action is lit again.
     let lit = names === state.game.reach ? state.game.lit : 0
     const counts = reach.map((one) => one.actions.length)
-    lit = nextLit(lit, counts, wasPressed('next'), heldTicks('next'))
+    lit = nextLit(lit, counts, wasPressed(simulation, 'next'), heldTicks(simulation, 'next'))
     const all = reach.flatMap((one) => one.actions.map((action) => ({ thing: one, action })))
     const chosen = all[lit]
-    const holding = chosen?.action === 'open' ? Math.min(1, heldTicks('use') / holdTicks) : undefined
+    const holding = chosen?.action === 'open' ? Math.min(1, heldTicks(simulation, 'use') / holdTicks) : undefined
     for (const [index, { thing, action }] of all.entries())
-      hint({
+      hint(simulation, {
         label: action,
         thing: thing.name,
         at: { x: thing.at.x, y: thing.box ? 204 : thing.at.y - above },
@@ -117,7 +117,7 @@ export function withThings<GameState>(game: GameDefinition<GameState>, search: s
         ...(action === 'open' ? { hold: index === lit ? (holding ?? 0) : 0 } : {}),
       })
     const done =
-      chosen && (chosen.action === 'open' ? heldTicks('use') === holdTicks : wasPressed('use'))
+      chosen && (chosen.action === 'open' ? heldTicks(simulation, 'use') === holdTicks : wasPressed(simulation, 'use'))
         ? [...state.game.used, `${chosen.thing.name}:${chosen.action}`]
         : state.game.used
     simulation.game.lit = lit

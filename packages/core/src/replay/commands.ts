@@ -6,8 +6,8 @@ export function commandRunner<GameState, Subject = undefined>(
   manager: RuleManager<Subject>,
   read: (state: State<GameState>, player: number) => { memory: RuleMemory; subject?: Subject },
 ): NonNullable<Game<GameState>['command']> {
-  return (state, command, player) => {
+  return (state, command, player, simulation) => {
     const { memory, ...options } = read(state, player)
-    manager.command(memory, command, { ...options, tick: state.tick, player })
+    manager.command(simulation, memory, command, { ...options, tick: state.tick, player })
   }
 }

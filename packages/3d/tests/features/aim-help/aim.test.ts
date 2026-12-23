@@ -1,3 +1,4 @@
+import { testSimulation } from '../../../../../tests/lib/simulation.ts'
 import { expect, test } from 'bun:test'
 import {
   type Game,
@@ -34,7 +35,7 @@ function rig(aimTargets: AimTarget3D[], strength = 1, query: WorldQuery3D | null
   const look = { stick: { x: 0, y: 0 }, drag: { x: 0, y: 0 }, mouse: { x: 0, y: 0 } }
   let tick = 0
   function run() {
-    updateShoulderCamera3D(camera, { target, look, recenter: false, aimTargets }, query, ++tick)
+    updateShoulderCamera3D(testSimulation(), camera, { target, look, recenter: false, aimTargets }, query, ++tick)
     return camera.yaw
   }
   return { camera, look, run }
@@ -139,12 +140,12 @@ test('CAM-36 and CAM-38 recorded turns replay with help off and with a command o
           expect(cameraCommand3D(state.game, command)).toBe(true)
           changes.push(state.tick)
         },
-        update(state) {
-          const input = { look: readLook3D(), target, recenter: false }
+        update(state, _inputs, simulation) {
+          const input = { look: readLook3D(simulation), target, recenter: false }
           const before = structuredClone(state.game)
-          updateShoulderCamera3D(state.game, { ...input, aimTargets: [mark()] }, null, state.tick)
+          updateShoulderCamera3D(simulation, state.game, { ...input, aimTargets: [mark()] }, null, state.tick)
           if (!state.game.aimStrength) {
-            updateShoulderCamera3D(before, input, null, state.tick)
+            updateShoulderCamera3D(simulation, before, input, null, state.tick)
             expect(state.game).toEqual(before)
           }
           return state

@@ -6,11 +6,11 @@ export type PlainState = { score: number; ticksLeft: number; rolls: number[]; na
 
 export const plainGame: Game<PlainState> = {
   init: () => ({ score: 0, ticksLeft: 90, rolls: [], name: 'plain' }),
-  update(state) {
+  update(state, _inputs, simulation) {
     state.game.ticksLeft -= 1
-    if (isDown('right')) state.game.score += 1
-    if (isDown('jump')) state.game.rolls.push(Math.floor(random(state) * 100))
-    if (state.game.score >= 40) win(state)
+    if (isDown(simulation, 'right')) state.game.score += 1
+    if (isDown(simulation, 'jump')) state.game.rolls.push(Math.floor(random(simulation) * 100))
+    if (state.game.score >= 40) win(simulation)
     return state
   },
 }

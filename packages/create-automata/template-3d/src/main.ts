@@ -22,8 +22,8 @@ startGame(
     systems: {
       ...game.systems,
       onTick: [
-        () => {
-          if (wasPressed('switch-look')) stage.setLook3D(look() === 'modern' ? 'vintage' : 'modern')
+        (simulation) => {
+          if (wasPressed(simulation, 'switch-look')) stage.setLook3D(look() === 'modern' ? 'vintage' : 'modern')
         },
         ...(game.systems?.onTick ?? []),
       ],

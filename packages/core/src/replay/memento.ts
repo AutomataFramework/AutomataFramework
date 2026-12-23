@@ -9,6 +9,7 @@ import { type Serialized, restoreState, serialize } from '../runtime/serialize.t
 export type Memento<GameState = unknown> = {
   tick: number
   state: Serialized<GameState>
+  loaded?: true
   now: Inputs
   seen: Inputs
   masked: string[][]
@@ -19,6 +20,7 @@ export function mementoOf<GameState>(state: State<GameState>, own: Context): Mem
   const saved = {
     tick: state.tick,
     state: serialize(state),
+    ...(own.loaded && { loaded: own.loaded }),
     now: own.now,
     seen: own.seen,
     masked: own.masked,
@@ -38,6 +40,7 @@ export function restoreMemento<GameState>(saved: Memento<GameState>): State<Game
   const back = restoreState(copy.state)
   if (!back.ok) throw new Error(`A replay has a "${back.missing}" this game does not have.`)
   const own = context()
+  if (!copy.loaded) delete own.loaded
   own.now = copy.now
   own.seen = copy.seen ?? copy.now
   own.masked = copy.masked ?? []

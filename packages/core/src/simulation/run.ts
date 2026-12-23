@@ -35,6 +35,11 @@ export function initialState<GameState>(start: Start, game: GameState): Simulati
   }
 }
 
+const active = Symbol('host simulation')
+export function simulationOf(own: Context): Simulation | undefined {
+  return own.parts.get(active) as Simulation | undefined
+}
+
 const control = Symbol('simulation')
 export const saveRun = Symbol('save simulation')
 export type SavedRun<GameState> = SimulationState<GameState> & { entities?: Entities }
@@ -53,7 +58,6 @@ export function makeRun<GameState>(
   const own = legacy ?? createContext()
   const { schedule, observers, own: track } = planOf(plan)
   let state = initial
-  let loaded = false
   let status: 'ready' | 'running' | 'shut down' | 'destroyed' = 'ready'
   function check() {
     if (status === 'shut down' || status === 'destroyed') throw Error(`Simulation "${plan.id}" is ${status}.`)
@@ -163,7 +167,14 @@ export function makeRun<GameState>(
   }
   const store = resources(simulation)
   const untrack = track(simulation)
+  own.parts.set(active, simulation)
   const run = {
+    beginTick: store.beginTick,
+    clearEffects: store.clear,
+    has(key: EffectKey<unknown>) {
+      check()
+      return store.has(key)
+    },
     own,
     simulation,
     savedGame: () => store.savedGame(state.game),
@@ -181,8 +192,7 @@ export function makeRun<GameState>(
     view,
     readInputs(inputs: Inputs) {
       betweenTicks()
-      if (loaded) own.seen = inputs
-      loaded = false
+      store.beginTick()
       const { holds, command } = planOf(plan).game
       const held: boolean[] = []
       if (holds) for (const { id } of state.players) held[id] = holds(view, id)
@@ -236,8 +246,7 @@ export function makeRun<GameState>(
         if (!back.ok) return back
       }
       store.stop()
-      clearInputs(own)
-      loaded = true
+      clearInputs(own, true)
       Reflect.deleteProperty(state, saveRun)
       state = rest
       bind()

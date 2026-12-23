@@ -1,3 +1,4 @@
+import { testSimulation } from '../../../../../tests/lib/simulation.ts'
 import { expect, test, spyOn } from 'bun:test'
 import { z } from 'zod'
 import {
@@ -88,7 +89,9 @@ test('B4: only registered player actions with matching values can change memory'
   const warning = spyOn(console, 'warn').mockImplementation(() => {})
   try {
     for (const name of ['unknown', 'items.give', 'buy', 'buy'])
-      expect(manager.command(memory, { name, params: { amount: 'wrong' } }, { tick: 0, player: 0 })).toBe(false)
+      expect(
+        manager.command(testSimulation(), memory, { name, params: { amount: 'wrong' } }, { tick: 0, player: 0 }),
+      ).toBe(false)
     expect(warning).toHaveBeenCalledTimes(3)
     expect(memory).toEqual(createRuleMemory())
   } finally {
@@ -153,9 +156,9 @@ test('B7: code and JSON notices combine counts outside the game hash', () => {
     ],
   })
   rules.addRules(file)
-  rules.fire(state.game, 'found', { tick: 0, player: 1 })
-  notice('got', { player: 1, ...details })
-  expect(takePopupDetails()).toEqual([{ word: 'got', player: 1, ...details, count: 2 }])
+  rules.fire(testSimulation(), state.game, 'found', { tick: 0, player: 1 })
+  notice(testSimulation(), 'got', { player: 1, ...details })
+  expect(takePopupDetails(testSimulation())).toEqual([{ word: 'got', player: 1, ...details, count: 2 }])
   expect(hashState(state)).toBe(before)
 })
 
@@ -166,8 +169,9 @@ test('an empty held batch leaves the commands field absent', () => {
 })
 
 test('a queued notice keeps the fills it was given', () => {
+  const simulation = testSimulation()
   const fills = { name: 'apple' }
-  notice('got', { fills })
+  notice(simulation, 'got', { fills })
   fills.name = 'pear'
-  expect(takePopupDetails()).toEqual([{ word: 'got', count: 1, fills: { name: 'apple' } }])
+  expect(takePopupDetails(simulation)).toEqual([{ word: 'got', count: 1, fills: { name: 'apple' } }])
 })

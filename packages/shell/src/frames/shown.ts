@@ -1,4 +1,11 @@
-import { takeFeedback, takeSounds, type Context, type Feedback, ticksPerSecond } from '@automataframework/core'
+import {
+  simulationOf,
+  takeFeedback,
+  takeSounds,
+  type Context,
+  type Feedback,
+  ticksPerSecond,
+} from '@automataframework/core'
 import type { HudWindow } from './hud/show.ts'
 import { atom } from 'nanostores'
 
@@ -78,8 +85,9 @@ export function createShownFrame(parts: {
       kept = []
     },
     film() {
-      takeSounds(parts.own)
-      parts.emit(takeFeedback(parts.own))
+      const simulation = simulationOf(parts.own)
+      takeSounds(simulation)
+      parts.emit(takeFeedback(simulation))
       for (const [fire, due] of waits)
         if (parts.tick() >= due) {
           waits.delete(fire)

@@ -3,6 +3,7 @@ import {
   type Game,
   type Inputs,
   type State,
+  type Simulation,
   createSaves,
   hashState,
   isDown,
@@ -19,26 +20,35 @@ import {
 /** A box that walks while `right` is down and opens a chest on `use`; the chest takes 30 ticks to open. */
 type Box = { x: number; opened: number; openUntil: number; stack: string[] }
 
-const box = stateMachine<State<Box>>({
+const box = stateMachine<Simulation<Box>>({
   ground: {},
   standing: { parent: 'ground' },
-  walking: { parent: 'ground', update: (state) => state.store.setKey('x', state.game.x + 2) },
+  walking: {
+    parent: 'ground',
+    update: (simulation) => {
+      simulation.game.x += 2
+    },
+  },
   opening: {
-    enter: (state) => state.store.setKey('openUntil', timerAfter(state, 30)),
-    leave: (state) => state.store.setKey('opened', state.game.opened + 1),
+    enter: (simulation) => {
+      simulation.game.openUntil = timerAfter(simulation, 30)
+    },
+    leave: (simulation) => {
+      simulation.game.opened++
+    },
   },
 })
 
 const game: Game<Box> = {
   init: () => ({ x: 0, opened: 0, openUntil: 0, stack: ['standing'] }),
-  update(state) {
+  update(state, _inputs, simulation) {
     // The stack is the game's own plain list: copied, changed by the machine, and written back through the store.
     const stack = [...state.game.stack]
     if (box.isIn(stack, 'ground')) {
-      if (wasPressed('use')) box.push(stack, 'opening', state)
-      else box.replace(stack, isDown('right') ? 'walking' : 'standing', state)
-    } else if (timerDone(state, state.game.openUntil)) box.pop(stack, state)
-    box.update(stack, state)
+      if (wasPressed(simulation, 'use')) box.push(stack, 'opening', simulation)
+      else box.replace(stack, isDown(simulation, 'right') ? 'walking' : 'standing', simulation)
+    } else if (timerDone(simulation, state.game.openUntil)) box.pop(stack, simulation)
+    box.update(stack, simulation)
     state.store.setKey('stack', stack)
     return state
   },

@@ -1,0 +1,149 @@
+import { expect, test } from 'bun:test'
+import { readFileSync, readdirSync, existsSync } from 'node:fs'
+import { pack } from '../../packages/3d/src/features/glb-write/write.ts'
+import { bake } from '../../scripts/characterization/bakes.ts'
+import { compare } from '../../scripts/characterization/compare.ts'
+import { plainData } from '../../scripts/characterization/plain-data.ts'
+import { alone } from '../../scripts/select-browser-tests.ts'
+
+const first = 'a'.repeat(64)
+const second = 'b'.repeat(64)
+
+test('a changed light coefficient moves the digest and a changed stamp does not', () => {
+  const input = Buffer.alloc(80)
+  input.write('LITE', 32)
+  input.writeFloatLE(0.75, 76)
+  const before = bake('light.bin', input)
+  for (const at of [0, 31]) {
+    const changed = Buffer.from(input)
+    changed[at] = 1
+    const after = bake('light.bin', changed)
+    expect(after.digest).toBe(before.digest)
+    expect(after.stamps).not.toEqual(before.stamps)
+  }
+  input.writeFloatLE(0.5, 76)
+  expect(bake('light.bin', input).digest).not.toBe(before.digest)
+  input.writeFloatLE(0.75, 76)
+  input[32] = 0
+  expect(bake('light.bin', input).digest).not.toBe(before.digest)
+  expect(() => bake('light.bin', Buffer.alloc(32))).toThrow()
+})
+
+test('GLB source stamps exclude neither splat points nor the binary chunk', () => {
+  function figure(stamp: string, points = first, byte = 0) {
+    const extras = {
+      automataAuthor: { baseSha256: stamp, recipeSha256: stamp },
+      automataBake: { source: stamp, points },
+    }
+    const bytes = pack({ asset: { version: '2.0', extras } }, Buffer.alloc(4, byte))
+    return bake('figure.splat.glb', bytes)
+  }
+  const before = figure(first)
+  expect(Object.keys(before.stamps)).toHaveLength(3)
+  expect(figure(second).digest).toBe(before.digest)
+  expect(figure(first, second).digest).not.toBe(before.digest)
+  expect(figure(first, first, 1).digest).not.toBe(before.digest)
+})
+
+test('only the stamps of each manifest kind are masked, leaving all other bytes intact', () => {
+  for (const [file, fields] of [
+    [
+      'manifest.json',
+      (stamp: string) => ({
+        revision: stamp,
+        pictures: stamp,
+        kits: stamp,
+        palette: stamp,
+        sha256: stamp,
+        sources: [{ sha256: stamp }],
+        outputs: [{ sha256: stamp }],
+      }),
+    ],
+    [
+      'sign.manifest.json',
+      (stamp: string) => ({
+        source: { sha256: stamp, faces: [stamp, stamp] },
+        optionsHash: stamp,
+        outputs: [{ sha256: stamp }],
+      }),
+    ],
+    ['world.json', (stamp: string) => ({ revision: stamp })],
+    ['colliders.json', (stamp: string) => ({ revision: stamp })],
+  ] as const) {
+    function record(stamp: string, value = first, space = '') {
+      return bake(
+        file,
+        Buffer.from(JSON.stringify({ name: 'café', ...fields(stamp), other: { sha256: value } }) + space),
+      )
+    }
+    const before = record(first)
+    expect(record(second).digest).toBe(before.digest)
+    expect(record(second).stamps).not.toEqual(before.stamps)
+    expect(record(first, second).digest).not.toBe(before.digest)
+    expect(record(first, first, ' ').digest).not.toBe(before.digest)
+  }
+})
+
+test('S21 reports the first path to shared data, cycles, invalid numbers and non-data values', () => {
+  const player = { id: 1 }
+  const enemies = [{}, {}, { target: player }]
+  expect(plainData({ player, enemies }, 'yard')).toEqual([
+    'yard.enemies[2].target is the same object as yard.player. Store its name or its entity.',
+  ])
+  const cycle: unknown[] = []
+  cycle.push(cycle)
+  expect(plainData(cycle, 'loop')[0]).toStartWith('loop[0] is the same object as loop.')
+  class Monster {
+    health = 1
+  }
+  for (const value of [new Monster(), new Map(), new Set(), () => 1, NaN, Infinity, -Infinity, 1n, Symbol()]) {
+    expect(plainData({ party: [value] }, 'yard')[0]).toStartWith('yard.party[0] is ')
+  }
+  expect(plainData([0, 1, true, null, undefined, { a: [], b: [] }], 'ok')).toEqual([])
+})
+
+const snapshot = (name: string) => JSON.parse(readFileSync('tests/characterization/' + name + '.snap', 'utf8'))
+
+test('every playable game has a tick trace, S21 result, frame and isolated timing', () => {
+  const names = [
+    ...readdirSync('packages/examples-3d').filter((name) =>
+      existsSync('packages/examples-3d/' + name + '/src/main.ts'),
+    ),
+    'starter',
+    'starter-3d',
+    'sample-3d',
+    'shell',
+  ].toSorted()
+  const states = snapshot('states')
+  const findings = snapshot('plain-data')
+  const { frames } = snapshot('frames')
+  const { times } = snapshot('times')
+  for (const section of [states, findings, times]) expect(Object.keys(section).toSorted()).toEqual(names)
+  for (const name of names) {
+    expect(states[name]).toHaveLength(13)
+    expect(Array.isArray(findings[name])).toBe(true)
+    expect(frames[name].presented).toMatch(/^[a-f0-9]{64}$/)
+    expect(times[name].tickMs).toBeGreaterThan(0)
+    expect(times[name].frameMs).toBeGreaterThan(0)
+  }
+  expect(alone['shell/tests/journeys/characterization.spec.ts']).toBe('2026-12-22-characterization-times.md')
+  for (const backend of ['webgpu', 'webgl2'])
+    for (const look of ['plain', 'automata', 'vintage', 'modern'])
+      for (const tier of ['low', 'medium', 'high', 'ultra']) {
+        const frame = frames[[backend, look, tier].join('/')]
+        expect(frame.renderer).toBe(backend)
+        expect(frame.passes.length).toBeGreaterThan(0)
+        for (const field of ['presented', 'colour', 'owner', 'depth']) expect(frame[field]).toMatch(/^[a-f0-9]{64}$/)
+      }
+})
+
+test('a changed record names the first divergent tick, shader, pass or public entry', () => {
+  for (const name of ['states', 'frames', 'shaders', 'journeys', 'api', 'digests', 'stamps', 'plain-data']) {
+    const record = snapshot(name)
+    const key = Object.keys(record)[0]!
+    const changed = structuredClone(record)
+    changed[key] = null
+    expect(() => compare(name, record, changed)).toThrow(name + '.' + key + ' differs')
+  }
+  expect(() => compare('states', { yard: ['a', 'b'] }, { yard: ['a', 'c'] })).toThrow('states.yard.1 differs')
+})

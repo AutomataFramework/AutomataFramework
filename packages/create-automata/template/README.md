@@ -11,23 +11,25 @@ It points to four short guides on files, game data, tools and examples.
 
 ## Where things are
 
-- `src/game.ts` is the game: what is there at the start, and the list of rules the framework runs.
-- `src/things.ts` names the things in the game (the two squares) and the game's own numbers.
-- `src/rules.ts` is the rules: how the white square moves, and what happens when it reaches the yellow one.
+- `src/game.ts` is the game: how it is drawn, and the list of rules the framework runs.
+- `src/things.ts` names the things in the game: the player (the white square), the coin (the yellow one) and how many
+  coins were reached. It puts them where the scene file says.
+- `src/rules.ts` is the rules: how the player moves, and what happens when they reach the coin.
 - `public/` holds the game's files, each in one of three folders. Change them and play again.
   - `public/config/` is how the game is set up: the controls (and, when you add them, the page around the game and
     its look).
   - `public/screens/` is what the player sees and moves between: the menu, pause, win, the HUD and the flow
     between them.
-  - `public/content/` is what the game is made of: the level, and later more levels, episodes and credits.
+  - `public/content/` is what the game is made of. `yard.json` is the scene: where the player starts and the places
+    the coin goes. Change a number while `npm run dev` runs, and the thing moves in the running game.
   - `npm run check` says when a file is in the wrong folder, and where it goes.
 
-Things you can see, or that there can be many of, are things in the game's world: each has a `position2D` and a
-`shape2D`, and the framework draws them. The game's other numbers, like how many yellow squares were reached, are in
-the store: read them as `state.game.reached`, and change them with `state.store.setKey('reached', 2)`.
+The things live in one shared thing called `yard`. A rule reads and changes them through `simulation.shared(yard)`,
+such as `simulation.shared(yard).player.x += 3`. All of it goes into every save. When a game needs many of one kind,
+such as forty enemies, make each an entity with traits instead.
 
 `public/screens/hud.json` is what shows over the game while it plays. Today it holds only the pause button; add a
-line to it to show a number, such as `{ "type": "text", "shows": "game.reached", "label": "reached", "where": "top" }`,
+line to it to show a number, such as `{ "type": "text", "shows": "game.yard.reached", "label": "reached", "where": "top" }`,
 and put the word `"reached": "Reached"` in `messages/en.json` so it shows in plain words.
 
 The game's own words go in `messages/`, one file for each language, such as `messages/en.json`. It already holds

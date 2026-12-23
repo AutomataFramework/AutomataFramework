@@ -1,18 +1,24 @@
 // A changed file taken live (criterion 4) and files read by episode (criterion 5).
 import { expect, test } from 'bun:test'
 import {
+  Events,
   type Game,
   content,
   contentSet,
   createSimulationHost,
+  defineGame,
+  engineFor,
   episodeLoaded,
+  gameFromPlan,
   hashState,
   loadEpisode,
   loadGame,
   newState,
+  observe,
   replaceContent,
   runReload,
   set,
+  sharedCache,
   step,
   takeReloaded,
 } from '../../../src/index.ts'
@@ -113,7 +119,8 @@ test('two changes before one take run the reload group once; a play with no chan
     const playing = make()
     let state = newState(playing, { players: 1, seed: 7 }, own)
     for (let n = 0; n < changes; n++) replaceContent('level', level('level', 9 + n), own)
-    if (takeReloaded(own).length > 0) runReload(playing, state)
+    const ids = takeReloaded(own)
+    if (ids.length > 0) runReload(playing, state, ids)
     state = step(playing, state, [{ down: [], sticks: {} }])
     return { hash: hashState(state), speed: state.game.speed }
   }
@@ -125,6 +132,27 @@ test('two changes before one take run the reload group once; a play with no chan
   replaceContent('level', level('level', 4), own)
   takeReloaded(own)
   expect(hashAfter(0)).toEqual(plain)
+})
+
+test('observers of contentReloaded hear the changed ids once, after what was worked out from the old files is gone', async () => {
+  const own = createSimulationHost()
+  await loadGame(oneLevel().read, own)
+  const pace = sharedCache('pace', { create: () => ({ speed: speedOf(own) }) })
+  const heard: { ids: readonly string[]; speed: number }[] = []
+  const definition = defineGame({
+    shared: [pace],
+    observers: [
+      observe(Events.contentReloaded, (simulation, { ids }) => {
+        heard.push({ ids, speed: simulation.shared(pace).speed })
+      }),
+    ],
+  })
+  const { plan } = await engineFor(definition).build({ content: null })
+  const playing = gameFromPlan(definition, plan)
+  const state = newState(playing, { players: 1, seed: 7 }, own)
+  replaceContent('level', level('level', 9), own)
+  runReload(playing, state, takeReloaded(own))
+  expect(heard).toEqual([{ ids: ['level'], speed: 9 }])
 })
 
 test('two contexts take their own changes', async () => {

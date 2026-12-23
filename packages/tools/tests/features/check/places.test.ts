@@ -2,13 +2,14 @@ import { expect, test } from 'bun:test'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { cli, templateGame } from '../../lib/tools.ts'
+import { withoutScene } from '../../lib/own-content.ts'
 
 const position2D = { x: 20, y: 30 }
 const gate = { id: 'gate', position2D, to: 'hall', arrive: 'west' }
 const lamp = { id: 'lamp', position2D }
 const sign = { id: 'welcome', position2D, words: 'gameName', repeat: 'once' }
 function check(change: Record<string, unknown>) {
-  const dir = templateGame()
+  const dir = withoutScene(templateGame())
   const path = join(dir, 'public/automata.json')
   const manifest = JSON.parse(readFileSync(path, 'utf8')) as { content: unknown[] }
   for (const place of [

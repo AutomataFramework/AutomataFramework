@@ -72,10 +72,10 @@ export function createSession<GameState>(
     return next
   }
   const run = createEpisodeRun(options)
-  // A file changed live waits here for the next step of play; a new state, read from the new file, needs none.
-  let reloadDue = false
+  // The ids of files changed live wait here for the next step of play. A new state, read from the new files, needs none.
+  const reloadDue = new Set<string>()
   const begin = (seed: number): State<GameState> => {
-    reloadDue = false
+    reloadDue.clear()
     const start = run.start(players(), seed, seats)
     options.runEnded?.()
     return set(newState(game, start, own))
@@ -87,7 +87,8 @@ export function createSession<GameState>(
   const take = (slot?: string): boolean => {
     takeChanges()
     const kept = ready !== undefined && ready.slot === slot
-    ;[ready, started, reloadDue] = [undefined, true, false]
+    ;[ready, started] = [undefined, true]
+    reloadDue.clear()
     return kept
   }
   const unready = (): void => void (ready && ([ready, current] = [undefined, begin(1)]))
@@ -157,9 +158,10 @@ export function createSession<GameState>(
 
   /** One step of the game, the play time with it, and the Autosave when the step called `checkpoint()`. */
   function advance(): void {
-    if (reloadDue) {
-      reloadDue = false
-      runReload(game, current)
+    if (reloadDue.size) {
+      const ids = [...reloadDue]
+      reloadDue.clear()
+      runReload(game, current, ids)
       takeCheckpoint(simulationOf(own))
       rounds.begin()
     }
@@ -177,9 +179,10 @@ export function createSession<GameState>(
 
   /** Each drawn frame: a file changed live drops the kept round, and the next step of play runs `reload` first. */
   function takeChanges(): void {
-    if (takeReloaded(own).length === 0) return
+    const ids = takeReloaded(own)
+    if (ids.length === 0) return
     unready()
-    reloadDue = true
+    for (const id of ids) reloadDue.add(id)
     rounds.begin()
   }
 
@@ -348,7 +351,7 @@ export function createSession<GameState>(
         },
         draw(progress): void {
           takeChanges()
-          if (ready === undefined) drawGame(reloadDue ? 1 : progress) // a ready pick is not shown until its press (9-p)
+          if (ready === undefined) drawGame(reloadDue.size ? 1 : progress) // a ready pick is not shown until its press (9-p)
           pointer.show(hooks.playing)
           online?.present()
           hooks.drawn()

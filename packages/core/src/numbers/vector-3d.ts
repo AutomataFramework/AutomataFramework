@@ -14,6 +14,8 @@ export const dot3D = (one: Vector3D, two: Vector3D) => one.x * two.x + one.y * t
 export const cross3D = (one: Vector3D, two: Vector3D, into?: Vector3D) =>
   put(one.y * two.z - one.z * two.y, one.z * two.x - one.x * two.z, one.x * two.y - one.y * two.x, into)
 export const length3D = (vector: Vector3D) => Math.sqrt(dot3D(vector, vector))
+export const distance3D = (one: Readonly<Vector3D>, two: Readonly<Vector3D>) =>
+  length3D({ x: one.x - two.x, y: one.y - two.y, z: one.z - two.z })
 export function normalize3D(vector: Vector3D, into?: Vector3D) {
   const length = length3D(vector) || 1
   return put(vector.x / length, vector.y / length, vector.z / length, into)

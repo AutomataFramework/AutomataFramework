@@ -9,11 +9,15 @@ import {
   sharedObject,
 } from '@automataframework/core'
 import { invert3D, transform3D } from '../geometry/matrix.ts'
-import { type ResolvedScene3D, type SceneState3D, changeObject3D, resolveScene3D } from '../scene/resolve.ts'
-import type { Scene3D } from '../scene/schema.ts'
+import { type ResolvedScene3D, type SceneState3D, changeObject3D as change, resolveScene3D } from '../scene/resolve.ts'
+import type { Scene3D, SceneChange3D } from '../scene/schema.ts'
+import { findObject3D, objectOf3D, scene3D, worldPlace3D } from './scene.ts'
 
 type Running = Simulation | SimulationView
 type Resolved = { file: Scene3D; scene: ResolvedScene3D; moves: number }
+type SceneFinder3D = SubjectFinder & {
+  change3D(simulation: Simulation, path: string, fields: SceneChange3D): void
+}
 
 /** Finds and moves the things of a scene file. A run saves only what it moved. */
 export function sceneSubjects3D(id: string) {
@@ -26,7 +30,7 @@ export function sceneSubjects3D(id: string) {
 
   function fileOf(simulation: SimulationView): Scene3D | undefined {
     try {
-      return simulation.content<Scene3D>('scene3D', id)
+      return simulation.content(scene3D, id) as Scene3D
     } catch {
       return undefined // The id names a built room, which has no things to find.
     }
@@ -45,39 +49,41 @@ export function sceneSubjects3D(id: string) {
       }
     return cache.resolved.scene
   }
-  function thingOf(simulation: Running, name: string) {
-    const objects = sceneOf(simulation)?.objects ?? []
-    const exact = objects.find((object) => object.id === name)
-    if (exact) return exact
-    const inside = objects.filter((object) => object.id.endsWith('/' + name))
-    if (inside.length > 1)
-      throw Error(`The scene has ${inside.length} things called "${name}". Use a path such as "${inside[0]!.id}".`)
-    return inside[0]
-  }
 
-  const finder: SubjectFinder = {
+  const finder: SceneFinder3D = {
     find(simulation, name): FoundSubject | undefined {
-      const thing = thingOf(simulation, name)
-      if (!thing) return undefined
-      const place = thing.parent ? { x: thing.world[12]!, y: thing.world[13]!, z: thing.world[14]! } : thing.position3D
-      return { key: `scene3D:${id}/${thing.id}`, place: { ...place } }
+      const scene = sceneOf(simulation)
+      const thing = scene && findObject3D(scene, name)
+      return thing && { key: `scene3D:${id}/${thing.id}`, place: worldPlace3D(thing) }
     },
     place(simulation, name, place) {
       if (!('z' in place)) throw Error(`"${name}" stands in 3D. Give its new place an x, y and z.`)
-      const thing = thingOf(simulation, name)!
-      const parent = thing.parent && sceneOf(simulation)!.objects.find((object) => object.id === thing.parent)
+      const scene = sceneOf(simulation)!
+      const thing = objectOf3D(id, scene, name)
+      const parent = thing.parent && scene.objects.find((object) => object.id === thing.parent)
       const inverse = parent && invert3D(parent.world)
       if (parent && !inverse)
         throw Error(
           `"${thing.id}" cannot be placed, because its parent "${parent.id}" is flat. Give the parent a scale above 0.`,
         )
       const { x, y, z }: Vector3D = inverse ? transform3D(inverse, place) : place
+      finder.change3D(simulation, thing.id, { position3D: { x, y, z } })
+    },
+    change3D(simulation, path, fields) {
+      const thing = objectOf3D(id, sceneOf(simulation) ?? { objects: [] }, path)
       const state = simulation.shared(moved)
-      changeObject3D({ scene: id, changes: state.changes }, thing.id, { position3D: { x, y, z } })
+      change({ scene: id, changes: state.changes }, thing.id, fields)
       state.moves++
     },
   }
-  /** The scene as this run left it, or nothing while it stands as the file says. */
-  const movedScene = (simulation: SimulationView) => (simulation.shared(moved).moves ? sceneOf(simulation) : undefined)
+  /** The scene in the file as it is now, with what this run moved, or nothing for a built room. */
+  const movedScene = (simulation: SimulationView) => sceneOf(simulation)
   return { finder, movedScene, keys: [moved, last] }
+}
+
+/** Changes a thing of the running scene. The change is saved with the game and never written to the file. */
+export function changeObject3D(simulation: Simulation, path: string, fields: SceneChange3D): void {
+  const finder = simulation.plan.subjects.find((one): one is SceneFinder3D => 'change3D' in one)
+  if (!finder) throw Error("Name the scene to change in the game's modules, such as `module3D({ scene: 'yard' })`.")
+  finder.change3D(simulation, path, fields)
 }

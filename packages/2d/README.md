@@ -9,6 +9,23 @@ as a hex colour. Whole screen captures fill the space around a fixed-aspect canv
 Pixel art grows by whole steps up to the displayed scale, limiting the longer side to 1920 pixels
 when the original fits that limit.
 
+## Place things from a file
+
+A content file with `"kind": "scene2D"` says which things a place holds and where they stand:
+
+```json
+{ "format": 1, "id": "yard", "kind": "scene2D", "objects": [{ "id": "coin", "position2D": { "x": 260, "y": 60 } }] }
+```
+
+List it in `automata.json`, and pass `module2D({ scene: 'yard' })` to find and move its things by name.
+
+- `placeOf2D(simulation.content(scene2D, 'yard'), 'coin')` returns the place in the file.
+- `findSubject(simulation, 'coin')` returns the place in this run.
+- `placeSubject(simulation, 'coin', { x: 40, y: 90 })` and `changeObject2D(simulation, 'coin', { position2D })` move the
+  thing in this run only. The move is saved with the game, and the file stays as it is.
+
+The file does not draw anything. A game draws its things itself, as the [starter](../create-automata/template/src/game.ts) does.
+
 ## Filling the screen
 
 A game fills the screen it is on, sideways and upright, with nothing stretched. `size` in `automata.json` is the part

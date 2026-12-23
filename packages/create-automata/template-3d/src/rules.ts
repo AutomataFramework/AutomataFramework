@@ -1,48 +1,36 @@
 import type { Simulation } from '@automataframework/core'
 import { moveDirection3D } from '@automataframework/3d/scene'
-import {
-  type State,
-  add2D,
-  checkpoint,
-  clamp,
-  clampLength2D,
-  distance2D,
-  position2D,
-  scale2D,
-  stick,
-  win,
-} from '@automataframework/core'
-import { type Level, type Progress, goal, player } from './things.ts'
+import { checkpoint, clamp, clampLength2D, distance3D, hint, stick, win } from '@automataframework/core'
+import { camera } from './camera.ts'
+import { coinPlaces, placeCoin, yard } from './things.ts'
 
-const right = 248
-const bottom = 156
+// How far from the middle of the yard the player may go, in metres.
+const across = 4
+const along = 3.08
 
-/** The figure moves with the WASD keys or a stick. */
-export function move(state: State<Progress>, _inputs: unknown, simulation: Simulation<Progress>): void {
-  simulation.entities.query(position2D, player).updateEach(([at]) => {
-    // 2 pixels a tick along the stick; two keys at once go no faster than one.
-    const [x, y] = stick(simulation, 'move')
-    const direction = moveDirection3D(clampLength2D({ x, y }, 1), state.game.camera.yaw)
-    if (x || y) state.game.facing3D = direction
-    add2D(at, scale2D({ x: direction.x, y: direction.z }, 2), at)
-    at.x = clamp(at.x, 56, right)
-    at.y = clamp(at.y, 8, bottom)
-  })
+/** The player walks with the WASD keys or a stick, where the camera looks. Two keys at once go no faster than one. */
+export function movePlayer(simulation: Simulation) {
+  const { player } = simulation.shared(yard)
+  const [x, y] = stick(simulation, 'move')
+  if (!x && !y) return
+  player.facing3D = moveDirection3D(clampLength2D({ x, y }, 1), simulation.shared(camera).yaw)
+  const { position3D, facing3D, speed } = player
+  position3D.x = clamp(position3D.x + facing3D.x * speed, -across, across)
+  position3D.z = clamp(position3D.z + facing3D.z * speed, -along, along)
 }
 
-/**
- * At the gold cube, count it in the store, mark a checkpoint (the game saves itself there), then move it to its
- * next spot, or win after the last one.
- */
-export function reach(state: State<Progress>, _inputs: unknown, simulation: Simulation<Progress>): void {
-  const me = simulation.entities.queryFirst(player, position2D)?.get(position2D)
-  const target = simulation.entities.queryFirst(goal, position2D)
-  const there = target?.get(position2D)
-  if (!me || !target || !there || distance2D(there, me) >= 12) return
-  const reached = state.game.reached + 1
-  simulation.game.reached = reached
+/** Each coin is a checkpoint, where the game saves itself. The last one wins. */
+export function reachCoin(simulation: Simulation) {
+  const things = simulation.shared(yard)
+  const playerHasCoin = distance3D(things.player.position3D, things.coin.position3D) < 0.5
+  if (!playerHasCoin) return
+  things.reached += 1
   checkpoint(simulation)
-  const next = simulation.content<Level>('level', 'level').goals[reached]
-  if (next) target.set(position2D, { x: next[0], y: next[1] })
-  else win(simulation)
+  if (things.reached === coinPlaces.length) return win(simulation)
+  placeCoin(simulation)
+}
+
+export function showCoin(simulation: Simulation) {
+  const { position3D } = simulation.shared(yard).coin
+  hint(simulation, { label: 'target', at: { ...position3D, y: 1.4 } })
 }

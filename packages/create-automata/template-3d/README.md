@@ -16,10 +16,13 @@ Keep the room plan in version control. The generated files in `public/built/` an
 ## Where things are
 
 - `src/main.ts` opens the room in both styles and starts the shell.
-- `src/game.ts` places the figure and cube and follows the figure with a shoulder camera.
-- `src/rules.ts` moves the player, saves a checkpoint at each goal and checks for a win.
-- `src/things.ts` names the player, the goal and what goes in a save.
-- `public/content/level.json` lists the three goals on a flat floor plan. Each 24 pixels is one world unit.
+- `src/game.ts` draws the figure and the cube, and lists the rules in order.
+- `src/things.ts` names what goes in a save: the player, the coin (the gold cube) and how many coins were reached.
+  It puts them where the scene file says.
+- `src/rules.ts` moves the player, saves a checkpoint at each coin and checks for a win.
+- `src/camera.ts` walks the figure and follows it with a shoulder camera. `src/room.ts` keeps the camera inside.
+- `public/content/yard.json` is the scene: where the player starts and the three places the coin goes, in metres.
+  Change a number while `npm run dev` runs, and the thing moves in the running game.
 - `public/config/controls.json` lists the keys and buttons. The menus and HUD live in `public/screens/`.
 - `messages/en.json` holds the game's words. To add a language, list it in `public/automata.json` and add a
   matching message file with the same keys.

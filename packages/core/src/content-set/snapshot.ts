@@ -1,4 +1,4 @@
-import { distance } from '../kinds/say.ts'
+import { closestNames } from '../kinds/say.ts'
 import { hashJson } from '../lib/hash-json.ts'
 import type { ContentKind } from './registry.ts'
 
@@ -22,14 +22,6 @@ function freeze(value: unknown): void {
   if (value === null || typeof value !== 'object') return
   for (const child of Object.values(value)) freeze(child)
   Object.freeze(value)
-}
-
-function unknownId(name: string, id: string, ids: readonly string[]): Error {
-  const ranked = ids.map((candidate) => ({ candidate, edits: distance(id, candidate) }))
-  const least = ranked.reduce((best, { edits }) => Math.min(best, edits), Infinity)
-  const closest = ranked.filter(({ edits }) => edits === least)
-  const names = closest.map(({ candidate }) => `"${candidate}"`).join(', ')
-  return new Error(`No ${name} file "${id}" is loaded.` + (names ? ` Closest names: ${names}.` : ''))
 }
 
 export function snapshotOf(entries: readonly Entry[], files: Files, revision: number) {
@@ -57,7 +49,8 @@ export function snapshotOf(entries: readonly Entry[], files: Files, revision: nu
       return groups.get(kind.name) ?? Object.freeze([])
     },
     get<Value>(kind: ContentKind<Value> | Pick<ContentKind, 'name'>, id: string): DeepReadonly<Value> {
-      if (names.get(id) !== kind.name) throw unknownId(kind.name, id, groups.get(kind.name) ?? [])
+      if (names.get(id) !== kind.name)
+        throw Error(`No ${kind.name} file "${id}" is loaded.` + closestNames(id, groups.get(kind.name) ?? []))
       return values[id] as DeepReadonly<Value>
     },
   })

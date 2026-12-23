@@ -64,7 +64,7 @@ export {
   setFlag,
   setQuality,
 } from './rules/memory.ts'
-export { kind, type ContentKind, type Kind, type Kinds } from './content-set/registry.ts'
+export { kind, schemaFromJson, type ContentKind, type Kind, type Kinds } from './content-set/registry.ts'
 export type { ContentSet, DeepReadonly } from './content-set/snapshot.ts'
 export {
   checkFile,
@@ -198,7 +198,7 @@ export {
   mostRollbackTicks,
   skipEveryTicks,
 } from './rollback/numbers.ts'
-export { closeName, distance as editDistance } from './kinds/say.ts'
+export { closeName, closestNames, distance as editDistance } from './kinds/say.ts'
 export { type FrameStats, createStats } from './view/stats.ts'
 export {
   type Grows,
@@ -228,6 +228,7 @@ export {
   dot3D,
   cross3D,
   length3D,
+  distance3D,
   normalize3D,
 } from './numbers/vector-3d.ts'
 export { sine, cosine, arcCosine, angleOf } from './numbers/angles.ts'

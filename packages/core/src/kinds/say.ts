@@ -112,6 +112,14 @@ export function closeName(name: string, known: readonly string[]): string | unde
   return close.length === 1 ? close[0] : undefined
 }
 
+/** The end of an error about an unknown name: a space and `Closest names: "coin".`, or nothing when none is known. */
+export function closestNames(name: string, known: readonly string[]): string {
+  const ranked = known.map((candidate) => ({ candidate, edits: distance(name, candidate) }))
+  const least = ranked.reduce((best, { edits }) => Math.min(best, edits), Infinity)
+  const closest = ranked.filter(({ edits }) => edits === least).map(({ candidate }) => `"${candidate}"`)
+  return closest.length ? ` Closest names: ${closest.join(', ')}.` : ''
+}
+
 /** One check's finding, in one plain sentence and one fix (the table every mistake in a content file goes through). */
 function sayOne(issue: Issue, where: Where): Problem {
   const path = issue.path.filter((part): part is string | number => typeof part !== 'symbol')

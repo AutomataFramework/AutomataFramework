@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "id": "yard",
+  "kind": "scene3D",
+  "objects": [
+    { "id": "player", "position3D": { "x": -1, "y": 0, "z": 2.17 } },
+    { "id": "coin", "position3D": { "x": 0.33, "y": 0, "z": -2.08 } },
+    { "id": "coin-2", "position3D": { "x": 3, "y": 0, "z": 0.33 } },
+    { "id": "coin-3", "position3D": { "x": -2.33, "y": 0, "z": 0.33 } }
+  ]
+}

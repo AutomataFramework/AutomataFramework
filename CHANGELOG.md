@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### A-13a · Read starters from one scene file, and find 2D things by name
+
+- List the things of a 2D place in a content file with `"kind": "scene2D"`, as `objects` with an `id` and a `position2D`. Read the file with `simulation.content(scene2D, 'yard')` and a place in it with `placeOf2D(scene, 'coin')`. An unknown name throws and lists the closest ones.
+- Pass `module2D({ scene: 'yard' })` to let `findSubject` and `placeSubject` use the names in that file. `changeObject2D(simulation, 'coin', { position2D })` changes a thing in this run only. The change is saved with the game, and the file stays as it is.
+- Import `scene3D`, `placeOf3D(scene, 'coin')` and `changeObject3D(simulation, 'coin', change)` from `@automataframework/3d` for the scene that `module3D({ scene })` names. The plain-data functions of the same names in `@automataframework/3d/scene` stay as they are.
+- `Events.contentReloaded` now also fires when a content file is edited while the game runs, with the ids of the changed files. Use `observe(Events.contentReloaded, …)` to put things where the file now says. `module3D({ scene })` draws the edited scene file at once. If you call `runReload` yourself, pass those ids last: `runReload(game, state, ['yard'])`.
+- Measure between two places with `distance3D`. Turn a plain JSON Schema into a content kind's `schema` with `schemaFromJson`, and end an error about an unknown name with `closestNames(name, known)`.
+- New games keep their things in `content/yard.json` and their state at `game.yard`, and their `.gitignore` lists `.automata/`. Games you already made keep working. Add `.automata/` to their `.gitignore` yourself.
+
+<!-- Public API: bed866161a894b5f5ac98074b0ba46af805d75a5409277cbeffe490acb59030d -->
+
 ### A-13 · Run scenes, tweens and timelines, and start again without leaks
 
 - List scenes in `scenes` in `defineGame` as `{ name, start, update, stop }`. Call `startScene(simulation, name, { id, data })`, `pauseScene(simulation, id, paused)` and `stopScene(simulation, id)`. Scenes run side by side in the order they started, and `state.scenes` lists them. A change that a system asks for happens at the end of the tick. An entity made in a scene is removed when it stops. `Events.sceneStarted` and `Events.sceneStopped` now fire. The trait name `runningScene` is taken, so rename a trait of yours that shares it.

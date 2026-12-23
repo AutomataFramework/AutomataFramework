@@ -200,13 +200,18 @@ export function newState<GameState>(
 }
 
 /**
- * Runs the game's `reload` group once, with no inputs, after a changed content file was taken (`takeReloaded`).
- * The shell calls it between two steps, never inside one. A game with no `reload` group does nothing more.
+ * Tells a running game which content files changed (the ids from `takeReloaded`). It drops what was worked out from
+ * the old files, triggers `Events.contentReloaded` and runs the game's `reload` group once, with no inputs.
+ * The shell calls it between two steps, never inside one.
  */
-export function runReload<GameState>(source: Playable<GameState>, state: State<GameState>): void {
+export function runReload<GameState>(
+  source: Playable<GameState>,
+  state: State<GameState>,
+  ids: readonly string[],
+): void {
   const game = playable(source, hostOf(state))
   const run = gameRun(game, state)
-  run.invalidate()
+  run.contentChanged(ids)
   if (game.systems?.reload) runGroup(game.systems, 'reload', state, [], run.simulation)
 }
 

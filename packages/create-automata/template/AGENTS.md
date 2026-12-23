@@ -12,7 +12,7 @@ Finish when it says “All good. The game is ready to play.”
 
 - `public/automata.json` lists the files the game loads. Put controls, page and theme in `public/config/`.
 - `public/screens/` holds menus, the flow between screens and what shows over play.
-- `public/content/` holds levels and the shapes of the game's own kinds of data.
+- `public/content/` holds what the game is made of. `public/content/yard.json` says where things stand.
 - `src/` holds the game code, including the rules in `src/rules.ts`.
 - `messages/` holds the game's words, one file per language.
 

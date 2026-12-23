@@ -68,6 +68,10 @@ A format 1 file with `kind: "scene3D"` lists objects by ID. An object can name a
 
 Import `scene3D` and `resolveScene3D` from `@automataframework/3d/scene`. Call `resolveScene3D(scene3D(data))` to expand prefabs and compute world transforms. Pass the resolved scene to `drawScene3D` during drawing. Use `writeScene3D` to save the source scene with its overrides.
 
+In a running game, pass `module3D({ scene: 'yard' })`. Then import `scene3D`, `placeOf3D` and `changeObject3D` from
+`@automataframework/3d`. `placeOf3D(simulation.content(scene3D, 'yard'), 'coin')` returns where the file puts a thing.
+`changeObject3D(simulation, 'coin', { position3D: { x: 1, y: 0, z: 2 } })` changes it in this run and saves the change with the game.
+
 In the built-in surface pipeline, opaque unskinned splats cover the Gaussian out to half maximum.
 The quad extends to 1.18 standard deviations. Skinned splats use a unit extent and a smooth edge.
 Both limit the projected radius to 0.35 in normalised device coordinates at close range.

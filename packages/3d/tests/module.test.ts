@@ -10,6 +10,7 @@ import {
   placeSubject,
   restartSimulation,
   step,
+  swapContent,
   openRenderer,
   type Renderer,
 } from '@automataframework/core'
@@ -90,15 +91,14 @@ test('module3D registers content, isolates renderers and resets moving contacts 
   }
 })
 
-test('a thing that placeSubject moved is drawn where it stands now', async () => {
-  const room = {
-    format: 1,
-    id: 'room',
-    kind: 'scene3D',
-    objects: [{ id: 'crate', model: 'crate', position3D: { x: 1, y: 0, z: 0 } }],
-  }
+/** Opens a scene file that holds one crate, and keeps where each frame drew it. */
+async function crateScene() {
   const listed = { ...manifest, content: [{ kind: 'scene3D', id: 'room', path: 'room.json' }] }
-  const files: Record<string, unknown> = { 'automata.json': listed, 'room.json': room }
+  const read = (x: number) => async (path: string) => {
+    const objects = [{ id: 'crate', model: 'crate', position3D: { x, y: 0, z: 0 } }]
+    const file = path === 'automata.json' ? listed : { format: 1, id: 'room', kind: 'scene3D', objects }
+    return new TextEncoder().encode(JSON.stringify(file))
+  }
   const drawn: unknown[] = []
   const source = defineGame({
     modules: [module3D({ looks: [plainLook3D()], scene: 'room', look: 'plain' })],
@@ -112,23 +112,42 @@ test('a thing that placeSubject moved is drawn where it stands now', async () =>
       ],
     },
   })
-  const { plan, content } = await engineFor(source).build({
-    read: async (path) => new TextEncoder().encode(JSON.stringify(files[path])),
+  const { plan, content } = await engineFor(source).build({ read: read(1) })
+  const { content: edited } = await engineFor(source).build({ read: read(3) })
+  const renderer = await openRenderer(plan, {
+    parent: {} as HTMLElement,
+    canvas: { style: {} } as HTMLCanvasElement,
+    manifest: listed,
+    read: async (path) => new Blob([await read(1)(path)]),
   })
+  const simulation = createSimulation(plan, content, { players: 1, seed: 1 })
+  return { plan, renderer, simulation, edited, drawn }
+}
+
+test('a thing that placeSubject moved is drawn where it stands now', async () => {
+  const { plan, renderer, simulation, drawn } = await crateScene()
   try {
-    const renderer = await openRenderer(plan, {
-      parent: {} as HTMLElement,
-      canvas: { style: {} } as HTMLCanvasElement,
-      manifest: listed,
-      read: async (path) => new Blob([JSON.stringify(files[path])]),
-    })
-    const simulation = createSimulation(plan, content, { players: 1, seed: 1 })
     drawFrame(simulation, renderer)
     placeSubject(simulation, 'crate', { x: 5, y: 6, z: 7 })
     drawFrame(simulation, renderer)
     expect(drawn).toEqual([
       { x: 1, y: 0, z: 0 },
       { x: 5, y: 6, z: 7 },
+    ])
+  } finally {
+    plan.destroy()
+  }
+})
+
+test('a live edit of the scene file is drawn, also when the run moved nothing', async () => {
+  const { plan, renderer, simulation, edited, drawn } = await crateScene()
+  try {
+    drawFrame(simulation, renderer)
+    expect(swapContent(simulation, edited)).toEqual(['room'])
+    drawFrame(simulation, renderer)
+    expect(drawn).toEqual([
+      { x: 1, y: 0, z: 0 },
+      { x: 3, y: 0, z: 0 },
     ])
   } finally {
     plan.destroy()

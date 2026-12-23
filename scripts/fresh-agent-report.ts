@@ -38,7 +38,7 @@ export function changeMade(hud: string | null, words: string | null): boolean {
       !Array.isArray(labels) &&
       screen.items.some(
         (item) =>
-          item?.shows === 'game.reached' &&
+          item?.shows === 'game.yard.reached' &&
           item.where === 'top' &&
           typeof item.label === 'string' &&
           labels?.[item.label] === 'Reached',

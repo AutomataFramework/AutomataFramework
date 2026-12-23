@@ -9,6 +9,8 @@ export {
 } from './renderer/renderer.ts'
 export type { Drawn2D } from './renderer/position.ts'
 export { module2D, type ModuleOptions2D } from './stage/stage.ts'
+export { placeOf2D, scene2D, type Object2D, type Scene2D, type SceneChange2D } from './scene/scene.ts'
+export { changeObject2D } from './scene/subjects.ts'
 export { drawSprite2D } from './draw/sprites.ts'
 export { drawCircle2D, drawLine2D, drawRect2D } from './draw/shapes.ts'
 export { drawText2D } from './draw/text.ts'

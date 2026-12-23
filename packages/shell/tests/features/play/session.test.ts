@@ -10,6 +10,7 @@ import {
 } from '../../../../extensions/src/entries/levels.ts'
 import { afterEach, beforeEach, expect, test } from 'bun:test'
 import {
+  Events,
   type Game,
   type KeyValue,
   buzz,
@@ -17,6 +18,9 @@ import {
   content,
   createSimulationHost,
   createFeed,
+  defineGame,
+  engineFor,
+  gameFromPlan,
   lose,
   position2D,
   createSaves,
@@ -24,6 +28,7 @@ import {
   hashState,
   loadEpisode,
   loadGame,
+  observe,
   playMusic,
   playSound,
   popup,
@@ -595,6 +600,32 @@ test('a change made in pause runs reload once on resume; one made on a menu neve
   session.newGame()
   session.advance()
   expect(reloads).toBe(1)
+})
+
+test('observers of contentReloaded hear every file changed since the last step, once', async () => {
+  const heard: (readonly string[])[] = []
+  const definition = defineGame({
+    start: () => ({ score: 0 }),
+    observers: [observe(Events.contentReloaded, (_simulation, { ids }) => void heard.push(ids))],
+  })
+  const { plan } = await engineFor(definition).build({ content: null })
+  const { session, own } = make(memory(), () => picture, { game: gameFromPlan(definition, plan) })
+  const two = { ...JSON.parse(files['automata.json']!) }
+  two.content.push({ id: 'level-2', kind: 'level', path: 'content/level-2.json' })
+  const file = (id: string, speed: number) => levelFile(speed).replace('"level"', `"${id}"`)
+  const read = async (path: string) =>
+    ({ ...files, 'automata.json': JSON.stringify(two), 'content/level-2.json': file('level-2', 1) })[path] ?? ''
+  expect((await loadGame(read, own)).ok).toBe(true)
+  session.newGame()
+  session.advance()
+  replaceContent('level', levelFile(5), own)
+  session.takeChanges()
+  replaceContent('level-2', file('level-2', 6), own)
+  session.takeChanges()
+  expect(heard).toEqual([])
+  session.advance()
+  session.advance()
+  expect(heard).toEqual([['level', 'level-2']])
 })
 
 test('no change, no reload: frames that take nothing run nothing and keep the round', async () => {

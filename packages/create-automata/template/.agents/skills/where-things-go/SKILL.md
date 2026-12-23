@@ -12,19 +12,20 @@ Run `npm run check` to find a file listed in the wrong folder and see where it b
 - `public/config/` sets up the controls, the page around the game and the theme.
 - `public/screens/` holds each screen, the flow between screens and the HUD (what shows over play).
 - `public/content/` holds what the game is made of, such as levels. For each kind the game defines,
-  put its shape in `public/content/kinds/` and list it under `kinds` in `public/automata.json`.
+  put its shape in a folder called `kinds` in there and list it under `kinds` in `public/automata.json`.
 - `messages/` holds the game's words, one file per language. Use the same word names in each file.
-- `src/game.ts` sets up the world and lists the rules in order. `src/things.ts` names the things and numbers
-  the game keeps. `src/rules.ts` says how they change. `src/main.ts` starts the game and rarely needs a change.
+- `src/game.ts` draws the game and lists the rules in order. `src/things.ts` names the things and numbers
+  the game keeps, and puts them where the scene file says. `src/rules.ts` says how they change.
+  `src/main.ts` starts the game and rarely needs a change.
 
 The tools make `plays/` for saved rounds, `shots/` for pictures and `dist/` for the built game.
 Change the original files and build again to update what players see.
 
 | I want to … | Change this file |
 | --- | --- |
-| Move the yellow square's next stop | `public/content/level.json` |
+| Move the player's start or the places the coin goes | `public/content/yard.json` |
 | Change the keys for walking | `public/config/controls.json` |
 | Change the goal on the menu | `messages/en.json` |
 | Show a count during play | `public/screens/hud.json` |
-| Change how fast the player walks | `src/rules.ts` |
+| Change how fast the player walks | `src/things.ts` |
 | Change what happens after a win | `public/screens/flow.json` |

@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { cli, fires, templateGame } from '../../lib/tools.ts'
+import { withoutScene } from '../../lib/own-content.ts'
 
 function addFile(dir: string, id: string, change: Record<string, unknown> = {}): void {
   fires(dir, 'use')
@@ -40,7 +41,7 @@ test('check accepts a rules file in content and identifies both files when a rul
 })
 
 function checkAction(action: unknown, listed = false) {
-  const dir = templateGame()
+  const dir = withoutScene(templateGame())
   // oxlint-disable-next-line no-thenable -- a rule’s "then" is an action list, never a function
   addFile(dir, 'garden', { then: [action] })
   if (listed) {

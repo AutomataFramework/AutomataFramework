@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { readRgba3D } from '@automataframework/3d/bake'
 import { start, resume } from '../../camera/start.ts'
+import { paceFrames } from './pace.ts'
 import { test, expect, type Page } from '@playwright/test'
 import { join } from 'node:path'
 import { buildLooks, buildTextureProbe } from '../../../../scripts/preview.ts'
@@ -31,6 +32,7 @@ test.use({
 })
 async function courtyard(page: Page, folder: string, backend: string) {
   await buildLooks(folder)
+  await paceFrames(page)
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
   await page.route('http://localhost/looks/**', (route) =>

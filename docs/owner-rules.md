@@ -264,3 +264,5 @@ Historical owner decisions in date order. Later decisions can supersede earlier 
 ## 2026-12-23
 
 - 2026-12-23. Do not hardcode customizable things. Accept palettes, themes, tuning tables and asset presets as inputs or files. Keep personal defaults out of public packages. `@automataframework/art` ships the general Automata preset `resurrect64` and accepts any `#rrggbb` list or JSON palette file. Connect these inputs to the `palette` content kind in `A-17`.
+- 2026-12-23. The owner raised the browser matrix in `ci.yml` to fifteen pieces of 40 minutes each and kept `fail-fast: false`. This replaces the ten pieces in `A1` of 2026-12-22. Refresh `scripts/browser-times-baseline.json` from the Linux CI reports of `main` and change the `browser-times` cache key to `browser-times-v2-`.
+- 2026-12-23. The owner extended the 2026-12-22 `A4` waiver for provisional pictures to the two new visual units in Spec A R13, `A-25i` (2D groups, back buffer and occluders) and `A-31c` (nine-slice skinned screen). Run an independent visual review on each pull request. Batch all provisional stills for the owner's approval at Gate A.

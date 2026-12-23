@@ -701,8 +701,8 @@ describe('browser timing baseline', () => {
     expect(mergeTimes({ invalid: Number.NaN }, {})).toEqual({})
   })
 
-  test('the 332 remaining pairs from run 51172477310 have sorted keys and positive integer milliseconds', () => {
-    expect(baselineKeys).toHaveLength(332)
+  test('the 333 current pairs have sorted keys and positive integer milliseconds', () => {
+    expect(baselineKeys).toHaveLength(333)
     expect(baselineKeys).toEqual(baselineKeys.toSorted())
     for (const [key, time] of Object.entries(baseline)) {
       expect(keys).toContain(key)
@@ -711,7 +711,7 @@ describe('browser timing baseline', () => {
     }
   })
 
-  test('the full baseline fits ten shards including the single-worker phase', () => {
+  test('the full baseline fits fifteen shards including the single-worker phase', () => {
     // Playwright lists a file when the first project that includes it runs.
     // Computer-only live-content therefore follows the files shared with the phone.
     const projects = ['small-phone', 'tablet', 'computer', 'phone-webkit']
@@ -720,8 +720,8 @@ describe('browser timing baseline', () => {
     const baselineOrder = projects.flatMap((project) =>
       [...listedFiles].map((file) => pairKey({ project, file })).filter((key) => key in baseline),
     )
-    const pieces = pack(baselineKeys, baseline, 10, { order: baselineOrder })
-    expect(pieces).toHaveLength(10)
+    const pieces = pack(baselineKeys, baseline, 15, { order: baselineOrder })
+    expect(pieces).toHaveLength(15)
     expect(pieces.flat().toSorted()).toEqual(baselineKeys)
     for (const piece of pieces)
       expect(estimate(piece, baselineOrder, baseline, defaultWorkers)).toBeLessThan(34 * 60_000)

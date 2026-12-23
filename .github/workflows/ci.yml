@@ -79,7 +79,7 @@ jobs:
     outputs:
       times: ${{ steps.times.outputs.times }}
     steps:
-      # Check both keys without downloading them. Only a cold run needs an install before the ten pieces start.
+      # Check both keys without downloading them. Only a cold run needs an install before the fifteen pieces start.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           sparse-checkout-cone-mode: false
@@ -124,8 +124,8 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: browser-times.json
-          key: browser-times-v1-${{ github.sha }}
-          restore-keys: browser-times-v1-
+          key: browser-times-v2-${{ github.sha }}
+          restore-keys: browser-times-v2-
       - id: times
         env:
           MATCHED: ${{ steps.times-cache.outputs.cache-matched-key }}
@@ -142,17 +142,17 @@ jobs:
   browser:
     needs: timings
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    name: browser ${{ matrix.piece }} of 10
+    name: browser ${{ matrix.piece }} of 15
     # The image's Ubuntu (noble), named, so the browser tests never move to a newer Ubuntu without a diff.
     runs-on: ubuntu-24.04
     # The 333 browser pairs need about 24,000–27,000 worker-seconds on GitHub's ubuntu-24.04 runners.
-    # The owner approved ten 40-minute pieces on 2026-12-22 to allow for setup and serial tests.
+    # The owner approved fifteen 40-minute pieces on 2026-12-23 to allow for setup and serial tests.
     timeout-minutes: 40
     # One red piece never cancels the others, so one run names every failure (owner, 2026-12-09).
     strategy:
       fail-fast: false
       matrix:
-        piece: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+        piece: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup-pnpm
@@ -176,7 +176,7 @@ jobs:
       - id: select
         run: |
           echo "cores: $(nproc)"
-          node scripts/select-browser-tests.ts --piece "$PIECE" --pieces 10 --reports reports --lists selected
+          node scripts/select-browser-tests.ts --piece "$PIECE" --pieces 15 --reports reports --lists selected
         env:
           PIECE: ${{ matrix.piece }}
           BROWSER_TIMES: ${{ needs.timings.outputs.times }}
@@ -223,7 +223,7 @@ jobs:
           if-no-files-found: ${{ steps.select.outcome == 'success' && 'error' || 'ignore' }}
           retention-days: 1
 
-  # The pieces together ran every chosen browser test exactly once, and all ten chose the same
+  # The pieces together ran every chosen browser test exactly once, and all fifteen chose the same
   # (`scripts/check-browser-shards.ts`). On `main` it then records each test's time for the next runs' pieces.
   browser-all:
     needs: browser
@@ -245,13 +245,13 @@ jobs:
           pattern: browser-report-*
           path: reports
           merge-multiple: true
-      - run: node scripts/check-browser-shards.ts --reports reports --pieces 10
+      - run: node scripts/check-browser-shards.ts --reports reports --pieces 15
       # Only a push to `main` records times (one writer); its runs are never cancelled, and the save is the last step.
-      - run: node scripts/browser-times.ts browser-times.json --reports reports --pieces 10
+      - run: node scripts/browser-times.ts browser-times.json --reports reports --pieces 15
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: browser-times.json
-          key: browser-times-v1-${{ github.sha }}
+          key: browser-times-v2-${{ github.sha }}
 
   # PR heads and edits share one privacy check in commit-authors.yml.
   private-names:

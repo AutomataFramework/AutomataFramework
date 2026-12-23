@@ -152,17 +152,17 @@ describe('main browser runs', () => {
   test('only a push to main records the times', () => {
     const all = job(ci, 'browser-all')
     const save = step(all, '- uses: actions/cache/save@')
-    expect(job(ci, 'timings')).toContain('restore-keys: browser-times-v1-')
+    expect(job(ci, 'timings')).toContain('restore-keys: browser-times-v2-')
     expect(browser).toContain('BROWSER_TIMES: ${{ needs.timings.outputs.times }}')
-    expect(save).toContain('key: browser-times-v1-${{ github.sha }}')
+    expect(save).toContain('key: browser-times-v2-${{ github.sha }}')
     const saves = [...ci.matchAll(/uses: actions\/cache\/save@[\s\S]*?key: (\S+)/g)].map((match) => match[1])
     expect(saves.filter((key) => key?.startsWith('browser-times'))).toHaveLength(1)
   })
 })
 
 describe('the browser matrix sets the number of pieces', () => {
-  test('the matrix runs all ten pieces in order', () => {
-    expect(pieceNumbers).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
+  test('the matrix runs all fifteen pieces in order', () => {
+    expect(pieceNumbers).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15])
   })
 
   test('the job name shows the matrix size', () => {

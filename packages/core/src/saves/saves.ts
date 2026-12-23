@@ -130,6 +130,7 @@ export function createSaves(
   version = 1,
   host = createSimulationHost(),
 ) {
+  const looking = createSimulationHost()
   const keyOf = (slot: string): string => `automata:${gameId}:save:${slot}`
 
   const stored = (slot: string): string | null => {
@@ -362,12 +363,14 @@ export function createSaves(
         played: keptPlayed(file.value.played) ?? file.value.tick,
       }
     },
-    read(slot: string, own = host): Result<State<unknown>> {
+    /** Loads into `own`, replacing its world. Without one, a private host keeps the running game as it is. */
+    read(slot: string, own = looking): Result<State<unknown>> {
       if (!known(slot)) return noSlot(slot)
       const text = stored(slot)
       if (text === null)
         return fail([problem(label(slot), 1, 'Nothing is saved here yet.', 'Pick a slot that has a save.')])
       const file = parse(slot, text)
+      if (host.plan) own.plan ??= host.plan
       return file.ok ? rebuild(slot, file.value.state, own) : file
     },
     /** The slot's save as plain JSON text, for a person to keep; empty when the slot holds nothing. */

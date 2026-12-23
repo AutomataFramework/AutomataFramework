@@ -13,7 +13,7 @@ type Entry<System, View> = {
   when?(view: View): boolean
 }
 
-export function compile<Arguments extends unknown[], View>(
+export function scheduleEntries<Arguments extends unknown[], View>(
   name: ScheduleName,
   list: readonly (Action<Arguments> | Entry<Action<Arguments>, View>)[],
 ) {
@@ -42,6 +42,13 @@ export function compile<Arguments extends unknown[], View>(
       if (entry.before.length === 1 && entry.before[0] === '*') entry.before = others()
       if (entry.after.length === 1 && entry.after[0] === '*') entry.after = others()
     }
+  return entries
+}
+
+export function compile<Arguments extends unknown[], View>(
+  name: ScheduleName,
+  entries: ReturnType<typeof scheduleEntries<Arguments, View>>,
+) {
   const groups = ordered(name, entries)
   return {
     order: Object.freeze(groups.map((entry) => entry.label)),

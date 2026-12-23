@@ -32,14 +32,17 @@ async function measure(
   return page.evaluate(
     async ({ ids, mode, joints }) => {
       const view = (globalThis as Browser)['__automata3D']
-      const settle = async (frames: number) => {
-        for (let i = 0; i < frames; i++) {
+      const hdr = view.stage.look3D().lighting === 'physical' && view.stage.quality3D() > 1
+      const settle = async () => {
+        // Refit at the same pixel ratio so both HDR samples start with empty history and identical framing.
+        if (hdr && mode !== 'day') view.stage.limitPixelRatio(devicePixelRatio)
+        for (let i = 0; i < 3; i++) {
           // oxlint-disable-next-line no-await-in-loop -- let temporal history settle after each change
           await new Promise(requestAnimationFrame)
         }
         return view.read()
       }
-      const frame = await settle(3)
+      const frame = await settle()
       const { width, height, owner, colour } = frame
       const pools = view.contactPools ?? view.stage.contactPools ?? []
       const strengths = pools.map((pool) => pool.strength)
@@ -47,9 +50,7 @@ async function measure(
       const powers = lamps.map((lamp) => lamp.lumens)
       if (mode === 'contact') for (const pool of pools) pool.strength = 0
       if (mode === 'lamps') for (const lamp of lamps) lamp.lumens = 0
-      // HDR retains up to 87% of the last frame. Let its contribution fall below 5%.
-      const hdr = new URLSearchParams(location.search).get('look') === 'modern' && view.stage.quality3D() > 1
-      const reference = mode === 'day' ? frame : await settle(hdr ? 22 : 3)
+      const reference = mode === 'day' ? frame : await settle()
       pools.forEach((pool, i) => (pool.strength = strengths[i]!))
       lamps.forEach((lamp, i) => (lamp.lumens = powers[i]!))
       const linear = Array.from({ length: 256 }, (_, i) => (i <= 10 ? i / 3294.6 : ((i / 255 + 0.055) / 1.055) ** 2.4))

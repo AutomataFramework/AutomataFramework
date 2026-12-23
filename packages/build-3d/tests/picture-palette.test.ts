@@ -2,6 +2,8 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { tmpdir } from 'node:os'
 import { readRgba3D } from '@automataframework/3d/bake'
+import { resurrect64 as artPalette } from '@automataframework/art'
+import { resurrect64 as pixelPalette } from '@automataframework/art/pixels'
 import { mkdtempSync, rmSync, writeFileSync, mkdirSync, readdirSync, readFileSync, globSync } from 'node:fs'
 import { join } from 'node:path'
 import {
@@ -22,7 +24,9 @@ test('RST-109 one Resurrect 64 table and line-specific palette errors', () => {
     const text = readFileSync(join(root, file), 'utf8').toLowerCase()
     return resurrect64.every((hex) => text.includes(hex.slice(1)))
   })
-  assert.deepEqual(tables, [join('packages/build-3d/src/picture-materials/palette.ts')])
+  assert.deepEqual(tables, [join('packages/art/src/palette/resurrect64.ts')])
+  assert.equal(resurrect64, artPalette)
+  assert.equal(resurrect64, pixelPalette)
   assert.equal(new Set(resurrect64).size, 64)
   assert.deepEqual(readPalette3D('resurrect64'), { ok: true, value: resurrect64 })
   const colours = ['#ffffff', '#aa00ff']

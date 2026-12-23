@@ -114,11 +114,9 @@ test('only identified legacy state remains reachable from simulations', () => {
     expect(reason.length).toBeGreaterThan(0)
     for (const item of items) baseline.push(file + ' ' + item)
   }
-  allow('2d/draw/shapes.ts', 'Circle texture retained by the old drawer', 'let disc')
-  allow('2d/draw/sprites.ts', 'Fallback image for sprites', 'let placeholder')
   allow('2d/draw/text.ts', 'Canvas for measuring text', 'let paper')
   allow('2d/renderer/color.ts', 'Parsed colours and warnings', 'mutable cache', 'mutable warned')
-  allow('2d/renderer/frame-count.ts', 'Display frame counter', 'performance')
+  allow('2d/renderer/renderer.ts', 'Display frame counter', 'performance')
   allow('2d/renderer/renderer.ts', 'Renderer profiling clocks', 'performance', 'performance', 'performance')
   allow('2d/stage/edge.ts', 'Edge animation clock', 'performance')
   allow('3d/cameras/controls.ts', 'Default camera bindings', 'mutable controls3D')
@@ -262,7 +260,7 @@ test('only identified legacy state remains reachable from simulations', () => {
   allow('worlds/index.ts', 'World link check list', 'mutable worldLinks3D')
   allow('worlds/play/links.ts', 'Area link diagnostics', 'mutable locations')
   // Remove each exception with its source. A new site cannot replace an old one at the same count.
-  expect(baseline).toHaveLength(112)
+  expect(baseline).toHaveLength(110)
   expect(found).toEqual(baseline.toSorted())
 })
 

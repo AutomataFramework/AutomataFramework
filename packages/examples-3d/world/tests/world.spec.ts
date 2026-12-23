@@ -13,6 +13,7 @@ type Browser = typeof globalThis & {
     position(): { x: number; y: number; z: number }
   }
 }
+test.describe.configure({ timeout: 300000 })
 test.use({
   browserName: 'chromium',
   hasTouch: true,
@@ -20,7 +21,6 @@ test.use({
 })
 for (const backend of ['webgl2', 'webgpu'])
   test('RST-19, RST-67, RST-68 cross the harbour and return on ' + backend, async ({ page }, info) => {
-    test.setTimeout(300000)
     const folder = info.outputPath('world')
     await buildWorld(folder)
     const errors: string[] = []

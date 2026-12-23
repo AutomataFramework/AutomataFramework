@@ -546,15 +546,15 @@ reference authoring toolkits the owner pointed to. Nothing was installed, and no
 | `tools` is counted whole and is at 2,996 of 3,000 lines. Its features are `keys` (36), `github` (78), `check` (1,765), `browser` (117) and `commands` (898); the entries and `lib` are 102 | `bun scripts/check-line-budgets.ts`, a count of `packages/tools/src` |
 | `packages/3d` is 6,157 of 11,750 lines over 70 parts. `packages/worlds` is 1,092 of 2,310, `packages/physics` 1,216 of 2,220, `packages/sample-3d` 285 of 1,580 | the same script |
 | `Stage.quality?(level: 1 \| 2 \| 3)` and `limitPixelRatio(cap)` are built. `core/stage` is 205 of 220 | `packages/core/src/features/stage/stage.ts` |
-| A look is `Look3D`: a name, an optional grid and one present shader over the colour, depth and owner targets | `packages/3d/src/features/look/look.ts` |
+| A look is `Look3D`: a name, an optional grid and one present shader over the colour, depth and owner targets | `packages/3d/src/look/look.ts` |
 | Physics layers are names in the game's settings. `collisionGroups(layers, layer, mask)` builds the groups, and `world` is always present | `packages/physics/src/features/layers/` |
-| The camera sweep takes a `WorldAsk3D`, so what it collides with is already a parameter | `packages/3d/src/features/camera-collision/` |
+| The camera sweep takes a `WorldAsk3D`, so what it collides with is already a parameter | `packages/3d/src/cameras/collision.ts` |
 | An `environment3D` file has box sectors, portals and crafted or model pieces, each with an optional `surface` | `packages/worlds/src/features/environment-schema/` |
 | `scripts/prepare-base-figure-3d.ts` reads PNG only and stops on a JPEG. It downscales to 2,048 or less, dilates the UV gutter, drops metadata and prunes unweighed joints by four rules | the script |
 | `scripts/check-base-figure-3d.ts` is the gate: 63 joints, every one weighed, 22 landmarks, a texture of 1,024 to 2,048, a painted gutter, clean metadata, a fresh bake | the script |
 | `packages/base-3d` does not exist. M2-8 waited on the owner's files and clearance | a search of the repository |
 | The preview comment's first link is always the 2D test game. Eleven 3D routes follow it | `scripts/preview.ts`, `headline` and `commentBody` |
-| The orbit room locks the pointer on a canvas click and releases it on Escape, through the play input reader | #394, `packages/3d/src/features/look-input/` |
+| The orbit room locks the pointer on a canvas click and releases it on Escape, through the play input reader | #394, `packages/3d/src/cameras/look.ts` |
 | Seven scene-agnostic pull requests are open as drafts: #396, #398, #400, #403, #405, #407 and #409 | `gh pr list` |
 | `tests/no-content.test.ts` refuses pictures, sounds and fonts under `packages/` by file ending, with a short allowed list. `.glb` is not in its list; M2-8 planned to hold `.glb` files to `packages/base-3d/models/` and test fixture folders | the test, and M2-8's planned change to it |
 | The tools already depend on `playwright-core` at one pinned version, and reach a headless browser through their `browser` feature | `packages/tools/package.json` |

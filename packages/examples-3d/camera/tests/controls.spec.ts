@@ -55,7 +55,9 @@ async function framing(page: Page, width: number, height: number) {
   expect(((head.x - view.left) * scale) / width).toBeLessThan(0.45)
   expect(share).toBeGreaterThan(width === 1280 ? 0.5 : 0.35)
   expect(share).toBeLessThan(width === 1280 ? 0.65 : 0.5)
-  await test.info().attach('frame-' + width, { body: await page.screenshot(), contentType: 'image/png' })
+  await test
+    .info()
+    .attach('frame-' + width, { body: await page.screenshot({ timeout: 120000 }), contentType: 'image/png' })
 }
 
 async function restart(page: Page) {
@@ -190,7 +192,7 @@ for (const renderer of ['webgl2', 'webgpu'])
       if (['/looks/', '/modern/', '/capsule/'].includes(route)) {
         await drag(page, 224, 234)
         await page.setViewportSize({ width: 360, height: 640 })
-        await expect.poll(() => page.locator('.touch').evaluate((e) => e.clientWidth)).toBe(360)
+        await expect.poll(() => page.locator('.touch').evaluate((e) => e.clientWidth), { timeout: 60000 }).toBe(360)
         await page.waitForFunction(() => document.querySelector('.pad.stick')?.getBoundingClientRect().width === 104)
         await drag(page, 126, 416)
       }

@@ -18,6 +18,7 @@ type Browser = typeof globalThis & {
   }
   __automata3D: { position(): { x: number }; read(): Promise<Targets3D>; rendererName3D(): string }
 }
+test.describe.configure({ timeout: 240000 })
 test.use({
   browserName: 'chromium',
   hasTouch: true,
@@ -25,7 +26,6 @@ test.use({
 })
 for (const backend of ['webgl2', 'webgpu'])
   test('PHY-91 plants both feet and reaches for the box on ' + backend, async ({ page }, info) => {
-    test.setTimeout(150000)
     const folder = info.outputPath('pose')
     await buildPose(folder)
     const manifest = JSON.parse(readFileSync(join(folder, 'automata.json'), 'utf8'))

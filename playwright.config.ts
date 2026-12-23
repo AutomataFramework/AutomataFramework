@@ -1,7 +1,7 @@
 import { defineConfig, devices } from '@playwright/test'
 
 // A local Chromium override must never replace the browser bundled for a WebKit profile.
-const launchOptions = { executablePath: process.env.AUTOMATA_CHROMIUM || undefined }
+const launchOptions = process.env.AUTOMATA_CHROMIUM ? { executablePath: process.env.AUTOMATA_CHROMIUM } : {}
 
 // The one Playwright config. A file named `*.spec.ts` runs here; `*.test.ts` runs in `bun test`.
 export default defineConfig({

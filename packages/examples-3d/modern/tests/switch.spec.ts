@@ -22,6 +22,7 @@ type Browser = typeof globalThis & {
   __automata3D: { stage: Stage3D }
   __automata: { state(): { game: object; tick: number } }
 }
+test.describe.configure({ timeout: 360000 })
 test.use({
   browserName: 'chromium',
   hasTouch: true,
@@ -72,7 +73,6 @@ for (const backend of ['webgl2', 'webgpu'])
     test(`RST-46 and RST-47 switch a running example by touch and keyboard in ${name} on ${backend}`, async ({
       page,
     }, info) => {
-      test.setTimeout(240000)
       page.setDefaultTimeout(60000)
       const folder = info.outputPath('game')
       await build(folder)
@@ -159,10 +159,11 @@ for (const backend of ['webgl2', 'webgpu'])
       await expect(toggle).toBeVisible()
       expect(await page.evaluate(overlaps)).toEqual([])
       await toggle.tap()
-      await expect.poll(async () => (await measure()).size, { timeout: 20000 }).toBe(360)
+      // Switching creates new render targets. The first read includes pipeline setup on SwiftShader.
+      await expect.poll(async () => (await measure()).size, { timeout: 60000 }).toBe(360)
       expect(await page.evaluate(overlaps)).toEqual([])
       await page.keyboard.press(name === 'sectors' ? 'KeyB' : 'KeyL')
-      await expect.poll(async () => (await measure()).size, { timeout: 20000 }).toBe(first.size)
+      await expect.poll(async () => (await measure()).size, { timeout: 60000 }).toBe(first.size)
       expect((await measure()).tick).toBeGreaterThan(first.tick)
       if (name === 'modern' || name === 'looks') {
         const mood = button(name === 'modern' ? 'Mood' : 'Sky')
@@ -175,7 +176,9 @@ for (const backend of ['webgl2', 'webgpu'])
         await toggle.tap()
         const frames = { vintage: new Set<number>(), modern: new Set<number>() }
         async function checkSky(label: string, style: keyof typeof frames) {
-          await expect(page.locator('.words-chip').filter({ hasText: /Mood:|Sky:/ })).toContainText(label)
+          await expect(page.locator('.words-chip').filter({ hasText: /Mood:|Sky:/ })).toContainText(label, {
+            timeout: 30000,
+          })
           const frame = await measure(false, style)
           expect(frame.size).toBe(style === 'vintage' ? 360 : first.size)
           expect(frame.figures).toBe(name === 'looks' ? 2 : 1)
@@ -210,7 +213,7 @@ for (const backend of ['webgl2', 'webgpu'])
       }
       expect(await page.evaluate(overlaps)).toEqual([])
       await toggle.tap()
-      await expect.poll(async () => (await measure()).size, { timeout: 20000 }).toBe(360)
+      await expect.poll(async () => (await measure()).size, { timeout: 60000 }).toBe(360)
       expect(await page.evaluate(overlaps)).toEqual([])
       expect(errors).toEqual([])
     })

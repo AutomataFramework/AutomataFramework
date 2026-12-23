@@ -422,6 +422,11 @@ test('15, six buttons at Bigger text 2 in the 212 px box: the arc leaves the pop
     await expect(page.locator('.automata-shell .popup')).toBeVisible()
     await frames(page, 2)
     expect(await crowded(page)).toEqual(['7 pads', '1 pop-ups'])
+    const top = await page.locator('.automata-shell .popup').evaluate((popup) => popup.getBoundingClientRect().top)
+    const hud = await page
+      .locator('.automata-shell .hud .chip')
+      .evaluateAll((chips) => Math.max(...chips.map((chip) => chip.getBoundingClientRect().bottom)))
+    expect(top).toBeGreaterThanOrEqual(hud)
     await test.info().attach('pop-up-in-play', { body: await page.screenshot(), contentType: 'image/png' })
   } finally {
     await example.close()

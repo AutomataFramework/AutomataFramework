@@ -53,6 +53,7 @@ describe('primaryRoute', () => {
       'worlds/tests/fixtures/harbour': 'world',
     }
     expect(primaryRoute(['packages/extensions/src/sequences/steps.ts'])).toBe('/camera/')
+    expect(primaryRoute(['packages/extensions/tests/features/camera-steps-3d/steps.test.ts'])).toBe('/camera/')
     expect(primaryRoute(['packages/core/src/requests/sound-position-3d.ts'])).toBe('/sample-3d/')
     expect(primaryRoute(['packages/core/src/numbers/vector-3d.ts'])).toBe('/sectors/')
     expect(primaryRoute(['packages/physics/src/movement/capsule.ts'])).toBe('/capsule/')

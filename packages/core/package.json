@@ -35,7 +35,6 @@
   },
   "dependencies": {
     "koota": "0.6.6",
-    "nanostores": "1.5.5",
     "zod": "4.6.6"
   },
   "engines": {

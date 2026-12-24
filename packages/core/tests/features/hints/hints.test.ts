@@ -31,7 +31,7 @@ const chest = (asks: boolean): Game<Chest> => ({
       hint(simulation, { label: 'open', at: { x: 40, y: 30 }, thing: 'chest', lit: true })
       hint(simulation, { label: 'kick', at: { x: 40, y: 30 }, thing: 'chest' })
     }
-    if (state.tick % 7 === 0) state.store.setKey('opened', state.game.opened + 1)
+    if (state.tick % 7 === 0) state.game.opened = state.game.opened + 1
     return state
   },
 })

@@ -142,7 +142,7 @@ test('both sides replace a split on capture or restore, and a third split keeps 
   try {
     start()
     for (let split = 1; split <= 3; split++) {
-      b.state!.store.setKey('distance', -10)
+      b.state!.game.distance = -10
       frames(30)
       if (split < 3) {
         for (const peer of [first, second]) {

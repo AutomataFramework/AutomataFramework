@@ -80,10 +80,7 @@ function scheduleGroups(lists: Systems[]) {
   }
 }
 
-type PlanOptions = Pick<
-  GameDefinition,
-  'id' | 'version' | 'shared' | 'scenes' | 'actions' | 'holds' | 'command' | 'systems'
->
+type PlanOptions = Pick<GameDefinition, 'id' | 'version' | 'shared' | 'scenes' | 'holds' | 'command' | 'systems'>
 const details = Symbol('engine plan')
 type Lifetime = { destroy(): void }
 type Registrations = {

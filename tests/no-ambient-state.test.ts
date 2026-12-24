@@ -26,16 +26,16 @@ function reachable() {
     const name = file.replaceAll('\\', '/')
     if (!name.includes('/node_modules/')) pending.add(name)
   }
-  for (const file of new Bun.Glob('packages/examples-3d/*/src/main.ts').scanSync('.'))
-    pending.add(file.replaceAll('\\', '/'))
+  for (const entry of ['packages/examples-3d/*/src/main.ts', 'packages/create-automata/template*/src/main.ts'])
+    for (const file of new Bun.Glob(entry).scanSync('.')) pending.add(file.replaceAll('\\', '/'))
   const files = new Map<string, string>()
   for (const file of pending) {
     if (!/\.[jt]s$/.test(file) || !existsSync(file)) continue
     const text = readFileSync(file, 'utf8')
     files.set(file, text)
     for (const { value } of references(file, text)) {
-      // Several examples still put their Game next to startGame. The shell calls the simulation, never the reverse.
-      if (file.startsWith('packages/examples-3d/') && value === '@automataframework/shell') continue
+      // A main.ts can hold its game next to startGame. The shell calls the simulation, never the reverse.
+      if (/^packages\/(examples-3d|create-automata)\//.test(file) && value === '@automataframework/shell') continue
       const target = resolve(file, value)
       if (target) pending.add(target)
     }
@@ -108,7 +108,10 @@ function ambient(file: string, source: string) {
 }
 
 test('simulation imports contain no ambient reads or mutable module registries', () => {
-  const found = [...reachable()].flatMap(([file, source]) => ambient(file, source)).toSorted()
+  const files = reachable()
+  for (const entry of ['create-automata/template', 'create-automata/template-3d', 'examples-3d/looks'])
+    expect([...files.keys()]).toContain('packages/' + entry + '/src/main.ts')
+  const found = [...files].flatMap(([file, source]) => ambient(file, source)).toSorted()
   expect(found).toEqual([])
 })
 

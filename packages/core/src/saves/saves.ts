@@ -102,7 +102,7 @@ const damaged = (slot: string): Parsed =>
 const noSlot = (slot: string): Result<never> =>
   fail([problem(label(slot), 1, `There is no save slot "${slot}".`, `Use one of: ${slots.join(', ')}.`)])
 
-/** A saved state back into a running one (`restoreState`): its things into the running game's world, its game state into its store. */
+/** A saved state back into a running one (`restoreState`): its things into the running game's world. */
 function rebuild(slot: string, saved: Record<string, unknown>, own: SimulationHost): Result<State<unknown>> {
   // A press, or a checkpoint not yet saved, made before the load never counts after it (`restoreState` sees to it).
   const back = restoreState(saved as Serialized<unknown>, own)
@@ -115,7 +115,6 @@ function rebuild(slot: string, saved: Record<string, unknown>, own: SimulationHo
         'Pick another save, or start a new game.',
       ),
     ])
-  // The world and the store went back on, and the store took the saved `game`.
   return ok(back.state)
 }
 

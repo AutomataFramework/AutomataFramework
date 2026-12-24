@@ -1,6 +1,6 @@
 import { hostOf } from '@automataframework/core'
 import { fixtureRenderer } from '../../lib/renderer.ts'
-import { type Game, type Manifest, motionLevel, stick, wasPressed } from '@automataframework/core'
+import { type Manifest, type Playable, defineGame, motionLevel, stick, wasPressed } from '@automataframework/core'
 import {
   addBody3D,
   addFloatingCapsule3D,
@@ -8,7 +8,7 @@ import {
   bodyVelocity3D,
   capsuleFeet3D,
   moveFloatingCapsule3D,
-  startPhysics3D,
+  physicsModule3D,
   updateFloatingCapsule3D,
   worldQuery3D,
   type FloatingCapsule3D,
@@ -66,16 +66,13 @@ const obstacles = [
   box('wall', 0, 2, 2, 4, 4, 0.3, '#bd8058'),
 ]
 
-export function orbitRoom(
-  engine: PhysicsEngine3D,
-  mode = '',
-  obstacle = '',
-): Game<{ camera: OrbitCamera3D; shoulder: ShoulderCamera3D | null; capsule: FloatingCapsule3D }> {
+export type RoomState = { camera: OrbitCamera3D; shoulder: ShoulderCamera3D | null; capsule: FloatingCapsule3D }
+export function orbitRoom(engine: PhysicsEngine3D, mode = '', obstacle = ''): Playable<RoomState> {
   const wall = box('screen', 0, 1.8, 2, 2.8, 3.6, 0.3, '#d0734c')
   const pieces = obstacles.filter(({ id }) => (obstacle === 'all' ? id !== 'wall' : id === obstacle))
-  return {
-    init(_start, _world, simulation) {
-      startPhysics3D(simulation, engine)
+  const definition = defineGame<[], RoomState>({
+    modules: [physicsModule3D(engine)],
+    start(_options, simulation) {
       for (const { id, position3D, size3D } of mode ? [...room, wall] : room)
         addBody3D(simulation, id, { type: 'fixed', shapes: [{ shape: 'box', size3D, ground: id }] }, position3D)
       for (const { id, position3D, size3D } of pieces) {
@@ -88,15 +85,16 @@ export function orbitRoom(
         capsule: addFloatingCapsule3D(simulation, 'player', { x: mode ? -2.5 : 0, y: 1.1, z: 0 }),
       }
     },
-    update(state, _inputs, simulation) {
-      const { camera, shoulder, capsule } = state.game
+    update({ camera, capsule }, simulation) {
+      const { tick, game } = simulation.state
+      const { shoulder } = game
       const [x, y] = stick(simulation, 'move')
       updateFloatingCapsule3D(simulation, capsule)
       moveFloatingCapsule3D(
         simulation,
         capsule,
         { direction3D: moveDirection3D({ x, y }, camera.yaw), jumpHeld: false, jumpPressed: false, sprint: false },
-        state.tick,
+        tick,
       )
       const target = {
         body: capsule.id,
@@ -113,10 +111,12 @@ export function orbitRoom(
         target,
       }
       const query = worldQuery3D(simulation)
-      updateOrbitCamera3D(simulation, camera, input, query, state.tick, settings)
-      if (shoulder) updateShoulderCamera3D(simulation, shoulder, input, query, state.tick, settings)
-      return state
+      updateOrbitCamera3D(simulation, camera, input, query, tick, settings)
+      if (shoulder) updateShoulderCamera3D(simulation, shoulder, input, query, tick, settings)
     },
+  })
+  return {
+    ...definition,
     draw(frame) {
       const own = hostOf(frame)
       const {

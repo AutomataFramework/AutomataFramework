@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### A-06 · Take out the old state store and the old ways to share things
+
+- Remove `state.store` and the `GameStore` type. Write `state.game.coins = 3` where you wrote `state.store.setKey('coins', 3)`, and read `state.game` where you read `state.store.get()`. `@automataframework/core` no longer needs `nanostores`. Old saves still load.
+- Remove `registerPart` and the `GamePart` type. Give a game something live to share with `sharedObject(name, { create, save, load, stop })`, and list it in `shared` on the game or its module.
+- Remove `startPhysics3D`. Add `physicsModule3D(engine, settings)` to `modules` in `defineGame`, and add the bodies in `start`. Saves keep the same shape. A save with a damaged physics world is still refused, and the run then has no physics until a good save loads.
+- Call `recordChanges(host, keep, fold)` where you passed a tick function and then the host. A running simulation still works in the first place, and `fold` is now the third argument. `takeEffects(simulation, key)` also takes the read-only simulation that `onPrepare` gets, so a drawing system can act on an effect.
+- Remove `actions` from `defineGame`. Nothing read them. List actions in `config/controls.json`.
+- In a new 3D game, `src/look.ts` holds the Style button and `src/main.ts` only starts the game. Each screen keeps its own look, and the HUD names it as `plain`, `vintage` or `modern`. Games you already made keep working.
+
+<!-- Public API: dcd050c6df319bd28db8d5b3c81446e9de3e291de937379c20b1513aaf362863 -->
+
 ### A-13a · Read starters from one scene file, and find 2D things by name
 
 - List the things of a 2D place in a content file with `"kind": "scene2D"`, as `objects` with an `id` and a `position2D`. Read the file with `simulation.content(scene2D, 'yard')` and a place in it with `placeOf2D(scene, 'coin')`. An unknown name throws and lists the closest ones.

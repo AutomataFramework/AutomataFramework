@@ -36,7 +36,7 @@ test('nothing the main entry reaches names a browser global, PixiJS or Svelte', 
     expect(existsSync(file)).toBe(true)
     expect([file, withoutComments(readFileSync(file, 'utf8')).match(forbidden)?.[0]]).toEqual([file, undefined])
   }
-  expect([...new Set(packages)].toSorted()).toEqual(['koota', 'nanostores', 'zod'])
+  expect([...new Set(packages)].toSorted()).toEqual(['koota', 'zod'])
 })
 
 test('the checker does catch a planted browser global', () => {

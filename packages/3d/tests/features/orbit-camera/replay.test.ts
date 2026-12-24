@@ -13,7 +13,7 @@ import {
   type Serialized,
 } from '@automataframework/core'
 import { loadPhysics3D } from '../../../../physics/src/index.ts'
-import { orbitRoom } from '../../fixtures/orbit-room/game.ts'
+import { orbitRoom, type RoomState } from '../../fixtures/orbit-room/game.ts'
 import { orbitShot3D } from '../../../src/scene.ts'
 
 test('CAM-70 orbit room replay, save, rollback and motion levels agree', async () => {
@@ -34,7 +34,7 @@ test('CAM-70 orbit room replay, save, rollback and motion levels agree', async (
     try {
       setMotion(level, own)
       const recording = recordPlay(game, { players: 1, seed: 17 }, undefined, own)
-      const saves: Serialized<ReturnType<typeof game.init>>[] = []
+      const saves: Serialized<RoomState>[] = []
       const hashes = inputs.map((frame) => {
         const state = recording.push(frame)
         orbitShot3D(state.game.camera, undefined, motionLevel(own))
@@ -48,7 +48,7 @@ test('CAM-70 orbit room replay, save, rollback and motion levels agree', async (
       expect(saves[1]!.game.camera.speed.x).toBeGreaterThan(0)
       expect(saves[2]!.game.camera.center).not.toBeNull()
       for (const saved of saves) {
-        const loaded = restoreState<ReturnType<typeof game.init>>(JSON.parse(JSON.stringify(saved)), own)
+        const loaded = restoreState<RoomState>(JSON.parse(JSON.stringify(saved)), own)
         if (!loaded.ok) throw new Error(loaded.missing)
         let state = loaded.state
         for (const frame of inputs.slice(state.tick)) {

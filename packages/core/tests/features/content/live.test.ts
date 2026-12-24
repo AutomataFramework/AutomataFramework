@@ -110,9 +110,7 @@ test('two changes before one take run the reload group once; a play with no chan
     init: () => ({ speed: content<Speed>(own, 'level').speed }),
     update: (state) => state,
     systems: {
-      reload: [
-        set('reload', [(state) => ((reloads += 1), state.store.setKey('speed', content<Speed>(own, 'level').speed))]),
-      ],
+      reload: [set('reload', [(state) => ((reloads += 1), (state.game.speed = content<Speed>(own, 'level').speed))])],
     },
   })
   const hashAfter = (changes: number) => {

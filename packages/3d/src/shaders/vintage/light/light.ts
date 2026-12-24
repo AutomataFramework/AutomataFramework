@@ -1,0 +1,156 @@
+import {
+  Break,
+  Fn,
+  If,
+  Loop,
+  dot,
+  float,
+  int,
+  ivec2,
+  length,
+  mix,
+  smoothstep,
+  textureLoad,
+  textureSize,
+  vec2,
+  vec3,
+  vec4,
+} from 'three/tsl'
+import type { TextureNode } from 'three/webgpu'
+import { blocked } from './environment.ts'
+import { matrixAt, type Lighting, type Row, type Scalar, type Triple } from './inputs.ts'
+
+export const peak = (colour: Triple) => colour.r.max(colour.g).max(colour.b)
+export const unitDirection = (axis: Triple) => axis.div(length(axis).max(0.000001))
+
+export const vintageGrade = Fn(([input, world, eye, horizon, warm]: [Triple, Triple, Triple, Row, Scalar]) => {
+  const haze = length(eye.sub(world)).sub(1.5).max(0).mul(horizon.w.negate()).exp().oneMinus()
+  const cool = input.mul(vec3(0.73, 0.86, 1.24)).add(vec3(0.012, 0.014, 0.06))
+  const adjusted = mix(cool, input.mul(vec3(1.1, 1.045, 0.88)), smoothstep(0.065, 0.39, input.r))
+  const colour = mix(warm.greaterThan(0).select(adjusted, input), horizon.rgb, haze).toVar()
+  const top = peak(colour).toVar(),
+    shoulder = top.sub(0.85).max(0).toVar()
+  return colour.mul(
+    shoulder
+      .mul(shoulder)
+      .div(shoulder.add(0.145).mul(top.max(0.001)))
+      .oneMinus(),
+  )
+})
+
+export const lampLight = Fn(([delta, radius, cone, normal, knee]: [Triple, Scalar, Row, Triple, Scalar]) => {
+  const ray = delta.div(length(delta).max(0.00001)).toVar()
+  const falloff = dot(delta, delta).div(radius.mul(radius)).oneMinus().toVar()
+  const axis = length(cone.xyz).toVar()
+  If(axis.greaterThan(0), () => {
+    falloff.mulAssign(smoothstep(cone.w, cone.w.add(0.00001).max(axis.sub(2)), dot(ray, cone.xyz).negate().div(axis)))
+  })
+  const strength = knee.sub(0.3).max(0).mul(2.1).mul(falloff).add(1)
+  return falloff
+    .mul(falloff)
+    .mul(ray.y.max(0).mul(0.28).add(0.72))
+    .mul(strength)
+    .mul(dot(normal, ray).max(0).mul(0.72).add(0.28))
+})
+
+export const pointLights = ({ draw, lights, record }: Lighting, world: Triple, normal: Triple, reflection?: Triple) =>
+  Fn(() => {
+    const total = vec3(0).toVar()
+    const knee = draw(18).w
+    Loop(32, ({ i }) => {
+      const index = i.mul(3).toVar(),
+        lamp = lights(index).toVar()
+      If(lamp.w.lessThanEqual(0), () => {
+        Break()
+      })
+      const delta = lamp.xyz.sub(world).toVar(),
+        distance = length(delta).toVar()
+      const origin = reflection ? world : world.add(normal.mul(0.002))
+      If(distance.lessThan(lamp.w), () => {
+        If(blocked(record, lights(103).z, origin, lamp.xyz).not(), () => {
+          const power = lights(index.add(1)).toVar()
+          const factor = reflection
+            ? distance
+                .div(lamp.w)
+                .oneMinus()
+                .pow(2)
+                .mul(3)
+                .mul(
+                  dot(reflection, delta.div(distance.max(0.0001)))
+                    .max(0)
+                    .pow(80),
+                )
+            : lampLight(delta, lamp.w, lights(index.add(2)), normal, knee)
+          total.addAssign(power.rgb.mul(power.w).mul(factor))
+        })
+      })
+    })
+    if (reflection) return total
+    const ratio = knee.div(knee.max(peak(total))).toVar()
+    return total.mul(ratio.mul(float(2).sub(ratio)))
+  })()
+
+export const shadowDepth = Fn(([depth, cosine]: [Scalar, Scalar]) =>
+  depth.sub(0.00015).sub(cosine.mul(cosine).oneMinus().max(0).sqrt().mul(0.0011).div(cosine.max(0.1))),
+)
+
+const shadowSamples = (shadow: TextureNode, point: Triple, cosine: Scalar) =>
+  Fn(() => {
+    const sum = float(0).toVar()
+    const size = ivec2(textureSize(shadow, int(0))).toVar()
+    const pixel = ivec2(point.xy.mul(vec2(size))).toVar()
+    const centre = ivec2(pixel.x, size.y.sub(1).sub(pixel.y))
+    const depth = shadowDepth(point.z, cosine)
+    for (const x of [-1, 0, 1])
+      for (const y of [-1, 0, 1]) {
+        const sample = textureLoad(shadow, centre.add(ivec2(x, y))).r
+        sum.addAssign(sample.greaterThanEqual(depth).select(1, 0))
+      }
+    return sum.div(9)
+  })()
+
+export const visibility = ({ lights, shadow }: Lighting, world: Triple, cosine: Scalar) =>
+  Fn(() => {
+    const point = matrixAt(lights, 96).mul(vec4(world, 1)).xyz.mul(0.5).add(0.5).toVar()
+    const visible = float(1).toVar()
+    If(peak(point.sub(0.5).abs()).lessThanEqual(0.498), () => {
+      visible.assign(shadowSamples(shadow, point, cosine))
+    })
+    return visible
+  })()
+
+export const contactWeight = Fn(([world, pool, settings]: [Triple, Row, Row]) => {
+  const delta = world.sub(pool.xyz)
+  const local = delta.xz.mul(vec2(1, settings.y.add(1))).div(pool.w)
+  const edge = dot(local, local).oneMinus().max(0)
+  const lift = delta.y.div(0.024)
+  return settings.x.mul(edge).mul(edge).div(lift.mul(lift).add(1))
+})
+
+export const illuminate = (data: Lighting, world: Triple, axis: Triple, ambient: Triple, weight: Scalar) =>
+  Fn(() => {
+    const { lights } = data
+    const normal = unitDirection(axis).toVar(),
+      sun = lights(100),
+      tint = lights(101)
+    const cosine = dot(normal, sun.xyz).max(0).toVar()
+    const direct = tint.rgb
+      .mul(sun.w)
+      .mul(cosine)
+      .mul(weight)
+      .mul(visibility(data, world, cosine))
+    const contact = float(0).toVar()
+    Loop(16, ({ i }) => {
+      const index = i.mul(2).add(102),
+        pool = lights(index).toVar()
+      If(pool.w.lessThanEqual(0), () => {
+        Break()
+      })
+      contact.addAssign(contactWeight(world, pool, lights(index.add(1))))
+    })
+    const total = ambient
+      .mul(tint.w)
+      .add(direct)
+      .add(pointLights(data, world, normal))
+    return total.mul(contact.min(0.42).mul(normal.y.max(0)).oneMinus())
+  })()

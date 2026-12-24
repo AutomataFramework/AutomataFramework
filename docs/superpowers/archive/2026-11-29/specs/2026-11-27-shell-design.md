@@ -276,7 +276,7 @@ Each is checked by a program unless it says "by a person".
   `bun test` (test files keep their `vitest` imports), `bun check`, `bun lint` (reads `.oxlintrc.json`) and
   `bun fmt`. Playwright in its own image pinned by digest, run with `--user 1001 --ipc=host`; every browser step waits
   for a ready signal. Vite builds the games. knip finds unused code.
-- **Dependencies:** PixiJS 8.23.0 (pinned), Svelte 5, @inlang/paraglide-js 2.25.4 with
+- **Dependencies:** pixi.js 8.23.0 (pinned), Svelte 5, @inlang/paraglide-js 2.25.4 with
   @inlang/plugin-message-format 4.4.4, zod 4.6.6, @modelcontextprotocol/sdk, unfake.js. Anything else needs the Owner.
 - **Out of scope:** 3D, online play, any editor (beyond the one rough sketch), physics libraries, sound from
   ElevenLabs, listing the skills anywhere, any announcement.

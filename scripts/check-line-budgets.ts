@@ -9,7 +9,7 @@ export function modules(root: string, name: string): string[] | undefined {
   if (
     !Array.isArray(list) ||
     !list.length ||
-    list.some((item) => typeof item !== 'string' || !/^[a-z0-9-]+(?:\/[a-z0-9-]+)?$/.test(item)) ||
+    list.some((item) => typeof item !== 'string' || !/^[a-z0-9-]+(?:\/[a-z0-9-]+)*$/.test(item)) ||
     new Set(list).size !== list.length
   )
     throw Error('Invalid module order in ' + file)
@@ -22,9 +22,12 @@ export function status(_name: string, lines: number) {
 }
 
 export function moduleName(file: string, order?: string[]) {
-  const [first, second] = file.split('/')
-  const nested = first + '/' + second
-  return order?.includes(nested) ? nested : first!
+  const parts = file.split('/')
+  for (let length = parts.length - 1; length > 1; length--) {
+    const folder = parts.slice(0, length).join('/')
+    if (order?.includes(folder)) return folder
+  }
+  return parts[0]!
 }
 
 function owner(name: string, file: string, order: string[] | undefined) {

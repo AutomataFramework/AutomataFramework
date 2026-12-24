@@ -28,33 +28,39 @@ export const splatSlope = Fn(([axis, centre]: [Vector4, Vector4]) =>
  * The ellipse that three slopes give, as the Cholesky factor of their covariance: `x` and `y` are where the first unit
  * of a circle goes, and `z` how far the second one goes down. It is never thinner than a pixel nor wider than a cap.
  */
-export const splatEllipse = Fn(
-  ([slopeA, slopeB, slopeC, depth, pixelSize]: [
-    Node<'vec2'>,
-    Node<'vec2'>,
-    Node<'vec2'>,
-    Node<'float'>,
-    Node<'vec2'>,
-  ]) => {
-    const across = vec3(slopeA.x, slopeB.x, slopeC.x)
-    const down = vec3(slopeA.y, slopeB.y, slopeC.y)
-    const cap = depth.mul(0.35 / splatExtent).toVar()
-    const pixel = pixelSize.mul(depth).min(vec2(cap)).toVar()
-    const xx = dot(across, across).toVar()
-    const yy = dot(down, down).toVar()
-    const xy = dot(across, down).toVar()
-    const largest = xx
-      .add(yy)
-      .add(length(vec2(xx.sub(yy), xy.mul(2))))
-      .mul(0.5)
-    const room = cap.mul(cap).sub(pixel.x.mul(pixel.x).max(pixel.y.mul(pixel.y)))
-    const gain = room.div(largest.max(1e-20)).clamp(0, 1).toVar()
-    const variance = vec2(xx, yy).mul(gain).max(pixel.mul(pixel)).toVar()
-    const first = sqrt(variance.x).toVar()
-    const shear = xy.mul(gain).div(first.max(1e-8)).toVar()
-    return vec3(first, shear, sqrt(variance.y.sub(shear.mul(shear)).max(0)))
-  },
-)
+const ellipse = (addPixel: boolean) =>
+  Fn(
+    ([slopeA, slopeB, slopeC, depth, pixelSize]: [
+      Node<'vec2'>,
+      Node<'vec2'>,
+      Node<'vec2'>,
+      Node<'float'>,
+      Node<'vec2'>,
+    ]) => {
+      const across = vec3(slopeA.x, slopeB.x, slopeC.x)
+      const down = vec3(slopeA.y, slopeB.y, slopeC.y)
+      const cap = depth.mul(addPixel ? 0.35 : 0.35 / splatExtent).toVar()
+      const pixel = pixelSize.mul(depth).min(vec2(cap)).toVar()
+      const xx = dot(across, across).toVar()
+      const yy = dot(down, down).toVar()
+      const xy = dot(across, down).toVar()
+      const largest = xx
+        .add(yy)
+        .add(length(vec2(xx.sub(yy), xy.mul(2))))
+        .mul(0.5)
+      const room = cap.mul(cap).sub(pixel.x.mul(pixel.x).max(pixel.y.mul(pixel.y)))
+      const gain = room.div(largest.max(1e-20)).clamp(0, 1).toVar()
+      const scaled = vec2(xx, yy).mul(gain)
+      const variance = (addPixel ? scaled.add(pixel.mul(pixel)) : scaled.max(pixel.mul(pixel))).toVar()
+      const first = sqrt(variance.x).toVar()
+      const shear = xy.mul(gain).div(first.max(1e-8)).toVar()
+      return vec3(first, shear, sqrt(variance.y.sub(shear.mul(shear)).max(0)))
+    },
+  )
+
+export const splatEllipse = ellipse(false)
+// Vintage adds the footprint to the variance, and its quad ends at one radius.
+export const filteredEllipse = ellipse(true)
 
 /** One axis of the three. The types of the library know no column of a matrix. */
 export const splatAxis = (axes: Node<'mat3'>, index: number) => element(axes as never, index) as unknown as Vector3

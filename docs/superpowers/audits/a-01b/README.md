@@ -2,7 +2,7 @@
 
 Keep 3D in `RenderCore` and sprites in PixiJS. On Windows, one opaque mesh stopped both WebGPU adapters when the device lacked `indirect-first-instance`. The light filter matched the reference. Both timed paths missed the desktop budget, and idle frame intervals already exceeded the limit.
 
-[Spec A §3.11](../../specs/2026-12-22-framework-architectural-refactor-design.md#311-the-renderer-spike-pixi3d-before-any-code-a-01b) sets the decisions below. Base `148aaf22`. The disposable install used `@pixi/3d` 0.2.1 and `PixiJS` 8.24.0. The repository stays on 8.23.0.
+[Spec A §3.11](../../specs/2026-12-22-framework-architectural-refactor-design.md#311-the-renderer-spike-pixi3d-before-any-code-a-01b) sets the decisions below. Base `148aaf22`. The disposable install used `@pixi/3d` 0.2.1 and `pixi.js` 8.24.0. The repository stays on 8.23.0.
 
 ## Seven answers
 
@@ -94,13 +94,13 @@ An idle control of 180 intervals gave a 17.70 ms median and 18.20 ms p95. Frame 
 
 Open the supplied offline **A-01b-phone.html** on one real phone. Check for **Gate A** above the button. Press **Run 600 frames** once and keep the tab visible. Copy both lines with the phone model, browser version, orientation and resolution. Use that phone again for A-25c and Gate 2. Record the result by Gate A and revisit Table 2 before M4.
 
-The [page source](benchmark.html) has no network requests or bundled packages. Opening the bare source runs a labelled shader-only check. It cannot sign off Q6 or Q7. The supplied offline file includes PixiJS 8.24.0 and its MIT notice. To recreate it in an isolated directory, put the page beside a scratch install of that version and run this with Node 24 and pass the installed library directory as its first argument.
+The [page source](benchmark.html) has no network requests or bundled packages. Opening the bare source runs a labelled shader-only check. It cannot sign off Q6 or Q7. The supplied offline file includes PixiJS 8.24.0 and its MIT notice. To recreate it in an isolated directory, put the page beside a scratch install of that version and run this with Node 24.
 
 ```js
 import { readFileSync, writeFileSync } from 'node:fs'
 const read = path => readFileSync(path, 'utf8')
-const library = read(process.argv[2] + '/dist/pixi.min.js').split('//# sourceMappingURL=')[0]
-const notice = read(process.argv[2] + '/LICENSE')
+const library = read('node_modules/pixi.js/dist/pixi.min.js').split('//# sourceMappingURL=')[0]
+const notice = read('node_modules/pixi.js/LICENSE')
 const script = '<script>/*\n' + notice + '*/\n' + library.replace(/<\/script/gi, '<\\/script') + '\n</script>'
 writeFileSync('A-01b-phone.html', read('benchmark.html').replace('<!-- PIXI -->', () => script))
 ```

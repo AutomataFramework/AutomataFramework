@@ -121,7 +121,7 @@ Patterns are named from Game Programming Patterns where one fits.
 ### Packages and what a 2D game pays
 
 `@automataframework/3d` is new and MIT. It depends on `@automataframework/core` and `zod`, both at the pins the other
-packages use, and on nothing else. It does not depend on `@automataframework/2d` or `PixiJS`.
+packages use, and on nothing else. It does not depend on `@automataframework/2d` or `pixi.js`.
 
 It has two entries:
 
@@ -791,7 +791,7 @@ specs marked both, software WebGPU with `--enable-unsafe-webgpu`.
 - **3D-2.** Node: `packages/3d/tests/architecture.test.ts` passes with the layer order of the parts table.
 - **3D-3.** Node: every name `packages/3d/src/index.ts` and `src/scene.ts` export ends in `3D` or is in the
   dimension-free list (`tests/dimension-names.test.ts`, extended to read `scene.ts`); the full-words lint passes.
-- **3D-4.** Node: no file under `packages/3d` imports `@automataframework/2d` or `PixiJS`, and `package.json` lists
+- **3D-4.** Node: no file under `packages/3d` imports `@automataframework/2d` or `pixi.js`, and `package.json` lists
   only `@automataframework/core` and `zod` under `dependencies`. Dev dependencies are not counted (D15).
 - **3D-5.** Node: no file under `packages/{core,2d,shell,extensions,rooms,art}/src` imports `@automataframework/3d`.
 - **3D-6.** Node: every file reachable from `src/scene.ts` is in parts 1 to 9, and none names a DOM or GPU global.

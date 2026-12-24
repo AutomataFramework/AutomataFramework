@@ -69,6 +69,33 @@ test('a held mouse button holds its action; a click that came and went between t
   expect(reader.lastUsed()).toBe('mouse')
 })
 
+test('a Control click whose release was missed ends at the next click, not at the next right click', () => {
+  const { reader, surface, page } = standIn()
+  const down = () => reader.read()[0]?.down
+  send(surface, 'pointerdown', { pointerType: 'mouse', button: 0, ctrlKey: true })
+  expect(down()).toEqual(['jump'])
+  // The button came up outside the window, so no pointerup arrived.
+  send(surface, 'pointerdown', { pointerType: 'mouse', button: 0, ctrlKey: false })
+  expect(down()).toEqual(['fire'])
+  send(page, 'pointerup', { pointerType: 'mouse', button: 0 })
+  expect(down()).toEqual([])
+  send(page, 'blur')
+  expect(down()).toEqual([])
+})
+
+test('a cancelled mouse pointer lets go of every button, and a cancelled finger lets go of none', () => {
+  const { reader, surface } = standIn()
+  const down = () => reader.read()[0]?.down
+  send(surface, 'pointerdown', { pointerType: 'mouse', button: 0 })
+  send(surface, 'pointerdown', { pointerType: 'mouse', button: 2 })
+  expect(down()).toEqual(['jump', 'fire'])
+  send(surface, 'pointercancel', { pointerType: 'touch', button: -1 })
+  expect(down()).toEqual(['jump', 'fire'])
+  // A cancel names no button.
+  send(surface, 'pointercancel', { pointerType: 'mouse', button: -1 })
+  expect(down()).toEqual([])
+})
+
 test('on a Mac, Control and a click is a right click; a finger or a pen on the picture is not the mouse', () => {
   const { reader, surface, page } = standIn()
   send(surface, 'pointerdown', { pointerType: 'mouse', button: 0, ctrlKey: true })

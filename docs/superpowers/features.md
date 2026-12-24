@@ -397,6 +397,7 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Clear the band immediately in bare play | `packages/shell/tests/journeys/uncovered-view.spec.ts` | "G6: switching directly to bare play drops the HUD and its band immediately" |
 | Track standing chips while a bar stays red | `packages/shell/tests/journeys/uncovered-view.spec.ts` | "G6: while a red bar shows" |
 | Keep one band for the HUD's top row | `packages/shell/tests/journeys/uncovered-view.spec.ts` | "G6: one top band stays still on the first row and moves once for a second row" |
+| Count a quick second press made between two ticks | `packages/core/tests/features/input/quick-press.test.ts` | "a held key let go and tapped again before the next read is a second press" |
 | Limit a stick to one axis before choosing an input | `packages/core/tests/features/input/axis.test.ts` | "G22: off-axis drift lets a held key, a scroll and the d-pad through" |
 | Replay a stick with one axis | `packages/core/tests/features/input/axis.test.ts` | "G23: a horizontal stick records only sideways pushes from every source and replays to the same hash" |
 | Check stick keys on actions, players and layouts | `packages/core/tests/features/input/axis-schema.test.ts` | "G24: each wrong key count and axis has a file, line and fix" |

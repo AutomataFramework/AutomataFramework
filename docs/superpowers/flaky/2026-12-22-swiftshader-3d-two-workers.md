@@ -139,3 +139,21 @@ object enforces it. Each row is one run per side unless it says otherwise. Other
 
 With its real limit, the old orbit test stopped at 360 seconds here too. No test limit changed. Check all three tests
 on the next full main run.
+
+## Follow-up on Gate 1
+
+The tablet profile of `modern/tests/modern.spec.ts` reached its 360-second limit on WebGPU, in the first pixel read
+after Splat. The other profiles took about 1.5 minutes. The tablet draws the most pixels, and one Medium frame takes
+SwiftShader about four seconds there. The page kept submitting frames, so each read waited for the frames ahead of it.
+The gallery test now uses `paceFrames`. Its assertions and limits are the same.
+
+These ran on Windows on 16 logical cores. The limit itself was not reached there.
+
+| Tablet on WebGPU | Before | After |
+| --- | --- | --- |
+| Most submissions queued at once | 11 | 7 |
+| Submissions queued when a read starts after Splat | 6 | 2 |
+| Read after Splat | 14.0 s | 5.0 s |
+| Whole gallery test | 4.3 min | 3.0 min |
+
+Check the tablet time at the next gate.

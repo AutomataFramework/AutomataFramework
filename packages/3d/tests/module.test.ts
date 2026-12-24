@@ -94,7 +94,11 @@ test('module3D registers content, isolates renderers and resets moving contacts 
 
 /** Opens a scene file that holds one crate, and keeps where each frame drew it. */
 async function crateScene() {
-  const listed = { ...manifest, content: [{ kind: 'scene3D', id: 'room', path: 'room.json' }] }
+  const listed = {
+    ...manifest,
+    assets: [{ id: 'crate', kind: 'model3D' as const, path: 'crate.glb' }],
+    content: [{ kind: 'scene3D', id: 'room', path: 'room.json' }],
+  }
   const read = (x: number) => async (path: string) => {
     const objects = [{ id: 'crate', model: 'crate', position3D: { x, y: 0, z: 0 } }]
     const file = path === 'automata.json' ? listed : { format: 1, id: 'room', kind: 'scene3D', objects }
@@ -118,7 +122,7 @@ async function crateScene() {
   const renderer = await openRenderer(plan, {
     parent: {} as HTMLElement,
     canvas: { style: {} } as HTMLCanvasElement,
-    manifest: listed,
+    manifest: { ...listed, assets: [] },
     read: async (path) => new Blob([await read(1)(path)]),
   })
   const simulation = createSimulation(plan, content, { players: 1, seed: 1 })

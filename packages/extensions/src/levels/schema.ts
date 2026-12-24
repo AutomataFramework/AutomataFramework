@@ -1,4 +1,4 @@
-import { type Content, type Path, type Problem, envelope, field } from '@automataframework/core'
+import { kind, envelope, field } from '@automataframework/core'
 import { z } from 'zod'
 
 const name = z
@@ -50,47 +50,25 @@ export const placesSchema = z
 export type PlacesFile = z.infer<typeof placesSchema>
 export type SignThing = z.infer<typeof signSchema>
 
-// Keep just the link locations. A later episode or a live edit can invalidate a door in an earlier file.
-const locations = Symbol('locations')
-export const placeProblems = {
-  kind: 'places',
-  locate(file: object, lineOf: (path: Path) => number) {
-    Object.defineProperty(file, locations, {
-      value: (file as PlacesFile).doors.map((_, index) => ({
-        to: lineOf(['doors', index, 'to']),
-        arrive: lineOf(['doors', index, 'arrive']),
-      })),
-      configurable: true,
+export const placesKind = kind({
+  name: 'places',
+  format: 1,
+  path: 'content/{id}.json',
+  schema: placesSchema,
+  check(room, project) {
+    const file = project.find('places', room.id)!
+    return room.doors.flatMap(({ to, arrive }, index) => {
+      const key = project.find('places', to)
+      const target = key ? (project.file(key) as PlacesFile | undefined) : undefined
+      if (!target || !Array.isArray(target.doors) || target.doors.some((door) => door?.id === arrive)) return []
+      return [
+        {
+          file,
+          path: ['doors', index, 'arrive'],
+          message: `"${to}" has no door "${arrive}".`,
+          fix: `Set "arrive" to a door id in ${key}.`,
+        },
+      ]
     })
   },
-  problems({ manifest, files }: Content): Problem[] {
-    const rooms = new Map(
-      manifest.content.filter((entry) => entry.kind === 'places').map((entry) => [entry.id, entry.path]),
-    )
-    const loaded = (id: string) => (Object.hasOwn(files, id) ? (files[id] as PlacesFile) : undefined)
-    const problems: Problem[] = []
-    for (const [id, file] of rooms) {
-      const room = loaded(id)
-      if (!room) continue
-      for (const [index, { to, arrive }] of room.doors.entries()) {
-        const line = (room as { [locations]?: { to: number; arrive: number }[] })[locations]?.[index]
-        const target = loaded(to)
-        if (!rooms.has(to))
-          problems.push({
-            file,
-            line: line?.to ?? 1,
-            message: `No places file named "${to}" is listed.`,
-            fix: 'Set "to" to the id of a listed places file.',
-          })
-        else if (target && !target.doors.some((one) => one.id === arrive))
-          problems.push({
-            file,
-            line: line?.arrive ?? 1,
-            message: `"${to}" has no door "${arrive}".`,
-            fix: `Set "arrive" to a door id in ${rooms.get(to)}.`,
-          })
-      }
-    }
-    return problems
-  },
-}
+})

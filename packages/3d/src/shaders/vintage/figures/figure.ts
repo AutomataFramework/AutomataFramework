@@ -1,3 +1,4 @@
+import { clothOffset } from '../../shared/records.ts'
 import {
   Discard,
   Fn,
@@ -24,8 +25,6 @@ import {
   matrixAt,
   recordAt,
   type Lighting,
-  type Records,
-  type Row,
   type Rows,
   type Scalar,
   type Triple,
@@ -38,10 +37,6 @@ export const figureInputs: readonly ShaderInput[] = [
   { name: 'offsets', type: 'texture' },
 ]
 
-export const clothOffset = (read: Records, particles: Row, influence: Row) => {
-  const part = (axis: 'x' | 'y' | 'z' | 'w') => read(int(particles[axis])).xyz.mul(influence[axis])
-  return part('x').add(part('y')).add(part('z')).add(part('w'))
-}
 export function figureVertex({ input }: ShaderContext, splat: boolean) {
   const data = lightingInputs(input),
     { draw } = data

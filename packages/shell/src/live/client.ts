@@ -17,18 +17,28 @@ export function heardChange(change: Change, port: Port, card: Card): void {
 
 /** The card "A file has a mistake", over the game's box (marked by the shell); one at a time. */
 function openCard(): Card {
-  let shown: { file: string; card: ReturnType<typeof mount> } | undefined
+  let shown: { problem: Problem; card: ReturnType<typeof mount> } | undefined
   const close = (): void => {
     if (shown) void unmount(shown.card)
     shown = undefined
   }
   return {
     show(problem) {
+      // The watcher's second read can repeat the same diagnostic while the player is reading it.
+      const previous = shown?.problem
+      if (
+        previous &&
+        previous.file === problem.file &&
+        previous.line === problem.line &&
+        previous.message === problem.message &&
+        previous.fix === problem.fix
+      )
+        return
       close()
       const box = document.querySelector<HTMLElement>('[data-automata="box"]') ?? document.body
-      shown = { file: problem.file, card: mount(MistakeCard, { target: box, props: { problem, close } }) }
+      shown = { problem, card: mount(MistakeCard, { target: box, props: { problem, close } }) }
     },
-    clear: (path) => (shown?.file === path ? close() : undefined),
+    clear: (path) => (shown?.problem.file === path ? close() : undefined),
   }
 }
 

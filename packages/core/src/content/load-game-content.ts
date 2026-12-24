@@ -1,3 +1,4 @@
+import { loadedProblems, type Locations } from '../references/loaded.ts'
 import type { ZodType } from 'zod'
 import { type Problem, type Result, fail, ok } from '../lib/result.ts'
 import { isObject } from '../lib/json.ts'
@@ -28,6 +29,8 @@ export type Content = { manifest: LoadedManifest; files: Record<string, unknown>
 export type LoadOptions = {
   extensions?: readonly Extension[]
   later?: boolean
+  /** Inspect files that passed their schemas, even when a link prevents the game from starting. */
+  inspect?(content: Content): void
   kinds?: Record<string, ZodType | ContentKind>
 }
 /** One file as `automata.json` lists it. */
@@ -39,6 +42,7 @@ export type Loaded = Content & {
   written: CheckedManifest
   current: Snapshot
   links: readonly LinkCheck[]
+  locations: Locations
   kinds: Registry
   /** Each episode's read, once begun: a second ask shares it. A failed read is forgotten, so it can be asked again. */
   episodes: Map<string, Promise<Result<void>>>
@@ -74,6 +78,16 @@ export function checkFile(
   kinds: Kinds | Registry,
   checks: LinkCheck | readonly LinkCheck[] = [],
 ): Result<unknown> {
+  return checkedAt(text, entry, kinds, checks)
+}
+
+function checkedAt(
+  text: string,
+  entry: Entry,
+  kinds: Kinds | Registry,
+  checks: LinkCheck | readonly LinkCheck[],
+  locations?: Locations,
+): Result<unknown> {
   const links = 'kind' in checks ? [checks] : checks
   const parsed = parseJson(text)
   if (!parsed.ok) return fail([notReadable(entry.path, parsed.line)])
@@ -98,11 +112,14 @@ export function checkFile(
   if (registered.own) {
     const checked = definition.schema.safeParse(rest)
     if (!checked.success) return fail(sayAll(checked.error.issues, { ...where, shape: registered.shape }))
-    return ok(filled(parsed.value, checked.data))
+    const value = filled(parsed.value, checked.data)
+    if (isObject(value)) locations?.set(value, parsed.lineOf)
+    return ok(value)
   }
   const read = readContent(definition, parsed.value, { file: entry.path, shape: registered.shape })
   if (!read.ok) return fail(read.problems.map((found) => atLine(found, parsed.lineOf)))
   const { value } = read
+  if (isObject(value)) locations?.set(value, parsed.lineOf)
   if (value instanceof Object) for (const link of links) if (entry.kind === link.kind) link.locate(value, parsed.lineOf)
   return ok(value)
 }
@@ -114,6 +131,7 @@ async function readEntry(
   kinds: Registry,
   listedLine: number,
   links: readonly LinkCheck[],
+  locations: Locations,
 ): Promise<Result<unknown>> {
   let text: string
   try {
@@ -128,7 +146,7 @@ async function readEntry(
       ),
     ])
   }
-  return checkFile(text, entry, kinds, links)
+  return checkedAt(text, entry, kinds, links, locations)
 }
 
 type ReadManifest = {
@@ -242,6 +260,7 @@ export async function loadGame(
   const listed = extensionProblems(manifest.extensions, extensions, (index) => lineOf(['extensions', index]))
   listed.push(...listProblems(manifest, lineOf))
   if (listed.length > 0) return fail(listed)
+  const locations: Locations = new WeakMap()
   const links = extensions.flatMap((one) => one.links ?? [])
   const framework = { ...options.kinds, ...kindsOf(extensions) }
   const registry = await readKinds(read, manifest.kinds ?? {}, kindLine, framework)
@@ -252,11 +271,12 @@ export async function loadGame(
   for (const [index, entry] of manifest.content.entries()) {
     if (options.later === true && entry.episode !== undefined) continue
     // oxlint-disable-next-line no-await-in-loop -- one file after another keeps the problems in file order
-    const file = await readEntry(read, entry, kinds, lineOf(['content', index, 'path']), links)
+    const file = await readEntry(read, entry, kinds, lineOf(['content', index, 'path']), links, locations)
     if (file.ok) files[entry.id] = file.value
     else problems.push(...file.problems)
   }
-  for (const link of links) problems.push(...link.problems({ manifest, files }))
+  if (!problems.length) options.inspect?.({ manifest, files })
+  problems.push(...loadedProblems(manifest, files, kinds, locations, links))
   problems.push(...episodeProblems(manifest, files, lineOf))
   if (problems.length > 0) return fail(problems)
   const episodesIn = new Set(
@@ -272,6 +292,7 @@ export async function loadGame(
     current,
     kinds,
     links,
+    locations,
     episodes: new Map(),
     episodesIn,
     reloaded: new Set(),
@@ -306,12 +327,12 @@ export function loadEpisode(read: Read, episode: string, own: SimulationHost): P
     for (const entry of loaded.manifest.content) {
       if (entry.episode !== episode) continue
       // oxlint-disable-next-line no-await-in-loop -- one file at a time, as the menu reads them
-      const file = await readEntry(read, entry, loaded.kinds, 1, loaded.links)
+      const file = await readEntry(read, entry, loaded.kinds, 1, loaded.links, loaded.locations)
       if (file.ok) got[entry.id] = file.value
       else problems.push(...file.problems)
     }
     const files = { ...loaded.current.files, ...got }
-    for (const link of loaded.links) problems.push(...link.problems({ manifest: loaded.manifest, files }))
+    problems.push(...loadedProblems(loaded.manifest, files, loaded.kinds, loaded.locations, loaded.links))
     if (problems.length > 0) {
       loaded.episodes.delete(episode)
       return fail(problems)
@@ -339,10 +360,10 @@ export function replaceContent(id: string, text: string, own: SimulationHost): R
     return fail([
       problem('automata.json', 1, `"${id}" is not a file the game lists.`, `List "${id}" in automata.json first.`),
     ])
-  const checked = checkFile(text, entry, loaded.kinds, loaded.links)
+  const checked = checkedAt(text, entry, loaded.kinds, loaded.links, loaded.locations)
   if (!checked.ok) return checked
   const files = { ...loaded.current.files, [id]: checked.value }
-  const problems = loaded.links.flatMap((link) => link.problems({ manifest: loaded.manifest, files }))
+  const problems = loadedProblems(loaded.manifest, files, loaded.kinds, loaded.locations, loaded.links)
   if (problems.length) return fail(problems)
   publish(loaded, files)
   loaded.reloaded.add(id)

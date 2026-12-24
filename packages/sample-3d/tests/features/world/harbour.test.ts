@@ -9,7 +9,7 @@ import { pathsSchema } from '@automataframework/extensions/paths'
 import { mapSchema } from '@automataframework/extensions/maps'
 import { physicsComponents3D } from '@automataframework/physics'
 import { compileEnvironment3D, environmentSchema3D, worldComponents3D } from '@automataframework/worlds'
-import { check } from '../../../../tools/src/export/check.ts'
+import { check } from '../../../../tools/src/project/check.ts'
 import { makeAssets } from '../../../make-assets.ts'
 
 const root = resolve(import.meta.dirname, '../../..')
@@ -20,17 +20,20 @@ test('G3D-4 the models and sound repeat byte for byte and stay out of git', () =
   try {
     function build() {
       makeAssets(folder, bakeModel3D)
-      return ['models', 'sounds']
+      return ['models', 'sounds', 'images']
         .flatMap((dir) => readdirSync(join(folder, dir)).map((name) => join(dir, name)))
         .toSorted()
         .map((name) => readFileSync(join(folder, name)))
     }
     const first = build()
-    expect(first).toHaveLength(6)
+    expect(first).toHaveLength(7)
     expect(build()).toEqual(first)
-    expect(execFileSync('git', ['ls-files', 'public/models', 'public/sounds'], { cwd: root, encoding: 'utf8' })).toBe(
-      '',
-    )
+    expect(
+      execFileSync('git', ['ls-files', 'public/models', 'public/sounds', 'public/images'], {
+        cwd: root,
+        encoding: 'utf8',
+      }),
+    ).toBe('')
   } finally {
     rmSync(folder, { recursive: true, force: true })
   }

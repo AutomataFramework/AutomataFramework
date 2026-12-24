@@ -150,6 +150,12 @@
       "uid": "uid://1khe5tmp49nlb",
       "kind": "sound",
       "path": "sounds/checkpoint.wav"
+    },
+    {
+      "id": "pin",
+      "uid": "uid://0id2chc0rgi96",
+      "kind": "image",
+      "path": "images/pin.svg"
     }
   ]
 }

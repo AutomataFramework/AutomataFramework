@@ -11,12 +11,13 @@ Each tool also works from the same folder as a command.
 | Command | MCP tool | When to use it |
 | --- | --- | --- |
 | `npm run bake` | `bake_figures` | Make 3D splats. Use `npm run bake -- hero` for one figure. |
-| `npm run check` | `check_game` | After each change, find mistakes and see how to fix them. |
+| `npm run check` | `check_game` | Find mistakes or use `--graph` to see references. |
 | `npm run play` | `play_game` | Try inputs without a screen and see where the rules take the player. |
 | `npm run record` | `record_play` | Before changing rules, give it inputs to save a play. |
 | `npm run replay` | `replay_plays` | After a change, see which saved plays now end differently. |
 | `npm run content` | `list_content` | Before writing a file, look up each file, its kind and its shape. |
 | `npm run edit` | `edit_content` | Change a few fields. Add `--hold` to let a person accept it first. |
+| `npm run rename` | `rename_content` | Rename an id and its references. Review any code mentions first. |
 | `npm run shot` | `take_screenshot` | After `npm run build`, save a picture of the game. |
 | `npm run smooth` | `check_smoothness` | After `npm run build`, measure frames. “Not measured” is not a pass. |
 | `npm run link` | `make_link` | Only on request. Sign in first. Everything in the folder becomes public. |

@@ -1,3 +1,4 @@
+import { glb } from '../../../../3d/tests/lib/glb.ts'
 import { expect, test } from 'bun:test'
 import { mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -29,13 +30,12 @@ test('automata check accepts an effects file in public/config', async () => {
   }
 })
 
-test('check sends misplaced effects back to public/config', async () => {
+test('check accepts listed effects at the manifest path', async () => {
   const { root, file } = game('content/effects.json')
   try {
     writeFileSync(file, JSON.stringify(effects))
     const result = await cli(root, ['check'])
-    expect(result.code).toBe(1)
-    expect(result.said).toContain('Move it to public/config/effects.json')
+    expect(result.code, result.said).toBe(0)
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
@@ -188,6 +188,10 @@ for (const [name, objects, changes, needle, message, fix] of mistakes) {
       if (objects.length) {
         target = 'content/room.json'
         add('room', 'scene3D', target, { objects })
+      }
+      if (name === 'model material') {
+        manifest.assets.push({ id: 'coin', kind: 'model3D', path: 'coin.glb' })
+        writeFileSync(join(root, 'public/coin.glb'), glb())
       }
       if (name === 'duplicate') {
         target = 'config/extra.json'

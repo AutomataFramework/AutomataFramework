@@ -1,4 +1,7 @@
 import type { ZodType, core } from 'zod'
+import type { Json } from '../lib/json.ts'
+import type { ContentPath } from '../fields/field.ts'
+import type { ContentProblem } from './problems.ts'
 import type { Upgrades } from '../world/versions.ts'
 
 /**
@@ -6,6 +9,9 @@ import type { Upgrades } from '../world/versions.ts'
  * `fix`, the shared words around a broken check are used.
  */
 export type Explanation = { message: string; fix?: string; path?: readonly PropertyKey[] }
+
+export type Reference = { kind: string; id: string; path: ContentPath }
+export type ProjectView = { file(path: string): Json | undefined; find(kind: string, id: string): string | undefined }
 
 export type ContentKind<Value = unknown> = {
   readonly name: string
@@ -16,6 +22,8 @@ export type ContentKind<Value = unknown> = {
   readonly path: string
   /** The shape of the newest format, open to a tool. Wording belongs in `explain`. */
   readonly schema: ZodType<Value>
+  moreReferences?(value: Value): readonly Reference[]
+  check?(value: Value, project: ProjectView): readonly ContentProblem[]
   /** Turns a finding into the kind's own words. `file` is the data as it was written, before any upgrade. */
   explain?(issue: core.$ZodIssue, file: unknown): Explanation | readonly Explanation[] | undefined
 }

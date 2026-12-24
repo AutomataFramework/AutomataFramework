@@ -16,6 +16,8 @@ async function check(extensions = names, scene = room) {
       symlinkSync(resolve(import.meta.dirname, '../../../..', part), join(modules, part), 'junction')
     const folder = join(cwd, 'public')
     mkdirSync(join(folder, 'content'), { recursive: true })
+    const assets = ['checkpoint', 'second'].map((id) => ({ id, kind: 'sound', path: id + '.wav' }))
+    for (const { path } of assets) writeFileSync(join(folder, path), new Uint8Array([1]))
     const cellar = {
       format: 1,
       id: 'cellar',
@@ -39,7 +41,7 @@ async function check(extensions = names, scene = room) {
         languages: ['en'],
         start: 'play',
         content,
-        assets: [],
+        assets,
         extensions,
       }),
     )
@@ -69,7 +71,7 @@ for (const [name, field] of [
     const broken = JSON.parse(JSON.stringify(room).replaceAll('"' + name + '"', '"unknown"'))
     const result = await check(names, broken)
     expect(result.status).toBe(1)
-    expect(result.text).toContain('Missing ' + field)
+    expect(result.text).toContain(field === 'level' ? 'No places file named "unknown" is listed.' : 'Missing ' + field)
   })
 test('PHY-52 landing feel and world play remain independent', () => {
   const root = resolve(import.meta.dirname, '../../../src/play')

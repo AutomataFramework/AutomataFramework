@@ -2,26 +2,7 @@ import type { ZodType } from 'zod'
 import type { ContentKind } from '../kinds/kind.ts'
 import { hashJson } from '../lib/hash-json.ts'
 import { type Json, isObject } from '../lib/json.ts'
-
-/** The parts of a Zod schema that say what is inside a value. Packages may bring their own copy of Zod. */
-type Definition = {
-  type: string
-  shape?: Readonly<Record<string, ZodType>>
-  items?: readonly ZodType[]
-  options?: readonly ZodType[]
-  defaultValue?: unknown
-  getter?: () => ZodType
-} & Partial<Record<'element' | 'valueType' | 'catchall' | 'rest' | 'innerType' | 'in', ZodType | null>>
-const definitionOf = (schema: ZodType) => schema.def as unknown as Definition
-
-/** What says what is inside this value: the schema within any wrappers, or the form of a union that takes the value. */
-function insideOf(schema: ZodType | null | undefined, value: unknown): Definition | undefined {
-  if (!schema) return undefined
-  const definition = definitionOf(schema)
-  const { innerType, in: input, getter, options } = definition
-  const inner = innerType ?? input ?? getter?.() ?? options?.find((form) => form.safeParse(value).success)
-  return inner ? insideOf(inner, value) : definition
-}
+import { insideOf, definitionOf, type Definition } from '../fields/inside.ts'
 
 /** Whether a reader would put this same value back if the field were left out. */
 function isDefault(schema: ZodType | null | undefined, value: unknown): boolean {

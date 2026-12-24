@@ -29,13 +29,12 @@ test('automata check accepts a camera file in public/config', async () => {
   }
 })
 
-test('check sends misplaced camera settings back to public/config', async () => {
+test('check accepts listed cameras at the manifest path', async () => {
   const { root, file } = game('content/cameras.json')
   try {
     writeFileSync(file, JSON.stringify(cameras))
     const result = await cli(root, ['check'])
-    expect(result.code).toBe(1)
-    expect(result.said).toContain('Move it to public/config/cameras.json')
+    expect(result.code, result.said).toBe(0)
   } finally {
     rmSync(root, { recursive: true, force: true })
   }

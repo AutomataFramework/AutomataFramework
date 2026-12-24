@@ -1,14 +1,14 @@
 import type { Extension } from '@automataframework/core'
-import { placed, images, parameter } from '../lib/check.ts'
+import { placed, parameter } from '../lib/check.ts'
 import { type SkillsFile, skillsProblems } from './skills.ts'
 import { itemIds } from '../items/check.ts'
 export const check: NonNullable<Extension['check']> = {
-  files(files, manifest) {
+  files(files) {
     const ids = itemIds(files)
     return files.flatMap((file) => {
       if (file.kind !== 'skills') return []
       const data = file.value as SkillsFile
-      return placed(file, skillsProblems(data, ids, images(manifest)))
+      return placed(file, skillsProblems(data, ids))
     })
   },
   *triggers(file) {

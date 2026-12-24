@@ -49,7 +49,8 @@ export function kindOf(file: string, value: Json, kinds: ProjectKinds): ContentK
 }
 
 /** The kinds that a place says. Their own schema checks every line that they have, and no other. */
-const isPlaced = (kind: ContentKind): boolean => kind === manifestKind || kind === messagesKind || kind === messageNotes
+export const isPlaced = (kind: ContentKind): boolean =>
+  ['manifest', 'export', 'assetSettings', 'messages', 'messageNotes', 'extension', 'testState'].includes(kind.name)
 
 /** What is wrong with a changed file. It must be in the newest format, because edits are made to that one. */
 export function problemsIn(file: string, value: Json, kind: ContentKind | undefined): ContentProblem[] {

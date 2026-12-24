@@ -45,6 +45,6 @@ const samples = {
 export const contentSamples: Readonly<Record<string, unknown>> = Object.fromEntries(
   Object.entries(samples).map(([kind, file]) => [
     kind,
-    kind === 'messages' ? file : { ...file, kind, id: 'one', format: 1 },
+    kind === 'messages' ? file : { ...file, kind, id: kind === 'messageNotes' ? 'notes' : 'one', format: 1 },
   ]),
 )

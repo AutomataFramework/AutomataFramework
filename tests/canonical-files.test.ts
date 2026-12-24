@@ -1,20 +1,12 @@
 // Spec A, section 4.5: every content file of the repository is in the one form that the tools write.
 import { expect, test } from 'bun:test'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { canonicalFiles, contentHash, contentValue, kind, writeContent } from '@automataframework/core'
+import { canonicalFiles, contentHash, contentValue, writeContent } from '@automataframework/core'
+import { contentIn, filesOf, kindOf, text } from './lib/content-files.ts'
 import { contentKinds } from './lib/content-kinds.ts'
-import { contentSamples } from './lib/content-samples.ts'
-import { older } from './lib/older-content.ts'
 import { all } from './lib/schema-places.ts'
 import { tracked } from './lib/tracked-files.ts'
-
-/** A file's text. A starter has a mark where a new game puts its id. */
-const text = (path: string) => readFileSync(path, 'utf8').replaceAll('\r\n', '\n').replace('__ID__', 'starter')
-const kindOf = (name: string) => {
-  const found = contentKinds[name]!
-  return 'schema' in found ? found : kind({ name, format: 1, path: 'content/{id}.json', schema: found })
-}
 
 for (const path of tracked.filter((file) => file.endsWith('public/automata.json')))
   test(`${dirname(path)} is in the standard form`, () => {
@@ -27,13 +19,6 @@ for (const path of tracked.filter((file) => file.endsWith('public/automata.json'
     expect(Object.keys(canonicalFiles(texts, contentKinds))).toEqual([])
   })
 
-const contentIn = (paths: readonly string[]) =>
-  paths.flatMap((path) => {
-    const file = JSON.parse(text(path)) as { kind?: unknown } | null
-    const name = String(path.endsWith('public/automata.json') ? 'manifest' : file?.kind)
-    return Object.hasOwn(contentKinds, name) ? [{ path, name, file }] : []
-  })
-
 test('every other content file of the repository is in the standard form', () => {
   const loose = contentIn(tracked.filter((path) => !path.includes('/public/')))
   expect(loose.length).toBeGreaterThan(10)
@@ -41,15 +26,11 @@ test('every other content file of the repository is in the standard form', () =>
   expect(others.map(({ path }) => path)).toEqual([])
 })
 
-// The package that draws a look checks a manifest with look settings, so the manifest's own kind does not read it.
-const found = contentIn(tracked).filter(({ file }) => typeof (file as { look3D?: unknown }).look3D !== 'object')
 test.each(Object.keys(contentKinds))(
   'a %s file that is read and written twice keeps its bytes and its hash',
   (name) => {
     const own = kindOf(name)
-    const upgraded = older[name] && contentValue(own, { format: 1, id: 'one', kind: name, ...older[name][0] })
-    const files = [...found.filter((one) => one.name === name).map(({ file }) => file), contentSamples[name], upgraded]
-    const values = files.filter((file) => file !== undefined)
+    const values = filesOf(name)
     expect(values).not.toEqual([])
     for (const file of values) {
       // Reading fills the defaults in, so this also holds that writing takes each of them out again.

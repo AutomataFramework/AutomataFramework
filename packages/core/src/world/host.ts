@@ -199,6 +199,21 @@ export function emptyHost(target: SimulationHost): void {
   }
 }
 
+/**
+ * Forgets what tools and frames noted of the last run, and empties the hosts that belong to this one. Those stay
+ * listed, because their owner may use them again. The clock of the times and the wish for less motion are no part of a
+ * run, so they stay.
+ */
+export function forgetRun(target: SimulationHost): void {
+  const { rules, timing, children } = target
+  const fields = target as InsideHost
+  rules.length = 0
+  for (const times of Object.values(timing.times)) times.clear()
+  fields.listener2D = undefined
+  fields.listener3D = undefined
+  stopAll([...children].toReversed().map((child) => () => child.destroy()))
+}
+
 export function clearInputs(target: SimulationHost, loaded = false) {
   const fields = target as InsideHost
   fields.loaded = loaded || undefined

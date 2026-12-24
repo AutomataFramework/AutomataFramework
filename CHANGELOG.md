@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### A-15 · Edit content with small steps that can be undone, held and replayed
+
+- Run `automata edit --ops '<JSON>'` to change a few fields of a game's files by naming them. The MCP tool is `edit_content`. All ops are made, or none, and the files get the same bytes as an edit by hand and `automata check --write`. With `--hold` the edit waits in `.automata/held/` until `--accept <name>` makes it or `--revert <name>` forgets it. For an older game, add `.automata/` to its `.gitignore`, and `"edit": "automata edit"` to its scripts to use `npm run edit`.
+- In code, `applyTransaction(files, transaction, kinds)` makes an edit, `invertTransaction` undoes it, `rebase` puts it on top of the edits of others, and `revertGroup` undoes a whole group. `diffFiles` gives the ops between two sets of files, `commitTransaction` keeps a log, and `projectKinds` gives the kinds to check with. An edit of a value that somebody else changed comes back as a conflict.
+- `swapContent` before the first tick of a run now starts that run again from the new content, with the same seed. Anything put in the simulation by hand before that tick is gone. In the shell, a file changed before the first tick also starts the game again, and `reload` systems do not run for it.
+- `swapPaused(renderer, simulation, next)` draws new content while a game is paused. The simulation stays as it is and gets the content with its next tick. `stopSimulation(simulation)` goes back to tick 0 of the last run with the content as it is now.
+- `recordPlay` gives an `edit(transaction)` beside `push`. A play keeps its edits in `edits`, and `replayPlay` makes them at the same ticks. Plays without edits have the same form and hash as before.
+
+<!-- Public API: 6401b84dbcc674b3902e3c71dc8fb7c9b5c67f81f0ec16771c1ac9651d2ff0bd -->
+
 ### A-21 · Add the renderer that 2D and 3D will share
 
 - Nothing in a game changes. No game draws through the new renderer yet, so every picture, save and replay is as it was. There is no edit to make.

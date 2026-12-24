@@ -384,6 +384,45 @@ says. The game's `reload` group of systems runs right after it. Keep what is in 
 caught) and change only what the file changed. A file may name an
 `"episode"`; loaded with `{ later: true }`, it is read by `loadEpisode` when that episode is played, once.
 
+## Editing content
+
+An edit is an op on one file. It names the place and carries what was there before, so it can be undone without a
+history, and an edit of a value that somebody else changed is found.
+
+```ts
+const faster = { op: 'set', file: 'content/yard.json', path: ['speed'], from: 1, to: 2 }
+const applied = applyTransaction(files, { id, base: 0, author: 'ann', label: 'Go faster', ops: [faster] }, kinds)
+```
+
+| Op | What it does |
+| --- | --- |
+| `set` | Changes one field. With no `from` the field was not there, and with no `to` it goes away. |
+| `insert`, `remove`, `move` | Change a list of things with ids. A thing is found by its id, as in `path: ['objects', { id: 'coin' }]`. |
+| `setCells` | Changes some numbers of a long list, such as the tiles of a map. |
+| `createFile`, `deleteFile`, `renameFile` | Change the files of the game. List a new file in `automata.json` in the same transaction. |
+
+`files` is a map from the key of a file to its value, in the standard form. A key is the path below `public/`, or one
+that starts with `messages/`. `projectKinds(kinds, own)` gives the kinds to check with. All ops of a transaction happen,
+or none, and the result is checked once at the end. `applied.ops` is what was really done. Store that, because
+`invertTransaction` of it undoes the edit exactly. A refused edit gives `conflicts`, each with a reason.
+
+- `diffFiles(before, after)` gives the ops that lead from one set of files to another.
+- `rebase(local, remote, files)` puts your edits on top of those of others. `files` must be the state after theirs. An
+  edit of a place that they changed too comes back as a conflict, and is never written over theirs.
+- `commitTransaction(log, transaction, kinds, time)` applies an edit and adds it to a log. An id that the log knows
+  changes nothing. `revertGroup(history, group, files, kinds)` makes one transaction that undoes a whole group.
+
+### While a game runs
+
+`swapContent(simulation, next)` gives a running game new content between two ticks. Before the first tick there is
+nothing to keep, so the run starts again from the new content with the same seed. In a pause, use
+`swapPaused(renderer, simulation, next)`. It draws the new content and leaves the simulation as it is. The next tick
+starts with one swap to the last content you gave. `stopSimulation(simulation)` goes back to tick 0 of the last run and
+reads the content as it is now.
+
+`recordPlay` gives an `edit(transaction)` beside `push`. The play keeps each edit with its tick in `edits`, and
+`replayPlay` makes the same edits at the same ticks.
+
 ## Filling the screen: `size` and `grows`
 
 `size` in `automata.json` is the part of the world always seen: whole on every screen, as big as it fits, kept

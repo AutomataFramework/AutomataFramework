@@ -16,6 +16,7 @@ Each tool also works from the same folder as a command.
 | `npm run record` | `record_play` | Before changing rules, give it inputs to save a play. |
 | `npm run replay` | `replay_plays` | After a change, see which saved plays now end differently. |
 | `npm run content` | `list_content` | Before writing a file, look up each file, its kind and its shape. |
+| `npm run edit` | `edit_content` | Change a few fields. Add `--hold` to let a person accept it first. |
 | `npm run shot` | `take_screenshot` | After `npm run build`, save a picture of the game. |
 | `npm run smooth` | `check_smoothness` | After `npm run build`, measure frames. “Not measured” is not a pass. |
 | `npm run link` | `make_link` | Only on request. Sign in first. Everything in the folder becomes public. |

@@ -1,5 +1,8 @@
 import { createSimulationHost, type InsideHost, type SimulationHost } from '../world/host.ts'
-import { type Game, type Playable, type Inputs, type Start, type State, newState } from '../runtime/game.ts'
+import { type Game, type Playable, type Inputs, type Start, type State, newState, runReload } from '../runtime/game.ts'
+import type { Applied, Transaction } from '../edits/types.ts'
+import { editContent, keepContent } from '../transactions/live.ts'
+import { takeReloaded } from '../content/load-game-content.ts'
 import { startingPlayers } from '../simulation/input.ts'
 import { step } from '../runtime/tick.ts'
 import { upgrade } from '../content/upgrade.ts'
@@ -19,6 +22,8 @@ export type Play = {
   carried?: unknown
   plus?: Start['plus']
   runs: [ticks: number, inputs: Inputs][]
+  /** Content edits made while it was played. `tick` is where the game was, so an edit goes in before the next tick. */
+  edits?: { tick: number; transaction: Transaction }[]
   end: { tick: number; hash: string }
 }
 
@@ -45,22 +50,52 @@ export function addingRuns(runs: Runs = []): { runs: Runs; add(inputs: Inputs): 
   }
 }
 
-/** Steps `state` through `runs`, each tick with a copy of its inputs, stopping after `most` ticks. */
+/**
+ * Steps `state` through `runs`, each tick with a copy of its inputs, stopping after `most` ticks. `between` runs before
+ * each of them and once at the end, and may start the run again.
+ */
 export function playRuns<GameState>(
   game: Playable<GameState>,
   state: State<GameState>,
   runs: Runs,
   most = Number.POSITIVE_INFINITY,
+  between = (now: State<GameState>) => now,
 ): State<GameState> {
   let played = 0
   let next = state
   for (const [ticks, inputs] of runs) {
-    for (let n = 0; n < ticks && played < most; n += 1, played += 1) next = step(game, next, structuredClone(inputs))
+    for (let n = 0; n < ticks && played < most; n += 1, played += 1)
+      next = step(game, between(next), structuredClone(inputs))
   }
-  return next
+  return between(next)
 }
 
-export function playOf(start: Start, about: { game: string; build: string }, runs: Runs, end: Play['end']): Play {
+/**
+ * Edits the content of a running game between two ticks. Before the first tick there is nothing to keep, so the run
+ * begins again from the new files.
+ */
+function edited<GameState>(
+  game: Playable<GameState>,
+  state: State<GameState>,
+  start: Start,
+  transaction: Transaction,
+  own: SimulationHost,
+): { applied: Applied; state: State<GameState> } {
+  const applied = editContent(own, transaction)
+  if (!applied.ok) return { applied, state }
+  const ids = takeReloaded(own)
+  if (state.tick === 0) return { applied, state: newState(game, start, own) }
+  runReload(game, state, ids)
+  return { applied, state }
+}
+
+export function playOf(
+  start: Start,
+  about: { game: string; build: string },
+  runs: Runs,
+  end: Play['end'],
+  edits: NonNullable<Play['edits']> = [],
+): Play {
   return {
     format: 1,
     id: `play-${start.seed}`,
@@ -72,30 +107,45 @@ export function playOf(start: Start, about: { game: string; build: string }, run
     ...(start.plus && { plus: structuredClone(start.plus) }),
     ...(start.carried === undefined ? {} : { carried: structuredClone(start.carried) }),
     runs: structuredClone(runs),
+    ...(edits.length && { edits: structuredClone(edits) }),
     end,
   }
 }
 
-/** `about` says which game and build made the play; a replay in CI uses it to find the right one. */
+/**
+ * `about` says which game and build made the play; a replay in CI uses it to find the right one. `edit` changes the
+ * content that `own` has loaded, and the play keeps the edit with its tick.
+ */
 export function recordPlay<GameState>(
   game: Playable<GameState>,
   start: Start,
   about: { game: string; build: string } = { game: '', build: '' },
   own = createSimulationHost(),
-): { push(inputs: Inputs): State<GameState>; finish(): Play } {
+): { push(inputs: Inputs): State<GameState>; edit(transaction: Transaction): Applied; finish(): Play } {
   let state = newState(game, start, own)
   const begun = startingPlayers(start)
   const { runs, add } = addingRuns()
+  const edits: NonNullable<Play['edits']> = []
   return {
     push(inputs) {
       state = step(game, state, add(inputs))
       return state
     },
-    finish: () => playOf(begun, about, runs, { tick: state.tick, hash: hashState(state) }),
+    edit(transaction) {
+      const { tick } = state
+      const next = edited(game, state, begun, transaction, own)
+      state = next.state
+      if (next.applied.ok) edits.push({ tick, transaction: { ...transaction, ops: next.applied.ops } })
+      return next.applied
+    },
+    finish: () => playOf(begun, about, runs, { tick: state.tick, hash: hashState(state) }, edits),
   }
 }
 
-/** Plays the recording again from its seed. `same` says the end is the very one it was recorded with. */
+/**
+ * Plays the recording again from its seed. `same` says the end is the very one it was recorded with. The edits of the
+ * play go in at their ticks, and at the end the content of `own` is what it was before.
+ */
 export function replayPlay<GameState>(
   game: Game<GameState>,
   play: Play,
@@ -119,14 +169,28 @@ export function replayPlay<GameState>(
   if (file.plus) begun.plus = structuredClone(file.plus)
   if (file.carried !== undefined) begun.carried = structuredClone(file.carried)
   const wasReplaying = own.replaying
+  const edits = [...(file.edits ?? [])]
+  const putBack = edits.length ? keepContent(own) : undefined
   own.replaying = true
   try {
     const begunState = newState(game, begun, own)
     if (!upgraded.ok) return { state: begunState, hash: '', same: false }
-    const state = playRuns(game, begunState, file.runs)
+    let refused = false
+    const state = playRuns(game, begunState, file.runs, undefined, (now) => {
+      let next = now
+      while (edits[0]?.tick === next.tick) {
+        const { transaction } = edits.shift()!
+        const { applied, state: after } = edited(game, next, begun, transaction, own)
+        refused ||= !applied.ok
+        next = after
+      }
+      return next
+    })
     const hash = hashState(state)
-    return { state, hash, same: hash === file.end.hash && state.tick === file.end.tick }
+    const whole = !refused && edits.length === 0
+    return { state, hash, same: whole && hash === file.end.hash && state.tick === file.end.tick }
   } finally {
+    putBack?.()
     if (!wasReplaying) (own as InsideHost).replaying = undefined
   }
 }

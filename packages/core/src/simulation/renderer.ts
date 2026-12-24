@@ -5,6 +5,7 @@ import { methodsOf } from '../engine/keys.ts'
 import { planOf } from '../engine/plan.ts'
 import { checking } from '../lib/development.ts'
 import { stopAll } from '../lib/stop-all.ts'
+import type { ContentSet } from '../content-set/snapshot.ts'
 import type { EnginePlan, Renderer, RendererKey, RendererOptions, Simulation } from '../engine/types.ts'
 import { motionHistory } from '../view/motion.ts'
 import { hashJson } from '../lib/hash-json.ts'
@@ -106,7 +107,6 @@ export function renderFrame(
   const { view, save, own } = run
   if (renderer.plan !== view.plan) throw Error('Use the same engine plan for rendering and simulation.')
   const stage = renderer as StageRenderer
-  stage[frame](milliseconds, run.state.outcome ? 1 : progress, run)
   const {
     schedule: { onPrepare, onDraw },
     game,
@@ -117,8 +117,21 @@ export function renderFrame(
       throw Error(`"${name}" changed the simulation while drawing. Move the change to onTick.`)
   }
 
-  onPrepare.run(view, checking ? unchanged : undefined, own.timing, view, renderer)
-  onDraw.run(view, checking ? unchanged : undefined, own.timing, renderer)
+  run.drawing((current) => {
+    // A paused game with new content has no tick before this one to come from.
+    stage[frame](milliseconds, run.state.outcome || !current ? 1 : progress, run)
+    onPrepare.run(view, checking ? unchanged : undefined, own.timing, view, renderer)
+    onDraw.run(view, checking ? unchanged : undefined, own.timing, renderer)
+  })
   if (legacyDraw && game.systems?.draw)
     runGroup(game.systems, 'draw', simulation.state as State<unknown>, own.seen, simulation)
+}
+
+/**
+ * Draws a paused simulation with other content, once, and each later frame shows it too. The simulation is not
+ * touched: its tick, its saved state and its entities stay as they are. Its next tick begins with one swap to the last
+ * content given here. When the drawing fails, the content of before stays.
+ */
+export function swapPaused(renderer: Renderer, simulation: Simulation, next: ContentSet): void {
+  runOf(simulation).show(next, () => renderFrame(simulation, renderer, renderer.milliseconds, 1))
 }

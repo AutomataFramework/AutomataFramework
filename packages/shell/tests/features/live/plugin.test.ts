@@ -60,6 +60,9 @@ describe('what a changed file asks of the page', () => {
     for (const path of ['screens/menu.json', 'config/controls.json', 'config/page.json', 'content/kinds/level.json'])
       expect(changeOf(root, join(root, 'public', path))).toBe('reload')
   })
+  test('held edits in the working folder do not reach the page', () => {
+    expect(changeOf(root, join(root, '.automata/held/more-coins.json'))).toBeUndefined()
+  })
   test('a file the game does not list, automata.json (the words plugin reloads for it) and a file outside public/ are ignored', () => {
     for (const path of ['public/content/notes.json', 'public/automata.json', 'src/game.ts'])
       expect(changeOf(root, join(root, path))).toBeUndefined()

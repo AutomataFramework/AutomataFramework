@@ -104,7 +104,7 @@ export function field<Schema extends z.ZodType>(schema: Schema, meta: FieldMeta)
 }
 
 const text = z.string().min(1)
-const step = z.union([z.string(), z.number(), z.strictObject({ id: text })])
+export const contentStep = z.union([z.string(), z.number(), z.strictObject({ id: text })])
 const action = z
   .strictObject({
     id: text,
@@ -113,7 +113,7 @@ const action = z
     tool: text.optional(),
     params: z.record(z.string(), z.json()).optional(),
     set: z
-      .array(z.strictObject({ path: z.array(step).min(1), to: z.json().optional() }))
+      .array(z.strictObject({ path: z.array(contentStep).min(1), to: z.json().optional() }))
       .min(1)
       .optional(),
   })

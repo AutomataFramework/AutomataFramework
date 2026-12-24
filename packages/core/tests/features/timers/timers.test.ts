@@ -59,8 +59,8 @@ const bell: Game<Bell> = {
   init: () => ({ bell: 25, rang: [] }),
   update(state: State<Bell>, _inputs, simulation) {
     if (timerDone(simulation, state.game.bell)) {
-      state.store.setKey('rang', [...state.game.rang, state.tick])
-      state.store.setKey('bell', timerAfter(simulation, 25))
+      state.game.rang = [...state.game.rang, state.tick]
+      state.game.bell = timerAfter(simulation, 25)
     }
     return state
   },

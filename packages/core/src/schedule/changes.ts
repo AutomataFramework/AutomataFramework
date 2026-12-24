@@ -1,6 +1,5 @@
 import { type SimulationHost } from '../world/host.ts'
 import { checking } from '../lib/development.ts'
-import { storeOf } from '../world/store.ts'
 
 /**
  * One key of the game state that changed: the tick it last changed on, its value before and after, and how many
@@ -16,8 +15,7 @@ export type Change = {
 
 type Traced = { tick: number; game: unknown; shared?: Record<string, unknown> }
 const recorder = Symbol('change log')
-type RecordChange = (key: string, before: unknown, after: unknown, tick: number) => void
-type Log = { add: RecordChange; ticking: boolean; legacy: boolean }
+type Log = { add(key: string, before: unknown, after: unknown, tick: number): void }
 const snapshot = (value: unknown) =>
   new Map(Object.entries(value ?? {}).map(([key, item]) => [key, JSON.stringify(item)]))
 const parse = (text: string | undefined): unknown => (text === undefined ? undefined : JSON.parse(text))
@@ -52,27 +50,22 @@ export function beforeTick(own: SimulationHost, state: Traced, savedGame: (state
   const tick = state.tick
   const before = snapshot(savedGame(state))
   const shared = state.shared && snapshot(state.shared)
-  log.ticking = true
-  log.legacy = false
   return (after: Traced) => {
-    log.ticking = false
     compare(log, tick, before, snapshot(savedGame(after)))
     if (shared || after.shared) compare(log, tick, shared ?? new Map(), snapshot(after.shared))
   }
 }
 
-export function recordChanges(tick: () => number, keep = 20, own: SimulationHost, fold = false): () => Change[] {
+export function recordChanges(own: SimulationHost, keep = 20, fold = false): () => Change[] {
   const changes: Change[] = []
   if (!checking) return () => changes
   const log: Log = {
-    ticking: false,
-    legacy: false,
     add(key, before, after, at) {
       // Consecutive ticks can also change another value, such as the seconds shown beside a tick counter.
       const newest = fold
         ? changes.find((row) => row.key === key && (row.tick === at || row.tick === at - 1))
         : changes[0]
-      if (newest?.key === key && (newest.tick === at || log.legacy || fold)) {
+      if (newest?.key === key && (newest.tick === at || fold)) {
         newest.tick = at
         newest.after = after
         newest.count++
@@ -84,10 +77,5 @@ export function recordChanges(tick: () => number, keep = 20, own: SimulationHost
     },
   }
   own.parts.set(recorder, log)
-  // Old games can still write their map between steps.
-  storeOf(own).listen((after, before) => {
-    if (log.ticking) log.legacy = true
-    else compare(log, tick(), snapshot(before), snapshot(after))
-  })
   return () => changes
 }

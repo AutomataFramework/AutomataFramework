@@ -12,18 +12,21 @@
     },
     "packages/*": {
       "entry": ["src/index.ts", "src/browser.ts", "src/bin.ts", "tests/**/*.test.ts", "tests/**/*.spec.ts"],
-      "project": ["src/**/*.{ts,svelte}", "tests/**/*.ts"],
+      "project": ["src/**/*.ts", "tests/**/*.ts"]
+    },
+    "packages/shell": {
+      "entry": ["tests/**/*.test.ts", "tests/**/*.spec.ts"],
+      "project": ["src/**/*.{ts,svelte,css}", "tests/**/*.ts"],
       "ignore": ["tests/fixtures/**"],
-      "ignoreDependencies": ["@fontsource/*", "@inlang/plugin-message-format", "tailwindcss"]
+      "ignoreDependencies": ["@fontsource/*", "@inlang/plugin-message-format"]
     },
     "packages/examples-3d": {
       "entry": ["*/src/main.ts", "*/tests/**/*.spec.ts"],
-      "project": ["*/src/**/*.ts", "*/tests/**/*.ts"],
-      "ignoreDependencies": ["@automataframework/shell"]
+      "project": ["*/src/**/*.ts", "*/tests/**/*.ts"]
     },
     "packages/sample-3d": {
-      "entry": ["src/main.ts", "make-assets.ts", "vite.config.ts", "tests/**/*.test.ts", "tests/**/*.spec.ts"],
-      "project": ["src/**/*.ts", "tests/**/*.ts", "make-assets.ts", "vite.config.ts"]
+      "entry": ["tests/**/*.test.ts", "tests/**/*.spec.ts"],
+      "project": ["src/**/*.ts", "tests/**/*.ts"]
     },
     "packages/characters-3d": {
       "entry": ["src/{index,draw,author}.ts", "tests/**/*.test.ts", "tests/**/*.spec.ts", "tests/motion-page.ts"],

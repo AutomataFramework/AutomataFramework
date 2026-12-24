@@ -244,10 +244,7 @@ export function testGame(colours: () => readonly string[] = () => []) {
     }
   }
 
-  /**
-   * The timer counts down through the store. The whole seconds the Time chip shows are written in place, on purpose:
-   * the HUD must still show a value a game changed without `setKey` (C4).
-   */
+  /** The HUD must show the whole seconds the frame they change, with no call from the game (C4). */
   function clock(state: State<TestGameState>, _inputs: unknown, simulation: Simulation<TestGameState>): void {
     // Named, so the debug window shows its own time (`timed`).
     timed(simulation, 'count down', () => {

@@ -5,15 +5,20 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from
 import { join } from 'node:path'
 import {
   type Inputs,
+  type Module,
   type Simulation,
+  type SimulationHost,
   createSimulation,
   createSimulationHost,
+  defineGame,
+  drawFrame,
   engineFor,
   findSubject,
   gameFromPlan,
   hashState,
   loadGame,
   newState,
+  openRenderer,
   replaceContent,
   runReload,
   simulationOf,
@@ -21,6 +26,7 @@ import {
   swapContent,
   takeReloaded,
 } from '@automataframework/core'
+import { render3D } from '@automataframework/3d'
 import { giveFigures3D, loadFigures3D } from '@automataframework/3d/scene'
 
 // A starter's own tsconfig.json hides the repo's paths to the packages, so a copy without it is what plays here.
@@ -43,6 +49,9 @@ const { game: deep }: typeof import('../packages/create-automata/template-3d/src
 )
 const { yard: deepYard }: typeof import('../packages/create-automata/template-3d/src/things.ts') = await import(
   join(copies, 'template-3d/things.ts')
+)
+const { styleButton }: typeof import('../packages/create-automata/template-3d/src/look.ts') = await import(
+  join(copies, 'template-3d/look.ts')
 )
 
 type Edit = (text: string) => string
@@ -111,8 +120,8 @@ test('an edit of another file leaves the player where they stand', async () => {
   expect(simulation.shared(flatYard).player.x).toBe(110)
 })
 
-test("a saved edit of the 3D starter's scene file moves the live coin, as the shell hands it over", async () => {
-  using host = createSimulationHost()
+/** The 3D starter as the shell plays it, without a screen. */
+async function openDeep(host: SimulationHost) {
   const { plan } = await engineFor(deep).build({ content: null })
   host.plan = plan
   const read = reader('template-3d')
@@ -123,7 +132,13 @@ test("a saved edit of the 3D starter's scene file moves the live coin, as the sh
   if (!figures.ok) throw Error(JSON.stringify(figures.problems))
   giveFigures3D(figures.value, host)
   const game = gameFromPlan(deep, plan)
-  const state = step(game, newState(game, { players: 1, seed: 1 }, host), right)
+  return { game, text, state: newState(game, { players: 1, seed: 1 }, host) }
+}
+
+test("a saved edit of the 3D starter's scene file moves the live coin, as the shell hands it over", async () => {
+  using host = createSimulationHost()
+  const { game, text, state } = await openDeep(host)
+  step(game, state, right)
   const simulation = simulationOf(host)!
   expect(findSubject(simulation, 'yard.coin')?.place).toEqual({ x: 0.33, y: 0, z: -2.08 })
 
@@ -134,4 +149,60 @@ test("a saved edit of the 3D starter's scene file moves the live coin, as the sh
     player: { position3D: { x: -1, y: 0, z: 2.17 } },
     coin: { position3D: { x: 2, y: 0, z: -1 } },
   })
+})
+
+async function playDeep(...down: string[]) {
+  using host = createSimulationHost()
+  const { game, state } = await openDeep(host)
+  for (let tick = 0; tick < 6; tick++) step(game, state, [{ down: tick % 2 ? down : [], sticks: { move: [1, 0] } }])
+  return { yard: structuredClone(simulationOf(host)!.shared(deepYard)), game: JSON.stringify(state.game) }
+}
+
+test('the Style button of the 3D starter does nothing to a game that plays without a screen', async () => {
+  expect(await playDeep('switch-look')).toEqual(await playDeep())
+})
+
+/** Stands in for the screen of module3D, which needs a GPU. */
+function screen(name: string): Module {
+  let look = name
+  const looks = { current: () => look, choose: (next: string) => void (look = next) }
+  return {
+    name: 'screen',
+    build: (engine) => void engine.shared(render3D),
+    openRenderer: async (renderer) => void Object.assign(renderer.shared(render3D), { looks }),
+  }
+}
+
+async function openScreen(name: string) {
+  const source = defineGame({ modules: [screen(name), styleButton] })
+  const { plan, content } = await engineFor(source).build({ content: null })
+  const renderer = await openRenderer(plan, { parent: {} as HTMLElement })
+  const simulation = createSimulation(plan, content, { players: 1, seed: 1 })
+  return {
+    look: () => renderer.shared(render3D).hudValues!(),
+    press() {
+      for (const down of [['switch-look'], []]) step(simulation, [{ down, sticks: {} }])
+      drawFrame(simulation, renderer)
+    },
+    close() {
+      simulation.destroy()
+      plan.destroy()
+    },
+  }
+}
+
+test('each screen of the 3D starter names and switches its own look', async () => {
+  const plain = await openScreen('plain')
+  const vintage = await openScreen('vintage')
+  try {
+    expect([plain.look(), vintage.look()]).toEqual([{ look: 'plain' }, { look: 'vintage' }])
+    vintage.press()
+    expect([plain.look(), vintage.look()]).toEqual([{ look: 'plain' }, { look: 'modern' }])
+    vintage.press()
+    plain.press()
+    expect([plain.look(), vintage.look()]).toEqual([{ look: 'modern' }, { look: 'vintage' }])
+  } finally {
+    plain.close()
+    vintage.close()
+  }
 })

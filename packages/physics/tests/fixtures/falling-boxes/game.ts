@@ -1,8 +1,8 @@
 import { hostOf, type SimulationHost } from '@automataframework/core'
 import { fixtureRenderer } from '../../../../3d/tests/lib/renderer.ts'
 import { camera3D, clear3D, drawBox3D } from '../../../../3d/src/index.ts'
-import type { Game, Manifest } from '@automataframework/core'
-import { addBody3D, bodyPosition3D, bodyRotation3D, startPhysics3D, type PhysicsEngine3D } from '../../../src/index.ts'
+import { defineGame, type Manifest, type Playable } from '@automataframework/core'
+import { addBody3D, bodyPosition3D, bodyRotation3D, physicsModule3D, type PhysicsEngine3D } from '../../../src/index.ts'
 
 export const manifest: Manifest = {
   format: 1,
@@ -30,10 +30,10 @@ function drawBody(own: SimulationHost, id: string, scale3D: typeof cube, color: 
   })
 }
 
-export function fallingBoxes(engine: PhysicsEngine3D, count = 3): Game<number> {
-  return {
-    init(_start, _world, simulation) {
-      startPhysics3D(simulation, engine)
+export function fallingBoxes(engine: PhysicsEngine3D, count = 3): Playable<{}> {
+  const game = defineGame({
+    modules: [physicsModule3D(engine)],
+    start(_options, simulation) {
       addBody3D(
         simulation,
         'floor',
@@ -61,9 +61,11 @@ export function fallingBoxes(engine: PhysicsEngine3D, count = 3): Game<number> {
           { x: 0.2 + 1.5 * (index % 3), y: 4 + index * 0.8, z: 0 },
         )
       }
-      return 0
+      return {}
     },
-    update: (state) => state,
+  })
+  return {
+    ...game,
     draw(state) {
       const own = hostOf(state)
       clear3D(fixtureRenderer(own), '#17253c')

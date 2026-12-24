@@ -361,6 +361,7 @@ export function restartSimulation(simulation: Simulation, start: Start): void {
 export function swapContent(simulation: Simulation, next: ContentSet): readonly string[] {
   return runOf(simulation).swap(next)
 }
-export function takeEffects<Item>(simulation: Simulation, key: EffectKey<Item>): Item[] {
-  return runOf(simulation).take(key)
+/** The items emitted since the last take. A system in `onPrepare` passes its view. */
+export function takeEffects<Item>(simulation: Simulation | SimulationView, key: EffectKey<Item>): Item[] {
+  return runOf(simulation as Simulation).take(key)
 }

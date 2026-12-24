@@ -1,14 +1,6 @@
 import type { PhysicsSource } from '../world/world.ts'
 import { z } from 'zod'
-import {
-  hostOf,
-  group,
-  registerPart,
-  sharedObject,
-  type Module,
-  type Simulation,
-  type SimulationHost,
-} from '@automataframework/core'
+import { hostOf, group, sharedObject, type Module, type Simulation } from '@automataframework/core'
 import type { PhysicsEngine3D } from '../world/engine.ts'
 import { physics3D, type PhysicsSettings3D } from '../world/settings.ts'
 import { type WorldSnapshot, restoreWorld, saveWorld, startWorld, stepWorld, stopWorld } from '../world/world.ts'
@@ -80,20 +72,4 @@ export function physicsModule3D(
       target.shared(world).systems({ onTick: [group('physics3D', [tick], { phase: 'physics' })] })
     },
   }
-}
-
-/** Compatibility for callers that still start a world in Game.init. */
-export function startPhysics3D(source: SimulationHost, engine: PhysicsEngine3D, settings: PhysicsSettings3D = {}) {
-  const { layers, gravity3D } = physics3D(settings)
-  if (!startWorld(source, engine, layers, gravity3D)) return
-  registerPart(source, {
-    step: () => tick(source),
-    save(state) {
-      state.physics = save(source)
-    },
-    load(state) {
-      load(source, state.physics)
-    },
-    stop: () => stopWorld(source),
-  })
 }

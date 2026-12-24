@@ -1,13 +1,11 @@
 import { expect, test } from 'bun:test'
-import { createSimulationHost } from '@automataframework/core'
 import { cameras3D, springArm3D, type SpringArm3D } from '@automataframework/3d/scene'
-import { addBody3D, loadPhysics3D, startPhysics3D, worldQuery3D } from '../../../src/index.ts'
+import { addBody3D, loadPhysics3D, worldQuery3D } from '../../../src/index.ts'
+import { emptyWorld } from '../../lib/physics.ts'
 
 test('CAM-25 Rapier pulls the arm in on the first wall tick as in CAM-10', async () => {
-  const engine = await loadPhysics3D()
-  const own = createSimulationHost()
+  const { own } = emptyWorld(await loadPhysics3D())
   try {
-    startPhysics3D(own, engine)
     const arm: SpringArm3D = { tier: 'far', length: 6, velocity: 0 }
     const { shoulder } = cameras3D()
     const advance = () =>

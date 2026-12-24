@@ -1,18 +1,20 @@
 # @automataframework/physics
 
-Load the engine once before starting a game. Each game owns its world through its simulation host.
+Load the engine once and add the module to the game. Each running game owns its world.
 
 ```ts
-import type { SimulationHost, Start, World } from '@automataframework/core'
-import { addBody3D, loadPhysics3D, startPhysics3D } from '@automataframework/physics'
+import { defineGame } from '@automataframework/core'
+import { addBody3D, loadPhysics3D, physicsModule3D } from '@automataframework/physics'
 
 const engine = await loadPhysics3D()
 
-export function init(_start: Start, _world: World, host: SimulationHost) {
-  startPhysics3D(host, engine)
-  addBody3D(host, 'ball', { type: 'dynamic', shapes: [{ shape: 'sphere', radius: 0.25 }] }, { x: 0, y: 2, z: 0 })
-  return { ball: 'ball' }
-}
+export const game = defineGame({
+  modules: [physicsModule3D(engine)],
+  start(_options, simulation) {
+    addBody3D(simulation, 'ball', { type: 'dynamic', shapes: [{ shape: 'sphere', radius: 0.25 }] }, { x: 0, y: 2, z: 0 })
+    return { ball: 'ball' }
+  },
+})
 ```
 
 Use metres, kilograms and seconds. Up is positive y. A box takes its full size and a capsule includes both caps in its height. The game steps physics after each update and includes the world in saves and replays. Keep string ids in game state. Pass the simulation or its host first to every body, query and capsule call. Call `host.destroy()` when done.

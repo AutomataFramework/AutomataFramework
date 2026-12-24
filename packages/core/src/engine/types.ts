@@ -80,7 +80,7 @@ export type InputFrame = {
   heldTicks(action: string, player?: number): number
   stick(name: string, player?: number): readonly [number, number]
 }
-export type SimulationState<GameState = unknown> = Omit<State<GameState>, 'world' | 'store'> & {
+export type SimulationState<GameState = unknown> = Omit<State<GameState>, 'world'> & {
   shared?: Record<string, Json>
   /** The running scenes, in the order they started. Absent while there are none. */
   scenes?: SceneState[]

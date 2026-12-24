@@ -1,6 +1,14 @@
 import { hostOf } from '@automataframework/core'
 import { fixtureRenderer } from '../../lib/renderer.ts'
-import { type Game, type Manifest, motionLevel, isDown, stick, wasPressed } from '@automataframework/core'
+import {
+  type Manifest,
+  type Playable,
+  defineGame,
+  motionLevel,
+  isDown,
+  stick,
+  wasPressed,
+} from '@automataframework/core'
 import {
   addBody3D,
   addFloatingCapsule3D,
@@ -8,7 +16,7 @@ import {
   bodyVelocity3D,
   capsuleFeet3D,
   moveFloatingCapsule3D,
-  startPhysics3D,
+  physicsModule3D,
   updateFloatingCapsule3D,
   worldQuery3D,
   type FloatingCapsule3D,
@@ -66,13 +74,11 @@ const yard = [
   box('ramp', 0, 0.2, -10, 5, 1, 7, '#f7bc57', 0.2),
   box('deck', 0, 0.9, -16, 5, 1, 5, '#dd8946'),
 ]
-export function cameraYard(
-  engine: PhysicsEngine3D,
-  observe?: (fieldOfView: number) => void,
-): Game<{ camera: ShoulderCamera3D; capsule: FloatingCapsule3D }> {
-  return {
-    init(_start, _world, simulation) {
-      startPhysics3D(simulation, engine)
+export type YardState = { camera: ShoulderCamera3D; capsule: FloatingCapsule3D }
+export function cameraYard(engine: PhysicsEngine3D, observe?: (fieldOfView: number) => void): Playable<YardState> {
+  const definition = defineGame<[], YardState>({
+    modules: [physicsModule3D(engine)],
+    start(_options, simulation) {
       for (const { id, position3D, size3D, rotation3D } of yard)
         addBody3D(
           simulation,
@@ -86,8 +92,9 @@ export function cameraYard(
         capsule: addFloatingCapsule3D(simulation, 'player', { x: 0, y: 1.1, z: 2 }),
       }
     },
-    update(state, _inputs, simulation) {
-      const { camera, capsule } = state.game
+    update(game, simulation) {
+      const { tick } = simulation.state
+      const { camera, capsule } = game
       const [x, y] = stick(simulation, 'move')
       updateFloatingCapsule3D(simulation, capsule)
       moveFloatingCapsule3D(
@@ -99,7 +106,7 @@ export function cameraYard(
           jumpPressed: false,
           sprint: isDown(simulation, 'sprint'),
         },
-        state.tick,
+        tick,
       )
       const target = {
         body: capsule.id,
@@ -114,11 +121,13 @@ export function cameraYard(
         camera,
         { look: readLook3D(simulation), recenter: wasPressed(simulation, 'recenter'), target },
         worldQuery3D(simulation),
-        state.tick,
+        tick,
         settings,
       )
-      return state
     },
+  })
+  return {
+    ...definition,
     draw(frame) {
       const own = hostOf(frame)
       const {

@@ -1,6 +1,6 @@
 import type { Extension } from '../kinds/extensions.ts'
 import { z } from 'zod'
-import { distance } from '../kinds/say.ts'
+import { distance } from '../kinds/close-names.ts'
 
 export function actionCatalog(extensions: readonly Extension[]): {
   shapes: Readonly<Record<string, z.ZodType>>

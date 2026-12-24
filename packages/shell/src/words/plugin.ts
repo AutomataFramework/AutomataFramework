@@ -12,11 +12,13 @@ const wordsId = 'virtual:automata/words'
  */
 const wordsGlobal = '__automataWords'
 
+/** `notes.json` holds notes for translators and no words. */
+const holdsWords = (file: string) => file.endsWith('.json') && file !== 'notes.json'
 /** The folders under `messages/` that hold words: the folder itself, and each area for a big game. */
 function areasOf(folder: string, area = ''): string[] {
   const here = join(folder, area)
   const entries = readdirSync(here, { withFileTypes: true })
-  const own = entries.some((entry) => entry.isFile() && entry.name.endsWith('.json')) ? [area] : []
+  const own = entries.some((entry) => entry.isFile() && holdsWords(entry.name)) ? [area] : []
   return [
     ...own,
     ...entries

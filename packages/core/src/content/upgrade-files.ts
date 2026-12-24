@@ -3,6 +3,7 @@ import { type ResourceUID, newUid } from '../fields/uid.ts'
 import { isObject } from '../lib/json.ts'
 import type { ContentKind } from '../kinds/kind.ts'
 import { manifestKind } from '../kinds/manifest.ts'
+import { isNotes, messageNotes } from '../words/message-notes.ts'
 import { stepForward } from '../world/versions.ts'
 
 type Json = Readonly<Record<string, unknown>>
@@ -10,7 +11,7 @@ type Listed = Json & { id: string; kind: string; path: string }
 
 /** The file in its kind's newest format. `undefined`: no step leads there, and a check of the file says why. */
 function forward(kind: ContentKind | ZodType | undefined, file: Json): Json | undefined {
-  if (!kind || !('upgrades' in kind)) return file
+  if (!kind || !('schema' in kind)) return file
   if (typeof file.format !== 'number' || file.format > kind.format) return undefined
   const { file: newest, stuckAt } = stepForward(file, file.format, kind.format, kind.upgrades ?? {})
   return stuckAt === undefined && isObject(newest) ? newest : undefined
@@ -62,6 +63,12 @@ export function upgradeFiles(
     return withUid(row, own)
   }
   const rows = content.map(contentRow)
+  for (const path of Object.keys(files).toSorted()) {
+    const file = files[path]
+    if (!isNotes(path, file)) continue
+    const newest = forward(messageNotes, file)
+    if (newest) upgraded[path] = withUid(newest, uidOf(messageNotes.name, file.id, file.uid))
+  }
   upgraded['automata.json'] = {
     ...withUid(manifest, uid),
     ...(Array.isArray(manifest.content) && { content: rows }),

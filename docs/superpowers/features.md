@@ -807,6 +807,15 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Keep a broken file as it is while the rest of a game is upgraded | `packages/tools/tests/features/check/write.test.ts` | "check --write leaves a file with a mistake as it is, and the check names it" |
 | Give each file one lasting name, in the file and in the manifest | `packages/core/tests/features/content/upgrade-files.test.ts` | "an upgrade writes the newest formats, and one uid in each file and in its row" |
 | Load an older file whose lists had no ids | `tests/content-upgrades.test.ts` | "a format 1 ${name} file gives an id to each record of its lists" |
+| Replace settings of a game while a tag holds, a later tag over an earlier one | `packages/core/tests/features/manifest/manifest.test.ts` | "each tag replaces whole settings in the order given, and a later one wins" |
+| End one play of each starter in the same state under every tag | `tests/tags.test.ts` | "one play of %s ends in the same state under every tag" |
+| Find a tag that nothing applies, with the closest names | `packages/tools/tests/features/check/tags.test.ts` | "check names a tag that nothing applies, with the closest names" |
+| Start in play on the development server with the tag `debug` | `packages/shell/tests/journeys/live-content.spec.ts` | "the tag debug holds on the development server" |
+| Start in play on a touch device with the tag `touch` | `packages/shell/tests/journeys/languages.spec.ts` | "the tag touch holds only on a touch device, and debug in no build" |
+| Turn the page to right-to-left with the language, and back | `packages/shell/tests/journeys/languages.spec.ts` | "a language written from right to left turns the page, and another turns it back" |
+| Write notes for translators beside the words of a game | `packages/tools/tests/features/check/notes.test.ts` | "notes beside a language file, and alone in a folder, are no language and no area" |
+| Find a note for a text that no language has | `packages/tools/tests/features/check/notes.test.ts` | "check names a note for a text that no language has" |
+| Know which plural forms a language needs, the same on every runtime | `packages/core/tests/features/words/words.test.ts` | "a language asks for the same plural categories on every runtime" |
 | Name a game's own kinds in a map, and settings by tag, language and target | `packages/core/tests/features/manifest/manifest.test.ts` | "F-2 format 2 names own kinds in a map, and takes targets, overrides, directions and uids" |
 | Read a label and a unit for every value of every kind | `tests/content-annotations.test.ts` | "every value has a label, and every number says its unit or why it has none" |
 | A camera file turns in degrees in format 2, and one in radians keeps its speed | `packages/3d/tests/features/camera-settings/settings.test.ts` | "format 1 turns in radians, format 2 in degrees, and both give the same bits" |

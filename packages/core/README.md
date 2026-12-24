@@ -350,7 +350,7 @@ theirs: `upgrades: { 1: changeFields({ lines: withIds('line') }) }` names them `
 A `uid` is the lasting name of a file. It stays when the file is moved or its `id` changes, and nobody edits it. The
 row of the file in `automata.json` holds the same one. Leave it out of a new file. `automata check --write` saves older
 files in the newest formats and gives each file its `uid`: `firstUid(kind, id)`, or the next one of `newUid` when that
-is taken. Two machines write the same bytes, and a second run changes nothing. Files in `messages/` have no `uid`.
+is taken. Two machines write the same bytes, and a second run changes nothing. Language files in `messages/` have no `uid`.
 
 Every content file has one standard form, so one changed field is one changed line. `writeContent(kind, value)` gives
 that text: fields in the order of the schema, the keys of a record sorted, a list of numbers on one line, and a block of
@@ -361,9 +361,21 @@ whose text changes. It leaves out a file with a mistake or of an unknown kind. `
 Files leave defaults out, so a changed default changes every file that relied on it. Give the kind a new `format` with a
 step that writes the old value down.
 
-Three more settings of `automata.json` are read and checked, and later versions will use them. `overrides` replaces
-settings under a tag, such as `{ "mobile": { "size": [320, 180] } }`. `direction` says which languages are written from
-right to left. `extensionTargets` says what to do with an extension for one export target, `strip` or `refuse`.
+`overrides` in `automata.json` replaces whole settings while a tag holds, such as
+`{ "touch": { "size": [320, 180] }, "debug": { "start": "play" } }`. `builtInTags` lists the tags: `web`, `itch`, `ruken`,
+`wavedash`, `desktop` and `mobile` for a target, `touch` for a device whose first way of input is touch, and `debug` for
+a game on the development server. `startGame` applies the last two. The other six are checked, and later versions will
+apply them when a game is exported. `applyOverrides(manifest, tags)` gives the manifest with the settings of those tags,
+and a later tag wins. A tag can replace `name`, `size`, `look3D`, `grows`, `orientations`, `fullscreen`, `languages` and
+`start`. No tick reads any of them, so a tag never changes a play.
+
+`direction` says which languages are written from right to left, such as `{ "ar": "rtl" }`. `extensionTargets` says what
+to do with an extension for one export target, `strip` or `refuse`. It is checked, and later versions will use it.
+
+`messages/notes.json`, or `messages/<area>/notes.json`, holds what a translator must know about the texts beyond their
+words. It is a file of the kind `messageNotes`: `texts` gives a text its `context` (which meaning it has) and `plurals`
+(the name of the value that it counts). `pluralCategories('ar')` lists the plural forms that a language needs. The list is
+the same in every version of Node and Bun.
 
 A changed file is taken live with `replaceContent(id, text, host)`: when it passes, `content(host, id)` gives the new value and the
 game hears `Events.contentReloaded` once with the ids that changed, between two steps; when it fails, nothing changes.

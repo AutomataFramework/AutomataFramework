@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { contentValue, coreKinds, loadGame, readContent } from '../../../src/index.ts'
+import { applyOverrides, contentValue, coreKinds, loadGame, readContent } from '../../../src/index.ts'
 
 test('E5: a game without extensions loads an empty list', async () => {
   const result = await loadGame(async () =>
@@ -79,4 +79,56 @@ test('F-19 messages are texts by name, or lists of cases, with no first lines', 
   expect(schema.safeParse({ play: 'Play', coins: cases }).success).toBe(true)
   for (const bad of [{ play: 4 }, { coins: [{ match: { one: 1 } }] }, { coins: [{}] }, ['Play']])
     expect(schema.safeParse(bad).success).toBe(false)
+})
+
+test('each tag replaces whole settings in the order given, and a later one wins', () => {
+  const file = {
+    ...manifest,
+    overrides: {
+      touch: { size: [160, 90] as [number, number], name: 'Touch' },
+      debug: { name: 'Debug', start: 'play' as const },
+    },
+  }
+  const before = structuredClone(file)
+  expect(applyOverrides(file, ['touch', 'debug'])).toEqual({ ...file, size: [160, 90], name: 'Debug', start: 'play' })
+  expect(applyOverrides(file, ['debug', 'touch']).name).toBe('Touch')
+  expect(applyOverrides(file, ['mobile', 'constructor'])).toEqual(file)
+  const plain = { ...manifest, overrides: undefined }
+  expect(applyOverrides(plain, ['touch'])).toEqual(plain)
+  expect(file).toEqual(before)
+})
+
+test('a tag never replaces what a game is or which files it has', () => {
+  const kept = { format: 3, id: 'other', kinds: {}, content: [], assets: [], extensions: [], overrides: {} }
+  const file = { ...manifest, content: [{ id: 'one' }], overrides: { web: { ...kept, name: undefined } } }
+  expect(applyOverrides(file, ['web'])).toEqual(file)
+})
+
+test('a setting that no tag may replace is named, with the close one or the whole list', () => {
+  expect(problems({ overrides: { mobile: { sizes: [1, 1], id: 'other' } } })).toEqual([
+    {
+      file: 'automata.json',
+      path: ['overrides', 'mobile', 'sizes'],
+      message: 'A tag cannot replace "sizes".',
+      fix: 'Did you mean "size"?',
+    },
+    {
+      file: 'automata.json',
+      path: ['overrides', 'mobile', 'id'],
+      message: 'A tag cannot replace "id".',
+      fix: 'Take it out. A tag can replace name, size, look3D, grows, orientations, fullscreen, languages, start.',
+    },
+  ])
+})
+
+test('"notes" is no language, because its file holds the notes for translators', () => {
+  const expected = [
+    {
+      file: 'automata.json',
+      message: '"notes" is not a language, because messages/notes.json holds the notes for translators.',
+      fix: 'Take "notes" out of "languages".',
+    },
+  ]
+  expect(problems({ languages: ['en', 'notes'] })).toMatchObject(expected)
+  expect(problems({ overrides: { web: { languages: ['notes'] } } })).toMatchObject(expected)
 })

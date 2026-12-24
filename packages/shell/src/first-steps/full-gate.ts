@@ -5,6 +5,7 @@ import { inFrame } from '../page/gestures.ts'
 import type { Parts } from '../parts/parts.ts'
 import { waitForPress } from '../turns/press-to-start.ts'
 import type { Step } from '../startup/startup.ts'
+import { inDevelopment } from '../startup/tags.ts'
 
 function iphoneSafari() {
   const agent = navigator.userAgent
@@ -18,7 +19,7 @@ function iphoneSafari() {
 }
 
 export function fullGate(required: boolean, fullscreen: ReturnType<typeof createFullscreen>, parts: Parts) {
-  const dev = required && !!document.querySelector('meta[name="automata-dev"]')
+  const dev = required && inDevelopment()
   if (dev) console.info('This game requires full screen. The start button is skipped during development.')
   let enforce = required && !dev && fullscreen.can
   const gate = enforce && !fullscreen.on.get()

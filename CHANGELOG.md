@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### A-14c · Change settings by tag, and help translators
+
+- Replace settings of `automata.json` while a tag holds with `overrides`, such as `{ "touch": { "size": [320, 180] }, "debug": { "start": "play" } }`. `startGame` applies `touch` on a device whose first way of input is touch, and then `debug` on the development server. The tags `web`, `itch`, `ruken`, `wavedash`, `desktop` and `mobile` are checked, and nothing applies them yet. `automata check` now fails on any other tag.
+- In code, `applyOverrides(manifest, tags)` gives the manifest with the settings of those tags, and `builtInTags` lists the eight. A tag never changes a play or its hash.
+- Set `"direction": { "ar": "rtl" }` for a language that is written from right to left. The page has `dir="rtl"` while that language is on, and no `dir` otherwise. The shell's own screens are not yet laid out for it.
+- Tell translators more with `messages/notes.json`, or `messages/<area>/notes.json`. It is a file of the new kind `messageNotes`, where each text may have a `context` and the name of the value that it counts in `plurals`. `automata check` names a mistake in it and a note for a text that no language has, and `automata check --write` saves it in the standard form with its `uid`. A game that used `notes` as the name of a language must rename it.
+- `pluralCategories(language)` lists the plural forms that a language needs, the same on every runtime.
+- `automata check` names the last line of a file that only lacks its last line end. It named line 1.
+
+<!-- Public API: 249b5d94a85156114c0bda6462324c02e611220a304be9305f4966d52ff085e8 -->
+
 ### A-14b · Give every content file one standard form
 
 - Run `automata check --write` once in each game and commit the result. `automata check` now fails on a content file that is not in the standard form, and names the first line that differs. The form is JSON with an indent of two spaces, fields in the order of the schema, the keys of a record sorted, lists in their own order, a list of numbers on one line, and a block of 32 by 32 tiles as 32 lines. A field that equals its default is left out, except inside `overrides`. A field the schema does not know is kept. Line ends that Git changed for Windows are no mistake.

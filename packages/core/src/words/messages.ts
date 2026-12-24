@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { field } from '../fields/field.ts'
-import { kind } from './kind.ts'
+import { kind } from '../kinds/kind.ts'
 
 const words = z.string()
 const parts = z.array(words)

@@ -327,6 +327,14 @@ test('on a computer with no touch controls, the card is at most 31em wide and ce
   expect(Math.abs(shown.x + shown.width / 2 - (box.x + box.width / 2))).toBeLessThanOrEqual(2)
 })
 
+test('the tag debug holds on the development server', async ({ page, live }) => {
+  const file = join(live.dir, 'public/automata.json')
+  const manifest = JSON.parse(readFileSync(file, 'utf8'))
+  writeFileSync(file, pretty({ ...manifest, overrides: { debug: { start: 'play' } } }))
+  await open(page, live.url)
+  await screenIs(page, 'play')
+})
+
 test('G60 · development skips required full screen with one note', async ({ page, live }) => {
   const notes: string[] = []
   page.on('console', (message) => {

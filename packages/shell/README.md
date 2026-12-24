@@ -268,6 +268,9 @@ native speaker. A wrong word is a small fix to its file.
 English and Spanish come with every game. The other four are each fetched the first time a player picks that
 language, or when the game starts in it.
 
+For a language written from right to left, add `"direction": { "ar": "rtl" }` to `public/automata.json`. While that
+language is on, the page has `dir="rtl"`. The shell's screens are not yet laid out for it.
+
 ## Letters: Noto Sans
 
 Every screen is drawn in one font family, Noto Sans, kept in `fonts/` under the SIL Open Font License 1.1

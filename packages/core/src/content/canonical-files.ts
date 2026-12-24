@@ -3,6 +3,7 @@ import { schemaFromJson } from '../content-set/registry.ts'
 import type { ContentKind } from '../kinds/kind.ts'
 import { parseJson } from '../kinds/locate.ts'
 import { manifestKind } from '../kinds/manifest.ts'
+import { isNotes, messageNotes } from '../words/message-notes.ts'
 import { isObject } from '../lib/json.ts'
 import { writeContent } from './canonical.ts'
 import { isListed, rowsOf, upgradeFiles } from './upgrade-files.ts'
@@ -24,8 +25,9 @@ function namedLook(manifest: unknown): unknown {
 
 /**
  * The text that each file of a game should have: its newest format, with a `uid`, in the one form of `writeContent`.
- * `texts` holds each file's text by its path, the game's own kinds included. The result holds only the files whose
- * text changes. A file with a mistake or of a kind that is not known is not in it, and neither is one that a bake wrote.
+ * `texts` holds each file's text by its path, the game's own kinds and the notes for translators included. The result
+ * holds only the files whose text changes. A file with a mistake or of a kind that is not known is not in it, and
+ * neither is one that a bake wrote.
  */
 export function canonicalFiles(
   texts: Readonly<Record<string, string>>,
@@ -47,6 +49,7 @@ export function canonicalFiles(
   }
   save('automata.json', manifestKind.schema, namedLook(manifest))
   if (!isObject(manifest)) return changed
+  for (const path of Object.keys(files)) if (isNotes(path, newest[path])) save(path, messageNotes.schema)
   const own = isObject(manifest.kinds) ? manifest.kinds : {}
   for (const row of rowsOf(manifest.content)) {
     if (!isListed(row) || row.path.startsWith('built/')) continue

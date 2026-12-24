@@ -2,10 +2,11 @@
 // `messages/` (split by area too) in exactly the languages `automata.json` lists, with no Paraglide project and no import
 // line in the game's folder, and puts them on the page before the game's code runs.
 import { expect, test } from 'bun:test'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { build } from 'vite'
 import { automata } from '../../../src/vite.ts'
+import { compileWords } from '../../../src/words/plugin.ts'
 import { wordsGlobal } from '../../../src/words/words.ts'
 
 const repo = join(import.meta.dir, '../../../../..')
@@ -58,6 +59,24 @@ test('I4: words split by area are all compiled, and only the languages automata.
   const code = await built(dir)
   for (const words of ['Start here', 'Empieza aquí', 'The big boss', 'El gran jefe']) expect(code).toContain(words)
   expect(code).not.toContain('Le grand patron')
+})
+
+test('notes for translators change no compiled word, beside a language file or alone in a folder', async () => {
+  const dir = gameFolder(['en', 'es'])
+  write(dir, 'messages/shop/en.json', { open: 'Open' })
+  write(dir, 'messages/shop/es.json', { open: 'Abrir' })
+  const own = join(dir, 'node_modules', '.automata')
+  async function compiled() {
+    rmSync(own, { recursive: true, force: true })
+    await compileWords(dir, join(own, 'paraglide'))
+    const files = readdirSync(own, { recursive: true, encoding: 'utf8' }).filter((path) => /\.(js|json)$/.test(path))
+    return Object.fromEntries(files.toSorted().map((path) => [path, readFileSync(join(own, path), 'utf8')]))
+  }
+  const before = await compiled()
+  const notes = { format: 1, id: 'notes', kind: 'messageNotes', texts: { open: { context: 'A verb' } } }
+  for (const path of ['messages/notes.json', 'messages/shop/notes.json', 'messages/town/notes.json'])
+    write(dir, path, notes)
+  expect(await compiled()).toEqual(before)
 })
 
 test('I4: a word missing in Spanish falls back to English', async () => {

@@ -26,7 +26,6 @@ export async function modelProblems(cwd: string, value: Manifest, lineOf: (path:
   }
   if (environment >= 0 && !(await worldsFor(cwd))?.worldKinds3D.environment3D)
     missing(environment, 'environment3D', 'worlds')
-  const scene = entries.findIndex((entry) => entry?.kind === 'scene3D')
   const models = Array.isArray(value?.assets) && value.assets.some((asset) => asset?.kind === 'model3D')
   const look = preset(value?.look3D)
   if (typeof look === 'string') {
@@ -45,13 +44,13 @@ export async function modelProblems(cwd: string, value: Manifest, lineOf: (path:
           fix: `Add ${name} to dependencies in package.json.`,
         })
   }
-  const figures = ['figure3D', 'pose3D', 'clip3D']
+  const files = ['scene3D', 'prop3D', 'blueprint3D', 'figure3D', 'pose3D', 'clip3D']
     .map((kind) => ({ kind, index: entries.findIndex((entry) => entry?.kind === kind) }))
     .filter(({ index }) => index >= 0)
-  if (scene < 0 && !figures.length && !models) return problems
+  if (!files.length && !models) return problems
   const reader = await readerFor(cwd)
-  for (const { kind, index } of figures) if (!reader?.figureKinds3D?.[kind]) missing(index, kind)
-  if (scene >= 0 && !reader?.sceneKinds3D) missing(scene, 'scene3D')
+  for (const { kind, index } of files)
+    if (!reader?.sceneKinds3D?.[kind] && !reader?.figureKinds3D?.[kind]) missing(index, kind)
   if (!models) return problems
   const baker = await beside<Baker>(cwd, package3D, 'bake')
   const read = reader?.readModel3D

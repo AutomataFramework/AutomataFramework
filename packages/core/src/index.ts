@@ -3,6 +3,8 @@ import { type Content, type LoadOptions, type Read, loadGame as loadWith } from 
 import { episodesSchema } from './rules/episodes.ts'
 import { controlsKind } from './input/control-bindings-schema.ts'
 import { rulesKind, rulesSchema } from './rules/schema.ts'
+import { sound } from './audio/sound.ts'
+export { sound, type SoundFile } from './audio/sound.ts'
 import { palette } from './kinds/palette.ts'
 import { pipelines } from './pipelines/schema.ts'
 export type { PipelineManifest } from './pipelines/types.ts'
@@ -95,6 +97,7 @@ export type { Content, Entry, LoadOptions, Read } from './content/load-game-cont
 export const coreKinds = {
   manifest: manifestKind,
   palette,
+  sound,
   pipelines,
   messages: messagesKind,
   messageNotes,

@@ -1,1 +1,1 @@
-export { sectorsKinds3D } from '@automataframework/3d/scene'
+export { sectorsKinds3D, blueprint3D } from '@automataframework/3d/scene'

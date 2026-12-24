@@ -1,0 +1,34 @@
+{
+  "format": 1,
+  "id": "quay-lantern",
+  "uid": "uid://0l6nu8tf2e5op",
+  "kind": "prop3D",
+  "model": "lantern-frame",
+  "materials": {
+    "handle": "brass"
+  },
+  "collider": {
+    "shape": "box",
+    "size3D": {
+      "x": 0.3,
+      "y": 0.5,
+      "z": 0.3
+    }
+  },
+  "sockets": [
+    {
+      "id": "flame",
+      "position3D": {
+        "x": 0,
+        "y": 0.18,
+        "z": 0
+      },
+      "rotation3D": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 1
+      }
+    }
+  ]
+}

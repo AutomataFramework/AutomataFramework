@@ -1,19 +1,41 @@
 {
+  "format": 1,
   "id": "stairs",
-  "snaps": ["edge", "opening"],
-  "parameters": { "depth": { "min": 0.05, "neutral": 0.3, "max": 0.4 } },
+  "uid": "uid://aehlmff6ks5j6",
+  "kind": "blueprint3D",
+  "snaps": [
+    "edge",
+    "opening"
+  ],
+  "parameters": {
+    "depth": {
+      "min": 0.05,
+      "neutral": 0.3,
+      "max": 0.4
+    }
+  },
   "body": [
     {
+      "id": "node-1",
       "kind": "repeat",
       "name": "i",
       "count": 6,
       "body": [
         {
+          "id": "node-1",
           "kind": "box",
           "material": "stone",
-          "size3D": ["span", 0.12, "depth"],
-          "position3D": [0, "i*.15+.06", "(5.5-i)*depth"],
-          "tag": "structural"
+          "tag": "structural",
+          "size3D": [
+            "span",
+            0.12,
+            "depth"
+          ],
+          "position3D": [
+            0,
+            "i*.15+.06",
+            "(5.5-i)*depth"
+          ]
         }
       ]
     }

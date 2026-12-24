@@ -1,19 +1,40 @@
 {
+  "format": 1,
   "id": "mullions",
-  "snaps": ["opening"],
-  "parameters": { "depth": { "min": 0.05, "neutral": 0.06, "max": 0.4 } },
+  "uid": "uid://0b0e3s3d7899p",
+  "kind": "blueprint3D",
+  "snaps": [
+    "opening"
+  ],
+  "parameters": {
+    "depth": {
+      "min": 0.05,
+      "neutral": 0.06,
+      "max": 0.4
+    }
+  },
   "body": [
     {
+      "id": "node-1",
       "kind": "repeat",
       "name": "i",
       "count": 3,
       "body": [
         {
+          "id": "node-1",
           "kind": "box",
           "material": "brass",
-          "size3D": [0.04, "height", "depth"],
-          "position3D": ["span*(i-1)/4", "height/2", "depth/2"],
-          "tag": "detail"
+          "tag": "detail",
+          "size3D": [
+            0.04,
+            "height",
+            "depth"
+          ],
+          "position3D": [
+            "span*(i-1)/4",
+            "height/2",
+            "depth/2"
+          ]
         }
       ]
     }

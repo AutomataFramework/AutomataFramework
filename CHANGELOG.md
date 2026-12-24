@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### A-17a · Props, sounds and blueprint3D kits
+
+- Describe a model, material slots, a collider and sockets in a `prop3D` file. A `sound` file links a recording to gain, pitch spread, distance, bus and loop settings.
+- All 21 kits now use `blueprint3D` format 1. Run `automata check --write` to upgrade listed kits. Existing blueprint objects still compile.
+
+<!-- Public API: 0c92e17c0de1d7ccc6db38801146e55d0ed7b47f2d6d00ed759068f400c0c98a -->
+
 ### A-23 · Executable render graph on RenderOwner
 
 - Build a 3D render graph with named scene, compute and screen passes. Inspect each pass’s draw counts and timings or draw a view into a supplied texture. Games still use their existing pipelines.

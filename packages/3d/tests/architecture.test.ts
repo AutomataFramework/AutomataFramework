@@ -50,6 +50,7 @@ const sceneParts = new Set([
   'geometry',
   'glb',
   'models',
+  'blueprints',
   'scene',
   'rig',
   'pose',

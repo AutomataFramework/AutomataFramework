@@ -6,6 +6,16 @@ The built-in `automata` look uses a whole-pixel grid, one-pixel ink, five light 
 
 Get `stage` with `renderer.shared(render3D)`. Use `stage.look('plain')` or `stage.look('automata')` to switch between the built-in looks.
 
+## Props and kits
+
+A [prop](../../docs/examples/prop3D.json) names a model asset. Its `materials` map assigns a `material3D`
+file id to each model slot you want to change. Supply that kind in your game when you use the map.
+The optional collider is a box or sphere. Each socket has an id, a local position in metres and an
+optional unit quaternion for rotation.
+
+`module3D` registers props and [kit blueprints](../build-3d/README.md#kit-blueprints).
+Import `sceneKinds3D` from `@automataframework/3d/scene` to check these files without a graphics device.
+
 ## Pose and clip files
 
 `figureKinds3D` in `@automataframework/3d/scene` includes [pose3D](../../docs/examples/pose3D.json) and

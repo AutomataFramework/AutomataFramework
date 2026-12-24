@@ -24,7 +24,8 @@ import { type Dice, forAll } from '../packages/core/tests/lib/property.ts'
 import { filesOf, kindOf } from './lib/content-files.ts'
 import { contentKinds } from './lib/content-kinds.ts'
 
-const kinds = projectKinds(contentKinds)
+// A game can supply a material kind until the framework publishes its material files.
+const kinds = projectKinds(contentKinds, { material3D: { type: 'object' } })
 /** The kinds whose files are known by their place. */
 const places: Record<string, string> = {
   manifest: 'automata.json',
@@ -218,14 +219,14 @@ function linkedGame(name: string) {
   const files = new Map<string, Json>()
   const content: Json[] = []
   const assets: Json[] = []
-  const add = (kind: string, id: string) => {
+  const add = (kind: string, id: string, asset = false) => {
     const uid = firstUid(kind, id)
     const path = 'content/' + id + '.json'
-    if (!kinds.has(kind)) {
+    if (asset || !kinds.has(kind)) {
       assets.push({ id, uid, kind, path: 'assets/' + id })
       return
     }
-    const sample = values.get(kind)![0]!
+    const sample = kind === 'material3D' ? { format: 1, kind } : values.get(kind)![0]!
     files.set(path, canonicalize(kinds.get(kind)!, { ...(sample as object), id, uid }))
     content.push({ id, uid, kind, path })
   }
@@ -250,7 +251,7 @@ function linkedGame(name: string) {
     const missing = referenceGraph(files, kinds).edges.find((edge) => !edge.found)
     if (!missing) break
     if (files.has('content/' + missing.id + '.json')) throw Error('Conflicting sample id ' + missing.id)
-    add(missing.kind, missing.id)
+    add(missing.kind, missing.id, missing.kind === 'sound')
     top()
   }
   return files

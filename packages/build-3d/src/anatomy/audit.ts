@@ -10,6 +10,7 @@ import {
   type Vector3D,
   type Result,
 } from '@automataframework/core'
+import type { Blueprint3D } from '../kits/schema.ts'
 import { kitLibrary3D, packAnatomy3D, type Groups3D } from './kits/pack.ts'
 import type { CompiledSectors3D } from '../plan-compile/check.ts'
 const epsilon = 1e-7
@@ -147,7 +148,7 @@ export function checkedAnatomy3D(
   plan: CompiledSectors3D,
   file: string,
   pictures?: Record<string, string>,
-  kits?: ReturnType<typeof kitLibrary3D> | (() => ReturnType<typeof kitLibrary3D>),
+  kits?: Blueprint3D[] | (() => Blueprint3D[]),
 ): Result<ReturnType<typeof packAnatomy3D>> {
   try {
     const value = packAnatomy3D(plan, pictures, typeof kits === 'function' ? kits() : kits)
@@ -202,7 +203,7 @@ export const anatomyList = {
 }
 
 type PlanInput = {
-  kits?: ReturnType<typeof kitLibrary3D>
+  kits?: Blueprint3D[]
   entry: { id: string; path: string }
   plan: CompiledSectors3D
   pictures?: Record<string, string>

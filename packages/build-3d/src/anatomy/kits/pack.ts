@@ -2,7 +2,7 @@ import { normalize3D, cross3D, dot3D, subtract3D, type Vector3D } from '@automat
 import { readFileSync, readdirSync, lstatSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 import type { CompiledSectors3D } from '../../plan-compile/check.ts'
-import { blueprintSchema3D } from '../../kits/schema.ts'
+import { blueprintSchema3D, type Blueprint3D } from '../../kits/schema.ts'
 import { compileBlueprint3D } from '../../kits/compile.ts'
 import { measureSpan3D } from '../span.ts'
 import { writeShell } from '../../surfaces/write.ts'
@@ -39,7 +39,11 @@ export function kitLibrary3D(cwd?: string) {
   return kits
 }
 export type Groups3D = ReturnType<typeof compileBlueprint3D>
-export function packAnatomy3D(plan: CompiledSectors3D, pictures: Record<string, string> = {}, kits = kitLibrary3D()) {
+export function packAnatomy3D(
+  plan: CompiledSectors3D,
+  pictures: Record<string, string> = {},
+  kits: Blueprint3D[] = kitLibrary3D(),
+) {
   const { owners, spans: shell } = surfaceSpans3D(plan)
   let owner = Object.keys(owners).length
   const spans: Parameters<typeof writeShell>[0] = decalSpans3D(plan, owners, pictures)

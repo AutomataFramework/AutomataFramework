@@ -60,7 +60,7 @@ test('module3D registers content, isolates renderers and resets moving contacts 
     },
   })
   const { plan } = await engineFor(source).build({ content: null })
-  for (const kind of ['scene3D', 'figure3D', 'sectors3D', 'look3D', 'cameras3D'])
+  for (const kind of ['scene3D', 'figure3D', 'sectors3D', 'prop3D', 'blueprint3D', 'look3D', 'cameras3D'])
     expect(plan.kinds.has(kind)).toBe(true)
   const own = createSimulationHost()
   const open = () =>

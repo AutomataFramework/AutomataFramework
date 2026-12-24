@@ -66,9 +66,14 @@ const walk = (simulation: Simulation, ticks: number) => {
   for (let tick = 0; tick < ticks; tick++) step(simulation, right)
 }
 
-const moveSecondCoin: Edit = (text) => text.replace('"x": 260, "y": 140', '"x": 100, "y": 100')
+/** Puts what a scene file has at `from` at `to`, whatever the layout of the file. */
+const move =
+  (from: object, to: object): Edit =>
+  (text) =>
+    JSON.stringify(JSON.parse(text)).replace(JSON.stringify(from), JSON.stringify(to))
+const moveSecondCoin = move({ x: 260, y: 140 }, { x: 100, y: 100 })
 const renameAction: Edit = (text) => text.replace('"label": "', '"label": "x')
-const moveCoin: Edit = (text) => text.replace('"x": 260, "y": 20', '"x": 200, "y": 90')
+const moveCoin = move({ x: 260, y: 20 }, { x: 200, y: 90 })
 
 /** Walks right for 30 ticks, takes the edit between two ticks, and walks on. */
 async function playWithEdit(edit: Edit) {
@@ -127,7 +132,7 @@ test("a saved edit of the 3D starter's scene file moves the live coin, as the sh
   const simulation = simulationOf(host)!
   expect(findSubject(simulation, 'yard.coin')?.place).toEqual({ x: 0.33, y: 0, z: -2.08 })
 
-  const edited = (await text('content/yard.json')).replace('"x": 0.33, "y": 0, "z": -2.08', '"x": 2, "y": 0, "z": -1')
+  const edited = move({ x: 0.33, y: 0, z: -2.08 }, { x: 2, y: 0, z: -1 })(await text('content/yard.json'))
   expect(replaceContent('yard', edited, host).ok).toBe(true)
   runReload(game, state, takeReloaded(host))
   expect(simulation.shared(deepYard)).toMatchObject({

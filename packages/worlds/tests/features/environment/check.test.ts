@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test'
 import { mkdtempSync, mkdirSync, writeFileSync, symlinkSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { main } from '../../../../tools/src/commands/registry.ts'
+import { cli } from '../../../../tools/tests/lib/tools.ts'
 import { manifest } from '../../../../3d/tests/lib/blockout/game.ts'
 import { glb } from '../../../../3d/tests/lib/glb.ts'
 import { harbour } from '../../fixtures/harbour/harbour.ts'
@@ -20,8 +20,8 @@ async function check(data: unknown, installed = true) {
     writeFileSync(join(folder, 'tree.glb'), glb())
     writeFileSync(join(folder, 'automata.json'), JSON.stringify({ ...manifest, content: [entry], assets }, null, 2))
     writeFileSync(join(folder, entry.path), JSON.stringify(data, null, 2))
-    const lines: string[] = []
-    const status = await main(['check'], { cwd, env: {}, say: (line) => lines.push(line) })
+    const { code: status, said } = await cli(cwd, ['check'])
+    const lines = said.split('\n')
     return { status, lines }
   } finally {
     rmSync(cwd, { recursive: true, force: true })

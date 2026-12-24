@@ -32,19 +32,22 @@ const region = zod.discriminatedUnion('shape', [
     radius: field(zod.number().positive(), { label: 'Radius', unit: 'metre' }),
   }),
 ])
+const notes = {
+  position3D: { label: 'Position', unit: 'metre', control: 'vector3D' },
+  rotation3D: { label: 'Rotation', unitless: 'A quaternion of length 1', control: 'rotation3D' },
+  scale3D: { label: 'Scale', unitless: 'Times its own size', control: 'vector3D' },
+  visible: { label: 'Visible' },
+  tags: { label: 'Tags' },
+} as const
 function shape(schemas: Record<string, zod.ZodType>) {
-  const optional = Object.entries(schemas).map(([name, schema]) => [name, schema.optional()])
+  // In the order of their names, so the packages beside a game never change how its scenes are written.
+  const optional = Object.entries(schemas)
+    .toSorted(([one], [other]) => (one < other ? -1 : 1))
+    .map(([name, schema]) => [name, schema.optional()])
   const components: zod.ZodType<Record<string, unknown>, Record<string, unknown>> = zod.strictObject(
     Object.fromEntries(optional),
   )
-  const fields = {
-    position3D: field(vector.optional(), { label: 'Position', unit: 'metre', control: 'vector3D' }),
-    rotation3D: field(rotation.optional(), {
-      label: 'Rotation',
-      unitless: 'A quaternion of length 1',
-      control: 'rotation3D',
-    }),
-    scale3D: field(scale.optional(), { label: 'Scale', unitless: 'Times its own size', control: 'vector3D' }),
+  const drawn = {
     model: field(
       zod
         .string()
@@ -54,18 +57,27 @@ function shape(schemas: Record<string, zod.ZodType>) {
     ),
     surface: field(zod.enum(['mesh', 'splat']).optional(), { label: 'Surface' }),
   }
-  const properties = {
-    visible: field(zod.boolean().optional(), { label: 'Visible' }),
-    tags: field(zod.array(zod.string()).optional(), { label: 'Tags' }),
-  }
-  const changes = zod.strictObject({ ...fields, ...properties, components: components.optional() })
+  // A change that leaves a field out keeps what the prefab says, so only an object of a scene has defaults.
+  const changes = zod.strictObject({
+    position3D: field(vector.optional(), notes.position3D),
+    rotation3D: field(rotation.optional(), notes.rotation3D),
+    scale3D: field(scale.optional(), notes.scale3D),
+    ...drawn,
+    visible: field(zod.boolean().optional(), notes.visible),
+    tags: field(zod.array(zod.string()).optional(), notes.tags),
+    components: components.optional(),
+  })
   const object = zod
     .strictObject({
       id: field(id, { label: 'Id' }),
       parent: field(id.optional(), { label: 'Parent' }),
-      ...fields,
+      position3D: field(vector.default({ x: 0, y: 0, z: 0 }), notes.position3D),
+      rotation3D: field(rotation.default({ x: 0, y: 0, z: 0, w: 1 }), notes.rotation3D),
+      scale3D: field(scale.default({ x: 1, y: 1, z: 1 }), notes.scale3D),
+      ...drawn,
       region: region.optional(),
-      ...properties,
+      visible: field(zod.boolean().default(true), notes.visible),
+      tags: field(zod.array(zod.string()).default([]), notes.tags),
       prefab: field(id.optional(), { label: 'Prefab' }),
       overrides: zod.record(zod.string(), changes).optional(),
       components: components.optional(),
@@ -86,7 +98,7 @@ function shape(schemas: Record<string, zod.ZodType>) {
   })
   return zod.strictObject({
     ...envelope('scene3D', 2, id),
-    prefabs: zod.record(id, zod.strictObject({ objects })).optional(),
+    prefabs: zod.record(id, zod.strictObject({ objects })).default({}),
     objects,
   })
 }

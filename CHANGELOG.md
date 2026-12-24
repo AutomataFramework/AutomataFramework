@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### A-14b · Give every content file one standard form
+
+- Run `automata check --write` once in each game and commit the result. `automata check` now fails on a content file that is not in the standard form, and names the first line that differs. The form is JSON with an indent of two spaces, fields in the order of the schema, the keys of a record sorted, lists in their own order, a list of numbers on one line, and a block of 32 by 32 tiles as 32 lines. A field that equals its default is left out, except inside `overrides`. A field the schema does not know is kept. Line ends that Git changed for Windows are no mistake.
+- A baked 3D room remembers the exact bytes of its plan. If `--write` changes a `sectors3D` file, run `automata environment build` again. The baked files keep the same content.
+- In code, `writeContent(kind, value)` gives the text of a file, and `canonicalFiles(texts, kinds)` the files of a whole game whose text changes. `canonicalize(kind, value)` gives the value without its defaults, and `contentHash(kind, value)` a hash that the layout of a file never changes. Every command that saves a content file writes this form.
+- An object read from a `scene3D` file now always has `position3D`, `rotation3D`, `scale3D`, `visible` and `tags`, and the scene has `prefabs`. `writeScene3D` leaves them out again when they are the defaults. Pass it your own scene kind as the second value if the scene has components.
+- `coreKinds.manifest` no longer fills in `orientations` and `fullscreen`, because writing one of them asks for the Home Screen files. `loadGame` still gives both values.
+- A kind's `upgrades` keys must be plain whole numbers, so `"01"` is refused. The first-visit language screen is now in the newest format too.
+
+<!-- Public API: 0b6db529414c932c6a4f5125a804d8ae9ef6523c41094a05942e85bb4e98809e -->
+
 ### A-14a · Give every record an id and every file a lasting name
 
 - Run `automata check --write` to save a game's older files in the newest formats. It gives each file a `uid`, its lasting name, in the file and in its row of `automata.json`. Files in `messages/` have none, and files under `public/built/` stay as the bake wrote them. Commit the result. A second run changes nothing, and two machines write the same bytes. Files you leave alone keep loading.

@@ -128,7 +128,10 @@ test('C12: words split only by area, with none at the top of messages/, are fine
 })
 
 test('C12: with words only in areas, a screen that names a word no area has is still refused', async () => {
-  const result = await cli(onlyAreas('dragon'), ['check'])
+  const dir = onlyAreas('dragon')
+  const lines = readFileSync(join(dir, 'public/screens/win.json'), 'utf8').split('\n')
+  const line = lines.findIndex((text) => text.includes('"dragon"')) + 1
+  const result = await cli(dir, ['check'])
   expect(result.code).toBe(1)
-  expect(result.said).toContain('public/screens/win.json, line 7: It names the word "dragon"')
+  expect(result.said).toContain('public/screens/win.json, line ' + line + ': It names the word "dragon"')
 })

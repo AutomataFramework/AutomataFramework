@@ -38,6 +38,27 @@ test('warn after 500, fail after 700 for every module', () => {
   expect(status('other/runtime', 701)).toBe('fail')
 })
 
+test("a starter's code and its content files each have a budget", () => {
+  const root = mkdtempSync(join(tmpdir(), 'modules-'))
+  const folder = join(root, 'packages/create-automata/template')
+  try {
+    for (const [path, lines] of [
+      ['src/main.ts', 300],
+      ['vite.config.ts', 100],
+      ['public/content/yard.json', 701],
+    ] as const) {
+      mkdirSync(join(folder, path, '..'), { recursive: true })
+      writeFileSync(join(folder, path), 'x\n'.repeat(lines))
+    }
+    expect(counts(root)).toEqual([
+      { name: 'create-automata/template', lines: 400, status: 'ok' },
+      { name: 'create-automata/template/public', lines: 701, status: 'fail' },
+    ])
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
 test('count the entire domain, separating styles and generated files', () => {
   const root = mkdtempSync(join(tmpdir(), 'modules-'))
   const folder = join(root, 'packages/game/src/play')

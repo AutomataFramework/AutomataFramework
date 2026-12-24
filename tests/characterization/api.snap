@@ -788,6 +788,8 @@
     "brightness",
     "buzz",
     "byType",
+    "canonicalFiles",
+    "canonicalize",
     "chance",
     "changeEach",
     "changeFields",
@@ -801,6 +803,7 @@
     "commandRunner",
     "conditionList",
     "content",
+    "contentHash",
     "contentSet",
     "contentValue",
     "controlsSchema",
@@ -1021,7 +1024,8 @@
     "wasPressed",
     "win",
     "withIds",
-    "withRunCommands"
+    "withRunCommands",
+    "writeContent"
   ],
   "@automataframework/core/browser": [
     "AudioState",

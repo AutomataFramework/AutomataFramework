@@ -41,12 +41,12 @@ export function waitSideways(asking: { get(): boolean; subscribe(listener: (on: 
 
 /** The shell's own "Pick your language" screen: the languages, each in its own words, and Go on. */
 const pickLanguage: Screen = {
-  format: 1,
+  format: 2,
   id: 'pick-language',
   kind: 'screen',
   title: 'pickLanguage',
   items: [
-    { type: 'list', from: 'languages' },
+    { type: 'list', id: 'languages', from: 'languages' },
     { type: 'button', id: 'go-on', label: 'goOn', does: 'language-picked', main: true },
   ],
 }

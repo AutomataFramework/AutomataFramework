@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test'
 import { mkdtempSync, mkdirSync, writeFileSync, symlinkSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { main } from '../../../../tools/src/commands/registry.ts'
+import { cli } from '../../../../tools/tests/lib/tools.ts'
 import { manifest } from '../../lib/blockout/game.ts'
 import { glb } from '../../lib/glb.ts'
 
@@ -26,8 +26,8 @@ for (const scenario of ['missing', 'broken', 'valid', '2D', '2D with reader']) {
         const bytes = glb()
         writeFileSync(join(folder, asset.path), scenario === 'broken' ? bytes.subarray(0, 20) : bytes)
       }
-      const lines: string[] = []
-      const status = await main(['check'], { cwd, env: {}, say: (line) => lines.push(line) })
+      const { code: status, said } = await cli(cwd, ['check'])
+      const lines = said.split('\n')
       if (flat || scenario === 'valid') {
         expect(status).toBe(0)
         expect(lines).toEqual(success)

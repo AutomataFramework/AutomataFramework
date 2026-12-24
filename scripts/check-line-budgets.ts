@@ -49,7 +49,10 @@ export function counts(root: string) {
     for (const entry of new Bun.Glob(pattern + '/**/*.{ts,svelte,js,json,html,yml,css}').scanSync({ cwd: folder })) {
       const path = entry.replaceAll('\\', '/')
       if (/(^|\/)(dist|node_modules)\//.test(path)) continue
-      const part = path.startsWith('src/') ? owner(name, path.slice(4), order) : path.split('/')[0]
+      // A starter's content files are a part of their own, beside its code.
+      const part = path.startsWith('src/')
+        ? owner(name, path.slice(4), order)
+        : /^[^/]+(\/public(?=\/))?/.exec(path)![0]
       const separate = path.endsWith('.css') ? ' (CSS)' : /(^|[/.])generated[/.]/.test(path) ? ' (generated)' : ''
       const key = name + '/' + part + separate
       const text = readFileSync(join(folder, path), 'utf8')

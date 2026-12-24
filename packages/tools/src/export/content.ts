@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { type LoadedManifest, coreKinds, kindsOf, readContent } from '@automataframework/core'
+import { type Manifest, coreKinds, kindsOf, readContent } from '@automataframework/core'
 import { z } from 'zod'
 import { fail, ok } from '../lib/result.ts'
 import { extensionsFor } from '../check-content/packages/extensions.ts'
@@ -21,7 +21,7 @@ export const content = {
   async run(_input: object, io: Io) {
     // The game's code is not run: its own kinds are files it lists, the framework's come from core and the shell.
     const read = (path: string): unknown => JSON.parse(readFileSync(join(io.cwd, 'public', path), 'utf8')) as unknown
-    let manifest: LoadedManifest | undefined
+    let manifest: Manifest | undefined
     try {
       const checked = readContent(coreKinds.manifest, read('automata.json'), { file: 'automata.json' })
       if (checked.ok) manifest = checked.value

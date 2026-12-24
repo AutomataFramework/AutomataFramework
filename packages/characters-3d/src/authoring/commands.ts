@@ -3,7 +3,7 @@ import { authorFigure3D, authorRecord3D } from './author.ts'
 import { randomUUID } from 'node:crypto'
 import { mkdirSync, renameSync, writeFileSync, rmSync, readFileSync, realpathSync, statSync } from 'node:fs'
 import { isAbsolute, join, relative, resolve, sep } from 'node:path'
-import { parseJson, type Manifest, type Problem, type Result } from '@automataframework/core'
+import { canonicalFiles, parseJson, type Manifest, type Problem, type Result } from '@automataframework/core'
 import { z } from 'zod'
 import { baseSchema3D, controlLimits3D } from '../recipe/controls.ts'
 import { validateAppearance3D } from '../recipe/palette.ts'
@@ -177,7 +177,10 @@ export function authorGame3D(io: Io, id?: string): Result<null> {
       save(built, name + '.json', JSON.stringify(mesh, null, 2) + '\n')
       io.say('Authored ' + name + '.')
     }
-    if (changed) save(folder, file, JSON.stringify(manifest, null, 2) + '\n')
+    if (changed) {
+      const text = JSON.stringify(manifest)
+      save(folder, file, canonicalFiles({ [file]: text }, {})[file] ?? text)
+    }
     return { ok: true, value: null }
   } catch {
     return { ok: false, problems: [failure(file, 'Check the recipe ids and writable output paths in public.')] }

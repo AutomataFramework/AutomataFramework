@@ -78,7 +78,7 @@ test('a kind explains its own findings, and a step at its newest format is refus
   })
   expect(() => contentValue(own, { turn: 3, id: 'gate', kind: 'door' })).toThrow('Written as 3. Turn less.')
   expect(() => kind({ ...door, format: 2 })).toThrow('"door" has a step from format 2, but its newest is 2.')
-  for (const from of ['0', '-1', '1.5', 'one', '3', '1e999'])
+  for (const from of ['0', '-1', '1.5', 'one', '3', '1e999', '01', '2.0', ' 2', '2e0'])
     expect(() => kind({ ...door, upgrades: { ...door.upgrades, [from]: (file: unknown) => file } })).toThrow(
       `"door" has a step from format ${from}, but its newest is 3.`,
     )

@@ -1,5 +1,5 @@
 import type { BakeRequest } from '../check-models/bake.ts'
-import { saveUpgrades } from './save-upgrades.ts'
+import { formProblems, saveStandardForm } from './standard-form.ts'
 import { scenesFor, coreText } from '../check-models/models.ts'
 import type { KindMap } from '../check-models/read-model.ts'
 import { beside } from '../lib/beside.ts'
@@ -133,17 +133,21 @@ export const check = {
       .boolean()
       .optional()
       .describe('Put back any skill that was changed or is missing, and record which traits need others.'),
-    write: z.boolean().optional().describe('Save files of an older format in the newest one, each with its uid.'),
+    write: z
+      .boolean()
+      .optional()
+      .describe('Save every content file in the newest format and the standard form, each with its uid.'),
   }),
   async run(input: { fix?: boolean | undefined; write?: boolean | undefined }, io: Io) {
     let gated = await gate(io.cwd)
-    if (input.write && saveUpgrades(io.cwd, gated.kinds, io.say)) gated = await gate(io.cwd)
+    if (input.write && saveStandardForm(io.cwd, gated.kinds, io.say)) gated = await gate(io.cwd)
     const files = gated.manifest ? contentFiles(io.cwd, gated.manifest) : []
     const manifestText = gated.manifest ? readFileSync(join(io.cwd, 'public/automata.json'), 'utf8') : ''
     const words = playerWords(io.env)
     const problems = [
       ...gated.problems.map(words.schema),
       ...gated.keys.map(keyProblem),
+      ...(gated.manifest ? formProblems(io.cwd, gated.kinds) : []),
       ...(gated.manifest ? layoutProblems(manifestText, gated.manifest.content) : []),
       ...(gated.manifest ? shapelessProblems(manifestText, gated.manifest, new Set(Object.keys(gated.kinds))) : []),
       ...(gated.manifest ? homeScreenProblems(io.cwd, manifestText) : []),

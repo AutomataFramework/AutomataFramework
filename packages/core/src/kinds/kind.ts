@@ -25,7 +25,7 @@ export function kind<Value>(definition: ContentKind<Value>): ContentKind<Value> 
     throw new Error(`The format of "${definition.name}" must be a positive integer.`)
   for (const from of Object.keys(definition.upgrades ?? {})) {
     const older = Number(from)
-    if (!Number.isSafeInteger(older) || older < 1 || older >= definition.format)
+    if (String(older) !== from || !Number.isSafeInteger(older) || older < 1 || older >= definition.format)
       throw new Error(`"${definition.name}" has a step from format ${from}, but its newest is ${definition.format}.`)
   }
   return Object.freeze({

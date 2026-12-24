@@ -2,28 +2,11 @@ import { type Batch3D, clothGLSL3D, clothWGSL3D } from '../../index.ts'
 import { boneRowsGLSL, boneRowsWGSL } from '../../gpu.ts'
 import { gradeGLSL, gradeWGSL } from '../light/atmosphere.ts'
 import { irradianceAt3D, type LightField3D } from '../../index.ts'
-import { cross3D, dot3D, type Vector3D } from '@automataframework/core'
+import { modelColumn, lightingGLSL, lightingWGSL } from '../../figure-draw/render/shared.ts'
+import type { Vector3D } from '@automataframework/core'
 import { resultGLSL, type Shader3D, uniforms3D } from '../scene/scene.ts'
 import { daylight3D, type VintageSettings3D } from '../settings/settings.ts'
 
-// Recover each model column from clip coordinates, including off-centre lenses.
-function modelColumn(projection: Float32Array, uniforms: Float32Array, column: number) {
-  const row = (i: number) => ({ x: projection[i]!, y: projection[i + 4]!, z: projection[i + 8]! })
-  const depth = projection[3] || projection[7] || projection[11] ? 3 : 2
-  const a = row(0),
-    b = row(1),
-    c = row(depth)
-  const x = cross3D(b, c),
-    y = cross3D(c, a),
-    z = cross3D(a, b)
-  const delta = (i: number) => uniforms[column + i]! - (column === 12 ? projection[12 + i]! : 0)
-  const component = (key: keyof Vector3D) =>
-    (x[key] * delta(0) + y[key] * delta(1) + z[key] * delta(depth)) / (dot3D(a, x) || 1)
-  return { x: component('x'), y: component('y'), z: component('z') }
-}
-export function origin3D(projection: Float32Array, { uniforms, joints }: Batch3D) {
-  return joints ? { x: joints[3]!, y: joints[7]!, z: joints[11]! } : modelColumn(projection, uniforms, 12)
-}
 export function probe3D(field: LightField3D | undefined, position: Vector3D, normal: Vector3D, key: string) {
   if (!field) return Array<number>(3).fill(0.62 + normal.y * 0.12)
   return irradianceAt3D(field, position, normal, field.sunKeys.includes(key) ? key : field.sunKeys[0]!).map(
@@ -73,11 +56,9 @@ mat4 skinMatrix(out vec3 offset){
 out vec3 world; out vec3 axis;`
 export const figureGLSL = `${gradeGLSL}
 in vec3 world; in vec3 axis;
-vec3 lighting(){
- vec3 n=axis/max(length(axis),0.000001);
+${lightingGLSL(`
  vec3 ambient=d[n.x<0.?12:11].rgb*n.x*n.x+d[n.y<0.?14:13].rgb*n.y*n.y+d[n.z<0.?16:15].rgb*n.z*n.z;
- return illuminate(world,n,ambient*d[10].rgb,d[7].x)+d[7].y;
-}`
+ return illuminate(world,n,ambient*d[10].rgb,d[7].x)+d[7].y;`)}`
 export const skinWGSL = `${gradeWGSL}
 ${boneRowsWGSL(0, 6)}
 struct Skin { matrix:mat4x4f, delta:vec3f }
@@ -91,11 +72,9 @@ fn skinMatrix(indices:vec4f,weights:vec4f,particles:vec4f,influence:vec4f)->Skin
  m[3].w=1.;
  return Skin(transpose(m),delta);
 }
-fn lighting(world:vec3f,axis:vec3f)->vec3f{
- let n=axis/max(length(axis),0.000001);
+${lightingWGSL(`
  let ambient=d[select(11,12,n.x<0.)].rgb*n.x*n.x+d[select(13,14,n.y<0.)].rgb*n.y*n.y+d[select(15,16,n.z<0.)].rgb*n.z*n.z;
- return illuminate(world,n,ambient*d[10].rgb,d[7].x)+d[7].y;
-}`
+ return illuminate(world,n,ambient*d[10].rgb,d[7].x)+d[7].y;`)}`
 export const skinInputs3D = `@location(5) indices:vec4f,@location(6) weights:vec4f,@location(7) particles:vec4f,@location(8) influence:vec4f`
 export const mesh3D: Shader3D = {
   layout: { widths: [3, 3, 2, 3, 2, 4, 4, 4, 4] },

@@ -60,7 +60,7 @@ function drawData(source: ShaderSource, power: number) {
   }
   return draw
 }
-function bindings(owner: RenderOwner) {
+export function bindings(owner: RenderOwner) {
   const solid = (values: number[]) => picture(owner, 'texture', repeat(values, 16))
   const records = (values: number[]) => picture(owner, 'records', repeat(values, 64 / values.length), true)
   const boneRows = new Float32Array(128 * 12)
@@ -88,7 +88,7 @@ function bindings(owner: RenderOwner) {
     offsets: records([0, 0, 0.1, 0]),
   }
 }
-function lamps(limit: number) {
+export function lamps(limit: number) {
   const lights = new Float32Array(565 * 4)
   lights.set([-0.6, 0, 0.8, 1, 0.55, 0.4, 0.3, 0, 2, 4, 0, 0, 1, 4, 2, 0])
   lights.set(identity, 16)

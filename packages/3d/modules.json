@@ -37,6 +37,7 @@
   "motion",
   "draw",
   "figure-draw",
+  "figure-draw/render",
   "stage",
   "module",
   "vintage/settings",

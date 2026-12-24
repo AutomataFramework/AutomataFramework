@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### A-22a ? Share figure drawing across 3D looks
+
+- Custom shaders now receive each object's own uniform arrays when several objects share a material. This keeps each figure's bone rows separate.
+- Vintage and Modern share their splat detail settings and cloth bindings. Existing games keep their current draw path and settings.
+
+<!-- Public API: 859c3c4b46897fe7de45e2e0b5bbcef4bdda2c72148db6365dce8ab5fe06b6c4 -->
+
 ### A-22 — Draw 2D games on the shared render owner
 
 - Keep using `module2D()` and the same drawing calls. The stage now uses the canvas’s render owner on WebGPU and WebGL2. It draws consecutive sprites from the same atlas together, preserving the order of sprites, shapes and words.

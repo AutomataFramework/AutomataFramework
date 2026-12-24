@@ -9,7 +9,8 @@ import {
   vintageMaterials3D,
 } from '../../src/vintage.ts'
 import { resources3D, mip3D } from '../../src/vintage/materials/resources.ts'
-import { figures3D, splatLod3D } from '../../src/vintage/figures/splats.ts'
+import { splatLod3D } from '../../src/figure-draw/render/shared.ts'
+import { figures3D } from '../../src/vintage/figures/splats.ts'
 import { probe3D } from '../../src/vintage/figures/mesh.ts'
 import { farToNear3D } from '../../src/vintage/figures/order.ts'
 test('Vintage preserves aspect on a 360 short side with natural colour and bloom', () => {

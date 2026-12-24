@@ -1,3 +1,5 @@
+import { rasterBackend3D } from '../../lib/reference-backend.ts'
+import { sharedFigures } from './shared.ts'
 import { playFixture } from '../../lib/play.ts'
 
 import { compare } from '../../lib/fixture.ts'
@@ -11,13 +13,13 @@ WebGL2RenderingContext.prototype.getExtension = new Proxy(previous, {
     return Reflect.apply(target, receiver, args)
   },
 })
-async function open() {
+async function open(hardware: boolean) {
   const time: { ticks: number; crate?: number } = { ticks: 0 }
   const stage = await playFixture(scene(time), { manifest: settings })
   stage.pause()
   stage.limitPixelRatio(1)
   stage.fit(320, 180)
-  const expected = await reference(async (path) => (await fetch(path)).blob())
+  const expected = await reference(async (path) => (await fetch(path)).blob(), rasterBackend3D(hardware))
   return async (ticks: number, crate?: number) => {
     time.ticks = ticks
     if (crate) time.crate = crate
@@ -38,8 +40,9 @@ async function open() {
 }
 const games: Awaited<ReturnType<typeof open>>[] = []
 const figures = {
-  async start() {
-    games.push(await open())
+  shared: sharedFigures,
+  async start(hardware: boolean) {
+    games.push(await open(hardware))
   },
   draw(index: number, ticks: number, crate?: number) {
     return games[index]!(ticks, crate)

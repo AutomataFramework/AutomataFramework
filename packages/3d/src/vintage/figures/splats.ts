@@ -1,10 +1,11 @@
+import { origin3D, splatLod3D } from '../../figure-draw/render/shared.ts'
 import { type Batch3D, isFigureBatch3D, derived3D } from '../../index.ts'
-import { clamp, length3D } from '@automataframework/core'
+import { length3D } from '@automataframework/core'
 import type { DrawList3D } from '../../index.ts'
 import type { VintageSettings3D } from '../settings/settings.ts'
 import { still3D, type Vertices3D } from '../materials/resources.ts'
 import { resultGLSL, type Shader3D, type Command3D } from '../scene/scene.ts'
-import { figureGLSL, skinGLSL, skinWGSL, skinInputs3D, mesh3D, origin3D, figureData3D } from './mesh.ts'
+import { figureGLSL, skinGLSL, skinWGSL, skinInputs3D, mesh3D, figureData3D } from './mesh.ts'
 
 // Project the three covariance axes through the perspective divide. A small
 // pixel footprint keeps grazing ellipses from disappearing between samples.
@@ -94,13 +95,6 @@ export const splat3D: Shader3D = {
    if(faded(point.position)||dot(point.local,point.local)>1.||coverage*point.pigment.a<0.08){discard;}
    return Result(vec4f(grade(lighting(point.world,point.axis)*point.pigment.rgb,point.world),d[10].w),u32(d[8].w));
  }`,
-}
-export function splatLod3D(pixels: number, count: number, lod: VintageSettings3D['splatLod'], regional = false) {
-  const distance = clamp((lod.nearPixels - pixels) / Math.max(1, lod.nearPixels - lod.farPixels))
-  const keepRatio = 1 / Math.max(1, 1 + distance * (lod.farStride - 1))
-  const density = regional ? 1 : clamp(Math.sqrt(20000 / count), 0.8, 1)
-  const scale = (regional ? 1 : lod.nearScale) * Math.sqrt(1 / keepRatio) * (1 + 0.14 * distance) * density
-  return { keepRatio, scale }
 }
 function interleave({ vertices, skin }: Batch3D['geometry'], splat: boolean, cloth?: Float32Array) {
   const width = splat ? 16 : 11,

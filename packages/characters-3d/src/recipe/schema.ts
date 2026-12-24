@@ -1,15 +1,10 @@
 import {
   type FieldChange,
-  type ContentKind,
-  type Explanation,
-  type Path,
-  type Problem,
   changeEach,
   changeFields,
   envelope,
   field,
-  parseJson,
-  readContent,
+  kind,
   recordId,
   uniqueIds,
   withIds,
@@ -56,7 +51,15 @@ export const recipeSchema3D = z.strictObject({
     z
       .union([
         z.enum(['custom', 'resurrect64']),
-        z.strictObject({ palette: field(z.string().min(1), { label: 'Palette file' }) }),
+        z.strictObject({
+          palette: z.union([
+            field(
+              id.refine((name) => name !== 'resurrect64'),
+              { label: 'Palette', reference: 'palette' },
+            ),
+            field(z.string().min(1), { label: 'Palette file' }),
+          ]),
+        }),
       ])
       .default('custom'),
     { label: 'Colours' },
@@ -65,24 +68,42 @@ export const recipeSchema3D = z.strictObject({
   outfit,
   hair,
 })
+export const appearanceFileSchema = recipeSchema3D.extend({
+  outfit: z.union([outfit, field(id, { label: 'Outfit', reference: 'outfit3D' })]),
+  hair: z.union([hair, field(id, { label: 'Hair', reference: 'hair3D' })]),
+})
+export type AppearanceFile3D = z.output<typeof appearanceFileSchema>
 export type Appearance3D = z.output<typeof recipeSchema3D>
-type Recipe = z.input<typeof recipeSchema3D>
+type Recipe = z.input<typeof appearanceFileSchema>
 /** A recipe as code may write it. Format 2 had a second name for the Resurrect 64 palette. */
 export type AppearanceInput3D =
   Recipe | (Omit<Recipe, 'format' | 'colours'> & { format: 2; colours?: Recipe['colours'] | 'automata' })
 
-const byKind = ({ kind }: Readonly<Record<string, unknown>>) => String(kind)
-const recipeRecords = (trims: FieldChange, stations: FieldChange, pieces: FieldChange) =>
-  changeFields({
-    outfit: changeEach(changeFields({ trims, panels: changeEach(changeFields({ along: stations })) })),
-    hair: changeFields({ pieces }),
-  })
-export const nameRecords = recipeRecords(withIds(byKind), withIds('station'), withIds('piece'))
+const byKind = ({ kind: name }: Readonly<Record<string, unknown>>) => String(name)
+const garments = (trims: FieldChange, stations: FieldChange) =>
+  changeEach(changeFields({ trims, panels: changeEach(changeFields({ along: stations })) }))
+const nameGarments = garments(withIds(byKind), withIds('station'))
+const namePieces = changeFields({ pieces: withIds('piece') })
+export const nameRecords = changeFields({ outfit: nameGarments, hair: namePieces })
+export const outfit3D = kind({
+  name: 'outfit3D',
+  format: 2,
+  path: 'content/{id}.json',
+  schema: z.strictObject({ ...envelope('outfit3D', 2, id), garments: outfit }),
+  upgrades: { 1: changeFields({ garments: nameGarments }) },
+})
+export const hair3D = kind({
+  name: 'hair3D',
+  format: 2,
+  path: 'content/{id}.json',
+  schema: z.strictObject({ ...hair.shape, ...envelope('hair3D', 2, id) }),
+  upgrades: { 1: namePieces },
+})
 const dropIds = changeEach((record) => {
   const { id: _id, ...rest } = record as { id: string }
   return rest
 })
-const withoutIds = recipeRecords(dropIds, dropIds, dropIds)
+const withoutIds = changeFields({ outfit: garments(dropIds, dropIds), hair: changeFields({ pieces: dropIds }) })
 /** What a figure is made from, as format 2 wrote it. Names change no figure, so a figure of any format stays valid. */
 export const madeFrom = ({ uid: _uid, ...recipe }: Appearance3D) =>
   withoutIds({ ...recipe, format: 2 }) as Omit<Recipe, 'uid'>
@@ -150,62 +171,4 @@ export function defaultAppearance3D(base: Base3D): Appearance3D {
     },
   })
   return recipeSchema3D.parse(recipe)
-}
-
-type Finding = Problem & { path: Path }
-type Validation = { ok: true; value: Appearance3D } | { ok: false; problems: Finding[] }
-
-/** Format 1 had one garment, which nothing can turn into an outfit. */
-export const withoutOutfit = ({ path }: z.core.$ZodIssue, file: unknown): Explanation | undefined =>
-  path[0] === 'format' && (file as { format?: unknown }).format === 1
-    ? { message: 'Use format 2 and replace garment with an outfit list.' }
-    : undefined
-
-/** What a recipe check says about one finding. */
-function recipeWords(issue: z.core.$ZodIssue, file: unknown): Explanation | Explanation[] {
-  const old = withoutOutfit(issue, file)
-  if (old) return { ...old, fix: '' }
-  const { path } = issue
-  const say = (message: string, fix = '', at = path) => ({
-    path: at,
-    message: `"${at.join('.') || 'recipe'}" ${message}`,
-    fix,
-  })
-  if (issue.code === 'unrecognized_keys')
-    return issue.keys.map((key) => say('is an unknown field.', 'Remove it.', [...path, key]))
-  if (issue.input === undefined && issue.code !== 'custom') return say('is missing.', 'Add it.')
-  switch (issue.code) {
-    case 'invalid_union':
-      if (path[0] === 'colours') return say('must be custom, resurrect64 or a palette file.')
-      if (path[0] === 'outfit') return say('needs a spine landmark or a share from 0 to 1.')
-      return say('must be source or a colour written as #rrggbb.')
-    case 'too_small':
-    case 'too_big': {
-      const small = issue.code === 'too_small'
-      const bound = small ? issue.minimum : issue.maximum
-      const words = issue.inclusive ? (small ? 'at least' : 'at most') : small ? 'more than' : 'less than'
-      return say(issue.origin === 'array' ? `needs ${words} ${bound} items.` : `must be ${words} ${bound}.`)
-    }
-    case 'invalid_value':
-      return say('must be ' + issue.values.join(' or ') + '.')
-    case 'invalid_type':
-      return say(`needs a value of type ${issue.expected}.`)
-    default:
-      return say(issue.message)
-  }
-}
-
-export function validateRecipe(kind: ContentKind<Appearance3D>, input: unknown, file: string): Validation {
-  const parsed = typeof input === 'string' ? parseJson(input) : { ok: true as const, value: input, lineOf: () => 1 }
-  if (!parsed.ok)
-    return {
-      ok: false,
-      problems: [{ file, path: [], line: parsed.line, message: parsed.message, fix: 'Check the JSON here.' }],
-    }
-  const read = readContent({ ...kind, explain: recipeWords }, parsed.value, { file })
-  if (read.ok) return read
-  return {
-    ok: false,
-    problems: read.problems.map((found) => Object.assign(found, { line: parsed.lineOf(found.path) })),
-  }
 }

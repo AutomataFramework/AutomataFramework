@@ -7,7 +7,15 @@
 - Build a 3D render graph with named scene, compute and screen passes. Inspect each pass’s draw counts and timings or draw a view into a supplied texture. Games still use their existing pipelines.
 - Figure textures now respect clamp and repeat settings. Empty figure records keep a valid texture size.
 
-<!-- Public API: 2590f6e2cfa9458e67fb0b28a84a79272a15575616f9e87c674174e653c9cc50 -->
+<!-- Public API: 54268c0ca393548214391f40fd4763173595852fc8d936774338ba0974ae4d5d -->
+
+### A-17 · Character kinds and translation checks
+
+- Reuse clothes and hair by listing `outfit3D` and `hair3D` files and naming their ids in `appearance3D`. Inline recipes still work. Store joint transforms in `pose3D` and clip events in `clip3D`. Joint curves stay in the GLB.
+- Use a `palette` file in a brief or a pixel-art mark. The checker, asset preparation and offline cleanup read its colours beside the input file.
+- `automata check` compares texts and placeholders across all listed languages. For a text marked with `plurals`, it names missing and invalid plural categories.
+
+<!-- Public API: 8d76ea7d66f75f946465d964dc43043b05727bd2cacd32098d595088356302e5 -->
 
 ### A-21a — Prepare 2D pipelines during loading
 

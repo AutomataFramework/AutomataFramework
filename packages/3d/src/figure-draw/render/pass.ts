@@ -1,4 +1,5 @@
 import { type Camera, Color, Mesh, OrthographicCamera, Scene } from 'three/webgpu'
+import { clamp } from '@automataframework/core'
 import {
   setInputs,
   setOwner,
@@ -48,7 +49,7 @@ function bindings(owner: RenderOwner, colour: GpuTexture, look?: FigureLook, ble
     return result
   }
   function records(name: string, data: Float32Array) {
-    const across = Math.max(1, Math.min(owner.gpu.limits.maxTextureSize, Math.ceil(data.length / 4)))
+    const across = clamp(Math.ceil(data.length / 4), 1, owner.gpu.limits.maxTextureSize)
     const padded = new Float32Array(Math.max(1, Math.ceil(data.length / (4 * across))) * 4 * across)
     padded.set(data)
     return picture(name, padded, across)

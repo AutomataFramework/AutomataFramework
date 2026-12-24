@@ -1,0 +1,44 @@
+{
+  "format": 1,
+  "id": "wave",
+  "uid": "uid://0d9gndn3ctjr8",
+  "kind": "clip3D",
+  "source": {
+    "model": "keeper-body",
+    "clip": "Wave"
+  },
+  "framesPerSecond": 24,
+  "loop": false,
+  "markers": [
+    {
+      "id": "hello",
+      "frame": 12,
+      "name": "greet",
+      "data": {
+        "hand": "right"
+      }
+    }
+  ],
+  "propertyTracks": [
+    {
+      "id": "glow",
+      "target": {
+        "trait": "lamp",
+        "field": "power"
+      },
+      "keys": [
+        {
+          "id": "off",
+          "at": 0,
+          "value": 0
+        },
+        {
+          "id": "on",
+          "at": 12,
+          "value": 1,
+          "ease": "inQuad"
+        }
+      ]
+    }
+  ]
+}

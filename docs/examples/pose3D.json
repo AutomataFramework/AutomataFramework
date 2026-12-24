@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "id": "nod",
+  "uid": "uid://b2ami2cesm055",
+  "kind": "pose3D",
+  "joints": {
+    "head": {
+      "rotation3D": {
+        "x": 0.28,
+        "y": 0,
+        "z": 0,
+        "w": 0.96
+      }
+    }
+  }
+}

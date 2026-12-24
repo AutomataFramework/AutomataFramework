@@ -1,4 +1,3 @@
-export type * from './render-graph/types.ts'
 export { selectDetail3D, detailAssets3D, boxEdges3D } from './built-scene/card.ts'
 export { addImpostor3D, addModel3D } from './draw/models.ts'
 export * from './module/index.ts'

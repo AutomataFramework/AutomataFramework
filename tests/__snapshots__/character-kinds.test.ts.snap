@@ -1,0 +1,1913 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`outfit3D editor schema 1`] = `
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "format": {
+      "const": 2,
+      "type": "number",
+      "x-automata": {
+        "control": "hidden",
+        "label": "Format",
+      },
+    },
+    "garments": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "cut": {
+            "enum": [
+              "close",
+              "tailored",
+            ],
+            "type": "string",
+            "x-automata": {
+              "label": "Cut",
+            },
+          },
+          "fabric": {
+            "additionalProperties": false,
+            "properties": {
+              "lining": {
+                "pattern": "^#[0-9a-f]{6}$",
+                "type": "string",
+                "x-automata": {
+                  "control": "colour",
+                  "label": "Lining",
+                },
+              },
+              "shell": {
+                "pattern": "^#[0-9a-f]{6}$",
+                "type": "string",
+                "x-automata": {
+                  "control": "colour",
+                  "label": "Outside",
+                },
+              },
+              "trim": {
+                "pattern": "^#[0-9a-f]{6}$",
+                "type": "string",
+                "x-automata": {
+                  "control": "colour",
+                  "label": "Trim",
+                },
+              },
+            },
+            "required": [
+              "shell",
+              "lining",
+              "trim",
+            ],
+            "type": "object",
+          },
+          "hang": {
+            "exclusiveMinimum": 0,
+            "maximum": 2,
+            "type": "number",
+            "x-automata": {
+              "label": "Hang",
+              "unitless": "Times the usual hang",
+            },
+          },
+          "id": {
+            "pattern": "^[a-z][a-z0-9-]*$",
+            "type": "string",
+            "x-automata": {
+              "label": "Id",
+            },
+          },
+          "panels": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "along": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "at": {
+                        "anyOf": [
+                          {
+                            "enum": [
+                              "crotch",
+                              "pelvis",
+                              "spine_01",
+                              "spine_02",
+                              "spine_03",
+                              "spine_04",
+                              "spine_05",
+                              "neck_01",
+                            ],
+                            "type": "string",
+                          },
+                          {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                        ],
+                        "x-automata": {
+                          "label": "At",
+                          "unit": "share",
+                        },
+                      },
+                      "drop": {
+                        "maximum": 0.3,
+                        "minimum": -0.3,
+                        "type": "number",
+                        "x-automata": {
+                          "label": "Drop",
+                          "unit": "metre",
+                        },
+                      },
+                      "ease": {
+                        "minimum": 0,
+                        "type": "number",
+                        "x-automata": {
+                          "label": "Room to the body",
+                          "unit": "metre",
+                        },
+                      },
+                      "id": {
+                        "pattern": "^[a-z][a-z0-9-]*$",
+                        "type": "string",
+                        "x-automata": {
+                          "label": "Id",
+                        },
+                      },
+                      "turn": {
+                        "items": false,
+                        "maxItems": 2,
+                        "minItems": 2,
+                        "prefixItems": [
+                          {
+                            "type": "number",
+                          },
+                          {
+                            "type": "number",
+                          },
+                        ],
+                        "type": "array",
+                        "x-automata": {
+                          "label": "Turned edges",
+                          "unitless": "Whole turns around the body",
+                        },
+                      },
+                    },
+                    "required": [
+                      "id",
+                      "at",
+                      "ease",
+                    ],
+                    "type": "object",
+                  },
+                  "minItems": 2,
+                  "type": "array",
+                },
+                "around": {
+                  "items": false,
+                  "maxItems": 2,
+                  "minItems": 2,
+                  "prefixItems": [
+                    {
+                      "type": "number",
+                    },
+                    {
+                      "type": "number",
+                    },
+                  ],
+                  "type": "array",
+                  "x-automata": {
+                    "label": "Around",
+                    "unitless": "Whole turns around the body",
+                  },
+                },
+                "id": {
+                  "pattern": "^[a-z][a-z0-9-]*$",
+                  "type": "string",
+                  "x-automata": {
+                    "label": "Id",
+                  },
+                },
+                "nu": {
+                  "maximum": 64,
+                  "minimum": 2,
+                  "type": "integer",
+                  "x-automata": {
+                    "label": "Points around",
+                    "unit": "count",
+                  },
+                },
+                "nv": {
+                  "maximum": 64,
+                  "minimum": 2,
+                  "type": "integer",
+                  "x-automata": {
+                    "label": "Points along",
+                    "unit": "count",
+                  },
+                },
+                "on": {
+                  "enum": [
+                    "torso",
+                    "head",
+                    "arm-left",
+                    "arm-right",
+                    "hand-left",
+                    "hand-right",
+                    "leg-left",
+                    "leg-right",
+                    "foot-left",
+                    "foot-right",
+                    "sling-left",
+                    "sling-right",
+                  ],
+                  "type": "string",
+                  "x-automata": {
+                    "label": "On",
+                  },
+                },
+                "width": {
+                  "exclusiveMinimum": 0,
+                  "maximum": 0.3,
+                  "type": "number",
+                  "x-automata": {
+                    "label": "Width",
+                    "unit": "metre",
+                  },
+                },
+              },
+              "required": [
+                "id",
+                "on",
+                "around",
+                "nu",
+                "nv",
+                "along",
+              ],
+              "type": "object",
+            },
+            "maxItems": 16,
+            "minItems": 1,
+            "type": "array",
+          },
+          "pattern": {
+            "enum": [
+              "solid",
+              "stripe",
+              "sash",
+            ],
+            "type": "string",
+            "x-automata": {
+              "label": "Pattern",
+            },
+          },
+          "seams": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "pattern": "^[a-z][a-z0-9-]*$",
+                  "type": "string",
+                  "x-automata": {
+                    "label": "Id",
+                  },
+                },
+                "join": {
+                  "items": false,
+                  "maxItems": 2,
+                  "minItems": 2,
+                  "prefixItems": [
+                    {
+                      "type": "string",
+                    },
+                    {
+                      "type": "string",
+                    },
+                  ],
+                  "type": "array",
+                  "x-automata": {
+                    "label": "Joins edges",
+                  },
+                },
+                "stitched": {
+                  "type": "boolean",
+                  "x-automata": {
+                    "label": "Stitched",
+                  },
+                },
+                "trim": {
+                  "type": "boolean",
+                  "x-automata": {
+                    "label": "Trimmed",
+                  },
+                },
+              },
+              "required": [
+                "id",
+                "join",
+              ],
+              "type": "object",
+            },
+            "type": "array",
+          },
+          "slot": {
+            "pattern": "^[a-z][a-z0-9-]*$",
+            "type": "string",
+            "x-automata": {
+              "label": "Slot",
+            },
+          },
+          "thickness": {
+            "exclusiveMinimum": 0,
+            "type": "number",
+            "x-automata": {
+              "label": "Thickness",
+              "unit": "metre",
+            },
+          },
+          "trims": {
+            "items": {
+              "oneOf": [
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "from": {
+                      "items": false,
+                      "maxItems": 2,
+                      "minItems": 2,
+                      "prefixItems": [
+                        {
+                          "maximum": 1,
+                          "minimum": 0,
+                          "type": "number",
+                        },
+                        {
+                          "maximum": 1,
+                          "minimum": 0,
+                          "type": "number",
+                        },
+                      ],
+                      "type": "array",
+                      "x-automata": {
+                        "control": "vector2D",
+                        "label": "From",
+                        "unit": "share",
+                      },
+                    },
+                    "id": {
+                      "pattern": "^[a-z][a-z0-9-]*$",
+                      "type": "string",
+                      "x-automata": {
+                        "label": "Id",
+                      },
+                    },
+                    "kind": {
+                      "const": "seam",
+                      "type": "string",
+                      "x-automata": {
+                        "label": "Kind",
+                      },
+                    },
+                    "panel": {
+                      "pattern": "^[a-z][a-z0-9-]*$",
+                      "type": "string",
+                      "x-automata": {
+                        "label": "Panel",
+                      },
+                    },
+                    "to": {
+                      "items": false,
+                      "maxItems": 2,
+                      "minItems": 2,
+                      "prefixItems": [
+                        {
+                          "maximum": 1,
+                          "minimum": 0,
+                          "type": "number",
+                        },
+                        {
+                          "maximum": 1,
+                          "minimum": 0,
+                          "type": "number",
+                        },
+                      ],
+                      "type": "array",
+                      "x-automata": {
+                        "control": "vector2D",
+                        "label": "To",
+                        "unit": "share",
+                      },
+                    },
+                  },
+                  "required": [
+                    "id",
+                    "kind",
+                    "panel",
+                    "from",
+                    "to",
+                  ],
+                  "type": "object",
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "at": {
+                      "items": false,
+                      "maxItems": 2,
+                      "minItems": 2,
+                      "prefixItems": [
+                        {
+                          "maximum": 1,
+                          "minimum": 0,
+                          "type": "number",
+                        },
+                        {
+                          "maximum": 1,
+                          "minimum": 0,
+                          "type": "number",
+                        },
+                      ],
+                      "type": "array",
+                      "x-automata": {
+                        "control": "vector2D",
+                        "label": "At",
+                        "unit": "share",
+                      },
+                    },
+                    "id": {
+                      "pattern": "^[a-z][a-z0-9-]*$",
+                      "type": "string",
+                      "x-automata": {
+                        "label": "Id",
+                      },
+                    },
+                    "kind": {
+                      "const": "button",
+                      "type": "string",
+                      "x-automata": {
+                        "label": "Kind",
+                      },
+                    },
+                    "lift": {
+                      "maximum": 0.05,
+                      "minimum": 0,
+                      "type": "number",
+                      "x-automata": {
+                        "label": "Lift",
+                        "unit": "metre",
+                      },
+                    },
+                    "panel": {
+                      "pattern": "^[a-z][a-z0-9-]*$",
+                      "type": "string",
+                      "x-automata": {
+                        "label": "Panel",
+                      },
+                    },
+                    "size": {
+                      "exclusiveMinimum": 0,
+                      "maximum": 0.6,
+                      "type": "number",
+                      "x-automata": {
+                        "label": "Size",
+                        "unit": "metre",
+                      },
+                    },
+                  },
+                  "required": [
+                    "id",
+                    "kind",
+                    "panel",
+                    "at",
+                    "size",
+                  ],
+                  "type": "object",
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "at": {
+                      "items": false,
+                      "maxItems": 2,
+                      "minItems": 2,
+                      "prefixItems": [
+                        {
+                          "maximum": 1,
+                          "minimum": 0,
+                          "type": "number",
+                        },
+                        {
+                          "maximum": 1,
+                          "minimum": 0,
+                          "type": "number",
+                        },
+                      ],
+                      "type": "array",
+                      "x-automata": {
+                        "control": "vector2D",
+                        "label": "At",
+                        "unit": "share",
+                      },
+                    },
+                    "id": {
+                      "pattern": "^[a-z][a-z0-9-]*$",
+                      "type": "string",
+                      "x-automata": {
+                        "label": "Id",
+                      },
+                    },
+                    "kind": {
+                      "const": "buckle",
+                      "type": "string",
+                      "x-automata": {
+                        "label": "Kind",
+                      },
+                    },
+                    "lift": {
+                      "maximum": 0.05,
+                      "minimum": 0,
+                      "type": "number",
+                      "x-automata": {
+                        "label": "Lift",
+                        "unit": "metre",
+                      },
+                    },
+                    "panel": {
+                      "pattern": "^[a-z][a-z0-9-]*$",
+                      "type": "string",
+                      "x-automata": {
+                        "label": "Panel",
+                      },
+                    },
+                    "size": {
+                      "items": false,
+                      "maxItems": 2,
+                      "minItems": 2,
+                      "prefixItems": [
+                        {
+                          "exclusiveMinimum": 0,
+                          "maximum": 0.6,
+                          "type": "number",
+                        },
+                        {
+                          "exclusiveMinimum": 0,
+                          "maximum": 0.6,
+                          "type": "number",
+                        },
+                      ],
+                      "type": "array",
+                      "x-automata": {
+                        "control": "vector2D",
+                        "label": "Size",
+                        "unit": "metre",
+                      },
+                    },
+                    "tilt": {
+                      "maximum": 1,
+                      "minimum": -1,
+                      "type": "number",
+                      "x-automata": {
+                        "label": "Tilt",
+                        "unitless": "The slope of its sides",
+                      },
+                    },
+                  },
+                  "required": [
+                    "id",
+                    "kind",
+                    "panel",
+                    "at",
+                    "size",
+                  ],
+                  "type": "object",
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "at": {
+                      "items": false,
+                      "maxItems": 2,
+                      "minItems": 2,
+                      "prefixItems": [
+                        {
+                          "maximum": 1,
+                          "minimum": 0,
+                          "type": "number",
+                        },
+                        {
+                          "maximum": 1,
+                          "minimum": 0,
+                          "type": "number",
+                        },
+                      ],
+                      "type": "array",
+                      "x-automata": {
+                        "control": "vector2D",
+                        "label": "At",
+                        "unit": "share",
+                      },
+                    },
+                    "id": {
+                      "pattern": "^[a-z][a-z0-9-]*$",
+                      "type": "string",
+                      "x-automata": {
+                        "label": "Id",
+                      },
+                    },
+                    "kind": {
+                      "const": "pocket",
+                      "type": "string",
+                      "x-automata": {
+                        "label": "Kind",
+                      },
+                    },
+                    "lift": {
+                      "maximum": 0.05,
+                      "minimum": 0,
+                      "type": "number",
+                      "x-automata": {
+                        "label": "Lift",
+                        "unit": "metre",
+                      },
+                    },
+                    "panel": {
+                      "pattern": "^[a-z][a-z0-9-]*$",
+                      "type": "string",
+                      "x-automata": {
+                        "label": "Panel",
+                      },
+                    },
+                    "size": {
+                      "items": false,
+                      "maxItems": 2,
+                      "minItems": 2,
+                      "prefixItems": [
+                        {
+                          "exclusiveMinimum": 0,
+                          "maximum": 0.6,
+                          "type": "number",
+                        },
+                        {
+                          "exclusiveMinimum": 0,
+                          "maximum": 0.6,
+                          "type": "number",
+                        },
+                      ],
+                      "type": "array",
+                      "x-automata": {
+                        "control": "vector2D",
+                        "label": "Size",
+                        "unit": "metre",
+                      },
+                    },
+                    "style": {
+                      "enum": [
+                        "welt",
+                        "patch",
+                        "flap",
+                        "cargo",
+                      ],
+                      "type": "string",
+                      "x-automata": {
+                        "label": "Style",
+                      },
+                    },
+                    "tilt": {
+                      "maximum": 1,
+                      "minimum": -1,
+                      "type": "number",
+                      "x-automata": {
+                        "label": "Tilt",
+                        "unitless": "The slope of its sides",
+                      },
+                    },
+                  },
+                  "required": [
+                    "id",
+                    "kind",
+                    "panel",
+                    "at",
+                    "size",
+                    "style",
+                  ],
+                  "type": "object",
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "buttons": {
+                      "maximum": 12,
+                      "minimum": 0,
+                      "type": "integer",
+                      "x-automata": {
+                        "label": "Buttons",
+                        "unit": "count",
+                      },
+                    },
+                    "edge": {
+                      "enum": [
+                        "u0",
+                        "u1",
+                      ],
+                      "type": "string",
+                      "x-automata": {
+                        "label": "Edge",
+                      },
+                    },
+                    "from": {
+                      "maximum": 1,
+                      "minimum": 0,
+                      "type": "number",
+                      "x-automata": {
+                        "label": "From",
+                        "unit": "share",
+                      },
+                    },
+                    "id": {
+                      "pattern": "^[a-z][a-z0-9-]*$",
+                      "type": "string",
+                      "x-automata": {
+                        "label": "Id",
+                      },
+                    },
+                    "kind": {
+                      "const": "placket",
+                      "type": "string",
+                      "x-automata": {
+                        "label": "Kind",
+                      },
+                    },
+                    "panel": {
+                      "pattern": "^[a-z][a-z0-9-]*$",
+                      "type": "string",
+                      "x-automata": {
+                        "label": "Panel",
+                      },
+                    },
+                    "to": {
+                      "maximum": 1,
+                      "minimum": 0,
+                      "type": "number",
+                      "x-automata": {
+                        "label": "To",
+                        "unit": "share",
+                      },
+                    },
+                    "width": {
+                      "exclusiveMinimum": 0,
+                      "maximum": 0.6,
+                      "type": "number",
+                      "x-automata": {
+                        "label": "Width",
+                        "unit": "metre",
+                      },
+                    },
+                  },
+                  "required": [
+                    "id",
+                    "kind",
+                    "panel",
+                    "edge",
+                    "width",
+                    "from",
+                    "to",
+                    "buttons",
+                  ],
+                  "type": "object",
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "edge": {
+                      "enum": [
+                        "v0",
+                        "v1",
+                      ],
+                      "type": "string",
+                      "x-automata": {
+                        "label": "Edge",
+                      },
+                    },
+                    "height": {
+                      "exclusiveMinimum": 0,
+                      "maximum": 0.6,
+                      "type": "number",
+                      "x-automata": {
+                        "label": "Height",
+                        "unit": "metre",
+                      },
+                    },
+                    "id": {
+                      "pattern": "^[a-z][a-z0-9-]*$",
+                      "type": "string",
+                      "x-automata": {
+                        "label": "Id",
+                      },
+                    },
+                    "kind": {
+                      "const": "cuff",
+                      "type": "string",
+                      "x-automata": {
+                        "label": "Kind",
+                      },
+                    },
+                    "lift": {
+                      "exclusiveMinimum": 0,
+                      "maximum": 0.6,
+                      "type": "number",
+                      "x-automata": {
+                        "label": "Lift",
+                        "unit": "metre",
+                      },
+                    },
+                    "panels": {
+                      "items": {
+                        "pattern": "^[a-z][a-z0-9-]*$",
+                        "type": "string",
+                      },
+                      "maxItems": 4,
+                      "minItems": 1,
+                      "type": "array",
+                      "x-automata": {
+                        "label": "Panels",
+                      },
+                    },
+                    "tab": {
+                      "maximum": 1,
+                      "minimum": 0,
+                      "type": "number",
+                      "x-automata": {
+                        "label": "Tab",
+                        "unit": "share",
+                      },
+                    },
+                  },
+                  "required": [
+                    "id",
+                    "kind",
+                    "panels",
+                    "height",
+                    "lift",
+                  ],
+                  "type": "object",
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "fall": {
+                      "exclusiveMinimum": 0,
+                      "maximum": 0.6,
+                      "type": "number",
+                      "x-automata": {
+                        "label": "Fall",
+                        "unit": "metre",
+                      },
+                    },
+                    "id": {
+                      "pattern": "^[a-z][a-z0-9-]*$",
+                      "type": "string",
+                      "x-automata": {
+                        "label": "Id",
+                      },
+                    },
+                    "kind": {
+                      "const": "collar",
+                      "type": "string",
+                      "x-automata": {
+                        "label": "Kind",
+                      },
+                    },
+                    "panels": {
+                      "items": false,
+                      "maxItems": 3,
+                      "minItems": 3,
+                      "prefixItems": [
+                        {
+                          "pattern": "^[a-z][a-z0-9-]*$",
+                          "type": "string",
+                        },
+                        {
+                          "pattern": "^[a-z][a-z0-9-]*$",
+                          "type": "string",
+                        },
+                        {
+                          "pattern": "^[a-z][a-z0-9-]*$",
+                          "type": "string",
+                        },
+                      ],
+                      "type": "array",
+                      "x-automata": {
+                        "label": "Panels",
+                      },
+                    },
+                    "point": {
+                      "maximum": 0.2,
+                      "minimum": 0,
+                      "type": "number",
+                      "x-automata": {
+                        "label": "Point",
+                        "unit": "metre",
+                      },
+                    },
+                    "spread": {
+                      "maximum": 1,
+                      "minimum": 0,
+                      "type": "number",
+                      "x-automata": {
+                        "label": "Spread",
+                        "unit": "share",
+                      },
+                    },
+                    "stand": {
+                      "exclusiveMinimum": 0,
+                      "maximum": 0.6,
+                      "type": "number",
+                      "x-automata": {
+                        "label": "Stand",
+                        "unit": "metre",
+                      },
+                    },
+                  },
+                  "required": [
+                    "id",
+                    "kind",
+                    "panels",
+                    "stand",
+                    "fall",
+                    "point",
+                    "spread",
+                  ],
+                  "type": "object",
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "height": {
+                      "exclusiveMinimum": 0,
+                      "maximum": 0.6,
+                      "type": "number",
+                      "x-automata": {
+                        "label": "Height",
+                        "unit": "metre",
+                      },
+                    },
+                    "id": {
+                      "pattern": "^[a-z][a-z0-9-]*$",
+                      "type": "string",
+                      "x-automata": {
+                        "label": "Id",
+                      },
+                    },
+                    "kind": {
+                      "const": "sole",
+                      "type": "string",
+                      "x-automata": {
+                        "label": "Kind",
+                      },
+                    },
+                    "panel": {
+                      "pattern": "^[a-z][a-z0-9-]*$",
+                      "type": "string",
+                      "x-automata": {
+                        "label": "Panel",
+                      },
+                    },
+                  },
+                  "required": [
+                    "id",
+                    "kind",
+                    "panel",
+                    "height",
+                  ],
+                  "type": "object",
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "pattern": "^[a-z][a-z0-9-]*$",
+                      "type": "string",
+                      "x-automata": {
+                        "label": "Id",
+                      },
+                    },
+                    "kind": {
+                      "const": "toe-cap",
+                      "type": "string",
+                      "x-automata": {
+                        "label": "Kind",
+                      },
+                    },
+                    "length": {
+                      "exclusiveMinimum": 0,
+                      "maximum": 0.6,
+                      "type": "number",
+                      "x-automata": {
+                        "label": "Length",
+                        "unit": "metre",
+                      },
+                    },
+                    "panel": {
+                      "pattern": "^[a-z][a-z0-9-]*$",
+                      "type": "string",
+                      "x-automata": {
+                        "label": "Panel",
+                      },
+                    },
+                  },
+                  "required": [
+                    "id",
+                    "kind",
+                    "panel",
+                    "length",
+                  ],
+                  "type": "object",
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "pattern": "^[a-z][a-z0-9-]*$",
+                      "type": "string",
+                      "x-automata": {
+                        "label": "Id",
+                      },
+                    },
+                    "kind": {
+                      "const": "laces",
+                      "type": "string",
+                      "x-automata": {
+                        "label": "Kind",
+                      },
+                    },
+                    "panel": {
+                      "pattern": "^[a-z][a-z0-9-]*$",
+                      "type": "string",
+                      "x-automata": {
+                        "label": "Panel",
+                      },
+                    },
+                    "rows": {
+                      "maximum": 8,
+                      "minimum": 2,
+                      "type": "integer",
+                      "x-automata": {
+                        "label": "Rows",
+                        "unit": "count",
+                      },
+                    },
+                  },
+                  "required": [
+                    "id",
+                    "kind",
+                    "panel",
+                    "rows",
+                  ],
+                  "type": "object",
+                },
+              ],
+            },
+            "maxItems": 48,
+            "type": "array",
+          },
+          "weave": {
+            "enum": [
+              "plain",
+              "canvas",
+              "twill",
+              "knit",
+              "leather",
+            ],
+            "type": "string",
+            "x-automata": {
+              "label": "Weave",
+            },
+          },
+          "worn": {
+            "type": "boolean",
+            "x-automata": {
+              "label": "Worn",
+            },
+          },
+        },
+        "required": [
+          "id",
+          "slot",
+          "worn",
+          "thickness",
+          "pattern",
+          "fabric",
+          "panels",
+        ],
+        "type": "object",
+      },
+      "maxItems": 30,
+      "minItems": 1,
+      "type": "array",
+    },
+    "id": {
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string",
+      "x-automata": {
+        "label": "Id",
+      },
+    },
+    "kind": {
+      "const": "outfit3D",
+      "type": "string",
+      "x-automata": {
+        "control": "hidden",
+        "label": "Kind",
+      },
+    },
+    "uid": {
+      "pattern": "^uid:\\/\\/[0-9a-f][0-9a-v]{12}$",
+      "type": "string",
+      "x-automata": {
+        "control": "hidden",
+        "label": "Lasting name",
+      },
+    },
+  },
+  "required": [
+    "format",
+    "id",
+    "kind",
+    "garments",
+  ],
+  "type": "object",
+}
+`;
+
+exports[`hair3D editor schema 1`] = `
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "base": {
+      "pattern": "^#[0-9a-f]{6}$",
+      "type": "string",
+      "x-automata": {
+        "control": "colour",
+        "label": "Colour",
+      },
+    },
+    "flick": {
+      "maximum": 0.5,
+      "minimum": -0.5,
+      "type": "number",
+      "x-automata": {
+        "label": "Flick",
+        "unit": "share",
+      },
+    },
+    "format": {
+      "const": 2,
+      "type": "number",
+      "x-automata": {
+        "control": "hidden",
+        "label": "Format",
+      },
+    },
+    "guide": {
+      "items": {
+        "items": false,
+        "maxItems": 3,
+        "minItems": 3,
+        "prefixItems": [
+          {
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number",
+          },
+          {
+            "minimum": 0,
+            "type": "number",
+          },
+          {
+            "minimum": 0,
+            "type": "number",
+          },
+        ],
+        "type": "array",
+      },
+      "minItems": 2,
+      "type": "array",
+      "x-automata": {
+        "control": "curve",
+        "label": "Shape of a lock",
+        "unitless": "Shares of the length and of the head",
+      },
+    },
+    "highlight": {
+      "pattern": "^#[0-9a-f]{6}$",
+      "type": "string",
+      "x-automata": {
+        "control": "colour",
+        "label": "Highlight",
+      },
+    },
+    "id": {
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string",
+      "x-automata": {
+        "label": "Id",
+      },
+    },
+    "kind": {
+      "const": "hair3D",
+      "type": "string",
+      "x-automata": {
+        "control": "hidden",
+        "label": "Kind",
+      },
+    },
+    "lift": {
+      "maximum": 0.6,
+      "minimum": 0,
+      "type": "number",
+      "x-automata": {
+        "label": "Lift",
+        "unit": "share",
+      },
+    },
+    "locks": {
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991,
+      "type": "integer",
+      "x-automata": {
+        "label": "Locks",
+        "unit": "count",
+      },
+    },
+    "part": {
+      "maximum": 1,
+      "minimum": -1,
+      "type": "number",
+      "x-automata": {
+        "label": "Parting",
+        "unitless": "-1 is one side and 1 is the other",
+      },
+    },
+    "pieces": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "guide": {
+            "items": false,
+            "maxItems": 4,
+            "minItems": 4,
+            "prefixItems": [
+              {
+                "items": false,
+                "maxItems": 3,
+                "minItems": 3,
+                "prefixItems": [
+                  {
+                    "type": "number",
+                  },
+                  {
+                    "type": "number",
+                  },
+                  {
+                    "type": "number",
+                  },
+                ],
+                "type": "array",
+              },
+              {
+                "items": false,
+                "maxItems": 3,
+                "minItems": 3,
+                "prefixItems": [
+                  {
+                    "type": "number",
+                  },
+                  {
+                    "type": "number",
+                  },
+                  {
+                    "type": "number",
+                  },
+                ],
+                "type": "array",
+              },
+              {
+                "items": false,
+                "maxItems": 3,
+                "minItems": 3,
+                "prefixItems": [
+                  {
+                    "type": "number",
+                  },
+                  {
+                    "type": "number",
+                  },
+                  {
+                    "type": "number",
+                  },
+                ],
+                "type": "array",
+              },
+              {
+                "items": false,
+                "maxItems": 3,
+                "minItems": 3,
+                "prefixItems": [
+                  {
+                    "type": "number",
+                  },
+                  {
+                    "type": "number",
+                  },
+                  {
+                    "type": "number",
+                  },
+                ],
+                "type": "array",
+              },
+            ],
+            "type": "array",
+            "x-automata": {
+              "control": "path3D",
+              "label": "Guide line",
+              "unit": "metre",
+            },
+          },
+          "id": {
+            "pattern": "^[a-z][a-z0-9-]*$",
+            "type": "string",
+            "x-automata": {
+              "label": "Id",
+            },
+          },
+          "width": {
+            "exclusiveMinimum": 0,
+            "type": "number",
+            "x-automata": {
+              "label": "Width",
+              "unit": "metre",
+            },
+          },
+        },
+        "required": [
+          "id",
+          "guide",
+          "width",
+        ],
+        "type": "object",
+      },
+      "type": "array",
+    },
+    "shag": {
+      "maximum": 1,
+      "minimum": 0,
+      "type": "number",
+      "x-automata": {
+        "label": "Shag",
+        "unit": "share",
+      },
+    },
+    "sweep": {
+      "maximum": 1,
+      "minimum": 0,
+      "type": "number",
+      "x-automata": {
+        "label": "Sweep",
+        "unit": "share",
+      },
+    },
+    "taper": {
+      "maximum": 1,
+      "minimum": 0,
+      "type": "number",
+      "x-automata": {
+        "label": "Taper",
+        "unit": "share",
+      },
+    },
+    "uid": {
+      "pattern": "^uid:\\/\\/[0-9a-f][0-9a-v]{12}$",
+      "type": "string",
+      "x-automata": {
+        "control": "hidden",
+        "label": "Lasting name",
+      },
+    },
+    "wave": {
+      "maximum": 1,
+      "minimum": 0,
+      "type": "number",
+      "x-automata": {
+        "label": "Wave",
+        "unit": "share",
+      },
+    },
+  },
+  "required": [
+    "id",
+    "part",
+    "taper",
+    "locks",
+    "guide",
+    "base",
+    "highlight",
+    "format",
+    "kind",
+  ],
+  "type": "object",
+}
+`;
+
+exports[`palette editor schema 1`] = `
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "colours": {
+      "items": {
+        "pattern": "^#[0-9a-f]{6}$",
+        "type": "string",
+        "x-automata": {
+          "control": "colour",
+          "label": "Colour",
+        },
+      },
+      "minItems": 1,
+      "type": "array",
+    },
+    "format": {
+      "const": 1,
+      "type": "number",
+      "x-automata": {
+        "control": "hidden",
+        "label": "Format",
+      },
+    },
+    "id": {
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string",
+      "x-automata": {
+        "label": "Id",
+      },
+    },
+    "kind": {
+      "const": "palette",
+      "type": "string",
+      "x-automata": {
+        "control": "hidden",
+        "label": "Kind",
+      },
+    },
+    "uid": {
+      "pattern": "^uid:\\/\\/[0-9a-f][0-9a-v]{12}$",
+      "type": "string",
+      "x-automata": {
+        "control": "hidden",
+        "label": "Lasting name",
+      },
+    },
+  },
+  "required": [
+    "format",
+    "id",
+    "kind",
+    "colours",
+  ],
+  "type": "object",
+}
+`;
+
+exports[`pose3D editor schema 1`] = `
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "format": {
+      "const": 1,
+      "type": "number",
+      "x-automata": {
+        "control": "hidden",
+        "label": "Format",
+      },
+    },
+    "id": {
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string",
+      "x-automata": {
+        "label": "Id",
+      },
+    },
+    "joints": {
+      "additionalProperties": {
+        "additionalProperties": false,
+        "properties": {
+          "position3D": {
+            "additionalProperties": false,
+            "properties": {
+              "x": {
+                "type": "number",
+              },
+              "y": {
+                "type": "number",
+              },
+              "z": {
+                "type": "number",
+              },
+            },
+            "required": [
+              "x",
+              "y",
+              "z",
+            ],
+            "type": "object",
+            "x-automata": {
+              "control": "vector3D",
+              "label": "Position",
+              "unit": "metre",
+            },
+          },
+          "rotation3D": {
+            "additionalProperties": false,
+            "properties": {
+              "w": {
+                "type": "number",
+              },
+              "x": {
+                "type": "number",
+              },
+              "y": {
+                "type": "number",
+              },
+              "z": {
+                "type": "number",
+              },
+            },
+            "required": [
+              "x",
+              "y",
+              "z",
+              "w",
+            ],
+            "type": "object",
+            "x-automata": {
+              "control": "rotation3D",
+              "label": "Rotation",
+              "unitless": "Quaternion",
+            },
+          },
+          "scale3D": {
+            "additionalProperties": false,
+            "properties": {
+              "x": {
+                "type": "number",
+              },
+              "y": {
+                "type": "number",
+              },
+              "z": {
+                "type": "number",
+              },
+            },
+            "required": [
+              "x",
+              "y",
+              "z",
+            ],
+            "type": "object",
+            "x-automata": {
+              "control": "vector3D",
+              "label": "Scale",
+              "unitless": "Multiples of the original size",
+            },
+          },
+        },
+        "type": "object",
+      },
+      "propertyNames": {
+        "minLength": 1,
+        "type": "string",
+      },
+      "type": "object",
+    },
+    "kind": {
+      "const": "pose3D",
+      "type": "string",
+      "x-automata": {
+        "control": "hidden",
+        "label": "Kind",
+      },
+    },
+    "uid": {
+      "pattern": "^uid:\\/\\/[0-9a-f][0-9a-v]{12}$",
+      "type": "string",
+      "x-automata": {
+        "control": "hidden",
+        "label": "Lasting name",
+      },
+    },
+  },
+  "required": [
+    "format",
+    "id",
+    "kind",
+    "joints",
+  ],
+  "type": "object",
+}
+`;
+
+exports[`clip3D editor schema 1`] = `
+{
+  "$defs": {
+    "__schema0": {
+      "anyOf": [
+        {
+          "type": "string",
+        },
+        {
+          "type": "number",
+        },
+        {
+          "type": "boolean",
+        },
+        {
+          "type": "null",
+        },
+        {
+          "items": {
+            "$ref": "#/$defs/__schema0",
+          },
+          "type": "array",
+        },
+        {
+          "additionalProperties": {
+            "$ref": "#/$defs/__schema0",
+          },
+          "propertyNames": {
+            "type": "string",
+          },
+          "type": "object",
+        },
+      ],
+    },
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "format": {
+      "const": 1,
+      "type": "number",
+      "x-automata": {
+        "control": "hidden",
+        "label": "Format",
+      },
+    },
+    "framesPerSecond": {
+      "exclusiveMinimum": 0,
+      "type": "number",
+      "x-automata": {
+        "label": "Frames per second",
+        "unit": "hertz",
+      },
+    },
+    "id": {
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string",
+      "x-automata": {
+        "label": "Id",
+      },
+    },
+    "kind": {
+      "const": "clip3D",
+      "type": "string",
+      "x-automata": {
+        "control": "hidden",
+        "label": "Kind",
+      },
+    },
+    "loop": {
+      "type": "boolean",
+      "x-automata": {
+        "label": "Loops",
+      },
+    },
+    "markers": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/__schema0",
+            "x-automata": {
+              "label": "Event data",
+            },
+          },
+          "frame": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer",
+            "x-automata": {
+              "label": "Frame",
+              "unit": "frame",
+            },
+          },
+          "id": {
+            "pattern": "^[a-z][a-z0-9-]*$",
+            "type": "string",
+            "x-automata": {
+              "label": "Id",
+            },
+          },
+          "name": {
+            "minLength": 1,
+            "type": "string",
+            "x-automata": {
+              "label": "Event",
+            },
+          },
+        },
+        "required": [
+          "id",
+          "frame",
+          "name",
+        ],
+        "type": "object",
+      },
+      "type": "array",
+    },
+    "propertyTracks": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "pattern": "^[a-z][a-z0-9-]*$",
+            "type": "string",
+            "x-automata": {
+              "label": "Id",
+            },
+          },
+          "keys": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "at": {
+                  "maximum": 9007199254740991,
+                  "minimum": 0,
+                  "type": "integer",
+                  "x-automata": {
+                    "label": "At",
+                    "unit": "frame",
+                  },
+                },
+                "ease": {
+                  "enum": [
+                    "linear",
+                    "inQuad",
+                    "outQuad",
+                    "inOutQuad",
+                    "inCubic",
+                    "outCubic",
+                    "inOutCubic",
+                    "outBack",
+                    "step",
+                  ],
+                  "type": "string",
+                  "x-automata": {
+                    "label": "Easing",
+                  },
+                },
+                "id": {
+                  "pattern": "^[a-z][a-z0-9-]*$",
+                  "type": "string",
+                  "x-automata": {
+                    "label": "Id",
+                  },
+                },
+                "value": {
+                  "type": "number",
+                  "x-automata": {
+                    "label": "Value",
+                    "unitless": "In the units of the target field",
+                  },
+                },
+              },
+              "required": [
+                "id",
+                "at",
+                "value",
+              ],
+              "type": "object",
+            },
+            "minItems": 1,
+            "type": "array",
+          },
+          "target": {
+            "anyOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "field": {
+                    "minLength": 1,
+                    "type": "string",
+                    "x-automata": {
+                      "label": "Field",
+                    },
+                  },
+                  "trait": {
+                    "minLength": 1,
+                    "type": "string",
+                    "x-automata": {
+                      "label": "Trait",
+                    },
+                  },
+                },
+                "required": [
+                  "trait",
+                  "field",
+                ],
+                "type": "object",
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "field": {
+                    "minLength": 1,
+                    "type": "string",
+                    "x-automata": {
+                      "label": "Field",
+                    },
+                  },
+                  "object": {
+                    "minLength": 1,
+                    "type": "string",
+                    "x-automata": {
+                      "label": "Scene object",
+                    },
+                  },
+                },
+                "required": [
+                  "object",
+                  "field",
+                ],
+                "type": "object",
+              },
+            ],
+          },
+        },
+        "required": [
+          "id",
+          "target",
+          "keys",
+        ],
+        "type": "object",
+      },
+      "type": "array",
+    },
+    "source": {
+      "additionalProperties": false,
+      "properties": {
+        "clip": {
+          "minLength": 1,
+          "type": "string",
+          "x-automata": {
+            "label": "Clip in the model",
+          },
+        },
+        "model": {
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "type": "string",
+          "x-automata": {
+            "label": "Model",
+            "reference": "model3D",
+          },
+        },
+      },
+      "required": [
+        "model",
+        "clip",
+      ],
+      "type": "object",
+    },
+    "uid": {
+      "pattern": "^uid:\\/\\/[0-9a-f][0-9a-v]{12}$",
+      "type": "string",
+      "x-automata": {
+        "control": "hidden",
+        "label": "Lasting name",
+      },
+    },
+  },
+  "required": [
+    "format",
+    "id",
+    "kind",
+    "source",
+    "framesPerSecond",
+    "loop",
+    "markers",
+  ],
+  "type": "object",
+}
+`;

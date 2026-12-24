@@ -15,24 +15,32 @@ export function orderedNodes(nodes: readonly RenderNode3D[]) {
     before: node.before ?? [],
     after: new Set(node.after),
   }))
+  for (const step of steps)
+    for (const later of step.before) steps.find((other) => other.name === later)?.after.add(step.name)
+
+  function sort() {
+    const sorted = ordered(
+      '3D render graph',
+      steps.map(({ node, name, before, after }) => ({ node, name, before, after: [...after] })),
+    )
+    const earlier = new Map<string, Set<string>>()
+    for (const { name, after } of sorted) {
+      const ancestors = new Set(after)
+      for (const parent of after) for (const other of earlier.get(parent)!) ancestors.add(other)
+      earlier.set(name, ancestors)
+    }
+    return { sorted, earlier }
+  }
+
+  const explicit = sort().earlier
   for (const step of steps) {
     for (const name of step.node.reads) {
       const sources = writers.get(name) ?? []
       if (sources.includes(step.name)) continue
-      for (const source of sources) step.after.add(source)
+      for (const source of sources) if (!explicit.get(source)!.has(step.name)) step.after.add(source)
     }
-    for (const later of step.before) steps.find((other) => other.name === later)?.after.add(step.name)
   }
-  const sorted = ordered(
-    '3D render graph',
-    steps.map(({ node, name, before, after }) => ({ node, name, before, after: [...after] })),
-  )
-  const earlier = new Map<string, Set<string>>()
-  for (const { name, after } of sorted) {
-    const ancestors = new Set(after)
-    for (const parent of after) for (const other of earlier.get(parent)!) ancestors.add(other)
-    earlier.set(name, ancestors)
-  }
+  const { sorted, earlier } = sort()
   for (const [picture, names] of writers)
     for (const [index, name] of names.entries()) {
       for (const other of names.slice(index + 1)) {

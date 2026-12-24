@@ -1,5 +1,7 @@
 import type { PixelArtMark } from '../pixels/index.ts'
-import { writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { dirname } from 'node:path'
+import { loadPalette } from '../palette/read.ts'
 
 /** What made a picture, kept beside it as `<name>.art.json`, so it can be made again or traced. */
 export type Sidecar = Partial<PixelArtMark> & {
@@ -40,4 +42,19 @@ export function writeSidecar(picturePath: string, sidecar: Sidecar): string {
   const path = sidecarPath(picturePath)
   writeFileSync(path, JSON.stringify(sidecar, null, 2) + '\n')
   return path
+}
+
+type WrittenMark = Omit<PixelArtMark & Partial<Sidecar>, 'palette'> & { palette?: string | readonly string[] }
+
+/** Resolve a palette beside its mark. Keep the file name when cleanup updates the mark. */
+export function loadPixelMark(path: string) {
+  const source: WrittenMark = JSON.parse(readFileSync(path, 'utf8'))
+  const { palette, ...settings } = source
+  const mark: PixelArtMark = {
+    ...settings,
+    ...(palette !== undefined && {
+      palette: typeof palette === 'string' ? loadPalette(palette, dirname(path)) : palette,
+    }),
+  }
+  return { source, mark }
 }

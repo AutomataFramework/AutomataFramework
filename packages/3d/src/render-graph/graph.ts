@@ -177,11 +177,9 @@ export function createRenderGraph3D(
   }
   try {
     const runs = sorted.map((node, index) => {
+      build.release.push(() => node.destroy?.())
       if (noCompute && node.compute === 'optional') return measured(owner, now, node, undefined)
-      build.release.push(() => {
-        node.shutdown?.()
-        node.destroy?.()
-      })
+      build.release.push(() => node.shutdown?.())
       node.resize?.(owner, owner.targets.width, owner.targets.height)
       return measured(owner, now, node, compile(build, node, index === sorted.length - 1))
     })

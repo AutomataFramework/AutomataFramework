@@ -171,10 +171,12 @@ test('only an actual shrink can mark an ambiguous half-and-half tile as finished
   await expect(makeArt(brief, deps)).rejects.toThrow('cell: 1')
 })
 
-for (const palette of ['resurrect64', ['112233', '#0044AA'], 'ink.json'])
+for (const palette of ['resurrect64', ['112233', '#0044AA'], 'ink.json', 'content.json'])
   test(`makeArt applies the brief's palette: ${palette}`, async () => {
     const { dir, deps, brief } = setup(200, clean)
     const colours = ['#112233', '#0044aa']
+    if (palette === 'content.json')
+      writeFileSync(join(dir, palette), JSON.stringify({ format: 1, kind: 'palette', id: 'ink', colours }))
     if (palette === 'ink.json') writeFileSync(join(dir, 'ink.json'), JSON.stringify({ colours }))
     writeFileSync(brief, JSON.stringify({ name: 'hero', prompt: 'test', folder: 'out', cell: 1, palette }))
     const path = await makeArt(brief, deps)

@@ -143,11 +143,13 @@ export const scene = (api: Api) =>
     const badHistory = refusal(() =>
       createRenderGraph3D(owner, [{ ...solid, build: (context) => ({ colour: context.previous('colour') }) }]),
     )
+    const lifecycle: string[] = []
     const compute: RenderNode3D = {
       name: 'particles',
       reads: [],
       writes: [],
       compute: 'optional',
+      destroy: () => lifecycle.push('particles destroyed'),
       build() {
         throw Error('must skip')
       },
@@ -155,7 +157,13 @@ export const scene = (api: Api) =>
     const required =
       api === 'webgl2' ? refusal(() => createRenderGraph3D(owner, [{ ...compute, compute: 'required' }])) : ''
     let clock = 0
-    const graph = createRenderGraph3D(owner, [...(api === 'webgl2' ? [compute] : []), clear, solid], () => ++clock)
+    const active: RenderNode3D = {
+      ...solid,
+      resize: (_, width, height) => lifecycle.push(`resize ${width}x${height}`),
+      shutdown: () => lifecycle.push('shutdown'),
+      destroy: () => lifecycle.push('solid destroyed'),
+    }
+    const graph = createRenderGraph3D(owner, [...(api === 'webgl2' ? [compute] : []), clear, active], () => ++clock)
     graph.run(view)
     const skipped = graph.trace().find((line) => line.node === 'glass')!.skipped
     graph.run({ ...view, fading: true })
@@ -167,10 +175,12 @@ export const scene = (api: Api) =>
     const pixels = [...(await pane.read())]
     const trace = graph.trace()
     graph.destroy()
+    graph.destroy()
     geometry.dispose()
     pane.destroy()
     return {
       history: await history(owner),
+      lifecycle,
       count,
       colour,
       ids,

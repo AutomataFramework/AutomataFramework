@@ -6,6 +6,14 @@ The built-in `automata` look uses a whole-pixel grid, one-pixel ink, five light 
 
 Get `stage` with `renderer.shared(render3D)`. Use `stage.look('plain')` or `stage.look('automata')` to switch between the built-in looks.
 
+## Pose and clip files
+
+`figureKinds3D` in `@automataframework/3d/scene` includes [pose3D](../../docs/examples/pose3D.json) and
+[clip3D](../../docs/examples/clip3D.json). A pose gives local position, quaternion rotation or scale by joint name.
+A clip names the model asset and GLB clip and records its frame rate, loop setting and event markers.
+Joint curves stay in the GLB. The schema also checks optional property tracks and their frame order.
+Playback of those tracks is deferred to A-28a.
+
 ## Switch presets
 
 [Vintage](vintage.md)

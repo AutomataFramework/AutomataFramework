@@ -1,14 +1,20 @@
+import type { z } from 'zod'
+import { listedPalette } from './files.ts'
+import { id } from '../recipe/outfit.ts'
 import { type ContentKind, kind } from '@automataframework/core'
 import {
   type Appearance3D,
+  type AppearanceFile3D,
+  appearanceFileSchema,
+  hair3D,
+  outfit3D,
   type AppearanceInput3D,
   colour,
   nameRecords,
   recipeSchema3D,
-  validateRecipe,
-  withoutOutfit,
-} from './schema.ts'
-import { loadPalette3D, nearestColour3D, resurrect64, type Palette3D } from '@automataframework/build-3d'
+} from '../recipe/schema.ts'
+import { validateRecipe, withoutOutfit } from './validate.ts'
+import { readPalette3D, loadPalette3D, nearestColour3D, resurrect64, type Palette3D } from '@automataframework/build-3d'
 export const palette3D = resurrect64
 export const nearestPalette3D = (hex: string) => nearestColour3D(palette3D, hex)
 /** Format 2 had a second name for the Resurrect 64 palette. */
@@ -16,12 +22,20 @@ function withOnePaletteName(file: unknown) {
   return (file as { colours?: unknown }).colours === 'automata' ? { ...(file as object), colours: 'resurrect64' } : file
 }
 
-export function kindFor(directory = '.', use?: (palette: Palette3D) => void): ContentKind<Appearance3D> {
-  const schema = recipeSchema3D.superRefine((recipe, context) => {
+function recipePalette(name: string, directory: string) {
+  if (name === 'resurrect64' || !id.safeParse(name).success) return loadPalette3D(name, directory)
+  const colours = listedPalette(directory, name, resurrect64)
+  const result = readPalette3D(colours)
+  if (!result.ok) throw Error(result.problems[0]!.message)
+  return result.value
+}
+
+function paletteCheck(directory = '.', use?: (palette: Palette3D) => void) {
+  return (recipe: AppearanceFile3D, context: z.RefinementCtx) => {
     if (recipe.colours === 'custom') return
     let palette: Palette3D
     try {
-      palette = typeof recipe.colours === 'string' ? resurrect64 : loadPalette3D(recipe.colours.palette, directory)
+      palette = typeof recipe.colours === 'string' ? resurrect64 : recipePalette(recipe.colours.palette, directory)
     } catch (error) {
       context.addIssue({
         code: 'custom',
@@ -41,11 +55,15 @@ export function kindFor(directory = '.', use?: (palette: Palette3D) => void): Co
         })
     }
     if (recipe.skin !== 'source') check(recipe.skin, 'skin')
-    for (const [index, garment] of recipe.outfit.entries())
-      for (const [name, hex] of Object.entries(garment.fabric)) check(hex, 'outfit', index, 'fabric', name)
+    if (typeof recipe.outfit !== 'string')
+      for (const [index, garment] of recipe.outfit.entries())
+        for (const [name, hex] of Object.entries(garment.fabric)) check(hex, 'outfit', index, 'fabric', name)
+    if (typeof recipe.hair === 'string') return
     check(recipe.hair.base, 'hair', 'base')
     check(recipe.hair.highlight, 'hair', 'highlight')
-  })
+  }
+}
+function appearanceKind<Value>(schema: z.ZodType<Value>): ContentKind<Value> {
   return kind({
     name: 'appearance3D',
     format: 4,
@@ -55,16 +73,23 @@ export function kindFor(directory = '.', use?: (palette: Palette3D) => void): Co
     explain: withoutOutfit,
   })
 }
-export const appearanceKinds3D = { appearance3D: kindFor() }
+export function kindFor(directory = '.', use?: (palette: Palette3D) => void): ContentKind<Appearance3D> {
+  return appearanceKind(recipeSchema3D.superRefine(paletteCheck(directory, use)))
+}
+export const appearanceKindsFor3D = (directory: string) => ({
+  appearance3D: appearanceKind(appearanceFileSchema.superRefine(paletteCheck(directory))),
+  outfit3D,
+  hair3D,
+})
+export const appearanceKinds3D = appearanceKindsFor3D('.')
 export const appearanceSchema3D = appearanceKinds3D.appearance3D.schema
-export const appearanceKindsFor3D = (directory: string) => ({ appearance3D: kindFor(directory) })
 
 export function validateAppearance3D(
   input: unknown,
   file = 'appearance3D.json',
   directory = file.slice(0, Math.max(file.lastIndexOf('/'), file.lastIndexOf('\\')) + 1) || '.',
 ) {
-  return validateRecipe(kindFor(directory), input, file)
+  return validateRecipe(kindFor(directory), input, file, directory)
 }
 
 export function appearance3D(data: AppearanceInput3D) {

@@ -15,6 +15,7 @@ import {
 import { z } from 'zod'
 import { commands3D, drawScene3D } from '../draw/commands.ts'
 import { camerasKind3D } from '../cameras/settings.ts'
+import { motionKinds3D } from '../figure-content/motion.ts'
 import { figureKinds3D } from '../figure-content/schema.ts'
 import { effectKinds3D } from '../effects/schema.ts'
 import { sectorsKinds3D } from '../scene/sectors.ts'
@@ -49,6 +50,7 @@ export const look3D = z.looseObject({
 const schemas = { ...sectorsKinds3D, look3D }
 const kinds: readonly ContentKind[] = Object.freeze([
   figureKinds3D.figure3D,
+  ...Object.values(motionKinds3D),
   scene3D,
   effectKinds3D.effects3D,
   camerasKind3D,

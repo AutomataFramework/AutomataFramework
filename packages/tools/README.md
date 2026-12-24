@@ -119,6 +119,11 @@ Use these commands in a game with the corresponding package installed.
 
 - [Prepare a texture](../build-3d/README.md#prepare-a-picture) with `automata asset prepare`. Add
   `--palette resurrect64` or `--palette intake/ink.json` for a palette copy of an albedo texture.
+  A `make-art` brief or a `.art.json` mark can use `"palette": "ink.json"` for a local
+  [palette file](../../docs/examples/palette.json) beside it. A list of `#rrggbb` colours and
+  `"resurrect64"` also work. `automata check` and `automata asset prepare` check the marked PNG
+  against those colours. They also accept a listed palette id such as `"ink"` in a mark.
+  For standalone `make-art clean`, give the local JSON path or the colours. Cleanup keeps the file name.
   For a sector plan with `palette`, run `automata environment build yard` to regenerate the materials.
   `automata environment light yard` rebakes light using the profile in the built manifest.
 - [Check a format 2 outfit](../characters-3d/README.md#author-a-figure) with `automata figure check keeper`.

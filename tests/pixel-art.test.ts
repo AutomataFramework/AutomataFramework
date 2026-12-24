@@ -8,6 +8,7 @@ import { checkPixelArt } from '../packages/art/src/pixels/index.ts'
 import { decodePng, encodePng } from '../packages/art/src/lib/png.ts'
 import { prepareAsset3D } from '../packages/build-3d/src/index.ts'
 import { pixelProblems } from '../packages/tools/src/check-content/check.ts'
+import { cli, templateGame } from '../packages/tools/tests/lib/tools.ts'
 import { gate } from '../packages/tools/src/export/check.ts'
 
 test('asset prepare and the build gate reject a marked 2,000-colour picture until make-art cleans it offline', async () => {
@@ -106,3 +107,81 @@ for (const softEdge of [false, true])
       }
     },
   )
+
+test('a palette file beside a mark controls check, asset prepare and offline cleanup', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'marked-'))
+  try {
+    const intake = join(root, 'intake')
+    mkdirSync(intake)
+    const file = join(intake, 'tile.png')
+    const mark = join(intake, 'tile.art.json')
+    const palette = join(intake, 'ink.json')
+    cpSync('docs/examples/palette.json', palette)
+    const rgba = new Uint8Array(16 * 16 * 4).fill(255)
+    rgba[0] = 100
+    rgba[7] = 0
+    writeFileSync(file, encodePng(16, 16, rgba))
+    writeFileSync(mark, JSON.stringify({ palette: 'ink.json', maxColours: 5, cell: 1 }))
+    const prepare = () =>
+      prepareAsset3D(root, {
+        file: 'intake/tile.png',
+        id: 'tile',
+        class: 'decal',
+        origin: 'generated',
+        clearance: 'Cleared 2026-12-22',
+      })
+    expect(pixelProblems(root, 'intake')[0]?.message).toContain('outside its palette')
+    await expect(Promise.resolve(prepare())).rejects.toThrow('outside its palette')
+    expect(await main(['clean', file], {}, () => {})).toBe(0)
+    expect(pixelProblems(root, 'intake')).toEqual([])
+    expect(JSON.parse(readFileSync(mark, 'utf8')).palette).toBe('ink.json')
+    expect(await prepare()).toBe('public/textures/tile')
+    const published = join(root, 'public')
+    cpSync(palette, join(published, 'colours.json'))
+    const listed = { kind: 'palette', id: 'ink', path: 'colours.json' }
+    writeFileSync(join(published, 'automata.json'), JSON.stringify({ content: [listed] }))
+    writeFileSync(mark, JSON.stringify({ palette: 'ink', maxColours: 5, cell: 1 }))
+    expect(pixelProblems(root, 'intake')).toEqual([])
+    expect(await prepare()).toBe('public/textures/tile')
+    writeFileSync(
+      join(published, 'colours.json'),
+      JSON.stringify({ kind: 'palette', format: 1, id: 'other', colours: ['#ffffff'] }),
+    )
+    expect(pixelProblems(root, 'intake')[0]?.file).toBe('intake/tile.art.json')
+    await expect(Promise.resolve(prepare())).rejects.toThrow('Check the PNG and pixel-art mark')
+    writeFileSync(mark, JSON.stringify({ palette: 'ink.json', maxColours: 5, cell: 1 }))
+    writeFileSync(palette, JSON.stringify({ colours: ['#000000'] }))
+    expect(pixelProblems(root, 'intake')[0]?.message).toContain('outside its palette')
+    writeFileSync(mark, JSON.stringify({ palette: '../ink.json', maxColours: 5, cell: 1 }))
+    expect(pixelProblems(root, 'intake')[0]?.file).toBe('intake/tile.art.json')
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('automata check uses the listed palette for an intake picture', async () => {
+  const root = templateGame()
+  try {
+    const manifest = join(root, 'public/automata.json')
+    const game = JSON.parse(readFileSync(manifest, 'utf8'))
+    const ink = JSON.parse(readFileSync('docs/examples/palette.json', 'utf8'))
+    const path = 'content/ink.json'
+    game.content.push({ id: ink.id, uid: ink.uid, kind: ink.kind, path })
+    writeFileSync(manifest, JSON.stringify(game))
+    cpSync('docs/examples/palette.json', join(root, 'public', path))
+    mkdirSync(join(root, 'intake'), { recursive: true })
+    writeFileSync(join(root, 'intake/tile.art.json'), JSON.stringify({ palette: ink.id, maxColours: 5, cell: 1 }))
+    const picture = join(root, 'intake/tile.png')
+    const rgba = new Uint8Array(16 * 16 * 4).fill(255)
+    writeFileSync(picture, encodePng(16, 16, rgba))
+    expect(await cli(root, ['check'])).toEqual({ code: 0, said: 'All good. The game is ready to play.' })
+    rgba[0] = 0
+    writeFileSync(picture, encodePng(16, 16, rgba))
+    const { code, said } = await cli(root, ['check'])
+    expect(code).toBe(1)
+    expect(said).toContain('intake/tile.png')
+    expect(said).toContain('outside its palette')
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})

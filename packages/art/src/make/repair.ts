@@ -1,8 +1,8 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { checkedMark, clean } from './clean/clean.ts'
-import { sidecarPath, type Sidecar } from './sidecar.ts'
+import { loadPixelMark, sidecarPath } from './sidecar.ts'
 import { decodePng, encodeCleanPng } from '../lib/png.ts'
-import { checkPixelArt, type Picture, type PixelArtRequest } from '../pixels/index.ts'
+import { checkPixelArt, type Picture } from '../pixels/index.ts'
 import { tiledEdgeDetect } from '../pixels/unfake/edge-detect.js'
 
 // A free palette can retain several shades per block. Measure the grid before quantizing.
@@ -16,7 +16,7 @@ function originalGrid({ width, height, rgba }: Picture, cell?: number): number |
 
 export async function cleanMarkedFile(path: string) {
   const sidecar = sidecarPath(path)
-  const mark: PixelArtRequest & Partial<Sidecar> = JSON.parse(readFileSync(sidecar, 'utf8'))
+  const { source, mark } = loadPixelMark(sidecar)
   const bytes = readFileSync(path)
   const original = decodePng(bytes)
   const problems = checkPixelArt(original, mark)
@@ -25,7 +25,7 @@ export async function cleanMarkedFile(path: string) {
   if (cell === undefined) throw Error('The pixel-art mark needs a cell size.')
   if (!problems.length && grid === undefined) return
 
-  const finished = Array.isArray(mark.steps) && mark.steps.length > 0
+  const finished = Array.isArray(source.steps) && source.steps.length > 0
   const repairAtNativeSize = finished && cell > 1 && grid === undefined && !problems.some(({ rule }) => rule === 'cell')
   let result = await clean(bytes, { ...mark, cell: repairAtNativeSize ? 1 : cell })
   // Quantization can reveal a replacement PNG's grid. Shrink from the original pixels.
@@ -36,7 +36,11 @@ export async function cleanMarkedFile(path: string) {
   writeFileSync(path, encodeCleanPng(result))
   const firstShrink = !finished && result.width < original.width && result.height < original.height
   if (firstShrink || updated.cell !== mark.cell) {
-    const record = firstShrink ? { ...updated, steps: [`Cleaned to ${result.width} by ${result.height}`] } : updated
+    const record = {
+      ...source,
+      cell: updated.cell,
+      ...(firstShrink && { steps: [`Cleaned to ${result.width} by ${result.height}`] }),
+    }
     writeFileSync(sidecar, JSON.stringify(record, null, 2) + '\n')
   }
 }

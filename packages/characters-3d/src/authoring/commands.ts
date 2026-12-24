@@ -2,11 +2,12 @@ import { samplePose } from './pose.ts'
 import { authorFigure3D, authorRecord3D } from './author.ts'
 import { randomUUID } from 'node:crypto'
 import { mkdirSync, renameSync, writeFileSync, rmSync, readFileSync, realpathSync, statSync } from 'node:fs'
-import { isAbsolute, join, relative, resolve, sep } from 'node:path'
+import { join } from 'node:path'
+import { inside, listing, read } from '../recipe-files/files.ts'
 import { canonicalFiles, parseJson, type Manifest, type Problem, type Result } from '@automataframework/core'
 import { z } from 'zod'
 import { baseSchema3D, controlLimits3D } from '../recipe/controls.ts'
-import { validateAppearance3D } from '../recipe/palette.ts'
+import { validateAppearance3D } from '../recipe-files/palette.ts'
 
 type Io = { cwd: string; say(line: string): void }
 const limitsInput = z.object({
@@ -15,21 +16,6 @@ const limitsInput = z.object({
 const checkInput = z.object({
   path: z.string().min(1).optional().describe('A game folder, recipe JSON file or listed appearance id.'),
 })
-const listing = z.object({ content: z.array(z.object({ kind: z.string(), id: z.string(), path: z.string() })) })
-
-function inside(root: string, path: string) {
-  const target = realpathSync(resolve(root, path))
-  const name = relative(root, target)
-  if (name === '..' || name.startsWith('..' + sep) || isAbsolute(name)) throw new Error()
-  return target
-}
-
-function read(root: string, path: string) {
-  const target = inside(root, path)
-  if (!target.endsWith('.json') || !statSync(target).isFile()) throw new Error()
-  return readFileSync(target, 'utf8')
-}
-
 function check(cwd: string, path = '.'): Result<string[]> {
   const ids: string[] = []
   const problems: Problem[] = []

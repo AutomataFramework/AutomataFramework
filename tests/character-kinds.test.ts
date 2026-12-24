@@ -1,0 +1,135 @@
+import { expect, test } from 'bun:test'
+import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import {
+  coreKinds,
+  canonicalize,
+  contentValue,
+  firstUid,
+  projectKinds,
+  readContent,
+  referenceGraph,
+  resolvePalette,
+  upgradeFiles,
+  writeContent,
+  type Json,
+} from '@automataframework/core'
+import { registrationOf } from '../packages/core/src/content-set/registry.ts'
+import {
+  appearanceKinds3D,
+  defaultAppearance3D,
+  validateAppearance3D,
+  authorFigure3D,
+} from '../packages/characters-3d/src/author.ts'
+import { contentKinds } from './lib/content-kinds.ts'
+import { kindOf } from './lib/content-files.ts'
+
+const fixture = (kind: string) => JSON.parse(readFileSync('docs/examples/' + kind + '.json', 'utf8'))
+const kinds = ['outfit3D', 'hair3D', 'palette', 'pose3D', 'clip3D']
+for (const name of kinds) {
+  const kind = kindOf(name)
+  test(name + ' upgrades once and writes the public example byte for byte', () => {
+    const example = fixture(name)
+    const { uid, id, ...rest } = structuredClone(example)
+    const before = { ...rest, id, format: 1 }
+    if (name === 'hair3D') delete before.pieces[0].id
+    if (name === 'outfit3D') {
+      delete before.garments[0].trims[0].id
+      for (const row of before.garments[0].panels[0].along) delete row.id
+    }
+    const path = 'content/' + name + '.json'
+    const game = { 'automata.json': { format: 2, id: 'game', content: [{ kind: name, id, path }] }, [path]: before }
+    const upgraded = upgradeFiles(game, contentKinds)
+    expect(upgraded[path]).toEqual(example)
+    expect(uid).toBe(firstUid(name, id))
+    expect(upgradeFiles({ ...game, ...upgraded }, contentKinds)).toEqual({})
+    expect(writeContent(kind, contentValue(kind, before))).toBe(writeContent(kind, { ...example, uid: undefined }))
+    expect(readContent(kind, { ...example, format: kind.format + 1 }).ok).toBe(false)
+  })
+  test(name + ' editor schema', () => {
+    const schema = registrationOf(name, kind).shape
+    expect(schema).toBeDefined()
+    expect(schema).toMatchSnapshot()
+  })
+}
+
+test('a words control edits plain texts and the words of each variant', () => {
+  const schema = registrationOf('messages', coreKinds.messages).shape
+  const note = { 'x-automata': { control: 'words' } }
+  expect(schema).toMatchObject({
+    additionalProperties: {
+      ...note,
+      anyOf: [note, { items: { properties: { match: { additionalProperties: note } } } }],
+    },
+  })
+})
+
+test('a clip links the model and keeps curves in the GLB', () => {
+  const clip = fixture('clip3D')
+  const files = new Map<string, Json>([['wave.json', clip]])
+  expect(referenceGraph(files, projectKinds(contentKinds)).edges).toContainEqual(
+    expect.objectContaining({ kind: 'model3D', id: 'keeper-body', path: ['source', 'model'], found: false }),
+  )
+  const kind = kindOf('clip3D')
+  for (const change of [
+    { curves: [] },
+    { markers: [...clip.markers, ...clip.markers] },
+    { framesPerSecond: 0 },
+    { propertyTracks: [{ ...clip.propertyTracks[0], keys: clip.propertyTracks[0].keys.toReversed() }] },
+  ])
+    expect(readContent(kind, { ...clip, ...change }).ok).toBe(false)
+  expect(readContent(kindOf('pose3D'), { ...fixture('pose3D'), joints: { head: { rotation3D: { x: 1 } } } }).ok).toBe(
+    false,
+  )
+  expect(readContent(coreKinds.palette, { ...fixture('palette'), colours: ['red'] }).ok).toBe(false)
+})
+
+test('a 256-colour list works loose or in a palette file with the same order', () => {
+  const colours = Array.from({ length: 256 }, (_, index) => '#' + index.toString(16).padStart(6, '0'))
+  for (const input of [colours, { colours }, { ...fixture('palette'), colours }])
+    expect(resolvePalette('sky.json', [], () => input)).toEqual(colours)
+})
+
+test('listed clothes and hair bake exactly like the inline recipe', () => {
+  const root = mkdtempSync(join(tmpdir(), 'wardrobe-'))
+  try {
+    const inline = defaultAppearance3D('automata-boy')
+    const outfit = { format: 2, id: 'coat', kind: 'outfit3D', garments: inline.outfit }
+    const hair = { format: 2, kind: 'hair3D', ...inline.hair }
+    const recipe = { ...inline, outfit: outfit.id, hair: hair.id }
+    const parts = [outfit, hair, fixture('palette')]
+    const content = parts.map(({ id, kind }, index) => ({ id, kind, path: 'part-' + index + '.json' }))
+    const files = new Map<string, Json>([
+      ['automata.json', { content }],
+      ['keeper.json', canonicalize(appearanceKinds3D.appearance3D, recipe)],
+    ])
+    for (const [index, { path }] of content.entries()) files.set(path, parts[index])
+    for (const [path, value] of files) writeFileSync(join(root, path), JSON.stringify(value))
+    const asFile = contentValue(appearanceKinds3D.appearance3D, recipe)
+    expect(asFile).toMatchObject({ outfit: 'coat', hair: 'crest' })
+    const withPalette = { ...recipe, colours: { palette: 'ink' } }
+    files.set('keeper.json', canonicalize(appearanceKinds3D.appearance3D, withPalette))
+    const edges = referenceGraph(files, projectKinds(contentKinds)).edges.filter((edge) => edge.file === 'keeper.json')
+    expect(edges.map(({ kind, found }) => [kind, found]).toSorted()).toEqual([
+      ['hair3D', true],
+      ['outfit3D', true],
+      ['palette', true],
+    ])
+    expect(validateAppearance3D(withPalette, 'keeper.json', root).ok).toBe(true)
+    const checked = validateAppearance3D(recipe, 'keeper.json', root)
+    if (!checked.ok) throw Error(JSON.stringify(checked.problems))
+    expect(checked.value).toEqual(inline)
+    const original = authorFigure3D(inline.base, inline)
+    const shared = authorFigure3D(inline.base, asFile, root)
+    if (!original.ok || !shared.ok) throw Error('Could not bake both recipes')
+    expect(Buffer.from(original.value.bytes).equals(shared.value.bytes)).toBe(true)
+    writeFileSync(join(root, 'part-0.json'), JSON.stringify({ ...outfit, id: 'other' }))
+    expect(validateAppearance3D(recipe, 'keeper.json', root)).toMatchObject({
+      ok: false,
+      problems: [{ path: ['outfit'] }],
+    })
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+}, 60000)

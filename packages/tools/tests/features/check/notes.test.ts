@@ -116,3 +116,40 @@ test('check names a text that has a note in two files', async () => {
     said: 'messages/shop/notes.json, line 6: The text "howToPlay" also has a note in messages/notes.json, and only one can hold. Keep one of them.',
   })
 })
+
+function shop(en: object, fr: object) {
+  const dir = templateGame()
+  const manifest = JSON.parse(readFileSync(join(dir, 'public/automata.json'), 'utf8'))
+  write(dir, 'public/automata.json', { ...manifest, languages: ['en', 'fr'] })
+  write(dir, 'messages/fr.json', { howToPlay: 'Jouer.' })
+  write(dir, 'messages/shop/en.json', en)
+  write(dir, 'messages/shop/fr.json', fr)
+  return dir
+}
+
+test('check compares missing texts and placeholders in both directions, including variants', async () => {
+  const dir = shop({ buy: 'Buy {item}', sell: 'Sell' }, { buy: [{ match: { other: 'Acheter {name}' } }], pay: 'Payer' })
+  const { code, said } = await cli(dir, ['check'])
+  expect(code).toBe(1)
+  expect(said).toContain('messages/shop/fr.json, line 1: The word "sell" is missing.')
+  expect(said).toContain('messages/shop/en.json, line 1: The word "pay" is missing.')
+  expect(said).toContain('"buy" in "fr" is missing {item}')
+  expect(said).toContain('"buy" in "en" is missing {name}')
+})
+
+test('check accepts French many and reports a missing or unknown plural category by language', async () => {
+  const en = { coins: [{ match: { 'count=one': 'One coin', 'count=other': '{count} coins' } }] }
+  const fr = { one: 'Une pièce', other: '{count} pièces' }
+  const dir = shop(en, { coins: [{ match: { ...fr, many: '{count} pièces' } }] })
+  write(dir, 'messages/shop/notes.json', notes('shop/notes', { coins: { plurals: 'count' } }))
+  expect(await cli(dir, ['check'])).toEqual(ready)
+  write(dir, 'messages/shop/fr.json', { coins: [{ match: fr }] })
+  expect(await cli(dir, ['check'])).toEqual(ready)
+  write(dir, 'messages/shop/fr.json', { coins: [{ match: { one: fr.one, others: fr.other } }] })
+  const { code, said } = await cli(dir, ['check'])
+  expect(code).toBe(1)
+  expect(said).toContain('"coins" in "fr" needs the plural category "other"')
+  expect(said).toContain('"coins" in "fr" has an invalid plural category "others"')
+  write(dir, 'messages/shop/fr.json', { coins: '{count} pièces' })
+  expect((await cli(dir, ['check'])).said).toContain('"coins" in "fr" needs the plural category "one"')
+})

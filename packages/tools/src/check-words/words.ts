@@ -1,9 +1,18 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { jsonKeyRow, type Manifest, type Problem, type Extension, type Path, parseJson } from '@automataframework/core'
+import {
+  coreKinds,
+  jsonKeyRow,
+  type Manifest,
+  type Problem,
+  type Extension,
+  type Path,
+  parseJson,
+} from '@automataframework/core'
 import { findShell } from '../check-models/packages/shell.ts'
 import { fileOf, messageFiles } from './message-files.ts'
-import { noteProblems } from './notes.ts'
+import { readNotes } from './notes.ts'
+import { type Messages, translationProblems } from './translations.ts'
 
 /** A content file's text and its checked value, by its path under `public/`. */
 export type Loaded = { path: string; kind: string; text: string; value: unknown }
@@ -35,11 +44,7 @@ function shellWords(cwd: string): Set<string> {
   return new Set(Object.keys(JSON.parse(readFileSync(file, 'utf8')) as object).filter((k) => !k.startsWith('$')))
 }
 
-/**
- * Every word in every language, in every area. The first language in `automata.json` is the one the others follow: a
- * word missing from another language, a screen that names a word nobody wrote, a language that is not listed, a listed
- * language with no file in an area, or one word name in two areas is a problem naming the file and the word.
- */
+/** Compare all languages in each area. Screens and extensions look up names in the first language. */
 export function wordProblems(
   cwd: string,
   manifest: Manifest,
@@ -77,14 +82,24 @@ export function wordProblems(
   // Notes alone are no area either.
   const onlyNotes = found.length === 0 && notes.length > 0
   const areas = existsSync(folder) && !onlyNotes ? (held.length > 0 ? held : ['']) : []
-  const [first, ...others] = manifest.languages
+  const [first] = manifest.languages
   // Each area's words, by language; then every area's words in the first language, by word, for a name in two areas.
-  const words = new Map<string, Record<string, unknown>>()
+  const words = new Map<string, Messages>()
   for (const area of areas)
     for (const language of manifest.languages) {
       const file = fileOf(area, language)
       try {
-        words.set(file, JSON.parse(readFileSync(join(cwd, file), 'utf8')) as Record<string, unknown>)
+        const parsed = parseJson(readFileSync(join(cwd, file), 'utf8'))
+        if (!parsed.ok) throw Error()
+        const result = coreKinds.messages.schema.safeParse(parsed.value)
+        if (result.success) words.set(file, result.data)
+        else
+          problems.push({
+            file,
+            line: parsed.lineOf(result.error.issues[0]!.path as Path),
+            message: 'The words for "' + language + '" need a text or a list of variants.',
+            fix: 'Give each variant a match with words for each case.',
+          })
       } catch {
         problems.push({
           file,
@@ -109,18 +124,6 @@ export function wordProblems(
           message: `The word "${key}" is also in ${file}, and only one can show.`,
           fix: 'Give one of them another name.',
         })
-    }
-    for (const language of others) {
-      const theirs = words.get(fileOf(area, language))
-      if (!theirs) continue
-      for (const key of Object.keys(own).filter((name) => !name.startsWith('$')))
-        if (typeof theirs[key] !== 'string' || theirs[key] === '')
-          problems.push({
-            file: fileOf(area, language),
-            line: 1,
-            message: `The word "${key}" is missing.`,
-            fix: `Add "${key}" to ${fileOf(area, language)}, saying what ${file} says.`,
-          })
     }
   }
   const translations = new Map<string, string>()
@@ -171,11 +174,12 @@ export function wordProblems(
             })
         }
   }
-  // A file that holds `null` is plain JSON with no words to read.
-  const read = [...words.values()].filter(Boolean)
+  const read = [...words.values()]
   const texts = new Set(read.flatMap((own) => Object.keys(own)).filter((name) => !name.startsWith('$')))
   const everyRead = read.length === areas.length * listed.size
-  problems.push(...noteProblems(cwd, notes, everyRead ? texts : undefined))
+  const checked = readNotes(cwd, notes, everyRead ? texts : undefined)
+  problems.push(...checked.problems)
+  for (const area of areas) problems.push(...translationProblems(area, manifest.languages, words, checked.plurals))
   problems.push(...tipProblems(files, base, first ?? 'en'))
   return problems
 }

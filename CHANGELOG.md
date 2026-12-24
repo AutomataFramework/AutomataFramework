@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### A-17 · Character kinds and translation checks
+
+- Reuse clothes and hair by listing `outfit3D` and `hair3D` files and naming their ids in `appearance3D`. Inline recipes still work. Store joint transforms in `pose3D` and clip events in `clip3D`. Joint curves stay in the GLB.
+- Use a `palette` file in a brief or a pixel-art mark. The checker, asset preparation and offline cleanup read its colours beside the input file.
+- `automata check` compares texts and placeholders across all listed languages. For a text marked with `plurals`, it names missing and invalid plural categories.
+
+<!-- Public API: c21c928f5fbb8bc7958f3a5f0055081243ce544c507a3b39665d15c38f4179b1 -->
+
 ### A-16 · Find references and rename content safely
 
 - `automata check --graph` lists references, missing targets and code mentions. Use `automata rename screen menu home` to rename the starter menu and update the flow together. Review any code mentions before passing `--code-reviewed`. Older games can add `"rename": "automata rename"` to their scripts.

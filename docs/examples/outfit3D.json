@@ -1,0 +1,51 @@
+{
+  "format": 2,
+  "id": "signal",
+  "uid": "uid://18eb55sjl3mvq",
+  "kind": "outfit3D",
+  "garments": [
+    {
+      "id": "signal",
+      "slot": "torso",
+      "worn": true,
+      "thickness": 0.008,
+      "cut": "tailored",
+      "trims": [
+        {
+          "id": "button-1",
+          "kind": "button",
+          "panel": "front",
+          "at": [0.5, 0.6],
+          "size": 0.01
+        }
+      ],
+      "pattern": "stripe",
+      "fabric": {
+        "shell": "#484a77",
+        "lining": "#ffffff",
+        "trim": "#f9c22b"
+      },
+      "panels": [
+        {
+          "id": "front",
+          "on": "torso",
+          "around": [-0.25, 0.25],
+          "nu": 25,
+          "nv": 24,
+          "along": [
+            {
+              "id": "station-1",
+              "at": "pelvis",
+              "ease": 0.01
+            },
+            {
+              "id": "station-2",
+              "at": "spine_04",
+              "ease": 0.01
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

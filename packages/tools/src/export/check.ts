@@ -58,7 +58,7 @@ export async function gate(cwd: string, request?: BakeRequest): Promise<Gate> {
         fix: 'Add @automataframework/build-3d beside the game.',
       })
   }
-  if (Array.isArray(content) && content.some((entry) => entry?.kind === 'appearance3D')) {
+  if (Array.isArray(content) && content.some((entry) => ['appearance3D', 'outfit3D', 'hair3D'].includes(entry?.kind))) {
     type Author = {
       appearanceKinds3D: KindMap
       appearanceKindsFor3D?(directory: string): KindMap

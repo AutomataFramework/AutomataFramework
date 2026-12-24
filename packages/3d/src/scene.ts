@@ -19,7 +19,11 @@ export { attachTo3D, rig3D, readRig3D, remapJoints3D, type RigJoint3D, type Rig3
 export { bindClip3D, type Clip3D, type ClipTrack3D } from './rig/clips.ts'
 export { strideLayer3D, pose3D, clips3D, poseFigure3D, clipLayer3D, jointWorld3D } from './rig/pose.ts'
 export type { LocalPose3D, PoseLayer3D, ClipLayer3D } from './rig/pose.ts'
-export { figure3D, figureKinds3D, type FigureFile3D } from './figure-content/schema.ts'
+import { figureKinds3D as figures } from './figure-content/schema.ts'
+import { motionKinds3D } from './figure-content/motion.ts'
+export { figure3D, type FigureFile3D } from './figure-content/schema.ts'
+export type { PoseFile3D, ClipFile3D } from './figure-content/motion.ts'
+export const figureKinds3D = { ...figures, ...motionKinds3D }
 export { readFigure3D, loadFigures3D, type Figure3D, type Figures3D } from './figure-content/read.ts'
 export { giveFigures3D, stepFigures3D, spawnFigure3D } from './figure-content/play.ts'
 export { playClip3D, placeFigure3D, type FigurePlacement3D } from './figure-content/play.ts'

@@ -1,6 +1,6 @@
-const categories = ['zero', 'one', 'two', 'few', 'many', 'other'] as const
+export const pluralCategoryNames = Object.freeze(['zero', 'one', 'two', 'few', 'many', 'other'] as const)
 /** The six plural categories of CLDR, the shared language data of browsers and Node. */
-export type PluralCategory = (typeof categories)[number]
+export type PluralCategory = (typeof pluralCategoryNames)[number]
 
 /** Whether `Intl` has the rules of a language. It throws for a name that is no language tag, such as `en_US`. */
 function hasRules(language: string): boolean {
@@ -20,5 +20,5 @@ export function pluralCategories(language: string): readonly PluralCategory[] {
   if (!hasRules(language)) return ['other']
   const rules = new Intl.PluralRules(language)
   const selected = new Set<string>(Array.from({ length: 200 }, (_, count) => rules.select(count)))
-  return categories.filter((category) => category === 'other' || selected.has(category))
+  return pluralCategoryNames.filter((category) => category === 'other' || selected.has(category))
 }

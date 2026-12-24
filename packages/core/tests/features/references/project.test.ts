@@ -124,6 +124,7 @@ test('nested fields, extra references, code and project checks share a project v
 test('a missing target has identical text and fix in the game and project checker', async () => {
   const files = game()
   files.set(hall, content('hall', 'gone'))
+  files.set('unlisted.json', content('gone', 'yard'))
   const result = await loadGame(async (file) => JSON.stringify(files.get(file)), undefined, { kinds: { room } })
   if (result.ok) throw Error('Missing reference accepted')
   const [problem] = checkProject(files, kinds)
@@ -201,7 +202,7 @@ test('two unlisted copies keep the earlier key, even when discovered last', () =
   expect(checkProject(result, kinds)).toEqual([])
 })
 
-test('renaming an asset keeps its settings and uid together and leaves its bytes alone', () => {
+function withAsset() {
   const files = game()
   const uid = firstUid('image', 'cat')
   const settings = kind({
@@ -217,6 +218,28 @@ test('renaming an asset keeps its settings and uid together and leaves its bytes
   })
   files.set('content/assets/cat.meta.json', { format: 1, id: 'cat', uid, kind: 'assetSettings' })
   files.set(yard, { ...content('yard', 'hall'), pictures: { pet: 'cat' } })
+  return { files, uid, registered }
+}
+
+test('a copied settings file sorts before its asset but the original keeps its uid', () => {
+  const { files, registered } = withAsset()
+  const original = 'content/assets/cat.meta.json'
+  files.set('a/cat.meta.json', files.get(original)!)
+  const plan = repairOps(files, referenceGraph(files, registered))
+  if (!plan.ok) throw Error(JSON.stringify(plan.problems))
+  const after = run(files, plan.value, registered)
+  expect(after.get(original)).toEqual(files.get(original))
+  expect(after.get(manifest)).toEqual(files.get(manifest))
+  expect(after.get('content/assets/cat-2.meta.json')).toMatchObject({
+    id: 'cat-2',
+    uid: firstUid('assetSettings', 'cat'),
+  })
+  expect(checkProject(after, registered)).toEqual([])
+  expect(repairOps(after, referenceGraph(after, registered))).toEqual({ ok: true, value: [] })
+})
+
+test('renaming an asset keeps its settings and uid together and leaves its bytes alone', () => {
+  const { files, uid, registered } = withAsset()
   const plan = renameOps(files, referenceGraph(files, registered), 'image', 'cat', 'kitten')
   if (!plan.ok) throw Error(JSON.stringify(plan.problems))
   const after = run(files, plan.value, registered)
@@ -262,4 +285,40 @@ test('a missing row reserves its key and a stale graph cannot rename a different
   expect(renameOps(files, graph, 'room', 'yard', 'loft').ok).toBe(false)
   files.set(yard, content('park', 'hall'))
   expect(renameOps(files, graph, 'room', 'yard', 'garden').ok).toBe(false)
+})
+
+test('a missing file still reserves its id during a hand rename', () => {
+  const files = game()
+  files.delete(hall)
+  const top = files.get(manifest) as { content: { path: string }[] }
+  top.content[0]!.path = 'other/hall.json'
+  files.set(yard, { ...content('yard', 'hall'), id: 'hall' })
+  expect(repairOps(files, referenceGraph(files, kinds)).ok).toBe(false)
+})
+
+test('a missing row needs a unique unlisted file of the same kind to offer a move', () => {
+  const files = game()
+  const value = content('hall', 'yard')
+  files.delete(hall)
+  const check = () => checkProject(files, kinds).find(({ message }) => message.startsWith(hall))
+  files.set('first.json', value)
+  expect(check()?.message).toBe(hall + ' moved to first.json.')
+  files.set('second.json', value)
+  expect(check()?.message).toBe(hall + ' is not there.')
+  files.delete('second.json')
+  files.set('first.json', { ...value, kind: 'other' })
+  expect(check()?.message).toBe(hall + ' is not there.')
+  files.delete('first.json')
+  files.set(yard, value)
+  expect(check()?.message).toBe(hall + ' is not there.')
+})
+
+test('code mentions follow file names regardless of source discovery order', () => {
+  const sources = new Map([
+    ['z.ts', "go('hall')"],
+    ['a.ts', "go('yard')"],
+  ])
+  const code = referenceGraph(game(), kinds, sources).code
+  expect(code.map(({ file }) => file)).toEqual(['a.ts', 'z.ts'])
+  expect(referenceGraph(game(), kinds, new Map([...sources].reverse())).code).toEqual(code)
 })

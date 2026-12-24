@@ -116,7 +116,14 @@ for (const name of ['move', 'id', 'uid', 'missing', 'copy', 'merge']) {
       const { cwd, path, read, run, manifest } = game
       damage(game, name)
       const before = JSON.parse(read('automata.json'))
+      const original = read('automata.json')
+      const damaged = name === 'move' ? 'another/elsewhere.json' : menu
+      const contents = read(damaged)
       const initial = await run('check')
+      expect(read('automata.json')).toBe(original)
+      expect(read(damaged)).toBe(contents)
+      if (name === 'id') expect(initial.said).toMatch(/The id differs from "menu".*--write/)
+      if (name === 'move') expect(initial.said).toMatch(/moved to another\/elsewhere.json.*--write/)
       expect(initial.code, initial.said).toBe(1)
       if (name === 'copy' || name === 'merge') expect(initial.said).toContain('uid-twice')
       if (name === 'missing') expect(initial.said).toContain('Missing uid')
@@ -146,3 +153,28 @@ for (const name of ['move', 'id', 'uid', 'missing', 'copy', 'merge']) {
     30000,
   )
 }
+
+test('a loader error does not hide asset sizes or misplaced files', async () => {
+  const game = fixture()
+  damage(game, 'id')
+  game.write('automata.json', {
+    ...game.manifest(),
+    assets: [
+      { id: 'lost', kind: 'image', uid: firstUid('image', 'lost'), path: 'lost.png' },
+      { id: 'large', kind: 'image', uid: firstUid('image', 'large'), path: 'large.png', budget: { bytes: 1 } },
+    ],
+  })
+  writeFileSync(game.path('large.png'), 'abc')
+  game.write('another/notes.json', {
+    format: 1,
+    id: 'notes',
+    uid: firstUid('messageNotes', 'notes'),
+    kind: 'messageNotes',
+    texts: {},
+  })
+  const { said } = await game.run('check')
+  expect(said).toContain('asset-missing: lost.png')
+  expect(said).toContain('large.png takes 3 bytes. Its budget is 1.')
+  expect(said).not.toContain('asset-missing: large.png')
+  expect(said).toContain('A messageNotes file belongs at messages/notes.json.')
+})

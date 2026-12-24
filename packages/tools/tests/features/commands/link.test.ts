@@ -1,10 +1,10 @@
 import { expect, test } from 'bun:test'
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { type Deps, makeLink as link } from '../../../src/export/link.ts'
 import type { Io as Ctx } from '../../../src/commands/registry.ts'
-import { cli, mcp } from '../../lib/tools.ts'
+import { cli, mcp, templateGame } from '../../lib/tools.ts'
 
 const manifest = {
   format: 1,
@@ -99,4 +99,17 @@ test('link: MCP: the same refusal as a tool', async () => {
   const result = await mcp(cwd, 'make_link')
   expect(result.error).toBe(true)
   expect(result.said).toContain("didn't put it on a link")
+})
+
+test('a copied uid stops link before sign-in or publication', async () => {
+  const cwd = templateGame()
+  copyFileSync(join(cwd, 'public/screens/menu.json'), join(cwd, 'public/copy.json'))
+  const { ctx, deps, said, events } = setup(cwd, 'tok')
+  deps.credential = () => {
+    events.push('sign-in')
+    return ''
+  }
+  expect(await link(ctx, deps)).toBe(1)
+  expect(said.join(' ')).toMatch(/uid-twice.*copy.json.*screens\/menu.json/)
+  expect(events.filter((event) => event !== 'say')).toEqual([])
 })

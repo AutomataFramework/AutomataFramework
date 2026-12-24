@@ -9,6 +9,7 @@ function check(...files: { id: string; kind: string; [key: string]: unknown }[])
   fires(dir, 'use', 'open')
   const manifestPath = join(dir, 'public/automata.json')
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as { content: unknown[] }
+  writeFileSync(join(dir, 'public/gate.png'), new Uint8Array([1]))
   for (const file of files) {
     const { id, kind } = file
     const path = `content/${id}.json`
@@ -17,7 +18,11 @@ function check(...files: { id: string; kind: string; [key: string]: unknown }[])
   }
   writeFileSync(
     manifestPath,
-    JSON.stringify({ ...manifest, extensions: ['paths', 'brains', 'life', 'levels', 'maps', 'stats'] }),
+    JSON.stringify({
+      ...manifest,
+      assets: [{ id: 'gate', kind: 'image', path: 'gate.png' }],
+      extensions: ['paths', 'brains', 'life', 'levels', 'maps', 'stats'],
+    }),
   )
   return cli(dir, ['check'])
 }

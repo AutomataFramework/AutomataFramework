@@ -1,0 +1,95 @@
+import { fileProblems } from '../check-content/packages/extensions.ts'
+import { join } from 'node:path'
+import { fail, ok } from '../lib/result.ts'
+import { z } from 'zod'
+import { hudProblems } from '../check-content/hud.ts'
+import { themeProblems } from '../check-look/contrast.ts'
+import { playerWords } from '../check-words/player-words.ts'
+import { multiplayerProblems } from '../check-words/players.ts'
+import { homeScreenProblems } from '../check-look/home-screen.ts'
+import { ruleProblems } from '../check-content/rules.ts'
+import { sectionProblems } from '../check-content/sections.ts'
+import { tagProblems } from '../check-content/tags.ts'
+import { shapelessProblems } from '../check-models/shapes.ts'
+import { skillProblems } from '../check-words/packages/skills.ts'
+import { playProblems, startProblems } from '../check-content/start.ts'
+import { gameProblems } from '../check-game/check.ts'
+import { type Loaded, wordProblems } from '../check-words/words.ts'
+import type { Io } from '../lib/command-types.ts'
+import { readFileSync } from 'node:fs'
+import type { Manifest } from '@automataframework/core'
+import { gate, keyProblem } from '../export/check.ts'
+import { formProblems } from '../export/standard-form.ts'
+import { graphOf, projectProblems, saveRepairs } from './references.ts'
+import { readProject } from '../export/read-project.ts'
+/** The content files a loaded game lists, with their text, for the checks that name a line. */
+const contentFiles = (cwd: string, manifest: Manifest): Loaded[] =>
+  manifest.content.map((entry) => {
+    const text = readFileSync(join(cwd, 'public', entry.path), 'utf8')
+    return { path: `public/${entry.path}`, kind: entry.kind, text, value: JSON.parse(text) as unknown }
+  })
+
+export const check = {
+  summary: 'Look for mistakes in the game before it goes anywhere.',
+  input: z.object({
+    graph: z.boolean().optional().describe('Print the reference graph as JSON.'),
+    fix: z
+      .boolean()
+      .optional()
+      .describe('Put back any skill that was changed or is missing, and record which traits need others.'),
+    write: z
+      .boolean()
+      .optional()
+      .describe('Save every content file in the newest format and the standard form, each with its uid.'),
+  }),
+  async run(input: { graph?: boolean | undefined; fix?: boolean | undefined; write?: boolean | undefined }, io: Io) {
+    let gated = await gate(io.cwd)
+    let project = readProject(io.cwd, gated.kinds, true)
+    if (input.graph) {
+      io.say(JSON.stringify(graphOf(io.cwd, project), null, 2))
+      return ok(null)
+    }
+    const repaired = input.write ? saveRepairs(io, gated, project) : undefined
+    if (repaired && !repaired.ok) return repaired
+    if (repaired?.value.changed.length) {
+      gated = await gate(io.cwd)
+      project = readProject(io.cwd, gated.kinds, true)
+    }
+    const form = gated.manifest ? formProblems(io.cwd, gated.kinds) : []
+    const checked = gated.checked
+    const files = checked ? contentFiles(io.cwd, checked) : []
+    const manifestText = gated.manifest ? readFileSync(join(io.cwd, 'public/automata.json'), 'utf8') : ''
+    const words = playerWords(io.env)
+    const problems = [
+      ...gated.problems.map(words.schema),
+      ...gated.keys.map(keyProblem),
+      ...form,
+      ...projectProblems(io.cwd, gated, project, form),
+      ...(gated.manifest ? shapelessProblems(manifestText, gated.manifest, new Set(Object.keys(gated.kinds))) : []),
+      ...(gated.manifest ? tagProblems(manifestText, gated.manifest) : []),
+      ...(gated.manifest ? homeScreenProblems(io.cwd, manifestText) : []),
+      ...files
+        .filter((file) => file.kind === 'theme')
+        .flatMap((file) => themeProblems(file.path, file.text, file.value)),
+      ...(checked ? wordProblems(io.cwd, checked, files, gated.extensions) : []),
+      ...(checked ? fileProblems(files, checked, gated.extensions) : []),
+      ...hudProblems(files, gated.extensions),
+      ...ruleProblems(files, gated.extensions, io.say),
+      ...sectionProblems(files),
+      ...playProblems(files),
+      ...multiplayerProblems(files, io.say, words),
+      ...startProblems(io.cwd),
+      ...skillProblems(io.cwd, input.fix === true, undefined, io.say),
+      ...(await gameProblems(io.cwd, {
+        files,
+        extensions: gated.extensions,
+        content: gated.loaded,
+        fix: input.fix === true,
+        say: io.say,
+      })),
+    ]
+    if (problems.length > 0) return fail(problems)
+    io.say('All good. The game is ready to play.')
+    return ok(repaired?.value ?? null)
+  },
+}

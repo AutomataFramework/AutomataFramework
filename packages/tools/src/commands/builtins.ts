@@ -1,7 +1,8 @@
 import { bake } from '../export/bake.ts'
 import type { Problem, Result } from '@automataframework/core'
 import type { z } from 'zod'
-import { check } from '../export/check.ts'
+import { check } from '../project/check.ts'
+import { rename } from '../project/references.ts'
 import { content } from '../export/content.ts'
 import { edit } from '../edit/edit.ts'
 import { link } from '../export/link.ts'
@@ -31,6 +32,7 @@ export const builtins: Command[] = [
   builtin({ name: 'replay', tool: 'replay_plays', ...replay }),
   builtin({ name: 'content', tool: 'list_content', ...content }),
   builtin({ name: 'edit', tool: 'edit_content', ...edit }),
+  builtin({ name: 'rename', tool: 'rename_content', ...rename }),
   builtin({ name: 'smooth', tool: 'check_smoothness', ...smooth }),
   builtin({ name: 'link', tool: 'make_link', ...link }),
 ]

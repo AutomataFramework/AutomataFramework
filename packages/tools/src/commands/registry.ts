@@ -15,12 +15,14 @@ function isSwitch(field: z.ZodType): boolean {
   return inner.def.type === 'boolean'
 }
 
+const optionName = (name: string) => (name === 'codeReviewed' ? 'code-reviewed' : name)
+
 /** Help in plain words: the list of what to do, or one command with its flags. */
 const help = (commands: Command[], c?: Command): string =>
   c
     ? [
         `  ${c.name}: ${c.summary}`,
-        ...Object.entries(c.input.shape).map(([n, f]) => `    --${n}: ${f.description ?? ''}`),
+        ...Object.entries(c.input.shape).map(([n, f]) => `    --${optionName(n)}: ${f.description ?? ''}`),
       ].join('\n')
     : ['What would you like to do?', ...commands.map((one) => `  ${one.name}: ${one.summary}`)].join('\n')
 
@@ -55,8 +57,8 @@ export async function main(args: string[], io: Io): Promise<number> {
     .configureHelp({ formatHelp: () => help(commands, command) })
   const fields = Object.entries(command.input.shape)
   for (const [name, field] of fields)
-    program.option(isSwitch(field) ? `--${name}` : `--${name} <value>`, field.description ?? '')
-  if (group === 'bake' || !builtins.includes(command))
+    program.option(isSwitch(field) ? `--${optionName(name)}` : `--${name} <value>`, field.description ?? '')
+  if (group === 'bake' || group === 'rename' || !builtins.includes(command))
     for (const [name, field] of fields) if (!isSwitch(field)) program.argument(`[${name}]`)
   try {
     program.parse(args.slice(pair ? 2 : 1), { from: 'user' })

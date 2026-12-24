@@ -1,5 +1,5 @@
 import type { Extension } from '@automataframework/core'
-import { placeProblems, placesSchema } from '../levels/schema.ts'
+import { placesKind } from '../levels/schema.ts'
 import { actions } from '../levels/actions.ts'
 import { check } from '../levels/check.ts'
 export { placesSchema } from '../levels/schema.ts'
@@ -10,7 +10,6 @@ export const levels: Extension = {
   name: 'levels',
   prefixes: ['levels.', 'signs.'],
   needs: ['life'],
-  links: [placeProblems],
-  kinds: { places: placesSchema },
+  kinds: { places: placesKind },
   actions,
 }

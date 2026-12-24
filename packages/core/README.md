@@ -412,6 +412,25 @@ or none, and the result is checked once at the end. `applied.ops` is what was re
 - `commitTransaction(log, transaction, kinds, time)` applies an edit and adds it to a log. An id that the log knows
   changes nothing. `revertGroup(history, group, files, kinds)` makes one transaction that undoes a whole group.
 
+### References and safe renames
+
+Mark an id with `field(z.string(), { label: 'Destination', reference: 'places' })`. The loader and
+`checkProject(files, kinds)` check that field against the same targets. A kind can add derived links with
+`moreReferences(value)` and check rules such as arrival doors with `check(value, project)`. The project view
+looks up a key by kind and id with `find` and a file by key with `file`. Pass extra checks or asset sizes by
+path in the third argument to `checkProject`. All of these checks work in a browser.
+
+`referenceGraph(files, kinds, sourceFiles)` returns the ids, references, missing targets and lines of code that
+mention ids in file and line order. The optional source map holds text by path. With `automata.json` present,
+an unlisted file stays in the graph for repairs, but cannot satisfy a reference or a `find` lookup. Without a
+manifest, all supplied nodes are available. For example, to rename the starter's menu screen, call
+`renameOps(files, graph, 'screen', 'menu', 'home')`. Apply the resulting ops together with `applyTransaction`.
+The screen keeps its `uid`. Only a filename that follows its id changes.
+
+`uidIndex(files)` lists duplicate identities. `repairOps(files, graph)` plans a single edit for changes made
+outside the tools. A manifest row takes precedence over an unlisted copy. For a tie the earlier key in plain
+text order keeps the id and uid. A move without a matching uid needs a manual correction.
+
 ### While a game runs
 
 `swapContent(simulation, next)` gives a running game new content between two ticks. Before the first tick there is

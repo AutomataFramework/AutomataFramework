@@ -360,7 +360,7 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Load the game's Select file | `packages/shell/tests/features/game-port/port.test.ts` | "B65: the page loads a Select file through the same kinds as check" |
 | Validate commands on both sides of the room connection | `packages/shell/tests/features/online-port/port.test.ts` | "B6: relay and shell accept at most four bounded flat commands in both directions" |
 | Keep online play running and release the grid when the last copy is dropped | `packages/shell/tests/journeys/held-online.spec.ts` | "an online Select hold idles one player while the peer keeps moving" |
-| Check that Select files live in public/screens/ | `packages/tools/tests/features/check/layout.test.ts` | "B65: check accepts Select in screens and names the fix in content" |
+| Accept Select files at their listed paths | `packages/tools/tests/features/check/layout.test.ts` | "B65: check accepts a listed Select in screens and in content" |
 | Explain how to fix a zero notice count | `packages/tools/tests/features/check/rules.test.ts` | "B7: check names the file and line of a zero notice count and suggests a positive count" |
 | Renew a looping sound mark while it is audible | `packages/core/tests/features/audio/audio.spec.ts` | "B66: a looping marked sound renews its mark on each audible tick without restarting" |
 | Arrive without searching again when a blocker changes on the final step | `packages/extensions/tests/features/paths/walk.test.ts` | "a blocker change mid-step does not search from the goal to itself" |
@@ -617,7 +617,7 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Explain how to install a missing browser | `packages/tools/tests/features/commands/packs.test.ts` | "RST-90 a missing browser gives one installation sentence for inspection, measurement and decoding" |
 | Every command works the same on the command line and as an MCP tool | `packages/tools/tests/features/commands/registry.test.ts` | "every command has a command-line test and an MCP test" |
 | check: a game's mistakes (contrast, keys, words, skills) are named in plain words | `packages/tools/tests/features/check/check.test.ts` | "check: command line: a theme at 4.4 to 1 fails naming both colours, and 4.5 passes" |
-| check: a file outside its folder (config/, screens/, content/) is named with where it goes | `packages/tools/tests/features/check/layout.test.ts` | "check names a controls file kept with the screens" |
+| Check for copies when a manifest path changes | `packages/tools/tests/features/check/layout.test.ts` | "check identifies a copy even when the manifest lists the new path" |
 | play: inputs and ticks play the game with no screen | `packages/tools/tests/features/commands/plays.test.ts` | "play: command line: inputs and ticks play the game with no screen and say where it ended" |
 | record and replay: a kept play replays to the same end, and a change that moves it is named | `packages/tools/tests/features/commands/plays.test.ts` | "replay: command line: a change that moves where a play ends names that play" |
 | content: lists each content file with its kind | `packages/tools/tests/features/commands/plays.test.ts` | "content: command line: each content file with its kind" |
@@ -834,6 +834,14 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Edit a 3D scene in a pause and see it drawn | `packages/3d/tests/module.test.ts` | "an edit of a paused scene is drawn at once, and a thing that the run moved stays where it is" |
 | Change a file before the first tick and start from it | `packages/shell/tests/features/play/session.test.ts` | "a change before the first tick starts the same game again from the new file" |
 | Replay a play that was edited while it ran | `packages/core/tests/features/plays/edits.test.ts` | "a play keeps the edits made while it was played, and a replay makes them at the same ticks" |
+| Rename an id for each registered kind with an editable id | `tests/content-edits.test.ts` | "rename the id of a %s file and leave the project clean" |
+| Check a project in a browser | `packages/core/tests/features/references/project.spec.ts` | "checkProject checks content in a page without Node" |
+| Check references in the command and game | `packages/tools/tests/features/commands/references.test.ts` | "check and loadGame name the same missing screen and fix once" |
+| Rename ids without editing code | `packages/tools/tests/features/commands/references.test.ts` | "rename: command line checks every listed starter kind and protects source code" |
+| Inspect the reference graph and undo a rename with MCP | `packages/tools/tests/features/commands/references.test.ts` | "rename: MCP returns undo and check_game returns the same graph as the command line" |
+| Repair moved, renamed or copied files and changed or missing uids | `packages/tools/tests/features/commands/references.test.ts` | "check --write repairs one undoable change and then writes nothing for " |
+| Keep the original asset settings when a copy sorts first | `packages/core/tests/features/references/project.test.ts` | "a copied settings file sorts before its asset but the original keeps its uid" |
+| Stop publication when files share a uid | `packages/tools/tests/features/commands/link.test.ts` | "a copied uid stops link before sign-in or publication" |
 | Change content files with `automata edit` | `packages/tools/tests/features/commands/edit.test.ts` | "edit: command line changes only the files that the ops name" |
 | Hold an agent's edits until a person accepts them | `packages/tools/tests/features/commands/edit.test.ts` | "edit: MCP holds edits, and changes the files when they are accepted" |
 | Edit in code, by hand or by command, with one result | `packages/tools/tests/features/commands/edit.test.ts` | "the same edit in code, in the file and by the command gives the same bytes and the same hash" |

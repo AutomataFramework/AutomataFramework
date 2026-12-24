@@ -16,7 +16,11 @@ async function check(data: unknown, installed = true) {
     for (const name of installed ? ['3d', 'worlds'] : ['3d'])
       symlinkSync(resolve(import.meta.dirname, '../../../..', name), join(modules, name), 'junction')
     const entry = { id: 'harbour', kind: 'environment3D', path: 'content/harbour.json' }
-    const assets = [{ id: 'tree-oak', kind: 'model3D', path: 'tree.glb' }]
+    const assets = [
+      { id: 'tree-oak', kind: 'model3D', path: 'tree.glb' },
+      { id: 'pin', kind: 'image', path: 'pin.png' },
+    ]
+    writeFileSync(join(folder, 'pin.png'), new Uint8Array([1]))
     writeFileSync(join(folder, 'tree.glb'), glb())
     writeFileSync(join(folder, 'automata.json'), JSON.stringify({ ...manifest, content: [entry], assets }, null, 2))
     writeFileSync(join(folder, entry.path), JSON.stringify(data, null, 2))
@@ -39,7 +43,11 @@ for (const [name, data, fix] of [
     { ...valid, sectors: [{ ...quay, pieces: [{ ...quay.pieces![0], piece: 'missing' }] }, harbour.sectors[1]] },
     'Choose an id from pieces',
   ],
-  ['model', { ...valid, pieces: { ...valid.pieces, oak: { model: 'missing' } } }, 'List a model3D'],
+  [
+    'model',
+    { ...valid, pieces: { ...valid.pieces, oak: { model: 'missing' } } },
+    'No model3D asset named "missing" is listed.',
+  ],
   ['surface', harbour, 'splats'],
   ['duplicate', { ...valid, sectors: [...harbour.sectors, { ...quay, pieces: [] }] }, 'unique id'],
   ['package', valid, '@automataframework/worlds'],

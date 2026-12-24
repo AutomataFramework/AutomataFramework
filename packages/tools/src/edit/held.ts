@@ -12,7 +12,7 @@ import {
   parseJson,
   rebase,
 } from '@automataframework/core'
-import type { Project } from './folder.ts'
+import type { Project } from '../export/read-project.ts'
 
 const folderOf = (cwd: string) => join(cwd, '.automata', 'held')
 const pathOf = (cwd: string, id: string) => join(folderOf(cwd), `${id}.json`)

@@ -1,3 +1,4 @@
+import { loadedProblems } from '../references/loaded.ts'
 import { canonicalize } from '../content/canonical.ts'
 import { type Loaded, checkFile, loadedOrThrow, publish } from '../content/load-game-content.ts'
 import { readContent } from '../content-set/read.ts'
@@ -56,7 +57,7 @@ export function editContent(own: SimulationHost, transaction: Transaction): Appl
       files[id] = checked.value
     }
   }
-  const broken = loaded.links.flatMap((link) => link.problems({ manifest, files }))
+  const broken = loadedProblems(manifest, files, loaded.kinds, loaded.locations, loaded.links)
   if (broken.length) return refused(broken[0]!.file, broken)
   Object.assign(loaded, { manifest, written: read.value })
   for (const id of publish(loaded, files)) loaded.reloaded.add(id)

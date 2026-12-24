@@ -2,12 +2,20 @@
 
 ## Unreleased
 
-### A-22a ? Share figure drawing across 3D looks
+### A-22a · Share figure drawing across 3D looks
 
 - Custom shaders now receive each object's own uniform arrays when several objects share a material. This keeps each figure's bone rows separate.
 - Vintage and Modern share their splat detail settings and cloth bindings. Existing games keep their current draw path and settings.
 
-<!-- Public API: 859c3c4b46897fe7de45e2e0b5bbcef4bdda2c72148db6365dce8ab5fe06b6c4 -->
+<!-- Public API: be34efc01fe458374c0f47c159ca94e77140f54e7d0f86b96f977f93987a52fd -->
+
+### A-16 · Find references and rename content safely
+
+- `automata check --graph` lists references, missing targets and code mentions. Use `automata rename screen menu home` to rename the starter menu and update the flow together. Review any code mentions before passing `--code-reviewed`. Older games can add `"rename": "automata rename"` to their scripts.
+- Listed files can move outside their default folders. `automata check --write` repairs moves, hand-edited ids, copies and missing or changed uids. The MCP tools `check_game` and `rename_content` return undo ops for these edits.
+- Use `referenceGraph`, `checkProject`, `uidIndex`, `renameOps` and `repairOps` in a browser or in Node. The game and the checker read references from field metadata. Content kinds can supply `moreReferences` and `check`. The loader can call `inspect` after the files pass their schemas.
+
+<!-- Public API: 7753e3667eafb80df5a6cf99d444957613fa83490b7946888a7ced66d0ea3fce -->
 
 ### A-22 — Draw 2D games on the shared render owner
 

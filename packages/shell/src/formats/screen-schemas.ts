@@ -347,7 +347,15 @@ export const flowSchema = z.looseObject({
     id,
     z
       .object({
-        screen: field(id.optional(), { label: 'Screen', reference: 'screen' }),
+        screen: field(
+          z
+            .union([
+              z.enum(['next-episode', 'join', 'new-game-plus']),
+              field(id, { label: 'Screen', reference: 'screen' }),
+            ])
+            .optional(),
+          { label: 'Screen' },
+        ),
         play: field(z.boolean().optional(), { label: 'Plays the game' }),
         resumeCount: field(z.literal(true).optional(), { label: 'Counts down before play goes on' }),
         hud: field(id.optional(), { label: 'HUD', reference: 'hud' }),

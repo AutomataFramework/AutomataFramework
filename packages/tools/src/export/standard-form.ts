@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { isAbsolute, join, relative } from 'node:path'
 import { type Problem, canonicalFiles, parseJson } from '@automataframework/core'
 import type { KindMap } from '../check-models/read-model.ts'
@@ -51,18 +51,4 @@ export function formProblems(cwd: string, kinds: KindMap): Problem[] {
       fix: 'Run `automata check --write` to save it that way.',
     }
   })
-}
-
-/**
- * Saves a game's files in the newest formats and the one form that every tool writes, each with its uid. A file that
- * cannot be read stays as it is, and the check says why. The answer is whether a file changed.
- */
-export function saveStandardForm(cwd: string, kinds: KindMap, say: (line: string) => void): boolean {
-  const { texts, placeOf } = gameTexts(cwd)
-  const changed = Object.entries(canonicalFiles(texts, kinds))
-  for (const [path, text] of changed) {
-    writeFileSync(join(cwd, placeOf(path)), text)
-    say(`Saved ${placeOf(path)} in the standard form.`)
-  }
-  return changed.length > 0
 }

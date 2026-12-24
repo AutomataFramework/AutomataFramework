@@ -79,8 +79,8 @@ const cases: [string, object, number, string, string][] = [
     'select',
     { tabs: [{ type: 'journal', id: 'book', found: 'notes' }] },
     9,
-    'The Journal tab names the found file "notes", which automata.json does not list.',
-    'List it under "content", or name a file that is listed.',
+    'No found file named "notes" is listed.',
+    'Set "found" to the id of a listed found file.',
   ],
 ]
 for (const [kind, fields, line, message, fix] of cases)

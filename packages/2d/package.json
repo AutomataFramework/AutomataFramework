@@ -30,9 +30,13 @@
   },
   "dependencies": {
     "@automataframework/core": "workspace:*",
-    "pixi.js": "8.23.0"
+    "pixi.js": "8.23.0",
+    "three": "0.188.0"
   },
   "engines": {
     "node": ">=24"
+  },
+  "devDependencies": {
+    "@types/three": "0.188.0"
   }
 }

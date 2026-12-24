@@ -1,0 +1,165 @@
+import {
+  AdditiveBlending,
+  BackSide,
+  DataTexture,
+  DepthTexture,
+  DoubleSide,
+  FrontSide,
+  Matrix4,
+  NoBlending,
+  NodeMaterial,
+  NormalBlending,
+  Vector2,
+  Vector3,
+  Vector4,
+  type Node,
+  type NodeBuilder,
+  type Object3D,
+  type Texture,
+} from 'three/webgpu'
+import { context, mrt, texture, uniform, uniformArray } from 'three/tsl'
+import type {
+  GpuTexture,
+  ShaderChoice,
+  ShaderInput,
+  ShaderNode,
+  ShaderResult,
+  ShaderSource,
+  DrawState,
+} from '../contract/types.ts'
+
+export type InputValue = number | ArrayLike<number> | GpuTexture
+
+function known(source: ShaderSource, kind: string, asked: readonly string[], names: readonly string[]) {
+  for (const name of asked)
+    if (!names.includes(name))
+      throw Error(`The shader "${source.name}" has no ${kind} "${name}". It has: ${names.join(', ') || 'none'}.`)
+}
+
+/** Fills in what a choice leaves out, so that equal programs have equal keys. */
+export function completeChoice(source: ShaderSource, { features = [], parameters = {} }: ShaderChoice = {}) {
+  known(source, 'feature', features, source.features)
+  const names = source.parameters.map(({ name }) => name)
+  known(source, 'parameter', Object.keys(parameters), names)
+  return {
+    features: [...new Set(features)].toSorted(),
+    parameters: Object.fromEntries(
+      source.parameters
+        .map(({ name, default: start }) => [name, parameters[name] ?? start] as const)
+        .toSorted(([first], [second]) => (first < second ? -1 : 1)),
+    ),
+  }
+}
+export function completeState({ blend = 'none', cull = 'none', depth }: DrawState = {}): Required<DrawState> {
+  return { blend, cull, depth: depth ?? { test: true, write: blend === 'none' } }
+}
+export function programKey(name: string, choice: Required<ShaderChoice>, { blend, cull, depth }: Required<DrawState>) {
+  const parameters = Object.entries(choice.parameters).map(([key, value]) => key + '=' + value)
+  const state = ['blend ' + blend, 'cull ' + cull, depth.test && 'depth test', depth.write && 'depth write']
+  return [name, ...choice.features, ...parameters, ...state.filter(Boolean)].join(' | ')
+}
+
+const vectors = { vec2: Vector2, vec3: Vector3, vec4: Vector4, mat4: Matrix4 }
+type Input = { node: Node; set(value: InputValue): void }
+
+function pictureInput(name: string, start: Texture): Input {
+  const node = texture(start)
+  // The library joins two inputs that hold one picture, and they may hold two pictures in the next draw.
+  Object.assign(node, { mergeable: false })
+  return {
+    node,
+    set(value) {
+      if (typeof value !== 'object' || !('texture' in value)) throw Error(`The input "${name}" takes a picture.`)
+      node.value = value.texture
+    },
+  }
+}
+function numberInput({ name, type, length }: ShaderInput): Input {
+  if (type === 'texture') return pictureInput(name, new DataTexture(new Uint8Array(4), 1, 1))
+  if (type === 'depth') return pictureInput(name, new DepthTexture(1, 1))
+  const create = (): number | Vector2 | Vector3 | Vector4 | Matrix4 => (type === 'f32' ? 0 : new vectors[type]())
+  const values = Array.from({ length: length ?? 1 }, create)
+  const node = length ? uniformArray(values, type === 'f32' ? 'float' : type) : uniform(values[0] as number)
+  const size = type === 'mat4' ? 16 : type === 'f32' ? 1 : Number(type.at(-1))
+  return {
+    node,
+    set(value) {
+      const numbers = typeof value === 'number' ? [value] : (value as ArrayLike<number>)
+      if (numbers.length !== size * values.length)
+        throw Error(`The input "${name}" takes ${size * values.length} numbers and got ${numbers.length}.`)
+      for (const [index, held] of values.entries()) {
+        if (typeof held === 'number') values[index] = numbers[index]!
+        else held.fromArray(Array.prototype.slice.call(numbers, index * size, (index + 1) * size))
+      }
+      if (type === 'f32' && !length) Object.assign(node, { value: values[0] })
+    },
+  }
+}
+
+/** The library reads the outputs of a target from its own colour nodes. This gives it what the program wrote. */
+class ProgramMaterial extends NodeMaterial {
+  outputs: Readonly<Record<string, Node>> = {}
+  override setupOutput(builder: NodeBuilder, colour: Node) {
+    const target = builder.renderer.getRenderTarget()
+    if (!target) return colour
+    const shared = builder.renderer.getMRT()
+    const written = mrt({ ...this.outputs, [target.texture.name]: colour })
+    return shared ? shared.merge(written) : written
+  }
+}
+
+const sides = { none: DoubleSide, back: FrontSide, front: BackSide }
+const blends = { none: NoBlending, over: NormalBlending, add: AdditiveBlending }
+
+export function makeProgram(
+  source: ShaderSource,
+  choice: Required<ShaderChoice>,
+  state: Required<DrawState>,
+  key: string,
+) {
+  const read = source.inputs.filter(({ feature }) => !feature || choice.features.includes(feature))
+  const inputs = new Map(read.map((input) => [input.name, numberInput(input)]))
+  const result: ShaderResult = source.build({
+    choice,
+    input(name): ShaderNode {
+      known(source, 'input', [name], [...inputs.keys()])
+      return inputs.get(name)!.node
+    },
+  })
+  const material = new ProgramMaterial()
+  material.name = key
+  // One place then has one depth in every program that computes it alike, which a second pass over it relies on.
+  material.contextNode = context({ invariant: true })
+  material.fragmentNode = result.colour
+  material.vertexNode = result.position ?? null
+  material.depthNode = result.depth ?? null
+  material.outputs = result.outputs ?? {}
+  material.side = sides[state.cull]
+  material.blending = blends[state.blend]
+  material.transparent = state.blend !== 'none'
+  // Without this the library draws a clear thing with two sides twice.
+  material.forceSinglePass = true
+  material.depthTest = state.depth.test
+  material.depthWrite = state.depth.write
+  return { material, inputs, outputs: Object.keys(material.outputs) }
+}
+
+const given = new WeakMap<Object3D, Readonly<Record<string, InputValue>>>()
+/** Gives a drawn thing the values that its program reads. They count from its next draw on. */
+export function setInputs(object: Object3D, values: Readonly<Record<string, InputValue>>) {
+  given.set(object, values)
+}
+export function applyInputs(object: Object3D, key: string, inputs: ReadonlyMap<string, Input>) {
+  const values = given.get(object) ?? {}
+  const name = object.name || object.type
+  for (const input of Object.keys(values))
+    if (!inputs.has(input))
+      throw Error(
+        `"${name}" gives "${input}", which the program "${key}" does not read. It reads: ${[...inputs.keys()].join(', ')}.`,
+      )
+  for (const [input, { set }] of inputs) {
+    const value = values[input]
+    if (value === undefined) throw Error(`"${name}" does not give "${input}", which the program "${key}" reads.`)
+    set(value)
+  }
+}

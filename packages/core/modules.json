@@ -25,5 +25,11 @@
   "saves",
   "rules",
   "replay",
-  "rollback"
+  "rollback",
+  "render/contract",
+  "render/failures",
+  "render/pictures",
+  "render/shaders",
+  "render/programs",
+  "render/owner"
 ]

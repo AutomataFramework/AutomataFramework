@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### A-21 · Add the renderer that 2D and 3D will share
+
+- Nothing in a game changes. No game draws through the new renderer yet, so every picture, save and replay is as it was. There is no edit to make.
+- `core`, `2d` and `3d` now depend on `three`, at exactly 0.188.0. If your project uses `three` too, name the same version, because two copies in one page do not know each other's objects. `THIRD_PARTY_NOTICES.md` holds its licence.
+- `@automataframework/core/render` is a new entry for code that runs in a browser. `openRenderOwner(canvas)` opens the one renderer of a canvas, on WebGPU, or on WebGL2 where the browser has no WebGPU. It makes pictures, buffers and targets, reads pictures back, and says how many bytes they take. The main entry of `core` still loads nothing of `three`, so a game's tick runs in Node as before.
+- Call `shutdown()` on the owner at the end of a run and `destroy()` when the canvas is thrown away. A canvas that was destroyed cannot be opened again, so make a new one.
+- Write a shader as a `ShaderSource` in the shader language of `three` (TSL). Get its handle with `owner.programs.program(source, choice, state)`. If a draw fails to build the shader, the renderer logs one error with its name and skips that program in later frames. WebGPU may lose the first affected frame. An explicit `await owner.programs.build(entry)` throws the reason.
+- On WebGL2, `three` asks the browser for twelve extensions. The framework itself asks for `WEBGL_lose_context` alone, when an owner is destroyed.
+
+<!-- Public API: a9843448aa971ffcae1021ff99b7ffce4cce4e191747710b53a09a40246770bd -->
+
 ### A-14c · Change settings by tag, and help translators
 
 - Replace settings of `automata.json` while a tag holds with `overrides`, such as `{ "touch": { "size": [320, 180] }, "debug": { "start": "play" } }`. `startGame` applies `touch` on a device whose first way of input is touch, and then `debug` on the development server. The tags `web`, `itch`, `ruken`, `wavedash`, `desktop` and `mobile` are checked, and nothing applies them yet. `automata check` now fails on any other tag.

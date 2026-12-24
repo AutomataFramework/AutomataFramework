@@ -522,7 +522,7 @@ export const noGraphicsCard = (page: Page): Promise<unknown> =>
       return name === renderer ? 'SwiftShader' : parameter.call(this, name)
     } as typeof parameter
     proto.getExtension = function getExtension(this: WebGLRenderingContext, name: string) {
-      const found = extension.call(this, name as 'WEBGL_multi_draw')
+      const found = (extension as (this: WebGLRenderingContext, name: string) => unknown).call(this, name)
       return found ?? (name === 'WEBGL_debug_renderer_info' ? { UNMASKED_RENDERER_WEBGL: renderer } : null)
     } as typeof extension
   })

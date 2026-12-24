@@ -72,13 +72,10 @@ test('two games on one page: each moves and draws only its own shape', async ({ 
 })
 
 test('with no WebGPU the game draws with WebGL, and says so', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'gpu', { value: undefined }))
   await openRunPage(page)
   await page.evaluate(() => (window.games = [window.runGame()]))
   await page.waitForFunction(() => window.games[0]?.ready)
-  const gpu = await page.evaluate(async () =>
-    Boolean(await (navigator as { gpu?: { requestAdapter(): Promise<unknown> } }).gpu?.requestAdapter()),
-  )
-  test.skip(gpu, 'this browser has WebGPU; the next file checks that case')
   expect(await page.evaluate(() => window.games[0]?.stats().renderer)).toBe('webgl')
   // The canvas fills the upright window now (step 10c), so the pixel is read in the part always seen.
   expect(await seenPixelOf(page, 28, 28)).toEqual([255, 210, 63])

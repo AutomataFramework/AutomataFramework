@@ -20,8 +20,7 @@
     },
     "packages/2d": {
       "entry": ["src/index.ts", "tests/**/*.test.ts", "tests/**/*.spec.ts"],
-      "project": ["src/**/*.ts", "tests/**/*.ts"],
-      "ignoreDependencies": ["three", "@types/three"]
+      "project": ["src/**/*.ts", "tests/**/*.ts"]
     },
     "packages/shell": {
       "entry": ["tests/**/*.test.ts", "tests/**/*.spec.ts"],

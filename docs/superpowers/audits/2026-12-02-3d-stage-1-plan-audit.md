@@ -60,7 +60,7 @@ new packages publish nothing on merge.
 - UNIT: Packages, "The three modes". TAG: Important.
 - REQUIREMENT: completeness of the integration the build is authorized for.
 - REASON: the spring arm's shape cast and the orbit cut-away's ray run on Rapier ("with the scene query given by
-  physics"), yet `@automataframework/3d` lists only core, `pixi.js` and Klipp. Either 3d imports physics (then every
+  physics"), yet `@automataframework/3d` lists only core, `PixiJS` and Klipp. Either 3d imports physics (then every
   3D game ships Rapier, and the dependency must be listed) or 3d takes a query interface that physics fills (then the
   interface and what happens with no physics world are unstated). A builder would have to choose.
 - EXPECTED: the spec names the seam: e.g. a `SceneQuery` (`castRay`, `castShape`) in 3d's camera Adapter, filled by

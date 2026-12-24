@@ -4,7 +4,7 @@
 
 Two things still decide the cost. A 3D-only game downloads more, and no approved golden picture was compared. Text is not a blocker: [the way the framework draws words today](#text-and-shapes) works in `three` unchanged. See [what this does not prove](#what-this-does-not-prove).
 
-This spike follows the method of [A-01b](../a-01b/README.md). Base `1056864e`. The disposable install used `three` 0.188.0 and `@types/three` 0.188.0, the `latest` tag on 2026-12-23. Both package manifests say MIT, and so does the `LICENSE` file of `three`. The repository gains no dependency and keeps `pixi.js` 8.23.0.
+This spike follows the method of [A-01b](../a-01b/README.md). Base `1056864e`. The disposable install used `three` 0.188.0 and `@types/three` 0.188.0, the `latest` tag on 2026-12-23. Both package manifests say MIT, and so does the `LICENSE` file of `three`. The repository gains no dependency and keeps `PixiJS` 8.23.0.
 
 ## Seven answers
 
@@ -121,13 +121,13 @@ The browser caps open contexts at 16 and drops the oldest. `dispose()` leaves a 
 | `three`, whole module | 759,976 | 188,871 |
 | `three`, named imports | 567,246 | 137,805 |
 | Both renderers together | 1,547,637 | 403,657 |
-| `pixi.js` 8.23.0, whole module | 979,739 | 277,813 |
+| `PixiJS` 8.23.0, whole module | 979,739 | 277,813 |
 | `packages/3d` main entry | 127,051 | 47,494 |
 | `packages/3d` with Vintage and Modern | 303,579 | 108,148 |
 
 The `packages/3d` rows leave out `core` and `zod`. They include cameras, scenes and figures that stay after `RenderCore` goes, so they are not a like-for-like swap.
 
-- **2D game.** The stage loads the whole of `pixi.js` today. The whole of `three/webgpu` adds 33 KB. A small module that re-exports only the names in use saves 45 KB.
+- **2D game.** The stage loads the whole of `PixiJS` today. The whole of `three/webgpu` adds 33 KB. A small module that re-exports only the names in use saves 45 KB.
 - **3D game.** `packages/3d` carries no library today. The download grows by at least 124 KB, even if nothing of `packages/3d` stayed.
 - **Do not ship both renderers.** Classic adds 93 KB, and `WebGPURenderer` already falls back to WebGL2.
 
@@ -159,7 +159,7 @@ Each path checked a lit pixel at two lamp positions, warmed up for 30 frames and
 
 Build the offline page with the script below and open it on one real phone. Press **Run 600 frames** once, and keep the tab visible and the phone still. Copy every line with the phone model and browser version. A renderer that the browser lacks says so and is skipped.
 
-The [page source](benchmark.html) has no network requests or bundled packages. Opened bare, it runs a labelled shader-only check, which cannot answer Q7. To build the offline page, put the source in an isolated directory with a scratch install of `three` 0.188.0 and `esbuild` 0.28.2, and run this with Node 24. The result is about 1.5 MB and includes the MIT notice.
+The [page source](benchmark.html) has no network requests or bundled packages. Opened bare, it runs a labelled shader-only check, which cannot answer Q7. To build the offline page, put the source in an isolated directory with a scratch install of `three` 0.188.0 and `esbuild` 0.28.2, and run this with Node 24 and pass the installed library directory as its first argument. The result is about 1.5 MB and includes the MIT notice.
 
 ```js
 import { readFileSync, writeFileSync } from 'node:fs'

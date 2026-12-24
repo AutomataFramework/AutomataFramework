@@ -109,7 +109,7 @@ class ProgramMaterial extends NodeMaterial {
 }
 
 const sides = { none: DoubleSide, back: FrontSide, front: BackSide }
-const blends = { none: NoBlending, over: NormalBlending, add: AdditiveBlending }
+const blends = { none: NoBlending, over: NormalBlending, premultiplied: NormalBlending, add: AdditiveBlending }
 
 export function makeProgram(
   source: ShaderSource,
@@ -136,6 +136,7 @@ export function makeProgram(
   material.outputs = result.outputs ?? {}
   material.side = sides[state.cull]
   material.blending = blends[state.blend]
+  material.premultipliedAlpha = state.blend === 'premultiplied'
   material.transparent = state.blend !== 'none'
   // Without this the library draws a clear thing with two sides twice.
   material.forceSinglePass = true
@@ -144,13 +145,15 @@ export function makeProgram(
   return { material, inputs, outputs: Object.keys(material.outputs) }
 }
 
-const given = new WeakMap<Object3D, Readonly<Record<string, InputValue>>>()
+const given = Symbol('program inputs')
+type Drawn = Object3D & { [given]?: Readonly<Record<string, InputValue>> }
 /** Gives a drawn thing the values that its program reads. They count from its next draw on. */
 export function setInputs(object: Object3D, values: Readonly<Record<string, InputValue>>) {
-  given.set(object, values)
+  const drawn: Drawn = object
+  drawn[given] = values
 }
 export function applyInputs(object: Object3D, key: string, inputs: ReadonlyMap<string, Input>) {
-  const values = given.get(object) ?? {}
+  const values = (object as Drawn)[given] ?? {}
   const name = object.name || object.type
   for (const input of Object.keys(values))
     if (!inputs.has(input))

@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### A-22 — Draw 2D games on the shared render owner
+
+- Keep using `module2D()` and the same drawing calls. The stage now uses the canvas’s render owner on WebGPU and WebGL2. It draws consecutive sprites from the same atlas together, preserving the order of sprites, shapes and words.
+- For custom shaders, `GeometryKind` now includes `sprite2D`. Choose `blend: 'premultiplied'` for pictures whose colour channels already include opacity. The stage blends in display values.
+- A new run keeps the loaded pictures and releases cached labels. The 2D starter includes one graphics library.
+
+<!-- Public API: 37a30ec47ad469d3e066963ad4d7cf877a32ce4002bcab4a37c41a0e9f4665f3 -->
+
 ### A-21 · Add the renderer that 2D and 3D will share
 
 - Nothing in a game changes. No game draws through the new renderer yet, so every picture, save and replay is as it was. There is no edit to make.

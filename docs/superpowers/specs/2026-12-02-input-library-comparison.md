@@ -83,12 +83,12 @@ every change: two copies of one setting.
   make instances, though `contro` keeps one global flag for "the pad was used last".
 - Bindings already live in a Nano Stores `persistentAtom`. Core's reader needs nothing more; each library needs the
   copy described above.
-- `pixijs-input-devices` needs `pixi.js` as a peer. Core has no renderer, and the 3D package will not use Pixi, so it
+- `pixijs-input-devices` needs `PixiJS` as a peer. Core has no renderer, and the 3D package will not use Pixi, so it
   could only live in the 2D package, and 3D games would need a second reader.
 
 ## Size and upkeep
 
-Minified and gzipped, bundled alone with esbuild (`size.mjs`; `pixi.js` left out):
+Minified and gzipped, bundled alone with esbuild (`size.mjs`; `PixiJS` left out):
 
 | Reader | Minified | Gzipped |
 |---|---|---|

@@ -88,7 +88,7 @@ Patterns named from Game Programming Patterns where one fits.
 
 ### Packages
 
-- **`@automataframework/3d`** (new, MIT): the stage, drawing, glTF, the camera modes. Depends on core, `pixi.js`
+- **`@automataframework/3d`** (new, MIT): the stage, drawing, glTF, the camera modes. Depends on core, `PixiJS`
   8.23.0 (the same pin as 2d) and `@pmndrs/klipp` 0.19.0 exactly. It does not depend on physics: the camera asks a
   `SceneQuery` (`castRay`, `castShape`, each returning the nearest hit's distance and the level piece's id, or null)
   that the game passes to `camera3d`; physics exports one built on its world (`physics.sceneQuery(state)`). With no

@@ -1,12 +1,12 @@
 import { type Renderer, length2D } from '@automataframework/core'
-import type { Texture } from 'pixi.js'
+import { upload, type Picture } from '../renderer/pictures.ts'
 import { type Drawn2D, placeOf } from '../renderer/position.ts'
 import { paintOf } from '../renderer/color.ts'
 import { nextSprite, started } from '../renderer/renderer.ts'
 
 // A rectangle, a circle and a line are each a white picture, stretched and coloured, so they come from the same pool
 // as the sprites and are drawn in the order they were called.
-const circle = (renderer: Renderer): Texture => {
+const circle = (renderer: Renderer): Picture => {
   const live = started(renderer)
   if (!live.disc) {
     const picture = Object.assign(document.createElement('canvas'), { width: 64, height: 64 })
@@ -15,15 +15,14 @@ const circle = (renderer: Renderer): Texture => {
     g.beginPath()
     g.arc(32, 32, 32, 0, Math.PI * 2)
     g.fill()
-    live.disc = live.pixi.Texture.from(picture, true)
-    live.disc.source.scaleMode = 'linear'
+    live.disc = upload(live.cards.owner, 'disc', picture, 'linear')
   }
   return live.disc
 }
 
 function shape(
   renderer: Renderer,
-  texture: Texture,
+  texture: Picture,
   color: string,
   centerX: number,
   centerY: number,
@@ -31,14 +30,18 @@ function shape(
   height: number,
   rotation = 0,
 ): void {
-  const paint = paintOf(started(renderer).pixi.Color, color, started(renderer).palette)
-  const sprite = nextSprite(renderer)
-  sprite.texture = texture
-  sprite.position.set(centerX, centerY)
-  sprite.scale.set(width / texture.width, height / texture.height)
-  sprite.rotation = rotation
-  sprite.tint = paint.tint
-  sprite.alpha = paint.alpha
+  const paint = paintOf(color, started(renderer).palette)
+  nextSprite(
+    renderer,
+    texture,
+    centerX,
+    centerY,
+    width / texture.width,
+    height / texture.height,
+    rotation,
+    paint.tint,
+    paint.alpha,
+  )
 }
 
 export function drawRect2D(renderer: Renderer, thing: Drawn2D, width: number, height: number, color?: string): void
@@ -54,14 +57,14 @@ export function drawRect2D(
   renderer: Renderer,
   ...args: [Drawn2D, number, number, (string | undefined)?] | [number, number, number, number, (string | undefined)?]
 ): void {
-  const { pixi, counter } = started(renderer)
+  const { white, counter } = started(renderer)
   const [at, width, height, color = '#ffffff'] =
     typeof args[3] === 'number'
       ? ([{ x: args[0] as number, y: args[1], rotation: 0, scale: 1 }, args[2], args[3], args[4]] as const)
       : ([placeOf(renderer, args[0] as Drawn2D), args[1], args[2], args[3]] as const)
   shape(
     renderer,
-    pixi.Texture.WHITE,
+    white,
     color,
     at.x + (width * at.scale) / 2,
     at.y + (height * at.scale) / 2,
@@ -103,10 +106,10 @@ export function drawLine2D(
         ] as const)
   const dx = to.x - from.x
   const dy = to.y - from.y
-  const { pixi, counter } = started(renderer)
+  const { white, counter } = started(renderer)
   shape(
     renderer,
-    pixi.Texture.WHITE,
+    white,
     color,
     (from.x + to.x) / 2 + 0.5,
     (from.y + to.y) / 2 + 0.5,

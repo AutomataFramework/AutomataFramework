@@ -1,7 +1,8 @@
 import { mrt, uniform, vec4 } from 'three/tsl'
 import type { Node, Object3D } from 'three/webgpu'
 
-const ids = new WeakMap<Object3D, number>()
+const ownerId = Symbol('owner id')
+type Pickable = Object3D & { [ownerId]?: number }
 
 /** Gives a drawn thing the id that a pick reads. 0 is the id of nothing. */
 export function setOwner(object: Object3D, id: number) {
@@ -9,9 +10,10 @@ export function setOwner(object: Object3D, id: number) {
     throw Error(
       `"${object.name || object.type}" has the owner id ${id}. An owner id is a whole number from 0 to 65,535.`,
     )
-  ids.set(object, id)
+  const drawn: Pickable = object
+  drawn[ownerId] = id
 }
-export const ownerOf = (object: Object3D) => ids.get(object) ?? 0
+export const ownerOf = (object: Object3D) => (object as Pickable)[ownerId] ?? 0
 
 /** Packs an id into the two 8-bit channels of an owner picture, the low byte in red. */
 const packOwner = (id: Node<'float'>) => vec4(id.mod(256), id.div(256).floor(), 0, 255).div(255)

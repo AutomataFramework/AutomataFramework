@@ -15,7 +15,7 @@ laid over the canvas as real HTML so a screen reader and the keyboard work; `/to
 both the command line and the MCP server.
 
 **Tech stack:** Node 24, pnpm 10 workspaces, TypeScript 7, bun 1.4.4 (tests, format, typecheck), oxlint, knip, Vite,
-Playwright 1.65.1, pixi.js 8.23.0, Svelte 5, @inlang/paraglide-js 2.25.4, @inlang/plugin-message-format 4.4.4,
+Playwright 1.65.1, PixiJS 8.23.0, Svelte 5, @inlang/paraglide-js 2.25.4, @inlang/plugin-message-format 4.4.4,
 zod 4.6.6, @modelcontextprotocol/sdk.
 
 **Status:** plan audit passed in round 2 (`shell-plan-audit.md`: `f9b41c60a0e4 PASS`, 0 red). This copy folds in
@@ -32,7 +32,7 @@ get one fresh review after the build.
 
 ## Global constraints
 
-- Dependencies are the spec's list and no more: pixi.js 8.23.0 (pinned), Svelte 5, @inlang/paraglide-js 2.25.4,
+- Dependencies are the spec's list and no more: PixiJS 8.23.0 (pinned), Svelte 5, @inlang/paraglide-js 2.25.4,
   @inlang/plugin-message-format 4.4.4, zod 4.6.6, @modelcontextprotocol/sdk, unfake.js. Build tools already in the
   kit's stack: Vite, Playwright, `@sveltejs/vite-plugin-svelte` (Svelte's own Vite plugin). Anything else needs the
   Owner. So: no axe, no property-test library, no PNG library, no fal SDK (plain `fetch`).
@@ -72,7 +72,7 @@ get one fresh review after the build.
 
 | Fact | Evidence | What the plan does |
 |---|---|---|
-| The pinned packages exist on npm at the spec's versions | `npm view`: pixi.js 8.23.0, paraglide-js 2.25.4, plugin-message-format 4.4.4, zod 4.6.6 all answer; MCP SDK is 1.32.2, Svelte 5.59.2, Vite 8.4.0, Playwright 1.65.1, TypeScript 7.0.2 | Pin those exact versions |
+| The pinned packages exist on npm at the spec's versions | `npm view`: PixiJS 8.23.0, paraglide-js 2.25.4, plugin-message-format 4.4.4, zod 4.6.6 all answer; MCP SDK is 1.32.2, Svelte 5.59.2, Vite 8.4.0, Playwright 1.65.1, TypeScript 7.0.2 | Pin those exact versions |
 | **unfake.js is not on npm** | `npm view unfake.js` is a 404; `unfake` on npm is a stranger's unrelated package | Unit A1 copies the pinned MIT file into `packages/art/vendor/`, with its licence and commit, and its first step proves it runs. Never `npm install unfake` |
 | The five new `@automataframework/*` packages have never been published | `npm view @automataframework/core` is a 404; `publish.yml` leaves out a package npm has never seen | Owner step O1: first publish and trusted publisher for each, before unit P1 can be used by Examples |
 | `bun lint` does not exist in Bun 1.4.4 | the Framework repo's `history.md` | Lint stays `oxlint`; the spec's "bun lint" line is read that way |
@@ -449,7 +449,7 @@ A save file is `{ format: 1, id, game, savedAt, tick, state }`. Saves and plays 
 - [x] **Tests first (property tests with our own seeded loop, 500 cases each, no library):** save then read gives back
       the same state; export then import gives the same state; `replayPlay` of a recorded play gives the same hash,
       10 times; `upgrade` twice is the same as once. `tests/node-only.test.ts` imports the main entry in plain Node
-      and fails on any `window`, `document`, `pixi.js` or `svelte` reference.
+      and fails on any `window`, `document`, `PixiJS` or `svelte` reference.
 - [x] `saves.test.ts`: a broken file gives a plain `Problem` and every other slot still reads (criterion 7);
       **review focus 1:** a store that throws on `set` makes `canStore()` false and nothing else throws;
       **review focus 4:** importing a save whose `game` differs, or whose `format` is newer, is refused with a plain

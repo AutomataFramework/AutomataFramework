@@ -1,14 +1,13 @@
-// WebGPU on: Chromium's own software WebGPU (SwiftShader), which CI's browser has behind this flag. Headless Chromium
-// shows nothing from a WebGPU canvas in a screenshot (a bare WebGPU page that clears to red shows white too), so this
-// checks the choice and that the game draws its shape each frame; the pictures are checked on WebGL.
+import { chromium3DLaunchOptions } from '../../../../../tests/lib/chromium-3d.ts'
+import { openShaderPage, loadShaders } from '../../../../../scripts/shaders/page.ts'
+import type * as Layers from '../../lib/layers.ts'
+import { cardChecks, changingLabels } from '../../lib/card-checks.ts'
+import { openTwoDPage } from '../../lib/browser-page.ts'
 import { expect, test } from '@playwright/test'
 import { openRunPage } from './run-page.ts'
 
 test.use({
-  launchOptions: {
-    args: ['--enable-unsafe-webgpu'],
-    ...(process.env.AUTOMATA_CHROMIUM ? { executablePath: process.env.AUTOMATA_CHROMIUM } : {}),
-  },
+  launchOptions: chromium3DLaunchOptions(),
 })
 
 test('with WebGPU on, the game draws with WebGPU, and keeps drawing its shape', async ({ page }) => {
@@ -20,3 +19,38 @@ test('with WebGPU on, the game draws with WebGPU, and keeps drawing its shape', 
   await page.waitForFunction((ticks) => (window.games[0]?.stats().ticks ?? 0) > ticks + 10, first?.ticks ?? 0)
   expect((await page.evaluate(() => window.games[0]?.stats()))?.calls).toEqual({ rect: 1 })
 })
+
+for (const api of ['webgpu', 'webgl2'] as const)
+  test.describe(api, () => {
+    test.beforeEach(async ({ page }) => {
+      if (api === 'webgl2')
+        await page.addInitScript(() => Object.defineProperty(navigator, 'gpu', { value: undefined }))
+    })
+    test('one draw per atlas run blends in display values and preserves soft letter edges', async ({ page }) => {
+      await openTwoDPage(page, 160, 48)
+      const { grey, edge, ...result } = await page.evaluate(cardChecks)
+      expect(result).toEqual({ api, drawCalls: 3, triangles: 204, errors: [0, 0] })
+      expect(edge).toBeGreaterThan(28)
+      expect(edge).toBeLessThan(100)
+      for (const value of grey) {
+        expect(value).toBeGreaterThanOrEqual(110)
+        expect(value).toBeLessThanOrEqual(145)
+      }
+    })
+    test('100 changing labels over 600 frames leave no word textures after shutdown', async ({ page }) => {
+      test.setTimeout(180000)
+      await openTwoDPage(page, 64, 48)
+      const result = await page.evaluate(changingLabels)
+      expect(result.api).toBe(api)
+      expect(result.cached).toBe(128)
+      expect(result.after).toEqual(result.before)
+    })
+    test('S29 cards cross a turned box and keep pixel art sharp over a perspective scene', async ({ page }) => {
+      await openShaderPage(page)
+      const module = await loadShaders<typeof Layers>(page, 'packages/2d/tests/lib/layers.ts')
+      expect(await module.evaluate(({ layers }, backend) => layers(backend), api)).toEqual({
+        api,
+        failures: { orthographic: 0, perspective: 0 },
+      })
+    })
+  })

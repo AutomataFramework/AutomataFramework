@@ -73,7 +73,10 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Start again 40 times in one world. | `packages/core/tests/features/engine/lifecycle.test.ts` | "40 restarts keep one world and free everything else, and each run equals a new simulation" |
 | Learn who holds the open worlds. | `packages/core/tests/features/engine/lifecycle.test.ts` | "a development build warns at 12 open worlds and refuses the 17th, naming each holder" |
 | Learn everything that failed to stop. | `packages/core/tests/features/engine/lifecycle.test.ts` | "shared things stop newest first, and all their errors come in one" |
-| Keep one 2D renderer through many runs. | `packages/2d/tests/motion.test.ts` | "40 runs share one PixiJS application, and its pictures are not kept for the whole page" |
+| Draw each consecutive atlas run in order and preserve word edges on dark and light backgrounds | `packages/2d/tests/features/run/webgpu.spec.ts` | "one draw per atlas run blends in display values and preserves soft letter edges" |
+| Release changing labels at the end of a run | `packages/2d/tests/features/run/webgpu.spec.ts` | "100 changing labels over 600 frames leave no word textures after shutdown" |
+| Share scene depth with 2D cards on both backends | `packages/2d/tests/features/run/webgpu.spec.ts` | "S29 cards cross a turned box and keep pixel art sharp over a perspective scene" |
+| Keep one 2D renderer through many runs. | `packages/2d/tests/motion.test.ts` | "40 runs share one render owner and keep the same atlas until final teardown" |
 | Keep one 3D renderer through many runs. | `packages/3d/tests/module.test.ts` | "40 runs share one stage, each starts without the frames of the last, and the stage closes once" |
 | Clear the last run from the screen on a new game, a retry or a load. | `packages/shell/tests/features/play/session.test.ts` | "a new game, a retry and a load each tell the renderer that the last run ended, and a step does not" |
 | Play many games in one tools process. | `packages/tools/tests/features/commands/plays.test.ts` | "play, record and replay let go of their world, so one process can run more than 16 of them" |
@@ -955,7 +958,7 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Check rule and brain destinations | `packages/tools/tests/features/check/paths.test.ts` | "check validates paths.block and nested walk-to against listed maps" |
 | Keep route calculations deterministic across engines | `packages/extensions/tests/features/paths/search.test.ts` | "paths source uses no roots, trigonometry or powers" |
 | Register the 2D stage and draw the game between frame boundaries | `packages/2d/tests/module.test.ts` | "module2D brackets game and module drawings and registers the three picture traits" |
-| Play and replay the starter without a graphics device | `packages/tools/tests/features/commands/headless-2d.test.ts` | "plain Node imports, plays and replays the 2D starter without loading PixiJS or GPU code" |
+| Play and replay the starter without a graphics device | `packages/tools/tests/features/commands/headless-2d.test.ts` | "plain Node imports, plays and replays the 2D starter without loading three or GPU code" |
 | Offer the quality levels the stage supports | `packages/shell/tests/features/stage-open/open.test.ts` | "the menu and the renderer offer Ultra only when the device lists it" |
 | Holding right moves the shape right and nothing else | `packages/2d/tests/move-a-shape.test.ts` | "holding right moves the shape right and nothing else" |
 | Touch beats pad beats keys in the same tick | `packages/core/tests/features/input/input.spec.ts` | "touch beats pad beats keys when two are used in the same tick" |

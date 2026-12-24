@@ -15,7 +15,8 @@ import type {
   TextureDescription,
 } from '../contract/types.ts'
 
-type Canvas = HTMLCanvasElement | OffscreenCanvas
+const ownership = Symbol('render owner')
+type Canvas = (HTMLCanvasElement | OffscreenCanvas) & { [ownership]?: Promise<RenderOwner> | 'spent' }
 
 function gpuInfo(renderer: WebGPURenderer): GpuInfo {
   if ('isWebGLBackend' in renderer.backend) {
@@ -146,29 +147,30 @@ async function open(canvas: Canvas, { api }: RenderOwnerOptions): Promise<Render
       targets.destroy()
     },
     destroy() {
-      spent.add(canvas)
+      canvas[ownership] = 'spent'
       return (ending ??= end())
     },
   }
 }
 
-const owners = new WeakMap<Canvas, Promise<RenderOwner>>()
-const spent = new WeakSet<Canvas>()
-
 /** Opens the `three` renderer of a canvas. Asking again for the same canvas gives the same object. */
-export async function openRenderOwner(canvas: Canvas, options: RenderOwnerOptions = {}): Promise<RenderOwner> {
-  if (spent.has(canvas))
+export async function openRenderOwner(
+  surface: HTMLCanvasElement | OffscreenCanvas,
+  options: RenderOwnerOptions = {},
+): Promise<RenderOwner> {
+  const canvas: Canvas = surface
+  const held = canvas[ownership]
+  if (held === 'spent')
     throw Error(
       'This canvas was used up by RenderOwner.destroy(). Use shutdown() for a canvas that is drawn on again, or make a new canvas.',
     )
-  const held = owners.get(canvas)
   if (held) return held
   const opening = open(canvas, options)
-  owners.set(canvas, opening)
+  canvas[ownership] = opening
   try {
     return await opening
   } catch (error) {
-    owners.delete(canvas)
+    delete canvas[ownership]
     throw error
   }
 }

@@ -1,16 +1,16 @@
 import type { Renderer } from '@automataframework/core'
 import { type Drawn2D, placeOf } from '../renderer/position.ts'
 import { nextSprite, started } from '../renderer/renderer.ts'
-import type { Texture } from 'pixi.js'
+import { upload, type Picture } from '../renderer/pictures.ts'
 
 /**
  * Makes `source` (a canvas, an image or a bitmap) the picture called `id`. Pictures stay sharp when made bigger.
  * @public Used by the browser tests, which reach it through the page.
  */
 export function addTexture(renderer: Renderer, id: string, source: CanvasImageSource): void {
-  const texture = started(renderer).pixi.Texture.from(source, true)
-  texture.source.scaleMode = 'nearest'
-  const { textures, cells } = started(renderer)
+  const { textures, cells, cards } = started(renderer)
+  const texture = upload(cards.owner, id, source, 'nearest')
+  textures.get(id)?.atlas.destroy()
   textures.set(id, texture)
   cells.delete(id)
 }
@@ -27,7 +27,7 @@ export async function loadTextures(
 }
 
 /** A magenta square stands in for a picture that is not there, so the mistake can be seen and the game goes on. */
-function stand(renderer: Renderer, id: string): Texture {
+function stand(renderer: Renderer, id: string): Picture {
   const live = started(renderer)
   const { missing } = live
   if (!missing.has(id)) {
@@ -39,24 +39,20 @@ function stand(renderer: Renderer, id: string): Texture {
     const g = square.getContext('2d') as CanvasRenderingContext2D
     g.fillStyle = '#ff00ff'
     g.fillRect(0, 0, 8, 8)
-    live.placeholder = live.pixi.Texture.from(square, true)
-    live.placeholder.source.scaleMode = 'nearest'
+    live.placeholder = upload(live.cards.owner, 'missing', square, 'nearest')
   }
   return live.placeholder
 }
 
 /** Cell `n` of a row of square pictures, as wide as the row is high. Counting goes round. */
-function cell(renderer: Renderer, id: string, whole: Texture, n: number): Texture {
+function cell(renderer: Renderer, id: string, whole: Picture, n: number): Picture {
   const size = whole.height
   const count = Math.max(1, Math.floor(whole.width / size))
-  const {
-    cells,
-    pixi: { Texture, Rectangle },
-  } = started(renderer)
+  const { cells } = started(renderer)
   const list = cells.get(id) ?? []
   cells.set(id, list)
   const index = ((Math.trunc(n) % count) + count) % count
-  list[index] ??= new Texture({ source: whole.source, frame: new Rectangle(index * size, 0, size, size) })
+  list[index] ??= { ...whole, width: size, left: (index * size) / whole.width, share: size / whole.width }
   return list[index]
 }
 
@@ -86,12 +82,16 @@ export function drawSpriteAt(
 ) {
   const whole = started(renderer).textures.get(id) ?? stand(renderer, id)
   const texture = options.frame === undefined ? whole : cell(renderer, id, whole, options.frame)
-  const sprite = nextSprite(renderer)
-  sprite.texture = texture
-  sprite.position.set(x + (texture.width * scale) / 2, y + (texture.height * scale) / 2)
-  sprite.scale.set(options.flipX ? -scale : scale, scale)
-  sprite.rotation = rotation
-  sprite.alpha = options.alpha ?? 1
-  sprite.tint = 0xffffff
+  nextSprite(
+    renderer,
+    texture,
+    x + (texture.width * scale) / 2,
+    y + (texture.height * scale) / 2,
+    options.flipX ? -scale : scale,
+    scale,
+    rotation,
+    0xffffff,
+    options.alpha ?? 1,
+  )
   started(renderer).counter.count('sprite')
 }

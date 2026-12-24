@@ -202,7 +202,7 @@ const colours: Record<string, Colour> = {
   green: [70, 190, 90],
 }
 const placed = (x: number, y: number, z: number, turn = 0) => new Matrix4().makeRotationY(turn).setPosition(x, y, z)
-function layerThings(): Thing[] {
+export function layerThings(): Thing[] {
   // Nearest first, so only the depth buffer can put them in order.
   return [
     { colour: colours.gold!, size: new Vector3(5, 0.3, 0.02), matrix: placed(0, -0.6, 1.6) },
@@ -211,7 +211,7 @@ function layerThings(): Thing[] {
     { colour: colours.blue!, size: new Vector3(5, 0.3, 0.02), matrix: placed(0, 0.6, -1.6) },
   ]
 }
-function castRays(things: Thing[], camera: OrthographicCamera | PerspectiveCamera) {
+export function castRays(things: Thing[], camera: OrthographicCamera | PerspectiveCamera) {
   const owners = new Uint8Array(pixels)
   const inverses = things.map(({ matrix }) => matrix.clone().invert())
   const from = new Vector3()
@@ -240,7 +240,7 @@ function castRays(things: Thing[], camera: OrthographicCamera | PerspectiveCamer
   return owners
 }
 /** A pixel beside another thing may round to either, so the comparison leaves it out, as the 3D tests do. */
-function inside(owners: ArrayLike<number>, index: number) {
+export function inside(owners: ArrayLike<number>, index: number) {
   const x = index % width
   const y = Math.floor(index / width)
   for (let row = Math.max(0, y - 1); row <= Math.min(height - 1, y + 1); row++)
@@ -248,7 +248,7 @@ function inside(owners: ArrayLike<number>, index: number) {
       if (owners[row * width + column] !== owners[index]) return false
   return true
 }
-function cameras() {
+export function cameras() {
   const orthographic = new OrthographicCamera(-3.2, 3.2, 1.8, -1.8, 0.1, 20)
   const perspective = new PerspectiveCamera(36, width / height, 0.1, 20)
   for (const camera of [orthographic, perspective]) {

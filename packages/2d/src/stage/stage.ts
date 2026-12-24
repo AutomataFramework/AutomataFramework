@@ -12,7 +12,6 @@ import {
   started,
   startRenderer,
   uncoveredView2D,
-  type Pixi,
   type Stage2D,
 } from '../renderer/renderer.ts'
 import { drawSet2D, label2D, shape2D, sprite2D } from '../draw/draw.ts'
@@ -54,13 +53,12 @@ export function module2D(options: ModuleOptions2D = {}): Module {
         })
     },
     async openRenderer(renderer) {
-      const pixi = await import('pixi.js')
-      await open(renderer, pixi, options)
+      await open(renderer, options)
     },
   }
 }
 
-async function open(renderer: Renderer, pixi: Pixi, options: ModuleOptions2D) {
+async function open(renderer: Renderer, options: ModuleOptions2D) {
   const { parent, manifest } = renderer
   const pixelArt = options.pixelArt ?? renderer.pixelArt ?? false
   const supplied = options.canvas ?? renderer.canvas
@@ -70,7 +68,7 @@ async function open(renderer: Renderer, pixi: Pixi, options: ModuleOptions2D) {
   if (!supplied) canvas.style.position = 'absolute'
   canvas.style.touchAction = 'none'
   canvas.style.imageRendering = pixelArt ? 'pixelated' : 'auto'
-  const live = await startRenderer(renderer, pixi, { canvas, width, height })
+  const live = await startRenderer(renderer, { canvas, width, height })
   if (!supplied) parent.append(canvas)
   const edge = edgeFill(renderer, canvas)
   live.copyEdge = edge.copy

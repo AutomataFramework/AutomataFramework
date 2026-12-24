@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import { existsSync, mkdtempSync, readFileSync } from 'node:fs'
+import { gzipSync } from 'node:zlib'
+import { existsSync, mkdtempSync, readFileSync, readdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, relative } from 'node:path'
 import { firstUid } from '../../packages/core/src/index.ts'
@@ -111,6 +112,14 @@ describe('buildStarter', () => {
     expect(existsSync(join(to, 'index.html'))).toBe(true)
     const manifest = JSON.parse(readFileSync(join(to, 'automata.json'), 'utf8')) as { id: string; name: string }
     expect(manifest).toMatchObject({ id: 'my-game', name: 'My game' })
+    // A-22 measured every production script, including lazy chunks, with gzip level 9.
+    const scripts = readdirSync(to, { recursive: true, encoding: 'utf8' }).filter((file) => file.endsWith('.js'))
+    const bytes = scripts.map((file) => readFileSync(join(to, file)))
+    expect(bytes.length).toBeGreaterThan(0)
+    expect(bytes.reduce((sum, script) => sum + script.length, 0)).toBeLessThanOrEqual(3_531_724 * 1.05)
+    expect(bytes.reduce((sum, script) => sum + gzipSync(script, { level: 9 }).length, 0)).toBeLessThanOrEqual(
+      1_155_062 * 1.05,
+    )
     // Relative paths, so it plays from /starter/ on the preview link.
     expect(readFileSync(join(to, 'index.html'), 'utf8')).toContain('src="./assets/')
   }, 60_000)

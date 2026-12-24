@@ -1,4 +1,4 @@
-import { setConsoleFunction, type WebGPURenderer } from 'three/webgpu'
+import { getConsoleFunction, setConsoleFunction, type WebGPURenderer } from 'three/webgpu'
 
 export type Listener = {
   /**
@@ -11,11 +11,12 @@ export type Listener = {
   /** A WebGL2 program that did not link, in the words of the driver. */
   shader(text: string): void
 }
-const listeners = new Set<Listener>()
+const routes = Symbol('renderer listeners')
+type ConsoleRoute = ReturnType<typeof getConsoleFunction> & { [routes]?: Set<Listener> }
 const label = /renderPipeline_[^]*?_(\d+)(?:\)| \/)/
 
 /** The library has one console for all its renderers, so each line goes to the renderer that it names. */
-function hear(type: 'log' | 'warn' | 'error', message: string, ...rest: unknown[]) {
+function hear(listeners: Set<Listener>, type: 'log' | 'warn' | 'error', message: string, ...rest: unknown[]) {
   const material = label.exec(message)?.[1]
   const owner =
     type === 'error' &&
@@ -27,7 +28,9 @@ function hear(type: 'log' | 'warn' | 'error', message: string, ...rest: unknown[
 
 /** Sends the errors of one renderer to its programs, and gives the function that stops it. */
 export function listen(renderer: WebGPURenderer, listener: Listener) {
-  if (!listeners.size) setConsoleFunction(hear)
+  const current: ConsoleRoute | null = getConsoleFunction()
+  const listeners = current?.[routes] ?? new Set<Listener>()
+  if (!listeners.size) setConsoleFunction(Object.assign(hear.bind(null, listeners), { [routes]: listeners }))
   listeners.add(listener)
   // The library gives an object here, and its types say a string.
   renderer.onError = (problem: unknown) => {
@@ -46,6 +49,7 @@ export function listen(renderer: WebGPURenderer, listener: Listener) {
   }
   return () => {
     listeners.delete(listener)
-    if (!listeners.size) setConsoleFunction(null as never)
+    if (!listeners.size && (getConsoleFunction() as ConsoleRoute | null)?.[routes] === listeners)
+      setConsoleFunction(null as never)
   }
 }

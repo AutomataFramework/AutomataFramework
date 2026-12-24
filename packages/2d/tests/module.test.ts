@@ -65,7 +65,7 @@ test('drawing interpolates the same point for one tick and forgets it on a new r
   renderer.destroy()
 })
 
-test('the unlit 2D bundle includes PixiJS and no lighting shaders', async () => {
+test('the unlit 2D bundle includes the sprite card and no lighting shaders', async () => {
   const modules = new Set<string>()
   const entry = fileURLToPath(new URL('./fixtures/move-a-shape.ts', import.meta.url))
   await bundle(entry, undefined, [
@@ -78,10 +78,8 @@ test('the unlit 2D bundle includes PixiJS and no lighting shaders', async () => 
       },
     },
   ])
-  expect([...modules].some((id) => id.includes('/pixi.js/'))).toBe(true)
+  expect([...modules].some((id) => id.includes('/2d/src/shaders/sprite-card.ts'))).toBe(true)
   expect(
-    [...modules].filter((id) =>
-      /[/]packages[/](?:[\w-]*3d[/]|2d[/]src[/].*(?:light|shader))|[.](?:wgsl|glsl)$/.test(id),
-    ),
+    [...modules].filter((id) => /[/]packages[/](?:[\w-]*3d[/]|2d[/]src[/].*light)|[.](?:wgsl|glsl)$/.test(id)),
   ).toEqual([])
 }, 30000)

@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { templateGame } from '../../lib/tools.ts'
 
-test('plain Node imports, plays and replays the 2D starter without loading PixiJS or GPU code', () => {
+test('plain Node imports, plays and replays the 2D starter without loading three or GPU code', () => {
   // Node cannot strip types inside node_modules, where the Bun fixture normally lives.
   const directory = mkdtempSync(join(tmpdir(), 'headless-2d-'))
   try {
@@ -39,7 +39,7 @@ test('plain Node imports, plays and replays the 2D starter without loading PixiJ
         const code = await main(args, { cwd, env: {}, say: console.log })
         if (code) throw Error(args[0])
       }
-      const graphics = loaded.filter(url => /[/](pixi[.]js|@pixi|gpu|webgpu|webgl2?)[/]/i.test(url))
+      const graphics = loaded.filter(url => /[/](three|gpu|webgpu|webgl2?)[/]/i.test(url))
       console.log(JSON.stringify(graphics))
     `
     const output = execFileSync('node', ['--input-type=module', '-e', program, directory], {

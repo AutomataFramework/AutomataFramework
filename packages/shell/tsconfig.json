@@ -6,6 +6,7 @@
       "@automataframework/extensions/*": ["../extensions/src/entries/*.ts"],
       "@automataframework/shell/kit": ["./src/kit.ts"],
       "@automataframework/core/browser": ["../core/src/browser.ts"],
+      "@automataframework/core/render": ["../core/src/render.ts"],
       "@automataframework/rooms/*": ["../rooms/src/*.ts"],
       "@automataframework/*": ["../*/src/index.ts"]
     }

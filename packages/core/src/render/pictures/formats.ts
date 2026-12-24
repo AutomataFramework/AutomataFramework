@@ -25,11 +25,13 @@ export const formats = {
 
 export const isDepth = (format: TextureFormat) => format.startsWith('depth')
 
-const names = new Map(
-  Object.entries(formats).map(([name, { format, type }]) => [format + '/' + type, name as TextureFormat]),
+const names = Object.freeze(
+  Object.fromEntries(
+    Object.entries(formats).map(([name, { format, type }]) => [format + '/' + type, name as TextureFormat]),
+  ),
 )
 /** The format of a texture that anybody made, or undefined for one that the framework never uses. */
-export const formatOf = (texture: Pick<Texture, 'format' | 'type'>) => names.get(texture.format + '/' + texture.type)
+export const formatOf = (texture: Pick<Texture, 'format' | 'type'>) => names[texture.format + '/' + texture.type]
 
 export function textureBytes({ width, height, format, shape, layers = 1, mipLevels = 1 }: TextureDescription) {
   let texels = 0

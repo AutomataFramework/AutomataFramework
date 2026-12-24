@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### A-22 — Draw 2D games on the shared render owner
+
+- Keep using `module2D()` and the same drawing calls. The stage now uses the canvas’s render owner on WebGPU and WebGL2. It draws consecutive sprites from the same atlas together, preserving the order of sprites, shapes and words.
+- For custom shaders, `GeometryKind` now includes `sprite2D`. Choose `blend: 'premultiplied'` for pictures whose colour channels already include opacity. The stage blends in display values.
+- A new run keeps the loaded pictures and releases cached labels. The 2D starter includes one graphics library.
+
+<!-- Public API: 2b8ae03a5bdda63f1eb5891d5fe01d06196f08af2dabe28289a8eae06126d485 -->
+
 ### A-15 · Edit content with small steps that can be undone, held and replayed
 
 - Run `automata edit --ops '<JSON>'` to change a few fields of a game's files by naming them. The MCP tool is `edit_content`. All ops are made, or none, and the files get the same bytes as an edit by hand and `automata check --write`. With `--hold` the edit waits in `.automata/held/` until `--accept <name>` makes it or `--revert <name>` forgets it. For an older game, add `.automata/` to its `.gitignore`, and `"edit": "automata edit"` to its scripts to use `npm run edit`.

@@ -11,7 +11,6 @@ export const external = [
   /^@automataframework\//,
   /^svelte(\/.*)?$/,
   'zod',
-  'pixi.js',
   /^animejs(\/.*)?$/,
   'koota',
   'nanostores',

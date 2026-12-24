@@ -24,7 +24,7 @@ const collector = (marks: boolean, every = 4): Game<Stars> => ({
   init: () => ({ stars: 0 }),
   update(state: State<Stars>, _inputs, simulation) {
     if (state.tick % every === every - 1) {
-      state.store.setKey('stars', state.game.stars + 1)
+      state.game.stars = state.game.stars + 1
       if (marks) {
         checkpoint(simulation)
         checkpoint(simulation)

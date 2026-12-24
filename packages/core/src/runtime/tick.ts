@@ -49,7 +49,7 @@ function compareGame<GameState>(game: Game<GameState>, state: State<GameState>, 
 
 /**
  * One fixed tick with `inputs` as the ones `isDown` reads: the `input` group, the `update` group, the game's `update`,
- * then the game's parts and the `late` group. The browser calls this 60 times a second. Nothing runs once the game has an outcome.
+ * then the `late` group. The browser calls this 60 times a second. Nothing runs once the game has an outcome.
  */
 export function step<GameState>(simulation: Simulation<GameState>, inputs: Inputs): void
 export function step<GameState>(game: Playable<GameState>, state: State<GameState>, inputs: Inputs): State<GameState>
@@ -109,10 +109,8 @@ export function step<GameState>(
   }
 }
 
-export function recordChanges(source: Simulation | (() => number), keep = 20, own?: SimulationHost, fold = false) {
-  return typeof source === 'function'
-    ? record(source, keep, own!, fold)
-    : record(() => source.state.tick, keep, runOf(source).own, fold)
+export function recordChanges(source: Simulation | SimulationHost, keep = 20, fold = false) {
+  return record('plan' in source && 'state' in source ? runOf(source).own : source, keep, fold)
 }
 
 /**

@@ -21,7 +21,7 @@ type Count = { n: number }
 const slowing = (asks: number[] | null): Game<Count> => ({
   init: () => ({ n: 0 }),
   update(state: State<Count>, _inputs, simulation) {
-    state.store.setKey('n', state.game.n + 1)
+    state.game.n = state.game.n + 1
     if (asks !== null && state.tick % 5 === 4) for (const ask of asks) slowMotion(simulation, ask)
     return state
   },

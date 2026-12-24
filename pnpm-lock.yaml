@@ -94,9 +94,6 @@ importers:
       koota:
         specifier: 0.6.6
         version: 0.6.6
-      nanostores:
-        specifier: 1.5.5
-        version: 1.5.5
       zod:
         specifier: 4.6.6
         version: 4.6.6

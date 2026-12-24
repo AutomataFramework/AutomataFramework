@@ -49,7 +49,7 @@ const game: Game<Box> = {
       else box.replace(stack, isDown(simulation, 'right') ? 'walking' : 'standing', simulation)
     } else if (timerDone(simulation, state.game.openUntil)) box.pop(stack, simulation)
     box.update(stack, simulation)
-    state.store.setKey('stack', stack)
+    state.game.stack = stack
     return state
   },
 }

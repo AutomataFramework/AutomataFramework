@@ -41,7 +41,7 @@ test('a JSON save mid-fall restores both ids, gravity and the step, and a record
     const end = hashState(box.state)
     const position = bodyPosition3D(box.own, 'box')
 
-    const loaded = restoreState<number>(saved, box.own)
+    const loaded = restoreState<{}>(saved, box.own)
     if (!loaded.ok) throw new Error(loaded.missing)
     let state = loaded.state
     expect(bodyPosition3D(box.own, 'floor')).toEqual(point(-0.5))

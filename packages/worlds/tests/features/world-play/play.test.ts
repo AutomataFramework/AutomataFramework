@@ -1,12 +1,5 @@
 import { expect, test, spyOn } from 'bun:test'
-import {
-  takeSounds,
-  takeCheckpoint,
-  takeFeedback,
-  serialize,
-  restoreState,
-  type SimulationHost,
-} from '@automataframework/core'
+import { takeSounds, takeCheckpoint, takeFeedback, type SimulationHost } from '@automataframework/core'
 import * as lifePiece from '@automataframework/extensions/life'
 import { updateLevels } from '@automataframework/extensions/levels'
 import { finalDone, goalStatus } from '@automataframework/extensions/goals'
@@ -130,21 +123,18 @@ test('PHY-48 starts face the camera and require solid ground', () => {
   })
 })
 test('PHY-49 completed goals survive loading without a second event', () => {
-  run(({ own, simulation, enter, memory, state }) => {
+  run(({ simulation, enter, memory, reload }) => {
     enter('roof')
     expect(goalStatus(goals, memory, 'reach')).toBe('done')
     enter('escape')
     expect(finalDone(goals, memory)).toBe(true)
-    const loaded = restoreState(JSON.parse(JSON.stringify(serialize(state))), own)
-    expect(loaded.ok).toBe(true)
-    if (!loaded.ok) return
-    const restored = loaded.state.game as typeof state.game
-    state.game = restored
-    expect(finalDone(goals, restored.memory)).toBe(true)
+    const { memory: restored } = reload()
+    expect(finalDone(goals, restored)).toBe(true)
     takeFeedback(simulation)
     enter('roof')
     enter('escape')
     expect(takeFeedback(simulation)).toEqual([])
+    expect(finalDone(goals, restored)).toBe(true)
   })
 })
 test('PHY-51 fair sensors spare a capsule brushing the drawn edge', () => {

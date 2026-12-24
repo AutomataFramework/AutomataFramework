@@ -39,15 +39,11 @@ function run(
 ) {
   const own = createSimulationHost()
   try {
-    const game = groundGame(origin)
-    let state = newState(game, start, own)
     let input: Input, settings: MovementSettings3D | undefined
-    const hover = game.update!
-    game.update = (current, inputs, simulation) => {
-      hover(current, inputs, simulation)
-      moveFloatingCapsule3D(simulation, current.game, input, current.tick, settings)
-      return current
-    }
+    const game = groundGame(origin, undefined, (simulation, capsule) =>
+      moveFloatingCapsule3D(simulation, capsule, input, simulation.state.tick, settings),
+    )
+    let state = newState(game, start, own)
     check((ticks, controls, options) => {
       input = { direction3D: point(0), jumpPressed: false, jumpHeld: false, sprint: false, ...controls }
       settings = options

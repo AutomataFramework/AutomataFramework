@@ -16,8 +16,9 @@ independently of the implementation summary.
   including the tools tests and `scripts/check-line-budgets.ts`. Every package stays MIT. Check copied code against its notice and source record.
 - Check public text and logs for sensitive data. Verify commit identity and privacy after edits.
   Check permissions, Cloudflare Access for previews and release boundaries.
-- Verify the fast PR gate rejects failed, cancelled or missing checks. Each push to main runs the full browser
-  and game suites once. Only passing commits may publish npm previews.
+- Verify the fast PR gate rejects failed, cancelled or missing checks. Each push to main runs every unit test and
+  the browser specs its packages reach. For 3D rendering, check that the pull request reports `pnpm test:browser:3d`,
+  which CI skips. Only passing commits may publish npm previews.
 - Check browser message adapters (such as `BroadcastChannel`) for idempotent `close`/`send` guards so duplicate cleanup or post-close sends cannot throw.
 
 ## Blocking checklist for Spec A

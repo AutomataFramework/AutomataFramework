@@ -30,11 +30,11 @@
     "dist"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.build.json"
+    "build": "tsc -p tsconfig.build.json",
+    "test": "bun ../../scripts/test.ts --package core"
   },
   "dependencies": {
     "koota": "0.6.6",
-    "nanostores": "1.5.5",
     "zod": "4.6.6"
   },
   "engines": {

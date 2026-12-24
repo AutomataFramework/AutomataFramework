@@ -92,7 +92,8 @@
   ],
   "scripts": {
     "build": "vite build && tsc -p tsconfig.build.json",
-    "check:svelte": "svelte-check --tsgo --tsconfig ./tsconfig.json"
+    "check:svelte": "svelte-check --tsgo --tsconfig ./tsconfig.json",
+    "test": "bun ../../scripts/test.ts --package extensions"
   },
   "dependencies": {
     "@automataframework/core": "workspace:*",

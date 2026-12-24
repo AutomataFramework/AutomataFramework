@@ -35,7 +35,8 @@
     "LICENSE"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.build.json"
+    "build": "tsc -p tsconfig.build.json",
+    "test": "bun ../../scripts/test.ts --package art"
   },
   "dependencies": {
     "commander": "15.1.0"

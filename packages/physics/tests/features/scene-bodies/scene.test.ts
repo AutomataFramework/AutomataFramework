@@ -7,12 +7,11 @@ import {
   bodyPosition3D,
   bodyRotation3D,
   addBody3D,
-  startPhysics3D,
   loadPhysics3D,
   touches3D,
   physics3D,
 } from '../../../src/index.ts'
-import { fallingBox, idle } from '../../lib/physics.ts'
+import { emptyWorld, idle } from '../../lib/physics.ts'
 import { settings, room } from '../../fixtures/wall-and-trigger/scene.ts'
 import raw from '../../fixtures/wall-and-trigger/scene.json' with { type: 'json' }
 import config from '../../fixtures/wall-and-trigger/physics.json' with { type: 'json' }
@@ -31,9 +30,8 @@ function shoot(own: SimulationHost, id: string, x: number) {
   )
 }
 function play(json: boolean, restore: boolean) {
-  const game = fallingBox(engine)
+  const game = emptyWorld(engine, json ? physics3D(config) : settings)
   try {
-    startPhysics3D(game.own, engine, json ? physics3D(config) : settings)
     if (json) addSceneBodies3D(game.own, resolveScene3D(scene))
     else room(game.own)
     shoot(game.own, 'blocked', 0)
@@ -49,7 +47,7 @@ function play(json: boolean, restore: boolean) {
         if (restore && touch.phase === 'enter') {
           const saved = JSON.parse(JSON.stringify(serialize(state)))
           for (let i = 0; i < 20; i++) state = step(game.game, state, [idle, idle])
-          const loaded = restoreState<number>(saved, game.own)
+          const loaded = restoreState<{}>(saved, game.own)
           if (!loaded.ok) throw new Error(loaded.missing)
           state = loaded.state
           expect(touches3D(game.own)).toEqual([touch])
@@ -73,9 +71,8 @@ test('PHY-15,16,19,20 code and JSON agree through the trigger, including a reloa
   expect(play(true, true)).toEqual(result)
 })
 test('PHY-18 moving the parent moves both colliders and leaves unrelated bodies alone', () => {
-  const game = fallingBox(engine)
+  const game = emptyWorld(engine, settings)
   try {
-    startPhysics3D(game.own, engine, settings)
     const state = openScene3D(scene)
     const sync = () => addSceneBodies3D(game.own, resolveScene3D(scene, state))
     sync()
@@ -98,9 +95,8 @@ test('PHY-18 moving the parent moves both colliders and leaves unrelated bodies 
 })
 
 test('prefab paths inherit world rotation and scale, and grow affects only regions', () => {
-  const game = fallingBox(engine)
+  const game = emptyWorld(engine, { gravity3D: { x: 0, y: 0, z: 0 } })
   try {
-    startPhysics3D(game.own, engine, { gravity3D: { x: 0, y: 0, z: 0 } })
     const resolved = resolveScene3D({
       format: 1,
       id: 'yard',
@@ -141,19 +137,17 @@ for (const fresh of [false, true]) {
       ? 'scene bodies sync after restoring into a fresh context'
       : 'rollback discards scene transforms from the future',
     () => {
-      const original = fallingBox(engine)
-      const target = fresh ? fallingBox(engine) : original
+      const original = emptyWorld(engine, settings)
+      const target = fresh ? emptyWorld(engine, settings) : original
       try {
         const state = openScene3D(scene)
         const sync = (own: SimulationHost) => addSceneBodies3D(own, resolveScene3D(scene, state))
 
-        startPhysics3D(original.own, engine, settings)
         sync(original.own)
         const saved = serialize(original.state)
         changeObject3D(state, 'frame', { position3D: { x: 10, y: 0, z: 0 } })
 
-        if (fresh) startPhysics3D(target.own, engine, settings)
-        else sync(target.own)
+        if (!fresh) sync(target.own)
         expect(restoreState(saved, target.own).ok).toBe(true)
         expect(bodyPosition3D(target.own, 'wall').x).toBe(0)
         sync(target.own)

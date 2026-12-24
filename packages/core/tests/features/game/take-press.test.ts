@@ -23,9 +23,8 @@ type Jumps = { jumps: number[]; pressed: number[] }
 const jumper = (every: number): Game<Jumps> => ({
   init: () => ({ jumps: [], pressed: [] }),
   update(state: State<Jumps>, _inputs, simulation) {
-    if (wasPressed(simulation, 'jump')) state.store.setKey('pressed', [...state.game.pressed, state.tick])
-    if (state.tick % every === 0 && takePress(simulation, 'jump'))
-      state.store.setKey('jumps', [...state.game.jumps, state.tick])
+    if (wasPressed(simulation, 'jump')) state.game.pressed = [...state.game.pressed, state.tick]
+    if (state.tick % every === 0 && takePress(simulation, 'jump')) state.game.jumps = [...state.game.jumps, state.tick]
     return state
   },
 })
@@ -68,7 +67,7 @@ test('with no early time, only a press on this tick counts', () => {
 const two = (game: Game<Jumps>): Game<Jumps> => ({
   ...game,
   update(state, _inputs, simulation) {
-    if (takePress(simulation, 'jump', 1)) state.store.setKey('jumps', [...state.game.jumps, state.tick])
+    if (takePress(simulation, 'jump', 1)) state.game.jumps = [...state.game.jumps, state.tick]
     return state
   },
 })

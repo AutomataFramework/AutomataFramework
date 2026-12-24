@@ -1,8 +1,9 @@
-import { describe, expect, test } from 'bun:test'
-import { mkdtempSync, writeFileSync } from 'node:fs'
+import { describe, expect, spyOn, test } from 'bun:test'
+import { spawnSync } from 'node:child_process'
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { recordTimes, timesFromFolder, timesJson } from '../../scripts/browser-times.ts'
+import { earlierTimes, recordTimes, timesFromFolder, timesJson } from '../../scripts/browser-times.ts'
 
 // A report shaped like Playwright's JSON reporter, with one spec per entry and one test per project.
 function report(entries: { file: string; project: string; durations: number[] }[]) {
@@ -88,5 +89,46 @@ describe('the times are read from the reports folder for the number of pieces', 
 
   test('a count that is not a whole number of 1 or more fails', () => {
     expect(() => timesFromFolder(folder(1), 0)).toThrow('--pieces 0')
+  })
+})
+
+function record(environment: Record<string, string>) {
+  const reports = folder(1)
+  const out = join(reports, 'times.json')
+  const args = ['scripts/browser-times.ts', out, '--reports', reports, '--pieces', '1', '--base-env', 'EARLIER']
+  const run = spawnSync('node', args, { encoding: 'utf8', env: { ...process.env, ...environment } })
+  expect(run.stderr).not.toContain('Usage')
+  expect(run.status).toBe(0)
+  return JSON.parse(readFileSync(out, 'utf8')) as Record<string, number>
+}
+
+describe('a sized run keeps the times of the pairs it skipped', () => {
+  const measured = '[tablet] › shell/tests/journeys/piece-1.spec.ts'
+  const skipped = '[tablet] › core/tests/features/audio/audio.spec.ts'
+  test('its own times win, and a skipped pair keeps its earlier one', () => {
+    const times = record({ EARLIER: JSON.stringify({ [measured]: 900, [skipped]: 700 }) })
+    expect(times).toMatchObject({ [measured]: 1, [skipped]: 700 })
+    expect(Object.keys(times)).toHaveLength(3)
+  })
+
+  test('with nothing recorded before, only its own times are written', () => {
+    expect(Object.keys(record({ EARLIER: '' }))).toHaveLength(2)
+  })
+
+  test('earlier times that cannot be read are dropped, and so is one that is not a number', () => {
+    const warn = spyOn(console, 'warn').mockImplementation(() => {})
+    for (const text of ['unreadable', '[1]', 'null', '3']) expect(earlierTimes(text)).toEqual({})
+    expect(warn).toHaveBeenCalledTimes(4)
+    warn.mockRestore()
+    expect(earlierTimes(undefined)).toEqual({})
+    expect(earlierTimes('{"a":1,"b":"slow"}')).toEqual({ a: 1 })
+  })
+
+  test('an option with no variable name is refused', () => {
+    const run = spawnSync('node', ['scripts/browser-times.ts', 'out.json', 'one.json', '--base-env'], {
+      encoding: 'utf8',
+    })
+    expect(run.status).toBe(1)
+    expect(run.stderr).toContain('Usage')
   })
 })

@@ -327,9 +327,7 @@ async function begin<GameState>(
     }),
   })
   const viewer = createViewer(() => navigator.replayClosed())
-  const changes = wantsDebug(location.search)
-    ? recordChanges(() => session.state().tick, 20, setup.own, true)
-    : undefined
+  const changes = wantsDebug(location.search) ? recordChanges(setup.own, 20, true) : undefined
   const sound = connectSound({
     own: setup.own,
     settings: { get: settings.all, subscribe: settings.subscribe },

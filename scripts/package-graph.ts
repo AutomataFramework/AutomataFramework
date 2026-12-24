@@ -114,8 +114,8 @@ export function readPackages(root = '.'): Record<string, PackageJson> {
   )
 }
 
-/** A note no build or browser test reads. */
-export const isNote = (file: string): boolean => /^(CLAUDE\.md|docs\/.+\.md)$/.test(file)
+/** A note no build or browser test reads. `tests/changelog.test.ts` reads the changelog, and that root guard always runs. */
+export const isNote = (file: string): boolean => /^(?:CLAUDE\.md|CHANGELOG\.md|docs\/.+\.md)$/.test(file)
 
 /** The workspace package a file is inside, or undefined for a file outside every one. */
 export function packageOf(file: string, packages: Record<string, PackageJson>): string | undefined {

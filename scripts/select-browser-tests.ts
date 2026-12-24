@@ -304,16 +304,22 @@ export function select(input: Input): Manifest {
   const why: string[] = []
   const doubts: string[] = []
   let unitFired = false
+  let noteFired = false
+  let specMissing = false
   for (const file of input.changed) {
     const reason = classifyChangedFile(file, input.packages)
-    if (reason === null) continue
-    if (reason.kind === 'all') doubts.push(reason.why)
+    if (reason === null) {
+      noteFired = true
+      why.push(`${file}: a note, no browser test`)
+    } else if (reason.kind === 'all') doubts.push(reason.why)
     else if (reason.kind === 'unit') {
       unitFired = true
       why.push(`${file}: a unit test, run by bun test, no browser test`)
     } else if (reason.kind === 'spec') {
       const relative = file.slice(testDir.length)
       const found = input.pairs.filter((pair) => pair.file === relative)
+      // A deleted spec matches no pair, so a note or unit test beside it must not turn the run into none.
+      if (found.length === 0) specMissing = true
       for (const pair of found) chosen.add(pairKey(pair))
       why.push(`${file}: itself, on ${found.length} profile(s)`)
     } else {
@@ -333,7 +339,8 @@ export function select(input: Input): Manifest {
   if (added.length > 0) why.push(`Playwright's import graph adds ${added.length} more pair(s)`)
 
   if (chosen.size === 0) {
-    if (unitFired) return { mode: 'none', why, pairs: [], pieces: pack([], {}, input.pieces) }
+    if ((unitFired || noteFired) && !specMissing)
+      return { mode: 'none', why, pairs: [], pieces: pack([], {}, input.pieces) }
     return everything(['nothing in the diff says what to run'])
   }
   const pairs = [...chosen].filter((key) => !excludedKeys.has(key)).toSorted()

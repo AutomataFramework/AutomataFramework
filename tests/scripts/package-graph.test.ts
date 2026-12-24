@@ -42,12 +42,18 @@ test('a changed file is a note, reach, one spec, a unit test or a doubt', () => 
   const kind = (file: string) => classifyChangedFile(file, packages)?.kind ?? 'note'
   expect(kind('docs/queue.md')).toBe('note')
   expect(kind('CLAUDE.md')).toBe('note')
+  expect(kind('CHANGELOG.md')).toBe('note')
   expect(classifyChangedFile('packages/core/src/index.ts', packages)).toEqual({ kind: 'reach', name: 'core' })
   expect(kind('packages/shell/tests/lib/fixture.ts')).toBe('reach')
   expect(kind('packages/shell/tests/journeys/look.spec.ts')).toBe('spec')
   expect(kind('packages/shell/tests/fonts.test.ts')).toBe('unit')
   for (const file of ['AGENTS.md', 'docs/examples/sectors3D.json', 'packages/core/package.json', 'packages/core'])
     expect(kind(file)).toBe('all')
+})
+
+test('only the changelog and CLAUDE.md at the root are notes, not a file named like them', () => {
+  for (const file of ['CHANGELOG.md.ts', 'packages/core/CHANGELOG.md', 'scripts/CHANGELOG.md', 'README.md'])
+    expect(classifyChangedFile(file, packages)?.kind, file).toBe('all')
 })
 
 describe('what only the unit tests read', () => {

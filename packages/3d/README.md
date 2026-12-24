@@ -82,6 +82,11 @@ The [starter](../create-automata/template-3d/src/game.ts) loads the room and its
 
 ## Load a scene
 
+For a runtime switch, await `loadScene3D(assets, 'yard')` before replacing the current scene.
+It resolves prefab files, loads each model once and follows `material3D.material` and `sound.sound`
+on components. Material files may name a `texture` and a `normal` image. The result holds `content`,
+`models`, `materials`, `textures` and `sounds`. Call its `release()` after the next scene takes over.
+
 A format 2 file with `kind: "scene3D"` lists objects by ID. Each collision shape in a `body3D` has an ID too. An object can name a parent, a model and a surface. Choose `mesh` for triangles or `splat` for splats. Both share the stage's depth and owner targets.
 
 Import `scene3D` and `resolveScene3D` from `@automataframework/3d/scene`. Call `resolveScene3D(scene3D(data))` to expand prefabs and compute world transforms. Pass the resolved scene to `drawScene3D` during drawing. Use `writeScene3D` to save the source scene with its overrides, in the standard form of a content file. If the scene has components, pass your own kind from `sceneKind3D` as the second value.

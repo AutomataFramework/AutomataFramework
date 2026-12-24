@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### A-18 · Asset loading and room protocol 2
+
+- Load a scene, environment or character as a group. A failed file leaves the current group in place.
+- Cross a portal at a confirmed tick. Protocol 2 rooms wait up to a minute for everyone to load. Older clients can still play together.
+- Run `automata check --write` to record asset sizes and SHA-256 digests. A unique match repairs a moved file, and the edit can be undone.
+
+<!-- Public API: 41f2249cb825fbb3ff0f8c3f39b18c69b47330b496356d7bbf6ff30abf125822 -->
+
 ### A-17b · Prefabs, per-field overrides and environment links
 
 - Share a `prefab3D` file across scenes. Override one field, see which fields still follow the prefab and undo an edit across both files.

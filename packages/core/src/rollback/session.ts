@@ -1,3 +1,4 @@
+import type { createLoadBoundary } from '../requests/load.ts'
 import { type SimulationHost, createSimulationHost } from '../world/host.ts'
 import { type Game, type Playable, type PlayerInput, type Start, gameRun, playable, newState } from '../runtime/game.ts'
 import { startingPlayers } from '../simulation/input.ts'
@@ -18,6 +19,7 @@ import {
 import { type RollbackInput, type RollbackMessage, actions, createRing } from './ring.ts'
 
 export type RollbackOptions = {
+  loads?: ReturnType<typeof createLoadBoundary>
   place: number
   context?: SimulationHost
   about?: { game: string; build: string }
@@ -52,9 +54,11 @@ function session<GameState>(game: Playable<GameState>, start: Start, options: Ro
   let rollbacks = 0
   let ahead = 0
   let silentUntil = 0
+  let sampledUntil = 0
+  const { loads } = options
 
   const end = () => ({ tick: confirmed, hash: hashSerialized(ring.at(confirmed).state) })
-  const waiting = () => state.tick - confirmed >= mostRollbackTicks
+  const waiting = () => loads?.waiting() || state.tick - confirmed >= mostRollbackTicks
 
   function confirm() {
     while (confirmed < state.tick && ring.resolve(confirmed).complete) {
@@ -67,6 +71,15 @@ function session<GameState>(game: Playable<GameState>, start: Start, options: Ro
         firstKept++
       }
       if (confirmed % hashEveryTicks === 0) options.hash?.(end())
+      loads?.confirm(confirmed)
+      if (loads?.waiting()) {
+        // A prediction may already have run beyond the portal. Preserve sent inputs for the replay.
+        if (state.tick > confirmed) {
+          state = restoreMemento(ring.at(confirmed), own)
+          gameRun(playable(game, own), state).state = state
+        }
+        break
+      }
     }
   }
 
@@ -74,12 +87,9 @@ function session<GameState>(game: Playable<GameState>, start: Start, options: Ro
     const tick = state.tick
     state = step(game, state, ring.inputsForStep(tick))
     ring.save(mementoOf(state, own))
-    collectEffects(
-      gameRun(playable(game, own), state).simulation,
-      tick,
-      ring.frame(tick).seen,
-      tick < silentUntil ? undefined : options.effects,
-    )
+    const simulation = gameRun(playable(game, own), state).simulation
+    loads?.predict(simulation, state.tick)
+    collectEffects(simulation, tick, ring.frame(tick).seen, tick < silentUntil ? undefined : options.effects)
   }
 
   function reconcile() {
@@ -110,6 +120,8 @@ function session<GameState>(game: Playable<GameState>, start: Start, options: Ro
 
   function sample(read: () => PlayerInput) {
     const at = state.tick
+    if (at < sampledUntil) return
+    sampledUntil = at + 1
     const from = at + inputDelayTicks
     const input = { place, from, list: [actions(read())], at }
     ring.receive({ type: 'inputs', ...input }, confirmed, at)
@@ -139,6 +151,7 @@ function session<GameState>(game: Playable<GameState>, start: Start, options: Ro
   }
 
   function restore(saved: Memento<GameState>, messages: readonly RollbackMessage[]) {
+    sampledUntil = 0
     const previous = state.tick
     state = restoreMemento(saved, own)
     silentUntil = Math.max(silentUntil, previous)

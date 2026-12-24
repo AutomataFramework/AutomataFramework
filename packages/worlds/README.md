@@ -26,4 +26,20 @@ the same environment. To name an arrival in another file, write the destination 
 ```
 
 List both environments in `automata.json`. Run `automata check` to verify that the gate touches the dock
-in the port. The local route ends at the departing portal. The game does not load another environment yet.
+in the port. The local route ends at the departing portal.
+
+When the player crosses, set the current sector to `crossPortal3D(simulation, portal)`. For a local
+crossing it returns the sector immediately. For another environment it also asks the host to load
+the destination. Keep the asset server in the host.
+
+```ts
+const prepareLoad = environmentLoader3D(assets, (next) => {
+  current = next
+})
+startGame(game, { prepareLoad })
+```
+
+The host pauses at that tick. `loadEnvironment3D(assets, 'port')` reads the built shell, any anatomy
+listed in the bake, and the light field. Its `world` includes bodies, navigation and sectors. Only a
+complete group replaces the old one. For manual loads, call the returned `release()` after replacing it.
+The [harbour example](../examples-3d/world/src/main.ts) uses the same loader.

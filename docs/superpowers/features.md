@@ -589,6 +589,11 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Share a [lamp](../examples/prefab3D.json) across scenes and save identical code and JSON | `packages/3d/tests/features/scene/prefabs.test.ts` | "one scene in code and JSON has identical canonical bytes and hashes" |
 | Change one field of a nested prefab | `packages/3d/tests/features/scene/prefabs.test.ts` | "inner, outer and saved patches keep sibling fields linked to the file" |
 | Revert one field and apply another to every instance | `packages/3d/tests/features/scene/prefabs.test.ts` | "revert one field and apply the other to the prefab in one undoable transaction" |
+| Keep the previous scene while loading a replacement | `packages/3d/tests/load.test.ts` | "a missing texture leaves the previous scene and shared model on screen" |
+| Load the [harbour](/world/) with navigation, collisions and lighting | `packages/worlds/tests/features/built-world/loading.test.ts` | "a portal loads the baked world atomically and opposite read orders give equal hashes" |
+| Dress a character and attach its sockets | `packages/characters-3d/tests/load.test.ts` | "one character loads its rig, clips, separate outfit, hair and sockets" |
+| Repair moved assets and undo the path change | `packages/tools/tests/features/commands/references.test.ts` | "a digest repairs a moved asset once, with undo, and never guesses after an edit" |
+| Discard a download if the corrected input misses the portal | `packages/core/tests/features/assets/prediction.test.ts` | "correcting a predicted portal discards its download without holding or showing it" |
 | Check both ends of a portal between environments | `tests/prefab-links.test.ts` | "a portal checks its arrival in the named environment and keeps only its local route" |
 | Check a link to another environment on disk | `packages/worlds/tests/features/environment/check.test.ts` | "automata check accepts a complete link to a second environment" |
 | Check a [prop](../examples/prop3D.json) and its attachment points | `tests/kit-kinds.test.ts` | "a prop links its model and each material slot and checks its collider and sockets" |
@@ -1189,6 +1194,9 @@ For tests that assemble a title at runtime, the table shows the title expression
 
 | Journey | Test file | Test |
 | --- | --- | --- |
+| Wait together at a portal while a slow disk finishes | `packages/shell/tests/features/online-play/match.test.ts` | "both peers resume at the same portal tick with the same recording after a slow load" |
+| Keep legacy rooms separate from protocol 2 | `packages/rooms/tests/barrier.test.ts` | "old clients can play together but cannot mix versions or open a load barrier" |
+| Explain a silent protocol mismatch | `packages/shell/tests/features/online-port/demo.test.ts` | "an open protocol 2 connection with a silent old server reports the update message" |
 | Friends start a match, reconnect and recover after their games disagree | `packages/rooms/tests/server.test.ts` | "local WebSockets carry a match through a lost line, resync and both endings" |
 | Two tabs share a room without a server | `packages/rooms/tests/same-browser.test.ts` | "two ports meet through BroadcastChannel without a server" |
 | A sixth try gets `onlineTooManyTries` even with a valid code, which works again after a minute | `packages/rooms/tests/protocol.test.ts` | "after five misses every join is refused for the rest of the minute" |

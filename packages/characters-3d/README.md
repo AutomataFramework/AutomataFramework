@@ -255,3 +255,15 @@ for a sideways glance, a wink and uneven brows. The example rigs lack separate f
 
 After authoring, run `automata figure pose keeper` or call `figure_pose` with the appearance id.
 It reports joint positions every 30 ticks during a two-second walk and wave.
+
+## Load a character during play
+
+Pass a JSON file id or path to `loadCharacter3D(assets, id)`. It names three existing files.
+
+```json
+{ "figure": "keeper", "appearance": "keeper-look", "sockets": "keeper-pack" }
+```
+
+The figure names its model and clip sources. The appearance can contain the outfit and hair
+or name separate files. The sockets come from a `prop3D` file. Use the returned rig, bound clips,
+appearance and sockets together. Call `release()` when the character leaves play.

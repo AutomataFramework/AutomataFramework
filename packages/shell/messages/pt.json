@@ -374,6 +374,7 @@
   "onlineLostLine": "{player} perdeu a conexão. O lugar fica guardado por um minuto.",
   "onlineYouLostLine": "Você perdeu a conexão. Tentando de novo…",
   "onlineBack": "{player} voltou.",
+  "onlineWrongVersion": "Um dos dois jogos precisa de uma atualização. Atualize o jogo e tente novamente.",
   "onlineCouldNotReturn": "Você não conseguiu voltar. Seu lugar foi liberado ou a partida acabou enquanto você estava fora. Volte à sala {code}.",
   "onlineSplit": "Os jogos dos jogadores não batem mais. Juntando todo mundo de novo…",
   "onlineTogether": "Todos estão juntos de novo.",

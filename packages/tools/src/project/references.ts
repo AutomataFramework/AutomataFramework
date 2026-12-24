@@ -1,4 +1,5 @@
-import { existsSync, readFileSync, statSync } from 'node:fs'
+import { hash } from 'node:crypto'
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import {
   checkProject,
@@ -12,6 +13,7 @@ import {
   repairOps,
   type ContentProblem,
   type ContentFiles,
+  type Sha256,
   type Problem,
   type Transaction,
 } from '@automataframework/core'
@@ -42,11 +44,28 @@ function assetFiles(cwd: string, files: ContentFiles) {
   const manifest = files.get('automata.json')
   const rows = manifest && typeof manifest === 'object' && 'assets' in manifest ? manifest.assets : undefined
   const paths = Array.isArray(rows) ? rows.map((row): unknown => row?.path) : []
-  const assets = new Map<string, { bytes: number }>()
-  for (const path of paths) {
-    if (typeof path !== 'string' || !contentKey(path).ok) continue
-    const stat = statSync(join(cwd, 'public', path), { throwIfNoEntry: false })
-    if (stat?.isFile()) assets.set(path, { bytes: stat.size })
+  const assets = new Map<string, { bytes: number; sha256: Sha256 }>()
+  const root = join(cwd, 'public')
+  function add(path: string) {
+    if (assets.has(path) || !contentKey(path).ok) return
+    const data = readFileSync(join(root, path))
+    assets.set(path, { bytes: data.byteLength, sha256: hash('sha256', data) as Sha256 })
+  }
+  function discover(folder: string) {
+    for (const entry of readdirSync(join(root, folder), { withFileTypes: true })) {
+      const path = folder + entry.name
+      if (entry.isDirectory()) discover(path + '/')
+      else if (entry.isFile() && !files.has(path)) add(path)
+    }
+  }
+  if (paths.length && existsSync(root)) {
+    const listed = new Set(paths.filter((path): path is string => typeof path === 'string' && contentKey(path).ok))
+    let missing = false
+    for (const path of listed) {
+      if (existsSync(join(root, path)) && statSync(join(root, path)).isFile()) add(path)
+      else missing = true
+    }
+    if (missing) discover('')
   }
   return { assets, paths }
 }
@@ -84,7 +103,7 @@ export function saveRepairs(io: Io, gated: Gate, before: Project) {
   const { cwd } = io
   const current = readProject(cwd, gated.kinds)
   const graph = graphOf(cwd, current)
-  const plan = repairOps(current.files, graph)
+  const plan = repairOps(current.files, graph, assetFiles(cwd, current.files).assets)
   if (!plan.ok) return fail(plan.problems.map((problem) => located(cwd, problem)))
   const rewrite = new Set(formProblems(cwd, gated.kinds).map(({ file }) => file.replace(/^public\//, '')))
   const ops = [...diffFiles(before.files, current.files), ...plan.value]

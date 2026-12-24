@@ -1,3 +1,5 @@
+import { closestNames } from '../kinds/close-names.ts'
+import { contentKey } from '../edits/key.ts'
 import { isNotes, messageNotes } from '../words/message-notes.ts'
 import { valueAt } from '../edits/place.ts'
 import type { AtomicOp, ContentFiles, Sha256 } from '../edits/types.ts'
@@ -46,7 +48,7 @@ function refused(file: string, message: string): Plan {
     },
   ])
 }
-function put(files: ContentFiles, ops: AtomicOp[], file: string, path: ContentPath, to: string) {
+function put(files: ContentFiles, ops: AtomicOp[], file: string, path: ContentPath, to: string | number) {
   const from = valueAt(files.get(file), path)
   if (from !== to) ops.push({ op: 'set', file, path, ...(from !== undefined && { from }), to })
 }
@@ -164,7 +166,7 @@ function identities(files: ContentFiles, graph: ReferenceGraph) {
 }
 
 /** Row positions, not id selectors, also address rows with identical ids from a merge. */
-export function repairOps(files: ContentFiles, graph: ReferenceGraph, _assets?: Assets): Plan {
+export function repairOps(files: ContentFiles, graph: ReferenceGraph, inventory?: Assets): Plan {
   const { listed, assets, ids, nodes, copies, index, allocate } = identities(files, graph)
   const ops: AtomicOp[] = []
   const moves: AtomicOp[] = []
@@ -225,6 +227,10 @@ export function repairOps(files: ContentFiles, graph: ReferenceGraph, _assets?: 
     move(files, moves, file, key, owner?.index)
   }
   for (const { row, index: position } of assets) {
+    if (inventory) {
+      const problem = repairAsset(files, ops, row, position, inventory)
+      if (problem) return fail([problem])
+    }
     const key = settingsKey(row.id)
     const settings = nodes.get(key)
     const paired = settings?.kind === 'assetSettings' && settings.id === row.id
@@ -233,4 +239,38 @@ export function repairOps(files: ContentFiles, graph: ReferenceGraph, _assets?: 
     if (paired) put(files, ops, key, ['uid'], uid)
   }
   return ok([...ops, ...moves])
+}
+
+function repairAsset(
+  files: ContentFiles,
+  ops: AtomicOp[],
+  row: ReturnType<typeof rows>[number]['row'],
+  position: number,
+  inventory: Assets,
+) {
+  const target = assetTarget(row, inventory)
+  if (!target) return row.sha256 ? missingAsset(row.path, position, inventory) : undefined
+  put(files, ops, manifest, ['assets', position, 'path'], target)
+  const file = inventory.get(target)!
+  if (file.sha256) {
+    put(files, ops, manifest, ['assets', position, 'sha256'], file.sha256)
+    put(files, ops, manifest, ['assets', position, 'bytes'], file.bytes)
+  }
+  return undefined
+}
+
+export function assetTarget(row: { path: string; sha256?: string }, assets: Assets) {
+  if (assets.has(row.path)) return row.path
+  if (!row.sha256) return undefined
+  const matches = [...assets].filter(([path, file]) => file.sha256 === row.sha256 && contentKey(path).ok)
+  return matches.length === 1 ? matches[0]![0] : undefined
+}
+
+export function missingAsset(path: string, index: number, assets: Assets): ContentProblem {
+  return {
+    file: manifest,
+    path: ['assets', index, 'path'],
+    message: 'asset-missing: ' + path + ' is not there.' + closestNames(path, [...assets.keys()].toSorted()),
+    fix: 'Restore the asset or correct its path.',
+  }
 }

@@ -95,10 +95,11 @@ import type { Host } from '../host/host.ts'
 import { makeHost } from '../api/make-host.ts'
 import { createFilm } from '../film/film.ts'
 import { episodeReader } from '../files/episode.ts'
-import { type Files, loadFiles, openBox, readBlob, readText, say } from '../files/page.ts'
+import { type Files, checkedReader, loadFiles, openBox, readBlob, readText, say } from '../files/page.ts'
 
 const pads = (): (Gamepad | null)[] => Array.from(globalThis.navigator.getGamepads?.() ?? [])
 export type StartOptions = ExtensionOptions & {
+  prepareLoad?: import('@automataframework/core').PrepareLoad
   /** Read a game file in place of fetch. */
   read?: (path: string) => Promise<Blob>
   /** Where the game goes. The whole page by default. */
@@ -274,7 +275,8 @@ async function begin<GameState>(
   const barHeight = placeTopBar(root, box, pageFullscreen, page.topBar, settings, words)
   box.append(holder)
   const browser = quietBrowser(box, document, { waitForPress: waitingForPress })
-  const readAsset = (path: string): Promise<Blob> => blob(path).finally(() => loading.done(path))
+  const checked = checkedReader(blob, manifest.assets)
+  const readAsset = (path: string): Promise<Blob> => checked(path).finally(() => loading.done(path))
   const [pipelines] = ofKind<PipelineManifest>('pipelines')
   const { stage, renderer, fit, thumbs, safeBox, actionRow, placedHud, clearHud } = await prepareStage(
     setup,
@@ -310,7 +312,7 @@ async function begin<GameState>(
   const rooms = address && local ? await import('../room/session.ts') : undefined
   const online =
     rooms && local && address
-      ? rooms.roomSession(game, setup.own, manifest.id, local, parts, address, turning)
+      ? rooms.roomSession(game, setup.own, manifest.id, local, parts, address, turning, options.prepareLoad)
       : undefined
   if (online) Object.assign(setup.api, { online: online.inspect })
   const players = atom(local?.most ?? Math.max(1, bindings.length))
@@ -319,6 +321,7 @@ async function begin<GameState>(
   const place = () => (online?.play.state ? online.play.lobby?.place : undefined)
   const feed = commandFeed(setup.feed, { own: setup.own, holders, place })
   const session = createSession({
+    prepareLoad: options.prepareLoad,
     playing: (): boolean => navigator.view.get().kind === 'play',
     online,
     game,
@@ -346,7 +349,7 @@ async function begin<GameState>(
     own: setup.own,
     settings: { get: settings.all, subscribe: settings.subscribe },
     sounds: manifest.assets.filter((asset) => asset.kind === 'sound'),
-    read: blob,
+    read: checked,
     arrived: (path) => loading.done(path),
     canBuzz: page.buzz !== false,
     heard: (items) => setup.events.emit('heard', items),

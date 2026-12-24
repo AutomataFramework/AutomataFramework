@@ -463,3 +463,13 @@ On the menu, route `new-game-plus` to play and add the following button. It appe
 ```json
 { "type": "button", "id": "plus", "label": "newGamePlus", "does": "new-game-plus", "when": "can-plus" }
 ```
+
+## Loading between ticks
+
+Pass `prepareLoad` to `startGame` for games that call `requestLoad`. It takes the destination id and
+returns a promise for an object with `activate()` and `release()`. Prepare privately and change what
+the player sees in `activate()`. A corrected prediction can release a download without activating it.
+No input enters the recording while the host waits.
+
+Online games use [room protocol 2](../rooms/README.md#wait-for-a-load). If a connected server
+ignores a room request for five seconds, the shell explains that one game needs an update.

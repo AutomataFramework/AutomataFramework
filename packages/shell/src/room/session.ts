@@ -1,6 +1,7 @@
 import {
   simulationOf,
   type Game,
+  type PrepareLoad,
   type SimulationHost,
   type Play,
   type Inputs,
@@ -54,6 +55,7 @@ export function roomSession<GameState>(
   parts: Parts,
   address: Address,
   turning: { get(): boolean },
+  prepareLoad?: PrepareLoad,
 ) {
   const loaders = (globalThis as { __automataRooms?: Transports })['__automataRooms'] ?? {}
   const fresh: RollbackEffects[] = []
@@ -75,6 +77,7 @@ export function roomSession<GameState>(
   }
   const play = createOnlinePlay(game, {
     context,
+    prepareLoad,
     about: { game: id, build: '' },
     least: local.least,
     most: local.most,

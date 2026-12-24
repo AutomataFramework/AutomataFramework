@@ -11,6 +11,17 @@ input brings them back. Only the relay can mark a connection lost.
 
 A recovery frame can carry the controls the game saw (`seen`) and the buttons waiting for release (`masked`). The relay applies the same player and button limits as for recorded inputs.
 
+## Wait for a load
+
+Send `protocol: 2` with `make` and `join`, including a return by token. Omission selects protocol 1.
+A room keeps its creator's number. Unknown versions and mixed rooms get `onlineWrongVersion`.
+Protocol 1 rooms continue without a load barrier.
+
+After confirming input for the previous tick, send `{ type: 'hold', reason: 'load', tick }`. The room
+adds the player's place and forwards the hold. Each present player sends `{ type: 'ready-at-tick', tick }`
+when ready. Wait for `{ type: 'resume', tick }` before continuing. An open hold gives readers 60 seconds
+and keeps ready players connected. A disconnected player still has the usual reconnect grace period.
+
 ## Play locally
 
 From the repository root with Node 24, run `node packages/rooms/src/serve.ts`. The server listens on

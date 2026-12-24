@@ -256,6 +256,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Onlinetoomanytries3Inputs */
 /** @typedef {{ player: NonNullable<unknown> }} Onlinewaitingfor2Inputs */
 /** @typedef {{}} Onlinewaking1Inputs */
+/** @typedef {{}} Onlinewrongversion2Inputs */
 /** @typedef {{}} Onlineyoulostline3Inputs */
 /** @typedef {{ other: NonNullable<unknown>, input: NonNullable<unknown> }} Onlykey1Inputs */
 /** @typedef {{}} OopsInputs */
@@ -4239,6 +4240,21 @@ const onlinewaking1 = /** @type {((inputs?: Onlinewaking1Inputs, options?: { loc
 	return __en.onlinewaking1(inputs)
 });
 export { onlinewaking1 as "onlineWaking" }
+/**
+* | output |
+* | --- |
+* | "One of the two games needs an update. Update it and try again." |
+*
+* @param {Onlinewrongversion2Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const onlinewrongversion2 = /** @type {((inputs?: Onlinewrongversion2Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Onlinewrongversion2Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.onlinewrongversion2(inputs)
+	return __en.onlinewrongversion2(inputs)
+});
+export { onlinewrongversion2 as "onlineWrongVersion" }
 /**
 * | output |
 * | --- |

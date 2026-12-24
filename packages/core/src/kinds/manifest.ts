@@ -121,6 +121,14 @@ const manifestSchema = z.object({
       uid: fileUid,
       kind: field(z.enum(['image', 'sound', 'font', 'model3D']), { label: 'Kind' }),
       surface: field(z.enum(['mesh', 'splat']).optional(), { label: 'Surface' }),
+      sha256: field(
+        z
+          .string()
+          .regex(/^[a-f0-9]{64}$/)
+          .optional(),
+        { label: 'SHA-256', control: 'hidden' },
+      ),
+      bytes: field(z.int().nonnegative().optional(), { label: 'Bytes', unit: 'count', control: 'hidden' }),
       role: field(z.enum(['figure', 'piece']).optional(), { label: 'Role' }),
       path: field(file, { label: 'File' }),
     }),

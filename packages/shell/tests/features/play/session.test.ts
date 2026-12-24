@@ -12,6 +12,7 @@ import { afterEach, beforeEach, expect, test } from 'bun:test'
 import {
   Events,
   type Game,
+  requestLoad,
   type KeyValue,
   buzz,
   checkpoint,
@@ -98,7 +99,10 @@ function make(
 function sessionFor<GameState>(
   playedGame: Game<GameState>,
   store = memory(),
-  more: Pick<Parameters<typeof createSession<GameState>>[0], 'episodes' | 'readEpisode' | 'seats' | 'keepsRounds'> & {
+  more: Pick<
+    Parameters<typeof createSession<GameState>>[0],
+    'episodes' | 'readEpisode' | 'seats' | 'keepsRounds' | 'prepareLoad'
+  > & {
     own?: ReturnType<typeof createSimulationHost>
     runEnded?(): void
   } = {},
@@ -114,6 +118,7 @@ function sessionFor<GameState>(
   made.push(own)
   const session = createSession({
     game: playedGame,
+    prepareLoad: more.prepareLoad,
     keepsRounds: more.keepsRounds === true,
     episodes: more.episodes,
     ...(more.seats ? { seats: more.seats } : {}),
@@ -1293,4 +1298,43 @@ test('menus, pause and replay hold still, saves show the newest tick, and hitsto
   } finally {
     Object.assign(globalThis, original)
   }
+})
+
+test('a portal freezes play time and recording at the tick boundary until activation', async () => {
+  const disk = Promise.withResolvers<void>()
+  let active = 'old'
+  const { session } = sessionFor(
+    {
+      init: () => ({ steps: 0 }),
+      update(state, _inputs, simulation) {
+        if (++state.game.steps === 2) requestLoad(simulation, 'yard')
+        return state
+      },
+    },
+    memory(),
+    {
+      keepsRounds: true,
+      prepareLoad: async (id) => {
+        await disk.promise
+        return {
+          activate: () => {
+            active = id
+          },
+          release() {},
+        }
+      },
+    },
+  )
+  session.newGame()
+  for (let index = 0; index < 20; index++) session.advance()
+  expect(active).toBe('old')
+  expect(session.state().tick).toBe(2)
+  expect(session.played()).toBe(2)
+  disk.resolve()
+  await Promise.resolve()
+  await Promise.resolve()
+  session.advance()
+  expect(active).toBe('yard')
+  expect(session.state().tick).toBe(3)
+  expect(session.played()).toBe(3)
 })

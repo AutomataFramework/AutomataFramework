@@ -15,6 +15,10 @@ Append these entries to the corresponding arrays in your game's `public/automata
 Copy each chosen figure's `content.path` and `asset.path` from the package into `public/`,
 keeping the same relative paths. Spawn the figure with its ID, for example `spawnFigure3D(world, boy.id)`.
 
+For [character authoring](../characters-3d/README.md#choose-a-base-figure), each entry also has a
+`template` path. Copy that file and the GLB. List the JSON as `baseFigureTemplate3D` and use its id
+in the appearance's `base`. The separate `figure3D` file is for spawning the undressed figure at runtime.
+
 The default surface is a mesh. To draw splats, also copy the file at the entry's `splat` path
 and change `surface` to `"splat"` in your copy of the figure JSON. Leave the bake out of the asset list.
 

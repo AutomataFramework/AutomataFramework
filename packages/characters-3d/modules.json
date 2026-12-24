@@ -1,6 +1,7 @@
 [
   "recipe",
   "recipe-files",
+  "base-figure",
   "body",
   "garment-cut",
   "cloth",
@@ -14,5 +15,6 @@
   "texture-atlas",
   "gait",
   "motion",
+  "template-validation",
   "authoring"
 ]

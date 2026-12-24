@@ -9,7 +9,7 @@ export const packs = [
     entry: 'index',
     groups: ['environment', 'anatomy', 'asset', 'splats', 'inspect', 'measure'],
   },
-  { name: '@automataframework/characters-3d', entry: 'author', groups: ['figure'] },
+  { name: '@automataframework/characters-3d', entry: 'author', groups: ['figure', 'validate-template'] },
 ]
 
 export async function packCommands(cwd: string): Promise<Command[]> {

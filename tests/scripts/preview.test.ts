@@ -1,3 +1,4 @@
+import { automataBase3D } from '../../packages/base-3d/src/index.ts'
 import { describe, expect, test } from 'bun:test'
 import { gzipSync } from 'node:zlib'
 import { existsSync, mkdtempSync, readFileSync, readdirSync } from 'node:fs'
@@ -248,7 +249,11 @@ test('3D-49 both 3D links lead to builds with relative imports', async () => {
   expect(existsSync(join(root, 'sample-3d/models/oak.glb'))).toBe(true)
   expect(body).toContain('(https://preview.example/starter-3d/)')
   expect(readFileSync(join(root, 'starter-3d/index.html'), 'utf8')).toContain('src="./assets/')
-  for (const file of ['automata.json', 'figures/automata-boy.json', 'models/automata-boy.glb'])
+  for (const file of [
+    'automata.json',
+    'base-figures/' + automataBase3D[0].content.path,
+    'base-figures/' + automataBase3D[0].asset.path,
+  ])
     expect(existsSync(join(root, 'starter-3d', file)), file).toBe(true)
   for (const file of ['world.json', 'colliders.json', 'shell.glb', 'anatomy.glb', 'light.bin'])
     expect(existsSync(join(root, 'starter-3d/built/room', file)), file).toBe(true)

@@ -143,8 +143,9 @@ async function start() {
           lights: 1,
           stations(id) {
             inspecting = true
-            pair = /^(keeper|watchman)/.test(id ?? '') ? 1 : 0
-            subject = /^(automata-girl|keeper)/.test(id ?? '') ? 2 : 0
+            const index = figures.findIndex((figure) => figure === id || figure === id + '-figure')
+            pair = index >= 4 ? 1 : 0
+            subject = index % 4 >= 2 ? 2 : 0
             inspectionStage.fit(512, 288)
             return stations.flatMap((station) => modes.slice(0, 2).map((look) => ({ station, look })))
           },

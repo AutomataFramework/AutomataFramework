@@ -1,3 +1,4 @@
+import { automataBase3D } from '@automataframework/base-3d'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { readFileSync } from 'node:fs'
@@ -161,7 +162,7 @@ test('reject missing, late, fractional and unordered waypoint ticks', () => {
     )
 })
 test('poseCast3D rewinds foot plants and pose at tick zero', () => {
-  const body = walker(readFileSync(new URL('../../base-3d/models/automata-boy.glb', import.meta.url)))
+  const body = walker(readFileSync(new URL('../../base-3d/' + automataBase3D[0].asset.path, import.meta.url)))
   try {
     const first = troupe3D(script.slice(0, 1))
     const pose = () => poseCast3D(body.world, first, () => 0)

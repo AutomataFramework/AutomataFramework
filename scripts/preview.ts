@@ -7,6 +7,7 @@
 //   node scripts/preview.ts link <log>       prints the link from wrangler's upload output, or fails
 //   node scripts/preview.ts comment          writes or updates the comment (GH_TOKEN, GITHUB_REPOSITORY, PR, SHA, LINK)
 //   node scripts/preview.ts body             puts the link atop the pull request's text (GH_TOKEN, GITHUB_REPOSITORY, PR, LINK)
+import { copyFigures } from '../packages/create-automata/template-3d/figure.js'
 import { automataBase3D } from '../packages/base-3d/src/index.ts'
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -308,13 +309,17 @@ export async function buildStarter(to: string, template: 'template' | 'template-
       const result = buildEnvironment3D(room, 'room', coarseBakeProfile3D)
       if (!result.ok) throw Error(result.problems[0]!.message)
       cpSync(join(room, 'public/built'), join(game, 'public/built'), { recursive: true })
-      const { asset, content } = automataBase3D[0]
-      for (const { path } of [asset, content]) cpSync(join(starter, '../base-3d', path), join(game, 'public', path))
+      copyStarterFigures(join(game, 'public'))
     }
     await buildGame(game, resolve(to), undefined, build3DAliases)
   } finally {
     rmSync(folder, { recursive: true, force: true })
   }
+}
+
+/** Preview builds have source packages in place of the starter's installed dependencies. */
+export function copyStarterFigures(folder: string) {
+  copyFigures(folder, automataBase3D, (path: string) => join(import.meta.dirname, '../packages/base-3d', path))
 }
 
 export const buildPose = (to: string) => buildStudio(to, 'pose')

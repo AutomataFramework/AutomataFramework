@@ -1,6 +1,7 @@
 import { bodyRegions3D } from '../texture-atlas/skin.ts'
-import { readFileSync } from 'node:fs'
-import { automataBase3D } from '@automataframework/base-3d'
+import { readBody3D } from '../base-figure/model.ts'
+import { projectFigure3D, verified, type PreparedFigure3D } from '../base-figure/load.ts'
+export type { PreparedFigure3D } from '../base-figure/load.ts'
 import type { Base3D } from '../recipe/controls.ts'
 import { validateRecipe } from '../recipe-files/validate.ts'
 import { madeFrom, type Appearance3D, type AppearanceFile3D } from '../recipe/schema.ts'
@@ -12,8 +13,9 @@ import { z } from 'zod'
 import { baseSchema3D } from '../recipe/controls.ts'
 import { kindFor } from '../recipe-files/palette.ts'
 import { shapeFace3D } from '../body/face.ts'
-import { buildOutfit3D, outfitLayers3D } from '../outfit/outfit.ts'
-import { buildHair3D } from '../hair/hair-build.ts'
+import { fitting3D, type Fitting3D } from '../garment-drape/fitting.ts'
+import { fitOutfit3D, outfitLayers3D } from '../outfit/outfit.ts'
+import { fitHair3D } from '../hair/hair-build.ts'
 import { buildAtlas3D } from '../texture-atlas/atlas.ts'
 
 const digest = z.string().regex(/^[a-f0-9]{64}$/)
@@ -27,29 +29,14 @@ const mark = z.strictObject({
 })
 export type AuthorRecord3D = z.infer<typeof mark>
 export type AuthoredFigure3D = { bytes: Uint8Array; record: AuthorRecord3D }
-export type PreparedFigure3D = { id: Base3D; bytes: Uint8Array }
-
-function prepare(id: Base3D) {
-  const entry = automataBase3D.find((item) => item.id === id)
-  if (!entry) throw new Error('Choose automata-boy or automata-girl.')
-  const url = new URL(import.meta.resolve('@automataframework/base-3d/' + entry.asset.path))
-  return { url, file: entry.asset.path }
-}
-function verified(base: Base3D | PreparedFigure3D) {
-  const id = typeof base === 'string' ? base : base.id
-  const { url, file } = prepare(id)
-  const bytes = typeof base === 'string' ? readFileSync(url) : base.bytes
-  const baseSha256 = bakeDigest3D(bytes)
-  const source = readFileSync(new URL('../SOURCE.md', url), 'utf8')
-  if (
-    !source.split('\n').some((line) => line.startsWith('| ' + file + ' | ') && line.endsWith(' | ' + baseSha256 + ' |'))
-  )
-    throw new Error(file + ' does not match the published base figure.')
-  return { id, file, bytes, baseSha256 }
+function shapeBase3D(base: Base3D | PreparedFigure3D, body: Appearance3D['body']) {
+  const { template, bytes, baseSha256 } = verified(base)
+  const shaped = sculptBody3D(template, body, readBody3D(template, bytes))
+  return { template, shaped, baseSha256 }
 }
 export function shapeBody3D(base: Base3D | PreparedFigure3D, body: Appearance3D['body']) {
-  const { id, file, bytes, baseSha256 } = verified(base)
-  return { ...sculptBody3D(id, body, file, bytes), baseSha256 }
+  const { shaped, baseSha256 } = shapeBase3D(base, body)
+  return { ...shaped, baseSha256 }
 }
 export function authorRecord3D(figure: AuthoredFigure3D | Uint8Array): AuthorRecord3D {
   const data = Buffer.from(figure instanceof Uint8Array ? figure : figure.bytes)
@@ -59,6 +46,15 @@ export function authorRecord3D(figure: AuthoredFigure3D | Uint8Array): AuthorRec
 }
 
 export function authorFigure3D(
+  base: Base3D | PreparedFigure3D,
+  appearance: AppearanceFile3D,
+  directory?: string,
+): Result<AuthoredFigure3D> {
+  return bakeFigure3D(new Map(), base, appearance, directory)
+}
+
+export function bakeFigure3D(
+  fittings: Map<string, Fitting3D>,
   base: Base3D | PreparedFigure3D,
   appearance: AppearanceFile3D,
   directory?: string,
@@ -73,11 +69,23 @@ export function authorFigure3D(
     const recipe = checked.value
     const id = typeof base === 'string' ? base : base.id
     if (recipe.base !== id) throw Error('The recipe and base do not match.')
-    const shaped = shapeBody3D(base, recipe.body)
-    const { baseSha256 } = shaped
+    const source = typeof base === 'string' && directory ? projectFigure3D(directory, base) : base
+    const { template, shaped, baseSha256 } = shapeBase3D(source, recipe.body)
     const body = shapeFace3D(shaped, recipe.face)
-    const garment = buildOutfit3D(body, recipe.outfit)
-    const hair = buildHair3D(body, recipe.hair)
+    // Different sizes and joint maps on the same model need separate mannequins.
+    const key = JSON.stringify([
+      baseSha256,
+      template.defaultHeightCentimetres,
+      template.boneMap,
+      recipe.body,
+      recipe.face,
+      body.landmarks,
+      body.rig.joints.map((joint) => joint.name),
+    ])
+    const fitting = fittings.get(key) ?? fitting3D(body)
+    fittings.set(key, fitting)
+    const garment = fitOutfit3D(fitting, recipe.outfit)
+    const hair = fitHair3D(body, recipe.hair, fitting.figure())
     const regions = bodyRegions3D(body, shaped.faceFrame.reference)
     const { coordinates, png } = buildAtlas3D(body, garment, hair, recipe, palette, regions)
     const { parts, particles, mask, covered } = outfitLayers3D(body, garment, hair, recipe.outfit, coordinates)

@@ -1,3 +1,4 @@
+import { automataBase3D } from '@automataframework/base-3d'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { readFileSync } from 'node:fs'
@@ -93,14 +94,14 @@ test(
   },
 )
 test('RST-88 unbound bakes keep both base files byte for byte', { timeout: 60000 }, () => {
-  for (const name of ['automata-boy', 'automata-girl']) {
+  for (const name of automataBase3D.map(({ id }) => id)) {
     const path = '../../base-3d/models/' + name
     assert.ok(read(path + '.splat.glb').equals(checked(bakeModel3D(name, read(path + '.glb'), options))))
   }
 })
 test('RST-43 and RST-88 bound splats follow their source triangle through ten poses', { timeout: 60000 }, () => {
   const { source, bytes, motion, rows } = outfit()
-  const old = read('../../base-3d/models/automata-girl.splat.glb')
+  const old = read('../../base-3d/' + automataBase3D[1].splat)
   const [issue] = bakeProblems3D('keeper.glb', bytes, old, options)
   assert.equal(
     issue!.message + ' ' + issue!.fix,

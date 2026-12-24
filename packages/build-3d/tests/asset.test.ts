@@ -1,3 +1,4 @@
+import { automataBase3D } from '../../base-3d/src/index.ts'
 import { execFileSync } from 'node:child_process'
 import { quayCrate } from '../../../scripts/quay-crate.ts'
 import { test, expect, afterEach } from 'bun:test'
@@ -94,7 +95,7 @@ test('RST-102 figure preparation keeps every joint of the 87-joint fixture', () 
 })
 
 test('figure preparation preserves a readable skin', () => {
-  const source = readFileSync(join(import.meta.dirname, '../../base-3d/models/automata-boy.glb'))
+  const source = readFileSync(join(import.meta.dirname, '../../base-3d/' + automataBase3D[0].asset.path))
   const result = readGlb3D('figure', prepareModel(source, { class: 'figure', height: 2 }))
   expect(result.ok && readSkin3D(result.value, 'figure').ok).toBe(true)
 }, 30000)

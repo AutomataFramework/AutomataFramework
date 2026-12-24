@@ -82,6 +82,7 @@ export function createFilm<GameState>(parts: {
     const kit = await loaded()
     await stage.canvas.ownerDocument.fonts?.ready
     await frame.fit((width, height) => kit.canEncodeVideo('avc', { width, height, frameRate: ticksPerSecond }))
+    if (stopped) return null
     const { width, height } = frame.canvas
     const output = new kit.Output({ format: new kit.Mp4OutputFormat(), target: new kit.BufferTarget() })
 
@@ -120,6 +121,7 @@ export function createFilm<GameState>(parts: {
       frame.copy()
       // oxlint-disable-next-line no-await-in-loop -- one frame at a time, as the encoder takes them
       await video.add(secondsFromTicks(done), secondsFromTicks(1))
+      if (stopped) return cancel()
       saving.set({ done: done + 1, all })
       // WebKit reuses the first canvas snapshot within a task. Yield between ticks so every frame is distinct.
       // oxlint-disable-next-line no-await-in-loop
@@ -138,6 +140,7 @@ export function createFilm<GameState>(parts: {
         await sound.add(part)
       }
     }
+    if (stopped) return cancel()
     await output.finalize()
     return new Blob([output.target.buffer as ArrayBuffer], { type: 'video/mp4' })
   }

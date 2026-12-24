@@ -462,11 +462,14 @@ test('G59 · leaving full screen pauses a replay and cancels a video without a d
     await leave(page)
     await expect(card).toBeVisible()
     await expect(page.locator('.film-bar')).toHaveCount(0)
+    // The card hides the bar at once; the film has ended once the shell drops its mark.
+    await expect(page.locator('[data-filming]')).toHaveCount(0)
     const stopped = await tick()
     await page.waitForTimeout(250)
     expect(await tick()).toBe(stopped)
     await card.getByRole('button', { name: 'Back to full screen' }).click()
     await expect.poll(tick).toBeGreaterThan(stopped)
+    await expect(page.locator('.film-bar')).toHaveCount(0)
     expect(downloads).toHaveLength(0)
   } finally {
     await round.close()
@@ -496,11 +499,14 @@ test('G59 · turning pauses a replay and cancels a video without a download', as
     await hold(page, 'portrait')
     await expect(card).toBeVisible()
     await expect(page.locator('.film-bar')).toHaveCount(0)
+    // The card hides the bar at once; the film has ended once the shell drops its mark.
+    await expect(page.locator('[data-filming]')).toHaveCount(0)
     const stopped = await tick()
     await page.waitForTimeout(250)
     expect(await tick()).toBe(stopped)
     await hold(page, 'landscape')
     await expect.poll(tick).toBeGreaterThan(stopped)
+    await expect(page.locator('.film-bar')).toHaveCount(0)
     expect(downloads).toHaveLength(0)
   } finally {
     await round.close()

@@ -1,5 +1,7 @@
 import {
   jsonKeyRow,
+  coreKinds,
+  type Entry,
   type SimulationHost,
   type Episodes,
   type LoadedManifest,
@@ -51,12 +53,22 @@ export async function loadFiles(
   // An episode's files are read when it is played (`loadEpisode`), the first one before the game is made.
   // Core only needs the preset name. Restore the stage-specific fields after schema validation.
   let look: object | undefined
+  let hint: Entry | undefined
   async function filesForCore(path: string) {
+    if (hint && path === hint.path) {
+      const text = await read(path).catch(() => '')
+      const parsed = parseJson(text)
+      const file = parsed.ok && coreKinds.pipelines.schema.safeParse(parsed.value)
+      if (file && file.success && file.data.id === hint.id) return text
+      // Deleting or outgrowing a generated hint must never prevent play. Authoring tools still check the file.
+      return JSON.stringify({ ...hint, format: 1, entries: [] })
+    }
     const text = await read(path)
     if (path !== 'automata.json') return text
     const parsed = parseJson(text)
     if (!parsed.ok) return text
-    const value = parsed.value as { look3D?: { preset?: unknown } }
+    const value = parsed.value as { look3D?: { preset?: unknown }; content?: Entry[] }
+    if (Array.isArray(value?.content)) hint = value.content.find((entry) => entry?.kind === 'pipelines')
     if (typeof value?.look3D?.preset !== 'string') return text
     look = value.look3D
     return JSON.stringify({ ...value, look3D: value.look3D.preset })

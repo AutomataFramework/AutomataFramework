@@ -8,12 +8,23 @@ const english = ['Stars near the edges are worth the trip.', 'You can pause any 
 const spanish = ['Las estrellas cerca de los bordes valen el viaje.', 'Puedes pausar cuando quieras.']
 const japanese = /^(端の近くのスターは取りに行く価値があります。|いつでも一時停止できます。)$/
 
-/** Holds the game's sounds until `letGo`, so the loading screen stays up long enough to be read. */
-async function holdSounds(page: Page): Promise<() => void> {
+/** A stage image always loads, even on a browser without Web Audio, where sounds can be skipped. */
+async function holdPicture(page: Page): Promise<() => void> {
   const { promise: held, resolve: letGo } = Promise.withResolvers<void>()
-  await page.route('**/sounds/*', async (route) => {
+  const pixel = await page.evaluate(() => {
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = 1
+    return canvas.toDataURL().split(',')[1]!
+  })
+  await page.route('**/automata.json', async (route) => {
+    const response = await route.fetch()
+    const list = await response.json()
+    list.assets.push({ id: 'player', path: 'player.png', kind: 'image' })
+    await route.fulfill({ json: list })
+  })
+  await page.route('**/player.png', async (route) => {
     await held
-    await route.continue()
+    await route.fulfill({ contentType: 'image/png', body: Buffer.from(pixel, 'base64') })
   })
   return letGo
 }
@@ -23,7 +34,7 @@ test("slow files: one of the game's tips shows under the bar, then the menu come
   served,
 }) => {
   const copy = await framed(served.built, { loadingTips: ['tipEdges', 'tipPause'] }, { start: 'own' })
-  const letGo = await holdSounds(page)
+  const letGo = await holdPicture(page)
   await page.goto(copy.url)
   const bar = page.getByRole('progressbar')
   await expect(bar).toBeVisible()
@@ -46,7 +57,7 @@ test("the tip is in the player's language", async ({ browser, served }) => {
   const context = await browser.newContext({ locale: 'es-ES' })
   const page = await context.newPage()
   const copy = await framed(served.built, { loadingTips: ['tipEdges', 'tipPause'] }, { start: 'own' })
-  const letGo = await holdSounds(page)
+  const letGo = await holdPicture(page)
   await page.goto(copy.url)
   const tip = page.locator('.automata-loading .tip')
   await expect(tip).toBeVisible()
@@ -58,7 +69,7 @@ test("the tip is in the player's language", async ({ browser, served }) => {
 
 test('a game that lists no tips shows the bar alone, as before', async ({ page, served }) => {
   const copy = await framed(served.built, {}, { start: 'own' })
-  const letGo = await holdSounds(page)
+  const letGo = await holdPicture(page)
   await page.goto(copy.url)
   await expect(page.getByRole('progressbar')).toBeVisible()
   await expect(page.locator('.automata-loading .tip')).toHaveCount(0)
@@ -74,7 +85,7 @@ test('a Japanese player: "Loading" and the tip turn Japanese once the words are 
     language: 'ja',
     languagePicked: true,
   })
-  const letGo = await holdSounds(page)
+  const letGo = await holdPicture(page)
   await page.goto(copy.url)
   await expect(page.locator('.automata-loading p').first()).toHaveText(shellWords('ja')['loading'] ?? 'loading')
   await expect(page.locator('.automata-loading .tip')).toHaveText(japanese)
@@ -96,7 +107,7 @@ test('a Spanish player at the biggest text, on an English device: the whole scre
       language: 'es',
       textSize,
     })
-    const letGo = await holdSounds(page)
+    const letGo = await holdPicture(page)
     await page.goto(copy.url)
     const tip = page.locator('.automata-loading .tip')
     await expect(tip).toBeVisible()
@@ -123,7 +134,7 @@ for (const late of [false, true])
       ...file,
       assets: [...(file['assets'] as unknown[]), { id: 'town', path: 'town.svg', kind: 'image' }],
     }))
-    const release = await holdSounds(page)
+    const release = await holdPicture(page)
     const picture = Promise.withResolvers<void>()
     await page.route('**/town.svg', async (route) => {
       if (late) await picture.promise
@@ -165,7 +176,7 @@ test('B54: a 150 ms load never shows words or waits for a stalled picture', asyn
   }))
   await page.clock.install()
   await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000)
-  const release = await holdSounds(page)
+  const release = await holdPicture(page)
   const picture = Promise.withResolvers<void>()
   await page.route('**/town.svg', async (route) => {
     await picture.promise
@@ -175,12 +186,23 @@ test('B54: a 150 ms load never shows words or waits for a stalled picture', asyn
     await page.goto(copy.url, { waitUntil: 'domcontentloaded' })
     const art = page.locator('.automata-loading img')
     await expect(art).toHaveCount(1)
+    await expect(page.locator('canvas').first()).toBeAttached()
     await page.clock.runFor(150)
     await expect(art).toHaveCSS('opacity', '0')
     await expect(page.locator('.loading')).toHaveCount(0)
     const start = await page.evaluate(() => performance.now())
     release()
-    await page.clock.runFor(50)
+    // GPU work runs in real time. Let it settle between clock advances, within the same 50 ms of page time.
+    await expect
+      .poll(
+        async () => {
+          const elapsed = (await page.evaluate(() => performance.now())) - start
+          if (elapsed < 50) await page.clock.runFor(2)
+          return page.locator('.automata-loading').count()
+        },
+        { intervals: [50] },
+      )
+      .toBe(0)
     await expect(page.locator('.automata-loading')).toHaveCount(0)
     expect((await page.evaluate(() => performance.now())) - start).toBeLessThanOrEqual(50)
   } finally {

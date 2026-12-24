@@ -9,6 +9,7 @@ packages/art/src/pixels/unfake/
 packages/shell/compiled/
 # Content files. `automata check --write` gives each one its standard form, and tests/canonical-files.test.ts holds it.
 packages/**/public/**/*.json
+packages/2d/src/renderer/pipelines.json
 packages/3d/tests/fixtures/**/*.json
 packages/physics/tests/fixtures/**/*.json
 packages/worlds/tests/fixtures/**/*.json

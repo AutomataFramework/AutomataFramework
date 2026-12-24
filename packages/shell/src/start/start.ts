@@ -1,5 +1,6 @@
 import {
   type Bindings,
+  type PipelineManifest,
   type SimulationHost,
   type Controls,
   type Game,
@@ -164,7 +165,7 @@ async function begin<GameState>(
 ): Promise<void> {
   // The loading screen comes first, in the shell's own look, in the device's language until the game's is known.
   addLook()
-  const loading = createLoading()
+  const loading = createLoading(true)
   const holder = document.createElement('div')
   holder.style.cssText = 'position:absolute;inset:0;z-index:5;pointer-events:none'
   root.append(holder)
@@ -274,9 +275,17 @@ async function begin<GameState>(
   box.append(holder)
   const browser = quietBrowser(box, document, { waitForPress: waitingForPress })
   const readAsset = (path: string): Promise<Blob> => blob(path).finally(() => loading.done(path))
+  const [pipelines] = ofKind<PipelineManifest>('pipelines')
   const { stage, renderer, fit, thumbs, safeBox, actionRow, placedHud, clearHud } = await prepareStage(
     setup,
-    { manifest: pictures.stage, pixelArt: look.pixelArt, parent: box, read: readAsset },
+    {
+      manifest: pictures.stage,
+      pixelArt: look.pixelArt,
+      parent: box,
+      read: readAsset,
+      ...(pipelines && { pipelines }),
+      pipelineProgress: loading.pipelineProgress,
+    },
     root === document.body,
     plan,
   )

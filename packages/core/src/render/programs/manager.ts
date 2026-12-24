@@ -1,17 +1,8 @@
-import {
-  Mesh,
-  OrthographicCamera,
-  RenderTarget,
-  Scene,
-  type BufferGeometry,
-  DepthTexture,
-  type Material,
-  type Texture,
-  type WebGPURenderer,
-} from 'three/webgpu'
+import type { BufferGeometry, DepthTexture, Material, Texture, WebGPURenderer } from 'three/webgpu'
 import { failureLog, failureText, type Pipeline } from '../failures/log.ts'
-import { formatOf, formats, isDepth } from '../pictures/formats.ts'
-import { programGeometry } from './geometry.ts'
+import { formatOf } from '../pictures/formats.ts'
+import { hiddenCompiler } from './compiler.ts'
+import { UnknownShaderName, warm } from './warm.ts'
 import { listen } from '../failures/lines.ts'
 import { applyInputs, completeChoice, completeState, makeProgram, programKey } from './program.ts'
 import { ownerOf, ownerOutput } from '../shaders/owner.ts'
@@ -219,63 +210,20 @@ export function programManager(renderer: WebGPURenderer, api: GpuInfo['api']): P
     },
   })
 
-  // The library frees a pipeline with the last thing that uses it, so what `build` made stays until the end.
-  const hidden = new Map<string, Mesh | RenderTarget>()
-  function keep<Kept extends Mesh | RenderTarget>(key: string, make: () => Kept) {
-    if (!hidden.has(key)) hidden.set(key, make())
-    return hidden.get(key) as Kept
-  }
-  function hiddenTarget({ outputs }: Program, targets: readonly TextureFormat[]) {
-    const colours = targets.filter((format) => !isDepth(format))
-    const depth = targets.find(isDepth)
-    const names = ['output', ...outputs, 'owner'].slice(0, colours.length)
-    return keep([...targets, ...names].join(), () => {
-      const target = new RenderTarget(1, 1, {
-        count: colours.length,
-        depthBuffer: Boolean(depth),
-        stencilBuffer: depth === 'depth24plus-stencil8',
-      })
-      for (const [index, texture] of target.textures.entries()) {
-        const { format, type } = formats[colours[index]!]
-        Object.assign(texture, { name: names[index], format, type })
-      }
-      if (depth) {
-        const { format, type } = formats[depth]
-        target.depthTexture = Object.assign(new DepthTexture(1, 1), { format, type })
-      }
-      return target
-    })
-  }
-  const camera = new OrthographicCamera()
-  /** Asks the library for a pipeline, and gives the promise that may never settle. */
-  function compile(program: Program, entry: PipelineEntry) {
-    const mesh = keep(program.handle.key + entry.geometry, () => {
-      const made = new Mesh(programGeometry(entry.geometry), program.handle.material)
-      made.frustumCulled = false
-      return made
-    })
-    const target = entry.targets.length ? hiddenTarget(program, entry.targets) : null
-    const before = { target: renderer.getRenderTarget(), depth: renderer.depth }
-    renderer.setRenderTarget(target)
-    // `compileAsync` takes the depth of the canvas for every target, and a draw takes the depth of its own.
-    renderer.depth = target ? target.depthBuffer : before.depth
-    try {
-      return renderer.compileAsync(new Scene().add(mesh), camera)
-    } finally {
-      renderer.setRenderTarget(before.target)
-      renderer.depth = before.depth
-    }
-  }
+  const compiler = hiddenCompiler(renderer)
   async function build(entry: PipelineEntry) {
     const source = sources.get(entry.source)
-    if (!source) throw Error(`No shader is named "${entry.source}". Known shaders: ${[...sources.keys()].join(', ')}.`)
+    if (!source)
+      throw new UnknownShaderName(
+        `No shader is named "${entry.source}". Known shaders: ${[...sources.keys()].join(', ')}.`,
+      )
     const program = find(source, entry.choice, entry.state)
     const asked = ask(program, entry.targets, entry.geometry)
     if (!failures.recall(asked.pipeline)) {
       const signal = Promise.withResolvers<void>()
       open = { asked, stop: signal.resolve }
       try {
-        await Promise.race([signal.promise, compile(program, entry)])
+        await Promise.race([signal.promise, compiler.compile(program, entry)])
       } finally {
         open = undefined
       }
@@ -290,6 +238,12 @@ export function programManager(renderer: WebGPURenderer, api: GpuInfo['api']): P
   }
 
   let last: Promise<unknown> = Promise.resolve()
+  function enqueue(entry: PipelineEntry) {
+    // Only one build may own an unlabelled failure at a time.
+    const result = last.then(() => build(entry))
+    last = result.catch(() => {})
+    return result
+  }
   const seen = () =>
     [...pipelines.values()]
       .filter(({ built, pipeline }) => built && !failures.recall(pipeline))
@@ -299,12 +253,8 @@ export function programManager(renderer: WebGPURenderer, api: GpuInfo['api']): P
       for (const source of added) know(source)
     },
     program: (source, choice, state) => find(source, choice, state).handle,
-    build(entry) {
-      // One at a time, so a line of the library with no label can only belong to one entry.
-      const result = last.then(() => build(entry))
-      last = result.catch(() => {})
-      return result
-    },
+    build: enqueue,
+    warmPipelines: (manifest, progress) => warm(manifest, enqueue, progress),
     seen,
     get count() {
       return seen().length
@@ -318,14 +268,7 @@ export function programManager(renderer: WebGPURenderer, api: GpuInfo['api']): P
       closeFrame()
       stopListening()
       for (const { handle } of programs.values()) handle.material.dispose()
-      for (const kept of hidden.values()) {
-        if (kept instanceof Mesh) kept.geometry.dispose()
-        else {
-          kept.depthTexture?.dispose()
-          kept.dispose()
-        }
-      }
-      hidden.clear()
+      compiler.destroy()
     },
   }
 }

@@ -110,6 +110,9 @@ For tests that assemble a title at runtime, the table shows the title expression
 
 | Journey | Test file | Test |
 | --- | --- | --- |
+| Prepare a 2D stage while the loading bar advances, with identical pictures on both backends | `packages/tools/tests/journeys/pipelines.spec.ts` | "warms before play and matches all cold frames" |
+| Ignore stale shader names and surface real build errors | `packages/core/tests/features/render/programs.spec.ts` | "warming skips stale names and rejects a broken shader even when compilation resolves" |
+| Record a game's startup pipelines with a screenshot | `packages/tools/tests/features/commands/shot.spec.ts` | "shot --pipelines records the built starter and lists its canonical file once" |
 | Open and close a renderer 40 times without leaving anything behind | `packages/core/tests/features/render/owner.spec.ts` | ": 40 renderers on new canvases leave nothing behind" |
 | Start 40 runs on one canvas with one renderer | `packages/core/tests/features/render/owner.spec.ts` | ": 40 runs on one canvas keep one renderer and its counts" |
 | Pick any of the 65,535 owner ids without changing the picture | `packages/core/tests/features/render/owner.spec.ts` | ": a pick reads every owner id and leaves the main picture alone" |

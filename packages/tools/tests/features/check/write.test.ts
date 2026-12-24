@@ -103,3 +103,16 @@ test('one changed field is one changed line, and Windows line ends from Git are 
   expect(await asWritten(dir, ['check', '--write'])).toEqual(ready)
   expect(readFileSync(path, 'utf8')).toBe(windows)
 })
+
+test('check names the last line of a file that lacks only its last line end, or has one too many', async () => {
+  const dir = await savedGame()
+  const path = join(dir, 'public/config/controls.json')
+  const standard = readFileSync(path, 'utf8')
+  const last = standard.trimEnd().split('\n').length
+  writeFileSync(path, standard.trimEnd())
+  expect(await asWritten(dir, ['check'])).toEqual({ code: 1, said: notStandard('config/controls.json', last) })
+  writeFileSync(path, standard + '\n')
+  expect(await asWritten(dir, ['check'])).toEqual({ code: 1, said: notStandard('config/controls.json', last + 2) })
+  await asWritten(dir, ['check', '--write'])
+  expect(readFileSync(path, 'utf8')).toBe(standard)
+})

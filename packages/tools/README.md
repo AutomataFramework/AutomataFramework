@@ -116,6 +116,27 @@ simplified letters (`zh`) and Korean (`ko`). To add one to a game:
 Then run `automata check`. It names a words file that is missing, and a word missing from one. The menus' words and
 the letters (Noto Sans) come with the framework, so nothing else is needed.
 
+To help a translator, add `messages/notes.json`, or `messages/<area>/notes.json` with the id `<area>/notes`:
+
+```json
+{
+  "format": 1,
+  "id": "notes",
+  "kind": "messageNotes",
+  "texts": {
+    "open": { "context": "Open, as a verb, on a door" },
+    "coins": { "plurals": "count" }
+  }
+}
+```
+
+No player sees these notes. `automata check` names a note for a text that no language has. `notes` cannot be a language.
+
+## Settings by tag
+
+`overrides` in `public/automata.json` [replaces settings while a tag holds](../core/README.md). `automata check` names a
+tag that is not one of the built-in ones, with the closest names, and a setting that a tag cannot replace.
+
 ## Home Screen
 
 If you set `orientations` or `fullscreen` in `public/automata.json`, add these two lines inside

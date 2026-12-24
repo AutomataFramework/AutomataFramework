@@ -3,6 +3,7 @@ const position2D = { x: 8, y: 0 }
 const icon = 'coin'
 const samples = {
   messages: { play: 'Play', coins: [{ match: { 'count=one': 'One coin', 'count=other': '{count} coins' } }] },
+  messageNotes: { texts: { open: { context: 'Open, as a verb, on a door' }, coins: { plurals: 'count' } } },
   online: { sameBrowser: true, server: 'wss://example.org' },
   look3D: { preset: 'modern', bloom: false, mood: 'dusk' },
   select: {

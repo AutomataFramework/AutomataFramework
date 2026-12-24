@@ -7,6 +7,7 @@ import {
   engineFor,
   gameFromPlan,
   type State,
+  applyOverrides,
   createSimulationHost,
   createFeed,
   createSaves,
@@ -47,6 +48,7 @@ import { watchVersion } from '../page/version.ts'
 import { createParts } from '../parts/parts.ts'
 import { lists, startSettings } from '../startup/startup.ts'
 import { createSafeStart } from '../startup/safe-start.ts'
+import { pageTags, touchFirst } from '../startup/tags.ts'
 import { createPauseHolders, followSound } from '../events/holders.ts'
 import { wireStory } from '../stage/story.ts'
 import { storyPort } from '../game-port/story.ts'
@@ -81,6 +83,7 @@ import { connectSound } from '../sound/sound.ts'
 import { hasFontFace, registerFonts } from '../theme/css.ts'
 import { lookOf } from '../theme/default.ts'
 import { openLanguages } from '../words/languages.ts'
+import { markLanguage } from '../words/page-language.ts'
 import { createTouchState } from '../touch-controls/state.ts'
 import { type Messages, createWords, pageWords } from '../words/words.ts'
 import { type Api, createApi } from '../api/api.ts'
@@ -189,7 +192,9 @@ async function begin<GameState>(
     kinds: { ...(plan && Object.fromEntries(plan.kinds)), ...load.kinds },
   })
   if (!loaded.ok) return say(root, loaded.problems)
-  const { manifest, ofKind, flow: flowFile, screens, huds, episodes: episodesFile }: Files = loaded.value
+  const { ofKind, flow: flowFile, screens, huds, episodes: episodesFile }: Files = loaded.value
+  const tags = pageTags()
+  const manifest = applyOverrides(loaded.value.manifest, tags)
   const version = plan?.version ?? source.version ?? 1
   if (plan) setup.own.plan = plan
   if (!Number.isInteger(version) || version < 1) {
@@ -344,12 +349,12 @@ async function begin<GameState>(
   setup.api.sound = sound.state
   settings.subscribe((all) => {
     bindings.splice(0, bindings.length, ...structuredClone(all.bindings))
-    document.documentElement.lang = all.language
+    markLanguage(document.documentElement, all.language, manifest.direction)
     graphics.settingChanged()
   })
   setup.events.on('popup', ({ word, player }) => parts.say(word, undefined, undefined, player))
 
-  const named = Object.hasOwn(JSON.parse(firstList), 'orientations')
+  const named = Object.hasOwn(applyOverrides(JSON.parse(firstList), tags), 'orientations')
   const sideways = watchSideways(manifest, !named && page.turnSideways !== false, true)
   setup.api.device = () => ({
     turn: turn.asking.get() || sideways.asking.get(),
@@ -363,7 +368,7 @@ async function begin<GameState>(
     events: window,
     pads,
     now: () => performance.now(),
-    coarse: globalThis.matchMedia?.('(pointer: coarse)').matches === true,
+    coarse: touchFirst(),
     touchScreen: 'ontouchstart' in window || globalThis.navigator.maxTouchPoints > 0,
     ignore: onStrip,
   })

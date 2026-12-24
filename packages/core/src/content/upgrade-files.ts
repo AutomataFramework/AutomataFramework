@@ -3,6 +3,7 @@ import { type ResourceUID, newUid } from '../fields/uid.ts'
 import { isObject } from '../lib/json.ts'
 import type { ContentKind } from '../kinds/kind.ts'
 import { manifestKind } from '../kinds/manifest.ts'
+import { isNotesFile, messageNotes } from '../words/message-notes.ts'
 import { stepForward } from '../world/versions.ts'
 
 type Json = Readonly<Record<string, unknown>>
@@ -62,6 +63,11 @@ export function upgradeFiles(
     return withUid(row, own)
   }
   const rows = content.map(contentRow)
+  for (const path of Object.keys(files).filter(isNotesFile).toSorted()) {
+    const file = files[path]
+    if (isObject(file) && typeof file.id === 'string')
+      upgraded[path] = withUid(file, uidOf(messageNotes.name, file.id, file.uid))
+  }
   upgraded['automata.json'] = {
     ...withUid(manifest, uid),
     ...(Array.isArray(manifest.content) && { content: rows }),

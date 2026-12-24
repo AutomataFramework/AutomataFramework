@@ -1,4 +1,4 @@
-import { closestNames } from '../kinds/say.ts'
+import { closestNames } from '../kinds/close-names.ts'
 import { hashJson } from '../lib/hash-json.ts'
 import type { ContentKind } from '../kinds/kind.ts'
 

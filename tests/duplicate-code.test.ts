@@ -54,9 +54,6 @@ test('repeated function bodies and shader definitions have a removal plan', () =
     de89f416f7f64926: [2, 'A-22 memory'],
     '5bb0aa6cda3a15a8': [2, 'A-22 mip3D'],
     f3512d75db5992cb: [2, 'A-22 vertex attributes'],
-    caeba3c8fe769c61: [2, 'A-22a splatLod3D'],
-    '576614dd4f5245f7': [2, 'A-22a modelColumn'],
-    cf8d10de5fd3ca28: [2, 'A-22a origin3D'],
     df84c2a967c63f0b: [2, 'A-14 room save validation on both sides of the protocol'],
     'wgsl/fragment': [16, 'Independent fragment entry points'],
     'glsl/illuminate': [2, 'A-22 shared lights'],
@@ -66,8 +63,6 @@ test('repeated function bodies and shader definitions have a removal plan', () =
     'wgsl/slope': [3, 'A-22 splat projection'],
     'glsl/skinMatrix': [3, 'A-22 shared skin'],
     'wgsl/skinMatrix': [3, 'A-22 shared skin'],
-    'glsl/lighting': [2, 'A-22a figure lights'],
-    'wgsl/lighting': [2, 'A-22a figure lights'],
   }
   for (const [key, copies] of duplicates(files)) {
     expect(copies.length, key + ' ' + copies.join(', ')).toBe(allowed[key]?.[0] ?? 0)

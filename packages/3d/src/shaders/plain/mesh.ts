@@ -1,3 +1,4 @@
+import { clothInputs, panelOffset } from '../shared/cloth.ts'
 import { Discard, Fn, attribute, mat3, normalize, varying, vec4 } from 'three/tsl'
 import type { Node, TextureNode, UniformArrayNode } from 'three/webgpu'
 import type { ShaderSource } from '@automataframework/core/render'
@@ -8,7 +9,7 @@ import { boneRows, skinMatrix } from '../shared/skin.ts'
 /** A model in the plain look. Its light goes to alpha, so that a look can turn it into steps. */
 export const plainMesh: ShaderSource = {
   name: 'plain mesh',
-  features: ['FADED', 'SKINNED'],
+  features: ['FADED', 'SKINNED', 'CLOTH'],
   parameters: [],
   inputs: [
     { name: 'transform', type: 'mat4' },
@@ -19,6 +20,7 @@ export const plainMesh: ShaderSource = {
     { name: 'picture', type: 'texture' },
     { name: 'sceneDepth', type: 'depth', feature: 'FADED' },
     boneRows,
+    ...clothInputs,
   ],
   build({ input, choice }) {
     const place = vec4(attribute<'vec3'>('position', 'vec3'), 1)
@@ -30,7 +32,9 @@ export const plainMesh: ShaderSource = {
         attribute<'uvec4'>('joints', 'uvec4'),
         attribute<'vec4'>('weights', 'vec4'),
       )
-    const position = (input('transform') as Node<'mat4'>).mul(skin ? skin.mul(place) : place)
+    const posed = skin ? skin.mul(place) : place
+    const dressed = choice.features.includes('CLOTH') ? posed.add(vec4(panelOffset(input, false), 0)) : posed
+    const position = (input('transform') as Node<'mat4'>).mul(dressed)
     // WebGPU used to leave the normals matrix out for a skin, and WebGL2 did not. Both use it here.
     const side = mat3(input('normals') as Node<'mat4'>).mul(skin ? normalize(mat3(skin).mul(normal)) : normal)
     const direction = varying(side)

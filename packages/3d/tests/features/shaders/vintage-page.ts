@@ -12,7 +12,7 @@ import {
 import { vintageScreen } from '../../../src/shaders/vintage/screen/screen.ts'
 import { width, height, pixels, sky, horizon, modes } from './vintage-screen.ts'
 import { drawScreen, evaluate, withOwner, type Api } from '../../../../core/tests/lib/shader-fixture.ts'
-import { clothOffset } from '../../../src/shaders/shared/records.ts'
+import { clothOffset } from '../../../src/shaders/shared/cloth.ts'
 import { filteredEllipse } from '../../../src/shaders/shared/splat.ts'
 import { filteredCoverage, filteredRadius, keepSplat } from '../../../src/shaders/shared/footprint.ts'
 import { barkGrain, figureAmbient } from '../../../src/shaders/vintage/figures/figure.ts'

@@ -69,6 +69,7 @@ const drawingParts = new Set([
   'motion',
   'draw',
   'figure-draw',
+  'figure-draw/render',
   'stage',
   'module',
   'look',
@@ -120,9 +121,19 @@ test('3D-6 and FIG-8 entry points stay inside their named layers', () => {
         const path = resolve(dirname(file), name)
         const target = domain(path)
         if (look) {
-          const entry = ['stage', 'module'].includes(target) ? relative(source, path).split(sep).join('/') : target
+          const entry = ['stage', 'module', 'figure-draw'].includes(target)
+            ? relative(source, path).split(sep).join('/')
+            : target
           expect(
-            [look, 'index.ts', 'scene.ts', 'gpu.ts', 'stage/pipeline.ts', 'module/adapter.ts'],
+            [
+              look,
+              'index.ts',
+              'scene.ts',
+              'gpu.ts',
+              'stage/pipeline.ts',
+              'module/adapter.ts',
+              'figure-draw/render/shared.ts',
+            ],
             file + ' imports ' + name,
           ).toContain(entry)
           continue

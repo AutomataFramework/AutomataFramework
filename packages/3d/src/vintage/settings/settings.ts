@@ -1,3 +1,4 @@
+import type { ClothBinding3D, SplatLod3D } from '../../figure-draw/render/shared.ts'
 import type { Vector3D } from '@automataframework/core'
 import type { ContactPool3D, FigureBatch3D, LightField3D, TextureSource3D } from '../../index.ts'
 
@@ -15,12 +16,7 @@ export const daylight3D = {
   fog: [0.82, 0.86, 0.88],
 }
 export type Atmosphere3D = keyof typeof daylight3D
-export type ClothBinding3D = {
-  /** Four particle indices and four weights per expanded vertex or splat. */
-  attributes: Float32Array
-  /** One row of RGBA displacements, refreshed each draw. */
-  offsets: Float32Array<ArrayBuffer>
-}
+export type { ClothBinding3D }
 export type PointLight3D = {
   id?: string
   position3D: Vector3D
@@ -63,7 +59,7 @@ export type VintageSettings3D = {
   edges: boolean
   hybridScreen: boolean
   bloom: boolean
-  splatLod: { nearPixels: number; farPixels: number; farStride: number; nearScale: number }
+  splatLod: SplatLod3D
   lightField?: LightField3D | undefined
   textures?: Readonly<Record<string, TextureSource3D>>
   cloth?: (batch: FigureBatch3D) => ClothBinding3D | undefined

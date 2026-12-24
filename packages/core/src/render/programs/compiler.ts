@@ -16,7 +16,7 @@ export function hiddenCompiler(renderer: WebGPURenderer) {
     const colours = targets.filter((format) => !isDepth(format))
     const depth = targets.find(isDepth)
     const names = ['output', ...outputs, 'owner'].slice(0, colours.length)
-    return keep([...targets, ...names].join(), () => {
+    return keep('target:' + [...targets, ...names].join(), () => {
       const target = new RenderTarget(1, 1, {
         count: colours.length,
         depthBuffer: Boolean(depth),
@@ -36,7 +36,7 @@ export function hiddenCompiler(renderer: WebGPURenderer) {
   const camera = new OrthographicCamera()
   /** Asks the library for a pipeline, and gives the promise that may never settle. */
   function compile(program: Program, entry: PipelineEntry) {
-    const mesh = keep(program.handle.key + entry.geometry, () => {
+    const mesh = keep('mesh:' + program.handle.key + entry.geometry, () => {
       const made = new Mesh(programGeometry(entry.geometry), program.handle.material)
       made.frustumCulled = false
       return made

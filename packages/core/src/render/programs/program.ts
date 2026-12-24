@@ -85,6 +85,8 @@ function numberInput({ name, type, length }: ShaderInput): Input {
   const create = (): number | Vector2 | Vector3 | Vector4 | Matrix4 => (type === 'f32' ? 0 : new vectors[type]())
   const values = Array.from({ length: length ?? 1 }, create)
   const node = length ? uniformArray(values, type === 'f32' ? 'float' : type) : uniform(values[0] as number)
+  // Draws share a material, but each object supplies its own arrays (for example, a figure's bone rows).
+  if (length) node.updateType = 'object'
   const size = type === 'mat4' ? 16 : type === 'f32' ? 1 : Number(type.at(-1))
   return {
     node,

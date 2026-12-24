@@ -149,7 +149,7 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Check Gaussian half-maximum coverage, the close-up radius cap and hidden centres in the CPU reference. | `packages/3d/tests/features/splat-surface/reference.test.ts` | "opaque splats reach Gaussian half maximum, respect the 0.35 NDC cap and cull hidden centres" |
 | Check skinned Gaussian coverage in the Plain shaders. | `packages/3d/tests/features/splat-surface/reference.test.ts` | "skinned shaders bound Gaussian half maximum on WebGL2 and WebGPU" |
 | Measure skinned splat radii and opacity in the CPU reference. | `packages/3d/tests/features/splat-surface/reference.test.ts` | "skinned reference splats reach Gaussian half maximum within the 0.35 NDC cap" |
-| Draw 128 joints and the unpruned 87-joint figure within one pixel in plain, Vintage and Modern. | `packages/3d/tests/journeys/bone-rows.spec.ts` | "RST-101 every vertex follows its joints on ${backend} with ${look}" |
+| Draw 128 joints and the unpruned 87-joint figure within one pixel in plain, Vintage, Modern and the shared figure pass. | `packages/3d/tests/journeys/bone-rows.spec.ts` | "RST-101 every vertex follows its joints on ${backend} with ${look}" |
 | Accept a 128-joint rig and report the limit on the 129th joint. | `packages/3d/tests/features/bone-rows/rows.test.ts` | "RST-102 both rig readers keep 128 joints and name both counts at 129" |
 | Read the same packed bone rows in GLSL and WGSL. | `packages/3d/tests/features/bone-rows/rows.test.ts` | "RST-102 both shader blocks read the same three vec4 columns per joint" |
 | Reuse one 6,144-byte buffer per pose across draws and frames. | `packages/3d/tests/features/bone-rows/rows.test.ts` | 'RST-102 one upload per rows array per frame and balanced reuse on ' + kind |
@@ -220,6 +220,7 @@ For tests that assemble a title at runtime, the table shows the title expression
 | On `/figure/`, compare bare figures and format 2 outfits as meshes and splats. | `packages/examples-3d/figure/tests/figure.spec.ts` | 'RST-68 figure controls and inspection on ' + backend |
 | Check that the baked Wave covers the mesh at 88 pixels | `packages/3d/tests/journeys/baked-figure.spec.ts` | "BAKE-17 baked Wave covers the mesh on WebGL2 and WebGPU" |
 | Plant Watchman’s feet on a slope, reach and look at a box | `packages/examples-3d/pose/tests/reach.spec.ts` | 'PHY-91 plants both feet and reaches for the box on ' + backend |
+| Compare 287 splats against the CPU raster in three box poses and check twelve independently posed cloth panels on both backends. | `packages/3d/tests/journeys/figure.spec.ts` | 'A-22a robot and twelve clothed figures on ' + backend |
 | Draw the same animated figure as triangles or splats on both backends | `packages/3d/tests/journeys/figure.spec.ts` | 'FIG-23 to FIG-27 software ' + backend |
 | Change looks on the next frame while keeping camera and game state | `packages/3d/tests/journeys/frame-pipeline.spec.ts` | 'RST-14 and RST-85 switch looks and read frame targets on ' + backend |
 | Switch between the default pixel grid, plain lighting and a package look | `packages/3d/tests/journeys/look.spec.ts` | "3D-27 to 3D-32 looks agree on both backends" |

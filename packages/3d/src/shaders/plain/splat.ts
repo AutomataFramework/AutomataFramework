@@ -1,3 +1,4 @@
+import { clothInputs, panelOffset } from '../shared/cloth.ts'
 import { Discard, Fn, If, attribute, mat3, varying, varyingProperty, vec2, vec4 } from 'three/tsl'
 import type { Node, TextureNode, UniformArrayNode } from 'three/webgpu'
 import type { ShaderSource } from '@automataframework/core/render'
@@ -19,7 +20,7 @@ type Vector3 = Node<'vec3'>
 /** A cloud of splats in the plain look, each one a solid ellipse. Its light goes to alpha, as for a mesh. */
 export const plainSplat: ShaderSource = {
   name: 'plain splat',
-  features: ['FADED', 'SKINNED'],
+  features: ['FADED', 'SKINNED', 'CLOTH'],
   parameters: [],
   inputs: [
     { name: 'transform', type: 'mat4' },
@@ -30,6 +31,7 @@ export const plainSplat: ShaderSource = {
     { name: 'pixel', type: 'vec2' },
     { name: 'sceneDepth', type: 'depth', feature: 'FADED' },
     boneRows,
+    ...clothInputs,
   ],
   build({ input, choice }) {
     const skinned = choice.features.includes('SKINNED')
@@ -52,7 +54,9 @@ export const plainSplat: ShaderSource = {
         ).toVar()
       const axes = (skin ? shortestFirst(mat3(skin).mul(raw)) : raw).toVar()
       const axis = (index: number) => splatAxis(axes, index)
-      const middle = transform.mul(skin ? skin.mul(centre) : centre).toVar()
+      const posed = skin ? skin.mul(centre) : centre
+      const dressed = choice.features.includes('CLOTH') ? posed.add(vec4(panelOffset(input, true), 0)) : posed
+      const middle = transform.mul(dressed).toVar()
       const result = vec4(2, 2, 2, 1).toVar()
       place.assign(vec2(0))
       lit.assign(0)

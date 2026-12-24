@@ -19,43 +19,53 @@ import {
   vec4,
 } from 'three/tsl'
 import type { ShaderContext, ShaderSource } from '@automataframework/core/render'
-import type { Pair, Triple } from '../../shared/records.ts'
+import type { Pair, Triple, Scalar } from '../../shared/records.ts'
 import { filmInput, frame, heightFog, imageAt, pictures, pixelAt, sizeOf, worldPosition } from '../frame/frame.ts'
 import { shadowData, shadowInputs } from '../shadow/filter.ts'
 import { displacement, waterLight } from './waves.ts'
 
-function intersection({ input, choice }: ShaderContext) {
+function intersection(context: ShaderContext, draw: (colour: Triple) => void) {
+  const { input, choice } = context
   const film = frame(input),
     eye = film(7).xyz
   const ray = worldPosition(film, screenUV, float(0.5)).sub(eye)
   const level = film(7).w,
     bounds = film(12)
-  const flat = eye.add(ray.mul(level.sub(eye.y).div(ray.y)))
   const waves = (place: Pair) => displacement(film, place, Number(choice.parameters.waves))
-  const source = flat.xz.sub(waves(flat.xz).xz)
-  const wave = waves(source).toVar()
   const edge = (p: Triple) => p.xz.sub(bounds.xy).min(bounds.zw.sub(p.xz))
-  const shore = edge(flat)
-  const fade = smoothstep(-0.045, 0.26, shore.x.min(shore.y))
-  const point = eye.add(ray.mul(level.add(wave.y.mul(fade)).sub(eye.y).div(ray.y)))
-  const floor = worldPosition(film, screenUV, pixelAt(imageAt(input, 'depth')).r)
-  const inside = shore.x
-    .min(shore.y)
-    .greaterThanEqual(-0.3)
-    .and(edge(point).x.min(edge(point).y).greaterThanEqual(-0.09))
-  const visible = film(13)
-    .w.notEqual(0)
-    .and(ray.y.lessThan(-0.00001))
-    .and(inside)
-    .and(floor.y.lessThanEqual(point.y))
-    .and(eye.y.greaterThan(point.y))
-  const slope = vec2(waves(source.add(vec2(0.012, 0))).y, waves(source.add(vec2(0, 0.012))).y).sub(wave.y)
-  const normal = normalize(vec3(slope.x.mul(fade).negate(), 0.012, slope.y.mul(fade).negate()))
-  const thickness = distance(eye, floor).sub(distance(eye, point)).min(film(13).z)
-  return { film, eye, point, ray, wave, normal, thickness, visible }
+  If(film(13).w.notEqual(0).and(ray.y.lessThan(-0.00001)), () => {
+    const flat = eye.add(ray.mul(level.sub(eye.y).div(ray.y)))
+    const shore = edge(flat)
+    If(shore.x.min(shore.y).greaterThanEqual(-0.3), () => {
+      const source = flat.xz.sub(waves(flat.xz).xz)
+      const wave = waves(source).toVar()
+      const fade = smoothstep(-0.045, 0.26, shore.x.min(shore.y))
+      const point = eye.add(ray.mul(level.add(wave.y.mul(fade)).sub(eye.y).div(ray.y)))
+      const floor = worldPosition(film, screenUV, pixelAt(imageAt(input, 'depth')).r)
+      const visible = edge(point)
+        .x.min(edge(point).y)
+        .greaterThanEqual(-0.09)
+        .and(floor.y.lessThanEqual(point.y))
+        .and(eye.y.greaterThan(point.y))
+      If(visible, () => {
+        const slope = vec2(waves(source.add(vec2(0.012, 0))).y, waves(source.add(vec2(0, 0.012))).y).sub(wave.y)
+        const normal = normalize(vec3(slope.x.mul(fade).negate(), 0.012, slope.y.mul(fade).negate()))
+        const thickness = distance(eye, floor).sub(distance(eye, point)).min(film(13).z)
+        draw(shadeWater(context, { film, eye, point, ray, wave, normal, thickness }))
+      })
+    })
+  })
 }
 
-type Hit = ReturnType<typeof intersection>
+type Hit = {
+  film: ReturnType<typeof frame>
+  eye: Triple
+  point: Triple
+  ray: Triple
+  wave: Triple
+  normal: Triple
+  thickness: Scalar
+}
 function bottomColour({ input, choice }: ShaderContext, { normal, thickness, film, point, wave }: Hit, sun: Triple) {
   const depth = imageAt(input, 'depth')
   const uv = screenUV.add(normal.xz.mul(thickness.mul(0.22).min(0.06))).clamp(0, 1)
@@ -98,9 +108,8 @@ export const modernWater: ShaderSource = {
   build: (context) => ({
     colour: Fn(() => {
       const original = pixelAt(imageAt(context.input)).toVar()
-      const hit = intersection(context)
-      If(hit.visible, () => {
-        original.assign(vec4(shadeWater(context, hit), 1))
+      intersection(context, (colour) => {
+        original.assign(vec4(colour, 1))
       })
       return original
     })(),

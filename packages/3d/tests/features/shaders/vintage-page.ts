@@ -1,5 +1,8 @@
 import { Fn, screenCoordinate, float, uint, vec2, vec3, vec4 } from 'three/tsl'
-import { Mesh, OrthographicCamera, Scene } from 'three/webgpu'
+import { drawGraphScreen } from '../render-graph/reference.ts'
+import { renderView3D } from '../../../src/render-graph/graph.ts'
+import { frame } from '../render-graph/frame.ts'
+import { Mesh, Scene } from 'three/webgpu'
 import {
   programGeometry,
   setInputs,
@@ -217,9 +220,10 @@ async function drawSurface(owner: RenderOwner, shadow: GpuTexture, source: Shade
     ...(source === vintageScene && { details }),
   })
   const target = owner.renderTexture('surface', { width: 1, height: 1, colour: 'rgba8unorm', depth: true })
-  owner.renderer.setRenderTarget(target.target)
-  owner.renderer.render(new Scene().add(mesh), new OrthographicCamera())
-  owner.renderer.setRenderTarget(null)
+  renderView3D(owner, target, {
+    frame: frame(1, 1),
+    pass: { name: 'scene', scene: new Scene().add(mesh), clear: [0, 0, 0, 0] },
+  })
   const bytes = await target.read()
   target.destroy()
   geometry.dispose()
@@ -261,12 +265,12 @@ export const screens = (api: Api) =>
     })
     screen.destroy()
     const results = []
-    for (const { scale, hybrid, bloom, edges } of modes) {
+    for (const { scale, hybrid, bloom, edges, sharpen = 0 } of modes) {
       const size = { width: width * scale, height: height * scale }
       const settings = [0, edges, bloom, Number(hybrid), ...sky, 0, ...horizon, 0, size.width, size.height, 0, 1]
-      const film = [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, -1, 0, 0, 0]
+      const film = [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, -1, 0, sharpen, 0]
       // oxlint-disable-next-line no-await-in-loop -- draws share the render target bindings
-      const bytes = await drawScreen(owner, vintageScreen, size, {
+      const bytes = await drawGraphScreen(owner, vintageScreen, size, {
         choice: { features: hybrid ? ['HYBRID'] : [] },
         inputs: { picture, owners, depth, settings, film },
       })

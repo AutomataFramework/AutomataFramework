@@ -32,7 +32,7 @@ export {
 export { playersJoined, playersLeft } from './runtime/players.ts'
 export { chance, random, randomInteger, randomPick, seededRandom } from './numbers/random.ts'
 export { drawFrame, step } from './runtime/tick.ts'
-export { orderProblems, over, playing, set, timed, timeSystems } from './schedule/system-groups.ts'
+export { ordered, orderProblems, over, playing, set, timed, timeSystems } from './schedule/system-groups.ts'
 export { recordChanges } from './runtime/tick.ts'
 export type { Change } from './schedule/changes.ts'
 export type { Condition, Group, OrderProblem, System, SystemSet, SystemTimes } from './schedule/system-groups.ts'
@@ -273,6 +273,8 @@ export {
   pagePoint2D,
   type Place,
   type Stage,
+  type Projection,
+  type FrameView,
   type QualityLevel,
   type PagePoint,
   type TouchSender,

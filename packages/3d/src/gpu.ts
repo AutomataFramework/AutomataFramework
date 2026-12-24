@@ -1,3 +1,5 @@
+export { createRenderGraph3D, renderView3D } from './render-graph/graph.ts'
+export type * from './render-graph/types.ts'
 export { boneRowsGLSL, boneRowsWGSL, boneRowPool3D, type BoneRowPool3D } from './gpu/pool.ts'
 export { openBackend3D } from './stage/open.ts'
 export { meshSurface3D } from './surfaces/mesh.ts'

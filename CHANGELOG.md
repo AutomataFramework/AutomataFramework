@@ -7,7 +7,14 @@
 - Set `appearance3D.base` to a `baseFigureTemplate3D` id. A template supplies the model, height, source and optional bone map, face landmarks and skin paint. Renaming it updates the recipe.
 - Run `automata validate-template <id>` to measure the model, check its rig and fit test clothing and hair. The 3D starter copies supplied figures under `public/base-figures/`.
 
-<!-- Public API: f5288c93f9e36719513197bd68004158368c07d2283cd3fd4a9d3fa85dff9d08 -->
+<!-- Public API: 6a5cfc5982645210809add24dc943f895d28c6c239fa6c405f9e8bb415cd14af -->
+
+### A-23 · Executable render graph on RenderOwner
+
+- Build a 3D render graph with named scene, compute and screen passes. Inspect each pass’s draw counts and timings or draw a view into a supplied texture. Games still use their existing pipelines.
+- Figure textures now respect clamp and repeat settings. Empty figure records keep a valid texture size.
+
+<!-- Public API: 54268c0ca393548214391f40fd4763173595852fc8d936774338ba0974ae4d5d -->
 
 ### A-17 · Character kinds and translation checks
 

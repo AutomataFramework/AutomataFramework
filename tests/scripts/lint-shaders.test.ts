@@ -43,6 +43,18 @@ for (const [mistake, code, rule, advice] of [
     'three/webgpu',
   ],
   ['an export of the whole library', "export * from 'three/tsl'\n", 'named-imports', 'single names'],
+  [
+    'an unreviewed addon',
+    "import { dotScreen } from 'three/addons/tsl/display/DotScreenNode.js'\nexport { dotScreen }\n",
+    'named-imports',
+    'single names',
+  ],
+  [
+    'a candidate outside the graph',
+    "import { bloom } from 'three/addons/tsl/display/BloomNode.js'\nexport { bloom }\n",
+    'named-imports',
+    'single names',
+  ],
   ['a default import', "import library from 'three/webgpu'\nexport { library }\n", 'named-imports', 'single names'],
   ['a side-effect import', "import 'three/tsl'\n", 'named-imports', 'single names'],
   [

@@ -1,0 +1,233 @@
+import { storage, uintBitsToFloat, vec4 } from 'three/tsl'
+import type { TextureNode } from 'three/webgpu'
+import type { RenderOwner } from '@automataframework/core/render'
+import { modernBlur, modernOcclusion } from '../../shaders/modern/occlusion/horizons.ts'
+import { modernCopy, modernPresent, modernTemporal } from '../../shaders/modern/screen/resolve.ts'
+import { modernWater } from '../../shaders/modern/water/surface.ts'
+import { modernBloomDown, modernBloomUp, modernComposite, modernExposure } from '../../shaders/modern/meter/bloom.ts'
+import { countLight, resolveLight } from '../../shaders/modern/compute/histogram.ts'
+import type { RenderNode3D } from '../types.ts'
+import { lightingNodes, type View, type LightingSettings } from './lighting.ts'
+import { screenNode, type Screen } from '../screen.ts'
+import { candidate } from './candidates.ts'
+
+export type PassSettings3D = LightingSettings & {
+  ambientOcclusion: 'off' | 'half' | 'full'
+  antiAliasing: 'off' | 'fast' | 'temporal'
+  bloom: number
+  refraction: boolean
+  caustics: boolean
+  waves: number
+  exposure: 'off' | 'areas' | 'reduction' | 'bloom-histogram'
+}
+
+function histogram(owner: RenderOwner, first: RenderNode3D, last: RenderNode3D, image: string) {
+  const empty = new Uint32Array(65)
+  const bins = owner.buffer('histogram', 'storage', empty)
+  const { width, height } = owner.targets.get('bloom-down-1').description
+  const count = first.build,
+    resolve = last.build
+  const update = first.update
+  const destroy = first.destroy
+  first.update = (frame) => {
+    bins.write(empty)
+    update?.(frame)
+  }
+  first.destroy = () => {
+    destroy?.()
+    bins.destroy()
+  }
+  first.build = (context) => {
+    context.compute(countLight(context.read(image) as TextureNode, bins.attribute, width, height))
+    return count(context)
+  }
+  last.build = (context) => {
+    context.compute(resolveLight(bins.attribute))
+    const word = storage(bins.attribute, 'uint').toReadOnly().element(64)
+    return { ...resolve(context), meter: vec4(uintBitsToFloat(word) as never) }
+  }
+  return { ...last, writes: [...last.writes, 'meter'] }
+}
+
+export function modernNodes(owner: RenderOwner, settings: PassSettings3D, view: View, library = false) {
+  const extra = settings.ambientOcclusion !== 'off' || settings.antiAliasing === 'temporal'
+  const nodes = lightingNodes(
+    owner,
+    { ...settings, extra, specularOcclusion: settings.specularOcclusion && settings.ambientOcclusion !== 'off' },
+    view,
+  )
+  const { targets } = owner
+  const { bloom, hdr } = settings
+  const format = hdr ? 'rgba16float' : 'rgba8unorm'
+  function add(screen: Screen, scale = 1, history = false) {
+    targets.add(screen.output, { format, scale, history, filter: 'linear' })
+    const replace = [modernOcclusion, modernBlur, modernTemporal, modernBloomDown, modernBloomUp].includes(
+      screen.source,
+    )
+    const row = library && replace ? candidate(screen, bloom) : screenNode(screen)
+    nodes.push(row)
+    return row
+  }
+  const image = resolveImage({ add, nodes, settings, view })
+  finishFrame({ owner, nodes, settings, view, add }, image)
+  return nodes
+}
+
+type Steps = {
+  owner: RenderOwner
+  nodes: RenderNode3D[]
+  settings: PassSettings3D
+  view: View
+  add: (screen: Screen, scale?: number, history?: boolean) => RenderNode3D
+}
+function ambientLight(add: Steps['add'], film: View['film'], ambientOcclusion: PassSettings3D['ambientOcclusion']) {
+  if (ambientOcclusion === 'off') return
+  const scale = ambientOcclusion === 'half' ? 0.5 : 1
+  add(
+    {
+      name: 'ambient-occlusion',
+      source: modernOcclusion,
+      output: 'ambient',
+      inputs: { depth: 'depth', normals: 'normal', film },
+    },
+    scale,
+  )
+  add({ name: 'blur-x', source: modernBlur, output: 'horizontal', inputs: { image: 'ambient' } }, scale)
+  add(
+    {
+      name: 'blur-y',
+      source: modernBlur,
+      output: 'occlusion',
+      inputs: { image: 'horizontal' },
+      choice: { features: ['VERTICAL'] },
+    },
+    scale,
+    true,
+  )
+}
+
+function resolveImage({ add, nodes, settings, view }: Omit<Steps, 'owner'>) {
+  const { film, lights } = view
+  const { ambientOcclusion, antiAliasing } = settings
+  const occluded = ambientOcclusion !== 'off'
+  ambientLight(add, film, ambientOcclusion)
+  let image = 'colour'
+  if (settings.refraction || occluded) {
+    add({
+      name: 'colour-copy',
+      source: modernCopy,
+      output: 'copy',
+      inputs: occluded ? { image, film, velocity: 'velocity', occlusion: 'occlusion' } : { image },
+      choice: { features: occluded ? ['REPROJECT'] : [] },
+    })
+    image = 'copy'
+  }
+  if (settings.refraction) {
+    const water = add({
+      name: 'clear-and-water',
+      source: modernWater,
+      output: 'water',
+      inputs: { image, film, lights, depth: 'depth', shadows: 'shadows' },
+      choice: { features: settings.caustics ? ['CAUSTICS'] : [], parameters: { waves: settings.waves } },
+    })
+    const shade = water.build
+    const copy = image
+    nodes[nodes.length - 1] = {
+      ...water,
+      after: ['colour-copy'],
+      writes: [copy, 'water'],
+      build(context) {
+        const overlay = context.scene({ name: 'clear', colour: copy, draws: 'clear' })
+        return { ...shade(context), [copy]: overlay[copy]! }
+      },
+    }
+    image = 'water'
+  }
+  if (antiAliasing === 'temporal') {
+    add(
+      {
+        name: 'temporal-aa',
+        source: modernTemporal,
+        output: 'resolved',
+        inputs: {
+          image,
+          film,
+          velocity: 'velocity',
+          depth: 'depth',
+          history: (context) => context.previous('resolved'),
+        },
+      },
+      1,
+      true,
+    )
+    image = 'resolved'
+  }
+  return image
+}
+
+function finishFrame({ owner, nodes, settings, view, add }: Steps, image: string) {
+  const { targets } = owner
+  const { film } = view
+  const { exposure, bloom, hdr, antiAliasing } = settings
+  const count = exposure === 'bloom-histogram' && bloom > 0 && owner.gpu.api === 'webgpu'
+  const measured = count || exposure === 'reduction'
+  if (measured) targets.add('meter', { format: 'rgba16float', size: { width: 1, height: 1 } })
+  if (exposure === 'reduction')
+    nodes.push(screenNode({ name: 'exposure', source: modernExposure, output: 'meter', inputs: { image } }))
+  let glow = image
+  const start = nodes.length
+  for (let level = 1; level <= bloom; level++) {
+    const name = 'bloom-down-' + level
+    add(
+      {
+        name,
+        output: name,
+        source: modernBloomDown,
+        inputs: { image: glow },
+        choice: { features: level === 1 ? ['PREFILTER'] : [] },
+      },
+      2 ** -level,
+    )
+    glow = name
+  }
+  for (let level = bloom; level >= 1; level--) {
+    const name = 'bloom-up-' + level
+    add(
+      { name, output: name, source: modernBloomUp, inputs: { image: glow, detail: 'bloom-down-' + level } },
+      2 ** -level,
+    )
+    glow = name
+  }
+  if (count) nodes[nodes.length - 1] = histogram(owner, nodes[start]!, nodes.at(-1)!, image)
+  targets.add('screen', { format: 'rgba8unorm' })
+  const present = {
+    name: 'present',
+    source: antiAliasing === 'fast' ? modernPresent : modernCopy,
+    output: 'screen',
+    inputs: { image },
+  }
+  if (!hdr) {
+    nodes.push(screenNode(present))
+    return
+  }
+  const blanks: ReturnType<RenderOwner['texture']>[] = []
+  function constant(name: string, level: number) {
+    const picture = owner.texture(name, { format: 'rgba8unorm', width: 1, height: 1, use: ['read'] })
+    picture.write(new Uint8Array([level, level, level, 255]))
+    blanks.push(picture)
+    return picture
+  }
+  const inputs = {
+    image,
+    film,
+    glow: bloom ? glow : constant('no bloom', 0),
+    meter: measured ? 'meter' : constant('unit exposure', 255),
+  }
+  const composite = screenNode({ name: 'composite', source: modernComposite, output: 'screen', inputs })
+  nodes.push({
+    ...composite,
+    destroy: () => {
+      for (const picture of blanks) picture.destroy()
+    },
+  })
+}

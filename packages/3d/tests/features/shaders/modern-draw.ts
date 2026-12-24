@@ -1,4 +1,6 @@
-import { Mesh, Scene, OrthographicCamera } from 'three/webgpu'
+import { createRenderGraph3D } from '../../../src/render-graph/graph.ts'
+import { frame } from '../render-graph/frame.ts'
+import { Mesh, Scene } from 'three/webgpu'
 import {
   programGeometry,
   setInputs,
@@ -16,7 +18,7 @@ import { picture, depthPicture } from './modern-fixture.ts'
 import { filmData, identity } from './modern-screen.ts'
 
 const repeat = (values: number[], count = 3) => Array.from({ length: count }, () => values).flat()
-function geometryFor(source: ShaderSource) {
+export function geometryFor(source: ShaderSource) {
   const weights = [1, 0, 0, 0]
   if (source === modernSplat)
     return programGeometry('skinnedSplat', {
@@ -35,7 +37,7 @@ function geometryFor(source: ShaderSource) {
     weights: repeat(weights),
   })
 }
-function drawData(source: ShaderSource, power: number) {
+export function drawData(source: ShaderSource, power: number) {
   const draw = new Float32Array(128)
   draw.set(identity)
   draw[14] = 0.4
@@ -110,24 +112,29 @@ async function render(owner: RenderOwner, resources: Fixture, source: ShaderSour
   const inputs: Record<string, InputValue> = { ...resources, lights: lamps(limit), draw: drawData(source, power) }
   if (source === modernPond) inputs.lightView = [1, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0.25, 1]
   setInputs(mesh, Object.fromEntries(program.inputs.map(({ name }) => [name, inputs[name]!])))
-  const target = (name: string, depth = false) =>
-    owner.texture(name, {
-      width: 1,
-      height: 1,
-      format: depth ? 'depth24plus' : 'rgba8unorm',
-      use: ['read', 'target', 'copy'],
-    })
-  const colour = target('colour'),
-    labels = target('owner'),
-    depth = target('depth', true)
-  const extra = hdr ? [target('velocity'), target('normal')] : []
-  owner.renderer.setRenderTarget(owner.target([colour, ...extra, labels], depth))
-  owner.renderer.render(new Scene().add(mesh), new OrthographicCamera())
-  owner.renderer.setRenderTarget(null)
+  const { targets } = owner
+  targets.destroy()
+  targets.resize(1, 1)
+  const extra = hdr ? ['velocity', 'normal'] : []
+  const outputs = [...extra, 'owner']
+  for (const name of ['colour', ...outputs]) targets.add(name, { format: 'rgba8unorm' })
+  targets.add('depth', { format: 'depth24plus' })
+  const name = features.includes('DEPTH_ONLY') ? 'shadow-cascade-1' : 'forward'
+  const graph = createRenderGraph3D(owner, [
+    {
+      name,
+      reads: [],
+      writes: ['colour', 'depth', ...outputs],
+      build: (context) =>
+        context.scene({ name, scene: new Scene().add(mesh), draws: 'solid', outputs, clear: [0, 0, 0, 0] }),
+    },
+  ])
+  graph.run(frame(1, 1))
   const values = await Promise.all(
-    [colour, ...extra, labels].map(async (attachment) => Array.from(await owner.read(attachment))),
+    ['colour', ...outputs].map(async (attachment) => Array.from(await owner.read(targets.get(attachment)))),
   )
-  const z = unpackDepth(await owner.read(depth))[0]!
+  const z = unpackDepth(await owner.read(targets.get('depth')))[0]!
+  graph.destroy()
   geometry.dispose()
   return [...values.flat(), Math.round(z * 255)]
 }

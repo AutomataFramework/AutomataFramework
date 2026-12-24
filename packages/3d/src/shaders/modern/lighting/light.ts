@@ -154,19 +154,22 @@ function figureLight(data: Lighting, s: FigureLight, hemi: Triple) {
 
 // One normalized RGBA texel carries the four bytes of a cluster word on both backends.
 function skipEmptyCell(data: Lighting, point: Triple, i: Node<'int'>) {
-  if (!data.grid) return
+  const { grid } = data
+  if (!grid) return
   const cell = point.sub(data.lights(20).xyz).mul(0.5).floor().add(8)
   const inside = cell.x.min(cell.y).min(cell.z).greaterThanEqual(0).and(cell.x.max(cell.y).max(cell.z).lessThan(16))
-  const index = int(dot(cell, vec3(1, 16, 256)))
-    .mul(Math.ceil(data.limit / 32))
-    .add(i.div(32))
-  const bytes = data.grid(index).mul(255).round()
-  const mask = uint(bytes.x)
-    .bitOr(uint(bytes.y).shiftLeft(8))
-    .bitOr(uint(bytes.z).shiftLeft(16))
-    .bitOr(uint(bytes.w).shiftLeft(24))
-  If(inside.and(mask.bitAnd(uint(1).shiftLeft(uint(i.mod(32)))).equal(uint(0))), () => {
-    Continue()
+  If(inside, () => {
+    const index = int(dot(cell, vec3(1, 16, 256)))
+      .mul(Math.ceil(data.limit / 32))
+      .add(i.div(32))
+    const bytes = grid(index).mul(255).round()
+    const mask = uint(bytes.x)
+      .bitOr(uint(bytes.y).shiftLeft(8))
+      .bitOr(uint(bytes.z).shiftLeft(16))
+      .bitOr(uint(bytes.w).shiftLeft(24))
+    If(mask.bitAnd(uint(1).shiftLeft(uint(i.mod(32)))).equal(uint(0)), () => {
+      Continue()
+    })
   })
 }
 function localLights(data: Lighting, s: MaterialLight | FigureLight) {

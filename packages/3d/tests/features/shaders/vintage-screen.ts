@@ -1,6 +1,7 @@
 import { materialReference, fraction, mix, smooth } from './vintage-material.ts'
 
 export const modes = [
+  { scale: 1, hybrid: false, bloom: 0, edges: 0, sharpen: 0.7 },
   { scale: 1, hybrid: false, bloom: -1, edges: 1 },
   { scale: 2, hybrid: false, bloom: 0, edges: 0 },
   { scale: 3, hybrid: true, bloom: 0, edges: 1 },
@@ -71,7 +72,7 @@ function halo(x: number, y: number) {
   return sum
 }
 
-export function screenReference({ scale, edges, bloom, hybrid }: (typeof modes)[number]) {
+export function screenReference({ scale, edges, bloom, hybrid, sharpen = 0 }: (typeof modes)[number]) {
   const transition = (t: number, edge: number) =>
     hybrid ? mix(t, smooth(edge, 1 - edge, t), smooth(0.76, 2.55, scale)) : t
   function composite(x: number, y: number) {
@@ -98,6 +99,16 @@ export function screenReference({ scale, edges, bloom, hybrid }: (typeof modes)[
       halo(x, y).forEach((value, i) => {
         base[i]! += value * (1 - base[i]!)
       })
+    if (sharpen) {
+      const sample = (dx: number, dy: number) => pixel(Math.floor(x) + dx, Math.floor(y) + dy).colour
+      base.forEach((original, channel) => {
+        const centre = sample(0, 0)[channel]! / 255
+        const taps = [sample(1, 0), sample(-1, 0), sample(0, 1), sample(0, -1)].map((c) => c[channel]! / 255)
+        const weight = -0.18 * sharpen * Math.sqrt(Math.min(centre, ...taps) / Math.max(0.0001, centre, ...taps))
+        const sum = taps.reduce((total, tap) => total + tap, 0)
+        base[channel] = original + Math.max(0, (centre + weight * sum) / (1 + 4 * weight)) - centre
+      })
+    }
     const toned = base.map((value) => Math.min(1, Math.max(0, value)))
     const colour = hybrid ? modulation(toned, x * scale, y * scale, scale) : toned
     return [...colour.map((c) => Math.round(c * 255)), 255]

@@ -1,5 +1,18 @@
 import { filteredCoverage, filteredRadius, keepSplat, wedge } from '../../shared/footprint.ts'
-import { Discard, Fn, If, attribute, cross, dot, instanceIndex, varying, varyingProperty, vec2, vec4 } from 'three/tsl'
+import {
+  Discard,
+  Fn,
+  If,
+  attribute,
+  cross,
+  dot,
+  instanceIndex,
+  varying,
+  varyingProperty,
+  vec2,
+  vec3,
+  vec4,
+} from 'three/tsl'
 import type { ShaderSource } from '@automataframework/core/render'
 import { filteredEllipse, splatInView, splatSlope } from '../../shared/splat.ts'
 import type { Triple } from '../light/inputs.ts'
@@ -19,6 +32,7 @@ export const vintageSplat: ShaderSource = {
       const settings = data.draw(17),
         middle = centre.toVar()
       const result = vec4(2, 2, 2, 1).toVar()
+      axis.assign(vec3(0))
       If(splatInView(middle).and(keepSplat(instanceIndex, settings.w)), () => {
         const normal = attribute<'vec3'>('axisA', 'vec3'),
           major = attribute<'vec3'>('axisB', 'vec3'),

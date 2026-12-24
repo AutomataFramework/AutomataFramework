@@ -1,0 +1,1026 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`prop3D editor schema 1`] = `
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "collider": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "shape": {
+              "const": "box",
+              "type": "string",
+              "x-automata": {
+                "label": "Shape",
+              },
+            },
+            "size3D": {
+              "additionalProperties": false,
+              "properties": {
+                "x": {
+                  "type": "number",
+                },
+                "y": {
+                  "type": "number",
+                },
+                "z": {
+                  "type": "number",
+                },
+              },
+              "required": [
+                "x",
+                "y",
+                "z",
+              ],
+              "type": "object",
+              "x-automata": {
+                "control": "vector3D",
+                "label": "Size",
+                "unit": "metre",
+              },
+            },
+          },
+          "required": [
+            "shape",
+            "size3D",
+          ],
+          "type": "object",
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "radius": {
+              "exclusiveMinimum": 0,
+              "type": "number",
+              "x-automata": {
+                "label": "Radius",
+                "unit": "metre",
+              },
+            },
+            "shape": {
+              "const": "sphere",
+              "type": "string",
+              "x-automata": {
+                "label": "Shape",
+              },
+            },
+          },
+          "required": [
+            "shape",
+            "radius",
+          ],
+          "type": "object",
+        },
+      ],
+    },
+    "format": {
+      "const": 1,
+      "type": "number",
+      "x-automata": {
+        "control": "hidden",
+        "label": "Format",
+      },
+    },
+    "id": {
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string",
+      "x-automata": {
+        "label": "Id",
+      },
+    },
+    "kind": {
+      "const": "prop3D",
+      "type": "string",
+      "x-automata": {
+        "control": "hidden",
+        "label": "Kind",
+      },
+    },
+    "materials": {
+      "additionalProperties": {
+        "pattern": "^[a-z][a-z0-9-]*$",
+        "type": "string",
+        "x-automata": {
+          "label": "Material",
+          "reference": "material3D",
+        },
+      },
+      "propertyNames": {
+        "minLength": 1,
+        "type": "string",
+      },
+      "type": "object",
+    },
+    "model": {
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string",
+      "x-automata": {
+        "control": "asset",
+        "label": "Model",
+        "reference": "model3D",
+      },
+    },
+    "sockets": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "pattern": "^[a-z][a-z0-9-]*$",
+            "type": "string",
+            "x-automata": {
+              "label": "Id",
+            },
+          },
+          "position3D": {
+            "additionalProperties": false,
+            "properties": {
+              "x": {
+                "type": "number",
+              },
+              "y": {
+                "type": "number",
+              },
+              "z": {
+                "type": "number",
+              },
+            },
+            "required": [
+              "x",
+              "y",
+              "z",
+            ],
+            "type": "object",
+            "x-automata": {
+              "control": "vector3D",
+              "label": "Position",
+              "unit": "metre",
+            },
+          },
+          "rotation3D": {
+            "additionalProperties": false,
+            "properties": {
+              "w": {
+                "type": "number",
+              },
+              "x": {
+                "type": "number",
+              },
+              "y": {
+                "type": "number",
+              },
+              "z": {
+                "type": "number",
+              },
+            },
+            "required": [
+              "x",
+              "y",
+              "z",
+              "w",
+            ],
+            "type": "object",
+            "x-automata": {
+              "control": "rotation3D",
+              "label": "Rotation",
+              "unitless": "A quaternion of length 1",
+            },
+          },
+        },
+        "required": [
+          "id",
+          "position3D",
+        ],
+        "type": "object",
+      },
+      "type": "array",
+    },
+    "uid": {
+      "pattern": "^uid:\\/\\/[0-9a-f][0-9a-v]{12}$",
+      "type": "string",
+      "x-automata": {
+        "control": "hidden",
+        "label": "Lasting name",
+      },
+    },
+  },
+  "required": [
+    "format",
+    "id",
+    "kind",
+    "model",
+  ],
+  "type": "object",
+}
+`;
+
+exports[`sound editor schema 1`] = `
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "bus": {
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string",
+      "x-automata": {
+        "label": "Audio bus",
+      },
+    },
+    "distance": {
+      "additionalProperties": false,
+      "properties": {
+        "far": {
+          "exclusiveMinimum": 0,
+          "type": "number",
+          "x-automata": {
+            "label": "Silent at",
+            "unit": "metre",
+          },
+        },
+        "near": {
+          "minimum": 0,
+          "type": "number",
+          "x-automata": {
+            "label": "Full volume until",
+            "unit": "metre",
+          },
+        },
+      },
+      "required": [
+        "near",
+        "far",
+      ],
+      "type": "object",
+    },
+    "file": {
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string",
+      "x-automata": {
+        "control": "asset",
+        "label": "Audio file",
+        "reference": "sound",
+      },
+    },
+    "format": {
+      "const": 1,
+      "type": "number",
+      "x-automata": {
+        "control": "hidden",
+        "label": "Format",
+      },
+    },
+    "gain": {
+      "minimum": 0,
+      "type": "number",
+      "x-automata": {
+        "label": "Gain",
+        "unitless": "Multiplier of the recorded volume",
+      },
+    },
+    "id": {
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string",
+      "x-automata": {
+        "label": "Id",
+      },
+    },
+    "kind": {
+      "const": "sound",
+      "type": "string",
+      "x-automata": {
+        "control": "hidden",
+        "label": "Kind",
+      },
+    },
+    "loop": {
+      "additionalProperties": false,
+      "properties": {
+        "end": {
+          "exclusiveMinimum": 0,
+          "type": "number",
+          "x-automata": {
+            "label": "Loop end",
+            "unit": "second",
+          },
+        },
+        "start": {
+          "minimum": 0,
+          "type": "number",
+          "x-automata": {
+            "label": "Loop start",
+            "unit": "second",
+          },
+        },
+      },
+      "required": [
+        "start",
+        "end",
+      ],
+      "type": "object",
+    },
+    "pitchSpread": {
+      "maximum": 0.5,
+      "minimum": 0,
+      "type": "number",
+      "x-automata": {
+        "label": "Pitch spread",
+        "unit": "share",
+      },
+    },
+    "uid": {
+      "pattern": "^uid:\\/\\/[0-9a-f][0-9a-v]{12}$",
+      "type": "string",
+      "x-automata": {
+        "control": "hidden",
+        "label": "Lasting name",
+      },
+    },
+  },
+  "required": [
+    "format",
+    "id",
+    "kind",
+    "file",
+  ],
+  "type": "object",
+}
+`;
+
+exports[`blueprint3D editor schema 1`] = `
+{
+  "$defs": {
+    "__schema0": {
+      "items": {
+        "oneOf": [
+          {
+            "additionalProperties": false,
+            "properties": {
+              "axis": {
+                "enum": [
+                  "x",
+                  "y",
+                  "z",
+                ],
+                "type": "string",
+                "x-automata": {
+                  "label": "Axis",
+                },
+              },
+              "count": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                  },
+                  {
+                    "maxLength": 1024,
+                    "minLength": 1,
+                    "pattern": "\\S",
+                    "type": "string",
+                  },
+                ],
+                "x-automata": {
+                  "label": "Copies",
+                  "unit": "count",
+                },
+              },
+              "id": {
+                "pattern": "^[a-z][a-z0-9-]*$",
+                "type": "string",
+                "x-automata": {
+                  "label": "Id",
+                },
+              },
+              "kind": {
+                "enum": [
+                  "box",
+                  "beveledBox",
+                  "frame",
+                  "panelWithHole",
+                  "lathe",
+                  "ring",
+                  "tube",
+                  "prism",
+                  "wedge",
+                  "louverBank",
+                  "fasteners",
+                ],
+                "type": "string",
+                "x-automata": {
+                  "label": "Shape",
+                },
+              },
+              "material": {
+                "pattern": "^[a-z][a-z0-9-]*$",
+                "type": "string",
+                "x-automata": {
+                  "label": "Surface material",
+                },
+              },
+              "position3D": {
+                "items": false,
+                "maxItems": 3,
+                "minItems": 3,
+                "prefixItems": [
+                  {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                      },
+                      {
+                        "maxLength": 1024,
+                        "minLength": 1,
+                        "pattern": "\\S",
+                        "type": "string",
+                      },
+                    ],
+                  },
+                  {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                      },
+                      {
+                        "maxLength": 1024,
+                        "minLength": 1,
+                        "pattern": "\\S",
+                        "type": "string",
+                      },
+                    ],
+                  },
+                  {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                      },
+                      {
+                        "maxLength": 1024,
+                        "minLength": 1,
+                        "pattern": "\\S",
+                        "type": "string",
+                      },
+                    ],
+                  },
+                ],
+                "type": "array",
+                "x-automata": {
+                  "label": "Position",
+                  "unit": "metre",
+                },
+              },
+              "profile": {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "number",
+                    },
+                    {
+                      "maxLength": 1024,
+                      "minLength": 1,
+                      "pattern": "\\S",
+                      "type": "string",
+                    },
+                  ],
+                },
+                "maxItems": 64,
+                "minItems": 2,
+                "type": "array",
+                "x-automata": {
+                  "label": "Radius profile",
+                  "unit": "share",
+                },
+              },
+              "segments": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                  },
+                  {
+                    "maxLength": 1024,
+                    "minLength": 1,
+                    "pattern": "\\S",
+                    "type": "string",
+                  },
+                ],
+                "x-automata": {
+                  "label": "Segments",
+                  "unit": "count",
+                },
+              },
+              "size3D": {
+                "items": false,
+                "maxItems": 3,
+                "minItems": 3,
+                "prefixItems": [
+                  {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                      },
+                      {
+                        "maxLength": 1024,
+                        "minLength": 1,
+                        "pattern": "\\S",
+                        "type": "string",
+                      },
+                    ],
+                  },
+                  {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                      },
+                      {
+                        "maxLength": 1024,
+                        "minLength": 1,
+                        "pattern": "\\S",
+                        "type": "string",
+                      },
+                    ],
+                  },
+                  {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                      },
+                      {
+                        "maxLength": 1024,
+                        "minLength": 1,
+                        "pattern": "\\S",
+                        "type": "string",
+                      },
+                    ],
+                  },
+                ],
+                "type": "array",
+                "x-automata": {
+                  "label": "Size",
+                  "unit": "metre",
+                },
+              },
+              "tag": {
+                "enum": [
+                  "structural",
+                  "detail",
+                ],
+                "type": "string",
+                "x-automata": {
+                  "label": "Role",
+                },
+              },
+              "thickness": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                  },
+                  {
+                    "maxLength": 1024,
+                    "minLength": 1,
+                    "pattern": "\\S",
+                    "type": "string",
+                  },
+                ],
+                "x-automata": {
+                  "label": "Thickness",
+                  "unit": "metre",
+                },
+              },
+            },
+            "required": [
+              "id",
+              "kind",
+              "material",
+              "tag",
+              "size3D",
+            ],
+            "type": "object",
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "pattern": "^[a-z][a-z0-9-]*$",
+                "type": "string",
+                "x-automata": {
+                  "label": "Id",
+                },
+              },
+              "kind": {
+                "const": "let",
+                "type": "string",
+                "x-automata": {
+                  "label": "Binding",
+                },
+              },
+              "name": {
+                "pattern": "^[a-zA-Z_]\\w*$",
+                "type": "string",
+                "x-automata": {
+                  "label": "Local name",
+                },
+              },
+              "value": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                  },
+                  {
+                    "maxLength": 1024,
+                    "minLength": 1,
+                    "pattern": "\\S",
+                    "type": "string",
+                  },
+                ],
+                "x-automata": {
+                  "label": "Value",
+                  "unitless": "Units depend on the expression",
+                },
+              },
+            },
+            "required": [
+              "id",
+              "kind",
+              "name",
+              "value",
+            ],
+            "type": "object",
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "pattern": "^[a-z][a-z0-9-]*$",
+                "type": "string",
+                "x-automata": {
+                  "label": "Id",
+                },
+              },
+              "kind": {
+                "const": "use",
+                "type": "string",
+                "x-automata": {
+                  "label": "Instance",
+                },
+              },
+              "kit": {
+                "pattern": "^[a-z][a-z0-9-]*$",
+                "type": "string",
+                "x-automata": {
+                  "label": "Kit",
+                  "reference": "blueprint3D",
+                },
+              },
+              "parameters": {
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "type": "number",
+                    },
+                    {
+                      "maxLength": 1024,
+                      "minLength": 1,
+                      "pattern": "\\S",
+                      "type": "string",
+                    },
+                  ],
+                },
+                "propertyNames": {
+                  "pattern": "^[a-zA-Z_]\\w*$",
+                  "type": "string",
+                },
+                "type": "object",
+                "x-automata": {
+                  "label": "Parameters",
+                  "unitless": "In the units of the parameter",
+                },
+              },
+              "position3D": {
+                "items": false,
+                "maxItems": 3,
+                "minItems": 3,
+                "prefixItems": [
+                  {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                      },
+                      {
+                        "maxLength": 1024,
+                        "minLength": 1,
+                        "pattern": "\\S",
+                        "type": "string",
+                      },
+                    ],
+                  },
+                  {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                      },
+                      {
+                        "maxLength": 1024,
+                        "minLength": 1,
+                        "pattern": "\\S",
+                        "type": "string",
+                      },
+                    ],
+                  },
+                  {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                      },
+                      {
+                        "maxLength": 1024,
+                        "minLength": 1,
+                        "pattern": "\\S",
+                        "type": "string",
+                      },
+                    ],
+                  },
+                ],
+                "type": "array",
+                "x-automata": {
+                  "label": "Position",
+                  "unit": "metre",
+                },
+              },
+            },
+            "required": [
+              "id",
+              "kind",
+              "kit",
+            ],
+            "type": "object",
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "body": {
+                "$ref": "#/$defs/__schema0",
+              },
+              "condition": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                  },
+                  {
+                    "maxLength": 1024,
+                    "minLength": 1,
+                    "pattern": "\\S",
+                    "type": "string",
+                  },
+                ],
+                "x-automata": {
+                  "label": "Condition",
+                  "unitless": "Zero is false",
+                },
+              },
+              "else": {
+                "$ref": "#/$defs/__schema0",
+              },
+              "id": {
+                "pattern": "^[a-z][a-z0-9-]*$",
+                "type": "string",
+                "x-automata": {
+                  "label": "Id",
+                },
+              },
+              "kind": {
+                "const": "if",
+                "type": "string",
+                "x-automata": {
+                  "label": "Branch",
+                },
+              },
+            },
+            "required": [
+              "id",
+              "kind",
+              "condition",
+              "body",
+            ],
+            "type": "object",
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "body": {
+                "$ref": "#/$defs/__schema0",
+              },
+              "count": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                  },
+                  {
+                    "maxLength": 1024,
+                    "minLength": 1,
+                    "pattern": "\\S",
+                    "type": "string",
+                  },
+                ],
+                "x-automata": {
+                  "label": "Repetitions",
+                  "unit": "count",
+                },
+              },
+              "id": {
+                "pattern": "^[a-z][a-z0-9-]*$",
+                "type": "string",
+                "x-automata": {
+                  "label": "Id",
+                },
+              },
+              "kind": {
+                "const": "repeat",
+                "type": "string",
+                "x-automata": {
+                  "label": "Repeat",
+                },
+              },
+              "name": {
+                "pattern": "^[a-zA-Z_]\\w*$",
+                "type": "string",
+                "x-automata": {
+                  "label": "Local name",
+                },
+              },
+            },
+            "required": [
+              "id",
+              "kind",
+              "name",
+              "count",
+              "body",
+            ],
+            "type": "object",
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "body": {
+                "$ref": "#/$defs/__schema0",
+              },
+              "id": {
+                "pattern": "^[a-z][a-z0-9-]*$",
+                "type": "string",
+                "x-automata": {
+                  "label": "Id",
+                },
+              },
+              "kind": {
+                "const": "forEach",
+                "type": "string",
+                "x-automata": {
+                  "label": "For each",
+                },
+              },
+              "name": {
+                "pattern": "^[a-zA-Z_]\\w*$",
+                "type": "string",
+                "x-automata": {
+                  "label": "Local name",
+                },
+              },
+              "values": {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "number",
+                    },
+                    {
+                      "maxLength": 1024,
+                      "minLength": 1,
+                      "pattern": "\\S",
+                      "type": "string",
+                    },
+                  ],
+                },
+                "maxItems": 1024,
+                "type": "array",
+                "x-automata": {
+                  "label": "Values",
+                  "unitless": "Units depend on the expression",
+                },
+              },
+            },
+            "required": [
+              "id",
+              "kind",
+              "name",
+              "values",
+              "body",
+            ],
+            "type": "object",
+          },
+        ],
+      },
+      "maxItems": 4096,
+      "type": "array",
+    },
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "body": {
+      "$ref": "#/$defs/__schema0",
+    },
+    "format": {
+      "const": 1,
+      "type": "number",
+      "x-automata": {
+        "control": "hidden",
+        "label": "Format",
+      },
+    },
+    "id": {
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string",
+      "x-automata": {
+        "label": "Id",
+      },
+    },
+    "kind": {
+      "const": "blueprint3D",
+      "type": "string",
+      "x-automata": {
+        "control": "hidden",
+        "label": "Kind",
+      },
+    },
+    "parameters": {
+      "additionalProperties": {
+        "additionalProperties": false,
+        "properties": {
+          "max": {
+            "type": "number",
+            "x-automata": {
+              "label": "Maximum",
+              "unitless": "In the units of the parameter",
+            },
+          },
+          "min": {
+            "type": "number",
+            "x-automata": {
+              "label": "Minimum",
+              "unitless": "In the units of the parameter",
+            },
+          },
+          "neutral": {
+            "type": "number",
+            "x-automata": {
+              "label": "Default",
+              "unitless": "In the units of the parameter",
+            },
+          },
+        },
+        "required": [
+          "min",
+          "neutral",
+          "max",
+        ],
+        "type": "object",
+      },
+      "propertyNames": {
+        "pattern": "^[a-zA-Z_]\\w*$",
+        "type": "string",
+      },
+      "type": "object",
+    },
+    "snaps": {
+      "items": {
+        "enum": [
+          "edge",
+          "opening",
+          "wall",
+          "corner",
+          "floor",
+        ],
+        "type": "string",
+      },
+      "type": "array",
+      "x-automata": {
+        "label": "Snaps to",
+      },
+    },
+    "uid": {
+      "pattern": "^uid:\\/\\/[0-9a-f][0-9a-v]{12}$",
+      "type": "string",
+      "x-automata": {
+        "control": "hidden",
+        "label": "Lasting name",
+      },
+    },
+  },
+  "required": [
+    "format",
+    "id",
+    "kind",
+    "parameters",
+    "body",
+  ],
+  "type": "object",
+}
+`;

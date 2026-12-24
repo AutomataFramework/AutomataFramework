@@ -8,7 +8,14 @@
 - Run `automata validate-template <id>` to measure the model, check its rig and fit test clothing and hair. The `validate_template` MCP tool prints the same report once. On success, the command handler returns `{ ok: true, value: null }`.
 - The 3D starter copies supplied figures under `public/base-figures/` even when only the template is listed.
 
-<!-- Public API: 1e9622143b88fdfa70852595364a5a90043b7561ebe5b2dde3ffc3f39194e2a6 -->
+<!-- Public API: 5ded5ff83fdd893f7c6b18b136d8aa0d6c16f4b51e646ccb8280e721d888cdd4 -->
+
+### A-17a · Props, sounds and blueprint3D kits
+
+- Describe a model, material slots, a collider and sockets in a `prop3D` file. A `sound` file links a recording to gain, pitch spread, distance, bus and loop settings.
+- All 21 kits now use `blueprint3D` format 1. Run `automata check --write` to upgrade listed kits. Existing blueprint objects still compile.
+
+<!-- Public API: 0c92e17c0de1d7ccc6db38801146e55d0ed7b47f2d6d00ed759068f400c0c98a -->
 
 ### A-23 · Executable render graph on RenderOwner
 

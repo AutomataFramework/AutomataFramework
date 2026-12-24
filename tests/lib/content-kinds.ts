@@ -9,6 +9,7 @@ import {
   effectKinds3D,
   figureKinds3D,
   sceneKind3D,
+  sceneKinds3D,
 } from '../../packages/3d/src/scene.ts'
 import { look3D } from '../../packages/3d/src/module/module.ts'
 import { catalog } from '../../packages/extensions/src/entries/catalog.ts'
@@ -25,6 +26,7 @@ export const contentKinds: Record<string, ContentKind['schema'] | ContentKind> =
   ...effectKinds3D,
   ...figureKinds3D,
   look3D,
+  ...sceneKinds3D,
   scene3D: sceneKind3D({ components }),
   cameras3D: camerasKind3D,
   ...physicsKinds3D,

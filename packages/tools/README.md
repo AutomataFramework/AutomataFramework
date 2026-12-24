@@ -19,6 +19,11 @@ is a changed line. `automata check` reports a file in another form with the firs
 its lasting name, and leaves files under `public/built/` to the command that made them. Commit the changed files. A
 second run changes nothing. A file with a mistake stays as it is until you fix it.
 
+Run `automata content` to inspect the fields of a [sound](../../docs/examples/sound.json).
+With `@automataframework/3d` installed, the command also describes [props](../../docs/examples/prop3D.json)
+and [blueprints](../../docs/examples/blueprint3D.json). Run `automata check --write` to upgrade a listed
+blueprint that has no format or kind. A second run leaves the file unchanged.
+
 ### Find references and rename an id
 
 Run `npx automata check --graph` to see the ids, references and code mentions as JSON. In MCP use

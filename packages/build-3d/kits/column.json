@@ -1,15 +1,36 @@
 {
+  "format": 1,
   "id": "column",
-  "snaps": ["floor", "corner"],
-  "parameters": { "depth": { "min": 0.05, "neutral": 0.32, "max": 0.4 } },
+  "uid": "uid://c89al91qf6c7i",
+  "kind": "blueprint3D",
+  "snaps": [
+    "floor",
+    "corner"
+  ],
+  "parameters": {
+    "depth": {
+      "min": 0.05,
+      "neutral": 0.32,
+      "max": 0.4
+    }
+  },
   "body": [
     {
+      "id": "node-1",
       "kind": "lathe",
       "material": "stone",
-      "size3D": ["depth", "depth", "height"],
-      "position3D": [0, "height/2", 0],
       "tag": "structural",
+      "size3D": [
+        "depth",
+        "depth",
+        "height"
+      ],
       "axis": "y",
+      "position3D": [
+        0,
+        "height/2",
+        0
+      ],
       "segments": 12,
       "profile": [1, 0.77, 0.77, 1]
     }

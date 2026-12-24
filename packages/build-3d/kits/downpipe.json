@@ -1,15 +1,36 @@
 {
+  "format": 1,
   "id": "downpipe",
-  "snaps": ["floor", "corner"],
-  "parameters": { "depth": { "min": 0.05, "neutral": 0.15, "max": 0.4 } },
+  "uid": "uid://2srkota9ae5i8",
+  "kind": "blueprint3D",
+  "snaps": [
+    "floor",
+    "corner"
+  ],
+  "parameters": {
+    "depth": {
+      "min": 0.05,
+      "neutral": 0.15,
+      "max": 0.4
+    }
+  },
   "body": [
     {
+      "id": "node-1",
       "kind": "prism",
       "material": "brass",
-      "size3D": ["depth", "depth", "height"],
-      "position3D": [0, "height/2", 0],
       "tag": "detail",
+      "size3D": [
+        "depth",
+        "depth",
+        "height"
+      ],
       "axis": "y",
+      "position3D": [
+        0,
+        "height/2",
+        0
+      ],
       "segments": 12
     }
   ]

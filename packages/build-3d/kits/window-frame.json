@@ -1,14 +1,34 @@
 {
+  "format": 1,
   "id": "window-frame",
-  "snaps": ["opening"],
-  "parameters": { "depth": { "min": 0.05, "neutral": 0.14, "max": 0.4 } },
+  "uid": "uid://btvljrjc878f0",
+  "kind": "blueprint3D",
+  "snaps": [
+    "opening"
+  ],
+  "parameters": {
+    "depth": {
+      "min": 0.05,
+      "neutral": 0.14,
+      "max": 0.4
+    }
+  },
   "body": [
     {
+      "id": "node-1",
       "kind": "frame",
       "material": "wood",
-      "size3D": ["span", "height", "depth"],
-      "position3D": [0, "height/2", "depth/2"],
       "tag": "detail",
+      "size3D": [
+        "span",
+        "height",
+        "depth"
+      ],
+      "position3D": [
+        0,
+        "height/2",
+        "depth/2"
+      ],
       "thickness": 0.08
     }
   ]

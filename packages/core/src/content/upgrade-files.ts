@@ -54,11 +54,13 @@ export function upgradeFiles(
   const uid = uidOf('manifest', manifest.id, manifest.uid)
   function contentRow(row: unknown): unknown {
     if (!isListed(row)) return row
-    const file = files[row.path]
+    const kind = Object.hasOwn(kinds, row.kind) ? kinds[row.kind] : undefined
+    const raw = files[row.path]
+    const file = kind && 'schema' in kind && kind.fromLegacy ? kind.fromLegacy(raw) : raw
     // A bake writes its own files again, so what is in them stays as the bake wrote it.
     const written = isObject(file) && file.id === row.id && file.kind === row.kind && !row.path.startsWith('built/')
     const own = uidOf(row.kind, row.id, row.uid, written ? file.uid : undefined)
-    const newest = written && forward(Object.hasOwn(kinds, row.kind) ? kinds[row.kind] : undefined, file)
+    const newest = written && forward(kind, file)
     if (newest) upgraded[row.path] = withUid(newest, own)
     return withUid(row, own)
   }

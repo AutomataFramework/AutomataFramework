@@ -1,0 +1,18 @@
+{
+  "format": 1,
+  "id": "harbour-wind",
+  "uid": "uid://41gkmgbmv0gh5",
+  "kind": "sound",
+  "file": "sea-breeze",
+  "gain": 0.7,
+  "pitchSpread": 0.05,
+  "distance": {
+    "near": 3,
+    "far": 25
+  },
+  "bus": "background",
+  "loop": {
+    "start": 0.5,
+    "end": 8
+  }
+}

@@ -1,15 +1,36 @@
 {
+  "format": 1,
   "id": "bollard",
-  "snaps": ["floor", "corner"],
-  "parameters": { "depth": { "min": 0.05, "neutral": 0.15, "max": 0.4 } },
+  "uid": "uid://4uamm3bl8ihi8",
+  "kind": "blueprint3D",
+  "snaps": [
+    "floor",
+    "corner"
+  ],
+  "parameters": {
+    "depth": {
+      "min": 0.05,
+      "neutral": 0.15,
+      "max": 0.4
+    }
+  },
   "body": [
     {
+      "id": "node-1",
       "kind": "lathe",
       "material": "iron",
-      "size3D": ["depth", "depth", 0.85],
-      "position3D": [0, "0.85/2", 0],
       "tag": "structural",
+      "size3D": [
+        "depth",
+        "depth",
+        0.85
+      ],
       "axis": "y",
+      "position3D": [
+        0,
+        "0.85/2",
+        0
+      ],
       "segments": 12,
       "profile": [1, 0.77, 0.77, 1]
     }

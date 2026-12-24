@@ -41,6 +41,7 @@ export {
 export { expression3D } from './plan/expressions.ts'
 export { primitive3D, shapes3D, type Primitive3D } from './kits/geometry.ts'
 export { kitBuilder3D } from './kits/build.ts'
+export { blueprint3D, type BlueprintFile3D } from '@automataframework/3d/scene'
 export { blueprintSchema3D, type Blueprint3D, type BlueprintNode3D } from './kits/schema.ts'
 export { compileBlueprint3D } from './kits/compile.ts'
 export { figureTriangles as figureTriangleLimit3D } from './asset-shape/budget.ts'

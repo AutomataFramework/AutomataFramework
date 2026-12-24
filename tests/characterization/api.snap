@@ -177,6 +177,8 @@
   ],
   "@automataframework/3d/scene": [
     "AimTarget3D",
+    "BlueprintFile3D",
+    "BlueprintNode3D",
     "BoneMap3D",
     "BoneNames3D",
     "BuiltMesh3D",
@@ -228,6 +230,7 @@
     "PoseSolverSettings3D",
     "PoseSolverState3D",
     "Projected3D",
+    "PropFile3D",
     "Quaternion3D",
     "RawClip3D",
     "ResolvedScene3D",
@@ -255,6 +258,7 @@
     "areaAt3D",
     "attachTo3D",
     "bindClip3D",
+    "blueprint3D",
     "boneNames3D",
     "cameraCommand3D",
     "cameraComponents3D",
@@ -320,6 +324,7 @@
     "poseSolverLayer3D",
     "project3D",
     "projection3D",
+    "prop3D",
     "readBuiltScene3D",
     "readClips3D",
     "readEffects3D",
@@ -346,6 +351,7 @@
     "sectors3D",
     "sectorsKinds3D",
     "sectorsSchema3D",
+    "shapes3D",
     "sharedLook3D",
     "sharpenGLSL3D",
     "sharpenWGSL3D",
@@ -468,6 +474,7 @@
     "./models/*"
   ],
   "@automataframework/build-3d/kinds": [
+    "blueprint3D",
     "sectorsKinds3D"
   ],
   "@automataframework/build-3d/plan": [
@@ -480,6 +487,7 @@
   ],
   "@automataframework/build-3d": [
     "Blueprint3D",
+    "BlueprintFile3D",
     "BlueprintNode3D",
     "CompiledSectors3D",
     "Inspection3D",
@@ -497,6 +505,7 @@
     "Triangle2D",
     "auditAnatomy3D",
     "bakeLight3D",
+    "blueprint3D",
     "blueprintSchema3D",
     "buildColliders3D",
     "buildEnvironment3D",
@@ -787,6 +796,7 @@
     "SimulationHost",
     "SimulationState",
     "SimulationView",
+    "SoundFile",
     "SoundOptions",
     "Spring",
     "Stage",
@@ -1052,6 +1062,7 @@
     "slowMotion",
     "smoothStep",
     "snapshot",
+    "sound",
     "springToward",
     "srgbToLinear",
     "startScene",

@@ -1,19 +1,40 @@
 {
+  "format": 1,
   "id": "shutters",
-  "snaps": ["opening"],
-  "parameters": { "depth": { "min": 0.05, "neutral": 0.14, "max": 0.4 } },
+  "uid": "uid://cloq99avcqcdq",
+  "kind": "blueprint3D",
+  "snaps": [
+    "opening"
+  ],
+  "parameters": {
+    "depth": {
+      "min": 0.05,
+      "neutral": 0.14,
+      "max": 0.4
+    }
+  },
   "body": [
     {
+      "id": "node-1",
       "kind": "repeat",
       "name": "i",
       "count": 2,
       "body": [
         {
+          "id": "node-1",
           "kind": "louverBank",
           "material": "wood",
-          "size3D": ["span*.5-.12", "height-.2", "depth"],
-          "position3D": ["(span-.2)*(i-.5)*.5", "height/2", "depth/2"],
           "tag": "detail",
+          "size3D": [
+            "span*.5-.12",
+            "height-.2",
+            "depth"
+          ],
+          "position3D": [
+            "(span-.2)*(i-.5)*.5",
+            "height/2",
+            "depth/2"
+          ],
           "count": 9
         }
       ]

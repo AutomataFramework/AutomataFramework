@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### A-14 · Describe fields for tools, and read older content formats forward
+
+- Say how a tool should show a field with `field(schema, { label, unit, step, min, max, group, control, actions })`. The note is kept under `x-automata` in the JSON Schema, so your own files in `content/kinds/` can hold it too. Call `field` last, because a later `.optional()` or `.default()` makes a schema without the note.
+- Put buttons beside a field with `actions`. A button is data with a `label` and either `tool`, the name of a command, or `set`, a list of values to write. A button with both or neither is a mistake with its file and line.
+- Give a kind an `upgrades` step from each older format to the next and an `explain` for its own wording. An older file is read forward in memory and stays as it is on disk. A file with a newer `format` is refused with "Update the Framework to open it."
+- Read data with a kind through `readContent(kind, data)`, which returns problems with a path, or `contentValue(kind, data)`, which throws the first one. A game's own kind in `content/kinds/` may now use `default`.
+- `cameras3D` files may use `"format": 2`, where `orbit.turnSpeed` is in degrees per second. `physics3D` files may use `"format": 2`, where `layers` lists every layer, `world` included. `appearance3D` files may use `"format": 3`, which has only `resurrect64` for that palette. Files in the older formats keep working. Values in code with no `format` line, such as `cameras3D({ orbit: { turnSpeed: 2 } })`, are still read as format 1.
+- `sceneKinds3D`, `effectKinds3D`, `figureKinds3D`, `worldKinds3D`, `appearanceKinds3D`, `physicsKinds3D.physics3D`, `camerasKind3D` and the result of `sceneKind3D()` are now content kinds and no longer Zod schemas. Replace `kind.parse(data)` with `contentValue(kind, data)`, or reach the schema with `kind.schema`. `loadGame` takes both forms.
+- An extension's `hudItems` and `tabs` need a literal `type` in each schema, as every built-in one has. Their fields now show in the JSON Schema that `automata content` prints.
+
+<!-- Public API: 2bc32340a360bdd09c42017137ec3834b6f8ddc5b24e3cd293758e01fe7c5319 -->
+
 ### A-13a · Read starters from one scene file, and find 2D things by name
 
 - List the things of a 2D place in a content file with `"kind": "scene2D"`, as `objects` with an `id` and a `position2D`. Read the file with `simulation.content(scene2D, 'yard')` and a place in it with `placeOf2D(scene, 'coin')`. An unknown name throws and lists the closest ones.

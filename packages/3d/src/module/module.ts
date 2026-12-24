@@ -1,8 +1,10 @@
 import { attachTo3D, rig3D } from '../rig/rig.ts'
 import { pose3D, clips3D } from '../rig/pose.ts'
 import {
+  contentValue,
   group,
   rendererShared,
+  type ContentKind,
   type Module,
   type Renderer,
   type RendererKey,
@@ -44,15 +46,14 @@ const look3D = z.looseObject({
   id: z.string(),
   preset: z.enum(['vintage', 'modern']),
 })
-const schemas = {
-  ...figureKinds3D,
-  scene3D: scene3D.schema,
-  ...sectorsKinds3D,
-  ...effectKinds3D,
-  cameras3D: camerasKind3D,
-  look3D,
-}
-const kinds = Object.entries(schemas).map(([name, schema]) => ({ name, schema, format: 1, path: 'content' }))
+const schemas = { ...sectorsKinds3D, look3D }
+const kinds: readonly ContentKind[] = Object.freeze([
+  figureKinds3D.figure3D,
+  scene3D,
+  effectKinds3D.effects3D,
+  camerasKind3D,
+  ...Object.entries(schemas).map(([name, schema]) => ({ name, schema, format: 1, path: 'content' })),
+])
 
 type Reader = NonNullable<Renderer['read']>
 type Manifest = NonNullable<Renderer['manifest']>
@@ -73,7 +74,7 @@ async function readScene(manifest: Manifest, read: Reader, id: string) {
   const file = manifest.content.find((entry) => entry.id === id && entry.kind === 'scene3D')
   if (file) {
     const data = JSON.parse(await (await read(file.path)).text())
-    return { content: resolveScene3D(scene3D.schema.parse(data)) }
+    return { content: resolveScene3D(contentValue(scene3D, data)) }
   }
   const root = 'built/' + id + '/'
   const bytes = async (name: string) => new Uint8Array(await (await read(root + name)).arrayBuffer())

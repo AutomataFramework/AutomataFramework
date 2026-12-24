@@ -8,7 +8,7 @@ import { Events } from '../engine/keys.ts'
 import { eventTrigger } from '../events/observers.ts'
 import { planOf } from '../engine/plan.ts'
 import type { EnginePlan, Simulation, SimulationView, SimulationState, EffectKey, SharedKey } from '../engine/types.ts'
-import type { ContentKind } from '../content-set/registry.ts'
+import type { ContentKind } from '../kinds/kind.ts'
 import type { ContentSet } from '../content-set/snapshot.ts'
 import { changedContent } from '../content-set/snapshot.ts'
 import {

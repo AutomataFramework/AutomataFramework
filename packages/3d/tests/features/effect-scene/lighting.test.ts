@@ -14,10 +14,10 @@ import {
 import { litRooms } from '../../fixtures/lit-rooms/scene.ts'
 import { effects } from '../../fixtures/effects/effects.ts'
 const json = JSON.parse(readFileSync(new URL('../../fixtures/lit-rooms/scene.json', import.meta.url), 'utf8'))
-const schema = sceneKind3D({ components: effectComponents3D })
+const schema = sceneKind3D({ components: effectComponents3D }).schema
 const settings = readEffects3D({ effects })
 test('BFY-8 and BFY-9 lit rooms require the effect components and sort by world path', () => {
-  expect(sceneKind3D().safeParse(json).success).toBe(false)
+  expect(sceneKind3D().schema.safeParse(json).success).toBe(false)
   expect(schema.parse(json)).toEqual(litRooms)
   const resolved = resolveScene3D(litRooms)
   const lighting = sceneLighting3D(resolved, settings)

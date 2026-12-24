@@ -2,19 +2,19 @@ import { z } from 'zod'
 import type { Extension } from '@automataframework/core'
 import { id, word, formatKinds, withTypes, hudSchemaWith } from './screen-schemas.ts'
 
-const tab = z.discriminatedUnion('type', [
+const tabs = [
   z.strictObject({ type: z.literal('inventory'), id, label: word.optional(), items: id }),
   z.strictObject({ type: z.literal('equipment'), id, label: word.optional(), items: id }),
   z.strictObject({ type: z.literal('skills'), id, label: word.optional(), skills: id }),
   z.strictObject({ type: z.literal('map'), id, label: word.optional(), map: id }),
   z.strictObject({ type: z.literal('stats'), id, label: word.optional(), stats: id }),
-])
-export function selectSchemaWith<Tabs extends Readonly<Record<string, z.ZodType>>>(tabs: Tabs) {
+]
+export function selectSchemaWith<Added extends Readonly<Record<string, z.ZodType>>>(added: Added) {
   return z.strictObject({
     format: z.literal(1),
     id,
     kind: z.literal('select'),
-    tabs: z.array(withTypes(tab, tabs)).min(1).max(8),
+    tabs: z.array(withTypes(tabs, added)).min(1).max(8),
     wheel: z
       .strictObject({
         items: id,

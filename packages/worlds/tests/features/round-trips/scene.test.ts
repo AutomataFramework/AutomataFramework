@@ -7,7 +7,7 @@ import { inHarbour, built, start, quay, type HarbourState } from '../../fixtures
 
 test('PHY-75 the saved quay moves pieces, bodies and regions together', () =>
   inHarbour((game, own) => {
-    const file = sceneKind3D({ components: physicsComponents3D }).parse(JSON.parse(writeScene3D(built.scene)))
+    const file = sceneKind3D({ components: physicsComponents3D }).schema.parse(JSON.parse(writeScene3D(built.scene)))
     expect(resolveScene3D(file)).toEqual(resolveScene3D(built.scene))
     const state = newState(game, start, own)
     changeObject3D(state.game.scene, 'quay', { position3D: { x: 30, y: 0, z: 0 } })

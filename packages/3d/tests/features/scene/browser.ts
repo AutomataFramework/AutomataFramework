@@ -29,7 +29,7 @@ async function render() {
     stage.fit(...manifest.size)
     stage.drawNow()
     const code = await stage.readTargets3D()
-    scene = resolveScene3D(sceneKinds3D.scene3D.parse(data))
+    scene = resolveScene3D(sceneKinds3D.scene3D.schema.parse(data))
     stage.drawNow()
     const json = await stage.readTargets3D()
     const identical = (['owner', 'depth', 'colour'] as const).every(

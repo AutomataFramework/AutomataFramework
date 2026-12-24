@@ -24,7 +24,7 @@ import {
 import { courtyard } from '../../fixtures/scenes/courtyard.ts'
 
 const text = readFileSync(new URL('../../fixtures/scenes/courtyard.json', import.meta.url), 'utf8')
-const json = sceneKinds3D.scene3D.parse(JSON.parse(text))
+const json = sceneKinds3D.scene3D.schema.parse(JSON.parse(text))
 const start = { seed: 12, players: 1 }
 function game(file: Scene3D): Game<SceneState3D> {
   return {
@@ -86,7 +86,7 @@ test('nested paths apply inner, outer and saved overrides in order', () => {
     prefabs: { ...json.prefabs, pair: { objects: [json.objects[2]!] } },
     objects: [{ id: 'pair', prefab: 'pair', overrides: { 'east/bulb': { position3D: { x: 0, y: 0, z: 0 } } } }],
   })
-  const loaded = sceneKinds3D.scene3D.parse(JSON.parse(writeScene3D(file)))
+  const loaded = sceneKinds3D.scene3D.schema.parse(JSON.parse(writeScene3D(file)))
   expect(position(loaded, 'pair/east/bulb')).toEqual([3, 0, 0])
   const state = openScene3D(file)
   changeObject3D(state, 'pair/east/bulb', { position3D: { x: 0, y: 9, z: 0 } })
@@ -111,11 +111,11 @@ test('3D-43 a recording made in code replays from either source', () => {
   }
 })
 test('3D-44 only supplied components are checked and format 1 is required', () => {
-  const schema = sceneKind3D({ components: { body3D: z.strictObject({ mass: z.number() }) } })
+  const schema = sceneKind3D({ components: { body3D: z.strictObject({ mass: z.number() }) } }).schema
   const body = (mass: unknown) => ({ ...json, objects: [{ id: 'player', components: { body3D: { mass } } }] })
   expect(schema.parse(body(2))).toEqual(body(2))
   expect(schema.safeParse(body('bad')).success).toBe(false)
-  expect(sceneKind3D().safeParse(body(2)).success).toBe(false)
+  expect(sceneKind3D().schema.safeParse(body(2)).success).toBe(false)
   expect(schema.parse(json)).toEqual(json)
   expect(schema.safeParse({ ...json, format: 2 }).success).toBe(false)
 })

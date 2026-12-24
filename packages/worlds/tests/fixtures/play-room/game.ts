@@ -38,7 +38,7 @@ export const goals = goalsSchema.parse({
 })
 export function playRoom(source: unknown = room) {
   const scene = resolveScene3D(
-    sceneKind3D({ components: { ...physicsComponents3D, ...worldComponents3D } }).parse(source),
+    sceneKind3D({ components: { ...physicsComponents3D, ...worldComponents3D } }).schema.parse(source),
   )
   function init(own: SimulationHost) {
     startPhysics3D(own, engine)

@@ -9,7 +9,7 @@ test('format one only, strict fields and lowercase names', () => {
     { materials: { 'Bad name': {} } },
     { levels: { roof: { extra: true } } },
   ]) {
-    expect(effectKinds3D.effects3D.safeParse({ ...header, ...data }).success).toBe(false)
+    expect(effectKinds3D.effects3D.schema.safeParse({ ...header, ...data }).success).toBe(false)
   }
 })
 test('invalid numbers give a specific fix', () => {

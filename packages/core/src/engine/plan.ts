@@ -1,5 +1,5 @@
 import type { GameDefinition } from './definition.ts'
-import type { ContentKind } from '../content-set/registry.ts'
+import type { ContentKind } from '../kinds/kind.ts'
 import { contentSet, loadGame } from '../content/load-game-content.ts'
 import { createSimulationHost } from '../world/host.ts'
 import { snapshotOf } from '../content-set/snapshot.ts'

@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { fail, ok } from '../lib/result.ts'
 import { extensionsFor } from '../check-content/packages/extensions.ts'
 import { shellKindsFor } from '../check-models/packages/shell.ts'
+import { type KindMap, schemaOf } from '../check-models/read-model.ts'
 import type { Io } from '../lib/command-types.ts'
 
 // What every content file starts with, for a kind with no shape written down yet.
@@ -43,7 +44,7 @@ export const content = {
           file: 'public/' + problem.file,
         })),
       )
-    const framework: Record<string, z.ZodType> = {
+    const framework: KindMap = {
       ...coreKinds,
       ...kindsOf(extensions),
       ...(await shellKindsFor(io.cwd, extensions)),
@@ -57,8 +58,8 @@ export const content = {
         } catch {
           return firstLines
         }
-      const schema = framework[kind]
-      return schema ? z.toJSONSchema(schema, { io: 'input', unrepresentable: 'any' }) : firstLines
+      const known = framework[kind]
+      return known ? z.toJSONSchema(schemaOf(known), { io: 'input', unrepresentable: 'any' }) : firstLines
     }
     const files = (manifest.content ?? []).map((entry) => ({
       id: entry.id,

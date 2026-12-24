@@ -122,7 +122,7 @@ for (const [name, body, field, words] of cases) {
     if (loaded.ok) throw new Error('Accepted ' + name)
     expect(loaded.problems).toHaveLength(1)
     expect(loaded.problems[0]?.line).toBe(line)
-    if (name.includes('loop')) expect(() => resolveScene3D(sceneKinds3D.scene3D.parse(data))).toThrow()
+    if (name.includes('loop')) expect(() => resolveScene3D(sceneKinds3D.scene3D.schema.parse(data))).toThrow()
   })
 }
 test('3D-46 the package supplies the shape for a valid scene', async () => {

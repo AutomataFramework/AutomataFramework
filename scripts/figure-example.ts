@@ -28,7 +28,7 @@ async function preparePair() {
       const files: Content['files'] = {}
       for (const { id, kind, path } of manifest.content) {
         if (kind !== 'figure3D') continue
-        const figure = reader.figureKinds3D.figure3D.parse(read(path))
+        const figure = reader.figureKinds3D.figure3D.schema.parse(read(path))
         files[id] = figure
         writeFileSync(
           join(folder, path.replace('.json', '-splat.json')),

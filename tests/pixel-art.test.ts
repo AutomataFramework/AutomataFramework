@@ -7,6 +7,7 @@ import { blownUp } from '../packages/art/tests/features/clean/blown-up.ts'
 import { checkPixelArt } from '../packages/art/src/pixels/index.ts'
 import { decodePng, encodePng } from '../packages/art/src/lib/png.ts'
 import { prepareAsset3D } from '../packages/build-3d/src/index.ts'
+import { pixelProblems } from '../packages/tools/src/check-content/check.ts'
 import { gate } from '../packages/tools/src/export/check.ts'
 
 test('asset prepare and the build gate reject a marked 2,000-colour picture until make-art cleans it offline', async () => {
@@ -34,7 +35,13 @@ test('asset prepare and the build gate reject a marked 2,000-colour picture unti
     for (const folder of ['public', 'intake'])
       writeFileSync(join(root, folder, 'item.art.json'), JSON.stringify({ maxColours: 8, cell: 1 }))
     expect((await publicProblems())[0]?.message).toContain('2000')
-    await expect(prepare()).rejects.toThrow('Run make-art clean intake/item.png')
+    const limit = 'The picture has 2000 colours. The limit is 8.'
+    const found = { path: [], message: limit, fix: 'Reduce the picture to the requested number of colours.' }
+    expect(pixelProblems(join(root, 'public'))).toEqual([{ file: 'item.png', ...found }])
+    await expect(prepare()).rejects.toMatchObject({
+      message: `intake/item.png ${limit} Run make-art clean intake/item.png.`,
+      problems: [{ file: 'intake/item.png', ...found }],
+    })
     await Promise.all(
       ['public', 'intake'].map(async (folder) => {
         const file = join(root, folder, 'item.png')

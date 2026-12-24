@@ -49,7 +49,7 @@ test('CAM-74 only fixed walls without keep fade in code and JSON', () => {
       components: { body3D: { type: id === 'box' ? 'dynamic' : 'fixed', shapes: [{ shape: 'sphere', radius: 1 }] } },
     })),
   }
-  const schema = sceneKind3D({ components: physicsComponents3D })
+  const schema = sceneKind3D({ components: physicsComponents3D }).schema
   for (const resolved of [scene, schema.parse(JSON.parse(JSON.stringify(scene)))]) {
     const fadeable = fadeable3D(resolveScene3D(resolved))
     expect(fadeable).toEqual(['east', 'west'])

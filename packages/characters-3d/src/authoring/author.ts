@@ -9,7 +9,7 @@ import type { Result } from '@automataframework/core'
 import { bakeDigest3D, bounds3D, packGlb3D } from '@automataframework/3d/bake'
 import { z } from 'zod'
 import { baseSchema3D } from '../recipe/controls.ts'
-import { schemaFor } from '../recipe/palette.ts'
+import { kindFor } from '../recipe/palette.ts'
 import { shapeFace3D } from '../body/face.ts'
 import { buildOutfit3D, outfitLayers3D } from '../outfit/outfit.ts'
 import { buildHair3D } from '../hair/hair-build.ts'
@@ -64,10 +64,10 @@ export function authorFigure3D(
 ): Result<AuthoredFigure3D> {
   try {
     let palette: readonly string[] | undefined
-    const schema = schemaFor(directory, (value) => {
+    const kind = kindFor(directory, (value) => {
       palette = value
     })
-    const checked = validateRecipe(schema, appearance, appearance.id + '.json')
+    const checked = validateRecipe(kind, appearance, appearance.id + '.json')
     if (!checked.ok) return checked
     const recipe = checked.value
     const id = typeof base === 'string' ? base : base.id
@@ -80,10 +80,14 @@ export function authorFigure3D(
     const regions = bodyRegions3D(body, shaped.faceFrame.reference)
     const { coordinates, png } = buildAtlas3D(body, garment, hair, recipe, palette, regions)
     const { parts, particles, mask, covered } = outfitLayers3D(body, garment, hair, recipe.outfit, coordinates)
+    // Figures made before format 3 stay valid, so their digest is still taken over the format 2 recipe.
+    const digested = { ...recipe, format: 2 }
     const record: AuthorRecord3D = {
       base: id,
       baseSha256,
-      recipeSha256: bakeDigest3D(JSON.stringify(typeof recipe.colours === 'object' ? { recipe, palette } : recipe)),
+      recipeSha256: bakeDigest3D(
+        JSON.stringify(typeof recipe.colours === 'object' ? { recipe: digested, palette } : digested),
+      ),
       format: 1,
       // Seen and covered skin share one set of vertices.
       vertices: [...new Set(parts.map(({ mesh }) => mesh.positions))].reduce((sum, { length }) => sum + length / 3, 0),

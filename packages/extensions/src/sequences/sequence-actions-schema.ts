@@ -1,7 +1,7 @@
 import { ruleAction, ruleCondition, type Path } from '@automataframework/core'
 import { z } from 'zod'
 import { id } from '../lib/tab.ts'
-import { cameraStepParams3D } from './steps.ts'
+import { cameraStepParams3D, cameraStepProblem } from './steps.ts'
 const name = z.string().min(1)
 export const reservedStepPrefixes = ['camera.'] as const
 export const frameworkStepParams: Readonly<Record<string, z.ZodType>> = cameraStepParams3D
@@ -77,8 +77,14 @@ export const sequenceSchema = z
       if (step.type === 'call') {
         const prefix = reservedStepPrefixes.find((value) => step.name.startsWith(value))
         if (Object.hasOwn(frameworkStepParams, step.name)) {
-          const first = frameworkStepParams[step.name]!.safeParse(step.params ?? {}).error?.issues[0]
-          if (first?.code === 'custom') check.addIssue({ ...first, path: [...path, 'params', ...first.path] })
+          const found = cameraStepProblem(frameworkStepParams[step.name]!, step.params ?? {})
+          if (found)
+            check.addIssue({
+              code: 'custom',
+              path: [...path, 'params', ...found.path],
+              message: found.message,
+              params: { sentence: true, fix: found.fix },
+            })
         } else if (prefix)
           issue(
             'name',

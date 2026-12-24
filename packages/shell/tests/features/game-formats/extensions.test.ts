@@ -42,3 +42,13 @@ for (const [item, missing] of [
       ])
   })
 }
+
+test('added forms show in the JSON Schema, and one with a built-in name takes its place without its rules', () => {
+  const bar = z.strictObject({ type: z.literal('bar'), icon: z.literal('star') })
+  const schema = hudSchemaWith({ bar })
+  const item = { type: 'bar', icon: 'star', show: { on: ['change'] } }
+  expect(schema.parse({ format: 1, id: 'hud', kind: 'hud', items: [item] }).items as unknown[]).toEqual([item])
+  const { properties } = z.toJSONSchema(schema, { io: 'input', unrepresentable: 'any' })
+  const { items } = properties!.items as { items: { oneOf: { properties: { type: { const: string } } }[] } }
+  expect(items.oneOf.map((form) => form.properties.type.const)).toEqual(['icon', 'text', 'count', 'bar'])
+})

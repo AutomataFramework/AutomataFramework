@@ -60,7 +60,7 @@ test('G3D-6 the harbour supplies a scene, paths and map within forty pieces', ()
   const file = environmentSchema3D.parse(read('public/content/harbour.json'))
   const built = compileEnvironment3D(file)
   expect(file.sectors.flatMap((sector) => sector.pieces ?? []).length).toBeLessThanOrEqual(40)
-  const schema = sceneKind3D({ components: { ...physicsComponents3D, ...worldComponents3D } })
+  const schema = sceneKind3D({ components: { ...physicsComponents3D, ...worldComponents3D } }).schema
   schema.parse(built.scene)
   const set = schema.parse(read('public/content/harbour-set.json'))
   expect(set.objects.find((item) => item.tags?.includes('shade'))?.region).toBeDefined()

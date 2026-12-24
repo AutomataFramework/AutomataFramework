@@ -1,3 +1,4 @@
+import { type ContentKind, contentValue, kind } from '@automataframework/core'
 import { z } from 'zod'
 
 const id = z.string().regex(/^[a-z][a-z0-9-]*$/)
@@ -25,23 +26,21 @@ const schema = z.strictObject({
     .prefault({}),
 })
 export type FigureFile3D = z.output<typeof schema>
-const checked = z.unknown().transform((data, context): FigureFile3D => {
-  const result = schema.safeParse(data)
-  if (result.success) return result.data
-  for (const issue of result.error.issues) {
-    if (issue.code === 'unrecognized_keys') {
-      for (const key of issue.keys)
-        context.addIssue({
-          code: 'custom',
-          path: [...issue.path, key],
-          message: `A figure has no field named "${key}".`,
-          params: { sentence: true, fix: 'Remove that field.' },
-        })
-    } else context.addIssue({ ...issue })
-  }
-  return z.NEVER
+const figureKind3D: ContentKind<FigureFile3D> = kind({
+  name: 'figure3D',
+  format: 1,
+  path: 'content/{id}.json',
+  schema,
+  explain(issue) {
+    if (issue.code !== 'unrecognized_keys') return undefined
+    return issue.keys.map((key) => ({
+      path: [...issue.path, key],
+      message: `A figure has no field named "${key}".`,
+      fix: 'Remove that field.',
+    }))
+  },
 })
-export const figureKinds3D = { figure3D: checked }
+export const figureKinds3D = { figure3D: figureKind3D }
 export function figure3D(data: z.input<typeof schema>): FigureFile3D {
-  return checked.parse(data)
+  return contentValue(figureKind3D, data)
 }

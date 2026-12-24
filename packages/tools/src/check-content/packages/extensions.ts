@@ -1,5 +1,6 @@
-import { pixelProblems } from '../check.ts'
+import { atPicture, pixelProblems } from '../check.ts'
 import { modelProblems } from '../../check-models/models.ts'
+import { schemaOf } from '../../check-models/read-model.ts'
 import { existsSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join, dirname } from 'node:path'
@@ -31,7 +32,7 @@ async function catalogFor(cwd: string): Promise<Extension[]> {
 export async function extensionsFor(cwd: string, readCatalog = catalogFor) {
   const catalog = await readCatalog(cwd)
   const extensions: Extension[] = []
-  const problems: Problem[] = pixelProblems(join(cwd, 'public'))
+  const problems: Problem[] = pixelProblems(join(cwd, 'public')).map(atPicture)
   let missing = catalog
   const result = {
     extensions,
@@ -58,7 +59,8 @@ export async function extensionsFor(cwd: string, readCatalog = catalogFor) {
         for (const extension of extensions) {
           const inspect = extension.check?.customActions
           if (!inspect) continue
-          const checked = extension.kinds?.[kind]?.safeParse(parsed.value)
+          const source = extension.kinds?.[kind]
+          const checked = source && schemaOf(source).safeParse(parsed.value)
           if (!checked?.success) continue
           for (const { path, action } of inspect({ path: file, kind, value: checked.data }))
             inspectAction(action.name, parsed.lineOf([...path, 'name']))

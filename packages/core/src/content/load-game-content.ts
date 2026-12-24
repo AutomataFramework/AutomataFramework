@@ -1,12 +1,15 @@
 import type { ZodType } from 'zod'
 import { type Problem, type Result, fail, ok } from '../lib/result.ts'
+import { isObject } from '../lib/json.ts'
 import { type SimulationHost, createSimulationHost } from '../world/host.ts'
-import { type ContentKind, type Kinds, type Registry, readKinds } from '../content-set/registry.ts'
+import type { ContentKind } from '../kinds/kind.ts'
+import { type Kinds, type Registry, readKinds, registrationOf } from '../content-set/registry.ts'
+import { readContent } from '../content-set/read.ts'
 import { type ContentSet, type DeepReadonly, type Snapshot, snapshotOf, swapContent } from '../content-set/snapshot.ts'
 import { type Extension, type LinkCheck, extensionProblems, kindsOf, type Path } from '../kinds/extensions.ts'
 import { parseJson } from '../kinds/locate.ts'
 import { type LoadedManifest, envelopeSchema, manifestSchema } from '../kinds/manifest.ts'
-import { problem } from '../kinds/problems.ts'
+import { atLine, problem } from '../kinds/problems.ts'
 import { notReadable, sayAll } from '../kinds/say.ts'
 
 export type Read = (path: string) => Promise<string>
@@ -39,6 +42,20 @@ type Loaded = Content & {
 const key = Symbol('content')
 const loadedIn = (own: SimulationHost): Loaded | undefined => own.parts.get(key) as Loaded | undefined
 
+/** The file's own data in its own order, with what a `default` in the game's shape adds behind it. */
+function filled(written: unknown, checked: unknown): unknown {
+  if (Array.isArray(written) && Array.isArray(checked)) return checked.map((item, at) => filled(written[at], item))
+  if (!isObject(written) || !isObject(checked)) return checked
+  const known = Object.entries(written).map(([name, value]) => [
+    name,
+    Object.hasOwn(checked, name) ? filled(value, checked[name]) : value,
+  ])
+  return {
+    ...Object.fromEntries(known),
+    ...Object.fromEntries(Object.entries(checked).filter(([name]) => !Object.hasOwn(written, name))),
+  }
+}
+
 /**
  * The one way a file's text is checked (Pipes and Filters): read it, check its first three lines and that they match
  * `automata.json`, then its kind's shape. A game's own kind leaves the first three lines out of its schema.
@@ -65,15 +82,21 @@ export function checkFile(
       ),
     ])
   // Own names only: a kind called "constructor" must not find the object's own maker.
-  const registered = Object.hasOwn(kinds, entry.kind) ? kinds[entry.kind] : undefined
-  if (!registered) return ok(parsed.value)
+  const source = Object.hasOwn(kinds, entry.kind) ? kinds[entry.kind] : undefined
+  if (!source) return ok(parsed.value)
+  const registered = registrationOf(entry.kind, source)
   const { format, id: _id, kind: _kind, ...rest } = envelope.data
-  const schema = 'check' in registered ? registered.check : registered.resolve(format, entry.path).schema
-  const checked = schema.safeParse(registered.own ? rest : parsed.value)
-  if (!checked.success) return fail(sayAll(checked.error.issues, { ...where, shape: registered.shape }))
-  if (checked.data instanceof Object)
-    for (const link of links) if (entry.kind === link.kind) link.locate(checked.data, parsed.lineOf)
-  return ok(registered.own ? parsed.value : checked.data)
+  const definition = registered.resolve(format, entry.path)
+  if (registered.own) {
+    const checked = definition.schema.safeParse(rest)
+    if (!checked.success) return fail(sayAll(checked.error.issues, { ...where, shape: registered.shape }))
+    return ok(filled(parsed.value, checked.data))
+  }
+  const read = readContent(definition, parsed.value, { file: entry.path, shape: registered.shape })
+  if (!read.ok) return fail(read.problems.map((found) => atLine(found, parsed.lineOf)))
+  const { value } = read
+  if (value instanceof Object) for (const link of links) if (entry.kind === link.kind) link.locate(value, parsed.lineOf)
+  return ok(value)
 }
 
 /** Reads one listed file and checks it; a file that is not there is blamed on its line in `automata.json`. */

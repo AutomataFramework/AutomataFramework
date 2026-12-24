@@ -1,14 +1,9 @@
-import { type ContentKind, type DeepReadonly, type Vector3D, closestNames, kind } from '@automataframework/core'
+import { type ContentKind, type DeepReadonly, type Vector3D, closestNames } from '@automataframework/core'
 import { type ResolvedScene3D, resolveScene3D } from '../scene/resolve.ts'
 import { type Scene3D, sceneKinds3D } from '../scene/schema.ts'
 
 /** A file that says which things a 3D place holds, and where they stand. */
-export const scene3D: ContentKind<Scene3D> = kind({
-  name: 'scene3D',
-  format: 1,
-  path: 'content',
-  schema: sceneKinds3D.scene3D,
-})
+export const scene3D: ContentKind<Scene3D> = sceneKinds3D.scene3D
 
 type Object3D = ResolvedScene3D['objects'][number]
 

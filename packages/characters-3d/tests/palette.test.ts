@@ -1,3 +1,4 @@
+import { automataBase3D } from '@automataframework/base-3d'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs'
@@ -15,7 +16,7 @@ test(
   () => {
     const folder = mkdtempSync(join(tmpdir(), 'art-'))
     try {
-      const recipe = defaultAppearance3D('automata-boy')
+      const recipe = defaultAppearance3D(automataBase3D[0].id)
       recipe.colours = { palette: 'ink.json' }
       const colours = [
         ...new Set([

@@ -5,14 +5,14 @@ description: Use when making a character from a base figure and an appearance re
 
 # Author a character
 
-With @automataframework/3d and @automataframework/characters-3d installed, choose a base.
-Run `automata figure limits --base automata-girl` or `automata figure limits --base automata-boy`.
-
+List a `baseFigureTemplate3D` and its licensed `model3D` in `public/automata.json`. Map joint names with `boneMap`.
+Run `automata validate-template <id>` before `automata figure limits --base <id>`.
 ```sh
 node --input-type=module <<'NODE'
 import { writeFileSync } from 'node:fs'
+import { automataBase3D } from '@automataframework/base-3d'
 import { defaultAppearance3D } from '@automataframework/characters-3d/author'
-const recipe = defaultAppearance3D('automata-girl')
+const recipe = defaultAppearance3D(automataBase3D[1].id)
 writeFileSync('public/content/keeper.json', JSON.stringify(recipe, null, 2) + '\n', { flag: 'wx' })
 NODE
 ```

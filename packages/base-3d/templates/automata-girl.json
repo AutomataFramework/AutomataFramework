@@ -1,0 +1,44 @@
+{
+  "format": 1,
+  "id": "automata-girl",
+  "uid": "uid://fips24k7rv7jl",
+  "kind": "baseFigureTemplate3D",
+  "label": "Automata Girl",
+  "archetype": "female",
+  "model": "automata-girl-body",
+  "defaultHeightCentimetres": 164,
+  "faceLandmarks": {
+    "centre": -1.204,
+    "nose": 1467,
+    "front": 109,
+    "eye": 34,
+    "mouth": -33,
+    "chin": -71
+  },
+  "skinPaint": {
+    "brow": {
+      "height": 70,
+      "centre": 47,
+      "curve": 0.008,
+      "reach": 32,
+      "thickness": 10
+    },
+    "browHair": {
+      "redness": 50,
+      "softness": 10
+    },
+    "lid": {
+      "opening": 18,
+      "curve": 0.011
+    },
+    "lip": {
+      "offset": 1,
+      "strength": 0.56
+    },
+    "lightSkinCorrection": 1
+  },
+  "source": {
+    "origin": "generated",
+    "licence": "Commercial use and redistribution in @automataframework/base-3d permitted. See SOURCE.md."
+  }
+}

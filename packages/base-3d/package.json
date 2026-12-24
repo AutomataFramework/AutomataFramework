@@ -21,12 +21,14 @@
       "import": "./dist/index.js"
     },
     "./figures/*": "./figures/*",
+    "./templates/*": "./templates/*",
     "./models/*": "./models/*"
   },
   "files": [
     "dist",
     "figures",
     "models",
+    "templates",
     "SOURCE.md",
     "README.md"
   ],

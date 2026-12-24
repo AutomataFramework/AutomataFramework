@@ -1,7 +1,7 @@
 // Spec A, section 3.10: editing the coin's place in the starter's scene file moves the live coin, and the same play
 // with the same edit ends in the same state.
 import { afterAll, expect, test } from 'bun:test'
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import {
   type Inputs,
@@ -62,9 +62,11 @@ const base3D = join(import.meta.dir, '../packages/base-3d')
 function reader(template: string, file = '', edit = same) {
   const folder = join(import.meta.dir, '../packages/create-automata', template, 'public')
   return async (path: string) => {
-    const from = existsSync(join(folder, path)) ? folder : base3D
-    if (path.endsWith('.glb')) return new Uint8Array(readFileSync(join(from, path)))
-    const text = readFileSync(join(from, path), 'utf8').replace('__ID__', 'starter').replace('__TITLE__', 'Starter')
+    const source = path.startsWith('base-figures/')
+      ? join(base3D, path.slice('base-figures/'.length))
+      : join(folder, path)
+    if (path.endsWith('.glb')) return new Uint8Array(readFileSync(source))
+    const text = readFileSync(source, 'utf8').replace('__ID__', 'starter').replace('__TITLE__', 'Starter')
     return new TextEncoder().encode(path === file ? edit(text) : text)
   }
 }

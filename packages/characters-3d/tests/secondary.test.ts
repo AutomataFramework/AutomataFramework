@@ -1,3 +1,4 @@
+import { automataBase3D } from '@automataframework/base-3d'
 import { expect, spyOn, test } from 'bun:test'
 import { figureTextureCache3D } from '@automataframework/3d'
 import * as drape from '../src/garment-drape/constraints.ts'
@@ -5,7 +6,7 @@ import { simulateCloth3D } from '../src/draw.ts'
 import { defaultAppearance3D, shapeBody3D } from '../src/author.ts'
 
 test('RST-118 a live step calls neither authoring constraint nor capsule test', () => {
-  const recipe = defaultAppearance3D('automata-boy')
+  const recipe = defaultAppearance3D(automataBase3D[0].id)
   const { rig } = shapeBody3D(recipe.base, recipe.body)
   const constraint = spyOn(drape, 'distanceConstraint3D')
   const capsule = spyOn(drape, 'collide3D')

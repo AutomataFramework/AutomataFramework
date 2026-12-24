@@ -1,0 +1,44 @@
+{
+  "format": 1,
+  "id": "automata-boy",
+  "uid": "uid://dtpb561obaq7b",
+  "kind": "baseFigureTemplate3D",
+  "label": "Automata Boy",
+  "archetype": "male",
+  "model": "automata-boy-body",
+  "defaultHeightCentimetres": 176,
+  "faceLandmarks": {
+    "centre": 0.00485,
+    "nose": 1580,
+    "front": 138,
+    "eye": 37,
+    "mouth": -34,
+    "chin": -78
+  },
+  "skinPaint": {
+    "brow": {
+      "height": 68,
+      "centre": 55,
+      "curve": 0.004,
+      "reach": 38,
+      "thickness": 13
+    },
+    "browHair": {
+      "redness": 46,
+      "softness": 3
+    },
+    "lid": {
+      "opening": 19,
+      "curve": 0.009
+    },
+    "lip": {
+      "offset": 6,
+      "strength": 0.6
+    },
+    "lightSkinCorrection": 0
+  },
+  "source": {
+    "origin": "generated",
+    "licence": "Commercial use and redistribution in @automataframework/base-3d permitted. See SOURCE.md."
+  }
+}

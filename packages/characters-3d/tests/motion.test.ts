@@ -1,3 +1,4 @@
+import { automataBase3D } from '@automataframework/base-3d'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { snapshot, restore } from '@automataframework/core'
@@ -10,7 +11,7 @@ import expected from './walk.json' with { type: 'json' }
 import { transform3D } from '@automataframework/3d/scene'
 import { advanceMotion3D } from '../src/index.ts'
 import { numbers, walker } from './walk.ts'
-const bytes = readFileSync(new URL('../../base-3d/models/automata-boy.glb', import.meta.url))
+const bytes = readFileSync(new URL('../../base-3d/' + automataBase3D[0].asset.path, import.meta.url))
 test('RST-36 every tick matches the committed walk', () => {
   const samples = numbers(bytes)
   assert.equal(samples.length, 240)

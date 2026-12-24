@@ -1,5 +1,484 @@
 // Bun Snapshot v1, https://bun.sh/docs/test/snapshots
 
+exports[`baseFigureTemplate3D editor schema 1`] = `
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "archetype": {
+      "enum": [
+        "female",
+        "male",
+        "neutral",
+        "custom",
+      ],
+      "type": "string",
+      "x-automata": {
+        "label": "Archetype",
+      },
+    },
+    "boneMap": {
+      "additionalProperties": false,
+      "properties": {
+        "chest": {
+          "pattern": "\\S",
+          "type": "string",
+          "x-automata": {
+            "label": "chest",
+          },
+        },
+        "head": {
+          "pattern": "\\S",
+          "type": "string",
+          "x-automata": {
+            "label": "head",
+          },
+        },
+        "hips": {
+          "pattern": "\\S",
+          "type": "string",
+          "x-automata": {
+            "label": "hips",
+          },
+        },
+        "leftFoot": {
+          "pattern": "\\S",
+          "type": "string",
+          "x-automata": {
+            "label": "left foot",
+          },
+        },
+        "leftHand": {
+          "pattern": "\\S",
+          "type": "string",
+          "x-automata": {
+            "label": "left hand",
+          },
+        },
+        "leftLowerArm": {
+          "pattern": "\\S",
+          "type": "string",
+          "x-automata": {
+            "label": "left lower arm",
+          },
+        },
+        "leftLowerLeg": {
+          "pattern": "\\S",
+          "type": "string",
+          "x-automata": {
+            "label": "left lower leg",
+          },
+        },
+        "leftShoulder": {
+          "pattern": "\\S",
+          "type": "string",
+          "x-automata": {
+            "label": "left shoulder",
+          },
+        },
+        "leftToes": {
+          "pattern": "\\S",
+          "type": "string",
+          "x-automata": {
+            "label": "left toes",
+          },
+        },
+        "leftUpperArm": {
+          "pattern": "\\S",
+          "type": "string",
+          "x-automata": {
+            "label": "left upper arm",
+          },
+        },
+        "leftUpperLeg": {
+          "pattern": "\\S",
+          "type": "string",
+          "x-automata": {
+            "label": "left upper leg",
+          },
+        },
+        "neck": {
+          "pattern": "\\S",
+          "type": "string",
+          "x-automata": {
+            "label": "neck",
+          },
+        },
+        "rightFoot": {
+          "pattern": "\\S",
+          "type": "string",
+          "x-automata": {
+            "label": "right foot",
+          },
+        },
+        "rightHand": {
+          "pattern": "\\S",
+          "type": "string",
+          "x-automata": {
+            "label": "right hand",
+          },
+        },
+        "rightLowerArm": {
+          "pattern": "\\S",
+          "type": "string",
+          "x-automata": {
+            "label": "right lower arm",
+          },
+        },
+        "rightLowerLeg": {
+          "pattern": "\\S",
+          "type": "string",
+          "x-automata": {
+            "label": "right lower leg",
+          },
+        },
+        "rightShoulder": {
+          "pattern": "\\S",
+          "type": "string",
+          "x-automata": {
+            "label": "right shoulder",
+          },
+        },
+        "rightToes": {
+          "pattern": "\\S",
+          "type": "string",
+          "x-automata": {
+            "label": "right toes",
+          },
+        },
+        "rightUpperArm": {
+          "pattern": "\\S",
+          "type": "string",
+          "x-automata": {
+            "label": "right upper arm",
+          },
+        },
+        "rightUpperLeg": {
+          "pattern": "\\S",
+          "type": "string",
+          "x-automata": {
+            "label": "right upper leg",
+          },
+        },
+        "spine": {
+          "pattern": "\\S",
+          "type": "string",
+          "x-automata": {
+            "label": "spine",
+          },
+        },
+      },
+      "type": "object",
+    },
+    "defaultHeightCentimetres": {
+      "maximum": 210,
+      "minimum": 140,
+      "type": "number",
+      "x-automata": {
+        "label": "Default height",
+        "unit": "centimetre",
+      },
+    },
+    "faceLandmarks": {
+      "additionalProperties": false,
+      "properties": {
+        "centre": {
+          "type": "number",
+          "x-automata": {
+            "label": "Centre of the face",
+            "unit": "millimetre",
+          },
+        },
+        "chin": {
+          "type": "number",
+          "x-automata": {
+            "label": "Chin relative to the nose",
+            "unit": "millimetre",
+          },
+        },
+        "eye": {
+          "type": "number",
+          "x-automata": {
+            "label": "Eye above the nose",
+            "unit": "millimetre",
+          },
+        },
+        "front": {
+          "type": "number",
+          "x-automata": {
+            "label": "Front of the nose",
+            "unit": "millimetre",
+          },
+        },
+        "mouth": {
+          "type": "number",
+          "x-automata": {
+            "label": "Mouth relative to the nose",
+            "unit": "millimetre",
+          },
+        },
+        "nose": {
+          "type": "number",
+          "x-automata": {
+            "label": "Height of the nose",
+            "unit": "millimetre",
+          },
+        },
+      },
+      "required": [
+        "centre",
+        "nose",
+        "front",
+        "eye",
+        "mouth",
+        "chin",
+      ],
+      "type": "object",
+    },
+    "format": {
+      "const": 1,
+      "type": "number",
+      "x-automata": {
+        "control": "hidden",
+        "label": "Format",
+      },
+    },
+    "id": {
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string",
+      "x-automata": {
+        "label": "Id",
+      },
+    },
+    "kind": {
+      "const": "baseFigureTemplate3D",
+      "type": "string",
+      "x-automata": {
+        "control": "hidden",
+        "label": "Kind",
+      },
+    },
+    "label": {
+      "pattern": "\\S",
+      "type": "string",
+      "x-automata": {
+        "label": "Figure name",
+      },
+    },
+    "model": {
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string",
+      "x-automata": {
+        "label": "Body model",
+        "reference": "model3D",
+      },
+    },
+    "skinPaint": {
+      "additionalProperties": false,
+      "properties": {
+        "brow": {
+          "additionalProperties": false,
+          "properties": {
+            "centre": {
+              "type": "number",
+              "x-automata": {
+                "label": "Centre of the arch",
+                "unit": "millimetre",
+              },
+            },
+            "curve": {
+              "type": "number",
+              "x-automata": {
+                "label": "Arch curvature",
+                "unitless": "Curvature per millimetre",
+              },
+            },
+            "height": {
+              "type": "number",
+              "x-automata": {
+                "label": "Brow height",
+                "unit": "millimetre",
+              },
+            },
+            "reach": {
+              "type": "number",
+              "x-automata": {
+                "label": "Brow reach",
+                "unit": "millimetre",
+              },
+            },
+            "thickness": {
+              "type": "number",
+              "x-automata": {
+                "label": "Brow thickness",
+                "unit": "millimetre",
+              },
+            },
+          },
+          "required": [
+            "height",
+            "centre",
+            "curve",
+            "reach",
+            "thickness",
+          ],
+          "type": "object",
+        },
+        "browHair": {
+          "additionalProperties": false,
+          "properties": {
+            "redness": {
+              "maximum": 255,
+              "minimum": 0,
+              "type": "number",
+              "x-automata": {
+                "label": "Skin redness",
+                "unitless": "Red minus green on an 8-bit scale",
+              },
+            },
+            "softness": {
+              "maximum": 255,
+              "minimum": 0,
+              "type": "number",
+              "x-automata": {
+                "label": "Edge softness",
+                "unitless": "Colour steps on an 8-bit scale",
+              },
+            },
+          },
+          "required": [
+            "redness",
+            "softness",
+          ],
+          "type": "object",
+        },
+        "lid": {
+          "additionalProperties": false,
+          "properties": {
+            "curve": {
+              "type": "number",
+              "x-automata": {
+                "label": "Lid curvature",
+                "unitless": "Curvature per millimetre",
+              },
+            },
+            "opening": {
+              "type": "number",
+              "x-automata": {
+                "label": "Lid opening",
+                "unit": "millimetre",
+              },
+            },
+          },
+          "required": [
+            "opening",
+            "curve",
+          ],
+          "type": "object",
+        },
+        "lightSkinCorrection": {
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number",
+          "x-automata": {
+            "label": "Light skin correction",
+            "unit": "share",
+          },
+        },
+        "lip": {
+          "additionalProperties": false,
+          "properties": {
+            "offset": {
+              "type": "number",
+              "x-automata": {
+                "label": "Lip offset",
+                "unit": "millimetre",
+              },
+            },
+            "strength": {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number",
+              "x-automata": {
+                "label": "Lip strength",
+                "unit": "share",
+              },
+            },
+          },
+          "required": [
+            "offset",
+            "strength",
+          ],
+          "type": "object",
+        },
+      },
+      "required": [
+        "brow",
+        "browHair",
+        "lid",
+        "lip",
+        "lightSkinCorrection",
+      ],
+      "type": "object",
+    },
+    "source": {
+      "additionalProperties": false,
+      "properties": {
+        "licence": {
+          "pattern": "\\S",
+          "type": "string",
+          "x-automata": {
+            "label": "Licence",
+          },
+        },
+        "note": {
+          "pattern": "\\S",
+          "type": "string",
+          "x-automata": {
+            "label": "Source note",
+          },
+        },
+        "origin": {
+          "enum": [
+            "made",
+            "generated",
+            "licensed",
+          ],
+          "type": "string",
+          "x-automata": {
+            "label": "Origin",
+          },
+        },
+      },
+      "required": [
+        "origin",
+        "licence",
+      ],
+      "type": "object",
+    },
+    "uid": {
+      "pattern": "^uid:\\/\\/[0-9a-f][0-9a-v]{12}$",
+      "type": "string",
+      "x-automata": {
+        "control": "hidden",
+        "label": "Lasting name",
+      },
+    },
+  },
+  "required": [
+    "format",
+    "id",
+    "kind",
+    "label",
+    "archetype",
+    "model",
+    "defaultHeightCentimetres",
+    "source",
+  ],
+  "type": "object",
+}
+`;
+
 exports[`outfit3D editor schema 1`] = `
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",

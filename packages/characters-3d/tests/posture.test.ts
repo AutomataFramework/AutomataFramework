@@ -1,3 +1,4 @@
+import { automataBase3D } from '@automataframework/base-3d'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
@@ -14,7 +15,7 @@ import {
 } from '../src/index.ts'
 import { walker } from './walk.ts'
 
-const bytes = readFileSync(new URL('../../base-3d/models/automata-boy.glb', import.meta.url))
+const bytes = readFileSync(new URL('../../base-3d/' + automataBase3D[0].asset.path, import.meta.url))
 type Body = ReturnType<typeof walker>
 
 function degrees({ joint }: Body, start: string, pivot: string, end: string) {

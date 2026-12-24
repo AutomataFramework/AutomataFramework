@@ -1,13 +1,17 @@
 import type { Garment3D } from '../recipe/outfit.ts'
 import { point3D, type BodyMesh, type surface } from '../garment-cut/garment-fit.ts'
 import { finishGarment3D } from './finish.ts'
-import { fitting3D } from '../garment-drape/fitting.ts'
+import { fitting3D, type Fitting3D } from '../garment-drape/fitting.ts'
 import { facets3D, type Facet3D } from '../garment-sew/cast.ts'
 import { coverBody3D } from './cover.ts'
 import { bindCloth3D } from '../cloth/cloth-bind.ts'
 
 export function buildOutfit3D(body: BodyMesh, outfit: Garment3D[]) {
-  const fitting = fitting3D(body)
+  return fitOutfit3D(fitting3D(body), outfit)
+}
+
+export function fitOutfit3D(fitting: Fitting3D, outfit: Garment3D[]) {
+  const { body } = fitting
   const beneath: Facet3D[] = []
   const arms = body.rig.joints.map(({ name }) => /^(upperarm|lowerarm|hand)_/.test(name))
   const strapped = outfit.some(({ panels }) => panels.some(({ on }) => on.startsWith('sling')))

@@ -7,19 +7,13 @@ import { type sculptBody3D, smoothNormals3D } from './body.ts'
 type ShapedBody3D = ReturnType<typeof sculptBody3D>
 type Face = Appearance3D['face']
 
-// Landmarks in millimetres on the two published meshes, measured before resizing or tilting the head.
-export const landmarks = {
-  'automata-boy': { centre: 0.00485, nose: 1580, front: 138, eye: 37, mouth: -34, chin: -78 },
-  'automata-girl': { centre: -1.204, nose: 1467, front: 109, eye: 34, mouth: -33, chin: -71 },
-}
-
 function fade(distance: number) {
   const fraction = clamp(distance)
   return 1 - smoothStep(fraction)
 }
 
-function displacement(base: ShapedBody3D['base'], face: Face) {
-  const { centre, nose, front, eye, mouth, chin } = landmarks[base]
+function displacement(landmarks: ShapedBody3D['landmarks'], face: Face) {
+  const { centre, nose, front, eye, mouth, chin } = landmarks
   const amount = (key: keyof Face) => face[key] - 0.5
   return (horizontal: number, vertical: number, depth: number) => {
     const x = horizontal - centre,
@@ -79,7 +73,7 @@ export function shapeFace3D(mesh: ShapedBody3D, input: Face): ShapedBody3D {
   if (Object.values(face).every((value) => value === 0.5)) return mesh
   const { reference, turn, headScale } = mesh.faceFrame
   const rotation = compose3D({ x: 0, y: 0, z: 0 }, turn)
-  const offset = displacement(mesh.base, face)
+  const offset = displacement(mesh.landmarks, face)
   const positions = mesh.positions.slice()
   for (let index = 0; index < positions.length; index += 3) {
     const change = offset(reference[index]! * 1000, reference[index + 1]! * 1000, reference[index + 2]! * 1000)

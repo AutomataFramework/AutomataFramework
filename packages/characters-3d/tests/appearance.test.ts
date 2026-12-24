@@ -41,7 +41,7 @@ test('RST-35 the published recipe matches the spec and keeps custom colours by d
 for (const { id, asset } of automataBase3D) {
   test(id + ' defaults use real landmarks and every control obeys its printed limits', () => {
     const defaults = defaultAppearance3D(id)
-    expect(defaults.body.height).toBe(id === 'automata-boy' ? 176 : 164)
+    expect(defaults.body.height).toBe(id === automataBase3D[0].id ? 176 : 164)
     expect(validateAppearance3D(defaults)).toEqual({ ok: true, value: defaults })
     const model = readGlb3D(asset.path, readFileSync(join(import.meta.dir, '../../base-3d', asset.path)))
     if (!model.ok) throw Error(model.problems[0]!.message)

@@ -1,10 +1,9 @@
 import { smoothStep, clamp } from '@automataframework/core'
 import type { BodyMesh } from '../garment-cut/garment-fit.ts'
-import { landmarks } from '../body/face.ts'
 
 // Classify before head tilt and scaling. The tags follow the same vertices through every pose.
 export function bodyRegions3D(body: BodyMesh, reference: Float32Array) {
-  const { centre, nose, eye, mouth } = landmarks[body.base]
+  const { centre, nose, eye, mouth } = body.landmarks
   const regions = new Uint8Array(reference.length / 3)
   for (let i = 0; i < regions.length; i++) {
     const joint = body.rig.joints[body.joints[i * 4]!]!.name
@@ -32,8 +31,10 @@ function faceMask(body: BodyMesh, regions: Uint8Array, size: number, pixels: Uin
   const values: number[] = []
   const { reference } = body.faceFrame
   const brow = new Float32Array(size * size)
-  const boy = body.base === 'automata-boy'
-  const { centre, nose, mouth, eye } = landmarks[body.base]
+  const { brow: arch, browHair, lid, lip } = body.skinPaint
+  const lidCentre = 43
+  const browCentre = (arch.centre + lidCentre) / 2
+  const { centre, nose, mouth, eye } = body.landmarks
   const mask = new Float32Array(brow.length)
   for (let i = 0; i < body.indices.length; i += 3) {
     const vertices = body.indices.slice(i, i + 3)
@@ -66,16 +67,18 @@ function faceMask(body: BodyMesh, regions: Uint8Array, size: number, pixels: Uin
         const [red, green, blue] = [pixels[at]!, pixels[at + 1]!, pixels[at + 2]!]
         const value = light(red, green, blue)
         if (vertices.every((vertex) => regions[vertex] === 4)) values.push(value)
-        const arch = boy ? 68 - 0.004 * (x - 55) ** 2 : 70 - 0.008 * (x - 47) ** 2
-        const hair = smooth(((boy ? 46 : 50) - red + green) / (boy ? 3 : 10))
-        const reach = (boy ? 38 : 32) - Math.abs(x - (boy ? 49 : 45))
-        brow[index] = hair * smooth(((boy ? 13 : 10) - Math.abs(y - arch)) / 5) * smooth(reach / 5)
-        const lid = Math.abs(y - eye - 3) + (boy ? 0.009 : 0.011) * (x - 43) ** 2
-        const paint = 1 - smooth((red - blue - 39) / 5) * Math.max(smooth((value - 68) / 10), smooth((lid - 9) / 3))
-        const opening = paint * smooth(((boy ? 19 : 18) - lid) / 3)
+        const height = arch.height - arch.curve * (x - arch.centre) ** 2
+        const redness = browHair.redness - red + green
+        const hair = browHair.softness ? smooth(redness / browHair.softness) : Number(redness > 0)
+        const reach = arch.reach - Math.abs(x - browCentre)
+        brow[index] = hair * smooth((arch.thickness - Math.abs(y - height)) / 5) * smooth(reach / 5)
+        const distance = Math.abs(y - eye - 3) + lid.curve * (x - lidCentre) ** 2
+        const paint =
+          1 - smooth((red - blue - 39) / 5) * Math.max(smooth((value - 68) / 10), smooth((distance - 9) / 3))
+        const opening = paint * smooth((lid.opening - distance) / 3)
         const bow = 2 * smooth(1 - Math.abs(x - 7) / 7)
-        const lip = smooth((32 - x) / 12) * smooth((14 + bow - Math.abs(y - mouth + (boy ? 6 : 1))) / 8)
-        mask[index] = Math.max(opening, (boy ? 0.6 : 0.56) * lip)
+        const lips = smooth((32 - x) / 12) * smooth((14 + bow - Math.abs(y - mouth + lip.offset)) / 8)
+        mask[index] = Math.max(opening, lip.strength * lips)
       }
   }
   values.sort((a, b) => a - b)
@@ -84,7 +87,7 @@ function faceMask(body: BodyMesh, regions: Uint8Array, size: number, pixels: Uin
 }
 export function dyeSkin3D(body: BodyMesh, regions: Uint8Array, pixels: Uint8Array, size: number, dye: number[]) {
   const { mask, skin, brow } = faceMask(body, regions, size, pixels)
-  const bright = body.base === 'automata-girl' ? clamp((light(dye[0]!, dye[1]!, dye[2]!) - 175) / 58) : 0
+  const bright = body.skinPaint.lightSkinCorrection * clamp((light(dye[0]!, dye[1]!, dye[2]!) - 175) / 58)
   const tone = [dye[0]! * (1 - 0.045 * bright), dye[1]! * (1 - 0.18 * bright), dye[2]! * (1 - 0.31 * bright ** 0.7)]
   for (let i = 0; i < mask.length; i++) {
     const at = i * 4

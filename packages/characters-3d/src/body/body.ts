@@ -1,25 +1,8 @@
-import {
-  scale3D,
-  add3D,
-  cross3D,
-  dot3D,
-  normalize3D,
-  subtract3D,
-  type Result,
-  type Vector3D,
-} from '@automataframework/core'
-import {
-  boneNames3D,
-  compose3D,
-  multiply3D,
-  readGlb3D,
-  readRig3D,
-  readSkin3D,
-  transform3D,
-  type Rig3D,
-  type RigJoint3D,
-} from '@automataframework/3d/scene'
-import { controls, controlLimits3D, type Base3D } from '../recipe/controls.ts'
+import { scale3D, add3D, cross3D, dot3D, normalize3D, subtract3D, type Vector3D } from '@automataframework/core'
+import { compose3D, multiply3D, transform3D, type Rig3D, type RigJoint3D } from '@automataframework/3d/scene'
+import type { readBody3D } from '../base-figure/model.ts'
+import type { BaseFigureTemplate3D } from '../recipe/template.ts'
+import { controls, controlLimits3D } from '../recipe/controls.ts'
 import type { Appearance3D } from '../recipe/schema.ts'
 
 type Body = Appearance3D['body']
@@ -30,11 +13,6 @@ const point = (values: Float32Array, offset: number) => ({
   z: values[offset + 2]!,
 })
 const origin = (joint: RigJoint3D) => point(joint.bind, 12)
-
-function unwrap<Value>(result: Result<Value>) {
-  if (!result.ok) throw new Error(result.problems[0]!.message)
-  return result.value
-}
 
 export function smoothNormals3D(positions: Float32Array, indices: number[]) {
   // UV splits share an area-weighted normal across the seam.
@@ -161,25 +139,18 @@ function moveRig(rig: Rig3D, places: Vector3D[], tilt: ReturnType<typeof pitch>)
   return { joints }
 }
 
-export function sculptBody3D(base: Base3D, input: Body, file: string, bytes: Uint8Array) {
+export function sculptBody3D(template: BaseFigureTemplate3D, input: Body, model: ReturnType<typeof readBody3D>) {
   const body = controls.body.parse(input)
-  const model = unwrap(readGlb3D(file, bytes))
-  const rig = unwrap(readRig3D(model, file, boneNames3D('own')))
-  const skin = unwrap(readSkin3D(model, file))
-  if (rig.joints.length !== 63 || rig.joints.some(({ name }, index) => name !== skin.joints[index]!.name))
-    throw new Error('Expected the 63 base joints in skin order.')
-  const { indices, coordinates, material, positions: source } = model.meshes[0]!
-  const { weights, joints } = skin.primitives[0]!
-  const reference = new Float32Array(source),
-    positions = reference.slice()
-  const mesh = { base, indices, coordinates, material, weights, joints, positions }
-  const limits = controlLimits3D(base).body
+  const { rig, mesh, normals } = model
+  const { indices, weights, joints, positions } = mesh
+  const reference = positions.slice()
+  const limits = controlLimits3D(template).body
   const { maps, turn, headScale } = regions(rig, body)
   if ((Object.keys(body) as (keyof Body)[]).every((key) => body[key] === limits[key].neutral))
     return {
       ...mesh,
       rig,
-      normals: new Float32Array(model.meshes[0]!.normals),
+      normals,
       faceFrame: { reference, turn, headScale },
     }
   let low = Infinity,

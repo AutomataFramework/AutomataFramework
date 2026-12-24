@@ -1,4 +1,4 @@
-import { Color, Mesh, OrthographicCamera, Scene } from 'three/webgpu'
+import { type Camera, Color, Mesh, OrthographicCamera, Scene } from 'three/webgpu'
 import {
   setInputs,
   setOwner,
@@ -22,16 +22,25 @@ type FigureLook = {
   inputs(batch: Batch3D, transform: Float32Array): Record<string, InputValue>
 }
 
-function bindings(owner: RenderOwner, colour: GpuTexture, look?: FigureLook) {
+function bindings(owner: RenderOwner, colour: GpuTexture, look?: FigureLook, blend = false) {
   const { width, height } = colour.description
   const textures: GpuTexture[] = []
-  function picture(name: string, pixels: Uint8Array<ArrayBuffer> | Float32Array<ArrayBuffer>, across: number) {
+  function picture(
+    name: string,
+    pixels: Uint8Array<ArrayBuffer> | Float32Array<ArrayBuffer>,
+    across: number,
+    sampler?: Batch3D['geometry']['texture'],
+  ) {
     const bytes = pixels instanceof Uint8Array
     const result = owner.texture(name, {
       width: across,
       height: pixels.length / (4 * across),
       format: bytes ? 'rgba8unorm' : 'rgba32float',
       filter: bytes ? 'linear' : 'nearest',
+      ...(bytes && {
+        wrapS: sampler?.wrapS === 33071 ? 'clamp' : 'repeat',
+        wrapT: sampler?.wrapT === 33071 ? 'clamp' : 'repeat',
+      }),
       use: ['read'],
     })
     textures.push(result)
@@ -39,8 +48,8 @@ function bindings(owner: RenderOwner, colour: GpuTexture, look?: FigureLook) {
     return result
   }
   function records(name: string, data: Float32Array) {
-    const across = Math.min(owner.gpu.limits.maxTextureSize, data.length / 4)
-    const padded = new Float32Array(Math.ceil(data.length / (4 * across)) * 4 * across)
+    const across = Math.max(1, Math.min(owner.gpu.limits.maxTextureSize, Math.ceil(data.length / 4)))
+    const padded = new Float32Array(Math.max(1, Math.ceil(data.length / (4 * across))) * 4 * across)
     padded.set(data)
     return picture(name, padded, across)
   }
@@ -60,7 +69,7 @@ function bindings(owner: RenderOwner, colour: GpuTexture, look?: FigureLook) {
     if (splat && !look) inputs.pixel = [1.5 / width, 1.5 / height]
     if (!splat) {
       const { texture } = geometry
-      inputs.picture = picture('pigment', texture?.bytes ?? new Uint8Array(4).fill(255), texture?.width ?? 1)
+      inputs.picture = picture('pigment', texture?.bytes ?? new Uint8Array(4).fill(255), texture?.width ?? 1, texture)
     }
     if (joints || look) {
       if (!look) features.push('SKINNED')
@@ -76,7 +85,7 @@ function bindings(owner: RenderOwner, colour: GpuTexture, look?: FigureLook) {
       inputs.offsets = records('offsets', cloth?.offsets ?? new Float32Array(4))
     }
     const source = splat ? (look?.splat ?? plainSplat) : (look?.mesh ?? plainMesh)
-    const program = owner.programs.program(source, { features })
+    const program = owner.programs.program(source, { features }, blend ? { blend: 'over' } : {})
     return { material: program.material, inputs }
   }
   return {
@@ -95,19 +104,37 @@ export function drawFigures3D(
 ) {
   const { renderer } = owner
   const { colour, labels, depth } = targets
-  const scene = new Scene()
-  const prepared = new Map<Batch3D['geometry'], ReturnType<typeof geometryFor>>()
-  const { bind, destroy } = bindings(owner, colour, frame.look)
   const before = renderer.getRenderTarget()
   const clear = renderer.getClearColor(new Color())
   const alpha = renderer.getClearAlpha()
   try {
+    renderer.setClearColor(new Color().fromArray(frame.background), frame.background[3])
+    renderer.setRenderTarget(owner.target([colour, labels], depth))
+    renderBatches(owner, colour, frame, new OrthographicCamera())
+  } finally {
+    renderer.setRenderTarget(before)
+    renderer.setClearColor(clear, alpha)
+  }
+}
+
+export function renderBatches(
+  owner: RenderOwner,
+  colour: GpuTexture,
+  frame: { draws: readonly Draw[]; look?: FigureLook; blend?: boolean },
+  camera: Camera,
+) {
+  const scene = new Scene()
+  const prepared = [false, true].map(() => new Map<Batch3D['geometry'], ReturnType<typeof geometryFor>>())
+  const { bind, destroy } = bindings(owner, colour, frame.look, frame.blend)
+  try {
     for (const batch of frame.draws) {
       const splat = batch.geometry.program?.pass === 'splat'
-      let geometry = prepared.get(batch.geometry)
+      const skinned = !!(frame.look || batch.joints)
+      const cache = prepared[Number(skinned)]!
+      let geometry = cache.get(batch.geometry)
       if (!geometry) {
-        geometry = geometryFor(batch.geometry, splat, !!frame.look)
-        prepared.set(batch.geometry, geometry)
+        geometry = geometryFor(batch.geometry, splat, skinned)
+        cache.set(batch.geometry, geometry)
       }
       const { material, inputs } = bind(batch, splat)
       const mesh = new Mesh(geometry, material)
@@ -117,13 +144,9 @@ export function drawFigures3D(
       setInputs(mesh, inputs)
       scene.add(mesh)
     }
-    renderer.setClearColor(new Color().fromArray(frame.background), frame.background[3])
-    renderer.setRenderTarget(owner.target([colour, labels], depth))
-    renderer.render(scene, new OrthographicCamera())
+    owner.renderer.render(scene, camera)
   } finally {
-    renderer.setRenderTarget(before)
-    renderer.setClearColor(clear, alpha)
-    for (const geometry of prepared.values()) geometry.dispose()
+    for (const cache of prepared) for (const geometry of cache.values()) geometry.dispose()
     destroy()
   }
 }

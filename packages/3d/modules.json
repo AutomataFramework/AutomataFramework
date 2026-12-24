@@ -39,6 +39,8 @@
   "figure-draw",
   "figure-draw/render",
   "stage",
+  "render-graph",
+  "render-graph/modern",
   "module",
   "vintage/settings",
   "vintage/materials",

@@ -123,6 +123,9 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Draw the Plain look and the automata look from TSL | `packages/3d/tests/features/shaders/shaders.spec.ts` | ": both looks are the picture of their reference" |
 | Draw a skinned mesh with the Plain look from TSL | `packages/3d/tests/features/shaders/programs.spec.ts` | ": the plain mesh is lit, skinned and hidden behind the scene" |
 | Fail the lint on a mistake in a TSL module | `tests/scripts/lint-shaders.test.ts` | "mistake + ' fails the lint'" |
+| Keep a 360-line view at every short side, overlay passes, fill a pane and inspect node timings | `packages/3d/tests/features/render-graph/graph.spec.ts` | "A-23 exact grids, shared attachments, pane, validation and trace" |
+| Match the recorded pass order and vary individual effect settings | `packages/3d/tests/features/render-graph/graph.spec.ts` | "A-23 executes the recorded Modern passes on every tier" |
+| Compare ambient occlusion, blurs, temporal smoothing and bloom across backends | `packages/3d/tests/features/render-graph/graph.spec.ts` | "A-23 candidate pictures agree on WebGPU and WebGL2" |
 
 ## 3D texture preparation and inspection
 

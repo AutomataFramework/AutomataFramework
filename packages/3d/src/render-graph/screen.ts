@@ -1,0 +1,50 @@
+import { shaderInput, type ShaderInput } from '@automataframework/core/render'
+import type { InputValue, ShaderChoice, ShaderNode, ShaderSource } from '@automataframework/core/render'
+import type { NodeContext3D, RenderNode3D } from './types.ts'
+
+type Binding = InputValue | string | ((context: NodeContext3D) => ShaderNode)
+export type Screen = {
+  name: string
+  output: string
+  source: ShaderSource
+  inputs: Record<string, Binding>
+  choice?: ShaderChoice
+}
+
+function bind(context: NodeContext3D, input: ShaderInput, value: Binding, updates: (() => void)[]) {
+  if (typeof value === 'string') return context.read(value)
+  if (typeof value === 'function') return value(context)
+  const binding = shaderInput(input)
+  updates.push(() => binding.set(value))
+  return binding.node
+}
+
+/** Screen shaders take the same named pictures and vec4 blocks as the material programs. */
+export function screenNode({ name, output, source, inputs, choice = {} }: Screen): RenderNode3D {
+  const updates: (() => void)[] = []
+  return {
+    name,
+    reads: Object.values(inputs).filter((value) => typeof value === 'string'),
+    writes: [output],
+    build(context) {
+      const bindings = new Map<string, ShaderNode>()
+      for (const input of source.inputs) {
+        const value = inputs[input.name]
+        if (value !== undefined) bindings.set(input.name, bind(context, input, value, updates))
+      }
+      const defaults = Object.fromEntries(source.parameters.map((parameter) => [parameter.name, parameter.default]))
+      const { colour } = source.build({
+        choice: { features: choice.features ?? [], parameters: { ...defaults, ...choice.parameters } },
+        input(key) {
+          const node = bindings.get(key)
+          if (!node) throw Error(`"${name}" needs the input "${key}".`)
+          return node
+        },
+      })
+      return { [output]: colour }
+    },
+    update() {
+      for (const refresh of updates) refresh()
+    },
+  }
+}

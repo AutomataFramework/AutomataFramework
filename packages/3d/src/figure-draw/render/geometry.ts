@@ -16,7 +16,7 @@ export function geometryFor({ vertices, skin }: Batch3D['geometry'], splat: bool
   const surface = splat
     ? { centre: read(0, 3), axisA: read(3, 3), axisB: read(6, 3), axisC: read(9, 3), tint: read(12, 4) }
     : { position: read(0, 3), normal: read(3, 3), coordinates: read(6, 2), tint: read(8, 3) }
-  if (!skin && !needsSkin) return programGeometry(splat ? 'splat' : 'mesh', surface)
+  if (!needsSkin) return programGeometry(splat ? 'splat' : 'mesh', surface)
   if (!skin) {
     const count = vertices.length / (splat ? 16 : 11)
     const weights = Array.from({ length: count * 4 }, (_, slot) => Number(slot % 4 === 0))

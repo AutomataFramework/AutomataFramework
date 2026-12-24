@@ -56,6 +56,8 @@ export type TextureDescription = {
   readonly use: readonly ('read' | 'target' | 'storage' | 'copy')[]
   readonly filter?: 'linear' | 'nearest'
   readonly wrap?: 'clamp' | 'repeat'
+  readonly wrapS?: 'clamp' | 'repeat'
+  readonly wrapT?: 'clamp' | 'repeat'
 }
 export type GpuNumbers = Exclude<ArrayBufferView<ArrayBuffer>, DataView>
 export type GpuTexture = {
@@ -81,8 +83,19 @@ export type TargetSet = {
   readonly width: number
   readonly height: number
   /** `scale` is a share of the view's size. `history` also keeps the picture of the frame before. */
-  add(name: string, options: { format: TextureFormat; scale?: number; history?: boolean; storage?: boolean }): void
+  add(
+    name: string,
+    options: {
+      format: TextureFormat
+      scale?: number
+      size?: { width: number; height: number }
+      filter?: 'nearest' | 'linear'
+      history?: boolean
+      storage?: boolean
+    },
+  ): void
   get(name: string): GpuTexture
+  hasHistory(name: string): boolean
   /** Undefined in the first frame, after a resize and after a camera cut. */
   previous(name: string): GpuTexture | undefined
   /** Forgets every earlier frame. */

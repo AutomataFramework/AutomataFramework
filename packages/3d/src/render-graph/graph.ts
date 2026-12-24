@@ -1,0 +1,229 @@
+import { Timer, GPUTimer, NodeMaterial, QuadMesh, RenderPipeline, type ComputeNode } from 'three/webgpu'
+import { texture } from 'three/tsl'
+import type { RenderOwner, RenderTexture, ShaderNode } from '@automataframework/core/render'
+import { orderedNodes } from './order.ts'
+import { scenePass } from './scene.ts'
+import type { FrameView3D, NodeTrace3D, RenderGraph3D, RenderNode3D, ScenePass3D } from './types.ts'
+
+type Step = (frame: FrameView3D) => void
+type Build = {
+  owner: RenderOwner
+  pictures: Map<string, ShaderNode>
+  release: (() => void)[]
+  refresh: (() => void)[]
+}
+
+function picture(build: Build, name: string, previous = false) {
+  const {
+    owner: { targets },
+    pictures,
+    refresh,
+    release,
+  } = build
+  const held = pictures.get(name)
+  if (held && !previous) return held
+  if (previous && !targets.hasHistory(name)) throw Error(`"${name}" has no history.`)
+  const current = targets.get(name)
+  const blank = previous
+    ? build.owner.texture(name + ' before first frame', {
+        ...current.description,
+        width: 1,
+        height: 1,
+        use: ['read', 'target'],
+      })
+    : undefined
+  if (blank) release.push(() => blank.destroy())
+  const get = () => (previous ? (targets.previous(name) ?? blank!) : targets.get(name))
+  const node = texture(get().texture)
+  // A current picture and its history must keep different bindings after a camera cut.
+  Object.assign(node, { mergeable: false })
+  refresh.push(() => {
+    node.value = get().texture
+  })
+  if (!previous) pictures.set(name, node)
+  return node
+}
+
+function screen(build: Build, name: string, output: ShaderNode, last: boolean): Step {
+  const { owner, release } = build
+  const { renderer } = owner
+  const target = () => owner.target([owner.targets.get(name)])
+  picture(build, name)
+  if (last) {
+    const pipeline = new RenderPipeline(renderer, output)
+    pipeline.outputColorTransform = false
+    release.push(() => pipeline.dispose())
+    return () => {
+      renderer.setRenderTarget(target())
+      pipeline.render()
+    }
+  }
+  const material = new NodeMaterial()
+  material.fragmentNode = output
+  material.name = name
+  const quad = new QuadMesh(material)
+  release.push(() => material.dispose())
+  return () => {
+    renderer.setRenderTarget(target())
+    quad.render(renderer)
+  }
+}
+
+function compile(build: Build, node: RenderNode3D, last: boolean) {
+  const { owner, pictures } = build
+  const steps: Step[] = []
+  const scenes = new Set<ShaderNode>()
+  for (const name of node.reads) picture(build, name)
+  const result = node.build({
+    owner,
+    read: (name) => picture(build, name),
+    previous: (name) => picture(build, name, true),
+    scene(pass) {
+      const scene = scenePass(owner, pass)
+      steps.push(scene.run)
+      for (const value of Object.values(scene.pictures)) scenes.add(value)
+      return scene.pictures
+    },
+    compute(step) {
+      if (owner.gpu.api !== 'webgpu') throw Error(`"${node.name}" needs compute on WebGPU.`)
+      steps.push(() => owner.renderer.compute(step as ComputeNode))
+    },
+  })
+  for (const name of node.writes) {
+    const value = result[name]
+    if (!value) throw Error(`"${node.name}" did not build "${name}".`)
+    if (scenes.has(value)) pictures.set(name, value)
+    else steps.push(screen(build, name, value, last && name === node.writes.at(-1)))
+  }
+  return steps
+}
+
+function measured(owner: RenderOwner, now: () => number, node: RenderNode3D, steps: Step[] | undefined) {
+  const { renderer } = owner
+  const timer = owner.gpu.features.has('timestamp-query') ? new GPUTimer(renderer) : undefined
+  let latest: number | undefined
+  let serial = 0,
+    resolved = 0
+  return (frame: FrameView3D): NodeTrace3D => {
+    const trace: NodeTrace3D = {
+      node: node.name,
+      passes: 0,
+      draws: 0,
+      triangles: 0,
+      cpuMilliseconds: 0,
+      gpuMilliseconds: undefined,
+      skipped: true,
+    }
+    if (!steps || node.when?.(frame) === false) return trace
+    trace.skipped = false
+    const info = renderer.info.render
+    const { drawCalls, triangles } = info
+    const start = now()
+    timer?.begin()
+    try {
+      node.update?.(frame)
+      for (const run of steps) run(frame)
+    } finally {
+      if (timer) {
+        const sample = ++serial
+        trace.gpuMilliseconds = latest
+        void timer.end().then(
+          (result) => {
+            trace.gpuMilliseconds = result?.delta
+            if (sample > resolved) {
+              resolved = sample
+              latest = result?.delta
+            }
+          },
+          () => {
+            trace.gpuMilliseconds = undefined
+          },
+        )
+      }
+    }
+    trace.cpuMilliseconds = now() - start
+    trace.passes = steps.length
+    trace.draws = info.drawCalls - drawCalls
+    trace.triangles = info.triangles - triangles
+    return trace
+  }
+}
+
+function frameClock() {
+  const timer = new Timer()
+  return () => {
+    timer.update()
+    return timer.getElapsed() * 1000
+  }
+}
+
+export function createRenderGraph3D(
+  owner: RenderOwner,
+  nodes: readonly RenderNode3D[],
+  now = frameClock(),
+): RenderGraph3D {
+  const sorted = orderedNodes(nodes)
+  const { renderer } = owner
+  const noCompute = owner.gpu.api === 'webgl2'
+  const required = sorted.find((node) => node.compute === 'required')
+  if (noCompute && required) throw Error(`"${required.name}" requires compute, unavailable on WebGL2.`)
+  const build: Build = { owner, pictures: new Map(), release: [], refresh: [] }
+  let traces: NodeTrace3D[] = []
+  let destroyed = false
+  function destroy() {
+    if (destroyed) return
+    destroyed = true
+    for (const release of build.release.toReversed()) release()
+  }
+  try {
+    const runs = sorted.map((node, index) => {
+      if (noCompute && node.compute === 'optional') return measured(owner, now, node, undefined)
+      build.release.push(() => {
+        node.shutdown?.()
+        node.destroy?.()
+      })
+      node.resize?.(owner, owner.targets.width, owner.targets.height)
+      return measured(owner, now, node, compile(build, node, index === sorted.length - 1))
+    })
+    return {
+      names: sorted.map((node) => node.name),
+      run(frame) {
+        if (destroyed) throw Error('This render graph was destroyed.')
+        const previous = renderer.getRenderTarget()
+        try {
+          for (const refresh of build.refresh) refresh()
+          traces = runs.map((run) => run(frame))
+        } finally {
+          renderer.setRenderTarget(previous)
+        }
+      },
+      trace: () => traces,
+      destroy,
+    }
+  } catch (error) {
+    destroy()
+    throw error
+  }
+}
+
+/** Off-screen views borrow their destination. The caller decides when it is read or released. */
+export function renderView3D(
+  owner: RenderOwner,
+  into: RenderTexture,
+  view: { frame: FrameView3D; pass: Omit<ScenePass3D, 'into'> },
+) {
+  const { frame, pass } = view
+  const graph = createRenderGraph3D(owner, [
+    {
+      name: pass.name,
+      reads: [],
+      writes: [pass.colour ?? 'colour', ...(pass.outputs ?? [])],
+      build: (context) => context.scene({ ...pass, into }),
+    },
+  ])
+  try {
+    graph.run(frame)
+  } finally {
+    graph.destroy()
+  }
+}

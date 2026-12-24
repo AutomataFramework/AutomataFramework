@@ -74,7 +74,7 @@ function pictureInput(name: string, start: Texture): Input {
     },
   }
 }
-function numberInput({ name, type, length }: ShaderInput): Input {
+export function shaderInput({ name, type, length }: ShaderInput): Input {
   if (type === 'texture') return pictureInput(name, new DataTexture(new Uint8Array(4), 1, 1))
   if (type === 'depth') return pictureInput(name, new DepthTexture(1, 1))
   const create = (): number | Vector2 | Vector3 | Vector4 | Matrix4 => (type === 'f32' ? 0 : new vectors[type]())
@@ -91,7 +91,7 @@ function numberInput({ name, type, length }: ShaderInput): Input {
         throw Error(`The input "${name}" takes ${size * values.length} numbers and got ${numbers.length}.`)
       for (const [index, held] of values.entries()) {
         if (typeof held === 'number') values[index] = numbers[index]!
-        else held.fromArray(Array.prototype.slice.call(numbers, index * size, (index + 1) * size))
+        else held.fromArray(numbers, index * size)
       }
       if (type === 'f32' && !length) Object.assign(node, { value: values[0] })
     },
@@ -120,7 +120,7 @@ export function makeProgram(
   key: string,
 ) {
   const read = source.inputs.filter(({ feature }) => !feature || choice.features.includes(feature))
-  const inputs = new Map(read.map((input) => [input.name, numberInput(input)]))
+  const inputs = new Map(read.map((input) => [input.name, shaderInput(input)]))
   const result: ShaderResult = source.build({
     choice,
     input(name): ShaderNode {

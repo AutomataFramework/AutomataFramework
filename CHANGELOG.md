@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### A-23 · Executable render graph on RenderOwner
+
+- Build a 3D render graph with named scene, compute and screen passes. Inspect each pass’s draw counts and timings or draw a view into a supplied texture. Games still use their existing pipelines.
+- Figure textures now respect clamp and repeat settings. Empty figure records keep a valid texture size.
+
+<!-- Public API: a9a1d45a6d6c575bfd5df62ff9021decdf811fe4320f3363ac6b92353b89c58f -->
+
 ### A-22a · Share figure drawing across 3D looks
 
 - Custom shaders now receive each object's own uniform arrays when several objects share a material. This keeps each figure's bone rows separate.

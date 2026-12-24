@@ -2,7 +2,8 @@ export { shadows } from './modern-shadows.ts'
 import { picture, depthPicture } from './modern-fixture.ts'
 export { forward } from './modern-draw.ts'
 import { type InputValue, type ShaderSource } from '@automataframework/core/render'
-import { withOwner, drawScreen, type Api } from '../../../../core/tests/lib/shader-fixture.ts'
+import { drawGraphScreen as drawScreen } from '../render-graph/reference.ts'
+import { withOwner, type Api } from '../../../../core/tests/lib/shader-fixture.ts'
 import {
   modernBloomDown,
   modernBloomUp,

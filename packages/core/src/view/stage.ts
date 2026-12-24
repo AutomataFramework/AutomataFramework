@@ -3,6 +3,15 @@ import type { Vector2D } from '../numbers/vector-2d.ts'
 import type { Rectangle, Shown } from './fit-rectangle.ts'
 import type { FrameStats } from './stats.ts'
 
+export type Projection = { type: 'perspective'; fieldOfView: number } | { type: 'orthographic'; height: number }
+export type FrameView = {
+  readonly tick: number
+  readonly tickProgress: number
+  readonly milliseconds: number
+  readonly width: number
+  readonly height: number
+}
+
 export type Place = Vector2D | Vector3D
 export type Position = { position2D: Vector2D; position3D?: never } | { position3D: Vector3D; position2D?: never }
 

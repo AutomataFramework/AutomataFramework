@@ -66,3 +66,15 @@ test('a broken text fails with every draw state, and a state that is not valid f
   expect(failures.recall({ ...pipeline('twin', 'clear'), text: state.text! })).toBeDefined()
   expect(failures.recall({ ...pipeline('twin', 'solid'), text: state.text! })).toBeUndefined()
 })
+
+test('a late labelled line follows the newest pipeline of the program', () => {
+  const first = pipeline('shared')
+  const second = pipeline('shared', 'blended')
+  const { failures } = log(first)
+  failures.line(failed('shared'))
+  failures.ask(second)
+  failures.line(failed('shared'))
+  failures.line(invalid('shared', 'encoder'))
+  expect(failures.recall(first)?.lines).toHaveLength(1)
+  expect(failures.recall(second)?.lines).toHaveLength(2)
+})

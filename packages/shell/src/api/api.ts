@@ -7,6 +7,7 @@ import {
   serialize,
   createStats,
   type Stage,
+  type PipelineManifest,
 } from '@automataframework/core'
 import type { Events } from '../events/bus.ts'
 import { contentPort } from '../live/live.ts'
@@ -35,7 +36,7 @@ const none: Place = { left: 0, top: 0, width: 0, height: 0 }
  */
 export function createApi<GameState>(own: SimulationHost, feed: ReturnType<typeof createFeed>, events: Events) {
   let state: State<GameState> | undefined
-  type Diagnostics = Pick<Stage, 'stats' | 'rendererName'>
+  type Diagnostics = Pick<Stage, 'stats' | 'rendererName' | 'pipelines'>
   let stage: Diagnostics | undefined
   const empty = createStats(() => 0).stats()
   let place = 'loading'
@@ -48,6 +49,7 @@ export function createApi<GameState>(own: SimulationHost, feed: ReturnType<typeo
     waiting: false,
     device: () => ({ turn: false, gate: false, back: false }),
     state: () => (state ? serialize(state) : state) as State<GameState>,
+    pipelines: (): PipelineManifest['entries'] | undefined => stage?.pipelines?.(),
     stats: () => ({
       ticks: state?.tick ?? 0,
       ...(stage?.stats() ?? empty),

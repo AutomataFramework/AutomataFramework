@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
-import { handBuiltGame } from '../../lib/built-game.ts'
+import { coreKinds, writeContent } from '@automataframework/core'
+import { builtTemplate, handBuiltGame } from '../../lib/built-game.ts'
 import { cli, mcp, templateGame } from '../../lib/tools.ts'
 
 const env = { AUTOMATA_CHROMIUM: process.env['AUTOMATA_CHROMIUM'] }
@@ -31,4 +32,24 @@ test('shot: a game that is not built yet gets a plain sentence', async () => {
     code: 1,
     said: 'dist, line 1: The game is not built yet. Run npm run build, then try again.',
   })
+})
+
+test('shot --pipelines records the built starter and lists its canonical file once', async () => {
+  const dir = await builtTemplate()
+  const read = (path: string) => readFileSync(join(dir, 'public', path), 'utf8')
+  const result = await cli(dir, ['shot', '--pipelines'], env)
+  expect(result.code, result.said).toBe(0)
+  const path = 'config/pipelines.json'
+  const text = read(path)
+  const data = coreKinds.pipelines.schema.parse(JSON.parse(text))
+  expect(data.uid).toBeTruthy()
+  expect(data.entries.map(({ geometry }) => geometry)).toEqual(['sprite2D', 'sprite2D'])
+  expect(text).toBe(writeContent(coreKinds.pipelines, data))
+  expect((await cli(dir, ['shot', '--pipelines'], env)).code).toBe(0)
+  expect(read(path)).toBe(text)
+  const list = coreKinds.manifest.schema.parse(JSON.parse(read('automata.json')))
+  expect(list.content.filter((item) => item.kind === 'pipelines')).toEqual([
+    { id: data.id, uid: data.uid, kind: 'pipelines', path },
+  ])
+  expect((await cli(dir, ['check'], env)).code).toBe(0)
 })

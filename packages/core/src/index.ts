@@ -4,6 +4,8 @@ import { episodesSchema } from './rules/episodes.ts'
 import { controlsKind } from './input/control-bindings-schema.ts'
 import { rulesKind, rulesSchema } from './rules/schema.ts'
 import { palette } from './kinds/palette.ts'
+import { pipelines } from './pipelines/schema.ts'
+export type { PipelineManifest } from './pipelines/types.ts'
 import { manifestKind } from './kinds/manifest.ts'
 import { messagesKind } from './words/messages.ts'
 import { messageNotes } from './words/message-notes.ts'
@@ -93,6 +95,7 @@ export type { Content, Entry, LoadOptions, Read } from './content/load-game-cont
 export const coreKinds = {
   manifest: manifestKind,
   palette,
+  pipelines,
   messages: messagesKind,
   messageNotes,
   controls: controlsKind,

@@ -24,7 +24,7 @@ import type { GameDefinition } from '../engine/definition.ts'
 import { Events } from '../engine/keys.ts'
 import { renderFrame } from '../simulation/renderer.ts'
 import type { DeepReadonly } from '../content-set/snapshot.ts'
-import type { EnginePlan, Renderer, Systems, Simulation, SimulationView } from '../engine/types.ts'
+import type { EnginePlan, Renderer, RendererOptions, Systems, Simulation, SimulationView } from '../engine/types.ts'
 import { initialState, makeRun, runOf, takeEffects } from '../simulation/run.ts'
 import { makePlan, group, planOf } from '../engine/plan.ts'
 import { snapshotOf } from '../content-set/snapshot.ts'
@@ -32,13 +32,15 @@ import { snapshotOf } from '../content-set/snapshot.ts'
 export type { Command, Inputs, PlayerInput } from '../world/host.ts'
 export type { Player, Start, State } from '../world/types.ts'
 /** The shell supplies progress only for live play. Captures show the newest tick. */
-export type OpenStage = (options: {
-  manifest: Manifest
-  pixelArt: boolean
-  parent: HTMLElement
-  canvas?: HTMLCanvasElement
-  read(path: string): Promise<Blob>
-}) => Promise<
+export type OpenStage = (
+  options: Pick<RendererOptions, 'pipelines' | 'pipelineProgress'> & {
+    manifest: Manifest
+    pixelArt: boolean
+    parent: HTMLElement
+    canvas?: HTMLCanvasElement
+    read(path: string): Promise<Blob>
+  },
+) => Promise<
   Stage & {
     draw<GameState>(game: Playable<GameState>, state: State<GameState>, tickProgress?: number): void
     timeUpdate(ms: number): void

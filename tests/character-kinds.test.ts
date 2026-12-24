@@ -50,7 +50,8 @@ for (const name of kinds) {
   test(name + ' editor schema', () => {
     const schema = registrationOf(name, kind).shape
     expect(schema).toBeDefined()
-    expect(schema).toMatchSnapshot()
+    expect(schema).not.toHaveProperty('~standard')
+    expect(JSON.parse(JSON.stringify(schema))).toMatchSnapshot()
   })
 }
 
@@ -63,6 +64,12 @@ test('a words control edits plain texts and the words of each variant', () => {
       anyOf: [note, { items: { properties: { match: { additionalProperties: note } } } }],
     },
   })
+})
+
+test('a joint needs at least one defined transform', () => {
+  const pose = kindOf('pose3D').schema
+  const head = { position3D: undefined, rotation3D: undefined, scale3D: undefined }
+  expect(pose.safeParse({ ...fixture('pose3D'), joints: { head } }).success).toBe(false)
 })
 
 test('a clip links the model and keeps curves in the GLB', () => {

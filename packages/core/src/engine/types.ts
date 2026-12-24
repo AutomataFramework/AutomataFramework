@@ -1,5 +1,6 @@
 /// <reference lib="esnext.disposable" preserve="true" />
 import type { ConfigurableTrait, Entity, QueryParameter, QueryResult, World } from 'koota'
+import type { PipelineManifest } from '../pipelines/types.ts'
 import type { Place, Stage } from '../view/stage.ts'
 import type { Vector2D } from '../numbers/vector-2d.ts'
 import type { Vector3D } from '../numbers/vector-3d.ts'
@@ -128,6 +129,8 @@ export type SimulationView<GameState = unknown> = Reading & {
   shared<Value>(key: SharedKey<Value>): DeepReadonly<Value>
 }
 export type RendererOptions = {
+  readonly pipelines?: PipelineManifest
+  pipelineProgress?(fraction: number): void
   now?(): number
   readonly host?: SimulationHost
   readonly parent: HTMLElement

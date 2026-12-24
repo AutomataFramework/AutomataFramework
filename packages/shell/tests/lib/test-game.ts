@@ -110,6 +110,12 @@ const characterization: Plugin = {
   name: 'characterization',
   enforce: 'pre',
   transform(source, id) {
+    // The recorder must discover the stage's list from cold draws, independent of the previous recording.
+    if (id.endsWith('/2d/src/renderer/cards.ts'))
+      return source.replace(
+        '...stagePipelines.entries',
+        "...(location.search.includes('cold') ? [] : stagePipelines.entries)",
+      )
     if (!id.endsWith('/shell/src/start/start.ts')) return
     const anchor = 'const graphics = stageGraphics('
     if (!source.includes(anchor)) throw Error('Cannot find the loaded stage for characterization')

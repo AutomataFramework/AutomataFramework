@@ -8,7 +8,15 @@
 - Use a `palette` file in a brief or a pixel-art mark. The checker, asset preparation and offline cleanup read its colours beside the input file.
 - `automata check` compares texts and placeholders across all listed languages. For a text marked with `plurals`, it names missing and invalid plural categories.
 
-<!-- Public API: 3a5eff4be3a96ad40e23761f24fa54da2357af5bb1e68a4f7224301137e3465f -->
+<!-- Public API: 8d76ea7d66f75f946465d964dc43043b05727bd2cacd32098d595088356302e5 -->
+
+### A-21a — Prepare 2D pipelines during loading
+
+- The 2D stage prepares its sprite pipelines while the loading bar advances. Existing games need no edits.
+- Run `automata shot --pipelines` after building to save the pipelines in `public/config/pipelines.json` and list them in `public/automata.json`. Rebuild to include the file. A missing file or old shader name does not prevent play.
+- A renderer can register shaders with `add`, prepare a `PipelineManifest` with `warmPipelines` and record the results with `seen`. A shader that fails to build still reports its choice, backend, targets and geometry.
+
+<!-- Public API: c2d409829cb33a1493ae23dcbd124e6cc474a67997899a6778e6131e0b4b2725 -->
 
 ### A-22a · Share figure drawing across 3D looks
 

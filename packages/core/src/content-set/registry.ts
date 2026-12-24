@@ -90,7 +90,8 @@ const keywords: readonly string[] = Object.freeze([
 /** A framework kind written in Zod. Its shape is worked out the first time a mistake needs it. */
 function shapeOf(check: ZodType): Shape | undefined {
   try {
-    return z.toJSONSchema(check, { io: 'input', unrepresentable: 'any' }) as Shape
+    // Zod attaches non-enumerable Standard Schema methods to the JSON data.
+    return { ...z.toJSONSchema(check, { io: 'input', unrepresentable: 'any' }) } as Shape
   } catch {
     return undefined
   }

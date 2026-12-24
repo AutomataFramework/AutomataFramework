@@ -11,6 +11,7 @@
   "content-set",
   "references",
   "content",
+  "pipelines",
   "transactions",
   "project",
   "schedule",

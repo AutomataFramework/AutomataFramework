@@ -5,9 +5,21 @@ export type Messages = ReturnType<typeof coreKinds.messages.schema.parse>
 type Text = Messages[string]
 const categories: readonly string[] = pluralCategoryNames
 
-function placeholders(text: Text) {
-  const lines = typeof text === 'string' ? [text] : text.flatMap(({ match }) => Object.values(match))
-  return new Set(lines.flatMap((line) => Array.from(line.matchAll(/\{([\w]+)\}/g), (match) => match[1]!)))
+function placeholders(lines: string[]) {
+  const names = new Set<string>()
+  for (const line of lines) {
+    for (const [, name] of line.matchAll(/\\[\\{}]|\{(\w+)\}/g)) if (name) names.add(name)
+  }
+  return names
+}
+
+function pluralSelectors(count: string, declarations: string[] = []) {
+  const selectors = new Set([count])
+  for (const declaration of declarations) {
+    const local = /^local\s+(\w+)\s*=\s*(\w+)\s*:\s*plural\b/.exec(declaration.trim())
+    if (local && local[2] === count) selectors.add(local[1]!)
+  }
+  return selectors
 }
 
 function pluralProblems(
@@ -15,15 +27,16 @@ function pluralProblems(
   language: string,
   key: string,
   count: string,
-  text: Text | undefined,
+  text: Text,
   required: readonly string[],
 ) {
   const problems: Problem[] = []
   const forms = new Set<string>()
-  const prefix = count + '='
-  for (const { match } of typeof text === 'string' ? [] : (text ?? [])) {
+  for (const { declarations, match } of typeof text === 'string' ? [] : text) {
+    const selectors = pluralSelectors(count, declarations)
     for (const [name, words] of Object.entries(match)) {
-      const category = name.startsWith(prefix) ? name.slice(prefix.length) : name
+      const equals = name.indexOf('=')
+      const category = equals >= 0 && selectors.has(name.slice(0, equals)) ? name.slice(equals + 1) : name
       if (!categories.includes(category))
         problems.push({
           file,
@@ -40,7 +53,7 @@ function pluralProblems(
         file,
         line: 1,
         message: 'The text "' + key + '" in "' + language + '" needs the plural category "' + category + '".',
-        fix: 'Add words for "' + prefix + category + '".',
+        fix: 'Add words for "' + count + '=' + category + '".',
       })
   return problems
 }
@@ -61,7 +74,8 @@ export function translationProblems(
     const source = files.find(({ texts }) => texts && Object.hasOwn(texts, key))!
     const translations = files.map((entry) => {
       const text = entry.texts && Object.hasOwn(entry.texts, key) ? entry.texts[key] : undefined
-      return { entry, text, used: placeholders(text ?? '') }
+      const lines = typeof text === 'string' ? [text] : (text ?? []).flatMap(({ match }) => Object.values(match))
+      return { entry, text: lines.some(Boolean) ? text : undefined, used: placeholders(lines) }
     })
     const names = new Set(translations.flatMap(({ used }) => [...used]))
     const count = plurals.get(key)
@@ -70,9 +84,8 @@ export function translationProblems(
       text,
       used,
     } of translations) {
-      if (count) problems.push(...pluralProblems(file, language, key, count, text, required))
       if (!texts) continue
-      if (!text || !text.length) {
+      if (!text) {
         problems.push({
           file,
           line: 1,
@@ -81,6 +94,7 @@ export function translationProblems(
         })
         continue
       }
+      if (count) problems.push(...pluralProblems(file, language, key, count, text, required))
       for (const name of names)
         if (!used.has(name))
           problems.push({

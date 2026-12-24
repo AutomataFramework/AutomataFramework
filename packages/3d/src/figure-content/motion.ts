@@ -18,7 +18,10 @@ const joint = z
       unitless: 'Multiples of the original size',
     }),
   })
-  .refine((value) => Object.keys(value).length > 0, 'Set a position, rotation or scale.')
+  .refine(
+    (value) => value.position3D !== undefined || value.rotation3D !== undefined || value.scale3D !== undefined,
+    'Set a position, rotation or scale.',
+  )
 const pose = z.strictObject({
   ...envelope('pose3D', 1, id),
   joints: z.record(name, joint),

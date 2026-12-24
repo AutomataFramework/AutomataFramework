@@ -4,7 +4,7 @@ import { cross3D, dot3D, normalize3D, subtract3D, type Vector3D } from '@automat
 import { buildOutfit3D, shapeBody3D } from '../src/author.ts'
 import { actions, authored, beside, strike } from './layers.ts'
 import { boneRows3D } from '@automataframework/3d'
-import { secondaryMotion3D } from '../src/draw.ts'
+import { simulateCloth3D } from '../src/draw.ts'
 import { skin, displace } from './poses.ts'
 import { distanceTo } from './surface.ts'
 import { walker } from './walk.ts'
@@ -124,7 +124,7 @@ for (const id of ['keeper', 'watchman']) {
       const data = Buffer.from(bytes)
       const particles = JSON.parse(data.toString('utf8', 20, 20 + data.readUInt32LE(12))).extras.automataCloth
       const order = play.rig.joints.map((_, i) => i)
-      const motion = secondaryMotion3D({ particles, order, rig: play.rig })
+      const motion = simulateCloth3D({ particles, order, rig: play.rig })
       for (let tick = 0; tick < 12; tick++) {
         play.intent.speed = tick < 8 ? 3.4 : 0
         play.intent.phase = tick / 16

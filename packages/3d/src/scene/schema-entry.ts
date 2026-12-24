@@ -13,4 +13,9 @@ import { prop3D } from './prop.ts'
 import { blueprint3D } from '../blueprints/schema.ts'
 export { prop3D, type PropFile3D } from './prop.ts'
 export * from '../blueprints/schema.ts'
-export const sceneKinds3D = { ...scenes, prop3D, blueprint3D }
+import { material3D } from '../materials/material.ts'
+export { material3D }
+export { lightSchema3D, type Light3D } from '../materials/light.ts'
+export type { Material3D, PhysicalMaterial3D, RetroMaterial3D } from '../materials/material.ts'
+export type { LinearColour3D } from '../materials/colour.ts'
+export const sceneKinds3D = { ...scenes, prop3D, blueprint3D, material3D }

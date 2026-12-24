@@ -6,7 +6,7 @@ import {
   gridIndices3D,
   sweep3D,
   type Bound3D,
-  type Cloth3D,
+  type ClothPanel3D,
   type Mark3D,
   type Paint3D,
   type PatchMesh3D,
@@ -21,7 +21,13 @@ const frame: Mark3D[] = [
 ]
 
 /** A shallow dome with a raised rim. */
-export function button3D(cloth: Cloth3D, at: readonly [number, number], size: number, lift: number, colour: string) {
+export function button3D(
+  cloth: ClothPanel3D,
+  at: readonly [number, number],
+  size: number,
+  lift: number,
+  colour: string,
+) {
   const rings = [
     [0, 0.8],
     [0.8, 1],
@@ -55,7 +61,7 @@ const corner = (value: number) => {
 
 /** A rounded rectangular frame with a prong across it. */
 function buckle3D(
-  cloth: Cloth3D,
+  cloth: ClothPanel3D,
   at: readonly [number, number],
   size: readonly [number, number],
   tilt: number,
@@ -90,7 +96,7 @@ function buckle3D(
 }
 
 /** Roll a band around the open end of a sleeve or trouser leg. */
-function cuff3D(cloths: Cloth3D[], { height, lift }: { height: number; lift: number }, paint: Paint3D) {
+function cuff3D(cloths: ClothPanel3D[], { height, lift }: { height: number; lift: number }, paint: Paint3D) {
   const line: Bound3D[] = [],
     tangents: Vector3D[] = []
   for (const cloth of cloths) {
@@ -118,9 +124,9 @@ function cuff3D(cloths: Cloth3D[], { height, lift }: { height: number; lift: num
   )
 }
 
-const upended = (cloth: Cloth3D): Cloth3D => ({ ...cloth, at: (u, v, lift) => cloth.at(u, 1 - v, lift) })
+const upended = (cloth: ClothPanel3D): ClothPanel3D => ({ ...cloth, at: (u, v, lift) => cloth.at(u, 1 - v, lift) })
 
-type Read = (panel: string) => Cloth3D
+type Read = (panel: string) => ClothPanel3D
 /** Build every flat trim of a garment. Collars and boots have their own shapes. */
 export function trims3D(garment: Garment3D, read: Read): PatchMesh3D[] {
   const { fabric, weave = 'plain' } = garment

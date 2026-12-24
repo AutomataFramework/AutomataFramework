@@ -1,0 +1,23 @@
+{
+  "format": 1,
+  "id": "rubber",
+  "uid": "uid://ac01h6pnm3vhq",
+  "kind": "material3D",
+  "colour": "#242629",
+  "linearColour": [0.14, 0.15, 0.16],
+  "roughness": 0.88,
+  "metallic": 0,
+  "emissive": "#000000",
+  "normalStrength": 0.17,
+  "opacity": 1,
+  "repeat": [1, 1],
+  "maps": {},
+  "retro": {
+    "texture": "rubber"
+  },
+  "physical": {
+    "albedo": [0.43, 0.42, 0.38],
+    "roughness": 0.85,
+    "normalStrength": 0.3
+  }
+}

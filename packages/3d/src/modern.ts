@@ -2,7 +2,16 @@ export * from './modern/frame/graph.ts'
 export * from './modern/tiers/table.ts'
 export * from './modern/tiers/scale.ts'
 export { gpuTiming3D } from './modern/tiers/timing.ts'
-export * from './modern/materials/settings.ts'
+export {
+  modernMaterials3D,
+  modernMaterial3D,
+  surfaceData3D,
+  lantern3D,
+  contactPool3D,
+  type ModernSettings3D,
+  type Material3D,
+  type PointLight3D,
+} from './modern/materials/settings.ts'
 export { lightmap3D, corridorLightmap3D, regionLightmaps3D } from './modern/baked-light/atlas.ts'
 export { irradianceVolume3D, windowedIrradiance3D } from './modern/baked-light/field.ts'
 import { defineLook3D, type LookDefinition3D } from './module/adapter.ts'
@@ -35,7 +44,7 @@ export { lightingMoods3D } from './modern/post/moods.ts'
 export { ev1003D, referenceEV3D } from './modern/post/meter.ts'
 export type { Water3D } from './modern/water-low/pond.ts'
 export type { HeightFog3D } from './modern/pbr/fog.ts'
-export type { LightArea3D } from './modern/post/meter.ts'
+export type { ExposureArea3D } from './modern/post/meter.ts'
 export { basin3D } from './modern/post/basin.ts'
 export { moodSun3D } from './modern/sky/sky.ts'
 export { filters3D, type Grade3D } from './scene.ts'

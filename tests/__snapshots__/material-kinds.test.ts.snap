@@ -1,0 +1,665 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`material3D upgrades once and exposes a JSON editor schema 1`] = `
+{
+  "$defs": {
+    "__schema0": {
+      "anyOf": [
+        {
+          "type": "string",
+        },
+        {
+          "type": "number",
+        },
+        {
+          "type": "boolean",
+        },
+        {
+          "type": "null",
+        },
+        {
+          "items": {
+            "$ref": "#/$defs/__schema0",
+          },
+          "type": "array",
+        },
+        {
+          "additionalProperties": {
+            "$ref": "#/$defs/__schema0",
+          },
+          "propertyNames": {
+            "type": "string",
+          },
+          "type": "object",
+        },
+      ],
+    },
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "colour": {
+      "pattern": "^#[\\da-fA-F]{6}$",
+      "type": "string",
+      "x-automata": {
+        "control": "colour",
+        "label": "Colour",
+      },
+    },
+    "emissive": {
+      "pattern": "^#[\\da-fA-F]{6}$",
+      "type": "string",
+      "x-automata": {
+        "control": "colour",
+        "label": "Glow",
+      },
+    },
+    "emissiveStrength": {
+      "minimum": 0,
+      "type": "number",
+      "x-automata": {
+        "label": "Emission",
+        "unitless": "Glow multiplier",
+      },
+    },
+    "format": {
+      "const": 1,
+      "type": "number",
+      "x-automata": {
+        "control": "hidden",
+        "label": "Format",
+      },
+    },
+    "id": {
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string",
+      "x-automata": {
+        "label": "Id",
+      },
+    },
+    "kind": {
+      "const": "material3D",
+      "type": "string",
+      "x-automata": {
+        "control": "hidden",
+        "label": "Kind",
+      },
+    },
+    "linearColour": {
+      "items": false,
+      "maxItems": 3,
+      "minItems": 3,
+      "prefixItems": [
+        {
+          "minimum": 0,
+          "type": "number",
+        },
+        {
+          "minimum": 0,
+          "type": "number",
+        },
+        {
+          "minimum": 0,
+          "type": "number",
+        },
+      ],
+      "type": "array",
+      "x-automata": {
+        "control": "vector3D",
+        "label": "Exact colour",
+        "unitless": "Linear RGB",
+      },
+    },
+    "maps": {
+      "additionalProperties": false,
+      "properties": {
+        "colour": {
+          "minLength": 1,
+          "type": "string",
+          "x-automata": {
+            "control": "asset",
+            "label": "Colour",
+            "reference": "image",
+          },
+        },
+        "emissive": {
+          "minLength": 1,
+          "type": "string",
+          "x-automata": {
+            "control": "asset",
+            "label": "Emission",
+            "reference": "image",
+          },
+        },
+        "metallic": {
+          "minLength": 1,
+          "type": "string",
+          "x-automata": {
+            "control": "asset",
+            "label": "Metallic",
+            "reference": "image",
+          },
+        },
+        "normal": {
+          "minLength": 1,
+          "type": "string",
+          "x-automata": {
+            "control": "asset",
+            "label": "Normals",
+            "reference": "image",
+          },
+        },
+        "occlusion": {
+          "minLength": 1,
+          "type": "string",
+          "x-automata": {
+            "control": "asset",
+            "label": "Occlusion",
+            "reference": "image",
+          },
+        },
+        "roughness": {
+          "minLength": 1,
+          "type": "string",
+          "x-automata": {
+            "control": "asset",
+            "label": "Roughness",
+            "reference": "image",
+          },
+        },
+      },
+      "type": "object",
+    },
+    "metallic": {
+      "maximum": 1,
+      "minimum": 0,
+      "type": "number",
+      "x-automata": {
+        "label": "Metallic",
+        "unit": "share",
+      },
+    },
+    "normalStrength": {
+      "minimum": 0,
+      "type": "number",
+      "x-automata": {
+        "label": "Normal strength",
+        "unitless": "Normal map scale",
+      },
+    },
+    "opacity": {
+      "maximum": 1,
+      "minimum": 0,
+      "type": "number",
+      "x-automata": {
+        "label": "Opacity",
+        "unit": "share",
+      },
+    },
+    "params": {
+      "additionalProperties": {
+        "$ref": "#/$defs/__schema0",
+        "x-automata": {
+          "label": "Parameter",
+          "unitless": "Defined by the shader",
+        },
+      },
+      "propertyNames": {
+        "type": "string",
+      },
+      "type": "object",
+    },
+    "physical": {
+      "additionalProperties": false,
+      "properties": {
+        "albedo": {
+          "items": false,
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "minimum": 0,
+              "type": "number",
+            },
+            {
+              "minimum": 0,
+              "type": "number",
+            },
+            {
+              "minimum": 0,
+              "type": "number",
+            },
+          ],
+          "type": "array",
+          "x-automata": {
+            "control": "vector3D",
+            "label": "Albedo",
+            "unitless": "Linear RGB",
+          },
+        },
+        "baked": {
+          "minLength": 1,
+          "type": "string",
+          "x-automata": {
+            "label": "Baked light",
+            "reference": "image",
+          },
+        },
+        "calibration": {
+          "type": "boolean",
+          "x-automata": {
+            "label": "Calibration",
+          },
+        },
+        "directOnly": {
+          "type": "boolean",
+          "x-automata": {
+            "label": "Direct light only",
+          },
+        },
+        "emission": {
+          "minimum": 0,
+          "type": "number",
+          "x-automata": {
+            "label": "Emission",
+            "unitless": "Glow multiplier",
+          },
+        },
+        "normalStrength": {
+          "minimum": 0,
+          "type": "number",
+          "x-automata": {
+            "label": "Normal strength",
+            "unitless": "Normal map scale",
+          },
+        },
+        "referenceRoughness": {
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number",
+          "x-automata": {
+            "label": "Tile roughness",
+            "unit": "share",
+          },
+        },
+        "roughness": {
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number",
+          "x-automata": {
+            "label": "Roughness",
+            "unit": "share",
+          },
+        },
+        "tile": {
+          "enum": [
+            "brick",
+            "plaster",
+            "cobble",
+            "wood",
+            "iron",
+            "brass",
+            "slate",
+            "stone",
+          ],
+          "type": "string",
+          "x-automata": {
+            "label": "Tile",
+          },
+        },
+      },
+      "type": "object",
+    },
+    "repeat": {
+      "items": false,
+      "maxItems": 2,
+      "minItems": 2,
+      "prefixItems": [
+        {
+          "exclusiveMinimum": 0,
+          "type": "number",
+        },
+        {
+          "exclusiveMinimum": 0,
+          "type": "number",
+        },
+      ],
+      "type": "array",
+      "x-automata": {
+        "control": "vector2D",
+        "label": "Repeat",
+        "unitless": "Tiles per metre",
+      },
+    },
+    "retro": {
+      "additionalProperties": false,
+      "properties": {
+        "linearTint": {
+          "items": false,
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "minimum": 0,
+              "type": "number",
+            },
+            {
+              "minimum": 0,
+              "type": "number",
+            },
+            {
+              "minimum": 0,
+              "type": "number",
+            },
+          ],
+          "type": "array",
+          "x-automata": {
+            "control": "vector3D",
+            "label": "Exact tint",
+            "unitless": "Linear RGB",
+          },
+        },
+        "shine": {
+          "minimum": 0,
+          "type": "number",
+          "x-automata": {
+            "label": "Shine",
+            "unitless": "Specular scale",
+          },
+        },
+        "texture": {
+          "enum": [
+            "brick",
+            "plaster",
+            "cobble",
+            "wood",
+            "iron",
+            "brass",
+            "glass",
+            "slate",
+            "stone",
+            "glow",
+            "concrete",
+            "asphalt",
+            "stucco",
+            "tile",
+            "steel",
+            "shutter",
+            "canvas",
+            "fabric",
+            "chrome",
+            "copper",
+            "rubber",
+            "enamel",
+          ],
+          "type": "string",
+          "x-automata": {
+            "label": "Texture",
+          },
+        },
+        "tint": {
+          "pattern": "^#[\\da-fA-F]{6}$",
+          "type": "string",
+          "x-automata": {
+            "control": "colour",
+            "label": "Tint",
+          },
+        },
+      },
+      "type": "object",
+    },
+    "roughness": {
+      "maximum": 1,
+      "minimum": 0,
+      "type": "number",
+      "x-automata": {
+        "label": "Roughness",
+        "unit": "share",
+      },
+    },
+    "shader": {
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string",
+      "x-automata": {
+        "label": "Shader",
+        "reference": "shader",
+      },
+    },
+    "uid": {
+      "pattern": "^uid:\\/\\/[0-9a-f][0-9a-v]{12}$",
+      "type": "string",
+      "x-automata": {
+        "control": "hidden",
+        "label": "Lasting name",
+      },
+    },
+  },
+  "required": [
+    "format",
+    "id",
+    "kind",
+    "colour",
+    "roughness",
+    "metallic",
+    "emissive",
+    "normalStrength",
+    "opacity",
+    "repeat",
+    "maps",
+  ],
+  "type": "object",
+}
+`;
+
+exports[`shader upgrades once and exposes a JSON editor schema 1`] = `
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "fields": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "pattern": "^[a-z][a-z0-9-]*$",
+            "type": "string",
+            "x-automata": {
+              "label": "Id",
+            },
+          },
+          "label": {
+            "minLength": 1,
+            "type": "string",
+            "x-automata": {
+              "label": "Label",
+            },
+          },
+          "max": {
+            "type": "number",
+            "x-automata": {
+              "label": "Maximum",
+              "unitless": "Defined by the field",
+            },
+          },
+          "min": {
+            "type": "number",
+            "x-automata": {
+              "label": "Minimum",
+              "unitless": "Defined by the field",
+            },
+          },
+          "per": {
+            "enum": [
+              "material",
+              "instance",
+            ],
+            "type": "string",
+            "x-automata": {
+              "label": "Set per",
+            },
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "number",
+              },
+              {
+                "type": "string",
+              },
+              {
+                "items": false,
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "type": "number",
+                  },
+                  {
+                    "type": "number",
+                  },
+                ],
+                "type": "array",
+              },
+              {
+                "items": false,
+                "maxItems": 3,
+                "minItems": 3,
+                "prefixItems": [
+                  {
+                    "type": "number",
+                  },
+                  {
+                    "type": "number",
+                  },
+                  {
+                    "type": "number",
+                  },
+                ],
+                "type": "array",
+              },
+            ],
+            "x-automata": {
+              "label": "Initial value",
+              "unitless": "Defined by the field",
+            },
+          },
+          "type": {
+            "enum": [
+              "number",
+              "colour",
+              "vector2D",
+              "vector3D",
+              "image",
+            ],
+            "type": "string",
+            "x-automata": {
+              "label": "Type",
+            },
+          },
+          "unit": {
+            "enum": [
+              "metre",
+              "centimetre",
+              "millimetre",
+              "pixel",
+              "tile",
+              "degree",
+              "second",
+              "millisecond",
+              "tick",
+              "frame",
+              "hour",
+              "percent",
+              "share",
+              "count",
+              "lumen",
+              "lux",
+              "kelvin",
+              "decibel",
+              "hertz",
+              "kilogram",
+              "newton",
+              "megabyte",
+              "metrePerSecond",
+              "metrePerSecondSquared",
+              "pixelPerSecond",
+              "pixelPerSecondSquared",
+              "degreePerSecond",
+              "perSecond",
+            ],
+            "type": "string",
+            "x-automata": {
+              "label": "Unit",
+            },
+          },
+        },
+        "required": [
+          "id",
+          "label",
+          "type",
+          "start",
+        ],
+        "type": "object",
+      },
+      "type": "array",
+    },
+    "format": {
+      "const": 1,
+      "type": "number",
+      "x-automata": {
+        "control": "hidden",
+        "label": "Format",
+      },
+    },
+    "id": {
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string",
+      "x-automata": {
+        "label": "Id",
+      },
+    },
+    "kind": {
+      "const": "shader",
+      "type": "string",
+      "x-automata": {
+        "control": "hidden",
+        "label": "Kind",
+      },
+    },
+    "source": {
+      "minLength": 1,
+      "type": "string",
+      "x-automata": {
+        "label": "TSL module",
+      },
+    },
+    "uid": {
+      "pattern": "^uid:\\/\\/[0-9a-f][0-9a-v]{12}$",
+      "type": "string",
+      "x-automata": {
+        "control": "hidden",
+        "label": "Lasting name",
+      },
+    },
+    "use": {
+      "enum": [
+        "material",
+        "filter",
+      ],
+      "type": "string",
+      "x-automata": {
+        "label": "Use",
+      },
+    },
+  },
+  "required": [
+    "format",
+    "id",
+    "kind",
+    "use",
+    "source",
+    "fields",
+  ],
+  "type": "object",
+}
+`;

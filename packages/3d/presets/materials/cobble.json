@@ -1,0 +1,23 @@
+{
+  "format": 1,
+  "id": "cobble",
+  "uid": "uid://8v0oj3edabpc9",
+  "kind": "material3D",
+  "colour": "#737577",
+  "linearColour": [0.45, 0.46, 0.465],
+  "roughness": 0.76,
+  "metallic": 0,
+  "emissive": "#000000",
+  "normalStrength": 0.58,
+  "opacity": 1,
+  "repeat": [0.6289308176100629, 0.7751937984496123],
+  "maps": {},
+  "retro": {
+    "texture": "cobble"
+  },
+  "physical": {
+    "albedo": [0.32, 0.3, 0.27],
+    "normalStrength": 0.86,
+    "tile": "cobble"
+  }
+}

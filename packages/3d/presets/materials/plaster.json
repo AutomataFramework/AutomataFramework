@@ -1,0 +1,24 @@
+{
+  "format": 1,
+  "id": "plaster",
+  "uid": "uid://6lmd1ekmltd1v",
+  "kind": "material3D",
+  "colour": "#d6c29e",
+  "linearColour": [0.84, 0.76, 0.62],
+  "roughness": 0.91,
+  "metallic": 0,
+  "emissive": "#000000",
+  "normalStrength": 0.12,
+  "opacity": 1,
+  "repeat": [1, 1],
+  "maps": {},
+  "retro": {
+    "texture": "plaster"
+  },
+  "physical": {
+    "albedo": [0.84, 0.74, 0.58],
+    "roughness": 0.78,
+    "normalStrength": 0.3,
+    "tile": "plaster"
+  }
+}

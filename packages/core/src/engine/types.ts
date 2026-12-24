@@ -180,6 +180,7 @@ export type Systems<GameState = unknown> = LegacySystems<GameState, Simulation<G
   onDraw?: SystemList<DrawSystem>
 }
 export type Module = {
+  readonly offers?: { readonly shaders?: readonly string[] }
   readonly name: string
   readonly needs?: readonly string[]
   build(engine: Engine): void

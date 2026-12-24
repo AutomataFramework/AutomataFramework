@@ -1,0 +1,23 @@
+{
+  "format": 1,
+  "id": "steel",
+  "uid": "uid://ash6vrsdga4an",
+  "kind": "material3D",
+  "colour": "#78828c",
+  "linearColour": [0.47, 0.51, 0.55],
+  "roughness": 0.32,
+  "metallic": 0,
+  "emissive": "#000000",
+  "normalStrength": 0.13,
+  "opacity": 1,
+  "repeat": [1, 1],
+  "maps": {},
+  "retro": {
+    "texture": "steel"
+  },
+  "physical": {
+    "albedo": [0.43, 0.42, 0.38],
+    "roughness": 0.85,
+    "normalStrength": 0.3
+  }
+}

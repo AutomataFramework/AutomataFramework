@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "id": "ink",
+  "uid": "uid://e9vur35pgsqsf",
+  "kind": "shader",
+  "use": "material",
+  "source": "studio/ink",
+  "fields": [
+    {
+      "id": "ink",
+      "label": "Ink",
+      "type": "colour",
+      "start": "#336699"
+    },
+    {
+      "id": "strength",
+      "label": "Strength",
+      "type": "number",
+      "unit": "share",
+      "start": 0.5,
+      "min": 0,
+      "max": 1
+    }
+  ]
+}

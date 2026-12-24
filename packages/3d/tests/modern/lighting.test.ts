@@ -6,7 +6,7 @@ import { skyCubes3D } from '../../src/modern/sky/cube.ts'
 import { intersects3D } from '../../src/modern/lights/bounds.ts'
 import { moodSun3D, sunlight3D, sky3D, skyClear3D } from '../../src/modern/sky/sky.ts'
 import { filmData3D, moods3D } from '../../src/modern/post/grade.ts'
-import { directionalEnergy3D } from '../../src/modern/sky/energy.ts'
+import { directionalEnergy3D } from '../../src/materials/energy.ts'
 import { cascade3D, pointView3D } from '../../src/modern/lights/matrices.ts'
 import type { Command3D } from '../../src/modern/pbr/vertices.ts'
 const environment3D = skyCubes3D({})

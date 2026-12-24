@@ -1,6 +1,6 @@
 import type { FrameView, QualityLevel } from '@automataframework/core'
 import type { RenderOwner, RenderTexture, ShaderNode } from '@automataframework/core/render'
-import type { Scene } from 'three/webgpu'
+import type { Scene, Lighting } from 'three/webgpu'
 import type { DrawList3D } from '../draw/list.ts'
 import type { CameraView3D } from '../stage/frame.ts'
 
@@ -43,6 +43,7 @@ export type ScenePass3D = {
   readonly name: string
   /** A prepared scene for a look with its own materials. Otherwise the pass draws the frame batches. */
   readonly scene?: Scene
+  readonly lighting?: Lighting
   readonly into?: RenderTexture
   readonly colour?: string
   readonly depth?: string

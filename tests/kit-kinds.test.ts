@@ -1,15 +1,20 @@
 import { expect, test } from 'bun:test'
 import { readdirSync, readFileSync } from 'node:fs'
 import {
+  applyTransaction,
   canonicalFiles,
+  canonicalize,
   checkFile,
   checkProject,
   contentValue,
+  coreKinds,
   firstUid,
   loadGame,
   projectKinds,
   readContent,
   referenceGraph,
+  renameOps,
+  repairOps,
   upgradeFiles,
   writeContent,
   type Json,
@@ -88,10 +93,36 @@ test('all 21 packaged kits are canonical and compile from either form', () => {
       body: JSON.parse(JSON.stringify(body, (key, value) => (key === 'id' ? undefined : value))),
     }
     const others = kits.filter((item) => item.id !== id)
+    const entry = { id, kind: 'blueprint3D', path: blueprint3D.path.replace('{id}', id) }
+    const files = { 'automata.json': { ...manifest, content: [entry] }, [entry.path]: raw }
+    const upgraded = upgradeFiles(files, contentKinds)[entry.path]
+    expect(readContent(blueprint3D, upgraded)).toEqual({ ok: true, value: kit })
     expect(compileBlueprint3D(kit, 2, {}, others)).toEqual(compileBlueprint3D(raw, 2, {}, others))
     expect(blueprintSchema3D.safeParse({ ...kit, format: 2 }).success).toBe(false)
   }
 })
+
+for (const raw of [
+  { body: 'corrupt' },
+  { id: 'rail', body: 'text' },
+  { id: 'rail', parameters: null, body: [] },
+  { id: 'rail', parameters: [], body: [] },
+  { id: 'rail', parameters: {}, body: 'text' },
+  { id: 42, parameters: {}, body: [] },
+]) {
+  test('a malformed record keeps its missing blueprint envelope errors: ' + JSON.stringify(raw), () => {
+    const entry = { id: 'rail', kind: 'blueprint3D', path: 'content/kits/rail.json' }
+    const read = readContent(blueprint3D, raw)
+    const checked = checkFile(JSON.stringify(raw), entry, sceneKinds3D)
+    if (read.ok || checked.ok) throw Error('Accepted a malformed kit')
+    expect(read.problems.map(({ path }) => path)).toEqual(expect.arrayContaining([['format'], ['kind']]))
+    expect(checked.problems.map(({ message }) => message)).toEqual(
+      expect.arrayContaining(['"format" is missing.', '"kind" is missing.']),
+    )
+    const files = { 'automata.json': { ...manifest, content: [entry] }, [entry.path]: raw }
+    expect(upgradeFiles(files, contentKinds)[entry.path]).toBeUndefined()
+  })
+}
 
 test('a nested kit reference survives import and points at the exact branch', () => {
   const raw = {
@@ -125,6 +156,56 @@ test('a prop links its model and each material slot and checks its collider and 
     { sockets: [{ ...prop.sockets[0], rotation3D: { x: 0, y: 0, z: 0, w: 0 } }] },
   ])
     expect(readContent(sceneKinds3D.prop3D, { ...prop, ...change }).ok).toBe(false)
+})
+
+function soundProject(id: string, asset: string) {
+  const sound = JSON.parse(example('sound'))
+  const path = 'content/harbour-wind.json'
+  const content = [{ kind: 'sound', id: sound.id, uid: sound.uid, path }]
+  const assets = [{ kind: 'sound', id: asset, uid: firstUid('sound', 'recording'), path: 'wind.wav' }]
+  const game = canonicalize(coreKinds.manifest, { ...manifest, uid: firstUid('manifest', 'game'), content, assets })
+  return new Map<string, Json>([
+    ['automata.json', game],
+    [path, { ...sound, id, file: asset }],
+  ])
+}
+
+function applySoundEdit(files: Map<string, Json>, plan: ReturnType<typeof renameOps>) {
+  if (!plan.ok) throw Error(JSON.stringify(plan.problems))
+  const edit = { id: 'edit', author: 'test', label: 'Rename sound', base: 0, ops: plan.value }
+  const result = applyTransaction(files, edit, kinds)
+  if (!result.ok) throw Error(JSON.stringify(result.conflicts))
+  expect(checkProject(result.files, kinds)).toEqual([])
+  return result.files
+}
+
+test('repairing a hand-renamed sound leaves the recording at the old id', () => {
+  const files = soundProject('gale', 'harbour-wind')
+  const after = applySoundEdit(files, repairOps(files, referenceGraph(files, kinds)))
+  expect(after.get('content/gale.json')).toMatchObject({ id: 'gale', file: 'harbour-wind' })
+})
+
+for (const asset of ['harbour-wind', 'sea-breeze']) {
+  test('renaming the recording ' + asset + ' updates the sound file and keeps its id', () => {
+    const files = soundProject('harbour-wind', asset)
+    const after = applySoundEdit(files, renameOps(files, referenceGraph(files, kinds), 'sound', asset, 'gust'))
+    expect(after.get('content/harbour-wind.json')).toMatchObject({ id: 'harbour-wind', file: 'gust' })
+    expect(after.get('automata.json')).toMatchObject({ assets: [{ id: 'gust' }] })
+  })
+}
+
+test('renaming a sound with a distinct recording moves only the content file', () => {
+  const files = soundProject('harbour-wind', 'sea-breeze')
+  const after = applySoundEdit(files, renameOps(files, referenceGraph(files, kinds), 'sound', 'harbour-wind', 'gale'))
+  expect(after.get('content/gale.json')).toMatchObject({ id: 'gale', file: 'sea-breeze' })
+})
+
+test('a content rename leaves an unresolved recording reference alone', () => {
+  const files = soundProject('harbour-wind', 'harbour-wind')
+  files.delete('automata.json')
+  const plan = renameOps(files, referenceGraph(files, kinds), 'sound', 'harbour-wind', 'gale')
+  if (!plan.ok) throw Error(JSON.stringify(plan.problems))
+  expect(plan.value).not.toContainEqual(expect.objectContaining({ path: ['file'] }))
 })
 
 test('a sound needs an audio asset even when a content file has the same id', async () => {

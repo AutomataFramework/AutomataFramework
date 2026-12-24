@@ -1,6 +1,7 @@
 import { mat3, uvec4 } from 'three/tsl'
 import type { Node, UniformArrayNode } from 'three/webgpu'
-import { evaluate, drawScreen, withOwner, type Api } from '../../../../core/tests/lib/shader-fixture.ts'
+import { drawGraphScreen as drawScreen } from '../render-graph/reference.ts'
+import { evaluate, withOwner, type Api } from '../../../../core/tests/lib/shader-fixture.ts'
 import { bayerThreshold } from '../../../src/shaders/shared/bayer.ts'
 import { clipDepth } from '../../../src/shaders/shared/fade.ts'
 import { retroLight, studioLight } from '../../../src/shaders/shared/light.ts'

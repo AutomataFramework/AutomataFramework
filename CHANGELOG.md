@@ -7,7 +7,14 @@
 - Describe a model, material slots, a collider and sockets in a `prop3D` file. A `sound` file links a recording to gain, pitch spread, distance, bus and loop settings.
 - All 21 kits now use `blueprint3D` format 1. Run `automata check --write` to upgrade listed kits. Existing blueprint objects still compile.
 
-<!-- Public API: b0e728deb93a75df1af82a64df74a4906f2b878a24ce6c08ea7bcf45360b677d -->
+<!-- Public API: 0c92e17c0de1d7ccc6db38801146e55d0ed7b47f2d6d00ed759068f400c0c98a -->
+
+### A-23 · Executable render graph on RenderOwner
+
+- Build a 3D render graph with named scene, compute and screen passes. Inspect each pass’s draw counts and timings or draw a view into a supplied texture. Games still use their existing pipelines.
+- Figure textures now respect clamp and repeat settings. Empty figure records keep a valid texture size.
+
+<!-- Public API: 54268c0ca393548214391f40fd4763173595852fc8d936774338ba0974ae4d5d -->
 
 ### A-17 · Character kinds and translation checks
 

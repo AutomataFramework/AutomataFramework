@@ -155,8 +155,10 @@ async function dressed({ draw, hardware, lighting }: Fixture) {
   }
 }
 
-export function sharedFigures(api: Api, bytes: string, hardware: boolean) {
+export function sharedFigures(api: Api, bytes: string, renderer: string) {
   return withOwner(api, async (owner) => {
+    const name = owner.gpu.api === 'webgl2' ? renderer : owner.gpu.name
+    const hardware = !name.toLowerCase().includes('swiftshader')
     const fixture = { draw: figurePass(owner, width, height), hardware, lighting: looks(owner) }
     return {
       backend: owner.gpu.api,

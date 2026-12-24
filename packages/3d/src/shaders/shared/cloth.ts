@@ -11,7 +11,7 @@ export const clothOffset = (read: Records, particles: Row, influence: Row) => {
 export const clothInputs: readonly ShaderInput[] = [
   { name: 'cloth', type: 'texture', feature: 'CLOTH' },
   { name: 'offsets', type: 'texture', feature: 'CLOTH' },
-]
+] as const
 
 /** A finished panel has two records per point, particle indices followed by their weights. */
 export function panelOffset(input: ShaderContext['input'], splat: boolean) {

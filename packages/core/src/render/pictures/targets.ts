@@ -27,6 +27,7 @@ export function targetGroups(renderer: WebGPURenderer) {
     target.dispose()
   }
   const groups = new Map<string, { target: RenderTarget; parts: readonly GpuTexture[] }>()
+  const initialized = new WeakSet<GpuTexture>()
   const numbers = new WeakMap<GpuTexture, number>()
   let next = 0
   const numberOf = (texture: GpuTexture) => {
@@ -56,6 +57,15 @@ export function targetGroups(renderer: WebGPURenderer) {
       )
       // For a target of an unknown size the library makes every picture again, and what was drawn before is lost.
       Object.assign(library.get(target), { width, height, sampleCount: 1 })
+      // r188 otherwise clears shared depth the first time a second framebuffer loads it without colour clears.
+      if (depth)
+        Object.defineProperty(library.get(target), 'depthInitialized', {
+          get: () => initialized.has(depth),
+          set: (ready: boolean) => {
+            if (ready) initialized.add(depth)
+            else initialized.delete(depth)
+          },
+        })
       groups.set(key, { target, parts })
       return target
     },
@@ -112,14 +122,16 @@ export function targetSet(make: Make, frame: () => number): TargetSet {
       turn(target)
       const { format, scale = 1, storage } = target.options
       target.now ??= make(name, {
-        width: Math.max(1, Math.round(width * scale)),
-        height: Math.max(1, Math.round(height * scale)),
+        width: target.options.size?.width ?? Math.max(1, Math.round(width * scale)),
+        height: target.options.size?.height ?? Math.max(1, Math.round(height * scale)),
         format,
+        filter: target.options.filter ?? 'nearest',
         use: storage ? ['read', 'storage'] : ['read', 'target'],
       })
       target.drawnAt = frame()
       return target.now
     },
+    hasHistory: (name) => !!find(name).options.history,
     previous(name) {
       const target = find(name)
       turn(target)

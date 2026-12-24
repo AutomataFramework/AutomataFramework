@@ -78,6 +78,11 @@ function targetNodes(files: ContentFiles, nodes: readonly ReferenceNode[]) {
   })
 }
 
+// A sound file can share its id with a recording. Only the manifest asset supplies the recording.
+export function isReferenceTarget(node: ReferenceNode) {
+  return node.kind !== 'sound' || node.path[0] === 'assets'
+}
+
 export function referenceGraph(
   files: ContentFiles,
   kinds: ReadonlyMap<string, ContentKind>,
@@ -105,10 +110,9 @@ export function referenceGraph(
     index,
   } of rows(files, 'assets'))
     nodes.push({ kind, id, file: 'automata.json', path: ['assets', index, 'id'] })
-  // A sound file can have the same name as its audio asset. Only a manifest asset can supply the recording.
   const targets = new Set(
     targetNodes(files, nodes)
-      .filter((node) => node.kind !== 'sound' || node.path[0] === 'assets')
+      .filter(isReferenceTarget)
       .map((node) => node.kind + '/' + node.id),
   )
   const edges = links.map(({ file, path, kind, id }) => ({ file, path, kind, id, found: targets.has(kind + '/' + id) }))

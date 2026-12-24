@@ -6,7 +6,7 @@ import { newUid, type ResourceUID } from '../fields/uid.ts'
 import { envelopeSchema } from '../kinds/manifest.ts'
 import type { ContentProblem } from '../kinds/problems.ts'
 import { fail, ok, type Result } from '../lib/result.ts'
-import { fileKind, rows, type ReferenceGraph, type ReferenceNode } from '../references/graph.ts'
+import { fileKind, isReferenceTarget, rows, type ReferenceGraph, type ReferenceNode } from '../references/graph.ts'
 
 export type Assets = ReadonlyMap<string, { readonly bytes: number; readonly sha256?: Sha256 }>
 export type UidIndex = {
@@ -55,10 +55,12 @@ function references(
   files: ContentFiles,
   graph: ReferenceGraph,
   ops: AtomicOp[],
-  kind: string,
+  node: ReferenceNode,
   from: string,
   to: string,
 ) {
+  if (!isReferenceTarget(node)) return
+  const { kind } = node
   for (const edge of graph.edges) {
     if (edge.kind !== kind || edge.id !== from) continue
     const old = valueAt(files.get(edge.file), edge.path)
@@ -94,8 +96,9 @@ function reservedKeys(files: ContentFiles) {
 
 export function renameOps(files: ContentFiles, graph: ReferenceGraph, kind: string, from: string, to: string): Plan {
   const matches = graph.nodes.filter((node) => node.kind === kind && node.id === from)
-  const node = matches[0]
-  if (!node || matches.length !== 1) return refused(manifest, `Expected one ${kind} named "${from}".`)
+  const candidates = matches.length === 1 ? matches : matches.filter(isReferenceTarget)
+  const node = candidates[0]
+  if (!node || candidates.length !== 1) return refused(manifest, `Expected one ${kind} named "${from}".`)
   const { file, path } = node
   if (valueAt(files.get(file), path) !== from) return refused(file, 'The id has changed. Read the project again.')
   if (!valid(to)) return refused(file, `"${to}" is not a valid id.`)
@@ -105,7 +108,7 @@ export function renameOps(files: ContentFiles, graph: ReferenceGraph, kind: stri
   const key = keyAfter(file, from, to)
   if (key !== file && reservedKeys(files).has(folded(key))) return refused(file, `${key} is taken.`)
   const ops: AtomicOp[] = []
-  const problem = references(files, graph, ops, kind, from, to)
+  const problem = references(files, graph, ops, node, from, to)
   if (problem) return problem
   put(files, ops, file, path, to)
   if (file === manifest && path[0] === 'assets' && files.has(settingsKey(from))) {
@@ -210,7 +213,7 @@ export function repairOps(files: ContentFiles, graph: ReferenceGraph, _assets?: 
       )
         return refused(file, `Cannot safely rename "${old}" to "${id}".`)
       if (!copied) {
-        const problem = references(files, graph, ops, kind, old, id)
+        const problem = references(files, graph, ops, node, old, id)
         if (problem) return problem
       }
       key = keyAfter(file, old, id)

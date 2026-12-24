@@ -1,0 +1,109 @@
+import type * as Tiers from './tiers.ts'
+import { readFileSync } from 'node:fs'
+import { expect, test } from '@playwright/test'
+import { openRenderPage, renderLaunchOptions, run } from '../../../../core/tests/lib/render-page.ts'
+import type * as Candidates from './candidates.ts'
+test.use({ launchOptions: renderLaunchOptions() })
+test('A-23 candidate pictures agree on WebGPU and WebGL2', async ({ page }) => {
+  test.setTimeout(180000)
+  const errors = await openRenderPage(page, new URL('./candidates.ts', import.meta.url))
+  const webgpu = await run<typeof Candidates, 'effects'>(page, 'effects', 'webgpu')
+  const webgl2 = await run<typeof Candidates, 'effects'>(page, 'effects', 'webgl2')
+  expect(errors).toEqual([])
+  expect(webgpu.api).toBe('webgpu')
+  expect(webgl2.api).toBe('webgl2')
+  for (const result of [webgpu, webgl2]) {
+    test.info().annotations.push({ type: 'GPU', description: result.gpu })
+    for (const line of result.trace) {
+      expect(line.passes, line.node).toBe(1)
+      expect(line.draws, line.node).toBeGreaterThan(0)
+    }
+  }
+  for (const [name, pixels] of Object.entries(webgpu.pictures)) {
+    const second = webgl2.pictures[name]!
+    expect(second.length).toBe(pixels.length)
+    const error = Math.max(...pixels.map((value, i) => Math.abs(value - second[i]!)))
+    expect.soft(error, name).toBeLessThanOrEqual(1)
+    expect.soft(new Set(pixels.filter((_, i) => i % 4 === 0)).size, name).toBeGreaterThan(1)
+  }
+})
+
+const { frames } = JSON.parse(readFileSync('tests/characterization/frames.snap', 'utf8')) as {
+  frames: Record<string, { passes: string[] }>
+}
+for (const api of ['webgpu', 'webgl2'] as const)
+  test(api + ' A-23 executes the recorded Modern passes on every tier', async ({ page }) => {
+    test.setTimeout(300000)
+    const errors = await openRenderPage(page, new URL('./tiers.ts', import.meta.url))
+    const { results, options } = await run<typeof Tiers, 'tiers'>(page, 'tiers', api)
+    expect(errors.slice(0, 3)).toEqual([])
+    for (const { change, names, widths, format, meter } of options) {
+      expect(widths, change).toEqual(Array(3).fill(change === 'disabled' ? 0 : change === 'full' ? 64 : 32))
+      expect(names.includes('temporal-aa'), change).toBe(!['withoutAA', 'fast'].includes(change))
+      expect(format, change).toBe(change === 'ldr' ? 'rgba8unorm' : 'rgba16float')
+      const levels = change === 'noBloom' ? 0 : change === 'oneLevel' ? 1 : change === 'sixLevels' ? 6 : 4
+      for (const side of ['down', 'up'])
+        expect(
+          names.filter((name) => name.startsWith('bloom-' + side)),
+          change,
+        ).toHaveLength(levels)
+      const histogram = api === 'webgpu' && levels > 0 && change !== 'unmetered'
+      expect(meter, change).toBe(change === 'reduction' ? 'exposure' : histogram ? 'bloom-up-1' : undefined)
+    }
+    for (const { tier, library, names, rows, picked, visible, ao } of results) {
+      const recorded = frames[api + '/modern/' + tier]!.passes
+      const actual = names.map((name) =>
+        name.startsWith('shadow-') ? 'render shadow' : name === 'light-clusters' ? 'compute ' + name : 'render ' + name,
+      )
+      if (api === 'webgpu') {
+        expect(actual).toEqual(recorded)
+        const cascades = ['low', 'medium', 'high', 'ultra'].indexOf(tier) + 1
+        const shadows = Array.from({ length: cascades }, (_, index) => 'shadow-cascade-' + (index + 1))
+        if (cascades >= 3) shadows.push('shadow-local-1')
+        expect(names.filter((name) => name.startsWith('shadow-'))).toEqual(shadows)
+      } else {
+        // GL recorded shader pairs for the two casters, two forward draws and one presentation triangle.
+        expect(recorded).toEqual(frames['webgl2/modern/low']!.passes)
+        expect(recorded.map((line) => line.slice(0, 6))).toEqual(['c7acf5', 'd0b7b2', '7eac49', 'e6a7b0', 'b39a2a'])
+        expect(names).toEqual(['shadow-cascade-1', 'forward', 'present'])
+      }
+      expect(picked, tier).toBe(true)
+      expect(visible, tier).toBe(true)
+      expect(ao).toBe(api === 'webgl2' ? 0 : tier === 'ultra' ? 64 : tier === 'high' ? 32 : 0)
+      if (library) expect(rows).toEqual(results.find((item) => item.tier === tier && !item.library)!.rows)
+    }
+  })
+
+import type * as Scene from './scene.ts'
+for (const api of ['webgpu', 'webgl2'] as const)
+  test(api + ' A-23 exact grids, shared attachments, pane, validation and trace', async ({ page }) => {
+    const errors = await openRenderPage(page, new URL('./scene.ts', import.meta.url))
+    const result = await run<typeof Scene, 'scene'>(page, 'scene', api)
+    expect(errors).toEqual([])
+    expect(result.history).toEqual([51, 102, 51])
+    expect(result.count).toBe(2701)
+    expect(result.builds).toBe(1)
+    expect(result.updates).toBe(2)
+    const lifecycle = ['resize 2x1', 'shutdown', 'solid destroyed']
+    if (api === 'webgl2') lifecycle.push('particles destroyed')
+    expect(result.lifecycle).toEqual(lifecycle)
+    expect(result.colour).toEqual([255, 0, 0, 255, 0, 0, 255, 255])
+    expect(result.pixels).toEqual([255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255])
+    expect(result.ids).toEqual([513, 513])
+    expect(result.depth[0]).toBeCloseTo(0.4, 6)
+    expect(result.depth[1]).toBeCloseTo(0.2, 6)
+    expect(result.forbidden).toContain('owner')
+    expect(result.badInput).toContain('unknown')
+    expect(result.badHistory).toContain('history')
+    expect(result.skipped).toBe(true)
+    if (api === 'webgl2') {
+      expect(result.required).toContain('particles')
+      expect(result.trace[0]).toMatchObject({ node: 'particles', skipped: true, passes: 0, draws: 0, triangles: 0 })
+    }
+    for (const line of result.trace.slice(-2)) {
+      expect(line).toMatchObject({ skipped: false, passes: 1, draws: 1, triangles: 1 })
+      expect(line.cpuMilliseconds).toBe(1)
+      if (result.timing) expect(line.gpuMilliseconds).toBeGreaterThanOrEqual(0)
+      else expect(line.gpuMilliseconds).toBeUndefined()
+    }
+  })

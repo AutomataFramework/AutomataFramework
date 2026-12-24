@@ -1,10 +1,14 @@
-import type { SimulationHost } from '@automataframework/core'
+import type { SimulationHost, Projection } from '@automataframework/core'
 import { isFigureBatch3D, type DrawList3D, type Shot3D } from '../draw/list.ts'
 import { draws } from '../figure-draw/submit.ts'
 import { updateFigure3D } from '../figure-draw/api.ts'
 
-export type CameraView3D = Shot3D
-export type FrameDraws3D = { readonly camera: CameraView3D; readonly figures: readonly FigureDraw3D[] }
+export type CameraView3D = Readonly<Omit<Shot3D, 'fieldOfView' | 'near' | 'far'>> & {
+  readonly projection: Projection
+  readonly near: number
+  readonly far: number
+}
+export type FrameDraws3D = { readonly camera: Shot3D; readonly figures: readonly FigureDraw3D[] }
 export type FigureDraw3D = {
   readonly figure: string
   readonly layer: number

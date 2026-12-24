@@ -97,8 +97,8 @@ export function makeTexture(
     generateMipmaps: false,
     magFilter: filters[filter][0],
     minFilter: filters[filter][mipLevels > 1 ? 1 : 0],
-    wrapS: wraps[wrap],
-    wrapT: wraps[wrap],
+    wrapS: wraps[description.wrapS ?? wrap],
+    wrapT: wraps[description.wrapT ?? wrap],
     flipY: false,
     unpackAlignment: 1,
   })

@@ -11,13 +11,13 @@ import {
   uint,
   vec2,
 } from 'three/tsl'
-import type { BufferAttribute, Texture } from 'three/webgpu'
+import type { BufferAttribute, Texture, TextureNode } from 'three/webgpu'
 import { downsample, exposure, logLight } from '../meter/bloom.ts'
 
 // Count the unfiltered first bloom level. Resolution runs in a separate dispatch so all bins are complete.
-export function countLight(image: Texture, bins: BufferAttribute, width: number, height: number) {
+export function countLight(image: Texture | TextureNode, bins: BufferAttribute, width: number, height: number) {
   const counts = storage(bins, 'uint').toAtomic()
-  const source = texture(image)
+  const source = 'isTexture' in image ? texture(image) : image
   return Fn(() => {
     const index = int(instanceIndex)
     const uv = vec2(float(index.mod(width)), float(index.div(width)))

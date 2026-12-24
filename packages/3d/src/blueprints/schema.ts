@@ -136,7 +136,15 @@ export const blueprint3D = kind({
   path: 'content/kits/{id}.json',
   schema,
   fromLegacy(file) {
-    if (!file || typeof file !== 'object' || 'format' in file || 'kind' in file || !('body' in file)) return file
+    if (
+      !z.util.isPlainObject(file) ||
+      'format' in file ||
+      'kind' in file ||
+      typeof file.id !== 'string' ||
+      !z.util.isObject(file.parameters) ||
+      !Array.isArray(file.body)
+    )
+      return file
     return { format: 1, kind: 'blueprint3D', ...file, body: nameNodes(file.body) }
   },
 })

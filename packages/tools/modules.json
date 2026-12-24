@@ -6,6 +6,7 @@
   "check-content",
   "check-game",
   "export",
+  "edit",
   "play-commands",
   "commands"
 ]

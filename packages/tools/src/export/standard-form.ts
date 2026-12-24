@@ -4,7 +4,7 @@ import { type Problem, canonicalFiles, parseJson } from '@automataframework/core
 import type { KindMap } from '../check-models/read-model.ts'
 
 /** The text of `automata.json` and of each file and kind that it lists, by path. A file that is not there is left out. */
-function gameTexts(folder: string): Record<string, string> {
+export function gameTexts(folder: string): Record<string, string> {
   const texts: Record<string, string> = {}
   function read(path: unknown): void {
     if (typeof path !== 'string') return

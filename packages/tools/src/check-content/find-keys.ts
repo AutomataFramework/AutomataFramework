@@ -20,7 +20,7 @@ export function findKeys(text: string): { line: number; kind: string }[] {
 
 // The game's own ignore file keeps these out of GitHub, so the scan leaves them alone too.
 const skipped = (name: string): boolean =>
-  ['node_modules', '.git', 'dist'].includes(name) || name.startsWith('.env') || /\.(pem|key)$/.test(name)
+  ['node_modules', '.git', '.automata', 'dist'].includes(name) || name.startsWith('.env') || /\.(pem|key)$/.test(name)
 
 /** Every key-looking line in the files a game would put on GitHub. */
 export function scanFolder(root: string, dir = root): KeyHit[] {

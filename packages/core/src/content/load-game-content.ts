@@ -8,7 +8,13 @@ import { readContent } from '../content-set/read.ts'
 import { type ContentSet, type DeepReadonly, type Snapshot, snapshotOf, swapContent } from '../content-set/snapshot.ts'
 import { type Extension, type LinkCheck, extensionProblems, kindsOf, type Path } from '../kinds/extensions.ts'
 import { parseJson } from '../kinds/locate.ts'
-import { type LoadedManifest, envelopeSchema, loadedManifest, manifestKind } from '../kinds/manifest.ts'
+import {
+  type CheckedManifest,
+  type LoadedManifest,
+  envelopeSchema,
+  loadedManifest,
+  manifestKind,
+} from '../kinds/manifest.ts'
 import { atLine, problem } from '../kinds/problems.ts'
 import { notReadable, sayAll } from '../kinds/say.ts'
 
@@ -28,7 +34,9 @@ export type LoadOptions = {
 export type Entry = LoadedManifest['content'][number]
 
 /** What one game has loaded, kept in its context, so two games on one page each read and check their own. */
-type Loaded = Content & {
+export type Loaded = Content & {
+  /** The manifest without what `loadedManifest` fills in, so an edit sees which settings the file has. */
+  written: CheckedManifest
   current: Snapshot
   links: readonly LinkCheck[]
   kinds: Registry
@@ -124,6 +132,7 @@ async function readEntry(
 }
 
 type ReadManifest = {
+  written: CheckedManifest
   manifest: LoadedManifest
   lineOf(path: Path): number
   /** The line that names one of the game's own kinds, also in format 1, which listed them. */
@@ -147,7 +156,7 @@ async function readManifest(read: Read): Promise<Result<ReadManifest>> {
     if (!Array.isArray(kinds)) return lineOf(['kinds', name])
     return lineOf(['kinds', kinds.findIndex((row) => row.kind === name), field])
   }
-  return ok({ manifest: loadedManifest(checked.value), lineOf, kindLine })
+  return ok({ written: checked.value, manifest: loadedManifest(checked.value), lineOf, kindLine })
 }
 
 /** The mistakes in `automata.json`'s list that no file needs to be read to see. */
@@ -228,7 +237,7 @@ export async function loadGame(
 ): Promise<Result<Content>> {
   const top = await readManifest(read)
   if (!top.ok) return top
-  const { manifest, lineOf, kindLine } = top.value
+  const { written, manifest, lineOf, kindLine } = top.value
   const extensions = options.extensions ?? []
   const listed = extensionProblems(manifest.extensions, extensions, (index) => lineOf(['extensions', index]))
   listed.push(...listProblems(manifest, lineOf))
@@ -257,6 +266,7 @@ export async function loadGame(
   )
   const current = snapshotOf(manifest.content, files, 0)
   const loaded: Loaded = {
+    written,
     manifest,
     files,
     current,
@@ -271,15 +281,15 @@ export async function loadGame(
   return ok({ manifest, files })
 }
 
-const loadedOrThrow = (own: SimulationHost): Loaded => {
+export const loadedOrThrow = (own: SimulationHost): Loaded => {
   const loaded = loadedIn(own)
   if (!loaded) throw new Error('No game is loaded yet: call loadGame first.')
   return loaded
 }
 
-function publish(loaded: Loaded, files: Content['files']): void {
+export function publish(loaded: Loaded, files: Content['files']): readonly string[] {
   const next = snapshotOf(loaded.manifest.content, files, loaded.current.revision + 1)
-  swapContent(loaded, next)
+  return swapContent(loaded, next)
 }
 
 /**

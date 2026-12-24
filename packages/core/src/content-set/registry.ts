@@ -20,7 +20,7 @@ export type Kind = { check: ZodType; shape: Shape | undefined; own: boolean }
 /** The kinds a game checks with, by name (Registry): the framework's and its own. */
 export type Kinds = Record<string, Kind | ContentKind>
 
-type Registration = Omit<Kind, 'check'> & { resolve(format: number, path: string): ContentKind }
+export type Registration = Omit<Kind, 'check'> & { resolve(format: number, path: string): ContentKind }
 export type Registry = Record<string, Registration>
 
 /** The format that a schema asks for in its own `format` line, for a kind that is only a schema. */

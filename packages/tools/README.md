@@ -14,6 +14,19 @@ is a changed line. `automata check` reports a file in another form with the firs
 its lasting name, and leaves files under `public/built/` to the command that made them. Commit the changed files. A
 second run changes nothing. A file with a mistake stays as it is until you fix it.
 
+`automata edit` changes a few fields by naming them, and writes the same bytes as an edit by hand and `--write`. Give it
+the ops from [Editing content](../core/README.md#editing-content) as JSON, or the name of a file that holds them:
+
+```sh
+npx automata edit --ops '[{ "op": "set", "file": "content/yard.json", "path": ["speed"], "from": 1, "to": 2 }]'
+```
+
+All of them are made, or none. The MCP tool is `edit_content`, and its answer holds the ops that undo the edit. Add
+`--hold` to wait for a person: the edit is then kept in `.automata/held/`, and no file of the game changes. Edits held
+with one `--group` name go together. `automata edit` lists what is held, `--accept <name>` makes it, and
+`--revert <name>` forgets it. The dev server and `automata check` do not read `.automata/`, and Git ignores it in a new
+game. For an older game, add `.automata/` to its `.gitignore`.
+
 A baked 3D room remembers the exact bytes of its plan. After `--write` changes a `sectors3D` file, run
 `automata environment build` again.
 

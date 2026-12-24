@@ -802,6 +802,19 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Report a content file that is not in the standard form, on its first line that differs | `packages/tools/tests/features/check/write.test.ts` | "check names the first line that is not in the standard form, and --write saves only that file" |
 | Change one value and see one changed line | `packages/tools/tests/features/check/write.test.ts` | "one changed field is one changed line, and Windows line ends from Git are not a change" |
 | Keep a game's play and content hash when its files are saved in the standard form | `tests/content-parity.test.ts` | "%s keeps its bytes, its content hash and its play when its files are saved" |
+| Undo an edit exactly, whatever kind of file it changed | `tests/content-edits.test.ts` | "the laws of edits hold for %s files" |
+| See a conflict when somebody else changed the same place | `tests/content-edits.test.ts` | "two people who edit one %s file keep both edits or see a conflict" |
+| Paint in one new block of tiles together | `packages/core/tests/features/edits/transactions.test.ts` | "two people make one block and paint in it" |
+| Undo a whole group of edits and keep the work of others | `packages/core/tests/features/edits/transactions.test.ts` | "a whole group is undone, and other work stays" |
+| Edit a paused game and see it at once | `packages/core/tests/features/engine/paused.test.ts` | "an edit of a paused game is drawn once, and the simulation is not touched" |
+| Go on after a pause with the last of its edits | `packages/core/tests/features/engine/paused.test.ts` | "the first tick after a pause gets the last of its edits, as one swap" |
+| Stop a game and start again from the content as it is now | `packages/core/tests/features/engine/paused.test.ts` | "Stop goes to tick 0 of the last run, with the content as it is now" |
+| Edit a 3D scene in a pause and see it drawn | `packages/3d/tests/module.test.ts` | "an edit of a paused scene is drawn at once, and a thing that the run moved stays where it is" |
+| Change a file before the first tick and start from it | `packages/shell/tests/features/play/session.test.ts` | "a change before the first tick starts the same game again from the new file" |
+| Replay a play that was edited while it ran | `packages/core/tests/features/plays/edits.test.ts` | "a play keeps the edits made while it was played, and a replay makes them at the same ticks" |
+| Change content files with `automata edit` | `packages/tools/tests/features/commands/edit.test.ts` | "edit: command line changes only the files that the ops name" |
+| Hold an agent's edits until a person accepts them | `packages/tools/tests/features/commands/edit.test.ts` | "edit: MCP holds edits, and changes the files when they are accepted" |
+| Edit in code, by hand or by command, with one result | `packages/tools/tests/features/commands/edit.test.ts` | "the same edit in code, in the file and by the command gives the same bytes and the same hash" |
 | Read and write a file of any kind twice with the same bytes | `tests/canonical-files.test.ts` | "a %s file that is read and written twice keeps its bytes and its hash" |
 | Never change a default that saved files leave out | `tests/canonical-files.test.ts` | "a default never changes by accident, because every file that leaves it out would change with it" |
 | Keep a broken file as it is while the rest of a game is upgraded | `packages/tools/tests/features/check/write.test.ts` | "check --write leaves a file with a mistake as it is, and the check names it" |

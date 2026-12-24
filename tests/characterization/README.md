@@ -9,6 +9,8 @@ of one unchanged build. Each check opens a fresh browser.
 The reference is `148aaf22ebbb67a90d77f8326173ceb93b4fab35`, Node 24.19.0 and Playwright 1.65.1
 in Ubuntu 24.04 on x86-64 under WSL. The renderer uses [the shared launch options](../lib/chromium-3d.ts)
 and the bundled headless Chromium. Both backends use SwiftShader. Keep Linux as the reference.
+Run characterization separately from the shell build-lock test. That test creates the lock directory itself
+and fails with `EEXIST` if a preview build already holds it.
 For a different driver, record the base on that machine in a disposable checkout and compare
 the change against that copy. Reserve `--record` for creating a baseline and inspect every changed file.
 
@@ -30,6 +32,8 @@ the change against that copy. Reserve `--record` for creating a baseline and ins
   `shaders.snap` stores the composed texts in [compiler order](../../scripts/shaders/compile.ts).
   After them comes one line for each program of the [TSL modules](../../scripts/shaders/modules.ts) on WebGPU, then on
   WebGL2: its pipeline key, with the SHA-256 of the vertex and fragment text that the pinned `three` writes.
+  Each WebGPU compute entry has one SHA-256 for its compute shader. Light clusters have one entry per
+  light limit. Histogram counting and exposure resolution run in separate dispatches so all bins are complete.
 - `digests.snap` covers the preview's built files, models, prepared textures and sounds, including
   every copy shipped with a game. The preview uses coarse environment bakes. Only [§1.3 stamps](../../docs/superpowers/specs/2026-12-22-framework-architectural-refactor-design.md#13-preservation-boundary)
   are masked. Their values are checked separately in `stamps.snap`. The first 32 bytes of a light

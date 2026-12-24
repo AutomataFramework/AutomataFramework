@@ -1,0 +1,76 @@
+import { Fn, cos, dot, exp, mix, normalize, reflect, sin, smoothstep, vec2, vec3 } from 'three/tsl'
+import type { Rows, Pair, Scalar, Triple } from '../../shared/records.ts'
+import { sunlight, type ShadowData } from '../shadow/filter.ts'
+
+const phase = (flow: Pair, direction: Pair, k: number, time: Scalar) =>
+  dot(flow, direction)
+    .mul(k)
+    .sub(time.mul(Math.sqrt(9.81 * k)))
+function wave(direction: Pair, angle: Scalar, amplitude: number) {
+  return vec3(direction.x.mul(cos(angle)), sin(angle), direction.y.mul(cos(angle))).mul(amplitude)
+}
+export const displacement = (film: Rows, place: Pair, count: number) =>
+  Fn(() => {
+    const time = film(4).y
+    const flow = place.sub(film(13).xy.mul(time))
+    const result = vec3(0).toVar()
+    for (let i = 0; i < count; i++) {
+      const angle = 0.64 + i * 1.73,
+        k = 6 + i * 5
+      const direction = vec2(Math.cos(angle), Math.sin(angle))
+      result.addAssign(wave(direction, phase(flow, direction, k, time), 0.155 / k))
+    }
+    return result
+  })()
+export function waterLight(data: ShadowData, point: Triple) {
+  const sun = data.lights(1).rgb.mul(sunlight(data, point, vec3(0, 1, 0)))
+  const diffuse = vec3(0.14, 0.2, 0.27).add(sun.mul(data.lights(0).y.max(0)))
+  return { sun, diffuse }
+}
+
+function pondWaves(draw: Rows, uv: Pair, point: Triple) {
+  const edge = uv.min(uv.oneMinus()).mul(draw(7).yz)
+  const shore = edge.x.min(edge.y)
+  const fade = smoothstep(0, 0.22, shore)
+  const flow = point.xz.sub(draw(6).zw.mul(draw(6).y))
+  const component = (direction: Pair, k: number, amplitude: number) => {
+    const angle = phase(flow, direction, k, draw(6).y)
+    const steepness = k * amplitude
+    return {
+      offset: wave(direction, angle, amplitude),
+      slope: direction.mul(steepness).mul(cos(angle)).div(sin(angle).mul(steepness).oneMinus()),
+    }
+  }
+  const first = component(vec2(0.8, 0.6), 6, 0.026),
+    second = component(vec2(-0.6, 0.8), 11, 0.014)
+  return {
+    flow,
+    shore,
+    fade,
+    offset: first.offset.add(second.offset).mul(fade),
+    gradient: first.slope.add(second.slope).mul(fade),
+  }
+}
+export function pondVertex(draw: Rows, uv: Pair) {
+  const point = draw(8).xyz.add(vec3(uv.x.mul(draw(7).y), 0, uv.y.mul(draw(7).z)))
+  return point.add(pondWaves(draw, uv, point).offset)
+}
+export function pondColour(data: ShadowData & { draw: Rows }, uv: Pair, point: Triple) {
+  const { draw } = data
+  const { flow, shore, fade, gradient } = pondWaves(draw, uv, point)
+  const normal = normalize(vec3(gradient.x.negate(), 1, gradient.y.negate()))
+  const foam = smoothstep(0.01, 0.06, shore.add(sin(flow.x.mul(31).add(flow.y.mul(23))).mul(0.008))).oneMinus()
+  const { sun, diffuse } = waterLight(data, point)
+  const view = normalize(draw(9).xyz.sub(point))
+  const glint = dot(reflect(view.negate(), normal), data.lights(0).xyz).max(0).pow(108)
+  const fresnel = dot(view, normal).clamp(0, 1).oneMinus().pow(5).mul(0.8).add(0.04)
+  const depth = draw(7).x.mul(fade)
+  const water = mix(vec3(0.15, 0.53, 0.51), vec3(0.01, 0.13, 0.21), exp(depth.mul(-3)).oneMinus())
+  return mix(
+    mix(water, vec3(0.46, 0.71, 0.94), fresnel)
+      .mul(diffuse)
+      .add(sun.mul(glint).mul(3)),
+    diffuse.mul(0.92),
+    foam,
+  )
+}

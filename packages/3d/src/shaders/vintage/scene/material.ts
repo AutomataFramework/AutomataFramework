@@ -1,6 +1,6 @@
 import { Fn, If, Loop, dot, float, ivec2, length, mix, smoothstep, uint, uvec2, vec2, vec3 } from 'three/tsl'
 import { peak } from '../light/light.ts'
-import { wedge } from '../light/environment.ts'
+import { wedge } from '../../shared/footprint.ts'
 import type { Pair, Scalar, Triple, Row } from '../light/inputs.ts'
 
 export const bandLimit = (footprint: Scalar, period: Scalar | number) =>

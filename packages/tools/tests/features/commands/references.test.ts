@@ -154,6 +154,22 @@ for (const name of ['move', 'id', 'uid', 'missing', 'copy', 'merge']) {
   )
 }
 
+test('check reports each missing asset once when the model check already named one', async () => {
+  const game = fixture()
+  game.write('automata.json', {
+    ...game.manifest(),
+    assets: [
+      { id: 'icon', kind: 'image', uid: firstUid('image', 'icon'), path: 'crate.png' },
+      { id: 'crate', kind: 'model3D', uid: firstUid('model3D', 'crate'), path: 'crate.glb' },
+    ],
+  })
+  const { code, said } = await game.run('check')
+  expect(code).toBe(1)
+  expect(said).toContain('crate.glb is missing.')
+  expect(said).toContain('asset-missing: crate.png')
+  expect(said.split('\n')).toHaveLength(2)
+})
+
 test('a loader error does not hide asset sizes or misplaced files', async () => {
   const game = fixture()
   damage(game, 'id')

@@ -18,7 +18,8 @@ import {
 import { z } from 'zod'
 import { codeFiles } from '../check-game/code.ts'
 import { finish, tried } from '../edit/edit.ts'
-import { diskPath, readProject, writeProject, type Project } from '../edit/folder.ts'
+import { writeProject } from '../edit/folder.ts'
+import { diskPath, readProject, type Project } from '../export/read-project.ts'
 import { gate, type Gate } from '../export/check.ts'
 import { formProblems } from '../export/standard-form.ts'
 import type { Io } from '../lib/command-types.ts'
@@ -37,31 +38,36 @@ function located(cwd: string, { file: key, path, message, fix }: ContentProblem)
   return { file, line, message, fix }
 }
 
-function sizes(cwd: string, files: ContentFiles) {
+function assetFiles(cwd: string, files: ContentFiles) {
   const manifest = files.get('automata.json')
   const rows = manifest && typeof manifest === 'object' && 'assets' in manifest ? manifest.assets : undefined
+  const paths = Array.isArray(rows) ? rows.map((row): unknown => row?.path) : []
   const assets = new Map<string, { bytes: number }>()
-  for (const row of Array.isArray(rows) ? rows : []) {
-    const path = row?.path
+  for (const path of paths) {
     if (typeof path !== 'string' || !contentKey(path).ok) continue
     const stat = statSync(join(cwd, 'public', path), { throwIfNoEntry: false })
     if (stat?.isFile()) assets.set(path, { bytes: stat.size })
   }
-  return assets
+  return { assets, paths }
 }
 
 /** Preserve the loader's more specific locations for unreadable files and the text check's first differing line. */
 export function projectProblems(cwd: string, gated: Gate, project: Project, form: Problem[]) {
   const { files, kinds } = project
-  const problems = checkProject(files, kinds, { assets: sizes(cwd, files) })
+  const { assets, paths } = assetFiles(cwd, files)
+  const reported = new Set(gated.problems.map((problem) => problem.message))
+  const problems = checkProject(files, kinds, { assets })
   return problems
-    .filter(({ file, message, fix }) => {
+    .filter(({ file, path, message, fix }) => {
+      if (message.startsWith('asset-missing:')) {
+        const assetPath = typeof path[1] === 'number' && paths[path[1]]
+        return typeof assetPath !== 'string' || !reported.has(`${assetPath} is missing.`)
+      }
       if (
         message.startsWith('uid-twice') ||
         message.startsWith('uid-changed') ||
         message.includes(' moved to ') ||
         message.startsWith('The id differs from ') ||
-        message.startsWith('asset-missing:') ||
         message.includes('Its budget is') ||
         (fix.startsWith('Move it to ') && !(gated.checked && file.startsWith('messages/')))
       )

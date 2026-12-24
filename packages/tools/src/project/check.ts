@@ -21,7 +21,7 @@ import type { Manifest } from '@automataframework/core'
 import { gate, keyProblem } from '../export/check.ts'
 import { formProblems } from '../export/standard-form.ts'
 import { graphOf, projectProblems, saveRepairs } from './references.ts'
-import { readProject } from '../edit/folder.ts'
+import { readProject } from '../export/read-project.ts'
 /** The content files a loaded game lists, with their text, for the checks that name a line. */
 const contentFiles = (cwd: string, manifest: Manifest): Loaded[] =>
   manifest.content.map((entry) => {

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### A-17b · Prefabs, per-field overrides and environment links
+
+- Share a `prefab3D` file across scenes. Override one field, see which fields still follow the prefab and undo an edit across both files.
+- Link a portal to an environment, sector and portal. `automata check` reports a broken destination on the line that names it. Crossing environments is still unavailable.
+
+<!-- Public API: f3b16450b898e8e14581c78549565ccdac096f0aeeed9ea4f7b22bb50a79f23e -->
+
 ### A-17c · Base figure templates
 
 - Set `appearance3D.base` to a `baseFigureTemplate3D` id. A template supplies the model, height, source and optional bone map, face landmarks and skin paint. Renaming it updates the recipe.

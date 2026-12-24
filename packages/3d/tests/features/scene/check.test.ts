@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { loadGame } from '@automataframework/core'
 import { cli } from '../../../../tools/tests/lib/tools.ts'
-import { sceneCheck3D, sceneKinds3D, resolveScene3D } from '../../../src/scene.ts'
+import { effectCheck3D, sceneCheck3D, sceneKinds3D, resolveScene3D } from '../../../src/scene.ts'
 import { manifest } from '../../lib/blockout/game.ts'
 import { glb, splatFile } from '../../lib/glb.ts'
 
@@ -63,13 +63,24 @@ const cases: [string, unknown, string, string[]][] = [
     ['lamp', 'crate', 'splats'],
   ],
 ]
-async function check(text: string, installed = true, bytes = glb(), surface: 'mesh' | 'splat' = 'mesh') {
+async function check(
+  text: string,
+  installed = true,
+  bytes = glb(),
+  surface: 'mesh' | 'splat' = 'mesh',
+  prefab?: object,
+) {
   const cwd = mkdtempSync(join(tmpdir(), 'scenes-'))
   try {
     const folder = join(cwd, 'public')
     mkdirSync(join(folder, 'content'), { recursive: true })
     const assets = installed ? [{ surface, id: 'crate', kind: 'model3D', path: 'crate.glb' }] : []
-    writeFileSync(join(folder, 'automata.json'), JSON.stringify({ ...top, assets }, null, 2))
+    const content = [entry]
+    if (prefab) {
+      content.push({ kind: 'prefab3D', id: 'light', path: 'content/light.json' })
+      writeFileSync(join(folder, 'content/light.json'), JSON.stringify(prefab, null, 2))
+    }
+    writeFileSync(join(folder, 'automata.json'), JSON.stringify({ ...top, content, assets }, null, 2))
     writeFileSync(join(folder, entry.path), text)
     if (installed) {
       writeFileSync(join(folder, 'crate.glb'), bytes)
@@ -151,4 +162,52 @@ test('3D-46 a scene can request actual splats from a splat or dual model', async
   const text = JSON.stringify({ ...header, objects: [{ ...lamp, model: 'crate', surface: 'splat' }] })
   expect((await check(text, true, glb(splatFile()), 'splat')).status).toBe(0)
   expect((await check(text, true, glb(splatFile([0, 0, 0], false, true)))).status).toBe(0)
+})
+
+test('model and effect checks ignore wrong-kind and malformed prefab targets', () => {
+  const yard = {
+    ...header,
+    objects: [{ id: 'east', prefab: 'light', overrides: { bulb: { surface: 'splat' } } }],
+  }
+  const bulb = { id: 'bulb', model: 'crate', components: { lamp3D: { lamp: 'unlisted' } } }
+  for (const light of [
+    { kind: 'custom', objects: [bulb] },
+    { kind: 'prefab3D', objects: {} },
+  ]) {
+    const input = {
+      manifest: {
+        ...top,
+        format: 2 as const,
+        extensions: [],
+        orientations: 'both' as const,
+        fullscreen: 'optional' as const,
+        assets: [{ id: 'crate', kind: 'model3D' as const, path: 'crate.glb' }],
+        content: [entry, { id: 'light', kind: light.kind, path: 'content/light.json' }],
+      },
+      files: { yard, light },
+    }
+    expect(sceneCheck3D.problems({ ...input, readModelBytes: () => glb() })).toEqual([])
+    expect(effectCheck3D.problems(input)).toEqual([])
+  }
+})
+
+test('a partial lamp override keeps the missing effect on its prefab line', async () => {
+  const prefab = {
+    kind: 'prefab3D',
+    format: 1,
+    id: 'light',
+    objects: [{ id: 'bulb', components: { lamp3D: { lamp: 'unlisted' } } }],
+  }
+  const text = JSON.stringify({
+    ...header,
+    objects: [{ id: 'east', prefab: 'light', overrides: { bulb: { components: { lamp3D: { on: false } } } } }],
+  })
+  const result = await check(text, true, glb(), 'mesh', prefab)
+  expect(result.status).toBe(1)
+  const line =
+    JSON.stringify(prefab, null, 2)
+      .split('\n')
+      .findIndex((row) => row.includes('unlisted')) + 1
+  expect(result.lines[0]).toStartWith('public/content/light.json, line ' + line + ':')
+  expect(result.lines[0]).toContain('unlisted')
 })

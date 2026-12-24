@@ -2,7 +2,7 @@ import { z as zod } from 'zod'
 import { type Path, type Vector3D, field } from '@automataframework/core'
 import type { EffectSettings3D } from './settings.ts'
 import type { ResolvedScene3D } from '../scene/resolve.ts'
-import type { Scene3D, SceneObject3D } from '../scene/schema.ts'
+import type { Scene3D, Prefab3D, SceneObject3D } from '../scene/schema.ts'
 import type { Matrix4 } from '../geometry/matrix.ts'
 
 const name = zod.string().regex(/^[a-z][a-z0-9-]*$/)
@@ -72,19 +72,40 @@ export function sceneLighting3D(resolved: ResolvedScene3D, settings: EffectSetti
   return { areas: areas.toSorted(byPath), lamps: lamps.toSorted(byPath) }
 }
 
-export function componentPaths3D(data: Scene3D) {
-  const paths = new Map<object, Path>()
-  function index(list: Scene3D['objects'], base: Path) {
-    for (const [number, item] of list.entries()) {
-      const path = [...base, 'objects', number]
-      if (item.components) paths.set(item.components, [...path, 'components'])
-      for (const [key, change] of Object.entries(item.overrides ?? {}))
-        if (change.components) paths.set(change.components, [...path, 'overrides', key, 'components'])
+// Patching creates new objects. Follow the instance path to the file that supplied the named field.
+export function componentSource(
+  scene: Scene3D,
+  files: Readonly<Record<string, Prefab3D>>,
+  id: string,
+  key: string,
+  property: string,
+) {
+  const parts = id.split('/')
+  let source: Scene3D | Prefab3D = scene
+  let list = scene.objects
+  let base: Path = []
+  for (const [index, part] of parts.entries()) {
+    const at = list.findIndex((item) => item.id === part)
+    const item = list[at]!
+    const path = [...base, 'objects', at]
+    if (!item.prefab || index === parts.length - 1) return { source, path }
+    const target = parts.slice(index + 1).join('/')
+    const change = item.overrides?.[target]?.components?.[key]
+    if (change && Object.hasOwn(change, property)) return { source, path: [...path, 'overrides', target] }
+    const group: { objects: SceneObject3D[] } | undefined =
+      source.kind === 'scene3D' && source.prefabs && Object.hasOwn(source.prefabs, item.prefab)
+        ? source.prefabs[item.prefab]
+        : undefined
+    if (group) {
+      list = group.objects
+      base = ['prefabs', item.prefab]
+    } else {
+      source = files[item.prefab]!
+      list = source.objects
+      base = []
     }
   }
-  index(data.objects, [])
-  for (const [key, group] of Object.entries(data.prefabs ?? {})) index(group.objects, ['prefabs', key])
-  return paths
+  throw Error('Missing scene object ' + id)
 }
 
 const byPath = (left: { path: string }, right: { path: string }) =>

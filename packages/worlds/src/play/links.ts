@@ -1,21 +1,39 @@
-import type { Scene3D, SceneObject3D } from '@automataframework/3d/scene'
+import { resolveScene3D, type Prefab3D, type Scene3D, type SceneObject3D } from '@automataframework/3d/scene'
 import type { LinkCheck, Problem } from '@automataframework/core'
 import type { PlacesFile } from '@automataframework/extensions/levels'
 import type { GoalsFile } from '@automataframework/extensions/goals'
 import type { Area3D } from './area.ts'
 
 const locations = Symbol('locations')
-function* group(items: SceneObject3D[], prefix: string[]) {
-  for (const [index, item] of items.entries()) {
-    const path = [...prefix, 'objects', index]
-    yield { item, path }
-    for (const [key, change] of Object.entries(item.overrides ?? {}))
-      yield { item: change, path: [...path, 'overrides', key] }
+type Prefabs = Record<string, Prefab3D>
+function resolvedObjects(scene: Scene3D, prefabs: Prefabs) {
+  try {
+    const resolved = resolveScene3D(scene, undefined, prefabs)
+    return new Map(resolved.objects.map((item) => [item.id, item]))
+  } catch {
+    // The prefab checker reports unresolved paths and cycles.
+    return new Map<string, SceneObject3D>()
   }
 }
-function* objects(scene: Scene3D) {
-  yield* group(scene.objects, [])
-  for (const [key, prefab] of Object.entries(scene.prefabs ?? {})) yield* group(prefab.objects, ['prefabs', key])
+
+function* group(scene: Scene3D, prefabs: Prefabs, prefix: string[]) {
+  let resolved: Map<string, SceneObject3D> | undefined
+  for (const [index, item] of scene.objects.entries()) {
+    const path = [...prefix, 'objects', index]
+    yield { item, path, fields: item.components?.area3D }
+    for (const [key, change] of Object.entries(item.overrides ?? {})) {
+      const fields = change.components?.area3D
+      if (!fields) continue
+      resolved ??= resolvedObjects(scene, prefabs)
+      const target = resolved.get(item.id + '/' + key)
+      if (target) yield { item: target, path: [...path, 'overrides', key], fields }
+    }
+  }
+}
+function* objects(scene: Scene3D, prefabs: Prefabs) {
+  yield* group(scene, prefabs, [])
+  for (const [key, prefab] of Object.entries(scene.prefabs ?? {}))
+    yield* group({ ...scene, objects: prefab.objects }, prefabs, ['prefabs', key])
 }
 export const areaLinks3D: LinkCheck = {
   kind: 'scene3D',
@@ -26,21 +44,32 @@ export const areaLinks3D: LinkCheck = {
     const problems: Problem[] = []
     const rooms = new Map<string, PlacesFile>()
     const goals = new Set<string>()
+    const prefabs = new Map<string, Prefab3D>()
     for (const { kind, id } of manifest.content) {
+      if (kind === 'prefab3D') {
+        const target = files[id] as Prefab3D | undefined
+        if (Array.isArray(target?.objects)) prefabs.set(id, target)
+      }
       if (kind === 'places' && files[id]) rooms.set(id, files[id] as PlacesFile)
       if (kind === 'goals' && files[id]) for (const goal of (files[id] as GoalsFile).goals) goals.add(goal.id)
     }
+    const prefabFiles = Object.fromEntries(prefabs)
     for (const { kind, id, path: file } of manifest.content) {
-      if (kind !== 'scene3D' || !files[id]) continue
-      const scene = files[id] as Scene3D
-      for (const { item, path } of objects(scene)) {
+      if ((kind !== 'scene3D' && kind !== 'prefab3D') || !files[id]) continue
+      const source = files[id] as Scene3D | Prefab3D
+      if (!Array.isArray(source.objects)) continue
+      const scene: Scene3D = source.kind === 'scene3D' ? source : { ...source, kind: 'scene3D', format: 2 }
+      for (const { item, path, fields } of objects(scene, prefabFiles)) {
         const area = item.components?.area3D as Area3D | undefined
-        if (!area) continue
+        if (!area || !fields) continue
         const report = (field: string, message: string, fix: string) => {
+          // The source checks inherited fields once. A new destination can invalidate an inherited arrival.
+          if (field === 'arrive' && !Object.hasOwn(fields, field)) field = 'to'
+          if (!Object.hasOwn(fields, field)) return
           problems.push({
             file,
             line:
-              (scene as { [locations]?: Parameters<LinkCheck['locate']>[1] })[locations]?.([
+              (source as { [locations]?: Parameters<LinkCheck['locate']>[1] })[locations]?.([
                 ...path,
                 'components',
                 'area3D',
@@ -50,8 +79,7 @@ export const areaLinks3D: LinkCheck = {
             fix,
           })
         }
-        if ('id' in item && !('region' in item && item.region))
-          report('kind', 'An area needs a region.', 'Add a box or sphere region.')
+        if (!item.region) report('kind', 'An area needs a region.', 'Add a box or sphere region.')
         const need = (name: string) => {
           if (!manifest.extensions.includes(name))
             report('kind', `The ${area.kind} area needs "${name}".`, `Add "${name}" to "extensions" in automata.json.`)

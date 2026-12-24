@@ -51,6 +51,7 @@ const sceneParts = new Set([
   'glb',
   'models',
   'blueprints',
+  'prefabs',
   'scene',
   'rig',
   'pose',

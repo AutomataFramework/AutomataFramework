@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>One renderer frame times</title>
+    <style>
+      body {
+        color: #f2f6fb;
+        background: #101928;
+        font: 1rem/1.5 system-ui;
+        max-width: 36rem;
+        margin: auto;
+        padding: 1rem;
+      }
+      h1 {
+        font-size: 1.5rem;
+        margin: 0;
+      }
+      button {
+        background: #ffcb68;
+        color: #151c2d;
+        font: inherit;
+        font-weight: bold;
+        border: 0;
+        padding: 0.8rem 1rem;
+        border-radius: 0.5rem;
+      }
+      button:disabled {
+        color: #dae1ee;
+        background: #37435a;
+      }
+      canvas {
+        display: block;
+        margin: 1rem auto;
+        max-width: 100%;
+        max-height: 40vh;
+      }
+      pre {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        user-select: all;
+        font-size: 1rem;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>One renderer frame times</h1>
+    <p id="mode"></p>
+    <p>Keep this tab visible and the phone still. Copy the results with your phone model and browser version.</p>
+    <button type="button">Run 600 frames</button>
+    <pre role="status"></pre>
+    <div id="stage"></div>
+    <!-- THREE -->
+    <script>
+      const button = document.querySelector('button')
+      const output = document.querySelector('pre')
+      const stage = document.querySelector('#stage')
+      const kit = window.UnifiedThree
+      document.querySelector('#mode').textContent = kit
+        ? 'Sprites, a box, a 287-ellipse figure and two lamps. 600 frames for each renderer this browser has.'
+        : 'Shader only · Use the offline copy with three for the renderer measurements.'
+
+      const lighting = `
+vec3 lamp(vec2 delta, vec3 normal) {
+  vec3 ray = vec3(delta, 0.25);
+  float falloff = max(0.0, 1.0 - 4.0 * dot(delta, delta));
+  return vec3(max(0.0, dot(normal, ray) / (length(normal) * length(ray))) * falloff * falloff);
+}
+vec4 illuminate(vec4 colour, vec2 uv, float movement) {
+  vec2 tile = fract(uv * 8.0) - 0.5;
+  vec3 normal = vec3(tile * 1.25, 1.0);
+  vec2 offset = uv - vec2(0.405, 0.38);
+  float along = clamp(dot(offset, vec2(0.18, 0.25)) / 0.0949, 0.0, 1.0);
+  vec2 distanceToPost = offset - along * vec2(0.18, 0.25);
+  float shadow = dot(distanceToPost, distanceToPost) < 0.0036 ? 0.18 : 1.0;
+  float key = max(0.0, dot(normal, vec3(-0.18, -0.25, 0.32)) / (length(normal) * length(vec3(-0.18, -0.25, 0.32))));
+  vec3 light = vec3(0.14 + 0.50 * key * shadow);
+  light += vec3(1.5, 0.62, 0.17) * lamp(vec2(0.20 + movement, 0.33) - uv, normal);
+  light += vec3(0.15, 0.78, 1.55) * lamp(vec2(0.79, 0.73) - uv, normal);
+  return vec4(floor(round(colour.rgb * 255.0) * light + 0.5) / 255.0, 1.0);
+}`
+
+      // The robot of the 3D tests, in its own units.
+      function robot() {
+        const centres = []
+        for (let row = -13; row <= 13; row++)
+          for (let column = -8; column <= 8; column++) {
+            const side = Math.abs(column)
+            const legs = row < -5 && side >= 2 && side <= 4
+            const body = row >= -5 && row <= 4 && (side <= 4 || (side >= 6 && side <= 7 && row >= -3))
+            const head = row >= 6 && side <= 5 && !(row >= 9 && row <= 10 && side === 3) && !(row === 7 && side <= 2)
+            if (row <= -11 || legs || body || (row === 5 && side <= 2) || head)
+              centres.push(column * 0.13, row * 0.13, 0)
+          }
+        return new Float32Array(centres)
+      }
+
+      // The same light written once in TSL. three makes the WGSL and the GLSL.
+      function lightNode(T, picture, movement) {
+        return T.Fn(() => {
+          const uv = T.screenUV.toVar()
+          const normal = T.vec3(uv.mul(8).fract().sub(0.5).mul(1.25), 1).toVar()
+          const offset = uv.sub(T.vec2(0.405, 0.38)).toVar()
+          const along = T.dot(offset, T.vec2(0.18, 0.25)).div(0.0949).clamp(0, 1)
+          const post = offset.sub(T.vec2(0.18, 0.25).mul(along)).toVar()
+          const shadow = T.select(T.dot(post, post).lessThan(0.0036), T.float(0.18), T.float(1))
+          const sun = T.vec3(-0.18, -0.25, 0.32)
+          const key = T.dot(normal, sun).div(normal.length().mul(sun.length())).max(0)
+          function lamp(x, y) {
+            const delta = T.vec2(x, y).sub(uv).toVar()
+            const ray = T.vec3(delta, 0.25).toVar()
+            const falloff = T.float(1).sub(T.dot(delta, delta).mul(4)).max(0).toVar()
+            return T.dot(normal, ray).div(normal.length().mul(ray.length())).max(0).mul(falloff).mul(falloff)
+          }
+          const light = T.vec3(key.mul(shadow).mul(0.5).add(0.14)).toVar()
+          light.addAssign(T.vec3(1.5, 0.62, 0.17).mul(lamp(movement.add(0.2), 0.33)))
+          light.addAssign(T.vec3(0.15, 0.78, 1.55).mul(lamp(0.79, 0.73)))
+          return T.vec4(picture.rgb.mul(255).round().mul(light).add(0.5).floor().div(255), 1)
+        })()
+      }
+
+      // Tiles, 400 atlas sprites, a turning box and the figure, all in one scene with one depth buffer.
+      function world(classic, width, height) {
+        const { TSL: T } = kit
+        const scene = new kit.Scene()
+        const camera = new kit.OrthographicCamera(0, width, height, 0, 1, 2001)
+        camera.position.z = 1000
+        const raw = (r, g, b) => new kit.Color().setRGB(r / 255, g / 255, b / 255, kit.LinearSRGBColorSpace)
+        const Flat = classic ? kit.MeshBasicMaterial : kit.MeshBasicNodeMaterial
+        const tiles = new kit.Mesh(new kit.PlaneGeometry(width, height), new Flat({ color: raw(153, 163, 180) }))
+        tiles.position.set(width / 2, height / 2, -900)
+
+        const bytes = new Uint8Array(64 * 16 * 4)
+        for (let index = 0; index < 1024; index++) {
+          const x = (index % 16) - 7.5
+          const y = (index >> 6) - 7.5
+          const frame = (index % 64) >> 4
+          if (x * x + y * y < 56) bytes.set([90 + frame * 50, 220 - frame * 40, 80 + (index % 7) * 9, 255], index * 4)
+        }
+        const atlas = new kit.DataTexture(bytes, 64, 16)
+        atlas.needsUpdate = true
+        const plane = new kit.PlaneGeometry(1, 1)
+        const count = 400
+        const frames = Float32Array.from({ length: count }, (_, index) => index % 4)
+        plane.setAttribute('frame', new kit.InstancedBufferAttribute(frames, 1))
+        let spriteMaterial
+        if (classic)
+          spriteMaterial = new kit.ShaderMaterial({
+            uniforms: { image: { value: atlas } },
+            vertexShader: `attribute float frame; varying vec2 at;
+void main(){ at=vec2((uv.x+frame)/4.0,1.0-uv.y); gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.0); }`,
+            fragmentShader: `uniform sampler2D image; varying vec2 at;
+void main(){ vec4 colour=texture2D(image,at); if(colour.a<0.5)discard; gl_FragColor=colour; }`,
+          })
+        else {
+          spriteMaterial = new kit.MeshBasicNodeMaterial({ alphaTest: 0.5 })
+          const at = T.vec2(T.uv().x.add(T.attribute('frame', 'float')).div(4), T.uv().y.oneMinus())
+          spriteMaterial.colorNode = T.texture(atlas, at)
+        }
+        const sprites = new kit.InstancedMesh(plane, spriteMaterial, count)
+        sprites.frustumCulled = false
+        const size = Math.round(width / 24)
+        const matrix = new kit.Matrix4()
+        function moveSprites(time) {
+          for (let index = 0; index < count; index++) {
+            const x = ((index % 20) + 0.5) * (width / 20) + Math.sin(time + index) * size * 0.4
+            const y = height * (0.04 + 0.45 * (Math.floor(index / 20) / 20))
+            sprites.setMatrixAt(index, matrix.makeScale(size, size, 1).setPosition(x, y, (index % 9) * 20 - 80))
+          }
+          sprites.instanceMatrix.needsUpdate = true
+        }
+
+        const side = width * 0.22
+        const box = new kit.Mesh(new kit.BoxGeometry(side, side, side), new Flat({ color: raw(226, 178, 64) }))
+        box.position.set(width * 0.62, height * 0.3, 0)
+
+        const centres = robot()
+        const corners = new Float32Array([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0])
+        const geometry = new kit.InstancedBufferGeometry()
+        geometry.setAttribute('position', new kit.BufferAttribute(corners, 3))
+        geometry.setAttribute('centre', new kit.InstancedBufferAttribute(centres, 3))
+        geometry.setIndex([0, 1, 2, 2, 1, 3])
+        geometry.instanceCount = centres.length / 3
+        let splat
+        if (classic)
+          splat = new kit.ShaderMaterial({
+            side: kit.DoubleSide,
+            vertexShader: `attribute vec3 centre; varying vec2 local;
+void main(){ mat4 m=projectionMatrix*modelViewMatrix; vec4 p=m*vec4(centre,1.0);
+vec2 u=(m*vec4(0.085,0.0,0.0,0.0)).xy,v=(m*vec4(0.0,0.1,0.0,0.0)).xy,w=(m*vec4(0.0,0.0,0.04,0.0)).xy;
+vec3 x=vec3(u.x,v.x,w.x),y=vec3(u.y,v.y,w.y); float l=sqrt(dot(x,x)),k=dot(x,y)/max(l,1e-8);
+local=position.xy*1.18; gl_Position=p+vec4(l*local.x,k*local.x+sqrt(max(0.0,dot(y,y)-k*k))*local.y,0.0,0.0); }`,
+            fragmentShader: `varying vec2 local;
+void main(){ if(0.9*exp(-0.5*dot(local,local))<0.5)discard; gl_FragColor=vec4(0.376,0.808,0.722,1.0); }`,
+          })
+        else {
+          splat = new kit.NodeMaterial()
+          splat.side = kit.DoubleSide
+          const local = T.positionGeometry.xy.mul(1.18)
+          const at = T.varying(local)
+          splat.vertexNode = T.Fn(() => {
+            const m = T.cameraProjectionMatrix.mul(T.modelViewMatrix).toVar()
+            const u = m.mul(T.vec4(0.085, 0, 0, 0)).xy.toVar()
+            const v = m.mul(T.vec4(0, 0.1, 0, 0)).xy.toVar()
+            const w = m.mul(T.vec4(0, 0, 0.04, 0)).xy.toVar()
+            const x = T.vec3(u.x, v.x, w.x).toVar()
+            const y = T.vec3(u.y, v.y, w.y).toVar()
+            const l = T.dot(x, x).sqrt().toVar()
+            const k = T.dot(x, y).div(l.max(1e-8)).toVar()
+            const rest = T.dot(y, y).sub(k.mul(k)).max(0).sqrt()
+            const delta = T.vec4(l.mul(local.x), k.mul(local.x).add(rest.mul(local.y)), 0, 0)
+            return m.mul(T.vec4(T.attribute('centre', 'vec3'), 1)).add(delta)
+          })()
+          splat.colorNode = T.Fn(() => {
+            T.Discard(T.exp(T.dot(at, at).mul(-0.5)).mul(0.9).lessThan(0.5))
+            return T.vec4(0.376, 0.808, 0.722, 1)
+          })()
+        }
+        const figure = new kit.Mesh(geometry, splat)
+        figure.frustumCulled = false
+        figure.scale.setScalar(width / 9)
+        figure.position.set(width * 0.45, height * 0.3, 0)
+        scene.add(tiles, sprites, box, figure)
+        return {
+          scene,
+          camera,
+          move(time) {
+            moveSprites(time)
+            box.rotation.set(time * 0.3, time * 0.5, 0)
+            figure.rotation.y = Math.sin(time) * 0.6
+          },
+        }
+      }
+
+      async function openThree(kind, canvas, width, height) {
+        const classic = kind === 'classic'
+        const renderer = classic
+          ? new kit.WebGLRenderer({ canvas, antialias: false })
+          : new kit.WebGPURenderer({ canvas, antialias: false, forceWebGL: kind === 'webgl2' })
+        if (!classic) await renderer.init()
+        if (kind === 'webgpu' && !renderer.backend.isWebGPUBackend) return undefined
+        let failure
+        renderer.onError = (error) => {
+          failure = error.message
+        }
+        renderer.outputColorSpace = kit.LinearSRGBColorSpace
+        renderer.setSize(width, height, false)
+        const Target = classic ? kit.WebGLRenderTarget : kit.RenderTarget
+        const target = new Target(width, height, { minFilter: kit.NearestFilter, magFilter: kit.NearestFilter })
+        const { scene, camera, move } = world(classic, width, height)
+        let finish, movement
+        if (classic) {
+          movement = { value: 0 }
+          const quad = new kit.Mesh(
+            new kit.PlaneGeometry(2, 2),
+            new kit.ShaderMaterial({
+              uniforms: { image: { value: target.texture }, movement },
+              depthTest: false,
+              vertexShader: 'varying vec2 at; void main(){ at=uv; gl_Position=vec4(position.xy,0.0,1.0); }',
+              fragmentShader: `uniform sampler2D image; uniform float movement; varying vec2 at; ${lighting}
+void main(){ gl_FragColor=illuminate(texture2D(image,at),vec2(at.x,1.0-at.y),movement); }`,
+            }),
+          )
+          quad.frustumCulled = false
+          const screen = new kit.Scene().add(quad)
+          finish = () => renderer.render(screen, camera)
+        } else {
+          movement = kit.TSL.uniform(0)
+          const pipeline = new kit.RenderPipeline(
+            renderer,
+            lightNode(kit.TSL, kit.TSL.texture(target.texture), movement),
+          )
+          pipeline.outputColorTransform = false
+          finish = () => pipeline.render()
+        }
+        return {
+          draw(position, time) {
+            move(time)
+            movement.value = position
+            renderer.setRenderTarget(target)
+            renderer.render(scene, camera)
+            renderer.setRenderTarget(null)
+            finish()
+          },
+          failed: () => failure ?? (kind === 'webgpu' ? undefined : glFailure(renderer.getContext())),
+          async close() {
+            await renderer.dispose()
+            if (kind !== 'webgpu') renderer.getContext().getExtension('WEBGL_lose_context')?.loseContext()
+          },
+        }
+      }
+      const glFailure = (gl) => (gl.isContextLost() || gl.getError() !== gl.NO_ERROR ? 'WebGL2 failed' : undefined)
+
+      function openShader(canvas) {
+        const gl = canvas.getContext('webgl2')
+        if (!gl) throw Error('WebGL2 unavailable')
+        const program = gl.createProgram()
+        function attach(type, source) {
+          const shader = gl.createShader(type)
+          gl.shaderSource(shader, '#version 300 es\nprecision highp float;\n' + source)
+          gl.compileShader(shader)
+          if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader))
+          gl.attachShader(program, shader)
+        }
+        attach(
+          gl.VERTEX_SHADER,
+          `out vec2 uv;
+void main(){
+  vec2 point = vec2(gl_VertexID == 1 ? 2.0 : 0.0, gl_VertexID == 2 ? 2.0 : 0.0);
+  uv = vec2(point.x, 1.0 - point.y);
+  gl_Position = vec4(point * 2.0 - 1.0, 0.0, 1.0);
+}`,
+        )
+        attach(
+          gl.FRAGMENT_SHADER,
+          `in vec2 uv; uniform float movement; out vec4 result; ${lighting}
+void main(){ result = illuminate(vec4(vec3(153.0, 163.0, 180.0) / 255.0, 1.0), uv, movement); }`,
+        )
+        gl.linkProgram(program)
+        if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program))
+        const place = gl.getUniformLocation(program, 'movement')
+        return {
+          draw(position) {
+            gl.viewport(0, 0, canvas.width, canvas.height)
+            gl.useProgram(program)
+            gl.uniform1f(place, position)
+            gl.drawArrays(gl.TRIANGLES, 0, 3)
+          },
+          failed: () => glFailure(gl),
+          close() {},
+        }
+      }
+
+      const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve))
+      let interrupted = false
+      document.addEventListener('visibilitychange', () => {
+        interrupted = true
+      })
+      window.addEventListener('orientationchange', () => {
+        interrupted = true
+      })
+      function summary(times) {
+        times.sort((a, b) => a - b)
+        const middle = (times[times.length / 2 - 1] + times[times.length / 2]) / 2
+        return `median ${middle.toFixed(2)} ms · p95 ${times[Math.ceil(times.length * 0.95) - 1].toFixed(2)} ms`
+      }
+
+      async function run() {
+        button.disabled = true
+        interrupted = document.hidden
+        const width = Math.round(innerWidth * devicePixelRatio)
+        const height = Math.round(innerHeight * devicePixelRatio)
+        const lines = [`${width} × ${height} · ${kit ? 'three r' + kit.REVISION : 'shader only'}`]
+        const idle = []
+        let previous = await nextFrame()
+        for (let frame = 0; frame < 180; frame++) {
+          const now = await nextFrame()
+          idle.push(now - previous)
+          previous = now
+        }
+        lines.push(`Idle · 180 frames · ${summary(idle)}`)
+
+        const paths = kit
+          ? [
+              ['WebGPU · WebGPURenderer', 'webgpu'],
+              ['WebGL2 · WebGPURenderer', 'webgl2'],
+              ['WebGL2 · WebGLRenderer', 'classic'],
+            ]
+          : [['Shader only', 'shader']]
+        // A number after # changes which renderer goes first.
+        const turn = (Number(location.hash.slice(1)) || 0) % paths.length
+        let reference
+        for (const [name, kind] of [...paths.slice(turn), ...paths.slice(0, turn)]) {
+          output.textContent = lines.join('\n') + '\n' + name + ' running…'
+          const canvas = document.createElement('canvas')
+          canvas.width = width
+          canvas.height = height
+          canvas.setAttribute('aria-label', 'Sprites, a box and a figure lit by two moving lamps')
+          stage.replaceChildren(canvas)
+          const view = kind === 'shader' ? openShader(canvas) : await openThree(kind, canvas, width, height)
+          if (!view) {
+            lines.push(`${name} · not available in this browser`)
+            continue
+          }
+          const { draw, failed, close } = view
+          function check() {
+            const failure = interrupted ? 'Run interrupted' : failed()
+            if (failure) throw Error(failure)
+          }
+          function sample(position) {
+            draw(position, 0)
+            const copy = document.createElement('canvas').getContext('2d')
+            copy.drawImage(canvas, Math.floor(width * 0.2), Math.floor(height * 0.33), 1, 1, 0, 0, 1, 1)
+            check()
+            return copy.getImageData(0, 0, 1, 1).data[0]
+          }
+          const start = sample(0)
+          const end = sample(0.25)
+          if (start <= end || (reference && (reference.start !== start || reference.end !== end)))
+            throw Error(`Lamp check failed on ${name}`)
+          reference = { start, end }
+          for (let frame = 0; frame < 30; frame++) {
+            await nextFrame()
+            draw(frame / 120, frame / 60)
+          }
+          const times = []
+          let work = 0
+          previous = await nextFrame()
+          for (let frame = 0; frame < 600; frame++) {
+            const before = performance.now()
+            draw(0.125 + 0.125 * Math.sin((frame * Math.PI) / 90), frame / 60)
+            work += performance.now() - before
+            const now = await nextFrame()
+            times.push(now - previous)
+            previous = now
+          }
+          check()
+          lines.push(`${name} · 600 frames · ${summary(times)} · script ${(work / 600).toFixed(2)} ms`)
+          await close()
+        }
+        stage.replaceChildren()
+        output.textContent = lines.join('\n')
+        button.dataset.done = 'yes'
+      }
+
+      button.onclick = () =>
+        run().catch((error) => {
+          output.textContent = error.message + '. Reload to try again.'
+          button.dataset.done = 'failed'
+        })
+    </script>
+  </body>
+</html>

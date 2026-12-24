@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### A-17d · Garment layers and leak reports
+
+- Set a garment's `layer` in `outfit3D` format 3. Upgrading preserves the previous order. Inline recipes still work.
+- Use `findLayerLeaks3D` from `@automataframework/3d/bake` to check a mesh and optional splats on the CPU. Figure authoring, splat bakes and `validate-template` report leaks without rejecting the figure.
+
+<!-- Public API: 97f059990bd463b5dcec5365517170249abc2e43b965a81e6ca8d07d5a7ceb94 -->
+
 ### A-17c · Base figure templates
 
 - Set `appearance3D.base` to a `baseFigureTemplate3D` id. A template supplies the model, height, source and optional bone map, face landmarks and skin paint. Renaming it updates the recipe.

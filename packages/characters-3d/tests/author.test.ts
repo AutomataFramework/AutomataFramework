@@ -50,6 +50,8 @@ for (const [id, fingerprint] of Object.entries(fingerprints)) {
     const bytes = readFileSync(new URL('../../base-3d/models/' + recipe.base + '.glb', import.meta.url))
     const figure = checked(authorFigure3D({ id: recipe.base, bytes }, recipe))
     const again = checked(authorFigure3D(recipe.base, recipe))
+    assert.deepEqual(again.layerLeaks, figure.layerLeaks)
+    assert.ok(figure.layerLeaks.some((leak) => leak.source === 'mesh' && leak.pose !== 'rest'))
     assert.equal(hash(again.bytes), fingerprint)
     assert.equal(hash(figure.bytes), fingerprint)
     assert.deepEqual(authorRecord3D(figure.bytes), again.record)

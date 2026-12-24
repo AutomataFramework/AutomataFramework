@@ -485,7 +485,7 @@ exports[`outfit3D editor schema 1`] = `
   "additionalProperties": false,
   "properties": {
     "format": {
-      "const": 2,
+      "const": 3,
       "type": "number",
       "x-automata": {
         "control": "hidden",
@@ -555,6 +555,15 @@ exports[`outfit3D editor schema 1`] = `
             "type": "string",
             "x-automata": {
               "label": "Id",
+            },
+          },
+          "layer": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer",
+            "x-automata": {
+              "label": "Layer",
+              "unitless": "Zero is next to the skin. Higher layers cover lower ones.",
             },
           },
           "panels": {
@@ -1573,6 +1582,7 @@ exports[`outfit3D editor schema 1`] = `
         },
         "required": [
           "id",
+          "layer",
           "slot",
           "worn",
           "thickness",

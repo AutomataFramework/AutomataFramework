@@ -1,3 +1,5 @@
+export { findLayerLeaks3D } from './layer-leaks/find.ts'
+export type { LayerLeak3D } from './layer-leaks/report.ts'
 export { bakeModel3D, bakeProblems3D } from './bake-write/bake.ts'
 export type { BakeOptions3D, RigNames3D } from './bake/sample.ts'
 export { writeStaticSplats3D } from './bake-write/write.ts'

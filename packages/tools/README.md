@@ -138,8 +138,10 @@ Use these commands in a game with the corresponding package installed.
   `automata environment light yard` rebakes light using the profile in the built manifest.
 - Run `automata validate-template <id>` with `@automataframework/characters-3d` installed. It reports the
   [template](../characters-3d/README.md#choose-a-base-figure)'s measured height, face landmarks and triangle
-  count, or identifies the field, joint or binding to fix. `automata check` also checks listed templates.
-- [Check a format 2 outfit](../characters-3d/README.md#author-a-figure) with `automata figure check keeper`.
+  count, or identifies the field, joint or binding to fix. The `layerLeaks` list describes any exposed
+  layers in the test outfit. Findings are advisory. MCP `validate_template` returns the same report.
+  `automata check` also checks listed templates.
+- [Check an outfit](../characters-3d/README.md#author-a-figure) with `automata figure check keeper`.
   Run `automata figure author keeper` to write the mesh and figure, `automata figure pose keeper`
   to sample a walk and wave, and `automata bake keeper-figure` for the splat surface.
 - Run `automata check` after editing `look3D` in the manifest. List each required look package in the

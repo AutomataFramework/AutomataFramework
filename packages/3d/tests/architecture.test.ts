@@ -60,6 +60,7 @@ const sceneParts = new Set([
   'effects',
   'light',
   'built-scene',
+  'layer-leaks',
 ])
 const bakeParts = new Set(['bake', 'bake-write'])
 const drawingParts = new Set([

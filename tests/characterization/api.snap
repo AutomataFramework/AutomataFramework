@@ -164,11 +164,13 @@
   ],
   "@automataframework/3d/bake": [
     "BakeOptions3D",
+    "LayerLeak3D",
     "RigNames3D",
     "bakeDigest3D",
     "bakeModel3D",
     "bakeProblems3D",
     "bounds3D",
+    "findLayerLeaks3D",
     "multiply3D",
     "packGlb3D",
     "readRgba3D",

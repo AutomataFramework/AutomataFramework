@@ -29,10 +29,14 @@ This updates the menu screen, its filename, the flow and the manifest together. 
 again with `--code-reviewed` (`codeReviewed: true` in MCP). It leaves source files alone. If saves hold the id,
 raise the game version and add a step that converts old saves.
 
-After a move or rename by hand, `automata check --write` follows the uid to repair the manifest and references.
+After a move or rename by hand, run `npx automata check` to see the affected files without changing them.
+For example, if you move `public/screens/menu.json` to `public/screens/main.json`, keep its id and uid.
+When exactly one unlisted file matches the uid and kind, `npx automata check --write` updates the path in
+the manifest. If you change the id instead, the command updates the references and checks for id conflicts.
 It also restores a changed uid, fills in missing ones and gives a copy its own identity. When both copies have
 rows, the earlier key keeps the original identity and references. For an unmatched row, restore the file or
-correct its path. The MCP result includes the undo ops for the repair.
+correct its path. The MCP result includes the undo ops for the repair. `automata link` stops before sign-in
+if two files share a uid.
 
 ### Edit fields
 

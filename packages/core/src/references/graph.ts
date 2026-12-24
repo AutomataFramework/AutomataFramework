@@ -56,13 +56,26 @@ export function fileKind(file: string, value: Json): string | undefined {
 
 function mentions(sourceFiles: ReadonlyMap<string, string> | undefined, ids: Set<string>): CodeMention[] {
   const code: CodeMention[] = []
-  for (const [file, text] of sourceFiles ?? []) {
+  if (!sourceFiles) return code
+  for (const file of [...sourceFiles.keys()].toSorted()) {
+    const text = sourceFiles.get(file)!
     for (const [index, line] of text.split('\n').entries()) {
       const names = new Set(Array.from(line.matchAll(/(['"`])([a-z][a-z0-9-]*)\1/g), (match) => match[2]!))
       for (const id of names) if (ids.has(id)) code.push({ file, line: index + 1, id })
     }
   }
   return code
+}
+
+/** Keep every discovered file for repairs. Only the manifest and the files it lists can satisfy game references. */
+function targetNodes(files: ContentFiles, nodes: readonly ReferenceNode[]) {
+  if (!files.has('automata.json')) return nodes
+  const listed = new Map(rows(files).map(({ row }) => [row.path, row]))
+  return nodes.filter(({ file, kind, id }) => {
+    if (file === 'automata.json') return true
+    const row = listed.get(file)
+    return row?.kind === kind && row.id === id
+  })
 }
 
 export function referenceGraph(
@@ -92,16 +105,17 @@ export function referenceGraph(
     index,
   } of rows(files, 'assets'))
     nodes.push({ kind, id, file: 'automata.json', path: ['assets', index, 'id'] })
-  const targets = new Set(nodes.map((node) => node.kind + '/' + node.id))
+  const targets = new Set(targetNodes(files, nodes).map((node) => node.kind + '/' + node.id))
   const edges = links.map(({ file, path, kind, id }) => ({ file, path, kind, id, found: targets.has(kind + '/' + id) }))
   const ids = new Set([...nodes.map((node) => node.id), ...rows(files).map(({ row }) => row.id)])
   return { format: 1, nodes, edges, code: mentions(sourceFiles, ids) }
 }
 
 export function viewOf(files: ContentFiles, graph: ReferenceGraph): ProjectView {
+  const targets = targetNodes(files, graph.nodes)
   return {
     file: (path) => files.get(path),
-    find: (kind, id) => graph.nodes.find((node) => node.kind === kind && node.id === id)?.file,
+    find: (kind, id) => targets.find((node) => node.kind === kind && node.id === id)?.file,
   }
 }
 

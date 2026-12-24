@@ -1,6 +1,8 @@
 import { execFileSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
+import { uidIndex } from '@automataframework/core'
+import { diskPath, readProject } from '../edit/folder.ts'
 import { readToken } from './credential.ts'
 import { type Fetch, github, hostsFor, waitForBuild } from './pages.ts'
 import { describe, gate } from './check.ts'
@@ -33,6 +35,16 @@ const realDeps = (ctx: Io): Deps => ({
 /** Puts the game on a link: the gate, GitHub sign-in, a repo, Pages, a push, then waits for the build. */
 export async function makeLink(ctx: Io, deps: Deps = realDeps(ctx)): Promise<number> {
   const g = await gate(ctx.cwd)
+  if (g.manifest) {
+    const { files } = readProject(ctx.cwd, g.kinds, true)
+    for (const group of uidIndex(files).twice)
+      g.problems.push({
+        file: diskPath(group.files[1]!),
+        line: 1,
+        message: `uid-twice: ${group.uid} is in ${group.files.join(' and ')}.`,
+        fix: 'Run `automata check --write` to repair it.',
+      })
+  }
   if (g.problems.length > 0 || g.keys.length > 0) {
     for (const line of describe(g)) ctx.say(line)
     ctx.say(

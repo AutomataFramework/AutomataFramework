@@ -11,7 +11,7 @@ import {
   renameOps,
   repairOps,
   type ContentProblem,
-  type Manifest,
+  type ContentFiles,
   type Problem,
   type Transaction,
 } from '@automataframework/core'
@@ -37,10 +37,13 @@ function located(cwd: string, { file: key, path, message, fix }: ContentProblem)
   return { file, line, message, fix }
 }
 
-function sizes(cwd: string, manifest?: Manifest) {
+function sizes(cwd: string, files: ContentFiles) {
+  const manifest = files.get('automata.json')
+  const rows = manifest && typeof manifest === 'object' && 'assets' in manifest ? manifest.assets : undefined
   const assets = new Map<string, { bytes: number }>()
-  for (const { path } of manifest?.assets ?? []) {
-    if (!contentKey(path).ok) continue
+  for (const row of Array.isArray(rows) ? rows : []) {
+    const path = row?.path
+    if (typeof path !== 'string' || !contentKey(path).ok) continue
     const stat = statSync(join(cwd, 'public', path), { throwIfNoEntry: false })
     if (stat?.isFile()) assets.set(path, { bytes: stat.size })
   }
@@ -50,15 +53,22 @@ function sizes(cwd: string, manifest?: Manifest) {
 /** Preserve the loader's more specific locations for unreadable files and the text check's first differing line. */
 export function projectProblems(cwd: string, gated: Gate, project: Project, form: Problem[]) {
   const { files, kinds } = project
-  const problems = checkProject(files, kinds, { assets: sizes(cwd, gated.manifest) })
+  const problems = checkProject(files, kinds, { assets: sizes(cwd, files) })
   return problems
-    .filter(({ file, message }) => {
-      if (message.startsWith('uid-twice') || message.startsWith('uid-changed') || message.includes(' moved to '))
+    .filter(({ file, message, fix }) => {
+      if (
+        message.startsWith('uid-twice') ||
+        message.startsWith('uid-changed') ||
+        message.includes(' moved to ') ||
+        message.startsWith('The id differs from ') ||
+        message.startsWith('asset-missing:') ||
+        message.includes('Its budget is') ||
+        (fix.startsWith('Move it to ') && !(gated.checked && file.startsWith('messages/')))
+      )
         return true
       if (!gated.manifest || file.startsWith('messages/') || !kindOf(file, files.get(file) ?? null, kinds)) return false
       if (message.startsWith('Missing uid in') && gated.manifest.content.some((row) => row.path === file && row.uid))
         return true
-      if (message.startsWith('asset-missing:') || message.includes('Its budget is')) return true
       return !form.some((problem) => problem.file === diskPath(file))
     })
     .map((found) => located(cwd, found))

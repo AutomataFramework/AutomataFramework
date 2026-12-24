@@ -138,15 +138,21 @@ function identities(files: ContentFiles, graph: ReferenceGraph) {
     return uid
   }
   const nodes = new Map(graph.nodes.filter((node) => node.path.length === 1).map((node) => [node.file, node]))
+  const expectedUids = new Map(listed.map(({ row }) => [row.path, row.uid]))
+  for (const { row } of assets) {
+    const key = settingsKey(row.id)
+    const settings = nodes.get(key)
+    if (settings?.kind === 'assetSettings' && settings.id === row.id) expectedUids.set(key, row.uid)
+  }
   const copies = new Map<string, ReferenceNode>()
   for (const group of index.twice) {
     // A hand-edited uid can coincide with another file's uid. Its own row restores it.
     const candidates = group.files.filter((file) => {
-      const expected = listed.find(({ row }) => row.path === file)?.row.uid
+      const expected = expectedUids.get(file)
       return !expected || expected === group.uid
     })
     if (candidates.length < 2) continue
-    const named = candidates.find((file) => listed.some(({ row }) => row.path === file))
+    const named = candidates.find((file) => expectedUids.has(file))
     const first = nodes.get(named ?? candidates[0]!)
     if (first) for (const file of candidates) if (file !== first.file) copies.set(file, first)
   }
@@ -189,13 +195,19 @@ export function repairOps(files: ContentFiles, graph: ReferenceGraph, _assets?: 
       let suffix = 2
       do {
         name = id + '-' + suffix++
-        key = keyAfter(file, id, name)
+        key = kind === 'assetSettings' ? settingsKey(name) : keyAfter(file, id, name)
       } while (ids.has(name) || (key !== file && reserved.has(folded(key))))
       ids.add(name)
       put(files, ops, file, node.path, name)
     } else if (owner && owner.row.id !== id) {
       const old = owner.row.id
-      if (!uid || expected !== uid || !valid(id) || graph.nodes.some((other) => other.file !== file && other.id === id))
+      if (
+        !uid ||
+        expected !== uid ||
+        !valid(id) ||
+        graph.nodes.some((other) => other.file !== file && other.id === id) ||
+        listed.some(({ row, index: position }) => position !== owner.index && row.id === id)
+      )
         return refused(file, `Cannot safely rename "${old}" to "${id}".`)
       if (!copied) {
         const problem = references(files, graph, ops, kind, old, id)

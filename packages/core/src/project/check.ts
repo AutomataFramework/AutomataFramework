@@ -31,6 +31,7 @@ function rowProblems(files: ContentFiles, assets?: Assets) {
   const index = uidIndex(files)
   for (const group of index.twice)
     problems.push(issue(group.files[1]!, ['uid'], `uid-twice: ${group.uid} is in ${group.files.join(' and ')}.`))
+  const listed = new Set(rows(files).map(({ row }) => row.path))
   for (const list of ['content', 'assets'] as const) {
     const seen = new Set<string>()
     for (const { row, index: position } of rows(files, list)) {
@@ -71,12 +72,17 @@ function rowProblems(files: ContentFiles, assets?: Assets) {
       if (!key.ok) problems.push(...key.problems)
       const value = files.get(path)
       if (value === undefined) {
-        const moved = uid && index.files.get(uid as ResourceUID)
+        const candidate = uid && index.files.get(uid as ResourceUID)
+        const moved =
+          candidate &&
+          !index.twice.some((group) => group.uid === uid) &&
+          !listed.has(candidate) &&
+          fileKind(candidate, files.get(candidate)!) === kind
         problems.push(
           issue(
             manifest,
             at('path'),
-            moved ? `${path} moved to ${moved}.` : `${path} is not there.`,
+            moved ? `${path} moved to ${candidate}.` : `${path} is not there.`,
             moved ? mend : 'Restore the file or correct its path.',
           ),
         )

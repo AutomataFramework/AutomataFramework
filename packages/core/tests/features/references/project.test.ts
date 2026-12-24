@@ -127,7 +127,15 @@ test('a missing target has identical text and fix in the game and project checke
   files.set('unlisted.json', content('gone', 'yard'))
   const result = await loadGame(async (file) => JSON.stringify(files.get(file)), undefined, { kinds: { room } })
   if (result.ok) throw Error('Missing reference accepted')
-  const [problem] = checkProject(files, kinds)
+  const [problem] = checkProject(files, kinds, {
+    checks: [
+      (project) => {
+        expect(project.find('room', 'gone')).toBeUndefined()
+        expect(project.file('unlisted.json')).toEqual(files.get('unlisted.json'))
+        return []
+      },
+    ],
+  })
   expect(problem).toMatchObject({ file: hall, path: ['exits', 0, 'to'] })
   expect(result.problems).toEqual([{ file: hall, line: 1, message: problem!.message, fix: problem!.fix }])
 })
@@ -238,6 +246,18 @@ test('a copied settings file sorts before its asset but the original keeps its u
   expect(repairOps(after, referenceGraph(after, registered))).toEqual({ ok: true, value: [] })
 })
 
+test('a changed settings uid is restored without assigning a new uid to its neighbour', () => {
+  const { files, registered } = withAsset()
+  const original = 'content/assets/cat.meta.json'
+  const neighbour = content('den', 'yard')
+  files.set('z/den.json', neighbour)
+  const before = new Map(files)
+  files.set(original, { ...(files.get(original) as object), uid: neighbour.uid })
+  const plan = repairOps(files, referenceGraph(files, registered))
+  if (!plan.ok) throw Error(JSON.stringify(plan.problems))
+  expect(run(files, plan.value, registered)).toEqual(before)
+})
+
 test('renaming an asset keeps its settings and uid together and leaves its bytes alone', () => {
   const { files, uid, registered } = withAsset()
   const plan = renameOps(files, referenceGraph(files, registered), 'image', 'cat', 'kitten')
@@ -320,5 +340,5 @@ test('code mentions follow file names regardless of source discovery order', () 
   ])
   const code = referenceGraph(game(), kinds, sources).code
   expect(code.map(({ file }) => file)).toEqual(['a.ts', 'z.ts'])
-  expect(referenceGraph(game(), kinds, new Map([...sources].reverse())).code).toEqual(code)
+  expect(referenceGraph(game(), kinds, new Map([...sources].toReversed())).code).toEqual(code)
 })

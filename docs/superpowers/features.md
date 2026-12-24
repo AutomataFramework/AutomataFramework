@@ -836,6 +836,8 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Rename ids without editing code | `packages/tools/tests/features/commands/references.test.ts` | "rename: command line checks every listed starter kind and protects source code" |
 | Inspect the reference graph and undo a rename with MCP | `packages/tools/tests/features/commands/references.test.ts` | "rename: MCP returns undo and check_game returns the same graph as the command line" |
 | Repair moved, renamed or copied files and changed or missing uids | `packages/tools/tests/features/commands/references.test.ts` | "check --write repairs one undoable change and then writes nothing for " |
+| Keep the original asset settings when a copy sorts first | `packages/core/tests/features/references/project.test.ts` | "a copied settings file sorts before its asset but the original keeps its uid" |
+| Stop publication when files share a uid | `packages/tools/tests/features/commands/link.test.ts` | "a copied uid stops link before sign-in or publication" |
 | Change content files with `automata edit` | `packages/tools/tests/features/commands/edit.test.ts` | "edit: command line changes only the files that the ops name" |
 | Hold an agent's edits until a person accepts them | `packages/tools/tests/features/commands/edit.test.ts` | "edit: MCP holds edits, and changes the files when they are accepted" |
 | Edit in code, by hand or by command, with one result | `packages/tools/tests/features/commands/edit.test.ts` | "the same edit in code, in the file and by the command gives the same bytes and the same hash" |

@@ -421,7 +421,9 @@ looks up a key by kind and id with `find` and a file by key with `file`. Pass ex
 path in the third argument to `checkProject`. All of these checks work in a browser.
 
 `referenceGraph(files, kinds, sourceFiles)` returns the ids, references, missing targets and lines of code that
-mention ids. The optional source map holds text by path. For example, to rename the starter's menu screen, call
+mention ids in file and line order. The optional source map holds text by path. With `automata.json` present,
+an unlisted file stays in the graph for repairs, but cannot satisfy a reference or a `find` lookup. Without a
+manifest, all supplied nodes are available. For example, to rename the starter's menu screen, call
 `renameOps(files, graph, 'screen', 'menu', 'home')`. Apply the resulting ops together with `applyTransaction`.
 The screen keeps its `uid`. Only a filename that follows its id changes.
 

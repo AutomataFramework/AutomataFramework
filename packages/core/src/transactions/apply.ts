@@ -1,14 +1,40 @@
 import { canonicalize } from '../content/canonical.ts'
 import { applyOp, invertOp } from '../edits/apply.ts'
 import { diffFiles } from '../edits/diff.ts'
-import { sameJson } from '../edits/place.ts'
+import { sameJson, valueAt } from '../edits/place.ts'
 import type { Applied, AtomicOp, Committed, Conflict, ContentFiles, Refused, Transaction } from '../edits/types.ts'
+import { type Json, isObject } from '../lib/json.ts'
 import { type ProjectKinds, kindOf, problemsIn } from './check.ts'
 
 /** A transaction is stored for ever, so one that takes more bytes of JSON than this is refused. */
 const mostBytes = 1_000_000
 
 const namesFile = (op: AtomicOp, file: string) => op.file === file || (op.op === 'renameFile' && op.to === file)
+
+/** The same value with its keys in the order that `like` has them. */
+function inOrderOf(like: Json | undefined, value: Json): Json {
+  if (Array.isArray(value) && Array.isArray(like)) return value.map((item, index) => inOrderOf(like[index], item))
+  if (!isObject(value) || !isObject(like)) return value
+  const keys = new Set([...Object.keys(like), ...Object.keys(value)])
+  return Object.fromEntries(
+    [...keys].flatMap((key) =>
+      Object.hasOwn(value, key) ? [[key, inOrderOf(like[key] as Json, value[key] as Json)]] : [],
+    ),
+  )
+}
+
+/**
+ * The op with what it adds in the one form of the file. Another order of keys says nothing, so the op stays what it is
+ * and `diffFiles` does not have to find it again.
+ */
+function inOneForm(op: AtomicOp, after: ContentFiles): AtomicOp {
+  const value = after.get(op.file)
+  if (op.op === 'createFile') return { ...op, value: inOrderOf(value, op.value) }
+  const back = invertOp(op)
+  const written = 'path' in back ? valueAt(value, back.path) : undefined
+  if (op.op === 'insert') return { ...op, value: inOrderOf(written, op.value) }
+  return op.op === 'set' && op.to !== undefined ? { ...op, to: inOrderOf(written, op.to) } : op
+}
 
 /**
  * Applies every op or none. The result is brought to its one form and checked once, at the end: a door and the wall
@@ -43,7 +69,12 @@ export function applyTransaction(files: ContentFiles, transaction: Transaction, 
   const changed = [...new Set([...files.keys(), ...after.keys()])]
     .filter((file) => !files.has(file) || !after.has(file) || !sameJson(files.get(file), after.get(file)))
     .toSorted()
-  return { ok: true, files: after, changed, ops: rewritten ? diffFiles(files, after) : done }
+  return {
+    ok: true,
+    files: after,
+    changed,
+    ops: rewritten ? diffFiles(files, after) : done.map((op) => inOneForm(op, after)),
+  }
 }
 
 /** Undoes the last change first. It is work of its own, so it is in no group. */

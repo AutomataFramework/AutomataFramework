@@ -4,12 +4,15 @@ import { z } from 'zod'
 import {
   type ContentSet,
   type Simulation,
+  type Start,
   Events,
   createEngine,
   createSimulation,
   createSimulationHost,
   drawFrame,
+  firedRules,
   hashState,
+  hostOf,
   kind,
   loadGame,
   contentSet,
@@ -17,6 +20,8 @@ import {
   openRenderer,
   position2D,
   randomInteger,
+  recordChanges,
+  restartSimulation,
   sharedCache,
   sharedObject,
   serialize,
@@ -24,6 +29,8 @@ import {
   stopSimulation,
   swapContent,
   swapPaused,
+  timed,
+  timeSystems,
 } from '../../../src/index.ts'
 
 const start = { players: 2, seed: 17 }
@@ -47,6 +54,7 @@ async function levelWith(coins: number): Promise<ContentSet> {
 const [one, two, three] = await Promise.all([levelWith(1), levelWith(2), levelWith(3)])
 
 const log: string[] = []
+let drawFails = false
 const cache = sharedCache('twice', {
   create: (simulation) => ({ coins: simulation.content(level, 'hall').coins * 2 }),
   stop: ({ coins }) => void log.push(`stop ${coins}`),
@@ -69,7 +77,12 @@ const plan = await createEngine()
       },
     ],
     onPrepare: [(view) => void log.push(`prepare ${view.content(level, 'hall').coins} ${view.shared(cache).coins}`)],
-    onDraw: [(renderer) => void log.push(`draw at ${renderer.tickProgress}`)],
+    onDraw: [
+      (renderer) => {
+        if (drawFails) throw new Error('the drawing failed')
+        log.push(`draw at ${renderer.tickProgress}`)
+      },
+    ],
   })
   .build({ content: null })
   .then((built) => built.plan)
@@ -160,17 +173,124 @@ test('Stop goes to tick 0 of the last run, with the content as it is now', () =>
   expect(hashState(simulation)).toBe(hashState(played(three, 0)))
 })
 
+test('Stop forgets what tools and frames noted of the last run', () => {
+  const simulation = played(one, 0)
+  const own = hostOf(simulation.state)
+  const changes = recordChanges(simulation)
+  const times = timeSystems(() => 1, own)
+  const child = createSimulationHost('child')
+  own.children.add(child)
+  function use() {
+    step(simulation, [])
+    own.rules.push({ tick: 1, ruleId: 'open-gate', trigger: 'use' })
+    timed(simulation, 'find a path', () => {})
+    times().groups.set('update', 1)
+    times().sets.set('update/move', 1)
+    own.listener2D = { position2D: { x: 1, y: 1 }, width: 10 }
+    const ahead = { x: 0, y: 0, z: 1 }
+    own.listener3D = { position3D: ahead, forward3D: ahead, up3D: ahead }
+    child.world.spawn()
+  }
+  const kept = () => ({
+    rules: firedRules(own).length,
+    times: Object.values(times()).map((map) => map.size),
+    listeners: [own.listener2D, own.listener3D].filter(Boolean).length,
+    changes: changes().length > 0,
+    child: child.world.entities.length,
+  })
+  const nothing = { ...kept(), rules: 0, times: [0, 0, 0], listeners: 0, changes: false }
+  use()
+  expect(kept()).toEqual({ rules: 1, times: [1, 1, 1], listeners: 2, changes: true, child: nothing.child + 1 })
+  stopSimulation(simulation)
+  expect(kept()).toEqual(nothing)
+  // The tools still listen, and the child is still destroyed with its owner.
+  use()
+  expect(kept()).toMatchObject({ rules: 1, times: [1, 1, 1], changes: true })
+  const used = child.world
+  simulation.destroy()
+  expect(child.world).not.toBe(used)
+  child.destroy()
+})
+
+const options = () => ({ players: 2, here: [0], seed: 17, carried: { hp: 5 }, plus: { cycle: 1, kept: null } })
+function change(given: Start) {
+  given.seed = 99
+  given.here!.push(1)
+  ;(given.carried as { hp: number }).hp = 1
+  given.plus!.cycle = 7
+}
+
+test('Stop uses the options as they were when the run began', async () => {
+  const seen: unknown[] = []
+  const built = await createEngine()
+    .add({ name: 'options', build() {} })
+    .kinds(level)
+    .systems({
+      onStart: [
+        (_simulation, given) => {
+          const carried = given.carried as { hp: number }
+          seen.push([given.seed, carried.hp, given.plus?.cycle])
+          carried.hp = 0 // A system that uses up what it was given.
+        },
+      ],
+    })
+    .build({ content: null })
+  const first = options()
+  const simulation = createSimulation(built.plan, one, first)
+  const hash = hashState(simulation)
+  change(first)
+  stopSimulation(simulation)
+  expect(hashState(simulation)).toBe(hash)
+  const second = options()
+  restartSimulation(simulation, second)
+  expect(second.carried.hp).toBe(5)
+  change(second)
+  stopSimulation(simulation)
+  stopSimulation(simulation)
+  expect(hashState(simulation)).toBe(hash)
+  expect(seen).toEqual(Array.from({ length: 5 }, () => [17, 5, 1]))
+  built.plan.destroy()
+})
+
+const broken: ContentSet = {
+  ...two,
+  hash: 'broken',
+  get: () => {
+    throw new Error('no such file')
+  },
+}
+
 test('a system that fails while it draws an edit leaves the simulation as it was', () => {
   const simulation = played(one, 5)
   const before = hashState(simulation)
-  const broken = {
-    ...two,
-    hash: 'broken',
-    get: () => {
-      throw new Error('no such file')
-    },
-  }
   expect(() => swapPaused(renderer, simulation, broken)).toThrow('no such file')
   expect(simulation.content(level, 'hall').coins).toBe(1)
   expect(hashState(simulation)).toBe(before)
+  expect(heard(() => drawFrame(simulation, renderer, 0, 0.5))).toEqual(['prepare 1 2', 'draw at 0.5'])
+  expect(heard(() => step(simulation, []))).toEqual([])
+  expect(hashState(simulation)).toBe(hashState(played(one, 6)))
+})
+
+test('after an edit that cannot be drawn, the edit of before is shown and is what the next tick gets', () => {
+  const simulation = played(one, 5)
+  swapPaused(renderer, simulation, three)
+  expect(() => swapPaused(renderer, simulation, broken)).toThrow('no such file')
+  drawFrame(simulation, renderer)
+  // This one fails only after it made a cache, which must not stay for the next frame.
+  drawFails = true
+  try {
+    expect(heard(() => expect(() => swapPaused(renderer, simulation, two)).toThrow('the drawing failed'))).toEqual([
+      'stop 6',
+      'prepare 2 4',
+      'stop 4',
+    ])
+  } finally {
+    drawFails = false
+  }
+  expect(heard(() => drawFrame(simulation, renderer, 0, 0.5))).toEqual(['prepare 3 6', 'draw at 1'])
+  expect(heard(() => step(simulation, []))).toEqual(['stop 6', 'stop 2', 'reloaded hall'])
+  const swapped = played(one, 5)
+  swapContent(swapped, three)
+  step(swapped, [])
+  expect(hashState(simulation)).toBe(hashState(swapped))
 })

@@ -7,6 +7,7 @@ import { contentSet } from '../content/load-game-content.ts'
 import { Events } from '../engine/keys.ts'
 import { eventTrigger } from '../events/observers.ts'
 import { planOf } from '../engine/plan.ts'
+import { forgetChanges } from '../schedule/changes.ts'
 import type { EnginePlan, Simulation, SimulationView, SimulationState, EffectKey, SharedKey } from '../engine/types.ts'
 import type { ContentKind } from '../kinds/kind.ts'
 import type { ContentSet } from '../content-set/snapshot.ts'
@@ -17,6 +18,7 @@ import {
   clearInputs,
   createSimulationHost,
   emptyHost,
+  forgetRun,
   bindHost,
   setWorldRules,
   type InsideHost,
@@ -105,7 +107,10 @@ export function makeRun<GameState>(
   const fields = own as InsideHost
   // Only a scene from the plan can start, so without any there is nothing to hold.
   const hasScenes = plan.scenes.size > 0
-  /** The options of the last run, and whether it is still at its start: no tick has run and no save was loaded. */
+  /**
+   * The options of the last run, in a copy that nobody else can change, and whether it is still at its start: no tick
+   * has run and no save was loaded.
+   */
   let begun: Start | undefined
   let atStart = false
   /** What a paused game shows. The simulation gets it with its next tick. */
@@ -262,14 +267,14 @@ export function makeRun<GameState>(
     },
     save,
     start(start: Start) {
-      begun = start
+      begun = structuredClone(start)
       atStart = true
       run.continuity++
       bind()
       run.status = 'running'
       try {
         store.start()
-        schedule.onStart.run(run.view, undefined, undefined, simulation, start)
+        schedule.onStart.run(run.view, undefined, undefined, simulation, structuredClone(start))
         if (!legacy) finish()
       } finally {
         if (run.status === 'running') run.status = 'ready'
@@ -279,6 +284,8 @@ export function makeRun<GameState>(
       if (legacy) throw Error(`Start "${plan.id}" again with newState.`)
       if (run.status !== 'shut down') betweenTicks()
       shutdown()
+      forgetRun(own)
+      forgetChanges(own)
       setWorldRules(own, rules)
       if (waiting) content = waiting
       waiting = undefined
@@ -341,12 +348,26 @@ export function makeRun<GameState>(
       else run.contentChanged(ids)
       return ids
     },
-    /** Shows `next` in every frame from now on. The simulation keeps the content that it has. */
-    show(next: ContentSet) {
+    /**
+     * Shows `next` in the frame that `draw` makes and in every later one. The simulation keeps the content that it has.
+     * When `draw` fails, the next frame and the next tick use what was shown before.
+     */
+    show(next: ContentSet, draw: () => void) {
       betweenTicks()
       if (legacy) throw Error(`Give new content for "${plan.id}" to its host with replaceContent.`)
+      const before = waiting
+      let drawn = false
       store.stopPaused()
       waiting = next.hash === content.hash ? undefined : next
+      try {
+        draw()
+        drawn = true
+      } finally {
+        if (!drawn) {
+          waiting = before
+          store.stopPaused()
+        }
+      }
     },
     /** Any number of edits made in a pause is one swap, to the last of them. */
     takeShown() {

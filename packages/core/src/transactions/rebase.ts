@@ -1,5 +1,5 @@
 import { applyOp, neighbourOf } from '../edits/apply.ts'
-import { isId, isNumbers, itemsOf, sameJson, valueAt } from '../edits/place.ts'
+import { isId, isItem, isNumbers, itemsOf, sameJson, valueAt } from '../edits/place.ts'
 import type { AtomicOp, Committed, Conflict, ContentFiles, Refused, Transaction } from '../edits/types.ts'
 import type { ContentPath } from '../fields/field.ts'
 import { type Json, isObject } from '../lib/json.ts'
@@ -37,7 +37,7 @@ function isDone(files: ContentFiles, op: AtomicOp, others: readonly AtomicOp[]):
       return sameJson(found, op.to) && !(found === undefined && isRenamed(op, others))
     }
     case 'insert':
-      return sameJson(valueAt(value, [...op.path, { id: (op.value as { id: string }).id }]), op.value)
+      return isItem(op.value) && sameJson(valueAt(value, [...op.path, { id: op.value.id }]), op.value)
     case 'remove':
       return valueAt(value, op.path) === undefined && !isRenamed(op, others)
     case 'move': {

@@ -82,6 +82,27 @@ test('what is stored is in the one form, so its undo is exact', () => {
   )
 })
 
+const text = (value: unknown) => JSON.stringify(value)
+test('what an op adds has its keys in the order of the file, and the op stays what it is', () => {
+  const words = 'messages/en.json'
+  const given: Json = { z: 'Z', a: 'A' }
+  const made = apply(new Map(), { op: 'createFile', file: words, value: given })
+  expect(text(made.ops)).toBe(text([{ op: 'createFile', file: words, value: { a: 'A', z: 'Z' } }]))
+  expect(text([...made.files.values()])).toBe('[{"a":"A","z":"Z"}]')
+  const files = yard({ things: [item('a')] })
+  const applied = apply(
+    files,
+    { op: 'renameFile', file, to: 'content/park.json' },
+    { op: 'set', file: 'content/park.json', path: ['blocks'], to: { two: [2], one: [1] } },
+    { op: 'insert', file: 'content/park.json', path: ['things'], value: { x: 1, id: 'b' }, after: 'a' },
+  )
+  expect(applied.ops.map(({ op }) => op)).toEqual(['renameFile', 'set', 'insert'])
+  expect(text(applied.ops)).toContain('"to":{"one":[1],"two":[2]}')
+  expect(text(applied.ops)).toContain(text((applied.files.get('content/park.json') as { things: Json[] }).things[1]))
+  const undo = invertTransaction(transaction('one', ...applied.ops), 'two', 1)
+  expect(apply(applied.files, ...undo.ops).files).toEqual(files)
+})
+
 test('two ops on one path are undone in the opposite order', () => {
   const files = yard({ name: 'a' })
   const applied = apply(files, set(['name'], 'a', 'b'), set(['name'], 'b', 'c'))
@@ -149,6 +170,16 @@ test('work that somebody else did already is left out, and a name that changed i
   expect(rebase([mine], [renamed], apply(files, op).files).conflicts).toMatchObject([
     { transaction: 'mine', conflict: { reason: 'missing-target' } },
   ])
+})
+
+test('an insert of something that is no item is a conflict, and not an error', () => {
+  for (const value of [null, 3, [], {}, { id: 1 }] satisfies Json[]) {
+    const mine = transaction('mine', { op: 'insert', file, path: ['things'], value, after: null })
+    expect(rebase([mine], [], items('a'))).toMatchObject({
+      rebased: [],
+      conflicts: [{ transaction: 'mine', conflict: { index: 0, reason: 'invalid-result', path: ['things'] } }],
+    })
+  }
 })
 
 const moveC = (from: string | null, to: string | null): AtomicOp => {

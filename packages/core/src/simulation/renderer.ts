@@ -130,9 +130,8 @@ export function renderFrame(
 /**
  * Draws a paused simulation with other content, once, and each later frame shows it too. The simulation is not
  * touched: its tick, its saved state and its entities stay as they are. Its next tick begins with one swap to the last
- * content given here.
+ * content given here. When the drawing fails, the content of before stays.
  */
 export function swapPaused(renderer: Renderer, simulation: Simulation, next: ContentSet): void {
-  runOf(simulation).show(next)
-  renderFrame(simulation, renderer, renderer.milliseconds, 1)
+  runOf(simulation).show(next, () => renderFrame(simulation, renderer, renderer.milliseconds, 1))
 }

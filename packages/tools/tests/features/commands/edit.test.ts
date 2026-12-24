@@ -11,7 +11,7 @@ import {
   revertGroup,
   writeContent,
 } from '@automataframework/core'
-import { readProject } from '../../../src/edit/folder.ts'
+import { readProject, writeProject } from '../../../src/edit/folder.ts'
 import { acceptHeld, readHeld } from '../../../src/edit/held.ts'
 import { gate } from '../../../src/export/check.ts'
 import { asWritten, mcp, templateGame } from '../../lib/tools.ts'
@@ -151,6 +151,23 @@ test('a file, its line in the manifest and the words of the game change in one e
   ]
   expect((await edit(dir, rename)).code).toBe(0)
   expect([entry.path, 'content/slope.json'].map((path) => existsSync(join(dir, 'public', path)))).toEqual([false, true])
+})
+
+test('a file of a kind that nobody knows can be removed, or get a kind that is known', async () => {
+  const dir = templateGame()
+  const { kinds } = readProject(dir, (await gate(dir)).kinds)
+  const [spare, other] = ['content/spare.json', 'content/other.json']
+  const known = json(dir, 'public/content/yard.json')
+  const unknown = { format: 1, id: 'spare', kind: 'garden' }
+  for (const key of [spare, other]) writeFileSync(join(dir, 'public', key), JSON.stringify(unknown))
+  const before = new Map([
+    [spare, unknown],
+    [other, unknown],
+  ])
+  const changed = writeProject(dir, { files: before, kinds }, new Map([[other, { ...known, id: 'spare' }]]))
+  expect(changed).toEqual([other, spare])
+  expect(existsSync(join(dir, 'public', spare))).toBe(false)
+  expect(json(dir, `public/${other}`)).toEqual({ ...known, id: 'spare' })
 })
 
 const written = (...list: object[]) => ['--ops', JSON.stringify(list)]

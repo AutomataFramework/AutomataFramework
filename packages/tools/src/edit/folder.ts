@@ -75,20 +75,24 @@ export const unreadFile = (cwd: string, before: ContentFiles, after: ContentFile
  * there yet, and files that are gone go after it.
  */
 export function writeProject(cwd: string, { files, kinds }: Project, after: ContentFiles): string[] {
-  const textOf = (key: string, value: Json | undefined) =>
-    value === undefined ? undefined : writeContent(kindOf(key, value, kinds)!, value)
+  /** Nothing for a file whose kind is not known. An edit can remove such a file or give it a kind, and never keeps it. */
+  function textOf(key: string, value: Json): string | undefined {
+    const kind = kindOf(key, value, kinds)
+    return kind && writeContent(kind, value)
+  }
   const changed = [...new Set([...files.keys(), ...after.keys()])].filter((key) => {
     const [old, value] = [files.get(key), after.get(key)]
+    if (old === undefined || value === undefined) return true
     return old !== value && textOf(key, old) !== textOf(key, value)
   })
   const order = (key: string) => (after.has(key) ? Number(key === 'automata.json') : 2)
   for (const key of changed.toSorted((a, b) => order(a) - order(b))) {
     const path = join(cwd, diskPath(key))
-    const text = textOf(key, after.get(key))
-    if (text === undefined) rmSync(path)
+    const value = after.get(key)
+    if (value === undefined) rmSync(path)
     else {
       mkdirSync(dirname(path), { recursive: true })
-      writeFileSync(path, text)
+      writeFileSync(path, textOf(key, value)!)
     }
   }
   return changed.toSorted()

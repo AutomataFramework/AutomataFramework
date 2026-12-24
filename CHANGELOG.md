@@ -8,7 +8,14 @@
 - Use a `palette` file in a brief or a pixel-art mark. The checker, asset preparation and offline cleanup read its colours beside the input file.
 - `automata check` compares texts and placeholders across all listed languages. For a text marked with `plurals`, it names missing and invalid plural categories.
 
-<!-- Public API: c21c928f5fbb8bc7958f3a5f0055081243ce544c507a3b39665d15c38f4179b1 -->
+<!-- Public API: 3a5eff4be3a96ad40e23761f24fa54da2357af5bb1e68a4f7224301137e3465f -->
+
+### A-22a · Share figure drawing across 3D looks
+
+- Custom shaders now receive each object's own uniform arrays when several objects share a material. This keeps each figure's bone rows separate.
+- Vintage and Modern share their splat detail settings and cloth bindings. Existing games keep their current draw path and settings.
+
+<!-- Public API: be34efc01fe458374c0f47c159ca94e77140f54e7d0f86b96f977f93987a52fd -->
 
 ### A-16 · Find references and rename content safely
 

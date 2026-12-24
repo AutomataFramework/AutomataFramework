@@ -7,7 +7,7 @@ import { glowRegion3D } from '../materials/material.ts'
 import { packScene3D } from '../materials/resources.ts'
 import { scene3D, uniforms3D, type Command3D } from '../scene/scene.ts'
 import { figures3D } from './splats.ts'
-import { origin3D } from './mesh.ts'
+import { origin3D } from '../../figure-draw/render/shared.ts'
 
 export function farToNear3D<Item extends { centre: Vector3D }>(items: Item[], shot: Shot3D) {
   const forward = subtract3D(shot.target3D, shot.position3D)

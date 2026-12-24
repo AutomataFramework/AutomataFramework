@@ -4,8 +4,7 @@ import { clamp, cross3D, dot3D, normalize3D } from '@automataframework/core'
 import type { GraphicsBackend3D, Targets3D, Batch3D } from '../../src/gpu/backend.ts'
 import { transform3D } from '../../src/scene.ts'
 
-// SwiftShader reports four subpixel bits. Snap vertices before testing pixel centres.
-const snap = (value: number) => Math.round(value * 16) / 16
+type Snap = (value: number) => number
 
 function wrap(index: number, size: number, mode?: number) {
   if (mode === 33071) return Math.max(0, Math.min(size - 1, index))
@@ -64,7 +63,11 @@ function deform({ geometry, joints, uniforms }: Batch3D): Batch3D {
   }
   return { geometry: { ...geometry, vertices }, uniforms }
 }
-function ellipses({ width, height, colour, owner, depth }: Targets3D, { geometry: { vertices }, uniforms }: Batch3D) {
+function ellipses(
+  { width, height, colour, owner, depth }: Targets3D,
+  { geometry: { vertices }, uniforms }: Batch3D,
+  snap: Snap,
+) {
   for (let start = 0; start < vertices.length; start += 16) {
     const vector = (offset: number) => ({
       x: vertices[start + offset]!,
@@ -145,7 +148,7 @@ function ellipses({ width, height, colour, owner, depth }: Targets3D, { geometry
   }
 }
 
-function rasterize({ width, height, owner, colour, depth }: Targets3D, { geometry, uniforms }: Batch3D) {
+function rasterize({ width, height, owner, colour, depth }: Targets3D, { geometry, uniforms }: Batch3D, snap: Snap) {
   const vertices = geometry.vertices
   const normalMatrix = uniforms.subarray(16, 32)
   const light = { x: uniforms[36]!, y: uniforms[37]!, z: uniforms[38]! }
@@ -222,7 +225,14 @@ function rasterize({ width, height, owner, colour, depth }: Targets3D, { geometr
   }
 }
 
-export function referenceBackend3D(): GraphicsBackend3D {
+export function referenceBackend3D() {
+  return rasterBackend3D(false)
+}
+
+// SwiftShader snaps triangle corners to sixteenths of a pixel. D3D uses eight fractional bits.
+export function rasterBackend3D(hardware: boolean): GraphicsBackend3D {
+  const steps = hardware ? 256 : 16
+  const snap: Snap = (value) => Math.round(value * steps) / steps
   let targets: Targets3D
   let frame: Uint8Array
   return {
@@ -247,8 +257,8 @@ export function referenceBackend3D(): GraphicsBackend3D {
       for (let start = 0; start < targets.colour.length; start += 4) targets.colour.set(clear, start)
       for (const draw of draws) {
         const batch = draw.joints ? deform(draw) : draw
-        if (batch.geometry.program?.pass === 'splat') ellipses(targets, batch)
-        else rasterize(targets, batch)
+        if (batch.geometry.program?.pass === 'splat') ellipses(targets, batch, snap)
+        else rasterize(targets, batch, snap)
       }
     },
     drawFaded(objects) {
@@ -256,8 +266,8 @@ export function referenceBackend3D(): GraphicsBackend3D {
         const scratch = structuredClone(targets)
         for (const draw of draws) {
           const batch = draw.joints ? deform(draw) : draw
-          if (batch.geometry.program?.pass === 'splat') ellipses(scratch, batch)
-          else rasterize(scratch, batch)
+          if (batch.geometry.program?.pass === 'splat') ellipses(scratch, batch, snap)
+          else rasterize(scratch, batch, snap)
         }
         targets.colour.forEach((value, index) => {
           targets.colour[index] = Math.round(value * (1 - weight) + scratch.colour[index]! * weight)

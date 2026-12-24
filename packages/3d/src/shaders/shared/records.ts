@@ -22,8 +22,3 @@ export const recordAt =
     const width = int(textureSize(picture, int(0)).x)
     return textureLoad(picture, ivec2(index.mod(width), index.div(width)))
   }
-
-export const clothOffset = (read: Records, particles: Row, influence: Row) => {
-  const part = (axis: 'x' | 'y' | 'z' | 'w') => read(int(particles[axis])).xyz.mul(influence[axis])
-  return part('x').add(part('y')).add(part('z')).add(part('w'))
-}

@@ -1,11 +1,12 @@
+import { origin3D, splatLod3D } from '../../figure-draw/render/shared.ts'
 import { type Batch3D, isFigureBatch3D, derived3D } from '../../index.ts'
-import { srgbToLinear, clamp, length3D } from '@automataframework/core'
+import { srgbToLinear, length3D } from '@automataframework/core'
 import type { DrawList3D, TextureSource3D } from '../../index.ts'
 import type { ModernSettings3D } from '../materials/settings.ts'
 import { still3D } from '../frame/resources.ts'
 import { resultGLSL } from '../pbr/low.ts'
 import { type Vertices3D, type Shader3D, type Command3D } from '../pbr/vertices.ts'
-import { figureGLSL, skinGLSL, skinWGSL, mesh3D, origin3D, figureData3D } from './mesh.ts'
+import { figureGLSL, skinGLSL, skinWGSL, mesh3D, figureData3D } from './mesh.ts'
 
 // Project the three covariance axes through the perspective divide. A small
 // pixel footprint keeps grazing ellipses from disappearing between samples.
@@ -109,13 +110,6 @@ const splat3D: Shader3D = {
    let through=point.pigment.rgb*d[12].w*max(0.,-n.y)*lights[20].w;
    return surface(rgb+through,d[10].w,point.world,point.prior,n,select(.52,0.,d[12].w>0.),d[8].w);
  }`,
-}
-function splatLod3D(pixels: number, count: number, lod: ModernSettings3D['splatLod'], regional = false) {
-  const distance = clamp((lod.nearPixels - pixels) / Math.max(1, lod.nearPixels - lod.farPixels))
-  const keepRatio = 1 / Math.max(1, 1 + distance * (lod.farStride - 1))
-  const density = regional ? 1 : clamp(Math.sqrt(20000 / count), 0.8, 1)
-  const scale = (regional ? 1 : lod.nearScale) * Math.sqrt(1 / keepRatio) * (1 + 0.14 * distance) * density
-  return { keepRatio, scale }
 }
 // Both glTF base-colour pictures and decoded splats arrive in sRGB. Keep tint and coverage linear.
 const channels = Uint8Array.from({ length: 256 }, (_, i) => Math.round(255 * srgbToLinear(i / 255)))

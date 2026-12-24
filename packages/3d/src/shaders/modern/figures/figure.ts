@@ -1,20 +1,9 @@
-import {
-  attribute,
-  float,
-  instanceIndex,
-  int,
-  length,
-  mat3,
-  normalize,
-  varying,
-  vec3,
-  vec4,
-  vertexIndex,
-} from 'three/tsl'
+import { panelOffset } from '../../shared/cloth.ts'
+import { attribute, float, length, mat3, normalize, varying, vec3, vec4 } from 'three/tsl'
 import type { UniformArrayNode } from 'three/webgpu'
 import type { ShaderContext, ShaderInput, ShaderSource } from '@automataframework/core/render'
 import { boneRows, skinMatrix } from '../../shared/skin.ts'
-import { clothOffset, matrixAt, recordAt, type Rows, type Triple } from '../../shared/records.ts'
+import { matrixAt, type Rows, type Triple } from '../../shared/records.ts'
 import { imageAt, pictures } from '../frame/frame.ts'
 import { modernLighting, illuminateModern } from '../lighting/light.ts'
 import { forwardInputs, lightLimit, projection, surfaceResult } from '../forward/surface.ts'
@@ -36,9 +25,7 @@ export function pose(context: ShaderContext, splat: boolean) {
       attribute<'vec4'>('weights', 'vec4'),
     )
   const matrix = skin('boneRows')
-  const cloth = recordAt(imageAt(input, 'cloth'))
-  const index = int(splat ? instanceIndex : vertexIndex).mul(2)
-  const delta = clothOffset(recordAt(imageAt(input, 'offsets')), cloth(index), cloth(index.add(1)))
+  const delta = panelOffset(input, splat)
   const model = matrixAt(draw, 20)
   const place = vec4(attribute<'vec3'>(splat ? 'centre' : 'position', 'vec3'), 1)
   const world = model.mul(matrix.mul(place).add(vec4(delta, 0)))

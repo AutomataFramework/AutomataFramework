@@ -45,6 +45,7 @@ export async function paceFrames(page: Page) {
         ([graphics, sync]) =>
           !graphics.isContextLost() &&
           sync !== null &&
+          graphics.isSync(sync) &&
           graphics.getSyncParameter(sync, graphics.SYNC_STATUS) === graphics.UNSIGNALED,
       )
 

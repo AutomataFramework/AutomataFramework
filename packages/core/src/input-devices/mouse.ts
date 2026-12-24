@@ -81,6 +81,7 @@ export function listenToMouse(
     }
     const id = e.button === 0 && e.ctrlKey ? 'click:right' : clicks[e.button]
     if (id === undefined) return
+    if (fromButton.get(e.button) !== id) letGo(e.button)
     fromButton.set(e.button, id)
     onClick(id, true)
     onUse()
@@ -94,7 +95,8 @@ export function listenToMouse(
   const onUp = (event: Event): void => {
     const e = event as PointerEvent
     if (event.type === 'blur' || drag?.pointerId === e.pointerId) drag = undefined
-    if (event.type === 'blur') for (const button of fromButton.keys()) letGo(button)
+    const cancelled = event.type === 'pointercancel' && e.pointerType === 'mouse'
+    if (event.type === 'blur' || cancelled) for (const button of fromButton.keys()) letGo(button)
     else if (e.pointerType === 'mouse' && event.type !== 'lostpointercapture') letGo(e.button)
   }
   const onWheel = (event: Event): void => {

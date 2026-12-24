@@ -1,8 +1,5 @@
-/**
- * What is held on the keys, the mouse and the touch buttons, with every change since the last read, in order. A game
- * sees only whether a button is down at each read, so one let go and pressed again in between needs a read that shows
- * it up. Without that, two presses look like one long one.
- */
+// What the keys, the mouse and the touch buttons hold, with every change since the last read, in order. A game sees only
+// whether a button is down at each read, so one let go and pressed again in between needs a read that shows it up.
 export function createPresses() {
   const held = new Set<string>()
   let heldBefore = new Set<string>()

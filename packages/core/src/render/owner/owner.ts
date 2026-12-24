@@ -147,6 +147,7 @@ async function open(canvas: Canvas, { api }: RenderOwnerOptions): Promise<Render
       targets.destroy()
     },
     destroy() {
+      // Replacing the opening promise also releases the canvas's reference to its owner.
       canvas[ownership] = 'spent'
       return (ending ??= end())
     },

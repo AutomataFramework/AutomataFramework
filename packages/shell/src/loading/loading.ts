@@ -12,13 +12,19 @@ export const pickTip = (names: readonly string[] | undefined, random = Math.rand
  * once `automata.json` is read: the list itself, each content file and each asset. A file that fails still counts, so
  * the bar never sticks; the page says what went wrong instead.
  */
-export function createLoading() {
+export function createLoading(withStage = false) {
   const progress = atom(0)
   const arrived = new Set<string>()
   let total = 0
+  // Reserve part of the bar before the first file arrives. Even a game with no assets still opens a stage.
+  const files = withStage ? 0.9 : 1
+  let warmed = 0
+  const update = () => {
+    if (total > 0) progress.set(clamp(files * (arrived.size / total) + (1 - files) * warmed, progress.get(), 1))
+  }
   const count = (path: string): void => {
     arrived.add(path)
-    if (total > 0) progress.set(clamp(arrived.size / total, progress.get(), 1))
+    update()
   }
   return {
     progress,
@@ -53,6 +59,10 @@ export function createLoading() {
     },
     /** Counts a file read another way (pictures, sounds, fonts). */
     done: count,
+    pipelineProgress(fraction: number) {
+      warmed = fraction
+      update()
+    },
     /** Everything is in. */
     finish: (): void => progress.set(1),
   }

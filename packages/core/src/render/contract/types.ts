@@ -1,3 +1,12 @@
+import type { DrawState, PipelineEntry, PipelineManifest, ShaderChoice, TextureFormat } from '../../pipelines/types.ts'
+export type {
+  DrawState,
+  GeometryKind,
+  PipelineEntry,
+  PipelineManifest,
+  ShaderChoice,
+  TextureFormat,
+} from '../../pipelines/types.ts'
 import type { BufferAttribute, Node, NodeMaterial, RenderTarget, Texture, WebGPURenderer } from 'three/webgpu'
 
 export type GpuInfo = {
@@ -41,8 +50,6 @@ export type RenderOwner = {
   destroy(): Promise<void>
 }
 
-export type TextureFormat =
-  'rgba8unorm' | 'rgba16float' | 'rg16float' | 'rgba32float' | 'depth24plus' | 'depth32float' | 'depth24plus-stencil8'
 export type TextureDescription = {
   readonly width: number
   readonly height: number
@@ -162,19 +169,6 @@ export type ShaderResult = {
   /** Left out, the depth of the triangle. */
   readonly depth?: ShaderNode
 }
-export type ShaderChoice = {
-  readonly features?: readonly string[]
-  readonly parameters?: Readonly<Record<string, number | boolean>>
-}
-/** How a program writes its result. Part of the program key. */
-export type DrawState = {
-  /** `none` when left out. */
-  readonly blend?: 'none' | 'over' | 'premultiplied' | 'add'
-  /** The side that is not drawn. `none` when left out. */
-  readonly cull?: 'none' | 'back' | 'front'
-  /** Left out, it tests, and writes when the program does not blend. */
-  readonly depth?: { readonly test: boolean; readonly write: boolean }
-}
 export type ShaderProgram = {
   readonly name: string
   /** The source name, the sorted features, the sorted parameters and the draw state. It names the material. */
@@ -186,18 +180,6 @@ export type ShaderProgram = {
   /** Set when a pipeline of this program did not build, with any targets and any geometry. It stays set. */
   readonly error: string | undefined
 }
-/** One program as the cache knows it. Plain data, so a list of them is a file. */
-export type PipelineEntry = {
-  /** The pipeline key: the program key, the target formats and the kind of geometry. */
-  readonly id: string
-  /** The name of a `ShaderSource`. */
-  readonly source: string
-  readonly choice?: ShaderChoice
-  readonly state?: DrawState
-  readonly targets: readonly TextureFormat[]
-  readonly geometry: GeometryKind
-}
-export type GeometryKind = 'screen' | 'sprite2D' | 'card' | 'mesh' | 'skinned' | 'splat' | 'skinnedSplat'
 export type ProgramManager = {
   /** Makes shader modules known by name, so an entry can name them. */
   add(sources: readonly ShaderSource[]): void
@@ -205,6 +187,8 @@ export type ProgramManager = {
   program(source: ShaderSource, choice?: ShaderChoice, state?: DrawState): ShaderProgram
   /** Builds one entry with its targets and its geometry, and throws the error that the library reported. */
   build(entry: PipelineEntry): Promise<ShaderProgram>
+  /** Builds known entries between frames. Progress includes skipped hints, the returned count excludes them. */
+  warmPipelines(manifest: PipelineManifest, progress?: (fraction: number) => void): Promise<number>
   /** Every pipeline that was built since the start, in the order of first use. */
   seen(): readonly PipelineEntry[]
   /** How many pipelines `seen` gives. */

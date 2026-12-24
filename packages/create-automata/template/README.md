@@ -4,6 +4,8 @@ A little 2D game made with Automata Framework: walk the white square onto the ye
 
 - `npm run dev` plays it on your computer.
 - `npm run check` looks for mistakes.
+- After `npm run build`, `npm run shot -- --pipelines` saves a picture and records what the renderer can prepare
+  during loading. Build again to include the optional `public/config/pipelines.json` file.
 - `npm run link` puts it on a link anyone can open. Everything in this folder becomes public on GitHub.
 
 `AGENTS.md` is a guide for anyone helping you change the game. Edit it to explain your own rules.

@@ -8,6 +8,11 @@ and the game's own, written as JSON Schema files in `public/content/kinds/` and 
 `public/automata.json`. A kind of file with no shape written down is named. `automata content` lists each file with
 its shape, read from those files, without running the game's code.
 
+After building a 2D game, run `npx automata shot --pipelines` to save a screenshot and record the pipelines the
+stage built. The command writes `public/config/pipelines.json` and lists it in `public/automata.json`. Rebuild to
+include it in exports. The loading bar advances as the stage prepares each pipeline. Old shader names are skipped,
+and a missing file still lets the game start.
+
 Every content file has one standard form, with its fields in a fixed order and its defaults left out, so a changed value
 is a changed line. `automata check` reports a file in another form with the first line that differs. Run
 `automata check --write` to save every file in the standard form and the newest format. It also gives each file a `uid`,

@@ -1,3 +1,4 @@
+import type { PipelineEntry } from '../pipelines/types.ts'
 import type { Vector3D } from '../numbers/vector-3d.ts'
 import type { Vector2D } from '../numbers/vector-2d.ts'
 import type { Rectangle, Shown } from './fit-rectangle.ts'
@@ -29,6 +30,8 @@ export type Stage = {
   toPage(place: Place): PagePoint
   stats(): FrameStats
   rendererName(): string
+  /** The pipelines built on this stage, in order of first use. */
+  pipelines?(): readonly PipelineEntry[]
   /** Gives a stage the shell's touch input, for dragging to look around. */
   connect?(touch: TouchSender): void
   /** True while the stage itself shakes the picture, so the shell must not shake it too. */

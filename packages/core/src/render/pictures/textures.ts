@@ -126,7 +126,7 @@ export function makeTexture(
       if (!places)
         throw Error(`"${name}" is drawn by the GPU. Only a picture with neither "target" nor "storage" is written.`)
       const image = places[shape === 'cube' ? layer : 0]?.[mipLevel]
-      if (!image || layer >= (shape === 'cube' ? 6 : layers))
+      if (!Number.isInteger(layer) || layer < 0 || !image || layer >= (shape === 'cube' ? 6 : layers))
         throw Error(`"${name}" has no layer ${layer} with mip level ${mipLevel}.`)
       if (ArrayBuffer.isView(pixels)) writeNumbers(pixels, image, layer)
       else {

@@ -7,7 +7,15 @@
 - Build a 3D render graph with named scene, compute and screen passes. Inspect each pass’s draw counts and timings or draw a view into a supplied texture. Games still use their existing pipelines.
 - Figure textures now respect clamp and repeat settings. Empty figure records keep a valid texture size.
 
-<!-- Public API: a9a1d45a6d6c575bfd5df62ff9021decdf811fe4320f3363ac6b92353b89c58f -->
+<!-- Public API: 2590f6e2cfa9458e67fb0b28a84a79272a15575616f9e87c674174e653c9cc50 -->
+
+### A-21a — Prepare 2D pipelines during loading
+
+- The 2D stage prepares its sprite pipelines while the loading bar advances. Existing games need no edits.
+- Run `automata shot --pipelines` after building to save the pipelines in `public/config/pipelines.json` and list them in `public/automata.json`. Rebuild to include the file. A missing file or old shader name does not prevent play.
+- A renderer can register shaders with `add`, prepare a `PipelineManifest` with `warmPipelines` and record the results with `seen`. A shader that fails to build still reports its choice, backend, targets and geometry.
+
+<!-- Public API: c2d409829cb33a1493ae23dcbd124e6cc474a67997899a6778e6131e0b4b2725 -->
 
 ### A-22a · Share figure drawing across 3D looks
 

@@ -91,6 +91,8 @@ for (const api of ['webgpu', 'webgl2'] as const) {
     expect(refused).toEqual([
       '"flat" takes 60 bytes here and got 4.',
       '"flat" has no layer 1 with mip level 0.',
+      '"flat" has no layer -1 with mip level 0.',
+      '"flat" has no layer 0.5 with mip level 0.',
       '"out" is drawn by the GPU. Only a picture with neither "target" nor "storage" is written.',
       'A picture in depth24plus is drawn. Give its use as "target".',
       'A picture that is drawn is flat and has one size.',

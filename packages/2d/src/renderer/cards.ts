@@ -1,6 +1,7 @@
-import { clamp } from '@automataframework/core'
+import { clamp, coreKinds, type PipelineManifest } from '@automataframework/core'
 import { openRenderOwner, programGeometry, setInputs, stopRenderOwner } from '@automataframework/core/render'
 import { Mesh, OrthographicCamera, Scene, type InstancedBufferGeometry } from 'three/webgpu'
+import recorded from './pipelines.json' with { type: 'json' }
 import { spriteCard2D, spriteState2D } from '../shaders/sprite-card.ts'
 import type { Sprite } from './pictures.ts'
 import type { Rectangle } from './fit.ts'
@@ -34,12 +35,13 @@ function fill(geometry: InstancedBufferGeometry, sprites: Sprite[], start: numbe
     )
   }
   geometry.instanceCount = end - start
-  for (const attribute of Object.values(geometry.attributes)) attribute.needsUpdate = true
+  for (const attribute of [centre, axes, region, tint]) attribute!.needsUpdate = true
 }
 
 export async function openCards(canvas: HTMLCanvasElement) {
   const owner = await openRenderOwner(canvas)
   const { renderer, programs } = owner
+  programs.add([spriteCard2D])
   const { material } = programs.program(spriteCard2D, {}, spriteState2D)
   const linear = programs.program(spriteCard2D, { features: ['LINEAR'] }, spriteState2D).material
   const camera = new OrthographicCamera()
@@ -61,6 +63,12 @@ export async function openCards(canvas: HTMLCanvasElement) {
   }
   return {
     owner,
+    warm(game?: PipelineManifest, progress?: (fraction: number) => void) {
+      const stagePipelines = coreKinds.pipelines.schema.parse(recorded)
+      const entries = [...(game?.entries ?? []), ...stagePipelines.entries]
+      const unique = new Map(entries.map((entry) => [entry.id, entry]))
+      return programs.warmPipelines({ ...stagePipelines, entries: [...unique.values()] }, progress)
+    },
     draw(sprites: Sprite[], used: number, area: Rectangle, background: number) {
       const { left, top, width, height } = area
       const transform = [

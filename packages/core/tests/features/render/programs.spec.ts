@@ -7,6 +7,26 @@ type ProgramChecks = typeof Checks
 const open = (page: Page) => openRenderPage(page, new URL('./programs-page.ts', import.meta.url))
 
 for (const api of ['webgpu', 'webgl2'] as const) {
+  test(
+    api + ': warming skips stale names and rejects a broken shader even when compilation resolves',
+    async ({ page }) => {
+      const errors = await open(page)
+      const warnings: string[] = []
+      page.on('console', (line) => {
+        if (line.type() === 'warning' && line.text().startsWith('Skipping pipeline')) warnings.push(line.text())
+      })
+      const { message, inputError, ...result } = await run<ProgramChecks, 'warm'>(page, 'warm', api)
+      expect(inputError).toContain('has no input "absent"')
+      expect(result).toEqual({ built: 1, progress: [0.25, 0.5, 0.75, 1], seen: ['current'] })
+      expect(warnings).toEqual(['gone', 'smoke', 'amount'].map((name) => expect.stringContaining(name)))
+      expect(message).toContain(
+        `The shader "planted" did not build on ${api}. Choice: SPARKS, levels 4. Targets: rgba8unorm. Geometry: card.`,
+      )
+      expect(message).toContain('missingValue')
+      expect(errors).toEqual([])
+    },
+  )
+
   test(api + ': a broken shader fails every build of its text, and the next good one builds', async ({ page }) => {
     const errors = await open(page)
     const { messages, ...result } = await run<ProgramChecks, 'build'>(page, 'build', api)

@@ -54,6 +54,50 @@ const broken = (name: string): ShaderSource => ({
 const entry = (source: ShaderSource, state?: DrawState, targets: readonly TextureFormat[] = ['rgba8unorm']) =>
   pipelineEntry(source, { ...(state && { state }), targets, geometry: 'card' })
 
+export async function warm(api: Api) {
+  const owner = await open(api)
+  const { programs, renderer } = owner
+  const good = flat('current', 1)
+  const bad = broken('planted')
+  programs.add([good, bad])
+  const missingInput: ShaderSource = {
+    ...plain,
+    name: 'undeclared',
+    build: ({ input }) => ({ colour: input('absent') }),
+  }
+  programs.add([missingInput])
+  const current = entry(good)
+  const manifest = { format: 1, id: 'pipelines', kind: 'pipelines' } as const
+  const progress: number[] = []
+  const built = await programs.warmPipelines(
+    {
+      ...manifest,
+      entries: [
+        entry(flat('gone', 0)),
+        { ...current, id: 'old feature', choice: { features: ['smoke'] } },
+        { ...current, id: 'old parameter', choice: { parameters: { amount: 2 } } },
+        current,
+      ],
+    },
+    (value) => progress.push(value),
+  )
+  const inputError = await caught(() => programs.warmPipelines({ ...manifest, entries: [entry(missingInput)] }))
+  const brokenEntry = pipelineEntry(bad, {
+    choice: { features: ['SPARKS'] },
+    targets: ['rgba8unorm'],
+    geometry: 'card',
+  })
+  const compile = renderer.compileAsync.bind(renderer)
+  let settled: Promise<void> | undefined
+  renderer.compileAsync = (...args) => (settled = compile(...args))
+  const message = await caught(() => programs.warmPipelines({ ...manifest, entries: [brokenEntry] }))
+  if (!settled) throw Error('The broken program was never compiled')
+  await settled
+  const seen = programs.seen()
+  await owner.destroy()
+  return { message, inputError, built, progress, seen: seen.map(({ source }) => source) }
+}
+
 export async function build(api: Api) {
   const owner = await open(api)
   const { programs } = owner

@@ -48,10 +48,11 @@ async function buildModules(page: Page, plugins: Plugin[] = []) {
 function programsInSource() {
   const names: string[] = []
   for (const folder of ['packages/core/src/render/shaders', 'packages/2d/src/shaders', 'packages/3d/src/shaders'])
-    for (const file of readdirSync(folder, { recursive: true, encoding: 'utf8' }))
-      if (file.endsWith('.ts'))
-        for (const [, name] of readFileSync(join(folder, file), 'utf8').matchAll(/export const (\w+): ShaderSource\b/g))
-          names.push(name!)
+    for (const file of readdirSync(folder, { recursive: true, encoding: 'utf8' })) {
+      if (!file.endsWith('.ts')) continue
+      for (const [, name] of readFileSync(join(folder, file), 'utf8').matchAll(/export const (\w+): ShaderSource\b/g))
+        names.push(name!)
+    }
   return names.toSorted()
 }
 /** Breaks one shared function, without editing the checkout. */

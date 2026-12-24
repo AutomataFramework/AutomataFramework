@@ -3,6 +3,8 @@ import { type Content, type LoadOptions, type Read, loadGame as loadWith } from 
 import { episodesSchema } from './rules/episodes.ts'
 import { controlsKind } from './input/control-bindings-schema.ts'
 import { rulesKind, rulesSchema } from './rules/schema.ts'
+import { pipelines } from './pipelines/schema.ts'
+export type { PipelineManifest } from './pipelines/types.ts'
 import { manifestKind } from './kinds/manifest.ts'
 import { messagesKind } from './words/messages.ts'
 import { messageNotes } from './words/message-notes.ts'
@@ -90,6 +92,7 @@ export type { Content, Entry, LoadOptions, Read } from './content/load-game-cont
 /** Core's own kinds of content file (a plain list, kept here, above the features they belong to). */
 export const coreKinds = {
   manifest: manifestKind,
+  pipelines,
   messages: messagesKind,
   messageNotes,
   controls: controlsKind,

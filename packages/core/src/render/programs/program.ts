@@ -1,3 +1,4 @@
+import { UnknownShaderName } from './warm.ts'
 import {
   AdditiveBlending,
   BackSide,
@@ -31,9 +32,13 @@ import type {
 export type InputValue = number | ArrayLike<number> | GpuTexture
 
 function known(source: ShaderSource, kind: string, asked: readonly string[], names: readonly string[]) {
-  for (const name of asked)
-    if (!names.includes(name))
-      throw Error(`The shader "${source.name}" has no ${kind} "${name}". It has: ${names.join(', ') || 'none'}.`)
+  for (const name of asked) {
+    if (names.includes(name)) continue
+    const message = `The shader "${source.name}" has no ${kind} "${name}". It has: ${names.join(', ') || 'none'}.`
+    // An undeclared input comes from the shader itself, never from a stale manifest.
+    if (kind === 'input') throw Error(message)
+    throw new UnknownShaderName(message)
+  }
 }
 
 /** Fills in what a choice leaves out, so that equal programs have equal keys. */

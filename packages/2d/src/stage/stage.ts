@@ -1,4 +1,4 @@
-import { type Module, type Place, type Renderer, group, pagePoint2D } from '@automataframework/core'
+import { coreKinds, type Module, type Place, type Renderer, group, pagePoint2D } from '@automataframework/core'
 import { type Shown, type Rectangle, insideView, viewOf } from '../renderer/fit.ts'
 import {
   backgroundColor,
@@ -40,7 +40,7 @@ export function module2D(options: ModuleOptions2D = {}): Module {
     name: '2d',
     build(engine) {
       engine
-        .kinds(scene2D)
+        .kinds(scene2D, coreKinds.pipelines)
         .traits(sprite2D, shape2D, label2D)
         .shared(stage2D, ...(subjects?.keys ?? []))
         .subjects(...(subjects ? [subjects.finder] : []))
@@ -81,12 +81,14 @@ async function open(renderer: Renderer, options: ModuleOptions2D) {
     if (!renderer.read) throw Error('Pass a read function to openRenderer to load the images in automata.json.')
     await loadTextures(renderer, images, renderer.read)
   }
+  await live.cards.warm(renderer.pipelines, renderer.pipelineProgress)
   const stage = renderer.shared(stage2D)
   Object.assign(stage, {
     kind: '2d',
     canvas,
     stats: live.counter.stats,
     rendererName: () => rendererName2D(renderer),
+    pipelines: live.cards.owner.programs.seen,
     background: () => backgroundColor(renderer),
     resolution: () => resolution(renderer),
     ...layout(renderer, canvas, { size, pixelArt, supplied: !!supplied, edge }),

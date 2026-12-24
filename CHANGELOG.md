@@ -7,7 +7,14 @@
 - Set a garment's `layer` in `outfit3D` format 3. Upgrading preserves the previous order. Inline recipes still work.
 - Use `findLayerLeaks3D` from `@automataframework/3d/bake` to check a mesh and optional splats on the CPU. Figure authoring, splat bakes and `validate-template` report leaks without rejecting the figure.
 
-<!-- Public API: 97f059990bd463b5dcec5365517170249abc2e43b965a81e6ca8d07d5a7ceb94 -->
+<!-- Public API: c798be8cd79aac7717593f15aae134aa3199dbfc157789defb1a125bb4c38cf0 -->
+
+### A-17b · Prefabs, per-field overrides and environment links
+
+- Share a `prefab3D` file across scenes. Override one field, see which fields still follow the prefab and undo an edit across both files.
+- Link a portal to an environment, sector and portal. `automata check` reports a broken destination on the line that names it. Crossing environments is still unavailable.
+
+<!-- Public API: f3b16450b898e8e14581c78549565ccdac096f0aeeed9ea4f7b22bb50a79f23e -->
 
 ### A-17c · Base figure templates
 

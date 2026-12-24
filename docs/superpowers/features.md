@@ -589,6 +589,11 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Draw environment pieces as meshes by default | `packages/worlds/tests/features/environment/compile.test.ts` | "RST-29 an omitted piece surface compiles as mesh" |
 | Rebake [courtyard light](../../packages/build-3d/README.md#baked-light) with `automata environment light yard` | `packages/tools/tests/features/commands/packs.test.ts` | "RST-2 environment light rebakes built geometry through CLI and MCP" |
 | Build [a sector shell](../examples/sectors3D.json) with separate lightmap charts | `packages/build-3d/tests/shell.test.ts` | "RST-87 every chart has two clear texels on all sides and packs identically" |
+| Share a [lamp](../examples/prefab3D.json) across scenes and save identical code and JSON | `packages/3d/tests/features/scene/prefabs.test.ts` | "one scene in code and JSON has identical canonical bytes and hashes" |
+| Change one field of a nested prefab | `packages/3d/tests/features/scene/prefabs.test.ts` | "inner, outer and saved patches keep sibling fields linked to the file" |
+| Revert one field and apply another to every instance | `packages/3d/tests/features/scene/prefabs.test.ts` | "revert one field and apply the other to the prefab in one undoable transaction" |
+| Check both ends of a portal between environments | `tests/prefab-links.test.ts` | "a portal checks its arrival in the named environment and keeps only its local route" |
+| Check a link to another environment on disk | `packages/worlds/tests/features/environment/check.test.ts` | "automata check accepts a complete link to a second environment" |
 | Check a [prop](../examples/prop3D.json) and its attachment points | `tests/kit-kinds.test.ts` | "a prop links its model and each material slot and checks its collider and sockets" |
 | Link a [sound](../examples/sound.json) to a recording | `tests/kit-kinds.test.ts` | "a sound needs an audio asset even when a content file has the same id" |
 | Compile a [blueprint](../examples/blueprint3D.json) from code or a file | `tests/kit-kinds.test.ts` | "all 21 packaged kits are canonical and compile from either form" |

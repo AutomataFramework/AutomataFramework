@@ -110,12 +110,18 @@ export function referenceGraph(
     index,
   } of rows(files, 'assets'))
     nodes.push({ kind, id, file: 'automata.json', path: ['assets', index, 'id'] })
-  const targets = new Set(
+  const targets = new Map(
     targetNodes(files, nodes)
       .filter(isReferenceTarget)
-      .map((node) => node.kind + '/' + node.id),
+      .map((node) => [node.kind + '/' + node.id, node.file]),
   )
-  const edges = links.map(({ file, path, kind, id }) => ({ file, path, kind, id, found: targets.has(kind + '/' + id) }))
+  const edges = links.map((link) => {
+    const { kind, id, within } = link
+    if (!within) return Object.assign(link, { found: targets.has(kind + '/' + id) })
+    const file = targets.get(within.kind + '/' + within.id)
+    const found = !!file && valueAt(files.get(file), [within.list, { id }]) !== undefined
+    return Object.assign(link, { found })
+  })
   const ids = new Set([...nodes.map((node) => node.id), ...rows(files).map(({ row }) => row.id)])
   return { format: 1, nodes, edges, code: mentions(sourceFiles, ids) }
 }
@@ -130,13 +136,21 @@ export function viewOf(files: ContentFiles, graph: ReferenceGraph): ProjectView 
 
 /** Used at load, on a live change and by the project checker. */
 export function referenceProblems(graph: ReferenceGraph, files: ContentFiles): ContentProblem[] {
+  const targets = new Set(targetNodes(files, graph.nodes).map((node) => node.kind + '/' + node.id))
   return graph.edges
-    .filter((edge) => !edge.found)
-    .map(({ file, path, kind, id }) => {
+    .filter(({ found, within }) => !found && (!within || targets.has(within.kind + '/' + within.id)))
+    .map(({ file, path, kind, id, within }) => {
+      if (within)
+        return {
+          file,
+          path,
+          message: '"' + within.id + '" has no ' + kind + ' named "' + id + '".',
+          fix: 'Choose a ' + kind + ' listed in "' + within.id + '".',
+        }
       const field = path.at(-1)
       const owner = path.length > 1 ? valueAt(files.get(file), [...path.slice(0, -1), 'id']) : undefined
       const asset = ['model3D', 'image', 'sound', 'font'].includes(kind)
-      const where = asset && typeof owner === 'string' ? ' on "' + owner + '"' : ''
+      const where = (asset || kind === 'prefab3D') && typeof owner === 'string' ? ' on "' + owner + '"' : ''
       const target = asset ? kind + ' asset' : kind + ' file'
       return {
         file,

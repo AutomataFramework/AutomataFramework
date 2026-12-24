@@ -1,6 +1,6 @@
 import { envelope, field, kind, recordId, uniqueIds } from '@automataframework/core'
 import { z as zod } from 'zod'
-import { id, vector, rotation, region, notes } from './shapes.ts'
+import { id, vector, rotation, region, notes } from '../prefabs/shapes.ts'
 
 const socket = zod.strictObject({
   id: recordId,

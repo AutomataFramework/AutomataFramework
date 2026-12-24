@@ -1,0 +1,23 @@
+{
+  "format": 1,
+  "id": "lamp",
+  "uid": "uid://cdcra47i37kev",
+  "kind": "prefab3D",
+  "objects": [
+    {
+      "id": "post"
+    },
+    {
+      "id": "bulb",
+      "parent": "post",
+      "position3D": {
+        "x": 0,
+        "y": 2,
+        "z": 0
+      },
+      "tags": [
+        "glass"
+      ]
+    }
+  ]
+}

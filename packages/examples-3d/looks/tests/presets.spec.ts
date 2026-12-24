@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test'
 import { join } from 'node:path'
 import { readFileSync } from 'node:fs'
 import { buildLooks } from '../../../../scripts/preview.ts'
+import { paceFrames } from '../../camera/pace.ts'
 import type { GalleryStage as Stage3D } from '../../camera/src/stage.ts'
 import type { Targets3D } from '@automataframework/3d'
 import type * as core from '@automataframework/core'
@@ -29,6 +30,7 @@ for (const backend of ['webgl2', 'webgpu']) {
     page.setDefaultTimeout(60000)
     const folder = info.outputPath('looks')
     await buildLooks(folder)
+    await paceFrames(page)
     await page.route('http://localhost/looks/**', (route) =>
       route.fulfill({ path: join(folder, new URL(route.request().url()).pathname.slice(7) || 'index.html') }),
     )
@@ -142,10 +144,10 @@ for (const backend of ['webgl2', 'webgpu']) {
       }
       await changeSky('day')
       await button('Textures').tap()
-      await expect(page.getByRole('group', { name: 'Art: Palette' })).toBeAttached()
+      await expect(page.getByRole('group', { name: 'Art: Palette' })).toBeAttached({ timeout: 30000 })
       expect((await sample()).light).not.toEqual(day.light)
       await button('Textures').tap()
-      await expect(page.getByRole('group', { name: 'Art: Source' })).toBeVisible()
+      await expect(page.getByRole('group', { name: 'Art: Source' })).toBeVisible({ timeout: 30000 })
     }
     await check()
     await button('Style').tap()

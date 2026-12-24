@@ -2,19 +2,11 @@
 
 This file on Framework’s main branch sets the order and status across repositories. Update it when a step changes. Keep individual tasks, dependencies, tests and review results in the [roadmap details](superpowers/roadmap-details.md).
 
-A-02 is in draft. Compare the A-01 corpus before marking the first module move ready.
+Phase 1 of the framework refactor is complete. `A-06`–`A-13a` have merged through #527.
 
-A-05b is stacked on A-05a. Compare the A-01 corpus before marking the content changes ready for review.
+[Gate 1](superpowers/audits/gate-1/README.md) passed at `4736cd98`. Three WebKit tests cannot pass on Windows, and the report lists them.
 
-A-05c is stacked on A-05b. Check replay hashes and tick times before moving games to the new engine in A-06.
-
-A-06 is stacked on A-05c. Verify the tool output and A-01 hashes before moving input and effects in A-07.
-
-A-07 is stacked on A-06. Verify explicit input, effect delivery and held buttons on load before moving drawing in A-08.
-
-A-11 merged in #523. A-12 is in draft in #525, which targets `main`. Compare the A-01 corpus and run every example through its traits check before scenes start in A-13.
-
-A-13 is in draft on top of A-12 (#525). Compare the A-01 corpus and check that a game without scenes or tweens keeps its hashes before sequences move to scenes.
+Phase 2 is active. Start with `A-14` and follow the unit order in Spec A.
 
 ## Before the refactor
 

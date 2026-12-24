@@ -11,7 +11,8 @@ Double-tap or press C to face forward. Tap Style or press L to switch between Vi
 4. Run `npm run check` after each change. Use `npm run build` to make a playable copy in `dist/`.
 
 Keep the room plan in version control. The generated files in `public/built/` and the copies made by
-`figure.js` are rebuilt on install. Make a separate copy before editing the base figure.
+`figure.js` in `public/base-figures/` are rebuilt on install. The script copies the supplied bases named
+by the listed appearances and the starter's runtime figure. Keep your own models and templates outside that folder.
 
 ## Where things are
 

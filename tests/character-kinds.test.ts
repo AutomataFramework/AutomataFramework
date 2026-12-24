@@ -1,3 +1,4 @@
+import { automataBase3D } from '../packages/base-3d/src/index.ts'
 import { expect, test } from 'bun:test'
 import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -10,6 +11,7 @@ import {
   projectKinds,
   readContent,
   referenceGraph,
+  renameOps,
   resolvePalette,
   upgradeFiles,
   writeContent,
@@ -26,7 +28,7 @@ import { contentKinds } from './lib/content-kinds.ts'
 import { kindOf } from './lib/content-files.ts'
 
 const fixture = (kind: string) => JSON.parse(readFileSync('docs/examples/' + kind + '.json', 'utf8'))
-const kinds = ['outfit3D', 'hair3D', 'palette', 'pose3D', 'clip3D']
+const kinds = ['baseFigureTemplate3D', 'outfit3D', 'hair3D', 'palette', 'pose3D', 'clip3D']
 for (const name of kinds) {
   const kind = kindOf(name)
   test(name + ' upgrades once and writes the public example byte for byte', () => {
@@ -50,7 +52,7 @@ for (const name of kinds) {
   test(name + ' editor schema', () => {
     const schema = registrationOf(name, kind).shape
     expect(schema).toBeDefined()
-    expect(schema).not.toHaveProperty('~standard')
+    expect(JSON.stringify(schema)).not.toContain('~standard')
     expect(JSON.parse(JSON.stringify(schema))).toMatchSnapshot()
   })
 }
@@ -101,7 +103,7 @@ test('a 256-colour list works loose or in a palette file with the same order', (
 test('listed clothes and hair bake exactly like the inline recipe', () => {
   const root = mkdtempSync(join(tmpdir(), 'wardrobe-'))
   try {
-    const inline = defaultAppearance3D('automata-boy')
+    const inline = defaultAppearance3D(automataBase3D[0].id)
     const outfit = { format: 2, id: 'coat', kind: 'outfit3D', garments: inline.outfit }
     const hair = { format: 2, kind: 'hair3D', ...inline.hair }
     const recipe = { ...inline, outfit: outfit.id, hair: hair.id }
@@ -119,6 +121,7 @@ test('listed clothes and hair bake exactly like the inline recipe', () => {
     files.set('keeper.json', canonicalize(appearanceKinds3D.appearance3D, withPalette))
     const edges = referenceGraph(files, projectKinds(contentKinds)).edges.filter((edge) => edge.file === 'keeper.json')
     expect(edges.map(({ kind, found }) => [kind, found]).toSorted()).toEqual([
+      ['baseFigureTemplate3D', false],
       ['hair3D', true],
       ['outfit3D', true],
       ['palette', true],
@@ -140,3 +143,31 @@ test('listed clothes and hair bake exactly like the inline recipe', () => {
     rmSync(root, { recursive: true, force: true })
   }
 }, 60000)
+
+test('renaming a template changes the base picker value and keeps the recipe controls', () => {
+  const template = fixture('baseFigureTemplate3D')
+  const recipe = { ...fixture('appearance3D'), base: template.id }
+  const content = [template, recipe].map(({ kind, id }) => ({ kind, id, path: 'content/' + id + '.json' }))
+  const files = new Map<string, Json>([
+    ['automata.json', { content }],
+    [content[0]!.path, template],
+    [content[1]!.path, recipe],
+  ])
+  const graph = referenceGraph(files, projectKinds(contentKinds))
+  expect(graph.edges).toContainEqual({
+    file: content[1]!.path,
+    path: ['base'],
+    id: template.id,
+    kind: template.kind,
+    found: true,
+  })
+  const plan = renameOps(files, graph, template.kind, template.id, 'scholar')
+  if (!plan.ok) throw Error(plan.problems[0]!.message)
+  expect(plan.value.filter((change) => change.file === content[1]!.path)).toEqual([
+    { op: 'set', file: content[1]!.path, path: ['base'], from: template.id, to: 'scholar' },
+  ])
+  const shape = registrationOf('appearance3D', appearanceKinds3D.appearance3D).shape
+  expect(shape).toMatchObject({
+    properties: { base: { 'x-automata': { control: 'reference', reference: template.kind } } },
+  })
+})

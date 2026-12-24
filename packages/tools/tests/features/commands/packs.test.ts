@@ -1,3 +1,4 @@
+import { automataBase3D } from '../../../../base-3d/src/index.ts'
 import { afterEach, expect, spyOn, test } from 'bun:test'
 import { cpSync, readdirSync, readFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -299,23 +300,27 @@ test('RST-2 figure limits and check are discovered together on the CLI and MCP',
   symlinkSync(join(import.meta.dirname, '../../../../characters-3d'), join(modules, 'characters-3d'), 'junction')
   expect(await toolNames(cwd)).toEqual([
     ...before,
+    'validate_template',
     'figure_limits',
     'figure_check',
     'figure_author',
     'figure_record',
     'figure_pose',
   ])
-  expect((await loadCommands(cwd)).slice(-5).map(({ name }) => name)).toEqual([
+  expect((await loadCommands(cwd)).slice(-6).map(({ name }) => name)).toEqual([
+    'validate-template',
     'figure limits',
     'figure check',
     'figure author',
     'figure record',
     'figure pose',
   ])
-  const limits = await cli(cwd, ['figure', 'limits', '--base', 'automata-girl'])
+  expect((await cli(cwd, ['validate-template', '--help'])).said).toContain('base figure template')
+  expect((await cli(cwd, ['validate-template', 'no-such-id'])).code).toBe(1)
+  const limits = await cli(cwd, ['figure', 'limits', '--base', automataBase3D[1].id])
   expect(limits.code).toBe(0)
   expect(JSON.parse(limits.said).body.height.neutral).toBe(164)
-  expect(await mcp(cwd, 'figure_limits', { base: 'automata-girl' })).toEqual({ error: false, said: limits.said })
+  expect(await mcp(cwd, 'figure_limits', { base: automataBase3D[1].id })).toEqual({ error: false, said: limits.said })
   expect(JSON.parse((await cli(cwd, ['figure', 'limits'])).said).body.height.neutral).toBe(176)
   expect((await cli(cwd, ['figure', 'limits', 'missing'])).code).toBe(1)
   const source = readFileSync(join(import.meta.dirname, '../../../../../docs/examples/appearance3D.json'), 'utf8')
@@ -356,11 +361,15 @@ test('RST-2 figure limits and check are discovered together on the CLI and MCP',
   writeFileSync(join(cwd, 'outside.json'), source)
   symlinkSync(cwd, join(folder, 'linked'), 'junction')
   content[0]!.path = 'linked/outside.json'
+  content.push({ kind: 'baseFigureTemplate3D', id: 'escaped', path: '../outside.json' })
   writeFileSync(join(folder, 'automata.json'), JSON.stringify({ content }))
   const escaped = await cli(cwd, ['figure', 'check'])
   expect(escaped.code).toBe(1)
   expect(escaped.said).toContain('The game cannot read linked/outside.json.')
   expect((await mcp(cwd, 'figure_check', { path: '../outside.json' })).error).toBe(true)
+  const invalidTemplate = await cli(cwd, ['validate-template', 'escaped'])
+  expect(invalidTemplate.code).toBe(1)
+  expect(invalidTemplate.said).toContain('Cannot read the template or model.')
 })
 
 test('RST-37 author, record, bake and reject edited figures in a game', async () => {
@@ -373,18 +382,40 @@ test('RST-37 author, record, bake and reject edited figures in a game', async ()
   const folder = join(cwd, 'public')
   const manifest = join(folder, 'automata.json')
   const gameFiles = JSON.parse(readFileSync(manifest, 'utf8'))
+  const base = automataBase3D[1]
+  const templatePath = 'content/' + base.id + '.json'
+  const sourceRoot = join(import.meta.dirname, '../../../../base-3d')
+  cpSync(join(sourceRoot, base.template), join(folder, templatePath))
+  cpSync(join(sourceRoot, base.asset.path), join(folder, base.asset.path))
+  const template = JSON.parse(readFileSync(join(folder, templatePath), 'utf8'))
+  gameFiles.content.push({ kind: 'baseFigureTemplate3D', id: base.id, path: templatePath, uid: template.uid })
+  gameFiles.assets ??= []
+  gameFiles.assets.push(base.asset)
   gameFiles.content.push({ kind: 'appearance3D', id: 'keeper', path: 'content/keeper.json' })
   writeFileSync(manifest, JSON.stringify(gameFiles))
   const recipe = join(folder, 'content/keeper.json')
   const source = readFileSync(join(import.meta.dirname, '../../../../../docs/examples/appearance3D.json'), 'utf8')
   writeFileSync(recipe, source)
   expect(await cli(cwd, ['figure', 'author', 'keeper'])).toEqual({ code: 0, said: 'Authored keeper.' })
+  const checked = await cli(cwd, ['validate-template', base.id])
+  expect(checked.code, checked.said).toBe(0)
+  expect(JSON.parse(checked.said)).toMatchObject({ ok: true, measured: { triangles: 10232 } })
+  expect(await mcp(cwd, 'validate_template', { id: base.id })).toEqual({ error: false, said: checked.said })
+  const file = join(folder, templatePath)
+  writeFileSync(file, JSON.stringify({ ...template, boneMap: { hips: 'pelvis' } }))
+  const failures = await Promise.all([cli(cwd, ['validate-template', base.id]), cli(cwd, ['check'])])
+  for (const failed of failures) {
+    expect(failed.code).toBe(1)
+    expect(failed.said).toContain('boneMap.spine')
+    expect(failed.said).toContain('Map each required part')
+  }
+  cpSync(join(sourceRoot, base.template), file)
   const pose = await cli(cwd, ['figure', 'pose', 'keeper'])
   expect(pose.code).toBe(0)
   expect(JSON.parse(pose.said).frames[2]).toMatchObject({ tick: 60, joints: { handRight: expect.any(Array) } })
   expect(await mcp(cwd, 'figure_pose', { id: 'keeper' })).toEqual({ error: false, said: pose.said })
   const record = await cli(cwd, ['figure', 'record', 'keeper'])
-  expect(JSON.parse(record.said).base).toBe('automata-girl')
+  expect(JSON.parse(record.said).base).toBe(automataBase3D[1].id)
   expect(await mcp(cwd, 'figure_record', { id: 'keeper' })).toEqual({ error: false, said: record.said })
   expect(await cli(cwd, ['check'])).toEqual({ code: 0, said: 'All good. The game is ready to play.' })
   const bake = await cli(cwd, ['bake', 'keeper-figure'])
@@ -396,10 +427,7 @@ test('RST-37 author, record, bake and reject edited figures in a game', async ()
   const header = JSON.parse(bound.toString('utf8', 20, 20 + bound.readUInt32LE(12)))
   expect(header.asset.extras.automataBake.format).toBe(2)
   writeFileSync(figurePath, JSON.stringify({ ...JSON.parse(original), surface: 'splat' }))
-  writeFileSync(
-    splatPath,
-    readFileSync(join(import.meta.dirname, '../../../../base-3d/models/automata-girl.splat.glb')),
-  )
+  writeFileSync(splatPath, readFileSync(join(import.meta.dirname, '../../../../base-3d/' + automataBase3D[1].splat)))
   const stale = await cli(cwd, ['check'])
   expect(stale.code).toBe(1)
   expect(stale.said).toContain('keeper.splat.glb is a format 1 bake and has no cloth. Run `automata bake` again.')

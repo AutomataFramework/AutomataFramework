@@ -10,6 +10,7 @@ import {
   withIds,
 } from '@automataframework/core'
 import { z } from 'zod'
+import type { BaseFigureTemplate3D } from './template.ts'
 import { type Base3D, baseSchema3D, controls, controlLimits3D, neutrals } from './controls.ts'
 import { id, colour, outfit } from './outfit.ts'
 export { colour }
@@ -44,7 +45,7 @@ const hair = z.strictObject({
 
 export const recipeSchema3D = z.strictObject({
   ...envelope('appearance3D', 4, id),
-  base: field(baseSchema3D, { label: 'Base figure' }),
+  base: field(baseSchema3D, { label: 'Base figure', reference: 'baseFigureTemplate3D', control: 'reference' }),
   seed: field(z.int(), { label: 'Seed', unitless: 'Any whole number' }),
   skin: field(z.union([z.literal('source'), colour]), { label: 'Skin', control: 'colour' }),
   colours: field(
@@ -108,13 +109,13 @@ const withoutIds = changeFields({ outfit: garments(dropIds, dropIds), hair: chan
 export const madeFrom = ({ uid: _uid, ...recipe }: Appearance3D) =>
   withoutIds({ ...recipe, format: 2 }) as Omit<Recipe, 'uid'>
 
-export function defaultAppearance3D(base: Base3D): Appearance3D {
+export function defaultAppearance3D(base: Base3D | BaseFigureTemplate3D): Appearance3D {
   const limits = controlLimits3D(base)
   const recipe = nameRecords({
     format: 4,
     kind: 'appearance3D',
     id: 'keeper',
-    base,
+    base: typeof base === 'string' ? base : base.id,
     seed: 1,
     skin: 'source',
     body: neutrals(limits.body),

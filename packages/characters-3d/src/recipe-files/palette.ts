@@ -1,5 +1,6 @@
+import { baseFigureTemplate3D } from '../recipe/template.ts'
 import type { z } from 'zod'
-import { listedPalette } from './files.ts'
+import { listedPalette } from '../recipe/files.ts'
 import { id } from '../recipe/outfit.ts'
 import { type ContentKind, kind } from '@automataframework/core'
 import {
@@ -77,6 +78,7 @@ export function kindFor(directory = '.', use?: (palette: Palette3D) => void): Co
   return appearanceKind(recipeSchema3D.superRefine(paletteCheck(directory, use)))
 }
 export const appearanceKindsFor3D = (directory: string) => ({
+  baseFigureTemplate3D,
   appearance3D: appearanceKind(appearanceFileSchema.superRefine(paletteCheck(directory))),
   outfit3D,
   hair3D,

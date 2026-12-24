@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### A-17c · Base figure templates
+
+- Set `appearance3D.base` to a `baseFigureTemplate3D` id. A template supplies the model, height, source and optional bone map, face landmarks and skin paint. Renaming it updates the recipe.
+- Run `automata validate-template <id>` to measure the model, check its rig and fit test clothing and hair. The `validate_template` MCP tool prints the same report once. On success, the command handler returns `{ ok: true, value: null }`.
+- The 3D starter copies supplied figures under `public/base-figures/` even when only the template is listed.
+
+<!-- Public API: 5ded5ff83fdd893f7c6b18b136d8aa0d6c16f4b51e646ccb8280e721d888cdd4 -->
+
 ### A-17a · Props, sounds and blueprint3D kits
 
 - Describe a model, material slots, a collider and sockets in a `prop3D` file. A `sound` file links a recording to gain, pitch spread, distance, bus and loop settings.

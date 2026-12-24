@@ -1,10 +1,11 @@
+import { automataBase3D } from '@automataframework/base-3d'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { advanceMotion3D, jumpMotion3D, restIntent3D, troupe3D, viseme3D } from '../src/index.ts'
 import { walker } from './walk.ts'
 
-const bytes = readFileSync(new URL('../../base-3d/models/automata-boy.glb', import.meta.url))
+const bytes = readFileSync(new URL('../../base-3d/' + automataBase3D[0].asset.path, import.meta.url))
 
 test('idle brings both wrists inwards and bends the elbows forward', () => {
   const { step, joint, rig, close } = walker(bytes)
@@ -35,7 +36,7 @@ test('vertical motion leaves the phase alone and equal ground distances give equ
 })
 
 test('the first step out of a planted idle stays as short as a walking step', () => {
-  const keeper = readFileSync(new URL('../../base-3d/models/automata-girl.glb', import.meta.url))
+  const keeper = readFileSync(new URL('../../base-3d/' + automataBase3D[1].asset.path, import.meta.url))
   const { intent, step, joint, close } = walker(keeper)
   step()
   const rest = joint('hips')[1]!

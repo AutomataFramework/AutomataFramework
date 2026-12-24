@@ -1,9 +1,13 @@
+import { automataBase3D } from '@automataframework/base-3d'
+import type { Fitting3D } from '../garment-drape/fitting.ts'
+import { projectFigure3D } from '../base-figure/load.ts'
+import { checkTemplate } from '../template-validation/command.ts'
 import { samplePose } from './pose.ts'
-import { authorFigure3D, authorRecord3D } from './author.ts'
+import { bakeFigure3D, authorRecord3D } from './author.ts'
 import { randomUUID } from 'node:crypto'
 import { mkdirSync, renameSync, writeFileSync, rmSync, readFileSync, realpathSync, statSync } from 'node:fs'
 import { join } from 'node:path'
-import { inside, listing, read } from '../recipe-files/files.ts'
+import { inside, listing, publicFolder, read } from '../recipe/files.ts'
 import { canonicalFiles, parseJson, type Manifest, type Problem, type Result } from '@automataframework/core'
 import { z } from 'zod'
 import { baseSchema3D, controlLimits3D } from '../recipe/controls.ts'
@@ -11,7 +15,7 @@ import { validateAppearance3D } from '../recipe-files/palette.ts'
 
 type Io = { cwd: string; say(line: string): void }
 const limitsInput = z.object({
-  base: baseSchema3D.default('automata-boy').describe('Choose automata-boy or automata-girl.'),
+  base: baseSchema3D.default(automataBase3D[0].id).describe('Choose a base figure template id.'),
 })
 const checkInput = z.object({
   path: z.string().min(1).optional().describe('A game folder, recipe JSON file or listed appearance id.'),
@@ -98,20 +102,21 @@ const failure = (file: string, message: string): Problem => ({
   message,
   fix: 'Run `automata figure author`.',
 })
-function compile(folder: string, entry: { id: string; path: string }) {
+function compile(folder: string, entry: { id: string; path: string }, fittings: Map<string, Fitting3D>) {
   const result = validateAppearance3D(read(folder, entry.path), entry.path, folder)
   if (!result.ok) return result
   if (result.value.id !== entry.id) throw Error()
-  return authorFigure3D(result.value.base, result.value, folder)
+  return bakeFigure3D(fittings, result.value.base, result.value, folder)
 }
 export function checkAuthored3D(cwd: string, content: Manifest['content']): Problem[] {
+  const fittings = new Map<string, Fitting3D>()
   return content
     .filter((entry) => entry?.kind === 'appearance3D')
     .flatMap((entry) => {
       const file = 'built/' + entry.id + '.glb'
       try {
         const folder = inside(realpathSync(cwd), 'public')
-        const result = compile(folder, entry)
+        const result = compile(folder, entry, fittings)
         if (!result.ok) return result.problems
         if (readFileSync(inside(folder, file)).equals(result.value.bytes)) return []
       } catch {
@@ -141,8 +146,9 @@ export function authorGame3D(io: Io, id?: string): Result<null> {
     if (realpathSync(built) !== built) throw Error()
     let changed = false
     manifest.assets ??= []
+    const fittings = new Map<string, Fitting3D>()
     for (const entry of entries) {
-      const result = compile(folder, entry)
+      const result = compile(folder, entry, fittings)
       if (!result.ok) return result
       const name = entry.id
       const figure = { kind: 'figure3D', id: name + '-figure', path: 'built/' + name + '.json' }
@@ -175,14 +181,41 @@ export function authorGame3D(io: Io, id?: string): Result<null> {
 
 export const commands3D = [
   {
+    name: 'validate-template',
+    tool: 'validate_template',
+    summary: 'Check a base figure template, its rig, skin and clothing. Print the measurements.',
+    input: z.object({ id: identifier.describe('The id of a base figure template.') }),
+    async run({ id }: { id: string }, io: Io) {
+      const result = await checkTemplate(io.cwd, id)
+      if (!result.ok) return result
+      io.say(result.value)
+      return { ok: true as const, value: null }
+    },
+  },
+  {
     name: 'figure limits',
     tool: 'figure_limits',
     summary: 'Show the minimum, neutral and maximum for every body and face control.',
     input: limitsInput,
     async run({ base }: z.infer<typeof limitsInput>, io: Io) {
-      const limits = controlLimits3D(base)
-      io.say(JSON.stringify(limits, null, 2))
-      return { ok: true as const, value: null }
+      try {
+        const figure = projectFigure3D(publicFolder(io.cwd), base)
+        const limits = controlLimits3D(typeof figure === 'string' ? figure : figure.template)
+        io.say(JSON.stringify(limits, null, 2))
+        return { ok: true as const, value: null }
+      } catch {
+        return {
+          ok: false as const,
+          problems: [
+            {
+              file: 'automata.json',
+              line: 1,
+              message: 'Cannot read base figure "' + base + '".',
+              fix: 'Choose a listed or supplied template.',
+            },
+          ],
+        }
+      }
     },
   },
   {

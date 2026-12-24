@@ -184,7 +184,7 @@ for (const { id, asset } of automataBase3D) {
   })
 
   test(id + ' face offsets mirror across the nose unless asymmetry is requested', () => {
-    const centre = id === 'automata-boy' ? 0.00000485 : -0.001204
+    const centre = id === automataBase3D[0].id ? 0.00000485 : -0.001204
     const symmetric = shapeFace3D(neutral, {
       ...face,
       eyeSize: 0.9,

@@ -1,3 +1,4 @@
+import { automataBase3D } from '@automataframework/base-3d'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -15,7 +16,7 @@ import { skin, matrices, poses } from './poses.ts'
 import { intersections } from './intersections.ts'
 import { distanceTo } from './surface.ts'
 
-for (const base of ['automata-boy', 'automata-girl'] as const)
+for (const base of automataBase3D.map(({ id }) => id))
   test('RST-117 stitched vertex clearance in rest and ten poses on ' + base, { timeout: 60000 }, () => {
     const recipe = defaultAppearance3D(base)
     const body = shapeBody3D(base, recipe.body)

@@ -20,7 +20,7 @@
       "id": "automata-boy",
       "uid": "uid://dbs2dl0nfgb0q",
       "kind": "figure3D",
-      "path": "figures/automata-boy.json"
+      "path": "base-figures/figures/automata-boy.json"
     },
     {
       "id": "page",
@@ -113,7 +113,7 @@
       "uid": "uid://46aore2anosau",
       "kind": "model3D",
       "role": "figure",
-      "path": "models/automata-boy.glb"
+      "path": "base-figures/models/automata-boy.glb"
     }
   ]
 }

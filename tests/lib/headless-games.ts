@@ -20,6 +20,7 @@ import { buildEnvironment3D, coarseBakeProfile3D } from '../../packages/build-3d
 import { authorGame3D } from '../../packages/characters-3d/src/authoring/commands.ts'
 import { makeAssets } from '../../packages/sample-3d/make-assets.ts'
 import { coreText } from '../../packages/tools/src/check-models/models.ts'
+import { copyStarterFigures } from '../../scripts/preview.ts'
 import { prepareCrate } from '../../scripts/environment-examples.ts'
 
 const packages = join(import.meta.dir, '../../packages')
@@ -112,6 +113,7 @@ function prepare(game: string) {
   if (prepared.has(game)) return folder
   prepared.add(game)
   const cwd = copy(game)
+  if (game === 'create-automata/template-3d') copyStarterFigures(folder)
   if (game === 'sample-3d') makeAssets(join(cwd, 'public'), bakeModel3D)
   const list = join(cwd, 'public/automata.json')
   writeFileSync(list, readFileSync(list, 'utf8').replace('__ID__', 'starter').replace('__TITLE__', 'Starter'))

@@ -9,7 +9,10 @@ const id = z.string().regex(/^[a-z][a-z0-9-]*$/, 'use small letters, numbers and
 
 const kindName = z
   .string()
-  .regex(/^[a-z][a-z0-9-]*(?:[23]D)?$/, 'use a lowercase name with an optional 2D or 3D ending')
+  .regex(
+    /^[a-z][a-z0-9-]*(?:[A-Z][a-z][a-z0-9]*)*(?:[23]D)?$/,
+    'start with a lowercase word and use an optional 2D or 3D ending',
+  )
 const file = z.string().min(1)
 const pixels = z.number().int().positive()
 const language = z

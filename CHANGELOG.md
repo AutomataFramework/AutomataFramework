@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### A-17 · Character kinds and translation checks
+
+- Reuse clothes and hair by listing `outfit3D` and `hair3D` files and naming their ids in `appearance3D`. Inline recipes still work. Store joint transforms in `pose3D` and clip events in `clip3D`. Joint curves stay in the GLB.
+- Use a `palette` file in a brief or a pixel-art mark. The checker, asset preparation and offline cleanup read its colours beside the input file.
+- `automata check` compares texts and placeholders across all listed languages. For a text marked with `plurals`, it names missing and invalid plural categories.
+
+<!-- Public API: 8d76ea7d66f75f946465d964dc43043b05727bd2cacd32098d595088356302e5 -->
+
 ### A-21a — Prepare 2D pipelines during loading
 
 - The 2D stage prepares its sprite pipelines while the loading bar advances. Existing games need no edits.

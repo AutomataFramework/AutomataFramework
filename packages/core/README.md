@@ -377,6 +377,15 @@ words. It is a file of the kind `messageNotes`: `texts` gives a text its `contex
 (the name of the value that it counts). `pluralCategories('ar')` lists the plural forms that a language needs. The list is
 the same in every version of Node and Bun.
 
+`automata check` compares every text in an area across the listed languages, including names such as
+`{player}` in variant text. With `"coins": { "plurals": "count" }` in the notes, English needs
+`count=one` and `count=other` in the variants' `match` maps. French may also include `count=many`.
+Only `zero`, `one`, `two`, `few`, `many` and `other` are plural categories.
+
+A [palette](../../docs/examples/palette.json) holds a nonempty list of `#rrggbb` colours. To check
+pixels against a listed palette, read the file with `contentValue(coreKinds.palette, file)` and pass
+its `colours` array as the `palette` option of `checkPixelArt`.
+
 A changed file is taken live with `replaceContent(id, text, host)`: when it passes, `content(host, id)` gives the new value and the
 game hears `Events.contentReloaded` once with the ids that changed, between two steps; when it fails, nothing changes.
 Put `observe(Events.contentReloaded, (simulation, { ids }) => {})` in `observers` to place things where the file now

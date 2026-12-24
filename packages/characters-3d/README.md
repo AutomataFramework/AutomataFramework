@@ -17,10 +17,18 @@ Omitted extra controls use their neutral values. Height runs from 140 to 210 cm,
 height of 176 cm for the boy and 164 cm for the girl. Head tilt runs from −30 to 30 degrees.
 Every other body and face control runs from 0 to 1. Values outside those limits fail validation.
 
+To share clothes and hair, list an [outfit](../../docs/examples/outfit3D.json) and a
+[hairstyle](../../docs/examples/hair3D.json) in the manifest. Use their ids in the recipe, for example
+`"outfit": "signal"` and `"hair": "crest"`. Either field can still hold the inline data. A format 1
+outfit or hairstyle gains stable ids for unnamed trims, panel stations and hair pieces on upgrade.
+`validateAppearance3D(text, file, publicFolder)` reads the listed files and returns an inline recipe
+ready for authoring. The content schema keeps the references for editing and renaming.
+
 Colours default to `custom`. Set `"colours": "resurrect64"` to require Resurrect 64. The old `automata`
 name still works. To use your own palette, set `"colours": { "palette": "content/ink.json" }` and list
 1 to 256 distinct `#rrggbb` colours in `public/content/ink.json`. The checker suggests the nearest
-swatch for each colour outside the palette. The compiler converts the whole atlas, including source skin.
+swatch for each colour outside the palette. If you list the [palette](../../docs/examples/palette.json)
+in the manifest, you can use its id with `"colours": { "palette": "ink" }`. The compiler converts the whole atlas, including source skin.
 
 ```sh
 automata figure limits --base automata-girl

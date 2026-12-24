@@ -2,14 +2,15 @@ import { bodyRegions3D } from '../texture-atlas/skin.ts'
 import { readFileSync } from 'node:fs'
 import { automataBase3D } from '@automataframework/base-3d'
 import type { Base3D } from '../recipe/controls.ts'
-import { madeFrom, validateRecipe, type Appearance3D } from '../recipe/schema.ts'
+import { validateRecipe } from '../recipe-files/validate.ts'
+import { madeFrom, type Appearance3D, type AppearanceFile3D } from '../recipe/schema.ts'
 import { sculptBody3D } from '../body/body.ts'
 
 import type { Result } from '@automataframework/core'
 import { bakeDigest3D, bounds3D, packGlb3D } from '@automataframework/3d/bake'
 import { z } from 'zod'
 import { baseSchema3D } from '../recipe/controls.ts'
-import { kindFor } from '../recipe/palette.ts'
+import { kindFor } from '../recipe-files/palette.ts'
 import { shapeFace3D } from '../body/face.ts'
 import { buildOutfit3D, outfitLayers3D } from '../outfit/outfit.ts'
 import { buildHair3D } from '../hair/hair-build.ts'
@@ -59,7 +60,7 @@ export function authorRecord3D(figure: AuthoredFigure3D | Uint8Array): AuthorRec
 
 export function authorFigure3D(
   base: Base3D | PreparedFigure3D,
-  appearance: Appearance3D,
+  appearance: AppearanceFile3D,
   directory?: string,
 ): Result<AuthoredFigure3D> {
   try {
@@ -67,7 +68,7 @@ export function authorFigure3D(
     const kind = kindFor(directory, (value) => {
       palette = value
     })
-    const checked = validateRecipe(kind, appearance, appearance.id + '.json')
+    const checked = validateRecipe(kind, appearance, appearance.id + '.json', directory)
     if (!checked.ok) return checked
     const recipe = checked.value
     const id = typeof base === 'string' ? base : base.id

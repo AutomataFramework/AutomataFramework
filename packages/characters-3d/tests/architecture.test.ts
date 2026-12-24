@@ -36,6 +36,7 @@ test('only author reaches recipe checks, sculpting and commands at runtime', () 
             'authoring/author.ts',
             'authoring/pose.ts',
             'authoring/commands.ts',
+            'recipe-files/files.ts',
             'author.ts',
           ],
           file,

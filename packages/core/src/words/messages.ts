@@ -2,8 +2,8 @@ import { z } from 'zod'
 import { field } from '../fields/field.ts'
 import { kind } from '../kinds/kind.ts'
 
-const words = z.string()
-const parts = z.array(words)
+const words = field(z.string(), { label: 'Words', control: 'words' })
+const parts = z.array(z.string())
 /** A text that changes with a value, in the message format of Paraglide. */
 const variant = z.strictObject({
   declarations: field(parts.optional(), { label: 'Values' }),

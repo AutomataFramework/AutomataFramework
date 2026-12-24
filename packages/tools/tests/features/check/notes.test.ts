@@ -116,3 +116,102 @@ test('check names a text that has a note in two files', async () => {
     said: 'messages/shop/notes.json, line 6: The text "howToPlay" also has a note in messages/notes.json, and only one can hold. Keep one of them.',
   })
 })
+
+function shop(en: object, fr: object) {
+  const dir = templateGame()
+  const manifest = JSON.parse(readFileSync(join(dir, 'public/automata.json'), 'utf8'))
+  write(dir, 'public/automata.json', { ...manifest, languages: ['en', 'fr'] })
+  write(dir, 'messages/fr.json', { howToPlay: 'Jouer.' })
+  write(dir, 'messages/shop/en.json', en)
+  write(dir, 'messages/shop/fr.json', fr)
+  return dir
+}
+
+test('check compares missing texts and placeholders in both directions, including variants', async () => {
+  const dir = shop({ buy: 'Buy {item}', sell: 'Sell' }, { buy: [{ match: { other: 'Acheter {name}' } }], pay: 'Payer' })
+  const { code, said } = await cli(dir, ['check'])
+  expect(code).toBe(1)
+  expect(said).toContain('messages/shop/fr.json, line 1: The word "sell" is missing.')
+  expect(said).toContain('messages/shop/en.json, line 1: The word "pay" is missing.')
+  expect(said).toContain('"buy" in "fr" is missing {item}')
+  expect(said).toContain('"buy" in "en" is missing {name}')
+})
+
+test('check distinguishes escaped braces from a placeholder after an escaped backslash', async () => {
+  const dir = shop({ label: 'Write \\{name\\} or \\{item}' }, { label: 'Écrire' })
+  expect(await cli(dir, ['check'])).toEqual(ready)
+  write(dir, 'messages/shop/en.json', { label: 'Write \\\\{name}' })
+  expect((await cli(dir, ['check'])).said).toContain('"label" in "fr" is missing {name}')
+})
+
+test('a variant needs words in at least one case', async () => {
+  const dir = shop(
+    { buy: 'Buy', sell: 'Sell', pay: 'Pay' },
+    { buy: [{ match: {} }], sell: [{ match: { a: '' } }], pay: [{ match: {} }, { match: { a: 'Payer' } }] },
+  )
+  const { said } = await cli(dir, ['check'])
+  expect(said).toContain('The word "buy" is missing.')
+  expect(said).toContain('The word "sell" is missing.')
+  expect(said).not.toContain('The word "pay"')
+})
+
+const coins = {
+  declarations: ['input count', 'local plural = count: plural'],
+  selectors: ['plural'],
+  match: { 'plural=one': 'One coin', 'plural=other': '{count} coins' },
+}
+
+function coinShop() {
+  const dir = shop({ coins: [coins] }, { coins: [{ match: { one: 'Une pièce', other: '{count} pièces' } }] })
+  return write(dir, 'messages/shop/notes.json', notes('shop/notes', { coins: { plurals: 'count' } }))
+}
+
+test('check accepts a local plural selector only for the count named by the note', async () => {
+  const dir = coinShop()
+  expect(await cli(dir, ['check'])).toEqual(ready)
+  write(dir, 'messages/shop/en.json', {
+    coins: [coins, { ...coins, declarations: ['input items', 'local plural = items: plural'] }],
+  })
+  expect((await cli(dir, ['check'])).said).toContain('invalid plural category "plural=one"')
+  write(dir, 'messages/shop/en.json', { coins: [{ ...coins, declarations: ['input count'] }] })
+  expect((await cli(dir, ['check'])).said).toContain('invalid plural category "plural=other"')
+})
+
+test.each([
+  [undefined, 'are missing or are not plain JSON'],
+  ['{', 'are missing or are not plain JSON'],
+  ['null', 'need a text or a list of variants'],
+  ['{"coins":42}', 'need a text or a list of variants'],
+])('check reports only the file error for unreadable plural messages (%s)', async (file, problem) => {
+  const dir = coinShop()
+  if (file === undefined) rmSync(join(dir, 'messages/shop/fr.json'))
+  else write(dir, 'messages/shop/fr.json', file)
+  const { said } = await cli(dir, ['check'])
+  expect(said).toContain('The words for "fr" ' + problem)
+  expect(said.split('\n')).toHaveLength(1)
+})
+
+test('an absent plural text has only a missing word diagnostic', async () => {
+  const dir = coinShop()
+  write(dir, 'messages/shop/fr.json', {})
+  const { said } = await cli(dir, ['check'])
+  expect(said).toContain('The word "coins" is missing.')
+  expect(said.split('\n')).toHaveLength(1)
+})
+
+test('check accepts French many and reports a missing or unknown plural category by language', async () => {
+  const en = { coins: [{ match: { 'count=one': 'One coin', 'count=other': '{count} coins' } }] }
+  const fr = { one: 'Une pièce', other: '{count} pièces' }
+  const dir = shop(en, { coins: [{ match: { ...fr, many: '{count} pièces' } }] })
+  write(dir, 'messages/shop/notes.json', notes('shop/notes', { coins: { plurals: 'count' } }))
+  expect(await cli(dir, ['check'])).toEqual(ready)
+  write(dir, 'messages/shop/fr.json', { coins: [{ match: fr }] })
+  expect(await cli(dir, ['check'])).toEqual(ready)
+  write(dir, 'messages/shop/fr.json', { coins: [{ match: { one: fr.one, others: fr.other } }] })
+  const { code, said } = await cli(dir, ['check'])
+  expect(code).toBe(1)
+  expect(said).toContain('"coins" in "fr" needs the plural category "other"')
+  expect(said).toContain('"coins" in "fr" has an invalid plural category "others"')
+  write(dir, 'messages/shop/fr.json', { coins: '{count} pièces' })
+  expect((await cli(dir, ['check'])).said).toContain('"coins" in "fr" needs the plural category "one"')
+})

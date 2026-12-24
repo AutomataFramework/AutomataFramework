@@ -525,6 +525,9 @@ For tests that assemble a title at runtime, the table shows the title expression
 | automata --help lists every command with what it does | `packages/tools/tests/features/commands/registry.test.ts` | "automata --help lists every command in the registry with its summary" |
 | Discover optional 3D command packs | `packages/tools/tests/features/commands/packs.test.ts` | "RST-2 each game lists and runs its own pack commands on the command line and MCP" |
 | Reject a format 1 recipe and locate invalid seam joins. | `packages/characters-3d/tests/appearance.test.ts` | "RST-116 format 1 points to outfit and bad joins point to the offending edge" |
+| Share an [outfit](../examples/outfit3D.json) and [hair](../examples/hair3D.json) between recipes | `tests/character-kinds.test.ts` | "listed clothes and hair bake exactly like the inline recipe" |
+| Describe [joint transforms](../examples/pose3D.json) and [clip markers](../examples/clip3D.json) | `tests/character-kinds.test.ts` | "a clip links the model and keeps curves in the GLB" |
+| Upgrade character files and inspect their schemas | `tests/character-kinds.test.ts` | "upgrades once and writes the public example byte for byte" |
 | Fit and stitch panels in a [format 2 outfit](../examples/appearance3D.json) | `packages/characters-3d/tests/outfit.test.ts` | 'RST-116 and RST-38 ' + base + (closed ? ' closed' : ' open') |
 | Weld a cuff and share normals across the seam. | `packages/characters-3d/tests/outfit.test.ts` | "RST-116 a single cuff weld removes one column and shares every normal" |
 | Check draped garment clearance | `packages/characters-3d/tests/clearance.test.ts` | 'RST-117 stitched vertex clearance in rest and ten poses on ' + base |
@@ -859,6 +862,9 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Start in play on the development server with the tag `debug` | `packages/shell/tests/journeys/live-content.spec.ts` | "the tag debug holds on the development server" |
 | Start in play on a touch device with the tag `touch` | `packages/shell/tests/journeys/languages.spec.ts` | "the tag touch holds only on a touch device, and debug in no build" |
 | Turn the page to right-to-left with the language, and back | `packages/shell/tests/journeys/languages.spec.ts` | "a language written from right to left turns the page, and another turns it back" |
+| Edit ordinary and variant texts with the words control | `tests/character-kinds.test.ts` | "a words control edits plain texts and the words of each variant" |
+| Find missing texts and placeholders in any language | `packages/tools/tests/features/check/notes.test.ts` | "check compares missing texts and placeholders in both directions, including variants" |
+| Check plural forms against the language and the translator's note | `packages/tools/tests/features/check/notes.test.ts` | "check accepts French many and reports a missing or unknown plural category by language" |
 | Write notes for translators beside the words of a game | `packages/tools/tests/features/check/notes.test.ts` | "notes beside a language file, and alone in a folder, are no language and no area" |
 | Find a note for a text that no language has | `packages/tools/tests/features/check/notes.test.ts` | "check names a note for a text that no language has" |
 | Know which plural forms a language needs, the same on every runtime | `packages/core/tests/features/words/words.test.ts` | "a language asks for the same plural categories on every runtime" |
@@ -1035,6 +1041,7 @@ For tests that assemble a title at runtime, the table shows the title expression
 | At $50 in a month no art call is made | `packages/art/tests/features/make/make.test.ts` | "at $50 this month, no call is made; last month does not count" |
 | A bad brief is refused in plain words before any call | `packages/art/tests/features/make/make.test.ts` | "a brief without a good name or prompt is refused in plain words, before any call" |
 | The palette step leaves only palette colours | `packages/art/tests/features/palette/palette.test.ts` | "property: over 200 seeded pictures, the palette step leaves only Resurrect 64 colours, fully solid or fully clear" |
+| Check and clean a PNG with a [palette file](../examples/palette.json) | `tests/pixel-art.test.ts` | "a palette file beside a mark controls check, asset prepare and offline cleanup" |
 | Generate art with `resurrect64`, a custom list or a local palette file | `packages/art/tests/features/make/make.test.ts` | "makeArt applies the brief's palette" |
 | Keep palette files inside the chosen directory | `packages/art/tests/features/palette/palette.test.ts` | "loadPalette reads local JSON lists and objects and rejects escapes and symbolic links" |
 | A blown-up picture shrinks back to its real pixels | `packages/art/tests/features/clean/clean.test.ts` | "The cleaner shrinks a noisy 8x picture back to its real pixels" |

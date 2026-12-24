@@ -8,10 +8,11 @@ import { type MessageFile, fileOf } from './message-files.ts'
  * language file has. It is left out while a language file cannot be read, because then nobody can say which notes are
  * unused.
  */
-export function noteProblems(cwd: string, notes: readonly MessageFile[], texts?: ReadonlySet<string>): Problem[] {
+export function readNotes(cwd: string, notes: readonly MessageFile[], texts?: ReadonlySet<string>) {
+  const plurals = new Map<string, string>()
   // The file with the notes for each text, by its name: a name is used once in the whole game.
   const noted = new Map<string, string>()
-  return notes.flatMap(({ area, name }): Problem[] => {
+  const findings = notes.flatMap(({ area, name }): Problem[] => {
     const file = fileOf(area, name)
     const parsed = parseJson(readFileSync(join(cwd, file), 'utf8'))
     if (!parsed.ok) {
@@ -33,6 +34,7 @@ export function noteProblems(cwd: string, notes: readonly MessageFile[], texts?:
     for (const text of Object.keys(read.value.texts)) {
       const other = noted.get(text)
       if (other !== undefined) {
+        plurals.delete(text)
         problems.push({
           file,
           line: lineOf(['texts', text]),
@@ -42,6 +44,8 @@ export function noteProblems(cwd: string, notes: readonly MessageFile[], texts?:
         continue
       }
       noted.set(text, file)
+      const count = read.value.texts[text]?.plurals
+      if (count) plurals.set(text, count)
       if (!texts || texts.has(text)) continue
       const close = closeName(text, [...texts])
       problems.push({
@@ -53,4 +57,5 @@ export function noteProblems(cwd: string, notes: readonly MessageFile[], texts?:
     }
     return problems
   })
+  return { problems: findings, plurals }
 }

@@ -45,10 +45,12 @@ export async function modelProblems(cwd: string, value: Manifest, lineOf: (path:
           fix: `Add ${name} to dependencies in package.json.`,
         })
   }
-  const figure = entries.findIndex((entry) => entry?.kind === 'figure3D')
-  if (scene < 0 && figure < 0 && !models) return problems
+  const figures = ['figure3D', 'pose3D', 'clip3D']
+    .map((kind) => ({ kind, index: entries.findIndex((entry) => entry?.kind === kind) }))
+    .filter(({ index }) => index >= 0)
+  if (scene < 0 && !figures.length && !models) return problems
   const reader = await readerFor(cwd)
-  if (figure >= 0 && !reader?.figureKinds3D) missing(figure, 'figure3D')
+  for (const { kind, index } of figures) if (!reader?.figureKinds3D?.[kind]) missing(index, kind)
   if (scene >= 0 && !reader?.sceneKinds3D) missing(scene, 'scene3D')
   if (!models) return problems
   const baker = await beside<Baker>(cwd, package3D, 'bake')

@@ -1,0 +1,205 @@
+import { describe, expect, test } from 'bun:test'
+import { spawnSync } from 'node:child_process'
+import { existsSync } from 'node:fs'
+import { reachedBy, readPackages } from '../../scripts/package-graph.ts'
+import {
+  gather,
+  isGuard,
+  noteReaders,
+  rootReads,
+  select,
+  testPaths,
+  type Input,
+  type Readers,
+  type Selection,
+} from '../../scripts/select-unit-tests.ts'
+import { testArguments } from '../../scripts/test.ts'
+
+const packages = readPackages()
+const files = [...new Bun.Glob('{packages,tests}/**/*.test.ts').scanSync('.')]
+  .map((path) => path.replaceAll('\\', '/'))
+  .filter((path) => !path.includes('/node_modules/'))
+  .toSorted()
+const guards = files.filter(isGuard)
+
+function input(changed: string[], more: Partial<Input> = {}): Input {
+  return { event: 'pull_request', parents: 2, changed, files, packages, errors: [], ...more }
+}
+const testsOf = (name: string) => files.filter((file) => file.startsWith(`packages/${name}/`))
+const chosenPackages = ({ files: chosen }: Selection) =>
+  [...new Set(chosen.filter((file) => file.startsWith('packages/')).map((file) => file.split('/')[1]))].toSorted()
+
+const broken = () => {
+  throw new Error('it broke')
+}
+
+function everything(selection: Selection, why: string) {
+  expect(selection.mode).toBe('all')
+  expect(selection.files).toEqual(files)
+  expect(selection.why.join('\n')).toContain(why)
+}
+
+describe('a push and any doubt run every unit test', () => {
+  const change = ['packages/worlds/src/index.ts']
+
+  test('a push to main or an unknown event, whatever changed', () => {
+    for (const event of ['push', 'workflow_dispatch', 'unknown']) everything(select(input(change, { event })), event)
+  })
+
+  test('a commit that is not a merge of two, an empty diff or an input that could not be read', () => {
+    everything(select(input(change, { parents: 1 })), '1 parent')
+    everything(select(input(change, { parents: 3 })), '3 parent')
+    everything(select(input([])), 'nothing in the diff')
+    everything(select(input(change, { errors: ['changed: it broke'] })), 'it broke')
+  })
+
+  for (const file of [
+    'package.json',
+    'pnpm-lock.yaml',
+    'AGENTS.md',
+    '.github/workflows/ci.yml',
+    'scripts/preview.ts',
+    'tests/gate.test.ts',
+    'tests/lib/bundle.ts',
+    'docs/examples/sectors3D.json',
+    'packages/nothing/src/index.ts',
+    'packages/core',
+  ])
+    test(`${file}, even beside a package change`, () => {
+      everything(select(input([...change, file])), file)
+    })
+
+  test('a reader that throws, named', () => {
+    const readers: Readers = { parents: () => 2, changed: () => change, files: () => files, packages: () => packages }
+    expect(select(gather('pull_request', readers)).mode).toBe('some')
+    for (const name of ['parents', 'changed', 'files', 'packages'] as const) {
+      const selection = select(gather('pull_request', { ...readers, [name]: broken }))
+      expect(selection.mode).toBe('all')
+      expect(selection.why.join('\n')).toContain(`${name}: it broke`)
+    }
+  })
+})
+
+describe('notes run the root guards', () => {
+  test('and nothing slower', () => {
+    const selection = select(input(['docs/queue.md', 'docs/superpowers/features.md', 'CLAUDE.md']))
+    expect(selection).toMatchObject({ mode: 'some', files: guards })
+    expect(guards).toContain('tests/gate.test.ts')
+    expect(guards.some((file) => /^tests\/(scripts|consumers)\//.test(file))).toBe(false)
+  })
+
+  test('plus the test that reads the changed note', () => {
+    for (const [note, reader] of Object.entries(noteReaders)) {
+      expect(existsSync(note)).toBe(true)
+      const changed = note.endsWith('/') ? `${note}a.md` : note
+      expect(select(input([changed])).files).toEqual([...guards, reader].toSorted())
+    }
+  })
+
+  test('a reader that is gone runs everything', () => {
+    const [[note = '', reader = ''] = []] = Object.entries(noteReaders)
+    const left = files.filter((file) => file !== reader)
+    expect(select(input([note], { files: left }))).toMatchObject({ mode: 'all', files: left })
+  })
+})
+
+describe('a package change runs the tests of every package that reaches it', () => {
+  test('with the root guards, for each package', () => {
+    for (const name of Object.keys(packages)) {
+      const selection = select(input([`packages/${name}/src/index.ts`, 'docs/queue.md']))
+      expect(selection.mode).toBe('some')
+      for (const reacher of reachedBy(packages).get(name) ?? [])
+        for (const file of testsOf(reacher)) expect(selection.files).toContain(file)
+      for (const guard of guards) expect(selection.files).toContain(guard)
+    }
+  })
+
+  test('and leaves out the packages that cannot see it', () => {
+    const worlds = select(input(['packages/worlds/src/index.ts']))
+    for (const name of ['core', '2d', 'shell', 'extensions', 'rooms'])
+      expect(chosenPackages(worlds)).not.toContain(name)
+    const example = select(input(['packages/examples-3d/looks/src/main.ts']))
+    expect(chosenPackages(example)).toEqual(['art', 'build-3d', 'characters-3d', 'tools'])
+  })
+
+  test('a file that one unit test reads across packages runs that test, and its neighbours do not', () => {
+    for (const [file, runs] of [
+      ['tools/src/check-look/contrast.ts', true],
+      ['create-automata/template/public/screens/flow.json', true],
+      ['tools/src/bin.ts', false],
+    ] as const)
+      expect(chosenPackages(select(input([`packages/${file}`]))).includes('shell'), file).toBe(runs)
+  })
+})
+
+describe('the other root tests run for the packages they check', () => {
+  test('each has a row, and each row a file', () => {
+    expect(Object.keys(rootReads).toSorted()).toEqual(
+      files.filter((file) => file.startsWith('tests/') && !isGuard(file)).toSorted(),
+    )
+  })
+
+  test('packed consumers run for core, 2d and 3d and what those reach, not for the rest', () => {
+    for (const [name, runs] of [
+      ['core', true],
+      ['2d', true],
+      ['3d', true],
+      ['worlds', false],
+      ['examples-3d', false],
+      ['create-automata', false],
+      ['tools', false],
+    ] as const) {
+      const chosen = select(input([`packages/${name}/src/index.ts`])).files
+      expect(chosen.includes('tests/consumers/packed.test.ts'), name).toBe(runs)
+    }
+  })
+
+  test('a test of the scripts alone waits for a change to them, and a file with no row always runs', () => {
+    const chosen = select(
+      input(['packages/core/src/index.ts'], { files: [...files, 'tests/scripts/new.test.ts'] }),
+    ).files
+    expect(chosen).not.toContain('tests/scripts/check-commit-authors.test.ts')
+    expect(chosen).toContain('tests/scripts/new.test.ts')
+  })
+})
+
+test('a package with every test chosen is passed as its folder, and one with a few as files', () => {
+  const all = ['packages/a/tests/one.test.ts', 'packages/a/tests/two.test.ts', 'packages/b/tests/one.test.ts']
+  expect(testPaths(['packages/a/tests/one.test.ts', 'packages/b/tests/one.test.ts'], all)).toEqual([
+    './packages/a/tests/one.test.ts',
+    './packages/b/tests/',
+  ])
+  expect(testPaths(['tests/gate.test.ts'], ['tests/gate.test.ts', 'tests/review.test.ts'])).toEqual([
+    './tests/gate.test.ts',
+  ])
+})
+
+const run = (...args: string[]) => testArguments(args, (folder) => existsSync(folder))
+
+describe('one package at a time', () => {
+  test('--package becomes the test folders, and other arguments pass through', () => {
+    expect(run('--package', 'core', 'shell', '--bail')).toEqual([
+      './packages/core/tests',
+      './packages/shell/tests',
+      '--bail',
+    ])
+    expect(run('./tests/gate.test.ts', '-t', 'gate')).toEqual(['./tests/gate.test.ts', '-t', 'gate'])
+    expect(run()).toEqual([])
+  })
+
+  test('no name, or a package with no unit tests, is refused instead of running everything', () => {
+    expect(() => run('--package')).toThrow('Name a package')
+    expect(() => run('--package', 'examples-3d')).toThrow('No unit tests under packages/ for examples-3d')
+    const refused = spawnSync(process.execPath, ['scripts/test.ts', '--package', 'nothing'], { encoding: 'utf8' })
+    expect(refused.status).toBe(1)
+    expect(refused.stderr).toContain('nothing')
+  })
+
+  test('each package with unit tests has a test script that names it', () => {
+    for (const [name, json] of Object.entries(packages)) {
+      const { scripts } = json as { scripts?: Record<string, string> }
+      const wanted = testsOf(name).length > 0 ? `bun ../../scripts/test.ts --package ${name}` : undefined
+      expect(scripts?.test, name).toBe(wanted)
+    }
+  })
+})

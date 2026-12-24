@@ -72,10 +72,15 @@ test('every change gets one fast install and all checks, only main gets journey 
     'pnpm lint',
     'pnpm knip',
     'pnpm typecheck',
-    'pnpm test',
+    'pnpm test:ci',
     'pnpm build',
     'bun scripts/check-line-budgets.ts',
   ])
+  // Both selectors diff the merge commit against its first parent, which a checkout of one commit does not have.
+  for (const job of [jobs.fast, jobs.browser]) expect(job?.steps[0]?.with).toEqual({ 'fetch-depth': 2 })
+  expect(jobs.fast.steps.find((step) => step.run === 'pnpm test:ci')?.env).toEqual({
+    GITHUB_EVENT_NAME: '${{ github.event_name }}',
+  })
   expect(jobs['private-names']?.name).toBe('private-names on main')
   expect(jobs['private-names']?.if).toBe("github.event_name == 'push'")
   expect(jobs['private-names']?.steps.at(-1)?.run).toBe('node scripts/check-private-names.ts')
@@ -84,7 +89,7 @@ test('every change gets one fast install and all checks, only main gets journey 
     expect(jobs[job]?.if).toBe("github.event_name == 'push' && github.ref == 'refs/heads/main'")
   expect(jobs.timings?.['runs-on']).toBe(jobs.browser?.['runs-on'])
   expect(jobs.browser?.needs).toBe('timings')
-  expect(jobs['browser-all']?.needs).toBe('browser')
+  expect(jobs['browser-all']?.needs).toEqual(['timings', 'browser'])
   expect(gate.if).toBe('always()')
   expect(gate.needs.toSorted()).toEqual(
     Object.keys(jobs)

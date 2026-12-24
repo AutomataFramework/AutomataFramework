@@ -30,7 +30,8 @@
     "dist"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.build.json"
+    "build": "tsc -p tsconfig.build.json",
+    "test": "bun ../../scripts/test.ts --package core"
   },
   "dependencies": {
     "koota": "0.6.6",

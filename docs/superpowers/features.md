@@ -4,7 +4,8 @@ Every journey a person takes through the framework, one row each, with the test 
 walk use this as their list of journeys (`review`). `tests/feature-map.test.ts` fails when a row has no test, or names a
 test that is not in its file. A new journey gets a row in the pull request that adds it.
 
-Browser tests (`*.spec.ts`) run with `pnpm test:browser`. The rest run with `pnpm test`.
+Browser tests (`*.spec.ts`) run with `pnpm test:browser`, or `pnpm test:browser:pkg <package>` for one package.
+The rest run with `pnpm test`, or `pnpm test:pkg <package>` after `pnpm build`.
 For tests that assemble a title at runtime, the table shows the title expression from the test file.
 
 ## Smooth motion

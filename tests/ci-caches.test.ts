@@ -149,12 +149,23 @@ describe('main browser runs', () => {
     }
   })
 
+  test('the 3D packages are left out, and only there', () => {
+    expect(step(browser, '- id: select')).toContain(' --exclude-3d ')
+    expect(ci.match(/--exclude-3d/g)).toHaveLength(1)
+  })
+
+  test('a sized run adds its times to those recorded before it', () => {
+    const times = step(job(ci, 'browser-all'), '- run: node scripts/browser-times.ts')
+    expect(times).toContain('--base-env BROWSER_TIMES')
+    expect(times).toContain('BROWSER_TIMES: ${{ needs.timings.outputs.times }}')
+  })
+
   test('only a push to main records the times', () => {
     const all = job(ci, 'browser-all')
     const save = step(all, '- uses: actions/cache/save@')
-    expect(job(ci, 'timings')).toContain('restore-keys: browser-times-v1-')
+    expect(job(ci, 'timings')).toContain('restore-keys: browser-times-v2-')
     expect(browser).toContain('BROWSER_TIMES: ${{ needs.timings.outputs.times }}')
-    expect(save).toContain('key: browser-times-v1-${{ github.sha }}')
+    expect(save).toContain('key: browser-times-v2-${{ github.sha }}')
     const saves = [...ci.matchAll(/uses: actions\/cache\/save@[\s\S]*?key: (\S+)/g)].map((match) => match[1])
     expect(saves.filter((key) => key?.startsWith('browser-times'))).toHaveLength(1)
   })

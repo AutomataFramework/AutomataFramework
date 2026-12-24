@@ -1,14 +1,28 @@
-// CI splits the full suite on every push to main. Only an explicit pull_request input uses the diff selector.
-// See docs/superpowers/specs/2026-12-08-sized-ci-runs-design.md for the optional selection algorithm.
+// Chooses the browser tests a run needs and splits them into even pieces. A merge into `main` and a pull request run the
+// specs that reach the change; any doubt runs every spec. `--exclude-3d` leaves out the 3D packages, which run locally.
+// See docs/superpowers/specs/2026-12-08-sized-ci-runs-design.md for the selection algorithm.
 //
 // `select` is a pure function. The command line around it reads git, Playwright and the files, and writes this piece's
 // list. Every input is fixed by the commit, so all pieces reach the same manifest; `check-browser-shards` compares them.
 //
-// Usage: node scripts/select-browser-tests.ts --piece <n> [--pieces 6] [--workers 2] [--reports reports] [--lists selected]
+// Usage: node scripts/select-browser-tests.ts --piece <n> [--pieces 6] [--workers 2] [--exclude-3d] [--reports reports]
+//        [--lists selected]
 // Environment: GITHUB_EVENT_NAME, BROWSER_TIMES (the recorded times as JSON, or empty), GITHUB_OUTPUT.
 import { execFileSync } from 'node:child_process'
-import { appendFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { mergeTimes } from './browser-times.ts'
+import {
+  classifyChangedFile,
+  localBrowser3DPackages,
+  reachedBy,
+  readPackages,
+  type PackageJson,
+} from './package-graph.ts'
+
+export { classifyChangedFile, reachedBy, reaches, readPackages, writtenReach } from './package-graph.ts'
+export type { PackageJson } from './package-graph.ts'
 
 /** One spec file on one Playwright project. `file` is relative to the config's `testDir`, `packages/`. */
 export interface Pair {
@@ -16,18 +30,11 @@ export interface Pair {
   file: string
 }
 
-export interface PackageJson {
-  name?: string
-  dependencies?: Record<string, string>
-  devDependencies?: Record<string, string>
-  peerDependencies?: Record<string, string>
-}
-
 export interface Input {
   event: string
-  /** How many parents the commit under test has: a pull request's merge commit has two. */
+  /** How many parents the commit under test has: a merge commit has two, on `main` as on a pull request. */
   parents: number
-  /** Every file the pull request changes, deleted and renamed paths included. */
+  /** Every file the merge changes, deleted and renamed paths included. */
   changed: string[]
   /** Every test pair Playwright lists. */
   pairs: Pair[]
@@ -42,6 +49,8 @@ export interface Input {
   pieces: number
   /** The Playwright workers each piece runs; `defaultWorkers` when not given. */
   workers?: number
+  /** Packages whose specs this run leaves out, whatever the change reaches. */
+  excludePackages?: string[]
 }
 
 export interface Manifest {
@@ -57,66 +66,7 @@ export interface Manifest {
 export const pairKey = (pair: Pair): string => `[${pair.project}] › ${pair.file}`
 
 const testDir = 'packages/'
-const scope = '@automataframework/'
-
-/**
- * What a package reaches without listing it. The tools tests build games with the shell's `buildGame`, which reads
- * core, 2d and shell from `src/`, read create-automata's template, and the newcomer journey packs those packages.
- * `tests/sized-runs.test.ts` fails when a package names one it does not reach by this table and its `package.json`.
- */
-export const writtenReach: Record<string, string[]> = {
-  'sample-3d': ['shell'], // The journey imports the shell's build and serve helpers.
-  'examples-3d': ['characters-3d', 'build-3d', 'worlds', 'extensions', 'physics'],
-  '3d': ['core', 'shell', 'physics', 'base-3d', 'build-3d'],
-  physics: ['core', '3d'],
-  // The choose-a-look journey replays Lantern Yard through both public adapters.
-  tools: [
-    'sample-3d',
-    '2d',
-    '3d',
-    'build-3d',
-    'characters-3d',
-    'shell',
-    'create-automata',
-    'extensions',
-    'physics',
-    'worlds',
-  ],
-  // The shell points game authors to the UI entry for each missing piece.
-  shell: ['extensions'],
-}
-
-/** Every package each package reaches, itself included: its workspace dependencies, theirs, and the written row. */
-export function reaches(packages: Record<string, PackageJson>): Map<string, Set<string>> {
-  const folderOf = new Map(Object.entries(packages).map(([folder, json]) => [json.name ?? '', folder]))
-  const direct = new Map<string, string[]>()
-  for (const [folder, json] of Object.entries(packages)) {
-    const names = Object.keys({ ...json.dependencies, ...json.devDependencies, ...json.peerDependencies })
-    const listed = names
-      .filter((name) => name.startsWith(scope))
-      .map((name) => folderOf.get(name) ?? name.slice(scope.length))
-    direct.set(folder, [...listed, ...(writtenReach[folder] ?? [])])
-  }
-  const result = new Map<string, Set<string>>()
-  for (const folder of Object.keys(packages)) {
-    const seen = new Set<string>()
-    const walk = (name: string): void => {
-      if (seen.has(name)) return
-      seen.add(name)
-      for (const next of direct.get(name) ?? []) walk(next)
-    }
-    walk(folder)
-    result.set(folder, seen)
-  }
-  return result
-}
-
-/** For each package, every package that reaches it, itself included. */
-export function reachedBy(packages: Record<string, PackageJson>): Map<string, Set<string>> {
-  const result = new Map<string, Set<string>>(Object.keys(packages).map((folder) => [folder, new Set<string>()]))
-  for (const [from, targets] of reaches(packages)) for (const target of targets) result.get(target)?.add(from)
-  return result
-}
+const packageOfPair = (pair: Pair): string => pair.file.split('/')[0] ?? ''
 
 const swiftShaderRecord = '2026-12-22-swiftshader-3d-two-workers.md'
 
@@ -169,11 +119,6 @@ const ninetieth = (values: number[]): number => {
 }
 
 const byName = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0)
-
-export function mergeTimes(recorded: Record<string, number>, baseline: Record<string, number>): Record<string, number> {
-  const live = Object.entries(recorded).filter(([, time]) => Number.isFinite(time))
-  return { ...baseline, ...Object.fromEntries(live) }
-}
 
 /** Each pair's weight: its recorded time, or the 90th percentile of the known ones, or 1 each when none is known. */
 function weigh(pairs: string[], times: Record<string, number>): { key: string; weight: number }[] {
@@ -326,44 +271,33 @@ export function pack(
   return slowest(replayed) <= slowest(summed) ? replayed : summed
 }
 
-const isNote = (file: string): boolean => /^(CLAUDE\.md|docs\/.+\.md)$/.test(file)
+/** The events whose merge commit says what changed. Any other event runs everything. */
+const sizedEvents = new Set(['pull_request', 'push'])
 
-type Reason = { kind: 'all'; why: string } | { kind: 'reach'; name: string } | { kind: 'spec' } | { kind: 'unit' }
-
-/** What one changed file asks for (rules 3 to 6 of the design). */
-function classify(file: string, packages: Record<string, PackageJson>): Reason | null {
-  if (isNote(file)) return null
-  if (!file.startsWith(testDir)) return { kind: 'all', why: `${file} is outside packages/ and is not a note` }
-  const [name = '', ...rest] = file.slice(testDir.length).split('/')
-  if (!(name in packages)) return { kind: 'all', why: `${file} is not in a workspace package` }
-  const inner = rest.join('/')
-  if (name === 'examples-3d' && /^(sectors|looks|modern|physics|troupe)\/(src\/|public\/|index\.html$)/.test(inner))
-    return { kind: 'reach', name }
-  if (rest[0] === 'src' && rest.length > 1) return { kind: 'reach', name }
-  if (rest[0] === 'tests' && inner.endsWith('.ts') && !rest.includes('fixtures')) {
-    if (inner.endsWith('.spec.ts')) return { kind: 'spec' }
-    if (inner.endsWith('.test.ts')) return { kind: 'unit' }
-    return { kind: 'reach', name }
-  }
-  return { kind: 'all', why: `${file} is neither source nor a test helper, so its reach is unknown` }
-}
-
-/** The browser tests a run needs, and its pieces. First match wins, as the design's rules list them. */
+/**
+ * The browser tests a run needs, and its pieces. First match wins, as the design's rules list them. The change is
+ * judged against every pair, and the left-out packages are taken away last: a change that reaches only their specs then
+ * runs nothing, instead of looking like a change of unknown reach.
+ */
 export function select(input: Input): Manifest {
+  const excluded = new Set(input.excludePackages)
+  const excludedKeys = new Set(input.pairs.filter((pair) => excluded.has(packageOfPair(pair))).map(pairKey))
+  const leftOut = (count: number): string =>
+    `${count} pair(s) of ${[...excluded].join(', ')} are left out; run them locally with pnpm test:browser:3d`
   const allKeys = [...new Set(input.pairs.map(pairKey))].toSorted()
+  const runKeys = allKeys.filter((key) => !excludedKeys.has(key))
   // `input.pairs` comes in Playwright's own order (`reportPairs`), which is the order each piece runs its pairs in.
   const fill = { order: input.pairs.map(pairKey), workers: input.workers ?? defaultWorkers }
   const everything = (why: string[]): Manifest => ({
     mode: 'all',
-    why,
-    pairs: allKeys,
-    pieces: pack(allKeys, input.times, input.pieces, fill),
+    why: excludedKeys.size > 0 ? [...why, leftOut(excludedKeys.size)] : why,
+    pairs: runKeys,
+    pieces: pack(runKeys, input.times, input.pieces, fill),
   })
 
-  if (input.event !== 'pull_request') return everything([`a ${input.event} run tests everything`])
+  if (!sizedEvents.has(input.event)) return everything([`a ${input.event} run tests everything`])
   if (input.errors.length > 0) return everything(input.errors.map((error) => `could not read ${error}`))
-  if (input.parents !== 2)
-    return everything([`the commit under test has ${input.parents} parent(s), not a pull request's merge of 2`])
+  if (input.parents !== 2) return everything([`the commit under test has ${input.parents} parent(s), not a merge's 2`])
 
   const reachers = reachedBy(input.packages)
   const chosen = new Set<string>()
@@ -371,7 +305,7 @@ export function select(input: Input): Manifest {
   const doubts: string[] = []
   let unitFired = false
   for (const file of input.changed) {
-    const reason = classify(file, input.packages)
+    const reason = classifyChangedFile(file, input.packages)
     if (reason === null) continue
     if (reason.kind === 'all') doubts.push(reason.why)
     else if (reason.kind === 'unit') {
@@ -384,7 +318,7 @@ export function select(input: Input): Manifest {
       why.push(`${file}: itself, on ${found.length} profile(s)`)
     } else {
       const by = [...(reachers.get(reason.name) ?? [reason.name])].toSorted()
-      const found = input.pairs.filter((pair) => by.includes(pair.file.split('/')[0] ?? ''))
+      const found = input.pairs.filter((pair) => by.includes(packageOfPair(pair)))
       // A code change whose own reach finds no browser test is a doubt, whatever the other changes choose.
       if (found.length === 0) doubts.push(`${file}: ${reason.name} code reaches no browser test`)
       for (const pair of found) chosen.add(pairKey(pair))
@@ -402,7 +336,9 @@ export function select(input: Input): Manifest {
     if (unitFired) return { mode: 'none', why, pairs: [], pieces: pack([], {}, input.pieces) }
     return everything(['nothing in the diff says what to run'])
   }
-  const pairs = [...chosen].toSorted()
+  const pairs = [...chosen].filter((key) => !excludedKeys.has(key)).toSorted()
+  if (pairs.length < chosen.size) why.push(leftOut(chosen.size - pairs.length))
+  if (pairs.length === 0) return { mode: 'none', why, pairs, pieces: pack([], {}, input.pieces) }
   return { mode: 'some', why, pairs, pieces: pack(pairs, input.times, input.pieces, fill) }
 }
 
@@ -421,7 +357,12 @@ export interface Readers {
  * Reads every input. A reader that throws is named in `errors`, which runs everything. The test list is the one input
  * nothing can stand in for: without it there is nothing to run, so its error is thrown and the piece fails.
  */
-export function gather(readers: Readers, pieces: number, workers = defaultWorkers): Input {
+export function gather(
+  readers: Readers,
+  pieces: number,
+  workers = defaultWorkers,
+  excludePackages: string[] = [],
+): Input {
   const errors: string[] = []
   const attempt = <Value>(name: string, read: () => Value, otherwise: Value): Value => {
     try {
@@ -433,8 +374,8 @@ export function gather(readers: Readers, pieces: number, workers = defaultWorker
   }
   const event = attempt('event', readers.event, 'unknown')
   const pairs = readers.pairs()
-  // Only a pull request is sized, so other runs skip the git and Playwright reads they would not use.
-  const sized = event === 'pull_request'
+  // Runs that are never sized skip the git and Playwright reads they would not use.
+  const sized = sizedEvents.has(event)
   return {
     event,
     parents: sized ? attempt('parents', readers.parents, 0) : 0,
@@ -446,6 +387,7 @@ export function gather(readers: Readers, pieces: number, workers = defaultWorker
     errors,
     pieces,
     workers,
+    excludePackages,
   }
 }
 
@@ -473,11 +415,14 @@ export function reportPairs(report: { config?: { projects?: { name: string }[] }
 /** A Playwright JSON report of no tests, for a piece with nothing to run. */
 export const emptyReport = '{"suites":[]}\n'
 
+/** Playwright's own command. Node runs it directly, because native Windows cannot start `pnpm` without a shell. */
+export const playwrightCli = fileURLToPath(import.meta.resolve('@playwright/test/cli'))
+
 function playwrightList(extra: string[]): Pair[] {
   // The JSON goes to stdout only when no output file is named.
   const env = { ...process.env }
   delete env.PLAYWRIGHT_JSON_OUTPUT_FILE
-  const out = execFileSync('pnpm', ['exec', 'playwright', 'test', '--list', '--reporter=json', ...extra], {
+  const out = execFileSync(process.execPath, [playwrightCli, 'test', '--list', '--reporter=json', ...extra], {
     encoding: 'utf8',
     env,
     maxBuffer: 64 * 1024 * 1024,
@@ -518,15 +463,7 @@ if (import.meta.main) {
       changed: () => git('diff', '--name-only', '--no-renames', 'HEAD^1', 'HEAD').split('\n').filter(Boolean),
       pairs: () => playwrightList([]),
       onlyChanged: () => playwrightList(['--only-changed=HEAD^1']),
-      packages: () =>
-        Object.fromEntries(
-          readdirSync('packages', { withFileTypes: true })
-            .filter((entry) => entry.isDirectory())
-            .map((entry) => [
-              entry.name,
-              JSON.parse(readFileSync(join('packages', entry.name, 'package.json'), 'utf8')),
-            ]),
-        ),
+      packages: () => readPackages(),
       times: () => {
         const text = process.env.BROWSER_TIMES?.trim() ?? ''
         const recorded = text === '' ? {} : JSON.parse(text)
@@ -538,6 +475,7 @@ if (import.meta.main) {
     },
     count,
     workers,
+    args.includes('--exclude-3d') ? [...localBrowser3DPackages] : [],
   )
   const manifest = select(input)
   const mine = manifest.pieces[piece - 1] ?? []

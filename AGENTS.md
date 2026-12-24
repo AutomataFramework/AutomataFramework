@@ -64,8 +64,9 @@ Follow the [owner rules](docs/owner-rules.md) unless superseded. Finish routine,
   Before marking the PR ready or merging, check that preview and resolve findings.
 - Follow [REVIEW.md](REVIEW.md). Merge green, reviewed PRs directly with a merge commit (`--merge`).
   Never use `--admin` or bypass protection.
-- Each push to main runs the full browser, game and integration suites once before npm preview publishing.
-  Investigate failures immediately.
+- Each push to main runs every unit test and the browser specs its packages reach before npm preview publishing.
+  Investigate failures immediately. CI skips the 3D browser packages, so run `pnpm test:browser:3d` locally for
+  changes to 3D rendering and at each gate.
 - Keep npm trusted publishing in `.github/workflows/publish.yml`. Only the owner sets `latest`.
 
 ## Identity and privacy

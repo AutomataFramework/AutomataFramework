@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { bakes } from './characterization/bakes.ts'
 import { compare } from './characterization/compare.ts'
 import { measure, withBuild } from './characterization/games.ts'
+import { recordPipelines } from './characterization/pipelines.ts'
 import { journeys, publicApi } from './characterization/inventory.ts'
 
 const baseline = 'tests/characterization'
@@ -21,6 +22,7 @@ if (mode === '--times' && output) {
     console.log(name, mode === '--record' ? 'recorded' : 'matched')
   }
   await withBuild(async (directory) => {
+    if (mode === '--record') await recordPipelines(directory)
     for (let run = 1; run <= (mode === '--three' ? 3 : 1); run++) {
       console.log('Characterization run ' + run)
       check('api', publicApi())

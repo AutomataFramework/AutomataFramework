@@ -96,7 +96,8 @@ export function failureLog(write: (text: string) => void) {
       const program = programOf(text)
       // Only `compileAsync` writes this form, so the line belongs to the entry that `build` waits for.
       const built = open?.program === program && failed.exec(text)?.[1] === 'Async render'
-      const pipeline = built ? open : program && (ofProgram(program)?.pipeline ?? newest(program))
+      const latest = program && newest(program)
+      const pipeline = built ? open : latest && (byId.get(latest.id)?.pipeline ?? latest)
       if (pipeline) return fail(pipeline, text, diagnostic.test(text) || brokenModule.test(text))
       const name = encoder.exec(text)?.[1]
       const holder = name && [...byId.values()].find(({ encoders }) => encoders.has(name))

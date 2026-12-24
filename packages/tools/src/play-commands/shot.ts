@@ -1,12 +1,13 @@
 import { existsSync, mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { z } from 'zod'
+import { savePipelines } from './pipelines.ts'
 import { openGame, sizes } from './open.ts'
 import { fail, ok } from '../lib/result.ts'
 import type { Io } from '../lib/command-types.ts'
 
 // What every game in a browser shares on `window`.
-type Game = Record<string, { state(): { tick: number } } | undefined>
+type Game = Record<string, { state(): { tick: number }; pipelines?(): unknown } | undefined>
 
 export const notBuilt = fail([
   { file: 'dist', line: 1, message: 'The game is not built yet.', fix: 'Run npm run build, then try again.' },
@@ -15,6 +16,10 @@ export const notBuilt = fail([
 export const shot = {
   summary: 'Open the built game in a browser and save a picture of it.',
   input: z.object({
+    pipelines: z
+      .boolean()
+      .optional()
+      .describe('Save the pipelines built by this shot in public/config/pipelines.json.'),
     tick: z.coerce
       .number()
       .int()
@@ -29,7 +34,10 @@ export const shot = {
       .optional()
       .describe('Where to save it in the game folder. shots/<size>-<tick>.png when left out.'),
   }),
-  async run(input: { tick: number; size: keyof typeof sizes; file?: string | undefined }, io: Io) {
+  async run(
+    input: { tick: number; size: keyof typeof sizes; file?: string | undefined; pipelines?: boolean | undefined },
+    io: Io,
+  ) {
     if (!existsSync(join(io.cwd, 'dist', 'index.html'))) return notBuilt
     const opened = await openGame(io.cwd, io.env, io.say, { size: input.size })
     try {
@@ -42,7 +50,12 @@ export const shot = {
       mkdirSync(dirname(join(io.cwd, file)), { recursive: true })
       await opened.page.screenshot({ path: join(io.cwd, file) })
       io.say(`Saved a picture of the game on a ${input.size} as ${file}.`)
-      return ok({ file })
+      if (!input.pipelines) return ok({ file })
+      const entries = await opened.page.evaluate(() => (window as unknown as Game)['__automata']?.pipelines?.())
+      const saved = savePipelines(io.cwd, entries)
+      if (!saved.ok) return saved
+      io.say(`Saved the pipelines in public/${saved.value}.`)
+      return ok({ file, pipelines: saved.value })
     } finally {
       await opened.close()
     }

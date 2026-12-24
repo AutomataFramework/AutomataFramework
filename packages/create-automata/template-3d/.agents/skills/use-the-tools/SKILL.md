@@ -21,6 +21,8 @@ Each tool also works from the same folder as a command.
 | `npm run smooth` | `check_smoothness` | After `npm run build`, measure frames. “Not measured” is not a pass. |
 | `npm run link` | `make_link` | Only on request. Sign in first. Everything in the folder becomes public. |
 
+For 2D, `npm run shot -- --pipelines` also records which shaders to prepare during loading. Build again to use it.
+
 Run `npm run check -- --fix` to restore the framework's missing or changed skills.
 
 ## Optional 3D command packs

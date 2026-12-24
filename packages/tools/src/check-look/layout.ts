@@ -9,6 +9,7 @@ export type Folder = 'config' | 'screens' | 'content'
 
 const configKinds = new Set([
   'controls',
+  'pipelines',
   'page',
   'theme',
   'online',

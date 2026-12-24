@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### A-21a — Prepare 2D pipelines during loading
+
+- The 2D stage prepares its sprite pipelines while the loading bar advances. Existing games need no edits.
+- Run `automata shot --pipelines` after building to save the pipelines in `public/config/pipelines.json` and list them in `public/automata.json`. Rebuild to include the file. A missing file or old shader name does not prevent play.
+- A renderer can register shaders with `add`, prepare a `PipelineManifest` with `warmPipelines` and record the results with `seen`. A shader that fails to build still reports its choice, backend, targets and geometry.
+
+<!-- Public API: c01906182f0c5686d3b51065b1e45df4bdcac7b0cad70e4b235069072418860c -->
+
 ### A-22 — Draw 2D games on the shared render owner
 
 - Keep using `module2D()` and the same drawing calls. The stage now uses the canvas’s render owner on WebGPU and WebGL2. It draws consecutive sprites from the same atlas together, preserving the order of sprites, shapes and words.

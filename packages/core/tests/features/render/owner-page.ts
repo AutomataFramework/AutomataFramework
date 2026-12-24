@@ -385,6 +385,8 @@ export async function pictures(api: Api) {
     errors: [
       await caught(() => flat.write(solid(1))),
       await caught(() => flat.write(solid(1), { layer: 1 })),
+      await caught(() => flat.write(solid(1), { layer: -1 })),
+      await caught(() => flat.write(solid(1), { layer: 0.5 })),
       await caught(() => target.texture.write(solid(1, 60))),
       await caught(() => owner.texture('deep', { width: 1, height: 1, format: 'depth24plus', use: read })),
       await caught(() =>

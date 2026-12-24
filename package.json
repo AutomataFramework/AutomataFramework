@@ -12,8 +12,12 @@
     "knip": "knip",
     "typecheck": "bun check && pnpm --filter @automataframework/shell check:svelte && pnpm --filter @automataframework/extensions check:svelte",
     "test": "pnpm build && bun scripts/test.ts",
+    "test:ci": "pnpm build && bun scripts/select-unit-tests.ts",
+    "test:pkg": "bun scripts/test.ts --package",
     "build": "pnpm --recursive --if-present build",
-    "test:browser": "playwright test"
+    "test:browser": "playwright test",
+    "test:browser:3d": "node scripts/test-browser.ts --3d",
+    "test:browser:pkg": "node scripts/test-browser.ts --package"
   },
   "devDependencies": {
     "@playwright/test": "1.65.1",

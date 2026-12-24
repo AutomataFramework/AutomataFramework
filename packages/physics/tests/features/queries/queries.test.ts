@@ -16,18 +16,17 @@ import {
   loadPhysics3D,
   placeBody3D,
   setShapeEnabled3D,
-  startPhysics3D,
   worldQuery3D,
   type SavedPhysics3D,
 } from '../../../src/index.ts'
+import { restoreWorld } from '../../../src/world/world.ts'
 import { fallingBoxes } from '../../fixtures/falling-boxes/game.ts'
-import { fallingBox, point } from '../../lib/physics.ts'
+import { emptyWorld, fallingBox, point } from '../../lib/physics.ts'
 
 const engine = await loadPhysics3D()
 function room(check: (query: WorldQuery3D, own: SimulationHost) => void) {
-  const box = fallingBox(engine)
+  const box = emptyWorld(engine, { layers: ['deck'] })
   try {
-    startPhysics3D(box.own, engine, { layers: ['deck'] })
     const cube = { shape: 'box', size3D: { x: 4, y: 1, z: 4 } } as const
     addBody3D(box.own, 'floor', { type: 'fixed', shapes: [cube] }, point(-0.5))
     addBody3D(
@@ -158,15 +157,18 @@ test('duplicate handles and malformed collider keys cannot replace the live worl
     const saved = serialize(box.state)
     const physics = saved.physics as SavedPhysics3D
     const { bodies, colliders } = physics
-    for (const change of [
-      { bodies: { ...bodies, box: bodies.floor } },
-      { colliders: { ...colliders, 'box:0': colliders['floor:0'] } },
-      { colliders: { floor: colliders['floor:0'], 'box:0': colliders['box:0'] } },
-    ]) {
-      expect(() => restoreState({ ...saved, physics: { ...physics, ...change } }, box.own)).toThrow(
+    const broken = [
+      { ...physics, bodies: { ...bodies, box: bodies.floor! } },
+      { ...physics, colliders: { ...colliders, 'box:0': colliders['floor:0']! } },
+      { ...physics, colliders: { floor: colliders['floor:0']!, 'box:0': colliders['box:0']! } },
+    ]
+    for (const world of broken) expect(() => restoreWorld(box.own, world)).toThrow()
+    expect(worldQuery3D(box.own).ground(point(2), 3)?.body).toBe('floor')
+    for (const world of broken)
+      expect(() => restoreState({ ...saved, physics: world }, box.own)).toThrow(
         'This save is damaged and cannot be read.',
       )
-    }
+    expect(restoreState(saved, box.own).ok).toBe(true)
     expect(worldQuery3D(box.own).ground(point(2), 3)?.body).toBe('floor')
   } finally {
     box.own.destroy()

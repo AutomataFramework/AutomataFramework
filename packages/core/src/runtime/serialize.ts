@@ -1,13 +1,12 @@
 import type { Simulation, SimulationState } from '../engine/types.ts'
 import { type SavedRun, runOf, saveRun, simulationOf } from '../simulation/run.ts'
-import { runParts } from './parts.ts'
 import { loadedState, savedState } from '../tweens/saved.ts'
 import { clearInputs, attachedHost, type SimulationHost, createSimulationHost } from '../world/host.ts'
 import type { Entities } from '../snapshot/snapshot.ts'
-import { type State, attach } from './game.ts'
+import { type State, attach, sharingRun } from './game.ts'
 
 /** A state as the hash, a save, `tools play` and `__automata.state()` see it. */
-export type Serialized<GameState> = Omit<State<GameState>, 'world' | 'store'> & { entities?: Entities }
+export type Serialized<GameState> = Omit<State<GameState>, 'world'> & { entities?: Entities }
 
 /**
  * The one way a state becomes JSON. The world joins as `entities` only when it has an entity, so a game with an
@@ -21,13 +20,13 @@ export function serialize<GameState>(value: Simulation<GameState> | SimulationSt
   const state = value as State<GameState>
   const own = attachedHost(state)
   if (!own) return { ...state }
-  runParts(state, 'save')
+  sharingRun(own)?.saveShared(state)
   return savedState(state, own)
 }
 
 /**
  * The one way back from JSON (a load, a replay's jump): the running game's world takes `saved`'s things, and the world
- * and the store go back on the state. Presses, a checkpoint and a slow moment asked before it never count after it.
+ * goes back on the state. Presses, a checkpoint and a slow moment asked before it never count after it.
  * Fails, changing no thing, when `saved` has a kind of thing this game no longer has.
  */
 type Restored<Value> = { ok: true; state: Value } | { ok: false; missing: string }
@@ -52,6 +51,6 @@ export function restoreState<GameState>(
   }
   clearInputs(own, true)
   const state = attach<GameState>(back.state as SimulationState<GameState>, own)
-  runParts(state, 'load')
+  sharingRun(own)?.restoreShared(state)
   return { ok: true, state }
 }

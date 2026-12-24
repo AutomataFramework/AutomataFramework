@@ -2,7 +2,6 @@ import type { World } from 'koota'
 import { checking } from '../lib/development.ts'
 import { checkOpenWorlds } from '../lib/open-worlds.ts'
 import { stopAll } from '../lib/stop-all.ts'
-import type { MapStore } from 'nanostores'
 import type { Vector2D } from '../numbers/vector-2d.ts'
 import type { Vector3D } from '../numbers/vector-3d.ts'
 import type { NamedTrait } from './traits.ts'
@@ -70,7 +69,6 @@ export type SimulationHost = {
   listener3D?: Listener3D
   rules: FiredRule[]
   timing: { clock?: () => number; times: SystemTimes }
-  store?: MapStore<Record<string, unknown>>
   [Symbol.dispose](): void
   destroy(): void
   loaded?: true
@@ -91,7 +89,6 @@ export type SimulationHost = {
   /** Made on first use: Koota allows only 16 worlds at once, so a host that never needs one never takes one. */
   readonly world: World
   /** What a package keeps per game, under a key it owns. */
-  clearParts?(): void
   readonly parts: Map<symbol, unknown>
 }
 
@@ -123,7 +120,6 @@ class Host {
   listener3D: Listener3D | undefined = undefined
   rules: FiredRule[] = []
   timing: SimulationHost['timing'] = { times: { groups: new Map(), sets: new Map(), named: new Map() } }
-  store: SimulationHost['store'] = undefined
   loaded: true | undefined = undefined
   now: Inputs = []
   before: Inputs = []
@@ -136,10 +132,11 @@ class Host {
   joined: readonly number[] | undefined = undefined
   left: readonly number[] | undefined = undefined
   presses: Presses[] = []
-  clearParts: SimulationHost['clearParts'] = undefined
   readonly parts = new Map<symbol, unknown>()
   /** The game that `step` runs, with its run. It belongs to the game runtime. */
   running: unknown = undefined
+  /** Stops what the running game shares. Unset while it shares nothing. */
+  stopShared: (() => void) | undefined = undefined
   /** Read here each tick, because the world itself is a slow proxy. */
   checkTraits: (() => void) | undefined = undefined
   private made: World | undefined = undefined
@@ -164,7 +161,7 @@ class Host {
   readonly destroy = () => {
     try {
       stopAll([
-        () => this.clearParts?.(),
+        () => this.stopShared?.(),
         ...[...this.children].toReversed().map((child) => () => child.destroy()),
         () => {
           const last = this.made
@@ -194,7 +191,7 @@ export function createSimulationHost(name?: string): SimulationHost {
 
 export function emptyHost(target: SimulationHost): void {
   try {
-    target.clearParts?.()
+    ;(target as InsideHost).stopShared?.()
   } finally {
     clearInputs(target)
     setWorldRules(target)

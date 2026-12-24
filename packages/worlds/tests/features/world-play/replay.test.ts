@@ -9,7 +9,7 @@ import {
   hashState,
 } from '@automataframework/core'
 import { touches3D } from '@automataframework/physics'
-import { playRoom, start } from '../../fixtures/play-room/game.ts'
+import { playRoom, start, type PlayRoomState } from '../../fixtures/play-room/game.ts'
 import json from '../../fixtures/play-room/room.json' with { type: 'json' }
 import { room } from '../../fixtures/play-room/room.ts'
 
@@ -44,7 +44,7 @@ test('PHY-52 saves at every area entry replay identically from JSON and code', (
       const replay = playRoom(source).game
       expect(replayPlay(replay, play, own).same).toBe(true)
       for (const saved of saves) {
-        const loaded = restoreState<ReturnType<typeof game.init>>(JSON.parse(saved), own)
+        const loaded = restoreState<PlayRoomState>(JSON.parse(saved), own)
         if (!loaded.ok) throw Error(loaded.missing)
         let state = loaded.state
         for (const input of frames.slice(state.tick)) state = step(replay, state, input)

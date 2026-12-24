@@ -7,7 +7,8 @@ import {
   newState,
   recordPlay,
   replayPlay,
-  type Game,
+  type GameDefinition,
+  isDown,
 } from '@automataframework/core'
 import { brainKind, createBrainRunner, type BrainState } from '@automataframework/extensions/brains'
 import { worldQuery3D } from '@automataframework/physics'
@@ -21,7 +22,7 @@ const target3D = { ...eye3D, z: 1 }
 const facing3D = { x: 0, y: 0, z: 3 }
 const cone = { range: 2, halfAngle: Math.PI / 4 }
 
-const init = () => ({
+const createResident = () => ({
   memory: createRuleMemory(),
   own: { stack: [], path: [], waitUntil: 0 } as BrainState,
   action: '',
@@ -67,30 +68,30 @@ test('PHY-55 sensed facts change a want and replay to the same hash', () =>
         },
       ],
     })
-    type Subject = ReturnType<typeof init>
+    type Subject = ReturnType<typeof createResident>
     const runner = createBrainRunner(createRuleManager<Subject>())
     for (const name of ['wait', 'wave'])
       runner.registerAction(name, (subject) => {
         subject.action = name
         return 'done'
       })
-    const game: Game<Subject> = {
-      init(...args) {
-        base.init(...args)
-        return init()
+    const game: GameDefinition<Subject> = {
+      modules: base.modules!,
+      start(options, simulation) {
+        base.start!(options, simulation)
+        return createResident()
       },
-      update(state, inputs, simulation) {
-        const subject = state.game
+      update(_things, simulation) {
+        const subject = simulation.state.game
         const query = worldQuery3D(simulation)
-        const target = inputs[0]?.down.includes('near') ? { ...eye3D, z: -0.5 } : target3D
+        const target = isDown(simulation, 'near') ? { ...eye3D, z: -0.5 } : target3D
         senseFacts3D(
           subject.memory,
           brain.id,
           sees3D(query, eye3D, facing3D, target, cone),
           hears3D(query, eye3D, target, 2),
         )
-        runner.update(state, subject.own, brain, subject.memory, subject, false)
-        return state
+        runner.update(simulation.state, subject.own, brain, subject.memory, subject, false)
       },
     }
     const recording = recordPlay(game, start)

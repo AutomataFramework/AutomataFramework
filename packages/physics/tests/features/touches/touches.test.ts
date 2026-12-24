@@ -1,19 +1,10 @@
 import { expect, test } from 'bun:test'
-import {
-  removeBody3D,
-  addBody3D,
-  bodyPosition3D,
-  loadPhysics3D,
-  startPhysics3D,
-  touches3D,
-  physics3D,
-} from '../../../src/index.ts'
-import { fallingBox, point } from '../../lib/physics.ts'
+import { removeBody3D, addBody3D, bodyPosition3D, loadPhysics3D, touches3D, physics3D } from '../../../src/index.ts'
+import { emptyWorld, point } from '../../lib/physics.ts'
 const engine = await loadPhysics3D()
 function height(mask: string[]) {
-  const game = fallingBox(engine)
+  const game = emptyWorld(engine, { layers: ['characters', 'things'] })
   try {
-    startPhysics3D(game.own, engine, { layers: ['characters', 'things'] })
     const platform = { shape: 'box' as const, size3D: { x: 5, y: 1, z: 5 } }
     addBody3D(game.own, 'floor', { type: 'fixed', shapes: [platform] }, point(-0.5))
     addBody3D(
@@ -39,9 +30,8 @@ test('PHY-17 masks select the platform or the floor', () => {
   expect(() => physics3D({ layers: Array.from({ length: 16 }, (_, i) => String(i)) })).toThrow('16 physics layers')
 })
 function cross() {
-  const game = fallingBox(engine)
+  const game = emptyWorld(engine, { gravity3D: point(0) })
   try {
-    startPhysics3D(game.own, engine, { gravity3D: point(0) })
     for (const id of ['third', 'first', 'second']) {
       addBody3D(
         game.own,
@@ -76,9 +66,8 @@ test('PHY-21 three sensors report twenty compound bodies once each in id order',
 })
 
 test('fixed sensors see kinematic solids through mutual masks and report removal', () => {
-  const game = fallingBox(engine)
+  const game = emptyWorld(engine, { layers: ['areas', 'things'] })
   try {
-    startPhysics3D(game.own, engine, { layers: ['areas', 'things'] })
     const ball = { shape: 'sphere' as const, radius: 1 }
     addBody3D(
       game.own,

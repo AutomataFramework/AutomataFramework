@@ -156,12 +156,12 @@ const height = lerp(300, 120, ease('outQuad', 0.25))
 
 `add2D`, `subtract2D`, `scale2D`, `lerp2D`, `normalize2D`, `clampLength2D`, `moveToward2D`, `length2D`,
 `distance2D` and `nearestIndex2D`, on `{ x, y }` (the fields of `position2D`). Each that gives a vector takes a last,
-optional `into` to write it in: give it only a vector you own (a local, a trait's own field), never `state.game`'s,
-which is written through the store.
+optional `into` to write it in: give it only a vector you own, such as a local, a trait's own field or one in
+`state.game`.
 
 ```ts
 const chest = { x: 100, y: 40 }
-state.store.setKey('place', moveToward2D(state.game.place, chest, 2)) // 2 pixels closer, never past it
+state.game.place = moveToward2D(state.game.place, chest, 2) // 2 pixels closer, never past it
 const close = distance2D(state.game.place, chest) < 8
 const nearest = nearestIndex2D(state.game.place, [chest, { x: 10, y: 10 }]) // 1, the nearer: -1 for none
 ```
@@ -173,7 +173,7 @@ same timer. `ticksPerSecond` is 60; `ticksFromSeconds` and `secondsFromTicks` tu
 
 ```ts
 if (wasPressed(simulation, 'dash') && timerDone(simulation, state.game.dashReady))
-  state.store.setKey('dashReady', timerAfter(simulation, ticksFromSeconds(2)))
+  state.game.dashReady = timerAfter(simulation, ticksFromSeconds(2))
 const bar = timerShare(simulation, state.game.dashReady, ticksFromSeconds(2)) // 0 just used, 1 ready
 const left = timerLeft(simulation, state.game.dashReady) // ticks to wait, never under 0
 ```
@@ -186,7 +186,7 @@ game keeps its dice.
 ```ts
 const x = randomInteger(state, 0, 320) // 0 to 320, both included
 const prize = randomPick(state, ['star', 'heart', 'coin'])
-if (chance(simulation, 0.25)) state.store.setKey('lucky', true)
+if (chance(simulation, 0.25)) state.game.lucky = true
 ```
 
 ### A state machine (State, with a pushdown stack, parents and two machines side by side)
@@ -202,7 +202,7 @@ const hero = stateMachine({ ground: {}, standing: { parent: 'ground' }, opening:
 const stack = [...state.game.stack] // a copy, changed in place by the machine, then written back
 if (wasPressed(simulation, 'use') && hero.isIn(stack, 'ground')) hero.push(stack, 'opening', state)
 hero.update(stack, state)
-state.store.setKey('stack', stack)
+state.game.stack = stack
 ```
 
 ### Things you can use: `hint` and `nextLit` (Event Queue, as `popup`)
@@ -217,7 +217,7 @@ const chest = { x: 160, y: 90 }
 hint(simulation, { label: 'open', at: chest, thing: 'chest', hold: heldTicks(simulation, 'use') / ticksPerSecond, lit: state.game.lit === 0 })
 hint(simulation, { label: 'kick', at: chest, thing: 'chest', lit: state.game.lit === 1 })
 hint(simulation, { label: 'look', at: chest, thing: 'chest', lit: state.game.lit === 2 })
-state.store.setKey('lit', nextLit(state.game.lit, [3], wasPressed(simulation, 'next'), heldTicks(simulation, 'next')))
+state.game.lit = nextLit(state.game.lit, [3], wasPressed(simulation, 'next'), heldTicks(simulation, 'next'))
 ```
 
 On touch, Open sits closest to the thumb. Tap **…** to switch from Open and Kick to Look, then
@@ -235,14 +235,13 @@ To fire rules from an event, register it with `rules.registerTrigger(doorSlam)`.
 a built-in event such as `hit` without registering it. `automata check` reports a trigger that nothing fires.
 
 Create `const rules = createRuleManager()` once. Call `rules.registerTrigger('pickup')`, then
-`rules.addRules(content<RulesFile>('gates'))` after loading the file. When the player picks up a key,
-change a copy so the store can tell listeners what changed.
+`rules.addRules(content<RulesFile>('gates'))` after loading the file. The rules write to
+the memory in place.
 
 ```ts
-const memory = structuredClone(state.game.memory)
+const { memory } = state.game
 addItem(memory, 'key')
 rules.fire(simulation, memory, 'pickup', { tick: state.tick })
-state.store.setKey('memory', memory)
 ```
 
 Use `setFlag` and `addQuality` for flags and numbers. Like `addItem` and `fire`, they write in place.

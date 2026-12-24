@@ -32,8 +32,6 @@ export { orderProblems, over, playing, set, timed, timeSystems } from './schedul
 export { recordChanges } from './runtime/tick.ts'
 export type { Change } from './schedule/changes.ts'
 export type { Condition, Group, OrderProblem, System, SystemSet, SystemTimes } from './schedule/system-groups.ts'
-export type { GameStore } from './world/store.ts'
-export { type GamePart, registerPart } from './runtime/parts.ts'
 export { restoreState, serialize } from './runtime/serialize.ts'
 export type { Serialized } from './runtime/serialize.ts'
 export { rendererHost } from './simulation/renderer.ts'

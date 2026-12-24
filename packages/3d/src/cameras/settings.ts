@@ -1,4 +1,4 @@
-import type { Vector3D } from '@automataframework/core'
+import { type ContentKind, type Vector3D, contentValue, field, kind } from '@automataframework/core'
 import { z } from 'zod'
 
 export type CameraTarget3D = {
@@ -52,6 +52,8 @@ const shoulderSchema = z.strictObject({
   dipMost: positive(0.25),
   dipFrom: positive(6),
 })
+const degreesPerRadian = 57.29577951308232
+const fastestTurn = 20
 const orbitSchema = z.strictObject({
   distance: positive(5),
   pitch: pitch(-20),
@@ -59,18 +61,20 @@ const orbitSchema = z.strictObject({
   playerTurns: z.boolean().default(true),
   lockYaw: z.boolean().default(false),
   lockPitch: z.boolean().default(false),
-  turnSpeed: z
-    .number()
-    .positive()
-    .max(20)
-    .default(2)
-    .transform((speed) => speed * 57.29577951308232),
+  turnSpeed: field(
+    z
+      .number()
+      .positive()
+      .max(fastestTurn * degreesPerRadian)
+      .default(2 * degreesPerRadian),
+    { label: 'Turn speed', unit: 'degreePerSecond', step: 1 },
+  ),
   fieldOfView: fieldOfView(56),
   pitchLow: pitch(-80),
   pitchHigh: pitch(-5),
 })
 const settings = z.strictObject({
-  format: z.literal(1).optional(),
+  format: z.literal(2),
   id: z.string().min(1).optional(),
   kind: z.literal('cameras3D').optional(),
   look: lookSchema.prefault({}),
@@ -106,26 +110,31 @@ function requirement(issue: z.core.$ZodIssue): string {
   }
 }
 
-export const camerasKind3D = z.unknown().transform((data, context): CameraSettings3D => {
-  const result = settings.safeParse(data)
-  if (result.success) {
-    const { look, shoulder, orbit, blend, aimHelp, photo } = result.data
-    return { look, shoulder, orbit, blend, aimHelp, photo }
-  }
-  for (const issue of result.error.issues) {
-    const path = issue.code === 'unrecognized_keys' ? [...issue.path, issue.keys[0]!] : issue.path
-    context.addIssue({
-      code: 'custom',
-      path,
-      message: `"${path.join('.') || 'cameras'}" ${requirement(issue)}.`,
-      params: { sentence: true, fix: '' },
-    })
-  }
-  return z.NEVER
+/** Format 1 wrote the orbit camera's turn speed in radians per second. */
+function inDegrees(file: unknown) {
+  const { orbit } = file as { orbit?: { turnSpeed?: unknown } | null }
+  if (typeof orbit?.turnSpeed !== 'number') return file
+  return { ...(file as object), orbit: { ...orbit, turnSpeed: orbit.turnSpeed * degreesPerRadian } }
+}
+
+export const camerasKind3D: ContentKind<CameraSettings3D> = kind({
+  name: 'cameras3D',
+  format: 2,
+  path: 'config/{id}.json',
+  schema: settings,
+  upgrades: { 1: inDegrees },
+  explain(issue, file) {
+    const path = [...issue.path, ...(issue.code === 'unrecognized_keys' ? issue.keys.slice(0, 1) : [])]
+    const name = path.join('.')
+    // An older file is told the limit in the unit that it is written in.
+    const inRadians = name === 'orbit.turnSpeed' && (file as { format?: unknown }).format !== 2
+    const said = inRadians && issue.code === 'too_big' ? { ...issue, maximum: fastestTurn } : issue
+    return { path, message: `"${name || 'cameras'}" ${requirement(said)}.`, fix: '' }
+  },
 })
 
+/** Settings written in code. Without a `format` line they are format 1, so `turnSpeed` is in radians per second. */
 export function cameras3D(data: unknown = {}): CameraSettings3D {
-  const result = camerasKind3D.safeParse(data)
-  if (!result.success) throw new Error(result.error.issues[0]!.message)
-  return result.data
+  const { look, shoulder, orbit, blend, aimHelp, photo } = contentValue(camerasKind3D, data)
+  return { look, shoulder, orbit, blend, aimHelp, photo }
 }

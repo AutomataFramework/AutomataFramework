@@ -1,6 +1,6 @@
 import { closestNames } from '../kinds/say.ts'
 import { hashJson } from '../lib/hash-json.ts'
-import type { ContentKind } from './registry.ts'
+import type { ContentKind } from '../kinds/kind.ts'
 
 export type DeepReadonly<Value> = Value extends (...parts: never[]) => unknown
   ? Value

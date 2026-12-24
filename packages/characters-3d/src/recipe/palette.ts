@@ -1,10 +1,22 @@
-import type { z } from 'zod'
-import { colour, recipeSchema3D, validateRecipe } from './schema.ts'
+import { type ContentKind, kind } from '@automataframework/core'
+import {
+  type Appearance3D,
+  type AppearanceInput3D,
+  colour,
+  recipeSchema3D,
+  validateRecipe,
+  withoutOutfit,
+} from './schema.ts'
 import { loadPalette3D, nearestColour3D, resurrect64, type Palette3D } from '@automataframework/build-3d'
 export const palette3D = resurrect64
 export const nearestPalette3D = (hex: string) => nearestColour3D(palette3D, hex)
-export function schemaFor(directory = '.', use?: (palette: Palette3D) => void) {
-  return recipeSchema3D.superRefine((recipe, context) => {
+/** Format 2 had a second name for the Resurrect 64 palette. */
+function withOnePaletteName(file: unknown) {
+  return (file as { colours?: unknown }).colours === 'automata' ? { ...(file as object), colours: 'resurrect64' } : file
+}
+
+export function kindFor(directory = '.', use?: (palette: Palette3D) => void): ContentKind<Appearance3D> {
+  const schema = recipeSchema3D.superRefine((recipe, context) => {
     if (recipe.colours === 'custom') return
     let palette: Palette3D
     try {
@@ -33,20 +45,28 @@ export function schemaFor(directory = '.', use?: (palette: Palette3D) => void) {
     check(recipe.hair.base, 'hair', 'base')
     check(recipe.hair.highlight, 'hair', 'highlight')
   })
+  return kind({
+    name: 'appearance3D',
+    format: 3,
+    path: 'content/{id}.json',
+    schema,
+    upgrades: { 2: withOnePaletteName },
+    explain: withoutOutfit,
+  })
 }
-export const appearanceSchema3D = schemaFor()
-export const appearanceKinds3D = { appearance3D: appearanceSchema3D }
-export const appearanceKindsFor3D = (directory: string) => ({ appearance3D: schemaFor(directory) })
+export const appearanceKinds3D = { appearance3D: kindFor() }
+export const appearanceSchema3D = appearanceKinds3D.appearance3D.schema
+export const appearanceKindsFor3D = (directory: string) => ({ appearance3D: kindFor(directory) })
 
 export function validateAppearance3D(
   input: unknown,
   file = 'appearance3D.json',
   directory = file.slice(0, Math.max(file.lastIndexOf('/'), file.lastIndexOf('\\')) + 1) || '.',
 ) {
-  return validateRecipe(schemaFor(directory), input, file)
+  return validateRecipe(kindFor(directory), input, file)
 }
 
-export function appearance3D(data: z.input<typeof appearanceSchema3D>) {
+export function appearance3D(data: AppearanceInput3D) {
   const result = validateAppearance3D(data)
   if (result.ok) return result.value
   throw Object.assign(new Error(result.problems.map(({ message }) => message).join('\n')), {

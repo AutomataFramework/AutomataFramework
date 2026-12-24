@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { type Problem, parseJson } from '@automataframework/core'
-import { pixelProblems } from './check.ts'
+import { atPicture, pixelProblems } from './check.ts'
 import type { Loaded } from '../check-words/words.ts'
 
 // An import of `run` from the 2d package, on one line or across a few.
@@ -21,7 +21,8 @@ function sourceFiles(dir: string, under = ''): string[] {
  * still imports it is named, with its line, and told what to write instead.
  */
 export function startProblems(cwd: string): Problem[] {
-  return pixelProblems(cwd, 'intake').concat(
+  const pictures = pixelProblems(cwd, 'intake').map(atPicture)
+  return pictures.concat(
     sourceFiles(cwd, 'src').flatMap((path) => {
       const text = readFileSync(join(cwd, path), 'utf8')
       const found = runImport.exec(text)

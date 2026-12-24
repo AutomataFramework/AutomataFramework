@@ -1,4 +1,4 @@
-import type { ContentKind } from '../content-set/registry.ts'
+import type { ContentKind } from '../kinds/kind.ts'
 import type { DeepReadonly } from '../content-set/snapshot.ts'
 import type { Command } from '../world/host.ts'
 import type { NamedTrait } from '../world/traits.ts'

@@ -22,6 +22,7 @@ import {
   type Leaf,
   type SequenceFile,
 } from './sequence-actions-schema.ts'
+import { cameraStepProblem } from './steps.ts'
 
 export type StepData = Record<string, number | boolean | string>
 export type SequenceRun = { file: string; player?: number; at: number; own: StepData[] }
@@ -102,12 +103,11 @@ export function createSequencer<Subject = undefined>(
       if (step.type !== 'call') continue
       const named = steps.get(step.name)
       if (!named) throw new Error(`Register the step "${step.name}" first.`)
-      const error = named.schema?.safeParse(step.params ?? {}).error
-      if (error) {
-        const first = error.issues[0]
-        if (first?.code === 'custom' && first.params?.sentence) throw new Error(`${first.message} ${first.params.fix}`)
-        throw error
-      }
+      const { schema } = named
+      if (schema && schema === frameworkStepParams[step.name]) {
+        const found = cameraStepProblem(schema, step.params ?? {})
+        if (found) throw new Error(`${found.message} ${found.fix}`)
+      } else schema?.parse(step.params ?? {})
     }
     sequences.runs.push({ file: id, at: 0, own: [], ...(player === undefined ? {} : { player }) })
     return true

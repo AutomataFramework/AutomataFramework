@@ -16,7 +16,7 @@ import { settings, room } from '../../fixtures/wall-and-trigger/scene.ts'
 import raw from '../../fixtures/wall-and-trigger/scene.json' with { type: 'json' }
 import config from '../../fixtures/wall-and-trigger/physics.json' with { type: 'json' }
 const engine = await loadPhysics3D()
-const scene = sceneKind3D({ components: physicsComponents3D }).parse(raw)
+const scene = sceneKind3D({ components: physicsComponents3D }).schema.parse(raw)
 function shoot(own: SimulationHost, id: string, x: number) {
   addBody3D(
     own,
@@ -63,7 +63,7 @@ function play(json: boolean, restore: boolean) {
   }
 }
 test('PHY-15,16,19,20 code and JSON agree through the trigger, including a reload', () => {
-  expect(sceneKind3D().safeParse(raw).success).toBe(false)
+  expect(sceneKind3D().schema.safeParse(raw).success).toBe(false)
   expect(physics3D(config)).toEqual(settings)
   const result = play(false, false)
   expect(play(true, false)).toEqual(result)

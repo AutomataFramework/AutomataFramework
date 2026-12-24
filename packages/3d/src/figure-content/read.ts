@@ -65,7 +65,6 @@ export async function loadFigures3D(
   const paths = Object.fromEntries(
     manifest.assets.filter((asset) => asset.kind === 'model3D').map((asset) => [asset.id, asset.path]),
   )
-  const kinds = { figure3D: { check: figureKinds3D.figure3D, own: false, shape: undefined } }
   const entries = manifest.content.filter((entry) => entry.kind === 'figure3D')
   const files: FigureFile3D[] = []
   const needed = new Set<string>()
@@ -80,7 +79,7 @@ export async function loadFigures3D(
   for (const [index, entry] of entries.entries()) {
     const text = texts[index]
     if (!text) return unreadable(entry.path)
-    const parsed = checkFile(new TextDecoder().decode(text), entry, kinds)
+    const parsed = checkFile(new TextDecoder().decode(text), entry, figureKinds3D)
     if (!parsed.ok) return parsed
     const file = parsed.value as FigureFile3D
     files.push(file)

@@ -1,7 +1,8 @@
 import type { core } from 'zod'
 import type { Problem } from '../lib/result.ts'
-import type { Path } from './extensions.ts'
-import { problem } from './problems.ts'
+import type { Path, PlacedProblem } from './extensions.ts'
+import type { Explanation } from './kind.ts'
+import { atLine, problem } from './problems.ts'
 
 /** A kind's shape as plain JSON Schema, read only for its `properties`, `items` and `examples`. */
 export type Shape = {
@@ -10,16 +11,16 @@ export type Shape = {
   examples?: unknown[]
 }
 
-/** Where a check looked: the file, what kind of file it is, its value and shape, and the line of each path. */
-export type Where = {
+type Issue = core.$ZodIssue
+
+/** Where a check looked: the file, what kind of file it is, its value and shape, and the kind's own words. */
+type Where = {
   file: string
   kind: string
   value: unknown
   shape?: Shape | undefined
-  lineOf(path: Path): number
+  explain?(issue: Issue): Explanation | readonly Explanation[] | undefined
 }
-
-type Issue = core.$ZodIssue
 
 const quoted = (name: string | number): string => (typeof name === 'number' ? `Thing ${name + 1}` : `"${name}"`)
 const show = (value: unknown): string => {
@@ -120,11 +121,12 @@ export function closestNames(name: string, known: readonly string[]): string {
   return closest.length ? ` Closest names: ${closest.join(', ')}.` : ''
 }
 
+const placeOf = (path: readonly PropertyKey[]): Path => path.filter((part) => typeof part !== 'symbol')
+
 /** One check's finding, in one plain sentence and one fix (the table every mistake in a content file goes through). */
-function sayOne(issue: Issue, where: Where): Problem {
-  const path = issue.path.filter((part): part is string | number => typeof part !== 'symbol')
-  const line = where.lineOf(path)
-  const said = (message: string, fix = ''): Problem => problem(where.file, line, message, fix)
+function sayOne(issue: Issue, where: Where): PlacedProblem {
+  const path = placeOf(issue.path)
+  const said = (message: string, fix = ''): PlacedProblem => ({ file: where.file, path, message, fix })
   const last = path.at(-1)
   // The list a numbered thing is in, by its nearest name: in a list of lists, the line says which.
   const list = path.findLast((part) => typeof part === 'string')
@@ -170,12 +172,12 @@ function sayOne(issue: Issue, where: Where): Problem {
       const whole = path.length === 0 ? `a ${where.kind} file` : name
       const key = issue.keys[0] ?? ''
       const near = closeName(key, known)
-      return problem(
-        where.file,
-        where.lineOf([...path, key]),
-        `"${key}" is not something ${whole} has.`,
-        near === undefined ? 'Take it out.' : `Did you mean "${near}"?`,
-      )
+      return {
+        file: where.file,
+        path: [...path, key],
+        message: `"${key}" is not something ${whole} has.`,
+        fix: near === undefined ? 'Take it out.' : `Did you mean "${near}"?`,
+      }
     }
     case 'invalid_union': {
       // Of the forms it could take, say what is wrong with the closest: the one with the fewest mistakes, deepest first.
@@ -198,8 +200,24 @@ function sayOne(issue: Issue, where: Where): Problem {
   }
 }
 
+/** Every finding of a check, in the kind's own words where it has them and in the shared words where it has none. */
+export function placedProblems(issues: readonly Issue[], where: Where): PlacedProblem[] {
+  return issues.flatMap((issue) => {
+    const own = where.explain?.(issue)
+    if (!own) return [sayOne(issue, where)]
+    return [own]
+      .flat()
+      .map(({ message, fix, path = issue.path }) =>
+        fix === undefined
+          ? sayOne({ code: 'custom', path: [...path], message, input: undefined }, where)
+          : { file: where.file, path: placeOf(path), message, fix },
+      )
+  })
+}
+
 /** Every finding of a check, in plain words, each with its file and line. */
-export const sayAll = (issues: readonly Issue[], where: Where): Problem[] => issues.map((issue) => sayOne(issue, where))
+export const sayAll = (issues: readonly Issue[], where: Where & { lineOf(path: Path): number }): Problem[] =>
+  placedProblems(issues, where).map((found) => atLine(found, where.lineOf))
 
 /** A file the parser could not read. */
 export const notReadable = (file: string, line: number): Problem =>

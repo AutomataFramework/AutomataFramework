@@ -50,7 +50,7 @@ function begin(simulation: Simulation, scene: ResolvedScene3D) {
 export type PlayRoomState = ReturnType<typeof begin>
 export function playRoom(source: unknown = room) {
   const scene = resolveScene3D(
-    sceneKind3D({ components: { ...physicsComponents3D, ...worldComponents3D } }).parse(source),
+    sceneKind3D({ components: { ...physicsComponents3D, ...worldComponents3D } }).schema.parse(source),
   )
   const game = defineGame<[], PlayRoomState>({
     modules: [physicsModule3D(engine)],

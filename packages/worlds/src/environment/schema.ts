@@ -1,4 +1,5 @@
 import { mapSchema } from '@automataframework/extensions/maps'
+import { type ContentKind, contentValue, kind } from '@automataframework/core'
 import { z } from 'zod'
 import { crafted, rotation, size, vector } from './craft.ts'
 
@@ -6,7 +7,7 @@ const id = z
   .string()
   .regex(/^[a-z][a-z0-9-]*$/, 'Start with a lowercase letter and use lowercase letters, digits or hyphens')
 const text = z.string().min(1)
-const surface = z.enum(['mesh', 'splat']).optional()
+const surface = z.enum(['mesh', 'splat'])
 const placement = { position3D: vector, rotation3D: rotation.optional() }
 const positive = z.number().positive()
 const properties = {
@@ -30,22 +31,8 @@ const collider = z.discriminatedUnion('shape', [
   z.strictObject({ ...properties, shape: z.literal('hull'), points3D: z.array(vector).min(4).max(64) }),
   z.strictObject({ ...properties, shape: z.literal('mesh'), model: id }),
 ])
-const asset = z.strictObject({ model: id, surface, collider: z.array(collider).optional() })
-const piece = z.unknown().transform((value, context) => {
-  const schema = value && typeof value === 'object' && 'parts' in value ? crafted : asset
-  const parsed = schema.safeParse(value)
-  if (parsed.success) {
-    if ('model' in parsed.data) parsed.data.surface ??= 'mesh'
-    return parsed.data
-  }
-  for (const issue of parsed.error.issues)
-    context.addIssue({
-      code: 'custom',
-      path: issue.path,
-      message: issue.code === 'unrecognized_keys' ? 'Remove unknown field ' + issue.keys[0] : issue.message,
-    })
-  return z.NEVER
-})
+const asset = z.strictObject({ model: id, surface: surface.default('mesh'), collider: z.array(collider).optional() })
+const piece = z.union([crafted, asset])
 const box = { id, position3D: vector, size3D: size }
 const sector = z.strictObject({
   ...box,
@@ -53,7 +40,7 @@ const sector = z.strictObject({
   travel: mapSchema.shape.places.element.shape.travel,
   name: text.optional(),
   legend: text.optional(),
-  pieces: z.array(z.strictObject({ id, piece: id, ...placement, surface })).optional(),
+  pieces: z.array(z.strictObject({ id, piece: id, ...placement, surface: surface.optional() })).optional(),
 })
 const portal = z.strictObject({
   ...box,
@@ -77,7 +64,7 @@ const file = z.strictObject({
   sectors: z.array(sector).min(1),
   portals: z.array(portal),
 })
-export type Environment3D = z.infer<typeof file>
+export type Environment3D = z.input<typeof file>
 export const environmentSchema3D: z.ZodType<Environment3D> = file.superRefine(
   ({ sectors, portals, pieces, map }, context) => {
     const issue = (path: (string | number)[], message: string, fix: string) =>
@@ -112,6 +99,25 @@ export const environmentSchema3D: z.ZodType<Environment3D> = file.superRefine(
     }
   },
 )
+
+const pieceWords = (issue: z.core.$ZodIssue) =>
+  issue.code === 'unrecognized_keys' ? 'Remove unknown field ' + issue.keys[0] : issue.message
+
+export const environmentKind3D: ContentKind<Environment3D> = kind({
+  name: 'environment3D',
+  format: 1,
+  path: 'content/{id}.json',
+  schema: environmentSchema3D,
+  explain(issue, data) {
+    const { path } = issue
+    if (path[0] !== 'pieces' || path.length < 2 || issue.code === 'invalid_key') return undefined
+    if (issue.code !== 'invalid_union' || path.length > 2) return { message: pieceWords(issue) }
+    // A piece that lists parts is a crafted one, so only the mistakes against that form help.
+    const written = (data as Environment3D).pieces[String(path[1])]
+    const branch = written instanceof Object && 'parts' in written ? 0 : 1
+    return issue.errors[branch]!.map((found) => ({ path: [...path, ...found.path], message: pieceWords(found) }))
+  },
+})
 export function environment3D(data: Environment3D): Environment3D {
-  return environmentSchema3D.parse(data)
+  return contentValue(environmentKind3D, data)
 }

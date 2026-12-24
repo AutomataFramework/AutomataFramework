@@ -33,28 +33,23 @@ const degrees = z
   .number('Use a finite angle in degrees.')
   .refine((value) => value !== 0 && Math.abs(value) <= 720, 'Use a nonzero angle from -720 to 720 degrees.')
 
-function parameters<Shape extends z.ZodType>(schema: Shape) {
-  return z.unknown().transform((value, check) => {
-    const result = schema.safeParse(value)
-    if (result.success) return result.data
-    const issue = result.error.issues[0]!
-    const extra = issue.code === 'unrecognized_keys' ? issue.keys[0] : undefined
-    const path = extra === undefined ? issue.path : [...issue.path, extra]
-    const field = path.length ? `"${path.join('.')}"` : 'The camera shot'
-    const message = extra === undefined ? `${field} is invalid.` : `${field} is unknown.`
-    const fix = extra === undefined ? issue.message : `Remove "${extra}".`
-    check.addIssue({ code: 'custom', path, message, params: { sentence: true, fix } })
-    return z.NEVER
-  })
-}
-
 export const cameraStepParams3D = Object.freeze({
-  'camera.cut': parameters(cut.refine(oneShot, chooseShot)),
-  'camera.move': parameters(z.strictObject({ ...shot, ...timing }).refine(oneShot, chooseShot)),
-  'camera.orbit': parameters(z.strictObject({ around3D: point, degrees, ...timing })),
-  'camera.rail': parameters(
-    z.strictObject({ rail: scenePath, from: along, to: along, target3D: point.optional(), ...timing }),
-  ),
-  'camera.blend': parameters(z.strictObject({ camera: scenePath, seconds: handover })),
-  'camera.reset': parameters(z.strictObject({ seconds: handover })),
+  'camera.cut': cut.refine(oneShot, chooseShot),
+  'camera.move': z.strictObject({ ...shot, ...timing }).refine(oneShot, chooseShot),
+  'camera.orbit': z.strictObject({ around3D: point, degrees, ...timing }),
+  'camera.rail': z.strictObject({ rail: scenePath, from: along, to: along, target3D: point.optional(), ...timing }),
+  'camera.blend': z.strictObject({ camera: scenePath, seconds: handover }),
+  'camera.reset': z.strictObject({ seconds: handover }),
 })
+
+/** A camera step's first mistake in plain words, or nothing when its fields are right. */
+export function cameraStepProblem(schema: z.ZodType, params: unknown) {
+  const issue = schema.safeParse(params).error?.issues[0]
+  if (!issue) return undefined
+  const extra = issue.code === 'unrecognized_keys' ? issue.keys[0] : undefined
+  const path = extra === undefined ? issue.path : [...issue.path, extra]
+  const field = path.length ? `"${path.join('.')}"` : 'The camera shot'
+  return extra === undefined
+    ? { path, message: `${field} is invalid.`, fix: issue.message }
+    : { path, message: `${field} is unknown.`, fix: `Remove "${extra}".` }
+}

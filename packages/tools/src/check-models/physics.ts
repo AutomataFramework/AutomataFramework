@@ -1,9 +1,10 @@
 import { beside } from '../lib/beside.ts'
 import type { Path, Problem } from '@automataframework/core'
 import type { ZodType } from 'zod'
+import type { KindMap } from './read-model.ts'
 
 type PhysicsModule = {
-  physicsKinds3D: Record<string, ZodType> & Record<'physics3D' | 'movement3D', ZodType>
+  physicsKinds3D: KindMap & Record<'physics3D' | 'movement3D', KindMap[string]>
   physicsComponents3D: Record<string, ZodType>
   physicsProblems3D(
     scene: unknown,

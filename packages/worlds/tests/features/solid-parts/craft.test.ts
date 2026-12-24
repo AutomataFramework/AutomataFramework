@@ -1,7 +1,8 @@
 import { expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { craftPiece3D, type CraftedPiece3D, environmentSchema3D } from '../../../src/index.ts'
+import { readContent } from '@automataframework/core'
+import { craftPiece3D, type CraftedPiece3D, environment3D, worldKinds3D } from '../../../src/index.ts'
 import { harbour } from '../../fixtures/harbour/harbour.ts'
 
 const bench = harbour.pieces.bench as CraftedPiece3D
@@ -49,13 +50,27 @@ test('PHY-64 invalid parts name the piece and fix', () => {
     [[{ ...first, shape: 'disc' }], 'box'],
     [[{ ...first, extra: true }], 'Remove unknown'],
   ] as const) {
-    const result = environmentSchema3D.safeParse({ ...harbour, pieces: { ...harbour.pieces, bench: { parts } } })
-    expect(result.success).toBe(false)
-    if (!result.success) {
-      expect(result.error.message).toContain('bench')
-      expect(result.error.message).toContain(fix)
-    }
+    const result = readContent(worldKinds3D.environment3D, { ...harbour, pieces: { bench: { parts } } })
+    if (result.ok) throw Error('Accepted an invalid part')
+    expect(result.problems[0]!.path.slice(0, 3)).toEqual(['pieces', 'bench', 'parts'])
+    expect(result.problems[0]!.message).toContain(fix)
   }
+})
+const problems = (piece: unknown) => {
+  const result = readContent(worldKinds3D.environment3D, { ...harbour, pieces: { ...harbour.pieces, bench: piece } })
+  return result.ok ? [] : result.problems.map(({ path, message }) => [path.slice(2).join('.'), message])
+}
+test('a mistake in a model piece names each field, and a model is a mesh unless it says splat', () => {
+  expect(problems({ model: 'Oak', extra: 1 })).toEqual([
+    ['model', expect.stringContaining('is not right: Start with a lowercase letter')],
+    ['', '"pieces.bench" is not right: Remove unknown field extra.'],
+  ])
+  expect(problems({ parts: [] })).toEqual([['parts', expect.stringContaining('Too small')]])
+  expect(problems(5)).toEqual([['', expect.stringContaining('expected object')]])
+  expect(environment3D({ ...harbour, pieces: { ...harbour.pieces, oak: { model: 'oak' } } }).pieces.oak).toEqual({
+    model: 'oak',
+    surface: 'mesh',
+  })
 })
 test('PHY-71 both starter skill copies build the same solid bench', () => {
   const [skill, copy] = ['.agents', '.claude'].map((folder) =>

@@ -17,7 +17,7 @@ test('PHY-65 file and code agree', () => {
   })
 })
 test('PHY-66 and PHY-69 the scene resolves with physics alone and preserves surface choices', () => {
-  const scene = sceneKind3D({ components: physicsComponents3D }).parse(built.scene)
+  const scene = sceneKind3D({ components: physicsComponents3D }).schema.parse(built.scene)
   const { objects } = resolveScene3D(scene)
   expect(objects.find((item) => item.id === 'bench-north')).toMatchObject({
     parent: 'quay',

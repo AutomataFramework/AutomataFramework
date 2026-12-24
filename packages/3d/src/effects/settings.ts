@@ -1,3 +1,4 @@
+import { readContent } from '@automataframework/core'
 import { effectKinds3D, type EffectFile3D } from './schema.ts'
 
 export const effectQuality3D = {
@@ -22,9 +23,9 @@ function lighting(value: Lighting) {
 /** Keys are source filenames, so a duplicate can point to both definitions. */
 export function readEffects3D(files: Readonly<Record<string, unknown>>) {
   const sources = Object.entries(files).map(([path, data]) => {
-    const result = effectKinds3D.effects3D.safeParse(data)
-    if (!result.success) throw new Error(path + ': ' + result.error.issues[0]!.message)
-    return { path, file: result.data }
+    const read = readContent(effectKinds3D.effects3D, data)
+    if (!read.ok) throw new Error(path + ': ' + read.problems[0]!.message)
+    return { path, file: read.value }
   })
   function merge<Entry, Setting>(
     select: (file: EffectFile3D) => Record<string, Entry> | undefined,

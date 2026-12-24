@@ -1,17 +1,16 @@
 import { processModels, type BakeRequest, type Baker } from './bake.ts'
-import { package3D, readerFor } from './read-model.ts'
+import { type KindMap, package3D, readerFor } from './read-model.ts'
 import { worldsFor } from './worlds.ts'
 import { physicsFor } from './physics.ts'
-import type { ZodType } from 'zod'
 import { existsSync, readFileSync } from 'node:fs'
 import { beside } from '../lib/beside.ts'
 import { join } from 'node:path'
 import type { Content, Manifest, Problem } from '@automataframework/core'
 import { parseJson } from '@automataframework/core'
 
-export async function cameraKindsFor(cwd: string): Promise<Record<string, ZodType>> {
-  const schema = (await readerFor(cwd))?.camerasKind3D
-  return schema ? { cameras3D: schema } : {}
+export async function cameraKindsFor(cwd: string): Promise<KindMap> {
+  const cameras3D = (await readerFor(cwd))?.camerasKind3D
+  return cameras3D ? { cameras3D } : {}
 }
 export async function modelProblems(cwd: string, value: Manifest, lineOf: (path: (string | number)[]) => number) {
   const problems: Problem[] = []
@@ -95,7 +94,7 @@ export async function scenesFor(cwd: string, request?: BakeRequest) {
   const reader = await readerFor(cwd)
   const physics = await physicsFor(cwd)
   const worlds = await worldsFor(cwd)
-  const kinds = {
+  const kinds: KindMap = {
     ...reader?.sceneKinds3D,
     ...reader?.figureKinds3D,
     ...reader?.effectKinds3D,

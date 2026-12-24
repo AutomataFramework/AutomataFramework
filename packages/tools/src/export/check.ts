@@ -1,5 +1,6 @@
 import type { BakeRequest } from '../check-models/bake.ts'
 import { scenesFor, coreText } from '../check-models/models.ts'
+import type { KindMap } from '../check-models/read-model.ts'
 import { beside } from '../lib/beside.ts'
 import { extensionsFor, fileProblems } from '../check-content/packages/extensions.ts'
 import { readFile } from 'node:fs/promises'
@@ -55,7 +56,7 @@ export async function gate(cwd: string, request?: BakeRequest): Promise<Gate> {
   if (sectors || assets) {
     type Builder = {
       checkAssets3D(cwd: string, listed: Set<string>): Problem[]
-      sectorsKinds3D: Record<string, z.ZodType>
+      sectorsKinds3D: KindMap
       checkBuiltEnvironment3D(cwd: string, content: Manifest['content']): Problem[]
     }
     const builder = await beside<Builder>(cwd, '@automataframework/build-3d', 'index')
@@ -73,8 +74,8 @@ export async function gate(cwd: string, request?: BakeRequest): Promise<Gate> {
   }
   if (Array.isArray(content) && content.some((entry) => entry?.kind === 'appearance3D')) {
     type Author = {
-      appearanceKinds3D: Record<string, z.ZodType>
-      appearanceKindsFor3D?(directory: string): Record<string, z.ZodType>
+      appearanceKinds3D: KindMap
+      appearanceKindsFor3D?(directory: string): KindMap
       checkAuthored3D(cwd: string, content: Manifest['content']): Problem[]
     }
     const author = await beside<Author>(cwd, '@automataframework/characters-3d', 'author')

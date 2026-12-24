@@ -190,73 +190,63 @@ const hudItem = z.object({
   where,
   player: z.number().int().min(0).optional(),
 })
-const chipSchema = z
-  .discriminatedUnion('type', [
-    hudItem.extend({ type: z.literal('icon') }),
-    hudItem.extend({ type: z.literal('bar'), of: total, temporary: z.literal(true).optional() }),
-    /** A time in ticks, a localized number or a message name. */
-    hudItem.extend({ type: z.literal('text'), as: z.enum(['time', 'number', 'words']).optional() }),
-    /** That many pictures filled and, with `of` (a number, or a path into the state), the rest as outlines. */
-    hudItem.extend({ type: z.literal('count'), icon: hudIcon, of: total }),
-  ])
-  .superRefine((chip, context) => {
-    if (chip.type === 'bar' && chip.temporary && chip.show)
+const chipSchema = z.discriminatedUnion('type', [
+  hudItem.extend({ type: z.literal('icon') }),
+  hudItem.extend({ type: z.literal('bar'), of: total, temporary: z.literal(true).optional() }),
+  /** A time in ticks, a localized number or a message name. */
+  hudItem.extend({ type: z.literal('text'), as: z.enum(['time', 'number', 'words']).optional() }),
+  /** That many pictures filled and, with `of` (a number, or a path into the state), the rest as outlines. */
+  hudItem.extend({ type: z.literal('count'), icon: hudIcon, of: total }),
+])
+function checkChip(chip: Chip, context: z.RefinementCtx) {
+  if (chip.type === 'bar' && chip.temporary && chip.show)
+    context.addIssue({
+      code: 'custom',
+      path: ['show'],
+      message: 'Use "temporary" or "show", not both.',
+      params: { sentence: true, fix: '' },
+    })
+  if (chip.icon !== undefined && chip.type !== 'text' && chip.type !== 'count')
+    context.addIssue({
+      code: 'custom',
+      path: ['icon'],
+      message: 'needs a text or count item',
+      params: { fix: 'Move "icon" to a text or count item or remove it.' },
+    })
+  if (chip.type === 'text' && chip.as === 'words') return
+  for (const key of ['gaps', 'choices'] as const)
+    if (chip[key] !== undefined)
       context.addIssue({
         code: 'custom',
-        path: ['show'],
-        message: 'Use "temporary" or "show", not both.',
-        params: { sentence: true, fix: '' },
+        path: [key],
+        message: 'needs a text item with "as": "words"',
+        params: { fix: 'Use "as": "words" on a text item or remove "' + key + '".' },
       })
-    if (chip.icon !== undefined && chip.type !== 'text' && chip.type !== 'count')
-      context.addIssue({
-        code: 'custom',
-        path: ['icon'],
-        message: 'needs a text or count item',
-        params: { fix: 'Move "icon" to a text or count item or remove it.' },
-      })
-    if (chip.type === 'text' && chip.as === 'words') return
-    for (const key of ['gaps', 'choices'] as const)
-      if (chip[key] !== undefined)
-        context.addIssue({
-          code: 'custom',
-          path: [key],
-          message: 'needs a text item with "as": "words"',
-          params: { fix: 'Use "as": "words" on a text item or remove "' + key + '".' },
-        })
-  })
-export function withTypes<Base extends ZodType, Added extends Readonly<Record<string, ZodType>>>(
-  base: Base,
-  added: Added,
-  hud = false,
-) {
-  if (!Object.keys(added).length) return base
-  return z.transform((value: unknown, context): z.output<Base | Added[keyof Added]> => {
-    const type = value && typeof value === 'object' && 'type' in value ? value.type : undefined
-    const schema = typeof type === 'string' && Object.hasOwn(added, type) ? added[type] : base
-    let show: Show | undefined
-    if (hud && schema !== base && value && typeof value === 'object' && 'show' in value) {
-      const { show: rule, ...fields } = value
-      const parsed = showSchema.safeParse(rule)
-      if (!parsed.success) {
-        for (const issue of parsed.error.issues) context.addIssue({ ...issue, path: ['show', ...issue.path] })
-        return z.NEVER
-      }
-      show = parsed.data
-      value = fields
-    }
-    const result = (schema ?? base).safeParse(value)
-    if (result.success && show) return { ...(result.data as object), show } as z.output<Base | Added[keyof Added]>
-    if (result.success) return result.data as z.output<Base | Added[keyof Added]>
-    for (const issue of result.error.issues) context.addIssue({ ...issue })
-    return z.NEVER
-  })
 }
-export function hudSchemaWith<Items extends Readonly<Record<string, ZodType>>>(items: Items) {
+type Variant = z.ZodObject<{ type: z.ZodLiteral<string> }>
+type Added = Readonly<Record<string, ZodType>>
+/** A list's own forms and those that extensions add, told apart by `type`. An added form replaces one of its name. */
+export function withTypes<Own extends Variant, Extra extends Added>(own: readonly Own[], added: Extra) {
+  const kept = own.filter(({ shape }) => !Object.hasOwn(added, shape.type.value))
+  const forms = [...kept, ...Object.values(added)] as unknown as [Own]
+  return z.discriminatedUnion('type', forms) as unknown as ZodType<z.output<Own | Extra[keyof Extra]>>
+}
+export function hudSchemaWith<Items extends Added>(items: Items) {
+  const shown = Object.entries(items).map(([type, piece]) => [
+    type,
+    piece instanceof z.ZodObject ? piece.safeExtend({ show: showSchema.optional() }) : piece,
+  ])
+  const pieces = withTypes(chipSchema.options, Object.fromEntries(shown) as Items)
   return z.looseObject({
     format: z.literal(1),
     id,
     kind: z.literal('hud'),
-    items: z.array(withTypes(chipSchema, items, true)),
+    items: z.array(
+      pieces.superRefine((piece, context) => {
+        const chip = piece as Chip
+        if (!Object.hasOwn(items, chip.type)) checkChip(chip, context)
+      }),
+    ),
   })
 }
 export const hudSchema = hudSchemaWith({})

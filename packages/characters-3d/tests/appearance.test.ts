@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { resurrect64 } from '@automataframework/build-3d'
 import { automataBase3D } from '@automataframework/base-3d'
+import { contentValue, readContent } from '@automataframework/core'
 import { boneNames3D, readGlb3D, readRig3D } from '@automataframework/3d/scene'
 import {
   appearance3D,
@@ -30,9 +31,9 @@ test('RST-35 the published recipe matches the spec and keeps custom colours by d
     JSON.parse('{' + spec.split('#### Format 2 of the recipe')[1]!.split('```json')[1]!.split('```')[0]! + '}').outfit,
   )
   const checked = appearance3D(recipe)
-  expect(checked).toMatchObject({ ...recipe, colours: 'custom', body: { ...recipe.body, headTilt: 0 } })
+  expect(checked).toMatchObject({ ...recipe, format: 3, colours: 'custom', body: { ...recipe.body, headTilt: 0 } })
   expect(validateAppearance3D(example)).toEqual({ ok: true, value: checked })
-  expect(appearanceKinds3D.appearance3D.parse(recipe)).toEqual(checked)
+  expect(contentValue(appearanceKinds3D.appearance3D, recipe)).toEqual(checked)
   expect(appearance3D({ ...recipe, colours: 'automata' }).colours).toBe('resurrect64')
 })
 
@@ -164,8 +165,8 @@ test('RST-35 all colour slots opt into the nearest Resurrect 64 suggestion toget
     ],
     hair: { ...recipe.hair, base: hex, highlight: hex },
   }
-  expect(appearance3D(data)).toMatchObject(data)
-  expect(appearance3D({ ...data, colours: 'custom' })).toMatchObject(data)
+  expect(appearance3D(data)).toMatchObject({ ...data, format: 3 })
+  expect(appearance3D({ ...data, colours: 'custom' })).toMatchObject({ ...data, format: 3 })
   const source = JSON.stringify({ ...data, colours: 'automata' }, null, 2)
   const result = validateAppearance3D(source)
   if (result.ok) throw Error('Accepted off-palette colours')
@@ -191,9 +192,9 @@ test('RST-116 format 1 points to outfit and bad joins point to the offending edg
   expect(legacy.problems).toHaveLength(1)
   expect(legacy.problems[0]!.message).toMatch(/^[^.]*outfit[^.]*\.$/)
   expect(legacy.problems[0]!.line).toBe(2)
-  const checked = appearanceKinds3D.appearance3D.safeParse(previous)
-  if (checked.success) throw Error('Accepted format 1 as content')
-  expect(checked.error.issues.map((issue) => issue.message)).toEqual([legacy.problems[0]!.message])
+  const read = readContent(appearanceKinds3D.appearance3D, previous)
+  if (read.ok) throw Error('Accepted format 1 as content')
+  expect(read.problems).toMatchObject([{ path: ['format'], message: expect.stringContaining('an outfit list.') }])
   const authored = authorFigure3D(recipe.base, { ...recipe, ...previous })
   if (authored.ok) throw Error('Authored format 1')
   expect(authored.problems.map((issue) => issue.message)).toEqual([legacy.problems[0]!.message])
@@ -209,4 +210,23 @@ test('RST-116 format 1 points to outfit and bad joins point to the offending edg
     })
   }
   expect(validateAppearance3D({ ...recipe, outfit: [garment, { ...garment, id: 'spare' }] }).ok).toBe(false)
+})
+
+const problems = (data: object) => {
+  const result = validateAppearance3D(data)
+  return result.ok ? [] : result.problems.map(({ message, fix }) => message + fix)
+}
+test('a format 2 recipe reads forward to format 3 with one name for the palette', () => {
+  const palette = { ...recipe, skin: 'source', outfit: defaultAppearance3D(recipe.base).outfit }
+  const hair = { ...recipe.hair, base: '#45293f', highlight: '#966c6c' }
+  const older = appearance3D({ ...palette, hair, format: 2, colours: 'automata' })
+  expect(older).toMatchObject({ format: 3, colours: 'resurrect64' })
+  expect(appearance3D({ ...palette, hair, format: 3, colours: 'resurrect64' })).toEqual(older)
+  expect(problems({ ...recipe, format: 3, colours: 'automata' })).toEqual([
+    '"colours" must be custom, resurrect64 or a palette file.',
+  ])
+  expect(problems({ ...recipe, format: undefined })).toEqual(['"format" is missing.Add it.'])
+  expect(problems({ ...recipe, format: 4 })).toEqual([
+    'appearance3D.json has format 4. This version reads format 3.Update the Framework to open it.',
+  ])
 })

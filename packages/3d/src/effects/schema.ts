@@ -1,3 +1,4 @@
+import { type ContentKind, contentValue, kind } from '@automataframework/core'
 import { z } from 'zod'
 
 const name = z
@@ -105,12 +106,14 @@ function requirement(issue: z.core.$ZodIssue): string {
   }
 }
 
-const schema = z.unknown().transform((data, context): EffectFile3D => {
-  const result = file.safeParse(data, { reportInput: true })
-  if (result.success) return result.data
-  for (const issue of result.error.issues) {
+const effectsKind3D: ContentKind<EffectFile3D> = kind({
+  name: 'effects3D',
+  format: 1,
+  path: 'content/{id}.json',
+  schema: file,
+  explain(issue) {
     const keys = issue.code === 'unrecognized_keys' ? issue.keys : []
-    for (const path of keys.length ? keys.map((key) => issue.path.concat(key)) : [issue.path]) {
+    return (keys.length ? keys.map((key) => issue.path.concat(key)) : [issue.path]).map((path) => {
       const entry = String(path[1] ?? 'Effects file')
       const field = path.length > 2 ? path.slice(2).join('.') : String(path[0] ?? 'file')
       const message =
@@ -120,14 +123,11 @@ const schema = z.unknown().transform((data, context): EffectFile3D => {
             issue.input +
             '. A particle effect has 1 to 256 particles. Lower it, or split it into two effects.'
           : entry + ' "' + field + '" ' + requirement(issue) + '.'
-      context.addIssue({ code: 'custom', path, message, params: { sentence: true, fix: '' } })
-    }
-  }
-  return z.NEVER
+      return { path, message, fix: '' }
+    })
+  },
 })
-export const effectKinds3D = { effects3D: schema }
+export const effectKinds3D = { effects3D: effectsKind3D }
 export function effects3D(data: EffectFile3D): EffectFile3D {
-  const result = schema.safeParse(data)
-  if (!result.success) throw new Error(result.error.issues[0]!.message)
-  return result.data
+  return contentValue(effectsKind3D, data)
 }

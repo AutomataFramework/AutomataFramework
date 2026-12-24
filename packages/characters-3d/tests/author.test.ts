@@ -74,7 +74,7 @@ for (const [id, fingerprint] of Object.entries(fingerprints)) {
       format: 1,
       base: recipe.base,
       baseSha256: hash(bytes),
-      recipeSha256: hash(JSON.stringify(recipe)),
+      recipeSha256: hash(JSON.stringify({ ...recipe, format: 2 })),
       // Seen and covered skin read the same vertices, so they count once.
       vertices: [...new Set(json.meshes[0].primitives.map((part: Primitive) => part.attributes.POSITION))].reduce(
         (sum: number, index) => sum + json.accessors[index as number].count,

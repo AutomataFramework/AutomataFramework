@@ -330,10 +330,19 @@ a plain JSON Schema file under `content/kinds/` and lists it:
 `"kinds": [{ "kind": "level", "path": "content/kinds/level.json" }]`. Leave `format`, `id` and `kind` out of the
 schema: every file has them, and they are checked apart. The keywords read are `type` (with `integer`), `properties`,
 `required`, `additionalProperties`, `items`, `minimum`, `maximum`, `minLength`, `maxLength`, `minItems`, `maxItems`,
-`pattern`, `enum`, `const`, `description` and `examples` (`$schema` and `title` are notes); a schema that uses another
-is a mistake. The first entry of `examples` is shown in a mistake's fix ("Write it like 4, with no quotes."), so give
+`pattern`, `enum`, `const`, `default`, `description`, `examples` and `x-automata` (`$schema` and `title` are notes); a
+schema that uses another is a mistake. The first entry of `examples` is shown in a mistake's fix ("Write it like 4, with no quotes."), so give
 one. `loadGame` and `automata check` check each file the same way (`checkFile`), and name every mistake in plain words
 with its file and line.
+
+`x-automata` says how a tool shows a field: `{ "label": "Speed", "unit": "metrePerSecond", "step": 0.5 }`. In a Zod
+schema, `field(schema, note)` writes the same note. Call it last, because a later `.optional()` or `.default()` makes a
+schema without it. A note may list buttons in `actions`. Each has an `id`, a `label` and either `tool` (the name of a
+command) or `set` (values to write).
+
+A kind written in code with `kind({ name, format, path, schema, upgrades })` reads older files forward. `upgrades[1]`
+takes format 1 data and returns format 2 data. The file on disk stays as it is, and a file with a newer `format` is
+refused. `contentValue(kind, data)` reads a value written in code the same way.
 
 A changed file is taken live with `replaceContent(id, text, host)`: when it passes, `content(host, id)` gives the new value and the
 game hears `Events.contentReloaded` once with the ids that changed, between two steps; when it fails, nothing changes.

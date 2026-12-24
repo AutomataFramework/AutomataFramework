@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### A-14 · Describe fields for tools, and read older content formats forward
+
+- Say how a tool should show a field with `field(schema, { label, unit, step, min, max, group, control, actions })`. The note is kept under `x-automata` in the JSON Schema, so your own files in `content/kinds/` can hold it too. Call `field` last, because a later `.optional()` or `.default()` makes a schema without the note.
+- Put buttons beside a field with `actions`. A button is data with a `label` and either `tool`, the name of a command, or `set`, a list of values to write. A button with both or neither is a mistake with its file and line.
+- Give a kind an `upgrades` step from each older format to the next and an `explain` for its own wording. An older file is read forward in memory and stays as it is on disk. A file with a newer `format` is refused with "Update the Framework to open it."
+- Read data with a kind through `readContent(kind, data)`, which returns problems with a path, or `contentValue(kind, data)`, which throws the first one. A game's own kind in `content/kinds/` may now use `default`.
+- `cameras3D` files may use `"format": 2`, where `orbit.turnSpeed` is in degrees per second. `physics3D` files may use `"format": 2`, where `layers` lists every layer, `world` included. `appearance3D` files may use `"format": 3`, which has only `resurrect64` for that palette. Files in the older formats keep working. Values in code with no `format` line, such as `cameras3D({ orbit: { turnSpeed: 2 } })`, are still read as format 1.
+- `sceneKinds3D`, `effectKinds3D`, `figureKinds3D`, `worldKinds3D`, `appearanceKinds3D`, `physicsKinds3D.physics3D`, `camerasKind3D` and the result of `sceneKind3D()` are now content kinds and no longer Zod schemas. Replace `kind.parse(data)` with `contentValue(kind, data)`, or reach the schema with `kind.schema`. `loadGame` takes both forms.
+- An extension's `hudItems` and `tabs` need a literal `type` in each schema, as every built-in one has. Their fields now show in the JSON Schema that `automata content` prints.
+
+<!-- Public API: 3790c2acd90250f1f96c79b265264ed1c333019aa7e4db228d8044fd8c8f8031 -->
+
 ### A-06 · Take out the old state store and the old ways to share things
 
 - Remove `state.store` and the `GameStore` type. Write `state.game.coins = 3` where you wrote `state.store.setKey('coins', 3)`, and read `state.game` where you read `state.store.get()`. `@automataframework/core` no longer needs `nanostores`. Old saves still load.

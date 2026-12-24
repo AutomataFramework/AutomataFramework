@@ -4,7 +4,7 @@ import { figureKinds3D } from '../../../src/scene.ts'
 import data from '../../fixtures/figures/bendy.json' with { type: 'json' }
 import { bendyFigure } from '../../fixtures/figures/bendy.ts'
 
-const schema = figureKinds3D.figure3D
+const { schema } = figureKinds3D.figure3D
 test('FIG-15 JSON and code have the same figure and defaults', () => {
   expect(schema.parse(data)).toEqual(bendyFigure)
   expect(schema.parse({ ...data, surface: undefined })).toMatchObject({
@@ -23,11 +23,7 @@ for (const [field, value] of Object.entries({
 })) {
   test('FIG-15 reports the line of ' + field, () => {
     const text = JSON.stringify({ ...data, ...value }, null, 2)
-    const result = checkFile(
-      text,
-      { id: 'bendy', kind: 'figure3D', path: 'bendy.json' },
-      { figure3D: { own: false, check: schema, shape: undefined } },
-    )
+    const result = checkFile(text, { id: 'bendy', kind: 'figure3D', path: 'bendy.json' }, figureKinds3D)
     expect(result.ok).toBe(false)
     if (!result.ok)
       expect(result.problems).toEqual([
@@ -44,11 +40,7 @@ for (const count of [99, 100.5, 262145])
   test('rejects count ' + count, () => expect(schema.safeParse({ ...data, bake: { count } }).success).toBe(false))
 test('reports every unknown field in the same object', () => {
   const text = JSON.stringify({ ...data, rig: { first: 1, second: 2 } }, null, 2)
-  const result = checkFile(
-    text,
-    { id: 'bendy', kind: 'figure3D', path: 'bendy.json' },
-    { figure3D: { own: false, check: schema, shape: undefined } },
-  )
+  const result = checkFile(text, { id: 'bendy', kind: 'figure3D', path: 'bendy.json' }, figureKinds3D)
   if (result.ok) throw new Error('Accepted extra fields')
   expect(result.problems.map((problem) => problem.line)).toEqual(
     text.split('\n').flatMap((line, index) => (/first|second/.test(line) ? [index + 1] : [])),

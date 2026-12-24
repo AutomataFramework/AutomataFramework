@@ -62,8 +62,10 @@ export {
   setFlag,
   setQuality,
 } from './rules/memory.ts'
-export { kind, schemaFromJson, type ContentKind, type Kind, type Kinds } from './content-set/registry.ts'
+export { kind, type ContentKind, type Explanation } from './kinds/kind.ts'
+export { schemaFromJson, type Kind, type Kinds } from './content-set/registry.ts'
 export type { ContentSet, DeepReadonly } from './content-set/snapshot.ts'
+export { contentValue, readContent } from './content-set/read.ts'
 export {
   checkFile,
   content,
@@ -89,6 +91,9 @@ export const coreKinds = {
 export const loadGame = (read: Read, into?: SimulationHost, options: LoadOptions = {}): Promise<Result<Content>> =>
   loadWith(read, into, { ...options, kinds: { ...coreKinds, ...options.kinds } })
 export type { Manifest, LoadedManifest } from './kinds/manifest.ts'
+export { field } from './kinds/field.ts'
+export type { FieldAction, FieldControl, FieldMeta, FieldUnit } from './kinds/field.ts'
+export type { ContentPath, ContentProblem, ContentStep } from './kinds/problems.ts'
 export type { Extension, LinkCheck, Path, ListedFile, PlacedProblem } from './kinds/extensions.ts'
 export { addExtensionMessage, kindsOf, extensionProblems } from './kinds/extensions.ts'
 export { upgrade } from './content/upgrade.ts'

@@ -3,25 +3,9 @@ import { type Problem, type Result, fail, ok } from '../lib/result.ts'
 import type { Path } from '../kinds/extensions.ts'
 import { parseJson } from '../kinds/locate.ts'
 import { problem } from '../kinds/problems.ts'
-import type { Upgrades } from '../world/versions.ts'
-import type { Shape } from '../kinds/say.ts'
-
-export type ContentKind<Value = unknown> = {
-  readonly name: string
-  readonly upgrades?: Upgrades
-  readonly format: number
-  readonly path: string
-  readonly schema: ZodType<Value>
-}
-
-export function kind<Value>(definition: ContentKind<Value>): ContentKind<Value> {
-  if (!Number.isSafeInteger(definition.format) || definition.format < 1)
-    throw new Error(`The format of "${definition.name}" must be a positive integer.`)
-  return Object.freeze({
-    ...definition,
-    ...(definition.upgrades && { upgrades: Object.freeze({ ...definition.upgrades }) }),
-  })
-}
+import { type ContentKind, kind } from '../kinds/kind.ts'
+import { type Shape, sayAll } from '../kinds/say.ts'
+import { fieldKey, fieldMetaSchema, layersOf } from '../kinds/field.ts'
 
 /** A checker made from a JSON Schema, for a package that writes its kinds without Zod. */
 export function schemaFromJson<Value>(shape: object): ZodType<Value> {
@@ -34,12 +18,26 @@ export function schemaFromJson<Value>(shape: object): ZodType<Value> {
  */
 export type Kind = { check: ZodType; shape: Shape | undefined; own: boolean }
 /** The kinds a game checks with, by name (Registry): the framework's and its own. */
-export type Kinds = Record<string, Kind>
+export type Kinds = Record<string, Kind | ContentKind>
 
 type Registration = Omit<Kind, 'check'> & { resolve(format: number, path: string): ContentKind }
 export type Registry = Record<string, Registration>
 
-/** Schema-only kinds take their version and location from the first listed file we read. */
+/** The format that a schema asks for in its own `format` line, for a kind that is only a schema. */
+function formatOf(schema: ZodType): number | undefined {
+  for (const layer of layersOf(schema)) {
+    const line = (layer.def as { shape?: Record<string, ZodType> }).shape?.format
+    if (!line) continue
+    for (const { def } of layersOf(line)) {
+      const { values = [] } = def as { values?: readonly unknown[] }
+      const formats = values.filter((value) => typeof value === 'number')
+      if (formats.length) return Math.max(...formats)
+    }
+  }
+  return undefined
+}
+
+/** A schema-only kind takes its version from its `format` line, and its location from the first listed file we read. */
 function register(name: string, source: ZodType | ContentKind, ownShape?: Shape): Registration {
   let definition = 'safeParse' in source ? undefined : kind(source)
   if (definition && definition.name !== name)
@@ -52,9 +50,16 @@ function register(name: string, source: ZodType | ContentKind, ownShape?: Shape)
       return (shape ??= shapeOf(check))
     },
     resolve(format, path) {
-      return (definition ??= kind({ name, format, path, schema: check }))
+      return (definition ??= kind({ name, format: formatOf(check) ?? format, path, schema: check }))
     },
   }
+}
+
+export function registrationOf(name: string, source: Kind | ContentKind | Registration): Registration {
+  if ('resolve' in source) return source
+  if ('schema' in source) return register(name, source)
+  const { check, own, shape } = source
+  return { own, shape, resolve: register(name, check).resolve }
 }
 
 /** The JSON Schema keywords a game's kind may use; the game cannot check any other yet. */
@@ -73,8 +78,10 @@ const keywords: readonly string[] = Object.freeze([
   'pattern',
   'enum',
   'const',
+  'default',
   'description',
   'examples',
+  fieldKey,
   // Notes that change nothing, which guides often start a file with.
   '$schema',
   'title',
@@ -100,6 +107,25 @@ function unknownKeywords(schema: unknown, path: Path = []): Path[] {
     else if (key === 'items' || key === 'additionalProperties') found.push(...unknownKeywords(value, [...path, key]))
   }
   return found
+}
+
+/** Every field note in a schema that breaks a rule, such as a button that has no label. */
+function noteProblems(schema: unknown, where: { file: string; lineOf(path: Path): number }): Problem[] {
+  function visit(value: unknown, path: Path): Problem[] {
+    if (value === null || typeof value !== 'object' || Array.isArray(value)) return []
+    const { [fieldKey]: note, properties, items, additionalProperties } = value as Record<string, unknown>
+    const { error } = note === undefined ? {} : fieldMetaSchema.safeParse(note)
+    const issues = (error?.issues ?? []).map((issue) =>
+      Object.assign(issue, { path: [...path, fieldKey, ...issue.path] }),
+    )
+    return [
+      ...sayAll(issues, { ...where, kind: 'kind', value: schema }),
+      ...Object.entries(properties ?? {}).flatMap(([name, inner]) => visit(inner, [...path, 'properties', name])),
+      ...visit(items, [...path, 'items']),
+      ...visit(additionalProperties, [...path, 'additionalProperties']),
+    ]
+  }
+  return visit(schema, [])
 }
 
 /**
@@ -163,6 +189,11 @@ export async function readKinds(
           ),
         )
       }
+      continue
+    }
+    const notes = noteProblems(parsed.value, { file: path, lineOf: parsed.lineOf })
+    if (notes.length > 0) {
+      problems.push(...notes)
       continue
     }
     try {

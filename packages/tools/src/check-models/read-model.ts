@@ -1,20 +1,33 @@
 import type { ZodType } from 'zod'
-import type { Content, LinkCheck, Manifest, Problem, Result, SimulationHost } from '@automataframework/core'
+import type {
+  Content,
+  ContentKind,
+  LinkCheck,
+  LoadOptions,
+  Manifest,
+  Problem,
+  Result,
+  SimulationHost,
+} from '@automataframework/core'
 import { beside } from '../lib/beside.ts'
+
+/** Content kinds by name, as `loadGame` takes them. */
+export type KindMap = NonNullable<LoadOptions['kinds']>
+export const schemaOf = (kind: KindMap[string]) => ('safeParse' in kind ? kind : kind.schema)
 
 type Reader = (asset: Manifest['assets'][number], bytes: Uint8Array) => Result<unknown>
 export type SceneModule = {
-  sceneKind3D(options: { components: Record<string, ZodType> }): ZodType
+  sceneKind3D(options: { components: Record<string, ZodType> }): KindMap[string]
   resolveScene3D(scene: unknown): unknown
   readModel3D: Reader
-  sceneKinds3D: Record<string, ZodType>
-  effectKinds3D?: Record<string, ZodType>
+  sceneKinds3D: KindMap
+  effectKinds3D?: KindMap
   cameraComponents3D?: Record<string, ZodType>
   effectComponents3D?: Record<string, ZodType>
   effectCheck3D?: LinkCheck
-  camerasKind3D?: ZodType
+  camerasKind3D?: KindMap[string]
   sceneCheck3D: LinkCheck
-  figureKinds3D?: Record<string, ZodType>
+  figureKinds3D?: KindMap & { figure3D?: ContentKind }
   figureCheck3D?: LinkCheck
   figureModelProblems3D?(input: Content & { readModelBytes: (path: string) => Uint8Array | undefined }): Problem[]
   loadFigures3D?(

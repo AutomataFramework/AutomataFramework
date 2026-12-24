@@ -1,5 +1,7 @@
 import type { ZodType } from 'zod'
 import type { Problem } from '../lib/result.ts'
+import type { ContentKind } from './kind.ts'
+import type { ContentProblem } from './problems.ts'
 import type { Manifest, LoadedManifest } from './manifest.ts'
 
 export type Path = (string | number)[]
@@ -7,7 +9,7 @@ export type Path = (string | number)[]
 export type Extension = {
   name: string
   needs?: readonly string[]
-  kinds?: Readonly<Record<string, ZodType>>
+  kinds?: Readonly<Record<string, ZodType | ContentKind>>
   links?: readonly LinkCheck[]
   actions?: Readonly<Record<string, ZodType>>
   prefixes?: readonly string[]
@@ -33,7 +35,8 @@ export type Extension = {
   }
 }
 export type ListedFile = { path: string; kind: string; value: unknown }
-export type PlacedProblem = { file: string; path: Path; message: string; fix: string }
+/** A content problem whose path has only keys and indexes, so its line in the text can be looked up. */
+export type PlacedProblem = ContentProblem & { path: Path }
 
 /** A check across files, with the lines it found. */
 export type LinkCheck = {
@@ -42,8 +45,8 @@ export type LinkCheck = {
   problems(content: { manifest: LoadedManifest; files: Record<string, unknown> }): Problem[]
 }
 
-export function kindsOf(extensions: readonly Extension[]): Record<string, ZodType> {
-  const kinds = new Map<string, ZodType>()
+export function kindsOf(extensions: readonly Extension[]): Record<string, ZodType | ContentKind> {
+  const kinds = new Map<string, ZodType | ContentKind>()
   for (const extension of extensions)
     for (const [name, schema] of Object.entries(extension.kinds ?? {})) {
       if (kinds.has(name)) throw new Error(`Two extensions define the "${name}" kind.`)

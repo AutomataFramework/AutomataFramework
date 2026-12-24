@@ -1,5 +1,5 @@
-import { realpathSync, readFileSync, statSync } from 'node:fs'
-import { isAbsolute, relative, resolve, sep } from 'node:path'
+import { existsSync, realpathSync, readFileSync, statSync } from 'node:fs'
+import { join, isAbsolute, relative, resolve, sep } from 'node:path'
 import { z } from 'zod'
 import { readContent, resolvePalette, type ContentKind } from '@automataframework/core'
 
@@ -35,4 +35,25 @@ export function listedPalette(directory: string, name: string, preset: readonly 
   } catch {
     throw Error('Cannot read palette "' + name + '". Check its file and listing in automata.json.')
   }
+}
+
+export function projectRoot(directory: string) {
+  return existsSync(join(directory, 'automata.json')) ? realpathSync(directory) : undefined
+}
+
+export function modelBytes(root: string, path: string) {
+  return readFileSync(inside(root, path))
+}
+
+function suppliedFile(path: string) {
+  return new URL(import.meta.resolve('@automataframework/base-3d/' + path))
+}
+
+export function suppliedTemplate(path: string) {
+  return JSON.parse(readFileSync(suppliedFile(path), 'utf8')) as unknown
+}
+
+export function suppliedModel(path: string, prepared?: Uint8Array) {
+  const url = suppliedFile(path)
+  return { bytes: prepared ?? readFileSync(url), source: readFileSync(new URL('../SOURCE.md', url), 'utf8') }
 }

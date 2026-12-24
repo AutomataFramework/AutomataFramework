@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### A-17c · Base figure templates
+
+- Set `appearance3D.base` to a `baseFigureTemplate3D` id. A template supplies the model, height, source and optional bone map, face landmarks and skin paint. Renaming it updates the recipe.
+- Run `automata validate-template <id>` to measure the model, check its rig and fit test clothing and hair. The 3D starter copies supplied figures under `public/base-figures/`.
+
+<!-- Public API: f5288c93f9e36719513197bd68004158368c07d2283cd3fd4a9d3fa85dff9d08 -->
+
 ### A-17 · Character kinds and translation checks
 
 - Reuse clothes and hair by listing `outfit3D` and `hair3D` files and naming their ids in `appearance3D`. Inline recipes still work. Store joint transforms in `pose3D` and clip events in `clip3D`. Joint curves stay in the GLB.

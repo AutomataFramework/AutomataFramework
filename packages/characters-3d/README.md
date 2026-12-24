@@ -17,6 +17,27 @@ Omitted extra controls use their neutral values. Height runs from 140 to 210 cm,
 height of 176 cm for the boy and 164 cm for the girl. Head tilt runs from −30 to 30 degrees.
 Every other body and face control runs from 0 to 1. Values outside those limits fail validation.
 
+## Choose a base figure
+
+The `base` in an appearance is the id of a [base figure template](../../docs/examples/baseFigureTemplate3D.json).
+List the template under `content` in `public/automata.json` and its GLB under `assets` with kind `model3D`
+and role `figure`. The template's `model` names that asset. A project template takes precedence over a
+supplied template with the same id. Changing the base keeps the recipe's controls, clothing and hair.
+
+Use one skinned surface with a humanoid rest pose, up to 20,000 triangles and a height of 140 to 210 cm.
+Give the model's origin and licence. If joint names differ, set `boneMap` to the model's names for hips,
+spine, head, each upper and lower arm, hand, upper and lower leg and foot. Each part needs its own joint.
+Use `humanJoints3D` from `@automataframework/3d/scene` as a starting point. Keep the spine and neck
+stations that the garment patterns use. Omit `faceLandmarks` to measure the head in millimetres or
+`skinPaint` to use neutral paint.
+
+Run `automata validate-template harbour` before dressing a new template named `harbour`. The report
+measures the model, checks the rig and skin under the test shirt, then fits that shirt and a hairstyle.
+In Node, call `await validateTemplate3D(template, bytes)`, then `defaultAppearance3D(template)` and
+`authorFigure3D({ id: template.id, template, bytes }, recipe)`.
+
+## Share an outfit
+
 To share clothes and hair, list an [outfit](../../docs/examples/outfit3D.json) and a
 [hairstyle](../../docs/examples/hair3D.json) in the manifest. Use their ids in the recipe, for example
 `"outfit": "signal"` and `"hair": "crest"`. Either field can still hold the inline data. A format 1

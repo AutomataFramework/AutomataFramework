@@ -58,15 +58,20 @@ export async function gate(cwd: string, request?: BakeRequest): Promise<Gate> {
         fix: 'Add @automataframework/build-3d beside the game.',
       })
   }
-  if (Array.isArray(content) && content.some((entry) => ['appearance3D', 'outfit3D', 'hair3D'].includes(entry?.kind))) {
+  if (
+    Array.isArray(content) &&
+    content.some((entry) => ['baseFigureTemplate3D', 'appearance3D', 'outfit3D', 'hair3D'].includes(entry?.kind))
+  ) {
     type Author = {
       appearanceKinds3D: KindMap
       appearanceKindsFor3D?(directory: string): KindMap
+      checkTemplates3D?(cwd: string, content: Manifest['content']): Promise<Problem[]>
       checkAuthored3D(cwd: string, content: Manifest['content']): Problem[]
     }
     const author = await beside<Author>(cwd, '@automataframework/characters-3d', 'author')
     if (author?.checkAuthored3D) {
       Object.assign(kinds, author.appearanceKindsFor3D?.(join(cwd, 'public')) ?? author.appearanceKinds3D)
+      if (author.checkTemplates3D) problems.push(...(await author.checkTemplates3D(cwd, content)))
       problems.push(...author.checkAuthored3D(cwd, content))
     }
   }

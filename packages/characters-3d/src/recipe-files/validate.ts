@@ -8,7 +8,7 @@ import {
 } from '@automataframework/core'
 import type { z } from 'zod'
 import { type Appearance3D, hair3D, outfit3D } from '../recipe/schema.ts'
-import { listed } from './files.ts'
+import { listed } from '../recipe/files.ts'
 
 type Finding = Problem & { path: Path }
 type Validation = { ok: true; value: Appearance3D } | { ok: false; problems: Finding[] }

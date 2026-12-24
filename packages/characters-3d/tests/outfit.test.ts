@@ -1,3 +1,4 @@
+import { automataBase3D } from '@automataframework/base-3d'
 import { inflateSync } from 'node:zlib'
 import { createHash } from 'node:crypto'
 import assert from 'node:assert/strict'
@@ -19,7 +20,7 @@ import {
 import { bodyRegions3D, dyeSkin3D } from '../src/texture-atlas/skin.ts'
 import { intersections } from './intersections.ts'
 
-for (const base of ['automata-boy', 'automata-girl'] as const) {
+for (const base of automataBase3D.map(({ id }) => id)) {
   const recipe = defaultAppearance3D(base)
   const body = shapeBody3D(base, recipe.body)
   for (const closed of [true, false])
@@ -140,14 +141,14 @@ for (const base of ['automata-boy', 'automata-girl'] as const) {
     assert.deepEqual(buildAtlas3D(body, garment, hair, recipe).png, atlas.png)
     assert.equal(
       createHash('sha256').update(bytes).digest('hex'),
-      base === 'automata-boy'
+      base === automataBase3D[0].id
         ? '1f17b86dda6b5bb9ecf5d2dd00e1ad754e4c5802124257058225fc3e6273182d'
         : '994b25c006e99c88e6d1f80eb63175aed6e748a3f9d52bee4bf74f7724fde296',
     )
   })
 }
 test('all three patterns and three fabric colours', () => {
-  const garment = defaultAppearance3D('automata-boy').outfit[0]!
+  const garment = defaultAppearance3D(automataBase3D[0].id).outfit[0]!
   const { shell, trim, lining } = garment.fabric
   for (const pattern of ['solid', 'stripe', 'sash'] as const) {
     const colour = (u: number, v: number) => garmentColour3D({ ...garment, pattern }, u, v)
@@ -159,10 +160,10 @@ test('all three patterns and three fabric colours', () => {
 })
 
 test('warm crease shadow and lower lid receive the full dye', () => {
-  for (const base of ['automata-boy', 'automata-girl'] as const) {
+  for (const base of automataBase3D.map(({ id }) => id)) {
     const body = shapeBody3D(base, defaultAppearance3D(base).body)
     const pixels = new Uint8Array(1024 * 1024 * 4).fill(180)
-    const boy = base === 'automata-boy'
+    const boy = base === automataBase3D[0].id
     const at = 4 * (boy ? 215 * 1024 + 375 : 612 * 1024 + 609)
     pixels.set(boy ? [0x51, 0x1a, 0x0f] : [191, 163, 142], at)
     dyeSkin3D(body, bodyRegions3D(body, body.faceFrame.reference), pixels, 1024, [120, 40, 54])
@@ -171,7 +172,7 @@ test('warm crease shadow and lower lid receive the full dye', () => {
 })
 
 test('a custom skin preserves facial paint and shading alongside the painted fabrics', { timeout: 30_000 }, () => {
-  for (const base of ['automata-boy', 'automata-girl'] as const)
+  for (const base of automataBase3D.map(({ id }) => id))
     for (const dye of ['#123456', '#ffddbb']) {
       const recipe = defaultAppearance3D(base)
       recipe.skin = dye
@@ -185,7 +186,7 @@ test('a custom skin preserves facial paint and shading alongside the painted fab
       const hair = buildHair3D(body, recipe.hair)
       const bytes = Buffer.from(buildAtlas3D(body, garment, hair, recipe).png)
       const chunks: string[] = []
-      const skinTone = base === 'automata-girl' && dye === '#ffddbb' ? '#f5b985' : recipe.skin
+      const skinTone = base === automataBase3D[1].id && dye === '#ffddbb' ? '#f5b985' : recipe.skin
       const colours = new Set(
         [skinTone, ...Object.values(recipe.outfit[0]!.fabric)].map((value) => parseInt(value.slice(1), 16)),
       )
@@ -212,13 +213,13 @@ test('a custom skin preserves facial paint and shading alongside the painted fab
             const dyed = Math.min(255, Math.round((luma * parseInt(skinTone.slice(3, 5), 16)) / 180))
             const blend = (((colour >> 8) & 255) - green) / (dyed - green)
             assert.ok(
-              Math.abs(blend - (base === 'automata-girl' ? 0.44 : 0.4)) < 0.035,
+              Math.abs(blend - (base === automataBase3D[1].id ? 0.44 : 0.4)) < 0.035,
               'lip core blends with the complexion',
             )
             assert.notEqual(colour, cheek, 'lip retains contrast')
           }
           // Fixed source texels on the published face, sampled after atlas packing.
-          if (base === 'automata-girl') {
+          if (base === automataBase3D[1].id) {
             assert.equal(pixel(225, 423), 0xd4d4c8, 'sclera')
             assert.equal(pixel(601, 620), 0x351b00, 'amber iris')
             assert.equal(pixel(502, 1002), 0x3f2309, 'brown iris')
@@ -261,7 +262,7 @@ test('a custom skin preserves facial paint and shading alongside the painted fab
 })
 
 test('RST-116 a single cuff weld removes one column and shares every normal', () => {
-  const recipe = defaultAppearance3D('automata-girl')
+  const recipe = defaultAppearance3D(automataBase3D[1].id)
   const body = shapeBody3D(recipe.base, recipe.body)
   const item = recipe.outfit[0]!
   item.panels = [

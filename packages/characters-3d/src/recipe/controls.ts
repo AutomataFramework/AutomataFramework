@@ -1,8 +1,9 @@
-import { automataBase3D } from '@automataframework/base-3d'
+import { id } from './outfit.ts'
+import { defaultTemplate3D, type BaseFigureTemplate3D } from './template.ts'
 import { z } from 'zod'
 import { field } from '@automataframework/core'
 
-export const baseSchema3D = z.enum(automataBase3D.map(({ id }) => id))
+export const baseSchema3D = id
 export type Base3D = z.infer<typeof baseSchema3D>
 
 const share = z.number().min(0).max(1)
@@ -76,8 +77,8 @@ function limits<Fields extends Record<string, Control>>(fields: Fields, height: 
   return Object.fromEntries(entries) as Record<keyof Fields, { min: number; neutral: number; max: number }>
 }
 
-export function controlLimits3D(base: Base3D) {
-  const height = baseSchema3D.parse(base) === 'automata-boy' ? 176 : 164
+export function controlLimits3D(base: Base3D | BaseFigureTemplate3D) {
+  const height = (typeof base === 'string' ? defaultTemplate3D(base) : base).defaultHeightCentimetres
   return { body: limits(body.shape, height), face: limits(face.shape, height) }
 }
 

@@ -1,3 +1,4 @@
+import { automataBase3D } from '@automataframework/base-3d'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { intersections } from './intersections.ts'
@@ -7,7 +8,7 @@ import { boneRows3D } from '@automataframework/3d'
 import { skin, matrices, fold, displace, yaw } from './poses.ts'
 import { distanceTo } from './surface.ts'
 
-for (const base of ['automata-boy', 'automata-girl'] as const)
+for (const base of automataBase3D.map(({ id }) => id))
   test('RST-117 flexion holds elbow and knee panels clear through ten poses on ' + base, { timeout: 60000 }, () => {
     const recipe = defaultAppearance3D(base)
     const body = shapeBody3D(recipe.base, recipe.body)

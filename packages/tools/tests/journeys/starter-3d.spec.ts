@@ -1,3 +1,4 @@
+import { automataBase3D } from '../../../base-3d/src/index.ts'
 import { chromium3DLaunchOptions } from '../../../../tests/lib/chromium-3d.ts'
 import { expect, test } from '@playwright/test'
 import { join } from 'node:path'
@@ -37,7 +38,7 @@ for (const backend of ['webgl2', 'webgpu']) {
         return { game, entities }
       })
     const before = await snapshot()
-    expect(before.entities?.filter((item) => item.rig3D)).toMatchObject([{ rig3D: { figure: 'automata-boy' } }])
+    expect(before.entities?.filter((item) => item.rig3D)).toMatchObject([{ rig3D: { figure: automataBase3D[0].id } }])
     for (const key of ['look', 'tier', 'exposure', 'history']) expect(before.game).not.toHaveProperty(key)
     await button('Style').tap()
     await expect(hud).toContainText('Vintage')

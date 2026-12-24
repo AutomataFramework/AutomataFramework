@@ -67,7 +67,7 @@ test('the dependency-free package unpacks below 24 MB', () => {
     const manifest = JSON.parse(read('package.json').toString())
     for (const key of ['dependencies', 'peerDependencies', 'optionalDependencies'])
       expect(Object.keys(manifest[key] ?? {})).toEqual([])
-    for (const path of ['package.json', 'README.md', 'SOURCE.md', 'figures', 'models'])
+    for (const path of ['package.json', 'README.md', 'SOURCE.md', 'figures', 'templates', 'models'])
       cpSync(join(root, path), join(folder, path), { recursive: true })
     execFileSync(
       join(root, '../../node_modules/.bin/tsc'),
@@ -87,6 +87,7 @@ test('the dependency-free package unpacks below 24 MB', () => {
         'dist/index.js',
         'dist/index.d.ts',
         ...automataBase3D.map(({ content }) => content.path),
+        ...automataBase3D.map(({ template }) => template),
         ...models,
       ].toSorted(),
     )

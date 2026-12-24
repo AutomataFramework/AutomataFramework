@@ -16,7 +16,7 @@ import {
 import type { Appearance3D } from '../recipe/schema.ts'
 import type { BodyMesh, surface } from '../garment-cut/garment-fit.ts'
 import { smoothNormals3D } from '../body/body.ts'
-import { mannequin3D } from '../garment-form/mannequin.ts'
+import { mannequin3D, type Mannequin3D } from '../garment-form/mannequin.ts'
 import { smooth } from '../cloth/tube.ts'
 import { noise } from '../garment-detail/weave.ts'
 import { cap3D, facing3D, hairline3D, scalp3D } from './scalp.ts'
@@ -52,6 +52,10 @@ export function buildHair3D(
   body: BodyMesh,
   hair: Appearance3D['hair'],
 ): ReturnType<typeof surface> & { rigid: number[] } {
+  return fitHair3D(body, hair, mannequin3D(body))
+}
+
+export function fitHair3D(body: BodyMesh, hair: Appearance3D['hair'], figure: Mannequin3D) {
   const scalp = scalp3D(body)
   const { center, radius, height, crown } = scalp
   const { lift = 0.12, wave = 0.2, flick = 0.1, sweep = 0, shag = 0.2 } = hair
@@ -61,7 +65,6 @@ export function buildHair3D(
   const normals = Array.from(smoothNormals3D(new Float32Array(positions), indices))
   const rigid = cap.points.map((_, i) => i)
   const pins: number[] = []
-  const figure = mannequin3D(body)
 
   function guide(turn: number) {
     const at = clamp(Math.abs(turn) / Math.PI)

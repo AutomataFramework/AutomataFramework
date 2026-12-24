@@ -1,0 +1,147 @@
+import { readContent, type ContentProblem } from '@automataframework/core'
+import { compose3D, poseFigure3D, type Rig3D } from '@automataframework/3d/scene'
+import { figureTriangleLimit3D } from '@automataframework/build-3d'
+import { baseFigureTemplate3D, type BaseFigureTemplate3D, type FaceLandmarks3D } from '../recipe/template.ts'
+import { defaultAppearance3D } from '../recipe/schema.ts'
+import { BoneMapError, readBody3D } from '../base-figure/model.ts'
+import { sculptBody3D } from '../body/body.ts'
+import { fitting3D } from '../garment-drape/fitting.ts'
+import { fitOutfit3D } from '../outfit/outfit.ts'
+import { fitHair3D } from '../hair/hair-build.ts'
+
+export type TemplateReport = {
+  readonly ok: boolean
+  readonly problems: readonly ContentProblem[]
+  readonly measured: { heightCentimetres: number; faceLandmarks: FaceLandmarks3D; triangles: number }
+}
+
+type Model = ReturnType<typeof readBody3D>
+
+function height(positions: Float32Array) {
+  let low = Infinity,
+    high = -Infinity
+  for (let index = 1; index < positions.length; index += 3) {
+    low = Math.min(low, positions[index]!)
+    high = Math.max(high, positions[index]!)
+  }
+  return (high - low) * 100
+}
+
+function restProblem(rig: Rig3D) {
+  const matrices: number[] = []
+  poseFigure3D(rig, [], compose3D({ x: 0, y: 0, z: 0 }), matrices)
+  // At rest each joint must undo its own inverse bind, up to float32 rounding.
+  const index = matrices.findIndex((value, i) => !(Math.abs(value - Number((i % 16) % 5 === 0)) <= 1 / 65536))
+  return index < 0 ? undefined : rig.joints[Math.floor(index / 16)]!.name
+}
+
+function closedBody({ mesh, rig }: Model) {
+  const { positions, indices, joints } = mesh
+  // The test shirt runs from pelvis to neck. Match both sides of a UV seam within one millimetre.
+  const points = Array.from({ length: positions.length / 3 }, (_, i) => positions.subarray(i * 3, i * 3 + 3))
+  const keys = points.map((point) => point.join())
+  const edges = new Map<string, [number, number]>()
+  const covered = (vertex: number) => /^(pelvis|spine|clavicle|neck)/.test(rig.joints[joints[vertex * 4]!]!.name)
+  for (const [i, first] of indices.entries()) {
+    const next = indices[i % 3 === 2 ? i - 2 : i + 1]!
+    if (!covered(first) && !covered(next)) continue
+    const from = keys[first]!,
+      to = keys[next]!
+    const key = from < to ? from + '/' + to : to + '/' + from
+    if (!edges.delete(key)) edges.set(key, [first, next])
+  }
+  const close = (a: number, b: number) => points[a]!.every((value, i) => Math.abs(value - points[b]![i]!) <= 0.001)
+  const seams = [...edges.values()]
+  while (seams.length) {
+    const [a, b] = seams.pop()!
+    const pair = seams.findIndex(([c, d]) => (close(a, c) && close(b, d)) || (close(a, d) && close(b, c)))
+    if (pair < 0) return false
+    seams.splice(pair, 1)
+  }
+  return true
+}
+
+function insideHead({ mesh, bounds }: Model) {
+  const { centre, nose, front, eye, mouth, chin } = mesh.landmarks
+  // A file can round measurements to the nearest millimetre.
+  return (
+    centre >= bounds.left &&
+    centre <= bounds.right &&
+    front >= bounds.back &&
+    front <= bounds.front + 0.5 &&
+    eye > 0 &&
+    mouth < 0 &&
+    chin < mouth &&
+    nose + eye <= bounds.top + 0.5 &&
+    nose + chin >= bounds.bottom - 0.5
+  )
+}
+
+function dress(template: BaseFigureTemplate3D, model: Model) {
+  const recipe = defaultAppearance3D(template)
+  const body = sculptBody3D(template, recipe.body, model)
+  const fitting = fitting3D(body)
+  const { layers } = fitOutfit3D(fitting, recipe.outfit)
+  const hair = fitHair3D(body, recipe.hair, fitting.figure())
+  for (const [index, layer] of [...layers, hair].entries()) {
+    const name = recipe.outfit[index]?.id ?? recipe.hair.id
+    if (!layer.positions.length || !layer.positions.every(Number.isFinite))
+      throw Error(name + ' does not fit the body.')
+    if (layer.joints.length !== (layer.positions.length / 3) * 4 || layer.joints.some((slot) => !body.rig.joints[slot]))
+      throw Error(name + ' binds to a missing joint.')
+  }
+}
+
+export async function validateTemplate3D(template: BaseFigureTemplate3D, model: Uint8Array): Promise<TemplateReport> {
+  const measured = {
+    heightCentimetres: 0,
+    triangles: 0,
+    faceLandmarks: { centre: 0, nose: 0, front: 0, eye: 0, mouth: 0, chin: 0 },
+  }
+  const file = (template?.id ?? 'template') + '.json'
+  const checked = readContent(baseFigureTemplate3D, template, { file })
+  if (!checked.ok) return { ok: false, problems: checked.problems, measured }
+  const problems: ContentProblem[] = []
+  const issue = (path: string[], message: string, fix: string) => problems.push({ file, path, message, fix })
+  try {
+    const body = readBody3D(checked.value, model)
+    measured.faceLandmarks = body.faceLandmarks
+    measured.triangles = body.mesh.indices.length / 3
+    measured.heightCentimetres = height(body.mesh.positions)
+    const joint = restProblem(body.rig)
+    if (joint)
+      issue(['model'], joint + ' moves the skin at rest.', 'Export the rest pose with matching inverse bind matrices.')
+    if (Math.abs(measured.heightCentimetres - template.defaultHeightCentimetres) > 0.5)
+      issue(
+        ['defaultHeightCentimetres'],
+        'The height differs from the model.',
+        'Use the measured height of ' + measured.heightCentimetres.toFixed(1) + ' cm.',
+      )
+    if (measured.triangles > figureTriangleLimit3D)
+      issue(
+        ['model'],
+        'The body exceeds the triangle budget.',
+        'Reduce the body to ' + figureTriangleLimit3D + ' triangles or fewer.',
+      )
+    else if (!closedBody(body))
+      issue(['model'], 'The skin under clothing is open.', 'Close holes and weld the body seams.')
+    if (!insideHead(body))
+      issue(
+        ['faceLandmarks'],
+        'The landmarks do not fit the head.',
+        'Remove faceLandmarks to measure them from the head.',
+      )
+    if (!problems.length) dress(checked.value, body)
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Cannot dress this figure.'
+    if (error instanceof BoneMapError)
+      issue(['boneMap', error.part], message, 'Map each required part to a different joint in the skin.')
+    else
+      issue(
+        ['model'],
+        message,
+        'Export one skinned humanoid in its rest pose with the joints used by the outfit and hair.',
+      )
+  }
+  return { ok: !problems.length, problems, measured }
+}

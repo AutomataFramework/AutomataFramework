@@ -531,6 +531,9 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Fit and stitch panels in a [format 2 outfit](../examples/appearance3D.json) | `packages/characters-3d/tests/outfit.test.ts` | 'RST-116 and RST-38 ' + base + (closed ? ' closed' : ' open') |
 | Weld a cuff and share normals across the seam. | `packages/characters-3d/tests/outfit.test.ts` | "RST-116 a single cuff weld removes one column and shares every normal" |
 | Check draped garment clearance | `packages/characters-3d/tests/clearance.test.ts` | 'RST-117 stitched vertex clearance in rest and ten poses on ' + base |
+| [Validate a base figure](../examples/baseFigureTemplate3D.json) and identify missing or repeated joints. | `packages/characters-3d/tests/template.test.ts` | "missing, unknown and shared joints identify the part to repair" |
+| Fit the same clothes to a different body and bake its motion. | `packages/characters-3d/tests/template.test.ts` | "a third template wears the existing outfit and hair, walks and bakes bound splats" |
+| Rename a base figure through the appearance reference. | `tests/character-kinds.test.ts` | "renaming a template changes the base picker value and keeps the recipe controls" |
 | Check a [character recipe](../examples/appearance3D.json) and its colours | `packages/characters-3d/tests/appearance.test.ts` | "RST-35 the published recipe matches the spec and keeps custom colours by default" |
 | [Sculpt a skinned body and face](../../packages/characters-3d/README.md#sculpt-a-skinned-mesh-in-node) | `packages/characters-3d/tests/shape.test.ts` | id + ' RST-38 a grounded skinned figure reaches its requested height' |
 | [Fit clothing and hair and paint one atlas](../../packages/characters-3d/README.md#fit-clothing-and-hair-in-node) | `packages/characters-3d/tests/outfit.test.ts` | "a custom skin preserves facial paint and shading alongside the painted fabrics" |

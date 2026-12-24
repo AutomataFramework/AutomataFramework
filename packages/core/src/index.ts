@@ -7,6 +7,8 @@ import { sound } from './audio/sound.ts'
 export { sound, type SoundFile } from './audio/sound.ts'
 import { palette } from './kinds/palette.ts'
 import { pipelines } from './pipelines/schema.ts'
+import { shader } from './pipelines/shader-file.ts'
+export { shader, shaderKind, type ShaderFile } from './pipelines/shader-file.ts'
 export type { ShaderModule } from './pipelines/shader.ts'
 export type { PipelineManifest } from './pipelines/types.ts'
 import { manifestKind } from './kinds/manifest.ts'
@@ -100,6 +102,7 @@ export const coreKinds = {
   palette,
   sound,
   pipelines,
+  shader,
   messages: messagesKind,
   messageNotes,
   controls: controlsKind,

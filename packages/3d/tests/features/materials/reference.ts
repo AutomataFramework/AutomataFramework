@@ -1,4 +1,4 @@
-import { directionalEnergy3D } from '../../../src/modern/sky/energy.ts'
+import { directionalEnergy3D } from '../../../src/materials/energy.ts'
 const rough = 0.7,
   metal = 0.1
 const table = directionalEnergy3D(rough)

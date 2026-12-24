@@ -11,7 +11,7 @@ import type {
   TextureSource3D,
   PhysicalLook3D,
 } from '../../index.ts'
-import { directionalEnergy3D } from '../sky/energy.ts'
+import { directionalEnergy3D } from '../../materials/energy.ts'
 import { uniforms3D } from '../pbr/vertices.ts'
 export type PointLight3D = {
   position3D: Vector3D

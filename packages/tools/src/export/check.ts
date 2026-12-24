@@ -17,6 +17,7 @@ import {
   coreKinds,
   createSimulationHost,
   loadGame,
+  shaderKind,
 } from '@automataframework/core'
 import { shellKindsFor } from '../check-models/packages/shell.ts'
 import { type KeyHit, scanFolder } from '../check-content/find-keys.ts'
@@ -36,8 +37,8 @@ export async function gate(cwd: string, request?: BakeRequest): Promise<Gate> {
   const game = Array.isArray(content) && content.some((row) => row?.kind === 'shader') ? await gameOf(cwd) : undefined
   const modules = game && 'modules' in game ? (game.modules ?? []) : []
   const names = [...extensions, ...modules].flatMap((item) => item.offers?.shaders ?? [])
-  const scenes = await scenesFor(cwd, request, names)
-  const kinds = { ...(await shellKindsFor(cwd, extensions)), ...scenes.kinds }
+  const scenes = await scenesFor(cwd, request)
+  const kinds = { ...(await shellKindsFor(cwd, extensions)), ...scenes.kinds, shader: shaderKind(names) }
   const sectors = Array.isArray(content) && content.some((entry) => entry?.kind === 'sectors3D')
   const assets = ['models', 'textures', 'sounds'].some((kind) => {
     const root = join(cwd, 'public', kind)

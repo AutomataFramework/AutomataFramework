@@ -5,10 +5,10 @@
 ### A-24 · Materials, lights and studio shaders
 
 - Describe both looks in a `material3D` file. Set the colour of a sun in kelvin or give any light exact RGB values. Run `automata check --write` to update rounded colour previews.
-- Offer TSL modules in `module3D({ looks, shaders })` and name one in a `shader` file. The checker suggests nearby names for an unknown module. Games still draw through their existing pipelines.
+- Import `shader`, `shaderKind` and `ShaderFile` from `@automataframework/core`. Offer TSL modules in `module3D({ looks, shaders })` and name one in a `shader` file. The checker suggests nearby names for an unknown module. Games still draw through their existing pipelines.
 - `Light3D` now describes point, spot, area and sun lights. The existing `light3D` command still takes a direction and ambient light. Use `ExposureArea3D` for Modern metering, `loadMaterialPictures3D` for environment pictures and `simulateCloth3D` for cloth motion.
 
-<!-- Public API: b75c0f58a7ec5479be361983921059e295f9f195c16307495aeabf5ed419dcae -->
+<!-- Public API: 2a05bda862dc767c9b0a394cfbb473b0d45b8a9a8be466a1bd003cb5fce4cdf4 -->
 
 ### A-17c · Base figure templates
 

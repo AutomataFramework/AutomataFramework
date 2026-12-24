@@ -1,4 +1,4 @@
-import { normalize3D, type Vector3D } from '@automataframework/core'
+import { normalize3D, type ShaderFile, type Vector3D } from '@automataframework/core'
 import {
   pipelineEntry,
   setInputs,
@@ -12,9 +12,8 @@ import type { Mesh } from 'three/webgpu'
 import { channels } from '../materials/colour.ts'
 import { lightColour, physicalSun, type Light3D } from '../materials/light.ts'
 import { baseColour, glow, type Material3D } from '../materials/material.ts'
-import type { ShaderFile } from '../materials/shader.ts'
 import { litSurface } from '../shaders/material/surface.ts'
-import { directionalEnergy3D } from '../modern/sky/energy.ts'
+import { directionalEnergy3D } from '../materials/energy.ts'
 
 type Pictures = Readonly<Record<string, GpuTexture>>
 type Surface = {
@@ -78,13 +77,7 @@ export function materialBinder(owner: RenderOwner, sources: readonly ShaderSourc
     try {
       await programs.build(pipelineEntry(source, { targets: ['rgba8unorm', 'depth24plus'], geometry: 'mesh' }))
     } catch (error) {
-      const program = programs.program(source)
-      if (!program.error) throw error
-      if (!warned.has(source.name)) {
-        warned.add(source.name)
-        // oxlint-disable-next-line no-console -- one warning per failed studio module on this renderer
-        console.warn(program.error)
-      }
+      if (!programs.program(source).error) throw error
     }
     return { program: programs.program(source), inputs }
   }
@@ -96,8 +89,14 @@ export function materialBinder(owner: RenderOwner, sources: readonly ShaderSourc
     let active: ShaderProgram | undefined
     let fallback: ReturnType<typeof standard> | undefined
     function update() {
-      const binding = chosen.program.error ? (fallback ??= standard(owner, surface)) : chosen
+      const { error, name } = chosen.program
+      const binding = error ? (fallback ??= standard(owner, surface)) : chosen
       if (active === binding.program) return
+      if (error && !warned.has(name)) {
+        warned.add(name)
+        // oxlint-disable-next-line no-console -- one warning per failed studio module on this renderer
+        console.warn(error)
+      }
       active = binding.program
       mesh.material = active.material
       setInputs(mesh, binding.inputs)

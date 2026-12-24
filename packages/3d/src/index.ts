@@ -3,9 +3,7 @@ export { addImpostor3D, addModel3D } from './draw/models.ts'
 export * from './module/index.ts'
 export {
   material3D,
-  shader,
   lightSchema3D,
-  type ShaderFile,
   type Light3D,
   type Material3D,
   type PhysicalMaterial3D,

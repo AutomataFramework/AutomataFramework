@@ -1,11 +1,10 @@
 import { baseColour, glow, type Material3D } from '../../materials/material.ts'
-import { surfaceMaterial3D } from '../../built-scene/material.ts'
 import { decal3D } from './decal.ts'
 import type { BuiltMesh3D, Shot3D, DrawList3D, FadedFrame3D } from '../../index.ts'
 import { dot3D, subtract3D, type Vector3D } from '@automataframework/core'
 import { air3D, emission3D, skies3D } from '../light/atmosphere.ts'
 import { daylight3D, type VintageSettings3D } from '../settings/settings.ts'
-import { glowRegion3D } from '../materials/material.ts'
+import { glowRegion3D, vintageMaterial3D } from '../materials/material.ts'
 import { packScene3D } from '../materials/resources.ts'
 import { scene3D, uniforms3D, type Command3D } from '../scene/scene.ts'
 import { figures3D } from './splats.ts'
@@ -16,7 +15,7 @@ export function farToNear3D<Item extends { centre: Vector3D }>(items: Item[], sh
   return items.toSorted((a, b) => dot3D(forward, subtract3D(b.centre, a.centre)))
 }
 function vintageSurface(mesh: BuiltMesh3D, file: Material3D) {
-  const texture = surfaceMaterial3D(file.retro?.texture ?? file.id, mesh.condition)
+  const texture = vintageMaterial3D(file.retro?.texture ?? file.id, mesh.condition)
   return packScene3D(mesh, {
     id: texture.id,
     wear: texture.wear,

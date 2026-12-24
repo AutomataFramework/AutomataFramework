@@ -1,11 +1,12 @@
 import { Mesh, Scene, SphereGeometry, type Node } from 'three/webgpu'
 import { expression, vec3, vec4, float } from 'three/tsl'
+import { shader } from '@automataframework/core'
 import type { RenderOwner, ShaderSource } from '@automataframework/core/render'
 import { withOwner, type Api } from '../../../../core/tests/lib/shader-fixture.ts'
 import { frame } from '../render-graph/frame.ts'
 import { renderView3D } from '../../../src/render-graph/graph.ts'
 import { materialBinder } from '../../../src/material-draw/bind.ts'
-import { module3D, plainLook3D, shader, material3D, type Light3D } from '../../../src/index.ts'
+import { module3D, plainLook3D, material3D, type Light3D } from '../../../src/index.ts'
 import inkFile from '../../../../../docs/examples/ink.json' with { type: 'json' }
 import clayFile from '../../../../../docs/examples/blue-clay.json' with { type: 'json' }
 

@@ -39,7 +39,7 @@ export const lightSchema3D = z.discriminatedUnion('type', [
         inner: field(cosine, { label: 'Inner cone', unitless: 'Half-angle cosine' }),
         outer: field(cosine, { label: 'Outer cone', unitless: 'Half-angle cosine' }),
       })
-      .refine(({ inner, outer }) => inner > outer, 'The inner cosine must exceed the outer cosine.'),
+      .refine(({ inner, outer }) => inner >= outer, 'The inner cosine must be at least the outer cosine.'),
   }),
   z.strictObject({
     type: type('area'),

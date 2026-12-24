@@ -1,11 +1,13 @@
-import { closestNames, envelope, field, fieldUnits, kind, recordId, uniqueIds } from '@automataframework/core'
 import { z } from 'zod'
-import { hex, id as shaderId } from './colour.ts'
+import { field, fieldUnits } from '../fields/field.ts'
+import { envelope, recordId, uniqueIds } from '../fields/shapes.ts'
+import { closestNames } from '../kinds/close-names.ts'
+import { kind } from '../kinds/kind.ts'
 
 const number = z.number()
 const starts = {
   number,
-  colour: hex,
+  colour: z.string().regex(/^#[\da-fA-F]{6}$/),
   vector2D: z.tuple([number, number]),
   vector3D: z.tuple([number, number, number]),
   image: z.string().min(1),
@@ -37,7 +39,7 @@ const parameter = z
     }
   })
 const schema = z.strictObject({
-  ...envelope('shader', 1, shaderId),
+  ...envelope('shader', 1, z.string().regex(/^[a-z][a-z0-9-]*$/)),
   use: field(z.enum(['material', 'filter']), { label: 'Use' }),
   source: field(z.string().min(1), { label: 'TSL module' }),
   fields: z.array(parameter).superRefine(uniqueIds),

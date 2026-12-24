@@ -13,7 +13,7 @@ export function clusterLamp(lamp: Lamp) {
   light.position.copy(lamp.position3D)
   if (lamp.type === 'spot' && light instanceof SpotLight) {
     light.angle = Math.acos(lamp.cone.outer)
-    light.penumbra = 1 - Math.acos(lamp.cone.inner) / light.angle
+    light.penumbra = light.angle > 0 ? 1 - Math.acos(lamp.cone.inner) / light.angle : 0
     light.target.position.copy(light.position).add(lamp.direction3D)
     light.target.updateMatrixWorld()
   }

@@ -6,6 +6,7 @@ import {
   field,
   group,
   rendererShared,
+  shaderKind,
   type ContentKind,
   type Module,
   type Renderer,
@@ -19,7 +20,7 @@ import { camerasKind3D } from '../cameras/settings.ts'
 import { motionKinds3D } from '../figure-content/motion.ts'
 import { figureKinds3D } from '../figure-content/schema.ts'
 import { effectKinds3D } from '../effects/schema.ts'
-import { prop3D, blueprint3D, material3D, shaderKind } from '../scene/schema-entry.ts'
+import { prop3D, blueprint3D, material3D } from '../scene/schema-entry.ts'
 import { sectorsKinds3D } from '../scene/sectors.ts'
 import { resolveScene3D, type ResolvedScene3D } from '../scene/resolve.ts'
 import { readBuiltScene3D } from '../built-scene/read.ts'

@@ -3,13 +3,16 @@ import { readFileSync, readdirSync } from 'node:fs'
 import {
   checkProject,
   contentValue,
+  coreKinds,
   firstUid,
   projectKinds,
   readContent,
+  shader,
+  shaderKind,
   upgradeFiles,
   writeContent,
 } from '@automataframework/core'
-import { material3D, shader, shaderKind, lightSchema3D, sceneKinds3D } from '@automataframework/3d/scene'
+import { material3D, lightSchema3D, sceneKinds3D } from '@automataframework/3d/scene'
 import { registrationOf } from '../packages/core/src/content-set/registry.ts'
 import { kindOf, text } from './lib/content-files.ts'
 import { contentKinds } from './lib/content-kinds.ts'
@@ -157,6 +160,7 @@ test('Vintage packs exact sun, cone and seeded flicker at rest and in motion', (
     )
   expect(lightSchema3D.safeParse({ ...spot, retro: { strength: 1 } }).success).toBe(false)
   expect(lightSchema3D.safeParse({ ...sun, retro: spot.retro }).success).toBe(false)
+  expect(lightSchema3D.safeParse({ ...spot, cone: { inner: 1, outer: 1 } }).success).toBe(true)
   expect(lightSchema3D.safeParse({ ...spot, cone: { inner: 0.1, outer: 0.8 } }).success).toBe(false)
 })
 
@@ -184,6 +188,7 @@ test('shader names are scoped to the game and closest offers are reported', () =
   const file = JSON.parse(text('docs/examples/ink.json'))
   const files = new Map([['content/ink.json', file]])
   const check = (names: string[]) => checkProject(files, projectKinds({ shader: shaderKind(names) }))
+  expect(checkProject(files, projectKinds(coreKinds))[0]?.message).toContain('Unknown shader module "studio/ink"')
   expect(check(['studio/ink'])).toEqual([])
   expect(check(['studio/pink', 'studio/link', 'unrelated'])[0]?.message).toContain(
     'Closest names: "studio/pink", "studio/link".',

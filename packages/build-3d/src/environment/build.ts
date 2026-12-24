@@ -86,7 +86,7 @@ function manifest(
   const record = {
     format: 1,
     ...(plan.decals.length ? { pictures: bakeDigest3D(json(pictures)) } : {}),
-    ...(plan.anatomy.length ? { kits: bakeDigest3D(json(kits)) } : {}),
+    ...(plan.anatomy.length ? { kits: bakeDigest3D(json(kits.map(({ uid: _uid, ...kit }) => kit))) } : {}),
     shellVersion: 5,
     ...(palette && { palette: bakeDigest3D(json(palette)) }),
     ...(plan.splats.some(({ kind }) => kind === 'canopy') ? { canopyVersion: 3 } : {}),

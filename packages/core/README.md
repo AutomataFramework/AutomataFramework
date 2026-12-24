@@ -552,6 +552,13 @@ game does the very same at any speed, and its hash, saves and replays never chan
 
 ## Sound
 
+List a [sound file](../../docs/examples/sound.json) under `content` and its recording under `assets` in `automata.json`.
+The sound's `file` names the recording's asset id. Read the settings with `contentValue(coreKinds.sound, file)`.
+`gain` multiplies the recorded volume. A `pitchSpread` of 0.05 allows a 5% change either way, up to 0.5.
+`distance.near` and `distance.far` give the full-volume and silent distances in metres.
+`bus` names the audio bus. The loop starts at `loop.start` and ends at `loop.end`, in seconds.
+These settings describe the sound. Playback still uses the options you pass in code.
+
 `update` only asks for sound; the page plays what was asked once a frame, so sound never changes the state, a hash,
 a save or a replay. Sounds are named in the game's manifest.
 

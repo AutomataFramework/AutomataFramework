@@ -18,6 +18,7 @@ import { camerasKind3D } from '../cameras/settings.ts'
 import { motionKinds3D } from '../figure-content/motion.ts'
 import { figureKinds3D } from '../figure-content/schema.ts'
 import { effectKinds3D } from '../effects/schema.ts'
+import { prop3D, blueprint3D } from '../scene/schema-entry.ts'
 import { sectorsKinds3D } from '../scene/sectors.ts'
 import { resolveScene3D, type ResolvedScene3D } from '../scene/resolve.ts'
 import { readBuiltScene3D } from '../built-scene/read.ts'
@@ -52,6 +53,8 @@ const kinds: readonly ContentKind[] = Object.freeze([
   figureKinds3D.figure3D,
   ...Object.values(motionKinds3D),
   scene3D,
+  prop3D,
+  blueprint3D,
   effectKinds3D.effects3D,
   camerasKind3D,
   ...Object.entries(schemas).map(([name, schema]) => ({ name, schema, format: 1, path: 'content' })),

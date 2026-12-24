@@ -5,7 +5,7 @@ import { z } from 'zod'
 import { fail, ok } from '../lib/result.ts'
 import { extensionsFor } from '../check-content/packages/extensions.ts'
 import { shellKindsFor } from '../check-models/packages/shell.ts'
-import { type KindMap, schemaOf } from '../check-models/read-model.ts'
+import { type KindMap, readerFor, schemaOf } from '../check-models/read-model.ts'
 import type { Io } from '../lib/command-types.ts'
 
 // What every content file starts with, for a kind with no shape written down yet.
@@ -50,6 +50,7 @@ export const content = {
       )
     const framework: KindMap = {
       ...coreKinds,
+      ...(await readerFor(io.cwd))?.sceneKinds3D,
       ...kindsOf(extensions),
       ...(await shellKindsFor(io.cwd, extensions)),
     }

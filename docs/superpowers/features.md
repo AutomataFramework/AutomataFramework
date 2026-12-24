@@ -579,6 +579,10 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Draw environment pieces as meshes by default | `packages/worlds/tests/features/environment/compile.test.ts` | "RST-29 an omitted piece surface compiles as mesh" |
 | Rebake [courtyard light](../../packages/build-3d/README.md#baked-light) with `automata environment light yard` | `packages/tools/tests/features/commands/packs.test.ts` | "RST-2 environment light rebakes built geometry through CLI and MCP" |
 | Build [a sector shell](../examples/sectors3D.json) with separate lightmap charts | `packages/build-3d/tests/shell.test.ts` | "RST-87 every chart has two clear texels on all sides and packs identically" |
+| Check a [prop](../examples/prop3D.json) and its attachment points | `tests/kit-kinds.test.ts` | "a prop links its model and each material slot and checks its collider and sockets" |
+| Link a [sound](../examples/sound.json) to a recording | `tests/kit-kinds.test.ts` | "a sound needs an audio asset even when a content file has the same id" |
+| Compile a [blueprint](../examples/blueprint3D.json) from code or a file | `tests/kit-kinds.test.ts` | "all 21 packaged kits are canonical and compile from either form" |
+| Upgrade a kit and inspect the three schemas | `packages/tools/tests/features/check/kit-kinds.test.ts` | "check saves a legacy kit once and content describes the kit, prop and sound fields" |
 | Compile [kit blueprints](../../packages/build-3d/README.md#kit-blueprints) into material groups | `packages/build-3d/tests/blueprints.test.ts` | "the same blueprint writes identical geometry in Node and Bun" |
 | Snap trim to openings and audit the kit library | `packages/build-3d/tests/anatomy.test.ts` | "RST-28 opening frames follow both size and position" |
 | Build the shell, trim, placed models and scattered canopies together | `packages/build-3d/tests/layers.test.ts` | "RST-18 and RST-21 all four layers reproduce and every output is checked" |

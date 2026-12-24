@@ -1,16 +1,5 @@
-export const shapes3D = [
-  'box',
-  'beveledBox',
-  'frame',
-  'panelWithHole',
-  'lathe',
-  'ring',
-  'tube',
-  'prism',
-  'wedge',
-  'louverBank',
-  'fasteners',
-] as const
+import { shapes3D } from '@automataframework/3d/scene'
+export { shapes3D }
 export type Point3D = [number, number, number]
 type Face = [Point3D, Point3D, Point3D]
 export type Primitive3D = {

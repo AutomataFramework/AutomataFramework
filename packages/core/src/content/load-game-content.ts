@@ -92,7 +92,13 @@ function checkedAt(
   const parsed = parseJson(text)
   if (!parsed.ok) return fail([notReadable(entry.path, parsed.line)])
   const where = { file: entry.path, kind: entry.kind, value: parsed.value, lineOf: parsed.lineOf }
-  const envelope = envelopeSchema.safeParse(parsed.value)
+  const source = Object.hasOwn(kinds, entry.kind) ? kinds[entry.kind] : undefined
+  const registered = source && registrationOf(entry.kind, source)
+  const data =
+    isObject(parsed.value) && !('format' in parsed.value)
+      ? (registered?.resolve(1, entry.path).fromLegacy?.(parsed.value) ?? parsed.value)
+      : parsed.value
+  const envelope = envelopeSchema.safeParse(data)
   if (!envelope.success) return fail(sayAll(envelope.error.issues, where))
   if (envelope.data.id !== entry.id || envelope.data.kind !== entry.kind)
     return fail([
@@ -103,10 +109,7 @@ function checkedAt(
         `Make the "id" and "kind" in ${entry.path} the same as in automata.json.`,
       ),
     ])
-  // Own names only: a kind called "constructor" must not find the object's own maker.
-  const source = Object.hasOwn(kinds, entry.kind) ? kinds[entry.kind] : undefined
-  if (!source) return ok(parsed.value)
-  const registered = registrationOf(entry.kind, source)
+  if (!registered) return ok(parsed.value)
   const { format, id: _id, uid: _uid, kind: _kind, ...rest } = envelope.data
   const definition = registered.resolve(format, entry.path)
   if (registered.own) {
@@ -116,7 +119,7 @@ function checkedAt(
     if (isObject(value)) locations?.set(value, parsed.lineOf)
     return ok(value)
   }
-  const read = readContent(definition, parsed.value, { file: entry.path, shape: registered.shape })
+  const read = readContent(definition, data, { file: entry.path, shape: registered.shape })
   if (!read.ok) return fail(read.problems.map((found) => atLine(found, parsed.lineOf)))
   const { value } = read
   if (isObject(value)) locations?.set(value, parsed.lineOf)

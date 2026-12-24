@@ -1,15 +1,36 @@
 {
+  "format": 1,
   "id": "pipe-run",
-  "snaps": ["edge", "wall"],
-  "parameters": { "depth": { "min": 0.05, "neutral": 0.08, "max": 0.4 } },
+  "uid": "uid://45jk7p8fua9fs",
+  "kind": "blueprint3D",
+  "snaps": [
+    "edge",
+    "wall"
+  ],
+  "parameters": {
+    "depth": {
+      "min": 0.05,
+      "neutral": 0.08,
+      "max": 0.4
+    }
+  },
   "body": [
     {
+      "id": "node-1",
       "kind": "prism",
       "material": "brass",
-      "size3D": ["depth", "depth", "span"],
-      "position3D": [0, 0.36, "depth/2"],
       "tag": "detail",
+      "size3D": [
+        "depth",
+        "depth",
+        "span"
+      ],
       "axis": "x",
+      "position3D": [
+        0,
+        0.36,
+        "depth/2"
+      ],
       "segments": 12
     }
   ]

@@ -1,28 +1,59 @@
 {
+  "format": 1,
   "id": "railing",
-  "snaps": ["edge", "wall"],
-  "parameters": { "depth": { "min": 0.05, "neutral": 0.08, "max": 0.4 } },
+  "uid": "uid://a123ctmnsibqo",
+  "kind": "blueprint3D",
+  "snaps": [
+    "edge",
+    "wall"
+  ],
+  "parameters": {
+    "depth": {
+      "min": 0.05,
+      "neutral": 0.08,
+      "max": 0.4
+    }
+  },
   "body": [
     {
+      "id": "node-1",
       "kind": "repeat",
       "name": "i",
       "count": 9,
       "body": [
         {
+          "id": "node-1",
           "kind": "box",
           "material": "iron",
-          "size3D": [0.06, 1, "depth"],
-          "position3D": ["(span-.08)*(i/8-.5)", 0.5, "depth/2"],
-          "tag": "structural"
+          "tag": "structural",
+          "size3D": [
+            0.06,
+            1,
+            "depth"
+          ],
+          "position3D": [
+            "(span-.08)*(i/8-.5)",
+            0.5,
+            "depth/2"
+          ]
         }
       ]
     },
     {
+      "id": "node-2",
       "kind": "box",
       "material": "brass",
-      "size3D": ["span", 0.09, "depth"],
-      "position3D": [0, 1.045, "depth/2"],
-      "tag": "structural"
+      "tag": "structural",
+      "size3D": [
+        "span",
+        0.09,
+        "depth"
+      ],
+      "position3D": [
+        0,
+        1.045,
+        "depth/2"
+      ]
     }
   ]
 }

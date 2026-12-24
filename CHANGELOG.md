@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### A-17a · Props, sounds and blueprint3D kits
+
+- Describe a model, material slots, a collider and sockets in a `prop3D` file. A `sound` file links a recording to gain, pitch spread, distance, bus and loop settings.
+- All 21 kits now use `blueprint3D` format 1. Run `automata check --write` to upgrade listed kits. Existing blueprint objects still compile.
+
+<!-- Public API: b0e728deb93a75df1af82a64df74a4906f2b878a24ce6c08ea7bcf45360b677d -->
+
 ### A-17 · Character kinds and translation checks
 
 - Reuse clothes and hair by listing `outfit3D` and `hair3D` files and naming their ids in `appearance3D`. Inline recipes still work. Store joint transforms in `pose3D` and clip events in `clip3D`. Joint curves stay in the GLB.

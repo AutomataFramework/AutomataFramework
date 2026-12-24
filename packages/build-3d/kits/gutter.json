@@ -1,14 +1,35 @@
 {
+  "format": 1,
   "id": "gutter",
-  "snaps": ["edge", "wall"],
-  "parameters": { "depth": { "min": 0.05, "neutral": 0.16, "max": 0.4 } },
+  "uid": "uid://0m6ag0j51gev7",
+  "kind": "blueprint3D",
+  "snaps": [
+    "edge",
+    "wall"
+  ],
+  "parameters": {
+    "depth": {
+      "min": 0.05,
+      "neutral": 0.16,
+      "max": 0.4
+    }
+  },
   "body": [
     {
+      "id": "node-1",
       "kind": "beveledBox",
       "material": "iron",
-      "size3D": ["span", 0.12, "depth"],
-      "position3D": [0, "height-.2", "depth/2"],
       "tag": "detail",
+      "size3D": [
+        "span",
+        0.12,
+        "depth"
+      ],
+      "position3D": [
+        0,
+        "height-.2",
+        "depth/2"
+      ],
       "thickness": 0.012
     }
   ]

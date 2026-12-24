@@ -15,4 +15,5 @@ packages/physics/tests/fixtures/**/*.json
 packages/worlds/tests/fixtures/**/*.json
 packages/shell/tests/fixtures/themes/*.json
 packages/base-3d/figures/*.json
+packages/build-3d/kits/*.json
 docs/examples/*.json

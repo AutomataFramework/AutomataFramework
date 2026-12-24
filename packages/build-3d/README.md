@@ -127,6 +127,12 @@ Only assets with class `foliage` or `soft` may set `surface`. Other placements k
 
 ## Kit blueprints
 
+Put a [blueprint](../../docs/examples/blueprint3D.json) in `public/content/kits/` and list it as
+`blueprint3D` in the manifest. Each instruction has an id unique within its block. A `use` instruction
+names another blueprint. A primitive names a finish from the builder's material table.
+Run `automata check --write` to give older listed kits a format, kind, uid and instruction ids.
+The compiler also accepts the original objects in code.
+
 `compileBlueprint3D(blueprint, span, parameters, kits)` measures lengths in metres. The last two arguments
 default to an empty set of overrides and an empty list of other blueprints. Try this blueprint with a span of 3.
 

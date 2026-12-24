@@ -15,6 +15,8 @@ export type ProjectView = { file(path: string): Json | undefined; find(kind: str
 
 export type ContentKind<Value = unknown> = {
   readonly name: string
+  /** Import a file that predates both the kind and the format lines. */
+  fromLegacy?(file: unknown): unknown
   /** The step from each older format to the next, by the format it starts from. */
   readonly upgrades?: Upgrades
   /** The newest format. A file with a higher number is refused. */

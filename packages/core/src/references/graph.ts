@@ -105,7 +105,12 @@ export function referenceGraph(
     index,
   } of rows(files, 'assets'))
     nodes.push({ kind, id, file: 'automata.json', path: ['assets', index, 'id'] })
-  const targets = new Set(targetNodes(files, nodes).map((node) => node.kind + '/' + node.id))
+  // A sound file can have the same name as its audio asset. Only a manifest asset can supply the recording.
+  const targets = new Set(
+    targetNodes(files, nodes)
+      .filter((node) => node.kind !== 'sound' || node.path[0] === 'assets')
+      .map((node) => node.kind + '/' + node.id),
+  )
   const edges = links.map(({ file, path, kind, id }) => ({ file, path, kind, id, found: targets.has(kind + '/' + id) }))
   const ids = new Set([...nodes.map((node) => node.id), ...rows(files).map(({ row }) => row.id)])
   return { format: 1, nodes, edges, code: mentions(sourceFiles, ids) }

@@ -26,8 +26,8 @@ test('BFY-24 drawing stays independent of effects and lighting', () => {
 })
 test('3D-4 no dependency on the 2D renderer', () => {
   const manifest = JSON.parse(read(join(root, 'package.json')))
-  expect(manifest.devDependencies ?? {}).toEqual({})
-  expect(Object.keys(manifest.dependencies).toSorted()).toEqual(['@automataframework/core', 'zod'])
+  expect(Object.keys(manifest.devDependencies)).toEqual(['@types/three'])
+  expect(Object.keys(manifest.dependencies).toSorted()).toEqual(['@automataframework/core', 'three', 'zod'])
   for (const file of [...files(source), ...files(import.meta.dirname)]) {
     expect(
       imports(file).filter(
@@ -75,8 +75,11 @@ const drawingParts = new Set([
 ])
 const looks = ['vintage', 'modern']
 const lookParts = looks.flatMap((look) => readdirSync(join(source, look)).map((name) => look + '/' + name))
+const shaderParts = readdirSync(join(source, 'shaders')).map((name) => 'shaders/' + name)
 test('3D-6 and FIG-8 entry points stay inside their named layers', () => {
-  expect([...sceneParts, ...bakeParts, ...drawingParts, ...lookParts].toSorted()).toEqual(layers.toSorted())
+  expect([...sceneParts, ...bakeParts, ...drawingParts, ...lookParts, ...shaderParts].toSorted()).toEqual(
+    layers.toSorted(),
+  )
   const portable = new Set(
     [
       'gpu/texture',
@@ -115,7 +118,7 @@ test('3D-6 and FIG-8 entry points stay inside their named layers', () => {
           portable.has(path) ||
             sceneParts.has(target) ||
             (bake && bakeParts.has(target)) ||
-            (!scene && !bake && drawingParts.has(target)),
+            (!scene && !bake && (target === 'shaders' || drawingParts.has(target))),
           file + ' imports ' + name,
         ).toBe(true)
       } else if (name.startsWith('node:')) expect(bakeParts.has(part)).toBe(true)

@@ -5,13 +5,17 @@
     "suspicious": "error",
     "perf": "error"
   },
-  "jsPlugins": ["./scripts/lint-full-words.ts"],
+  "jsPlugins": ["./scripts/lint-full-words.ts", "./scripts/lint-shaders.ts"],
   "ignorePatterns": ["packages/*/vendor/**", "packages/art/src/pixels/unfake/**", "packages/shell/compiled/**"],
   "overrides": [
     {
       "files": ["packages/**"],
       "rules": {
-        "full-words/type-parameter-names": "error"
+        "full-words/type-parameter-names": "error",
+        "shaders/named-imports": "error",
+        "shaders/no-shader-text": "error",
+        "shaders/plain-colour": "error",
+        "shaders/whole-vectors": "error"
       }
     },
     {

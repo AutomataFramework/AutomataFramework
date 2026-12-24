@@ -592,6 +592,28 @@ Use `manager.run(simulation, memory, actions, { tick, player, trigger })` to run
 a rule. Validate authored lists with `ruleAction`. Spoken lines arrive through `takeFeedback(simulation)` as
 `line` requests with speaker and word message keys, a start tick and a duration in ticks.
 
+## The renderer: `@automataframework/core/render`
+
+This entry opens the one `three` renderer of a canvas. No game draws through it yet, so its types may change. Import it
+from code that runs in a browser only. The main entry never loads it, because nothing of `three` may load in Node.
+
+```ts
+import { openRenderOwner, type RenderOwner } from '@automataframework/core/render'
+
+export async function startRun(canvas: HTMLCanvasElement): Promise<RenderOwner> {
+  const owner = await openRenderOwner(canvas)
+  owner.targets.resize(640, 360)
+  owner.targets.add('scene-colour', { format: 'rgba8unorm' })
+  return owner
+}
+```
+
+- `owner.shutdown()` ends a run. The renderer and the loaded pictures stay for the next run on the same canvas.
+- `await owner.destroy()` is the last use of a canvas. Make a new canvas to open a renderer again.
+- `owner.programs.program(source, choice, state)` gives the material of a TSL shader. A shader that does not build logs
+  one console error with its name and the reason, and `program.error` holds the same text.
+- `await owner.read(texture)` gives the pixels, top row first on both backends.
+
 ## New Game+
 
 Use `plus` to choose what survives a finished run. For example, a game can keep coins and reset the score.

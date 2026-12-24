@@ -28,6 +28,8 @@ the change against that copy. Reserve `--record` for creating a baseline and ins
   attachment roles. WebGL2 records each sequence of draws with the same shader pair as one line,
   with the pair's SHA-256 followed by vertex counts in call order. Instanced draws count all instances.
   `shaders.snap` stores the composed texts in [compiler order](../../scripts/shaders/compile.ts).
+  After them comes one line for each program of the [TSL modules](../../scripts/shaders/modules.ts) on WebGPU, then on
+  WebGL2: its pipeline key, with the SHA-256 of the vertex and fragment text that the pinned `three` writes.
 - `digests.snap` covers the preview's built files, models, prepared textures and sounds, including
   every copy shipped with a game. The preview uses coarse environment bakes. Only [§1.3 stamps](../../docs/superpowers/specs/2026-12-22-framework-architectural-refactor-design.md#13-preservation-boundary)
   are masked. Their values are checked separately in `stamps.snap`. The first 32 bytes of a light

@@ -103,6 +103,24 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Load 3D game definitions without a graphics device | `tests/looks/node-import.test.ts` | "S22 importing 3D games and the starter in plain Node loads no GPU or PixiJS modules" |
 | Register 3D content and submit moving shadows for one frame | `packages/3d/tests/module.test.ts` | "module3D registers content, isolates renderers and resets moving contacts before each frame" |
 
+## The render owner and shaders in TSL
+
+| Journey | Test file | Test |
+| --- | --- | --- |
+| Open and close a renderer 40 times without leaving anything behind | `packages/core/tests/features/render/owner.spec.ts` | ": 40 renderers on new canvases leave nothing behind" |
+| Start 40 runs on one canvas with one renderer | `packages/core/tests/features/render/owner.spec.ts` | ": 40 runs on one canvas keep one renderer and its counts" |
+| Pick any of the 65,535 owner ids without changing the picture | `packages/core/tests/features/render/owner.spec.ts` | ": a pick reads every owner id and leaves the main picture alone" |
+| See each colour as it was given | `packages/core/tests/features/render/owner.spec.ts` | ": colours reach the picture as they were given" |
+| Pick the solid thing behind a clear one | `packages/core/tests/features/render/owner.spec.ts` | "a clear thing keeps the id of the solid thing behind it" |
+| Draw the same on WebGL2 with every extension hidden | `packages/core/tests/features/render/owner.spec.ts` | "WebGL2 draws the same with every extension hidden, and asks only for the recorded names" |
+| See one console error for a broken shader | `packages/core/tests/features/render/programs.spec.ts` | ": a broken draw beside a good one is one console error, in each of 24 runs" |
+| Learn which shader does not build, on both backends | `packages/core/tests/features/render/programs.spec.ts` | ": a broken shader fails every build of its text, and the next good one builds" |
+| Use the colour functions of the looks from TSL | `packages/core/tests/features/render/shaders.spec.ts` | ": the tone curve is within one level of its reference" |
+| Use the shared 3D functions from TSL | `packages/3d/tests/features/shaders/shaders.spec.ts` | ": every shared function gives the numbers of its reference" |
+| Draw the Plain look and the automata look from TSL | `packages/3d/tests/features/shaders/shaders.spec.ts` | ": both looks are the picture of their reference" |
+| Draw a skinned mesh with the Plain look from TSL | `packages/3d/tests/features/shaders/programs.spec.ts` | ": the plain mesh is lit, skinned and hidden behind the scene" |
+| Fail the lint on a mistake in a TSL module | `tests/scripts/lint-shaders.test.ts` | "mistake + ' fails the lint'" |
+
 ## 3D texture preparation and inspection
 
 | Journey | Test file | Test |

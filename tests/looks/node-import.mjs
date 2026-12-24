@@ -17,7 +17,7 @@ function sourcePath(id) {
 }
 
 const forbidden =
-  /\/(?:pixi\.js|@pixi|gpu(?:-webgpu|-webgl2)?|webgpu|webgl2|surfaces)(?:[/.]|$)|\/3d\/(?:src|dist)\/(?:stage\/(?:open|stage|pipeline)|(?:modern|vintage)\/.*\/(?:pipeline|look|gl|gpu))\.[jt]s/i
+  /\/(?:pixi\.js|@pixi|three|gpu(?:-webgpu|-webgl2)?|webgpu|webgl2|surfaces)(?:[/.]|$)|\/core\/(?:src|dist)\/render[/.]|\/3d\/(?:src|dist)\/(?:shaders\/|stage\/(?:open|stage|pipeline)|(?:modern|vintage)\/.*\/(?:pipeline|look|gl|gpu))\.[jt]s/i
 registerHooks({
   resolve(id, context, next) {
     if (!id.startsWith('@automataframework/')) return next(id, context)
@@ -30,6 +30,7 @@ registerHooks({
   },
 })
 const games = [
+  'packages/create-automata/template/src/game.ts',
   'packages/create-automata/template-3d/src/game.ts',
   'packages/sample-3d/src/game.ts',
   ...globSync('packages/examples-3d/*/src/{game,room,play,course}.ts'),

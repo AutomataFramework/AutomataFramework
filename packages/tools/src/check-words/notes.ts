@@ -4,10 +4,13 @@ import { type Problem, closeName, messageNotes, parseJson, readContent } from '@
 import { type MessageFile, fileOf } from './message-files.ts'
 
 /**
- * Mistakes in the notes for translators. `texts` holds the name of every text that a language file has. It is left out
- * while a language file cannot be read, because then nobody can say which notes are unused.
+ * Mistakes in the notes for translators, and a text with a note in two files. `texts` holds the name of every text that a
+ * language file has. It is left out while a language file cannot be read, because then nobody can say which notes are
+ * unused.
  */
 export function noteProblems(cwd: string, notes: readonly MessageFile[], texts?: ReadonlySet<string>): Problem[] {
+  // The file with the notes for each text, by its name: a name is used once in the whole game.
+  const noted = new Map<string, string>()
   return notes.flatMap(({ area, name }): Problem[] => {
     const file = fileOf(area, name)
     const parsed = parseJson(readFileSync(join(cwd, file), 'utf8'))
@@ -27,9 +30,19 @@ export function noteProblems(cwd: string, notes: readonly MessageFile[], texts?:
         message: `The id "${read.value.id}" does not say where the notes are.`,
         fix: `Make it "${id}".`,
       })
-    if (!texts) return problems
     for (const text of Object.keys(read.value.texts)) {
-      if (texts.has(text)) continue
+      const other = noted.get(text)
+      if (other !== undefined) {
+        problems.push({
+          file,
+          line: lineOf(['texts', text]),
+          message: `The text "${text}" also has a note in ${other}, and only one can hold.`,
+          fix: 'Keep one of them.',
+        })
+        continue
+      }
+      noted.set(text, file)
+      if (!texts || texts.has(text)) continue
       const close = closeName(text, [...texts])
       problems.push({
         file,

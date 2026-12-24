@@ -130,7 +130,8 @@ To help a translator, add `messages/notes.json`, or `messages/<area>/notes.json`
 }
 ```
 
-No player sees these notes. `automata check` names a note for a text that no language has. `notes` cannot be a language.
+No player sees these notes. `automata check` names a note for a text that no language has, and a text with a note
+in two files. `notes` cannot be a language.
 
 ## Settings by tag
 

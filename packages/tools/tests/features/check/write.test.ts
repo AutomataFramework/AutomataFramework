@@ -112,7 +112,7 @@ test('check names the last line of a file that lacks only its last line end, or 
   writeFileSync(path, standard.trimEnd())
   expect(await asWritten(dir, ['check'])).toEqual({ code: 1, said: notStandard('config/controls.json', last) })
   writeFileSync(path, standard + '\n')
-  expect(await asWritten(dir, ['check'])).toEqual({ code: 1, said: notStandard('config/controls.json', last + 2) })
+  expect(await asWritten(dir, ['check'])).toEqual({ code: 1, said: notStandard('config/controls.json', last + 1) })
   await asWritten(dir, ['check', '--write'])
   expect(readFileSync(path, 'utf8')).toBe(standard)
 })

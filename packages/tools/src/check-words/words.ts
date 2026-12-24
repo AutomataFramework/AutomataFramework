@@ -171,8 +171,11 @@ export function wordProblems(
             })
         }
   }
-  const texts = new Set([...words.values()].flatMap((own) => Object.keys(own)))
-  problems.push(...noteProblems(cwd, notes, firstRead ? texts : undefined))
+  // A file that holds `null` is plain JSON with no words to read.
+  const read = [...words.values()].filter(Boolean)
+  const texts = new Set(read.flatMap((own) => Object.keys(own)).filter((name) => !name.startsWith('$')))
+  const everyRead = read.length === areas.length * listed.size
+  problems.push(...noteProblems(cwd, notes, everyRead ? texts : undefined))
   problems.push(...tipProblems(files, base, first ?? 'en'))
   return problems
 }

@@ -3,7 +3,7 @@ import { schemaFromJson } from '../content-set/registry.ts'
 import type { ContentKind } from '../kinds/kind.ts'
 import { parseJson } from '../kinds/locate.ts'
 import { manifestKind } from '../kinds/manifest.ts'
-import { isNotesFile, messageNotes } from '../words/message-notes.ts'
+import { isNotes, messageNotes } from '../words/message-notes.ts'
 import { isObject } from '../lib/json.ts'
 import { writeContent } from './canonical.ts'
 import { isListed, rowsOf, upgradeFiles } from './upgrade-files.ts'
@@ -49,7 +49,7 @@ export function canonicalFiles(
   }
   save('automata.json', manifestKind.schema, namedLook(manifest))
   if (!isObject(manifest)) return changed
-  for (const path of Object.keys(files).filter(isNotesFile)) save(path, messageNotes.schema)
+  for (const path of Object.keys(files)) if (isNotes(path, newest[path])) save(path, messageNotes.schema)
   const own = isObject(manifest.kinds) ? manifest.kinds : {}
   for (const row of rowsOf(manifest.content)) {
     if (!isListed(row) || row.path.startsWith('built/')) continue

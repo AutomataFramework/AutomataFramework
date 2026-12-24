@@ -42,10 +42,11 @@ export function formProblems(cwd: string, kinds: KindMap): Problem[] {
     const wanted = text.split('\n')
     const longest = found.length > wanted.length ? found : wanted
     const line = longest.findIndex((_, index) => found[index] !== wanted[index]) + 1
+    // A text that ends with a line end has nothing after it, and a file that lacks one differs after its last line.
+    const last = found.at(-1) === '' ? found.length - 1 : found.length
     return {
       file: placeOf(path),
-      // A file that only lacks its last line end differs after its last line, which is no line to point at.
-      line: Math.min(line, found.length),
+      line: Math.min(line, last),
       message: 'This file is not in the standard form.',
       fix: 'Run `automata check --write` to save it that way.',
     }

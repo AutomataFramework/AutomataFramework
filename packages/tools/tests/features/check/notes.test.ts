@@ -63,3 +63,56 @@ test('check --write gives notes their uid and the standard form, and leaves the 
     `messages/notes.json, line ${last}: This file is not in the`,
   )
 })
+
+const copied = notes('notes', known)
+test.each([
+  ['the id of another place', copied, 'The id "notes" does not say where the notes are. Make it "shop/notes".'],
+  [
+    'another kind',
+    { ...copied, id: 'shop/notes', kind: 'messages' },
+    '"kind" should be "messageNotes", not "messages".',
+  ],
+  ['a later format', { ...copied, id: 'shop/notes', format: 2 }, 'messages/shop/notes.json has format 2.'],
+])('check --write leaves notes with %s as they are, and the check names only that', async (_name, file, problem) => {
+  const dir = templateGame()
+  await asWritten(dir, ['check', '--write'])
+  const text = JSON.stringify(file)
+  write(dir, 'messages/shop/notes.json', text)
+  const written = await asWritten(dir, ['check', '--write'])
+  expect(written.code).toBe(1)
+  expect(written.said).toStartWith('messages/shop/notes.json, line 1: ' + problem)
+  expect(written.said.split('\n')).toHaveLength(1)
+  expect(await asWritten(dir, ['check'])).toEqual(written)
+  expect(readFileSync(join(dir, 'messages/shop/notes.json'), 'utf8')).toBe(text)
+})
+
+test('a line such as "$schema" in a language file is no text that a note can be for', async () => {
+  const dir = write(templateGame(), 'messages/en.json', { $schema: 'https://example.com', howToPlay: 'Walk.' })
+  write(dir, 'messages/notes.json', notes('notes', { $schema: {}, $schemas: {} }))
+  const { said } = await cli(dir, ['check'])
+  expect(said).toContain('The note "$schema" is unused')
+  expect(said).toContain('The note "$schemas" is unused')
+  expect(said).not.toContain('Did you mean')
+})
+
+test('no note is called unused while a language file cannot be read', async () => {
+  const dir = write(templateGame(), 'messages/notes.json', notes('notes', { sell: {} }))
+  const manifest = JSON.parse(readFileSync(join(dir, 'public/automata.json'), 'utf8'))
+  write(dir, 'public/automata.json', { ...manifest, languages: ['en', 'es'] })
+  const { said } = await cli(dir, ['check'])
+  expect(said).toContain('The words for "es" are missing or are not plain JSON.')
+  expect(said).not.toContain('is unused')
+  write(dir, 'messages/es.json', 'null')
+  expect((await cli(dir, ['check'])).said).not.toContain('is unused')
+  write(dir, 'messages/es.json', { howToPlay: 'Camina.' })
+  expect((await cli(dir, ['check'])).said).toContain('The note "sell" is unused')
+})
+
+test('check names a text that has a note in two files', async () => {
+  const dir = write(templateGame(), 'messages/notes.json', notes('notes', { howToPlay: { plurals: 'count' } }))
+  write(dir, 'messages/shop/notes.json', notes('shop/notes', { howToPlay: { plurals: 'coins' } }))
+  expect(await cli(dir, ['check'])).toEqual({
+    code: 1,
+    said: 'messages/shop/notes.json, line 6: The text "howToPlay" also has a note in messages/notes.json, and only one can hold. Keep one of them.',
+  })
+})

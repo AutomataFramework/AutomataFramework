@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { field } from '../fields/field.ts'
 import { envelope } from '../fields/shapes.ts'
 import { kind } from '../kinds/kind.ts'
+import { isObject } from '../lib/json.ts'
 
 const note = z.strictObject({
   /** Which meaning the text has, such as `Open, as a verb, on a door`. */
@@ -21,4 +22,9 @@ export type MessageNotes = z.infer<typeof schema>
  * place says its id, as for `messages`: `messages/notes.json` is `notes`, and `messages/shop/notes.json` is `shop/notes`.
  */
 export const messageNotes = kind({ name: 'messageNotes', format: 1, path: 'messages/{id}.json', schema })
-export const isNotesFile = (path: string) => /^messages\/(?:.+\/)?notes\.json$/.test(path)
+const isNotesFile = (path: string) => /^messages\/(?:.+\/)?notes\.json$/.test(path)
+const notesIdOf = (path: string) => path.slice('messages/'.length, -'.json'.length)
+
+/** Whether `file` holds the notes that belong at `path`. With another id or kind it may be a copy, so nothing saves it. */
+export const isNotes = (path: string, file: unknown): file is Readonly<Record<string, unknown>> & { id: string } =>
+  isNotesFile(path) && isObject(file) && file.kind === messageNotes.name && file.id === notesIdOf(path)

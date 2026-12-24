@@ -140,6 +140,13 @@ export async function scenesFor(cwd: string, request?: BakeRequest) {
       const problems: Problem[] = []
       // Link checks annotate local copies with source lines. The content snapshot stays frozen.
       const files = { ...content.files }
+      const prefabs = new Map<string, unknown>()
+      for (const { kind, id } of content.manifest.content) {
+        if (kind !== 'prefab3D') continue
+        const target = files[id] as { objects?: unknown } | undefined
+        if (Array.isArray(target?.objects)) prefabs.set(id, target)
+      }
+      const prefabFiles = Object.fromEntries(prefabs)
       for (const entry of content.manifest.content) {
         const matching = checks.filter(
           (check) => check.kind === entry.kind || (entry.kind === 'prefab3D' && check.kind === 'scene3D'),
@@ -155,7 +162,7 @@ export async function scenesFor(cwd: string, request?: BakeRequest) {
         if (physics && reader && entry.kind === reader.sceneCheck3D.kind) {
           let resolved: unknown
           try {
-            resolved = reader.resolveScene3D(scene, undefined, files)
+            resolved = reader.resolveScene3D(scene, undefined, prefabFiles)
           } catch {
             continue
           }

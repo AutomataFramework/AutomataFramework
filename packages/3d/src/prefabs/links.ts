@@ -5,6 +5,7 @@ import type { ObjectGroup3D, SceneObject3D } from './objects.ts'
 
 type Source = ObjectGroup3D & { id: string; kind: string; prefabs?: Record<string, ObjectGroup3D> | undefined }
 type Lookup = (id: string) => ObjectGroup3D | undefined
+const invalidOverride = 'has an incomplete or invalid override for'
 type Row = {
   from: string
   field: Path
@@ -75,7 +76,7 @@ export function references(file: Source, external: Lookup, components?: Record<s
         add('override', path, field, original ? undefined : 'has no override target')
         if (original && components && change.components)
           for (const name of invalidComponents(original, change.components, components))
-            add('override', name, [...field, 'components', name], 'has an incomplete or invalid override for')
+            add('override', name, [...field, 'components', name], invalidOverride)
         if (change.model) add('model', change.model, [...field, 'model'])
         const model = change.model ?? original?.model
         const surface = change.surface ?? (change.model ? original?.surface : undefined)
@@ -170,9 +171,11 @@ export function checkLinks(
     const fix =
       row.kind === 'parent'
         ? 'Choose another object in this list as the parent.'
-        : row.kind === 'override'
-          ? 'Use an object path inside the prefab.'
-          : 'Choose a prefab that does not contain this instance.'
+        : row.reason === invalidOverride
+          ? `Supply the required fields for "${row.to}".`
+          : row.kind === 'override'
+            ? 'Use an object path inside the prefab.'
+            : 'Choose a prefab that does not contain this instance.'
     problems.push({ file, path: row.field, message: '"' + row.from + '" ' + row.reason + ' "' + row.to + '".', fix })
   }
   return problems

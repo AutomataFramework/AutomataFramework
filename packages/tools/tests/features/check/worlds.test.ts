@@ -35,10 +35,18 @@ test('the 3D check combines game-local components and locates world links', asyn
       'scene.js',
       `
       export const sceneKind3D = ({components}) => components
-      export const sceneCheck3D = {kind:'scene3D', problems:()=>[]}
+      export const sceneCheck3D = {kind:'scene3D', locate(){}, problems:()=>[]}
+      export const resolveScene3D = (scene, state, prefabs) => Object.keys(prefabs)
     `,
     )
-    install('physics', 'kinds.js', 'export const physicsComponents3D = {body:true}')
+    install(
+      'physics',
+      'kinds.js',
+      `
+      export const physicsComponents3D = {body:true}
+      export const physicsProblems3D = (scene, resolved) => [{message: resolved.join(',')}]
+    `,
+    )
     install(
       'worlds',
       'index.js',
@@ -69,6 +77,15 @@ test('the 3D check combines game-local components and locates world links', asyn
       content: [{ id: 'town', kind: 'town', path: 'town.json' }],
     }
     expect(scenes.problems({ manifest, files: { town: { gate: 1 } } }).map((problem) => problem.line)).toEqual([2])
+    const content = [
+      { id: 'yard', kind: 'scene3D', path: 'yard.json' },
+      { id: 'lamp', kind: 'prefab3D', path: 'lamp.json' },
+      { id: 'broken', kind: 'prefab3D', path: 'broken.json' },
+    ]
+    const files = { yard: { objects: [] }, lamp: { objects: [] }, broken: { objects: {} } }
+    scenes.inspect('yard.json', JSON.stringify(files.yard))
+    const problems = scenes.problems({ manifest: { ...manifest, content }, files })
+    expect(problems.map((problem) => problem.message)).toContain('lamp')
   } finally {
     rmSync(cwd, { recursive: true, force: true })
   }

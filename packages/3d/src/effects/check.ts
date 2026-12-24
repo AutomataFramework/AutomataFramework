@@ -8,7 +8,7 @@ import {
   type LightArea3D,
   type EffectComponents3D,
 } from './lighting.ts'
-import { resolveScene3D } from '../scene/resolve.ts'
+import { listedPrefabs, resolveScene3D } from '../scene/resolve.ts'
 import type { Scene3D, Prefab3D } from '../scene/schema.ts'
 
 const labels = {
@@ -92,7 +92,7 @@ export function makeEffectCheck3D(areaAt: Lookup): LinkCheck {
       const definitions = new Map<string, string>()
       const merged: EffectFile3D = { format: 1, id: 'effects', kind: 'effects3D' }
       const levels = manifest.content.filter((entry) => entry.kind === 'places').map((entry) => entry.id)
-      const prefabs = files as Record<string, Prefab3D>
+      const prefabs = Object.fromEntries(listedPrefabs({ manifest, files }))
       const paths = new Map(manifest.content.map((item) => [item.id, item.path]))
       const entries = manifest.content
         .filter((entry) => ['effects3D', 'scene3D'].includes(entry.kind) && files[entry.id])

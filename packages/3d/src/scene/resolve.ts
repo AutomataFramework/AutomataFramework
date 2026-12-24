@@ -1,6 +1,17 @@
+import type { Content } from '@automataframework/core'
 import { compose3D, multiply3D, type Matrix4 } from '../geometry/matrix.ts'
 import { fieldOrigins, patch } from '../prefabs/patch.ts'
 import type { Prefab3D, Scene3D, SceneChange3D, SceneObject3D } from './schema.ts'
+
+export function listedPrefabs({ manifest, files }: Content) {
+  const prefabs = new Map<string, Prefab3D>()
+  for (const { kind, id } of manifest.content) {
+    if (kind !== 'prefab3D') continue
+    const target = files[id] as Prefab3D | undefined
+    if (Array.isArray(target?.objects)) prefabs.set(id, target)
+  }
+  return prefabs
+}
 
 export type SceneState3D = { scene: string; changes: Record<string, SceneChange3D> }
 export function openScene3D(file: Scene3D): SceneState3D {

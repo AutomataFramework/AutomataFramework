@@ -1,6 +1,7 @@
 import { readModel3D } from '../models/splats.ts'
 import type { LinkCheck, Path, Problem } from '@automataframework/core'
-import type { Scene3D, Prefab3D } from './schema.ts'
+import type { Scene3D } from './schema.ts'
+import { listedPrefabs } from './resolve.ts'
 import { references } from '../prefabs/links.ts'
 
 const located = Symbol('located')
@@ -19,11 +20,12 @@ export const sceneCheck3D = {
       manifest.assets.filter((asset) => asset.kind === 'model3D').map((asset) => [asset.id, asset]),
     )
     const supported = new Map<string, boolean>()
+    const prefabs = listedPrefabs({ manifest, files })
     for (const entry of manifest.content) {
-      const scene = files[entry.id]
-      if (!['scene3D', 'prefab3D'].includes(entry.kind) || !scene || typeof scene !== 'object') continue
+      const scene = files[entry.id] as Scene3D | undefined
+      if (!['scene3D', 'prefab3D'].includes(entry.kind) || !Array.isArray(scene?.objects)) continue
       const lineOf = (scene as { [located]?: (path: Path) => number })[located]
-      for (const row of references(scene as Scene3D, (id) => files[id] as Prefab3D | undefined)) {
+      for (const row of references(scene, (id) => prefabs.get(id))) {
         if (row.kind !== 'model' && row.kind !== 'surface') continue
         let reason = row.reason
         if (row.kind === 'model' && !models.has(row.to)) reason = 'needs a model3D asset named'

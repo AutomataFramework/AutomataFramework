@@ -5,6 +5,7 @@ import {
   pipelineEntry,
   targetWriter,
   type DrawState,
+  type RenderOwner,
   type GeometryKind,
   type ShaderSource,
   type TextureFormat,
@@ -21,13 +22,40 @@ import { vintageMesh } from '../../packages/3d/src/shaders/vintage/figures/figur
 import { vintageSplat } from '../../packages/3d/src/shaders/vintage/figures/splat.ts'
 import { vintageScene, vintageDecal } from '../../packages/3d/src/shaders/vintage/scene/scene.ts'
 
+import { modernScene, modernPond } from '../../packages/3d/src/shaders/modern/forward/scene.ts'
+import { modernMesh } from '../../packages/3d/src/shaders/modern/figures/figure.ts'
+import { modernSplat } from '../../packages/3d/src/shaders/modern/figures/splat.ts'
+import { modernCopy, modernPresent, modernTemporal } from '../../packages/3d/src/shaders/modern/screen/resolve.ts'
+import { modernOcclusion, modernBlur } from '../../packages/3d/src/shaders/modern/occlusion/horizons.ts'
+import { modernWater } from '../../packages/3d/src/shaders/modern/water/surface.ts'
+import {
+  modernBloomDown,
+  modernBloomUp,
+  modernComposite,
+  modernExposure,
+} from '../../packages/3d/src/shaders/modern/meter/bloom.ts'
+import { lightClusters } from '../../packages/3d/src/shaders/modern/compute/clusters.ts'
+import { countLight, resolveLight } from '../../packages/3d/src/shaders/modern/compute/histogram.ts'
+
 type Module = {
   source: ShaderSource
-  targets: readonly TextureFormat[]
+  targets: readonly TextureFormat[] | ((features: readonly string[]) => readonly TextureFormat[])
+  variants?: (features: readonly string[]) => readonly Record<string, number>[]
   geometry(features: readonly string[]): GeometryKind
   state?: DrawState
 }
 const surface: readonly TextureFormat[] = ['rgba8unorm', 'rgba8unorm', 'depth24plus']
+const forward = (geometry: GeometryKind): Omit<Module, 'source'> => ({
+  geometry: () => geometry,
+  targets: (features) =>
+    features.includes('HDR') && !features.includes('DEPTH_ONLY')
+      ? ['rgba16float', 'rg16float', 'rgba8unorm', 'rgba8unorm', 'depth24plus']
+      : surface,
+  variants: (features) =>
+    features.includes('HDR') && !features.includes('DEPTH_ONLY')
+      ? [{ lights: 16 }, { lights: 64 }, { lights: 256 }]
+      : [{ lights: 4 }],
+})
 const step: Omit<Module, 'source'> = {
   targets: ['rgba8unorm'],
   geometry: () => 'screen',
@@ -58,6 +86,20 @@ const modules: Record<string, Module> = {
   vintageSplat: { source: vintageSplat, targets: surface, geometry: () => 'skinnedSplat' },
   vintageRain: { source: vintageRain, targets: surface, geometry: () => 'splat', state: { blend: 'over' } },
   vintageScreen: { source: vintageScreen, ...step },
+  modernScene: { source: modernScene, ...forward('mesh') },
+  modernPond: { source: modernPond, ...forward('mesh') },
+  modernMesh: { source: modernMesh, ...forward('skinned') },
+  modernSplat: { source: modernSplat, ...forward('skinnedSplat') },
+  modernCopy: { source: modernCopy, ...step },
+  modernTemporal: { source: modernTemporal, ...step },
+  modernPresent: { source: modernPresent, ...step },
+  modernOcclusion: { source: modernOcclusion, ...step },
+  modernBlur: { source: modernBlur, ...step },
+  modernWater: { source: modernWater, ...step, variants: () => [{ waves: 4 }, { waves: 6 }, { waves: 8 }] },
+  modernBloomDown: { source: modernBloomDown, ...step },
+  modernBloomUp: { source: modernBloomUp, ...step },
+  modernExposure: { source: modernExposure, ...step },
+  modernComposite: { source: modernComposite, ...step },
 }
 
 /** Every set of features, from none to all. */
@@ -69,6 +111,29 @@ async function digest(text: string) {
   return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')
 }
 
+async function buildCompute(owner: RenderOwner) {
+  const records = owner.buffer('lights', 'storage', new Float32Array(565 * 4), 4)
+  const grid = owner.buffer('grid', 'storage', new Uint32Array(4096 * 8))
+  const bins = owner.buffer('histogram', 'storage', new Uint32Array(65))
+  const scene = owner.texture('scene', { width: 8, height: 8, format: 'rgba8unorm', use: ['read'], filter: 'linear' })
+  const steps = [
+    ...[16, 64, 256].map((limit) => lightClusters(records.attribute, grid.attribute, limit)),
+    countLight(scene.texture, bins.attribute, 4, 4),
+    resolveLight(bins.attribute),
+  ]
+  const { _nodes } = owner.renderer as unknown as {
+    _nodes: { getForCompute(step: (typeof steps)[number]): { computeShader: string } }
+  }
+  await owner.renderer.compileComputeAsync(steps)
+  return Promise.all(
+    steps.map(async (kernel) => {
+      const { computeShader } = _nodes.getForCompute(kernel)
+      if (!computeShader) throw Error('No compute shader for ' + kernel.name)
+      return 'webgpu | ' + kernel.name + ' | ' + (await digest(computeShader))
+    }),
+  )
+}
+
 /** Builds every module with every choice, and gives one line for each program with the hashes of its two texts. */
 export async function buildModules(api: 'webgpu' | 'webgl2') {
   const owner = await openRenderOwner(document.createElement('canvas'), api === 'webgl2' ? { api } : {})
@@ -77,20 +142,22 @@ export async function buildModules(api: 'webgpu' | 'webgl2') {
     if (gpu.api !== api) throw Error(`The check asked for ${api} and got ${gpu.api}.`)
     programs.add(Object.values(modules).map(({ source }) => source))
     const lines: string[] = []
-    for (const { source, targets, geometry, state } of Object.values(modules))
-      for (const features of choices(source.features)) {
-        const entry = pipelineEntry(source, {
-          choice: { features },
-          ...(state && { state }),
-          targets,
-          geometry: geometry(features),
-        })
-        // oxlint-disable-next-line no-await-in-loop -- the manager builds one entry at a time
-        await programs.build(entry)
-        const { vertex, fragment } = programs.text(entry.id)!
-        // oxlint-disable-next-line no-await-in-loop
-        lines.push(`${api} | ${entry.id} | ${await digest(vertex)} ${await digest(fragment)}`)
-      }
+    for (const { source, targets, geometry, state, variants } of Object.values(modules))
+      for (const features of choices(source.features))
+        for (const parameters of variants?.(features) ?? [{}]) {
+          const entry = pipelineEntry(source, {
+            choice: { features, parameters },
+            ...(state && { state }),
+            targets: typeof targets === 'function' ? targets(features) : targets,
+            geometry: geometry(features),
+          })
+          // oxlint-disable-next-line no-await-in-loop -- the manager builds one entry at a time
+          await programs.build(entry)
+          const { vertex, fragment } = programs.text(entry.id)!
+          // oxlint-disable-next-line no-await-in-loop
+          lines.push(`${api} | ${entry.id} | ${await digest(vertex)} ${await digest(fragment)}`)
+        }
+    if (api === 'webgpu') lines.push(...(await buildCompute(owner)))
     return { names: Object.keys(modules), lines, gpu: gpu.name }
   } finally {
     await owner.destroy()

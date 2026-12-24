@@ -1,0 +1,37 @@
+import { vec4 } from 'three/tsl'
+import type { Node } from 'three/webgpu'
+import { tone, type ShaderContext, type ShaderInput, type ShaderParameter } from '@automataframework/core/render'
+import { matrixAt, type Scalar, type Triple } from '../../shared/records.ts'
+import { filmInput, filmRows, heightFog, pictures, velocity } from '../frame/frame.ts'
+import { shadowInputs } from '../shadow/filter.ts'
+import type { Lighting } from '../lighting/light.ts'
+
+export const forwardInputs: readonly ShaderInput[] = [
+  { name: 'draw', type: 'vec4', length: 32 },
+  filmInput,
+  ...shadowInputs,
+  ...pictures('sky', 'grid'),
+  { name: 'lightView', type: 'mat4', feature: 'DEPTH_ONLY' },
+]
+export const lightLimit: readonly ShaderParameter[] = [{ name: 'lights', type: 'u32', default: 4 }]
+export const projection = (context: ShaderContext, data: Lighting) =>
+  context.choice.features.includes('DEPTH_ONLY') ? (context.input('lightView') as Node<'mat4'>) : matrixAt(data.draw, 0)
+
+type Fragment = { colour: Triple; alpha: Scalar; normal: Triple; rough: Scalar; point: Triple; prior: Triple }
+export function surfaceResult(context: ShaderContext, data: Lighting, fragment: Fragment) {
+  const { draw, film } = data
+  const { colour, alpha, normal, rough, point, prior } = fragment
+  const fogged = heightFog(film, colour, draw(9).xyz, point)
+  if (!context.choice.features.includes('HDR')) {
+    const clip = matrixAt(draw, 0).mul(vec4(point, 1))
+    const uv = clip.xy.div(clip.w).mul(0.5).add(0.5)
+    return { colour: vec4(tone(filmRows(context.input), fogged, uv), alpha) }
+  }
+  return {
+    colour: vec4(fogged, alpha),
+    outputs: {
+      velocity: vec4(velocity(draw, film, point, prior), 0, 1),
+      normal: vec4(normal.mul(0.5).add(0.5), rough),
+    },
+  }
+}

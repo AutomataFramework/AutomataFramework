@@ -78,6 +78,17 @@ const lookParts = looks.flatMap((look) => readdirSync(join(source, look)).map((n
 const shaderParts = new Set(
   files(join(source, 'shaders')).map((file) => relative(source, dirname(file)).split(sep).join('/')),
 )
+test('Modern and Vintage shaders depend only on their own layers and shared helpers', () => {
+  for (const look of looks) {
+    const folder = join(source, 'shaders', look)
+    for (const file of files(folder))
+      for (const name of imports(file)) {
+        if (!name.startsWith('.')) continue
+        const target = relative(join(source, 'shaders'), resolve(dirname(file), name)).split(sep)[0]!
+        expect([look, 'shared'], file + ' imports ' + name).toContain(target)
+      }
+  }
+})
 test('3D-6 and FIG-8 entry points stay inside their named layers', () => {
   expect([...sceneParts, ...bakeParts, ...drawingParts, ...lookParts, ...shaderParts].toSorted()).toEqual(
     layers.toSorted(),

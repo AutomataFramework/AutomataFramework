@@ -1,3 +1,4 @@
+import { wedge } from '../../shared/footprint.ts'
 import { Break, Fn, If, Loop, element, float, int, ivec2, mix, vec2, bool } from 'three/tsl'
 import type { Node } from 'three/webgpu'
 import type { Pair, Records, Row, Scalar, Triple } from './inputs.ts'
@@ -41,7 +42,6 @@ const hitsDoor = Fn(([origin, ray, low, high]: [Triple, Triple, Triple, Triple])
   return near.lessThanEqual(far)
 })
 
-export const wedge = (a: Pair, b: Pair) => a.x.mul(b.y).sub(a.y.mul(b.x))
 const hitsWall = Fn(([origin, ray, wall, heights]: [Triple, Triple, Row, Row]) => {
   const span = wall.zw.sub(wall.xy)
   const determinant = wedge(ray.xz, span).toVar()

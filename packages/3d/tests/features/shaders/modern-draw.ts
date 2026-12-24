@@ -1,0 +1,156 @@
+import { Mesh, Scene, OrthographicCamera } from 'three/webgpu'
+import {
+  programGeometry,
+  setInputs,
+  setOwner,
+  unpackDepth,
+  type RenderOwner,
+  type InputValue,
+  type ShaderSource,
+} from '@automataframework/core/render'
+import { withOwner, type Api } from '../../../../core/tests/lib/shader-fixture.ts'
+import { modernScene, modernPond } from '../../../src/shaders/modern/forward/scene.ts'
+import { modernMesh } from '../../../src/shaders/modern/figures/figure.ts'
+import { modernSplat } from '../../../src/shaders/modern/figures/splat.ts'
+import { picture, depthPicture } from './modern-fixture.ts'
+import { filmData, identity } from './modern-screen.ts'
+
+const repeat = (values: number[], count = 3) => Array.from({ length: count }, () => values).flat()
+function geometryFor(source: ShaderSource) {
+  const weights = [1, 0, 0, 0]
+  if (source === modernSplat)
+    return programGeometry('skinnedSplat', {
+      centre: [0, 0, 0],
+      axisA: [0, -0.1, 0],
+      axisB: [0.24, 0, 0],
+      axisC: [0, 0.23, 0],
+      tint: [0.75, 0.5, 0.25, 1],
+      weights,
+    })
+  if (source === modernPond) return programGeometry('mesh', { coordinates: [0, 0, 2, 0, 0, 2] })
+  return programGeometry(source === modernScene ? 'mesh' : 'skinned', {
+    normal: repeat([0, 0, 1]),
+    tint: repeat([0.75, 0.5, 0.25]),
+    coordinates: repeat([0.25, 0.25]),
+    weights: repeat(weights),
+  })
+}
+function drawData(source: ShaderSource, power: number) {
+  const draw = new Float32Array(128)
+  draw.set(identity)
+  draw[14] = 0.4
+  draw.set([0, 0, 2, 1], 36)
+  draw.set(identity, 96)
+  draw.set([-0.21, 0.32], 108)
+  if (source === modernScene) {
+    draw.set([0.8, 0.6, 0.4, 0.35, 0.6, 0, power === 3 ? 0.7 : 0, power, 0, 1, 1, 0], 16)
+    draw.set([0.2, 0.2, 0, 0, 0.8, 0.8, 0, 1], 28)
+    draw.set(repeat([0.75, 0.06, 0.8, 0.05], 10), 40)
+  } else if (source === modernPond) {
+    draw.set([1, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0.4, 1])
+    draw.set([1, 0.32, 0.15, 0.08, 0.3, 2, 2, 0, -1, 0, -1], 24)
+    draw.set([0, 2, 0, 1], 36)
+  } else {
+    draw.set(identity.slice(0, 12), 16)
+    draw.set([0.8, 0.7, 0.6, 513], 32)
+    draw.set([0.02, 0.03, 0.04, 0.8, 0.3, 0.2, 0.1, 0.4, 0, 0, 0, 0.32], 40)
+    draw.set([-1, 0.05, 0.05, 1], 68)
+    draw.set(identity, 80)
+    draw.set(identity, 112)
+  }
+  return draw
+}
+function bindings(owner: RenderOwner) {
+  const solid = (values: number[]) => picture(owner, 'texture', repeat(values, 16))
+  const records = (values: number[]) => picture(owner, 'records', repeat(values, 64 / values.length), true)
+  const boneRows = new Float32Array(128 * 12)
+  boneRows.set([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0.1])
+  const priorRows = boneRows.slice()
+  priorRows[3] = -0.15
+  const lightView = identity.slice()
+  lightView[14] = 0.25
+  const grid = owner.texture('grid', { width: 128, height: 64, format: 'rgba8unorm', use: ['read'] })
+  grid.write(Uint8Array.from(repeat([1, 0, 0, 0, 0, 0, 0, 0], 4096)))
+  return {
+    film: filmData(),
+    shadows: depthPicture(owner, repeat([0.2, 0.8, 0.2, 0.8], 4)),
+    sky: solid([64, 80, 96, 255]),
+    grid,
+    previousAO: solid([112, 255, 0, 255]),
+    details: records([1, 0, 0, 0.25, 0.65, 0, 0.1, 0.25]),
+    atlas: solid([20, 32, 40, 128]),
+    bumps: solid([128, 128, 255, 153]),
+    picture: solid([180, 160, 140, 255]),
+    boneRows,
+    priorRows,
+    lightView,
+    cloth: records([0, 0, 0, 0, 1, 0, 0, 0]),
+    offsets: records([0, 0, 0.1, 0]),
+  }
+}
+function lamps(limit: number) {
+  const lights = new Float32Array(565 * 4)
+  lights.set([-0.6, 0, 0.8, 1, 0.55, 0.4, 0.3, 0, 2, 4, 0, 0, 1, 4, 2, 0])
+  lights.set(identity, 16)
+  lights[26] = 0.1
+  lights[30] = 0.5
+  lights.set([0, 0, 1, 0.8, 0, 0, 1.2, 2, 0.18, 0.13, 0.09, -1], 80)
+  lights.set([0, 0, 0, 1, 0.2, 1.2], (21 + limit * 2) * 4)
+  return lights
+}
+type Fixture = ReturnType<typeof bindings>
+async function render(owner: RenderOwner, resources: Fixture, source: ShaderSource, features: string[], power = 1) {
+  const hdr = features.includes('HDR')
+  const limit = hdr ? 64 : 4
+  const program = owner.programs.program(source, { features, parameters: { lights: limit } })
+  const geometry = geometryFor(source)
+  const mesh = new Mesh(geometry, program.material)
+  mesh.frustumCulled = false
+  setOwner(mesh, 513)
+  const inputs: Record<string, InputValue> = { ...resources, lights: lamps(limit), draw: drawData(source, power) }
+  if (source === modernPond) inputs.lightView = [1, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0.25, 1]
+  setInputs(mesh, Object.fromEntries(program.inputs.map(({ name }) => [name, inputs[name]!])))
+  const target = (name: string, depth = false) =>
+    owner.texture(name, {
+      width: 1,
+      height: 1,
+      format: depth ? 'depth24plus' : 'rgba8unorm',
+      use: ['read', 'target', 'copy'],
+    })
+  const colour = target('colour'),
+    labels = target('owner'),
+    depth = target('depth', true)
+  const extra = hdr ? [target('velocity'), target('normal')] : []
+  owner.renderer.setRenderTarget(owner.target([colour, ...extra, labels], depth))
+  owner.renderer.render(new Scene().add(mesh), new OrthographicCamera())
+  owner.renderer.setRenderTarget(null)
+  const values = await Promise.all(
+    [colour, ...extra, labels].map(async (attachment) => Array.from(await owner.read(attachment))),
+  )
+  const z = unpackDepth(await owner.read(depth))[0]!
+  geometry.dispose()
+  return [...values.flat(), Math.round(z * 255)]
+}
+export const forward = (api: Api) =>
+  withOwner(api, async (owner) => {
+    const resources = bindings(owner)
+    const results: Record<string, number[]> = {}
+    for (const source of [modernScene, modernMesh, modernSplat, modernPond]) {
+      // oxlint-disable-next-line no-await-in-loop -- the draws share one renderer
+      results[source.name] = await render(owner, resources, source, [])
+      // oxlint-disable-next-line no-await-in-loop
+      results[source.name + ' depth'] = await render(owner, resources, source, ['DEPTH_ONLY'])
+      if (source !== modernPond)
+        // oxlint-disable-next-line no-await-in-loop
+        results[source.name + ' hdr'] = await render(
+          owner,
+          resources,
+          source,
+          source === modernScene ? ['HDR', 'OCCLUSION'] : ['HDR'],
+        )
+    }
+    for (const power of [0, 2, 3, 4])
+      // oxlint-disable-next-line no-await-in-loop
+      results['power ' + power] = await render(owner, resources, modernScene, [], power)
+    return results
+  })

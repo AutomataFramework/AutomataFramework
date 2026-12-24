@@ -94,6 +94,44 @@ In the built-in surface pipeline, opaque unskinned splats cover the Gaussian out
 The quad extends to 1.18 standard deviations. Skinned splats use a unit extent and a smooth edge.
 Both limit the projected radius to 0.35 in normalised device coordinates at close range.
 
+### Share a prefab
+
+List the [lamp](../../docs/examples/prefab3D.json) as a `prefab3D` file in `automata.json` to use it in several scenes.
+You can also describe the same lamp in code.
+
+```ts
+import { prefab3D, resolveScene3D, scene3D } from '@automataframework/3d/scene'
+
+const lamp = prefab3D({
+  format: 1,
+  kind: 'prefab3D',
+  id: 'lamp',
+  objects: [
+    { id: 'post' },
+    { id: 'bulb', parent: 'post', position3D: { x: 0, y: 2, z: 0 }, tags: ['glass'] },
+  ],
+})
+const yard = scene3D({
+  format: 2,
+  kind: 'scene3D',
+  id: 'yard',
+  objects: [
+    { id: 'east', prefab: 'lamp', overrides: { bulb: { position3D: { y: 3 } } } },
+    { id: 'west', prefab: 'lamp' },
+  ],
+})
+const { objects } = resolveScene3D(yard, undefined, { lamp })
+```
+
+The east bulb keeps its height when the lamp changes. Both bulbs follow the lamp's x and z coordinates.
+Read `fields['position3D.y']` on each resolved bulb to see `overridden` or `inherited`.
+Components follow the same rule. A list such as `tags` changes as a whole.
+
+An inline prefab in `yard.prefabs` takes precedence in that scene. A file prefab names other files by id.
+For a nested lamp, use a path such as `post/bulb` in `overrides`. Loops are errors.
+Pass the same `{ components }` to `sceneKind3D` and `prefabKind3D` when the game defines components.
+Use `writeContent(sceneKinds3D.prefab3D, lamp)` from the core writer to save the lamp.
+
 ## Draw a figure
 
 List the figure JSON in `content` as `figure3D` and its model in `assets` as `model3D`. Figures draw as meshes by default. Set `"surface": "splat"` to read the matching `.splat.glb` beside the model.

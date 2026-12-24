@@ -31,7 +31,7 @@ export const areaLinks3D: LinkCheck = {
       if (kind === 'goals' && files[id]) for (const goal of (files[id] as GoalsFile).goals) goals.add(goal.id)
     }
     for (const { kind, id, path: file } of manifest.content) {
-      if (kind !== 'scene3D' || !files[id]) continue
+      if ((kind !== 'scene3D' && kind !== 'prefab3D') || !files[id]) continue
       const scene = files[id] as Scene3D
       for (const { item, path } of objects(scene)) {
         const area = item.components?.area3D as Area3D | undefined

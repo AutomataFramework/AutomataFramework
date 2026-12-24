@@ -2,14 +2,14 @@ import { closeName, type LinkCheck, type Path, type Problem, type Vector3D } fro
 import type { EffectFile3D } from './schema.ts'
 import { readEffects3D } from './settings.ts'
 import {
-  componentPaths3D,
+  componentSource,
   sceneLighting3D,
   type SceneLighting3D,
   type LightArea3D,
   type EffectComponents3D,
 } from './lighting.ts'
 import { resolveScene3D } from '../scene/resolve.ts'
-import type { Scene3D } from '../scene/schema.ts'
+import type { Scene3D, Prefab3D } from '../scene/schema.ts'
 
 const labels = {
   materials: 'material',
@@ -21,10 +21,20 @@ const labels = {
   levels: 'level',
 }
 type Kind = keyof typeof labels
-type Row = { from: string; field: Path; to: string; kind: Kind; line: number; issue: [string, string] | undefined }
+type Row = {
+  source?: string
+  from: string
+  field: Path
+  to: string
+  kind: Kind
+  line: number
+  issue: [string, string] | undefined
+}
 type Lookup = (lighting: SceneLighting3D, position: Vector3D) => LightArea3D | undefined
 const located = Symbol('located')
-function references(data: Scene3D | EffectFile3D, lineOf: (field: Path) => number) {
+const location = Symbol('location')
+type Locator = (field: Path) => number
+function references(data: Scene3D | EffectFile3D, lineOf: Locator, files: Readonly<Record<string, Prefab3D>> = {}) {
   const rows: Row[] = []
   function add(from: string, field: Path, to: string | undefined, kind: Kind, issue?: [string, string]) {
     if (to) rows.push({ from, field, to, kind, line: lineOf(field), issue })
@@ -39,30 +49,37 @@ function references(data: Scene3D | EffectFile3D, lineOf: (field: Path) => numbe
       add(key, ['levels', key, 'screen'], value.screen, 'screens')
     }
   } else {
-    const paths = componentPaths3D(data)
     let resolved
     try {
-      resolved = resolveScene3D(data)
+      resolved = resolveScene3D(data, undefined, files)
     } catch {
       return rows
     }
     for (const { id, components, region, model } of resolved.objects) {
       if (!components) continue
-      const base = paths.get(components)!
+      function component(key: string, name: string, to: string | undefined, kind: Kind, issue?: Row['issue']) {
+        if (!to) return
+        const { source, path } = componentSource(data as Scene3D, files, id, key, name)
+        const field = [...path, 'components', key, name]
+        const locate = (source as { [location]?: Locator })[location] ?? lineOf
+        rows.push({ source: source.id, from: id, field, to, kind, line: locate(field), issue })
+      }
       const { lamp3D, material3D, lightArea3D } = components as EffectComponents3D
-      add(id, [...base, 'lamp3D', 'lamp'], lamp3D?.lamp, 'lamps')
+      component('lamp3D', 'lamp', lamp3D?.lamp, 'lamps')
       const missingModel: Row['issue'] = model ? undefined : [id + ' has material3D but no model.', 'Give it a model.']
       const missingRegion: Row['issue'] = region
         ? undefined
         : [id + ' has lightArea3D but no region.', 'Give it a region, so the game knows where the light is.']
-      add(id, [...base, 'material3D', 'material'], material3D?.material, 'materials', missingModel)
-      add(id, [...base, 'lightArea3D', 'lighting'], lightArea3D?.lighting, 'lightings', missingRegion)
+      component('material3D', 'material', material3D?.material, 'materials', missingModel)
+      component('lightArea3D', 'lighting', lightArea3D?.lighting, 'lightings', missingRegion)
     }
   }
   return rows
 }
 export function locateEffects3D(file: object, lineOf: (field: Path) => number) {
-  const rows = references(file as Scene3D | EffectFile3D, lineOf)
+  Object.defineProperty(file, location, { value: lineOf, configurable: true })
+  if ((file as Scene3D | EffectFile3D).kind !== 'effects3D') return []
+  const rows = references(file as EffectFile3D, lineOf)
   Object.defineProperty(file, located, { value: rows, configurable: true })
   return rows
 }
@@ -75,11 +92,13 @@ export function makeEffectCheck3D(areaAt: Lookup): LinkCheck {
       const definitions = new Map<string, string>()
       const merged: EffectFile3D = { format: 1, id: 'effects', kind: 'effects3D' }
       const levels = manifest.content.filter((entry) => entry.kind === 'places').map((entry) => entry.id)
+      const prefabs = files as Record<string, Prefab3D>
+      const paths = new Map(manifest.content.map((item) => [item.id, item.path]))
       const entries = manifest.content
         .filter((entry) => ['effects3D', 'scene3D'].includes(entry.kind) && files[entry.id])
         .map(({ path: file, id }) => {
           const data = files[id] as Scene3D | EffectFile3D
-          const rows = (data as { [located]?: Row[] })[located] ?? references(data, () => 1)
+          const rows = (data as { [located]?: Row[] })[located] ?? references(data, () => 1, prefabs)
           return { file, data, rows }
         })
       for (const { file, data, rows } of entries) {
@@ -111,11 +130,12 @@ export function makeEffectCheck3D(areaAt: Lookup): LinkCheck {
       const settings = readEffects3D({ merged })
       for (const { file, data, rows } of entries) {
         let lighting: SceneLighting3D | undefined
-        if (data.kind === 'scene3D' && rows.length) lighting = sceneLighting3D(resolveScene3D(data), settings)
-        for (const { kind, to, from, line, field, issue } of rows) {
+        if (data.kind === 'scene3D' && rows.length)
+          lighting = sceneLighting3D(resolveScene3D(data, undefined, prefabs), settings)
+        for (const { kind, to, from, line, field, issue, source } of rows) {
           if (field.length === 2) continue
           function report(message: string, fix: string) {
-            problems.push({ file, line, message, fix })
+            problems.push({ file: source ? (paths.get(source) ?? file) : file, line, message, fix })
           }
           if (issue) report(...issue)
           if (!definitions.has(kind + '/' + to)) {

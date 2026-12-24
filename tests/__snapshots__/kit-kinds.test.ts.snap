@@ -1024,3 +1024,2967 @@ exports[`blueprint3D editor schema 1`] = `
   "type": "object",
 }
 `;
+
+exports[`prefab3D editor schema 1`] = `
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "format": {
+      "const": 1,
+      "type": "number",
+      "x-automata": {
+        "control": "hidden",
+        "label": "Format",
+      },
+    },
+    "id": {
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string",
+      "x-automata": {
+        "label": "Id",
+      },
+    },
+    "kind": {
+      "const": "prefab3D",
+      "type": "string",
+      "x-automata": {
+        "control": "hidden",
+        "label": "Kind",
+      },
+    },
+    "objects": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "components": {
+            "additionalProperties": false,
+            "properties": {
+              "aimTarget3D": {
+                "additionalProperties": false,
+                "properties": {
+                  "radius": {
+                    "exclusiveMinimum": 0,
+                    "type": "number",
+                    "x-automata": {
+                      "label": "Radius",
+                      "unit": "metre",
+                    },
+                  },
+                },
+                "required": [
+                  "radius",
+                ],
+                "type": "object",
+              },
+              "area3D": {
+                "oneOf": [
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "fair": {
+                        "exclusiveMinimum": 0,
+                        "type": "number",
+                        "x-automata": {
+                          "label": "Fair size",
+                          "unitless": "Times the size of the region",
+                        },
+                      },
+                      "kind": {
+                        "enum": [
+                          "gravity",
+                        ],
+                        "type": "string",
+                        "x-automata": {
+                          "label": "Kind",
+                        },
+                      },
+                      "scale": {
+                        "minimum": 0,
+                        "type": "number",
+                        "x-automata": {
+                          "label": "Gravity",
+                          "unitless": "Times the gravity of the world",
+                        },
+                      },
+                    },
+                    "required": [
+                      "kind",
+                      "scale",
+                    ],
+                    "type": "object",
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "amount": {
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991,
+                        "type": "integer",
+                        "x-automata": {
+                          "label": "Hurts by",
+                          "unit": "count",
+                        },
+                      },
+                      "fair": {
+                        "exclusiveMinimum": 0,
+                        "type": "number",
+                        "x-automata": {
+                          "label": "Fair size",
+                          "unitless": "Times the size of the region",
+                        },
+                      },
+                      "kind": {
+                        "enum": [
+                          "danger",
+                        ],
+                        "type": "string",
+                        "x-automata": {
+                          "label": "Kind",
+                        },
+                      },
+                    },
+                    "required": [
+                      "kind",
+                      "amount",
+                    ],
+                    "type": "object",
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "fair": {
+                        "exclusiveMinimum": 0,
+                        "type": "number",
+                        "x-automata": {
+                          "label": "Fair size",
+                          "unitless": "Times the size of the region",
+                        },
+                      },
+                      "kind": {
+                        "enum": [
+                          "death",
+                        ],
+                        "type": "string",
+                        "x-automata": {
+                          "label": "Kind",
+                        },
+                      },
+                    },
+                    "required": [
+                      "kind",
+                    ],
+                    "type": "object",
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "fair": {
+                        "exclusiveMinimum": 0,
+                        "type": "number",
+                        "x-automata": {
+                          "label": "Fair size",
+                          "unitless": "Times the size of the region",
+                        },
+                      },
+                      "kind": {
+                        "enum": [
+                          "checkpoint",
+                        ],
+                        "type": "string",
+                        "x-automata": {
+                          "label": "Kind",
+                        },
+                      },
+                      "sound": {
+                        "minLength": 1,
+                        "type": "string",
+                        "x-automata": {
+                          "label": "Sound",
+                          "reference": "sound",
+                        },
+                      },
+                    },
+                    "required": [
+                      "kind",
+                      "sound",
+                    ],
+                    "type": "object",
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "arrive": {
+                        "minLength": 1,
+                        "type": "string",
+                        "x-automata": {
+                          "label": "Arrive at",
+                        },
+                      },
+                      "fair": {
+                        "exclusiveMinimum": 0,
+                        "type": "number",
+                        "x-automata": {
+                          "label": "Fair size",
+                          "unitless": "Times the size of the region",
+                        },
+                      },
+                      "kind": {
+                        "enum": [
+                          "door",
+                        ],
+                        "type": "string",
+                        "x-automata": {
+                          "label": "Kind",
+                        },
+                      },
+                      "to": {
+                        "minLength": 1,
+                        "type": "string",
+                        "x-automata": {
+                          "label": "Leads to",
+                          "reference": "places",
+                        },
+                      },
+                    },
+                    "required": [
+                      "kind",
+                      "to",
+                      "arrive",
+                    ],
+                    "type": "object",
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "fair": {
+                        "exclusiveMinimum": 0,
+                        "type": "number",
+                        "x-automata": {
+                          "label": "Fair size",
+                          "unitless": "Times the size of the region",
+                        },
+                      },
+                      "goal": {
+                        "minLength": 1,
+                        "type": "string",
+                        "x-automata": {
+                          "label": "Goal",
+                        },
+                      },
+                      "kind": {
+                        "enum": [
+                          "win",
+                          "final",
+                        ],
+                        "type": "string",
+                        "x-automata": {
+                          "label": "Kind",
+                        },
+                      },
+                    },
+                    "required": [
+                      "kind",
+                      "goal",
+                    ],
+                    "type": "object",
+                  },
+                ],
+              },
+              "body3D": {
+                "additionalProperties": false,
+                "properties": {
+                  "gravityScale": {
+                    "type": "number",
+                    "x-automata": {
+                      "label": "Gravity",
+                      "unitless": "Times the gravity of the world",
+                    },
+                  },
+                  "lockRotation": {
+                    "type": "boolean",
+                    "x-automata": {
+                      "label": "Never turns",
+                    },
+                  },
+                  "shapes": {
+                    "items": {
+                      "oneOf": [
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "bounce": {
+                              "minimum": 0,
+                              "type": "number",
+                              "x-automata": {
+                                "label": "Bounce",
+                                "unit": "share",
+                              },
+                            },
+                            "density": {
+                              "exclusiveMinimum": 0,
+                              "type": "number",
+                              "x-automata": {
+                                "label": "Density",
+                                "unitless": "Kilograms in a cubic metre",
+                              },
+                            },
+                            "friction": {
+                              "minimum": 0,
+                              "type": "number",
+                              "x-automata": {
+                                "label": "Friction",
+                                "unitless": "A coefficient",
+                              },
+                            },
+                            "ground": {
+                              "minLength": 1,
+                              "type": "string",
+                              "x-automata": {
+                                "label": "Ground",
+                              },
+                            },
+                            "id": {
+                              "pattern": "^[a-z][a-z0-9-]*$",
+                              "type": "string",
+                              "x-automata": {
+                                "label": "Id",
+                              },
+                            },
+                            "layer": {
+                              "minLength": 1,
+                              "type": "string",
+                              "x-automata": {
+                                "label": "Layer",
+                              },
+                            },
+                            "mask": {
+                              "items": {
+                                "minLength": 1,
+                                "type": "string",
+                              },
+                              "type": "array",
+                              "x-automata": {
+                                "label": "Meets layers",
+                              },
+                            },
+                            "position3D": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "x": {
+                                  "type": "number",
+                                },
+                                "y": {
+                                  "type": "number",
+                                },
+                                "z": {
+                                  "type": "number",
+                                },
+                              },
+                              "required": [
+                                "x",
+                                "y",
+                                "z",
+                              ],
+                              "type": "object",
+                              "x-automata": {
+                                "control": "vector3D",
+                                "label": "Position",
+                                "unit": "metre",
+                              },
+                            },
+                            "rotation3D": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "w": {
+                                  "type": "number",
+                                },
+                                "x": {
+                                  "type": "number",
+                                },
+                                "y": {
+                                  "type": "number",
+                                },
+                                "z": {
+                                  "type": "number",
+                                },
+                              },
+                              "required": [
+                                "x",
+                                "y",
+                                "z",
+                                "w",
+                              ],
+                              "type": "object",
+                              "x-automata": {
+                                "control": "rotation3D",
+                                "label": "Rotation",
+                                "unitless": "A quaternion of length 1",
+                              },
+                            },
+                            "sensor": {
+                              "type": "boolean",
+                              "x-automata": {
+                                "label": "Only senses",
+                              },
+                            },
+                            "shape": {
+                              "const": "box",
+                              "type": "string",
+                              "x-automata": {
+                                "label": "Shape",
+                              },
+                            },
+                            "size3D": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "x": {
+                                  "exclusiveMinimum": 0,
+                                  "type": "number",
+                                },
+                                "y": {
+                                  "exclusiveMinimum": 0,
+                                  "type": "number",
+                                },
+                                "z": {
+                                  "exclusiveMinimum": 0,
+                                  "type": "number",
+                                },
+                              },
+                              "required": [
+                                "x",
+                                "y",
+                                "z",
+                              ],
+                              "type": "object",
+                              "x-automata": {
+                                "control": "vector3D",
+                                "label": "Size",
+                                "unit": "metre",
+                              },
+                            },
+                          },
+                          "required": [
+                            "id",
+                            "shape",
+                            "size3D",
+                          ],
+                          "type": "object",
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "bounce": {
+                              "minimum": 0,
+                              "type": "number",
+                              "x-automata": {
+                                "label": "Bounce",
+                                "unit": "share",
+                              },
+                            },
+                            "density": {
+                              "exclusiveMinimum": 0,
+                              "type": "number",
+                              "x-automata": {
+                                "label": "Density",
+                                "unitless": "Kilograms in a cubic metre",
+                              },
+                            },
+                            "friction": {
+                              "minimum": 0,
+                              "type": "number",
+                              "x-automata": {
+                                "label": "Friction",
+                                "unitless": "A coefficient",
+                              },
+                            },
+                            "ground": {
+                              "minLength": 1,
+                              "type": "string",
+                              "x-automata": {
+                                "label": "Ground",
+                              },
+                            },
+                            "id": {
+                              "pattern": "^[a-z][a-z0-9-]*$",
+                              "type": "string",
+                              "x-automata": {
+                                "label": "Id",
+                              },
+                            },
+                            "layer": {
+                              "minLength": 1,
+                              "type": "string",
+                              "x-automata": {
+                                "label": "Layer",
+                              },
+                            },
+                            "mask": {
+                              "items": {
+                                "minLength": 1,
+                                "type": "string",
+                              },
+                              "type": "array",
+                              "x-automata": {
+                                "label": "Meets layers",
+                              },
+                            },
+                            "position3D": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "x": {
+                                  "type": "number",
+                                },
+                                "y": {
+                                  "type": "number",
+                                },
+                                "z": {
+                                  "type": "number",
+                                },
+                              },
+                              "required": [
+                                "x",
+                                "y",
+                                "z",
+                              ],
+                              "type": "object",
+                              "x-automata": {
+                                "control": "vector3D",
+                                "label": "Position",
+                                "unit": "metre",
+                              },
+                            },
+                            "radius": {
+                              "exclusiveMinimum": 0,
+                              "type": "number",
+                              "x-automata": {
+                                "label": "Radius",
+                                "unit": "metre",
+                              },
+                            },
+                            "rotation3D": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "w": {
+                                  "type": "number",
+                                },
+                                "x": {
+                                  "type": "number",
+                                },
+                                "y": {
+                                  "type": "number",
+                                },
+                                "z": {
+                                  "type": "number",
+                                },
+                              },
+                              "required": [
+                                "x",
+                                "y",
+                                "z",
+                                "w",
+                              ],
+                              "type": "object",
+                              "x-automata": {
+                                "control": "rotation3D",
+                                "label": "Rotation",
+                                "unitless": "A quaternion of length 1",
+                              },
+                            },
+                            "sensor": {
+                              "type": "boolean",
+                              "x-automata": {
+                                "label": "Only senses",
+                              },
+                            },
+                            "shape": {
+                              "const": "sphere",
+                              "type": "string",
+                              "x-automata": {
+                                "label": "Shape",
+                              },
+                            },
+                          },
+                          "required": [
+                            "id",
+                            "shape",
+                            "radius",
+                          ],
+                          "type": "object",
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "bounce": {
+                              "minimum": 0,
+                              "type": "number",
+                              "x-automata": {
+                                "label": "Bounce",
+                                "unit": "share",
+                              },
+                            },
+                            "density": {
+                              "exclusiveMinimum": 0,
+                              "type": "number",
+                              "x-automata": {
+                                "label": "Density",
+                                "unitless": "Kilograms in a cubic metre",
+                              },
+                            },
+                            "friction": {
+                              "minimum": 0,
+                              "type": "number",
+                              "x-automata": {
+                                "label": "Friction",
+                                "unitless": "A coefficient",
+                              },
+                            },
+                            "ground": {
+                              "minLength": 1,
+                              "type": "string",
+                              "x-automata": {
+                                "label": "Ground",
+                              },
+                            },
+                            "height": {
+                              "exclusiveMinimum": 0,
+                              "type": "number",
+                              "x-automata": {
+                                "label": "Height",
+                                "unit": "metre",
+                              },
+                            },
+                            "id": {
+                              "pattern": "^[a-z][a-z0-9-]*$",
+                              "type": "string",
+                              "x-automata": {
+                                "label": "Id",
+                              },
+                            },
+                            "layer": {
+                              "minLength": 1,
+                              "type": "string",
+                              "x-automata": {
+                                "label": "Layer",
+                              },
+                            },
+                            "mask": {
+                              "items": {
+                                "minLength": 1,
+                                "type": "string",
+                              },
+                              "type": "array",
+                              "x-automata": {
+                                "label": "Meets layers",
+                              },
+                            },
+                            "position3D": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "x": {
+                                  "type": "number",
+                                },
+                                "y": {
+                                  "type": "number",
+                                },
+                                "z": {
+                                  "type": "number",
+                                },
+                              },
+                              "required": [
+                                "x",
+                                "y",
+                                "z",
+                              ],
+                              "type": "object",
+                              "x-automata": {
+                                "control": "vector3D",
+                                "label": "Position",
+                                "unit": "metre",
+                              },
+                            },
+                            "radius": {
+                              "exclusiveMinimum": 0,
+                              "type": "number",
+                              "x-automata": {
+                                "label": "Radius",
+                                "unit": "metre",
+                              },
+                            },
+                            "rotation3D": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "w": {
+                                  "type": "number",
+                                },
+                                "x": {
+                                  "type": "number",
+                                },
+                                "y": {
+                                  "type": "number",
+                                },
+                                "z": {
+                                  "type": "number",
+                                },
+                              },
+                              "required": [
+                                "x",
+                                "y",
+                                "z",
+                                "w",
+                              ],
+                              "type": "object",
+                              "x-automata": {
+                                "control": "rotation3D",
+                                "label": "Rotation",
+                                "unitless": "A quaternion of length 1",
+                              },
+                            },
+                            "sensor": {
+                              "type": "boolean",
+                              "x-automata": {
+                                "label": "Only senses",
+                              },
+                            },
+                            "shape": {
+                              "const": "capsule",
+                              "type": "string",
+                              "x-automata": {
+                                "label": "Shape",
+                              },
+                            },
+                          },
+                          "required": [
+                            "id",
+                            "shape",
+                            "radius",
+                            "height",
+                          ],
+                          "type": "object",
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "bounce": {
+                              "minimum": 0,
+                              "type": "number",
+                              "x-automata": {
+                                "label": "Bounce",
+                                "unit": "share",
+                              },
+                            },
+                            "density": {
+                              "exclusiveMinimum": 0,
+                              "type": "number",
+                              "x-automata": {
+                                "label": "Density",
+                                "unitless": "Kilograms in a cubic metre",
+                              },
+                            },
+                            "friction": {
+                              "minimum": 0,
+                              "type": "number",
+                              "x-automata": {
+                                "label": "Friction",
+                                "unitless": "A coefficient",
+                              },
+                            },
+                            "ground": {
+                              "minLength": 1,
+                              "type": "string",
+                              "x-automata": {
+                                "label": "Ground",
+                              },
+                            },
+                            "height": {
+                              "exclusiveMinimum": 0,
+                              "type": "number",
+                              "x-automata": {
+                                "label": "Height",
+                                "unit": "metre",
+                              },
+                            },
+                            "id": {
+                              "pattern": "^[a-z][a-z0-9-]*$",
+                              "type": "string",
+                              "x-automata": {
+                                "label": "Id",
+                              },
+                            },
+                            "layer": {
+                              "minLength": 1,
+                              "type": "string",
+                              "x-automata": {
+                                "label": "Layer",
+                              },
+                            },
+                            "mask": {
+                              "items": {
+                                "minLength": 1,
+                                "type": "string",
+                              },
+                              "type": "array",
+                              "x-automata": {
+                                "label": "Meets layers",
+                              },
+                            },
+                            "position3D": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "x": {
+                                  "type": "number",
+                                },
+                                "y": {
+                                  "type": "number",
+                                },
+                                "z": {
+                                  "type": "number",
+                                },
+                              },
+                              "required": [
+                                "x",
+                                "y",
+                                "z",
+                              ],
+                              "type": "object",
+                              "x-automata": {
+                                "control": "vector3D",
+                                "label": "Position",
+                                "unit": "metre",
+                              },
+                            },
+                            "radius": {
+                              "exclusiveMinimum": 0,
+                              "type": "number",
+                              "x-automata": {
+                                "label": "Radius",
+                                "unit": "metre",
+                              },
+                            },
+                            "rotation3D": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "w": {
+                                  "type": "number",
+                                },
+                                "x": {
+                                  "type": "number",
+                                },
+                                "y": {
+                                  "type": "number",
+                                },
+                                "z": {
+                                  "type": "number",
+                                },
+                              },
+                              "required": [
+                                "x",
+                                "y",
+                                "z",
+                                "w",
+                              ],
+                              "type": "object",
+                              "x-automata": {
+                                "control": "rotation3D",
+                                "label": "Rotation",
+                                "unitless": "A quaternion of length 1",
+                              },
+                            },
+                            "sensor": {
+                              "type": "boolean",
+                              "x-automata": {
+                                "label": "Only senses",
+                              },
+                            },
+                            "shape": {
+                              "const": "cylinder",
+                              "type": "string",
+                              "x-automata": {
+                                "label": "Shape",
+                              },
+                            },
+                          },
+                          "required": [
+                            "id",
+                            "shape",
+                            "radius",
+                            "height",
+                          ],
+                          "type": "object",
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "bounce": {
+                              "minimum": 0,
+                              "type": "number",
+                              "x-automata": {
+                                "label": "Bounce",
+                                "unit": "share",
+                              },
+                            },
+                            "density": {
+                              "exclusiveMinimum": 0,
+                              "type": "number",
+                              "x-automata": {
+                                "label": "Density",
+                                "unitless": "Kilograms in a cubic metre",
+                              },
+                            },
+                            "friction": {
+                              "minimum": 0,
+                              "type": "number",
+                              "x-automata": {
+                                "label": "Friction",
+                                "unitless": "A coefficient",
+                              },
+                            },
+                            "ground": {
+                              "minLength": 1,
+                              "type": "string",
+                              "x-automata": {
+                                "label": "Ground",
+                              },
+                            },
+                            "id": {
+                              "pattern": "^[a-z][a-z0-9-]*$",
+                              "type": "string",
+                              "x-automata": {
+                                "label": "Id",
+                              },
+                            },
+                            "layer": {
+                              "minLength": 1,
+                              "type": "string",
+                              "x-automata": {
+                                "label": "Layer",
+                              },
+                            },
+                            "mask": {
+                              "items": {
+                                "minLength": 1,
+                                "type": "string",
+                              },
+                              "type": "array",
+                              "x-automata": {
+                                "label": "Meets layers",
+                              },
+                            },
+                            "model": {
+                              "minLength": 1,
+                              "type": "string",
+                              "x-automata": {
+                                "label": "Model",
+                                "reference": "model3D",
+                              },
+                            },
+                            "position3D": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "x": {
+                                  "type": "number",
+                                },
+                                "y": {
+                                  "type": "number",
+                                },
+                                "z": {
+                                  "type": "number",
+                                },
+                              },
+                              "required": [
+                                "x",
+                                "y",
+                                "z",
+                              ],
+                              "type": "object",
+                              "x-automata": {
+                                "control": "vector3D",
+                                "label": "Position",
+                                "unit": "metre",
+                              },
+                            },
+                            "rotation3D": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "w": {
+                                  "type": "number",
+                                },
+                                "x": {
+                                  "type": "number",
+                                },
+                                "y": {
+                                  "type": "number",
+                                },
+                                "z": {
+                                  "type": "number",
+                                },
+                              },
+                              "required": [
+                                "x",
+                                "y",
+                                "z",
+                                "w",
+                              ],
+                              "type": "object",
+                              "x-automata": {
+                                "control": "rotation3D",
+                                "label": "Rotation",
+                                "unitless": "A quaternion of length 1",
+                              },
+                            },
+                            "sensor": {
+                              "type": "boolean",
+                              "x-automata": {
+                                "label": "Only senses",
+                              },
+                            },
+                            "shape": {
+                              "const": "mesh",
+                              "type": "string",
+                              "x-automata": {
+                                "label": "Shape",
+                              },
+                            },
+                          },
+                          "required": [
+                            "id",
+                            "shape",
+                            "model",
+                          ],
+                          "type": "object",
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "bounce": {
+                              "minimum": 0,
+                              "type": "number",
+                              "x-automata": {
+                                "label": "Bounce",
+                                "unit": "share",
+                              },
+                            },
+                            "density": {
+                              "exclusiveMinimum": 0,
+                              "type": "number",
+                              "x-automata": {
+                                "label": "Density",
+                                "unitless": "Kilograms in a cubic metre",
+                              },
+                            },
+                            "friction": {
+                              "minimum": 0,
+                              "type": "number",
+                              "x-automata": {
+                                "label": "Friction",
+                                "unitless": "A coefficient",
+                              },
+                            },
+                            "ground": {
+                              "minLength": 1,
+                              "type": "string",
+                              "x-automata": {
+                                "label": "Ground",
+                              },
+                            },
+                            "id": {
+                              "pattern": "^[a-z][a-z0-9-]*$",
+                              "type": "string",
+                              "x-automata": {
+                                "label": "Id",
+                              },
+                            },
+                            "layer": {
+                              "minLength": 1,
+                              "type": "string",
+                              "x-automata": {
+                                "label": "Layer",
+                              },
+                            },
+                            "mask": {
+                              "items": {
+                                "minLength": 1,
+                                "type": "string",
+                              },
+                              "type": "array",
+                              "x-automata": {
+                                "label": "Meets layers",
+                              },
+                            },
+                            "points3D": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "x": {
+                                    "type": "number",
+                                  },
+                                  "y": {
+                                    "type": "number",
+                                  },
+                                  "z": {
+                                    "type": "number",
+                                  },
+                                },
+                                "required": [
+                                  "x",
+                                  "y",
+                                  "z",
+                                ],
+                                "type": "object",
+                              },
+                              "maxItems": 64,
+                              "minItems": 4,
+                              "type": "array",
+                              "x-automata": {
+                                "control": "vector3D",
+                                "label": "Points",
+                                "unit": "metre",
+                              },
+                            },
+                            "position3D": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "x": {
+                                  "type": "number",
+                                },
+                                "y": {
+                                  "type": "number",
+                                },
+                                "z": {
+                                  "type": "number",
+                                },
+                              },
+                              "required": [
+                                "x",
+                                "y",
+                                "z",
+                              ],
+                              "type": "object",
+                              "x-automata": {
+                                "control": "vector3D",
+                                "label": "Position",
+                                "unit": "metre",
+                              },
+                            },
+                            "rotation3D": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "w": {
+                                  "type": "number",
+                                },
+                                "x": {
+                                  "type": "number",
+                                },
+                                "y": {
+                                  "type": "number",
+                                },
+                                "z": {
+                                  "type": "number",
+                                },
+                              },
+                              "required": [
+                                "x",
+                                "y",
+                                "z",
+                                "w",
+                              ],
+                              "type": "object",
+                              "x-automata": {
+                                "control": "rotation3D",
+                                "label": "Rotation",
+                                "unitless": "A quaternion of length 1",
+                              },
+                            },
+                            "sensor": {
+                              "type": "boolean",
+                              "x-automata": {
+                                "label": "Only senses",
+                              },
+                            },
+                            "shape": {
+                              "const": "hull",
+                              "type": "string",
+                              "x-automata": {
+                                "label": "Shape",
+                              },
+                            },
+                          },
+                          "required": [
+                            "id",
+                            "shape",
+                            "points3D",
+                          ],
+                          "type": "object",
+                        },
+                      ],
+                    },
+                    "minItems": 1,
+                    "type": "array",
+                  },
+                  "type": {
+                    "enum": [
+                      "fixed",
+                      "dynamic",
+                      "kinematic",
+                    ],
+                    "type": "string",
+                    "x-automata": {
+                      "label": "Type",
+                    },
+                  },
+                  "velocity3D": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "x": {
+                        "type": "number",
+                      },
+                      "y": {
+                        "type": "number",
+                      },
+                      "z": {
+                        "type": "number",
+                      },
+                    },
+                    "required": [
+                      "x",
+                      "y",
+                      "z",
+                    ],
+                    "type": "object",
+                    "x-automata": {
+                      "control": "vector3D",
+                      "label": "First speed",
+                      "unit": "metrePerSecond",
+                    },
+                  },
+                },
+                "required": [
+                  "type",
+                  "shapes",
+                ],
+                "type": "object",
+              },
+              "lamp3D": {
+                "additionalProperties": false,
+                "properties": {
+                  "lamp": {
+                    "pattern": "^[a-z][a-z0-9-]*$",
+                    "type": "string",
+                    "x-automata": {
+                      "label": "Lamp",
+                    },
+                  },
+                  "on": {
+                    "type": "boolean",
+                    "x-automata": {
+                      "label": "On",
+                    },
+                  },
+                },
+                "required": [
+                  "lamp",
+                ],
+                "type": "object",
+              },
+              "lightArea3D": {
+                "additionalProperties": false,
+                "properties": {
+                  "lighting": {
+                    "pattern": "^[a-z][a-z0-9-]*$",
+                    "type": "string",
+                    "x-automata": {
+                      "label": "Lighting",
+                    },
+                  },
+                  "priority": {
+                    "type": "number",
+                    "x-automata": {
+                      "label": "Priority",
+                      "unitless": "The highest one wins",
+                    },
+                  },
+                },
+                "required": [
+                  "lighting",
+                ],
+                "type": "object",
+              },
+              "material3D": {
+                "additionalProperties": false,
+                "properties": {
+                  "material": {
+                    "pattern": "^[a-z][a-z0-9-]*$",
+                    "type": "string",
+                    "x-automata": {
+                      "label": "Material",
+                    },
+                  },
+                },
+                "required": [
+                  "material",
+                ],
+                "type": "object",
+              },
+              "region3D": {
+                "additionalProperties": false,
+                "properties": {
+                  "layer": {
+                    "minLength": 1,
+                    "type": "string",
+                    "x-automata": {
+                      "label": "Layer",
+                    },
+                  },
+                  "mask": {
+                    "items": {
+                      "minLength": 1,
+                      "type": "string",
+                    },
+                    "type": "array",
+                    "x-automata": {
+                      "label": "Meets layers",
+                    },
+                  },
+                },
+                "type": "object",
+              },
+              "start3D": {
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "minLength": 1,
+                    "type": "string",
+                    "x-automata": {
+                      "label": "Name",
+                    },
+                  },
+                },
+                "type": "object",
+              },
+            },
+            "type": "object",
+          },
+          "id": {
+            "pattern": "^[a-z][a-z0-9-]*$",
+            "type": "string",
+            "x-automata": {
+              "label": "Id",
+            },
+          },
+          "model": {
+            "pattern": "^[a-z][a-z0-9-]*(\\/[a-z][a-z0-9-]*)?$",
+            "type": "string",
+            "x-automata": {
+              "label": "Model",
+              "reference": "model3D",
+            },
+          },
+          "overrides": {
+            "additionalProperties": {
+              "additionalProperties": false,
+              "properties": {
+                "components": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "aimTarget3D": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "radius": {
+                          "exclusiveMinimum": 0,
+                          "type": "number",
+                          "x-automata": {
+                            "label": "Radius",
+                            "unit": "metre",
+                          },
+                        },
+                      },
+                      "type": "object",
+                    },
+                    "area3D": {
+                      "anyOf": [
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "fair": {
+                              "exclusiveMinimum": 0,
+                              "type": "number",
+                              "x-automata": {
+                                "label": "Fair size",
+                                "unitless": "Times the size of the region",
+                              },
+                            },
+                            "kind": {
+                              "enum": [
+                                "gravity",
+                              ],
+                              "type": "string",
+                              "x-automata": {
+                                "label": "Kind",
+                              },
+                            },
+                            "scale": {
+                              "minimum": 0,
+                              "type": "number",
+                              "x-automata": {
+                                "label": "Gravity",
+                                "unitless": "Times the gravity of the world",
+                              },
+                            },
+                          },
+                          "type": "object",
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "amount": {
+                              "exclusiveMinimum": 0,
+                              "maximum": 9007199254740991,
+                              "type": "integer",
+                              "x-automata": {
+                                "label": "Hurts by",
+                                "unit": "count",
+                              },
+                            },
+                            "fair": {
+                              "exclusiveMinimum": 0,
+                              "type": "number",
+                              "x-automata": {
+                                "label": "Fair size",
+                                "unitless": "Times the size of the region",
+                              },
+                            },
+                            "kind": {
+                              "enum": [
+                                "danger",
+                              ],
+                              "type": "string",
+                              "x-automata": {
+                                "label": "Kind",
+                              },
+                            },
+                          },
+                          "type": "object",
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "fair": {
+                              "exclusiveMinimum": 0,
+                              "type": "number",
+                              "x-automata": {
+                                "label": "Fair size",
+                                "unitless": "Times the size of the region",
+                              },
+                            },
+                            "kind": {
+                              "enum": [
+                                "death",
+                              ],
+                              "type": "string",
+                              "x-automata": {
+                                "label": "Kind",
+                              },
+                            },
+                          },
+                          "type": "object",
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "fair": {
+                              "exclusiveMinimum": 0,
+                              "type": "number",
+                              "x-automata": {
+                                "label": "Fair size",
+                                "unitless": "Times the size of the region",
+                              },
+                            },
+                            "kind": {
+                              "enum": [
+                                "checkpoint",
+                              ],
+                              "type": "string",
+                              "x-automata": {
+                                "label": "Kind",
+                              },
+                            },
+                            "sound": {
+                              "minLength": 1,
+                              "type": "string",
+                              "x-automata": {
+                                "label": "Sound",
+                                "reference": "sound",
+                              },
+                            },
+                          },
+                          "type": "object",
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "arrive": {
+                              "minLength": 1,
+                              "type": "string",
+                              "x-automata": {
+                                "label": "Arrive at",
+                              },
+                            },
+                            "fair": {
+                              "exclusiveMinimum": 0,
+                              "type": "number",
+                              "x-automata": {
+                                "label": "Fair size",
+                                "unitless": "Times the size of the region",
+                              },
+                            },
+                            "kind": {
+                              "enum": [
+                                "door",
+                              ],
+                              "type": "string",
+                              "x-automata": {
+                                "label": "Kind",
+                              },
+                            },
+                            "to": {
+                              "minLength": 1,
+                              "type": "string",
+                              "x-automata": {
+                                "label": "Leads to",
+                                "reference": "places",
+                              },
+                            },
+                          },
+                          "type": "object",
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "fair": {
+                              "exclusiveMinimum": 0,
+                              "type": "number",
+                              "x-automata": {
+                                "label": "Fair size",
+                                "unitless": "Times the size of the region",
+                              },
+                            },
+                            "goal": {
+                              "minLength": 1,
+                              "type": "string",
+                              "x-automata": {
+                                "label": "Goal",
+                              },
+                            },
+                            "kind": {
+                              "enum": [
+                                "win",
+                                "final",
+                              ],
+                              "type": "string",
+                              "x-automata": {
+                                "label": "Kind",
+                              },
+                            },
+                          },
+                          "type": "object",
+                        },
+                      ],
+                    },
+                    "body3D": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "gravityScale": {
+                          "type": "number",
+                          "x-automata": {
+                            "label": "Gravity",
+                            "unitless": "Times the gravity of the world",
+                          },
+                        },
+                        "lockRotation": {
+                          "type": "boolean",
+                          "x-automata": {
+                            "label": "Never turns",
+                          },
+                        },
+                        "shapes": {
+                          "items": {
+                            "oneOf": [
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "bounce": {
+                                    "minimum": 0,
+                                    "type": "number",
+                                    "x-automata": {
+                                      "label": "Bounce",
+                                      "unit": "share",
+                                    },
+                                  },
+                                  "density": {
+                                    "exclusiveMinimum": 0,
+                                    "type": "number",
+                                    "x-automata": {
+                                      "label": "Density",
+                                      "unitless": "Kilograms in a cubic metre",
+                                    },
+                                  },
+                                  "friction": {
+                                    "minimum": 0,
+                                    "type": "number",
+                                    "x-automata": {
+                                      "label": "Friction",
+                                      "unitless": "A coefficient",
+                                    },
+                                  },
+                                  "ground": {
+                                    "minLength": 1,
+                                    "type": "string",
+                                    "x-automata": {
+                                      "label": "Ground",
+                                    },
+                                  },
+                                  "id": {
+                                    "pattern": "^[a-z][a-z0-9-]*$",
+                                    "type": "string",
+                                    "x-automata": {
+                                      "label": "Id",
+                                    },
+                                  },
+                                  "layer": {
+                                    "minLength": 1,
+                                    "type": "string",
+                                    "x-automata": {
+                                      "label": "Layer",
+                                    },
+                                  },
+                                  "mask": {
+                                    "items": {
+                                      "minLength": 1,
+                                      "type": "string",
+                                    },
+                                    "type": "array",
+                                    "x-automata": {
+                                      "label": "Meets layers",
+                                    },
+                                  },
+                                  "position3D": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "x": {
+                                        "type": "number",
+                                      },
+                                      "y": {
+                                        "type": "number",
+                                      },
+                                      "z": {
+                                        "type": "number",
+                                      },
+                                    },
+                                    "required": [
+                                      "x",
+                                      "y",
+                                      "z",
+                                    ],
+                                    "type": "object",
+                                    "x-automata": {
+                                      "control": "vector3D",
+                                      "label": "Position",
+                                      "unit": "metre",
+                                    },
+                                  },
+                                  "rotation3D": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "w": {
+                                        "type": "number",
+                                      },
+                                      "x": {
+                                        "type": "number",
+                                      },
+                                      "y": {
+                                        "type": "number",
+                                      },
+                                      "z": {
+                                        "type": "number",
+                                      },
+                                    },
+                                    "required": [
+                                      "x",
+                                      "y",
+                                      "z",
+                                      "w",
+                                    ],
+                                    "type": "object",
+                                    "x-automata": {
+                                      "control": "rotation3D",
+                                      "label": "Rotation",
+                                      "unitless": "A quaternion of length 1",
+                                    },
+                                  },
+                                  "sensor": {
+                                    "type": "boolean",
+                                    "x-automata": {
+                                      "label": "Only senses",
+                                    },
+                                  },
+                                  "shape": {
+                                    "const": "box",
+                                    "type": "string",
+                                    "x-automata": {
+                                      "label": "Shape",
+                                    },
+                                  },
+                                  "size3D": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "x": {
+                                        "exclusiveMinimum": 0,
+                                        "type": "number",
+                                      },
+                                      "y": {
+                                        "exclusiveMinimum": 0,
+                                        "type": "number",
+                                      },
+                                      "z": {
+                                        "exclusiveMinimum": 0,
+                                        "type": "number",
+                                      },
+                                    },
+                                    "required": [
+                                      "x",
+                                      "y",
+                                      "z",
+                                    ],
+                                    "type": "object",
+                                    "x-automata": {
+                                      "control": "vector3D",
+                                      "label": "Size",
+                                      "unit": "metre",
+                                    },
+                                  },
+                                },
+                                "required": [
+                                  "id",
+                                  "shape",
+                                  "size3D",
+                                ],
+                                "type": "object",
+                              },
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "bounce": {
+                                    "minimum": 0,
+                                    "type": "number",
+                                    "x-automata": {
+                                      "label": "Bounce",
+                                      "unit": "share",
+                                    },
+                                  },
+                                  "density": {
+                                    "exclusiveMinimum": 0,
+                                    "type": "number",
+                                    "x-automata": {
+                                      "label": "Density",
+                                      "unitless": "Kilograms in a cubic metre",
+                                    },
+                                  },
+                                  "friction": {
+                                    "minimum": 0,
+                                    "type": "number",
+                                    "x-automata": {
+                                      "label": "Friction",
+                                      "unitless": "A coefficient",
+                                    },
+                                  },
+                                  "ground": {
+                                    "minLength": 1,
+                                    "type": "string",
+                                    "x-automata": {
+                                      "label": "Ground",
+                                    },
+                                  },
+                                  "id": {
+                                    "pattern": "^[a-z][a-z0-9-]*$",
+                                    "type": "string",
+                                    "x-automata": {
+                                      "label": "Id",
+                                    },
+                                  },
+                                  "layer": {
+                                    "minLength": 1,
+                                    "type": "string",
+                                    "x-automata": {
+                                      "label": "Layer",
+                                    },
+                                  },
+                                  "mask": {
+                                    "items": {
+                                      "minLength": 1,
+                                      "type": "string",
+                                    },
+                                    "type": "array",
+                                    "x-automata": {
+                                      "label": "Meets layers",
+                                    },
+                                  },
+                                  "position3D": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "x": {
+                                        "type": "number",
+                                      },
+                                      "y": {
+                                        "type": "number",
+                                      },
+                                      "z": {
+                                        "type": "number",
+                                      },
+                                    },
+                                    "required": [
+                                      "x",
+                                      "y",
+                                      "z",
+                                    ],
+                                    "type": "object",
+                                    "x-automata": {
+                                      "control": "vector3D",
+                                      "label": "Position",
+                                      "unit": "metre",
+                                    },
+                                  },
+                                  "radius": {
+                                    "exclusiveMinimum": 0,
+                                    "type": "number",
+                                    "x-automata": {
+                                      "label": "Radius",
+                                      "unit": "metre",
+                                    },
+                                  },
+                                  "rotation3D": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "w": {
+                                        "type": "number",
+                                      },
+                                      "x": {
+                                        "type": "number",
+                                      },
+                                      "y": {
+                                        "type": "number",
+                                      },
+                                      "z": {
+                                        "type": "number",
+                                      },
+                                    },
+                                    "required": [
+                                      "x",
+                                      "y",
+                                      "z",
+                                      "w",
+                                    ],
+                                    "type": "object",
+                                    "x-automata": {
+                                      "control": "rotation3D",
+                                      "label": "Rotation",
+                                      "unitless": "A quaternion of length 1",
+                                    },
+                                  },
+                                  "sensor": {
+                                    "type": "boolean",
+                                    "x-automata": {
+                                      "label": "Only senses",
+                                    },
+                                  },
+                                  "shape": {
+                                    "const": "sphere",
+                                    "type": "string",
+                                    "x-automata": {
+                                      "label": "Shape",
+                                    },
+                                  },
+                                },
+                                "required": [
+                                  "id",
+                                  "shape",
+                                  "radius",
+                                ],
+                                "type": "object",
+                              },
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "bounce": {
+                                    "minimum": 0,
+                                    "type": "number",
+                                    "x-automata": {
+                                      "label": "Bounce",
+                                      "unit": "share",
+                                    },
+                                  },
+                                  "density": {
+                                    "exclusiveMinimum": 0,
+                                    "type": "number",
+                                    "x-automata": {
+                                      "label": "Density",
+                                      "unitless": "Kilograms in a cubic metre",
+                                    },
+                                  },
+                                  "friction": {
+                                    "minimum": 0,
+                                    "type": "number",
+                                    "x-automata": {
+                                      "label": "Friction",
+                                      "unitless": "A coefficient",
+                                    },
+                                  },
+                                  "ground": {
+                                    "minLength": 1,
+                                    "type": "string",
+                                    "x-automata": {
+                                      "label": "Ground",
+                                    },
+                                  },
+                                  "height": {
+                                    "exclusiveMinimum": 0,
+                                    "type": "number",
+                                    "x-automata": {
+                                      "label": "Height",
+                                      "unit": "metre",
+                                    },
+                                  },
+                                  "id": {
+                                    "pattern": "^[a-z][a-z0-9-]*$",
+                                    "type": "string",
+                                    "x-automata": {
+                                      "label": "Id",
+                                    },
+                                  },
+                                  "layer": {
+                                    "minLength": 1,
+                                    "type": "string",
+                                    "x-automata": {
+                                      "label": "Layer",
+                                    },
+                                  },
+                                  "mask": {
+                                    "items": {
+                                      "minLength": 1,
+                                      "type": "string",
+                                    },
+                                    "type": "array",
+                                    "x-automata": {
+                                      "label": "Meets layers",
+                                    },
+                                  },
+                                  "position3D": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "x": {
+                                        "type": "number",
+                                      },
+                                      "y": {
+                                        "type": "number",
+                                      },
+                                      "z": {
+                                        "type": "number",
+                                      },
+                                    },
+                                    "required": [
+                                      "x",
+                                      "y",
+                                      "z",
+                                    ],
+                                    "type": "object",
+                                    "x-automata": {
+                                      "control": "vector3D",
+                                      "label": "Position",
+                                      "unit": "metre",
+                                    },
+                                  },
+                                  "radius": {
+                                    "exclusiveMinimum": 0,
+                                    "type": "number",
+                                    "x-automata": {
+                                      "label": "Radius",
+                                      "unit": "metre",
+                                    },
+                                  },
+                                  "rotation3D": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "w": {
+                                        "type": "number",
+                                      },
+                                      "x": {
+                                        "type": "number",
+                                      },
+                                      "y": {
+                                        "type": "number",
+                                      },
+                                      "z": {
+                                        "type": "number",
+                                      },
+                                    },
+                                    "required": [
+                                      "x",
+                                      "y",
+                                      "z",
+                                      "w",
+                                    ],
+                                    "type": "object",
+                                    "x-automata": {
+                                      "control": "rotation3D",
+                                      "label": "Rotation",
+                                      "unitless": "A quaternion of length 1",
+                                    },
+                                  },
+                                  "sensor": {
+                                    "type": "boolean",
+                                    "x-automata": {
+                                      "label": "Only senses",
+                                    },
+                                  },
+                                  "shape": {
+                                    "const": "capsule",
+                                    "type": "string",
+                                    "x-automata": {
+                                      "label": "Shape",
+                                    },
+                                  },
+                                },
+                                "required": [
+                                  "id",
+                                  "shape",
+                                  "radius",
+                                  "height",
+                                ],
+                                "type": "object",
+                              },
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "bounce": {
+                                    "minimum": 0,
+                                    "type": "number",
+                                    "x-automata": {
+                                      "label": "Bounce",
+                                      "unit": "share",
+                                    },
+                                  },
+                                  "density": {
+                                    "exclusiveMinimum": 0,
+                                    "type": "number",
+                                    "x-automata": {
+                                      "label": "Density",
+                                      "unitless": "Kilograms in a cubic metre",
+                                    },
+                                  },
+                                  "friction": {
+                                    "minimum": 0,
+                                    "type": "number",
+                                    "x-automata": {
+                                      "label": "Friction",
+                                      "unitless": "A coefficient",
+                                    },
+                                  },
+                                  "ground": {
+                                    "minLength": 1,
+                                    "type": "string",
+                                    "x-automata": {
+                                      "label": "Ground",
+                                    },
+                                  },
+                                  "height": {
+                                    "exclusiveMinimum": 0,
+                                    "type": "number",
+                                    "x-automata": {
+                                      "label": "Height",
+                                      "unit": "metre",
+                                    },
+                                  },
+                                  "id": {
+                                    "pattern": "^[a-z][a-z0-9-]*$",
+                                    "type": "string",
+                                    "x-automata": {
+                                      "label": "Id",
+                                    },
+                                  },
+                                  "layer": {
+                                    "minLength": 1,
+                                    "type": "string",
+                                    "x-automata": {
+                                      "label": "Layer",
+                                    },
+                                  },
+                                  "mask": {
+                                    "items": {
+                                      "minLength": 1,
+                                      "type": "string",
+                                    },
+                                    "type": "array",
+                                    "x-automata": {
+                                      "label": "Meets layers",
+                                    },
+                                  },
+                                  "position3D": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "x": {
+                                        "type": "number",
+                                      },
+                                      "y": {
+                                        "type": "number",
+                                      },
+                                      "z": {
+                                        "type": "number",
+                                      },
+                                    },
+                                    "required": [
+                                      "x",
+                                      "y",
+                                      "z",
+                                    ],
+                                    "type": "object",
+                                    "x-automata": {
+                                      "control": "vector3D",
+                                      "label": "Position",
+                                      "unit": "metre",
+                                    },
+                                  },
+                                  "radius": {
+                                    "exclusiveMinimum": 0,
+                                    "type": "number",
+                                    "x-automata": {
+                                      "label": "Radius",
+                                      "unit": "metre",
+                                    },
+                                  },
+                                  "rotation3D": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "w": {
+                                        "type": "number",
+                                      },
+                                      "x": {
+                                        "type": "number",
+                                      },
+                                      "y": {
+                                        "type": "number",
+                                      },
+                                      "z": {
+                                        "type": "number",
+                                      },
+                                    },
+                                    "required": [
+                                      "x",
+                                      "y",
+                                      "z",
+                                      "w",
+                                    ],
+                                    "type": "object",
+                                    "x-automata": {
+                                      "control": "rotation3D",
+                                      "label": "Rotation",
+                                      "unitless": "A quaternion of length 1",
+                                    },
+                                  },
+                                  "sensor": {
+                                    "type": "boolean",
+                                    "x-automata": {
+                                      "label": "Only senses",
+                                    },
+                                  },
+                                  "shape": {
+                                    "const": "cylinder",
+                                    "type": "string",
+                                    "x-automata": {
+                                      "label": "Shape",
+                                    },
+                                  },
+                                },
+                                "required": [
+                                  "id",
+                                  "shape",
+                                  "radius",
+                                  "height",
+                                ],
+                                "type": "object",
+                              },
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "bounce": {
+                                    "minimum": 0,
+                                    "type": "number",
+                                    "x-automata": {
+                                      "label": "Bounce",
+                                      "unit": "share",
+                                    },
+                                  },
+                                  "density": {
+                                    "exclusiveMinimum": 0,
+                                    "type": "number",
+                                    "x-automata": {
+                                      "label": "Density",
+                                      "unitless": "Kilograms in a cubic metre",
+                                    },
+                                  },
+                                  "friction": {
+                                    "minimum": 0,
+                                    "type": "number",
+                                    "x-automata": {
+                                      "label": "Friction",
+                                      "unitless": "A coefficient",
+                                    },
+                                  },
+                                  "ground": {
+                                    "minLength": 1,
+                                    "type": "string",
+                                    "x-automata": {
+                                      "label": "Ground",
+                                    },
+                                  },
+                                  "id": {
+                                    "pattern": "^[a-z][a-z0-9-]*$",
+                                    "type": "string",
+                                    "x-automata": {
+                                      "label": "Id",
+                                    },
+                                  },
+                                  "layer": {
+                                    "minLength": 1,
+                                    "type": "string",
+                                    "x-automata": {
+                                      "label": "Layer",
+                                    },
+                                  },
+                                  "mask": {
+                                    "items": {
+                                      "minLength": 1,
+                                      "type": "string",
+                                    },
+                                    "type": "array",
+                                    "x-automata": {
+                                      "label": "Meets layers",
+                                    },
+                                  },
+                                  "model": {
+                                    "minLength": 1,
+                                    "type": "string",
+                                    "x-automata": {
+                                      "label": "Model",
+                                      "reference": "model3D",
+                                    },
+                                  },
+                                  "position3D": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "x": {
+                                        "type": "number",
+                                      },
+                                      "y": {
+                                        "type": "number",
+                                      },
+                                      "z": {
+                                        "type": "number",
+                                      },
+                                    },
+                                    "required": [
+                                      "x",
+                                      "y",
+                                      "z",
+                                    ],
+                                    "type": "object",
+                                    "x-automata": {
+                                      "control": "vector3D",
+                                      "label": "Position",
+                                      "unit": "metre",
+                                    },
+                                  },
+                                  "rotation3D": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "w": {
+                                        "type": "number",
+                                      },
+                                      "x": {
+                                        "type": "number",
+                                      },
+                                      "y": {
+                                        "type": "number",
+                                      },
+                                      "z": {
+                                        "type": "number",
+                                      },
+                                    },
+                                    "required": [
+                                      "x",
+                                      "y",
+                                      "z",
+                                      "w",
+                                    ],
+                                    "type": "object",
+                                    "x-automata": {
+                                      "control": "rotation3D",
+                                      "label": "Rotation",
+                                      "unitless": "A quaternion of length 1",
+                                    },
+                                  },
+                                  "sensor": {
+                                    "type": "boolean",
+                                    "x-automata": {
+                                      "label": "Only senses",
+                                    },
+                                  },
+                                  "shape": {
+                                    "const": "mesh",
+                                    "type": "string",
+                                    "x-automata": {
+                                      "label": "Shape",
+                                    },
+                                  },
+                                },
+                                "required": [
+                                  "id",
+                                  "shape",
+                                  "model",
+                                ],
+                                "type": "object",
+                              },
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "bounce": {
+                                    "minimum": 0,
+                                    "type": "number",
+                                    "x-automata": {
+                                      "label": "Bounce",
+                                      "unit": "share",
+                                    },
+                                  },
+                                  "density": {
+                                    "exclusiveMinimum": 0,
+                                    "type": "number",
+                                    "x-automata": {
+                                      "label": "Density",
+                                      "unitless": "Kilograms in a cubic metre",
+                                    },
+                                  },
+                                  "friction": {
+                                    "minimum": 0,
+                                    "type": "number",
+                                    "x-automata": {
+                                      "label": "Friction",
+                                      "unitless": "A coefficient",
+                                    },
+                                  },
+                                  "ground": {
+                                    "minLength": 1,
+                                    "type": "string",
+                                    "x-automata": {
+                                      "label": "Ground",
+                                    },
+                                  },
+                                  "id": {
+                                    "pattern": "^[a-z][a-z0-9-]*$",
+                                    "type": "string",
+                                    "x-automata": {
+                                      "label": "Id",
+                                    },
+                                  },
+                                  "layer": {
+                                    "minLength": 1,
+                                    "type": "string",
+                                    "x-automata": {
+                                      "label": "Layer",
+                                    },
+                                  },
+                                  "mask": {
+                                    "items": {
+                                      "minLength": 1,
+                                      "type": "string",
+                                    },
+                                    "type": "array",
+                                    "x-automata": {
+                                      "label": "Meets layers",
+                                    },
+                                  },
+                                  "points3D": {
+                                    "items": {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "x": {
+                                          "type": "number",
+                                        },
+                                        "y": {
+                                          "type": "number",
+                                        },
+                                        "z": {
+                                          "type": "number",
+                                        },
+                                      },
+                                      "required": [
+                                        "x",
+                                        "y",
+                                        "z",
+                                      ],
+                                      "type": "object",
+                                    },
+                                    "maxItems": 64,
+                                    "minItems": 4,
+                                    "type": "array",
+                                    "x-automata": {
+                                      "control": "vector3D",
+                                      "label": "Points",
+                                      "unit": "metre",
+                                    },
+                                  },
+                                  "position3D": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "x": {
+                                        "type": "number",
+                                      },
+                                      "y": {
+                                        "type": "number",
+                                      },
+                                      "z": {
+                                        "type": "number",
+                                      },
+                                    },
+                                    "required": [
+                                      "x",
+                                      "y",
+                                      "z",
+                                    ],
+                                    "type": "object",
+                                    "x-automata": {
+                                      "control": "vector3D",
+                                      "label": "Position",
+                                      "unit": "metre",
+                                    },
+                                  },
+                                  "rotation3D": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "w": {
+                                        "type": "number",
+                                      },
+                                      "x": {
+                                        "type": "number",
+                                      },
+                                      "y": {
+                                        "type": "number",
+                                      },
+                                      "z": {
+                                        "type": "number",
+                                      },
+                                    },
+                                    "required": [
+                                      "x",
+                                      "y",
+                                      "z",
+                                      "w",
+                                    ],
+                                    "type": "object",
+                                    "x-automata": {
+                                      "control": "rotation3D",
+                                      "label": "Rotation",
+                                      "unitless": "A quaternion of length 1",
+                                    },
+                                  },
+                                  "sensor": {
+                                    "type": "boolean",
+                                    "x-automata": {
+                                      "label": "Only senses",
+                                    },
+                                  },
+                                  "shape": {
+                                    "const": "hull",
+                                    "type": "string",
+                                    "x-automata": {
+                                      "label": "Shape",
+                                    },
+                                  },
+                                },
+                                "required": [
+                                  "id",
+                                  "shape",
+                                  "points3D",
+                                ],
+                                "type": "object",
+                              },
+                            ],
+                          },
+                          "minItems": 1,
+                          "type": "array",
+                        },
+                        "type": {
+                          "enum": [
+                            "fixed",
+                            "dynamic",
+                            "kinematic",
+                          ],
+                          "type": "string",
+                          "x-automata": {
+                            "label": "Type",
+                          },
+                        },
+                        "velocity3D": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "x": {
+                              "type": "number",
+                            },
+                            "y": {
+                              "type": "number",
+                            },
+                            "z": {
+                              "type": "number",
+                            },
+                          },
+                          "type": "object",
+                          "x-automata": {
+                            "control": "vector3D",
+                            "label": "First speed",
+                            "unit": "metrePerSecond",
+                          },
+                        },
+                      },
+                      "type": "object",
+                    },
+                    "lamp3D": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "lamp": {
+                          "pattern": "^[a-z][a-z0-9-]*$",
+                          "type": "string",
+                          "x-automata": {
+                            "label": "Lamp",
+                          },
+                        },
+                        "on": {
+                          "type": "boolean",
+                          "x-automata": {
+                            "label": "On",
+                          },
+                        },
+                      },
+                      "type": "object",
+                    },
+                    "lightArea3D": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "lighting": {
+                          "pattern": "^[a-z][a-z0-9-]*$",
+                          "type": "string",
+                          "x-automata": {
+                            "label": "Lighting",
+                          },
+                        },
+                        "priority": {
+                          "type": "number",
+                          "x-automata": {
+                            "label": "Priority",
+                            "unitless": "The highest one wins",
+                          },
+                        },
+                      },
+                      "type": "object",
+                    },
+                    "material3D": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "material": {
+                          "pattern": "^[a-z][a-z0-9-]*$",
+                          "type": "string",
+                          "x-automata": {
+                            "label": "Material",
+                          },
+                        },
+                      },
+                      "type": "object",
+                    },
+                    "region3D": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "layer": {
+                          "minLength": 1,
+                          "type": "string",
+                          "x-automata": {
+                            "label": "Layer",
+                          },
+                        },
+                        "mask": {
+                          "items": {
+                            "minLength": 1,
+                            "type": "string",
+                          },
+                          "type": "array",
+                          "x-automata": {
+                            "label": "Meets layers",
+                          },
+                        },
+                      },
+                      "type": "object",
+                    },
+                    "start3D": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "minLength": 1,
+                          "type": "string",
+                          "x-automata": {
+                            "label": "Name",
+                          },
+                        },
+                      },
+                      "type": "object",
+                    },
+                  },
+                  "type": "object",
+                },
+                "model": {
+                  "pattern": "^[a-z][a-z0-9-]*(\\/[a-z][a-z0-9-]*)?$",
+                  "type": "string",
+                  "x-automata": {
+                    "label": "Model",
+                    "reference": "model3D",
+                  },
+                },
+                "position3D": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "x": {
+                      "type": "number",
+                    },
+                    "y": {
+                      "type": "number",
+                    },
+                    "z": {
+                      "type": "number",
+                    },
+                  },
+                  "type": "object",
+                  "x-automata": {
+                    "control": "vector3D",
+                    "label": "Position",
+                    "unit": "metre",
+                  },
+                },
+                "rotation3D": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "w": {
+                      "type": "number",
+                    },
+                    "x": {
+                      "type": "number",
+                    },
+                    "y": {
+                      "type": "number",
+                    },
+                    "z": {
+                      "type": "number",
+                    },
+                  },
+                  "required": [
+                    "x",
+                    "y",
+                    "z",
+                    "w",
+                  ],
+                  "type": "object",
+                  "x-automata": {
+                    "control": "rotation3D",
+                    "label": "Rotation",
+                    "unitless": "A quaternion of length 1",
+                  },
+                },
+                "scale3D": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "x": {
+                      "type": "number",
+                    },
+                    "y": {
+                      "type": "number",
+                    },
+                    "z": {
+                      "type": "number",
+                    },
+                  },
+                  "type": "object",
+                  "x-automata": {
+                    "control": "vector3D",
+                    "label": "Scale",
+                    "unitless": "Times its own size",
+                  },
+                },
+                "surface": {
+                  "enum": [
+                    "mesh",
+                    "splat",
+                  ],
+                  "type": "string",
+                  "x-automata": {
+                    "label": "Surface",
+                  },
+                },
+                "tags": {
+                  "items": {
+                    "type": "string",
+                  },
+                  "type": "array",
+                  "x-automata": {
+                    "label": "Tags",
+                  },
+                },
+                "visible": {
+                  "type": "boolean",
+                  "x-automata": {
+                    "label": "Visible",
+                  },
+                },
+              },
+              "type": "object",
+            },
+            "propertyNames": {
+              "type": "string",
+            },
+            "type": "object",
+          },
+          "parent": {
+            "pattern": "^[a-z][a-z0-9-]*$",
+            "type": "string",
+            "x-automata": {
+              "label": "Parent",
+            },
+          },
+          "position3D": {
+            "additionalProperties": false,
+            "default": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+            },
+            "properties": {
+              "x": {
+                "type": "number",
+              },
+              "y": {
+                "type": "number",
+              },
+              "z": {
+                "type": "number",
+              },
+            },
+            "required": [
+              "x",
+              "y",
+              "z",
+            ],
+            "type": "object",
+            "x-automata": {
+              "control": "vector3D",
+              "label": "Position",
+              "unit": "metre",
+            },
+          },
+          "prefab": {
+            "pattern": "^[a-z][a-z0-9-]*$",
+            "type": "string",
+            "x-automata": {
+              "label": "Prefab",
+            },
+          },
+          "region": {
+            "oneOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "shape": {
+                    "const": "box",
+                    "type": "string",
+                    "x-automata": {
+                      "label": "Shape",
+                    },
+                  },
+                  "size3D": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "x": {
+                        "type": "number",
+                      },
+                      "y": {
+                        "type": "number",
+                      },
+                      "z": {
+                        "type": "number",
+                      },
+                    },
+                    "required": [
+                      "x",
+                      "y",
+                      "z",
+                    ],
+                    "type": "object",
+                    "x-automata": {
+                      "control": "vector3D",
+                      "label": "Size",
+                      "unit": "metre",
+                    },
+                  },
+                },
+                "required": [
+                  "shape",
+                  "size3D",
+                ],
+                "type": "object",
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "radius": {
+                    "exclusiveMinimum": 0,
+                    "type": "number",
+                    "x-automata": {
+                      "label": "Radius",
+                      "unit": "metre",
+                    },
+                  },
+                  "shape": {
+                    "const": "sphere",
+                    "type": "string",
+                    "x-automata": {
+                      "label": "Shape",
+                    },
+                  },
+                },
+                "required": [
+                  "shape",
+                  "radius",
+                ],
+                "type": "object",
+              },
+            ],
+          },
+          "rotation3D": {
+            "additionalProperties": false,
+            "default": {
+              "w": 1,
+              "x": 0,
+              "y": 0,
+              "z": 0,
+            },
+            "properties": {
+              "w": {
+                "type": "number",
+              },
+              "x": {
+                "type": "number",
+              },
+              "y": {
+                "type": "number",
+              },
+              "z": {
+                "type": "number",
+              },
+            },
+            "required": [
+              "x",
+              "y",
+              "z",
+              "w",
+            ],
+            "type": "object",
+            "x-automata": {
+              "control": "rotation3D",
+              "label": "Rotation",
+              "unitless": "A quaternion of length 1",
+            },
+          },
+          "scale3D": {
+            "additionalProperties": false,
+            "default": {
+              "x": 1,
+              "y": 1,
+              "z": 1,
+            },
+            "properties": {
+              "x": {
+                "type": "number",
+              },
+              "y": {
+                "type": "number",
+              },
+              "z": {
+                "type": "number",
+              },
+            },
+            "required": [
+              "x",
+              "y",
+              "z",
+            ],
+            "type": "object",
+            "x-automata": {
+              "control": "vector3D",
+              "label": "Scale",
+              "unitless": "Times its own size",
+            },
+          },
+          "surface": {
+            "enum": [
+              "mesh",
+              "splat",
+            ],
+            "type": "string",
+            "x-automata": {
+              "label": "Surface",
+            },
+          },
+          "tags": {
+            "default": [],
+            "items": {
+              "type": "string",
+            },
+            "type": "array",
+            "x-automata": {
+              "label": "Tags",
+            },
+          },
+          "visible": {
+            "default": true,
+            "type": "boolean",
+            "x-automata": {
+              "label": "Visible",
+            },
+          },
+        },
+        "required": [
+          "id",
+        ],
+        "type": "object",
+      },
+      "type": "array",
+    },
+    "uid": {
+      "pattern": "^uid:\\/\\/[0-9a-f][0-9a-v]{12}$",
+      "type": "string",
+      "x-automata": {
+        "control": "hidden",
+        "label": "Lasting name",
+      },
+    },
+  },
+  "required": [
+    "format",
+    "id",
+    "kind",
+    "objects",
+  ],
+  "type": "object",
+}
+`;

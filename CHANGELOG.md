@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### A-17b · Prefabs, per-field overrides and environment links
+
+- Share a `prefab3D` file across scenes. Override one field, see which fields still follow the prefab and undo an edit across both files.
+- Link a portal to an environment, sector and portal. `automata check` reports a broken destination on the line that names it. Crossing environments is still unavailable.
+
+<!-- Public API: 8bb940f96fea9530d3a93dbe2bf8e3b7dbff53013912ef2916f326210e70b374 -->
+
 ### A-17a · Props, sounds and blueprint3D kits
 
 - Describe a model, material slots, a collider and sockets in a `prop3D` file. A `sound` file links a recording to gain, pitch spread, distance, bus and loop settings.

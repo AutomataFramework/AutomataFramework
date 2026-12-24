@@ -37,7 +37,7 @@ const manifest = {
   assets: [],
 }
 
-for (const name of ['prop3D', 'sound', 'blueprint3D']) {
+for (const name of ['prop3D', 'sound', 'blueprint3D', 'prefab3D']) {
   const kind = kindOf(name)
   test(name + ' upgrades once to the canonical public example', () => {
     const { uid, id, ...rest } = JSON.parse(example(name))

@@ -28,7 +28,11 @@ export function physicsProblems3D(
     let source = scene.objects[index]!
     for (const name of parts) {
       const prefab = source.prefab!
-      const list = scene.prefabs![prefab]!.objects
+      const list = scene.prefabs?.[prefab]?.objects
+      if (!list) {
+        base = base.concat('prefab')
+        break
+      }
       const at = list.findIndex((object) => object.id === name)
       base = ['prefabs', prefab, 'objects', at]
       source = list[at]!

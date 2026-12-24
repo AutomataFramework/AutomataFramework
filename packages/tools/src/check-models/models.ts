@@ -44,7 +44,7 @@ export async function modelProblems(cwd: string, value: Manifest, lineOf: (path:
           fix: `Add ${name} to dependencies in package.json.`,
         })
   }
-  const files = ['scene3D', 'prop3D', 'blueprint3D', 'figure3D', 'pose3D', 'clip3D']
+  const files = ['scene3D', 'prefab3D', 'prop3D', 'blueprint3D', 'figure3D', 'pose3D', 'clip3D']
     .map((kind) => ({ kind, index: entries.findIndex((entry) => entry?.kind === kind) }))
     .filter(({ index }) => index >= 0)
   if (!files.length && !models) return problems
@@ -108,15 +108,16 @@ export async function scenesFor(cwd: string, request?: BakeRequest) {
     ...(worlds?.worldLinks3D ?? []),
   ]
   if (reader?.effectCheck3D) checks.push(reader.effectCheck3D)
-  if (reader && (physics || worlds || reader.cameraComponents3D || reader.effectComponents3D))
-    kinds.scene3D = reader.sceneKind3D({
-      components: {
-        ...physics?.physicsComponents3D,
-        ...worlds?.worldComponents3D,
-        ...reader.effectComponents3D,
-        ...reader.cameraComponents3D,
-      },
-    })
+  if (reader && (physics || worlds || reader.cameraComponents3D || reader.effectComponents3D)) {
+    const components = {
+      ...physics?.physicsComponents3D,
+      ...worlds?.worldComponents3D,
+      ...reader.effectComponents3D,
+      ...reader.cameraComponents3D,
+    }
+    kinds.scene3D = reader.sceneKind3D({ components })
+    if (reader.prefabKind3D) kinds.prefab3D = reader.prefabKind3D({ components })
+  }
   const texts = new Map<string, string>()
   return {
     kinds,
@@ -140,8 +141,11 @@ export async function scenesFor(cwd: string, request?: BakeRequest) {
       // Link checks annotate local copies with source lines. The content snapshot stays frozen.
       const files = { ...content.files }
       for (const entry of content.manifest.content) {
-        const matching = checks.filter((check) => check.kind === entry.kind)
-        if (reader?.effectCheck3D && entry.kind === reader.sceneCheck3D.kind) matching.push(reader.effectCheck3D)
+        const matching = checks.filter(
+          (check) => check.kind === entry.kind || (entry.kind === 'prefab3D' && check.kind === 'scene3D'),
+        )
+        if (reader?.effectCheck3D && (entry.kind === reader.sceneCheck3D.kind || entry.kind === 'prefab3D'))
+          matching.push(reader.effectCheck3D)
         if (!matching.length) continue
         const parsed = parseJson(texts.get(entry.path) ?? '')
         if (!parsed.ok) continue
@@ -151,7 +155,7 @@ export async function scenesFor(cwd: string, request?: BakeRequest) {
         if (physics && reader && entry.kind === reader.sceneCheck3D.kind) {
           let resolved: unknown
           try {
-            resolved = reader.resolveScene3D(scene)
+            resolved = reader.resolveScene3D(scene, undefined, files)
           } catch {
             continue
           }

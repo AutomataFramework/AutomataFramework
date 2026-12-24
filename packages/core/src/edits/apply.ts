@@ -1,5 +1,6 @@
 import type { ContentPath } from '../fields/field.ts'
 import type { Json } from '../lib/json.ts'
+import { instanceEdit } from './instance.ts'
 import { contentKey } from './key.ts'
 import { type Item, isId, isItem, isNumbers, itemsOf, keyOf, sameJson, valueAt, withValue } from './place.ts'
 import type { Applied, AtomicOp, Conflict, ContentFiles } from './types.ts'
@@ -104,7 +105,7 @@ function setCells(value: Json, op: OpOf<'setCells'>): Change {
 function changeValue(value: Json, op: Exclude<AtomicOp, FileOp>): Change {
   switch (op.op) {
     case 'set':
-      return set(value, op)
+      return set(value, instanceEdit(value, op))
     case 'insert':
       return insert(value, op)
     case 'remove':

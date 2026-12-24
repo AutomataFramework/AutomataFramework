@@ -35,7 +35,8 @@ function routes({ id: world, sectors, portals, map }: Environment3D) {
             ...(portal.door ? { blocker: portal.id } : {}),
           }
         }
-        return [edge(portal.from, true), edge(portal.to, false)]
+        const entrance = edge(portal.from, true)
+        return typeof portal.to === 'string' ? [entrance, edge(portal.to, false)] : [entrance]
       }),
     },
   })

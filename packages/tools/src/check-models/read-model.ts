@@ -18,7 +18,8 @@ export const schemaOf = (kind: KindMap[string]) => ('safeParse' in kind ? kind :
 type Reader = (asset: Manifest['assets'][number], bytes: Uint8Array) => Result<unknown>
 export type SceneModule = {
   sceneKind3D(options: { components: Record<string, ZodType> }): KindMap[string]
-  resolveScene3D(scene: unknown): unknown
+  prefabKind3D?(options: { components: Record<string, ZodType> }): KindMap[string]
+  resolveScene3D(scene: unknown, state?: undefined, files?: Content['files']): unknown
   readModel3D: Reader
   sceneKinds3D: KindMap
   effectKinds3D?: KindMap

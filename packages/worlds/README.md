@@ -11,3 +11,19 @@ A map plane has an `origin3D` and a positive `scale` in map units per world unit
 `toMap2D` projects x and z. `fromMap2D` and `mapPlace3D` ask for ground downward from the origin's height
 and return null when there is no hit within reach. Place the origin above the terrain.
 `updateMap3D` and `pinMap3D` share the map's discovery flags and pin slots.
+
+## Link two environments
+
+In an `environment3D` portal, keep `from` as a local sector id. Use `to: 'yard'` for another sector in
+the same environment. To name an arrival in another file, write the destination like this.
+
+```json
+{
+  "environment": "port",
+  "sector": "dock",
+  "portal": "gate"
+}
+```
+
+List both environments in `automata.json`. Run `automata check` to verify that the gate touches the dock
+in the port. The local route ends at the departing portal. The game does not load another environment yet.

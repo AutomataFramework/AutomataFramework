@@ -1,6 +1,6 @@
 import { type ContentKind, type DeepReadonly, type Vector3D, closestNames } from '@automataframework/core'
 import { type ResolvedScene3D, resolveScene3D } from '../scene/resolve.ts'
-import { type Scene3D, sceneKinds3D } from '../scene/schema.ts'
+import { type Prefab3D, type Scene3D, sceneKinds3D } from '../scene/schema.ts'
 
 /** A file that says which things a 3D place holds, and where they stand. */
 export const scene3D: ContentKind<Scene3D> = sceneKinds3D.scene3D
@@ -30,6 +30,12 @@ export function worldPlace3D({ parent, position3D, world }: Object3D): Vector3D 
 }
 
 /** Where the file puts a thing. An unknown name throws and lists the closest ones. */
-export function placeOf3D(scene: DeepReadonly<Scene3D>, path: string): Vector3D {
-  return worldPlace3D(objectOf3D(scene.id, resolveScene3D(scene as Scene3D), path))
+export function placeOf3D(
+  scene: DeepReadonly<Scene3D>,
+  path: string,
+  prefabs?: DeepReadonly<Record<string, Prefab3D>>,
+): Vector3D {
+  return worldPlace3D(
+    objectOf3D(scene.id, resolveScene3D(scene as Scene3D, undefined, prefabs as Record<string, Prefab3D>), path),
+  )
 }

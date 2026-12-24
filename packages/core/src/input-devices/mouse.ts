@@ -14,7 +14,12 @@ const scrollPress = 2
 const clicks: Record<number, string> = { 0: 'click:left', 1: 'click:middle', 2: 'click:right' }
 const share = (n: number): number => clamp(n / 40, -1, 1)
 const pixels = (event: WheelEvent): number => (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 400 : 1)
-export function listenToMouse(bindings: () => Record<string, string[]>, env: MouseEnv, onUse: () => void) {
+export function listenToMouse(
+  bindings: () => Record<string, string[]>,
+  env: MouseEnv,
+  onUse: () => void,
+  onClick: (id: string, down: boolean) => void,
+) {
   const bound = () => Object.values(bindings()).flat()
   const amounts = new Map<string, Vector>()
   function nudge(key: string, [across, down]: Vector) {
@@ -60,7 +65,6 @@ export function listenToMouse(bindings: () => Record<string, string[]>, env: Mou
       }
   }
   const takesWheel = (): boolean => bound().some((id) => id.startsWith('scroll') || id.startsWith('pinch'))
-  const pending = new Set<string>()
   const fromButton = new Map<number, string>()
   let x = 0,
     y = 0,
@@ -78,14 +82,20 @@ export function listenToMouse(bindings: () => Record<string, string[]>, env: Mou
     const id = e.button === 0 && e.ctrlKey ? 'click:right' : clicks[e.button]
     if (id === undefined) return
     fromButton.set(e.button, id)
-    pending.add(id)
+    onClick(id, true)
     onUse()
+  }
+  function letGo(button: number) {
+    const id = fromButton.get(button)
+    fromButton.delete(button)
+    // Control with a left click and a right click are the same input, and one can outlast the other.
+    if (id !== undefined && ![...fromButton.values()].includes(id)) onClick(id, false)
   }
   const onUp = (event: Event): void => {
     const e = event as PointerEvent
     if (event.type === 'blur' || drag?.pointerId === e.pointerId) drag = undefined
-    if (event.type === 'blur') fromButton.clear()
-    else if (e.pointerType === 'mouse' && event.type !== 'lostpointercapture') fromButton.delete(e.button)
+    if (event.type === 'blur') for (const button of fromButton.keys()) letGo(button)
+    else if (e.pointerType === 'mouse' && event.type !== 'lostpointercapture') letGo(e.button)
   }
   const onWheel = (event: Event): void => {
     const e = event as WheelEvent
@@ -128,7 +138,7 @@ export function listenToMouse(bindings: () => Record<string, string[]>, env: Mou
       const travel = mouse ? amounts.get(action) : undefined
       return gesture && travel ? [gesture[0] + travel[0], gesture[1] + travel[1]] : (gesture ?? travel)
     },
-    down: (id: string): boolean => [...fromButton.values()].includes(id) || pending.has(id) || ways[id]?.() === true,
+    scrolled: (id: string): boolean => ways[id]?.() === true,
     scroll(stickAxis: 'horizontal' | 'vertical' | undefined): Vector | undefined {
       if (stickAxis === 'horizontal') return Math.abs(x) > scrollPress ? [share(x), 0] : undefined
       if (stickAxis === 'vertical') return Math.abs(y) > scrollPress ? [0, share(y)] : undefined
@@ -136,7 +146,6 @@ export function listenToMouse(bindings: () => Record<string, string[]>, env: Mou
     },
     next(): void {
       amounts.clear()
-      pending.clear()
       x = y = pinch = 0
     },
     stop(): void {

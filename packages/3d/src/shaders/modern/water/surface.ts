@@ -1,0 +1,108 @@
+import {
+  Fn,
+  If,
+  cos,
+  distance,
+  dot,
+  exp,
+  float,
+  ivec2,
+  mix,
+  normalize,
+  reflect,
+  screenUV,
+  sin,
+  smoothstep,
+  textureLoad,
+  vec2,
+  vec3,
+  vec4,
+} from 'three/tsl'
+import type { ShaderContext, ShaderSource } from '@automataframework/core/render'
+import type { Pair, Triple } from '../../shared/records.ts'
+import { filmInput, frame, heightFog, imageAt, pictures, pixelAt, sizeOf, worldPosition } from '../frame/frame.ts'
+import { shadowData, shadowInputs } from '../shadow/filter.ts'
+import { displacement, waterLight } from './waves.ts'
+
+function intersection({ input, choice }: ShaderContext) {
+  const film = frame(input),
+    eye = film(7).xyz
+  const ray = worldPosition(film, screenUV, float(0.5)).sub(eye)
+  const level = film(7).w,
+    bounds = film(12)
+  const flat = eye.add(ray.mul(level.sub(eye.y).div(ray.y)))
+  const waves = (place: Pair) => displacement(film, place, Number(choice.parameters.waves))
+  const source = flat.xz.sub(waves(flat.xz).xz)
+  const wave = waves(source).toVar()
+  const edge = (p: Triple) => p.xz.sub(bounds.xy).min(bounds.zw.sub(p.xz))
+  const shore = edge(flat)
+  const fade = smoothstep(-0.045, 0.26, shore.x.min(shore.y))
+  const point = eye.add(ray.mul(level.add(wave.y.mul(fade)).sub(eye.y).div(ray.y)))
+  const floor = worldPosition(film, screenUV, pixelAt(imageAt(input, 'depth')).r)
+  const inside = shore.x
+    .min(shore.y)
+    .greaterThanEqual(-0.3)
+    .and(edge(point).x.min(edge(point).y).greaterThanEqual(-0.09))
+  const visible = film(13)
+    .w.notEqual(0)
+    .and(ray.y.lessThan(-0.00001))
+    .and(inside)
+    .and(floor.y.lessThanEqual(point.y))
+    .and(eye.y.greaterThan(point.y))
+  const slope = vec2(waves(source.add(vec2(0.012, 0))).y, waves(source.add(vec2(0, 0.012))).y).sub(wave.y)
+  const normal = normalize(vec3(slope.x.mul(fade).negate(), 0.012, slope.y.mul(fade).negate()))
+  const thickness = distance(eye, floor).sub(distance(eye, point)).min(film(13).z)
+  return { film, eye, point, ray, wave, normal, thickness, visible }
+}
+
+type Hit = ReturnType<typeof intersection>
+function bottomColour({ input, choice }: ShaderContext, { normal, thickness, film, point, wave }: Hit, sun: Triple) {
+  const depth = imageAt(input, 'depth')
+  const uv = screenUV.add(normal.xz.mul(thickness.mul(0.22).min(0.06))).clamp(0, 1)
+  const size = sizeOf(depth)
+  const pixel = ivec2(uv.mul(size).min(size.sub(1)))
+  const behind = worldPosition(film, uv, textureLoad(depth, pixel).r)
+  const bottom = imageAt(input).sample(behind.y.lessThan(point.y).select(uv, screenUV)).level(float(0)).rgb
+  if (!choice.features.includes('CAUSTICS')) return bottom
+  const cell = behind.xz.mul(17).add(wave.xz.mul(28)).add(film(4).y)
+  const focus = sin(cell.x.add(sin(cell.y)))
+    .add(cos(cell.y.add(sin(cell.x).mul(0.4))))
+    .abs()
+  return bottom.add(sun.mul(vec3(0.36, 0.94, 0.83)).mul(exp(focus.mul(-12).sub(thickness.mul(2)))))
+}
+function shadeWater(context: ShaderContext, hit: Hit) {
+  const { eye, film, point, ray, normal, thickness } = hit
+  const data = shadowData(context.input)
+  const { sun, diffuse } = waterLight(data, point)
+  const bottom = bottomColour(context, hit, sun)
+  const foam = smoothstep(
+    0.025,
+    0.12,
+    thickness.add(sin(point.x.mul(54).add(point.z.mul(40)).add(film(4).y)).mul(0.016)),
+  ).oneMinus()
+  const fresnel = dot(normal, normalize(ray.negate())).clamp(0, 1).oneMinus().pow(5).mul(0.85).add(0.025)
+  const absorption = exp(thickness.mul(-5)).oneMinus()
+  const tint = mix(vec3(0.09, 0.57, 0.53), vec3(0.005, 0.09, 0.18), absorption)
+  const colour = mix(bottom, tint.mul(diffuse), absorption)
+  const gleam = dot(reflect(normalize(ray), normal), data.lights(0).xyz)
+    .max(0)
+    .pow(68)
+  const water = mix(colour, vec3(0.46, 0.71, 0.94).mul(diffuse), fresnel).add(sun.mul(gleam).mul(5))
+  return heightFog(film, mix(water, diffuse.mul(0.92), foam), eye, point)
+}
+export const modernWater: ShaderSource = {
+  name: 'modern clear and water',
+  features: ['CAUSTICS'],
+  parameters: [{ name: 'waves', type: 'u32', default: 4 }],
+  inputs: [filmInput, ...shadowInputs, ...pictures('image'), { name: 'depth', type: 'depth' }],
+  build: (context) => ({
+    colour: Fn(() => {
+      const original = pixelAt(imageAt(context.input)).toVar()
+      const hit = intersection(context)
+      If(hit.visible, () => {
+        original.assign(vec4(shadeWater(context, hit), 1))
+      })
+      return original
+    })(),
+  }),
+}

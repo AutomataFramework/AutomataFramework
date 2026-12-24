@@ -1,0 +1,127 @@
+import {
+  Fn,
+  If,
+  Loop,
+  acos,
+  cos,
+  cross,
+  distance,
+  dot,
+  exp,
+  float,
+  int,
+  ivec2,
+  length,
+  mix,
+  normalize,
+  screenCoordinate,
+  screenUV,
+  sin,
+  smoothstep,
+  textureLoad,
+  vec2,
+  vec4,
+} from 'three/tsl'
+import type { TextureNode } from 'three/webgpu'
+import type { ShaderSource } from '@automataframework/core/render'
+import type { Rows, Pair, Scalar, Triple } from '../../shared/records.ts'
+import { filmInput, frame, imageAt, pictures, pixelAt, sizeOf, worldPosition } from '../frame/frame.ts'
+
+type Plane = { film: Rows; depth: TextureNode; size: Pair; centre: Pair; point: Triple; view: Triple; radius: Scalar }
+
+function horizon(plane: Plane, dir: Pair, side: Scalar) {
+  const { film, depth, size, centre, point, view, radius } = plane
+  const highest = float(-1).toVar()
+  Loop({ start: int(1), end: int(5) }, ({ i: tap }) => {
+    const fraction = float(tap.mul(tap)).div(16)
+    const uv = centre.add(dir.mul(side.mul(fraction).mul(radius)))
+    If(uv.x.min(uv.y).greaterThan(0).and(uv.x.max(uv.y).lessThan(1)), () => {
+      const pixel = ivec2(uv.mul(size))
+      const position = worldPosition(film, vec2(pixel).add(0.5).div(size), textureLoad(depth, pixel).r)
+      const delta = position.sub(point)
+      const range = length(delta)
+      const rise = dot(delta, view)
+      If(range.greaterThan(0.002).and(rise.abs().lessThan(0.68)), () => {
+        const fade = smoothstep(0.16, 0.68, range).max(smoothstep(0.42, 1.1, fraction))
+        highest.assign(highest.max(mix(rise.div(range), -1, fade)))
+      })
+    })
+  })
+  return acos(highest.clamp(-1, 1))
+}
+function integrate(plane: Plane, z: Scalar, normal: Triple) {
+  const { film, centre, view, point, size } = plane
+  const visibility = float(0).toVar()
+  const rotation = dot(screenCoordinate.xy.floor(), vec2(0.75487767, 0.56984029)).fract()
+  Loop(3, ({ i }) => {
+    const angle = float(i).add(rotation).mul(1.04719755)
+    const dir = vec2(cos(angle), sin(angle)).div(size).toVar()
+    const axis = normalize(cross(view, worldPosition(film, centre.add(dir), z).sub(point)))
+    const tangent = cross(axis, view)
+    const projected = normal.sub(axis.mul(dot(axis, normal)))
+    const magnitude = length(projected).max(0.0001)
+    const cosine = dot(projected, view).div(magnitude).clamp(-1, 1)
+    const tilt = dot(projected, tangent).sign().mul(acos(cosine))
+    for (const side of [-1, 1]) {
+      const h = horizon(plane, dir, float(side)).min(tilt.mul(side).add(1.570796)).mul(side)
+      visibility.addAssign(magnitude.mul(cosine.add(h.mul(2).mul(sin(tilt))).sub(cos(h.mul(2).sub(tilt)))).mul(0.25))
+    }
+  })
+  return visibility.div(3).clamp(0, 1)
+}
+export const modernOcclusion: ShaderSource = {
+  name: 'modern ambient occlusion',
+  features: [],
+  parameters: [],
+  inputs: [filmInput, ...pictures('normals'), { name: 'depth', type: 'depth' }],
+  build: ({ input }) => ({
+    colour: Fn(() => {
+      const film = frame(input),
+        depth = imageAt(input, 'depth'),
+        size = sizeOf(depth)
+      const coord = ivec2(screenUV.mul(size))
+      const z = textureLoad(depth, coord).r
+      const centre = vec2(coord).add(0.5).div(size)
+      const point = worldPosition(film, centre, z)
+      const surface = textureLoad(imageAt(input, 'normals'), coord)
+      const view = normalize(film(7).xyz.sub(point))
+      const range = distance(film(7).xyz, point)
+      const radius = size.y.mul(0.32).div(range).clamp(4, 64)
+      const result = vec4(1, 0, 0, 1).toVar()
+      If(z.lessThan(1), () => {
+        result.y.assign(range)
+        If(surface.w.notEqual(0), () => {
+          result.x.assign(
+            integrate({ film, depth, size, centre, point, view, radius }, z, normalize(surface.xyz.mul(2).sub(1))),
+          )
+        })
+      })
+      return result
+    })(),
+  }),
+}
+export const modernBlur: ShaderSource = {
+  name: 'modern blur',
+  features: ['VERTICAL'],
+  parameters: [],
+  inputs: pictures('image'),
+  build: ({ input, choice }) => ({
+    colour: Fn(() => {
+      const image = imageAt(input),
+        centre = pixelAt(image)
+      const sum = float(0).toVar(),
+        mass = float(0).toVar()
+      Loop(7, ({ i }) => {
+        const offset = i.sub(3)
+        const axis = choice.features.includes('VERTICAL') ? ivec2(0, offset) : ivec2(offset, 0)
+        const pixel = ivec2(screenCoordinate.xy.floor().add(vec2(axis)).clamp(vec2(0), sizeOf(image).sub(1)))
+        const sample = textureLoad(image, pixel)
+        const delta = sample.y.sub(centre.y).abs()
+        const weight = delta.lessThan(0.68).select(exp(float(offset.mul(offset)).mul(-0.24).sub(delta.mul(18))), 0)
+        sum.addAssign(weight.mul(sample.x))
+        mass.addAssign(weight)
+      })
+      return vec4(sum.div(mass), centre.y, 0, 1)
+    })(),
+  }),
+}

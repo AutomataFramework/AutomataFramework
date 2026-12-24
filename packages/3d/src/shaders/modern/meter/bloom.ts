@@ -1,0 +1,101 @@
+import {
+  Fn,
+  Loop,
+  dot,
+  exp2,
+  float,
+  ivec2,
+  textureLoad,
+  log2,
+  mix,
+  screenUV,
+  smoothstep,
+  vec2,
+  vec3,
+  vec4,
+} from 'three/tsl'
+import type { TextureNode } from 'three/webgpu'
+import { sharpen, tone, type ShaderSource } from '@automataframework/core/render'
+import type { Pair, Scalar, Triple } from '../../shared/records.ts'
+import { filmInput, filmRows, frame, imageAt, pictures, sizeOf } from '../frame/frame.ts'
+
+export const logLight = (rgb: Triple) => log2(dot(rgb, vec3(0.2126, 0.7152, 0.0722)).max(0.0001))
+export const exposure = (mean: Scalar) =>
+  exp2(
+    float(Math.log2(0.18 * 8))
+      .sub(mean.add(3))
+      .clamp(-2, 2),
+  )
+
+export const modernExposure: ShaderSource = {
+  name: 'modern exposure',
+  features: [],
+  parameters: [],
+  inputs: pictures('image'),
+  build: ({ input }) => ({
+    colour: Fn(() => {
+      const sum = float(0).toVar()
+      Loop(256, ({ i }) => {
+        const uv = vec2(float(i.mod(16)), float(i.div(16)))
+          .add(0.5)
+          .div(16)
+        sum.addAssign(logLight(imageAt(input).sample(uv).level(float(0)).rgb))
+      })
+      return vec4(exposure(sum.div(256)))
+    })(),
+  }),
+}
+
+function taps(image: TextureNode, uv: Pair) {
+  const step = vec2(1).div(sizeOf(image))
+  const at = (x: number, y: number) => image.sample(uv.add(step.mul(vec2(x, y)))).level(float(0)).rgb
+  return {
+    centre: at(0, 0).mul(4),
+    corners: (d: number) => at(-d, -d).add(at(d, -d)).add(at(-d, d)).add(at(d, d)),
+    sides: () => at(-1, 0).add(at(1, 0)).add(at(0, -1)).add(at(0, 1)),
+  }
+}
+export const downsample = (image: TextureNode, uv: Pair) => {
+  const { centre, corners } = taps(image, uv)
+  return centre.add(corners(1)).mul(0.125)
+}
+export const modernBloomDown: ShaderSource = {
+  name: 'modern bloom down',
+  features: ['PREFILTER'],
+  parameters: [{ name: 'limit', type: 'f32', default: 1.6 }],
+  inputs: pictures('image'),
+  build: ({ input, choice }) => ({
+    colour: Fn(() => {
+      const rgb = downsample(imageAt(input), screenUV).toVar()
+      if (!choice.features.includes('PREFILTER')) return vec4(rgb, 1)
+      const peak = rgb.r.max(rgb.g).max(rgb.b)
+      return vec4(rgb.mul(smoothstep(0.8, 1.65, peak)).div(peak.div(Number(choice.parameters.limit)).add(1)), 1)
+    })(),
+  }),
+}
+export const modernBloomUp: ShaderSource = {
+  name: 'modern bloom up',
+  features: [],
+  parameters: [],
+  inputs: pictures('image', 'detail'),
+  build({ input }) {
+    const { centre, corners, sides } = taps(imageAt(input), screenUV)
+    const glow = centre.add(corners(0.5).mul(2)).add(sides()).div(16)
+    return { colour: vec4(mix(imageAt(input, 'detail').sample(screenUV).level(float(0)).rgb, glow, 0.84), 1) }
+  },
+}
+export const modernComposite: ShaderSource = {
+  name: 'modern composite',
+  features: ['HISTOGRAM'],
+  parameters: [],
+  inputs: [filmInput, ...pictures('image', 'glow', 'meter')],
+  build({ input, choice }) {
+    const film = frame(input)
+    // The resolved exposure is word 64, viewed as a float in the meter texture.
+    const offset = choice.features.includes('HISTOGRAM') ? 64 : 0
+    const light = textureLoad(imageAt(input, 'meter'), ivec2(offset, 0)).r
+    const detail = sharpen(imageAt(input), film(4).z, screenUV)
+    const radiance = detail.add(imageAt(input, 'glow').sample(screenUV).level(float(0)).rgb.mul(film(14).w))
+    return { colour: vec4(tone(filmRows(input), radiance.mul(film(4).w.greaterThan(0).select(1, light)), screenUV), 1) }
+  },
+}

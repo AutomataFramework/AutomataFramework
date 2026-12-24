@@ -28,16 +28,19 @@ export const quoted = (name: string): string[] => [`'${name}'`, `"${name}"`, `\`
  * with its lines. A folder named like a code file is left out.
  */
 export function codeFiles(cwd: string): CodeFile[] {
-  if (!existsSync(join(cwd, gameFile))) return []
+  if (!existsSync(join(cwd, 'src'))) return []
   const others = readdirSync(join(cwd, 'src'), { recursive: true, encoding: 'utf8' })
     .map((name) =>
       relative(cwd, join(cwd, 'src', name))
         .split('\\')
         .join('/'),
     )
-    .filter((name) => /\.(ts|js|mts|mjs)$/.test(name) && name !== gameFile && statSync(join(cwd, name)).isFile())
+    .filter((name) => /\.([mc]?[tj]sx?|svelte)$/.test(name) && name !== gameFile && statSync(join(cwd, name)).isFile())
     .toSorted()
-  return [gameFile, ...others].map((name) => ({ file: name, lines: readFileSync(join(cwd, name), 'utf8').split('\n') }))
+  return (existsSync(join(cwd, gameFile)) ? [gameFile, ...others] : others).map((name) => ({
+    file: name,
+    lines: readFileSync(join(cwd, name), 'utf8').split('\n'),
+  }))
 }
 
 /** Where the code first writes this name as text. */

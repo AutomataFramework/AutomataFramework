@@ -214,7 +214,7 @@ for (const [extension, file, change] of [
       size: [1, 1],
       languages: ['en'],
       start: 'play',
-      assets: [],
+      assets: [{ id: 'shell', kind: 'image', path: 'shell.png' }],
       extensions: [extension.name],
       content: [{ id: file.id, kind: file.kind, path: 'one.json' }],
     }

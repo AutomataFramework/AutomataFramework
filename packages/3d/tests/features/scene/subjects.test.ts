@@ -27,7 +27,7 @@ const manifest = {
   languages: ['en'],
   start: 'play',
   content: [{ id: 'courtyard', kind: 'scene3D', path: 'content/courtyard.json' }],
-  assets: [],
+  assets: [{ id: 'crate', kind: 'model3D', path: 'crate.glb' }],
 }
 async function running(scene = 'courtyard', file: Uint8Array = new Uint8Array(courtyard)) {
   const read = async (path: string) =>

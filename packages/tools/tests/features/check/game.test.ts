@@ -25,6 +25,7 @@ function withRule(dir: string, trigger: string, extra: Record<string, unknown>[]
   const manifest = JSON.parse(readFileSync(path, 'utf8'))
   // oxlint-disable-next-line no-thenable -- a rule’s "then" is an action list, never a function
   const rule = { id: 'gate', trigger, when: [], then: [{ type: 'addItem', name: 'key' }] }
+  writeFileSync(join(dir, 'public/bag.png'), new Uint8Array([1]))
   manifest.assets.push({ id: 'bag', kind: 'image', path: 'bag.png' })
   const files = [{ id: 'garden', kind: 'rules', rules: [rule] }, ...extra]
   for (const file of files) {

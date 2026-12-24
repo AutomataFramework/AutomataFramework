@@ -1,65 +1,7 @@
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import {
-  type ContentFiles,
-  type Json,
-  type ProjectKinds,
-  canonicalFiles,
-  canonicalize,
-  coreKinds,
-  kindOf,
-  parseJson,
-  projectKinds,
-  schemaFromJson,
-  writeContent,
-} from '@automataframework/core'
-import type { KindMap } from '../check-models/read-model.ts'
-import { fileOf, messageFiles } from '../check-words/message-files.ts'
-import { gameTexts } from '../export/standard-form.ts'
-
-/** Where the file with this key is. The words, extensions and saved states of a game lie beside `public/`. */
-export const diskPath = (key: string): string =>
-  /^(messages|extensions|tests\/states)\//.test(key) ? key : 'public/' + key
-
-/** The game's files in their one form and newest format, and the kinds to check an edit with. */
-export type Project = { files: ContentFiles; kinds: ProjectKinds }
-
-function parsed(text: string | undefined): Json | undefined {
-  const read = parseJson(text ?? '')
-  return read.ok ? (read.value as Json) : undefined
-}
-
-/**
- * Reads the files that `automata.json` lists, the words and the notes for translators. A file that cannot be read is
- * left out, so no edit hits it.
- */
-export function readProject(cwd: string, known: KindMap): Project {
-  const { texts } = gameTexts(cwd)
-  const newest = { ...texts, ...canonicalFiles(texts, known) }
-  const manifest = parsed(newest['automata.json']) as { kinds?: Record<string, string> } | undefined
-  const own = Object.entries(manifest?.kinds ?? {}).flatMap(([name, path]) => {
-    const shape = parsed(texts[path])
-    delete newest[path] // The shape of a kind is not content of that kind.
-    try {
-      schemaFromJson(shape as object)
-      return [[name, shape as object]]
-    } catch {
-      return []
-    }
-  })
-  const kinds = projectKinds(known, Object.fromEntries(own))
-  const files = new Map<string, Json>()
-  for (const [key, text] of Object.entries(newest)) {
-    const value = parsed(text)
-    if (value !== undefined) files.set(key, value)
-  }
-  for (const { area, name } of messageFiles(cwd).words) {
-    const key = fileOf(area, name)
-    const value = parsed(readFileSync(join(cwd, key), 'utf8'))
-    if (value !== undefined) files.set(key, canonicalize(coreKinds.messages, value))
-  }
-  return { files, kinds }
-}
+import { type ContentFiles, type Json, kindOf, writeContent } from '@automataframework/core'
+import { diskPath, type Project } from '../export/read-project.ts'
 
 /** A file on disk that an edit would write over without having read it. It is not listed, or it has a mistake. */
 export const unreadFile = (cwd: string, before: ContentFiles, after: ContentFiles): string | undefined =>
@@ -69,7 +11,12 @@ export const unreadFile = (cwd: string, before: ContentFiles, after: ContentFile
  * Writes the files that differ and names them. The manifest goes last of these, so it never lists a file that is not
  * there yet, and files that are gone go after it.
  */
-export function writeProject(cwd: string, { files, kinds }: Project, after: ContentFiles): string[] {
+export function writeProject(
+  cwd: string,
+  { files, kinds }: Project,
+  after: ContentFiles,
+  rewrite: ReadonlySet<string> = new Set(),
+): string[] {
   /** Nothing for a file whose kind is not known. An edit can remove such a file or give it a kind, and never keeps it. */
   function textOf(key: string, value: Json): string | undefined {
     const kind = kindOf(key, value, kinds)
@@ -77,7 +24,7 @@ export function writeProject(cwd: string, { files, kinds }: Project, after: Cont
   }
   const changed = [...new Set([...files.keys(), ...after.keys()])].filter((key) => {
     const [old, value] = [files.get(key), after.get(key)]
-    if (old === undefined || value === undefined) return true
+    if (rewrite.has(key) || old === undefined || value === undefined) return true
     return old !== value && textOf(key, old) !== textOf(key, value)
   })
   const order = (key: string) => (after.has(key) ? Number(key === 'automata.json') : 2)

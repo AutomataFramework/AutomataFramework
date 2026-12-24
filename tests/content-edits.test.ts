@@ -15,6 +15,10 @@ import {
   invertTransaction,
   projectKinds,
   rebase,
+  firstUid,
+  checkProject,
+  referenceGraph,
+  renameOps,
 } from '@automataframework/core'
 import { type Dice, forAll } from '../packages/core/tests/lib/property.ts'
 import { filesOf, kindOf } from './lib/content-files.ts'
@@ -208,3 +212,59 @@ test.each(Object.keys(contentKinds))('two people who edit one %s file keep both 
     expect(state).toEqual(newest)
   }, cases)
 })
+
+/** Build each registered kind with the real schemas of its targets. Translation keys identify languages and notes. */
+function linkedGame(name: string) {
+  const files = new Map<string, Json>()
+  const content: Json[] = []
+  const assets: Json[] = []
+  const add = (kind: string, id: string) => {
+    const uid = firstUid(kind, id)
+    const path = 'content/' + id + '.json'
+    if (!kinds.has(kind)) {
+      assets.push({ id, uid, kind, path: 'assets/' + id })
+      return
+    }
+    const sample = values.get(kind)![0]!
+    files.set(path, canonicalize(kinds.get(kind)!, { ...(sample as object), id, uid }))
+    content.push({ id, uid, kind, path })
+  }
+  const top = () =>
+    files.set(
+      'automata.json',
+      canonicalize(kinds.get('manifest')!, {
+        format: 2,
+        id: 'game',
+        uid: firstUid('manifest', 'game'),
+        name: 'Game',
+        size: [320, 180],
+        languages: ['en'],
+        start: 'play',
+        content,
+        assets,
+      }),
+    )
+  if (name !== 'manifest') add(name, 'original')
+  top()
+  for (;;) {
+    const missing = referenceGraph(files, kinds).edges.find((edge) => !edge.found)
+    if (!missing) break
+    if (files.has('content/' + missing.id + '.json')) throw Error('Conflicting sample id ' + missing.id)
+    add(missing.kind, missing.id)
+    top()
+  }
+  return files
+}
+
+test.each(Object.keys(contentKinds).filter((name) => !['messageNotes', 'messages'].includes(name)))(
+  'rename the id of a %s file and leave the project clean',
+  (name) => {
+    const files = linkedGame(name)
+    const graph = referenceGraph(files, kinds)
+    const plan = renameOps(files, graph, name, name === 'manifest' ? 'game' : 'original', 'renamed')
+    if (!plan.ok) throw Error(JSON.stringify(plan.problems))
+    const after = committed(files, plan.value).files
+    expect(referenceGraph(after, kinds).nodes.some((node) => node.kind === name && node.id === 'renamed')).toBe(true)
+    expect(checkProject(after, kinds)).toEqual([])
+  },
+)

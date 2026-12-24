@@ -112,6 +112,16 @@ export type { FieldAction, FieldControl, FieldMeta, FieldUnit, ContentPath, Cont
 export { envelope, recordId, fileUid, uniqueIds } from './fields/shapes.ts'
 export { byType, changeEach, changeFields, withIds, type FieldChange } from './fields/steps.ts'
 export { firstUid, newUid, type ResourceUID } from './fields/uid.ts'
+export type { Reference, ProjectView } from './kinds/kind.ts'
+export {
+  referenceGraph,
+  type ReferenceNode,
+  type ReferenceEdge,
+  type CodeMention,
+  type ReferenceGraph,
+} from './references/graph.ts'
+export { checkProject } from './project/check.ts'
+export { renameOps, repairOps, uidIndex, type UidIndex } from './project/repair.ts'
 export type { ContentProblem } from './kinds/problems.ts'
 export type { Extension, LinkCheck, Path, ListedFile, PlacedProblem } from './kinds/extensions.ts'
 export { addExtensionMessage, kindsOf, extensionProblems } from './kinds/extensions.ts'

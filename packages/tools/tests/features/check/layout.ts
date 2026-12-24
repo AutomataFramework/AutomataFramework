@@ -1,10 +1,6 @@
 import { jsonKeyRow, type Problem } from '@automataframework/core'
 
-// A game's files sit in three folders under `public/` (owner, 2026-12-02):
-// - `config/`: how the game is set up: its controls, the page around it and its look.
-// - `screens/`: what the player sees and moves between: screens, the flow between them and the HUD.
-// - `content/`: what the game is made of: levels, episodes, credits and every kind a game makes itself.
-
+// Default locations used by the starter and test game fixtures.
 export type Folder = 'config' | 'screens' | 'content'
 
 const configKinds = new Set([

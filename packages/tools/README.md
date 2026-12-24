@@ -14,6 +14,32 @@ is a changed line. `automata check` reports a file in another form with the firs
 its lasting name, and leaves files under `public/built/` to the command that made them. Commit the changed files. A
 second run changes nothing. A file with a mistake stays as it is until you fix it.
 
+### Find references and rename an id
+
+Run `npx automata check --graph` to see the ids, references and code mentions as JSON. In MCP use
+`check_game` with `{"graph": true}`. For example, try this in the starter game.
+
+```sh
+npx automata rename screen menu home
+npx automata check
+```
+
+This updates the menu screen, its filename, the flow and the manifest together. The MCP tool is
+`rename_content` with `kind`, `from` and `to`. If the command lists lines of code, review those lines and run it
+again with `--code-reviewed` (`codeReviewed: true` in MCP). It leaves source files alone. If saves hold the id,
+raise the game version and add a step that converts old saves.
+
+After a move or rename by hand, run `npx automata check` to see the affected files without changing them.
+For example, if you move `public/screens/menu.json` to `public/screens/main.json`, keep its id and uid.
+When exactly one unlisted file matches the uid and kind, `npx automata check --write` updates the path in
+the manifest. If you change the id instead, the command updates the references and checks for id conflicts.
+It also restores a changed uid, fills in missing ones and gives a copy its own identity. When both copies have
+rows, the earlier key keeps the original identity and references. For an unmatched row, restore the file or
+correct its path. The MCP result includes the undo ops for the repair. `automata link` stops before sign-in
+if two files share a uid.
+
+### Edit fields
+
 `automata edit` changes a few fields by naming them, and writes the same bytes as an edit by hand and `--write`. Give it
 the ops from [Editing content](../core/README.md#editing-content) as JSON, or the name of a file that holds them:
 

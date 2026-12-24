@@ -26,6 +26,7 @@ function check(fields: object, items = true, sequences = true) {
   manifest.extensions = ['talk', 'paths']
   if (sequences) manifest.extensions.push('sequences')
   if (items) manifest.extensions.push('items')
+  writeFileSync(join(cwd, 'public/bag.png'), new Uint8Array([1]))
   manifest.assets.push({ id: 'bag', kind: 'image', path: 'bag.png' })
   for (const file of [paths, dialogue, ...(items ? [pack] : []), { kind: 'sequence', id: 'board', ...fields }]) {
     const path = `content/${file.id}.json`

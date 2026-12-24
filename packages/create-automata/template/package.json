@@ -12,6 +12,7 @@
     "replay": "automata replay",
     "content": "automata content",
     "edit": "automata edit",
+    "rename": "automata rename",
     "shot": "automata shot",
     "smooth": "automata smooth",
     "link": "automata link"

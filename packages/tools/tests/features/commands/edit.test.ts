@@ -12,7 +12,8 @@ import {
   revertGroup,
   writeContent,
 } from '@automataframework/core'
-import { readProject, writeProject } from '../../../src/edit/folder.ts'
+import { writeProject } from '../../../src/edit/folder.ts'
+import { readProject } from '../../../src/export/read-project.ts'
 import { acceptHeld, readHeld } from '../../../src/edit/held.ts'
 import { gate } from '../../../src/export/check.ts'
 import { asWritten, mcp, templateGame } from '../../lib/tools.ts'

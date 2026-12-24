@@ -20,7 +20,7 @@ const area3D = z.discriminatedUnion('kind', [
   z.strictObject({ kind: type(['checkpoint']), sound: field(name, { label: 'Sound', reference: 'sound' }), fair }),
   z.strictObject({
     kind: type(['door']),
-    to: field(name, { label: 'Leads to' }),
+    to: field(name, { label: 'Leads to', reference: 'places' }),
     arrive: field(name, { label: 'Arrive at' }),
     fair,
   }),

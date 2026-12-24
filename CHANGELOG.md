@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### A-16 · Find references and rename content safely
+
+- `automata check --graph` lists references, missing targets and code mentions. Use `automata rename screen menu home` to rename the starter menu and update the flow together. Review any code mentions before passing `--code-reviewed`. Older games can add `"rename": "automata rename"` to their scripts.
+- Listed files can move outside their default folders. `automata check --write` repairs moves, hand-edited ids, copies and missing or changed uids. The MCP tools `check_game` and `rename_content` return undo ops for these edits.
+- Use `referenceGraph`, `checkProject`, `uidIndex`, `renameOps` and `repairOps` in a browser or in Node. The game and the checker read references from field metadata. Content kinds can supply `moreReferences` and `check`. The loader can call `inspect` after the files pass their schemas.
+
+<!-- Public API: 7753e3667eafb80df5a6cf99d444957613fa83490b7946888a7ced66d0ea3fce -->
+
 ### A-22 — Draw 2D games on the shared render owner
 
 - Keep using `module2D()` and the same drawing calls. The stage now uses the canvas’s render owner on WebGPU and WebGL2. It draws consecutive sprites from the same atlas together, preserving the order of sprites, shapes and words.

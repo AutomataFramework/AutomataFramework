@@ -113,7 +113,7 @@ test('a file with a mistake shows the card while the game plays on; fixed, the c
   page,
   live,
 }) => {
-  await openMarked(page, live)
+  const changes = await openMarked(page, live)
   await page.evaluate(() => window['__automata'].send('new-game'))
   await screenIs(page, 'play')
   const good = level(live)
@@ -125,6 +125,13 @@ test('a file with a mistake shows the card while the game plays on; fixed, the c
   const line = broken.split('\n').findIndex((text) => text.includes('"stars"')) + 1
   await expect(card(page)).toContainText(`content/level.json, line ${line}`)
   await expect(card(page)).toContainText('The game keeps the last good file.')
+  // A second notification of the same mistake must leave the alert in place.
+  const alert = await card(page).elementHandle()
+  const sent = changes()
+  saveLevel(live, broken + '\n')
+  await expect.poll(changes, { timeout: 2000 }).toBeGreaterThan(sent)
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
+  expect(await alert.evaluate((element) => element.isConnected)).toBe(true)
   // The card takes no focus: the game still plays under it.
   const during = await ticks(page)
   await expect.poll(() => ticks(page)).toBeGreaterThan(during)

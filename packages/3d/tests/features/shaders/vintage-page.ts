@@ -1,0 +1,294 @@
+import { Fn, screenCoordinate, float, uint, vec2, vec3, vec4 } from 'three/tsl'
+import { Mesh, OrthographicCamera, Scene } from 'three/webgpu'
+import {
+  programGeometry,
+  setInputs,
+  type RenderOwner,
+  type GpuTexture,
+  type ShaderSource,
+  screenPass,
+  targetWriter,
+} from '@automataframework/core/render'
+import { vintageScreen } from '../../../src/shaders/vintage/screen/screen.ts'
+import { width, height, pixels, sky, horizon, modes } from './vintage-screen.ts'
+import { drawScreen, evaluate, withOwner, type Api } from '../../../../core/tests/lib/shader-fixture.ts'
+import { filteredEllipse } from '../../../src/shaders/shared/splat.ts'
+import { vintageCoverage, vintageRadius, keepSplat } from '../../../src/shaders/vintage/figures/splat.ts'
+import { barkGrain, clothOffset, figureAmbient } from '../../../src/shaders/vintage/figures/figure.ts'
+import { blocked, sheltered } from '../../../src/shaders/vintage/light/environment.ts'
+import {
+  illuminate,
+  contactWeight,
+  lampLight,
+  shadowDepth,
+  vintageGrade,
+} from '../../../src/shaders/vintage/light/light.ts'
+import { lightingInputs, litInputs, rows, type Triple } from '../../../src/shaders/vintage/light/inputs.ts'
+import { rainPosition, rainOpacity } from '../../../src/shaders/vintage/scene/rain.ts'
+import { skyLight, vintageScene, vintageDecal } from '../../../src/shaders/vintage/scene/scene.ts'
+import {
+  finishSurface,
+  perturbNormalTan,
+  wetPuddleMask,
+  windowReflection,
+  skyReflection,
+} from '../../../src/shaders/vintage/scene/finish.ts'
+import {
+  bandLimit,
+  hashCell,
+  noiseAt,
+  pattern,
+  stripePeriodic,
+  surface,
+} from '../../../src/shaders/vintage/scene/material.ts'
+import { materialCases } from './vintage-material.ts'
+import { lightCases, figureCases, environmentCases, environment, probes } from './vintage-reference.ts'
+
+const channels = (colour: Triple) => [colour.x, colour.y, colour.z]
+export const materials = (api: Api) =>
+  withOwner(api, (owner) =>
+    evaluate(owner, 'materials', materialCases, 12, (given) => {
+      const point = given(0),
+        uv = point.xy,
+        pixel = point.z,
+        id = point.w,
+        finish = given(1)
+      const normal = perturbNormalTan(vec3(0, 1, 0), vec3(1, 0, 0), uv, pixel, finish).toVar()
+      const lit = surface(
+        uv,
+        vec3(0.7, 0.5, 0.2),
+        vec4(id, 0.3, 0, 0),
+        finish,
+        vec3(0.82, 0.53, 1.23),
+        vec4(0, 0, 1, 1),
+        pixel,
+        vec2(0.01, 0),
+        vec2(0, 0.02),
+      ).toVar()
+      return [
+        hashCell(uv.floor()),
+        noiseAt(uv),
+        bandLimit(pixel, 0.18),
+        stripePeriodic(uv.x, float(0.36), pixel),
+        pattern(id, uv, pixel),
+        wetPuddleMask(uv, pixel),
+        ...channels(normal),
+        ...channels(lit),
+      ]
+    }),
+  )
+export const lights = (api: Api) =>
+  withOwner(api, (owner) =>
+    evaluate(owner, 'vintage lights', lightCases, 17, (given) => {
+      const first = given(0),
+        world = first.xyz,
+        second = given(1),
+        light = second.xyz
+      const ambient = skyLight(light, vec3(0.7, 0.8, 0.9)).toVar()
+      const haze = vec4(0.72, 0.85, 0.98, 0.17)
+      const grade = vintageGrade(light, world, vec3(0), haze, first.w).toVar()
+      const reflection = skyReflection(world, haze.xyz, light).toVar()
+      const window = windowReflection(
+        light,
+        world,
+        world.xy,
+        haze.xyz,
+        light,
+        vec3(0.04, 0.01, 0.03),
+        second.w,
+        float(0.68),
+      ).toVar()
+      const cone = first.w.greaterThan(0).select(vec4(0, -2.8, 0, 0.4), vec4(0))
+      return [
+        lampLight(world, float(3), cone, vec3(0, 1, 0), float(0.63)),
+        shadowDepth(first.x, second.w),
+        contactWeight(world, vec4(0, 0, 0, 1), vec4(0.5, 0.4, 0, 0)),
+        ...channels(ambient.rgb),
+        ambient.a,
+        ...channels(grade),
+        ...channels(reflection),
+        ...channels(window.rgb),
+        window.a,
+      ]
+    }),
+  )
+export const figures = (api: Api) =>
+  withOwner(api, (owner) =>
+    evaluate(
+      owner,
+      'vintage figures',
+      figureCases,
+      19,
+      (given, input) => {
+        const seed = given(0),
+          eye = given(1),
+          settings = given(2)
+        const tip = settings.w
+        const drop = rainPosition(seed, eye, tip).toVar()
+        const bark = barkGrain(seed.xyz, eye.xyz).toVar()
+        const probe = rows(input, 'probes')
+        const offset = clothOffset(probe, vec4(2, 3, 5, 7), seed).toVar()
+        const ambient = figureAmbient(probe, eye.xyz).toVar()
+        const radius = vintageRadius(seed.xy, seed.zw, settings).toVar()
+        const ellipse = filteredEllipse(
+          vec2(0),
+          seed.xy.mul(radius),
+          seed.zw.mul(radius),
+          float(1),
+          settings.yz,
+        ).toVar()
+        return [
+          ...channels(drop),
+          rainOpacity(tip, eye.w),
+          ...channels(bark),
+          ...channels(offset),
+          ...channels(ambient),
+          radius,
+          ...channels(ellipse),
+          vintageCoverage(eye.xy, seed.x),
+          keepSplat(uint(seed.w.mul(100)), seed.y).select(1, 0),
+        ]
+      },
+      { probes },
+    ),
+  )
+export const obstacles = (api: Api) =>
+  withOwner(api, (owner) =>
+    evaluate(
+      owner,
+      'obstacles',
+      environmentCases,
+      2,
+      (given, input) => {
+        const read = rows(input, 'environment'),
+          origin = given(0)
+        return [
+          sheltered(read, origin.w, origin.xyz).select(1, 0),
+          blocked(read, origin.w, origin.xyz, given(1).xyz).select(1, 0),
+        ]
+      },
+      { environment },
+    ),
+  )
+
+const finishes: ShaderSource = {
+  name: 'lit finishes',
+  features: [],
+  parameters: [],
+  inputs: litInputs,
+  build({ input }) {
+    const data = lightingInputs(input)
+    return {
+      colour: Fn(() => {
+        const world = vec3(0),
+          normal = vec3(0, 1, 0)
+        const light = illuminate(data, world, normal, vec3(0.08, 0.12, 0.16), float(0.7))
+        const id = screenCoordinate.x.lessThan(1).select(6, 0)
+        return finishSurface(data, light, world, normal, vec2(0), id, float(0.01))
+      })(),
+    }
+  },
+}
+async function drawSurface(owner: RenderOwner, shadow: GpuTexture, source: ShaderSource) {
+  const draw = new Float32Array(96)
+  draw.set([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1])
+  draw.set([1, 1, 1, 0.8, 0, 0, 0, 1, 1, 1, 1, 0], 16)
+  draw.set([0, 0, 2, 0.3], 72)
+  const lamps = new Float32Array(134 * 4)
+  lamps[407] = 1
+  const picture = owner.texture('pigment', { width: 1, height: 2, format: 'rgba8unorm', use: ['read'] })
+  picture.write(new Uint8Array([160, 100, 80, 255, 40, 80, 120, 128]))
+  const details = owner.texture('details', { width: 3, height: 2, format: 'rgba32float', use: ['read'] })
+  details.write(Float32Array.from(Array.from({ length: 3 }, () => [1, 0, 0, 0, 10, 0.3, 0, 0]).flat()))
+  const geometry = programGeometry('mesh', {
+    normal: [0, 0, 1, 0, 0, 1, 0, 0, 1],
+    tint: [1, 0, 0, 1, 0, 0, 1, 0, 0],
+    coordinates: [0.25, 0.25, 0.25, 0.25, 0.25, 0.25],
+  })
+  const mesh = new Mesh(geometry, owner.programs.program(source).material)
+  mesh.frustumCulled = false
+  setInputs(mesh, {
+    draw,
+    lights: lamps,
+    picture,
+    shadow,
+    environment: picture,
+    ...(source === vintageScene && { details }),
+  })
+  const target = owner.renderTexture('surface', { width: 1, height: 1, colour: 'rgba8unorm', depth: true })
+  owner.renderer.setRenderTarget(target.target)
+  owner.renderer.render(new Scene().add(mesh), new OrthographicCamera())
+  owner.renderer.setRenderTarget(null)
+  const bytes = await target.read()
+  target.destroy()
+  geometry.dispose()
+  return [...bytes]
+}
+export const screens = (api: Api) =>
+  withOwner(api, async (owner) => {
+    const image = (name: string, bytes: number[]) => {
+      const made = owner.texture(name, { width, height, format: 'rgba8unorm', use: ['read'] })
+      made.write(Uint8Array.from(bytes))
+      return made
+    }
+    const picture = owner.texture('picture', {
+      width,
+      height,
+      format: 'rgba8unorm',
+      use: ['read', 'target'],
+      filter: 'linear',
+    })
+    const owners = owner.texture('owner', { width, height, format: 'rgba8unorm', use: ['read', 'target'] })
+    const depth = owner.texture('depth', { width, height, format: 'depth24plus', use: ['read', 'target'] })
+    const screen = screenPass(owner.renderer)
+    screen.draw(owner.programs.program(targetWriter), owner.target([picture, owners], depth), {
+      colour: image(
+        'source',
+        pixels.flatMap((p) => p.colour),
+      ),
+      owner: image(
+        'labels',
+        pixels.flatMap((p) => [p.owner & 255, p.owner >> 8, 0, 255]),
+      ),
+      depth: image(
+        'range',
+        pixels.flatMap((p) => {
+          const z = Math.round(p.depth * 0xffffff)
+          return [z & 255, (z >> 8) & 255, z >> 16, 255]
+        }),
+      ),
+    })
+    screen.destroy()
+    const results = []
+    for (const { scale, hybrid, bloom, edges } of modes) {
+      const size = { width: width * scale, height: height * scale }
+      const settings = [0, edges, bloom, Number(hybrid), ...sky, 0, ...horizon, 0, size.width, size.height, 0, 1]
+      const film = [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, -1, 0, 0, 0]
+      // oxlint-disable-next-line no-await-in-loop -- draws share the render target bindings
+      const bytes = await drawScreen(owner, vintageScreen, size, {
+        choice: { features: hybrid ? ['HYBRID'] : [] },
+        inputs: { picture, owners, depth, settings, film },
+      })
+      results.push([...bytes])
+    }
+    const draw = new Float32Array(24 * 4),
+      lamps = new Float32Array(134 * 4)
+    draw.set([0, 0, 0, 0.68], 16)
+    draw.set([1, 1, 1, 1], 24)
+    draw.set([...sky, 0], 32)
+    draw.set([0, 2, 0, 0.3, ...horizon, 0], 72)
+    lamps.set([0, 1, 0, 2, 0.6, 0.4, 0.3, 0.9])
+    lamps.set([0, 1, 0, 0.17, 0.8, 0.7, 0.6, 1.4, 0, 0, 0, 1, 0.2, 0, 0, 0], 400)
+    const samples = await drawScreen(
+      owner,
+      finishes,
+      { width: 2, height: 1 },
+      { inputs: { draw, lights: lamps, shadow: depth, environment: picture } },
+    )
+    return {
+      results,
+      samples: [...samples],
+      scene: await drawSurface(owner, depth, vintageScene),
+      decal: await drawSurface(owner, depth, vintageDecal),
+    }
+  })

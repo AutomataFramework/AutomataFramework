@@ -83,7 +83,7 @@ function overwrites(cwd: string, before: ContentFiles, after: ContentFiles): Res
 }
 
 /** Applies a transaction, or says in plain words why not. */
-function tried(cwd: string, { files, kinds }: Project, transaction: Transaction) {
+export function tried(cwd: string, { files, kinds }: Project, transaction: Transaction) {
   const applied = applyTransaction(files, transaction, kinds)
   if (!applied.ok) return fail(applied.conflicts.flatMap(problemsOf))
   return overwrites(cwd, files, applied.files) ?? ok(applied)
@@ -109,7 +109,7 @@ function hold(cwd: string, project: Project, transaction: Transaction, io: Io) {
 }
 
 /** Writes what changed, and gives back the ops that undo it. */
-function finish(cwd: string, project: Project, after: ContentFiles, done: readonly Transaction[], io: Io) {
+export function finish(cwd: string, project: Project, after: ContentFiles, done: readonly Transaction[], io: Io) {
   const changed = writeProject(cwd, project, after)
   if (!changed.length) io.say('Nothing had to change.')
   for (const key of changed) io.say(`Changed ${diskPath(key)}.`)

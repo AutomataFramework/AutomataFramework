@@ -1,3 +1,4 @@
+import { glb } from '../../../../3d/tests/lib/glb.ts'
 import { expect, test } from 'bun:test'
 import { mkdtempSync, mkdirSync, symlinkSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -12,7 +13,7 @@ const cases: [string, unknown[], string, string][] = [
   ['mesh', [{ shape: 'mesh', model: 'floor' }], '"mesh"', 'hull'],
   ['missing', [sphere], '"body3D"', 'Remove this component'],
   ['region', [], '"ghost"', 'Add "ghost"'],
-  ['misplaced', [sphere], 'content/physics.json', 'Move it to public/config/physics.json'],
+  ['moved', [sphere], '', ''],
   ['short', [{ shape: 'capsule', height: 1, radius: 1 }], '"shapes"', 'as tall as its diameter.'],
   ['valid', [{ ...sphere, mask: ['things'] }], '', ''],
 ]
@@ -29,8 +30,8 @@ for (const [name, shapes, field, fix] of cases)
       mkdirSync(join(folder, 'config'), { recursive: true })
       mkdirSync(join(folder, 'content'))
       const content = [{ id: 'room', kind: 'scene3D', path: 'content/room.json' }]
-      const misplaced = name === 'misplaced'
-      const path = misplaced ? 'content/physics.json' : 'config/physics.json'
+      const moved = name === 'moved'
+      const path = moved ? 'content/physics.json' : 'config/physics.json'
       if (installed) content.push({ id: 'physics', kind: 'physics3D', path })
       const manifest = {
         format: 1,
@@ -40,8 +41,9 @@ for (const [name, shapes, field, fix] of cases)
         languages: ['en'],
         start: 'play',
         content,
-        assets: [],
+        assets: name === 'mesh' ? [{ id: 'floor', kind: 'model3D', path: 'floor.glb' }] : [],
       }
+      if (name === 'mesh') writeFileSync(join(folder, 'floor.glb'), glb())
       writeFileSync(join(folder, 'automata.json'), JSON.stringify(manifest))
       writeFileSync(
         join(folder, path),
@@ -60,11 +62,7 @@ for (const [name, shapes, field, fix] of cases)
       const { code: status, said } = await cli(cwd, ['check'])
       const lines = said.split('\n')
       expect(status, lines.join('\n')).toBe(field ? 1 : 0)
-      if (misplaced) {
-        expect(lines).toHaveLength(1)
-        expect(lines[0]).toContain('public/automata.json, line 1:')
-        expect(lines[0]).toContain(fix)
-      } else if (field) {
+      if (field) {
         const line = text.split('\n').findIndex((row) => row.includes(field)) + (name === 'short' ? 2 : 1)
         expect(lines).toHaveLength(1)
         expect(lines[0]).toContain('public/content/room.json, line ' + line + ':')

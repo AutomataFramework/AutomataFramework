@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### A-16 · Find references and rename content safely
+
+- `automata check --graph` lists references, missing targets and code mentions. Use `automata rename screen menu home` to rename the starter menu and update the flow together. Review any code mentions before passing `--code-reviewed`. Older games can add `"rename": "automata rename"` to their scripts.
+- Listed files can move outside their default folders. `automata check --write` repairs moves, hand-edited ids, copies and missing or changed uids. The MCP tools `check_game` and `rename_content` return undo ops for these edits.
+- Use `referenceGraph`, `checkProject`, `uidIndex`, `renameOps` and `repairOps` in a browser or in Node. The game and the checker read references from field metadata. Content kinds can supply `moreReferences` and `check`. The loader can call `inspect` after the files pass their schemas.
+
+<!-- Public API: ac69cc7a918204558032296f36082735e330806e5d67920cbb1d230ed78888af -->
+
 ### A-15 · Edit content with small steps that can be undone, held and replayed
 
 - Run `automata edit --ops '<JSON>'` to change a few fields of a game's files by naming them. The MCP tool is `edit_content`. All ops are made, or none, and the files get the same bytes as an edit by hand and `automata check --write`. With `--hold` the edit waits in `.automata/held/` until `--accept <name>` makes it or `--revert <name>` forgets it. For an older game, add `.automata/` to its `.gitignore`, and `"edit": "automata edit"` to its scripts to use `npm run edit`.

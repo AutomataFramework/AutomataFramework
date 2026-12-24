@@ -145,6 +145,7 @@
   "core/tests/features/input/input.spec.ts / losing focus lets go of every key",
   "core/tests/features/input/input.spec.ts / player 2 reads only player 2's pad and keys",
   "core/tests/features/input/input.spec.ts / touch beats pad beats keys when two are used in the same tick",
+  "core/tests/features/references/project.spec.ts / checkProject checks content in a page without Node",
   "core/tests/features/render/owner.spec.ts / WebGL2 draws the same with every extension hidden, and asks only for the recorded names",
   "core/tests/features/render/owner.spec.ts / webgl2, hiding OES_draw_buffers_indexed: a clear thing keeps the id of the solid thing behind it",
   "core/tests/features/render/owner.spec.ts / webgl2, hiding all: a clear thing keeps the id of the solid thing behind it",

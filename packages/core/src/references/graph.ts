@@ -1,0 +1,125 @@
+import { isNotesFile } from '../words/message-notes.ts'
+import type { ZodType } from 'zod'
+import { fieldOf, type ContentPath } from '../fields/field.ts'
+import { definitionOf, selectedSchema } from '../fields/inside.ts'
+import { valueAt } from '../edits/place.ts'
+import type { ContentFiles } from '../edits/types.ts'
+import type { ContentKind, ProjectView, Reference } from '../kinds/kind.ts'
+import type { ContentProblem } from '../kinds/problems.ts'
+import { isObject, type Json } from '../lib/json.ts'
+
+export type ReferenceNode = Readonly<Reference & { file: string }>
+export type ReferenceEdge = ReferenceNode & { readonly found: boolean }
+export type CodeMention = { readonly file: string; readonly line: number; readonly id: string }
+export type ReferenceGraph = {
+  readonly format: 1
+  readonly nodes: readonly ReferenceNode[]
+  readonly edges: readonly ReferenceEdge[]
+  readonly code: readonly CodeMention[]
+}
+
+type Row = { id: string; kind: string; path: string; uid?: string }
+export function rows(files: ContentFiles, list: 'content' | 'assets' = 'content') {
+  const manifest = files.get('automata.json')
+  const all = isObject(manifest) ? manifest[list] : undefined
+  return (Array.isArray(all) ? all : []).flatMap((row, index): { row: Row; index: number }[] =>
+    row && typeof row.kind === 'string' && typeof row.id === 'string' && typeof row.path === 'string'
+      ? [{ row, index }]
+      : [],
+  )
+}
+
+function fields(schema: ZodType | null | undefined, value: Json, path: ContentPath, inherited?: string): Reference[] {
+  if (!schema) return []
+  const selected = selectedSchema(schema, value)
+  const kind =
+    fieldOf(schema)?.reference ?? (schema !== selected ? fieldOf(selected)?.reference : undefined) ?? inherited
+  if (typeof value === 'string' && kind) return [{ kind, id: kind === 'model3D' ? value.split('/')[0]! : value, path }]
+  if (!value || typeof value !== 'object') return []
+  const inside = definitionOf(selected)
+  if (Array.isArray(value))
+    return value.flatMap((item, index) =>
+      fields(inside.items?.[index] ?? inside.rest ?? inside.element, item, [...path, index], kind),
+    )
+  const { shape = {}, catchall, valueType } = inside
+  return Object.entries(value).flatMap(([key, item]) =>
+    fields(Object.hasOwn(shape, key) ? shape[key] : (catchall ?? valueType), item, [...path, key], kind),
+  )
+}
+
+export function fileKind(file: string, value: Json): string | undefined {
+  if (file === 'automata.json') return 'manifest'
+  if (file.startsWith('messages/') && !isNotesFile(file)) return 'messages'
+  if (isObject(value) && typeof value.kind === 'string' && typeof value.id === 'string') return value.kind
+  return undefined
+}
+
+function mentions(sourceFiles: ReadonlyMap<string, string> | undefined, ids: Set<string>): CodeMention[] {
+  const code: CodeMention[] = []
+  for (const [file, text] of sourceFiles ?? []) {
+    for (const [index, line] of text.split('\n').entries()) {
+      const names = new Set(Array.from(line.matchAll(/(['"`])([a-z][a-z0-9-]*)\1/g), (match) => match[2]!))
+      for (const id of names) if (ids.has(id)) code.push({ file, line: index + 1, id })
+    }
+  }
+  return code
+}
+
+export function referenceGraph(
+  files: ContentFiles,
+  kinds: ReadonlyMap<string, ContentKind>,
+  sourceFiles?: ReadonlyMap<string, string>,
+): ReferenceGraph {
+  const nodes: ReferenceNode[] = []
+  const links: ReferenceNode[] = []
+  for (const file of [...files.keys()].toSorted()) {
+    const value = files.get(file)!
+    const kind = fileKind(file, value)
+    if (!kind) continue
+    if (isObject(value) && typeof value.id === 'string' && kind !== 'messages')
+      nodes.push({ kind, id: value.id, file, path: ['id'] })
+    const definition = kinds.get(kind)
+    if (!definition) continue
+    const refs = fields(definition.schema, value, [])
+    if (definition.moreReferences) {
+      const parsed = definition.schema.safeParse(value)
+      if (parsed.success) refs.push(...definition.moreReferences(parsed.data))
+    }
+    for (const ref of refs) links.push({ ...ref, file })
+  }
+  for (const {
+    row: { kind, id },
+    index,
+  } of rows(files, 'assets'))
+    nodes.push({ kind, id, file: 'automata.json', path: ['assets', index, 'id'] })
+  const targets = new Set(nodes.map((node) => node.kind + '/' + node.id))
+  const edges = links.map(({ file, path, kind, id }) => ({ file, path, kind, id, found: targets.has(kind + '/' + id) }))
+  const ids = new Set([...nodes.map((node) => node.id), ...rows(files).map(({ row }) => row.id)])
+  return { format: 1, nodes, edges, code: mentions(sourceFiles, ids) }
+}
+
+export function viewOf(files: ContentFiles, graph: ReferenceGraph): ProjectView {
+  return {
+    file: (path) => files.get(path),
+    find: (kind, id) => graph.nodes.find((node) => node.kind === kind && node.id === id)?.file,
+  }
+}
+
+/** Used at load, on a live change and by the project checker. */
+export function referenceProblems(graph: ReferenceGraph, files: ContentFiles): ContentProblem[] {
+  return graph.edges
+    .filter((edge) => !edge.found)
+    .map(({ file, path, kind, id }) => {
+      const field = path.at(-1)
+      const owner = path.length > 1 ? valueAt(files.get(file), [...path.slice(0, -1), 'id']) : undefined
+      const asset = ['model3D', 'image', 'sound', 'font'].includes(kind)
+      const where = asset && typeof owner === 'string' ? ' on "' + owner + '"' : ''
+      const target = asset ? kind + ' asset' : kind + ' file'
+      return {
+        file,
+        path,
+        message: `No ${target} named "${id}" is listed.`,
+        fix: `Set "${typeof field === 'object' ? field.id : field}"${where} to the id of a listed ${target}.`,
+      }
+    })
+}

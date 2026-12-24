@@ -31,6 +31,7 @@ async function check(...files: { id: string; kind: string; [key: string]: unknow
   fires(dir, 'start')
   const top = join(dir, 'public/automata.json')
   const manifest = JSON.parse(readFileSync(top, 'utf8')) as { content: unknown[]; assets: unknown[] }
+  writeFileSync(join(dir, 'public/bag.png'), new Uint8Array([1]))
   manifest.assets.push({ id: 'bag', kind: 'image', path: 'bag.png' })
   for (const file of files) {
     const path = `content/${file.id}.json`
@@ -72,7 +73,7 @@ test('B15: check names both skills in a cycle and in a shared cell', async () =>
 test('check resolves points, money, ingredients, messages and icons across files', async () => {
   expect((await check(pack, tree, shop, book)).code).toBe(0)
   const result = await check({ ...pack, items: [{ ...item, icon: 'absent', says: 'missingWord' }] }, tree, shop, book)
-  expect(result.said).toContain('names an unknown image "absent"')
+  expect(result.said).toContain('No image asset named "absent" is listed.')
   expect(result.said).toContain('It names the word "missingWord"')
   expect(result.said).toContain('"points" names an unknown points item "coin"')
   expect(result.said).toContain('"money" names an unknown item "coin"')

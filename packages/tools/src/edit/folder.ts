@@ -1,10 +1,11 @@
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { readdirSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import {
   type ContentFiles,
   type Json,
   type ProjectKinds,
   canonicalFiles,
+  contentKey,
   canonicalize,
   coreKinds,
   kindOf,
@@ -33,9 +34,9 @@ function parsed(text: string | undefined): Json | undefined {
  * Reads the files that `automata.json` lists, the words and the notes for translators. A file that cannot be read is
  * left out, so no edit hits it.
  */
-export function readProject(cwd: string, known: KindMap): Project {
+export function readProject(cwd: string, known: KindMap, raw = false): Project {
   const { texts } = gameTexts(cwd)
-  const newest = { ...texts, ...canonicalFiles(texts, known) }
+  const newest = { ...texts, ...(!raw && canonicalFiles(texts, known)) }
   const manifest = parsed(newest['automata.json']) as { kinds?: Record<string, string> } | undefined
   const own = Object.entries(manifest?.kinds ?? {}).flatMap(([name, path]) => {
     const shape = parsed(texts[path])
@@ -53,6 +54,29 @@ export function readProject(cwd: string, known: KindMap): Project {
     const value = parsed(text)
     if (value !== undefined) files.set(key, value)
   }
+  function discover(folder: string) {
+    const directory = folder ? join(cwd, diskPath(folder + '/')) : join(cwd, 'public')
+    if (!existsSync(directory)) return
+    for (const entry of readdirSync(directory, { withFileTypes: true })) {
+      const key = folder ? folder + '/' + entry.name : entry.name
+      if (entry.isDirectory() && !['built', 'messages', 'extensions', 'tests', 'public'].includes(key)) discover(key)
+      if (!entry.isFile() || !key.endsWith('.json') || Object.hasOwn(texts, key) || !contentKey(key).ok) continue
+      const value = parsed(readFileSync(join(directory, entry.name), 'utf8'))
+      if (
+        value &&
+        typeof value === 'object' &&
+        'format' in value &&
+        'id' in value &&
+        'kind' in value &&
+        typeof value.kind === 'string' &&
+        kinds.has(value.kind)
+      )
+        files.set(key, value)
+    }
+  }
+  discover('')
+  if (kinds.has('extension')) discover('extensions')
+  if (kinds.has('testState')) discover('tests/states')
   for (const { area, name } of messageFiles(cwd).words) {
     const key = fileOf(area, name)
     const value = parsed(readFileSync(join(cwd, key), 'utf8'))
@@ -69,7 +93,12 @@ export const unreadFile = (cwd: string, before: ContentFiles, after: ContentFile
  * Writes the files that differ and names them. The manifest goes last of these, so it never lists a file that is not
  * there yet, and files that are gone go after it.
  */
-export function writeProject(cwd: string, { files, kinds }: Project, after: ContentFiles): string[] {
+export function writeProject(
+  cwd: string,
+  { files, kinds }: Project,
+  after: ContentFiles,
+  rewrite: ReadonlySet<string> = new Set(),
+): string[] {
   /** Nothing for a file whose kind is not known. An edit can remove such a file or give it a kind, and never keeps it. */
   function textOf(key: string, value: Json): string | undefined {
     const kind = kindOf(key, value, kinds)
@@ -77,7 +106,7 @@ export function writeProject(cwd: string, { files, kinds }: Project, after: Cont
   }
   const changed = [...new Set([...files.keys(), ...after.keys()])].filter((key) => {
     const [old, value] = [files.get(key), after.get(key)]
-    if (old === undefined || value === undefined) return true
+    if (rewrite.has(key) || old === undefined || value === undefined) return true
     return old !== value && textOf(key, old) !== textOf(key, value)
   })
   const order = (key: string) => (after.has(key) ? Number(key === 'automata.json') : 2)

@@ -24,6 +24,7 @@ test('PHY-55 automata check resolves sectors and portals and locates a missing p
     file.sectors[0]!.pieces = []
     const content = [file, resident].map(({ id, kind }) => ({ id, kind, path: 'content/' + id + '.json' }))
     writeFileSync(join(folder, 'content/harbour.json'), JSON.stringify(file))
+    writeFileSync(join(folder, 'pin.png'), new Uint8Array([1]))
     const manifest: Manifest = {
       format: 1,
       id: 'town',
@@ -32,7 +33,7 @@ test('PHY-55 automata check resolves sectors and portals and locates a missing p
       languages: ['en'],
       start: 'play',
       content,
-      assets: [],
+      assets: [{ id: 'pin', kind: 'image', path: 'pin.png' }],
       extensions: ['paths', 'brains'],
     }
     writeFileSync(join(folder, 'automata.json'), JSON.stringify(manifest))

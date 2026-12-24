@@ -1,4 +1,5 @@
-export { check, gate } from './export/check.ts'
+export { check } from './project/check.ts'
+export { gate } from './export/check.ts'
 export { link } from './export/link.ts'
 export { loadCommands, main } from './commands/registry.ts'
 export type { Command, Io } from './commands/registry.ts'

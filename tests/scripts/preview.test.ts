@@ -116,9 +116,9 @@ describe('buildStarter', () => {
     const scripts = readdirSync(to, { recursive: true, encoding: 'utf8' }).filter((file) => file.endsWith('.js'))
     const bytes = scripts.map((file) => readFileSync(join(to, file)))
     expect(bytes.length).toBeGreaterThan(0)
-    expect(bytes.reduce((sum, script) => sum + script.length, 0)).toBeLessThanOrEqual(3_530_483 * 1.05)
+    expect(bytes.reduce((sum, script) => sum + script.length, 0)).toBeLessThanOrEqual(3_531_724 * 1.05)
     expect(bytes.reduce((sum, script) => sum + gzipSync(script, { level: 9 }).length, 0)).toBeLessThanOrEqual(
-      1_154_609 * 1.05,
+      1_155_062 * 1.05,
     )
     // Relative paths, so it plays from /starter/ on the preview link.
     expect(readFileSync(join(to, 'index.html'), 'utf8')).toContain('src="./assets/')

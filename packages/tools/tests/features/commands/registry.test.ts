@@ -22,6 +22,7 @@ test('the commands and their MCP tools are the ones in the plan, in its order', 
     ['record', 'record_play'],
     ['replay', 'replay_plays'],
     ['content', 'list_content'],
+    ['edit', 'edit_content'],
     ['smooth', 'check_smoothness'],
     ['link', 'make_link'],
   ])

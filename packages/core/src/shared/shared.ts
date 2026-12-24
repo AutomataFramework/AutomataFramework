@@ -7,7 +7,9 @@ import type { SharedKey, Simulation, SimulationState, Json } from '../engine/typ
 export function resources(simulation: Simulation) {
   const { keys, game } = planOf(simulation.plan)
   const inGame = new Set<SharedKey<unknown>>(game.shared)
-  const live = new Map<SharedKey<unknown>, unknown>()
+  let live = new Map<SharedKey<unknown>, unknown>()
+  /** What frames of a paused game worked out from content that the simulation does not have yet. */
+  let pausedCaches = new Map<SharedKey<unknown>, unknown>()
   const effects = queues(check)
   const creating = new Set<SharedKey<unknown>>()
   function check(key: { name: string }) {
@@ -41,9 +43,30 @@ export function resources(simulation: Simulation) {
       creating.delete(key)
     }
   }
+  function stopPaused() {
+    const stops = [...pausedCaches].toReversed().map(
+      ([key, value]) =>
+        () =>
+          methodsOf(key).stop?.(value),
+    )
+    pausedCaches = new Map()
+    stopAll(stops)
+  }
+  /** Runs `draw` with caches of its own. Those of the simulation stay as they are, for its next tick. */
+  function withPausedCaches(draw: () => void) {
+    const kept = live
+    live = new Map([...[...kept].filter(([key]) => key.scope !== 'cache'), ...pausedCaches])
+    try {
+      draw()
+    } finally {
+      pausedCaches = new Map([...live].filter(([key]) => key.scope === 'cache'))
+      for (const [key, value] of live) if (key.scope !== 'cache') kept.set(key, value)
+      live = kept
+    }
+  }
   function stop(cachesOnly = false) {
     if (!cachesOnly) effects.clear()
-    const stops = []
+    const stops = [stopPaused]
     for (const [key, value] of [...live].toReversed()) {
       if (cachesOnly && key.scope !== 'cache') continue
       live.delete(key)
@@ -83,6 +106,8 @@ export function resources(simulation: Simulation) {
     savedGame,
     shared,
     stop,
+    stopPaused,
+    withPausedCaches,
     save,
     start() {
       for (const key of keys.values()) if ('scope' in key && key.scope === 'saved') shared(key)

@@ -9,7 +9,7 @@ import { fileOf, messageFiles } from '../check-words/message-files.ts'
  * that is not there is left out. `placeOf` says where a path is from the project folder, because only notes lie beside
  * `public/`.
  */
-function gameTexts(cwd: string) {
+export function gameTexts(cwd: string) {
   const folder = join(cwd, 'public')
   const texts: Record<string, string> = {}
   const notes = new Set(messageFiles(cwd).notes.map(({ area, name }) => fileOf(area, name)))

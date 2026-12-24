@@ -123,13 +123,13 @@ const manifestSchema = z.object({
     }),
   ),
 })
-type ReadManifest = z.output<typeof manifestSchema>
+export type CheckedManifest = z.output<typeof manifestSchema>
 /** What a game that leaves these out gets. They are no schema defaults: one that is written asks for Home Screen files. */
 const screen = Object.freeze({ orientations: 'both', fullscreen: 'optional' } as const)
 // Games may leave the screen settings out. A loaded game always has both values.
 export type Manifest = z.input<typeof manifestSchema>
-export type LoadedManifest = ReadManifest & Required<Pick<ReadManifest, keyof typeof screen>>
-export const loadedManifest = (manifest: ReadManifest): LoadedManifest => ({ ...screen, ...manifest })
+export type LoadedManifest = CheckedManifest & Required<Pick<CheckedManifest, keyof typeof screen>>
+export const loadedManifest = (manifest: CheckedManifest): LoadedManifest => ({ ...screen, ...manifest })
 
 type KindRow = { kind: string; path: string }
 /** Format 1 listed the game's own kinds. A list that names one twice stays a list, and `explain` says so. */

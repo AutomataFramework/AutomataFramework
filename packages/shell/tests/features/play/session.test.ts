@@ -602,6 +602,19 @@ test('a change made in pause runs reload once on resume; one made on a menu neve
   expect(reloads).toBe(1)
 })
 
+test('a change before the first tick starts the same game again from the new file', async () => {
+  const { session, own } = await liveSession()
+  session.newGame()
+  const { seed } = session.state()
+  const old = session.state()
+  replaceContent('level', levelFile(5), own)
+  session.takeChanges()
+  expect(session.state()).not.toBe(old)
+  expect(session.state()).toMatchObject({ tick: 0, seed })
+  session.advance()
+  expect(reloads).toBe(0)
+})
+
 test('observers of contentReloaded hear every file changed since the last step, once', async () => {
   const heard: (readonly string[])[] = []
   const definition = defineGame({

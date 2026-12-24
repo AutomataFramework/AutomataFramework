@@ -181,8 +181,10 @@ export function createSession<GameState>(
   function takeChanges(): void {
     const ids = takeReloaded(own)
     if (ids.length === 0) return
-    unready()
-    for (const id of ids) reloadDue.add(id)
+    if (ready) unready()
+    // Before the first tick there is nothing to keep, so the same run begins again from the new files.
+    else if (current.tick === 0 && !online?.play.state) current = begin(current.seed)
+    else for (const id of ids) reloadDue.add(id)
     rounds.begin()
   }
 

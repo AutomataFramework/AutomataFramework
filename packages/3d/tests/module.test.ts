@@ -11,6 +11,7 @@ import {
   restartSimulation,
   step,
   swapContent,
+  swapPaused,
   openRenderer,
   type Renderer,
 } from '@automataframework/core'
@@ -148,6 +149,22 @@ test('a live edit of the scene file is drawn, also when the run moved nothing', 
     expect(drawn).toEqual([
       { x: 1, y: 0, z: 0 },
       { x: 3, y: 0, z: 0 },
+    ])
+  } finally {
+    plan.destroy()
+  }
+})
+
+test('an edit of a paused scene is drawn at once, and a thing that the run moved stays where it is', async () => {
+  const { plan, renderer, simulation, edited, drawn } = await crateScene()
+  try {
+    step(simulation, [])
+    swapPaused(renderer, simulation, edited)
+    placeSubject(simulation, 'crate', { x: 5, y: 6, z: 7 })
+    drawFrame(simulation, renderer)
+    expect(drawn).toEqual([
+      { x: 3, y: 0, z: 0 },
+      { x: 5, y: 6, z: 7 },
     ])
   } finally {
     plan.destroy()

@@ -18,7 +18,7 @@ function ownSchema(file: unknown): ZodType {
 }
 
 /** `look3D` may also be an object with the settings of a preset. The package that draws the look checks those. */
-function namedLook(manifest: unknown): unknown {
+export function namedLook(manifest: unknown): unknown {
   if (!isObject(manifest) || !isObject(manifest.look3D)) return manifest
   return { ...manifest, look3D: manifest.look3D.preset }
 }

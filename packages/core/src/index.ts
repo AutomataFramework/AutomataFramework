@@ -119,6 +119,24 @@ export { upgrade } from './content/upgrade.ts'
 export { upgradeFiles } from './content/upgrade-files.ts'
 export { canonicalize, contentHash, writeContent } from './content/canonical.ts'
 export { canonicalFiles } from './content/canonical-files.ts'
+export type {
+  Applied,
+  AtomicOp,
+  Committed,
+  Conflict,
+  ContentFiles,
+  HeldBatch,
+  Refused,
+  Sha256,
+  Transaction,
+} from './edits/types.ts'
+export { contentKey } from './edits/key.ts'
+export { applyOp, invertOp } from './edits/apply.ts'
+export { diffFiles } from './edits/diff.ts'
+export { heldBatchSchema, opsSchema } from './edits/schema.ts'
+export { type ProjectKinds, kindOf, projectKinds } from './transactions/check.ts'
+export { type Log, applyTransaction, commitTransaction, invertTransaction } from './transactions/apply.ts'
+export { rebase, revertGroup } from './transactions/rebase.ts'
 export type { Seat } from './input/seats.ts'
 export { createFeed } from './input/feed.ts'
 export {
@@ -307,5 +325,12 @@ export type {
 } from './engine/types.ts'
 export type { ScheduleName, TickPhase } from './schedule/compile.ts'
 export type { NamedTrait, TraitDefinition, RelationDefinition } from './world/traits.ts'
-export { simulationOf, createSimulation, restartSimulation, swapContent, takeEffects } from './simulation/run.ts'
-export { openRenderer } from './simulation/renderer.ts'
+export {
+  simulationOf,
+  createSimulation,
+  restartSimulation,
+  stopSimulation,
+  swapContent,
+  takeEffects,
+} from './simulation/run.ts'
+export { openRenderer, swapPaused } from './simulation/renderer.ts'

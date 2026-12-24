@@ -61,6 +61,7 @@ export function step<GameState>(
   if ('plan' in source) {
     if (source.state.outcome !== null) return
     const run = runOf(source)
+    run.takeShown()
     const compare = checking ? beforeTick(run.own, source.state, run.savedGame) : undefined
     try {
       run.readInputs(given as Inputs)

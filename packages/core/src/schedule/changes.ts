@@ -15,7 +15,10 @@ export type Change = {
 
 type Traced = { tick: number; game: unknown; shared?: Record<string, unknown> }
 const recorder = Symbol('change log')
-type Log = { add(key: string, before: unknown, after: unknown, tick: number): void }
+type Log = {
+  add(key: string, before: unknown, after: unknown, tick: number): void
+  clear(): void
+}
 const snapshot = (value: unknown) =>
   new Map(Object.entries(value ?? {}).map(([key, item]) => [key, JSON.stringify(item)]))
 const parse = (text: string | undefined): unknown => (text === undefined ? undefined : JSON.parse(text))
@@ -56,6 +59,9 @@ export function beforeTick(own: SimulationHost, state: Traced, savedGame: (state
   }
 }
 
+/** A new run counts its ticks from 0 again, so the changes of the last one would stand among them. */
+export const forgetChanges = (own: SimulationHost): void => (own.parts.get(recorder) as Log | undefined)?.clear()
+
 export function recordChanges(own: SimulationHost, keep = 20, fold = false): () => Change[] {
   const changes: Change[] = []
   if (!checking) return () => changes
@@ -75,6 +81,7 @@ export function recordChanges(own: SimulationHost, keep = 20, fold = false): () 
       if (fold) changes.sort((left, right) => right.tick - left.tick || right.count - left.count)
       if (changes.length > keep) changes.pop()
     },
+    clear: () => void changes.splice(0),
   }
   own.parts.set(recorder, log)
   return () => changes

@@ -13,7 +13,7 @@ export async function paceFrames(page: Page) {
         return
       }
       const previous = fences.get(graphics)
-      if (previous) graphics.deleteSync(previous)
+      if (previous && graphics.isSync(previous)) graphics.deleteSync(previous)
       const sync = graphics.fenceSync(graphics.SYNC_GPU_COMMANDS_COMPLETE, 0)
       fences.set(graphics, sync)
       if (sync !== null) graphics.flush()

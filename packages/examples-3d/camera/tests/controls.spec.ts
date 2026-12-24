@@ -9,6 +9,7 @@ import {
   buildWorld,
 } from '../../../../scripts/preview.ts'
 import { options } from '../browser.ts'
+import { paceFrames } from '../pace.ts'
 import { shoulderShot3D, type ShoulderCamera3D } from '../../../3d/src/scene.ts'
 import { projection3D, project3D } from '../../../3d/src/cameras/camera.ts'
 import type { Vector3D, View } from '@automataframework/core'
@@ -105,7 +106,7 @@ async function restart(page: Page) {
   expect(await pitch()).toBe(initialPitch)
 }
 
-async function drag(page: Page, x: number, y: number) {
+async function drag(page: Page, x: number, y: number, pull: number) {
   const session = await page.context().newCDPSession(page)
   const stick = page.locator('.pad.stick')
   const value = () =>
@@ -127,8 +128,10 @@ async function drag(page: Page, x: number, y: number) {
   }
   await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] })
   await expect.poll(() => stick.boundingBox(), { timeout: 60_000 }).toEqual(expected)
-  await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + 164, y: y - 42 }] })
-  await expect.poll(async () => (await value()).move, { timeout: 60_000 }).toBeGreaterThan(initial.move)
+  await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + pull, y: y - 42 }] })
+  await expect
+    .poll(async () => ((await value()).move - initial.move) * Math.sign(pull), { timeout: 60_000 })
+    .toBeGreaterThan(0)
   await expect(stick).toHaveAttribute('data-held', '')
   const held = await stick.boundingBox()
   expect(held).toEqual(expected)
@@ -149,6 +152,7 @@ for (const renderer of ['webgl2', 'webgpu'])
       page.setDefaultTimeout(60000)
       const folder = info.outputPath('game')
       await build(folder)
+      await paceFrames(page)
       await page.route('http://localhost' + route + '**', (request) =>
         request.fulfill({
           path: join(folder, new URL(request.request().url()).pathname.slice(route.length) || 'index.html'),
@@ -193,11 +197,12 @@ for (const renderer of ['webgl2', 'webgpu'])
         await expect(page.locator('.chip.text').first()).toContainText('Idle')
       }
       if (['/looks/', '/modern/', '/capsule/'].includes(route)) {
-        await drag(page, 224, 234)
+        await drag(page, 224, 234, 164)
         await page.setViewportSize({ width: 360, height: 640 })
         await expect.poll(() => page.locator('.touch').evaluate((e) => e.clientWidth), { timeout: 60000 }).toBe(360)
         await page.waitForFunction(() => document.querySelector('.pad.stick')?.getBoundingClientRect().width === 104)
-        await drag(page, 126, 416)
+        // Modern stops the player at 0.68 either way, so a second pull to the right can have nowhere to go.
+        await drag(page, 126, 416, -100)
       }
     })
   }

@@ -78,9 +78,64 @@ checked from 51264417576 on that reached them.
 
 The page submits frames faster than SwiftShader draws them. Taps, pixel reads and the next test's context wait for
 that queue. On Windows with four logical cores, the linked splat scene still had 16–19 seconds of work queued when
-its checks ended. `looks/tests/pace.ts` now holds each animation frame until the GPU has finished the one before,
+its checks ended. `paceFrames` now holds each animation frame until the GPU has finished the one before,
 which left 3–6 seconds. With the browser flags that Linux uses, the WebGPU exploration failed after 9.8 minutes
 without pacing and passed in 4.6 minutes with it. The WebGL2 exploration went from 6.7 to 5.8 minutes,
 and from 11.1 to 7.6 on two logical cores.
 
 Neither CI timeout occurred on Windows. Check both tests on the next full main run.
+
+## Follow-up on 0185724a
+
+[Run 51437847613](https://github.com/AutomataFramework/AutomataFramework/actions/runs/51437847613) stopped three
+small-phone tests that ran alone on their runner. Its jobs were cancelled before they could write the errors.
+
+| Test | CI | Cause |
+| --- | --- | --- |
+| Looks presets on WebGL2 | 480-second limit | Frames queue behind the GPU |
+| Vintage orbit on WebGPU | 360-second limit | The sampler waits for three draws per angle |
+| Modern controls on WebGL2 | about 60 seconds | Probably work left by the Looks test before it |
+
+The first two had little room. In earlier main runs the orbit passed in 3.2–5.3 minutes. Presets passed in up to 7.5
+and reached its limit once before, in run 51351138884. Modern controls also stopped at about 60 seconds in run
+51368598007.
+
+The next run, [51461855623](https://github.com/AutomataFramework/AutomataFramework/actions/runs/51461855623) on
+84ed4ca5, passed all three without these changes, in 7.6 minutes, 5.4 minutes and 31 seconds. The failures depend on
+how fast the runner is. That run also paced the Looks explorations for the first time. On the computer they passed in
+1.6 minutes on WebGL2 and 2.8 on WebGPU, after both had failed in run 51403203873.
+
+**Presets.** `paceFrames` moves to `camera/pace.ts`, and presets, controls and orbit rendering now use it. A Vintage
+frame can take about four seconds, and the HUD can change a frame or two after a tap. Two Textures checks still used
+the default five-second wait, and the first ran out of time with pacing on. Another HUD change took 8.1 seconds. Both
+checks now wait up to 30 seconds, like the Sky, Style and Body checks.
+
+**Orbit.** Pacing alone is not enough: the test still ran past 360 seconds. Each angle waited for three draws. A slow
+draw steps six ticks, so each angle waited for 18 or more where a fast machine waits for about three. The test now
+waits for more than six ticks and for the fades to settle. The camera holds a fade for six ticks after its wall
+clears, so a fade that is about to change still counts as unsettled. The player, canopy and gallery shares match the
+three-draw samples to within 0.007 at all 27 angles, and exactly at 22 of them.
+
+**Modern controls.** CI stopped too early for a drag check to be the cause, because each one waits a full minute
+after the game has started. The context or the page load probably waited for frames the Looks test had queued. That
+stall did not occur on Windows. The test also had a separate fault: Modern stops the player 0.68 from the centre,
+which a held stick reaches in 20 ticks. The second drag pulled the same way, so after a slow first drag it could not
+move the player. It now pulls left and must move the player left. With the first drag held to the limit, the old test
+failed and the new one passed.
+
+### Measurements
+
+These ran on Windows with the browser flags that Linux uses. Each run had a hard CPU limit of 25% of 16 logical
+cores. Core affinity does not work for this: Chromium's GPU process resets it, and SwiftShader stops when a job
+object enforces it. Each row is one run per side unless it says otherwise. Other work shared the machine.
+
+| Small phone | Before | After |
+| --- | --- | --- |
+| Looks presets on WebGL2, one run before and two after | 434 s | 273 s, 325 s |
+| Looks presets on WebGPU, side by side | stopped at 480 s | 409 s |
+| Vintage orbit on WebGPU, side by side, limit raised for the old test | 561 s | 349 s |
+| Looks controls on WebGL2, three runs each | 99–131 s | 70–92 s |
+| GPU work queued when Looks controls ends, two runs each | 2.1–2.8 s | 1.2–1.5 s |
+
+With its real limit, the old orbit test stopped at 360 seconds here too. No test limit changed. Check all three tests
+on the next full main run.

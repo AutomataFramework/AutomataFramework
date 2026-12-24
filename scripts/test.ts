@@ -20,6 +20,21 @@ export function testArguments(args: string[], hasTests: (folder: string) => bool
   return [...folders, ...rest.filter((arg) => arg.startsWith('-'))]
 }
 
+/** These suites build the same games and contend for the same build locks, so Windows gives each a turn of its own. */
+const buildSuites = ['tests/scripts/preview.test.ts', 'tests/scripts/figure.test.ts']
+
+/** The `bun test` runs for the arguments given, in order. Options go to every run. */
+export function testTurns(args: string[], windows: boolean): string[][] {
+  const suites = buildSuites.map((path) => `./${path}`)
+  if (!windows || !suites.every((path) => args.includes(path))) return [args]
+  const options = args.filter((arg) => !arg.startsWith('./'))
+  const remaining = args.filter((arg) => arg.startsWith('./') && !suites.includes(arg))
+  // With no path left, a last run would test everything.
+  const turns = suites.map((path) => [path])
+  if (remaining.length > 0) turns.push(remaining)
+  return turns.map((paths) => paths.concat(options))
+}
+
 if (import.meta.main) {
   const windows = process.platform === 'win32'
   // Compiling messages and launching child processes can exceed Bun's 5s default on Windows.
@@ -45,19 +60,23 @@ if (import.meta.main) {
     console.error(error instanceof Error ? error.message : String(error))
     process.exit(1)
   }
-  if (!windows || args.length) process.exit(await run(args))
+  // Every turn runs, even when an earlier one failed. The first failure is the result.
+  const runTurns = async (turns: string[][]) => {
+    let result = 0
+    for (const turn of turns) {
+      // oxlint-disable-next-line no-await-in-loop -- the turns must not overlap.
+      const status = await run(turn)
+      result ||= status
+    }
+    return result
+  }
+  if (!windows || args.length) process.exit(await runTurns(testTurns(args, windows)))
 
-  // These suites build the same games and contend for the same build locks. On Windows,
-  // give each a turn before the other files, even when an earlier suite failed.
-  const preview = 'tests/scripts/preview.test.ts'
-  const figure = 'tests/scripts/figure.test.ts'
-  const previewResult = await run(['./' + preview])
-  const figureResult = await run(['./' + figure])
   // Command-line patterns replace Bun's configuration, so retain the browser and dependency exclusions.
   const configuration = Bun.TOML.parse(await Bun.file(join(root, 'bunfig.toml')).text()) as {
     test: { pathIgnorePatterns: string[] }
   }
-  const alreadyRun = [...configuration.test.pathIgnorePatterns, preview, figure]
-  const remainingResult = await run(alreadyRun.map((path) => '--path-ignore-patterns=' + path))
-  process.exit(previewResult || figureResult || remainingResult)
+  const alreadyRun = [...configuration.test.pathIgnorePatterns, ...buildSuites]
+  const remaining = alreadyRun.map((path) => '--path-ignore-patterns=' + path)
+  process.exit(await runTurns([...buildSuites.map((path) => ['./' + path]), remaining]))
 }

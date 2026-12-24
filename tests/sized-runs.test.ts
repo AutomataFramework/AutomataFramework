@@ -146,6 +146,55 @@ test('every note a package unit test reads is in `noteReaders`', () => {
   for (const reader of Object.values(noteReaders)) expect(isGuard(reader)).toBe(false)
 })
 
+// The selector tests also pass paths as made-up changes, so there only a path handed to a file or path call is a read.
+const pathsAsData = new Set(
+  ['package-graph', 'select-browser-tests', 'select-unit-tests'].map((name) => `tests/scripts/${name}.test.ts`),
+)
+
+/** Each note or folder of notes under `docs/` that a root test reads. A folder ends in `/`. */
+function notesRead(file: string, text: string): string[] {
+  const quoted =
+    /(\b(?:join|resolve|URL|file|\w+Sync|readFile|readdir)\(\s*(?:[\w.]+,\s*)?)?['"`](?:\.\.?\/)*(docs(?:\/[^'"`$]*)?)(?=['"`$])/g
+  return [...withoutComments(text).matchAll(quoted)].flatMap(([, call, path = '']) => {
+    if (call === undefined && pathsAsData.has(file)) return []
+    if (path.endsWith('.md') || path.endsWith('/')) return [path]
+    // Any other kind of file is not a note, so a change to it runs everything.
+    return /\.\w+$/.test(path) ? [] : [`${path}/`]
+  })
+}
+const unlistedNotes = (file: string, text: string) =>
+  notesRead(file, text).filter(
+    (path) => !Object.entries(noteReaders).some(([note, reader]) => reader === file && path.startsWith(note)),
+  )
+
+test('every note a root test outside the guards reads is in `noteReaders`', () => {
+  const tests = sourceFiles(join(root, 'tests'))
+    .map((path) => posix(relative(root, path)))
+    .filter((path) => isUnitTest(path) && !isGuard(path))
+  const read = tests.flatMap((file) => notesRead(file, readFileSync(join(root, file), 'utf8')))
+  expect(read).toContain('docs/superpowers/flaky/')
+  expect(tests.flatMap((file) => unlistedNotes(file, readFileSync(join(root, file), 'utf8')))).toEqual([])
+})
+
+test('the note check fails on an unlisted note, however the test names it', () => {
+  const file = 'tests/looks/look.test.ts'
+  for (const [text, path] of [
+    ["readFileSync('docs/queue.md', 'utf8')", 'docs/queue.md'],
+    ["const note = 'docs/queue.md'", 'docs/queue.md'],
+    ["new URL('../../docs/queue.md', import.meta.url)", 'docs/queue.md'],
+    ["join(root, 'docs/superpowers/flaky', record)", 'docs/superpowers/flaky/'],
+    ['readFileSync(`docs/superpowers/flaky/${record}`)', 'docs/superpowers/flaky/'],
+    ["join(root, 'docs', 'queue.md')", 'docs/'],
+  ] as const)
+    expect(unlistedNotes(file, text), text).toEqual([path])
+  expect(unlistedNotes(file, "readFileSync('docs/examples/sectors3D.json')")).toEqual([])
+
+  const selectorTest = 'tests/scripts/select-browser-tests.test.ts'
+  expect(unlistedNotes(selectorTest, "select(input(['docs/queue.md']))")).toEqual([])
+  expect(unlistedNotes(selectorTest, "join(root, 'docs/superpowers/flaky', record)")).toEqual([])
+  expect(unlistedNotes(selectorTest, "existsSync(join(root, 'docs/queue.md'))")).toEqual(['docs/queue.md'])
+})
+
 test('the check sees both ways of naming a package', () => {
   const file = join(packagesDir, 'core/tests/features/world/example.ts')
   expect(namedPackages(file, "import { x } from '@automataframework/2d'")).toEqual(['2d'])

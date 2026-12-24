@@ -259,6 +259,21 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
     expect(manifest.pairs).toEqual(specsOf('examples-3d'))
   })
 
+  test('a changelog entry beside a package change leaves the run sized', () => {
+    const manifest = select(input(['CHANGELOG.md', 'packages/worlds/src/index.ts']))
+    expect(manifest.mode).toBe('some')
+    expect(manifest.pairs).toEqual(select(input(['packages/worlds/src/index.ts'])).pairs)
+  })
+
+  test('notes alone give none, and say why', () => {
+    for (const note of ['docs/superpowers/audits/gate-1/README.md', 'CHANGELOG.md', 'CLAUDE.md']) {
+      const manifest = select(input([note]))
+      expect(manifest).toMatchObject({ mode: 'none', pairs: [] })
+      expect(manifest.pieces).toEqual(Array.from({ length: 6 }, () => []))
+      expect(manifest.why.join('\n')).toContain(note)
+    }
+  })
+
   test('the reach table: who reaches each package', () => {
     const reach = reachedBy(packages)
     const sorted = (name: string) => [...(reach.get(name) ?? [])].toSorted()
@@ -413,6 +428,12 @@ describe('any doubt runs everything (AC2)', () => {
     everything(select(input([])))
   })
 
+  test('a deleted spec that matches no pair runs everything, even beside a note or a unit test', () => {
+    const deleted = 'packages/shell/tests/journeys/deleted.spec.ts'
+    for (const beside of [[], ['docs/queue.md'], ['packages/shell/tests/features/formats/page.test.ts']])
+      everything(select(input([deleted, ...beside])))
+  })
+
   test('a src change that reaches no test runs everything', () => {
     const manifest = select(
       input(['packages/create-automata/src/index.ts'], {
@@ -470,6 +491,11 @@ describe('a merge into main is sized like a pull request (owner, 2026-12-23)', (
     for (const file of ['packages/worlds/src/index.ts', 'packages/shell/tests/journeys/look.spec.ts'])
       expect(push([file])).toEqual(select(input([file])))
     expect(push(['packages/worlds/src/index.ts']).mode).toBe('some')
+  })
+
+  test('a merge of notes alone runs no browser test, and an empty one runs everything', () => {
+    expect(push(['docs/superpowers/audits/gate-1/README.md'])).toMatchObject({ mode: 'none', pairs: [] })
+    everything(push([]))
   })
 
   test('a push that is not a merge, a root change or a reader error runs everything', () => {

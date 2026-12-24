@@ -13,7 +13,7 @@ import {
   type Readers,
   type Selection,
 } from '../../scripts/select-unit-tests.ts'
-import { testArguments } from '../../scripts/test.ts'
+import { testArguments, testTurns } from '../../scripts/test.ts'
 
 const packages = readPackages()
 const files = [...new Bun.Glob('{packages,tests}/**/*.test.ts').scanSync('.')]
@@ -86,6 +86,15 @@ describe('notes run the root guards', () => {
     expect(selection).toMatchObject({ mode: 'some', files: guards })
     expect(guards).toContain('tests/gate.test.ts')
     expect(guards.some((file) => /^tests\/(scripts|consumers)\//.test(file))).toBe(false)
+  })
+
+  test('a changelog entry runs the guard that reads it, and leaves a package change sized', () => {
+    expect(select(input(['CHANGELOG.md']))).toMatchObject({ mode: 'some', files: guards })
+    expect(guards).toContain('tests/changelog.test.ts')
+    const change = ['packages/worlds/src/index.ts']
+    const sized = select(input([...change, 'CHANGELOG.md']))
+    expect(sized.mode).toBe('some')
+    expect(sized.files).toEqual(select(input(change)).files)
   })
 
   test('plus the test that reads the changed note', () => {
@@ -201,5 +210,32 @@ describe('one package at a time', () => {
       const wanted = testsOf(name).length > 0 ? `bun ../../scripts/test.ts --package ${name}` : undefined
       expect(scripts?.test, name).toBe(wanted)
     }
+  })
+})
+
+describe('on Windows the two suites that share build locks take turns', () => {
+  const preview = './tests/scripts/preview.test.ts'
+  const figure = './tests/scripts/figure.test.ts'
+
+  test('both named: each runs alone, then the other paths, with the options on every run', () => {
+    expect(testTurns(['./packages/core/tests/', figure, preview, './tests/gate.test.ts', '--bail'], true)).toEqual([
+      [preview, '--bail'],
+      [figure, '--bail'],
+      ['./packages/core/tests/', './tests/gate.test.ts', '--bail'],
+    ])
+  })
+
+  test('both and nothing else: no last run, which would test everything', () => {
+    expect(testTurns([preview, figure], true)).toEqual([[preview], [figure]])
+  })
+
+  test('one of them, or another system: one run, as given', () => {
+    expect(testTurns([preview, './tests/gate.test.ts'], true)).toEqual([[preview, './tests/gate.test.ts']])
+    expect(testTurns([figure, preview], false)).toEqual([[figure, preview]])
+  })
+
+  test('a package change that chooses both passes them in the form the turns look for', () => {
+    const { files: chosen } = select(input(['packages/tools/src/bin.ts']))
+    expect(testTurns(testPaths(chosen, files), true).slice(0, 2)).toEqual([[preview], [figure]])
   })
 })

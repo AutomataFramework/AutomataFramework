@@ -5,6 +5,7 @@ import {
   type PlayerInput,
   commandRunner,
   createRollbackSession,
+  contentValue,
   createRuleManager,
   takeFeedback,
   createRuleMemory,
@@ -16,7 +17,7 @@ import {
   canTravel,
   findPlace,
   mapPins,
-  mapSchema,
+  mapKind,
   mapsProblems,
   pinMap,
   placeFound,
@@ -37,7 +38,7 @@ const entry = {
   position2D,
   travel: { to: 'hall', arrive: 'west', when: [{ type: 'flag', name: 'open', value: true }] },
 }
-const file = mapSchema.parse({
+const file = contentValue(mapKind, {
   format: 1,
   id: 'town',
   kind: 'map',
@@ -226,7 +227,11 @@ test('two travel commands in one tick queue only the first destination', () => {
   const simulation = testSimulation()
   const rules = createRuleManager<Trip>()
   const other = { ...entry, id: 'tower', found: true, travel: { to: 'tower', arrive: 'north' } }
-  registerMapActions(rules, [mapSchema.parse({ ...file, places: [...file.places, other] })], (event) => event.subject!)
+  registerMapActions(
+    rules,
+    [contentValue(mapKind, { ...file, places: [...file.places, other] })],
+    (event) => event.subject!,
+  )
   const subject = init()
   findPlace(simulation, file, subject.memory, 'gate')
   setFlag(subject.memory, 'open', true)

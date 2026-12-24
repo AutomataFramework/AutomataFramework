@@ -125,7 +125,7 @@ test('commands check the sending player and subject on every transaction', () =>
   const simulation = testSimulation()
   const manager = createRuleManager<string>()
   manager.registerCondition('at', (event) => event.subject === 'smith' && event.player === 1)
-  const when = [{ type: 'custom', name: 'at' }] as const
+  const when = [{ id: 'near', type: 'custom', name: 'at' }] as const
   registerShopActions(manager, [{ ...shop, when: [...when] }], pack)
   registerRecipeActions(manager, [{ ...recipes, when: [...when] }], pack)
   const memory = createRuleMemory()
@@ -157,10 +157,13 @@ test('commands check the sending player and subject on every transaction', () =>
 test('trade registration rejects invalid prices, missing items and repeated ingredients', () => {
   const manager = createRuleManager()
   expect(() => registerShopActions(manager, [{ ...shop, money: 'cash' }], pack)).toThrow('cash')
-  expect(() => registerShopActions(manager, [{ ...shop, buys: [{ item: 'ore', price: 0 }] }], pack)).toThrow('price')
+  expect(() => registerShopActions(manager, [{ ...shop, buys: [{ id: 'ore', item: 'ore', price: 0 }] }], pack)).toThrow(
+    'price',
+  )
   expect(tradeProblems({ ...shop, items: 'missing' }, pack)[0]?.path).toEqual(['items'])
   const row = recipes.recipes[0]!
+  const again = row.from.map((part) => ({ ...part, id: part.id + '-again' }))
   expect(() =>
-    registerRecipeActions(manager, [{ ...recipes, recipes: [{ ...row, from: [...row.from, ...row.from] }] }], pack),
+    registerRecipeActions(manager, [{ ...recipes, recipes: [{ ...row, from: [...row.from, ...again] }] }], pack),
   ).toThrow('ore')
 })

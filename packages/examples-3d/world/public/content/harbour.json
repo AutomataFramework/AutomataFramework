@@ -1,7 +1,8 @@
 {
   "format": 1,
-  "kind": "sectors3D",
   "id": "harbour",
+  "uid": "uid://4c4phsqt6kr2n",
+  "kind": "sectors3D",
   "seed": 31,
   "start": "market",
   "reach": ["pier"],

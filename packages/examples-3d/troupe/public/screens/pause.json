@@ -1,6 +1,7 @@
 {
-  "format": 1,
+  "format": 2,
   "id": "pause",
+  "uid": "uid://4jpt0jatv75lc",
   "kind": "screen",
   "above": "gameName",
   "title": "paused",

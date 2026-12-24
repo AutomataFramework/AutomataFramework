@@ -1,10 +1,18 @@
 import {
+  type FieldChange,
   type ContentKind,
   type Explanation,
   type Path,
   type Problem,
+  changeEach,
+  changeFields,
+  envelope,
+  field,
   parseJson,
   readContent,
+  recordId,
+  uniqueIds,
+  withIds,
 } from '@automataframework/core'
 import { z } from 'zod'
 import { type Base3D, baseSchema3D, controls, controlLimits3D, neutrals } from './controls.ts'
@@ -12,46 +20,77 @@ import { id, colour, outfit } from './outfit.ts'
 export { colour }
 const share = z.number().min(0).max(1)
 const point = z.tuple([z.number(), z.number(), z.number()])
-const piece = z.strictObject({ guide: z.tuple([point, point, point, point]), width: z.number().positive() })
+const line = { label: 'Guide line', unit: 'metre', control: 'path3D' } as const
+const piece = z.strictObject({
+  id: recordId,
+  guide: field(z.tuple([point, point, point, point]), line),
+  width: field(z.number().positive(), { label: 'Width', unit: 'metre' }),
+})
+const style = (label: string) => field(share.optional(), { label, unit: 'share' })
 const hair = z.strictObject({
-  id,
-  part: z.number().min(-1).max(1),
-  taper: share,
-  locks: z.int().positive(),
-  guide: z.array(z.tuple([share, z.number().nonnegative(), z.number().nonnegative()])).min(2),
-  pieces: z.array(piece).optional(),
-  lift: z.number().min(0).max(0.6).optional(),
-  wave: share.optional(),
-  flick: z.number().min(-0.5).max(0.5).optional(),
-  sweep: share.optional(),
-  shag: share.optional(),
-  base: colour,
-  highlight: colour,
+  id: field(id, { label: 'Id' }),
+  part: field(z.number().min(-1).max(1), { label: 'Parting', unitless: '-1 is one side and 1 is the other' }),
+  taper: field(share, { label: 'Taper', unit: 'share' }),
+  locks: field(z.int().positive(), { label: 'Locks', unit: 'count' }),
+  guide: field(z.array(z.tuple([share, z.number().nonnegative(), z.number().nonnegative()])).min(2), {
+    label: 'Shape of a lock',
+    unitless: 'Shares of the length and of the head',
+    control: 'curve',
+  }),
+  pieces: z.array(piece).superRefine(uniqueIds).optional(),
+  lift: field(z.number().min(0).max(0.6).optional(), { label: 'Lift', unit: 'share' }),
+  wave: style('Wave'),
+  flick: field(z.number().min(-0.5).max(0.5).optional(), { label: 'Flick', unit: 'share' }),
+  sweep: style('Sweep'),
+  shag: style('Shag'),
+  base: field(colour, { label: 'Colour', control: 'colour' }),
+  highlight: field(colour, { label: 'Highlight', control: 'colour' }),
 })
 
 export const recipeSchema3D = z.strictObject({
-  format: z.literal(3),
-  id,
-  kind: z.literal('appearance3D'),
-  base: baseSchema3D,
-  seed: z.int(),
-  skin: z.union([z.literal('source'), colour]),
-  colours: z
-    .union([z.enum(['custom', 'resurrect64']), z.strictObject({ palette: z.string().min(1) })])
-    .default('custom'),
+  ...envelope('appearance3D', 4, id),
+  base: field(baseSchema3D, { label: 'Base figure' }),
+  seed: field(z.int(), { label: 'Seed', unitless: 'Any whole number' }),
+  skin: field(z.union([z.literal('source'), colour]), { label: 'Skin', control: 'colour' }),
+  colours: field(
+    z
+      .union([
+        z.enum(['custom', 'resurrect64']),
+        z.strictObject({ palette: field(z.string().min(1), { label: 'Palette file' }) }),
+      ])
+      .default('custom'),
+    { label: 'Colours' },
+  ),
   ...controls,
   outfit,
   hair,
 })
 export type Appearance3D = z.output<typeof recipeSchema3D>
 type Recipe = z.input<typeof recipeSchema3D>
+/** A recipe as code may write it. Format 2 had a second name for the Resurrect 64 palette. */
 export type AppearanceInput3D =
   Recipe | (Omit<Recipe, 'format' | 'colours'> & { format: 2; colours?: Recipe['colours'] | 'automata' })
 
+const byKind = ({ kind }: Readonly<Record<string, unknown>>) => String(kind)
+const recipeRecords = (trims: FieldChange, stations: FieldChange, pieces: FieldChange) =>
+  changeFields({
+    outfit: changeEach(changeFields({ trims, panels: changeEach(changeFields({ along: stations })) })),
+    hair: changeFields({ pieces }),
+  })
+export const nameRecords = recipeRecords(withIds(byKind), withIds('station'), withIds('piece'))
+const dropIds = changeEach((record) => {
+  const { id: _id, ...rest } = record as { id: string }
+  return rest
+})
+const withoutIds = recipeRecords(dropIds, dropIds, dropIds)
+/** What a figure is made from, as format 2 wrote it. Names change no figure, so a figure of any format stays valid. */
+export const madeFrom = ({ uid: _uid, ...recipe }: Appearance3D) =>
+  withoutIds({ ...recipe, format: 2 }) as Omit<Recipe, 'uid'>
+
 export function defaultAppearance3D(base: Base3D): Appearance3D {
   const limits = controlLimits3D(base)
-  return recipeSchema3D.parse({
-    format: 3,
+  const recipe = nameRecords({
+    format: 4,
     kind: 'appearance3D',
     id: 'keeper',
     base,
@@ -110,6 +149,7 @@ export function defaultAppearance3D(base: Base3D): Appearance3D {
       highlight: '#966c6c',
     },
   })
+  return recipeSchema3D.parse(recipe)
 }
 
 type Finding = Problem & { path: Path }

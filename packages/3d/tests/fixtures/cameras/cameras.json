@@ -1,10 +1,18 @@
 {
-  "format": 1,
+  "format": 2,
   "id": "cameras",
+  "uid": "uid://4us476d4i3m37",
   "kind": "cameras3D",
   "look": { "stickSpeed": { "x": 180, "y": 120 }, "flipVertical": false },
   "shoulder": { "fieldOfView": 52, "tiers": { "far": 1.85, "middle": 1.35, "near": 0.95 } },
-  "orbit": { "distance": 5, "pitch": -20, "yaw": 0, "playerTurns": true, "turnSpeed": 2, "fieldOfView": 56 },
+  "orbit": {
+    "distance": 5,
+    "pitch": -20,
+    "yaw": 0,
+    "playerTurns": true,
+    "turnSpeed": 114.59155902616465,
+    "fieldOfView": 56
+  },
   "blend": { "seconds": 0.6, "cutDistance": 12 },
   "aimHelp": { "range": 40, "slow": 0.6, "leanSpeed": 30 },
   "photo": { "radius": 6, "speed": 3 }

@@ -1,4 +1,13 @@
-import { type ContentKind, contentValue, kind } from '@automataframework/core'
+import {
+  type ContentKind,
+  changeEach,
+  changeFields,
+  contentValue,
+  envelope,
+  field,
+  kind,
+  withIds,
+} from '@automataframework/core'
 import { z as zod } from 'zod'
 
 const id = zod.string().regex(/^[a-z][a-z0-9-]*$/)
@@ -11,32 +20,53 @@ const rotation = vector
   )
 const scale = vector.refine(({ x, y, z }) => x !== 0 && y !== 0 && z !== 0, 'Use a nonzero scale3D on each axis')
 const region = zod.discriminatedUnion('shape', [
-  zod.strictObject({ shape: zod.literal('box'), size3D: vector.refine(({ x, y, z }) => x > 0 && y > 0 && z > 0) }),
-  zod.strictObject({ shape: zod.literal('sphere'), radius: zod.number().positive() }),
+  zod.strictObject({
+    shape: field(zod.literal('box'), { label: 'Shape' }),
+    size3D: field(
+      vector.refine(({ x, y, z }) => x > 0 && y > 0 && z > 0),
+      { label: 'Size', unit: 'metre', control: 'vector3D' },
+    ),
+  }),
+  zod.strictObject({
+    shape: field(zod.literal('sphere'), { label: 'Shape' }),
+    radius: field(zod.number().positive(), { label: 'Radius', unit: 'metre' }),
+  }),
 ])
 function shape(schemas: Record<string, zod.ZodType>) {
   const optional = Object.entries(schemas).map(([name, schema]) => [name, schema.optional()])
-  const components: zod.ZodType<Record<string, unknown>> = zod.strictObject(Object.fromEntries(optional))
+  const components: zod.ZodType<Record<string, unknown>, Record<string, unknown>> = zod.strictObject(
+    Object.fromEntries(optional),
+  )
   const fields = {
-    position3D: vector.optional(),
-    rotation3D: rotation.optional(),
-    scale3D: scale.optional(),
-    model: zod
-      .string()
-      .regex(/^[a-z][a-z0-9-]*(\/[a-z][a-z0-9-]*)?$/)
-      .optional(),
-    surface: zod.enum(['mesh', 'splat']).optional(),
+    position3D: field(vector.optional(), { label: 'Position', unit: 'metre', control: 'vector3D' }),
+    rotation3D: field(rotation.optional(), {
+      label: 'Rotation',
+      unitless: 'A quaternion of length 1',
+      control: 'rotation3D',
+    }),
+    scale3D: field(scale.optional(), { label: 'Scale', unitless: 'Times its own size', control: 'vector3D' }),
+    model: field(
+      zod
+        .string()
+        .regex(/^[a-z][a-z0-9-]*(\/[a-z][a-z0-9-]*)?$/)
+        .optional(),
+      { label: 'Model', reference: 'model3D' },
+    ),
+    surface: field(zod.enum(['mesh', 'splat']).optional(), { label: 'Surface' }),
   }
-  const properties = { visible: zod.boolean().optional(), tags: zod.array(zod.string()).optional() }
+  const properties = {
+    visible: field(zod.boolean().optional(), { label: 'Visible' }),
+    tags: field(zod.array(zod.string()).optional(), { label: 'Tags' }),
+  }
   const changes = zod.strictObject({ ...fields, ...properties, components: components.optional() })
   const object = zod
     .strictObject({
-      id,
-      parent: id.optional(),
+      id: field(id, { label: 'Id' }),
+      parent: field(id.optional(), { label: 'Parent' }),
       ...fields,
       region: region.optional(),
       ...properties,
-      prefab: id.optional(),
+      prefab: field(id.optional(), { label: 'Prefab' }),
       overrides: zod.record(zod.string(), changes).optional(),
       components: components.optional(),
     })
@@ -55,17 +85,20 @@ function shape(schemas: Record<string, zod.ZodType>) {
     }
   })
   return zod.strictObject({
-    format: zod.literal(1),
-    id,
-    kind: zod.literal('scene3D'),
+    ...envelope('scene3D', 2, id),
     prefabs: zod.record(id, zod.strictObject({ objects })).optional(),
     objects,
   })
 }
-export type Scene3D = zod.infer<ReturnType<typeof shape>>
+/** A scene as code may write it. A loaded one fits too. */
+export type Scene3D = zod.input<ReturnType<typeof shape>>
 export type SceneObject3D = Scene3D['objects'][number]
 export type SceneChange3D = NonNullable<SceneObject3D['overrides']>[string]
 
+const nameShapes = changeFields({ components: changeFields({ body3D: changeFields({ shapes: withIds('shape') }) }) })
+const nameObjects = changeFields({
+  objects: changeEach((item) => changeFields({ overrides: changeEach(nameShapes) })(nameShapes(item))),
+})
 /** The name of the closest thing with an id around a place in the file. */
 function nameAround(file: unknown, path: readonly PropertyKey[]) {
   let value = file
@@ -89,14 +122,15 @@ export function sceneKind3D({
 }: { components?: Record<string, zod.ZodType> } = {}): ContentKind<Scene3D> {
   return kind({
     name: 'scene3D',
-    format: 1,
+    format: 2,
     path: 'content/{id}.json',
     schema: shape(components),
+    upgrades: { 1: (file) => changeFields({ prefabs: changeEach(nameObjects) })(nameObjects(file)) },
     explain(issue, file) {
       const { path } = issue
       const name = nameAround(file, path)
-      const invalid = (field: PropertyKey, fix: string) => ({
-        message: `${name} has an invalid "${String(field)}" field.`,
+      const invalid = (part: PropertyKey, fix: string) => ({
+        message: `${name} has an invalid "${String(part)}" field.`,
         fix,
       })
       const at = componentsIn(path)

@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test'
 import {
+  contentValue,
   createRuleManager,
   createRuleMemory,
   flagOf,
@@ -8,7 +9,7 @@ import {
   replayPlay,
   type Game,
 } from '@automataframework/core'
-import { brainSchema, createBrainRunner, type BrainState } from '@automataframework/extensions/brains'
+import { brainKind, createBrainRunner, type BrainState } from '@automataframework/extensions/brains'
 import { worldQuery3D } from '@automataframework/physics'
 import { sees3D, hears3D, senseFacts3D } from '../../../src/index.ts'
 import { setPortal3D } from '../../../src/play.ts'
@@ -43,20 +44,26 @@ test('PHY-54 the gate blocks sight and halves hearing range', () =>
 
 test('PHY-55 sensed facts change a want and replay to the same hash', () =>
   inHarbour((base) => {
-    const brain = brainSchema.parse({
+    const brain = contentValue(brainKind, {
       ...resident,
       wants: [
-        { id: 'deliver', score: 0, tree: { type: 'action', name: 'wait' } },
+        { id: 'deliver', score: 0, tree: { id: 'root', type: 'action', name: 'wait' } },
         {
           id: 'greet',
           score: 0,
           adds: [
             {
+              id: 'sensed',
               add: 100,
-              when: ['sees', 'hears'].map((key) => ({ type: 'flag', name: 'brain.porter.' + key, value: true })),
+              when: ['sees', 'hears'].map((key) => ({
+                id: key,
+                type: 'flag',
+                name: 'brain.porter.' + key,
+                value: true,
+              })),
             },
           ],
-          tree: { type: 'action', name: 'wave' },
+          tree: { id: 'root', type: 'action', name: 'wave' },
         },
       ],
     })

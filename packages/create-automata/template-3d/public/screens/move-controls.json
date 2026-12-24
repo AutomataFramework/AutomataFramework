@@ -1,8 +1,9 @@
 {
-  "format": 1,
+  "format": 2,
   "id": "move-controls",
+  "uid": "uid://58npmqgetvsng",
   "kind": "screen",
   "layout": "panel",
   "title": "moveButtons",
-  "items": [{ "type": "list", "from": "touch" }]
+  "items": [{ "id": "list-1", "type": "list", "from": "touch" }]
 }

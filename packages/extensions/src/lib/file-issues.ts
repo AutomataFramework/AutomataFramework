@@ -1,15 +1,24 @@
 import type { ZodType } from 'zod'
+import { type ContentKind, upgrade } from '@automataframework/core'
 
 export type FileIssue = { path: (string | number)[]; message: string; fix: string }
 
-export function fileIssues(schema: ZodType, file: unknown): FileIssue[] {
-  const result = schema.safeParse(file)
+/** The mistakes in a file. One written in code may have an older format. */
+export function fileIssues(source: ZodType | ContentKind, file: unknown): FileIssue[] {
+  const kind = 'safeParse' in source ? undefined : source
+  const newest = kind && upgrade(kind.name, file, kind.upgrades)
+  const schema = 'safeParse' in source ? source : source.schema
+  const result = schema.safeParse(newest?.ok ? newest.value : file, { reportInput: true })
   if (result.success) return []
-  return result.error.issues.map((issue) => ({
-    path: issue.path.filter((part) => typeof part !== 'symbol'),
-    message: issue.message,
-    fix: issue.code === 'custom' ? String(issue.params?.['fix']) : 'Use the required value for this field.',
-  }))
+  return result.error.issues.map((issue) => {
+    const [own] = [kind?.explain?.(issue, file)].flat()
+    const fix = issue.code === 'custom' ? String(issue.params?.['fix']) : 'Use the required value for this field.'
+    return {
+      path: issue.path.filter((part) => typeof part !== 'symbol'),
+      message: own?.message ?? issue.message,
+      fix: own?.fix ?? fix,
+    }
+  })
 }
 
 export function requireValid(issues: FileIssue[]): void {

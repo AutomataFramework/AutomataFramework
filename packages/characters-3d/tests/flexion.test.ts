@@ -23,8 +23,8 @@ for (const base of ['automata-boy', 'automata-girl'] as const)
       nu: 22,
       nv: 24,
       along: [
-        { at: 0.38, ease: 0.01 },
-        { at: 0.6, ease: 0.01 },
+        { id: 'top', at: 0.38, ease: 0.01 },
+        { id: 'end', at: 0.6, ease: 0.01 },
       ],
     }))
     const garment = buildOutfit3D(body, [item])

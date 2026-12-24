@@ -1,4 +1,4 @@
-import type { Extension } from '@automataframework/core'
+import { type Extension, field } from '@automataframework/core'
 import { goalsSchema } from '../journal/schema.ts'
 import { actions } from '../journal/actions.ts'
 import { z } from 'zod'
@@ -9,7 +9,12 @@ export const goals: Extension = {
   check,
   name: 'goals',
   shows: { on: ['goal.changed'] },
-  hudItems: { goal: z.looseObject({ type: z.literal('goal'), goals: z.string().min(1) }) },
+  hudItems: {
+    goal: z.looseObject({
+      type: field(z.literal('goal'), { label: 'Type' }),
+      goals: field(z.string().min(1), { label: 'Goals file', reference: 'goals' }),
+    }),
+  },
   prefixes: ['goals.'],
   kinds: { goals: goalsSchema },
   actions,

@@ -8,7 +8,7 @@ import { readContent } from '../content-set/read.ts'
 import { type ContentSet, type DeepReadonly, type Snapshot, snapshotOf, swapContent } from '../content-set/snapshot.ts'
 import { type Extension, type LinkCheck, extensionProblems, kindsOf, type Path } from '../kinds/extensions.ts'
 import { parseJson } from '../kinds/locate.ts'
-import { type LoadedManifest, envelopeSchema, manifestSchema } from '../kinds/manifest.ts'
+import { type LoadedManifest, envelopeSchema, manifestKind } from '../kinds/manifest.ts'
 import { atLine, problem } from '../kinds/problems.ts'
 import { notReadable, sayAll } from '../kinds/say.ts'
 
@@ -57,8 +57,8 @@ function filled(written: unknown, checked: unknown): unknown {
 }
 
 /**
- * The one way a file's text is checked (Pipes and Filters): read it, check its first three lines and that they match
- * `automata.json`, then its kind's shape. A game's own kind leaves the first three lines out of its schema.
+ * The one way a file's text is checked (Pipes and Filters): read it, check its first lines and that they match
+ * `automata.json`, then its kind's shape. A game's own kind leaves these lines and `uid` out of its schema.
  */
 export function checkFile(
   text: string,
@@ -85,7 +85,7 @@ export function checkFile(
   const source = Object.hasOwn(kinds, entry.kind) ? kinds[entry.kind] : undefined
   if (!source) return ok(parsed.value)
   const registered = registrationOf(entry.kind, source)
-  const { format, id: _id, kind: _kind, ...rest } = envelope.data
+  const { format, id: _id, uid: _uid, kind: _kind, ...rest } = envelope.data
   const definition = registered.resolve(format, entry.path)
   if (registered.own) {
     const checked = definition.schema.safeParse(rest)
@@ -123,8 +123,14 @@ async function readEntry(
   return checkFile(text, entry, kinds, links)
 }
 
+type ReadManifest = {
+  manifest: LoadedManifest
+  lineOf(path: Path): number
+  /** The line that names one of the game's own kinds, also in format 1, which listed them. */
+  kindLine(name: string, field: 'kind' | 'path'): number
+}
 /** Reads and checks `automata.json` itself. */
-async function readManifest(read: Read): Promise<Result<{ manifest: LoadedManifest; lineOf: (path: Path) => number }>> {
+async function readManifest(read: Read): Promise<Result<ReadManifest>> {
   let text: string
   try {
     text = await read('automata.json')
@@ -133,12 +139,15 @@ async function readManifest(read: Read): Promise<Result<{ manifest: LoadedManife
   }
   const parsed = parseJson(text)
   if (!parsed.ok) return fail([notReadable('automata.json', parsed.line)])
-  const checked = manifestSchema.safeParse(parsed.value)
-  if (!checked.success)
-    return fail(
-      sayAll(checked.error.issues, { file: 'automata.json', kind: 'game', value: parsed.value, lineOf: parsed.lineOf }),
-    )
-  return ok({ manifest: checked.data, lineOf: parsed.lineOf })
+  const { value, lineOf } = parsed
+  const checked = readContent(manifestKind, value, { file: 'automata.json' })
+  if (!checked.ok) return fail(checked.problems.map((found) => atLine(found, lineOf)))
+  function kindLine(name: string, field: 'kind' | 'path') {
+    const { kinds } = value as { kinds?: unknown }
+    if (!Array.isArray(kinds)) return lineOf(['kinds', name])
+    return lineOf(['kinds', kinds.findIndex((row) => row.kind === name), field])
+  }
+  return ok({ manifest: checked.value, lineOf, kindLine })
 }
 
 /** The mistakes in `automata.json`'s list that no file needs to be read to see. */
@@ -219,19 +228,14 @@ export async function loadGame(
 ): Promise<Result<Content>> {
   const top = await readManifest(read)
   if (!top.ok) return top
-  const { manifest, lineOf } = top.value
+  const { manifest, lineOf, kindLine } = top.value
   const extensions = options.extensions ?? []
   const listed = extensionProblems(manifest.extensions, extensions, (index) => lineOf(['extensions', index]))
   listed.push(...listProblems(manifest, lineOf))
   if (listed.length > 0) return fail(listed)
   const links = extensions.flatMap((one) => one.links ?? [])
   const framework = { ...options.kinds, ...kindsOf(extensions) }
-  const registry = await readKinds(
-    read,
-    manifest.kinds ?? [],
-    (index, field) => lineOf(['kinds', index, field]),
-    framework,
-  )
+  const registry = await readKinds(read, manifest.kinds ?? {}, kindLine, framework)
   if (!registry.ok) return registry
   const kinds = registry.value
   const problems: Problem[] = []

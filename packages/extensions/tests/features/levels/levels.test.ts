@@ -1,7 +1,7 @@
 import { testSimulation } from '../../../../../tests/lib/simulation.ts'
 import { beforeEach, expect, test } from 'bun:test'
 import {
-  type Rule,
+  type WrittenRule,
   createEngine,
   createSimulation,
   drawFrame,
@@ -185,7 +185,7 @@ test('registered place actions check parameters and use the current position and
     ['levels.change', gate],
   ] as const) {
     rules.registerTrigger(name)
-    const rule = (values: Record<string, unknown>): Rule => ({
+    const rule = (values: Record<string, unknown>): WrittenRule => ({
       id: name,
       trigger: name,
       when: [],

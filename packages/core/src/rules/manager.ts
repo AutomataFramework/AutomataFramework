@@ -16,7 +16,15 @@ import {
   setQuality,
   writeFact,
 } from './memory.ts'
-import { type Rule, type RuleAction, type RuleCondition, type RulesFile, ruleSchema } from './schema.ts'
+import {
+  type Rule,
+  type RuleAction,
+  type WrittenAction,
+  type WrittenCondition,
+  type WrittenRule,
+  nameParts,
+  ruleSchema,
+} from './schema.ts'
 
 export type { FiredRule } from '../world/host.ts'
 export const firedRules = (own: SimulationHost): readonly FiredRule[] => own.rules
@@ -43,7 +51,7 @@ function registered<Value>(table: Map<string, Value>, kind: string, name: string
 }
 
 function matches<Subject>(
-  test: RuleCondition,
+  test: WrittenCondition,
   event: RuleEvent<Subject>,
   conditions: Map<string, Hook<Subject, boolean>>,
 ): boolean {
@@ -87,7 +95,7 @@ type RegisteredAction<Subject> = {
 }
 
 function run<Subject>(
-  action: RuleAction,
+  action: WrittenAction,
   event: RuleEvent<Subject> & { simulation: Simulation },
   actions: Map<string, RegisteredAction<Subject>>,
 ): void {
@@ -135,8 +143,8 @@ export function createRuleManager<Subject = undefined>() {
     return registered(triggers, 'trigger', trigger)
   }
 
-  function addRules(source: readonly Rule[] | RulesFile): void {
-    const rules = ('rules' in source ? source.rules : source).map((rule) => ruleSchema.parse(rule))
+  function addRules(source: readonly WrittenRule[] | { rules: readonly WrittenRule[] }): void {
+    const rules = ('rules' in source ? source.rules : source).map((rule) => ruleSchema.parse(nameParts(rule)))
     const batch = new Set<string>()
     for (const rule of rules) {
       rulesOf(rule.trigger)
@@ -214,14 +222,14 @@ export function createRuleManager<Subject = undefined>() {
       action.run({ ...options, simulation, trigger: 'command', memory }, params)
       return true
     },
-    test(memory: RuleMemory, tests: readonly RuleCondition[], options: RuleOptions<Subject>): boolean {
+    test(memory: RuleMemory, tests: readonly WrittenCondition[], options: RuleOptions<Subject>): boolean {
       const event = { ...options, trigger: '', memory }
       return tests.every((condition) => matches(condition, event, conditions))
     },
     run(
       simulation: Simulation,
       memory: RuleMemory,
-      list: readonly RuleAction[],
+      list: readonly WrittenAction[],
       options: RuleOptions<Subject> & { trigger?: string },
     ): void {
       for (const action of list)
@@ -230,7 +238,7 @@ export function createRuleManager<Subject = undefined>() {
       for (const action of list.toSorted((first, second) => (first.order ?? 0) - (second.order ?? 0)))
         run(action, event, actions)
     },
-    addRule(rule: Rule): void {
+    addRule(rule: WrittenRule): void {
       addRules([rule])
     },
     addRules,

@@ -7,10 +7,15 @@ const sorted = (_key: string, value: unknown): unknown => {
   return Object.fromEntries(Object.entries(value).toSorted(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
 }
 
-export function hashJson(value: unknown): string {
+/** The 64-bit FNV-1a hash of a text's UTF-8 bytes. */
+export function hashText(text: string): bigint {
   let hash = offset
-  for (const byte of new TextEncoder().encode(JSON.stringify(value, sorted) ?? 'undefined')) {
-    hash = ((hash ^ BigInt(byte)) * prime) & mask
-  }
-  return hash.toString(16).padStart(16, '0')
+  for (const byte of new TextEncoder().encode(text)) hash = ((hash ^ BigInt(byte)) * prime) & mask
+  return hash
+}
+
+export function hashJson(value: unknown): string {
+  return hashText(JSON.stringify(value, sorted) ?? 'undefined')
+    .toString(16)
+    .padStart(16, '0')
 }

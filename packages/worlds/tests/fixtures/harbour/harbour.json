@@ -1,6 +1,7 @@
 {
-  "format": 1,
+  "format": 2,
   "id": "harbour",
+  "uid": "uid://220c1m70st8dt",
   "kind": "environment3D",
   "map": {
     "origin3D": {
@@ -21,6 +22,7 @@
     "bench": {
       "parts": [
         {
+          "id": "part-1",
           "shape": "box",
           "size3D": {
             "x": 1.6,
@@ -35,6 +37,7 @@
           "color": "#8a5a3c"
         },
         {
+          "id": "part-2",
           "shape": "cylinder",
           "radius": 0.04,
           "height": 0.45,
@@ -52,6 +55,7 @@
       "surface": "splat",
       "collider": [
         {
+          "id": "collider-1",
           "shape": "cylinder",
           "radius": 0.3,
           "height": 3

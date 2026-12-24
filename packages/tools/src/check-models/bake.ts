@@ -38,7 +38,7 @@ export function processModels(cwd: string, content: Content, reader: SceneModule
   })
   const jobs = selected.map(({ id }) => ({ id, figure: files[id] as Figure, texture: true }))
   const { schema } = reader.figureKinds3D!.figure3D!
-  const defaults = schema.parse({ format: 1, id: 'model', kind: 'figure3D', model: 'model' }) as Figure
+  const defaults = schema.parse({ format: 2, id: 'model', kind: 'figure3D', model: 'model' }) as Figure
   for (const asset of manifest.assets) {
     if (
       asset.kind !== 'model3D' ||

@@ -1,14 +1,12 @@
-import type { PlacedProblem, Manifest, ListedFile } from '@automataframework/core'
+import { type ListedFile, type Manifest, type PlacedProblem, field } from '@automataframework/core'
 import { z } from 'zod'
-import { id } from '../lib/tab.ts'
+import { id, tabFields } from '../lib/tab.ts'
 export const journalTabSchema = z.strictObject({
-  type: z.literal('journal'),
-  id,
-  label: z.string().min(1).optional(),
-  goals: id.optional(),
-  found: id.optional(),
-  talk: z.literal(true).optional(),
-  tips: id.optional(),
+  ...tabFields('journal'),
+  goals: field(id.optional(), { label: 'Goals file', reference: 'goals' }),
+  found: field(id.optional(), { label: 'Found file', reference: 'found' }),
+  talk: field(z.literal(true).optional(), { label: 'Past talks' }),
+  tips: field(id.optional(), { label: 'Tips file', reference: 'tips' }),
 })
 export function selectProblems(files: readonly ListedFile[], manifest: Manifest) {
   const problems: PlacedProblem[] = []

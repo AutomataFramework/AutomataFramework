@@ -18,7 +18,7 @@ import {
   frameworkStepParams,
   leaves,
   reservedStepPrefixes,
-  sequenceSchema,
+  sequenceKind,
   type Leaf,
   type SequenceFile,
 } from './sequence-actions-schema.ts'
@@ -70,7 +70,7 @@ export function createSequencer<Subject = undefined>(
 ) {
   const definitions = new Map<string, SequenceFile>()
   for (const file of files) {
-    const [issue] = fileIssues(sequenceSchema, file)
+    const [issue] = fileIssues(sequenceKind, file)
     if (issue) throw new Error(issue.path.includes('params') ? `${issue.message} ${issue.fix}` : issue.message)
     definitions.set(file.id, file)
   }

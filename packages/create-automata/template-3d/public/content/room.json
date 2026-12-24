@@ -1,6 +1,7 @@
 {
   "format": 1,
   "id": "room",
+  "uid": "uid://4n46gdcojsipf",
   "kind": "sectors3D",
   "seed": 4,
   "start": "court",

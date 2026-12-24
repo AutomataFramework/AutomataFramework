@@ -1,6 +1,7 @@
 {
-  "format": 1,
+  "format": 2,
   "id": "harbour-set",
+  "uid": "uid://7p47g9so12nd9",
   "kind": "scene3D",
   "objects": [
     {

@@ -1,5 +1,5 @@
 import type { Model3D, Scene3D } from '@automataframework/3d/scene'
-import { length3D, subtract3D } from '@automataframework/core'
+import { length3D, subtract3D, withIds } from '@automataframework/core'
 import { pathsSchema, type PathsFile } from '@automataframework/extensions/paths'
 import { mapSchema, type MapFile } from '@automataframework/extensions/maps'
 import type { ShapeDescription3D, BodyDescription3D } from '@automataframework/physics/kinds'
@@ -7,16 +7,17 @@ import { toMap2D } from '../agents/plane.ts'
 import { craftPiece3D } from './craft.ts'
 import { environment3D, type Environment3D } from './schema.ts'
 
-function fixed(shapes: ShapeDescription3D[]): { body3D: BodyDescription3D } {
-  return { body3D: { type: 'fixed', shapes } }
-}
+const nameShapes = withIds('shape')
+const fixed = (shapes: ShapeDescription3D[]) => ({
+  body3D: { type: 'fixed', shapes: nameShapes(shapes) } as BodyDescription3D,
+})
 function routes({ id: world, sectors, portals, map }: Environment3D) {
   const places = [...sectors, ...portals]
   const positions3D = places.map((place) => place.position3D)
   const plane = map ?? { origin3D: { x: 0, y: 0, z: 0 }, scale: 1 }
   const centres = new Map(sectors.map((entry) => [entry.id, entry.position3D]))
   const paths: PathsFile = pathsSchema.parse({
-    format: 1,
+    format: 2,
     id: world + '-paths',
     kind: 'paths',
     blockers: portals.flatMap((entry) => (entry.door ? [{ id: entry.id, closed: entry.door.closed }] : [])),
@@ -26,6 +27,7 @@ function routes({ id: world, sectors, portals, map }: Environment3D) {
         function edge(sector: string, entering: boolean) {
           const distance = length3D(subtract3D(portal.position3D, centres.get(sector)!))
           return {
+            id: portal.id + (entering ? '-in' : '-out'),
             from: entering ? sector : portal.id,
             to: entering ? portal.id : sector,
             cost: portal.cost ?? Math.max(1, Math.round(10 * distance)),
@@ -39,7 +41,7 @@ function routes({ id: world, sectors, portals, map }: Environment3D) {
   })
   const chart: MapFile | null = map
     ? mapSchema.parse({
-        format: 1,
+        format: 2,
         id: world + '-map',
         kind: 'map',
         paths: paths.id,
@@ -54,7 +56,7 @@ function routes({ id: world, sectors, portals, map }: Environment3D) {
 
 export function compileEnvironment3D(data: Environment3D) {
   const file = environment3D(data)
-  const scene: Scene3D = { format: 1, id: file.id, kind: 'scene3D', objects: [] }
+  const scene: Scene3D = { format: 2, id: file.id, kind: 'scene3D', objects: [] }
   const models: Record<string, Model3D> = {}
   const colliders = new Map<string, ShapeDescription3D[]>()
   for (const [name, piece] of Object.entries(file.pieces)) {

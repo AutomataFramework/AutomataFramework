@@ -40,13 +40,15 @@ const pair = world3D([wall('west', 1), wall('east', 2)])
 test('CAM-74 only fixed walls without keep fade in code and JSON', () => {
   const simulation = testSimulation()
   const scene: Scene3D = {
-    format: 1,
+    format: 2,
     kind: 'scene3D',
     id: 'room',
     objects: ['west', 'east', 'box', 'pillar'].map((id) => ({
       id,
       tags: id === 'pillar' ? ['keep'] : [],
-      components: { body3D: { type: id === 'box' ? 'dynamic' : 'fixed', shapes: [{ shape: 'sphere', radius: 1 }] } },
+      components: {
+        body3D: { type: id === 'box' ? 'dynamic' : 'fixed', shapes: [{ id: 'ball', shape: 'sphere', radius: 1 }] },
+      },
     })),
   }
   const schema = sceneKind3D({ components: physicsComponents3D }).schema

@@ -2,7 +2,10 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { type Locator, type Page, test as base, expect } from '@playwright/test'
+import { changeFile } from './change-file.ts'
 import { buildTestGame, copyOf, serve, setRoundSeconds } from './test-game.ts'
+
+export { changeFile, withoutRecordIds } from './change-file.ts'
 
 type Automata = {
   online: import('../../src/room/session.ts').RoomSession['inspect']
@@ -158,12 +161,6 @@ export async function screenIs(page: Page, name: string): Promise<void> {
 export async function ownCopy(built: string): Promise<{ dir: string; url: string; close(): Promise<void> }> {
   const dir = copyOf(built)
   return { dir, ...(await serve(dir)) }
-}
-
-/** Changes one JSON file of a copied game in place: `change` gets the file and gives back what it becomes. */
-export function changeFile(dir: string, path: string, change: (file: Record<string, unknown>) => unknown): void {
-  const at = join(dir, path)
-  writeFileSync(at, JSON.stringify(change(JSON.parse(readFileSync(at, 'utf8')) as Record<string, unknown>)))
 }
 
 /**

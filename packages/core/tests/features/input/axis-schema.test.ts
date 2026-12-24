@@ -6,7 +6,7 @@ import { controlsSchema, stickDirections } from '../../../src/index.ts'
 const pair = ['KeyW', 'KeyS']
 const four = ['KeyA', 'KeyD', ...pair]
 const move = { id: 'move', label: 'Move', kind: 'stick', axis: 'vertical', keys: pair, pad: [] }
-const controls = { format: 1, id: 'controls', kind: 'controls', actions: [move], players: [] }
+const controls = { format: 2, id: 'controls', kind: 'controls', actions: [move], players: [] }
 
 test('G24: an axis stick accepts a pair of keys or none on the action, player and layout', () => {
   for (const axis of ['horizontal', 'vertical'] as const) {
@@ -14,7 +14,7 @@ test('G24: an axis stick accepts a pair of keys or none on the action, player an
       const parsed = controlsSchema.parse({
         ...controls,
         actions: [{ ...move, axis, keys }],
-        players: [{ keys: { move: keys } }],
+        players: [{ id: 'player-1', keys: { move: keys } }],
         layouts: [{ id: 'normal', keys: { move: keys } }],
       })
       expect(parsed.actions[0]?.axis).toBe(axis)
@@ -37,7 +37,7 @@ function check(change: object, field: string, fix: string) {
 
 test('G24: each wrong key count and axis has a file, line and fix', () => {
   check({ actions: [{ ...move, keys: four }] }, 'keys', 'up, down')
-  check({ players: [{ keys: { move: four } }] }, 'move', 'up, down')
+  check({ players: [{ id: 'player-1', keys: { move: four } }] }, 'move', 'up, down')
   check({ layouts: [{ id: 'normal', keys: { move: four } }] }, 'move', 'up, down')
   check({ actions: [{ ...move, axis: 'horizontal', keys: ['KeyA'] }] }, 'keys', 'left, right')
   check({ actions: [{ ...move, kind: 'button' }] }, 'axis', 'Remove')

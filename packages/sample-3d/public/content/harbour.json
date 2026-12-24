@@ -1,11 +1,13 @@
 {
-  "format": 1,
+  "format": 2,
   "id": "harbour",
+  "uid": "uid://220c1m70st8dt",
   "kind": "environment3D",
   "pieces": {
     "lantern": {
       "parts": [
         {
+          "id": "part-1",
           "shape": "box",
           "position3D": {
             "x": 0,
@@ -20,6 +22,7 @@
           "color": "#503944"
         },
         {
+          "id": "part-2",
           "shape": "box",
           "position3D": {
             "x": 0,
@@ -34,6 +37,7 @@
           "color": "#ffb858"
         },
         {
+          "id": "part-3",
           "shape": "box",
           "position3D": {
             "x": 0,
@@ -52,6 +56,7 @@
     "crate": {
       "parts": [
         {
+          "id": "part-1",
           "shape": "box",
           "position3D": {
             "x": 0,
@@ -66,6 +71,7 @@
           "color": "#bd7850"
         },
         {
+          "id": "part-2",
           "shape": "box",
           "position3D": {
             "x": -0.52,
@@ -80,6 +86,7 @@
           "color": "#74483c"
         },
         {
+          "id": "part-3",
           "shape": "box",
           "position3D": {
             "x": 0.52,
@@ -98,6 +105,7 @@
     "wall": {
       "parts": [
         {
+          "id": "part-1",
           "shape": "box",
           "position3D": {
             "x": 0,
@@ -116,6 +124,7 @@
     "beam": {
       "parts": [
         {
+          "id": "part-1",
           "shape": "box",
           "position3D": {
             "x": 0,
@@ -134,6 +143,7 @@
     "pier": {
       "parts": [
         {
+          "id": "part-1",
           "shape": "box",
           "position3D": {
             "x": 0,
@@ -152,6 +162,7 @@
     "steps": {
       "parts": [
         {
+          "id": "part-1",
           "shape": "box",
           "position3D": {
             "x": 0,
@@ -166,6 +177,7 @@
           "color": "#97859a"
         },
         {
+          "id": "part-2",
           "shape": "box",
           "position3D": {
             "x": 0,
@@ -180,6 +192,7 @@
           "color": "#97859a"
         },
         {
+          "id": "part-3",
           "shape": "box",
           "position3D": {
             "x": 0,
@@ -194,6 +207,7 @@
           "color": "#97859a"
         },
         {
+          "id": "part-4",
           "shape": "box",
           "position3D": {
             "x": 0,
@@ -208,6 +222,7 @@
           "color": "#97859a"
         },
         {
+          "id": "part-5",
           "shape": "box",
           "position3D": {
             "x": 0,
@@ -222,6 +237,7 @@
           "color": "#97859a"
         },
         {
+          "id": "part-6",
           "shape": "box",
           "position3D": {
             "x": 0,
@@ -236,6 +252,7 @@
           "color": "#97859a"
         },
         {
+          "id": "part-7",
           "shape": "box",
           "position3D": {
             "x": 0,
@@ -266,6 +283,7 @@
     "mooring": {
       "parts": [
         {
+          "id": "part-1",
           "shape": "cylinder",
           "position3D": {
             "x": 0,
@@ -277,6 +295,7 @@
           "color": "#315973"
         },
         {
+          "id": "part-2",
           "shape": "cylinder",
           "position3D": {
             "x": 0,
@@ -288,6 +307,7 @@
           "color": "#d49261"
         },
         {
+          "id": "part-3",
           "shape": "cylinder",
           "position3D": {
             "x": 0,
@@ -303,6 +323,7 @@
     "canopy": {
       "parts": [
         {
+          "id": "part-1",
           "shape": "box",
           "position3D": {
             "x": 0,
@@ -317,6 +338,7 @@
           "color": "#493c56"
         },
         {
+          "id": "part-2",
           "shape": "box",
           "position3D": {
             "x": 0,

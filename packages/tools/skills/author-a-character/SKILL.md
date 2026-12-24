@@ -68,7 +68,7 @@ layer 30, off by default. Add `1 << 30` when a garment comes off. Keep gameplay 
 
 Use the mesh by default. For splats, run `automata bake keeper-figure`. Leave public/built/keeper.splat.glb out of
 the asset list. Copy the figure file into `public/content/` with a new id, `keeper-body` as its model and
-`"surface": "splat"`. List it as `figure3D` in `content`. Bake again after each change. Keep figure files at format 1.
+`"surface": "splat"`. List it as `figure3D` in `content`. Bake again after each change.
 Hair, free hems and soft fabric follow springs. Joint envelopes lift cloth as elbows, knees, shoulders and hips bend.
 Above 128 nodes, lower the named panel’s `nu` or `nv`, or reduce `hair.locks`. Author and bake again.
 Use one `clothDraw3D(() => tick)` controller per stage. Pass its `cloth` function to Vintage and Modern.

@@ -1,12 +1,14 @@
 {
-  "format": 1,
+  "format": 2,
   "id": "colours",
+  "uid": "uid://1sebm2e1qc1h7",
   "kind": "screen",
   "above": "accessibility",
   "title": "colours",
   "back": true,
   "items": [
     {
+      "id": "list-1",
       "type": "list",
       "from": "palettes"
     }

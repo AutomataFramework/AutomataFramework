@@ -1,7 +1,8 @@
 {
-  "format": 1,
-  "kind": "figure3D",
+  "format": 2,
   "id": "automata-boy-splat",
+  "uid": "uid://4ut6l5qoid4vr",
+  "kind": "figure3D",
   "model": "automata-boy-body",
   "rig": {
     "names": "humanoid"

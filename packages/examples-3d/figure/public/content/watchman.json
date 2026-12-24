@@ -1,6 +1,7 @@
 {
-  "format": 2,
+  "format": 4,
   "id": "watchman",
+  "uid": "uid://14botgrpso414",
   "kind": "appearance3D",
   "base": "automata-boy",
   "seed": 1,
@@ -45,10 +46,12 @@
           "nv": 7,
           "along": [
             {
+              "id": "station-1",
               "at": "crotch",
               "ease": 0.012
             },
             {
+              "id": "station-2",
               "at": "spine_01",
               "ease": 0.009600000000000001,
               "drop": -0.04
@@ -63,10 +66,12 @@
           "nv": 7,
           "along": [
             {
+              "id": "station-1",
               "at": "crotch",
               "ease": 0.012
             },
             {
+              "id": "station-2",
               "at": "spine_01",
               "ease": 0.009600000000000001,
               "drop": -0.04
@@ -81,14 +86,17 @@
           "nv": 22,
           "along": [
             {
+              "id": "station-1",
               "at": 0,
               "ease": 0.012
             },
             {
+              "id": "station-2",
               "at": 0.45,
               "ease": 0.022
             },
             {
+              "id": "station-3",
               "at": 0.93,
               "ease": 0.026
             }
@@ -102,14 +110,17 @@
           "nv": 22,
           "along": [
             {
+              "id": "station-1",
               "at": 0,
               "ease": 0.012
             },
             {
+              "id": "station-2",
               "at": 0.45,
               "ease": 0.022
             },
             {
+              "id": "station-3",
               "at": 0.93,
               "ease": 0.026
             }
@@ -123,14 +134,17 @@
           "nv": 22,
           "along": [
             {
+              "id": "station-1",
               "at": 0,
               "ease": 0.012
             },
             {
+              "id": "station-2",
               "at": 0.45,
               "ease": 0.022
             },
             {
+              "id": "station-3",
               "at": 0.93,
               "ease": 0.026
             }
@@ -144,14 +158,17 @@
           "nv": 22,
           "along": [
             {
+              "id": "station-1",
               "at": 0,
               "ease": 0.012
             },
             {
+              "id": "station-2",
               "at": 0.45,
               "ease": 0.022
             },
             {
+              "id": "station-3",
               "at": 0.93,
               "ease": 0.026
             }
@@ -203,18 +220,21 @@
       ],
       "trims": [
         {
+          "id": "cuff-1",
           "kind": "cuff",
           "panels": ["outer-left", "inner-left"],
           "height": 0.045,
           "lift": 0.008
         },
         {
+          "id": "cuff-2",
           "kind": "cuff",
           "panels": ["outer-right", "inner-right"],
           "height": 0.045,
           "lift": 0.008
         },
         {
+          "id": "pocket-3",
           "kind": "pocket",
           "panel": "outer-left",
           "at": [0.5, 0.2],
@@ -222,6 +242,7 @@
           "style": "cargo"
         },
         {
+          "id": "pocket-4",
           "kind": "pocket",
           "panel": "outer-right",
           "at": [0.5, 0.2],
@@ -252,11 +273,13 @@
           "nv": 27,
           "along": [
             {
+              "id": "station-1",
               "at": 0,
               "ease": 0.008,
               "drop": 0.012
             },
             {
+              "id": "station-2",
               "at": 1,
               "ease": 0.008
             }
@@ -270,11 +293,13 @@
           "nv": 27,
           "along": [
             {
+              "id": "station-1",
               "at": 0,
               "ease": 0.008,
               "drop": 0.012
             },
             {
+              "id": "station-2",
               "at": 1,
               "ease": 0.008
             }
@@ -293,31 +318,37 @@
       ],
       "trims": [
         {
+          "id": "sole-1",
           "kind": "sole",
           "panel": "upper-left",
           "height": 0.024
         },
         {
+          "id": "toe-cap-2",
           "kind": "toe-cap",
           "panel": "upper-left",
           "length": 0.075
         },
         {
+          "id": "laces-3",
           "kind": "laces",
           "panel": "upper-left",
           "rows": 5
         },
         {
+          "id": "sole-4",
           "kind": "sole",
           "panel": "upper-right",
           "height": 0.024
         },
         {
+          "id": "toe-cap-5",
           "kind": "toe-cap",
           "panel": "upper-right",
           "length": 0.075
         },
         {
+          "id": "laces-6",
           "kind": "laces",
           "panel": "upper-right",
           "rows": 5
@@ -347,14 +378,17 @@
           "nv": 9,
           "along": [
             {
+              "id": "station-1",
               "at": "spine_01",
               "ease": 0.004
             },
             {
+              "id": "station-2",
               "at": "spine_02",
               "ease": 0.007
             },
             {
+              "id": "station-3",
               "at": "neck_01",
               "ease": 0.003
             }
@@ -368,14 +402,17 @@
           "nv": 9,
           "along": [
             {
+              "id": "station-1",
               "at": "spine_01",
               "ease": 0.004
             },
             {
+              "id": "station-2",
               "at": "spine_02",
               "ease": 0.007
             },
             {
+              "id": "station-3",
               "at": "neck_01",
               "ease": 0.003
             }
@@ -389,14 +426,17 @@
           "nv": 9,
           "along": [
             {
+              "id": "station-1",
               "at": "spine_01",
               "ease": 0.004
             },
             {
+              "id": "station-2",
               "at": "spine_02",
               "ease": 0.007
             },
             {
+              "id": "station-3",
               "at": "neck_01",
               "ease": 0.003
             }
@@ -442,27 +482,32 @@
           "nv": 22,
           "along": [
             {
+              "id": "station-1",
               "at": "pelvis",
               "ease": 0.024,
               "drop": 0.125,
               "turn": [0.012, 0.25]
             },
             {
+              "id": "station-2",
               "at": "pelvis",
               "ease": 0.022,
               "turn": [0, 0.25]
             },
             {
+              "id": "station-3",
               "at": "spine_04",
               "ease": 0.018,
               "turn": [0, 0.25]
             },
             {
+              "id": "station-4",
               "at": "spine_05",
               "ease": 0.018,
               "turn": [0, 0.25]
             },
             {
+              "id": "station-5",
               "at": "neck_01",
               "ease": 0.012,
               "turn": [0.075, 0.25]
@@ -477,27 +522,32 @@
           "nv": 22,
           "along": [
             {
+              "id": "station-1",
               "at": "pelvis",
               "ease": 0.024,
               "drop": 0.125,
               "turn": [-0.012, -0.25]
             },
             {
+              "id": "station-2",
               "at": "pelvis",
               "ease": 0.022,
               "turn": [0, -0.25]
             },
             {
+              "id": "station-3",
               "at": "spine_04",
               "ease": 0.018,
               "turn": [0, -0.25]
             },
             {
+              "id": "station-4",
               "at": "spine_05",
               "ease": 0.018,
               "turn": [0, -0.25]
             },
             {
+              "id": "station-5",
               "at": "neck_01",
               "ease": 0.012,
               "turn": [-0.075, -0.25]
@@ -512,23 +562,28 @@
           "nv": 22,
           "along": [
             {
+              "id": "station-1",
               "at": "pelvis",
               "ease": 0.024,
               "drop": 0.125
             },
             {
+              "id": "station-2",
               "at": "pelvis",
               "ease": 0.022
             },
             {
+              "id": "station-3",
               "at": "spine_04",
               "ease": 0.018
             },
             {
+              "id": "station-4",
               "at": "spine_05",
               "ease": 0.018
             },
             {
+              "id": "station-5",
               "at": "neck_01",
               "ease": 0.012
             }
@@ -542,18 +597,22 @@
           "nv": 22,
           "along": [
             {
+              "id": "station-1",
               "at": 0,
               "ease": 0.012
             },
             {
+              "id": "station-2",
               "at": 0.12,
               "ease": 0.018
             },
             {
+              "id": "station-3",
               "at": 0.5,
               "ease": 0.02
             },
             {
+              "id": "station-4",
               "at": 0.97,
               "ease": 0.018
             }
@@ -567,18 +626,22 @@
           "nv": 22,
           "along": [
             {
+              "id": "station-1",
               "at": 0,
               "ease": 0.012
             },
             {
+              "id": "station-2",
               "at": 0.12,
               "ease": 0.018
             },
             {
+              "id": "station-3",
               "at": 0.5,
               "ease": 0.02
             },
             {
+              "id": "station-4",
               "at": 0.97,
               "ease": 0.018
             }
@@ -605,6 +668,7 @@
       ],
       "trims": [
         {
+          "id": "collar-1",
           "kind": "collar",
           "panels": ["front-left", "back", "front-right"],
           "stand": 0.02,
@@ -613,6 +677,7 @@
           "spread": 0.08
         },
         {
+          "id": "placket-2",
           "kind": "placket",
           "panel": "front-left",
           "edge": "u0",
@@ -622,6 +687,7 @@
           "buttons": 4
         },
         {
+          "id": "cuff-3",
           "kind": "cuff",
           "panels": ["sleeve-left"],
           "height": 0.055,
@@ -629,6 +695,7 @@
           "tab": 0.55
         },
         {
+          "id": "cuff-4",
           "kind": "cuff",
           "panels": ["sleeve-right"],
           "height": 0.055,
@@ -636,6 +703,7 @@
           "tab": 0.55
         },
         {
+          "id": "pocket-5",
           "kind": "pocket",
           "panel": "front-left",
           "at": [0.55, 0.3],
@@ -644,6 +712,7 @@
           "tilt": 0.25
         },
         {
+          "id": "pocket-6",
           "kind": "pocket",
           "panel": "front-right",
           "at": [0.55, 0.3],
@@ -652,42 +721,49 @@
           "tilt": -0.25
         },
         {
+          "id": "seam-7",
           "kind": "seam",
           "panel": "sleeve-left",
           "from": [0, 0.13],
           "to": [1, 0.13]
         },
         {
+          "id": "seam-8",
           "kind": "seam",
           "panel": "sleeve-right",
           "from": [0, 0.13],
           "to": [1, 0.13]
         },
         {
+          "id": "seam-9",
           "kind": "seam",
           "panel": "front-left",
           "from": [0, 0.035],
           "to": [1, 0.035]
         },
         {
+          "id": "seam-10",
           "kind": "seam",
           "panel": "back",
           "from": [0, 0.035],
           "to": [1, 0.035]
         },
         {
+          "id": "seam-11",
           "kind": "seam",
           "panel": "front-right",
           "from": [0, 0.035],
           "to": [1, 0.035]
         },
         {
+          "id": "seam-12",
           "kind": "seam",
           "panel": "back",
           "from": [0, 0.78],
           "to": [1, 0.78]
         },
         {
+          "id": "seam-13",
           "kind": "seam",
           "panel": "back",
           "from": [0.5, 0],
@@ -719,18 +795,22 @@
           "nv": 48,
           "along": [
             {
+              "id": "station-1",
               "at": "spine_02",
               "ease": 0.029
             },
             {
+              "id": "station-2",
               "at": "spine_04",
               "ease": 0.022
             },
             {
+              "id": "station-3",
               "at": "spine_05",
               "ease": 0.022
             },
             {
+              "id": "station-4",
               "at": "neck_01",
               "ease": 0.028
             }
@@ -746,18 +826,21 @@
       ],
       "trims": [
         {
+          "id": "seam-1",
           "kind": "seam",
           "panel": "strap",
           "from": [0.14, 0],
           "to": [0.14, 1]
         },
         {
+          "id": "seam-2",
           "kind": "seam",
           "panel": "strap",
           "from": [0.86, 0],
           "to": [0.86, 1]
         },
         {
+          "id": "pocket-3",
           "kind": "pocket",
           "panel": "strap",
           "at": [0.5, 0.2],
@@ -765,6 +848,7 @@
           "style": "patch"
         },
         {
+          "id": "pocket-4",
           "kind": "pocket",
           "panel": "strap",
           "at": [0.5, 0.185],
@@ -772,6 +856,7 @@
           "style": "patch"
         },
         {
+          "id": "buckle-5",
           "kind": "buckle",
           "panel": "strap",
           "at": [0.5, 0.275],
@@ -803,21 +888,25 @@
           "nv": 4,
           "along": [
             {
+              "id": "station-1",
               "at": "spine_01",
               "ease": 0.012,
               "drop": 0.018
             },
             {
+              "id": "station-2",
               "at": "spine_01",
               "ease": 0.017,
               "drop": 0.014
             },
             {
+              "id": "station-3",
               "at": "spine_01",
               "ease": 0.017,
               "drop": -0.014
             },
             {
+              "id": "station-4",
               "at": "spine_01",
               "ease": 0.012,
               "drop": -0.018
@@ -834,6 +923,7 @@
       ],
       "trims": [
         {
+          "id": "buckle-1",
           "kind": "buckle",
           "panel": "band",
           "at": [0.5, 0.5],
@@ -841,6 +931,7 @@
           "lift": 0.003
         },
         {
+          "id": "pocket-2",
           "kind": "pocket",
           "panel": "band",
           "at": [0.55, 0.5],

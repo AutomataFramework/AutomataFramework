@@ -1,6 +1,7 @@
 {
-  "format": 1,
+  "format": 2,
   "id": "cameras",
+  "uid": "uid://4us476d4i3m37",
   "kind": "cameras3D",
   "shoulder": {
     "fieldOfView": 60,

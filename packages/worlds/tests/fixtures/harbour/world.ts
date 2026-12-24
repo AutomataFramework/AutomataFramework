@@ -30,7 +30,15 @@ const gate = file.portals[0]!
 gate.size3D = { x: 0.3, y: 3, z: 2 }
 gate.position3D.y = 1.5
 file.pieces.wall = {
-  parts: [{ shape: 'box', position3D: { x: 0, y: 1.6, z: 0 }, size3D: { x: 3, y: 3.2, z: 0.2 }, color: '#bd6745' }],
+  parts: [
+    {
+      id: 'wall',
+      shape: 'box',
+      position3D: { x: 0, y: 1.6, z: 0 },
+      size3D: { x: 3, y: 3.2, z: 0.2 },
+      color: '#bd6745',
+    },
+  ],
 }
 const tree = quay.pieces!.find((item) => item.id === 'tree')!
 tree.position3D.z = -2

@@ -43,7 +43,7 @@ function position(file: Scene3D, id: string, state?: SceneState3D) {
   )
 }
 test('3D-38 courtyard bytes, traversal and world matrices', () => {
-  expect(writeScene3D(courtyard)).toBe(text)
+  expect(writeScene3D({ ...courtyard, uid: json.uid })).toBe(text)
   expect(resolveScene3D(courtyard)).toEqual(resolveScene3D(json))
   expect(resolveScene3D(json).objects.map((item) => item.id)).toEqual([
     'floor',
@@ -110,14 +110,14 @@ test('3D-43 a recording made in code replays from either source', () => {
     expect(position(file, 'east/post', replay.state.game)[0]).toBeGreaterThan(3)
   }
 })
-test('3D-44 only supplied components are checked and format 1 is required', () => {
+test('3D-44 only supplied components are checked and a format is required', () => {
   const schema = sceneKind3D({ components: { body3D: z.strictObject({ mass: z.number() }) } }).schema
   const body = (mass: unknown) => ({ ...json, objects: [{ id: 'player', components: { body3D: { mass } } }] })
   expect(schema.parse(body(2))).toEqual(body(2))
   expect(schema.safeParse(body('bad')).success).toBe(false)
   expect(sceneKind3D().schema.safeParse(body(2)).success).toBe(false)
   expect(schema.parse(json)).toEqual(json)
-  expect(schema.safeParse({ ...json, format: 2 }).success).toBe(false)
+  expect(schema.safeParse({ ...json, format: 1 }).success).toBe(false)
 })
 test('writing omits local defaults but keeps explicit overrides', () => {
   const defaults = {

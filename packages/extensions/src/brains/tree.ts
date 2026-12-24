@@ -1,4 +1,4 @@
-import type { RuleCondition } from '@automataframework/core'
+import type { WrittenCondition } from '@automataframework/core'
 import type { BrainNode } from './schema.ts'
 
 export type BrainState = { stack: string[]; path: number[]; waitUntil: number }
@@ -17,7 +17,7 @@ export function runTree<Subject>(
   tick: number,
   subject: Subject,
   actions: Map<string, BrainAction<Subject>>,
-  passes: (conditions: RuleCondition[]) => boolean,
+  passes: (conditions: WrittenCondition[]) => boolean,
 ): BrainStatus {
   function visit(node: BrainNode, depth: number): BrainStatus {
     switch (node.type) {

@@ -1,6 +1,7 @@
 {
-  "format": 1,
+  "format": 2,
   "id": "keeper",
+  "uid": "uid://8d8180s6h39el",
   "kind": "figure3D",
   "model": "keeper-body",
   "surface": "splat",

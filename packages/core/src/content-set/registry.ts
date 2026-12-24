@@ -5,7 +5,7 @@ import { parseJson } from '../kinds/locate.ts'
 import { problem } from '../kinds/problems.ts'
 import { type ContentKind, kind } from '../kinds/kind.ts'
 import { type Shape, sayAll } from '../kinds/say.ts'
-import { fieldKey, fieldMetaSchema, layersOf } from '../kinds/field.ts'
+import { fieldKey, fieldMetaSchema, layersOf } from '../fields/field.ts'
 
 /** A checker made from a JSON Schema, for a package that writes its kinds without Zod. */
 export function schemaFromJson<Value>(shape: object): ZodType<Value> {
@@ -14,7 +14,7 @@ export function schemaFromJson<Value>(shape: object): ZodType<Value> {
 
 /**
  * A kind of content file (Type Object): its checker, its shape as JSON Schema for the words of a mistake, and whether
- * it is the game's own (its schema leaves out the first three lines, which every file has).
+ * it is the game's own (its schema leaves out the first lines, which every file has).
  */
 export type Kind = { check: ZodType; shape: Shape | undefined; own: boolean }
 /** The kinds a game checks with, by name (Registry): the framework's and its own. */
@@ -134,19 +134,15 @@ function noteProblems(schema: unknown, where: { file: string; lineOf(path: Path)
  */
 export async function readKinds(
   read: (path: string) => Promise<string>,
-  listed: readonly { kind: string; path: string }[],
-  listedLine: (index: number, field: 'kind' | 'path') => number,
+  listed: Readonly<Record<string, string>>,
+  listedLine: (name: string, field: 'kind' | 'path') => number,
   framework: Readonly<Record<string, ZodType | ContentKind>>,
 ): Promise<Result<Registry>> {
   const kinds: Registry = {}
   const problems: Problem[] = []
-  for (const [index, { kind: kindName, path }] of listed.entries()) {
+  for (const [kindName, path] of Object.entries(listed)) {
     const at = (message: string, fix: string, field: 'kind' | 'path' = 'path'): void => {
-      problems.push(problem('automata.json', listedLine(index, field), message, fix))
-    }
-    if (Object.hasOwn(kinds, kindName)) {
-      at(`The kind "${kindName}" is listed twice.`, 'List each kind once.', 'kind')
-      continue
+      problems.push(problem('automata.json', listedLine(kindName, field), message, fix))
     }
     if (
       Object.hasOwn(framework, kindName) ||

@@ -354,17 +354,17 @@ test('criterion 9: Graphics shows on Settings only where its levels draw differe
 
   const copy = await ownCopy(served.built)
   try {
-    const path = join(copy.dir, 'screens/settings.json')
-    const file = JSON.parse(readFileSync(path, 'utf8')) as { items: unknown[] }
-    file.items.splice(3, 0, {
-      type: 'steps',
-      id: 'graphics',
-      label: 'graphics',
-      setting: 'graphics',
-      levels: ['graphicsAuto', 'graphicsLow', 'graphicsMedium', 'graphicsHigh'],
-      when: 'sharp-screen',
-    })
-    writeFileSync(path, JSON.stringify(file))
+    changeFile(copy.dir, 'screens/settings.json', (file) => ({
+      ...file,
+      items: (file['items'] as unknown[]).toSpliced(3, 0, {
+        type: 'steps',
+        id: 'graphics',
+        label: 'graphics',
+        setting: 'graphics',
+        levels: ['graphicsAuto', 'graphicsLow', 'graphicsMedium', 'graphicsHigh'],
+        when: 'sharp-screen',
+      }),
+    }))
     await open(page, copy.url)
     await send(page, 'skip')
     await send(page, 'settings')

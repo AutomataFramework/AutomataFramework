@@ -3,6 +3,8 @@ import {
   notice,
   type RuleManager,
   type RuleMemory,
+  envelope,
+  field,
   flagOf,
   itemCountOf,
   qualityOf,
@@ -12,24 +14,23 @@ import { z } from 'zod'
 import { actions } from './stats-actions.ts'
 
 const identifier = z.string().min(1)
+const ownId = field(identifier, { label: 'Id' })
 const count = z.strictObject({
-  id: identifier,
-  label: identifier,
-  shows: identifier.optional(),
-  quality: identifier.optional(),
-  item: identifier.optional(),
+  id: ownId,
+  label: field(identifier, { label: 'Name', control: 'words' }),
+  shows: field(identifier.optional(), { label: 'Where it is in the save' }),
+  quality: field(identifier.optional(), { label: 'Quality' }),
+  item: field(identifier.optional(), { label: 'Item' }),
 })
 const achievement = z.strictObject({
-  id: identifier,
-  name: identifier,
-  says: identifier.optional(),
-  icon: identifier.optional(),
-  hidden: z.boolean().optional(),
+  id: ownId,
+  name: field(identifier, { label: 'Name', control: 'words' }),
+  says: field(identifier.optional(), { label: 'Explanation', control: 'words' }),
+  icon: field(identifier.optional(), { label: 'Picture', reference: 'image' }),
+  hidden: field(z.boolean().optional(), { label: 'Hidden until earned' }),
 })
 const stats = z.strictObject({
-  format: z.literal(1),
-  kind: z.literal('stats'),
-  id: identifier,
+  ...envelope('stats', 1, identifier),
   counts: z.array(count),
   achievements: z.array(achievement),
 })

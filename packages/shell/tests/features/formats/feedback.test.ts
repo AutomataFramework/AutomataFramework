@@ -1,3 +1,4 @@
+import { type ContentKind, contentValue } from '@automataframework/core'
 import { expect, test } from 'bun:test'
 import {
   type Screen,
@@ -5,6 +6,8 @@ import {
   type Hud,
   type Theme,
   flowSchema,
+  formatKinds,
+  hudKind,
   hudSchema,
   screenSchema,
   sliderRanges,
@@ -13,21 +16,21 @@ import {
 
 test('the optional feedback fields survive parsing, with scrolling only for credits', () => {
   const screen: Screen = {
-    format: 1,
+    format: 2,
     id: 'options',
     kind: 'screen',
     items: [
-      { type: 'text', words: 'deaths', shows: { count: 'game.life.deaths' } },
-      { type: 'list', from: 'credits', scrolls: true },
+      { id: 'deaths', type: 'text', words: 'deaths', shows: { count: 'game.life.deaths' } },
+      { id: 'credits', type: 'list', from: 'credits', scrolls: true },
       { type: 'switch', id: 'flash', setting: 'hitFlash', label: 'flash', padLabel: 'pad' },
       { type: 'slider', id: 'shake', setting: 'shakeStrength', label: 'shake' },
       { type: 'slider', id: 'rumble', setting: 'rumbleStrength', label: 'rumble' },
     ],
   }
-  expect(screenSchema.parse(screen)).toEqual(screen)
-  expect(screenSchema.safeParse({ ...screen, items: [{ type: 'list', from: 'saves', scrolls: true }] }).success).toBe(
-    false,
-  )
+  expect(contentValue(formatKinds['screen'] as ContentKind, screen)).toEqual(screen)
+  expect(
+    screenSchema.safeParse({ ...screen, items: [{ id: 'saves', type: 'list', from: 'saves', scrolls: true }] }).success,
+  ).toBe(false)
   expect(sliderRanges.shakeStrength).toEqual({ lowest: 0, highest: 200, step: 10, percent: true })
   expect(sliderRanges.rumbleStrength).toEqual({ lowest: 0, highest: 100, step: 10, percent: true })
 })
@@ -35,15 +38,15 @@ test('the optional feedback fields survive parsing, with scrolling only for cred
 test('bars accept a maximum or path, play can count down and palettes keep status colours', () => {
   const bar = { type: 'bar', shows: 'game.now', label: 'health', where: 'top', temporary: true } as const
   const hud = {
-    format: 1,
+    format: 2,
     id: 'health',
     kind: 'hud',
     items: [
-      { ...bar, of: 10 },
-      { ...bar, of: 'game.most' },
+      { id: 'ten', ...bar, of: 10 },
+      { id: 'most', ...bar, of: 'game.most' },
     ],
   } satisfies Hud
-  expect(hudSchema.parse(hud)).toEqual(hud)
+  expect(contentValue(hudKind(hudSchema), hud)).toEqual(hud)
   const flow: Flow = {
     format: 1,
     id: 'flow',

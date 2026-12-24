@@ -18,7 +18,7 @@ const schema = sceneKind3D({ components: effectComponents3D }).schema
 const settings = readEffects3D({ effects })
 test('BFY-8 and BFY-9 lit rooms require the effect components and sort by world path', () => {
   expect(sceneKind3D().schema.safeParse(json).success).toBe(false)
-  expect(schema.parse(json)).toEqual(litRooms)
+  expect(schema.parse(json)).toEqual({ ...litRooms, uid: json.uid })
   const resolved = resolveScene3D(litRooms)
   const lighting = sceneLighting3D(resolved, settings)
   expect(sceneLighting3D(resolveScene3D(schema.parse(json)), settings)).toEqual(lighting)

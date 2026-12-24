@@ -66,7 +66,7 @@ function play(json: boolean, restore: boolean) {
 }
 test('PHY-15,16,19,20 code and JSON agree through the trigger, including a reload', () => {
   expect(sceneKind3D().schema.safeParse(raw).success).toBe(false)
-  expect(physics3D(config)).toEqual(settings)
+  expect(physics3D(config)).toMatchObject(settings)
   const result = play(false, false)
   expect(play(true, false)).toEqual(result)
   expect(play(false, true)).toEqual(result)

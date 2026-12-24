@@ -1,9 +1,7 @@
-import { readFileSync, writeFileSync } from 'node:fs'
+import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-function changeFile(dir: string, path: string, change: (data: Record<string, unknown>) => unknown) {
-  const file = join(dir, path)
-  writeFileSync(file, JSON.stringify(change(JSON.parse(readFileSync(file, 'utf8')))))
-}
+import { changeFile } from './change-file.ts'
+
 export function levels(dir: string) {
   const file = {
     id: 'levels',

@@ -1,6 +1,7 @@
 {
-  "format": 1,
+  "format": 2,
   "id": "yard",
+  "uid": "uid://csoq87jmgokll",
   "kind": "scene3D",
   "objects": [
     { "id": "player", "position3D": { "x": -1, "y": 0, "z": 2.17 } },

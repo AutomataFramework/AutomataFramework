@@ -1,6 +1,7 @@
 {
-  "format": 1,
+  "format": 2,
   "id": "lit-rooms",
+  "uid": "uid://dccl5egrm5qej",
   "kind": "scene3D",
   "objects": [
     {

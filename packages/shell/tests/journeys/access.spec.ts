@@ -19,6 +19,7 @@ import {
   reopened,
   screenIs,
   test,
+  withoutRecordIds,
 } from '../lib/fixture.ts'
 
 const send = (page: Page, event: string): Promise<void> => page.evaluate((e) => window['__automata'].send(e), event)
@@ -368,7 +369,7 @@ async function twoPlayers(page: Page): Promise<void> {
     const response = await route.fetch()
     const controls = (await response.json()) as { players: object[] }
     controls.players = [{}, { keys: { move: ['KeyA', 'KeyD', 'KeyW', 'KeyS'], jump: ['KeyF'] } }]
-    await route.fulfill({ response, json: controls })
+    await route.fulfill({ response, json: withoutRecordIds(controls) })
   })
   await page.route('**/screens/hud.json', async (route) => {
     const response = await route.fetch()
@@ -381,7 +382,7 @@ async function twoPlayers(page: Page): Promise<void> {
         where: 'bottom-left',
         player,
       })
-    await route.fulfill({ response, json: hud })
+    await route.fulfill({ response, json: withoutRecordIds(hud) })
   })
 }
 

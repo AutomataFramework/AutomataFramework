@@ -55,7 +55,7 @@ export function createNavigator(options: NavigationOptions) {
   }
 
   function showJoin() {
-    view.set({ kind: 'screen', screen: { format: 1, id: 'join', kind: 'screen', items: [] } })
+    view.set({ kind: 'screen', screen: { format: 2, id: 'join', kind: 'screen', items: [] } })
   }
   function show(message = ''): void {
     if (failed || !flow.place().play) count.stop()

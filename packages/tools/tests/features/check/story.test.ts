@@ -18,7 +18,7 @@ function check(kind: string, fields: object, listed = extensions, custom?: strin
   const config = JSON.parse(readFileSync(controls, 'utf8'))
   config.actions.push({ id: 'use', kind: 'button', label: 'use', keys: ['Space'], pad: ['a'] })
   writeFileSync(controls, JSON.stringify(config))
-  if (custom) manifest.kinds.push({ kind: custom, path: 'content/kinds/level.json' })
+  if (custom) manifest.kinds[custom] = 'content/kinds/level.json'
   if (kind) {
     const path = kind === 'select' ? 'screens/one.json' : 'content/one.json'
     manifest.content.unshift({ kind, id: 'one', path })

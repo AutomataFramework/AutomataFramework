@@ -1,6 +1,6 @@
 import { effectComponents3D, sceneKind3D } from '../../../src/scene.ts'
 export const litRooms = sceneKind3D({ components: effectComponents3D }).schema.parse({
-  format: 1,
+  format: 2,
   id: 'lit-rooms',
   kind: 'scene3D',
   objects: [

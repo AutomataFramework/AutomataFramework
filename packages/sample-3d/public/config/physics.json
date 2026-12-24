@@ -1,6 +1,7 @@
 {
-  "format": 1,
+  "format": 2,
   "id": "physics",
+  "uid": "uid://3pv781gb6s1in",
   "kind": "physics3D",
-  "layers": ["sectors"]
+  "layers": ["sectors", "world", "props"]
 }

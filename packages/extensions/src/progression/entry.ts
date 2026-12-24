@@ -1,7 +1,10 @@
 import {
   closeName,
+  envelope,
+  field,
   qualityOf,
   setQuality,
+  uniqueIds,
   type Extension,
   type RuleManager,
   type RuleMemory,
@@ -9,15 +12,21 @@ import {
 import { z } from 'zod'
 import { id } from '../lib/tab.ts'
 import { parameter, values } from '../lib/check.ts'
-import { messageCheck, uniqueIds } from '../talk/story-check.ts'
+import { messageCheck } from '../talk/story-check.ts'
 const word = z.string().min(1)
 export const difficultySchema = z
   .strictObject({
-    format: z.literal(1),
-    kind: z.literal('difficulty'),
-    id,
-    default: id,
-    levels: z.array(z.strictObject({ id, name: word, says: word.optional() })).superRefine(uniqueIds),
+    ...envelope('difficulty', 1, id),
+    default: field(id, { label: 'First level' }),
+    levels: z
+      .array(
+        z.strictObject({
+          id: field(id, { label: 'Id' }),
+          name: field(word, { label: 'Name', control: 'words' }),
+          says: field(word.optional(), { label: 'Explanation', control: 'words' }),
+        }),
+      )
+      .superRefine(uniqueIds),
   })
   .superRefine((file, check) => {
     const ids = file.levels.map((level) => level.id)

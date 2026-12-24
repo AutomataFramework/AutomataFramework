@@ -1,29 +1,51 @@
 import { z } from 'zod'
 import type { PlacesFile } from '../levels/schema.ts'
 import type { PathsFile } from '../paths/schema.ts'
-import { ruleCondition as condition } from '@automataframework/core'
+import { changeEach, changeFields, conditionList, envelope, field, kind, nameConditions } from '@automataframework/core'
 
 const id = z.string().min(1)
+const ownId = field(id, { label: 'Id' })
+const length = z.number().positive()
 const place = z.strictObject({
-  id,
-  name: id,
-  position2D: z.strictObject({ x: z.number(), y: z.number() }),
-  legend: id,
-  reach: z.number().optional(),
-  found: z.boolean().optional(),
-  travel: z.strictObject({ to: id, arrive: id, when: z.array(condition).optional() }).optional(),
+  id: ownId,
+  name: field(id, { label: 'Name', control: 'words' }),
+  position2D: field(z.strictObject({ x: z.number(), y: z.number() }), {
+    label: 'Position',
+    unit: 'pixel',
+    control: 'vector2D',
+  }),
+  legend: field(id, { label: 'Legend entry' }),
+  reach: field(z.number().optional(), { label: 'Reach', unit: 'pixel' }),
+  found: field(z.boolean().optional(), { label: 'Found from the start' }),
+  travel: z
+    .strictObject({
+      to: field(id, { label: 'Travel to', reference: 'places' }),
+      arrive: field(id, { label: 'Arrive at door' }),
+      when: field(conditionList.optional(), { label: 'When', control: 'conditions' }),
+    })
+    .optional(),
 })
 const map = z.strictObject({
-  format: z.literal(1),
-  kind: z.literal('map'),
-  id,
-  picture: id.optional(),
-  paths: id.optional(),
-  size: z.strictObject({ width: z.number().positive(), height: z.number().positive() }).optional(),
-  legend: z.array(z.strictObject({ id, label: id, icon: id })),
+  ...envelope('map', 2, id),
+  picture: field(id.optional(), { label: 'Picture', reference: 'image' }),
+  paths: field(id.optional(), { label: 'Paths file', reference: 'paths' }),
+  size: z
+    .strictObject({
+      width: field(length, { label: 'Width', unit: 'pixel' }),
+      height: field(length, { label: 'Height', unit: 'pixel' }),
+    })
+    .optional(),
+  legend: z.array(
+    z.strictObject({
+      id: ownId,
+      label: field(id, { label: 'Name', control: 'words' }),
+      icon: field(id, { label: 'Picture', reference: 'image' }),
+    }),
+  ),
   places: z.array(place),
 })
-export type MapFile = z.infer<typeof map>
+/** A map as code may write it, with or without the ids of its conditions. */
+export type MapFile = z.input<typeof map>
 export type MapReferences = { paths: readonly PathsFile[]; places: readonly PlacesFile[] }
 
 export function mapsProblems(file: MapFile, references?: MapReferences) {
@@ -68,4 +90,12 @@ export function mapsProblems(file: MapFile, references?: MapReferences) {
 export const mapSchema = map.superRefine((file, check) => {
   for (const { path, message, fix } of mapsProblems(file))
     check.addIssue({ code: 'custom', path, message, params: { fix } })
+})
+const nameTravel = changeFields({ travel: changeFields({ when: nameConditions }) })
+export const mapKind = kind({
+  name: 'map',
+  format: 2,
+  path: 'content/{id}.json',
+  schema: mapSchema,
+  upgrades: { 1: changeFields({ places: changeEach(nameTravel) }) },
 })

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { type Manifest, coreKinds, kindsOf } from '@automataframework/core'
+import { type LoadedManifest, coreKinds, kindsOf, readContent } from '@automataframework/core'
 import { z } from 'zod'
 import { fail, ok } from '../lib/result.ts'
 import { extensionsFor } from '../check-content/packages/extensions.ts'
@@ -21,15 +21,19 @@ export const content = {
   async run(_input: object, io: Io) {
     // The game's code is not run: its own kinds are files it lists, the framework's come from core and the shell.
     const read = (path: string): unknown => JSON.parse(readFileSync(join(io.cwd, 'public', path), 'utf8')) as unknown
-    let manifest: Manifest
+    let manifest: LoadedManifest | undefined
     try {
-      manifest = read('automata.json') as Manifest
+      const checked = readContent(coreKinds.manifest, read('automata.json'), { file: 'automata.json' })
+      if (checked.ok) manifest = checked.value
     } catch {
+      // The answer below covers a file that is missing, broken or not a manifest.
+    }
+    if (!manifest) {
       return fail([
         {
           file: 'public/automata.json',
           line: 1,
-          message: 'public/automata.json is missing or is not plain JSON.',
+          message: 'public/automata.json is missing or has a mistake.',
           fix: 'Run automata check to see what is wrong.',
         },
       ])
@@ -49,7 +53,7 @@ export const content = {
       ...kindsOf(extensions),
       ...(await shellKindsFor(io.cwd, extensions)),
     }
-    const own = new Map((manifest.kinds ?? []).map((one) => [one.kind, one.path]))
+    const own = new Map(Object.entries(manifest.kinds ?? {}))
     const shapeOf = (kind: string): unknown => {
       const path = own.get(kind)
       if (path !== undefined)
@@ -61,7 +65,7 @@ export const content = {
       const known = framework[kind]
       return known ? z.toJSONSchema(schemaOf(known), { io: 'input', unrepresentable: 'any' }) : firstLines
     }
-    const files = (manifest.content ?? []).map((entry) => ({
+    const files = manifest.content.map((entry) => ({
       id: entry.id,
       kind: entry.kind,
       path: `public/${entry.path}`,

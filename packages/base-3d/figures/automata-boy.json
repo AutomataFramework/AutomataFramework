@@ -1,7 +1,8 @@
 {
-  "format": 1,
-  "kind": "figure3D",
+  "format": 2,
   "id": "automata-boy",
+  "uid": "uid://dbs2dl0nfgb0q",
+  "kind": "figure3D",
   "model": "automata-boy-body",
   "surface": "mesh",
   "rig": { "names": "humanoid" },

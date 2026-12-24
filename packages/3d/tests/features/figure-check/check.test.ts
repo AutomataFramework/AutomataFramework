@@ -9,7 +9,11 @@ import { glb, splatFile } from '../../lib/glb.ts'
 const entry = { kind: 'figure3D', id: 'bendy', path: 'content/bendy.json' }
 const body = { kind: 'model3D' as const, id: 'body', path: 'body.glb' }
 async function content() {
-  const file = { ...bendyFigure, surface: 'splat', clips: [{ name: 'wave', clip: 'Wave', model: 'shared' }] }
+  const file = {
+    ...bendyFigure,
+    surface: 'splat',
+    clips: [{ id: 'wave', name: 'wave', clip: 'Wave', model: 'shared' }],
+  }
   const text = JSON.stringify(file, null, 2)
   const top = { ...manifest, assets: [body, { ...body, id: 'shared', path: 'shared.glb' }], content: [entry] }
   const loaded = checked(
@@ -71,7 +75,11 @@ test('load reads shared clips once without decoding surfaces or opening baked fi
 test('FIG-17 reports a splat-only source once across figures and clips', async () => {
   const { loaded } = await content()
   loaded.manifest.content.push({ ...entry, id: 'other', path: 'content/other.json' })
-  loaded.files.other = { ...bendyFigure, id: 'other', clips: [{ name: 'wave', clip: 'Wave', model: 'body' }] }
+  loaded.files.other = {
+    ...bendyFigure,
+    id: 'other',
+    clips: [{ id: 'wave', name: 'wave', clip: 'Wave', model: 'body' }],
+  }
   const problems = figureModelProblems3D({
     ...loaded,
     readModelBytes: (path) => (path === body.path ? glb(splatFile()) : glb(bendy())),

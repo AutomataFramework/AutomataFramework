@@ -2,8 +2,8 @@
 import { expect, test } from 'bun:test'
 import { hudSchema } from '../../../src/formats/screen-schemas.ts'
 
-const hud = (...items: unknown[]) => hudSchema.safeParse({ format: 1, id: 'hud', kind: 'hud', items })
-const at = { shows: 'game.hearts', label: 'hearts', where: 'top-left' } as const
+const hud = (...items: unknown[]) => hudSchema.safeParse({ format: 2, id: 'hud', kind: 'hud', items })
+const at = { id: 'hearts', shows: 'game.hearts', label: 'hearts', where: 'top-left' } as const
 
 test('a count names its icon, and may say how many in all by a number or a path into the state', () => {
   for (const icon of ['heart', 'star', 'circle', 'flag']) expect(hud({ ...at, type: 'count', icon }).success).toBe(true)

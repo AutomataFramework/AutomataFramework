@@ -21,6 +21,11 @@ const fingerprints = {
   keeper: '5a3ddb9f97745d4b559c9f5c2a0ef78a405b8f65a5538fcb86305073e483c121',
   watchman: '8c3f011601b9babeeb435aa77581a5b19ffac536a331bbef4993b64cc745d9b9',
 }
+/** Fixed since format 2, so a figure made from an older recipe stays valid. */
+const recipeHashes = new Map([
+  ['keeper', '327882bca986da8578d9ac73a5836b5dad86476c4f9330e19bf44421c392e8f9'],
+  ['watchman', 'c48a09d936c146a64ce17ffb8a6ede3fa5550a34541e5bfe3ec4404b20938f27'],
+])
 const regionHashes = new Map([
   ['keeper', 'ba30dd38fd6862d96341145000da58c903fb863efa51c95d56f94506f3c03ff2'],
   ['watchman', 'b10c484016a2d11274b249015a90eaff96bc1feaad1470e02529a344c4604ffb'],
@@ -74,7 +79,7 @@ for (const [id, fingerprint] of Object.entries(fingerprints)) {
       format: 1,
       base: recipe.base,
       baseSha256: hash(bytes),
-      recipeSha256: hash(JSON.stringify({ ...recipe, format: 2 })),
+      recipeSha256: recipeHashes.get(id),
       // Seen and covered skin read the same vertices, so they count once.
       vertices: [...new Set(json.meshes[0].primitives.map((part: Primitive) => part.attributes.POSITION))].reduce(
         (sum: number, index) => sum + json.accessors[index as number].count,

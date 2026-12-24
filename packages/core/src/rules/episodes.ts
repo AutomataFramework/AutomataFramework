@@ -1,6 +1,8 @@
 import { z } from 'zod'
 import { type Result, fail, ok } from '../lib/result.ts'
 import { problem } from '../kinds/problems.ts'
+import { field } from '../fields/field.ts'
+import { envelope } from '../fields/shapes.ts'
 
 const idText = z.string().regex(/^[a-z][a-z0-9-]*$/, 'use small letters, numbers and dashes, starting with a letter')
 /** The name of a message in the game's words, so an episode's name can be in every language. */
@@ -9,12 +11,12 @@ const word = z.string().min(1)
 /** Out: anyone can play it. Coming soon: listed, never playable yet. Locked: out, but only an edition that opens it plays it. */
 const statuses = ['out', 'coming-soon', 'locked'] as const
 
-const episodeEntry = z.object({ id: idText, name: word, status: z.enum(statuses) })
+const named = { id: field(idText, { label: 'Id' }), name: field(word, { label: 'Name', control: 'words' }) }
+const episodeEntry = z.object({ ...named, status: field(z.enum(statuses), { label: 'Status' }) })
 const editionEntry = z.object({
-  id: idText,
-  name: word,
+  ...named,
   /** The locked episodes this edition opens. An out episode is open in every edition already. */
-  opens: z.array(idText),
+  opens: field(z.array(idText), { label: 'Opens these episodes' }),
 })
 
 /**
@@ -23,9 +25,7 @@ const editionEntry = z.object({
  */
 export const episodesSchema = z
   .looseObject({
-    format: z.literal(1),
-    id: idText,
-    kind: z.literal('episodes'),
+    ...envelope('episodes', 1, idText),
     episodes: z.array(episodeEntry).min(1, 'list at least one episode'),
     editions: z.array(editionEntry).min(1, 'list at least one edition'),
   })

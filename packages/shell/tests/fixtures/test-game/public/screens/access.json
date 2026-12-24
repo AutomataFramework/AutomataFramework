@@ -1,6 +1,7 @@
 {
-  "format": 1,
+  "format": 2,
   "id": "access",
+  "uid": "uid://0b2cr2rvvk9us",
   "kind": "screen",
   "above": "settings",
   "title": "accessibility",
@@ -12,6 +13,7 @@
       "label": "quickHelp",
       "items": [
         {
+          "id": "list-1",
           "type": "list",
           "from": "presets"
         }
@@ -101,6 +103,7 @@
           "levels": ["subtitleBackgroundNone", "subtitleBackgroundDim", "subtitleBackgroundSolid"]
         },
         {
+          "id": "list-8",
           "type": "list",
           "from": "subtitles"
         },

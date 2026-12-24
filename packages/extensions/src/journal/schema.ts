@@ -1,30 +1,29 @@
 import { z } from 'zod'
+import { envelope, field } from '@automataframework/core'
 
 const name = z.string().min(1)
 const references = z.array(name).optional()
 const goalSchema = z.strictObject({
-  id: name,
-  words: name,
-  needs: references,
-  needsAny: references,
-  closes: references,
-  optional: z.boolean().optional(),
-  final: z.boolean().optional(),
+  id: field(name, { label: 'Id' }),
+  words: field(name, { label: 'Words', control: 'words' }),
+  needs: field(references, { label: 'Needs all of' }),
+  needsAny: field(references, { label: 'Needs one of' }),
+  closes: field(references, { label: 'Closes' }),
+  optional: field(z.boolean().optional(), { label: 'Optional' }),
+  final: field(z.boolean().optional(), { label: 'Ends the game' }),
 })
 
 export type Goal = z.infer<typeof goalSchema>
 export type GoalsFile = z.infer<typeof goalsSchema>
 
 function* links(goal: Goal) {
-  for (const field of ['needs', 'needsAny', 'closes'] as const)
-    for (const [at, id] of (goal[field] ?? []).entries()) yield { field, at, id }
+  for (const list of ['needs', 'needsAny', 'closes'] as const)
+    for (const [at, id] of (goal[list] ?? []).entries()) yield { list, at, id }
 }
 
 export const goalsSchema = z
   .strictObject({
-    format: z.literal(1),
-    kind: z.literal('goals'),
-    id: name,
+    ...envelope('goals', 1, name),
     goals: z.array(goalSchema),
   })
   .superRefine(({ goals }, check) => {
@@ -59,19 +58,19 @@ export const goalsSchema = z
           chain.pop()
           continue
         }
-        const { id, field, at } = next.value
-        const path = [current.index, field, at]
+        const { id, list, at } = next.value
+        const path = [current.index, list, at]
         const target = indexed.get(id)
         if (target === undefined) {
           issue(path, `names an unknown goal "${id}"`, 'Use the id of a goal in this file.')
           continue
         }
-        if (field === 'closes' || checked.has(id)) continue
+        if (list === 'closes' || checked.has(id)) continue
         if (visiting.has(id)) {
           issue(
             path,
             `makes "${id}" need itself through "${current.goal.id}"`,
-            `Remove "${id}" from "${field}" on "${current.goal.id}".`,
+            `Remove "${id}" from "${list}" on "${current.goal.id}".`,
           )
           continue
         }

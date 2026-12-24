@@ -1,6 +1,7 @@
 {
-  "format": 1,
+  "format": 2,
   "id": "controls",
+  "uid": "uid://4fhlc8ardjo9a",
   "kind": "controls",
   "actions": [
     { "id": "move", "label": "Move", "kind": "stick", "keys": ["KeyJ", "KeyL", "KeyI", "KeyK"], "pad": ["stick:left"] },

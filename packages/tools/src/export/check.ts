@@ -1,4 +1,5 @@
 import type { BakeRequest } from '../check-models/bake.ts'
+import { saveUpgrades } from './save-upgrades.ts'
 import { scenesFor, coreText } from '../check-models/models.ts'
 import type { KindMap } from '../check-models/read-model.ts'
 import { beside } from '../lib/beside.ts'
@@ -41,7 +42,8 @@ export type Gate = {
   keys: KeyHit[]
   manifest: Manifest | undefined
   loaded: ContentSet | undefined
-  known: Set<string>
+  /** Every kind of file that the game may list, besides its own. */
+  kinds: KindMap
 }
 /** What stops a game going on a link: a mistake in its files, or a file that looks like it holds a key. */
 export async function gate(cwd: string, request?: BakeRequest): Promise<Gate> {
@@ -97,7 +99,7 @@ export async function gate(cwd: string, request?: BakeRequest): Promise<Gate> {
   const good = loaded?.ok && !problems.length ? loaded.value : undefined
   return {
     extensions,
-    known: new Set([...Object.keys(coreKinds), ...Object.keys(kinds), ...Object.keys(kindsOf(extensions))]),
+    kinds: { ...coreKinds, ...kinds, ...kindsOf(extensions) },
     manifest: good?.manifest,
     loaded: good && contentSet(host),
     keys: scanFolder(cwd),
@@ -131,9 +133,11 @@ export const check = {
       .boolean()
       .optional()
       .describe('Put back any skill that was changed or is missing, and record which traits need others.'),
+    write: z.boolean().optional().describe('Save files of an older format in the newest one, each with its uid.'),
   }),
-  async run(input: { fix?: boolean | undefined }, io: Io) {
-    const gated = await gate(io.cwd)
+  async run(input: { fix?: boolean | undefined; write?: boolean | undefined }, io: Io) {
+    let gated = await gate(io.cwd)
+    if (input.write && saveUpgrades(io.cwd, gated.kinds, io.say)) gated = await gate(io.cwd)
     const files = gated.manifest ? contentFiles(io.cwd, gated.manifest) : []
     const manifestText = gated.manifest ? readFileSync(join(io.cwd, 'public/automata.json'), 'utf8') : ''
     const words = playerWords(io.env)
@@ -141,7 +145,7 @@ export const check = {
       ...gated.problems.map(words.schema),
       ...gated.keys.map(keyProblem),
       ...(gated.manifest ? layoutProblems(manifestText, gated.manifest.content) : []),
-      ...(gated.manifest ? shapelessProblems(manifestText, gated.manifest, gated.known) : []),
+      ...(gated.manifest ? shapelessProblems(manifestText, gated.manifest, new Set(Object.keys(gated.kinds))) : []),
       ...(gated.manifest ? homeScreenProblems(io.cwd, manifestText) : []),
       ...files
         .filter((file) => file.kind === 'theme')

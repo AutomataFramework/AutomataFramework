@@ -1,7 +1,8 @@
 {
-  "format": 1,
-  "kind": "scene3D",
+  "format": 2,
   "id": "aim-range",
+  "uid": "uid://30rier6m2jlk2",
+  "kind": "scene3D",
   "objects": [
     {
       "id": "row",
@@ -37,6 +38,7 @@
           "type": "fixed",
           "shapes": [
             {
+              "id": "shape-1",
               "shape": "box",
               "size3D": {
                 "x": 2,
@@ -73,6 +75,7 @@
           "type": "fixed",
           "shapes": [
             {
+              "id": "shape-1",
               "shape": "sphere",
               "radius": 1
             }

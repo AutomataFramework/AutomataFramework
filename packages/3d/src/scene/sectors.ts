@@ -1,28 +1,38 @@
 import { z } from 'zod'
+import { envelope, field } from '@automataframework/core'
 import { crosses2D, insideLoop, loopsMeet, signedArea2D } from './loops.ts'
 
 const id = z.string().regex(/^[a-z][a-z0-9-]*$/)
 const number = z.number()
 const point = z.tuple([number, number])
 const position = z.tuple([number, number, number])
-const surface = z.strictObject({ material: id, condition: z.enum(['pristine', 'weathered', 'worn']).optional() })
+const ownId = field(id, { label: 'Id' })
+const place2D = { unit: 'metre', control: 'vector2D' } as const
+const place3D = { unit: 'metre', control: 'vector3D' } as const
+const slope = { unitless: 'Metres up for each metre along', control: 'vector2D' } as const
+const fade = field(z.boolean().optional(), { label: 'Fades for the camera' })
+const on = field(z.string().min(1), { label: 'Stands on' })
+const surface = z.strictObject({
+  material: field(id, { label: 'Material' }),
+  condition: field(z.enum(['pristine', 'weathered', 'worn']).optional(), { label: 'Condition' }),
+})
 const loop = z.array(point).min(3)
 const sector = z
   .strictObject({
-    id,
-    region: id,
-    use: z.enum(['outside', 'interior', 'roofed']),
-    walkable: z.boolean(),
-    loop2D: loop,
-    holes2D: z.array(loop).optional(),
-    floor: number,
-    ceiling: number,
-    floorSlope2D: point.optional(),
-    ceilingSlope2D: point.optional(),
+    id: ownId,
+    region: field(id, { label: 'Region' }),
+    use: field(z.enum(['outside', 'interior', 'roofed']), { label: 'Use' }),
+    walkable: field(z.boolean(), { label: 'Walkable' }),
+    loop2D: field(loop, { label: 'Outline', unit: 'metre', control: 'polygon2D' }),
+    holes2D: field(z.array(loop).optional(), { label: 'Holes', unit: 'metre', control: 'polygon2D' }),
+    floor: field(number, { label: 'Floor height', unit: 'metre' }),
+    ceiling: field(number, { label: 'Ceiling height', unit: 'metre' }),
+    floorSlope2D: field(point.optional(), { label: 'Floor slope', ...slope }),
+    ceilingSlope2D: field(point.optional(), { label: 'Ceiling slope', ...slope }),
     surfaces: z.strictObject({
       floor: surface,
       ceiling: surface.optional(),
-      walls: surface.extend({ fade: z.boolean().optional() }),
+      walls: surface.extend({ fade }),
     }),
   })
   .superRefine(({ loop2D, holes2D = [] }, context) => {
@@ -52,29 +62,30 @@ const sector = z
     }
   })
 const opening = z.strictObject({
-  id,
-  from: id,
-  to: id,
-  kind: z.enum(['open', 'step', 'door', 'window', 'partition']),
-  a2D: point,
-  b2D: point,
-  sill: number.nonnegative().optional(),
-  height: number.positive(),
-  fade: z.boolean().optional(),
+  id: ownId,
+  from: field(id, { label: 'From sector' }),
+  to: field(id, { label: 'To sector' }),
+  kind: field(z.enum(['open', 'step', 'door', 'window', 'partition']), { label: 'Kind' }),
+  a2D: field(point, { label: 'First end', ...place2D }),
+  b2D: field(point, { label: 'Second end', ...place2D }),
+  sill: field(number.nonnegative().optional(), { label: 'Sill', unit: 'metre' }),
+  height: field(number.positive(), { label: 'Height', unit: 'metre' }),
+  fade,
 })
-const on = z.string().min(1)
 const placement = z
   .strictObject({
-    id,
-    asset: id,
-    moving: z.boolean().optional(),
-    sector: id,
-    position2D: point,
-    position3D: position.optional(),
-    camera: z.enum(['world', 'props']).nullable().optional(),
-    turn: number.optional(),
-    class: z.enum(['prop-small', 'prop', 'prop-large', 'structure', 'tree', 'foliage', 'soft']).optional(),
-    surface: z.enum(['mesh', 'splat']).optional(),
+    id: ownId,
+    asset: field(id, { label: 'Asset', reference: 'model3D' }),
+    moving: field(z.boolean().optional(), { label: 'Moves' }),
+    sector: field(id, { label: 'Sector' }),
+    position2D: field(point, { label: 'Position on the floor', ...place2D }),
+    position3D: field(position.optional(), { label: 'Position', ...place3D }),
+    camera: field(z.enum(['world', 'props']).nullable().optional(), { label: 'Stops the camera as' }),
+    turn: field(number.optional(), { label: 'Turn', unit: 'degree', control: 'angle' }),
+    class: field(z.enum(['prop-small', 'prop', 'prop-large', 'structure', 'tree', 'foliage', 'soft']).optional(), {
+      label: 'Class',
+    }),
+    surface: field(z.enum(['mesh', 'splat']).optional(), { label: 'Surface' }),
   })
   .superRefine((item, context) => {
     if (item.surface !== undefined && item.class !== 'soft' && item.class !== 'foliage')
@@ -86,31 +97,32 @@ const placement = z
       })
   })
 const scatter = z.strictObject({
-  id,
+  id: ownId,
   on,
-  radius: number.positive(),
-  count: z.int().positive().max(262144),
-  kind: z.enum(['canopy', 'bush', 'moss', 'ivy', 'cloud', 'mist', 'vista']),
-  target3D: position.optional(),
+  radius: field(number.positive(), { label: 'Radius', unit: 'metre' }),
+  count: field(z.int().positive().max(262144), { label: 'Count', unit: 'count' }),
+  kind: field(z.enum(['canopy', 'bush', 'moss', 'ivy', 'cloud', 'mist', 'vista']), { label: 'Kind' }),
+  target3D: field(position.optional(), { label: 'Centre', ...place3D }),
 })
 export const sectorsSchema3D = z
   .strictObject({
-    format: z.literal(1),
-    id,
-    kind: z.literal('sectors3D'),
-    palette: z.string().min(1).optional(),
-    seed: z.int(),
-    start: id,
-    reach: z.array(id),
+    ...envelope('sectors3D', 1, id),
+    palette: field(z.string().min(1).optional(), { label: 'Palette' }),
+    seed: field(z.int(), { label: 'Seed', unitless: 'Any whole number' }),
+    start: field(id, { label: 'First sector' }),
+    reach: field(z.array(id), { label: 'Must be reachable' }),
     sectors: z.array(sector).min(1),
     openings: z.array(opening),
     anatomy: z
       .array(
         z.strictObject({
-          id,
-          kit: id,
+          id: ownId,
+          kit: field(id, { label: 'Kit' }),
           on,
-          parameters: z.record(z.string(), z.union([number, z.string(), z.boolean()])).optional(),
+          parameters: field(z.record(z.string(), z.union([number, z.string(), z.boolean()])).optional(), {
+            label: 'Settings of the kit',
+            unitless: 'The kit says what each one means',
+          }),
         }),
       )
       .optional(),
@@ -119,17 +131,24 @@ export const sectorsSchema3D = z
     decals: z
       .array(
         z.strictObject({
-          id,
-          picture: id,
-          turn: number.finite().optional(),
+          id: ownId,
+          picture: field(id, { label: 'Picture' }),
+          turn: field(number.finite().optional(), { label: 'Turn', unit: 'degree', control: 'angle' }),
           on,
-          at2D: point,
-          size2D: z.tuple([number.positive(), number.positive()]),
+          at2D: field(point, { label: 'Position', ...place2D }),
+          size2D: field(z.tuple([number.positive(), number.positive()]), { label: 'Size', ...place2D }),
         }),
       )
       .optional(),
     stations: z
-      .array(z.strictObject({ id, position3D: position, lookAt3D: position, lens: number.positive() }))
+      .array(
+        z.strictObject({
+          id: ownId,
+          position3D: field(position, { label: 'Position', ...place3D }),
+          lookAt3D: field(position, { label: 'Looks at', ...place3D }),
+          lens: field(number.positive(), { label: 'Lens', unit: 'millimetre' }),
+        }),
+      )
       .optional(),
   })
   .superRefine((plan, context) => {

@@ -1,35 +1,44 @@
-import { type Problem, type Content, type Path } from '@automataframework/core'
+import { type Content, type Path, type Problem, envelope, field } from '@automataframework/core'
 import { z } from 'zod'
 
 const name = z
   .string()
   .min(1)
   .regex(/^\S(?:.*\S)?$/, 'use text without leading or trailing spaces')
-const place = { id: name, position2D: z.strictObject({ x: z.number(), y: z.number() }) }
+const position2D = field(z.strictObject({ x: z.number(), y: z.number() }), {
+  label: 'Position',
+  unit: 'pixel',
+  control: 'vector2D',
+})
+const place = { id: field(name, { label: 'Id' }), position2D }
 const signSchema = z.strictObject({
   ...place,
-  words: name,
-  repeat: z.enum(['once', 'always']),
-  reach: z.number().nonnegative().optional(),
+  words: field(name, { label: 'Words', control: 'words' }),
+  repeat: field(z.enum(['once', 'always']), { label: 'Repeat' }),
+  reach: field(z.number().nonnegative().optional(), { label: 'Reach', unit: 'pixel' }),
 })
 
 export const placesSchema = z
   .strictObject({
-    format: z.literal(1),
-    kind: z.literal('places'),
-    id: name,
-    doors: z.array(z.strictObject({ ...place, to: name, arrive: name })),
+    ...envelope('places', 1, name),
+    doors: z.array(
+      z.strictObject({
+        ...place,
+        to: field(name, { label: 'Leads to', reference: 'places' }),
+        arrive: field(name, { label: 'Arrive at door' }),
+      }),
+    ),
     checkpoints: z.array(z.strictObject(place)),
     signs: z.array(signSchema),
   })
   .superRefine((file, check) => {
     const seen = new Set<string>()
-    for (const field of ['doors', 'checkpoints', 'signs'] as const) {
-      for (const [index, { id }] of file[field].entries()) {
+    for (const list of ['doors', 'checkpoints', 'signs'] as const) {
+      for (const [index, { id }] of file[list].entries()) {
         if (seen.has(id))
           check.addIssue({
             code: 'custom',
-            path: [field, index, 'id'],
+            path: [list, index, 'id'],
             message: `repeats the place id "${id}"`,
             params: { fix: 'Give each door, checkpoint and sign its own id.' },
           })

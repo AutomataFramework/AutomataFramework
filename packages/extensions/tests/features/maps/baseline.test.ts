@@ -4,6 +4,7 @@ import {
   type Game,
   type PlayerInput,
   commandRunner,
+  contentValue,
   createRuleManager,
   createRuleMemory,
   replayPlay,
@@ -11,7 +12,7 @@ import {
 } from '@automataframework/core'
 import { createLevels, updateLevels } from '../../../src/entries/levels.ts'
 import { createLife } from '../../../src/entries/life.ts'
-import { findPlace, mapSchema, registerMapActions } from '../../../src/entries/maps.ts'
+import { findPlace, mapKind, registerMapActions } from '../../../src/entries/maps.ts'
 import { giveItem } from '../../../src/entries/items.ts'
 import { pack } from '../../lib/inventory.ts'
 const position2D = { x: 10, y: 10 }
@@ -23,7 +24,7 @@ const entry = {
   position2D,
   travel: { to: 'hall', arrive: 'west', when: [{ type: 'flag', name: 'open', value: true }] },
 }
-const file = mapSchema.parse({
+const file = contentValue(mapKind, {
   format: 1,
   id: 'town',
   kind: 'map',

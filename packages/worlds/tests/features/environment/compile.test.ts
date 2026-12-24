@@ -1,8 +1,9 @@
 import { expect, test } from 'bun:test'
 import { writeScene3D, sceneKind3D, resolveScene3D } from '@automataframework/3d/scene'
 import { physicsComponents3D } from '@automataframework/physics/kinds'
-import { mapSchema } from '@automataframework/extensions/maps'
-import { pathsSchema } from '@automataframework/extensions/paths'
+import { contentValue } from '@automataframework/core'
+import { mapKind } from '@automataframework/extensions/maps'
+import { pathsKind } from '@automataframework/extensions/paths'
 import { compileEnvironment3D, environmentSchema3D } from '../../../src/index.ts'
 import { harbour } from '../../fixtures/harbour/harbour.ts'
 import json from '../../fixtures/harbour/harbour.json' with { type: 'json' }
@@ -11,7 +12,7 @@ test('PHY-65 file and code agree', () => {
   const other = compileEnvironment3D(environmentSchema3D.parse(json))
   expect(writeScene3D(other.scene)).toBe(writeScene3D(built.scene))
   for (const key of ['paths', 'map', 'positions3D'] as const) expect(other[key]).toEqual(built[key])
-  expect(mapSchema.parse(other.map)).toMatchObject({
+  expect(contentValue(mapKind, other.map)).toMatchObject({
     paths: built.paths.id,
     places: [{ id: 'quay', position2D: { x: 160, y: 160 } }],
   })
@@ -40,11 +41,11 @@ test('RST-29 an omitted piece surface compiles as mesh', () => {
   expect(plain.map).toBeNull()
 })
 test('PHY-67 a door blocks both edges in graph order', () => {
-  const { graph, blockers } = pathsSchema.parse(built.paths)
+  const { graph, blockers } = contentValue(pathsKind, built.paths)
   expect(blockers).toEqual([{ id: 'gate', closed: true }])
   expect(graph!.edges).toEqual([
-    { from: 'quay', to: 'gate', cost: 70, blocker: 'gate' },
-    { from: 'gate', to: 'yard', cost: 70, blocker: 'gate' },
+    { id: 'gate-in', from: 'quay', to: 'gate', cost: 70, blocker: 'gate' },
+    { id: 'gate-out', from: 'gate', to: 'yard', cost: 70, blocker: 'gate' },
   ])
   expect(built.positions3D.map((point) => point.x)).toEqual([0, 14, 7])
   const sectors = Array.from({ length: 4095 }, (_, i) => ({ ...harbour.sectors[1]!, id: 's' + i }))

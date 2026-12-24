@@ -1,39 +1,60 @@
 import { z } from 'zod'
+import { changeFields, envelope, field, kind, recordId, uniqueIds, withIds } from '@automataframework/core'
 
 const id = z.string().min(1)
+const ownId = field(id, { label: 'Id' })
 const cell = z.tuple([z.int().nonnegative(), z.int().nonnegative()])
 const gridSchema = z.strictObject({
-  cellSize: z.number().positive(),
-  diagonals: z.boolean(),
-  rows: z.array(z.string().regex(/^[.#]+$/, 'Use . for open cells and # for walls')).min(1),
+  cellSize: field(z.number().positive(), { label: 'Cell size', unit: 'pixel' }),
+  diagonals: field(z.boolean(), { label: 'Diagonal steps' }),
+  rows: field(z.array(z.string().regex(/^[.#]+$/, 'Use . for open cells and # for walls')).min(1), { label: 'Rows' }),
 })
 const edgeSchema = z.strictObject({
-  from: id,
-  to: id,
-  cost: z
-    .int()
-    .min(1)
-    .meta({ examples: [1] }),
-  blocker: id.optional(),
-  oneWay: z.literal(true).optional(),
+  id: recordId,
+  from: field(id, { label: 'From' }),
+  to: field(id, { label: 'To' }),
+  cost: field(
+    z
+      .int()
+      .min(1)
+      .meta({ examples: [1] }),
+    { label: 'Cost', unitless: 'Costs are compared with each other' },
+  ),
+  blocker: field(id.optional(), { label: 'Blocker' }),
+  oneWay: field(z.literal(true).optional(), { label: 'One way' }),
 })
 const graphSchema = z.strictObject({
   places: z
-    .array(z.strictObject({ id, position2D: z.strictObject({ x: z.number(), y: z.number() }) }))
+    .array(
+      z.strictObject({
+        id: ownId,
+        position2D: field(z.strictObject({ x: z.number(), y: z.number() }), {
+          label: 'Position',
+          unit: 'pixel',
+          control: 'vector2D',
+        }),
+      }),
+    )
     .min(1)
     .max(4096),
-  edges: z.array(edgeSchema),
+  edges: z.array(edgeSchema).superRefine(uniqueIds),
 })
 
 export const pathsSchema = z
   .strictObject({
-    format: z.literal(1),
-    kind: z.literal('paths'),
-    id,
+    ...envelope('paths', 2, id),
     grid: gridSchema.optional(),
     graph: graphSchema.optional(),
-    places: z.array(z.strictObject({ id, cell })).optional(),
-    blockers: z.array(z.strictObject({ id, closed: z.boolean(), cells: z.array(cell).optional() })).optional(),
+    places: z.array(z.strictObject({ id: ownId, cell: field(cell, { label: 'Cell', unit: 'tile' }) })).optional(),
+    blockers: z
+      .array(
+        z.strictObject({
+          id: ownId,
+          closed: field(z.boolean(), { label: 'Closed' }),
+          cells: field(z.array(cell).optional(), { label: 'Cells', unit: 'tile' }),
+        }),
+      )
+      .optional(),
   })
   .superRefine(({ grid, graph, places, blockers = [] }, check) => {
     type Path = (string | number)[]
@@ -93,4 +114,12 @@ export const pathsSchema = z
     }
   })
 
-export type PathsFile = z.infer<typeof pathsSchema>
+export const pathsKind = kind({
+  name: 'paths',
+  format: 2,
+  path: 'content/{id}.json',
+  schema: pathsSchema,
+  upgrades: { 1: changeFields({ graph: changeFields({ edges: withIds('edge') }) }) },
+})
+/** A paths file as code may write it, with or without the ids of its edges. */
+export type PathsFile = z.input<typeof pathsSchema>

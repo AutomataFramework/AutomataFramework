@@ -130,5 +130,5 @@ test('C12: words split only by area, with none at the top of messages/, are fine
 test('C12: with words only in areas, a screen that names a word no area has is still refused', async () => {
   const result = await cli(onlyAreas('dragon'), ['check'])
   expect(result.code).toBe(1)
-  expect(result.said).toContain('public/screens/win.json, line 6: It names the word "dragon"')
+  expect(result.said).toContain('public/screens/win.json, line 7: It names the word "dragon"')
 })

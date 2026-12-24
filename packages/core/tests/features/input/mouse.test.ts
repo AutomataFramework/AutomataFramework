@@ -5,7 +5,7 @@ import { type Bindings, type Controls, coreKinds, defaultBindings } from '../../
 import { readInputs } from '../../../src/browser.ts'
 
 const controls: Controls = {
-  format: 1,
+  format: 2,
   id: 'controls',
   actions: [
     { id: 'move', label: 'Move', kind: 'stick', keys: [], pad: [], mouse: ['scroll'] },
@@ -34,14 +34,14 @@ function standIn(bindings: Bindings[] = defaultBindings(controls)) {
 }
 
 test('the controls kind takes a mouse list, and refuses an input the mouse does not have', () => {
-  const schema = coreKinds.controls
-  expect(schema?.safeParse(controls).success).toBe(true)
+  const { schema } = coreKinds.controls
+  expect(schema.safeParse(controls).success).toBe(true)
   const wrong = structuredClone(controls)
   wrong.actions[1]!.mouse = ['click:thumb']
-  expect(schema?.safeParse(wrong).success).toBe(false)
+  expect(schema.safeParse(wrong).success).toBe(false)
   const stick = structuredClone(controls)
   stick.actions[0]!.mouse = ['click:left']
-  expect(schema?.safeParse(stick).success).toBe(false)
+  expect(schema.safeParse(stick).success).toBe(false)
 })
 
 test('default bindings carry each action its mouse inputs, and none for an action without', () => {

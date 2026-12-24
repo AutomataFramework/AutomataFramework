@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import { z } from 'zod'
 import { type FieldAction, type FieldMeta, field } from '../../../src/index.ts'
-import { fieldKey, fieldMetaSchema, fieldOf } from '../../../src/kinds/field.ts'
+import { fieldKey, fieldMetaSchema, fieldOf } from '../../../src/fields/field.ts'
 
 const fit: FieldAction = {
   id: 'fit',
@@ -73,4 +73,16 @@ test('S26 a button has a label and exactly one of a command and values to set', 
   expect(check({ ...fit, label: '' })).toMatchObject([{ path: ['actions', 0, 'label'] }])
   expect(check({ ...fit, params: { run: () => 1 } })?.[0]?.path).toEqual(['actions', 0, 'params', 'run'])
   expect(check({ ...reset, run: 'alert(1)' })).toMatchObject([{ code: 'unrecognized_keys', keys: ['run'] }])
+})
+
+const limits = (min?: number, max?: number) => fieldMetaSchema.safeParse({ label: 'Angle', min, max }).error?.issues
+test('a note refuses limits that leave no value between them', () => {
+  expect(limits(2, 1)).toMatchObject([{ path: ['min'], message: '"min" is greater than "max".' }])
+  for (const [min, max] of [
+    [1, 2],
+    [1, 1],
+    [1, undefined],
+    [undefined, 1],
+  ])
+    expect(limits(min, max)).toBeUndefined()
 })

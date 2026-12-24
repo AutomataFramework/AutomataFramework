@@ -1,17 +1,21 @@
 {
-  "format": 1,
+  "format": 2,
   "id": "credits",
+  "uid": "uid://e5he2njqac090",
   "kind": "credits",
   "lines": [
     {
+      "id": "line-1",
       "role": "madeBy",
       "names": ["The test"]
     },
     {
+      "id": "line-2",
       "role": "musicBy",
       "names": ["Nobody"]
     },
     {
+      "id": "line-3",
       "role": "madeWith",
       "names": ["Automata"]
     }

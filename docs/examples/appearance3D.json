@@ -1,6 +1,7 @@
 {
-  "format": 2,
+  "format": 4,
   "id": "keeper",
+  "uid": "uid://ehqff5ms3jdm7",
   "kind": "appearance3D",
   "base": "automata-girl",
   "seed": 1,
@@ -42,14 +43,17 @@
           "nv": 12,
           "along": [
             {
+              "id": "station-1",
               "at": "pelvis",
               "ease": 0.015
             },
             {
+              "id": "station-2",
               "at": "spine_04",
               "ease": 0.025
             },
             {
+              "id": "station-3",
               "at": "neck_01",
               "ease": 0.01
             }
@@ -63,14 +67,17 @@
           "nv": 12,
           "along": [
             {
+              "id": "station-1",
               "at": "pelvis",
               "ease": 0.015
             },
             {
+              "id": "station-2",
               "at": "spine_04",
               "ease": 0.025
             },
             {
+              "id": "station-3",
               "at": "neck_01",
               "ease": 0.01
             }
@@ -84,10 +91,12 @@
           "nv": 6,
           "along": [
             {
+              "id": "station-1",
               "at": 0,
               "ease": 0.02
             },
             {
+              "id": "station-2",
               "at": 0.67,
               "ease": 0.015
             }
@@ -123,6 +132,7 @@
     ],
     "pieces": [
       {
+        "id": "piece-1",
         "guide": [
           [0.3, 0.2, 0.4],
           [0.2, 0.1, 1.1],

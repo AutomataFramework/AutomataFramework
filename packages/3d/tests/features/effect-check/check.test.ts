@@ -13,7 +13,7 @@ test('BFY-14 removing one located row removes only its problem', () => {
     levels: { roof: { grade: 'missing', screen: 'crt' } },
   })
   const manifest: LoadedManifest = {
-    format: 1,
+    format: 2,
     id: 'test',
     name: 'Test',
     size: [320, 180],

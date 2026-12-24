@@ -1,6 +1,9 @@
 import { z } from 'zod'
 import type { Json } from '../lib/json.ts'
-import type { ContentPath } from './problems.ts'
+
+/** A key, an item found by id, or an index into a fixed-length tuple such as a vector. */
+export type ContentStep = string | { readonly id: string } | number
+export type ContentPath = readonly ContentStep[]
 
 const controls = [
   'number',
@@ -119,19 +122,25 @@ const action = z
     params: { sentence: true, fix: 'Name a command in "tool", or list values in "set".' },
   })
 /** The rules for a field's note, wherever it was written. */
-export const fieldMetaSchema = z.strictObject({
-  label: text,
-  help: text.optional(),
-  unit: z.enum(units).optional(),
-  unitless: text.optional(),
-  step: z.number().positive().optional(),
-  min: z.number().optional(),
-  max: z.number().optional(),
-  group: text.optional(),
-  control: z.enum(controls).optional(),
-  reference: text.optional(),
-  actions: z.array(action).optional(),
-})
+export const fieldMetaSchema = z
+  .strictObject({
+    label: text,
+    help: text.optional(),
+    unit: z.enum(units).optional(),
+    unitless: text.optional(),
+    step: z.number().positive().optional(),
+    min: z.number().optional(),
+    max: z.number().optional(),
+    group: text.optional(),
+    control: z.enum(controls).optional(),
+    reference: text.optional(),
+    actions: z.array(action).optional(),
+  })
+  .refine(({ min, max }) => min === undefined || max === undefined || min <= max, {
+    path: ['min'],
+    message: '"min" is greater than "max".',
+    params: { sentence: true, fix: 'Make "min" no greater than "max".' },
+  })
 
 type Definition = { type: string; innerType?: z.ZodType; in?: z.ZodType; out?: z.ZodType }
 const wrappers: readonly string[] = Object.freeze(['optional', 'default', 'prefault', 'nullable', 'readonly', 'pipe'])

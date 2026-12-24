@@ -1,6 +1,6 @@
 import { testSimulation } from '../../../../../tests/lib/simulation.ts'
 import { expect, test } from 'bun:test'
-import { type Rule, takeFeedback, createRuleManager, createRuleMemory, flagOf } from '@automataframework/core'
+import { type WrittenRule, takeFeedback, createRuleManager, createRuleMemory, flagOf } from '@automataframework/core'
 import { completeGoal, finalDone, goalStatus, openGoals, registerGoalActions } from '../../../src/entries/goals.ts'
 import { kinds as coreKinds } from '../../lib/kinds.ts'
 import { checkReplay } from '../../../../core/tests/lib/replay.ts'
@@ -39,7 +39,7 @@ test('A17: completing a branch closes its rival and the optional goal cannot blo
   expect(open()).toEqual(['cat'])
 })
 
-const rule = (id: string, goal = id): Rule => ({
+const rule = (id: string, goal = id): WrittenRule => ({
   id,
   trigger: id,
   when: [],

@@ -1,10 +1,11 @@
 {
-  "format": 1,
+  "format": 2,
   "id": "menu",
+  "uid": "uid://e343slpuo480t",
   "kind": "screen",
   "title": "gameName",
   "items": [
-    { "type": "text", "words": "howToPlay" },
+    { "id": "text-1", "type": "text", "words": "howToPlay" },
     { "type": "button", "id": "continue", "label": "continue", "does": "continue", "main": true, "when": "has-save" },
     { "type": "button", "id": "new-game", "label": "newGame", "does": "new-game", "main": true }
   ]

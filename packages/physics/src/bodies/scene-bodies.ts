@@ -2,7 +2,7 @@ import type { PhysicsSource } from '../world/world.ts'
 import type { Model3D, ResolvedScene3D } from '@automataframework/3d/scene'
 import type { Vector3D } from '@automataframework/core'
 import { colliderModel, addBody3D, placeBody3D, removeBody3D } from './bodies.ts'
-import { physicsComponents3D, type ShapeDescription3D, type BodyDescription3D } from '../world/shapes.ts'
+import { physicsComponents3D, readBody3D, type ShapeDescription3D, type BodyDescription3D } from '../world/shapes.ts'
 import { worldScale, scaleProblem, scaleFix } from '../world/check.ts'
 
 type Object3D = ResolvedScene3D['objects'][number]
@@ -67,9 +67,7 @@ export function sceneBodies(current: (source: PhysicsSource) => SceneWorld) {
       if (!region && !components?.body3D) continue
       remaining.delete(id)
       const scale = worldScale(item)
-      const body: BodyDescription3D = components?.body3D
-        ? physicsComponents3D.body3D.parse(components.body3D)
-        : { type: 'fixed', shapes: [] }
+      const body: BodyDescription3D = components?.body3D ? readBody3D(components.body3D) : { type: 'fixed', shapes: [] }
       body.shapes = body.shapes.map((shape) => scaled(id, shape, scale))
       if (region) {
         const groups = physicsComponents3D.region3D.parse(components?.region3D ?? {})

@@ -1,37 +1,47 @@
 import { z } from 'zod'
+import { type FieldUnit, field, recordId, uniqueIds } from '@automataframework/core'
 
 export const id = z.string().regex(/^[a-z][a-z0-9-]*$/, 'Use a lowercase name starting with a letter.')
 export const colour = z.string().regex(/^#[0-9a-f]{6}$/i, 'Write the colour as #rrggbb.')
 const landmark = z.enum(['crotch', 'pelvis', 'spine_01', 'spine_02', 'spine_03', 'spine_04', 'spine_05', 'neck_01'])
+const setting = <Schema extends z.ZodType>(schema: Schema, label: string, unit: FieldUnit) =>
+  field(schema, { label, unit })
+const share = z.number().min(0).max(1)
+const turns = 'Whole turns around the body'
 const station = z.strictObject({
-  at: z.union([landmark, z.number().min(0).max(1)]),
-  ease: z.number().nonnegative(),
-  drop: z.number().min(-0.3).max(0.3).optional(),
-  turn: z.tuple([z.number(), z.number()]).optional(),
+  id: recordId,
+  at: setting(z.union([landmark, share]), 'At', 'share'),
+  ease: setting(z.number().nonnegative(), 'Room to the body', 'metre'),
+  drop: setting(z.number().min(-0.3).max(0.3).optional(), 'Drop', 'metre'),
+  turn: field(z.tuple([z.number(), z.number()]).optional(), { label: 'Turned edges', unitless: turns }),
 })
+const ownId = field(id, { label: 'Id' })
 const count = z.int().min(2).max(64)
 const panel = z
   .strictObject({
-    id,
-    on: z.enum([
-      'torso',
-      'head',
-      'arm-left',
-      'arm-right',
-      'hand-left',
-      'hand-right',
-      'leg-left',
-      'leg-right',
-      'foot-left',
-      'foot-right',
-      'sling-left',
-      'sling-right',
-    ]),
-    around: z.tuple([z.number(), z.number()]),
-    nu: count,
-    nv: count,
-    along: z.array(station).min(2),
-    width: z.number().positive().max(0.3).optional(),
+    id: ownId,
+    on: field(
+      z.enum([
+        'torso',
+        'head',
+        'arm-left',
+        'arm-right',
+        'hand-left',
+        'hand-right',
+        'leg-left',
+        'leg-right',
+        'foot-left',
+        'foot-right',
+        'sling-left',
+        'sling-right',
+      ]),
+      { label: 'On' },
+    ),
+    around: field(z.tuple([z.number(), z.number()]), { label: 'Around', unitless: turns }),
+    nu: setting(count, 'Points around', 'count'),
+    nv: setting(count, 'Points along', 'count'),
+    along: z.array(station).min(2).superRefine(uniqueIds),
+    width: setting(z.number().positive().max(0.3).optional(), 'Width', 'metre'),
   })
   .superRefine(({ on, along, around }, context) => {
     if (around[0] === around[1])
@@ -52,50 +62,68 @@ const panel = z
       previous = order
     }
   })
-const place = z.tuple([z.number().min(0).max(1), z.number().min(0).max(1)])
+const place = (label: string) => field(z.tuple([share, share]), { label, unit: 'share', control: 'vector2D' })
 const size = z.number().positive().max(0.6)
-const spot = { panel: id, at: place, lift: z.number().nonnegative().max(0.05).optional() }
-const area = { ...spot, size: z.tuple([size, size]), tilt: z.number().min(-1).max(1).optional() }
+const metres = (label: string) => setting(size, label, 'metre')
+const onPanel = { panel: field(id, { label: 'Panel' }) }
+const spot = {
+  ...onPanel,
+  at: place('At'),
+  lift: setting(z.number().nonnegative().max(0.05).optional(), 'Lift', 'metre'),
+}
+const area = {
+  ...spot,
+  size: field(z.tuple([size, size]), { label: 'Size', unit: 'metre', control: 'vector2D' }),
+  tilt: field(z.number().min(-1).max(1).optional(), { label: 'Tilt', unitless: 'The slope of its sides' }),
+}
+const part = <Kind extends string>(kind: Kind) => ({
+  id: recordId,
+  kind: field(z.literal(kind), { label: 'Kind' }),
+})
 const trim = z.discriminatedUnion('kind', [
-  z.strictObject({ kind: z.literal('seam'), panel: id, from: place, to: place }),
-  z.strictObject({ kind: z.literal('button'), ...spot, size }),
-  z.strictObject({ kind: z.literal('buckle'), ...area }),
-  z.strictObject({ kind: z.literal('pocket'), ...area, style: z.enum(['welt', 'patch', 'flap', 'cargo']) }),
+  z.strictObject({ ...part('seam'), ...onPanel, from: place('From'), to: place('To') }),
+  z.strictObject({ ...part('button'), ...spot, size: metres('Size') }),
+  z.strictObject({ ...part('buckle'), ...area }),
   z.strictObject({
-    kind: z.literal('placket'),
-    panel: id,
-    edge: z.enum(['u0', 'u1']),
-    width: size,
-    from: z.number().min(0).max(1),
-    to: z.number().min(0).max(1),
-    buttons: z.int().min(0).max(12),
+    ...part('pocket'),
+    ...area,
+    style: field(z.enum(['welt', 'patch', 'flap', 'cargo']), { label: 'Style' }),
   }),
   z.strictObject({
-    kind: z.literal('cuff'),
-    panels: z.array(id).min(1).max(4),
-    height: size,
-    lift: size,
-    tab: z.number().min(0).max(1).optional(),
-    edge: z.enum(['v0', 'v1']).optional(),
+    ...part('placket'),
+    ...onPanel,
+    edge: field(z.enum(['u0', 'u1']), { label: 'Edge' }),
+    width: metres('Width'),
+    from: setting(share, 'From', 'share'),
+    to: setting(share, 'To', 'share'),
+    buttons: setting(z.int().min(0).max(12), 'Buttons', 'count'),
   }),
   z.strictObject({
-    kind: z.literal('collar'),
-    panels: z.tuple([id, id, id]),
-    stand: size,
-    fall: size,
-    point: z.number().nonnegative().max(0.2),
-    spread: z.number().min(0).max(1),
+    ...part('cuff'),
+    panels: field(z.array(id).min(1).max(4), { label: 'Panels' }),
+    height: metres('Height'),
+    lift: metres('Lift'),
+    tab: setting(share.optional(), 'Tab', 'share'),
+    edge: field(z.enum(['v0', 'v1']).optional(), { label: 'Edge' }),
   }),
-  z.strictObject({ kind: z.literal('sole'), panel: id, height: size }),
-  z.strictObject({ kind: z.literal('toe-cap'), panel: id, length: size }),
-  z.strictObject({ kind: z.literal('laces'), panel: id, rows: z.int().min(2).max(8) }),
+  z.strictObject({
+    ...part('collar'),
+    panels: field(z.tuple([id, id, id]), { label: 'Panels' }),
+    stand: metres('Stand'),
+    fall: metres('Fall'),
+    point: setting(z.number().nonnegative().max(0.2), 'Point', 'metre'),
+    spread: setting(share, 'Spread', 'share'),
+  }),
+  z.strictObject({ ...part('sole'), ...onPanel, height: metres('Height') }),
+  z.strictObject({ ...part('toe-cap'), ...onPanel, length: metres('Length') }),
+  z.strictObject({ ...part('laces'), ...onPanel, rows: setting(z.int().min(2).max(8), 'Rows', 'count') }),
 ])
-export type Trim3D = z.infer<typeof trim>
+export type Trim3D = z.input<typeof trim>
 const seam = z.strictObject({
-  id,
-  join: z.tuple([z.string(), z.string()]),
-  trim: z.boolean().optional(),
-  stitched: z.boolean().optional(),
+  id: ownId,
+  join: field(z.tuple([z.string(), z.string()]), { label: 'Joins edges' }),
+  trim: field(z.boolean().optional(), { label: 'Trimmed' }),
+  stitched: field(z.boolean().optional(), { label: 'Stitched' }),
 })
 function distinct(items: { id: string }[], context: z.RefinementCtx, path: string[] = []) {
   const names = new Set<string>()
@@ -107,16 +135,20 @@ function distinct(items: { id: string }[], context: z.RefinementCtx, path: strin
 }
 const garment = z
   .strictObject({
-    id,
-    slot: id,
-    worn: z.boolean(),
-    thickness: z.number().positive(),
-    cut: z.enum(['close', 'tailored']).optional(),
-    weave: z.enum(['plain', 'canvas', 'twill', 'knit', 'leather']).optional(),
-    trims: z.array(trim).max(48).optional(),
-    hang: z.number().positive().max(2).optional(),
-    pattern: z.enum(['solid', 'stripe', 'sash']),
-    fabric: z.strictObject({ shell: colour, lining: colour, trim: colour }),
+    id: ownId,
+    slot: field(id, { label: 'Slot' }),
+    worn: field(z.boolean(), { label: 'Worn' }),
+    thickness: setting(z.number().positive(), 'Thickness', 'metre'),
+    cut: field(z.enum(['close', 'tailored']).optional(), { label: 'Cut' }),
+    weave: field(z.enum(['plain', 'canvas', 'twill', 'knit', 'leather']).optional(), { label: 'Weave' }),
+    trims: z.array(trim).max(48).superRefine(uniqueIds).optional(),
+    hang: field(z.number().positive().max(2).optional(), { label: 'Hang', unitless: 'Times the usual hang' }),
+    pattern: field(z.enum(['solid', 'stripe', 'sash']), { label: 'Pattern' }),
+    fabric: z.strictObject({
+      shell: field(colour, { label: 'Outside', control: 'colour' }),
+      lining: field(colour, { label: 'Lining', control: 'colour' }),
+      trim: field(colour, { label: 'Trim', control: 'colour' }),
+    }),
     panels: z.array(panel).min(1).max(16),
     seams: z.array(seam).optional(),
   })
@@ -135,15 +167,15 @@ const garment = z
         })
     }
     for (const [index, detail] of trims.entries()) {
-      const field = 'panels' in detail ? 'panels' : 'panel'
-      const problem = (message: string) => context.addIssue({ code: 'custom', path: ['trims', index, field], message })
-      const named = ('panels' in detail ? detail.panels : [detail.panel]).map((name) =>
+      const named = 'panels' in detail ? 'panels' : 'panel'
+      const problem = (message: string) => context.addIssue({ code: 'custom', path: ['trims', index, named], message })
+      const found = ('panels' in detail ? detail.panels : [detail.panel]).map((name) =>
         panels.find((item) => item.id === name),
       )
       const boot = ['sole', 'toe-cap', 'laces'].includes(detail.kind)
       if (cut !== 'tailored') problem('Set cut to tailored to add trims.')
-      else if (named.some((item) => !item)) problem('Name a panel of this garment.')
-      else if (boot && !named.every((item) => item!.on.startsWith('foot'))) problem('Put boot trims on a foot panel.')
+      else if (found.some((item) => !item)) problem('Name a panel of this garment.')
+      else if (boot && !found.every((item) => item!.on.startsWith('foot'))) problem('Put boot trims on a foot panel.')
     }
     distinct(seams, context, ['seams'])
     const used = new Set<string>()
@@ -180,5 +212,6 @@ export const outfit = z
         worn.add(item.slot)
       }
   })
-export type Garment3D = z.infer<typeof garment>
-export type Panel3D = z.infer<typeof panel>
+// Clothes as code may write them, with or without the ids of trims and stations.
+export type Garment3D = z.input<typeof garment>
+export type Panel3D = z.input<typeof panel>

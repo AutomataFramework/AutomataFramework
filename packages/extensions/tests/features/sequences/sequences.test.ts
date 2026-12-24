@@ -14,6 +14,8 @@ import {
   hashState,
   itemCountOf,
   recordPlay,
+  contentValue,
+  readContent,
   replayPlay,
   ruleAction,
   ruleCondition,
@@ -26,10 +28,10 @@ import {
   createSequencer,
   sequenceHolds,
   sequenceProblems,
-  sequenceSchema,
+  sequenceKind,
   type SequenceFile,
 } from '../../../src/entries/sequences.ts'
-import { createTalker, createTalks, dialogueSchema, spokenTicks } from '../../../src/entries/talk.ts'
+import { createTalker, createTalks, dialogueKind, spokenTicks } from '../../../src/entries/talk.ts'
 import { requestRoute, createWalk, createPathMap, createBlockers, type PathsFile } from '../../../src/entries/paths.ts'
 import { registerItemActions } from '../../../src/entries/items.ts'
 
@@ -95,7 +97,7 @@ function setup(file: SequenceFile = scene) {
     kinds: [{ id: 'paper', label: 'paper' }],
     items: [{ id: 'ticket', kind: 'paper', name: 'ticket', icon: 'ticket', stack: 2 }],
   })
-  const talker = createTalker(manager, [dialogueSchema.parse(dialogue)])
+  const talker = createTalker(manager, [contentValue(dialogueKind, dialogue)])
   const runner = createSequencer(manager, [file], {
     talker,
     talks: (event) => event.subject!.talks,
@@ -210,7 +212,7 @@ test('C23 together waits for the slower branch and rejects nesting and invalid s
     Array.from({ length: 5 }, () => wait),
     [wait, { type: 'together', steps: [wait, wait] }],
   ])
-    expect(sequenceSchema.safeParse({ ...scene, steps: [{ type: 'together', steps }] }).success).toBe(false)
+    expect(readContent(sequenceKind, { ...scene, steps: [{ type: 'together', steps }] }).ok).toBe(false)
 })
 test('C24 named steps keep their own data and require registration', () => {
   const { runner, data, update } = setup({ ...scene, steps: [call] })
@@ -346,21 +348,25 @@ test('C28 both file kinds use core conditions and actions', () => {
     const action = { ...flag, type: type === 'flag' ? 'setFlag' : type }
     const when = [condition]
     const effects = [action]
-    const valid = ruleCondition.safeParse(condition).success && ruleAction.safeParse(action).success
+    const valid =
+      ruleCondition.safeParse({ id: 'one', ...condition }).success &&
+      ruleAction.safeParse({ id: 'one', ...action }).success
     expect(
-      sequenceSchema.safeParse({
+      readContent(sequenceKind, {
         ...scene,
         steps: [
           { type: 'waitFor', when },
           // oxlint-disable-next-line no-thenable -- rule actions
           { type: 'run', then: effects },
         ],
-      }).success,
+      }).ok,
     ).toBe(valid)
     expect(
-      // oxlint-disable-next-line no-thenable -- rule actions
-      dialogueSchema.safeParse({ ...dialogue, cards: [{ id: 'hello', when, lines: [{ words: 'hi', then: effects }] }] })
-        .success,
+      readContent(dialogueKind, {
+        ...dialogue,
+        // oxlint-disable-next-line no-thenable -- rule actions
+        cards: [{ id: 'hello', when, lines: [{ words: 'hi', then: effects }] }],
+      }).ok,
     ).toBe(valid)
   }
 })

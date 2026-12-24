@@ -60,7 +60,7 @@ Keep the blockers, each walk and its position in `state.game` so a save can resu
 
 ```ts
 const file = pathsSchema.parse({
-  format: 1,
+  format: 2,
   id: 'town',
   kind: 'paths',
   grid: { cellSize: 32, diagonals: false, rows: ['...', '...'] },
@@ -77,8 +77,8 @@ const status = followRoute2D(map, blockers, walk, courierPosition2D, 2)
 ```
 
 Grid cells use zero-based `[column, row]` coordinates. A dot is open and `#` is a wall.
-For a graph, put `places` and `edges` inside `graph`. Give each place an `id` and a `position2D`.
-Use place ids for `from` and `to` and a positive whole number for `cost`. An edge can name a `blocker`.
+For a graph, put `places` and `edges` inside `graph`. Give each edge an `id`, and each place an `id` and a
+`position2D`. Use place ids for `from` and `to` and a positive whole number for `cost`. An edge can name a `blocker`.
 Graph blockers need only `id` and `closed`. Both maps support up to 4096 places.
 
 Open the gate with `setBlocker(blockers, 'gate', false)`. Only a change increments the shared version.

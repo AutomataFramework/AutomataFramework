@@ -1,8 +1,9 @@
 {
-  "format": 1,
+  "format": 2,
   "id": "saves",
+  "uid": "uid://5rn22f0m50j0s",
   "kind": "screen",
   "title": "saves",
   "back": true,
-  "items": [{ "type": "list", "from": "saves" }]
+  "items": [{ "id": "list-1", "type": "list", "from": "saves" }]
 }

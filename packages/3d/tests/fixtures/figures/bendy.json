@@ -1,8 +1,9 @@
 {
-  "format": 1,
-  "kind": "figure3D",
+  "format": 2,
   "id": "bendy",
+  "uid": "uid://4gpj1c6np9scr",
+  "kind": "figure3D",
   "model": "body",
   "surface": "mesh",
-  "clips": [{ "name": "wave", "clip": "Wave", "loop": false }]
+  "clips": [{ "id": "clip-1", "name": "wave", "clip": "Wave", "loop": false }]
 }

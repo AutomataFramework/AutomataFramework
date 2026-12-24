@@ -27,14 +27,15 @@ test('RST-35 the published recipe matches the spec and keeps custom colours by d
     ),
     'utf8',
   )
-  expect(recipe.outfit).toEqual(
-    JSON.parse('{' + spec.split('#### Format 2 of the recipe')[1]!.split('```json')[1]!.split('```')[0]! + '}').outfit,
+  const { outfit } = JSON.parse(
+    '{' + spec.split('#### Format 2 of the recipe')[1]!.split('```json')[1]!.split('```')[0]! + '}',
   )
+  expect(recipe.outfit).toEqual(appearance3D({ ...recipe, format: 2, outfit }).outfit)
   const checked = appearance3D(recipe)
-  expect(checked).toMatchObject({ ...recipe, format: 3, colours: 'custom', body: { ...recipe.body, headTilt: 0 } })
+  expect(checked).toMatchObject({ ...recipe, colours: 'custom', body: { ...recipe.body, headTilt: 0 } })
   expect(validateAppearance3D(example)).toEqual({ ok: true, value: checked })
   expect(contentValue(appearanceKinds3D.appearance3D, recipe)).toEqual(checked)
-  expect(appearance3D({ ...recipe, colours: 'automata' }).colours).toBe('resurrect64')
+  expect(appearance3D({ ...recipe, format: 2, colours: 'automata' }).colours).toBe('resurrect64')
 })
 
 for (const { id, asset } of automataBase3D) {
@@ -101,11 +102,11 @@ test('RST-35 errors point to the field or the nearest parent of a missing field'
   })
   refused(invalid(panel.along.slice(1, 2)), 'outfit.0.panels.0.along', '"along"')
   const stations = [...panel.along]
-  stations.splice(1, 0, { at: 'spine_05', ease: 0.02 })
+  stations.splice(1, 0, { id: 'chest', at: 'spine_05', ease: 0.02 })
   refused(invalid(stations), 'outfit.0.panels.0.along.2.at', '"spine_04"')
   refused({ ...recipe, hair: { ...hair, guide: [[0, 1, 0]] } }, 'hair.guide', '"guide"')
   refused(
-    { ...recipe, hair: { ...hair, pieces: [{ width: 1, guide: hair.guide }] } },
+    { ...recipe, hair: { ...hair, pieces: [{ id: 'lock', width: 1, guide: hair.guide }] } },
     'hair.pieces.0.guide',
     '        "guide": [',
   )
@@ -128,21 +129,25 @@ test('RST-144 a tailored garment names real panels and keeps boot trims on the f
         around: [-0.5, 0.5],
         nu: 9,
         nv: 9,
-        along: [0, 1].map((at) => ({ at, ease: 0.006 })),
+        along: [0, 1].map((at) => ({ id: 'at-' + at, at, ease: 0.006 })),
       },
     ],
-    trims: [{ kind: 'laces', panel: 'upper', rows: 5 }],
+    trims: [{ id: 'laces', kind: 'laces', panel: 'upper', rows: 5 }],
   }
   const wear = (change: object) => ({ ...recipe, outfit: [{ ...boots, ...change }] })
   const hair = { ...recipe.hair, lift: 0.3, wave: 0.5, flick: -0.2, sweep: 0.4, shag: 0.6 }
   expect(validateAppearance3D({ ...wear({}), hair }).ok).toBe(true)
   refused({ ...recipe, hair: { ...hair, lift: 0.7 } }, 'hair.lift', '"lift"')
-  refused(wear({ trims: [{ kind: 'laces', panel: 'tongue', rows: 5 }] }), 'outfit.0.trims.0.panel', '"tongue"')
+  refused(
+    wear({ trims: [{ id: 'laces', kind: 'laces', panel: 'tongue', rows: 5 }] }),
+    'outfit.0.trims.0.panel',
+    '"tongue"',
+  )
   refused(wear({ cut: 'close' }), 'outfit.0.trims.0.panel', '"panel"')
   const [upper] = boots.panels
   const along = [
-    { at: 'crotch', ease: 0.01 },
-    { at: 'spine_01', ease: 0.01 },
+    { id: 'low', at: 'crotch', ease: 0.01 },
+    { id: 'high', at: 'spine_01', ease: 0.01 },
   ]
   refused(wear({ panels: [{ ...upper, on: 'torso', along }] }), 'outfit.0.trims.0.panel', '"panel"')
   refused(wear({ panels: [{ ...upper, on: 'head' }], trims: [] }), 'outfit.0.panels.0.on', '"on"')
@@ -165,9 +170,9 @@ test('RST-35 all colour slots opt into the nearest Resurrect 64 suggestion toget
     ],
     hair: { ...recipe.hair, base: hex, highlight: hex },
   }
-  expect(appearance3D(data)).toMatchObject({ ...data, format: 3 })
-  expect(appearance3D({ ...data, colours: 'custom' })).toMatchObject({ ...data, format: 3 })
-  const source = JSON.stringify({ ...data, colours: 'automata' }, null, 2)
+  expect(appearance3D(data)).toMatchObject(data)
+  expect(appearance3D({ ...data, colours: 'custom' })).toMatchObject(data)
+  const source = JSON.stringify({ ...data, format: 2, colours: 'automata' }, null, 2)
   const result = validateAppearance3D(source)
   if (result.ok) throw Error('Accepted off-palette colours')
   expect(result.problems).toHaveLength(9)
@@ -175,7 +180,7 @@ test('RST-35 all colour slots opt into the nearest Resurrect 64 suggestion toget
     expect(source.split('\n')[problem.line - 1]).toContain(hex)
     expect(problem.message).toContain('nearest colour is #ffffff')
   }
-  expect(validateAppearance3D({ ...data, colours: 'automata', skin: '#xyzxyz' }).ok).toBe(false)
+  expect(validateAppearance3D({ ...data, format: 2, colours: 'automata', skin: '#xyzxyz' }).ok).toBe(false)
 })
 
 test('the palette equals all 64 inspection colours in order', () => {
@@ -216,17 +221,17 @@ const problems = (data: object) => {
   const result = validateAppearance3D(data)
   return result.ok ? [] : result.problems.map(({ message, fix }) => message + fix)
 }
-test('a format 2 recipe reads forward to format 3 with one name for the palette', () => {
+test('a format 2 recipe reads forward to format 4 with one name for the palette', () => {
   const palette = { ...recipe, skin: 'source', outfit: defaultAppearance3D(recipe.base).outfit }
   const hair = { ...recipe.hair, base: '#45293f', highlight: '#966c6c' }
   const older = appearance3D({ ...palette, hair, format: 2, colours: 'automata' })
-  expect(older).toMatchObject({ format: 3, colours: 'resurrect64' })
-  expect(appearance3D({ ...palette, hair, format: 3, colours: 'resurrect64' })).toEqual(older)
-  expect(problems({ ...recipe, format: 3, colours: 'automata' })).toEqual([
+  expect(older).toMatchObject({ format: 4, colours: 'resurrect64' })
+  expect(appearance3D({ ...palette, hair, format: 4, colours: 'resurrect64' })).toEqual(older)
+  expect(problems({ ...recipe, format: 4, colours: 'automata' })).toEqual([
     '"colours" must be custom, resurrect64 or a palette file.',
   ])
   expect(problems({ ...recipe, format: undefined })).toEqual(['"format" is missing.Add it.'])
-  expect(problems({ ...recipe, format: 4 })).toEqual([
-    'appearance3D.json has format 4. This version reads format 3.Update the Framework to open it.',
+  expect(problems({ ...recipe, format: 5 })).toEqual([
+    'appearance3D.json has format 5. This version reads format 4.Update the Framework to open it.',
   ])
 })

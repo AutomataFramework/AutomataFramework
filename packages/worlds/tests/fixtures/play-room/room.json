@@ -1,6 +1,7 @@
 {
-  "format": 1,
+  "format": 2,
   "id": "room",
+  "uid": "uid://epg4diuhhh8j6",
   "kind": "scene3D",
   "objects": [
     {
@@ -15,6 +16,7 @@
           "type": "fixed",
           "shapes": [
             {
+              "id": "shape-1",
               "shape": "box",
               "size3D": {
                 "x": 8,

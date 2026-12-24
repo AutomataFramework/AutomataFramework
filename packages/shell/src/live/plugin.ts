@@ -23,7 +23,10 @@ export const frameworkKinds = new Set([
 /** How long after a change the plugin looks at the file once more (Vite's watcher keeps quiet for 50 ms after one). */
 export const lookAgainAfter = 100
 
-type Listed = { content?: { id: string; kind: string; path: string }[]; kinds?: { path: string }[] }
+type Listed = {
+  content?: { id: string; kind: string; path: string }[]
+  kinds?: Record<string, string> | { path: string }[]
+}
 
 /**
  * What a change to `file` asks of the page: a content file of the game's own kind (or of a kind with no shape) is sent
@@ -36,7 +39,9 @@ export function changeOf(root: string, file: string): { send: Change } | 'reload
   if (path.startsWith('..') || path === 'automata.json') return undefined
   try {
     const listed = JSON.parse(readFileSync(join(folder, 'automata.json'), 'utf8')) as Listed
-    if (listed.kinds?.some((kind) => kind.path === path)) return 'reload'
+    // Format 1 listed the game's own kinds, and format 2 names each one's file.
+    if (Object.values(listed.kinds ?? {}).some((own) => (typeof own === 'string' ? own : own.path) === path))
+      return 'reload'
     const entry = listed.content?.find((one) => one.path === path)
     if (!entry) return undefined
     if (frameworkKinds.has(entry.kind)) return 'reload'

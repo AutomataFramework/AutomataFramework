@@ -1,8 +1,10 @@
 import type { SimulationHost } from './world/host.ts'
 import { type Content, type LoadOptions, type Read, loadGame as loadWith } from './content/load-game-content.ts'
 import { episodesSchema } from './rules/episodes.ts'
-import { controlsSchema } from './input/control-bindings-schema.ts'
-import { rulesSchema } from './rules/schema.ts'
+import { controlsKind } from './input/control-bindings-schema.ts'
+import { rulesKind, rulesSchema } from './rules/schema.ts'
+import { manifestKind } from './kinds/manifest.ts'
+import { messagesKind } from './kinds/messages.ts'
 import type { Result } from './lib/result.ts'
 
 export { commandRunner } from './replay/commands.ts'
@@ -46,10 +48,17 @@ export type { Entities } from './snapshot/snapshot.ts'
 export type { Entity, Trait, World } from 'koota'
 export { rulesSchema }
 export type { Ticking } from './numbers/timers.ts'
-export { ruleAction, condition as ruleCondition } from './rules/schema.ts'
+export {
+  ruleAction,
+  condition as ruleCondition,
+  conditionList,
+  actionList,
+  nameConditions,
+  nameActions,
+} from './rules/schema.ts'
 export { actionCatalog } from './rules/parameters.ts'
 export { jsonKeyRow, parseJson } from './kinds/locate.ts'
-export type { Rule, RuleAction, RuleCondition, RulesFile } from './rules/schema.ts'
+export type { Rule, RuleAction, RuleCondition, RulesFile, WrittenCondition, WrittenRule } from './rules/schema.ts'
 export { clearFiredRules, createRuleManager, firedRules } from './rules/manager.ts'
 export type { FiredRule, RuleEvent, RuleManager, RuleOptions } from './rules/manager.ts'
 export type { RuleMemory } from './rules/memory.ts'
@@ -81,9 +90,11 @@ export type { Content, Entry, LoadOptions, Read } from './content/load-game-cont
 
 /** Core's own kinds of content file (a plain list, kept here, above the features they belong to). */
 export const coreKinds = {
-  controls: controlsSchema,
+  manifest: manifestKind,
+  messages: messagesKind,
+  controls: controlsKind,
   episodes: episodesSchema,
-  rules: rulesSchema,
+  rules: rulesKind,
 }
 
 /**
@@ -92,13 +103,17 @@ export const coreKinds = {
  */
 export const loadGame = (read: Read, into?: SimulationHost, options: LoadOptions = {}): Promise<Result<Content>> =>
   loadWith(read, into, { ...options, kinds: { ...coreKinds, ...options.kinds } })
-export type { Manifest, LoadedManifest } from './kinds/manifest.ts'
-export { field } from './kinds/field.ts'
-export type { FieldAction, FieldControl, FieldMeta, FieldUnit } from './kinds/field.ts'
-export type { ContentPath, ContentProblem, ContentStep } from './kinds/problems.ts'
+export type { Manifest, LoadedManifest, ManifestOverride } from './kinds/manifest.ts'
+export { field } from './fields/field.ts'
+export type { FieldAction, FieldControl, FieldMeta, FieldUnit, ContentPath, ContentStep } from './fields/field.ts'
+export { envelope, recordId, fileUid, uniqueIds } from './fields/shapes.ts'
+export { byType, changeEach, changeFields, withIds, type FieldChange } from './fields/steps.ts'
+export { firstUid, newUid, type ResourceUID } from './fields/uid.ts'
+export type { ContentProblem } from './kinds/problems.ts'
 export type { Extension, LinkCheck, Path, ListedFile, PlacedProblem } from './kinds/extensions.ts'
 export { addExtensionMessage, kindsOf, extensionProblems } from './kinds/extensions.ts'
 export { upgrade } from './content/upgrade.ts'
+export { upgradeFiles } from './content/upgrade-files.ts'
 export type { Seat } from './input/seats.ts'
 export { createFeed } from './input/feed.ts'
 export {

@@ -19,10 +19,10 @@ test('CUT-2 the framework reserves exactly six camera steps', () => {
 
 function reject(name: string, params: object, field: string, fix: string) {
   const result = sequenceSchema.safeParse({
-    format: 1,
+    format: 2,
     kind: 'sequence',
     id: 'yard',
-    steps: [{ type: 'call', name, params }],
+    steps: [{ id: 'shot', type: 'call', name, params }],
   })
   expect(result.error?.issues).toMatchObject([
     {

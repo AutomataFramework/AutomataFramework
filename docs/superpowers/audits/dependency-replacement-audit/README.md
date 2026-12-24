@@ -1,12 +1,12 @@
 # Dependency replacement and buy-vs-build audit
 
-**Add four packages, each at a named unit. Test seven more before deciding. Keep the simulation, the codecs and the formats as they are.** The largest saving is not a new package. `three` 0.188.0 already ships screen effects, a UV unwrapper and two light bakers that Spec A plans to write or keep.
+**Add four packages, each at a named unit. Test seven more candidates before deciding. Keep the simulation, the codecs and the formats as they are.** The largest saving is not a new package. `three` 0.188.0 already ships screen effects, a UV unwrapper and two light bakers that Spec A plans to write or keep.
 
 | Verdict | What |
 | --- | --- |
 | **ADOPT** | `fflate` for exports, `three-mesh-bvh` for picking, `navcat` for navigation meshes and paths, `meshoptimizer` for simplification after Gate A, and the screen effects and loaders inside `three` |
-| **SPIKE FIRST** | Blood light baker, UV unwrapping (`three` against xatlas), `@pmndrs/upscaler`, `navcat` crowds, `math/ik` and `math/noise`, `gltf-transform`, `partysocket`, `three-vrm-springbone`, and the light and retargeting add-ons of `three` |
-| **DEFER** | `@pmndrs/gi`, `raytracer`, `pathtracer`, `bvh`, `uikit`, `pointer-events`, `vanilla`, `three-bvh-csg`, `flatbush`, bin packers, `rapier2d` |
+| **SPIKE FIRST** | Rust light baker, UV unwrapping (`three` against xatlas), `@pmndrs/upscaler`, `navcat` crowds, `math/ik` and `math/noise`, `gltf-transform`, `partysocket`, `three-vrm-springbone`, and the light and retargeting add-ons of `three` |
+| **DEFER** | `@pmndrs/gi`, `raytracer`, `pathtracer`, `bvh`, `uikit`, `pointer-events`, `vanilla`, `three-bvh-csg`, `flatbush`, bin packers, `rapier2d`, Blood |
 | **KEEP CUSTOM** | Seeded random, trigonometry, eases, state hashes, canonical JSON, PNG, JPEG and WAV codecs, loudness, pixel art, autotiling, path curves, gamepad and haptics |
 
 This audit changes no dependency. [AGENTS.md](../../../../AGENTS.md) requires owner approval for each one. Base `7a391194`. Registry facts were read on 2026-12-23.
@@ -50,17 +50,18 @@ Sizes are gzip bytes. "Runtime" is what a shipped game downloads. "Build only" n
 | 14 | `flatbush` | 4.10.0 | ISC | 2,972 | 0 | No measured need | None | **DEFER** |
 | 15 | `partysocket` | 1.3.0 | MIT | 2,707 | 0 | Reconnecting client for the Cloudflare `SyncPort` | A-20, or Spec B | **SPIKE FIRST** |
 | 16 | `@dimforge/rapier2d-deterministic-compat` | 0.21.0 | Apache-2.0 | 1,293,058 | 0 | 2D bodies, which Spec A parks | None | **DEFER** |
-| 17 | Blood | 0.0.21 | MIT | 0 | 118 MB archive | A second light baker beside `light-bake/`, 451 lines | M4B.2 | **SPIKE FIRST** |
+| 17 | Blood | 0.0.21 | MIT | 0 | 118 MB archive | A second light baker. The owner chose Rust instead. | None | **DEFER** |
 
 ### Found by this audit
 
 | Package | Version | Licence | Runtime | Build only | Replaces or avoids | Unit | Verdict |
 | --- | --- | --- | ---: | ---: | --- | --- | --- |
+| Rust light baker with `rayon`, `glam`, and `parry3d` or `bvh` | 1.12.0, 0.34.4, 0.31.1 or 0.13.0 | MIT or Apache-2.0 | 0 | Not built | A second light baker beside `light-bake/`, 451 lines | M4B.2 | **SPIKE FIRST**, language chosen by the owner |
 | `three` screen effects in TSL | 0.188.0 | MIT | 1,948 to 5,293 each | 0 | Candidates to replace `modern/post`, 426 lines, and `modern/occlusion`, 204 lines | A-24b, A-24c, M4B.2, M4B.6 | **ADOPT** |
 | `three` HDR and EXR loaders | 0.188.0 | MIT | 12,915 | 0 | Avoids writing two readers | M4B.2 | **ADOPT** |
 | `three` `ClusteredLighting` | 0.188.0 | MIT | 3,752 | 0 | Candidate to replace `modern/lights`, 532 lines | A-24b | **SPIKE FIRST** |
 | `three` `unwrapUVs` | 0.188.0 | MIT | 0 | 6,284 | Avoids xatlas | M4B.2 | **SPIKE FIRST** |
-| `three` `LightMapper` and `RayTracedRadiosity` | 0.188.0 | MIT | 0 | 11,389 plus `three-mesh-bvh` | The fallback if Blood fails | M4B.2 | **SPIKE FIRST** |
+| `three` `LightMapper` and `RayTracedRadiosity` | 0.188.0 | MIT | 0 | 11,389 plus `three-mesh-bvh` | The second fallback for the light baker | M4B.2 | **SPIKE FIRST** |
 | `three` `SkeletonUtils` retargeting | 0.188.0 | MIT | 1,589 | 0 | Avoids part of `retarget` | M4A.1 | **SPIKE FIRST** |
 | `@pixiv/three-vrm-springbone` | 3.7.0 | MIT | 6,993 | 0 | Avoids writing `springBone` | M4A.1 | **SPIKE FIRST** |
 | `three.quarks` | 0.18.0 | MIT | 44,820 | 0 | GPU particles | M4B.7 | **DEFER** |
@@ -222,7 +223,7 @@ Do not use it in the light baker before Gate A. [`occlusion.ts`](../../../../pac
 
 It decoded all 36 compared pictures to the same bytes as the framework. Its encoder wrote 35,552 bytes for a picture where `build-3d` wrote 63,509. **No other encoder gives today's bytes**, so a swap moves digests. `upng-js` last changed in 2017.
 
-The real problem is duplication. PNG code lives in [`bake/read.ts`](../../../../packages/3d/src/bake/read.ts), [`art/lib/png.ts`](../../../../packages/art/src/lib/png.ts) and [`pictures/png.ts`](../../../../packages/build-3d/src/pictures/png.ts), 347 lines together. Merge the two decoders. This needs no package and moves no digest.
+PNG code lives in [`bake/read.ts`](../../../../packages/3d/src/bake/read.ts), [`art/lib/png.ts`](../../../../packages/art/src/lib/png.ts) and [`pictures/png.ts`](../../../../packages/build-3d/src/pictures/png.ts), 347 lines together. **Keep them apart**, as sections 1.5 and 8.2 of Spec A decide. `art` depends on no other package of this repository. Its reader and the one in `3d` both import `node:zlib`, so neither can move to `core`, which runs in a browser. The bytes of the writer in `build-3d` are part of the bake digests.
 
 ### 13 · potpack and maxrects-packer
 
@@ -242,11 +243,11 @@ The online game transport uses Colyseus and turns reconnection off. It stays.
 
 300 steps of 200 boxes gave equal hashes in both engines. A restored snapshot continued with equal results. It works, but one copy costs 1.3 MB and a snapshot of 200 boxes is 292 KB. Spec A parks 2D rigid bodies. If they return, make them an optional extension. The GitHub repository `rapier.js` is marked archived, and the reason was not found. The 3D package in use comes from the same repository, so check this before the next upgrade.
 
-### 17 · Blood
+### 17 · Blood, and the Rust baker chosen instead
 
-Blood is a compiled language with an MIT licence. It would build one offline program that bakes light. It could not reach a game.
+**The owner chose Rust on 2026-12-23, after this audit tested Blood.** Blood is a compiled language with an MIT licence. Its present state is the reason for the change.
 
-| Question | Answer | Evidence |
+| Question about Blood 0.0.21 | Answer | Evidence |
 | --- | --- | --- |
 | Windows | **Runs. Cannot compile here yet.** Experimental in 0.x. | The archive matched its published checksum. `blood check` and one sample test on its interpreter passed. `blood build` stopped because `clang.exe` is missing. |
 | Linux | x86-64 and arm64, glibc 2.27 or newer | Documentation |
@@ -259,26 +260,42 @@ Blood is a compiled language with an MIT licence. It would build one offline pro
 | Stability | "Early pre-alpha", with no backward compatibility before 1.0. The repository is 11 days old with 1,538 open issues. | Repository |
 | Safety | The ownership checker "still accepts some unsafe programs" | Documentation |
 
-**Boundary for the spike.** The caller lives in `packages/tools`, because `build-3d` must not import Node.
+**Rust crates.** Rust has a stable compiler, 1.100.1 on 2026-12-23, and does not need Clang. On Windows its usual target still needs the Visual Studio C++ linker. These facts come from crates.io and the Rust release list. Nothing was compiled, because this PC has no Rust.
 
-1. `build-3d` reads the glTF file, adds UV2 and writes `scene.json` with one flat binary file of positions, normals, UV2, colours, emission and lights.
-2. The Blood program reads both and writes 32-bit float light values and `report.json`.
-3. `build-3d` checks the sizes, converts to the present RGBM format and packs the atlas.
-4. Nothing else learns that Blood exists. No part of it enters a package, an export or `pnpm install`.
+| Crate | Version | Licence | First release | Latest release | Use |
+| --- | --- | --- | --- | --- | --- |
+| `rayon` | 1.12.0 | MIT OR Apache-2.0 | 2015-12-10 | 2026-04-14 | Threads |
+| `glam` | 0.34.4 | MIT OR Apache-2.0 | 2019-05-22 | 2026-12-21 | Vectors |
+| `parry3d` | 0.31.1 | Apache-2.0 | 2021-01-24 | 2026-09-18 | Ray tree, first choice |
+| `bvh` | 0.13.0 | MIT | 2016-09-22 | 2026-10-12 | Ray tree, second choice |
+
+- **Use one ray tree.** Try `parry3d` first. Its feature `enhanced-determinism` selects portable maths and scalar vectors. `bvh` has no such feature, and it uses `nalgebra` instead of `glam`.
+- **Turn on the `libm` feature of `glam`.** The Rust documentation says that the precision of functions like `sin` varies by platform and version. Give the program's own code the same rule.
+- **Never add floats with a parallel `sum` or `reduce`.** The grouping can change between runs. Let each texel or probe own its samples, and collect the results by index.
+- Pin the compiler in `rust-toolchain.toml` and commit `Cargo.lock`.
+
+**What it bakes.** Deterministic lightmaps, and light probes in a 3D volume, from many light bounces.
+
+**Boundary.** `build-3d` owns the file format. It is a Node package. Only its `/kinds` entry, and from M4A.1 the parts that make characters, stay free of Node. The command that starts the native program lives in `packages/tools`. That keeps the handling of outside programs and processes out of `build-3d`.
+
+1. `build-3d` reads the glTF file, adds UV2 and writes `scene.json` with one flat binary file of positions, normals, UV2, colours, emission, lights and the probe grid.
+2. `packages/tools` runs the Rust program. It reads both files, and writes 32-bit float lightmap and probe values with `report.json`.
+3. `build-3d` checks the sizes, converts to the present formats and packs the atlas.
+4. Nothing else learns that the program exists. No part of it enters a shipped game, an export or `pnpm install`. Shipped games stay 100% TypeScript and Three.js.
 
 **Pass only if all of these hold.**
 
-- One thread and many threads give equal bytes. Seed each texel by its index and add its samples in a fixed order.
-- Windows, Linux and macOS give equal bytes. If not, bake on one named platform and commit the result. Fused multiply-add is the likely cause of a difference.
+- One thread and many threads give equal bytes. Seed each texel and probe by its index and add its samples in a fixed order.
+- Windows, Linux and macOS give equal bytes. If not, bake on one named platform and commit the result.
 - The picture is clearly better than the present baker, or the bake is at least five times faster with equal quality.
-- The program builds in CI from a pinned release and checksum.
+- The program builds in CI from the pinned compiler and lock file.
 
 **Fallback, in order.**
 
 1. The present TypeScript baker, [`light-bake/`](../../../../packages/build-3d/src/light-bake) at 451 lines. It already traces two bounces with a fixed seed. More bounces and real surface colours are changes to it, not a new program.
 2. `RayTracedRadiosity` and `LightMapper` from `three`. They need a WebGPU device. The radiosity baker ignores texture maps, skinned meshes and instanced meshes. GPU results are not expected to match between machines, so they cannot feed a bit-exact digest.
 
-A project without Blood must always bake with step 1. The approved bakes stay on step 1 through Gate A.
+A project without the Rust program must always bake with step 1. The approved bakes stay on step 1 through Gate A.
 
 ## Other areas searched
 
@@ -317,10 +334,9 @@ All 16 folders in `packages/` and Spec A were searched.
 | A-20 | Add the `partysocket` spike to the client work. |
 | M4A.0 or the next unit after Gate A | Change bake encoding once: `fflate`, `meshoptimizer` and any PNG change together. One owner approval then covers all new digests. |
 | M4A.1 | Try `math/ik`, `three-vrm-springbone` and `SkeletonUtils` before writing the solvers. |
-| M4B.2 | Run the unwrapper comparison first, then the Blood spike. Use the HDR and EXR loaders of `three`. |
+| M4B.2 | Run the unwrapper comparison first, then the Rust baker spike. Use the HDR and EXR loaders of `three`. |
 | M4B.6 | Start motion blur and depth of field from the `three` nodes. |
 | M4B.7 | Use `navcat` for paths. Decide on crowds after its spike. |
-| Any unit before Gate A | Merge the two PNG decoders. |
 
 Each adopted package needs its own approval, an exact version and an entry in the third-party notices.
 
@@ -329,12 +345,13 @@ Each adopted package needs its own approval, an exact version and an entry in th
 - **Sizes.** Rolldown 1.3.4, minified, then gzip level 9, with `three` left out. This is the method of the [renderer spike](../three-renderer-spike/README.md). WebAssembly files were compressed separately. A size for part of a package uses named imports.
 - **Engines.** Node 24.19 for V8 and Bun 1.5 for JavaScriptCore, both on one Windows PC. An equal hash there supports determinism. It does not prove it on another processor or in Safari.
 - **Times.** The PC was busy, so treat them as rough. Only the large ratios matter.
-- **Registry facts.** npm and GitHub, read once. Release dates are UTC.
+- **Registry facts.** npm, crates.io and GitHub, read once. Release dates are UTC.
 
 ## What this does not prove
 
 - Nothing was drawn. Every statement about `WebGPURenderer` comes from source, documentation or a successful link.
 - Blood compiled nothing. Its speed, its float results and its Linux and macOS builds are untested.
+- No Rust was compiled. The speed, the equal bytes and the build on each platform are for the spike to prove.
 - No candidate ran inside the framework. The line counts show what a unit could remove, not what a finished change removed.
 - No phone, Safari, Linux or macOS device was used.
 - The sizes of the `three` add-ons leave out the parts of `three` that they pull in.

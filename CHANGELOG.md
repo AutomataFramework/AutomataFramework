@@ -5,9 +5,10 @@
 ### A-17c · Base figure templates
 
 - Set `appearance3D.base` to a `baseFigureTemplate3D` id. A template supplies the model, height, source and optional bone map, face landmarks and skin paint. Renaming it updates the recipe.
-- Run `automata validate-template <id>` to measure the model, check its rig and fit test clothing and hair. The 3D starter copies supplied figures under `public/base-figures/`.
+- Run `automata validate-template <id>` to measure the model, check its rig and fit test clothing and hair. The `validate_template` MCP tool prints the same report once. On success, the command handler returns `{ ok: true, value: null }`.
+- The 3D starter copies supplied figures under `public/base-figures/` even when only the template is listed.
 
-<!-- Public API: 6a5cfc5982645210809add24dc943f895d28c6c239fa6c405f9e8bb415cd14af -->
+<!-- Public API: 1e9622143b88fdfa70852595364a5a90043b7561ebe5b2dde3ffc3f39194e2a6 -->
 
 ### A-23 · Executable render graph on RenderOwner
 

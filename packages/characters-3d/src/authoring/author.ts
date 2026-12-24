@@ -29,9 +29,14 @@ const mark = z.strictObject({
 })
 export type AuthorRecord3D = z.infer<typeof mark>
 export type AuthoredFigure3D = { bytes: Uint8Array; record: AuthorRecord3D }
-export function shapeBody3D(base: Base3D | PreparedFigure3D, body: Appearance3D['body']) {
+function shapeBase3D(base: Base3D | PreparedFigure3D, body: Appearance3D['body']) {
   const { template, bytes, baseSha256 } = verified(base)
-  return { ...sculptBody3D(template, body, readBody3D(template, bytes)), baseSha256 }
+  const shaped = sculptBody3D(template, body, readBody3D(template, bytes))
+  return { template, shaped, baseSha256 }
+}
+export function shapeBody3D(base: Base3D | PreparedFigure3D, body: Appearance3D['body']) {
+  const { shaped, baseSha256 } = shapeBase3D(base, body)
+  return { ...shaped, baseSha256 }
 }
 export function authorRecord3D(figure: AuthoredFigure3D | Uint8Array): AuthorRecord3D {
   const data = Buffer.from(figure instanceof Uint8Array ? figure : figure.bytes)
@@ -65,12 +70,13 @@ export function bakeFigure3D(
     const id = typeof base === 'string' ? base : base.id
     if (recipe.base !== id) throw Error('The recipe and base do not match.')
     const source = typeof base === 'string' && directory ? projectFigure3D(directory, base) : base
-    const shaped = shapeBody3D(source, recipe.body)
-    const { baseSha256 } = shaped
+    const { template, shaped, baseSha256 } = shapeBase3D(source, recipe.body)
     const body = shapeFace3D(shaped, recipe.face)
     // Different sizes and joint maps on the same model need separate mannequins.
     const key = JSON.stringify([
       baseSha256,
+      template.defaultHeightCentimetres,
+      template.boneMap,
       recipe.body,
       recipe.face,
       body.landmarks,

@@ -9,6 +9,7 @@ import { join } from 'node:path'
 import { install3D } from '../../tools/tests/lib/install-3d.ts'
 import { cli } from '../../tools/tests/lib/tools.ts'
 import { type Choice, main } from '../src/bin.ts'
+import { copyFigures } from '../template-3d/figure.js'
 
 const fresh = (): string => mkdtempSync(join(tmpdir(), 'create-cli-'))
 type Shown = { question: string; options: Choice[] }
@@ -92,6 +93,16 @@ test('saying nothing to 2D or 3D makes nothing', async () => {
   expect(await main(['my-game'], run.io)).toBe(1)
   expect(existsSync(join(cwd, 'my-game'))).toBe(false)
   expect(run.lines.join('\n')).toContain('No game made.')
+})
+
+test('a supplied base template alone selects its figure and model', () => {
+  const folder = fresh()
+  const base = automataBase3D[1]
+  const content = [{ kind: 'baseFigureTemplate3D', id: base.id, path: 'base-figures/' + base.template }]
+  writeFileSync(join(folder, 'automata.json'), JSON.stringify({ content }))
+  copyFigures(folder, automataBase3D, (path: string) => join(import.meta.dir, '../../base-3d', path))
+  for (const path of [base.template, base.content.path, base.asset.path])
+    expect(existsSync(join(folder, 'base-figures', path))).toBe(true)
 })
 
 test('3D-47 the flag skips the question and the terminal accepts 3D', async () => {

@@ -7,7 +7,7 @@ import { bakeFigure3D, authorRecord3D } from './author.ts'
 import { randomUUID } from 'node:crypto'
 import { mkdirSync, renameSync, writeFileSync, rmSync, readFileSync, realpathSync, statSync } from 'node:fs'
 import { join } from 'node:path'
-import { inside, listing, read } from '../recipe/files.ts'
+import { inside, listing, publicFolder, read } from '../recipe/files.ts'
 import { canonicalFiles, parseJson, type Manifest, type Problem, type Result } from '@automataframework/core'
 import { z } from 'zod'
 import { baseSchema3D, controlLimits3D } from '../recipe/controls.ts'
@@ -187,8 +187,9 @@ export const commands3D = [
     input: z.object({ id: identifier.describe('The id of a base figure template.') }),
     async run({ id }: { id: string }, io: Io) {
       const result = await checkTemplate(io.cwd, id)
-      if (result.ok) io.say(result.value)
-      return result
+      if (!result.ok) return result
+      io.say(result.value)
+      return { ok: true as const, value: null }
     },
   },
   {
@@ -198,7 +199,7 @@ export const commands3D = [
     input: limitsInput,
     async run({ base }: z.infer<typeof limitsInput>, io: Io) {
       try {
-        const figure = projectFigure3D(join(io.cwd, 'public'), base)
+        const figure = projectFigure3D(publicFolder(io.cwd), base)
         const limits = controlLimits3D(typeof figure === 'string' ? figure : figure.template)
         io.say(JSON.stringify(limits, null, 2))
         return { ok: true as const, value: null }

@@ -1,10 +1,11 @@
 import { type Manifest, type Problem, type Result } from '@automataframework/core'
 import { projectFigure3D, verified, TemplateFileError } from '../base-figure/load.ts'
+import { publicFolder } from '../recipe/files.ts'
 import { validateTemplate3D } from './validate.ts'
 
 export async function checkTemplate(cwd: string, id: string, file = 'automata.json'): Promise<Result<string>> {
   try {
-    const source = projectFigure3D(cwd + '/public', id)
+    const source = projectFigure3D(publicFolder(cwd), id)
     const { template, bytes } = typeof source === 'string' ? verified(source) : source
     const report = await validateTemplate3D(template, bytes)
     if (report.ok) return { ok: true, value: JSON.stringify(report, null, 2) }
@@ -20,7 +21,10 @@ export async function checkTemplate(cwd: string, id: string, file = 'automata.js
     }
   } catch (error) {
     if (error instanceof TemplateFileError) return { ok: false, problems: error.problems }
-    const message = error instanceof Error && !('code' in error) ? error.message : 'Cannot read the template or model.'
+    const message =
+      error instanceof Error && !('code' in error) && error.message
+        ? error.message
+        : 'Cannot read the template or model.'
     return {
       ok: false,
       problems: [

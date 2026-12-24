@@ -11,6 +11,7 @@ import {
   defaultTemplate3D,
   validateTemplate3D,
   type BaseFigureTemplate3D,
+  type BoneMap3D,
 } from '../src/author.ts'
 import { numbers } from './walk.ts'
 
@@ -32,21 +33,22 @@ const bytes = read(source.asset.path)
 
 test('missing, unknown and shared joints identify the part to repair', async () => {
   const { leftFoot: _foot, ...missing } = humanJoints3D
-  const maps = [
-    missing,
-    { ...humanJoints3D, leftFoot: 'absent' },
-    { ...humanJoints3D, leftFoot: humanJoints3D.leftHand },
+  const cases: [BoneMap3D, string][] = [
+    [missing, 'missing'],
+    [{ ...humanJoints3D, leftFoot: 'absent' }, 'unknown'],
+    [{ ...humanJoints3D, leftFoot: humanJoints3D.leftHand }, 'twice'],
   ]
-  const reports = await Promise.all(maps.map((boneMap) => validateTemplate3D({ ...template, boneMap }, bytes)))
-  for (const [i, report] of reports.entries()) {
-    expect(report.ok).toBe(false)
-    expect(report.problems[0]).toMatchObject({
-      path: ['boneMap', 'leftFoot'],
-      message: expect.stringContaining('leftFoot'),
-      fix: expect.stringContaining('joint'),
-    })
-    expect(report.problems[0]!.message).toContain(['missing', 'unknown', 'twice'][i]!)
-  }
+  await Promise.all(
+    cases.map(async ([boneMap, keyword]) => {
+      const report = await validateTemplate3D({ ...template, boneMap }, bytes)
+      expect(report.ok).toBe(false)
+      const problem = report.problems[0]!
+      expect(problem.path).toEqual(['boneMap', 'leftFoot'])
+      expect(problem.message).toContain('leftFoot')
+      expect(problem.message).toContain(keyword)
+      expect(problem.fix).toContain('joint')
+    }),
+  )
 })
 
 function modelParts() {

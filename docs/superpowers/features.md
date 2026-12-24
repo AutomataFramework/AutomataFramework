@@ -517,6 +517,7 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Compare the keeper’s surfaces at the quay’s six-metre camera distance and replay the walk | `packages/sample-3d/tests/journeys/figure.spec.ts` | "G3D-13 and G3D-14 keeper surfaces agree and the recording replays in Node" |
 | Walk the quay in Lantern Yard | `packages/sample-3d/tests/journeys/walk.spec.ts` | "G3D-8 walk the quay and look around" |
 | Pick 3D at the prompt or pass `--3d` and check the game | `packages/create-automata/tests/cli.test.ts` | "3D-47 the flag skips the question and the terminal accepts 3D" |
+| Copy the supplied figure and model when the starter lists only the base template. | `packages/create-automata/tests/cli.test.ts` | "a supplied base template alone selects its figure and model" |
 | Make a 2D game by default in a script | `packages/create-automata/tests/cli.test.ts` | "with no terminal it makes a 2D game and asks nothing; --2d says the same with no question" |
 | The starter's game keeps its squares in the world and what was reached in its shared yard, and wins after three | `packages/tools/tests/features/commands/starter.test.ts` | "reaching all three wins, and the square never leaves the picture" |
 | Edit the coin in the 2D starter's scene file while the game runs, and see it move | `tests/starter-scene.test.ts` | "editing the coin in the 2D starter's scene file moves the live coin, and the play replays to an equal hash" |
@@ -575,7 +576,7 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Save and replay hand and face motion with identical hashes. | `packages/characters-3d/tests/expression.test.ts` | "RST-119 a saved and replayed performance has the same game and world hash" |
 | On `/pose/`, reach and wave. Check finger spread and the solved gaze, lid and brow values. | `packages/examples-3d/pose/tests/pose.spec.ts` | 'RST-67 and RST-68 walk and act on ' + route + ' ' + backend |
 | Jump and land on the capsule deck. | `packages/examples-3d/capsule/tests/capsule.spec.ts` | "RST-67 and RST-68 jump leaves the deck and lands again" |
-| Read provenance and catch edited figures | `packages/tools/tests/features/commands/packs.test.ts` | "RST-37 author, record, bake and reject edited figures in a game" |
+| Get the same template report on the CLI and MCP, read provenance and catch edited figures. | `packages/tools/tests/features/commands/packs.test.ts` | "RST-37 author, record, bake and reject edited figures in a game" |
 | List figure controls and check appearances | `packages/tools/tests/features/commands/packs.test.ts` | "RST-2 figure limits and check are discovered together on the CLI and MCP" |
 | Check [a sector plan](../examples/sectors3D.json) with `automata environment check yard` | `packages/tools/tests/features/commands/packs.test.ts` | "RST-2 environment check reads the same plans without writing through CLI and MCP" |
 | Build [a sector plan](../examples/sectors3D.json) with `automata environment build yard` and verify it with `automata check` | `packages/tools/tests/features/commands/packs.test.ts` | "RST-21 environment build repairs missing, stale and edited files through CLI and MCP" |

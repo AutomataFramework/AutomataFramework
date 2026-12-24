@@ -37,6 +37,10 @@ export function listedPalette(directory: string, name: string, preset: readonly 
   }
 }
 
+export function publicFolder(cwd: string) {
+  return join(cwd, 'public')
+}
+
 export function projectRoot(directory: string) {
   return existsSync(join(directory, 'automata.json')) ? realpathSync(directory) : undefined
 }

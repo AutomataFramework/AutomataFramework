@@ -361,11 +361,15 @@ test('RST-2 figure limits and check are discovered together on the CLI and MCP',
   writeFileSync(join(cwd, 'outside.json'), source)
   symlinkSync(cwd, join(folder, 'linked'), 'junction')
   content[0]!.path = 'linked/outside.json'
+  content.push({ kind: 'baseFigureTemplate3D', id: 'escaped', path: '../outside.json' })
   writeFileSync(join(folder, 'automata.json'), JSON.stringify({ content }))
   const escaped = await cli(cwd, ['figure', 'check'])
   expect(escaped.code).toBe(1)
   expect(escaped.said).toContain('The game cannot read linked/outside.json.')
   expect((await mcp(cwd, 'figure_check', { path: '../outside.json' })).error).toBe(true)
+  const invalidTemplate = await cli(cwd, ['validate-template', 'escaped'])
+  expect(invalidTemplate.code).toBe(1)
+  expect(invalidTemplate.said).toContain('Cannot read the template or model.')
 })
 
 test('RST-37 author, record, bake and reject edited figures in a game', async () => {
@@ -396,6 +400,7 @@ test('RST-37 author, record, bake and reject edited figures in a game', async ()
   const checked = await cli(cwd, ['validate-template', base.id])
   expect(checked.code, checked.said).toBe(0)
   expect(JSON.parse(checked.said)).toMatchObject({ ok: true, measured: { triangles: 10232 } })
+  expect(await mcp(cwd, 'validate_template', { id: base.id })).toEqual({ error: false, said: checked.said })
   const file = join(folder, templatePath)
   writeFileSync(file, JSON.stringify({ ...template, boneMap: { hips: 'pelvis' } }))
   const failures = await Promise.all([cli(cwd, ['validate-template', base.id]), cli(cwd, ['check'])])

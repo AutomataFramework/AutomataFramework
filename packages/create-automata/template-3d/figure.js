@@ -8,6 +8,7 @@ export function copyFigures(folder, bases, source) {
   for (const { kind, id, path } of content) {
     if (kind === 'appearance3D') selected.add(read(path).base)
     if (kind === 'figure3D' && path.startsWith('base-figures/')) selected.add(id)
+    if (kind === 'baseFigureTemplate3D' && path.startsWith('base-figures/')) selected.add(id)
   }
   for (const { id, template, content: figure, asset } of bases) {
     if (!selected.has(id)) continue

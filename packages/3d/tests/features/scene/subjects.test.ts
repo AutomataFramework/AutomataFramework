@@ -119,3 +119,30 @@ test('changeObject3D changes a thing of the running scene, and a save keeps it',
   using unnamed = createSimulation(plan, content, { players: 1, seed: 5 })
   expect(() => changeObject3D(unnamed, 'floor', {})).toThrow("module3D({ scene: 'yard' })")
 })
+
+test('the scene and the simulation find the same object inside a file prefab', async () => {
+  const lamp = {
+    kind: 'prefab3D' as const,
+    format: 1,
+    id: 'lamp',
+    objects: [{ id: 'bulb', position3D: { x: 1, y: 2, z: 3 } }],
+  }
+  const scene = {
+    kind: 'scene3D' as const,
+    format: 2,
+    id: 'street',
+    objects: [{ id: 'east', prefab: 'lamp', overrides: { bulb: { position3D: { y: 7 } } } }],
+  }
+  const content = [lamp, scene].map(({ kind, id }) => ({ kind, id, path: 'content/' + id + '.json' }))
+  const files = new Map([
+    ['automata.json', { ...manifest, assets: [], content }],
+    ['content/lamp.json', lamp],
+    ['content/street.json', scene],
+  ] as [string, object][])
+  const read = async (path: string) => new TextEncoder().encode(JSON.stringify(files.get(path)))
+  const game = defineGame({ modules: [module3D({ scene: 'street', looks: [plainLook3D()] })] })
+  const built = await engineFor(game).build({ read })
+  using simulation = createSimulation(built.plan, built.content, { players: 1, seed: 5 })
+  expect(placeOf3D(scene, 'east/bulb', { lamp })).toEqual({ x: 1, y: 7, z: 3 })
+  expect(findSubject(simulation, 'east/bulb')?.place).toEqual({ x: 1, y: 7, z: 3 })
+})

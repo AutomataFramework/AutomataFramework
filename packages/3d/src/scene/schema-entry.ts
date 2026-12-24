@@ -1,4 +1,13 @@
-export { scene3D, sceneKind3D, type Scene3D, type SceneObject3D, type SceneChange3D } from './schema.ts'
+export {
+  prefab3D,
+  prefabKind3D,
+  type Prefab3D,
+  scene3D,
+  sceneKind3D,
+  type Scene3D,
+  type SceneObject3D,
+  type SceneChange3D,
+} from './schema.ts'
 import { sceneKinds3D as scenes } from './schema.ts'
 import { prop3D } from './prop.ts'
 import { blueprint3D } from '../blueprints/schema.ts'

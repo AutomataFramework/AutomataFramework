@@ -415,6 +415,20 @@ that starts with `messages/`. `projectKinds(kinds, own)` gives the kinds to chec
 or none, and the result is checked once at the end. `applied.ops` is what was really done. Store that, because
 `invertTransaction` of it undoes the edit exactly. A refused edit gives `conflicts`, each with a reason.
 
+To edit one [lamp](../3d/README.md#share-a-prefab), use a path such as
+`['objects', { id: 'east/bulb' }, 'position3D', 'y']`. The `from` value is the stored override.
+Omit `from` for the first edit. An explicit `to` pins the field even when it equals the default.
+Omit `to` to let the bulb follow the prefab again.
+
+To apply the height to both lamps, send these two ops in one transaction and store `applied.ops` for undo.
+
+```ts
+const ops = [
+  { op: 'set', file: 'content/lamp.json', path: ['objects', { id: 'bulb' }, 'position3D', 'y'], from: 2, to: 3 },
+  { op: 'set', file: 'content/yard.json', path: ['objects', { id: 'east/bulb' }, 'position3D', 'y'], from: 3 },
+]
+```
+
 - `diffFiles(before, after)` gives the ops that lead from one set of files to another.
 - `rebase(local, remote, files)` puts your edits on top of those of others. `files` must be the state after theirs. An
   edit of a place that they changed too comes back as a conflict, and is never written over theirs.

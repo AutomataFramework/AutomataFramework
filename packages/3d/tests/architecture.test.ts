@@ -52,6 +52,7 @@ const sceneParts = new Set([
   'models',
   'blueprints',
   'materials',
+  'prefabs',
   'scene',
   'rig',
   'pose',

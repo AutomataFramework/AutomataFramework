@@ -10,13 +10,26 @@ import {
 } from '@automataframework/core'
 import { invert3D, transform3D } from '../geometry/matrix.ts'
 import { type ResolvedScene3D, type SceneState3D, changeObject3D as change, resolveScene3D } from '../scene/resolve.ts'
-import type { Scene3D, SceneChange3D } from '../scene/schema.ts'
+import { prefabReferences } from '../prefabs/links.ts'
+import type { Prefab3D, Scene3D, SceneChange3D } from '../scene/schema.ts'
 import { findObject3D, objectOf3D, scene3D, worldPlace3D } from './scene.ts'
 
 type Running = Simulation | SimulationView
-type Resolved = { file: Scene3D; scene: ResolvedScene3D; moves: number }
+type Resolved = { prefabs: Record<string, Prefab3D>; file: Scene3D; scene: ResolvedScene3D; moves: number }
 type SceneFinder3D = SubjectFinder & {
   change3D(simulation: Simulation, path: string, fields: SceneChange3D): void
+}
+
+function prefabsOf(file: Scene3D, simulation: SimulationView) {
+  const prefabs = new Map<string, Prefab3D>()
+  const pending = prefabReferences(file)
+  for (const { id } of pending) {
+    if (prefabs.has(id)) continue
+    const prefab = simulation.content<Prefab3D>('prefab3D', id)
+    prefabs.set(id, prefab)
+    pending.push(...prefabReferences(prefab))
+  }
+  return Object.fromEntries(prefabs)
 }
 
 /** Finds and moves the things of a scene file. A run saves only what it moved. */
@@ -41,12 +54,24 @@ export function sceneSubjects3D(id: string) {
     if (!file) return undefined
     const { changes, moves } = simulation.shared(moved)
     const cache = simulation.shared(last) as { resolved?: Resolved }
-    if (cache.resolved?.file !== file || cache.resolved.moves !== moves)
-      cache.resolved = {
+    const previous = cache.resolved
+    if (
+      previous?.file === file &&
+      previous.moves === moves &&
+      Object.values(previous.prefabs).every((prefab) => simulation.content('prefab3D', prefab.id) === prefab)
+    )
+      return previous.scene
+    const prefabs = prefabsOf(file, simulation)
+    cache.resolved = {
+      prefabs,
+      file,
+      moves,
+      scene: resolveScene3D(
         file,
-        moves,
-        scene: resolveScene3D(file, { scene: file.id, changes: structuredClone(changes) as SceneState3D['changes'] }),
-      }
+        { scene: file.id, changes: structuredClone(changes) as SceneState3D['changes'] },
+        prefabs,
+      ),
+    }
     return cache.resolved.scene
   }
 

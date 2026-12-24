@@ -1,3 +1,4 @@
+import { instanceEdit } from '../edits/instance.ts'
 import { applyOp, neighbourOf } from '../edits/apply.ts'
 import { isId, isItem, isNumbers, itemsOf, sameJson, valueAt } from '../edits/place.ts'
 import type { AtomicOp, Committed, Conflict, ContentFiles, Refused, Transaction } from '../edits/types.ts'
@@ -65,6 +66,7 @@ function isDone(files: ContentFiles, op: AtomicOp, others: readonly AtomicOp[]):
 
 /** The op as it has to be for `files`. Where the real change hits something, it is left as it is, and applying it says so. */
 function fitted(files: ContentFiles, op: AtomicOp, others: readonly AtomicOp[]): AtomicOp {
+  if (op.op === 'set') return instanceEdit(files.get(op.file) ?? null, op)
   if (op.op === 'setCells') {
     const found = valueAt(files.get(op.file), op.path)
     if (!isNumbers(found)) return op

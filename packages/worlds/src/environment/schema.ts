@@ -1,6 +1,7 @@
 import { mapSchema } from '@automataframework/extensions/maps'
 import {
   type ContentKind,
+  type Reference,
   changeEach,
   changeFields,
   contentValue,
@@ -79,7 +80,14 @@ const sector = z.strictObject({
 const portal = z.strictObject({
   ...box,
   from: field(id, { label: 'From sector' }),
-  to: field(id, { label: 'To sector' }),
+  to: z.union([
+    field(id, { label: 'To sector' }),
+    z.strictObject({
+      environment: field(id, { label: 'Environment', reference: 'environment3D' }),
+      sector: field(id, { label: 'Arrival sector' }),
+      portal: field(id, { label: 'Arrival portal' }),
+    }),
+  ]),
   oneWay: field(z.boolean().optional(), { label: 'One way' }),
   cost: field(z.int().positive().optional(), { label: 'Cost', unitless: 'Costs are compared with each other' }),
   door: z.strictObject({ closed: field(z.boolean(), { label: 'Closed' }) }).optional(),
@@ -132,7 +140,7 @@ export const environmentSchema3D: z.ZodType<Environment3D> = file.superRefine(
     for (const [index, entry] of portals.entries()) {
       unique(entry.id, ['portals', index, 'id'])
       for (const end of ['from', 'to'] as const)
-        if (!names.has(entry[end]))
+        if (typeof entry[end] === 'string' && !names.has(entry[end]))
           issue(['portals', index, end], `names missing sector "${entry[end]}"`, 'Choose an id from sectors.')
     }
   },
@@ -149,6 +157,50 @@ export const environmentKind3D: ContentKind<Environment3D> = kind({
   path: 'content/{id}.json',
   schema: environmentSchema3D,
   upgrades: { 1: changeFields({ pieces: changeEach(namePiece), sectors: changeEach(nameTravel) }) },
+  moreReferences({ id: environment, portals }) {
+    const links: Reference[] = []
+    const local = { kind: 'environment3D', id: environment, list: 'sectors' }
+    for (const [index, { from, to }] of portals.entries()) {
+      links.push({ kind: 'sector', id: from, path: ['portals', index, 'from'], within: local })
+      if (typeof to === 'string') {
+        links.push({ kind: 'sector', id: to, path: ['portals', index, 'to'], within: local })
+        continue
+      }
+      for (const member of ['sector', 'portal'] as const)
+        links.push({
+          kind: member,
+          id: to[member],
+          path: ['portals', index, 'to', member],
+          within: { kind: 'environment3D', id: to.environment, list: member + 's' },
+        })
+    }
+    return links
+  },
+  check(source, project) {
+    const sourceFile = project.find('environment3D', source.id)
+    if (!sourceFile) return []
+    return source.portals.flatMap(({ to }, index) => {
+      if (typeof to === 'string') return []
+      const key = project.find('environment3D', to.environment)
+      const target = key ? (project.file(key) as Environment3D | undefined) : undefined
+      if (
+        !Array.isArray(target?.portals) ||
+        !Array.isArray(target.sectors) ||
+        !target.sectors.some((item) => item?.id === to.sector)
+      )
+        return []
+      const arrival = target.portals.find((item) => item?.id === to.portal)
+      if (!arrival || arrival.from === to.sector || arrival.to === to.sector) return []
+      return [
+        {
+          file: sourceFile,
+          path: ['portals', index, 'to', 'portal'],
+          message: 'Portal "' + to.portal + '" does not touch sector "' + to.sector + '".',
+          fix: 'Choose a portal in the arrival sector.',
+        },
+      ]
+    })
+  },
   explain(issue, data) {
     const { path } = issue
     if (path[0] !== 'pieces' || path.length < 2 || issue.code === 'invalid_key') return undefined

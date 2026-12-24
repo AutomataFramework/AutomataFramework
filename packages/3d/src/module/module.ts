@@ -20,7 +20,8 @@ import { camerasKind3D } from '../cameras/settings.ts'
 import { motionKinds3D } from '../figure-content/motion.ts'
 import { figureKinds3D } from '../figure-content/schema.ts'
 import { effectKinds3D } from '../effects/schema.ts'
-import { prop3D, blueprint3D, material3D } from '../scene/schema-entry.ts'
+import { prefabReferences } from '../prefabs/links.ts'
+import { type Prefab3D, sceneKinds3D, prop3D, blueprint3D, material3D } from '../scene/schema-entry.ts'
 import { sectorsKinds3D } from '../scene/sectors.ts'
 import { resolveScene3D, type ResolvedScene3D } from '../scene/resolve.ts'
 import { readBuiltScene3D } from '../built-scene/read.ts'
@@ -56,6 +57,7 @@ const kinds: readonly ContentKind[] = Object.freeze([
   figureKinds3D.figure3D,
   ...Object.values(motionKinds3D),
   scene3D,
+  sceneKinds3D.prefab3D,
   prop3D,
   blueprint3D,
   material3D,
@@ -84,7 +86,19 @@ async function readScene(manifest: Manifest, read: Reader, id: string) {
   const file = manifest.content.find((entry) => entry.id === id && entry.kind === 'scene3D')
   if (file) {
     const data = JSON.parse(await (await read(file.path)).text())
-    return { content: resolveScene3D(contentValue(scene3D, data)) }
+    const scene = contentValue(scene3D, data)
+    const prefabs = new Map<string, Prefab3D>()
+    const pending = prefabReferences(scene)
+    for (const { id: name } of pending) {
+      if (prefabs.has(name)) continue
+      const entry = manifest.content.find((item) => item.id === name && item.kind === 'prefab3D')
+      if (!entry) throw Error('Missing prefab ' + name)
+      // oxlint-disable-next-line no-await-in-loop -- each prefab supplies the next names to read.
+      const prefab = contentValue(sceneKinds3D.prefab3D, JSON.parse(await (await read(entry.path)).text()))
+      prefabs.set(name, prefab)
+      pending.push(...prefabReferences(prefab))
+    }
+    return { content: resolveScene3D(scene, undefined, Object.fromEntries(prefabs)) }
   }
   const root = 'built/' + id + '/'
   const bytes = async (name: string) => new Uint8Array(await (await read(root + name)).arrayBuffer())

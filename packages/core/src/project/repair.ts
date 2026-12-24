@@ -62,7 +62,8 @@ function references(
   if (!isReferenceTarget(node)) return
   const { kind } = node
   for (const edge of graph.edges) {
-    if (edge.kind !== kind || edge.id !== from) continue
+    if (edge.within || edge.kind !== kind || edge.id !== from) continue
+    if (edge.reserved?.includes(to)) return refused(edge.file, 'A local definition already uses "' + to + '".')
     const old = valueAt(files.get(edge.file), edge.path)
     if (old === from) put(files, ops, edge.file, edge.path, to)
     else if (kind === 'model3D' && typeof old === 'string' && old.startsWith(from + '/'))

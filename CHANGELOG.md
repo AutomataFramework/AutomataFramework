@@ -8,7 +8,14 @@
 - Import `shader`, `shaderKind` and `ShaderFile` from `@automataframework/core`. Offer TSL modules in `module3D({ looks, shaders })` and name one in a `shader` file. The checker suggests nearby names for an unknown module. Games still draw through their existing pipelines.
 - `Light3D` now describes point, spot, area and sun lights. The existing `light3D` command still takes a direction and ambient light. Use `ExposureArea3D` for Modern metering, `loadMaterialPictures3D` for environment pictures and `simulateCloth3D` for cloth motion.
 
-<!-- Public API: 2a05bda862dc767c9b0a394cfbb473b0d45b8a9a8be466a1bd003cb5fce4cdf4 -->
+<!-- Public API: 90aa8b19f44d1ac05180d3b987d1e291d3ca93451c18fce127b5cf777234e677 -->
+
+### A-17b · Prefabs, per-field overrides and environment links
+
+- Share a `prefab3D` file across scenes. Override one field, see which fields still follow the prefab and undo an edit across both files.
+- Link a portal to an environment, sector and portal. `automata check` reports a broken destination on the line that names it. Crossing environments is still unavailable.
+
+<!-- Public API: f3b16450b898e8e14581c78549565ccdac096f0aeeed9ea4f7b22bb50a79f23e -->
 
 ### A-17c · Base figure templates
 

@@ -10,34 +10,11 @@ import {
   step,
 } from '@automataframework/core'
 import { drawEntities2D, drawSprite2D, drawText2D, sprite2D } from '../src/index.ts'
-import * as pixi from 'pixi.js'
-import { addTexture } from '../src/draw/sprites.ts'
 import { beginFrame, stage2D } from '../src/renderer/renderer.ts'
-
-function sprite() {
-  const picture = {
-    x: 0,
-    y: 0,
-    scaleX: 0,
-    rotation: 0,
-    position: {
-      set(x: number, y: number) {
-        picture.x = x
-        picture.y = y
-      },
-    },
-    scale: {
-      set(x: number) {
-        picture.scaleX = x
-      },
-    },
-  }
-  return picture
-}
 
 test('onDraw sees blended sprite positions, scales and short turns for objects and entities', async () => {
   const point = { x: 0, y: 2, scale: 1, rotation: Math.PI - 0.2 }
-  const pool = [sprite(), sprite()]
+  const pool: import('../src/renderer/pictures.ts').Sprite[] = []
   const pictures: number[][] = []
   const { plan, content } = await createEngine()
     .traits(position2D, sprite2D)
@@ -64,9 +41,8 @@ test('onDraw sees blended sprite positions, scales and short turns for objects a
     live: {
       pool,
       frame: 0,
-      top: 0,
       now: () => 0,
-      app: { destroy() {} },
+      cards: { destroy() {} },
       counter: { count() {} },
       textures: new Map([['ball', { width: 10, height: 10 }]]),
     },
@@ -100,7 +76,7 @@ test('onDraw sees blended sprite positions, scales and short turns for objects a
 
 test('detached sprite options expire after catch-up and scaled text keeps its anchor', async () => {
   const point = { x: 10, y: 20, scale: 1 }
-  const pool = [sprite(), sprite()]
+  const pool: import('../src/renderer/pictures.ts').Sprite[] = []
   const { plan, content } = await createEngine()
     .shared(stage2D)
     .systems({
@@ -119,9 +95,9 @@ test('detached sprite options expire after catch-up and scaled text keeps its an
     live: {
       pool,
       frame: 0,
-      top: 0,
       now: () => 0,
-      app: { renderer: { resolution: 1 }, destroy() {} },
+      resolution: 1,
+      cards: { destroy() {} },
       counter: { count() {} },
       textures: new Map([['ball', { width: 10, height: 10 }]]),
       words: new Map([['1|16|#ffffff|goal', { ink: 10, texture: { width: 12, height: 8 } }]]),
@@ -139,7 +115,7 @@ test('detached sprite options expire after catch-up and scaled text keeps its an
   plan.destroy()
 })
 
-test('40 runs share one PixiJS application, and its pictures are not kept for the whole page', async () => {
+test('40 runs share one render owner and keep the same atlas until final teardown', async () => {
   const { plan, content } = await createEngine()
     .shared(stage2D)
     .systems({ onPrepare: [(_view, renderer) => beginFrame(renderer)] })
@@ -148,18 +124,18 @@ test('40 runs share one PixiJS application, and its pictures are not kept for th
   const renderer = await openRenderer(plan, { parent: {} as HTMLElement })
   let destroyed = 0
   const live = {
-    pixi,
+    words: new Map(),
+    pool: [],
     frame: 0,
     used: 0,
     now: () => 0,
-    app: { destroy: () => destroyed++ },
+    cards: { shutdown() {}, destroy: () => destroyed++ },
     textures: new Map(),
     cells: new Map(),
   }
   Object.assign(renderer.shared(stage2D), { live })
-  const picture = new Uint8Array(4) as unknown as CanvasImageSource
-  addTexture(renderer, 'ball', picture)
-  const ball = live.textures.get('ball')
+  const ball = { width: 10, height: 10 }
+  live.textures.set('ball', ball)
   for (let run = 0; run < 40; run++) {
     drawFrame(simulation, renderer)
     renderer.shutdown()
@@ -167,7 +143,6 @@ test('40 runs share one PixiJS application, and its pictures are not kept for th
     expect(live.textures.get('ball')).toBe(ball)
   }
   expect(destroyed).toBe(0)
-  expect(pixi.Cache.has(picture)).toBe(false)
   renderer.destroy()
   renderer.destroy()
   expect(destroyed).toBe(1)

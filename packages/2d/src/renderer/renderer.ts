@@ -6,30 +6,33 @@ import {
   createStats,
   rendererShared,
 } from '@automataframework/core'
-import type { Application, Sprite, Texture } from 'pixi.js'
+import { palette, paintOf } from './color.ts'
+import { white, type Sprite, type Picture } from './pictures.ts'
+import type { openCards } from './cards.ts'
 import type { Rectangle, View } from './fit.ts'
 
 export type Stage2D = Stage & { readonly kind: '2d' }
-export type Pixi = typeof import('pixi.js')
-export type Picture = { texture: Texture; width: number; ink: number; frame: number }
+/** @internal */
+export type Word = { texture: Picture; ink: number; frame: number }
 
-import { palette } from './color.ts'
 type Live = {
   palette: ReturnType<typeof palette>
   paper?: CanvasRenderingContext2D
   now: () => number
-  pixi: Pixi
+  cards: Awaited<ReturnType<typeof openCards>>
+  white: Picture
+  area: Rectangle
+  resolution: number
+  background: number
   counter: ReturnType<typeof createStats>
-  /** Made with `Texture.from(source, true)`: PixiJS's own cache would keep them after this renderer is gone. */
-  textures: Map<string, Texture>
-  cells: Map<string, Texture[]>
+  textures: Map<string, Picture>
+  cells: Map<string, Picture[]>
   missing: Set<string>
-  words: Map<string, Picture>
-  disc?: Texture
-  placeholder?: Texture
+  words: Map<string, Word>
+  disc?: Picture
+  placeholder?: Picture
   copyEdge?(): void
   release?(): void
-  app: Application
   width: number
   height: number
   view: View
@@ -39,11 +42,8 @@ type Live = {
   /** Every sprite ever made, in call order. A frame uses the first `used` of them. */
   pool: Sprite[]
   used: number
-  /** The most sprites shown since the last `present()`, so that only those are checked and hidden. */
-  top: number
   drawStart: number
   frame: number
-  /** Which of PixiJS's renderers runs: WebGPU where the browser has it, else WebGL. */
   name: 'webgpu' | 'webgl'
 }
 
@@ -52,38 +52,43 @@ type Opened = Stage2D & { live: Live }
 // The shared factory is synchronous. Only the module opens the device, before the first frame.
 export const stage2D: RendererKey<Stage2D> = rendererShared<Stage2D>('stage2D', {
   create: () => ({ kind: '2d' }) as Stage2D,
+  shutdown(stage) {
+    const live = (stage as Opened).live
+    if (!live) return
+    for (const word of live.words.values()) word.texture.atlas.destroy()
+    live.words.clear()
+    live.pool.length = live.used = 0
+    live.cards.shutdown()
+  },
   stop(stage) {
     const live = (stage as Opened).live
     live?.release?.()
-    live?.app.destroy(false, { children: true })
+    live?.cards.destroy()
   },
 })
 
+/** @internal */
 export function started(renderer: Renderer): Live {
   const live = (renderer?.shared(stage2D) as Opened | undefined)?.live
   if (!live) throw new Error('Drawing has not started. Add module2D().')
   return live
 }
 
+/** @internal */
 export async function startRenderer(
   renderer: Renderer,
-  pixi: Pixi,
   options: { canvas: HTMLCanvasElement; width: number; height: number },
 ): Promise<Live> {
-  const app = new pixi.Application()
-  await app.init({
-    canvas: options.canvas,
-    width: options.width,
-    height: options.height,
-    background: '#101820',
-    resolution: 1,
-    antialias: false,
-    autoStart: false,
-    preference: 'webgpu',
-  })
-  const name = app.renderer.name === 'webgpu' ? 'webgpu' : 'webgl'
+  const { openCards } = await import('./cards.ts')
+  const cards = await openCards(options.canvas)
+  cards.owner.renderer.setSize(options.width, options.height, false)
   const live: Live = {
-    pixi,
+    cards,
+    name: cards.owner.gpu.api === 'webgpu' ? 'webgpu' : 'webgl',
+    area: { left: 0, top: 0, width: options.width, height: options.height },
+    resolution: 1,
+    background: 0x101820,
+    white: white(cards.owner),
     palette: palette(),
     now: renderer.now ?? (() => renderer.milliseconds),
     counter: createStats(renderer.now ?? (() => renderer.milliseconds)),
@@ -91,17 +96,14 @@ export async function startRenderer(
     cells: new Map(),
     missing: new Set(),
     words: new Map(),
-    app,
     width: options.width,
     height: options.height,
     view: { left: 0, top: 0, right: options.width, bottom: options.height },
     resized: `${options.width}x${options.height}@1`,
     pool: [],
     used: 0,
-    top: 0,
     drawStart: 0,
     frame: 0,
-    name,
   }
   Object.assign(renderer.shared(stage2D), { live })
   return live
@@ -115,7 +117,8 @@ function resizeTo(live: Live, width: number, height: number, resolution: number)
   const wanted = `${width}x${height}@${resolution}`
   if (live.resized === wanted) return
   live.resized = wanted
-  live.app.renderer.resize(width, height, resolution)
+  live.resolution = resolution
+  live.cards.owner.renderer.setSize(Math.round(width * resolution), Math.round(height * resolution), false)
 }
 
 // Steps of a quarter, never under 1 and never over 3.
@@ -130,12 +133,12 @@ const stepped = (wanted: number): number => clamp(Math.round(wanted * 4) / 4, 1,
 export function showArea(renderer: Renderer, drawn: Rectangle, view: View, wanted?: number): void {
   const live = started(renderer)
   live.view = { ...view }
-  resizeTo(live, drawn.width, drawn.height, wanted === undefined ? live.app.renderer.resolution : stepped(wanted))
-  live.app.stage.position.set(-drawn.left, -drawn.top)
+  resizeTo(live, drawn.width, drawn.height, wanted === undefined ? live.resolution : stepped(wanted))
+  live.area = drawn
 }
 
 /** The resolution now drawn at: real pixels for each of the game's own. */
-export const resolution = (renderer: Renderer): number => started(renderer).app.renderer.resolution
+export const resolution = (renderer: Renderer): number => started(renderer).resolution
 
 /** The game's size in its own pixels, from `automata.json`: the part always seen, whole on every screen. */
 export const screenSize = (renderer: Renderer): [number, number] => [started(renderer).width, started(renderer).height]
@@ -170,7 +173,8 @@ export const uncoveredView2D = (renderer: Renderer): View => {
 }
 
 /** The colour the canvas is cleared to, as `#rrggbb`. */
-export const backgroundColor = (renderer: Renderer): string => started(renderer).app.renderer.background.color.toHex()
+export const backgroundColor = (renderer: Renderer): string =>
+  '#' + started(renderer).background.toString(16).padStart(6, '0')
 
 /** Starts the frame's draw calls over. The first prepare group owns this reset. */
 export function beginFrame(renderer: Renderer): void {
@@ -186,39 +190,43 @@ export const frameNumber = (renderer: Renderer): number => started(renderer).fra
 /** Paints the background and throws away everything drawn so far this frame. */
 export function clear2D(renderer: Renderer, color = '#101820'): void {
   const live = started(renderer)
-  live.app.renderer.background.color = color
+  live.background = paintOf(color, live.palette).tint
   live.used = 0
 }
 
-/**
- * The next sprite of the pool, shown and reset to the plain state every call starts from. A new one is made only when
- * a frame has more calls than any before it. Every sprite is centred on its position, so turning and flipping turn it
- * in place; callers add half a size to the corner they were given.
- */
-export function nextSprite(renderer: Renderer): Sprite {
+/** @internal */
+export function nextSprite(
+  renderer: Renderer,
+  picture: Picture,
+  x: number,
+  y: number,
+  scaleX: number,
+  scaleY: number,
+  rotation: number,
+  tint = 0xffffff,
+  alpha = 1,
+): void {
   const live = started(renderer)
-  let sprite = live.pool[live.used]
-  if (!sprite) {
-    sprite = new live.pixi.Sprite()
-    sprite.anchor.set(0.5)
-    live.app.stage.addChild(sprite)
-    live.pool.push(sprite)
+  const index = live.used++
+  const sprite = live.pool[index]
+  if (!sprite) live.pool.push({ picture, x, y, scaleX, scaleY, rotation, tint, alpha })
+  else {
+    sprite.picture = picture
+    sprite.x = x
+    sprite.y = y
+    sprite.scaleX = scaleX
+    sprite.scaleY = scaleY
+    sprite.rotation = rotation
+    sprite.tint = tint
+    sprite.alpha = alpha
   }
-  live.used += 1
-  if (live.used > live.top) live.top = live.used
-  sprite.visible = true
-  sprite.rotation = 0
-  return sprite
 }
 
-/** Hides the sprites this frame did not use, and shows the frame. */
 export function present(renderer: Renderer): void {
   const live = started(renderer)
-  for (let i = live.used; i < live.top; i += 1) (live.pool[i] as Sprite).visible = false
-  live.top = live.used
   const drawn = live.now()
   live.counter.time('drawMs', drawn - live.drawStart)
-  live.app.renderer.render(live.app.stage)
+  live.cards.draw(live.pool, live.used, live.area, live.background)
   live.counter.time('renderMs', live.now() - drawn)
   live.counter.frameDone()
   live.copyEdge?.()

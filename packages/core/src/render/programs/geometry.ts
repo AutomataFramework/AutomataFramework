@@ -2,31 +2,40 @@ import { BufferAttribute, BufferGeometry, InstancedBufferAttribute, InstancedBuf
 import type { GeometryKind } from '../contract/types.ts'
 
 type Attribute = readonly [name: string, itemSize: number]
-const place: Attribute = ['position', 3]
-const surface = [place, ['normal', 3], ['coordinates', 2], ['tint', 3]] satisfies Attribute[]
+const place = ['position', 3] as const
+const surface = [place, ['normal', 3], ['coordinates', 2], ['tint', 3]] as const
 const splat = [
   ['centre', 3],
   ['axisA', 3],
   ['axisB', 3],
   ['axisC', 3],
   ['tint', 4],
-] satisfies Attribute[]
+] as const
 const skin = [
   ['joints', 4],
   ['weights', 4],
-] satisfies Attribute[]
+] as const
 /** What each kind of geometry carries, because the library keys a pipeline by it. A splat is one quad for each instance. */
 const kinds: Record<GeometryKind, { vertex: readonly Attribute[]; instance?: readonly Attribute[] }> = {
   screen: { vertex: [place] },
+  sprite2D: {
+    vertex: [place],
+    instance: [
+      ['centre', 3],
+      ['axes', 4],
+      ['region', 2],
+      ['tint', 4],
+    ],
+  },
   card: { vertex: [place, ['coordinates', 2]] },
   mesh: { vertex: surface },
   skinned: { vertex: [...surface, ...skin] },
   splat: { vertex: [place], instance: splat },
   skinnedSplat: { vertex: [place], instance: [...splat, ...skin] },
 }
-const quad = [-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0]
+const quad = [-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0] as const
 /** One triangle covers the screen with no seam. */
-const cover = [-1, -1, 0, 3, -1, 0, -1, 3, 0]
+const cover = [-1, -1, 0, 3, -1, 0, -1, 3, 0] as const
 
 function attribute([name, itemSize]: Attribute, count: number, values: readonly number[]) {
   const length = count * itemSize

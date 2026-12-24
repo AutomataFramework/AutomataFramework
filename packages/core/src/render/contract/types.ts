@@ -156,7 +156,7 @@ export type ShaderChoice = {
 /** How a program writes its result. Part of the program key. */
 export type DrawState = {
   /** `none` when left out. */
-  readonly blend?: 'none' | 'over' | 'add'
+  readonly blend?: 'none' | 'over' | 'premultiplied' | 'add'
   /** The side that is not drawn. `none` when left out. */
   readonly cull?: 'none' | 'back' | 'front'
   /** Left out, it tests, and writes when the program does not blend. */
@@ -184,7 +184,7 @@ export type PipelineEntry = {
   readonly targets: readonly TextureFormat[]
   readonly geometry: GeometryKind
 }
-export type GeometryKind = 'screen' | 'card' | 'mesh' | 'skinned' | 'splat' | 'skinnedSplat'
+export type GeometryKind = 'screen' | 'sprite2D' | 'card' | 'mesh' | 'skinned' | 'splat' | 'skinnedSplat'
 export type ProgramManager = {
   /** Makes shader modules known by name, so an entry can name them. */
   add(sources: readonly ShaderSource[]): void

@@ -8,7 +8,15 @@
 - Listed files can move outside their default folders. `automata check --write` repairs moves, hand-edited ids, copies and missing or changed uids. The MCP tools `check_game` and `rename_content` return undo ops for these edits.
 - Use `referenceGraph`, `checkProject`, `uidIndex`, `renameOps` and `repairOps` in a browser or in Node. The game and the checker read references from field metadata. Content kinds can supply `moreReferences` and `check`. The loader can call `inspect` after the files pass their schemas.
 
-<!-- Public API: ac69cc7a918204558032296f36082735e330806e5d67920cbb1d230ed78888af -->
+<!-- Public API: 7753e3667eafb80df5a6cf99d444957613fa83490b7946888a7ced66d0ea3fce -->
+
+### A-22 — Draw 2D games on the shared render owner
+
+- Keep using `module2D()` and the same drawing calls. The stage now uses the canvas’s render owner on WebGPU and WebGL2. It draws consecutive sprites from the same atlas together, preserving the order of sprites, shapes and words.
+- For custom shaders, `GeometryKind` now includes `sprite2D`. Choose `blend: 'premultiplied'` for pictures whose colour channels already include opacity. The stage blends in display values.
+- A new run keeps the loaded pictures and releases cached labels. The 2D starter includes one graphics library.
+
+<!-- Public API: 2b8ae03a5bdda63f1eb5891d5fe01d06196f08af2dabe28289a8eae06126d485 -->
 
 ### A-15 · Edit content with small steps that can be undone, held and replayed
 

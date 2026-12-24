@@ -1,5 +1,5 @@
 // The main entry runs in plain Node (a game's `update` and a replay in CI need it): it may not reach a browser global,
-// PixiJS or Svelte. Checked by reading every file it imports, and by loading it in a real Node.
+// three or Svelte. Checked by reading every file it imports, and by loading it in a real Node.
 import { expect, test } from 'bun:test'
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
@@ -8,7 +8,7 @@ import { pathToFileURL } from 'node:url'
 
 const entry = resolve(import.meta.dir, '../src/index.ts')
 const forbidden =
-  /\b(window|document|navigator|localStorage|sessionStorage|AudioContext|requestAnimationFrame|Gamepad)\b|pixi\.js|svelte/
+  /\b(window|document|navigator|localStorage|sessionStorage|AudioContext|requestAnimationFrame|Gamepad)\b|\bthree\b|svelte/
 
 const withoutComments = (text: string): string =>
   text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1')
@@ -29,7 +29,7 @@ export function reach(file: string, seen = new Set<string>()): { files: string[]
   return { files: [...seen], packages }
 }
 
-test('nothing the main entry reaches names a browser global, PixiJS or Svelte', () => {
+test('nothing the main entry reaches names a browser global, three or Svelte', () => {
   const { files, packages } = reach(entry)
   expect(files.length).toBeGreaterThan(5)
   for (const file of files) {
@@ -43,7 +43,7 @@ test('nothing the main entry reaches names a browser global, PixiJS or Svelte', 
 
 test('the checker does catch a planted browser global', () => {
   expect(forbidden.test('const x = window.innerWidth')).toBe(true)
-  expect(forbidden.test("import { Application } from 'pixi.js'")).toBe(true)
+  expect(forbidden.test("import { WebGPURenderer } from 'three/webgpu'")).toBe(true)
   expect(forbidden.test("import 'svelte'")).toBe(true)
   expect(forbidden.test('const x = 1 // in a comment: window')).toBe(true)
   expect(forbidden.test(withoutComments('const x = 1 // in a comment: window'))).toBe(false)

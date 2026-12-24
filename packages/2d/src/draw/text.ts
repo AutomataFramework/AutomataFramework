@@ -1,20 +1,14 @@
 import type { Renderer } from '@automataframework/core'
 import { type Drawn2D, placeOf } from '../renderer/position.ts'
-import { nextSprite, started, type Picture, type Pixi, frameNumber, resolution } from '../renderer/renderer.ts'
+import { nextSprite, started, type Word, frameNumber, resolution } from '../renderer/renderer.ts'
+import { upload } from '../renderer/pictures.ts'
 const cacheLimit = 128
 const pad = 1
 
 const font = (size: number): string => `${size}px system-ui, sans-serif`
 
 /** Words are written at the canvas's own resolution, so they are as sharp as anything else on it. */
-function makePicture(
-  renderer: Renderer,
-  { Texture, CanvasSource }: Pixi,
-  text: string,
-  size: number,
-  color: string,
-  scale: number,
-): Picture {
+function makePicture(renderer: Renderer, text: string, size: number, color: string, scale: number): Word {
   const paper = (started(renderer).paper ??= Object.assign(document.createElement('canvas'), {
     width: 1,
     height: 1,
@@ -33,17 +27,16 @@ function makePicture(
   g.textBaseline = 'top'
   g.fillStyle = color
   g.fillText(text, pad, pad)
-  const texture = new Texture({ source: new CanvasSource({ resource: canvas, resolution: scale }) })
-  texture.source.scaleMode = scale > 1 ? 'linear' : 'nearest'
-  return { texture, width: texture.width, ink, frame: -1 }
+  const texture = upload(started(renderer).cards.owner, 'word', canvas, scale > 1 ? 'linear' : 'nearest', scale)
+  return { texture, ink, frame: -1 }
 }
 
 /** Makes room for one more: throws away the pictures not used for the longest time, never one this frame still needs. */
-function trim(pictures: Map<string, Picture>, frame: number): void {
+function trim(pictures: Map<string, Word>, frame: number): void {
   for (const [key, picture] of pictures) {
     if (pictures.size < cacheLimit || picture.frame === frame) return
     pictures.delete(key)
-    picture.texture.destroy(true)
+    picture.texture.atlas.destroy()
   }
 }
 
@@ -75,11 +68,11 @@ export function drawText2D(
   const scale = resolution(renderer)
   const key = `${scale}|${size}|${color}|${text}`
   const frame = frameNumber(renderer)
-  const { words: pictures, pixi } = started(renderer)
+  const { words: pictures } = started(renderer)
   let picture = pictures.get(key)
   if (!picture) {
     trim(pictures, frame)
-    picture = makePicture(renderer, pixi, text, size, color, scale)
+    picture = makePicture(renderer, text, size, color, scale)
     pictures.set(key, picture)
   } else if (picture.frame !== frame) {
     pictures.delete(key)
@@ -91,12 +84,14 @@ export function drawText2D(
   // Placed on a whole real pixel, so the edges of the letters are not smeared across two.
   const snap = (v: number): number => Math.round(v * scale) / scale
   const left = snap(x - (picture.ink * share + pad) * at.scale)
-  const sprite = nextSprite(renderer)
-  sprite.texture = texture
-  sprite.position.set(left + (texture.width * at.scale) / 2, snap(y - pad * at.scale) + (texture.height * at.scale) / 2)
-  sprite.scale.set(at.scale, at.scale)
-  sprite.rotation = at.rotation ?? 0
-  sprite.tint = 0xffffff
-  sprite.alpha = 1
+  nextSprite(
+    renderer,
+    texture,
+    left + (texture.width * at.scale) / 2,
+    snap(y - pad * at.scale) + (texture.height * at.scale) / 2,
+    at.scale,
+    at.scale,
+    at.rotation,
+  )
   started(renderer).counter.count('text')
 }

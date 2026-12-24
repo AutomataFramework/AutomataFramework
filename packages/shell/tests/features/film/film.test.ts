@@ -254,7 +254,7 @@ test('the encoder is not loaded with the game: once, when a replay first shows i
   expect(away.film.canVideo.get()).toBe(false)
 })
 
-test.each([2, 4])('Stop at audio buffer %i of 4 cancels the export there', async (stopAudioAfter) => {
+test.each([2, 4])('Stop between audio buffers cancels the export (at buffer %i of 4)', async (stopAudioAfter) => {
   const { film, buffers, cancelled, saved } = standIn({ ticks: 5, stopAudioAfter })
   const audio = class {
     length: number

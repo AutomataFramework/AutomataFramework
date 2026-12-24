@@ -110,7 +110,6 @@
 <div
   class:filming={!!$filming}
   class:replaying={$view.kind === 'replay'}
-  data-filming={$filming ? '' : undefined}
   class="automata-shell {levels.classes} [&:not(:lang(ja),:lang(zh))]:[word-break:keep-all]"
   style="{vars};{levels.vars}"
   bind:this={root}

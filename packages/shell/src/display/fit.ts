@@ -59,7 +59,7 @@ export function fitStage(
   }
   const fit = (): void => {
     // A dialog hides the film's bar before a stopped film has ended, so ask the shell, not the bar.
-    if (box.querySelector('[data-filming]')) return
+    if (box.querySelector('.filming')) return
     fitAboveBar(box, stage, safeBox.get(), thumbs())
     update()
   }

@@ -1,19 +1,5 @@
-import { clothOffset } from '../../shared/records.ts'
-import {
-  Discard,
-  Fn,
-  attribute,
-  dot,
-  instanceIndex,
-  int,
-  mat3,
-  mix,
-  screenCoordinate,
-  varying,
-  vec3,
-  vec4,
-  vertexIndex,
-} from 'three/tsl'
+import { panelOffset } from '../../shared/cloth.ts'
+import { Discard, Fn, attribute, dot, mat3, mix, screenCoordinate, varying, vec3, vec4 } from 'three/tsl'
 import type { TextureNode, UniformArrayNode } from 'three/webgpu'
 import type { ShaderContext, ShaderInput, ShaderSource } from '@automataframework/core/render'
 import { bayerThreshold } from '../../shared/bayer.ts'
@@ -23,7 +9,6 @@ import {
   lightingInputs,
   litInputs,
   matrixAt,
-  recordAt,
   type Lighting,
   type Rows,
   type Scalar,
@@ -45,9 +30,7 @@ export function figureVertex({ input }: ShaderContext, splat: boolean) {
     attribute<'uvec4'>('joints', 'uvec4'),
     attribute<'vec4'>('weights', 'vec4'),
   )
-  const cloth = recordAt(input('cloth') as TextureNode)
-  const index = int(splat ? instanceIndex : vertexIndex).mul(2)
-  const delta = clothOffset(recordAt(input('offsets') as TextureNode), cloth(index), cloth(index.add(1)))
+  const delta = panelOffset(input, splat)
   const model = matrixAt(draw, 20),
     transform = matrixAt(draw, 0)
   const place = attribute<'vec3'>(splat ? 'centre' : 'position', 'vec3')

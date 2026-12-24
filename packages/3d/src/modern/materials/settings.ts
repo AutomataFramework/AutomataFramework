@@ -1,8 +1,16 @@
+import type { ClothBinding3D, SplatLod3D } from '../../figure-draw/render/shared.ts'
 import type { Vector3D } from '@automataframework/core'
 import type { Material3D } from './names.ts'
 import { tile } from './tiles.ts'
 import type { FrameEffects3D } from '../post/frame.ts'
-import type { BuiltMesh3D, FigureBatch3D, LightField3D, TextureSource3D, PhysicalLook3D } from '../../index.ts'
+import type {
+  BuiltMesh3D,
+  ContactPool3D,
+  FigureBatch3D,
+  LightField3D,
+  TextureSource3D,
+  PhysicalLook3D,
+} from '../../index.ts'
 import { directionalEnergy3D } from '../sky/energy.ts'
 import { uniforms3D } from '../pbr/vertices.ts'
 export type PointLight3D = {
@@ -15,7 +23,7 @@ export type PointLight3D = {
 }
 export type ModernSettings3D = FrameEffects3D &
   Partial<Pick<PhysicalLook3D, 'resolutionScale' | 'shadowCascades' | 'textureFilter'>> & {
-    contactPools?: readonly import('../occlusion/contact.ts').ContactPool3D[]
+    contactPools?: readonly ContactPool3D[]
     splatSky?: number
     modelTextures?: Readonly<Record<number, TextureSource3D>>
     points?: PointLight3D[]
@@ -32,10 +40,8 @@ export type ModernSettings3D = FrameEffects3D &
     lightmap?: TextureSource3D
     bakedMeshes?: ReadonlyMap<BuiltMesh3D, TextureSource3D> | undefined
     materials?: Record<string, Partial<Material3D>>
-    cloth?:
-      | ((batch: FigureBatch3D) => { attributes: Float32Array; offsets: Float32Array<ArrayBuffer> } | undefined)
-      | undefined
-    splatLod: { nearPixels: number; farPixels: number; farStride: number; nearScale: number }
+    cloth?: ((batch: FigureBatch3D) => ClothBinding3D | undefined) | undefined
+    splatLod: SplatLod3D
   }
 export type { Material3D } from './names.ts'
 function preset(albedo: number[], roughness: number, metallic = 0, normalStrength = 0.3, emissive = 0): Material3D {

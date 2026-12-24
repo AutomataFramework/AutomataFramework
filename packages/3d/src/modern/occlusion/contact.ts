@@ -1,5 +1,4 @@
 import type { ContactPool3D } from '../../index.ts'
-export type { ContactPool3D }
 export const contactVectors = 32
 export function packContacts(data: Float32Array, pools: readonly ContactPool3D[] = []) {
   let offset = data.length - contactVectors * 4

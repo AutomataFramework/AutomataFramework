@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### A-22a · Share figure drawing across 3D looks
+
+- Custom shaders now receive each object's own uniform arrays when several objects share a material. This keeps each figure's bone rows separate.
+- Vintage and Modern share their splat detail settings and cloth bindings. Existing games keep their current draw path and settings.
+
+<!-- Public API: be34efc01fe458374c0f47c159ca94e77140f54e7d0f86b96f977f93987a52fd -->
+
 ### A-16 · Find references and rename content safely
 
 - `automata check --graph` lists references, missing targets and code mentions. Use `automata rename screen menu home` to rename the starter menu and update the flow together. Review any code mentions before passing `--code-reviewed`. Older games can add `"rename": "automata rename"` to their scripts.

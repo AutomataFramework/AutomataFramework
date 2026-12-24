@@ -139,3 +139,37 @@ for (const look of ['modern', 'vintage']) {
     }
   })
 }
+
+test('one exact version of three serves every package that draws', () => {
+  for (const name of ['core', '2d', '3d']) {
+    const { dependencies, devDependencies } = JSON.parse(readFileSync(join(packages, name, 'package.json'), 'utf8'))
+    expect([name, dependencies.three, devDependencies['@types/three']]).toEqual([name, '0.188.0', '0.188.0'])
+  }
+  for (const manifest of new Bun.Glob('*/package.json').scanSync(packages)) {
+    const { dependencies, devDependencies } = JSON.parse(readFileSync(join(packages, manifest), 'utf8'))
+    expect([undefined, '0.188.0'], manifest).toContain({ ...devDependencies, ...dependencies }.three)
+  }
+  const lock = readFileSync(join(packages, '../pnpm-lock.yaml'), 'utf8')
+  expect(
+    [...new Set(lock.match(/^ {2}'?(?:@types\/)?three@[^:'(]+/gm))].map((entry) => entry.trim().replace("'", '')),
+  ).toEqual(['@types/three@0.188.0', 'three@0.188.0'])
+})
+
+test('RST-85 the render owner asks for no WebGL2 extension but the one that gives a context back', () => {
+  const asked: string[] = []
+  const files = ['render.ts', ...new Bun.Glob('render/**/*.ts').scanSync(join(packages, 'core/src'))]
+  expect(files.length).toBeGreaterThan(10)
+  for (const file of files)
+    for (const [, name] of readFileSync(join(packages, 'core/src', file), 'utf8').matchAll(/getExtension\(([^)]*)\)/g))
+      asked.push(file.replaceAll('\\', '/') + ' ' + name)
+  expect(asked).toEqual(["render/owner/owner.ts 'WEBGL_lose_context'"])
+})
+
+test('the library converts no colour, and one place says so', () => {
+  const found: string[] = []
+  for (const file of new Bun.Glob('*/src/**/*.{ts,svelte}').scanSync(packages)) {
+    const text = readFileSync(join(packages, file), 'utf8')
+    if (/SRGBColorSpace|ColorManagement\.enabled/.test(text)) found.push(file.replaceAll('\\', '/'))
+  }
+  expect(found).toEqual(['core/src/render/owner/owner.ts'])
+})

@@ -37,6 +37,8 @@ test('nothing the main entry reaches names a browser global, PixiJS or Svelte', 
     expect([file, withoutComments(readFileSync(file, 'utf8')).match(forbidden)?.[0]]).toEqual([file, undefined])
   }
   expect([...new Set(packages)].toSorted()).toEqual(['koota', 'zod'])
+  // `three` touches the page while it loads, so drawing has an entry of its own.
+  expect(files.filter((file) => /[\\/]render(?:[\\/]|\.ts$)/.test(file))).toEqual([])
 })
 
 test('the checker does catch a planted browser global', () => {

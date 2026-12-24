@@ -24,6 +24,10 @@
     "./browser": {
       "types": "./dist/browser.d.ts",
       "import": "./dist/browser.js"
+    },
+    "./render": {
+      "types": "./dist/render.d.ts",
+      "import": "./dist/render.js"
     }
   },
   "files": [
@@ -35,9 +39,13 @@
   },
   "dependencies": {
     "koota": "0.6.6",
+    "three": "0.188.0",
     "zod": "4.6.6"
   },
   "engines": {
     "node": ">=24"
+  },
+  "devDependencies": {
+    "@types/three": "0.188.0"
   }
 }

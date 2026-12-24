@@ -1,0 +1,182 @@
+import { ColorManagement, NoToneMapping, WebGPURenderer, type RenderTarget } from 'three/webgpu'
+import { makeBuffer } from '../pictures/buffers.ts'
+import { isDepth } from '../pictures/formats.ts'
+import { programManager } from '../programs/manager.ts'
+import { screenPass } from './screen.ts'
+import { depthReader } from '../shaders/depth.ts'
+import { renderTexture, targetGroups, targetSet } from '../pictures/targets.ts'
+import { makeTexture } from '../pictures/textures.ts'
+import type {
+  GpuBuffer,
+  GpuInfo,
+  GpuTexture,
+  RenderOwner,
+  RenderOwnerOptions,
+  TextureDescription,
+} from '../contract/types.ts'
+
+type Canvas = HTMLCanvasElement | OffscreenCanvas
+
+function gpuInfo(renderer: WebGPURenderer): GpuInfo {
+  if ('isWebGLBackend' in renderer.backend) {
+    const gl = renderer.getContext() as unknown as WebGL2RenderingContext
+    return {
+      api: 'webgl2',
+      name: String(gl.getParameter(gl.RENDERER)),
+      limits: {
+        maxTextureSize: gl.getParameter(gl.MAX_TEXTURE_SIZE),
+        maxColourTargets: Math.min(gl.getParameter(gl.MAX_DRAW_BUFFERS), gl.getParameter(gl.MAX_COLOR_ATTACHMENTS)),
+        storageBuffers: 0,
+      },
+      features: new Set(gl.getSupportedExtensions()),
+    }
+  }
+  const { device } = renderer.backend as unknown as { device: GPUDevice }
+  const { vendor, architecture, description } = device.adapterInfo
+  const { maxTextureDimension2D, maxColorAttachments, maxStorageBuffersPerShaderStage } = device.limits
+  return {
+    api: 'webgpu',
+    name: [vendor, architecture, description].filter(Boolean).join(' '),
+    limits: {
+      maxTextureSize: maxTextureDimension2D,
+      maxColourTargets: maxColorAttachments,
+      storageBuffers: maxStorageBuffersPerShaderStage,
+    },
+    features: device.features,
+  }
+}
+
+const sum = (things: Iterable<{ bytes: number }>) => [...things].reduce((total, { bytes }) => total + bytes, 0)
+
+async function open(canvas: Canvas, { api }: RenderOwnerOptions): Promise<RenderOwner> {
+  // The switch belongs to the whole library. With it on, a tint given as 0x808080 is drawn as 55.
+  ColorManagement.enabled = false
+  const renderer = new WebGPURenderer({
+    canvas: canvas as HTMLCanvasElement,
+    antialias: false,
+    alpha: false,
+    depth: false,
+    forceWebGL: api === 'webgl2',
+  })
+  // Equal spaces convert nothing at the end, and then the library needs no hidden target.
+  renderer.outputColorSpace = ColorManagement.workingColorSpace
+  renderer.toneMapping = NoToneMapping
+  await renderer.init()
+  renderer.setClearColor(0x000000, 0)
+
+  const gpu = gpuInfo(renderer)
+  const programs = programManager(renderer, gpu.api)
+  const groups = targetGroups(renderer)
+  const textures = new Set<GpuTexture>()
+  const buffers = new Set<GpuBuffer>()
+  function texture(name: string, description: TextureDescription) {
+    const made = makeTexture(name, description, (released) => {
+      groups.release(released)
+      textures.delete(released)
+    })
+    textures.add(made)
+    return made
+  }
+  const targets = targetSet(texture, () => renderer.info.frame)
+
+  const screen = screenPass(renderer)
+  async function readDepth(depth: GpuTexture) {
+    const { width, height } = depth.description
+    const packed = texture(depth.name + ' as bytes', { width, height, format: 'rgba8unorm', use: ['target', 'copy'] })
+    const program = programs.program(depthReader, {}, { depth: { test: false, write: false } })
+    screen.draw(program, groups.of([packed]), { picture: depth })
+    try {
+      return await read(packed)
+    } finally {
+      packed.destroy()
+    }
+  }
+  async function read(picture: GpuTexture): Promise<Uint8Array> {
+    const { description, texture: source } = picture
+    if (isDepth(description.format)) return readDepth(picture)
+    const { width, height, use } = description
+    renderer.initTexture(source)
+    // The library reads a texture through a target, and a written picture has none.
+    const values = await renderer.readRenderTargetPixelsAsync(
+      { textures: [source] } as unknown as RenderTarget,
+      0,
+      0,
+      width,
+      height,
+    )
+    const bytes = new Uint8Array(values.buffer, values.byteOffset, values.byteLength)
+    // WebGL2 keeps a drawn picture bottom row first. A picture that was written keeps the order of its numbers.
+    if (gpu.api === 'webgpu' || !use.includes('target')) return bytes
+    const row = bytes.length / height
+    const flipped = new Uint8Array(bytes.length)
+    for (let line = 0; line < height; line++)
+      flipped.set(bytes.subarray(line * row, (line + 1) * row), (height - 1 - line) * row)
+    return flipped
+  }
+
+  async function end() {
+    programs.destroy()
+    targets.destroy()
+    screen.destroy()
+    for (const { destroy } of [...textures, ...buffers]) destroy()
+    await renderer.dispose()
+    // `dispose` leaves the context of a canvas that the caller gave, and a browser allows 16 of them. Lost before
+    // `dispose` has ended, the context leaves it half done.
+    if (gpu.api === 'webgl2')
+      (renderer.getContext() as unknown as WebGL2RenderingContext).getExtension('WEBGL_lose_context')?.loseContext()
+  }
+  let ending: Promise<void> | undefined
+  return {
+    gpu,
+    renderer,
+    programs,
+    targets,
+    texture,
+    buffer(name, use, data, itemSize = 1) {
+      const made = makeBuffer(name, use, data, itemSize, (released) => buffers.delete(released))
+      buffers.add(made)
+      return made
+    },
+    renderTexture: (name, description) => renderTexture(name, description, texture, read, groups),
+    target: groups.of,
+    read,
+    bytes: () => ({ textures: sum(textures), buffers: sum(buffers) }),
+    shutdown() {
+      programs.shutdown()
+      targets.destroy()
+    },
+    destroy() {
+      spent.add(canvas)
+      return (ending ??= end())
+    },
+  }
+}
+
+const owners = new WeakMap<Canvas, Promise<RenderOwner>>()
+const spent = new WeakSet<Canvas>()
+
+/** Opens the `three` renderer of a canvas. Asking again for the same canvas gives the same object. */
+export async function openRenderOwner(canvas: Canvas, options: RenderOwnerOptions = {}): Promise<RenderOwner> {
+  if (spent.has(canvas))
+    throw Error(
+      'This canvas was used up by RenderOwner.destroy(). Use shutdown() for a canvas that is drawn on again, or make a new canvas.',
+    )
+  const held = owners.get(canvas)
+  if (held) return held
+  const opening = open(canvas, options)
+  owners.set(canvas, opening)
+  try {
+    return await opening
+  } catch (error) {
+    owners.delete(canvas)
+    throw error
+  }
+}
+
+/** For the `stop` of a renderer key, which returns nothing. The canvas is used up at once, and a late failure is reported here. */
+export function stopRenderOwner(owner: RenderOwner) {
+  owner.destroy().catch((error: unknown) => {
+    // oxlint-disable-next-line no-console -- the caller has returned, so nobody else can hear of it
+    console.error('The renderer of a canvas did not end cleanly.', error)
+  })
+}

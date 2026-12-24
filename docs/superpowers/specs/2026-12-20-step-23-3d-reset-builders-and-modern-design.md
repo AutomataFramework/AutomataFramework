@@ -2625,6 +2625,22 @@ Gate A, with every frame held equal, and M4A.0 then deletes the shims. K20's not
 Phases 2, 3, 5, 7 and 8. Each of those rows keeps its first wording, which stands for R1 to R5-6, and then
 says what replaces it. [What M4A.0 supersedes](#what-m4a0-supersedes) has the whole list.
 
+<a name="k16-and-the-renderer-library"></a>
+
+**K16 and the renderer library (2026-12-24). This note overrides every other line of this spec on WebGL2
+extensions.** The owner approved `three` 0.188.0 as the renderer in unit A-21 of the framework refactor, and
+answered that K16 binds the framework's own code only. So every line here that says WebGL2 turns on no extension
+binds only what Automata writes. That includes the lines of RST-23, RST-50 and RST-85 and the lines on
+`KHR_parallel_shader_compile`. None of them binds the twelve names that `three` asks for when it starts:
+`EXT_color_buffer_float`, `WEBGL_clip_cull_distance`, `OES_texture_float_linear`, `EXT_color_buffer_half_float`,
+`WEBGL_multisampled_render_to_texture`, `WEBGL_render_shared_exponent`, `WEBGL_multi_draw`, `OVR_multiview2`,
+`EXT_clip_control`, `EXT_disjoint_timer_query_webgl2`, `KHR_parallel_shader_compile` and
+`OES_draw_buffers_indexed`. `tests/lib/three-extensions.ts` records them, and a test fails on any other name.
+
+- The framework's own code asks for one extension, `WEBGL_lose_context`, when the owner of a canvas is destroyed.
+- The fixtures of the render owner also run with every extension answered by `null`, and give the same pictures.
+- Pages that still draw through the old layer allow no extension until the unit that moves each one to `three`.
+
 | # | Decision | Why | To overrule |
 |---|---|---|---|
 | K1 | Every surface defaults to `mesh`. A figure, a foliage asset or a soft asset says `"surface": "splat"` to opt in. `figure3D` stays format 1 | L3 and L4 make splats opt-in. The packages are previews whose formats may change, and no public example depends on the old default | Bump `figure3D` to format 2 and keep format 1's old default |
@@ -2642,7 +2658,7 @@ says what replaces it. [What M4A.0 supersedes](#what-m4a0-supersedes) has the wh
 | K13 | The examples live in a private workspace package, `packages/examples-3d`, and move to the Examples repository by M6's checklist | They must build from the workspace with no publish, as the sample does | Build them only in the Examples repository |
 | K14 | The look toggle is `?look=` and an action in each example's own controls until a settings row has a mockup approved at real device sizes | The owner's rule for new shell UI | **Owner:** approve the mockup when shown. Nothing else waits on it |
 | K15 | Desktop Ultra is not a fourth graphics setting. It turns on by itself above High on a desktop with headroom when the game allows it. **Amended 2026-12-22:** superseded. `low`, `medium`, `high` and `ultra` are the four starting presets of `qualityPresets3D` over the 21 lines of `PassSettings3D`, which a game overrides one at a time, bounded only by what the GPU can run. The framework refactor lands them before Gate A (A-24a, A-24b), and M4A.0 changes none. A player-facing control for them still needs its mockup (K14). The first wording stands for Phase 1 as built | A fourth setting changes core's `quality` signature and the shell's settings screen | Add Ultra as a setting, with a mockup |
-| K16 | On WebGL2, Modern runs the Low set only, with no extension. **Amended 2026-12-22:** the no-extension rule stands, for `warmPipelines` too (RST-85). The capability matrix's WebGL2 column is a capability bound on settings, not a tier. With the `modern` preset, `fit` sets each line that differs from its `low` value to that value, so `shadowReach` becomes 16, and it keeps the three sizes `pixelRatio`, `resolutionScale` and `minimumScale`. `lowered` gives the reason, from A-24b of the framework refactor, before Gate A | M1's rule that no extension is turned on, and the tests that hold it | Allow the half-float colour buffer extension where a device offers it |
+| K16 | On WebGL2, Modern runs the Low set only, with no extension. **Amended 2026-12-24:** no line on extensions binds the library `three`. [The note above](#k16-and-the-renderer-library) overrides the rest of this row on that point. **Amended 2026-12-22:** the no-extension rule stands, for `warmPipelines` too (RST-85). The capability matrix's WebGL2 column is a capability bound on settings, not a tier. With the `modern` preset, `fit` sets each line that differs from its `low` value to that value, so `shadowReach` becomes 16, and it keeps the three sizes `pixelRatio`, `resolutionScale` and `minimumScale`. `lowered` gives the reason, from A-24b of the framework refactor, before Gate A | M1's rule that no extension is turned on, and the tests that hold it | Allow the half-float colour buffer extension where a device offers it |
 | K17 | "The newest iPhone Pro Max" and "the newest iPhone SE" mean the newest of each on sale when a gate is measured. A gate with no such device is written "not measured" | The owner's record says the owner has an iPad and no iPhone. Emulation cannot stand in | **Owner:** say which two phones will be used and who holds them, or accept iPad Safari with the gap written down |
 | K18 | Each milestone ends at an owner gate, and the next one's first merge waits for the owner's go | L6 | Gate only R2, R4 and R5 |
 | K19 | R1-2 edits no workflow. `scripts/preview.ts` fetches the changed paths from `GET repos/{repo}/pulls/{pr}/files` with the `GH_TOKEN` and `PR` it is already given | Workflow changes need the owner's leave, and this needs none. Fork pull requests get no preview today and still get none, and GitHub's "View deployment" button always opens `/` | Pass the paths from the workflow instead, with the owner's leave |
@@ -2734,4 +2750,5 @@ says what replaces it. [What M4A.0 supersedes](#what-m4a0-supersedes) has the wh
   measurements. An addition that cannot fit is cut, moved to `ultra` or moved to a later note, and never
   ships late frames (K20).
 - **Pipeline pre-warming is slower on WebGL2 with no extension.** Loading compiles one program between two
-  frames. No extension is turned on for it (RST-85, K16), and no phase assumes a later exception.
+  frames. The framework's own code turns on no extension for it (RST-85, K16), and no phase assumes a later
+  exception. [The K16 note](#k16-and-the-renderer-library) says what the library `three` may ask for.

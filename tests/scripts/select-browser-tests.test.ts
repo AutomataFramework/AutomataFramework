@@ -532,14 +532,16 @@ describe('the 3D packages are left out of CI (owner, 2026-12-23)', () => {
   const ci = (changed: string[], more: Partial<Input> = {}) =>
     select(input(changed, { event: 'push', excludePackages, pieces: 10, ...more }))
 
-  test('the six packages hold 116 of the 333 pairs, and a full run is the other 217', () => {
-    expect(keys.filter(is3D)).toHaveLength(116)
+  test('the six packages hold 118 of the 338 pairs, and a full run is the other 220', () => {
+    expect(keys.filter(is3D)).toHaveLength(118)
     const manifest = ci(['pnpm-lock.yaml'])
     expect(manifest.mode).toBe('all')
     expect(manifest.pairs).toEqual(keys.filter((key) => !is3D(key)))
-    expect(manifest.pairs).toHaveLength(217)
+    expect(manifest.pairs).toHaveLength(220)
+    for (const name of ['owner', 'programs', 'shaders'])
+      expect(manifest.pairs).toContain(`[small-phone] › core/tests/features/render/${name}.spec.ts`)
     expect(manifest.pieces.flat().toSorted()).toEqual(manifest.pairs)
-    expect(manifest.why.join('\n')).toContain('116 pair(s)')
+    expect(manifest.why.join('\n')).toContain('118 pair(s)')
   })
 
   test('a change that reaches only 3D specs runs nothing and says so, instead of everything', () => {
@@ -574,7 +576,7 @@ describe('the 3D packages are left out of CI (owner, 2026-12-23)', () => {
     for (const changed of [['packages/examples-3d/looks/src/main.ts', 'scripts/preview.ts'], []]) {
       const manifest = ci(changed)
       expect(manifest.mode).toBe('all')
-      expect(manifest.pairs).toHaveLength(217)
+      expect(manifest.pairs).toHaveLength(220)
     }
   })
 })
@@ -815,7 +817,7 @@ describe('browser timing baseline', () => {
     expect(mergeTimes({ invalid: Number.NaN }, {})).toEqual({})
   })
 
-  test('the 333 current pairs have sorted keys and positive integer milliseconds', () => {
+  test('the 333 recorded pairs have sorted keys and positive integer milliseconds', () => {
     expect(baselineKeys).toHaveLength(333)
     expect(baselineKeys).toEqual(baselineKeys.toSorted())
     for (const [key, time] of Object.entries(baseline)) {

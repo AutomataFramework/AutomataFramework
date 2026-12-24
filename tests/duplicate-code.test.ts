@@ -27,6 +27,9 @@ function duplicates(files: Map<string, string>) {
         program,
       )
     }
+    // A TSL function is found by its name, because two copies of one rarely have equal text.
+    if (/(?:^|\/)shaders\//.test(file))
+      for (const [, name] of text.matchAll(/^export (?:const|function) (\w+)/gm)) add('tsl/' + name, file)
     for (const match of text.matchAll(
       /\b(fn|void|float|[biu]?vec[234]|mat[234]|int|uint|bool)\s+(\w+)\s*\([^(){};]*\)\s*(?:->\s*[\w<>]+)?\s*\{/g,
     )) {
@@ -80,7 +83,9 @@ test('renaming a function or changing shader arguments does not hide a duplicate
     new Map([
       ['a.ts', source],
       ['b.wgsl', 'fn f(){} fn f(x:f32){}'],
+      ['shaders/c.ts', 'export const curve = 1'],
+      ['shaders/d.ts', 'export const curve = 2'],
     ]),
   )
-  expect(groups.map(([, copies]) => copies.length)).toEqual([2, 2])
+  expect(groups.map(([, copies]) => copies.length)).toEqual([2, 2, 2])
 })

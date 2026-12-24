@@ -15,6 +15,11 @@ import { plainLook } from '../../packages/3d/src/shaders/plain/look.ts'
 import { plainMesh } from '../../packages/3d/src/shaders/plain/mesh.ts'
 import { plainScene } from '../../packages/3d/src/shaders/plain/scene.ts'
 import { plainSplat } from '../../packages/3d/src/shaders/plain/splat.ts'
+import { vintageScreen } from '../../packages/3d/src/shaders/vintage/screen/screen.ts'
+import { vintageRain } from '../../packages/3d/src/shaders/vintage/scene/rain.ts'
+import { vintageMesh } from '../../packages/3d/src/shaders/vintage/figures/figure.ts'
+import { vintageSplat } from '../../packages/3d/src/shaders/vintage/figures/splat.ts'
+import { vintageScene, vintageDecal } from '../../packages/3d/src/shaders/vintage/scene/scene.ts'
 
 type Module = {
   source: ShaderSource
@@ -47,6 +52,12 @@ const modules: Record<string, Module> = {
     targets: surface,
     geometry: (features) => (features.includes('SKINNED') ? 'skinnedSplat' : 'splat'),
   },
+  vintageScene: { source: vintageScene, targets: surface, geometry: () => 'mesh' },
+  vintageDecal: { source: vintageDecal, targets: surface, geometry: () => 'mesh', state: { blend: 'over' } },
+  vintageMesh: { source: vintageMesh, targets: surface, geometry: () => 'skinned' },
+  vintageSplat: { source: vintageSplat, targets: surface, geometry: () => 'skinnedSplat' },
+  vintageRain: { source: vintageRain, targets: surface, geometry: () => 'splat', state: { blend: 'over' } },
+  vintageScreen: { source: vintageScreen, ...step },
 }
 
 /** Every set of features, from none to all. */

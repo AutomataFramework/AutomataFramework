@@ -75,7 +75,9 @@ const drawingParts = new Set([
 ])
 const looks = ['vintage', 'modern']
 const lookParts = looks.flatMap((look) => readdirSync(join(source, look)).map((name) => look + '/' + name))
-const shaderParts = readdirSync(join(source, 'shaders')).map((name) => 'shaders/' + name)
+const shaderParts = new Set(
+  files(join(source, 'shaders')).map((file) => relative(source, dirname(file)).split(sep).join('/')),
+)
 test('3D-6 and FIG-8 entry points stay inside their named layers', () => {
   expect([...sceneParts, ...bakeParts, ...drawingParts, ...lookParts, ...shaderParts].toSorted()).toEqual(
     layers.toSorted(),

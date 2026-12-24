@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### A-23 · Executable render graph on RenderOwner
+
+- Build a 3D render graph with named scene, compute and screen passes. Inspect each pass’s draw counts and timings or draw a view into a supplied texture. Games still use their existing pipelines.
+- Figure textures now respect clamp and repeat settings. Empty figure records keep a valid texture size.
+
+<!-- Public API: 54268c0ca393548214391f40fd4763173595852fc8d936774338ba0974ae4d5d -->
+
 ### A-17 · Character kinds and translation checks
 
 - Reuse clothes and hair by listing `outfit3D` and `hair3D` files and naming their ids in `appearance3D`. Inline recipes still work. Store joint transforms in `pose3D` and clip events in `clip3D`. Joint curves stay in the GLB.

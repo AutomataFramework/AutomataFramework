@@ -1,7 +1,7 @@
 import { limitExtensions } from '../../../../tests/lib/three-extensions.ts'
 import { statue } from '../features/splat-surface/statue.ts'
 import { renderLaunchOptions } from '../../../core/tests/lib/render-page.ts'
-import { test, expect } from '@playwright/test'
+import { test, expect, type Browser } from '@playwright/test'
 import { join } from 'node:path'
 import { bundle } from '../../../../tests/lib/bundle.ts'
 import type { FiguresPage } from '../features/figures/browser.ts'
@@ -11,13 +11,23 @@ declare global {
     figures: FiguresPage
   }
 }
-const hardware = process.env.AUTOMATA_GPU === 'hardware'
+// Chromium masks gl.RENDERER as "WebKit WebGL". Ask the browser which adapter backs ANGLE.
+async function adapter(browser: Browser) {
+  const session = await browser.newBrowserCDPSession()
+  try {
+    const { gpu } = await session.send('SystemInfo.getInfo')
+    return String(gpu.auxAttributes?.glRenderer ?? gpu.devices[0]?.deviceString)
+  } finally {
+    await session.detach()
+  }
+}
 test.use({
   browserName: 'chromium',
   launchOptions: renderLaunchOptions(),
 })
 for (const backend of ['webgl2', 'webgpu'])
-  test('FIG-23 to FIG-27 software ' + backend, async ({ page }, info) => {
+  test('FIG-23 to FIG-27 software ' + backend, async ({ page, browser }, info) => {
+    const hardware = !(await adapter(browser)).toLowerCase().includes('swiftshader')
     let data = files('mesh')
     await page.route('http://localhost/**', (route) => {
       const path = new URL(route.request().url()).pathname.slice(1)
@@ -85,7 +95,7 @@ for (const backend of ['webgl2', 'webgpu'])
   })
 
 for (const backend of ['webgl2', 'webgpu'] as const)
-  test('A-22a robot and twelve clothed figures on ' + backend, async ({ page }) => {
+  test('A-22a robot and twelve clothed figures on ' + backend, async ({ page, browser }) => {
     await limitExtensions(page)
     const errors: string[] = []
     page.on('console', (message) => {
@@ -101,8 +111,8 @@ for (const backend of ['webgl2', 'webgpu'] as const)
       content: await bundle(join(import.meta.dirname, '../features/figures/browser.ts')),
     })
     await page.waitForFunction(() => !!window.figures)
-    const result = await page.evaluate(({ api, bytes, native }) => window.figures.shared(api, bytes, native), {
-      native: hardware,
+    const result = await page.evaluate(({ api, bytes, renderer }) => window.figures.shared(api, bytes, renderer), {
+      renderer: await adapter(browser),
       api: backend,
       bytes: statue().toString('base64'),
     })

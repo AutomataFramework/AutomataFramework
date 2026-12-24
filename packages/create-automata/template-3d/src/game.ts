@@ -6,6 +6,7 @@ import { vintageLook3D } from '@automataframework/3d/vintage'
 import { automataBase3D } from '@automataframework/base-3d'
 import { Events, cosine, defineGame, motionLevel, observe, sine } from '@automataframework/core'
 import { camera, cameraSettings, followPlayer, moveFigure } from './camera.ts'
+import { styleButton } from './look.ts'
 import { movePlayer, reachCoin, showCoin } from './rules.ts'
 import { placeThings, placeThingsAgain, previous, yard } from './things.ts'
 
@@ -43,7 +44,7 @@ function drawCoin(simulation: SimulationView, renderer: Renderer) {
 }
 
 export const game = defineGame({
-  modules: [module3D({ scene: 'room', looks: [vintageLook3D(), modernLook3D()] })],
+  modules: [module3D({ scene: 'room', looks: [vintageLook3D(), modernLook3D()] }), styleButton],
   shared: [yard, previous, camera],
   systems: {
     onStart: [placeThings, addFigure, moveFigure, followPlayer],

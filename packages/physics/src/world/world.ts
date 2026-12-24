@@ -36,7 +36,7 @@ function slot(source: PhysicsSource) {
 
 export function liveWorld(source: PhysicsSource): LiveWorld {
   const live = slot(source)[key]
-  if (!live) throw new Error("Physics has not started. Call startPhysics3D(engine) in the game's init.")
+  if (!live) throw new Error("Physics has not started. Add physicsModule3D(engine) to the game's modules.")
   return live
 }
 
@@ -49,11 +49,9 @@ export function startWorld(
   const own = slot(source)
   const world = new Rapier.World(gravity)
   world.timestep = secondsPerStep
-  const first = !own[key]
   if (own[key]) freeWorld(own[key])
   own[key] = { engine, world, layers, bodies: new Map(), colliders: new Map(), grounds: new Map() }
   countWorld(engine, 1)
-  return first
 }
 
 function freeWorld(live: LiveWorld) {

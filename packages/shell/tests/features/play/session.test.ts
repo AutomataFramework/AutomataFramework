@@ -57,7 +57,7 @@ const game: Game<Plain> = {
   init: () => ({ score: 0 }),
   update(state, _inputs, simulation) {
     if (next !== 'none') {
-      state.store.setKey('score', state.game.score + 1)
+      state.game.score = state.game.score + 1
       checkpoint(simulation)
       checkpoint(simulation)
     }
@@ -335,7 +335,7 @@ test('remove empties one slot and tells the list; the menu has no save once the 
 const counter: Game<Plain> = {
   init: () => ({ score: 0 }),
   update(state, _inputs, simulation) {
-    state.store.setKey('score', state.game.score + 1)
+    state.game.score = state.game.score + 1
     playSound(simulation, 'point')
     playMusic(simulation, 'music')
     cue(simulation, 'step')
@@ -435,7 +435,7 @@ test('a round that does not play back the same (Math.random): one warning at its
     init: () => ({ score: 0 }),
     update(state, _inputs, simulation) {
       draw += 1
-      state.store.setKey('score', state.game.score + draw)
+      state.game.score = state.game.score + draw
       if (state.tick >= 20) win(simulation)
       return state
     },
@@ -532,7 +532,7 @@ const live: Game<Plain> = {
       set('count', [
         (state, _inputs, simulation) => {
           reloads += 1
-          state.store.setKey('score', content<{ speed: number }>(hostOf(state), 'level').speed)
+          state.game.score = content<{ speed: number }>(hostOf(state), 'level').speed
           checkpoint(simulation)
         },
       ]),
@@ -774,7 +774,7 @@ test('New game pressed while Continue is still being made ready: the fresh new g
 /** Each step's score depends on the seed and the tick, so a different seed or a missed step shows in the hash. */
 const drifter: Game<Plain> = {
   init: () => ({ score: 0 }),
-  update: (state) => (state.store.setKey('score', (state.game.score * 31 + state.seed + state.tick) % 100_003), state),
+  update: (state) => ((state.game.score = (state.game.score * 31 + state.seed + state.tick) % 100_003), state),
 }
 const at300 = (session: ReturnType<typeof make>['session']): string => {
   for (let n = 0; n < 300; n += 1) session.advance()
@@ -1126,7 +1126,6 @@ test('Retry without a hook restores the checkpoint, and a returned copy retains 
     session.retry()
     const state = session.state()
     expect(state.world.query(position2D)).toHaveLength(0)
-    expect(state.store.get()).toBe(state.game)
     expect(state.game.here).toEqual('retry' in gameToPlay ? { x: 1, y: 42 } : { x: 20, y: 30 })
     expect(JSON.parse(saves.exportSlot('auto')).state.game).toEqual(state.game)
   }

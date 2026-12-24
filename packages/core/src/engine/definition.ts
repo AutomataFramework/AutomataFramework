@@ -1,4 +1,3 @@
-import type { ZodType } from 'zod'
 import type { ContentKind } from '../kinds/kind.ts'
 import type { DeepReadonly } from '../content-set/snapshot.ts'
 import type { Command } from '../world/host.ts'
@@ -13,7 +12,6 @@ import type {
   SharedKey,
   Simulation,
   SimulationView,
-  Subject,
   Systems,
   VersionStep,
 } from './types.ts'
@@ -26,20 +24,6 @@ export type ObjectsOf<GameState> = {
   [Key in keyof GameState as GameState[Key] extends object ? Key : never]: GameState[Key]
 }
 
-type ActionCall = {
-  readonly player?: number
-  readonly subject?: Subject
-  readonly own: Record<string, number | boolean | string>
-}
-type GameAction = {
-  readonly name: string
-  readonly label: string
-  readonly help?: string
-  readonly params: ZodType
-  run(simulation: Simulation, params: unknown, call: ActionCall): 'running' | 'done'
-  finish?(simulation: Simulation, params: unknown, call: ActionCall): void
-}
-
 export type GameDefinition<GameState = unknown> = {
   readonly id?: string
   readonly version?: number
@@ -49,7 +33,6 @@ export type GameDefinition<GameState = unknown> = {
   readonly traits?: readonly NamedTrait[]
   readonly systems?: Systems<GameState>
   readonly observers?: readonly Observer<unknown>[]
-  readonly actions?: readonly GameAction[]
   readonly kinds?: readonly ContentKind[]
   readonly versions?: readonly VersionStep[]
   readonly scenes?: readonly SceneDefinition[]

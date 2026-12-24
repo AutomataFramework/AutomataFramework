@@ -9,7 +9,7 @@
   type Mark = { until: number; angle?: number; hit?: Extract<Feedback, { type: 'hit' }> }
   let marks = $state<Mark[]>([])
   let time = $state(0)
-  let stage: HTMLElement
+  let stage = $state<HTMLElement>()
   onMount(() => {
     let timer = 0
     function draw() {
@@ -38,7 +38,7 @@
 
 <div class="absolute inset-0 pointer-events-none" aria-hidden="true" bind:this={stage}>
   {#each marks as mark}
-    {@const at = hitPoint(mark.hit, $playerPosition, stage.getBoundingClientRect(), hints.toPage)}
+    {@const at = hitPoint(mark.hit, $playerPosition, stage!.getBoundingClientRect(), hints.toPage)}
     <svg
       width="88"
       height="88"

@@ -15,11 +15,12 @@ Keep the room plan in version control. The generated files in `public/built/` an
 
 ## Where things are
 
-- `src/main.ts` opens the room in both styles and starts the shell.
-- `src/game.ts` draws the figure and the cube, and lists the rules in order.
+- `src/main.ts` starts the shell with the game.
+- `src/game.ts` opens the room in both styles, draws the figure and the cube, and lists the rules in order.
 - `src/things.ts` names what goes in a save: the player, the coin (the gold cube) and how many coins were reached.
   It puts them where the scene file says.
 - `src/rules.ts` moves the player, saves a checkpoint at each coin and checks for a win.
+- `src/look.ts` switches the style when Style is pressed and shows its name on the HUD.
 - `src/camera.ts` walks the figure and follows it with a shoulder camera. `src/room.ts` keeps the camera inside.
 - `public/content/yard.json` is the scene: where the player starts and the three places the coin goes, in metres.
   Change a number while `npm run dev` runs, and the thing moves in the running game.

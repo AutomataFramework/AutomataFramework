@@ -19,7 +19,7 @@ export function retryPoint<GameState>(
 
   function read(current: State<GameState>): State<GameState> | undefined {
     if (slot === undefined || current.outcome !== 'lose') return
-    // Reading a save replaces both the world's entities and the store behind current.game.
+    // Reading a save replaces the world's entities behind current.
     const lost = game.retry && serialize(current)
     const loaded = saves.read(slot, own)
     if (!loaded.ok) return
@@ -32,7 +32,7 @@ export function retryPoint<GameState>(
       const previous = restoreState(lost, separate)
       if (!previous.ok) throw new Error(`Missing trait "${previous.missing}" in the lost game.`)
       const next = game.retry(checkpoint, previous.state)
-      // As with update, a spread copy leaves out the non-enumerable world and store.
+      // As with update, a spread copy leaves out the non-enumerable world.
       return next && next !== checkpoint ? Object.assign(checkpoint, next) : checkpoint
     } finally {
       separate.destroy()

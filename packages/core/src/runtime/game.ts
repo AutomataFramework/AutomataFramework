@@ -1,7 +1,6 @@
 import type { Stage } from '../view/stage.ts'
 import type { Manifest } from '../kinds/manifest.ts'
 import type { Start, State } from '../world/types.ts'
-import { registerPart, runParts } from './parts.ts'
 import { request } from '../events/effects.ts'
 import { clamp } from '../numbers/numbers.ts'
 import type { World } from 'koota'
@@ -10,6 +9,7 @@ import {
   type Command,
   type Inputs,
   type SimulationHost,
+  attachedHost,
   bindHost,
   hostOf,
   setWorldRules,
@@ -18,7 +18,6 @@ import {
   type InsideHost,
 } from '../world/host.ts'
 import { startingPlayers } from '../simulation/input.ts'
-import { storeOf, withStore } from '../world/store.ts'
 import { runGroup, synchronous } from '../schedule/system-groups.ts'
 import { gameBuilder } from './definition.ts'
 import type { GameDefinition } from '../engine/definition.ts'
@@ -59,7 +58,7 @@ export type Game<GameState> = {
   /** The traits and relations the game's entities use. Saves, replays and hashes keep exactly these. */
   traits?: readonly NamedTrait[]
   /**
-   * The game's state at the start: what it returns goes in the store (`state.game`). `world` is the game's ECS world,
+   * The game's state at the start: what it returns becomes `state.game`. `world` is the game's ECS world,
    * empty, for a game that starts with entities in it.
    */
   init(start: Start, world: World, host: SimulationHost): GameState
@@ -88,22 +87,11 @@ export type Game<GameState> = {
 function readWorld(this: object) {
   return hostOf(this).world
 }
-/** Puts the running game's world on `state`, out of its JSON, and gives `state` back. */
-function withWorld<StateObject extends object>(
-  state: StateObject,
-  own: SimulationHost,
-): StateObject & { readonly world: World } {
+/** Puts the running game's world on a state made from plain JSON (a start, a load, a copy) and gives it back. */
+export function attach<GameState>(state: Omit<State<GameState>, 'world'>, own: SimulationHost): State<GameState> {
   bindHost(state, own)
   Object.defineProperty(state, 'world', { get: readWorld, enumerable: false, configurable: true })
-  return state as StateObject & { readonly world: World }
-}
-
-/** Puts the running game's world and store back on a state made from plain JSON (a load, a copy) and gives it back. */
-export function attach<GameState>(
-  state: Omit<State<GameState>, 'world' | 'store'>,
-  own: SimulationHost,
-): State<GameState> {
-  return withStore(withWorld(state, own), storeOf(own)) as unknown as State<GameState>
+  return state as State<GameState>
 }
 
 /** Keep the synchronous game ports usable while the shell, rollback and plays move to plans. */
@@ -196,7 +184,7 @@ export function newState<GameState>(
           own,
         ),
   )
-  const state = game[planKey] ? (withWorld(initial, own) as State<GameState>) : attach<GameState>(initial, own)
+  const state = attach<GameState>(initial, own)
   const run = gameRun(game, state)
   run.forget()
   run.start(start)
@@ -287,6 +275,7 @@ export function gameRun<GameState>(game: Game<GameState>, state: State<GameState
 function startRun<GameState>(game: Game<GameState>, state: State<GameState>, own: SimulationHost) {
   const fields = own as InsideHost
   ;(fields.running as Running<GameState> | undefined)?.run.detach()
+  fields.stopShared = undefined
   function update() {
     const before = run.state as State<GameState>
     const { seen } = own
@@ -296,10 +285,9 @@ function startRun<GameState>(game: Game<GameState>, state: State<GameState>, own
     let returned = before
     if (next !== before) {
       synchronous(next, 'game.update')
-      returned = Object.hasOwn(next, 'store') ? next : attach(next, own)
+      returned = attachedHost(next) ? next : attach(next, own)
       run.state = returned
     }
-    runParts(returned, 'step', simulation)
     runGroup(game.systems, 'late', returned, seen, simulation)
   }
   const plan = planForGame(game, [
@@ -312,14 +300,17 @@ function startRun<GameState>(game: Game<GameState>, state: State<GameState>, own
   const run = runOf(simulation)
   fields.running = { game, run } satisfies Running<GameState>
   if (game[planKey] && planOf(plan).keys.size) {
-    registerPart<GameState>(own, {
-      save: run.saveShared,
-      load: run.restoreShared,
-      stop() {
-        fields.running = undefined
-        run.detach()
-      },
-    })
+    fields.stopShared = () => {
+      fields.stopShared = undefined
+      fields.running = undefined
+      run.detach()
+    }
   }
   return run
+}
+
+/** The run whose shared things a save of this host holds, if its game shares any. */
+export function sharingRun(own: SimulationHost) {
+  const { stopShared, running } = own as InsideHost
+  return stopShared && (running as Running<unknown>).run
 }

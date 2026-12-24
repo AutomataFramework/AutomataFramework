@@ -40,15 +40,11 @@ const speed = trait('speed', { by: 1 })
 type Steps = { log: string[]; total: number }
 
 // Three sets whose order matters: each multiplies or adds, so running them in another order gives another total.
-const add = set<Steps>('add', [(state) => state.store.setKey('total', state.game.total + 3)])
-const double = set<Steps>('double', [(state) => state.store.setKey('total', state.game.total * 2)], { after: 'add' })
-const square = set<Steps>(
-  'square',
-  [(state) => state.store.setKey('total', (state.game.total * state.game.total) % 10007)],
-  {
-    after: 'double',
-  },
-)
+const add = set<Steps>('add', [(state) => (state.game.total = state.game.total + 3)])
+const double = set<Steps>('double', [(state) => (state.game.total = state.game.total * 2)], { after: 'add' })
+const square = set<Steps>('square', [(state) => (state.game.total = (state.game.total * state.game.total) % 10007)], {
+  after: 'double',
+})
 const chained = (update: Game<Steps>['systems']): Game<Steps> => ({
   init: () => ({ log: [], total: 1 }),
   update: (state) => state,
@@ -77,8 +73,8 @@ test('C14: three sets chained by after give the same replay hash on two runs and
 const plain = (name: string, does: (state: State<Steps>) => void) => set<Steps>(name, [does])
 
 test('C14: sets with no order between them run in the order listed, so moving them may change the hash', () => {
-  const three = plain('three', (state) => state.store.setKey('total', state.game.total + 3))
-  const twice = plain('twice', (state) => state.store.setKey('total', state.game.total * 2))
+  const three = plain('three', (state) => (state.game.total = state.game.total + 3))
+  const twice = plain('twice', (state) => (state.game.total = state.game.total * 2))
   const one = chained({ update: [three, twice] })
   const other = chained({ update: [twice, three] })
   const first = newState(one, { players: 1, seed: 1 })
@@ -169,8 +165,9 @@ test('a tool can say what is wrong and its own fix apart, so the fix is said onc
 test('the groups run in order each tick: input, update, the game’s update, late; before and after hold', () => {
   const note =
     (word: string) =>
-    (state: State<Steps>): void =>
-      state.store.setKey('log', [...state.game.log, word])
+    (state: State<Steps>): void => {
+      state.game.log = [...state.game.log, word]
+    }
   const game: Game<Steps> = {
     init: () => ({ log: [], total: 0 }),
     update(state) {
@@ -196,14 +193,14 @@ const counting: Game<Count> = {
   traits: [speed, position2D],
   init: () => ({ starts: 0, ticks: 0, boss: false, bossTicks: 0 }),
   update(state, _inputs, simulation) {
-    if (isDown(simulation, 'right')) state.store.setKey('boss', !state.game.boss)
+    if (isDown(simulation, 'right')) state.game.boss = !state.game.boss
     return state
   },
   systems: {
     start: [
       set('spawn', [
         (state, _inputs, simulation) => {
-          state.store.setKey('starts', state.game.starts + 1)
+          state.game.starts = state.game.starts + 1
           for (let count = 0; count < 5; count += 1)
             state.world.spawn(position2D({ x: Math.floor(random(simulation) * 100), y: count }), speed({ by: count }))
         },
@@ -213,8 +210,8 @@ const counting: Game<Count> = {
       set('move', [
         (state) => state.world.query(position2D, speed).updateEach(([at, moving]) => void (at.x += moving.by)),
       ]),
-      set('count', [(state) => state.store.setKey('ticks', state.game.ticks + 1)], { when: playing }),
-      set('boss', [(state) => state.store.setKey('bossTicks', state.game.bossTicks + 1)], {
+      set('count', [(state) => (state.game.ticks = state.game.ticks + 1)], { when: playing }),
+      set('boss', [(state) => (state.game.bossTicks = state.game.bossTicks + 1)], {
         when: (state) => state.game.boss,
       }),
     ],
@@ -264,7 +261,7 @@ test('C15: a set with when playing stops on the tick the game gets an outcome', 
     systems: {
       update: [
         set('end now', [(_now, _inputs, simulation) => win(simulation)]),
-        set('count', [(now) => now.store.setKey('ticks', 1)], { when: playing }),
+        set('count', [(now) => (now.game.ticks = 1)], { when: playing }),
       ],
     },
   }

@@ -2,19 +2,11 @@
 
 This file on Framework’s main branch sets the order and status across repositories. Update it when a step changes. Keep individual tasks, dependencies, tests and review results in the [roadmap details](superpowers/roadmap-details.md).
 
-A-02 is in draft. Compare the A-01 corpus before marking the first module move ready.
+Phase 1 of the framework refactor is complete. `A-06`–`A-13a` have merged through #527.
 
-A-05b is stacked on A-05a. Compare the A-01 corpus before marking the content changes ready for review.
+[Gate 1](superpowers/audits/gate-1/README.md) passed at `4736cd98`. Three WebKit tests cannot pass on Windows, and the report lists them.
 
-A-05c is stacked on A-05b. Check replay hashes and tick times before moving games to the new engine in A-06.
-
-A-06 is stacked on A-05c. Verify the tool output and A-01 hashes before moving input and effects in A-07.
-
-A-07 is stacked on A-06. Verify explicit input, effect delivery and held buttons on load before moving drawing in A-08.
-
-A-11 merged in #523. A-12 is in draft in #525, which targets `main`. Compare the A-01 corpus and run every example through its traits check before scenes start in A-13.
-
-A-13 is in draft on top of A-12 (#525). Compare the A-01 corpus and check that a game without scenes or tweens keeps its hashes before sequences move to scenes.
+Phase 2 is active. Start with `A-14` and follow the unit order in Spec A.
 
 ## Before the refactor
 
@@ -26,7 +18,7 @@ Only **`M0.4f`** remains before `M1`. Verify that CI passes on `main` and that t
 
 The [A-01 characterization lock](../tests/characterization/README.md) records the M1 baseline at `148aaf22`. A-01a (#498), the [A-01b renderer report](superpowers/audits/a-01b/README.md) (#502) and A-01c (#499) have merged. The [M4 rendering rows](superpowers/roadmap-details.md#m4-rendering-after-gate-a) follow Gate A.
 
-1. **[Framework Architectural Refactor](superpowers/specs/2026-12-22-framework-architectural-refactor-design.md)**. Spec A R13 covers 81 units (`A-01`–`A-35`, including subunits) and three gates. Use presets only (`A12`) and implement the five contract bundles (`A13`) in `M1`–`M3b`. `A-26` ports rail cameras (#396). `A-27` ports camera direction (#400), camera settling after cutscenes (#403) and cutscene runners (#407). Run Gate 1 and Gate 2 during the refactor. Stop at **Gate A** for the owner’s approval before resuming 3D.
+1. **[Framework Architectural Refactor](superpowers/specs/2026-12-22-framework-architectural-refactor-design.md)**. Spec A R13, as amended, covers 84 units (`A-01`–`A-35`, including subunits) and three gates. The 2026-12-23 amendment (`A14`–`A16`) moves phase 3 (`A-21`–`A-25i`) from PixiJS and a custom GPU layer to one pinned `three` renderer for 2D and 3D. Its audit split `A-21` and `A-24a`, which adds `A-21b`, `A-21c` and `A-24d`. `A-21` needs the owner’s approval of `three` and the owner’s answer on WebGL2 extensions (`K16`) before it merges. Golden pictures may be recorded again in `A-22` and `A-24d` after an independent visual review and the owner’s sign-off, while state hashes, replays and bake digests stay bit-identical through Gate A. `A-24b` waits for the owner’s sign-off of the 3D pictures of `A-24d`. Ask the owner before each new package named in §8.6. Use presets only (`A12`) and implement the five contract bundles (`A13`) in `M1`–`M3b`. `A-26` ports rail cameras (#396). `A-27` ports camera direction (#400), camera settling after cutscenes (#403) and cutscene runners (#407). Run Gate 1 and Gate 2 during the refactor. Stop at **Gate A** for the owner’s approval before resuming 3D.
 2. **Finish 3D**. Apply reusable garment rules to swappable male and female base templates. Port the two remaining paused drafts after Gate A (M4A.4): photo cameras and filters (#398) and the headless compass (#405). Run Modern Phases 2–8 independently of Lantern Yard. Confirm each phase’s budget with the owner (K20) and review its measurements at its own gate.
 3. **Test the custom look privately**. Swap in the owner’s look and base figure and verify them in play.
 

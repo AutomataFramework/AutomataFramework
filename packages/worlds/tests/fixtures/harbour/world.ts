@@ -1,6 +1,6 @@
 import { hostOf } from '@automataframework/core'
 import { fixtureRenderer } from '../../../../3d/tests/lib/renderer.ts'
-import type { Game } from '@automataframework/core'
+import { defineGame, stick, type Playable } from '@automataframework/core'
 import { drawBox3D, drawScene3D, drawCapsule3D, clear3D, camera3D } from '../../../../3d/src/index.ts'
 import { resolveScene3D } from '@automataframework/3d/scene'
 import {
@@ -8,7 +8,7 @@ import {
   addFloatingCapsule3D,
   updateFloatingCapsule3D,
   moveFloatingCapsule3D,
-  startPhysics3D,
+  physicsModule3D,
   bodyPosition3D,
   type PhysicsEngine3D,
   type FloatingCapsule3D,
@@ -45,25 +45,32 @@ tree.position3D.z = -2
 quay.pieces!.push({ id: 'wall', piece: 'wall', position3D: { x: 3, y: 0, z: -3 } })
 export const world = compileEnvironment3D(file)
 const scene = resolveScene3D(world.scene)
-export function walk(engine: PhysicsEngine3D): Game<FloatingCapsule3D> {
-  return {
-    init(_start, _world, simulation) {
-      startPhysics3D(simulation, engine, { layers: ['sectors'] })
+export function walk(engine: PhysicsEngine3D): Playable<FloatingCapsule3D> {
+  const game = defineGame<[], FloatingCapsule3D>({
+    modules: [physicsModule3D(engine, () => ({ layers: ['sectors'] }))],
+    start(_options, simulation) {
       addSceneBodies3D(simulation, scene)
       return addFloatingCapsule3D(simulation, 'player', { x: 0, y: 1.1, z: 0 })
     },
-    update(state, inputs, simulation) {
-      const direction = inputs[0]?.sticks.move?.[0] ?? 0
-      const x = bodyPosition3D(simulation, 'player').x < 0 ? Math.max(0, direction) : direction
-      updateFloatingCapsule3D(simulation, state.game)
-      moveFloatingCapsule3D(
-        simulation,
-        state.game,
-        { direction3D: { x, y: 0, z: 0 }, jumpPressed: false, jumpHeld: false, sprint: false },
-        state.tick,
-      )
-      return state
+    systems: {
+      onTick: [
+        (simulation) => {
+          const { state } = simulation
+          const [direction] = stick(simulation, 'move')
+          const x = bodyPosition3D(simulation, 'player').x < 0 ? Math.max(0, direction) : direction
+          updateFloatingCapsule3D(simulation, state.game)
+          moveFloatingCapsule3D(
+            simulation,
+            state.game,
+            { direction3D: { x, y: 0, z: 0 }, jumpPressed: false, jumpHeld: false, sprint: false },
+            state.tick,
+          )
+        },
+      ],
     },
+  })
+  return {
+    ...game,
     draw(frame) {
       const own = hostOf(frame)
 

@@ -7,7 +7,7 @@ type Held = { seen: number[][] }
 const watcher: Game<Held> = {
   init: () => ({ seen: [] }),
   update(state: State<Held>, _inputs, simulation) {
-    state.store.setKey('seen', [...state.game.seen, [heldTicks(simulation, 'use'), heldTicks(simulation, 'use', 1)]])
+    state.game.seen = [...state.game.seen, [heldTicks(simulation, 'use'), heldTicks(simulation, 'use', 1)]]
     return state
   },
 }

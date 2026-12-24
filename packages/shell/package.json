@@ -50,7 +50,8 @@
   "scripts": {
     "build": "vite build && tsc -p tsconfig.build.json",
     "check:svelte": "svelte-check --tsgo --tsconfig ./tsconfig.json",
-    "compile:words": "bun scripts/compile-words.ts"
+    "compile:words": "bun scripts/compile-words.ts",
+    "test": "bun ../../scripts/test.ts --package shell"
   },
   "dependencies": {
     "@automataframework/core": "workspace:*",

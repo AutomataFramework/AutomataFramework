@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "node make-assets.ts && vite",
     "build": "node make-assets.ts && vite build",
-    "check": "automata check"
+    "check": "automata check",
+    "test": "bun ../../scripts/test.ts --package sample-3d"
   },
   "dependencies": {
     "@automataframework/3d": "workspace:*",

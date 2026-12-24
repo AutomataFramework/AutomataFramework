@@ -172,8 +172,8 @@ type Walker = { x: number; y: number }
 const walker: Game<Walker> = {
   init: () => ({ x: 0, y: 0 }),
   update(state: State<Walker>, _inputs, simulation) {
-    state.store.setKey('x', state.game.x + (isDown(simulation, 'right') ? 3 : 0) - (isDown(simulation, 'left') ? 1 : 0))
-    if (isDown(simulation, 'jump')) state.store.setKey('y', (state.game.y * 7 + state.tick) % 101)
+    state.game.x = state.game.x + (isDown(simulation, 'right') ? 3 : 0) - (isDown(simulation, 'left') ? 1 : 0)
+    if (isDown(simulation, 'jump')) state.game.y = (state.game.y * 7 + state.tick) % 101
     return state
   },
 }

@@ -1,8 +1,8 @@
 import { testSimulation } from '../../../../../tests/lib/simulation.ts'
 import { expect, test } from 'bun:test'
 import {
-  type Game,
   createSimulationHost,
+  defineGame,
   newState,
   step,
   takeCheckpoint,
@@ -19,7 +19,7 @@ import {
   bodyPosition3D,
   placeBody3D,
   loadPhysics3D,
-  startPhysics3D,
+  physicsModule3D,
 } from '@automataframework/physics'
 import { buildColliders3D, buildWorld3D, compileSectors3D, type SectorsPlan3D } from '../../../../build-3d/src/index.ts'
 import example from '../../../../../docs/examples/sectors3D.json' with { type: 'json' }
@@ -83,6 +83,7 @@ test('RST-19 a walker reaches each named sector across a door, sloped floor and 
   }
 })
 const engine = await loadPhysics3D()
+const emptyWorld = defineGame({ modules: [physicsModule3D(engine)] })
 function isolated(check: (own: SimulationHost) => void) {
   const context = createSimulationHost()
   try {
@@ -93,7 +94,7 @@ function isolated(check: (own: SimulationHost) => void) {
 }
 test('RST-19 fixed hulls, ground, fade, step heights and door state agree with world questions', () => {
   isolated((own) => {
-    startPhysics3D(own, engine)
+    newState(emptyWorld, start, own)
     const world = build()
     const query = openBuiltWorld3D(own, world)
     const { scene, bodies, map, blockers } = world
@@ -181,23 +182,27 @@ test('RST-19 world play snaps to a compiled start, enters areas and respawns at 
 test('RST-19 a floating capsule climbs the step without jumping', () => {
   isolated((own) => {
     const built = build()
-    const game: Game<FloatingCapsule3D> = {
-      init(_start, _world, simulation) {
-        startPhysics3D(simulation, engine)
-        openBuiltWorld3D(own, built)
+    const game = defineGame<[], FloatingCapsule3D>({
+      modules: [physicsModule3D(engine)],
+      start(_options, simulation) {
+        openBuiltWorld3D(simulation, built)
         return addFloatingCapsule3D(simulation, 'player', { x: 4, y: 1.35, z: 8 })
       },
-      update(state, _inputs, simulation) {
-        updateFloatingCapsule3D(simulation, state.game)
-        moveFloatingCapsule3D(
-          simulation,
-          state.game,
-          { direction3D: { x: 0, y: 0, z: 1 }, jumpPressed: false, jumpHeld: false, sprint: false },
-          state.tick,
-        )
-        return state
+      systems: {
+        onTick: [
+          (simulation) => {
+            const { state } = simulation
+            updateFloatingCapsule3D(simulation, state.game)
+            moveFloatingCapsule3D(
+              simulation,
+              state.game,
+              { direction3D: { x: 0, y: 0, z: 1 }, jumpPressed: false, jumpHeld: false, sprint: false },
+              state.tick,
+            )
+          },
+        ],
       },
-    }
+    })
     const state = newState(game, start, own)
     for (let tick = 0; tick < 120 && bodyPosition3D(own, 'player').z < 11; tick++)
       step(game, state, [{ down: [], sticks: {} }])
@@ -208,7 +213,7 @@ test('RST-19 a floating capsule climbs the step without jumping', () => {
 
 test('RST-19 a closed door blocks the route around a courtyard hole until opened', () =>
   isolated((own) => {
-    startPhysics3D(own, engine)
+    newState(emptyWorld, start, own)
     const plan = structuredClone(example) as SectorsPlan3D
     plan.sectors[0]!.holes2D = [
       [

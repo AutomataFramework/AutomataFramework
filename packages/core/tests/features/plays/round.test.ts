@@ -37,9 +37,8 @@ const runner: Game<Runner> = {
   },
   update(state: State<Runner>, _inputs, simulation) {
     // Only "on the ground" every 6th tick, so a press often waits across a Memento to be taken.
-    if (state.tick % 6 === 0 && takePress(simulation, 'jump')) state.store.setKey('jumps', state.game.jumps + 1)
-    if (wasPressed(simulation, 'dash'))
-      state.store.setKey('score', state.game.score + Math.floor(random(simulation) * 10))
+    if (state.tick % 6 === 0 && takePress(simulation, 'jump')) state.game.jumps = state.game.jumps + 1
+    if (wasPressed(simulation, 'dash')) state.game.score = state.game.score + Math.floor(random(simulation) * 10)
     for (const entity of state.world.query(position2D)) {
       const at = entity.get(position2D) as { x: number; y: number }
       entity.set(position2D, { x: at.x + (state.game.jumps % 3), y: (at.y + state.tick) % 97 })

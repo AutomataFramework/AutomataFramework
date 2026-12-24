@@ -4,18 +4,11 @@
   "uid": "uid://bn33ffisqpt5d",
   "name": "Quay crate",
   "size": [640, 360],
-  "languages": ["en"],
-  "start": "menu",
   "look3D": "vintage",
-  "assets": [
-    {
-      "id": "watchman-body",
-      "uid": "uid://8flkiqbvgrria",
-      "kind": "model3D",
-      "role": "figure",
-      "path": "built/watchman.glb"
-    }
+  "languages": [
+    "en"
   ],
+  "start": "menu",
   "content": [
     {
       "id": "watchman-figure",
@@ -82,6 +75,15 @@
       "uid": "uid://4ocoo8chj9k7h",
       "kind": "screen",
       "path": "screens/sound.json"
+    }
+  ],
+  "assets": [
+    {
+      "id": "watchman-body",
+      "uid": "uid://8flkiqbvgrria",
+      "kind": "model3D",
+      "role": "figure",
+      "path": "built/watchman.glb"
     }
   ]
 }

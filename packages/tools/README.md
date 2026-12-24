@@ -8,9 +8,14 @@ and the game's own, written as JSON Schema files in `public/content/kinds/` and 
 `public/automata.json`. A kind of file with no shape written down is named. `automata content` lists each file with
 its shape, read from those files, without running the game's code.
 
-A file in an older format still loads. Run `automata check --write` to save such files in the newest format. It also
-gives every file a `uid`, its lasting name, and leaves files under `public/built/` to the command that made them.
-Commit the changed files. A second run changes nothing.
+Every content file has one standard form, with its fields in a fixed order and its defaults left out, so a changed value
+is a changed line. `automata check` reports a file in another form with the first line that differs. Run
+`automata check --write` to save every file in the standard form and the newest format. It also gives each file a `uid`,
+its lasting name, and leaves files under `public/built/` to the command that made them. Commit the changed files. A
+second run changes nothing. A file with a mistake stays as it is until you fix it.
+
+A baked 3D room remembers the exact bytes of its plan. After `--write` changes a `sectors3D` file, run
+`automata environment build` again.
 
 For a flow state that shows the `new-game-plus` screen, `automata check` reports a missing
 `new-game-plus` destination. Add the event to the state's `on` map with the state that plays.

@@ -7,3 +7,11 @@ packages/*/vendor/
 packages/art/src/pixels/unfake/
 # The shell's compiled words, written by Paraglide's compiler.
 packages/shell/compiled/
+# Content files. `automata check --write` gives each one its standard form, and tests/canonical-files.test.ts holds it.
+packages/**/public/**/*.json
+packages/3d/tests/fixtures/**/*.json
+packages/physics/tests/fixtures/**/*.json
+packages/worlds/tests/fixtures/**/*.json
+packages/shell/tests/fixtures/themes/*.json
+packages/base-3d/figures/*.json
+docs/examples/*.json

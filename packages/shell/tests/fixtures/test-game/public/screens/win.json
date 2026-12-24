@@ -3,8 +3,8 @@
   "id": "win",
   "uid": "uid://b4fr5ni42c1is",
   "kind": "screen",
-  "above": "gameName",
   "title": "win",
+  "above": "gameName",
   "items": [
     {
       "type": "button",

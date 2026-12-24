@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test'
 import { mkdtempSync, mkdirSync, symlinkSync, writeFileSync, rmSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { main } from '../../../../tools/src/commands/registry.ts'
+import { cli } from '../../../../tools/tests/lib/tools.ts'
 import room from '../../fixtures/play-room/room.json' with { type: 'json' }
 import { goals } from '../../fixtures/play-room/game.ts'
 
@@ -43,8 +43,8 @@ async function check(extensions = names, scene = room) {
         extensions,
       }),
     )
-    const lines: string[] = []
-    const status = await main(['check'], { cwd, env: {}, say: (line) => lines.push(line) })
+    const { code: status, said } = await cli(cwd, ['check'])
+    const lines = said.split('\n')
     return { status, text: lines.join('\n') }
   } finally {
     rmSync(cwd, { recursive: true, force: true })

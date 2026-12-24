@@ -5,8 +5,9 @@
   "kind": "sectors3D",
   "seed": 7,
   "start": "yard",
-  "reach": ["hall"],
-  "stations": [{ "id": "entry", "position3D": [2, 1, 2], "lookAt3D": [2, 1, 6], "lens": 35 }],
+  "reach": [
+    "hall"
+  ],
   "sectors": [
     {
       "id": "yard",
@@ -21,7 +22,14 @@
       ],
       "floor": 0,
       "ceiling": 4,
-      "surfaces": { "floor": { "material": "stone" }, "walls": { "material": "brick" } }
+      "surfaces": {
+        "floor": {
+          "material": "stone"
+        },
+        "walls": {
+          "material": "brick"
+        }
+      }
     },
     {
       "id": "hall",
@@ -37,23 +45,45 @@
       "floor": 0,
       "ceiling": 4,
       "surfaces": {
-        "floor": { "material": "wood" },
-        "ceiling": { "material": "wood" },
-        "walls": { "material": "brick" }
+        "floor": {
+          "material": "wood"
+        },
+        "ceiling": {
+          "material": "wood"
+        },
+        "walls": {
+          "material": "brick"
+        }
       }
     }
   ],
   "openings": [
-    { "id": "door", "kind": "door", "from": "yard", "to": "hall", "a2D": [1, 6], "b2D": [3, 6], "height": 2 },
     {
-      "id": "view",
-      "kind": "window",
+      "id": "door",
       "from": "yard",
       "to": "hall",
+      "kind": "door",
+      "a2D": [1, 6],
+      "b2D": [3, 6],
+      "height": 2
+    },
+    {
+      "id": "view",
+      "from": "yard",
+      "to": "hall",
+      "kind": "window",
       "a2D": [4, 6],
       "b2D": [6, 6],
       "sill": 1,
       "height": 2
+    }
+  ],
+  "stations": [
+    {
+      "id": "entry",
+      "position3D": [2, 1, 2],
+      "lookAt3D": [2, 1, 6],
+      "lens": 35
     }
   ]
 }

@@ -4,8 +4,5 @@
   "uid": "uid://1l02kluhh9pmu",
   "kind": "figure3D",
   "model": "automata-girl-body",
-  "surface": "mesh",
-  "rig": { "names": "humanoid" },
-  "clips": [],
-  "bake": { "seed": 1, "count": 20000, "density": { "face": 4, "hands": 3 } }
+  "clips": []
 }

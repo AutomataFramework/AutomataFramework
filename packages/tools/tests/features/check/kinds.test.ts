@@ -53,13 +53,15 @@ test("a mistake in the starter's scene file is named with its file and line", as
     write(dir, 'public/content/yard.json', good.replace(from, to))
     return (await cli(dir, ['check'])).said
   }
+  const line = (part: string) =>
+    'public/content/yard.json, line ' + good.slice(0, good.indexOf(part)).split('\n').length
   expect(await said('260', '"far"')).toBe(
-    'public/content/yard.json, line 8: "x" should be a number, not "far". Write it like 260, with no quotes.',
+    line('260') + ': "x" should be a number, not "far". Write it like 260, with no quotes.',
   )
   expect(await said('coin-2', 'coin')).toBe(
-    'public/content/yard.json, line 9: Two things are called "coin". Give each thing its own id.',
+    line('"coin-2"') + ': Two things are called "coin". Give each thing its own id.',
   )
-  expect(await said('"position2D"', '"position"')).toContain('public/content/yard.json, line 7')
+  expect(await said('"position2D"', '"position"')).toContain(line('"position2D"'))
 })
 
 const testGame = (): string => {

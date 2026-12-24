@@ -6,8 +6,8 @@
   "title": "gameName",
   "items": [
     {
-      "id": "text-1",
       "type": "text",
+      "id": "text-1",
       "words": "howToPlay"
     },
     {
@@ -20,8 +20,8 @@
     {
       "type": "button",
       "id": "settings",
-      "does": "settings",
       "label": "settings",
+      "does": "settings",
       "opens": true
     }
   ]

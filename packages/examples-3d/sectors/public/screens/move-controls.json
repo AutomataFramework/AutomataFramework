@@ -3,12 +3,12 @@
   "id": "move-controls",
   "uid": "uid://58npmqgetvsng",
   "kind": "screen",
-  "layout": "panel",
   "title": "moveButtons",
+  "layout": "panel",
   "items": [
     {
-      "id": "list-1",
       "type": "list",
+      "id": "list-1",
       "from": "touch"
     }
   ]

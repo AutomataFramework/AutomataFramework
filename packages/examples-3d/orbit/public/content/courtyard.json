@@ -63,13 +63,13 @@
   "openings": [
     {
       "id": "screen",
+      "from": "court",
+      "to": "gallery",
       "kind": "partition",
       "a2D": [-8, 3],
       "b2D": [-7, 3],
       "height": 2,
-      "fade": true,
-      "from": "court",
-      "to": "gallery"
+      "fade": true
     }
   ],
   "anatomy": [
@@ -82,15 +82,6 @@
       "id": "trim",
       "kit": "cornice",
       "on": "edge:court/0"
-    }
-  ],
-  "decals": [
-    {
-      "id": "pier-sign",
-      "picture": "waymark",
-      "on": "wall:court-0",
-      "at2D": [3.5, 2.45],
-      "size2D": [2.3, 1.15]
     }
   ],
   "assets": [
@@ -123,26 +114,35 @@
     {
       "id": "crown-0",
       "on": "asset:tree-0",
-      "kind": "canopy",
-      "count": 700,
       "radius": 1.27,
+      "count": 700,
+      "kind": "canopy",
       "target3D": [-1.1, 2.92, -3.4]
     },
     {
       "id": "crown-1",
       "on": "asset:tree-1",
-      "kind": "canopy",
-      "count": 700,
       "radius": 1.27,
+      "count": 700,
+      "kind": "canopy",
       "target3D": [1.2, 2.92, 1.15]
     },
     {
       "id": "crown-2",
       "on": "asset:tree-2",
-      "kind": "canopy",
-      "count": 700,
       "radius": 1.27,
+      "count": 700,
+      "kind": "canopy",
       "target3D": [-5.8, 2.92, -2.6]
+    }
+  ],
+  "decals": [
+    {
+      "id": "pier-sign",
+      "picture": "waymark",
+      "on": "wall:court-0",
+      "at2D": [3.5, 2.45],
+      "size2D": [2.3, 1.15]
     }
   ]
 }

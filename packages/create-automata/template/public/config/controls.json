@@ -8,8 +8,16 @@
       "id": "move",
       "label": "arrows",
       "kind": "stick",
-      "keys": ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"],
-      "pad": ["stick:left", "dpad"]
+      "keys": [
+        "ArrowLeft",
+        "ArrowRight",
+        "ArrowUp",
+        "ArrowDown"
+      ],
+      "pad": [
+        "stick:left",
+        "dpad"
+      ]
     }
   ],
   "players": []

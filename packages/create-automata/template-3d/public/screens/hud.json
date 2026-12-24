@@ -6,11 +6,15 @@
   "items": [
     {
       "id": "text-1",
-      "type": "text",
+      "choices": [
+        "plain",
+        "vintage",
+        "modern"
+      ],
       "shows": "stage.look",
       "label": "style",
       "where": "top-left",
-      "choices": ["plain", "vintage", "modern"],
+      "type": "text",
       "as": "words"
     }
   ]

@@ -16,12 +16,12 @@ function forward(kind: ContentKind | ZodType | undefined, file: Json): Json | un
   return stuckAt === undefined && isObject(newest) ? newest : undefined
 }
 
-const isListed = (row: unknown): row is Listed =>
+export const isListed = (row: unknown): row is Listed =>
   isObject(row) && typeof row.id === 'string' && typeof row.kind === 'string' && typeof row.path === 'string'
-const rowsOf = (list: unknown): unknown[] => (Array.isArray(list) ? list : [])
+export const rowsOf = (list: unknown): unknown[] => (Array.isArray(list) ? list : [])
 
 /** The lines that name a file come first and in one order. A manifest and an asset have fewer of them. */
-function withUid({ format, id, kind, ...rest }: Json, uid: ResourceUID): Json {
+function withUid({ format, id, uid: _uid, kind, ...rest }: Json, uid: ResourceUID): Json {
   return { ...(format !== undefined && { format }), id, uid, ...(kind !== undefined && { kind }), ...rest }
 }
 

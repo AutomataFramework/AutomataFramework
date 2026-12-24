@@ -5,56 +5,14 @@
   "kind": "flow",
   "start": "splash",
   "screens": {
-    "splash": {
-      "screen": "splash",
-      "after": 2800,
+    "accessibility": {
+      "screen": "access",
       "on": {
-        "skip": "menu",
-        "timeout": "menu"
+        "colours": "colours"
       }
     },
-    "menu": {
-      "screen": "menu",
-      "on": {
-        "new-game": "play",
-        "settings": "settings",
-        "continue": "saves"
-      }
-    },
-    "play": {
-      "hud": "hud",
-      "on": {
-        "pause": "pause",
-        "win": "win",
-        "lose": "lose"
-      }
-    },
-    "pause": {
-      "screen": "pause",
-      "on": {
-        "resume": "play",
-        "back": "play",
-        "save": "save",
-        "load": "saves",
-        "settings": "settings",
-        "main-menu": "menu"
-      }
-    },
-    "settings": {
-      "screen": "settings",
-      "on": {
-        "language": "language",
-        "sound": "sound",
-        "controls": "controls",
-        "accessibility": "accessibility"
-      }
-    },
-    "language": {
-      "screen": "language",
-      "on": {}
-    },
-    "sound": {
-      "screen": "sound",
+    "colours": {
+      "screen": "colours",
       "on": {}
     },
     "controls": {
@@ -63,33 +21,28 @@
         "move-controls": "move-controls"
       }
     },
-    "win": {
-      "screen": "win",
-      "on": {
-        "next": "next",
-        "new-game": "play",
-        "credits": "credits",
-        "main-menu": "menu"
-      }
-    },
-    "lose": {
-      "screen": "lose",
-      "on": {
-        "retry": "play",
-        "main-menu": "menu"
-      }
-    },
     "credits": {
       "screen": "credits-screen",
       "on": {}
     },
-    "saves": {
-      "screen": "saves",
+    "language": {
+      "screen": "language",
       "on": {}
     },
-    "save": {
-      "screen": "save",
-      "on": {}
+    "lose": {
+      "screen": "lose",
+      "on": {
+        "main-menu": "menu",
+        "retry": "play"
+      }
+    },
+    "menu": {
+      "screen": "menu",
+      "on": {
+        "continue": "saves",
+        "new-game": "play",
+        "settings": "settings"
+      }
     },
     "move-controls": {
       "screen": "move-controls",
@@ -97,22 +50,69 @@
         "done": "controls"
       }
     },
-    "accessibility": {
-      "screen": "access",
-      "on": {
-        "colours": "colours"
-      }
-    },
     "next": {
       "screen": "next-episode",
       "on": {
-        "next-episode": "play",
-        "main-menu": "menu"
+        "main-menu": "menu",
+        "next-episode": "play"
       }
     },
-    "colours": {
-      "screen": "colours",
+    "pause": {
+      "screen": "pause",
+      "on": {
+        "back": "play",
+        "load": "saves",
+        "main-menu": "menu",
+        "resume": "play",
+        "save": "save",
+        "settings": "settings"
+      }
+    },
+    "play": {
+      "hud": "hud",
+      "on": {
+        "lose": "lose",
+        "pause": "pause",
+        "win": "win"
+      }
+    },
+    "save": {
+      "screen": "save",
       "on": {}
+    },
+    "saves": {
+      "screen": "saves",
+      "on": {}
+    },
+    "settings": {
+      "screen": "settings",
+      "on": {
+        "accessibility": "accessibility",
+        "controls": "controls",
+        "language": "language",
+        "sound": "sound"
+      }
+    },
+    "sound": {
+      "screen": "sound",
+      "on": {}
+    },
+    "splash": {
+      "screen": "splash",
+      "after": 2800,
+      "on": {
+        "skip": "menu",
+        "timeout": "menu"
+      }
+    },
+    "win": {
+      "screen": "win",
+      "on": {
+        "credits": "credits",
+        "main-menu": "menu",
+        "new-game": "play",
+        "next": "next"
+      }
     }
   }
 }

@@ -6,38 +6,60 @@
   "items": [
     {
       "id": "text-1",
-      "type": "text",
+      "choices": [
+        "mesh",
+        "meshEdges",
+        "meshCrt",
+        "meshEdgesCrt",
+        "splat",
+        "splatEdges",
+        "splatCrt",
+        "splatEdgesCrt"
+      ],
       "shows": "stage.surface",
       "label": "surface",
       "where": "top-left",
-      "choices": ["mesh", "meshEdges", "meshCrt", "meshEdgesCrt", "splat", "splatEdges", "splatCrt", "splatEdgesCrt"],
+      "type": "text",
       "as": "words"
     },
     {
       "id": "text-2",
-      "type": "text",
+      "choices": [
+        "plain",
+        "vintage",
+        "modern"
+      ],
       "shows": "stage.look",
       "label": "style",
       "where": "top-left",
-      "choices": ["plain", "vintage", "modern"],
+      "type": "text",
       "as": "words"
     },
     {
       "id": "text-3",
-      "type": "text",
+      "choices": [
+        "day",
+        "dusk",
+        "night",
+        "rain",
+        "fog"
+      ],
       "shows": "stage.sky",
       "label": "statusLabel",
       "where": "top-left",
-      "choices": ["day", "dusk", "night", "rain", "fog"],
+      "type": "text",
       "as": "words"
     },
     {
       "id": "text-4",
-      "type": "text",
+      "choices": [
+        "source",
+        "palette"
+      ],
       "shows": "stage.textures",
       "label": "textures",
       "where": "top-left",
-      "choices": ["source", "palette"],
+      "type": "text",
       "as": "words"
     }
   ]

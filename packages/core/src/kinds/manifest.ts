@@ -12,18 +12,22 @@ const kindName = z
 const file = z.string().min(1)
 const pixels = z.number().int().positive()
 
+const look3D = { schema: z.string().min(1), note: { label: '3D look' } }
+/** Which ways a screen of another shape shows more of the world: `both` when left out; `none` keeps one screen. */
+const grows = { schema: z.enum(['both', 'wider', 'taller', 'none']), note: { label: 'Grows' } }
+/** Which ways a touch device may be held. */
+const orientations = { schema: z.enum(['landscape', 'portrait', 'both']), note: { label: 'Ways to hold' } }
+/** Whether the game asks to enter full screen before play. */
+const fullscreen = { schema: z.enum(['required', 'optional']), note: { label: 'Full screen' } }
 /** The settings that a tag in `overrides` may replace. */
 const settings = {
   name: field(z.string().min(1), { label: 'Name' }),
   /** The part of the world always seen, whole on every screen, in the game's own pixels. */
   size: field(z.tuple([pixels, pixels]), { label: 'Size', unit: 'pixel', control: 'vector2D' }),
-  look3D: field(z.string().min(1), { label: '3D look' }),
-  /** Which ways a screen of another shape shows more of the world: `both` when left out; `none` keeps one screen. */
-  grows: field(z.enum(['both', 'wider', 'taller', 'none']), { label: 'Grows' }),
-  /** Which ways a touch device may be held. */
-  orientations: field(z.enum(['landscape', 'portrait', 'both']), { label: 'Ways to hold' }),
-  /** Whether the game asks to enter full screen before play. */
-  fullscreen: field(z.enum(['required', 'optional']), { label: 'Full screen' }),
+  look3D: field(look3D.schema, look3D.note),
+  grows: field(grows.schema, grows.note),
+  orientations: field(orientations.schema, orientations.note),
+  fullscreen: field(fullscreen.schema, fullscreen.note),
   languages: field(z.array(z.string().min(2)).min(1), { label: 'Languages' }),
   start: field(z.enum(['menu', 'play']), { label: 'Starts with' }),
 }
@@ -35,10 +39,10 @@ const { kind: _kind, ...lines } = envelope('manifest', 2, id)
 const manifestSchema = z.object({
   ...lines,
   ...settings,
-  look3D: settings.look3D.optional(),
-  grows: settings.grows.optional(),
-  orientations: settings.orientations.default('both'),
-  fullscreen: settings.fullscreen.default('optional'),
+  look3D: field(look3D.schema.optional(), look3D.note),
+  grows: field(grows.schema.optional(), grows.note),
+  orientations: field(orientations.schema.optional(), orientations.note),
+  fullscreen: field(fullscreen.schema.optional(), fullscreen.note),
   /** A tag, such as `mobile`, and the settings that replace the ones above while it holds. */
   overrides: z.record(z.string().min(1), override).optional(),
   /** A language, and the way it is written. A language with no entry is `ltr`. */
@@ -86,9 +90,13 @@ const manifestSchema = z.object({
     }),
   ),
 })
+type ReadManifest = z.output<typeof manifestSchema>
+/** What a game that leaves these out gets. They are no schema defaults: one that is written asks for Home Screen files. */
+const screen = Object.freeze({ orientations: 'both', fullscreen: 'optional' } as const)
 // Games may leave the screen settings out. A loaded game always has both values.
 export type Manifest = z.input<typeof manifestSchema>
-export type LoadedManifest = z.output<typeof manifestSchema>
+export type LoadedManifest = ReadManifest & Required<Pick<ReadManifest, keyof typeof screen>>
+export const loadedManifest = (manifest: ReadManifest): LoadedManifest => ({ ...screen, ...manifest })
 
 type KindRow = { kind: string; path: string }
 /** Format 1 listed the game's own kinds. A list that names one twice stays a list, and `explain` says so. */

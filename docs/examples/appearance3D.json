@@ -106,15 +106,24 @@
       "seams": [
         {
           "id": "side-left",
-          "join": ["front.u1", "back.u0"]
+          "join": [
+            "front.u1",
+            "back.u0"
+          ]
         },
         {
           "id": "side-right",
-          "join": ["back.u1", "front.u0"]
+          "join": [
+            "back.u1",
+            "front.u0"
+          ]
         },
         {
           "id": "underarm",
-          "join": ["sleeve.u0", "sleeve.u1"],
+          "join": [
+            "sleeve.u0",
+            "sleeve.u1"
+          ],
           "trim": true
         }
       ]

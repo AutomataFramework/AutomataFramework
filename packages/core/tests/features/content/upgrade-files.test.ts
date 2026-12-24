@@ -80,6 +80,8 @@ test('a uid that is there stays, in the file or in its row, and a new one never 
   const changed = upgradeFiles(kept, coreKinds)
   expect(changed['content/gates.json']).toMatchObject({ uid: taken })
   expect(changed['content/one.json']).toMatchObject({ uid: newUid(new Set([taken]), 'level', 'one') })
+  const wrong = { ...files, 'content/one.json': { format: 1, id: 'one', uid: 7, kind: 'level' } }
+  expect(upgradeFiles(wrong, coreKinds)['content/one.json']).toMatchObject({ uid: taken })
   const named = { ...manifest.content[1]!, uid: 'uid://0000000000001' }
   const listed = { ...files, 'automata.json': { ...manifest, content: [named] } }
   expect(upgradeFiles(listed, coreKinds)['content/one.json']).toMatchObject({ uid: 'uid://0000000000001' })

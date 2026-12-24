@@ -4,18 +4,11 @@
   "uid": "uid://4aqu45dcu45pe",
   "name": "Material gallery",
   "size": [640, 360],
-  "languages": ["en"],
-  "start": "menu",
   "look3D": "modern",
-  "assets": [
-    {
-      "id": "watchman-body",
-      "uid": "uid://8flkiqbvgrria",
-      "kind": "model3D",
-      "role": "figure",
-      "path": "built/watchman.glb"
-    }
+  "languages": [
+    "en"
   ],
+  "start": "menu",
   "content": [
     {
       "id": "hall",
@@ -76,6 +69,15 @@
       "uid": "uid://a7jjj9u6k185v",
       "kind": "screen",
       "path": "screens/settings.json"
+    }
+  ],
+  "assets": [
+    {
+      "id": "watchman-body",
+      "uid": "uid://8flkiqbvgrria",
+      "kind": "model3D",
+      "role": "figure",
+      "path": "built/watchman.glb"
     }
   ]
 }

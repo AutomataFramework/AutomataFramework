@@ -799,6 +799,11 @@ For tests that assemble a title at runtime, the table shows the title expression
 | A content file in an older format is read forward and stays as it is on disk | `packages/core/tests/features/content/formats.test.ts` | "an older format is read forward one step at a time, and the newest one is read as it is" |
 | A content file from a newer version is refused with its line and what to do | `packages/core/tests/features/content/formats.test.ts` | "a newer format is refused on its own line before anything else is said" |
 | Save a game's older files in the newest formats, with the same bytes on every machine | `packages/tools/tests/features/check/write.test.ts` | "check --write saves older files in the newest format, the same way twice, and then has nothing to save" |
+| Report a content file that is not in the standard form, on its first line that differs | `packages/tools/tests/features/check/write.test.ts` | "check names the first line that is not in the standard form, and --write saves only that file" |
+| Change one value and see one changed line | `packages/tools/tests/features/check/write.test.ts` | "one changed field is one changed line, and Windows line ends from Git are not a change" |
+| Keep a game's play and content hash when its files are saved in the standard form | `tests/content-parity.test.ts` | "%s keeps its bytes, its content hash and its play when its files are saved" |
+| Read and write a file of any kind twice with the same bytes | `tests/canonical-files.test.ts` | "a %s file that is read and written twice keeps its bytes and its hash" |
+| Never change a default that saved files leave out | `tests/canonical-files.test.ts` | "a default never changes by accident, because every file that leaves it out would change with it" |
 | Keep a broken file as it is while the rest of a game is upgraded | `packages/tools/tests/features/check/write.test.ts` | "check --write leaves a file with a mistake as it is, and the check names it" |
 | Give each file one lasting name, in the file and in the manifest | `packages/core/tests/features/content/upgrade-files.test.ts` | "an upgrade writes the newest formats, and one uid in each file and in its row" |
 | Load an older file whose lists had no ids | `tests/content-upgrades.test.ts` | "a format 1 ${name} file gives an id to each record of its lists" |

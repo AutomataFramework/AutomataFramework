@@ -7,7 +7,7 @@ import { chromium } from 'playwright-core'
 import * as resolver from '../../../src/lib/beside.ts'
 import { scenesFor } from '../../../src/check-models/models.ts'
 import { loadCommands } from '../../../src/index.ts'
-import { cli, mcp, toolNames, templateGame } from '../../lib/tools.ts'
+import { asWritten, cli, mcp, toolNames, templateGame } from '../../lib/tools.ts'
 import { withoutScene } from '../../lib/own-content.ts'
 
 const roots: string[] = []
@@ -249,12 +249,13 @@ test('RST-21 environment build repairs missing, stale and edited files through C
   listing.content.push({ kind: 'sectors3D', id: 'yard', path: 'content/yard.json' })
   writeFileSync(manifest, JSON.stringify(listing))
   const plan = join(cwd, 'public/content/yard.json')
-  const source = readFileSync(join(import.meta.dirname, '../../../../../docs/examples/sectors3D.json'), 'utf8')
-  writeFileSync(plan, source)
+  cpSync(join(import.meta.dirname, '../../../../../docs/examples/sectors3D.json'), plan)
   expect((await cli(cwd, ['check'])).said).toContain('Add @automataframework/build-3d beside the game.')
   const modules = join(cwd, 'node_modules/@automataframework')
   mkdirSync(modules, { recursive: true })
   symlinkSync(join(import.meta.dirname, '../../../../build-3d'), join(modules, 'build-3d'), 'junction')
+  // The bake remembers the bytes of the plan, so the plan gets its standard form before the bake.
+  await asWritten(cwd, ['check', '--write'])
   const folder = join(cwd, 'public/built/yard')
   async function fails(reason: string) {
     const result = await cli(cwd, ['check'])
@@ -270,7 +271,7 @@ test('RST-21 environment build repairs missing, stale and edited files through C
   rmSync(join(folder, 'shell.glb'))
   await fails('shell.glb is missing')
   expect((await mcp(cwd, 'environment_build', { id: 'yard' })).error).toBe(false)
-  writeFileSync(plan, source + '\n')
+  writeFileSync(plan, readFileSync(plan, 'utf8').replace('"seed": 7', '"seed": 8'))
   await fails('manifest.json was baked from an older public/content/yard.json')
   expect((await cli(cwd, ['environment', 'build'])).code).toBe(0)
   async function damage(file: string) {

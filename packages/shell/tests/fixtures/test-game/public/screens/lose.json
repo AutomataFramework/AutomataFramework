@@ -3,8 +3,8 @@
   "id": "lose",
   "uid": "uid://f8q72kumvlf8b",
   "kind": "screen",
-  "above": "gameName",
   "title": "lose",
+  "above": "gameName",
   "items": [
     {
       "type": "button",

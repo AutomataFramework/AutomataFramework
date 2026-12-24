@@ -42,12 +42,7 @@ test('F-2 format 2 names own kinds in a map, and takes targets, overrides, direc
     direction: { ar: 'rtl' },
     content: [{ id: 'one', uid: 'uid://4fhlc8ardjo9a', kind: 'level', path: 'content/one.json' }],
   }
-  expect(contentValue(coreKinds.manifest, file)).toEqual({
-    ...file,
-    extensions: [],
-    orientations: 'both',
-    fullscreen: 'optional',
-  } as never)
+  expect(contentValue(coreKinds.manifest, file)).toEqual({ ...file, extensions: [] } as never)
   expect(problems({ extensionTargets: { web: { talk: 'keep' } } })).toHaveLength(1)
   expect(problems({ direction: { ar: 'left' } })).toHaveLength(1)
   for (const key of ['content', 'assets', 'extensions', 'kinds', 'overrides', 'id', 'format'])

@@ -1,0 +1,177 @@
+// Every example and starter, played with no browser and no pictures.
+import { afterAll, beforeAll, mock } from 'bun:test'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import {
+  type Extension,
+  type Game,
+  type GameDefinition,
+  type LoadOptions,
+  type Renderer,
+  createSimulationHost,
+  engineFor,
+  gameFromPlan,
+  loadGame,
+} from '@automataframework/core'
+import { giveFigures3D, loadFigures3D } from '@automataframework/3d/scene'
+import * as vintage from '@automataframework/3d/vintage'
+import { bakeModel3D } from '../../packages/3d/src/bake.ts'
+import { buildEnvironment3D, coarseBakeProfile3D } from '../../packages/build-3d/src/index.ts'
+import { authorGame3D } from '../../packages/characters-3d/src/authoring/commands.ts'
+import { makeAssets } from '../../packages/sample-3d/make-assets.ts'
+import { coreText } from '../../packages/tools/src/check-models/models.ts'
+import { prepareCrate } from '../../scripts/environment-examples.ts'
+
+const packages = join(import.meta.dir, '../../packages')
+// Inside the repo, so that a starter that was copied here still finds the packages.
+const cache = join(packages, '../node_modules/.cache')
+mkdirSync(cache, { recursive: true })
+const built = mkdtempSync(join(cache, 'headless-games-'))
+afterAll(() => rmSync(built, { recursive: true, force: true }))
+
+type Manifest = Parameters<typeof loadFigures3D>[0]
+type Tools = { name: string; openRenderer?(renderer: unknown): Promise<void> | void }
+let started: { game: GameDefinition<unknown>; extensions: readonly Extension[] } | undefined
+/** Where the game that is starting finds its files, first match first. */
+let folders: string[] = []
+
+function find(path: string) {
+  const folder = folders.find((each) => existsSync(join(each, path)))
+  if (!folder) throw Error('No game file is called ' + path)
+  return readFileSync(join(folder, path))
+}
+const read = async (path: string) => new Uint8Array(find(path))
+const readAsset = async (path: string) => new Response(find(path))
+
+mock.module('@automataframework/shell', () => ({
+  readAsset,
+  startGame(game: GameDefinition<unknown>, options: { extensions?: readonly Extension[] } = {}) {
+    started = { game, extensions: options.extensions ?? [] }
+  },
+}))
+
+// Two examples open a second renderer for their pictures, and steer a look that only a renderer makes ready.
+const { vintageLook3D } = vintage
+const steered: Pick<NonNullable<Parameters<typeof vintageLook3D>[0]>, 'ready'> = {}
+mock.module('@automataframework/3d/vintage', () => ({
+  ...vintage,
+  vintageInspection3D: async () => ({}),
+  vintageLook3D(settings: Parameters<typeof vintageLook3D>[0]) {
+    steered.ready = settings?.ready ?? (() => {})
+    return vintageLook3D(settings)
+  },
+}))
+
+// The examples read the size of the page and draw one decal. Nothing here looks at a picture.
+Object.assign(globalThis, {
+  location: { search: '' },
+  innerWidth: 1280,
+  innerHeight: 720,
+  document: { createElement: () => ({}) },
+  createImageBitmap: async () => ({ width: 1, height: 1, close() {} }),
+  OffscreenCanvas: class {
+    getContext = () => ({ drawImage() {}, setTransform() {}, getImageData: () => ({ data: new Uint8ClampedArray(4) }) })
+  },
+})
+
+/** The examples ask their stage which look is on. This one always shows the plain look. */
+const stage = {
+  looks: { current: () => 'plain' },
+  look: () => ({}),
+  look3D: () => ({ mood: 'day' }),
+  canvas: { width: 1280, height: 720 },
+  quality3D: () => 1,
+  rendererName3D: () => 'none',
+}
+
+export const games = [
+  ...readdirSync(join(packages, 'examples-3d'), { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && entry.name !== 'node_modules')
+    .map(({ name }) => 'examples-3d/' + name),
+  'sample-3d',
+  'create-automata/template',
+  'create-automata/template-3d',
+]
+
+const starter = (game: string) => game.startsWith('create-automata/')
+
+/** A copy with no built files, so no other test that builds the same example meets half a file. */
+function copy(game: string, to = join(built, game)) {
+  for (const folder of ['public', ...(starter(game) ? ['src'] : [])])
+    cpSync(join(packages, game, folder), join(to, folder), {
+      recursive: true,
+      filter: (path) => !/[\\/]public[\\/]built$/.test(path),
+    })
+  return to
+}
+
+const prepared = new Set<string>()
+/** Copies a game and bakes what it needs, once. The answer is its `public` folder. */
+function prepare(game: string) {
+  const folder = join(built, game, 'public')
+  if (prepared.has(game)) return folder
+  prepared.add(game)
+  const cwd = copy(game)
+  if (game === 'sample-3d') makeAssets(join(cwd, 'public'), bakeModel3D)
+  const list = join(cwd, 'public/automata.json')
+  writeFileSync(list, readFileSync(list, 'utf8').replace('__ID__', 'starter').replace('__TITLE__', 'Starter'))
+  const { content }: Manifest = JSON.parse(readFileSync(list, 'utf8'))
+  if (!content.some(({ kind }) => String(kind) === 'sectors3D')) return folder
+  const result = buildEnvironment3D(cwd, undefined, coarseBakeProfile3D)
+  if (!result.ok) throw Error(result.problems[0]!.message)
+  return folder
+}
+
+const pair = join(built, 'pair')
+const crate = join(built, 'crate/built')
+beforeAll(() => {
+  copy('examples-3d/figure', pair)
+  const authored = authorGame3D({ cwd: pair, say() {} })
+  if (!authored.ok) throw Error(authored.problems[0]!.message)
+  for (const name of ['watchman', 'keeper']) {
+    const figure = JSON.parse(readFileSync(join(pair, `public/built/${name}.json`), 'utf8'))
+    writeFileSync(
+      join(pair, `public/built/${name}-splat.json`),
+      JSON.stringify({ ...figure, id: figure.id + '-splat', surface: 'splat' }),
+    )
+  }
+  prepareCrate(crate)
+}, 60_000)
+
+/** Prepares and starts a game. `change` may put other text in place of one of its content files. */
+export async function openGame(name: string, change: (path: string, text: string) => string = (_path, text) => text) {
+  const folder = prepare(name)
+  folders = [
+    folder,
+    join(pair, 'public'),
+    join(crate, 'public'),
+    join(crate, '..'),
+    join(packages, 'base-3d'),
+    join(packages, 'examples-3d/looks/public'),
+  ]
+  started = undefined
+  // A game keeps its own state in its module, so each start gets a fresh one.
+  await import(join(starter(name) ? built : packages, name, 'src/main.ts') + '?' + crypto.randomUUID())
+  const { game: definition, extensions } = started!
+  const { plan } = await engineFor(definition).build({ content: null, read })
+  const host = createSimulationHost()
+  host.plan = plan
+  const kinds: NonNullable<LoadOptions['kinds']> = Object.assign(
+    Object.fromEntries(plan.kinds),
+    ...extensions.map((extension) => extension.kinds),
+  )
+  const readText = async (path: string) => coreText(path, change(path, find(path).toString()))
+  const loaded = await loadGame(readText, host, { extensions, kinds })
+  if (!loaded.ok) throw Error(JSON.stringify(loaded.problems))
+  const { manifest } = loaded.value
+  const figures = await loadFigures3D(manifest, read)
+  if (!figures.ok) throw Error(JSON.stringify(figures.problems))
+  giveFigures3D(figures.value, host)
+  steered.ready?.({ update() {} } as unknown as vintage.VintageControls3D)
+  const tools = (definition.modules as readonly Tools[] | undefined)?.find((module) => module.name === 'gallery tools')
+  await tools?.openRenderer?.({ shared: () => stage, manifest, read: readAsset } satisfies Partial<
+    Record<keyof Renderer, unknown>
+  >)
+  const game: Game<unknown> = gameFromPlan(definition, plan)
+  return { game, host, manifest, folder }
+}

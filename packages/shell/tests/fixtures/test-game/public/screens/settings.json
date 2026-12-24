@@ -37,11 +37,11 @@
     },
     {
       "type": "switch",
+      "padLabel": "rumble",
       "id": "buzz",
       "label": "buzz",
       "setting": "buzz",
-      "when": "can-buzz",
-      "padLabel": "rumble"
+      "when": "can-buzz"
     },
     {
       "type": "slider",

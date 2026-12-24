@@ -3,8 +3,8 @@
   "id": "access",
   "uid": "uid://0b2cr2rvvk9us",
   "kind": "screen",
-  "above": "settings",
   "title": "accessibility",
+  "above": "settings",
   "back": true,
   "items": [
     {
@@ -13,8 +13,8 @@
       "label": "quickHelp",
       "items": [
         {
-          "id": "list-1",
           "type": "list",
+          "id": "list-1",
           "from": "presets"
         }
       ]
@@ -29,14 +29,22 @@
           "id": "text-size",
           "label": "textSize",
           "setting": "textSize",
-          "levels": ["textNormal", "textBig", "textBigger"]
+          "levels": [
+            "textNormal",
+            "textBig",
+            "textBigger"
+          ]
         },
         {
           "type": "steps",
           "id": "contrast",
           "label": "contrast",
           "setting": "contrast",
-          "levels": ["contrastNormal", "contrastMore", "contrastMost"]
+          "levels": [
+            "contrastNormal",
+            "contrastMore",
+            "contrastMost"
+          ]
         },
         {
           "type": "button",
@@ -93,18 +101,26 @@
           "id": "subtitle-size",
           "label": "subtitleSize",
           "setting": "subtitleSize",
-          "levels": ["sizeSmall", "textNormal", "sizeBig"]
+          "levels": [
+            "sizeSmall",
+            "textNormal",
+            "sizeBig"
+          ]
         },
         {
           "type": "steps",
           "id": "subtitle-background",
           "label": "subtitleBackground",
           "setting": "subtitleBackground",
-          "levels": ["subtitleBackgroundNone", "subtitleBackgroundDim", "subtitleBackgroundSolid"]
+          "levels": [
+            "subtitleBackgroundNone",
+            "subtitleBackgroundDim",
+            "subtitleBackgroundSolid"
+          ]
         },
         {
-          "id": "list-8",
           "type": "list",
+          "id": "list-8",
           "from": "subtitles"
         },
         {
@@ -125,7 +141,11 @@
           "id": "motion",
           "label": "motion",
           "setting": "motion",
-          "levels": ["motionNormal", "motionLess", "motionNone"]
+          "levels": [
+            "motionNormal",
+            "motionLess",
+            "motionNone"
+          ]
         },
         {
           "type": "slider",

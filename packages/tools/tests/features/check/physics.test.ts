@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test'
 import { mkdtempSync, mkdirSync, symlinkSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { main } from '../../../src/commands/registry.ts'
+import { cli } from '../../lib/tools.ts'
 
 const sphere = { shape: 'sphere', radius: 1 }
 const cases: [string, unknown[], string, string][] = [
@@ -57,8 +57,8 @@ for (const [name, shapes, field, fix] of cases)
             }
       const text = JSON.stringify({ format: 1, id: 'room', kind: 'scene3D', objects: [object] }, null, 2)
       writeFileSync(join(folder, 'content/room.json'), text)
-      const lines: string[] = []
-      const status = await main(['check'], { cwd, env: {}, say: (line) => lines.push(line) })
+      const { code: status, said } = await cli(cwd, ['check'])
+      const lines = said.split('\n')
       expect(status, lines.join('\n')).toBe(field ? 1 : 0)
       if (misplaced) {
         expect(lines).toHaveLength(1)
@@ -106,17 +106,16 @@ test('PHY-33 movement defaults agree in code and JSON and check names the unknow
         assets: [],
       }),
     )
-    const lines: string[] = []
-    const check = () => main(['check'], { cwd, env: {}, say: (line) => lines.push(line) })
     writeFileSync(join(folder, path), json)
-    expect(await check(), lines.join('\n')).toBe(0)
-    lines.length = 0
+    const { code, said } = await cli(cwd, ['check'])
+    expect(code, said).toBe(0)
     const bad = json.replace('rayRing', 'rayRings')
     writeFileSync(join(folder, path), bad)
-    expect(await check()).toBe(1)
+    const result = await cli(cwd, ['check'])
+    expect(result.code).toBe(1)
     const line = bad.split('\n').findIndex((row) => row.includes('rayRings')) + 1
-    expect(lines[0]).toContain('public/config/movement.json, line ' + line + ':')
-    expect(lines[0]).toContain('rayRings')
+    expect(result.said).toContain('public/config/movement.json, line ' + line + ':')
+    expect(result.said).toContain('rayRings')
   } finally {
     rmSync(cwd, { recursive: true, force: true })
   }

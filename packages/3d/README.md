@@ -66,7 +66,7 @@ The [starter](../create-automata/template-3d/src/game.ts) loads the room and its
 
 A format 2 file with `kind: "scene3D"` lists objects by ID. Each collision shape in a `body3D` has an ID too. An object can name a parent, a model and a surface. Choose `mesh` for triangles or `splat` for splats. Both share the stage's depth and owner targets.
 
-Import `scene3D` and `resolveScene3D` from `@automataframework/3d/scene`. Call `resolveScene3D(scene3D(data))` to expand prefabs and compute world transforms. Pass the resolved scene to `drawScene3D` during drawing. Use `writeScene3D` to save the source scene with its overrides.
+Import `scene3D` and `resolveScene3D` from `@automataframework/3d/scene`. Call `resolveScene3D(scene3D(data))` to expand prefabs and compute world transforms. Pass the resolved scene to `drawScene3D` during drawing. Use `writeScene3D` to save the source scene with its overrides, in the standard form of a content file. If the scene has components, pass your own kind from `sceneKind3D` as the second value.
 
 In a running game, pass `module3D({ scene: 'yard' })`. Then import `scene3D`, `placeOf3D` and `changeObject3D` from
 `@automataframework/3d`. `placeOf3D(simulation.content(scene3D, 'yard'), 'coin')` returns where the file puts a thing.

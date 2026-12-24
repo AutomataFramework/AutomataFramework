@@ -8,7 +8,7 @@ import { readContent } from '../content-set/read.ts'
 import { type ContentSet, type DeepReadonly, type Snapshot, snapshotOf, swapContent } from '../content-set/snapshot.ts'
 import { type Extension, type LinkCheck, extensionProblems, kindsOf, type Path } from '../kinds/extensions.ts'
 import { parseJson } from '../kinds/locate.ts'
-import { type LoadedManifest, envelopeSchema, manifestKind } from '../kinds/manifest.ts'
+import { type LoadedManifest, envelopeSchema, loadedManifest, manifestKind } from '../kinds/manifest.ts'
 import { atLine, problem } from '../kinds/problems.ts'
 import { notReadable, sayAll } from '../kinds/say.ts'
 
@@ -147,7 +147,7 @@ async function readManifest(read: Read): Promise<Result<ReadManifest>> {
     if (!Array.isArray(kinds)) return lineOf(['kinds', name])
     return lineOf(['kinds', kinds.findIndex((row) => row.kind === name), field])
   }
-  return ok({ manifest: checked.value, lineOf, kindLine })
+  return ok({ manifest: loadedManifest(checked.value), lineOf, kindLine })
 }
 
 /** The mistakes in `automata.json`'s list that no file needs to be read to see. */

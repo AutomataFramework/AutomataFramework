@@ -1,0 +1,49 @@
+// One valid file for each kind that no game of the repository uses.
+const position2D = { x: 8, y: 0 }
+const icon = 'coin'
+const samples = {
+  messages: { play: 'Play', coins: [{ match: { 'count=one': 'One coin', 'count=other': '{count} coins' } }] },
+  online: { sameBrowser: true, server: 'wss://example.org' },
+  look3D: { preset: 'modern', bloom: false, mood: 'dusk' },
+  select: {
+    tabs: [
+      { items: 'pack', type: 'inventory', id: 'pack' },
+      { type: 'stats', id: 'stats', stats: 'counts', label: 'stats' },
+    ],
+    wheel: { items: 'pack', play: 'slow', speed: 50 },
+  },
+  goals: {
+    goals: [
+      { words: 'reach', id: 'reach', optional: false },
+      { id: 'leave', words: 'leave', needs: ['reach'] },
+    ],
+  },
+  items: {
+    kinds: [{ label: 'tools', id: 'tool' }],
+    items: [{ id: 'axe', name: 'axe', icon, kind: 'tool', stack: 1, use: { spends: true } }],
+  },
+  skills: { points: 'points', nodes: [{ id: 'run', name: 'run', icon, cost: 1, at: { row: 0, column: 0 } }] },
+  stats: { counts: [{ label: 'coins', id: 'coins', item: 'coin' }], achievements: [{ name: 'first', id: 'first' }] },
+  found: { groups: [{ id: 'notes', label: 'notes' }], things: [{ id: 'one', group: 'notes', name: 'one', icon }] },
+  tips: { tips: [{ words: 'talk', id: 'talk', action: 'use' }] },
+  difficulty: {
+    default: 'easy',
+    levels: [
+      { name: 'easy', id: 'easy' },
+      { id: 'hard', name: 'hard' },
+    ],
+  },
+  places: {
+    doors: [{ id: 'east', to: 'hall', arrive: 'west', position2D }],
+    checkpoints: [{ position2D, id: 'start' }],
+    signs: [{ id: 'sign', words: 'hello', repeat: 'always', position2D }],
+  },
+}
+
+/** A valid file of a kind, by the kind's name. */
+export const contentSamples: Readonly<Record<string, unknown>> = Object.fromEntries(
+  Object.entries(samples).map(([kind, file]) => [
+    kind,
+    kind === 'messages' ? file : { ...file, kind, id: 'one', format: 1 },
+  ]),
+)

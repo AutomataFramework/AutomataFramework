@@ -4,25 +4,11 @@
   "uid": "uid://agiaftnmtad8l",
   "name": "Figures",
   "size": [288, 288],
-  "languages": ["en"],
-  "start": "menu",
   "look3D": "plain",
-  "assets": [
-    {
-      "id": "watchman-body",
-      "uid": "uid://8flkiqbvgrria",
-      "kind": "model3D",
-      "role": "figure",
-      "path": "built/watchman.glb"
-    },
-    {
-      "id": "keeper-body",
-      "uid": "uid://605g55rqpvbrn",
-      "kind": "model3D",
-      "role": "figure",
-      "path": "built/keeper.glb"
-    }
+  "languages": [
+    "en"
   ],
+  "start": "menu",
   "content": [
     {
       "id": "watchman",
@@ -89,6 +75,22 @@
       "uid": "uid://a7jjj9u6k185v",
       "kind": "screen",
       "path": "screens/settings.json"
+    }
+  ],
+  "assets": [
+    {
+      "id": "watchman-body",
+      "uid": "uid://8flkiqbvgrria",
+      "kind": "model3D",
+      "role": "figure",
+      "path": "built/watchman.glb"
+    },
+    {
+      "id": "keeper-body",
+      "uid": "uid://605g55rqpvbrn",
+      "kind": "model3D",
+      "role": "figure",
+      "path": "built/keeper.glb"
     }
   ]
 }

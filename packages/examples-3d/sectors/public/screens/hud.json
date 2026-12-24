@@ -6,15 +6,17 @@
   "items": [
     {
       "id": "text-1",
-      "type": "text",
+      "gaps": {
+        "details": "stage.details"
+      },
+      "choices": [
+        "viewStatus"
+      ],
       "shows": "stage.status",
       "label": "statusLabel",
       "where": "top-left",
-      "as": "words",
-      "choices": ["viewStatus"],
-      "gaps": {
-        "details": "stage.details"
-      }
+      "type": "text",
+      "as": "words"
     }
   ]
 }

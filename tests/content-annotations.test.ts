@@ -2,45 +2,10 @@
 import { expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { parseSync, Visitor } from 'rolldown/utils'
-import { type ContentKind, type FieldMeta, firstUid } from '@automataframework/core'
+import { firstUid } from '@automataframework/core'
 import { fieldMetaSchema, fieldKey } from '../packages/core/src/fields/field.ts'
-import { contentKinds } from './lib/content-kinds.ts'
+import { type Place, type Schema, all, definitionOf, formsOf, schemas, whole } from './lib/schema-places.ts'
 
-type Schema = ContentKind['schema']
-const schemas = Object.entries(contentKinds).map(
-  ([name, kind]) => [name, 'safeParse' in kind ? kind : kind.schema] as const,
-)
-type Definition = {
-  type: string
-  shape?: Record<string, Schema>
-  options?: Schema[]
-  items?: Schema[]
-} & Partial<Record<'element' | 'valueType' | 'innerType' | 'in' | 'out' | 'left' | 'right', Schema>>
-/** One schema in a kind, and the note that holds there: its own, or that of the nearest schema around it. */
-type Place = { path: string; schema: Schema; note: FieldMeta | undefined }
-
-const definitionOf = (schema: Schema) => schema.def as unknown as Definition
-/** Schemas at the same place in the file: what a wrapper holds, and each form of a union. */
-const formsOf = ({ options = [], innerType, in: input, out, left, right }: Definition) =>
-  [...options, innerType, input, out, left, right].filter((inner) => inner !== undefined)
-/** Controls that edit a whole object or list, so its parts need no notes of their own. One text may be a list of cases. */
-const whole = new Set(['words', 'vector2D', 'vector3D', 'rotation3D', 'curve', 'path2D', 'path3D', 'polygon2D'])
-
-function* places(schema: Schema, path: string, around?: FieldMeta, above: Schema[] = []): Generator<Place> {
-  if (above.includes(schema)) return
-  const inside = [...above, schema]
-  const note = (schema.meta()?.[fieldKey] as FieldMeta | undefined) ?? around
-  yield { path, schema, note }
-  const definition = definitionOf(schema)
-  const kept = note && whole.has(note.control ?? '') ? note : undefined
-  for (const [name, inner] of Object.entries(definition.shape ?? {}))
-    yield* places(inner, path + '.' + name, kept, inside)
-  for (const inner of formsOf(definition)) yield* places(inner, path, note, inside)
-  for (const inner of definition.items ?? []) yield* places(inner, path, note, inside)
-  for (const inner of [definition.element, definition.valueType])
-    if (inner) yield* places(inner, path + '[]', note, inside)
-}
-const all = schemas.flatMap(([name, schema]) => [...places(schema, name)])
 const pathsOf = (found: Place[]) => [...new Set(found.map(({ path }) => path))]
 const typed = (...types: string[]) => all.filter(({ schema }) => types.includes(schema.def.type))
 

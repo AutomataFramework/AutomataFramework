@@ -3,8 +3,8 @@
   "id": "sound",
   "uid": "uid://4ocoo8chj9k7h",
   "kind": "screen",
-  "above": "settings",
   "title": "sound",
+  "above": "settings",
   "back": true,
   "items": [
     {

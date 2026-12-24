@@ -42,7 +42,7 @@ export const rootReads: Record<string, readonly string[] | '*'> = {
   'tests/scripts/check-base-figure-3d.test.ts': ['build-3d'],
   'tests/scripts/check-browser-shards.test.ts': [],
   'tests/scripts/check-commit-authors.test.ts': [],
-  'tests/scripts/check-line-budgets.test.ts': [],
+  'tests/scripts/check-line-budgets.test.ts': ['create-automata'],
   'tests/scripts/check-private-names.test.ts': [],
   'tests/scripts/environment-examples.test.ts': ['build-3d', 'create-automata', 'examples-3d', 'tools'],
   'tests/scripts/figure.test.ts': ['create-automata', 'examples-3d', 'sample-3d', 'tools'],

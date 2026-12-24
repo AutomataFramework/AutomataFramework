@@ -352,6 +352,15 @@ row of the file in `automata.json` holds the same one. Leave it out of a new fil
 files in the newest formats and gives each file its `uid`: `firstUid(kind, id)`, or the next one of `newUid` when that
 is taken. Two machines write the same bytes, and a second run changes nothing. Files in `messages/` have no `uid`.
 
+Every content file has one standard form, so one changed field is one changed line. `writeContent(kind, value)` gives
+that text: fields in the order of the schema, the keys of a record sorted, a list of numbers on one line, and a block of
+32 by 32 tiles as 32 lines. A field that equals its schema default is left out, except inside `overrides`. A field the
+schema does not know is kept. `canonicalFiles(texts, kinds)` does this for a whole game in memory and returns the files
+whose text changes. It leaves out a file with a mistake or of an unknown kind. `contentHash(kind, value)` is the hash of what a file says, so its layout never changes the hash.
+
+Files leave defaults out, so a changed default changes every file that relied on it. Give the kind a new `format` with a
+step that writes the old value down.
+
 Three more settings of `automata.json` are read and checked, and later versions will use them. `overrides` replaces
 settings under a tag, such as `{ "mobile": { "size": [320, 180] } }`. `direction` says which languages are written from
 right to left. `extensionTargets` says what to do with an extension for one export target, `strip` or `refuse`.

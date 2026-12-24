@@ -27,20 +27,78 @@
         ]
       ],
       "floor": 1,
-      "floorSlope2D": [0.125, 0],
       "ceiling": 6,
-      "surfaces": { "floor": { "material": "stone" }, "walls": { "material": "brick" } }
+      "floorSlope2D": [0.125, 0],
+      "surfaces": {
+        "floor": {
+          "material": "stone"
+        },
+        "walls": {
+          "material": "brick"
+        }
+      }
     }
   ],
   "openings": [],
-  "assets": [{ "id": "elm", "asset": "elm-model", "class": "tree", "sector": "garden", "position2D": [1, 1] }],
+  "assets": [
+    {
+      "id": "elm",
+      "asset": "elm-model",
+      "sector": "garden",
+      "position2D": [1, 1],
+      "class": "tree"
+    }
+  ],
   "splats": [
-    { "id": "leaves", "kind": "canopy", "on": "asset:elm", "target3D": [1, 3, 1], "radius": 2.4, "count": 9000 },
-    { "id": "hedge", "kind": "bush", "on": "floor:garden", "radius": 0.5, "count": 256 },
-    { "id": "moss", "kind": "moss", "on": "floor:garden", "radius": 0.2, "count": 512 },
-    { "id": "ivy", "kind": "ivy", "on": "wall:garden-0", "radius": 0.3, "count": 512 },
-    { "id": "cloud", "kind": "cloud", "on": "sector:garden", "radius": 3, "count": 256 },
-    { "id": "mist", "kind": "mist", "on": "sector:garden", "radius": 0.3, "count": 512 },
-    { "id": "hills", "kind": "vista", "on": "sector:garden", "radius": 8, "count": 512 }
+    {
+      "id": "leaves",
+      "on": "asset:elm",
+      "radius": 2.4,
+      "count": 9000,
+      "kind": "canopy",
+      "target3D": [1, 3, 1]
+    },
+    {
+      "id": "hedge",
+      "on": "floor:garden",
+      "radius": 0.5,
+      "count": 256,
+      "kind": "bush"
+    },
+    {
+      "id": "moss",
+      "on": "floor:garden",
+      "radius": 0.2,
+      "count": 512,
+      "kind": "moss"
+    },
+    {
+      "id": "ivy",
+      "on": "wall:garden-0",
+      "radius": 0.3,
+      "count": 512,
+      "kind": "ivy"
+    },
+    {
+      "id": "cloud",
+      "on": "sector:garden",
+      "radius": 3,
+      "count": 256,
+      "kind": "cloud"
+    },
+    {
+      "id": "mist",
+      "on": "sector:garden",
+      "radius": 0.3,
+      "count": 512,
+      "kind": "mist"
+    },
+    {
+      "id": "hills",
+      "on": "sector:garden",
+      "radius": 8,
+      "count": 512,
+      "kind": "vista"
+    }
   ]
 }

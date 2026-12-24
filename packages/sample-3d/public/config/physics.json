@@ -3,5 +3,9 @@
   "id": "physics",
   "uid": "uid://3pv781gb6s1in",
   "kind": "physics3D",
-  "layers": ["sectors", "world", "props"]
+  "layers": [
+    "sectors",
+    "world",
+    "props"
+  ]
 }

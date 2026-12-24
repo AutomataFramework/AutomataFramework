@@ -29,7 +29,9 @@
     {
       "id": "ultimate",
       "name": "ultimateEdition",
-      "opens": ["two"]
+      "opens": [
+        "two"
+      ]
     }
   ]
 }

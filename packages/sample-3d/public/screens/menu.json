@@ -6,8 +6,8 @@
   "title": "title",
   "items": [
     {
-      "id": "text-1",
       "type": "text",
+      "id": "text-1",
       "words": "howToPlay"
     },
     {

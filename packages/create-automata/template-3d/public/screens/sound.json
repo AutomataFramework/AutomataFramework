@@ -3,14 +3,39 @@
   "id": "sound",
   "uid": "uid://4ocoo8chj9k7h",
   "kind": "screen",
-  "above": "settings",
   "title": "sound",
+  "above": "settings",
   "back": true,
   "items": [
-    { "type": "slider", "id": "master", "label": "master", "setting": "master" },
-    { "type": "slider", "id": "music", "label": "music", "setting": "music" },
-    { "type": "slider", "id": "effects", "label": "effects", "setting": "effects" },
-    { "type": "slider", "id": "background", "label": "background", "setting": "background" },
-    { "type": "switch", "id": "mute", "label": "mute", "setting": "mute" }
+    {
+      "type": "slider",
+      "id": "master",
+      "label": "master",
+      "setting": "master"
+    },
+    {
+      "type": "slider",
+      "id": "music",
+      "label": "music",
+      "setting": "music"
+    },
+    {
+      "type": "slider",
+      "id": "effects",
+      "label": "effects",
+      "setting": "effects"
+    },
+    {
+      "type": "slider",
+      "id": "background",
+      "label": "background",
+      "setting": "background"
+    },
+    {
+      "type": "switch",
+      "id": "mute",
+      "label": "mute",
+      "setting": "mute"
+    }
   ]
 }

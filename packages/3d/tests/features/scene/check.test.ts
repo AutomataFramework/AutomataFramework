@@ -3,7 +3,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, symlinkSync, rmSync } from 'node
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { loadGame } from '@automataframework/core'
-import { main } from '../../../../tools/src/commands/registry.ts'
+import { cli } from '../../../../tools/tests/lib/tools.ts'
 import { sceneCheck3D, sceneKinds3D, resolveScene3D } from '../../../src/scene.ts'
 import { manifest } from '../../lib/blockout/game.ts'
 import { glb, splatFile } from '../../lib/glb.ts'
@@ -77,8 +77,8 @@ async function check(text: string, installed = true, bytes = glb(), surface: 'me
       mkdirSync(modules, { recursive: true })
       symlinkSync(resolve(import.meta.dirname, '../../..'), join(modules, '3d'), 'junction')
     }
-    const lines: string[] = []
-    const status = await main(['check'], { cwd, env: {}, say: (line) => lines.push(line) })
+    const { code: status, said } = await cli(cwd, ['check'])
+    const lines = said.split('\n')
     return { lines, status }
   } finally {
     rmSync(cwd, { recursive: true, force: true })

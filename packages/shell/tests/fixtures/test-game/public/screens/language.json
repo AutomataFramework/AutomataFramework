@@ -3,13 +3,13 @@
   "id": "language",
   "uid": "uid://dae2onrupssb8",
   "kind": "screen",
-  "above": "settings",
   "title": "language",
+  "above": "settings",
   "back": true,
   "items": [
     {
-      "id": "list-1",
       "type": "list",
+      "id": "list-1",
       "from": "languages"
     }
   ]

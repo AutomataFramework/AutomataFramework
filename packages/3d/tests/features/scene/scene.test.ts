@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { z } from 'zod'
 import {
   type Game,
+  contentValue,
   hashState,
   newState,
   recordPlay,
@@ -113,11 +114,24 @@ test('3D-43 a recording made in code replays from either source', () => {
 test('3D-44 only supplied components are checked and a format is required', () => {
   const schema = sceneKind3D({ components: { body3D: z.strictObject({ mass: z.number() }) } }).schema
   const body = (mass: unknown) => ({ ...json, objects: [{ id: 'player', components: { body3D: { mass } } }] })
-  expect(schema.parse(body(2))).toEqual(body(2))
+  expect(schema.parse(body(2))).toMatchObject(body(2))
   expect(schema.safeParse(body('bad')).success).toBe(false)
   expect(sceneKind3D().schema.safeParse(body(2)).success).toBe(false)
   expect(schema.parse(json)).toEqual(json)
   expect(schema.safeParse({ ...json, format: 1 }).success).toBe(false)
+})
+test('the packages beside a game never change the order in which its components are written', () => {
+  const [body3D, zone3D] = [z.strictObject({ mass: z.number() }), z.strictObject({ name: z.string() })]
+  const components = { zone3D: { name: 'gate' }, body3D: { mass: 2 } }
+  const written = [
+    { zone3D, body3D },
+    { body3D, zone3D },
+  ].map((known) => {
+    const own = sceneKind3D({ components: known })
+    return writeScene3D(contentValue(own, { ...json, prefabs: {}, objects: [{ id: 'player', components }] }), own)
+  })
+  expect(written[0]).toBe(written[1]!)
+  expect(written[0]!.indexOf('body3D')).toBeLessThan(written[0]!.indexOf('zone3D'))
 })
 test('writing omits local defaults but keeps explicit overrides', () => {
   const defaults = {

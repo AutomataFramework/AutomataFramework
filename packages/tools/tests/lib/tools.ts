@@ -36,10 +36,32 @@ export function fires(dir: string, ...names: string[]): void {
 type Env = Record<string, string | undefined>
 
 /** The command line, as `npm run <name> -- <args>` runs it. */
-export async function cli(cwd: string, args: string[], env: Env = {}): Promise<{ code: number; said: string }> {
+export async function asWritten(cwd: string, args: string[], env: Env = {}): Promise<{ code: number; said: string }> {
   const said: string[] = []
   const code = await main(args, { cwd, env, say: (line) => said.push(line) })
   return { code, said: said.join('\n') }
+}
+
+const form = 'This file is not in the standard form.'
+/**
+ * Tests write their games by hand. When the standard form is all that a game lacks, it is saved that way and checked
+ * again. A game with another mistake keeps its own lines, and only the words about the form go.
+ */
+async function handWritten<Result extends { said: string }>(
+  check: () => Promise<Result>,
+  ...[cwd, args, env]: Parameters<typeof asWritten>
+) {
+  const first = await check()
+  if (!first.said.includes(form)) return first
+  if ((await asWritten(cwd, [...args, '--write'], env)).code === 0) return check()
+  const said = first.said.split('\n').filter((line) => !line.includes(form))
+  return { ...first, said: said.join('\n') }
+}
+
+/** `asWritten`, for a game whose files are written by hand. */
+export async function cli(cwd: string, args: string[], env: Env = {}): Promise<{ code: number; said: string }> {
+  const run = () => asWritten(cwd, args, env)
+  return args[0] === 'check' && !args.includes('--write') ? handWritten(run, cwd, args, env) : run()
 }
 
 async function client(cwd: string, env: Env = {}): Promise<Client> {
@@ -65,6 +87,10 @@ export async function mcp(
   input: Record<string, unknown> = {},
   env: Env = {},
 ): Promise<{ error: boolean; said: string }> {
+  const run = () => callTool(cwd, tool, input, env)
+  return tool === 'check_game' ? handWritten(run, cwd, ['check'], env) : run()
+}
+async function callTool(cwd: string, tool: string, input: Record<string, unknown>, env: Env) {
   const connected = await client(cwd, env)
   const result = await connected.callTool({ name: tool, arguments: input }, undefined, { timeout: 120_000 })
   await connected.close()

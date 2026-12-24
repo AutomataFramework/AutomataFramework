@@ -14,11 +14,24 @@
     "line": "#b9a865",
     "focus": "#94363a"
   },
-  "fonts": { "title": "monospace", "main": "monospace", "plain": "monospace" },
+  "fonts": {
+    "title": "monospace",
+    "main": "monospace",
+    "plain": "monospace"
+  },
   "corners": {
-    "card": { "size": 0, "steep": 1 },
-    "button": { "size": 0, "steep": 1 },
-    "small": { "size": 0, "steep": 1 }
+    "card": {
+      "size": 0,
+      "steep": 1
+    },
+    "button": {
+      "size": 0,
+      "steep": 1
+    },
+    "small": {
+      "size": 0,
+      "steep": 1
+    }
   },
   "outline": 4,
   "pixelArt": true

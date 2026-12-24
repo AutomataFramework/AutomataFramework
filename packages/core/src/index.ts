@@ -112,6 +112,8 @@ export type { Extension, LinkCheck, Path, ListedFile, PlacedProblem } from './ki
 export { addExtensionMessage, kindsOf, extensionProblems } from './kinds/extensions.ts'
 export { upgrade } from './content/upgrade.ts'
 export { upgradeFiles } from './content/upgrade-files.ts'
+export { canonicalize, contentHash, writeContent } from './content/canonical.ts'
+export { canonicalFiles } from './content/canonical-files.ts'
 export type { Seat } from './input/seats.ts'
 export { createFeed } from './input/feed.ts'
 export {

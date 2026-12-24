@@ -5,14 +5,8 @@
   "kind": "sectors3D",
   "seed": 7,
   "start": "hall",
-  "reach": ["terrace"],
-  "stations": [
-    {
-      "id": "entrance",
-      "position3D": [4.5, 1.55, 6.7],
-      "lookAt3D": [4.5, 1.15, 1.6],
-      "lens": 50
-    }
+  "reach": [
+    "terrace"
   ],
   "sectors": [
     {
@@ -33,12 +27,12 @@
           "material": "slate",
           "condition": "weathered"
         },
+        "ceiling": {
+          "material": "wood"
+        },
         "walls": {
           "material": "wood",
           "condition": "pristine"
-        },
-        "ceiling": {
-          "material": "wood"
         }
       }
     },
@@ -70,32 +64,40 @@
   "openings": [
     {
       "id": "west",
-      "kind": "window",
       "from": "hall",
       "to": "terrace",
+      "kind": "window",
       "a2D": [0.8, 0],
       "b2D": [2.6, 0],
-      "height": 1.65,
-      "sill": 0.95
+      "sill": 0.95,
+      "height": 1.65
     },
     {
       "id": "gate",
-      "kind": "door",
       "from": "hall",
       "to": "terrace",
+      "kind": "door",
       "a2D": [3.6, 0],
       "b2D": [5.4, 0],
       "height": 2.8
     },
     {
       "id": "east",
-      "kind": "window",
       "from": "hall",
       "to": "terrace",
+      "kind": "window",
       "a2D": [6.4, 0],
       "b2D": [8.2, 0],
-      "height": 1.65,
-      "sill": 0.95
+      "sill": 0.95,
+      "height": 1.65
+    }
+  ],
+  "stations": [
+    {
+      "id": "entrance",
+      "position3D": [4.5, 1.55, 6.7],
+      "lookAt3D": [4.5, 1.15, 1.6],
+      "lens": 50
     }
   ]
 }

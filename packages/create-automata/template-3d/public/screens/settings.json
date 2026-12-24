@@ -11,10 +11,32 @@
       "id": "graphics",
       "label": "graphics",
       "setting": "graphics",
-      "levels": ["graphicsAuto", "graphicsLow", "graphicsMedium", "graphicsHigh"]
+      "levels": [
+        "graphicsAuto",
+        "graphicsLow",
+        "graphicsMedium",
+        "graphicsHigh"
+      ]
     },
-    { "type": "switch", "id": "frame-counter", "label": "frameCounter", "setting": "frameCounter" },
-    { "type": "button", "id": "controls", "label": "controls", "does": "controls", "opens": true },
-    { "type": "button", "id": "sound", "label": "sound", "does": "sound", "opens": true }
+    {
+      "type": "switch",
+      "id": "frame-counter",
+      "label": "frameCounter",
+      "setting": "frameCounter"
+    },
+    {
+      "type": "button",
+      "id": "controls",
+      "label": "controls",
+      "does": "controls",
+      "opens": true
+    },
+    {
+      "type": "button",
+      "id": "sound",
+      "label": "sound",
+      "does": "sound",
+      "opens": true
+    }
   ]
 }

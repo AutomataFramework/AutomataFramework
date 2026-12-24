@@ -8,18 +8,34 @@
       "id": "move",
       "label": "move",
       "kind": "stick",
-      "keys": ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"],
-      "pad": ["stick:left", "dpad"],
-      "mouse": ["scroll"]
+      "keys": [
+        "ArrowLeft",
+        "ArrowRight",
+        "ArrowUp",
+        "ArrowDown"
+      ],
+      "pad": [
+        "stick:left",
+        "dpad"
+      ],
+      "mouse": [
+        "scroll"
+      ]
     },
     {
       "id": "jump",
       "label": "jump",
       "kind": "button",
-      "keys": ["Space"],
-      "pad": ["button:0"],
-      "canTap": true,
-      "mouse": ["click:right"]
+      "keys": [
+        "Space"
+      ],
+      "pad": [
+        "button:0"
+      ],
+      "mouse": [
+        "click:right"
+      ],
+      "canTap": true
     }
   ],
   "players": []

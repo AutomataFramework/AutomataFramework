@@ -4,7 +4,7 @@ import { mkdtempSync, mkdirSync, symlinkSync, writeFileSync, rmSync } from 'node
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { paths } from '@automataframework/extensions/paths'
-import { main } from '../../../../tools/src/commands/registry.ts'
+import { cli } from '../../../../tools/tests/lib/tools.ts'
 import { harbour } from '../../fixtures/harbour/harbour.ts'
 import { resident } from './resident.ts'
 
@@ -41,8 +41,8 @@ test('PHY-55 automata check resolves sectors and portals and locates a missing p
       const path = 'content/porter.json'
       writeFileSync(join(folder, path), json)
       expect(paths.check!.files!([{ kind: 'brain', path, value: JSON.parse(json) }], manifest)).toEqual([])
-      const lines: string[] = []
-      const status = await main(['check'], { cwd, env: {}, say: (line) => lines.push(line) })
+      const { code: status, said } = await cli(cwd, ['check'])
+      const lines = said.split('\n')
       const text = lines.join('\n')
       expect(status, text).toBe(place === 'missing' ? 1 : 0)
       if (place === 'missing') {

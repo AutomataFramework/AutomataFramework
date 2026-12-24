@@ -17,13 +17,13 @@
           "shapes": [
             {
               "id": "shape-1",
+              "ground": "stone",
               "shape": "box",
               "size3D": {
                 "x": 8,
                 "y": 1,
                 "z": 10
-              },
-              "ground": "stone"
+              }
             }
           ]
         }

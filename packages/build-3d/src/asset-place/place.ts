@@ -1,6 +1,6 @@
 import { bakeDigest3D } from '@automataframework/3d/bake'
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
-import type { Result } from '@automataframework/core'
+import { type Result, writeContent } from '@automataframework/core'
 import { listing } from '../plan/listing.ts'
 import { z } from 'zod'
 import { input, local } from '../asset-intake/source.ts'
@@ -96,7 +96,7 @@ function add(cwd: string, options: z.infer<typeof place>) {
   const placement = { asset, sector, position2D, position3D, turn, camera, class: kind, surface }
   items.push({ id: asset + '-' + index, ...placement })
   validatePlacements3D(cwd, plan)
-  writeFileSync(path, JSON.stringify(plan, null, 2) + '\n')
+  writeFileSync(path, writeContent({ schema: sectorsSchema3D }, plan))
   return items.at(-1)
 }
 function list(cwd: string) {

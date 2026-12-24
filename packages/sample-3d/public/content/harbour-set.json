@@ -11,14 +11,14 @@
         "y": 1.1,
         "z": 3
       },
-      "components": {
-        "start3D": {}
-      },
       "rotation3D": {
         "x": 0,
         "y": 1,
         "z": 0,
         "w": 0
+      },
+      "components": {
+        "start3D": {}
       }
     },
     {
@@ -36,7 +36,9 @@
           "z": 3
         }
       },
-      "tags": ["shade"]
+      "tags": [
+        "shade"
+      ]
     },
     {
       "id": "sea",

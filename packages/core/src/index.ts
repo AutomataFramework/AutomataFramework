@@ -4,7 +4,8 @@ import { episodesSchema } from './rules/episodes.ts'
 import { controlsKind } from './input/control-bindings-schema.ts'
 import { rulesKind, rulesSchema } from './rules/schema.ts'
 import { manifestKind } from './kinds/manifest.ts'
-import { messagesKind } from './kinds/messages.ts'
+import { messagesKind } from './words/messages.ts'
+import { messageNotes } from './words/message-notes.ts'
 import type { Result } from './lib/result.ts'
 
 export { commandRunner } from './replay/commands.ts'
@@ -90,6 +91,7 @@ export type { Content, Entry, LoadOptions, Read } from './content/load-game-cont
 export const coreKinds = {
   manifest: manifestKind,
   messages: messagesKind,
+  messageNotes,
   controls: controlsKind,
   episodes: episodesSchema,
   rules: rulesKind,
@@ -102,6 +104,9 @@ export const coreKinds = {
 export const loadGame = (read: Read, into?: SimulationHost, options: LoadOptions = {}): Promise<Result<Content>> =>
   loadWith(read, into, { ...options, kinds: { ...coreKinds, ...options.kinds } })
 export type { Manifest, LoadedManifest, ManifestOverride } from './kinds/manifest.ts'
+export { applyOverrides, builtInTags } from './kinds/manifest.ts'
+export { messageNotes, type MessageNotes } from './words/message-notes.ts'
+export { pluralCategories, type PluralCategory } from './words/plurals.ts'
 export { field } from './fields/field.ts'
 export type { FieldAction, FieldControl, FieldMeta, FieldUnit, ContentPath, ContentStep } from './fields/field.ts'
 export { envelope, recordId, fileUid, uniqueIds } from './fields/shapes.ts'
@@ -236,7 +241,7 @@ export {
   mostRollbackTicks,
   skipEveryTicks,
 } from './rollback/numbers.ts'
-export { closeName, closestNames, distance as editDistance } from './kinds/say.ts'
+export { closeName, closestNames, distance as editDistance } from './kinds/close-names.ts'
 export { type FrameStats, createStats } from './view/stats.ts'
 export {
   type Grows,

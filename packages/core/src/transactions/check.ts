@@ -4,10 +4,11 @@ import { type Registration, registrationOf, schemaFromJson } from '../content-se
 import { readContent } from '../content-set/read.ts'
 import type { ContentKind } from '../kinds/kind.ts'
 import { envelopeSchema, manifestKind } from '../kinds/manifest.ts'
-import { messagesKind } from '../kinds/messages.ts'
 import type { ContentProblem } from '../kinds/problems.ts'
 import { type Shape, placedProblems } from '../kinds/say.ts'
 import { type Json, isObject } from '../lib/json.ts'
+import { isNotes, isNotesFile, messageNotes } from '../words/message-notes.ts'
+import { messagesKind } from '../words/messages.ts'
 
 /** The kinds that a project's files can have, by name. */
 export type ProjectKinds = ReadonlyMap<string, ContentKind>
@@ -39,12 +40,16 @@ export function projectKinds(
   return all
 }
 
-/** What a file is. The manifest and the words of a language have no `kind` line: their place says it. */
+/** What a file is. The place of the manifest, of the words of a language and of the notes for translators says it. */
 export function kindOf(file: string, value: Json, kinds: ProjectKinds): ContentKind | undefined {
   if (file === 'automata.json') return manifestKind
-  if (/^messages\/(?!(?:.*\/)?notes\.json$)/.test(file)) return messagesKind
+  if (isNotesFile(file)) return messageNotes
+  if (file.startsWith('messages/')) return messagesKind
   return isObject(value) && typeof value.kind === 'string' ? kinds.get(value.kind) : undefined
 }
+
+/** The kinds that a place says. Their own schema checks every line that they have, and no other. */
+const placed: ReadonlySet<ContentKind> = new Set<ContentKind>([manifestKind, messagesKind, messageNotes])
 
 /** What is wrong with a changed file. It must be in the newest format, because edits are made to that one. */
 export function problemsIn(file: string, value: Json, kind: ContentKind | undefined): ContentProblem[] {
@@ -55,10 +60,19 @@ export function problemsIn(file: string, value: Json, kind: ContentKind | undefi
   }
   const { name, schema } = kind
   const where = { file, kind: name, value, shape: undefined }
-  const lines = kind === manifestKind || kind === messagesKind ? undefined : envelopeSchema.safeParse(value).error
+  const lines = placed.has(kind) ? undefined : envelopeSchema.safeParse(value).error
   if (lines) return placedProblems(lines.issues, where)
   const looked = kind === manifestKind ? namedLook(value) : value
   const { error } = schema.safeParse(looked, { reportInput: true })
+  if (!error && name === messageNotes.name && !isNotes(file, value))
+    return [
+      {
+        file,
+        path: ['id'],
+        message: 'The id does not say where the notes are.',
+        fix: 'Use "notes" for messages/notes.json or "<area>/notes" for messages/<area>/notes.json.',
+      },
+    ]
   if (!error) return []
   if (readContent(kind, looked, { file }).ok)
     return [

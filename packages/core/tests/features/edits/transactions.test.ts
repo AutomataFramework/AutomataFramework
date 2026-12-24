@@ -137,6 +137,15 @@ test('a file of an unknown kind, or in an older format, is refused with a way to
   expect(firstProblem('messages/en.json', { play: 'Play' })).toBeUndefined()
 })
 
+test('an edit checks the notes header against the area, including the slash in its id', () => {
+  const path = 'messages/shop/notes.json'
+  const notes = { format: 1, id: 'shop/notes', kind: 'messageNotes', texts: {} }
+  expect(firstProblem(path, notes)).toBeUndefined()
+  expect(firstProblem(path, { ...notes, kind: 'messages' })?.path).toEqual(['kind'])
+  expect(firstProblem(path, { ...notes, id: 'notes' })?.path).toEqual(['id'])
+  expect(firstProblem(file, { format: 1, id: 'shop/notes', kind: 'yard' })?.path).toEqual(['id'])
+})
+
 test('a transaction over 1 MB is refused', () => {
   const large = applyTransaction(yard({}), transaction('one', set(['name'], undefined, 'é'.repeat(500_000))), kinds)
   expect(large).toMatchObject({ ok: false, conflicts: [{ index: 0, reason: 'too-large', file }] })

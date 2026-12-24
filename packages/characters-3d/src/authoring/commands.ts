@@ -178,7 +178,7 @@ export function authorGame3D(io: Io, id?: string): Result<null> {
       io.say('Authored ' + name + '.')
     }
     if (changed) {
-      const text = JSON.stringify(manifest)
+      const text = JSON.stringify(manifest, null, 2) + '\n'
       save(folder, file, canonicalFiles({ [file]: text }, {})[file] ?? text)
     }
     return { ok: true, value: null }

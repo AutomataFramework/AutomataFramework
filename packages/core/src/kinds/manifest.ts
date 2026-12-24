@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { field } from '../fields/field.ts'
 import { envelope, fileUid } from '../fields/shapes.ts'
 import { isObject } from '../lib/json.ts'
+import { closeName } from './close-names.ts'
 import { kind } from './kind.ts'
 
 const id = z.string().regex(/^[a-z][a-z0-9-]*$/, 'use small letters, numbers and dashes, starting with a letter')
@@ -11,6 +12,13 @@ const kindName = z
   .regex(/^[a-z][a-z0-9-]*(?:[23]D)?$/, 'use a lowercase name with an optional 2D or 3D ending')
 const file = z.string().min(1)
 const pixels = z.number().int().positive()
+const language = z
+  .string()
+  .min(2)
+  .refine((name) => name !== 'notes', {
+    message: '"notes" is not a language, because messages/notes.json holds the notes for translators.',
+    params: { fix: 'Take "notes" out of "languages".', sentence: true },
+  })
 
 const look3D = { schema: z.string().min(1), note: { label: '3D look' } }
 /** Which ways a screen of another shape shows more of the world: `both` when left out; `none` keeps one screen. */
@@ -28,12 +36,37 @@ const settings = {
   grows: field(grows.schema, grows.note),
   orientations: field(orientations.schema, orientations.note),
   fullscreen: field(fullscreen.schema, fullscreen.note),
-  languages: field(z.array(z.string().min(2)).min(1), { label: 'Languages' }),
+  languages: field(z.array(language).min(1), { label: 'Languages' }),
   start: field(z.enum(['menu', 'play']), { label: 'Starts with' }),
 }
 const override = z.strictObject(settings).partial()
 /** The settings that a tag may replace. Never the lists of kinds, files, assets and extensions. */
 export type ManifestOverride = z.infer<typeof override>
+const replaceable = Object.keys(settings)
+
+/** The six export targets, then the two tags that `startGame` applies. A later tag wins, so the order is kept. */
+export const builtInTags = Object.freeze([
+  'web',
+  'itch',
+  'ruken',
+  'wavedash',
+  'desktop',
+  'mobile',
+  'touch',
+  'debug',
+] as const)
+
+/** The manifest as one run reads it. Each tag replaces whole settings, in the order of `tags`, and a later one wins. */
+export function applyOverrides<
+  Given extends { overrides?: Readonly<Record<string, Readonly<ManifestOverride>>> | undefined },
+>(manifest: Given, tags: readonly string[]): Given {
+  const { overrides = {} } = manifest
+  const replaced = tags
+    .filter((tag) => Object.hasOwn(overrides, tag))
+    .flatMap((tag) => Object.entries(overrides[tag]!))
+    .filter(([name, value]) => replaceable.includes(name) && value !== undefined)
+  return { ...manifest, ...Object.fromEntries(replaced) }
+}
 
 const { kind: _kind, ...lines } = envelope('manifest', 2, id)
 const manifestSchema = z.object({
@@ -117,7 +150,17 @@ export const manifestKind = kind({
   path: 'automata.json',
   schema: manifestSchema,
   upgrades: { 1: kindsByName },
-  explain({ path }, old) {
+  explain(issue, old) {
+    const { path } = issue
+    if (issue.code === 'unrecognized_keys' && path[0] === 'overrides')
+      return issue.keys.map((name) => {
+        const close = closeName(name, replaceable)
+        return {
+          path: [...path, name],
+          message: `A tag cannot replace "${name}".`,
+          fix: close ? `Did you mean "${close}"?` : `Take it out. A tag can replace ${replaceable.join(', ')}.`,
+        }
+      })
     const rows = path.length === 1 && path[0] === 'kinds' && isObject(old) ? old.kinds : undefined
     if (!Array.isArray(rows)) return undefined
     const index = twice(rows)

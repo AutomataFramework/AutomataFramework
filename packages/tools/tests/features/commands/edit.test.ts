@@ -7,6 +7,7 @@ import {
   applyTransaction,
   contentHash,
   coreKinds,
+  firstUid,
   kindOf,
   revertGroup,
   writeContent,
@@ -151,6 +152,28 @@ test('a file, its line in the manifest and the words of the game change in one e
   ]
   expect((await edit(dir, rename)).code).toBe(0)
   expect([entry.path, 'content/slope.json'].map((path) => existsSync(join(dir, 'public', path)))).toEqual([false, true])
+})
+
+test('the notes for translators change by an edit, and an edit of another file leaves broken ones alone', async () => {
+  const dir = templateGame()
+  const file = 'messages/notes.json'
+  const notes = { format: 1, id: 'notes', kind: 'messageNotes', texts: { coins: { plurals: 'count' } } }
+  expect((await edit(dir, [{ op: 'createFile', file, value: notes }])).said).toBe(`Changed ${file}.`)
+  const context = 'Open, as a verb, on a door'
+  const set: AtomicOp = { op: 'set', file, path: ['texts', 'open'], to: { context } }
+  expect((await edit(dir, [set])).said).toBe(`Changed ${file}.`)
+  expect(json(dir, file)).toEqual({
+    ...notes,
+    uid: firstUid('messageNotes', 'notes'),
+    texts: { ...notes.texts, open: { context } },
+  })
+  const wrong: AtomicOp = { ...set, path: ['texts', 'open', 'meaning'], to: 'A verb' }
+  const { code, said: words } = await edit(dir, [wrong])
+  expect([code, words]).toEqual([1, expect.stringContaining(`${file}, line 1: `)])
+  const broken = JSON.stringify({ ...notes, id: 'copy' })
+  writeFileSync(join(dir, file), broken)
+  expect((await edit(dir, [move(260, 250)])).said).toBe('Changed public/content/yard.json.')
+  expect(text(dir, file)).toBe(broken)
 })
 
 test('a file of a kind that nobody knows can be removed, or get a kind that is known', async () => {

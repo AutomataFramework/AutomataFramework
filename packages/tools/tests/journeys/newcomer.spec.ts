@@ -335,8 +335,14 @@ test('a newcomer makes a game with one line, plays it, and puts it on a link', a
   const win = JSON.parse(readFileSync(join(game, 'public/screens/win.json'), 'utf8')) as { title: string }
   writeFileSync(join(game, 'public/screens/win.json'), JSON.stringify({ ...win, title: 'reachedIt' }, null, 2))
 
+  // The files edited by hand are not in the standard form. The check names them and the command that saves them that way.
+  expect(() => run(game, 'npm', ['run', 'check'])).toThrow(
+    /public\/automata\.json.*automata check --write.*public\/screens\/win\.json.*automata check --write/s,
+  )
+  expect(run(game, 'npm', ['run', 'check', '--', '--write'])).toContain(ready)
+
   // It checks, builds, and plays.
-  run(game, 'npm', ['run', 'check'])
+  expect(run(game, 'npm', ['run', 'check'])).toContain(ready)
   run(game, 'npm', ['run', 'build'])
   const pages = await servePages(join(game, 'dist'), '/my-game/')
   try {

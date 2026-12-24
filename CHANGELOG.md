@@ -10,7 +10,18 @@
 - `swapPaused(renderer, simulation, next)` draws new content while a game is paused. The simulation stays as it is and gets the content with its next tick. `stopSimulation(simulation)` goes back to tick 0 of the last run with the content as it is now.
 - `recordPlay` gives an `edit(transaction)` beside `push`. A play keeps its edits in `edits`, and `replayPlay` makes them at the same ticks. Plays without edits have the same form and hash as before.
 
-<!-- Public API: 67d3f02b68ce0808d548a496b7b3da711e552da13931e2e09f06a14fef7752b1 -->
+<!-- Public API: 0a287b573ebc1eb95a067b81324e34a86fe58c795fbda559463612ac61eb16ed -->
+
+### A-14c · Change settings by tag, and help translators
+
+- Replace settings of `automata.json` while a tag holds with `overrides`, such as `{ "touch": { "size": [320, 180] }, "debug": { "start": "play" } }`. `startGame` applies `touch` on a device whose first way of input is touch, and then `debug` on the development server. The tags `web`, `itch`, `ruken`, `wavedash`, `desktop` and `mobile` are checked, and nothing applies them yet. `automata check` now fails on any other tag.
+- In code, `applyOverrides(manifest, tags)` gives the manifest with the settings of those tags, and `builtInTags` lists the eight. A tag never changes a play or its hash.
+- Set `"direction": { "ar": "rtl" }` for a language that is written from right to left. The page has `dir="rtl"` while that language is on, and no `dir` otherwise. The shell's own screens are not yet laid out for it.
+- Tell translators more with `messages/notes.json`, or `messages/<area>/notes.json`. It is a file of the new kind `messageNotes`, where each text may have a `context` and the name of the value that it counts in `plurals`. `automata check` names a mistake in it and a note for a text that no language has, and `automata check --write` saves it in the standard form with its `uid`. A game that used `notes` as the name of a language must rename it.
+- `pluralCategories(language)` lists the plural forms that a language needs, the same on every runtime.
+- `automata check` names the last line of a file that only lacks its last line end. It named line 1.
+
+<!-- Public API: 249b5d94a85156114c0bda6462324c02e611220a304be9305f4966d52ff085e8 -->
 
 ### A-14b · Give every content file one standard form
 

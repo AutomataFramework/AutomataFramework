@@ -28,6 +28,7 @@ import { homeScreenProblems } from '../check-look/home-screen.ts'
 import { layoutProblems } from '../check-look/layout.ts'
 import { ruleProblems } from '../check-content/rules.ts'
 import { sectionProblems } from '../check-content/sections.ts'
+import { tagProblems } from '../check-content/tags.ts'
 import { shapelessProblems } from '../check-models/shapes.ts'
 import { shellKindsFor } from '../check-models/packages/shell.ts'
 import { skillProblems } from '../check-words/packages/skills.ts'
@@ -150,6 +151,7 @@ export const check = {
       ...(gated.manifest ? formProblems(io.cwd, gated.kinds) : []),
       ...(gated.manifest ? layoutProblems(manifestText, gated.manifest.content) : []),
       ...(gated.manifest ? shapelessProblems(manifestText, gated.manifest, new Set(Object.keys(gated.kinds))) : []),
+      ...(gated.manifest ? tagProblems(manifestText, gated.manifest) : []),
       ...(gated.manifest ? homeScreenProblems(io.cwd, manifestText) : []),
       ...files
         .filter((file) => file.kind === 'theme')

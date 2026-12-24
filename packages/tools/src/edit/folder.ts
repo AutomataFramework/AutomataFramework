@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import {
   type ContentFiles,
@@ -14,6 +14,7 @@ import {
   writeContent,
 } from '@automataframework/core'
 import type { KindMap } from '../check-models/read-model.ts'
+import { fileOf, messageFiles } from '../check-words/message-files.ts'
 import { gameTexts } from '../export/standard-form.ts'
 
 /** Where the file with this key is. The words, extensions and saved states of a game lie beside `public/`. */
@@ -23,23 +24,17 @@ export const diskPath = (key: string): string =>
 /** The game's files in their one form and newest format, and the kinds to check an edit with. */
 export type Project = { files: ContentFiles; kinds: ProjectKinds }
 
-function messageTexts(cwd: string): Record<string, string> {
-  const folder = join(cwd, 'messages')
-  if (!existsSync(folder)) return {}
-  const names = readdirSync(folder, { recursive: true, encoding: 'utf8' }).filter((name) => name.endsWith('.json'))
-  return Object.fromEntries(
-    names.map((name) => ['messages/' + name.replaceAll('\\', '/'), readFileSync(join(folder, name), 'utf8')]),
-  )
-}
-
 function parsed(text: string | undefined): Json | undefined {
   const read = parseJson(text ?? '')
   return read.ok ? (read.value as Json) : undefined
 }
 
-/** Reads the files that `automata.json` lists and the words. A file that cannot be read is left out, so no edit hits it. */
+/**
+ * Reads the files that `automata.json` lists, the words and the notes for translators. A file that cannot be read is
+ * left out, so no edit hits it.
+ */
 export function readProject(cwd: string, known: KindMap): Project {
-  const texts = gameTexts(join(cwd, 'public'))
+  const { texts } = gameTexts(cwd)
   const newest = { ...texts, ...canonicalFiles(texts, known) }
   const manifest = parsed(newest['automata.json']) as { kinds?: Record<string, string> } | undefined
   const own = Object.entries(manifest?.kinds ?? {}).flatMap(([name, path]) => {
@@ -58,10 +53,10 @@ export function readProject(cwd: string, known: KindMap): Project {
     const value = parsed(text)
     if (value !== undefined) files.set(key, value)
   }
-  for (const [key, text] of Object.entries(messageTexts(cwd))) {
-    const value = parsed(text)
-    const kind = value !== undefined && (kindOf(key, value, kinds) ?? coreKinds.messages)
-    if (kind) files.set(key, canonicalize(kind, value))
+  for (const { area, name } of messageFiles(cwd).words) {
+    const key = fileOf(area, name)
+    const value = parsed(readFileSync(join(cwd, key), 'utf8'))
+    if (value !== undefined) files.set(key, canonicalize(coreKinds.messages, value))
   }
   return { files, kinds }
 }

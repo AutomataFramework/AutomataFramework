@@ -21,8 +21,13 @@ import { filesOf, kindOf } from './lib/content-files.ts'
 import { contentKinds } from './lib/content-kinds.ts'
 
 const kinds = projectKinds(contentKinds)
-const keyOf = (name: string) =>
-  name === 'manifest' ? 'automata.json' : name === 'messages' ? 'messages/en.json' : `content/${name}.json`
+/** The kinds whose files are known by their place. */
+const places: Record<string, string> = {
+  manifest: 'automata.json',
+  messages: 'messages/en.json',
+  messageNotes: 'messages/notes.json',
+}
+const keyOf = (name: string) => places[name] ?? `content/${name}.json`
 const transaction = (id: string, ops: readonly AtomicOp[]): Transaction => ({
   id,
   base: 0,

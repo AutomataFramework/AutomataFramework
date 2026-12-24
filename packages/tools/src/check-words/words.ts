@@ -1,7 +1,9 @@
-import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { jsonKeyRow, type Manifest, type Problem, type Extension, type Path, parseJson } from '@automataframework/core'
 import { findShell } from '../check-models/packages/shell.ts'
+import { fileOf, messageFiles } from './message-files.ts'
+import { noteProblems } from './notes.ts'
 
 /** A content file's text and its checked value, by its path under `public/`. */
 export type Loaded = { path: string; kind: string; text: string; value: unknown }
@@ -33,24 +35,6 @@ function shellWords(cwd: string): Set<string> {
   return new Set(Object.keys(JSON.parse(readFileSync(file, 'utf8')) as object).filter((k) => !k.startsWith('$')))
 }
 
-/** The game's words files: `messages/<language>.json`, and for a big game `messages/<area>/<language>.json`. */
-function wordsFiles(folder: string): { area: string; language: string }[] {
-  const found: { area: string; language: string }[] = []
-  const walk = (area: string): void => {
-    for (const entry of readdirSync(join(folder, area), { withFileTypes: true }).toSorted((a, b) =>
-      a.name.localeCompare(b.name),
-    )) {
-      if (entry.isDirectory()) walk(area ? `${area}/${entry.name}` : entry.name)
-      else if (entry.name.endsWith('.json')) found.push({ area, language: entry.name.slice(0, -'.json'.length) })
-    }
-  }
-  walk('')
-  return found
-}
-
-const fileOf = (area: string, language: string): string =>
-  area ? `messages/${area}/${language}.json` : `messages/${language}.json`
-
 /**
  * Every word in every language, in every area. The first language in `automata.json` is the one the others follow: a
  * word missing from another language, a screen that names a word nobody wrote, a language that is not listed, a listed
@@ -78,8 +62,8 @@ export function wordProblems(
     return tipProblems(files, new Map(), manifest.languages[0] ?? 'en')
   const problems: Problem[] = []
   const listed = new Set(manifest.languages)
-  const found = existsSync(folder) ? wordsFiles(folder) : []
-  for (const { area, language } of found)
+  const { words: found, notes } = messageFiles(cwd)
+  for (const { area, name: language } of found)
     if (!listed.has(language))
       problems.push({
         file: fileOf(area, language),
@@ -89,8 +73,10 @@ export function wordProblems(
       })
   // With no `messages/`, the game names only the shell's own words, which need no file of the game's. The top of
   // `messages/` is an area like the others, and the one a game's words must be in when no area holds them.
-  const held = [...new Set(found.filter((file) => listed.has(file.language)).map((file) => file.area))]
-  const areas = existsSync(folder) ? (held.length > 0 ? held : ['']) : []
+  const held = [...new Set(found.filter((file) => listed.has(file.name)).map((file) => file.area))]
+  // Notes alone are no area either.
+  const onlyNotes = found.length === 0 && notes.length > 0
+  const areas = existsSync(folder) && !onlyNotes ? (held.length > 0 ? held : ['']) : []
   const [first, ...others] = manifest.languages
   // Each area's words, by language; then every area's words in the first language, by word, for a name in two areas.
   const words = new Map<string, Record<string, unknown>>()
@@ -154,7 +140,8 @@ export function wordProblems(
   // The shell also gives every game `gameName`, the name in automata.json, so a screen may name it unwritten.
   const brought = new Set([...shellWords(cwd), 'gameName'])
   // A screen's words are looked for in every area together, once each area's words in the first language are read.
-  if (areas.every((area) => words.has(fileOf(area, first ?? ''))))
+  const firstRead = areas.every((area) => words.has(fileOf(area, first ?? '')))
+  if (firstRead)
     for (const f of named)
       for (const word of namedWords(f.value, new Set()))
         if (!base.has(word) && !brought.has(word))
@@ -184,6 +171,11 @@ export function wordProblems(
             })
         }
   }
+  // A file that holds `null` is plain JSON with no words to read.
+  const read = [...words.values()].filter(Boolean)
+  const texts = new Set(read.flatMap((own) => Object.keys(own)).filter((name) => !name.startsWith('$')))
+  const everyRead = read.length === areas.length * listed.size
+  problems.push(...noteProblems(cwd, notes, everyRead ? texts : undefined))
   problems.push(...tipProblems(files, base, first ?? 'en'))
   return problems
 }

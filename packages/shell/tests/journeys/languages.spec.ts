@@ -708,3 +708,30 @@ const questionProblems = async (page: Page): Promise<string[]> =>
     }
     return problems
   })
+
+/** Opens the game with more settings in its `automata.json`. */
+async function openWith(page: Page, game: string, settings: object): Promise<void> {
+  await page.route('**/automata.json', async (route) => {
+    const response = await route.fetch()
+    await route.fulfill({ response, json: { ...(await response.json()), ...settings } })
+  })
+  await open(page, game)
+}
+
+test('a language written from right to left turns the page, and another turns it back', async ({ page, game }) => {
+  await openWith(page, game, { direction: { es: 'rtl', en: 'ltr' } })
+  const root = page.locator('html')
+  await expect(root).not.toHaveAttribute('dir')
+  await toLanguage(page)
+  await pickAndKeep(page, 'es')
+  await expect(root).toHaveAttribute('dir', 'rtl')
+  await expect(root).toHaveAttribute('lang', 'es')
+  await pickAndKeep(page, 'en')
+  await expect(root).not.toHaveAttribute('dir')
+  await expect(root).toHaveAttribute('lang', 'en')
+})
+
+test('the tag touch holds only on a touch device, and debug in no build', async ({ page, game }) => {
+  await openWith(page, game, { overrides: { touch: { start: 'play' }, debug: { start: 'menu' } } })
+  await screenIs(page, (await isTouch(page)) ? 'play' : 'menu')
+})

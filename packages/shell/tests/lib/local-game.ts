@@ -44,7 +44,8 @@ export async function localGame(page: Page, least = 2, language = 'en', textSize
       player,
     })),
   }))
-  if (!server)
+  if (!server) {
+    await page.clock.install()
     await page.addInitScript(() => {
       const pads = Array.from({ length: 4 }, (_, index) => ({
         index,
@@ -54,6 +55,7 @@ export async function localGame(page: Page, least = 2, language = 'en', textSize
       }))
       Object.defineProperty(navigator, 'getGamepads', { value: () => pads })
     })
+  }
   await keep(page, { language, textSize, flashSeen: true })
   await open(page, game.url)
   await send(page, 'skip')
@@ -64,16 +66,32 @@ export async function pad(
   index: number,
   action: 'press' | 'back' | 'disconnect' | 'right' | 'stop' = 'press',
 ) {
+  if (action === 'press' || action === 'back') {
+    const button = action === 'back' ? 1 : 0
+    const setButton = (pressed: boolean) =>
+      page.evaluate(
+        ([id, number, down]) => {
+          Object.assign(navigator.getGamepads()[id]!.buttons[number]!, { pressed: down, value: Number(down) })
+        },
+        [index, button, pressed] as const,
+      )
+    // Give each edge its own polls without a slow frame turning a tap into a hold to leave.
+    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 500)
+    try {
+      await setButton(true)
+      await page.clock.runFor(32)
+      await setButton(false)
+      await page.clock.runFor(32)
+    } finally {
+      await page.clock.resume()
+    }
+    return
+  }
   await page.evaluate(
-    async ([id, what]) => {
+    ([id, what]) => {
       const device = navigator.getGamepads()[id]!
       if (what === 'disconnect') Object.assign(device, { connected: false })
-      else if (what === 'press' || what === 'back') {
-        const button = device.buttons[what === 'back' ? 1 : 0]!
-        Object.assign(button, { pressed: true, value: 1 })
-        await new Promise(requestAnimationFrame)
-        Object.assign(button, { pressed: false, value: 0 })
-      } else Object.assign(device.axes, { 0: what === 'right' ? 1 : 0 })
+      else Object.assign(device.axes, { 0: what === 'right' ? 1 : 0 })
     },
     [index, action] as const,
   )

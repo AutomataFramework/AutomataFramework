@@ -74,6 +74,10 @@ test('count the entire domain, separating styles and generated files', () => {
         { name: 'game/play (generated)', lines: 351, status: 'separate' },
       ].toSorted((a, b) => a.name.localeCompare(b.name)),
     )
+    writeFileSync(join(folder, '../../modules.json'), '["play","play/nested","play/nested/inputs"]')
+    mkdirSync(join(folder, 'nested/inputs'))
+    writeFileSync(join(folder, 'nested/inputs/keys.ts'), 'x\n'.repeat(701))
+    expect(counts(root)).toContainEqual({ name: 'game/play/nested/inputs', lines: 701, status: 'fail' })
     writeFileSync(join(folder, '../../modules.json'), '["other"]')
     expect(() => counts(root)).toThrow('Unlisted module')
   } finally {

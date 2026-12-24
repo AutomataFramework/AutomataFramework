@@ -5,25 +5,107 @@
   "name": "__TITLE__",
   "size": [640, 360],
   "look3D": "vintage",
-  "languages": ["en"],
+  "languages": [
+    "en"
+  ],
   "start": "menu",
   "content": [
-    { "id": "room", "uid": "uid://4n46gdcojsipf", "kind": "sectors3D", "path": "content/room.json" },
-    { "id": "automata-boy", "uid": "uid://dbs2dl0nfgb0q", "kind": "figure3D", "path": "figures/automata-boy.json" },
-    { "id": "page", "uid": "uid://5ted9qq0iftlg", "kind": "page", "path": "config/page.json" },
-    { "id": "yard", "uid": "uid://csoq87jmgokll", "kind": "scene3D", "path": "content/yard.json" },
-    { "id": "controls", "uid": "uid://4fhlc8ardjo9a", "kind": "controls", "path": "config/controls.json" },
-    { "id": "flow", "uid": "uid://5e5s2gpmbn2iq", "kind": "flow", "path": "screens/flow.json" },
-    { "id": "hud", "uid": "uid://38edi9pkn1sh0", "kind": "hud", "path": "screens/hud.json" },
-    { "id": "menu", "uid": "uid://e343slpuo480t", "kind": "screen", "path": "screens/menu.json" },
-    { "id": "pause", "uid": "uid://4jpt0jatv75lc", "kind": "screen", "path": "screens/pause.json" },
-    { "id": "save", "uid": "uid://9hgvo7h6shn87", "kind": "screen", "path": "screens/save.json" },
-    { "id": "saves", "uid": "uid://5rn22f0m50j0s", "kind": "screen", "path": "screens/saves.json" },
-    { "id": "win", "uid": "uid://b4fr5ni42c1is", "kind": "screen", "path": "screens/win.json" },
-    { "id": "settings", "uid": "uid://a7jjj9u6k185v", "kind": "screen", "path": "screens/settings.json" },
-    { "id": "controls-screen", "uid": "uid://clb93qca1pfen", "kind": "screen", "path": "screens/controls-screen.json" },
-    { "id": "move-controls", "uid": "uid://58npmqgetvsng", "kind": "screen", "path": "screens/move-controls.json" },
-    { "id": "sound", "uid": "uid://4ocoo8chj9k7h", "kind": "screen", "path": "screens/sound.json" }
+    {
+      "id": "room",
+      "uid": "uid://4n46gdcojsipf",
+      "kind": "sectors3D",
+      "path": "content/room.json"
+    },
+    {
+      "id": "automata-boy",
+      "uid": "uid://dbs2dl0nfgb0q",
+      "kind": "figure3D",
+      "path": "figures/automata-boy.json"
+    },
+    {
+      "id": "page",
+      "uid": "uid://5ted9qq0iftlg",
+      "kind": "page",
+      "path": "config/page.json"
+    },
+    {
+      "id": "yard",
+      "uid": "uid://csoq87jmgokll",
+      "kind": "scene3D",
+      "path": "content/yard.json"
+    },
+    {
+      "id": "controls",
+      "uid": "uid://4fhlc8ardjo9a",
+      "kind": "controls",
+      "path": "config/controls.json"
+    },
+    {
+      "id": "flow",
+      "uid": "uid://5e5s2gpmbn2iq",
+      "kind": "flow",
+      "path": "screens/flow.json"
+    },
+    {
+      "id": "hud",
+      "uid": "uid://38edi9pkn1sh0",
+      "kind": "hud",
+      "path": "screens/hud.json"
+    },
+    {
+      "id": "menu",
+      "uid": "uid://e343slpuo480t",
+      "kind": "screen",
+      "path": "screens/menu.json"
+    },
+    {
+      "id": "pause",
+      "uid": "uid://4jpt0jatv75lc",
+      "kind": "screen",
+      "path": "screens/pause.json"
+    },
+    {
+      "id": "save",
+      "uid": "uid://9hgvo7h6shn87",
+      "kind": "screen",
+      "path": "screens/save.json"
+    },
+    {
+      "id": "saves",
+      "uid": "uid://5rn22f0m50j0s",
+      "kind": "screen",
+      "path": "screens/saves.json"
+    },
+    {
+      "id": "win",
+      "uid": "uid://b4fr5ni42c1is",
+      "kind": "screen",
+      "path": "screens/win.json"
+    },
+    {
+      "id": "settings",
+      "uid": "uid://a7jjj9u6k185v",
+      "kind": "screen",
+      "path": "screens/settings.json"
+    },
+    {
+      "id": "controls-screen",
+      "uid": "uid://clb93qca1pfen",
+      "kind": "screen",
+      "path": "screens/controls-screen.json"
+    },
+    {
+      "id": "move-controls",
+      "uid": "uid://58npmqgetvsng",
+      "kind": "screen",
+      "path": "screens/move-controls.json"
+    },
+    {
+      "id": "sound",
+      "uid": "uid://4ocoo8chj9k7h",
+      "kind": "screen",
+      "path": "screens/sound.json"
+    }
   ],
   "assets": [
     {

@@ -4,8 +4,5 @@
   "uid": "uid://dbs2dl0nfgb0q",
   "kind": "figure3D",
   "model": "automata-boy-body",
-  "surface": "mesh",
-  "rig": { "names": "humanoid" },
-  "clips": [],
-  "bake": { "seed": 1, "count": 20000, "density": { "face": 4, "hands": 3 } }
+  "clips": []
 }

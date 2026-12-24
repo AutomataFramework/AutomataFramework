@@ -3,13 +3,13 @@
   "id": "controls-screen",
   "uid": "uid://clb93qca1pfen",
   "kind": "screen",
-  "above": "gameName",
   "title": "controls",
+  "above": "gameName",
   "back": true,
   "items": [
     {
-      "id": "list-1",
       "type": "list",
+      "id": "list-1",
       "from": "controls"
     },
     {

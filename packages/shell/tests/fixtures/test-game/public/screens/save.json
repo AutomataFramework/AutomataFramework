@@ -7,17 +7,17 @@
   "back": true,
   "items": [
     {
-      "id": "list-1",
       "type": "list",
+      "id": "list-1",
       "from": "saves",
-      "does": "save",
       "details": [
         {
           "id": "detail-1",
           "label": "stars",
           "shows": "game.score"
         }
-      ]
+      ],
+      "does": "save"
     }
   ]
 }

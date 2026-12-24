@@ -6,29 +6,40 @@
   "items": [
     {
       "id": "text-1",
-      "type": "text",
+      "choices": [
+        "sun",
+        "moon"
+      ],
       "shows": "game.wings",
       "label": "wings",
       "where": "top-left",
-      "choices": ["sun", "moon"],
+      "type": "text",
       "as": "words"
     },
     {
       "id": "text-2",
-      "type": "text",
+      "choices": [
+        "both",
+        "plain",
+        "spots",
+        "bands"
+      ],
       "shows": "game.marks",
       "label": "marks",
       "where": "bottom-left",
-      "choices": ["both", "plain", "spots", "bands"],
+      "type": "text",
       "as": "words"
     },
     {
       "id": "text-3",
-      "type": "text",
+      "choices": [
+        "off",
+        "on"
+      ],
       "shows": "game.tint",
       "label": "tint",
       "where": "bottom-left",
-      "choices": ["off", "on"],
+      "type": "text",
       "as": "words"
     }
   ]

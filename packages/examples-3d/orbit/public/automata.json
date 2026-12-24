@@ -4,32 +4,11 @@
   "uid": "uid://6tqup4ldhr2u3",
   "name": "Orbit room",
   "size": [640, 360],
-  "languages": ["en"],
-  "start": "menu",
   "look3D": "vintage",
-  "assets": [
-    {
-      "id": "watchman-body",
-      "uid": "uid://8flkiqbvgrria",
-      "kind": "model3D",
-      "role": "figure",
-      "path": "built/watchman.glb"
-    },
-    {
-      "id": "waymark",
-      "uid": "uid://aojotjl4e07k7",
-      "kind": "image",
-      "path": "textures/waymark/waymark.vintage.png",
-      "class": "sign"
-    },
-    {
-      "id": "tree",
-      "uid": "uid://09vrbne22ms2q",
-      "kind": "model3D",
-      "surface": "mesh",
-      "path": "models/tree/lod0.glb"
-    }
+  "languages": [
+    "en"
   ],
+  "start": "menu",
   "content": [
     {
       "id": "courtyard",
@@ -102,6 +81,29 @@
       "uid": "uid://4ocoo8chj9k7h",
       "kind": "screen",
       "path": "screens/sound.json"
+    }
+  ],
+  "assets": [
+    {
+      "id": "watchman-body",
+      "uid": "uid://8flkiqbvgrria",
+      "kind": "model3D",
+      "role": "figure",
+      "path": "built/watchman.glb"
+    },
+    {
+      "id": "waymark",
+      "uid": "uid://aojotjl4e07k7",
+      "kind": "image",
+      "path": "textures/waymark/waymark.vintage.png",
+      "class": "sign"
+    },
+    {
+      "id": "tree",
+      "uid": "uid://09vrbne22ms2q",
+      "kind": "model3D",
+      "surface": "mesh",
+      "path": "models/tree/lod0.glb"
     }
   ]
 }

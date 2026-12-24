@@ -3,8 +3,8 @@
   "id": "pause",
   "uid": "uid://4jpt0jatv75lc",
   "kind": "screen",
-  "above": "gameName",
   "title": "paused",
+  "above": "gameName",
   "items": [
     {
       "type": "button",

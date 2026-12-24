@@ -6,39 +6,58 @@
   "items": [
     {
       "id": "text-1",
-      "type": "text",
+      "choices": [
+        "Bay",
+        "Hall",
+        "Pool",
+        "Box"
+      ],
       "shows": "game.station",
       "label": "station",
       "where": "top-left",
-      "as": "words",
-      "choices": ["Bay", "Hall", "Pool", "Box"]
+      "type": "text",
+      "as": "words"
     },
     {
       "id": "text-2",
-      "type": "text",
+      "choices": [
+        "day",
+        "dusk",
+        "night",
+        "rain",
+        "fog"
+      ],
       "shows": "stage.mood",
       "label": "mood",
       "where": "top-left",
-      "as": "words",
-      "choices": ["day", "dusk", "night", "rain", "fog"]
+      "type": "text",
+      "as": "words"
     },
     {
       "id": "text-3",
-      "type": "text",
+      "choices": [
+        "plain",
+        "vintage"
+      ],
       "shows": "stage.look",
       "label": "style",
       "where": "top",
-      "choices": ["plain", "vintage"],
+      "type": "text",
       "as": "words"
     },
     {
       "id": "text-4",
-      "type": "text",
+      "choices": [
+        "low",
+        "medium",
+        "high",
+        "ultra"
+      ],
       "shows": "stage.tier",
       "label": "tier",
       "where": "top",
-      "as": "words",
-      "choices": ["low", "medium", "high", "ultra"]
+      "type": "text",
+      "as": "words"
     }
   ]
 }

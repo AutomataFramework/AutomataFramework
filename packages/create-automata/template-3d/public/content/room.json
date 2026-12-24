@@ -20,14 +20,37 @@
       ],
       "floor": 0,
       "ceiling": 3.2,
-      "surfaces": { "floor": { "material": "cobble" }, "walls": { "material": "wood" } }
+      "surfaces": {
+        "floor": {
+          "material": "cobble"
+        },
+        "walls": {
+          "material": "wood"
+        }
+      }
     }
   ],
   "openings": [],
   "anatomy": [
-    { "id": "skirting-0", "kit": "skirting", "on": "edge:court/0" },
-    { "id": "cornice-0", "kit": "cornice", "on": "edge:court/0" },
-    { "id": "skirting-2", "kit": "skirting", "on": "edge:court/2" },
-    { "id": "cornice-2", "kit": "cornice", "on": "edge:court/2" }
+    {
+      "id": "skirting-0",
+      "kit": "skirting",
+      "on": "edge:court/0"
+    },
+    {
+      "id": "cornice-0",
+      "kit": "cornice",
+      "on": "edge:court/0"
+    },
+    {
+      "id": "skirting-2",
+      "kit": "skirting",
+      "on": "edge:court/2"
+    },
+    {
+      "id": "cornice-2",
+      "kit": "cornice",
+      "on": "edge:court/2"
+    }
   ]
 }

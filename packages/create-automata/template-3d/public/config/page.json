@@ -3,9 +3,9 @@
   "id": "page",
   "uid": "uid://5ted9qq0iftlg",
   "kind": "page",
-  "flashingWarning": false,
   "gpuWarning": false,
   "turnSideways": false,
+  "flashingWarning": false,
   "topBar": {
     "source": "https://github.com/AutomataFramework/AutomataFramework/tree/main/packages/create-automata/template-3d"
   },

@@ -4,7 +4,10 @@
   "uid": "uid://cdrpqgcl64336",
   "name": "Test Game",
   "size": [640, 360],
-  "languages": ["en", "es"],
+  "languages": [
+    "en",
+    "es"
+  ],
   "start": "menu",
   "kinds": {
     "level": "content/kinds/level.json"

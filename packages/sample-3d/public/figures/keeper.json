@@ -5,6 +5,12 @@
   "kind": "figure3D",
   "model": "keeper-body",
   "surface": "splat",
-  "rig": { "names": "humanoid" },
-  "bake": { "seed": 21, "count": 12000, "density": { "face": 1, "hands": 1 } }
+  "bake": {
+    "seed": 21,
+    "count": 12000,
+    "density": {
+      "face": 1,
+      "hands": 1
+    }
+  }
 }

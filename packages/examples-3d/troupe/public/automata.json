@@ -4,25 +4,11 @@
   "uid": "uid://3bmpfeu7sqt9g",
   "name": "Plaza troupe",
   "size": [640, 360],
-  "languages": ["en"],
-  "start": "menu",
   "look3D": "vintage",
-  "assets": [
-    {
-      "id": "watchman-body",
-      "uid": "uid://8flkiqbvgrria",
-      "kind": "model3D",
-      "role": "figure",
-      "path": "built/watchman.glb"
-    },
-    {
-      "id": "keeper-body",
-      "uid": "uid://605g55rqpvbrn",
-      "kind": "model3D",
-      "role": "figure",
-      "path": "built/keeper.glb"
-    }
+  "languages": [
+    "en"
   ],
+  "start": "menu",
   "content": [
     {
       "id": "courtyard",
@@ -83,6 +69,22 @@
       "uid": "uid://a7jjj9u6k185v",
       "kind": "screen",
       "path": "screens/settings.json"
+    }
+  ],
+  "assets": [
+    {
+      "id": "watchman-body",
+      "uid": "uid://8flkiqbvgrria",
+      "kind": "model3D",
+      "role": "figure",
+      "path": "built/watchman.glb"
+    },
+    {
+      "id": "keeper-body",
+      "uid": "uid://605g55rqpvbrn",
+      "kind": "model3D",
+      "role": "figure",
+      "path": "built/keeper.glb"
     }
   ]
 }

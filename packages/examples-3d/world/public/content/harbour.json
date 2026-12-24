@@ -5,7 +5,9 @@
   "kind": "sectors3D",
   "seed": 31,
   "start": "market",
-  "reach": ["pier"],
+  "reach": [
+    "pier"
+  ],
   "sectors": [
     {
       "id": "market",
@@ -82,16 +84,16 @@
     {
       "id": "basin",
       "region": "pier",
-      "walkable": false,
       "use": "outside",
-      "floor": 0,
-      "ceiling": 4,
+      "walkable": false,
       "loop2D": [
         [11, -8],
         [18, -8],
         [18, 0],
         [11, 0]
       ],
+      "floor": 0,
+      "ceiling": 4,
       "surfaces": {
         "floor": {
           "material": "slate"
@@ -105,27 +107,27 @@
   "openings": [
     {
       "id": "gate",
-      "kind": "door",
+      "from": "market",
       "to": "quay",
+      "kind": "door",
       "a2D": [7, 1],
       "b2D": [7, 9],
-      "height": 3,
-      "from": "market"
+      "height": 3
     },
     {
       "id": "steps",
-      "kind": "step",
+      "from": "quay",
       "to": "pier",
+      "kind": "step",
       "a2D": [11, 1],
       "b2D": [11, 9],
-      "height": 3,
-      "from": "quay"
+      "height": 3
     },
     {
       "id": "mooring",
-      "kind": "window",
       "from": "pier",
       "to": "basin",
+      "kind": "window",
       "a2D": [11.25, 0],
       "b2D": [17.75, 0],
       "height": 3.2

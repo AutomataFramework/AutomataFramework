@@ -3,6 +3,16 @@
   "id": "physics",
   "uid": "uid://3pv781gb6s1in",
   "kind": "physics3D",
-  "gravity3D": { "x": 0, "y": 0, "z": 0 },
-  "layers": ["world", "characters", "things", "areas", "props"]
+  "gravity3D": {
+    "x": 0,
+    "y": 0,
+    "z": 0
+  },
+  "layers": [
+    "world",
+    "characters",
+    "things",
+    "areas",
+    "props"
+  ]
 }

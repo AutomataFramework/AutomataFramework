@@ -6,12 +6,17 @@
   "items": [
     {
       "id": "text-1",
-      "type": "text",
+      "choices": [
+        "toPier",
+        "toMarket",
+        "walkingPier",
+        "walkingMarket"
+      ],
       "shows": "game.status",
       "label": "statusLabel",
       "where": "top-left",
-      "as": "words",
-      "choices": ["toPier", "toMarket", "walkingPier", "walkingMarket"]
+      "type": "text",
+      "as": "words"
     }
   ]
 }

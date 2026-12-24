@@ -5,7 +5,9 @@
   "kind": "sectors3D",
   "seed": 31,
   "start": "deck",
-  "reach": ["landing"],
+  "reach": [
+    "landing"
+  ],
   "sectors": [
     {
       "id": "deck",
@@ -155,48 +157,48 @@
   "openings": [
     {
       "id": "pass-ramp",
-      "kind": "door",
+      "from": "deck",
       "to": "ramp",
+      "kind": "door",
       "a2D": [5, 0.25],
       "b2D": [5, 9.75],
-      "height": 3.6,
-      "from": "deck"
+      "height": 3.6
     },
     {
       "id": "pass-shelf",
-      "kind": "door",
+      "from": "ramp",
       "to": "shelf",
+      "kind": "door",
       "a2D": [9, 0.25],
       "b2D": [9, 9.75],
-      "height": 3.6,
-      "from": "ramp"
+      "height": 3.6
     },
     {
       "id": "pass-step-one",
-      "kind": "step",
+      "from": "shelf",
       "to": "step-one",
+      "kind": "step",
       "a2D": [10, 0.25],
       "b2D": [10, 9.75],
-      "height": 3.6,
-      "from": "shelf"
+      "height": 3.6
     },
     {
       "id": "pass-step-two",
-      "kind": "step",
+      "from": "step-one",
       "to": "step-two",
+      "kind": "step",
       "a2D": [11, 0.25],
       "b2D": [11, 9.75],
-      "height": 3.6,
-      "from": "step-one"
+      "height": 3.6
     },
     {
       "id": "pass-landing",
-      "kind": "step",
+      "from": "step-two",
       "to": "landing",
+      "kind": "step",
       "a2D": [12, 0.25],
       "b2D": [12, 9.75],
-      "height": 3.6,
-      "from": "step-two"
+      "height": 3.6
     }
   ]
 }

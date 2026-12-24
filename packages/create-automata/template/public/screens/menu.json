@@ -5,8 +5,25 @@
   "kind": "screen",
   "title": "gameName",
   "items": [
-    { "id": "text-1", "type": "text", "words": "howToPlay" },
-    { "type": "button", "id": "continue", "label": "continue", "does": "continue", "main": true, "when": "has-save" },
-    { "type": "button", "id": "new-game", "label": "newGame", "does": "new-game", "main": true }
+    {
+      "type": "text",
+      "id": "text-1",
+      "words": "howToPlay"
+    },
+    {
+      "type": "button",
+      "id": "continue",
+      "label": "continue",
+      "does": "continue",
+      "main": true,
+      "when": "has-save"
+    },
+    {
+      "type": "button",
+      "id": "new-game",
+      "label": "newGame",
+      "does": "new-game",
+      "main": true
+    }
   ]
 }

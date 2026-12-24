@@ -3,11 +3,21 @@
   "id": "controls-screen",
   "uid": "uid://clb93qca1pfen",
   "kind": "screen",
-  "above": "gameName",
   "title": "controls",
+  "above": "gameName",
   "back": true,
   "items": [
-    { "id": "list-1", "type": "list", "from": "controls" },
-    { "type": "button", "id": "move-controls", "label": "moveButtons", "does": "move-controls", "opens": true }
+    {
+      "type": "list",
+      "id": "list-1",
+      "from": "controls"
+    },
+    {
+      "type": "button",
+      "id": "move-controls",
+      "label": "moveButtons",
+      "does": "move-controls",
+      "opens": true
+    }
   ]
 }

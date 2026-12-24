@@ -6,24 +6,30 @@
   "items": [
     {
       "id": "text-1",
-      "type": "text",
+      "gaps": {
+        "details": "game.bodies"
+      },
+      "choices": [
+        "bodyCount"
+      ],
       "shows": "stage.status",
       "label": "bodies",
       "where": "top-left",
-      "as": "words",
-      "choices": ["bodyCount"],
-      "gaps": {
-        "details": "game.bodies"
-      }
+      "type": "text",
+      "as": "words"
     },
     {
       "id": "text-2",
-      "type": "text",
+      "choices": [
+        "statusDrop",
+        "statusReset",
+        "statusFull"
+      ],
       "shows": "game.status",
-      "as": "words",
-      "choices": ["statusDrop", "statusReset", "statusFull"],
       "label": "status",
-      "where": "top"
+      "where": "top",
+      "type": "text",
+      "as": "words"
     }
   ]
 }

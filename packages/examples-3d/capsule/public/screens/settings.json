@@ -11,7 +11,12 @@
       "id": "graphics",
       "label": "graphics",
       "setting": "graphics",
-      "levels": ["graphicsAuto", "graphicsLow", "graphicsMedium", "graphicsHigh"]
+      "levels": [
+        "graphicsAuto",
+        "graphicsLow",
+        "graphicsMedium",
+        "graphicsHigh"
+      ]
     },
     {
       "type": "switch",

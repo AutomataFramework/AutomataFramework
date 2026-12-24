@@ -4,24 +4,10 @@
   "uid": "uid://9s1h7rjm7ltam",
   "name": "Cargo drop",
   "size": [640, 360],
-  "languages": ["en"],
-  "start": "menu",
-  "assets": [
-    {
-      "id": "crate",
-      "uid": "uid://7untaub6v0icl",
-      "kind": "model3D",
-      "path": "models/crate/lod0.glb",
-      "surface": "mesh"
-    },
-    {
-      "id": "barrel",
-      "uid": "uid://729gbk0ocsgau",
-      "kind": "model3D",
-      "path": "models/barrel/lod0.glb",
-      "surface": "mesh"
-    }
+  "languages": [
+    "en"
   ],
+  "start": "menu",
   "content": [
     {
       "id": "room",
@@ -70,6 +56,22 @@
       "uid": "uid://a7jjj9u6k185v",
       "kind": "screen",
       "path": "screens/settings.json"
+    }
+  ],
+  "assets": [
+    {
+      "id": "crate",
+      "uid": "uid://7untaub6v0icl",
+      "kind": "model3D",
+      "surface": "mesh",
+      "path": "models/crate/lod0.glb"
+    },
+    {
+      "id": "barrel",
+      "uid": "uid://729gbk0ocsgau",
+      "kind": "model3D",
+      "surface": "mesh",
+      "path": "models/barrel/lod0.glb"
     }
   ]
 }

@@ -7,8 +7,8 @@
   "back": true,
   "items": [
     {
-      "id": "list-1",
       "type": "list",
+      "id": "list-1",
       "from": "saves",
       "details": [
         {

@@ -6,25 +6,32 @@
   "items": [
     {
       "id": "text-1",
-      "type": "text",
+      "gaps": {
+        "limit": "game.limit",
+        "used": "game.used"
+      },
+      "choices": [
+        "lod0",
+        "lod1",
+        "far"
+      ],
       "shows": "game.status",
       "label": "statusLabel",
       "where": "top-left",
-      "as": "words",
-      "choices": ["lod0", "lod1", "far"],
-      "gaps": {
-        "used": "game.used",
-        "limit": "game.limit"
-      }
+      "type": "text",
+      "as": "words"
     },
     {
       "id": "text-2",
-      "type": "text",
+      "choices": [
+        "collisionOn",
+        "collisionOff"
+      ],
       "shows": "game.collision",
       "label": "collisionLabel",
       "where": "top-left",
-      "as": "words",
-      "choices": ["collisionOn", "collisionOff"]
+      "type": "text",
+      "as": "words"
     }
   ]
 }

@@ -4,25 +4,11 @@
   "uid": "uid://aikuelcb27drb",
   "name": "Courtyard",
   "size": [640, 360],
-  "languages": ["en"],
-  "start": "menu",
   "look3D": "vintage",
-  "assets": [
-    {
-      "id": "watchman-body",
-      "uid": "uid://8flkiqbvgrria",
-      "kind": "model3D",
-      "role": "figure",
-      "path": "built/watchman.glb"
-    },
-    {
-      "id": "keeper-body",
-      "uid": "uid://605g55rqpvbrn",
-      "kind": "model3D",
-      "role": "figure",
-      "path": "built/keeper.glb"
-    }
+  "languages": [
+    "en"
   ],
+  "start": "menu",
   "content": [
     {
       "id": "courtyard",
@@ -113,6 +99,22 @@
       "uid": "uid://4ocoo8chj9k7h",
       "kind": "screen",
       "path": "screens/sound.json"
+    }
+  ],
+  "assets": [
+    {
+      "id": "watchman-body",
+      "uid": "uid://8flkiqbvgrria",
+      "kind": "model3D",
+      "role": "figure",
+      "path": "built/watchman.glb"
+    },
+    {
+      "id": "keeper-body",
+      "uid": "uid://605g55rqpvbrn",
+      "kind": "model3D",
+      "role": "figure",
+      "path": "built/keeper.glb"
     }
   ]
 }

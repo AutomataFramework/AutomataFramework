@@ -3,10 +3,21 @@
   "id": "win",
   "uid": "uid://b4fr5ni42c1is",
   "kind": "screen",
-  "above": "gameName",
   "title": "win",
+  "above": "gameName",
   "items": [
-    { "type": "button", "id": "play-again", "label": "playAgain", "does": "new-game", "main": true },
-    { "type": "button", "id": "main-menu", "label": "mainMenu", "does": "main-menu" }
+    {
+      "type": "button",
+      "id": "play-again",
+      "label": "playAgain",
+      "does": "new-game",
+      "main": true
+    },
+    {
+      "type": "button",
+      "id": "main-menu",
+      "label": "mainMenu",
+      "does": "main-menu"
+    }
   ]
 }

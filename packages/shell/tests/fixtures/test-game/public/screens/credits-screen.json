@@ -3,13 +3,13 @@
   "id": "credits-screen",
   "uid": "uid://0c8m506sj20pf",
   "kind": "screen",
-  "above": "gameName",
   "title": "credits",
+  "above": "gameName",
   "back": true,
   "items": [
     {
-      "id": "list-1",
       "type": "list",
+      "id": "list-1",
       "from": "credits"
     }
   ]

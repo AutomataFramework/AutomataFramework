@@ -4,32 +4,123 @@
   "uid": "uid://4fhlc8ardjo9a",
   "kind": "controls",
   "actions": [
-    { "id": "atmosphere", "label": "Sky", "kind": "button", "keys": ["KeyA"], "pad": ["button:0"] },
-    { "id": "edges", "label": "Edges", "kind": "button", "keys": ["KeyE"], "pad": ["button:2"] },
-    { "id": "crt", "label": "CRT", "kind": "button", "keys": ["KeyT"], "pad": ["button:3"] },
-    { "id": "textures", "label": "Textures", "kind": "button", "keys": ["KeyP"], "pad": ["button:1"] },
-    { "id": "surface", "label": "Splat", "kind": "button", "keys": ["KeyV"], "pad": ["button:4"] },
+    {
+      "id": "atmosphere",
+      "label": "Sky",
+      "kind": "button",
+      "keys": [
+        "KeyA"
+      ],
+      "pad": [
+        "button:0"
+      ]
+    },
+    {
+      "id": "edges",
+      "label": "Edges",
+      "kind": "button",
+      "keys": [
+        "KeyE"
+      ],
+      "pad": [
+        "button:2"
+      ]
+    },
+    {
+      "id": "crt",
+      "label": "CRT",
+      "kind": "button",
+      "keys": [
+        "KeyT"
+      ],
+      "pad": [
+        "button:3"
+      ]
+    },
+    {
+      "id": "textures",
+      "label": "Textures",
+      "kind": "button",
+      "keys": [
+        "KeyP"
+      ],
+      "pad": [
+        "button:1"
+      ]
+    },
+    {
+      "id": "surface",
+      "label": "Splat",
+      "kind": "button",
+      "keys": [
+        "KeyV"
+      ],
+      "pad": [
+        "button:4"
+      ]
+    },
     {
       "id": "look",
       "label": "Look",
       "kind": "stick",
-      "keys": ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"],
-      "pad": ["stick:right"],
+      "keys": [
+        "ArrowLeft",
+        "ArrowRight",
+        "ArrowUp",
+        "ArrowDown"
+      ],
+      "pad": [
+        "stick:right"
+      ],
       "touch": false
     },
-    { "id": "look-drag", "label": "Pan", "kind": "stick", "keys": [], "pad": [], "touch": false },
+    {
+      "id": "look-drag",
+      "label": "Pan",
+      "kind": "stick",
+      "keys": [],
+      "pad": [],
+      "touch": false
+    },
     {
       "id": "look-mouse",
       "label": "Aim",
       "kind": "stick",
       "keys": [],
       "pad": [],
-      "mouse": ["move", "scroll"],
+      "mouse": [
+        "move",
+        "scroll"
+      ],
       "touch": false
     },
-    { "id": "recenter", "label": "Center", "kind": "button", "keys": ["KeyC"], "pad": ["button:11"], "touch": false },
-    { "id": "switch-look", "label": "Style", "kind": "button", "keys": ["KeyL"], "pad": ["button:5"] }
+    {
+      "id": "recenter",
+      "label": "Center",
+      "kind": "button",
+      "keys": [
+        "KeyC"
+      ],
+      "pad": [
+        "button:11"
+      ],
+      "touch": false
+    },
+    {
+      "id": "switch-look",
+      "label": "Style",
+      "kind": "button",
+      "keys": [
+        "KeyL"
+      ],
+      "pad": [
+        "button:5"
+      ]
+    }
   ],
   "players": [],
-  "touchLook": { "drag": "look-drag", "doubleTap": "recenter" }
+  "touchLook": {
+    "drag": "look-drag",
+    "doubleTap": "recenter"
+  }
 }

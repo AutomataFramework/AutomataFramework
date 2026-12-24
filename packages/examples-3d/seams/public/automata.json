@@ -4,10 +4,14 @@
   "uid": "uid://51cisvii2s6j4",
   "name": "Paper Wings",
   "size": [288, 288],
-  "languages": ["en"],
+  "look3D": {
+    "bloom": false,
+    "preset": "vintage"
+  },
+  "languages": [
+    "en"
+  ],
   "start": "menu",
-  "look3D": { "preset": "vintage", "bloom": false },
-  "assets": [],
   "content": [
     {
       "id": "controls",
@@ -51,5 +55,6 @@
       "kind": "screen",
       "path": "screens/settings.json"
     }
-  ]
+  ],
+  "assets": []
 }

@@ -6,11 +6,18 @@
   "items": [
     {
       "id": "text-1",
-      "type": "text",
+      "choices": [
+        "statusIdle",
+        "statusWalk",
+        "statusRun",
+        "statusCrouch",
+        "statusReach",
+        "statusWave"
+      ],
       "shows": "game.status",
       "label": "statusLabel",
       "where": "top-left",
-      "choices": ["statusIdle", "statusWalk", "statusRun", "statusCrouch", "statusReach", "statusWave"],
+      "type": "text",
       "as": "words"
     }
   ]

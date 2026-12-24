@@ -6,23 +6,29 @@
   "items": [
     {
       "id": "text-1",
-      "type": "text",
+      "choices": [
+        "sceneHandoff",
+        "sceneEnsemble"
+      ],
       "shows": "game.scene",
       "label": "scene",
       "where": "top-left",
-      "choices": ["sceneHandoff", "sceneEnsemble"],
+      "type": "text",
       "as": "words"
     },
     {
       "id": "text-2",
-      "type": "text",
-      "shows": "game.status",
-      "label": "status",
-      "where": "top",
-      "choices": ["tickNumber", "tickCue"],
       "gaps": {
         "tick": "game.tick"
       },
+      "choices": [
+        "tickNumber",
+        "tickCue"
+      ],
+      "shows": "game.status",
+      "label": "status",
+      "where": "top",
+      "type": "text",
       "as": "words"
     }
   ]

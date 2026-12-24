@@ -8,22 +8,37 @@
       "id": "detail",
       "label": "LOD",
       "kind": "button",
-      "keys": ["KeyD"],
-      "pad": ["button:2"]
+      "keys": [
+        "KeyD"
+      ],
+      "pad": [
+        "button:2"
+      ]
     },
     {
       "id": "collision",
       "label": "Box",
       "kind": "button",
-      "keys": ["KeyA"],
-      "pad": ["button:0"]
+      "keys": [
+        "KeyA"
+      ],
+      "pad": [
+        "button:0"
+      ]
     },
     {
       "id": "look",
       "label": "Look",
       "kind": "stick",
-      "keys": ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"],
-      "pad": ["stick:right"],
+      "keys": [
+        "ArrowLeft",
+        "ArrowRight",
+        "ArrowUp",
+        "ArrowDown"
+      ],
+      "pad": [
+        "stick:right"
+      ],
       "touch": false
     },
     {
@@ -40,22 +55,33 @@
       "kind": "stick",
       "keys": [],
       "pad": [],
-      "mouse": ["move", "scroll"],
+      "mouse": [
+        "move",
+        "scroll"
+      ],
       "touch": false
     },
     {
       "id": "recenter",
       "label": "Center",
       "kind": "button",
-      "keys": ["KeyC"],
-      "pad": ["button:11"]
+      "keys": [
+        "KeyC"
+      ],
+      "pad": [
+        "button:11"
+      ]
     },
     {
       "id": "switch-look",
       "label": "Style",
       "kind": "button",
-      "keys": ["KeyL"],
-      "pad": ["button:5"]
+      "keys": [
+        "KeyL"
+      ],
+      "pad": [
+        "button:5"
+      ]
     }
   ],
   "players": [],

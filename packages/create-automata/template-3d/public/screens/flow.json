@@ -5,25 +5,67 @@
   "kind": "flow",
   "start": "menu",
   "screens": {
-    "menu": { "screen": "menu", "on": { "new-game": "play", "settings": "settings" } },
-    "play": { "play": true, "hud": "hud", "on": { "pause": "pause", "win": "win" } },
-    "pause": {
-      "screen": "pause",
+    "controls": {
+      "screen": "controls-screen",
       "on": {
-        "resume": "play",
-        "back": "play",
-        "save": "save",
-        "load": "saves",
-        "main-menu": "menu",
+        "move-controls": "move-controls"
+      }
+    },
+    "menu": {
+      "screen": "menu",
+      "on": {
+        "new-game": "play",
         "settings": "settings"
       }
     },
-    "save": { "screen": "save", "on": {} },
-    "saves": { "screen": "saves", "on": {} },
-    "win": { "screen": "win", "on": { "new-game": "play", "main-menu": "menu" } },
-    "settings": { "screen": "settings", "on": { "controls": "controls", "sound": "sound" } },
-    "controls": { "screen": "controls-screen", "on": { "move-controls": "move-controls" } },
-    "move-controls": { "screen": "move-controls", "on": {} },
-    "sound": { "screen": "sound", "on": {} }
+    "move-controls": {
+      "screen": "move-controls",
+      "on": {}
+    },
+    "pause": {
+      "screen": "pause",
+      "on": {
+        "back": "play",
+        "load": "saves",
+        "main-menu": "menu",
+        "resume": "play",
+        "save": "save",
+        "settings": "settings"
+      }
+    },
+    "play": {
+      "play": true,
+      "hud": "hud",
+      "on": {
+        "pause": "pause",
+        "win": "win"
+      }
+    },
+    "save": {
+      "screen": "save",
+      "on": {}
+    },
+    "saves": {
+      "screen": "saves",
+      "on": {}
+    },
+    "settings": {
+      "screen": "settings",
+      "on": {
+        "controls": "controls",
+        "sound": "sound"
+      }
+    },
+    "sound": {
+      "screen": "sound",
+      "on": {}
+    },
+    "win": {
+      "screen": "win",
+      "on": {
+        "main-menu": "menu",
+        "new-game": "play"
+      }
+    }
   }
 }

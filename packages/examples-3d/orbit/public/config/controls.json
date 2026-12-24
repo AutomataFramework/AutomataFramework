@@ -8,15 +8,26 @@
       "id": "walk",
       "label": "Walk",
       "kind": "button",
-      "keys": ["KeyW"],
-      "pad": ["button:0"]
+      "keys": [
+        "KeyW"
+      ],
+      "pad": [
+        "button:0"
+      ]
     },
     {
       "id": "look",
       "label": "Look",
       "kind": "stick",
-      "keys": ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"],
-      "pad": ["stick:right"],
+      "keys": [
+        "ArrowLeft",
+        "ArrowRight",
+        "ArrowUp",
+        "ArrowDown"
+      ],
+      "pad": [
+        "stick:right"
+      ],
       "touch": false
     },
     {
@@ -33,22 +44,33 @@
       "kind": "stick",
       "keys": [],
       "pad": [],
-      "mouse": ["move", "scroll"],
+      "mouse": [
+        "move",
+        "scroll"
+      ],
       "touch": false
     },
     {
       "id": "recenter",
       "label": "Center",
       "kind": "button",
-      "keys": ["KeyC"],
-      "pad": ["button:11"]
+      "keys": [
+        "KeyC"
+      ],
+      "pad": [
+        "button:11"
+      ]
     },
     {
       "id": "switch-look",
       "label": "Style",
       "kind": "button",
-      "keys": ["KeyL"],
-      "pad": ["button:5"]
+      "keys": [
+        "KeyL"
+      ],
+      "pad": [
+        "button:5"
+      ]
     }
   ],
   "players": [],

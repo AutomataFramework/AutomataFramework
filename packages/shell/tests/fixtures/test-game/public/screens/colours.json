@@ -3,13 +3,13 @@
   "id": "colours",
   "uid": "uid://1sebm2e1qc1h7",
   "kind": "screen",
-  "above": "accessibility",
   "title": "colours",
+  "above": "accessibility",
   "back": true,
   "items": [
     {
-      "id": "list-1",
       "type": "list",
+      "id": "list-1",
       "from": "palettes"
     }
   ]

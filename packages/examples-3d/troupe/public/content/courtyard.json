@@ -5,14 +5,9 @@
   "kind": "sectors3D",
   "seed": 7,
   "start": "yard",
-  "reach": ["hall", "terrace"],
-  "stations": [
-    {
-      "id": "shop",
-      "position3D": [3.88, 1.36, 7.13],
-      "lookAt3D": [4, 0.97, 3.7],
-      "lens": 50
-    }
+  "reach": [
+    "hall",
+    "terrace"
   ],
   "sectors": [
     {
@@ -57,12 +52,12 @@
           "material": "wood",
           "condition": "weathered"
         },
+        "ceiling": {
+          "material": "wood"
+        },
         "walls": {
           "material": "plaster",
           "condition": "weathered"
-        },
-        "ceiling": {
-          "material": "wood"
         }
       }
     },
@@ -132,12 +127,12 @@
           "material": "wood",
           "condition": "weathered"
         },
+        "ceiling": {
+          "material": "iron"
+        },
         "walls": {
           "material": "glow",
           "condition": "weathered"
-        },
-        "ceiling": {
-          "material": "iron"
         }
       }
     },
@@ -159,12 +154,12 @@
           "material": "wood",
           "condition": "weathered"
         },
+        "ceiling": {
+          "material": "iron"
+        },
         "walls": {
           "material": "glow",
           "condition": "weathered"
-        },
-        "ceiling": {
-          "material": "iron"
         }
       }
     },
@@ -186,12 +181,12 @@
           "material": "wood",
           "condition": "weathered"
         },
+        "ceiling": {
+          "material": "iron"
+        },
         "walls": {
           "material": "glow",
           "condition": "weathered"
-        },
-        "ceiling": {
-          "material": "iron"
         }
       }
     },
@@ -213,12 +208,12 @@
           "material": "wood",
           "condition": "weathered"
         },
+        "ceiling": {
+          "material": "iron"
+        },
         "walls": {
           "material": "glow",
           "condition": "weathered"
-        },
-        "ceiling": {
-          "material": "iron"
         }
       }
     }
@@ -226,46 +221,46 @@
   "openings": [
     {
       "id": "door",
-      "kind": "door",
       "from": "yard",
       "to": "hall",
+      "kind": "door",
       "a2D": [3.15, 0],
       "b2D": [4.85, 0],
       "height": 2.4
     },
     {
       "id": "west",
-      "kind": "open",
       "from": "yard",
       "to": "west",
+      "kind": "open",
       "a2D": [0, 0],
       "b2D": [0, 16],
       "height": 3.1
     },
     {
       "id": "terrace",
-      "kind": "open",
       "from": "yard",
       "to": "terrace",
+      "kind": "open",
       "a2D": [9, 0],
       "b2D": [9, 16],
       "height": 3.1
     },
     {
       "id": "left-0-0",
-      "kind": "window",
       "from": "yard",
       "to": "left",
+      "kind": "window",
       "a2D": [1.355, 0],
       "b2D": [1.705, 0],
-      "sill": 0.0,
+      "sill": 0,
       "height": 0.66
     },
     {
       "id": "left-0-1",
-      "kind": "window",
       "from": "yard",
       "to": "left",
+      "kind": "window",
       "a2D": [1.355, 0],
       "b2D": [1.705, 0],
       "sill": 0.73,
@@ -273,19 +268,19 @@
     },
     {
       "id": "left-1-0",
-      "kind": "window",
       "from": "yard",
       "to": "left",
+      "kind": "window",
       "a2D": [1.755, 0],
       "b2D": [2.105, 0],
-      "sill": 0.0,
+      "sill": 0,
       "height": 0.66
     },
     {
       "id": "left-1-1",
-      "kind": "window",
       "from": "yard",
       "to": "left",
+      "kind": "window",
       "a2D": [1.755, 0],
       "b2D": [2.105, 0],
       "sill": 0.73,
@@ -293,19 +288,19 @@
     },
     {
       "id": "left-2-0",
-      "kind": "window",
       "from": "yard",
       "to": "left",
+      "kind": "window",
       "a2D": [2.155, 0],
       "b2D": [2.505, 0],
-      "sill": 0.0,
+      "sill": 0,
       "height": 0.66
     },
     {
       "id": "left-2-1",
-      "kind": "window",
       "from": "yard",
       "to": "left",
+      "kind": "window",
       "a2D": [2.155, 0],
       "b2D": [2.505, 0],
       "sill": 0.73,
@@ -313,19 +308,19 @@
     },
     {
       "id": "right-0-0",
-      "kind": "window",
       "from": "yard",
       "to": "right",
+      "kind": "window",
       "a2D": [5.415, 0],
       "b2D": [5.765, 0],
-      "sill": 0.0,
+      "sill": 0,
       "height": 0.66
     },
     {
       "id": "right-0-1",
-      "kind": "window",
       "from": "yard",
       "to": "right",
+      "kind": "window",
       "a2D": [5.415, 0],
       "b2D": [5.765, 0],
       "sill": 0.73,
@@ -333,19 +328,19 @@
     },
     {
       "id": "right-1-0",
-      "kind": "window",
       "from": "yard",
       "to": "right",
+      "kind": "window",
       "a2D": [5.815, 0],
       "b2D": [6.165, 0],
-      "sill": 0.0,
+      "sill": 0,
       "height": 0.66
     },
     {
       "id": "right-1-1",
-      "kind": "window",
       "from": "yard",
       "to": "right",
+      "kind": "window",
       "a2D": [5.815, 0],
       "b2D": [6.165, 0],
       "sill": 0.73,
@@ -353,19 +348,19 @@
     },
     {
       "id": "right-2-0",
-      "kind": "window",
       "from": "yard",
       "to": "right",
+      "kind": "window",
       "a2D": [6.215, 0],
       "b2D": [6.565, 0],
-      "sill": 0.0,
+      "sill": 0,
       "height": 0.66
     },
     {
       "id": "right-2-1",
-      "kind": "window",
       "from": "yard",
       "to": "right",
+      "kind": "window",
       "a2D": [6.215, 0],
       "b2D": [6.565, 0],
       "sill": 0.73,
@@ -373,19 +368,19 @@
     },
     {
       "id": "far-0-0",
-      "kind": "window",
       "from": "yard",
       "to": "far",
+      "kind": "window",
       "a2D": [7.425, 0],
       "b2D": [7.775, 0],
-      "sill": 0.0,
+      "sill": 0,
       "height": 0.66
     },
     {
       "id": "far-0-1",
-      "kind": "window",
       "from": "yard",
       "to": "far",
+      "kind": "window",
       "a2D": [7.425, 0],
       "b2D": [7.775, 0],
       "sill": 0.73,
@@ -393,19 +388,19 @@
     },
     {
       "id": "far-1-0",
-      "kind": "window",
       "from": "yard",
       "to": "far",
+      "kind": "window",
       "a2D": [7.825, 0],
       "b2D": [8.175, 0],
-      "sill": 0.0,
+      "sill": 0,
       "height": 0.66
     },
     {
       "id": "far-1-1",
-      "kind": "window",
       "from": "yard",
       "to": "far",
+      "kind": "window",
       "a2D": [7.825, 0],
       "b2D": [8.175, 0],
       "sill": 0.73,
@@ -413,19 +408,19 @@
     },
     {
       "id": "far-2-0",
-      "kind": "window",
       "from": "yard",
       "to": "far",
+      "kind": "window",
       "a2D": [8.225, 0],
       "b2D": [8.575, 0],
-      "sill": 0.0,
+      "sill": 0,
       "height": 0.66
     },
     {
       "id": "far-2-1",
-      "kind": "window",
       "from": "yard",
       "to": "far",
+      "kind": "window",
       "a2D": [8.225, 0],
       "b2D": [8.575, 0],
       "sill": 0.73,
@@ -433,13 +428,21 @@
     },
     {
       "id": "lamp",
-      "kind": "window",
       "from": "hall",
       "to": "lantern",
+      "kind": "window",
       "a2D": [3.8, -2],
       "b2D": [4.2, -2],
-      "sill": 0.0,
+      "sill": 0,
       "height": 0.52
+    }
+  ],
+  "stations": [
+    {
+      "id": "shop",
+      "position3D": [3.88, 1.36, 7.13],
+      "lookAt3D": [4, 0.97, 3.7],
+      "lens": 50
     }
   ]
 }

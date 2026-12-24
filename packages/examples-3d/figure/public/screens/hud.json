@@ -6,29 +6,41 @@
   "items": [
     {
       "id": "text-1",
-      "type": "text",
+      "choices": [
+        "viewFront",
+        "viewAngle",
+        "viewClose",
+        "viewCompare"
+      ],
       "shows": "game.view",
       "label": "view",
       "where": "top-left",
-      "choices": ["viewFront", "viewAngle", "viewClose", "viewCompare"],
+      "type": "text",
       "as": "words"
     },
     {
       "id": "text-2",
-      "type": "text",
+      "choices": [
+        "pairBare",
+        "pairAuthored"
+      ],
       "shows": "game.pair",
       "label": "pair",
       "where": "top-left",
-      "choices": ["pairBare", "pairAuthored"],
+      "type": "text",
       "as": "words"
     },
     {
       "id": "text-3",
-      "type": "text",
+      "choices": [
+        "surfaceMesh",
+        "surfaceSplat",
+        "surfaceCompare"
+      ],
       "shows": "game.surface",
       "label": "surface",
       "where": "top",
-      "choices": ["surfaceMesh", "surfaceSplat", "surfaceCompare"],
+      "type": "text",
       "as": "words"
     }
   ]

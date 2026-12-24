@@ -4,18 +4,65 @@
   "uid": "uid://85c61eun4bs08",
   "name": "__TITLE__",
   "size": [320, 180],
-  "languages": ["en"],
+  "languages": [
+    "en"
+  ],
   "start": "menu",
   "content": [
-    { "id": "yard", "uid": "uid://f0ap4nrapkvoa", "kind": "scene2D", "path": "content/yard.json" },
-    { "id": "controls", "uid": "uid://4fhlc8ardjo9a", "kind": "controls", "path": "config/controls.json" },
-    { "id": "flow", "uid": "uid://5e5s2gpmbn2iq", "kind": "flow", "path": "screens/flow.json" },
-    { "id": "hud", "uid": "uid://38edi9pkn1sh0", "kind": "hud", "path": "screens/hud.json" },
-    { "id": "menu", "uid": "uid://e343slpuo480t", "kind": "screen", "path": "screens/menu.json" },
-    { "id": "pause", "uid": "uid://4jpt0jatv75lc", "kind": "screen", "path": "screens/pause.json" },
-    { "id": "save", "uid": "uid://9hgvo7h6shn87", "kind": "screen", "path": "screens/save.json" },
-    { "id": "saves", "uid": "uid://5rn22f0m50j0s", "kind": "screen", "path": "screens/saves.json" },
-    { "id": "win", "uid": "uid://b4fr5ni42c1is", "kind": "screen", "path": "screens/win.json" }
+    {
+      "id": "yard",
+      "uid": "uid://f0ap4nrapkvoa",
+      "kind": "scene2D",
+      "path": "content/yard.json"
+    },
+    {
+      "id": "controls",
+      "uid": "uid://4fhlc8ardjo9a",
+      "kind": "controls",
+      "path": "config/controls.json"
+    },
+    {
+      "id": "flow",
+      "uid": "uid://5e5s2gpmbn2iq",
+      "kind": "flow",
+      "path": "screens/flow.json"
+    },
+    {
+      "id": "hud",
+      "uid": "uid://38edi9pkn1sh0",
+      "kind": "hud",
+      "path": "screens/hud.json"
+    },
+    {
+      "id": "menu",
+      "uid": "uid://e343slpuo480t",
+      "kind": "screen",
+      "path": "screens/menu.json"
+    },
+    {
+      "id": "pause",
+      "uid": "uid://4jpt0jatv75lc",
+      "kind": "screen",
+      "path": "screens/pause.json"
+    },
+    {
+      "id": "save",
+      "uid": "uid://9hgvo7h6shn87",
+      "kind": "screen",
+      "path": "screens/save.json"
+    },
+    {
+      "id": "saves",
+      "uid": "uid://5rn22f0m50j0s",
+      "kind": "screen",
+      "path": "screens/saves.json"
+    },
+    {
+      "id": "win",
+      "uid": "uid://b4fr5ni42c1is",
+      "kind": "screen",
+      "path": "screens/win.json"
+    }
   ],
   "assets": []
 }

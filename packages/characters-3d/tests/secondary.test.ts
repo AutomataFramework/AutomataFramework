@@ -1,7 +1,7 @@
 import { expect, spyOn, test } from 'bun:test'
 import { figureTextureCache3D } from '@automataframework/3d'
 import * as drape from '../src/garment-drape/constraints.ts'
-import { secondaryMotion3D } from '../src/draw.ts'
+import { simulateCloth3D } from '../src/draw.ts'
 import { defaultAppearance3D, shapeBody3D } from '../src/author.ts'
 
 test('RST-118 a live step calls neither authoring constraint nor capsule test', () => {
@@ -10,7 +10,7 @@ test('RST-118 a live step calls neither authoring constraint nor capsule test', 
   const constraint = spyOn(drape, 'distanceConstraint3D')
   const capsule = spyOn(drape, 'collide3D')
   try {
-    const motion = secondaryMotion3D({
+    const motion = simulateCloth3D({
       rig,
       order: [0, 1],
       particles: [

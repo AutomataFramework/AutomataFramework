@@ -1,4 +1,5 @@
 import type { BakeRequest } from '../check-models/bake.ts'
+import { gameOf } from '../check-game/code.ts'
 import { scenesFor, coreText } from '../check-models/models.ts'
 import type { KindMap } from '../check-models/read-model.ts'
 import { beside } from '../lib/beside.ts'
@@ -32,7 +33,10 @@ export type Gate = {
 /** What stops a game going on a link: a mistake in its files, or a file that looks like it holds a key. */
 export async function gate(cwd: string, request?: BakeRequest): Promise<Gate> {
   const { extensions, problems, inspect, content, listedAssets } = await extensionsFor(cwd)
-  const scenes = await scenesFor(cwd, request)
+  const game = Array.isArray(content) && content.some((row) => row?.kind === 'shader') ? await gameOf(cwd) : undefined
+  const modules = game && 'modules' in game ? (game.modules ?? []) : []
+  const names = [...extensions, ...modules].flatMap((item) => item.offers?.shaders ?? [])
+  const scenes = await scenesFor(cwd, request, names)
   const kinds = { ...(await shellKindsFor(cwd, extensions)), ...scenes.kinds }
   const sectors = Array.isArray(content) && content.some((entry) => entry?.kind === 'sectors3D')
   const assets = ['models', 'textures', 'sounds'].some((kind) => {

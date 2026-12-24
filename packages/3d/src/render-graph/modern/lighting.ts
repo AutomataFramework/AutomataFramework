@@ -35,7 +35,7 @@ export type View = {
   shadowViews: readonly Float32Array[]
 }
 
-function clusters(owner: RenderOwner, lights: View['lights'], limit: number): RenderNode3D {
+export function clusters(owner: RenderOwner, lights: View['lights'], limit: number): RenderNode3D {
   const width = 128
   const words = 4096 * Math.ceil(limit / 32)
   const records = owner.buffer('lamps', 'storage', lights, 4)

@@ -1,0 +1,23 @@
+{
+  "format": 1,
+  "id": "enamel",
+  "uid": "uid://bvm4jd2ativj8",
+  "kind": "material3D",
+  "colour": "#c2cccf",
+  "linearColour": [0.76, 0.8, 0.81],
+  "roughness": 0.22,
+  "metallic": 0,
+  "emissive": "#000000",
+  "normalStrength": 0.06,
+  "opacity": 1,
+  "repeat": [1, 1],
+  "maps": {},
+  "retro": {
+    "texture": "enamel"
+  },
+  "physical": {
+    "albedo": [0.43, 0.42, 0.38],
+    "roughness": 0.85,
+    "normalStrength": 0.3
+  }
+}

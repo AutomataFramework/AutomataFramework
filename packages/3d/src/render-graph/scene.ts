@@ -28,7 +28,13 @@ function viewCamera() {
 
 function draw(owner: RenderOwner, pass: ScenePass3D, frame: FrameView3D, camera: Camera) {
   if (pass.scene) {
-    owner.renderer.render(pass.scene, camera)
+    const previous = owner.renderer.lighting
+    try {
+      if (pass.lighting) owner.renderer.lighting = pass.lighting
+      owner.renderer.render(pass.scene, camera)
+    } finally {
+      owner.renderer.lighting = previous
+    }
     return
   }
   const colour = pass.into?.texture ?? owner.targets.get(pass.colour ?? 'colour')

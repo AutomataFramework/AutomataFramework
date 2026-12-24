@@ -21,6 +21,7 @@ export type SceneModule = {
   resolveScene3D(scene: unknown): unknown
   readModel3D: Reader
   sceneKinds3D: KindMap
+  shaderKind?(names: readonly string[]): KindMap[string]
   effectKinds3D?: KindMap
   cameraComponents3D?: Record<string, ZodType>
   effectComponents3D?: Record<string, ZodType>

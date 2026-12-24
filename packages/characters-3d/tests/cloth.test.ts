@@ -13,7 +13,7 @@ import {
 import { bakeModel3D, bakeProblems3D } from '@automataframework/3d/bake'
 import { readGlb3D, readSkin3D, readRig3D, readSplats3D, boneNames3D } from '@automataframework/3d/scene'
 import { authorFigure3D, appearance3D, bindCloth3D } from '../src/author.ts'
-import { secondaryMotion3D, type SecondaryNode3D } from '../src/draw.ts'
+import { simulateCloth3D, type SecondaryNode3D } from '../src/draw.ts'
 import { matrices, poses } from './poses.ts'
 
 function checked<Value>(result: Result<Value>) {
@@ -30,7 +30,7 @@ function prepareOutfit() {
   const particles: SecondaryNode3D[] = JSON.parse(
     Buffer.from(bytes).toString('utf8', 20, 20 + Buffer.from(bytes).readUInt32LE(12)),
   ).extras.automataCloth
-  const motion = secondaryMotion3D({ particles, rig, order: rig.joints.map((_, i) => i) })
+  const motion = simulateCloth3D({ particles, rig, order: rig.joints.map((_, i) => i) })
   const rows = poses.map((pose) => {
     const transforms = matrices({ rig }, pose)
     return Float32Array.from(
@@ -144,7 +144,7 @@ test('RST-43 and RST-88 bound splats follow their source triangle through ten po
 test('RST-43 flexion reads both bone rows and ignores shared rotation', () => {
   const rig = { joints: outfit().rig.joints.slice(0, 2) }
   rig.joints[1] = { ...rig.joints[1]!, parent: 0 }
-  const motion = secondaryMotion3D({
+  const motion = simulateCloth3D({
     rig,
     order: [1, 0],
     particles: [{ kind: 'flexion', joint: 0, direction: [0, 0, -1], gain: 0.03 }],
@@ -173,7 +173,7 @@ test('RST-118 one visit per node and rest on load, seek and reset', { timeout: 6
       return Reflect.get(target, key, receiver)
     },
   })
-  const motion = secondaryMotion3D({ particles: nodes, rig, order: rig.joints.map((_, i) => i) })
+  const motion = simulateCloth3D({ particles: nodes, rig, order: rig.joints.map((_, i) => i) })
   assert.deepEqual(
     new Set(particles.map((node) => (node.kind === 'spring' ? node.region : node.kind))),
     new Set(['soft', 'hair', 'hem', 'flexion']),
@@ -225,8 +225,8 @@ test('RST-118 a 129th node names the panel to resize', () => {
 test('RST-43 springs keep moving at half rate and over a dropped frame', () => {
   const { particles, rig, rows } = outfit()
   const source = { particles, rig, order: rig.joints.map((_, i) => i) }
-  const full = secondaryMotion3D(source),
-    half = secondaryMotion3D(source)
+  const full = simulateCloth3D(source),
+    half = simulateCloth3D(source)
   let previous = new Float32Array(512)
   for (let tick = 0; tick <= 60; tick++) {
     const expected = full.step(rows[0]!, tick, 1)

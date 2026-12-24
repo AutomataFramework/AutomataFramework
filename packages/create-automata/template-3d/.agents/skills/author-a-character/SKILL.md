@@ -72,7 +72,7 @@ the asset list. Copy the figure file into `public/content/` with a new id, `keep
 Hair, free hems and soft fabric follow springs. Joint envelopes lift cloth as elbows, knees, shoulders and hips bend.
 Above 128 nodes, lower the named panel’s `nu` or `nv`, or reduce `hair.locks`. Author and bake again.
 Use one `clothDraw3D(() => tick)` controller per stage. Pass its `cloth` function to Vintage and Modern.
-The controller runs `secondaryMotion3D` once per drawn tick. Springs start at rest.
+The controller runs `simulateCloth3D` once per drawn tick. Springs start at rest.
 Give each figure its own `owner`. Keep motion outside `state.game` and reset after loading, seeking or switching looks.
 
 Follow `.agents/skills/direct-a-performance/SKILL.md` to pose a wave, a reach and a crouch, and look for skin through

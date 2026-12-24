@@ -9,6 +9,8 @@ import {
   withIds,
 } from '@automataframework/core'
 import { z as zod } from 'zod'
+import { lightSchema3D } from '../materials/light.ts'
+import { checkLights } from './lights.ts'
 import { id, vector, rotation, scale, region, notes } from './shapes.ts'
 
 function shape(schemas: Record<string, zod.ZodType>) {
@@ -108,7 +110,8 @@ export function sceneKind3D({
     name: 'scene3D',
     format: 2,
     path: 'content/{id}.json',
-    schema: shape(components),
+    schema: shape({ ...components, light3D: lightSchema3D }),
+    check: checkLights,
     upgrades: { 1: (file) => changeFields({ prefabs: changeEach(nameObjects) })(nameObjects(file)) },
     explain(issue, file) {
       const { path } = issue

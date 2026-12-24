@@ -3,6 +3,7 @@
   "glb",
   "models",
   "blueprints",
+  "materials",
   "scene",
   "gpu",
   "rig",
@@ -32,6 +33,7 @@
   "shaders/modern/figures",
   "shaders/modern/screen",
   "shaders/modern/occlusion",
+  "shaders/material",
   "gpu-webgl2",
   "gpu-webgpu",
   "surfaces",
@@ -62,5 +64,6 @@
   "modern/figures",
   "modern/surface",
   "modern/baked-light",
-  "modern/look"
+  "modern/look",
+  "material-draw"
 ]

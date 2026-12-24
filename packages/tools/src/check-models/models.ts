@@ -44,7 +44,7 @@ export async function modelProblems(cwd: string, value: Manifest, lineOf: (path:
           fix: `Add ${name} to dependencies in package.json.`,
         })
   }
-  const files = ['scene3D', 'prop3D', 'blueprint3D', 'figure3D', 'pose3D', 'clip3D']
+  const files = ['scene3D', 'prop3D', 'blueprint3D', 'material3D', 'shader', 'figure3D', 'pose3D', 'clip3D']
     .map((kind) => ({ kind, index: entries.findIndex((entry) => entry?.kind === kind) }))
     .filter(({ index }) => index >= 0)
   if (!files.length && !models) return problems
@@ -90,7 +90,7 @@ export async function modelProblems(cwd: string, value: Manifest, lineOf: (path:
   return problems
 }
 
-export async function scenesFor(cwd: string, request?: BakeRequest) {
+export async function scenesFor(cwd: string, request?: BakeRequest, shaders: readonly string[] = []) {
   const baker = await beside<Baker>(cwd, package3D, 'bake')
   const reader = await readerFor(cwd)
   const physics = await physicsFor(cwd)
@@ -102,6 +102,7 @@ export async function scenesFor(cwd: string, request?: BakeRequest) {
     ...physics?.physicsKinds3D,
     ...worlds?.worldKinds3D,
   }
+  if (reader?.shaderKind) kinds.shader = reader.shaderKind(shaders)
   const checks = [
     ...(reader ? [reader.sceneCheck3D] : []),
     ...(reader?.figureCheck3D ? [reader.figureCheck3D] : []),

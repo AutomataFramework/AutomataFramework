@@ -64,9 +64,9 @@ export function blend3D(entries: [Bound3D, number][]): Bound3D {
   return { point, normal: normalize3D(normal), joints: joints.map(([joint, weight]) => [joint, weight / total]) }
 }
 
-export type Cloth3D = ReturnType<typeof cloth3D>
+export type ClothPanel3D = ReturnType<typeof readClothPanel3D>
 /** Read a finished panel at any place in its square, so trims follow its shape and joints. */
-export function cloth3D(nu: number, nv: number, vertices: Bound3D[]) {
+export function readClothPanel3D(nu: number, nv: number, vertices: Bound3D[]) {
   const distance = (a: number, b: number) => length3D(subtract3D(vertices[a]!.point, vertices[b]!.point))
   let width = 0,
     height = 0
@@ -106,7 +106,7 @@ const bevel = 0.0012
  * Its border folds under so the piece keeps a visible thickness.
  */
 export function applique3D(
-  cloth: Cloth3D,
+  cloth: ClothPanel3D,
   at: readonly [number, number],
   [across, down]: readonly [number, number],
   lift: number,

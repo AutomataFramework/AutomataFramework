@@ -1,0 +1,24 @@
+{
+  "format": 1,
+  "id": "iron",
+  "uid": "uid://2tusfbs3v5b6e",
+  "kind": "material3D",
+  "colour": "#3e3d39",
+  "linearColour": [0.245, 0.24, 0.225],
+  "roughness": 0.39,
+  "metallic": 0.85,
+  "emissive": "#000000",
+  "normalStrength": 0.21,
+  "opacity": 1,
+  "repeat": [1, 1],
+  "maps": {},
+  "retro": {
+    "texture": "iron"
+  },
+  "physical": {
+    "albedo": [0.56, 0.59, 0.64],
+    "roughness": 0.42,
+    "normalStrength": 0.3,
+    "tile": "iron"
+  }
+}

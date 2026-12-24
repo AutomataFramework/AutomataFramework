@@ -161,8 +161,7 @@ export function gpuVertices3D(device: GPUDevice, resources: Resources3D) {
   }
 }
 export const sceneLayout3D = { widths: [3, 3, 3, 2, 3, 3] }
-export function packScene3D(mesh: BuiltMesh3D) {
-  const material = vintageMaterial3D(mesh.material, mesh.condition)
+export function packScene3D(mesh: BuiltMesh3D, material = vintageMaterial3D(mesh.material, mesh.condition)) {
   const vertices = new Float32Array(mesh.sky.length * 17)
   const centre = { x: 0, y: 0, z: 0 }
   for (let index = 0; index < mesh.sky.length; index++) {

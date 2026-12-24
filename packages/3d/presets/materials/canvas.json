@@ -1,0 +1,23 @@
+{
+  "format": 1,
+  "id": "canvas",
+  "uid": "uid://d8ckh3s54dnr4",
+  "kind": "material3D",
+  "colour": "#c2b08f",
+  "linearColour": [0.76, 0.69, 0.56],
+  "roughness": 0.87,
+  "metallic": 0,
+  "emissive": "#000000",
+  "normalStrength": 0.22,
+  "opacity": 1,
+  "repeat": [1, 1],
+  "maps": {},
+  "retro": {
+    "texture": "canvas"
+  },
+  "physical": {
+    "albedo": [0.43, 0.42, 0.38],
+    "roughness": 0.85,
+    "normalStrength": 0.3
+  }
+}

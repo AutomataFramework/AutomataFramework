@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### A-24 · Materials, lights and studio shaders
+
+- Describe both looks in a `material3D` file. Set the colour of a sun in kelvin or give any light exact RGB values. Run `automata check --write` to update rounded colour previews.
+- Offer TSL modules in `module3D({ looks, shaders })` and name one in a `shader` file. The checker suggests nearby names for an unknown module. Games still draw through their existing pipelines.
+- `Light3D` now describes point, spot, area and sun lights. The existing `light3D` command still takes a direction and ambient light. Use `ExposureArea3D` for Modern metering, `loadMaterialPictures3D` for environment pictures and `simulateCloth3D` for cloth motion.
+
+<!-- Public API: d23150cf5e8962c20a348d275216c213b304de37d7097997631f630914988678 -->
+
 ### A-17a · Props, sounds and blueprint3D kits
 
 - Describe a model, material slots, a collider and sockets in a `prop3D` file. A `sound` file links a recording to gain, pitch spread, distance, bus and loop settings.

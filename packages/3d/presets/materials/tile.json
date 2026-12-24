@@ -1,0 +1,23 @@
+{
+  "format": 1,
+  "id": "tile",
+  "uid": "uid://2569c87f0cd9s",
+  "kind": "material3D",
+  "colour": "#b0c4c2",
+  "linearColour": [0.69, 0.77, 0.76],
+  "roughness": 0.31,
+  "metallic": 0,
+  "emissive": "#000000",
+  "normalStrength": 0.12,
+  "opacity": 1,
+  "repeat": [1, 1],
+  "maps": {},
+  "retro": {
+    "texture": "tile"
+  },
+  "physical": {
+    "albedo": [0.43, 0.42, 0.38],
+    "roughness": 0.85,
+    "normalStrength": 0.3
+  }
+}

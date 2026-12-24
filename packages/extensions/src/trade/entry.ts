@@ -1,5 +1,5 @@
 import type { Extension } from '@automataframework/core'
-import { shopSchema, recipesSchema } from './schema.ts'
+import { shopKind, recipesKind } from './schema.ts'
 import { actions } from './actions.ts'
 import { check } from './check.ts'
 export * from './schema.ts'
@@ -10,6 +10,6 @@ export const trade: Extension = {
   prefixes: ['shop.', 'recipes.'],
   needs: ['items'],
   facts: ['shop.'],
-  kinds: { shop: shopSchema, recipes: recipesSchema },
+  kinds: { shop: shopKind, recipes: recipesKind },
   actions,
 }

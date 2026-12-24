@@ -1,5 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { withoutRecordIds } from './change-file.ts'
 import { addPack } from './pack.ts'
 export function addMap(dir: string, always = false) {
   addPack(dir)
@@ -19,7 +20,7 @@ export function addMap(dir: string, always = false) {
     { type: 'minimap', where: 'top-left', map: 'town', show: always ? { when: ['always'] } : undefined },
     { type: 'goal', goals: 'quest', where: 'top' },
   ]
-  write('screens/hud', hud)
+  write('screens/hud', withoutRecordIds(hud))
   const places = [
     {
       id: 'east',

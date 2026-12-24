@@ -1,15 +1,21 @@
-import { closeName, type Extension, type Controls } from '@automataframework/core'
+import { type Controls, type Extension, closeName, envelope, field, uniqueIds } from '@automataframework/core'
 import { z } from 'zod'
 import { id } from '../lib/tab.ts'
 import { parameter, values } from '../lib/check.ts'
 import { fileIssues, type FileIssue } from '../lib/file-issues.ts'
-import { messageCheck, uniqueIds } from '../talk/story-check.ts'
+import { messageCheck } from '../talk/story-check.ts'
 
 export const tipsSchema = z.strictObject({
-  format: z.literal(1),
-  kind: z.literal('tips'),
-  id,
-  tips: z.array(z.strictObject({ id, words: z.string().min(1), action: id.optional() })).superRefine(uniqueIds),
+  ...envelope('tips', 1, id),
+  tips: z
+    .array(
+      z.strictObject({
+        id: field(id, { label: 'Id' }),
+        words: field(z.string().min(1), { label: 'Words', control: 'words' }),
+        action: field(id.optional(), { label: 'Action' }),
+      }),
+    )
+    .superRefine(uniqueIds),
 })
 export type TipsFile = z.infer<typeof tipsSchema>
 export type Tip = TipsFile['tips'][number]

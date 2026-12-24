@@ -92,7 +92,7 @@ export function roomNavigation({ flow, online, local, session }: NavigationOptio
     },
     screen(): Screen | undefined {
       const name = panel || (started && flow.handles('resume') ? 'game-menu' : '')
-      if (name) return { id: 'lobby-' + name, kind: 'screen', format: 1, items: [] }
+      if (name) return { id: 'lobby-' + name, kind: 'screen', format: 2, items: [] }
     },
   }
 }

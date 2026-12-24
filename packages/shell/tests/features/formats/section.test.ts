@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import { screenSchema, sliderRanges } from '../../../src/formats/screen-schemas.ts'
 
-const screen = (...items: unknown[]) => ({ format: 1, id: 'access', kind: 'screen', title: 'accessibility', items })
+const screen = (...items: unknown[]) => ({ format: 2, id: 'access', kind: 'screen', title: 'accessibility', items })
 const parsed = (...items: unknown[]) => screenSchema.safeParse(screen(...items))
 const row = { type: 'switch', id: 'narrate', label: 'narrate', setting: 'narrate' } as const
 
@@ -12,7 +12,7 @@ test('a drop-down is a section row: a heading and its rows, with padLabel and wh
     label: 'yourKeys',
     padLabel: 'yourButtons',
     when: 'has-buttons',
-    items: [row, { type: 'list', from: 'controls' }],
+    items: [row, { id: 'list', type: 'list', from: 'controls' }],
   } as const
   const result = parsed(section)
   expect(result.success).toBe(true)
@@ -33,9 +33,9 @@ test('"has-buttons" is a drop-down’s when; "has-replay" a button’s; a list m
   )
   const watch = { type: 'button', id: 'watch', label: 'watchReplay', does: 'watch-replay', when: 'has-replay' }
   expect(parsed(watch).success).toBe(true)
-  const list = parsed({ type: 'list', from: 'tap' })
+  const list = parsed({ id: 'taps', type: 'list', from: 'tap' })
   expect(list.success).toBe(true)
-  expect(list.data?.items[0] as unknown).toEqual({ type: 'list', from: 'tap' })
+  expect(list.data?.items[0] as unknown).toEqual({ id: 'taps', type: 'list', from: 'tap' })
 })
 
 test('one table says each slider’s lowest value, step and "%": Game speed 50 to 100 in tens with "%"', () => {

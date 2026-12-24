@@ -199,6 +199,7 @@ test('RST-118 a 129th node names the hair setting to lower', { timeout: 60000 },
   assert.equal(JSON.parse(bytes.toString('utf8', 20, 20 + bytes.readUInt32LE(12))).extras.automataCloth.length, 128)
   full.hair.pieces = [
     {
+      id: 'lock',
       width: 0.24,
       guide: [
         [0.3, 0.2, 0.4],

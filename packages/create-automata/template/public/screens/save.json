@@ -1,8 +1,9 @@
 {
-  "format": 1,
+  "format": 2,
   "id": "save",
+  "uid": "uid://9hgvo7h6shn87",
   "kind": "screen",
   "title": "saveYourGame",
   "back": true,
-  "items": [{ "type": "list", "from": "saves", "does": "save" }]
+  "items": [{ "id": "list-1", "type": "list", "from": "saves", "does": "save" }]
 }

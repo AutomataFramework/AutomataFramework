@@ -3,7 +3,7 @@ import { controlsSchema } from '@automataframework/core'
 import { controls3D, missingControls3D } from '../../../src/scene.ts'
 test('the five controls work with touch look and missing actions are named together', () => {
   const controls = {
-    format: 1 as const,
+    format: 2 as const,
     id: 'controls',
     actions: controls3D,
     players: [],

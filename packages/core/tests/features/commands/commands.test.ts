@@ -22,7 +22,8 @@ import {
   createRollbackSession,
   takePopupDetails,
   notice,
-  rulesSchema,
+  contentValue,
+  coreKinds,
 } from '../../../src/index.ts'
 
 const start = { players: 2, seed: 42 }
@@ -140,7 +141,7 @@ test('B7: code and JSON notices combine counts outside the game hash', () => {
   const rules = createRuleManager()
   rules.registerTrigger('found')
   const details = { icon: 'coin', fills: { name: 'gold' } }
-  const file = rulesSchema.parse({
+  const file = contentValue(coreKinds.rules, {
     format: 1,
     kind: 'rules',
     id: 'find',

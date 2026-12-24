@@ -1,12 +1,14 @@
 {
-  "format": 1,
+  "format": 2,
   "id": "language",
+  "uid": "uid://dae2onrupssb8",
   "kind": "screen",
   "above": "settings",
   "title": "language",
   "back": true,
   "items": [
     {
+      "id": "list-1",
       "type": "list",
       "from": "languages"
     }

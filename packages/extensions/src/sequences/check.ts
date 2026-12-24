@@ -4,7 +4,7 @@ import { fileIssues, type FileIssue } from '../lib/file-issues.ts'
 import type { DialogueFile } from '../talk/schema.ts'
 import type { PathsFile } from '../paths/schema.ts'
 import { messageCheck } from '../talk/story-check.ts'
-import { leaves, sequenceSchema, type SequenceFile } from './sequence-actions-schema.ts'
+import { leaves, sequenceKind, type SequenceFile } from './sequence-actions-schema.ts'
 
 type About = { dialogue?: readonly DialogueFile[]; paths?: readonly PathsFile[]; items?: readonly string[] }
 function suggest(id: string, options: readonly string[]) {
@@ -51,7 +51,7 @@ function references(file: SequenceFile, about: About, itemsListed = true) {
 }
 export function sequenceProblems(files: readonly SequenceFile[], about: About): string[] {
   return files.flatMap((file) => {
-    const issues = fileIssues(sequenceSchema, file)
+    const issues = fileIssues(sequenceKind, file)
     return (issues.length ? issues : references(file, about)).map((issue) => issue.message)
   })
 }

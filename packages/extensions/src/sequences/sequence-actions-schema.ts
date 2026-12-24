@@ -1,4 +1,17 @@
-import { ruleAction, ruleCondition, type Path } from '@automataframework/core'
+import {
+  type Path,
+  actionList,
+  changeFields,
+  conditionList,
+  envelope,
+  field,
+  kind,
+  nameActions,
+  nameConditions,
+  recordId,
+  uniqueIds,
+  withIds,
+} from '@automataframework/core'
 import { z } from 'zod'
 import { id } from '../lib/tab.ts'
 import { cameraStepParams3D, cameraStepProblem } from './steps.ts'
@@ -6,49 +19,56 @@ const name = z.string().min(1)
 export const reservedStepPrefixes = ['camera.'] as const
 export const frameworkStepParams: Readonly<Record<string, z.ZodType>> = cameraStepParams3D
 export const actions = { 'sequences.start': z.strictObject({ id }), 'sequences.skip': z.strictObject({}) }
+const stepLines = <Type extends string>(type: Type) => ({
+  id: recordId,
+  type: field(z.literal(type), { label: 'Type' }),
+})
+const most = field(z.int().positive().optional(), { label: 'At most', unit: 'tick' })
 const leafSchema = z.discriminatedUnion('type', [
-  z.strictObject({ type: z.literal('move'), who: id, to: id }),
+  z.strictObject({ ...stepLines('move'), who: field(id, { label: 'Who' }), to: field(id, { label: 'To place' }) }),
   z.strictObject({
-    type: z.literal('say'),
-    speaker: name.optional(),
-    words: name.optional(),
-    ticks: z.int().positive().optional(),
-    talk: id.optional(),
-    card: id.optional(),
+    ...stepLines('say'),
+    speaker: field(name.optional(), { label: 'Speaker', control: 'words' }),
+    words: field(name.optional(), { label: 'Words', control: 'words' }),
+    ticks: field(z.int().positive().optional(), { label: 'Length', unit: 'tick' }),
+    talk: field(id.optional(), { label: 'Dialogue file', reference: 'dialogue' }),
+    card: field(id.optional(), { label: 'Card' }),
   }),
-  z.strictObject({ type: z.literal('wait'), ticks: z.int().positive() }),
+  z.strictObject({ ...stepLines('wait'), ticks: field(z.int().positive(), { label: 'Length', unit: 'tick' }) }),
   z.strictObject({
-    type: z.literal('waitFor'),
-    when: z.array(ruleCondition).min(1),
-    ticks: z.int().positive().optional(),
+    ...stepLines('waitFor'),
+    when: field(conditionList.min(1), { label: 'Until', control: 'conditions' }),
+    ticks: most,
   }),
-  z.strictObject({ type: z.literal('give'), item: name, count: z.int().positive().optional() }),
   z.strictObject({
-    type: z.literal('run'),
+    ...stepLines('give'),
+    item: field(name, { label: 'Item' }),
+    count: field(z.int().positive().optional(), { label: 'Count', unit: 'count' }),
+  }),
+  z.strictObject({
+    ...stepLines('run'),
     // oxlint-disable-next-line no-thenable -- rule action list
-    then: z.array(ruleAction).min(1),
+    then: field(actionList.min(1), { label: 'Then', control: 'actions' }),
   }),
-  z.strictObject({ type: z.literal('call'), name, params: z.record(z.string(), z.unknown()).optional() }),
+  z.strictObject({
+    ...stepLines('call'),
+    name: field(name, { label: 'Step of the game' }),
+    params: field(z.record(z.string(), z.unknown()).optional(), { label: 'Settings' }),
+  }),
 ])
-const branchSchema = z.preprocess((value, check) => {
-  if (typeof value === 'object' && value && 'type' in value && value.type === 'together')
-    check.addIssue({
-      code: 'custom',
-      path: ['type'],
-      message: 'A "together" is inside a "together".',
-      params: { sentence: true, fix: 'Put the inner steps in the outer one, or start a second sequence with "run".' },
-    })
-  return value
-}, leafSchema)
-const together = z.strictObject({ type: z.literal('together'), steps: z.array(branchSchema).min(2).max(4) })
+const together = z.strictObject({
+  ...stepLines('together'),
+  steps: z.array(leafSchema).min(2).max(4).superRefine(uniqueIds),
+})
 export const sequenceSchema = z
   .strictObject({
-    format: z.literal(1),
-    id,
-    kind: z.literal('sequence'),
-    skippable: z.literal(true).optional(),
-    paths: id.optional(),
-    steps: z.array(z.discriminatedUnion('type', [leafSchema, together])).min(1),
+    ...envelope('sequence', 2, id),
+    skippable: field(z.literal(true).optional(), { label: 'Can be skipped' }),
+    paths: field(id.optional(), { label: 'Paths file', reference: 'paths' }),
+    steps: z
+      .array(z.discriminatedUnion('type', [leafSchema, together]))
+      .min(1)
+      .superRefine(uniqueIds),
   })
   .superRefine((file, check) => {
     for (const { step, path } of leaves(file)) {
@@ -94,10 +114,30 @@ export const sequenceSchema = z
       }
     }
   })
-export type SequenceFile = z.infer<typeof sequenceSchema>
-export type Leaf = z.infer<typeof leafSchema>
+// oxlint-disable-next-line no-thenable -- rule action list
+const nameParts = changeFields({ when: nameConditions, then: nameActions })
+const nameSteps = withIds('step', (one) => changeFields({ steps: withIds('step', nameParts) })(nameParts(one)))
+export const sequenceKind = kind({
+  name: 'sequence',
+  format: 2,
+  path: 'content/{id}.json',
+  schema: sequenceSchema,
+  upgrades: { 1: changeFields({ steps: nameSteps }) },
+  explain({ path, input }) {
+    const [, , inner, , last] = path
+    if (inner !== 'steps' || last !== 'type' || (input as { type?: unknown } | undefined)?.type !== 'together')
+      return undefined
+    return {
+      message: 'A "together" is inside a "together".',
+      fix: 'Put the inner steps in the outer one, or start a second sequence with "run".',
+    }
+  },
+})
+/** A sequence as code may write it, with or without the ids of its steps. */
+export type SequenceFile = z.input<typeof sequenceSchema>
+export type Leaf = z.input<typeof leafSchema>
 export function* leaves(file: {
-  steps: z.infer<typeof leafSchema | typeof together>[]
+  steps: z.input<typeof leafSchema | typeof together>[]
 }): Generator<{ step: Leaf; path: Path }> {
   for (const [index, row] of file.steps.entries()) {
     if (row.type === 'together') {

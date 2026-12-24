@@ -1,9 +1,11 @@
 {
-  "format": 1,
+  "format": 2,
   "id": "hud",
+  "uid": "uid://38edi9pkn1sh0",
   "kind": "hud",
   "items": [
     {
+      "id": "text-1",
       "type": "text",
       "shows": "stage.status",
       "label": "bodies",
@@ -15,6 +17,7 @@
       }
     },
     {
+      "id": "text-2",
       "type": "text",
       "shows": "game.status",
       "as": "words",

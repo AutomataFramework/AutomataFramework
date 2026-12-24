@@ -13,16 +13,20 @@ export function nextEpisodeScreen(file: Episodes, edition: Edition, current: str
   const open = next !== undefined && isOpen(edition, next)
   const why: Item[] =
     next === undefined
-      ? [{ type: 'text', words: 'noMoreEpisodes' }]
+      ? [{ type: 'text', id: 'no-more', words: 'noMoreEpisodes' }]
       : [
           // One item, as the mockup draws it (at Bigger text 2 a long name still wraps).
-          { type: 'text', words: 'nextEpisodeIs', fills: { name: next.name } },
+          { type: 'text', id: 'next', words: 'nextEpisodeIs', fills: { name: next.name } },
           open
             ? { type: 'button', id: 'play-next', label: 'playNextEpisode', does: 'next-episode', main: true }
-            : { type: 'text', words: next.status === 'coming-soon' ? 'episodeComingSoon' : 'episodeNotInEdition' },
+            : {
+                type: 'text',
+                id: 'why',
+                words: next.status === 'coming-soon' ? 'episodeComingSoon' : 'episodeNotInEdition',
+              },
         ]
   return {
-    format: 1,
+    format: 2,
     id: nextEpisodeName,
     kind: 'screen',
     ...(now ? { above: now.name } : {}),

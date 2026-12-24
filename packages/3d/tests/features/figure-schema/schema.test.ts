@@ -1,12 +1,12 @@
 import { test, expect } from 'bun:test'
-import { checkFile } from '@automataframework/core'
+import { checkFile, firstUid } from '@automataframework/core'
 import { figureKinds3D } from '../../../src/scene.ts'
 import data from '../../fixtures/figures/bendy.json' with { type: 'json' }
 import { bendyFigure } from '../../fixtures/figures/bendy.ts'
 
 const { schema } = figureKinds3D.figure3D
 test('FIG-15 JSON and code have the same figure and defaults', () => {
-  expect(schema.parse(data)).toEqual(bendyFigure)
+  expect(schema.parse(data)).toEqual({ ...bendyFigure, uid: firstUid('figure3D', 'bendy') })
   expect(schema.parse({ ...data, surface: undefined })).toMatchObject({
     surface: 'mesh',
     bake: { count: 20000, seed: 1, density: { face: 4, hands: 3 } },
@@ -15,11 +15,11 @@ test('FIG-15 JSON and code have the same figure and defaults', () => {
 })
 for (const [field, value] of Object.entries({
   extra: { extra: true },
-  format: { format: 2 },
+  format: { format: 3 },
   face: { bake: { density: { face: 0 } } },
   hands: { bake: { density: { hands: 17 } } },
   count: { bake: { count: 50 } },
-  typo: { clips: [{ name: 'a', clip: 'b', typo: true }] },
+  typo: { clips: [{ id: 'one', name: 'a', clip: 'b', typo: true }] },
 })) {
   test('FIG-15 reports the line of ' + field, () => {
     const text = JSON.stringify({ ...data, ...value }, null, 2)

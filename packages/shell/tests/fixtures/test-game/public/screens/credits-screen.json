@@ -1,12 +1,14 @@
 {
-  "format": 1,
+  "format": 2,
   "id": "credits-screen",
+  "uid": "uid://0c8m506sj20pf",
   "kind": "screen",
   "above": "gameName",
   "title": "credits",
   "back": true,
   "items": [
     {
+      "id": "list-1",
       "type": "list",
       "from": "credits"
     }

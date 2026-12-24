@@ -3,7 +3,7 @@ import type { Model3D } from '@automataframework/3d/scene'
 import { type Quaternion3D, type Vector3D } from '@automataframework/core'
 import Rapier from '@dimforge/rapier3d-deterministic-compat'
 import { collisionGroups } from '../world/layers.ts'
-import { bodySchema3D, type BodyDescription3D, type ShapeDescription3D } from '../world/shapes.ts'
+import { readBody3D, type BodyDescription3D, type ShapeDescription3D } from '../world/shapes.ts'
 import { liveWorld } from '../world/world.ts'
 
 type Models = Record<string, Model3D>
@@ -79,7 +79,7 @@ export function addBody3D(
 ) {
   const live = liveWorld(source)
   if (live.bodies.has(id)) throw new Error(`Choose another body name because "${id}" is already in use.`)
-  const data = bodySchema3D.parse(description)
+  const data = readBody3D(description)
   const shapes = data.shapes.map((shape) => describeShape(shape, live.layers, models, meshScale))
   const rigid = Rapier.RigidBodyDesc
   const settings = data.type === 'kinematic' ? rigid.kinematicVelocityBased() : rigid[data.type]()

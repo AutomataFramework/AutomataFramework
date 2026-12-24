@@ -1,5 +1,5 @@
-import { createRuleManager, createRuleMemory, newState, ticksPerSecond } from '@automataframework/core'
-import { createBrainRunner, brainSchema, type BrainState } from '@automataframework/extensions/brains'
+import { contentValue, createRuleManager, createRuleMemory, newState, ticksPerSecond } from '@automataframework/core'
+import { createBrainRunner, brainKind, type BrainState } from '@automataframework/extensions/brains'
 import { createWalk } from '@automataframework/extensions/paths'
 import { addBody3D, bodyPosition3D, placeBody3D } from '@automataframework/physics'
 import { compileEnvironment3D, createPathMap3D, registerWalkAction3D } from '../../../src/index.ts'
@@ -7,7 +7,7 @@ import { setPortal3D } from '../../../src/play.ts'
 import { inHarbour, start } from '../../fixtures/harbour/game.ts'
 import { harbour } from '../../fixtures/harbour/harbour.ts'
 
-export const resident = brainSchema.parse({
+export const resident = contentValue(brainKind, {
   format: 1,
   kind: 'brain',
   id: 'porter',

@@ -1,6 +1,7 @@
 {
-  "format": 1,
+  "format": 2,
   "id": "menu",
+  "uid": "uid://e343slpuo480t",
   "kind": "screen",
   "title": "gameName",
   "items": [

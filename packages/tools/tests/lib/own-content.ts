@@ -34,7 +34,7 @@ export function withLevels(dir: string): string {
   write('content/level.json', level)
   write('automata.json', {
     ...manifest,
-    kinds: [{ kind: 'level', path: 'content/kinds/level.json' }],
+    kinds: { level: 'content/kinds/level.json' },
     content: [{ id: 'level', kind: 'level', path: 'content/level.json' }, ...manifest.content],
   })
   return dir

@@ -35,12 +35,13 @@ function objects(list: SceneObject3D[]) {
     components,
   }))
 }
-export function writeScene3D({ format, id, kind, prefabs, objects: list }: Scene3D) {
+export function writeScene3D({ format, id, uid, kind, prefabs, objects: list }: Scene3D) {
   return (
     JSON.stringify(
       {
         format,
         id,
+        uid,
         kind,
         prefabs:
           prefabs && Object.keys(prefabs).length

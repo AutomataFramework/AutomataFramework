@@ -1,6 +1,6 @@
 import { atPicture, pixelProblems } from '../check.ts'
 import { modelProblems } from '../../check-models/models.ts'
-import { schemaOf } from '../../check-models/read-model.ts'
+import type { KindMap } from '../../check-models/read-model.ts'
 import { existsSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join, dirname } from 'node:path'
@@ -12,6 +12,7 @@ import {
   type Manifest,
   type Problem,
   parseJson,
+  readContent,
 } from '@automataframework/core'
 import type { Loaded } from '../../check-words/words.ts'
 
@@ -27,6 +28,13 @@ async function catalogFor(cwd: string): Promise<Extension[]> {
     .find((path) => existsSync(path))
   if (!entry) return []
   return (await import(pathToFileURL(entry).href)).catalog
+}
+
+/** The checked value of a file, read forward from an older format. `undefined`: it has a mistake. */
+function checkedValue(source: KindMap[string], data: unknown): unknown {
+  if ('safeParse' in source) return source.safeParse(data).data
+  const read = readContent(source, data)
+  return read.ok ? read.value : undefined
 }
 
 export async function extensionsFor(cwd: string, readCatalog = catalogFor) {
@@ -60,9 +68,9 @@ export async function extensionsFor(cwd: string, readCatalog = catalogFor) {
           const inspect = extension.check?.customActions
           if (!inspect) continue
           const source = extension.kinds?.[kind]
-          const checked = source && schemaOf(source).safeParse(parsed.value)
-          if (!checked?.success) continue
-          for (const { path, action } of inspect({ path: file, kind, value: checked.data }))
+          const value = source && checkedValue(source, parsed.value)
+          if (value === undefined) continue
+          for (const { path, action } of inspect({ path: file, kind, value }))
             inspectAction(action.name, parsed.lineOf([...path, 'name']))
         }
         return

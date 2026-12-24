@@ -1,11 +1,27 @@
-import { ruleAction, ruleCondition, closeName, type Path } from '@automataframework/core'
+import {
+  type Path,
+  actionList,
+  changeEach,
+  changeFields,
+  closeName,
+  conditionList,
+  envelope,
+  field,
+  kind,
+  nameActions,
+  nameConditions,
+  recordId,
+  uniqueIds,
+  withIds,
+} from '@automataframework/core'
 import { z } from 'zod'
 import { fileIssues } from '../lib/file-issues.ts'
 import { id } from '../lib/tab.ts'
 
 const name = z.string().min(1)
-const when = z.array(ruleCondition).optional()
-const effects = z.array(ruleAction).optional()
+const when = field(conditionList.optional(), { label: 'When', control: 'conditions' })
+const effects = field(actionList.optional(), { label: 'Then', control: 'actions' })
+const goto = field(id.optional(), { label: 'Go to card' })
 export const actions = {
   'talk.start': z.strictObject({ about: id }),
   'talk.open': z.strictObject({ file: id, card: id }),
@@ -14,42 +30,35 @@ export const actions = {
   'talk.say': z.strictObject({ speaker: name.optional(), words: name, ticks: z.int().positive().optional() }),
 }
 const choice = z.strictObject({
-  words: z
-    .string()
-    .default('')
-    .superRefine((words, check) => {
-      if (words) return
-      check.addIssue({
-        code: 'custom',
-        message: 'A choice has no words.',
-        params: { sentence: true, fix: 'Give the choice a "words" message.' },
-      })
-    }),
+  id: recordId,
+  words: field(name, { label: 'Words', control: 'words' }),
   when,
   // oxlint-disable-next-line no-thenable -- rule action list
   then: effects,
-  goto: id.optional(),
+  goto,
 })
 const line = z.strictObject({
-  speaker: name.optional(),
-  words: name,
+  id: recordId,
+  speaker: field(name.optional(), { label: 'Speaker', control: 'words' }),
+  words: field(name, { label: 'Words', control: 'words' }),
   // oxlint-disable-next-line no-thenable -- rule action list
   then: effects,
-  choices: z.array(choice).optional(),
+  choices: z.array(choice).superRefine(uniqueIds).optional(),
 })
 const card = z.strictObject({
-  id,
-  about: id.optional(),
-  opens: z.literal('auto').optional(),
+  id: field(id, { label: 'Id' }),
+  about: field(id.optional(), { label: 'About' }),
+  opens: field(z.literal('auto').optional(), { label: 'Opens by itself' }),
   when,
-  priority: z.number().optional(),
-  lines: z.array(line).min(1),
-  goto: id.optional(),
+  priority: field(z.number().optional(), { label: 'Priority', unitless: 'A place in a row' }),
+  lines: z.array(line).min(1).superRefine(uniqueIds),
+  goto,
 })
-export type Card = z.infer<typeof card>
+/** A card as code may write it, with or without the ids of its lines. */
+export type Card = z.input<typeof card>
 
 export const dialogueSchema = z
-  .strictObject({ format: z.literal(1), id, kind: z.literal('dialogue'), cards: z.array(card).min(1) })
+  .strictObject({ ...envelope('dialogue', 2, id), cards: z.array(card).min(1) })
   .superRefine(({ cards }, check) => {
     const issue = (path: Path, message: string, fix: string) =>
       check.addIssue({ code: 'custom', path, message, params: { sentence: true, fix } })
@@ -118,7 +127,23 @@ export const dialogueSchema = z
       )
     }
   })
-export type DialogueFile = z.infer<typeof dialogueSchema>
+// oxlint-disable-next-line no-thenable -- rule action list
+const nameParts = changeFields({ when: nameConditions, then: nameActions })
+const nameChoices = changeFields({ choices: withIds('choice', nameParts) })
+const nameLines = withIds('line', (one) => nameChoices(nameParts(one)))
+const nameCard = changeFields({ when: nameConditions, lines: nameLines })
+export const dialogueKind = kind({
+  name: 'dialogue',
+  format: 2,
+  path: 'content/{id}.json',
+  schema: dialogueSchema,
+  upgrades: { 1: changeFields({ cards: changeEach(nameCard) }) },
+  explain: ({ path }) =>
+    path.at(-3) === 'choices' && path.at(-1) === 'words'
+      ? { message: 'A choice has no words.', fix: 'Give the choice a "words" message.' }
+      : undefined,
+})
+export type DialogueFile = z.input<typeof dialogueSchema>
 export function talkProblems(files: readonly DialogueFile[]): string[] {
-  return files.flatMap((file) => fileIssues(dialogueSchema, file).map((issue) => issue.message))
+  return files.flatMap((file) => fileIssues(dialogueKind, file).map((issue) => issue.message))
 }

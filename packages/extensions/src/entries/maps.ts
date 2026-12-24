@@ -1,5 +1,5 @@
-import type { Extension } from '@automataframework/core'
-import { mapSchema } from '../maps/schema.ts'
+import { type Extension, field } from '@automataframework/core'
+import { mapKind } from '../maps/schema.ts'
 import { actions } from '../maps/actions.ts'
 import { z } from 'zod'
 import { tab, id } from '../lib/tab.ts'
@@ -13,8 +13,13 @@ export const maps: Extension = {
   prefixes: ['map.'],
   needs: ['levels', 'life'],
   facts: ['map.'],
-  kinds: { map: mapSchema },
+  kinds: { map: mapKind },
   actions,
   tabs: { map: tab('map') },
-  hudItems: { minimap: z.looseObject({ type: z.literal('minimap'), map: id }) },
+  hudItems: {
+    minimap: z.looseObject({
+      type: field(z.literal('minimap'), { label: 'Type' }),
+      map: field(id, { label: 'Map', reference: 'map' }),
+    }),
+  },
 }

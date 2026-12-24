@@ -1,6 +1,7 @@
 {
-  "format": 1,
+  "format": 2,
   "id": "physics",
+  "uid": "uid://9s1h7rjm7ltam",
   "name": "Cargo drop",
   "size": [640, 360],
   "languages": ["en"],
@@ -8,12 +9,14 @@
   "assets": [
     {
       "id": "crate",
+      "uid": "uid://7untaub6v0icl",
       "kind": "model3D",
       "path": "models/crate/lod0.glb",
       "surface": "mesh"
     },
     {
       "id": "barrel",
+      "uid": "uid://729gbk0ocsgau",
       "kind": "model3D",
       "path": "models/barrel/lod0.glb",
       "surface": "mesh"
@@ -22,41 +25,49 @@
   "content": [
     {
       "id": "room",
+      "uid": "uid://4n46gdcojsipf",
       "kind": "sectors3D",
       "path": "content/room.json"
     },
     {
       "id": "controls",
+      "uid": "uid://4fhlc8ardjo9a",
       "kind": "controls",
       "path": "config/controls.json"
     },
     {
       "id": "page",
+      "uid": "uid://5ted9qq0iftlg",
       "kind": "page",
       "path": "config/page.json"
     },
     {
       "id": "flow",
+      "uid": "uid://5e5s2gpmbn2iq",
       "kind": "flow",
       "path": "screens/flow.json"
     },
     {
       "id": "hud",
+      "uid": "uid://38edi9pkn1sh0",
       "kind": "hud",
       "path": "screens/hud.json"
     },
     {
       "id": "menu",
+      "uid": "uid://e343slpuo480t",
       "kind": "screen",
       "path": "screens/menu.json"
     },
     {
       "id": "pause",
+      "uid": "uid://4jpt0jatv75lc",
       "kind": "screen",
       "path": "screens/pause.json"
     },
     {
       "id": "settings",
+      "uid": "uid://a7jjj9u6k185v",
       "kind": "screen",
       "path": "screens/settings.json"
     }

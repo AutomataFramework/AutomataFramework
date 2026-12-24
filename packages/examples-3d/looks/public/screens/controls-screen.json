@@ -1,12 +1,14 @@
 {
-  "format": 1,
+  "format": 2,
   "id": "controls-screen",
+  "uid": "uid://clb93qca1pfen",
   "kind": "screen",
   "above": "gameName",
   "title": "controls",
   "back": true,
   "items": [
     {
+      "id": "list-1",
       "type": "list",
       "from": "controls"
     },

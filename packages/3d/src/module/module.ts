@@ -2,6 +2,8 @@ import { attachTo3D, rig3D } from '../rig/rig.ts'
 import { pose3D, clips3D } from '../rig/pose.ts'
 import {
   contentValue,
+  envelope,
+  field,
   group,
   rendererShared,
   type ContentKind,
@@ -40,11 +42,9 @@ export const render3D: RendererKey<Render3D> = rendererShared<Render3D>('render3
   stop: (stage) => stage.release?.(),
 })
 
-const look3D = z.looseObject({
-  format: z.literal(1),
-  kind: z.literal('look3D'),
-  id: z.string(),
-  preset: z.enum(['vintage', 'modern']),
+export const look3D = z.looseObject({
+  ...envelope('look3D', 1, z.string()),
+  preset: field(z.enum(['vintage', 'modern']), { label: 'Preset' }),
 })
 const schemas = { ...sectorsKinds3D, look3D }
 const kinds: readonly ContentKind[] = Object.freeze([
@@ -64,6 +64,7 @@ async function readLook(manifest: Manifest, read: Reader, id: string): Promise<s
     preset,
     format: _format,
     id: _id,
+    uid: _uid,
     kind: _kind,
     ...changes
   } = look3D.parse(JSON.parse(await (await read(file.path)).text()))
@@ -78,8 +79,8 @@ async function readScene(manifest: Manifest, read: Reader, id: string) {
   }
   const root = 'built/' + id + '/'
   const bytes = async (name: string) => new Uint8Array(await (await read(root + name)).arrayBuffer())
-  const [field, shell, anatomy] = await Promise.all([bytes('light.bin'), bytes('shell.glb'), bytes('anatomy.glb')])
-  const light = readLightField3D(field)
+  const [lightBytes, shell, anatomy] = await Promise.all([bytes('light.bin'), bytes('shell.glb'), bytes('anatomy.glb')])
+  const light = readLightField3D(lightBytes)
   return { light, built: readBuiltScene3D(shell, { light, anatomy }) }
 }
 

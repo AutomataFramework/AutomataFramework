@@ -4,6 +4,8 @@ import {
   clamp,
   type RuleManager,
   type RuleMemory,
+  envelope,
+  field,
   addItem,
   removeItem,
   itemCountOf,
@@ -17,37 +19,40 @@ import { fileIssues, requireValid } from '../lib/file-issues.ts'
 import { actions } from './actions.ts'
 
 const identifier = z.string().min(1)
-const labels = z.array(z.strictObject({ id: identifier, label: identifier }))
+const ownId = field(identifier, { label: 'Id' })
+const ownName = field(identifier, { label: 'Name', control: 'words' })
+const labels = z.array(z.strictObject({ id: ownId, label: ownName }))
 export const itemsSchema = z
   .strictObject({
-    format: z.literal(1),
-    id: identifier,
-    kind: z.literal('items'),
+    ...envelope('items', 1, identifier),
     kinds: labels,
     slots: labels.optional(),
     stats: labels.optional(),
     items: z.array(
       z.strictObject({
-        id: identifier,
-        name: identifier,
-        icon: identifier,
-        kind: identifier,
-        stack: z.int().min(1),
-        says: identifier.optional(),
-        slot: identifier.optional(),
-        stats: z.record(identifier, z.int()).optional(),
-        use: z.strictObject({ spends: z.boolean().optional() }).optional(),
+        id: ownId,
+        name: ownName,
+        icon: field(identifier, { label: 'Picture', reference: 'image' }),
+        kind: field(identifier, { label: 'Kind' }),
+        stack: field(z.int().min(1), { label: 'Most to hold', unit: 'count' }),
+        says: field(identifier.optional(), { label: 'Explanation', control: 'words' }),
+        slot: field(identifier.optional(), { label: 'Slot' }),
+        stats: field(z.record(identifier, z.int()).optional(), {
+          label: 'Stats',
+          unitless: 'What a stat counts is up to the game',
+        }),
+        use: z.strictObject({ spends: field(z.boolean().optional(), { label: 'Used up' }) }).optional(),
       }),
     ),
   })
   .superRefine((file, check) => {
     const issue = (path: (string | number)[], message: string, fix: string) =>
       check.addIssue({ code: 'custom', path, message, params: { fix } })
-    function ids(field: 'kinds' | 'slots' | 'stats' | 'items') {
+    function ids(list: 'kinds' | 'slots' | 'stats' | 'items') {
       const seen = new Set<string>()
-      for (const [index, { id }] of (file[field] ?? []).entries()) {
+      for (const [index, { id }] of (file[list] ?? []).entries()) {
         if (seen.has(id))
-          issue([field, index, 'id'], `repeats the id "${id}"`, `Give each entry in "${field}" its own id.`)
+          issue([list, index, 'id'], `repeats the id "${id}"`, `Give each entry in "${list}" its own id.`)
         seen.add(id)
       }
       return seen

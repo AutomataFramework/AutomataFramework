@@ -1,6 +1,7 @@
 {
-  "format": 1,
+  "format": 2,
   "id": "world",
+  "uid": "uid://c68kc8qqn2fa7",
   "name": "Vintage harbour",
   "size": [640, 360],
   "languages": ["en"],
@@ -9,12 +10,14 @@
   "assets": [
     {
       "id": "watchman-body",
+      "uid": "uid://8flkiqbvgrria",
       "kind": "model3D",
       "role": "figure",
       "path": "built/watchman.glb"
     },
     {
       "id": "waymark",
+      "uid": "uid://aojotjl4e07k7",
       "kind": "image",
       "path": "textures/waymark/waymark.vintage.png",
       "class": "sign"
@@ -23,61 +26,73 @@
   "content": [
     {
       "id": "harbour",
+      "uid": "uid://4c4phsqt6kr2n",
       "kind": "sectors3D",
       "path": "content/harbour.json"
     },
     {
       "id": "watchman-figure",
+      "uid": "uid://dl0duuvsmgkld",
       "kind": "figure3D",
       "path": "built/watchman.json"
     },
     {
       "id": "controls",
+      "uid": "uid://4fhlc8ardjo9a",
       "kind": "controls",
       "path": "config/controls.json"
     },
     {
       "id": "page",
+      "uid": "uid://5ted9qq0iftlg",
       "kind": "page",
       "path": "config/page.json"
     },
     {
       "id": "flow",
+      "uid": "uid://5e5s2gpmbn2iq",
       "kind": "flow",
       "path": "screens/flow.json"
     },
     {
       "id": "hud",
+      "uid": "uid://38edi9pkn1sh0",
       "kind": "hud",
       "path": "screens/hud.json"
     },
     {
       "id": "menu",
+      "uid": "uid://e343slpuo480t",
       "kind": "screen",
       "path": "screens/menu.json"
     },
     {
       "id": "pause",
+      "uid": "uid://4jpt0jatv75lc",
       "kind": "screen",
       "path": "screens/pause.json"
     },
     {
       "id": "settings",
+      "uid": "uid://a7jjj9u6k185v",
       "kind": "screen",
       "path": "screens/settings.json"
     },
     {
       "id": "controls-screen",
+      "uid": "uid://clb93qca1pfen",
       "kind": "screen",
       "path": "screens/controls-screen.json"
     },
     {
       "id": "move-controls",
+      "uid": "uid://58npmqgetvsng",
       "kind": "screen",
       "path": "screens/move-controls.json"
     },
     {
       "id": "sound",
+      "uid": "uid://4ocoo8chj9k7h",
       "kind": "screen",
       "path": "screens/sound.json"
     }

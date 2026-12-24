@@ -3,19 +3,20 @@ import { expect, test } from 'bun:test'
 import { z } from 'zod'
 import {
   type Game,
-  type Rule,
+  type WrittenRule,
   type RuleMemory,
   type RulesFile,
   type State,
   addItem,
   addQuality,
   clearFiredRules,
+  contentValue,
+  coreKinds,
   createSimulationHost,
   createRuleManager,
   createRuleMemory,
   createSaves,
   firedRules,
-  rulesSchema,
   takeFeedback,
   flagOf,
   hashState,
@@ -31,7 +32,7 @@ import {
   step,
 } from '../../../src/index.ts'
 
-const gate: Rule = {
+const gate: WrittenRule = {
   id: 'open-gate',
   trigger: 'use',
   when: [{ type: 'item', name: 'key', atLeast: 1, atMost: 1 }],
@@ -42,7 +43,7 @@ const gate: Rule = {
   ],
 }
 
-function gameWith(source: Rule[] | RulesFile): Game<{ memory: RuleMemory }> {
+function gameWith(source: WrittenRule[] | RulesFile): Game<{ memory: RuleMemory }> {
   const manager = createRuleManager()
   manager.registerTrigger('use')
   manager.addRules(source)
@@ -150,8 +151,8 @@ test('most conditions win, then higher priority, then first registered, with all
   const simulation = testSimulation()
   const manager = createRuleManager()
   manager.registerTrigger('use')
-  const closed: Rule = { ...gate, when: [{ type: 'flag', name: 'open', value: false }] }
-  const specific: Rule = { ...closed, when: [...gate.when, ...closed.when] }
+  const closed: WrittenRule = { ...gate, when: [{ type: 'flag', name: 'open', value: false }] }
+  const specific: WrittenRule = { ...closed, when: [...gate.when, ...closed.when] }
   manager.addRules([
     { ...closed, id: 'short', priority: 100 },
     { ...specific, id: 'low' },
@@ -278,13 +279,16 @@ test('only the latest 20 firings stay in each context, newest first, outside the
 test('A4: a rumble rule fires once from code and JSON with the same hash', () => {
   using recordingHost = createSimulationHost()
 
-  const rule: Rule = {
+  const rule: WrittenRule = {
     ...gate,
     when: [],
     // oxlint-disable-next-line no-thenable -- a rule’s "then" is an action list, never a function
     then: [{ type: 'rumble', strength: 0.7, milliseconds: 400 }],
   }
-  const file = rulesSchema.parse(JSON.parse(JSON.stringify({ format: 1, kind: 'rules', id: 'hits', rules: [rule] })))
+  const file = contentValue(
+    coreKinds.rules,
+    JSON.parse(JSON.stringify({ format: 1, kind: 'rules', id: 'hits', rules: [rule] })),
+  )
   const recording = recordPlay(gameWith([rule]), start, undefined, recordingHost)
   recording.push(inputs)
   recording.push(inputs)
@@ -312,7 +316,7 @@ test('A5: registered params reject the whole batch before firing and test only r
   manager.registerCondition('near', ({ subject, tick }) => subject === 'lamp' && tick === 5)
   const calls: unknown[] = []
   manager.registerAction('life.hurt', (_, params) => calls.push(params), z.strictObject({ amount: z.int().positive() }))
-  const hurt = (amount: number): Rule => ({
+  const hurt = (amount: number): WrittenRule => ({
     ...gate,
     id: 'hurt',
     when: [{ type: 'custom', name: 'near' }],
@@ -333,7 +337,7 @@ test('A5: registered params reject the whole batch before firing and test only r
 test('a game can register a parameter shape and unregistered actions still fail when fired', () => {
   const manager = createRuleManager()
   manager.registerTrigger('use')
-  const rule: Rule = {
+  const rule: WrittenRule = {
     ...gate,
     when: [],
     // oxlint-disable-next-line no-thenable -- a rule’s "then" is an action list, never a function

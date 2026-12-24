@@ -1,9 +1,10 @@
+import type { ZodType } from 'zod'
 import { expect, test } from 'bun:test'
 import { formatKinds, type PageFile } from '../../../src/formats/screen-schemas.ts'
 import { loadingArtFor } from '../../../src/loading/art/loading-art.ts'
 
 test('B29: loading art prefers the saved level, the episode, the page, then nothing', () => {
-  const page = formatKinds['page']!.parse({
+  const page = (formatKinds['page'] as ZodType).parse({
     format: 1,
     id: 'page',
     kind: 'page',

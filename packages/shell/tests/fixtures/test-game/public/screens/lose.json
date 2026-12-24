@@ -1,6 +1,7 @@
 {
-  "format": 1,
+  "format": 2,
   "id": "lose",
+  "uid": "uid://f8q72kumvlf8b",
   "kind": "screen",
   "above": "gameName",
   "title": "lose",

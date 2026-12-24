@@ -1,8 +1,11 @@
 import { z } from 'zod'
+import { field } from '@automataframework/core'
 import type { AimTarget3D } from './aim.ts'
 import type { ResolvedScene3D } from '../scene/resolve.ts'
 
-export const cameraComponents3D = { aimTarget3D: z.strictObject({ radius: z.number().positive() }) }
+export const cameraComponents3D = {
+  aimTarget3D: z.strictObject({ radius: field(z.number().positive(), { label: 'Radius', unit: 'metre' }) }),
+}
 
 export function aimTargets3D(resolved: ResolvedScene3D): AimTarget3D[] {
   const targets: AimTarget3D[] = []

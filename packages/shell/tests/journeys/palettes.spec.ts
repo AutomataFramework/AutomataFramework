@@ -2,7 +2,17 @@
 // the choice shows at once on every screen and the HUD, and holds across a reload. In the game's own picture only the
 // colours that matter change: the players are drawn in their palette colours (owner 2026-12-08), nothing else is.
 import type { Page } from '@playwright/test'
-import { expect, keptSettings, open, players, pressBy, reopened, screenIs, test } from '../lib/fixture.ts'
+import {
+  expect,
+  keptSettings,
+  open,
+  players,
+  pressBy,
+  reopened,
+  screenIs,
+  test,
+  withoutRecordIds,
+} from '../lib/fixture.ts'
 
 const send = (page: Page, event: string): Promise<void> => page.evaluate((e) => window['__automata'].send(e), event)
 const touchScreen = (page: Page): Promise<boolean> => page.evaluate(() => 'ontouchstart' in window)
@@ -61,7 +71,7 @@ async function twoPlayers(page: Page): Promise<void> {
     const response = await route.fetch()
     const controls = (await response.json()) as { players: object[] }
     controls.players = [{}, { keys: { move: ['KeyA', 'KeyD', 'KeyW', 'KeyS'], jump: ['KeyF'] } }]
-    await route.fulfill({ response, json: controls })
+    await route.fulfill({ response, json: withoutRecordIds(controls) })
   })
   await page.route('**/screens/hud.json', async (route) => {
     const response = await route.fetch()
@@ -70,7 +80,7 @@ async function twoPlayers(page: Page): Promise<void> {
       hud.items.push({ type: 'text', shows: 'game.score', label: 'stars', where: 'bottom-left', player })
       hud.items.push({ type: 'bar', shows: 'game.share', label: 'time', where: 'bottom-right', player })
     }
-    await route.fulfill({ response, json: hud })
+    await route.fulfill({ response, json: withoutRecordIds(hud) })
   })
 }
 

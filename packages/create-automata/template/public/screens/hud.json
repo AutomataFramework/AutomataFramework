@@ -1,6 +1,7 @@
 {
-  "format": 1,
+  "format": 2,
   "id": "hud",
+  "uid": "uid://38edi9pkn1sh0",
   "kind": "hud",
   "items": []
 }

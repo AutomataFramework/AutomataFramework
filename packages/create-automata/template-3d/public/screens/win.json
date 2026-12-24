@@ -1,6 +1,7 @@
 {
-  "format": 1,
+  "format": 2,
   "id": "win",
+  "uid": "uid://b4fr5ni42c1is",
   "kind": "screen",
   "above": "gameName",
   "title": "win",

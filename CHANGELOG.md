@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### A-14a · Give every record an id and every file a lasting name
+
+- Run `automata check --write` to save a game's older files in the newest formats. It gives each file a `uid`, its lasting name, in the file and in its row of `automata.json`. Files in `messages/` have none, and files under `public/built/` stay as the bake wrote them. Commit the result. A second run changes nothing, and two machines write the same bytes. Files you leave alone keep loading.
+- `automata.json` may use `"format": 2`. `kinds` is then a map such as `{ "level": "content/kinds/level.json" }`. In code, `manifest.kinds` is always that map. Three settings are new: `overrides` replaces settings under a tag, `direction` names the languages written from right to left, and `extensionTargets` says what to do with an extension for one export target. They are checked, and nothing acts on them yet.
+- `rules`, `controls`, `screen`, `hud`, `credits`, `brain`, `map`, `paths`, `dialogue`, `sequence`, `shop`, `recipes`, `scene3D`, `figure3D` and `environment3D` files may use `"format": 2`, and `appearance3D` files `"format": 4`. The new format needs an `id` on every record in a list, such as the lines of a talk, the steps of a sequence and the actions of a rule. An id is used once in its list. Format 1 files still load, and each record gets a name made of its place, such as `line-3`.
+- Files written in code may leave these ids out if they keep `format: 1`. The types `RuleAction`, `RuleCondition`, `Rule` and `RulesFile` now have the ids. Use `WrittenRule` and `WrittenCondition` for values without them.
+- Schemas such as `rulesSchema`, `controlsSchema`, `screenSchema`, `hudSchema`, `mapSchema`, `pathsSchema`, `dialogueSchema` and `sequenceSchema` read only the newest format. To read an older file yourself, use `contentValue(kind, data)` with `coreKinds.rules`, `mapKind`, `pathsKind`, `dialogueKind`, `sequenceKind` and the like. `coreKinds` and some entries of `shellKinds` and `extension.kinds` are now content kinds and no longer Zod schemas.
+- Every field of the framework's own kinds now has a label, and every number says its unit. `automata content` prints both. `manifest` and `messages` are kinds like the others, in `coreKinds`.
+- For kinds of your own, start a schema with `envelope(kind, format, id)`, give records `recordId`, check them with `uniqueIds`, and write a step with `changeFields`, `changeEach` and `withIds`. `firstUid` and `newUid` make a `uid`, and `upgradeFiles(files, kinds)` upgrades a whole game in memory.
+
+<!-- Public API: b4007b5582272cc87df10ddae8fe07a1cf26b01ac7cb196c4c15dc409c40b77e -->
+
 ### A-14 · Describe fields for tools, and read older content formats forward
 
 - Say how a tool should show a field with `field(schema, { label, unit, step, min, max, group, control, actions })`. The note is kept under `x-automata` in the JSON Schema, so your own files in `content/kinds/` can hold it too. Call `field` last, because a later `.optional()` or `.default()` makes a schema without the note.

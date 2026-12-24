@@ -83,6 +83,7 @@ for (const base of ['automata-boy', 'automata-girl'] as const) {
       ...recipe.hair,
       pieces: [
         {
+          id: 'lock',
           guide: [
             [0.3, 0.2, 0.4],
             [0.2, 0.1, 1.1],
@@ -271,8 +272,8 @@ test('RST-116 a single cuff weld removes one column and shares every normal', ()
       nv: 7,
       around: [0, 1],
       along: [
-        { at: 0.6, ease: 0.012 },
-        { at: 0.8, ease: 0.014 },
+        { id: 'top', at: 0.6, ease: 0.012 },
+        { id: 'end', at: 0.8, ease: 0.014 },
       ],
     },
   ]

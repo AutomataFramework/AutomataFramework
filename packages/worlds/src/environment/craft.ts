@@ -1,31 +1,61 @@
 import { compose3D, transform3D, type Mesh3D, type Model3D } from '@automataframework/3d/scene'
-import { sine, cosine, cross3D, normalize3D, subtract3D, type Vector3D } from '@automataframework/core'
+import {
+  type Vector3D,
+  changeFields,
+  cosine,
+  cross3D,
+  field,
+  normalize3D,
+  recordId,
+  sine,
+  subtract3D,
+  uniqueIds,
+  withIds,
+} from '@automataframework/core'
 import type { ShapeDescription3D } from '@automataframework/physics/kinds'
 import { z as zod } from 'zod'
 
 export const vector = zod.strictObject({ x: zod.number(), y: zod.number(), z: zod.number() })
-export const rotation = vector
+const quaternion = vector
   .extend({ w: zod.number() })
   .refine(({ x, y, z, w }) => Math.abs(Math.sqrt(x * x + y * y + z * z + w * w) - 1) <= 0.001, 'Use a unit quaternion')
+const metres3D = { unit: 'metre', control: 'vector3D' } as const
+export const position = field(vector, { label: 'Position', ...metres3D })
+export const optionalPosition = field(vector.optional(), { label: 'Position', ...metres3D })
+export const rotation = field(quaternion.optional(), {
+  label: 'Rotation',
+  unitless: 'A quaternion of length 1',
+  control: 'rotation3D',
+})
 const positive = zod.number().positive('Use a size greater than zero')
-export const size = zod.strictObject({ x: positive, y: positive, z: positive })
+export const size = field(zod.strictObject({ x: positive, y: positive, z: positive }), { label: 'Size', ...metres3D })
+export const form = <Name extends string>(name: Name) => field(zod.literal(name), { label: 'Shape' })
 const fields = {
-  position3D: vector,
-  rotation3D: rotation.optional(),
-  color: zod.string().regex(/^#[\da-f]{6}$/i, 'Use #rrggbb'),
-  solid: zod.boolean().optional(),
+  id: recordId,
+  position3D: position,
+  rotation3D: rotation,
+  color: field(zod.string().regex(/^#[\da-f]{6}$/i, 'Use #rrggbb'), { label: 'Colour', control: 'colour' }),
+  solid: field(zod.boolean().optional(), { label: 'Solid' }),
 }
 const partSchema = zod.discriminatedUnion(
   'shape',
   [
-    zod.strictObject({ ...fields, shape: zod.literal('box'), size3D: size }),
-    zod.strictObject({ ...fields, shape: zod.literal('wedge'), size3D: size }),
-    zod.strictObject({ ...fields, shape: zod.literal('cylinder'), radius: positive, height: positive }),
+    zod.strictObject({ ...fields, shape: form('box'), size3D: size }),
+    zod.strictObject({ ...fields, shape: form('wedge'), size3D: size }),
+    zod.strictObject({
+      ...fields,
+      shape: form('cylinder'),
+      radius: field(positive, { label: 'Radius', unit: 'metre' }),
+      height: field(positive, { label: 'Height', unit: 'metre' }),
+    }),
   ],
   { error: 'Use box, cylinder or wedge' },
 )
-export const crafted = zod.strictObject({ parts: zod.array(partSchema).min(1).max(256, 'Use at most 256 parts') })
-export type CraftedPiece3D = zod.infer<typeof crafted>
+export const crafted = zod.strictObject({
+  parts: zod.array(partSchema).min(1).max(256, 'Use at most 256 parts').superRefine(uniqueIds),
+})
+export const nameParts = withIds('part')
+export type CraftedPiece3D = zod.input<typeof crafted>
 
 function solid(part: CraftedPiece3D['parts'][number]) {
   const points: Vector3D[] = []
@@ -74,7 +104,7 @@ export function craftPiece3D(
   model: Model3D
   shapes: ShapeDescription3D[]
 } {
-  const result = crafted.safeParse(piece)
+  const result = crafted.safeParse(changeFields({ parts: nameParts })(piece))
   if (!result.success) throw new Error(`Fix "${name}": ${result.error.message}. Remove unknown fields.`)
   const mesh: Mesh3D = {
     positions: [],

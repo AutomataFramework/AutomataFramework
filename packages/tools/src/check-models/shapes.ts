@@ -10,7 +10,7 @@ const lineOf = (text: string, kind: string): number => {
  * in `"kinds"`. Named once per kind, on the first line that lists it.
  */
 export function shapelessProblems(text: string, manifest: Manifest, known: ReadonlySet<string>): Problem[] {
-  const own = new Set((manifest.kinds ?? []).map((one) => one.kind))
+  const own = new Set(Object.keys(manifest.kinds ?? {}))
   const kinds = [...new Set(manifest.content.map((entry) => entry.kind))]
   return kinds
     .filter((kind) => !known.has(kind) && !own.has(kind))

@@ -207,14 +207,20 @@ test('a rollback calls observers only for the ticks it plays again', async () =>
 
 const facts = shared('facts', createRuleMemory())
 const file: RulesFile = {
-  format: 1,
+  format: 2,
   id: 'doors',
   kind: 'rules',
   rules: [
+    {
+      id: 'slammed',
+      trigger: 'door-slam',
+      when: [],
+      // oxlint-disable-next-line no-thenable -- a rule’s "then" is an action list, never a function
+      then: [{ id: 'give', type: 'addItem', name: 'dust' }],
+      repeat: 'always',
+    },
     // oxlint-disable-next-line no-thenable -- a rule’s "then" is an action list, never a function
-    { id: 'slammed', trigger: 'door-slam', when: [], then: [{ type: 'addItem', name: 'dust' }], repeat: 'always' },
-    // oxlint-disable-next-line no-thenable -- a rule’s "then" is an action list, never a function
-    { id: 'landed', trigger: 'land', when: [], then: [{ type: 'custom', name: 'who' }], repeat: 'always' },
+    { id: 'landed', trigger: 'land', when: [], then: [{ id: 'who', type: 'custom', name: 'who' }], repeat: 'always' },
   ],
 }
 

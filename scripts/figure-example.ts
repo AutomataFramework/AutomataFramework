@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { sourceHook } from './source-3d.ts'
 import { processModels } from '../packages/tools/src/check-models/bake.ts'
 import type { Content } from '@automataframework/core'
+import { contentValue, firstUid } from '../packages/core/src/index.ts'
 
 let ready: Promise<Content['manifest']> | undefined
 export function buildPair() {
@@ -28,21 +29,22 @@ async function preparePair() {
       const files: Content['files'] = {}
       for (const { id, kind, path } of manifest.content) {
         if (kind !== 'figure3D') continue
-        const figure = reader.figureKinds3D.figure3D.schema.parse(read(path))
+        const written = read(path)
+        const figure = contentValue(reader.figureKinds3D.figure3D, written)
         files[id] = figure
         writeFileSync(
           join(folder, path.replace('.json', '-splat.json')),
-          JSON.stringify({ ...figure, id: id + '-splat', surface: 'splat' }),
+          JSON.stringify({ ...figure, format: written.format, id: id + '-splat', surface: 'splat' }),
         )
       }
       const problems = processModels(cwd, { manifest, files }, reader, baker, io)
       if (problems.length) throw Error(problems[0]!.message)
     }
     const figures = manifest.content.filter((row) => row.kind === 'figure3D')
-    const content = [...automataBase3D.map((f) => f.content), ...figures].flatMap((entry) => [
-      entry,
-      { ...entry, id: entry.id + '-splat', path: entry.path.replace('.json', '-splat.json') },
-    ])
+    const content = [...automataBase3D.map((f) => f.content), ...figures].flatMap((entry) => {
+      const id = entry.id + '-splat'
+      return [entry, { ...entry, id, uid: firstUid(entry.kind, id), path: entry.path.replace('.json', '-splat.json') }]
+    })
     const assets = [...manifest.assets, ...automataBase3D.map((f) => f.asset)]
     const screens = manifest.content.filter(({ kind }) => kind !== 'appearance3D' && kind !== 'figure3D')
     return { ...manifest, assets, content: [...content, ...screens] }

@@ -4,15 +4,15 @@ import { deviceShows } from '../../../src/frames/shows.ts'
 
 const items = [
   { type: 'button', id: 'b', label: 'x', does: 'y' },
-  { type: 'text', words: 'x' },
-  { type: 'image', asset: 'a' },
+  { type: 'text', id: 'e', words: 'x' },
+  { type: 'image', id: 'i', asset: 'a' },
   { type: 'slider', id: 's', label: 'x', setting: 'master' },
   { type: 'steps', id: 't', label: 'x', setting: 'graphics', levels: ['a', 'b', 'c', 'd'] },
   { type: 'switch', id: 'w', label: 'x', setting: 'mute' },
-  { type: 'list', from: 'controls' },
+  { type: 'list', id: 'l', from: 'controls' },
 ]
 const screen = (when: string) => ({
-  format: 1,
+  format: 2,
   id: 's',
   kind: 'screen',
   items: items.map((one) => Object.assign({}, one, { when })),
@@ -35,5 +35,5 @@ test('a part that follows a device shows only while the page has it; any other p
 
 test('a New Game+ button accepts can-plus', () => {
   const button = { type: 'button', id: 'plus', label: 'again', does: 'new-game-plus', when: 'can-plus' } as const
-  expect(screenSchema.parse({ format: 1, id: 'menu', kind: 'screen', items: [button] }).items).toEqual([button])
+  expect(screenSchema.parse({ format: 2, id: 'menu', kind: 'screen', items: [button] }).items).toEqual([button])
 })

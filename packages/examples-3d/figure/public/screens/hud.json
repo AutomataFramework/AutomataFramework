@@ -1,9 +1,11 @@
 {
-  "format": 1,
+  "format": 2,
   "id": "hud",
+  "uid": "uid://38edi9pkn1sh0",
   "kind": "hud",
   "items": [
     {
+      "id": "text-1",
       "type": "text",
       "shows": "game.view",
       "label": "view",
@@ -12,6 +14,7 @@
       "as": "words"
     },
     {
+      "id": "text-2",
       "type": "text",
       "shows": "game.pair",
       "label": "pair",
@@ -20,6 +23,7 @@
       "as": "words"
     },
     {
+      "id": "text-3",
       "type": "text",
       "shows": "game.surface",
       "label": "surface",

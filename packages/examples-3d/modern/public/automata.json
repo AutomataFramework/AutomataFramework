@@ -1,6 +1,7 @@
 {
-  "format": 1,
+  "format": 2,
   "id": "modern",
+  "uid": "uid://4aqu45dcu45pe",
   "name": "Material gallery",
   "size": [640, 360],
   "languages": ["en"],
@@ -9,6 +10,7 @@
   "assets": [
     {
       "id": "watchman-body",
+      "uid": "uid://8flkiqbvgrria",
       "kind": "model3D",
       "role": "figure",
       "path": "built/watchman.glb"
@@ -17,51 +19,61 @@
   "content": [
     {
       "id": "hall",
+      "uid": "uid://e0oms4ei1i6nf",
       "kind": "sectors3D",
       "path": "content/hall.json"
     },
     {
       "id": "watchman-figure",
+      "uid": "uid://dl0duuvsmgkld",
       "kind": "figure3D",
       "path": "built/watchman.json"
     },
     {
       "id": "watchman-figure-splat",
+      "uid": "uid://7lkhg5j9dt3ho",
       "kind": "figure3D",
       "path": "built/watchman-splat.json"
     },
     {
       "id": "controls",
+      "uid": "uid://4fhlc8ardjo9a",
       "kind": "controls",
       "path": "config/controls.json"
     },
     {
       "id": "page",
+      "uid": "uid://5ted9qq0iftlg",
       "kind": "page",
       "path": "config/page.json"
     },
     {
       "id": "flow",
+      "uid": "uid://5e5s2gpmbn2iq",
       "kind": "flow",
       "path": "screens/flow.json"
     },
     {
       "id": "hud",
+      "uid": "uid://38edi9pkn1sh0",
       "kind": "hud",
       "path": "screens/hud.json"
     },
     {
       "id": "menu",
+      "uid": "uid://e343slpuo480t",
       "kind": "screen",
       "path": "screens/menu.json"
     },
     {
       "id": "pause",
+      "uid": "uid://4jpt0jatv75lc",
       "kind": "screen",
       "path": "screens/pause.json"
     },
     {
       "id": "settings",
+      "uid": "uid://a7jjj9u6k185v",
       "kind": "screen",
       "path": "screens/settings.json"
     }

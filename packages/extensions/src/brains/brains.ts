@@ -5,7 +5,7 @@ import {
   type RuleMemory,
   setFlag,
   setQuality,
-  type RuleCondition,
+  type WrittenCondition,
   stateMachine,
   type Ticking,
   trait,
@@ -31,7 +31,7 @@ function planFor(file: BrainFile) {
   const schedule = file.schedule.toSorted((first, second) => second.from - first.from)
   const wants = new Map(file.wants.map((want) => [want.id, want]))
 
-  function choose(own: BrainState, hour: number, passes: (conditions: RuleCondition[]) => boolean) {
+  function choose(own: BrainState, hour: number, passes: (conditions: WrittenCondition[]) => boolean) {
     const { stack } = own
     const scheduled = (schedule.find((entry) => entry.from <= hour) ?? schedule[0])?.want
     if (!scheduled) throw new Error('Schedule at least one want.')
@@ -86,7 +86,7 @@ export function createBrainRunner<Subject>(rules: RuleManager<Subject>) {
       setQuality(memory, `brain.${file.id}.hour`, hour)
       const plan = plans.get(file) ?? planFor(file)
       plans.set(file, plan)
-      const passes = (conditions: RuleCondition[]) => rules.test(memory, conditions, { tick: state.tick, subject })
+      const passes = (conditions: WrittenCondition[]) => rules.test(memory, conditions, { tick: state.tick, subject })
       const tree = plan.choose(own, hour, passes)
       if (runTree(own, tree, state.tick, subject, actions, passes) !== 'running') {
         plan.machine.pop(own.stack, own)

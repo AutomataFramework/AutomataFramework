@@ -2,7 +2,7 @@ import { bodyRegions3D } from '../texture-atlas/skin.ts'
 import { readFileSync } from 'node:fs'
 import { automataBase3D } from '@automataframework/base-3d'
 import type { Base3D } from '../recipe/controls.ts'
-import { validateRecipe, type Appearance3D } from '../recipe/schema.ts'
+import { madeFrom, validateRecipe, type Appearance3D } from '../recipe/schema.ts'
 import { sculptBody3D } from '../body/body.ts'
 
 import type { Result } from '@automataframework/core'
@@ -80,8 +80,7 @@ export function authorFigure3D(
     const regions = bodyRegions3D(body, shaped.faceFrame.reference)
     const { coordinates, png } = buildAtlas3D(body, garment, hair, recipe, palette, regions)
     const { parts, particles, mask, covered } = outfitLayers3D(body, garment, hair, recipe.outfit, coordinates)
-    // Figures made before format 3 stay valid, so their digest is still taken over the format 2 recipe.
-    const digested = { ...recipe, format: 2 }
+    const digested = madeFrom(recipe)
     const record: AuthorRecord3D = {
       base: id,
       baseSha256,

@@ -23,9 +23,11 @@ export type ContentKind<Value = unknown> = {
 export function kind<Value>(definition: ContentKind<Value>): ContentKind<Value> {
   if (!Number.isSafeInteger(definition.format) || definition.format < 1)
     throw new Error(`The format of "${definition.name}" must be a positive integer.`)
-  const last = Object.keys(definition.upgrades ?? {}).at(-1)
-  if (last !== undefined && Number(last) >= definition.format)
-    throw new Error(`"${definition.name}" has a step from format ${last}, but its newest is ${definition.format}.`)
+  for (const from of Object.keys(definition.upgrades ?? {})) {
+    const older = Number(from)
+    if (!Number.isSafeInteger(older) || older < 1 || older >= definition.format)
+      throw new Error(`"${definition.name}" has a step from format ${from}, but its newest is ${definition.format}.`)
+  }
   return Object.freeze({
     ...definition,
     ...(definition.upgrades && { upgrades: Object.freeze({ ...definition.upgrades }) }),

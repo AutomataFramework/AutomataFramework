@@ -3,6 +3,7 @@ import {
   type Appearance3D,
   type AppearanceInput3D,
   colour,
+  nameRecords,
   recipeSchema3D,
   validateRecipe,
   withoutOutfit,
@@ -47,10 +48,10 @@ export function kindFor(directory = '.', use?: (palette: Palette3D) => void): Co
   })
   return kind({
     name: 'appearance3D',
-    format: 3,
+    format: 4,
     path: 'content/{id}.json',
     schema,
-    upgrades: { 2: withOnePaletteName },
+    upgrades: { 2: withOnePaletteName, 3: nameRecords },
     explain: withoutOutfit,
   })
 }

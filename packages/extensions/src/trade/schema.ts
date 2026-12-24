@@ -1,13 +1,33 @@
 import { z } from 'zod'
 import { type FileIssue, fileIssues } from '../lib/file-issues.ts'
 import { type ItemsFile, itemOf } from '../items/items.ts'
-import { ruleCondition as condition } from '@automataframework/core'
+import {
+  changeEach,
+  changeFields,
+  conditionList,
+  envelope,
+  field,
+  kind,
+  nameConditions,
+  recordId,
+  uniqueIds,
+  withIds,
+} from '@automataframework/core'
 
 const name = z.string().min(1)
 const positive = z.int().min(1)
-const common = { format: z.literal(1), id: name, name, items: name, when: z.array(condition).optional() }
-const price = z.strictObject({ item: name, price: positive })
-const amount = z.strictObject({ item: name, count: positive })
+const common = {
+  name: field(name, { label: 'Name', control: 'words' }),
+  items: field(name, { label: 'Items file', reference: 'items' }),
+  when: field(conditionList.optional(), { label: 'When', control: 'conditions' }),
+}
+const itemName = field(name, { label: 'Item' })
+const price = z.strictObject({
+  id: recordId,
+  item: itemName,
+  price: field(positive, { label: 'Price', unit: 'count' }),
+})
+const amount = z.strictObject({ item: itemName, count: field(positive, { label: 'Count', unit: 'count' }) })
 
 function unique(check: z.RefinementCtx, path: (string | number)[], ids: string[], key: string) {
   const seen = new Set<string>()
@@ -25,27 +45,38 @@ function unique(check: z.RefinementCtx, path: (string | number)[], ids: string[]
 
 export const shopSchema = z
   .strictObject({
+    ...envelope('shop', 2, name),
     ...common,
-    kind: z.literal('shop'),
-    money: name,
-    sells: z.array(price.extend({ stock: positive.optional() })),
-    buys: z.array(price),
+    money: field(name, { label: 'Item to pay with' }),
+    sells: z
+      .array(price.extend({ stock: field(positive.optional(), { label: 'Stock', unit: 'count' }) }))
+      .superRefine(uniqueIds),
+    buys: z.array(price).superRefine(uniqueIds),
   })
   .superRefine((shop, check) => {
-    for (const field of ['sells', 'buys'] as const)
+    for (const list of ['sells', 'buys'] as const)
       unique(
         check,
-        [field],
-        shop[field].map((row) => row.item),
+        [list],
+        shop[list].map((row) => row.item),
         'item',
       )
   })
 
 export const recipesSchema = z
   .strictObject({
+    ...envelope('recipes', 2, name),
     ...common,
-    kind: z.literal('recipes'),
-    recipes: z.array(z.strictObject({ id: name, makes: amount, from: z.array(amount).min(1) })),
+    recipes: z.array(
+      z.strictObject({
+        id: field(name, { label: 'Id' }),
+        makes: amount,
+        from: z
+          .array(amount.extend({ id: recordId }))
+          .min(1)
+          .superRefine(uniqueIds),
+      }),
+    ),
   })
   .superRefine(({ recipes }, check) => {
     unique(
@@ -63,11 +94,28 @@ export const recipesSchema = z
       )
   })
 
-export type ShopFile = z.infer<typeof shopSchema>
-export type RecipesFile = z.infer<typeof recipesSchema>
+export const shopKind = kind({
+  name: 'shop',
+  format: 2,
+  path: 'content/{id}.json',
+  schema: shopSchema,
+  upgrades: { 1: changeFields({ when: nameConditions, sells: withIds('sale'), buys: withIds('purchase') }) },
+})
+const nameParts = changeFields({ from: withIds('part') })
+export const recipesKind = kind({
+  name: 'recipes',
+  format: 2,
+  path: 'content/{id}.json',
+  schema: recipesSchema,
+  upgrades: { 1: changeFields({ when: nameConditions, recipes: changeEach(nameParts) }) },
+})
+
+/** A shop as code may write it, with or without the ids of its rows. */
+export type ShopFile = z.input<typeof shopSchema>
+export type RecipesFile = z.input<typeof recipesSchema>
 
 export function tradeProblems(file: ShopFile | RecipesFile, items?: ItemsFile): FileIssue[] {
-  const problems = fileIssues(file.kind === 'shop' ? shopSchema : recipesSchema, file)
+  const problems = fileIssues(file.kind === 'shop' ? shopKind : recipesKind, file)
   if (problems.length) return problems
   if (!items || items.id !== file.items)
     return [
@@ -83,8 +131,8 @@ export function tradeProblems(file: ShopFile | RecipesFile, items?: ItemsFile): 
   }
   if (file.kind === 'shop') {
     check(['money'], file.money)
-    for (const field of ['sells', 'buys'] as const)
-      file[field].forEach(({ item }, index) => check([field, index, 'item'], item))
+    for (const list of ['sells', 'buys'] as const)
+      file[list].forEach((row, index) => check([list, index, 'item'], row.item))
   } else {
     file.recipes.forEach(({ makes, from }, index) => {
       check(['recipes', index, 'makes', 'item'], makes.item)

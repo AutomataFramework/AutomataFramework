@@ -1,6 +1,10 @@
 import { z } from 'zod'
 import { type StickAxis, stickAxes, stickDirections } from './directions.ts'
 import { ticksFromSeconds } from '../numbers/timers.ts'
+import { field } from '../fields/field.ts'
+import { envelope, recordId, uniqueIds } from '../fields/shapes.ts'
+import { changeFields, withIds } from '../fields/steps.ts'
+import { kind } from '../kinds/kind.ts'
 
 /** What one thing a player can do. A stick's keys follow `stickDirections` in order. */
 export type Action = {
@@ -40,10 +44,11 @@ export type TouchLook = { drag: string; doubleTap: string }
 
 /** The `controls` content kind: every action, and each player's own keys where they differ. Formats may change. */
 export type Controls = {
-  format: 1
+  format: 1 | 2
   id: string
   actions: Action[]
-  players: { keys?: Record<string, string[]> }[]
+  /** Controls written in code may leave a player's `id` out. */
+  players: { id?: string; keys?: Record<string, string[]> }[]
   layouts?: Layout[]
   touchLook?: TouchLook
   aimHelp?: boolean
@@ -84,43 +89,57 @@ export const mouseSticks = ['scroll', 'move'] as const
 
 const id = z.string().regex(/^[a-z][a-z0-9-]*$/, 'use small letters, numbers and dashes, starting with a letter')
 const perAction = z.record(z.string(), z.array(z.string().min(1)))
+const word = z.string().min(1).optional()
+const earlySeconds = z.number().min(0).max(longestEarly, `an early time is ${longestEarly} s at most`)
 const layout = z.strictObject({
-  id,
-  label: z.string().min(1).optional(),
-  says: z.string().min(1).optional(),
-  keys: perAction.optional(),
-  pad: perAction.optional(),
-  mouse: perAction.optional(),
-  tap: z.array(z.string()).optional(),
-  early: z
-    .record(z.string(), z.number().min(0).max(longestEarly, `an early time is ${longestEarly} s at most`))
-    .optional(),
+  id: field(id, { label: 'Id' }),
+  label: field(word, { label: 'Name', control: 'words' }),
+  says: field(word, { label: 'Explanation', control: 'words' }),
+  keys: field(perAction.optional(), { label: 'Keys' }),
+  pad: field(perAction.optional(), { label: 'Controller inputs' }),
+  mouse: field(perAction.optional(), { label: 'Mouse inputs' }),
+  tap: field(z.array(z.string()).optional(), { label: 'Tap instead of hold' }),
+  early: field(z.record(z.string(), earlySeconds).optional(), { label: 'Early press', unit: 'second', step: 0.05 }),
 })
+const mouse = z.array(z.enum([...mouseButtons, ...mouseSticks]))
 
+// A controls file may leave `kind` out of its own schema: the reader checks that line.
+const { kind: _kind, ...lines } = envelope('controls', 2, id)
 export const controlsSchema = z
   .looseObject({
-    format: z.literal(1),
-    id,
+    ...lines,
     actions: z
       .array(
         z.object({
-          id,
-          label: z.string().min(1),
-          kind: z.enum(['button', 'stick']),
-          axis: z.enum(stickAxes).optional(),
-          keys: z.array(z.string().min(1)),
-          pad: z.array(z.string().min(1)),
-          mouse: z.array(z.enum([...mouseButtons, ...mouseSticks])).optional(),
-          canTap: z.boolean().optional(),
-          touch: z.boolean().optional(),
+          id: field(id, { label: 'Id' }),
+          label: field(z.string().min(1), { label: 'Name', control: 'words' }),
+          kind: field(z.enum(['button', 'stick']), { label: 'Kind' }),
+          axis: field(z.enum(stickAxes).optional(), { label: 'Directions' }),
+          keys: field(z.array(z.string().min(1)), { label: 'Keys' }),
+          pad: field(z.array(z.string().min(1)), { label: 'Controller inputs' }),
+          mouse: field(mouse.optional(), { label: 'Mouse inputs' }),
+          canTap: field(z.boolean().optional(), { label: 'Can tap instead of hold' }),
+          touch: field(z.boolean().optional(), { label: 'Has a touch button' }),
         }),
       )
       .min(1),
-    players: z.array(z.object({ keys: z.record(z.string(), z.array(z.string())).optional() })),
+    players: z
+      .array(
+        z.object({
+          id: recordId,
+          keys: field(z.record(z.string(), z.array(z.string())).optional(), { label: 'Own keys' }),
+        }),
+      )
+      .superRefine(uniqueIds),
     layouts: z.array(layout).optional(),
-    touchLook: z.strictObject({ drag: id, doubleTap: id }).optional(),
-    aimHelp: z.boolean().optional(),
-    touchStick: z.enum(['fixed', 'floating']).optional(),
+    touchLook: z
+      .strictObject({
+        drag: field(id, { label: 'Stick that a drag moves' }),
+        doubleTap: field(id, { label: 'Button of a double tap' }),
+      })
+      .optional(),
+    aimHelp: field(z.boolean().optional(), { label: 'Help with aiming' }),
+    touchStick: field(z.enum(['fixed', 'floating']).optional(), { label: 'Touch stick' }),
   })
   .superRefine((controls, context) => {
     const seen = new Set<string>()
@@ -165,21 +184,29 @@ export const controlsSchema = z
           })
     }
     if (controls.touchLook)
-      for (const [field, kind] of [
+      for (const [key, wanted] of [
         ['drag', 'stick'],
         ['doubleTap', 'button'],
       ] as const) {
-        const name = controls.touchLook[field]
-        if (!controls.actions.some((action) => action.id === name && action.kind === kind))
+        const name = controls.touchLook[key]
+        if (!controls.actions.some((action) => action.id === name && action.kind === wanted))
           context.addIssue({
             code: 'custom',
-            path: ['touchLook', field],
-            message: `must name a ${kind} action`,
-            params: { fix: `Choose a ${kind} from actions.` },
+            path: ['touchLook', key],
+            message: `must name a ${wanted} action`,
+            params: { fix: `Choose a ${wanted} from actions.` },
           })
       }
     layoutProblems(controls, (path, message) => context.addIssue({ code: 'custom', path, message }))
   })
+
+export const controlsKind = kind({
+  name: 'controls',
+  format: 2,
+  path: 'config/{id}.json',
+  schema: controlsSchema,
+  upgrades: { 1: changeFields({ players: withIds('player') }) },
+})
 
 /** What is wrong with a file's layouts: an action it does not have, a tap no action can take, a name missing or twice. */
 function layoutProblems(

@@ -1,4 +1,13 @@
-import { type RuleManager, type RuleMemory, flagOf, itemCountOf, removeItem, setFlag } from '@automataframework/core'
+import {
+  type RuleManager,
+  type RuleMemory,
+  envelope,
+  field,
+  flagOf,
+  itemCountOf,
+  removeItem,
+  setFlag,
+} from '@automataframework/core'
 import { z } from 'zod'
 import { iconIssues } from '../items/icons.ts'
 import { fileIssues, requireValid } from '../lib/file-issues.ts'
@@ -6,21 +15,22 @@ import { actions } from './actions.ts'
 
 const name = z.string().min(1)
 const node = z.strictObject({
-  id: name,
-  name,
-  says: name.optional(),
-  icon: name,
-  cost: z.int().min(1),
-  needs: z.array(name).optional(),
-  at: z.strictObject({ column: z.int().nonnegative(), row: z.int().nonnegative() }),
+  id: field(name, { label: 'Id' }),
+  name: field(name, { label: 'Name', control: 'words' }),
+  says: field(name.optional(), { label: 'Explanation', control: 'words' }),
+  icon: field(name, { label: 'Picture', reference: 'image' }),
+  cost: field(z.int().min(1), { label: 'Cost', unit: 'count' }),
+  needs: field(z.array(name).optional(), { label: 'Needs' }),
+  at: z.strictObject({
+    column: field(z.int().nonnegative(), { label: 'Column', unit: 'tile' }),
+    row: field(z.int().nonnegative(), { label: 'Row', unit: 'tile' }),
+  }),
 })
 
 export const skillsSchema = z
   .strictObject({
-    format: z.literal(1),
-    id: name,
-    kind: z.literal('skills'),
-    points: name,
+    ...envelope('skills', 1, name),
+    points: field(name, { label: 'Item to pay with' }),
     nodes: z.array(node),
   })
   .superRefine(({ nodes }, check) => {

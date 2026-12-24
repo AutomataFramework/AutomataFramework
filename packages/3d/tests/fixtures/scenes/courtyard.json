@@ -1,6 +1,7 @@
 {
-  "format": 1,
+  "format": 2,
   "id": "courtyard",
+  "uid": "uid://5j1sbiaeelm0k",
   "kind": "scene3D",
   "prefabs": {
     "lamp": {

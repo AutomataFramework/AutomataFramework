@@ -1,7 +1,8 @@
 {
-  "format": 1,
-  "kind": "figure3D",
+  "format": 2,
   "id": "automata-girl",
+  "uid": "uid://1l02kluhh9pmu",
+  "kind": "figure3D",
   "model": "automata-girl-body",
   "rig": {
     "names": "humanoid"

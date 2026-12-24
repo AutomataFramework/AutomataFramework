@@ -1,42 +1,76 @@
 import { automataBase3D } from '@automataframework/base-3d'
 import { z } from 'zod'
+import { field } from '@automataframework/core'
 
 export const baseSchema3D = z.enum(automataBase3D.map(({ id }) => id))
 export type Base3D = z.infer<typeof baseSchema3D>
 
 const share = z.number().min(0).max(1)
-function optionalShares<const Name extends string>(...names: Name[]) {
-  const field = share.default(0.5)
-  return Object.fromEntries(names.map((name) => [name, field])) as Record<Name, typeof field>
+const control = (label: string) => field(share, { label, unit: 'share', control: 'slider' })
+/** Controls that a recipe may leave out, each with its label. */
+function optionalShares<const Name extends string>(labels: Record<Name, string>) {
+  const schema = share.default(0.5)
+  const fields = Object.entries<string>(labels).map(([name, label]) => [
+    name,
+    field(schema, { label, unit: 'share', control: 'slider' }),
+  ])
+  return Object.fromEntries(fields) as Record<Name, typeof schema>
 }
 const body = z.strictObject({
-  height: z.number().min(140).max(210),
-  headTilt: z.number().min(-30).max(30).default(0),
-  frame: share,
-  muscle: share,
-  shoulders: share,
-  hips: share,
-  posture: share,
-  ...optionalShares('legs', 'arms', 'hands', 'feet', 'thighs', 'calves', 'wrists', 'ankles', 'forearms'),
-  ...optionalShares('neck', 'age', 'chest', 'waist', 'torso', 'head'),
+  height: field(z.number().min(140).max(210), { label: 'Height', unit: 'centimetre' }),
+  headTilt: field(z.number().min(-30).max(30).default(0), { label: 'Head tilt', unit: 'degree', control: 'angle' }),
+  frame: control('Frame'),
+  muscle: control('Muscle'),
+  shoulders: control('Shoulders'),
+  hips: control('Hips'),
+  posture: control('Posture'),
+  ...optionalShares({
+    legs: 'Legs',
+    arms: 'Arms',
+    hands: 'Hands',
+    feet: 'Feet',
+    thighs: 'Thighs',
+    calves: 'Calves',
+    wrists: 'Wrists',
+    ankles: 'Ankles',
+    forearms: 'Forearms',
+    neck: 'Neck',
+    age: 'Age',
+    chest: 'Chest',
+    waist: 'Waist',
+    torso: 'Torso',
+    head: 'Head',
+  }),
 })
 const face = z.strictObject({
-  width: share,
-  jaw: share,
-  eyeSize: share,
-  eyeTilt: share,
-  browArch: share,
-  lips: share,
-  ...optionalShares('chin', 'cheeks', 'forehead', 'ears', 'asymmetry'),
-  ...optionalShares('bridge', 'nose', 'noseLength', 'brows', 'eyeSpacing', 'eyeDepth', 'mouthWidth'),
+  width: control('Width'),
+  jaw: control('Jaw'),
+  eyeSize: control('Eye size'),
+  eyeTilt: control('Eye tilt'),
+  browArch: control('Arch of the brows'),
+  lips: control('Lips'),
+  ...optionalShares({
+    chin: 'Chin',
+    cheeks: 'Cheeks',
+    forehead: 'Forehead',
+    ears: 'Ears',
+    asymmetry: 'Uneven sides',
+    bridge: 'Bridge of the nose',
+    nose: 'Nose',
+    noseLength: 'Length of the nose',
+    brows: 'Brows',
+    eyeSpacing: 'Space between the eyes',
+    eyeDepth: 'Depth of the eyes',
+    mouthWidth: 'Width of the mouth',
+  }),
 })
 export const controls = { body, face }
 
 type Control = z.ZodNumber | z.ZodDefault<z.ZodNumber>
 function limits<Fields extends Record<string, Control>>(fields: Fields, height: number) {
-  const entries = Object.entries(fields).map(([name, field]) => {
-    const number = field instanceof z.ZodDefault ? field.unwrap() : field
-    const neutral = name === 'height' ? height : field instanceof z.ZodDefault ? field.parse(undefined) : 0.5
+  const entries = Object.entries(fields).map(([name, schema]) => {
+    const number = schema instanceof z.ZodDefault ? schema.unwrap() : schema
+    const neutral = name === 'height' ? height : schema instanceof z.ZodDefault ? schema.parse(undefined) : 0.5
     return [name, { min: number.minValue!, neutral, max: number.maxValue! }]
   })
   return Object.fromEntries(entries) as Record<keyof Fields, { min: number; neutral: number; max: number }>

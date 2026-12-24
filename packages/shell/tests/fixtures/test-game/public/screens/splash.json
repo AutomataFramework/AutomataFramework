@@ -1,11 +1,13 @@
 {
-  "format": 1,
+  "format": 2,
   "id": "splash",
+  "uid": "uid://avbcf43prfdrh",
   "kind": "screen",
   "title": "gameName",
   "layout": "splash",
   "items": [
     {
+      "id": "text-1",
       "type": "text",
       "words": "skip"
     }

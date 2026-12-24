@@ -1,6 +1,7 @@
 {
-  "format": 1,
+  "format": 2,
   "id": "controls",
+  "uid": "uid://4fhlc8ardjo9a",
   "kind": "controls",
   "actions": [
     { "id": "atmosphere", "label": "Sky", "kind": "button", "keys": ["KeyA"], "pad": ["button:0"] },

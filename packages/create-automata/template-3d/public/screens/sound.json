@@ -1,6 +1,7 @@
 {
-  "format": 1,
+  "format": 2,
   "id": "sound",
+  "uid": "uid://4ocoo8chj9k7h",
   "kind": "screen",
   "above": "settings",
   "title": "sound",

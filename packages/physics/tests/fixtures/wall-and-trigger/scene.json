@@ -1,6 +1,7 @@
 {
-  "format": 1,
+  "format": 2,
   "id": "room",
+  "uid": "uid://epg4diuhhh8j6",
   "kind": "scene3D",
   "objects": [
     { "id": "frame" },
@@ -8,7 +9,10 @@
       "id": "wall",
       "parent": "frame",
       "components": {
-        "body3D": { "type": "fixed", "shapes": [{ "shape": "box", "size3D": { "x": 4, "y": 3, "z": 0.4 } }] }
+        "body3D": {
+          "type": "fixed",
+          "shapes": [{ "id": "shape-1", "shape": "box", "size3D": { "x": 4, "y": 3, "z": 0.4 } }]
+        }
       }
     },
     {

@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { existsSync, mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, relative } from 'node:path'
+import { firstUid } from '../../packages/core/src/index.ts'
 import {
   bodyMarker,
   bodyWithLink,
@@ -260,7 +261,7 @@ function checkCourse(folder: string, actor: string) {
   expect(existsSync(join(folder, 'built/course/colliders.json'))).toBe(true)
   const bytes = readFileSync(join(folder, 'built', actor + '.glb'))
   const manifest = JSON.parse(readFileSync(join(folder, 'automata.json'), 'utf8'))
-  expect(manifest.content).toContainEqual({ kind: 'figure3D', id: actor + '-figure', path: 'built/' + actor + '.json' })
+  expect(manifest.content).toContainEqual(figureRow(actor))
   expect(existsSync(join(folder, 'built', actor + '.splat.glb'))).toBe(true)
   const model = JSON.parse(bytes.toString('utf8', 20, 20 + bytes.readUInt32LE(12)))
   expect(model.skins[0].joints).toHaveLength(63)
@@ -275,11 +276,12 @@ function checkActors(folder: string, actors: string[]) {
       .map((asset: { id: string }) => asset.id),
   ).toEqual(actors.map((id) => id + '-body'))
   for (const actor of actors) {
-    expect(manifest.content).toContainEqual({
-      kind: 'figure3D',
-      id: actor + '-figure',
-      path: 'built/' + actor + '.json',
-    })
+    expect(manifest.content).toContainEqual(figureRow(actor))
     for (const suffix of ['.json', '.glb']) expect(existsSync(join(folder, 'built', actor + suffix))).toBe(true)
   }
+}
+
+function figureRow(actor: string) {
+  const id = actor + '-figure'
+  return { id, uid: firstUid('figure3D', id), kind: 'figure3D', path: 'built/' + actor + '.json' }
 }

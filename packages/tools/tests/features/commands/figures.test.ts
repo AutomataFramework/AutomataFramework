@@ -89,7 +89,7 @@ test('FIG-17 check rejects a splat-only figure model once even when a clip share
   writeFileSync(model, glb(splatFile()))
   writeFileSync(
     join(root, 'public/content/bendy.json'),
-    JSON.stringify({ ...data, clips: [{ name: 'wave', clip: 'Wave', model: 'body' }] }),
+    JSON.stringify({ ...data, clips: [{ id: 'wave', name: 'wave', clip: 'Wave', model: 'body' }] }),
   )
   const result = await cli(root, ['check'])
   expect(result.code, result.said).toBe(1)

@@ -325,10 +325,10 @@ Remove it when the result is `'taken'` so the game awards it once.
 ## Content files and their kinds
 
 A game's numbers, colours and levels live in plain JSON files under `public/`, each listed in `automata.json` with its
-`id`, `kind` and `path`. Every file starts with `format`, `id` and `kind`. A game writes the shape of its own kind as
-a plain JSON Schema file under `content/kinds/` and lists it:
-`"kinds": [{ "kind": "level", "path": "content/kinds/level.json" }]`. Leave `format`, `id` and `kind` out of the
-schema: every file has them, and they are checked apart. The keywords read are `type` (with `integer`), `properties`,
+`id`, `kind` and `path`. Every file starts with `format`, `id`, `uid` and `kind`. A game writes the shape of its own
+kind as a plain JSON Schema file under `content/kinds/` and lists it by name:
+`"kinds": { "level": "content/kinds/level.json" }`. Leave those four lines out of the schema: every file has them, and
+they are checked apart. The keywords read are `type` (with `integer`), `properties`,
 `required`, `additionalProperties`, `items`, `minimum`, `maximum`, `minLength`, `maxLength`, `minItems`, `maxItems`,
 `pattern`, `enum`, `const`, `default`, `description`, `examples` and `x-automata` (`$schema` and `title` are notes); a
 schema that uses another is a mistake. The first entry of `examples` is shown in a mistake's fix ("Write it like 4, with no quotes."), so give
@@ -343,6 +343,18 @@ command) or `set` (values to write).
 A kind written in code with `kind({ name, format, path, schema, upgrades })` reads older files forward. `upgrades[1]`
 takes format 1 data and returns format 2 data. The file on disk stays as it is, and a file with a newer `format` is
 refused. `contentValue(kind, data)` reads a value written in code the same way.
+
+Every record in a list has an `id` of its own, so a tool can name it after the list changes. A step gives older records
+theirs: `upgrades: { 1: changeFields({ lines: withIds('line') }) }` names them `line-1`, `line-2` and so on.
+
+A `uid` is the lasting name of a file. It stays when the file is moved or its `id` changes, and nobody edits it. The
+row of the file in `automata.json` holds the same one. Leave it out of a new file. `automata check --write` saves older
+files in the newest formats and gives each file its `uid`: `firstUid(kind, id)`, or the next one of `newUid` when that
+is taken. Two machines write the same bytes, and a second run changes nothing. Files in `messages/` have no `uid`.
+
+Three more settings of `automata.json` are read and checked, and later versions will use them. `overrides` replaces
+settings under a tag, such as `{ "mobile": { "size": [320, 180] } }`. `direction` says which languages are written from
+right to left. `extensionTargets` says what to do with an extension for one export target, `strip` or `refuse`.
 
 A changed file is taken live with `replaceContent(id, text, host)`: when it passes, `content(host, id)` gives the new value and the
 game hears `Events.contentReloaded` once with the ids that changed, between two steps; when it fails, nothing changes.

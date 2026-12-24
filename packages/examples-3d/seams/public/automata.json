@@ -1,6 +1,7 @@
 {
-  "format": 1,
+  "format": 2,
   "id": "seams",
+  "uid": "uid://51cisvii2s6j4",
   "name": "Paper Wings",
   "size": [288, 288],
   "languages": ["en"],
@@ -10,36 +11,43 @@
   "content": [
     {
       "id": "controls",
+      "uid": "uid://4fhlc8ardjo9a",
       "kind": "controls",
       "path": "config/controls.json"
     },
     {
       "id": "page",
+      "uid": "uid://5ted9qq0iftlg",
       "kind": "page",
       "path": "config/page.json"
     },
     {
       "id": "flow",
+      "uid": "uid://5e5s2gpmbn2iq",
       "kind": "flow",
       "path": "screens/flow.json"
     },
     {
       "id": "hud",
+      "uid": "uid://38edi9pkn1sh0",
       "kind": "hud",
       "path": "screens/hud.json"
     },
     {
       "id": "menu",
+      "uid": "uid://e343slpuo480t",
       "kind": "screen",
       "path": "screens/menu.json"
     },
     {
       "id": "pause",
+      "uid": "uid://4jpt0jatv75lc",
       "kind": "screen",
       "path": "screens/pause.json"
     },
     {
       "id": "settings",
+      "uid": "uid://a7jjj9u6k185v",
       "kind": "screen",
       "path": "screens/settings.json"
     }

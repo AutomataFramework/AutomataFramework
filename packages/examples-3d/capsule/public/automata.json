@@ -1,6 +1,7 @@
 {
-  "format": 1,
+  "format": 2,
   "id": "capsule",
+  "uid": "uid://36c16ir4mhpg8",
   "name": "Capsule course",
   "size": [640, 360],
   "languages": ["en"],
@@ -8,70 +9,83 @@
   "look3D": "vintage",
   "assets": [
     {
+      "id": "keeper-body",
+      "uid": "uid://605g55rqpvbrn",
       "kind": "model3D",
       "role": "figure",
-      "id": "keeper-body",
       "path": "built/keeper.glb"
     }
   ],
   "content": [
     {
       "id": "course",
+      "uid": "uid://0s0dnssg9a5nh",
       "kind": "sectors3D",
       "path": "content/course.json"
     },
     {
-      "kind": "figure3D",
       "id": "keeper-figure",
+      "uid": "uid://554334pt3rhe8",
+      "kind": "figure3D",
       "path": "built/keeper.json"
     },
     {
       "id": "controls",
+      "uid": "uid://4fhlc8ardjo9a",
       "kind": "controls",
       "path": "config/controls.json"
     },
     {
       "id": "page",
+      "uid": "uid://5ted9qq0iftlg",
       "kind": "page",
       "path": "config/page.json"
     },
     {
       "id": "flow",
+      "uid": "uid://5e5s2gpmbn2iq",
       "kind": "flow",
       "path": "screens/flow.json"
     },
     {
       "id": "hud",
+      "uid": "uid://38edi9pkn1sh0",
       "kind": "hud",
       "path": "screens/hud.json"
     },
     {
       "id": "menu",
+      "uid": "uid://e343slpuo480t",
       "kind": "screen",
       "path": "screens/menu.json"
     },
     {
       "id": "pause",
+      "uid": "uid://4jpt0jatv75lc",
       "kind": "screen",
       "path": "screens/pause.json"
     },
     {
       "id": "settings",
+      "uid": "uid://a7jjj9u6k185v",
       "kind": "screen",
       "path": "screens/settings.json"
     },
     {
       "id": "controls-screen",
+      "uid": "uid://clb93qca1pfen",
       "kind": "screen",
       "path": "screens/controls-screen.json"
     },
     {
       "id": "move-controls",
+      "uid": "uid://58npmqgetvsng",
       "kind": "screen",
       "path": "screens/move-controls.json"
     },
     {
       "id": "sound",
+      "uid": "uid://4ocoo8chj9k7h",
       "kind": "screen",
       "path": "screens/sound.json"
     }

@@ -1,6 +1,7 @@
 {
-  "format": 1,
+  "format": 2,
   "id": "figure",
+  "uid": "uid://agiaftnmtad8l",
   "name": "Figures",
   "size": [288, 288],
   "languages": ["en"],
@@ -8,71 +9,84 @@
   "look3D": "plain",
   "assets": [
     {
+      "id": "watchman-body",
+      "uid": "uid://8flkiqbvgrria",
       "kind": "model3D",
       "role": "figure",
-      "id": "watchman-body",
       "path": "built/watchman.glb"
     },
     {
+      "id": "keeper-body",
+      "uid": "uid://605g55rqpvbrn",
       "kind": "model3D",
       "role": "figure",
-      "id": "keeper-body",
       "path": "built/keeper.glb"
     }
   ],
   "content": [
     {
-      "kind": "appearance3D",
       "id": "watchman",
+      "uid": "uid://14botgrpso414",
+      "kind": "appearance3D",
       "path": "content/watchman.json"
     },
     {
-      "kind": "figure3D",
       "id": "watchman-figure",
+      "uid": "uid://dl0duuvsmgkld",
+      "kind": "figure3D",
       "path": "built/watchman.json"
     },
     {
-      "kind": "appearance3D",
       "id": "keeper",
+      "uid": "uid://ehqff5ms3jdm7",
+      "kind": "appearance3D",
       "path": "content/keeper.json"
     },
     {
-      "kind": "figure3D",
       "id": "keeper-figure",
+      "uid": "uid://554334pt3rhe8",
+      "kind": "figure3D",
       "path": "built/keeper.json"
     },
     {
       "id": "controls",
+      "uid": "uid://4fhlc8ardjo9a",
       "kind": "controls",
       "path": "config/controls.json"
     },
     {
       "id": "page",
+      "uid": "uid://5ted9qq0iftlg",
       "kind": "page",
       "path": "config/page.json"
     },
     {
       "id": "flow",
+      "uid": "uid://5e5s2gpmbn2iq",
       "kind": "flow",
       "path": "screens/flow.json"
     },
     {
       "id": "hud",
+      "uid": "uid://38edi9pkn1sh0",
       "kind": "hud",
       "path": "screens/hud.json"
     },
     {
       "id": "menu",
+      "uid": "uid://e343slpuo480t",
       "kind": "screen",
       "path": "screens/menu.json"
     },
     {
       "id": "pause",
+      "uid": "uid://4jpt0jatv75lc",
       "kind": "screen",
       "path": "screens/pause.json"
     },
     {
       "id": "settings",
+      "uid": "uid://a7jjj9u6k185v",
       "kind": "screen",
       "path": "screens/settings.json"
     }

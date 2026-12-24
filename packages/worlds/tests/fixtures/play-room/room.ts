@@ -10,7 +10,7 @@ function area(id: string, x: number, z: number, area3D: Area3D) {
   }
 }
 export const room: Scene3D = {
-  format: 1,
+  format: 2,
   id: 'room',
   kind: 'scene3D',
   objects: [
@@ -18,7 +18,10 @@ export const room: Scene3D = {
       id: 'floor',
       position3D: { x: -2, y: -0.5, z: -2 },
       components: {
-        body3D: { type: 'fixed', shapes: [{ shape: 'box', size3D: { x: 8, y: 1, z: 10 }, ground: 'stone' }] },
+        body3D: {
+          type: 'fixed',
+          shapes: [{ id: 'slab', shape: 'box', size3D: { x: 8, y: 1, z: 10 }, ground: 'stone' }],
+        },
       },
     },
     { id: 'start', position3D: { x: -2, y: 3, z: 0 }, components: { start3D: {} } },

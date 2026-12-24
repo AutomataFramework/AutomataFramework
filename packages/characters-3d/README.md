@@ -62,8 +62,9 @@ const cloth = bindCloth3D(garment, hair)
 const atlas = buildAtlas3D(mesh, garment, hair, recipe)
 ```
 
-Set `"format": 3` and replace the `garment` field of format 1 with an `outfit` array. A format 2 recipe still opens.
-Format 3 only drops `automata` as a second name for the `resurrect64` colours.
+Set `"format": 4` and replace the `garment` field of format 1 with an `outfit` array. Recipes in formats 2 and 3 still
+open. Format 3 dropped `automata` as a second name for the `resurrect64` colours. Format 4 gives an `id` to each trim, each
+row of `along` and each hair piece. Names change no figure, so a figure made from an older recipe stays valid.
 List garments from the skin out. Each panel wraps a body region between two turns, starting from the front at zero. Stations along the spine or limb
 set the gap in metres. Named seams weld matching rows or columns and can carry trim. A free edge
 can form a cuff, hem or open front. Static drape runs 120 iterations with seams and first rows pinned.

@@ -1,7 +1,8 @@
 {
   "format": 1,
-  "kind": "sectors3D",
   "id": "courtyard",
+  "uid": "uid://4drjqrgto9b6n",
+  "kind": "sectors3D",
   "seed": 7,
   "start": "yard",
   "reach": ["hall", "terrace"],

@@ -18,6 +18,7 @@ it goes, one place after the other, and where the player starts.
 {
   "format": 1,
   "id": "yard",
+  "uid": "uid://f0ap4nrapkvoa",
   "kind": "scene2D",
   "objects": [
     { "id": "player", "position2D": { "x": 20, "y": 20 } },

@@ -1,6 +1,7 @@
 {
-  "format": 1,
+  "format": 2,
   "id": "troupe",
+  "uid": "uid://3bmpfeu7sqt9g",
   "name": "Plaza troupe",
   "size": [640, 360],
   "languages": ["en"],
@@ -8,66 +9,78 @@
   "look3D": "vintage",
   "assets": [
     {
+      "id": "watchman-body",
+      "uid": "uid://8flkiqbvgrria",
       "kind": "model3D",
       "role": "figure",
-      "id": "watchman-body",
       "path": "built/watchman.glb"
     },
     {
+      "id": "keeper-body",
+      "uid": "uid://605g55rqpvbrn",
       "kind": "model3D",
       "role": "figure",
-      "id": "keeper-body",
       "path": "built/keeper.glb"
     }
   ],
   "content": [
     {
       "id": "courtyard",
+      "uid": "uid://4drjqrgto9b6n",
       "kind": "sectors3D",
       "path": "content/courtyard.json"
     },
     {
-      "kind": "figure3D",
       "id": "watchman-figure",
+      "uid": "uid://dl0duuvsmgkld",
+      "kind": "figure3D",
       "path": "built/watchman.json"
     },
     {
-      "kind": "figure3D",
       "id": "keeper-figure",
+      "uid": "uid://554334pt3rhe8",
+      "kind": "figure3D",
       "path": "built/keeper.json"
     },
     {
       "id": "controls",
+      "uid": "uid://4fhlc8ardjo9a",
       "kind": "controls",
       "path": "config/controls.json"
     },
     {
       "id": "page",
+      "uid": "uid://5ted9qq0iftlg",
       "kind": "page",
       "path": "config/page.json"
     },
     {
       "id": "flow",
+      "uid": "uid://5e5s2gpmbn2iq",
       "kind": "flow",
       "path": "screens/flow.json"
     },
     {
       "id": "hud",
+      "uid": "uid://38edi9pkn1sh0",
       "kind": "hud",
       "path": "screens/hud.json"
     },
     {
       "id": "menu",
+      "uid": "uid://e343slpuo480t",
       "kind": "screen",
       "path": "screens/menu.json"
     },
     {
       "id": "pause",
+      "uid": "uid://4jpt0jatv75lc",
       "kind": "screen",
       "path": "screens/pause.json"
     },
     {
       "id": "settings",
+      "uid": "uid://a7jjj9u6k185v",
       "kind": "screen",
       "path": "screens/settings.json"
     }

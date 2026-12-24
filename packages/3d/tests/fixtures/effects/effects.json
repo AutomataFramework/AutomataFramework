@@ -1,6 +1,7 @@
 {
   "format": 1,
   "id": "effects",
+  "uid": "uid://5j234lbs538i3",
   "kind": "effects3D",
   "materials": {
     "brass": { "color": "#c9a24a", "shine": 0.6 },

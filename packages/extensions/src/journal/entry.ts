@@ -3,9 +3,12 @@ export { journalTabSchema, selectProblems } from './select.ts'
 import {
   type Simulation,
   closeName,
+  envelope,
+  field,
   flagOf,
   notice,
   setFlag,
+  uniqueIds,
   type Extension,
   type RuleManager,
   type RuleMemory,
@@ -13,18 +16,26 @@ import {
 import { z } from 'zod'
 import { id } from '../lib/tab.ts'
 import { parameter, values } from '../lib/check.ts'
-import { messageCheck, uniqueIds } from '../talk/story-check.ts'
+import { messageCheck } from '../talk/story-check.ts'
 
 const word = z.string().min(1)
+const ownName = field(word, { label: 'Name', control: 'words' })
+const ownId = field(id, { label: 'Id' })
 export const foundSchema = z
   .strictObject({
-    format: z.literal(1),
-    kind: z.literal('found'),
-    id,
-    groups: z.array(z.strictObject({ id, label: word })).superRefine(uniqueIds),
-    counts: z.boolean().optional(),
+    ...envelope('found', 1, id),
+    groups: z.array(z.strictObject({ id: ownId, label: ownName })).superRefine(uniqueIds),
+    counts: field(z.boolean().optional(), { label: 'Shows how many are found' }),
     things: z
-      .array(z.strictObject({ id, group: id, name: word, says: word.optional(), icon: word }))
+      .array(
+        z.strictObject({
+          id: ownId,
+          group: field(id, { label: 'Group' }),
+          name: ownName,
+          says: field(word.optional(), { label: 'Explanation', control: 'words' }),
+          icon: field(word, { label: 'Picture', reference: 'image' }),
+        }),
+      )
       .superRefine(uniqueIds),
   })
   .superRefine(({ groups, things }, check) => {

@@ -1,7 +1,8 @@
 {
   "format": 1,
-  "kind": "sectors3D",
   "id": "grove",
+  "uid": "uid://664cnpauc8gk3",
+  "kind": "sectors3D",
   "seed": 7,
   "start": "garden",
   "reach": [],

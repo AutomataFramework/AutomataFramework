@@ -1,6 +1,7 @@
 {
-  "format": 1,
+  "format": 2,
   "id": "settings",
+  "uid": "uid://a7jjj9u6k185v",
   "kind": "screen",
   "title": "settings",
   "back": true,

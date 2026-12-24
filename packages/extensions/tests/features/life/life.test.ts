@@ -14,7 +14,7 @@ import {
   updateLife,
 } from '../../../src/entries/life.ts'
 import {
-  type Rule,
+  type WrittenRule,
   createRuleManager,
   createRuleMemory,
   newState,
@@ -104,7 +104,7 @@ test('life actions validate on registration of rules and read the current subjec
     ['life.kill', {}, 0],
   ] as const) {
     rules.registerTrigger(name)
-    const rule = (data: Record<string, unknown>): Rule => ({
+    const rule = (data: Record<string, unknown>): WrittenRule => ({
       id: name,
       trigger: name,
       when: [],

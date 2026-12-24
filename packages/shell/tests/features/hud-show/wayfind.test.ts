@@ -1,5 +1,6 @@
+import { contentValue } from '@automataframework/core'
 import { expect, test } from 'bun:test'
-import { type Hud, hudSchemaWith } from '../../../src/formats/screen-schemas.ts'
+import { type Hud, hudKind, hudSchemaWith } from '../../../src/formats/screen-schemas.ts'
 import { chipName } from '../../../src/hud/chip.ts'
 import { valuesOf, isChip, readsGame } from '../../../src/hud/read-path.ts'
 import { showClocks } from '../../../src/frames/hud/show.ts'
@@ -8,23 +9,23 @@ import { z } from 'zod'
 test('B71 · wayfinding items leave chip values and spoken names intact', () => {
   const common = { where: 'top', shows: 'game.score', label: 'stars' } as const
   const hud: Hud = {
-    format: 1,
+    format: 2,
     id: 'test',
     kind: 'hud',
     items: [
-      { ...common, type: 'text' },
-      { type: 'goal', goals: 'quest', where: 'top' },
-      { ...common, type: 'icon' },
-      { ...common, type: 'bar', of: 10 },
-      { type: 'minimap', map: 'town', where: 'top-right', show: { when: ['always'] } },
-      { ...common, type: 'count', icon: 'star', of: 5 },
+      { ...common, id: 'text', type: 'text' },
+      { id: 'goal', type: 'goal', goals: 'quest', where: 'top' },
+      { ...common, id: 'icon', type: 'icon' },
+      { ...common, id: 'bar', type: 'bar', of: 10 },
+      { id: 'map', type: 'minimap', map: 'town', where: 'top-right', show: { when: ['always'] } },
+      { ...common, id: 'count', type: 'count', icon: 'star', of: 5 },
     ],
   }
-  const parse = hudSchemaWith({
+  const schema = hudSchemaWith({
     goal: z.looseObject({ type: z.literal('goal'), goals: z.string() }),
     minimap: z.looseObject({ type: z.literal('minimap'), map: z.string() }),
   })
-  expect(parse.parse(hud)).toEqual(hud)
+  expect(contentValue(hudKind(schema), hud)).toEqual(hud)
   const values = valuesOf(hud.items, { game: { score: 2 } })
   expect(values).toEqual(['2', '', '2', '0.2', '', '2/5'])
   expect(hud.items.map(readsGame)).toEqual([true, false, true, true, false, true])

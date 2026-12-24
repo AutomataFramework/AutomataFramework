@@ -40,7 +40,7 @@ test('a kind file outside content/kinds/ is named with where to move it', async 
   const dir = withLevels(templateGame())
   const manifest = read(dir, 'public/automata.json')
   cpSync(join(dir, 'public/content/kinds/level.json'), join(dir, 'public/content/level-kind.json'))
-  write(dir, 'public/automata.json', { ...manifest, kinds: [{ kind: 'level', path: 'content/level-kind.json' }] })
+  write(dir, 'public/automata.json', { ...manifest, kinds: { level: 'content/level-kind.json' } })
   expect((await cli(dir, ['check'])).said).toContain(
     'content/level-kind.json is not in content/kinds/. Move it to content/kinds/level-kind.json and list it there.',
   )
@@ -54,12 +54,12 @@ test("a mistake in the starter's scene file is named with its file and line", as
     return (await cli(dir, ['check'])).said
   }
   expect(await said('260', '"far"')).toBe(
-    'public/content/yard.json, line 7: "x" should be a number, not "far". Write it like 260, with no quotes.',
+    'public/content/yard.json, line 8: "x" should be a number, not "far". Write it like 260, with no quotes.',
   )
   expect(await said('coin-2', 'coin')).toBe(
-    'public/content/yard.json, line 8: Two things are called "coin". Give each thing its own id.',
+    'public/content/yard.json, line 9: Two things are called "coin". Give each thing its own id.',
   )
-  expect(await said('"position2D"', '"position"')).toContain('public/content/yard.json, line 6')
+  expect(await said('"position2D"', '"position"')).toContain('public/content/yard.json, line 7')
 })
 
 const testGame = (): string => {

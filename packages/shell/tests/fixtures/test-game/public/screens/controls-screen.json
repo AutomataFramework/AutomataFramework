@@ -1,6 +1,7 @@
 {
-  "format": 1,
+  "format": 2,
   "id": "controls-screen",
+  "uid": "uid://clb93qca1pfen",
   "kind": "screen",
   "above": "settings",
   "title": "controls",
@@ -12,6 +13,7 @@
       "label": "readyMadeLayouts",
       "items": [
         {
+          "id": "list-1",
           "type": "list",
           "from": "layouts"
         }
@@ -23,6 +25,7 @@
       "label": "yourKeys",
       "items": [
         {
+          "id": "list-1",
           "type": "list",
           "from": "controls"
         }
@@ -31,6 +34,7 @@
       "when": "has-buttons"
     },
     {
+      "id": "list-3",
       "type": "list",
       "from": "tap"
     },

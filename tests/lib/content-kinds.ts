@@ -1,0 +1,35 @@
+// Every kind of content file in the framework, with all the components that a 3D scene may use.
+import { type ContentKind, coreKinds, kindsOf } from '@automataframework/core'
+import { appearanceKinds3D } from '../../packages/characters-3d/src/author.ts'
+import { sectorsKinds3D } from '../../packages/build-3d/src/plan/schema.ts'
+import {
+  cameraComponents3D,
+  camerasKind3D,
+  effectComponents3D,
+  effectKinds3D,
+  figureKinds3D,
+  sceneKind3D,
+} from '../../packages/3d/src/scene.ts'
+import { look3D } from '../../packages/3d/src/module/module.ts'
+import { catalog } from '../../packages/extensions/src/entries/catalog.ts'
+import { physicsComponents3D, physicsKinds3D } from '../../packages/physics/src/kinds.ts'
+import { scene2D } from '../../packages/2d/src/index.ts'
+import { shellKindsWith } from '../../packages/shell/src/kinds.ts'
+import { worldComponents3D, worldKinds3D } from '../../packages/worlds/src/index.ts'
+
+const components = { ...physicsComponents3D, ...effectComponents3D, ...worldComponents3D, ...cameraComponents3D }
+export const contentKinds: Record<string, ContentKind['schema'] | ContentKind> = {
+  ...coreKinds,
+  ...shellKindsWith(catalog),
+  ...kindsOf(catalog),
+  ...effectKinds3D,
+  ...figureKinds3D,
+  look3D,
+  scene3D: sceneKind3D({ components }),
+  cameras3D: camerasKind3D,
+  ...physicsKinds3D,
+  ...worldKinds3D,
+  ...sectorsKinds3D,
+  ...appearanceKinds3D,
+  scene2D,
+}

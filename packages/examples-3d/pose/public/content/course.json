@@ -1,7 +1,8 @@
 {
   "format": 1,
-  "kind": "sectors3D",
   "id": "course",
+  "uid": "uid://0s0dnssg9a5nh",
+  "kind": "sectors3D",
   "seed": 31,
   "start": "deck",
   "reach": ["landing"],

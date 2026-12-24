@@ -218,7 +218,8 @@ test('A21: two townsfolk replay 600 ticks and resume a saved wait with the same 
 })
 
 test('brain files check hours, references, ids, whole scores, rule conditions and the eight-node limit', () => {
-  const accepts = (fields: Record<string, unknown>) => coreKinds.brain.safeParse({ ...baker, ...fields }).success
+  const accepts = (fields: Record<string, unknown>) =>
+    coreKinds.brain.safeParse({ ...baker, format: 1, ...fields }).success
   for (const from of [-1, 1.5, 24]) expect(accepts({ schedule: [{ from, want: 'sleep' }] })).toBe(false)
   expect(accepts({ schedule: [...baker.schedule, { from: 0, want: 'chat' }] })).toBe(false)
   expect(accepts({ schedule: [{ from: 0, want: 'absent' }] })).toBe(false)

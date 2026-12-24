@@ -1,5 +1,6 @@
 import { resolveScene3D, type Scene3D, type SceneObject3D } from '@automataframework/3d/scene'
-import { pathsSchema, createBlockers } from '@automataframework/extensions/paths'
+import { contentValue, withIds } from '@automataframework/core'
+import { pathsKind, createBlockers } from '@automataframework/extensions/paths'
 import type { BodyDescription3D } from '@automataframework/physics/kinds'
 import { z } from 'zod'
 import { createPathMap3D } from '../agents/paths.ts'
@@ -15,7 +16,8 @@ const worldFile = z.object({
   revision,
   start: identifier,
   reach: z.array(identifier),
-  paths: pathsSchema,
+  // A bake keeps the format it was written in.
+  paths: z.unknown().transform((paths) => contentValue(pathsKind, paths)),
   positions3D: z.array(vector),
   clearances: z.array(clearance),
   owners: z.record(identifier, z.int().positive()),
@@ -79,6 +81,7 @@ const colliderFile = z.object({
 function decode(value: unknown) {
   return typeof value === 'string' ? JSON.parse(value) : value
 }
+const nameShapes = withIds('shape')
 export function readBuiltWorld3D(source: unknown, colliders: unknown, objects: SceneObject3D[] = []) {
   const world = worldFile.parse(decode(source))
   const file = colliderFile.parse(decode(colliders))
@@ -90,11 +93,11 @@ export function readBuiltWorld3D(source: unknown, colliders: unknown, objects: S
   if (start === undefined) throw new Error('Missing world start.')
   const position = world.positions3D[start]!
   const bodies = file.bodies.map(({ id, fadeable, shapes }) => {
-    const body3D: BodyDescription3D = { type: 'fixed', shapes }
+    const body3D = { type: 'fixed', shapes: nameShapes(shapes) } as BodyDescription3D
     return { id, fadeable, body3D }
   })
   const sceneFile: Scene3D = {
-    format: 1,
+    format: 2,
     id: world.id,
     kind: 'scene3D',
     objects: [

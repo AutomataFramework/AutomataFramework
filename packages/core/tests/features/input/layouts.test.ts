@@ -3,14 +3,14 @@ import { type Controls, coreKinds, layoutBindings } from '../../../src/index.ts'
 import { readInputs } from '../../../src/browser.ts'
 
 const controls: Controls = {
-  format: 1,
+  format: 2,
   id: 'controls',
   actions: [
     { id: 'move', label: 'Move', kind: 'stick', keys: ['KeyA', 'KeyD', 'KeyW', 'KeyS'], pad: ['stick:left'] },
     { id: 'jump', label: 'Jump', kind: 'button', keys: ['Space'], pad: ['button:0'], canTap: true },
     { id: 'look', label: 'Look', kind: 'button', keys: ['KeyL'], pad: ['button:3'] },
   ],
-  players: [{}, { keys: { jump: ['KeyI'] } }],
+  players: [{ id: 'player-1' }, { id: 'player-2', keys: { jump: ['KeyI'] } }],
   layouts: [
     { id: 'normal' },
     {
@@ -22,9 +22,9 @@ const controls: Controls = {
     { id: 'easier', label: 'easier', tap: ['jump'], early: { jump: 0.2 }, pad: { jump: ['button:1'] } },
   ],
 }
-const schema = () => coreKinds.controls
+const schema = () => coreKinds.controls.schema
 const problems = (file: unknown): string[] => {
-  const result = schema()?.safeParse(file)
+  const result = schema().safeParse(file)
   return result?.success ? [] : (result?.error.issues.map((issue) => issue.message) ?? ['no schema'])
 }
 

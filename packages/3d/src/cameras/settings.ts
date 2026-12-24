@@ -1,4 +1,12 @@
-import { type ContentKind, type Vector3D, contentValue, field, kind } from '@automataframework/core'
+import {
+  type ContentKind,
+  type FieldUnit,
+  type Vector3D,
+  contentValue,
+  field,
+  kind,
+  fileUid,
+} from '@automataframework/core'
 import { z } from 'zod'
 
 export type CameraTarget3D = {
@@ -11,56 +19,74 @@ export type CameraTarget3D = {
 }
 
 const positive = (value: number) => z.number().positive().default(value)
-const pitch = (value: number) => z.number().min(-89).max(89).default(value)
-const fieldOfView = (value: number) => z.number().min(10).max(120).default(value)
+const amount = (label: string, unit: FieldUnit, value: number) => field(positive(value), { label, unit })
+const pitch = (label: string, value: number) =>
+  field(z.number().min(-89).max(89).default(value), { label, unit: 'degree', control: 'angle' })
+const fieldOfView = (value: number) =>
+  field(z.number().min(10).max(120).default(value), { label: 'Field of view', unit: 'degree', control: 'angle' })
+const flag = (label: string, value: boolean) => field(z.boolean().default(value), { label })
+const share = (label: string, schema: z.ZodDefault<z.ZodNumber>) => field(schema, { label, unit: 'share' })
+/** How fast the look's own speed changes. */
+const change = (label: string, value: number) =>
+  field(positive(value), { label, unitless: 'Degrees per second, each second' })
+const dragged = 'Degrees for each part of the screen moved'
 const lookSchema = z.strictObject({
-  stickSpeed: z.strictObject({ x: positive(180), y: positive(120) }).prefault({}),
-  dragSpeed: positive(40),
-  mouseSpeed: positive(25),
-  flipVertical: z.boolean().default(false),
-  deadZone: z.number().min(0).lt(1).default(0.25),
-  speedUp: positive(900),
-  slowDown: positive(1200),
+  stickSpeed: z
+    .strictObject({
+      x: amount('Stick speed across', 'degreePerSecond', 180),
+      y: amount('Stick speed up and down', 'degreePerSecond', 120),
+    })
+    .prefault({}),
+  dragSpeed: field(positive(40), { label: 'Drag speed', unitless: dragged }),
+  mouseSpeed: field(positive(25), { label: 'Mouse speed', unitless: dragged }),
+  flipVertical: flag('Flip up and down', false),
+  deadZone: share('Dead zone', z.number().min(0).lt(1).default(0.25)),
+  speedUp: change('Speeds up by', 900),
+  slowDown: change('Slows down by', 1200),
 })
 const tiers = z
-  .strictObject({ near: positive(0.95), middle: positive(1.35), far: positive(1.85) })
+  .strictObject({
+    near: amount('Near', 'metre', 0.95),
+    middle: amount('Middle', 'metre', 1.35),
+    far: amount('Far', 'metre', 1.85),
+  })
   .refine(({ near, middle, far }) => near < middle && middle < far, {
     message: 'must put near below middle and middle below far',
   })
 const shoulderSchema = z.strictObject({
   fieldOfView: fieldOfView(52),
-  restTier: z.enum(['middle', 'far']).default('middle'),
+  restTier: field(z.enum(['middle', 'far']).default('middle'), { label: 'Usual distance' }),
   tiers: tiers.prefault({}),
-  pitchLow: pitch(-60),
-  pitchHigh: pitch(70),
-  restPitch: pitch(-10),
-  recenterSeconds: positive(0.3),
-  boxAcross: positive(0.8),
-  boxAlong: positive(0.8),
-  airBand: positive(1.2),
-  headHeight: positive(1.55),
-  shoulder: positive(0.44),
-  leadSeconds: positive(0.2),
-  leadMost: positive(1.2),
-  armRadius: positive(0.3),
-  armMask: z.array(z.string().min(1)).default(['world']),
-  give: positive(0.4),
-  armLeast: positive(0.3),
-  widenMost: positive(15),
-  widenFrom: positive(5),
-  widenFull: positive(7.5),
-  dipMost: positive(0.25),
-  dipFrom: positive(6),
+  pitchLow: pitch('Lowest pitch', -60),
+  pitchHigh: pitch('Highest pitch', 70),
+  restPitch: pitch('Usual pitch', -10),
+  recenterSeconds: amount('Recentres in', 'second', 0.3),
+  boxAcross: amount('Free room across', 'metre', 0.8),
+  boxAlong: amount('Free room along', 'metre', 0.8),
+  airBand: amount('Free room in the air', 'metre', 1.2),
+  headHeight: amount('Head height', 'metre', 1.55),
+  shoulder: amount('Beside the shoulder', 'metre', 0.44),
+  leadSeconds: amount('Looks ahead by', 'second', 0.2),
+  leadMost: amount('Looks ahead at most', 'metre', 1.2),
+  armRadius: amount('Room around the camera', 'metre', 0.3),
+  armMask: field(z.array(z.string().min(1)).default(['world']), { label: 'Stopped by layers' }),
+  give: amount('Give', 'metre', 0.4),
+  armLeast: amount('Shortest arm', 'metre', 0.3),
+  widenMost: amount('Widens at most', 'degree', 15),
+  widenFrom: amount('Widening start speed', 'metrePerSecond', 5),
+  widenFull: amount('Widest at', 'metrePerSecond', 7.5),
+  dipMost: amount('Dips at most', 'metre', 0.25),
+  dipFrom: amount('Dip start speed', 'metrePerSecond', 6),
 })
 const degreesPerRadian = 57.29577951308232
 const fastestTurn = 20
 const orbitSchema = z.strictObject({
-  distance: positive(5),
-  pitch: pitch(-20),
-  yaw: z.number().min(-180).max(180).default(0),
-  playerTurns: z.boolean().default(true),
-  lockYaw: z.boolean().default(false),
-  lockPitch: z.boolean().default(false),
+  distance: amount('Distance', 'metre', 5),
+  pitch: pitch('Pitch', -20),
+  yaw: field(z.number().min(-180).max(180).default(0), { label: 'Yaw', unit: 'degree', control: 'angle' }),
+  playerTurns: flag('The player turns it', true),
+  lockYaw: flag('Yaw is locked', false),
+  lockPitch: flag('Pitch is locked', false),
   turnSpeed: field(
     z
       .number()
@@ -70,28 +96,33 @@ const orbitSchema = z.strictObject({
     { label: 'Turn speed', unit: 'degreePerSecond', step: 1 },
   ),
   fieldOfView: fieldOfView(56),
-  pitchLow: pitch(-80),
-  pitchHigh: pitch(-5),
+  pitchLow: pitch('Lowest pitch', -80),
+  pitchHigh: pitch('Highest pitch', -5),
 })
 const settings = z.strictObject({
-  format: z.literal(2),
-  id: z.string().min(1).optional(),
-  kind: z.literal('cameras3D').optional(),
+  format: field(z.literal(2), { label: 'Format', control: 'hidden' }),
+  id: field(z.string().min(1).optional(), { label: 'Id' }),
+  uid: fileUid,
+  kind: field(z.literal('cameras3D').optional(), { label: 'Kind', control: 'hidden' }),
   look: lookSchema.prefault({}),
   shoulder: shoulderSchema.prefault({}),
   orbit: orbitSchema.prefault({}),
-  blend: z.strictObject({ seconds: positive(0.6), cutDistance: positive(12) }).prefault({}),
+  blend: z
+    .strictObject({ seconds: amount('Length', 'second', 0.6), cutDistance: amount('Cut distance', 'metre', 12) })
+    .prefault({}),
   aimHelp: z
     .strictObject({
-      range: positive(40),
-      slow: z.number().min(0).max(1).default(0.6),
-      leanSpeed: positive(30),
-      margin: positive(2),
+      range: amount('Range', 'metre', 40),
+      slow: share('Slows the look by', z.number().min(0).max(1).default(0.6)),
+      leanSpeed: amount('Leans to the target at', 'degreePerSecond', 30),
+      margin: amount('Room around a target', 'degree', 2),
     })
     .prefault({}),
-  photo: z.strictObject({ radius: positive(6), speed: positive(3) }).prefault({}),
+  photo: z
+    .strictObject({ radius: amount('Reach', 'metre', 6), speed: amount('Speed', 'metrePerSecond', 3) })
+    .prefault({}),
 })
-export type CameraSettings3D = Omit<z.output<typeof settings>, 'id' | 'kind' | 'format'>
+export type CameraSettings3D = Omit<z.output<typeof settings>, 'id' | 'uid' | 'kind' | 'format'>
 
 function requirement(issue: z.core.$ZodIssue): string {
   switch (issue.code) {

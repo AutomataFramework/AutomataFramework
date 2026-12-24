@@ -8,18 +8,20 @@ import type { ContentKind } from '../kinds/kind.ts'
 
 /**
  * The one way data becomes a kind's value: an older format is read forward in memory, a newer one is refused, then the
- * shape is checked. Data written in code may leave `format` out. It is then format 1 if the kind can still read that.
+ * shape is checked. Only data written in code may leave `format` out. It is then format 1 if the kind can still read
+ * that. `file` names the file that the data comes from.
  */
 export function readContent<Value>(
   kind: ContentKind<Value>,
   data: unknown,
-  { file = `"${kind.name}"`, shape }: { file?: string; shape?: Shape | undefined } = {},
+  given: { file?: string; shape?: Shape | undefined } = {},
 ): Result<Value, PlacedProblem> {
   const { name, format: newest, upgrades = {}, schema } = kind
+  const { file = `"${name}"`, shape } = given
   const where = { file, kind: name, shape, explain: (issue: core.$ZodIssue) => kind.explain?.(issue, data) }
   let value = data
   if (isObject(data)) {
-    const from = data.format ?? (upgrades[1] ? 1 : undefined)
+    const from = data.format ?? (upgrades[1] && given.file === undefined ? 1 : undefined)
     if (typeof from === 'number' && Number.isSafeInteger(from) && from > 0) {
       if (from > newest)
         return fail([

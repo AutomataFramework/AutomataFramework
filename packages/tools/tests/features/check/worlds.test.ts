@@ -56,7 +56,7 @@ test('the 3D check combines game-local components and locates world links', asyn
     expect(scenes.kinds).toMatchObject({ town: true, scene3D: { door: true, body: true } })
     scenes.inspect('town.json', '{\n"gate":1}')
     const manifest = {
-      format: 1 as const,
+      format: 2 as const,
       id: 'town',
       name: 'Town',
       size: [320, 180] as [number, number],

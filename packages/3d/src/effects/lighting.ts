@@ -1,5 +1,5 @@
 import { z as zod } from 'zod'
-import type { Path, Vector3D } from '@automataframework/core'
+import { type Path, type Vector3D, field } from '@automataframework/core'
 import type { EffectSettings3D } from './settings.ts'
 import type { ResolvedScene3D } from '../scene/resolve.ts'
 import type { Scene3D, SceneObject3D } from '../scene/schema.ts'
@@ -7,9 +7,15 @@ import type { Matrix4 } from '../geometry/matrix.ts'
 
 const name = zod.string().regex(/^[a-z][a-z0-9-]*$/)
 export const effectComponents3D = {
-  lightArea3D: zod.strictObject({ lighting: name, priority: zod.number().optional() }),
-  lamp3D: zod.strictObject({ lamp: name, on: zod.boolean().optional() }),
-  material3D: zod.strictObject({ material: name }),
+  lightArea3D: zod.strictObject({
+    lighting: field(name, { label: 'Lighting' }),
+    priority: field(zod.number().optional(), { label: 'Priority', unitless: 'The highest one wins' }),
+  }),
+  lamp3D: zod.strictObject({
+    lamp: field(name, { label: 'Lamp' }),
+    on: field(zod.boolean().optional(), { label: 'On' }),
+  }),
+  material3D: zod.strictObject({ material: field(name, { label: 'Material' }) }),
 }
 export type EffectComponents3D = {
   [Key in keyof typeof effectComponents3D]?: zod.infer<(typeof effectComponents3D)[Key]>

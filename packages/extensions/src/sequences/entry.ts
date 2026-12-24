@@ -1,8 +1,9 @@
 import type { Extension } from '@automataframework/core'
-import { actions, sequenceSchema } from './sequence-actions-schema.ts'
+import { actions, sequenceKind } from './sequence-actions-schema.ts'
 import { check } from './check.ts'
 export { sequenceProblems } from './check.ts'
 export {
+  sequenceKind,
   sequenceSchema,
   reservedStepPrefixes,
   frameworkStepParams,
@@ -15,7 +16,7 @@ export const sequences: Extension = {
   needs: ['talk', 'paths'],
   prefixes: ['sequences.'],
   facts: ['sequence.'],
-  kinds: { sequence: sequenceSchema },
+  kinds: { sequence: sequenceKind },
   actions,
   check,
 }

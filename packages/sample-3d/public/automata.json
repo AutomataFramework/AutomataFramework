@@ -1,108 +1,133 @@
 {
-  "format": 1,
+  "format": 2,
   "id": "lantern-yard",
+  "uid": "uid://5etrgovpl1a4m",
   "name": "Lantern Yard",
   "size": [640, 360],
   "languages": ["en", "es", "pt", "ja", "zh", "ko"],
   "start": "menu",
   "content": [
-    { "id": "keeper", "kind": "figure3D", "path": "figures/keeper.json" },
+    { "id": "keeper", "uid": "uid://8d8180s6h39el", "kind": "figure3D", "path": "figures/keeper.json" },
     {
       "id": "controls",
+      "uid": "uid://4fhlc8ardjo9a",
       "kind": "controls",
       "path": "config/controls.json"
     },
     {
       "id": "flow",
+      "uid": "uid://5e5s2gpmbn2iq",
       "kind": "flow",
       "path": "screens/flow.json"
     },
     {
       "id": "hud",
+      "uid": "uid://38edi9pkn1sh0",
       "kind": "hud",
       "path": "screens/hud.json"
     },
     {
       "id": "menu",
+      "uid": "uid://e343slpuo480t",
       "kind": "screen",
       "path": "screens/menu.json"
     },
     {
       "id": "pause",
+      "uid": "uid://4jpt0jatv75lc",
       "kind": "screen",
       "path": "screens/pause.json"
     },
     {
       "id": "save",
+      "uid": "uid://9hgvo7h6shn87",
       "kind": "screen",
       "path": "screens/save.json"
     },
     {
       "id": "saves",
+      "uid": "uid://5rn22f0m50j0s",
       "kind": "screen",
       "path": "screens/saves.json"
     },
     {
       "id": "win",
+      "uid": "uid://b4fr5ni42c1is",
       "kind": "screen",
       "path": "screens/win.json"
     },
     {
       "id": "physics",
+      "uid": "uid://3pv781gb6s1in",
       "kind": "physics3D",
       "path": "config/physics.json"
     },
     {
       "id": "movement",
+      "uid": "uid://fr291vtqdrb8l",
       "kind": "movement3D",
       "path": "config/movement.json"
     },
     {
       "id": "cameras",
+      "uid": "uid://4us476d4i3m37",
       "kind": "cameras3D",
       "path": "config/cameras.json"
     },
     {
       "id": "harbour",
+      "uid": "uid://220c1m70st8dt",
       "kind": "environment3D",
       "path": "content/harbour.json"
     },
     {
       "id": "harbour-set",
+      "uid": "uid://7p47g9so12nd9",
       "kind": "scene3D",
       "path": "content/harbour-set.json"
     },
     {
       "id": "levels",
+      "uid": "uid://b6lf8qjl59jml",
       "kind": "places",
       "path": "content/levels.json"
     }
   ],
   "assets": [
-    { "id": "keeper-body", "kind": "model3D", "role": "figure", "path": "models/keeper.glb" },
     {
+      "id": "keeper-body",
+      "uid": "uid://605g55rqpvbrn",
       "kind": "model3D",
+      "role": "figure",
+      "path": "models/keeper.glb"
+    },
+    {
       "id": "oak",
+      "uid": "uid://4n6jm4ur6pfkv",
+      "kind": "model3D",
       "path": "models/oak.glb",
       "role": "piece",
       "surface": "splat"
     },
     {
-      "kind": "model3D",
       "id": "pine",
+      "uid": "uid://b0hbirst1qd78",
+      "kind": "model3D",
       "path": "models/pine.glb",
       "role": "piece",
       "surface": "splat"
     },
     {
-      "kind": "model3D",
       "id": "sky",
+      "uid": "uid://9seig4ta2u22v",
+      "kind": "model3D",
       "path": "models/sky.glb",
       "role": "piece",
       "surface": "splat"
     },
     {
       "id": "checkpoint",
+      "uid": "uid://1khe5tmp49nlb",
       "kind": "sound",
       "path": "sounds/checkpoint.wav"
     }

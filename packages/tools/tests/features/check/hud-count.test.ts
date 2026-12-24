@@ -19,7 +19,7 @@ const hudFile = 'public/screens/hud.json'
 function withCount(item: Record<string, unknown>, key: string): { dir: string; line: number } {
   const dir = testGame()
   const hud = JSON.parse(readFileSync(join(dir, hudFile), 'utf8')) as { items: unknown[] }
-  hud.items.push({ type: 'count', shows: 'game.score', label: 'stars', where: 'top-right', ...item })
+  hud.items.push({ id: 'stars', type: 'count', shows: 'game.score', label: 'stars', where: 'top-right', ...item })
   const text = JSON.stringify(hud, null, 2)
   writeFileSync(join(dir, hudFile), text)
   const rows = text.split('\n')

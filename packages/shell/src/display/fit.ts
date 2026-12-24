@@ -58,7 +58,8 @@ export function fitStage(
     uncovered.update(safeBox.get(), stage.view().canvas, shown && touch ? touch.drawn.get() : [], !!shown)
   }
   const fit = (): void => {
-    if (box.querySelector('.film-bar')) return
+    // A dialog hides the film's bar before a stopped film has ended, so ask the shell, not the bar.
+    if (box.querySelector('.filming')) return
     fitAboveBar(box, stage, safeBox.get(), thumbs())
     update()
   }

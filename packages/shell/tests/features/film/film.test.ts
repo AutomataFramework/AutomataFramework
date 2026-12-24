@@ -24,6 +24,8 @@ function standIn(
     stopAfter?: number
     stopAtFinish?: boolean
     stopAudioAfter?: number
+    /** What the encoder waits for before it takes each frame. */
+    encoding?: () => Promise<void>
   } = {},
 ) {
   const ticks = options.ticks ?? 90
@@ -77,6 +79,7 @@ function standIn(
       async add(at: number): Promise<void> {
         filmed.push({ at, tick: copied })
         if (filmed.length === options.stopAfter) film.stop()
+        await options.encoding?.()
       }
     },
     AudioBufferSource: class {
@@ -181,6 +184,48 @@ test('Stop ends the video at once and saves nothing', async () => {
   expect(viewer.at.get().now).toBe(130)
 })
 
+test('Stop while the encoder still takes a frame ends the video there, with no more progress and no wait for a tick', async () => {
+  const taking = Promise.withResolvers<void>()
+  const taken = Promise.withResolvers<void>()
+  const { film, filmed, saved, cancelled, viewer, tick } = standIn({
+    ticks: 90,
+    encoding: () => {
+      taking.resolve()
+      return taken.promise
+    },
+  })
+  const progress: ReturnType<typeof film.saving.get>[] = []
+  film.saving.listen((now) => void progress.push(now))
+  const making = film.saveVideo()
+  await taking.promise
+  film.stop()
+  // Timers fire in order, so this one fires first if the film still waits for a tick of its own.
+  let waited = false
+  setTimeout(() => (waited = true))
+  taken.resolve()
+  await making
+  expect(progress).toEqual([{ done: 0, all: 90 }, null])
+  expect(waited).toBe(false)
+  expect(filmed).toHaveLength(1)
+  expect(cancelled()).toBe(1)
+  expect(saved).toEqual([])
+  expect(film.saved.get()).toBeNull()
+  expect(viewer.at.get().now).toBe(130)
+  expect(tick()).toBe(130)
+})
+
+test('Stop while the encoder loads ends the video before one is started', async () => {
+  const { film, filmed, saved, cancelled, tick } = standIn()
+  const making = film.saveVideo()
+  film.stop()
+  await making
+  expect(filmed).toEqual([])
+  expect(cancelled()).toBe(0)
+  expect(saved).toEqual([])
+  expect(film.saving.get()).toBeNull()
+  expect(tick()).toBe(130)
+})
+
 test('the film camera shows only where the browser can make the video', async () => {
   const { film } = standIn()
   expect(film.canVideo.get()).toBe(false)
@@ -209,8 +254,8 @@ test('the encoder is not loaded with the game: once, when a replay first shows i
   expect(away.film.canVideo.get()).toBe(false)
 })
 
-test('Stop between audio buffers cancels the export before the next codec frame', async () => {
-  const { film, buffers, cancelled, saved } = standIn({ ticks: 5, stopAudioAfter: 2 })
+test.each([2, 4])('Stop between audio buffers cancels the export (at buffer %i of 4)', async (stopAudioAfter) => {
+  const { film, buffers, cancelled, saved } = standIn({ ticks: 5, stopAudioAfter })
   const audio = class {
     length: number
     numberOfChannels = 2
@@ -231,7 +276,7 @@ test('Stop between audio buffers cancels the export before the next codec frame'
   Object.assign(globalThis, { AudioBuffer: audio, OfflineAudioContext: context })
   try {
     await film.saveVideo()
-    expect(buffers).toEqual([1024, 1024])
+    expect(buffers).toEqual([1024, 1024, 1024, 928].slice(0, stopAudioAfter))
     expect(cancelled()).toBe(1)
     expect(saved).toEqual([])
   } finally {

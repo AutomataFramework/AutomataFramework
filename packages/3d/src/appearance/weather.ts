@@ -17,8 +17,11 @@ export function blendAtmosphere3D(from: Atmosphere3D, to: Atmosphere3D, strength
   function colour(a: LinearColour3D, b: LinearColour3D): LinearColour3D {
     return [mix(a[0], b[0]), mix(a[1], b[1]), mix(a[2], b[2])]
   }
-  const grade: Partial<Record<GradeControl, number>> = {}
-  for (const key of Object.keys({ ...from.grade, ...to.grade }) as GradeControl[]) {
+  const grade: Partial<Record<GradeControl, number>> & { deband?: boolean } = {}
+  const deband = (share < 0.5 ? from : to).grade.deband
+  if (deband !== undefined) grade.deband = deband
+  for (const key of Object.keys({ ...from.grade, ...to.grade }) as (GradeControl | 'deband')[]) {
+    if (key === 'deband') continue
     const fallback = neutral[key] ?? 0
     grade[key] = mix(from.grade[key] ?? fallback, to.grade[key] ?? fallback)
   }

@@ -140,6 +140,8 @@ For tests that assemble a title at runtime, the table shows the title expression
 
 | Journey | Test file | Test |
 | --- | --- | --- |
+| Draw through a stencil mask on either backend | `packages/3d/tests/features/render-graph/seams.spec.ts` | "A-24c masks the same square on WebGPU and WebGL2" |
+| Share a light, tint a batch of boxes and capture a still grade | `packages/3d/tests/features/render-graph/seams.spec.ts` | "A-24c batches 100 tints, shares light and repeats debanding on" |
 | Grade a stage and inspect independent LCD histories in three flat panes | `packages/2d/tests/features/run/webgpu.spec.ts` | "A-25 grades 2D bytes without a tone curve and keeps three LCD histories separate" |
 | Move an editor camera and inspect marks without changing captured pixels | `packages/3d/tests/features/render-graph/graph.spec.ts` | "A-25 keeps overlays out of captures and each pane has its own history" |
 | Check which filters run after the 3D grade | `packages/tools/tests/features/check/looks.test.ts` | "automata check notes a scene filter before grade and leaves display filters alone" |

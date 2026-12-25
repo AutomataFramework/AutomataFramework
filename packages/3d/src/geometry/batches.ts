@@ -20,7 +20,10 @@ export type ProgramSource3D = { skinned?: boolean; pass: 'mesh' | 'splat' | 'car
 export type Geometry3D = GeometryDescription3D
 export type Program3D = ProgramSource3D
 export type Texture3D = TextureSource3D
+export type InstanceUniforms3D = Readonly<Record<string, number | readonly number[]>>
 export type Batch3D = {
+  material?: string
+  instanceUniforms?: InstanceUniforms3D
   bark?: boolean
   geometry: Geometry3D
   joints?: Float32Array<ArrayBuffer> | undefined

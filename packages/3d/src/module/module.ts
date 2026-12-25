@@ -36,6 +36,7 @@ export type ModuleOptions3D<Source extends ShaderModule = ShaderModule> = {
   looks: readonly LookDefinition3D[]
   filters?: readonly import('@automataframework/core').ScreenFilter[]
   nodes?: readonly import('../render-graph/types.ts').RenderNode3D[]
+  globalUniforms?: Readonly<Record<string, import('@automataframework/core').GlobalUniformType>>
   shaders?: readonly Source[]
   scene?: string
   look?: string
@@ -48,6 +49,11 @@ export const render3D: RendererKey<Render3D> = rendererShared<Render3D>('render3
   shutdown: (stage) => (stage as Partial<Opened>).shutdown?.(),
   stop: (stage) => stage.release?.(),
 })
+
+export function setGlobalUniform3D(renderer: Renderer, name: string, value: number | readonly number[]) {
+  const stage = renderer.shared(render3D) as Opened
+  stage.views.owner.globalUniforms.set(name, value)
+}
 
 const kinds: readonly ContentKind[] = Object.freeze([
   figureKinds3D.figure3D,

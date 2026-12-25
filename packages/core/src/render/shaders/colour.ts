@@ -1,4 +1,4 @@
-import { Fn, If, dot, exp2, float, fract, log2, mat3, mix, sin, sqrt, vec2, vec3 } from 'three/tsl'
+import { Fn, If, screenCoordinate, dot, exp2, float, fract, log2, mat3, mix, sin, sqrt, vec2, vec3 } from 'three/tsl'
 import type { Node, UniformArrayNode } from 'three/webgpu'
 
 type Rows = [Node<'vec4'>, Node<'vec4'>, Node<'vec4'>, Node<'vec4'>, Node<'vec4'>]
@@ -8,7 +8,7 @@ type Rows = [Node<'vec4'>, Node<'vec4'>, Node<'vec4'>, Node<'vec4'>, Node<'vec4'
  * saturation, lift | 1 / gamma, gain, vignette, grain | curve, time, sharpness, 0. The curve is 1 for AgX, 0 for ACES
  * and below 0 for none.
  */
-export const tone = (film: UniformArrayNode<'vec4'>, light: Node<'vec3'>, uv: Node<'vec2'>) =>
+export const tone = (film: UniformArrayNode<'vec4'>, light: Node<'vec3'>, uv: Node<'vec2'>, deband = false) =>
   Fn(() => {
     const [first, second, third, fourth, fifth] = [0, 1, 2, 3, 4].map((index) => film.element(index)) as unknown as Rows
     const luminance = vec3(0.2126, 0.7152, 0.0722)
@@ -59,5 +59,10 @@ export const tone = (film: UniformArrayNode<'vec4'>, light: Node<'vec3'>, uv: No
     const edge = uv.sub(0.5)
     const noise = fract(sin(dot(uv, vec2(1931.7, 537.8)).add(fifth.y)).mul(32768)).sub(0.5)
     const vignette = fourth.z.mul(dot(edge, edge)).mul(1.8).oneMinus()
-    return colour.mul(vignette).add(noise.mul(fourth.w).mul(0.12)).clamp(0, 1)
+    const graded = colour.mul(vignette).add(noise.mul(fourth.w).mul(0.12))
+    if (!deband) return graded.clamp(0, 1)
+    // A fixed threshold within one 8-bit step, independent of the animated film grain.
+    const pixel = screenCoordinate.xy.floor()
+    const threshold = fract(dot(pixel, vec2(0.754877666, 0.569840296))).sub(0.5)
+    return graded.add(threshold.div(255)).clamp(0, 1)
   })()

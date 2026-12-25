@@ -7,7 +7,7 @@ import { tone } from './colour.ts'
 /** The last step of a picture: light becomes a display colour. `film` is described at `tone`. */
 export const grade: ShaderSource = {
   name: 'grade',
-  features: ['SHARPEN'],
+  features: ['SHARPEN', 'DEBAND'],
   parameters: [],
   inputs: [
     { name: 'picture', type: 'texture' },
@@ -20,6 +20,6 @@ export const grade: ShaderSource = {
     const light = choice.features.includes('SHARPEN')
       ? sharpen(picture, strength, screenUV)
       : picture.sample(screenUV).rgb
-    return { colour: vec4(tone(film, light, screenUV), 1) }
+    return { colour: vec4(tone(film, light, screenUV, choice.features.includes('DEBAND')), 1) }
   },
 }

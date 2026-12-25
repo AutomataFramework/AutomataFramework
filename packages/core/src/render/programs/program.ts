@@ -1,3 +1,4 @@
+import { applyStencil, stencilState } from '../state/stencil.ts'
 import { UnknownShaderName } from './warm.ts'
 import {
   AdditiveBlending,
@@ -61,12 +62,22 @@ export function completeChoice(source: ShaderSource, { features = [], parameters
     ),
   }
 }
-export function completeState({ blend = 'none', cull = 'none', depth }: DrawState = {}): Required<DrawState> {
-  return { blend, cull, depth: depth ?? { test: true, write: blend === 'none' } }
+export function completeState({ blend = 'none', cull = 'none', depth, stencil }: DrawState = {}) {
+  return {
+    blend,
+    cull,
+    ...(stencil && { stencil: stencilState(stencil) }),
+    depth: depth ?? { test: true, write: blend === 'none' },
+  }
 }
-export function programKey(name: string, choice: Required<ShaderChoice>, { blend, cull, depth }: Required<DrawState>) {
+export function programKey(
+  name: string,
+  choice: Required<ShaderChoice>,
+  { blend, cull, depth, stencil }: ReturnType<typeof completeState>,
+) {
   const parameters = Object.entries(choice.parameters).map(([key, value]) => key + '=' + value)
   const state = ['blend ' + blend, 'cull ' + cull, depth.test && 'depth test', depth.write && 'depth write']
+  if (stencil) state.push('stencil ' + Object.values(stencil).join(' '))
   return [name, ...choice.features, ...parameters, ...state.filter(Boolean)].join(' | ')
 }
 
@@ -128,13 +139,15 @@ const blends = { none: NoBlending, over: CustomBlending, premultiplied: NormalBl
 export function makeProgram(
   source: ShaderSource,
   choice: Required<ShaderChoice>,
-  state: Required<DrawState>,
+  state: ReturnType<typeof completeState>,
+  globals: (name: string) => ShaderNode,
   key: string,
 ) {
   const read = source.inputs.filter(({ feature }) => !feature || choice.features.includes(feature))
   const inputs = new Map(read.map((input) => [input.name, shaderInput(input)]))
   const result: ShaderResult = source.build({
     choice,
+    globals,
     input(name): ShaderNode {
       known(source, 'input', [name], [...inputs.keys()])
       return inputs.get(name)!.node
@@ -166,6 +179,7 @@ export function makeProgram(
   material.transparent = state.blend !== 'none'
   // Without this the library draws a clear thing with two sides twice.
   material.forceSinglePass = true
+  if (state.stencil) applyStencil(material, state.stencil)
   material.depthTest = state.depth.test
   material.depthWrite = state.depth.write
   return { material, inputs, outputs: Object.keys(material.outputs) }

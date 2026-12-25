@@ -103,7 +103,7 @@ function shade(context: ShaderContext, data: Lighting, v: Vertex) {
 
 export const modernScene: ShaderSource = {
   name: 'modern scene',
-  features: ['DEPTH_ONLY', 'HDR', 'OCCLUSION'],
+  features: ['DEBAND', 'DEPTH_ONLY', 'HDR', 'OCCLUSION'],
   parameters: lightLimit,
   inputs: [
     ...forwardInputs,
@@ -131,7 +131,7 @@ export const modernScene: ShaderSource = {
 }
 export const modernPond: ShaderSource = {
   name: 'modern pond',
-  features: ['DEPTH_ONLY'],
+  features: ['DEBAND', 'DEPTH_ONLY'],
   parameters: lightLimit,
   inputs: forwardInputs,
   build(context) {

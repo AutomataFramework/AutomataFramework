@@ -1,3 +1,4 @@
+import { globalValues } from './globals.ts'
 import { ColorManagement, NoToneMapping, WebGPURenderer, type RenderTarget } from 'three/webgpu'
 import { makeBuffer } from '../pictures/buffers.ts'
 import { isDepth } from '../pictures/formats.ts'
@@ -66,7 +67,8 @@ async function open(canvas: Canvas, { api }: RenderOwnerOptions): Promise<Render
   renderer.setClearColor(0x000000, 0)
 
   const gpu = gpuInfo(renderer)
-  const programs = programManager(renderer, gpu.api)
+  const globalUniforms = globalValues()
+  const programs = programManager(renderer, gpu.api, globalUniforms.node)
   const groups = targetGroups(renderer)
   const textures = new Set<GpuTexture>()
   const buffers = new Set<GpuBuffer>()
@@ -131,6 +133,7 @@ async function open(canvas: Canvas, { api }: RenderOwnerOptions): Promise<Render
     gpu,
     renderer,
     programs,
+    globalUniforms,
     targets,
     texture,
     buffer(name, use, data, itemSize = 1) {

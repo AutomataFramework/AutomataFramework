@@ -20,7 +20,7 @@ export type FrameTargets3D = {
   width: number
   height: number
   colour: 'rgba8unorm' | 'rgba16float'
-  depth: 'depth24plus' | 'depth32float'
+  depth: 'depth24plus' | 'depth32float' | 'depth24plus-stencil8'
   owner: 'rgba8unorm'
   read(): Promise<Targets3D>
   drawFaded(objects: FadedFrame3D): void

@@ -16,7 +16,7 @@ export function setOwner(object: Object3D, id: number) {
 export const ownerOf = (object: Object3D) => (object as Pickable)[ownerId] ?? 0
 
 /** Packs an id into the two 8-bit channels of an owner picture, the low byte in red. */
-const packOwner = (id: Node<'float'>) => vec4(id.mod(256), id.div(256).floor(), 0, 255).div(255)
+export const packOwner = (id: Node<'float'>) => vec4(id.mod(256), id.div(256).floor(), 0, 255).div(255)
 /** The id in a texel of an owner picture. */
 export const unpackOwnerNode = (texel: Node<'vec4'>) => texel.r.mul(255).round().add(texel.g.mul(255).round().mul(256))
 /** The ids in the bytes of an owner picture. */

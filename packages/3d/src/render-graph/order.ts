@@ -32,6 +32,15 @@ export function orderedNodes(nodes: readonly RenderNode3D[]) {
     return { sorted, earlier }
   }
 
+  const users = steps
+    .filter((step) => step.node.stencil)
+    .toSorted((a, b) => (a.node.stencil?.order ?? 0) - (b.node.stencil?.order ?? 0))
+  for (const [index, step] of users.entries()) {
+    const previous = users[index - 1]
+    if (previous) step.after.add(previous.name)
+    for (const other of steps)
+      if (!other.node.stencil && other.node.writes.includes('depth')) step.after.add(other.name)
+  }
   const explicit = sort().earlier
   for (const step of steps) {
     for (const name of step.node.reads) {

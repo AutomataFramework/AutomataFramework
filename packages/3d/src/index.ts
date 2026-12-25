@@ -13,7 +13,15 @@ export {
 
 export * from './draw/index.ts'
 export type { Placement3D, DrawLight3D, Surface3D } from './surfaces/surfaces.ts'
-export type { Targets3D, Geometry3D, GeometryDescription3D, TextureSource3D, Texture3D } from './geometry/batches.ts'
+export type { StencilState3D } from './materials/material.ts'
+export type {
+  InstanceUniforms3D,
+  Targets3D,
+  Geometry3D,
+  GeometryDescription3D,
+  TextureSource3D,
+  Texture3D,
+} from './geometry/batches.ts'
 export * from './geometry/rows.ts'
 export * from './draw/list.ts'
 export type { FrameHooks3D } from './stage/listener.ts'

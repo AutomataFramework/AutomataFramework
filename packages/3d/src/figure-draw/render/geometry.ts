@@ -1,4 +1,6 @@
-import { WebGLCoordinateSystem } from 'three/webgpu'
+import { attachment } from '../../geometry/attachment.ts'
+import type { StencilState3D } from '../../materials/material.ts'
+import { WebGLCoordinateSystem, type Mesh } from 'three/webgpu'
 import { programGeometry } from '@automataframework/core/render'
 import type { Batch3D } from '../../geometry/batches.ts'
 
@@ -36,4 +38,15 @@ export function clipTransform(uniforms: Float32Array, system: number) {
   if (system === WebGLCoordinateSystem)
     for (const row of [2, 6, 10, 14]) transform[row] = 2 * transform[row]! - transform[row + 1]!
   return transform
+}
+
+export const batchStencil = attachment<Batch3D, StencilState3D>()
+export const stencilOrder = attachment<object, number>()
+export function stencilMesh(mesh: Mesh, state?: StencilState3D) {
+  if (!state) return
+  stencilOrder.set(mesh, state.order ?? 0)
+  // The program is shared across references. Three reads this value just before issuing the draw.
+  mesh.onBeforeRender = (_renderer, _scene, _camera, _geometry, material) => {
+    material.stencilRef = state.reference
+  }
 }

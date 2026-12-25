@@ -19,6 +19,7 @@ export type MaterialBinding3D = {
   readonly shader: ShaderSource
   readonly choice: ShaderChoice
   readonly values: Float32Array
+  readonly instanceUniforms: readonly string[]
   readonly textures: Readonly<Record<string, GpuTexture>>
   readonly solid: boolean
 }
@@ -79,7 +80,7 @@ export function defineLook3D(
     },
     material(material, owner) {
       if (!binding || !states.has(owner)) throw Error('Open ' + name + ' on this render owner first.')
-      return binding(material, start.lighting === 'physical')
+      return binding(material, start.lighting === 'physical', owner)
     },
   }
   definitions.set(look, {

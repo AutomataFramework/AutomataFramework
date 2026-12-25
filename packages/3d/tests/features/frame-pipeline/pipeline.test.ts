@@ -1,6 +1,6 @@
 import { test, expect } from 'bun:test'
 import { plainLook3D } from '../../../src/look-definition/definition.ts'
-import { selectLook3D } from '../../../src/stage/pipeline.ts'
+import { selectLook3D } from '../../../src/stage/pipelines/selection.ts'
 import { plainMeshes3D } from '../../../src/surfaces/plain.ts'
 import { batchStore3D } from '../../../src/geometry/batches.ts'
 

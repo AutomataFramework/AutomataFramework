@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### A-24c · Stencil masks, shader values and debanding
+
+- Set `stencil` on a material or render node to draw through a mask. Only graphs that use it request a stencil attachment.
+- Declare `globalUniforms` in `module3D` and call `setGlobalUniform3D` once in `onPrepare` to share values across shaders.
+- Use [instance values](docs/examples/instance-uniforms.md) to tint many boxes with a single draw.
+- Set `deband: true` in the grade to dither the final colour without changing the pattern between captures.
+
+<!-- Public API: 7673b2df29daf3a6269f5accb08e8b5e453bda90698b8b6b1781025a7d860b9f -->
+
 ### A-25 · Screen filters and editor views
 
 - Apply a grade to a 2D stage or register CRT and LCD display filters in either renderer. The existing 3D passes still apply the grade.

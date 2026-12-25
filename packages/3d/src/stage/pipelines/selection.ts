@@ -1,13 +1,13 @@
 import type { QualityLevel } from '@automataframework/core'
-import type { LookDefinition3D, LookState } from '../look-definition/definition.ts'
-import { adaptLook3D, type Appearance3D } from '../look/adapter.ts'
+import type { LookDefinition3D, LookState } from '../../look-definition/definition.ts'
+import { adaptLook3D, type Appearance3D } from '../../look/adapter.ts'
 import {
   lookSettings3D,
   lookPresets3D,
   type LookSettings3D,
   type LookChanges3D,
   type LookPreset3D,
-} from '../look/appearance-settings.ts'
+} from '../../look/appearance-settings.ts'
 
 export function selectLook3D(
   looks: readonly LookDefinition3D[],
@@ -21,8 +21,14 @@ export function selectLook3D(
   let weather: { id: string; strength: number } | undefined
   let level: QualityLevel = 'medium',
     lessMotion = false
+  let deband = false
   function configure() {
-    states.get(selected)?.configure?.(adaptLook3D(settings, level, lessMotion, files, weather))
+    const state = states.get(selected)
+    deband = false
+    if (!state?.configure) return
+    const frame = adaptLook3D(settings, level, lessMotion, files, weather)
+    deband = !!frame.grade.deband
+    state.configure(frame)
   }
   function setLook3D(change: string | LookChanges3D) {
     let next = selected
@@ -59,6 +65,7 @@ export function selectLook3D(
   setLook3D(initial ?? selected.name)
   return {
     current: () => selected.name,
+    deband: () => deband,
     selected: () => selected,
     state: () => states.get(selected),
     look3D: () => settings,

@@ -1,3 +1,4 @@
+import { loadMaterials } from '../material-draw/library.ts'
 import { cell3D } from '../look/cell.ts'
 import {
   motionLevel,
@@ -27,7 +28,7 @@ import { frameDraws3D, type FrameDraws3D } from '../figure-draw/frame.ts'
 import { drawing3D } from '../draw/draw.ts'
 import type { BuiltScene3D } from '../draw/list.ts'
 import { frameHooks3D, listenFromShot3D, type FrameHooks3D } from './listener.ts'
-import { selectLook3D } from './pipeline.ts'
+import { selectLook3D } from './pipelines/selection.ts'
 import { definitionOf, plainLook3D, type LookDefinition3D, type LookState } from '../look-definition/definition.ts'
 import type { RenderNode3D, NodeTrace3D } from '../render-graph/types.ts'
 import {
@@ -94,6 +95,7 @@ export async function openSurface3D(
     filters = [],
     light,
     shaders = [],
+    globalUniforms = {},
     look: initial,
     appearance,
     scene = null,
@@ -105,6 +107,7 @@ export async function openSurface3D(
     look?: string | LookSettings3D
     beforeDraw3D?(draws: FrameDraws3D, renderer: Renderer): void
     looks?: readonly LookDefinition3D[]
+    globalUniforms?: Readonly<Record<string, import('@automataframework/core').GlobalUniformType>>
     shaders?: readonly import('@automataframework/core').ShaderModule[]
     filters?: readonly import('@automataframework/core').ScreenFilter[]
     nodes?: readonly RenderNode3D[]
@@ -144,6 +147,7 @@ export async function openSurface3D(
   const backend = batchStore3D()
   const { begin, drawing, list, load } = drawing3D(renderer, backend)
   try {
+    for (const [name, type] of Object.entries(globalUniforms)) owner.globalUniforms.declare(name, type)
     await Promise.all(
       available.map(async (look) => {
         const state = await definitionOf(look)?.load(owner, graph.controls, scene)
@@ -152,6 +156,11 @@ export async function openSurface3D(
         if (light) await state.environment?.(light)
         await state.prepare?.(scene)
       }),
+    )
+    await loadMaterials(
+      owner,
+      { manifest: assets, read: options.read },
+      shaders as readonly import('@automataframework/core/render').ShaderSource[],
     )
     await warm(
       owner,

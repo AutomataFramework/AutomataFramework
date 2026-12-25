@@ -27,7 +27,7 @@ const halo = (image: TextureNode, uv: Pair, size: Pair) =>
 
 export const vintageScreen: ShaderSource = {
   name: 'vintage screen',
-  features: ['HYBRID'],
+  features: ['HYBRID', 'DEBAND'],
   parameters: [],
   inputs: [
     { name: 'picture', type: 'texture' },
@@ -79,7 +79,7 @@ export const vintageScreen: ShaderSource = {
         If(strength.greaterThan(0), () => {
           base.addAssign(sharpen(image, strength, uv).sub(image.sample(uv).level(int(0)).rgb))
         })
-        const colour = gradeFilter.tone(film, base, uv)
+        const colour = gradeFilter.tone(film, base, uv, choice.features.includes('DEBAND'))
         return vec4(hybrid ? aperture(colour, grid, screenCoordinate.xy, pitch) : colour, 1)
       })(),
     }

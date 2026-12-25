@@ -1,6 +1,6 @@
 export { editorModule3D, editorCamera3D } from './editor.ts'
 export type { Stage3D } from '../stage/stage.ts'
-export { module3D, render3D, type Render3D, type ModuleOptions3D } from './module.ts'
+export { module3D, render3D, setGlobalUniform3D, type Render3D, type ModuleOptions3D } from './module.ts'
 export { plainLook3D, type LookDefinition3D, type MaterialBinding3D } from '../look-definition/definition.ts'
 export type { FrameDraws3D, FigureDraw3D, CameraView3D } from '../figure-draw/frame.ts'
 export { placeOf3D, scene3D } from './scene.ts'

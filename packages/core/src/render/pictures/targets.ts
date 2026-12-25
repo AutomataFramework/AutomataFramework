@@ -132,6 +132,14 @@ export function targetSet(make: Make, frame: () => number): TargetSet {
       target.drawnAt = (target.options.frame ?? frame)()
       return target.now
     },
+    stencil(name, enabled) {
+      const target = all.get(name)
+      if (!target) return
+      const format = enabled ? 'depth24plus-stencil8' : 'depth24plus'
+      if (target.options.format === format || (!enabled && target.options.format !== 'depth24plus-stencil8')) return
+      release(target)
+      target.options = { ...target.options, format }
+    },
     hasHistory: (name) => !!find(name).options.history,
     previous(name) {
       const target = find(name)

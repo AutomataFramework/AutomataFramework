@@ -13,13 +13,13 @@ export type Placement3D = {
   fade?: number | undefined
   owner?: number
 }
-export type Light3D = { sunDirection3D: Vector3D; ambient: number }
-export type DrawLight3D = Light3D & { sun?: number; glow?: number; tint?: readonly [number, number, number] }
+export type SceneLight3D = { sunDirection3D: Vector3D; ambient: number }
+export type DrawLight3D = SceneLight3D & { sun?: number; glow?: number; tint?: readonly [number, number, number] }
 export type LightSlot3D = (
   position3D: Vector3D,
   figure: boolean,
   material: string | undefined,
-  frame: Light3D,
+  frame: SceneLight3D,
 ) => DrawLight3D
 export type Surface3D = {
   name: 'mesh' | 'splat'

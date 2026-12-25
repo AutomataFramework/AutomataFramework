@@ -166,9 +166,16 @@ function identities(files: ContentFiles, graph: ReferenceGraph) {
 }
 
 /** Row positions, not id selectors, also address rows with identical ids from a merge. */
-export function repairOps(files: ContentFiles, graph: ReferenceGraph, inventory?: Assets): Plan {
+export function repairOps(
+  files: ContentFiles,
+  graph: ReferenceGraph,
+  inventory?: Assets,
+  problems: readonly ContentProblem[] = [],
+): Plan {
   const { listed, assets, ids, nodes, copies, index, allocate } = identities(files, graph)
   const ops: AtomicOp[] = []
+  for (const { file, path, replacement } of problems)
+    if (replacement !== undefined) put(files, ops, file, path, replacement)
   const moves: AtomicOp[] = []
   const reserved = reservedKeys(files)
   for (const file of ordered(files)) {

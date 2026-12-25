@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { actions, authored, beside, corners, height, points, strike } from './layers.ts'
 import { boneRows3D } from '@automataframework/3d'
-import { secondaryMotion3D, type SecondaryNode3D } from '../src/draw.ts'
+import { simulateCloth3D, type SecondaryNode3D } from '../src/draw.ts'
 import { skin, fold, displace, yaw } from './poses.ts'
 import { walker } from './walk.ts'
 
@@ -80,7 +80,7 @@ for (const id of ['keeper', 'watchman']) {
         const particles: SecondaryNode3D[] = JSON.parse(data.toString('utf8', 20, 20 + data.readUInt32LE(12))).extras
           .automataCloth
         const order = play.rig.joints.map((_, i) => i)
-        const motion = secondaryMotion3D({ particles, order, rig: play.rig })
+        const motion = simulateCloth3D({ particles, order, rig: play.rig })
         const poses = new Map<string, number[]>()
         poses.set('rest', fold(play.rig, 'hips', 0))
         for (const [name, change] of Object.entries(actions)) {

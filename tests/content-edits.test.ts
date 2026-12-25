@@ -19,13 +19,13 @@ import {
   checkProject,
   referenceGraph,
   renameOps,
+  shaderKind,
 } from '@automataframework/core'
 import { type Dice, forAll } from '../packages/core/tests/lib/property.ts'
 import { filesOf, kindOf } from './lib/content-files.ts'
 import { contentKinds } from './lib/content-kinds.ts'
 
-// A game can supply a material kind until the framework publishes its material files.
-const kinds = projectKinds(contentKinds, { material3D: { type: 'object' } })
+const kinds = projectKinds({ ...contentKinds, shader: shaderKind(['studio/ink']) })
 /** The kinds whose files are known by their place. */
 const places: Record<string, string> = {
   manifest: 'automata.json',
@@ -226,7 +226,7 @@ function linkedGame(name: string) {
       assets.push({ id, uid, kind, path: 'assets/' + id })
       return
     }
-    const sample = kind === 'material3D' ? { format: 1, kind } : values.get(kind)![0]!
+    const sample = values.get(kind)![0]!
     files.set(path, canonicalize(kinds.get(kind)!, { ...(sample as object), id, uid }))
     content.push({ id, uid, kind, path })
   }

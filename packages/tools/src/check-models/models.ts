@@ -44,7 +44,7 @@ export async function modelProblems(cwd: string, value: Manifest, lineOf: (path:
           fix: `Add ${name} to dependencies in package.json.`,
         })
   }
-  const files = ['scene3D', 'prefab3D', 'prop3D', 'blueprint3D', 'figure3D', 'pose3D', 'clip3D']
+  const files = ['scene3D', 'prefab3D', 'prop3D', 'blueprint3D', 'material3D', 'figure3D', 'pose3D', 'clip3D']
     .map((kind) => ({ kind, index: entries.findIndex((entry) => entry?.kind === kind) }))
     .filter(({ index }) => index >= 0)
   if (!files.length && !models) return problems

@@ -1,0 +1,23 @@
+{
+  "format": 1,
+  "id": "glow",
+  "uid": "uid://crqt2q5k54q29",
+  "kind": "material3D",
+  "colour": "#ffa233",
+  "linearColour": [1, 0.635, 0.2],
+  "roughness": 0.4,
+  "metallic": 0,
+  "emissive": "#ffa233",
+  "emissiveStrength": 1.22,
+  "normalStrength": 0,
+  "opacity": 1,
+  "repeat": [1, 1],
+  "maps": {},
+  "retro": {
+    "texture": "glow"
+  },
+  "physical": {
+    "albedo": [1, 0.62, 0.21],
+    "emission": 1.15
+  }
+}

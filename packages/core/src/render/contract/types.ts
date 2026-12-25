@@ -131,44 +131,16 @@ export type RenderTexture = {
 
 /** A node of TSL. */
 export type ShaderNode = Node
-export type ShaderParameter = {
-  readonly name: string
-  readonly type: 'u32' | 'i32' | 'f32' | 'bool'
-  readonly default: number | boolean
-}
-/** What a program reads while it draws, by name. */
-export type ShaderInput = {
-  readonly name: string
-  /** `depth` is a picture in a depth format, which a shader reads as one number. */
-  readonly type: 'f32' | 'vec2' | 'vec3' | 'vec4' | 'mat4' | 'texture' | 'depth'
-  /** Makes it an array of this many, such as the bone rows of a skin. */
-  readonly length?: number
-  /** Read only when this feature is chosen, so a thing without a skin gives no bones. */
-  readonly feature?: string
-}
-export type ShaderSource = {
-  readonly name: string
-  readonly features: readonly string[]
-  readonly parameters: readonly ShaderParameter[]
-  readonly inputs: readonly ShaderInput[]
-  /** Builds the nodes of one program for one choice. */
-  build(context: ShaderContext): ShaderResult
-}
-export type ShaderContext = {
-  readonly choice: Required<ShaderChoice>
-  /** The node of a declared input. */
-  input(name: string): ShaderNode
-}
-/** What a program gives. A full-screen step gives `colour` alone. */
-export type ShaderResult = {
-  /** Where a vertex goes. Left out, the library's own projection. */
-  readonly position?: ShaderNode
-  readonly colour: ShaderNode
-  /** Extra outputs by the name of their target. */
-  readonly outputs?: Readonly<Record<string, ShaderNode>>
-  /** Left out, the depth of the triangle. */
-  readonly depth?: ShaderNode
-}
+import type {
+  ShaderInput,
+  ShaderModule,
+  ShaderContext as Context,
+  ShaderResult as Result,
+} from '../../pipelines/shader.ts'
+export type { ShaderInput, ShaderParameter } from '../../pipelines/shader.ts'
+export type ShaderSource = ShaderModule<ShaderNode>
+export type ShaderContext = Context<ShaderNode>
+export type ShaderResult = Result<ShaderNode>
 export type ShaderProgram = {
   readonly name: string
   /** The source name, the sorted features, the sorted parameters and the draw state. It names the material. */

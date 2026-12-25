@@ -1,3 +1,4 @@
+import { NodeMaterial } from 'three/webgpu'
 import type { BufferGeometry, DepthTexture, Material, Texture, WebGPURenderer } from 'three/webgpu'
 import { failureLog, failureText, type Pipeline } from '../failures/log.ts'
 import { formatOf } from '../pictures/formats.ts'
@@ -20,6 +21,8 @@ import type {
 
 type Program = {
   readonly handle: ShaderProgram
+  sourceError?: string
+  reportedError?: string
   readonly entry: Pick<PipelineEntry, 'source'> & { choice: Required<ShaderChoice>; state: Required<DrawState> }
   readonly inputs: ReturnType<typeof makeProgram>['inputs']
   /** The names of the extra outputs, in the order of their targets. */
@@ -79,15 +82,26 @@ export function programManager(renderer: WebGPURenderer, api: GpuInfo['api']): P
     if (held && held !== source) throw Error(`Two shaders are named "${source.name}".`)
     sources.set(source.name, source)
   }
-  function find(source: ShaderSource, choice?: ShaderChoice, state?: DrawState): Program {
+  function find(source: ShaderSource, choice?: ShaderChoice, state?: DrawState, preparing = false): Program {
     know(source)
     const entry = { source: source.name, choice: completeChoice(source, choice), state: completeState(state) }
     const key = programKey(source.name, entry.choice, entry.state)
     const held = programs.get(key)
     if (held) return held
-    const { material, inputs, outputs } = makeProgram(source, entry.choice, entry.state, key)
+    let result: Pick<Program, 'inputs' | 'outputs'> & { material: NodeMaterial }
+    let buildError: string | undefined
+    try {
+      result = makeProgram(source, entry.choice, entry.state, key)
+    } catch (error) {
+      if (!preparing) throw error
+      // A module can throw before Three receives a node. Keep its failed handle for the fallback.
+      buildError = `The shader "${source.name}" did not build on ${api}. ${String(error)}`
+      result = { material: new NodeMaterial(), inputs: new Map(), outputs: [] }
+    }
+    const { material, inputs, outputs } = result
     const program: Program = {
       entry,
+      ...(buildError && { sourceError: buildError }),
       inputs,
       outputs,
       built: false,
@@ -100,6 +114,8 @@ export function programManager(renderer: WebGPURenderer, api: GpuInfo['api']): P
           return program.built && !failures.ofProgram(key)
         },
         get error() {
+          if (program.sourceError) return program.sourceError
+          if (program.reportedError) return program.reportedError
           const failure = failures.ofProgram(key)
           return failure && failureText(failure)
         },
@@ -180,7 +196,7 @@ export function programManager(renderer: WebGPURenderer, api: GpuInfo['api']): P
       closeFrame()
     }
     const program = byMaterial.get(material)
-    if (program && failures.ofProgram(program.handle.key)) return
+    if (program?.sourceError || (program && failures.ofProgram(program.handle.key))) return
     owner.id.value = ownerOf(object)
     if (program) applyInputs(object, program.handle.key, program.inputs)
     drawing = {}
@@ -217,7 +233,8 @@ export function programManager(renderer: WebGPURenderer, api: GpuInfo['api']): P
       throw new UnknownShaderName(
         `No shader is named "${entry.source}". Known shaders: ${[...sources.keys()].join(', ')}.`,
       )
-    const program = find(source, entry.choice, entry.state)
+    const program = find(source, entry.choice, entry.state, true)
+    if (program.sourceError) throw Error(program.sourceError)
     const asked = ask(program, entry.targets, entry.geometry)
     if (!failures.recall(asked.pipeline)) {
       const signal = Promise.withResolvers<void>()
@@ -231,7 +248,10 @@ export function programManager(renderer: WebGPURenderer, api: GpuInfo['api']): P
     const failure = failures.recall(asked.pipeline)
     if (failure) {
       failure.told = true
-      throw Error(failureText(failure))
+      // WebGPU can append diagnostics after the caller has reported the first failure.
+      const message = failureText(failure)
+      program.reportedError ??= message
+      throw Error(message)
     }
     asked.built = program.built = true
     return program.handle

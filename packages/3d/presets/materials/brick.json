@@ -1,0 +1,24 @@
+{
+  "format": 1,
+  "id": "brick",
+  "uid": "uid://3pkp9pn72td9l",
+  "kind": "material3D",
+  "colour": "#a65539",
+  "linearColour": [0.65, 0.335, 0.225],
+  "roughness": 0.89,
+  "metallic": 0,
+  "emissive": "#000000",
+  "normalStrength": 0.42,
+  "opacity": 1,
+  "repeat": [0.5681818181818182, 0.7142857142857142],
+  "maps": {},
+  "retro": {
+    "texture": "brick"
+  },
+  "physical": {
+    "albedo": [0.55, 0.29, 0.21],
+    "roughness": 0.88,
+    "normalStrength": 0.85,
+    "tile": "brick"
+  }
+}

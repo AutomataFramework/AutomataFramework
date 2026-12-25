@@ -1,7 +1,13 @@
 import { clamp } from '@automataframework/core'
 import { smoothNormals3D } from '../body/body.ts'
 import { fitGarment3D, point3D } from '../garment-cut/garment-fit.ts'
-import { cloth3D, type Bound3D, type Cloth3D, type Mark3D, type Patch3D } from '../garment-detail/patch.ts'
+import {
+  readClothPanel3D,
+  type Bound3D,
+  type ClothPanel3D,
+  type Mark3D,
+  type Patch3D,
+} from '../garment-detail/patch.ts'
 import { collar3D } from '../garment-sew/collar.ts'
 import { trims3D } from '../garment-detail/trims.ts'
 import { bootTrims3D, counter3D } from '../footwear/boot.ts'
@@ -48,7 +54,7 @@ export function finishGarment3D(
   const pins = draped.remap.flatMap((index, i) => (pinned.has(index) ? [i] : []))
   const indices = grid.indices.slice()
 
-  const cloths = new Map<string, Cloth3D>()
+  const cloths = new Map<string, ClothPanel3D>()
   const patches: Patch3D[] = []
   let start = 0
   for (const [index, panel] of panels.entries()) {
@@ -62,7 +68,7 @@ export function finishGarment3D(
       }
     })
     start += nu * nv
-    const cloth = cloth3D(nu, nv, vertices)
+    const cloth = readClothPanel3D(nu, nv, vertices)
     cloths.set(id, cloth)
     const joined = seams.flatMap(({ join, trim, stitched: sewn = true }) =>
       join.filter((edge) => edge.startsWith(id + '.')).map((edge) => ({ edge: edge.slice(id.length + 1), trim, sewn })),
@@ -163,7 +169,7 @@ function outline(
   at: readonly [number, number],
   [across, down]: readonly [number, number],
   tilt: number,
-  cloth: Cloth3D,
+  cloth: ClothPanel3D,
 ): Mark3D[] {
   const corner = (x: number, y: number) =>
     [

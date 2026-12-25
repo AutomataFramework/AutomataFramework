@@ -7,6 +7,9 @@ import { sound } from './audio/sound.ts'
 export { sound, type SoundFile } from './audio/sound.ts'
 import { palette } from './kinds/palette.ts'
 import { pipelines } from './pipelines/schema.ts'
+import { shader } from './pipelines/shader-file.ts'
+export { shader, shaderKind, type ShaderFile } from './pipelines/shader-file.ts'
+export type { ShaderModule } from './pipelines/shader.ts'
 export type { PipelineManifest } from './pipelines/types.ts'
 import { manifestKind } from './kinds/manifest.ts'
 import { messagesKind } from './words/messages.ts'
@@ -99,6 +102,7 @@ export const coreKinds = {
   palette,
   sound,
   pipelines,
+  shader,
   messages: messagesKind,
   messageNotes,
   controls: controlsKind,
@@ -117,7 +121,7 @@ export { applyOverrides, builtInTags } from './kinds/manifest.ts'
 export { palette, type Palette } from './kinds/palette.ts'
 export { messageNotes, type MessageNotes } from './words/message-notes.ts'
 export { pluralCategories, pluralCategoryNames, type PluralCategory } from './words/plurals.ts'
-export { field } from './fields/field.ts'
+export { field, fieldUnits } from './fields/field.ts'
 export type { FieldAction, FieldControl, FieldMeta, FieldUnit, ContentPath, ContentStep } from './fields/field.ts'
 export { envelope, recordId, fileUid, uniqueIds } from './fields/shapes.ts'
 export { byType, changeEach, changeFields, withIds, type FieldChange } from './fields/steps.ts'

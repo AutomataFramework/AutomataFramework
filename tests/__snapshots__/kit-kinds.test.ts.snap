@@ -2286,6 +2286,840 @@ exports[`prefab3D editor schema 1`] = `
                 ],
                 "type": "object",
               },
+              "light3D": {
+                "oneOf": [
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "colour": {
+                        "pattern": "^#[\\da-fA-F]{6}$",
+                        "type": "string",
+                        "x-automata": {
+                          "control": "colour",
+                          "label": "Colour",
+                        },
+                      },
+                      "flicker": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "amount": {
+                            "minimum": 0,
+                            "type": "number",
+                            "x-automata": {
+                              "label": "Amount",
+                              "unit": "share",
+                            },
+                          },
+                          "seed": {
+                            "type": "number",
+                            "x-automata": {
+                              "label": "Phase",
+                              "unitless": "Radians",
+                            },
+                          },
+                          "speed": {
+                            "minimum": 0,
+                            "type": "number",
+                            "x-automata": {
+                              "label": "Speed",
+                              "unit": "hertz",
+                            },
+                          },
+                        },
+                        "required": [
+                          "amount",
+                          "speed",
+                        ],
+                        "type": "object",
+                      },
+                      "id": {
+                        "pattern": "^[a-z][a-z0-9-]*$",
+                        "type": "string",
+                        "x-automata": {
+                          "label": "Id",
+                        },
+                      },
+                      "lamp": {
+                        "enum": [
+                          "exterior",
+                          "interior",
+                        ],
+                        "type": "string",
+                        "x-automata": {
+                          "label": "Lamp gain",
+                        },
+                      },
+                      "linearColour": {
+                        "items": false,
+                        "maxItems": 3,
+                        "minItems": 3,
+                        "prefixItems": [
+                          {
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                          {
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                          {
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                        ],
+                        "type": "array",
+                        "x-automata": {
+                          "control": "vector3D",
+                          "label": "Exact colour",
+                          "unitless": "Linear RGB",
+                        },
+                      },
+                      "lumens": {
+                        "minimum": 0,
+                        "type": "number",
+                        "x-automata": {
+                          "label": "Flux",
+                          "unit": "lumen",
+                        },
+                      },
+                      "position3D": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "x": {
+                            "type": "number",
+                          },
+                          "y": {
+                            "type": "number",
+                          },
+                          "z": {
+                            "type": "number",
+                          },
+                        },
+                        "required": [
+                          "x",
+                          "y",
+                          "z",
+                        ],
+                        "type": "object",
+                        "x-automata": {
+                          "control": "vector3D",
+                          "label": "Position",
+                          "unit": "metre",
+                        },
+                      },
+                      "range": {
+                        "exclusiveMinimum": 0,
+                        "type": "number",
+                        "x-automata": {
+                          "label": "Range",
+                          "unit": "metre",
+                        },
+                      },
+                      "retro": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "radius": {
+                            "exclusiveMinimum": 0,
+                            "type": "number",
+                            "x-automata": {
+                              "label": "Radius",
+                              "unit": "metre",
+                            },
+                          },
+                          "strength": {
+                            "minimum": 0,
+                            "type": "number",
+                            "x-automata": {
+                              "label": "Strength",
+                              "unitless": "Retro light gain",
+                            },
+                          },
+                        },
+                        "required": [
+                          "strength",
+                          "radius",
+                        ],
+                        "type": "object",
+                      },
+                      "shadow": {
+                        "type": "boolean",
+                        "x-automata": {
+                          "label": "Cast shadows",
+                        },
+                      },
+                      "type": {
+                        "const": "point",
+                        "type": "string",
+                        "x-automata": {
+                          "label": "Light type",
+                        },
+                      },
+                    },
+                    "required": [
+                      "type",
+                      "id",
+                      "colour",
+                      "position3D",
+                      "lumens",
+                      "range",
+                    ],
+                    "type": "object",
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "colour": {
+                        "pattern": "^#[\\da-fA-F]{6}$",
+                        "type": "string",
+                        "x-automata": {
+                          "control": "colour",
+                          "label": "Colour",
+                        },
+                      },
+                      "cone": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "inner": {
+                            "maximum": 1,
+                            "minimum": -1,
+                            "type": "number",
+                            "x-automata": {
+                              "label": "Inner cone",
+                              "unitless": "Half-angle cosine",
+                            },
+                          },
+                          "outer": {
+                            "maximum": 1,
+                            "minimum": -1,
+                            "type": "number",
+                            "x-automata": {
+                              "label": "Outer cone",
+                              "unitless": "Half-angle cosine",
+                            },
+                          },
+                        },
+                        "required": [
+                          "inner",
+                          "outer",
+                        ],
+                        "type": "object",
+                      },
+                      "direction3D": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "x": {
+                            "type": "number",
+                          },
+                          "y": {
+                            "type": "number",
+                          },
+                          "z": {
+                            "type": "number",
+                          },
+                        },
+                        "required": [
+                          "x",
+                          "y",
+                          "z",
+                        ],
+                        "type": "object",
+                        "x-automata": {
+                          "control": "vector3D",
+                          "label": "Direction",
+                          "unitless": "Light axis",
+                        },
+                      },
+                      "flicker": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "amount": {
+                            "minimum": 0,
+                            "type": "number",
+                            "x-automata": {
+                              "label": "Amount",
+                              "unit": "share",
+                            },
+                          },
+                          "seed": {
+                            "type": "number",
+                            "x-automata": {
+                              "label": "Phase",
+                              "unitless": "Radians",
+                            },
+                          },
+                          "speed": {
+                            "minimum": 0,
+                            "type": "number",
+                            "x-automata": {
+                              "label": "Speed",
+                              "unit": "hertz",
+                            },
+                          },
+                        },
+                        "required": [
+                          "amount",
+                          "speed",
+                        ],
+                        "type": "object",
+                      },
+                      "id": {
+                        "pattern": "^[a-z][a-z0-9-]*$",
+                        "type": "string",
+                        "x-automata": {
+                          "label": "Id",
+                        },
+                      },
+                      "lamp": {
+                        "enum": [
+                          "exterior",
+                          "interior",
+                        ],
+                        "type": "string",
+                        "x-automata": {
+                          "label": "Lamp gain",
+                        },
+                      },
+                      "linearColour": {
+                        "items": false,
+                        "maxItems": 3,
+                        "minItems": 3,
+                        "prefixItems": [
+                          {
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                          {
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                          {
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                        ],
+                        "type": "array",
+                        "x-automata": {
+                          "control": "vector3D",
+                          "label": "Exact colour",
+                          "unitless": "Linear RGB",
+                        },
+                      },
+                      "lumens": {
+                        "minimum": 0,
+                        "type": "number",
+                        "x-automata": {
+                          "label": "Flux",
+                          "unit": "lumen",
+                        },
+                      },
+                      "position3D": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "x": {
+                            "type": "number",
+                          },
+                          "y": {
+                            "type": "number",
+                          },
+                          "z": {
+                            "type": "number",
+                          },
+                        },
+                        "required": [
+                          "x",
+                          "y",
+                          "z",
+                        ],
+                        "type": "object",
+                        "x-automata": {
+                          "control": "vector3D",
+                          "label": "Position",
+                          "unit": "metre",
+                        },
+                      },
+                      "range": {
+                        "exclusiveMinimum": 0,
+                        "type": "number",
+                        "x-automata": {
+                          "label": "Range",
+                          "unit": "metre",
+                        },
+                      },
+                      "retro": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "radius": {
+                            "exclusiveMinimum": 0,
+                            "type": "number",
+                            "x-automata": {
+                              "label": "Radius",
+                              "unit": "metre",
+                            },
+                          },
+                          "strength": {
+                            "minimum": 0,
+                            "type": "number",
+                            "x-automata": {
+                              "label": "Strength",
+                              "unitless": "Retro light gain",
+                            },
+                          },
+                        },
+                        "required": [
+                          "strength",
+                          "radius",
+                        ],
+                        "type": "object",
+                      },
+                      "shadow": {
+                        "type": "boolean",
+                        "x-automata": {
+                          "label": "Cast shadows",
+                        },
+                      },
+                      "type": {
+                        "const": "spot",
+                        "type": "string",
+                        "x-automata": {
+                          "label": "Light type",
+                        },
+                      },
+                    },
+                    "required": [
+                      "type",
+                      "id",
+                      "colour",
+                      "position3D",
+                      "lumens",
+                      "range",
+                      "direction3D",
+                      "cone",
+                    ],
+                    "type": "object",
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "colour": {
+                        "pattern": "^#[\\da-fA-F]{6}$",
+                        "type": "string",
+                        "x-automata": {
+                          "control": "colour",
+                          "label": "Colour",
+                        },
+                      },
+                      "direction3D": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "x": {
+                            "type": "number",
+                          },
+                          "y": {
+                            "type": "number",
+                          },
+                          "z": {
+                            "type": "number",
+                          },
+                        },
+                        "required": [
+                          "x",
+                          "y",
+                          "z",
+                        ],
+                        "type": "object",
+                        "x-automata": {
+                          "control": "vector3D",
+                          "label": "Direction",
+                          "unitless": "Light axis",
+                        },
+                      },
+                      "flicker": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "amount": {
+                            "minimum": 0,
+                            "type": "number",
+                            "x-automata": {
+                              "label": "Amount",
+                              "unit": "share",
+                            },
+                          },
+                          "seed": {
+                            "type": "number",
+                            "x-automata": {
+                              "label": "Phase",
+                              "unitless": "Radians",
+                            },
+                          },
+                          "speed": {
+                            "minimum": 0,
+                            "type": "number",
+                            "x-automata": {
+                              "label": "Speed",
+                              "unit": "hertz",
+                            },
+                          },
+                        },
+                        "required": [
+                          "amount",
+                          "speed",
+                        ],
+                        "type": "object",
+                      },
+                      "id": {
+                        "pattern": "^[a-z][a-z0-9-]*$",
+                        "type": "string",
+                        "x-automata": {
+                          "label": "Id",
+                        },
+                      },
+                      "lamp": {
+                        "enum": [
+                          "exterior",
+                          "interior",
+                        ],
+                        "type": "string",
+                        "x-automata": {
+                          "label": "Lamp gain",
+                        },
+                      },
+                      "linearColour": {
+                        "items": false,
+                        "maxItems": 3,
+                        "minItems": 3,
+                        "prefixItems": [
+                          {
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                          {
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                          {
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                        ],
+                        "type": "array",
+                        "x-automata": {
+                          "control": "vector3D",
+                          "label": "Exact colour",
+                          "unitless": "Linear RGB",
+                        },
+                      },
+                      "lumens": {
+                        "minimum": 0,
+                        "type": "number",
+                        "x-automata": {
+                          "label": "Flux",
+                          "unit": "lumen",
+                        },
+                      },
+                      "position3D": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "x": {
+                            "type": "number",
+                          },
+                          "y": {
+                            "type": "number",
+                          },
+                          "z": {
+                            "type": "number",
+                          },
+                        },
+                        "required": [
+                          "x",
+                          "y",
+                          "z",
+                        ],
+                        "type": "object",
+                        "x-automata": {
+                          "control": "vector3D",
+                          "label": "Position",
+                          "unit": "metre",
+                        },
+                      },
+                      "range": {
+                        "exclusiveMinimum": 0,
+                        "type": "number",
+                        "x-automata": {
+                          "label": "Range",
+                          "unit": "metre",
+                        },
+                      },
+                      "retro": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "radius": {
+                            "exclusiveMinimum": 0,
+                            "type": "number",
+                            "x-automata": {
+                              "label": "Radius",
+                              "unit": "metre",
+                            },
+                          },
+                          "strength": {
+                            "minimum": 0,
+                            "type": "number",
+                            "x-automata": {
+                              "label": "Strength",
+                              "unitless": "Retro light gain",
+                            },
+                          },
+                        },
+                        "required": [
+                          "strength",
+                          "radius",
+                        ],
+                        "type": "object",
+                      },
+                      "shadow": {
+                        "type": "boolean",
+                        "x-automata": {
+                          "label": "Cast shadows",
+                        },
+                      },
+                      "size": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "height": {
+                            "exclusiveMinimum": 0,
+                            "type": "number",
+                            "x-automata": {
+                              "label": "Height",
+                              "unit": "metre",
+                            },
+                          },
+                          "width": {
+                            "exclusiveMinimum": 0,
+                            "type": "number",
+                            "x-automata": {
+                              "label": "Width",
+                              "unit": "metre",
+                            },
+                          },
+                        },
+                        "required": [
+                          "width",
+                          "height",
+                        ],
+                        "type": "object",
+                      },
+                      "type": {
+                        "const": "area",
+                        "type": "string",
+                        "x-automata": {
+                          "label": "Light type",
+                        },
+                      },
+                    },
+                    "required": [
+                      "type",
+                      "id",
+                      "colour",
+                      "position3D",
+                      "lumens",
+                      "range",
+                      "direction3D",
+                      "size",
+                    ],
+                    "type": "object",
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "ambient": {
+                        "maximum": 1,
+                        "minimum": 0,
+                        "type": "number",
+                        "x-automata": {
+                          "label": "Sky",
+                          "unit": "share",
+                        },
+                      },
+                      "colour": {
+                        "pattern": "^#[\\da-fA-F]{6}$",
+                        "type": "string",
+                        "x-automata": {
+                          "control": "colour",
+                          "label": "Colour",
+                        },
+                      },
+                      "direction3D": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "x": {
+                            "type": "number",
+                          },
+                          "y": {
+                            "type": "number",
+                          },
+                          "z": {
+                            "type": "number",
+                          },
+                        },
+                        "required": [
+                          "x",
+                          "y",
+                          "z",
+                        ],
+                        "type": "object",
+                        "x-automata": {
+                          "control": "vector3D",
+                          "label": "Direction",
+                          "unitless": "Light axis",
+                        },
+                      },
+                      "flicker": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "amount": {
+                            "minimum": 0,
+                            "type": "number",
+                            "x-automata": {
+                              "label": "Amount",
+                              "unit": "share",
+                            },
+                          },
+                          "seed": {
+                            "type": "number",
+                            "x-automata": {
+                              "label": "Phase",
+                              "unitless": "Radians",
+                            },
+                          },
+                          "speed": {
+                            "minimum": 0,
+                            "type": "number",
+                            "x-automata": {
+                              "label": "Speed",
+                              "unit": "hertz",
+                            },
+                          },
+                        },
+                        "required": [
+                          "amount",
+                          "speed",
+                        ],
+                        "type": "object",
+                      },
+                      "id": {
+                        "pattern": "^[a-z][a-z0-9-]*$",
+                        "type": "string",
+                        "x-automata": {
+                          "label": "Id",
+                        },
+                      },
+                      "kelvin": {
+                        "exclusiveMinimum": 0,
+                        "type": "number",
+                        "x-automata": {
+                          "label": "Temperature",
+                          "unit": "kelvin",
+                        },
+                      },
+                      "lamp": {
+                        "enum": [
+                          "exterior",
+                          "interior",
+                        ],
+                        "type": "string",
+                        "x-automata": {
+                          "label": "Lamp gain",
+                        },
+                      },
+                      "linearColour": {
+                        "items": false,
+                        "maxItems": 3,
+                        "minItems": 3,
+                        "prefixItems": [
+                          {
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                          {
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                          {
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                        ],
+                        "type": "array",
+                        "x-automata": {
+                          "control": "vector3D",
+                          "label": "Exact colour",
+                          "unitless": "Linear RGB",
+                        },
+                      },
+                      "lux": {
+                        "minimum": 0,
+                        "type": "number",
+                        "x-automata": {
+                          "label": "Illuminance",
+                          "unit": "lux",
+                        },
+                      },
+                      "retro": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "strength": {
+                            "minimum": 0,
+                            "type": "number",
+                            "x-automata": {
+                              "label": "Strength",
+                              "unitless": "Retro light gain",
+                            },
+                          },
+                        },
+                        "required": [
+                          "strength",
+                        ],
+                        "type": "object",
+                      },
+                      "shadow": {
+                        "type": "boolean",
+                        "x-automata": {
+                          "label": "Cast shadows",
+                        },
+                      },
+                      "shadowRadius": {
+                        "exclusiveMinimum": 0,
+                        "type": "number",
+                        "x-automata": {
+                          "label": "Shadow radius",
+                          "unit": "metre",
+                        },
+                      },
+                      "sunKey": {
+                        "minLength": 1,
+                        "type": "string",
+                        "x-automata": {
+                          "label": "Baked sun key",
+                        },
+                      },
+                      "type": {
+                        "const": "sun",
+                        "type": "string",
+                        "x-automata": {
+                          "label": "Light type",
+                        },
+                      },
+                    },
+                    "required": [
+                      "type",
+                      "id",
+                      "colour",
+                      "direction3D",
+                      "lux",
+                    ],
+                    "type": "object",
+                  },
+                ],
+              },
               "lightArea3D": {
                 "additionalProperties": false,
                 "properties": {
@@ -3572,6 +4406,736 @@ exports[`prefab3D editor schema 1`] = `
                         },
                       },
                       "type": "object",
+                    },
+                    "light3D": {
+                      "anyOf": [
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "colour": {
+                              "pattern": "^#[\\da-fA-F]{6}$",
+                              "type": "string",
+                              "x-automata": {
+                                "control": "colour",
+                                "label": "Colour",
+                              },
+                            },
+                            "flicker": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "amount": {
+                                  "minimum": 0,
+                                  "type": "number",
+                                  "x-automata": {
+                                    "label": "Amount",
+                                    "unit": "share",
+                                  },
+                                },
+                                "seed": {
+                                  "type": "number",
+                                  "x-automata": {
+                                    "label": "Phase",
+                                    "unitless": "Radians",
+                                  },
+                                },
+                                "speed": {
+                                  "minimum": 0,
+                                  "type": "number",
+                                  "x-automata": {
+                                    "label": "Speed",
+                                    "unit": "hertz",
+                                  },
+                                },
+                              },
+                              "type": "object",
+                            },
+                            "id": {
+                              "pattern": "^[a-z][a-z0-9-]*$",
+                              "type": "string",
+                              "x-automata": {
+                                "label": "Id",
+                              },
+                            },
+                            "lamp": {
+                              "enum": [
+                                "exterior",
+                                "interior",
+                              ],
+                              "type": "string",
+                              "x-automata": {
+                                "label": "Lamp gain",
+                              },
+                            },
+                            "linearColour": {
+                              "items": false,
+                              "maxItems": 3,
+                              "minItems": 3,
+                              "prefixItems": [
+                                {
+                                  "minimum": 0,
+                                  "type": "number",
+                                },
+                                {
+                                  "minimum": 0,
+                                  "type": "number",
+                                },
+                                {
+                                  "minimum": 0,
+                                  "type": "number",
+                                },
+                              ],
+                              "type": "array",
+                              "x-automata": {
+                                "control": "vector3D",
+                                "label": "Exact colour",
+                                "unitless": "Linear RGB",
+                              },
+                            },
+                            "lumens": {
+                              "minimum": 0,
+                              "type": "number",
+                              "x-automata": {
+                                "label": "Flux",
+                                "unit": "lumen",
+                              },
+                            },
+                            "position3D": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "x": {
+                                  "type": "number",
+                                },
+                                "y": {
+                                  "type": "number",
+                                },
+                                "z": {
+                                  "type": "number",
+                                },
+                              },
+                              "type": "object",
+                              "x-automata": {
+                                "control": "vector3D",
+                                "label": "Position",
+                                "unit": "metre",
+                              },
+                            },
+                            "range": {
+                              "exclusiveMinimum": 0,
+                              "type": "number",
+                              "x-automata": {
+                                "label": "Range",
+                                "unit": "metre",
+                              },
+                            },
+                            "retro": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "radius": {
+                                  "exclusiveMinimum": 0,
+                                  "type": "number",
+                                  "x-automata": {
+                                    "label": "Radius",
+                                    "unit": "metre",
+                                  },
+                                },
+                                "strength": {
+                                  "minimum": 0,
+                                  "type": "number",
+                                  "x-automata": {
+                                    "label": "Strength",
+                                    "unitless": "Retro light gain",
+                                  },
+                                },
+                              },
+                              "type": "object",
+                            },
+                            "shadow": {
+                              "type": "boolean",
+                              "x-automata": {
+                                "label": "Cast shadows",
+                              },
+                            },
+                            "type": {
+                              "const": "point",
+                              "type": "string",
+                              "x-automata": {
+                                "label": "Light type",
+                              },
+                            },
+                          },
+                          "type": "object",
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "colour": {
+                              "pattern": "^#[\\da-fA-F]{6}$",
+                              "type": "string",
+                              "x-automata": {
+                                "control": "colour",
+                                "label": "Colour",
+                              },
+                            },
+                            "cone": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "inner": {
+                                  "maximum": 1,
+                                  "minimum": -1,
+                                  "type": "number",
+                                  "x-automata": {
+                                    "label": "Inner cone",
+                                    "unitless": "Half-angle cosine",
+                                  },
+                                },
+                                "outer": {
+                                  "maximum": 1,
+                                  "minimum": -1,
+                                  "type": "number",
+                                  "x-automata": {
+                                    "label": "Outer cone",
+                                    "unitless": "Half-angle cosine",
+                                  },
+                                },
+                              },
+                              "type": "object",
+                            },
+                            "direction3D": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "x": {
+                                  "type": "number",
+                                },
+                                "y": {
+                                  "type": "number",
+                                },
+                                "z": {
+                                  "type": "number",
+                                },
+                              },
+                              "type": "object",
+                              "x-automata": {
+                                "control": "vector3D",
+                                "label": "Direction",
+                                "unitless": "Light axis",
+                              },
+                            },
+                            "flicker": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "amount": {
+                                  "minimum": 0,
+                                  "type": "number",
+                                  "x-automata": {
+                                    "label": "Amount",
+                                    "unit": "share",
+                                  },
+                                },
+                                "seed": {
+                                  "type": "number",
+                                  "x-automata": {
+                                    "label": "Phase",
+                                    "unitless": "Radians",
+                                  },
+                                },
+                                "speed": {
+                                  "minimum": 0,
+                                  "type": "number",
+                                  "x-automata": {
+                                    "label": "Speed",
+                                    "unit": "hertz",
+                                  },
+                                },
+                              },
+                              "type": "object",
+                            },
+                            "id": {
+                              "pattern": "^[a-z][a-z0-9-]*$",
+                              "type": "string",
+                              "x-automata": {
+                                "label": "Id",
+                              },
+                            },
+                            "lamp": {
+                              "enum": [
+                                "exterior",
+                                "interior",
+                              ],
+                              "type": "string",
+                              "x-automata": {
+                                "label": "Lamp gain",
+                              },
+                            },
+                            "linearColour": {
+                              "items": false,
+                              "maxItems": 3,
+                              "minItems": 3,
+                              "prefixItems": [
+                                {
+                                  "minimum": 0,
+                                  "type": "number",
+                                },
+                                {
+                                  "minimum": 0,
+                                  "type": "number",
+                                },
+                                {
+                                  "minimum": 0,
+                                  "type": "number",
+                                },
+                              ],
+                              "type": "array",
+                              "x-automata": {
+                                "control": "vector3D",
+                                "label": "Exact colour",
+                                "unitless": "Linear RGB",
+                              },
+                            },
+                            "lumens": {
+                              "minimum": 0,
+                              "type": "number",
+                              "x-automata": {
+                                "label": "Flux",
+                                "unit": "lumen",
+                              },
+                            },
+                            "position3D": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "x": {
+                                  "type": "number",
+                                },
+                                "y": {
+                                  "type": "number",
+                                },
+                                "z": {
+                                  "type": "number",
+                                },
+                              },
+                              "type": "object",
+                              "x-automata": {
+                                "control": "vector3D",
+                                "label": "Position",
+                                "unit": "metre",
+                              },
+                            },
+                            "range": {
+                              "exclusiveMinimum": 0,
+                              "type": "number",
+                              "x-automata": {
+                                "label": "Range",
+                                "unit": "metre",
+                              },
+                            },
+                            "retro": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "radius": {
+                                  "exclusiveMinimum": 0,
+                                  "type": "number",
+                                  "x-automata": {
+                                    "label": "Radius",
+                                    "unit": "metre",
+                                  },
+                                },
+                                "strength": {
+                                  "minimum": 0,
+                                  "type": "number",
+                                  "x-automata": {
+                                    "label": "Strength",
+                                    "unitless": "Retro light gain",
+                                  },
+                                },
+                              },
+                              "type": "object",
+                            },
+                            "shadow": {
+                              "type": "boolean",
+                              "x-automata": {
+                                "label": "Cast shadows",
+                              },
+                            },
+                            "type": {
+                              "const": "spot",
+                              "type": "string",
+                              "x-automata": {
+                                "label": "Light type",
+                              },
+                            },
+                          },
+                          "type": "object",
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "colour": {
+                              "pattern": "^#[\\da-fA-F]{6}$",
+                              "type": "string",
+                              "x-automata": {
+                                "control": "colour",
+                                "label": "Colour",
+                              },
+                            },
+                            "direction3D": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "x": {
+                                  "type": "number",
+                                },
+                                "y": {
+                                  "type": "number",
+                                },
+                                "z": {
+                                  "type": "number",
+                                },
+                              },
+                              "type": "object",
+                              "x-automata": {
+                                "control": "vector3D",
+                                "label": "Direction",
+                                "unitless": "Light axis",
+                              },
+                            },
+                            "flicker": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "amount": {
+                                  "minimum": 0,
+                                  "type": "number",
+                                  "x-automata": {
+                                    "label": "Amount",
+                                    "unit": "share",
+                                  },
+                                },
+                                "seed": {
+                                  "type": "number",
+                                  "x-automata": {
+                                    "label": "Phase",
+                                    "unitless": "Radians",
+                                  },
+                                },
+                                "speed": {
+                                  "minimum": 0,
+                                  "type": "number",
+                                  "x-automata": {
+                                    "label": "Speed",
+                                    "unit": "hertz",
+                                  },
+                                },
+                              },
+                              "type": "object",
+                            },
+                            "id": {
+                              "pattern": "^[a-z][a-z0-9-]*$",
+                              "type": "string",
+                              "x-automata": {
+                                "label": "Id",
+                              },
+                            },
+                            "lamp": {
+                              "enum": [
+                                "exterior",
+                                "interior",
+                              ],
+                              "type": "string",
+                              "x-automata": {
+                                "label": "Lamp gain",
+                              },
+                            },
+                            "linearColour": {
+                              "items": false,
+                              "maxItems": 3,
+                              "minItems": 3,
+                              "prefixItems": [
+                                {
+                                  "minimum": 0,
+                                  "type": "number",
+                                },
+                                {
+                                  "minimum": 0,
+                                  "type": "number",
+                                },
+                                {
+                                  "minimum": 0,
+                                  "type": "number",
+                                },
+                              ],
+                              "type": "array",
+                              "x-automata": {
+                                "control": "vector3D",
+                                "label": "Exact colour",
+                                "unitless": "Linear RGB",
+                              },
+                            },
+                            "lumens": {
+                              "minimum": 0,
+                              "type": "number",
+                              "x-automata": {
+                                "label": "Flux",
+                                "unit": "lumen",
+                              },
+                            },
+                            "position3D": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "x": {
+                                  "type": "number",
+                                },
+                                "y": {
+                                  "type": "number",
+                                },
+                                "z": {
+                                  "type": "number",
+                                },
+                              },
+                              "type": "object",
+                              "x-automata": {
+                                "control": "vector3D",
+                                "label": "Position",
+                                "unit": "metre",
+                              },
+                            },
+                            "range": {
+                              "exclusiveMinimum": 0,
+                              "type": "number",
+                              "x-automata": {
+                                "label": "Range",
+                                "unit": "metre",
+                              },
+                            },
+                            "retro": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "radius": {
+                                  "exclusiveMinimum": 0,
+                                  "type": "number",
+                                  "x-automata": {
+                                    "label": "Radius",
+                                    "unit": "metre",
+                                  },
+                                },
+                                "strength": {
+                                  "minimum": 0,
+                                  "type": "number",
+                                  "x-automata": {
+                                    "label": "Strength",
+                                    "unitless": "Retro light gain",
+                                  },
+                                },
+                              },
+                              "type": "object",
+                            },
+                            "shadow": {
+                              "type": "boolean",
+                              "x-automata": {
+                                "label": "Cast shadows",
+                              },
+                            },
+                            "size": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "height": {
+                                  "exclusiveMinimum": 0,
+                                  "type": "number",
+                                  "x-automata": {
+                                    "label": "Height",
+                                    "unit": "metre",
+                                  },
+                                },
+                                "width": {
+                                  "exclusiveMinimum": 0,
+                                  "type": "number",
+                                  "x-automata": {
+                                    "label": "Width",
+                                    "unit": "metre",
+                                  },
+                                },
+                              },
+                              "type": "object",
+                            },
+                            "type": {
+                              "const": "area",
+                              "type": "string",
+                              "x-automata": {
+                                "label": "Light type",
+                              },
+                            },
+                          },
+                          "type": "object",
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "ambient": {
+                              "maximum": 1,
+                              "minimum": 0,
+                              "type": "number",
+                              "x-automata": {
+                                "label": "Sky",
+                                "unit": "share",
+                              },
+                            },
+                            "colour": {
+                              "pattern": "^#[\\da-fA-F]{6}$",
+                              "type": "string",
+                              "x-automata": {
+                                "control": "colour",
+                                "label": "Colour",
+                              },
+                            },
+                            "direction3D": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "x": {
+                                  "type": "number",
+                                },
+                                "y": {
+                                  "type": "number",
+                                },
+                                "z": {
+                                  "type": "number",
+                                },
+                              },
+                              "type": "object",
+                              "x-automata": {
+                                "control": "vector3D",
+                                "label": "Direction",
+                                "unitless": "Light axis",
+                              },
+                            },
+                            "flicker": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "amount": {
+                                  "minimum": 0,
+                                  "type": "number",
+                                  "x-automata": {
+                                    "label": "Amount",
+                                    "unit": "share",
+                                  },
+                                },
+                                "seed": {
+                                  "type": "number",
+                                  "x-automata": {
+                                    "label": "Phase",
+                                    "unitless": "Radians",
+                                  },
+                                },
+                                "speed": {
+                                  "minimum": 0,
+                                  "type": "number",
+                                  "x-automata": {
+                                    "label": "Speed",
+                                    "unit": "hertz",
+                                  },
+                                },
+                              },
+                              "type": "object",
+                            },
+                            "id": {
+                              "pattern": "^[a-z][a-z0-9-]*$",
+                              "type": "string",
+                              "x-automata": {
+                                "label": "Id",
+                              },
+                            },
+                            "kelvin": {
+                              "exclusiveMinimum": 0,
+                              "type": "number",
+                              "x-automata": {
+                                "label": "Temperature",
+                                "unit": "kelvin",
+                              },
+                            },
+                            "lamp": {
+                              "enum": [
+                                "exterior",
+                                "interior",
+                              ],
+                              "type": "string",
+                              "x-automata": {
+                                "label": "Lamp gain",
+                              },
+                            },
+                            "linearColour": {
+                              "items": false,
+                              "maxItems": 3,
+                              "minItems": 3,
+                              "prefixItems": [
+                                {
+                                  "minimum": 0,
+                                  "type": "number",
+                                },
+                                {
+                                  "minimum": 0,
+                                  "type": "number",
+                                },
+                                {
+                                  "minimum": 0,
+                                  "type": "number",
+                                },
+                              ],
+                              "type": "array",
+                              "x-automata": {
+                                "control": "vector3D",
+                                "label": "Exact colour",
+                                "unitless": "Linear RGB",
+                              },
+                            },
+                            "lux": {
+                              "minimum": 0,
+                              "type": "number",
+                              "x-automata": {
+                                "label": "Illuminance",
+                                "unit": "lux",
+                              },
+                            },
+                            "retro": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "strength": {
+                                  "minimum": 0,
+                                  "type": "number",
+                                  "x-automata": {
+                                    "label": "Strength",
+                                    "unitless": "Retro light gain",
+                                  },
+                                },
+                              },
+                              "type": "object",
+                            },
+                            "shadow": {
+                              "type": "boolean",
+                              "x-automata": {
+                                "label": "Cast shadows",
+                              },
+                            },
+                            "shadowRadius": {
+                              "exclusiveMinimum": 0,
+                              "type": "number",
+                              "x-automata": {
+                                "label": "Shadow radius",
+                                "unit": "metre",
+                              },
+                            },
+                            "sunKey": {
+                              "minLength": 1,
+                              "type": "string",
+                              "x-automata": {
+                                "label": "Baked sun key",
+                              },
+                            },
+                            "type": {
+                              "const": "sun",
+                              "type": "string",
+                              "x-automata": {
+                                "label": "Light type",
+                              },
+                            },
+                          },
+                          "type": "object",
+                        },
+                      ],
                     },
                     "lightArea3D": {
                       "additionalProperties": false,

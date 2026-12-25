@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "id": "blue-clay",
+  "uid": "uid://3om2ngsht7lua",
+  "kind": "material3D",
+  "colour": "#4080ff",
+  "roughness": 0.7,
+  "metallic": 0.1,
+  "emissive": "#000000",
+  "normalStrength": 0.3,
+  "opacity": 1,
+  "repeat": [1, 1],
+  "maps": {}
+}

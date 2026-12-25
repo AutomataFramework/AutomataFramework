@@ -1,9 +1,9 @@
 import { figureCloth3D, type DrawList3D } from '@automataframework/3d'
-import { secondaryMotion3D } from './secondary.ts'
+import { simulateCloth3D } from './secondary.ts'
 
 export { clothGLSL3D, clothWGSL3D } from '@automataframework/3d'
 export function clothDraw3D(tick: () => number, wind: (tick: number) => number = () => 0) {
-  type Actor = ReturnType<typeof secondaryMotion3D> & { generation: number; revision: number; tick: number }
+  type Actor = ReturnType<typeof simulateCloth3D> & { generation: number; revision: number; tick: number }
   const actors = new WeakMap<object, Map<number, Actor>>()
   let generation = 0
   function cloth({ geometry, joints, uniforms }: DrawList3D['solid']['draws'][number]) {
@@ -14,7 +14,7 @@ export function clothDraw3D(tick: () => number, wind: (tick: number) => number =
     const owner = uniforms[35]!
     let actor = instances.get(owner)
     if (!actor) {
-      actor = { ...secondaryMotion3D(source), generation, revision: 0, tick: NaN }
+      actor = { ...simulateCloth3D(source), generation, revision: 0, tick: NaN }
       instances.set(owner, actor)
     }
     if (actor.generation !== generation) {

@@ -42,7 +42,8 @@
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "presets"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",

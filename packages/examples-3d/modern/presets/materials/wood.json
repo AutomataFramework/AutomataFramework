@@ -1,0 +1,24 @@
+{
+  "format": 1,
+  "id": "wood",
+  "uid": "uid://2p75fb52vdukt",
+  "kind": "material3D",
+  "colour": "#704225",
+  "linearColour": [0.44, 0.26, 0.145],
+  "roughness": 0.72,
+  "metallic": 0,
+  "emissive": "#000000",
+  "normalStrength": 0.25,
+  "opacity": 1,
+  "repeat": [0.6944444444444444, 0.5263157894736842],
+  "maps": {},
+  "retro": {
+    "texture": "wood"
+  },
+  "physical": {
+    "albedo": [0.52, 0.245, 0.1],
+    "roughness": 0.68,
+    "normalStrength": 0.56,
+    "tile": "wood"
+  }
+}

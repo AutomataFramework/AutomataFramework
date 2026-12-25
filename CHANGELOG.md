@@ -8,7 +8,15 @@
 - Cross a portal at a confirmed tick. Protocol 2 rooms wait up to a minute for everyone to load. Older clients can still play together.
 - Run `automata check --write` to record asset sizes and SHA-256 digests. A unique match repairs a moved file, and the edit can be undone.
 
-<!-- Public API: 41f2249cb825fbb3ff0f8c3f39b18c69b47330b496356d7bbf6ff30abf125822 -->
+<!-- Public API: 1b0aa797ce94fe0b1ef6d460fbe50ab3400aca5ebd4775c64f5a96116f8a388d -->
+
+### A-24 · Materials, lights and studio shaders
+
+- Describe both looks in a `material3D` file. Set the colour of a sun in kelvin or give any light exact RGB values. Run `automata check --write` to update rounded colour previews.
+- Import `shader`, `shaderKind` and `ShaderFile` from `@automataframework/core`. Offer TSL modules in `module3D({ looks, shaders })` and name one in a `shader` file. The checker suggests nearby names for an unknown module. Games still draw through their existing pipelines.
+- `Light3D` now describes point, spot, area and sun lights. The existing `light3D` command still takes a direction and ambient light. Use `ExposureArea3D` for Modern metering, `loadMaterialPictures3D` for environment pictures and `simulateCloth3D` for cloth motion.
+
+<!-- Public API: 90aa8b19f44d1ac05180d3b987d1e291d3ca93451c18fce127b5cf777234e677 -->
 
 ### A-17b · Prefabs, per-field overrides and environment links
 

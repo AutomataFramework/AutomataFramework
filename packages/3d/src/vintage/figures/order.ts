@@ -1,9 +1,10 @@
+import { baseColour, glow, type Material3D } from '../../materials/material.ts'
 import { decal3D } from './decal.ts'
 import type { BuiltMesh3D, Shot3D, DrawList3D, FadedFrame3D } from '../../index.ts'
 import { dot3D, subtract3D, type Vector3D } from '@automataframework/core'
 import { air3D, emission3D, skies3D } from '../light/atmosphere.ts'
 import { daylight3D, type VintageSettings3D } from '../settings/settings.ts'
-import { glowRegion3D } from '../materials/material.ts'
+import { glowRegion3D, vintageMaterial3D } from '../materials/material.ts'
 import { packScene3D } from '../materials/resources.ts'
 import { scene3D, uniforms3D, type Command3D } from '../scene/scene.ts'
 import { figures3D } from './splats.ts'
@@ -13,11 +14,27 @@ export function farToNear3D<Item extends { centre: Vector3D }>(items: Item[], sh
   const forward = subtract3D(shot.target3D, shot.position3D)
   return items.toSorted((a, b) => dot3D(forward, subtract3D(b.centre, a.centre)))
 }
+function vintageSurface(mesh: BuiltMesh3D, file: Material3D) {
+  const texture = vintageMaterial3D(file.retro?.texture ?? file.id, mesh.condition)
+  return packScene3D(mesh, {
+    id: texture.id,
+    wear: texture.wear,
+    colour: [...baseColour(file, 'vintage')],
+    roughness: file.roughness,
+    bump: file.normalStrength,
+    glow: glow(file),
+    transparent: file.opacity < 1,
+  })
+}
 export function prepareSurface3D(mesh: BuiltMesh3D) {
-  const surface = packScene3D(mesh)
+  return prepareMaterial3D(mesh)
+}
+export function prepareMaterial3D(mesh: BuiltMesh3D, file?: Material3D) {
+  const surface = file ? vintageSurface(mesh, file) : packScene3D(mesh)
   return {
     owner: mesh.owner,
     ...surface,
+    alpha: file?.opacity ?? (surface.material.transparent ? 0.22 : 1),
     glowRegion: surface.material.glow || surface.material.transparent ? glowRegion3D(mesh.uv) : undefined,
   }
 }
@@ -37,7 +54,7 @@ export function passes3D(surfaces: Surface3D[], settings: VintageSettings3D) {
     }
     const decals: Command3D[] = []
     const clear: { centre: Vector3D; command: Command3D }[] = []
-    for (const { vertices, material, name, centre, glowRegion, owner } of surfaces) {
+    for (const { vertices, material, name, centre, glowRegion, owner, alpha: surfaceAlpha } of surfaces) {
       const opacity = settings.opacity?.(owner) ?? 1
       if (opacity <= 0) continue
       const data = uniforms3D()
@@ -54,7 +71,7 @@ export function passes3D(surfaces: Surface3D[], settings: VintageSettings3D) {
       const image = name ? settings.textures?.[name] : undefined
       const alpha = settings.ditherFades ? 1 : opacity
       data[38] = settings.ditherFades ? 1 - opacity : 0
-      data.set([...material.colour, (material.transparent ? 0.22 : 1) * alpha], 16)
+      data.set([...material.colour, surfaceAlpha * alpha], 16)
       data.set([material.roughness, material.bump, emission3D(material.glow, settings.atmosphere), Number(!!image)], 20)
       data.set(daylight3D[settings.atmosphere], 24)
       data[27] = Number(settings.atmosphere === 'rain')

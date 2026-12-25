@@ -1,6 +1,6 @@
 import { chromium3DLaunchOptions } from '../../../../tests/lib/chromium-3d.ts'
 import { test, expect } from '@playwright/test'
-import { directionalEnergy3D } from '../../src/modern/sky/energy.ts'
+import { directionalEnergy3D } from '../../src/materials/energy.ts'
 import { headerWGSL } from '../../src/modern/pbr/high.ts'
 import { fragmentGLSL } from '../../src/modern/pbr/low.ts'
 test.use({

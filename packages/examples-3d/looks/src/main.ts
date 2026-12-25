@@ -34,7 +34,7 @@ async function start() {
     .map(([, x, y, z]) => ({ position3D: at(x, y, z), radius: z > 4 ? 3.5 : 3.3, colour: [1, 0.61, 0.24] as const }))
   for (const { position3D: p } of lamps) if (p.z > 4) contactPools.push(contactPool3D(at(p.x, 0, p.z), 0.48))
   let tick = 0
-  const palette = await studio.loadPalette3D(read, 'built/courtyard')
+  const palette = await studio.loadMaterialPictures3D(read, 'built/courtyard')
   const look = vintageLook3D({
     ready: (value) => (controls.vintage = value),
     time: () => core.secondsFromTicks(tick),

@@ -1,0 +1,23 @@
+{
+  "format": 1,
+  "id": "asphalt",
+  "uid": "uid://bl7n2o0eskelr",
+  "kind": "material3D",
+  "colour": "#3d4044",
+  "linearColour": [0.24, 0.25, 0.265],
+  "roughness": 0.92,
+  "metallic": 0,
+  "emissive": "#000000",
+  "normalStrength": 0.46,
+  "opacity": 1,
+  "repeat": [1, 1],
+  "maps": {},
+  "retro": {
+    "texture": "asphalt"
+  },
+  "physical": {
+    "albedo": [0.43, 0.42, 0.38],
+    "roughness": 0.85,
+    "normalStrength": 0.3
+  }
+}

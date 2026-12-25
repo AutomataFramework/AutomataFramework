@@ -10,7 +10,7 @@ import {
   gridIndices3D,
   shares3D,
   type Bound3D,
-  type Cloth3D,
+  type ClothPanel3D,
   type Paint3D,
   type PatchMesh3D,
 } from '../garment-detail/patch.ts'
@@ -27,7 +27,7 @@ const room = 0.005
  * flat at 0 to one turned up at 1. The points always lie on the front, and a gusset closes each front end.
  */
 export function collar3D(
-  cloths: Cloth3D[],
+  cloths: ClothPanel3D[],
   { stand, fall, point, spread }: Extract<Trim3D, { kind: 'collar' }>,
   figure: Mannequin3D,
   ease: number,

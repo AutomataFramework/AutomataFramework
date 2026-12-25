@@ -11,7 +11,7 @@ import type { Batch3D, FigureBatch3D } from './list.ts'
 import type { PreparedModel3D } from './load.ts'
 import type { ResolvedScene3D } from '../scene/resolve.ts'
 import type { Matrix4 } from '../geometry/matrix.ts'
-import type { Placement3D, Light3D, LightSlot3D } from '../surfaces/surfaces.ts'
+import type { Placement3D, SceneLight3D, LightSlot3D } from '../surfaces/surfaces.ts'
 import { cameraAt, contactAt, placementAt, sunlightAt, worldAt } from '../motion/motion.ts'
 import type { shapes3D } from './shapes.ts'
 type FigureDraw = {
@@ -56,7 +56,7 @@ export function clear3D(renderer: Renderer, color: string) {
 export function camera3D(renderer: Renderer, shot: Shot3D) {
   renderer.shared(commands3D).shot = cameraAt(renderer, shot)
 }
-export function light3D(renderer: Renderer, light: Light3D) {
+export function light3D(renderer: Renderer, light: SceneLight3D) {
   renderer.shared(commands3D).light = { ...light, sunDirection3D: sunlightAt(renderer, light.sunDirection3D) }
 }
 function queue(renderer: Renderer, shape: Shape, placement: Placement3D) {

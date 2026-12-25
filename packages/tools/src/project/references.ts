@@ -103,7 +103,12 @@ export function saveRepairs(io: Io, gated: Gate, before: Project) {
   const { cwd } = io
   const current = readProject(cwd, gated.kinds)
   const graph = graphOf(cwd, current)
-  const plan = repairOps(current.files, graph, assetFiles(cwd, current.files).assets)
+  const plan = repairOps(
+    current.files,
+    graph,
+    assetFiles(cwd, current.files).assets,
+    checkProject(current.files, current.kinds),
+  )
   if (!plan.ok) return fail(plan.problems.map((problem) => located(cwd, problem)))
   const rewrite = new Set(formProblems(cwd, gated.kinds).map(({ file }) => file.replace(/^public\//, '')))
   const ops = [...diffFiles(before.files, current.files), ...plan.value]

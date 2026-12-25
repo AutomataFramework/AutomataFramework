@@ -8,6 +8,8 @@ import {
   withIds,
 } from '@automataframework/core'
 import { z as zod } from 'zod'
+import { lightSchema3D } from '../materials/light.ts'
+import { checkLights } from './lights.ts'
 import { checkLinks, prefabReferences } from '../prefabs/links.ts'
 import { id } from '../prefabs/shapes.ts'
 import { objectsOf, type SceneObject3D, type SceneChange3D } from '../prefabs/objects.ts'
@@ -73,7 +75,8 @@ function explain(issue: zod.core.$ZodIssue, file: unknown) {
   const key = issue.keys[0]!
   return { path: [...path, key], ...invalid(key, 'Remove the unknown field.') }
 }
-export function sceneKind3D({ components = {} }: Options = {}): ContentKind<Scene3D> {
+export function sceneKind3D(options: Options = {}): ContentKind<Scene3D> {
+  const components = { ...options.components, light3D: lightSchema3D }
   return kind<Scene3D>({
     name: 'scene3D',
     format: 2,
@@ -81,18 +84,19 @@ export function sceneKind3D({ components = {} }: Options = {}): ContentKind<Scen
     schema: sceneShape(components),
     upgrades: { 1: (file) => changeFields({ prefabs: changeEach(nameObjects) })(nameObjects(file)) },
     moreReferences: prefabReferences,
-    check: (file, project) => checkLinks(file, project, components),
+    check: (file, project) => [...checkLinks(file, project, components), ...checkLights(file, project)],
     explain,
   })
 }
-export function prefabKind3D({ components = {} }: Options = {}): ContentKind<Prefab3D> {
+export function prefabKind3D(options: Options = {}): ContentKind<Prefab3D> {
+  const components = { ...options.components, light3D: lightSchema3D }
   return kind<Prefab3D>({
     name: 'prefab3D',
     format: 1,
     path: 'content/{id}.json',
     schema: prefabShape(components),
     moreReferences: prefabReferences,
-    check: (file, project) => checkLinks(file, project, components),
+    check: (file, project) => [...checkLinks(file, project, components), ...checkLights(file, project)],
     explain,
   })
 }

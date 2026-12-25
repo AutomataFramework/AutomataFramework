@@ -218,7 +218,7 @@ as a joint bends relative to its parent. Turning both together leaves the bend u
 The lattice holds at most 128 nodes per figure across hair and garments. If it overflows,
 lower the named panel resolution or hair lock count.
 
-At runtime, `secondaryMotion3D` visits each node once per simulated tick. Contact tests run during
+At runtime, `simulateCloth3D` visits each node once per simulated tick. Contact tests run during
 authoring. Vintage and Modern read offsets from a 128 × 1 floating-point texture shared by the
 actor's layers. Compare meshes and splats on `/figure/` or scrub the cast on `/troupe/`.
 

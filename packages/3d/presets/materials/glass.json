@@ -1,0 +1,22 @@
+{
+  "format": 1,
+  "id": "glass",
+  "uid": "uid://e6bqhqg9ff3ek",
+  "kind": "material3D",
+  "colour": "#667a82",
+  "linearColour": [0.4, 0.48, 0.51],
+  "roughness": 0.1,
+  "metallic": 0,
+  "emissive": "#000000",
+  "normalStrength": 0.02,
+  "opacity": 0.22,
+  "repeat": [1, 1],
+  "maps": {},
+  "retro": {
+    "texture": "glass"
+  },
+  "physical": {
+    "albedo": [0.39, 0.61, 0.7],
+    "normalStrength": 0.3
+  }
+}

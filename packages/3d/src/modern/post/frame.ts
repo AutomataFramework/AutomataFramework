@@ -1,10 +1,10 @@
 import type { Sun3D } from '../sky/sky.ts'
 import type { Vector3D } from '@automataframework/core'
 import { type Film3D, filmData3D } from './grade.ts'
-import { areaExposure3D, referenceEV3D, type LightArea3D } from './meter.ts'
+import { areaExposure3D, referenceEV3D, type ExposureArea3D } from './meter.ts'
 import type { Water3D } from '../water-low/pond.ts'
 import { jitter3D } from './resolve.ts'
-export type FrameEffects3D = { film?: Film3D; water?: Water3D | undefined; lightAreas?: LightArea3D[]; sun?: Sun3D }
+export type FrameEffects3D = { film?: Film3D; water?: Water3D | undefined; lightAreas?: ExposureArea3D[]; sun?: Sun3D }
 export function cameraFrame3D(settings: FrameEffects3D, hdr: boolean, width: number, height: number) {
   let index = 0
   return (matrix: Float32Array, eye: Vector3D) => {

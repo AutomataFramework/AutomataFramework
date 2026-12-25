@@ -389,5 +389,5 @@ export type {
   ReconcileResult,
 } from './sync/types.ts'
 export { type SyncStorage, syncSession, memorySync, submitWithBlobs } from './sync/port.ts'
-export { syncHash } from './sync/reconcile.ts'
+export { syncHash, assetHashes, reconcile } from './sync/reconcile.ts'
 export { syncPortSuite } from './sync/suite.ts'

@@ -60,3 +60,31 @@ BroadcastChannel is shared with other tabs on that origin. Both transports use t
 
 A device card can mark a connected player's input with `turned: true`. The room keeps the connection open
 while the round runs with that player away.
+
+## Share a project log
+
+Create one log per project. Keep the same log and client factory for every participant.
+
+```ts
+import { authoritativeLog, memoryBlobStore, memoryLogStorage, syncClients } from '@automataframework/rooms/sync'
+
+const storage = memoryLogStorage()
+const blobs = memoryBlobStore()
+const log = authoritativeLog(storage, blobs, new Map())
+const connect = syncClients(log, blobs)
+const port = connect({ id: 'one', name: 'Editor' })
+const snapshot = await port.open('game')
+port.disconnect()
+await port.open('game', snapshot.revision)
+await port.close()
+```
+
+Pass the project's content kinds in place of the empty map. For a Durable Object, use
+`durableLogStorage(state.storage)` and `r2BlobStore(bucket)`. Supply a fourth argument to
+`authoritativeLog` for timestamps, such as `() => new Date().toISOString()`. The default uses revision numbers.
+
+Call `storage.compact()` to discard old history while retaining the files and every transaction ID.
+A client behind that snapshot receives `since: 'tooOld'`. During a disconnect, submit promises wait
+in memory. Reopening rebases them in order and returns conflicts to the caller through those promises.
+Closing rejects unsent work. Presence lasts only for the connection. The example runs in process.
+The host supplies network transport and authentication.

@@ -26,6 +26,9 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Move a coin through four editing routes | `packages/tools/tests/features/sync/local.test.ts` | "code, JSON, the CLI and a live sync port give the same edit hash" |
 | Recover a project after an interrupted save | `packages/tools/tests/features/sync/folder.test.ts` | "every interrupted write recovers either the old project or the entire transaction" |
 | Keep a file changed outside the editor | `packages/tools/tests/features/sync/folder.test.ts` | "replaying a committed journal preserves and reports an intervening file edit" |
+| Share edits across three clients | `packages/rooms/tests/sync.test.ts` | "three clients converge on 1000 mixed submits across delayed blob checks" |
+| Reconnect after history compaction | `packages/rooms/tests/sync.test.ts` | "a compacted client rebases dependent edits and reports conflicts without losing work" |
+| Retry a Git decision after later edits | `packages/rooms/tests/sync.test.ts` | "retrying Git decisions after compaction preserves later edits to both files" |
 | Resolve a Git conflict while other edits continue | `packages/core/tests/features/sync/port.test.ts` | "an open Git conflict keeps its older base through concurrent log edits and a decision" |
 | See an edit during a pause | `packages/core/tests/features/engine/paused.test.ts` | "an edit of a paused game is drawn once, and the simulation is not touched" |
 

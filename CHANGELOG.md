@@ -8,7 +8,15 @@
 - Derive a live value with `sharedComputed`. HUDs can use `gameStore` to listen by name. Listeners hear the latest value after drawing, including after a load or rollback.
 - Draw a stored player as before. The renderer follows its path across writes, and `placeSubject` updates the same store.
 
-<!-- Public API: 6f3f890252f9a7dca33affa168c53e50b519dda32ff3f955d73ce2e1b300a2ef -->
+<!-- Public API: 33b5d41fbb02d94dbd272e6b26a9a261962ffd40d032d966eb9f7bbaa2b32849 -->
+
+### A-20 · Authoritative project sync
+
+- Use `@automataframework/rooms/sync` to share a project log in memory or bind it to Durable Object SQLite and R2. Transactions and individual files each have a 1 MB JSON limit.
+- Reopen a disconnected client to rebase pending edits. Compaction keeps transaction IDs and returns a full snapshot to older clients.
+- Core now exports `assetHashes` and `reconcile` so storage adapters share the same Git import rules.
+
+<!-- Public API: 4c356a8c1ccec5c0b19c8c95018ae25327be3a80f9445d3917872b0a095aaedc -->
 
 ### A-19 · Local editing and Git reconciliation
 

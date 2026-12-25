@@ -286,6 +286,7 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
       'examples-3d',
       'extensions',
       'physics',
+      'rooms',
       'sample-3d',
       'shell',
       'tools',

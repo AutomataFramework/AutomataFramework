@@ -3,6 +3,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import config from '../../playwright.config.ts'
+import webkit from '../../playwright.webkit.config.ts'
 import { mergeTimes } from '../../scripts/browser-times.ts'
 import { localBrowser3DPackages } from '../../scripts/package-graph.ts'
 import {
@@ -526,6 +527,21 @@ describe('a merge into main is sized like a pull request (owner, 2026-12-23)', (
   test('any other event runs everything whatever changed', () => {
     everything(push(['packages/shell/tests/features/formats/page.test.ts'], { event: 'workflow_dispatch' }))
   })
+})
+
+test('the Mac WebKit gate selects the camera journeys and sustained walkthroughs', () => {
+  const journeys = JSON.parse(readFileSync(join(root, 'tests/characterization/journeys.snap'), 'utf8')) as string[]
+  const selected = journeys.filter((title) =>
+    webkit.projects!.some(
+      (project) =>
+        project.use?.browserName === 'webkit' &&
+        matches(title.split(' / ')[0]!, project.testMatch) &&
+        (!project.grep || [project.grep].flat().some((pattern) => pattern.test(title))),
+    ),
+  )
+  expect(selected.filter((title) => title.includes('/moving-camera.spec.ts / '))).toHaveLength(4)
+  expect(selected.filter((title) => title.includes('sustained play in world'))).toHaveLength(7)
+  expect(selected.filter((title) => title.includes('sustained play in figure'))).toHaveLength(7)
 })
 
 describe('the 3D packages are left out of CI (owner, 2026-12-23)', () => {

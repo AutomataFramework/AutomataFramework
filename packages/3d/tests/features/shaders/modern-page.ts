@@ -13,7 +13,7 @@ import {
 import { modernCopy, modernPresent, modernTemporal } from '../../../src/shaders/modern/screen/resolve.ts'
 import { modernBlur, modernOcclusion } from '../../../src/shaders/modern/occlusion/horizons.ts'
 import { modernWater } from '../../../src/shaders/modern/water/surface.ts'
-import { width, height, filmData, shades, depths, grey } from './modern-screen.ts'
+import { width, height, filmData, shades, depths, distances, grey } from './modern-screen.ts'
 export { numbers } from './modern-samples.ts'
 export { compute } from './modern-compute.ts'
 
@@ -51,7 +51,7 @@ export const screens = (api: Api) =>
     const occlusion = picture(
       owner,
       'ao',
-      shades.flatMap((v, i) => [v / 255, depths[i]!, 0, 1]),
+      shades.flatMap((v, i) => [v / 255, distances[i]!, 0, 1]),
       true,
     )
     const draw = async (source: ShaderSource, inputs: Record<string, InputValue>, features: string[] = []) => {
@@ -69,7 +69,7 @@ export const screens = (api: Api) =>
       gpu: owner.gpu.name,
       results: {
         copy: await draw(modernCopy, { image }),
-        reproject: await draw(modernCopy, { image, film, velocity, occlusion }, ['REPROJECT']),
+        occluded: await draw(modernCopy, { image, occlusion }, ['OCCLUSION']),
         temporal: await draw(modernTemporal, { image, film, velocity, history }),
         present: await draw(modernPresent, { image }),
         horizontal: await draw(modernBlur, { image: occlusion }),

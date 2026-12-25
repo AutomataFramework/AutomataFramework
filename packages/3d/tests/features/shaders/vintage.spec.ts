@@ -22,8 +22,11 @@ const grids = [
 for (const api of ['webgpu', 'webgl2'] as const) {
   test(api + ' Vintage native and hybrid screens reconstruct colour, depth and owner edges', async ({ page }) => {
     const errors = await openRenderPage(page, new URL('./vintage-page.ts', import.meta.url))
-    const { results: actual, samples, scene, decal } = await run<typeof Checks, 'screens'>(page, 'screens', api)
+    const { results: actual, samples, scene, decal, edge } = await run<typeof Checks, 'screens'>(page, 'screens', api)
     expect(errors).toEqual([])
+    expect(edge).toHaveLength(6)
+    for (const [index, value] of [0, 40, 128, 215, 255, 255].entries())
+      expect(Math.abs(edge[index]! - value)).toBeLessThanOrEqual(1)
     const light = [0.27 + 0.77 * 0.66, 0.23 + 0.715 * 0.66, 0.21 + 0.72 * 0.66]
     const surface = (r: number, g: number, b: number, a: number) =>
       [r * light[0]!, g * light[1]!, b * light[2]!, a * 0.8].map(Math.round)

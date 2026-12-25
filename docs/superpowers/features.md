@@ -164,6 +164,8 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Fail the lint on a mistake in a TSL module | `tests/scripts/lint-shaders.test.ts` | "mistake + ' fails the lint'" |
 | Keep a 360-line view at every short side, overlay passes, fill a pane and inspect node timings | `packages/3d/tests/features/render-graph/graph.spec.ts` | "A-23 exact grids, shared attachments, pane, validation and trace" |
 | Keep live mesh and splat render objects and GPU bytes flat through 200 frames of each look | `packages/examples-3d/world/tests/sustained.spec.ts` | "sustained live figures on" |
+| Pan past a doorway and compare its moving and settled shadows at the same pose | `packages/3d/tests/journeys/moving-camera.spec.ts` | "Modern High keeps occlusion on the doorway from frame zero through a pan" |
+| Track the same brickwork from market to pier | `packages/3d/tests/journeys/moving-camera.spec.ts` | "Vintage keeps the market wall in shadow while walking to the pier" |
 | Walk the harbour and change figure views through five look switches at Low on five layouts and Medium on a portrait tablet | `packages/examples-3d/world/tests/sustained.spec.ts` | "sustained play" |
 | Match the recorded pass order and vary individual effect settings | `packages/3d/tests/features/render-graph/graph.spec.ts` | "A-23 executes the recorded Modern passes on every tier" |
 | Compare ambient occlusion, blurs, temporal smoothing and bloom across backends | `packages/3d/tests/features/render-graph/graph.spec.ts` | "A-23 candidate pictures agree on WebGPU and WebGL2" |

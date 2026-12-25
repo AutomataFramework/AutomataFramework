@@ -87,27 +87,13 @@ export const modernTemporal: ShaderSource = {
 }
 export const modernCopy: ShaderSource = {
   name: 'modern colour copy',
-  features: ['REPROJECT'],
+  features: ['OCCLUSION'],
   parameters: [],
-  inputs: [
-    ...pictures('image'),
-    ...[filmInput, ...pictures('velocity', 'occlusion')].map((value) =>
-      Object.assign({}, value, { feature: 'REPROJECT' }),
-    ),
-  ],
+  inputs: [...pictures('image'), { name: 'occlusion', type: 'texture', feature: 'OCCLUSION' }],
   build({ input, choice }) {
     const original = pixelAt(imageAt(input))
-    if (!choice.features.includes('REPROJECT')) return { colour: original }
-    const prior = screenUV.sub(pixelAt(imageAt(input, 'velocity')).xy)
-    const sample = (uv: Pair) => imageAt(input, 'occlusion').sample(uv).level(float(0))
-    const previous = sample(prior)
-    const valid = sample(screenUV)
-      .y.sub(previous.y)
-      .abs()
-      .lessThan(0.68)
-      .and(frame(input)(6).y.greaterThan(0))
-      .and(onScreen(prior))
-      .and(previous.y.greaterThan(0))
-    return { colour: vec4(original.rgb.mul(valid.select(previous.x, float(1))), 1) }
+    if (!choice.features.includes('OCCLUSION')) return { colour: original }
+    const current = imageAt(input, 'occlusion').sample(screenUV).level(float(0))
+    return { colour: vec4(original.rgb.mul(current.y.greaterThan(0).select(current.x, 1)), 1) }
   },
 }

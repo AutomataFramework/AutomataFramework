@@ -145,6 +145,8 @@
   "3d/tests/journeys/hint.spec.ts / phone / 3D-35 and 3D-36 the box moves under its marker and keeps its action behind the camera",
   "3d/tests/journeys/hint.spec.ts / tablet / 3D-35 and 3D-36 the box moves under its marker and keeps its action behind the camera",
   "3d/tests/journeys/look.spec.ts / 3D-27 to 3D-32 looks agree on both backends",
+  "3d/tests/journeys/moving-camera.spec.ts / Modern High keeps occlusion on the doorway from frame zero through a pan",
+  "3d/tests/journeys/moving-camera.spec.ts / Vintage keeps the market wall in shadow while walking to the pier",
   "3d/tests/journeys/outfits.spec.ts / RST-103 and RST-108 a public pipeline draws only the selected layers on webgl2",
   "3d/tests/journeys/outfits.spec.ts / RST-103 and RST-108 a public pipeline draws only the selected layers on webgpu",
   "3d/tests/journeys/pose-numbers.spec.ts / FIG-14 both runs match all 112 committed numbers",

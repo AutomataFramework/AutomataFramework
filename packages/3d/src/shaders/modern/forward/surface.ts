@@ -41,7 +41,7 @@ export function surfaceResult(context: ShaderContext, data: Lighting, fragment: 
   return {
     colour: vec4(fogged, alpha),
     outputs: {
-      // An out-of-view history coordinate excludes this pixel from reprojected occlusion.
+      // An out-of-view history coordinate excludes this pixel from temporal anti-aliasing.
       velocity: context.choice.features.includes('UNLIT')
         ? vec4(2, 2, 0, 1)
         : vec4(velocity(draw, film, point, prior), 0, 1),

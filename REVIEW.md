@@ -96,6 +96,8 @@ Use the finding format above with the inspection picture as evidence for each fi
 Play each affected route live. Static scripted pictures alone cannot clear these gates.
 Block on any failure, including visible craft defects that predate the change.
 
+- **Temporal stability.** Pan and walk through several frames, then stop at the same pose. Check current
+  and previous target bindings, velocity use, frame-zero gates, shadow frustum coverage and edge fade.
 - **Motion.** For every rendering or camera change, turn slowly through 360° at 12–24 angles and sweep
   from near to far. Keep the player visible throughout. Measure and bound per-pixel temporal variance
   on foliage and characters. Reject screen-filling artifacts and automatic swaps to distant billboards.

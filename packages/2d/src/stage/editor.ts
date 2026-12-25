@@ -62,27 +62,24 @@ function open(renderer: Renderer) {
   }
   return { state, reset: layer.reset }
 }
-let key: import('@automataframework/core').RendererKey<ReturnType<typeof open>> | undefined
-function editorKey() {
-  return (key ??= rendererShared('editor2D', {
-    create: open,
-    shutdown: (value) => value.reset(),
-    stop: (value) => value.reset(),
-  }))
-}
+const editorKey = /* @__PURE__ */ rendererShared('editor2D', {
+  create: open,
+  shutdown: (value) => value.reset(),
+  stop: (value) => value.reset(),
+})
 export function editorCamera2D(renderer: Renderer, view: EditorView2D | null) {
   if (view && !(view.zoom > 0)) throw RangeError('Give the editor camera a positive zoom.')
-  renderer.shared(editorKey()).state.camera = view
+  renderer.shared(editorKey).state.camera = view
 }
 export function editorModule2D(): Module {
   return {
     name: 'editor2D',
     needs: ['2d'],
     build(engine) {
-      engine.shared(editorKey())
+      engine.shared(editorKey)
     },
     async openRenderer(renderer) {
-      renderer.shared(editorKey())
+      renderer.shared(editorKey)
     },
   }
 }

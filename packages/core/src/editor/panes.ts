@@ -4,11 +4,9 @@ import type { Rectangle } from '../view/fit-rectangle.ts'
 import type { OverlayScene, ViewPane, PaneRenderer, OverlayTargets, PaneFrame } from './types.ts'
 export type * from './types.ts'
 type State = { scene?: OverlayScene | null; panes?: readonly ViewPane[] | null }
-const sessions = new WeakMap<Renderer, State>()
-function state(renderer: Renderer) {
-  let held = sessions.get(renderer)
-  if (!held) sessions.set(renderer, (held = {}))
-  return held
+const session = Symbol('editor session')
+function state(renderer: Renderer & { [session]?: State }): State {
+  return (renderer[session] ??= {})
 }
 export function editorOverlay(renderer: Renderer, scene: OverlayScene | null) {
   state(renderer).scene = scene

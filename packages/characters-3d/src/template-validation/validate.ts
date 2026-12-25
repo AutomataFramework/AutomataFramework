@@ -6,11 +6,14 @@ import { defaultAppearance3D } from '../recipe/schema.ts'
 import { BoneMapError, readBody3D } from '../base-figure/model.ts'
 import { sculptBody3D } from '../body/body.ts'
 import { fitting3D } from '../garment-drape/fitting.ts'
-import { fitOutfit3D } from '../outfit/outfit.ts'
+import { findLayerLeaks3D, type LayerLeak3D } from '@automataframework/3d/bake'
+import { figureFile } from '../figure-file/write.ts'
+import { fitOutfit3D, outfitLayers3D } from '../outfit/outfit.ts'
 import { fitHair3D } from '../hair/hair-build.ts'
 
 export type TemplateReport = {
   readonly ok: boolean
+  readonly layerLeaks: readonly LayerLeak3D[]
   readonly problems: readonly ContentProblem[]
   readonly measured: { heightCentimetres: number; faceLandmarks: FaceLandmarks3D; triangles: number }
 }
@@ -81,18 +84,21 @@ function dress(template: BaseFigureTemplate3D, model: Model) {
   const recipe = defaultAppearance3D(template)
   const body = sculptBody3D(template, recipe.body, model)
   const fitting = fitting3D(body)
-  const { layers } = fitOutfit3D(fitting, recipe.outfit)
+  const garment = fitOutfit3D(fitting, recipe.outfit)
   const hair = fitHair3D(body, recipe.hair, fitting.figure())
-  for (const [index, layer] of [...layers, hair].entries()) {
+  for (const [index, layer] of [...garment.layers, hair].entries()) {
     const name = recipe.outfit[index]?.id ?? recipe.hair.id
     if (!layer.positions.length || !layer.positions.every(Number.isFinite))
       throw Error(name + ' does not fit the body.')
     if (layer.joints.length !== (layer.positions.length / 3) * 4 || layer.joints.some((slot) => !body.rig.joints[slot]))
       throw Error(name + ' binds to a missing joint.')
   }
+  const layers = outfitLayers3D(body, garment, hair, recipe.outfit, { body: [], garment: [], hair: [] })
+  return findLayerLeaks3D(figureFile(body, layers), undefined, { width: 48, height: 96 })
 }
 
 export async function validateTemplate3D(template: BaseFigureTemplate3D, model: Uint8Array): Promise<TemplateReport> {
+  let layerLeaks: readonly LayerLeak3D[] = []
   const measured = {
     heightCentimetres: 0,
     triangles: 0,
@@ -100,7 +106,7 @@ export async function validateTemplate3D(template: BaseFigureTemplate3D, model: 
   }
   const file = (template?.id ?? 'template') + '.json'
   const checked = readContent(baseFigureTemplate3D, template, { file })
-  if (!checked.ok) return { ok: false, problems: checked.problems, measured }
+  if (!checked.ok) return { ok: false, problems: checked.problems, measured, layerLeaks }
   const problems: ContentProblem[] = []
   const issue = (path: string[], message: string, fix: string) => problems.push({ file, path, message, fix })
   try {
@@ -131,7 +137,7 @@ export async function validateTemplate3D(template: BaseFigureTemplate3D, model: 
         'The landmarks do not fit the head.',
         'Remove faceLandmarks to measure them from the head.',
       )
-    if (!problems.length) dress(checked.value, body)
+    if (!problems.length) layerLeaks = dress(checked.value, body)
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Cannot dress this figure.'
     if (error instanceof BoneMapError)
@@ -143,5 +149,5 @@ export async function validateTemplate3D(template: BaseFigureTemplate3D, model: 
         'Export one skinned humanoid in its rest pose with the joints used by the outfit and hair.',
       )
   }
-  return { ok: !problems.length, problems, measured }
+  return { ok: !problems.length, problems, measured, layerLeaks }
 }

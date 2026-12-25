@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### A-17d · Garment layers and leak reports
+
+- Set a garment's `layer` in `outfit3D` format 3. Upgrading preserves the previous order. Inline recipes still work.
+- Use `findLayerLeaks3D` from `@automataframework/3d/bake` to check a mesh and optional splats on the CPU. Figure authoring, splat bakes and `validate-template` report leaks without rejecting the figure.
+
+<!-- Public API: 526c5a75833347175aa1dbc6047f265f80d742c69091767dc3228d792b59868e -->
+
 ### A-24 · Materials, lights and studio shaders
 
 - Describe both looks in a `material3D` file. Set the colour of a sun in kelvin or give any light exact RGB values. Run `automata check --write` to update rounded colour previews.

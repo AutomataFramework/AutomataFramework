@@ -1,0 +1,232 @@
+import { expect, test } from 'bun:test'
+import { findLayerLeaks3D, writeStaticSplats3D, packGlb3D, bakeModel3D } from '../../../src/bake.ts'
+import { directions, view, drawTriangles, type Surface } from '../../../src/layer-leaks/raster.ts'
+import { drawSplats } from '../../../src/layer-leaks/cover.ts'
+import { readGlb3D } from '../../../src/models/model.ts'
+import { checked } from '../../lib/figure-fixture.ts'
+import { crate, glb } from '../../lib/glb.ts'
+import { options } from './fixture.ts'
+
+function sphere(): Surface {
+  const points: number[] = [],
+    indices: number[] = []
+  for (let row = 0; row <= 8; row++) {
+    const latitude = ((row - 4) * Math.PI) / 8
+    for (let column = 0; column <= 16; column++) {
+      const angle = (column * Math.PI) / 8
+      points.push(Math.cos(latitude) * Math.sin(angle), Math.sin(latitude), Math.cos(latitude) * Math.cos(angle))
+      const corner = row * 17 + column
+      if (column < 16 && row < 8) indices.push(corner, corner + 1, corner + 17, corner + 1, corner + 18, corner + 17)
+    }
+  }
+  return { positions: Float64Array.from(points), indices, layer: 0 }
+}
+
+test('a cube, sphere and single splat match the CPU reference table', () => {
+  const cube = checked(readGlb3D('cube', glb())).meshes.map(({ positions, indices }) => ({
+    positions: Float64Array.from(positions),
+    indices,
+    layer: 0,
+  }))
+  const frame = view(cube, directions[0]!, { width: 9, height: 9 })
+  function raster(parts: Surface[]) {
+    const depth = new Float64Array(81).fill(-Infinity)
+    for (const part of parts) drawTriangles(part, frame, depth)
+    return depth
+  }
+  const [cover] = drawSplats(
+    {
+      positions: new Float64Array(3),
+      axes: new Float64Array([0.25, 0, 0, 0, 0.25, 0, 0, 0, 0.25]),
+      layers: new Uint16Array(1),
+      opacity: new Float32Array([1]),
+      radius: new Float64Array([0.52]),
+    },
+    frame,
+    1,
+  )
+  const table = [raster(cube), raster([sphere()]), cover!].map((pixels, index) => {
+    const rows = Array.from(
+      { length: 9 },
+      (_, row) =>
+        Array.from(pixels.slice(row * 9, row * 9 + 9)).filter((v) => (index === 2 ? v > 0 : Number.isFinite(v))).length,
+    )
+    return [rows, pixels[40], Math.round(pixels[41]! * 1000)]
+  })
+  expect(table).toEqual([
+    [[0, 7, 7, 7, 7, 7, 7, 7, 0], 0, 0],
+    [[0, 3, 5, 7, 7, 7, 5, 3, 0], 1, 943],
+    [[0, 0, 0, 1, 3, 1, 0, 0, 0], 1, 606],
+  ])
+  expect(new Set(directions.map((direction) => direction.name)).size).toBe(14)
+})
+
+function dressed(hole: boolean, depth = 0.01, mask = 3) {
+  const positions: number[][] = [[], []]
+  function panel(part: number, left: number, right: number, bottom: number, top: number) {
+    const z = part * depth
+    positions[part]!.push(
+      left,
+      bottom,
+      z,
+      right,
+      bottom,
+      z,
+      right,
+      top,
+      z,
+      left,
+      bottom,
+      z,
+      right,
+      top,
+      z,
+      left,
+      top,
+      z,
+    )
+  }
+  panel(0, -1, 1, -1, 1)
+  if (hole) {
+    panel(1, -1, 1, -1, -0.25)
+    panel(1, -1, 1, 0.25, 1)
+    panel(1, -1, -0.25, -0.25, 0.25)
+    panel(1, 0.25, 1, -0.25, 0.25)
+  } else panel(1, -1, 1, -1, 1)
+  const binary = Buffer.from(Float32Array.from(positions.flat()).buffer)
+  const primitives = ['body', 'coat'].map((automataSlot, automataLayer) => ({
+    material: 0,
+    extras: { automataSlot, automataLayer },
+    attributes: { POSITION: automataLayer },
+  }))
+  return packGlb3D(
+    {
+      asset: { version: '2.0' },
+      buffers: [{ byteLength: binary.length }],
+      extras: { automataLayerMask: mask },
+      materials: [{ pbrMetallicRoughness: { baseColorFactor: [1, 1, 1, 1] } }],
+      bufferViews: positions.map((part, i) => ({
+        buffer: 0,
+        byteLength: part.length * 4,
+        byteOffset: i * positions[0]!.length * 4,
+      })),
+      accessors: positions.map((part, i) => ({
+        componentType: 5126,
+        type: 'VEC3',
+        count: part.length / 3,
+        bufferView: i,
+      })),
+      meshes: [{ primitives }],
+    },
+    binary,
+  )
+}
+const picture = { width: 34, height: 34, poses: ['rest'] }
+
+test('a hole in a white coat reveals a white body while an intact coat passes', () => {
+  expect(findLayerLeaks3D(dressed(false), undefined, picture)).toEqual([])
+  const holes = findLayerLeaks3D(dressed(true), undefined, picture)
+  expect(holes).toContainEqual(
+    expect.objectContaining({
+      pose: 'rest',
+      direction: 'front',
+      inner: 'body',
+      outer: 'coat',
+      pixels: 64,
+      source: 'mesh',
+      position3D: expect.objectContaining({ z: 0 }),
+    }),
+  )
+  expect(findLayerLeaks3D(dressed(true), undefined, picture)).toEqual(holes)
+  expect(findLayerLeaks3D(dressed(true, 0.01, 1), undefined, picture)).toEqual([])
+})
+
+const front = (depth: number, width: number) =>
+  findLayerLeaks3D(dressed(false, depth), undefined, { width, height: width }).filter(
+    (leak) => leak.direction === 'front',
+  )
+test('four linked pixels, the outer edge and four centimetres bound a leak', () => {
+  expect(front(-0.041, 34)).toEqual([])
+  expect(front(-0.04, 6)).toMatchObject([{ pixels: 4 }])
+  expect(front(-0.04, 5)).toEqual([])
+})
+
+function cloud(withCoat: boolean) {
+  const positions: number[] = [],
+    regions: number[] = []
+  for (const layer of withCoat ? [0, 1] : [0])
+    for (let x = -18; x <= 18; x++)
+      for (let y = -18; y <= 18; y++) {
+        positions.push(x / 16, y / 16, layer * 0.01)
+        regions.push(layer ? 17 : 1)
+      }
+  return writeStaticSplats3D({
+    positions: Float32Array.from(positions),
+    regions: Uint8Array.from(regions),
+    scales: new Float32Array(positions.length).fill(0.064),
+    colours: new Float32Array(positions.length),
+    opacity: new Float32Array(regions.length).fill(1),
+    rotations: Float32Array.from(regions.flatMap(() => [0, 0, 0, 1])),
+  })
+}
+
+test('an explicit layer rank takes precedence over the visibility bit', () => {
+  const mesh = Buffer.from(dressed(false))
+  const end = 20 + mesh.readUInt32LE(12)
+  const model = JSON.parse(mesh.toString('utf8', 20, end))
+  const [shirt, coat] = model.meshes[0].primitives
+  shirt.extras = { automataLayer: 2, automataSlot: 'shirt', automataLayerOrder: 500 }
+  coat.extras.automataLayerOrder = 0
+  model.extras.automataLayerMask = 6
+  const changed = packGlb3D(model, mesh.subarray(end + 8))
+  expect(findLayerLeaks3D(changed, undefined, picture)).toContainEqual(
+    expect.objectContaining({
+      inner: 'coat',
+      outer: 'shirt',
+      direction: 'front',
+      pixels: 900,
+    }),
+  )
+})
+
+test('removing coat splats exposes the inner layer only in the splat report', () => {
+  const mesh = dressed(false)
+  expect(findLayerLeaks3D(mesh, cloud(true), picture)).toEqual([])
+  const leaks = findLayerLeaks3D(mesh, cloud(false), picture)
+  expect(leaks).toContainEqual(
+    expect.objectContaining({ direction: 'front', inner: 'body', outer: 'coat', pixels: 900, source: 'splats' }),
+  )
+  expect(leaks.every((leak) => leak.source === 'splats')).toBe(true)
+})
+
+test('cover accumulates by region in depth order, even when the body is stored first', () => {
+  const mesh = dressed(false)
+  function visible(opacity: number) {
+    const splats = writeStaticSplats3D({
+      positions: Float32Array.of(0, 0, 0, 0, 0, 0.01, 0, 0, 0.02),
+      regions: Uint8Array.of(1, 17, 17),
+      scales: new Float32Array(9).fill(10),
+      colours: new Float32Array(9),
+      opacity: Float32Array.of(1, opacity, opacity),
+      rotations: Float32Array.of(0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1),
+    })
+    return findLayerLeaks3D(mesh, splats, picture).filter((leak) => leak.direction === 'front')
+  }
+  expect(visible(0.25)).toMatchObject([{ inner: 'body', outer: 'coat', source: 'splats', pixels: 900 }])
+  expect(visible(0.4)).toEqual([])
+})
+
+test('a mesh leak does not block a splat bake', () => {
+  const result = bakeModel3D('coat.glb', dressed(true), options)
+  expect(result.ok).toBe(true)
+  expect(result.layerLeaks).toContainEqual(expect.objectContaining({ source: 'mesh', outer: 'coat' }))
+})
+
+test('a rig outside the pose reader limits still bakes and explains the missing report', () => {
+  const figure = crate(true)
+  Object.assign(figure.source.meshes[0]!.primitives[0]!, { extras: { automataLayer: 1 } })
+  Object.assign(figure.source.nodes[1]!, { name: 'pelvis', scale: [0, 1, 1] })
+  const result = bakeModel3D('singular.glb', glb(figure), options)
+  expect(result.ok).toBe(true)
+  expect(result.layerReportError).toContain('singular transform')
+})

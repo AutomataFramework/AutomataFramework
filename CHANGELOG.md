@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### A-18a · Load a file by its lasting name
+
+- Pass a manifest id or its `uid://` name to `assets.load` to share one handle. During development, the game can follow a moved file and tell you how to repair the manifest.
+
+<!-- Public API: f05bb3ec86a80f5ada8b99a0436f8fd8f61c9fc4490db84ee5789a33c61535f4 -->
+
 ### A-24a · Looks and atmosphere as files
 
 - Choose a `look3D` file by id. Replace `mood` with an `atmosphere3D` id such as `day` or `vintage-day`. The upgrade chooses the id for the lighting set. If no renderer supports the requested lighting, the first look draws the file.

@@ -1,5 +1,6 @@
 import type { ResourceUID } from '../fields/uid.ts'
 import type { Sha256 } from '../edits/types.ts'
+import { developmentReader } from './locate.ts'
 import { assetDigest } from './digest.ts'
 import { checking } from '../lib/development.ts'
 
@@ -33,6 +34,7 @@ export type LoadedGroup<Group> = {
 export type AssetServer = {
   add(loader: Loader): void
   load<Value>(id: string): Handle<Value>
+  locate(find: (uid: ResourceUID) => Promise<string | undefined>): void
   state(handle: Handle<unknown>): AssetState
   get<Value>(handle: Handle<Value>): Value
   ready<Value>(handle: Handle<Value>): Promise<Value>
@@ -76,10 +78,13 @@ async function decode(
   path: string,
   {
     read,
-    development,
     acquire,
     release,
-  }: { read: Options['read']; development: boolean; acquire: (id: string) => Entry; release: AssetServer['release'] },
+  }: {
+    read: (path: string, signal: AbortSignal, handle: Handle<unknown>) => Promise<Uint8Array>
+    acquire: (id: string) => Entry
+    release: AssetServer['release']
+  },
 ) {
   const { signal } = entry.controller
   const { loader, handle } = entry
@@ -97,11 +102,9 @@ async function decode(
   try {
     signal.throwIfAborted()
     entry.state = 'loading'
-    const bytes = await read(path, signal)
+    const bytes = await read(path, signal, handle)
     signal.throwIfAborted()
     entry.bytes = bytes.byteLength
-    if (development && handle.sha256) await verifyAsset(handle, bytes, development)
-    signal.throwIfAborted()
     const value = loader
       ? await loader.read(bytes, { signal, load: dependency })
       : path.endsWith('.json')
@@ -167,6 +170,14 @@ async function loadGroup<Group extends Record<string, Handle<unknown>>>(
 /** Each load owns one reference. A failed group gives its references back, including unfinished reads. */
 export function createAssetServer({ read, manifest, development = checking }: Options): AssetServer {
   const files = new Map([...(manifest?.content ?? []), ...(manifest?.assets ?? [])].map((file) => [file.id, file]))
+  const ids = new Map<string, string>()
+  for (const file of files.values()) if (file.uid) ids.set(file.uid, file.id)
+  const live =
+    (import.meta as { env?: { MODE?: string } }).env?.MODE === 'production' ||
+    (import.meta as { env?: { PROD?: boolean } }).env?.PROD ||
+    !development
+      ? undefined
+      : developmentReader(read)
   const loaders = new Map<string, Loader>()
   const extensions = new Map<string, Loader>()
   const entries = new Map<string, Entry>()
@@ -189,8 +200,10 @@ export function createAssetServer({ read, manifest, development = checking }: Op
     const entry = entries.get(handle.id)
     if (entry?.handle === handle && --entry.references === 0) drop(entry)
   }
-  function acquire(id: string): Entry {
+  function acquire(name: string): Entry {
     if (destroyed) throw Error('Asset server has been destroyed.')
+    const id = ids.get(name) ?? name
+    if (id.startsWith('uid://')) throw Error('Unknown asset: ' + id)
     const cached = entries.get(id)
     if (cached) {
       cached.references++
@@ -215,7 +228,7 @@ export function createAssetServer({ read, manifest, development = checking }: Op
       dependencies: new Set(),
       state: 'waiting',
       references: 1,
-      result: Promise.resolve().then(() => decode(entry, path, { read, development, acquire, release })),
+      result: Promise.resolve().then(() => decode(entry, path, { read: live?.read ?? read, acquire, release })),
     }
     entries.set(id, entry)
     // A handle can be polled without ever awaiting ready().
@@ -224,6 +237,7 @@ export function createAssetServer({ read, manifest, development = checking }: Op
   }
 
   return {
+    locate: live?.locate ?? (() => {}),
     add(loader) {
       if (destroyed) throw Error('Asset server has been destroyed.')
       loaders.set(loader.kind, loader)

@@ -1,4 +1,5 @@
 import type { Entity, Trait } from 'koota'
+import { writeStore } from '../shared/write.ts'
 import { recipeOf } from '../shared/stores.ts'
 import type { ReadableStore } from '../engine/stores.ts'
 import { planOf } from '../engine/plan.ts'
@@ -68,19 +69,7 @@ function sharedThing(simulation: SimulationView, path: string): Thing | undefine
       return
     }
     if (recipe.kind === 'computed') throw Error('Cannot place a computed subject "' + path + '".')
-    const store = running.shared(key) as { set(value: unknown): void; setKey(key: string, value: unknown): void }
-    const moved = { ...point, ...next }
-    if (recipe.kind === 'nested') return store.setKey(fields.join('.'), moved)
-    function copy(current: unknown, index: number): unknown {
-      const field = fields[index]
-      if (field === undefined) return moved
-      const record = current as Record<string, unknown>
-      const child = copy(record[field], index + 1)
-      return Array.isArray(current) ? current.with(Number(field), child) : { ...record, [field]: child }
-    }
-    const firstField = fields[0]!
-    if (recipe.kind === 'map') return store.setKey(firstField, copy((root as Record<string, unknown>)[firstField], 1))
-    store.set(copy(root, 0))
+    writeStore(running, key, recipe.kind, fields, { ...point, ...next })
   }
   return { key: path, place: pointOf(point), move }
 }

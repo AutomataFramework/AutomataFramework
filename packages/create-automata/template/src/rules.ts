@@ -8,11 +8,11 @@ const bottom = 180 - 16
 
 /** The player walks with the arrow keys or a stick. Two arrow keys at once go no faster than one. */
 export function movePlayer(simulation: Simulation) {
+  const [x, y] = stick(simulation, 'move')
+  if (!x && !y) return
   const store = simulation.shared(yard)
   const { player } = store.get()
-  const [x, y] = stick(simulation, 'move')
   const push = clampLength2D({ x, y }, 1)
-  if (!push.x && !push.y) return
   store.setKey('player', {
     ...player,
     x: clamp(player.x + push.x * player.speed, 0, right),

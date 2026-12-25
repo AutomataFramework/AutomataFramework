@@ -1,3 +1,5 @@
+import type { SoundFile } from './sound.ts'
+import { renderVoice } from './play-voice.ts'
 import type { Simulation } from '../engine/types.ts'
 import { type SoundOptions, type Heard, type Listener2D, takeListener2D, placeSound2D } from '../requests/position.ts'
 import { type Listener3D, takeListener3D, placeSound3D } from '../requests/sound-position-3d.ts'
@@ -53,10 +55,13 @@ export function createAudio() {
     globalThis.addEventListener?.(type, wake)
   }
 
+  const definitions = new Map<string, SoundFile>()
+  const rendered = new Map<string, AudioBuffer>()
+  const bufferOf = (id: string) => rendered.get(id) ?? sounds.get(definitions.get(id)?.file ?? id)
   const warned = new Set<string>()
   /** A sound that is not loaded plays nothing, and says so once. */
   const ready = (id: string): AudioBuffer | undefined => {
-    const buffer = sounds.get(id)
+    const buffer = bufferOf(id)
     if (!buffer && !warned.has(id)) {
       warned.add(id)
       console.warn(`The sound "${id}" is not loaded, so it plays nothing.`)
@@ -92,12 +97,15 @@ export function createAudio() {
   ): Heard | undefined {
     const buffer = ready(id)
     if (!buffer) return
+    const definition = definitions.get(id)
+    const bus = definition?.bus
+    const defaultBus = bus === 'music' || bus === 'background' ? bus : 'effects'
     const loop = options.loop === true
     const { position2D, position3D, mark } = options
     const spatial = position3D && listener3D && placeSound3D(position3D, listener3D, options.reach)
     const { pan, gain } =
       spatial ?? (position2D && listener2D ? placeSound2D(position2D, listener2D, options.reach) : { pan: 0, gain: 1 })
-    const volume = (options.volume ?? 1) * gain
+    const volume = (options.volume ?? 1) * (definition?.gain ?? 1) * gain
     const position = position3D ? { position3D } : position2D && { position2D }
     const heard =
       position && mark && volume > 0
@@ -125,10 +133,12 @@ export function createAudio() {
     }
     // Before the first press an effect would only wait and then play late, in a burst with the rest.
     if (!loop && context.state !== 'running') return
-    const voice = loop ? undefined : voices.start(id, context.currentTime, options.pitch ?? pitchSpread)
+    const voice = loop
+      ? undefined
+      : voices.start(id, context.currentTime, options.pitch ?? definition?.pitchSpread ?? pitchSpread)
     if (!loop && !voice) return
     const stereo = position2D || spatial || loop
-    const startedSound = source(buffer, volume, options.bus ?? 'effects', stereo ? pan : undefined)
+    const startedSound = source(buffer, volume, options.bus ?? defaultBus, stereo ? pan : undefined)
     const { node } = startedSound
     node.loop = loop
     const copies = playing.get(id) ?? new Set<AudioBufferSourceNode>()
@@ -152,7 +162,7 @@ export function createAudio() {
     return heard
   }
 
-  const lengthOf = (id: string): number => sounds.get(id)?.duration ?? 0
+  const lengthOf = (id: string): number => bufferOf(id)?.duration ?? 0
   const directors = { music: createDirector(lengthOf), background: createDirector(lengthOf) }
   const tracks: Record<TrackBus, Map<string, { node: AudioBufferSourceNode; gain: GainNode }>> = {
     music: new Map(),
@@ -162,7 +172,7 @@ export function createAudio() {
   function carry(bus: TrackBus, orders: Order[]): void {
     for (const order of orders) {
       if ('start' in order) {
-        const track = source(sounds.get(order.start) as AudioBuffer, 0, bus)
+        const track = source(bufferOf(order.start) as AudioBuffer, 0, bus)
         track.node.loop = true
         track.node.start(order.at, order.offset)
         tracks[bus].set(order.start, track)
@@ -195,6 +205,12 @@ export function createAudio() {
 
   return {
     play,
+    /** Render each voice once so effects, loops and replay capture share the same samples. */
+    async define(sound: SoundFile): Promise<void> {
+      if (sound.voice) rendered.set(sound.id, await renderVoice(sound.voice, context.sampleRate))
+      else rendered.delete(sound.id)
+      definitions.set(sound.id, sound)
+    },
     /** Makes a sound ready to play by its id, from the bytes of a sound file. */
     async load(id: string, bytes: ArrayBuffer): Promise<void> {
       sounds.set(id, await context.decodeAudioData(bytes))
@@ -216,7 +232,7 @@ export function createAudio() {
       return heard
     },
     /** A loaded sound's own samples, by its id: what a saved video of a replay mixes its sound from. */
-    buffer: (id: string): AudioBuffer | undefined => sounds.get(id),
+    buffer: (id: string): AudioBuffer | undefined => bufferOf(id),
     /** Stops every copy of a sound, a looping one too; asked for again, it starts afresh. */
     stop(id: string): void {
       for (const node of playing.get(id) ?? []) node.stop()

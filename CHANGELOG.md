@@ -8,7 +8,14 @@
 - Derive a live value with `sharedComputed`. HUDs can use `gameStore` to listen by name. Listeners hear the latest value after drawing, including after a load or rollback.
 - Draw a stored player as before. The renderer follows its path across writes, and `placeSubject` updates the same store.
 
-<!-- Public API: 33b5d41fbb02d94dbd272e6b26a9a261962ffd40d032d966eb9f7bbaa2b32849 -->
+<!-- Public API: 44e8621f12efd090b8acc0793b1c718d8d07d6722e6c4c643dc70637add95c40 -->
+
+### A-25e · Sounds without files
+
+- Give a format 1 sound a `voice` instead of a `file` to play a wave or seeded noise with `playSound`. Set the start and end frequencies in hertz and the attack, hold and release in seconds.
+- Use `SoundVoice` from `@automataframework/core` and `playVoice` from `@automataframework/core/browser` to play one voice through a Web Audio node.
+
+<!-- Public API: e7ca7599fa351a1c6740d8cf27d3f4b8bed059dc5e65316850282fe46cf8f5aa -->
 
 ### A-20 · Authoritative project sync
 

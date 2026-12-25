@@ -124,7 +124,19 @@ export function gameStores(simulation: Simulation, insideSystem: () => boolean) 
     }
     function setKey(key: string, next: unknown) {
       const before = data.value
-      data.setKey!(key, next)
+      if (
+        definition.kind === 'nested' &&
+        !Array.isArray(before) &&
+        !key.includes('.') &&
+        !key.includes('[') &&
+        key !== ''
+      ) {
+        const fields = before as Record<string, unknown>
+        if (fields[key] === next) return
+        const updated = { ...fields, [key]: next }
+        if (next === undefined) delete updated[key]
+        data.set(updated)
+      } else data.setKey!(key, next)
       change(before)
     }
     const store = { ...readable(name, get), set, ...(data.setKey && { setKey }) }

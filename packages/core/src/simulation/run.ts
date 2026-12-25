@@ -272,7 +272,12 @@ export function makeRun<GameState>(
         for (const { id } of run.state.players)
           for (const item of inputs[id]?.commands ?? []) {
             if (run.state.outcome) return
-            command(simulation, item, id)
+            observing++
+            try {
+              command(simulation, item, id)
+            } finally {
+              observing--
+            }
           }
       }
     },

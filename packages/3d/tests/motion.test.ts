@@ -360,3 +360,38 @@ test('a stored placement and the player scene object blend through catch-up and 
   frame()
   expect([placed, object]).toEqual([2, 2])
 })
+
+test('wrappers sharing a stored position keep separate scales and discard stale frame fields on catch-up', async () => {
+  const yard = sharedDeepMap('yard', { point: position(0) })
+  let scales: number[] = []
+  const game = defineGame({
+    shared: [yard],
+    systems: {
+      onPrepare: [
+        (view, renderer) => {
+          const { point } = view.shared(yard).get()
+          scales = ['box', 'sphere', 'box'].map((kind, index) => {
+            const owner = index === 2 ? 2 : 1
+            const scale3D = size(1 + index * 10 + view.state.tick * 2)
+            return placementAt(renderer, kind, { owner, position3D: point, scale3D }).scale3D!.x
+          })
+        },
+      ],
+    },
+  })
+  const { plan, content } = await engineFor(game).build()
+  using simulation = createSimulation(plan, content, { players: 1, seed: 1 })
+  using renderer = await openRenderer(plan, { parent: {} as HTMLElement })
+  const tick = () => {
+    renderer.beforeTick(simulation)
+    step(simulation, [])
+  }
+  drawFrame(simulation, renderer, 0, 0.5)
+  tick()
+  drawFrame(simulation, renderer, 0, 0.5)
+  expect(scales).toEqual([2, 12, 22])
+  tick()
+  tick()
+  drawFrame(simulation, renderer, 0, 0.5)
+  expect(scales).toEqual([7, 17, 27])
+})

@@ -10,10 +10,10 @@ const along = 3.08
 
 /** The player walks with the WASD keys or a stick, where the camera looks. Two keys at once go no faster than one. */
 export function movePlayer(simulation: Simulation) {
-  const store = simulation.shared(yard)
-  const { player } = store.get()
   const [x, y] = stick(simulation, 'move')
   if (!x && !y) return
+  const store = simulation.shared(yard)
+  const { player } = store.get()
   const facing3D = moveDirection3D(clampLength2D({ x, y }, 1), simulation.shared(camera).get().yaw)
   const { position3D, speed } = player
   store.setKey('player', {

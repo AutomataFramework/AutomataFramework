@@ -23,6 +23,8 @@ import {
   sharedDeepMap,
   sharedMap,
   simulationOf,
+  startTimeline,
+  startTween,
   step,
   type Simulation,
   type SimulationView,
@@ -202,6 +204,58 @@ test('subject placement copies the path through each kind of writable store', as
       placeSubject(simulation, 'area.player', { x: 4, y: 5, z: 6 })
       expect(before).toEqual(initial)
       expect(simulation.shared(key).get().player).toEqual({ position3D: { x: 4, y: 5, z: 6 }, speed: 3 })
+    }),
+  )
+})
+
+test('commands cannot listen or subscribe, even before the first system runs', async () => {
+  expect.assertions(2)
+  const game = defineGame({
+    shared: [score],
+    command(simulation) {
+      const store = simulation.shared(score)
+      expect(() => store.listen(() => {})).toThrow('outside systems')
+      expect(() => store.subscribe(() => {})).toThrow('outside systems')
+    },
+  })
+  const { plan, content } = await engineFor(game).build()
+  using simulation = createSimulation(plan, content, start)
+  step(simulation, [{ ...idle(), commands: [{ name: 'point' }] }])
+  simulation.shared(score).listen(() => {})()
+})
+
+test('computed stores reject tween writes', async () => {
+  const { plan, content } = await engineFor(defineGame({ shared: keys })).build()
+  using simulation = createSimulation(plan, content, start)
+  const target = { game: ['total'] }
+  expect(() => startTween(simulation, { target, from: 0, to: 1, ticks: 1, ease: 'linear' })).toThrow('computed')
+})
+
+test('tweens and timelines update frozen store paths and notify once after drawing', async () => {
+  const initial = { player: { x: 0 } }
+  await Promise.all(
+    [sharedAtom('yard', initial), sharedMap('yard', initial), sharedDeepMap('yard', initial)].map(async (key) => {
+      const { plan, content } = await engineFor(defineGame({ shared: [key] })).build()
+      using simulation = createSimulation(plan, content, start)
+      using renderer = await openRenderer(plan, { parent })
+      const store = simulation.shared(key)
+      const before = store.get()
+      const heard: number[] = []
+      store.listen((value) => heard.push(value.player.x))
+      const target = { game: ['yard', 'player', 'x'] }
+      startTween(simulation, { target, from: 0, to: 2, ticks: 1, ease: 'linear' })
+      const tween = { target, from: 2, to: 4, ticks: 1, ease: 'linear' } as const
+      startTimeline(simulation, { tracks: [{ at: 1, tween }], markers: [] })
+      step(simulation, [])
+      step(simulation, [])
+      expect(store.get().player.x).toBe(2)
+      step(simulation, [])
+      expect(store.get().player.x).toBe(4)
+      expect(before.player.x).toBe(0)
+      expect(heard).toEqual([])
+      drawFrame(simulation, renderer)
+      drawFrame(simulation, renderer)
+      expect(heard).toEqual([4])
     }),
   )
 })

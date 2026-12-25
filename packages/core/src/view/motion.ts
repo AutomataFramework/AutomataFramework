@@ -1,6 +1,12 @@
 type Run = { readonly state: { readonly tick: number } }
 
 type Identity = object | string | number
+class Detached {
+  readonly value: object
+  constructor(value: object) {
+    this.value = value
+  }
+}
 type Track = { drawn: Map<Identity, (catchingUp: boolean) => unknown>; saved: Map<Identity, unknown> }
 
 // Catch-up ticks resample the live sources drawn in the last frame.
@@ -48,13 +54,16 @@ export function motionHistory() {
     copy: (source: Source) => Value,
     identity: Identity = source,
     sampling: 'live' | 'frame' = 'live',
-    follow?: { value: object; replace(value: object): Source },
+    follow?: { kind?: string; value: object; replace(value: object): Source },
   ) {
     const direct = typeof source === 'object' ? nameOf?.(source) : undefined
     const path = direct === undefined && follow ? nameOf?.(follow.value) : direct
     if (path === null) return undefined
     const fields = path?.split('.')
-    if (path) identity = '\0store:' + path
+    if (path) {
+      const owner = direct === undefined ? (typeof identity === 'string' ? identity : follow?.kind) : undefined
+      identity = '\0store:' + JSON.stringify([path, owner])
+    }
     let track = tracks.get(copy)
     if (!track) {
       track = { drawn: new Map(), saved: new Map() }
@@ -73,9 +82,12 @@ export function motionHistory() {
         value = Reflect.get(value, fields[index]!)
       }
       if (!value || typeof value !== 'object') return
+      if (direct === undefined && catchingUp && sampling === 'frame') return new Detached(value)
       return copy(direct === undefined ? follow!.replace(value) : (value as Source))
     })
-    return tick === sampled + 1 ? (track.saved.get(identity) as Value | undefined) : undefined
+    if (tick !== sampled + 1) return undefined
+    const saved = track.saved.get(identity)
+    return saved instanceof Detached && follow ? copy(follow.replace(saved.value)) : (saved as Value | undefined)
   }
   function clear() {
     tracks.clear()

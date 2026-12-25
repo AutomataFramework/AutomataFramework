@@ -104,8 +104,7 @@ export function stopTween(simulation: Simulation, id: string): void {
 function move(simulation: Simulation, item: Moving, now: number) {
   const slot = slotOf(simulation, item.target)
   if (!slot) return false
-  slot.fields[slot.name] = tweenValue(item, now)
-  slot.written()
+  slot.written(tweenValue(item, now))
   return true
 }
 

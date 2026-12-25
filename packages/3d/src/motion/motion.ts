@@ -49,10 +49,12 @@ const copyPlacement = (source: Placement3D) => ({
 
 export function placementAt(renderer: Renderer, kind: string, source: Placement3D) {
   const key = source.owner === undefined ? source : kind + ':' + source.owner
-  const from = renderer.previous(source, copyPlacement, key, 'frame', {
+  const follow = {
+    kind,
     value: source.position3D,
-    replace: (value) => ({ ...source, position3D: value as Vector3D }),
-  })
+    replace: (value: object) => ({ ...source, position3D: value as Vector3D }),
+  }
+  const from = renderer.previous(source, copyPlacement, key, 'frame', follow)
   return !from || renderer.tickProgress === 1 ? source : { ...source, ...blend(from, source, renderer.tickProgress) }
 }
 

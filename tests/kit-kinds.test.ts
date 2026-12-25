@@ -235,3 +235,26 @@ test('a sound needs an audio asset even when a content file has the same id', as
   ])
     expect(readContent(kindOf('sound'), { ...sound, ...change }).ok).toBe(false)
 })
+
+test('a sound takes exactly one recording or voice and a voice needs no asset', () => {
+  const { voice, ...base } = JSON.parse(example('sound-voice'))
+  const { id } = base
+  const file = 'recording'
+  const path = 'content/' + id + '.json'
+  const sound = kindOf('sound')
+  const value = canonicalize(sound, { ...base, voice })
+  const files = new Map<string, Json>([[path, value]])
+  expect(checkProject(files, kinds)).toEqual([])
+  expect(referenceGraph(files, kinds).edges).toEqual([])
+  expect(JSON.parse(writeContent(sound, value))).toEqual({ ...base, voice })
+  for (const fields of [
+    {},
+    { file, voice },
+    { voice: { ...voice, wave: 'other' } },
+    { voice: { ...voice, seconds: { ...voice.seconds, hold: -1 } } },
+  ]) {
+    files.set(path, { ...base, ...fields })
+    expect(checkProject(files, kinds).length).toBeGreaterThan(0)
+    expect(readContent(sound, { ...base, ...fields }).ok).toBe(false)
+  }
+})

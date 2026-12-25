@@ -1,5 +1,6 @@
 import {
   type Bindings,
+  type SoundFile,
   type PipelineManifest,
   type SimulationHost,
   type Controls,
@@ -348,6 +349,7 @@ async function begin<GameState>(
   const sound = connectSound({
     own: setup.own,
     settings: { get: settings.all, subscribe: settings.subscribe },
+    definitions: ofKind<SoundFile>('sound'),
     sounds: manifest.assets.filter((asset) => asset.kind === 'sound'),
     read: checked,
     arrived: (path) => loading.done(path),

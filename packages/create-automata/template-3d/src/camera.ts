@@ -45,8 +45,23 @@ export function followPlayer(simulation: Simulation) {
   const { position3D, facing3D } = simulation.shared(yard).get().player
   const last = simulation.shared(previous).get()
   const velocity3D = scale3D(subtract3D(position3D, last), ticksPerSecond)
-  simulation.shared(previous).set({ ...position3D })
-  const next = structuredClone(simulation.shared(camera).get())
+  if (velocity3D.x || velocity3D.y || velocity3D.z) simulation.shared(previous).set({ ...position3D })
+  const store = simulation.shared(camera)
+  const current = store.get()
+  // The camera update writes into its vectors, springs and wall fade records.
+  const next = {
+    ...current,
+    speed: { ...current.speed },
+    follow3D: current.follow3D && { ...current.follow3D },
+    pivot3D: { ...current.pivot3D },
+    height: { ...current.height },
+    leadX: { ...current.leadX },
+    leadZ: { ...current.leadZ },
+    widen: { ...current.widen },
+    dip: { ...current.dip },
+    holds: { ...current.holds },
+    fades: { ...current.fades },
+  }
   updateShoulderCamera3D(
     simulation,
     next,
@@ -59,5 +74,5 @@ export function followPlayer(simulation: Simulation) {
     simulation.state.tick,
     cameraSettings,
   )
-  simulation.shared(camera).set(next)
+  store.set(next)
 }

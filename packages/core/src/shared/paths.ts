@@ -3,6 +3,7 @@ import { validateData } from '../engine/validate.ts'
 
 export function storePaths() {
   const names = new WeakMap<object, string | null>()
+  const pending = new Map<string, unknown>()
   const frozen = new WeakSet<object>()
   let warned = false
 
@@ -13,9 +14,8 @@ export function storePaths() {
       names.set(value, path)
     } else if (!checking || frozen.has(value)) return
     const protect = checking && !Object.isFrozen(value)
-    for (const key in value) {
-      if (!Object.hasOwn(value, key)) continue
-      const child: unknown = Reflect.get(value, key)
+    for (const key of Object.keys(value)) {
+      const child = (value as Record<string, unknown>)[key]
       if (child && typeof child === 'object')
         visit(child, path === null || Array.isArray(value) ? null : path + '.' + key, name, track)
       if (protect)
@@ -35,7 +35,11 @@ export function storePaths() {
 
   return {
     record(name: string, value: unknown) {
-      if (checking) validateData(value, name)
+      if (!checking) {
+        pending.set(name, value)
+        return
+      }
+      validateData(value, name)
       visit(value, name, name, true)
     },
     freeze(name: string, value: unknown) {
@@ -43,6 +47,10 @@ export function storePaths() {
       return value
     },
     nameOf(value: object) {
+      if (pending.size) {
+        for (const [name, root] of pending) visit(root, name, name, true)
+        pending.clear()
+      }
       const path = names.get(value)
       if (path === null && checking && !warned) {
         warned = true

@@ -1,3 +1,5 @@
+import { playVoice } from '@automataframework/core/browser'
+
 /** The short sounds the screens and a game's cues make: each its own pitch, so they can be told apart. */
 export type Tone = 'move' | 'press' | 'back' | 'cue' | 'notice'
 
@@ -27,15 +29,17 @@ export function createTones(volume: () => number) {
       pan.connect(context.destination)
       for (const [index, pitch] of pitches[tone].entries()) {
         const start = now + (index * noteMs) / 1000
-        const gain = context.createGain()
-        gain.gain.setValueAtTime(0.0001, start)
-        gain.gain.exponentialRampToValueAtTime(0.25 * level, start + 0.01)
-        gain.gain.exponentialRampToValueAtTime(0.0001, start + noteMs / 1000)
-        const note = context.createOscillator()
-        note.frequency.value = pitch
-        note.connect(gain).connect(pan)
-        note.start(start)
-        note.stop(start + noteMs / 1000)
+        playVoice(
+          context,
+          pan,
+          {
+            wave: 'sine',
+            hertz: { from: pitch, to: pitch },
+            seconds: { attack: 0.01, hold: 0, release: 0.08 },
+          },
+          0.25 * level,
+          start,
+        )
       }
     },
   }

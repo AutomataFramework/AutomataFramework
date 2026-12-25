@@ -52,7 +52,7 @@ export type { BuiltMesh3D, BuiltScene3D } from './built-scene/types.ts'
 export { readLightField3D, irradianceAt3D, harmonics3D, type LightField3D } from './light/field.ts'
 export { surfaceMaterial3D, surfaceMaterials3D } from './built-scene/material.ts'
 export * from './look/grade.ts'
-export * from './look/shaders.ts'
+
 export * from './look/appearance-settings.ts'
 export * from './figure-draw/index.ts'
 export { isFigureBatch3D, type FigureBatch3D } from './draw/figure.ts'

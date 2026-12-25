@@ -12,8 +12,8 @@ export const forwardInputs: readonly ShaderInput[] = [
   ...shadowInputs,
   ...pictures('sky', 'grid'),
   { name: 'lightView', type: 'mat4', feature: 'DEPTH_ONLY' },
-]
-export const lightLimit: readonly ShaderParameter[] = [{ name: 'lights', type: 'u32', default: 4 }]
+] as const
+export const lightLimit: readonly ShaderParameter[] = [{ name: 'lights', type: 'u32', default: 4 }] as const
 export const projection = (context: ShaderContext, data: Lighting) =>
   context.choice.features.includes('DEPTH_ONLY') ? (context.input('lightView') as Node<'mat4'>) : matrixAt(data.draw, 0)
 

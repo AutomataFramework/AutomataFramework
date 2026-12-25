@@ -1,7 +1,7 @@
 import { loadModels3D, modelStore3D } from './load.ts'
 import { type OpenStage, length3D, subtract3D, type Renderer } from '@automataframework/core'
 import { defaultShot3D } from '../cameras/camera.ts'
-import { type GraphicsBackend3D, type Batch3D } from '../gpu/backend.ts'
+import { type BatchStore3D, type Batch3D } from '../geometry/batches.ts'
 import type { DrawList3D, FigureBatch3D } from './list.ts'
 import { commands3D, sunlight } from './commands.ts'
 import { multiply3D, type Matrix4 } from '../geometry/matrix.ts'
@@ -24,7 +24,7 @@ function worldUniforms(world: Matrix4, projection: Matrix4, uniforms: Matrix4) {
   const determinant = world[0]! * normal[0]! + world[1]! * normal[1]! + world[2]! * normal[2]!
   for (let index = 0; index < 12; index++) normal[index] = normal[index]! / determinant
 }
-export function drawing3D(renderer: Renderer, backend: GraphicsBackend3D) {
+export function drawing3D(renderer: Renderer, backend: BatchStore3D) {
   const surface = meshSurface3D(backend)
   const geometry = new Map<keyof typeof shapes3D, Batch3D['geometry']>()
   const models = modelStore3D(renderer, backend)
@@ -45,11 +45,6 @@ export function drawing3D(renderer: Renderer, backend: GraphicsBackend3D) {
       drawing.background = '#000000'
     },
     drawing,
-    render(projection: Matrix4, count: (name: string) => void) {
-      const { solid, faded } = this.list(projection, count)
-      backend.drawSurfaces(solid)
-      return faded
-    },
     list(projection: Matrix4, count: (name: string) => void): DrawList3D {
       draws.length = 0
       let batches = 0

@@ -119,6 +119,7 @@ export async function play(readAsset: ReadAsset, orbit: boolean) {
       studio.module3D({ looks }),
       galleryTools({ camera, position3D }, (stage) => {
         looksControl.connect(stage)
+        if (!orbit && stage.looks?.current() === 'vintage') stage.setLook3D({ ditherFades: true })
         Object.assign(stage, { contactPools })
       }),
     ],

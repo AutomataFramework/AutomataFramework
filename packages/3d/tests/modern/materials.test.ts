@@ -1,3 +1,4 @@
+import { qualityPresets3D } from '../../src/scene.ts'
 import { films, suns } from './presets.ts'
 import { test, expect } from 'bun:test'
 import {
@@ -10,7 +11,7 @@ import {
 } from '../../src/modern.ts'
 import { lights3D } from '../../src/modern/lights/lights.ts'
 import { sceneCommands3D } from '../../src/modern/surface/scene.ts'
-import { white3D } from '../../src/modern/frame/resources.ts'
+import { neutral3D as white3D } from '../../src/modern/baked-light/atlas.ts'
 import { sky3D, sunlight3D } from '../../src/modern/sky/sky.ts'
 import { bloomLimit3D } from '../../src/modern/post/chain.ts'
 import { cameraFrame3D } from '../../src/modern/post/frame.ts'
@@ -47,7 +48,7 @@ test('the camera and the two lamp classes follow the same five moods across tier
   for (const name of Object.keys(films) as (keyof typeof films)[]) {
     const film = films[name]
     const points = [lantern3D(origin, 'exterior', 400 * Math.PI, 5), lantern3D(origin, 'interior', 400 * Math.PI, 5)]
-    const lights = lights3D('low', { points, film, sun: suns[name] })
+    const lights = lights3D(qualityPresets3D['low'], { points, film, sun: suns[name] })
     lights.update(origin)
     gains.push([lights.data[88], lights.data[96]].map((x) => Number(x!.toFixed(2))))
     const frame = (hdr: boolean) => cameraFrame3D({ film }, hdr, 640, 360)(new Float32Array(16), origin).data
@@ -72,15 +73,16 @@ for (const tier of ['low', 'medium', 'high'] as const)
       contactPools: [contactPool3D(origin)],
       splatLod: { nearPixels: 120, farPixels: 28, farStride: 5, nearScale: 1 },
     }
-    const lights = lights3D(tier, settings)
+    const lights = lights3D(qualityPresets3D[tier], settings)
     expect(lights.caps.contactShadows).toBe(true)
     lights.update(origin)
-    expect(lights.data.at(-125)).toBeCloseTo(0.56)
+    const radius = (21 + 2 * lights.caps.lights) * 4 + 3
+    expect(lights.data[radius]).toBeCloseTo(0.56)
     const mesh = calibrationBox3D(origin, 1, 'wood', 1)
     expect(sceneCommands3D([mesh], settings, white3D, tier === 'low')).toHaveLength(1)
     settings.contactPools.length = 0
     lights.update(origin)
-    expect(lights.data.at(-125)).toBe(0)
+    expect(lights.data[radius]).toBe(0)
   })
 
 test('the Bay covers the squared roughness ramp with sky reflections on every sample', () => {

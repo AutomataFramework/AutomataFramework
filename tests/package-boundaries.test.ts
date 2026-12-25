@@ -136,7 +136,11 @@ for (const look of ['modern', 'vintage']) {
       const text = readFileSync(path, 'utf8')
       expect(text, file).not.toMatch(/quantise|getExtension|\b(document|window|navigator)\b|node:/)
       for (const { value } of references(path, text))
-        if (!value.startsWith('.')) expect(value, file).toBe('@automataframework/core')
+        if (!value.startsWith('.')) {
+          const approved = ['@automataframework/core', '@automataframework/core/render']
+          if (file.replaceAll('\\', '/').endsWith('/look/nodes.ts')) approved.push('three/webgpu')
+          expect(approved, file).toContain(value)
+        }
     }
   })
 }

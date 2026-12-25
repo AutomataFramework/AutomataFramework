@@ -1,9 +1,8 @@
 import { shellCorners } from '../occlusion/corners.ts'
 import { irradianceAt3D, type BuiltMesh3D, type TextureSource3D } from '../../index.ts'
 import { surfaceData3D, type ModernSettings3D } from '../materials/settings.ts'
-import { sceneWGSL } from '../pbr/high.ts'
-import { sceneVertex, sceneFragment } from '../pbr/low.ts'
-import { sceneLayout3D, packScene3D, uniforms3D, type Command3D } from '../pbr/vertices.ts'
+import { modernScene as shader, modernPond as waterShader } from '../../shaders/modern/forward/scene.ts'
+import { packScene3D, uniforms3D, type Command3D } from '../pbr/vertices.ts'
 import { pond3D } from '../water-low/pond.ts'
 function spansTwoMetres(positions: Float32Array) {
   for (let axis = 0; axis < 3; axis++) {
@@ -17,23 +16,6 @@ function spansTwoMetres(positions: Float32Array) {
   }
   return false
 }
-const bayer = '0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5'
-const fragment = sceneFragment.replace(
-  'void main(){',
-  `void main(){
- if(d[9].w<.99){
- const int rank[16]=int[16](${bayer});ivec2 cell=ivec2(gl_FragCoord.xy)&3;
- if(d[9].w*16.<float(rank[cell.x+4*cell.y])+.5)discard;}`,
-)
-const wgsl = sceneWGSL().replace(
-  '@fragment fn fragment(i:Point)->Result{',
-  `@fragment fn fragment(i:Point)->Result{
- if(d[9].w<.99){
- let rank=array<i32,16>(${bayer});let cell=vec2i(i.clip.xy)&vec2i(3);
- if(d[9].w*16.<f32(rank[cell.x+4*cell.y])+.5){discard;}}`,
-)
-const shader = { layout: sceneLayout3D, vertex: sceneVertex, fragment, wgsl }
-const waterShader = { ...shader, wgsl: sceneWGSL(true) }
 export function sceneCommands3D(
   meshes: readonly BuiltMesh3D[],
   settings: ModernSettings3D,

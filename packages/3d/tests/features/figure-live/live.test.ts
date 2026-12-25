@@ -7,7 +7,7 @@ import { bake, options } from '../bake/fixture.ts'
 import { glb } from '../../lib/glb.ts'
 import { drawing3D } from '../../../src/draw/draw.ts'
 import { compose3D, isFigureBatch3D as sceneGuard } from '../../../src/scene.ts'
-import { drawBox3D, drawFigure3D, isFigureBatch3D, type GraphicsBackend3D } from '../../../src/index.ts'
+import { drawBox3D, drawFigure3D, isFigureBatch3D } from '../../../src/index.ts'
 import { draws } from '../../../src/figure-draw/submit.ts'
 import { loadFigureDraws3D } from '../../../src/figure-draw/figures.ts'
 import { liveFigures3D } from '../../../src/figure-draw/prepare.ts'
@@ -20,15 +20,12 @@ import { mesh, cloud, rig, move, pose, origin } from './parts.ts'
 function setup() {
   const own = createSimulationHost()
   let bytes = 0
-  const backend: GraphicsBackend3D = {
+  const backend = {
     ...referenceBackend3D(),
-    account(change) {
+    account(change: number) {
       bytes += change
     },
     gpuBytes: () => bytes,
-    native() {
-      throw Error('Unexpected native access.')
-    },
   }
   const live = liveFigures3D(own, backend, draws(own))
   return { own, backend, live }

@@ -170,3 +170,14 @@ export type ProgramManager = {
   shutdown(): void
   destroy(): void
 }
+
+declare module '../../pipelines/shader.ts' {
+  interface RenderTypes {
+    owner: RenderOwner
+    texture: GpuTexture
+    renderTexture: RenderTexture
+    node: ShaderNode
+    scene: import('three/webgpu').Scene
+    lighting: import('three/webgpu').Lighting
+  }
+}

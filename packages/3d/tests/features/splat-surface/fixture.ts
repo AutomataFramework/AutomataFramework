@@ -1,10 +1,9 @@
 import { fixtureRenderer } from '../../lib/renderer.ts'
 import { newState, hostOf, type SimulationHost, createSimulationHost, type Manifest } from '@automataframework/core'
 import { clear3D, camera3D, drawModel3D, drawBox3D } from '../../../src/index.ts'
-import { drawing3D } from '../../../src/draw/draw.ts'
 import { projection3D } from '../../../src/scene.ts'
 import { manifest } from '../../lib/blockout/game.ts'
-import { referenceBackend3D } from '../../lib/reference-backend.ts'
+import { drawing3D, referenceBackend3D } from '../../lib/reference-backend.ts'
 export type Choice = 'mesh' | 'splat' | 'default'
 export function mixed(choice: Choice): Manifest {
   return {

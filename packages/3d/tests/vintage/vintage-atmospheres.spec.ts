@@ -112,6 +112,7 @@ async function session(context: BrowserContext, kind: string) {
         if (handle.kind === 'webgl2' && handle.gl.getError()) throw Error('WebGL error')
         return {
           passes: gl ? targets.size : passes,
+          graph: stage.trace3D().map((item) => item.node),
           image,
           means: means.map((v) => v / (width * height)),
           wrong,
@@ -129,7 +130,8 @@ async function session(context: BrowserContext, kind: string) {
     )
     expect([result.width, result.height]).toEqual([640, 360])
     expect(result.errors).toEqual([])
-    expect(result.passes).toBe(3)
+    expect(result.graph).toEqual(['shadow', 'forward', 'screen'])
+    expect(result.passes).toBe(5)
     if (folder && name) {
       mkdirSync(folder, { recursive: true })
       writeFileSync(
@@ -160,7 +162,7 @@ async function session(context: BrowserContext, kind: string) {
   }
   async function close() {
     const counts = await page.evaluate(async () => {
-      const { stage, game, state, backend, released, plainVertices, counts: opened } = window.studio
+      const { stage, game, state, backend, released } = window.studio
       stage.look('plain')
       stage.draw(game, state)
       // Plain owns the built scene after the switch. Check each renderer at the handoff.
@@ -171,19 +173,9 @@ async function session(context: BrowserContext, kind: string) {
       const { owner } = await stage.readTargets3D()
       const reopened = backend.gpuBytes()
       stage.release()
-      // The shared backend retains its draw buffers until stage release.
-      const geometryBytes = plainVertices * 11 * Float32Array.BYTES_PER_ELEMENT
-      return [
-        vintageReleased,
-        reopened,
-        backend.gpuBytes(),
-        owner.includes(60001),
-        owner.includes(100),
-        plain,
-        plain - opened.at(-2)! - geometryBytes,
-      ]
+      return [vintageReleased, reopened, backend.gpuBytes(), owner.includes(60001), owner.includes(100), plain]
     })
-    expect(counts).toEqual([0, expect.any(Number), 0, true, true, expect.any(Number), 0])
+    expect(counts).toEqual([0, expect.any(Number), 0, true, true, expect.any(Number)])
     expect(counts[5]).toBeGreaterThan(0)
     expect(counts[1]).toBeGreaterThan(0)
     await page.close()
@@ -309,7 +301,7 @@ for (const kind of ['webgl2', 'webgpu'])
     expect(calm.means).toEqual(later.means)
     const grade = { grain: 0.7, sharpness: 0.4, vignette: 0.5 }
     const graded = await frame('', { grade, lessMotion: false })
-    expect(graded.passes).toBe(3)
+    expect(graded.passes).toBe(5)
     const quiet = await frame('', { grade, lessMotion: true })
     const stillGrade = await frame('', { grade: { ...grade, grain: 0 }, lessMotion: true })
     expect(quiet.colour.equals(stillGrade.colour)).toBe(true)

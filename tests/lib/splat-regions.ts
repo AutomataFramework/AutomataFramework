@@ -6,7 +6,7 @@ export function splatScales3D(
   const identity = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1])
   const frame: DrawList3D = {
     projection: identity,
-    solid: { background: [], draws: [], program: { pass: 'splat', vertex: '', fragment: '', wgsl: '' } },
+    solid: { background: [], draws: [], program: { pass: 'splat' } },
     faded: [],
   }
   const vertices = new Float32Array(16)

@@ -1,3 +1,4 @@
+import { limitExtensions } from '../../../../tests/lib/three-extensions.ts'
 import { chromium3DLaunchOptions } from '../../../../scripts/chromium-3d.ts'
 import { test, expect, type Page } from '@playwright/test'
 import { join } from 'node:path'
@@ -34,6 +35,7 @@ test.use({
   launchOptions: chromium3DLaunchOptions(),
 })
 async function routeGallery(page: Page, folder: string, backend: string) {
+  await limitExtensions(page)
   await page.route('http://localhost/modern/**', (route) =>
     route.fulfill({ path: join(folder, new URL(route.request().url()).pathname.slice(8) || 'index.html') }),
   )
@@ -163,11 +165,6 @@ for (const backend of ['webgl2', 'webgpu'])
           },
         ],
       })
-    })
-    await page.addInitScript(() => {
-      WebGL2RenderingContext.prototype.getExtension = () => {
-        throw Error('Extension requested')
-      }
     })
     if (info.project.name === 'computer') await page.setViewportSize({ width: 640, height: 360 })
     await page.goto('http://localhost/modern/')

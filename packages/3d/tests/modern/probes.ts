@@ -1,0 +1,65 @@
+import { Loop, float, normalize, vec3, vec4 } from 'three/tsl'
+import { qualityPresets3D } from '../../src/scene.ts'
+import { lights3D } from '../../src/modern/lights/lights.ts'
+import { lightClusters } from '../../src/shaders/modern/compute/clusters.ts'
+import { directLight, studioDirection } from '../../src/shaders/modern/lighting/brdf.ts'
+import { directionalEnergy3D } from '../../src/materials/energy.ts'
+import { rows } from '../../src/shaders/shared/records.ts'
+import { evaluate, withOwner, type Api } from '../../../core/tests/lib/shader-fixture.ts'
+export const masks = () =>
+  withOwner('webgpu', async (owner) => {
+    const points = Array.from({ length: 256 }, (_, i) => ({
+      position3D: { x: i === 255 ? 1 : -1, y: 1, z: 1 },
+      colour: [1, 1, 1],
+      range: 0.5,
+      lumens: 100,
+    }))
+    const lights = lights3D(qualityPresets3D.ultra, { points })
+    lights.update({ x: 0, y: 0, z: 0 })
+    const lamps = owner.buffer('lamps', 'storage', lights.data, 4)
+    const grid = owner.buffer('grid', 'storage', new Uint32Array(4096 * 8))
+    owner.renderer.compute(lightClusters(lamps.attribute, grid.attribute, 256))
+    const offset = (8 + 16 * 8 + 256 * 8) * 8
+    return [...new Uint32Array(await owner.renderer.getArrayBufferAsync(grid.attribute)).slice(offset - 8, offset + 16)]
+  })
+export const energy = (api: Api) =>
+  withOwner(api, async (owner) => {
+    const result: number[] = []
+    for (let index = 0; index < 10; index++) {
+      const roughness = (index + 1) / 10
+      const draw = new Float32Array(128)
+      draw.set(directionalEnergy3D(roughness), 40)
+      // oxlint-disable-next-line no-await-in-loop -- one uniform table per roughness
+      const samples = await evaluate(
+        owner,
+        'white furnace ' + index,
+        [
+          [roughness, 0],
+          [roughness, 1],
+        ],
+        1,
+        (given, input) => {
+          const total = float(0).toVar()
+          const { x: rough, y: metal } = given(0)
+          const read = rows(input, 'draw')
+          Loop(512, ({ i }) => {
+            const t = float(i).add(0.5).div(512),
+              u = t.pow(4).oneMinus()
+            const normal = studioDirection()
+              .mul(u)
+              .add(normalize(vec3(0.8, 0.5, 0)).mul(u.mul(u).oneMinus().sqrt()))
+            const surface = { base: vec3(1), metal, rough, normal, point: vec3(0) }
+            total.addAssign(
+              directLight((key) => (key === 9 ? vec4(normal, 1) : read(key)), surface, studioDirection())
+                .x.mul(t.pow(3))
+                .mul(8 / 512),
+            )
+          })
+          return [total]
+        },
+        { draw },
+      )
+      result.push(...samples.flat())
+    }
+    return result
+  })

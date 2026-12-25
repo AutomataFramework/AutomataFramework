@@ -3,7 +3,7 @@ import type { DrawList3D } from '@automataframework/3d'
 import { vintageBox3D, vintageDefaults3D } from '../../src/vintage.ts'
 import { passes3D, prepareSurface3D } from '../../src/vintage/figures/order.ts'
 import type { Command3D } from '../../src/vintage/scene/scene.ts'
-import { decal3D } from '../../src/vintage/figures/decal.ts'
+import { vintageDecal as decal3D } from '../../src/shaders/vintage/scene/scene.ts'
 
 test('RST-89 decals use the wall owner between shadow casters and glass', () => {
   const origin = { x: 0, y: 0, z: 0 }
@@ -13,7 +13,7 @@ test('RST-89 decals use the wall owner between shadow casters and glass', () => 
   const passes = passes3D(meshes.map(prepareSurface3D), { ...vintageDefaults3D, textures: { pier } })
   const frame: DrawList3D = {
     projection: new Float32Array(16),
-    solid: { background: [], draws: [], program: { pass: 'mesh', vertex: '', fragment: '', wgsl: '' } },
+    solid: { background: [], draws: [], program: { pass: 'mesh' } },
     faded: [],
   }
   const solid: Command3D[] = [],

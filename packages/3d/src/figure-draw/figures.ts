@@ -2,7 +2,7 @@ import { regionBytes3D } from '../draw/figure.ts'
 import { figureLayer3D, layerMask3D } from '../draw/layers.ts'
 import { z } from 'zod'
 import { type SimulationHost, type OpenStage, type Result } from '@automataframework/core'
-import type { Geometry3D, GraphicsBackend3D } from '../gpu/backend.ts'
+import type { Geometry3D, BatchStore3D } from '../geometry/batches.ts'
 import { loadFigures3D } from '../figure-content/read.ts'
 import { giveFigures3D } from '../figure-content/play.ts'
 import { readGlb3D } from '../models/model.ts'
@@ -20,7 +20,7 @@ function checked<Value>(result: Result<Value>) {
   throw new Error(message + ' ' + fix)
 }
 type Options = Pick<Parameters<OpenStage>[0], 'manifest' | 'read'>
-export async function loadFigureDraws3D(backend: GraphicsBackend3D, options: Options, own: SimulationHost) {
+export async function loadFigureDraws3D(backend: BatchStore3D, options: Options, own: SimulationHost) {
   const { manifest } = options
   if (!manifest.content.some((entry) => entry.kind === 'figure3D')) return options
   const cache = new Map<string, Promise<Blob>>()

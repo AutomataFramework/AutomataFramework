@@ -17,10 +17,10 @@ import {
 } from '../../../src/shaders/shared/splat.ts'
 import { automataLook } from '../../../src/shaders/plain/automata.ts'
 import { plainLook } from '../../../src/shaders/plain/look.ts'
-import { automataLook3D } from '../../../src/look/automata.ts'
+import { automata56 } from '../../../src/shaders/plain/palette.ts'
 import { samples } from '../../lib/reference-looks.ts'
 import { axes, covers, depths, ellipses, lights, rows, skins, thresholds } from './reference.ts'
-import { screenPass, targetWriter, type GpuNumbers } from '@automataframework/core/render'
+import { unpackOwner, unpackDepth, screenPass, targetWriter, type GpuNumbers } from '@automataframework/core/render'
 
 const parts = (vector: Node<'vec3'>) => [vector.x, vector.y, vector.z]
 /** Every shared function over its cases. */
@@ -69,9 +69,13 @@ export const functions = (api: Api) =>
   }))
 
 /** Both looks over a picture whose light, depth and owners change from pixel to pixel. */
-export const looks = (api: Api) =>
+export const looks = async (api: Api) => {
+  const { plain, automata } = await compareLooks(api, samples(), 0.1, 100)
+  return { plain, automata }
+}
+export const compareLooks = (api: Api, source: ReturnType<typeof samples>, near: number, far: number) =>
   withOwner(api, async (owner) => {
-    const { width, height, colour, depth, owner: ids } = samples()
+    const { width, height, colour, depth, owner: ids } = source
     const given = (name: string, numbers: Uint8Array) => {
       const made = owner.texture(name, { width, height, format: 'rgba8unorm', use: ['read'] })
       made.write(numbers as GpuNumbers)
@@ -97,12 +101,28 @@ export const looks = (api: Api) =>
     screen.draw(owner.programs.program(targetWriter), owner.target([drawn.colour, drawn.owner], drawn.depth), inputs)
     screen.destroy()
     const plain = await drawScreen(owner, plainLook, { width, height }, { inputs: { colour: drawn.colour } })
-    const values = automataLook3D.uniforms!({ width, height, near: 0.1, far: 100 })
+    const values = new Float32Array([
+      92,
+      140,
+      186,
+      224,
+      255,
+      0.05,
+      0.02,
+      0,
+      ...automata56.map((hex) => Number.parseInt(hex.slice(1), 16)),
+    ])
     const automata = await drawScreen(
       owner,
       automataLook,
       { width, height },
-      { inputs: { ...drawn, near: 0.1, far: 100, values } },
+      { inputs: { ...drawn, near, far, values } },
     )
-    return { plain: [...plain], automata: [...automata] }
+    return {
+      plain: [...plain],
+      automata: [...automata],
+      colour: [...(await owner.read(drawn.colour))],
+      owner: [...unpackOwner(await owner.read(drawn.owner))],
+      depth: [...unpackDepth(await owner.read(drawn.depth))],
+    }
   })

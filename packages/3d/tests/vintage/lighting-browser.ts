@@ -1,30 +1,22 @@
-import { vintageCorePipeline3D } from '../../src/vintage/look/pipeline.ts'
-import { meshSurface3D, openBackend3D } from '@automataframework/3d/gpu'
+import { recordPageExtensions } from '../../../../tests/lib/three-extensions.ts'
+import { openFixture, fixtureLook } from './fixture.ts'
 import { type PointLight3D, type ContactPool3D } from '../../src/vintage.ts'
 import { slab3D } from './hall.ts'
 const at = (x: number, y: number, z: number) => ({ x, y, z })
 async function measure() {
-  WebGL2RenderingContext.prototype.getExtension = () => {
-    throw Error('Unexpected extension')
-  }
-  const backend = await openBackend3D(document.createElement('canvas'))
+  recordPageExtensions()
+  const backend = await openFixture(document.createElement('canvas'))
   const native = backend.native()
   const errors: string[] = []
-  if (native.kind === 'webgpu')
-    native.device.addEventListener('uncapturederror', (event) => errors.push(event.error.message))
-  const changes: number[] = []
-  const account = backend.account
-  backend.account = (bytes) => {
-    changes.push(bytes)
-    account(bytes)
-  }
+  backend.errors = errors
+  const { changes } = backend
   const sun = { sunKey: 'day', direction3D: at(-2, 1, -1), strength: 1, colour: [1, 1, 1] as const }
   const pointLights: PointLight3D[] = [],
     contactPools: ContactPool3D[] = []
   const grey = { width: 1, height: 1, bytes: new Uint8Array([128, 128, 128, 255]) }
-  const look = vintageCorePipeline3D({ sun, pointLights, contactPools, textures: { grey } })
+  const look = fixtureLook({ sun, pointLights, contactPools, textures: { grey } })
   const meshes = [slab3D(-8, -0.1, -4.5, 16, 0.1, 9, 'grey', 1), slab3D(-0.2, 0, -0.2, 0.4, 1.5, 0.4, 'grey', 2)]
-  look.open(backend, { meshes }, 1)
+  look.open(backend, { meshes })
   const opened = backend.gpuBytes()
   look.resize(640, 360)
   const sized = backend.gpuBytes()
@@ -34,7 +26,7 @@ async function measure() {
   const restored = backend.gpuBytes()
   // An overhead orthographic view gives exactly 40 pixels per metre in both axes.
   const projection = new Float32Array([1 / 8, 0, 0, 0, 0, 0, -0.2, 0, 0, -1 / 4.5, 0, 0, 0, 0, 0.5, 1])
-  const solid = { background: [0, 0, 0, 1], draws: [], program: meshSurface3D(backend).program }
+  const solid = { background: [0, 0, 0, 1], draws: [], program: { pass: 'mesh' as const } }
   async function draw() {
     look.draw(
       { projection, solid, faded: [] },

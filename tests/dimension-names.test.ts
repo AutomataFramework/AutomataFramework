@@ -260,7 +260,7 @@ test('3D entries expose public values and types to the naming check', () => {
   expect(entryNames3D('modern.ts')).toEqual(expect.arrayContaining(['modernLook3D', 'ModernLookOptions3D']))
   const drawing = entryNames3D('index.ts')
   expect(drawing).toEqual(
-    expect.arrayContaining(['module3D', 'render3D', 'Render3D', 'drawScene3D', 'GraphicsBackend3D']),
+    expect.arrayContaining(['module3D', 'render3D', 'Render3D', 'drawScene3D', 'LookDefinition3D']),
   )
   const scene = entryNames3D('scene.ts')
   expect(scene).toEqual(

@@ -1,3 +1,4 @@
+import { threeExtensions } from '../../../../tests/lib/three-extensions.ts'
 import { chromium3DLaunchOptions } from '../../../../tests/lib/chromium-3d.ts'
 import { expect, test } from '@playwright/test'
 import { join } from 'node:path'
@@ -35,13 +36,13 @@ for (const backend of ['webgl2', 'webgpu'])
     const result = await page.evaluate(() => window.exercise())
     expect(result.backend).toBe(backend)
     expect(result.native).toEqual({ kind: backend, counts: [0, 512, 0] })
-    expect(result.extensions).toBe(0)
+    expect(result.extensions.every((name: string) => (threeExtensions as readonly string[]).includes(name))).toBe(true)
     expect(result.pending).toBe('pixelated')
     expect(result.order).toEqual(['solid', 'present', 'solid', 'present', 'solid', 'present'])
     for (const frame of [result.initial, result.plain, result.restored]) {
       expect(frame.matching).toBe(true)
       expect(frame.owners).toEqual([82, 4097])
-      expect(frame.format).toEqual(['rgba8unorm', 'depth24plus', 'r16uint'])
+      expect(frame.format).toEqual(['rgba8unorm', 'depth24plus', 'rgba8unorm'])
       expect(frame.hash).toBe(result.hash)
       expect(frame.point).toEqual(result.initial.point)
     }

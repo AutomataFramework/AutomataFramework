@@ -1,9 +1,8 @@
 import { fixtureRenderer } from './renderer.ts'
 import { createSimulationHost, newState, drawFrame } from '@automataframework/core'
-import { drawing3D } from '../../src/draw/draw.ts'
 import { projection3D } from '../../src/scene.ts'
 import { blockout, manifest } from './blockout/game.ts'
-import { referenceBackend3D } from './reference-backend.ts'
+import { drawing3D, referenceBackend3D } from './reference-backend.ts'
 import type { Targets3D } from '../../src/index.ts'
 export function reference(reverse = false) {
   using own = createSimulationHost()

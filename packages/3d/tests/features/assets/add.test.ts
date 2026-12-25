@@ -3,8 +3,7 @@ import { test, expect } from 'bun:test'
 import { createSimulationHost } from '@automataframework/core'
 import { addModel3D, drawModel3D } from '../../../src/index.ts'
 import { readGlb3D, compose3D } from '../../../src/scene.ts'
-import { drawing3D } from '../../../src/draw/draw.ts'
-import { referenceBackend3D } from '../../lib/reference-backend.ts'
+import { drawing3D, referenceBackend3D } from '../../lib/reference-backend.ts'
 import { glb, crate } from '../../lib/glb.ts'
 
 test('an added model draws only in its own game', async () => {

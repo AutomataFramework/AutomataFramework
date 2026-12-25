@@ -189,8 +189,15 @@ export function createRenderGraph3D(
         if (destroyed) throw Error('This render graph was destroyed.')
         const previous = renderer.getRenderTarget()
         try {
-          for (const refresh of build.refresh) refresh()
-          traces = runs.map((run) => run(frame))
+          // The first render can advance the library clock and rotate history targets.
+          let refreshed = -1
+          traces = runs.map((run) => {
+            if (refreshed !== renderer.info.frame) {
+              refreshed = renderer.info.frame
+              for (const refresh of build.refresh) refresh()
+            }
+            return run(frame)
+          })
         } finally {
           renderer.setRenderTarget(previous)
         }

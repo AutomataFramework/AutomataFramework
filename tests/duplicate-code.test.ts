@@ -44,25 +44,7 @@ test('repeated function bodies and shader definitions have a removal plan', () =
   for (const file of new Bun.Glob('packages/*/src/**/*.{ts,glsl,wgsl}').scanSync('.'))
     files.set(file.replaceAll('\\', '/'), readFileSync(file, 'utf8'))
   const allowed: Record<string, [number, string]> = {
-    '030ad4ce8faeb11c': [2, 'A-22 link3D'],
-    '3116f8d3753036a8': [2, 'A-22 attach shader'],
-    '8a6383977d95c723': [2, 'A-22 framebuffer'],
-    afff30ae18b8ea11: [2, 'A-22 attach texture'],
-    ff78e57e330a8b27: [2, 'A-22 unpackDepth3D'],
-    '906d0209f91d2499': [2, 'A-22 readTexture3D'],
-    ea99998dc1bc6413: [2, 'A-22 glRead3D'],
-    de89f416f7f64926: [2, 'A-22 memory'],
-    '5bb0aa6cda3a15a8': [2, 'A-22 mip3D'],
-    f3512d75db5992cb: [2, 'A-22 vertex attributes'],
     df84c2a967c63f0b: [2, 'A-14 room save validation on both sides of the protocol'],
-    'wgsl/fragment': [16, 'Independent fragment entry points'],
-    'glsl/illuminate': [2, 'A-22 shared lights'],
-    'wgsl/illuminate': [2, 'A-22 shared lights'],
-    'wgsl/surface': [2, 'A-22 material adapters'],
-    'glsl/slope': [4, 'A-22 splat projection and pond waves'],
-    'wgsl/slope': [3, 'A-22 splat projection'],
-    'glsl/skinMatrix': [3, 'A-22 shared skin'],
-    'wgsl/skinMatrix': [3, 'A-22 shared skin'],
   }
   for (const [key, copies] of duplicates(files)) {
     expect(copies.length, key + ' ' + copies.join(', ')).toBe(allowed[key]?.[0] ?? 0)

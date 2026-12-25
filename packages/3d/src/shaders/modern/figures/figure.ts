@@ -13,7 +13,7 @@ export const figureBindings: readonly ShaderInput[] = [
   ...pictures('cloth', 'offsets'),
   { name: 'boneRows', type: 'vec4', length: boneRows.length! },
   { name: 'priorRows', type: 'vec4', length: boneRows.length!, feature: 'HDR' },
-]
+] as const
 export function pose(context: ShaderContext, splat: boolean) {
   const { input, choice } = context
   const data = modernLighting(context),

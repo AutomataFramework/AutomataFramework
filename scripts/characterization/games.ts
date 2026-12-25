@@ -1,3 +1,4 @@
+import { limitExtensions } from '../../tests/lib/three-extensions.ts'
 import { chromium } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs'
@@ -9,7 +10,7 @@ import { instrument, play, type Run } from './driver.ts'
 import { shaders } from './inventory.ts'
 import { plainData } from './plain-data.ts'
 
-function games() {
+export function games() {
   const examples = readdirSync('packages/examples-3d').filter((name) =>
     existsSync('packages/examples-3d/' + name + '/src/main.ts'),
   )
@@ -37,6 +38,7 @@ export async function measure(directory: string, timing: boolean) {
     const path = name === 'shell' ? '' : name + '/'
     const options = look ? 'look=' + (look === 'automata' ? 'plain' : look) : ''
     try {
+      await limitExtensions(page)
       await page.addInitScript(instrument, { webgl, timing })
       await page.addInitScript('window.inspectData = ' + plainData.toString())
       await page.goto(server.url + path + '?' + options)

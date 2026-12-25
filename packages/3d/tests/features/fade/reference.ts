@@ -1,9 +1,8 @@
 import { fixtureRenderer } from '../../lib/renderer.ts'
 import { createSimulationHost, setMotion } from '@automataframework/core'
 import { projection3D } from '../../../src/scene.ts'
-import { drawing3D } from '../../../src/draw/draw.ts'
 import { fadePass3D } from '../../../src/stage/pass.ts'
-import { referenceBackend3D } from '../../lib/reference-backend.ts'
+import { drawing3D, referenceBackend3D } from '../../lib/reference-backend.ts'
 import { draw, room } from './scene.ts'
 export function reference(fade: number, motion: 0 | 1 | 2 = 0) {
   using own = createSimulationHost()

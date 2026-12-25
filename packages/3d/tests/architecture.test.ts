@@ -69,18 +69,18 @@ const sceneParts = new Set([
 ])
 const bakeParts = new Set(['bake', 'bake-write'])
 const drawingParts = new Set([
-  'gpu',
-  'gpu-webgpu',
-  'gpu-webgl2',
   'surfaces',
   'motion',
   'draw',
   'material-draw',
+  'look-definition',
   'figure-draw',
   'figure-draw/render',
   'render-graph',
   'render-graph/modern',
+  'stage/pipelines',
   'stage',
+  'render-graph/geometry',
   'module',
   'look',
 ])
@@ -106,14 +106,12 @@ test('3D-6 and FIG-8 entry points stay inside their named layers', () => {
   )
   const portable = new Set(
     [
-      'gpu/texture',
-      'gpu/batch',
       'draw/figure',
+      'draw/batches',
       'draw/layers',
       'figure-draw/api',
       'figure-draw/index',
       'look/grade',
-      'look/shaders',
       'look/appearance-settings',
     ].map((file) => join(source, file + '.ts')),
   )
@@ -140,9 +138,13 @@ test('3D-6 and FIG-8 entry points stay inside their named layers', () => {
               'index.ts',
               'scene.ts',
               'materials',
-              'gpu.ts',
-              'stage/pipeline.ts',
-              'module/adapter.ts',
+              'draw',
+              'render-graph',
+              'shaders',
+              'look',
+              'appearance',
+              'figure-draw/render/geometry.ts',
+              'look-definition',
               'figure-draw/render/shared.ts',
             ],
             file + ' imports ' + name,

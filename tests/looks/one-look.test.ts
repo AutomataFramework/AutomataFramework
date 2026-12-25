@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test'
 import { resolve } from 'node:path'
 import { rolldown } from 'rolldown'
 
-const shaders = { vintage: 'fn wetPuddleMask(', modern: 'const creaseRadius =' }
+const shaders = { vintage: 'function sceneProgram(', modern: 'function studioLobe(' }
 
 async function gameBundle(look: string) {
   // Resolve through the example game's installed package exports, including the built shaders.

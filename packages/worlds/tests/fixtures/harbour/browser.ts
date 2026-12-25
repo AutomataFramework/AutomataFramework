@@ -10,7 +10,7 @@ import {
   createRuleMemory,
   type Manifest,
 } from '@automataframework/core'
-import { addModel3D, automataLook3D, drawScene3D, camera3D, clear3D } from '../../../../3d/src/index.ts'
+import { addModel3D, drawScene3D, camera3D, clear3D } from '../../../../3d/src/index.ts'
 import { resolveScene3D } from '@automataframework/3d/scene'
 import { loadPhysics3D, bodyPosition3D } from '@automataframework/physics'
 import { findPlace } from '@automataframework/extensions/maps'
@@ -28,7 +28,7 @@ const manifest: Manifest = {
   languages: ['en'],
   start: 'play',
   content: [],
-  look3D: depth ? 'plain' : automataLook3D.name,
+  look3D: depth ? 'plain' : 'automata',
   assets: [{ kind: 'model3D', id: 'tree-oak', role: 'piece', path: 'tree.glb', surface: 'splat' }],
 }
 const own = createSimulationHost()

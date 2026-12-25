@@ -1,5 +1,5 @@
 import type { Targets3D } from '../../src/index.ts'
-import { automata56 } from '../../src/look/automata-56.ts'
+import { automata56 } from '../../src/shaders/plain/palette.ts'
 
 export const palette = automata56.map((hex) =>
   [1, 3, 5].map((start) => Number.parseInt(hex.slice(start, start + 2), 16)),

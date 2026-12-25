@@ -20,10 +20,6 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
-    "./gpu": {
-      "types": "./dist/gpu.d.ts",
-      "import": "./dist/gpu.js"
-    },
     "./bake": {
       "types": "./dist/bake.d.ts",
       "browser": "./dist/layer-leaks/find.js",

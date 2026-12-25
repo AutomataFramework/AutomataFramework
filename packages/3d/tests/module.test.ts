@@ -16,13 +16,13 @@ import {
   type Renderer,
 } from '@automataframework/core'
 import { camera3D, drawBox3D, drawContactPool3D, module3D, plainLook3D, render3D } from '../src/index.ts'
-import { adapterOf, defineLook3D } from '../src/module/adapter.ts'
+import { defineLook3D } from '../src/look-definition/definition.ts'
 import { adapter3D } from '../src/vintage/settings/adapter.ts'
 import { commands3D } from '../src/draw/commands.ts'
 import { manifest } from './lib/blockout/game.ts'
-import { referenceBackend3D } from './lib/reference-backend.ts'
+import { openView } from './lib/reference-view.ts'
 
-mock.module('../src/stage/open.ts', () => ({ openBackend3D: referenceBackend3D }))
+mock.module('../src/stage/open.ts', () => ({ openView }))
 
 test('module3D rejects an empty look list when building the plan', async () => {
   const source = defineGame({ modules: [module3D({ looks: [] })], start: () => ({}) })
@@ -34,7 +34,7 @@ test('module3D registers content, isolates renderers and resets moving contacts 
   const camera = { position3D: { x: 0, y: 0, z: 4 }, target3D: position3D }
   const rendered: Renderer[] = []
   const plain = plainLook3D()
-  expect(Object.keys(plain)).toEqual(['name'])
+  expect(Object.keys(plain).toSorted()).toEqual(['lighting', 'material', 'name', 'nodes', 'start'])
   const source = defineGame({
     modules: [
       module3D({
@@ -186,11 +186,10 @@ test('an edit of a paused scene is drawn at once, and a thing that the run moved
 
 test('a Vintage lamp updated during game preparation is blended before drawing', async () => {
   const vintage = adapter3D({})
-  const look = defineLook3D('plain', {
-    async open() {
-      return { ...(await adapterOf(plainLook3D()).open()), prepareLights: vintage.prepareLights }
-    },
-  })
+  const look = defineLook3D('plain', plainLook3D().start, undefined, async () => ({
+    nodes: () => [],
+    prepareLights: vintage.prepareLights,
+  }))
   const pictures: number[] = []
   const source = defineGame({
     modules: [module3D({ looks: [look], look: 'plain' })],
@@ -242,22 +241,9 @@ test('a Vintage lamp updated during game preparation is blended before drawing',
 
 test('40 runs share one stage, each starts without the frames of the last, and the stage closes once', async () => {
   const log: string[] = []
-  const look = defineLook3D('plain', {
-    async open() {
-      const pipeline = await adapterOf(plainLook3D()).open()
-      return {
-        ...pipeline,
-        open(...args) {
-          log.push('open')
-          pipeline.open(...args)
-        },
-        shutdown: () => void log.push('forget'),
-        close() {
-          log.push('close')
-          pipeline.close()
-        },
-      }
-    },
+  const look = defineLook3D('plain', plainLook3D().start, undefined, async () => {
+    log.push('open')
+    return { nodes: () => [], shutdown: () => void log.push('forget'), destroy: () => void log.push('close') }
   })
   const source = defineGame({ modules: [module3D({ looks: [look], look: 'plain' })], start: () => ({}) })
   const { plan, content } = await engineFor(source).build({ content: null })

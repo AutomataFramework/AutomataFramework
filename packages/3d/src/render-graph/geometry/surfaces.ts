@@ -1,0 +1,170 @@
+import { keeper3D } from '../../geometry/lifetime.ts'
+import { mip3D } from '../../draw/mips.ts'
+import {
+  programGeometry,
+  type RenderOwner,
+  type GpuTexture,
+  type InputValue,
+  type ShaderSource,
+} from '@automataframework/core/render'
+import { srgbToLinear } from '@automataframework/core'
+import { type BufferGeometry } from 'three/webgpu'
+import { geometryFor } from '../../figure-draw/render/geometry.ts'
+import type { ClothBinding3D } from '../../figure-draw/render/shared.ts'
+import type { Batch3D, TextureSource3D } from '../../geometry/batches.ts'
+import { poseUniforms } from '../../figure-draw/render/poses.ts'
+
+type Command = {
+  shader: ShaderSource
+  vertices: Float32Array
+  batch?: Batch3D
+  data: Float32Array
+  image?: TextureSource3D | undefined
+  rows?: Float32Array
+  prior?: Float32Array
+  cloth?: ClothBinding3D | undefined
+  nearest?: boolean
+  unlit?: boolean
+}
+export type Surface = {
+  geometry: BufferGeometry
+  id: number
+  inputs: Record<string, InputValue>
+  source: ShaderSource
+}
+export function surfaceCache(owner: RenderOwner, physical: boolean) {
+  const lifetime = keeper3D(() => {})
+  const pictures = new Map<object, GpuTexture>()
+  const meshes = new Map<object, { geometry: BufferGeometry; details?: GpuTexture }>()
+  const white = { width: 1, height: 1, bytes: new Uint8Array(4).fill(255) }
+  const zero = new Float32Array(4)
+  function picture(value = white as TextureSource3D, nearest = false) {
+    let found = pictures.get(value)
+    if (!found) {
+      const { width, height, bytes, wrapS, wrapT } = value
+      const mipLevels = nearest ? 1 : 1 + Math.floor(Math.log2(Math.max(width, height)))
+      found = owner.texture('picture', {
+        width,
+        height,
+        mipLevels,
+        format: 'rgba8unorm',
+        filter: nearest ? 'nearest' : 'linear',
+        wrapS: wrapS === 33071 ? 'clamp' : 'repeat',
+        wrapT: wrapT === 33071 ? 'clamp' : 'repeat',
+        use: ['read'],
+      })
+      found.write(bytes)
+      let image = value
+      for (let mipLevel = 1; mipLevel < mipLevels; mipLevel++) {
+        image = mip3D(image)
+        found.write(image.bytes, { mipLevel })
+      }
+      lifetime.keep(
+        found,
+        0,
+        (texture) => {
+          texture.destroy()
+          pictures.delete(value)
+        },
+        value,
+      )
+      pictures.set(value, found)
+    }
+    return found
+  }
+  function records(values: Float32Array = zero, refresh = false) {
+    let found = pictures.get(values)
+    const width = Math.min(owner.gpu.limits.maxTextureSize, values.length / 4)
+    const height = Math.ceil(values.length / (width * 4))
+    if (!found) {
+      found = owner.texture('records', { width, height, format: 'rgba32float', filter: 'nearest', use: ['read'] })
+      lifetime.keep(
+        found,
+        0,
+        (texture) => {
+          texture.destroy()
+          pictures.delete(values)
+        },
+        values,
+      )
+      pictures.set(values, found)
+    } else if (!refresh) return found
+    const pixels = new Float32Array(width * height * 4)
+    pixels.set(values)
+    found.write(pixels)
+    return found
+  }
+  function build({ batch, vertices, unlit }: Command) {
+    if (batch) {
+      const geometry = geometryFor(batch.geometry, batch.geometry.program?.pass === 'splat', true)
+      if (physical) {
+        const tint = geometry.getAttribute('tint')
+        for (let i = 0; i < tint.count; i++)
+          tint.setXYZ(i, srgbToLinear(tint.getX(i)), srgbToLinear(tint.getY(i)), srgbToLinear(tint.getZ(i)))
+      }
+      return { geometry }
+    }
+    if (unlit)
+      return {
+        geometry: programGeometry('splat', {
+          centre: Array((vertices.length / 4) * 3).fill(0),
+          tint: Array.from(vertices),
+        }),
+      }
+    const count = vertices.length / 17
+    const column = (offset: number, size: number) =>
+      Array.from({ length: count * size }, (_, i) => vertices[Math.floor(i / size) * 17 + offset + (i % size)]!)
+    const geometry = programGeometry('mesh', {
+      position: column(0, 3),
+      normal: column(3, 3),
+      coordinates: column(9, 2),
+      tint: column(11, 3),
+    })
+    const extra = new Float32Array(count * 8)
+    for (let i = 0; i < count; i++) {
+      const v = vertices.subarray(i * 17, i * 17 + 17)
+      extra.set(v.subarray(6, 9), i * 8)
+      extra.set(physical ? [v[11]!, v[13]!, v[14]!, v[15]!, v[12]!] : [0, v[14]!, v[15]!, v[16]!, 0], i * 8 + 3)
+    }
+    return { geometry, details: records(extra) }
+  }
+  function bind(command: Command): Surface {
+    const { vertices, shader: source, data, batch, cloth, rows, prior } = command
+    let mesh = meshes.get(vertices)
+    if (!mesh || batch?.geometry.live?.dirty) {
+      if (!mesh)
+        lifetime.keep(
+          vertices,
+          0,
+          (key) => {
+            meshes.get(key)?.geometry.dispose()
+            meshes.delete(key)
+          },
+          vertices,
+        )
+      mesh?.geometry.dispose()
+      mesh = build(command)
+      meshes.set(vertices, mesh)
+      if (batch?.geometry.live) batch.geometry.live.dirty = false
+    }
+    const inputs: Record<string, InputValue> = { draw: data, picture: picture(command.image, command.nearest) }
+    if (mesh.details) inputs.details = mesh.details
+    if (rows) {
+      inputs.boneRows = poseUniforms(rows, batch)
+      inputs.priorRows = prior ? poseUniforms(prior) : inputs.boneRows
+      inputs.cloth = records(cloth?.attributes)
+      inputs.offsets = records(cloth?.offsets, !!cloth)
+    }
+    return { geometry: mesh.geometry, source, inputs, id: command.unlit ? 0 : batch ? data[35]! : (vertices[16] ?? 0) }
+  }
+  return {
+    bind,
+    picture,
+    records,
+    destroy() {
+      lifetime.close()
+      meshes.clear()
+      pictures.clear()
+    },
+  }
+}

@@ -1,8 +1,11 @@
 import { filmFromLook } from '../post/grade.ts'
-import type { FramePipeline3D, PlaceLamp3D } from '../../stage/pipeline.ts'
+import type { PlaceLamp3D, LookState } from '../../look-definition/definition.ts'
 import type { TextureSource3D, BuiltScene3D } from '../../index.ts'
-import type { FrameLook3D } from '../../stage/pipeline.ts'
-import { pipeline3D } from '../baked-light/pipeline.ts'
+import type { FrameLook3D } from '../../look/adapter.ts'
+import { physicalNodes, sources } from './nodes.ts'
+import { dynamicResolution3D, resolutionFeedback3D } from '../tiers/scale.ts'
+import { frameClock3D } from '../tiers/time.ts'
+import type { QualityLevel } from '@automataframework/core'
 import { regionLightmaps3D } from '../baked-light/atlas.ts'
 import type { ModernSettings3D } from '../materials/settings.ts'
 
@@ -15,9 +18,21 @@ export type ModernLookOptions3D = Partial<
   film?: Pick<NonNullable<ModernSettings3D['film']>, 'time' | 'manualEV100'>
   palette?: Readonly<Record<string, TextureSource3D>>
 }
-export function modernPipeline3D(initial: ModernLookOptions3D & { film?: ModernSettings3D['film'] } = {}) {
+export function modernState3D(initial: ModernLookOptions3D & { film?: ModernSettings3D['film'] } = {}): LookState & {
+  update(changes: ModernLookOptions3D): Promise<void>
+  frameTime: ReturnType<typeof resolutionFeedback3D>['frameTime']
+} {
   const options: ModernLookOptions3D = {}
-  const { pipeline, settings, rebuild } = pipeline3D(options)
+  const settings: ModernSettings3D = { splatLod: { nearPixels: 120, farPixels: 28, farStride: 5, nearScale: 1.16 } }
+  let version = 0
+  const rebuild = () => version++
+  let active: QualityLevel = 'medium',
+    scale = 1
+  const { frameTime, reset } = resolutionFeedback3D(settings, (tier, factor) => {
+    active = tier
+    scale = factor
+  })
+  let clock: ReturnType<typeof frameClock3D> | undefined
   let scene: BuiltScene3D | null = null
   let revision = 0
 
@@ -76,14 +91,28 @@ export function modernPipeline3D(initial: ModernLookOptions3D & { film?: ModernS
     return Promise.resolve()
   }
   void update(initial)
-  function draw(...args: Parameters<FramePipeline3D['draw']>) {
-    if (options.film) Object.assign((settings.film ??= {}), options.film)
-    pipeline.draw(...args)
-  }
+  const nodes: LookState['nodes'] = (owner, _, passes) => physicalNodes(owner, passes, settings, scene)
   return {
-    ...pipeline,
-    id: 'modern' as const,
-    lighting: 'physical' as const,
+    nodes,
+    sources,
+    frameTime,
+    revision: () => version,
+    activeQuality: () => active,
+    scale: () => scale,
+    activate(level: QualityLevel, webgpu: boolean, now: () => number) {
+      active = webgpu ? level : 'low'
+      scale = 1
+      reset(active, dynamicResolution3D(active, { ...options, passes: settings.passes, webgpu }))
+      clock = frameClock3D(true, { ...options, now: options.now ?? now }, frameTime)
+    },
+    begin() {
+      clock?.begin()
+      if (options.film) Object.assign((settings.film ??= {}), options.film)
+    },
+    end() {
+      clock?.end()
+    },
+
     prepareLights(place: PlaceLamp3D) {
       if (options.points) settings.points = options.points.map(place)
     },
@@ -93,7 +122,5 @@ export function modernPipeline3D(initial: ModernLookOptions3D & { film?: ModernS
     configure,
     prepare,
     update,
-    draw,
-    suppressShake: () => !!look?.lessMotion,
   }
 }

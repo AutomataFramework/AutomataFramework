@@ -105,3 +105,19 @@ export function materialBinder(owner: RenderOwner, sources: readonly ShaderSourc
     return { program: chosen.program, update }
   }
 }
+
+export function materialBinding(material: Material3D, physical: boolean) {
+  const values = new Float32Array(80)
+  const look = physical ? 'modern' : 'vintage'
+  values.set([...baseColour(material, look), physical ? material.metallic : material.opacity], 16)
+  values.set([material.roughness, material.normalStrength, glow(material)], 20)
+  values.set(material.repeat, 25)
+  if (physical) values.set(directionalEnergy3D(material.roughness), 40)
+  return {
+    shader: litSurface,
+    choice: { features: physical ? ['PHYSICAL'] : [] },
+    values,
+    textures: {},
+    solid: material.opacity === 1,
+  }
+}

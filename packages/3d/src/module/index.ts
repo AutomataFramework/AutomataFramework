@@ -1,7 +1,16 @@
 export type { Stage3D } from '../stage/stage.ts'
 export { module3D, render3D, type Render3D, type ModuleOptions3D } from './module.ts'
-export { plainLook3D, type LookDefinition3D } from './adapter.ts'
-export type { FrameDraws3D, FigureDraw3D, CameraView3D } from '../stage/frame.ts'
+export { plainLook3D, type LookDefinition3D, type MaterialBinding3D } from '../look-definition/definition.ts'
+export type { FrameDraws3D, FigureDraw3D, CameraView3D } from '../figure-draw/frame.ts'
 export { placeOf3D, scene3D } from './scene.ts'
 export { changeObject3D } from './subjects.ts'
 export { inspection3D } from './inspect.ts'
+
+export type {
+  RenderNode3D,
+  NodeContext3D,
+  FrameView3D,
+  NodeTrace3D,
+  ScenePass3D,
+  RenderGraph3D,
+} from '../render-graph/types.ts'

@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import { compose3D } from '../../../src/scene.ts'
-import { meshSurface3D, splatSurface3D } from '../../../src/gpu.ts'
-import { animatedCloud3D } from '../../../src/surfaces/splat.ts'
+import { splatSurface3D } from '../../../src/surfaces/splat.ts'
+import { meshSurface3D } from '../../../src/surfaces/mesh.ts'
 import { referenceBackend3D } from '../../lib/reference-backend.ts'
 const origin = { x: 0, y: 0, z: 0 }
 const light = { sunDirection3D: { ...origin, z: 1 }, ambient: 0 }
@@ -109,12 +109,10 @@ test('opaque splats reach Gaussian half maximum, respect the 0.35 NDC cap and cu
 })
 
 test('skinned shaders bound Gaussian half maximum on WebGL2 and WebGPU', () => {
-  const { vertex, fragment, wgsl } = animatedCloud3D
-  for (const shader of [vertex + fragment, wgsl]) {
-    expect(shader).toContain('cap=.35*p.w/1.18')
-    expect(shader).toContain('max(projected,pixel*pixel)')
-    expect(shader).toContain('pigment.a*exp(-0.5*radius)<0.5')
-  }
+  const source = require('node:fs').readFileSync(require.resolve('../../../src/shaders/shared/splat.ts'), 'utf8')
+  expect(source).toContain('0.35 / splatExtent')
+  expect(source).toContain('scaled.max(pixel.mul(pixel))')
+  expect(source).toContain('mul(-0.5).exp()).greaterThanEqual(0.5)')
 })
 
 test('skinned reference splats reach Gaussian half maximum within the 0.35 NDC cap', async () => {

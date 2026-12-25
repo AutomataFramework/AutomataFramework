@@ -1,5 +1,5 @@
 import { clamp, cross3D, dot3D, type Vector3D } from '@automataframework/core'
-import type { Batch3D } from '../../gpu/batch.ts'
+import type { Batch3D } from '../../geometry/batches.ts'
 
 // Recover each model column from clip coordinates, including off-centre lenses.
 export function modelColumn(projection: Float32Array, uniforms: Float32Array, column: number) {
@@ -35,10 +35,3 @@ export function splatLod3D(pixels: number, count: number, lod: SplatLod3D, regio
   const scale = (regional ? 1 : lod.nearScale) * Math.sqrt(1 / keepRatio) * (1 + 0.14 * distance) * density
   return { keepRatio, scale }
 }
-
-export const lightingGLSL = (body: string) => `vec3 lighting(){
- vec3 n=axis/max(length(axis),0.000001);${body}
-}`
-export const lightingWGSL = (body: string) => `fn lighting(world:vec3f,axis:vec3f)->vec3f{
- let n=axis/max(length(axis),0.000001);${body}
-}`

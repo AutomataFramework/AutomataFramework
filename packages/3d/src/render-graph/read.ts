@@ -1,0 +1,26 @@
+import { attachment } from '../geometry/attachment.ts'
+import type { RenderOwner } from '@automataframework/core/render'
+
+// Some looks finish at display resolution. Inspection samples their native grid before display reconstruction.
+export const nativeColour = attachment<RenderOwner, () => Promise<Uint8Array>>()
+
+/** Modern readback includes the final anti-aliasing step. Keep each sample aligned with its depth and label. */
+export async function readPhysical(owner: RenderOwner, quad: import('three/webgpu').QuadMesh) {
+  const { renderer, targets } = owner
+  const { width, height } = targets
+  const screen = targets.get('screen')
+  if (width === screen.description.width && height === screen.description.height) return owner.read(screen)
+  const before = renderer.getRenderTarget()
+  const native = owner.renderTexture('native Modern', { width, height, colour: 'rgba8unorm' })
+  try {
+    try {
+      renderer.setRenderTarget(native.target)
+      quad.render(renderer)
+    } finally {
+      renderer.setRenderTarget(before)
+    }
+    return await owner.read(native.texture)
+  } finally {
+    native.destroy()
+  }
+}

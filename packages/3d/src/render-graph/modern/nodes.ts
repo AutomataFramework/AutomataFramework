@@ -135,7 +135,12 @@ function resolveImage({ add, nodes, settings, view }: Omit<Steps, 'owner'>) {
       after: ['colour-copy'],
       writes: [copy, 'water'],
       build(context) {
-        const overlay = context.scene({ name: 'clear', colour: copy, draws: 'clear' })
+        const overlay = context.scene({
+          name: 'clear',
+          ...(view.transparent && { scene: view.transparent }),
+          colour: copy,
+          draws: 'clear',
+        })
         return { ...shade(context), [copy]: overlay[copy]! }
       },
     }
@@ -197,7 +202,10 @@ function finishFrame({ owner, nodes, settings, view, add }: Steps, image: string
     glow = name
   }
   if (count) nodes[nodes.length - 1] = histogram(owner, nodes[start]!, nodes.at(-1)!, image)
-  targets.add('screen', { format: 'rgba8unorm' })
+  targets.add('screen', {
+    format: 'rgba8unorm',
+    ...(view.dynamic && { size: { width: owner.renderer.domElement.width, height: owner.renderer.domElement.height } }),
+  })
   const present = {
     name: 'present',
     source: antiAliasing === 'fast' ? modernPresent : modernCopy,

@@ -1,3 +1,4 @@
+import { limitExtensions, threeExtensions } from '../../../../tests/lib/three-extensions.ts'
 import { chromium3DLaunchOptions } from '../../../../scripts/chromium-3d.ts'
 import { rearPoses, markLayers } from './rear.ts'
 import { automataBase3D } from '@automataframework/base-3d'
@@ -29,7 +30,7 @@ type Browser = typeof globalThis & {
   }
   __automata3D: Studio
   advance: () => void
-  extensions: string[]
+  askedExtensions: Set<string>
   button: number
 }
 
@@ -106,20 +107,17 @@ async function checkPlacement(page: Page) {
   })
   expect(overlap).toEqual([2, 3])
 }
+function checkExtensions(names: string[], backend: string) {
+  expect(names.filter((name) => !(threeExtensions as readonly string[]).includes(name))).toEqual([])
+  if (backend === 'webgl2') expect(names.length).toBeGreaterThan(0)
+}
 for (const backend of ['webgl2', 'webgpu'])
   test('RST-68 figure controls and inspection on ' + backend, async ({ page }) => {
     test.setTimeout(240000)
+    await limitExtensions(page)
     await page.addInitScript((renderer) => {
       const host = globalThis as Browser
       if (renderer === 'webgl2') Object.defineProperty(navigator, 'gpu', { value: undefined })
-      host.extensions = []
-      const prototype = WebGL2RenderingContext.prototype
-      prototype.getExtension = new Proxy(prototype.getExtension, {
-        apply(target, receiver, args) {
-          host.extensions.push(args[0])
-          return Reflect.apply(target, receiver, args)
-        },
-      })
       host.button = -1
       Object.defineProperty(navigator, 'getGamepads', {
         value: () => [
@@ -314,14 +312,14 @@ for (const backend of ['webgl2', 'webgpu'])
           inspect.stations('watchman')
           return [mesh, close, await render(1, 0)]
         })(),
-        extensions: host.extensions,
+        extensions: [...host.askedExtensions],
       }
     })
     for (const image of frame.authored) expect(image.owners).toContain(2)
     expect(frame.authored[0]!.triangles).toBeGreaterThan(frame.mesh.triangles)
     expect(frame.close.owners).toContain(2)
     expect(frame.close.owners).not.toContain(3)
-    expect(frame.extensions).toEqual([])
+    checkExtensions(frame.extensions, backend)
     expect(frame.views).toEqual(
       ['duo-front', 'duo-angle', 'face-hands', 'compare'].flatMap((station) =>
         ['mesh', 'splat'].map((look) => ({ station, look })),
@@ -342,17 +340,9 @@ for (const backend of ['webgl2', 'webgpu'])
 for (const backend of ['webgl2', 'webgpu']) {
   test(`RST-43 and RST-88 cloth coverage and release in Vintage and Modern on ${backend}`, async ({ page }) => {
     test.setTimeout(240000)
+    await limitExtensions(page)
     await page.addInitScript((renderer) => {
       if (renderer === 'webgl2') Object.defineProperty(navigator, 'gpu', { value: undefined })
-      const host = globalThis as Browser
-      host.extensions = []
-      const original = WebGL2RenderingContext.prototype.getExtension
-      WebGL2RenderingContext.prototype.getExtension = new Proxy(original, {
-        apply(target, receiver, args) {
-          host.extensions.push(args[0])
-          return Reflect.apply(target, receiver, args)
-        },
-      })
     }, backend)
     async function prepare() {
       await start(page)
@@ -509,7 +499,7 @@ for (const backend of ['webgl2', 'webgpu']) {
         plain,
         live,
         released: stage.gpuBytes3D(),
-        extensions: host.extensions,
+        extensions: [...host.askedExtensions],
         movement: [
           mesh.colour.some((v, i) => v !== next.colour[i]),
           splat.colour.some((v, i) => v !== later.colour[i]),
@@ -517,7 +507,7 @@ for (const backend of ['webgl2', 'webgpu']) {
       }
     })
     expect(result.name).toBe(backend)
-    expect(result.extensions).toEqual([])
+    checkExtensions(result.extensions, backend)
     expect(result.live).toBeGreaterThan(0)
     expect(result.released).toBe(0)
     expect(result.cloth).toEqual(Array.from({ length: 2 }, () => ({ parity: true, movement: true })))
@@ -554,14 +544,14 @@ for (const backend of ['webgl2', 'webgpu']) {
         owners: [...new Set(first.owner)],
         still: first.colour.every((v, i) => v === second.colour[i]),
         bytes: stage.gpuBytes3D(),
-        extensions: host.extensions,
+        extensions: [...host.askedExtensions],
       }
     })
     expect(loaded.size).toBe(2)
     expect(old.owners).toEqual(expect.arrayContaining([2, 3]))
     expect(old.still).toBe(true)
     expect(old.bytes).toBe(0)
-    expect(old.extensions).toEqual([])
+    checkExtensions(old.extensions, backend)
   })
 }
 

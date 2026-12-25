@@ -1,3 +1,4 @@
+import { recordPageExtensions } from '../../../../../tests/lib/three-extensions.ts'
 import { fixtureStage } from '../../lib/stage.ts'
 import { allocation } from './allocation.ts'
 import { createSimulationHost, newState, hashState } from '@automataframework/core'
@@ -7,11 +8,7 @@ import { referenceLook } from '../../lib/reference-looks.ts'
 import { game, owners } from './scene.ts'
 
 async function exercise() {
-  let extensions = 0
-  WebGL2RenderingContext.prototype.getExtension = () => {
-    extensions++
-    throw new Error('Unexpected extension')
-  }
+  recordPageExtensions()
   const native = await allocation()
   const own = createSimulationHost()
   const order: string[] = []
@@ -65,7 +62,17 @@ async function exercise() {
   stage.look('automata')
   const restored = await draw(false)
   stage.release()
-  return { native, extensions, initial, plain, restored, pending, order, hash, backend: stage.rendererName() }
+  return {
+    native,
+    extensions: [...(Reflect.get(window, 'askedExtensions') as Set<string>)],
+    initial,
+    plain,
+    restored,
+    pending,
+    order,
+    hash,
+    backend: stage.rendererName(),
+  }
 }
 Object.assign(window, { exercise })
 export type Exercise = typeof exercise

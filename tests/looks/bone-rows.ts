@@ -1,12 +1,8 @@
 import { withOwner, type Api } from '../../packages/core/tests/lib/shader-fixture.ts'
 import { referenceBackend3D } from '../../packages/3d/tests/lib/reference-backend.ts'
 import { figurePass } from '../../packages/3d/tests/lib/figure-pass.ts'
-import { shaderPipeline3D } from '../../packages/3d/src/stage/pipeline.ts'
-import { plainLook3D } from '../../packages/3d/src/look/plain.ts'
-import { vintageCorePipeline3D } from '../../packages/3d/src/vintage/look/pipeline.ts'
-import { modernPipeline3D as modernLook3D } from '../../packages/3d/src/modern/look/look.ts'
 import { boneRows3D } from '../../packages/3d/src/index.ts'
-import { openBackend3D, splatSurface3D } from '../../packages/3d/src/gpu.ts'
+import { splatSurface3D } from '../../packages/3d/src/surfaces/splat.ts'
 import { compose3D, readGlb3D, readRig3D, readSkin3D, remapJoints3D } from '../../packages/3d/src/scene.ts'
 
 import type { Result } from '../../packages/core/src/index.ts'
@@ -20,7 +16,6 @@ const width = 720,
 const origin = { x: 0, y: 0, z: 0 }
 const identity = compose3D(origin)
 const shot = { position3D: { ...origin, z: 2 }, target3D: origin }
-const hooks = { postSolid() {}, beforePresent() {} }
 
 function centre(index: number) {
   return { x: (index % 72) * 10 + 5, y: Math.floor(index / 72) * 10 + 5 }
@@ -117,53 +112,5 @@ function shared(api: Api, bytes: string) {
   })
 }
 
-async function exercise(look: string, bytes: string) {
-  WebGL2RenderingContext.prototype.getExtension = () => {
-    throw Error('Unexpected extension')
-  }
-  const backend = await openBackend3D(document.createElement('canvas'))
-  const native = backend.native()
-  let uploads = 0
-  function countRows<Write extends (...values: never[]) => void>(write: Write) {
-    return new Proxy(write, {
-      apply(target, receiver, args) {
-        if (args[2] instanceof Float32Array && (args[2].length === 128 * 12 || args[2].length === 87 * 12)) uploads++
-        return Reflect.apply(target, receiver, args)
-      },
-    })
-  }
-  if (native.kind === 'webgpu') {
-    native.device.pushErrorScope('validation')
-    const { queue } = native.device
-    queue.writeBuffer = countRows(queue.writeBuffer)
-  } else native.gl.bufferSubData = countRows(native.gl.bufferSubData)
-  const pipeline =
-    look === 'modern'
-      ? modernLook3D({ film: { jitter: false } })
-      : look === 'vintage'
-        ? vintageCorePipeline3D()
-        : shaderPipeline3D(plainLook3D)
-  pipeline.open(backend, null, 2)
-  pipeline.resize(width, height)
-  const surface = splatSurface3D(backend)
-  async function draw(total: number) {
-    const { solid, count } = probes(surface, total, bytes)
-    pipeline.draw({ solid, faded: [], projection: identity }, shot, hooks)
-    const { owner } = await pipeline.targets().read()
-    return measure(owner, { look, count, total })
-  }
-  let full, original
-  try {
-    full = await draw(128)
-    original = await draw(87)
-    const error = native.kind === 'webgpu' ? (await native.device.popErrorScope())?.message : native.gl.getError()
-    if (error) throw Error(String(error))
-  } finally {
-    pipeline.close()
-    backend.release()
-  }
-  return { backend: backend.name, full, original, uploads, remaining: backend.gpuBytes() }
-}
-Object.assign(window, { exerciseBoneRows: exercise, sharedBoneRows: shared })
-export type Exercise = typeof exercise
+Object.assign(window, { sharedBoneRows: shared })
 export type Shared = typeof shared

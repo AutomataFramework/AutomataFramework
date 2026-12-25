@@ -1,35 +1,23 @@
 import { fixtureStage } from '../../lib/stage.ts'
-import { plainLook3D } from '../../../src/look/plain.ts'
+import { plainLook3D } from '../../../src/look-definition/definition.ts'
+import { compareLooks } from '../shaders/shaders-page.ts'
 import { type FixtureStage as Stage3D } from '../../lib/stage.ts'
 import { fixtureRenderer } from '../../lib/renderer.ts'
 import { createSimulationHost, newState } from '@automataframework/core'
-import { light3D, drawBox3D, automataLook3D } from '../../../src/index.ts'
-import { openBackend3D } from '../../../src/gpu.ts'
-import { program3D } from '../../../src/look/look.ts'
+import { light3D, drawBox3D } from '../../../src/index.ts'
 import { mixed, scene } from '../splat-surface/fixture.ts'
 import { samples } from '../../lib/reference-looks.ts'
 
 async function compare() {
-  const backend = await openBackend3D(document.createElement('canvas'))
-  const source = samples()
-  backend.writeTargets(source)
-  const targets = await backend.readTargets()
-  const frame = { near: 1, far: 10, width: source.width, height: source.height }
-
-  async function check(look: typeof plainLook3D) {
-    backend.drawLook(backend.createProgram(program3D(look)), { ...frame, values: look.uniforms?.(frame) })
-    return Array.from(await backend.readFrame())
-  }
-  const frames = [await check(plainLook3D), await check(automataLook3D)]
-  backend.release()
-  return { frames, depth: [...targets.depth], owner: [...targets.owner], colour: [...targets.colour] }
+  const { plain, automata, ...targets } = await compareLooks(navigator.gpu ? 'webgpu' : 'webgl2', samples(), 1, 10)
+  return { frames: [plain, automata], ...targets }
 }
 let stage: Stage3D | undefined
 async function render(name: string | undefined, front: boolean, width: number, height: number, matching = false) {
   stage?.release()
   const own = createSimulationHost()
   const manifest = { ...mixed('splat'), ...(name ? { look3D: name } : {}) }
-  const open = fixtureStage({ looks: [{ ...plainLook3D, name: 'test-look' }] }, own)
+  const open = fixtureStage({ looks: [plainLook3D('test-look')] }, own)
   stage = await open({
     manifest,
     parent: document.body,

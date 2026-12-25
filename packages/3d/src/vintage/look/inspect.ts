@@ -1,4 +1,3 @@
-import type { FramePipeline3D } from '../../stage/pipeline.ts'
 import {
   createSimulationHost,
   newState,
@@ -10,10 +9,11 @@ import {
   type GameDefinition,
   type OpenStage,
 } from '@automataframework/core'
-import { defineLook3D } from '../../module/adapter.ts'
-import { module3D, render3D, type BuiltScene3D, type GraphicsBackend3D } from '../../index.ts'
+import { defineLook3D } from '../../look-definition/definition.ts'
+import { module3D, render3D, type BuiltScene3D } from '../../index.ts'
 import { vintageDefaults3D, type VintageSettings3D } from '../settings/settings.ts'
-import { pipeline3D } from './pipeline.ts'
+import { vintageNodes } from './nodes.ts'
+import { lookPresets3D } from '../../look/appearance-settings.ts'
 
 type Station = { station: string; settings: Partial<VintageSettings3D> }
 export function vintageInspection3D<State>(
@@ -26,33 +26,22 @@ export function vintageInspection3D<State>(
   const settings = { ...vintageDefaults3D }
   const counts = { triangles: 0, drawCalls: 0 }
   const camera = { near: 0.1, far: 400 }
-  let backend: GraphicsBackend3D
-  const pipeline = pipeline3D(settings, counts)
-  const look: FramePipeline3D = {
-    ...pipeline,
-    name: 'inspection',
-    resize() {},
-    open(graphics, built, tier) {
-      backend = graphics
-      pipeline.open(graphics, built, tier)
-      pipeline.resize(640, 360)
+  const look = defineLook3D('inspection', lookPresets3D.vintage, scene, async () => ({
+    nodes: (owner) => vintageNodes(owner, settings, scene),
+    observe({ camera: shot }) {
+      camera.near = shot.near
+      camera.far = shot.far
     },
-    draw(frame, shot, hooks) {
-      camera.near = shot.near ?? 0.1
-      camera.far = shot.far ?? 400
-      pipeline.draw(frame, shot, hooks)
-    },
-  }
+  }))
   async function open() {
     const own = createSimulationHost()
     const size: [number, number] = [640, 360]
     const manifest = { ...options.manifest, look3D: look.name, size, grows: 'both' as const }
-    const inspection = defineLook3D('inspection', { scene, open: async () => look })
     const definition = game(false)
     let prepare: PrepareSystem<State>
     const source: GameDefinition<State> = {
       ...definition,
-      modules: [module3D({ looks: [inspection] })],
+      modules: [module3D({ looks: [look] })],
       systems: { onPrepare: [(view, renderer) => prepare(view, renderer)] },
     }
     const { plan } = await engineFor(source).build({ content: null })
@@ -75,7 +64,7 @@ export function vintageInspection3D<State>(
   }
   let session: Awaited<ReturnType<typeof open>> | undefined
   return {
-    stations: () => views.map(({ station }) => ({ station, look: pipeline.name })),
+    stations: () => views.map(({ station }) => ({ station, look: 'vintage' })),
     async render(request: { station: string; offset: number; layers: boolean }) {
       const view = views.find(({ station }) => station === request.station)
       if (!view) throw RangeError('Unknown Vintage station.')
@@ -87,6 +76,10 @@ export function vintageInspection3D<State>(
       const background = request.layers ? (await stage.readTargets3D()).colour : undefined
       draw(false, view.station)
       const { width, height, colour: pixels, owner: ownerIds, depth } = await stage.readTargets3D()
+      for (const row of stage.trace3D().filter((entry) => entry.node === 'forward')) {
+        counts.drawCalls = row.draws
+        counts.triangles = row.triangles
+      }
       const image = { width, height, pixels }
       if (!background) return image
       const owners = Array.from({ length: 65536 }, (_, id) => (id === subject ? 'figure' : id ? 'owner-' + id : 'sky'))
@@ -101,8 +94,9 @@ export function vintageInspection3D<State>(
     },
     release() {
       session?.renderer.destroy()
+      const bytes = session?.stage.gpuBytes3D() ?? 0
       session = undefined
-      return backend?.gpuBytes() ?? 0
+      return bytes
     },
   }
 }

@@ -9,7 +9,7 @@ import { withOwner, type Api } from '../../../../core/tests/lib/shader-fixture.t
 import { boneRows3D, camera3D, drawBox3D, drawModel3D } from '../../../src/index.ts'
 import { compose3D, projection3D } from '../../../src/scene.ts'
 import { drawing3D } from '../../../src/draw/draw.ts'
-import { meshSurface3D } from '../../../src/gpu.ts'
+import { meshSurface3D } from '../../../src/surfaces/mesh.ts'
 import { attributes3D } from '../../../src/surfaces/skin.ts'
 import { fixtureRenderer } from '../../lib/renderer.ts'
 import { rasterBackend3D } from '../../lib/reference-backend.ts'

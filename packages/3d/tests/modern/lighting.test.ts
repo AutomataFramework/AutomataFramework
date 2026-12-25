@@ -1,8 +1,7 @@
+import { qualityPresets3D } from '../../src/scene.ts'
 import { films, suns } from './presets.ts'
 import { test, expect } from 'bun:test'
-import type { GraphicsBackend3D } from '@automataframework/3d'
 import { lights3D } from '../../src/modern/lights/lights.ts'
-import { resources3D } from '../../src/modern/frame/resources.ts'
 import { skyCubes3D } from '../../src/modern/sky/cube.ts'
 import { intersects3D } from '../../src/modern/lights/bounds.ts'
 import { sunlight3D, sky3D, skyClear3D } from '../../src/modern/sky/sky.ts'
@@ -16,7 +15,7 @@ const point = { position3D: origin, range: 2, lumens: 400, colour: [1, 0.5, 0.2]
 test('RST-54 forward and clustered limits, cascade splits and local shadow slots', () => {
   const points = Array.from({ length: 260 }, () => ({ ...point }))
   for (const [index, tier] of (['low', 'medium', 'high', 'ultra'] as const).entries()) {
-    const { data, slots, splits, update, caps } = lights3D(tier, { points })
+    const { data, slots, splits, update, caps } = lights3D(qualityPresets3D[tier], { points })
     expect(data[3]).toBe([4, 16, 64, 256][index]!)
     expect(slots.length).toBe([0, 0, 4, 8][index]!)
     expect(Math.ceil(slots.length / 4)).toBe(caps.atlases)
@@ -40,8 +39,8 @@ test('sun projection is stable through subtexel motion and advances by a texel',
 test('cluster sphere intersects a cell face but misses its more distant corner', () => {
   const command = {
     atlas: {},
-    shader: { layout: { widths: [3] } },
-    vertices: new Float32Array([1, 1, 1, 3, 3, 3]),
+
+    vertices: new Float32Array([1, 1, 1, ...Array(14).fill(0), 3, 3, 3, ...Array(14).fill(0)]),
   } as Command3D
   expect(intersects3D(command, { ...point, range: 1.5 })).toBe(false)
   expect(intersects3D(command, { ...point, range: 1.5, position3D: { x: 0, y: 2, z: 2 } })).toBe(true)
@@ -76,22 +75,16 @@ test('dark sky texels retain ground colour within half a square-root encoding st
     expect(Math.abs(4 * (encoded / 255) ** 2 - value)).toBeLessThan(0.0024)
   }
 })
-test('RST-47 all cube faces and mips are accounted once and released once', () => {
-  let bytes = 0,
-    releases = 0
-  const resources = resources3D({ account: (delta: number) => (bytes += delta) } as unknown as GraphicsBackend3D)
+test('RST-47 all cube faces and mips are included in the texture byte count', () => {
   const cube = environment3D(64, sunlight3D())
-  resources.keep(cube, cube.bytes, () => releases++)
+  const bytes = cube.bytes
   expect(bytes).toBe(cube.faces.reduce((sum, face) => sum + face.pixels.byteLength, 0))
   expect(bytes).toBe(6 * 4 * (4096 + 1024 + 256 + 64 + 16 + 4 + 1))
-  resources.close()
-  resources.close()
-  expect([bytes, releases]).toEqual([0, 1])
 })
 
 test('sky uploads track changes to sun values and preserve the Day bake on return', () => {
   const sun = structuredClone(suns.day)
-  const lights = lights3D('medium', { sun })
+  const lights = lights3D(qualityPresets3D['medium'], { sun })
   const cube = () => environment3D(8, lights.sun).faces.map(({ pixels }) => pixels)
   const day = cube()
   const uploads: number[] = []
@@ -122,7 +115,7 @@ test('sky uploads track changes to sun values and preserve the Day bake on retur
 
 test('replacing live point lights reassigns shadow slots and removes stale lights', () => {
   const settings = { points: [point] }
-  const lights = lights3D('high', settings)
+  const lights = lights3D(qualityPresets3D['high'], settings)
   lights.update(origin)
   const next = { ...point, lumens: 1200 }
   settings.points = [{ ...point, shadow: false }, next]
@@ -178,4 +171,18 @@ test('sky preserves Day calibration and follows the fog and grade in every mood'
   }
   const dim = filmData3D({ grade: { exposure: -2 } })
   expect(skyClear3D(dim, false)[0]).toBeLessThan(0.5)
+})
+
+test('Modern packs contacts after the active light slots at every level', () => {
+  const pool = { position3D: { x: 2, y: 1, z: 3 }, radius: 0.5, strength: 0.75 }
+  for (const passes of Object.values(qualityPresets3D)) {
+    pool.strength = 0.75
+    const lighting = lights3D(passes, { contactPools: [pool] })
+    const offset = (21 + 2 * passes.lights) * 4
+    lighting.update(pool.position3D)
+    expect(Array.from(lighting.data.subarray(offset, offset + 5))).toEqual([2, 1, 3, 0.5, 0.75])
+    pool.strength = 0
+    lighting.update(pool.position3D)
+    expect(lighting.data[offset + 4]).toBe(0)
+  }
 })

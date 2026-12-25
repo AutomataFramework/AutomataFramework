@@ -104,6 +104,7 @@ export function environment3D(meshes: readonly BuiltMesh3D[], settings: VintageS
         immutable: !settings.doors,
         offsets: new Float32Array(Math.ceil(size / (4 * width)) * 4 * width),
       })
+      own3D(lifetime, texture.offsets)
       texture.offsets.set(data)
     }
     if (settings.doors) texture.immutable = false

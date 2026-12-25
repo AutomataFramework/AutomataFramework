@@ -1,15 +1,15 @@
 import { regionBytes3D } from '../draw/figure.ts'
 import { figureLayer3D } from '../draw/layers.ts'
 import type { SimulationHost } from '@automataframework/core'
-import type { Geometry3D } from '../gpu/backend.ts'
-import type { GraphicsBackend3D } from '../gpu/index.ts'
+import type { Geometry3D } from '../geometry/batches.ts'
+import type { BatchStore3D } from '../geometry/batches.ts'
 import { own3D, dispose3D, replaceable3D, type Lifetime3D } from '../geometry/lifetime.ts'
 import { attributes3D } from '../surfaces/skin.ts'
 import { meshVertices3D, animatedMesh3D } from '../surfaces/mesh.ts'
 import { cloudVertices3D, animatedCloud3D } from '../surfaces/splat.ts'
 import { registry3D } from './api.ts'
 export type PreparedFigure3D = { parts: Geometry3D[]; order: number[]; layerMask: number; lifetime?: Lifetime3D }
-export function liveFigures3D(own: SimulationHost, backend: GraphicsBackend3D, draws: Map<string, PreparedFigure3D>) {
+export function liveFigures3D(own: SimulationHost, backend: BatchStore3D, draws: Map<string, PreparedFigure3D>) {
   const registry = registry3D(own)
   registry.prepare = (id, inputs, count) => {
     if (draws.has(id)) throw Error(`Figure "${id}" already exists.`)

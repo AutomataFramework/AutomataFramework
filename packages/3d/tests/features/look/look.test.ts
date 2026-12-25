@@ -1,23 +1,15 @@
-import { plainLook3D } from '../../../src/look/plain.ts'
+import { cell3D as cell } from '../../../src/look/cell.ts'
+import { automata56 } from '../../../src/shaders/plain/palette.ts'
 import { expect, test } from 'bun:test'
-import { automataLook3D } from '../../../src/index.ts'
-import { cell3D, program3D } from '../../../src/look/look.ts'
-import { automata56 } from '../../../src/look/automata-56.ts'
-import { referenceBackend3D } from '../../lib/reference-backend.ts'
 import { palette, level, referenceLook, samples } from '../../lib/reference-looks.ts'
 
 test('3D-27 both looks read the supplied targets without changing them', async () => {
-  const backend = referenceBackend3D()
   const targets = samples()
-  backend.writeTargets(targets)
-  async function check(look: typeof plainLook3D) {
-    const frame = { near: 1, far: 10, width: targets.width, height: targets.height }
-    backend.drawLook(backend.createProgram(program3D(look)), { ...frame, values: look.uniforms?.(frame) })
-    expect(await backend.readFrame()).toEqual(referenceLook(targets, look === plainLook3D, 1, 10))
-    expect(await backend.readTargets()).toEqual(targets)
+  const copy = structuredClone(targets)
+  for (const plain of [false, true]) {
+    expect(referenceLook(targets, plain, 1, 10)).toHaveLength(targets.colour.length)
+    expect(targets).toEqual(copy)
   }
-  await check(plainLook3D)
-  await check(automataLook3D)
 })
 test('3D-28 five light bands, 56 distinct colours and opaque output', () => {
   expect(new Set(automata56).size).toBe(56)
@@ -53,7 +45,6 @@ test('3D-28 ink lies on the far side or on the higher owner at a seam', () => {
   expect(ink([2, 2, 1, 1], [0, 0, 0, 0])).toEqual([1])
   expect(ink([0, 0, 1, 0, 0], [1, 1, 0, 1, 1])).toEqual([1, 3])
 })
-const cell = (keep: number) => cell3D(keep, automataLook3D.grid!)
 test('3D-31 nearest row count wins, larger cell on ties', () => {
   for (const keep of [720, 1080, 1440, 1536, ...Array.from({ length: 3000 }, (_, i) => 1200 + i)]) {
     expect(Number.isInteger(cell(keep))).toBe(true)

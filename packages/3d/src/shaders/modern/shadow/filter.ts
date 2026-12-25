@@ -13,6 +13,7 @@ import {
   mix,
   smoothstep,
   textureLoad,
+  textureSize,
   vec2,
   vec4,
 } from 'three/tsl'
@@ -24,7 +25,7 @@ import { imageAt } from '../frame/frame.ts'
 export const shadowInputs: readonly ShaderInput[] = [
   { name: 'lights', type: 'vec4', length: 21 + 2 * 256 + 32 },
   { name: 'shadows', type: 'depth' },
-]
+] as const
 export const shadowData = (input: ShaderContext['input']) => ({
   lights: rows(input, 'lights'),
   shadows: imageAt(input, 'shadows'),
@@ -32,15 +33,17 @@ export const shadowData = (input: ShaderContext['input']) => ({
 export type ShadowData = ReturnType<typeof shadowData>
 type Index = Node<'int'>
 
-// Stack the depth layers vertically. Filter comparison results, never the depths themselves.
+// Keep taps inside one tile. Filter comparison results, never the depths themselves.
 function comparison(shadows: TextureNode, size: Scalar, layer: Index, uv: Pair, reference: Scalar) {
+  const columns = int(float(textureSize(shadows).x).div(size).max(1))
+  const origin = vec2(float(layer.mod(columns)), float(layer.div(columns))).mul(size)
   const texel = uv.mul(size).sub(0.5)
   const at = (x: number, y: number) => {
     const place = texel
       .floor()
       .add(vec2(x, y))
       .clamp(vec2(0), vec2(size.sub(1)))
-    const pixel = ivec2(place.add(vec2(0, float(layer).mul(size))))
+    const pixel = ivec2(place.add(origin))
     return textureLoad(shadows, pixel).r.greaterThanEqual(reference).select(float(1), float(0))
   }
   const weight = texel.fract()

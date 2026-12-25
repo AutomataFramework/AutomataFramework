@@ -1,6 +1,6 @@
 import { WebGLCoordinateSystem } from 'three/webgpu'
 import { programGeometry } from '@automataframework/core/render'
-import type { Batch3D } from '../../gpu/batch.ts'
+import type { Batch3D } from '../../geometry/batches.ts'
 
 function columns(data: Float32Array | Uint32Array, stride: number) {
   return (offset: number, size: number) =>

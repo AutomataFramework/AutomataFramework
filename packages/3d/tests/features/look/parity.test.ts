@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { contentValue, writeContent, type QualityLevel } from '@automataframework/core'
 import { lookPresets3D, look3D, atmospherePresets3D, atmosphere3D, qualityPresets3D } from '../../../src/scene.ts'
-import { adaptLook3D } from '../../../src/stage/adapter.ts'
+import { adaptLook3D } from '../../../src/look/adapter.ts'
 import { adapter3D } from '../../../src/vintage/settings/adapter.ts'
 import { air3D, emission3D } from '../../../src/vintage/light/atmosphere.ts'
 import { lighting3D } from '../../../src/vintage/light/sun.ts'
@@ -90,14 +90,14 @@ function verifyGraph(passes: typeof qualityPresets3D.low, level: QualityLevel, b
   const old = modernTiers3D[level]
   const targets = new Map<string, { format: string; size?: { width: number; height: number }; scale?: number }>()
   const owner = {
-    gpu: { api: 'webgpu' },
+    gpu: { api: 'webgpu', limits: { maxTextureSize: 16384 } },
     buffer: () => ({ destroy() {} }),
     targets: {
       add: targets.set.bind(targets),
       get: () => ({ description: { width: 320, height: 180 } }),
     },
   } as unknown as RenderOwner
-  const lights = new Float32Array(lights3D(level, {}).data.length)
+  const lights = new Float32Array(lights3D(qualityPresets3D[level], {}).data.length)
   const nodes = modernNodes(owner, passes, {
     lights,
     film: new Float32Array(64),
@@ -118,7 +118,7 @@ function verifyGraph(passes: typeof qualityPresets3D.low, level: QualityLevel, b
     ...steps('bloom-up', bloom).toReversed(),
     old.hdr ? 'composite' : 'present',
   ])
-  expect(lights.slice(7, 15)).toEqual(lights3D(level, {}).data.slice(7, 15))
+  expect(lights.slice(7, 15)).toEqual(lights3D(qualityPresets3D[level], {}).data.slice(7, 15))
   expect(targets.get('shadows')?.size).toEqual({
     width: old.shadowSize,
     height: old.shadowSize * (old.cascades + local),
@@ -141,4 +141,9 @@ test('the active pass controls the dynamic floor, jitter and metering', () => {
   const film = filmFromLook(adaptLook3D(look, 'high', false))
   expect(film.jitter).toBe(false)
   expect(film.manualEV100).toBeDefined()
+})
+
+import { shadowAtlas } from '../../../src/render-graph/modern/lighting.ts'
+test('Ultra keeps every shadow tile at full resolution on an 8192 pixel device', () => {
+  expect(shadowAtlas(2048, 5, 8192)).toEqual({ columns: 2, size: { width: 4096, height: 6144 } })
 })

@@ -5,7 +5,7 @@ export function own3D<Value extends object>(owner: Lifetime3D | undefined, value
   if (owner) Object.defineProperty(value, owners, { value: owner, configurable: true })
   return value
 }
-export const lifetime3D = (value: object) => (value as { [owners]?: Lifetime3D })[owners]
+const lifetime3D = (value: object) => (value as { [owners]?: Lifetime3D })[owners]
 export function derived3D<Value extends object>(source: object, value: Value) {
   return own3D((source as { [owners]?: Lifetime3D })[owners], value)
 }

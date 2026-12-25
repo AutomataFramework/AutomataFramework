@@ -1,4 +1,4 @@
-import type { Geometry3D } from '../gpu/backend.ts'
+import type { Geometry3D } from '../geometry/batches.ts'
 import type { Rig3D } from '../rig/rig.ts'
 import { z } from 'zod'
 const number = z.number()

@@ -37,3 +37,8 @@ export type ShaderResult<ShaderNode> = {
   /** Left out, the depth of the triangle. */
   readonly depth?: ShaderNode
 }
+
+/** Loading core/render supplies the concrete GPU types. Simulation-only programs need no GPU declarations. */
+export interface RenderTypes {
+  choice: ShaderChoice
+}

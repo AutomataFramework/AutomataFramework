@@ -3,18 +3,27 @@ import type { Vector3D } from '@automataframework/core'
 import type { ModernSettings3D } from '../materials/settings.ts'
 import { sunlight3D } from '../sky/sky.ts'
 import { cascade3D } from './matrices.ts'
-import { modernTiers3D } from '../tiers/table.ts'
-import type { ModernTier3D } from '../frame/graph.ts'
-export function lights3D(tier: ModernTier3D, settings: Partial<ModernSettings3D>) {
-  const caps = { ...modernTiers3D[tier] }
-  if (settings.passes) caps.cascades = settings.passes[tier].shadowCascades
-  if (typeof settings.shadowCascades === 'number') caps.cascades = Math.min(caps.cascades, settings.shadowCascades)
+import type { PassSettings3D } from '../../appearance/types.ts'
+export function lights3D(passes: PassSettings3D, settings: Partial<ModernSettings3D>) {
+  const caps = {
+    ...passes,
+    contactShadows: true,
+    atlases: Math.ceil(passes.localShadows / 4),
+    cascades: Math.min(
+      passes.shadowCascades,
+      typeof settings.shadowCascades === 'number' ? settings.shadowCascades : 4,
+    ),
+    cubeSize: passes.skyCubeSize,
+    pcf: passes.shadowTaps,
+  }
   const snapshot = () => settings.sun && { ...settings.sun, direction: { ...settings.sun.direction } }
   let previous = snapshot()
   const sun = sunlight3D(previous)
   const slots: NonNullable<ModernSettings3D['points']> = []
-  const splits = Array.from({ length: caps.cascades }, (_, i) => (tier === 'low' ? 16 : 8) * 2 ** i)
-  const data = new Float32Array((21 + contactVectors + 2 * caps.lights) * 4)
+  const splits = Array.from({ length: caps.cascades }, (_, i) => passes.shadowReach * 2 ** i)
+  const data = new Float32Array((21 + contactVectors + 2 * 256) * 4)
+  // The shader indexes contacts after the configured light slots, even when fewer lamps are visible.
+  const withContacts = data.subarray(0, (21 + 2 * passes.lights + contactVectors) * 4)
   function writeSun() {
     data.set([sun.x, sun.y, sun.z, 0, ...sun.colour.map((c) => c * sun.power)])
     data[83] = sun.ambient
@@ -48,7 +57,7 @@ export function lights3D(tier: ModernTier3D, settings: Partial<ModernSettings3D>
       uploadSky?.(sun)
     }
     const points = bindPoints()
-    packContacts(data, settings.contactPools)
+    packContacts(withContacts, settings.contactPools)
     data.set([eye.x, eye.y, eye.z], 80)
     for (let i = 0; i < data[3]!; i++) {
       const point = points[i]!

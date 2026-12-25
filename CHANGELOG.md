@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### A-24d · Move 3D rendering onto three
+
+- Supply a `LookDefinition3D` with a starting look, render nodes and a material binding. Add passes with `module3D({ nodes })`. The former GPU and frame pipeline interfaces have been removed.
+- Plain, Vintage and Modern now share a render owner. Their new picture records are provisional pending visual approval.
+
+<!-- Public API: 7ad45eb5aab73674b9587c0d228d18d7173749f54bb9a6e6ecfaa8863ec3aa6b -->
+
 ### A-24a · Looks and atmosphere as files
 
 - Choose a `look3D` file by id. Replace `mood` with an `atmosphere3D` id such as `day` or `vintage-day`. The upgrade chooses the id for the lighting set. If no renderer supports the requested lighting, the first look draws the file.

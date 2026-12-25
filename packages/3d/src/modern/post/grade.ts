@@ -1,4 +1,4 @@
-import type { FrameLook3D } from '../../stage/pipeline.ts'
+import type { FrameLook3D } from '../../look/adapter.ts'
 import type { GradeSettings } from '@automataframework/core'
 import { atmospherePresets3D, gradeData3D, type Atmosphere3D } from '../../scene.ts'
 import { referenceEV3D } from './meter.ts'

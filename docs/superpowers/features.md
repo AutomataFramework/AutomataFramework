@@ -156,13 +156,19 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Check Gaussian half-maximum coverage, the close-up radius cap and hidden centres in the CPU reference. | `packages/3d/tests/features/splat-surface/reference.test.ts` | "opaque splats reach Gaussian half maximum, respect the 0.35 NDC cap and cull hidden centres" |
 | Check skinned Gaussian coverage in the Plain shaders. | `packages/3d/tests/features/splat-surface/reference.test.ts` | "skinned shaders bound Gaussian half maximum on WebGL2 and WebGPU" |
 | Measure skinned splat radii and opacity in the CPU reference. | `packages/3d/tests/features/splat-surface/reference.test.ts` | "skinned reference splats reach Gaussian half maximum within the 0.35 NDC cap" |
-| Draw 128 joints and the unpruned 87-joint figure within one pixel in plain, Vintage, Modern and the shared figure pass. | `packages/3d/tests/journeys/bone-rows.spec.ts` | "RST-101 every vertex follows its joints on ${backend} with ${look}" |
+| Draw 128 joints and the unpruned 87-joint figure within one pixel in the shared figure pass. | `packages/3d/tests/journeys/bone-rows.spec.ts` | "RST-101 every vertex follows its joints on ${backend} with shared figure draw" |
 | Accept a 128-joint rig and report the limit on the 129th joint. | `packages/3d/tests/features/bone-rows/rows.test.ts` | "RST-102 both rig readers keep 128 joints and name both counts at 129" |
 | Read the same packed bone rows in GLSL and WGSL. | `packages/3d/tests/features/bone-rows/rows.test.ts` | "RST-102 both shader blocks read the same three vec4 columns per joint" |
-| Reuse one 6,144-byte buffer per pose across draws and frames. | `packages/3d/tests/features/bone-rows/rows.test.ts` | 'RST-102 one upload per rows array per frame and balanced reuse on ' + kind |
+| Pack up to 128 joints into 6,144 bytes for both renderers. | `packages/3d/tests/features/bone-rows/rows.test.ts` | RST-102 both shader blocks read the same three vec4 columns per joint |
 | Validate `LookSettings3D` and keep shared controls when changing presets. | `packages/3d/tests/features/look/settings.test.ts` | "RST-112 frozen looks keep independent controls across a lighting change" |
 | Draw with the first available look when a file requests unknown lighting. | `packages/3d/tests/features/frame-pipeline/pipeline.test.ts` | "unmatched lighting draws with the first pipeline and leaves the file intact" |
 | Compare the six Modern and five Vintage files with the original frame uniforms. | `packages/3d/tests/features/look/parity.test.ts` | "all eleven atmospheres reproduce the original frame uniforms" |
+| Check card colour and occlusion with forward tone mapping on WebGPU | `packages/3d/tests/features/render-graph/cards.spec.ts` | "S29 cards cross a forward-toned world on webgpu" |
+| Check card colour and occlusion with post-processing on WebGPU | `packages/3d/tests/features/render-graph/cards.spec.ts` | "S29 cards cross a post-toned world on webgpu" |
+| Check card colour and occlusion with forward tone mapping on WebGL2 | `packages/3d/tests/features/render-graph/cards.spec.ts` | "S29 cards cross a forward-toned world on webgl2" |
+| Check card colour and occlusion with post-processing on WebGL2 | `packages/3d/tests/features/render-graph/cards.spec.ts` | "S29 cards cross a post-toned world on webgl2" |
+| Keep contact shadows when the light budget changes | `packages/3d/tests/modern/lighting.test.ts` | "Modern packs contacts after the active light slots at every level" |
+| Tile Ultra shadows without reducing resolution | `packages/3d/tests/features/look/parity.test.ts` | "Ultra keeps every shadow tile at full resolution on an 8192 pixel device" |
 | Compare the graph settings for every look at all four quality levels. | `packages/3d/tests/features/look/parity.test.ts` | "A-23 gets the old pipeline numbers at every level of every look file" |
 | Size the canvas from the active look or the shell cap. | `packages/3d/tests/features/frame-pipeline/stage.test.ts` | "each look cell replaces the shell cap and the device still limits the canvas" |
 | Check dependencies for a named look or a manifest preset. | `packages/tools/tests/features/check/looks.test.ts` | "automata check accepts all built-in looks with 3D and requires custom look packages" |

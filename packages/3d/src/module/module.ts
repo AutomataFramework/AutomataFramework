@@ -1,6 +1,7 @@
 import { attachTo3D, rig3D } from '../rig/rig.ts'
 import { pose3D, clips3D } from '../rig/pose.ts'
 import {
+  coreKinds,
   contentValue,
   createAssetServer,
   loadAssetBundle,
@@ -27,12 +28,13 @@ import type { ResolvedScene3D } from '../scene/resolve.ts'
 import { look3D, atmosphere3D, type LookSettings3D, type Atmosphere3D } from '../look/appearance-settings.ts'
 import { scene3D } from './scene.ts'
 import { sceneSubjects3D } from './subjects.ts'
-import { adapterOf, type LookDefinition3D } from './adapter.ts'
+import { definitionOf, type LookDefinition3D } from '../look-definition/definition.ts'
 import type { Surface3D, Stage3D } from '../stage/stage.ts'
-import type { FrameDraws3D } from '../stage/frame.ts'
+import type { FrameDraws3D } from '../figure-draw/frame.ts'
 
 export type ModuleOptions3D<Source extends ShaderModule = ShaderModule> = {
   looks: readonly LookDefinition3D[]
+  nodes?: readonly import('../render-graph/types.ts').RenderNode3D[]
   shaders?: readonly Source[]
   scene?: string
   look?: string
@@ -117,7 +119,7 @@ export function module3D<Source extends ShaderModule = ShaderModule>(
     build(engine) {
       if (!options.looks.length) throw Error('Give module3D at least one look.')
       engine
-        .kinds(...kinds, shaderKind(names))
+        .kinds(...kinds, coreKinds.pipelines, shaderKind(names))
         .traits(rig3D, pose3D, clips3D, attachTo3D)
         .shared(render3D, commands3D, ...(subjects?.keys ?? []))
         .subjects(...(subjects ? [subjects.finder] : []))
@@ -141,18 +143,15 @@ export function module3D<Source extends ShaderModule = ShaderModule>(
       renderer.shared(commands3D)
       const stage = renderer.shared(render3D) as Opened
       const { openSurface3D } = await import('../stage/stage.ts')
-      const adapters = options.looks.map(adapterOf)
-      const looks = await Promise.all(adapters.map((adapter) => adapter.open()))
       const room = options.scene ? await readScene(manifest, read, options.scene) : undefined
       if (room?.content) stage.scene = room.content
-      if (room?.light) await Promise.all(looks.map((look) => look.environment?.(room.light)))
-      const scene = room?.built ?? adapters.find((adapter) => adapter.scene)?.scene
+      const scene = room?.built ?? options.looks.map(definitionOf).find((item) => item?.scene)?.scene
       const appearance = await readAppearance(manifest, read)
       const look = options.look ?? manifest.look3D ?? options.looks[0]!.name
       await openSurface3D(
         renderer,
         { parent, manifest, read, pixelArt: false, ...(canvas && { canvas }) },
-        { ...options, looks, scene: scene ?? null, look, appearance },
+        { ...options, ...(room?.light && { light: room.light }), scene: scene ?? null, look, appearance },
         stage,
       )
       renderer.setStage?.(stage, stage.timeUpdate)

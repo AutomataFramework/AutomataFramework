@@ -1,3 +1,4 @@
+import { shadowAtlas } from '../../src/render-graph/modern/lighting.ts'
 import { sceneCommands3D } from '../../src/modern/surface/scene.ts'
 import { neutral3D } from '../../src/modern/baked-light/atlas.ts'
 import { frameClock3D } from '../../src/modern/tiers/time.ts'
@@ -60,7 +61,7 @@ test('RST-48 and RST-49 all Phase 1 passes, hooks and attachments', () => {
   for (const g of [medium, high]) {
     expect(g.loadOp).toBe('clear')
     expect(g.depthStoreOp).toBe('store')
-    expect(g.formats).toEqual(['rgba16float', 'rg16float', 'rgba8unorm', 'r16uint'])
+    expect(g.formats).toEqual(['rgba16float', 'rg16float', 'rgba8unorm', 'rgba8unorm'])
   }
 })
 test('RST-53 slow frames, recovery and ordered fallback', () => {
@@ -211,4 +212,10 @@ test('a truncated lightmap header or oversized image chunk reports an invalid RG
   }
   await rejectLength(12)
   await rejectLength(png.length)
+})
+
+test('full-size cascades and local shadows fit the WebGPU 8192 limit', () => {
+  expect(shadowAtlas(2048, 4, 8192)).toEqual({ columns: 1, size: { width: 2048, height: 8192 } })
+  for (const layers of [5, 6])
+    expect(shadowAtlas(2048, layers, 8192)).toEqual({ columns: 2, size: { width: 4096, height: 6144 } })
 })

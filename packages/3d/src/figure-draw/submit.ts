@@ -6,8 +6,6 @@ import { own3D } from '../geometry/lifetime.ts'
 import { boneRows3D } from '../geometry/rows.ts'
 import { commands3D, queueFigure3D } from '../draw/commands.ts'
 import type { PreparedFigure3D } from './prepare.ts'
-export const clothGLSL3D = 'texelFetch(offsets,ivec2(int(particles[i]),0),0).xyz*influence[i]'
-export const clothWGSL3D = 'textureLoad(offsets,vec2i(i32(particles[i]),0),0).xyz*influence[i]'
 
 const key = Symbol('figure draws')
 export function draws(own: SimulationHost) {

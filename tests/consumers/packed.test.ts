@@ -83,3 +83,10 @@ test('the installed extension earns one point per tick, hears its own event, and
   expect(first).toEqual({ points: 2, last: 2, hash: expect.any(String) })
   expect(replay).toEqual(first)
 })
+
+test('the installed 3D and core entry declarations keep the GPU library behind the render subpath', () => {
+  for (const name of ['core', '3d']) {
+    const entry = join(outside, '3d', 'node_modules', '@automataframework', name, 'dist', 'index.d.ts')
+    expect(readFileSync(entry, 'utf8')).not.toContain('three/webgpu')
+  }
+})

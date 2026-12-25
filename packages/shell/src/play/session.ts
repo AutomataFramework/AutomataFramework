@@ -1,5 +1,7 @@
 import {
   simulationOf,
+  createLoadBoundary,
+  type PrepareLoad,
   type Bindings,
   type Controls,
   type Result,
@@ -34,6 +36,7 @@ const newSeed = (): number => Date.now() & 0x7fffffff || 1
 /** The screens decide when to play. The session owns the game state, inputs, saves and loop. */
 export function createSession<GameState>(
   options: EpisodeOptions & {
+    prepareLoad?: PrepareLoad | undefined
     online?: import('../room/session.ts').RoomSession<GameState> | undefined
     playing?(): boolean
     game: Game<GameState>
@@ -62,6 +65,7 @@ export function createSession<GameState>(
   },
 ) {
   const { game, own, stage, bindings, saves, feed, events, online } = options
+  const loads = createLoadBoundary(options.prepareLoad)
   const retry = retryPoint(game, own, saves)
   const seats = options.seats?.()
   const pause = { playing: () => options.playing?.() ?? false, send: () => events.emit('send', 'pause') }
@@ -75,6 +79,7 @@ export function createSession<GameState>(
   // The ids of files changed live wait here for the next step of play. A new state, read from the new files, needs none.
   const reloadDue = new Set<string>()
   const begin = (seed: number): State<GameState> => {
+    loads.reset()
     reloadDue.clear()
     const start = run.start(players(), seed, seats)
     options.runEnded?.()
@@ -158,6 +163,7 @@ export function createSession<GameState>(
 
   /** One step of the game, the play time with it, and the Autosave when the step called `checkpoint()`. */
   function advance(): void {
+    if (loads.waiting()) return
     if (reloadDue.size) {
       const ids = [...reloadDue]
       reloadDue.clear()
@@ -169,6 +175,8 @@ export function createSession<GameState>(
     const inputs = feed.next(real)
     rounds.note(inputs)
     current = set(step(game, current, inputs))
+    loads.predict(simulationOf(own), current.tick)
+    loads.confirm(current.tick)
     played += 1
     playSaved.set(false)
     const marked = takeCheckpoint(simulationOf(own))
@@ -196,6 +204,7 @@ export function createSession<GameState>(
     const read = take(which) ? { ok: true as const, value: current } : saves.read(which, own)
     if (!read.ok) return read
     options.runEnded?.()
+    loads.reset()
     retry.start(which)
     played = about.played ?? 0
     if (!game.plus) delete about.plus
@@ -253,10 +262,12 @@ export function createSession<GameState>(
     },
     /** Play that was left on purpose (Main menu): nothing is lost any more by loading another save. */
     forget(): void {
+      loads.reset()
       rounds.invalidate()
       playSaved.set(true)
     },
     retry(): void {
+      loads.reset()
       const restored = online?.play.state ? undefined : retry.read(current)
       if (restored) options.runEnded?.()
       current = restored ? set(restored) : begin(newSeed())
@@ -330,7 +341,7 @@ export function createSession<GameState>(
       return startLoop({
         speed: hooks.speed,
         mode() {
-          if (run.reading()) return 'waiting'
+          if (run.reading() || loads.waiting()) return 'waiting'
           if (online?.play.state) return online.play.state.outcome ? 'ended' : 'playing'
           if (current.outcome) return 'ended'
           return !online?.play.dialog && (hooks.playing(false) || hooks.replaying?.()) ? 'playing' : 'paused'

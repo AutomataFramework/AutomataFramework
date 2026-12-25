@@ -18,7 +18,7 @@ export type ReferenceGraph = {
   readonly code: readonly CodeMention[]
 }
 
-type Row = { id: string; kind: string; path: string; uid?: string }
+type Row = { id: string; kind: string; path: string; uid?: string; sha256?: string; bytes?: number }
 export function rows(files: ContentFiles, list: 'content' | 'assets' = 'content') {
   const manifest = files.get('automata.json')
   const all = isObject(manifest) ? manifest[list] : undefined

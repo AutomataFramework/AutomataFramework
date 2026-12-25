@@ -1,4 +1,6 @@
 import {
+  createLoadBoundary,
+  type PrepareLoad,
   type Game,
   type Memento,
   type Play,
@@ -16,6 +18,7 @@ type Dialog = Connection | Extract<ServerMessage, { type: 'refused' | 'ended' }>
 type Event = 'onlineLeft' | 'onlineBack' | 'onlineLostLine' | 'onlineTogether'
 type Status = 'onlineWaitingFor' | 'onlineYouLostLine' | 'onlineSplit'
 type Options = Pick<RollbackOptions, 'about' | 'effects' | 'context'> & {
+  prepareLoad?: PrepareLoad | undefined
   most: number
   least: number
   now(): number
@@ -26,7 +29,7 @@ type Options = Pick<RollbackOptions, 'about' | 'effects' | 'context'> & {
 }
 
 export function createOnlinePlay<GameState>(game: Game<GameState>, options: Options) {
-  const { most, least, now, event, open, ...record } = options
+  const { most, least, now, event, open, prepareLoad, ...record } = options
   let room: Room | undefined
   let port: RoomPort | undefined
   let session: ReturnType<typeof createRollbackSession<GameState>> | undefined
@@ -47,7 +50,13 @@ export function createOnlinePlay<GameState>(game: Game<GameState>, options: Opti
   let stepMs = 0
   const latest = new Map<number, number>()
 
+  const loads = createLoadBoundary(prepareLoad, {
+    hold: (tick) => port?.send({ type: 'hold', reason: 'load', tick }),
+    ready: (tick) => port?.send({ type: 'ready-at-tick', tick }),
+  })
+
   function finish() {
+    loads.reset()
     if (session) {
       lastPlay = session.play()
       if (!record.context) session.context.destroy()
@@ -78,7 +87,7 @@ export function createOnlinePlay<GameState>(game: Game<GameState>, options: Opti
     port ??= open({ receive, closed: disconnected }, (word) => {
       if (!session) dialog = word
     })
-    port.send(next)
+    port.send({ ...next, protocol: 2 })
   }
   function returnToRoom() {
     if (room) send({ type: 'join', code: room.code, token: room.token })
@@ -110,7 +119,11 @@ export function createOnlinePlay<GameState>(game: Game<GameState>, options: Opti
         room = undefined
         return send({ type: 'join', code: request.code })
       }
-      dialog = session ? 'onlineCouldNotReturn' : message.why
+      dialog = session && message.why !== 'onlineWrongVersion' ? 'onlineCouldNotReturn' : message.why
+      if (message.why === 'onlineWrongVersion') {
+        port?.close()
+        port = room = undefined
+      }
       return finish()
     }
     if (message.type === 'room') return update(message)
@@ -124,6 +137,7 @@ export function createOnlinePlay<GameState>(game: Game<GameState>, options: Opti
         { players: message.most, seed: message.seed, here: message.here },
         {
           ...record,
+          loads,
           place,
           send: ({ from, list, at }) => port?.send({ type: 'inputs', from, list, at }),
           hash: (end) => {
@@ -136,6 +150,10 @@ export function createOnlinePlay<GameState>(game: Game<GameState>, options: Opti
     }
     if (!session) return
     switch (message.type) {
+      case 'hold':
+        return loads.hold(message.tick, session.confirmed)
+      case 'resume':
+        return loads.resume(message.tick)
       case 'ended':
         dialog = message.why
         return finish()
@@ -200,7 +218,7 @@ export function createOnlinePlay<GameState>(game: Game<GameState>, options: Opti
       } else if (!port && started >= retryAt) returnToRoom()
       return
     }
-    if (restoring || status === 'onlineSplit') return
+    if (restoring || status === 'onlineSplit' || loads.waiting()) return
     const { place, places } = room
     const sample = () => (menuOpen ? { down: [], sticks: {} } : read(place))
     if (session.state.tick < resumeAt) session.catchUp(resumeAt)

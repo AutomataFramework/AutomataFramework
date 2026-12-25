@@ -253,6 +253,7 @@
 /** @typedef {{}} Onlinetoomanytries3Inputs */
 /** @typedef {{ player: NonNullable<unknown> }} Onlinewaitingfor2Inputs */
 /** @typedef {{}} Onlinewaking1Inputs */
+/** @typedef {{}} Onlinewrongversion2Inputs */
 /** @typedef {{}} Onlineyoulostline3Inputs */
 /** @typedef {{ other: NonNullable<unknown>, input: NonNullable<unknown> }} Onlykey1Inputs */
 /** @typedef {{}} OopsInputs */
@@ -728,6 +729,7 @@ export const onlinetoofew2: (inputs: Onlinetoofew2Inputs) => LocalizedString;
 export const onlinetoomanytries3: (inputs: Onlinetoomanytries3Inputs) => LocalizedString;
 export const onlinewaitingfor2: (inputs: Onlinewaitingfor2Inputs) => LocalizedString;
 export const onlinewaking1: (inputs: Onlinewaking1Inputs) => LocalizedString;
+export const onlinewrongversion2: (inputs: Onlinewrongversion2Inputs) => LocalizedString;
 export const onlineyoulostline3: (inputs: Onlineyoulostline3Inputs) => LocalizedString;
 export const onlykey1: (inputs: Onlykey1Inputs) => LocalizedString;
 export const oops: (inputs: OopsInputs) => LocalizedString;
@@ -1291,6 +1293,7 @@ export type Onlinewaitingfor2Inputs = {
     player: NonNullable<unknown>;
 };
 export type Onlinewaking1Inputs = {};
+export type Onlinewrongversion2Inputs = {};
 export type Onlineyoulostline3Inputs = {};
 export type Onlykey1Inputs = {
     other: NonNullable<unknown>;

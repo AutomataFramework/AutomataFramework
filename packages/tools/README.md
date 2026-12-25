@@ -39,6 +39,12 @@ This updates the menu screen, its filename, the flow and the manifest together. 
 again with `--code-reviewed` (`codeReviewed: true` in MCP). It leaves source files alone. If saves hold the id,
 raise the game version and add a step that converts old saves.
 
+Run `npx automata check --write` to record the byte count and SHA-256 digest of each asset.
+After an intentional change at the same path, review the change and run it again to accept the new bytes.
+For a missing path the command searches `public/` for a unique digest match. It updates only the path
+and keeps the settings under the same id. If you also edited the file, `asset-missing` lists the closest
+names. Correct the path yourself before accepting the changed bytes.
+
 After a move or rename by hand, run `npx automata check` to see the affected files without changing them.
 For example, if you move `public/screens/menu.json` to `public/screens/main.json`, keep its id and uid.
 When exactly one unlisted file matches the uid and kind, `npx automata check --write` updates the path in

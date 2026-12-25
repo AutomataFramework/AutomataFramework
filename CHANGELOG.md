@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### A-18 · Asset loading and room protocol 2
+
+- Use `context.assets` in a module's `load` hook. Destroying the engine plan releases its assets.
+- Load a scene, environment or character as a group. A failed file leaves the current group in place.
+- Cross a portal at a confirmed tick. Protocol 2 rooms wait up to a minute for everyone to load. Older clients can still play together.
+- Run `automata check --write` to record asset sizes and SHA-256 digests. A unique match repairs a moved file, and the edit can be undone.
+
+<!-- Public API: 1bce645b9cc6971e741972a56698fed48e123e38b187ecab11fa8716fe3b74c9 -->
+
 ### A-17d · Garment layers and leak reports
 
 - Set a garment's `layer` in `outfit3D` format 3. Upgrading preserves the previous order. Inline recipes still work.

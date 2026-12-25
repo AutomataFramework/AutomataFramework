@@ -22,3 +22,4 @@ export { worldComponents3D, fairGrow3D, type Area3D } from './play/area.ts'
 export const worldLinks3D: readonly LinkCheck[] = Object.freeze([environmentCheck3D, brainLinks3D, areaLinks3D])
 export { worldQuestions3D } from './play/questions.ts'
 export { readBuiltWorld3D, type BuiltWorld3D } from './play/read.ts'
+export { loadEnvironment3D, crossPortal3D, environmentLoader3D } from './play/load.ts'

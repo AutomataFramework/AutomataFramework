@@ -83,13 +83,21 @@ test('BAKE-13 check detects missing, stale and edited output until rebaked', asy
   expect(existsSync(baked)).toBe(true)
   rmSync(baked)
   figure({ surface: 'splat' })
-  async function repair(reason: string) {
+  async function repair(reason: string, sourceChanged = false) {
     const result = await cli(root, ['check'])
     expect(result.code, result.said).toBe(1)
     expect(result.said).toContain('public/bendy.splat.glb')
     expect(result.said).toContain('bendy.splat.glb ' + reason)
     const made = await cli(root, ['bake'])
     expect(made.code, made.said).toBe(0)
+    if (sourceChanged) {
+      const stale = await cli(root, ['check'])
+      expect(stale.code).toBe(1)
+      expect(stale.said).toContain('SHA-256 does not match bendy.glb')
+      expect(stale.said).toContain('Byte count does not match bendy.glb')
+      const accepted = await cli(root, ['check', '--write'])
+      expect(accepted.code, accepted.said).toBe(0)
+    }
     const good = await cli(root, ['check'])
     expect(good.code, good.said).toBe(0)
   }
@@ -98,7 +106,7 @@ test('BAKE-13 check detects missing, stale and edited output until rebaked', asy
   const input = bendy()
   Object.assign(input.source.asset, { generator: 'export' })
   writeFileSync(model, glb(input))
-  await repair(old)
+  await repair(old, true)
   figure({ surface: 'splat', bake: { seed: 2 } })
   await repair(old)
   figure({ surface: 'splat', bake: { seed: 2 }, rig: { joints: { head: 'crown', hand_l: 'head' } } })

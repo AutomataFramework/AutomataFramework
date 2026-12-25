@@ -374,6 +374,7 @@
   "onlineLostLine": "{player}已断线。座位将保留一分钟。",
   "onlineYouLostLine": "你已断线。正在尝试重新连接…",
   "onlineBack": "{player}回来了。",
+  "onlineWrongVersion": "两款游戏中有一款需要更新。请更新后重试。",
   "onlineCouldNotReturn": "无法返回。你离开期间座位已释放或比赛已结束。请重新加入房间{code}。",
   "onlineSplit": "玩家的游戏状态不一致。正在重新同步…",
   "onlineTogether": "所有玩家已重新同步。",

@@ -9,7 +9,7 @@ import type { ContentProblem } from '../kinds/problems.ts'
 import { isObject, type Json } from '../lib/json.ts'
 import { fileKind, referenceGraph, referenceProblems, rows, viewOf } from '../references/graph.ts'
 import { isPlaced, kindOf, problemsIn, type ProjectKinds } from '../transactions/check.ts'
-import { settingsKey, uidIndex, type Assets } from './repair.ts'
+import { assetTarget, missingAsset, settingsKey, uidIndex, type Assets } from './repair.ts'
 
 type Options = {
   checks?: readonly ((project: ProjectView) => readonly ContentProblem[])[]
@@ -48,15 +48,18 @@ function rowProblems(files: ContentFiles, assets?: Assets) {
           problems.push(issue(key, ['uid'], 'uid-changed: ' + key + ' differs from its row in automata.json.'))
         const asset = assets?.get(path)
         const limit = valueAt(files.get(manifest), [...at('budget'), 'bytes'])
-        if (assets && !asset)
+        if (assets && !asset) {
+          const moved = assetTarget(row, assets)
           problems.push(
-            issue(
-              manifest,
-              at('path'),
-              `asset-missing: ${path} is not there.`,
-              'Restore the asset or correct its path.',
-            ),
+            moved
+              ? issue(manifest, at('path'), path + ' moved to ' + moved + '.')
+              : missingAsset(path, position, assets),
           )
+        }
+        if (asset?.sha256 && row.sha256 && asset.sha256 !== row.sha256)
+          problems.push(issue(manifest, at('sha256'), 'SHA-256 does not match ' + path + '.'))
+        if (asset && row.bytes !== undefined && asset.bytes !== row.bytes)
+          problems.push(issue(manifest, at('bytes'), 'Byte count does not match ' + path + '.'))
         if (asset && typeof limit === 'number' && asset.bytes > limit)
           problems.push(
             issue(

@@ -374,6 +374,7 @@
   "onlineLostLine": "{player}の接続が切れました。1分間は席を確保します。",
   "onlineYouLostLine": "接続が切れました。再接続しています…",
   "onlineBack": "{player}が戻りました。",
+  "onlineWrongVersion": "どちらかのゲームを更新する必要があります。更新してからもう一度お試しください。",
   "onlineCouldNotReturn": "戻れませんでした。席が解放されたか、不在中に対戦が終了しました。部屋{code}に再び入ってください。",
   "onlineSplit": "ゲームの状態が一致しません。全員の状態を同期しています…",
   "onlineTogether": "全員の状態が一致しました。",

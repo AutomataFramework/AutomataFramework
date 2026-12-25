@@ -360,3 +360,17 @@ export {
   takeEffects,
 } from './simulation/run.ts'
 export { openRenderer, swapPaused } from './simulation/renderer.ts'
+
+export {
+  createAssetServer,
+  verifyAsset,
+  type AssetState,
+  type Handle,
+  type AssetProgress,
+  type Loader,
+  type LoaderContext,
+  type AssetServer,
+  type LoadedGroup,
+} from './assets/server.ts'
+export { loadAssetBundle } from './assets/bundle.ts'
+export { requestLoad, createLoadBoundary, type PrepareLoad } from './requests/load.ts'

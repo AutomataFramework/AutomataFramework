@@ -19,6 +19,10 @@ test('the shell and relay agree on both directions of the room protocol', () => 
   const memento = { tick: 1, state: { tick: 1, score: 2 }, now: [], presses: [] }
   const room = { type: 'room', code: 'ABCD', token: 'held', place: 3, count: 3, places: [] } as const
   const outbound = [
+    { type: 'hold', tick: 1, reason: 'load' },
+    { type: 'ready-at-tick', tick: 1 },
+    { type: 'make', least: 1, most: 2, protocol: 2 },
+    { type: 'join', code: 'ABCD', protocol: 2 },
     { type: 'make', least: 1, most: 4 },
     { type: 'join', code: 'ABCD', token: 'held' },
     { type: 'ready' },
@@ -31,6 +35,9 @@ test('the shell and relay agree on both directions of the room protocol', () => 
     { type: 'join', code: '1010' },
   ]
   const inbound = [
+    { type: 'hold', tick: 1, reason: 'load', place: 0 },
+    { type: 'resume', tick: 1 },
+    { type: 'refused', why: 'onlineWrongVersion' },
     room,
     { type: 'refused', why: 'onlineCouldNotReturn' },
     { type: 'start', seed: 0, here: [0, 3], most: 4 },

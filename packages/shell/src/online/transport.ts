@@ -40,7 +40,7 @@ export function openTransport(
   address: Address,
   listener: RoomListener,
   notice: Notice,
-  { wakingMs = 2000, timeoutMs = 10_000 } = {},
+  { wakingMs = 2000, timeoutMs = 10_000, versionMs = 5000 } = {},
 ): RoomPort {
   let port: RoomPort | undefined
   let closed = false
@@ -48,7 +48,20 @@ export function openTransport(
   const queue: ClientMessage[] = []
   const waking = setTimeout(() => notice('onlineWaking'), wakingMs)
   const timeout = setTimeout(failed, timeoutMs)
+  let reply: ReturnType<typeof setTimeout> | undefined
+  function transmit(message: ClientMessage) {
+    if ((message.type === 'make' || message.type === 'join') && (message.protocol ?? 1) > 1) {
+      clearTimeout(timeout)
+      clearTimeout(reply)
+      reply = setTimeout(() => {
+        close()
+        listener.receive({ type: 'refused', why: 'onlineWrongVersion' })
+      }, versionMs)
+    }
+    port!.send(message)
+  }
   function clear() {
+    clearTimeout(reply)
     clearTimeout(waking)
     clearTimeout(timeout)
   }
@@ -68,7 +81,7 @@ export function openTransport(
   const target: RoomListener = {
     receive(message) {
       if (closed) return
-      if (waiting) clear()
+      clear()
       waiting = false
       listener.receive(message)
     },
@@ -81,14 +94,14 @@ export function openTransport(
     } else if (address.server && loaders.connect) port = await connect(loaders.connect, address.server, target)
     else throw new Error('Missing room server')
     if (closed) return port.close()
-    for (const message of queue) port.send(message)
+    for (const message of queue) transmit(message)
     queue.length = 0
   }
   void start().catch(failed)
   return {
     send(message) {
       if (closed) return
-      if (port) port.send(message)
+      if (port) transmit(message)
       else queue.push(message)
     },
     close,

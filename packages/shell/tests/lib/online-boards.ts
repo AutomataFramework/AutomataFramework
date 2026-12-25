@@ -54,6 +54,7 @@ export async function board(page: Page, word: string) {
   if (word === 'onlineWaking') return
   if (word === 'onlineNoServer') return disconnect(page)
   if (
+    word === 'onlineWrongVersion' ||
     word === 'onlineNoRoom' ||
     word === 'onlineTooManyTries' ||
     word === 'onlineRoomPlaying' ||

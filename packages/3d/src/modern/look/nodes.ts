@@ -67,7 +67,7 @@ export function physicalNodes(
       sky.write(pixels, { layer: face, mipLevel: level })
   }
   upload(lighting.sun)
-  const camera = cameraFrame3D(settings, hdr, width, height)
+  const camera = cameraFrame3D(settings, passes, width, height)
   const history = poseHistory3D()
   let previous: Float32Array | undefined
   const film = new Float32Array(64)
@@ -82,6 +82,7 @@ export function physicalNodes(
     {
       film,
       lights: lighting.data,
+      uniform: lighting.uniform,
       shadowViews,
       surfaces,
       transparent,
@@ -153,7 +154,7 @@ export function physicalNodes(
       const mesh = pool.add(geometry, program.material)
       const bindings: Record<string, import('@automataframework/core/render').InputValue> = {
         ...inputs,
-        lights: lighting.data,
+        lights: lighting.uniform,
         film,
         shadows: owner.targets.get('shadows'),
         ...(passes.clusteredLights && { grid: owner.targets.get('grid') }),

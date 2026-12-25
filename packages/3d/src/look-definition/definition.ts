@@ -22,7 +22,17 @@ export type MaterialBinding3D = {
   readonly textures: Readonly<Record<string, GpuTexture>>
   readonly solid: boolean
 }
+export type LoweredPass3D = {
+  readonly pass: keyof PassSettings3D | 'lighting' | (string & {})
+  readonly from: number | boolean | string
+  readonly to: number | boolean | string
+  readonly reason: string
+}
 export type LookDefinition3D = {
+  fit(
+    gpu: RenderType<'gpu'>,
+    passes: PassSettings3D,
+  ): { readonly passes: PassSettings3D; readonly lowered: readonly LoweredPass3D[] }
   readonly name: string
   readonly lighting: Lighting3D
   readonly start: LookSettings3D
@@ -65,10 +75,12 @@ export function defineLook3D(
   start: LookSettings3D,
   scene: BuiltScene3D | undefined,
   open: (view: ViewControls, scene: BuiltScene3D | null) => Promise<LookState>,
+  fit: LookDefinition3D['fit'] = (_, passes) => ({ passes, lowered: [] }),
 ): LookDefinition3D {
   const states = new WeakMap<RenderOwner, LookState>()
   let binding: typeof import('../material-draw/bind.ts').materialBinding | undefined
   const look: LookDefinition3D = {
+    fit,
     name,
     lighting: start.lighting,
     start,

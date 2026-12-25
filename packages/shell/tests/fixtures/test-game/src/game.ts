@@ -1,4 +1,4 @@
-import type { Renderer, Simulation, SimulationView } from '@automataframework/core'
+import type { LookPort, Renderer, Simulation, SimulationView } from '@automataframework/core'
 import { registerMapActions } from '@automataframework/extensions/maps'
 import { createLevels, updateLevels, type Levels } from '@automataframework/extensions/levels'
 import { createLife, type Life } from '@automataframework/extensions/life'
@@ -10,7 +10,16 @@ import { registerShopActions, registerRecipeActions } from '@automataframework/e
 import { giveItem, registerItemActions, type ItemsFile } from '@automataframework/extensions/items'
 import { setDifficulty, difficultyOf, type DifficultyFile } from '@automataframework/extensions/difficulty'
 import { startJournal, teachJump } from './journal.ts'
-import { clear2D, drawCircle2D, drawRect2D, module2D, drawText2D, shape2D, view2D } from '@automataframework/2d'
+import {
+  clear2D,
+  drawCircle2D,
+  drawRect2D,
+  module2D,
+  stage2D,
+  drawText2D,
+  shape2D,
+  view2D,
+} from '@automataframework/2d'
 import {
   defineGame,
   group,
@@ -334,8 +343,26 @@ export function testGame(colours: () => readonly string[] = () => []) {
   const recording = (globalThis as { localRecording?: { start: Start; runs: [number, Inputs][] } }).localRecording
   const levels =
     new URLSearchParams(globalThis.location?.search).has('levels') || globalThis.location?.pathname.endsWith('/levels/')
+  const graphicsTest = {
+    name: 'graphics-test',
+    build() {},
+    async openRenderer(renderer: Renderer) {
+      let quality = ''
+      const looks: LookPort = {
+        names: () => ['test'],
+        current: () => 'test',
+        choose() {},
+        qualities: () => ['low', 'medium', 'high'],
+        setQuality(level) {
+          quality = level
+        },
+        lowered: () => [{ setting: 'bloom', reason: quality + ' budget' }],
+      }
+      Object.assign(renderer.shared(stage2D), { looks })
+    },
+  }
   return defineGame<[], TestGameState>({
-    modules: [module2D()],
+    modules: globalThis.location?.search.includes('lowered') ? [module2D(), graphicsTest] : [module2D()],
     traits: [star, player],
     kinds: [],
     versions: [{ part: 'world', from: 1, step: upgradeWorld }],

@@ -7,7 +7,15 @@
 - Release obsolete draw objects when figures, surfaces or looks change. Vintage and Modern now store only depth for shadows.
 - Use `owner.target([], depth)` or set `colour: null` on a prepared scene pass to draw depth alone.
 
-<!-- Public API: a8f15b9f6f7d5b90d97224661751ed0aa9c4e55f0b223a49601c29c432aab4c1 -->
+<!-- Public API: 81728ef9c2ed7f17cc66fe1438a6d2feec693c2712fd3476540f73c94ceb6c6c -->
+
+### A-24b · Change each 3D pass independently
+
+- Implement `fit(gpu, passes)` on custom looks. Read device adjustments, lighting fallbacks and omitted nodes with `render.lowered()`. The original settings remain available from `look()`.
+- Inspect unread settings and missing inputs in the trace. The checker prints notes for authored cells.
+- Use `qualityPresets3D` for drawing settings. `modernTiers3D` contains only budgets. Remove the unused `effectQuality3D` table.
+
+<!-- Public API: 2eaaef774503e63999db5a03f53a36f6c259c76cc3c8dfb184ab3bf8002a3eae -->
 
 ### A-25 · Screen filters and editor views
 

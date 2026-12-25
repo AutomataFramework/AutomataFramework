@@ -34,7 +34,7 @@ test('module3D registers content, isolates renderers and resets moving contacts 
   const camera = { position3D: { x: 0, y: 0, z: 4 }, target3D: position3D }
   const rendered: Renderer[] = []
   const plain = plainLook3D()
-  expect(Object.keys(plain).toSorted()).toEqual(['lighting', 'material', 'name', 'nodes', 'start'])
+  expect(Object.keys(plain).toSorted()).toEqual(['fit', 'lighting', 'material', 'name', 'nodes', 'start'])
   const source = defineGame({
     modules: [
       module3D({

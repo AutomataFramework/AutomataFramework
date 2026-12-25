@@ -338,6 +338,35 @@ test('criterion 8: three new games in one visit play one copy of the looping mus
   expect(await page.evaluate(() => window['__automata'].played())).toBe(2)
 })
 
+test('Graphics updates the lowered settings while Settings stays open', async ({ page, served }) => {
+  const copy = await ownCopy(served.built)
+  try {
+    changeFile(copy.dir, 'screens/settings.json', (file) => ({
+      ...file,
+      items: [
+        {
+          type: 'steps',
+          id: 'graphics',
+          label: 'graphics',
+          setting: 'graphics',
+          levels: ['graphicsAuto', 'graphicsLow', 'graphicsMedium', 'graphicsHigh'],
+        },
+        ...(file['items'] as unknown[]),
+      ],
+    }))
+    await open(page, copy.url, '?lowered')
+    await send(page, 'skip')
+    await send(page, 'settings')
+    await screenIs(page, 'settings')
+    const note = page.locator('.automata-shell .view small').filter({ hasText: 'bloom' })
+    await expect(note).toHaveText(/bloom . (medium|high) budget/)
+    await page.getByRole('button', { name: en('graphics') + ': ' + en('more') }).click()
+    await expect(note).toHaveText('bloom \u00b7 low budget')
+  } finally {
+    await copy.close()
+  }
+})
+
 // Review finding 3 (#68): where every level draws the same pixels (one device pixel per point), the row is not shown.
 test('criterion 9: Graphics shows on Settings only where its levels draw differently', async ({
   page,

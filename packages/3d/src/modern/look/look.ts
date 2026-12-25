@@ -112,9 +112,18 @@ export function modernState3D(initial: ModernLookOptions3D & { film?: ModernSett
     activeQuality: () => active,
     scale: () => scale,
     activate(level: QualityLevel, webgpu: boolean, now: () => number) {
-      active = webgpu ? level : 'low'
+      active = level
       scale = 1
-      reset(active, dynamicResolution3D(active, { ...options, passes: settings.passes, webgpu }))
+      reset(
+        active,
+        dynamicResolution3D(active, {
+          ...options,
+          get passes() {
+            return settings.passes
+          },
+          webgpu,
+        }),
+      )
       clock = frameClock3D(true, { ...options, now: options.now ?? now }, frameTime)
     },
     begin() {

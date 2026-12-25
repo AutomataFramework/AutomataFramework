@@ -49,7 +49,7 @@ export const rootReads: Record<string, readonly string[] | '*'> = {
   'tests/scripts/fresh-agent-report.test.ts': ['tools'],
   'tests/scripts/lint-full-words.test.ts': [],
   'tests/scripts/lint-shaders.test.ts': [],
-  'tests/scripts/lint-stores.test.ts': [],
+  'tests/scripts/lint-stores.test.ts': ['core'],
   'tests/scripts/package-graph.test.ts': '*',
   'tests/scripts/prepare-base-figure-3d.test.ts': ['build-3d'],
   'tests/scripts/preview-route.test.ts': '*',

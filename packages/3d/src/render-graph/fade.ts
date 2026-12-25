@@ -1,7 +1,7 @@
-import { NodeMaterial, OrthographicCamera, QuadMesh, Scene } from 'three/webgpu'
+import { NodeMaterial, OrthographicCamera, QuadMesh } from 'three/webgpu'
 import { texture, mix, uniform } from 'three/tsl'
 import type { RenderOwner } from '@automataframework/core/render'
-import { renderBatches } from '../figure-draw/render/pass.ts'
+import { batchPass } from '../figure-draw/render/pass.ts'
 import type { FadedFrame3D } from '../geometry/batches.ts'
 
 /** A whole object is composited once. Its back faces never blend through its front. */
@@ -20,11 +20,12 @@ export function fadedObjects(owner: RenderOwner) {
   for (const material of [copy, combine]) material.depthTest = material.depthWrite = false
   const quad = new QuadMesh(copy)
   const camera = new OrthographicCamera()
-  const scene = new Scene()
+  const batches = batchPass(owner)
   return {
     draw(objects: FadedFrame3D) {
       const before = renderer.getRenderTarget()
       const auto = renderer.autoClear
+      batches.begin()
       try {
         for (const group of objects) {
           renderer.autoClear = true
@@ -34,18 +35,20 @@ export function fadedObjects(owner: RenderOwner) {
             quad.render(renderer)
           }
           renderer.autoClear = false
-          renderBatches(owner, scratch.texture, { draws: group.draws, sceneDepth: targets.get('depth') }, camera, scene)
+          batches.draw(scratch.texture, { draws: group.draws, sceneDepth: targets.get('depth') }, camera)
           renderer.setRenderTarget(owner.target([colour]))
           weight.value = group.weight
           quad.material = combine
           quad.render(renderer)
         }
       } finally {
+        batches.finish()
         renderer.setRenderTarget(before)
         renderer.autoClear = auto
       }
     },
     destroy() {
+      batches.destroy()
       scratch.destroy()
       original.destroy()
       copy.dispose()

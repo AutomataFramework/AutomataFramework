@@ -1,5 +1,4 @@
-import { meshPool } from '../geometry/pool.ts'
-import { stencilMesh } from '../../figure-draw/render/geometry.ts'
+import { meshPool, stencilMesh } from '../../figure-draw/render/geometry.ts'
 import { Scene, type BufferGeometry } from 'three/webgpu'
 import { float, int, screenCoordinate, storage, vec4 } from 'three/tsl'
 import {
@@ -97,12 +96,40 @@ function surfaces(owner: RenderOwner, settings: LightingSettings, view: View, la
   const { targets } = owner
   const scene = new Scene()
   const pool = meshPool(scene)
+  const prepared: (Surface | undefined)[] = []
   const refresh: (() => void)[] = []
+  function visible(index: number) {
+    if (layer !== undefined && view.casters && !view.casters(index, layer)) return
+    return view.surfaces[index]
+  }
+  function unchanged() {
+    if (prepared.length !== view.surfaces.length) return false
+    for (let index = 0; index < prepared.length; index++) {
+      const prior = prepared[index]
+      const next = visible(index)
+      if (prior === next) continue
+      if (
+        !prior ||
+        !next ||
+        prior.geometry !== next.geometry ||
+        prior.source !== next.source ||
+        prior.stencil !== next.stencil ||
+        prior.features?.length !== next.features?.length ||
+        prior.features?.some((feature, slot) => feature !== next.features?.[slot])
+      )
+        return false
+    }
+    return true
+  }
   function fill() {
     pool.begin()
     refresh.length = 0
-    for (const [index, { geometry, inputs, id, features, stencil, source = modernScene }] of view.surfaces.entries()) {
-      if (layer !== undefined && view.casters && !view.casters(index, layer)) continue
+    prepared.length = view.surfaces.length
+    for (let index = 0; index < prepared.length; index++) {
+      const surface = visible(index)
+      prepared[index] = surface
+      if (!surface) continue
+      const { geometry, inputs, id, features, stencil, source = modernScene } = surface
       const choice = forwardChoice(settings, source, layer !== undefined)
       for (const feature of features ?? [])
         if (layer === undefined || feature === 'INSTANCES') choice.features.push(feature)
@@ -111,33 +138,40 @@ function surfaces(owner: RenderOwner, settings: LightingSettings, view: View, la
       const mesh = pool.add(geometry, program.material)
       if (layer === undefined) stencilMesh(mesh, stencil)
       setOwner(mesh, id)
-      const values: Record<string, InputValue> = { ...inputs, lights: view.uniform ?? view.lights, film: view.film }
-      if (
-        settings.lightFieldCoefficients === 4 &&
-        (source === modernMesh || source === modernSplat) &&
-        inputs.draw instanceof Float32Array
-      ) {
-        const draw = inputs.draw
-        const reduced = new Float32Array(draw.length)
-        values.draw = probeRows(draw, reduced)
-        refresh.push(() => probeRows(draw, reduced))
+      const shared: Record<string, InputValue> = {
+        lights: view.uniform ?? view.lights,
+        film: view.film,
+        shadows: targets.get('shadows'),
       }
-      values.shadows = targets.get('shadows')
-      if (layer !== undefined) {
-        values.lightView = view.shadowViews[layer]!
-        if (source === modernSplat && values.draw instanceof Float32Array) {
-          const caster = values.draw.slice()
-          caster[69] = caster[70] = 1.7 / settings.shadowSize
-          values.draw = caster
+      if (layer !== undefined) shared.lightView = view.shadowViews[layer]!
+      else if (settings.clusteredLights && owner.gpu.api === 'webgpu') shared.grid = targets.get('grid')
+      const bindings: Record<string, InputValue> = {}
+      const names: string[] = []
+      for (const { name } of program.inputs) {
+        if (!(name in shared)) names.push(name)
+        bindings[name] = shared[name] ?? inputs[name]!
+      }
+      const reduced = settings.lightFieldCoefficients === 4 && (source === modernMesh || source === modernSplat)
+      const caster = layer !== undefined && source === modernSplat
+      const scratch =
+        (reduced || caster) && inputs.draw instanceof Float32Array ? new Float32Array(inputs.draw.length) : undefined
+      const occlusion = choice.features.includes('OCCLUSION')
+      refresh.push(() => {
+        const current = view.surfaces[index]!
+        if (current !== prepared[index]) {
+          prepared[index] = current
+          setOwner(mesh, current.id)
+          for (const name of names) bindings[name] = current.inputs[name]!
         }
-      } else {
-        if (settings.clusteredLights && owner.gpu.api === 'webgpu') values.grid = targets.get('grid')
-      }
-      const bindings = Object.fromEntries(program.inputs.map(({ name }) => [name, values[name]!]))
-      if (choice.features.includes('OCCLUSION'))
-        refresh.push(() => {
-          bindings.previousAO = targets.previous('occlusion') ?? inputs.previousAO!
-        })
+        if (scratch) {
+          const draw = current.inputs.draw as Float32Array
+          if (reduced) probeRows(draw, scratch)
+          else scratch.set(draw)
+          if (caster) scratch[69] = scratch[70] = 1.7 / settings.shadowSize
+          bindings.draw = scratch
+        }
+        if (occlusion) bindings.previousAO = targets.previous('occlusion') ?? current.inputs.previousAO!
+      })
       setInputs(mesh, bindings)
     }
     pool.finish()
@@ -147,7 +181,7 @@ function surfaces(owner: RenderOwner, settings: LightingSettings, view: View, la
     scene,
     destroy: pool.destroy,
     update() {
-      if (view.dynamic) fill()
+      if (view.dynamic && !unchanged()) fill()
       for (const apply of refresh) apply()
     },
   }

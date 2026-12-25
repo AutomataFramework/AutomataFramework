@@ -1,4 +1,4 @@
-import { WebGLCoordinateSystem, Mesh, type BufferGeometry, type Material, type Scene } from 'three/webgpu'
+import { WebGLCoordinateSystem, Mesh, type Scene, type Material, type BufferGeometry } from 'three/webgpu'
 import { attachment } from '../../geometry/attachment.ts'
 
 import type { StencilState3D } from '../../materials/material.ts'
@@ -56,21 +56,42 @@ export function clipTransform(uniforms: Float32Array, system: number) {
   return transform
 }
 
-const pool = attachment<Scene, Mesh[]>()
-export function nextMesh(scene: Scene, geometry: BufferGeometry, material: Material) {
-  let meshes = pool.get(scene)
-  if (!meshes) {
-    meshes = []
-    pool.set(scene, meshes)
+/** A scene can draw the same geometry and material several times with different inputs. */
+export function meshPool(scene: Scene) {
+  const buckets = new Map<string, { slots: Mesh[]; used: number }>()
+  function trim() {
+    for (const [key, bucket] of buckets) {
+      // Removing a child alone leaves its RenderObject registered on the material and lights.
+      while (bucket.slots.length > bucket.used) bucket.slots.pop()!.dispatchEvent({ type: 'dispose' })
+      if (!bucket.used) buckets.delete(key)
+    }
   }
-  const index = scene.children.length
-  const mesh = (meshes[index] ??= new Mesh(geometry, material))
-  mesh.geometry = geometry
-  mesh.material = material
-  mesh.frustumCulled = false
-  mesh.renderOrder = index
-  scene.add(mesh)
-  return mesh
+  function begin() {
+    scene.clear()
+    for (const bucket of buckets.values()) bucket.used = 0
+  }
+  return {
+    begin,
+    add(geometry: BufferGeometry, material: Material) {
+      const key = geometry.id + '/' + material.id
+      let bucket = buckets.get(key)
+      if (!bucket) {
+        bucket = { slots: [], used: 0 }
+        buckets.set(key, bucket)
+      }
+      const mesh = (bucket.slots[bucket.used++] ??= new Mesh(geometry, material))
+      mesh.frustumCulled = false
+      mesh.renderOrder = scene.children.length
+      scene.add(mesh)
+      return mesh
+    },
+    finish: trim,
+    destroy() {
+      begin()
+      trim()
+      scene.dispatchEvent({ type: 'dispose' })
+    },
+  }
 }
 
 export const batchStencil = attachment<Batch3D, StencilState3D>()

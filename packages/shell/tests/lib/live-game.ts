@@ -41,6 +41,7 @@ export async function devGame(): Promise<{ dir: string; url: string; close(): Pr
         { find: '@automataframework/extensions', replacement: at('extensions/src/entries') },
         { find: '@automataframework/shell/kit', replacement: at('shell/src/kit.ts') },
         { find: /^@automataframework\/core\/browser$/, replacement: at('core/src/browser.ts') },
+        { find: /^@automataframework\/core\/render$/, replacement: at('core/src/render.ts') },
         { find: /^@automataframework\/core$/, replacement: at('core/src/index.ts') },
         { find: /^@automataframework\/2d$/, replacement: at('2d/src/index.ts') },
         { find: /^@automataframework\/shell\/live$/, replacement: at('shell/src/live.ts') },

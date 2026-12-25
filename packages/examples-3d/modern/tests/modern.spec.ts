@@ -175,8 +175,10 @@ for (const backend of ['webgl2', 'webgpu'])
     const more = button('Graphics: More')
     await more.tap()
     await page.waitForFunction(() => (globalThis as Browser)['__automata'].graphics().level === 1)
-    await more.tap()
-    await page.waitForFunction(() => (globalThis as Browser)['__automata'].graphics().level === 2)
+    if (backend === 'webgpu') {
+      await more.tap()
+      await page.waitForFunction(() => (globalThis as Browser)['__automata'].graphics().level === 2)
+    } else await expect(more).toBeDisabled()
     await button(/Back/).tap()
     await button('Start').tap()
     await page.waitForFunction(() => (globalThis as Browser)['__automata'].screen() === 'play')
@@ -269,8 +271,8 @@ for (const backend of ['webgl2', 'webgpu'])
       // Only the first tile clears the shadow atlas. Each point lamp draws six faces.
       const tiles = shadows.length + local.length * 6
       expect(attachments.forward).toEqual([
-        'clear 1',
-        ...Array<string>(tiles - 1).fill('load 1'),
+        'clear 0',
+        ...Array<string>(tiles - 1).fill('load 0'),
         'clear ' + graph.formats.length,
         'load 1',
       ])

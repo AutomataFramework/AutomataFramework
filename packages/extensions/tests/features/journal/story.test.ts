@@ -45,6 +45,25 @@ const found: FoundFile = {
   groups: [{ id: 'shells', label: 'shells' }],
   things: ['red', 'blue', 'green'].map((id) => ({ id, name: id, group: 'shells', icon: 'shell' })),
 }
+test('a journal glyph loads without an image asset', async () => {
+  const file = { ...found, things: [{ id: 'gem', name: 'gem', group: 'shells', icon: '◇' }] }
+  const manifest = {
+    format: 1,
+    id: 'game',
+    name: 'Beach',
+    size: [1, 1],
+    languages: ['en'],
+    start: 'play',
+    assets: [],
+    extensions: [journal.name],
+    content: [{ id: file.id, kind: file.kind, path: 'content/beach.json' }],
+  }
+  const loaded = await loadGame(async (path) => JSON.stringify(path === 'automata.json' ? manifest : file), undefined, {
+    extensions: [journal],
+  })
+  expect(loaded).toMatchObject({ ok: true, value: { files: { beach: file } } })
+})
+
 const hints: TipsFile = {
   format: 1,
   kind: 'tips',

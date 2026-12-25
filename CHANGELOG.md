@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Journal glyphs and theme fonts
+
+- Use a text glyph such as `◇` for a journal find without listing an image asset.
+- Use a generic family such as `monospace` in theme fonts. Custom fonts still need a listed font asset.
+
+<!-- Public API: 0e215f15c8ee32b4e27a5260841b35fc0fed2f3ed6e43f668994dd63e46fba95 -->
+
 ### 3D rendering during sustained play
 
 - Release obsolete draw objects when figures, surfaces or looks change. Vintage and Modern now store only depth for shadows.

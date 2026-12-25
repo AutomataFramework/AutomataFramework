@@ -1,0 +1,23 @@
+{
+  "format": 1,
+  "id": "stucco",
+  "uid": "uid://e206ijnhldtj9",
+  "kind": "material3D",
+  "colour": "#d6c9ab",
+  "linearColour": [0.84, 0.79, 0.67],
+  "roughness": 0.94,
+  "metallic": 0,
+  "emissive": "#000000",
+  "normalStrength": 0.38,
+  "opacity": 1,
+  "repeat": [1, 1],
+  "maps": {},
+  "retro": {
+    "texture": "stucco"
+  },
+  "physical": {
+    "albedo": [0.43, 0.42, 0.38],
+    "roughness": 0.85,
+    "normalStrength": 0.3
+  }
+}

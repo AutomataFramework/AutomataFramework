@@ -138,6 +138,31 @@ test('a missing file, a bad instance path and a cycle are project errors', () =>
   expect(renameOps(files, referenceGraph(files, kinds), 'prefab3D', 'lamp', 'line').ok).toBe(false)
 })
 
+test('a partial light override checks the inherited sun and reports the instance field', () => {
+  const light3D = {
+    id: 'key',
+    type: 'sun',
+    direction3D: { x: 0, y: 1, z: 0 },
+    lux: 90000,
+    colour: '#ffffff',
+    linearColour: [1, 1, 1],
+  }
+  const source = prefab3D({ ...lamp, objects: [{ id: 'bulb', components: { light3D } }] })
+  function check(change: object) {
+    const overrides = { bulb: { components: { light3D: change } } }
+    const scene = scene3D({ ...street, prefabs: {}, objects: [{ id: 'post', prefab: 'lamp', overrides }] })
+    return checkProject(project(source, scene), kinds)
+  }
+  expect(check({ lux: 50000 })).toEqual([])
+  expect(check({ kelvin: 5900 })).toMatchObject([
+    {
+      file: pathOf('street'),
+      path: ['objects', 0, 'overrides', 'bulb', 'components', 'light3D', 'kelvin'],
+      message: expect.stringContaining('both kelvin and linearColour'),
+    },
+  ])
+})
+
 for (const repair of [false, true]) {
   const action = repair ? 'repair' : 'rename'
   function change(files: Map<string, Json>, kind: string, from: string, to: string) {

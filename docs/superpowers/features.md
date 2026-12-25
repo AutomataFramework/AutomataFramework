@@ -129,6 +129,10 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Keep a 360-line view at every short side, overlay passes, fill a pane and inspect node timings | `packages/3d/tests/features/render-graph/graph.spec.ts` | "A-23 exact grids, shared attachments, pane, validation and trace" |
 | Match the recorded pass order and vary individual effect settings | `packages/3d/tests/features/render-graph/graph.spec.ts` | "A-23 executes the recorded Modern passes on every tier" |
 | Compare ambient occlusion, blurs, temporal smoothing and bloom across backends | `packages/3d/tests/features/render-graph/graph.spec.ts` | "A-23 candidate pictures agree on WebGPU and WebGL2" |
+| Check [blue clay](../examples/blue-clay.json) and compare stock surfaces in both looks | `tests/material-kinds.test.ts` | "all 22 materials pack the same vertices and uniforms for both looks and every wear level" |
+| Repair colour previews and locate an unregistered shader | `packages/tools/tests/features/check/materials.test.ts` | "check repairs swatches once and refuses ambiguous suns and unknown shaders" |
+| Draw a sphere with both looks and [ink](../examples/ink.json), then recover from a failed shader | `packages/3d/tests/features/materials/material.spec.ts` | "A-24 lit sphere, studio shader and mapped fallback" |
+| Compare light lists for 32 lamps | `packages/3d/tests/features/materials/material.spec.ts` | "A-24 compares the light-clusters candidate with the framework on WebGPU" |
 
 ## 3D texture preparation and inspection
 

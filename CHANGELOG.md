@@ -7,7 +7,15 @@
 - Set a garment's `layer` in `outfit3D` format 3. Upgrading preserves the previous order. Inline recipes still work.
 - Use `findLayerLeaks3D` from `@automataframework/3d/bake` to check a mesh and optional splats on the CPU. Figure authoring, splat bakes and `validate-template` report leaks without rejecting the figure.
 
-<!-- Public API: c798be8cd79aac7717593f15aae134aa3199dbfc157789defb1a125bb4c38cf0 -->
+<!-- Public API: 526c5a75833347175aa1dbc6047f265f80d742c69091767dc3228d792b59868e -->
+
+### A-24 · Materials, lights and studio shaders
+
+- Describe both looks in a `material3D` file. Set the colour of a sun in kelvin or give any light exact RGB values. Run `automata check --write` to update rounded colour previews.
+- Import `shader`, `shaderKind` and `ShaderFile` from `@automataframework/core`. Offer TSL modules in `module3D({ looks, shaders })` and name one in a `shader` file. The checker suggests nearby names for an unknown module. Games still draw through their existing pipelines.
+- `Light3D` now describes point, spot, area and sun lights. The existing `light3D` command still takes a direction and ambient light. Use `ExposureArea3D` for Modern metering, `loadMaterialPictures3D` for environment pictures and `simulateCloth3D` for cloth motion.
+
+<!-- Public API: 90aa8b19f44d1ac05180d3b987d1e291d3ca93451c18fce127b5cf777234e677 -->
 
 ### A-17b · Prefabs, per-field overrides and environment links
 

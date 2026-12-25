@@ -30,7 +30,7 @@ const controls = [
   'hidden',
 ] as const
 export type FieldControl = (typeof controls)[number]
-const units = [
+export const fieldUnits = Object.freeze([
   'metre',
   'centimetre',
   'millimetre',
@@ -59,8 +59,8 @@ const units = [
   'pixelPerSecondSquared',
   'degreePerSecond',
   'perSecond',
-] as const
-export type FieldUnit = (typeof units)[number]
+] as const)
+export type FieldUnit = (typeof fieldUnits)[number]
 
 /**
  * A button in an inspector. It is data: it names a tool command, or it lists values to set. It never holds code.
@@ -126,7 +126,7 @@ export const fieldMetaSchema = z
   .strictObject({
     label: text,
     help: text.optional(),
-    unit: z.enum(units).optional(),
+    unit: z.enum(fieldUnits).optional(),
     unitless: text.optional(),
     step: z.number().positive().optional(),
     min: z.number().optional(),

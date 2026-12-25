@@ -14,7 +14,7 @@ type Row = {
   surface?: 'mesh' | 'splat'
   reason?: string
 }
-function overrideTarget(
+export function overrideTarget(
   groups: ReadonlyMap<string, ObjectGroup3D>,
   external: Lookup,
   prefab: string | undefined,
@@ -151,6 +151,14 @@ function reaches(start: string, id: string, external: Lookup) {
   return false
 }
 
+export function projectPrefabs(project: ProjectView): Lookup {
+  return (id) => {
+    const key = project.find('prefab3D', id)
+    const target = key ? (project.file(key) as ObjectGroup3D | undefined) : undefined
+    return Array.isArray(target?.objects) ? target : undefined
+  }
+}
+
 export function checkLinks(
   source: Source,
   project: ProjectView,
@@ -158,11 +166,7 @@ export function checkLinks(
 ): ContentProblem[] {
   const file = project.find(source.kind, source.id)
   if (!file) return []
-  const external: Lookup = (id) => {
-    const key = project.find('prefab3D', id)
-    const target = key ? (project.file(key) as ObjectGroup3D | undefined) : undefined
-    return Array.isArray(target?.objects) ? target : undefined
-  }
+  const external = projectPrefabs(project)
   const problems: ContentProblem[] = []
   for (const row of references(source, external, components)) {
     if (source.kind === 'prefab3D' && row.kind === 'prefab' && reaches(row.to, source.id, external))

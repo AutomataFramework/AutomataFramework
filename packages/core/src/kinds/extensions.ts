@@ -9,6 +9,7 @@ export type Path = (string | number)[]
 export type Extension = {
   name: string
   needs?: readonly string[]
+  offers?: { shaders?: readonly string[] }
   kinds?: Readonly<Record<string, ZodType | ContentKind>>
   links?: readonly LinkCheck[]
   actions?: Readonly<Record<string, ZodType>>

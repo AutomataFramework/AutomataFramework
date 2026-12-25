@@ -1,0 +1,24 @@
+{
+  "format": 1,
+  "id": "brass",
+  "uid": "uid://f9gu9pmi9a48l",
+  "kind": "material3D",
+  "colour": "#d99c49",
+  "linearColour": [0.85, 0.61, 0.285],
+  "roughness": 0.25,
+  "metallic": 0.9,
+  "emissive": "#000000",
+  "normalStrength": 0.12,
+  "opacity": 1,
+  "repeat": [1, 1],
+  "maps": {},
+  "retro": {
+    "texture": "brass"
+  },
+  "physical": {
+    "albedo": [0.94, 0.58, 0.19],
+    "roughness": 0.28,
+    "normalStrength": 0.3,
+    "tile": "brass"
+  }
+}

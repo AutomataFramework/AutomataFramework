@@ -27,7 +27,11 @@ const namedImports = {
       const effect =
         context.filename.replaceAll('\\', '/').endsWith('packages/3d/src/render-graph/modern/candidates.ts') &&
         /^three\/addons\/tsl\/display\/(GTAO|GaussianBlur|TRAA|Bloom)Node\.js$/.test(String(entry))
-      if (!named || (entry !== 'three/webgpu' && entry !== 'three/tsl' && !effect)) context.report({ node, message })
+      const lighting =
+        context.filename.replaceAll('\\', '/').endsWith('packages/3d/src/render-graph/modern/clustered.ts') &&
+        entry === 'three/addons/lighting/ClusteredLighting.js'
+      if (!named || (entry !== 'three/webgpu' && entry !== 'three/tsl' && !effect && !lighting))
+        context.report({ node, message })
     }
     return {
       ImportDeclaration: check,

@@ -1,16 +1,25 @@
 export { selectDetail3D, detailAssets3D, boxEdges3D } from './built-scene/card.ts'
 export { addImpostor3D, addModel3D } from './draw/models.ts'
 export * from './module/index.ts'
+export {
+  material3D,
+  lightSchema3D,
+  type Light3D,
+  type Material3D,
+  type PhysicalMaterial3D,
+  type RetroMaterial3D,
+  type LinearColour3D,
+} from './scene/schema-entry.ts'
 
 export * from './draw/index.ts'
-export type { Placement3D, Light3D, DrawLight3D, Surface3D } from './surfaces/surfaces.ts'
+export type { Placement3D, DrawLight3D, Surface3D } from './surfaces/surfaces.ts'
 export type * from './gpu/index.ts'
 export * from './geometry/rows.ts'
 export * from './draw/list.ts'
 export type { FrameHooks3D } from './stage/listener.ts'
 export type { Projected3D } from './cameras/camera.ts'
 export { listenFromShot3D } from './stage/listener.ts'
-export { materialTextures3D, loadPalette3D } from './look/textures.ts'
+export { materialTextures3D, loadMaterialPictures3D } from './look/textures.ts'
 export type { Look3D } from './look/look.ts'
 
 export { automataLook3D } from './look/automata.ts'

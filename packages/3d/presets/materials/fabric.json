@@ -1,0 +1,23 @@
+{
+  "format": 1,
+  "id": "fabric",
+  "uid": "uid://ei8299aqrn601",
+  "kind": "material3D",
+  "colour": "#66758c",
+  "linearColour": [0.4, 0.46, 0.55],
+  "roughness": 0.95,
+  "metallic": 0,
+  "emissive": "#000000",
+  "normalStrength": 0.29,
+  "opacity": 1,
+  "repeat": [1, 1],
+  "maps": {},
+  "retro": {
+    "texture": "fabric"
+  },
+  "physical": {
+    "albedo": [0.43, 0.42, 0.38],
+    "roughness": 0.85,
+    "normalStrength": 0.3
+  }
+}

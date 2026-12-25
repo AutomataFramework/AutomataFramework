@@ -6,11 +6,13 @@ import {
   field,
   group,
   rendererShared,
+  shaderKind,
   type ContentKind,
   type Module,
   type Renderer,
   type RendererKey,
   type SimulationView,
+  type ShaderModule,
 } from '@automataframework/core'
 import { z } from 'zod'
 import { commands3D, drawScene3D } from '../draw/commands.ts'
@@ -19,7 +21,7 @@ import { motionKinds3D } from '../figure-content/motion.ts'
 import { figureKinds3D } from '../figure-content/schema.ts'
 import { effectKinds3D } from '../effects/schema.ts'
 import { prefabReferences } from '../prefabs/links.ts'
-import { type Prefab3D, sceneKinds3D, prop3D, blueprint3D } from '../scene/schema-entry.ts'
+import { type Prefab3D, sceneKinds3D, prop3D, blueprint3D, material3D } from '../scene/schema-entry.ts'
 import { sectorsKinds3D } from '../scene/sectors.ts'
 import { resolveScene3D, type ResolvedScene3D } from '../scene/resolve.ts'
 import { readBuiltScene3D } from '../built-scene/read.ts'
@@ -31,8 +33,9 @@ import { adapterOf, type LookDefinition3D } from './adapter.ts'
 import type { Surface3D, Stage3D } from '../stage/stage.ts'
 import type { FrameDraws3D } from '../stage/frame.ts'
 
-export type ModuleOptions3D = {
+export type ModuleOptions3D<Source extends ShaderModule = ShaderModule> = {
   looks: readonly LookDefinition3D[]
+  shaders?: readonly Source[]
   scene?: string
   look?: string
   beforeDraw3D?(draws: FrameDraws3D, renderer: Renderer): void
@@ -57,6 +60,7 @@ const kinds: readonly ContentKind[] = Object.freeze([
   sceneKinds3D.prefab3D,
   prop3D,
   blueprint3D,
+  material3D,
   effectKinds3D.effects3D,
   camerasKind3D,
   ...Object.entries(schemas).map(([name, schema]) => ({ name, schema, format: 1, path: 'content' })),
@@ -110,14 +114,20 @@ function begin(simulation: SimulationView, renderer: Renderer, subjects?: Subjec
   if (stage.scene) drawScene3D(renderer, subjects?.movedScene(simulation) ?? stage.scene)
 }
 
-export function module3D(options: ModuleOptions3D): Module {
+export function module3D<Source extends ShaderModule = ShaderModule>(
+  options: ModuleOptions3D<Source>,
+): Module & { readonly shaders: readonly Source[] } {
+  const shaders = options.shaders ?? []
+  const names = shaders.map((source) => source.name)
   const subjects = options.scene === undefined ? undefined : sceneSubjects3D(options.scene)
   return {
     name: '3d',
+    shaders,
+    offers: { shaders: names },
     build(engine) {
       if (!options.looks.length) throw Error('Give module3D at least one look.')
       engine
-        .kinds(...kinds)
+        .kinds(...kinds, shaderKind(names))
         .traits(rig3D, pose3D, clips3D, attachTo3D)
         .shared(render3D, commands3D, ...(subjects?.keys ?? []))
         .subjects(...(subjects ? [subjects.finder] : []))

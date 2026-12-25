@@ -7,7 +7,7 @@ import {
   shares3D,
   sweep3D,
   type Bound3D,
-  type Cloth3D,
+  type ClothPanel3D,
   type Mark3D,
   type Paint3D,
   type PatchMesh3D,
@@ -60,7 +60,7 @@ function sole3D(last: Last3D, bind: Bind, height: number, colour: string, welt: 
 
 /** Overlay leather on part of the upper. `from` and `to` are its square on the panel. */
 function overlay3D(
-  cloth: Cloth3D,
+  cloth: ClothPanel3D,
   [left, top]: readonly [number, number],
   [right, bottom]: readonly [number, number],
   lift: number,
@@ -138,7 +138,7 @@ function cord3D(points: Bound3D[], thick: number, paint: Paint3D) {
 /** Everything on a boot beyond its upper. The panel runs from the shaft at 0 to the toe at 1 with laces at its middle. */
 export function bootTrims3D(
   garment: Garment3D,
-  read: (panel: string) => Cloth3D,
+  read: (panel: string) => ClothPanel3D,
   last: (panel: string) => Last3D,
   bind: (panel: string) => Bind,
 ) {
@@ -212,7 +212,7 @@ export function bootTrims3D(
   })
 }
 
-function bow(cloth: Cloth3D, v: number, paint: Paint3D) {
+function bow(cloth: ClothPanel3D, v: number, paint: Paint3D) {
   return [-1, 1].flatMap((sign) => {
     const loop = [
       [0, 0, 0.006],

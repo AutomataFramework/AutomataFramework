@@ -1,0 +1,23 @@
+{
+  "format": 1,
+  "id": "copper",
+  "uid": "uid://0jfhvkl8peskt",
+  "kind": "material3D",
+  "colour": "#c46e42",
+  "linearColour": [0.77, 0.43, 0.26],
+  "roughness": 0.34,
+  "metallic": 0,
+  "emissive": "#000000",
+  "normalStrength": 0.15,
+  "opacity": 1,
+  "repeat": [1, 1],
+  "maps": {},
+  "retro": {
+    "texture": "copper"
+  },
+  "physical": {
+    "albedo": [0.43, 0.42, 0.38],
+    "roughness": 0.85,
+    "normalStrength": 0.3
+  }
+}

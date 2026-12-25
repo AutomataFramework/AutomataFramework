@@ -1,0 +1,24 @@
+{
+  "format": 1,
+  "id": "slate",
+  "uid": "uid://fp70ejmrv4pg5",
+  "kind": "material3D",
+  "colour": "#4f5358",
+  "linearColour": [0.31, 0.325, 0.345],
+  "roughness": 0.62,
+  "metallic": 0,
+  "emissive": "#000000",
+  "normalStrength": 0.28,
+  "opacity": 1,
+  "repeat": [0.6944444444444444, 0.6944444444444444],
+  "maps": {},
+  "retro": {
+    "texture": "slate"
+  },
+  "physical": {
+    "albedo": [0.09, 0.12, 0.15],
+    "roughness": 0.46,
+    "normalStrength": 0.54,
+    "tile": "slate"
+  }
+}

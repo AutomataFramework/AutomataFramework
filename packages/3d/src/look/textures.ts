@@ -16,7 +16,7 @@ export function materialTextures3D({
 }
 
 /** Load the material copies listed by the environment build. */
-export async function loadPalette3D(read: (path: string) => Promise<Blob>, folder: string) {
+export async function loadMaterialPictures3D(read: (path: string) => Promise<Blob>, folder: string) {
   const { outputs } = JSON.parse(await (await read(folder + '/manifest.json')).text()) as {
     outputs: { path: string }[]
   }

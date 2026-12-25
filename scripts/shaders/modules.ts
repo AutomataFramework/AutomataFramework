@@ -35,6 +35,7 @@ import {
   modernComposite,
   modernExposure,
 } from '../../packages/3d/src/shaders/modern/meter/bloom.ts'
+import { litSurface } from '../../packages/3d/src/shaders/material/surface.ts'
 import { lightClusters } from '../../packages/3d/src/shaders/modern/compute/clusters.ts'
 import { countLight, resolveLight } from '../../packages/3d/src/shaders/modern/compute/histogram.ts'
 
@@ -64,6 +65,7 @@ const step: Omit<Module, 'source'> = {
 }
 /** Every TSL module that is a whole program, by the name of its export. The check fails when one is not here. */
 const modules: Record<string, Module> = {
+  litSurface: { source: litSurface, targets: ['rgba8unorm', 'depth24plus'], geometry: () => 'mesh' },
   depthReader: { source: depthReader, ...step },
   grade: { source: grade, ...step },
   targetWriter: { source: targetWriter, targets: surface, geometry: () => 'screen' },

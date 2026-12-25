@@ -29,7 +29,7 @@ function bend(rows: BoneRows3D, joint: number, parent: number) {
   return squared < 1e-10 ? 0 : arcCosine(clamp(1 - squared / 4, -1, 1)) / arcCosine(-1)
 }
 
-export function secondaryMotion3D({ particles, order, rig }: Pick<FigureCloth3D, 'particles' | 'order' | 'rig'>) {
+export function simulateCloth3D({ particles, order, rig }: Pick<FigureCloth3D, 'particles' | 'order' | 'rig'>) {
   if (particles.length > 128) throw RangeError('A figure can have at most 128 secondary nodes.')
   const offsets = new Float32Array(128 * 4)
   const parents = order.map((index) => order.indexOf(rig.joints[index]!.parent))

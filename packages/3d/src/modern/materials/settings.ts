@@ -11,7 +11,7 @@ import type {
   TextureSource3D,
   PhysicalLook3D,
 } from '../../index.ts'
-import { directionalEnergy3D } from '../sky/energy.ts'
+import { directionalEnergy3D } from '../../materials/energy.ts'
 import { uniforms3D } from '../pbr/vertices.ts'
 export type PointLight3D = {
   position3D: Vector3D
@@ -64,14 +64,16 @@ export function modernMaterial3D(mesh: BuiltMesh3D, settings: ModernSettings3D) 
   const base = Object.hasOwn(modernMaterials3D, name)
     ? modernMaterials3D[name as keyof typeof modernMaterials3D]
     : preset(modernMaterials3D.stone.albedo, 0.85)
-  const wear = { pristine: 0, weathered: 0.09, worn: 0.2 }[mesh.condition ?? 'pristine']
   return {
-    ...base,
-    roughness: Math.min(1, base.roughness + wear),
-    normalStrength: base.normalStrength + wear,
+    ...weathered(base, mesh.condition),
     ...settings.materials?.[name],
     ...(settings.bakedMeshes?.has(mesh) && { baked: settings.bakedMeshes.get(mesh)! }),
   }
+}
+
+export function weathered(base: Material3D, condition: BuiltMesh3D['condition']) {
+  const wear = { pristine: 0, weathered: 0.09, worn: 0.2 }[condition ?? 'pristine']
+  return { ...base, roughness: Math.min(1, base.roughness + wear), normalStrength: base.normalStrength + wear }
 }
 
 const energy = Symbol('surface energy')
@@ -79,9 +81,10 @@ export function surfaceData3D(
   mesh: BuiltMesh3D,
   settings: ModernSettings3D & { [energy]?: Map<number, Float32Array> },
 ) {
-  const material = modernMaterial3D(mesh, settings)
+  return packPhysical(modernMaterial3D(mesh, settings), (settings[energy] ??= new Map()))
+}
+export function packPhysical(material: Material3D, tables = new Map<number, Float32Array>()) {
   const data = uniforms3D()
-  const tables = (settings[energy] ??= new Map())
   const table = tables.get(material.roughness) ?? directionalEnergy3D(material.roughness)
   tables.set(material.roughness, table)
   data.set(table, 40)

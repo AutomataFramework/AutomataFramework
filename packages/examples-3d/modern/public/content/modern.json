@@ -1,0 +1,37 @@
+{
+  "format": 1,
+  "id": "modern",
+  "uid": "uid://7qph6usclqo5l",
+  "kind": "look3D",
+  "preset": "modern",
+  "lighting": "physical",
+  "atmosphere": "day",
+  "textures": "source",
+  "textureFilter": "bilinear",
+  "edges": false,
+  "toneMap": "ACES",
+  "filters": [
+    {
+      "id": "grade",
+      "name": "grade",
+      "settings": {
+        "sharpness": 0
+      },
+      "on": true
+    }
+  ],
+  "passes": {
+    "low": {
+      "pixelRatio": 1.5
+    },
+    "medium": {
+      "pixelRatio": 2
+    },
+    "high": {
+      "pixelRatio": 2
+    },
+    "ultra": {
+      "pixelRatio": 2.5
+    }
+  }
+}

@@ -1,24 +1,21 @@
+import { filmFromLook } from '../post/grade.ts'
 import type { FramePipeline3D, PlaceLamp3D } from '../../stage/pipeline.ts'
-import {
-  filters3D,
-  type LookSettings3D,
-  type PhysicalLook3D,
-  type TextureSource3D,
-  type BuiltScene3D,
-} from '../../index.ts'
+import type { TextureSource3D, BuiltScene3D } from '../../index.ts'
+import type { FrameLook3D } from '../../stage/pipeline.ts'
 import { pipeline3D } from '../baked-light/pipeline.ts'
 import { regionLightmaps3D } from '../baked-light/atlas.ts'
 import type { ModernSettings3D } from '../materials/settings.ts'
-import { moods3D } from '../post/grade.ts'
-import { moodSun3D } from '../sky/sky.ts'
 
 export type ModernLookOptions3D = Partial<
-  Omit<ModernSettings3D, 'resolutionScale' | 'shadowCascades' | 'textureFilter' | 'film'>
+  Omit<
+    ModernSettings3D,
+    'resolutionScale' | 'shadowCascades' | 'textureFilter' | 'film' | 'passes' | 'gridLines' | 'splatSky'
+  >
 > & {
-  film?: Pick<NonNullable<ModernSettings3D['film']>, 'time' | 'jitter' | 'manualEV100' | 'exterior'>
+  film?: Pick<NonNullable<ModernSettings3D['film']>, 'time' | 'manualEV100'>
   palette?: Readonly<Record<string, TextureSource3D>>
 }
-export function modernPipeline3D(initial: ModernLookOptions3D = {}) {
+export function modernPipeline3D(initial: ModernLookOptions3D & { film?: ModernSettings3D['film'] } = {}) {
   const options: ModernLookOptions3D = {}
   const { pipeline, settings, rebuild } = pipeline3D(options)
   let scene: BuiltScene3D | null = null
@@ -35,50 +32,44 @@ export function modernPipeline3D(initial: ModernLookOptions3D = {}) {
     else delete settings.bakedMeshes
     rebuild()
   }
-  let look: PhysicalLook3D | undefined
+  let look: FrameLook3D | undefined
   function materials() {
     const source = options.materials ?? {}
     settings.materials = { ...source }
-    if (look?.textures === 'palette') {
+    if (look?.look.textures === 'palette') {
       for (const [name, texture] of Object.entries(options.palette ?? {}))
         settings.materials[name] = { ...source[name], texture }
     }
     rebuild()
   }
-  function configure(value: LookSettings3D) {
-    if (value.lighting !== 'physical') throw Error('Modern needs physical lighting.')
+  function configure(frame: FrameLook3D) {
     const previous = look
-    look = value
-    const { mood, shadowCascades, resolutionScale, textureFilter, lessMotion, toneMap, filter, grade } = value
-    const atmosphere = moods3D[mood]
-    const sky = moodSun3D[mood]
-    settings.sun =
-      options.sun ??
-      (options.film?.exterior && mood === 'day'
-        ? { ...sky, direction: { x: -1, y: 0.79, z: 0.61 }, kelvin: 5300 }
-        : sky)
-    settings.film = {
-      ...atmosphere,
-      ...options.film,
-      filter: 'natural',
-      lessMotion,
-      toneMap,
-      grade: { ...filters3D[atmosphere.filter], ...atmosphere.grade, ...filters3D[filter], ...grade },
-    }
-    Object.assign(settings, { shadowCascades, resolutionScale, textureFilter })
-    if (previous?.textures !== value.textures) materials()
-    if (previous?.shadowCascades !== shadowCascades) rebuild()
+    look = frame
+    const { look: value, air, passes } = frame
+    const { textureFilter, splatSky = 0, gridLines = 0 } = value
+    const { sun } = air
+    if (options.sun) settings.sun = options.sun
+    else if (sun) settings.sun = { ...sun, direction: sun.direction3D }
+    else delete settings.sun
+    settings.film = { ...options.film, ...filmFromLook(frame) }
+    Object.assign(settings, {
+      textureFilter,
+      splatSky,
+      gridLines,
+      passes: value.passes,
+      resolutionScale: passes.resolutionScale,
+    })
+    if (previous?.look.textures !== value.textures) materials()
+    if (previous?.passes.shadowCascades !== passes.shadowCascades) rebuild()
   }
   function update(changes: ModernLookOptions3D) {
     const toggleWater = 'water' in changes && !!changes.water !== !!options.water
     const previous = options.film
-    const exterior = changes.film?.exterior ?? previous?.exterior
     Object.assign(options, changes)
     if (changes.film && previous) options.film = { ...previous, ...changes.film }
     const { film, ...sceneChanges } = changes
     Object.assign(settings, sceneChanges)
     if (film) Object.assign((settings.film ??= {}), film)
-    if (look && previous?.exterior !== exterior) configure(look)
     if ('materials' in changes || 'palette' in changes) materials()
     if ('lightField' in changes || 'bakedMeshes' in changes) return prepare(scene)
     if (toggleWater || 'lightmap' in changes || 'bindProbes' in changes) rebuild()

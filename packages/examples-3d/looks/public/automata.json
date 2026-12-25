@@ -11,6 +11,36 @@
   "start": "menu",
   "content": [
     {
+      "id": "vintage-day",
+      "uid": "uid://499gpmguenqc4",
+      "kind": "atmosphere3D",
+      "path": "content/vintage-day.json"
+    },
+    {
+      "id": "vintage-dusk",
+      "uid": "uid://e9lc88chaq9mf",
+      "kind": "atmosphere3D",
+      "path": "content/vintage-dusk.json"
+    },
+    {
+      "id": "vintage-fog",
+      "uid": "uid://3c3ltmgqmrpuu",
+      "kind": "atmosphere3D",
+      "path": "content/vintage-fog.json"
+    },
+    {
+      "id": "vintage-night",
+      "uid": "uid://5c7l2jqft2e8o",
+      "kind": "atmosphere3D",
+      "path": "content/vintage-night.json"
+    },
+    {
+      "id": "vintage-rain",
+      "uid": "uid://2bck2q50aibis",
+      "kind": "atmosphere3D",
+      "path": "content/vintage-rain.json"
+    },
+    {
       "id": "courtyard",
       "uid": "uid://4drjqrgto9b6n",
       "kind": "sectors3D",

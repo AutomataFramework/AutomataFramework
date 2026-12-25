@@ -1,7 +1,8 @@
+import { films, suns, filmFor, grades } from './presets.ts'
 import { filmData3D } from '../../src/modern/post/grade.ts'
 import { expect, test } from 'bun:test'
 import { lights3D } from '../../src/modern/lights/lights.ts'
-import { basin3D, moodSun3D, modernTiers3D, renderGraph3D, moods3D, filters3D, ev1003D } from '../../src/modern.ts'
+import { basin3D, modernTiers3D, renderGraph3D, ev1003D } from '../../src/modern.ts'
 import { areaExposure3D } from '../../src/modern/post/meter.ts'
 import { bloomSizes3D } from '../../src/modern/post/chain.ts'
 import { cameraFrame3D } from '../../src/modern/post/frame.ts'
@@ -62,38 +63,37 @@ test('EV100 doubles the exposure for half the incident light and blends at the a
   expect(areaExposure3D({ ...eye, x: 2 }, 100000, areas)).toBe(1)
 })
 test('grade overrides, brilliance bounds, CAS strength and opt-in lens effects', () => {
-  expect(Object.keys(filters3D)).toEqual(['natural', 'vivid', 'warm', 'cool', 'dramatic', 'noir'])
+  expect(Object.keys(grades)).toEqual(['natural', 'vivid', 'warm', 'cool', 'dramatic', 'noir'])
   expect(Array.from(filmData3D().slice(12, 16))).toEqual([1, 1, 0, 0])
   const film = {
-    filter: 'vivid',
     toneMap: 'AgX',
-    grade: { brilliance: 2, exposure: -1, gamma: 2, sharpness: 3, grain: 0.5, vignette: 0.25 },
+    grade: { ...grades.vivid, brilliance: 2, exposure: -1, gamma: 2, sharpness: 3, grain: 0.5, vignette: 0.25 },
   } as const
   const data = filmData3D(film)
   expect([data[0], data[1], data[12], data[14], data[15], data[16], data[18]]).toEqual([0.5, 1, 0.5, 0.25, 0.5, 1, 1])
   expect(filmData3D({ grade: { brilliance: -2 } })[1]).toBe(-1)
-  expect(filmData3D({ filter: 'noir' })[10]).toBe(-1)
+  expect(filmData3D({ grade: grades.noir! })[10]).toBe(-1)
   expect(filmData3D({ ...film, lessMotion: true })[15]).toBe(0)
-  expect(Object.keys(moods3D)).toEqual(['day', 'dusk', 'night', 'rain', 'fog'])
-  expect(filmData3D(moods3D.fog)[23]).toBeGreaterThan(filmData3D(moods3D.rain)[23]!)
+  expect(Object.keys(films)).toEqual(['day', 'dusk', 'night', 'rain', 'fog'])
+  expect(filmData3D(films.fog)[23]).toBeGreaterThan(filmData3D(films.rain)[23]!)
   expect(
-    Object.entries(moods3D)
+    Object.entries(films)
       .filter(([, mood]) => mood.figureRim > 0)
       .map(([name]) => name),
   ).toEqual(['night'])
-  expect(filmData3D(moods3D.dusk)[1]).toBeGreaterThan(0)
-  expect(filmData3D(moods3D.night)[0]).toBeLessThan(filmData3D(moods3D.day)[0]!)
+  expect(filmData3D(films.dusk)[1]).toBeGreaterThan(0)
+  expect(filmData3D(films.night)[0]).toBeLessThan(filmData3D(films.day)[0]!)
 })
 test('RST-25 shared grading preserves the outdoor meter and neutral Night bounce', () => {
-  const outside = { ...moods3D.day, exterior: true }
+  const outside = filmFor('day-outdoors')
   expect(filmData3D(outside)[7]).toBeCloseTo(0.11)
   expect(filmData3D({ ...outside, grade: { temperature: 0 } })[7]).toBe(0)
-  const night = filmData3D(moods3D.night)
+  const night = filmData3D(films.night)
   expect(night[0]).toBeCloseTo(2 ** -1.9)
   expect(night[7]).toBe(0)
   expect(night[11]).toBeCloseTo(0.02)
   expect(Array.from(night.slice(58, 61))).toEqual(Array.from(new Float32Array([1, 0.25, 0.226])))
-  expect(filmData3D({ ...moods3D.night, exterior: true })[60]).toBe(night[60])
+  expect(filmData3D(filmFor('night'))[60]).toBe(night[60])
 })
 test('RST-60 Less motion stops jitter and keeps history until a resize', () => {
   const matrix = new Float32Array(16)
@@ -136,11 +136,11 @@ test('prior joint and model transforms follow the owner across reordered draws',
   expect([prior[127 * 12 + 3], moved[0][124]]).toEqual([3, 4])
 })
 test('a mood change moves the shadow cascades and dims the incident sun in place', () => {
-  const sun = { ...moodSun3D.day }
+  const sun = { ...suns.day }
   const lights = lights3D('high', { sun })
   const day = lights.update(eye)
   const noon = lights.data[4]!
-  for (const mood of [moodSun3D.dusk, moodSun3D.night, moodSun3D.rain, moodSun3D.fog]) {
+  for (const mood of [suns.dusk, suns.night, suns.rain, suns.fog]) {
     Object.assign(sun, mood)
     expect(lights.update(eye)).not.toEqual(day)
     expect(lights.data[4]!).toBeLessThan(noon)

@@ -1,6 +1,6 @@
 import { readAsset } from '@automataframework/shell'
 import { modernLook3D } from '@automataframework/3d/modern'
-import { lightingMoods3D, lantern3D, contactPool3D } from '@automataframework/3d/modern'
+import { lantern3D, contactPool3D } from '@automataframework/3d/modern'
 import { lookControls } from '../../pose/src/looks.ts'
 import * as core from '@automataframework/core'
 import * as scene from '@automataframework/3d/scene'
@@ -51,17 +51,17 @@ async function start() {
     if (index === 0) sky = (sky + 1) % skies.length
     if (index === 1) view = (view + 1) % stations.length
     if (index === 1 || index === 3) across = forward = yaw = pitch = speed.x = speed.y = 0
-    if (controls.active() !== 'plain') stage.setLook3D({ mood: skies[sky]! })
+    if (controls.active() !== 'plain')
+      stage.setLook3D({ atmosphere: controls.active() === 'vintage' ? 'vintage-' + skies[sky] : skies[sky]! })
     controls.vintage!.update(lighting(sky))
   }
   function lighting(index: number): Partial<VintageSettings3D> {
     const atmosphere = skies[index]!
     const strength = [1.05, 0.46, 0.08, 0.1, 0.2][index]!
-    const lamp = lightingMoods3D[atmosphere].interior
+    const lamp = studio.atmospherePresets3D[atmosphere]!.gains.interior
     return {
       lightField,
       sectors,
-      ambientStrength: index === 2 ? 2.8 : 1,
       contactPools,
       sun: { sunKey: atmosphere, direction3D: at(-1, 0.79, 0.61), colour: [1, 0.9, 0.71], strength, shadowRadius: 7 },
       pointLights: lamps.map((position3D) => ({ position3D, strength: lamp, radius: 5, colour: [1, 0.61, 0.24] })),
@@ -86,7 +86,7 @@ async function start() {
         onTick: [
           (simulation) => {
             const state = simulation.state
-            controls.toggle(simulation)
+            if (controls.toggle(simulation)) select(-1)
             for (const [i, action] of ['atmosphere', 'view'].entries())
               if (core.wasPressed(simulation, action)) select(i)
             if (core.wasPressed(simulation, 'style')) stage.look(controls.active() === 'plain' ? 'vintage' : 'plain')
@@ -133,9 +133,13 @@ async function start() {
     })
   const points = lamps.map((point) => lantern3D(point, 'interior', 11300, 4.6, [1, 0.52, 0.16]))
   const controls = lookControls()
+  const night = core.contentValue(studio.atmosphere3D, await (await readAsset('content/vintage-night.json')).json())
   const views: { station: string; settings: Partial<VintageSettings3D> }[] = skies.map((station, i) => ({
     station,
-    settings: { ...lighting(i), atmosphere: station },
+    settings: {
+      ...lighting(i),
+      atmosphere: station === 'night' ? night : studio.atmospherePresets3D['vintage-' + station]!,
+    },
   }))
   views.push({ station: 'terrace', settings: lighting(0) })
   const tools = { yaw: () => yaw }

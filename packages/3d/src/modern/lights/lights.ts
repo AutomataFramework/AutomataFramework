@@ -7,6 +7,7 @@ import { modernTiers3D } from '../tiers/table.ts'
 import type { ModernTier3D } from '../frame/graph.ts'
 export function lights3D(tier: ModernTier3D, settings: Partial<ModernSettings3D>) {
   const caps = { ...modernTiers3D[tier] }
+  if (settings.passes) caps.cascades = settings.passes[tier].shadowCascades
   if (typeof settings.shadowCascades === 'number') caps.cascades = Math.min(caps.cascades, settings.shadowCascades)
   const snapshot = () => settings.sun && { ...settings.sun, direction: { ...settings.sun.direction } }
   let previous = snapshot()

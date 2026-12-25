@@ -70,6 +70,7 @@ function queue(renderer: Renderer, shape: Shape, placement: Placement3D) {
   else delete saved.scale3D
   if (placement.rotation3D) Object.assign((saved.rotation3D ??= { x: 0, y: 0, z: 0, w: 1 }), placement.rotation3D)
   else delete saved.rotation3D
+  saved.bark = placement.bark ?? false
   if (placement.owner !== undefined) saved.owner = placement.owner
   else delete saved.owner
   if (placement.material) saved.material = placement.material

@@ -73,3 +73,16 @@ test('production preserves the read error and never asks for a new key', async (
   await expect(assets.ready(assets.load(uid))).rejects.toThrow('missing')
   expect(calls).toBe(0)
 })
+
+test.each([{}, { uid: other }])('a custom locator must return JSON with the requested uid (%j)', async (file) => {
+  const assets = createAssetServer({
+    manifest: { assets: [], content: [{ id: 'yard', kind: 'level', path: 'yard.data', uid }] },
+    development: true,
+    async read(name) {
+      if (name !== key) throw Error('missing')
+      return new TextEncoder().encode(JSON.stringify(file))
+    },
+  })
+  assets.locate(async () => key)
+  await expect(assets.ready(assets.load(uid))).rejects.toThrow(uid)
+})

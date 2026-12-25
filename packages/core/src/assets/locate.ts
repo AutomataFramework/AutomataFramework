@@ -11,7 +11,7 @@ function matches(path: string, bytes: Uint8Array, handle: Identity) {
   // A dev server may answer a missing file with its HTML entry point.
   if (!text.trim() || text.trimStart().startsWith('<')) return false
   const file = JSON.parse(text) as { uid?: string } | null
-  return file?.uid === undefined || file.uid === handle.uid
+  return file?.uid === handle.uid
 }
 
 export function developmentReader(read: (path: string, signal: AbortSignal) => Promise<Uint8Array>) {
@@ -25,7 +25,7 @@ export function developmentReader(read: (path: string, signal: AbortSignal) => P
       async function checked(key: string) {
         const bytes = await read(key, signal)
         signal.throwIfAborted()
-        if ((handle.sha256 || (lookup && handle.uid)) && !matches(path, bytes, handle)) {
+        if ((handle.sha256 || (lookup && handle.uid)) && !matches(key, bytes, handle)) {
           if (handle.sha256) throw Error('SHA-256 does not match ' + handle.id)
           throw Error('Asset does not match ' + handle.uid + ' at ' + key)
         }
@@ -43,7 +43,7 @@ export function developmentReader(read: (path: string, signal: AbortSignal) => P
         key = found
       }
       const moved = await checked(key)
-      console.warn('Asset moved from ' + path + ' to ' + key + '. Run automata check --write.')
+      console.warn(`Asset moved from ${path} to ${key}. Run automata check --write.`)
       return moved
     },
   }

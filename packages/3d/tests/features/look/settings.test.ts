@@ -3,33 +3,28 @@ import {
   lookSettings3D,
   lookPresets3D,
   gradeData3D,
-  filters3D,
-  moodGrades3D,
+  gradeOf3D,
+  atmospherePresets3D,
+  blendAtmosphere3D,
+  look3D,
   type LookChanges3D,
 } from '../../../src/index.ts'
-test('RST-112 frozen presets validate every change before switching lighting', () => {
+import { contentValue, writeContent } from '@automataframework/core'
+import { grades } from '../../modern/presets.ts'
+test('RST-112 frozen looks keep independent controls across a lighting change', () => {
   for (const name of ['vintage', 'modern'] as const) {
     expect(lookSettings3D(name)).toEqual(lookPresets3D[name])
     expect(Object.isFrozen(lookPresets3D[name])).toBe(true)
-    expect(Object.isFrozen(lookPresets3D[name].grade)).toBe(true)
+    expect(Object.isFrozen(lookPresets3D[name].filters[0]!.settings)).toBe(true)
   }
   const night = lookSettings3D('vintage', {
-    mood: 'night',
-    grade: { grain: 1 },
-    lessMotion: true,
+    atmosphere: 'vintage-night',
     textures: 'palette',
     textureFilter: 'nearest',
-    filter: 'warm',
+    edges: true,
   })
-  expect(lookSettings3D(night, { lighting: 'physical' })).toEqual({
-    ...lookPresets3D.modern,
-    mood: 'night',
-    grade: { grain: 1 },
-    lessMotion: true,
-    textures: 'palette',
-    textureFilter: 'nearest',
-    filter: 'warm',
-  })
+  expect(lookSettings3D(night, { lighting: 'physical' })).toEqual({ ...night, lighting: 'physical' })
+  expect(lookSettings3D('modern', { hybridScreen: true }).hybridScreen).toBe(true)
   for (const [key, value] of Object.entries({
     shadowCascades: 2,
     mood: 'late',
@@ -38,17 +33,11 @@ test('RST-112 frozen presets validate every change before switching lighting', (
     textures: 'raw',
     lessMotion: 1,
     edges: 1,
+    toneMap: 'agx',
+    splatSky: 2,
+    gridLines: -1,
   })) {
     expect(() => lookSettings3D('vintage', { [key]: value } as LookChanges3D)).toThrow(key)
-  }
-  for (const change of [
-    { hybridScreen: true },
-    { resolutionScale: 0.4 },
-    { resolutionScale: Infinity },
-    { shadowCascades: 5 },
-    { toneMap: 'agx' },
-  ]) {
-    expect(() => lookSettings3D('modern', change as LookChanges3D)).toThrow(Object.keys(change)[0]!)
   }
   for (const [name, value] of Object.entries({
     gamma: 0.009,
@@ -58,11 +47,72 @@ test('RST-112 frozen presets validate every change before switching lighting', (
     lift: Infinity,
     unknown: 1,
   })) {
-    expect(() => lookSettings3D('modern', { grade: { [name]: value } })).toThrow(name)
+    expect(() =>
+      lookSettings3D('modern', { filters: [{ id: 'grade', name: 'grade', on: true, settings: { [name]: value } }] }),
+    ).toThrow(name)
   }
 })
+test('format one imports the old mood in its lighting set and writes only changed cells', () => {
+  for (const preset of ['modern', 'vintage']) {
+    const file = {
+      format: 1,
+      kind: 'look3D',
+      id: 'custom',
+      preset,
+      mood: 'night',
+      filter: 'warm',
+      grade: { temperature: 0.5 },
+    }
+    const look = contentValue(look3D, file)
+    expect(look.atmosphere).toBe(preset === 'modern' ? 'night' : 'vintage-night')
+    expect(look.filters[0]!.settings).toMatchObject({ temperature: 0.5, tint: 0.06 })
+    expect(contentValue(look3D, JSON.parse(writeContent(look3D, look)))).toEqual(look)
+  }
+  const file = { ...lookPresets3D.modern, preset: 'a label', passes: { high: { bloom: 2 } } }
+  const look = contentValue(look3D, file)
+  expect(JSON.parse(writeContent(look3D, look))).toEqual(file)
+  expect(look.passes.low.bloom).toBe(0)
+  expect(look.passes.high.lights).toBe(64)
+  for (const change of [
+    { shadowCascades: 5 },
+    { resolutionScale: 0 },
+    { resolutionScale: Infinity },
+    { motionBlur: true },
+    { reflections: true },
+  ]) {
+    expect(() => contentValue(look3D, { ...file, passes: { low: change } })).toThrow()
+  }
+})
+test('legacy filters only select grades and pass edits preserve vintage bloom', () => {
+  const file = { format: 1, kind: 'look3D', id: 'custom', preset: 'modern' }
+  expect(contentValue(look3D, { ...file, filter: 'vintage' }).filters[0]!.settings).toEqual({})
+  const vintage = contentValue(look3D, { ...file, preset: 'vintage', resolutionScale: 0.75 })
+  for (const level of Object.values(vintage.passes)) expect(level).toMatchObject({ bloom: 1, resolutionScale: 0.75 })
+})
+test('sunlight and ambient light fade together when one sky has no sun', () => {
+  const { sun, ...sky } = atmospherePresets3D.day!
+  const { ambient: _ambient, ...light } = sun!
+  const day = { ...sky, sun: { ...light, lux: 47500 } }
+  expect(blendAtmosphere3D(day, sky, 0.75).sun).toMatchObject({ lux: 11875, ambient: 0.125 })
+  const dawn = { ...sky, sun: { ...day.sun, ambient: 0.8 } }
+  expect(blendAtmosphere3D(sky, dawn, 0.25).sun).toMatchObject({ lux: 11875, ambient: 0.2 })
+})
+test('weather mixes the air before a look overrides or disables its grade', () => {
+  const a = atmospherePresets3D.day!,
+    b = atmospherePresets3D.dusk!
+  const mixed = blendAtmosphere3D(a, { ...b, grade: { ...b.grade, gamma: 2, gain: 0.5 } }, 0.5)
+  expect(mixed.grade).toMatchObject({ gamma: 1.5, gain: 0.75, temperature: 0.16 })
+  expect(mixed.meter).toBe(87000)
+  expect(mixed.sun?.kelvin).toBe(4600)
+  expect(mixed.fog.density).toBe(0.012)
+  expect(gradeOf3D(lookPresets3D.cool, mixed)).toEqual({ ...mixed.grade, temperature: -0.32 })
+  const disabled = lookSettings3D('modern', {
+    filters: [{ id: 'off', name: 'grade', on: false, settings: { gain: 2 } }],
+  })
+  expect(gradeOf3D(disabled, mixed)).toEqual({ sharpness: 0 })
+})
 test('RST-114 filters, mood grades and the five packed vectors', () => {
-  expect(filters3D).toEqual({
+  expect(grades).toEqual({
     natural: {},
     vivid: { vibrance: 0.36, contrast: 0.12, brilliance: 0.28 },
     warm: { temperature: 0.32, tint: 0.06 },
@@ -70,12 +120,12 @@ test('RST-114 filters, mood grades and the five packed vectors', () => {
     dramatic: { contrast: 0.36, shadows: -0.28, highlights: -0.2 },
     noir: { saturation: -1, contrast: 0.32 },
   })
-  expect(moodGrades3D).toEqual({
-    day: { filter: 'natural', grade: {} },
-    dusk: { filter: 'warm', grade: { exposure: -0.45, brilliance: 0.38, vibrance: 0.24 } },
-    night: { filter: 'natural', grade: { exposure: -1.9, lift: 0.02 } },
-    rain: { filter: 'dramatic', grade: { exposure: -0.6, saturation: -0.34, temperature: -0.3 } },
-    fog: { filter: 'natural', grade: { brilliance: 0.5, saturation: -0.45 } },
+  expect(atmospherePresets3D.dusk!.grade).toEqual({ ...grades.warm, exposure: -0.45, brilliance: 0.38, vibrance: 0.24 })
+  expect(atmospherePresets3D.rain!.grade).toEqual({
+    ...grades.dramatic,
+    exposure: -0.6,
+    saturation: -0.34,
+    temperature: -0.3,
   })
   const data = gradeData3D({})
   expect(data).toEqual(new Float32Array([1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0.24, 0]))

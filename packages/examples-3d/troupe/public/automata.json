@@ -11,6 +11,12 @@
   "start": "menu",
   "content": [
     {
+      "id": "vintage",
+      "uid": "uid://2334hsg635euk",
+      "kind": "look3D",
+      "path": "content/vintage.json"
+    },
+    {
       "id": "courtyard",
       "uid": "uid://4drjqrgto9b6n",
       "kind": "sectors3D",

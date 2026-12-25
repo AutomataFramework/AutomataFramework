@@ -69,7 +69,7 @@ async function start() {
       onTick: [
         (simulation) => {
           const state = simulation.state
-          if (controls.toggle(simulation) === 'vintage') stage.setLook3D({ bloom: false })
+          controls.toggle(simulation)
           const world = simulation.entities
           const { game: show } = state
           const reset = core.wasPressed(simulation, 'recenter'),
@@ -151,7 +151,6 @@ async function start() {
         stage = view
         controls.connect(stage)
 
-        if (controls.active() === 'vintage') stage.setLook3D({ bloom: false })
         Object.assign(tools, { stage, bytes: stage.gpuBytes3D })
       }),
     ],

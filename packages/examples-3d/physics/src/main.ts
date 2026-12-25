@@ -17,7 +17,7 @@ async function start() {
   const lamp = { position3D: at(4, 4.6, 6), radius: 8, colour: [1, 0.84, 0.65] as const, strength: 2.4 }
   const assets: Parameters<typeof physicsGame>[2] = await (await file('assets.json')).json()
   const bench = [4, 5, 6, 7, 8].map((x) => ({ position3D: at(x, 0, 3), radius: 1.1, strength: 0.64 }))
-  const look = vintageLook3D({ lightField, pointLights: [lamp], ambientStrength: 1.45, contactPools: bench })
+  const look = vintageLook3D({ lightField, pointLights: [lamp], contactPools: bench })
   const controls = lookControls()
   let stage: studio.Stage3D
   const game = physicsGame(await physics.loadPhysics3D(), (await (await file('colliders.json')).json()).bodies, assets)

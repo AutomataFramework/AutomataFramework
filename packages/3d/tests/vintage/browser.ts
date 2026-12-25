@@ -2,12 +2,13 @@ import { fixtureStage } from '../lib/stage.ts'
 import { type FramePipeline3D } from '../../src/stage/pipeline.ts'
 import { vintagePipeline3D as vintageLook3D } from '../../src/vintage/look/look.ts'
 import { fixtureRenderer } from '../lib/renderer.ts'
-import { createSimulationHost, newState, type Game, type Manifest } from '@automataframework/core'
+import { setMotion, createSimulationHost, newState, type Game, type Manifest } from '@automataframework/core'
 import {
   camera3D,
   light3D,
   drawFigure3D,
   lookSettings3D,
+  atmospherePresets3D,
   readBuiltScene3D,
   readLightField3D,
   type GraphicsBackend3D,
@@ -77,7 +78,6 @@ async function setup(
     textures: { print, ...textures },
     contactPools: pools,
     ...(courtyard && {
-      ambientStrength: dusk ? 0.78 : 0.62,
       sun: {
         sunKey: dusk ? 'dusk' : 'day',
         direction3D: at(-1, 0.74, 0.49),
@@ -127,9 +127,20 @@ async function setup(
   const open = fixtureStage(
     {
       ...(!location.search && {
-        look: lookSettings3D('vintage', { mood: dusk ? 'dusk' : variant === 'night' ? 'night' : 'day' }),
+        look: lookSettings3D('vintage', {
+          atmosphere: dusk ? 'vintage-dusk' : variant === 'night' ? 'vintage-night' : 'vintage-day',
+        }),
       }),
       looks: [look],
+      appearance: {
+        looks: new Map(),
+        atmospheres: new Map(
+          Object.entries(atmospherePresets3D).map(([id, air]) => [
+            id,
+            courtyard ? { ...air, ambientStrength: dusk ? 0.78 : 0.62 } : air,
+          ]),
+        ),
+      },
       scene,
       hooks: {
         postSolid(targets) {
@@ -197,6 +208,7 @@ async function setup(
   }
   return {
     stage,
+    setMotion: (less: boolean) => setMotion(less ? 1 : 0, own),
     released,
     plainVertices: meshes.reduce((sum, mesh) => sum + mesh.positions.length / 3, 0),
     draw,

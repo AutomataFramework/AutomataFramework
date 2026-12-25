@@ -1,19 +1,8 @@
 import type { Vector3D } from '@automataframework/core'
-import type { Atmosphere3D } from '../settings/settings.ts'
-
-export const skies3D = {
-  day: { zenith: [0.27, 0.56, 0.86], horizon: [0.88, 0.92, 0.96], haze: 0.006, knee: 0.3 },
-  dusk: { zenith: [0.28, 0.24, 0.49], horizon: [1, 0.6, 0.23], haze: 0.025, knee: 0.3 },
-  night: { zenith: [0.018, 0.028, 0.09], horizon: [0.09, 0.16, 0.32], haze: 0.04, knee: 0.83 },
-  rain: { zenith: [0.2, 0.29, 0.39], horizon: [0.52, 0.61, 0.69], haze: 0.068, knee: 0.55 },
-  fog: { zenith: [0.64, 0.7, 0.75], horizon: [0.83, 0.86, 0.86], haze: 0.21, knee: 0.3 },
+import type { Atmosphere3D } from '../../scene.ts'
+export function air3D({ fog, knee = 0.3 }: Atmosphere3D, { x, y, z }: Vector3D) {
+  return [x, y, z, knee, ...fog.colour, fog.density]
 }
-
-export function air3D(name: Atmosphere3D, { x, y, z }: Vector3D) {
-  const { horizon, haze, knee } = skies3D[name]
-  return [x, y, z, knee, ...horizon, haze]
-}
-
 export const gradeGLSL = `
 vec3 grade(vec3 lit,vec3 position){
   float distanceToEye=length(d[18].xyz-position);
@@ -56,5 +45,5 @@ fn weather(c:vec4f,p:vec2i,size:vec2i,owner:u32)->vec3f{
 }`
 
 export function emission3D(glow: number, atmosphere: Atmosphere3D) {
-  return atmosphere === 'day' ? glow * 0.42 : glow
+  return glow * atmosphere.gains.emission
 }

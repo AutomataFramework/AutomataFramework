@@ -19,15 +19,15 @@ test.use({
   launchOptions: chromium3DLaunchOptions(),
 })
 type Options = Partial<
-  Pick<VintageSettings3D, 'atmosphere' | 'edges' | 'hybridScreen' | 'grade' | 'lessMotion' | 'bloom' | 'pointLights'>
-> & { timeSeconds?: number; offset?: number; wide?: boolean }
+  Pick<VintageSettings3D, 'edges' | 'hybridScreen' | 'grade' | 'lessMotion' | 'bloom' | 'pointLights'>
+> & { atmosphere?: string; timeSeconds?: number; offset?: number; wide?: boolean }
 async function session(context: BrowserContext, kind: string) {
   const { open, owners } = await courtyard(context)
   const page = await open(kind)
   const selected = await page.evaluate(async () => {
     history.replaceState(null, '', '?look=vintage')
     window.studio = await window.setupVintage('mesh', 'dusk')
-    window.studio.stage.setLook3D({ mood: 'dusk' })
+    window.studio.stage.setLook3D({ atmosphere: 'vintage-dusk' })
     return window.studio.backend.name
   })
   expect(selected).toBe(kind)
@@ -37,8 +37,16 @@ async function session(context: BrowserContext, kind: string) {
       async ({ options: settings, capture }) => {
         const { stage, pipeline, game, state, errors, backend } = window.studio
         const { timeSeconds = 0, offset = 0, wide = false, ...changes } = settings
-        const { atmosphere, pointLights, ...knobs } = changes
-        stage.setLook3D({ ...knobs, ...(atmosphere && { mood: atmosphere }) })
+        const { atmosphere, pointLights, grade, lessMotion, bloom, ...knobs } = changes
+        if (lessMotion !== undefined) window.studio.setMotion(lessMotion)
+        const levels = structuredClone(stage.look().passes)
+        if (bloom !== undefined) for (const cell of Object.values(levels)) cell.bloom = Number(bloom)
+        stage.setLook({
+          ...knobs,
+          passes: levels,
+          ...(grade && { filters: [{ id: 'grade', name: 'grade', on: true, settings: grade }] }),
+          ...(atmosphere && { atmosphere: 'vintage-' + atmosphere }),
+        })
         pipeline.update({ ...(pointLights && { pointLights }), time: () => timeSeconds })
         const width = wide ? 1280 : 640,
           height = wide ? 720 : 360
@@ -312,7 +320,7 @@ for (const kind of ['webgl2', 'webgpu'])
 for (const kind of ['webgl2', 'webgpu'])
   test('RST-89 still and sliding frames in every atmosphere on ' + kind, async ({ context }) => {
     const { frame, close } = await session(context, kind)
-    async function check(atmosphere: VintageSettings3D['atmosphere']) {
+    async function check(atmosphere: string) {
       const first = await frame('', { atmosphere, edges: true })
       const still = await frame('')
       expect(still.colour.equals(first.colour), atmosphere).toBe(true)

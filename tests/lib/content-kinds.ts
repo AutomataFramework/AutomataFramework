@@ -12,7 +12,6 @@ import {
   sceneKind3D,
   sceneKinds3D,
 } from '../../packages/3d/src/scene.ts'
-import { look3D } from '../../packages/3d/src/module/module.ts'
 import { catalog } from '../../packages/extensions/src/entries/catalog.ts'
 import { physicsComponents3D, physicsKinds3D } from '../../packages/physics/src/kinds.ts'
 import { scene2D } from '../../packages/2d/src/index.ts'
@@ -26,7 +25,6 @@ export const contentKinds: Record<string, ContentKind['schema'] | ContentKind> =
   ...kindsOf(catalog),
   ...effectKinds3D,
   ...figureKinds3D,
-  look3D,
   ...sceneKinds3D,
   prefab3D: prefabKind3D({ components }),
   scene3D: sceneKind3D({ components }),

@@ -1,0 +1,48 @@
+{
+  "format": 1,
+  "id": "day-outdoors",
+  "uid": "uid://6plcjq4icr9o3",
+  "kind": "atmosphere3D",
+  "time": 0,
+  "sky": {
+    "top": [0.34, 0.4, 0.5],
+    "horizon": [0.44, 0.65, 0.98],
+    "ground": [0.08, 0.065, 0.052]
+  },
+  "fog": {
+    "colour": [0.58, 0.74, 0.96],
+    "density": 0,
+    "height": 0,
+    "falloff": 0.55
+  },
+  "rain": 0,
+  "wind": {
+    "direction": 0,
+    "speed": 0
+  },
+  "sun": {
+    "type": "sun",
+    "id": "sun",
+    "colour": "#ffead8",
+    "direction3D": {
+      "x": -1,
+      "y": 0.79,
+      "z": 0.61
+    },
+    "lux": 95000,
+    "kelvin": 5300,
+    "ambient": 1
+  },
+  "meter": 181000,
+  "gains": {
+    "exterior": 0.08,
+    "interior": 0.45,
+    "emission": 0.42,
+    "bounce": 0.23,
+    "bloom": 0.12
+  },
+  "figureRim": 0,
+  "grade": {
+    "temperature": 0.11
+  }
+}

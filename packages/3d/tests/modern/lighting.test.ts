@@ -1,11 +1,12 @@
+import { films, suns } from './presets.ts'
 import { test, expect } from 'bun:test'
 import type { GraphicsBackend3D } from '@automataframework/3d'
 import { lights3D } from '../../src/modern/lights/lights.ts'
 import { resources3D } from '../../src/modern/frame/resources.ts'
 import { skyCubes3D } from '../../src/modern/sky/cube.ts'
 import { intersects3D } from '../../src/modern/lights/bounds.ts'
-import { moodSun3D, sunlight3D, sky3D, skyClear3D } from '../../src/modern/sky/sky.ts'
-import { filmData3D, moods3D } from '../../src/modern/post/grade.ts'
+import { sunlight3D, sky3D, skyClear3D } from '../../src/modern/sky/sky.ts'
+import { filmData3D } from '../../src/modern/post/grade.ts'
 import { directionalEnergy3D } from '../../src/materials/energy.ts'
 import { cascade3D, pointView3D } from '../../src/modern/lights/matrices.ts'
 import type { Command3D } from '../../src/modern/pbr/vertices.ts'
@@ -89,7 +90,7 @@ test('RST-47 all cube faces and mips are accounted once and released once', () =
 })
 
 test('sky uploads track changes to sun values and preserve the Day bake on return', () => {
-  const sun = structuredClone(moodSun3D.day)
+  const sun = structuredClone(suns.day)
   const lights = lights3D('medium', { sun })
   const cube = () => environment3D(8, lights.sun).faces.map(({ pixels }) => pixels)
   const day = cube()
@@ -103,17 +104,17 @@ test('sky uploads track changes to sun values and preserve the Day bake on retur
   draw()
   sun.kelvin = 4000
   draw()
-  sun.lux = moodSun3D.night.lux
+  sun.lux = suns.night.lux
   draw()
-  sun.ambient = moodSun3D.night.ambient!
+  sun.ambient = suns.night.ambient!
   draw()
   draw()
-  expect(uploads).toEqual([1, 1, 1, moodSun3D.night.ambient!])
+  expect(uploads).toEqual([1, 1, 1, suns.night.ambient!])
   expect(lights.data[83]).toBeCloseTo(uploads[3]!)
   for (const [index, pixels] of cube().entries()) {
     expect(pixels).not.toEqual(day[index])
   }
-  Object.assign(sun, moodSun3D.day)
+  Object.assign(sun, suns.day)
   draw()
   expect(lights.data[83]).toBe(1)
   expect(cube()).toEqual(day)
@@ -134,9 +135,9 @@ test('replacing live point lights reassigns shadow slots and removes stale light
 })
 
 test('sky cube mipmaps survive a mood cycle and distinguish resolution and sunlight', () => {
-  const day = sunlight3D(moodSun3D.day)
+  const day = sunlight3D(suns.day)
   const first = environment3D(8, day)
-  for (const mood of Object.values(moodSun3D)) environment3D(8, sunlight3D(mood))
+  for (const mood of Object.values(suns)) environment3D(8, sunlight3D(mood))
   expect(environment3D(8, structuredClone(day))).toBe(first)
   expect(environment3D(16, day)).not.toBe(first)
   for (const change of [{ x: -day.x }, { power: 0 }, { ambient: 0 }, { colour: [1, 0, 0] }])
@@ -146,13 +147,13 @@ test('sky cube mipmaps survive a mood cycle and distinguish resolution and sunli
 })
 
 test('sky preserves Day calibration and follows the fog and grade in every mood', () => {
-  const day = filmData3D(moods3D.day)
+  const day = filmData3D(films.day)
   expect(skyClear3D(day, false)).toEqual([0.84, 0.9, 0.95, 1])
   expect(skyClear3D(day, true)).toEqual([0.44, 0.65, 0.98, 1])
   for (const hdr of [false, true]) {
     const colours = new Set<string>()
-    function sky(mood: keyof typeof moods3D) {
-      const data = filmData3D(moods3D[mood])
+    function sky(mood: keyof typeof films) {
+      const data = filmData3D(films[mood])
       const colour = skyClear3D(data, hdr)
       if (hdr) expect(colour).toEqual([data[20]!, data[21]!, data[22]!, 1])
       expect(colour[3]).toBe(1)

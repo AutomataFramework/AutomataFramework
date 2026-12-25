@@ -6,7 +6,15 @@
 
 - Pass a manifest id or its `uid://` name to `assets.load` to share one handle. During development, the game can follow a moved file and tell you how to repair the manifest.
 
-<!-- Public API: 86dfc0763cc8429c6a4dd58c73c76aa39689699bc491958fcaccba913fe15c64 -->
+<!-- Public API: f05bb3ec86a80f5ada8b99a0436f8fd8f61c9fc4490db84ee5789a33c61535f4 -->
+
+### A-24a · Looks and atmosphere as files
+
+- Choose a `look3D` file by id. Replace `mood` with an `atmosphere3D` id such as `day` or `vintage-day`. The upgrade chooses the id for the lighting set. If no renderer supports the requested lighting, the first look draws the file.
+- Set individual `passes` cells by quality level. An omitted `pixelRatio` keeps the shell cap. Put `bark` on a placement or figure and use `day-outdoors` for the old exterior film.
+- Use `GradeSettings` and `GradeControl` from `@automataframework/core/render`. A grade filter overrides the atmosphere one control at a time. Turn the filter off to disable grading.
+
+<!-- Public API: 2957832348e61b28d46867205f12324b5c81606627d3fdd6620d04795c99773e -->
 
 ### A-18 · Asset loading and room protocol 2
 

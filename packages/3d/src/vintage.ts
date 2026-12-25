@@ -2,7 +2,6 @@ export {
   nativeGrid3D,
   vintageDefaults3D,
   type VintageSettings3D,
-  type Atmosphere3D,
   type ClothBinding3D,
   type ContactPool3D,
   type Sun3D,

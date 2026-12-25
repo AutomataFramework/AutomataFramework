@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { tracked } from './lib/tracked-files.ts'
 import { surfaceMaterials3D } from '../packages/3d/src/built-scene/material.ts'
 
-const shims = ['Light3D.retro', 'Material3D.physical', 'Material3D.retro']
+const shims = ['Light3D.retro', 'LookSettings3D.hybridScreen', 'Material3D.physical', 'Material3D.retro']
 function declarations(text: string) {
   const found: string[] = []
   for (const match of text.matchAll(/@deprecated\b[\s\S]*?\*\/\s*(?:readonly\s+)?(\w+)/g)) {
@@ -15,12 +15,12 @@ function declarations(text: string) {
 function guard(names: string[]) {
   if (JSON.stringify(names.toSorted()) !== JSON.stringify(shims)) throw Error('Unexpected shims ' + names.join(', '))
 }
-test('only three approved picture shims exist and a fourth fails the gate', () => {
+test('only four approved picture shims exist and a fifth fails the gate', () => {
   const files = new Bun.Glob('packages/*/src/**/*.ts').scanSync('.')
   const actual = [...files].flatMap((file) => declarations(readFileSync(file, 'utf8')))
   guard(actual)
-  const fourth = declarations('type Light3D = { /** @deprecated */ fourth?: {gain:number} }')
-  expect(() => guard([...actual, ...fourth])).toThrow('fourth')
+  const fifth = declarations('type Light3D = { /** @deprecated */ fifth?: {gain:number} }')
+  expect(() => guard([...actual, ...fifth])).toThrow('fifth')
 })
 
 const allowed = new Set([
@@ -33,11 +33,14 @@ function usesShim(value: unknown): boolean {
   if (!value || typeof value !== 'object') return false
   return Object.entries(value).some(
     ([name, child]) =>
-      ((name === 'retro' || name === 'physical') && typeof child === 'object' && child !== null) || usesShim(child),
+      name === 'hybridScreen' ||
+      ((name === 'retro' || name === 'physical') && typeof child === 'object' && child !== null) ||
+      usesShim(child),
   )
 }
 test('content outside the A-01 presets cannot use a shim', () => {
   expect(usesShim({ objects: [{ components: { light3D: { retro: { strength: 1 } } } }] })).toBe(true)
+  expect(usesShim({ look: { hybridScreen: true } })).toBe(true)
   expect(usesShim({ physical: { tile: 'stone' } })).toBe(true)
   const problems = tracked.filter((file) => !allowed.has(file) && usesShim(JSON.parse(readFileSync(file, 'utf8'))))
   expect(problems).toEqual([])

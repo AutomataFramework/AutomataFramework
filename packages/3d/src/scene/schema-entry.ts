@@ -18,4 +18,5 @@ export { material3D }
 export { lightSchema3D, type Light3D } from '../materials/light.ts'
 export type { Material3D, PhysicalMaterial3D, RetroMaterial3D } from '../materials/material.ts'
 export type { LinearColour3D } from '../materials/colour.ts'
-export const sceneKinds3D = { ...scenes, prop3D, blueprint3D, material3D }
+import { look3D, atmosphere3D } from '../appearance/schema.ts'
+export const sceneKinds3D = { ...scenes, look3D, atmosphere3D, prop3D, blueprint3D, material3D }

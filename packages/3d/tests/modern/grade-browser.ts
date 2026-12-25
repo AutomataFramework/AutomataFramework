@@ -1,4 +1,5 @@
-import { gradeData3D, filters3D, type Grade3D, type GraphicsBackend3D } from '@automataframework/3d'
+import type { GradeSettings } from '@automataframework/core/render'
+import { gradeData3D, type GraphicsBackend3D } from '@automataframework/3d'
 import { toneGLSL3D, toneWGSL3D, sharpenGLSL3D, sharpenWGSL3D } from '@automataframework/3d/scene'
 import { buffer3D, screenPasses3D } from '../../src/modern/frame/screen.ts'
 import { resources3D, targetTextures3D } from '../../src/modern/frame/resources.ts'
@@ -83,13 +84,13 @@ async function webgpu() {
     },
   }
 }
-export async function grades(gpu: boolean, physical: boolean, controls: Grade3D[]) {
+export async function grades(gpu: boolean, physical: boolean, controls: GradeSettings[]) {
   const renderer = gpu ? await webgpu() : webgl()
   try {
     return await Promise.all(
       controls.map(async (grade) => {
         const data = new Float32Array(64)
-        gradeData3D({ ...filters3D.natural, sharpness: 0, ...grade }, {}, data)
+        gradeData3D({ sharpness: 0, ...grade }, {}, data)
         if (!physical) data[16] = -1
         return Array.from(await renderer.draw(data))
       }),

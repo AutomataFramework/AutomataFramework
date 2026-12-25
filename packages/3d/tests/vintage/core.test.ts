@@ -23,7 +23,7 @@ test('Vintage preserves aspect on a 360 short side with natural colour and bloom
     edges: false,
     hybridScreen: false,
     bloom: true,
-    atmosphere: 'day',
+    atmosphere: { id: 'vintage-day' },
   })
   expect(nativeGrid3D(1280, 580)).toEqual({ width: 794, height: 360 })
 })

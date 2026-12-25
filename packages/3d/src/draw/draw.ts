@@ -77,6 +77,7 @@ export function drawing3D(renderer: Renderer, backend: GraphicsBackend3D) {
           if (figure && !((shape.data.layerMask >>> layer) & 1)) return
           const batch = (pool[batches++] ??= { geometry: prepared, uniforms: new Float32Array(40) })
           batch.geometry = prepared
+          batch.bark = placement.bark ?? false
           surface.draw(batch, placement, projection, light, index + 1)
           if (typeof shape !== 'string' && 'world' in shape && shape.world)
             worldUniforms(shape.world, projection, batch.uniforms)

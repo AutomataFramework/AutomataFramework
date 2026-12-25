@@ -23,10 +23,11 @@ import { physicalSurface } from '../packages/3d/src/modern/materials/file.ts'
 import { modernMaterials3D, surfaceData3D } from '../packages/3d/src/modern/materials/settings.ts'
 import { passes3D, prepareSurface3D, prepareMaterial3D } from '../packages/3d/src/vintage/figures/order.ts'
 import { vintageDefaults3D } from '../packages/3d/src/vintage/settings/settings.ts'
-import { vintageLights } from '../packages/3d/src/vintage/light/file.ts'
+import { vintageLights } from '../packages/3d/src/vintage/settings/lights.ts'
 import { lighting3D } from '../packages/3d/src/vintage/light/sun.ts'
 import { physicalSun } from '../packages/3d/src/materials/light.ts'
-import { moodSun3D, type Sun3D } from '../packages/3d/src/modern/sky/sky.ts'
+import { suns } from '../packages/3d/tests/modern/presets.ts'
+import { type Sun3D } from '../packages/3d/src/modern/sky/sky.ts'
 
 for (const [name, sample] of [
   ['material3D', 'blue-clay'],
@@ -49,6 +50,16 @@ for (const [name, sample] of [
     const json = JSON.stringify(registrationOf(name, kind).shape)
     expect(json).not.toContain('~standard')
     expect(JSON.parse(json)).toMatchSnapshot()
+  })
+}
+
+for (const name of ['look3D', 'atmosphere3D'] as const) {
+  test(name + ' exposes a plain JSON editor schema', () => {
+    const shape = registrationOf(name, kindOf(name)).shape
+    const json = JSON.stringify(shape)
+    expect(json).not.toContain('~standard')
+    expect(JSON.parse(json)).toEqual(shape)
+    expect(JSON.parse(json).properties.kind.const).toBe(name)
   })
 }
 
@@ -107,7 +118,7 @@ test('Modern keeps every sun, the outdoor sun and the sky without ambient', () =
     sun: Sun3D
     expected: ReturnType<typeof physicalSun>
   }[]
-  expect(cases.slice(0, 5).map((row) => row.sun)).toEqual(Object.values(moodSun3D))
+  expect(cases.slice(0, 5).map((row) => row.sun)).toEqual(Object.values(suns))
   for (const { sun, expected } of cases)
     expect(physicalSun({ ...sun, direction3D: sun.direction, type: 'sun', id: 'sun', colour: '#ffffff' })).toEqual(
       expected,

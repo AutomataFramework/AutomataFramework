@@ -3,7 +3,13 @@ import type { ModernTier3D } from '../frame/graph.ts'
 import { modernTiers3D } from './table.ts'
 export function dynamicResolution3D(
   initial: ModernTier3D,
-  options: { ultra?: boolean; touch?: boolean; webgpu?: boolean; log?: (message: string) => void } = {},
+  options: {
+    passes?: import('../../scene.ts').LookSettings3D['passes'] | undefined
+    ultra?: boolean
+    touch?: boolean
+    webgpu?: boolean
+    log?: (message: string) => void
+  } = {},
 ) {
   let tier = initial,
     scale = 1,
@@ -20,7 +26,7 @@ export function dynamicResolution3D(
     }
   }
   return (milliseconds: number) => {
-    const minimum = modernTiers3D[tier].minimumScale
+    const minimum = options.passes?.[tier].minimumScale ?? modernTiers3D[tier].minimumScale
     late = milliseconds > 1000 / ticksPerSecond ? late + 1 : 0
     clear = milliseconds < 14 ? clear + 1 : 0
     headroom = milliseconds <= 2000 / 3 / ticksPerSecond && scale === 1 ? headroom + 1 : 0

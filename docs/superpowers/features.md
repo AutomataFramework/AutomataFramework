@@ -161,6 +161,8 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Draw a skinned mesh with the Plain look from TSL | `packages/3d/tests/features/shaders/programs.spec.ts` | ": the plain mesh is lit, skinned and hidden behind the scene" |
 | Fail the lint on a mistake in a TSL module | `tests/scripts/lint-shaders.test.ts` | "mistake + ' fails the lint'" |
 | Keep a 360-line view at every short side, overlay passes, fill a pane and inspect node timings | `packages/3d/tests/features/render-graph/graph.spec.ts` | "A-23 exact grids, shared attachments, pane, validation and trace" |
+| Keep live mesh and splat render objects and GPU bytes flat through 200 frames of each look | `packages/examples-3d/world/tests/sustained.spec.ts` | "sustained live figures on" |
+| Walk the harbour and change figure views across five screen layouts and repeated look switches | `packages/examples-3d/world/tests/sustained.spec.ts` | "sustained play" |
 | Match the recorded pass order and vary individual effect settings | `packages/3d/tests/features/render-graph/graph.spec.ts` | "A-23 executes the recorded Modern passes on every tier" |
 | Compare ambient occlusion, blurs, temporal smoothing and bloom across backends | `packages/3d/tests/features/render-graph/graph.spec.ts` | "A-23 candidate pictures agree on WebGPU and WebGL2" |
 | Start a new run without blending in the previous picture | `packages/3d/tests/features/render-graph/graph.spec.ts` | "A-24d Modern discards temporal history when a run ends" |

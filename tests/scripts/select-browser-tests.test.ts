@@ -533,11 +533,12 @@ describe('the 3D packages are left out of CI (owner, 2026-12-23)', () => {
   const ci = (changed: string[], more: Partial<Input> = {}) =>
     select(input(changed, { event: 'push', excludePackages, pieces: 10, ...more }))
 
-  test('the six packages hold 123 of the 346 pairs, and a full run is the other 223', () => {
-    expect(keys.filter(is3D)).toHaveLength(123)
+  test('the six packages hold 124 of the 347 pairs, and a full run is the other 223', () => {
+    expect(keys.filter(is3D)).toHaveLength(124)
     expect(keys.filter(is3D)).toContain('[small-phone] › 3d/tests/features/shaders/vintage.spec.ts')
     expect(keys.filter(is3D)).toContain('[small-phone] › 3d/tests/features/shaders/modern.spec.ts')
     expect(keys.filter(is3D)).toContain('[small-phone] › 3d/tests/features/render-graph/graph.spec.ts')
+    expect(keys.filter(is3D)).toContain('[small-phone] › examples-3d/world/tests/sustained.spec.ts')
     const manifest = ci(['pnpm-lock.yaml'])
     expect(manifest.mode).toBe('all')
     expect(manifest.pairs).toEqual(keys.filter((key) => !is3D(key)))
@@ -545,7 +546,7 @@ describe('the 3D packages are left out of CI (owner, 2026-12-23)', () => {
     for (const name of ['owner', 'programs', 'shaders'])
       expect(manifest.pairs).toContain(`[small-phone] › core/tests/features/render/${name}.spec.ts`)
     expect(manifest.pieces.flat().toSorted()).toEqual(manifest.pairs)
-    expect(manifest.why.join('\n')).toContain('123 pair(s)')
+    expect(manifest.why.join('\n')).toContain('124 pair(s)')
   })
 
   test('a change that reaches only 3D specs runs nothing and says so, instead of everything', () => {
@@ -913,6 +914,7 @@ describe('two workers, and the tests that must run alone', () => {
       'modern/tests/switch',
       'orbit/tests/rendering',
       'pose/tests/reach',
+      'world/tests/sustained',
     ])
       expect(alone[`examples-3d/${file}.spec.ts`]).toBe('2026-12-22-swiftshader-3d-two-workers.md')
     expect(alone['3d/tests/vintage/vintage-lights-shadows.spec.ts']).toBe('2026-12-22-swiftshader-3d-two-workers.md')

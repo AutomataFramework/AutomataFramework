@@ -1,5 +1,5 @@
 import { cross3D, dot3D, normalize3D, type Vector3D } from '@automataframework/core'
-import { daylight3D, type VintageSettings3D } from '../settings/settings.ts'
+import { type VintageSettings3D } from '../settings/settings.ts'
 import { packLights3D, pointLightsGLSL, pointLightsWGSL } from './lights.ts'
 
 export const resolution = 1024
@@ -34,10 +34,10 @@ export function lighting3D(settings: VintageSettings3D, focus: Vector3D, time = 
   data.set([direction.x, direction.y, direction.z, sun?.strength ?? 0.43], 400)
   const tint = sun?.colour ?? [1, 0.92, 0.8]
   data.set(
-    daylight3D[atmosphere].map((value, i) => value * tint[i]!),
+    (atmosphere.daylight ?? [1, 1, 1]).map((value, i) => value * tint[i]!),
     404,
   )
-  data[407] = settings.ambientStrength ?? 1
+  data[407] = atmosphere.ambientStrength ?? 1
   let start = 408
   for (const { position3D, radius, strength, aspect = 1 } of contactPools) {
     if (radius <= 0 || strength <= 0) continue

@@ -1,10 +1,9 @@
 import { attachTo3D, rig3D } from '../rig/rig.ts'
 import { pose3D, clips3D } from '../rig/pose.ts'
 import {
+  contentValue,
   createAssetServer,
   loadAssetBundle,
-  envelope,
-  field,
   group,
   rendererShared,
   shaderKind,
@@ -15,7 +14,6 @@ import {
   type SimulationView,
   type ShaderModule,
 } from '@automataframework/core'
-import { z } from 'zod'
 import { commands3D, drawScene3D } from '../draw/commands.ts'
 import { camerasKind3D } from '../cameras/settings.ts'
 import { motionKinds3D } from '../figure-content/motion.ts'
@@ -25,8 +23,8 @@ import { builtScene3D } from '../light/built-scene.ts'
 import { sceneFiles3D } from './load.ts'
 import { sceneKinds3D, prop3D, blueprint3D, material3D } from '../scene/schema-entry.ts'
 import { sectorsKinds3D } from '../scene/sectors.ts'
-import { type ResolvedScene3D } from '../scene/resolve.ts'
-import { lookSettings3D, type LookSettings3D } from '../look/appearance-settings.ts'
+import type { ResolvedScene3D } from '../scene/resolve.ts'
+import { look3D, atmosphere3D, type LookSettings3D, type Atmosphere3D } from '../look/appearance-settings.ts'
 import { scene3D } from './scene.ts'
 import { sceneSubjects3D } from './subjects.ts'
 import { adapterOf, type LookDefinition3D } from './adapter.ts'
@@ -48,11 +46,6 @@ export const render3D: RendererKey<Render3D> = rendererShared<Render3D>('render3
   stop: (stage) => stage.release?.(),
 })
 
-export const look3D = z.looseObject({
-  ...envelope('look3D', 1, z.string()),
-  preset: field(z.enum(['vintage', 'modern']), { label: 'Preset' }),
-})
-const schemas = { ...sectorsKinds3D, look3D }
 const kinds: readonly ContentKind[] = Object.freeze([
   figureKinds3D.figure3D,
   ...Object.values(motionKinds3D),
@@ -61,25 +54,27 @@ const kinds: readonly ContentKind[] = Object.freeze([
   prop3D,
   blueprint3D,
   material3D,
+  look3D,
+  atmosphere3D,
   effectKinds3D.effects3D,
   camerasKind3D,
-  ...Object.entries(schemas).map(([name, schema]) => ({ name, schema, format: 1, path: 'content' })),
+  ...Object.entries(sectorsKinds3D).map(([name, schema]) => ({ name, schema, format: 1, path: 'content' })),
 ])
 
 type Reader = NonNullable<Renderer['read']>
 type Manifest = NonNullable<Renderer['manifest']>
-async function readLook(manifest: Manifest, read: Reader, id: string): Promise<string | LookSettings3D> {
-  const file = manifest.content.find((entry) => entry.id === id && entry.kind === 'look3D')
-  if (!file) return id
-  const {
-    preset,
-    format: _format,
-    id: _id,
-    uid: _uid,
-    kind: _kind,
-    ...changes
-  } = look3D.parse(JSON.parse(await (await read(file.path)).text()))
-  return lookSettings3D(preset, changes)
+async function readAppearance(manifest: Manifest, read: Reader) {
+  const looks = new Map<string, LookSettings3D>()
+  const atmospheres = new Map<string, Atmosphere3D>()
+  await Promise.all(
+    manifest.content.map(async (entry) => {
+      if (entry.kind !== 'look3D' && entry.kind !== 'atmosphere3D') return
+      const file = JSON.parse(await (await read(entry.path)).text())
+      if (entry.kind === 'look3D') looks.set(entry.id, contentValue(look3D, file))
+      else atmospheres.set(entry.id, contentValue(atmosphere3D, file))
+    }),
+  )
+  return { looks, atmospheres }
 }
 
 async function readScene(manifest: Manifest, read: Reader, id: string) {
@@ -152,11 +147,12 @@ export function module3D<Source extends ShaderModule = ShaderModule>(
       if (room?.content) stage.scene = room.content
       if (room?.light) await Promise.all(looks.map((look) => look.environment?.(room.light)))
       const scene = room?.built ?? adapters.find((adapter) => adapter.scene)?.scene
-      const look = await readLook(manifest, read, options.look ?? manifest.look3D ?? options.looks[0]!.name)
+      const appearance = await readAppearance(manifest, read)
+      const look = options.look ?? manifest.look3D ?? options.looks[0]!.name
       await openSurface3D(
         renderer,
         { parent, manifest, read, pixelArt: false, ...(canvas && { canvas }) },
-        { ...options, looks, scene: scene ?? null, look },
+        { ...options, looks, scene: scene ?? null, look, appearance },
         stage,
       )
       renderer.setStage?.(stage, stage.timeUpdate)

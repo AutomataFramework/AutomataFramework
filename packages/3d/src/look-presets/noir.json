@@ -1,0 +1,24 @@
+{
+  "format": 1,
+  "id": "noir",
+  "uid": "uid://3saf5s0pnjk96",
+  "kind": "look3D",
+  "preset": "modern",
+  "lighting": "physical",
+  "atmosphere": "day",
+  "textures": "source",
+  "textureFilter": "bilinear",
+  "edges": false,
+  "toneMap": "ACES",
+  "filters": [
+    {
+      "id": "grade",
+      "name": "grade",
+      "settings": {
+        "contrast": 0.32,
+        "saturation": -1
+      },
+      "on": true
+    }
+  ]
+}

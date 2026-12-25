@@ -89,6 +89,7 @@ export function nodeFolder(path: string): FolderFiles {
       const watcher = watch(root, { recursive: true, persistent: false }, (_event, name) => {
         if (name) listener([name.split(sep).join('/')])
       })
+      watcher.on('error', () => {})
       return () => watcher.close()
     },
   }

@@ -34,7 +34,14 @@ async function start() {
   const path = { phase: -1, ms: 0, quality: undefined as 1 | 2 | 3 | undefined }
   let stage: studio.Stage3D
   const tier = () => modern.modernTier3D(stage.quality3D(), stage.rendererName3D() === 'webgpu')
-  const moods = Object.keys(modern.moods3D) as (keyof typeof modern.moods3D)[]
+  const moods = ['day', 'dusk', 'night', 'rain', 'fog']
+  const currentSky = () => stage.look3D().atmosphere.replace(/^vintage-/, '')
+  function sizeLook() {
+    if (controls.active() === 'plain' || stage.rendererName3D() !== 'webgl2') return
+    const passes = structuredClone(stage.look().passes)
+    for (const cell of Object.values(passes)) cell.pixelRatio = 1.5
+    stage.setLook({ passes })
+  }
   const view = { yaw: 0, pitch: 0, progress: 0, x: 0, splat: false, sun: false, box: false }
   const initial = () => ({ ...view, station: 'Bay', walking: false, speed: { x: 0, y: 0 } })
   const game = core.defineGame<[], ReturnType<typeof initial>>({
@@ -51,27 +58,31 @@ async function start() {
       onTick: [
         (simulation) => {
           const state = simulation.state
+          const previous = currentSky()
           const switched = controls.toggle(simulation)
+          if (switched) sizeLook()
           const world = simulation.entities
           const { game: player } = state
-          const previous = stage.look3D().mood
           const mood = core.wasPressed(simulation, 'mood')
             ? moods[(moods.indexOf(previous) + 1) % moods.length]!
             : previous
           const next = ([2, 3, 1] as const)[stage.quality3D() - 1]!
           if (core.wasPressed(simulation, 'tier')) stage.quality((path.quality = next))
-          lamp.strength = modern.lightingMoods3D[mood].interior
+          lamp.strength = studio.atmospherePresets3D[mood]!.gains.interior
           const outside = player.sun
           if (core.wasPressed(simulation, 'walk')) {
             player.box = player.station === 'Pool'
             player.sun = player.progress === 1
             player.walking = !player.walking && player.station === 'Bay'
           }
-          if (mood !== previous || (mood === 'night' && (switched || outside !== player.sun))) {
+          if (switched || mood !== previous || (mood === 'night' && outside !== player.sun)) {
             const night = player.sun ? { exposure: -4.8, lift: 0.013 } : { exposure: -1, lift: 0.02 }
             const grade =
               controls.active() === 'vintage' || mood === 'day' ? { sharpness: 0 } : mood === 'night' ? night : {}
-            stage.setLook3D({ mood, grade })
+            stage.setLook({
+              atmosphere: controls.active() === 'vintage' ? 'vintage-' + mood : mood,
+              filters: [{ id: 'grade', name: 'grade', on: true, settings: grade }],
+            })
           }
           if (core.wasPressed(simulation, 'splat')) player.splat = !player.splat
           if (core.wasPressed(simulation, 'recenter')) player.yaw = player.pitch = player.speed.x = player.speed.y = 0
@@ -105,7 +116,8 @@ async function start() {
             game: { progress, x, yaw, pitch, splat, box, sun: outside },
           } = simulation.state
           film.time = core.secondsFromTicks(tick)
-          film.jitter = outside || progress > 0 || stage.look3D().mood !== 'day'
+          const jitter = outside || progress > 0 || currentSky() !== 'day'
+          if (controls.active() === 'modern' && stage.look().jitter !== jitter) stage.setLook({ jitter })
           const aspect = stage.canvas.width / stage.canvas.height
           const z = outside ? -2.8 + progress * 6.18 : 0.15 + progress * 3.23,
             centre = 4.5 + x + progress * (aspect > 2.4 ? 1.76 : 1.04)
@@ -159,15 +171,11 @@ async function start() {
         stage = surface
         controls.connect(stage)
 
-        if (controls.active() === 'modern') stage.setLook3D({ grade: { sharpness: 0 } })
-        const { limitPixelRatio, quality, readTargets3D: read, rendererName3D: renderer } = stage
-        stage.limitPixelRatio = () => limitPixelRatio(modern.modernTiers3D[tier()].pixelRatio)
-        stage.quality = (level) => {
-          quality(path.quality ?? level)
-          limitPixelRatio(modern.modernTiers3D[tier()].pixelRatio)
-        }
+        sizeLook()
+        const { quality, readTargets3D: read, rendererName3D: renderer } = stage
+        stage.quality = (level) => quality(path.quality ?? level)
         const style = () => (controls.active() === 'modern' ? { tier: tier() } : { look: controls.active() })
-        stage.hudValues = () => ({ mood: stage.look3D().mood, ...style() })
+        stage.hudValues = () => ({ mood: currentSky(), ...style() })
         Object.assign(tools, { look: controls.modern, points, read, renderer, film, path, stage, tier })
       }),
     ],

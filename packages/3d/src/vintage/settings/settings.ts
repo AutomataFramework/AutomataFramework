@@ -1,21 +1,14 @@
+import { atmospherePresets3D, type Atmosphere3D } from '../../scene.ts'
 import type { ClothBinding3D, SplatLod3D } from '../../figure-draw/render/shared.ts'
 import type { Vector3D } from '@automataframework/core'
 import type { ContactPool3D, FigureBatch3D, LightField3D, TextureSource3D } from '../../index.ts'
 
-export function nativeGrid3D(width: number, height: number) {
+export function nativeGrid3D(width: number, height: number, lines = 360) {
   if (!(width > 0 && height > 0 && Number.isFinite(width + height))) throw RangeError('Invalid display size.')
-  const scale = 360 / Math.min(width, height)
+  const scale = lines ? lines / Math.min(width, height) : 1
   return { width: Math.round(width * scale), height: Math.round(height * scale) }
 }
 
-export const daylight3D = {
-  day: [1.08, 1.03, 0.96],
-  dusk: [1.14, 0.79, 0.52],
-  night: [0.16, 0.27, 0.61],
-  rain: [0.5, 0.62, 0.78],
-  fog: [0.82, 0.86, 0.88],
-}
-export type Atmosphere3D = keyof typeof daylight3D
 export type { ClothBinding3D }
 export type PointLight3D = {
   id?: string
@@ -41,12 +34,10 @@ export type VintageSettings3D = {
     loop2D: readonly (readonly [number, number])[]
     ceiling: number
   }[]
-  grade?: import('../../index.ts').Grade3D
+  grade?: import('@automataframework/core').GradeSettings
   textureFilter?: 'nearest' | 'bilinear'
   /** Replace alpha blending of camera fades with ordered coverage in colour, depth and owner. */
   ditherFades?: boolean
-  /** Give selected mesh owners muted, vertically grained bark. */
-  bark?: (owner: number) => boolean
   opacity?: (owner: number) => number
   modelTextures?: Readonly<Record<number, TextureSource3D>>
   pointLights?: readonly PointLight3D[]
@@ -54,7 +45,8 @@ export type VintageSettings3D = {
   sun?: Sun3D | undefined
   time?: () => number
   lessMotion?: boolean
-  ambientStrength?: number
+  gridLines?: number
+  lightKey?: string | { from: string; to: string; mix: number }
   atmosphere: Atmosphere3D
   edges: boolean
   hybridScreen: boolean
@@ -65,7 +57,7 @@ export type VintageSettings3D = {
   cloth?: (batch: FigureBatch3D) => ClothBinding3D | undefined
 }
 export const vintageDefaults3D: VintageSettings3D = {
-  atmosphere: 'day',
+  atmosphere: atmospherePresets3D['vintage-day']!,
   edges: false,
   hybridScreen: false,
   bloom: true,

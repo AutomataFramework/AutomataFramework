@@ -1,3 +1,4 @@
+export type { GradeControl, GradeSettings } from './colour/grade.ts'
 import type { SimulationHost } from './world/host.ts'
 import { type Content, type LoadOptions, type Read, loadGame as loadWith } from './content/load-game-content.ts'
 import { episodesSchema } from './rules/episodes.ts'

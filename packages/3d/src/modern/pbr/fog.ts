@@ -1,4 +1,4 @@
-export type HeightFog3D = { density: number; falloff: number; colour: [number, number, number] }
+export type HeightFog3D = { density: number; falloff: number; colour: readonly [number, number, number] }
 // Integrate density along the ray. The horizontal limit avoids subtractive cancellation.
 export const fogWGSL = `
 fn fog(rgb:vec3f,eye:vec3f,p:vec3f)->vec3f{

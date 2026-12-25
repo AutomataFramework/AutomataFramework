@@ -61,7 +61,7 @@ function comparison(request: ReconcileRequest, head: ContentFiles) {
     else if (value === undefined) base.delete(file)
     else base.set(file, value)
   }
-  const baseHash = syncHash(base)
+  const hashes = [syncHash(base), syncHash(request.files), resolutions ?? null]
   for (const [file, choice] of Object.entries(resolutions ?? {})) {
     const current = head.get(file)
     if (current === undefined) base.delete(file)
@@ -71,7 +71,7 @@ function comparison(request: ReconcileRequest, head: ContentFiles) {
       else files.set(file, current)
     } else if (choice !== 'git') files.set(file, choice.merged)
   }
-  return { base, files, wrong, baseHash }
+  return { base, files, wrong, hashes }
 }
 
 export function assetHashes(files: ContentFiles): Sha256[] {
@@ -89,7 +89,7 @@ export async function reconcile(
 ): Promise<ReconcileResult> {
   const { mark, baseFiles } = request
   if (syncHash(baseFiles) !== mark.contentHash) return { ok: false, reason: 'wrong-base' }
-  const { base, files, wrong, baseHash } = comparison(request, head().files)
+  const { base, files, wrong, hashes } = comparison(request, head().files)
   if (wrong.length) return { ok: false, reason: 'wrong-base', files: wrong }
   const existing = new Set(assetHashes(base))
   const blobs = await missing(assetHashes(files).filter((hash) => !existing.has(hash)))
@@ -99,7 +99,6 @@ export async function reconcile(
   const accepted: string[] = []
   const conflicts: { file: string; conflicts: readonly Conflict[] }[] = []
   const open: NonNullable<SyncMark['open']>[number][] = []
-  const hashes = [baseHash, syncHash(files)]
   for (const part of parts) {
     const transaction = {
       id: hashJson([...hashes, part]),

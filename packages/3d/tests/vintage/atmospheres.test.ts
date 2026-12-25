@@ -1,7 +1,8 @@
+import { atmospherePresets3D as air } from '../../src/scene.ts'
 import { test, expect } from 'bun:test'
 import { metrics } from '../../../build-3d/src/inspection/metrics.ts'
 import { vintageLook3D, vintageDefaults3D } from '../../src/vintage.ts'
-import { emission3D, skies3D } from '../../src/vintage/light/atmosphere.ts'
+import { emission3D } from '../../src/vintage/light/atmosphere.ts'
 import { resurrect64 } from '../../../build-3d/src/index.ts'
 test('RST-22 inspection still recognises all 64 art colours', () => {
   const pixels = Uint8Array.from(resurrect64.flatMap((hex) => Array.from(Buffer.from(hex.slice(1) + 'ff', 'hex'))))
@@ -25,16 +26,22 @@ test('RST-22 inspection still recognises all 64 art colours', () => {
   expect(vintageDefaults3D).not.toHaveProperty('palette')
 })
 test('RST-25 amber dusk, navy night, slate rain and pale fog deepen aerial perspective', () => {
-  const { day, dusk, night, rain, fog } = skies3D
-  expect([day, dusk, night, rain, fog].map((s) => s.haze)).toEqual([0.006, 0.025, 0.04, 0.068, 0.21])
-  const warmth = (sky: typeof day) => sky.horizon[0]! - sky.horizon[2]!
-  const light = (sky: typeof day) => sky.horizon[1]!
+  const [day, dusk, night, rain, fog] = [
+    air['vintage-day']!,
+    air['vintage-dusk']!,
+    air['vintage-night']!,
+    air['vintage-rain']!,
+    air['vintage-fog']!,
+  ] as const
+  expect([day, dusk, night, rain, fog].map((s) => s.fog.density)).toEqual([0.006, 0.025, 0.04, 0.068, 0.21])
+  const warmth = (sky: typeof day) => sky.sky.horizon[0]! - sky.sky.horizon[2]!
+  const light = (sky: typeof day) => sky.sky.horizon[1]!
   expect([night, rain, dusk, day, fog].toSorted((a, b) => light(a) - light(b))).toEqual([night, dusk, rain, fog, day])
   expect([day, dusk, night, rain, fog].toSorted((a, b) => warmth(a) - warmth(b))).toEqual([night, rain, day, fog, dusk])
 })
 
 test('RST-89 daylight softens luminous panels and leaves unlit metal alone', () => {
-  expect(emission3D(1, 'day')).toBeGreaterThan(0)
-  expect(emission3D(1, 'day')).toBeLessThan(emission3D(1, 'night'))
-  expect(emission3D(0, 'night')).toBe(0)
+  expect(emission3D(1, air['vintage-day']!)).toBeGreaterThan(0)
+  expect(emission3D(1, air['vintage-day']!)).toBeLessThan(emission3D(1, air['vintage-night']!))
+  expect(emission3D(0, air['vintage-night']!)).toBe(0)
 })

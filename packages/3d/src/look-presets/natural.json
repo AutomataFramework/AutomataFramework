@@ -1,0 +1,21 @@
+{
+  "format": 1,
+  "id": "natural",
+  "uid": "uid://5r17p9u7427rf",
+  "kind": "look3D",
+  "preset": "modern",
+  "lighting": "physical",
+  "atmosphere": "day",
+  "textures": "source",
+  "textureFilter": "bilinear",
+  "edges": false,
+  "toneMap": "ACES",
+  "filters": [
+    {
+      "id": "grade",
+      "name": "grade",
+      "settings": {},
+      "on": true
+    }
+  ]
+}

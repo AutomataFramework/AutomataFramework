@@ -11,6 +11,12 @@
   "start": "menu",
   "content": [
     {
+      "id": "vintage-night",
+      "uid": "uid://5c7l2jqft2e8o",
+      "kind": "atmosphere3D",
+      "path": "content/vintage-night.json"
+    },
+    {
       "id": "hall",
       "uid": "uid://e0oms4ei1i6nf",
       "kind": "sectors3D",

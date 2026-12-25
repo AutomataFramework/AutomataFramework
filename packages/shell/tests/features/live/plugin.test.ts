@@ -42,6 +42,7 @@ function standIn() {
     sent,
     heard: (event: string, path: string) => listeners[event]?.forEach((listener) => listener(path)),
     server: {
+      middlewares: { use() {} },
       ws: { send: (message: unknown) => sent.push(message) },
       watcher: { on: (event: string, listener: (path: string) => void) => (listeners[event] ??= []).push(listener) },
     },
@@ -118,7 +119,13 @@ describe('the plugin on a stand-in server', () => {
   test('a committed edit reaches the page once even if the file watcher also reports it', async () => {
     const root = game()
     const level = kind({ name: 'level', format: 1, path: 'content/{id}.json', schema: z.looseObject({}) })
-    const port = memorySync(new Map([['level', level]]))
+    const screen = kind({ name: 'screen', format: 1, path: 'screens/{id}.json', schema: z.looseObject({}) })
+    const port = memorySync(
+      new Map([
+        ['level', level],
+        ['screen', screen],
+      ]),
+    )
     const plugin = liveContent({ root, sync: async () => port })
     const { sent, heard, server } = standIn()
     await (plugin.configureServer as (server: unknown) => Promise<void>)(server)
@@ -138,6 +145,17 @@ describe('the plugin on a stand-in server', () => {
     ])
     heard('change', path)
     expect(sent).toHaveLength(1)
+    const menu = 'screens/menu.json'
+    await port.submit({
+      id: 'two',
+      base: 1,
+      author: 'editor',
+      label: 'Add menu',
+      ops: [{ op: 'createFile', file: menu, value: { format: 1, id: 'menu', kind: 'screen' } }],
+    })
+    expect(sent.slice(1)).toEqual([{ type: 'full-reload' }])
+    heard('change', join(root, 'public', menu))
+    expect(sent).toHaveLength(2)
     await port.close()
   })
 

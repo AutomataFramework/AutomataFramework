@@ -1,0 +1,52 @@
+{
+  "format": 1,
+  "id": "dusk",
+  "uid": "uid://a7a2gelv2m5la",
+  "kind": "atmosphere3D",
+  "time": 0,
+  "sky": {
+    "top": [0.34, 0.4, 0.5],
+    "horizon": [0.44, 0.65, 0.98],
+    "ground": [0.08, 0.065, 0.052]
+  },
+  "fog": {
+    "colour": [0.42, 0.2, 0.12],
+    "density": 0.024,
+    "height": 0,
+    "falloff": 0.55
+  },
+  "rain": 0,
+  "wind": {
+    "direction": 0,
+    "speed": 0
+  },
+  "sun": {
+    "type": "sun",
+    "id": "sun",
+    "colour": "#ffbb81",
+    "direction3D": {
+      "x": -0.86,
+      "y": 0.38,
+      "z": -0.52
+    },
+    "lux": 54000,
+    "kelvin": 3300,
+    "ambient": 0.45
+  },
+  "meter": 74000,
+  "gains": {
+    "exterior": 0.95,
+    "interior": 0.95,
+    "emission": 1,
+    "bounce": 0.08,
+    "bloom": 0.23
+  },
+  "figureRim": 0,
+  "grade": {
+    "exposure": -0.45,
+    "brilliance": 0.38,
+    "temperature": 0.32,
+    "tint": 0.06,
+    "vibrance": 0.24
+  }
+}

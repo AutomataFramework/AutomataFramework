@@ -1,5 +1,5 @@
 import { lightColour, type Light3D } from '../../materials/light.ts'
-import type { PointLight3D, Sun3D } from '../settings/settings.ts'
+import type { PointLight3D, Sun3D } from './settings.ts'
 
 /** One unit of retro strength per 1,000 lumens or 100,000 lux. Range is already in metres. */
 export function vintageLights(lights: readonly Light3D[], lightKey: string) {

@@ -79,7 +79,7 @@ Object.assign(globalThis, {
 const stage = {
   looks: { current: () => 'plain' },
   look: () => ({}),
-  look3D: () => ({ mood: 'day' }),
+  look3D: () => ({ atmosphere: 'day' }),
   canvas: { width: 1280, height: 720 },
   quality3D: () => 1,
   rendererName3D: () => 'none',

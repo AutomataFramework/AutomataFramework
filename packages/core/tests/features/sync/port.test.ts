@@ -21,12 +21,12 @@ const words = (hello: string, hola: string): ContentFiles =>
     [english, { hello }],
     [spanish, { hello: hola }],
   ])
-const edit = (from: string, to: string, base: number): Transaction => ({
+const edit = (from: string, to: string, base: number, file = english): Transaction => ({
   id: to,
   label: to,
   base,
   author: 'writer',
-  ops: [{ op: 'set', file: english, path: ['hello'], from, to }],
+  ops: [{ op: 'set', file, path: ['hello'], from, to }],
 })
 
 test('memory history records the injected clock and preserves it on duplicate submits', async () => {
@@ -142,9 +142,10 @@ test('log and merged decisions settle different files without overwriting a late
   }
   expect(await port.reconcile(request)).toMatchObject({ ok: true, accepted: [english], conflicts: [] })
   expect((await port.open('game')).files).toEqual(words('both', 'uno'))
-  await port.submit(edit('both', 'later', 3))
+  await port.submit(edit('both', 'later-en', 3))
+  await port.submit(edit('uno', 'later-es', 4, spanish))
   await port.reconcile(request)
-  expect((await port.open('game')).files).toEqual(words('later', 'uno'))
+  expect((await port.open('game')).files).toEqual(words('later-en', 'later-es'))
   await port.close()
 })
 

@@ -170,8 +170,11 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Accept a 128-joint rig and report the limit on the 129th joint. | `packages/3d/tests/features/bone-rows/rows.test.ts` | "RST-102 both rig readers keep 128 joints and name both counts at 129" |
 | Read the same packed bone rows in GLSL and WGSL. | `packages/3d/tests/features/bone-rows/rows.test.ts` | "RST-102 both shader blocks read the same three vec4 columns per joint" |
 | Reuse one 6,144-byte buffer per pose across draws and frames. | `packages/3d/tests/features/bone-rows/rows.test.ts` | 'RST-102 one upload per rows array per frame and balanced reuse on ' + kind |
-| Validate `LookSettings3D` and keep shared controls when changing presets. | `packages/3d/tests/features/look/settings.test.ts` | "RST-112 frozen presets validate every change before switching lighting" |
-| Keep the active look when `setLook3D` cannot find the requested adapter. | `packages/3d/tests/features/frame-pipeline/pipeline.test.ts` | "RST-113 a missing retro adapter leaves the physical pipeline selected" |
+| Validate `LookSettings3D` and keep shared controls when changing presets. | `packages/3d/tests/features/look/settings.test.ts` | "RST-112 frozen looks keep independent controls across a lighting change" |
+| Draw with the first available look when a file requests unknown lighting. | `packages/3d/tests/features/frame-pipeline/pipeline.test.ts` | "unmatched lighting draws with the first pipeline and leaves the file intact" |
+| Compare the six Modern and five Vintage files with the original frame uniforms. | `packages/3d/tests/features/look/parity.test.ts` | "all eleven atmospheres reproduce the original frame uniforms" |
+| Compare the graph settings for every look at all four quality levels. | `packages/3d/tests/features/look/parity.test.ts` | "A-23 gets the old pipeline numbers at every level of every look file" |
+| Size the canvas from the active look or the shell cap. | `packages/3d/tests/features/frame-pipeline/stage.test.ts` | "each look cell replaces the shell cap and the device still limits the canvas" |
 | Check dependencies for a named look or a manifest preset. | `packages/tools/tests/features/check/looks.test.ts` | "automata check accepts all built-in looks with 3D and requires custom look packages" |
 | Check the five grade vectors and the filters shared by both looks. | `packages/3d/tests/features/look/settings.test.ts` | "RST-114 filters, mood grades and the five packed vectors" |
 | On `/looks/`, compare five moods and source and palette textures in Vintage and Modern. Replay at three tiers and switch lighting and textures every 30 ticks. | `packages/examples-3d/looks/tests/presets.spec.ts` | 'RST-25 RST-46 courtyard moods, textures and replay on ' + backend |
@@ -609,6 +612,8 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Keep the previous scene while loading a replacement | `packages/3d/tests/load.test.ts` | "a missing colour map leaves the previous scene and shared model on screen" |
 | Load the [harbour](/world/) with navigation, collisions and lighting | `packages/worlds/tests/features/built-world/loading.test.ts` | "a portal loads the baked world atomically and opposite read orders give equal hashes" |
 | Dress a character and attach its sockets | `packages/characters-3d/tests/load.test.ts` | "one character loads its rig, clips, separate outfit, hair and sockets" |
+| Load a moved file by id or uid | `packages/core/tests/features/assets/locate.test.ts` | "a moved file loads once by id and uid with one repair warning" |
+| Keep file lookup out of builds | `packages/shell/tests/features/live/locate.test.ts` | "production loads by uid without the development lookup" |
 | Repair moved assets and undo the path change | `packages/tools/tests/features/commands/references.test.ts` | "a digest repairs a moved asset once, with undo, and never guesses after an edit" |
 | Discard a download if the corrected input misses the portal | `packages/core/tests/features/assets/prediction.test.ts` | "a correction discards a predicted portal even if replay ends early (early outcome: %s)" |
 | Check both ends of a portal between environments | `tests/prefab-links.test.ts` | "a portal checks its arrival in the named environment and keeps only its local route" |

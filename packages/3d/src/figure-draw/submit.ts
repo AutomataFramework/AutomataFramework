@@ -17,7 +17,14 @@ export function draws(own: SimulationHost) {
 
 export type FigurePose3D = Entity | { root?: readonly number[]; matrices: readonly number[] }
 export type Colour3D = string
-export type FigureOptions3D = { owner?: number; material?: string; colour?: Colour3D; layerMask?: number; tag?: object }
+export type FigureOptions3D = {
+  bark?: boolean
+  owner?: number
+  material?: string
+  colour?: Colour3D
+  layerMask?: number
+  tag?: object
+}
 type Pose = Exclude<FigurePose3D, Entity>
 const readPose = (source: FigurePose3D) => (typeof source === 'number' ? source.get(pose3D) : source)
 function copyPose(source: FigurePose3D) {
@@ -84,6 +91,7 @@ export function drawFigure3D(renderer: Renderer, figure: string, source: FigureP
       ...(material && { material }),
       position3D: { x: 0, y: 0, z: 0 },
       color: colour,
+      bark: options.bark ?? false,
       ...(owner !== undefined && { owner }),
     },
   )

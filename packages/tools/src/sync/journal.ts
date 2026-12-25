@@ -49,8 +49,10 @@ export function journal(
 ) {
   const save = (path: string, value: unknown) => folder.writeWhole(path, encode.encode(JSON.stringify(value)))
   async function clear(directory: string) {
-    await folder.remove(directory + '/commit.json')
-    for (const { path } of await folder.list(directory)) await folder.remove(path)
+    const marker = directory + '/commit.json'
+    const entries = await folder.list(directory)
+    if (entries.some(({ path }) => path === marker)) await folder.remove(marker)
+    for (const { path } of entries) if (path !== marker) await folder.remove(path)
   }
   async function replay(directory: string, { entry, changes }: Journal) {
     if (!Number.isSafeInteger(entry.revision) || entry.revision < 1) throw Error('Invalid journal revision')

@@ -1,6 +1,6 @@
 import { readAsset } from '@automataframework/shell'
 import { modernLook3D } from '@automataframework/3d/modern'
-import { lightingMoods3D, lantern3D, contactPool3D } from '@automataframework/3d/modern'
+import { lantern3D, contactPool3D } from '@automataframework/3d/modern'
 import { lookControls } from '../../pose/src/looks.ts'
 import * as core from '@automataframework/core'
 import * as scene from '@automataframework/3d/scene'
@@ -48,18 +48,25 @@ async function start() {
     if (index === 0) sky = (sky + 1) % skies.length
     if (index === 4) yaw = pitch = speed.x = speed.y = 0
     if (index > 0 && index < 4) flags[index] = !flags[index]
-    if (index <= 0 && controls.active() !== 'plain') stage.setLook3D({ mood: skies[sky]! })
+    if (index <= 0 && controls.active() !== 'plain')
+      stage.setLook3D({
+        atmosphere:
+          controls.active() === 'vintage'
+            ? 'vintage-' + skies[sky]
+            : skies[sky] === 'day'
+              ? 'day-outdoors'
+              : skies[sky]!,
+      })
     controls.vintage!.update(lighting(sky))
     if (controls.active() === 'vintage') stage.setLook3D({ edges: !!flags[1], hybridScreen: !!flags[2] })
   }
   function lighting(index: number): Partial<VintageSettings3D> {
     const atmosphere = skies[index]!
-    const lamp = lightingMoods3D[atmosphere].exterior
+    const lamp = studio.atmospherePresets3D[atmosphere]!.gains.exterior
     const strength = [1.05, 0.46, 0.08, 0.1, 0.2][index]!
     return {
       lightField,
       contactPools,
-      ambientStrength: [1, 0.78, 3.7, 2.35, 1][index]!,
       sun: { sunKey: atmosphere, direction3D: at(-1, 0.79, 0.61), colour: [1, 0.9, 0.71], strength, shadowRadius: 7 },
       pointLights: lamps.map((light) => Object.assign({ strength: lamp }, light)),
     }
@@ -128,7 +135,15 @@ async function start() {
   )
   const controls = lookControls()
   let stage: studio.Stage3D
-  const views = skies.map((station, i) => ({ station, settings: { ...lighting(i), atmosphere: station } }))
+  const skies3D = await Promise.all(
+    skies.map(async (station) =>
+      core.contentValue(studio.atmosphere3D, await (await readAsset('content/vintage-' + station + '.json')).json()),
+    ),
+  )
+  const views = skies.map((station, i) => ({
+    station,
+    settings: { ...lighting(i), atmosphere: skies3D[i]! },
+  }))
   const tools = {
     yaw: () => yaw,
     contactPools,
@@ -146,7 +161,7 @@ async function start() {
       studio.module3D({
         looks: [
           look,
-          modernLook3D({ scene: builtScene, lightField, points, contactPools, palette, film: { exterior: true } }),
+          modernLook3D({ scene: builtScene, lightField, points, contactPools, palette }),
           studio.plainLook3D(),
         ],
       }),

@@ -1,8 +1,7 @@
+import { films, suns } from './presets.ts'
 import { test, expect } from 'bun:test'
 import {
   modernMaterials3D,
-  lightingMoods3D,
-  moods3D,
   lantern3D,
   contactPool3D,
   calibrationBox3D,
@@ -12,7 +11,7 @@ import {
 import { lights3D } from '../../src/modern/lights/lights.ts'
 import { sceneCommands3D } from '../../src/modern/surface/scene.ts'
 import { white3D } from '../../src/modern/frame/resources.ts'
-import { moodSun3D, sky3D, sunlight3D } from '../../src/modern/sky/sky.ts'
+import { sky3D, sunlight3D } from '../../src/modern/sky/sky.ts'
 import { bloomLimit3D } from '../../src/modern/post/chain.ts'
 import { cameraFrame3D } from '../../src/modern/post/frame.ts'
 const origin = { x: 0, y: 0, z: 0 }
@@ -45,10 +44,10 @@ for (const name of ['brick', 'cobble', 'stone', 'plaster', 'wood', 'slate', 'iro
   })
 test('the camera and the two lamp classes follow the same five moods across tiers', () => {
   const gains = []
-  for (const name of Object.keys(moods3D) as (keyof typeof moods3D)[]) {
-    const film = moods3D[name]
+  for (const name of Object.keys(films) as (keyof typeof films)[]) {
+    const film = films[name]
     const points = [lantern3D(origin, 'exterior', 400 * Math.PI, 5), lantern3D(origin, 'interior', 400 * Math.PI, 5)]
-    const lights = lights3D('low', { points, film, sun: moodSun3D[name] })
+    const lights = lights3D('low', { points, film, sun: suns[name] })
     lights.update(origin)
     gains.push([lights.data[88], lights.data[96]].map((x) => Number(x!.toFixed(2))))
     const frame = (hdr: boolean) => cameraFrame3D({ film }, hdr, 640, 360)(new Float32Array(16), origin).data
@@ -62,8 +61,8 @@ test('the camera and the two lamp classes follow the same five moods across tier
     [0.65, 0.65],
     [0.5, 0.5],
   ])
-  expect(lightingMoods3D.night.bounce).toBeGreaterThan(0)
-  const sky = sky3D(sunlight3D(moodSun3D.night), 0, 1, 0, 0.4)
+  expect(films.night.lighting.bounce).toBeGreaterThan(0)
+  const sky = sky3D(sunlight3D(suns.night), 0, 1, 0, 0.4)
   expect(sky[0]).toBeGreaterThan(0)
   expect(sky[2]).toBeGreaterThan(sky[0]!)
 })

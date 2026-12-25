@@ -63,7 +63,12 @@ export async function room(readAsset: ReadAsset, opacity: (id: string) => number
     if (root) foot.position3D = at(root[12]!, root[13]!, root[14]!)
     for (const pool of contactPools) studio.drawContactPool3D(renderer, pool)
     trees.forEach(({ id, asset, position3D }, index) =>
-      studio.drawModel3D(renderer, asset, { position3D: at(...position3D), owner: 2000 + index, fade: opacity(id) }),
+      studio.drawModel3D(renderer, asset, {
+        position3D: at(...position3D),
+        bark: true,
+        owner: 2000 + index,
+        fade: opacity(id),
+      }),
     )
     placements.forEach(({ id, tree, position3D, owner }) =>
       studio.drawModel3D(renderer, id, { position3D, owner, fade: opacity(tree) }),
@@ -75,8 +80,6 @@ export async function room(readAsset: ReadAsset, opacity: (id: string) => number
   const contactPools = [foot, ...trees.map((tree) => contactPool3D(at(...tree.position3D), 1.12, 0.72))]
   const settings = {
     lightField,
-    ditherFades: true,
-    bark: (owner: number) => owner >= 2000 && owner < 2000 + trees.length,
     textures,
     opacity: scene.opacity,
   }
@@ -90,11 +93,7 @@ export async function room(readAsset: ReadAsset, opacity: (id: string) => number
   const fill = [at(-3.6, 1.65, 0.92), at(4.6, 2.8, 1.8), at(-3.5, 3.5, -5.2)]
   const points = fill.map((position3D) => ({ position3D, colour: [...colour], range: 6, lumens: 5100 }))
   const controls = lookControls()
-  const looks = [
-    look,
-    modernLook3D({ scene: scene, lightField, materials, points, splatSky: 0.18 }),
-    studio.plainLook3D(),
-  ]
+  const looks = [look, modernLook3D({ scene: scene, lightField, materials, points }), studio.plainLook3D()]
   const assets = crowns.map(({ id, path }) => ({
     id,
     path: 'built/courtyard/' + path,

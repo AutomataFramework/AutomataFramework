@@ -15,6 +15,8 @@ import {
 import {
   camera3D,
   drawBox3D,
+  drawPlane3D,
+  drawCapsule3D,
   drawContactPool3D,
   light3D,
   drawFigure3D,
@@ -77,6 +79,24 @@ async function stage(prepare: (renderer: Renderer) => void) {
     [Symbol.dispose]: () => plan.destroy(),
   }
 }
+
+test('bark belongs to a draw and clears when the next frame reuses its slot', async () => {
+  let options: { bark?: boolean } = { bark: true }
+  using scene = await stage((renderer) => {
+    const placement = { position3D: position(0), ...options }
+    drawModel3D(renderer, 'trunk', placement)
+    drawBox3D(renderer, placement)
+    drawPlane3D(renderer, placement)
+    drawCapsule3D(renderer, placement)
+    drawFigure3D(renderer, 'keeper', pose(0), options)
+  })
+  scene.frame()
+  const flags = () => scene.drawing.pool.map((entry) => entry.placement.bark)
+  expect(flags()).toEqual([true, true, true, true, true])
+  options = {}
+  scene.frame()
+  expect(flags()).toEqual([false, false, false, false, false])
+})
 
 test('a mesh, named scene object, lamp and camera move between ticks and cuts draw in place', async () => {
   let x = 0

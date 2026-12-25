@@ -34,7 +34,9 @@ export async function modelProblems(cwd: string, value: Manifest, lineOf: (path:
     const dependencies = parsed?.ok
       ? (parsed.value as { dependencies?: Record<string, unknown> } | null)?.dependencies
       : undefined
-    const builtIn = ['plain', 'automata', 'vintage', 'modern'].includes(look)
+    const builtIn =
+      ['plain', 'automata', 'vintage', 'modern'].includes(look) ||
+      entries.some((entry) => entry.kind === 'look3D' && entry.id === look)
     for (const name of builtIn ? [package3D] : [package3D, look])
       if (typeof dependencies?.[name] !== 'string')
         problems.push({
@@ -44,7 +46,18 @@ export async function modelProblems(cwd: string, value: Manifest, lineOf: (path:
           fix: `Add ${name} to dependencies in package.json.`,
         })
   }
-  const files = ['scene3D', 'prefab3D', 'prop3D', 'blueprint3D', 'material3D', 'figure3D', 'pose3D', 'clip3D']
+  const files = [
+    'scene3D',
+    'prefab3D',
+    'prop3D',
+    'blueprint3D',
+    'material3D',
+    'look3D',
+    'atmosphere3D',
+    'figure3D',
+    'pose3D',
+    'clip3D',
+  ]
     .map((kind) => ({ kind, index: entries.findIndex((entry) => entry?.kind === kind) }))
     .filter(({ index }) => index >= 0)
   if (!files.length && !models) return problems

@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 import type { SyncPort } from '@automataframework/core'
 import type { Plugin } from 'vite'
+import { findFile } from './find-file.ts'
 import { type Change, contentEvent } from './event.ts'
 
 /**
@@ -76,9 +77,30 @@ export function liveContent(options: { root?: string; sync?: (root: string) => P
         last.set(change.path, change.text)
         server.ws.send({ type: 'custom', event: contentEvent, data: change })
       }
+      server.middlewares.use('/__automata/locate', (request, response, next) => {
+        const uid = new URL(request.url ?? '/', 'http://localhost').searchParams.get('uid')
+        const lookup = uid?.startsWith('uid://') ? findFile(join(root, 'public'), uid) : Promise.resolve(undefined)
+        void lookup
+          .then((key) => {
+            response.setHeader('Cache-Control', 'no-store')
+            response.setHeader('Content-Type', 'application/json')
+            response.end(JSON.stringify(key ?? null))
+          })
+          .catch(next)
+      })
+      function reload(file: string) {
+        try {
+          const text = readFileSync(file, 'utf8')
+          if (last.get(file) === text) return
+          last.set(file, text)
+        } catch {
+          last.delete(file)
+        }
+        server.ws.send({ type: 'full-reload' })
+      }
       const heard = (file: string): void => {
         const change = changeOf(root, file)
-        if (change === 'reload') return server.ws.send({ type: 'full-reload' })
+        if (change === 'reload') return reload(file)
         if (!change) return
         send(change.send)
         // The watcher says nothing of a second save within 50 ms of this one (an editor's second write): look once more.
@@ -102,8 +124,10 @@ export function liveContent(options: { root?: string; sync?: (root: string) => P
               event.committed.transaction.ops.flatMap((op) => (op.op === 'renameFile' ? [op.file, op.to] : [op.file])),
             )
             for (const path of paths) {
-              const change = changeOf(root, join(root, 'public', path))
-              if (change && change !== 'reload') send(change.send)
+              const file = join(root, 'public', path)
+              const change = changeOf(root, file)
+              if (change === 'reload') reload(file)
+              else if (change) send(change.send)
             }
           })
         })
@@ -112,6 +136,12 @@ export function liveContent(options: { root?: string; sync?: (root: string) => P
       order: 'pre',
       handler: () => [
         { tag: 'script', attrs: { type: 'module' }, children: pageScript, injectTo: 'head' },
+        {
+          tag: 'script',
+          children:
+            "globalThis.__automataLocate = async uid => (await (await fetch('/__automata/locate?uid=' + encodeURIComponent(uid))).json()) ?? undefined",
+          injectTo: 'head-prepend',
+        },
         { tag: 'meta', attrs: { name: 'automata-dev', content: 'true' }, injectTo: 'head' },
       ],
     },

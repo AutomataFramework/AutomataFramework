@@ -7,20 +7,11 @@ import { modernWater } from '../../shaders/modern/water/surface.ts'
 import { modernBloomDown, modernBloomUp, modernComposite, modernExposure } from '../../shaders/modern/meter/bloom.ts'
 import { countLight, resolveLight } from '../../shaders/modern/compute/histogram.ts'
 import type { RenderNode3D } from '../types.ts'
-import { lightingNodes, type View, type LightingSettings } from './lighting.ts'
+import { lightingNodes, type View } from './lighting.ts'
 import { screenNode, type Screen } from '../screen.ts'
 import { candidate } from './candidates.ts'
 
-export type PassSettings3D = LightingSettings & {
-  ambientOcclusion: 'off' | 'half' | 'full'
-  antiAliasing: 'off' | 'fast' | 'temporal'
-  bloom: number
-  refraction: boolean
-  caustics: boolean
-  waves: number
-  exposure: 'off' | 'areas' | 'reduction' | 'bloom-histogram'
-}
-
+import type { PassSettings3D } from '../../appearance/types.ts'
 function histogram(owner: RenderOwner, first: RenderNode3D, last: RenderNode3D, image: string) {
   const empty = new Uint32Array(65)
   const bins = owner.buffer('histogram', 'storage', empty)
@@ -49,12 +40,19 @@ function histogram(owner: RenderOwner, first: RenderNode3D, last: RenderNode3D, 
   return { ...last, writes: [...last.writes, 'meter'] }
 }
 
-export function modernNodes(owner: RenderOwner, settings: PassSettings3D, view: View, library = false) {
+export function modernNodes(
+  owner: RenderOwner,
+  settings: PassSettings3D,
+  view: View,
+  library = false,
+  shadowScale = 1,
+) {
   const extra = settings.ambientOcclusion !== 'off' || settings.antiAliasing === 'temporal'
   const nodes = lightingNodes(
     owner,
     { ...settings, extra, specularOcclusion: settings.specularOcclusion && settings.ambientOcclusion !== 'off' },
     view,
+    shadowScale,
   )
   const { targets } = owner
   const { bloom, hdr } = settings

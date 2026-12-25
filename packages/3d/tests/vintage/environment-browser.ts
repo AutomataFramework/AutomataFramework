@@ -1,3 +1,4 @@
+import { atmospherePresets3D as air } from '../../src/scene.ts'
 import { vintageCorePipeline3D } from '../../src/vintage/look/pipeline.ts'
 import { meshSurface3D, openBackend3D } from '@automataframework/3d/gpu'
 import { type PointLight3D } from '../../src/vintage.ts'
@@ -19,7 +20,7 @@ async function environment() {
   const partition = { ...slab3D(-0.1, 0, -4, 0.2, 3, 4, 'brick', 2), lightmapRegion: 'room' }
   function create(right: number) {
     return vintageCorePipeline3D({
-      atmosphere: 'rain',
+      atmosphere: air['vintage-rain']!,
       pointLights: lights,
       doors: () => (closed ? [door] : []),
       time: () => time,

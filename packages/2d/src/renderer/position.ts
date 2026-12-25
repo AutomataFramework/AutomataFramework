@@ -27,7 +27,15 @@ export function placeOf(renderer: Renderer, thing: Drawn2D, options?: Source['op
   const point = copy(source)
   if (!point) throw Error('Add position2D to the entity before drawing it.')
   const detached = typeof options === 'object' && (options.rotation !== undefined || options.scale !== undefined)
-  const from = renderer.previous(source, options ? sprite : copy, thing, detached ? 'frame' : 'live')
+  const from = renderer.previous(
+    source,
+    options ? sprite : copy,
+    thing,
+    detached ? 'frame' : 'live',
+    typeof thing === 'object'
+      ? { value: thing, replace: (value) => ({ ...source, thing: value as Point }) }
+      : undefined,
+  )
   const progress = renderer.tickProgress
   if (!from || progress === 1) return point
   const turn = point.rotation - from.rotation

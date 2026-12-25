@@ -3,7 +3,7 @@ import { runOf } from '../simulation/run.ts'
 import { renderFrame } from '../simulation/renderer.ts'
 import { setInputs } from '../simulation/input.ts'
 import { type Command, type SimulationHost, type InsideHost, hostOf } from '../world/host.ts'
-import { type Game, type Inputs, type State, type Playable, playable, gameRun, sampleTick } from './game.ts'
+import { type Game, type Inputs, type State, type Playable, playable, gameRun, sampleTick, sharingRun } from './game.ts'
 import { updatePlayers } from './players.ts'
 import { checking } from '../lib/development.ts'
 import { beforeTick, recordChanges as record } from '../schedule/changes.ts'
@@ -140,6 +140,6 @@ export function drawFrame<GameState>(
   if ('plan' in game) return renderFrame(game, given as Renderer, milliseconds, tickProgress)
   const state = given as State<GameState>
   synchronous(game.draw?.(state, tickProgress), 'game.draw')
-  if (!game.systems?.draw) return
-  runGroup(game.systems, 'draw', state, hostOf(state).seen, gameRun(game, state).simulation)
+  if (game.systems?.draw) runGroup(game.systems, 'draw', state, hostOf(state).seen, gameRun(game, state).simulation)
+  if (!game[sampleTick]) sharingRun(hostOf(state))?.flush()
 }

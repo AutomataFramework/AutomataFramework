@@ -1,32 +1,46 @@
 import { module3D, plainLook3D } from '@automataframework/3d'
 import { spawnKeeper, animateKeeper } from './features/player/figure.ts'
-import { defineGame, type Start, type Simulation } from '@automataframework/core'
+import { defineGame, sharedAtom, type Simulation } from '@automataframework/core'
 import { createShoulderCamera3D } from '@automataframework/3d/scene'
 import { physicsModule3D, type PhysicsEngine3D } from '@automataframework/physics'
 import { updateWorldPlay3D } from '@automataframework/worlds/play'
 import { settings } from './features/settings/settings.ts'
-import { harbour, enter } from './features/world/harbour.ts'
+import { harbour, enter, initialProgress } from './features/world/harbour.ts'
 import { keeper, walk } from './features/player/keeper.ts'
 import { follow } from './features/cameras/follow.ts'
 import { view } from './features/view/draw.ts'
+
+type Yard = ReturnType<typeof initialProgress> & {
+  capsule: ReturnType<typeof keeper>
+  solver: ReturnType<typeof spawnKeeper>
+  camera: ReturnType<typeof createShoulderCamera3D>
+}
 
 export function lanternYard(engine: PhysicsEngine3D) {
   let world: ReturnType<typeof harbour>
   let options: ReturnType<typeof settings>
   let draw: ReturnType<typeof view>
-  function start(_: Start, simulation: Simulation) {
+  const initial = initialProgress()
+  const life = sharedAtom('life', initial.life)
+  const levels = sharedAtom('levels', initial.levels)
+  const memory = sharedAtom('memory', initial.memory)
+  const play = sharedAtom('play', initial.play)
+  const capsule = sharedAtom<'capsule', ReturnType<typeof keeper> | null>('capsule', null)
+  const solver = sharedAtom<'solver', ReturnType<typeof spawnKeeper> | null>('solver', null)
+  const camera = sharedAtom('camera', createShoulderCamera3D())
+
+  function start(simulation: Simulation) {
     const entities = simulation.entities
     world ??= harbour(simulation)
     const progress = enter(simulation, world)
-    const capsule = keeper(simulation, world, progress.play, options)
-    return {
-      ...progress,
-      capsule,
-      solver: spawnKeeper(entities, capsule),
-      camera: createShoulderCamera3D(options.cameras),
-    }
+    const player = keeper(simulation, world, progress.play, options)
+    simulation.shared(play).set(progress.play)
+    simulation.shared(capsule).set(player)
+    simulation.shared(solver).set(spawnKeeper(entities, player))
+    simulation.shared(camera).set(createShoulderCamera3D(options.cameras))
   }
-  const game = defineGame<[], ReturnType<typeof start>>({
+  const game = defineGame({
+    shared: [life, levels, memory, play, capsule, solver, camera],
     modules: [
       module3D({ looks: [plainLook3D()], look: 'automata' }),
       physicsModule3D(engine, (simulation) => (options ??= settings(simulation)).physics),
@@ -34,32 +48,42 @@ export function lanternYard(engine: PhysicsEngine3D) {
     traits: [],
     kinds: [],
     versions: [],
-    start,
     systems: {
+      onStart: [start],
       onTick: [
         (simulation) => {
           const state = simulation.state
-          const { capsule, camera, play } = state.game
-          walk(simulation, capsule, camera.yaw, state.tick, options)
+          // Physics, world rules and animation update their arguments in place.
+          const next = structuredClone(state.game) as Yard
+          const player = next.capsule
+          walk(simulation, player, next.camera.yaw, state.tick, options)
           updateWorldPlay3D(
             simulation,
-            play,
+            next.play,
             state,
             {
-              ...state.game,
+              ...next,
+              capsule: player,
               scene: world.scene,
               goals: { format: 1, kind: 'goals', id: 'lanterns', goals: [] },
             },
             { mapPlane: world.mapPlane },
           )
-          animateKeeper(simulation.entities, capsule, state.game.solver, state.outcome === 'win')
-          follow(simulation, camera, capsule, state.tick, options)
+          animateKeeper(simulation.entities, player, next.solver, state.outcome === 'win')
+          follow(simulation, next.camera, player, state.tick, options)
+          simulation.shared(life).set(next.life)
+          simulation.shared(levels).set(next.levels)
+          simulation.shared(memory).set(next.memory)
+          simulation.shared(play).set(next.play)
+          simulation.shared(capsule).set(player)
+          simulation.shared(solver).set(next.solver)
+          simulation.shared(camera).set(next.camera)
         },
       ],
       onPrepare: [
         (simulation, renderer) => {
           draw ??= view(world, options)
-          draw(renderer, simulation.game.camera, simulation)
+          draw(renderer, simulation.shared(camera).get(), simulation)
         },
       ],
     },

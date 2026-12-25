@@ -1,10 +1,13 @@
+import { gameStores, recipeOf } from './stores.ts'
+import type { ReadableStore } from '../engine/stores.ts'
 import { queues } from '../events/effects.ts'
 import { methodsOf } from '../engine/keys.ts'
 import { planOf } from '../engine/plan.ts'
 import { stopAll } from '../lib/stop-all.ts'
 import type { SharedKey, Simulation, SimulationState, Json } from '../engine/types.ts'
 
-export function resources(simulation: Simulation) {
+export function resources(simulation: Simulation, insideSystem: () => boolean) {
+  const stores = gameStores(simulation, insideSystem)
   const { keys, game } = planOf(simulation.plan)
   const inGame = new Set<SharedKey<unknown>>(game.shared)
   let live = new Map<SharedKey<unknown>, unknown>()
@@ -27,13 +30,16 @@ export function resources(simulation: Simulation) {
         : key.name === 'physics' && simulation.state.physics !== null
           ? { physics: simulation.state.physics as Json }
           : simulation.state.shared
-      const value =
-        key.scope === 'saved' && saved && Object.hasOwn(saved, key.name)
+      const recipe = recipeOf(key)
+      const loading = key.scope === 'saved' && !!saved && Object.hasOwn(saved, key.name)
+      const value = recipe
+        ? stores.open(key, recipe, saved?.[key.name], loading)
+        : loading
           ? methods.load(saved[key.name]!, simulation)
           : methods.create(simulation)
       if (inGame.has(key))
         Object.defineProperty(simulation.game, key.name, {
-          get: () => shared(key),
+          get: recipe ? (value as ReadableStore<unknown>).get : () => shared(key),
           configurable: true,
           enumerable: key.scope === 'saved',
         })
@@ -47,7 +53,7 @@ export function resources(simulation: Simulation) {
     const stops = [...pausedCaches].toReversed().map(
       ([key, value]) =>
         () =>
-          methodsOf(key).stop?.(value),
+          methodsOf(key)?.stop?.(value),
     )
     pausedCaches = new Map()
     stopAll(stops)
@@ -64,19 +70,25 @@ export function resources(simulation: Simulation) {
       live = kept
     }
   }
-  function stop(cachesOnly = false) {
+  function stop(cachesOnly = false, restoring = false) {
+    if (!cachesOnly && !restoring) stores.clear()
     if (!cachesOnly) effects.clear()
     const stops = [stopPaused]
     for (const [key, value] of [...live].toReversed()) {
       if (cachesOnly && key.scope !== 'cache') continue
       live.delete(key)
-      stops.push(() => methodsOf(key).stop?.(value))
+      if (!recipeOf(key)) stops.push(() => methodsOf(key).stop?.(value))
     }
     stopAll(stops)
   }
   function save(state: SimulationState) {
     for (const [key, value] of live) {
       if (key.scope === 'cache' || inGame.has(key)) continue
+      if (recipeOf(key)) {
+        const data = (state.shared ??= Object.create(null))
+        data[key.name] = (value as ReadableStore<unknown>).get() as Json
+        continue
+      }
       if (key.name === 'physics') {
         state.physics = methodsOf(key).save(value) ?? null
         continue
@@ -95,7 +107,7 @@ export function resources(simulation: Simulation) {
     if (!inGame.size) return current
     const saved = { ...current }
     for (const key of inGame) {
-      if (key.scope !== 'saved') continue
+      if (key.scope !== 'saved' || recipeOf(key)) continue
       const kept = methodsOf(key).save(shared(key))
       if (kept === undefined) Reflect.deleteProperty(saved as object, key.name)
       else Reflect.set(saved as object, key.name, kept)
@@ -103,6 +115,9 @@ export function resources(simulation: Simulation) {
     return saved
   }
   return {
+    paths: stores.paths,
+    byName: stores.byName,
+    flush: stores.flush,
     savedGame,
     shared,
     stop,

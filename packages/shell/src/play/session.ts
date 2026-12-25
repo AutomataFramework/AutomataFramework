@@ -246,6 +246,7 @@ export function createSession<GameState>(
     cannotKeep,
     refreshSaves,
     state: (): State<GameState> => current,
+    simulation: () => simulationOf(own),
     hudState: () => (stage.hudValues ? { ...current, stage: stage.hudValues() } : current),
     players,
     /** Ticks played in this playthrough. */

@@ -38,7 +38,9 @@
     "test": "bun ../../scripts/test.ts --package core"
   },
   "dependencies": {
+    "@nanostores/deepmap": "1.0.0",
     "koota": "0.6.6",
+    "nanostores": "1.5.5",
     "three": "0.188.0",
     "zod": "4.6.6"
   },

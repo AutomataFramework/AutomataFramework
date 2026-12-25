@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### A-13b · Game state in Nano Stores
+
+- Register `sharedAtom`, `sharedMap` or `sharedDeepMap` in a game. Each simulation owns its stores. Read through `get()` and write through `set` or `setKey`. Existing saves and plain shared games still work.
+- Derive a live value with `sharedComputed`. HUDs can use `gameStore` to listen by name. Listeners hear the latest value after drawing, including after a load or rollback.
+- Draw a stored player as before. The renderer follows its path across writes, and `placeSubject` updates the same store.
+
+<!-- Public API: 44e8621f12efd090b8acc0793b1c718d8d07d6722e6c4c643dc70637add95c40 -->
+
 ### A-25e · Sounds without files
 
 - Give a format 1 sound a `voice` instead of a `file` to play a wave or seeded noise with `playSound`. Set the start and end frequencies in hertz and the attack, hold and release in seconds.

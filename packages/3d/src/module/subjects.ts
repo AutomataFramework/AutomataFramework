@@ -72,6 +72,9 @@ export function sceneSubjects3D(id: string) {
         prefabs,
       ),
     }
+    Object.defineProperty(cache.resolved.scene, 'currentWorld', {
+      value: (path: string) => sceneOf(simulation)?.objects.find((object) => object.id === path)?.world,
+    })
     return cache.resolved.scene
   }
 

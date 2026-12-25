@@ -19,6 +19,8 @@ import {
   loadGame,
   newState,
   openRenderer,
+  placeSubject,
+  contentSet,
   replaceContent,
   runReload,
   simulationOf,
@@ -92,9 +94,9 @@ async function playWithEdit(edit: Edit) {
   const { content: edited } = await open('content/yard.json', edit)
   using simulation = createSimulation(plan, content, { players: 1, seed: 1 })
   walk(simulation, 30)
-  const before = structuredClone(simulation.shared(flatYard))
+  const before = structuredClone(simulation.shared(flatYard).get())
   const ids = swapContent(simulation, edited)
-  const after = structuredClone(simulation.shared(flatYard))
+  const after = structuredClone(simulation.shared(flatYard).get())
   walk(simulation, 30)
   return { before, after, ids, hash: hashState(simulation.state) }
 }
@@ -113,9 +115,9 @@ test('after the first coin, an edit moves the coin that is in play', async () =>
   const { content: edited } = await open('content/yard.json', moveSecondCoin)
   using simulation = createSimulation(plan, content, { players: 1, seed: 1 })
   walk(simulation, 80)
-  expect(simulation.shared(flatYard).reached).toBe(1)
+  expect(simulation.shared(flatYard).get().reached).toBe(1)
   swapContent(simulation, edited)
-  expect(simulation.shared(flatYard)).toMatchObject({ coin: { x: 100, y: 100 }, reached: 1 })
+  expect(simulation.shared(flatYard).get()).toMatchObject({ coin: { x: 100, y: 100 }, reached: 1 })
 })
 
 test('an edit of another file leaves the player where they stand', async () => {
@@ -124,7 +126,7 @@ test('an edit of another file leaves the player where they stand', async () => {
   using simulation = createSimulation(plan, content, { players: 1, seed: 1 })
   walk(simulation, 30)
   expect(swapContent(simulation, edited)).toEqual(['controls'])
-  expect(simulation.shared(flatYard).player.x).toBe(110)
+  expect(simulation.shared(flatYard).get().player.x).toBe(110)
 })
 
 /** The 3D starter as the shell plays it, without a screen. */
@@ -152,7 +154,7 @@ test("a saved edit of the 3D starter's scene file moves the live coin, as the sh
   const edited = move({ x: 0.33, y: 0, z: -2.08 }, { x: 2, y: 0, z: -1 })(await text('content/yard.json'))
   expect(replaceContent('yard', edited, host).ok).toBe(true)
   runReload(game, state, takeReloaded(host))
-  expect(simulation.shared(deepYard)).toMatchObject({
+  expect(simulation.shared(deepYard).get()).toMatchObject({
     player: { position3D: { x: -1, y: 0, z: 2.17 } },
     coin: { position3D: { x: 2, y: 0, z: -1 } },
   })
@@ -162,7 +164,7 @@ async function playDeep(...down: string[]) {
   using host = createSimulationHost()
   const { game, state } = await openDeep(host)
   for (let tick = 0; tick < 6; tick++) step(game, state, [{ down: tick % 2 ? down : [], sticks: { move: [1, 0] } }])
-  return { yard: structuredClone(simulationOf(host)!.shared(deepYard)), game: JSON.stringify(state.game) }
+  return { yard: structuredClone(simulationOf(host)!.shared(deepYard).get()), game: JSON.stringify(state.game) }
 }
 
 test('the Style button of the 3D starter does nothing to a game that plays without a screen', async () => {
@@ -212,4 +214,48 @@ test('each screen of the 3D starter names and switches its own look', async () =
     plain.close()
     vintage.close()
   }
+})
+
+test('both starter players keep their path and store notices when placed by name', async () => {
+  using flatHost = createSimulationHost()
+  const { plan } = await open()
+  flatHost.plan = plan
+  const read = reader('template')
+  const loaded = await loadGame(async (path) => new TextDecoder().decode(await read(path)), flatHost, {
+    kinds: Object.fromEntries(plan.kinds),
+  })
+  if (!loaded.ok) throw Error(JSON.stringify(loaded.problems))
+  const game = gameFromPlan(flat, plan)
+  const state = newState(game, { players: 1, seed: 1 }, flatHost)
+  const first = simulationOf(flatHost)!
+  const store = first.shared(flatYard)
+  const player = store.get().player
+  expect(findSubject(first, 'player')).toMatchObject({ key: 'yard.player', place: { x: player.x, y: player.y } })
+  const seen: number[] = []
+  store.listen((value) => seen.push(value.player.x))
+  placeSubject(first, 'player', { x: 2, y: player.y })
+  expect(store.get().player.x).toBe(2)
+  expect(seen).toEqual([])
+  drawFrame(game, state)
+  expect(seen).toEqual([2])
+  using copy = createSimulation(plan, contentSet(flatHost), { players: 1, seed: 1 })
+  copy.shared(flatYard).setKey('player.x', 2)
+  expect(hashState(state)).toBe(hashState(copy.state))
+
+  using host = createSimulationHost()
+  const run = await openDeep(host)
+  const second = simulationOf(host)!
+  const area = second.shared(deepYard)
+  const position3D = area.get().player.position3D
+  expect(findSubject(second, 'player')).toMatchObject({ key: 'yard.player', place: position3D })
+  area.listen((value) => seen.push(value.player.position3D.x))
+  placeSubject(second, 'player', { ...position3D, x: 4 })
+  expect(area.get().player.position3D.x).toBe(4)
+  expect(seen).toEqual([2])
+  drawFrame(run.game, run.state)
+  expect(seen).toEqual([2, 4])
+  using other = createSimulationHost()
+  const twin = await openDeep(other)
+  simulationOf(other)!.shared(deepYard).setKey('player.position3D.x', 4)
+  expect(hashState(run.state)).toBe(hashState(twin.state))
 })

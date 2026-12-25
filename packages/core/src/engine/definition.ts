@@ -1,4 +1,5 @@
 import type { ContentKind } from '../kinds/kind.ts'
+import type { ReadableStore } from './stores.ts'
 import type { DeepReadonly } from '../content-set/snapshot.ts'
 import type { Command } from '../world/host.ts'
 import type { NamedTrait } from '../world/traits.ts'
@@ -17,7 +18,11 @@ import type {
 } from './types.ts'
 
 export type SharedThings<Keys extends readonly SharedKey<object>[]> = {
-  [Key in Keys[number] as Key['name']]: Key extends SharedKey<infer Value> ? Value : never
+  [Key in Keys[number] as Key['name']]: Key extends SharedKey<ReadableStore<infer Inner>>
+    ? DeepReadonly<Inner>
+    : Key extends SharedKey<infer Value>
+      ? Value
+      : never
 }
 
 export type ObjectsOf<GameState> = {

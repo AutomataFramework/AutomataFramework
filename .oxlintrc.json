@@ -5,9 +5,10 @@
     "suspicious": "error",
     "perf": "error"
   },
-  "jsPlugins": ["./scripts/lint-full-words.ts", "./scripts/lint-shaders.ts"],
+  "jsPlugins": ["./scripts/lint-full-words.ts", "./scripts/lint-shaders.ts", "./scripts/lint-stores.ts"],
   "ignorePatterns": ["packages/*/vendor/**", "packages/art/src/pixels/unfake/**", "packages/shell/compiled/**"],
   "overrides": [
+    { "files": ["packages/**/src/**/*.ts"], "rules": { "stores/outside-systems": "error" } },
     {
       "files": ["packages/**"],
       "rules": {

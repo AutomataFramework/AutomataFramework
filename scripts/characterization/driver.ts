@@ -9,6 +9,7 @@ declare global {
       game: Game<unknown>
       stage: Awaited<ReturnType<OpenStage>>
       first?: string
+      listen(): void
       newState: typeof newState
       step: typeof step
       hashState: typeof hashState
@@ -133,6 +134,14 @@ export async function play({ name, timing, quality, ultra, look }: Run) {
   draw()
   const passes = window.passes.slice()
   const renderer = stage.rendererName()
+  if (!look) {
+    state = start()
+    window.corpus.listen()
+    for (const [index, expected] of hashes.entries()) {
+      if (index) tick()
+      if (hashState(state) !== expected) throw Error(name + ' changed with listeners at tick ' + index)
+    }
+  }
   const data = { hashes, findings: [...findings] }
   // oxlint-disable-next-line unicorn/consistent-function-scoping -- Playwright serializes this function in isolation.
   async function digest(values: Uint8Array | Uint16Array | Float32Array | Uint8ClampedArray) {

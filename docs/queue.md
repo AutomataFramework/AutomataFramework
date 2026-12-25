@@ -6,7 +6,7 @@ Phase 1 of the framework refactor is complete. `A-06`–`A-13a` have merged thro
 
 [Gate 1](superpowers/audits/gate-1/README.md) passed at `4736cd98`. Three WebKit tests cannot pass on Windows, and the report lists them.
 
-Phase 2 is active. Start with `A-14` and follow the unit order in Spec A.
+Phase 2 is active. A-13b moves both starters to simulation-owned stores under rule S32. Start with `A-14` and follow the unit order in Spec A.
 
 ## Before the refactor
 

@@ -33,21 +33,34 @@ export const shadowData = (input: ShaderContext['input']) => ({
 export type ShadowData = ReturnType<typeof shadowData>
 type Index = Node<'int'>
 
-// Keep taps inside one tile. Filter comparison results, never the depths themselves.
-function comparison(shadows: TextureNode, size: Scalar, layer: Index, uv: Pair, reference: Scalar) {
-  const columns = int(float(textureSize(shadows).x).div(size).max(1))
-  const origin = vec2(float(layer.mod(columns)), float(layer.div(columns))).mul(size)
-  const texel = uv.mul(size).sub(0.5)
-  const at = (x: number, y: number) => {
-    const place = texel
-      .floor()
-      .add(vec2(x, y))
-      .clamp(vec2(0), vec2(size.sub(1)))
-    const pixel = ivec2(place.add(origin))
-    return textureLoad(shadows, pixel).r.greaterThanEqual(reference).select(float(1), float(0))
-  }
-  const weight = texel.fract()
-  return mix(mix(at(0, 0), at(1, 0), weight.x), mix(at(0, 1), at(1, 1), weight.x), weight.y)
+function tileOrigin(shadows: TextureNode, size: Scalar, layer: Index) {
+  const columns = int(float(textureSize(shadows).x).div(size).max(1)).toVar()
+  return vec2(float(layer.mod(columns)), float(layer.div(columns)))
+    .mul(size)
+    .toVar()
+}
+
+// Adjacent bilinear taps share their interior texels. Only the two ends of each axis have fractional weight.
+function filtered(shadows: TextureNode, size: Scalar, origin: Pair, uv: Pair, reference: Scalar, width: Index) {
+  const first = uv.mul(size).sub(float(width).mul(0.5)).toVar()
+  const fraction = first.fract().toVar()
+  const weight = (index: Index, part: Scalar) =>
+    index.equal(0).select(part.oneMinus(), index.equal(width).select(part, 1))
+  const total = float(0).toVar()
+  Loop(width.add(1), ({ i: y }) => {
+    const row = float(0).toVar()
+    const rowOffset = float(y).toVar()
+    Loop(width.add(1), ({ i: x }) => {
+      const place = first
+        .floor()
+        .add(vec2(float(x), rowOffset))
+        .clamp(vec2(0), vec2(size.sub(1)))
+      const depth = textureLoad(shadows, ivec2(place.add(origin))).r
+      row.addAssign(depth.greaterThanEqual(reference).select(weight(x, fraction.x), 0))
+    })
+    total.addAssign(row.mul(weight(y, fraction.y)))
+  })
+  return total.div(float(width.mul(width)))
 }
 const radiusAt = (lights: Rows, index: Index) => element(lights(2) as never, index) as unknown as Scalar
 function cascade({ lights, shadows }: ShadowData, index: Index, point: Triple, normal: Triple) {
@@ -60,15 +73,8 @@ function cascade({ lights, shadows }: ShadowData, index: Index, point: Triple, n
   const view = mat4(lights(start), lights(start.add(1)), lights(start.add(2)), lights(start.add(3)))
   const clip = view.mul(vec4(point.add(normal.mul(texel.mul(slope).mul(0.85))), 1)).toVar()
   const uv = clip.xy.mul(vec2(0.5, -0.5)).add(0.5)
-  const total = float(0).toVar()
-  const layer = index.toVar()
-  Loop(width.mul(width), ({ i }) => {
-    const offset = vec2(float(i.mod(width)), float(i.div(width)))
-      .sub(float(width).sub(1).mul(0.5))
-      .div(size)
-    total.addAssign(comparison(shadows, size, layer, uv.add(offset), clip.z.sub(float(0.11).div(size))))
-  })
-  return total.div(float(width.mul(width)))
+  const reference = clip.z.sub(float(0.11).div(size)).toVar()
+  return filtered(shadows, size, tileOrigin(shadows, size, index), uv, reference, width)
 }
 export const sunlight = (data: ShadowData, point: Triple, normal: Triple) =>
   Fn(() => {
@@ -107,22 +113,15 @@ export const localShadow = ({ lights, shadows }: ShadowData, delta: Triple, norm
       const face = float(axis).mul(2).add(component(0).lessThan(0).select(1, 0))
       const depth = component(0).abs().max(0.031)
       const uv = vec2(component(1), component(2).negate()).mul(0.5).div(depth).add(0.5).toVar()
-      const inset = vec2(step.mul(0.5))
       const reference = float(0.03)
         .div(depth.sub(texel.mul(0.35)).max(0.03))
         .oneMinus()
         .toVar()
       const tile = vec2(face, float(slot.mod(4))).toVar()
       const layer = int(lights(3).x).add(slot.div(4)).toVar()
-      const total = float(0).toVar()
-      Loop(9, ({ i }) => {
-        const offset = vec2(float(i.mod(3)), float(i.div(3)))
-          .sub(1)
-          .mul(step)
-        const tap = uv.add(offset).clamp(inset, inset.oneMinus())
-        total.addAssign(comparison(shadows, size, layer, tile.add(tap).div(8), reference))
-      })
-      result.assign(total.div(9))
+      const faceSize = size.div(8)
+      const origin = tileOrigin(shadows, size, layer).add(tile.mul(faceSize)).toVar()
+      result.assign(filtered(shadows, faceSize, origin, uv, reference, int(3)))
     })
     return result
   })()

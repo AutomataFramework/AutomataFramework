@@ -13,9 +13,11 @@ export const sheltered = (record: Records, enabled: Scalar, world: Triple) =>
         const box = record(index).toVar()
         const across = world.x.greaterThanEqual(box.x).and(world.x.lessThanEqual(box.z))
         const along = world.z.greaterThanEqual(box.y).and(world.z.lessThanEqual(box.w))
-        If(across.and(along).and(world.y.lessThan(record(index.add(1)).x)), () => {
-          inside.assign(true)
-          Break()
+        If(across.and(along), () => {
+          If(world.y.lessThan(record(index.add(1)).x), () => {
+            inside.assign(true)
+            Break()
+          })
         })
       })
     })
@@ -25,7 +27,7 @@ export const sheltered = (record: Records, enabled: Scalar, world: Triple) =>
 const hitsDoor = Fn(([origin, ray, low, high]: [Triple, Triple, Triple, Triple]) => {
   const near = float(0.0001).toVar(),
     far = float(0.9999).toVar()
-  for (const axis of ['x', 'y', 'z'] as const) {
+  const clip = (axis: 'x' | 'y' | 'z') => {
     const start = origin[axis],
       slope = ray[axis]
     If(slope.abs().lessThan(0.000001), () => {
@@ -39,10 +41,14 @@ const hitsDoor = Fn(([origin, ray, low, high]: [Triple, Triple, Triple, Triple])
       far.assign(far.min(a.max(b)))
     })
   }
+  clip('x')
+  If(near.lessThanEqual(far), () => clip('y'))
+  If(near.lessThanEqual(far), () => clip('z'))
   return near.lessThanEqual(far)
 })
 
-const hitsWall = Fn(([origin, ray, wall, heights]: [Triple, Triple, Row, Row]) => {
+function hitsWall(record: Records, index: Node<'int'>, origin: Triple, ray: Triple) {
+  const wall = record(index).toVar()
   const span = wall.zw.sub(wall.xy)
   const determinant = wedge(ray.xz, span).toVar()
   const delta = wall.xy.sub(origin.xz)
@@ -54,13 +60,15 @@ const hitsWall = Fn(([origin, ray, wall, heights]: [Triple, Triple, Row, Row]) =
     .and(along.lessThan(0.9999))
     .and(across.greaterThanEqual(0))
     .and(across.lessThanEqual(1))
-  return determinant
-    .abs()
-    .greaterThanEqual(0.000001)
-    .and(inRange)
-    .and(elevation.greaterThanEqual(mix(heights.x, heights.y, across).sub(0.0001)))
-    .and(elevation.lessThanEqual(mix(heights.z, heights.w, across).add(0.0001)))
-})
+  const hit = bool(false).toVar()
+  If(determinant.abs().greaterThanEqual(0.000001).and(inRange), () => {
+    const heights = record(index.add(1))
+    const bottom = mix(heights.x, heights.y, across).sub(0.0001)
+    const top = mix(heights.z, heights.w, across).add(0.0001)
+    hit.assign(elevation.greaterThanEqual(bottom).and(elevation.lessThanEqual(top)))
+  })
+  return hit
+}
 
 function walls(record: Records, origin: Triple, end: Triple, ray: Triple, header: Row, hit: Node<'bool'>) {
   const grid = record(int(0)).toVar()
@@ -76,7 +84,7 @@ function walls(record: Records, origin: Triple, end: Triple, ray: Triple, header
     Loop(int(entry.y), ({ i: offset }) => {
       const indices = record(int(entry.x).add(offset.div(4)))
       const index = int(element(indices as never, offset.mod(4)) as unknown as Scalar).toVar()
-      If(hitsWall(origin, ray, record(index), record(index.add(1))), () => {
+      If(hitsWall(record, index, origin, ray), () => {
         hit.assign(true)
         Break()
       })
@@ -95,7 +103,7 @@ export const blocked = (record: Records, enabled: Scalar, origin: Triple, end: T
         header = record(int(1)).toVar()
       Loop(int(header.w), ({ i }) => {
         const index = int(header.y.add(header.z.mul(2))).add(i.mul(2))
-        If(hitsDoor(origin, ray, record(index).xyz, record(index.add(1)).xyz), () => {
+        If(hitsDoor(origin, ray, record(index).xyz.toVar(), record(index.add(1)).xyz.toVar()), () => {
           hit.assign(true)
           Break()
         })

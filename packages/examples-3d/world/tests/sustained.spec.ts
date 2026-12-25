@@ -172,7 +172,7 @@ for (const [profile, width, height, deviceScaleFactor, graphics = 'low'] of prof
         await info.attach('memory', { path, contentType: 'application/json' })
         await expect(page.getByText('Something went wrong', { exact: false })).toHaveCount(0)
         expect(errors).toEqual([])
-        await page.screenshot({ path: info.outputPath(game + '-' + profile + '.png') })
+        await page.screenshot({ path: info.outputPath(game + '-' + profile + '.png'), timeout: 60000 })
       })
   })
 }

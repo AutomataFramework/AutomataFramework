@@ -2,7 +2,7 @@ import { applyStencil } from '@automataframework/core/render'
 import { Timer, GPUTimer, NodeMaterial, QuadMesh, RenderPipeline, type ComputeNode } from 'three/webgpu'
 import { texture } from 'three/tsl'
 import type { RenderOwner, RenderTexture, ShaderNode } from '@automataframework/core/render'
-import { orderedNodes } from './order.ts'
+import { missingInputs, orderedNodes } from './order/order.ts'
 import { scenePass } from './scene.ts'
 import type { FrameView3D, NodeTrace3D, RenderGraph3D, RenderNode3D, ScenePass3D } from './types.ts'
 
@@ -183,12 +183,17 @@ export function buildGraph(
   now: () => number,
   materialStencil = false,
 ) {
-  const sorted = orderedNodes([...nodes, ...extra])
+  const all = [...nodes, ...extra]
+  const omitted = missingInputs(all, (node) => owner.gpu.api === 'webgl2' && node.compute === 'optional')
+  const sorted = orderedNodes(
+    all.filter((node) => !omitted.has(node)),
+    new Set([...omitted.keys()].map((node) => node.name)),
+  )
   const { renderer } = owner
   const noCompute = owner.gpu.api === 'webgl2'
   const required = sorted.find((node) => node.compute === 'required')
   if (noCompute && required) throw Error(`"${required.name}" requires compute, unavailable on WebGL2.`)
-  const stencil = materialStencil || sorted.some((node) => node.stencil && !(noCompute && node.compute === 'optional'))
+  const stencil = materialStencil || sorted.some((node) => node.stencil)
   owner.targets.stencil('depth', stencil)
   const build: Build = { owner, pictures: new Map(), release: [], refresh: [] }
   let traces: NodeTrace3D[] = []
@@ -199,14 +204,22 @@ export function buildGraph(
     for (const release of build.release.toReversed()) release()
   }
   try {
+    for (const node of omitted.keys()) if (!extra.includes(node)) build.release.push(() => node.destroy?.())
     const runs = sorted.map((node, index) => {
       const borrowed = extra.includes(node)
       if (!borrowed) build.release.push(() => node.destroy?.())
-      if (noCompute && node.compute === 'optional') return measured(owner, now, node, undefined)
+      if (noCompute && node.compute === 'optional') {
+        const skipped = measured(owner, now, node, undefined)
+        return (frame: FrameView3D) => ({ ...skipped(frame), reason: 'Compute needs WebGPU.' })
+      }
       if (!borrowed) build.release.push(() => node.shutdown?.())
       node.resize?.(owner, owner.targets.width, owner.targets.height)
       return measured(owner, now, node, compile(build, node, index === sorted.length - 1))
     })
+    for (const [node, reason] of omitted) {
+      const skip = measured(owner, now, node, undefined)
+      runs.push((frame) => ({ ...skip(frame), reason }))
+    }
     return {
       stencil,
       names: sorted.map((node) => node.name),

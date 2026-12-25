@@ -1,7 +1,29 @@
 import { ordered } from '@automataframework/core'
-import type { RenderNode3D } from './types.ts'
+type Step = {
+  readonly name: string
+  readonly stencil?: { readonly order?: number | undefined }
+  readonly reads: readonly string[]
+  readonly writes: readonly string[]
+  readonly before?: readonly string[]
+  readonly after?: readonly string[]
+}
 
-export function orderedNodes(nodes: readonly RenderNode3D[]) {
+export function missingInputs<Node extends Step>(
+  nodes: readonly Node[],
+  unavailable: (node: Node) => boolean = () => false,
+) {
+  const omitted = new Map<Node, string>()
+  for (;;) {
+    const writers = new Set(nodes.flatMap((node) => (omitted.has(node) || unavailable(node) ? [] : node.writes)))
+    const before = omitted.size
+    for (const node of nodes) {
+      const missing = node.reads.find((name) => !writers.has(name))
+      if (missing !== undefined && !omitted.has(node)) omitted.set(node, 'Missing input "' + missing + '".')
+    }
+    if (before === omitted.size) return omitted
+  }
+}
+export function orderedNodes<Node extends Step>(nodes: readonly Node[], omitted = new Set<string>()) {
   const writers = new Map<string, string[]>()
   for (const node of nodes)
     for (const name of node.writes) {
@@ -12,8 +34,8 @@ export function orderedNodes(nodes: readonly RenderNode3D[]) {
   const steps = nodes.map((node) => ({
     node,
     name: node.name,
-    before: node.before ?? [],
-    after: new Set(node.after),
+    before: node.before?.filter((name) => !omitted.has(name)) ?? [],
+    after: new Set(node.after?.filter((name) => !omitted.has(name))),
   }))
   for (const step of steps)
     for (const later of step.before) steps.find((other) => other.name === later)?.after.add(step.name)

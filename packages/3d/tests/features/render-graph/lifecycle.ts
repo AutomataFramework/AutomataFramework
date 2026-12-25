@@ -1,3 +1,5 @@
+import { modernLook3D } from '../../../src/modern.ts'
+import { vintageLook3D } from '../../../src/vintage.ts'
 import {
   createSimulation,
   defineGame,
@@ -83,4 +85,64 @@ export async function lifecycle() {
   renderer.destroy()
   renderer.destroy()
   return calls
+}
+export async function mixes() {
+  const result = []
+  for (const physical of [false, true]) {
+    const look = physical ? modernLook3D() : vintageLook3D()
+    const game = defineGame({ modules: [module3D({ looks: [look] })], start: () => ({}) })
+    // oxlint-disable-next-line no-await-in-loop -- each game owns the canvas in turn
+    const { plan, content } = await engineFor(game).build({ content: null })
+    // oxlint-disable-next-line no-await-in-loop -- release each renderer before opening another
+    const renderer = await openRenderer(plan, {
+      parent: document.body,
+      canvas: document.createElement('canvas'),
+      manifest,
+      read: async () => new Blob(),
+    })
+    const stage = renderer.shared(render3D)
+    using simulation = createSimulation(plan, content, { players: 1, seed: 1 })
+    const draw = () => drawFrame(simulation, renderer)
+    stage.looks!.setQuality('low')
+    stage.limitPixelRatio(1)
+    stage.fit(320, 180)
+    const passes = structuredClone(stage.look().passes)
+    if (physical) stage.setLook({ edges: true })
+    else {
+      passes.low.ambientOcclusion = 'half'
+      stage.setLook({ passes })
+    }
+    draw()
+    const trace = stage.trace3D()
+    const lowered = stage.lowered()
+    const dimensions = async () => {
+      draw()
+      const { width, height } = await stage.readTargets()
+      return [width, height]
+    }
+    stage.setLook({ gridLines: 90 })
+    // oxlint-disable-next-line no-await-in-loop -- read before the next resize
+    const grid = await dimensions()
+    stage.setLook({ gridLines: 0 })
+    passes.low.resolutionScale = 0.75
+    stage.setLook({ passes })
+    // oxlint-disable-next-line no-await-in-loop -- read before the next resize
+    const scaled = await dimensions()
+    if (!physical) {
+      stage.setLook('modern')
+      draw()
+    }
+    result.push({
+      trace,
+      lowered,
+      grid,
+      scaled,
+      lighting: stage.look().lighting,
+      fallback: stage.lowered(),
+      settings: stage.looks!.lowered!().map((entry) => entry.setting),
+      drawn: stage.trace3D().some((row) => row.passes > 0),
+    })
+    renderer.destroy()
+  }
+  return result
 }

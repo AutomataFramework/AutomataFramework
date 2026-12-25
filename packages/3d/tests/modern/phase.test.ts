@@ -76,11 +76,11 @@ test('RST-53 slow frames, recovery and ordered fallback', () => {
 })
 test('RST-54 tier caps and sustained desktop headroom', () => {
   const rows = Object.values(modernTiers3D)
-  expect(rows.map((t) => t.pixelRatio)).toEqual([1.5, 2, 2, 2.5])
   expect(rows.map((t) => t.gpuMB)).toEqual([160, 320, 640, 1536])
-  const names =
-    'lightmaps coefficients cubeSize bentSky physicalSun analyticSky lights lumens cascades cascadeBlending pcf bakedAO gtao fresnel multiScatterGGX normalMaps heightFog waves refraction caustics hdr toneMapping exposure bloom motion taa fxaa dynamicResolution skinning cloth secondaryMotion renderGraph timing'
-  for (const row of rows) for (const name of names.split(' ')) expect(row).toHaveProperty(name)
+  for (const row of rows)
+    expect(Object.keys(row)).toEqual(
+      'passes smaller compute triangles draws figures textureMB gpuMB heapMB gpuMilliseconds'.split(' '),
+    )
   expect(modernTier3D(3, false)).toBe('low')
   for (const touch of [false, true]) {
     const frame = dynamicResolution3D('high', { webgpu: true, ultra: true, touch })

@@ -1,4 +1,6 @@
 import { prepareMaterials } from '../material-draw/instances.ts'
+import { qualityPresets3D } from '../appearance/passes.ts'
+import { passNotes3D } from '../look/notes.ts'
 import { screenFilters } from '../filters/nodes.ts'
 import { nativeColour, nativeScreen, readPhysical } from '../render-graph/geometry/read.ts'
 import { afterSolid } from '../render-graph/scene.ts'
@@ -11,7 +13,7 @@ import type { RenderNode3D, FrameView3D } from '../render-graph/types.ts'
 import type { FrameTargets3D, DrawList3D, Shot3D } from '../draw/list.ts'
 import type { FrameHooks3D } from './listener.ts'
 import type { QualityLevel } from '@automataframework/core'
-import type { selectLook3D } from './pipelines/selection.ts'
+import type { selectLook3D } from './pipelines/select.ts'
 export function graphView(
   owner: RenderOwner,
   extra: readonly RenderNode3D[],
@@ -70,7 +72,7 @@ export function graphView(
     const look = selection.selected()
     const state = selection.state()
     const settings = selection.look3D()
-    const passes = settings.passes[level]
+    const passes = selection.passes()
     const grid = look.lighting === 'plain' ? 0 : settings.gridLines
     const scale = grid
       ? grid / Math.min(across, down)
@@ -92,7 +94,7 @@ export function graphView(
       owner,
       enabled.some((entry) => filters.some((item) => item.name === entry.name && item.space === 'scene')),
     )
-    const nodes = (secondary && state ? state : look).nodes(owner, settings, passes)
+    const nodes = (secondary && state ? state : look).nodes(owner, { ...settings, lighting: look.lighting }, passes)
     const effects = screenFilters(owner, filters, enabled, motion, () => frames)
     output = effects.output
     const passesInOrder = [...nodes, ...effects.nodes]
@@ -136,7 +138,30 @@ export function graphView(
     shutdown: () => graph?.shutdown(),
     read,
     readScreen,
-    trace: () => graph?.trace() ?? [],
+    trace: () => {
+      const traces = graph?.trace() ?? []
+      if (!traces.length) return traces
+      const { unread, omitted } = passNotes3D(
+        { ...selection.look3D(), lighting: selection.selected().lighting },
+        selection.passes(),
+        qualityPresets3D[level],
+      )
+      const rows = [...traces]
+      rows[0] = { ...rows[0]!, unread }
+      for (const { node, input } of Object.values(omitted))
+        if (!rows.some((row) => row.node === node))
+          rows.push({
+            node,
+            skipped: true,
+            reason: 'Missing input "' + input + '".',
+            draws: 0,
+            passes: 0,
+            triangles: 0,
+            cpuMilliseconds: 0,
+            gpuMilliseconds: undefined,
+          })
+      return rows
+    },
     sync(looks: ReturnType<typeof selectLook3D>, quality: QualityLevel) {
       selection = looks
       level = quality

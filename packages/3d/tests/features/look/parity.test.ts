@@ -9,7 +9,7 @@ import { lighting3D } from '../../../src/vintage/light/sun.ts'
 import { screenData3D } from '../../../src/vintage/screen/screen.ts'
 import { filmData3D, filmFromLook } from '../../../src/modern/post/grade.ts'
 import { dynamicResolution3D } from '../../../src/modern/tiers/scale.ts'
-import { modernTiers3D } from '../../../src/modern/tiers/table.ts'
+const modernTiers3D = JSON.parse(readFileSync(new URL('./tiers.snap', import.meta.url), 'utf8'))
 import { lights3D } from '../../../src/modern/lights/lights.ts'
 import type { RenderOwner } from '@automataframework/core/render'
 import { modernNodes } from '../../../src/render-graph/modern/nodes.ts'
@@ -146,4 +146,79 @@ test('the active pass controls the dynamic floor, jitter and metering', () => {
 import { shadowAtlas } from '../../../src/render-graph/modern/lighting.ts'
 test('Ultra keeps every shadow tile at full resolution on an 8192 pixel device', () => {
   expect(shadowAtlas(2048, 5, 8192)).toEqual({ columns: 2, size: { width: 4096, height: 6144 } })
+})
+
+import { skyCubes3D } from '../../../src/modern/sky/cube.ts'
+import { cameraFrame3D } from '../../../src/modern/post/frame.ts'
+import { irradianceVolume3D } from '../../../src/modern/baked-light/field.ts'
+import type { LightField3D } from '../../../src/light/field.ts'
+import { lookNotes3D, passNotes3D } from '../../../src/look/notes.ts'
+test('individual pass cells control cascade, light, probe and target sizes', () => {
+  const high = qualityPresets3D.high
+  const lighting = (change: Partial<typeof high>) => lights3D({ ...high, ...change }, {})
+  expect(lighting({ shadowReach: 12 }).update(eye)).not.toEqual(lighting({}).update(eye))
+  expect(lighting({ shadowTaps: 9 }).data[14]).toBe(3)
+  expect(lighting({ lights: 16 }).data.length).toBe(lighting({}).data.length - 48 * 8)
+  for (const skyCubeSize of [64, 128] as const) {
+    const light = lighting({ skyCubeSize })
+    expect(skyCubes3D({})(light.caps.cubeSize, light.sun).faces[0]!.width).toBe(skyCubeSize)
+  }
+  const field = { coefficients: new Float32Array(54).fill(1) } as LightField3D
+  for (const count of [4, 9] as const) {
+    const passes = { ...high, lightFieldCoefficients: count }
+    expect(irradianceVolume3D(field, passes.lightFieldCoefficients).coefficients).toHaveLength(6 * count)
+  }
+  const inspect = (change: Partial<typeof high>) => {
+    const passes = { ...high, ...change }
+    const targets = new Map<string, { size?: { width: number; height: number } }>()
+    const owner = {
+      gpu: { api: 'webgpu', limits: { maxTextureSize: 16384 } },
+      buffer: () => ({ destroy() {} }),
+      targets: { add: targets.set.bind(targets), get: () => ({ description: { width: 320, height: 180 } }) },
+    } as unknown as RenderOwner
+    const nodes = modernNodes(owner, passes, {
+      lights: lighting(change).data,
+      film: new Float32Array(64),
+      surfaces: [],
+      shadowViews: Array.from({ length: passes.shadowCascades + passes.localShadows * 6 }, () => new Float32Array(16)),
+    })
+    return { names: nodes.map((node) => node.name), shadow: targets.get('shadows')!.size }
+  }
+  expect(inspect({ shadowCascades: 2 }).names.filter((name) => name.startsWith('shadow-cascade'))).toHaveLength(2)
+  const local = inspect({ localShadows: 5 })
+  expect(local.names.filter((name) => name.startsWith('shadow-local'))).toHaveLength(2)
+  expect(local.shadow?.height).toBe(5 * 2048)
+  expect(inspect({ shadowSize: 1024 }).shadow).toEqual({ width: 1024, height: 4096 })
+  expect(inspect({ clusteredLights: false }).names).not.toContain('light-clusters')
+  expect(inspect({ refraction: false }).names).not.toContain('clear-and-water')
+})
+test('jitter alone changes the projection and minimumScale alone limits slow frames', () => {
+  const matrix = new Float32Array(16)
+  matrix[15] = 1
+  for (const jitter of [true, false]) {
+    const film = filmFromLook(adaptLook3D({ ...lookPresets3D.modern, jitter }, 'high', false))
+    const { projection } = cameraFrame3D({ film }, qualityPresets3D.high, 320, 180)(matrix, eye)
+    expect(projection[13] !== 0).toBe(jitter)
+  }
+  const passes = structuredClone(qualityPresets3D)
+  passes.high.minimumScale = 0.82
+  const frame = dynamicResolution3D('high', { passes, log() {} })
+  expect(Array.from({ length: 16 }, () => frame(45)).at(-1)?.scale).toBe(0.82)
+})
+const preset = (name: string) => JSON.parse(readFileSync('packages/3d/src/look-presets/' + name + '.json', 'utf8'))
+test('a fixed grid leaves both scale settings unread once', () => {
+  for (const look of [lookPresets3D.modern, lookPresets3D.vintage]) {
+    for (const resolutionScale of ['dynamic', 0.75] as const) {
+      const { unread } = passNotes3D({ ...look, gridLines: 90 }, { ...look.passes.low, resolutionScale })
+      expect(unread.filter((key) => key.endsWith('Scale')).toSorted()).toEqual(['minimumScale', 'resolutionScale'])
+    }
+  }
+})
+test('only authored cells generate notes for missing pictures and unread settings', () => {
+  for (const id of ['modern', 'vintage']) expect(lookNotes3D(preset(id))).toEqual([])
+  expect(lookNotes3D({ ...preset('modern'), edges: true })).toEqual(['edges is unread.'])
+  expect(lookNotes3D({ ...preset('vintage'), passes: { low: { ambientOcclusion: 'half' } } })).toEqual([
+    'passes.low.ambientOcclusion: omitted ambient-occlusion (missing input "normal").',
+    'passes.low.ambientOcclusion is unread.',
+  ])
 })

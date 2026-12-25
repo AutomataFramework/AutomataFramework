@@ -9,7 +9,15 @@
 - Use [instance values](docs/examples/instance-uniforms.md) to tint many boxes with a single draw.
 - Set `deband: true` in the grade to dither the final colour without changing the pattern between captures.
 
-<!-- Public API: 7673b2df29daf3a6269f5accb08e8b5e453bda90698b8b6b1781025a7d860b9f -->
+<!-- Public API: aac5a9cf1f9d0d0d383d18008fc22a8ecde9af6b05a272a39cc0fe480a61dd5a -->
+
+### A-24b · Change each 3D pass independently
+
+- Implement `fit(gpu, passes)` on custom looks. Read device adjustments, lighting fallbacks and omitted nodes with `render.lowered()`. The original settings remain available from `look()`.
+- Inspect unread settings and missing inputs in the trace. The checker prints notes for authored cells.
+- Use `qualityPresets3D` for drawing settings. `modernTiers3D` contains only budgets. Remove the unused `effectQuality3D` table.
+
+<!-- Public API: 2eaaef774503e63999db5a03f53a36f6c259c76cc3c8dfb184ab3bf8002a3eae -->
 
 ### A-25 · Screen filters and editor views
 

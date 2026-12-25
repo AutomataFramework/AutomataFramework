@@ -1,12 +1,6 @@
 import { readContent } from '@automataframework/core'
 import { effectKinds3D, type EffectFile3D } from './schema.ts'
 
-export const effectQuality3D = {
-  1: { share: 0.25, particles: 64, lamps: 1, shine: false, grain: false },
-  2: { share: 0.5, particles: 128, lamps: 2, shine: true, grain: true },
-  3: { share: 1, particles: 256, lamps: 4, shine: true, grain: true },
-} as const
-
 function rgb(color = '#ffffff') {
   const value = Number.parseInt(color.slice(1), 16)
   return { red: (value >> 16) / 255, green: ((value >> 8) & 255) / 255, blue: (value & 255) / 255 }

@@ -69,6 +69,8 @@ export type RenderGraph3D = {
   trace(): readonly NodeTrace3D[]
 }
 export type NodeTrace3D = {
+  reason?: string
+  unread?: readonly string[]
   node: string
   passes: number
   draws: number

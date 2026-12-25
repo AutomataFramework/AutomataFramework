@@ -84,7 +84,7 @@ test('a refused device leaves the canvas available for WebGL2', async ({ page })
   expect(result).toEqual({
     requested: ['timestamp-query', 'shader-f16'],
     name: 'webgl2',
-    qualities: ['low', 'medium', 'high'],
+    qualities: ['low', 'medium', 'high', 'ultra'],
     lowered: [],
     captures: false,
     seen: { left: 20, top: 40, width: 480, height: 270 },

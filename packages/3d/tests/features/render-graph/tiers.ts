@@ -1,3 +1,8 @@
+import { pipelineEntry } from '@automataframework/core/render'
+import { forwardChoice } from '../../../src/render-graph/modern/lighting.ts'
+import { waterChoice } from '../../../src/render-graph/modern/nodes.ts'
+import { modernWater } from '../../../src/shaders/modern/water/surface.ts'
+import { modernLook3D } from '../../../src/modern.ts'
 import { physicalNodes } from '../../../src/modern/look/nodes.ts'
 import { calibrationBox3D } from '../../../src/modern/pbr/box.ts'
 import { vintageDefaults3D } from '../../../src/vintage/settings/settings.ts'
@@ -19,7 +24,7 @@ export const tiers = (api: Api) =>
     const surface = { geometry, id: 513, inputs: { ...resources, draw: drawData(modernScene, 1) } }
     const results = []
     for (const [tier, preset] of Object.entries(qualityPresets3D)) {
-      const settings = api === 'webgl2' ? qualityPresets3D.low : preset
+      const { passes: settings } = modernLook3D().fit(owner.gpu, preset)
       const lights = lamps(settings.lights)
       const view = {
         film: resources.film,
@@ -86,7 +91,37 @@ export const tiers = (api: Api) =>
       return { change, names: graph.names, format, widths, meter }
     })
     geometry.dispose()
-    return { results, options }
+    const programs = owner.programs
+    programs.add([modernScene, modernWater])
+    async function text(water: boolean, change: Partial<PassSettings3D>) {
+      const settings = { ...qualityPresets3D.high, ...change }
+      const entry = pipelineEntry(
+        water ? modernWater : modernScene,
+        water
+          ? {
+              choice: waterChoice(settings),
+              geometry: 'screen',
+              targets: ['rgba8unorm'],
+              state: { depth: { test: false, write: false } },
+            }
+          : {
+              choice: forwardChoice(settings, modernScene),
+              geometry: 'mesh',
+              targets: ['rgba16float', 'rg16float', 'rgba8unorm', 'rgba8unorm', 'depth24plus'],
+            },
+      )
+      await programs.build(entry)
+      return programs.text(entry.id)!.fragment
+    }
+    const forward = await text(false, {})
+    const water = await text(true, {})
+    const changed = {
+      lights: forward !== (await text(false, { lights: 16 })),
+      specularOcclusion: forward !== (await text(false, { specularOcclusion: false })),
+      waves: water !== (await text(true, { waves: 4 })),
+      caustics: water !== (await text(true, { caustics: false })),
+    }
+    return { results, options, changed }
   })
 
 export const restart = (api: Api) =>

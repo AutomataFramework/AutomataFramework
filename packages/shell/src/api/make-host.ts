@@ -81,6 +81,7 @@ export function makeHost(parts: {
   fullscreen: Host['fullscreen']
   turn: Host['turn']
   sideways: Host['sideways']
+  lowered?: import('@automataframework/core').LookPort['lowered']
   qualities?: readonly QualityLevel[] | undefined
   sharpScreen: boolean
   actionRow: Host['actionRow']
@@ -244,6 +245,7 @@ export function makeHost(parts: {
     fullscreen: parts.fullscreen,
     turn: parts.turn,
     sideways: parts.sideways,
+    lowered: parts.lowered,
     qualities: parts.qualities,
     sharpScreen: parts.sharpScreen,
     events: parts.events,

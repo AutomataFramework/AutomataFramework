@@ -165,6 +165,8 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Keep a 360-line view at every short side, overlay passes, fill a pane and inspect node timings | `packages/3d/tests/features/render-graph/graph.spec.ts` | "A-23 exact grids, shared attachments, pane, validation and trace" |
 | Match the recorded pass order and vary individual effect settings | `packages/3d/tests/features/render-graph/graph.spec.ts` | "A-23 executes the recorded Modern passes on every tier" |
 | Compare ambient occlusion, blurs, temporal smoothing and bloom across backends | `packages/3d/tests/features/render-graph/graph.spec.ts` | "A-23 candidate pictures agree on WebGPU and WebGL2" |
+| Draw mixed lighting and pass settings, report missing inputs and retain the requested light | `packages/3d/tests/features/render-graph/graph.spec.ts` | "module3D keeps custom nodes across view rebuilds and shuts them down between runs" |
+| Explain each WebGL2 adjustment while retaining file sizes | `packages/3d/tests/features/frame-pipeline/pipeline.test.ts` | "WebGL2 fits every changed program line to A4 and preserves the three sizes" |
 | Start a new run without blending in the previous picture | `packages/3d/tests/features/render-graph/graph.spec.ts` | "A-24d Modern discards temporal history when a run ends" |
 | Rebuild a view while keeping a custom node alive until release | `packages/3d/tests/features/render-graph/graph.spec.ts` | "module3D keeps custom nodes across view rebuilds and shuts them down between runs" |
 | Bind stock materials per look and render owner | `packages/3d/tests/features/materials/binding.test.ts` | "binds stock materials only on an opened owner" |

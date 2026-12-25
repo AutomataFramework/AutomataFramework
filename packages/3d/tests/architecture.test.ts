@@ -113,6 +113,7 @@ test('3D-6 and FIG-8 entry points stay inside their named layers', () => {
       'draw/layers',
       'figure-draw/api',
       'figure-draw/index',
+      'look/notes',
       'look/grade',
       'look/appearance-settings',
     ].map((file) => join(source, file + '.ts')),

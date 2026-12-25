@@ -39,6 +39,7 @@ type Surface = {
 }
 export type View = {
   film: Float32Array
+  uniform?: Float32Array
   lights: Float32Array<ArrayBuffer>
   surfaces: readonly Surface[]
   dynamic?: boolean
@@ -79,13 +80,19 @@ export function clusters(owner: RenderOwner, lights: View['lights'], limit: numb
   }
 }
 
+export function forwardChoice(settings: PassSettings3D, source: ShaderSource, shadow = false) {
+  const features: string[] = []
+  if (shadow) features.push('DEPTH_ONLY')
+  else {
+    if (settings.hdr || settings.antiAliasing === 'temporal' || settings.ambientOcclusion !== 'off')
+      features.push('HDR')
+    if (settings.specularOcclusion && settings.ambientOcclusion !== 'off' && source.features.includes('OCCLUSION'))
+      features.push('OCCLUSION')
+  }
+  return { features, parameters: { lights: settings.lights } }
+}
 function surfaces(owner: RenderOwner, settings: LightingSettings, view: View, layer?: number) {
   const { targets } = owner
-  const { lights, hdr, specularOcclusion } = settings
-  const features: string[] = []
-  if (layer !== undefined) features.push('DEPTH_ONLY')
-  else if (hdr || settings.extra) features.push('HDR')
-  else if (view.deband) features.push('DEBAND')
   const scene = new Scene()
   const refresh: (() => void)[] = []
   function fill() {
@@ -93,20 +100,14 @@ function surfaces(owner: RenderOwner, settings: LightingSettings, view: View, la
     refresh.length = 0
     for (const [index, { geometry, inputs, id, stencil, source = modernScene }] of view.surfaces.entries()) {
       if (layer !== undefined && view.casters && !view.casters(index, layer)) continue
-      const occlusion = layer === undefined && specularOcclusion && source.features.includes('OCCLUSION')
-      const program = owner.programs.program(
-        source,
-        {
-          features: occlusion ? [...features, 'OCCLUSION'] : features,
-          parameters: { lights },
-        },
-        layer === undefined && stencil ? { stencil } : {},
-      )
+      const choice = forwardChoice(settings, source, layer !== undefined)
+      if (view.deband && layer === undefined && !choice.features.includes('HDR')) choice.features.push('DEBAND')
+      const program = owner.programs.program(source, choice, layer === undefined && stencil ? { stencil } : {})
       const mesh = new Mesh(geometry, program.material)
       mesh.frustumCulled = false
       if (layer === undefined) stencilMesh(mesh, stencil)
       setOwner(mesh, id)
-      const values: Record<string, InputValue> = { ...inputs, lights: view.lights, film: view.film }
+      const values: Record<string, InputValue> = { ...inputs, lights: view.uniform ?? view.lights, film: view.film }
       if (
         settings.lightFieldCoefficients === 4 &&
         (source === modernMesh || source === modernSplat) &&
@@ -129,7 +130,7 @@ function surfaces(owner: RenderOwner, settings: LightingSettings, view: View, la
         if (settings.clusteredLights && owner.gpu.api === 'webgpu') values.grid = targets.get('grid')
       }
       const bindings = Object.fromEntries(program.inputs.map(({ name }) => [name, values[name]!]))
-      if (occlusion)
+      if (choice.features.includes('OCCLUSION'))
         refresh.push(() => {
           bindings.previousAO = targets.previous('occlusion') ?? inputs.previousAO!
         })

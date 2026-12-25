@@ -1,3 +1,4 @@
+import type { PassSettings3D } from '../../appearance/types.ts'
 import type { Sun3D } from '../sky/sky.ts'
 import type { Vector3D } from '@automataframework/core'
 import { type Film3D, filmData3D } from './grade.ts'
@@ -5,7 +6,12 @@ import { areaExposure3D, referenceEV3D, type ExposureArea3D } from './meter.ts'
 import type { Water3D } from '../water-low/pond.ts'
 import { jitter3D } from './resolve.ts'
 export type FrameEffects3D = { film?: Film3D; water?: Water3D | undefined; lightAreas?: ExposureArea3D[]; sun?: Sun3D }
-export function cameraFrame3D(settings: FrameEffects3D, hdr: boolean, width: number, height: number) {
+export function cameraFrame3D(
+  settings: FrameEffects3D,
+  { hdr, antiAliasing }: Pick<PassSettings3D, 'hdr' | 'antiAliasing'>,
+  width: number,
+  height: number,
+) {
   let index = 0
   return (matrix: Float32Array, eye: Vector3D) => {
     const { film = {}, water, lightAreas, sun } = settings
@@ -19,7 +25,9 @@ export function cameraFrame3D(settings: FrameEffects3D, hdr: boolean, width: num
             : areaExposure3D(eye, sun?.lux ?? 100000, lightAreas)
     const data = filmData3D(film, exposure)
     const projection =
-      hdr && !film.lessMotion && film.jitter !== false ? jitter3D(matrix, width, height, index, data) : matrix.slice()
+      antiAliasing === 'temporal' && !film.lessMotion && film.jitter !== false
+        ? jitter3D(matrix, width, height, index, data)
+        : matrix.slice()
     if (film.lighting) data[19] = 1
     data[25] = Number(index++ > 0)
     data.set([width, height], 26)

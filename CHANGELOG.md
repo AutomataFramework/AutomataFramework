@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### A-24e · Choose how a 3D draw takes light
+
+- Set `shading` on a material, scene component, placement or figure. A draw overrides its material. The default is `lit`.
+- Use `unlit` for colours that keep fog and tone without receiving light or shadow. Use `raw` for display bytes that respect scene depth and screen filters.
+
+<!-- Public API: 315a5d55dba0d3a913ab0cbbfcb8408cebb421cde6aaa376c5e7836938b77be7 -->
+
 ### A-24b · Change each 3D pass independently
 
 - Implement `fit(gpu, passes)` on custom looks. Read device adjustments, lighting fallbacks and omitted nodes with `render.lowered()`. The original settings remain available from `look()`.

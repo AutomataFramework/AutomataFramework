@@ -154,13 +154,14 @@ export async function openSurface3D(
         await state.prepare?.(scene)
       }),
     )
+    await load(await loadFigureDraws3D(backend, { ...options, manifest: assets }, own))
     await warm(
       owner,
       renderer,
       available.flatMap((item) => states.get(item)?.sources ?? []),
       shaders as readonly import('@automataframework/core/render').ShaderSource[],
+      drawing.shading,
     )
-    await load(await loadFigureDraws3D(backend, { ...options, manifest: assets }, own))
   } catch (error) {
     releaseView()
     throw error

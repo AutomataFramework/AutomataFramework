@@ -1,13 +1,13 @@
 import { modernMesh } from '../../shaders/modern/figures/figure.ts'
 import { modernSplat } from '../../shaders/modern/figures/splat.ts'
 import { modernScene, modernPond } from '../../shaders/modern/forward/scene.ts'
-import { Scene, Mesh } from 'three/webgpu'
+import { Scene } from 'three/webgpu'
 import { setInputs, type RenderOwner } from '@automataframework/core/render'
 import { surfaceCache, type Surface } from '../../render-graph/geometry/surfaces.ts'
 import { modernNodes } from '../../render-graph/modern/nodes.ts'
 import type { BuiltScene3D, PassSettings3D } from '../../index.ts'
 import type { ModernSettings3D } from '../materials/settings.ts'
-import { clipTransform } from '../../figure-draw/render/geometry.ts'
+import { nextMesh, clipTransform } from '../../figure-draw/render/geometry.ts'
 import { figures3D } from '../figures/splats.ts'
 import { cameraFrame3D } from '../post/frame.ts'
 import { lights3D } from '../lights/lights.ts'
@@ -122,6 +122,7 @@ export function physicalNodes(
       )
     })
     const remember = history()
+    cache.begin()
     transparent.clear()
     surfaces.length = 0
     function submit(command: Command3D) {
@@ -146,12 +147,10 @@ export function physicalNodes(
       }
       const program = owner.programs.program(
         source,
-        { features: hdr ? ['HDR'] : [], parameters: { lights: passes.lights } },
+        { features: [...(hdr ? ['HDR'] : []), ...(surface.features ?? [])], parameters: { lights: passes.lights } },
         { blend: 'over' },
       )
-      const mesh = new Mesh(geometry, program.material)
-      mesh.frustumCulled = false
-      mesh.renderOrder = transparent.children.length
+      const mesh = nextMesh(transparent, geometry, program.material)
       const bindings: Record<string, import('@automataframework/core/render').InputValue> = {
         ...inputs,
         lights: lighting.uniform,
@@ -160,7 +159,6 @@ export function physicalNodes(
         ...(passes.clusteredLights && { grid: owner.targets.get('grid') }),
       }
       setInputs(mesh, Object.fromEntries(program.inputs.map(({ name }) => [name, bindings[name]!])))
-      transparent.add(mesh)
     }
     scene?.meshes.forEach(({ owner: id }, i) => (meshes[i]!.data[39] = scene.opacity?.(id) ?? 1))
     for (const mesh of meshes) submit(mesh)

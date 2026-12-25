@@ -171,6 +171,7 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Blend translucent rain over the sky | `packages/core/tests/features/render/programs.spec.ts` | "translucent rain leaves only uncovered sky in destination alpha" |
 | Check [blue clay](../examples/blue-clay.json) and compare stock surfaces in both looks | `tests/material-kinds.test.ts` | "all 22 materials pack the same vertices and uniforms for both looks and every wear level" |
 | Repair colour previews and locate an unregistered shader | `packages/tools/tests/features/check/materials.test.ts` | "check repairs swatches once and refuses ambiguous suns and unknown shaders" |
+| Draw lit, unlit and raw meshes and figures with each look | `packages/3d/tests/features/shading/shading.spec.ts` | "A-24e shading on boxes, skinned meshes and splats on" |
 | Draw a sphere with both looks and [ink](../examples/ink.json), then recover from a failed shader | `packages/3d/tests/features/materials/material.spec.ts` | "A-24 lit sphere, studio shader and mapped fallback" |
 | Compare light lists for 32 lamps | `packages/3d/tests/features/materials/material.spec.ts` | "A-24 compares the light-clusters candidate with the framework on WebGPU" |
 

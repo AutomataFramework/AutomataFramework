@@ -1,13 +1,14 @@
 import { compose3D, multiply3D } from '../geometry/matrix.ts'
 import { clamp, normalize3D } from '@automataframework/core'
 import { z as schema } from 'zod'
-import type { Vector3D } from '@automataframework/core'
+import type { Shading, Vector3D } from '@automataframework/core'
 import type { Quaternion3D, Matrix4 } from '../geometry/matrix.ts'
 import type { Geometry3D, Batch3D, Program3D } from '../geometry/batches.ts'
 export type Placement3D = {
   position3D: Vector3D
   rotation3D?: Quaternion3D
   scale3D?: Vector3D
+  shading?: Shading
   material?: string
   color?: string
   fade?: number | undefined

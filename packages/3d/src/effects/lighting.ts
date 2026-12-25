@@ -1,3 +1,4 @@
+import { materialComponent } from '../materials/material.ts'
 import { z as zod } from 'zod'
 import { type Path, type Vector3D, field } from '@automataframework/core'
 import type { EffectSettings3D } from './settings.ts'
@@ -15,7 +16,7 @@ export const effectComponents3D = {
     lamp: field(name, { label: 'Lamp' }),
     on: field(zod.boolean().optional(), { label: 'On' }),
   }),
-  material3D: zod.strictObject({ material: field(name, { label: 'Material' }) }),
+  material3D: materialComponent,
 }
 export type EffectComponents3D = {
   [Key in keyof typeof effectComponents3D]?: zod.infer<(typeof effectComponents3D)[Key]>

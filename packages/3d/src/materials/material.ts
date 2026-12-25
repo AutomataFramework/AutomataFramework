@@ -29,7 +29,10 @@ const physicalSchema = z.strictObject({
 })
 const image = (label: string) => field(z.string().min(1).optional(), { label, control: 'asset', reference: 'image' })
 const repeat = z.number().positive()
+const shading = field(z.enum(['lit', 'unlit', 'raw']).optional(), { label: 'Shading' })
+export const materialComponent = z.strictObject({ material: field(id, { label: 'Material' }), shading })
 const schema = z.strictObject({
+  shading,
   ...envelope('material3D', 1, id),
   ...colourFields,
   roughness: field(share, roughness),

@@ -26,7 +26,7 @@ export type PipelineEntry = {
   readonly targets: readonly TextureFormat[]
   readonly geometry: GeometryKind
 }
-export type GeometryKind = 'screen' | 'sprite2D' | 'card' | 'mesh' | 'skinned' | 'splat' | 'skinnedSplat'
+export type GeometryKind = 'screen' | 'sprite2D' | 'card' | 'mesh' | 'skinned' | 'splat' | 'skinnedSplat' | 'instances'
 
 /** Optional startup hints for the renderer. */
 export type PipelineManifest = {

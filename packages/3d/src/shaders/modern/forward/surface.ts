@@ -36,7 +36,10 @@ export function surfaceResult(context: ShaderContext, data: Lighting, fragment: 
   return {
     colour: vec4(fogged, alpha),
     outputs: {
-      velocity: vec4(velocity(draw, film, point, prior), 0, 1),
+      // An out-of-view history coordinate excludes this pixel from reprojected occlusion.
+      velocity: context.choice.features.includes('UNLIT')
+        ? vec4(2, 2, 0, 1)
+        : vec4(velocity(draw, film, point, prior), 0, 1),
       normal: vec4(normal.mul(0.5).add(0.5), rough),
     },
   }

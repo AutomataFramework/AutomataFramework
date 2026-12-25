@@ -1,3 +1,4 @@
+import type { Shading } from '@automataframework/core'
 export type TextureSource3D = {
   width: number
   height: number
@@ -21,6 +22,10 @@ export type Geometry3D = GeometryDescription3D
 export type Program3D = ProgramSource3D
 export type Texture3D = TextureSource3D
 export type Batch3D = {
+  shading?: Shading
+  opacity?: number
+  picture?: TextureSource3D
+  instances?: Float32Array
   bark?: boolean
   geometry: Geometry3D
   joints?: Float32Array<ArrayBuffer> | undefined

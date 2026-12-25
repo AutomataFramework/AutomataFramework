@@ -2,6 +2,7 @@ import { Timer, GPUTimer, NodeMaterial, QuadMesh, RenderPipeline, type ComputeNo
 import { texture } from 'three/tsl'
 import type { RenderOwner, RenderTexture, ShaderNode } from '@automataframework/core/render'
 import { missingInputs, orderedNodes } from './order/order.ts'
+import { displayPass } from './raw.ts'
 import { scenePass } from './scene.ts'
 import type { FrameView3D, NodeTrace3D, RenderGraph3D, RenderNode3D, ScenePass3D } from './types.ts'
 
@@ -98,7 +99,12 @@ function compile(build: Build, node: RenderNode3D, last: boolean) {
   return steps
 }
 
-function measured(owner: RenderOwner, now: () => number, node: RenderNode3D, steps: Step[] | undefined) {
+function measured(
+  owner: RenderOwner,
+  now: () => number,
+  node: Pick<RenderNode3D, 'name' | 'when' | 'update'>,
+  steps: Step[] | undefined,
+) {
   const { renderer } = owner
   const timer = owner.gpu.features.has('timestamp-query') ? new GPUTimer(renderer) : undefined
   let latest: number | undefined
@@ -202,6 +208,8 @@ export function buildGraph(
       node.resize?.(owner, owner.targets.width, owner.targets.height)
       return measured(owner, now, node, compile(build, node, index === sorted.length - 1))
     })
+    const display = sorted.findLastIndex((node) => node.writes.includes('screen'))
+    let raw: ReturnType<typeof measured> | undefined
     for (const [node, reason] of omitted) {
       const skip = measured(owner, now, node, undefined)
       runs.push((frame) => ({ ...skip(frame), reason }))
@@ -217,12 +225,17 @@ export function buildGraph(
         try {
           // The first render can advance the library clock and rotate history targets.
           let refreshed = -1
-          traces = runs.map((run) => {
+          traces = []
+          runs.forEach((run, index) => {
             if (refreshed !== renderer.info.frame) {
               refreshed = renderer.info.frame
               for (const refresh of build.refresh) refresh()
             }
-            return run(frame)
+            traces.push(run(frame))
+            if (index === display && frame.draws.raw?.length) {
+              raw ??= measured(owner, now, { name: 'raw' }, [displayPass(owner)])
+              traces.push(raw(frame))
+            }
           })
         } finally {
           renderer.setRenderTarget(previous)

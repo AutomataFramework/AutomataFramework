@@ -1,5 +1,13 @@
 import { attachment } from '../geometry/attachment.ts'
-import { Color, Vector4, OrthographicCamera, PerspectiveCamera, type Camera, type RenderTarget } from 'three/webgpu'
+import {
+  Color,
+  Vector4,
+  Scene,
+  OrthographicCamera,
+  PerspectiveCamera,
+  type Camera,
+  type RenderTarget,
+} from 'three/webgpu'
 import { texture } from 'three/tsl'
 import type { RenderOwner } from '@automataframework/core/render'
 import { renderBatches } from '../figure-draw/render/pass.ts'
@@ -28,7 +36,7 @@ function viewCamera() {
 }
 
 export const afterSolid = attachment<FrameView3D, () => void>()
-function draw(owner: RenderOwner, pass: ScenePass3D, frame: FrameView3D, camera: Camera) {
+function draw(owner: RenderOwner, pass: ScenePass3D, frame: FrameView3D, camera: Camera, scene: Scene) {
   if (pass.scene) {
     const previous = owner.renderer.lighting
     try {
@@ -41,7 +49,7 @@ function draw(owner: RenderOwner, pass: ScenePass3D, frame: FrameView3D, camera:
   }
   const colour = pass.into?.texture ?? owner.targets.get(pass.colour ?? 'colour')
   const { solid, faded } = frame.draws
-  if (pass.draws !== 'clear') renderBatches(owner, colour, solid, camera)
+  if (pass.draws !== 'clear') renderBatches(owner, colour, solid, camera, scene)
   if (pass.draws && pass.draws !== 'clear') return
   if (pass.draws === 'clear' && owner.renderer.autoClear) owner.renderer.clear()
   owner.renderer.autoClear = false
@@ -68,6 +76,7 @@ export function scenePass(owner: RenderOwner, pass: ScenePass3D) {
     }),
   )
   if (initial.depthTexture) pictures[depth] = texture(initial.depthTexture)
+  const scene = new Scene()
   const camera = viewCamera()
   const previous = new Color()
   const viewport = new Vector4()
@@ -95,7 +104,7 @@ export function scenePass(owner: RenderOwner, pass: ScenePass3D) {
         renderer.setRenderTarget(current)
         renderer.autoClear = !!background
         if (background) renderer.setClearColor(background, clear?.[3] ?? 1)
-        draw(owner, pass, frame, view)
+        draw(owner, pass, frame, view, scene)
         if (pass.draws === 'solid' && outputs.includes('owner')) afterSolid.get(frame)?.()
       } finally {
         current.viewport.copy(viewport)

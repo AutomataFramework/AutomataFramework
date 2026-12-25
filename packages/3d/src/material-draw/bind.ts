@@ -106,6 +106,13 @@ export function materialBinding(material: Material3D, physical: boolean) {
   const values = new Float32Array(80)
   const look = physical ? 'modern' : 'vintage'
   values.set([...baseColour(material, look), physical ? material.metallic : material.opacity], 16)
+  const features = physical ? ['PHYSICAL'] : []
+  if (material.shading === 'unlit') features.push('UNLIT')
+  if (material.shading === 'raw') {
+    features.push('RAW')
+    values.set(channels(material.colour), 16)
+  }
+  values[23] = material.opacity
   const override = physical ? material.physical : undefined
   const roughness = override?.roughness ?? material.roughness
   values.set([roughness, override?.normalStrength ?? material.normalStrength, override?.emission ?? glow(material)], 20)
@@ -113,7 +120,7 @@ export function materialBinding(material: Material3D, physical: boolean) {
   if (physical) values.set(directionalEnergy3D(roughness), 40)
   return {
     shader: litSurface,
-    choice: { features: physical ? ['PHYSICAL'] : [] },
+    choice: { features },
     values,
     textures: {},
     solid: physical || material.opacity === 1,

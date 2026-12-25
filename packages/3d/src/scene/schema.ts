@@ -8,6 +8,7 @@ import {
   withIds,
 } from '@automataframework/core'
 import { z as zod } from 'zod'
+import { materialComponent } from '../materials/material.ts'
 import { lightSchema3D } from '../materials/light.ts'
 import { checkLights } from './lights.ts'
 import { checkLinks, prefabReferences } from '../prefabs/links.ts'
@@ -76,7 +77,7 @@ function explain(issue: zod.core.$ZodIssue, file: unknown) {
   return { path: [...path, key], ...invalid(key, 'Remove the unknown field.') }
 }
 export function sceneKind3D(options: Options = {}): ContentKind<Scene3D> {
-  const components = { ...options.components, light3D: lightSchema3D }
+  const components = { material3D: materialComponent, ...options.components, light3D: lightSchema3D }
   return kind<Scene3D>({
     name: 'scene3D',
     format: 2,
@@ -89,7 +90,7 @@ export function sceneKind3D(options: Options = {}): ContentKind<Scene3D> {
   })
 }
 export function prefabKind3D(options: Options = {}): ContentKind<Prefab3D> {
-  const components = { ...options.components, light3D: lightSchema3D }
+  const components = { material3D: materialComponent, ...options.components, light3D: lightSchema3D }
   return kind<Prefab3D>({
     name: 'prefab3D',
     format: 1,

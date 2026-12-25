@@ -1,4 +1,5 @@
-import { Mesh, Scene, type BufferGeometry } from 'three/webgpu'
+import { nextMesh } from '../../figure-draw/render/geometry.ts'
+import { Scene, type BufferGeometry } from 'three/webgpu'
 import { float, int, screenCoordinate, storage, vec4 } from 'three/tsl'
 import {
   setInputs,
@@ -33,6 +34,7 @@ type Surface = {
   geometry: BufferGeometry
   id: number
   inputs: Record<string, InputValue>
+  features?: string[]
   source?: ShaderSource
 }
 export type View = {
@@ -95,12 +97,13 @@ function surfaces(owner: RenderOwner, settings: LightingSettings, view: View, la
   function fill() {
     scene.clear()
     refresh.length = 0
-    for (const [index, { geometry, inputs, id, source = modernScene }] of view.surfaces.entries()) {
+    for (const [index, { geometry, inputs, id, features, source = modernScene }] of view.surfaces.entries()) {
       if (layer !== undefined && view.casters && !view.casters(index, layer)) continue
       const choice = forwardChoice(settings, source, layer !== undefined)
+      for (const feature of features ?? [])
+        if (layer === undefined || feature === 'INSTANCES') choice.features.push(feature)
       const program = owner.programs.program(source, choice)
-      const mesh = new Mesh(geometry, program.material)
-      mesh.frustumCulled = false
+      const mesh = nextMesh(scene, geometry, program.material)
       setOwner(mesh, id)
       const values: Record<string, InputValue> = { ...inputs, lights: view.uniform ?? view.lights, film: view.film }
       if (
@@ -130,8 +133,6 @@ function surfaces(owner: RenderOwner, settings: LightingSettings, view: View, la
           bindings.previousAO = targets.previous('occlusion') ?? inputs.previousAO!
         })
       setInputs(mesh, bindings)
-      mesh.renderOrder = scene.children.length
-      scene.add(mesh)
     }
   }
   fill()

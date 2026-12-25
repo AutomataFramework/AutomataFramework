@@ -1,3 +1,4 @@
+import { rawInputs, displayColour } from '../shared/raw.ts'
 import { clothInputs, panelOffset } from '../shared/cloth.ts'
 import { Discard, Fn, If, attribute, mat3, varying, varyingProperty, vec2, vec4 } from 'three/tsl'
 import type { Node, TextureNode, UniformArrayNode } from 'three/webgpu'
@@ -20,7 +21,7 @@ type Vector3 = Node<'vec3'>
 /** A cloud of splats in the plain look, each one a solid ellipse. Its light goes to alpha, as for a mesh. */
 export const plainSplat: ShaderSource = {
   name: 'plain splat',
-  features: ['FADED', 'SKINNED', 'CLOTH'],
+  features: ['FADED', 'SKINNED', 'CLOTH', 'UNLIT', 'RAW'],
   parameters: [],
   inputs: [
     { name: 'transform', type: 'mat4' },
@@ -32,6 +33,7 @@ export const plainSplat: ShaderSource = {
     { name: 'sceneDepth', type: 'depth', feature: 'FADED' },
     boneRows,
     ...clothInputs,
+    ...rawInputs,
   ],
   build({ input, choice }) {
     const skinned = choice.features.includes('SKINNED')
@@ -72,7 +74,8 @@ export const plainSplat: ShaderSource = {
           mat3(input('normals') as Node<'mat4'>),
         )
         place.assign(corner)
-        lit.assign(retroLight(normal, input('light') as Node<'vec4'>, input('surface') as Node<'vec2'>))
+        if (choice.features.includes('RAW') || choice.features.includes('UNLIT')) lit.assign(1)
+        else lit.assign(retroLight(normal, input('light') as Node<'vec4'>, input('surface') as Node<'vec2'>))
         result.assign(middle.add(vec4(offset, 0, 0)))
       })
       return result
@@ -82,6 +85,8 @@ export const plainSplat: ShaderSource = {
     const colour = Fn(() => {
       if (choice.features.includes('FADED')) Discard(behindScene(input('sceneDepth') as TextureNode, clip))
       Discard(splatCovers(pigment.a, place).not())
+      if (choice.features.includes('RAW'))
+        return displayColour(input, clip, vec4(pigment.rgb.mul(input('tint') as Vector3), 1))
       return vec4(pigment.rgb.mul(input('tint') as Vector3), lit)
     })()
     return { position, colour }

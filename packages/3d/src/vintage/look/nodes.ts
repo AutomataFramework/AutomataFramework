@@ -3,7 +3,7 @@ import { vintageMesh } from '../../shaders/vintage/figures/figure.ts'
 import { vintageSplat } from '../../shaders/vintage/figures/splat.ts'
 import { vintageRain } from '../../shaders/vintage/scene/rain.ts'
 import { nativeColour, nativeScreen } from '../../render-graph/read.ts'
-import { Mesh, Scene } from 'three/webgpu'
+import { Scene } from 'three/webgpu'
 import { screenPass, setInputs, setOwner, type RenderOwner } from '@automataframework/core/render'
 import { environment3D } from '../settings/grid.ts'
 import type { BuiltScene3D } from '../../draw/list.ts'
@@ -17,7 +17,7 @@ import type { RenderNode3D } from '../../render-graph/types.ts'
 import { surfaceCache } from '../../render-graph/geometry/surfaces.ts'
 import type { Command3D } from '../scene/scene.ts'
 import { rain3D } from '../scene/rain.ts'
-import { clipTransform } from '../../figure-draw/render/geometry.ts'
+import { nextMesh, clipTransform } from '../../figure-draw/render/geometry.ts'
 
 export const sources = [vintageScene, vintageDecal, vintageMesh, vintageSplat, vintageRain] as const
 
@@ -73,6 +73,7 @@ export function vintageNodes(
     reads: [],
     writes: ['shadow-colour', 'shadow'],
     update({ draws, camera }) {
+      cache.begin()
       solid.clear()
       clear.clear()
       casters.clear()
@@ -85,7 +86,7 @@ export function vintageNodes(
       for (const index of [2, 6, 10, 14]) view[index] = (view[index]! + view[index + 1]!) * 0.5
       const projection = clipTransform(view, renderer.coordinateSystem)
       function submit(command: Command3D) {
-        const { geometry, source, inputs, id } = cache.bind(command)
+        const { geometry, source, inputs, id, features = [] } = cache.bind(command)
         const draw = command.data.slice()
         draw.set(clipTransform(draw, renderer.coordinateSystem))
         const bindings: Record<string, import('@automataframework/core/render').InputValue> = {
@@ -95,24 +96,23 @@ export function vintageNodes(
           environment: grid,
           shadow: targets.get('shadow'),
         }
-        const program = owner.programs.program(source, {}, command.blend ? { blend: 'over' } : {})
-        const mesh = new Mesh(geometry, program.material)
-        mesh.frustumCulled = false
+        const program = owner.programs.program(source, { features }, command.blend ? { blend: 'over' } : {})
+        const group = command.blend ? clear : solid
+        const mesh = nextMesh(group, geometry, program.material)
         setOwner(mesh, id)
         const valuesForDraw = Object.fromEntries(program.inputs.map(({ name }) => [name, bindings[name]!]))
         setInputs(mesh, valuesForDraw)
-        const group = command.blend ? clear : solid
-        mesh.renderOrder = group.children.length
-        group.add(mesh)
         if (!command.blend && source.features.includes('DEPTH_ONLY')) {
-          const depth = owner.programs.program(source, { features: ['DEPTH_ONLY'] })
-          const caster = new Mesh(geometry, depth.material)
-          caster.frustumCulled = false
+          const depth = owner.programs.program(source, {
+            features: ['DEPTH_ONLY', ...features.filter((feature) => feature === 'INSTANCES')],
+          })
+          const caster = nextMesh(casters, geometry, depth.material)
+          // Shadow casters keep the depth sort used by the recorded Vintage pass.
+          caster.renderOrder = 0
           const values = draw.slice()
           values.set(projection)
           if (source === vintageSplat) values[69] = values[70] = 1.7 / resolution
           setInputs(caster, { ...valuesForDraw, draw: values })
-          casters.add(caster)
         }
       }
       const pass = prepare(draws, camera, width, height, submit)

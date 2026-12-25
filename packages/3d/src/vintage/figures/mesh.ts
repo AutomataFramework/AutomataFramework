@@ -37,6 +37,7 @@ export function figureData3D(
     data.set([x, y, z, Number(column === 12)], 80 + column)
   }
   data.set([...(settings.atmosphere.daylight ?? [1, 1, 1]), opacity], 40)
+  if (batch.shading === 'unlit') return data
   // Sample the SH lobe on each side of the three axes once per draw.
   for (let index = 0; index < 6; index++) {
     const sign = index % 2 ? -1 : 1

@@ -1,5 +1,5 @@
-import { coreKinds, type Renderer } from '@automataframework/core'
-import type { RenderOwner, ShaderSource } from '@automataframework/core/render'
+import { coreKinds, type Renderer, type Shading } from '@automataframework/core'
+import { pipelineEntry, type RenderOwner, type ShaderSource } from '@automataframework/core/render'
 import { plainMesh } from '../../shaders/plain/mesh.ts'
 import { plainScene } from '../../shaders/plain/scene.ts'
 import { plainCard } from '../../shaders/plain/card.ts'
@@ -11,6 +11,7 @@ export async function warmLooks(
   renderer: Renderer,
   lighting: readonly ShaderSource[],
   custom: readonly ShaderSource[],
+  shading: ReadonlySet<Shading>,
 ) {
   const sources = [plainMesh, plainScene, plainCard, plainSplat, ...lighting, ...custom]
   owner.programs.add(sources)
@@ -23,6 +24,30 @@ export async function warmLooks(
         (!entry.targets.some((format) => format.endsWith('float')) &&
           Number(entry.choice?.parameters?.lights ?? 4) <= 4)),
   )
-  const entries = new Map([...builtin, ...(renderer.pipelines?.entries ?? [])].map((entry) => [entry.id, entry]))
+  const modes = []
+  for (const entry of builtin) {
+    const source = sources.find((item) => item.name === entry.source)!
+    const features = entry.choice?.features ?? []
+    if (features.includes('DEPTH_ONLY')) continue
+    if (shading.has('unlit') && source.features.includes('UNLIT')) {
+      const choice = { ...entry.choice, features: [...features, 'UNLIT'] }
+      modes.push(pipelineEntry(source, { ...entry, choice }))
+      // The recorded Modern views contain only meshes. Splats use the same light limits and outputs.
+      const splat = source.name === 'modern mesh' && lighting.find((item) => item.name === 'modern splat')
+      if (splat) modes.push(pipelineEntry(splat, { ...entry, choice, geometry: 'skinnedSplat' }))
+    }
+    if (shading.has('raw') && source.features.includes('RAW'))
+      modes.push(
+        pipelineEntry(source, {
+          geometry: entry.geometry,
+          choice: { features: [...features, 'RAW'] },
+          targets: ['rgba8unorm'],
+          state: { blend: 'premultiplied', depth: { test: false, write: false } },
+        }),
+      )
+  }
+  const entries = new Map(
+    [...builtin, ...modes, ...(renderer.pipelines?.entries ?? [])].map((entry) => [entry.id, entry]),
+  )
   await owner.programs.warmPipelines({ ...manifest, entries: [...entries.values()] }, renderer.pipelineProgress)
 }

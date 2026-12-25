@@ -1,3 +1,5 @@
+import { loadFinishes, type Finish } from '../surfaces/finishes.ts'
+import { groupBoxes } from '../surfaces/instances.ts'
 import { loadModels3D, modelStore3D } from './load.ts'
 import { type OpenStage, length3D, subtract3D, type Renderer } from '@automataframework/core'
 import { defaultShot3D } from '../cameras/camera.ts'
@@ -28,11 +30,14 @@ export function drawing3D(renderer: Renderer, backend: BatchStore3D) {
   const surface = meshSurface3D(backend)
   const geometry = new Map<keyof typeof shapes3D, Batch3D['geometry']>()
   const models = modelStore3D(renderer, backend)
+  const finishes = new Map<string, Finish>()
   const pool: Batch3D[] = []
   const draws: Batch3D[] = []
   const drawing = renderer.shared(commands3D)
   return {
     async load(options: Pick<Parameters<OpenStage>[0], 'read' | 'manifest'>) {
+      await loadFinishes(options, finishes)
+      for (const finish of finishes.values()) if (finish.shading) drawing.shading.add(finish.shading)
       for (const [id, model] of await loadModels3D(backend, surface, options)) models.set(id, model)
     },
     begin() {
@@ -47,14 +52,18 @@ export function drawing3D(renderer: Renderer, backend: BatchStore3D) {
     drawing,
     list(projection: Matrix4, count: (name: string) => void): DrawList3D {
       draws.length = 0
+      const raw: Batch3D[] = []
+      const boxes = groupBoxes(projection)
       let batches = 0
       const faded: DrawList3D['faded'] = []
       for (let index = 0; index < drawing.count; index++) {
         const { shape, placement } = drawing.pool[index]!
-        const weight = placement.fade ?? 1
+        const finish = placement.material ? finishes.get(placement.material) : undefined
+        const shading = placement.shading ?? finish?.shading
+        const weight = (placement.fade ?? 1) * (finish?.opacity ?? 1)
         if (weight <= 0) continue
-        const group: Batch3D[] = weight < 1 ? [] : draws
-        if (group !== draws) {
+        const group: Batch3D[] = shading === 'raw' ? raw : weight < 1 ? [] : draws
+        if (group !== draws && group !== raw) {
           faded.push({
             program: surface.program,
             draws: group,
@@ -65,15 +74,26 @@ export function drawing3D(renderer: Renderer, backend: BatchStore3D) {
         }
         const figure = typeof shape !== 'string' && 'root' in shape
         const light =
-          drawing.slot?.(figure ? shape.root : placement.position3D, figure, placement.material, drawing.light) ??
-          drawing.light
+          shading && shading !== 'lit'
+            ? drawing.light
+            : (drawing.slot?.(figure ? shape.root : placement.position3D, figure, placement.material, drawing.light) ??
+              drawing.light)
         function submit(prepared: Batch3D['geometry']) {
           const layer = prepared.layer ?? 0
           if (figure && !((shape.data.layerMask >>> layer) & 1)) return
           const batch = (pool[batches++] ??= { geometry: prepared, uniforms: new Float32Array(40) })
           batch.geometry = prepared
+          delete batch.instances
+          if (shading) batch.shading = shading
+          else delete batch.shading
+          if (finish?.picture) batch.picture = finish.picture
+          else delete batch.picture
+          batch.opacity = weight
           batch.bark = placement.bark ?? false
           surface.draw(batch, placement, projection, light, index + 1)
+          if (finish)
+            for (const [channel, value] of finish.tint.entries())
+              batch.uniforms[32 + channel] = batch.uniforms[32 + channel]! * value
           if (typeof shape !== 'string' && 'world' in shape && shape.world)
             worldUniforms(shape.world, projection, batch.uniforms)
           if (figure) {
@@ -81,7 +101,8 @@ export function drawing3D(renderer: Renderer, backend: BatchStore3D) {
             if (prepared.regions) part.regionBuffer = prepared.regions
             group.push(part)
             count('figure3D')
-          } else group.push(batch)
+          } else if (shape === 'box' && shading && weight === 1) boxes.add(group, batch, placement)
+          else group.push(batch)
         }
         if (typeof shape !== 'string') {
           if ('parts' in shape) {
@@ -112,8 +133,9 @@ export function drawing3D(renderer: Renderer, backend: BatchStore3D) {
         submit(prepared)
         count(shape)
       }
+      boxes.finish()
       const solid = { program: surface.program, background: channels3D(drawing.background), draws }
-      return { projection, solid, faded }
+      return { projection, solid, faded, ...(raw.length && { raw }) }
     },
   }
 }

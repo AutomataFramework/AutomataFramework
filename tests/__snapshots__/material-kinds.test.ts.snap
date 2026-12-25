@@ -425,6 +425,17 @@ exports[`material3D upgrades once and exposes a JSON editor schema 1`] = `
         "reference": "shader",
       },
     },
+    "shading": {
+      "enum": [
+        "lit",
+        "unlit",
+        "raw",
+      ],
+      "type": "string",
+      "x-automata": {
+        "label": "Shading",
+      },
+    },
     "uid": {
       "pattern": "^uid:\\/\\/[0-9a-f][0-9a-v]{12}$",
       "type": "string",

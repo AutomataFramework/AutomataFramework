@@ -3246,6 +3246,17 @@ exports[`prefab3D editor schema 1`] = `
                       "label": "Material",
                     },
                   },
+                  "shading": {
+                    "enum": [
+                      "lit",
+                      "unlit",
+                      "raw",
+                    ],
+                    "type": "string",
+                    "x-automata": {
+                      "label": "Shading",
+                    },
+                  },
                 },
                 "required": [
                   "material",
@@ -5258,6 +5269,17 @@ exports[`prefab3D editor schema 1`] = `
                           "type": "string",
                           "x-automata": {
                             "label": "Material",
+                          },
+                        },
+                        "shading": {
+                          "enum": [
+                            "lit",
+                            "unlit",
+                            "raw",
+                          ],
+                          "type": "string",
+                          "x-automata": {
+                            "label": "Shading",
                           },
                         },
                       },

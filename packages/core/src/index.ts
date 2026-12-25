@@ -1,3 +1,4 @@
+export type Shading = 'lit' | 'unlit' | 'raw'
 export {
   editorOverlay,
   editorPanes,

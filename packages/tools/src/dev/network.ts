@@ -60,6 +60,7 @@ export function cloudflared(path: string) {
 export function openTunnel(file: string, port: number, start = spawn) {
   const child = start(file, ['tunnel', '--url', `http://127.0.0.1:${port}`], { windowsHide: true })
   const stop = () => {
+    process.off('exit', stop)
     child.kill()
   }
   process.once('exit', stop)

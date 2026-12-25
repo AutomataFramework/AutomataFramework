@@ -425,6 +425,118 @@ exports[`material3D upgrades once and exposes a JSON editor schema 1`] = `
         "reference": "shader",
       },
     },
+    "shading": {
+      "enum": [
+        "lit",
+        "unlit",
+        "raw",
+      ],
+      "type": "string",
+      "x-automata": {
+        "label": "Shading",
+      },
+    },
+    "stencil": {
+      "additionalProperties": false,
+      "properties": {
+        "compare": {
+          "enum": [
+            "always",
+            "never",
+            "equal",
+            "notEqual",
+            "less",
+            "lessEqual",
+            "greater",
+            "greaterEqual",
+          ],
+          "type": "string",
+          "x-automata": {
+            "label": "Comparison",
+          },
+        },
+        "depthFail": {
+          "enum": [
+            "keep",
+            "zero",
+            "replace",
+            "invert",
+            "increment",
+            "decrement",
+          ],
+          "type": "string",
+          "x-automata": {
+            "label": "On depth failure",
+          },
+        },
+        "fail": {
+          "enum": [
+            "keep",
+            "zero",
+            "replace",
+            "invert",
+            "increment",
+            "decrement",
+          ],
+          "type": "string",
+          "x-automata": {
+            "label": "On failure",
+          },
+        },
+        "order": {
+          "type": "number",
+          "x-automata": {
+            "label": "Draw order",
+            "unitless": "Lower draws first",
+          },
+        },
+        "pass": {
+          "enum": [
+            "keep",
+            "zero",
+            "replace",
+            "invert",
+            "increment",
+            "decrement",
+          ],
+          "type": "string",
+          "x-automata": {
+            "label": "On pass",
+          },
+        },
+        "readMask": {
+          "maximum": 255,
+          "minimum": 0,
+          "type": "integer",
+          "x-automata": {
+            "label": "Read mask",
+            "unitless": "Stencil bits",
+          },
+        },
+        "reference": {
+          "maximum": 255,
+          "minimum": 0,
+          "type": "integer",
+          "x-automata": {
+            "label": "Reference",
+            "unitless": "Stencil byte",
+          },
+        },
+        "writeMask": {
+          "maximum": 255,
+          "minimum": 0,
+          "type": "integer",
+          "x-automata": {
+            "label": "Write mask",
+            "unitless": "Stencil bits",
+          },
+        },
+      },
+      "required": [
+        "reference",
+      ],
+      "type": "object",
+    },
     "uid": {
       "pattern": "^uid:\\/\\/[0-9a-f][0-9a-v]{12}$",
       "type": "string",

@@ -1,4 +1,4 @@
-import { NodeMaterial, OrthographicCamera, QuadMesh } from 'three/webgpu'
+import { NodeMaterial, OrthographicCamera, QuadMesh, Scene } from 'three/webgpu'
 import { texture, mix, uniform } from 'three/tsl'
 import type { RenderOwner } from '@automataframework/core/render'
 import { renderBatches } from '../figure-draw/render/pass.ts'
@@ -20,6 +20,7 @@ export function fadedObjects(owner: RenderOwner) {
   for (const material of [copy, combine]) material.depthTest = material.depthWrite = false
   const quad = new QuadMesh(copy)
   const camera = new OrthographicCamera()
+  const scene = new Scene()
   return {
     draw(objects: FadedFrame3D) {
       const before = renderer.getRenderTarget()
@@ -33,7 +34,7 @@ export function fadedObjects(owner: RenderOwner) {
             quad.render(renderer)
           }
           renderer.autoClear = false
-          renderBatches(owner, scratch.texture, { draws: group.draws, sceneDepth: targets.get('depth') }, camera)
+          renderBatches(owner, scratch.texture, { draws: group.draws, sceneDepth: targets.get('depth') }, camera, scene)
           renderer.setRenderTarget(owner.target([colour]))
           weight.value = group.weight
           quad.material = combine

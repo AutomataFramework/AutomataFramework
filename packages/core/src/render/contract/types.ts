@@ -1,5 +1,16 @@
-import type { DrawState, PipelineEntry, PipelineManifest, ShaderChoice, TextureFormat } from '../../pipelines/types.ts'
+import type {
+  GlobalUniformType,
+  DrawState,
+  PipelineEntry,
+  PipelineManifest,
+  ShaderChoice,
+  TextureFormat,
+} from '../../pipelines/types.ts'
 export type {
+  GlobalUniformType,
+  StencilTest,
+  StencilChange,
+  StencilCompare,
   DrawState,
   GeometryKind,
   PipelineEntry,
@@ -23,7 +34,14 @@ export type RenderOwnerOptions = {
   /** A test, or a player's own setting, asks for WebGL2. Left out, WebGPU is used where the browser has it. */
   readonly api?: 'webgl2'
 }
+export type GlobalUniforms = {
+  readonly names: readonly string[]
+  declare(name: string, type: GlobalUniformType): void
+  set(name: string, value: number | readonly number[]): void
+  node(name: string): ShaderNode
+}
 export type RenderOwner = {
+  readonly globalUniforms: GlobalUniforms
   readonly gpu: GpuInfo
   /** The `WebGPURenderer` of `three` itself, for a node that needs what this type does not offer. */
   readonly renderer: WebGPURenderer
@@ -104,6 +122,7 @@ export type TargetSet = {
     },
   ): void
   get(name: string): GpuTexture
+  stencil(name: string, enabled: boolean): void
   hasHistory(name: string): boolean
   /** Undefined in the first frame, after a resize and after a camera cut. */
   previous(name: string): GpuTexture | undefined
@@ -149,6 +168,7 @@ export type ShaderProgram = {
   readonly key: string
   /** What this choice reads. A thing that it draws gives each one. */
   readonly inputs: readonly ShaderInput[]
+  readonly instanceUniforms: NonNullable<ShaderSource['instanceUniforms']>
   readonly material: NodeMaterial
   readonly ready: boolean
   /** Set when a pipeline of this program did not build, with any targets and any geometry. It stays set. */

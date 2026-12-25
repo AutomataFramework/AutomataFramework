@@ -24,6 +24,7 @@ export function selectLook3D(
   let weather: { id: string; strength: number } | undefined
   let level: QualityLevel = 'medium',
     lessMotion = false
+  let deband = false
   const warned = new Set<string>()
   function fit(passes: LookSettings3D['passes'][QualityLevel]) {
     return gpu ? selected.fit(gpu, passes) : { passes, lowered: [] }
@@ -47,17 +48,18 @@ export function selectLook3D(
       warned.add(settings.lighting)
       console.warn(lowered()[0]!.reason)
     }
-    states
-      .get(selected)
-      ?.configure?.(
-        adaptLook3D(
-          { ...settings, lighting: selected.lighting, passes: { ...settings.passes, [level]: fitted.passes } },
-          level,
-          lessMotion,
-          files,
-          weather,
-        ),
-      )
+    const state = states.get(selected)
+    deband = false
+    if (!state?.configure) return
+    const frame = adaptLook3D(
+      { ...settings, lighting: selected.lighting, passes: { ...settings.passes, [level]: fitted.passes } },
+      level,
+      lessMotion,
+      files,
+      weather,
+    )
+    deband = !!frame.grade.deband
+    state.configure(frame)
   }
   function setLook3D(change: string | LookChanges3D) {
     let next = selected
@@ -101,6 +103,7 @@ export function selectLook3D(
         (quality) => fit(selected.start.passes[quality]).lowered.length === 0,
       ),
     current: () => selected.name,
+    deband: () => deband,
     selected: () => selected,
     state: () => states.get(selected),
     look3D: () => settings,

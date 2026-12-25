@@ -9,7 +9,7 @@ import {
 } from '@automataframework/core/render'
 import { srgbToLinear } from '@automataframework/core'
 import { type BufferGeometry } from 'three/webgpu'
-import { geometryFor } from '../../figure-draw/render/geometry.ts'
+import { batchStencil, geometryFor } from '../../figure-draw/render/geometry.ts'
 import type { ClothBinding3D } from '../../figure-draw/render/shared.ts'
 import type { Batch3D, TextureSource3D } from '../../geometry/batches.ts'
 import { poseUniforms } from '../../figure-draw/render/poses.ts'
@@ -27,15 +27,18 @@ type Command = {
   unlit?: boolean
 }
 export type Surface = {
+  stencil?: import('../../materials/material.ts').StencilState3D | undefined
   geometry: BufferGeometry
   id: number
   inputs: Record<string, InputValue>
+  features?: string[]
   source: ShaderSource
 }
 export function surfaceCache(owner: RenderOwner, physical: boolean) {
   const lifetime = keeper3D(() => {})
   const pictures = new Map<object, GpuTexture>()
   const meshes = new Map<object, { geometry: BufferGeometry; details?: GpuTexture }>()
+  const transient: BufferGeometry[] = []
   const white = { width: 1, height: 1, bytes: new Uint8Array(4).fill(255) }
   const zero = new Float32Array(4)
   function picture(value = white as TextureSource3D, nearest = false) {
@@ -132,7 +135,19 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
   }
   function bind(command: Command): Surface {
     const { vertices, shader: source, data, batch, cloth, rows, prior } = command
+    const features: string[] = []
+    if (batch?.shading === 'unlit') features.push('UNLIT')
     let mesh = meshes.get(vertices)
+    if (batch?.instances) {
+      features.push('INSTANCES')
+      const recordsForBoxes = batch.instances
+      const display = physical && batch.shading === 'unlit'
+      const instances = display
+        ? recordsForBoxes.map((value, index) => (index % 16 >= 12 && index % 16 < 15 ? srgbToLinear(value) : value))
+        : recordsForBoxes
+      mesh = { geometry: geometryFor(batch.geometry, false, true, instances) }
+      transient.push(mesh.geometry)
+    }
     if (!mesh || batch?.geometry.live?.dirty) {
       if (!mesh)
         lifetime.keep(
@@ -157,13 +172,24 @@ export function surfaceCache(owner: RenderOwner, physical: boolean) {
       inputs.cloth = records(cloth?.attributes)
       inputs.offsets = records(cloth?.offsets, !!cloth)
     }
-    return { geometry: mesh.geometry, source, inputs, id: command.unlit ? 0 : batch ? data[35]! : (vertices[16] ?? 0) }
+    return {
+      geometry: mesh.geometry,
+      source,
+      features,
+      inputs,
+      stencil: batch && batchStencil.get(batch),
+      id: command.unlit ? 0 : batch ? data[35]! : (vertices[16] ?? 0),
+    }
   }
   return {
     bind,
     picture,
     records,
+    begin() {
+      for (const geometry of transient.splice(0)) geometry.dispose()
+    },
     destroy() {
+      for (const geometry of transient) geometry.dispose()
       lifetime.close()
       meshes.clear()
       pictures.clear()

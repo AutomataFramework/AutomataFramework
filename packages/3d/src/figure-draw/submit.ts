@@ -1,4 +1,4 @@
-import { type Entity, type Renderer, type SimulationHost } from '@automataframework/core'
+import { type Shading, type Entity, type Renderer, type SimulationHost } from '@automataframework/core'
 import { matrixAt } from '../motion/motion.ts'
 import { pose3D } from '../rig/pose.ts'
 import { layerMask3D } from '../draw/layers.ts'
@@ -18,7 +18,9 @@ export type Colour3D = string
 export type FigureOptions3D = {
   bark?: boolean
   owner?: number
+  shading?: Shading
   material?: string
+  instanceUniforms?: import('../geometry/batches.ts').InstanceUniforms3D
   colour?: Colour3D
   layerMask?: number
   tag?: object
@@ -87,6 +89,8 @@ export function drawFigure3D(renderer: Renderer, figure: string, source: FigureP
     { parts, root, data: { figure, joints, layerMask: mask, tag } },
     {
       ...(material && { material }),
+      ...(options.shading && { shading: options.shading }),
+      ...(options.instanceUniforms && { instanceUniforms: options.instanceUniforms }),
       position3D: { x: 0, y: 0, z: 0 },
       color: colour,
       bark: options.bark ?? false,

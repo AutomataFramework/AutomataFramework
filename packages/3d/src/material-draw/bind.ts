@@ -1,3 +1,4 @@
+import { channels } from '../materials/colour.ts'
 import { normalize3D, type ShaderFile, type Vector3D } from '@automataframework/core'
 import {
   pipelineEntry,
@@ -9,7 +10,8 @@ import {
   type ShaderSource,
 } from '@automataframework/core/render'
 import type { Mesh } from 'three/webgpu'
-import { channels } from '../materials/colour.ts'
+import { picture, parameters } from './parameters.ts'
+import { materialLibrary } from './library.ts'
 import { lightColour, physicalSun, type Light3D } from '../materials/light.ts'
 import { baseColour, glow, type Material3D } from '../materials/material.ts'
 import { litSurface } from '../shaders/material/surface.ts'
@@ -45,23 +47,6 @@ function standard(owner: RenderOwner, { material, look, sun, eye, pictures }: Su
   }
   return { program: owner.programs.program(litSurface, { features }), inputs }
 }
-function picture(pictures: Pictures, name: string) {
-  const found = pictures[name]
-  if (!found) throw Error('Missing shader image "' + name + '".')
-  return found
-}
-function parameters(shader: ShaderFile, { material, pictures }: Surface) {
-  const values: Record<string, InputValue> = {}
-  for (const field of shader.fields) {
-    const value = material.params?.[field.id] ?? field.start
-    if (field.type === 'image' && typeof value === 'string') values[field.id] = picture(pictures, value)
-    else if (field.type === 'colour' && typeof value === 'string') values[field.id] = channels(value)
-    else if (typeof value === 'number' || Array.isArray(value)) values[field.id] = value
-    else throw Error('Invalid shader field "' + field.id + '".')
-  }
-  return values
-}
-
 export function materialBinder(owner: RenderOwner, sources: readonly ShaderSource[], files: readonly ShaderFile[]) {
   const { programs } = owner
   programs.add(sources)
@@ -102,10 +87,36 @@ export function materialBinder(owner: RenderOwner, sources: readonly ShaderSourc
   }
 }
 
-export function materialBinding(material: Material3D, physical: boolean) {
+export function materialBinding(material: Material3D, physical: boolean, owner?: RenderOwner) {
+  const custom = material.shader && owner && materialLibrary.get(owner.programs)?.get(material.id)?.custom
+  if (custom) {
+    const values: number[] = []
+    const textures: Record<string, GpuTexture> = {}
+    for (const { name } of custom.shader.inputs) {
+      const value = custom.inputs[name]!
+      if (typeof value === 'number') values.push(value)
+      else if ('texture' in value) textures[name] = value
+      else values.push(...Array.from(value))
+    }
+    return {
+      shader: custom.shader,
+      choice: { features: [] as string[] },
+      instanceUniforms: custom.names,
+      values: new Float32Array(values),
+      textures,
+      solid: true,
+    }
+  }
   const values = new Float32Array(80)
   const look = physical ? 'modern' : 'vintage'
   values.set([...baseColour(material, look), physical ? material.metallic : material.opacity], 16)
+  const features = physical ? ['PHYSICAL'] : []
+  if (material.shading === 'unlit') features.push('UNLIT')
+  if (material.shading === 'raw') {
+    features.push('RAW')
+    values.set(channels(material.colour), 16)
+  }
+  values[23] = material.opacity
   const override = physical ? material.physical : undefined
   const roughness = override?.roughness ?? material.roughness
   values.set([roughness, override?.normalStrength ?? material.normalStrength, override?.emission ?? glow(material)], 20)
@@ -113,8 +124,9 @@ export function materialBinding(material: Material3D, physical: boolean) {
   if (physical) values.set(directionalEnergy3D(roughness), 40)
   return {
     shader: litSurface,
-    choice: { features: physical ? ['PHYSICAL'] : [] },
+    choice: { features },
     values,
+    instanceUniforms: [],
     textures: {},
     solid: physical || material.opacity === 1,
   }

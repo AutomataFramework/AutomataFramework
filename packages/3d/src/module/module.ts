@@ -36,6 +36,7 @@ export type ModuleOptions3D<Source extends ShaderModule = ShaderModule> = {
   looks: readonly LookDefinition3D[]
   filters?: readonly import('@automataframework/core').ScreenFilter[]
   nodes?: readonly import('../render-graph/types.ts').RenderNode3D[]
+  globalUniforms?: Readonly<Record<string, import('@automataframework/core').GlobalUniformType>>
   shaders?: readonly Source[]
   scene?: string
   look?: string
@@ -48,6 +49,11 @@ export const render3D: RendererKey<Render3D> = rendererShared<Render3D>('render3
   shutdown: (stage) => (stage as Partial<Opened>).shutdown?.(),
   stop: (stage) => stage.release?.(),
 })
+
+export function setGlobalUniform3D(renderer: Renderer, name: string, value: number | readonly number[]) {
+  const stage = renderer.shared(render3D) as Opened
+  stage.views.owner.globalUniforms.set(name, value)
+}
 
 const kinds: readonly ContentKind[] = Object.freeze([
   figureKinds3D.figure3D,
@@ -141,11 +147,18 @@ export function module3D<Source extends ShaderModule = ShaderModule>(
     async openRenderer(renderer) {
       const { manifest, read, parent, canvas } = renderer
       if (!manifest || !read) throw Error('Opening module3D needs a manifest and a file reader.')
-      renderer.shared(commands3D)
+      const drawing = renderer.shared(commands3D)
       const stage = renderer.shared(render3D) as Opened
       const { openSurface3D } = await import('../stage/stage.ts')
       const room = options.scene ? await readScene(manifest, read, options.scene) : undefined
-      if (room?.content) stage.scene = room.content
+      if (room?.content) {
+        stage.scene = room.content
+        for (const item of stage.scene.objects) {
+          const finish = item.components
+            ?.material3D as import('../effects/lighting.ts').EffectComponents3D['material3D']
+          if (finish?.shading) drawing.shading.add(finish.shading)
+        }
+      }
       const scene = room?.built ?? options.looks.map(definitionOf).find((item) => item?.scene)?.scene
       const appearance = await readAppearance(manifest, read)
       const look = options.look ?? manifest.look3D ?? options.looks[0]!.name

@@ -38,12 +38,23 @@ const parameter = z
       }
     }
   })
-const schema = z.strictObject({
-  ...envelope('shader', 1, z.string().regex(/^[a-z][a-z0-9-]*$/)),
-  use: field(z.enum(['material', 'filter']), { label: 'Use' }),
-  source: field(z.string().min(1), { label: 'TSL module' }),
-  fields: z.array(parameter).superRefine(uniqueIds),
-})
+const schema = z
+  .strictObject({
+    ...envelope('shader', 1, z.string().regex(/^[a-z][a-z0-9-]*$/)),
+    use: field(z.enum(['material', 'filter']), { label: 'Use' }),
+    source: field(z.string().min(1), { label: 'TSL module' }),
+    fields: z.array(parameter).superRefine(uniqueIds),
+  })
+  .superRefine(({ id, source, fields }, context) => {
+    const sizes = { number: 1, colour: 3, vector2D: 2, vector3D: 3, image: 0 }
+    const count = fields.reduce((total, item) => total + (item.per === 'instance' ? sizes[item.type] : 0), 0)
+    if (count > 16)
+      context.addIssue({
+        code: 'custom',
+        path: ['fields'],
+        message: 'Shader "' + id + '" (' + source + ') needs ' + count + ' instance numbers. The limit is 16.',
+      })
+  })
 export type ShaderFile = z.infer<typeof schema>
 
 export function shaderKind(names: readonly string[]) {

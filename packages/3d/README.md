@@ -8,6 +8,18 @@ Get `stage` with `renderer.shared(render3D)`. Use `stage.look('plain')` or `stag
 
 Pass a custom render node with `module3D({ looks: [plainLook3D()], nodes: [myNode] })`. The stage can call `myNode.build` again after a resize, quality change or look switch. Reset per-build callbacks there. Use `shutdown` to clear per-run state between games and `destroy` to release resources when the stage closes.
 
+## Choose how a draw takes light
+
+Materials use `lit` by default. Set `shading` on the material file or override it for one placement, figure or scene `material3D` component.
+
+```ts
+drawModel3D(renderer, 'lamp', { position3D, material: 'brass' })
+drawBox3D(renderer, { position3D, material: 'sign', shading: 'unlit' })
+drawFigure3D(renderer, 'guide', pose, { shading: 'raw' })
+```
+
+The sign casts a shadow and keeps the fog and tone of the scene. The guide keeps its picture colours wherever the scene leaves it visible. Screen filters cover all three.
+
 ## Check clothing layers
 
 ```ts

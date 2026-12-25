@@ -8,7 +8,7 @@ import { surfaceCache, type Surface } from '../../render-graph/geometry/surfaces
 import { modernNodes } from '../../render-graph/modern/nodes.ts'
 import type { BuiltScene3D, PassSettings3D } from '../../index.ts'
 import type { ModernSettings3D } from '../materials/settings.ts'
-import { clipTransform } from '../../figure-draw/render/geometry.ts'
+import { stencilMesh, clipTransform } from '../../figure-draw/render/geometry.ts'
 import { figures3D } from '../figures/splats.ts'
 import { cameraFrame3D } from '../post/frame.ts'
 import { lights3D } from '../lights/lights.ts'
@@ -88,6 +88,7 @@ export function physicalNodes(
       transparent,
       clear,
       dynamic: true,
+      deband: !!settings.film?.grade?.deband,
       casters(index, layer) {
         const command = meshes[index]
         if (!command) return true
@@ -124,6 +125,7 @@ export function physicalNodes(
       )
     })
     const remember = history()
+    cache.begin()
     pool.begin()
     surfaces.length = 0
     function submit(command: Command3D) {
@@ -148,10 +150,14 @@ export function physicalNodes(
       }
       const program = owner.programs.program(
         source,
-        { features: hdr ? ['HDR'] : [], parameters: { lights: passes.lights } },
-        { blend: 'over' },
+        {
+          features: [...(hdr ? ['HDR'] : settings.film?.grade?.deband ? ['DEBAND'] : []), ...(surface.features ?? [])],
+          parameters: { lights: passes.lights },
+        },
+        { blend: 'over', ...(surface.stencil && { stencil: surface.stencil }) },
       )
       const mesh = pool.add(geometry, program.material)
+      stencilMesh(mesh, surface.stencil)
       const bindings: Record<string, import('@automataframework/core/render').InputValue> = {
         ...inputs,
         lights: lighting.uniform,

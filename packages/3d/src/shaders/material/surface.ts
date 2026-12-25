@@ -7,7 +7,7 @@ import { directLight } from '../modern/lighting/brdf.ts'
 /** Direct light without atmosphere. The same draw rows feed the Modern forward pass. */
 export const litSurface: ShaderSource = {
   name: 'lit surface',
-  features: ['PHYSICAL', 'PICTURE'],
+  features: ['PHYSICAL', 'PICTURE', 'UNLIT', 'RAW'],
   parameters: [],
   inputs: [
     { name: 'draw', type: 'vec4', length: 20 },
@@ -23,6 +23,7 @@ export const litSurface: ShaderSource = {
     const base = choice.features.includes('PICTURE')
       ? albedo.mul((input('picture') as TextureNode).sample(coordinates.mul(draw(6).yz)).rgb)
       : albedo
+    if (choice.features.includes('UNLIT') || choice.features.includes('RAW')) return { colour: vec4(base, draw(5).w) }
     const reflected = physical
       ? directLight(draw, { point: positionWorld, normal, base, rough: draw(5).x, metal: draw(4).w }, light)
       : base.mul(dot(normal, light).max(0))

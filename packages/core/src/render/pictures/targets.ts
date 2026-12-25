@@ -50,6 +50,7 @@ export function targetGroups(renderer: WebGPURenderer) {
             `"${name}" is ${description.width} × ${description.height}, and "${first.name}" is ${width} × ${height}. One pass draws one size.`,
           )
       const target = new RenderTarget(width, height, {
+        count: colours.length,
         depthBuffer: Boolean(depth),
         stencilBuffer: depth?.description.format === 'depth24plus-stencil8',
         ...(depth && { depthTexture: depth.texture as DepthTexture }),
@@ -133,6 +134,14 @@ export function targetSet(make: Make, frame: () => number): TargetSet {
       })
       target.drawnAt = (target.options.frame ?? frame)()
       return target.now
+    },
+    stencil(name, enabled) {
+      const target = all.get(name)
+      if (!target) return
+      const format = enabled ? 'depth24plus-stencil8' : 'depth24plus'
+      if (target.options.format === format || (!enabled && target.options.format !== 'depth24plus-stencil8')) return
+      release(target)
+      target.options = { ...target.options, format }
     },
     hasHistory: (name) => !!find(name).options.history,
     previous(name) {

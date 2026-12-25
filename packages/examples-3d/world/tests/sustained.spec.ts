@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { buildFigure, buildWorld } from '../../../../scripts/preview.ts'
 import { renderLaunchOptions } from '../../../../scripts/chromium-3d.ts'
@@ -15,7 +16,7 @@ test.beforeAll(async () => {
   await buildWorld(join(folder, 'world'))
 })
 
-async function open(page: Page, game: 'world' | 'figure', query: string) {
+async function open(page: Page, game: 'world' | 'figure', query: string, graphics: 'low' | 'medium' = 'low') {
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
   page.on('console', (message) => {
@@ -26,11 +27,18 @@ async function open(page: Page, game: 'world' | 'figure', query: string) {
     return route.fulfill({ path: join(folder, game, path || 'index.html') })
   })
   await page.addInitScript('window.sample = ' + memory.toString())
+  await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
+    key: 'automata:' + game + ':settings',
+    value: JSON.stringify({ graphics }),
+  })
   await page.goto('http://localhost/' + game + '/?' + query)
   const button = (name: string | RegExp) => page.getByRole('button', { name, exact: true })
   await button(/^(Tap|Click) to try$/).press('Enter', { timeout: 60000 })
   await button('Start').press('Enter', { timeout: 60000 })
   await page.waitForFunction(() => (globalThis as Browser)['__automata3D']?.stage.trace3D().length)
+  expect(await page.evaluate(() => (globalThis as Browser)['__automata3D'].stage.quality3D())).toBe(
+    graphics === 'low' ? 1 : 2,
+  )
   return errors
 }
 
@@ -43,7 +51,6 @@ for (const api of ['webgpu', 'webgl2'])
         __automata3D: { stage, redraw },
         sample,
       } = globalThis as Browser
-      stage.quality(1)
       stage.fit(256, 144)
       const samples = []
       for (const look of ['vintage', 'modern', 'plain']) {
@@ -75,6 +82,7 @@ const profiles = [
   ['phone-portrait', 390, 844, 3],
   ['phone-landscape', 844, 390, 3],
   ['tablet-portrait', 810, 1080, 2],
+  ['tablet-portrait', 810, 1080, 2, 'medium'],
   ['tablet-landscape', 1080, 810, 2],
   ['desktop', 1280, 720, 1],
 ] as const
@@ -124,24 +132,34 @@ async function play(look: string) {
   const after = sample()
   const screen = await stage.readScreen3D()
   const visible = screen.some((value, index) => index % 4 !== 3 && value !== screen[index % 4])
-  return { look: stage.looks!.current(), before, after, visible }
+  return {
+    look: stage.looks!.current(),
+    quality: stage.quality3D(),
+    api: stage.rendererName3D(),
+    lowered: stage.lowered(),
+    before,
+    after,
+    visible,
+  }
 }
 
-for (const [profile, width, height, deviceScaleFactor] of profiles) {
-  test.describe(profile, () => {
+for (const [profile, width, height, deviceScaleFactor, graphics = 'low'] of profiles) {
+  test.describe(graphics === 'medium' ? profile + ' medium' : profile, () => {
     const mobile = profile !== 'desktop'
     test.use({ viewport: { width, height }, deviceScaleFactor, hasTouch: mobile, isMobile: mobile })
     for (const game of ['world', 'figure'] as const)
       test('sustained play in ' + game, async ({ page }, info) => {
         // Finish the initial mesh-to-splat change before measuring either Vintage graph.
-        const errors = await open(page, game, 'look=plain')
-        await page.evaluate(() => (globalThis as Browser)['__automata3D'].stage.quality(1))
+        const errors = await open(page, game, 'look=plain', graphics)
         await interact(page, game)
         const samples = []
         for (const look of ['vintage', 'modern', 'plain', 'vintage', 'modern']) {
           // oxlint-disable-next-line no-await-in-loop -- each switch replaces the previous graph
           const result = await page.evaluate(play, look)
           expect(result.look).toBe(look)
+          expect(result.quality).toBe(graphics === 'low' ? 1 : 2)
+          if (graphics === 'medium' && look === 'modern' && result.api === 'webgl2')
+            expect(result.lowered).toContainEqual(expect.objectContaining({ pass: 'shadowCascades', from: 2, to: 1 }))
           expect(result.visible).toBe(true)
           expect(result.after.objects).toBeGreaterThan(0)
           expect(result.after).toEqual(result.before)
@@ -149,7 +167,9 @@ for (const [profile, width, height, deviceScaleFactor] of profiles) {
         }
         expect(samples[3]).toEqual(samples[0])
         expect(samples[4]).toEqual(samples[1])
-        await info.attach('memory', { body: JSON.stringify(samples), contentType: 'application/json' })
+        const path = info.outputPath('memory.json')
+        await writeFile(path, JSON.stringify(samples))
+        await info.attach('memory', { path, contentType: 'application/json' })
         await expect(page.getByText('Something went wrong', { exact: false })).toHaveCount(0)
         expect(errors).toEqual([])
         await page.screenshot({ path: info.outputPath(game + '-' + profile + '.png') })

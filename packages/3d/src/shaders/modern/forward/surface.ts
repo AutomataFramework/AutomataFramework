@@ -31,12 +31,20 @@ export function surfaceResult(context: ShaderContext, data: Lighting, fragment: 
   if (!context.choice.features.includes('HDR')) {
     const clip = matrixAt(draw, 0).mul(vec4(point, 1))
     const uv = clip.xy.div(clip.w).mul(0.5).add(0.5)
-    return { colour: vec4(gradeFilter.tone(filmRows(context.input), fogged, uv), alpha) }
+    return {
+      colour: vec4(
+        gradeFilter.tone(filmRows(context.input), fogged, uv, context.choice.features.includes('DEBAND')),
+        alpha,
+      ),
+    }
   }
   return {
     colour: vec4(fogged, alpha),
     outputs: {
-      velocity: vec4(velocity(draw, film, point, prior), 0, 1),
+      // An out-of-view history coordinate excludes this pixel from reprojected occlusion.
+      velocity: context.choice.features.includes('UNLIT')
+        ? vec4(2, 2, 0, 1)
+        : vec4(velocity(draw, film, point, prior), 0, 1),
       normal: vec4(normal.mul(0.5).add(0.5), rough),
     },
   }

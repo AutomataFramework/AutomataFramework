@@ -20,7 +20,7 @@ import { figureColour, figureInputs, figureVertex } from './figure.ts'
 
 export const vintageSplat: ShaderSource = {
   name: 'vintage splat',
-  features: ['DEPTH_ONLY'],
+  features: ['DEPTH_ONLY', 'UNLIT'],
   parameters: [],
   inputs: figureInputs,
   build(context) {
@@ -61,7 +61,14 @@ export const vintageSplat: ShaderSource = {
       colour: Fn(() => {
         Discard(filteredCoverage(local, tint.a).lessThan(0.08))
         if (context.choice.features.includes('DEPTH_ONLY')) return vec4(0)
-        return figureColour(data, world, axis, tint.rgb.mul(data.draw(8).rgb), false)
+        return figureColour(
+          data,
+          world,
+          axis,
+          tint.rgb.mul(data.draw(8).rgb),
+          false,
+          context.choice.features.includes('UNLIT'),
+        )
       })(),
     }
   },

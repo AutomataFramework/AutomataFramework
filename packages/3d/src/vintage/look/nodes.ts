@@ -2,7 +2,7 @@ import { vintageScene, vintageDecal } from '../../shaders/vintage/scene/scene.ts
 import { vintageMesh } from '../../shaders/vintage/figures/figure.ts'
 import { vintageSplat } from '../../shaders/vintage/figures/splat.ts'
 import { vintageRain } from '../../shaders/vintage/scene/rain.ts'
-import { nativeColour, nativeScreen } from '../../render-graph/read.ts'
+import { nativeColour, nativeScreen } from '../../render-graph/geometry/read.ts'
 import { meshPool } from '../../render-graph/geometry/pool.ts'
 import { Scene } from 'three/webgpu'
 import { screenPass, setInputs, setOwner, type RenderOwner } from '@automataframework/core/render'
@@ -18,7 +18,7 @@ import type { RenderNode3D } from '../../render-graph/types.ts'
 import { surfaceCache } from '../../render-graph/geometry/surfaces.ts'
 import type { Command3D } from '../scene/scene.ts'
 import { rain3D } from '../scene/rain.ts'
-import { clipTransform } from '../../figure-draw/render/geometry.ts'
+import { batchStencil, stencilMesh, clipTransform } from '../../figure-draw/render/geometry.ts'
 
 export const sources = [vintageScene, vintageDecal, vintageMesh, vintageSplat, vintageRain] as const
 
@@ -50,6 +50,7 @@ export function vintageNodes(
     format: 'rgba8unorm',
     size: { width: screenSize.width, height: screenSize.height },
   })
+  const features = settings.grade?.deband ? ['DEBAND'] : []
   const screen = new Float32Array(36)
   nativeColour.set(owner, async () => {
     const output = owner.renderTexture('native Vintage', { width, height, colour: 'rgba8unorm' })
@@ -59,7 +60,7 @@ export function vintageNodes(
     values[3] = 0
     values.set([width, height], 12)
     try {
-      pass.draw(owner.programs.program(vintageScreen), output.target, {
+      pass.draw(owner.programs.program(vintageScreen, { features }), output.target, {
         picture: targets.get('colour'),
         owners: targets.get('owner'),
         depth: targets.get('depth'),
@@ -77,6 +78,7 @@ export function vintageNodes(
     reads: [],
     writes: ['shadow'],
     update({ draws, camera }) {
+      cache.begin()
       for (const pool of pools) pool.begin()
       const time = settings.time?.() ?? 0
       const lights = lighting3D(settings, camera.target3D, time)
@@ -87,7 +89,7 @@ export function vintageNodes(
       for (const index of [2, 6, 10, 14]) view[index] = (view[index]! + view[index + 1]!) * 0.5
       const projection = clipTransform(view, renderer.coordinateSystem)
       function submit(command: Command3D) {
-        const { geometry, source, inputs, id } = cache.bind(command)
+        const { geometry, source, inputs, id, features: surfaceFeatures = [] } = cache.bind(command)
         const draw = command.data.slice()
         draw.set(clipTransform(draw, renderer.coordinateSystem))
         const bindings: Record<string, import('@automataframework/core/render').InputValue> = {
@@ -97,15 +99,23 @@ export function vintageNodes(
           environment: grid,
           shadow: targets.get('shadow'),
         }
-        const program = owner.programs.program(source, {}, command.blend ? { blend: 'over' } : {})
+        const stencil = command.batch && batchStencil.get(command.batch)
+        const program = owner.programs.program(
+          source,
+          { features: surfaceFeatures },
+          { ...(command.blend && { blend: 'over' }), ...(stencil && { stencil }) },
+        )
         const mesh = (command.blend ? transparent : opaque).add(geometry, program.material)
+        stencilMesh(mesh, stencil)
         setOwner(mesh, id)
         const valuesForDraw = Object.fromEntries(program.inputs.map(({ name }) => [name, bindings[name]!]))
         setInputs(mesh, valuesForDraw)
         if (!command.blend && source.features.includes('DEPTH_ONLY')) {
-          const depth = owner.programs.program(source, { features: ['DEPTH_ONLY'] })
+          const depth = owner.programs.program(source, {
+            features: ['DEPTH_ONLY', ...surfaceFeatures.filter((feature) => feature === 'INSTANCES')],
+          })
           const caster = shadows.add(geometry, depth.material)
-          // Let Three group opaque shadow draws by material, as before pooling.
+          // Shadow casters keep the depth sort used by the recorded Vintage pass.
           caster.renderOrder = 0
           const values = draw.slice()
           values.set(projection)
@@ -162,7 +172,7 @@ export function vintageNodes(
     screenNode({
       name: 'screen',
       source: vintageScreen,
-      choice: { features: settings.hybridScreen ? ['HYBRID'] : [] },
+      choice: { features: settings.hybridScreen ? ['HYBRID', ...features] : features },
       output: 'screen',
       inputs: {
         picture: 'colour',

@@ -20,7 +20,7 @@ export type FigureDraw3D = {
 
 export function frameDraws3D(own: SimulationHost, frame: DrawList3D, camera: Shot3D): FrameDraws3D {
   const figures: FigureDraw3D[] = []
-  for (const group of [frame.solid, ...frame.faded]) {
+  for (const group of [frame.solid, ...frame.faded, { draws: frame.raw ?? [] }]) {
     for (const batch of group.draws) {
       if (!isFigureBatch3D(batch)) continue
       const { figure, layer, layerMask, tag, regionBuffer: regions } = batch

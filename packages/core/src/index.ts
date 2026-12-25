@@ -1,3 +1,6 @@
+export type Shading = 'lit' | 'unlit' | 'raw'
+export { stencilTest } from './pipelines/schema.ts'
+export type { GlobalUniformType, StencilTest } from './pipelines/types.ts'
 export {
   editorOverlay,
   editorPanes,

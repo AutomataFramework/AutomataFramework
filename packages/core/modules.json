@@ -39,6 +39,7 @@
   "render/failures",
   "render/pictures",
   "render/shaders",
+  "render/state",
   "render/programs",
   "render/owner",
   "render/filters"

@@ -6,6 +6,7 @@ const share = number.min(0).max(1)
 const signed = number.min(-1).max(1)
 const control = (label: string, range = signed) => field(range.optional(), { label, unitless: 'Grade control' })
 export const gradeSchema = z.strictObject({
+  deband: field(z.boolean().optional(), { label: 'Deband' }),
   exposure: control('Exposure', number),
   brilliance: control('Brilliance'),
   contrast: control('Contrast'),
@@ -23,4 +24,4 @@ export const gradeSchema = z.strictObject({
   vignette: control('Vignette', share),
   grain: control('Grain', share),
   sharpness: control('Sharpness', share),
-} satisfies Record<GradeControl, z.ZodType>)
+} satisfies Record<GradeControl | 'deband', z.ZodType>)

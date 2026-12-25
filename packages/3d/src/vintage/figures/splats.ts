@@ -33,7 +33,7 @@ export function figures3D(settings: VintageSettings3D) {
       batch,
       vertices: geometry.vertices,
       data,
-      image: settings.modelTextures?.[data[35]!] ?? geometry.texture,
+      image: batch.picture ?? settings.modelTextures?.[data[35]!] ?? geometry.texture,
       cloth,
       blend: !settings.ditherFades && opacity < 1,
     }

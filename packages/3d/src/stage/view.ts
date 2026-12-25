@@ -1,7 +1,8 @@
+import { prepareMaterials } from '../material-draw/instances.ts'
 import { qualityPresets3D } from '../appearance/passes.ts'
 import { passNotes3D } from '../look/notes.ts'
 import { screenFilters } from '../filters/nodes.ts'
-import { nativeColour, nativeScreen, readPhysical } from '../render-graph/read.ts'
+import { nativeColour, nativeScreen, readPhysical } from '../render-graph/geometry/read.ts'
 import { afterSolid } from '../render-graph/scene.ts'
 import { fadedObjects } from '../render-graph/fade.ts'
 import { unpackOwner, unpackDepth, type RenderOwner } from '@automataframework/core/render'
@@ -25,6 +26,7 @@ export function graphView(
   const tail: RenderNode3D[] = []
   let fade: ReturnType<typeof fadedObjects> | undefined
   let graph: ReturnType<typeof buildGraph> | undefined
+  let materialStencil = false
   let key = ''
   let sceneKey = ''
   let releaseScene: (() => void) | undefined
@@ -80,8 +82,8 @@ export function graphView(
     const width = Math.max(1, Math.round(across * scale)),
       height = Math.max(1, Math.round(down * scale))
     const enabled = settings.filters.filter((entry) => entry.on && entry.name !== 'grade')
-    const scene = JSON.stringify([look.name, passes, settings.hybridScreen, state?.revision?.()])
-    const next = [tail.length, width, height, across, down, scene, JSON.stringify(enabled)].join('/')
+    const scene = JSON.stringify([look.name, passes, settings.hybridScreen, selection.deband(), state?.revision?.()])
+    const next = [materialStencil, tail.length, width, height, across, down, scene, JSON.stringify(enabled)].join('/')
     if (next === key && graph) return
     close(sceneKey === scene)
     sceneKey = scene
@@ -97,7 +99,7 @@ export function graphView(
     output = effects.output
     const passesInOrder = [...nodes, ...effects.nodes]
     const last = tail.map((node) => ({ ...node, after: [...passesInOrder, ...extra].map((pass) => pass.name) }))
-    graph = buildGraph(owner, [...passesInOrder, ...last], extra, now)
+    graph = buildGraph(owner, [...passesInOrder, ...last], extra, now, materialStencil)
     material = new NodeMaterial()
     picture = texture(targets.get(output).texture)
     material.fragmentNode = picture
@@ -108,7 +110,7 @@ export function graphView(
       width,
       height,
       colour: look.lighting === 'physical' && passes.hdr ? 'rgba16float' : 'rgba8unorm',
-      depth: 'depth24plus',
+      depth: graph.stencil ? 'depth24plus-stencil8' : 'depth24plus',
       owner: 'rgba8unorm',
       read,
       drawFaded(objects) {
@@ -170,37 +172,43 @@ export function graphView(
       hooks: FrameHooks3D,
       projection?: import('@automataframework/core').Projection,
     ) {
-      resize(renderer.domElement.width, renderer.domElement.height)
-      const frame: FrameView3D = {
-        width: targets.width,
-        height: targets.height,
-        milliseconds: now(),
-        tick: frames++,
-        tickProgress: 0,
-        photo: false,
-        fading: !!draws.faded.length,
-        draws,
-        quality: level,
-        camera: {
-          ...shot,
-          near: shot.near ?? 0.1,
-          far: shot.far ?? 400,
-          projection: projection ?? { type: 'perspective', fieldOfView: shot.fieldOfView ?? 50 },
-        },
+      const materials = prepareMaterials(owner, draws)
+      materialStencil = !!materials?.stencil
+      try {
+        resize(renderer.domElement.width, renderer.domElement.height)
+        const frame: FrameView3D = {
+          width: targets.width,
+          height: targets.height,
+          milliseconds: now(),
+          tick: frames++,
+          tickProgress: 0,
+          photo: false,
+          fading: !!draws.faded.length,
+          draws,
+          quality: level,
+          camera: {
+            ...shot,
+            near: shot.near ?? 0.1,
+            far: shot.far ?? 400,
+            projection: projection ?? { type: 'perspective', fieldOfView: shot.fieldOfView ?? 50 },
+          },
+        }
+        if (!secondary) selection.state()?.observe?.(frame)
+        draws.faded.sort((a, b) => b.distance - a.distance || a.owner - b.owner)
+        if (first) {
+          targets.forget()
+          first = false
+        }
+        afterSolid.set(frame, () => hooks.postSolid(frameTargets, draws))
+        graph!.run(frame)
+        hooks.beforePresent(frameTargets)
+        renderer.setRenderTarget(null)
+        picture.value = targets.get(output).texture
+        quad.render(renderer)
+        if (!secondary) selection.state()?.end?.()
+      } finally {
+        materials?.release()
       }
-      if (!secondary) selection.state()?.observe?.(frame)
-      draws.faded.sort((a, b) => b.distance - a.distance || a.owner - b.owner)
-      if (first) {
-        targets.forget()
-        first = false
-      }
-      afterSolid.set(frame, () => hooks.postSolid(frameTargets, draws))
-      graph!.run(frame)
-      hooks.beforePresent(frameTargets)
-      renderer.setRenderTarget(null)
-      picture.value = targets.get(output).texture
-      quad.render(renderer)
-      if (!secondary) selection.state()?.end?.()
     },
   }
 }

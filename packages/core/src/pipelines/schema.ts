@@ -17,7 +17,22 @@ const choice = z.object({
     .optional(),
 })
 
+const stencilChange = z.enum(['keep', 'zero', 'replace', 'invert', 'increment', 'decrement'])
+const stencilByte = z.int().min(0).max(255)
+export const stencilTest = z.strictObject({
+  reference: field(stencilByte, { label: 'Reference', unitless: 'Stencil byte' }),
+  compare: field(
+    z.enum(['always', 'never', 'equal', 'notEqual', 'less', 'lessEqual', 'greater', 'greaterEqual']).optional(),
+    { label: 'Comparison' },
+  ),
+  pass: field(stencilChange.optional(), { label: 'On pass' }),
+  fail: field(stencilChange.optional(), { label: 'On failure' }),
+  depthFail: field(stencilChange.optional(), { label: 'On depth failure' }),
+  readMask: field(stencilByte.optional(), { label: 'Read mask', unitless: 'Stencil bits' }),
+  writeMask: field(stencilByte.optional(), { label: 'Write mask', unitless: 'Stencil bits' }),
+})
 const state = z.object({
+  stencil: stencilTest.omit({ reference: true }).optional(),
   blend: field(z.enum(['none', 'over', 'premultiplied', 'add']).optional(), { label: 'Blend' }),
   cull: field(z.enum(['none', 'back', 'front']).optional(), { label: 'Hidden side' }),
   depth: z
@@ -37,7 +52,7 @@ const target = z.enum([
   'depth32float',
   'depth24plus-stencil8',
 ])
-const geometry = z.enum(['screen', 'sprite2D', 'card', 'mesh', 'skinned', 'splat', 'skinnedSplat'])
+const geometry = z.enum(['screen', 'sprite2D', 'card', 'mesh', 'skinned', 'splat', 'skinnedSplat', 'instances'])
 const entry = z.object({
   id: field(z.string().min(1), { label: 'Pipeline key' }),
   source: field(z.string().min(1), { label: 'Shader' }),

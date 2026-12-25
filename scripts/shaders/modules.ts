@@ -111,7 +111,14 @@ const modules: Record<string, Module> = {
 
 /** Every set of features, from none to all. */
 const choices = (features: readonly string[]) =>
-  Array.from({ length: 2 ** features.length }, (_, mask) => features.filter((_feature, bit) => (mask >> bit) & 1))
+  Array.from({ length: 2 ** features.length }, (_, mask) =>
+    features.filter((_feature, bit) => (mask >> bit) & 1),
+  ).filter((set) => {
+    if (set.includes('RAW') && (set.includes('FADED') || set.includes('UNLIT'))) return false
+    if (set.includes('DEPTH_ONLY') && set.includes('UNLIT')) return false
+    if (set.includes('INSTANCES') && set.some((name) => ['SKINNED', 'CLOTH', 'FADED'].includes(name))) return false
+    return true
+  })
 
 async function digest(text: string) {
   const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))
@@ -156,7 +163,12 @@ export async function buildModules(api: 'webgpu' | 'webgl2') {
             choice: { features, parameters },
             ...(state && { state }),
             targets: typeof targets === 'function' ? targets(features) : targets,
-            geometry: geometry(features),
+            geometry: features.includes('INSTANCES') ? 'instances' : geometry(features),
+            ...(features.includes('RAW') &&
+              source !== litSurface && {
+                targets: ['rgba8unorm'] as const,
+                state: { blend: 'premultiplied' as const, depth: { test: false, write: false } },
+              }),
           })
           // oxlint-disable-next-line no-await-in-loop -- the manager builds one entry at a time
           await programs.build(entry)

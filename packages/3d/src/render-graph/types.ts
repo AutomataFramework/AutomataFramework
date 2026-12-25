@@ -17,6 +17,7 @@ export type FrameView3D = FrameView & {
 }
 /** One step of a 3D frame. In `3d`. */
 export type RenderNode3D = {
+  readonly stencil?: import('../materials/material.ts').StencilState3D
   readonly name: string
   readonly reads: readonly string[]
   readonly writes: readonly string[]

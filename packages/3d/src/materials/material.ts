@@ -1,4 +1,4 @@
-import { envelope, field, kind, type Json } from '@automataframework/core'
+import { stencilTest, type StencilTest, envelope, field, kind, type Json } from '@automataframework/core'
 import { surfaceMaterials3D } from './stock.ts'
 import { z } from 'zod'
 import { channels, checkSwatch, colourFields, hex, id, linear, type LinearColour3D } from './colour.ts'
@@ -29,7 +29,27 @@ const physicalSchema = z.strictObject({
 })
 const image = (label: string) => field(z.string().min(1).optional(), { label, control: 'asset', reference: 'image' })
 const repeat = z.number().positive()
+const shading = field(z.enum(['lit', 'unlit', 'raw']).optional(), { label: 'Shading' })
+export const materialComponent = z.strictObject({
+  material: field(id, { label: 'Material' }),
+  shading,
+  instanceUniforms: z
+    .record(
+      z.string(),
+      field(z.union([z.number(), z.array(z.number())]), {
+        label: 'Instance value',
+        unitless: 'Defined by the shader',
+      }),
+    )
+    .optional(),
+})
+export type StencilState3D = StencilTest & { readonly order?: number | undefined }
+const stencil = stencilTest.extend({
+  order: field(z.number().optional(), { label: 'Draw order', unitless: 'Lower draws first' }),
+})
 const schema = z.strictObject({
+  stencil: stencil.optional(),
+  shading,
   ...envelope('material3D', 1, id),
   ...colourFields,
   roughness: field(share, roughness),

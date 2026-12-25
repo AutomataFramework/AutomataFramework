@@ -1,7 +1,7 @@
 import { attachment } from '../../geometry/attachment.ts'
 import { plainCard } from '../../shaders/plain/card.ts'
 import { plainScene } from '../../shaders/plain/scene.ts'
-import { type Camera, Color, Mesh, OrthographicCamera, Scene } from 'three/webgpu'
+import { type Camera, Color, OrthographicCamera, Scene } from 'three/webgpu'
 import { clamp } from '@automataframework/core'
 import {
   setInputs,
@@ -15,7 +15,7 @@ import type { Batch3D } from '../../geometry/batches.ts'
 import { poseUniforms } from './poses.ts'
 import { plainMesh } from '../../shaders/plain/mesh.ts'
 import { plainSplat } from '../../shaders/plain/splat.ts'
-import { geometryFor, clipTransform } from './geometry.ts'
+import { nextMesh, batchStencil, stencilMesh, geometryFor, clipTransform } from './geometry.ts'
 import type { ClothBinding3D } from './shared.ts'
 
 const identity = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0])
@@ -49,13 +49,14 @@ function bindings(owner: RenderOwner, colour: GpuTexture, look?: FigureLook, ble
     pixels: Uint8Array<ArrayBuffer> | Float32Array<ArrayBuffer>,
     across: number,
     sampler?: Batch3D['geometry']['texture'],
+    nearest = false,
   ) {
     const bytes = pixels instanceof Uint8Array
     const result = owner.texture(name, {
       width: across,
       height: pixels.length / (4 * across),
       format: bytes ? 'rgba8unorm' : 'rgba32float',
-      filter: bytes ? 'linear' : 'nearest',
+      filter: bytes && !nearest ? 'linear' : 'nearest',
       ...(bytes && {
         wrapS: sampler?.wrapS === 33071 ? 'clamp' : 'repeat',
         wrapT: sampler?.wrapT === 33071 ? 'clamp' : 'repeat',
@@ -75,6 +76,10 @@ function bindings(owner: RenderOwner, colour: GpuTexture, look?: FigureLook, ble
   function bind(batch: Draw, splat: boolean) {
     const { geometry, uniforms, joints, cloth } = batch
     const features: string[] = []
+    const raw = batch.shading === 'raw'
+    if (batch.instances) features.push('INSTANCES')
+    if (batch.shading === 'unlit') features.push('UNLIT')
+    if (raw) features.push('RAW')
     const transform = clipTransform(uniforms, owner.renderer.coordinateSystem)
     if (geometry.program?.pass === 'scene') {
       const open = !!uniforms[23]
@@ -100,8 +105,14 @@ function bindings(owner: RenderOwner, colour: GpuTexture, look?: FigureLook, ble
         }
     if (splat && !look) inputs.pixel = [1.5 / width, 1.5 / height]
     if (!splat) {
-      const { texture } = geometry
-      inputs.picture = picture('pigment', texture?.bytes ?? new Uint8Array(4).fill(255), texture?.width ?? 1, texture)
+      const texture = batch.picture ?? geometry.texture
+      inputs.picture = picture(
+        'pigment',
+        texture?.bytes ?? new Uint8Array(4).fill(255),
+        texture?.width ?? 1,
+        texture,
+        raw,
+      )
     }
     if (joints || look) {
       if (!look) features.push('SKINNED')
@@ -113,12 +124,27 @@ function bindings(owner: RenderOwner, colour: GpuTexture, look?: FigureLook, ble
       inputs.cloth = records('cloth', cloth?.attributes ?? new Float32Array(points * 8))
       inputs.offsets = records('offsets', cloth?.offsets ?? new Float32Array(4))
     }
-    const source = geometry.cutout ? plainCard : splat ? (look?.splat ?? plainSplat) : (look?.mesh ?? plainMesh)
-    if (sceneDepth && source.features.includes('FADED')) {
+    const source =
+      geometry.cutout && !raw && batch.shading !== 'unlit'
+        ? plainCard
+        : splat
+          ? (look?.splat ?? plainSplat)
+          : (look?.mesh ?? plainMesh)
+    if (raw && sceneDepth) {
+      inputs.worldDepth = sceneDepth
+      inputs.opacity = batch.opacity ?? 1
+    } else if (sceneDepth && source.features.includes('FADED')) {
       features.push('FADED')
       inputs.sceneDepth = sceneDepth
     }
-    const program = owner.programs.program(source, { features }, blend ? { blend: 'over' } : {})
+    const stencil = batchStencil.get(batch)
+    const program = owner.programs.program(
+      source,
+      { features },
+      raw
+        ? { blend: 'premultiplied', depth: { test: false, write: false } }
+        : { ...(blend && { blend: 'over' }), ...(stencil && { stencil }) },
+    )
     return {
       material: program.material,
       inputs: Object.fromEntries(program.inputs.map(({ name }) => [name, inputs[name]!])),
@@ -158,28 +184,30 @@ export function renderBatches(
   colour: GpuTexture,
   frame: { draws: readonly Draw[]; look?: FigureLook; blend?: boolean; sceneDepth?: GpuTexture },
   camera: Camera,
+  scene = new Scene(),
+  prepare?: (scene: Scene) => void,
 ) {
-  const scene = new Scene()
-  const prepared = [false, true].map(() => new Map<Batch3D['geometry'], ReturnType<typeof geometryFor>>())
+  scene.clear()
+  const prepared = [false, true].map(() => new Map<object, ReturnType<typeof geometryFor>>())
   const { bind, destroy } = bindings(owner, colour, frame.look, frame.blend, frame.sceneDepth)
   try {
     for (const batch of frame.draws) {
       const splat = batch.geometry.program?.pass === 'splat'
       const skinned = !!(frame.look || batch.joints)
       const cache = prepared[Number(skinned)]!
-      let geometry = batch.geometry.live ? liveMesh(batch, splat, skinned) : cache.get(batch.geometry)
+      const key = batch.instances ?? batch.geometry
+      let geometry = batch.geometry.live ? liveMesh(batch, splat, skinned) : cache.get(key)
       if (!geometry) {
-        geometry = geometryFor(batch.geometry, splat, skinned)
-        cache.set(batch.geometry, geometry)
+        geometry = geometryFor(batch.geometry, splat, skinned, batch.instances)
+        cache.set(key, geometry)
       }
       const { material, inputs } = bind(batch, splat)
-      const mesh = new Mesh(geometry, material)
-      mesh.frustumCulled = false
-      mesh.renderOrder = scene.children.length
-      setOwner(mesh, batch.uniforms[35]!)
+      const mesh = nextMesh(scene, geometry, material)
+      stencilMesh(mesh, batchStencil.get(batch))
+      if (batch.shading !== 'raw') setOwner(mesh, batch.uniforms[35]!)
       setInputs(mesh, inputs)
-      scene.add(mesh)
     }
+    prepare?.(scene)
     owner.renderer.render(scene, camera)
   } finally {
     for (const mesh of scene.children) mesh.dispatchEvent({ type: 'dispose' })

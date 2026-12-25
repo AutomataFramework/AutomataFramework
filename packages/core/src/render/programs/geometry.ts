@@ -29,6 +29,15 @@ const kinds: Record<GeometryKind, { vertex: readonly Attribute[]; instance?: rea
   },
   card: { vertex: [place, ['coordinates', 2]] },
   mesh: { vertex: surface },
+  instances: {
+    vertex: surface,
+    instance: [
+      ['columnX', 4],
+      ['columnY', 4],
+      ['columnZ', 4],
+      ['pigment', 4],
+    ],
+  },
   skinned: { vertex: [...surface, ...skin] },
   splat: { vertex: [place], instance: splat },
   skinnedSplat: { vertex: [place], instance: [...splat, ...skin] },
@@ -50,7 +59,7 @@ function attribute([name, itemSize]: Attribute, count: number, values: readonly 
 export function programGeometry(kind: GeometryKind, numbers: Readonly<Record<string, readonly number[]>> = {}) {
   const { vertex, instance } = kinds[kind]
   const geometry = instance ? new InstancedBufferGeometry() : new BufferGeometry()
-  const positions = numbers.position ?? (instance ? quad : cover)
+  const positions = numbers.position ?? (instance && kind !== 'instances' ? quad : cover)
   const vertices = positions.length / 3
   // Tells the program manager which kind a draw used.
   geometry.name = kind
@@ -59,12 +68,15 @@ export function programGeometry(kind: GeometryKind, numbers: Readonly<Record<str
     geometry.setAttribute(name, new BufferAttribute(list, itemSize))
   }
   if (instance) {
-    const count = Math.max(1, (numbers.centre?.length ?? 0) / 3)
+    const count = Math.max(
+      1,
+      kind === 'instances' ? (numbers.pigment?.length ?? 0) / 4 : (numbers.centre?.length ?? 0) / 3,
+    )
     for (const entry of instance) {
       const { name, list, itemSize } = attribute(entry, count, numbers[entry[0]] ?? [])
       geometry.setAttribute(name, new InstancedBufferAttribute(list, itemSize))
     }
-    geometry.setIndex([0, 1, 2, 2, 1, 3])
+    if (kind !== 'instances') geometry.setIndex([0, 1, 2, 2, 1, 3])
     ;(geometry as InstancedBufferGeometry).instanceCount = count
   }
   return geometry

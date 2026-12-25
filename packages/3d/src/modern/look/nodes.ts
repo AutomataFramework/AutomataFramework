@@ -1,14 +1,13 @@
 import { modernMesh } from '../../shaders/modern/figures/figure.ts'
 import { modernSplat } from '../../shaders/modern/figures/splat.ts'
 import { modernScene, modernPond } from '../../shaders/modern/forward/scene.ts'
-import { meshPool } from '../../render-graph/geometry/pool.ts'
 import { Scene } from 'three/webgpu'
 import { setInputs, type RenderOwner } from '@automataframework/core/render'
 import { surfaceCache, type Surface } from '../../render-graph/geometry/surfaces.ts'
 import { modernNodes } from '../../render-graph/modern/nodes.ts'
 import type { BuiltScene3D, PassSettings3D } from '../../index.ts'
 import type { ModernSettings3D } from '../materials/settings.ts'
-import { stencilMesh, clipTransform } from '../../figure-draw/render/geometry.ts'
+import { meshPool, stencilMesh, clipTransform } from '../../figure-draw/render/geometry.ts'
 import { figures3D } from '../figures/splats.ts'
 import { cameraFrame3D } from '../post/frame.ts'
 import { lights3D } from '../lights/lights.ts'
@@ -72,6 +71,19 @@ export function physicalNodes(
   let previous: Float32Array | undefined
   const film = new Float32Array(64)
   const shadowViews = Array.from({ length: shadowCascades + lighting.slots.length * 6 }, () => new Float32Array(16))
+  function bind(command: Command3D) {
+    const surface = cache.bind(command)
+    const { inputs } = surface
+    Object.assign(inputs, {
+      sky,
+      atlas: cache.picture(command.atlas),
+      bumps: cache.picture(command.normal ?? flatNormal),
+      grid: cache.picture(),
+      previousAO: cache.picture(),
+    })
+    return surface
+  }
+  const built: Surface[] = []
   const surfaces: Surface[] = []
   const transparent = new Scene()
   const pool = meshPool(transparent)
@@ -128,22 +140,16 @@ export function physicalNodes(
     cache.begin()
     pool.begin()
     surfaces.length = 0
-    function submit(command: Command3D) {
+    const transform = clipTransform(projection, owner.renderer.coordinateSystem)
+    function submit(command: Command3D, prepared?: Surface) {
       const { data } = command
-      data.set(clipTransform(projection, owner.renderer.coordinateSystem))
+      data.set(transform)
       if (command.atlas && data[24]) updatePond3D(data, film)
       data.set([eye.x, eye.y, eye.z], 36)
       data.set(previous ?? draws.projection, 96)
       if (command.rows && hdr) command.prior = remember(data, command.rows)
-      const surface = cache.bind(command)
+      const surface = prepared ?? bind(command)
       const { inputs, geometry, source } = surface
-      Object.assign(inputs, {
-        sky,
-        atlas: cache.picture(command.atlas),
-        bumps: cache.picture(command.normal ?? flatNormal),
-        grid: cache.picture(),
-        previousAO: cache.picture(),
-      })
       if (!command.blend) {
         surfaces.push(surface)
         return
@@ -168,7 +174,7 @@ export function physicalNodes(
       setInputs(mesh, Object.fromEntries(program.inputs.map(({ name }) => [name, bindings[name]!])))
     }
     scene?.meshes.forEach(({ owner: id }, i) => (meshes[i]!.data[39] = scene.opacity?.(id) ?? 1))
-    for (const mesh of meshes) submit(mesh)
+    for (const [index, mesh] of meshes.entries()) submit(mesh, (built[index] ??= bind(mesh)))
     for (const batch of draws.solid.draws) submit(figure(batch, draws, width, height))
     for (const group of draws.faded)
       for (const batch of group.draws) submit(figure(batch, draws, width, height, group.weight))

@@ -175,7 +175,7 @@ export async function boxes(api: Api) {
   const masked = owner.targets.get('depth').description.format
   const again = await capture('plain')
   const depth = owner.targets.get('depth').description.format
-  return {
+  const result = {
     api: owner.gpu.api,
     centres,
     draws: trace.draws,
@@ -194,6 +194,8 @@ export async function boxes(api: Api) {
     fields: look.material({ ...clay, repeat: [1, 1], id: 'boxes', shader: 'paint' }, owner).instanceUniforms,
     noise: await deband(owner),
   }
+  stage.release()
+  return { ...result, released: stage.gpuBytes3D() }
 }
 
 function square(name: string, size: number, colour: number, stencil?: RenderNode3D['stencil']): RenderNode3D {

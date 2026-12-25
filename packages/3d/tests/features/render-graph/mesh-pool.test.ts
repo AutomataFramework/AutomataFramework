@@ -1,7 +1,6 @@
 import { expect, test } from 'bun:test'
 import { BufferGeometry, MeshBasicMaterial, Scene } from 'three/webgpu'
-import { nextMesh, stencilMesh, stencilOrder } from '../../../src/figure-draw/render/geometry.ts'
-import { meshPool } from '../../../src/render-graph/geometry/pool.ts'
+import { meshPool, stencilMesh, stencilOrder } from '../../../src/figure-draw/render/geometry.ts'
 
 test('shared draws keep distinct slots, follow submission order and release only retired meshes', () => {
   const scene = new Scene()
@@ -41,19 +40,18 @@ test('a reused draw drops the previous stencil order and reference callback', ()
   const geometry = new BufferGeometry()
   const material = new MeshBasicMaterial()
   const pool = meshPool(scene)
-  for (const submit of [pool.add, () => nextMesh(scene, geometry, material)]) {
-    pool.begin()
-    const masked = submit(geometry, material)
-    const original = masked.onBeforeRender
-    stencilMesh(masked, { reference: 9, order: 2 })
-    expect(stencilOrder.get(masked)).toBe(2)
-    expect(masked.onBeforeRender).not.toBe(original)
-    pool.begin()
-    const plain = submit(geometry, material)
-    expect(plain).toBe(masked)
-    stencilMesh(plain)
-    expect(stencilOrder.get(plain)).toBeUndefined()
-    expect(plain.onBeforeRender).toBe(original)
-  }
+
+  pool.begin()
+  const masked = pool.add(geometry, material)
+  const original = masked.onBeforeRender
+  stencilMesh(masked, { reference: 9, order: 2 })
+  expect(stencilOrder.get(masked)).toBe(2)
+  expect(masked.onBeforeRender).not.toBe(original)
+  pool.begin()
+  const plain = pool.add(geometry, material)
+  expect(plain).toBe(masked)
+  stencilMesh(plain)
+  expect(stencilOrder.get(plain)).toBeUndefined()
+  expect(plain.onBeforeRender).toBe(original)
   pool.destroy()
 })

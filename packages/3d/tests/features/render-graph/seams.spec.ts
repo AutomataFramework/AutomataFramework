@@ -43,7 +43,10 @@ for (const api of ['webgpu', 'webgl2'] as const)
     expect(result.masked).toBe('depth24plus-stencil8')
     expect(result.window).toEqual([1, 0])
     expect(result.depth).toBe('depth24plus')
-    expect(result.bytes).toEqual({ textures: 100 * 100 * 4 * 4, buffers: 0 })
+    const targets = 100 * 100 * 4 * 4
+    const whitePixel = 4
+    expect(result.bytes).toEqual({ textures: targets + whitePixel, buffers: 0 })
+    expect(result.released).toBe(0)
     expect(result.same).toBe(true)
     expect(result.programs).toBeGreaterThan(0)
     expect(result.noise).toEqual({ repeat: true, levels: [128, 129] })

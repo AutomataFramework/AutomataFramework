@@ -3,7 +3,6 @@ import { vintageMesh } from '../../shaders/vintage/figures/figure.ts'
 import { vintageSplat } from '../../shaders/vintage/figures/splat.ts'
 import { vintageRain } from '../../shaders/vintage/scene/rain.ts'
 import { nativeColour, nativeScreen } from '../../render-graph/geometry/read.ts'
-import { meshPool } from '../../render-graph/geometry/pool.ts'
 import { Scene } from 'three/webgpu'
 import { screenPass, setInputs, setOwner, type RenderOwner } from '@automataframework/core/render'
 import { environment3D } from '../settings/grid.ts'
@@ -18,7 +17,7 @@ import type { RenderNode3D } from '../../render-graph/types.ts'
 import { surfaceCache } from '../../render-graph/geometry/surfaces.ts'
 import type { Command3D } from '../scene/scene.ts'
 import { rain3D } from '../scene/rain.ts'
-import { batchStencil, stencilMesh, clipTransform } from '../../figure-draw/render/geometry.ts'
+import { meshPool, batchStencil, stencilMesh, clipTransform } from '../../figure-draw/render/geometry.ts'
 
 export const sources = [vintageScene, vintageDecal, vintageMesh, vintageSplat, vintageRain] as const
 

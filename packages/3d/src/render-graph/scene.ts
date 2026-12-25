@@ -1,15 +1,21 @@
 import { finishSolids } from '../material-draw/instances.ts'
 import { withStencil } from './order/stencil.ts'
 import { attachment } from '../geometry/attachment.ts'
-import { Color, Vector4, Scene, type Camera, type RenderTarget } from 'three/webgpu'
+import { Color, Vector4, type Scene, type Camera, type RenderTarget } from 'three/webgpu'
 import { texture } from 'three/tsl'
 import type { RenderOwner } from '@automataframework/core/render'
-import { renderBatches } from '../figure-draw/render/pass.ts'
+import { batchPass } from '../figure-draw/render/pass.ts'
 import { viewCamera } from './geometry/camera.ts'
 import type { FrameView3D, ScenePass3D } from './types.ts'
 
 export const afterSolid = attachment<FrameView3D, () => void>()
-function draw(owner: RenderOwner, pass: ScenePass3D, frame: FrameView3D, camera: Camera, scene: Scene) {
+function draw(
+  owner: RenderOwner,
+  pass: ScenePass3D,
+  frame: FrameView3D,
+  camera: Camera,
+  batches: ReturnType<typeof batchPass> | undefined,
+) {
   const prepare =
     pass.draws === 'solid' && pass.outputs?.includes('owner')
       ? (group: Scene) => finishSolids(group, frame.draws)
@@ -25,13 +31,14 @@ function draw(owner: RenderOwner, pass: ScenePass3D, frame: FrameView3D, camera:
     }
     return
   }
+  if (!batches) return
   const colour = pass.into?.texture ?? owner.targets.get(pass.colour ?? 'colour')
   const { solid, faded } = frame.draws
-  if (pass.draws !== 'clear') renderBatches(owner, colour, solid, camera, scene, prepare)
+  if (pass.draws !== 'clear') batches.draw(colour, solid, camera, prepare)
   if (pass.draws && pass.draws !== 'clear') return
   if (pass.draws === 'clear' && owner.renderer.autoClear) owner.renderer.clear()
   owner.renderer.autoClear = false
-  for (const group of faded) renderBatches(owner, colour, { draws: group.draws, blend: true }, camera, scene)
+  for (const group of faded) batches.draw(colour, { draws: group.draws, blend: true }, camera)
 }
 
 export function scenePass(
@@ -65,13 +72,14 @@ export function scenePass(
     }),
   )
   if (initial.depthTexture) pictures[depth] = texture(initial.depthTexture)
-  const scene = new Scene()
+  const batches = pass.scene ? undefined : batchPass(owner)
   const camera = viewCamera()
   const previous = new Color()
   const viewport = new Vector4()
   const background = clear && new Color().fromArray(clear)
   return {
     pictures,
+    destroy: () => batches?.destroy(),
     run(frame: FrameView3D) {
       // Bind the exact owner attachments, including a history pair that may have turned since build.
       const current = target()
@@ -93,10 +101,12 @@ export function scenePass(
         renderer.setRenderTarget(current)
         renderer.autoClear = !!background
         if (background) renderer.setClearColor(background, clear?.[3] ?? 1)
-        if (stencil) withStencil(renderer, stencil, () => draw(owner, pass, frame, view, scene))
-        else draw(owner, pass, frame, view, scene)
+        batches?.begin()
+        if (stencil) withStencil(renderer, stencil, () => draw(owner, pass, frame, view, batches))
+        else draw(owner, pass, frame, view, batches)
         if (pass.draws === 'solid' && outputs.includes('owner')) afterSolid.get(frame)?.()
       } finally {
+        batches?.finish()
         current.viewport.copy(viewport)
         renderer.autoClear = auto
         renderer.setClearColor(previous, alpha)

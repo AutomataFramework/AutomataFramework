@@ -1,21 +1,24 @@
-import { OrthographicCamera, Scene } from 'three/webgpu'
+import { OrthographicCamera } from 'three/webgpu'
 import type { RenderOwner } from '@automataframework/core/render'
-import { renderBatches } from '../figure-draw/render/pass.ts'
+import { batchPass } from '../figure-draw/render/pass.ts'
 import type { FrameView3D } from './types.ts'
 
 export function displayPass(owner: RenderOwner) {
   const { targets, renderer } = owner
   const camera = new OrthographicCamera()
-  const scene = new Scene()
-  return ({ draws }: FrameView3D) => {
+  const batches = batchPass(owner)
+  function run({ draws }: FrameView3D) {
     const screen = targets.get('screen')
     const auto = renderer.autoClear
+    batches.begin()
     try {
       renderer.setRenderTarget(owner.target([screen]))
       renderer.autoClear = false
-      renderBatches(owner, screen, { draws: draws.raw!, sceneDepth: targets.get('depth') }, camera, scene)
+      batches.draw(screen, { draws: draws.raw!, sceneDepth: targets.get('depth') }, camera)
     } finally {
+      batches.finish()
       renderer.autoClear = auto
     }
   }
+  return { run, destroy: batches.destroy }
 }

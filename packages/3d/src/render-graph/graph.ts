@@ -92,6 +92,7 @@ function compile(build: Build, node: RenderNode3D, last: boolean) {
     previous: (name) => picture(build, name, true),
     scene(pass) {
       const scene = scenePass(owner, pass, node.stencil)
+      build.release.push(scene.destroy)
       steps.push(scene.run)
       for (const value of Object.values(scene.pictures)) scenes.add(value)
       return scene.pictures
@@ -248,7 +249,11 @@ export function buildGraph(
             }
             traces.push(run(frame))
             if (index === display && frame.draws.raw?.length) {
-              raw ??= measured(owner, now, { name: 'raw' }, [displayPass(owner)])
+              if (!raw) {
+                const pass = displayPass(owner)
+                build.release.push(pass.destroy)
+                raw = measured(owner, now, { name: 'raw' }, [pass.run])
+              }
               traces.push(raw(frame))
             }
           })

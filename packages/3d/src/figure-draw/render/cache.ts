@@ -1,0 +1,121 @@
+import { clamp } from '@automataframework/core'
+import type { GpuTexture, RenderOwner } from '@automataframework/core/render'
+import type { BufferGeometry } from 'three/webgpu'
+import { keeper3D } from '../../geometry/lifetime.ts'
+import type { Batch3D, TextureSource3D } from '../../geometry/batches.ts'
+import { geometryFor } from './geometry.ts'
+
+const white: TextureSource3D = { width: 1, height: 1, bytes: new Uint8Array(4).fill(255) }
+
+export function batchCache(owner: RenderOwner) {
+  const lifetime = keeper3D(() => {})
+  const rigid = new Map<object, BufferGeometry>()
+  const skins = new Map<object, BufferGeometry>()
+  const instances: BufferGeometry[] = []
+  const linear = new Map<TextureSource3D, GpuTexture>()
+  const point = new Map<TextureSource3D, GpuTexture>()
+  const records = new Map<
+    Float32Array | number,
+    { texture: GpuTexture; pixels: Float32Array<ArrayBuffer>; used: boolean }
+  >()
+  function geometry({ geometry: source, instances: rows }: Batch3D, splat: boolean, skinned: boolean) {
+    if (rows) {
+      const result = geometryFor(source, splat, skinned, rows)
+      instances.push(result)
+      return result
+    }
+    const meshes = skinned ? skins : rigid
+    // A live edit replaces the packed vertices and releases their derived buffers.
+    const key = source.live ? source.vertices : source
+    let found = meshes.get(key)
+    if (!found) {
+      found = geometryFor(source, splat, skinned)
+      meshes.set(key, found)
+      lifetime.keep(
+        found,
+        0,
+        (mesh) => {
+          meshes.delete(key)
+          mesh.dispose()
+        },
+        source.vertices,
+      )
+    }
+    return found
+  }
+  function pigment(source = white, nearest = false) {
+    const pictures = nearest ? point : linear
+    let texture = pictures.get(source)
+    if (!texture) {
+      const { width, height, wrapS, wrapT, bytes } = source
+      texture = owner.texture('pigment', {
+        width,
+        height,
+        format: 'rgba8unorm',
+        filter: nearest ? 'nearest' : 'linear',
+        wrapS: wrapS === 33071 ? 'clamp' : 'repeat',
+        wrapT: wrapT === 33071 ? 'clamp' : 'repeat',
+        use: ['read'],
+      })
+      pictures.set(source, texture)
+      lifetime.keep(
+        texture,
+        0,
+        (picture) => {
+          pictures.delete(source)
+          picture.destroy()
+        },
+        source,
+      )
+      texture.write(bytes)
+    }
+    return texture
+  }
+  function record(name: 'cloth' | 'offsets', data: Float32Array | number) {
+    let held = records.get(data)
+    if (!held) {
+      const length = typeof data === 'number' ? data : data.length
+      const width = clamp(Math.ceil(length / 4), 1, owner.gpu.limits.maxTextureSize)
+      const height = Math.max(1, Math.ceil(length / (width * 4)))
+      const texture = owner.texture(name, { width, height, format: 'rgba32float', filter: 'nearest', use: ['read'] })
+      const pixels = new Float32Array(width * height * 4)
+      held = { texture, pixels, used: true }
+      records.set(data, held)
+      if (typeof data !== 'number') pixels.set(data)
+      texture.write(pixels)
+    } else if (name === 'offsets' && typeof data !== 'number') {
+      const { pixels, texture } = held
+      if (data.some((value, index) => value !== pixels[index])) {
+        pixels.set(data)
+        texture.write(pixels)
+      }
+    }
+    held.used = true
+    return held.texture
+  }
+  function begin() {
+    for (const mesh of instances) mesh.dispose()
+    instances.length = 0
+  }
+  return {
+    begin,
+    geometry,
+    pigment,
+    record,
+    finish() {
+      for (const [data, held] of records) {
+        if (!held.used) {
+          held.texture.destroy()
+          records.delete(data)
+        }
+        held.used = false
+      }
+    },
+    destroy() {
+      begin()
+      lifetime.close()
+      for (const { texture } of records.values()) texture.destroy()
+      records.clear()
+    },
+  }
+}

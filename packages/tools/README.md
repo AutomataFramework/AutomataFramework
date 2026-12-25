@@ -39,6 +39,12 @@ This updates the menu screen, its filename, the flow and the manifest together. 
 again with `--code-reviewed` (`codeReviewed: true` in MCP). It leaves source files alone. If saves hold the id,
 raise the game version and add a step that converts old saves.
 
+Run `npx automata check --write` to record the byte count and SHA-256 digest of each asset.
+After an intentional change at the same path, review the change and run it again to accept the new bytes.
+For a missing path the command searches `public/` for a unique digest match. It updates only the path
+and keeps the settings under the same id. If you also edited the file, `asset-missing` lists the closest
+names. Correct the path yourself before accepting the changed bytes.
+
 After a move or rename by hand, run `npx automata check` to see the affected files without changing them.
 For example, if you move `public/screens/menu.json` to `public/screens/main.json`, keep its id and uid.
 When exactly one unlisted file matches the uid and kind, `npx automata check --write` updates the path in
@@ -138,8 +144,10 @@ Use these commands in a game with the corresponding package installed.
   `automata environment light yard` rebakes light using the profile in the built manifest.
 - Run `automata validate-template <id>` with `@automataframework/characters-3d` installed. It reports the
   [template](../characters-3d/README.md#choose-a-base-figure)'s measured height, face landmarks and triangle
-  count, or identifies the field, joint or binding to fix. `automata check` also checks listed templates.
-- [Check a format 2 outfit](../characters-3d/README.md#author-a-figure) with `automata figure check keeper`.
+  count, or identifies the field, joint or binding to fix. The `layerLeaks` list describes any exposed
+  layers in the test outfit. Findings are advisory. MCP `validate_template` returns the same report.
+  `automata check` also checks listed templates.
+- [Check an outfit](../characters-3d/README.md#author-a-figure) with `automata figure check keeper`.
   Run `automata figure author keeper` to write the mesh and figure, `automata figure pose keeper`
   to sample a walk and wave, and `automata bake keeper-figure` for the splat surface.
 - Run `automata check` after editing `look3D` in the manifest. List each required look package in the

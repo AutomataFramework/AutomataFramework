@@ -254,6 +254,7 @@
 /** @typedef {{}} Onlinetoomanytries3Inputs */
 /** @typedef {{ player: NonNullable<unknown> }} Onlinewaitingfor2Inputs */
 /** @typedef {{}} Onlinewaking1Inputs */
+/** @typedef {{}} Onlinewrongversion2Inputs */
 /** @typedef {{}} Onlineyoulostline3Inputs */
 /** @typedef {{ other: NonNullable<unknown>, input: NonNullable<unknown> }} Onlykey1Inputs */
 /** @typedef {{}} OopsInputs */
@@ -1491,6 +1492,10 @@ export const onlinewaitingfor2 = /** @type {(inputs: Onlinewaitingfor2Inputs) =>
 
 export const onlinewaking1 = /** @type {(inputs: Onlinewaking1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Waking the room server. This can take a few seconds.`)
+};
+
+export const onlinewrongversion2 = /** @type {(inputs: Onlinewrongversion2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`One of the two games needs an update. Update it and try again.`)
 };
 
 export const onlineyoulostline3 = /** @type {(inputs: Onlineyoulostline3Inputs) => LocalizedString} */ () => {

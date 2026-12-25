@@ -133,9 +133,12 @@ function distinct(items: { id: string }[], context: z.RefinementCtx, path: strin
     names.add(item.id)
   }
 }
+const layer = z.int().nonnegative()
+const order = { label: 'Layer', unitless: 'Zero is next to the skin. Higher layers cover lower ones.' }
 const garment = z
   .strictObject({
     id: ownId,
+    layer: field(layer.optional(), order),
     slot: field(id, { label: 'Slot' }),
     worn: field(z.boolean(), { label: 'Worn' }),
     thickness: setting(z.number().positive(), 'Thickness', 'metre'),
@@ -198,20 +201,22 @@ const garment = z
       }
     }
   })
-export const outfit = z
-  .array(garment)
+function checkOutfit(items: z.output<typeof garment>[], context: z.RefinementCtx) {
+  distinct(items, context)
+  const worn = new Set<string>()
+  for (const [index, item] of items.entries())
+    if (item.worn) {
+      if (worn.has(item.slot))
+        context.addIssue({ code: 'custom', path: [index, 'worn'], message: 'Wear only one garment in this slot.' })
+      worn.add(item.slot)
+    }
+}
+export const outfit = z.array(garment).min(1).max(30).superRefine(checkOutfit)
+export const layeredOutfit = z
+  .array(garment.safeExtend({ layer: field(layer, order) }))
   .min(1)
   .max(30)
-  .superRefine((items, context) => {
-    distinct(items, context)
-    const worn = new Set<string>()
-    for (const [index, item] of items.entries())
-      if (item.worn) {
-        if (worn.has(item.slot))
-          context.addIssue({ code: 'custom', path: [index, 'worn'], message: 'Wear only one garment in this slot.' })
-        worn.add(item.slot)
-      }
-  })
+  .superRefine(checkOutfit)
 // Clothes as code may write them, with or without the ids of trims and stations.
 export type Garment3D = z.input<typeof garment>
 export type Panel3D = z.input<typeof panel>

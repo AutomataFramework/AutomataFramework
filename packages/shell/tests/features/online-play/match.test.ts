@@ -4,9 +4,10 @@ import { fileURLToPath } from 'node:url'
 import { createRooms } from '@automataframework/rooms/logic'
 import type { ClientMessage, RoomListener } from '@automataframework/rooms/protocol'
 import { createOnlinePlay } from '../../../src/online/play.ts'
+import { requestLoad, type PrepareLoad } from '@automataframework/core'
 import { game } from './game.ts'
 
-function network() {
+function network(loaders: PrepareLoad[] = []) {
   let time = 0
   let die = 0
   const now = () => time
@@ -22,42 +23,55 @@ function network() {
     const sent: ClientMessage[] = []
     let offlineUntil = 0
     let drop: () => void
-    const play = createOnlinePlay(game, {
-      most: 2,
-      least: 2,
-      now,
-      event: (word, place) => events.push([word, place]),
-      open(listener: RoomListener) {
-        attempts.push(time)
-        let closed = false
-        const connection = relay.connect({
-          send: (message) =>
-            pending.push(() => {
-              if (closed) return
-              listener.receive(message)
-              if (message.type === 'split') expect(play.splitTick).toBe(message.tick)
-              if (play.status) states.push(play.status)
-            }),
-          close: () => listener.closed(),
-        })!
-        function close() {
-          closed = true
-          connection.disconnect()
-        }
-        drop = () => {
-          close()
-          listener.closed()
-        }
-        return {
-          send(message) {
-            sent.push(message)
-            if (now() < offlineUntil) pending.push(drop)
-            else connection.receive(message)
-          },
-          close,
-        }
+    const prepareLoad = loaders.shift()
+    const play = createOnlinePlay(
+      prepareLoad
+        ? {
+            ...game,
+            update(state, inputs, simulation) {
+              if (state.tick === 3) requestLoad(simulation, 'yard')
+              return game.update(state, inputs, simulation)
+            },
+          }
+        : game,
+      {
+        prepareLoad,
+        most: 2,
+        least: 2,
+        now,
+        event: (word, place) => events.push([word, place]),
+        open(listener: RoomListener) {
+          attempts.push(time)
+          let closed = false
+          const connection = relay.connect({
+            send: (message) =>
+              pending.push(() => {
+                if (closed) return
+                listener.receive(message)
+                if (message.type === 'split') expect(play.splitTick).toBe(message.tick)
+                if (play.status) states.push(play.status)
+              }),
+            close: () => listener.closed(),
+          })!
+          function close() {
+            closed = true
+            connection.disconnect()
+          }
+          drop = () => {
+            close()
+            listener.closed()
+          }
+          return {
+            send(message) {
+              sent.push(message)
+              if (now() < offlineUntil) pending.push(drop)
+              else connection.receive(message)
+            },
+            close,
+          }
+        },
       },
-    })
+    )
     return {
       play,
       states,
@@ -185,7 +199,7 @@ test('a five-second outage returns by token, a leave frees the place and a drop-
     expect(a.waitingFor).toBe(1)
     frames(180)
     expect(second.attempts.slice(1).map((at) => at - cut)).toEqual([1003, 3009, 7021])
-    expect(second.sent).toContainEqual({ type: 'join', code, token })
+    expect(second.sent).toContainEqual({ type: 'join', protocol: 2, code, token })
     expect(first.events.at(-1)).toEqual(['onlineBack', 1])
     expect(b.status).toBeUndefined()
     expect(a.state!.players).toHaveLength(2)
@@ -232,8 +246,8 @@ test('the held place expires, leaving one waiting player and a stale token that 
     b.retry()
     flush()
     expect(second.sent.slice(-2)).toEqual([
-      { type: 'join', code, token },
-      { type: 'join', code },
+      { type: 'join', protocol: 2, code, token },
+      { type: 'join', protocol: 2, code },
     ])
     expect(b.lobby).toMatchObject({ code, place: 1, ready: false })
     expect(b.lobby?.token).not.toBe(token)
@@ -314,8 +328,8 @@ test('waking, failure and retry keep the original code and allow cancellation', 
   expect(play.dialog).toBe('onlineNoServer')
   play.retry()
   expect(sent).toEqual([
-    { type: 'join', code: 'ABCD' },
-    { type: 'join', code: 'ABCD' },
+    { type: 'join', protocol: 2, code: 'ABCD' },
+    { type: 'join', protocol: 2, code: 'ABCD' },
   ])
   play.leave()
   expect(play.dialog).toBeUndefined()
@@ -398,5 +412,80 @@ test('waiting names the held place before a lower empty place', () => {
     expect(play.splitTick).toBeUndefined()
   } finally {
     play.leave()
+  }
+})
+
+test('both peers resume at the same portal tick with the same recording after a slow load', async () => {
+  const slow = Promise.withResolvers<void>()
+  const shown: string[] = []
+  const prepare =
+    (disk: Promise<void>): PrepareLoad =>
+    async (id) => {
+      await disk
+      return { activate: () => shown.push(id), release() {} }
+    }
+  const { first, second, a, b, start, frames, advance, flush } = network([
+    prepare(Promise.resolve()),
+    prepare(slow.promise),
+  ])
+  try {
+    start()
+    frames(9, 3)
+    await Promise.resolve()
+    await Promise.resolve()
+    flush()
+    const before = a.play()
+    expect(before?.end.tick).toBe(4)
+    expect(a.state?.tick).toBe(4)
+    expect(b.state?.tick).toBe(4)
+    advance(40000)
+    frames(10)
+    expect(a.play()).toEqual(before)
+    expect(b.play()?.end).toEqual(before?.end)
+    expect(first.sent.concat(second.sent).some((item) => item.type === 'hold' && item.tick === 4)).toBe(true)
+    slow.resolve()
+    await Promise.resolve()
+    await Promise.resolve()
+    flush()
+    frames(40)
+    expect(shown).toEqual(['yard', 'yard'])
+    expect(a.confirmed).toBeGreaterThan(30)
+    expect(a.play()).toEqual(b.play())
+  } finally {
+    a.leave()
+    b.leave()
+  }
+})
+
+const prepareImmediately: PrepareLoad = async () => ({ activate() {}, release() {} })
+
+test('a returning seat learns whether the room resumed while its line was down', async () => {
+  const slow = Promise.withResolvers<void>()
+  const { a, b, second, start, frames, advance, flush } = network([
+    prepareImmediately,
+    async (id) => {
+      await slow.promise
+      return prepareImmediately(id)
+    },
+  ])
+  try {
+    start()
+    frames(6)
+    await Promise.resolve()
+    flush()
+    expect(a.confirmed).toBe(4)
+    second.cut(4000)
+    advance(4000)
+    frames(3)
+    expect(a.confirmed).toBeGreaterThan(4)
+    slow.resolve()
+    await new Promise<void>((resolve) => setImmediate(resolve))
+    flush()
+    frames(50)
+    expect(b.confirmed).toBeGreaterThan(30)
+    expect(b.play()?.end).toEqual(a.play()?.end)
+  } finally {
+    a.leave()
+    b.leave()
   }
 })

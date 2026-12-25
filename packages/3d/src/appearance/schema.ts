@@ -122,11 +122,14 @@ const look = z.strictObject({
 
 const record = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === 'object' && !Array.isArray(value)
+const { modern, vintage, ...grades } = files
+const levels = ['low', 'medium', 'high', 'ultra'] as const
 function fromLegacy(value: unknown) {
   if (!record(value) || ('lighting' in value && 'atmosphere' in value) || !('preset' in value) || !('id' in value))
     return value
   const { mood, filter, grade, lessMotion: _motion, bloom, shadowCascades, resolutionScale, ...rest } = value
-  const { uid: _uid, ...base } = value.preset === 'vintage' ? files.vintage : files.modern
+  const { uid: _uid, ...base }: typeof modern & { passes?: typeof vintage.passes } =
+    value.preset === 'vintage' ? vintage : modern
   const lighting = value.lighting ?? base.lighting
   const atmosphere = mood === undefined ? base.atmosphere : lighting === 'retro' ? 'vintage-' + String(mood) : mood
   const changes: Record<string, unknown> = {}
@@ -134,10 +137,10 @@ function fromLegacy(value: unknown) {
   if (shadowCascades !== undefined && shadowCascades !== 'tier') changes.shadowCascades = shadowCascades
   if (resolutionScale !== undefined) changes.resolutionScale = resolutionScale
   const legacy = Object.keys(changes).length
-    ? { passes: Object.fromEntries(['low', 'medium', 'high', 'ultra'].map((level) => [level, changes])) }
+    ? { passes: Object.fromEntries(levels.map((level) => [level, { ...base.passes?.[level], ...changes }])) }
     : {}
   const selected =
-    typeof filter === 'string' && Object.hasOwn(files, filter) ? files[filter as keyof typeof files] : undefined
+    typeof filter === 'string' && Object.hasOwn(grades, filter) ? grades[filter as keyof typeof grades] : undefined
   const settings = { ...selected?.filters[0]?.settings, ...(record(grade) ? grade : base.filters[0]?.settings) }
   return {
     ...base,

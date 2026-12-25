@@ -37,6 +37,7 @@ for (const name of kinds) {
     const before = { ...rest, id, format: 1 }
     if (name === 'hair3D') delete before.pieces[0].id
     if (name === 'outfit3D') {
+      delete before.garments[0].layer
       delete before.garments[0].trims[0].id
       for (const row of before.garments[0].panels[0].along) delete row.id
     }
@@ -56,6 +57,25 @@ for (const name of kinds) {
     expect(JSON.parse(JSON.stringify(schema))).toMatchSnapshot()
   })
 }
+
+test('outfit layers upgrade in mask order and accept independent nonnegative ranks', () => {
+  const kind = kindOf('outfit3D')
+  const file = fixture('outfit3D')
+  const { layer: _layer, ...first } = file.garments[0]
+  const second = { ...first, id: 'spare', worn: false }
+  const old = { ...file, format: 2, garments: [first, second] }
+  expect(contentValue(kind, old)).toEqual({
+    ...file,
+    garments: [
+      { ...first, layer: 1 },
+      { ...second, layer: 2 },
+    ],
+  })
+  for (const layer of [0, 10000, -1, 1.5, undefined]) {
+    const result = readContent(kind, { ...file, garments: [{ ...first, layer }] })
+    expect(result.ok).toBe(layer === 0 || layer === 10000)
+  }
+})
 
 test('a words control edits plain texts and the words of each variant', () => {
   const schema = registrationOf('messages', coreKinds.messages).shape
@@ -104,7 +124,8 @@ test('listed clothes and hair bake exactly like the inline recipe', () => {
   const root = mkdtempSync(join(tmpdir(), 'wardrobe-'))
   try {
     const inline = defaultAppearance3D(automataBase3D[0].id)
-    const outfit = { format: 2, id: 'coat', kind: 'outfit3D', garments: inline.outfit }
+    const garments = inline.outfit.map(({ layer: _layer, ...garment }) => garment)
+    const outfit = { format: 2, id: 'coat', kind: 'outfit3D', garments }
     const hair = { format: 2, kind: 'hair3D', ...inline.hair }
     const recipe = { ...inline, outfit: outfit.id, hair: hair.id }
     const parts = [outfit, hair, fixture('palette')]

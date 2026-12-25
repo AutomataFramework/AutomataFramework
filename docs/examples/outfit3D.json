@@ -1,11 +1,12 @@
 {
-  "format": 2,
+  "format": 3,
   "id": "signal",
   "uid": "uid://18eb55sjl3mvq",
   "kind": "outfit3D",
   "garments": [
     {
       "id": "signal",
+      "layer": 1,
       "slot": "torso",
       "worn": true,
       "thickness": 0.008,

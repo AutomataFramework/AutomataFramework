@@ -16,6 +16,7 @@
   "cameras",
   "camera-modes",
   "effects",
+  "layer-leaks",
   "bake",
   "bake-write",
   "built-scene",

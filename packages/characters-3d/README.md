@@ -36,6 +36,10 @@ measures the model, checks the rig and skin under the test shirt, then fits that
 In Node, call `await validateTemplate3D(template, bytes)`, then `defaultAppearance3D(template)` and
 `authorFigure3D({ id: template.id, template, bytes }, recipe)`.
 
+The report includes `layerLeaks` for the test outfit. After `authorFigure3D` succeeds,
+`result.value.layerLeaks` describes the [mesh check](../3d/README.md#check-clothing-layers).
+A finding leaves the bake and validation successful.
+
 ## Share an outfit
 
 To share clothes and hair, list an [outfit](../../docs/examples/outfit3D.json) and a
@@ -44,6 +48,11 @@ To share clothes and hair, list an [outfit](../../docs/examples/outfit3D.json) a
 outfit or hairstyle gains stable ids for unnamed trims, panel stations and hair pieces on upgrade.
 `validateAppearance3D(text, file, publicFolder)` reads the listed files and returns an inline recipe
 ready for authoring. The content schema keeps the references for editing and renaming.
+
+Format 3 of `outfit3D` requires a nonnegative whole `layer` on each garment. Zero sits next
+to the skin. Higher numbers cover lower ones. The upgrade numbers garments from 1 in list order,
+including unworn alternatives. Inline garments can omit `layer` and keep that order.
+The layer check uses this rank. Visibility masks and splat sampling still use the original slots.
 
 Colours default to `custom`. Set `"colours": "resurrect64"` to require Resurrect 64. The old `automata`
 name still works. To use your own palette, set `"colours": { "palette": "content/ink.json" }` and list
@@ -255,3 +264,15 @@ for a sideways glance, a wink and uneven brows. The example rigs lack separate f
 
 After authoring, run `automata figure pose keeper` or call `figure_pose` with the appearance id.
 It reports joint positions every 30 ticks during a two-second walk and wave.
+
+## Load a character during play
+
+Pass a JSON file id or path to `loadCharacter3D(assets, id)`. It names three existing files.
+
+```json
+{ "figure": "keeper", "appearance": "keeper-look", "sockets": "keeper-pack" }
+```
+
+The figure names its model and clip sources. The appearance can contain the outfit and hair
+or name separate files. The sockets come from a `prop3D` file. Use the returned rig, bound clips,
+appearance and sockets together. Call `release()` when the character leaves play.

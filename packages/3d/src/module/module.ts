@@ -2,6 +2,8 @@ import { attachTo3D, rig3D } from '../rig/rig.ts'
 import { pose3D, clips3D } from '../rig/pose.ts'
 import {
   contentValue,
+  createAssetServer,
+  loadAssetBundle,
   group,
   rendererShared,
   shaderKind,
@@ -17,12 +19,11 @@ import { camerasKind3D } from '../cameras/settings.ts'
 import { motionKinds3D } from '../figure-content/motion.ts'
 import { figureKinds3D } from '../figure-content/schema.ts'
 import { effectKinds3D } from '../effects/schema.ts'
-import { prefabReferences } from '../prefabs/links.ts'
-import { type Prefab3D, sceneKinds3D, prop3D, blueprint3D, material3D } from '../scene/schema-entry.ts'
+import { builtScene3D } from '../light/built-scene.ts'
+import { sceneFiles3D } from './load.ts'
+import { sceneKinds3D, prop3D, blueprint3D, material3D } from '../scene/schema-entry.ts'
 import { sectorsKinds3D } from '../scene/sectors.ts'
-import { resolveScene3D, type ResolvedScene3D } from '../scene/resolve.ts'
-import { readBuiltScene3D } from '../built-scene/read.ts'
-import { readLightField3D } from '../light/field.ts'
+import type { ResolvedScene3D } from '../scene/resolve.ts'
 import { look3D, atmosphere3D, type LookSettings3D, type Atmosphere3D } from '../look/appearance-settings.ts'
 import { scene3D } from './scene.ts'
 import { sceneSubjects3D } from './subjects.ts'
@@ -77,28 +78,23 @@ async function readAppearance(manifest: Manifest, read: Reader) {
 }
 
 async function readScene(manifest: Manifest, read: Reader, id: string) {
-  const file = manifest.content.find((entry) => entry.id === id && entry.kind === 'scene3D')
-  if (file) {
-    const data = JSON.parse(await (await read(file.path)).text())
-    const scene = contentValue(scene3D, data)
-    const prefabs = new Map<string, Prefab3D>()
-    const pending = prefabReferences(scene)
-    for (const { id: name } of pending) {
-      if (prefabs.has(name)) continue
-      const entry = manifest.content.find((item) => item.id === name && item.kind === 'prefab3D')
-      if (!entry) throw Error('Missing prefab ' + name)
-      // oxlint-disable-next-line no-await-in-loop -- each prefab supplies the next names to read.
-      const prefab = contentValue(sceneKinds3D.prefab3D, JSON.parse(await (await read(entry.path)).text()))
-      prefabs.set(name, prefab)
-      pending.push(...prefabReferences(prefab))
+  const assets = createAssetServer({
+    manifest,
+    read: async (path) => new Uint8Array(await (await read(path)).arrayBuffer()),
+  })
+  try {
+    if (manifest.content.some((entry) => entry.id === id && entry.kind === 'scene3D')) {
+      // The stage loads the renderer's model list once and prepares its GPU resources.
+      const { content } = await loadAssetBundle(assets, id, async (files) => ({
+        content: await sceneFiles3D(files, id),
+      }))
+      return { content }
     }
-    return { content: resolveScene3D(scene, undefined, Object.fromEntries(prefabs)) }
+    const { built, light } = await loadAssetBundle(assets, id, (files) => builtScene3D(files, id))
+    return { built, light }
+  } finally {
+    assets.destroy()
   }
-  const root = 'built/' + id + '/'
-  const bytes = async (name: string) => new Uint8Array(await (await read(root + name)).arrayBuffer())
-  const [lightBytes, shell, anatomy] = await Promise.all([bytes('light.bin'), bytes('shell.glb'), bytes('anatomy.glb')])
-  const light = readLightField3D(lightBytes)
-  return { light, built: readBuiltScene3D(shell, { light, anatomy }) }
 }
 
 type Subjects = ReturnType<typeof sceneSubjects3D>

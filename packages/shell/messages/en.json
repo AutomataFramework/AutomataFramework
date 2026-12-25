@@ -374,6 +374,7 @@
   "onlineLostLine": "{player} lost the line. Their place is kept for a minute.",
   "onlineYouLostLine": "You lost the line. Trying again…",
   "onlineBack": "{player} is back.",
+  "onlineWrongVersion": "One of the two games needs an update. Update it and try again.",
   "onlineCouldNotReturn": "Could not get back in. Your place was given up or the match ended while you were away. Join room {code} again.",
   "onlineSplit": "The players' games no longer match. Putting everyone back together…",
   "onlineTogether": "Everyone is back together.",

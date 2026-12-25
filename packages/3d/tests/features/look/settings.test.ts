@@ -83,6 +83,20 @@ test('format one imports the old mood in its lighting set and writes only change
     expect(() => contentValue(look3D, { ...file, passes: { low: change } })).toThrow()
   }
 })
+test('legacy filters only select grades and pass edits preserve vintage bloom', () => {
+  const file = { format: 1, kind: 'look3D', id: 'custom', preset: 'modern' }
+  expect(contentValue(look3D, { ...file, filter: 'vintage' }).filters[0]!.settings).toEqual({})
+  const vintage = contentValue(look3D, { ...file, preset: 'vintage', resolutionScale: 0.75 })
+  for (const level of Object.values(vintage.passes)) expect(level).toMatchObject({ bloom: 1, resolutionScale: 0.75 })
+})
+test('sunlight and ambient light fade together when one sky has no sun', () => {
+  const { sun, ...sky } = atmospherePresets3D.day!
+  const { ambient: _ambient, ...light } = sun!
+  const day = { ...sky, sun: { ...light, lux: 47500 } }
+  expect(blendAtmosphere3D(day, sky, 0.75).sun).toMatchObject({ lux: 11875, ambient: 0.125 })
+  const dawn = { ...sky, sun: { ...day.sun, ambient: 0.8 } }
+  expect(blendAtmosphere3D(sky, dawn, 0.25).sun).toMatchObject({ lux: 11875, ambient: 0.2 })
+})
 test('weather mixes the air before a look overrides or disables its grade', () => {
   const a = atmospherePresets3D.day!,
     b = atmospherePresets3D.dusk!

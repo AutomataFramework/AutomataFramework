@@ -23,7 +23,7 @@ import { commandFeed } from '../../../src/play-input/commands.ts'
 import { wireGame } from '../../../src/game-port/game.ts'
 import { createEvents } from '../../../src/events/bus.ts'
 import type { View } from '../../../src/host/host.ts'
-import { loadFiles } from '../../../src/files/page.ts'
+import { checkedReader, loadFiles } from '../../../src/files/page.ts'
 import { createSettings } from '../../../src/settings/settings.ts'
 import { connectSound } from '../../../src/sound/sound.ts'
 import { createParts } from '../../../src/parts/parts.ts'
@@ -334,4 +334,18 @@ test('C49: a story hold refuses Select by command and by key until a fresh press
   feed.next(() => key)
   expect(port.open.get()?.type).toBe('select')
   own.destroy()
+})
+
+test('a custom asset reader keeps the original Blob and checks its digest in development', async () => {
+  const file = new Blob(['abc'], { type: 'audio/wav' })
+  const row = {
+    id: 'bell',
+    kind: 'sound',
+    path: 'bell.wav',
+    sha256: 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad',
+  } as const
+  const verified = checkedReader(async () => file, [row])
+  expect(await verified(row.path)).toBe(file)
+  const stale = checkedReader(async () => new Blob(['abd']), [row])
+  await expect(stale(row.path)).rejects.toThrow('SHA-256 does not match bell')
 })

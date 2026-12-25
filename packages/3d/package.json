@@ -26,6 +26,7 @@
     },
     "./bake": {
       "types": "./dist/bake.d.ts",
+      "browser": "./dist/layer-leaks/find.js",
       "import": "./dist/bake.js"
     },
     "./scene": {

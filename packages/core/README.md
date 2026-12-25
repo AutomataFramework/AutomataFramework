@@ -393,6 +393,34 @@ says. The game's `reload` group of systems runs right after it. Keep what is in 
 caught) and change only what the file changed. A file may name an
 `"episode"`; loaded with `{ later: true }`, it is read by `loadEpisode` when that episode is played, once.
 
+## Load assets between ticks
+
+Create one `AssetServer` for the host. Pass the manifest and a reader that returns bytes. A listed id
+uses its manifest path. Other names are paths. JSON files decode to values and other files stay as
+bytes unless you register a loader with `assets.add(loader)`. A loader can load dependencies through
+its context and stop work when its signal aborts.
+
+```ts
+const assets = createAssetServer({
+  manifest,
+  async read(path, signal) {
+    const response = await fetch(path, { signal })
+    if (!response.ok) throw Error('Missing ' + path)
+    return new Uint8Array(await response.arrayBuffer())
+  },
+})
+const bell = assets.load<Uint8Array>('bell')
+const { sound } = await assets.loadGroup('gate', { sound: bell })
+```
+
+Each `load` owns one reference. Repeated loads share a handle. Use `ready` to await one value or
+check `state` before `get`. The function returned by `onProgress` stops reports. A failed group returns
+its references automatically. After using a successful group, call `assets.release(bell)` for each
+handle you acquired. Call `assets.destroy()` when closing the host.
+
+In a tick, call `requestLoad(simulation, id)`. The host prepares the replacement and activates it only
+after confirmation. See [portals](../worlds/README.md#link-two-environments) for a complete pairing.
+
 ## Editing content
 
 An edit is an op on one file. It names the place and carries what was there before, so it can be undone without a
@@ -452,7 +480,8 @@ The screen keeps its `uid`. Only a filename that follows its id changes.
 
 `uidIndex(files)` lists duplicate identities. `repairOps(files, graph)` plans a single edit for changes made
 outside the tools. A manifest row takes precedence over an unlisted copy. For a tie the earlier key in plain
-text order keeps the id and uid. A move without a matching uid needs a manual correction.
+text order keeps the id and uid. For assets, give `repairOps` a third argument mapping paths to
+`{ bytes, sha256 }`. A missing file moves only when one path matches the digest.
 
 ### While a game runs
 

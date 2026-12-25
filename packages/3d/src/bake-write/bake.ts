@@ -4,6 +4,8 @@ import { readGlb3D } from '../models/model.ts'
 import { readSkin3D } from '../models/skins.ts'
 import { ModelError } from '../glb/read.ts'
 import type { BakeOptions3D } from '../bake/sample.ts'
+import { findLayerLeaks3D } from '../layer-leaks/find.ts'
+import type { LayerLeak3D } from '../layer-leaks/report.ts'
 import { splats } from './splats.ts'
 import { writeGlb } from './write.ts'
 
@@ -34,7 +36,11 @@ function settings(
   }
 }
 const basename = (file: string) => file.split(/[\\/]/).at(-1)!
-export function bakeModel3D(file: string, bytes: Uint8Array, options: BakeOptions3D): Result<Uint8Array> {
+export function bakeModel3D(
+  file: string,
+  bytes: Uint8Array,
+  options: BakeOptions3D,
+): Result<Uint8Array> & { readonly layerLeaks?: readonly LayerLeak3D[]; readonly layerReportError?: string } {
   const result = readGlb3D(file, bytes)
   if (!result.ok) return result
   const model = result.value
@@ -58,12 +64,16 @@ export function bakeModel3D(file: string, bytes: Uint8Array, options: BakeOption
     return fail(' has too many joints for byte indices.', 'Export at most 256 joints.')
   try {
     const data = splats(model, skin, options)
-    return {
-      ok: true,
-      value: writeGlb(model, skin, data, (binary) => ({
-        ...settings(bytes, options, data.cloth ? 2 : 1),
-        points: bakeDigest3D(binary),
-      })),
+    const value = writeGlb(model, skin, data, (binary) => ({
+      ...settings(bytes, options, data.cloth ? 2 : 1),
+      points: bakeDigest3D(binary),
+    }))
+    // The baker accepts rigs outside the pose reader's limits. A report cannot invalidate their bytes.
+    try {
+      const layerLeaks = findLayerLeaks3D(bytes, value, { width: 48, height: 96 })
+      return { ok: true, value, layerLeaks }
+    } catch (error) {
+      return { ok: true, value, layerReportError: error instanceof Error ? error.message : 'Cannot inspect layers.' }
     }
   } catch (error) {
     if (!(error instanceof ModelError)) throw error

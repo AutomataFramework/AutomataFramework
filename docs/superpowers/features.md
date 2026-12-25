@@ -536,6 +536,9 @@ For tests that assemble a title at runtime, the table shows the title expression
 | automata --help lists every command with what it does | `packages/tools/tests/features/commands/registry.test.ts` | "automata --help lists every command in the registry with its summary" |
 | Discover optional 3D command packs | `packages/tools/tests/features/commands/packs.test.ts` | "RST-2 each game lists and runs its own pack commands on the command line and MCP" |
 | Reject a format 1 recipe and locate invalid seam joins. | `packages/characters-3d/tests/appearance.test.ts` | "RST-116 format 1 points to outfit and bad joins point to the offending edge" |
+| Upgrade [garment layers](../examples/outfit3D.json) in their original order. | `tests/character-kinds.test.ts` | "outfit layers upgrade in mask order and accept independent nonnegative ranks" |
+| Find a hole even when both layers are white. | `packages/3d/tests/features/bake/layer-leaks.test.ts` | "a hole in a white coat reveals a white body while an intact coat passes" |
+| Identify missing splats independently of mesh faults. | `packages/3d/tests/features/bake/layer-leaks.test.ts` | "removing coat splats exposes the inner layer only in the splat report" |
 | Share an [outfit](../examples/outfit3D.json) and [hair](../examples/hair3D.json) between recipes | `tests/character-kinds.test.ts` | "listed clothes and hair bake exactly like the inline recipe" |
 | Describe [joint transforms](../examples/pose3D.json) and [clip markers](../examples/clip3D.json) | `tests/character-kinds.test.ts` | "a clip links the model and keeps curves in the GLB" |
 | Upgrade character files and inspect their schemas | `tests/character-kinds.test.ts` | "upgrades once and writes the public example byte for byte" |
@@ -596,6 +599,11 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Share a [lamp](../examples/prefab3D.json) across scenes and save identical code and JSON | `packages/3d/tests/features/scene/prefabs.test.ts` | "one scene in code and JSON has identical canonical bytes and hashes" |
 | Change one field of a nested prefab | `packages/3d/tests/features/scene/prefabs.test.ts` | "inner, outer and saved patches keep sibling fields linked to the file" |
 | Revert one field and apply another to every instance | `packages/3d/tests/features/scene/prefabs.test.ts` | "revert one field and apply the other to the prefab in one undoable transaction" |
+| Keep the previous scene while loading a replacement | `packages/3d/tests/load.test.ts` | "a missing colour map leaves the previous scene and shared model on screen" |
+| Load the [harbour](/world/) with navigation, collisions and lighting | `packages/worlds/tests/features/built-world/loading.test.ts` | "a portal loads the baked world atomically and opposite read orders give equal hashes" |
+| Dress a character and attach its sockets | `packages/characters-3d/tests/load.test.ts` | "one character loads its rig, clips, separate outfit, hair and sockets" |
+| Repair moved assets and undo the path change | `packages/tools/tests/features/commands/references.test.ts` | "a digest repairs a moved asset once, with undo, and never guesses after an edit" |
+| Discard a download if the corrected input misses the portal | `packages/core/tests/features/assets/prediction.test.ts` | "a correction discards a predicted portal even if replay ends early (early outcome: %s)" |
 | Check both ends of a portal between environments | `tests/prefab-links.test.ts` | "a portal checks its arrival in the named environment and keeps only its local route" |
 | Check a link to another environment on disk | `packages/worlds/tests/features/environment/check.test.ts` | "automata check accepts a complete link to a second environment" |
 | Check a [prop](../examples/prop3D.json) and its attachment points | `tests/kit-kinds.test.ts` | "a prop links its model and each material slot and checks its collider and sockets" |
@@ -1196,6 +1204,9 @@ For tests that assemble a title at runtime, the table shows the title expression
 
 | Journey | Test file | Test |
 | --- | --- | --- |
+| Wait together at a portal while a slow disk finishes | `packages/shell/tests/features/online-play/match.test.ts` | "both peers resume at the same portal tick with the same recording after a slow load" |
+| Keep legacy rooms separate from protocol 2 | `packages/rooms/tests/barrier.test.ts` | "old clients can play together but cannot mix versions or open a load barrier" |
+| Explain a silent protocol mismatch | `packages/shell/tests/features/online-port/demo.test.ts` | "an open protocol 2 connection with a silent old server reports the update message" |
 | Friends start a match, reconnect and recover after their games disagree | `packages/rooms/tests/server.test.ts` | "local WebSockets carry a match through a lost line, resync and both endings" |
 | Two tabs share a room without a server | `packages/rooms/tests/same-browser.test.ts` | "two ports meet through BroadcastChannel without a server" |
 | A sixth try gets `onlineTooManyTries` even with a valid code, which works again after a minute | `packages/rooms/tests/protocol.test.ts` | "after five misses every join is refused for the rest of the minute" |

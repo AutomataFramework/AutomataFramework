@@ -8,18 +8,18 @@ import * as studio from '@automataframework/3d'
 import { vintageBox3D, vintageLook3D } from '@automataframework/3d/vintage'
 import { startGame } from '@automataframework/shell'
 import { galleryTools } from '../../camera/src/stage.ts'
-import { readBuiltWorld3D, createWalker3D, walkerFor3D, settleWalker3D } from '@automataframework/worlds'
+import { loadEnvironment3D, createWalker3D, walkerFor3D, settleWalker3D } from '@automataframework/worlds'
 import { followRoute2D, requestRoute } from '@automataframework/extensions/paths'
-
-const file = (name: string) => readAsset('built/harbour/' + name)
 
 const at = (x: number, y: number, z: number) => ({ x, y, z })
 
 async function bootWorld() {
-  const { map, blockers, start, reach } = readBuiltWorld3D(
-    await (await file('world.json')).json(),
-    await (await file('colliders.json')).json(),
-  )
+  const assets = core.createAssetServer({
+    read: async (path) => new Uint8Array(await (await readAsset(path)).arrayBuffer()),
+  })
+  const { world: harbour, light: lightField, built: shell } = await loadEnvironment3D(assets, 'harbour')
+  const { map, blockers, start, reach } = harbour
+  assets.destroy()
   let actor = createWalker3D(map, start)
   let here = start
   let tick = 0
@@ -41,10 +41,6 @@ async function bootWorld() {
       rotations.splice(i * 4, 4, c * x + s * w, c * y - s * z, c * z + s * y, c * w - s * x)
     }
   }
-  const built = async (name: string) => new Uint8Array(await (await file(name)).arrayBuffer())
-  const lightField = studio.readLightField3D(await built('light.bin'))
-  const anatomy = await built('anatomy.glb')
-  const shell = studio.readBuiltScene3D(await built('shell.glb'), { light: lightField, anatomy })
   type Fixture = [Parameters<typeof vintageBox3D>[0], number, number, number, number, number, number]
   const boxes: Fixture[] = await (await readAsset('content/fixtures.json')).json()
   const fixtures = boxes.map(([m, x, y, z, w, h, d], i) => vintageBox3D(m, at(x, y, z), at(w, h, d), 1000 + i))

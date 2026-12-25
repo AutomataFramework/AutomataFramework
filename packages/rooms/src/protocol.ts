@@ -60,11 +60,17 @@ const inputs = z.strictObject({
   list: z.array(actions).min(1).max(limits.ticks),
   at: tick,
 })
+const protocol = z.int().exactOptional()
+const hold = z.strictObject({ type: z.literal('hold'), tick, reason: z.literal('load') })
 export const clientMessage = z.discriminatedUnion('type', [
-  z.strictObject({ type: z.literal('make'), least: size, most: size }).refine(({ least, most }) => least <= most),
-  z.strictObject({ type: z.literal('join'), code, token: token.exactOptional() }),
+  z
+    .strictObject({ type: z.literal('make'), protocol, least: size, most: size })
+    .refine(({ least, most }) => least <= most),
+  z.strictObject({ type: z.literal('join'), protocol, code, token: token.exactOptional() }),
   z.strictObject({ type: z.literal('ready') }),
   inputs,
+  hold,
+  z.strictObject({ type: z.literal('ready-at-tick'), tick }),
   z.strictObject({ type: z.literal('hash'), tick, hash: z.string().min(1).max(128) }),
   z.strictObject({ type: z.literal('memento'), memento }),
   z.strictObject({ type: z.literal('leave') }),
@@ -79,7 +85,14 @@ const seat = z.strictObject({ place, ready: z.boolean(), connected: z.boolean() 
 export const serverMessage = z.discriminatedUnion('type', [
   z.strictObject({
     type: z.literal('refused'),
-    why: z.enum(['onlineNoRoom', 'onlineTooManyTries', 'onlineRoomFull', 'onlineRoomPlaying', 'onlineCouldNotReturn']),
+    why: z.enum([
+      'onlineNoRoom',
+      'onlineTooManyTries',
+      'onlineRoomFull',
+      'onlineRoomPlaying',
+      'onlineCouldNotReturn',
+      'onlineWrongVersion',
+    ]),
   }),
   z.strictObject({
     type: z.literal('room'),
@@ -91,6 +104,8 @@ export const serverMessage = z.discriminatedUnion('type', [
   }),
   z.strictObject({ type: z.literal('start'), seed: tick, here: z.array(place).max(limits.places), most: size }),
   relay,
+  hold.extend({ place }),
+  z.strictObject({ type: z.literal('resume'), tick }),
   z.strictObject({
     type: z.literal('split'),
     tick,

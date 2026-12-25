@@ -374,6 +374,7 @@
   "onlineLostLine": "{player} 연결이 끊겼습니다. 1분간 자리가 유지됩니다.",
   "onlineYouLostLine": "연결이 끊겼습니다. 다시 연결하는 중…",
   "onlineBack": "{player} 복귀!",
+  "onlineWrongVersion": "두 게임 중 하나를 업데이트해야 합니다. 업데이트한 후 다시 시도하세요.",
   "onlineCouldNotReturn": "돌아갈 수 없습니다. 자리가 해제되었거나 자리를 비운 사이에 경기가 끝났습니다. {code} 방에 다시 참가하세요.",
   "onlineSplit": "플레이어들의 게임 상태가 다릅니다. 다시 동기화하는 중…",
   "onlineTogether": "모두 다시 동기화되었습니다.",

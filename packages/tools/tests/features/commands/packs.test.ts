@@ -399,7 +399,11 @@ test('RST-37 author, record, bake and reject edited figures in a game', async ()
   expect(await cli(cwd, ['figure', 'author', 'keeper'])).toEqual({ code: 0, said: 'Authored keeper.' })
   const checked = await cli(cwd, ['validate-template', base.id])
   expect(checked.code, checked.said).toBe(0)
-  expect(JSON.parse(checked.said)).toMatchObject({ ok: true, measured: { triangles: 10232 } })
+  expect(JSON.parse(checked.said)).toMatchObject({
+    ok: true,
+    layerLeaks: expect.any(Array),
+    measured: { triangles: 10232 },
+  })
   expect(await mcp(cwd, 'validate_template', { id: base.id })).toEqual({ error: false, said: checked.said })
   const file = join(folder, templatePath)
   writeFileSync(file, JSON.stringify({ ...template, boneMap: { hips: 'pelvis' } }))

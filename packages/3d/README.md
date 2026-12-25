@@ -6,6 +6,31 @@ The built-in `automata` look uses a whole-pixel grid, one-pixel ink, five light 
 
 Get `stage` with `renderer.shared(render3D)`. Use `stage.look('plain')` or `stage.look('automata')` to switch between the built-in looks.
 
+## Check clothing layers
+
+```ts
+import { findLayerLeaks3D } from '@automataframework/3d/bake'
+
+const leaks = findLayerLeaks3D(meshBytes, splatBytes)
+for (const { pose, direction, inner, outer, pixels } of leaks)
+  console.log(pose, direction, inner, 'shows through', outer, pixels)
+```
+
+Pass a dressed GLB as a `Uint8Array`. Omit the second argument to check only the mesh.
+The browser export runs this check without a graphics device. The default picture is 256 × 512.
+For a close look at a single pose, pass `{ poses: ['rest'], width: 512, height: 1024 }` as the third argument.
+A skinned figure also checks `spine_01`, `spine_03`, `spine_04`, `spine_05`, `upperarm_l`, `upperarm_r`,
+`lowerarm_l`, `lowerarm_r`, `neck_01` and `thigh_l`. Each pose has six axial and eight diagonal views.
+
+A `LayerLeak3D` names the exposed and covering slots, the surface (`mesh` or `splats`) and a point
+in metres. Four edge-connected pixels inside the silhouette make one finding. An outer garment
+within 4 cm should cover the inner one. The check also tests enclosed holes against the rim depth.
+It compares layer order even when colours match. The splat check sums front-to-back cover by region.
+
+In Node, `bakeModel3D` keeps the bytes in `result.value`. Read `result.layerLeaks` alongside them.
+If the pose reader cannot inspect a baked rig, `result.layerReportError` explains why.
+Automatic checks use 48 × 96 to stay within the [measured budget](../../docs/superpowers/audits/a-17d.md).
+
 ## Props and kits
 
 A [prop](../../docs/examples/prop3D.json) names a model asset. Its `materials` map assigns a `material3D`
@@ -81,6 +106,11 @@ From a workspace checkout, run `node packages/create-automata/src/bin.ts my-game
 The [starter](../create-automata/template-3d/src/game.ts) loads the room and its light field, then opens one stage with both adapters. Its rules track movement on a floor plan. The prepare system maps that plan onto the X and Z axes and uses Y for height.
 
 ## Load a scene
+
+For a runtime switch, await `loadScene3D(assets, 'yard')` before replacing the current scene.
+It resolves prefab files, loads each model once and follows `material3D.material` and `sound.sound`
+on components. Material files may name a `texture` and a `normal` image. The result holds `content`,
+`models`, `materials`, `textures` and `sounds`. Call its `release()` after the next scene takes over.
 
 A format 2 file with `kind: "scene3D"` lists objects by ID. Each collision shape in a `body3D` has an ID too. An object can name a parent, a model and a surface. Choose `mesh` for triangles or `splat` for splats. Both share the stage's depth and owner targets.
 

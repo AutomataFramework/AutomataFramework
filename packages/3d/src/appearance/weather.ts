@@ -60,11 +60,12 @@ function blendSun(from: Sun, to: Sun, mix: (a: number, b: number) => number): Su
   if (!a || !b) return
   const direction3D = { ...a.direction3D }
   for (const key of ['x', 'y', 'z'] as const) direction3D[key] = mix(a.direction3D[key], b.direction3D[key])
+  const ambient = (sun: Sun) => (sun ? (sun.ambient ?? clamp(sun.lux / 95000)) : 0)
   const sun = {
     ...a,
     direction3D,
     lux: mix(from?.lux ?? 0, to?.lux ?? 0),
-    ambient: mix(a.ambient ?? clamp(a.lux / 95000), b.ambient ?? clamp(b.lux / 95000)),
+    ambient: mix(ambient(from), ambient(to)),
   }
   if (a.kelvin && b.kelvin) sun.kelvin = mix(a.kelvin, b.kelvin)
   if (a.linearColour && b.linearColour)

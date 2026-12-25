@@ -1,5 +1,6 @@
 import {
   jsonKeyRow,
+  verifyAsset,
   coreKinds,
   type Entry,
   type SimulationHost,
@@ -114,4 +115,15 @@ export function openBox(root: HTMLElement): HTMLElement {
   box.dataset['automata'] = 'box'
   root.replaceChildren(box)
   return box
+}
+
+/** Preserve the MIME type of the original Blob, including when the host supplies its own reader. */
+export function checkedReader(read: typeof readBlob, assets: LoadedManifest['assets']) {
+  const files = new Map(assets.filter((asset) => asset.sha256).map((asset) => [asset.path, asset]))
+  return async (path: string) => {
+    const file = await read(path)
+    const asset = files.get(path)
+    if (asset) await verifyAsset(asset, file)
+    return file
+  }
 }

@@ -46,6 +46,7 @@ export { fadeable3D, aimTargets3D, cameraComponents3D } from './cameras/targets.
 export * from './light/retro.ts'
 export * from './camera-modes/orbit.ts'
 export { wallFade3D, type WallFades3D } from './cameras/fade.ts'
+export { builtScene3D } from './light/built-scene.ts'
 export { readBuiltScene3D } from './built-scene/read.ts'
 export type { BuiltMesh3D, BuiltScene3D } from './built-scene/types.ts'
 export { readLightField3D, irradianceAt3D, harmonics3D, type LightField3D } from './light/field.ts'

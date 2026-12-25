@@ -12,7 +12,7 @@ import {
 import { z } from 'zod'
 import type { BaseFigureTemplate3D } from './template.ts'
 import { type Base3D, baseSchema3D, controls, controlLimits3D, neutrals } from './controls.ts'
-import { id, colour, outfit } from './outfit.ts'
+import { id, colour, outfit, layeredOutfit } from './outfit.ts'
 export { colour }
 const share = z.number().min(0).max(1)
 const point = z.tuple([z.number(), z.number(), z.number()])
@@ -88,10 +88,20 @@ const namePieces = changeFields({ pieces: withIds('piece') })
 export const nameRecords = changeFields({ outfit: nameGarments, hair: namePieces })
 export const outfit3D = kind({
   name: 'outfit3D',
-  format: 2,
+  format: 3,
   path: 'content/{id}.json',
-  schema: z.strictObject({ ...envelope('outfit3D', 2, id), garments: outfit }),
-  upgrades: { 1: changeFields({ garments: nameGarments }) },
+  schema: z.strictObject({ ...envelope('outfit3D', 3, id), garments: layeredOutfit }),
+  upgrades: {
+    1: changeFields({ garments: nameGarments }),
+    2: changeFields({
+      garments: (items) =>
+        Array.isArray(items)
+          ? items.map((item, index) =>
+              item && typeof item === 'object' && !Array.isArray(item) ? { ...item, layer: index + 1 } : item,
+            )
+          : items,
+    }),
+  },
 })
 export const hair3D = kind({
   name: 'hair3D',
@@ -107,7 +117,10 @@ const dropIds = changeEach((record) => {
 const withoutIds = changeFields({ outfit: garments(dropIds, dropIds), hair: changeFields({ pieces: dropIds }) })
 /** What a figure is made from, as format 2 wrote it. Names change no figure, so a figure of any format stays valid. */
 export const madeFrom = ({ uid: _uid, ...recipe }: Appearance3D) =>
-  withoutIds({ ...recipe, format: 2 }) as Omit<Recipe, 'uid'>
+  withoutIds({ ...recipe, format: 2, outfit: recipe.outfit.map(({ layer: _layer, ...item }) => item) }) as Omit<
+    Recipe,
+    'uid'
+  >
 
 export function defaultAppearance3D(base: Base3D | BaseFigureTemplate3D): Appearance3D {
   const limits = controlLimits3D(base)
@@ -123,6 +136,7 @@ export function defaultAppearance3D(base: Base3D | BaseFigureTemplate3D): Appear
     outfit: [
       {
         id: 'signal',
+        layer: 1,
         slot: 'torso',
         worn: true,
         thickness: 0.008,

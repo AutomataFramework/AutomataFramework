@@ -318,11 +318,29 @@ test('O4 · the online controls strip follows touch and keys in play', async ({ 
 })
 
 test('O12 · every notice fits at Bigger text in its longest language', async ({ browser }, info) => {
-  if (info.project.name !== 'small-phone') return
   test.setTimeout(150000)
+  if (info.project.name !== 'small-phone') {
+    const page = await browser.newPage()
+    const game = await localGame(page, 2, 'en', 2, 'http://127.0.0.1')
+    try {
+      await board(page, 'onlineWrongVersion')
+      const selector = '[data-notice="onlineWrongVersion"]'
+      await expect(page.locator(selector)).toContainText(shellWords('en').onlineWrongVersion!)
+      await picture(page, info.outputPath('update.png'), selector)
+      if (info.project.name === 'tablet') {
+        const { width, height } = page.viewportSize()!
+        await page.setViewportSize({ width: height, height: width })
+        await picture(page, info.outputPath('update-turned.png'), selector)
+      }
+    } finally {
+      await game.close()
+      await page.close()
+    }
+    return
+  }
   const languages = six.map((language) => ({ language, words: shellWords(language) }))
   const notices = Object.keys(shellWords('en')).filter((name) => name.startsWith('online'))
-  expect(notices).toHaveLength(16)
+  expect(notices).toHaveLength(17)
   let dialogs = 0
   // oxlint-disable no-await-in-loop -- measure one screen at a time on the same phone
   for (const pack of languages) {
@@ -381,7 +399,7 @@ test('O12 · every notice fits at Bigger text in its longest language', async ({
     }
   }
   // oxlint-enable no-await-in-loop
-  expect(dialogs).toBe(9)
+  expect(dialogs).toBe(10)
 })
 
 test('C48: each room member sees only their own talk', async ({ page, browser }) => {

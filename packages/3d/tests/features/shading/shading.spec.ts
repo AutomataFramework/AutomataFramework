@@ -45,3 +45,16 @@ for (const api of ['webgpu', 'webgl2'] as const)
       ])
     }
   })
+
+test('Modern High and Ultra preserve unlit colour beside an occluded corner on webgpu', async ({ page }) => {
+  const errors = await openRenderPage(page, new URL('./fixture.ts', import.meta.url))
+  const rows = await run<typeof Fixture, 'corners'>(page, 'corners', 'webgpu')
+  expect(errors).toEqual([])
+  for (const row of rows) {
+    expect(row.api).toBe('webgpu')
+    expect(row.scale).toBe(row.look === 'high' ? 0.5 : 1)
+    expect.soft(row.unlit, row.look).toBeGreaterThan(0)
+    expect.soft(row.darkened, row.look).toBeGreaterThan(0)
+    expect.soft(row.changed, row.look).toBe(0)
+  }
+})

@@ -25,6 +25,7 @@ import {
   contactWeight,
   lampLight,
   shadowDepth,
+  visibility,
   vintageGrade,
 } from '../../../src/shaders/vintage/light/light.ts'
 import { lightingInputs, litInputs, rows, type Triple } from '../../../src/shaders/vintage/light/inputs.ts'
@@ -290,8 +291,24 @@ export const screens = (api: Api) =>
       { width: 2, height: 1 },
       { inputs: { draw, lights: lamps, shadow: depth, environment: picture } },
     )
+    // Keep all nine taps in shadow and move through the far plane's fade band.
+    lamps[96 * 4 + 10] = 1
+    const edge = await drawScreen(
+      owner,
+      {
+        ...finishes,
+        name: 'shadow edge',
+        build({ input }) {
+          const z = screenCoordinate.x.sub(0.5).mul(0.029).add(0.88)
+          return { colour: vec4(visibility(lightingInputs(input), vec3(0, 0, z), float(1))) }
+        },
+      },
+      { width: 6, height: 1 },
+      { inputs: { draw, lights: lamps, shadow: depth, environment: picture } },
+    )
     return {
       results,
+      edge: Array.from(edge).filter((_, index) => index % 4 === 0),
       samples: [...samples],
       scene: await drawSurface(owner, depth, vintageScene),
       decal: await drawSurface(owner, depth, vintageDecal),

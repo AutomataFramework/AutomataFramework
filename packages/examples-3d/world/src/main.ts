@@ -50,7 +50,7 @@ async function bootWorld() {
     textures,
     time: () => core.secondsFromTicks(tick),
 
-    sun: { sunKey: 'day', direction3D: at(-1, 0.79, 0.61), colour: [1, 0.9, 0.71], strength: 1.05, shadowRadius: 7 },
+    sun: { sunKey: 'day', direction3D: at(-1, 0.79, 0.61), colour: [1, 0.9, 0.71], strength: 1.05, shadowRadius: 14 },
   })
   const controls = lookControls()
   const lookSpeed = { x: 0, y: 0 }

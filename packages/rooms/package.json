@@ -20,6 +20,10 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./sync": {
+      "types": "./dist/sync.d.ts",
+      "import": "./dist/sync.js"
+    },
     "./protocol": {
       "types": "./dist/protocol.d.ts",
       "import": "./dist/protocol.js"
@@ -41,6 +45,7 @@
     "test": "bun ../../scripts/test.ts --package rooms"
   },
   "dependencies": {
+    "@automataframework/core": "workspace:*",
     "@colyseus/core": "0.18.30",
     "@colyseus/ws-transport": "0.18.5",
     "zod": "4.6.6"

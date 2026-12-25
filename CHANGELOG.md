@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### A-24d · Move 3D rendering onto three
+
+- Supply a `LookDefinition3D` with a starting look, render nodes and a material binding. Add passes with `module3D({ nodes })`. The former GPU and frame pipeline interfaces have been removed.
+- Plain, Vintage and Modern now share a render owner. Their new picture records are provisional pending visual approval.
+
+<!-- Public API: fd6864cb1801c84edf70ba1c2bf103bb1e3ac3d11e7ecd88994906c8a1942551 -->
+
 ### A-24f · Live device preview
 
 - Run `automata dev --lan` and scan the code on a phone. For HTTPS, install cloudflared and use `--tunnel`. Keep the printed links private. Press `t` to switch the tunnel on or off and invalidate earlier links.

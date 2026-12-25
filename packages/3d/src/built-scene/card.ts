@@ -22,27 +22,6 @@ export function cardVertices3D({ side, span }: Detail3D['impostor'], view: numbe
   const quad = [0, 1, 3, 3, 2, 0]
   return new Float32Array(quad.flatMap((index) => vertex(index >> 1, index & 1)))
 }
-export const cardProgram3D = {
-  pass: 'mesh' as const,
-  vertex: `layout(location=0) in vec3 position;
- layout(location=2) in vec2 coordinates;
- uniform vec4 data[10];out vec2 uv;
- void main(){uv=coordinates;gl_Position=mat4(data[0],data[1],data[2],data[3])*vec4(position,1.);}`,
-  fragment: `uniform vec4 data[10];uniform sampler2D image;in vec2 uv;
- layout(location=0) out vec4 colour;layout(location=1) out uint owner;
- void main(){colour=texture(image,uv);if(colour.a<.5)discard;colour.a=1.;owner=uint(data[8].w);}`,
-  wgsl: `@group(0) @binding(0) var<uniform> data:array<vec4f,10>;
- @group(0) @binding(1) var image:texture_2d<f32>;
- @group(0) @binding(2) var filtering:sampler;
- struct Vertex{@builtin(position) position:vec4f,@location(0) uv:vec2f}
- @vertex fn vertex(@location(0) p:vec3f,@location(2) uv:vec2f)->Vertex{
- return Vertex(mat4x4f(data[0],data[1],data[2],data[3])*vec4f(p,1.),uv);}
- struct Result{@location(0) colour:vec4f,@location(1) owner:u32}
- @fragment fn fragment(point:Vertex)->Result{
- let c=textureSample(image,filtering,point.uv);if(c.a<.5){discard;}
- return Result(vec4f(c.rgb,1.),u32(data[8].w));}`,
-}
-
 export function detailAssets3D({ id }: Detail3D, root: string) {
   return ['lod0', 'lod1'].map((name) => ({
     kind: 'model3D' as const,

@@ -1,7 +1,25 @@
 import { retroLit } from './reference-lights.ts'
 import { referenceLook } from './reference-looks.ts'
 import { clamp, cross3D, dot3D, normalize3D } from '@automataframework/core'
-import type { GraphicsBackend3D, Targets3D, Batch3D } from '../../src/gpu/backend.ts'
+import {
+  batchStore3D,
+  type Targets3D,
+  type Batch3D,
+  type SurfaceFrame3D,
+  type FadedFrame3D,
+} from '../../src/geometry/batches.ts'
+import { drawing3D as prepare } from '../../src/draw/draw.ts'
+export function drawing3D(renderer: Parameters<typeof prepare>[0], backend: ReturnType<typeof referenceBackend3D>) {
+  const frame = prepare(renderer, backend)
+  return {
+    ...frame,
+    render(...args: Parameters<typeof frame.list>) {
+      const { solid, faded } = frame.list(...args)
+      backend.drawSurfaces(solid)
+      return faded
+    },
+  }
+}
 import { transform3D } from '../../src/scene.ts'
 
 type Snap = (value: number) => number
@@ -230,14 +248,15 @@ export function referenceBackend3D() {
 }
 
 // SwiftShader snaps triangle corners to sixteenths of a pixel. D3D uses eight fractional bits.
-export function rasterBackend3D(hardware: boolean): GraphicsBackend3D {
+export function rasterBackend3D(hardware: boolean) {
   const steps = hardware ? 256 : 16
   const snap: Snap = (value) => Math.round(value * steps) / steps
   let targets: Targets3D
   let frame: Uint8Array
   return {
+    ...batchStore3D(),
     name: 'webgpu',
-    resize(width, height) {
+    resize(width: number, height: number) {
       const length = width * height
       targets = {
         width,
@@ -247,10 +266,7 @@ export function rasterBackend3D(hardware: boolean): GraphicsBackend3D {
         colour: new Uint8Array(length * 4),
       }
     },
-    createGeometry: (geometry) => geometry,
-    createTexture: (source) => source,
-    createProgram: (source) => source,
-    drawSurfaces({ background, draws }) {
+    drawSurfaces({ background, draws }: SurfaceFrame3D) {
       targets.depth.fill(1)
       targets.owner.fill(0)
       const clear = background.map((channel) => Math.round(channel * 255))
@@ -261,7 +277,7 @@ export function rasterBackend3D(hardware: boolean): GraphicsBackend3D {
         else rasterize(targets, batch, snap)
       }
     },
-    drawFaded(objects) {
+    drawFaded(objects: FadedFrame3D) {
       for (const { draws, weight } of objects) {
         const scratch = structuredClone(targets)
         for (const draw of draws) {
@@ -274,7 +290,10 @@ export function rasterBackend3D(hardware: boolean): GraphicsBackend3D {
         })
       }
     },
-    drawLook(_program, { near, far, values }) {
+    drawLook(
+      _program: unknown,
+      { near, far, values }: { near: number; far: number; values?: Float32Array | undefined },
+    ) {
       frame = referenceLook(targets, !values, near, far)
     },
     async readTargets() {
@@ -283,7 +302,7 @@ export function rasterBackend3D(hardware: boolean): GraphicsBackend3D {
     async readFrame() {
       return frame.slice()
     },
-    writeTargets(source) {
+    writeTargets(source: Targets3D) {
       targets = structuredClone(source)
     },
     release() {},

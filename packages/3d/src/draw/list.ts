@@ -1,9 +1,9 @@
-import type { FadedFrame3D, SurfaceFrame3D, Targets3D } from '../gpu/backend.ts'
+import type { FadedFrame3D, SurfaceFrame3D, Targets3D } from '../geometry/batches.ts'
 import type { Matrix4 } from '../geometry/matrix.ts'
 export type { Shot3D } from '../cameras/camera.ts'
 
 export type { BuiltMesh3D, BuiltScene3D } from '../built-scene/types.ts'
-export type { Batch3D } from '../gpu/backend.ts'
+export type { Batch3D } from '../geometry/batches.ts'
 
 export { isFigureBatch3D, type FigureBatch3D } from './figure.ts'
 export type QualityTier3D = 1 | 2 | 3
@@ -21,7 +21,7 @@ export type FrameTargets3D = {
   height: number
   colour: 'rgba8unorm' | 'rgba16float'
   depth: 'depth24plus' | 'depth32float'
-  owner: 'r16uint'
+  owner: 'rgba8unorm'
   read(): Promise<Targets3D>
   drawFaded(objects: FadedFrame3D): void
 }

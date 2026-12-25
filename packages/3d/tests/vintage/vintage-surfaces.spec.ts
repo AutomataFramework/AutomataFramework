@@ -41,7 +41,7 @@ test('RST-22, RST-85, RST-89 Vintage courtyard on both software backends', async
       }
       expect(frame.errors).toEqual([])
       expect(frame.kind).toBe(kind)
-      expect(frame.format).toEqual(['rgba8unorm', 'depth24plus', 'r16uint'])
+      expect(frame.format).toEqual(['rgba8unorm', 'depth24plus', 'rgba8unorm'])
       const sequence = ['solid', 'present']
       expect(frame.order).toEqual(
         variant === 'normal' ? [...sequence, ...sequence, ...sequence] : [...sequence, ...sequence],

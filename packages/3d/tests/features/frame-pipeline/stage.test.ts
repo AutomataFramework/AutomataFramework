@@ -2,18 +2,16 @@ import { readFileSync } from 'node:fs'
 import { look3D } from '../../../src/scene.ts'
 import { contentValue, createSimulationHost } from '@automataframework/core'
 import { fixtureStage } from '../../lib/stage.ts'
-import { shaderPipeline3D } from '../../../src/stage/pipeline.ts'
-import { type FramePipeline3D } from '../../../src/stage/pipeline.ts'
-import { plainLook3D } from '../../../src/look/plain.ts'
+import { plainLook3D, type LookDefinition3D } from '../../../src/look-definition/definition.ts'
 import { expect, mock, test } from 'bun:test'
 import { newState } from '@automataframework/core'
 
 import { blockout, manifest } from '../../lib/blockout/game.ts'
-import { referenceBackend3D } from '../../lib/reference-backend.ts'
+import { openView } from '../../lib/reference-view.ts'
 
-mock.module('../../../src/stage/open.ts', () => ({ openBackend3D: referenceBackend3D }))
+mock.module('../../../src/stage/open.ts', () => ({ openView }))
 
-async function render(looks: FramePipeline3D[]) {
+async function render(looks: LookDefinition3D[]) {
   using own = createSimulationHost()
   const stage = await fixtureStage(
     { looks },
@@ -33,11 +31,10 @@ async function render(looks: FramePipeline3D[]) {
 }
 
 test('a game can wrap Plain without changing what the built-in look draws', async () => {
-  const plain = shaderPipeline3D(plainLook3D)
-  const draw = mock(plain.draw)
+  const draw = mock(() => {})
   const original = await render([])
   expect(original.owner).toContain(5)
-  expect(await render([{ ...plain, draw }])).toEqual(original)
+  expect(await render([plainLook3D('plain', draw)])).toEqual(original)
   expect(draw).toHaveBeenCalledTimes(1)
 })
 
@@ -46,7 +43,7 @@ test('each look cell replaces the shell cap and the device still limits the canv
   const device = Object.getOwnPropertyDescriptor(globalThis, 'devicePixelRatio')
   Object.defineProperty(globalThis, 'devicePixelRatio', { value: 3, configurable: true })
   try {
-    const pipeline = { ...shaderPipeline3D(plainLook3D), name: 'test', lighting: 'physical' }
+    const pipeline = { ...plainLook3D(), name: 'test', lighting: 'physical' }
     const stage = await fixtureStage(
       { looks: [pipeline], look: 'modern' },
       own,
@@ -67,14 +64,14 @@ test('each look cell replaces the shell cap and the device still limits the canv
       stage.limitPixelRatio(cap)
       for (const level of levels) {
         stage.looks!.setQuality(level)
-        expect(pipeline.targets().width).toBe(320 * Math.min(3, cap))
+        expect(stage.canvas.width).toBe(320 * Math.min(3, cap))
       }
     }
     stage.limitPixelRatio(1)
     stage.setLook({ passes })
     for (const level of levels) {
       stage.looks!.setQuality(level)
-      expect(pipeline.targets().width).toBe(320 * passes[level].pixelRatio!)
+      expect(stage.canvas.width).toBe(320 * passes[level].pixelRatio!)
     }
     stage.setLook({ lighting: 'missing' })
     expect(stage.look().lighting).toBe('missing')

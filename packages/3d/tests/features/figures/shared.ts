@@ -3,13 +3,14 @@ import { vintageMesh } from '../../../src/shaders/vintage/figures/figure.ts'
 import { vintageSplat } from '../../../src/shaders/vintage/figures/splat.ts'
 import { modernMesh } from '../../../src/shaders/modern/figures/figure.ts'
 import { modernSplat } from '../../../src/shaders/modern/figures/splat.ts'
+import { picture as fixturePicture } from '../shaders/modern-fixture.ts'
 import { bindings, lamps } from '../shaders/modern-draw.ts'
 import { createSimulationHost } from '@automataframework/core'
 import { withOwner, type Api } from '../../../../core/tests/lib/shader-fixture.ts'
 import { boneRows3D, camera3D, drawBox3D, drawModel3D } from '../../../src/index.ts'
 import { compose3D, projection3D } from '../../../src/scene.ts'
 import { drawing3D } from '../../../src/draw/draw.ts'
-import { meshSurface3D } from '../../../src/gpu.ts'
+import { meshSurface3D } from '../../../src/surfaces/mesh.ts'
 import { attributes3D } from '../../../src/surfaces/skin.ts'
 import { fixtureRenderer } from '../../lib/renderer.ts'
 import { rasterBackend3D } from '../../lib/reference-backend.ts'
@@ -73,6 +74,7 @@ async function robot({ draw, hardware, lighting }: Fixture, bytes: string) {
 
 function looks(owner: RenderOwner) {
   const { film, shadows, sky, grid } = bindings(owner)
+  const environment = fixturePicture(owner, 'environment', Array.from({ length: 16 }, () => [64, 80, 96, 255]).flat())
   const lights = new Float32Array(134 * 4)
   lights[407] = 1
   const identity = compose3D(origin)
@@ -90,7 +92,7 @@ function looks(owner: RenderOwner) {
   const vintage: Look = {
     mesh: vintageMesh,
     splat: vintageSplat,
-    inputs: (_, transform) => ({ draw: data(transform, 24), lights, shadow: shadows, environment: sky }),
+    inputs: (_, transform) => ({ draw: data(transform, 24), lights, shadow: shadows, environment }),
   }
   const modern: Look = {
     mesh: modernMesh,

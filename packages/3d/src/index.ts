@@ -13,16 +13,13 @@ export {
 
 export * from './draw/index.ts'
 export type { Placement3D, DrawLight3D, Surface3D } from './surfaces/surfaces.ts'
-export type * from './gpu/index.ts'
+export type { Targets3D, Geometry3D, GeometryDescription3D, TextureSource3D, Texture3D } from './geometry/batches.ts'
 export * from './geometry/rows.ts'
 export * from './draw/list.ts'
 export type { FrameHooks3D } from './stage/listener.ts'
 export type { Projected3D } from './cameras/camera.ts'
 export { listenFromShot3D } from './stage/listener.ts'
 export { materialTextures3D, loadMaterialPictures3D } from './look/textures.ts'
-export type { Look3D } from './look/look.ts'
-
-export { automataLook3D } from './look/automata.ts'
 export { drawLandingMark3D } from './draw/landing.ts'
 export { drawPuff3D } from './draw/puff.ts'
 export { figureCloth3D, type FigureCloth3D } from './figure-draw/cloth.ts'
@@ -32,11 +29,9 @@ export {
   type FigureOptions3D,
   type Colour3D,
   figureTextureCache3D,
-  clothGLSL3D,
-  clothWGSL3D,
 } from './figure-draw/submit.ts'
 export * from './draw/beautify.ts'
-export type { FadedFrame3D } from './gpu/backend.ts'
+export type { FadedFrame3D } from './geometry/batches.ts'
 export { readBuiltScene3D } from './built-scene/read.ts'
 export { readLightField3D, irradianceAt3D, harmonics3D, type LightField3D } from './light/field.ts'
 export { surfaceMaterial3D, surfaceMaterials3D } from './built-scene/material.ts'

@@ -1,4 +1,4 @@
-import { limitExtensions } from '../../../../tests/lib/three-extensions.ts'
+import { limitExtensions, threeExtensions } from '../../../../tests/lib/three-extensions.ts'
 import { statue } from '../features/splat-surface/statue.ts'
 import { renderLaunchOptions } from '../../../core/tests/lib/render-page.ts'
 import { test, expect, type Browser } from '@playwright/test'
@@ -27,6 +27,7 @@ test.use({
 })
 for (const backend of ['webgl2', 'webgpu'])
   test('FIG-23 to FIG-27 software ' + backend, async ({ page, browser }, info) => {
+    await limitExtensions(page)
     const hardware = !(await adapter(browser)).toLowerCase().includes('swiftshader')
     let data = files('mesh')
     await page.route('http://localhost/**', (route) => {
@@ -53,7 +54,9 @@ for (const backend of ['webgl2', 'webgpu'])
         // oxlint-disable-next-line no-await-in-loop
         const result = await draw(index, ticks)
         expect(result.backend).toBe(backend)
-        expect(result.extensions).toEqual([])
+        expect(result.extensions.every((name: string) => (threeExtensions as readonly string[]).includes(name))).toBe(
+          true,
+        )
         expect(result.errors, surface + ' tick ' + ticks).toEqual({ owner: 0, depth: 0, colour: 0 })
         if (ticks === 0) masks.push(result.mask)
         if (process.env.FIGURE_SHOTS)

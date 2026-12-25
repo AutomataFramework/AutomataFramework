@@ -1,6 +1,5 @@
-import { plainScene3D } from '../built-scene/plain.ts'
-import type { Batch3D, Program3D } from '../gpu/backend.ts'
-import type { GraphicsBackend3D } from '../gpu/index.ts'
+import type { Batch3D, Program3D } from '../geometry/batches.ts'
+import type { BatchStore3D } from '../geometry/batches.ts'
 import type { BuiltScene3D } from '../built-scene/types.ts'
 import type { Matrix4 } from '../geometry/matrix.ts'
 import type { Vector3D } from '@automataframework/core'
@@ -8,17 +7,17 @@ import type { Vector3D } from '@automataframework/core'
 const scenePrograms = Symbol('scenePrograms')
 
 export function plainMeshes3D() {
-  let backend: GraphicsBackend3D
+  let backend: BatchStore3D
   const built: Batch3D[] = []
   let opacity: BuiltScene3D['opacity']
   return {
-    open(graphics: GraphicsBackend3D, scene: BuiltScene3D | null) {
+    open(graphics: BatchStore3D, scene: BuiltScene3D | null) {
       backend = graphics
       opacity = scene?.opacity
       if (!scene?.meshes.length) return
       let program = (backend as { [scenePrograms]?: Program3D })[scenePrograms]
       if (!program) {
-        program = backend.createProgram(plainScene3D)
+        program = { pass: 'scene' }
         Object.defineProperty(backend, scenePrograms, { value: program, configurable: true })
       }
       for (const { positions, normals, owner, material, lightmapRegion } of scene.meshes) {

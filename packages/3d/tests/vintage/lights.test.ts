@@ -1,18 +1,13 @@
 import { atmospherePresets3D as air } from '../../src/scene.ts'
-import { decal3D } from '../../src/vintage/figures/decal.ts'
+import { vintageDecal as decal3D } from '../../src/shaders/vintage/scene/scene.ts'
 import { expect, test } from 'bun:test'
 import { vintageDefaults3D, type PointLight3D } from '../../src/vintage.ts'
 import { packLights3D } from '../../src/vintage/light/lights.ts'
-import { caster3D, gpuShadow3D } from '../../src/vintage/light/pass.ts'
 import { lighting3D, sunMatrix3D } from '../../src/vintage/light/sun.ts'
-import { fragmentGLSL } from '../../src/vintage/light/headers.ts'
-import { resources3D } from '../../src/vintage/materials/resources.ts'
-import { screenShaders3D } from '../../src/vintage/screen/shaders.ts'
-import { scene3D } from '../../src/vintage/scene/scene.ts'
-import { mesh3D } from '../../src/vintage/figures/mesh.ts'
-import { splat3D } from '../../src/vintage/figures/splats.ts'
-import type { GraphicsBackend3D } from '@automataframework/3d'
-
+import { vintageMesh } from '../../src/shaders/vintage/figures/figure.ts'
+import { vintageSplat } from '../../src/shaders/vintage/figures/splat.ts'
+import { vintageScene } from '../../src/shaders/vintage/scene/scene.ts'
+import { vintageScreen } from '../../src/shaders/vintage/screen/screen.ts'
 const origin = { x: 0, y: 0, z: 0 }
 const lamp: PointLight3D = { position3D: origin, colour: [1, 0.5, 0], strength: 1, radius: 2 }
 test('RST-23 nearest 32 active lights use 96 vectors and break ties by id then input order', () => {
@@ -64,56 +59,13 @@ test('RST-24 sun projection keeps a ray on one texel and snaps sub-texel focus d
     2, 1, -1, 2, 0.5, 0, 0, 0, 0,
   ])
 })
-test('RST-85 shadow map and frame lighting release once with matching byte deltas', () => {
-  const deltas: number[] = []
-  const resources = resources3D({ account: (bytes: number) => deltas.push(bytes) } as unknown as GraphicsBackend3D)
-  const item = { createView() {}, destroy() {} }
-  const device = { createTexture: () => item, createBuffer: () => item } as unknown as GPUDevice
-  const globals = {
-    GPUBufferUsage: { UNIFORM: 64, COPY_DST: 8 },
-    GPUTextureUsage: { TEXTURE_BINDING: 4, RENDER_ATTACHMENT: 16 },
-  }
-  Object.assign(globalThis, globals)
-  try {
-    gpuShadow3D(device, resources)
-    resources.close()
-    resources.close()
-    expect(deltas).toEqual([4194304, 2144, -2144, -4194304])
-  } finally {
-    for (const key of Object.keys(globals)) Reflect.deleteProperty(globalThis, key)
-  }
-})
-const singleVector =
-  /^(?:bool|float|int|uint|[biu]?vec[234]|[iu]?sampler(?:2D|3D|Cube|2DArray)|sampler(?:2D|Cube|2DArray)Shadow)$/
-const matrixType = /^mat([234])(?:x[234])?$/
-function uniformVectors(source: string) {
-  let count = 0
-  for (const [declaration] of source.matchAll(/\buniform\s+[^;]+;/g)) {
-    const match = /^uniform\s+(?:(?:lowp|mediump|highp)\s+)?(\w+)\s+\w+\s*(?:\[\s*(\d+)\s*\])?\s*;$/.exec(declaration)
-    const type = match?.[1] ?? ''
-    const columns = matrixType.exec(type)?.[1]
-    if (!match || (!columns && !singleVector.test(type))) throw Error('Uncounted uniform ' + declaration)
-    count += Number(match[2] ?? 1) * Number(columns ?? 1)
-  }
-  return count
-}
-test('RST-23 matrix arrays count columns and unsupported uniform types fail closed', () => {
-  expect(uniformVectors('uniform mat4 view; uniform highp mat3x2 transforms[5];')).toBe(19)
-  expect(uniformVectors('uniform vec3 tint; uniform usampler2D ids; uniform samplerCubeShadow depth;')).toBe(3)
-  expect(() => uniformVectors('struct Light { vec3 colour; vec4 position; }; uniform Light lamps[32];')).toThrow(
-    'Uncounted uniform',
-  )
-  expect(() => uniformVectors('uniform mat5 invalid;')).toThrow('Uncounted uniform')
-})
 test('RST-23 all Vintage fragment programs fit the 224-vector WebGL2 minimum', () => {
-  // Transparent and faded draws reuse the same programs, with blending enabled.
-  for (const shader of [scene3D, mesh3D, splat3D, decal3D]) {
-    const vectors = uniformVectors(fragmentGLSL + shader.fragment)
-    expect(vectors).toBeGreaterThanOrEqual(96)
+  for (const source of [vintageScene, vintageMesh, vintageSplat, decal3D, vintageScreen]) {
+    const inputs = source.inputs.filter((input) => !['boneRows', 'priorRows'].includes(input.name))
+    const vectors = inputs.reduce((count, input) => count + (input.length ?? 1) * (input.type === 'mat4' ? 4 : 1), 0)
+    if (source !== vintageScreen) expect(vectors).toBeGreaterThanOrEqual(96)
     expect(vectors).toBeLessThanOrEqual(224)
-    expect(uniformVectors(caster3D(shader).fragment)).toBeLessThanOrEqual(224)
   }
-  for (const pack of [true, false]) expect(uniformVectors(screenShaders3D(pack).fragment)).toBeLessThanOrEqual(224)
 })
 
 test('night changes the sky and sun fill while retaining amber lamp colour', () => {

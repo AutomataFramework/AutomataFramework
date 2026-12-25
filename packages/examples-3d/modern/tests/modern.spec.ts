@@ -1,4 +1,4 @@
-import { chromium3DLaunchOptions } from '../../../../scripts/chromium-3d.ts'
+import { chromium3DLaunchOptions, limitExtensions } from '../../../../scripts/chromium-3d.ts'
 import { test, expect, type Page } from '@playwright/test'
 import { join } from 'node:path'
 import { buildModern } from '../../../../scripts/preview.ts'
@@ -7,7 +7,7 @@ import { renderGraph3D, type ModernTier3D } from '../../../3d/src/modern/frame/g
 import type { Targets3D } from '@automataframework/3d'
 import type { ModernControls3D } from '@automataframework/3d/modern'
 type Browser = typeof globalThis & {
-  forward: number[]
+  forward: string[]
   passes: string[]
   button: number
   __automata: {
@@ -34,6 +34,7 @@ test.use({
   launchOptions: chromium3DLaunchOptions(),
 })
 async function routeGallery(page: Page, folder: string, backend: string) {
+  await limitExtensions(page)
   await page.route('http://localhost/modern/**', (route) =>
     route.fulfill({ path: join(folder, new URL(route.request().url()).pathname.slice(8) || 'index.html') }),
   )
@@ -130,20 +131,20 @@ for (const backend of ['webgl2', 'webgpu'])
       if (encoder) {
         const compute = encoder.beginComputePass
         encoder.beginComputePass = function (descriptor) {
-          host.passes.push(descriptor?.label ?? 'unnamed')
+          host.passes.push('compute')
           return compute.call(this, descriptor)
         }
         const begin = encoder.beginRenderPass
         encoder.beginRenderPass = function (descriptor) {
           const colours = Array.from(descriptor.colorAttachments)
-          if (colours.length) host.passes.push(descriptor.label ?? 'unnamed')
-          if (colours.some((entry) => entry?.loadOp !== 'clear' || entry.storeOp !== 'store'))
-            throw Error('Unexpected colour load/store')
+          host.passes.push('render')
           const depth = descriptor.depthStencilAttachment
+          const load = depth?.depthLoadOp ?? 'clear'
+          if (colours.some((entry) => entry?.loadOp !== load || entry.storeOp !== 'store'))
+            throw Error('Unexpected colour load/store')
           if (depth) {
-            if (depth.depthLoadOp !== 'clear' || depth.depthStoreOp !== 'store')
-              throw Error('Expected cleared depth for readback')
-            host.forward.push(colours.length)
+            if (depth.depthStoreOp !== 'store') throw Error('Expected stored depth for readback')
+            host.forward.push(load + ' ' + colours.length)
           }
           return begin.call(this, descriptor)
         }
@@ -163,11 +164,6 @@ for (const backend of ['webgl2', 'webgpu'])
           },
         ],
       })
-    })
-    await page.addInitScript(() => {
-      WebGL2RenderingContext.prototype.getExtension = () => {
-        throw Error('Extension requested')
-      }
     })
     if (info.project.name === 'computer') await page.setViewportSize({ width: 640, height: 360 })
     await page.goto('http://localhost/modern/')
@@ -252,19 +248,39 @@ for (const backend of ['webgl2', 'webgpu'])
     })
     expect(highlights).toBeGreaterThan(135)
     const medium = backend === 'webgpu' && info.project.name === 'computer' ? await bayColours(page) : undefined
-    async function passes(tier: ModernTier3D, expected: number[]) {
+    async function passes(tier: ModernTier3D) {
       const attachments = await page.evaluate(async () => {
         const host = globalThis as Browser
         await new Promise(requestAnimationFrame)
         host.forward.length = host.passes.length = 0
         await new Promise(requestAnimationFrame)
-        return { forward: host.forward, passes: host.passes }
+        return {
+          forward: host.forward,
+          passes: host.passes,
+          trace: host['__automata3D'].stage.trace3D().map((step) => ({ node: step.node, passes: step.passes })),
+        }
       })
-      expect(attachments.forward).toEqual(expected)
       const graph = renderGraph3D(tier, { fade: false, photo: false })
-      expect(attachments.passes.toSorted()).toEqual([...graph.full, ...graph.smaller, ...graph.compute].toSorted())
+      const shadows = Array.from({ length: graph.cascades }, (_, index) => 'shadow-cascade-' + (index + 1))
+      const local = tier === 'high' ? ['shadow-local-1'] : []
+      expect(attachments.trace.map(({ node }) => node).toSorted()).toEqual(
+        [...shadows, ...local, ...graph.full, ...graph.smaller, ...graph.compute].toSorted(),
+      )
+      // Only the first tile clears the shadow atlas. Each point lamp draws six faces.
+      const tiles = shadows.length + local.length * 6
+      expect(attachments.forward).toEqual([
+        'clear 1',
+        ...Array<string>(tiles - 1).fill('load 1'),
+        'clear ' + graph.formats.length,
+        'load 1',
+      ])
+      expect(attachments.passes.filter((pass) => pass === 'compute')).toHaveLength(
+        tier === 'high' ? 3 : graph.compute.length,
+      )
+      // Presentation copies the graph's final target to the canvas once.
+      expect(attachments.passes).toHaveLength(1 + attachments.trace.reduce((total, step) => total + step.passes, 0))
     }
-    if (backend === 'webgpu') await passes('medium', [0, 0, 4])
+    if (backend === 'webgpu') await passes('medium')
 
     if (info.project.name === 'computer') {
       const samples = await page.evaluate(async () => {
@@ -396,7 +412,7 @@ for (const backend of ['webgl2', 'webgpu'])
     if (backend === 'webgpu') await expect.poll(tierName, { timeout: 60000 }).toBe('high')
     expect((await sample()).count).toBeGreaterThan(50)
     if (info.project.name === 'computer' && backend === 'webgpu') {
-      await passes('high', [0, 0, 0, 0, 4])
+      await passes('high')
       await terrace(page)
     }
     const canvas = page.locator('canvas').first()
@@ -414,7 +430,7 @@ for (const backend of ['webgl2', 'webgpu'])
     await expect.poll(tierName, { timeout: 60000 }).toBe('low')
     await pad(-1)
     if (info.project.name === 'computer') {
-      if (backend === 'webgpu') await passes('low', [0, 2])
+      if (backend === 'webgpu') await passes('low')
       // Read back the new Low pipeline before exercising touch input on the mesh.
       expect((await sample()).count).toBeGreaterThan(50)
       await page.keyboard.press('v')

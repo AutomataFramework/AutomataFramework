@@ -1,6 +1,6 @@
+import { recordPageExtensions } from '../../../../tests/lib/three-extensions.ts'
 import { fixtureStage } from '../lib/stage.ts'
-import { type FramePipeline3D } from '../../src/stage/pipeline.ts'
-import { vintagePipeline3D as vintageLook3D } from '../../src/vintage/look/look.ts'
+import { vintageLook3D, type VintageControls3D } from '../../src/vintage.ts'
 import { fixtureRenderer } from '../lib/renderer.ts'
 import { setMotion, createSimulationHost, newState, type Game, type Manifest } from '@automataframework/core'
 import {
@@ -11,7 +11,7 @@ import {
   atmospherePresets3D,
   readBuiltScene3D,
   readLightField3D,
-  type GraphicsBackend3D,
+  type FrameTargets3D,
   type Targets3D,
 } from '@automataframework/3d'
 import { spawnFigure3D, stepFigures3D, pose3D } from '@automataframework/3d/scene'
@@ -25,9 +25,7 @@ async function setup(
   mode: 'mesh' | 'splat',
   variant: 'normal' | 'pane' | 'night' | 'gradient' | 'sign' | 'day' | 'dusk' | 'unlit',
 ) {
-  WebGL2RenderingContext.prototype.getExtension = () => {
-    throw Error('Unexpected extension')
-  }
+  recordPageExtensions()
   const lightField = readLightField3D(await bytes('light.bin'))
   const built = readBuiltScene3D(await bytes('shell.glb'), { light: lightField })
   const courtyard = variant === 'day' || variant === 'dusk' || variant === 'unlit'
@@ -63,7 +61,12 @@ async function setup(
     print.bytes.set([red, i % 2 ? 230 : 30, 100, 255], i * 4)
   }
   const bindings = new Map<object, ClothBinding3D>()
-  const pipeline = vintageLook3D({
+  let pipeline!: VintageControls3D
+  let targets!: FrameTargets3D
+  const look = vintageLook3D({
+    ready(value) {
+      pipeline = value
+    },
     cloth(batch) {
       if (variant !== 'normal' || batch.uniforms[35] !== 60001) return
       const { geometry } = batch
@@ -101,26 +104,23 @@ async function setup(
           ]
         : [],
   })
-  let backend: GraphicsBackend3D
   const counts: number[] = [],
     order: string[] = [],
     errors: string[] = []
   const released: number[] = []
-  const look: FramePipeline3D = {
-    ...pipeline,
-    close() {
-      pipeline.close()
-      released.push(backend.gpuBytes())
-    },
-    open(graphics, world, tier) {
-      backend = graphics
-      const native = backend.native()
-      if (native.kind === 'webgpu')
-        native.device.addEventListener('uncapturederror', (event) => errors.push(event.error.message))
-      counts.push(graphics.gpuBytes())
-      pipeline.open(graphics, world, tier)
-      counts.push(graphics.gpuBytes())
-    },
+  const build = look.nodes
+  look.nodes = (owner, settings, passes) => {
+    if (!counts.length) counts.push(owner.bytes().textures)
+    const device = Reflect.get(owner.renderer.backend, 'device') as GPUDevice | undefined
+    device?.addEventListener('uncapturederror', (event) => errors.push(event.error.message))
+    const nodes = build(owner, settings, passes)
+    const first = nodes[0]!
+    const destroy = first.destroy
+    first.destroy = () => {
+      destroy?.()
+      released.push(owner.bytes().buffers)
+    }
+    return nodes
   }
   let solid: Promise<Targets3D> | undefined
   const own = createSimulationHost()
@@ -143,7 +143,8 @@ async function setup(
       },
       scene,
       hooks: {
-        postSolid(targets) {
+        postSolid(active) {
+          targets = active
           if (variant === 'pane' || variant === 'normal') solid ??= targets.read()
           order.push('solid')
         },
@@ -175,7 +176,14 @@ async function setup(
       return response.blob()
     },
   })
-  counts.push(backend!.gpuBytes())
+  const backend = {
+    name: stage.rendererName(),
+    gpuBytes: stage.gpuBytes3D,
+    native: () =>
+      stage.rendererName() === 'webgl2'
+        ? { kind: 'webgl2' as const, gl: stage.canvas.getContext('webgl2')! }
+        : { kind: 'webgpu' as const },
+  }
   let showFigures = true
   const game: Game<number> = {
     init(_, world) {
@@ -203,7 +211,9 @@ async function setup(
   stage.limitPixelRatio(1)
   function draw(width: number, height: number) {
     stage.fit(width, height)
+    if (counts.length === 1) counts.push(backend.gpuBytes())
     stage.draw(game, state)
+    counts.push(backend.gpuBytes())
     return variant === 'normal' || courtyard ? stage.canvas.toDataURL() : ''
   }
   return {
@@ -212,7 +222,7 @@ async function setup(
     released,
     plainVertices: meshes.reduce((sum, mesh) => sum + mesh.positions.length / 3, 0),
     draw,
-    pipeline,
+    pipeline: { ...pipeline, targets: () => targets },
     backend: backend!,
     counts,
     order,

@@ -1,9 +1,8 @@
 import { fixtureRenderer } from '../../lib/renderer.ts'
 import { test, expect } from 'bun:test'
 import { beautify3D, drawBox3D, light3D } from '../../../src/index.ts'
-import { drawing3D } from '../../../src/draw/draw.ts'
 import { projection3D, readEffects3D, compose3D } from '../../../src/scene.ts'
-import { referenceBackend3D } from '../../lib/reference-backend.ts'
+import { drawing3D, referenceBackend3D } from '../../lib/reference-backend.ts'
 function render(sun: number | undefined, tint = '#ffffff', material?: string, level = 0.2) {
   const backend = referenceBackend3D()
   backend.resize(80, 80)

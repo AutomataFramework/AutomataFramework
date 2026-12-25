@@ -1,10 +1,8 @@
-import { type Batch3D, clothGLSL3D, clothWGSL3D } from '../../index.ts'
-import { boneRowsGLSL, boneRowsWGSL } from '../../gpu.ts'
-import { gradeGLSL, gradeWGSL } from '../light/atmosphere.ts'
+import { type Batch3D } from '../../index.ts'
 import { irradianceAt3D, type LightField3D } from '../../index.ts'
-import { modelColumn, lightingGLSL, lightingWGSL } from '../../figure-draw/render/shared.ts'
+import { modelColumn } from '../../figure-draw/render/shared.ts'
 import type { Vector3D } from '@automataframework/core'
-import { resultGLSL, type Shader3D, uniforms3D } from '../scene/scene.ts'
+import { uniforms3D } from '../scene/scene.ts'
 import { type VintageSettings3D } from '../settings/settings.ts'
 
 export function probe3D(
@@ -56,89 +54,4 @@ export function figureData3D(
     )
   }
   return data
-}
-export const skinGLSL = `${boneRowsGLSL}
-layout(location=5) in vec4 indices;
-layout(location=6) in vec4 weights;
-layout(location=7) in vec4 particles;
-layout(location=8) in vec4 influence;
-mat4 skinMatrix(out vec3 offset){
- mat4 m=mat4(0.);
- offset=vec3(0.);
- for(int i=0;i<4;i++){
-   for(int j=0;j<3;j++) m[j]+=boneRows[int(indices[i])][j]*weights[i];
-   offset+=${clothGLSL3D};
- }
- m[3].w=1.;
- return transpose(m);
-}
-out vec3 world; out vec3 axis;`
-export const figureGLSL = `${gradeGLSL}
-in vec3 world; in vec3 axis;
-${lightingGLSL(`
- vec3 ambient=d[n.x<0.?12:11].rgb*n.x*n.x+d[n.y<0.?14:13].rgb*n.y*n.y+d[n.z<0.?16:15].rgb*n.z*n.z;
- return illuminate(world,n,ambient*d[10].rgb,d[7].x)+d[7].y;`)}`
-export const skinWGSL = `${gradeWGSL}
-${boneRowsWGSL(0, 6)}
-struct Skin { matrix:mat4x4f, delta:vec3f }
-fn skinMatrix(indices:vec4f,weights:vec4f,particles:vec4f,influence:vec4f)->Skin{
- var m:mat4x4f; var delta:vec3f;
- for(var i=0;i<4;i++){
-   let joint=u32(indices[i]);
-   for(var j=0;j<3;j++){m[j]+=boneRows[joint][j]*weights[i];}
-   delta+=${clothWGSL3D};
- }
- m[3].w=1.;
- return Skin(transpose(m),delta);
-}
-${lightingWGSL(`
- let ambient=d[select(11,12,n.x<0.)].rgb*n.x*n.x+d[select(13,14,n.y<0.)].rgb*n.y*n.y+d[select(15,16,n.z<0.)].rgb*n.z*n.z;
- return illuminate(world,n,ambient*d[10].rgb,d[7].x)+d[7].y;`)}`
-export const skinInputs3D = `@location(5) indices:vec4f,@location(6) weights:vec4f,@location(7) particles:vec4f,@location(8) influence:vec4f`
-export const mesh3D: Shader3D = {
-  layout: { widths: [3, 3, 2, 3, 2, 4, 4, 4, 4] },
-  vertex: `${skinGLSL}
- layout(location=0) in vec3 position;
- layout(location=1) in vec3 normal;
- layout(location=2) in vec2 coordinates;
- layout(location=3) in vec3 tint;
- out vec2 uv; out vec3 pigment;
- void main(){
-   vec3 delta;mat4 skin=skinMatrix(delta);
-   world=(mat4(d[20],d[21],d[22],d[23])*(skin*vec4(position,1.)+vec4(delta,0.))).xyz;
-   gl_Position=mat4(d[0],d[1],d[2],d[3])*vec4(world,1.);
-   uv=coordinates;
-   axis=mat3(d[4].xyz,d[5].xyz,d[6].xyz)*mat3(skin)*normal; pigment=tint*d[8].rgb;
- }`,
-  fragment: `${resultGLSL}${figureGLSL}
- in vec2 uv; in vec3 pigment;
- void main(){
-   vec4 c=texture(picture,uv);if(faded()||(d[7].z>0.&&c.a<.5))discard;
-   vec3 lit=lighting()*pigment*c.rgb;
-   if(d[9].y>0.){
-     float ridge=world.x*86.+world.z*61.+1.2*sin(world.y*4.+world.x*18.);
-     float grain=1.+0.095*sin(ridge)+0.045*sin(ridge*2.3+world.y*9.);
-     lit=mix(vec3(dot(lit,vec3(0.25,0.65,0.1))),lit,0.3)*grain;
-   }
-   colour=vec4(grade(lit,world),d[10].w);owner=uint(d[8].w);
- }`,
-  wgsl: `${skinWGSL}
- struct Point{@builtin(position) position:vec4f,@location(0) uv:vec2f,@location(1) pigment:vec3f,@location(2) world:vec3f,@location(3) axis:vec3f}
- @vertex fn vertex(@location(0) position:vec3f,@location(1) normal:vec3f,@location(2) uv:vec2f,@location(3) tint:vec3f,${skinInputs3D})->Point{
-   let skin=skinMatrix(indices,weights,particles,influence);
-   let world=mat4x4f(d[20],d[21],d[22],d[23])*(skin.matrix*vec4f(position,1.)+vec4f(skin.delta,0.));
-   let axis=mat3x3f(d[4].xyz,d[5].xyz,d[6].xyz)*(skin.matrix*vec4f(normal,0.)).xyz;
-   return Point(mat4x4f(d[0],d[1],d[2],d[3])*world,uv,tint*d[8].rgb,world.xyz,axis);
- }
- @fragment fn fragment(point:Point)->Result{
-   let c=textureSample(picture,filtering,point.uv);if(faded(point.position)||(d[7].z>0.&&c.a<.5)){discard;}
-   let world=point.world;
-   var lit=lighting(world,point.axis)*point.pigment*c.rgb;
-   if(d[9].y>0.){
-     let ridge=world.x*86.+world.z*61.+1.2*sin(world.y*4.+world.x*18.);
-     let grain=1.+0.095*sin(ridge)+0.045*sin(ridge*2.3+world.y*9.);
-     lit=mix(vec3f(dot(lit,vec3f(0.25,0.65,0.1))),lit,0.3)*grain;
-   }
-   return Result(vec4f(grade(lit,world),d[10].w),u32(d[8].w));
- }`,
 }

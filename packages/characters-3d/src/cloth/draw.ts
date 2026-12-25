@@ -1,7 +1,6 @@
 import { figureCloth3D, type DrawList3D } from '@automataframework/3d'
 import { simulateCloth3D } from './secondary.ts'
 
-export { clothGLSL3D, clothWGSL3D } from '@automataframework/3d'
 export function clothDraw3D(tick: () => number, wind: (tick: number) => number = () => 0) {
   type Actor = ReturnType<typeof simulateCloth3D> & { generation: number; revision: number; tick: number }
   const actors = new WeakMap<object, Map<number, Actor>>()

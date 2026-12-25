@@ -21,8 +21,8 @@ export function renderGraph3D(
         ...(high ? ['blur-x', 'blur-y'] : ['exposure']),
       ]
   const formats: GPUTextureFormat[] = low
-    ? ['rgba8unorm', 'r16uint']
-    : ['rgba16float', 'rg16float', 'rgba8unorm', 'r16uint']
+    ? ['rgba8unorm', 'rgba8unorm']
+    : ['rgba16float', 'rg16float', 'rgba8unorm', 'rgba8unorm']
   return {
     tier,
     full,

@@ -39,6 +39,10 @@ export type View = {
   film: Float32Array
   lights: Float32Array<ArrayBuffer>
   surfaces: readonly Surface[]
+  dynamic?: boolean
+  clear?: [number, number, number, number]
+  transparent?: Scene
+  casters?: (index: number, layer: number) => boolean
   /** Cascade matrices, then six face matrices per light. */
   shadowViews: readonly Float32Array[]
 }
@@ -80,47 +84,67 @@ function surfaces(owner: RenderOwner, settings: LightingSettings, view: View, la
   else if (hdr || settings.extra) features.push('HDR')
   const scene = new Scene()
   const refresh: (() => void)[] = []
-  for (const { geometry, inputs, id, source = modernScene } of view.surfaces) {
-    const occlusion = layer === undefined && specularOcclusion && source.features.includes('OCCLUSION')
-    const program = owner.programs.program(source, {
-      features: occlusion ? [...features, 'OCCLUSION'] : features,
-      parameters: { lights },
-    })
-    const mesh = new Mesh(geometry, program.material)
-    mesh.frustumCulled = false
-    setOwner(mesh, id)
-    const values: Record<string, InputValue> = { ...inputs, lights: view.lights, film: view.film }
-    if (
-      settings.lightFieldCoefficients === 4 &&
-      (source === modernMesh || source === modernSplat) &&
-      inputs.draw instanceof Float32Array
-    ) {
-      const draw = inputs.draw
-      const reduced = new Float32Array(draw.length)
-      values.draw = probeRows(draw, reduced)
-      refresh.push(() => probeRows(draw, reduced))
-    }
-    if (layer !== undefined) values.lightView = view.shadowViews[layer]!
-    else {
-      values.shadows = targets.get('shadows')
-      if (settings.clusteredLights && owner.gpu.api === 'webgpu') values.grid = targets.get('grid')
-    }
-    const bindings = Object.fromEntries(program.inputs.map(({ name }) => [name, values[name]!]))
-    if (occlusion)
-      refresh.push(() => {
-        bindings.previousAO = targets.previous('occlusion') ?? inputs.previousAO!
+  function fill() {
+    scene.clear()
+    refresh.length = 0
+    for (const [index, { geometry, inputs, id, source = modernScene }] of view.surfaces.entries()) {
+      if (layer !== undefined && view.casters && !view.casters(index, layer)) continue
+      const occlusion = layer === undefined && specularOcclusion && source.features.includes('OCCLUSION')
+      const program = owner.programs.program(source, {
+        features: occlusion ? [...features, 'OCCLUSION'] : features,
+        parameters: { lights },
       })
-    setInputs(mesh, bindings)
-    scene.add(mesh)
+      const mesh = new Mesh(geometry, program.material)
+      mesh.frustumCulled = false
+      setOwner(mesh, id)
+      const values: Record<string, InputValue> = { ...inputs, lights: view.lights, film: view.film }
+      if (
+        settings.lightFieldCoefficients === 4 &&
+        (source === modernMesh || source === modernSplat) &&
+        inputs.draw instanceof Float32Array
+      ) {
+        const draw = inputs.draw
+        const reduced = new Float32Array(draw.length)
+        values.draw = probeRows(draw, reduced)
+        refresh.push(() => probeRows(draw, reduced))
+      }
+      values.shadows = targets.get('shadows')
+      if (layer !== undefined) {
+        values.lightView = view.shadowViews[layer]!
+        if (source === modernSplat && values.draw instanceof Float32Array) {
+          const caster = values.draw.slice()
+          caster[69] = caster[70] = 1.7 / settings.shadowSize
+          values.draw = caster
+        }
+      } else {
+        if (settings.clusteredLights && owner.gpu.api === 'webgpu') values.grid = targets.get('grid')
+      }
+      const bindings = Object.fromEntries(program.inputs.map(({ name }) => [name, values[name]!]))
+      if (occlusion)
+        refresh.push(() => {
+          bindings.previousAO = targets.previous('occlusion') ?? inputs.previousAO!
+        })
+      setInputs(mesh, bindings)
+      mesh.renderOrder = scene.children.length
+      scene.add(mesh)
+    }
   }
+  fill()
   return {
     scene,
     update() {
+      if (view.dynamic) fill()
       for (const apply of refresh) apply()
     },
   }
 }
 
+/** Keep full resolution when the stack of cascades and local-light tiles exceeds one column. */
+export function shadowAtlas(width: number, layers: number, limit: number) {
+  const rows = Math.max(1, Math.floor(limit / width))
+  const columns = Math.max(1, Math.ceil(layers / rows))
+  return { columns, size: { width: width * columns, height: width * Math.max(1, Math.ceil(layers / columns)) } }
+}
 export function lightingNodes(owner: RenderOwner, settings: LightingSettings, view: View, tileScale: number) {
   const { targets } = owner
   const nodes: RenderNode3D[] = []
@@ -130,7 +154,7 @@ export function lightingNodes(owner: RenderOwner, settings: LightingSettings, vi
   if (clusteredLights && owner.gpu.api === 'webgpu') nodes.push(clusters(owner, view.lights, settings.lights))
   const local = Math.min(settings.localShadows, Math.floor((view.shadowViews.length - shadowCascades) / 6))
   const layers = shadowCascades + Math.ceil(local / 4)
-  const size = { width, height: width * Math.max(1, layers) }
+  const { columns, size } = shadowAtlas(width, layers, owner.gpu.limits.maxTextureSize)
   targets.add('shadow-colour', { format: 'rgba8unorm', size })
   targets.add('shadows', { format: 'depth24plus', size })
   for (let layer = 0; layer < layers; layer++) {
@@ -151,7 +175,12 @@ export function lightingNodes(owner: RenderOwner, settings: LightingSettings, vi
         scene,
         colour: 'shadow-colour',
         depth: 'shadows',
-        viewport: [(index % 6) * tile, layer * width + Math.floor(index / 6) * tile, tile, tile],
+        viewport: [
+          (layer % columns) * width + (index % 6) * tile,
+          Math.floor(layer / columns) * width + Math.floor(index / 6) * tile,
+          tile,
+          tile,
+        ],
         ...(layer === 0 && index === 0 && { clear: [0, 0, 0, 0] }),
       }
     })
@@ -178,7 +207,18 @@ export function lightingNodes(owner: RenderOwner, settings: LightingSettings, vi
     reads,
     writes: ['colour', 'depth', ...outputs],
     update,
-    build: (context) => context.scene({ name: 'forward', scene, draws: 'solid', outputs, clear: [0, 0, 0, 0] }),
+    build(context) {
+      const result = context.scene({
+        name: 'forward',
+        scene,
+        draws: 'solid',
+        outputs,
+        clear: view.clear ?? [0, 0, 0, 0],
+      })
+      if (view.transparent && !settings.refraction)
+        context.scene({ name: 'clear', scene: view.transparent, draws: 'clear' })
+      return result
+    },
   })
   return nodes
 }

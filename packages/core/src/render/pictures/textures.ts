@@ -57,6 +57,8 @@ function picture(description: TextureDescription) {
     const sides = (level: number) =>
       places.map((levels) => {
         const { data, width: across, height: down } = levels[level]!
+        // The WebGL2 cube uploader reads mip dimensions from the pixel array.
+        if (data) Object.assign(data, { width: across, height: down })
         return Object.assign(new DataTexture(null, across, down), { image: { data, width: across, height: down } })
       })
     const texture = new CubeTexture(sides(0) as never)

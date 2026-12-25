@@ -1,4 +1,4 @@
-import { PerspectiveCamera, type Node, type TextureNode } from 'three/webgpu'
+import { OrthographicCamera, PerspectiveCamera, type Node, type TextureNode } from 'three/webgpu'
 import { mix, rtt, vec2, vec4 } from 'three/tsl'
 import { ao } from 'three/addons/tsl/display/GTAONode.js'
 import { gaussianBlur } from 'three/addons/tsl/display/GaussianBlurNode.js'
@@ -11,6 +11,7 @@ import type { Screen } from '../screen.ts'
 export function candidate(screen: Pick<Screen, 'name' | 'output' | 'inputs'>, levels: number): RenderNode3D {
   const { name, output, inputs } = screen
   const camera = new PerspectiveCamera()
+  const ortho = new OrthographicCamera()
   const resources: Node[] = []
   function keep<Value extends Node>(node: Value) {
     resources.push(node)
@@ -59,11 +60,29 @@ export function candidate(screen: Pick<Screen, 'name' | 'output' | 'inputs'>, le
       return { [output]: effect() }
     },
     update(frame) {
-      const { near, far, projection } = frame.camera
+      const { near, far, projection, position3D, target3D, up3D = { x: 0, y: 1, z: 0 } } = frame.camera
+      camera.position.copy(position3D)
+      camera.up.copy(up3D)
+      camera.lookAt(target3D.x, target3D.y, target3D.z)
+      camera.updateMatrixWorld()
       camera.near = near
       camera.far = far
       if (projection.type === 'perspective') camera.fov = projection.fieldOfView
-      camera.updateProjectionMatrix()
+      if (projection.type === 'orthographic') {
+        const half = projection.height / 2
+        Object.assign(ortho, {
+          top: half,
+          bottom: -half,
+          left: -half * camera.aspect,
+          right: half * camera.aspect,
+          near,
+          far,
+          coordinateSystem: camera.coordinateSystem,
+        })
+        ortho.updateProjectionMatrix()
+        camera.projectionMatrix.copy(ortho.projectionMatrix)
+        camera.projectionMatrixInverse.copy(ortho.projectionMatrixInverse)
+      } else camera.updateProjectionMatrix()
     },
     destroy() {
       for (const resource of resources.toReversed()) resource.dispose()

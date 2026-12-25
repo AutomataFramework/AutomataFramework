@@ -1,3 +1,6 @@
+import { attachment } from '../../geometry/attachment.ts'
+import { plainCard } from '../../shaders/plain/card.ts'
+import { plainScene } from '../../shaders/plain/scene.ts'
 import { type Camera, Color, Mesh, OrthographicCamera, Scene } from 'three/webgpu'
 import { clamp } from '@automataframework/core'
 import {
@@ -8,13 +11,28 @@ import {
   type RenderOwner,
   type ShaderSource,
 } from '@automataframework/core/render'
-import type { Batch3D } from '../../gpu/batch.ts'
-import { jointLimit3D } from '../../geometry/rows.ts'
+import type { Batch3D } from '../../geometry/batches.ts'
+import { poseUniforms } from './poses.ts'
 import { plainMesh } from '../../shaders/plain/mesh.ts'
 import { plainSplat } from '../../shaders/plain/splat.ts'
 import { geometryFor, clipTransform } from './geometry.ts'
 import type { ClothBinding3D } from './shared.ts'
 
+const identity = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0])
+const liveMeshes = attachment<object, { vertices: Float32Array; geometry: ReturnType<typeof geometryFor> }>()
+function liveMesh(batch: Batch3D, splat: boolean, skinned: boolean) {
+  const { vertices, live } = batch.geometry
+  const stored = liveMeshes.get(live!)
+  if (stored?.vertices === vertices) return stored.geometry
+  stored?.geometry.dispose()
+  const geometry = geometryFor(batch.geometry, splat, skinned)
+  liveMeshes.set(live!, { vertices, geometry })
+  live!.release = () => {
+    geometry.dispose()
+    liveMeshes.delete(live!)
+  }
+  return geometry
+}
 type Draw = Batch3D & { cloth?: ClothBinding3D }
 
 type FigureLook = {
@@ -23,7 +41,7 @@ type FigureLook = {
   inputs(batch: Batch3D, transform: Float32Array): Record<string, InputValue>
 }
 
-function bindings(owner: RenderOwner, colour: GpuTexture, look?: FigureLook, blend = false) {
+function bindings(owner: RenderOwner, colour: GpuTexture, look?: FigureLook, blend = false, sceneDepth?: GpuTexture) {
   const { width, height } = colour.description
   const textures: GpuTexture[] = []
   function picture(
@@ -58,6 +76,19 @@ function bindings(owner: RenderOwner, colour: GpuTexture, look?: FigureLook, ble
     const { geometry, uniforms, joints, cloth } = batch
     const features: string[] = []
     const transform = clipTransform(uniforms, owner.renderer.coordinateSystem)
+    if (geometry.program?.pass === 'scene') {
+      const open = !!uniforms[23]
+      const program = owner.programs.program(plainScene, { features: open ? ['OPEN'] : [] })
+      return {
+        material: program.material,
+        inputs: {
+          transform,
+          tint: uniforms.subarray(16, 19),
+          opacity: uniforms[19]!,
+          ...(open && { eye: uniforms.subarray(20, 23) }),
+        },
+      }
+    }
     const inputs: Record<string, InputValue> = look
       ? look.inputs(batch, transform)
       : {
@@ -74,10 +105,7 @@ function bindings(owner: RenderOwner, colour: GpuTexture, look?: FigureLook, ble
     }
     if (joints || look) {
       if (!look) features.push('SKINNED')
-      const rows = new Float32Array(jointLimit3D * 12)
-      // Vintage and Modern also pass rigid parts through joint zero.
-      rows.set(joints ?? [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0])
-      inputs.boneRows = rows
+      inputs.boneRows = poseUniforms(joints ?? identity, batch)
     }
     if (cloth || look) {
       if (!look) features.push('CLOTH')
@@ -85,9 +113,16 @@ function bindings(owner: RenderOwner, colour: GpuTexture, look?: FigureLook, ble
       inputs.cloth = records('cloth', cloth?.attributes ?? new Float32Array(points * 8))
       inputs.offsets = records('offsets', cloth?.offsets ?? new Float32Array(4))
     }
-    const source = splat ? (look?.splat ?? plainSplat) : (look?.mesh ?? plainMesh)
+    const source = geometry.cutout ? plainCard : splat ? (look?.splat ?? plainSplat) : (look?.mesh ?? plainMesh)
+    if (sceneDepth && source.features.includes('FADED')) {
+      features.push('FADED')
+      inputs.sceneDepth = sceneDepth
+    }
     const program = owner.programs.program(source, { features }, blend ? { blend: 'over' } : {})
-    return { material: program.material, inputs }
+    return {
+      material: program.material,
+      inputs: Object.fromEntries(program.inputs.map(({ name }) => [name, inputs[name]!])),
+    }
   }
   return {
     bind,
@@ -121,18 +156,18 @@ export function drawFigures3D(
 export function renderBatches(
   owner: RenderOwner,
   colour: GpuTexture,
-  frame: { draws: readonly Draw[]; look?: FigureLook; blend?: boolean },
+  frame: { draws: readonly Draw[]; look?: FigureLook; blend?: boolean; sceneDepth?: GpuTexture },
   camera: Camera,
 ) {
   const scene = new Scene()
   const prepared = [false, true].map(() => new Map<Batch3D['geometry'], ReturnType<typeof geometryFor>>())
-  const { bind, destroy } = bindings(owner, colour, frame.look, frame.blend)
+  const { bind, destroy } = bindings(owner, colour, frame.look, frame.blend, frame.sceneDepth)
   try {
     for (const batch of frame.draws) {
       const splat = batch.geometry.program?.pass === 'splat'
       const skinned = !!(frame.look || batch.joints)
       const cache = prepared[Number(skinned)]!
-      let geometry = cache.get(batch.geometry)
+      let geometry = batch.geometry.live ? liveMesh(batch, splat, skinned) : cache.get(batch.geometry)
       if (!geometry) {
         geometry = geometryFor(batch.geometry, splat, skinned)
         cache.set(batch.geometry, geometry)

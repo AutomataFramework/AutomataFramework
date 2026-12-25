@@ -1,4 +1,4 @@
-import type { TextureSource3D } from '../gpu/backend.ts'
+import type { TextureSource3D } from '../geometry/batches.ts'
 type Pictures = Readonly<Record<string, TextureSource3D>>
 /** Share one selection between Vintage textures and Modern material overrides. */
 export function materialTextures3D({

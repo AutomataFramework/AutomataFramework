@@ -110,6 +110,14 @@ const characterization: Plugin = {
   name: 'characterization',
   enforce: 'pre',
   transform(source, id) {
+    if (id.endsWith('/3d/src/modern/look/look.ts')) {
+      const call = 'physicalNodes(owner, passes, settings, scene, false, assets)'
+      if (!source.includes(call)) throw Error('Cannot select the Modern candidate')
+      return source.replace(
+        call,
+        "physicalNodes(owner, passes, settings, scene, new URLSearchParams(location.search).has('candidate'), assets)",
+      )
+    }
     // The recorder must discover the stage's list from cold draws, independent of the previous recording.
     if (id.endsWith('/2d/src/renderer/cards.ts'))
       return source.replace(

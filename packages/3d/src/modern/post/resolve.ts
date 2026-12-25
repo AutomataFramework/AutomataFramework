@@ -20,21 +20,3 @@ export function jitter3D(matrix: Float32Array, width: number, height: number, fr
   }
   return projection
 }
-export const resolveWGSL = `
-let centre=textureLoad(image,pixel,0);
-let motion=textureLoad(velocity,pixel,0).xy;
-let prior=uv-motion;
-if(film[6].y==0.||any(prior<vec2f(0))||any(prior>vec2f(1))){return centre;}
-var sum=vec3f(0);
-var squares=vec3f(0);
-for(var y=-1;y<=1;y++){
- for(var x=-1;x<=1;x++){
- let coord=clamp(pixel+vec2i(x,y),vec2i(0),vec2i(textureDimensions(image))-1);
- let rgb=textureLoad(image,coord,0).rgb;
- sum+=rgb;squares+=rgb*rgb;
- }}
-let mean=sum/9.;
-let spread=1.25*sqrt(max(vec3f(0),squares/9.-mean*mean));
-let last=textureSampleLevel(history,linear,prior,0.).rgb;
-let colour=clamp(last,min(centre.rgb,mean-spread),max(centre.rgb,mean+spread));
-return vec4f(mix(centre.rgb,colour,.87*exp(-12.*length(motion))),1.);`

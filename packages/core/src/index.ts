@@ -11,6 +11,8 @@ import { pipelines } from './pipelines/schema.ts'
 import { shader } from './pipelines/shader-file.ts'
 export { shader, shaderKind, type ShaderFile } from './pipelines/shader-file.ts'
 export type { ShaderModule } from './pipelines/shader.ts'
+import type { RenderTypes } from './pipelines/shader.ts'
+export type RenderType<Key extends string> = Key extends keyof RenderTypes ? RenderTypes[Key] : object
 export type { PipelineManifest } from './pipelines/types.ts'
 import { manifestKind } from './kinds/manifest.ts'
 import { messagesKind } from './words/messages.ts'

@@ -1,0 +1,60 @@
+import { automataLook } from '../shaders/plain/automata.ts'
+import { automata56 } from '../shaders/plain/palette.ts'
+import type { RenderOwner } from '@automataframework/core/render'
+import type { BuiltScene3D } from '../draw/list.ts'
+import { batchStore3D } from '../geometry/batches.ts'
+import { plainMeshes3D } from '../surfaces/plain.ts'
+import { plainLook } from '../shaders/plain/look.ts'
+import { screenNode } from './screen.ts'
+import type { RenderNode3D } from './types.ts'
+export function plainNodes(owner: RenderOwner, scene: BuiltScene3D | null, palette = false): RenderNode3D[] {
+  const { targets } = owner
+  const meshes = plainMeshes3D()
+  meshes.open(batchStore3D(), scene)
+  targets.add('colour', { format: 'rgba8unorm' })
+  targets.add('owner', { format: 'rgba8unorm' })
+  targets.add('depth', { format: 'depth24plus' })
+  targets.add('screen', { format: 'rgba8unorm' })
+  const clip = { near: 0.1, far: 400 }
+  const inputs = {
+    colour: 'colour',
+    ...clip,
+    ...(palette && {
+      depth: 'depth',
+      owner: 'owner',
+      values: new Float32Array([
+        92,
+        140,
+        186,
+        224,
+        255,
+        0.05,
+        0.02,
+        0,
+        ...automata56.map((hex) => Number.parseInt(hex.slice(1), 16)),
+      ]),
+    }),
+  }
+  const clear: [number, number, number, number] = [0, 0, 0, 1]
+  return [
+    {
+      name: 'forward',
+      reads: [],
+      writes: ['colour', 'owner', 'depth'],
+      update({ draws, camera }) {
+        inputs.near = camera.near
+        inputs.far = camera.far
+        Object.assign(clear, draws.solid.background)
+        const built = meshes.draw(draws.projection, camera.position3D)
+        if (built.length) draws.solid = { ...draws.solid, draws: [...built, ...draws.solid.draws] }
+      },
+      build(context) {
+        const images = context.scene({ name: 'forward', draws: 'solid', outputs: ['owner'], clear })
+
+        return images
+      },
+      destroy: meshes.close,
+    },
+    screenNode({ name: 'present', source: palette ? automataLook : plainLook, output: 'screen', inputs }),
+  ]
+}

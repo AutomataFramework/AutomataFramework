@@ -1,0 +1,175 @@
+import { vintageScene, vintageDecal } from '../../shaders/vintage/scene/scene.ts'
+import { vintageMesh } from '../../shaders/vintage/figures/figure.ts'
+import { vintageSplat } from '../../shaders/vintage/figures/splat.ts'
+import { vintageRain } from '../../shaders/vintage/scene/rain.ts'
+import { nativeColour } from '../../render-graph/read.ts'
+import { Mesh, Scene } from 'three/webgpu'
+import { screenPass, setInputs, setOwner, type RenderOwner } from '@automataframework/core/render'
+import { environment3D } from '../settings/grid.ts'
+import type { BuiltScene3D } from '../../draw/list.ts'
+import { passes3D, prepareSurface3D } from '../figures/order.ts'
+import { screenData3D, gridOffset3D } from '../screen/screen.ts'
+import { environmentFlag, lighting3D, resolution } from '../light/sun.ts'
+import type { VintageSettings3D } from '../settings/settings.ts'
+import { vintageScreen } from '../../shaders/vintage/screen/screen.ts'
+import { screenNode } from '../../render-graph/screen.ts'
+import type { RenderNode3D } from '../../render-graph/types.ts'
+import { surfaceCache } from '../../render-graph/geometry/surfaces.ts'
+import type { Command3D } from '../scene/scene.ts'
+import { rain3D } from '../scene/rain.ts'
+import { clipTransform } from '../../figure-draw/render/geometry.ts'
+
+export const sources = [vintageScene, vintageDecal, vintageMesh, vintageSplat, vintageRain] as const
+
+export function vintageNodes(
+  owner: RenderOwner,
+  settings: VintageSettings3D,
+  scene: BuiltScene3D | null,
+): RenderNode3D[] {
+  const { targets, renderer } = owner
+  const { width, height } = targets
+  const cache = surfaceCache(owner, false)
+  const meshes = scene?.meshes ?? []
+  const environment = environment3D(meshes, settings)
+  const prepare = passes3D(meshes.map(prepareSurface3D), settings)
+  const solid = new Scene(),
+    clear = new Scene(),
+    casters = new Scene()
+  const size = { width: resolution, height: resolution }
+  targets.add('shadow-colour', { format: 'rgba8unorm', size })
+  targets.add('shadow', { format: 'depth24plus', size })
+  targets.add('colour', { format: 'rgba8unorm', filter: 'linear' })
+  targets.add('depth', { format: 'depth24plus' })
+  targets.add('owner', { format: 'rgba8unorm' })
+  targets.add('screen', {
+    format: 'rgba8unorm',
+    size: { width: renderer.domElement.width, height: renderer.domElement.height },
+  })
+  const screen = new Float32Array(36)
+  nativeColour.set(owner, async () => {
+    const output = owner.renderTexture('native Vintage', { width, height, colour: 'rgba8unorm' })
+    const pass = screenPass(renderer)
+    const values = screen.slice()
+    values[2] = -1
+    values[3] = 0
+    values.set([width, height], 12)
+    try {
+      pass.draw(owner.programs.program(vintageScreen), output.target, {
+        picture: targets.get('colour'),
+        owners: targets.get('owner'),
+        depth: targets.get('depth'),
+        settings: values.subarray(0, 16),
+        film: values.subarray(16),
+      })
+      return await owner.read(output.texture)
+    } finally {
+      pass.destroy()
+      output.destroy()
+    }
+  })
+  const shadow: RenderNode3D = {
+    name: 'shadow',
+    reads: [],
+    writes: ['shadow-colour', 'shadow'],
+    update({ draws, camera }) {
+      solid.clear()
+      clear.clear()
+      casters.clear()
+      const time = settings.time?.() ?? 0
+      const lights = lighting3D(settings, camera.target3D, time)
+      const air = environment()
+      lights[environmentFlag] = Number(!!air)
+      const grid = cache.records(air?.offsets, !air?.immutable)
+      const view = lights.slice(384, 400)
+      for (const index of [2, 6, 10, 14]) view[index] = (view[index]! + view[index + 1]!) * 0.5
+      const projection = clipTransform(view, renderer.coordinateSystem)
+      function submit(command: Command3D) {
+        const { geometry, source, inputs, id } = cache.bind(command)
+        const draw = command.data.slice()
+        draw.set(clipTransform(draw, renderer.coordinateSystem))
+        const bindings: Record<string, import('@automataframework/core/render').InputValue> = {
+          ...inputs,
+          draw,
+          lights,
+          environment: grid,
+          shadow: targets.get('shadow'),
+        }
+        const program = owner.programs.program(source, {}, command.blend ? { blend: 'over' } : {})
+        const mesh = new Mesh(geometry, program.material)
+        mesh.frustumCulled = false
+        setOwner(mesh, id)
+        const valuesForDraw = Object.fromEntries(program.inputs.map(({ name }) => [name, bindings[name]!]))
+        setInputs(mesh, valuesForDraw)
+        const group = command.blend ? clear : solid
+        mesh.renderOrder = group.children.length
+        group.add(mesh)
+        if (!command.blend && source.features.includes('DEPTH_ONLY')) {
+          const depth = owner.programs.program(source, { features: ['DEPTH_ONLY'] })
+          const caster = new Mesh(geometry, depth.material)
+          caster.frustumCulled = false
+          const values = draw.slice()
+          values.set(projection)
+          if (source === vintageSplat) values[69] = values[70] = 1.7 / resolution
+          setInputs(caster, { ...valuesForDraw, draw: values })
+          casters.add(caster)
+        }
+      }
+      const pass = prepare(draws, camera, width, height, submit)
+      if (settings.atmosphere.rain > 0)
+        submit(rain3D(draws.projection, camera.position3D, settings.lessMotion ? 0 : time))
+      pass.drawFaded(draws.faded)
+      pass.finish(submit)
+      const data = screenData3D(settings, time, gridOffset3D(draws.projection, width, height))(
+        renderer.domElement.width,
+        renderer.domElement.height,
+        false,
+      )
+      screen.set(data.subarray(0, 36))
+    },
+    build: (context) =>
+      context.scene({
+        name: 'shadow',
+        scene: casters,
+        draws: 'shadow-casters',
+        colour: 'shadow-colour',
+        depth: 'shadow',
+        clear: [0, 0, 0, 0],
+      }),
+    destroy() {
+      nativeColour.delete(owner)
+      cache.destroy()
+    },
+  }
+  return [
+    shadow,
+    {
+      name: 'forward',
+      reads: ['shadow'],
+      writes: ['colour', 'owner', 'depth'],
+      build(context) {
+        const result = context.scene({
+          name: 'forward',
+          scene: solid,
+          draws: 'solid',
+          outputs: ['owner'],
+          clear: [0, 0, 0, 1],
+        })
+        context.scene({ name: 'clear', scene: clear, draws: 'clear' })
+        return result
+      },
+    },
+    screenNode({
+      name: 'screen',
+      source: vintageScreen,
+      choice: { features: settings.hybridScreen ? ['HYBRID'] : [] },
+      output: 'screen',
+      inputs: {
+        picture: 'colour',
+        owners: 'owner',
+        depth: 'depth',
+        settings: screen.subarray(0, 16),
+        film: screen.subarray(16),
+      },
+    }),
+  ]
+}

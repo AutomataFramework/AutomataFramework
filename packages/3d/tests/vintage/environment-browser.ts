@@ -1,16 +1,14 @@
 import { atmospherePresets3D as air } from '../../src/scene.ts'
-import { vintageCorePipeline3D } from '../../src/vintage/look/pipeline.ts'
-import { meshSurface3D, openBackend3D } from '@automataframework/3d/gpu'
+import { openFixture, fixtureLook } from './fixture.ts'
 import { type PointLight3D } from '../../src/vintage.ts'
 import { slab3D } from './hall.ts'
 
 async function environment() {
   const canvas = document.createElement('canvas')
-  const backend = await openBackend3D(canvas)
+  const backend = await openFixture(canvas)
   const errors: string[] = []
   const native = backend.native()
-  if (native.kind === 'webgpu')
-    native.device.addEventListener('uncapturederror', (event) => errors.push(event.error.message))
+  backend.errors = errors
   const lights: PointLight3D[] = []
   const door = { min3D: { x: -0.1, y: 0, z: 0 }, max3D: { x: 0.1, y: 3, z: 4 } }
   let closed = false,
@@ -19,7 +17,7 @@ async function environment() {
   const paving = slab3D(3, -0.1, -5, 5, 0.1, 10, 'asphalt', 3)
   const partition = { ...slab3D(-0.1, 0, -4, 0.2, 3, 4, 'brick', 2), lightmapRegion: 'room' }
   function create(right: number) {
-    return vintageCorePipeline3D({
+    return fixtureLook({
       atmosphere: air['vintage-rain']!,
       pointLights: lights,
       doors: () => (closed ? [door] : []),
@@ -40,10 +38,10 @@ async function environment() {
     })
   }
   let look = create(3)
-  look.open(backend, { meshes: [floor, paving, partition] }, 1)
+  look.open(backend, { meshes: [floor, paving, partition] })
   look.resize(640, 360)
   const projection = new Float32Array([1 / 8, 0, 0, 0, 0, 0.08, -0.08, 0, 0, -1 / 4.5, 0, 0, 0, 0, 0.55, 1])
-  const solid = { background: [0, 0, 0, 1], draws: [], program: meshSurface3D(backend).program }
+  const solid = { background: [0, 0, 0, 1], draws: [], program: { pass: 'mesh' as const } }
   async function draw() {
     look.draw(
       { projection, solid, faded: [] },
@@ -80,7 +78,7 @@ async function environment() {
   const released = backend.gpuBytes()
   // Extend the roof over the same floor without changing light, camera or weather.
   look = create(20)
-  look.open(backend, { meshes: [floor, paving, partition] }, 1)
+  look.open(backend, { meshes: [floor, paving, partition] })
   look.resize(640, 360)
   const dry = await draw()
   let reflections = 0,
@@ -120,17 +118,17 @@ export type Environment = typeof environment
 // A sky-only frame isolates display modulation from geometry and texture detail.
 export async function skyScreen(width: number, height: number) {
   const canvas = document.createElement('canvas')
-  const backend = await openBackend3D(canvas)
+  const backend = await openFixture(canvas)
   const copy = document.createElement('canvas')
   copy.width = width
   copy.height = height
   const context = copy.getContext('2d')!
   function render(hybridScreen: boolean) {
-    const look = vintageCorePipeline3D({ hybridScreen, bloom: false })
-    look.open(backend, { meshes: [] }, 1)
+    const look = fixtureLook({ hybridScreen, bloom: false })
+    look.open(backend, { meshes: [] })
     look.resize(width, height)
     const projection = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1])
-    const solid = { background: [0, 0, 0, 1], draws: [], program: meshSurface3D(backend).program }
+    const solid = { background: [0, 0, 0, 1], draws: [], program: { pass: 'mesh' as const } }
     look.draw(
       { projection, solid, faded: [] },
       { position3D: { x: 0, y: 0, z: 1 }, target3D: { x: 0, y: 0, z: 0 } },

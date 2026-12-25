@@ -63,6 +63,8 @@ export const effects = (api: Api) =>
     }
     const graph = createRenderGraph3D(owner, nodes)
     const view = frame(size, size)
+    // This depth ramp is perspective device depth, as supplied by the game camera.
+    Object.assign(view.camera, { projection: { type: 'perspective', fieldOfView: 50 } })
     graph.run(view)
     await new Promise(requestAnimationFrame)
     graph.run(view)

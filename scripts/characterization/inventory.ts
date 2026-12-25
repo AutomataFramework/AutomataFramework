@@ -6,7 +6,6 @@ import { fileURLToPath } from 'node:url'
 import type { Browser } from '@playwright/test'
 import type { JSONReportSuite } from '@playwright/test/reporter'
 import { API, SymbolFlags, type Checker, type Symbol } from 'typescript/unstable/sync'
-import type * as Compile from '../shaders/compile.ts'
 import type * as Modules from '../shaders/modules.ts'
 import { loadShaders, openShaderPage } from '../shaders/page.ts'
 
@@ -97,18 +96,15 @@ export function journeys() {
   return names.toSorted()
 }
 
-/** The composed texts of the GPU layer, and then one line for each TSL program with the hashes of its texts. */
+/** One line for each TSL program with the hashes of its texts. */
 export async function shaders(browser: Browser) {
   const page = await browser.newPage()
   try {
     await openShaderPage(page)
-    const compiler = await loadShaders<typeof Compile>(page, 'scripts/shaders/compile.ts')
-    const { sources, failures } = await compiler.evaluate((module) => module.check(false))
-    if (failures.length) throw Error(JSON.stringify(failures[0]))
     const modules = await loadShaders<typeof Modules>(page, 'scripts/shaders/modules.ts')
     const webgpu = await modules.evaluate((module) => module.buildModules('webgpu'))
     const webgl2 = await modules.evaluate((module) => module.buildModules('webgl2'))
-    return [...sources, ...webgpu.lines, ...webgl2.lines]
+    return [...webgpu.lines, ...webgl2.lines]
   } finally {
     await page.close()
   }

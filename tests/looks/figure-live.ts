@@ -1,10 +1,9 @@
+import { preparedPose } from '../../packages/3d/src/figure-draw/render/poses.ts'
 import { hostOf } from '@automataframework/core'
 import { fixtureStage } from '../../packages/3d/tests/lib/stage.ts'
-import { shaderPipeline3D } from '../../packages/3d/src/stage/pipeline.ts'
-import { type FramePipeline3D } from '../../packages/3d/src/stage/pipeline.ts'
-import { plainLook3D } from '../../packages/3d/src/look/plain.ts'
-import { modernPipeline3D as modernLook3D } from '../../packages/3d/src/modern/look/look.ts'
-import { vintagePipeline3D as vintageLook3D } from '../../packages/3d/src/vintage/look/look.ts'
+import { plainLook3D, type LookDefinition3D } from '@automataframework/3d'
+import { modernLook3D } from '@automataframework/3d/modern'
+import { vintageLook3D } from '@automataframework/3d/vintage'
 import { fixtureRenderer } from '../../packages/3d/tests/lib/renderer.ts'
 import { createSimulationHost, newState, type Game } from '@automataframework/core'
 import {
@@ -26,56 +25,60 @@ async function exercise(name: string) {
   const cloth = ({ geometry }: DrawList3D['solid']['draws'][number]) =>
     geometry.program?.pass === 'mesh' ? binding : undefined
   const makePipeline = () =>
-    name === 'modern'
-      ? modernLook3D({ cloth, film: { jitter: false } })
-      : name === 'vintage'
-        ? vintageLook3D({ cloth })
-        : shaderPipeline3D(plainLook3D)
+    name === 'modern' ? modernLook3D({ cloth }) : name === 'vintage' ? vintageLook3D({ cloth }) : plainLook3D()
   const pipeline = makePipeline()
-  const charges: number[] = []
+  const blocks = new Set<Float32Array>()
+  const submitted = new WeakSet<object>()
   let rows = 0,
     uploads = 0
   const attributes: number[][] = []
-  function watch<Write extends (...values: never[]) => void>(write: Write) {
-    return new Proxy(write, {
-      apply(target, receiver, args) {
-        const data = args[1] instanceof Float32Array ? args[1] : args[2]
-        if (data instanceof Float32Array) {
-          // One joint occupies twelve floats. The three mesh corners use 11 or 29 floats each.
-          if (data.length === 12) rows++
-          if (data.length === 33 || data.length === 87) uploads++
+  // three uploads separate vertex attributes and may combine several uniforms into one backend buffer.
+  // Observe the actual position attributes submitted for drawing and the packed joint block before that step.
+  let poses = new Set<Float32Array>()
+  const probe = pipeline
+  const build = probe.nodes
+  probe.nodes = (owner, appearance, passes) => {
+    const nodes = build(owner, appearance, passes)
+    const firstNode = nodes[0]!
+    const update = firstNode.update
+    const renderer = owner.renderer
+    const render = renderer.render.bind(renderer)
+    renderer.render = (scene, camera) => {
+      scene.traverse((object) => {
+        if (!('geometry' in object)) return
+        const geometry = object.geometry as {
+          getAttribute(
+            name: string,
+          ): { count: number; getX(index: number): number; getY(index: number): number } | undefined
         }
-        return Reflect.apply(target, receiver, args)
-      },
-    })
-  }
-  const probe: FramePipeline3D = {
-    ...pipeline,
-    name: 'probe',
-    open(backend, scene, quality) {
-      const account = backend.account
-      backend.account = (change) => {
-        charges.push(change)
-        account(change)
-      }
-      const native = backend.native()
-      if (native.kind === 'webgl2') {
-        native.gl.bufferSubData = watch(native.gl.bufferSubData)
-        native.gl.bufferData = watch(native.gl.bufferData)
-      } else native.device.queue.writeBuffer = watch(native.device.queue.writeBuffer)
-      pipeline.open(backend, scene, quality)
-    },
-    draw(frame, shot, hooks) {
+        const position = geometry.getAttribute('position')
+        if (
+          position?.count === 3 &&
+          Math.abs(position.getX(0)) === 1 &&
+          position.getY(0) === Math.fround(0.1) &&
+          !submitted.has(position)
+        ) {
+          submitted.add(position)
+          uploads++
+        }
+      })
+      render(scene, camera)
+    }
+    firstNode.update = (view) => {
+      const frame = view.draws
+      poses = new Set(frame.solid.draws.flatMap((batch) => (batch.joints ? [batch.joints] : [])))
       const [first, second] = frame.solid.draws
-      attributes.push(
-        [...first!.geometry.vertices]
-          .filter((_, i) => i % 11 >= 3)
-          .concat(Array.from(second!.geometry.vertices.subarray(3))),
-      )
-      pipeline.draw(frame, shot, hooks)
-    },
+      if (first && second)
+        attributes.push(
+          [...first!.geometry.vertices]
+            .filter((_, i) => i % 11 >= 3)
+            .concat(Array.from(second!.geometry.vertices.subarray(3))),
+        )
+      update?.(view)
+    }
+    return nodes
   }
-  const open = (context: typeof own, look: FramePipeline3D) =>
+  const open = (context: typeof own, look: LookDefinition3D) =>
     fixtureStage(
       { looks: [look] },
       context,
@@ -101,8 +104,10 @@ async function exercise(name: string) {
   }
   const state = newState(game, { players: 1, seed: 1 }, own)
   const bytes = stage.gpuBytes3D
+  // Include lazily allocated history attachments in both measurements of the empty stage.
+  stage.draw({ ...game, draw() {} }, state)
   const before = bytes()
-  charges.length = 0
+  blocks.clear()
   const parts = [mesh, cloud, { ...cloud, positions: new Float32Array([10, 0, 0]) }]
   const register = () => registerFigure3D(own, 'bird', parts, rig)
   register()
@@ -133,6 +138,13 @@ async function exercise(name: string) {
   function draw() {
     rows = uploads = 0
     stage.draw(game, state)
+    for (const joints of poses) {
+      const packed = preparedPose(joints)
+      if (!packed || packed.byteLength !== 6144 || !joints.every((value, index) => value === packed[index]))
+        throw Error('Missing pose data')
+      blocks.add(packed)
+      rows++
+    }
     return { rows, uploads, bytes: bytes() }
   }
   const first = draw()
@@ -148,7 +160,7 @@ async function exercise(name: string) {
   const next = draw()
   const moved = await pixels()
   const steady = draw()
-  const rowCharges = charges.filter((change) => change === 6144).length
+  const rowCharges = blocks.size
   releaseFigure3D(own, 'bird')
   const released = bytes() - before
   separate = true

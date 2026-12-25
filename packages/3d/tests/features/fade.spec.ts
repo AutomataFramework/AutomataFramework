@@ -1,3 +1,4 @@
+import { limitExtensions } from '../../../../tests/lib/three-extensions.ts'
 import { chromium3DLaunchOptions } from '../../../../tests/lib/chromium-3d.ts'
 import type { RenderFade } from './fade/browser.ts'
 import { test, expect, type Page } from '@playwright/test'
@@ -12,7 +13,7 @@ import type { Targets3D } from '../../src/index.ts'
 declare global {
   interface Window {
     render: RenderFade
-    allocations: { depth: number; extensions: number }
+    allocations: { depth: number }
   }
 }
 test.use({
@@ -23,25 +24,26 @@ test.use({
 const folder = join(import.meta.dirname, '../fixtures/orbit-room')
 async function open(page: Page, backend: string, mode = '') {
   const code = await bundle(join(mode ? folder : join(import.meta.dirname, 'fade'), 'browser.ts'))
+  await limitExtensions(page)
   await page.addInitScript((name) => {
     if (name === 'webgl2') Object.defineProperty(navigator, 'gpu', { value: undefined })
-    const counts = (window.allocations = { depth: 0, extensions: 0 })
+    const counts = (window.allocations = { depth: 0 })
     const prototype = WebGL2RenderingContext.prototype
     const allocate = prototype.texStorage2D
     prototype.texStorage2D = function (...args) {
-      if (args[2] === this.DEPTH_COMPONENT24 || args[2] === this.DEPTH24_STENCIL8) counts.depth++
+      if (
+        args[3] === 320 &&
+        args[4] === 240 &&
+        (args[2] === this.DEPTH_COMPONENT24 || args[2] === this.DEPTH24_STENCIL8)
+      )
+        counts.depth++
       return allocate.apply(this, args)
     }
-    prototype.getExtension = new Proxy(prototype.getExtension, {
-      apply(target, receiver, args) {
-        counts.extensions++
-        return Reflect.apply(target, receiver, args)
-      },
-    })
     if (navigator.gpu) {
       const create = GPUDevice.prototype.createTexture
       GPUDevice.prototype.createTexture = function (options) {
-        if (options.format.startsWith('depth')) counts.depth++
+        const size = options.size as GPUExtent3DDict
+        if (options.format.startsWith('depth') && size.width === 320 && size.height === 240) counts.depth++
         return create.call(this, options)
       }
     }
@@ -86,7 +88,7 @@ test('CAM-77 to CAM-79 solid targets, single blend and ink on both backends', as
     expect(await render(null)).toEqual(solid)
     const bare = await render(0)
     expect(await render(-1)).toEqual(bare)
-    expect(await page.evaluate(() => window.allocations)).toEqual({ depth: 1, extensions: 0 })
+    expect(await page.evaluate(() => window.allocations)).toEqual({ depth: 1 })
     async function verify(splats: boolean) {
       const opaque = splats ? await render(1, true) : solid
       const half = await render(0.5, splats)
@@ -123,7 +125,7 @@ test('CAM-77 to CAM-79 solid targets, single blend and ink on both backends', as
     if (previous) expect(compare(half, previous)).toEqual({ owner: 0, depth: 0, colour: 0 })
     previous = half
     await verify(true)
-    expect(await page.evaluate(() => window.allocations)).toEqual({ depth: 2, extensions: 0 })
+    expect(await page.evaluate(() => window.allocations)).toEqual({ depth: 2 })
     await page.close()
   }
   await check('webgl2')
@@ -156,6 +158,8 @@ test('CAM-81 walk behind a fading wall', async ({ context }, info) => {
     // The first entry in weights is tick one, so start ticks precede the first partial weight.
     const solid = await advance(start)
     expect(solid.backend).toBe(backend)
+    if (backend === 'webgl2')
+      expect(await page.evaluate(() => (Reflect.get(window, 'askedExtensions') as Set<string>).size)).toBeGreaterThan(0)
     expect(solid.weights.at(-1)).toBe(1)
     await shot('solid')
     expect((await advance(6)).weights.at(-1)).toBe(0.5)

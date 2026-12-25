@@ -1,3 +1,4 @@
+import { limitExtensions } from '../../../../tests/lib/three-extensions.ts'
 import { chromium3DLaunchOptions } from '../../../../tests/lib/chromium-3d.ts'
 import { test, expect } from '@playwright/test'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
@@ -8,7 +9,6 @@ import { bake, bytes as source, options } from '../features/bake/fixture.ts'
 import { glb } from '../lib/glb.ts'
 declare global {
   interface Window {
-    extensionsUsed: string[]
     renderWave(ticks: number, distance: number): Promise<{ backend: string; mask: string }>
   }
 }
@@ -38,16 +38,9 @@ test('BAKE-17 baked Wave covers the mesh on WebGL2 and WebGPU', async ({ page },
     await page.route('http://localhost/**', (route) =>
       route.fulfill({ path: join(folder, new URL(route.request().url()).pathname.slice(1) || 'index.html') }),
     )
+    await limitExtensions(page)
     await page.addInitScript(() => {
       if (location.search.includes('webgl2')) Object.defineProperty(navigator, 'gpu', { value: undefined })
-      window.extensionsUsed = []
-      const prototype = WebGL2RenderingContext.prototype
-      prototype.getExtension = new Proxy(prototype.getExtension, {
-        apply(target, receiver, args) {
-          window.extensionsUsed.push(args[0])
-          return Reflect.apply(target, receiver, args)
-        },
-      })
     })
     const distances = new Map<number, number>()
     async function render(backend: string, surface: string) {
@@ -82,7 +75,8 @@ test('BAKE-17 baked Wave covers the mesh on WebGL2 and WebGPU', async ({ page },
             path: join(process.env.FIGURE_SHOTS, [info.project.name, backend, surface, ticks].join('-') + '.png'),
           })
       }
-      expect(await page.evaluate(() => window.extensionsUsed)).toEqual([])
+      if (backend === 'webgl2')
+        expect(await page.evaluate(() => Reflect.get(window, 'askedExtensions').size)).toBeGreaterThan(0)
       return frames
     }
     async function compare(backend: string) {

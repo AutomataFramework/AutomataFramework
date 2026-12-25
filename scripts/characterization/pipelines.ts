@@ -29,7 +29,7 @@ declare global {
   }
 }
 
-function count(webgl: boolean) {
+export function count(webgl: boolean) {
   const page = window
   page.created = 0
   window.loadingFrames = []
@@ -44,6 +44,8 @@ function count(webgl: boolean) {
   if (navigator.gpu) {
     watch(GPUDevice.prototype, 'createRenderPipeline')
     watch(GPUDevice.prototype, 'createRenderPipelineAsync')
+    watch(GPUDevice.prototype, 'createComputePipeline')
+    watch(GPUDevice.prototype, 'createComputePipelineAsync')
   } else watch(WebGL2RenderingContext.prototype, 'linkProgram')
   function frame(time: number) {
     const bar = document.querySelector('.automata-loading [role=progressbar]')
@@ -54,7 +56,7 @@ function count(webgl: boolean) {
   requestAnimationFrame(frame)
 }
 
-async function draw() {
+export async function draw() {
   const { game, stage, first, newState, step } = window.corpus
   let state = newState(game, { players: 1, seed: 20261222, ...(first && { episode: first }) })
   const canvas = document.createElement('canvas')

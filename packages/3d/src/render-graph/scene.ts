@@ -1,8 +1,9 @@
+import { attachment } from '../geometry/attachment.ts'
 import { Color, Vector4, OrthographicCamera, PerspectiveCamera, type Camera, type RenderTarget } from 'three/webgpu'
 import { texture } from 'three/tsl'
 import type { RenderOwner } from '@automataframework/core/render'
 import { renderBatches } from '../figure-draw/render/pass.ts'
-import type { CameraView3D } from '../stage/frame.ts'
+import type { CameraView3D } from '../figure-draw/frame.ts'
 import type { FrameView3D, ScenePass3D } from './types.ts'
 
 function viewCamera() {
@@ -26,6 +27,7 @@ function viewCamera() {
   }
 }
 
+export const afterSolid = attachment<FrameView3D, () => void>()
 function draw(owner: RenderOwner, pass: ScenePass3D, frame: FrameView3D, camera: Camera) {
   if (pass.scene) {
     const previous = owner.renderer.lighting
@@ -88,11 +90,13 @@ export function scenePass(owner: RenderOwner, pass: ScenePass3D) {
       const alpha = renderer.getClearAlpha()
       renderer.getClearColor(previous)
       try {
+        if (clear) background?.fromArray(clear)
         if (pass.viewport) current.viewport.set(...pass.viewport)
         renderer.setRenderTarget(current)
         renderer.autoClear = !!background
         if (background) renderer.setClearColor(background, clear?.[3] ?? 1)
         draw(owner, pass, frame, view)
+        if (pass.draws === 'solid' && outputs.includes('owner')) afterSolid.get(frame)?.()
       } finally {
         current.viewport.copy(viewport)
         renderer.autoClear = auto

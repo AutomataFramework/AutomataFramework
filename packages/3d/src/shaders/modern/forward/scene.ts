@@ -24,7 +24,7 @@ import { imageAt, pictures } from '../frame/frame.ts'
 import { illuminateModern, modernLighting, type Lighting } from '../lighting/light.ts'
 import { eyeDirection, studioDirection } from '../lighting/brdf.ts'
 import { pondVertex, pondColour } from '../water/waves.ts'
-import { forwardInputs, lightLimit, projection, surfaceResult } from './surface.ts'
+import { shadowResult, forwardInputs, lightLimit, projection, surfaceResult } from './surface.ts'
 
 type Vertex = { point: Triple; axis: Triple; tangent: Triple; uv: Pair; sky: Row; atlas: Pair }
 function crease(data: Lighting, v: Vertex, hdr: boolean) {
@@ -114,7 +114,7 @@ export const modernScene: ShaderSource = {
     const data = modernLighting(context)
     const place = attribute<'vec3'>('position', 'vec3')
     const position = projection(context, data).mul(vec4(place, 1))
-    if (context.choice.features.includes('DEPTH_ONLY')) return { position, colour: vec4(0) }
+    if (context.choice.features.includes('DEPTH_ONLY')) return shadowResult(position)
     // Keep the common mesh layout. Two records add tangent, lightmap coordinates and sky.
     const details = recordAt(imageAt(context.input, 'details')),
       index = int(vertexIndex).mul(2)
@@ -139,7 +139,7 @@ export const modernPond: ShaderSource = {
     const uv = attribute<'vec2'>('coordinates', 'vec2')
     const place = pondVertex(data.draw, uv)
     const position = projection(context, data).mul(vec4(place, 1))
-    if (context.choice.features.includes('DEPTH_ONLY')) return { position, colour: vec4(0) }
+    if (context.choice.features.includes('DEPTH_ONLY')) return shadowResult(position)
     const point = varying(place)
     const colour = pondColour(data, varying(uv), point)
     return {

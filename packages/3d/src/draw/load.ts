@@ -1,16 +1,16 @@
 import { type Model3D, readGlb3D, vertices3D } from '../models/model.ts'
 import { type OpenStage, type Renderer } from '@automataframework/core'
 import { splatSurface3D } from '../surfaces/splat.ts'
-import type { GraphicsBackend3D, Geometry3D } from '../gpu/backend.ts'
+import type { BatchStore3D, Geometry3D } from '../geometry/batches.ts'
 import type { meshSurface3D } from '../surfaces/mesh.ts'
 import { readModel3D } from '../models/splats.ts'
-import { cardProgram3D, cardVertices3D } from '../built-scene/card.ts'
+import { cardVertices3D } from '../built-scene/card.ts'
 import { store } from './models.ts'
 type SurfaceName = 'mesh' | 'splat'
 export type PreparedModel3D = { preferred: SurfaceName; mesh?: Geometry3D[]; splat?: Geometry3D[] }
-export function modelStore3D(renderer: Renderer, backend: GraphicsBackend3D) {
+export function modelStore3D(renderer: Renderer, backend: BatchStore3D) {
   const models = new Map<string, PreparedModel3D>()
-  let white: ReturnType<GraphicsBackend3D['createTexture']> | undefined
+  let white: ReturnType<BatchStore3D['createTexture']> | undefined
   store(renderer).add = (id, model) => {
     if (model.meshes.some((mesh) => mesh.material.texture)) throw new Error('List textured models in automata.json.')
     const texture = (white ??= backend.createTexture({
@@ -23,7 +23,7 @@ export function modelStore3D(renderer: Renderer, backend: GraphicsBackend3D) {
   }
   store(renderer).cards = ({ id, impostor }, bytes) => {
     const texture = backend.createTexture({ width: 512, height: 512, bytes })
-    const program = backend.createProgram(cardProgram3D)
+    const program = { pass: 'card' as const }
     for (let view = 0; view < 16; view++) {
       const geometry = backend.createGeometry({
         vertices: cardVertices3D(impostor, view),
@@ -37,7 +37,7 @@ export function modelStore3D(renderer: Renderer, backend: GraphicsBackend3D) {
   return models
 }
 export async function loadModels3D(
-  backend: GraphicsBackend3D,
+  backend: BatchStore3D,
   surface: ReturnType<typeof meshSurface3D>,
   {
     manifest,

@@ -81,21 +81,9 @@ function priorVisibility(data: Lighting, surface: Surface, nv: Scalar) {
     .clamp(0, 1)
 }
 
-// The six faces follow the sky bake's +X,-X,+Y,-Y,+Z,-Z order at each mip.
 function radiance(sky: TextureNode, direction: Triple, level: Scalar) {
-  const { x, y, z } = direction
-  const a = direction.abs()
-  const first = a.x.greaterThanEqual(a.y.max(a.z)),
-    second = a.y.greaterThanEqual(a.z)
-  const face = first.select(
-    x.lessThan(0).select(1, 0),
-    second.select(y.lessThan(0).select(3, 2), z.lessThan(0).select(5, 4)),
-  )
-  const xFace = vec2(x.lessThan(0).select(z, z.negate()), y.negate())
-  const yFace = vec2(x, y.lessThan(0).select(z.negate(), z))
-  const zFace = vec2(z.lessThan(0).select(x.negate(), x), y.negate())
-  const uv = first.select(xFace, second.select(yFace, zFace)).div(a.x.max(a.y).max(a.z)).mul(0.5).add(0.5)
-  const rgb = sky.sample(vec2(uv.x, uv.y.add(face).div(6))).level(level).rgb
+  // Cancel three's X reflection for uploaded cubes. The bake already uses native face order.
+  const rgb = sky.sample(vec3(direction.x.negate(), direction.yz)).level(level).rgb
   return rgb.mul(rgb).mul(4)
 }
 

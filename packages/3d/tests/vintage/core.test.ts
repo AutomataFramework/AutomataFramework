@@ -1,6 +1,6 @@
 import { splatScales3D } from '../../../../tests/lib/splat-regions.ts'
 import { expect, test } from 'bun:test'
-import type { GraphicsBackend3D, LightField3D } from '@automataframework/3d'
+import type { LightField3D } from '@automataframework/3d'
 import {
   vintageBox3D,
   nativeGrid3D,
@@ -8,7 +8,7 @@ import {
   vintageMaterial3D,
   vintageMaterials3D,
 } from '../../src/vintage.ts'
-import { resources3D, mip3D } from '../../src/vintage/materials/resources.ts'
+import { mip3D } from '../../src/draw/mips.ts'
 import { splatLod3D } from '../../src/figure-draw/render/shared.ts'
 import { figures3D } from '../../src/vintage/figures/splats.ts'
 import { probe3D } from '../../src/vintage/figures/mesh.ts'
@@ -97,21 +97,10 @@ test('near splats retain full density while distant splats widen and decimate', 
   expect(middle.keepRatio).toBeLessThan(splatLod3D(80.01, 20000, lod).keepRatio)
   expect(far.scale).toBeGreaterThan(near.scale)
 })
-test('odd mip levels include the last texel and release accounting balances exactly once', () => {
+test('odd mip levels include the last texel', () => {
   expect(
     mip3D({ width: 3, height: 1, bytes: new Uint8Array([0, 0, 0, 255, 30, 60, 90, 255, 60, 90, 120, 255]) }).bytes,
   ).toEqual(new Uint8Array([30, 50, 70, 255]))
-  const changes: number[] = []
-  const resources = resources3D({
-    account(bytes: number) {
-      changes.push(bytes)
-    },
-  } as GraphicsBackend3D)
-  resources.keep('vertices', 192, () => {})
-  resources.keep('image', 64, () => {})
-  resources.close()
-  resources.close()
-  expect(changes).toEqual([192, 64, -64, -192])
 })
 
 test('lantern fixtures expose six outward faces at the light position', () => {

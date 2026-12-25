@@ -1,8 +1,12 @@
 import type { FrameView, QualityLevel } from '@automataframework/core'
-import type { RenderOwner, RenderTexture, ShaderNode } from '@automataframework/core/render'
-import type { Scene, Lighting } from 'three/webgpu'
+import type { RenderType } from '@automataframework/core'
+type RenderOwner = RenderType<'owner'>
+type RenderTexture = RenderType<'renderTexture'>
+type ShaderNode = RenderType<'node'>
+type Scene = RenderType<'scene'>
+type Lighting = RenderType<'lighting'>
 import type { DrawList3D } from '../draw/list.ts'
-import type { CameraView3D } from '../stage/frame.ts'
+import type { CameraView3D } from '../figure-draw/frame.ts'
 
 export type FrameView3D = FrameView & {
   readonly camera: CameraView3D

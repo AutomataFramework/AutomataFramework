@@ -19,7 +19,7 @@ import {
   takeSounds,
   viewOf,
 } from '@automataframework/core'
-import { referenceBackend3D } from '../../lib/reference-backend.ts'
+import { openView } from '../../lib/reference-view.ts'
 import { manifest } from '../../lib/blockout/game.ts'
 import { camera3D } from '../../../src/index.ts'
 import { thingsOf } from '../../../../shell/src/hint-layout/things.ts'
@@ -27,7 +27,7 @@ import { markerSpots } from '../../../../shell/src/action-hints/markers.ts'
 import { heardSounds } from '../../../../shell/src/sound-marks/heard.ts'
 import { centerOf } from '../../../../shell/src/sound-marks/center.ts'
 
-mock.module('../../../src/stage/open.ts', () => ({ openBackend3D: referenceBackend3D }))
+mock.module('../../../src/stage/open.ts', () => ({ openView }))
 
 const position3D = { x: 1, y: 0, z: -5 }
 test('3D-34 the last drawn camera projects through the stage, including hidden points', async () => {

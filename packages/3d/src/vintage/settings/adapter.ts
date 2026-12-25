@@ -1,6 +1,6 @@
 import { vintageLights } from './lights.ts'
-import type { PlaceLamp3D } from '../../stage/pipeline.ts'
-import type { FrameLook3D } from '../../stage/pipeline.ts'
+import type { PlaceLamp3D } from '../../look-definition/definition.ts'
+import type { FrameLook3D } from '../../look/adapter.ts'
 import { vintageDefaults3D, type VintageSettings3D } from './settings.ts'
 type Options = Partial<
   Omit<

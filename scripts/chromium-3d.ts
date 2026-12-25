@@ -1,1 +1,2 @@
 export { chromium3DLaunchOptions } from '../tests/lib/chromium-3d.ts'
+export { limitExtensions, threeExtensions } from '../tests/lib/three-extensions.ts'

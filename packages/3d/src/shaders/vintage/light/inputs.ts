@@ -16,8 +16,8 @@ export const drawInputs: readonly ShaderInput[] = [
   { name: 'draw', type: 'vec4', length: 24 },
   { name: 'lights', type: 'vec4', length: 134 },
   { name: 'environment', type: 'texture' },
-]
-export const litInputs: readonly ShaderInput[] = [...drawInputs, { name: 'shadow', type: 'depth' }]
+] as const
+export const litInputs: readonly ShaderInput[] = [...drawInputs, { name: 'shadow', type: 'depth' }] as const
 export function lightingInputs(input: ShaderContext['input']) {
   return {
     draw: rows(input, 'draw'),

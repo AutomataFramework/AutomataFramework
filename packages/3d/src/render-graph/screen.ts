@@ -11,11 +11,17 @@ export type Screen = {
   choice?: ShaderChoice
 }
 
-function bind(context: NodeContext3D, input: ShaderInput, value: Binding, updates: (() => void)[]) {
+function bind(
+  context: NodeContext3D,
+  input: ShaderInput,
+  value: Binding,
+  updates: (() => void)[],
+  supplied: Screen['inputs'],
+) {
   if (typeof value === 'string') return context.read(value)
   if (typeof value === 'function') return value(context)
   const binding = shaderInput(input)
-  updates.push(() => binding.set(value))
+  updates.push(() => binding.set(supplied[input.name] as InputValue))
   return binding.node
 }
 
@@ -27,10 +33,11 @@ export function screenNode({ name, output, source, inputs, choice = {} }: Screen
     reads: Object.values(inputs).filter((value) => typeof value === 'string'),
     writes: [output],
     build(context) {
+      updates.length = 0
       const bindings = new Map<string, ShaderNode>()
       for (const input of source.inputs) {
         const value = inputs[input.name]
-        if (value !== undefined) bindings.set(input.name, bind(context, input, value, updates))
+        if (value !== undefined) bindings.set(input.name, bind(context, input, value, updates, inputs))
       }
       const defaults = Object.fromEntries(source.parameters.map((parameter) => [parameter.name, parameter.default]))
       const { colour } = source.build({

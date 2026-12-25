@@ -1,3 +1,6 @@
+import { physicalNodes } from '../../../src/modern/look/nodes.ts'
+import { calibrationBox3D } from '../../../src/modern/pbr/box.ts'
+import { vintageDefaults3D } from '../../../src/vintage/settings/settings.ts'
 import type { PassSettings3D } from '../../../src/appearance/types.ts'
 import { unpackOwner } from '@automataframework/core/render'
 import { withOwner, type Api } from '../../../../core/tests/lib/shader-fixture.ts'
@@ -84,4 +87,28 @@ export const tiers = (api: Api) =>
     })
     geometry.dispose()
     return { results, options }
+  })
+
+export const restart = (api: Api) =>
+  withOwner(api, async (owner) => {
+    const { targets, renderer } = owner
+    renderer.setSize(64, 64, false)
+    targets.resize(64, 64)
+    const scene = { meshes: [calibrationBox3D({ x: 0, y: 0, z: 0.45 }, 0.5, 'brick', 7)] }
+    const settings = { splatLod: vintageDefaults3D.splatLod, film: { jitter: false } }
+    const nodes = physicalNodes(owner, qualityPresets3D.medium, settings, scene)
+    const graph = createRenderGraph3D(owner, nodes)
+    const view = frame(64, 64)
+    view.draws.projection.set([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1])
+    async function draw() {
+      await new Promise(requestAnimationFrame)
+      graph.run(view)
+      return owner.read(targets.get('screen'))
+    }
+    const first = await draw()
+    await draw()
+    targets.forget()
+    const restarted = await draw()
+    graph.destroy()
+    return { colours: new Set(first).size, changed: first.filter((value, i) => value !== restarted[i]).length }
   })

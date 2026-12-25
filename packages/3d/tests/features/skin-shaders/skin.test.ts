@@ -1,28 +1,14 @@
 import { test, expect } from 'bun:test'
-import { boneRowsGLSL, boneRowsWGSL } from '../../../src/gpu.ts'
-import { referenceBackend3D } from '../../lib/reference-backend.ts'
-import { reference } from '../figures/game.ts'
-import { reader } from '../figures/files.ts'
-for (const surface of ['mesh', 'splat'])
-  test('FIG-21 WebGL2 vertex uniforms for ' + surface, async () => {
-    const backend = referenceBackend3D()
-    const stages: string[] = []
-    backend.createProgram = (program) => {
-      if (program.skinned && program.pass === surface) {
-        expect(program.wgsl).toContain(boneRowsWGSL(0, 3))
-        stages.push(program.vertex)
-      }
-      return program
-    }
-    await reference(reader(surface), backend)
-    expect(stages).toHaveLength(1)
-    const vertex = stages[0]!
-    expect(vertex).toContain(boneRowsGLSL)
-    expect(vertex).not.toContain('jointRows')
-    let vectors = 0
-    for (const [declaration] of vertex.replace(boneRowsGLSL, '').matchAll(/uniform\s+[^;]+;/g)) {
-      const match = /^uniform\s+(\w+)\s+\w+(?:\[(\d+)\])?;/.exec(declaration)!
-      vectors += Number(match[2] ?? 1) * Number(/^mat(\d)/.exec(match[1]!)?.[1] ?? 1)
-    }
+import { plainMesh } from '../../../src/shaders/plain/mesh.ts'
+import { plainSplat } from '../../../src/shaders/plain/splat.ts'
+import { boneRows } from '../../../src/shaders/shared/skin.ts'
+for (const source of [plainMesh, plainSplat])
+  test('FIG-21 WebGL2 vertex uniforms for ' + source.name, () => {
+    expect(source.inputs).toContain(boneRows)
+    expect(source.features).toContain('SKINNED')
+    expect(boneRows.length! * 16).toBe(6144)
+    const vectors = source.inputs
+      .filter((value) => value !== boneRows)
+      .reduce((total, value) => total + (value.type === 'mat4' ? 4 : 1) * (value.length ?? 1), 0)
     expect(vectors).toBeLessThanOrEqual(256)
   })

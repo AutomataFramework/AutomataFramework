@@ -5,14 +5,6 @@ import { playFixture } from '../../lib/play.ts'
 import { compare } from '../../lib/fixture.ts'
 import { reference, scene, settings } from './game.ts'
 
-const extensions: string[] = []
-const previous = WebGL2RenderingContext.prototype.getExtension
-WebGL2RenderingContext.prototype.getExtension = new Proxy(previous, {
-  apply(target, receiver, args) {
-    extensions.push(args[0])
-    return Reflect.apply(target, receiver, args)
-  },
-})
 async function open(hardware: boolean) {
   const time: { ticks: number; crate?: number } = { ticks: 0 }
   const stage = await playFixture(scene(time), { manifest: settings })
@@ -30,7 +22,7 @@ async function open(hardware: boolean) {
     const centre = 90 * 320 + 187
     return {
       backend: stage.rendererName3D(),
-      extensions,
+      extensions: [...(Reflect.get(window, 'askedExtensions') as Set<string>)],
       centre: owner[centre],
       depth: depth[centre],
       errors: crate ? undefined : compare(targets, await expected(ticks)),

@@ -201,6 +201,23 @@ function stage(owner: RenderOwner, ...things: Mesh[]) {
     },
   }
 }
+export async function overSky(api: Api) {
+  const owner = await open(api)
+  const sky = square(owner, { ...plain, name: 'sky', build: () => ({ colour: vec4(0, 0, 1, 1) }) }, 0)
+  const rain: ShaderSource = { ...plain, name: 'rain', build: () => ({ colour: vec4(1, 0, 0, 0.25) }) }
+  const drop = new Mesh(sky.geometry, owner.programs.program(rain, {}, { blend: 'over' }).material)
+  drop.scale.copy(sky.scale)
+  drop.position.z = 1
+  try {
+    const view = stage(owner, sky, drop)
+    view.draw()
+    return (await view.read())[0]
+  } finally {
+    sky.geometry.dispose()
+    await owner.destroy()
+  }
+}
+
 /** One broken draw beside a good one, on a render owner that has built nothing. */
 export async function draw(api: Api) {
   const owner = await open(api)

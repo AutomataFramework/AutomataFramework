@@ -1,0 +1,153 @@
+import { nativeColour, readPhysical } from '../render-graph/read.ts'
+import { afterSolid } from '../render-graph/scene.ts'
+import { fadedObjects } from '../render-graph/fade.ts'
+import { unpackOwner, unpackDepth, type RenderOwner } from '@automataframework/core/render'
+import { NodeMaterial, QuadMesh } from 'three/webgpu'
+import { texture } from 'three/tsl'
+import { buildGraph } from '../render-graph/graph.ts'
+import type { RenderNode3D, FrameView3D } from '../render-graph/types.ts'
+import type { FrameTargets3D, DrawList3D, Shot3D } from '../draw/list.ts'
+import type { FrameHooks3D } from './listener.ts'
+import type { QualityLevel } from '@automataframework/core'
+import type { selectLook3D } from './pipeline.ts'
+export function graphView(owner: RenderOwner, extra: readonly RenderNode3D[], now: () => number) {
+  const { targets, renderer } = owner
+  let fade: ReturnType<typeof fadedObjects> | undefined
+  let graph: ReturnType<typeof buildGraph> | undefined
+  let key = ''
+  let sceneKey = ''
+  let releaseScene: (() => void) | undefined
+  let level: QualityLevel = 'medium'
+  let selection: ReturnType<typeof selectLook3D>
+  let frameTargets: FrameTargets3D
+  let material: NodeMaterial
+  let quad: QuadMesh
+  let frames = 0,
+    first = true
+  function close(keepScene = false) {
+    fade?.destroy()
+    fade = undefined
+    graph?.destroy()
+    material?.dispose()
+    graph = undefined
+    if (!keepScene) {
+      releaseScene?.()
+      releaseScene = undefined
+    }
+    targets.destroy()
+  }
+  const readScreen = () => owner.read(targets.get('screen'))
+  async function read() {
+    const { width, height } = targets
+    const [colour, labels, packed] = await Promise.all([
+      nativeColour.get(owner)?.() ??
+        (selection.selected().lighting === 'physical' ? readPhysical(owner, quad) : owner.read(targets.get('colour'))),
+      owner.read(targets.get('owner')),
+      owner.read(targets.get('depth')),
+    ])
+    return {
+      width,
+      height,
+      colour,
+      owner: unpackOwner(labels),
+      depth: unpackDepth(packed),
+    }
+  }
+  function resize(across: number, down: number) {
+    const look = selection.selected()
+    const state = selection.state()
+    const settings = selection.look3D()
+    const passes = settings.passes[level]
+    const grid = look.lighting === 'plain' ? 0 : settings.gridLines
+    const scale = grid
+      ? grid / Math.min(across, down)
+      : typeof passes.resolutionScale === 'number'
+        ? passes.resolutionScale
+        : (state?.scale?.() ?? 1)
+    const width = Math.max(1, Math.round(across * scale)),
+      height = Math.max(1, Math.round(down * scale))
+    const scene = JSON.stringify([look.name, passes, settings.hybridScreen, state?.revision?.()])
+    const next = [width, height, across, down, scene].join('/')
+    if (next === key && graph) return
+    close(sceneKey === scene)
+    sceneKey = scene
+    releaseScene = state?.releaseScene
+    renderer.setSize(across, down, false)
+    targets.resize(width, height)
+    const nodes = look.nodes(owner, settings, passes)
+    graph = buildGraph(owner, nodes, extra, now)
+    material = new NodeMaterial()
+    material.fragmentNode = texture(targets.get('screen').texture)
+    material.depthTest = false
+    material.depthWrite = false
+    quad = new QuadMesh(material)
+    frameTargets = {
+      width,
+      height,
+      colour: look.lighting === 'physical' && passes.hdr ? 'rgba16float' : 'rgba8unorm',
+      depth: 'depth24plus',
+      owner: 'rgba8unorm',
+      read,
+      drawFaded(objects) {
+        if (look.lighting === 'plain') (fade ??= fadedObjects(owner)).draw(objects)
+      },
+    }
+    key = next
+    first = true
+  }
+  const controls = {
+    close,
+    resize,
+    targets() {
+      if (graph) resize(renderer.domElement.width, renderer.domElement.height)
+      return frameTargets
+    },
+    bytes() {
+      const { textures, buffers } = owner.bytes()
+      return textures + buffers
+    },
+  }
+  return {
+    controls,
+    shutdown: () => graph?.shutdown(),
+    read,
+    readScreen,
+    trace: () => graph?.trace() ?? [],
+    sync(looks: ReturnType<typeof selectLook3D>, quality: QualityLevel) {
+      selection = looks
+      level = quality
+    },
+    draw(draws: DrawList3D, shot: Shot3D, hooks: FrameHooks3D) {
+      resize(renderer.domElement.width, renderer.domElement.height)
+      const frame: FrameView3D = {
+        width: targets.width,
+        height: targets.height,
+        milliseconds: now(),
+        tick: frames++,
+        tickProgress: 0,
+        photo: false,
+        fading: !!draws.faded.length,
+        draws,
+        quality: level,
+        camera: {
+          ...shot,
+          near: shot.near ?? 0.1,
+          far: shot.far ?? 400,
+          projection: { type: 'perspective', fieldOfView: shot.fieldOfView ?? 50 },
+        },
+      }
+      selection.state()?.observe?.(frame)
+      draws.faded.sort((a, b) => b.distance - a.distance || a.owner - b.owner)
+      if (first) {
+        targets.forget()
+        first = false
+      }
+      afterSolid.set(frame, () => hooks.postSolid(frameTargets, draws))
+      graph!.run(frame)
+      hooks.beforePresent(frameTargets)
+      renderer.setRenderTarget(null)
+      quad.render(renderer)
+      selection.state()?.end?.()
+    },
+  }
+}

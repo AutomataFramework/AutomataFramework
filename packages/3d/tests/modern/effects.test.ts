@@ -1,3 +1,4 @@
+import { qualityPresets3D } from '../../src/scene.ts'
 import { films, suns, filmFor, grades } from './presets.ts'
 import { filmData3D } from '../../src/modern/post/grade.ts'
 import { expect, test } from 'bun:test'
@@ -137,7 +138,7 @@ test('prior joint and model transforms follow the owner across reordered draws',
 })
 test('a mood change moves the shadow cascades and dims the incident sun in place', () => {
   const sun = { ...suns.day }
-  const lights = lights3D('high', { sun })
+  const lights = lights3D(qualityPresets3D['high'], { sun })
   const day = lights.update(eye)
   const noon = lights.data[4]!
   for (const mood of [suns.dusk, suns.night, suns.rain, suns.fog]) {
@@ -170,7 +171,7 @@ test('RST-115 only the two GTAO tiers attenuate specular light', () => {
 })
 
 test('Cascade overrides can lower the count but never exceed or rewrite the tier', () => {
-  expect(lights3D('low', { shadowCascades: 4 }).splits).toHaveLength(1)
-  expect(lights3D('high', { shadowCascades: 2 }).splits).toHaveLength(2)
-  expect(lights3D('high', { shadowCascades: 'tier' }).splits).toHaveLength(3)
+  expect(lights3D(qualityPresets3D['low'], { shadowCascades: 4 }).splits).toHaveLength(1)
+  expect(lights3D(qualityPresets3D['high'], { shadowCascades: 2 }).splits).toHaveLength(2)
+  expect(lights3D(qualityPresets3D['high'], { shadowCascades: 'tier' }).splits).toHaveLength(3)
 })

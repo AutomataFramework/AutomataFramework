@@ -20,7 +20,7 @@ export const figureInputs: readonly ShaderInput[] = [
   { name: boneRows.name, type: boneRows.type, length: boneRows.length! },
   { name: 'cloth', type: 'texture' },
   { name: 'offsets', type: 'texture' },
-]
+] as const
 
 export function figureVertex({ input }: ShaderContext, splat: boolean) {
   const data = lightingInputs(input),

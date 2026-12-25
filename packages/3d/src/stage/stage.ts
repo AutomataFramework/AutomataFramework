@@ -1,3 +1,4 @@
+import { cell3D } from '../look/cell.ts'
 import {
   motionLevel,
   type QualityLevel,
@@ -13,21 +14,22 @@ import {
   viewOf,
 } from '@automataframework/core'
 import { type Projected3D, focalLength3D, projection3D, project3D, projectWithDepth3D } from '../cameras/camera.ts'
-import type { Targets3D } from '../gpu/backend.ts'
-import { openBackend3D } from './open.ts'
+import type { Targets3D } from '../geometry/batches.ts'
+import { openView } from './open.ts'
+import { batchStore3D } from '../geometry/batches.ts'
+
 import { liveFigures3D } from '../figure-draw/prepare.ts'
 import { draws } from '../figure-draw/submit.ts'
 import { loadFigureDraws3D } from '../figure-draw/figures.ts'
 import { lampAt } from '../motion/motion.ts'
 import { commands3D } from '../draw/commands.ts'
-import { frameDraws3D, type FrameDraws3D } from './frame.ts'
+import { frameDraws3D, type FrameDraws3D } from '../figure-draw/frame.ts'
 import { drawing3D } from '../draw/draw.ts'
 import type { BuiltScene3D } from '../draw/list.ts'
 import { frameHooks3D, listenFromShot3D, type FrameHooks3D } from './listener.ts'
-import { cell3D, type Look3D } from '../look/look.ts'
-import { selectPipeline3D, type FramePipeline3D } from './pipeline.ts'
-import { plainLook3D } from '../look/plain.ts'
-import { automataLook3D } from '../look/automata.ts'
+import { selectLook3D } from './pipeline.ts'
+import { definitionOf, plainLook3D, type LookDefinition3D, type LookState } from '../look-definition/definition.ts'
+import type { RenderNode3D, NodeTrace3D } from '../render-graph/types.ts'
 import {
   look3D as lookKind,
   type LookSettings3D,
@@ -47,6 +49,8 @@ export type Stage3D = Omit<Stage, 'view'> & {
   look(name?: string): LookSettings3D
   setWeather(id: string, strength?: number): void
   setLook(change: string | LookChanges3D): void
+  trace3D(): readonly NodeTrace3D[]
+  readScreen3D(): Promise<Uint8Array>
   readTargets(): Promise<Targets3D>
   quality(level: 1 | 2 | 3): void
   quality3D(): 1 | 2 | 3
@@ -62,6 +66,9 @@ export async function openSurface3D(
   options: StageOptions,
   {
     looks = [],
+    nodes = [],
+    light,
+    shaders = [],
     look: initial,
     appearance,
     scene = null,
@@ -69,10 +76,13 @@ export async function openSurface3D(
     beforeDraw3D,
     now = renderer.now ?? (() => renderer.milliseconds),
   }: {
-    appearance?: import('./adapter.ts').Appearance3D
+    appearance?: import('../look/adapter.ts').Appearance3D
     look?: string | LookSettings3D
     beforeDraw3D?(draws: FrameDraws3D, renderer: Renderer): void
-    looks?: readonly (Look3D | FramePipeline3D)[]
+    looks?: readonly LookDefinition3D[]
+    shaders?: readonly import('@automataframework/core').ShaderModule[]
+    nodes?: readonly RenderNode3D[]
+    light?: import('../light/field.ts').LightField3D
     scene?: BuiltScene3D | null
     hooks?: Partial<FrameHooks3D>
     now?: () => number
@@ -92,24 +102,57 @@ export async function openSurface3D(
       lookKind.fromLegacy!({ format: 1, kind: 'look3D', id: selected.preset, ...selected }),
     )
   }
-  const pipelines = selectPipeline3D([...looks, automataLook3D, plainLook3D], requested || selected, appearance)
-  await Promise.all(looks.map((look) => 'prepare' in look && look.prepare?.(scene)))
-  const backend = await openBackend3D(canvas)
+  const available = [
+    ...looks,
+    ...['plain', 'automata']
+      .filter((name) => !looks.some((item) => item.name === name))
+      .map((name) => plainLook3D(name)),
+  ]
+  const { owner, graph, warm, release: releaseView } = await openView(canvas, nodes, now)
+  const states = new Map<LookDefinition3D, LookState>()
+  const backend = batchStore3D()
   const { begin, drawing, list, load } = drawing3D(renderer, backend)
+  try {
+    await Promise.all(
+      available.map(async (look) => {
+        const state = await definitionOf(look)?.load(owner, graph.controls, scene)
+        if (!state) return
+        states.set(look, state)
+        if (light) await state.environment?.(light)
+        await state.prepare?.(scene)
+      }),
+    )
+    await warm(
+      owner,
+      renderer,
+      available.flatMap((item) => states.get(item)?.sources ?? []),
+      shaders as readonly import('@automataframework/core/render').ShaderSource[],
+    )
+    await load(await loadFigureDraws3D(backend, { ...options, manifest: assets }, own))
+  } catch (error) {
+    releaseView()
+    throw error
+  }
+  const pipelines = selectLook3D(available, states, requested || selected || 'automata', appearance)
   let ultra = false
-  let automatic: QualityLevel | undefined
+
   const activeLevel = (): QualityLevel =>
-    ultra ? 'ultra' : (automatic ?? (drawing.quality === 1 ? 'low' : drawing.quality === 2 ? 'medium' : 'high'))
-  const sync = () => pipelines.frame(activeLevel(), !!motionLevel(renderer))
+    ultra ? 'ultra' : drawing.quality === 1 ? 'low' : drawing.quality === 2 ? 'medium' : 'high'
+  let prior = ''
+  function sync() {
+    const desired = activeLevel()
+    const key = pipelines.current() + desired
+    const state = pipelines.state()
+    if (prior !== key) {
+      state?.activate?.(desired, owner.gpu.api === 'webgpu', now)
+      prior = key
+    }
+    const level = state?.activeQuality?.() ?? desired
+    pipelines.frame(level, !!motionLevel(renderer))
+    graph.sync(pipelines, level)
+  }
   sync()
   const passes = frameHooks3D(hooks)
-  let look = await loadFigureDraws3D(backend, { ...options, manifest: assets }, own)
-    .then(load)
-    .then(() => pipelines.activate(backend, scene, drawing.quality))
-    .catch((error: unknown) => {
-      backend.release()
-      throw error
-    })
   const live = liveFigures3D(own, backend, draws(own))
   const counter = createStats(now)
   if (!options.canvas) {
@@ -128,20 +171,22 @@ export async function openSurface3D(
     shown = viewOf({ size, grows, box: area, keep: keep ?? { ...area, left: 0, top: 0 }, wholeSteps: false })
     const at = shown.canvas
     const device = globalThis.devicePixelRatio || 1
-    ratio = look.grid
-      ? device / cell3D(shown.scale * height * device, look.grid)
+    const grid = pipelines.current() === 'automata'
+    ratio = grid
+      ? device / cell3D(shown.scale * height * device)
       : Math.min(pipelines.pixelRatio(activeLevel()) ?? cap, device)
-    const pixels = look.grid ? Math.ceil : Math.round
+    const pixels = grid ? Math.ceil : Math.round
     const columns = Math.max(1, pixels(at.width * ratio))
     const rows = Math.max(1, pixels(at.height * ratio))
-    canvas.style.imageRendering = look.grid ? 'pixelated' : 'auto'
-    look.resize(columns, rows)
-    if (look.grid) {
+    sync()
+    graph.controls.resize(columns, rows)
+    if (grid) {
       at.width = columns / ratio
       at.height = rows / ratio
       shown.view.right = shown.view.left + at.width / shown.scale
       shown.view.bottom = shown.view.top + at.height / shown.scale
     }
+    if (!canvas.style.imageRendering) canvas.style.imageRendering = grid ? 'pixelated' : 'auto'
     if (!options.canvas) Object.assign(canvas.style, { left: at.left + 'px', top: at.top + 'px' })
     Object.assign(canvas.style, { width: at.width + 'px', height: at.height + 'px' })
   }
@@ -156,16 +201,18 @@ export async function openSurface3D(
   let matrix: ReturnType<typeof projection3D> | undefined
   let focalLength = 0
   const middle = { x: width / 2, y: height / 2, visible: false }
-  const rendererName = () => backend.name
+  const rendererName = () => owner.gpu.api
   let start = 0
+  let released = false
   Object.assign(stage, {
     canvas,
     fit,
     rendererName,
+    pipelines: owner.programs.seen,
     rendererName3D: rendererName,
-    gpuBytes3D: () => backend.gpuBytes(),
+    gpuBytes3D: () => graph.controls.bytes() + backend.bytes(),
     looks: {
-      names: () => [...new Set([...looks, automataLook3D, plainLook3D].map((entry) => entry.name))],
+      names: () => [...new Set(available.map((entry) => entry.name))],
       current: pipelines.current,
       choose: (name) => {
         if (name !== pipelines.current()) stage.look(name)
@@ -187,20 +234,24 @@ export async function openSurface3D(
     setLook(change) {
       stage.setLook3D(change)
     },
-    readTargets: () => look.targets().read(),
+    readTargets: graph.read,
+    trace3D: graph.trace,
+    readScreen3D: graph.readScreen,
     look3D: pipelines.look3D,
     setLook3D(change) {
+      const wasGrid = pipelines.current() === 'automata'
       const before = pipelines.look3D()
       pipelines.setLook3D(change)
       const after = pipelines.look3D()
       if (
+        wasGrid !== (pipelines.current() === 'automata') ||
         before.gridLines !== after.gridLines ||
         before.passes[activeLevel()].pixelRatio !== after.passes[activeLevel()].pixelRatio
       )
         fit(...box)
     },
-    shakesItself: () => !!look.suppressShake?.(),
-    readTargets3D: () => look.targets().read(),
+    shakesItself: () => !!motionLevel(renderer),
+    readTargets3D: graph.read,
     project3D: (point) => (matrix ? project3D(matrix, view, point) : { ...middle }),
     background: () => drawing.background,
     stats: counter.stats,
@@ -213,7 +264,7 @@ export async function openSurface3D(
     quality(level) {
       refreshLevel(() => {
         ultra = false
-        automatic = undefined
+
         drawing.quality = level
       })
     },
@@ -254,19 +305,12 @@ export async function openSurface3D(
     },
     begin() {
       start = now()
-      if (pipelines.pending(drawing.quality)) {
-        automatic = undefined
-        sync()
-        look = pipelines.activate(backend, scene, drawing.quality)
-        fit(...box)
-      } else
-        refreshLevel(() => {
-          automatic = look.activeQuality?.()
-        })
+      pipelines.state()?.begin?.()
+      sync()
       begin()
     },
     prepareLights() {
-      look.prepareLights?.((lamp) => lampAt(renderer, lamp))
+      pipelines.state()?.prepareLights?.((lamp) => lampAt(renderer, lamp))
     },
     present() {
       listenFromShot3D(renderer, drawing.shot)
@@ -275,22 +319,28 @@ export async function openSurface3D(
       view = shown.view
       focalLength = focalLength3D(height, drawing.shot.fieldOfView)
       matrix = projection3D(drawing.shot, size, view)
-      const projection = backend.name === 'webgl2' ? projection3D(drawing.shot, size, view, true) : matrix
-      const frame = list(projection, counter.count)
+      const frame = list(matrix, counter.count)
       beforeDraw3D?.(frameDraws3D(own, frame, drawing.shot), renderer)
       live.flush()
-      look.contacts?.(drawing.contactPools)
-      look.draw(frame, drawing.shot, passes)
+      pipelines.state()?.contacts?.(drawing.contactPools)
+      graph.draw(frame, drawing.shot, passes)
+      canvas.style.imageRendering = pipelines.current() === 'automata' ? 'pixelated' : 'auto'
       counter.time('renderMs', now() - submitted)
       counter.frameDone()
     },
     shutdown() {
-      look.shutdown?.()
+      graph.shutdown()
+      owner.targets.forget()
+      for (const state of states.values()) state.shutdown?.()
     },
     release() {
+      if (released) return
+      released = true
       live.close()
-      pipelines.close()
-      backend.release()
+      graph.controls.close()
+      for (const node of nodes) node.destroy?.()
+      for (const state of states.values()) state.destroy?.()
+      releaseView()
       if (!options.canvas) canvas.remove()
     },
   } satisfies Surface3D)

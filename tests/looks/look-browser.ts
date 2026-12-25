@@ -1,6 +1,5 @@
+import { recordPageExtensions } from '../lib/three-extensions.ts'
 import { fixtureStage } from '../../packages/3d/tests/lib/stage.ts'
-import { modernPipeline3D as modernLook3D } from '../../packages/3d/src/modern/look/look.ts'
-import { vintagePipeline3D as vintageLook3D } from '../../packages/3d/src/vintage/look/look.ts'
 import {
   setMotion,
   createSimulationHost,
@@ -64,20 +63,24 @@ export async function walk() {
 }
 
 export async function switchFrames() {
-  WebGL2RenderingContext.prototype.getExtension = () => {
-    throw Error('Unexpected extension')
-  }
+  recordPageExtensions()
   const native = await allocation()
   const own = createSimulationHost()
   let time = 0
-  const vintage = vintageLook3D({ time: () => time })
-  const modern = modernLook3D({ film: { manualEV100: 14 } })
+  let modern!: import('../../packages/3d/src/modern.ts').ModernControls3D
+  const vintage = vintageDefinition({ time: () => time })
+  const physical = modernDefinition({
+    film: { manualEV100: 14 },
+    ready(value) {
+      modern = value
+    },
+  })
   let opens = 0
-  for (const adapter of [modern, vintage]) {
-    const originalOpen = adapter.open
-    adapter.open = (...args) => {
+  for (const definition of [physical, vintage]) {
+    const build = definition.nodes
+    definition.nodes = (...args) => {
       opens++
-      originalOpen(...args)
+      return build(...args)
     }
   }
   const alone = fixtureStage({ looks: [vintage], look: 'modern' }, own)
@@ -93,7 +96,7 @@ export async function switchFrames() {
   let active: FrameTargets3D
   const open = fixtureStage(
     {
-      looks: [vintage, modern],
+      looks: [vintage, physical],
       scene,
       hooks: {
         beforePresent(targets) {
@@ -125,7 +128,7 @@ export async function switchFrames() {
     stage.setLook({ filters: [{ id: 'grade', name: 'grade', settings: { sharpness: 0 }, on: true }] })
     pixels()
     if (opens !== count) throw Error('A grade edit reopened the pipeline.')
-    const targets = name === 'vintage' ? vintage.targets() : modern.targets()
+    const targets = modern.targets()
     if (targets !== active || entity !== state.world.queryFirst(pose3D) || scene.meshes[0] !== wall)
       throw Error('Changed scene or stale targets')
     const result = await targets.read()

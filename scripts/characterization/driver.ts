@@ -75,9 +75,16 @@ export function instrument({ webgl, timing }: { webgl: boolean; timing: boolean 
   }
 }
 
-export type Run = { name: string; timing: boolean; quality: 1 | 2 | 3; ultra?: boolean; look?: string }
+export type Run = {
+  name: string
+  timing: boolean
+  quality: 1 | 2 | 3
+  ultra?: boolean
+  look?: string
+  picture?: boolean
+}
 
-export async function play({ name, timing, quality, ultra, look }: Run) {
+export async function play({ name, timing, quality, ultra, look, picture }: Run) {
   const { game, stage, first, newState, step, hashState } = window.corpus
   const scene = stage as typeof stage & Stage3D
   const modern = (Reflect.get(window, '__automata3D') as unknown as { look?: ModernControls3D } | undefined)?.look
@@ -177,6 +184,7 @@ export async function play({ name, timing, quality, ultra, look }: Run) {
   }
   return {
     data,
+    ...(picture && { png: canvas.toDataURL() }),
     frame: {
       renderer,
       width,
@@ -186,6 +194,7 @@ export async function play({ name, timing, quality, ultra, look }: Run) {
       owner: await digest(owner),
       depth: await digest(depth),
       passes: order,
+      nodes: scene.trace3D().map((trace) => ({ node: trace.node, passes: trace.passes, skipped: trace.skipped })),
     },
   }
 }

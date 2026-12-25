@@ -1,5 +1,5 @@
 import type { BoneRows3D } from '../geometry/rows.ts'
-import type { Batch3D } from '../gpu/batch.ts'
+import type { Batch3D } from '../geometry/batches.ts'
 
 export type FigureBatch3D = Batch3D & {
   figure: string

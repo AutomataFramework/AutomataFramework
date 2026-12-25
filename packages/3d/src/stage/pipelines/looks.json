@@ -1,0 +1,506 @@
+{
+  "format": 1,
+  "id": "stage-3d",
+  "uid": "uid://d4ml2ab6l76bf",
+  "kind": "pipelines",
+  "entries": [
+    {
+      "id": "vintage scene | DEPTH_ONLY | blend none | cull none | depth test | depth write | rgba8unorm + depth24plus | mesh",
+      "source": "vintage scene",
+      "choice": {
+        "features": [
+          "DEPTH_ONLY"
+        ],
+        "parameters": {}
+      },
+      "state": {
+        "blend": "none",
+        "cull": "none",
+        "depth": {
+          "test": true,
+          "write": true
+        }
+      },
+      "targets": [
+        "rgba8unorm",
+        "depth24plus"
+      ],
+      "geometry": "mesh"
+    },
+    {
+      "id": "vintage mesh | DEPTH_ONLY | blend none | cull none | depth test | depth write | rgba8unorm + depth24plus | skinned",
+      "source": "vintage mesh",
+      "choice": {
+        "features": [
+          "DEPTH_ONLY"
+        ],
+        "parameters": {}
+      },
+      "state": {
+        "blend": "none",
+        "cull": "none",
+        "depth": {
+          "test": true,
+          "write": true
+        }
+      },
+      "targets": [
+        "rgba8unorm",
+        "depth24plus"
+      ],
+      "geometry": "skinned"
+    },
+    {
+      "id": "vintage splat | DEPTH_ONLY | blend none | cull none | depth test | depth write | rgba8unorm + depth24plus | skinnedSplat",
+      "source": "vintage splat",
+      "choice": {
+        "features": [
+          "DEPTH_ONLY"
+        ],
+        "parameters": {}
+      },
+      "state": {
+        "blend": "none",
+        "cull": "none",
+        "depth": {
+          "test": true,
+          "write": true
+        }
+      },
+      "targets": [
+        "rgba8unorm",
+        "depth24plus"
+      ],
+      "geometry": "skinnedSplat"
+    },
+    {
+      "id": "vintage scene | blend none | cull none | depth test | depth write | rgba8unorm + rgba8unorm + depth24plus | mesh",
+      "source": "vintage scene",
+      "choice": {
+        "features": [],
+        "parameters": {}
+      },
+      "state": {
+        "blend": "none",
+        "cull": "none",
+        "depth": {
+          "test": true,
+          "write": true
+        }
+      },
+      "targets": [
+        "rgba8unorm",
+        "rgba8unorm",
+        "depth24plus"
+      ],
+      "geometry": "mesh"
+    },
+    {
+      "id": "vintage mesh | blend none | cull none | depth test | depth write | rgba8unorm + rgba8unorm + depth24plus | skinned",
+      "source": "vintage mesh",
+      "choice": {
+        "features": [],
+        "parameters": {}
+      },
+      "state": {
+        "blend": "none",
+        "cull": "none",
+        "depth": {
+          "test": true,
+          "write": true
+        }
+      },
+      "targets": [
+        "rgba8unorm",
+        "rgba8unorm",
+        "depth24plus"
+      ],
+      "geometry": "skinned"
+    },
+    {
+      "id": "vintage splat | blend none | cull none | depth test | depth write | rgba8unorm + rgba8unorm + depth24plus | skinnedSplat",
+      "source": "vintage splat",
+      "choice": {
+        "features": [],
+        "parameters": {}
+      },
+      "state": {
+        "blend": "none",
+        "cull": "none",
+        "depth": {
+          "test": true,
+          "write": true
+        }
+      },
+      "targets": [
+        "rgba8unorm",
+        "rgba8unorm",
+        "depth24plus"
+      ],
+      "geometry": "skinnedSplat"
+    },
+    {
+      "id": "vintage decal | blend over | cull none | depth test | rgba8unorm + depth24plus | mesh",
+      "source": "vintage decal",
+      "choice": {
+        "features": [],
+        "parameters": {}
+      },
+      "state": {
+        "blend": "over",
+        "cull": "none",
+        "depth": {
+          "test": true,
+          "write": false
+        }
+      },
+      "targets": [
+        "rgba8unorm",
+        "depth24plus"
+      ],
+      "geometry": "mesh"
+    },
+    {
+      "id": "plain mesh | blend none | cull none | depth test | depth write | rgba8unorm + rgba8unorm + depth24plus | mesh",
+      "source": "plain mesh",
+      "choice": {
+        "features": [],
+        "parameters": {}
+      },
+      "state": {
+        "blend": "none",
+        "cull": "none",
+        "depth": {
+          "test": true,
+          "write": true
+        }
+      },
+      "targets": [
+        "rgba8unorm",
+        "rgba8unorm",
+        "depth24plus"
+      ],
+      "geometry": "mesh"
+    },
+    {
+      "id": "plain mesh | SKINNED | blend none | cull none | depth test | depth write | rgba8unorm + rgba8unorm + depth24plus | skinned",
+      "source": "plain mesh",
+      "choice": {
+        "features": [
+          "SKINNED"
+        ],
+        "parameters": {}
+      },
+      "state": {
+        "blend": "none",
+        "cull": "none",
+        "depth": {
+          "test": true,
+          "write": true
+        }
+      },
+      "targets": [
+        "rgba8unorm",
+        "rgba8unorm",
+        "depth24plus"
+      ],
+      "geometry": "skinned"
+    },
+    {
+      "id": "modern scene | DEPTH_ONLY | lights=64 | blend none | cull none | depth test | depth write | rgba8unorm + depth24plus | mesh",
+      "source": "modern scene",
+      "choice": {
+        "features": [
+          "DEPTH_ONLY"
+        ],
+        "parameters": {
+          "lights": 64
+        }
+      },
+      "state": {
+        "blend": "none",
+        "cull": "none",
+        "depth": {
+          "test": true,
+          "write": true
+        }
+      },
+      "targets": [
+        "rgba8unorm",
+        "depth24plus"
+      ],
+      "geometry": "mesh"
+    },
+    {
+      "id": "modern mesh | DEPTH_ONLY | lights=64 | blend none | cull none | depth test | depth write | rgba8unorm + depth24plus | skinned",
+      "source": "modern mesh",
+      "choice": {
+        "features": [
+          "DEPTH_ONLY"
+        ],
+        "parameters": {
+          "lights": 64
+        }
+      },
+      "state": {
+        "blend": "none",
+        "cull": "none",
+        "depth": {
+          "test": true,
+          "write": true
+        }
+      },
+      "targets": [
+        "rgba8unorm",
+        "depth24plus"
+      ],
+      "geometry": "skinned"
+    },
+    {
+      "id": "modern scene | HDR | OCCLUSION | lights=64 | blend none | cull none | depth test | depth write | rgba16float + rg16float + rgba8unorm + rgba8unorm + depth24plus | mesh",
+      "source": "modern scene",
+      "choice": {
+        "features": [
+          "HDR",
+          "OCCLUSION"
+        ],
+        "parameters": {
+          "lights": 64
+        }
+      },
+      "state": {
+        "blend": "none",
+        "cull": "none",
+        "depth": {
+          "test": true,
+          "write": true
+        }
+      },
+      "targets": [
+        "rgba16float",
+        "rg16float",
+        "rgba8unorm",
+        "rgba8unorm",
+        "depth24plus"
+      ],
+      "geometry": "mesh"
+    },
+    {
+      "id": "modern mesh | HDR | lights=64 | blend none | cull none | depth test | depth write | rgba16float + rg16float + rgba8unorm + rgba8unorm + depth24plus | skinned",
+      "source": "modern mesh",
+      "choice": {
+        "features": [
+          "HDR"
+        ],
+        "parameters": {
+          "lights": 64
+        }
+      },
+      "state": {
+        "blend": "none",
+        "cull": "none",
+        "depth": {
+          "test": true,
+          "write": true
+        }
+      },
+      "targets": [
+        "rgba16float",
+        "rg16float",
+        "rgba8unorm",
+        "rgba8unorm",
+        "depth24plus"
+      ],
+      "geometry": "skinned"
+    },
+    {
+      "id": "vintage scene | blend over | cull none | depth test | rgba8unorm + depth24plus | mesh",
+      "source": "vintage scene",
+      "choice": {
+        "features": [],
+        "parameters": {}
+      },
+      "state": {
+        "blend": "over",
+        "cull": "none",
+        "depth": {
+          "test": true,
+          "write": false
+        }
+      },
+      "targets": [
+        "rgba8unorm",
+        "depth24plus"
+      ],
+      "geometry": "mesh"
+    },
+    {
+      "id": "plain splat | blend none | cull none | depth test | depth write | rgba8unorm + rgba8unorm + depth24plus | splat",
+      "source": "plain splat",
+      "choice": {
+        "features": [],
+        "parameters": {}
+      },
+      "state": {
+        "blend": "none",
+        "cull": "none",
+        "depth": {
+          "test": true,
+          "write": true
+        }
+      },
+      "targets": [
+        "rgba8unorm",
+        "rgba8unorm",
+        "depth24plus"
+      ],
+      "geometry": "splat"
+    },
+    {
+      "id": "plain splat | SKINNED | blend none | cull none | depth test | depth write | rgba8unorm + rgba8unorm + depth24plus | skinnedSplat",
+      "source": "plain splat",
+      "choice": {
+        "features": [
+          "SKINNED"
+        ],
+        "parameters": {}
+      },
+      "state": {
+        "blend": "none",
+        "cull": "none",
+        "depth": {
+          "test": true,
+          "write": true
+        }
+      },
+      "targets": [
+        "rgba8unorm",
+        "rgba8unorm",
+        "depth24plus"
+      ],
+      "geometry": "skinnedSplat"
+    },
+    {
+      "id": "modern scene | DEPTH_ONLY | lights=4 | blend none | cull none | depth test | depth write | rgba8unorm + depth24plus | mesh",
+      "source": "modern scene",
+      "choice": {
+        "features": [
+          "DEPTH_ONLY"
+        ],
+        "parameters": {
+          "lights": 4
+        }
+      },
+      "state": {
+        "blend": "none",
+        "cull": "none",
+        "depth": {
+          "test": true,
+          "write": true
+        }
+      },
+      "targets": [
+        "rgba8unorm",
+        "depth24plus"
+      ],
+      "geometry": "mesh"
+    },
+    {
+      "id": "modern mesh | DEPTH_ONLY | lights=4 | blend none | cull none | depth test | depth write | rgba8unorm + depth24plus | skinned",
+      "source": "modern mesh",
+      "choice": {
+        "features": [
+          "DEPTH_ONLY"
+        ],
+        "parameters": {
+          "lights": 4
+        }
+      },
+      "state": {
+        "blend": "none",
+        "cull": "none",
+        "depth": {
+          "test": true,
+          "write": true
+        }
+      },
+      "targets": [
+        "rgba8unorm",
+        "depth24plus"
+      ],
+      "geometry": "skinned"
+    },
+    {
+      "id": "modern scene | lights=4 | blend none | cull none | depth test | depth write | rgba8unorm + rgba8unorm + depth24plus | mesh",
+      "source": "modern scene",
+      "choice": {
+        "features": [],
+        "parameters": {
+          "lights": 4
+        }
+      },
+      "state": {
+        "blend": "none",
+        "cull": "none",
+        "depth": {
+          "test": true,
+          "write": true
+        }
+      },
+      "targets": [
+        "rgba8unorm",
+        "rgba8unorm",
+        "depth24plus"
+      ],
+      "geometry": "mesh"
+    },
+    {
+      "id": "modern pond | lights=4 | blend none | cull none | depth test | depth write | rgba8unorm + rgba8unorm + depth24plus | mesh",
+      "source": "modern pond",
+      "choice": {
+        "features": [],
+        "parameters": {
+          "lights": 4
+        }
+      },
+      "state": {
+        "blend": "none",
+        "cull": "none",
+        "depth": {
+          "test": true,
+          "write": true
+        }
+      },
+      "targets": [
+        "rgba8unorm",
+        "rgba8unorm",
+        "depth24plus"
+      ],
+      "geometry": "mesh"
+    },
+    {
+      "id": "modern mesh | lights=4 | blend none | cull none | depth test | depth write | rgba8unorm + rgba8unorm + depth24plus | skinned",
+      "source": "modern mesh",
+      "choice": {
+        "features": [],
+        "parameters": {
+          "lights": 4
+        }
+      },
+      "state": {
+        "blend": "none",
+        "cull": "none",
+        "depth": {
+          "test": true,
+          "write": true
+        }
+      },
+      "targets": [
+        "rgba8unorm",
+        "rgba8unorm",
+        "depth24plus"
+      ],
+      "geometry": "skinned"
+    }
+  ]
+}

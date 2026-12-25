@@ -3,7 +3,6 @@ import type { Resources3D } from '../materials/resources.ts'
 import { screenShaders3D } from './shaders.ts'
 import { link3D } from '../scene/draw.ts'
 
-import { skies3D } from '../light/atmosphere.ts'
 import type { VintageSettings3D } from '../settings/settings.ts'
 // Project the lens shift onto the native grid. Row three is the unit view
 // direction, orthogonal to the centred image axes.
@@ -13,13 +12,13 @@ export function gridOffset3D(matrix: Float32Array, width: number, height: number
 }
 export function screenData3D(settings: VintageSettings3D, time: number, offset: number[]) {
   const { atmosphere, edges, bloom, hybridScreen, lessMotion } = settings
-  const { zenith, horizon } = skies3D[atmosphere]
+  const { top: zenith, horizon } = atmosphere.sky
   const data = new Float32Array(20 * 4)
   gradeData3D(settings.grade ?? { sharpness: 0 }, { lessMotion: !!lessMotion, time }, data.subarray(16))
   data[32] = -1
   data.set([0, +edges, +bloom, 0])
   data.set(
-    [...zenith, atmosphere === 'dusk' ? -1 : Number(atmosphere === 'rain'), ...horizon, lessMotion ? 0 : time],
+    [...zenith, (atmosphere.lowSun ?? 0) > 0 ? -1 : Number(atmosphere.rain > 0), ...horizon, lessMotion ? 0 : time],
     4,
   )
   return (width: number, height: number, native: boolean) => {

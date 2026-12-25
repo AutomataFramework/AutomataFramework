@@ -91,7 +91,7 @@ const keywords: readonly string[] = Object.freeze([
 function shapeOf(check: ZodType): Shape | undefined {
   try {
     // Zod attaches non-enumerable Standard Schema methods to the JSON data.
-    return { ...z.toJSONSchema(check, { io: 'input', unrepresentable: 'any' }) } as Shape
+    return JSON.parse(JSON.stringify(z.toJSONSchema(check, { io: 'input', unrepresentable: 'any' }))) as Shape
   } catch {
     return undefined
   }

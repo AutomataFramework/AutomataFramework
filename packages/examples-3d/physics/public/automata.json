@@ -10,6 +10,12 @@
   "start": "menu",
   "content": [
     {
+      "id": "vintage-day",
+      "uid": "uid://499gpmguenqc4",
+      "kind": "atmosphere3D",
+      "path": "content/vintage-day.json"
+    },
+    {
       "id": "room",
       "uid": "uid://4n46gdcojsipf",
       "kind": "sectors3D",

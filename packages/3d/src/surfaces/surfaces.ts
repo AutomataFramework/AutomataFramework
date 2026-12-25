@@ -12,6 +12,7 @@ export type Placement3D = {
   color?: string
   fade?: number | undefined
   owner?: number
+  bark?: boolean
 }
 export type SceneLight3D = { sunDirection3D: Vector3D; ambient: number }
 export type DrawLight3D = SceneLight3D & { sun?: number; glow?: number; tint?: readonly [number, number, number] }

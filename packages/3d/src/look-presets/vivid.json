@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "id": "vivid",
+  "uid": "uid://2n1i5miv1gche",
+  "kind": "look3D",
+  "preset": "modern",
+  "lighting": "physical",
+  "atmosphere": "day",
+  "textures": "source",
+  "textureFilter": "bilinear",
+  "edges": false,
+  "toneMap": "ACES",
+  "filters": [
+    {
+      "id": "grade",
+      "name": "grade",
+      "settings": {
+        "brilliance": 0.28,
+        "contrast": 0.12,
+        "vibrance": 0.36
+      },
+      "on": true
+    }
+  ]
+}

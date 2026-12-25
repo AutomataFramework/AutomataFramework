@@ -1,0 +1,89 @@
+import { field, type QualityLevel } from '@automataframework/core'
+import { z } from 'zod'
+import type { PassSettings3D } from './types.ts'
+
+function preset(index: number): PassSettings3D {
+  const pick = <const Value>(...values: [Value, Value, Value, Value]) => values[index]!
+  return {
+    shadowCascades: index + 1,
+    shadowReach: index === 0 ? 16 : 8,
+    localShadows: pick(0, 0, 4, 8),
+    shadowSize: index < 2 ? 1024 : 2048,
+    shadowTaps: pick(4, 9, 16, 16),
+    lights: pick(4, 16, 64, 256),
+    clusteredLights: index > 0,
+    skyCubeSize: pick(64, 128, 256, 256),
+    lightFieldCoefficients: index ? 9 : 4,
+    ambientOcclusion: pick('off', 'off', 'half', 'full'),
+    specularOcclusion: index >= 2,
+    bloom: pick(0, 3, 4, 6),
+    antiAliasing: index ? 'temporal' : 'fast',
+    hdr: index > 0,
+    refraction: index > 0,
+    caustics: index >= 2,
+    waves: pick(2, 4, 6, 8),
+    exposure: pick('areas', 'reduction', 'bloom-histogram', 'bloom-histogram'),
+    resolutionScale: 'dynamic',
+    minimumScale: index === 3 ? 0.75 : 0.67,
+  }
+}
+export const qualityPresets3D: Readonly<Record<QualityLevel, PassSettings3D>> = Object.freeze({
+  low: Object.freeze(preset(0)),
+  medium: Object.freeze(preset(1)),
+  high: Object.freeze(preset(2)),
+  ultra: Object.freeze(preset(3)),
+})
+
+function level(base: PassSettings3D) {
+  const count = z.int().nonnegative()
+  const share = z.number().positive().max(1)
+  return z
+    .strictObject({
+      shadowCascades: field(count.max(4).default(base.shadowCascades), { label: 'Sun cascades', unit: 'count' }),
+      shadowReach: field(z.number().positive().default(base.shadowReach), { label: 'First cascade', unit: 'metre' }),
+      localShadows: field(count.default(base.localShadows), { label: 'Local shadows', unit: 'count' }),
+      shadowSize: field(z.literal([1024, 2048]).default(base.shadowSize), { label: 'Shadow size', unit: 'pixel' }),
+      shadowTaps: field(z.literal([4, 9, 16]).default(base.shadowTaps), { label: 'Shadow samples', unit: 'count' }),
+      lights: field(count.default(base.lights), { label: 'Lights', unit: 'count' }),
+      clusteredLights: field(z.boolean().default(base.clusteredLights), { label: 'Cluster lights' }),
+      skyCubeSize: field(z.literal([64, 128, 256]).default(base.skyCubeSize), {
+        label: 'Sky cube size',
+        unit: 'pixel',
+      }),
+      lightFieldCoefficients: field(z.literal([4, 9]).default(base.lightFieldCoefficients), {
+        label: 'Probe coefficients',
+        unit: 'count',
+      }),
+      ambientOcclusion: field(z.enum(['off', 'half', 'full']).default(base.ambientOcclusion), {
+        label: 'Ambient occlusion',
+      }),
+      specularOcclusion: field(z.boolean().default(base.specularOcclusion), { label: 'Specular occlusion' }),
+      bloom: field(count.default(base.bloom), { label: 'Bloom steps', unit: 'count' }),
+      antiAliasing: field(z.enum(['off', 'fast', 'temporal']).default(base.antiAliasing), { label: 'Anti-aliasing' }),
+      hdr: field(z.boolean().default(base.hdr), { label: 'High dynamic range' }),
+      refraction: field(z.boolean().default(base.refraction), { label: 'Refraction' }),
+      caustics: field(z.boolean().default(base.caustics), { label: 'Caustics' }),
+      waves: field(count.default(base.waves), { label: 'Waves', unit: 'count' }),
+      exposure: field(z.enum(['off', 'areas', 'reduction', 'bloom-histogram']).default(base.exposure), {
+        label: 'Exposure',
+      }),
+      pixelRatio: field(z.number().positive().optional(), {
+        label: 'Pixel ratio',
+        unitless: 'Device pixels per CSS pixel',
+      }),
+      resolutionScale: field(z.union([share, z.literal('dynamic')]).default(base.resolutionScale), {
+        label: 'Resolution scale',
+        unit: 'share',
+      }),
+      minimumScale: field(share.default(base.minimumScale), { label: 'Minimum scale', unit: 'share' }),
+    })
+    .default(base)
+}
+export const passes = z
+  .strictObject({
+    low: level(qualityPresets3D.low),
+    medium: level(qualityPresets3D.medium),
+    high: level(qualityPresets3D.high),
+    ultra: level(qualityPresets3D.ultra),
+  })
+  .default(qualityPresets3D)

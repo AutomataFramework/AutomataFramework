@@ -11,14 +11,22 @@ import { lightClusters } from '../../shaders/modern/compute/clusters.ts'
 import { modernScene } from '../../shaders/modern/forward/scene.ts'
 import type { RenderNode3D, ScenePass3D } from '../types.ts'
 
-export type LightingSettings = {
-  lights: number
-  clusteredLights: boolean
-  shadowCascades: number
-  localShadows: number
-  shadowSize: number
-  hdr: boolean
-  specularOcclusion: boolean
+import type { PassSettings3D } from '../../appearance/types.ts'
+import { modernMesh } from '../../shaders/modern/figures/figure.ts'
+import { modernSplat } from '../../shaders/modern/figures/splat.ts'
+type LightingSettings = PassSettings3D & { extra: boolean }
+
+function lightBlock(settings: PassSettings3D, lights: Float32Array) {
+  const { shadowCascades, shadowReach, shadowSize, skyCubeSize, shadowTaps } = settings
+  lights.fill(0, 8, 12)
+  lights[7] = Math.log2(skyCubeSize)
+  for (let i = 0; i < shadowCascades; i++) lights[8 + i] = shadowReach * 2 ** i
+  lights.set([shadowCascades, shadowSize, Math.sqrt(shadowTaps)], 12)
+}
+function probeRows(draw: Float32Array, reduced: Float32Array) {
+  reduced.set(draw)
+  for (const slot of [15, 16, 18, 19, 7]) reduced.fill(0, slot * 4, slot * 4 + 3)
+  return reduced
 }
 
 type Surface = {
@@ -64,7 +72,7 @@ export function clusters(owner: RenderOwner, lights: View['lights'], limit: numb
   }
 }
 
-function surfaces(owner: RenderOwner, settings: LightingSettings & { extra: boolean }, view: View, layer?: number) {
+function surfaces(owner: RenderOwner, settings: LightingSettings, view: View, layer?: number) {
   const { targets } = owner
   const { lights, hdr, specularOcclusion } = settings
   const features: string[] = []
@@ -82,6 +90,16 @@ function surfaces(owner: RenderOwner, settings: LightingSettings & { extra: bool
     mesh.frustumCulled = false
     setOwner(mesh, id)
     const values: Record<string, InputValue> = { ...inputs, lights: view.lights, film: view.film }
+    if (
+      settings.lightFieldCoefficients === 4 &&
+      (source === modernMesh || source === modernSplat) &&
+      inputs.draw instanceof Float32Array
+    ) {
+      const draw = inputs.draw
+      const reduced = new Float32Array(draw.length)
+      values.draw = probeRows(draw, reduced)
+      refresh.push(() => probeRows(draw, reduced))
+    }
     if (layer !== undefined) values.lightView = view.shadowViews[layer]!
     else {
       values.shadows = targets.get('shadows')
@@ -103,10 +121,12 @@ function surfaces(owner: RenderOwner, settings: LightingSettings & { extra: bool
   }
 }
 
-export function lightingNodes(owner: RenderOwner, settings: LightingSettings & { extra: boolean }, view: View) {
+export function lightingNodes(owner: RenderOwner, settings: LightingSettings, view: View, tileScale: number) {
   const { targets } = owner
   const nodes: RenderNode3D[] = []
-  const { shadowSize: width, shadowCascades, hdr, clusteredLights } = settings
+  const { shadowCascades, hdr, clusteredLights } = settings
+  const width = settings.shadowSize * tileScale
+  lightBlock(settings, view.lights)
   if (clusteredLights && owner.gpu.api === 'webgpu') nodes.push(clusters(owner, view.lights, settings.lights))
   const local = Math.min(settings.localShadows, Math.floor((view.shadowViews.length - shadowCascades) / 6))
   const layers = shadowCascades + Math.ceil(local / 4)
@@ -120,9 +140,11 @@ export function lightingNodes(owner: RenderOwner, settings: LightingSettings & {
     const first = (layer - shadowCascades) * 4
     const views = cascade ? 1 : 6 * Math.min(4, local - first)
     const tile = cascade ? width : width / 8
+    const updates: (() => void)[] = []
     const passes = Array.from({ length: views }, (_, index): ScenePass3D => {
       const matrix = cascade ? layer : shadowCascades + first * 6 + index
-      const { scene } = surfaces(owner, settings, view, matrix)
+      const { scene, update } = surfaces(owner, settings, view, matrix)
+      updates.push(update)
       return {
         name,
         draws: 'shadow-casters',
@@ -137,6 +159,9 @@ export function lightingNodes(owner: RenderOwner, settings: LightingSettings & {
       name,
       reads: [],
       writes: ['shadow-colour', 'shadows'],
+      update: () => {
+        for (const refresh of updates) refresh()
+      },
       after: previous ? [previous.name] : [],
       build: (context) => passes.map((pass) => context.scene(pass)).at(-1)!,
     })

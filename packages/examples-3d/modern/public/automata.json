@@ -11,6 +11,18 @@
   "start": "menu",
   "content": [
     {
+      "id": "modern",
+      "uid": "uid://7qph6usclqo5l",
+      "kind": "look3D",
+      "path": "content/modern.json"
+    },
+    {
+      "id": "vintage",
+      "uid": "uid://2334hsg635euk",
+      "kind": "look3D",
+      "path": "content/vintage.json"
+    },
+    {
       "id": "hall",
       "uid": "uid://e0oms4ei1i6nf",
       "kind": "sectors3D",

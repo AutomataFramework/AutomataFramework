@@ -1,0 +1,36 @@
+{
+  "format": 1,
+  "id": "vintage-rain",
+  "uid": "uid://2bck2q50aibis",
+  "kind": "atmosphere3D",
+  "time": 0,
+  "sky": {
+    "top": [0.2, 0.29, 0.39],
+    "horizon": [0.52, 0.61, 0.69],
+    "ground": [0, 0, 0]
+  },
+  "fog": {
+    "colour": [0.52, 0.61, 0.69],
+    "density": 0.068,
+    "height": 0,
+    "falloff": 0
+  },
+  "rain": 1,
+  "wind": {
+    "direction": 0,
+    "speed": 0
+  },
+  "meter": 52000,
+  "gains": {
+    "exterior": 1,
+    "interior": 1,
+    "emission": 1,
+    "bounce": 1,
+    "bloom": 1
+  },
+  "figureRim": 0,
+  "grade": {},
+  "daylight": [0.5, 0.62, 0.78],
+  "knee": 0.55,
+  "lightKey": "rain"
+}

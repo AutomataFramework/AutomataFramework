@@ -1,5 +1,5 @@
 import type { Renderer, Simulation, SimulationView } from '@automataframework/core'
-import { camera3D, drawBox3D, drawContactPool3D, drawFigure3D, module3D, render3D } from '@automataframework/3d'
+import { camera3D, drawBox3D, drawContactPool3D, drawFigure3D, module3D } from '@automataframework/3d'
 import { modernLook3D } from '@automataframework/3d/modern'
 import { pose3D, shoulderShot3D, spawnFigure3D } from '@automataframework/3d/scene'
 import { vintageLook3D } from '@automataframework/3d/vintage'
@@ -16,12 +16,6 @@ const figure = automataBase3D[0].id
 
 function addFigure(simulation: Simulation) {
   spawnFigure3D(simulation.entities, figure)
-}
-
-function useLessMotion(_simulation: SimulationView, renderer: Renderer) {
-  const stage = renderer.shared(render3D)
-  const lessMotion = motionLevel(renderer) > 0
-  if (stage.look().lessMotion !== lessMotion) stage.setLook({ lessMotion })
 }
 
 function drawPlayer(simulation: SimulationView, renderer: Renderer) {
@@ -49,7 +43,7 @@ export const game = defineGame({
   systems: {
     onStart: [placeThings, addFigure, moveFigure, followPlayer],
     onTick: [movePlayer, moveFigure, followPlayer, reachCoin, showCoin],
-    onPrepare: [useLessMotion, drawPlayer, drawCoin],
+    onPrepare: [drawPlayer, drawCoin],
   },
   observers: [observe(Events.contentReloaded, placeThingsAgain)],
 })

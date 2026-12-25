@@ -1,0 +1,81 @@
+import { clamp } from '@automataframework/core'
+import type { GradeControl, GradeSettings } from '@automataframework/core'
+import type { Atmosphere3D, LookSettings3D } from './types.ts'
+import type { LinearColour3D } from '../materials/colour.ts'
+
+export function gradeOf3D(look: LookSettings3D, air: Atmosphere3D): GradeSettings {
+  const entry = look.filters.find((filter) => filter.name === 'grade')
+  if (entry && !entry.on) return { sharpness: 0 }
+  return { ...air.grade, ...(entry?.settings as GradeSettings) }
+}
+const neutral: GradeSettings = { gamma: 1, gain: 1, sharpness: 0.24 }
+export function blendAtmosphere3D(from: Atmosphere3D, to: Atmosphere3D, strength: number): Atmosphere3D {
+  const share = clamp(strength)
+  if (share === 0) return from
+  if (share === 1) return to
+  const mix = (a: number, b: number) => a + (b - a) * share
+  function colour(a: LinearColour3D, b: LinearColour3D): LinearColour3D {
+    return [mix(a[0], b[0]), mix(a[1], b[1]), mix(a[2], b[2])]
+  }
+  const grade: Partial<Record<GradeControl, number>> = {}
+  for (const key of Object.keys({ ...from.grade, ...to.grade }) as GradeControl[]) {
+    const fallback = neutral[key] ?? 0
+    grade[key] = mix(from.grade[key] ?? fallback, to.grade[key] ?? fallback)
+  }
+  const gains = { ...from.gains }
+  for (const key of Object.keys(gains) as (keyof typeof gains)[]) gains[key] = mix(from.gains[key], to.gains[key])
+  const sun = blendSun(from.sun, to.sun, mix)
+  return {
+    ...from,
+    time: mix(from.time, to.time),
+    sky: {
+      top: colour(from.sky.top, to.sky.top),
+      horizon: colour(from.sky.horizon, to.sky.horizon),
+      ground: colour(from.sky.ground, to.sky.ground),
+    },
+    fog: {
+      colour: colour(from.fog.colour, to.fog.colour),
+      density: mix(from.fog.density, to.fog.density),
+      height: mix(from.fog.height, to.fog.height),
+      falloff: mix(from.fog.falloff, to.fog.falloff),
+    },
+    rain: mix(from.rain, to.rain),
+    wind: { direction: mix(from.wind.direction, to.wind.direction), speed: mix(from.wind.speed, to.wind.speed) },
+    ...(sun && { sun }),
+    meter: mix(from.meter, to.meter),
+    gains,
+    grade,
+    figureRim: mix(from.figureRim, to.figureRim),
+    daylight: colour(from.daylight ?? [1, 1, 1], to.daylight ?? [1, 1, 1]),
+    knee: mix(from.knee ?? 0.3, to.knee ?? 0.3),
+    emissiveReflection: mix(from.emissiveReflection ?? 1, to.emissiveReflection ?? 1),
+    lowSun: mix(from.lowSun ?? 0, to.lowSun ?? 0),
+    ambientStrength: mix(from.ambientStrength ?? 1, to.ambientStrength ?? 1),
+  }
+}
+type Sun = Atmosphere3D['sun']
+function blendSun(from: Sun, to: Sun, mix: (a: number, b: number) => number): Sun {
+  const a = from ?? to,
+    b = to ?? from
+  if (!a || !b) return
+  const direction3D = { ...a.direction3D }
+  for (const key of ['x', 'y', 'z'] as const) direction3D[key] = mix(a.direction3D[key], b.direction3D[key])
+  const sun = {
+    ...a,
+    direction3D,
+    lux: mix(from?.lux ?? 0, to?.lux ?? 0),
+    ambient: mix(a.ambient ?? clamp(a.lux / 95000), b.ambient ?? clamp(b.lux / 95000)),
+  }
+  if (a.kelvin && b.kelvin) sun.kelvin = mix(a.kelvin, b.kelvin)
+  if (a.linearColour && b.linearColour)
+    sun.linearColour = a.linearColour.map((value, i) => mix(value, b.linearColour![i]!)) as [number, number, number]
+  if (a.retro || b.retro) sun.retro = { strength: mix(from?.retro?.strength ?? 0, to?.retro?.strength ?? 0) }
+  if (a.shadowRadius || b.shadowRadius) sun.shadowRadius = mix(a.shadowRadius ?? 8, b.shadowRadius ?? 8)
+  if (a.flicker && b.flicker)
+    sun.flicker = {
+      amount: mix(a.flicker.amount, b.flicker.amount),
+      speed: mix(a.flicker.speed, b.flicker.speed),
+      seed: mix(a.flicker.seed ?? 0, b.flicker.seed ?? 0),
+    }
+  return sun
+}

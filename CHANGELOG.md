@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### A-24a · Looks and atmosphere as files
+
+- Choose a `look3D` file by id. Replace `mood` with an `atmosphere3D` id such as `day` or `vintage-day`. The upgrade chooses the id for the lighting set. If no renderer supports the requested lighting, the first look draws the file.
+- Set individual `passes` cells by quality level. An omitted `pixelRatio` keeps the shell cap. Put `bark` on a placement or figure and use `day-outdoors` for the old exterior film.
+- Use `GradeSettings` and `GradeControl` from `@automataframework/core/render`. A grade filter overrides the atmosphere one control at a time. Turn the filter off to disable grading.
+
+<!-- Public API: f4f2fd77f17728e188afcc2cfdba6e8ac798596cfb150e7d63a880cfeab694f8 -->
+
 ### A-24 · Materials, lights and studio shaders
 
 - Describe both looks in a `material3D` file. Set the colour of a sun in kelvin or give any light exact RGB values. Run `automata check --write` to update rounded colour previews.

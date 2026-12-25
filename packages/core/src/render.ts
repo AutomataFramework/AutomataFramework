@@ -13,3 +13,5 @@ export { sharpen } from './render/shaders/sharpen.ts'
 export { grade } from './render/shaders/grade.ts'
 export { targetWriter } from './render/shaders/target-writer.ts'
 export type * from './render/contract/types.ts'
+
+export type { GradeControl, GradeSettings } from './colour/grade.ts'

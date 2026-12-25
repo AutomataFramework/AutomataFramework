@@ -1,36 +1,37 @@
-import { lightingMoods3D } from './moods.ts'
-import { filters3D, gradeData3D, moodGrades3D, type Grade3D, type Mood3D } from '../../scene.ts'
+import type { FrameLook3D } from '../../stage/pipeline.ts'
+import type { GradeSettings } from '@automataframework/core'
+import { atmospherePresets3D, gradeData3D, type Atmosphere3D } from '../../scene.ts'
+import { referenceEV3D } from './meter.ts'
 import type { HeightFog3D } from '../pbr/fog.ts'
-function mood(name: Mood3D, density: number, colour: HeightFog3D['colour'], falloff = 0.55, figureRim = 0) {
-  return { lighting: lightingMoods3D[name], ...moodGrades3D[name], figureRim, fog: { density, colour, falloff } }
-}
-export const moods3D = {
-  day: mood('day', 0, [0.58, 0.74, 0.96]),
-  dusk: mood('dusk', 0.024, [0.42, 0.2, 0.12]),
-  night: mood('night', 0.04, [0.022, 0.055, 0.16], 0.55, 0.08),
-  rain: mood('rain', 0.16, [0.19, 0.29, 0.36]),
-  fog: mood('fog', 0.21, [0.36, 0.46, 0.54], 1.65),
-}
 export type Film3D = {
-  lighting?: (typeof lightingMoods3D)[keyof typeof lightingMoods3D]
-  exterior?: boolean
+  lighting?: Atmosphere3D['gains'] & { lux: number }
   figureRim?: number
-  grade?: Grade3D
-  filter?: keyof typeof filters3D
+  grade?: GradeSettings
   fog?: HeightFog3D
-  toneMap?: 'ACES' | 'AgX'
+  toneMap?: 'none' | 'ACES' | 'AgX'
   lessMotion?: boolean
   time?: number
   manualEV100?: number
   jitter?: boolean
 }
+export function filmFromLook({ air, grade, lessMotion, look, passes }: FrameLook3D): Film3D {
+  const { gains, meter, figureRim, fog } = air
+  return {
+    lighting: { ...gains, lux: meter },
+    figureRim,
+    fog,
+    grade,
+    lessMotion,
+    toneMap: look.toneMap,
+    jitter: passes.antiAliasing === 'temporal' && look.jitter !== false,
+    ...(passes.exposure === 'off' && { manualEV100: referenceEV3D }),
+  }
+}
 // Vectors 0–4 grade and lens, 5–6 fog and viewport, 7 eye, 8–11 clip transform, 12–13 water, 14.xy NDC jitter.
 export function filmData3D(film: Film3D = {}, exposure = 1) {
-  const g: Grade3D = { ...filters3D[film.filter ?? 'natural'], ...film.grade }
-  const fog = film.fog ?? moods3D.day.fog
+  const fog = film.fog ?? atmospherePresets3D.day!.fog
   const data = new Float32Array(64)
-  if (film.exterior && film.lighting === lightingMoods3D.day) g.temperature ??= 0.11
-  gradeData3D(g, { ...film, exposure }, data)
+  gradeData3D(film.grade ?? {}, { ...film, exposure }, data)
   data.set(
     [Number(film.manualEV100 !== undefined), ...fog.colour, Math.max(0, fog.density), Math.max(0, fog.falloff)],
     19,

@@ -1,7 +1,22 @@
+import { vintageLights } from './lights.ts'
 import type { PlaceLamp3D } from '../../stage/pipeline.ts'
-import { filters3D, type LookSettings3D, type RetroLook3D } from '../../index.ts'
+import type { FrameLook3D } from '../../stage/pipeline.ts'
 import { vintageDefaults3D, type VintageSettings3D } from './settings.ts'
-type Options = Partial<Omit<VintageSettings3D, Exclude<keyof RetroLook3D, 'textures'> | 'atmosphere'>> & {
+type Options = Partial<
+  Omit<
+    VintageSettings3D,
+    | 'grade'
+    | 'atmosphere'
+    | 'edges'
+    | 'hybridScreen'
+    | 'textureFilter'
+    | 'bloom'
+    | 'lessMotion'
+    | 'gridLines'
+    | 'lightKey'
+    | 'ditherFades'
+  >
+> & {
   palette?: VintageSettings3D['textures']
 }
 export function adapter3D(initial: Options) {
@@ -15,17 +30,20 @@ export function adapter3D(initial: Options) {
       settings.textures = palette ? { ...options.textures, ...options.palette } : (options.textures ?? {})
   }
   update(initial)
-  function configure(value: LookSettings3D) {
-    if (value.lighting !== 'retro') throw Error('Vintage needs retro lighting.')
-    const { mood, edges, hybridScreen, bloom, lessMotion, textureFilter, filter, grade, textures } = value
+  function configure({ look, air, key, passes, grade, lessMotion }: FrameLook3D) {
+    const { edges, hybridScreen = false, textureFilter, textures, gridLines = 0, ditherFades = false } = look
     Object.assign(settings, {
-      atmosphere: mood,
+      atmosphere: air,
+      sun: options.sun ?? (air.sun && vintageLights([air.sun], air.lightKey ?? '').sun),
+      lightKey: key,
       edges,
       hybridScreen,
-      bloom,
+      bloom: passes.bloom > 0,
       lessMotion,
       textureFilter,
-      grade: { ...filters3D[filter], ...grade },
+      grade,
+      gridLines,
+      ditherFades,
     })
     if (palette !== (textures === 'palette')) {
       palette = textures === 'palette'

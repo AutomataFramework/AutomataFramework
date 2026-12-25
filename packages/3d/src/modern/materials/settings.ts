@@ -9,7 +9,7 @@ import type {
   FigureBatch3D,
   LightField3D,
   TextureSource3D,
-  PhysicalLook3D,
+  LookSettings3D,
 } from '../../index.ts'
 import { directionalEnergy3D } from '../../materials/energy.ts'
 import { uniforms3D } from '../pbr/vertices.ts'
@@ -22,7 +22,9 @@ export type PointLight3D = {
   shadow?: boolean
 }
 export type ModernSettings3D = FrameEffects3D &
-  Partial<Pick<PhysicalLook3D, 'resolutionScale' | 'shadowCascades' | 'textureFilter'>> & {
+  Partial<Pick<LookSettings3D, 'textureFilter' | 'gridLines' | 'passes'>> & {
+    resolutionScale?: number | 'dynamic'
+    shadowCascades?: number | 'tier'
     contactPools?: readonly ContactPool3D[]
     splatSky?: number
     modelTextures?: Readonly<Record<number, TextureSource3D>>

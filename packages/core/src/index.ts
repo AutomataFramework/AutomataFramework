@@ -374,3 +374,16 @@ export {
 } from './assets/server.ts'
 export { loadAssetBundle } from './assets/bundle.ts'
 export { requestLoad, createLoadBoundary, type PrepareLoad } from './requests/load.ts'
+export { assetDigest } from './assets/digest.ts'
+export type {
+  SyncPort,
+  SyncSnapshot,
+  SubmitResult,
+  SyncEvent,
+  SyncMark,
+  ReconcileRequest,
+  ReconcileResult,
+} from './sync/types.ts'
+export { type SyncStorage, syncSession, memorySync, submitWithBlobs } from './sync/port.ts'
+export { syncHash } from './sync/reconcile.ts'
+export { syncPortSuite } from './sync/suite.ts'

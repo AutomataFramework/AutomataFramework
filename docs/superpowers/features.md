@@ -8,6 +8,16 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`, or `pnpm test:browser:
 The rest run with `pnpm test`, or `pnpm test:pkg <package>` after `pnpm build`.
 For tests that assemble a title at runtime, the table shows the title expression from the test file.
 
+## Local editing and sync
+
+| Journey | Test file | Test |
+| --- | --- | --- |
+| Move a coin through four editing routes | `packages/tools/tests/features/sync/local.test.ts` | "code, JSON, the CLI and a live sync port give the same edit hash" |
+| Recover a project after an interrupted save | `packages/tools/tests/features/sync/folder.test.ts` | "every interrupted write recovers either the old project or the entire transaction" |
+| Keep a file changed outside the editor | `packages/tools/tests/features/sync/folder.test.ts` | "replaying a committed journal preserves and reports an intervening file edit" |
+| Resolve a Git conflict while other edits continue | `packages/core/tests/features/sync/port.test.ts` | "an open Git conflict keeps its older base through concurrent log edits and a decision" |
+| See an edit during a pause | `packages/core/tests/features/engine/paused.test.ts` | "an edit of a paused game is drawn once, and the simulation is not touched" |
+
 ## Smooth motion
 
 | Journey | Test file | Test |

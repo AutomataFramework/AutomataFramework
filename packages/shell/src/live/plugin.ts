@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
+import type { SyncPort } from '@automataframework/core'
 import type { Plugin } from 'vite'
 import { type Change, contentEvent } from './event.ts'
 
@@ -60,7 +61,7 @@ const pageScript = `import { startLive } from '@automataframework/shell/live'\ni
  * a game runs with `npm run dev`, and only then, a saved content file shows in the running game with no page load, and a
  * file with a mistake shows a card over the game. Never in a game's build.
  */
-export function liveContent(options: { root?: string } = {}): Plugin {
+export function liveContent(options: { root?: string; sync?: (root: string) => Promise<SyncPort> } = {}): Plugin {
   let root = options.root ?? process.cwd()
   return {
     name: 'automata-live',
@@ -69,7 +70,12 @@ export function liveContent(options: { root?: string } = {}): Plugin {
       root = options.root ?? config.root
     },
     configureServer(server) {
-      const send = (change: Change): void => server.ws.send({ type: 'custom', event: contentEvent, data: change })
+      const last = new Map<string, string>()
+      function send(change: Change) {
+        if (last.get(change.path) === change.text) return
+        last.set(change.path, change.text)
+        server.ws.send({ type: 'custom', event: contentEvent, data: change })
+      }
       const heard = (file: string): void => {
         const change = changeOf(root, file)
         if (change === 'reload') return server.ws.send({ type: 'full-reload' })
@@ -83,6 +89,24 @@ export function liveContent(options: { root?: string } = {}): Plugin {
       }
       server.watcher.on('add', heard)
       server.watcher.on('change', heard)
+      // The file watcher also sends incomplete saves so the page can explain a parse error.
+      if (options.sync)
+        return options.sync(root).then(async (port) => {
+          server.httpServer?.once('close', () => {
+            void port.close()
+          })
+          await port.open(root)
+          port.subscribe((event) => {
+            if (event.type !== 'committed') return
+            const paths = new Set(
+              event.committed.transaction.ops.flatMap((op) => (op.op === 'renameFile' ? [op.file, op.to] : [op.file])),
+            )
+            for (const path of paths) {
+              const change = changeOf(root, join(root, 'public', path))
+              if (change && change !== 'reload') send(change.send)
+            }
+          })
+        })
     },
     transformIndexHtml: {
       order: 'pre',

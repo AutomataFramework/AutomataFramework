@@ -1,3 +1,4 @@
+export { nodeFolder, liveContent } from './project/node-folder.ts'
 export { check } from './project/check.ts'
 export { gate } from './export/check.ts'
 export { link } from './export/link.ts'

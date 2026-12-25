@@ -14,11 +14,10 @@ import {
 } from '@automataframework/core'
 import type { KindMap } from '../check-models/read-model.ts'
 import { fileOf, messageFiles } from '../check-words/message-files.ts'
+import { diskPath } from '../lib/disk-path.ts'
 import { gameTexts } from './standard-form.ts'
 
-/** Where the file with this key is. The words, extensions and saved states of a game lie beside `public/`. */
-export const diskPath = (key: string): string =>
-  /^(messages|extensions|tests\/states)\//.test(key) ? key : 'public/' + key
+export { diskPath }
 
 /** The game's files in their one form and newest format, and the kinds to check an edit with. */
 export type Project = { files: ContentFiles; kinds: ProjectKinds }

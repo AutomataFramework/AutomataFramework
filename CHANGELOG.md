@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### A-19 · Local editing and Git reconciliation
+
+- Use `SyncPort` to submit edits, upload assets and read history. The starters now open a local log during development.
+- Open a project with `liveContent` in Node or use `folderSync` from `@automataframework/tools/sync` in a browser. Reopening finishes interrupted saves and preserves outside edits.
+- Use `syncHash` to mark an export. Send each unresolved file's older value in `openBaseFiles` so unrelated Git edits can land while the conflict stays open.
+
+<!-- Public API: 7005c41260ba64c0d6e5aa2e1387c93c7f83bedb3a2c150c0b4fe30231358c4c -->
+
 ### A-18 · Asset loading and room protocol 2
 
 - Use `context.assets` in a module's `load` hook. Destroying the engine plan releases its assets.

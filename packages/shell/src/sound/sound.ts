@@ -1,6 +1,7 @@
 import {
   simulationOf,
   type SimulationHost,
+  type SoundFile,
   type Popup,
   type Feedback,
   type Heard,
@@ -52,6 +53,7 @@ export function mix(sliders: Sliders, now: { playing: boolean; hidden: boolean }
 export function connectSound(parts: {
   own: SimulationHost
   settings: { get(): Settings; subscribe(listener: (all: Settings) => void): () => void }
+  definitions?: SoundFile[]
   sounds: { id: string; path: string }[]
   read(path: string): Promise<Blob>
   /** Each sound file as it arrives, for the loading screen. */
@@ -79,8 +81,9 @@ export function connectSound(parts: {
     audio.mute(levels.mute)
   }
   parts.settings.subscribe(apply)
-  const all = Promise.all(
-    parts.sounds.map(async (sound) => {
+  const all = Promise.all([
+    ...(parts.definitions ?? []).map((sound) => audio?.define(sound).catch(() => {})),
+    ...parts.sounds.map(async (sound) => {
       try {
         await audio?.load(sound.id, await (await parts.read(sound.path)).arrayBuffer())
       } catch {
@@ -89,7 +92,7 @@ export function connectSound(parts: {
         parts.arrived(sound.path)
       }
     }),
-  )
+  ])
   return {
     loaded: Promise.race([all, new Promise((done) => setTimeout(done, longestWait))]),
     /** A loaded sound's own samples, for a saved video of a replay. */

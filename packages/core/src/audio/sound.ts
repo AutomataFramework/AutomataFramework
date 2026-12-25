@@ -16,15 +16,39 @@ const loop = z
     end: field(z.number().positive(), { label: 'Loop end', unit: 'second' }),
   })
   .refine(({ start, end }) => start < end, { path: ['end'], message: 'End the loop after it starts.' })
-const schema = z.strictObject({
-  ...envelope('sound', 1, id),
-  file: field(id, { label: 'Audio file', control: 'asset', reference: 'sound' }),
-  gain: field(z.number().nonnegative().optional(), { label: 'Gain', unitless: 'Multiplier of the recorded volume' }),
-  pitchSpread: field(z.number().nonnegative().max(0.5).optional(), { label: 'Pitch spread', unit: 'share' }),
-  distance: distance.optional(),
-  bus: field(id.optional(), { label: 'Audio bus' }),
-  loop: loop.optional(),
+const soundVoice = z.strictObject({
+  wave: field(z.enum(['sine', 'triangle', 'square', 'saw', 'noise']), { label: 'Wave' }),
+  hertz: z.strictObject({
+    from: field(z.number().positive(), { label: 'Start frequency', unit: 'hertz' }),
+    to: field(z.number().positive(), { label: 'End frequency', unit: 'hertz' }),
+  }),
+  seconds: z
+    .strictObject({
+      attack: field(z.number().nonnegative(), { label: 'Attack', unit: 'second' }),
+      hold: field(z.number().nonnegative(), { label: 'Hold', unit: 'second' }),
+      release: field(z.number().nonnegative(), { label: 'Release', unit: 'second' }),
+    })
+    .refine(({ attack, hold, release }) => attack + hold + release > 0, { message: 'Give the voice a duration.' }),
+  seed: field(z.int().optional(), { label: 'Noise seed', unitless: 'Initial state for the noise generator' }),
 })
+
+export type SoundVoice = z.infer<typeof soundVoice>
+
+const schema = z
+  .strictObject({
+    ...envelope('sound', 1, id),
+    file: field(id.optional(), { label: 'Audio file', control: 'asset', reference: 'sound' }),
+    voice: soundVoice.optional(),
+    gain: field(z.number().nonnegative().optional(), { label: 'Gain', unitless: 'Multiplier of the recorded volume' }),
+    pitchSpread: field(z.number().nonnegative().max(0.5).optional(), { label: 'Pitch spread', unit: 'share' }),
+    distance: distance.optional(),
+    bus: field(id.optional(), { label: 'Audio bus' }),
+    loop: loop.optional(),
+  })
+  .refine(({ file, voice }) => (file === undefined) !== (voice === undefined), {
+    path: ['file'],
+    message: 'Choose exactly one audio file or voice.',
+  })
 
 export type SoundFile = z.infer<typeof schema>
 export const sound = kind({ name: 'sound', format: 1, path: 'content/{id}.json', schema })

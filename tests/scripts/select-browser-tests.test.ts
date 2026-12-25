@@ -533,7 +533,7 @@ describe('the 3D packages are left out of CI (owner, 2026-12-23)', () => {
   const ci = (changed: string[], more: Partial<Input> = {}) =>
     select(input(changed, { event: 'push', excludePackages, pieces: 10, ...more }))
 
-  test('the six packages hold 122 of the 344 pairs, and a full run is the other 222', () => {
+  test('the six packages hold 122 of the 345 pairs, and a full run is the other 223', () => {
     expect(keys.filter(is3D)).toHaveLength(122)
     expect(keys.filter(is3D)).toContain('[small-phone] › 3d/tests/features/shaders/vintage.spec.ts')
     expect(keys.filter(is3D)).toContain('[small-phone] › 3d/tests/features/shaders/modern.spec.ts')
@@ -541,7 +541,7 @@ describe('the 3D packages are left out of CI (owner, 2026-12-23)', () => {
     const manifest = ci(['pnpm-lock.yaml'])
     expect(manifest.mode).toBe('all')
     expect(manifest.pairs).toEqual(keys.filter((key) => !is3D(key)))
-    expect(manifest.pairs).toHaveLength(222)
+    expect(manifest.pairs).toHaveLength(223)
     for (const name of ['owner', 'programs', 'shaders'])
       expect(manifest.pairs).toContain(`[small-phone] › core/tests/features/render/${name}.spec.ts`)
     expect(manifest.pieces.flat().toSorted()).toEqual(manifest.pairs)
@@ -580,7 +580,7 @@ describe('the 3D packages are left out of CI (owner, 2026-12-23)', () => {
     for (const changed of [['packages/examples-3d/looks/src/main.ts', 'scripts/preview.ts'], []]) {
       const manifest = ci(changed)
       expect(manifest.mode).toBe('all')
-      expect(manifest.pairs).toHaveLength(222)
+      expect(manifest.pairs).toHaveLength(223)
     }
   })
 })

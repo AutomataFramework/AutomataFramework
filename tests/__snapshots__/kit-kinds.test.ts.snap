@@ -337,12 +337,105 @@ exports[`sound editor schema 1`] = `
         "label": "Lasting name",
       },
     },
+    "voice": {
+      "additionalProperties": false,
+      "properties": {
+        "hertz": {
+          "additionalProperties": false,
+          "properties": {
+            "from": {
+              "exclusiveMinimum": 0,
+              "type": "number",
+              "x-automata": {
+                "label": "Start frequency",
+                "unit": "hertz",
+              },
+            },
+            "to": {
+              "exclusiveMinimum": 0,
+              "type": "number",
+              "x-automata": {
+                "label": "End frequency",
+                "unit": "hertz",
+              },
+            },
+          },
+          "required": [
+            "from",
+            "to",
+          ],
+          "type": "object",
+        },
+        "seconds": {
+          "additionalProperties": false,
+          "properties": {
+            "attack": {
+              "minimum": 0,
+              "type": "number",
+              "x-automata": {
+                "label": "Attack",
+                "unit": "second",
+              },
+            },
+            "hold": {
+              "minimum": 0,
+              "type": "number",
+              "x-automata": {
+                "label": "Hold",
+                "unit": "second",
+              },
+            },
+            "release": {
+              "minimum": 0,
+              "type": "number",
+              "x-automata": {
+                "label": "Release",
+                "unit": "second",
+              },
+            },
+          },
+          "required": [
+            "attack",
+            "hold",
+            "release",
+          ],
+          "type": "object",
+        },
+        "seed": {
+          "maximum": 9007199254740991,
+          "minimum": -9007199254740991,
+          "type": "integer",
+          "x-automata": {
+            "label": "Noise seed",
+            "unitless": "Initial state for the noise generator",
+          },
+        },
+        "wave": {
+          "enum": [
+            "sine",
+            "triangle",
+            "square",
+            "saw",
+            "noise",
+          ],
+          "type": "string",
+          "x-automata": {
+            "label": "Wave",
+          },
+        },
+      },
+      "required": [
+        "wave",
+        "hertz",
+        "seconds",
+      ],
+      "type": "object",
+    },
   },
   "required": [
     "format",
     "id",
     "kind",
-    "file",
   ],
   "type": "object",
 }

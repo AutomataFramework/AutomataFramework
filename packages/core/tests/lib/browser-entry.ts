@@ -1,5 +1,6 @@
-export { createAudio, readInputs } from '../../src/browser.ts'
+export { createAudio, playVoice, readInputs } from '../../src/browser.ts'
 export {
+  firstUid,
   createEngine,
   createSimulation,
   hostOf,

@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { orderedNodes } from '../../../src/render-graph/order.ts'
+import { missingInputs, orderedNodes } from '../../../src/render-graph/order/order.ts'
 import type { RenderNode3D } from '../../../src/render-graph/types.ts'
 
 function node(name: string, options: Partial<RenderNode3D> = {}): RenderNode3D {
@@ -26,4 +26,17 @@ test('graph refuses ambiguous writes, cycles and missing named steps', () => {
   expect(() => orderedNodes([node('a'), node('b', { writes: ['a'] })])).toThrow('both write')
   expect(() => orderedNodes([node('a', { reads: ['b'] }), node('b', { reads: ['a'] })])).toThrow('neither')
   expect(() => orderedNodes([node('a', { before: ['missing'] })])).toThrow('missing')
+})
+
+test('omitting a missing input also removes its dependent writers', () => {
+  const first = node('first', { reads: ['normal'] })
+  const second = node('second', { reads: ['first'] })
+  const last = node('last', { reads: ['second'] })
+  const nodes = [last, second, first, node('independent')]
+  expect([...missingInputs(nodes).values()]).toEqual([
+    'Missing input "normal".',
+    'Missing input "first".',
+    'Missing input "second".',
+  ])
+  expect(missingInputs([...nodes, node('normal')]).size).toBe(0)
 })

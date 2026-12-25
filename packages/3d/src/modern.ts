@@ -1,3 +1,4 @@
+import { qualityPresets3D } from './appearance/passes.ts'
 import { lookPresets3D } from './look/appearance-settings.ts'
 export * from './modern/frame/graph.ts'
 export * from './modern/tiers/table.ts'
@@ -25,12 +26,31 @@ export function modernLook3D(
   options: ModernLookOptions3D & { scene?: BuiltScene3D; ready?(controls: ModernControls3D): void } = {},
 ): LookDefinition3D {
   const { scene, ready, ...settings } = options
-  return defineLook3D('modern', lookPresets3D.modern, scene, async (view) => {
-    const { modernState3D } = await import('./modern/look/look.ts')
-    const state = modernState3D(settings)
-    ready?.({ ...view, update: state.update, frameTime: state.frameTime })
-    return { ...state, environment: (lightField) => state.update({ lightField }) }
-  })
+  return defineLook3D(
+    'modern',
+    lookPresets3D.modern,
+    scene,
+    async (view) => {
+      const { modernState3D } = await import('./modern/look/look.ts')
+      const state = modernState3D(settings)
+      ready?.({ ...view, update: state.update, frameTime: state.frameTime })
+      return { ...state, environment: (lightField) => state.update({ lightField }) }
+    },
+    (gpu, passes) => {
+      if (gpu.api === 'webgpu') return { passes, lowered: [] }
+      const fitted = { ...passes }
+      const lowered = []
+      for (const pass of Object.keys(qualityPresets3D.low) as (keyof typeof passes)[]) {
+        if (pass === 'pixelRatio' || pass === 'resolutionScale' || pass === 'minimumScale') continue
+        const from = passes[pass],
+          to = qualityPresets3D.low[pass]
+        if (from === to) continue
+        Object.assign(fitted, { [pass]: to })
+        lowered.push({ pass, from, to, reason: 'A4 limits physical lighting on WebGL2 to the low preset.' })
+      }
+      return { passes: fitted, lowered }
+    },
+  )
 }
 export * from './modern/look/sphere.ts'
 export { calibrationBox3D } from './modern/pbr/box.ts'

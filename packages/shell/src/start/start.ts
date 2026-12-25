@@ -544,6 +544,7 @@ async function begin<GameState>(
     fullscreen,
     sideways,
     turn,
+    lowered: stage.looks?.lowered,
     qualities: stage.looks?.qualities(),
     sharpScreen: levelsDiffer(window.devicePixelRatio || 1),
     canBuzz: page.buzz !== false && deviceCanBuzz(),

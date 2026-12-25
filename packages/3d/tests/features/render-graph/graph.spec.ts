@@ -36,8 +36,9 @@ for (const api of ['webgpu', 'webgl2'] as const)
   test(api + ' A-23 executes the recorded Modern passes on every tier', async ({ page }) => {
     test.setTimeout(300000)
     const errors = await openRenderPage(page, new URL('./tiers.ts', import.meta.url))
-    const { results, options } = await run<typeof Tiers, 'tiers'>(page, 'tiers', api)
+    const { results, options, changed } = await run<typeof Tiers, 'tiers'>(page, 'tiers', api)
     expect(errors.slice(0, 3)).toEqual([])
+    expect(changed).toEqual({ lights: true, specularOcclusion: true, waves: true, caustics: true })
     for (const { change, names, widths, format, meter } of options) {
       expect(widths, change).toEqual(Array(3).fill(change === 'disabled' ? 0 : change === 'full' ? 64 : 32))
       expect(names.includes('temporal-aa'), change).toBe(!['withoutAA', 'fast'].includes(change))
@@ -94,7 +95,7 @@ for (const api of ['webgpu', 'webgl2'] as const)
     expect(result.depth[0]).toBeCloseTo(0.4, 6)
     expect(result.depth[1]).toBeCloseTo(0.2, 6)
     expect(result.forbidden).toContain('owner')
-    expect(result.badInput).toContain('unknown')
+    expect(result.badInput).toMatchObject({ skipped: true, reason: 'Missing input "unknown".', passes: 0 })
     expect(result.badHistory).toContain('history')
     expect(result.skipped).toBe(true)
     if (api === 'webgl2') {
@@ -121,6 +122,25 @@ test('module3D keeps custom nodes across view rebuilds and shuts them down betwe
   const errors = await openRenderPage(page, new URL('./lifecycle.ts', import.meta.url))
   const calls = await run<typeof Lifecycle, 'lifecycle'>(page, 'lifecycle', 'webgpu')
   expect(errors).toEqual([])
+  const [retro, physical] = await run<typeof Lifecycle, 'mixes'>(page, 'mixes', 'webgpu')
+  expect(errors).toEqual([])
+  for (const mix of [retro!, physical!]) {
+    expect(mix.grid).toEqual([160, 90])
+    expect(mix.scaled).toEqual([240, 135])
+    expect(mix.drawn).toBe(true)
+    expect(mix.trace.some((row) => row.passes > 0)).toBe(true)
+  }
+  expect(retro!.trace.find((row) => row.node === 'ambient-occlusion')).toMatchObject({
+    skipped: true,
+    reason: 'Missing input "normal".',
+  })
+  expect(retro!.lowered).toContainEqual(expect.objectContaining({ pass: 'ambient-occlusion' }))
+  expect(physical!.trace.flatMap((row) => row.unread ?? [])).toContain('edges')
+  expect(retro!.lighting).toBe('physical')
+  expect(retro!.settings).toEqual(['lighting'])
+  expect(retro!.fallback).toEqual([
+    { pass: 'lighting', from: 'physical', to: 'retro', reason: expect.stringContaining('modernLook3D') },
+  ])
   expect(calls).toEqual([
     ...Array.from({ length: 5 }, () => ['build', 'reads 1']).flat(),
     'shutdown',

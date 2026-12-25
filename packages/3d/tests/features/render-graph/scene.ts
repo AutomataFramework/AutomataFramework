@@ -139,7 +139,10 @@ export const scene = (api: Api) =>
         },
       ]),
     )
-    const badInput = refusal(() => createRenderGraph3D(owner, [{ ...solid, reads: ['unknown'] }]))
+    const incomplete = createRenderGraph3D(owner, [{ ...solid, reads: ['unknown'] }])
+    incomplete.run(view)
+    const badInput = incomplete.trace()[0]
+    incomplete.destroy()
     const badHistory = refusal(() =>
       createRenderGraph3D(owner, [{ ...solid, build: (context) => ({ colour: context.previous('colour') }) }]),
     )

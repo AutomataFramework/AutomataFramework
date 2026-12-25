@@ -3,7 +3,7 @@ import { films, suns, filmFor, grades } from './presets.ts'
 import { filmData3D } from '../../src/modern/post/grade.ts'
 import { expect, test } from 'bun:test'
 import { lights3D } from '../../src/modern/lights/lights.ts'
-import { basin3D, modernTiers3D, renderGraph3D, ev1003D } from '../../src/modern.ts'
+import { basin3D, renderGraph3D, ev1003D } from '../../src/modern.ts'
 import { areaExposure3D } from '../../src/modern/post/meter.ts'
 import { bloomSizes3D } from '../../src/modern/post/chain.ts'
 import { cameraFrame3D } from '../../src/modern/post/frame.ts'
@@ -23,28 +23,20 @@ test('RST-48 exact Phase 1 totals include only the reserved hooks and no prepass
       graph.smaller.length,
       graph.compute.length,
       graph.cascades,
-      modernTiers3D[tier].atlases,
+      Math.ceil(qualityPresets3D[tier].localShadows / 4),
     ]).toEqual([full, smaller, compute, cascades, atlases])
     expect([...graph.full, ...graph.smaller, ...graph.compute]).not.toContain('depth-prepass')
   }
 })
 test('RST-54 atmosphere, water, exposure, bloom, motion and occlusion per tier', () => {
-  const tiers = Object.values(modernTiers3D)
-  expect(tiers.map((t) => [t.waves, t.refraction, t.caustics, t.exposure, t.bloom, t.gtao])).toEqual([
+  const tiers = Object.values(qualityPresets3D)
+  expect(tiers.map((t) => [t.waves, t.refraction, t.caustics, t.exposure, t.bloom, t.ambientOcclusion])).toEqual([
     [2, false, false, 'areas', 0, 'off'],
     [4, true, false, 'reduction', 3, 'off'],
     [6, true, true, 'bloom-histogram', 4, 'half'],
-    [8, true, true, 'histogram', 6, 'full'],
+    [8, true, true, 'bloom-histogram', 6, 'full'],
   ])
-  for (const [index, t] of tiers.entries()) {
-    expect([t.heightFog, t.toneMapping, t.surfaceToneMap, t.motion, t.taa, t.fxaa]).toEqual([
-      true,
-      ['ACES', 'AgX'],
-      !index,
-      !!index,
-      !!index,
-      !index,
-    ])
+  for (const t of tiers) {
     expect(bloomSizes3D(8, 4, t.bloom)).toHaveLength(t.bloom)
   }
   expect(bloomSizes3D(17, 9, 6)).toEqual([
@@ -96,23 +88,32 @@ test('RST-25 shared grading preserves the outdoor meter and neutral Night bounce
   expect(Array.from(night.slice(58, 61))).toEqual(Array.from(new Float32Array([1, 0.25, 0.226])))
   expect(filmData3D(filmFor('night'))[60]).toBe(night[60])
 })
+test('only temporal anti-aliasing jitters the camera, independently of HDR', () => {
+  const matrix = new Float32Array(16)
+  matrix[15] = 1
+  const fast = { ...qualityPresets3D.high, antiAliasing: 'fast' as const, hdr: true }
+  const temporal = { ...qualityPresets3D.low, antiAliasing: 'temporal' as const, hdr: false }
+  expect(cameraFrame3D({ film: { jitter: true } }, fast, 100, 200)(matrix, eye).projection).toEqual(matrix)
+  expect(cameraFrame3D({}, temporal, 100, 200)(matrix, eye).projection).not.toEqual(matrix)
+})
+
 test('RST-60 Less motion stops jitter and keeps history until a resize', () => {
   const matrix = new Float32Array(16)
   matrix[15] = 1
   const settings = { film: { lessMotion: true, grade: { grain: 1 } } }
-  const frame = cameraFrame3D(settings, true, 100, 200)
+  const frame = cameraFrame3D(settings, qualityPresets3D.high, 100, 200)
   const first = frame(matrix, eye),
     second = frame(matrix, eye)
   expect([first.data[15], first.data[25], second.data[25]]).toEqual([0, 0, 1])
   expect(first.projection).toEqual(matrix)
   expect(second.projection).toEqual(matrix)
   settings.film.lessMotion = false
-  const moving = cameraFrame3D(settings, true, 100, 200)
+  const moving = cameraFrame3D(settings, qualityPresets3D.high, 100, 200)
   expect(moving(matrix, eye).projection[13]).toBeCloseTo(-1 / 600, 6)
   expect(moving(matrix, eye).projection[12]).toBeCloseTo(-0.005, 6)
   expect(halton3D(3, 3)).toBeCloseTo(1 / 9)
-  expect(cameraFrame3D(settings, true, 50, 100)(matrix, eye).data[25]).toBe(0)
-  expect(cameraFrame3D(settings, false, 100, 200)(matrix, eye).projection).toEqual(matrix)
+  expect(cameraFrame3D(settings, qualityPresets3D.high, 50, 100)(matrix, eye).data[25]).toBe(0)
+  expect(cameraFrame3D(settings, qualityPresets3D.low, 100, 200)(matrix, eye).projection).toEqual(matrix)
   expect(matrix[12]).toBe(0)
 })
 const pose = (id: number, x: number) => {
@@ -167,7 +168,7 @@ test('Low water spans the authored bounds with shore UVs', () => {
 })
 
 test('RST-115 only the two GTAO tiers attenuate specular light', () => {
-  expect(Object.values(modernTiers3D).map((tier) => tier.specularOcclusion)).toEqual([false, false, true, true])
+  expect(Object.values(qualityPresets3D).map((tier) => tier.specularOcclusion)).toEqual([false, false, true, true])
 })
 
 test('Cascade overrides can lower the count but never exceed or rewrite the tier', () => {

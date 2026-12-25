@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### A-24b · Change each 3D pass independently
+
+- Implement `fit(gpu, passes)` on custom looks. Read device adjustments, lighting fallbacks and omitted nodes with `render.lowered()`. The original settings remain available from `look()`.
+- Inspect unread settings and missing inputs in the trace. The checker prints notes for authored cells.
+- Use `qualityPresets3D` for drawing settings. `modernTiers3D` contains only budgets. Remove the unused `effectQuality3D` table.
+
+<!-- Public API: 2eaaef774503e63999db5a03f53a36f6c259c76cc3c8dfb184ab3bf8002a3eae -->
+
 ### A-25 · Screen filters and editor views
 
 - Apply a grade to a 2D stage or register CRT and LCD display filters in either renderer. The existing 3D passes still apply the grade.

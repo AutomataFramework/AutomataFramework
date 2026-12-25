@@ -7,7 +7,51 @@
 - Supply a `LookDefinition3D` with a starting look, render nodes and a material binding. Add passes with `module3D({ nodes })`. The former GPU and frame pipeline interfaces have been removed.
 - Plain, Vintage and Modern now share a render owner. Their new picture records are provisional pending visual approval.
 
-<!-- Public API: 7ad45eb5aab73674b9587c0d228d18d7173749f54bb9a6e6ecfaa8863ec3aa6b -->
+<!-- Public API: fd6864cb1801c84edf70ba1c2bf103bb1e3ac3d11e7ecd88994906c8a1942551 -->
+
+### A-24f · Live device preview
+
+- Run `automata dev --lan` and scan the code on a phone. For HTTPS, install cloudflared and use `--tunnel`. Keep the printed links private. Press `t` to switch the tunnel on or off and invalidate earlier links.
+- Read device errors, renderer and frame times in the terminal. Shared previews require `--allow-writes` for content edits.
+
+<!-- Public API: 44e8621f12efd090b8acc0793b1c718d8d07d6722e6c4c643dc70637add95c40 -->
+
+### A-13b · Game state in Nano Stores
+
+- Register `sharedAtom`, `sharedMap` or `sharedDeepMap` in a game. Each simulation owns its stores. Read through `get()` and write through `set` or `setKey`. Existing saves and plain shared games still work.
+- Derive a live value with `sharedComputed`. HUDs can use `gameStore` to listen by name. Listeners hear the latest value after drawing, including after a load or rollback.
+- Draw a stored player as before. The renderer follows its path across writes, and `placeSubject` updates the same store.
+
+<!-- Public API: 44e8621f12efd090b8acc0793b1c718d8d07d6722e6c4c643dc70637add95c40 -->
+
+### A-25e · Sounds without files
+
+- Give a format 1 sound a `voice` instead of a `file` to play a wave or seeded noise with `playSound`. Set the start and end frequencies in hertz and the attack, hold and release in seconds.
+- Use `SoundVoice` from `@automataframework/core` and `playVoice` from `@automataframework/core/browser` to play one voice through a Web Audio node.
+
+<!-- Public API: e7ca7599fa351a1c6740d8cf27d3f4b8bed059dc5e65316850282fe46cf8f5aa -->
+
+### A-20 · Authoritative project sync
+
+- Use `@automataframework/rooms/sync` to share a project log in memory or bind it to Durable Object SQLite and R2. Transactions and individual files each have a 1 MB JSON limit.
+- Reopen a disconnected client to rebase pending edits. Compaction keeps transaction IDs and returns a full snapshot to older clients.
+- Core now exports `assetHashes` and `reconcile` so storage adapters share the same Git import rules.
+
+<!-- Public API: 4c356a8c1ccec5c0b19c8c95018ae25327be3a80f9445d3917872b0a095aaedc -->
+
+### A-19 · Local editing and Git reconciliation
+
+- Use `SyncPort` to submit edits, upload assets and read history. The starters now open a local log during development.
+- Open a project with `liveContent` in Node or use `folderSync` from `@automataframework/tools/sync` in a browser. Reopening finishes interrupted saves and preserves outside edits.
+- Use `syncHash` to mark an export. Send each unresolved file's older value in `openBaseFiles` so unrelated Git edits can land while the conflict stays open.
+
+<!-- Public API: 9e08547e6de29d7cec6536c8c2ebf5d0cfc7898afa68c39e24668f9faae165d9 -->
+
+### A-18a · Load a file by its lasting name
+
+- Pass a manifest id or its `uid://` name to `assets.load` to share one handle. During development, the game can follow a moved file and tell you how to repair the manifest.
+
+<!-- Public API: f05bb3ec86a80f5ada8b99a0436f8fd8f61c9fc4490db84ee5789a33c61535f4 -->
 
 ### A-24a · Looks and atmosphere as files
 

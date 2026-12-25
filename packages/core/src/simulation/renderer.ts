@@ -65,7 +65,7 @@ export async function openRenderer(plan: EnginePlan, options: RendererOptions): 
     },
     [frame](time, progress, run) {
       check()
-      history.begin(run.view, run.continuity)
+      history.begin(run.view, run.continuity, run.paths.nameOf, run.readStore)
       milliseconds = time
       tickProgress = clamp(progress, 0, 1)
     },
@@ -117,14 +117,20 @@ export function renderFrame(
       throw Error(`"${name}" changed the simulation while drawing. Move the change to onTick.`)
   }
 
-  run.drawing((current) => {
-    // A paused game with new content has no tick before this one to come from.
-    stage[frame](milliseconds, run.state.outcome || !current ? 1 : progress, run)
-    onPrepare.run(view, checking ? unchanged : undefined, own.timing, view, renderer)
-    onDraw.run(view, checking ? unchanged : undefined, own.timing, renderer)
-  })
-  if (legacyDraw && game.systems?.draw)
-    runGroup(game.systems, 'draw', simulation.state as State<unknown>, own.seen, simulation)
+  run.preparing = true
+  try {
+    run.drawing((current) => {
+      // A paused game with new content has no tick before this one to come from.
+      stage[frame](milliseconds, run.state.outcome || !current ? 1 : progress, run)
+      onPrepare.run(view, checking ? unchanged : undefined, own.timing, view, renderer)
+      onDraw.run(view, checking ? unchanged : undefined, own.timing, renderer)
+    })
+    if (legacyDraw && game.systems?.draw)
+      runGroup(game.systems, 'draw', simulation.state as State<unknown>, own.seen, simulation)
+  } finally {
+    run.preparing = false
+  }
+  run.flush()
 }
 
 /**

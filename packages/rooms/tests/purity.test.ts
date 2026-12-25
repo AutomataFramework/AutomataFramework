@@ -27,10 +27,13 @@ test('protocol uses only Zod and neither logic nor the demo can reach Node or Co
   expect(seen.has(resolve(root, 'protocol.ts'))).toBe(true)
 })
 
-test('the server and every other rooms file stay independent of core', () => {
+test('only the sync entry can reach core', () => {
   for (const file of readdirSync(root, { recursive: true, encoding: 'utf8' })) {
     if (!file.endsWith('.ts')) continue
     for (const name of imports(resolve(root, file))) {
+      if (file === 'sync.ts' && name.startsWith('./sync/')) continue
+      if (/^sync[\\/]/.test(file) && name === '@automataframework/core') continue
+      expect(name).not.toMatch(/^[.]+\/sync[./]/)
       expect(name).not.toMatch(/@automataframework\/core|\.\.\/core\//)
     }
   }

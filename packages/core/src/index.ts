@@ -5,7 +5,7 @@ import { episodesSchema } from './rules/episodes.ts'
 import { controlsKind } from './input/control-bindings-schema.ts'
 import { rulesKind, rulesSchema } from './rules/schema.ts'
 import { sound } from './audio/sound.ts'
-export { sound, type SoundFile } from './audio/sound.ts'
+export { sound, type SoundFile, type SoundVoice } from './audio/sound.ts'
 import { palette } from './kinds/palette.ts'
 import { pipelines } from './pipelines/schema.ts'
 import { shader } from './pipelines/shader-file.ts'
@@ -314,6 +314,8 @@ export { defineGame, type GameDefinition, type SharedThings, type ObjectsOf } fr
 export { gameFromPlan } from './runtime/game.ts'
 export { engineFor, orderProblemDetails, planFor } from './runtime/definition.ts'
 export { createEngine, group } from './engine/plan.ts'
+export type { AtomStore, NestedData, NestedStore, ReadableStore, RecordStore, Viewed } from './engine/stores.ts'
+export { sharedAtom, sharedComputed, sharedDeepMap, sharedMap, type StoreValues } from './shared/stores.ts'
 export { shared, sharedObject, sharedCache, effect, rendererShared, event, observe, Events } from './engine/keys.ts'
 export type {
   Engine,
@@ -355,6 +357,7 @@ export type {
 export type { ScheduleName, TickPhase } from './schedule/compile.ts'
 export type { NamedTrait, TraitDefinition, RelationDefinition } from './world/traits.ts'
 export {
+  gameStore,
   simulationOf,
   createSimulation,
   restartSimulation,
@@ -377,3 +380,16 @@ export {
 } from './assets/server.ts'
 export { loadAssetBundle } from './assets/bundle.ts'
 export { requestLoad, createLoadBoundary, type PrepareLoad } from './requests/load.ts'
+export { assetDigest } from './assets/digest.ts'
+export type {
+  SyncPort,
+  SyncSnapshot,
+  SubmitResult,
+  SyncEvent,
+  SyncMark,
+  ReconcileRequest,
+  ReconcileResult,
+} from './sync/types.ts'
+export { type SyncStorage, syncSession, memorySync, submitWithBlobs } from './sync/port.ts'
+export { syncHash, assetHashes, reconcile } from './sync/reconcile.ts'
+export { syncPortSuite } from './sync/suite.ts'

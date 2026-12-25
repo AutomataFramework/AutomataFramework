@@ -38,7 +38,7 @@ export function vintageNodes(
   const size = { width: resolution, height: resolution }
   targets.add('shadow-colour', { format: 'rgba8unorm', size })
   targets.add('shadow', { format: 'depth24plus', size })
-  targets.add('colour', { format: 'rgba8unorm' })
+  targets.add('colour', { format: 'rgba8unorm', filter: 'linear' })
   targets.add('depth', { format: 'depth24plus' })
   targets.add('owner', { format: 'rgba8unorm' })
   targets.add('screen', {
@@ -109,6 +109,7 @@ export function vintageNodes(
           caster.frustumCulled = false
           const values = draw.slice()
           values.set(projection)
+          if (source === vintageSplat) values[69] = values[70] = 1.7 / resolution
           setInputs(caster, { ...valuesForDraw, draw: values })
           casters.add(caster)
         }

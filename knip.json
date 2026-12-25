@@ -76,7 +76,7 @@
       "project": ["src/**/*.{ts,svelte}", "tests/**/*.ts"]
     },
     "packages/rooms": {
-      "entry": ["src/{index,protocol,logic,same-browser,serve}.ts", "tests/**/*.test.ts"],
+      "entry": ["src/{index,protocol,logic,same-browser,serve,sync}.ts", "tests/**/*.test.ts"],
       "project": ["src/**/*.ts", "tests/**/*.ts"]
     }
   },

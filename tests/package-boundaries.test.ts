@@ -178,3 +178,12 @@ test('the library converts no colour, and one place says so', () => {
   }
   expect(found).toEqual(['core/src/render/owner/owner.ts'])
 })
+
+const dependencies = (name: string) =>
+  JSON.parse(readFileSync(join(packages, name, 'package.json'), 'utf8')).dependencies
+
+test('only the development CLI installs the QR encoder and Vite belongs to the game', () => {
+  expect(dependencies('tools').uqr).toBe('0.1.3')
+  expect(dependencies('tools')).not.toHaveProperty('vite')
+  for (const name of ['core', 'shell']) expect(dependencies(name)).not.toHaveProperty('uqr')
+})

@@ -6,6 +6,8 @@ The built-in `automata` look uses a whole-pixel grid, one-pixel ink, five light 
 
 Get `stage` with `renderer.shared(render3D)`. Use `stage.look('plain')` or `stage.look('automata')` to switch between the built-in looks.
 
+Pass a custom render node with `module3D({ looks: [plainLook3D()], nodes: [myNode] })`. The stage can call `myNode.build` again after a resize, quality change or look switch. Reset per-build callbacks there. Use `shutdown` to clear per-run state between games and `destroy` to release resources when the stage closes.
+
 ## Check clothing layers
 
 ```ts

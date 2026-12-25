@@ -33,6 +33,7 @@ export function screenNode({ name, output, source, inputs, choice = {} }: Screen
     reads: Object.values(inputs).filter((value) => typeof value === 'string'),
     writes: [output],
     build(context) {
+      updates.length = 0
       const bindings = new Map<string, ShaderNode>()
       for (const input of source.inputs) {
         const value = inputs[input.name]

@@ -7,6 +7,12 @@ type ProgramChecks = typeof Checks
 const open = (page: Page) => openRenderPage(page, new URL('./programs-page.ts', import.meta.url))
 
 for (const api of ['webgpu', 'webgl2'] as const) {
+  test(api + ' translucent rain leaves only uncovered sky in destination alpha', async ({ page }) => {
+    const errors = await open(page)
+    expect(await run<ProgramChecks, 'overSky'>(page, 'overSky', api)).toEqual([64, 0, 191, 191])
+    expect(errors).toEqual([])
+  })
+
   test(
     api + ': warming skips stale names and rejects a broken shader even when compilation resolves',
     async ({ page }) => {

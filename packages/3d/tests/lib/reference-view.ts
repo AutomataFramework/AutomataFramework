@@ -29,6 +29,7 @@ export async function openView(canvas: HTMLCanvasElement) {
     owner: { gpu: { api: 'webgpu' }, programs: { seen: () => [] }, targets: { forget() {} } },
     release() {},
     graph: {
+      shutdown() {},
       controls,
       read: raster.readTargets,
       readScreen: raster.readFrame,

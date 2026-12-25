@@ -36,6 +36,11 @@ In `src/things.ts`, the game looks up the scene by its id and asks where a thing
 placeOf2D(simulation.content(scene2D, 'yard'), 'coin')
 ```
 
+Keep the current places in a `sharedDeepMap` key named `yard` from core.
+List it in `defineGame({ shared: [yard] })`. A system reads `simulation.shared(yard).get().coin` and writes
+`simulation.shared(yard).setKey('coin', place)`. Each simulation gets its own store. Use an observer for
+events during play and leave store subscriptions to the HUD.
+
 Change a number while the game runs with `npm run dev`, and the coin moves at once.
 
 To keep those same places in code, add this to `src/things.ts`.

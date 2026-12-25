@@ -203,6 +203,7 @@ export async function openSurface3D(
   const middle = { x: width / 2, y: height / 2, visible: false }
   const rendererName = () => owner.gpu.api
   let start = 0
+  let released = false
   Object.assign(stage, {
     canvas,
     fit,
@@ -328,12 +329,16 @@ export async function openSurface3D(
       counter.frameDone()
     },
     shutdown() {
+      graph.shutdown()
       owner.targets.forget()
       for (const state of states.values()) state.shutdown?.()
     },
     release() {
+      if (released) return
+      released = true
       live.close()
       graph.controls.close()
+      for (const node of nodes) node.destroy?.()
       for (const state of states.values()) state.destroy?.()
       releaseView()
       if (!options.canvas) canvas.remove()

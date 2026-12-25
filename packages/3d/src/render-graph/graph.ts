@@ -162,7 +162,16 @@ export function createRenderGraph3D(
   nodes: readonly RenderNode3D[],
   now = frameClock(),
 ): RenderGraph3D {
-  const sorted = orderedNodes(nodes)
+  return buildGraph(owner, nodes, [], now)
+}
+
+export function buildGraph(
+  owner: RenderOwner,
+  nodes: readonly RenderNode3D[],
+  extra: readonly RenderNode3D[],
+  now: () => number,
+) {
+  const sorted = orderedNodes([...nodes, ...extra])
   const { renderer } = owner
   const noCompute = owner.gpu.api === 'webgl2'
   const required = sorted.find((node) => node.compute === 'required')
@@ -177,15 +186,19 @@ export function createRenderGraph3D(
   }
   try {
     const runs = sorted.map((node, index) => {
-      build.release.push(() => node.destroy?.())
+      const borrowed = extra.includes(node)
+      if (!borrowed) build.release.push(() => node.destroy?.())
       if (noCompute && node.compute === 'optional') return measured(owner, now, node, undefined)
-      build.release.push(() => node.shutdown?.())
+      if (!borrowed) build.release.push(() => node.shutdown?.())
       node.resize?.(owner, owner.targets.width, owner.targets.height)
       return measured(owner, now, node, compile(build, node, index === sorted.length - 1))
     })
     return {
       names: sorted.map((node) => node.name),
-      run(frame) {
+      shutdown() {
+        for (const node of sorted.toReversed()) if (!noCompute || node.compute !== 'optional') node.shutdown?.()
+      },
+      run(frame: FrameView3D) {
         if (destroyed) throw Error('This render graph was destroyed.')
         const previous = renderer.getRenderTarget()
         try {

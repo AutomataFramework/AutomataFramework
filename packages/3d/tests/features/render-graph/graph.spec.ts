@@ -1,3 +1,4 @@
+import type * as Lifecycle from './lifecycle.ts'
 import type * as Tiers from './tiers.ts'
 import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
@@ -114,4 +115,16 @@ test('A-24d Modern discards temporal history when a run ends', async ({ page }) 
   expect(errors).toEqual([])
   expect(result.colours).toBeGreaterThan(2)
   expect(result.changed).toBe(0)
+})
+
+test('module3D keeps custom nodes across view rebuilds and shuts them down between runs', async ({ page }) => {
+  const errors = await openRenderPage(page, new URL('./lifecycle.ts', import.meta.url))
+  const calls = await run<typeof Lifecycle, 'lifecycle'>(page, 'lifecycle', 'webgpu')
+  expect(errors).toEqual([])
+  expect(calls).toEqual([
+    ...Array.from({ length: 5 }, () => ['build', 'reads 1']).flat(),
+    'shutdown',
+    'reads 1',
+    'destroy',
+  ])
 })

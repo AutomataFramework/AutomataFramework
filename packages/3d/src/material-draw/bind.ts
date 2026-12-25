@@ -25,23 +25,19 @@ type Surface = {
 }
 function standard(owner: RenderOwner, { material, look, sun, eye, pictures }: Surface) {
   const physical = look === 'modern'
-  const override = physical ? material.physical : undefined
+  const {
+    values: draw,
+    choice: { features },
+  } = materialBinding(material, physical)
   const { x, y, z } = normalize3D(sun.direction3D)
   const sky = physicalSun(sun)
   const strength = physical ? sky.power : (sun.retro?.strength ?? sun.lux / 100000)
-  const draw = new Float32Array(80)
   draw.set([x, y, z, sky.ambient])
   draw.set(
     lightColour(sun, look).map((value) => value * strength),
     4,
   )
-  draw.set([...baseColour(material, look), physical ? material.metallic : material.opacity], 16)
-  const roughness = override?.roughness ?? material.roughness
-  draw.set([roughness, override?.normalStrength ?? material.normalStrength, override?.emission ?? glow(material)], 20)
-  draw.set(material.repeat, 25)
   draw.set([eye.x, eye.y, eye.z], 36)
-  if (physical) draw.set(directionalEnergy3D(roughness), 40)
-  const features = physical ? ['PHYSICAL'] : []
   const inputs: Record<string, InputValue> = { draw }
   if (material.maps.colour) {
     features.push('PICTURE')
@@ -110,14 +106,16 @@ export function materialBinding(material: Material3D, physical: boolean) {
   const values = new Float32Array(80)
   const look = physical ? 'modern' : 'vintage'
   values.set([...baseColour(material, look), physical ? material.metallic : material.opacity], 16)
-  values.set([material.roughness, material.normalStrength, glow(material)], 20)
+  const override = physical ? material.physical : undefined
+  const roughness = override?.roughness ?? material.roughness
+  values.set([roughness, override?.normalStrength ?? material.normalStrength, override?.emission ?? glow(material)], 20)
   values.set(material.repeat, 25)
-  if (physical) values.set(directionalEnergy3D(material.roughness), 40)
+  if (physical) values.set(directionalEnergy3D(roughness), 40)
   return {
     shader: litSurface,
     choice: { features: physical ? ['PHYSICAL'] : [] },
     values,
     textures: {},
-    solid: material.opacity === 1,
+    solid: physical || material.opacity === 1,
   }
 }

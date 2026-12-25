@@ -110,6 +110,14 @@ const characterization: Plugin = {
   name: 'characterization',
   enforce: 'pre',
   transform(source, id) {
+    if (id.endsWith('/3d/src/modern/look/look.ts')) {
+      const call = 'physicalNodes(owner, passes, settings, scene, false, assets)'
+      if (!source.includes(call)) throw Error('Cannot select the Modern candidate')
+      return source.replace(
+        call,
+        "physicalNodes(owner, passes, settings, scene, new URLSearchParams(location.search).has('candidate'), assets)",
+      )
+    }
     // The recorder must discover the stage's list from cold draws, independent of the previous recording.
     if (id.endsWith('/2d/src/renderer/cards.ts'))
       return source.replace(
@@ -120,11 +128,16 @@ const characterization: Plugin = {
     const anchor = 'const graphics = stageGraphics('
     if (!source.includes(anchor)) throw Error('Cannot find the loaded stage for characterization')
     return (
-      `import { newState, step, recordPlay, replayPlay } from '@automataframework/core'\n` +
+      `import { gameStore, simulationOf as activeRun, newState, step, recordPlay, replayPlay } from '@automataframework/core'\n` +
       source.replace(
         anchor,
         `
-      Object.assign(window, { corpus: { game, stage, first, newState: (game, start) => newState(game, start, setup.own), step, recordPlay: (game, start, about) => recordPlay(game, start, about, setup.own), replayPlay: (game, play) => replayPlay(game, play, setup.own), hashState } })
+      Object.assign(window, { corpus: { game, stage, first,
+        listen() {
+          const simulation = activeRun(setup.own)
+          for (const name of Object.keys(simulation.game)) gameStore(simulation, name)?.listen(() => {})
+        },
+        newState: (game, start) => newState(game, start, setup.own), step, recordPlay: (game, start, about) => recordPlay(game, start, about, setup.own), replayPlay: (game, play) => replayPlay(game, play, setup.own), hashState } })
       return
       ${anchor}`,
       )

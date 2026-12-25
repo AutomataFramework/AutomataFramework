@@ -7,7 +7,9 @@
   "check-game",
   "export",
   "edit",
+  "sync",
   "project",
   "play-commands",
+  "dev",
   "commands"
 ]

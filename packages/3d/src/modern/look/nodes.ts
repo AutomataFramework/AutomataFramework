@@ -54,21 +54,16 @@ export function physicalNodes(
   const cube = skyCubes3D({})
   const sky = owner.texture('sky', {
     width: skyCubeSize,
-    height: 6 * skyCubeSize,
+    height: skyCubeSize,
+    shape: 'cube',
     format: 'rgba8unorm',
     filter: 'linear',
     mipLevels: Math.log2(skyCubeSize) + 1,
     use: ['read'],
   })
   function upload(sun: typeof lighting.sun) {
-    const { faces, levels } = cube(skyCubeSize, sun)
-    for (let mipLevel = 0; mipLevel < levels; mipLevel++) {
-      const row = faces.slice(mipLevel * 6, mipLevel * 6 + 6)
-      const size = row[0]!.pixels.length
-      const pixels = new Uint8Array(size * 6)
-      row.forEach(({ pixels: face }, i) => pixels.set(face, i * size))
-      sky.write(pixels, { mipLevel })
-    }
+    for (const { pixels, face, level } of cube(skyCubeSize, sun).faces)
+      sky.write(pixels, { layer: face, mipLevel: level })
   }
   upload(lighting.sun)
   const camera = cameraFrame3D(settings, hdr, width, height)

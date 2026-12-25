@@ -1,6 +1,12 @@
 import { UnknownShaderName } from './warm.ts'
 import {
   AdditiveBlending,
+  AddEquation,
+  CubeTexture,
+  CustomBlending,
+  OneMinusSrcAlphaFactor,
+  SrcAlphaFactor,
+  ZeroFactor,
   BackSide,
   DataTexture,
   DepthTexture,
@@ -18,7 +24,7 @@ import {
   type Object3D,
   type Texture,
 } from 'three/webgpu'
-import { context, mrt, texture, uniform, uniformArray } from 'three/tsl'
+import { context, cubeTexture, mrt, texture, uniform, uniformArray } from 'three/tsl'
 import type {
   GpuTexture,
   ShaderChoice,
@@ -68,7 +74,7 @@ const vectors = { vec2: Vector2, vec3: Vector3, vec4: Vector4, mat4: Matrix4 }
 type Input = { node: Node; set(value: InputValue): void }
 
 function pictureInput(name: string, start: Texture): Input {
-  const node = texture(start)
+  const node = start instanceof CubeTexture ? cubeTexture(start) : texture(start)
   // The library joins two inputs that hold one picture, and they may hold two pictures in the next draw.
   Object.assign(node, { mergeable: false })
   return {
@@ -81,6 +87,7 @@ function pictureInput(name: string, start: Texture): Input {
 }
 export function shaderInput({ name, type, length }: ShaderInput): Input {
   if (type === 'texture') return pictureInput(name, new DataTexture(new Uint8Array(4), 1, 1))
+  if (type === 'cube') return pictureInput(name, new CubeTexture())
   if (type === 'depth') return pictureInput(name, new DepthTexture(1, 1))
   const create = (): number | Vector2 | Vector3 | Vector4 | Matrix4 => (type === 'f32' ? 0 : new vectors[type]())
   const values = Array.from({ length: length ?? 1 }, create)
@@ -116,7 +123,7 @@ class ProgramMaterial extends NodeMaterial {
 }
 
 const sides = { none: DoubleSide, back: FrontSide, front: BackSide }
-const blends = { none: NoBlending, over: NormalBlending, premultiplied: NormalBlending, add: AdditiveBlending }
+const blends = { none: NoBlending, over: CustomBlending, premultiplied: NormalBlending, add: AdditiveBlending }
 
 export function makeProgram(
   source: ShaderSource,
@@ -143,6 +150,18 @@ export function makeProgram(
   material.outputs = result.outputs ?? {}
   material.side = sides[state.cull]
   material.blending = blends[state.blend]
+  if (state.blend === 'over') {
+    material.blendEquation = material.blendEquationAlpha = AddEquation
+    material.blendSrc = SrcAlphaFactor
+    material.blendDst = material.blendDstAlpha = OneMinusSrcAlphaFactor
+    // The sky pass uses the remaining background coverage.
+    material.blendSrcAlpha = ZeroFactor
+  }
+  if (result.polygonOffset) {
+    material.polygonOffset = true
+    material.polygonOffsetFactor = result.polygonOffset.factor
+    material.polygonOffsetUnits = result.polygonOffset.units
+  }
   material.premultipliedAlpha = state.blend === 'premultiplied'
   material.transparent = state.blend !== 'none'
   // Without this the library draws a clear thing with two sides twice.

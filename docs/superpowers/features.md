@@ -8,6 +8,36 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`, or `pnpm test:browser:
 The rest run with `pnpm test`, or `pnpm test:pkg <package>` after `pnpm build`.
 For tests that assemble a title at runtime, the table shows the title expression from the test file.
 
+## Live device preview
+
+| Journey | Test | Title |
+| --- | --- | --- |
+| Preview a game on a phone and rotate access | `packages/tools/tests/features/dev/preview.test.ts` | "a tunnel keeps local hot reload and rotating it ends remote access" |
+
+## Simulation-owned stores
+
+| Journey | Test file | Test |
+| --- | --- | --- |
+| Keep simulation saves compatible with plain data | `packages/core/tests/features/engine/stores.test.ts` | "stores belong to one simulation and save the same JSON as plain things" |
+| Deliver only the corrected score | `packages/core/tests/features/engine/stores.test.ts` | "eight corrected ticks and a recorded play keep listeners silent until drawing" |
+| Draw a player between ticks in 2D | `packages/2d/tests/module.test.ts` | "store paths blend from the last tick while list items draw in place with one note" |
+| Draw a player between ticks in 3D | `packages/3d/tests/motion.test.ts` | "a stored placement and the player scene object blend through catch-up and reset on load" |
+| Move either starter player by name | `tests/starter-scene.test.ts` | "both starter players keep their path and store notices when placed by name" |
+| Read a score on the HUD | `packages/shell/tests/features/hud/read-path.test.ts` | "HUD store paths repaint on notice and plain paths compare after each frame" |
+
+## Local editing and sync
+
+| Journey | Test file | Test |
+| --- | --- | --- |
+| Move a coin through four editing routes | `packages/tools/tests/features/sync/local.test.ts` | "code, JSON, the CLI and a live sync port give the same edit hash" |
+| Recover a project after an interrupted save | `packages/tools/tests/features/sync/folder.test.ts` | "every interrupted write recovers either the old project or the entire transaction" |
+| Keep a file changed outside the editor | `packages/tools/tests/features/sync/folder.test.ts` | "replaying a committed journal preserves and reports an intervening file edit" |
+| Share edits across three clients | `packages/rooms/tests/sync.test.ts` | "three clients converge on 1000 mixed submits across delayed blob checks" |
+| Reconnect after history compaction | `packages/rooms/tests/sync.test.ts` | "a compacted client rebases dependent edits and reports conflicts without losing work" |
+| Retry a Git decision after later edits | `packages/rooms/tests/sync.test.ts` | "retrying Git decisions after compaction preserves later edits to both files" |
+| Resolve a Git conflict while other edits continue | `packages/core/tests/features/sync/port.test.ts` | "an open Git conflict keeps its older base through concurrent log edits and a decision" |
+| See an edit during a pause | `packages/core/tests/features/engine/paused.test.ts` | "an edit of a paused game is drawn once, and the simulation is not touched" |
+
 ## Smooth motion
 
 | Journey | Test file | Test |
@@ -130,6 +160,9 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Match the recorded pass order and vary individual effect settings | `packages/3d/tests/features/render-graph/graph.spec.ts` | "A-23 executes the recorded Modern passes on every tier" |
 | Compare ambient occlusion, blurs, temporal smoothing and bloom across backends | `packages/3d/tests/features/render-graph/graph.spec.ts` | "A-23 candidate pictures agree on WebGPU and WebGL2" |
 | Start a new run without blending in the previous picture | `packages/3d/tests/features/render-graph/graph.spec.ts` | "A-24d Modern discards temporal history when a run ends" |
+| Rebuild a view while keeping a custom node alive until release | `packages/3d/tests/features/render-graph/graph.spec.ts` | "module3D keeps custom nodes across view rebuilds and shuts them down between runs" |
+| Bind stock materials per look and render owner | `packages/3d/tests/features/materials/binding.test.ts` | "binds stock materials only on an opened owner" |
+| Blend translucent rain over the sky | `packages/core/tests/features/render/programs.spec.ts` | "translucent rain leaves only uncovered sky in destination alpha" |
 | Check [blue clay](../examples/blue-clay.json) and compare stock surfaces in both looks | `tests/material-kinds.test.ts` | "all 22 materials pack the same vertices and uniforms for both looks and every wear level" |
 | Repair colour previews and locate an unregistered shader | `packages/tools/tests/features/check/materials.test.ts` | "check repairs swatches once and refuses ambiguous suns and unknown shaders" |
 | Draw a sphere with both looks and [ink](../examples/ink.json), then recover from a failed shader | `packages/3d/tests/features/materials/material.spec.ts` | "A-24 lit sphere, studio shader and mapped fallback" |
@@ -609,11 +642,17 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Keep the previous scene while loading a replacement | `packages/3d/tests/load.test.ts` | "a missing colour map leaves the previous scene and shared model on screen" |
 | Load the [harbour](/world/) with navigation, collisions and lighting | `packages/worlds/tests/features/built-world/loading.test.ts` | "a portal loads the baked world atomically and opposite read orders give equal hashes" |
 | Dress a character and attach its sockets | `packages/characters-3d/tests/load.test.ts` | "one character loads its rig, clips, separate outfit, hair and sockets" |
+| Load a moved file by id or uid | `packages/core/tests/features/assets/locate.test.ts` | "a moved file loads once by id and uid with one repair warning" |
+| Keep file lookup out of builds | `packages/shell/tests/features/live/locate.test.ts` | "production loads by uid without the development lookup" |
 | Repair moved assets and undo the path change | `packages/tools/tests/features/commands/references.test.ts` | "a digest repairs a moved asset once, with undo, and never guesses after an edit" |
 | Discard a download if the corrected input misses the portal | `packages/core/tests/features/assets/prediction.test.ts` | "a correction discards a predicted portal even if replay ends early (early outcome: %s)" |
 | Check both ends of a portal between environments | `tests/prefab-links.test.ts` | "a portal checks its arrival in the named environment and keeps only its local route" |
 | Check a link to another environment on disk | `packages/worlds/tests/features/environment/check.test.ts` | "automata check accepts a complete link to a second environment" |
 | Check a [prop](../examples/prop3D.json) and its attachment points | `tests/kit-kinds.test.ts` | "a prop links its model and each material slot and checks its collider and sockets" |
+| Render repeatable waves and noise | `packages/core/tests/features/audio/audio.spec.ts` | "waves and seeded noise give equal nonzero samples on repeated offline renders" |
+| Play a synthesized effect through its bus | `packages/core/tests/features/audio/audio.spec.ts` | "playSound uses a voice without fetching a recording and respects its mix" |
+| Preserve the shell cue in both channels | `packages/shell/tests/features/access/tones.spec.ts` | "the shell cue keeps both pitches, timing, gain envelope and left pan" |
+| Validate a [sound without a recording](../examples/sound-voice.json) | `tests/kit-kinds.test.ts` | "a sound takes exactly one recording or voice and a voice needs no asset" |
 | Link a [sound](../examples/sound.json) to a recording | `tests/kit-kinds.test.ts` | "a sound needs an audio asset even when a content file has the same id" |
 | Compile a [blueprint](../examples/blueprint3D.json) from code or a file | `tests/kit-kinds.test.ts` | "all 21 packaged kits are canonical and compile from either form" |
 | Upgrade a kit and inspect the three schemas | `packages/tools/tests/features/check/kit-kinds.test.ts` | "check saves a legacy kit once and content describes the kit, prop and sound fields" |

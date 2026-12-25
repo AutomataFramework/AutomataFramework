@@ -109,9 +109,14 @@ function surfaces(owner: RenderOwner, settings: LightingSettings, view: View, la
         refresh.push(() => probeRows(draw, reduced))
       }
       values.shadows = targets.get('shadows')
-      if (layer !== undefined) values.lightView = view.shadowViews[layer]!
-      else {
-        values.shadows = targets.get('shadows')
+      if (layer !== undefined) {
+        values.lightView = view.shadowViews[layer]!
+        if (source === modernSplat && values.draw instanceof Float32Array) {
+          const caster = values.draw.slice()
+          caster[69] = caster[70] = 1.7 / settings.shadowSize
+          values.draw = caster
+        }
+      } else {
         if (settings.clusteredLights && owner.gpu.api === 'webgpu') values.grid = targets.get('grid')
       }
       const bindings = Object.fromEntries(program.inputs.map(({ name }) => [name, values[name]!]))

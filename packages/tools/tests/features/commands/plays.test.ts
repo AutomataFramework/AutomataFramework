@@ -30,7 +30,7 @@ test('play: MCP: the same play as a tool gives the same end, and the state as JS
 function placedInCode() {
   const dir = templateGame()
   const file = join(dir, 'src', 'game.ts')
-  const place = `placeThings, (simulation) => void Object.assign(simulation.shared(yard).player, { x: 20, y: 20 })`
+  const place = `placeThings, (simulation) => simulation.shared(yard).setKey('player', { ...simulation.shared(yard).get().player, ...{ x: 20, y: 20 } })`
   writeFileSync(file, readFileSync(file, 'utf8').replace('onStart: [placeThings', `onStart: [${place}`))
   return { dir, file }
 }

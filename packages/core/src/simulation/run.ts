@@ -182,7 +182,12 @@ export function makeRun<GameState>(
     trigger(event, payload, target) {
       check()
       if (event === Events.teleported || event === Events.contentReloaded) run.continuity++
-      notify(event, payload, target)
+      observing++
+      try {
+        notify(event, payload, target)
+      } finally {
+        observing--
+      }
     },
     emit(key, item) {
       check()
@@ -192,7 +197,8 @@ export function makeRun<GameState>(
     destroy,
     [Symbol.dispose]: destroy,
   } as Simulation<GameState>
-  const store = resources(simulation)
+  let observing = 0
+  const store = resources(simulation, () => run.status === 'running' || observing > 0 || run.preparing)
   const notify = eventTrigger(simulation as Simulation)
   const scenes = sceneChanges(simulation as Simulation)
   const rules = {
@@ -220,6 +226,11 @@ export function makeRun<GameState>(
     /** Goes up when what the last frame showed no longer leads to this state. */
     continuity: 0,
     correcting: false,
+    preparing: false,
+    paths: store.paths,
+    byName: store.byName,
+    readStore: (name: string) => store.byName(name)?.get(),
+    flush: store.flush,
     check,
     invalidate() {
       run.continuity++
@@ -240,7 +251,7 @@ export function makeRun<GameState>(
     savedGame: (): GameState => store.savedGame(run.state.game),
     saveShared: store.save,
     restoreShared(next: SimulationState<GameState>) {
-      store.stop()
+      store.stop(false, true)
       run.state = next
       bind()
       store.start()
@@ -261,7 +272,12 @@ export function makeRun<GameState>(
         for (const { id } of run.state.players)
           for (const item of inputs[id]?.commands ?? []) {
             if (run.state.outcome) return
-            command(simulation, item, id)
+            observing++
+            try {
+              command(simulation, item, id)
+            } finally {
+              observing--
+            }
           }
       }
     },
@@ -325,7 +341,7 @@ export function makeRun<GameState>(
       if (!back.ok) return back
       atStart = false
       scenes.reset()
-      store.stop()
+      store.stop(false, true)
       clearInputs(own, true)
       Reflect.deleteProperty(run.state, saveRun)
       run.continuity++
@@ -411,6 +427,11 @@ export function createSimulation<GameState = unknown>(
     simulation.destroy()
     throw error
   }
+}
+
+/** For HUD paths such as game.yard.reached. A plain shared thing has no store. */
+export function gameStore(simulation: Simulation | SimulationView, name: string) {
+  return runOf(simulation as Simulation).byName(name)
 }
 
 /** Ends the run if it still goes on, and starts another in the same simulation. The world and the plan stay. */

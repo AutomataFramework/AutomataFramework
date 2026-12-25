@@ -26,8 +26,8 @@ It points to four short guides on files, game data, tools and examples.
     the coin goes. Change a number while `npm run dev` runs, and the thing moves in the running game.
   - `npm run check` says when a file is in the wrong folder, and where it goes.
 
-The things live in one shared thing called `yard`. A rule reads and changes them through `simulation.shared(yard)`,
-such as `simulation.shared(yard).player.x += 3`. All of it goes into every save. When a game needs many of one kind,
+The player and coin live in a `sharedDeepMap` called `yard`. Read it with `const store = simulation.shared(yard)`
+and move the player with `store.setKey('player.x', store.get().player.x + 3)`. Each save keeps the value of `yard`. When a game needs many of one kind,
 such as forty enemies, make each an entity with traits instead.
 
 `public/screens/hud.json` is what shows over the game while it plays. Today it holds only the pause button; add a

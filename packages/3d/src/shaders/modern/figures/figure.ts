@@ -6,7 +6,7 @@ import { boneRows, skinMatrix } from '../../shared/skin.ts'
 import { matrixAt, type Rows, type Triple } from '../../shared/records.ts'
 import { imageAt, pictures } from '../frame/frame.ts'
 import { modernLighting, illuminateModern } from '../lighting/light.ts'
-import { forwardInputs, lightLimit, projection, surfaceResult } from '../forward/surface.ts'
+import { shadowResult, forwardInputs, lightLimit, projection, surfaceResult } from '../forward/surface.ts'
 
 export const figureBindings: readonly ShaderInput[] = [
   ...forwardInputs,
@@ -95,7 +95,7 @@ export const modernMesh: ShaderSource = {
   build(context) {
     const vertex = pose(context, false),
       { position, normals, data } = vertex
-    if (context.choice.features.includes('DEPTH_ONLY')) return { position, colour: vec4(0) }
+    if (context.choice.features.includes('DEPTH_ONLY')) return shadowResult(position)
     const axis = varying(normals.mul(attribute<'vec3'>('normal', 'vec3')))
     const uv = varying(attribute<'vec2'>('coordinates', 'vec2'))
     const pigment = varying(attribute<'vec3'>('tint', 'vec3').mul(data.draw(8).rgb))

@@ -1,6 +1,9 @@
 import { readFileSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
+import type { SyncPort } from '@automataframework/core'
 import type { Plugin } from 'vite'
+import { deviceReports, type Preview } from './device/reports.ts'
+import { findFile } from './find-file.ts'
 import { type Change, contentEvent } from './event.ts'
 
 /**
@@ -60,8 +63,9 @@ const pageScript = `import { startLive } from '@automataframework/shell/live'\ni
  * a game runs with `npm run dev`, and only then, a saved content file shows in the running game with no page load, and a
  * file with a mistake shows a card over the game. Never in a game's build.
  */
-export function liveContent(options: { root?: string } = {}): Plugin {
+export function liveContent(options: { root?: string; sync?: (root: string) => Promise<SyncPort> } = {}): Plugin {
   let root = options.root ?? process.cwd()
+  let preview: Preview | undefined
   return {
     name: 'automata-live',
     apply: 'serve',
@@ -69,10 +73,42 @@ export function liveContent(options: { root?: string } = {}): Plugin {
       root = options.root ?? config.root
     },
     configureServer(server) {
-      const send = (change: Change): void => server.ws.send({ type: 'custom', event: contentEvent, data: change })
+      preview = (server.httpServer as { automataPreview?: Preview } | null)?.automataPreview
+      if (preview) server.ws.on('automata:report', deviceReports(preview, setTimeout))
+      const last = new Map<string, string>()
+      function send(change: Change) {
+        if (last.get(change.path) === change.text) return
+        last.set(change.path, change.text)
+        server.ws.send({ type: 'custom', event: contentEvent, data: change })
+      }
+      server.middlewares.use('/__automata/locate', (request, response, next) => {
+        if (preview && !preview.guard(request, 'read')) {
+          response.writeHead(403).end('Open the current address from the terminal.')
+          return
+        }
+        const uid = new URL(request.url ?? '/', 'http://localhost').searchParams.get('uid')
+        const lookup = uid?.startsWith('uid://') ? findFile(join(root, 'public'), uid) : Promise.resolve(undefined)
+        void lookup
+          .then((key) => {
+            response.setHeader('Cache-Control', 'no-store')
+            response.setHeader('Content-Type', 'application/json')
+            response.end(JSON.stringify(key ?? null))
+          })
+          .catch(next)
+      })
+      function reload(file: string) {
+        try {
+          const text = readFileSync(file, 'utf8')
+          if (last.get(file) === text) return
+          last.set(file, text)
+        } catch {
+          last.delete(file)
+        }
+        server.ws.send({ type: 'full-reload' })
+      }
       const heard = (file: string): void => {
         const change = changeOf(root, file)
-        if (change === 'reload') return server.ws.send({ type: 'full-reload' })
+        if (change === 'reload') return reload(file)
         if (!change) return
         send(change.send)
         // The watcher says nothing of a second save within 50 ms of this one (an editor's second write): look once more.
@@ -83,12 +119,38 @@ export function liveContent(options: { root?: string } = {}): Plugin {
       }
       server.watcher.on('add', heard)
       server.watcher.on('change', heard)
+      // The file watcher also sends incomplete saves so the page can explain a parse error.
+      if (options.sync)
+        return options.sync(root).then(async (port) => {
+          server.httpServer?.once('close', () => {
+            void port.close()
+          })
+          await port.open(root)
+          port.subscribe((event) => {
+            if (event.type !== 'committed') return
+            const paths = new Set(
+              event.committed.transaction.ops.flatMap((op) => (op.op === 'renameFile' ? [op.file, op.to] : [op.file])),
+            )
+            for (const path of paths) {
+              const file = join(root, 'public', path)
+              const change = changeOf(root, file)
+              if (change === 'reload') reload(file)
+              else if (change) send(change.send)
+            }
+          })
+        })
     },
     transformIndexHtml: {
       order: 'pre',
       handler: () => [
         { tag: 'script', attrs: { type: 'module' }, children: pageScript, injectTo: 'head' },
-        { tag: 'meta', attrs: { name: 'automata-dev', content: 'true' }, injectTo: 'head' },
+        {
+          tag: 'script',
+          children:
+            "globalThis.__automataLocate = async uid => (await (await fetch('/__automata/locate?uid=' + encodeURIComponent(uid))).json()) ?? undefined",
+          injectTo: 'head-prepend',
+        },
+        { tag: 'meta', attrs: { name: 'automata-dev', content: preview ? 'preview' : 'true' }, injectTo: 'head' },
       ],
     },
   }

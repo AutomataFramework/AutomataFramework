@@ -4,8 +4,8 @@ import { fadedObjects } from '../render-graph/fade.ts'
 import { unpackOwner, unpackDepth, type RenderOwner } from '@automataframework/core/render'
 import { NodeMaterial, QuadMesh } from 'three/webgpu'
 import { texture } from 'three/tsl'
-import { createRenderGraph3D } from '../render-graph/graph.ts'
-import type { RenderGraph3D, RenderNode3D, FrameView3D } from '../render-graph/types.ts'
+import { buildGraph } from '../render-graph/graph.ts'
+import type { RenderNode3D, FrameView3D } from '../render-graph/types.ts'
 import type { FrameTargets3D, DrawList3D, Shot3D } from '../draw/list.ts'
 import type { FrameHooks3D } from './listener.ts'
 import type { QualityLevel } from '@automataframework/core'
@@ -13,7 +13,7 @@ import type { selectLook3D } from './pipeline.ts'
 export function graphView(owner: RenderOwner, extra: readonly RenderNode3D[], now: () => number) {
   const { targets, renderer } = owner
   let fade: ReturnType<typeof fadedObjects> | undefined
-  let graph: RenderGraph3D | undefined
+  let graph: ReturnType<typeof buildGraph> | undefined
   let key = ''
   let sceneKey = ''
   let releaseScene: (() => void) | undefined
@@ -75,7 +75,7 @@ export function graphView(owner: RenderOwner, extra: readonly RenderNode3D[], no
     renderer.setSize(across, down, false)
     targets.resize(width, height)
     const nodes = look.nodes(owner, settings, passes)
-    graph = createRenderGraph3D(owner, [...nodes, ...extra], now)
+    graph = buildGraph(owner, nodes, extra, now)
     material = new NodeMaterial()
     material.fragmentNode = texture(targets.get('screen').texture)
     material.depthTest = false
@@ -109,6 +109,7 @@ export function graphView(owner: RenderOwner, extra: readonly RenderNode3D[], no
   }
   return {
     controls,
+    shutdown: () => graph?.shutdown(),
     read,
     readScreen,
     trace: () => graph?.trace() ?? [],

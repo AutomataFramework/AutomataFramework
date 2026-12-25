@@ -9,6 +9,7 @@ declare global {
       game: Game<unknown>
       stage: Awaited<ReturnType<OpenStage>>
       first?: string
+      listen(): void
       newState: typeof newState
       step: typeof step
       hashState: typeof hashState
@@ -74,9 +75,16 @@ export function instrument({ webgl, timing }: { webgl: boolean; timing: boolean 
   }
 }
 
-export type Run = { name: string; timing: boolean; quality: 1 | 2 | 3; ultra?: boolean; look?: string }
+export type Run = {
+  name: string
+  timing: boolean
+  quality: 1 | 2 | 3
+  ultra?: boolean
+  look?: string
+  picture?: boolean
+}
 
-export async function play({ name, timing, quality, ultra, look }: Run) {
+export async function play({ name, timing, quality, ultra, look, picture }: Run) {
   const { game, stage, first, newState, step, hashState } = window.corpus
   const scene = stage as typeof stage & Stage3D
   const modern = (Reflect.get(window, '__automata3D') as unknown as { look?: ModernControls3D } | undefined)?.look
@@ -133,6 +141,14 @@ export async function play({ name, timing, quality, ultra, look }: Run) {
   draw()
   const passes = window.passes.slice()
   const renderer = stage.rendererName()
+  if (!look) {
+    state = start()
+    window.corpus.listen()
+    for (const [index, expected] of hashes.entries()) {
+      if (index) tick()
+      if (hashState(state) !== expected) throw Error(name + ' changed with listeners at tick ' + index)
+    }
+  }
   const data = { hashes, findings: [...findings] }
   // oxlint-disable-next-line unicorn/consistent-function-scoping -- Playwright serializes this function in isolation.
   async function digest(values: Uint8Array | Uint16Array | Float32Array | Uint8ClampedArray) {
@@ -168,6 +184,7 @@ export async function play({ name, timing, quality, ultra, look }: Run) {
   }
   return {
     data,
+    ...(picture && { png: canvas.toDataURL() }),
     frame: {
       renderer,
       width,

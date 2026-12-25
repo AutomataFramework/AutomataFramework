@@ -71,12 +71,14 @@ export function bindings(owner: RenderOwner) {
   priorRows[3] = -0.15
   const lightView = identity.slice()
   lightView[14] = 0.25
+  const sky = owner.texture('sky', { shape: 'cube', width: 1, height: 1, format: 'rgba8unorm', use: ['read'] })
+  for (let layer = 0; layer < 6; layer++) sky.write(new Uint8Array([64, 80, 96, 255]), { layer })
   const grid = owner.texture('grid', { width: 128, height: 64, format: 'rgba8unorm', use: ['read'] })
   grid.write(Uint8Array.from(repeat([1, 0, 0, 0, 0, 0, 0, 0], 4096)))
   return {
     film: filmData(),
     shadows: depthPicture(owner, repeat([0.2, 0.8, 0.2, 0.8], 4)),
-    sky: solid([64, 80, 96, 255]),
+    sky,
     grid,
     previousAO: solid([112, 255, 0, 255]),
     details: records([1, 0, 0, 0.25, 0.65, 0, 0.1, 0.25]),

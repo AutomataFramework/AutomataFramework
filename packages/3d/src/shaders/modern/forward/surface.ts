@@ -10,9 +10,15 @@ export const forwardInputs: readonly ShaderInput[] = [
   { name: 'draw', type: 'vec4', length: 32 },
   filmInput,
   ...shadowInputs,
-  ...pictures('sky', 'grid'),
+  { name: 'sky', type: 'cube' },
+  ...pictures('grid'),
   { name: 'lightView', type: 'mat4', feature: 'DEPTH_ONLY' },
 ] as const
+export const shadowResult = (position: Node<'vec4'>) => ({
+  position,
+  colour: vec4(0),
+  polygonOffset: { factor: 1, units: 1 },
+})
 export const lightLimit: readonly ShaderParameter[] = [{ name: 'lights', type: 'u32', default: 4 }] as const
 export const projection = (context: ShaderContext, data: Lighting) =>
   context.choice.features.includes('DEPTH_ONLY') ? (context.input('lightView') as Node<'mat4'>) : matrixAt(data.draw, 0)

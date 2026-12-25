@@ -8,7 +8,7 @@ export type ShaderParameter = {
 export type ShaderInput = {
   readonly name: string
   /** `depth` is a picture in a depth format, which a shader reads as one number. */
-  readonly type: 'f32' | 'vec2' | 'vec3' | 'vec4' | 'mat4' | 'texture' | 'depth'
+  readonly type: 'f32' | 'vec2' | 'vec3' | 'vec4' | 'mat4' | 'texture' | 'cube' | 'depth'
   /** Makes it an array of this many, such as the bone rows of a skin. */
   readonly length?: number
   /** Read only when this feature is chosen, so a thing without a skin gives no bones. */
@@ -36,6 +36,7 @@ export type ShaderResult<ShaderNode> = {
   readonly outputs?: Readonly<Record<string, ShaderNode>>
   /** Left out, the depth of the triangle. */
   readonly depth?: ShaderNode
+  readonly polygonOffset?: { factor: number; units: number }
 }
 
 /** Loading core/render supplies the concrete GPU types. Simulation-only programs need no GPU declarations. */

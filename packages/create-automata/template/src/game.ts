@@ -14,7 +14,7 @@ function drawFloor(_simulation: SimulationView, renderer: Renderer) {
 }
 
 function drawThings(simulation: SimulationView, renderer: Renderer) {
-  const { player, coin } = simulation.shared(yard)
+  const { player, coin } = simulation.shared(yard).get()
   drawRect2D(renderer, coin, 16, 16, '#ffd23f')
   drawRect2D(renderer, player, 16, 16, '#ffffff')
 }

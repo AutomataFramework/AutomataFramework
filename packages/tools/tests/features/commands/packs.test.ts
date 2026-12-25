@@ -57,9 +57,10 @@ test('RST-2 each game lists and runs its own pack commands on the command line a
   install(cwd, 'characters-3d', 'author', names.slice(2))
   const commands = await loadCommands(cwd)
   expect(commands.map(({ name }) => name)).toEqual([...builtins.map(({ name }) => name), ...names])
-  expect((await cli(cwd, ['--help'])).said.split('\n').slice(1)).toEqual(
-    commands.map(({ name, summary }) => `  ${name}: ${summary}`),
-  )
+  expect((await cli(cwd, ['--help'])).said.split('\n').slice(1)).toEqual([
+    ...commands.map(({ name, summary }) => `  ${name}: ${summary}`),
+    '  dev: Preview a game on this computer or another device.',
+  ])
   expect(await toolNames(cwd)).toEqual([
     ...builtins.map(({ tool }) => tool),
     ...names.map((name) => name.replace(' ', '_')),

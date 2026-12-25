@@ -67,7 +67,7 @@ export function defineLook3D(
   open: (view: ViewControls, scene: BuiltScene3D | null) => Promise<LookState>,
 ): LookDefinition3D {
   const states = new WeakMap<RenderOwner, LookState>()
-  let binding: typeof import('../material-draw/bind.ts').materialBinding
+  let binding: typeof import('../material-draw/bind.ts').materialBinding | undefined
   const look: LookDefinition3D = {
     name,
     lighting: start.lighting,
@@ -77,7 +77,8 @@ export function defineLook3D(
       if (!state) throw Error('Open ' + name + ' on this render owner first.')
       return state.nodes(owner, settings, passes)
     },
-    material(material) {
+    material(material, owner) {
+      if (!binding || !states.has(owner)) throw Error('Open ' + name + ' on this render owner first.')
       return binding(material, start.lighting === 'physical')
     },
   }

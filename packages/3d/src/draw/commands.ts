@@ -98,7 +98,7 @@ export function drawScene3D(
 ) {
   for (const [index, item] of scene.objects.entries()) {
     if (!item.visible || !item.model) continue
-    const world = worldAt(renderer, item.id, item.world)
+    const world = worldAt(renderer, item.id, item.world, scene.currentWorld && (() => scene.currentWorld!(item.id)))
     const finish = item.components?.material3D as { material: string } | undefined
     queue(
       renderer,

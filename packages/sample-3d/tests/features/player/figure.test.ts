@@ -11,7 +11,7 @@ import {
   type FigureFile3D,
 } from '@automataframework/3d/scene'
 import { bakeModel3D, bakeProblems3D } from '@automataframework/3d/bake'
-import { placeBody3D, worldQuery3D } from '@automataframework/physics'
+import { type FloatingCapsule3D, placeBody3D, worldQuery3D } from '@automataframework/physics'
 import { loadYard } from '../../fixtures/figure.ts'
 import { makeAssets } from '../../../make-assets.ts'
 import { harbour } from '../../../src/features/world/harbour.ts'
@@ -73,7 +73,8 @@ test('G3D-11 walk leaves the idle head track alone and three poses repeat', () =
 
 test('G3D-12 plant across adjacent stairs, reach the quay post and limit head yaw', () => {
   const state = newState(game, start, own)
-  const { capsule, solver } = state.game
+  const capsule = structuredClone(state.game.capsule!) as FloatingCapsule3D
+  const solver = structuredClone(state.game.solver!)
   using simulation = createSimulation(plan, contentSet(own), start)
   const scene = harbour(simulation).scene
   const object = (id: string) => scene.objects.find((item) => item.id === id)!.world

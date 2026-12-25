@@ -22,6 +22,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./sync": {
+      "types": "./dist/sync/index.d.ts",
+      "import": "./dist/sync/index.js"
     }
   },
   "files": [
@@ -39,6 +43,7 @@
     "commander": "15.1.0",
     "picocolors": "1.1.1",
     "playwright-core": "1.65.1",
+    "uqr": "0.1.3",
     "zod": "4.6.6"
   },
   "engines": {

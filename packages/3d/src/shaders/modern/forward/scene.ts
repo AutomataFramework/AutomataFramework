@@ -1,6 +1,7 @@
 import {
   Discard,
   Fn,
+  If,
   attribute,
   cross,
   dot,
@@ -37,9 +38,7 @@ function crease(data: Lighting, v: Vertex, hdr: boolean) {
     .xy.sub(v.uv)
     .add(step(vec2(0), direction.negate()))
   const edge = first.min(last)
-  return draw(8)
-    .w.greaterThan(0)
-    .select(smoothstep(0.026, hdr ? 0.06 : 0.1, edge.x.min(edge.y)), 1)
+  return smoothstep(0.026, hdr ? 0.06 : 0.1, edge.x.min(edge.y))
 }
 export function studioLobe(view: Triple, normal: Triple, rough: Scalar) {
   const half = normalize(view.add(studioDirection()))
@@ -62,29 +61,11 @@ function shade(context: ShaderContext, data: Lighting, v: Vertex) {
   const power = draw(5).w
   const ao = power.greaterThan(0).select(sky.x.mul(sky.z.mul(0.12).add(0.55)).add(0.09), 1)
   const texel = imageAt(context.input, 'picture').sample(st)
-  const base = draw(4).rgb.mul(texel.rgb)
   const ambient = power.equal(3).select(sky.xyz, atlas.rgb.mul(atlas.a).mul(8).mul(ao))
-  const visibility = crease(data, v, context.choice.features.includes('HDR'))
-  const bent = normalize(normal.add(vec3(sky.yz, 0).mul(0.5)))
-  const lit = illuminateModern(data, {
-    base,
-    metal: draw(4).w,
-    rough,
-    normal,
-    point,
-    ambient,
-    power,
-    sky: sky.x,
-    ao,
-    bent,
-    visibility,
-  })
-  const view = eyeDirection(draw, point)
-  const lobe = studioLobe(view, normal, rough).mul(lights(20).w)
-  const rgb = lit.mul(visibility.mul(0.28).add(0.72)).add(power.equal(2).select(lobe, 0))
-  const emission = base.mul(draw(5).z).mul(film(14).z).mul(dot(normal, view).max(0).pow(3).mul(0.94).add(0.06))
   const colour = Fn(() => {
-    const result = draw(5).z.greaterThan(0).select(rgb.mul(0.05).add(emission), rgb).toVar()
+    // Both implicit-LOD texture reads need derivatives before any fragment is discarded.
+    const pigment = texel.toVar()
+    const surfaceNormal = normal.toVar()
     Discard(
       draw(9)
         .w.lessThan(0.99)
@@ -95,7 +76,38 @@ function shade(context: ShaderContext, data: Lighting, v: Vertex) {
         .w.greaterThan(0)
         .and(dot(axis, draw(9).xyz.sub(point)).lessThan(0)),
     )
-    Discard(draw(7).w.greaterThan(0).and(texel.a.lessThan(0.5)))
+    Discard(draw(7).w.greaterThan(0).and(pigment.a.lessThan(0.5)))
+    const visibility = float(1).toVar()
+    If(draw(8).w.greaterThan(0), () => {
+      visibility.assign(crease(data, v, context.choice.features.includes('HDR')))
+    })
+    const base = draw(4).rgb.mul(pigment.rgb)
+    const bent = normalize(normal.add(vec3(sky.yz, 0).mul(0.5)))
+    const lit = illuminateModern(data, {
+      base,
+      metal: draw(4).w,
+      rough,
+      normal: surfaceNormal,
+      point,
+      ambient,
+      power,
+      sky: sky.x,
+      ao,
+      bent,
+      visibility,
+    })
+    const view = eyeDirection(draw, point)
+    const result = lit.mul(visibility.mul(0.28).add(0.72)).toVar()
+    If(power.equal(2), () => {
+      result.addAssign(studioLobe(view, surfaceNormal, rough).mul(lights(20).w))
+    })
+    If(draw(5).z.greaterThan(0), () => {
+      const emission = base
+        .mul(draw(5).z)
+        .mul(film(14).z)
+        .mul(dot(surfaceNormal, view).max(0).pow(3).mul(0.94).add(0.06))
+      result.assign(result.mul(0.05).add(emission))
+    })
     return result
   })()
   return surfaceResult(context, data, { point, prior: point, normal, rough: rough.max(0.004), colour, alpha: float(1) })

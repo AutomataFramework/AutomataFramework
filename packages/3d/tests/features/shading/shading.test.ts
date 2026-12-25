@@ -115,6 +115,6 @@ test('K-59 preserves the 22 preset files and every A-24d program hash', () => {
   const old = records.filter((row) => !/UNLIT|RAW|INSTANCES/.test(row))
   expect(old).toHaveLength(245)
   expect(createHash('sha256').update(old.join('\n')).digest('hex')).toBe(
-    '862a07737baf0216c8d80091d9581425ca70d9d2079be905e56af112af0b4d88',
+    '4c12e4de7452d26ec49b7f46a69991936486f51e51d7f707a183ce165860d2a3',
   )
 })

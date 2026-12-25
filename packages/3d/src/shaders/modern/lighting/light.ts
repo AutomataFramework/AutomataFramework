@@ -50,18 +50,20 @@ type MaterialLight = Surface & {
 export const contact = (lights: Rows, start: number, point: Triple, normal: Triple) =>
   Fn(() => {
     const darkness = float(0).toVar()
-    Loop(16, ({ i }) => {
-      const index = i.mul(2).add(start)
-      const pool = lights(index),
-        strength = lights(index.add(1))
-      If(pool.w.lessThanEqual(0), () => {
-        Break()
+    If(normal.y.greaterThan(0), () => {
+      Loop(16, ({ i }) => {
+        const index = i.mul(2).add(start)
+        const pool = lights(index),
+          strength = lights(index.add(1))
+        If(pool.w.lessThanEqual(0), () => {
+          Break()
+        })
+        const delta = point.sub(pool.xyz)
+        const local = delta.xz.mul(vec2(1, strength.y)).div(pool.w)
+        const edge = dot(local, local).oneMinus().max(0)
+        const lift = delta.y.div(0.024)
+        darkness.addAssign(strength.x.mul(edge).mul(edge).div(lift.mul(lift).add(1)))
       })
-      const delta = point.sub(pool.xyz)
-      const local = delta.xz.mul(vec2(1, strength.y)).div(pool.w)
-      const edge = dot(local, local).oneMinus().max(0)
-      const lift = delta.y.div(0.024)
-      darkness.addAssign(strength.x.mul(edge).mul(edge).div(lift.mul(lift).add(1)))
     })
     return darkness.min(0.42).mul(normal.y.max(0)).oneMinus()
   })()
@@ -96,24 +98,37 @@ function environment(data: Lighting, s: MaterialLight, hemi: Triple) {
   const reflection = radiance(sky, reflect(view.negate(), normal), rough.mul(lights(1).w)).mul(
     priorVisibility(data, s, nv),
   )
-  const irradiance = radiance(sky, s.bent, lights(1).w)
-  const diffuse = reflected.oneMinus().mul(base).mul(metal.oneMinus())
-  const specular = reflection.mul(reflected)
-  const lit = ambient
-    .add(irradiance.mul(s.sky))
-    .mul(diffuse)
-    .add(specular.mul(s.sky).mul(s.ao.add(rough).clamp(0, 1)))
-  const bounce = ambient.add(vec3(0.12).sub(ambient.mul(0.5)).max(vec3(0)))
-  const indirect = bounce.mul(lights(20).w).add(hemi).mul(diffuse).add(specular.mul(metal).mul(0.65))
-  const studio = base
-    .mul(dot(normal, studioDirection()).max(0).mul(0.6).add(0.24))
-    .mul(lights(20).w)
-    .add(specular.mul(0.4))
-  const sun = lights(1)
-    .rgb.mul(s.visibility)
-    .mul(sunlight(data, point, normal))
-    .mul(directLight(draw, s, lights(0).xyz))
-  return power.equal(2).select(studio, power.equal(0).or(power.equal(3)).select(indirect, lit).add(sun))
+  const specular = reflection.mul(reflected).toVar()
+  const result = vec3(0).toVar()
+  If(power.equal(2), () => {
+    result.assign(
+      base.mul(dot(normal, studioDirection()).max(0).mul(0.6).add(0.24)).mul(lights(20).w).add(specular.mul(0.4)),
+    )
+  }).Else(() => {
+    const diffuse = reflected.oneMinus().mul(base).mul(metal.oneMinus())
+    If(power.equal(0).or(power.equal(3)), () => {
+      const bounce = ambient.add(vec3(0.12).sub(ambient.mul(0.5)).max(vec3(0)))
+      result.assign(bounce.mul(lights(20).w).add(hemi).mul(diffuse).add(specular.mul(metal).mul(0.65)))
+    }).Else(() => {
+      const irradiance = radiance(sky, s.bent, lights(1).w)
+      result.assign(
+        ambient
+          .add(irradiance.mul(s.sky))
+          .mul(diffuse)
+          .add(specular.mul(s.sky).mul(s.ao.add(rough).clamp(0, 1))),
+      )
+    })
+    const sun = lights(0).xyz
+    If(s.visibility.greaterThan(0).and(dot(normal, sun).greaterThan(0)), () => {
+      result.addAssign(
+        lights(1)
+          .rgb.mul(s.visibility)
+          .mul(sunlight(data, point, normal))
+          .mul(directLight(draw, s, sun)),
+      )
+    })
+  })
+  return result
 }
 function figureLight(data: Lighting, s: FigureLight, hemi: Triple) {
   const { draw, lights } = data
@@ -128,44 +143,64 @@ function figureLight(data: Lighting, s: FigureLight, hemi: Triple) {
   const rim = draw(10).rgb.mul(
     smoothstep(0.08, 0.82, dot(normal, eyeDirection(draw, point)).abs().oneMinus()).add(0.024),
   )
-  const sun = lights(1)
-    .rgb.mul(sunlight(data, point, normal))
-    .mul(dot(normal, lights(0).xyz).max(0))
-    .mul(base)
-    .mul(0.45)
-  return ambient
+  const result = ambient
     .add(base.mul(hemi.add(sky)))
     .add(fill)
     .add(rim)
-    .add(sun)
+    .toVar()
+  const cosine = dot(normal, lights(0).xyz)
+  If(cosine.greaterThan(0), () => {
+    result.addAssign(
+      lights(1)
+        .rgb.mul(sunlight(data, point, normal))
+        .mul(cosine)
+        .mul(base)
+        .mul(0.45),
+    )
+  })
+  return result
 }
 
 // One normalized RGBA texel carries the four bytes of a cluster word on both backends.
-function skipEmptyCell(data: Lighting, point: Triple, i: Node<'int'>) {
+function clusterMask(data: Lighting, point: Triple) {
   const { grid } = data
   if (!grid) return
-  const cell = point.sub(data.lights(20).xyz).mul(0.5).floor().add(8)
-  const inside = cell.x.min(cell.y).min(cell.z).greaterThanEqual(0).and(cell.x.max(cell.y).max(cell.z).lessThan(16))
-  If(inside, () => {
-    const index = int(dot(cell, vec3(1, 16, 256)))
-      .mul(Math.ceil(data.limit / 32))
-      .add(i.div(32))
-    const bytes = grid(index).mul(255).round()
-    const mask = uint(bytes.x)
-      .bitOr(uint(bytes.y).shiftLeft(8))
-      .bitOr(uint(bytes.z).shiftLeft(16))
-      .bitOr(uint(bytes.w).shiftLeft(24))
-    If(mask.bitAnd(uint(1).shiftLeft(uint(i.mod(32)))).equal(uint(0)), () => {
+  const cell = point.sub(data.lights(20).xyz).mul(0.5).floor().add(8).toVar()
+  const inside = cell.x
+    .min(cell.y)
+    .min(cell.z)
+    .greaterThanEqual(0)
+    .and(cell.x.max(cell.y).max(cell.z).lessThan(16))
+    .toVar()
+  const first = int(dot(cell, vec3(1, 16, 256)))
+    .mul(Math.ceil(data.limit / 32))
+    .toVar()
+  const mask = uint(0xffffffff).toVar()
+  return (index: Node<'int'>) => {
+    const bit = index.mod(32)
+    If(inside.and(bit.equal(0)), () => {
+      const bytes = grid(first.add(index.div(32)))
+        .mul(255)
+        .round()
+      mask.assign(
+        uint(bytes.x)
+          .bitOr(uint(bytes.y).shiftLeft(8))
+          .bitOr(uint(bytes.z).shiftLeft(16))
+          .bitOr(uint(bytes.w).shiftLeft(24)),
+      )
+    })
+    If(mask.bitAnd(uint(1).shiftLeft(uint(bit))).equal(uint(0)), () => {
       Continue()
     })
-  })
+  }
 }
 function localLights(data: Lighting, s: MaterialLight | FigureLight) {
   const { lights, draw } = data
   const { point, normal, base } = s
   const sum = vec3(0).toVar()
+  const skipEmptyCell = clusterMask(data, point)
   Loop(int(lights(0).w), ({ i }) => {
-    skipEmptyCell(data, point, i)
+    skipEmptyCell?.(i)
     const lamp = lights(i.mul(2).add(21)),
       colour = lights(i.mul(2).add(22))
     const ray = lamp.xyz.sub(point)
@@ -201,9 +236,16 @@ export const illuminateModern = (data: Lighting, s: MaterialLight | FigureLight)
     }
     const material =
       'power' in s ? { ...s, ...common, rough: s.rough.toVar(), visibility: s.visibility.toVar() } : common
-    const lit = 'power' in material ? environment(data, material, hemi) : figureLight(data, material, hemi)
-    const result = lit.add(localLights(data, material)).mul(contact(lights, 21 + data.limit * 2, s.point, s.normal))
-    if (!('power' in material)) return result
-    const studio = studioShade(draw, material, material.ambient, float(1)).mul(lights(20).w)
-    return material.power.equal(4).select(studio, result)
+    const shade = () => {
+      const lit = 'power' in material ? environment(data, material, hemi) : figureLight(data, material, hemi)
+      return lit.add(localLights(data, material)).mul(contact(lights, 21 + data.limit * 2, s.point, s.normal))
+    }
+    if (!('power' in material)) return shade()
+    const result = vec3(0).toVar()
+    If(material.power.equal(4), () => {
+      result.assign(studioShade(draw, material, material.ambient, float(1)).mul(lights(20).w))
+    }).Else(() => {
+      result.assign(shade())
+    })
+    return result
   })()

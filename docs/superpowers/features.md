@@ -599,6 +599,8 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Keep the previous scene while loading a replacement | `packages/3d/tests/load.test.ts` | "a missing colour map leaves the previous scene and shared model on screen" |
 | Load the [harbour](/world/) with navigation, collisions and lighting | `packages/worlds/tests/features/built-world/loading.test.ts` | "a portal loads the baked world atomically and opposite read orders give equal hashes" |
 | Dress a character and attach its sockets | `packages/characters-3d/tests/load.test.ts` | "one character loads its rig, clips, separate outfit, hair and sockets" |
+| Load a moved file by id or uid | `packages/core/tests/features/assets/locate.test.ts` | "a moved file loads once by id and uid with one repair warning" |
+| Keep file lookup out of builds | `packages/shell/tests/features/live/locate.test.ts` | "production loads by uid without the development lookup" |
 | Repair moved assets and undo the path change | `packages/tools/tests/features/commands/references.test.ts` | "a digest repairs a moved asset once, with undo, and never guesses after an edit" |
 | Discard a download if the corrected input misses the portal | `packages/core/tests/features/assets/prediction.test.ts` | "a correction discards a predicted portal even if replay ends early (early outcome: %s)" |
 | Check both ends of a portal between environments | `tests/prefab-links.test.ts` | "a portal checks its arrival in the named environment and keeps only its local route" |

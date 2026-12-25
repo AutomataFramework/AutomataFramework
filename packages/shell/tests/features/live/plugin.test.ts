@@ -40,6 +40,7 @@ function standIn() {
     sent,
     heard: (event: string, path: string) => listeners[event]?.forEach((listener) => listener(path)),
     server: {
+      middlewares: { use() {} },
       ws: { send: (message: unknown) => sent.push(message) },
       watcher: { on: (event: string, listener: (path: string) => void) => (listeners[event] ??= []).push(listener) },
     },

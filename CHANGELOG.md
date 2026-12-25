@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### A-18a · Load a file by its lasting name
+
+- Pass a manifest id or its `uid://` name to `assets.load` to share one handle. During development, the game can follow a moved file and tell you how to repair the manifest.
+
+<!-- Public API: 86dfc0763cc8429c6a4dd58c73c76aa39689699bc491958fcaccba913fe15c64 -->
+
 ### A-18 · Asset loading and room protocol 2
 
 - Use `context.assets` in a module's `load` hook. Destroying the engine plan releases its assets.

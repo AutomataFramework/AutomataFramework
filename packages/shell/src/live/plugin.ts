@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 import type { Plugin } from 'vite'
+import { findFile } from './find-file.ts'
 import { type Change, contentEvent } from './event.ts'
 
 /**
@@ -69,6 +70,17 @@ export function liveContent(options: { root?: string } = {}): Plugin {
       root = options.root ?? config.root
     },
     configureServer(server) {
+      server.middlewares.use('/__automata/locate', (request, response, next) => {
+        const uid = new URL(request.url ?? '/', 'http://localhost').searchParams.get('uid')
+        const lookup = uid?.startsWith('uid://') ? findFile(join(root, 'public'), uid) : Promise.resolve(undefined)
+        void lookup
+          .then((key) => {
+            response.setHeader('Cache-Control', 'no-store')
+            response.setHeader('Content-Type', 'application/json')
+            response.end(JSON.stringify(key ?? null))
+          })
+          .catch(next)
+      })
       const send = (change: Change): void => server.ws.send({ type: 'custom', event: contentEvent, data: change })
       const heard = (file: string): void => {
         const change = changeOf(root, file)
@@ -88,6 +100,12 @@ export function liveContent(options: { root?: string } = {}): Plugin {
       order: 'pre',
       handler: () => [
         { tag: 'script', attrs: { type: 'module' }, children: pageScript, injectTo: 'head' },
+        {
+          tag: 'script',
+          children:
+            "globalThis.__automataLocate = async uid => (await (await fetch('/__automata/locate?uid=' + encodeURIComponent(uid))).json()) ?? undefined",
+          injectTo: 'head-prepend',
+        },
         { tag: 'meta', attrs: { name: 'automata-dev', content: 'true' }, injectTo: 'head' },
       ],
     },

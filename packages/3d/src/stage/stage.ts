@@ -1,4 +1,6 @@
 import {
+  motionLevel,
+  type QualityLevel,
   type Stage,
   type View,
   type OpenStage,
@@ -27,7 +29,7 @@ import { selectPipeline3D, type FramePipeline3D } from './pipeline.ts'
 import { plainLook3D } from '../look/plain.ts'
 import { automataLook3D } from '../look/automata.ts'
 import {
-  lookSettings3D,
+  look3D as lookKind,
   type LookSettings3D,
   type LookPreset3D,
   type LookChanges3D,
@@ -41,8 +43,9 @@ export type Stage3D = Omit<Stage, 'view'> & {
   timeUpdate(ms: number): void
   view(): Shown & { uncovered: View }
   look3D(): LookSettings3D
-  setLook3D(change: LookPreset3D | LookChanges3D): void
+  setLook3D(change: string | LookChanges3D): void
   look(name?: string): LookSettings3D
+  setWeather(id: string, strength?: number): void
   setLook(change: string | LookChanges3D): void
   readTargets(): Promise<Targets3D>
   quality(level: 1 | 2 | 3): void
@@ -60,11 +63,13 @@ export async function openSurface3D(
   {
     looks = [],
     look: initial,
+    appearance,
     scene = null,
     hooks,
     beforeDraw3D,
     now = renderer.now ?? (() => renderer.milliseconds),
   }: {
+    appearance?: import('./adapter.ts').Appearance3D
     look?: string | LookSettings3D
     beforeDraw3D?(draws: FrameDraws3D, renderer: Renderer): void
     looks?: readonly (Look3D | FramePipeline3D)[]
@@ -83,13 +88,20 @@ export async function openSurface3D(
   const requested = new URLSearchParams(globalThis.location?.search).get('look')
   let selected = initial ?? look3D
   if (typeof selected === 'object' && 'preset' in selected) {
-    const { preset, ...changes } = selected
-    selected = lookSettings3D(preset, changes)
+    selected = lookKind.schema.parse(
+      lookKind.fromLegacy!({ format: 1, kind: 'look3D', id: selected.preset, ...selected }),
+    )
   }
-  const pipelines = selectPipeline3D([...looks, automataLook3D, plainLook3D], requested || selected)
+  const pipelines = selectPipeline3D([...looks, automataLook3D, plainLook3D], requested || selected, appearance)
   await Promise.all(looks.map((look) => 'prepare' in look && look.prepare?.(scene)))
   const backend = await openBackend3D(canvas)
   const { begin, drawing, list, load } = drawing3D(renderer, backend)
+  let ultra = false
+  let automatic: QualityLevel | undefined
+  const activeLevel = (): QualityLevel =>
+    ultra ? 'ultra' : (automatic ?? (drawing.quality === 1 ? 'low' : drawing.quality === 2 ? 'medium' : 'high'))
+  const sync = () => pipelines.frame(activeLevel(), !!motionLevel(renderer))
+  sync()
   const passes = frameHooks3D(hooks)
   let look = await loadFigureDraws3D(backend, { ...options, manifest: assets }, own)
     .then(load)
@@ -116,7 +128,9 @@ export async function openSurface3D(
     shown = viewOf({ size, grows, box: area, keep: keep ?? { ...area, left: 0, top: 0 }, wholeSteps: false })
     const at = shown.canvas
     const device = globalThis.devicePixelRatio || 1
-    ratio = look.grid ? device / cell3D(shown.scale * height * device, look.grid) : Math.min(cap, device)
+    ratio = look.grid
+      ? device / cell3D(shown.scale * height * device, look.grid)
+      : Math.min(pipelines.pixelRatio(activeLevel()) ?? cap, device)
     const pixels = look.grid ? Math.ceil : Math.round
     const columns = Math.max(1, pixels(at.width * ratio))
     const rows = Math.max(1, pixels(at.height * ratio))
@@ -130,6 +144,12 @@ export async function openSurface3D(
     }
     if (!options.canvas) Object.assign(canvas.style, { left: at.left + 'px', top: at.top + 'px' })
     Object.assign(canvas.style, { width: at.width + 'px', height: at.height + 'px' })
+  }
+  function refreshLevel(change: () => void) {
+    const before = pipelines.pixelRatio(activeLevel())
+    change()
+    sync()
+    if (before !== pipelines.pixelRatio(activeLevel())) fit(...box)
   }
   fit(width, height)
   let view = shown!.view
@@ -147,21 +167,38 @@ export async function openSurface3D(
     looks: {
       names: () => [...new Set([...looks, automataLook3D, plainLook3D].map((entry) => entry.name))],
       current: pipelines.current,
-      choose: (name) => stage.look(name),
+      choose: (name) => {
+        if (name !== pipelines.current()) stage.look(name)
+      },
       qualities: () => ['low', 'medium', 'high'],
-      setQuality: (level) => stage.quality(level === 'low' ? 1 : level === 'medium' ? 2 : 3),
+      setQuality: (level) => {
+        stage.quality(level === 'low' ? 1 : level === 'medium' ? 2 : 3)
+        if (level === 'ultra')
+          refreshLevel(() => {
+            ultra = true
+          })
+      },
     },
     look(name) {
-      if (name !== undefined) pipelines.look(name)
+      if (name !== undefined) stage.setLook(name)
       return pipelines.look3D()
     },
+    setWeather: (id, strength = 1) => pipelines.setWeather(id, strength),
     setLook(change) {
-      if (typeof change === 'string') pipelines.look(change)
-      else pipelines.setLook3D(change)
+      stage.setLook3D(change)
     },
     readTargets: () => look.targets().read(),
     look3D: pipelines.look3D,
-    setLook3D: pipelines.setLook3D,
+    setLook3D(change) {
+      const before = pipelines.look3D()
+      pipelines.setLook3D(change)
+      const after = pipelines.look3D()
+      if (
+        before.gridLines !== after.gridLines ||
+        before.passes[activeLevel()].pixelRatio !== after.passes[activeLevel()].pixelRatio
+      )
+        fit(...box)
+    },
     shakesItself: () => !!look.suppressShake?.(),
     readTargets3D: () => look.targets().read(),
     project3D: (point) => (matrix ? project3D(matrix, view, point) : { ...middle }),
@@ -174,7 +211,11 @@ export async function openSurface3D(
     },
     resolution: () => shown.scale * ratio,
     quality(level) {
-      drawing.quality = level
+      refreshLevel(() => {
+        ultra = false
+        automatic = undefined
+        drawing.quality = level
+      })
     },
     quality3D: () => drawing.quality,
     limitPixelRatio(next) {
@@ -214,9 +255,14 @@ export async function openSurface3D(
     begin() {
       start = now()
       if (pipelines.pending(drawing.quality)) {
+        automatic = undefined
+        sync()
         look = pipelines.activate(backend, scene, drawing.quality)
         fit(...box)
-      }
+      } else
+        refreshLevel(() => {
+          automatic = look.activeQuality?.()
+        })
       begin()
     },
     prepareLights() {

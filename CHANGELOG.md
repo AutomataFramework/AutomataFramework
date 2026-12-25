@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### A-24a · Looks and atmosphere as files
+
+- Choose a `look3D` file by id. Replace `mood` with an `atmosphere3D` id such as `day` or `vintage-day`. The upgrade chooses the id for the lighting set. If no renderer supports the requested lighting, the first look draws the file.
+- Set individual `passes` cells by quality level. An omitted `pixelRatio` keeps the shell cap. Put `bark` on a placement or figure and use `day-outdoors` for the old exterior film.
+- Use `GradeSettings` and `GradeControl` from `@automataframework/core/render`. A grade filter overrides the atmosphere one control at a time. Turn the filter off to disable grading.
+
+<!-- Public API: 2957832348e61b28d46867205f12324b5c81606627d3fdd6620d04795c99773e -->
+
 ### A-18 · Asset loading and room protocol 2
 
 - Use `context.assets` in a module's `load` hook. Destroying the engine plan releases its assets.

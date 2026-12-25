@@ -11,6 +11,12 @@
   "start": "menu",
   "content": [
     {
+      "id": "modern",
+      "uid": "uid://7qph6usclqo5l",
+      "kind": "look3D",
+      "path": "content/modern.json"
+    },
+    {
       "id": "watchman-figure",
       "uid": "uid://dl0duuvsmgkld",
       "kind": "figure3D",

@@ -1,4 +1,6 @@
-import type { Vector3D } from '@automataframework/core'
+import { adaptLook3D, type Appearance3D, type FrameLook3D } from './adapter.ts'
+export type { FrameLook3D } from './adapter.ts'
+import type { QualityLevel, Vector3D } from '@automataframework/core'
 import { plainMeshes3D } from '../surfaces/plain.ts'
 import type { GraphicsBackend3D } from '../gpu/index.ts'
 import type { BuiltScene3D, DrawList3D, FrameTargets3D, QualityTier3D, Shot3D } from '../draw/list.ts'
@@ -7,7 +9,6 @@ import { chooseLook3D, program3D, type Look3D } from '../look/look.ts'
 import {
   lookSettings3D,
   lookPresets3D,
-  sharedLook3D,
   type LookSettings3D,
   type LookPreset3D,
   type LookChanges3D,
@@ -17,8 +18,9 @@ export type FramePipeline3D = {
   prepareLights?(place: PlaceLamp3D): void
   environment?(light: import('../light/field.ts').LightField3D): void | Promise<void>
   contacts?(pools: readonly import('../draw/commands.ts').ContactPool3D[]): void
+  activeQuality?(): QualityLevel
   lighting?: LookSettings3D['lighting']
-  configure?(settings: LookSettings3D): void
+  configure?(settings: FrameLook3D): void
   name: string
   grid?: Look3D['grid']
   suppressShake?(): boolean
@@ -41,6 +43,7 @@ export function shaderPipeline3D(look: Look3D): FramePipeline3D {
   const meshes = plainMeshes3D()
   return {
     name: look.name,
+    ...(look.name === 'plain' && { lighting: 'plain' as const }),
     grid: look.grid,
     open(graphics, scene) {
       backend = graphics
@@ -87,6 +90,7 @@ export function shaderPipeline3D(look: Look3D): FramePipeline3D {
 export function selectPipeline3D(
   looks: readonly (Look3D | FramePipeline3D)[],
   initial: string | LookSettings3D | undefined,
+  files?: Appearance3D,
 ) {
   const shaders = looks.filter((look) => 'wgsl' in look)
   const pipelines = new Map<string, FramePipeline3D>()
@@ -100,35 +104,63 @@ export function selectPipeline3D(
   }
   let next: FramePipeline3D
   let settings = lookSettings3D('vintage')
-  function apply(value: LookSettings3D) {
-    const { lighting } = value
-    const adapter = looks.find((entry): entry is FramePipeline3D => 'lighting' in entry && entry.lighting === lighting)
-    if (!adapter) {
-      const name = lighting === 'physical' ? 'modernLook3D' : 'vintageLook3D'
-      throw Error(
-        `The look asks for "${lighting}" lighting, but the game did not hand in ${name}. Pass it to module3D({ looks: [...] }).`,
-      )
-    }
-    adapter.configure?.(value)
-    next = adapter
-    settings = value
+  let level: QualityLevel = 'medium'
+  let lessMotion = false
+  let weather: { id: string; strength: number } | undefined
+  let configured = false
+  function configure() {
+    if (configured) next.configure?.(adaptLook3D(settings, level, lessMotion, files, weather))
   }
-  function setLook3D(change: LookPreset3D | LookChanges3D) {
-    apply(
-      typeof change === 'string' ? lookSettings3D(change, sharedLook3D(settings)) : lookSettings3D(settings, change),
-    )
+  function apply(value: LookSettings3D) {
+    const adapter = looks.find((entry) => 'lighting' in entry && entry.lighting === value.lighting)
+    const selected = adapter ?? looks[0]!
+    const pipeline = 'draw' in selected ? selected : choose(selected.name)
+    const change = value.atmosphere !== settings.atmosphere ? undefined : weather
+    pipeline.configure?.(adaptLook3D(value, level, lessMotion, files, change))
+    next = pipeline
+    weather = change
+    settings = value
+    configured = true
+  }
+  function setLook3D(change: string | LookChanges3D) {
+    if (typeof change === 'string') select(change)
+    else apply(lookSettings3D(settings, change))
   }
   function select(name: string) {
-    if (Object.hasOwn(lookPresets3D, name)) setLook3D(name as LookPreset3D)
-    else next = choose(name)
+    const file = files?.looks.get(name)
+    if (file) apply(lookSettings3D(file))
+    else if (Object.hasOwn(lookPresets3D, name))
+      apply(
+        lookSettings3D(
+          name as LookPreset3D,
+          configured ? { textures: settings.textures, textureFilter: settings.textureFilter } : {},
+        ),
+      )
+    else {
+      next = choose(name)
+      configured = false
+    }
   }
   if (typeof initial === 'object') apply(lookSettings3D(initial))
-  else if (initial && Object.hasOwn(lookPresets3D, initial)) apply(lookSettings3D(initial as LookPreset3D))
-  else next = choose(initial)
+  else select(initial ?? 'automata')
   let current: FramePipeline3D | undefined
   let tier: QualityTier3D | undefined
   return {
     current: () => next.name,
+    setWeather(id: string, strength: number) {
+      if (strength >= 1) {
+        setLook3D({ atmosphere: id })
+        weather = undefined
+      } else weather = strength > 0 ? { id, strength } : undefined
+      configure()
+    },
+    frame(quality: QualityLevel, motion: boolean) {
+      if (level === quality && lessMotion === motion) return
+      level = quality
+      lessMotion = motion
+      configure()
+    },
+    pixelRatio: (quality: QualityLevel) => (configured ? settings.passes[quality].pixelRatio : undefined),
     look: select,
     setLook3D,
     look3D: () => settings,

@@ -316,7 +316,7 @@ for (const backend of ['webgl2', 'webgpu'])
       await terrace(page)
     }
     if (info.project.name === 'computer') {
-      expect(await page.evaluate(() => (globalThis as Browser)['__automata3D'].stage.look3D().lessMotion)).toBe(true)
+      expect(await page.evaluate(() => (globalThis as Browser)['__automata3D'].stage.shakesItself!())).toBe(true)
       const terraceSample = async () =>
         page.evaluate(async () => {
           await new Promise(requestAnimationFrame)
@@ -356,7 +356,7 @@ for (const backend of ['webgl2', 'webgpu'])
       async function changeMood(mood: string) {
         await button('Mood').tap()
         await expect
-          .poll(() => page.evaluate(() => (globalThis as Browser)['__automata3D'].stage.look3D().mood))
+          .poll(() => page.evaluate(() => (globalThis as Browser)['__automata3D'].stage.look3D().atmosphere))
           .toBe(mood)
       }
       await changeMood('dusk')

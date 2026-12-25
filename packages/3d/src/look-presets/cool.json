@@ -1,0 +1,23 @@
+{
+  "format": 1,
+  "id": "cool",
+  "uid": "uid://7258217msfdgf",
+  "kind": "look3D",
+  "preset": "modern",
+  "lighting": "physical",
+  "atmosphere": "day",
+  "textures": "source",
+  "textureFilter": "bilinear",
+  "edges": false,
+  "toneMap": "ACES",
+  "filters": [
+    {
+      "id": "grade",
+      "name": "grade",
+      "settings": {
+        "temperature": -0.32
+      },
+      "on": true
+    }
+  ]
+}

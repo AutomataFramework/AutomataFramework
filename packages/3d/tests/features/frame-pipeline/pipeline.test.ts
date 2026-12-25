@@ -96,20 +96,19 @@ test('only the last requested pipeline opens, with the same scene and current qu
   expect(events).toEqual(['first1', 'close first', 'second2', 'close second'])
 })
 
-test('RST-113 a missing retro adapter leaves the physical pipeline selected', () => {
+test('unmatched lighting draws with the first pipeline and leaves the file intact', () => {
   const modern = { ...shaderPipeline3D(plainLook3D), name: 'studio', lighting: 'physical' as const }
   const pipelines = selectPipeline3D([modern, plainLook3D], 'modern')
-  pipelines.setLook3D({ mood: 'night', textures: 'palette' })
-  const before = pipelines.look3D()
-  expect(() => pipelines.look('vintage')).toThrow(
-    'The look asks for "retro" lighting, but the game did not hand in vintageLook3D. Pass it to module3D({ looks: [...] }).',
-  )
-  expect(pipelines.look3D()).toBe(before)
+  pipelines.setLook3D({ lighting: 'unavailable', atmosphere: 'night', textures: 'palette' })
+  expect(pipelines.current()).toBe('studio')
+  expect(pipelines.look3D().lighting).toBe('unavailable')
+  pipelines.look('vintage')
+  expect(pipelines.current()).toBe('studio')
+  expect(pipelines.look3D().lighting).toBe('retro')
   pipelines.look('plain')
   pipelines.look('modern')
-  expect(pipelines.look3D()).toEqual(before)
+  expect(pipelines.look3D().lighting).toBe('physical')
 })
-
 test('Plain uploads built meshes once, refreshes opacity and releases every buffer on switch', () => {
   const backend = attachNative3D(referenceBackend3D, contexts[0]!)
   const createProgram = backend.createProgram

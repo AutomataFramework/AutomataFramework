@@ -1,60 +1,13 @@
+import type { PassSettings3D } from '../../../src/appearance/types.ts'
 import { unpackOwner } from '@automataframework/core/render'
 import { withOwner, type Api } from '../../../../core/tests/lib/shader-fixture.ts'
 import { createRenderGraph3D } from '../../../src/render-graph/graph.ts'
-import { modernNodes, type PassSettings3D } from '../../../src/render-graph/modern/nodes.ts'
+import { qualityPresets3D } from '../../../src/appearance/passes.ts'
+import { modernNodes } from '../../../src/render-graph/modern/nodes.ts'
 import { modernScene } from '../../../src/shaders/modern/forward/scene.ts'
 import { bindings, lamps, geometryFor, drawData } from '../shaders/modern-draw.ts'
 import { frame } from './frame.ts'
 
-const low: PassSettings3D = {
-  lights: 4,
-  clusteredLights: false,
-  shadowCascades: 1,
-  localShadows: 0,
-  shadowSize: 32,
-  hdr: false,
-  specularOcclusion: false,
-  ambientOcclusion: 'off',
-  antiAliasing: 'fast',
-  bloom: 0,
-  refraction: false,
-  caustics: false,
-  waves: 2,
-  exposure: 'areas',
-}
-const medium: PassSettings3D = {
-  ...low,
-  lights: 16,
-  clusteredLights: true,
-  shadowCascades: 2,
-  hdr: true,
-  antiAliasing: 'temporal',
-  bloom: 3,
-  refraction: true,
-  waves: 4,
-  exposure: 'reduction',
-}
-const high: PassSettings3D = {
-  ...medium,
-  lights: 64,
-  shadowCascades: 3,
-  localShadows: 4,
-  specularOcclusion: true,
-  ambientOcclusion: 'half',
-  bloom: 4,
-  caustics: true,
-  waves: 6,
-  exposure: 'bloom-histogram',
-}
-const ultra: PassSettings3D = {
-  ...high,
-  lights: 256,
-  shadowCascades: 4,
-  localShadows: 8,
-  ambientOcclusion: 'full',
-  bloom: 6,
-  waves: 8,
-}
 export const tiers = (api: Api) =>
   withOwner(api, async (owner) => {
     const { targets } = owner
@@ -62,10 +15,9 @@ export const tiers = (api: Api) =>
     const geometry = geometryFor(modernScene)
     const surface = { geometry, id: 513, inputs: { ...resources, draw: drawData(modernScene, 1) } }
     const results = []
-    for (const [tier, preset] of Object.entries({ low, medium, high, ultra })) {
-      const settings = api === 'webgl2' ? low : preset
+    for (const [tier, preset] of Object.entries(qualityPresets3D)) {
+      const settings = api === 'webgl2' ? qualityPresets3D.low : preset
       const lights = lamps(settings.lights)
-      lights.set([settings.shadowCascades, settings.shadowSize], 12)
       const view = {
         film: resources.film,
         lights,
@@ -75,7 +27,7 @@ export const tiers = (api: Api) =>
       for (const library of [false, true]) {
         targets.destroy()
         targets.resize(64, 64)
-        const nodes = modernNodes(owner, settings, view, library)
+        const nodes = modernNodes(owner, settings, view, library, 32 / settings.shadowSize)
         const graph = createRenderGraph3D(owner, nodes)
         for (const photo of [true, false])
           for (const fading of [true, false]) {
@@ -113,14 +65,14 @@ export const tiers = (api: Api) =>
     }
     const options = Object.entries(changes).map(([change, values]) => {
       targets.destroy()
-      const settings = { ...high, ...values }
+      const settings = { ...qualityPresets3D.high, ...values }
       const view = {
         film: resources.film,
         lights: lamps(settings.lights),
         surfaces: [surface],
         shadowViews: Array.from({ length: 3 }, () => new Float32Array(resources.lightView)),
       }
-      const nodes = modernNodes(owner, settings, view, true)
+      const nodes = modernNodes(owner, settings, view, true, 32 / settings.shadowSize)
       const graph = createRenderGraph3D(owner, nodes)
       const widths = ['ambient', 'horizontal', 'occlusion'].map((name) =>
         graph.names.includes('blur-y') ? targets.get(name).description.width : 0,

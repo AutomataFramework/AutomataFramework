@@ -2,8 +2,8 @@ import { baseColour, glow, type Material3D } from '../../materials/material.ts'
 import { decal3D } from './decal.ts'
 import type { BuiltMesh3D, Shot3D, DrawList3D, FadedFrame3D } from '../../index.ts'
 import { dot3D, subtract3D, type Vector3D } from '@automataframework/core'
-import { air3D, emission3D, skies3D } from '../light/atmosphere.ts'
-import { daylight3D, type VintageSettings3D } from '../settings/settings.ts'
+import { air3D, emission3D } from '../light/atmosphere.ts'
+import { type VintageSettings3D } from '../settings/settings.ts'
 import { glowRegion3D, vintageMaterial3D } from '../materials/material.ts'
 import { packScene3D } from '../materials/resources.ts'
 import { scene3D, uniforms3D, type Command3D } from '../scene/scene.ts'
@@ -46,7 +46,7 @@ export function passes3D(surfaces: Surface3D[], settings: VintageSettings3D) {
     function applyAir(command: Command3D) {
       command.nearest = settings.textureFilter === 'nearest'
       command.data.set(air, 72)
-      command.data[39] = Number(settings.atmosphere === 'dusk')
+      command.data[39] = Number((settings.atmosphere.lowSun ?? 0) > 0)
     }
     function draw(command: Command3D) {
       applyAir(command)
@@ -62,7 +62,7 @@ export function passes3D(surfaces: Surface3D[], settings: VintageSettings3D) {
       if (name?.startsWith('decal-')) {
         const image = settings.textures?.[name.slice(6)] ?? settings.textures?.[name]
         if (image) {
-          data.set(daylight3D[settings.atmosphere], 24)
+          data.set(settings.atmosphere.daylight ?? [1, 1, 1], 24)
           data[19] = opacity
           decals.push({ shader: decal3D, vertices, image, data, blend: true })
         }
@@ -73,13 +73,13 @@ export function passes3D(surfaces: Surface3D[], settings: VintageSettings3D) {
       data[38] = settings.ditherFades ? 1 - opacity : 0
       data.set([...material.colour, surfaceAlpha * alpha], 16)
       data.set([material.roughness, material.bump, emission3D(material.glow, settings.atmosphere), Number(!!image)], 20)
-      data.set(daylight3D[settings.atmosphere], 24)
-      data[27] = Number(settings.atmosphere === 'rain')
-      data.set(skies3D[settings.atmosphere].zenith, 32)
+      data.set(settings.atmosphere.daylight ?? [1, 1, 1], 24)
+      data[27] = Number(settings.atmosphere.rain > 0)
+      data.set(settings.atmosphere.sky.top, 32)
       if (glowRegion) data.set(glowRegion, 28)
       if (material.glow) {
         // Emissive panels use the bump slot for the amount of reflected daylight.
-        data[21] = settings.atmosphere === 'day' ? 0.24 : 1
+        data[21] = settings.atmosphere.emissiveReflection ?? 1
       }
       const command = { shader: scene3D, vertices, image, data, blend: material.transparent || alpha < 1 }
       if (command.blend) clear.push({ centre, command })

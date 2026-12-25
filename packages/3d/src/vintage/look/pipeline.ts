@@ -39,7 +39,7 @@ export function pipeline3D(
       passes = passes3D(meshes, settings)
     },
     resize(across, down) {
-      const { width, height } = nativeGrid3D(across, down)
+      const { width, height } = nativeGrid3D(across, down, settings.gridLines)
       if (renderer.canvas.width !== across) renderer.canvas.width = across
       if (renderer.canvas.height !== down) renderer.canvas.height = down
       targets.close()
@@ -73,8 +73,7 @@ export function pipeline3D(
         submit(command)
       }
       for (const command of solid) draw(command)
-      if (settings.atmosphere === 'rain')
-        draw(rain3D(frame.projection, shot.position3D, settings.lessMotion ? 0 : time))
+      if (settings.atmosphere.rain > 0) draw(rain3D(frame.projection, shot.position3D, settings.lessMotion ? 0 : time))
       frameTargets.drawFaded = pass.drawFaded
       hooks.postSolid(frameTargets, frame)
       pass.finish(draw)

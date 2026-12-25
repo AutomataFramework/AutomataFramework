@@ -2,6 +2,7 @@ import { fixtureStage } from '../../packages/3d/tests/lib/stage.ts'
 import { modernPipeline3D as modernLook3D } from '../../packages/3d/src/modern/look/look.ts'
 import { vintagePipeline3D as vintageLook3D } from '../../packages/3d/src/vintage/look/look.ts'
 import {
+  setMotion,
   createSimulationHost,
   hashState,
   newState,
@@ -117,9 +118,11 @@ export async function switchFrames() {
     stage.setLook3D(name)
     const colour = pixels()
     const count = opens
-    stage.setLook3D({ grade: { vignette: 0.4, grain: 1, sharpness: 0.5 } })
+    stage.setLook({
+      filters: [{ id: 'grade', name: 'grade', settings: { vignette: 0.4, grain: 1, sharpness: 0.5 }, on: true }],
+    })
     pixels()
-    stage.setLook3D({ grade: { sharpness: 0 } })
+    stage.setLook({ filters: [{ id: 'grade', name: 'grade', settings: { sharpness: 0 }, on: true }] })
     pixels()
     if (opens !== count) throw Error('A grade edit reopened the pipeline.')
     const targets = name === 'vintage' ? vintage.targets() : modern.targets()
@@ -141,25 +144,26 @@ export async function switchFrames() {
   }
   const frames = [await frame('vintage'), await frame('modern'), await frame('vintage'), await frame('modern')]
   const water = { bounds: [-2, -0.5, 2, 3] as [number, number, number, number], height: 0.25 }
-  stage.setLook3D({ mood: 'day' })
+  stage.setLook3D({ atmosphere: 'day' })
   await modern.update({ water, film: { manualEV100: 14 } })
   const day = pixels()
   const original = modern.targets()
   await modern.update({ water: { ...water, height: 0.6 } })
   const raised = pixels()
-  stage.setLook3D({ mood: 'night' })
+  stage.setLook3D({ atmosphere: 'night' })
   const night = pixels()
   await modern.update({ points: [{ position3D: { x: 1, y: 1, z: 1 }, range: 5, colour: [1, 0.5, 0.2], lumens: 1200 }] })
   const lit = pixels()
   if (original !== modern.targets()) throw Error('Live edits replaced the render targets')
-  stage.setLook3D({ mood: 'day' })
+  stage.setLook3D({ atmosphere: 'day' })
   await modern.update({ points: [], water: undefined })
   stage.quality(2)
   function motion(less: boolean) {
-    stage.setLook3D({ lessMotion: less, grade: { grain: 1, vignette: 0.2 } })
+    setMotion(less ? 1 : 0, own)
     const samples = []
     for (const name of ['modern', 'vintage']) {
       stage.look(name)
+      stage.setLook({ filters: [{ id: 'grade', name: 'grade', settings: { grain: 1, vignette: 0.2 }, on: true }] })
       if (name === 'vintage') stage.setLook3D({ hybridScreen: true })
       time = 0
       void modern.update({ film: { time, manualEV100: 14 } })

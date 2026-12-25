@@ -43,6 +43,7 @@ export function pipeline3D(options: Partial<ModernSettings3D>) {
   })
   const pipeline: FramePipeline3D & { bytes(): number; frameTime: typeof frameTime } = {
     name: 'modern',
+    activeQuality: () => active,
     frameTime,
     bytes: () => bytes(),
     open(backend, built, quality) {
@@ -53,7 +54,16 @@ export function pipeline3D(options: Partial<ModernSettings3D>) {
       const native = backend.native()
       const cpu = native.kind === 'webgl2' || !native.device.features.has('timestamp-query')
       const initial = modernTier3D(quality, native.kind === 'webgpu')
-      reset(initial, dynamicResolution3D(initial, { ...options, webgpu: native.kind === 'webgpu' }))
+      reset(
+        initial,
+        dynamicResolution3D(initial, {
+          ...options,
+          get passes() {
+            return settings.passes
+          },
+          webgpu: native.kind === 'webgpu',
+        }),
+      )
       scale = 1
       configure = (tier) => {
         dirty = false
@@ -88,7 +98,11 @@ export function pipeline3D(options: Partial<ModernSettings3D>) {
       const { canvas } = renderer
       if (canvas.width !== width) canvas.width = width
       if (canvas.height !== height) canvas.height = height
-      const factor = typeof settings.resolutionScale === 'number' ? settings.resolutionScale : scale
+      const factor = settings.gridLines
+        ? settings.gridLines / Math.min(width, height)
+        : typeof settings.resolutionScale === 'number'
+          ? settings.resolutionScale
+          : scale
       width = Math.max(1, Math.round(width * factor))
       height = Math.max(1, Math.round(height * factor))
       targets.close()

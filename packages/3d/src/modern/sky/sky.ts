@@ -1,8 +1,15 @@
 import { physicalSun } from '../../materials/light.ts'
 import { brightness, clamp, type Vector3D } from '@automataframework/core'
-export type Sun3D = { direction: Vector3D; kelvin: number; lux: number; ambient?: number }
+export type Sun3D = {
+  direction: Vector3D
+  kelvin?: number | undefined
+  colour?: string
+  linearColour?: readonly [number, number, number] | undefined
+  lux: number
+  ambient?: number | undefined
+}
 export function sunlight3D(sun: Sun3D = { direction: { x: -0.5, y: 0.8, z: 0.6 }, kelvin: 6500, lux: 100000 }) {
-  return physicalSun({ ...sun, type: 'sun', id: 'sun', direction3D: sun.direction, colour: '#ffffff' })
+  return physicalSun({ ...sun, type: 'sun', id: 'sun', direction3D: sun.direction, colour: sun.colour ?? '#ffffff' })
 }
 // Broaden the solar aureole with the reflection cone, preserving its integrated power.
 export function sky3D(sun: ReturnType<typeof sunlight3D>, x: number, y: number, z: number, roughness: number) {
@@ -16,18 +23,6 @@ export function sky3D(sun: ReturnType<typeof sunlight3D>, x: number, y: number, 
   return [0.08, 0.065, 0.052].map(
     (ground, i) => (ground + above * (zenith[i]! - ground) + horizon * 0.42) * sun.ambient + glow * sun.colour[i]!,
   )
-}
-
-function light(x: number, y: number, z: number, kelvin: number, lux: number, ambient: number): Sun3D {
-  return { direction: { x, y, z }, kelvin, lux, ambient }
-}
-// Diffuse skylight relative to the Day bake can stay bright under a veiled sun.
-export const moodSun3D = {
-  day: light(-0.65, 1, -0.25, 5900, 95000, 1),
-  dusk: light(-0.86, 0.38, -0.52, 3300, 54000, 0.45),
-  night: light(0.6, 0.72, -0.45, 14000, 6400, 0.26),
-  rain: light(-0.4, 1, 0.18, 9200, 11500, 0.46),
-  fog: light(0.18, 1, -0.2, 7900, 8400, 0.45),
 }
 
 // HDR goes through the composite shader. Low clears straight to the display target.

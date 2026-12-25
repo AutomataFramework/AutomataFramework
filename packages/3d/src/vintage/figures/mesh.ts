@@ -5,13 +5,22 @@ import { irradianceAt3D, type LightField3D } from '../../index.ts'
 import { modelColumn, lightingGLSL, lightingWGSL } from '../../figure-draw/render/shared.ts'
 import type { Vector3D } from '@automataframework/core'
 import { resultGLSL, type Shader3D, uniforms3D } from '../scene/scene.ts'
-import { daylight3D, type VintageSettings3D } from '../settings/settings.ts'
+import { type VintageSettings3D } from '../settings/settings.ts'
 
-export function probe3D(field: LightField3D | undefined, position: Vector3D, normal: Vector3D, key: string) {
+export function probe3D(
+  field: LightField3D | undefined,
+  position: Vector3D,
+  normal: Vector3D,
+  key: NonNullable<VintageSettings3D['lightKey']>,
+) {
   if (!field) return Array<number>(3).fill(0.62 + normal.y * 0.12)
-  return irradianceAt3D(field, position, normal, field.sunKeys.includes(key) ? key : field.sunKeys[0]!).map(
-    (value) => 0.31 + 0.32 * Math.sqrt(value),
-  )
+  const known = (name: string) => (field.sunKeys.includes(name) ? name : field.sunKeys[0]!)
+  return irradianceAt3D(
+    field,
+    position,
+    normal,
+    typeof key === 'string' ? known(key) : { from: known(key.from), to: known(key.to), mix: key.mix },
+  ).map((value) => 0.31 + 0.32 * Math.sqrt(value))
 }
 export function figureData3D(
   batch: Batch3D,
@@ -22,19 +31,29 @@ export function figureData3D(
 ) {
   const data = uniforms3D()
   data.set(batch.uniforms)
-  data[37] = Number(settings.bark?.(data[35]!) ?? false)
+  data[37] = Number(batch.bark ?? false)
   data[30] = Number(!!batch.geometry.cutout)
   data.set(projection)
   for (const column of [0, 4, 8, 12]) {
     const { x, y, z } = modelColumn(projection, batch.uniforms, column)
     data.set([x, y, z, Number(column === 12)], 80 + column)
   }
-  data.set([...daylight3D[settings.atmosphere], opacity], 40)
+  data.set([...(settings.atmosphere.daylight ?? [1, 1, 1]), opacity], 40)
   // Sample the SH lobe on each side of the three axes once per draw.
   for (let index = 0; index < 6; index++) {
     const sign = index % 2 ? -1 : 1
     const normal = { x: index < 2 ? sign : 0, y: index >= 2 && index < 4 ? sign : 0, z: index >= 4 ? sign : 0 }
-    data.set(probe3D(settings.lightField, root, normal, settings.sun?.sunKey ?? settings.atmosphere), 44 + index * 4)
+    data.set(
+      probe3D(
+        settings.lightField,
+        root,
+        normal,
+        typeof settings.lightKey === 'object'
+          ? settings.lightKey
+          : (settings.sun?.sunKey ?? settings.lightKey ?? settings.atmosphere.lightKey ?? ''),
+      ),
+      44 + index * 4,
+    )
   }
   return data
 }

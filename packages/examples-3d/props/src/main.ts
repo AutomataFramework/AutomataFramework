@@ -128,7 +128,6 @@ async function start() {
             lightField,
             contactPools,
             modelTextures,
-            film: { exterior: true },
           }),
           studio.plainLook3D(),
         ],

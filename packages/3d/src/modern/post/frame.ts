@@ -13,7 +13,7 @@ export function cameraFrame3D(settings: FrameEffects3D, hdr: boolean, width: num
       film.manualEV100 !== undefined
         ? 2 ** (referenceEV3D - film.manualEV100)
         : film.lighting
-          ? areaExposure3D(eye, film.exterior ? film.lighting.outdoorLux : film.lighting.lux, lightAreas)
+          ? areaExposure3D(eye, film.lighting.lux, lightAreas)
           : hdr
             ? 1
             : areaExposure3D(eye, sun?.lux ?? 100000, lightAreas)

@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "id": "dramatic",
+  "uid": "uid://0ohnppo2pe32b",
+  "kind": "look3D",
+  "preset": "modern",
+  "lighting": "physical",
+  "atmosphere": "day",
+  "textures": "source",
+  "textureFilter": "bilinear",
+  "edges": false,
+  "toneMap": "ACES",
+  "filters": [
+    {
+      "id": "grade",
+      "name": "grade",
+      "settings": {
+        "contrast": 0.36,
+        "highlights": -0.2,
+        "shadows": -0.28
+      },
+      "on": true
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "format": 1,
+  "id": "vintage",
+  "uid": "uid://2334hsg635euk",
+  "kind": "look3D",
+  "preset": "vintage",
+  "lighting": "retro",
+  "atmosphere": "vintage-day",
+  "textures": "source",
+  "textureFilter": "bilinear",
+  "edges": false,
+  "toneMap": "none",
+  "filters": [
+    {
+      "id": "grade",
+      "name": "grade",
+      "settings": {
+        "sharpness": 0
+      },
+      "on": true
+    }
+  ],
+  "passes": {
+    "medium": {
+      "bloom": 0
+    },
+    "high": {
+      "bloom": 0
+    },
+    "ultra": {
+      "bloom": 0
+    }
+  },
+  "gridLines": 360
+}

@@ -107,7 +107,10 @@ for (const backend of ['webgl2', 'webgpu']) {
           light: light / owner.length,
           warmth: warmth / owner.length,
           floor: floor / count,
-          mood: stage.look3D().mood,
+          mood: stage
+            .look3D()
+            .atmosphere.replace(/^vintage-/, '')
+            .replace('-outdoors', ''),
         }
       })
     }

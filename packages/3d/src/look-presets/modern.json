@@ -1,0 +1,21 @@
+{
+  "format": 1,
+  "id": "modern",
+  "uid": "uid://7qph6usclqo5l",
+  "kind": "look3D",
+  "preset": "modern",
+  "lighting": "physical",
+  "atmosphere": "day",
+  "textures": "source",
+  "textureFilter": "bilinear",
+  "edges": false,
+  "toneMap": "ACES",
+  "filters": [
+    {
+      "id": "grade",
+      "name": "grade",
+      "settings": {},
+      "on": true
+    }
+  ]
+}

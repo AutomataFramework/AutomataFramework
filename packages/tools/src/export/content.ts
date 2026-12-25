@@ -64,7 +64,9 @@ export const content = {
           return firstLines
         }
       const known = framework[kind]
-      return known ? z.toJSONSchema(schemaOf(known), { io: 'input', unrepresentable: 'any' }) : firstLines
+      return known
+        ? JSON.parse(JSON.stringify(z.toJSONSchema(schemaOf(known), { io: 'input', unrepresentable: 'any' })))
+        : firstLines
     }
     const files = manifest.content.map((entry) => ({
       id: entry.id,

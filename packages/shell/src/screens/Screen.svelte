@@ -167,6 +167,9 @@
         host.set('graphics', level ? qualityName(level) : 0)
       }}
     />
+    {#each host.lowered?.() ?? [] as entry}
+      <small>{entry.setting} &middot; {entry.reason}</small>
+    {/each}
   {:else if item.type === 'steps'}
     <Steps
       label={item.label}

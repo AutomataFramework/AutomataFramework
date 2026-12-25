@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### A-24b · Change each 3D pass independently
+
+- Implement `fit(gpu, passes)` on custom looks. Read device adjustments, lighting fallbacks and omitted nodes with `render.lowered()`. The original settings remain available from `look()`.
+- Inspect unread settings and missing inputs in the trace. The checker prints notes for authored cells.
+- Use `qualityPresets3D` for drawing settings. `modernTiers3D` contains only budgets. Remove the unused `effectQuality3D` table.
+
+<!-- Public API: 6fe672692355ca1e1afc24f84e639a17372594b79eadb0a7992ca4bf7ee682ca -->
+
 ### A-24d · Move 3D rendering onto three
 
 - Supply a `LookDefinition3D` with a starting look, render nodes and a material binding. Add passes with `module3D({ nodes })`. The former GPU and frame pipeline interfaces have been removed.

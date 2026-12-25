@@ -17,7 +17,7 @@ Make a `LookSettings3D` value with `lookSettings3D` or give the stage a preset n
 ```ts
 import { module3D, render3D } from '@automataframework/3d'
 import { vintageLook3D } from '@automataframework/3d/vintage'
-import { modernLook3D, modernTiers3D } from '@automataframework/3d/modern'
+import { modernLook3D } from '@automataframework/3d/modern'
 import { motionLevel } from '@automataframework/core'
 
 const vintage = vintageLook3D({ lightField, textures: source, palette })
@@ -29,8 +29,12 @@ const stage = renderer.shared(render3D)
 stage.setLook3D({ mood: 'dusk', textures: 'palette' })
 stage.setLook3D('modern')
 stage.quality(1)
-stage.limitPixelRatio(modernTiers3D.low.pixelRatio)
+stage.limitPixelRatio(1.5)
+const adjustments = stage.lowered()
 ```
+
+Read `modernTiers3D` for budgets. Change individual cells in `stage.look().passes` on a copy and pass it to
+`stage.setLook({ passes })`. Each adjustment names the pass, original value, applied value and reason.
 
 Set `look3D` to `"vintage"`, `"modern"` or an object such as `{ "preset": "modern", "mood": "night" }`
 in the game manifest. Add `modules` to the game definition.

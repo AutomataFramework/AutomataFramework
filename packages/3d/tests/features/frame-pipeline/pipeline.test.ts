@@ -1,3 +1,6 @@
+import { modernLook3D } from '../../../src/modern.ts'
+import { qualityPresets3D } from '../../../src/appearance/passes.ts'
+import type { RenderOwner } from '@automataframework/core/render'
 import { test, expect } from 'bun:test'
 import { plainLook3D } from '../../../src/look-definition/definition.ts'
 import { selectLook3D } from '../../../src/stage/pipeline.ts'
@@ -74,4 +77,41 @@ test('Plain uploads built meshes once, refreshes opacity and releases every buff
   built.close()
   expect(releases).toBe(2)
   expect(backend.bytes()).toBe(0)
+})
+
+test('WebGL2 fits every changed program line to A4 and preserves the three sizes', () => {
+  const modern = modernLook3D()
+  const gpu = { api: 'webgl2' } as RenderOwner['gpu']
+  const selection = selectLook3D([modern], new Map(), 'modern', undefined, gpu)
+  expect(selection.qualities()).toEqual(['low'])
+  expect(selection.lowered()).toContainEqual({
+    pass: 'shadowReach',
+    from: 8,
+    to: 16,
+    reason: expect.stringContaining('A4'),
+  })
+  expect(selection.lowered()).toContainEqual({
+    pass: 'clusteredLights',
+    from: true,
+    to: false,
+    reason: expect.stringContaining('A4'),
+  })
+  for (const preset of Object.values(qualityPresets3D)) {
+    const sizes = { pixelRatio: 1.7, resolutionScale: 0.8, minimumScale: 0.55 }
+    const file = { ...preset, ...sizes }
+    const fit = modern.fit(gpu, file)
+    expect(fit.passes).toEqual({ ...qualityPresets3D.low, ...sizes })
+    const changes = Object.entries(qualityPresets3D.low).filter(
+      ([key, to]) => !Object.hasOwn(sizes, key) && file[key as keyof typeof file] !== to,
+    )
+    expect(fit.lowered).toEqual(
+      changes.map(([pass, to]) => ({
+        pass,
+        from: file[pass as keyof typeof file],
+        to,
+        reason: expect.stringContaining('A4'),
+      })),
+    )
+    expect(modern.fit({ ...gpu, api: 'webgpu' }, file)).toEqual({ passes: file, lowered: [] })
+  }
 })

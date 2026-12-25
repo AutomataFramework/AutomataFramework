@@ -173,6 +173,7 @@ export type ProgramManager = {
 
 declare module '../../pipelines/shader.ts' {
   interface RenderTypes {
+    gpu: GpuInfo
     owner: RenderOwner
     texture: GpuTexture
     renderTexture: RenderTexture

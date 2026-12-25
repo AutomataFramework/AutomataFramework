@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { readEffects3D, effectQuality3D } from '../../../src/scene.ts'
+import { readEffects3D } from '../../../src/scene.ts'
 import { effects } from '../../fixtures/effects/effects.ts'
 import json from '../../fixtures/effects/effects.json' with { type: 'json' }
 
@@ -60,11 +60,4 @@ test('merge by block and report both files for a repeated name', () => {
   expect(() =>
     readEffects3D({ 'effects.json': effects, 'effects-roof.json': { ...roof, particles: { sparks: {} } } }),
   ).toThrow('Two effects files define the particle effect "sparks": effects.json and effects-roof.json. Rename one.')
-})
-test('quality scales particle and lamp limits and switches off shine and grain on low', () => {
-  expect(Object.values(effectQuality3D)).toEqual([
-    { share: 0.25, particles: 64, lamps: 1, shine: false, grain: false },
-    { share: 0.5, particles: 128, lamps: 2, shine: true, grain: true },
-    { share: 1, particles: 256, lamps: 4, shine: true, grain: true },
-  ])
 })

@@ -45,6 +45,7 @@
   "figure-draw/render",
   "stage/pipelines",
   "render-graph/geometry",
+  "render-graph/order",
   "render-graph",
   "render-graph/modern",
   "material-draw",

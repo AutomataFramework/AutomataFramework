@@ -14,15 +14,51 @@ export function selectLook3D(
   states: Map<LookDefinition3D, LookState>,
   initial: string | LookSettings3D | undefined,
   files?: Appearance3D,
+  gpu?: Parameters<LookDefinition3D['fit']>[0],
+  supplied = looks,
 ) {
+  const candidates = supplied.length ? supplied : looks
   let selected = looks[0]!
   let settings = selected.start
   let configured = false
   let weather: { id: string; strength: number } | undefined
   let level: QualityLevel = 'medium',
     lessMotion = false
+  const warned = new Set<string>()
+  function fit(quality: QualityLevel) {
+    const passes = settings.passes[quality]
+    return gpu ? selected.fit(gpu, passes) : { passes, lowered: [] }
+  }
+  let fitted: ReturnType<typeof fit>
+  function lowered() {
+    if (settings.lighting === selected.lighting) return fitted.lowered
+    const from = settings.lighting
+    const suggestion =
+      from === 'physical' ? ' Add modernLook3D() to looks.' : from === 'retro' ? ' Add vintageLook3D() to looks.' : ''
+    const reason = 'No look of this game draws the ' + from + ' light.' + suggestion
+    return [{ pass: 'lighting', from, to: selected.lighting, reason }, ...fitted.lowered]
+  }
   function configure() {
-    states.get(selected)?.configure?.(adaptLook3D(settings, level, lessMotion, files, weather))
+    fitted = fit(level)
+    if (
+      settings.lighting !== selected.lighting &&
+      (import.meta as { env?: { DEV?: boolean } }).env?.DEV &&
+      !warned.has(settings.lighting)
+    ) {
+      warned.add(settings.lighting)
+      console.warn(lowered()[0]!.reason)
+    }
+    states
+      .get(selected)
+      ?.configure?.(
+        adaptLook3D(
+          { ...settings, lighting: selected.lighting, passes: { ...settings.passes, [level]: fitted.passes } },
+          level,
+          lessMotion,
+          files,
+          weather,
+        ),
+      )
   }
   function setLook3D(change: string | LookChanges3D) {
     let next = selected
@@ -50,7 +86,8 @@ export function selectLook3D(
       value = lookSettings3D(settings, change)
       configured = true
     }
-    if (value.lighting !== next.lighting) next = looks.find((item) => item.lighting === value.lighting) ?? looks[0]!
+    if (value.lighting !== next.lighting)
+      next = candidates.find((item) => item.lighting === value.lighting) ?? candidates[0]!
     if (value.atmosphere !== settings.atmosphere) weather = undefined
     settings = value
     selected = next
@@ -58,6 +95,9 @@ export function selectLook3D(
   }
   setLook3D(initial ?? selected.name)
   return {
+    lowered,
+    passes: () => fitted.passes,
+    qualities: () => (Object.keys(settings.passes) as QualityLevel[]).filter((quality) => !fit(quality).lowered.length),
     current: () => selected.name,
     selected: () => selected,
     state: () => states.get(selected),

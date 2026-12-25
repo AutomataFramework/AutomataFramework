@@ -234,6 +234,7 @@ export type Host = {
   turn: ReturnType<typeof import('../turns/turn.ts').watchTurn>
   /** "Turn your phone sideways": showing or not, and the player's "Play upright anyway". */
   sideways: { asking: ReadableAtom<boolean>; playUpright(): void }
+  lowered?: import('@automataframework/core').LookPort['lowered']
   qualities?: readonly QualityLevel[] | undefined
   /** The screen has more than one pixel per point, so the Graphics levels draw differently and its row shows. */
   sharpScreen: boolean

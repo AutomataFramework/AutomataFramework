@@ -1,6 +1,6 @@
 import { ticksPerSecond } from '@automataframework/core'
 import type { ModernTier3D } from '../frame/graph.ts'
-import { modernTiers3D } from './table.ts'
+import { qualityPresets3D } from '../../appearance/passes.ts'
 export function dynamicResolution3D(
   initial: ModernTier3D,
   options: {
@@ -26,7 +26,7 @@ export function dynamicResolution3D(
     }
   }
   return (milliseconds: number) => {
-    const minimum = options.passes?.[tier].minimumScale ?? modernTiers3D[tier].minimumScale
+    const minimum = options.passes?.[tier].minimumScale ?? qualityPresets3D[tier].minimumScale
     late = milliseconds > 1000 / ticksPerSecond ? late + 1 : 0
     clear = milliseconds < 14 ? clear + 1 : 0
     headroom = milliseconds <= 2000 / 3 / ticksPerSecond && scale === 1 ? headroom + 1 : 0
@@ -47,7 +47,7 @@ export function dynamicResolution3D(
       clear = 0
     }
     if (tier === 'high' && options.webgpu && options.touch === false && options.ultra && headroom >= 120) tier = 'ultra'
-    return { tier, scale, vintage, pixelRatio: modernTiers3D[tier].pixelRatio }
+    return { tier, scale, vintage }
   }
 }
 export function resolutionFeedback3D(
@@ -70,7 +70,6 @@ export function resolutionFeedback3D(
         tier: active,
         scale: options.resolutionScale,
         vintage: false,
-        pixelRatio: modernTiers3D[active].pixelRatio,
       }
     const next = resolution(milliseconds)
     if (next.vintage) {

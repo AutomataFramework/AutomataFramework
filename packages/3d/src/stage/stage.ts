@@ -49,6 +49,7 @@ export type Stage3D = Omit<Stage, 'view'> & {
   look(name?: string): LookSettings3D
   setWeather(id: string, strength?: number): void
   setLook(change: string | LookChanges3D): void
+  lowered(): readonly import('../look-definition/definition.ts').LoweredPass3D[]
   trace3D(): readonly NodeTrace3D[]
   readScreen3D(): Promise<Uint8Array>
   readTargets(): Promise<Targets3D>
@@ -133,9 +134,8 @@ export async function openSurface3D(
     releaseView()
     throw error
   }
-  const pipelines = selectLook3D(available, states, requested || selected || 'automata', appearance)
+  const pipelines = selectLook3D(available, states, requested || selected || 'automata', appearance, owner.gpu, looks)
   let ultra = false
-
   const activeLevel = (): QualityLevel =>
     ultra ? 'ultra' : drawing.quality === 1 ? 'low' : drawing.quality === 2 ? 'medium' : 'high'
   let prior = ''
@@ -204,7 +204,12 @@ export async function openSurface3D(
   const rendererName = () => owner.gpu.api
   let start = 0
   let released = false
+  const lowered = () => [
+    ...pipelines.lowered(),
+    ...graph.trace().flatMap(({ node, reason }) => (reason ? [{ pass: node, from: true, to: false, reason }] : [])),
+  ]
   Object.assign(stage, {
+    lowered,
     canvas,
     fit,
     rendererName,
@@ -217,7 +222,8 @@ export async function openSurface3D(
       choose: (name) => {
         if (name !== pipelines.current()) stage.look(name)
       },
-      qualities: () => ['low', 'medium', 'high'],
+      qualities: pipelines.qualities,
+      lowered: () => lowered().map((entry) => Object.assign({ setting: entry.pass }, entry)),
       setQuality: (level) => {
         stage.quality(level === 'low' ? 1 : level === 'medium' ? 2 : 3)
         if (level === 'ultra')
@@ -242,6 +248,7 @@ export async function openSurface3D(
       const wasGrid = pipelines.current() === 'automata'
       const before = pipelines.look3D()
       pipelines.setLook3D(change)
+      sync()
       const after = pipelines.look3D()
       if (
         wasGrid !== (pipelines.current() === 'automata') ||
@@ -264,7 +271,6 @@ export async function openSurface3D(
     quality(level) {
       refreshLevel(() => {
         ultra = false
-
         drawing.quality = level
       })
     },

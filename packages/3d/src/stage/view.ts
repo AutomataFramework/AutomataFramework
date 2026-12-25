@@ -1,3 +1,5 @@
+import { qualityPresets3D } from '../appearance/passes.ts'
+import { passNotes3D } from '../look/notes.ts'
 import { nativeColour, readPhysical } from '../render-graph/read.ts'
 import { afterSolid } from '../render-graph/scene.ts'
 import { fadedObjects } from '../render-graph/fade.ts'
@@ -57,7 +59,7 @@ export function graphView(owner: RenderOwner, extra: readonly RenderNode3D[], no
     const look = selection.selected()
     const state = selection.state()
     const settings = selection.look3D()
-    const passes = settings.passes[level]
+    const passes = selection.passes()
     const grid = look.lighting === 'plain' ? 0 : settings.gridLines
     const scale = grid
       ? grid / Math.min(across, down)
@@ -74,7 +76,7 @@ export function graphView(owner: RenderOwner, extra: readonly RenderNode3D[], no
     releaseScene = state?.releaseScene
     renderer.setSize(across, down, false)
     targets.resize(width, height)
-    const nodes = look.nodes(owner, settings, passes)
+    const nodes = look.nodes(owner, { ...settings, lighting: look.lighting }, passes)
     graph = buildGraph(owner, nodes, extra, now)
     material = new NodeMaterial()
     material.fragmentNode = texture(targets.get('screen').texture)
@@ -112,7 +114,30 @@ export function graphView(owner: RenderOwner, extra: readonly RenderNode3D[], no
     shutdown: () => graph?.shutdown(),
     read,
     readScreen,
-    trace: () => graph?.trace() ?? [],
+    trace: () => {
+      const traces = graph?.trace() ?? []
+      if (!traces.length) return traces
+      const { unread, omitted } = passNotes3D(
+        { ...selection.look3D(), lighting: selection.selected().lighting },
+        selection.passes(),
+        qualityPresets3D[level],
+      )
+      const rows = [...traces]
+      rows[0] = { ...rows[0]!, unread }
+      for (const { node, input } of Object.values(omitted))
+        if (!rows.some((row) => row.node === node))
+          rows.push({
+            node,
+            skipped: true,
+            reason: 'Missing input "' + input + '".',
+            draws: 0,
+            passes: 0,
+            triangles: 0,
+            cpuMilliseconds: 0,
+            gpuMilliseconds: undefined,
+          })
+      return rows
+    },
     sync(looks: ReturnType<typeof selectLook3D>, quality: QualityLevel) {
       selection = looks
       level = quality

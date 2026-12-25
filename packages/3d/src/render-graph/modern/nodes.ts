@@ -48,12 +48,7 @@ export function modernNodes(
   shadowScale = 1,
 ) {
   const extra = settings.ambientOcclusion !== 'off' || settings.antiAliasing === 'temporal'
-  const nodes = lightingNodes(
-    owner,
-    { ...settings, extra, specularOcclusion: settings.specularOcclusion && settings.ambientOcclusion !== 'off' },
-    view,
-    shadowScale,
-  )
+  const nodes = lightingNodes(owner, { ...settings, extra }, view, shadowScale)
   const { targets } = owner
   const { bloom, hdr } = settings
   const format = hdr ? 'rgba16float' : 'rgba8unorm'
@@ -104,6 +99,9 @@ function ambientLight(add: Steps['add'], film: View['film'], ambientOcclusion: P
   )
 }
 
+export function waterChoice(settings: PassSettings3D) {
+  return { features: settings.caustics ? ['CAUSTICS'] : [], parameters: { waves: settings.waves } }
+}
 function resolveImage({ add, nodes, settings, view }: Omit<Steps, 'owner'>) {
   const { film, lights } = view
   const { ambientOcclusion, antiAliasing } = settings
@@ -125,8 +123,8 @@ function resolveImage({ add, nodes, settings, view }: Omit<Steps, 'owner'>) {
       name: 'clear-and-water',
       source: modernWater,
       output: 'water',
-      inputs: { image, film, lights, depth: 'depth', shadows: 'shadows' },
-      choice: { features: settings.caustics ? ['CAUSTICS'] : [], parameters: { waves: settings.waves } },
+      inputs: { image, film, lights: view.uniform ?? lights, depth: 'depth', shadows: 'shadows' },
+      choice: waterChoice(settings),
     })
     const shade = water.build
     const copy = image

@@ -80,6 +80,7 @@ export function physicalNodes(
     {
       film,
       lights: lighting.data,
+      uniform: lighting.uniform,
       shadowViews,
       surfaces,
       transparent,
@@ -153,7 +154,7 @@ export function physicalNodes(
       mesh.renderOrder = transparent.children.length
       const bindings: Record<string, import('@automataframework/core/render').InputValue> = {
         ...inputs,
-        lights: lighting.data,
+        lights: lighting.uniform,
         film,
         shadows: owner.targets.get('shadows'),
         ...(passes.clusteredLights && { grid: owner.targets.get('grid') }),

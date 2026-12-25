@@ -21,9 +21,9 @@ export function lights3D(passes: PassSettings3D, settings: Partial<ModernSetting
   const sun = sunlight3D(previous)
   const slots: NonNullable<ModernSettings3D['points']> = []
   const splits = Array.from({ length: caps.cascades }, (_, i) => passes.shadowReach * 2 ** i)
-  const data = new Float32Array((21 + contactVectors + 2 * 256) * 4)
-  // The shader indexes contacts after the configured light slots, even when fewer lamps are visible.
-  const withContacts = data.subarray(0, (21 + 2 * passes.lights + contactVectors) * 4)
+  // TSL declares a fixed uniform array. Only the active prefix goes into cluster storage.
+  const uniform = new Float32Array((21 + 2 * 256 + contactVectors) * 4)
+  const data = uniform.subarray(0, (21 + 2 * passes.lights + contactVectors) * 4)
   function writeSun() {
     data.set([sun.x, sun.y, sun.z, 0, ...sun.colour.map((c) => c * sun.power)])
     data[83] = sun.ambient
@@ -57,7 +57,7 @@ export function lights3D(passes: PassSettings3D, settings: Partial<ModernSetting
       uploadSky?.(sun)
     }
     const points = bindPoints()
-    packContacts(withContacts, settings.contactPools)
+    packContacts(data, settings.contactPools)
     data.set([eye.x, eye.y, eye.z], 80)
     for (let i = 0; i < data[3]!; i++) {
       const point = points[i]!
@@ -73,5 +73,5 @@ export function lights3D(passes: PassSettings3D, settings: Partial<ModernSetting
       return matrix
     })
   }
-  return { sun, data, slots, caps, update, splits }
+  return { sun, uniform, data, slots, caps, update, splits }
 }

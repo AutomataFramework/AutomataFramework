@@ -4,11 +4,13 @@ export function irradianceVolume3D(source: Uint8Array | LightField3D, count: 4 |
   const full = source instanceof Uint8Array ? readLightField3D(source) : source
   const field = full.indirectCoefficients ? { ...full, coefficients: full.indirectCoefficients } : full
   if (count === 9) return field
-  const coefficients = field.coefficients.slice()
-  for (let i = 0; i < coefficients.length; i += 27) coefficients.fill(0, i + 12, i + 27)
+  const coefficients = new Float32Array((field.coefficients.length / 27) * 12)
+  for (let i = 0; i < coefficients.length; i += 12)
+    coefficients.set(field.coefficients.subarray((i / 12) * 27, (i / 12) * 27 + 12), i)
   return { ...field, coefficients, ...(field.indirectCoefficients && { indirectCoefficients: coefficients }) }
 }
 export function probeBinding3D(field?: LightField3D) {
+  const count = field && field.coefficients.length === field.positions3D.length * field.sunKeys.length * 12 ? 4 : 9
   return (root: Vector3D, data: Float32Array) => {
     const slots = [11, 12, 13, 14, 15, 16, 18, 19, 7]
     for (const slot of slots) data.fill(0, slot * 4, slot * 4 + 3)
@@ -24,8 +26,8 @@ export function probeBinding3D(field?: LightField3D) {
     const sum = weights.reduce((a, b) => a + b, 0)
     const key = Math.max(0, field.sunKeys.indexOf('day'))
     for (const [i, { index }] of nearest.entries()) {
-      const start = (index * field.sunKeys.length + key) * 27
-      for (const [coefficient, slot] of slots.entries())
+      const start = (index * field.sunKeys.length + key) * count * 3
+      for (const [coefficient, slot] of slots.slice(0, count).entries())
         for (let channel = 0; channel < 3; channel++) {
           const address = slot * 4 + channel
           data[address] = data[address]! + (field.coefficients[start + coefficient * 3 + channel]! * weights[i]!) / sum

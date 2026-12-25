@@ -1,3 +1,4 @@
+import { readerFor } from '../check-models/read-model.ts'
 import { fileProblems } from '../check-content/packages/extensions.ts'
 import { join } from 'node:path'
 import { fail, ok } from '../lib/result.ts'
@@ -58,6 +59,12 @@ export const check = {
     const form = gated.manifest ? formProblems(io.cwd, gated.kinds) : []
     const checked = gated.checked
     const files = checked ? contentFiles(io.cwd, checked) : []
+    const looks = files.filter((file) => file.kind === 'look3D')
+    if (looks.length) {
+      const reader = await readerFor(io.cwd)
+      for (const file of looks)
+        for (const note of reader?.lookNotes3D?.(file.value) ?? []) io.say('Note: ' + file.path + ' ' + note)
+    }
     const manifestText = gated.manifest ? readFileSync(join(io.cwd, 'public/automata.json'), 'utf8') : ''
     const words = playerWords(io.env)
     const problems = [

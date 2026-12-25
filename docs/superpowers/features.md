@@ -164,7 +164,11 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Fail the lint on a mistake in a TSL module | `tests/scripts/lint-shaders.test.ts` | "mistake + ' fails the lint'" |
 | Keep a 360-line view at every short side, overlay passes, fill a pane and inspect node timings | `packages/3d/tests/features/render-graph/graph.spec.ts` | "A-23 exact grids, shared attachments, pane, validation and trace" |
 | Keep live mesh and splat render objects and GPU bytes flat through 200 frames of each look | `packages/examples-3d/world/tests/sustained.spec.ts` | "sustained live figures on" |
-| Walk the harbour and change figure views through five look switches at Low on five layouts and Medium on a portrait tablet | `packages/examples-3d/world/tests/sustained.spec.ts` | "sustained play" |
+| Pan past a doorway and compare its moving and settled shadows at the same pose | `packages/3d/tests/journeys/moving-camera.spec.ts` | "Modern High keeps occlusion on the doorway from frame zero through a pan" |
+| Check full-resolution doorway occlusion on WebGPU through the same pan | `packages/3d/tests/journeys/moving-camera.spec.ts` | "Modern Ultra keeps occlusion on the doorway from frame zero through a pan" |
+| Walk from Bay to Hall and compare 12 moving and settled camera angles at each stop | `packages/3d/tests/journeys/moving-camera.spec.ts` | "Modern walkthrough compares moving and settled views through a full turn at Bay and Hall" |
+| Track the same brickwork from market to pier | `packages/3d/tests/journeys/moving-camera.spec.ts` | "Vintage keeps the market wall in shadow while walking to the pier" |
+| Walk the harbour and change figure views through five look switches at Low on six layouts and Medium on a portrait tablet | `packages/examples-3d/world/tests/sustained.spec.ts` | "sustained play" |
 | Match the recorded pass order and vary individual effect settings | `packages/3d/tests/features/render-graph/graph.spec.ts` | "A-23 executes the recorded Modern passes on every tier" |
 | Compare ambient occlusion, blurs, temporal smoothing and bloom across backends | `packages/3d/tests/features/render-graph/graph.spec.ts` | "A-23 candidate pictures agree on WebGPU and WebGL2" |
 | Draw mixed lighting and pass settings, report missing inputs and retain the requested light | `packages/3d/tests/features/render-graph/graph.spec.ts` | "module3D keeps custom nodes across view rebuilds and shuts them down between runs" |
@@ -176,6 +180,7 @@ For tests that assemble a title at runtime, the table shows the title expression
 | Check [blue clay](../examples/blue-clay.json) and compare stock surfaces in both looks | `tests/material-kinds.test.ts` | "all 22 materials pack the same vertices and uniforms for both looks and every wear level" |
 | Repair colour previews and locate an unregistered shader | `packages/tools/tests/features/check/materials.test.ts` | "check repairs swatches once and refuses ambiguous suns and unknown shaders" |
 | Draw lit, unlit and raw meshes and figures with each look | `packages/3d/tests/features/shading/shading.spec.ts` | "A-24e shading on boxes, skinned meshes and splats on" |
+| Keep unlit pixels unchanged beside a shadowed floor and wall | `packages/3d/tests/features/shading/shading.spec.ts` | "Modern High and Ultra preserve unlit colour beside an occluded corner on webgpu" |
 | Draw a sphere with both looks and [ink](../examples/ink.json), then recover from a failed shader | `packages/3d/tests/features/materials/material.spec.ts` | "A-24 lit sphere, studio shader and mapped fallback" |
 | Compare light lists for 32 lamps | `packages/3d/tests/features/materials/material.spec.ts` | "A-24 compares the light-clusters candidate with the framework on WebGPU" |
 

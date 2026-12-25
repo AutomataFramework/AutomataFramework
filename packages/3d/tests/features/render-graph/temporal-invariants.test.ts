@@ -1,0 +1,182 @@
+import { expect, test } from 'bun:test'
+import { programGeometry, shaderInput, type RenderOwner, type ShaderNode } from '@automataframework/core/render'
+import { texture } from 'three/tsl'
+import {
+  NodeMaterial,
+  PerspectiveCamera,
+  Mesh,
+  ArrayElementNode,
+  ConditionalNode,
+  ConstNode,
+  OperatorNode,
+  SplitNode,
+  TextureNode,
+  UniformArrayNode,
+  Scene,
+  Texture,
+  WebGPURenderer,
+  WGSLNodeBuilder,
+} from 'three/webgpu'
+import { qualityPresets3D } from '../../../src/appearance/passes.ts'
+import { modernNodes } from '../../../src/render-graph/modern/nodes.ts'
+import type { NodeContext3D } from '../../../src/render-graph/types.ts'
+import { filmInput } from '../../../src/shaders/modern/frame/frame.ts'
+import { modernScene } from '../../../src/shaders/modern/forward/scene.ts'
+import { modernCopy, modernTemporal } from '../../../src/shaders/modern/screen/resolve.ts'
+
+// Build deferred TSL functions offline. The renderer has no device or shared bind groups.
+function fragment(colour: ShaderNode) {
+  const renderer = new WebGPURenderer({ canvas: { width: 320, height: 180 } as HTMLCanvasElement })
+  Object.assign(renderer, { _bindings: undefined })
+  Object.assign(renderer.backend, { renderer })
+  const material = new NodeMaterial()
+  material.fragmentNode = colour
+  const builder = new WGSLNodeBuilder(new Mesh(programGeometry('mesh'), material), renderer)
+  builder.scene = new Scene()
+  builder.camera = new PerspectiveCamera()
+  const program = builder as unknown as { build(): void; nodes: Set<ShaderNode> }
+  program.build()
+  return [...program.nodes]
+}
+
+function reads(expression: ShaderNode, target: string) {
+  let found = false
+  expression.traverse((node) => {
+    if (node instanceof TextureNode && node.value.name === target) found = true
+  })
+  return found
+}
+
+function historyFlag(node: ShaderNode) {
+  if (!(node instanceof SplitNode) || node.components !== 'y') return false
+  const row = node.node
+  return (
+    row instanceof ArrayElementNode &&
+    row.indexNode instanceof ConstNode &&
+    row.indexNode.value === 6 &&
+    row.node instanceof UniformArrayNode &&
+    row.node.array?.length === filmInput.length
+  )
+}
+
+// A check under OR would still let a frame-zero sample through. Only follow required conditions.
+function requiresPositive(condition: ShaderNode, matches: (node: ShaderNode) => boolean): boolean {
+  if (!(condition instanceof OperatorNode)) return false
+  const { op, aNode, bNode } = condition
+  if (op === '&&') return requiresPositive(aNode, matches) || requiresPositive(bNode, matches)
+  return (op === '>' || op === '!=') && bNode instanceof ConstNode && bNode.value === 0 && matches(aNode)
+}
+
+function expectGatedHistory(nodes: ShaderNode[], target: string) {
+  expect(
+    nodes.some(
+      (node) =>
+        node instanceof ConditionalNode &&
+        requiresPositive(node.condNode, historyFlag) &&
+        reads(node.ifNode, target) &&
+        node.elseNode &&
+        !reads(node.elseNode, target),
+    ),
+    target,
+  ).toBe(true)
+}
+
+const read = (name: string) => texture(Object.assign(new Texture(), { name }))
+
+const litPixel = (node: ShaderNode) =>
+  node instanceof SplitNode &&
+  node.components === 'w' &&
+  node.node instanceof TextureNode &&
+  !node.node.sampler &&
+  node.node.value.name === 'normal'
+
+function graph(tier: keyof typeof qualityPresets3D) {
+  const settings = qualityPresets3D[tier]
+  const targets = new Map<string, { scale?: number; history?: boolean }>()
+  const owner = {
+    gpu: { api: 'webgpu', limits: { maxTextureSize: 16384 } },
+    globalUniforms: {},
+    buffer: () => ({ destroy() {} }),
+    targets: { add: targets.set.bind(targets), get: () => ({ description: { width: 320, height: 180 } }) },
+  } as unknown as RenderOwner
+  const nodes = modernNodes(owner, settings, {
+    lights: new Float32Array(16),
+    film: new Float32Array(64),
+    surfaces: [],
+    shadowViews: Array.from({ length: settings.shadowCascades }, () => new Float32Array(16)),
+  })
+  const context: NodeContext3D = {
+    owner,
+    read,
+    previous(name) {
+      expect(targets.get(name)?.history, name).toBe(true)
+      return read('previous_' + name)
+    },
+    scene: () => ({}),
+    compute: () => {},
+  }
+  return { nodes, targets, context }
+}
+
+for (const tier of ['high', 'ultra'] as const)
+  test(tier + ' copies current occlusion only onto lit full-resolution pixels, including frame zero', () => {
+    const { nodes, targets, context } = graph(tier)
+    const copy = nodes.find((node) => node.name === 'colour-copy')!
+    expect(copy.reads).toContain('normal')
+    expect(copy.reads).toContain('occlusion')
+    expect(copy.reads).not.toContain('velocity')
+    expect(targets.has('normal')).toBe(true)
+    expect(targets.get('normal')).not.toHaveProperty('size')
+    expect(targets.get('normal')!.scale ?? 1).toBe(1)
+    expect(targets.get('occlusion')?.scale).toBe(tier === 'high' ? 0.5 : 1)
+    const inputs = modernCopy.inputs.filter((input) => input.feature === 'OCCLUSION' && input.type === 'texture')
+    expect(inputs.map((input) => input.name)).toEqual(expect.arrayContaining(['normal', 'occlusion']))
+    expect(modernCopy.inputs.map((input) => input.name)).not.toContain('velocity')
+    const compiled = fragment(copy.build(context).copy!)
+    expect(compiled.some(historyFlag)).toBe(false)
+    expect(
+      compiled.some(
+        (node) =>
+          node instanceof ConditionalNode &&
+          requiresPositive(node.condNode, litPixel) &&
+          reads(node.ifNode, 'occlusion') &&
+          node.elseNode instanceof ConstNode &&
+          node.elseNode.value === 1,
+      ),
+    ).toBe(true)
+  })
+
+test('velocity reprojects history and never a current picture', () => {
+  expect(modernTemporal.inputs.map((input) => input.name)).toEqual(expect.arrayContaining(['velocity', 'history']))
+  for (const tier of ['low', 'medium', 'high', 'ultra'] as const) {
+    const { nodes, context } = graph(tier)
+    const readers = nodes.filter((node) => node.reads.includes('velocity'))
+    if (qualityPresets3D[tier].antiAliasing === 'temporal') expect(readers.length).toBeGreaterThan(0)
+    for (const node of readers) {
+      const compiled = Object.values(node.build(context)).flatMap(fragment)
+      const shifted = compiled.filter(
+        (sample): sample is TextureNode =>
+          sample instanceof TextureNode && !!sample.uvNode && reads(sample.uvNode, 'velocity'),
+      )
+      expect(shifted.length, node.name).toBeGreaterThan(0)
+      for (const sample of shifted) {
+        expect(sample.value.name, node.name).toStartWith('previous_')
+        expectGatedHistory(compiled, sample.value.name)
+      }
+    }
+  }
+})
+
+test('forward specular occlusion rejects previous AO on frame zero', () => {
+  const inputs = new Map(modernScene.inputs.map((input) => [input.name, shaderInput(input).node]))
+  expect(inputs.has('previousAO')).toBe(true)
+  inputs.set('previousAO', read('previousAO'))
+  const { colour } = modernScene.build({
+    globals: () => {
+      throw Error('Unexpected global')
+    },
+    choice: { features: ['HDR', 'OCCLUSION'], parameters: { lights: 4 } },
+    input: (name) => inputs.get(name)!,
+  })
+  expectGatedHistory(fragment(colour), 'previousAO')
+})

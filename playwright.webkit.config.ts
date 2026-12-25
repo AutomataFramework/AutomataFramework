@@ -5,6 +5,11 @@ export default defineConfig({
   ...config,
   projects: [
     {
+      name: 'webkit-motion',
+      testMatch: '**/3d/tests/journeys/moving-camera.spec.ts',
+      use: { browserName: 'webkit' },
+    },
+    {
       name: 'webkit-3d',
       testMatch: '**/examples-3d/world/tests/sustained.spec.ts',
       grep: /sustained play/,

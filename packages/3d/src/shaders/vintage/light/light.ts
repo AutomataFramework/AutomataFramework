@@ -113,8 +113,10 @@ export const visibility = ({ lights, shadow }: Lighting, world: Triple, cosine: 
   Fn(() => {
     const point = matrixAt(lights, 96).mul(vec4(world, 1)).xyz.mul(0.5).add(0.5).toVar()
     const visible = float(1).toVar()
-    If(peak(point.sub(0.5).abs()).lessThanEqual(0.498), () => {
-      visible.assign(shadowSamples(shadow, point, cosine))
+    const edge = peak(point.sub(0.5).abs())
+    const fade = smoothstep(0.44, 0.498, edge)
+    If(edge.lessThanEqual(0.498), () => {
+      visible.assign(mix(shadowSamples(shadow, point, cosine), float(1), fade))
     })
     return visible
   })()

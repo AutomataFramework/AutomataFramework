@@ -3,6 +3,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import config from '../../playwright.config.ts'
+import webkit from '../../playwright.webkit.config.ts'
 import { mergeTimes } from '../../scripts/browser-times.ts'
 import { localBrowser3DPackages } from '../../scripts/package-graph.ts'
 import {
@@ -528,18 +529,34 @@ describe('a merge into main is sized like a pull request (owner, 2026-12-23)', (
   })
 })
 
+test('the Mac WebKit gate selects the camera journeys and sustained walkthroughs', () => {
+  const journeys = JSON.parse(readFileSync(join(root, 'tests/characterization/journeys.snap'), 'utf8')) as string[]
+  const selected = journeys.filter((title) =>
+    webkit.projects!.some(
+      (project) =>
+        project.use?.browserName === 'webkit' &&
+        matches(title.split(' / ')[0]!, project.testMatch) &&
+        (!project.grep || [project.grep].flat().some((pattern) => pattern.test(title))),
+    ),
+  )
+  expect(selected.filter((title) => title.includes('/moving-camera.spec.ts / '))).toHaveLength(4)
+  expect(selected.filter((title) => title.includes('sustained play in world'))).toHaveLength(7)
+  expect(selected.filter((title) => title.includes('sustained play in figure'))).toHaveLength(7)
+})
+
 describe('the 3D packages are left out of CI (owner, 2026-12-23)', () => {
   const excludePackages = [...localBrowser3DPackages]
   const ci = (changed: string[], more: Partial<Input> = {}) =>
     select(input(changed, { event: 'push', excludePackages, pieces: 10, ...more }))
 
-  test('the six packages hold 126 of the 349 pairs, and a full run is the other 223', () => {
-    expect(keys.filter(is3D)).toHaveLength(126)
+  test('the six packages hold 127 of the 350 pairs, and a full run is the other 223', () => {
+    expect(keys.filter(is3D)).toHaveLength(127)
     expect(keys.filter(is3D)).toContain('[small-phone] › 3d/tests/features/shaders/vintage.spec.ts')
     expect(keys.filter(is3D)).toContain('[small-phone] › 3d/tests/features/shaders/modern.spec.ts')
     expect(keys.filter(is3D)).toContain('[small-phone] › 3d/tests/features/render-graph/graph.spec.ts')
     expect(keys.filter(is3D)).toContain('[small-phone] › 3d/tests/features/render-graph/seams.spec.ts')
     expect(keys.filter(is3D)).toContain('[small-phone] › 3d/tests/features/shading/shading.spec.ts')
+    expect(keys.filter(is3D)).toContain('[small-phone] › 3d/tests/journeys/moving-camera.spec.ts')
     expect(keys.filter(is3D)).toContain('[small-phone] › examples-3d/world/tests/sustained.spec.ts')
     const manifest = ci(['pnpm-lock.yaml'])
     expect(manifest.mode).toBe('all')
@@ -548,7 +565,7 @@ describe('the 3D packages are left out of CI (owner, 2026-12-23)', () => {
     for (const name of ['owner', 'programs', 'shaders'])
       expect(manifest.pairs).toContain(`[small-phone] › core/tests/features/render/${name}.spec.ts`)
     expect(manifest.pieces.flat().toSorted()).toEqual(manifest.pairs)
-    expect(manifest.why.join('\n')).toContain('126 pair(s)')
+    expect(manifest.why.join('\n')).toContain('127 pair(s)')
   })
 
   test('a change that reaches only 3D specs runs nothing and says so, instead of everything', () => {

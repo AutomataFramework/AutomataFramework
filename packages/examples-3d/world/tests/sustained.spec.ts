@@ -85,6 +85,7 @@ const profiles = [
   ['tablet-portrait', 810, 1080, 2, 'medium'],
   ['tablet-landscape', 1080, 810, 2],
   ['desktop', 1280, 720, 1],
+  ['desktop-portrait', 720, 1280, 1],
 ] as const
 
 async function interact(page: Page, game: 'figure' | 'world') {
@@ -145,7 +146,7 @@ async function play(look: string) {
 
 for (const [profile, width, height, deviceScaleFactor, graphics = 'low'] of profiles) {
   test.describe(graphics === 'medium' ? profile + ' medium' : profile, () => {
-    const mobile = profile !== 'desktop'
+    const mobile = !profile.startsWith('desktop')
     test.use({ viewport: { width, height }, deviceScaleFactor, hasTouch: mobile, isMobile: mobile })
     for (const game of ['world', 'figure'] as const)
       test('sustained play in ' + game, async ({ page }, info) => {

@@ -94,8 +94,18 @@ Use the finding format above with the inspection picture as evidence for each fi
 ### 3D interactive and craft gates
 
 Play each affected route live. Static scripted pictures alone cannot clear these gates.
+Frame-zero stills are insufficient for every 3D rendering PR and Opus Rule P3 visual review.
 Block on any failure, including visible craft defects that predate the change.
 
+- **Built preview.** Before marking a 3D rendering PR ready, run `node scripts/preview.ts build <empty-output-directory>`.
+  Serve it locally and play in WebKit. Inspect motion frames during camera drags, route walks, look switches and tier toggles.
+- **Mac gate.** Before merging any 3D rendering PR, require a passing `pnpm test:browser:3d:webkit` report from
+  Apple WebKit on a Mac. Verify camera motion, the walkthrough and flat GPU bytes and listener counts across
+  phone, tablet and desktop in portrait and landscape.
+- **Temporal stability.** Show a multi-station walkthrough and a 360° camera strip for each look (`plain`, `vintage`,
+  `modern`) at `low`, `medium`, `high` and `ultra`. Walk and pan across shadow frustum edges. Pair moving and settled
+  frames at the same pose. Check current and previous target bindings, velocity use, frame-zero gates,
+  shadow frustum coverage and edge fade.
 - **Motion.** For every rendering or camera change, turn slowly through 360° at 12–24 angles and sweep
   from near to far. Keep the player visible throughout. Measure and bound per-pixel temporal variance
   on foliage and characters. Reject screen-filling artifacts and automatic swaps to distant billboards.

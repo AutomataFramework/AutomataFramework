@@ -1,4 +1,6 @@
 import type { Entity, Trait } from 'koota'
+import { recipeOf } from '../shared/stores.ts'
+import type { ReadableStore } from '../engine/stores.ts'
 import { planOf } from '../engine/plan.ts'
 import type { FoundSubject, SharedKey, Simulation, SimulationView, Subject } from '../engine/types.ts'
 import { checking } from '../lib/development.ts'
@@ -39,11 +41,17 @@ function entityThing(simulation: SimulationView, entity: Entity): Thing | undefi
   return undefined
 }
 
+function sharedValue(simulation: SimulationView, key: SharedKey<unknown>) {
+  const thing = simulation.shared(key)
+  return recipeOf(key) ? (thing as ReadableStore<unknown>).get() : thing
+}
+
 function sharedThing(simulation: SimulationView, path: string): Thing | undefined {
   const [first = '', ...parts] = path.split('.')
   const key = planOf(simulation.plan).keys.get(first)
   if (!key || !('scope' in key)) return undefined
-  let value: unknown = simulation.shared(key)
+  const root = sharedValue(simulation, key)
+  let value: unknown = root
   for (const part of parts) {
     if (!isObject(value) || !Object.hasOwn(value, part)) return undefined
     value = value[part]
@@ -51,7 +59,29 @@ function sharedThing(simulation: SimulationView, path: string): Thing | undefine
   if (!isObject(value)) return undefined
   const point = [value, value.position2D, value.position3D].find(isPoint)
   if (!point) return undefined
-  const move = (_simulation: Simulation, place: Place) => void Object.assign(point, sameForm(path, point, place))
+  const fields = point === value ? parts : [...parts, point === value.position3D ? 'position3D' : 'position2D']
+  const move = (running: Simulation, place: Place) => {
+    const next = sameForm(path, point, place)
+    const recipe = recipeOf(key)
+    if (!recipe) {
+      Object.assign(point, next)
+      return
+    }
+    if (recipe.kind === 'computed') throw Error('Cannot place a computed subject "' + path + '".')
+    const store = running.shared(key) as { set(value: unknown): void; setKey(key: string, value: unknown): void }
+    const moved = { ...point, ...next }
+    if (recipe.kind === 'nested') return store.setKey(fields.join('.'), moved)
+    function copy(current: unknown, index: number): unknown {
+      const field = fields[index]
+      if (field === undefined) return moved
+      const record = current as Record<string, unknown>
+      const child = copy(record[field], index + 1)
+      return Array.isArray(current) ? current.with(Number(field), child) : { ...record, [field]: child }
+    }
+    const firstField = fields[0]!
+    if (recipe.kind === 'map') return store.setKey(firstField, copy((root as Record<string, unknown>)[firstField], 1))
+    store.set(copy(root, 0))
+  }
   return { key: path, place: pointOf(point), move }
 }
 
@@ -74,7 +104,7 @@ function thingsWithPlayer(simulation: SimulationView): string[] {
     (key): key is SharedKey<unknown> => 'scope' in key && key.scope === 'saved',
   )
   return saved.flatMap((key) => {
-    const value: unknown = simulation.shared(key)
+    const value = sharedValue(simulation, key)
     return isObject(value) && Object.hasOwn(value, 'player') && isObject(value.player) ? [key.name] : []
   })
 }

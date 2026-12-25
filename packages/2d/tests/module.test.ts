@@ -1,7 +1,18 @@
-import { expect, test } from 'bun:test'
+import { expect, spyOn, test } from 'bun:test'
 import { fileURLToPath } from 'node:url'
 import { bundle } from '../../../tests/lib/bundle.ts'
-import { createEngine, createSimulation, drawFrame, openRenderer, step } from '@automataframework/core'
+import {
+  createEngine,
+  createSimulation,
+  drawFrame,
+  openRenderer,
+  step,
+  defineGame,
+  engineFor,
+  sharedDeepMap,
+  restoreState,
+  serialize,
+} from '@automataframework/core'
 import { placeOf } from '../src/renderer/position.ts'
 import { label2D, module2D, shape2D, sprite2D } from '../src/index.ts'
 
@@ -83,3 +94,56 @@ test('the unlit 2D bundle includes the sprite card and no lighting shaders', asy
     [...modules].filter((id) => /[/]packages[/](?:[\w-]*3d[/]|2d[/]src[/].*light)|[.](?:wgsl|glsl)$/.test(id)),
   ).toEqual([])
 }, 30000)
+
+test('store paths blend from the last tick while list items draw in place with one note', async () => {
+  const yard = sharedDeepMap('yard', { player: { x: 0, y: 0 }, list: [{ x: 0, y: 0 }] })
+  let player = 0
+  let item = 0
+  const game = defineGame({
+    shared: [yard],
+    systems: {
+      onTick: [
+        (simulation) => {
+          const store = simulation.shared(yard)
+          const x = store.get().player.x + 2
+          store.setKey('player.x', x)
+          store.setKey('list[0].x', x)
+        },
+      ],
+      onPrepare: [
+        (view, renderer) => {
+          const value = view.shared(yard).get()
+          player = placeOf(renderer, value.player).x
+          item = placeOf(renderer, value.list[0]!).x
+        },
+      ],
+    },
+  })
+  const { plan, content } = await engineFor(game).build()
+  using simulation = createSimulation(plan, content, { players: 1, seed: 1 })
+  using renderer = await openRenderer(plan, { parent: {} as HTMLElement })
+  const frame = () => drawFrame(simulation, renderer, 0, 0.5)
+  const tick = () => {
+    renderer.beforeTick(simulation)
+    step(simulation, [])
+  }
+  const warn = spyOn(console, 'warn').mockImplementation(() => {})
+  try {
+    frame()
+    tick()
+    frame()
+    expect([player, item]).toEqual([1, 2])
+    const saved = serialize(simulation)
+    tick()
+    tick()
+    frame()
+    expect([player, item]).toEqual([5, 6])
+    restoreState(saved, simulation)
+    frame()
+    expect([player, item]).toEqual([2, 2])
+    expect(warn).toHaveBeenCalledTimes(1)
+    expect(warn.mock.calls[0]![0]).toContain('entities')
+  } finally {
+    warn.mockRestore()
+  }
+})

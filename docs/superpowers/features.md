@@ -8,6 +8,17 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`, or `pnpm test:browser:
 The rest run with `pnpm test`, or `pnpm test:pkg <package>` after `pnpm build`.
 For tests that assemble a title at runtime, the table shows the title expression from the test file.
 
+## Simulation-owned stores
+
+| Journey | Test file | Test |
+| --- | --- | --- |
+| Keep simulation saves compatible with plain data | `packages/core/tests/features/engine/stores.test.ts` | "stores belong to one simulation and save the same JSON as plain things" |
+| Deliver only the corrected score | `packages/core/tests/features/engine/stores.test.ts` | "eight corrected ticks and a recorded play keep listeners silent until drawing" |
+| Draw a player between ticks in 2D | `packages/2d/tests/module.test.ts` | "store paths blend from the last tick while list items draw in place with one note" |
+| Draw a player between ticks in 3D | `packages/3d/tests/motion.test.ts` | "a stored placement and the player scene object blend through catch-up and reset on load" |
+| Move either starter player by name | `tests/starter-scene.test.ts` | "both starter players keep their path and store notices when placed by name" |
+| Read a score on the HUD | `packages/shell/tests/features/hud/read-path.test.ts` | "HUD store paths repaint on notice and plain paths compare after each frame" |
+
 ## Local editing and sync
 
 | Journey | Test file | Test |

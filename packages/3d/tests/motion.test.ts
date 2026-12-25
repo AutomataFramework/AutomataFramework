@@ -1,6 +1,13 @@
+import { readFileSync } from 'node:fs'
+import { sceneSubjects3D, changeObject3D } from '../src/module/subjects.ts'
+import { scene3D } from '../src/module/scene.ts'
+import { manifest } from './lib/blockout/game.ts'
 import { expect, spyOn, test } from 'bun:test'
 import {
   createEngine,
+  defineGame,
+  engineFor,
+  sharedDeepMap,
   createSimulation,
   drawFrame,
   Events,
@@ -28,7 +35,7 @@ import { commands3D } from '../src/draw/commands.ts'
 import { draws } from '../src/figure-draw/submit.ts'
 import { compose3D } from '../src/geometry/matrix.ts'
 import { adapter3D } from '../src/vintage/settings/adapter.ts'
-import { lampAt } from '../src/motion/motion.ts'
+import { lampAt, placementAt } from '../src/motion/motion.ts'
 
 const position = (x: number) => ({ x, y: 0, z: 0 })
 const turn = (degrees: number) => ({
@@ -283,4 +290,73 @@ test('Vintage spotlights follow their ids and turn the short way with moving sha
   scene.frame()
   expect(vintage.settings.pointLights![0]!.position3D.x).toBe(4)
   expect(shadow.position3D.x).toBe(4)
+})
+
+test('a stored placement and the player scene object blend through catch-up and reset on load', async () => {
+  const yard = sharedDeepMap('yard', { player: { position3D: position(0) } })
+  let placed = 0
+  let object = 0
+  const subjects = sceneSubjects3D('yard')
+  const game = defineGame({
+    shared: [yard],
+    kinds: [scene3D],
+    modules: [
+      {
+        name: 'draw',
+        build(engine) {
+          engine.shared(commands3D, ...subjects.keys).subjects(subjects.finder)
+        },
+      },
+    ],
+    systems: {
+      onTick: [
+        (running) => {
+          const store = running.shared(yard)
+          store.setKey('player.position3D.x', store.get().player.position3D.x + 2)
+          changeObject3D(running, 'player', { position3D: store.get().player.position3D })
+        },
+      ],
+      onPrepare: [
+        (view, renderer) => {
+          const { player } = view.shared(yard).get()
+          placed = placementAt(renderer, 'player', player).position3D.x
+          const drawing = renderer.shared(commands3D)
+          drawing.count = 0
+          drawScene3D(renderer, subjects.movedScene(view)!)
+          object = drawing.pool[0]!.placement.position3D.x
+        },
+      ],
+    },
+  })
+  const file = JSON.parse(
+    readFileSync(new URL('../../create-automata/template-3d/public/content/yard.json', import.meta.url), 'utf8'),
+  )
+  Object.assign(file.objects[0], { model: 'keeper', position3D: position(0) })
+  const listed = {
+    ...manifest,
+    assets: [{ id: 'keeper', kind: 'model3D', path: 'keeper.glb' }],
+    content: [{ kind: 'scene3D', id: 'yard', path: 'yard.json' }],
+  }
+  const { plan, content } = await engineFor(game).build({
+    read: async (path) => new TextEncoder().encode(JSON.stringify(path === 'automata.json' ? listed : file)),
+  })
+  using simulation = createSimulation(plan, content, { players: 1, seed: 1 })
+  using renderer = await openRenderer(plan, { parent: {} as HTMLElement })
+  const frame = () => drawFrame(simulation, renderer, 0, 0.5)
+  const tick = () => {
+    renderer.beforeTick(simulation)
+    step(simulation, [])
+  }
+  frame()
+  tick()
+  frame()
+  expect([placed, object]).toEqual([1, 1])
+  const saved = JSON.parse(JSON.stringify(serialize(simulation)))
+  tick()
+  tick()
+  frame()
+  expect([placed, object]).toEqual([5, 5])
+  restoreState(saved, simulation)
+  frame()
+  expect([placed, object]).toEqual([2, 2])
 })

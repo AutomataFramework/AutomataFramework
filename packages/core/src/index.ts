@@ -312,6 +312,8 @@ export { defineGame, type GameDefinition, type SharedThings, type ObjectsOf } fr
 export { gameFromPlan } from './runtime/game.ts'
 export { engineFor, orderProblemDetails, planFor } from './runtime/definition.ts'
 export { createEngine, group } from './engine/plan.ts'
+export type { AtomStore, NestedData, NestedStore, ReadableStore, RecordStore, Viewed } from './engine/stores.ts'
+export { sharedAtom, sharedComputed, sharedDeepMap, sharedMap, type StoreValues } from './shared/stores.ts'
 export { shared, sharedObject, sharedCache, effect, rendererShared, event, observe, Events } from './engine/keys.ts'
 export type {
   Engine,
@@ -353,6 +355,7 @@ export type {
 export type { ScheduleName, TickPhase } from './schedule/compile.ts'
 export type { NamedTrait, TraitDefinition, RelationDefinition } from './world/traits.ts'
 export {
+  gameStore,
   simulationOf,
   createSimulation,
   restartSimulation,

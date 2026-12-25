@@ -3,6 +3,32 @@
 What a game's `update` uses: the tick, input, content files and their schemas. It runs in plain Node, with no
 drawing and no clock, so the same inputs always give the same game. Formats may change.
 
+## Keep game state in a simulation
+
+Declare a key with `sharedAtom` for one value, `sharedMap` for a record, or `sharedDeepMap` for a nested record.
+Register the key in `defineGame`. Every simulation starts with its own copy.
+
+```ts
+import { defineGame, sharedDeepMap } from '@automataframework/core'
+
+const yard = sharedDeepMap('yard', { player: { x: 0, y: 0 } })
+export const game = defineGame({
+  shared: [yard],
+  systems: {
+    onTick: [(simulation) => {
+      const store = simulation.shared(yard)
+      store.setKey('player.x', store.get().player.x + 2)
+    }],
+  },
+})
+```
+
+Read the current value with `get()`. Write through `set` or `setKey`. Pass the player directly to a draw call
+so the renderer can follow its path between ticks. Use entities for a moving list.
+A save keeps the value at `game.yard`. Use `sharedComputed` for values derived from other stores that
+you can calculate again after loading. The HUD hears changes after a frame. Use events and observers
+for rules that must run during a tick.
+
 ## Reading input in `update`
 
 A game names its actions in its controls file (`config/controls.json`). Each tick system receives the simulation and asks about actions by name.

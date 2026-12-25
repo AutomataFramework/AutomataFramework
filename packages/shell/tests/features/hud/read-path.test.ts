@@ -1,5 +1,15 @@
 import { expect, test } from 'bun:test'
-import { readPath, readsGame, valuesOf } from '../../../src/hud/read-path.ts'
+import {
+  createSimulation,
+  defineGame,
+  drawFrame,
+  engineFor,
+  openRenderer,
+  shared,
+  sharedAtom,
+} from '@automataframework/core'
+import type { Hud } from '../../../src/formats/screen-schemas.ts'
+import { hudBinding, readPath, readsGame, valuesOf } from '../../../src/hud/read-path.ts'
 
 test('a path reads a value from the game state as text', () => {
   const state = { game: { score: 12, name: 'x', nested: { a: true } } }
@@ -37,4 +47,33 @@ test('G16: a game gap refreshes even when the message name stays the same', () =
   expect(values(12500)).not.toEqual(values('12500'))
   expect(values(12500)).not.toEqual(values(12501))
   expect(valuesOf([item], { task: '' })).toEqual([''])
+})
+
+test('HUD store paths repaint on notice and plain paths compare after each frame', async () => {
+  const score = sharedAtom('score', 0)
+  const level = shared('level', { total: 4 })
+  const { plan, content } = await engineFor(defineGame({ shared: [score, level] })).build()
+  using simulation = createSimulation(plan, content, { players: 1, seed: 1 })
+  using renderer = await openRenderer(plan, { parent: {} as HTMLElement })
+  const item = { type: 'bar', where: 'top-left', label: 'score', shows: 'game.score' } as const
+  const hud: Hud = { kind: 'hud', id: 'play', format: 2, items: [item] }
+  const values: string[] = []
+  let active = hud
+  const bind = hudBinding(() => values.push(valuesOf(active.items, simulation.state)[0]!))
+  bind(active, simulation)
+  simulation.shared(score).set(1)
+  simulation.shared(score).set(2)
+  expect(values).toEqual(['0'])
+  drawFrame(simulation, renderer)
+  bind(active, simulation)
+  expect(values).toEqual(['0', '2'])
+  active = { ...hud, items: [{ ...item, of: 'game.level.total' }] }
+  bind(active, simulation)
+  simulation.shared(level).total = 8
+  bind(active, simulation)
+  expect(values).toEqual(['0', '2', '0.5', '0.25'])
+  bind(undefined, undefined)
+  simulation.shared(score).set(3)
+  drawFrame(simulation, renderer)
+  expect(values.at(-1)).toBe('0.25')
 })

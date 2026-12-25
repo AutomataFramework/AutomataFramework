@@ -1,3 +1,4 @@
+import { gameStore, type Simulation, type ReadableStore } from '@automataframework/core'
 import type { Hud, Chip } from '../formats/screen-schemas.ts'
 
 export const isChip = (item: { type: string }): item is Chip => ['text', 'bar', 'count', 'icon'].includes(item.type)
@@ -36,11 +37,38 @@ export function valuesOf(items: readonly Hud['items'][number][], state: unknown)
   })
 }
 
-/** True when an item reads the game's store: what it shows, or a count or bar's `of` path. */
-export const readsGame = (item: Hud['items'][number]): boolean =>
-  isChip(item) &&
-  [
-    item.shows,
-    ...Object.values(item.gaps ?? {}),
-    item.type === 'count' || item.type === 'bar' ? item.of : undefined,
-  ].some((path) => String(path).startsWith('game.'))
+function pathsOf(item: Hud['items'][number]) {
+  if (!isChip(item)) return []
+  const paths = [item.shows, ...Object.values(item.gaps ?? {})]
+  if ((item.type === 'count' || item.type === 'bar') && typeof item.of === 'string') paths.push(item.of)
+  return paths
+}
+
+export const readsGame = (item: Hud['items'][number]): boolean => pathsOf(item).some((path) => path.startsWith('game.'))
+
+/** Rebind when a new run or HUD takes the screen. Stage values and plain state still need a frame read. */
+export function hudBinding(paint: () => void) {
+  let previous: Hud | undefined
+  let run: Simulation | undefined
+  let compare = false
+  let stops: (() => void)[] = []
+  return (hud: Hud | undefined, simulation: Simulation | undefined) => {
+    if (run === simulation && previous === hud) {
+      if (compare) paint()
+      return
+    }
+    for (const stop of stops) stop()
+    run = simulation
+    previous = hud
+    compare = false
+    const stores = new Set<ReadableStore<unknown>>()
+    for (const path of hud?.items.flatMap(pathsOf) ?? []) {
+      const [root, name] = path.split('.')
+      const store = simulation && root === 'game' && name && gameStore(simulation, name)
+      if (store) stores.add(store)
+      else compare = true
+    }
+    stops = [...stores].map((store) => store.listen(paint))
+    paint()
+  }
+}

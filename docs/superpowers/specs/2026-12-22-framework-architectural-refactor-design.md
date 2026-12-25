@@ -480,13 +480,13 @@ export type InputFrame = {
 
 **There is one place for a game's data.** `shared: [yard]` in `defineGame` puts the value in `state.game.yard`. `simulation.shared(yard)` and `simulation.game.yard` are the same object. The first form is typed in any function with no type argument, so samples use it. A module's shared thing goes to `state.shared` in the same way. Two things with one name are a build error.
 
-**S14. A game changes its things directly.** *Taken back by A18. Rule S32, below, is the new form, and this rule describes `main` until A-13b merges.* `player.x += 2` is the whole write. Today a game writes `state.store.setKey('x', state.game.x + 2)`, because the HUD listens to a Nano Stores map. That map goes away, and `core` no longer depends on Nano Stores.
+**S14. A game changes its things directly.** *Taken back by A18. Rule S32, below, is the new form.* `player.x += 2` is the whole write. Today a game writes `state.store.setKey('x', state.game.x + 2)`, because the HUD listens to a Nano Stores map. That map goes away, and `core` no longer depends on Nano Stores.
 
 - **HUD.** The shell already refreshes the HUD after every drawn frame and repaints only a value that changed (`navigate.ts`, `drawn`). It keeps that and drops its store listener. Writes inside an object show up, because the HUD compares values and not object identity.
 - **Change log.** `recordChanges` and `TimeTravel` compare the state **per tick**, in development only. They keep each shared thing's serialized text from before the tick. After the tick they compare text, and look inside only where it differs. A change is reported with its full path, such as `yard.player.x`, on the tick it happened, even when three ticks run in one frame. Nothing is compared in a production build.
 - **Stale references.** `simulation.game` is a getter. Keeping a thing in a module-level variable is what goes stale after a rollback, and `tests/no-ambient-state.test.ts` rejects that.
 
-**S32. Game state lives in stores that the simulation owns (A18).** The owner took S14 back on 2026-12-24. Game-wide state is held in Nano Stores, and entities stay in Koota. `main` runs S14 since A-06, and A-13b changes it. The samples of section 2.5 stand as they are until then, because a test compiles them against `main`. A-13b rewrites the first two, the starters and that test in one pull request. *Planned.*
+**S32. Game state lives in stores that the simulation owns (A18).** The owner took S14 back on 2026-12-24. Game-wide state is held in Nano Stores, and entities stay in Koota. The first two samples in section 2.5 compile against the same stores as the starters.
 
 ```ts
 import type { DeepMapStore } from '@nanostores/deepmap'
@@ -808,7 +808,9 @@ The picture is up to one tick behind the newest state. That is how the method wo
 ```ts
 /** Every shared thing by its own name, so `simulation.game.yard` has the right type. */
 export type SharedThings<Keys extends readonly SharedKey<object>[]> = {
-  [Key in Keys[number] as Key['name']]: Key extends SharedKey<infer Value> ? Value : never
+  [Key in Keys[number] as Key['name']]: Key extends SharedKey<ReadableStore<infer Inner>>
+    ? DeepReadonly<Inner>
+    : Key extends SharedKey<infer Value> ? Value : never
 }
 /** Leaves out plain numbers, words and flags, because a copy of one cannot be written back. */
 export type ObjectsOf<GameState> = {
@@ -872,23 +874,23 @@ export declare function engineFor<GameState>(definition: GameDefinition<GameStat
 
 ```ts example
 import {
-  defineGame, distance2D, Events, isDown, observe, playSound, shared, win,
+  defineGame, distance2D, Events, isDown, observe, playSound, sharedDeepMap, win,
   type Renderer, type Simulation, type SimulationView,
 } from '@automataframework/core'
 import { drawCircle2D, module2D, placeOf2D, scene2D } from '@automataframework/2d'
 import { startGame } from '@automataframework/shell'
 
-const yard = shared('yard', {
+const yard = sharedDeepMap('yard', {
   player: { x: 0, y: 0, speed: 2 },
   coin: { x: 0, y: 0 },
 })
 
 /** The places come from the scene file. Move the coin in an editor and it moves in the running game. */
 function placeThings(simulation: Simulation) {
-  const { player, coin } = simulation.shared(yard)
+  const store = simulation.shared(yard)
   const scene = simulation.content(scene2D, 'yard')
-  Object.assign(player, placeOf2D(scene, 'player'))
-  Object.assign(coin, placeOf2D(scene, 'coin'))
+  store.setKey('player', { ...store.get().player, ...placeOf2D(scene, 'player') })
+  store.setKey('coin', placeOf2D(scene, 'coin'))
 }
 
 /** Only when somebody edits the yard. Any other edit leaves the player where they stand. */
@@ -897,13 +899,14 @@ function placeThingsAgain(simulation: Simulation, { ids }: { ids: readonly strin
 }
 
 function movePlayer(simulation: Simulation) {
-  const { player } = simulation.shared(yard)
-  if (isDown(simulation, 'left')) player.x -= player.speed
-  if (isDown(simulation, 'right')) player.x += player.speed
+  const store = simulation.shared(yard)
+  const { player } = store.get()
+  const right = Number(isDown(simulation, 'right')) - Number(isDown(simulation, 'left'))
+  store.setKey('player.x', player.x + right * player.speed)
 }
 
 function collectCoin(simulation: Simulation) {
-  const { player, coin } = simulation.shared(yard)
+  const { player, coin } = simulation.shared(yard).get()
   const playerHasCoin = distance2D(player, coin) < 16
   if (!playerHasCoin) return
   playSound(simulation, 'coin')
@@ -911,7 +914,7 @@ function collectCoin(simulation: Simulation) {
 }
 
 function drawYard(simulation: SimulationView, renderer: Renderer) {
-  const { player, coin } = simulation.shared(yard)
+  const { player, coin } = simulation.shared(yard).get()
   drawCircle2D(renderer, coin, 6, 'gold')
   drawCircle2D(renderer, player, 8, 'white')
 }
@@ -936,23 +939,23 @@ The player moves, and the code says that the player moves. `simulation` is the r
 
 ```ts example
 import {
-  defineGame, distance3D, Events, isDown, observe, playSound, shared, win,
+  defineGame, distance3D, Events, isDown, observe, playSound, sharedDeepMap, win,
   type Simulation,
 } from '@automataframework/core'
 import { changeObject3D, module3D, placeOf3D, scene3D } from '@automataframework/3d'
 import { vintageLook3D } from '@automataframework/3d/vintage'
 import { startGame } from '@automataframework/shell'
 
-const yard = shared('yard', {
+const yard = sharedDeepMap('yard', {
   player: { position3D: { x: 0, y: 0, z: 0 }, speed: 0.05 },
   coin: { position3D: { x: 0, y: 0, z: 0 } },
 })
 
 function placeThings(simulation: Simulation) {
-  const { player, coin } = simulation.shared(yard)
+  const store = simulation.shared(yard)
   const scene = simulation.content(scene3D, 'yard')
-  Object.assign(player.position3D, placeOf3D(scene, 'player'))
-  Object.assign(coin.position3D, placeOf3D(scene, 'coin'))
+  store.setKey('player.position3D', placeOf3D(scene, 'player'))
+  store.setKey('coin.position3D', placeOf3D(scene, 'coin'))
 }
 
 function placeThingsAgain(simulation: Simulation, { ids }: { ids: readonly string[] }) {
@@ -960,16 +963,18 @@ function placeThingsAgain(simulation: Simulation, { ids }: { ids: readonly strin
 }
 
 function movePlayer(simulation: Simulation) {
-  const { player } = simulation.shared(yard)
-  if (isDown(simulation, 'left')) player.position3D.x -= player.speed
-  if (isDown(simulation, 'right')) player.position3D.x += player.speed
-  if (isDown(simulation, 'up')) player.position3D.z -= player.speed
-  if (isDown(simulation, 'down')) player.position3D.z += player.speed
-  changeObject3D(simulation, 'player', { position3D: player.position3D })
+  const store = simulation.shared(yard)
+  const { player } = store.get()
+  const right = Number(isDown(simulation, 'right')) - Number(isDown(simulation, 'left'))
+  const down = Number(isDown(simulation, 'down')) - Number(isDown(simulation, 'up'))
+  const { x, y, z } = player.position3D
+  const position3D = { x: x + right * player.speed, y, z: z + down * player.speed }
+  store.setKey('player.position3D', position3D)
+  changeObject3D(simulation, 'player', { position3D })
 }
 
 function collectCoin(simulation: Simulation) {
-  const { player, coin } = simulation.shared(yard)
+  const { player, coin } = simulation.shared(yard).get()
   const playerHasCoin = distance3D(player.position3D, coin.position3D) < 0.5
   if (!playerHasCoin) return
   playSound(simulation, 'coin')
@@ -1066,7 +1071,7 @@ export const walkGame = defineGame({
 })
 ```
 
-**Why `start` stays.** Existing games return their state from `init`, with keys of every type. `start` keeps that shape, so A-06 can move them with no changed hash. New games use `shared`.
+**Why `start` stays.** Existing games return their state from `init`, with keys of every type. `start` keeps that shape, so A-06 can move them with no changed hash. New games use simulation-owned stores (rule S32).
 
 ### 2.6 Observers and events
 

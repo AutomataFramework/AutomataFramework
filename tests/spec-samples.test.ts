@@ -33,6 +33,11 @@ function compile(files: Record<string, string>) {
 }
 
 test('the first two samples of the spec are the 2D starter and the same game in 3D', () => {
+  for (const sample of samples) {
+    expect(sample).toContain("sharedDeepMap('yard'")
+    expect(sample).toContain('simulation.shared(yard).get()')
+    expect(sample).toContain("store.setKey('player")
+  }
   expect(samples[0]).toContain('module2D()')
   expect(samples[1]).toContain('module3D(')
 })

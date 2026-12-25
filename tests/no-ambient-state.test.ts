@@ -45,11 +45,29 @@ function reachable() {
 
 type Node = { type: string; start: number; end: number; [key: string]: unknown }
 const globals = new Set(['Date', 'performance', 'setTimeout', 'fetch', 'crypto'])
-function ambient(file: string, source: string) {
+function ambient(file: string, source: string, storesOnly = false) {
   const { program, errors } = parseSync(file, source)
   if (errors.length) throw Error(file + ': ' + errors[0]!.message)
   const found: string[] = []
   const scopes: string[][] = []
+  const stores: string[] = []
+  const allowed = new Set<Node>()
+  const constructors = new Set(['atom', 'map', 'deepMap', 'computed'])
+  const namespaces = new Set<string>()
+  for (const statement of program.body) {
+    if (
+      statement.type !== 'ImportDeclaration' ||
+      !['nanostores', '@nanostores/deepmap'].includes(statement.source.value)
+    )
+      continue
+    for (const specifier of statement.specifiers) {
+      if (specifier.type === 'ImportNamespaceSpecifier') namespaces.add(specifier.local.name)
+      if (specifier.type !== 'ImportSpecifier' || specifier.imported.type !== 'Identifier') continue
+      const name = specifier.imported.name
+      if (constructors.has(name)) constructors.add(specifier.local.name)
+      if (name === 'deepMap' && statement.source.value === 'nanostores') stores.push('deprecated deepMap')
+    }
+  }
   function visit(value: unknown, local = false, property = false) {
     if (!value || typeof value !== 'object') return
     if (Array.isArray(value)) {
@@ -82,11 +100,21 @@ function ambient(file: string, source: string) {
       if (owner === 'Math' && name === 'random') found.push('Math.random')
       if (['window', 'globalThis', 'self'].includes(owner) && globals.has(name)) found.push(name)
     }
+    if (!local && node.type === 'CallExpression') {
+      const callee = node.callee as Node
+      const name =
+        callee.type === 'MemberExpression' && namespaces.has((callee.object as Node).name as string)
+          ? (callee.property as Node).name
+          : callee.name
+      if (!allowed.has(node) && constructors.has(name as string)) stores.push(text)
+    }
     if (!local && node.type === 'VariableDeclaration') {
       for (const variable of node.declarations as Node[]) {
         const id = variable.id as Node
         const name = source.slice(id.start, id.end).split(':')[0]
         const initial = variable.init as Node | undefined
+        // The page's palette belongs to the shell. It reaches no save or state hash.
+        if (file === 'packages/shell/src/theme/default.ts' && name === 'players' && initial) allowed.add(initial)
         const expression = initial ? source.slice(initial.start, initial.end) : ''
         if (node.kind !== 'const') found.push(node.kind + ' ' + name)
         else if (
@@ -104,7 +132,7 @@ function ambient(file: string, source: string) {
     if (block) scopes.pop()
   }
   visit(program)
-  return found.map((item) => file.replace('packages/', '').replace('/src/', '/') + ' ' + item)
+  return (storesOnly ? stores : found).map((item) => file.replace('packages/', '').replace('/src/', '/') + ' ' + item)
 }
 
 test('simulation imports contain no ambient reads or mutable module registries', () => {
@@ -142,3 +170,22 @@ test('the ratchet distinguishes declarations and clocks from comments, types and
     ].map((item) => 'entry.ts ' + item),
   )
 })
+
+test('only the shell palette creates a Nano Store at module level', () => {
+  const found: string[] = []
+  for (const entry of new Bun.Glob('packages/**/src/**/*.{ts,js}').scanSync('.')) {
+    const file = entry.replaceAll('\\', '/')
+    if (/\/(node_modules|dist|vendor)\//.test(file)) continue
+    const source = readFileSync(file, 'utf8')
+    if (/nanostores|\b(atom|deepMap|computed|map)\s*[<(]/.test(source)) found.push(...ambient(file, source, true))
+  }
+  expect(found).toEqual([])
+  const template = 'packages/create-automata/template/src/game.ts'
+  const planted = "import { atom as make } from 'nanostores'; export const score = make(0)"
+  expect(ambient(template, planted, true)).toHaveLength(1)
+  expect(ambient(template, 'const score = atom(0)', true)).toHaveLength(1)
+  expect(ambient(template, 'function start() { return atom(0) }', true)).toEqual([])
+  const nested = "import { deepMap as nested } from '@nanostores/deepmap'"
+  expect(ambient(template, nested, true)).toEqual([])
+  expect(ambient(template, nested.replace('@nanostores/deepmap', 'nanostores'), true)).toHaveLength(1)
+}, 30000)

@@ -49,7 +49,10 @@ const copyPlacement = (source: Placement3D) => ({
 
 export function placementAt(renderer: Renderer, kind: string, source: Placement3D) {
   const key = source.owner === undefined ? source : kind + ':' + source.owner
-  const from = renderer.previous(source, copyPlacement, key, 'frame')
+  const from = renderer.previous(source, copyPlacement, key, 'frame', {
+    value: source.position3D,
+    replace: (value) => ({ ...source, position3D: value as Vector3D }),
+  })
   return !from || renderer.tickProgress === 1 ? source : { ...source, ...blend(from, source, renderer.tickProgress) }
 }
 
@@ -64,8 +67,11 @@ export function matrixAt(from: Matrix4, to: Matrix4, share: number) {
 }
 
 const copyWorld = (world: Matrix4) => world.slice()
-export function worldAt(renderer: Renderer, path: string, world: Matrix4) {
-  const from = renderer.previous(world, copyWorld, path, 'frame')
+const readWorld = (read: () => Matrix4 | undefined) => read()?.slice()
+export function worldAt(renderer: Renderer, path: string, world: Matrix4, current?: () => Matrix4 | undefined) {
+  const from = current
+    ? renderer.previous(current, readWorld, path)
+    : renderer.previous(world, copyWorld, path, 'frame')
   return from ? matrixAt(from, world, renderer.tickProgress) : world
 }
 

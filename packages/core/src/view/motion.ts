@@ -10,8 +10,12 @@ export function motionHistory() {
   let continuity = -1
   let tick = -1
   let sampled = -1
+  let nameOf: ((value: object) => string | null | undefined) | undefined
+  let readStore: ((name: string) => unknown) | undefined
 
-  function begin(view: Run, revision: number) {
+  function begin(view: Run, revision: number, lookup: typeof nameOf, read: typeof readStore) {
+    readStore = read
+    nameOf = lookup
     const next = view.state.tick
     if (view !== run || revision !== continuity || (next !== tick && next !== sampled + 1)) {
       tracks.clear()
@@ -44,23 +48,40 @@ export function motionHistory() {
     copy: (source: Source) => Value,
     identity: Identity = source,
     sampling: 'live' | 'frame' = 'live',
+    follow?: { value: object; replace(value: object): Source },
   ) {
+    const direct = typeof source === 'object' ? nameOf?.(source) : undefined
+    const path = direct === undefined && follow ? nameOf?.(follow.value) : direct
+    if (path === null) return undefined
+    const fields = path?.split('.')
+    if (path) identity = '\0store:' + path
     let track = tracks.get(copy)
     if (!track) {
       track = { drawn: new Map(), saved: new Map() }
       tracks.set(copy, track)
     }
     // Several parts can share a picking owner. They cannot all move from the last part.
-    if (typeof identity === 'string' && track.drawn.has(identity)) {
+    if (!fields && typeof identity === 'string' && track.drawn.has(identity)) {
       track.drawn.set(identity, () => undefined)
       return undefined
     }
-    track.drawn.set(identity, (catchingUp) => (catchingUp && sampling === 'frame' ? undefined : copy(source)))
+    track.drawn.set(identity, (catchingUp) => {
+      if (!fields) return catchingUp && sampling === 'frame' ? undefined : copy(source)
+      let value = readStore?.(fields[0]!)
+      for (let index = 1; index < fields.length; index++) {
+        if (!value || typeof value !== 'object') return
+        value = Reflect.get(value, fields[index]!)
+      }
+      if (!value || typeof value !== 'object') return
+      return copy(direct === undefined ? follow!.replace(value) : (value as Source))
+    })
     return tick === sampled + 1 ? (track.saved.get(identity) as Value | undefined) : undefined
   }
   function clear() {
     tracks.clear()
     run = undefined
+    nameOf = undefined
+    readStore = undefined
   }
   return { begin, beforeTick, previous, clear }
 }

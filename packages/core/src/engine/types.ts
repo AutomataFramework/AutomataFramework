@@ -7,6 +7,7 @@ import type { Vector2D } from '../numbers/vector-2d.ts'
 import type { Vector3D } from '../numbers/vector-3d.ts'
 import type { Manifest } from '../kinds/manifest.ts'
 import type { ContentKind } from '../kinds/kind.ts'
+import type { Viewed } from './stores.ts'
 import type { ContentSet, DeepReadonly } from '../content-set/snapshot.ts'
 import type { ScheduleName, TickPhase } from '../schedule/compile.ts'
 import type { LegacySystems } from '../schedule/system-groups.ts'
@@ -127,7 +128,7 @@ export type Simulation<GameState = unknown> = Reading & {
 export type SimulationView<GameState = unknown> = Reading & {
   readonly state: DeepReadonly<SimulationState<GameState>>
   readonly game: DeepReadonly<GameState>
-  shared<Value>(key: SharedKey<Value>): DeepReadonly<Value>
+  shared<Value>(key: SharedKey<Value>): Viewed<Value>
 }
 export type RendererOptions = {
   readonly pipelines?: PipelineManifest
@@ -152,6 +153,7 @@ export type Renderer = RendererOptions & {
     copy: (source: Source) => Value,
     identity?: object | string | number,
     sampling?: 'live' | 'frame',
+    follow?: { value: object; replace(value: object): Source },
   ): Value | undefined
   readonly development: boolean
   shared<Value>(key: RendererKey<Value>): Value

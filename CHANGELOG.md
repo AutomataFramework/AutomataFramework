@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### A-13b · Game state in Nano Stores
+
+- Register `sharedAtom`, `sharedMap` or `sharedDeepMap` in a game. Each simulation owns its stores. Read through `get()` and write through `set` or `setKey`. Existing saves and plain shared games still work.
+- Derive a live value with `sharedComputed`. HUDs can use `gameStore` to listen by name. Listeners hear the latest value after drawing, including after a load or rollback.
+- Draw a stored player as before. The renderer follows its path across writes, and `placeSubject` updates the same store.
+
+<!-- Public API: 6f3f890252f9a7dca33affa168c53e50b519dda32ff3f955d73ce2e1b300a2ef -->
+
 ### A-19 · Local editing and Git reconciliation
 
 - Use `SyncPort` to submit edits, upload assets and read history. The starters now open a local log during development.

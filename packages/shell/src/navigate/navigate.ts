@@ -7,7 +7,7 @@ import { somethingWentWrong } from '../loading/error.ts'
 import { createTimedScreen, takesFocus } from '../round/timed.ts'
 import type { Hud, Screen } from '../formats/screen-schemas.ts'
 import type { View } from '../host/host.ts'
-import { valuesOf } from '../hud/read-path.ts'
+import { hudBinding, valuesOf } from '../hud/read-path.ts'
 import { debugShowing } from '../play/session.ts'
 import type { PadCommand } from '../remap/pad.ts'
 
@@ -54,6 +54,12 @@ export function createNavigator(options: NavigationOptions) {
     hudValues.set(next)
   }
 
+  const bindHud = hudBinding(refreshHud)
+  function bindFrame() {
+    const active = playing || view.get().kind === 'replay'
+    bindHud(active ? hud.get() : undefined, active ? session.simulation() : undefined)
+  }
+
   function showJoin() {
     view.set({ kind: 'screen', screen: { format: 2, id: 'join', kind: 'screen', items: [] } })
   }
@@ -84,7 +90,7 @@ export function createNavigator(options: NavigationOptions) {
         places.forget()
         playing = true
         // Mount temporary bars with the initial share, before the first change of the round.
-        refreshHud()
+        bindFrame()
         view.set({ kind: 'play' })
         // Unmount now so returning to the same HUD in this task mounts and measures it again.
         if (!hud.get()) flushSync()
@@ -103,6 +109,7 @@ export function createNavigator(options: NavigationOptions) {
           })
       }
     }
+    if (!playing) bindFrame()
     local?.setPlaying(playing && !failed)
     session.reader?.inPlay(gameKeys() && !failed)
     cancelAnimationFrame(focusDue)
@@ -250,7 +257,7 @@ export function createNavigator(options: NavigationOptions) {
     timed.stop()
     view.set({ kind: 'replay' })
     options.viewer.open(port)
-    refreshHud()
+    bindFrame()
   }
   /** The viewer closed it: the game is back at the round's end, and the screen that opened it shows again. */
   function replayClosed(): void {
@@ -395,7 +402,7 @@ export function createNavigator(options: NavigationOptions) {
         drawn(): void {
           if (!failed) rooms.sync()
           count.draw()
-          refreshHud()
+          bindFrame()
           options.drawn()
           padFrame()
         },

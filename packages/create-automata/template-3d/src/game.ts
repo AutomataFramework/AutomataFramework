@@ -19,14 +19,14 @@ function addFigure(simulation: Simulation) {
 }
 
 function drawPlayer(simulation: SimulationView, renderer: Renderer) {
-  const { position3D } = simulation.shared(yard).player
+  const { position3D } = simulation.shared(yard).get().player
   drawContactPool3D(renderer, { position3D, radius: 0.58, strength: 0.67 })
-  camera3D(renderer, shoulderShot3D(simulation.shared(camera), cameraSettings, motionLevel(renderer)))
+  camera3D(renderer, shoulderShot3D(simulation.shared(camera).get(), cameraSettings, motionLevel(renderer)))
   drawFigure3D(renderer, figure, simulation.query(pose3D)[0]!, { owner: 60001 })
 }
 
 function drawCoin(simulation: SimulationView, renderer: Renderer) {
-  const { position3D } = simulation.shared(yard).coin
+  const { position3D } = simulation.shared(yard).get().coin
   drawContactPool3D(renderer, { position3D, radius: 1.05, strength: 0.9 })
   drawBox3D(renderer, {
     position3D: { ...position3D, y: 0.5 },

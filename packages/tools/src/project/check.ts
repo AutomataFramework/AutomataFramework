@@ -58,6 +58,16 @@ export const check = {
     const form = gated.manifest ? formProblems(io.cwd, gated.kinds) : []
     const checked = gated.checked
     const files = checked ? contentFiles(io.cwd, checked) : []
+    for (const file of files) {
+      if (file.kind !== 'look3D') continue
+      const { filters } = file.value as { filters?: { name: string }[] }
+      const grade = filters?.findIndex((entry) => entry.name === 'grade') ?? -1
+      if (grade > 0 && filters?.slice(0, grade).some((entry) => !['crt', 'lcd'].includes(entry.name)))
+        io.say(
+          file.path +
+            ': The 3D passes apply grade before every other scene filter. Move grade first to show the drawing order.',
+        )
+    }
     const manifestText = gated.manifest ? readFileSync(join(io.cwd, 'public/automata.json'), 'utf8') : ''
     const words = playerWords(io.env)
     const problems = [

@@ -15,7 +15,7 @@ import {
   vec4,
 } from 'three/tsl'
 import type { TextureNode } from 'three/webgpu'
-import { sharpen, tone, type ShaderSource } from '@automataframework/core/render'
+import { sharpen, gradeFilter, type ShaderSource } from '@automataframework/core/render'
 import type { Pair, Scalar, Triple } from '../../shared/records.ts'
 import { filmInput, filmRows, frame, imageAt, pictures, sizeOf } from '../frame/frame.ts'
 
@@ -96,6 +96,11 @@ export const modernComposite: ShaderSource = {
     const light = textureLoad(imageAt(input, 'meter'), ivec2(offset, 0)).r
     const detail = sharpen(imageAt(input), film(4).z, screenUV)
     const radiance = detail.add(imageAt(input, 'glow').sample(screenUV).level(float(0)).rgb.mul(film(14).w))
-    return { colour: vec4(tone(filmRows(input), radiance.mul(film(4).w.greaterThan(0).select(1, light)), screenUV), 1) }
+    return {
+      colour: vec4(
+        gradeFilter.tone(filmRows(input), radiance.mul(film(4).w.greaterThan(0).select(1, light)), screenUV),
+        1,
+      ),
+    }
   },
 }

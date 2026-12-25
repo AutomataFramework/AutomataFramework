@@ -128,3 +128,25 @@ test('module3D keeps custom nodes across view rebuilds and shuts them down betwe
     'destroy',
   ])
 })
+
+import type * as Editor from './editor.ts'
+for (const api of ['webgpu', 'webgl2'] as const)
+  test(api + ' A-25 keeps overlays out of captures and each pane has its own history', async ({ page }) => {
+    const errors = await openRenderPage(page, new URL('./editor.ts', import.meta.url))
+    const result = await run<typeof Editor, 'overlay'>(page, 'overlay', api)
+    expect(errors).toEqual([])
+    expect(result.api).toBe(api)
+    expect(result.excluded).toBe('out')
+    expect(result.original).toEqual(result.clean)
+    expect(result.nodes.slice(-2)).toEqual(['filter:glass', 'editor-overlay'])
+    expect(result.mark).toEqual([255, 255, 255, 255])
+    expect(result.shifted).toBe(2)
+    expect(result.restored).toBe(1)
+    expect(result.unchanged).toBe(true)
+    for (const [index, colour] of result.first.entries()) {
+      expect(colour[index]).toBeGreaterThan(60)
+      const after = result.history[index]!
+      expect(Math.abs(after[index]! - colour[index]! / 2)).toBeLessThanOrEqual(1)
+      for (const other of [0, 1, 2]) if (other !== index) expect(after[other]).toBe(0)
+    }
+  })

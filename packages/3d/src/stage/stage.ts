@@ -60,13 +60,38 @@ export type Stage3D = Omit<Stage, 'view'> & {
   rendererName3D(): 'webgpu' | 'webgl2'
   release(): void
 }
-export type Surface3D = Stage3D & { begin(): void; prepareLights(): void; present(): void; shutdown(): void }
+export type Surface3D = Stage3D & {
+  projection?: (
+    shot: import('../draw/list.ts').Shot3D,
+    size: readonly [number, number],
+    view: View,
+  ) =>
+    | {
+        shot: import('../draw/list.ts').Shot3D
+        matrix: ReturnType<typeof projection3D>
+        projection: import('@automataframework/core').Projection
+      }
+    | undefined
+  views: {
+    owner: import('@automataframework/core').RenderType<'owner'>
+    pipelines: ReturnType<typeof selectLook3D>
+    list(matrix: ReturnType<typeof projection3D>, count: (name: string) => void): import('../draw/list.ts').DrawList3D
+    tail: RenderNode3D[]
+    filters: readonly import('@automataframework/core').ScreenFilter[]
+    now: () => number
+  }
+  begin(): void
+  prepareLights(): void
+  present(): void
+  shutdown(): void
+}
 export async function openSurface3D(
   renderer: Renderer,
   options: StageOptions,
   {
     looks = [],
     nodes = [],
+    filters = [],
     light,
     shaders = [],
     look: initial,
@@ -81,6 +106,7 @@ export async function openSurface3D(
     beforeDraw3D?(draws: FrameDraws3D, renderer: Renderer): void
     looks?: readonly LookDefinition3D[]
     shaders?: readonly import('@automataframework/core').ShaderModule[]
+    filters?: readonly import('@automataframework/core').ScreenFilter[]
     nodes?: readonly RenderNode3D[]
     light?: import('../light/field.ts').LightField3D
     scene?: BuiltScene3D | null
@@ -108,7 +134,12 @@ export async function openSurface3D(
       .filter((name) => !looks.some((item) => item.name === name))
       .map((name) => plainLook3D(name)),
   ]
-  const { owner, graph, warm, release: releaseView } = await openView(canvas, nodes, now)
+  const {
+    owner,
+    graph,
+    warm,
+    release: releaseView,
+  } = await openView(canvas, nodes, now, filters, () => motionLevel(renderer))
   const states = new Map<LookDefinition3D, LookState>()
   const backend = batchStore3D()
   const { begin, drawing, list, load } = drawing3D(renderer, backend)
@@ -206,6 +237,7 @@ export async function openSurface3D(
   let released = false
   Object.assign(stage, {
     canvas,
+    views: { owner, list, pipelines, tail: graph.tail, filters, now },
     fit,
     rendererName,
     pipelines: owner.programs.seen,
@@ -317,13 +349,15 @@ export async function openSurface3D(
       const submitted = now()
       counter.time('drawMs', submitted - start)
       view = shown.view
-      focalLength = focalLength3D(height, drawing.shot.fieldOfView)
-      matrix = projection3D(drawing.shot, size, view)
+      const override = stage.projection?.(drawing.shot, size, view)
+      const shot = override?.shot ?? drawing.shot
+      focalLength = focalLength3D(height, shot.fieldOfView)
+      matrix = override?.matrix ?? projection3D(shot, size, view)
       const frame = list(matrix, counter.count)
-      beforeDraw3D?.(frameDraws3D(own, frame, drawing.shot), renderer)
+      beforeDraw3D?.(frameDraws3D(own, frame, shot), renderer)
       live.flush()
       pipelines.state()?.contacts?.(drawing.contactPools)
-      graph.draw(frame, drawing.shot, passes)
+      graph.draw(frame, shot, passes, override?.projection)
       canvas.style.imageRendering = pipelines.current() === 'automata' ? 'pixelated' : 'auto'
       counter.time('renderMs', now() - submitted)
       counter.frameDone()

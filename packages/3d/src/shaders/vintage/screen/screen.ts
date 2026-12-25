@@ -1,6 +1,6 @@
 import { Fn, If, Loop, float, int, ivec2, mix, screenCoordinate, smoothstep, vec2, vec3, vec4 } from 'three/tsl'
 import type { TextureNode, UniformArrayNode } from 'three/webgpu'
-import { sharpen, tone, type ShaderSource } from '@automataframework/core/render'
+import { sharpen, gradeFilter, type ShaderSource } from '@automataframework/core/render'
 import { rows, type Pair } from '../light/inputs.ts'
 import { aperture, reconstruction } from './reconstruct.ts'
 
@@ -79,7 +79,7 @@ export const vintageScreen: ShaderSource = {
         If(strength.greaterThan(0), () => {
           base.addAssign(sharpen(image, strength, uv).sub(image.sample(uv).level(int(0)).rgb))
         })
-        const colour = tone(film, base, uv)
+        const colour = gradeFilter.tone(film, base, uv)
         return vec4(hybrid ? aperture(colour, grid, screenCoordinate.xy, pitch) : colour, 1)
       })(),
     }

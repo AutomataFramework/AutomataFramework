@@ -2,10 +2,16 @@ import { warmLooks } from './pipelines/warm.ts'
 import { openRenderOwner, stopRenderOwner } from '@automataframework/core/render'
 import type { RenderNode3D } from '../render-graph/types.ts'
 import { graphView } from './view.ts'
-export async function openView(canvas: HTMLCanvasElement, nodes: readonly RenderNode3D[], now: () => number) {
+export async function openView(
+  canvas: HTMLCanvasElement,
+  nodes: readonly RenderNode3D[],
+  now: () => number,
+  filters: readonly import('@automataframework/core/render').ScreenFilter[],
+  motion: () => number,
+) {
   const owner = await openRenderOwner(canvas).catch((cause: unknown) => {
     throw new Error('This game needs 3D graphics. Try another browser or turn on hardware acceleration.', { cause })
   })
-  const graph = graphView(owner, nodes, now)
+  const graph = graphView(owner, nodes, now, filters, motion)
   return { owner, graph, warm: warmLooks, release: () => stopRenderOwner(owner) }
 }

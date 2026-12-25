@@ -1,0 +1,157 @@
+import {
+  createSimulation,
+  defineGame,
+  drawFrame,
+  editorOverlay,
+  editorPanes,
+  engineFor,
+  hashState,
+  openRenderer,
+  type ViewPane,
+} from '@automataframework/core'
+import { gradeFilter, lcdFilter, openRenderOwner, screenPass } from '@automataframework/core/render'
+import {
+  module3D,
+  render3D,
+  plainLook3D,
+  editorModule3D,
+  editorCamera3D,
+  drawBox3D,
+  camera3D,
+  clear3D,
+} from '../../../src/index.ts'
+import { manifest } from '../../lib/blockout/game.ts'
+
+const camera = (x: number) => ({
+  position3D: { x, y: 0, z: 4 },
+  target3D: { x, y: 0, z: 0 },
+  near: 0.1,
+  far: 100,
+  projection: { type: 'perspective' as const, fieldOfView: 45 },
+})
+
+export async function overlay(api: 'webgpu' | 'webgl2') {
+  const canvas = document.createElement('canvas')
+  document.body.append(canvas)
+  const owner = await openRenderOwner(canvas, api === 'webgl2' ? { api } : {})
+  let visible = true
+  const game = defineGame({
+    modules: [module3D({ looks: [plainLook3D()], filters: [lcdFilter] }), editorModule3D()],
+    start: () => ({}),
+    systems: {
+      onPrepare: [
+        (_, renderer) => {
+          clear3D(renderer, '#000000')
+          camera3D(renderer, camera(0))
+          if (visible)
+            for (const [index, color] of ['#ff0000', '#00ff00', '#0000ff'].entries())
+              drawBox3D(renderer, { position3D: { x: index * 6, y: 0, z: 0 }, color, owner: index + 1 })
+        },
+      ],
+    },
+  })
+  const { plan, content } = await engineFor(game).build({ content: null })
+  using renderer = await openRenderer(plan, {
+    parent: document.body,
+    canvas,
+    manifest: { ...manifest, size: [96, 32] },
+    read: async () => new Blob(),
+  })
+  using simulation = createSimulation(plan, content, { players: 1, seed: 1 })
+  const state = hashState(simulation)
+  const stage = renderer.shared(render3D)
+  stage.setLook({ filters: [{ id: 'glass', name: 'lcd', on: true, settings: { mask: 0, grid: 0, persistence: 0.5 } }] })
+  let time = 0
+  const draw = () => drawFrame(simulation, renderer, (time += 100))
+  const capture = async () => {
+    const film = document.createElement('canvas')
+    film.width = canvas.width
+    film.height = canvas.height
+    const context = film.getContext('2d')!
+    context.drawImage(canvas, 0, 0)
+    const pixels = context.getImageData(0, 0, film.width, film.height).data
+    const { colour, depth, owner: ids } = await stage.readTargets()
+    const picture = owner.targets.get('screen')
+    const { width, height } = picture.description
+    const portrait = owner.renderTexture('portrait', { width, height, colour: 'rgba8unorm' })
+    const pass = screenPass(owner.renderer)
+    let offscreen
+    try {
+      pass.draw(owner.programs.program(gradeFilter.shader), portrait.target, {
+        picture,
+        film: gradeFilter.uniforms({}, { width, height, tick: 0, tickProgress: 0, milliseconds: 0 }),
+      })
+      offscreen = await portrait.read()
+    } finally {
+      pass.destroy()
+      portrait.destroy()
+    }
+    return Promise.all(
+      [pixels, colour, depth, ids, offscreen, await stage.readScreen3D()].map(async (bytes) =>
+        Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes.slice()))),
+      ),
+    )
+  }
+  draw()
+  const original = await capture()
+  editorOverlay(renderer, {
+    marks: [
+      {
+        type: 'line',
+        from: { x: 0, y: 0, z: 0 },
+        to: { x: 10, y: 0, z: 0 },
+        width: 6,
+        layer: 'grid',
+        colour: '#ffffff',
+        behind: 'onTop',
+      },
+    ],
+  })
+  draw()
+  const clean = await capture()
+  const layer = canvas.nextElementSibling as HTMLCanvasElement
+  const centre = (i: number) =>
+    Array.from(
+      layer
+        .getContext('2d')!
+        .getImageData(Math.floor((layer.width * (i + 0.5)) / 3), Math.floor(layer.height / 2), 1, 1).data,
+    )
+  const mark = centre(1)
+  const pane = (index: number): ViewPane => ({
+    id: String(index),
+    area: { left: index * 32, top: 0, width: 32, height: 32 },
+    view: index ? { type: 'free', camera: camera(index * 6) } : { type: 'game' },
+    resolution: 1,
+    framesPerSecond: 60,
+    show: [],
+  })
+  editorPanes(renderer, [0, 1, 2].map(pane))
+  draw()
+  const first = [0, 1, 2].map(centre)
+  visible = false
+  draw()
+  const history = [0, 1, 2].map(centre)
+  editorPanes(renderer, null)
+  editorOverlay(renderer, null)
+  visible = true
+  editorCamera3D(renderer, camera(6))
+  draw()
+  const shifted = await stage.readTargets()
+  editorCamera3D(renderer, null)
+  draw()
+  const restored = await stage.readTargets()
+  const middle = Math.floor(shifted.height / 2) * shifted.width + Math.floor(shifted.width / 2)
+  return {
+    api: owner.gpu.api,
+    excluded: layer.dataset.film,
+    original,
+    clean,
+    mark,
+    first,
+    history,
+    shifted: shifted.owner[middle],
+    restored: restored.owner[middle],
+    unchanged: state === hashState(simulation),
+    nodes: stage.trace3D().map((node) => node.node),
+  }
+}

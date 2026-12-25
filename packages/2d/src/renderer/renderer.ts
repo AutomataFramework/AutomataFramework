@@ -1,4 +1,5 @@
 import {
+  motionLevel,
   type Renderer,
   type RendererKey,
   type Stage,
@@ -31,6 +32,7 @@ type Live = {
   words: Map<string, Word>
   disc?: Picture
   placeholder?: Picture
+  beforePresent?(): Rectangle
   copyEdge?(): void
   release?(): void
   width: number
@@ -39,6 +41,7 @@ type Live = {
   uncovered?: View
   /** The size and resolution the renderer was last given, so that it is resized only when one changes. */
   resized: string
+  grid: { width: number; height: number }
   /** Every sprite ever made, in call order. A frame uses the first `used` of them. */
   pool: Sprite[]
   used: number
@@ -87,6 +90,7 @@ export async function startRenderer(
     name: cards.owner.gpu.api === 'webgpu' ? 'webgpu' : 'webgl',
     area: { left: 0, top: 0, width: options.width, height: options.height },
     resolution: 1,
+    grid: { width: options.width, height: options.height },
     background: 0x101820,
     white: white(cards.owner),
     palette: palette(),
@@ -118,7 +122,8 @@ function resizeTo(live: Live, width: number, height: number, resolution: number)
   if (live.resized === wanted) return
   live.resized = wanted
   live.resolution = resolution
-  live.cards.owner.renderer.setSize(Math.round(width * resolution), Math.round(height * resolution), false)
+  live.grid = { width: Math.round(width * resolution), height: Math.round(height * resolution) }
+  live.cards.owner.renderer.setSize(live.grid.width, live.grid.height, false)
 }
 
 // Steps of a quarter, never under 1 and never over 3.
@@ -226,7 +231,17 @@ export function present(renderer: Renderer): void {
   const live = started(renderer)
   const drawn = live.now()
   live.counter.time('drawMs', drawn - live.drawStart)
-  live.cards.draw(live.pool, live.used, live.area, live.background)
+  const { width, height } = live.cards.owner.renderer.domElement
+  const motion = motionLevel(renderer)
+  live.cards.draw(
+    live.pool,
+    live.used,
+    live.beforePresent?.() ?? live.area,
+    live.background,
+    { width, height, milliseconds: renderer.milliseconds, tick: live.frame, tickProgress: renderer.tickProgress },
+    { lessMotion: motion > 0, lessFlashing: motion === 2 },
+    live.grid,
+  )
   live.counter.time('renderMs', live.now() - drawn)
   live.counter.frameDone()
   live.copyEdge?.()

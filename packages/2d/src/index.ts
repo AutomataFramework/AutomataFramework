@@ -1,3 +1,4 @@
+export { editorCamera2D, editorModule2D } from './stage/editor.ts'
 export {
   clear2D,
   rendererName2D,

@@ -78,6 +78,7 @@ const drawingParts = new Set([
   'figure-draw/render',
   'render-graph',
   'render-graph/modern',
+  'filters',
   'stage/pipelines',
   'stage',
   'render-graph/geometry',

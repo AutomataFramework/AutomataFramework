@@ -1,5 +1,15 @@
 import { clamp, coreKinds, type PipelineManifest } from '@automataframework/core'
-import { openRenderOwner, programGeometry, setInputs, stopRenderOwner } from '@automataframework/core/render'
+import {
+  filterRunner,
+  type FilterEntry,
+  type ScreenFilter,
+  type RenderTexture,
+  type FilterAccess,
+  openRenderOwner,
+  programGeometry,
+  setInputs,
+  stopRenderOwner,
+} from '@automataframework/core/render'
 import { Mesh, OrthographicCamera, Scene, type InstancedBufferGeometry } from 'three/webgpu'
 import recorded from './pipelines.json' with { type: 'json' }
 import { spriteCard2D, spriteState2D } from '../shaders/sprite-card.ts'
@@ -40,6 +50,9 @@ function fill(geometry: InstancedBufferGeometry, sprites: Sprite[], start: numbe
 
 export async function openCards(canvas: HTMLCanvasElement) {
   const owner = await openRenderOwner(canvas)
+  return cardView(owner)
+}
+function cardView(owner: import('@automataframework/core/render').RenderOwner) {
   const { renderer, programs } = owner
   programs.add([spriteCard2D])
   const { material } = programs.program(spriteCard2D, {}, spriteState2D)
@@ -61,15 +74,48 @@ export async function openCards(canvas: HTMLCanvasElement) {
     }
     return mesh
   }
+  let sceneTarget: RenderTexture | undefined
+  let runner: ReturnType<typeof filterRunner> | undefined
+  let filters: readonly ScreenFilter[] = []
+  let entries: readonly FilterEntry[] = []
+  function reset() {
+    sceneTarget?.destroy()
+    sceneTarget = undefined
+    runner?.destroy()
+    runner = undefined
+  }
   return {
     owner,
+    fork() {
+      const view = cardView(owner)
+      view.configure(filters, entries)
+      return view
+    },
+    configure(next: readonly ScreenFilter[], list?: readonly FilterEntry[]) {
+      reset()
+      filters = next
+      entries = list ?? filters.map(({ name }) => ({ id: name, name, settings: {}, on: true }))
+    },
+    display() {
+      return entries.some(
+        (entry) => entry.on && filters.some((item) => item.name === entry.name && item.space === 'display'),
+      )
+    },
     warm(game?: PipelineManifest, progress?: (fraction: number) => void) {
       const stagePipelines = coreKinds.pipelines.schema.parse(recorded)
-      const entries = [...(game?.entries ?? []), ...stagePipelines.entries]
-      const unique = new Map(entries.map((entry) => [entry.id, entry]))
+      const hints = [...(game?.entries ?? []), ...stagePipelines.entries]
+      const unique = new Map(hints.map((entry) => [entry.id, entry]))
       return programs.warmPipelines({ ...stagePipelines, entries: [...unique.values()] }, progress)
     },
-    draw(sprites: Sprite[], used: number, area: Rectangle, background: number) {
+    draw(
+      sprites: Sprite[],
+      used: number,
+      area: Rectangle,
+      background: number,
+      frame?: import('@automataframework/core').FrameView,
+      access?: FilterAccess,
+      grid?: { width: number; height: number },
+    ) {
       const { left, top, width, height } = area
       const transform = [
         2 / width,
@@ -103,15 +149,31 @@ export async function openCards(canvas: HTMLCanvasElement) {
       }
       for (; run < runs.length; run++) runs[run]!.visible = false
       renderer.setClearColor(background, 1)
-      renderer.render(scene, camera)
+      if (!entries.some((entry) => entry.on) || !frame || !access) return renderer.render(scene, camera)
+      const { width: columns, height: rows } = grid ?? frame
+      if (sceneTarget?.width !== columns || sceneTarget.height !== rows) {
+        reset()
+        sceneTarget = owner.renderTexture('stage', { width: columns, height: rows, colour: 'rgba8unorm' })
+      }
+      runner ??= filterRunner(owner, filters, entries)
+      const before = renderer.getRenderTarget()
+      renderer.setRenderTarget(sceneTarget.target)
+      try {
+        renderer.render(scene, camera)
+      } finally {
+        renderer.setRenderTarget(before)
+      }
+      runner.draw(sceneTarget.texture, frame, access)
     },
     shutdown() {
+      reset()
       for (const mesh of runs) setInputs(mesh, {})
       owner.shutdown()
     },
-    destroy() {
+    destroy(keepOwner = false) {
+      reset()
       for (const mesh of runs) mesh.geometry.dispose()
-      stopRenderOwner(owner)
+      if (!keepOwner) stopRenderOwner(owner)
     },
   }
 }

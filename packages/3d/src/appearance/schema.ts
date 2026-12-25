@@ -1,5 +1,5 @@
 import { envelope, field, kind, recordId, uniqueIds } from '@automataframework/core'
-import type { GradeControl } from '@automataframework/core'
+import { gradeSchema } from '@automataframework/core'
 import { z } from 'zod'
 import { id, linear } from '../materials/colour.ts'
 import { lightProblems, lightSchema3D } from '../materials/light.ts'
@@ -12,28 +12,6 @@ const number = z.number()
 const share = number.min(0).max(1)
 const gain = (label: string) => field(number.nonnegative(), { label, unitless: 'Light gain' })
 const colour = (label: string) => field(linear, { label, control: 'vector3D', unitless: 'Linear RGB' })
-const signed = number.min(-1).max(1)
-const control = (label: string, range = signed) => field(range.optional(), { label, unitless: 'Grade control' })
-const gradeSchema = z.strictObject({
-  exposure: control('Exposure', number),
-  brilliance: control('Brilliance'),
-  contrast: control('Contrast'),
-  highlights: control('Highlights'),
-  shadows: control('Shadows'),
-  whites: control('Whites'),
-  blacks: control('Blacks'),
-  temperature: control('Temperature'),
-  tint: control('Tint'),
-  vibrance: control('Vibrance'),
-  saturation: control('Saturation'),
-  lift: control('Lift', number),
-  gamma: control('Gamma', number.min(0.01)),
-  gain: control('Gain', number),
-  vignette: control('Vignette', share),
-  grain: control('Grain', share),
-  sharpness: control('Sharpness', share),
-} satisfies Record<GradeControl, z.ZodType>)
-
 const air = z.strictObject({
   ...envelope('atmosphere3D', 1, id),
   time: field(number, { label: 'Time', unit: 'hour' }),
